@@ -9,7 +9,7 @@
 //   013  Reveal all lists the hazards by their numbers; rule 5 carries the eyewash picture
 //   074  a disabled Show-what-it-means button looks and feels disabled
 //   073  a disabled .ics button looks disabled; a long rubric descriptor is not scrolled in its box
-//   022  a schedule started on a later day is numbered 1 to N; the button says Undo; the note is off the paper
+//   022  a schedule started on a later day is numbered 1 to N, whatever the day count, and heading and columns agree; no sideways scroll shuffled or with the schedule at 360 and 1024; the button says Undo; the note is off the paper
 // and, for all seven pages, no sideways scroll at 360 px. Run it with and without
 // FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf. Every word here is invented.
 
@@ -139,6 +139,60 @@ for (const w of [1280, 1024, 360]) {
   await page.emulateMedia({ media: 'print' });
   ok(await page.$eval('.sched-note', n => getComputedStyle(n).display === 'none'), '022: the on-screen note is off the printed schedule');
   await page.close();
+}
+
+// ---- 022 (AI-311): the heading and the columns agree after any number of rotations, for every length
+{
+  const page = await open(PAGES[6], 1400, 1000);
+  await page.fill('#namesInput', ['Jo Kerr', 'Kai Lam', 'Lu Mena', 'Mo Ness', 'Nia Odom', 'Oz Park'].join('\n'));
+  await page.dispatchEvent('#namesInput', 'input');
+  await page.fill('#splitValue', '2'); await page.dispatchEvent('#splitValue', 'input');
+  await page.click('#shuffleBtn'); await settle(page, 250);
+  const bad = [];
+  let checked = 0;
+  for (let rot = 0; rot <= 9; rot++) {
+    if (rot) { await page.click('#rotateDayBtn'); await settle(page, 120); }
+    for (let n = 2; n <= 6; n++) {
+      await page.fill('#schedDays', String(n));
+      await page.click('#scheduleBtn'); await settle(page, 80);
+      const r = await page.evaluate(() => ({
+        h: document.querySelector('#resultsArea .sched-head h2').textContent,
+        cols: [...document.querySelector('#resultsArea .sched-group').querySelectorAll('th')].slice(1).map(x => Number(x.textContent.replace('Day ', ''))),
+        today: document.querySelector('#resultsArea') && document.body.textContent.includes('Day')
+      }));
+      const first = r.cols[0];
+      const want = Array.from({ length: n }, (_, i) => ((first - 1 + i) % n) + 1);
+      const headOk = first === 1 ? r.h === 'Rotation schedule, days 1 to ' + n : r.h === 'Rotation schedule, ' + n + ' days, starting on Day ' + first;
+      checked++;
+      if (!(r.cols.length === n && JSON.stringify(r.cols) === JSON.stringify(want) && first >= 1 && first <= n && headOk)) bad.push(`rot ${rot} n ${n}: "${r.h}" | ${r.cols.join(',')}`);
+      await page.click('#schedCloseBtn'); await settle(page, 60);
+    }
+  }
+  ok(bad.length === 0 && checked === 50, `022: heading and columns agree for 10 rotations x 5 lengths (${checked} checked): ${bad.slice(0, 3).join(' ; ')}`);
+  // the last state: day 10 of a 4-day schedule reads "starting on Day 2", not Day 10
+  await page.fill('#schedDays', '4'); await page.click('#scheduleBtn'); await settle(page, 120);
+  const h = await page.textContent('#resultsArea .sched-head h2');
+  ok(/starting on Day 2$/.test(h) && !/Day (7|8|9|10)\b/.test(h), '022: day 10 of a 4-day schedule starts on Day 2: ' + h);
+  await page.close();
+}
+
+// ---- 022 (AI-311): no sideways scroll with groups shuffled, and with the schedule shown, at 360 and 1024
+for (const w of [360, 1024]) {
+  for (const sched of [false, true]) {
+    const page = await open(PAGES[6], w, 800);
+    await page.fill('#namesInput', ['Jo Kerr', 'Kai Lam', 'Lu Mena', 'Mo Ness', 'Nia Odom', 'Oz Park', 'Pat Quinn', 'Rae Soto'].join('\n'));
+    await page.dispatchEvent('#namesInput', 'input');
+    await page.fill('#splitValue', '2'); await page.dispatchEvent('#splitValue', 'input');
+    await page.click('#shuffleBtn'); await settle(page, 250);
+    if (sched) { await page.fill('#schedDays', '6'); await page.click('#scheduleBtn'); await settle(page, 250); }
+    const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    ok(m[0] <= m[1], `022 at ${w}: no sideways scroll with ${sched ? 'the six-day schedule shown' : 'groups shuffled'} (scrollWidth ${m[0]}, clientWidth ${m[1]})`);
+    if (sched && w === 360) {
+      const lab = await page.evaluate(() => [...document.querySelector('#resultsArea .sched-group tbody tr').querySelectorAll('td[data-day]')].map(x => x.getAttribute('data-day')));
+      ok(lab.length === 6, '022 at 360: each schedule cell carries its day label when the columns stack: ' + lab.join(','));
+    }
+    await page.close();
+  }
 }
 
 ok(errors.length === 0, 'no page errors: ' + errors.slice(0, 3).join(' | '));

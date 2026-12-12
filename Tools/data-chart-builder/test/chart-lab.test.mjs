@@ -109,6 +109,14 @@ function check(L) {
     /* a decimal comma is a decimal; a thousands comma is not */
     ok(L.cellOf('1,5').value === 1.5 && L.cellOf('0,500').value === 0.5 && L.cellOf('12,5').value === 12.5 && L.cellOf('-2,25').value === -2.25, 'decimal comma read as a decimal');
     ok(L.cellOf('1,500').value === 1500 && L.cellOf('12,345,678').value === 12345678 && L.cellOf('1,5').kind === 'number' && L.cellOf('1,234.5').value === 1234.5, 'thousands comma still a thousands comma');
+    /* AI-311: what could be read two ways is text, flagged, never guessed; and the page's main reader is this one */
+    for (const amb of ['1,5,7', ',5', '1.234,5', '1,', '1,2,3', '1,234,5', '1,5.5', '0,500,000', '1,5e3']) {
+      const c = L.cellOf(amb);
+      ok(c.kind === 'text' && c.ambiguous === true && c.text === amb, 'ambiguous stays text with the flag: ' + amb + ' ' + JSON.stringify(c));
+    }
+    ok(L.cellOf('red, blue').kind === 'text' && !L.cellOf('red, blue').ambiguous && !L.cellOf('n/a').ambiguous, 'plain words are text without the flag');
+    ok(L.cellOf('1,500').value === 1500 && L.cellOf('12,345').value === 12345 && L.cellOf('0,500').value === 0.5 && L.cellOf('1234,567').value === 1234.567 && L.cellOf('1,500.25').value === 1500.25, 'the named cases: 1,500 is 1500, 0,500 is 0.5, 1234,567 is 1234.567');
+    ok(L.cellOf('1,5').value === 1.5 && L.cellOf(' 2,75 ').value === 2.75 && L.cellOf('-0,5').value === -0.5 && L.cellOf('1e3').value === 1000 && L.cellOf('1.5').value === 1.5, 'decimal comma, padded, negative, exponent, plain');
     const neg = L.axis([{ n: 2, mean: -4, err: 1 }, { n: 2, mean: 6, err: 1 }]);
     ok(neg.lo < -5 && neg.hi > 7, 'a negative mean gives the axis room below 0: ' + JSON.stringify(neg));
 

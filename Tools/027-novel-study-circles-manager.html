@@ -149,9 +149,11 @@
   .group-card h3 { font-size: .92rem; font-weight: 700; color: var(--accent); margin: 0 0 .3rem; }
   .group-card .checkpoint { font-size: .78rem; color: var(--accent-2); font-weight: 600; margin: 0 0 .6rem; }
   .group-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
-  .group-card li { display: flex; justify-content: space-between; gap: .5rem; font-size: .85rem; align-items: baseline; }
-  .group-card li .name { color: var(--ink); }
-  .group-card li .role { color: var(--accent-2); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; text-align: right; white-space: nowrap; }
+  .group-card li { display: flex; justify-content: space-between; gap: .5rem; font-size: .85rem; align-items: baseline; min-width: 0; }
+  .group-card li .name { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+  /* a long custom role or name wraps inside the card instead of pushing the page sideways (AI-312: a 39-letter role
+     scrolled the page 79 px sideways at 360 and 112 px at 1280); the full text is always there, nothing is cut */
+  .group-card li .role { color: var(--accent-2); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; text-align: right; min-width: 0; max-width: 60%; overflow-wrap: anywhere; }
   .group-card li .role.member { color: var(--muted); font-weight: 600; }
 
   .checkpoint-inputs { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .3rem; }
@@ -347,6 +349,38 @@
     #boardStage[data-few] .b-vocab { grid-column: 1 / -1; padding: .15em .8em .2em; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1em; align-items: start; }
     #boardStage[data-few] .b-vocab h3 { margin: 0; font-size: 1.05em; }
     #boardStage[data-few] .b-vocab ul { grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 0 1em; }
+  }
+  /* AI-312: what drawBoard does when the cards above do not fit (fitBoard, measured, at 1000px wide or more with five circles or
+     fewer). With names on, the roles become the rows of one table and the circles its columns, so a role is written once and
+     each name has a column of its own; with names off, a card's roles run on as one wrapped line, or each circle's roles are a
+     column of the same table. If that does not fit either, the circles go on pages, with a one-line note and page buttons,
+     instead of a scroll. Nothing is shortened or hidden. */
+  .b-pages { display: flex; flex-wrap: wrap; gap: .2em .8em; align-items: center; margin: 0 0 .3em; font-weight: 700; }
+  #boardStage .b-pages button { padding: .1em .6em; min-height: 1.8em; }
+  .b-table { grid-column: 1 / -1; width: 100%; border-collapse: collapse; background: var(--card); border: 2px solid var(--line-strong); }
+  .b-table th, .b-table td { border: 1px solid var(--line-strong); padding: .05em .45em .1em; text-align: left; vertical-align: top; }
+  .b-table thead th { font-size: 1.05em; overflow-wrap: anywhere; }
+  .b-table .b-cp { font-weight: 600; color: var(--accent); }
+  .b-table th.b-cp { white-space: nowrap; }
+  .b-table tbody th { font-weight: 700; color: var(--accent-2); overflow-wrap: break-word; }
+  .b-table td { overflow-wrap: anywhere; }
+  .b-table td .b-name { display: block; }
+  .b-table td.b-role { font-weight: 700; color: var(--accent-2); }
+  /* the narrow table: the role column only as wide as its longest word (a role wraps where a name already takes two lines) */
+  .b-table.b-tight tbody th { width: 1%; }
+  .b-table.b-tight th, .b-table.b-tight td { padding: 0 .3em; }
+  .b-card ul.b-flow { display: flex; flex-wrap: wrap; gap: 0 .4em; }
+  .b-card ul.b-flow li { display: inline; }
+  .b-card ul.b-flow li:not(:last-child)::after { content: "\00a0\00b7"; font-weight: 700; color: var(--muted); }
+  @media (min-width: 1000px) {
+    #boardStage[data-few] { line-height: 1.2; }
+    /* under the table: the timer (its label and buttons beside the clock) on the left, the words on the right, the key hint
+       on one line under both */
+    #boardStage[data-few][data-layout^="table"] .b-timer { grid-template-areas: "clock label" "clock actions" "lens lens"; }
+    #boardStage[data-few][data-layout^="table"] .b-vocab { grid-column: 2 / -1; display: block; }
+    #boardStage[data-few][data-layout^="table"] .b-vocab h3 { margin: 0 0 .05em; }
+    #boardStage[data-few][data-layout^="table"] .b-vocab ul { grid-template-columns: minmax(0, 1fr); }
+    #boardStage[data-few][data-layout^="table"] .b-keys { order: 1; }
   }
   @media print { #boardStage { display: none !important; } }
 
@@ -638,6 +672,11 @@
     <p class="b-read" id="boardRead" hidden></p>
   </div>
   <p class="b-empty" id="boardEmpty" hidden></p>
+  <div class="b-pages" id="boardPages" hidden>
+    <span id="boardPageNote"></span>
+    <button type="button" class="secondary" id="boardPrev" aria-controls="boardCols" title="Previous page (Page Up)">Previous page</button>
+    <button type="button" class="secondary" id="boardNext" aria-controls="boardCols" title="Next page (Page Down)">Next page</button>
+  </div>
   <div class="b-cols" id="boardCols">
     <div class="b-groups" id="boardGroups"></div>
     <div class="b-side">
@@ -1689,7 +1728,8 @@
   (function () {
     var el = document.getElementById('boardStage');
     var ids = ['boardTitle', 'boardRead', 'boardEmpty', 'boardCols', 'boardGroups', 'boardClock', 'boardStart', 'boardReset',
-      'boardVocab', 'boardVocabList', 'boardNames', 'boardClose', 'boardTimer', 'boardLive', 'boardBtn'];
+      'boardVocab', 'boardVocabList', 'boardNames', 'boardClose', 'boardTimer', 'boardLive', 'boardBtn',
+      'boardPages', 'boardPageNote', 'boardPrev', 'boardNext'];
     var b = {};
     ids.forEach(function (id) { b[id] = document.getElementById(id); });
     var presets = [].slice.call(el.querySelectorAll('[data-b-min]'));
@@ -1739,9 +1779,150 @@
       paintTimer();
     }
 
+    // AI-312: how the circles are drawn, and which page of them is showing. 'cards' is the card per circle; 'table' (names on) is
+    // one table, a row per role and a column per circle ('table-tight' the same with the role column narrowed); 'table-roles'
+    // (names off) is a column per circle listing its roles; 'flow' (names off) is the cards with each card's roles on one wrapped
+    // line. fitBoard() picks the first that fits the window, and pages the circles only when none does.
+    var wide = window.matchMedia('(min-width: 1000px)');
+    var fit = { layout: 'cards', per: 0, page: 0 };
+
+    function cardsFor(groups, together, withNames, flow) {
+      groups.forEach(function (g) {
+        var card = node('div', 'b-card');
+        card.appendChild(node('h3', '', g.label));
+        if (!together && g.checkpoint) card.appendChild(node('p', 'b-cp', 'Read through: ' + g.checkpoint));
+        var ul = node('ul', flow ? 'b-flow' : '');
+        (g.assignment || []).forEach(function (a) {
+          if (!withNames && !a.role) return;
+          var li = node('li');
+          if (a.role) li.appendChild(node('span', 'b-role', withNames ? a.role + ':' : a.role));
+          if (withNames) li.appendChild(node('span', 'b-name', a.name));
+          ul.appendChild(li);
+        });
+        if (ul.children.length) card.appendChild(ul);
+        b.boardGroups.appendChild(card);
+      });
+    }
+    function tableFor(groups, together, tight, rolesOnly) {
+      var roles = [], none = false;
+      groups.forEach(function (g) {
+        (g.assignment || []).forEach(function (a) {
+          if (!a.role) none = true;
+          else if (roles.indexOf(a.role) < 0) roles.push(a.role);
+        });
+      });
+      var table = node('table', tight ? 'b-table b-tight' : 'b-table');
+      var head = node('tr');
+      if (!rolesOnly) head.appendChild(node('td'));
+      groups.forEach(function (g) {
+        var th = node('th', '', g.label);
+        th.scope = 'col';
+        head.appendChild(th);
+      });
+      table.appendChild(node('thead')).appendChild(head);
+      var body = node('tbody');
+      // circles reading at their own pace: what each is to have read is the table's first row, a line under each circle's name
+      if (!together && groups.some(function (g) { return g.checkpoint; })) {
+        var cp = node('tr', 'b-cp-row');
+        if (!rolesOnly) {
+          var cpHead = node('th', 'b-cp', 'Read through');
+          cpHead.scope = 'row';
+          cp.appendChild(cpHead);
+        }
+        groups.forEach(function (g) { cp.appendChild(node('td', 'b-cp', g.checkpoint ? (rolesOnly ? 'Read through: ' : '') + g.checkpoint : '')); });
+        body.appendChild(cp);
+      }
+      // names off: a column per circle listing its roles, top to bottom, as its card would (a member with no role is left out)
+      if (rolesOnly) {
+        var lists = groups.map(function (g) { return (g.assignment || []).filter(function (a) { return a.role; }); });
+        var most = Math.max.apply(null, lists.map(function (l) { return l.length; }).concat(0));
+        for (var i = 0; i < most; i++) {
+          var row = node('tr');
+          lists.forEach(function (l) { row.appendChild(node('td', 'b-role', l[i] ? l[i].role : '')); });
+          body.appendChild(row);
+        }
+        table.appendChild(body);
+        b.boardGroups.appendChild(table);
+        return;
+      }
+      roles.concat(none ? [null] : []).forEach(function (role) {
+        var tr = node('tr');
+        var th = node('th', '', role === null ? MEMBER_LABEL : role);
+        th.scope = 'row';
+        tr.appendChild(th);
+        groups.forEach(function (g) {
+          var td = node('td');
+          (g.assignment || []).forEach(function (a) {
+            if ((a.role || null) === role) td.appendChild(node('span', 'b-name', a.name));
+          });
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      table.appendChild(body);
+      b.boardGroups.appendChild(table);
+    }
+    function drawGroups(meeting, layout, per, page) {
+      var groups = meeting.groups || [];
+      var together = !!meeting.together;
+      var withNames = b.boardNames.checked;
+      var shown = per ? groups.slice(page * per, page * per + per) : groups;
+      var pages = per ? Math.ceil(groups.length / per) : 1;
+      b.boardGroups.textContent = '';
+      el.setAttribute('data-layout', layout);
+      b.boardPages.hidden = pages < 2;
+      b.boardPageNote.textContent = pages < 2 ? '' : 'Too many to fit on one screen: page ' + (page + 1) + ' of ' + pages;
+      b.boardPrev.disabled = page < 1;
+      b.boardNext.disabled = page >= pages - 1;
+      if (layout === 'table' || layout === 'table-tight' || layout === 'table-roles') tableFor(shown, together, layout !== 'table', layout === 'table-roles');
+      else cardsFor(shown, together, withNames, layout === 'flow');
+    }
+    function fits() { return el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1; }
+    // Measured, never guessed: each way of drawing is laid out and the stage's own scroll size read back. Every page of a
+    // split has to fit, not only the first. A board that fits no way (one circle too long for the screen) keeps the cards
+    // and scrolls, as it always could; so does a phone, and a board of more than five circles.
+    function fitBoard() {
+      var meeting = currentMeeting();
+      if (!meeting) return;
+      var n = (meeting.groups || []).length;
+      var tries = b.boardNames.checked ? ['cards', 'table', 'table-tight'] : ['cards', 'flow', 'table-roles'];
+      var chosen = null;
+      if (!el.hidden && el.hasAttribute('data-few') && wide.matches && n) {
+        // one page, then two, three...: each split as even as it can be (five circles on two pages are three and two)
+        for (var pages = 1, last = 0; pages <= n && !chosen; pages++) {
+          var per = Math.ceil(n / pages);
+          if (per === last) continue;
+          last = per;
+          for (var t = 0; t < tries.length && !chosen; t++) {
+            var all = true;
+            for (var pg = 0; pg * per < n && all; pg++) {
+              drawGroups(meeting, tries[t], per === n ? 0 : per, pg);
+              all = fits();
+            }
+            if (all) chosen = { layout: tries[t], per: per === n ? 0 : per };
+          }
+        }
+      }
+      if (!chosen) chosen = { layout: 'cards', per: 0 };
+      fit.layout = chosen.layout;
+      fit.per = chosen.per;
+      fit.page = Math.min(fit.page, chosen.per ? Math.ceil(n / chosen.per) - 1 : 0);
+      drawGroups(meeting, fit.layout, fit.per, fit.page);
+      el.scrollTop = 0;
+    }
+    function turnPage(step) {
+      var meeting = currentMeeting();
+      if (!meeting || !fit.per) return;
+      var pages = Math.ceil((meeting.groups || []).length / fit.per);
+      var next = Math.max(0, Math.min(pages - 1, fit.page + step));
+      if (next === fit.page) return;
+      fit.page = next;
+      drawGroups(meeting, fit.layout, fit.per, fit.page);
+      say('Page ' + (next + 1) + ' of ' + pages + '.');
+    }
+
     function drawBoard() {
       var meeting = currentMeeting();
-      var withNames = b.boardNames.checked;
       b.boardGroups.textContent = '';
       b.boardVocabList.textContent = '';
       b.boardTitle.textContent = '';
@@ -1751,6 +1932,7 @@
         b.boardEmpty.hidden = false;
         b.boardCols.hidden = true;
         b.boardRead.hidden = true;
+        b.boardPages.hidden = true;
         return;
       }
       b.boardEmpty.hidden = true;
@@ -1762,21 +1944,6 @@
       var together = meeting.together && meeting.wholeClassCheckpoint;
       b.boardRead.hidden = !together;
       b.boardRead.textContent = together ? 'Read through: ' + meeting.wholeClassCheckpoint : '';
-      (meeting.groups || []).forEach(function (g) {
-        var card = node('div', 'b-card');
-        card.appendChild(node('h3', '', g.label));
-        if (!meeting.together && g.checkpoint) card.appendChild(node('p', 'b-cp', 'Read through: ' + g.checkpoint));
-        var ul = node('ul');
-        (g.assignment || []).forEach(function (a) {
-          if (!withNames && !a.role) return;
-          var li = node('li');
-          if (a.role) li.appendChild(node('span', 'b-role', withNames ? a.role + ':' : a.role));
-          if (withNames) li.appendChild(node('span', 'b-name', a.name));
-          ul.appendChild(li);
-        });
-        if (ul.children.length) card.appendChild(ul);
-        b.boardGroups.appendChild(card);
-      });
       var vocab = meeting.vocab || [];
       b.boardVocab.hidden = !vocab.length;
       vocab.forEach(function (v) {
@@ -1785,15 +1952,16 @@
         if (v.definition) li.appendChild(document.createTextNode(' \u2014 ' + v.definition));
         b.boardVocabList.appendChild(li);
       });
+      fitBoard();
     }
 
     boardStage = Stage.mount(el, {
       exitButton: b.boardClose,
-      hotkeys: { ' ': toggleTimer, r: resetTimer },
+      hotkeys: { ' ': toggleTimer, r: resetTimer, PageDown: function () { turnPage(1); }, PageUp: function () { turnPage(-1); } },
       hotkeysWhenActive: true,
       enabled: function () { return boardStage ? boardStage.isActive() : false; },
       onChange: function (active) {
-        if (active) { b.boardClose.focus(); return; }
+        if (active) { fitBoard(); b.boardClose.focus(); return; }
         // Leaving the board: it is hidden again and the clock stops with it.
         el.hidden = true;
         b.boardBtn.setAttribute('aria-expanded', 'false');
@@ -1806,13 +1974,23 @@
     b.boardBtn.addEventListener('click', function () {
       Countdown.reset(timer);
       b.boardNames.checked = true;
-      drawBoard();
+      fit.page = 0;
       paintTimer();
       el.hidden = false;
+      drawBoard();
       b.boardBtn.setAttribute('aria-expanded', 'true');
       boardStage.enter();
+      fitBoard();   // the page-sized fallback is its full size now; real fullscreen fits again on its resize
     });
-    b.boardNames.addEventListener('change', drawBoard);
+    // The window changes size when fullscreen starts, and a projector or a window can change it again: draw to fit each time.
+    var refit = 0;
+    window.addEventListener('resize', function () {
+      if (el.hidden || refit) return;
+      refit = requestAnimationFrame(function () { refit = 0; if (!el.hidden) fitBoard(); });
+    });
+    b.boardPrev.addEventListener('click', function () { turnPage(-1); });
+    b.boardNext.addEventListener('click', function () { turnPage(1); });
+    b.boardNames.addEventListener('change', function () { fit.page = 0; drawBoard(); });
     // After a mouse click the checkbox keeps focus, and Stage treats a focused input as typing, so Space would flip the
     // checkbox again instead of starting the timer. A click hands focus back to the board; the keyboard keeps it (AI-302).
     b.boardNames.addEventListener('click', function (e) { if (e.detail > 0) el.focus(); });

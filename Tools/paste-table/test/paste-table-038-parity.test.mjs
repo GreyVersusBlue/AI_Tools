@@ -23,6 +23,8 @@ const PT = loadPasteTable();
 function pageFns(PasteTable, header) {
   const ctx = { PasteTable, els: { hasHeaders: { checked: header }, valueColsNote: { hidden: true, textContent: '' } }, numericCols: [] };
   vm.createContext(ctx);
+  /* AI-311: the page reads a cell through ChartLab.cellOf, so the real dcb-lab.js is loaded beside it */
+  vm.runInContext(fs.readFileSync(path.join(site, 'Tools', 'data-chart-builder', 'dcb-lab.js'), 'utf8'), ctx);
   vm.runInContext(cut('function parseTable(text)', 'function isNumeric') + cut('function isNumeric', 'function toNumber') +
     cut('function renderValueColsNote', 'function renderPreview') + '\nthis.parseTable = parseTable; this.note = renderValueColsNote;', ctx);
   return ctx;

@@ -82,7 +82,7 @@
   var DIAMOND = '<path d="M16 1l15 15-15 15L1 16z" fill="#fff" stroke="#c8102e" stroke-width="2.4"/>';
   var GHS = [
     { key: 'ghs01', name: 'Explosive (GHS01)', short: 'Exploding bomb', color: '#111', meaning: 'Explosive: can blow up when heated, struck or set off.',
-      path: DIAMOND + '<circle cx="14" cy="19.6" r="5.3" fill="#111"/><path d="M17.6 15.6l2.4-2.6" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/><path d="M21.4 7.4v5.6M18.6 10.2h5.6M19.4 8.2l4 4M23.4 8.2l-4 4" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round"/>' },
+      path: DIAMOND + '<circle cx="12.6" cy="20.2" r="5" fill="#111"/><path d="M15.6 16.4l2-1.5 1.3 1.7-2 1.5z" fill="#111"/><path d="M21.2 5.2l1.2 3.3 2.3-1.1-.7 3 3 .9-2.9 1.6 1.3 2.4-2.6-.6-.4 2.8-2.1-2.3-2 2.5-.4-2.6-2.6.5 1.2-2.5-2.7-1.4 3-.7-.7-2.7 2.5.8z" fill="#111"/><path d="M8.4 10.6l2.8 1-1.4 2.2zM25.8 17.4l-3 .6 1 2.1z" fill="#111"/>' },
     { key: 'ghs02', name: 'Flammable (GHS02)', short: 'Flame', color: '#111', meaning: 'Flammable: catches fire easily.',
       path: DIAMOND + '<path d="M16 8c-1.5 3-5 4.3-5 8.6a5 5 0 0010 0c0-2.6-1.7-3.3-1.7-5.5-1 1.6-1.6 2.2-1.6 3.4a1.7 1.7 0 01-3.4 0c0-2.2 1-3.3 1.7-6.5z" fill="#111"/>' },
     { key: 'ghs03', name: 'Oxidizer (GHS03)', short: 'Flame over circle', color: '#111', meaning: 'Oxidizer: makes a fire burn hotter and harder to put out.',

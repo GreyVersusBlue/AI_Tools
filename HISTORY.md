@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-313 (selector line code): 116's full-screen map is never smaller than off stage, its labels and tags never touch; 117 "which two" on nearly every sheet and its printed frame whole; 054's opinion hint on figurative roads (the AI-305 verifier's FAIL and two leftovers, MASTER-LIST ML-85, 2026-12-12, v854)
+## AI-313 (selector line code): 116's full-screen map is never smaller than off stage, its labels and tags never touch; 117 "which two" on nearly every sheet and its printed frame whole; 054's opinion hint on figurative roads (the AI-305 verifier's FAIL and two leftovers, MASTER-LIST ML-85, 2026-12-12, v855)
 
 **116 Coordinates Battleship, the FAIL, confirmed before fixing.** `#board` on stage was `height: calc(100vh - 262px)` under a
 control bar, a message line, the tally and the legend, so at 1280 x 720 the map's frame went 793 x 442 -> 741 x 414 on entering
@@ -38,7 +38,7 @@ mi 62.6%, Africa mi 68.6%), because only 82-87% of city draws had a pair unique 
 rule (finer steps: 5 under 100, 10 under 250), `pickCities()` prefers a draw that has a "which two" pair in miles and in
 kilometers (so a sheet keeps its cities when the unit changes), and the distance pool puts those pairs last so question 1
 does not use them up. 100.0% of 1000 seeds on every map and unit; the test asks 95%. **This changes the cities of some saved
-sheet numbers** (about a sixth): a sheet number printed before v854 may reprint with other cities. Recorded, not avoidable
+sheet numbers** (about a sixth): a sheet number printed before v855 may reprint with other cities. Recorded, not avoidable
 without a second city table. **The printed frame's right and bottom edges** were missing: the frame rect sat on the SVG's
 edge, half its stroke outside, and Chromium's PDF dropped that half; it is now inset by half the stroke (the suite checks it).
 
@@ -50,6 +50,44 @@ fact. Hints only, as before. `claims.test.mjs` has a table of 11 factual and 9 j
 **Not verified.** No projector; a real (non-headless) full-screen window was not tried, nor a resize while on stage (fitLabels
 reruns on resize, but the "off stage" size it compares with is the last one measured). Crowding past a 3 x 3 block can still
 fall back to an overlapping short tag; the suite does not cover that. No 117 sheet was printed on paper.
+## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
+
+**Where it stood, confirmed before building** (the verifier's checker rerun on local main, both fonts): with realistic names (up to
+18 letters) five circles of four scrolled at 1024x768 in DejaVu (799 in 768, "dusk" below the fold, "Discussion Director:" pushing
+the name to a second line); circles of five or six scrolled in both fonts (1280x720: 775 in 720 for five of five, 861 for five of
+six; 1024x768: 802 and 888; four circles of five or six too). AI-307's test used nine-letter names and four members; its entry is
+corrected in place. Pre-existing: a long custom role (39 letters) scrolled the page itself sideways at 360, 1024 and 1280 (the
+group cards' `.role` was `white-space: nowrap`).
+
+**What changed.** `fitBoard()` (027's board script) lays the board out and reads the stage's own scroll size back, at 1000 px wide
+or more with five circles or fewer, and keeps the first way that does not scroll: the cards (AI-307's layout); one table with a
+row per role and a column per circle, so "Discussion Director" is written once and each name has a column (`data-layout="table"`),
+then the same with the role column as narrow as its longest word and no cell padding (`table-tight`); with names off, each card's
+roles on one wrapped line (`flow`) or a column of roles per circle (`table-roles`). Under a table the timer has its label and
+buttons beside the clock and the words sit beside the timer. Circles reading at their own pace get a "Read through" row. Only if
+none fits do the circles go on pages, as even as they split, with a one-line note ("Too many to fit on one screen: page 1 of 2"),
+Previous/Next page buttons and Page Up/Page Down; every page is measured, not only the first, and the timer keeps running across a
+turn. Text stays 24 px or more; nothing is shortened or hidden. It refits on resize (fullscreen, a projector) and after the
+page-sized fallback opens. Under 1000 px wide, and with six or more circles, the board is the cards and scrolls as before. On the
+page, a long role or name wraps inside its group card.
+
+**What fits, measured** (`smoke-board.mjs`, 30 invented names of 7 to 18 letters, the six default roles, together and at their own
+pace): one to five circles of four, five or six, names on and off, at 1024x768, 1280x720 and 1920x1080, in the default fonts and in
+DejaVu Sans, all on one screen with no scroll and no pages. 1920x1080 stays cards; up to three circles are cards at every size;
+four or five circles are the table at 1280x720 and 1024x768. Tightest: five circles of six at their own pace at 1024x768 in DejaVu
+(the narrow table, 768 of 768). What pages: 38-letter names with long custom roles (five circles of five: three pages at 1280x720 in DejaVu).
+**Cost:** in the narrow table a name longer than its column (DejaVu at 1024x768: "Montgomery", "Featherstone") breaks inside the
+word; the whole name is shown.
+
+**Test.** `smoke-board.mjs` (`npm run test:nsc-board`, port 9112 unchanged): every case above, every page of it, no vertical or
+sideways scroll, every part on screen, every text 24 px or more, inside its box and clear of every other text, every member's role
+and name on the board exactly once; the table's structure (headers with `scope`, the "Group Member" row, the "Read through" row);
+names off shows no name in either layout; under 1000 px the cards come back; the paged case's note, buttons, keys, announcement
+and running timer; the page not scrolling sideways at 360, 1024 and 1280 with long roles, board shut and open. The four-circle
+meeting the suite opens first is checked at 1920x1080, where it is cards (at 1280x720 the cards do not fit, so the board now draws it as the table).
+Against the old page: 79 failures (run and seen). Now 927 passed in the default fonts, 941 in DejaVu (more pages in the long case),
+0 failed. The verifier's checker: 0 of 221 rows failing in both fonts (was 50 and 72).
+Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-312/` (`before-*` / `after-*`, default and DejaVu). Not verified: a real projector.
 
 ## AI-310 (selector line code): 149 Circuit Builder's reduced-motion labels carry the current on every preset, and Play is off under reduced motion (the AI-304 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v852, one above local main's v851; no decision numbers)
 
@@ -106,6 +144,14 @@ AI-303 verifier findings, each confirmed in the code first, all still present.
 - **148** The slab's material label slides along the slab clear of a ray box dragged into it (6 px), and when the box fills the middle it is drawn above the box (`#material-top`). Sweep of 147 positions/angles in `smoke-ray-box.mjs`. Observation sheet retaken (unchanged wording).
 - Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-306/` (057-before/after, 148-slab-label-before/after, 148-observation-sheet-student). Did not verify: 055/135 on a real projector.
 
+## AI-311 verifier fixes for 022, 038 and GHS01 (selector line code, AI-301 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v854, built as v848 and moved above main's v853; no decision numbers)
+- **022.** The schedule heading wraps its start day like the columns ("4 days, starting on Day 2" on day 10, not "Day 10"); `smoke-lab-polish` runs 10 rotations x every length 2-6 (the page caps at 6, not 7) and fails on the old code. The schedule and the shuffled groups no longer scroll the page sideways at 360 or 1024 under DejaVu: the layout grid is `minmax(0, 1fr)`, group lists wrap their Keep-role box, and below 720 px the schedule stacks each student's days (`data-day` labels). Wider screens shrink the table (`overflow-wrap: anywhere`) and a group card scrolls inside itself as a last resort.
+- **GHS01** is the exploding bomb: a round body with a neck bursting into a jagged blast and two flying shards (looked at, not held against the UNECE artwork).
+- **038.** One cell reader, `ChartLab.cellOf` in `dcb-lab.js`, is now used by the main view and the lab view: "1,5" is 1.5, "0,500" 0.5, "1,500" 1500, "1,234.5" 1234.5; "1,5,7", ",5", "1.234,5", "0,500,000", "1,5e3" stay text, flagged `ambiguous`, and both views say so on the page. Stored tables are untouched (text kept). The paste-table parity suite now loads `dcb-lab.js`. The wording and rules were checked by a second model and its fixes applied (clearer message, leading-0 thousands, "1,5e3").
+- HISTORY blank line before "## AI-297" restored (the "line 49" of the finding had moved).
+- **Ran:** lab-polish 33, data-chart-builder suites, 022 suites, 074/013/065/073/send-to/theme/brand 147/a11y 059, 038, 022, both fonts. **Not verified:** `check:registry` prints a STALE line for conf-receipts that is not from this work.
+
+
 ## AI-307 027 board fit (selector line code, AI-302 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v847; no decision numbers)
 
 **Where it stood, confirmed before building.** All three findings were live: with the tool's default role names (Discussion
@@ -123,7 +169,9 @@ its own under the grid (`#boardKeys`, `.b-keys`; it is still a sibling inside `.
 side column). A board of six or more circles keeps the old layout and scrolls, as it is allowed to; the old short-window rule
 stays for it.
 
-**Test.** `smoke-board.mjs` gained five circles with the default roles at 1280x720, 1920x1080 and 1024x768, light and dark:
+**Test.** `smoke-board.mjs` gained five circles with the default roles at 1280x720, 1920x1080 and 1024x768, light and dark
+(four members each, with nine-letter names: AI-312 found that names like "Mira Pellington" still scrolled at 1024x768 in DejaVu,
+and circles of five or six scrolled at 1280x720 and 1024x768 in both fonts; what fits since then is in the AI-312 entry):
 no vertical or sideways scroll, every text 24 px or more, inside its card, no overlaps, the key hint on screen, and the page not
 scrolling sideways at 360 wide with the board shut and open. Eight of those assertions failed on the old CSS (run and seen).
 It passes under the default fonts and under DejaVu (`FONTCONFIG_FILE`, CI's font).
