@@ -9,6 +9,33 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-310 (selector line code): 149 Circuit Builder's reduced-motion labels carry the current on every preset, and Play is off under reduced motion (the AI-304 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v852, one above local main's v851; no decision numbers)
+
+**The bug, confirmed before fixing.** Under reduced motion each label was tried with its current and then, where that did not
+fit, with the plain label: so on "Two bulbs in parallel" both bulbs read "Bulb A" / "Bulb B" alone, and on the mix bulbs B and
+C did too, and the side column's note stayed silent because only a label not drawn at all was counted. The suite checked the
+series preset only. Seen in both fonts (system and DejaVu); the viewport does not matter, since the picture is a viewBox.
+
+**What changed.**
+- A bulb's brightness reads "33% bright" (was "brightness 33%", too wide beside a vertical bulb). Under reduced motion a label
+  that does not fit on three lines is tried on two, the name sharing the first ("Voltmeter, 4.50 V" / "0.000 A"), before the
+  plain label. The voltmeter's label now carries its current as well (spec S07 item 11: "each part an I label"); the
+  BACKLOG line that left it out as a design call is rewritten.
+- **The mix preset's B and C moved one column left** (columns 8 and 13, where parallel has its bulbs), so their labels fit.
+  The circuit and its numbers are unchanged (`cb-solver.test.mjs` holds them); an unchanged-preset link opens the new layout.
+- A label drawn with fewer numbers than it should carry (reduced motion's current, or "Show the numbers") is now **counted**
+  in the side column: "1 label is shortened: there is no room for all of its numbers." after the not-drawn sentence. No
+  preset needs it in either font; built boards can.
+- **Play is off under reduced motion** (spec item 11, "No flowing dots"): the button is disabled, Space says why, and a
+  note in the side column says so. **A deliberate change to AI-304's behaviour and its assertion "Play still plays the
+  dots"**, now "neither the button nor Space starts the dots". Turning the setting off turns Play back on.
+
+**Tests.** `smoke-circuit-lesson` (165, both fonts) now checks every preset and twelve seeded random boards under reduced
+motion at 1280x720, 1920x1080 and 1024x768: each label carries its current (a bulb's its brightness), or is counted; no
+preset loses one; layout holds. Run against the old page it fails 13 ways (parallel's and the mix's bulbs among them).
+`smoke-circuit-build` (396, both fonts) checks the shortened count. Wording read by a second model: two must-fixes applied
+("the dots stay still" implied still dots were drawn). **Not verified:** on a projector; with a screen reader.
+
 ## AI-304 S07 part 3 (selector line code): 149 Circuit Builder gets moving dots, blown bulbs that stay blown, Predict, the worksheet and the `?circuit=` link; and the AI-296 verifier's wiring bug is fixed (improvement list row 141, 2026-12-11, `CACHE_VERSION` v846, built as v843 and moved above AI-303's v843, AI-297's v844 and AI-301's v845 on merge; no decision numbers)
 
 **S07 is complete with this**: all three parts of the spec's split have shipped (part 1 AI-285 v826, part 2 AI-296 v838).

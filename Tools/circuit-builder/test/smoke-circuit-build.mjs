@@ -391,9 +391,10 @@ try {
         const tag = `${name}${numbers ? ' numbers' : ''}${schematic ? ' schematic' : ''}${wiring ? ' wiring' : ''}`;
         bad.push(...await page.evaluate(layoutProblems, { tag, w }));
         checked++;
-        const seen = await page.evaluate(() => ({ hidden: window.cb.state.hidden, note: document.getElementById('hiddenNote').hidden ? '' : document.getElementById('hiddenNote').textContent, drawn: document.querySelectorAll('#labels text').length, parts: window.cb.state.net.parts.length, bannerY: document.querySelector('.cb-banner') ? Number(document.querySelector('.cb-banner').getAttribute('y')) : null }));
+        const seen = await page.evaluate(() => ({ hidden: window.cb.state.hidden, cut: window.cb.state.cut, note: document.getElementById('hiddenNote').hidden ? '' : document.getElementById('hiddenNote').textContent, drawn: document.querySelectorAll('#labels text').length, parts: window.cb.state.net.parts.length, bannerY: document.querySelector('.cb-banner') ? Number(document.querySelector('.cb-banner').getAttribute('y')) : null }));
         ok(seen.drawn + seen.hidden === seen.parts, `${w}x${h}, ${tag}: every part has its label drawn or counted as not drawn (${seen.drawn} + ${seen.hidden} of ${seen.parts})`);
-        ok(seen.hidden ? new RegExp('^' + seen.hidden + ' labels? (is|are) not drawn').test(seen.note) : seen.note === '', `${w}x${h}, ${tag}: the side column says how many labels are not drawn (${seen.note})`);
+        ok(seen.hidden ? new RegExp('^' + seen.hidden + ' labels? (is|are) not drawn').test(seen.note) : seen.cut ? new RegExp('^' + seen.cut + ' labels? (is|are) shortened').test(seen.note) : seen.note === '', `${w}x${h}, ${tag}: the side column says how many labels are not drawn, and how many are shortened (AI-310) (${seen.note})`);
+        ok(!seen.cut || new RegExp(seen.cut + ' labels? (is|are) shortened: there is no room for all of (its|their) numbers\\. Click a part').test(seen.note), `${w}x${h}, ${tag}: a label cut to fewer numbers than it should carry is counted (${seen.cut}: ${seen.note})`);
         if (seen.hidden) hiddenSeen++;
         if (seen.bannerY !== null && seen.bannerY > 10) bannerMoved++;
         const kind = await banner(), note = await page.evaluate(() => document.getElementById('bannerNote').hidden ? '' : document.getElementById('bannerNote').textContent);

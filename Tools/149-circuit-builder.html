@@ -47,15 +47,17 @@
 
      LABELS. A part's label goes on the first side where it touches nothing: no part, wire, other label, the banner or
      the stage's edge (a preset's own side is tried first). With the numbers on, a label that fits nowhere is tried
-     with the name alone; one that still fits nowhere is not drawn, and the side column says how many are not.
+     with the name alone; one that still fits nowhere is not drawn, and the side column says how many are not, and
+     how many lost their numbers (under reduced motion a label is never cut to its name without being counted).
      The banner goes over the top row when nothing is under it there, else the bottom row, else a row between; with
      no row free it is written in the side column instead of over the parts.
 
      Current is CONVENTIONAL current, out of the battery's + terminal. While the dots are playing (SimKit.loop, the
      only thing it is used for) it is a dot on every unit of wire that carries any, moving at 200 px a second for
      each ampere (300 at most), so dots pass from one piece of wire to the next without a jump. Paused, in a
-     snapshot, and under reduced motion (the page then opens paused) it is an arrowhead on each piece instead; under
-     reduced motion each part's label also carries its current, and a bulb's its brightness as a number. A short
+     snapshot, and under reduced motion it is an arrowhead on each piece instead: under reduced motion the page opens
+     paused and Play is off (the side column says why), and each part's label also carries its current, and a
+     bulb's its brightness as a number. A short
      shows neither dots nor arrows.
 
      A BLOWN BULB stays blown: solve() writes `blown: true` on the bulb's value, which CircuitSolver takes back in,
@@ -257,6 +259,7 @@
       <p class="cb-mode" id="mode"></p>
       <div id="outs"></div>
       <p class="cb-note" id="hiddenNote" hidden></p>
+      <p class="cb-note" id="motionNote" hidden>Reduced motion is on, so no moving dots are drawn and Play dots is off. An arrow on each piece of wire that carries current shows which way it flows, and each part’s label carries its current.</p>
       <div id="ctl"></div>
       <p class="cb-arrowkey">
         <svg viewBox="0 0 56 20" aria-hidden="true" focusable="false"><line x1="3" y1="10" x2="53" y2="10" class="cb-wire"/><circle cx="12" cy="10" r="5" class="cb-flow"/><polygon points="43,10 27,18 31,10 27,2" class="cb-arrow"/></svg>
@@ -381,11 +384,11 @@
       if (hugeCurrent(p)) return [p.name, volts(p.value.V), 'shorted'];
       return numbers ? [p.name, volts(p.value.V), amps(i), watts(w)] : still ? [p.name, volts(p.value.V), amps(i)] : [p.name, volts(p.value.V)];
     }
-    if (p.type === 'bulb') return isBlown(p) ? [p.name, 'blown'] : numbers ? [p.name, volts(v), amps(i), ohms(C.BULB_R), watts(w)] : still ? [p.name, amps(i), 'brightness ' + percent(C.glow(w))] : [p.name];
+    if (p.type === 'bulb') return isBlown(p) ? [p.name, 'blown'] : numbers ? [p.name, volts(v), amps(i), ohms(C.BULB_R), watts(w)] : still ? [p.name, amps(i), percent(C.glow(w)) + ' bright'] : [p.name];
     if (p.type === 'resistor') return numbers ? [p.name, volts(v), amps(i), ohms(p.value.R), watts(w)] : still ? [p.name, ohms(p.value.R), amps(i)] : [p.name, ohms(p.value.R)];
     if (p.type === 'switch') return still && !numbers ? [p.name, p.value.closed ? 'closed' : 'open', amps(i)] : [p.name, p.value.closed ? 'closed' : 'open'];
     if (p.type === 'ammeter') return [p.name, Math.abs(i) > HUGE_A ? 'too large' : amps(i)];
-    return [p.name, volts(v)];
+    return still && !numbers ? [p.name, volts(v), amps(i)] : [p.name, volts(v)];
   }
   function describePart(p) {
     var v = S.sol.partV[p.id], i = S.sol.partI[p.id], w = S.sol.power[p.id];
@@ -594,7 +597,7 @@
     });
     drawBanner(solid);
     if (bannerBox) solid.push(bannerBox);
-    S.hidden = 0;
+    S.hidden = 0; S.cut = 0;
     S.net.parts.forEach(function (p) {
       var mx = (X(p.a) + X(p.b)) / 2, my = (Y(p.a) + Y(p.b)) / 2;
       var ang = Math.atan2(Y(p.b) - Y(p.a), X(p.b) - X(p.a)) * 180 / Math.PI;
@@ -622,10 +625,13 @@
       var mx = (X(p.a) + X(p.b)) / 2, my = (Y(p.a) + Y(p.b)) / 2, across = Y(p.a) === Y(p.b);
       var bulbPad = p.type === 'bulb' ? 12 : 0;
       var sides = (p.label ? [p.label] : []).concat(across ? ['below', 'above', 'right', 'left'] : ['right', 'left', 'below', 'above']);
-      var full = labelLines(p, S.numbers, SimKit.motion.reduced()), short = labelLines(p, false, false);
+      var still = SimKit.motion.reduced() && !S.numbers;
+      var full = labelLines(p, S.numbers, still), short = labelLines(p, false, false);
       var tries = [full];
+      /* under reduced motion a label one line shorter, the name sharing its line, before one without the current */
+      if (still && full.length > 2) tries.push([full[0] + ', ' + full[1]].concat(full.slice(2)));
       if (short.length < full.length) tries.push(short);
-      var t = el('text', { 'data-label': p.id }, gLabels), placed = false;
+      var t = el('text', { 'data-label': p.id }, gLabels), placed = false, used = null;
       function put(lines, side) {
         clear(t);
         var x, y0;
@@ -645,14 +651,16 @@
         for (var b = 0; b < sides.length && !placed; b++) {
           put(tries[a], sides[b]);
           var boxes = lineBoxes(t);
-          if (!boxes) { placed = true; break; }   /* nothing to measure against (the picture is not laid out): the first side */
+          if (!boxes) { placed = true; used = tries[a]; break; }   /* nothing to measure against (the picture is not laid out): the first side */
           var clearOf = boxes.every(function (r) {
             return r.l >= 0 && r.r <= W && r.t >= 0 && r.b <= BOARD_H && !solid.some(function (s) { return hit(r, s); });
           });
-          if (clearOf) { placed = true; boxes.forEach(function (r) { solid.push(r); }); }
+          if (clearOf) { placed = true; used = tries[a]; boxes.forEach(function (r) { solid.push(r); }); }
         }
       }
       if (!placed) { gLabels.removeChild(t); S.hidden++; return; }
+      /* drawn without the numbers it should carry (the current, under reduced motion): counted, never silent */
+      if (used === short && short !== full && short.length < full.length) S.cut++;
       labelEls[p.id] = t;
     });
   }
@@ -778,8 +786,12 @@
       : 'Chosen part: ' + B.NOUN[S.chosen] + '. Drag it from the tray, or press Enter on the board to place it at the cursor.';
     $('bannerNote').hidden = !bannerText;
     $('bannerNote').textContent = bannerText;
-    $('hiddenNote').hidden = !S.hidden;
-    $('hiddenNote').textContent = S.hidden ? (S.hidden === 1 ? '1 label is not drawn: there is no room for it.' : S.hidden + ' labels are not drawn: there is no room for them.') + ' Click a part to read it here.' : '';
+    $('hiddenNote').hidden = !S.hidden && !S.cut;
+    $('hiddenNote').textContent = S.hidden || S.cut ? (S.hidden === 1 ? '1 label is not drawn: there is no room for it. ' : S.hidden ? S.hidden + ' labels are not drawn: there is no room for them. ' : '')
+      + (S.cut === 1 ? '1 label is shortened: there is no room for all of its numbers. ' : S.cut ? S.cut + ' labels are shortened: there is no room for all of their numbers. ' : '')
+      + 'Click a part to read it here.' : '';
+    $('motionNote').hidden = !SimKit.motion.reduced();
+    $('play').disabled = SimKit.motion.reduced();
     $('undo').disabled = !undoStack.length;
     $('replace').disabled = !S.sol.blown.length;
     svg.setAttribute('aria-label', describe());
@@ -1136,6 +1148,8 @@
     if (reason === 'reduced') say('Dots paused: reduced motion is on. An arrow on each piece of wire that carries current shows its direction.');
   });
   function toggleDots() {
+    /* reduced motion: no flowing dots at all (S07 item 11); the arrows and the labels carry the current */
+    if (SimKit.motion.reduced() && !loop.running) { say('Reduced motion is on, so no moving dots are shown. An arrow on each piece of wire that carries current shows its direction, and each label carries its current.'); return; }
     var on = loop.toggle();
     say(on ? 'Dots playing.' : 'Dots paused. An arrow on each piece of wire that carries current shows its direction.');
   }
