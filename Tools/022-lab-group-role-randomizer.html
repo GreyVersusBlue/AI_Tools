@@ -320,6 +320,7 @@
     .lock-ctl, .lock-hint { display: none !important; }
     .rotate-ctl, .sched-head button, .today-head { display: none !important; }
     .sched-head h2 { color: #000; }
+    .sched-note { display: none !important; }
     .sched-group { border: 1px solid #999; break-inside: avoid; background: #fff; }
     .sched-group h3 { color: #000; }
 
@@ -469,7 +470,7 @@
           <button type="button" class="secondary" id="scheduleBtn">Preview rotation schedule</button>
         </div>
         <div class="btn-row">
-          <button type="button" class="secondary" id="undoBtn" disabled>Undo last shuffle</button>
+          <button type="button" class="secondary" id="undoBtn" disabled title="Undo the last shuffle or day rotation">Undo</button>
         </div>
         <div class="btn-row">
           <button type="button" class="secondary" id="printBtn">Print</button>
@@ -1515,11 +1516,13 @@
     var plan = LabRotation.schedule(state.lastGroups, roles, state.groupHistory, {
       days: n, firstDay: currentDay(), idsFor: idsForRoster, seedFor: daySeed
     });
-    var first = plan[0].day, last = plan[plan.length - 1].day;
+    /* Columns are numbered 1 to N: a schedule started on Day 2 reads Day 2 ... Day N, Day 1, not Day 2 ... Day N+1. */
+    var first = plan[0].day;
+    function dayLabel(day) { return ((day - 1) % n) + 1; }
     els.warnArea.textContent = '';
     els.resultsArea.textContent = '';
     var head = el('div', 'sched-head');
-    head.appendChild(el('h2', '', 'Rotation schedule, days ' + first + ' to ' + last));
+    head.appendChild(el('h2', '', first === 1 ? 'Rotation schedule, days 1 to ' + n : 'Rotation schedule, ' + n + ' days, starting on Day ' + first));
     var printB = el('button', 'secondary small', 'Print schedule'); printB.type = 'button'; printB.id = 'schedPrintBtn';
     var closeB = el('button', 'secondary small', 'Back to the groups'); closeB.type = 'button'; closeB.id = 'schedCloseBtn';
     head.appendChild(printB); head.appendChild(closeB);
@@ -1533,7 +1536,7 @@
       var table = el('table', 'history-table');
       var thead = el('thead'), hr = el('tr');
       hr.appendChild(el('th', '', 'Student'));
-      plan.forEach(function (d) { hr.appendChild(el('th', '', 'Day ' + d.day)); });
+      plan.forEach(function (d) { hr.appendChild(el('th', '', 'Day ' + dayLabel(d.day))); });
       thead.appendChild(hr); table.appendChild(thead);
       var tbody = el('tbody');
       g.members.forEach(function (m, mi) {

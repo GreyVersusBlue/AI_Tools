@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 91) | `a11y.css` 89 · `sw-register.js` 89 · `a11y.js` 88 · `ink-paper.css` 80 · `base.css` 74 · `qr-draw.js` 61 · `state-link.js` 57 · `share.js` 56 · `store.js` 45 · `roster.js` 35 · `print-area.css` 32 · `print-kit.css` 20 · `print-kit.js` 20 · `export.js` 18 · `media-db.js` 18 · `stage.js` 17 · `tool-registry.js` 14 · `qr-scan.js` 10 · `sample-data.js` 10 · `handoffs.js` 9 · `school-day.js` 9 · `webrtc-pair.js` 8 · `paste-table.js` 7 (+2 via a module) · `grouping.js` 6 · `list-sentence.js` 6 (+3 via a module) · `question-bank.js` 6 · `student-flags.js` 6 · `undo.js` 6 · `word-list.js` 6 · `speak.js` 5 · `theme.css` 5 · `chart-svg.js` 4 · `levels.js` 4 · `seating-read.js` 4 · `countdown.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `rotation.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+2 via a module) |
+| Shared-file adoption (of 149) | `a11y.css` 147 · `sw-register.js` 147 · `a11y.js` 146 · `ink-paper.css` 138 · `base.css` 132 · `print-area.css` 89 · `qr-draw.js` 85 · `print-kit.css` 83 · `print-kit.js` 83 · `state-link.js` 82 · `share.js` 81 · `stage.js` 80 · `store.js` 60 · `roster.js` 38 · `chart-svg.js` 32 · `export.js` 24 · `media-db.js` 20 · `sim-kit.css` 20 · `sim-kit.js` 20 · `tool-registry.js` 15 · `grouping.js` 14 · `school-day.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `handoffs.js` 10 · `qr-scan.js` 10 · `countdown.js` 8 · `paste-table.js` 8 (+2 via a module) · `student-flags.js` 8 · `webrtc-pair.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `levels.js` 5 · `rng.js` 5 · `theme.css` 5 · `seating-read.js` 4 · `book-titles.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `rotation.js` 3 · `safety-symbols.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `remote.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+5 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -15073,23 +15073,18 @@ and its preset, the one-page observation sheet with Preview, a ray box inside a 
 
 ### 149 — Circuit Builder
 
-*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"). Parts
-1 and 2 of the spec's three have shipped: part 1 on 2026-12-10 (AI-285, v826: the solver `cb-solver.js`, the seven preset
-netlists `cb-presets.js`, the page drawing them) and part 2 on 2026-12-11 (AI-296, v838: building, on the pure rules in
-`cb-board.js`: the tray, placing by drag and by Enter at the board cursor, wire by drag and by `W` and the arrows, Rotate,
-Delete, Undo, Clear board, the battery and resistor choices, 40 parts and 120 pieces of wire). See HISTORY.*
+*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"). All
+three parts of the spec's split have shipped, so S07 is complete: part 1 on 2026-12-10 (AI-285, v826: the solver
+`cb-solver.js`, the seven preset netlists `cb-presets.js`, the page drawing them), part 2 on 2026-12-11 (AI-296, v838:
+building, on the pure rules in `cb-board.js`) and part 3 the same day (AI-304, v846: current as moving dots, blown bulbs
+that stay blown with Replace bulbs, the three predict questions, the one-page worksheet with Preview, and the `?circuit=`
+link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 
-- **Part 3 — motion, blown bulbs, predict, print, share.** Current as dots moving from the battery's + (`SimKit.loop`; under
-  reduced motion the arrowheads the page draws now, plus an I label on each part); blown bulbs on the stage with the "A bulb
-  has blown" banner and **Replace bulbs** (part 2 only writes "blown" on the bulb's label and readout, and a bulb is blown
-  for as long as the solver says so: lower the voltage and it lights again. The solver takes `value.blown` back in, so
-  making it stay blown is storing that flag, and Replace bulbs is clearing it); the three predict questions; the printed
-  blank board and table through `SimKit.mountPrint` with Preview and the `smoke-preview-adopters` entry; the `?circuit=`
-  link through `SimKit.state` (registry `share: { param: 'circuit' }`, an inline-sinks baseline line, the handoffs and
-  rollover suites; a link's netlist must be cleaned before it is drawn: `CircuitBoard` has the rules a clean must hold,
-  one thing an edge, neighbours only, the choices only, 40 and 120, and no `clean()` yet). The spec's second-model review
-  of any new wording.
-- **Not built in part 2, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
+- **Not verified: the worksheet on paper, the link's QR code on a phone, the dots on a real projector.** The suites hold
+  the page count, the layout and the round trip in Chromium only.
+- **Left as built, a design call if it matters:** above 1.5 A the dots move no faster (300 px a second), and the key says
+  so; under reduced motion a voltmeter's label does not carry its (microamp) current.
+- **Not built, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
   about the end it was placed from. Dragging a placed part would be one more `SimKit.drag` per part.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-148.
 
