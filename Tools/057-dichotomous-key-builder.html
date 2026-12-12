@@ -261,6 +261,17 @@
   .pic-info .btnrow { gap: .35rem; }
   #walkStage .ws-pics { display: flex; flex-wrap: wrap; gap: 14px 22px; margin: 4px 0 10px; }
   #walkStage .ws-pic { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; max-width: 100%; }
+  /* A result with pictures sets its words in a left column and the pictures in a right one, so the picture
+     is as tall as the screen allows and not squeezed under the text: one picture is the biggest, four share it. */
+  #walkStage .ws-result.has-pics { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 26px; align-items: start; }
+  #walkStage .ws-result.has-pics > p { grid-column: 1; }
+  #walkStage .ws-result.has-pics > .ws-pics { grid-column: 2; grid-row: 1 / span 6; margin: 0; max-width: 48vw; justify-content: flex-end; }
+  #walkStage .ws-pics[data-count="1"] .ws-pic img { height: calc(var(--ws-size) * 6.2); max-height: 54vh; }
+  #walkStage .ws-pics[data-count="2"] .ws-pic img { height: calc(var(--ws-size) * 4.4); max-height: 40vh; }
+  @media (max-width: 700px) {
+    #walkStage .ws-result.has-pics { display: block; }
+    #walkStage .ws-result.has-pics > .ws-pics { max-width: 100%; justify-content: flex-start; margin: 4px 0 10px; }
+  }
   #walkStage .ws-pic img { display: block; height: calc(var(--ws-size) * 3.4); max-height: 46vh; max-width: min(42vw, 100%); width: auto;
     object-fit: contain; border-radius: 10px; border: 2px solid var(--good-line); background: #fff; }
   #walkStage .ws-pic-name { font-size: max(24px, calc(var(--ws-size) * .5)); font-weight: 600; overflow-wrap: anywhere; max-width: min(42vw, 100%); }
@@ -410,7 +421,7 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
+  function escapeAttr(s) { return escapeHtml(s); }   // & < > " ' all escaped: the value sits inside an attribute
   function blankChoice() { return { text: '', leadsTo: '', result: '', examples: '' }; }
 
   /* ---------- saved keys, by name (S21 part 2) ----------
