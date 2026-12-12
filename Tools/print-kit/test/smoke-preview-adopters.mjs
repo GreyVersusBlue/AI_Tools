@@ -823,7 +823,7 @@ const TOOLS = [
       { name: 'three projects', n: 3, only: 'previewJudgeBtn', pages: 3, paper: [LETTER[1], LETTER[0]] },
       { name: 'twelve projects', n: 12, only: 'previewJudgeBtn', pages: 12, paper: [LETTER[1], LETTER[0]] },
       { name: 'three projects', n: 3, only: 'previewResultsBtn', pages: 1 },
-      { name: 'forty projects', n: 40, only: 'previewResultsBtn', pages: 3 },
+      { name: 'forty projects (Project column wide enough to keep a name on one line: 2 pages, was 3)', n: 40, only: 'previewResultsBtn', pages: 2 },
       { name: 'a tracker with judging', n: 3, only: 'previewBoardBtn', pages: 1 },
     ],
   },
