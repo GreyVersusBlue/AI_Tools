@@ -257,12 +257,17 @@ try {
       const svg = document.querySelector('#printArea .msd-map'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
       const scale = Math.min(r.width / vb.width, r.height / vb.height);   // CSS px per user unit; 0.75 pt per CSS px
       const pt = sel => parseFloat(getComputedStyle(svg.querySelector(sel)).fontSize) * scale * 0.75;
-      return { bar: pt('.bar-t'), lbl: pt('.lbl'), bodyBg: getComputedStyle(document.body).backgroundColor, htmlBg: getComputedStyle(document.documentElement).backgroundColor, cols: getComputedStyle(document.querySelector('#printArea .pq')).gridTemplateColumns.split(' ').length };
+      const fr = svg.querySelector('.frame'), sw = parseFloat(getComputedStyle(fr).strokeWidth), fb = fr.getBBox();
+      const stripTop = Number(svg.querySelector('.strip').getAttribute('y'));
+      // the frame's whole stroke lies inside the map: half of it outside the SVG vanished on paper (AI-313)
+      const frameIn = fb.x - sw / 2 >= 0 && fb.y - sw / 2 >= 0 && fb.x + fb.width + sw / 2 <= vb.width + 1e-6 && fb.y + fb.height + sw / 2 <= stripTop + 1e-6;
+      return { frameIn, frame: [fb.x, fb.y, fb.width, fb.height, sw, vb.width, stripTop], bar: pt('.bar-t'), lbl: pt('.lbl'), bodyBg: getComputedStyle(document.body).backgroundColor, htmlBg: getComputedStyle(document.documentElement).backgroundColor, cols: getComputedStyle(document.querySelector('#printArea .pq')).gridTemplateColumns.split(' ').length };
     });
     ok(m.bar >= 9, 'printed, 12 questions on Africa: the scale bar words are at least 9 pt (' + m.bar.toFixed(1) + ')');
     ok(m.lbl >= 9, 'and the city letters are at least 9 pt (' + m.lbl.toFixed(1) + ')');
     eq([m.bodyBg, m.htmlBg], ['rgb(255, 255, 255)', 'rgb(255, 255, 255)'], 'the page behind a short sheet prints white, not the paper tint');
     eq(m.cols, 3, 'twelve questions run in three columns');
+    ok(m.frameIn, 'the map frame\'s four edges are drawn whole, inside the map (' + m.frame.join(', ') + ')');
     await page.emulateMedia({ media: null });
     await page.context().close();
   }

@@ -62,9 +62,23 @@
   var OPINION_RE = new RegExp('(^|[^A-Za-z’\'-])(' + OPINION_WORDS.slice().sort(function (a, b) { return b.length - a.length; })
     .map(function (w) { return escapeRe(w).replace(/'/g, "['’]").replace(/ /g, '\\s+'); }).join('|') + ')(?![A-Za-z’\'-])', 'gi');
   /* Uses of an opinion word that name a fact (a perfect score, a best-selling list,
-     a wrong turn): blanked out before the opinion words are looked for, so the hint
-     does not fire on them. */
-  var FACTUAL_RE = new RegExp('(^|[^A-Za-z’\'-])(?:perfect\\s+(?:scores?|games?|attendance|records?|seasons?|brackets?|squares?|cubes?)|best\\s+sellers?|best\\s+selling|best\\s+(?:picture|actor|actress|director|friends?|buy|of\\s+(?:three|five|seven))|personal\\s+best|worst\\s+case|best\\s+case|wrong\\s+(?:number|turn|way|address|door|road|answers?|place)|(?:go|goes|going|went|gone)\\s+wrong)(?![A-Za-z’\'-])', 'gi');
+     a wrong turn, the best record in the league): blanked out before the opinion words are
+     looked for, so the hint does not fire on them. A wrong turn, way or road is a fact only
+     when it is a real one: followed by on, about, over or with and then anything but a road
+     ("took the wrong road on taxes") it is a judgment, and the hint stays (AI-313). A best
+     record "of" something ("the best record of the year") is a judgment about an album. */
+  var PLACES = '(?:roads?|highways?|streets?|freeways?|interstates?|bridges?|trails?|routes?|ramps?|exits?|lanes?|paths?|tracks?|rivers?|one-way)';
+  var FIGURATIVE = '\\s+(?:on|about|over|with|toward|towards)\\s+(?!(?:(?:the|a|an|this|that|its|his|her|their|our)\\s+)?' + PLACES + '(?![A-Za-z]))';
+  var FACTUAL_RE = new RegExp('(^|[^A-Za-z’\'-])(?:' + [
+    'perfect\\s+(?:scores?|games?|attendance|records?|seasons?|brackets?|squares?|cubes?)',
+    'best\\s+sellers?', 'best\\s+selling',
+    'best\\s+(?:picture|actor|actress|director|friends?|buy|of\\s+(?:three|five|seven))',
+    'best\\s+(?:win-loss\\s+|winning\\s+)?records?(?!\\s+of(?![A-Za-z]))', 'best\\s+finish(?:es)?',
+    'personal\\s+best', 'worst\\s+case', 'best\\s+case',
+    'wrong\\s+(?:numbers?|address|door|answers?|place)',
+    'wrong\\s+(?:turns?|way|road|path|direction)(?!' + FIGURATIVE + ')',
+    '(?:go|goes|going|went|gone)\\s+wrong'
+  ].join('|') + ')(?![A-Za-z’\'-])', 'gi');
 
   var MONTH_RE = new RegExp('\\b(' + MONTHS.join('|') + ')\\b|\\bMay(?=\\s+\\d)|\\b(?:in|on|since|until|by|last|next|this)\\s+(May)\\b', 'g');
   var DAY_RE = new RegExp('\\b(' + DAYS.join('|') + ')\\b', 'g');

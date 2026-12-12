@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-314 027 board: the last silent scroll, and AI-312's HISTORY lines corrected (selector line code, AI-312 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v855, one above local main's v854; no decision numbers)
+## AI-314 027 board: the last silent scroll, and AI-312's HISTORY lines corrected (selector line code, AI-312 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v856, built as v855 and moved one above local main's v855 (AI-313's) at the merge; no decision numbers)
 
 **Where it stood, confirmed before building.** The verifier's matrix (kept in the scratch folder, `mine.mjs`) and a one-circle probe
 on main's page: a circle with more members than a screen holds at 24 px (20 members with 38-letter names and long custom roles, own
@@ -47,6 +47,47 @@ the spacing (the `\00a0\00b7` separator in the names-off one-line roles) was in 
 scroll it, as any scrollable region does; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
 board under 1000 px is unchanged and still scrolls the stage. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-314/` (`before-*` / `after-*`).
 
+## AI-313 (selector line code): 116's full-screen map is never smaller than off stage, its labels and tags never touch; 117 "which two" on nearly every sheet and its printed frame whole; 054's opinion hint on figurative roads (the AI-305 verifier's FAIL and two leftovers, MASTER-LIST ML-85, 2026-12-12, v855)
+
+**116 Coordinates Battleship, the FAIL, confirmed before fixing.** `#board` on stage was `height: calc(100vh - 262px)` under a
+control bar, a message line, the tally and the legend, so at 1280 x 720 the map's frame went 793 x 442 -> 741 x 414 on entering
+full screen, and 859 x 479 -> 819 x 457 at 1024 x 768. With 24 px labels the greedy pass hid 12 of 20 longitude labels at
+uneven gaps, "70° N" sat on "170° W" and "50° W" at the corners, and tags at neighbouring crossings ran into each other.
+**What changed** (the page only; `cb-logic.js`, `cb-map.js`, print and the stored record are untouched):
+- On stage `#playStage` is a screen-high flex column: the message and the tally share one line, the map box loses its frame and
+  takes the rest, the legend is hidden (it stays off stage), and the coordinate box is narrower.
+- `fitLabels()` (in `fitTo()`, `placeAxis()`, `thinEdge()`): labels 24 px as drawn; each edge's labels thinned to every k-th
+  line, the smallest k at which none touch (evenly spaced, never greedy); the rows above and below placed by measurement clear
+  of the latitude column, so a corner never overlaps; the viewBox fitted round the frame and the kept labels. **If the map
+  still comes out smaller than it was off stage, the board drops the right-hand latitude column, then the row below, then
+  both**, taking the first layout at least as large (a 24 px column each side does not fit 1024 px). With no right column, a
+  longitude label overhanging the map's right edge is left off. Off stage nothing changes but the labels' measured placement.
+- Shot tags (`placeTags()`): the shots at one crossing are one block of lines, put in the first of eight places round the
+  crossing clear of every other block and of every other crossing's marker (with half a label's margin), inside the map;
+  else further out with a line to its crossing; else in a short form ("1H", "2M", "3?"), which the legend now names (its wording checked by a second model).
+- Measured (`smoke-coord-battleship.mjs`, system font / DejaVu): 1920 1000 x 558 -> 1462 x 816 / 1488 x 830; 1280 x 720
+  793 x 442 -> 874 x 488 / 818 x 457; 1024 x 768 859 x 479 -> 870 x 486 / 889 x 496. The suite now runs full screen at the
+  three sizes (sizes, 24 px, no label or tag touching, no tag on another crossing's shot, all on screen, thinning no further
+  than every third line, then a crowded 3 x 3 block); against the old page it fails 10 ways.
+- The 360 px check was already in the suite (page and stage); it passes.
+
+**117 Map Scale & Distance.** "Which two cities are about … apart?" appeared on 63-84% of 12-question sheets (1000 seeds: Europe
+mi 62.6%, Africa mi 68.6%), because only 82-87% of city draws had a pair unique by 20% at all. Now `pairTarget()` is the one
+rule (finer steps: 5 under 100, 10 under 250), `pickCities()` prefers a draw that has a "which two" pair in miles and in
+kilometers (so a sheet keeps its cities when the unit changes), and the distance pool puts those pairs last so question 1
+does not use them up. 100.0% of 1000 seeds on every map and unit; the test asks 95%. **This changes the cities of some saved
+sheet numbers** (about a sixth): a sheet number printed before v855 may reprint with other cities. Recorded, not avoidable
+without a second city table. **The printed frame's right and bottom edges** were missing: the frame rect sat on the SVG's
+edge, half its stroke outside, and Chromium's PDF dropped that half; it is now inset by half the stroke (the suite checks it).
+
+**054 opinion hints** (`cedg-claims.js`). "took the wrong road on taxes" gave no hint (every "wrong road" was blanked as a fact)
+and "the best record in the league" did. A wrong turn, way, road, path or direction is now a fact only when it is not followed
+by on/about/over/with/toward and a non-road word; a best (win-loss) record is a fact unless "of" follows; "best finish" is a
+fact. Hints only, as before. `claims.test.mjs` has a table of 11 factual and 9 judgment sentences and four new mutants.
+
+**Not verified.** No projector; a real (non-headless) full-screen window was not tried, nor a resize while on stage (fitLabels
+reruns on resize, but the "off stage" size it compares with is the last one measured). Crowding past a 3 x 3 block can still
+fall back to an overlapping short tag; the suite does not cover that. No 117 sheet was printed on paper.
 ## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
 
 **Where it stood, confirmed before building** (the verifier's checker rerun on local main, both fonts): with realistic names (up to

@@ -83,6 +83,34 @@ function suite(C) {
   eq(kinds('He took a wrong turn onto the freeway.'), [], '...and a wrong turn');
   eq(words('It was a perfect day for a picnic.', 'opinion'), ['perfect'], 'but a perfect day is a judgment');
   eq(words('The judge said the ruling was wrong.', 'opinion'), ['wrong'], '...and so is a wrong ruling');
+  /* AI-313: a table of uses that name a fact (no opinion hint) and uses that are a judgment (the
+     word is hinted). Every sentence is invented. Hints only: none of this is a verdict. */
+  const FACTUAL = [
+    'The team has the best record in the league.',
+    'Our school posted the best win-loss record in the county.',
+    'The Hawks finished with the best record since 1998.',
+    'It was the club\'s best finish in ten years.',
+    'The bus took a wrong turn onto the highway.',
+    'The driver took the wrong road to the airport.',
+    'A truck drove the wrong way on the highway.',
+    'Two cars went the wrong way on a one-way street.',
+    'The mail went to the wrong address again.',
+    'She bowled a perfect game on Saturday.',
+    'The plan went wrong when the power failed.',
+  ];
+  const OPINION = [
+    ['The mayor took the wrong road on taxes.', 'wrong'],
+    ['The council took a wrong turn on the budget.', 'wrong'],
+    ['The board is going the wrong way with the new rules.', 'wrong'],
+    ['They headed in the wrong direction on school safety.', 'wrong'],
+    ['It was the best record of the year.', 'best'],
+    ['It was the best decision the board made.', 'best'],
+    ['That was the worst idea of the spring.', 'worst'],
+    ['The vote was wrong and the town knows it.', 'wrong'],
+    ['It was a perfect day for a parade.', 'perfect'],
+  ];
+  for (const t of FACTUAL) eq(words(t, 'opinion'), [], 'a fact, no opinion hint: ' + t);
+  for (const [t, w] of OPINION) eq(words(t, 'opinion'), [w], 'a judgment, the hint fires: ' + t);
   eq(words('Nineteen schools closed for the storm.', 'checkable'), ['Nineteen'], 'nineteen is a number word');
   eq(C.sentences('Supt. Lee spoke. She left.'), ['Supt. Lee spoke.', 'She left.'], 'Supt. does not end a sentence');
   eq(words('Clearly the town needs a new plan.', 'opinion'), ['Clearly'], 'an opening word still counts');
@@ -119,6 +147,10 @@ const MUTANTS = [
   ['names are not checkable', "var checkable = uniq(numbers.concat(dates, names));", "var checkable = uniq(numbers.concat(dates));"],
   ['opinion words match inside other words', "+ ')(?![A-Za-z’\\'-])', 'gi');", "+ ')', 'gi');"],
   ['a hyphenated word counts', "+ ')(?![A-Za-z’\\'-])', 'gi');", "+ ')(?![A-Za-z’\\'])', 'gi');"],
+  ['a wrong road on a topic is a fact', "'wrong\\\\s+(?:turns?|way|road|path|direction)(?!' + FIGURATIVE + ')',", "'wrong\\\\s+(?:turns?|way|road|path|direction)',"],
+  ['a road after "on" is a judgment', "'\\\\s+(?:on|about|over|with|toward|towards)\\\\s+(?!(?:(?:the|a|an|this|that|its|his|her|their|our)\\\\s+)?' + PLACES", "'\\\\s+(?:on|about|over|with|toward|towards)\\\\s+(?!' + PLACES"],
+  ['the best record is an opinion', "'best\\\\s+(?:win-loss\\\\s+|winning\\\\s+)?records?(?!\\\\s+of(?![A-Za-z]))', ", ""],
+  ['the best record of the year is a fact', "records?(?!\\\\s+of(?![A-Za-z]))'", "records?'"],
   ['a perfect score is an opinion', "var plain = s.replace(FACTUAL_RE, function (m, pre) { return pre + ' '; });", "var plain = s;"],
   ['phrases are matched after single words', ".slice().sort(function (a, b) { return b.length - a.length; })", ".slice()"],
   ['curly apostrophes do not match', ".replace(/'/g, \"['’]\")", ""],
