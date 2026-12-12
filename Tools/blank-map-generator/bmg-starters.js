@@ -20,6 +20,9 @@
 //   numbered [[caption, lat, lon], ...]           numbered markers, each captioned in the key
 //   lines   [{ type, color, style, arrow, caption, points: [[lat, lon], ...] }]
 //   slices  [{ name, year, shade, labels, numbered, lines }] a project of dated maps; the first is the one it opens on
+//   keyCorner 'top-right'                          optional: the corner of the map the key opens in (AI-318); without it
+//                                                  the key opens at the top left, as a new project's does
+//   tidy    true                                   optional: run the Label Sets panel's Tidy (tidyOverlaps) on its labels
 // A starter with slices carries its shade/labels/lines inside them only.
 
 // The thirteen original states, as today's states. Maine was part of Massachusetts until 1820 and West Virginia
@@ -131,6 +134,35 @@ export const STARTER_PROJECTS = [
     // Numbered markers, each with its own key row, not labels: Merv, Samarkand and Kashgar sit too close for three
     // names to fit side by side on a projected map.
     numbered: [
+      ['Chang’an', 34.27, 108.95],
+      ['Dunhuang', 40.14, 94.66],
+      ['Kashgar', 39.47, 75.99],
+      ['Samarkand', 39.65, 66.96],
+      ['Merv', 37.66, 62.19],
+      ['Baghdad', 33.31, 44.37],
+      ['Antioch', 36.2, 36.16],
+    ],
+  },
+  {
+    // AI-318 (Devon, 2026-12-12): the same route and cities as 'Silk Road' on a tighter crop. That starter is kept as it
+    // was (its preset's bounds place saved labels); this one opens on silk-road-route and puts the key where it covers
+    // nothing of the route.
+    name: 'Silk Road (route close-up)',
+    page: 'widescreen',
+    preset: 'silk-road-route', style: 'land', borders: true,
+    keyCorner: 'top-right', tidy: true,
+    blurb: 'The same Silk Road route and seven cities on a closer map: the route runs across the middle and each city is named on the map.',
+    note: 'The same route, cities and caveats as the Silk Road starter, on a closer map: from 63° N down to 10° N instead of 76° N to 24° N, so the route runs across the middle of the page, not along its bottom third. The cities are named on the map instead of numbered in the key (hide the labels for a quiz), and the key, now just the route, sits top right, over Siberia, away from the route. Today’s countries; Chang’an is today’s Xi’an. The line is simplified: caravans went round the Taklamakan Desert by the oasis towns to its north or south, and many routes branched off it. The cities were on the route at different times; Baghdad was founded in AD 762, long after the trade began in the 100s BCE.',
+    lines: [
+      {
+        type: 'route', color: 'gold', style: 'dashed', arrow: false, caption: 'Silk Road route',
+        points: [[34.27, 108.95], [40.14, 94.66], [39.47, 75.99], [39.65, 66.96], [37.66, 62.19], [33.31, 44.37], [36.2, 36.16]],
+      },
+    ],
+    // Labels, not numbered markers: on this crop the cities are far enough apart to name on the map (Merv and Samarkand
+    // too), so the key is one row and fits clear of the route. A numbered key of eight rows is taller than the room above
+    // or below a centred route on a 1280x720 screen.
+    labels: [
       ['Chang’an', 34.27, 108.95],
       ['Dunhuang', 40.14, 94.66],
       ['Kashgar', 39.47, 75.99],

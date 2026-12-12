@@ -12604,9 +12604,6 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
-- **Silk Road starter crop** (open, AI-300, 2026-12-11): the route sits in the bottom third because the `silk-road`
-  preset's south edge is 24 N. Do not change that preset's bounds: saved projects' labels would move (stage units come
-  from the preset's bounds). Add a new preset, or give the starter a view, with a lower south edge, then move the key.
 
 #### Moonshot / North Star
 

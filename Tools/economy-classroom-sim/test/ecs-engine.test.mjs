@@ -15,6 +15,12 @@
 // coverage plan): with no wants it never ends a month short, so the worst draw can always be met
 // from savings; its ledger sums are recomputed by hand for each row; and its goal is reachable with
 // no events and one 25-dollar want a month. The best and worst draws are printed.
+//
+// TWO SETS OF FIGURES (AI-318). Today's households with children pay childcare ($350 a school-age
+// child a month) and take home more than they did; archetype(id, 1) is each household as it was
+// before, which a class saved before then still uses. The spec's pay and the worked examples below
+// (the bus driver's 2,900 and 2,410) are pinned on those old figures, unchanged; the rules (share
+// of pay, whole numbers, every draw survivable, every goal reachable) are held on both.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -28,7 +34,9 @@ const D = ctx.EcsData, E = ctx.EcsEngine;
 let passed = 0, failed = 0;
 const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
-const A = id => D.archetype(id);
+const OLD = id => D.archetype(id, 1);   // the figures before childcare (AI-318)
+const A = OLD;                          // the spec's pins and worked examples below are on them
+const ERAS = [['today', D.ARCHETYPES], ['before childcare', D.ARCHETYPES.map(a => OLD(a.id))]];
 
 // ---- archetypes ---------------------------------------------------------------
 eq(D.ARCHETYPES.length, 12, 'twelve archetypes');
@@ -36,14 +44,33 @@ eq(new Set(D.ARCHETYPES.map(a => a.id)).size, 12, 'archetype ids are unique');
 const SPEC_PAY = { retail: 2100, nursing: 2600, delivery: 2400, teacher: 3400, electrician: 3900, tester: 4200,
   cook: 2300, busdriver: 2900, office: 3300, designer: 2800, student: 1400, farm: 3000 };
 for (const [id, net] of Object.entries(SPEC_PAY)) eq(A(id) && A(id).net, net, `${id}: take-home pay is the spec's ${net}`);
-eq(A('busdriver').costs, { housing: 1150, food: 520, transport: 260, utilities: 210, health: 180, phone: 90 }, 'the bus driver is the spec\'s example card');
+eq(A('busdriver').costs, { housing: 1150, food: 520, transport: 260, utilities: 210, health: 180, phone: 90, childcare: 0 }, 'the bus driver is the spec\'s example card (before childcare)');
 eq(E.fixedTotal(A('busdriver')), 2410, 'the bus driver\'s fixed costs are 2,410');
+// ---- childcare (AI-318) -----------------------------------------------------------
+eq(D.FIGURES, 2, 'today\'s figures are set 2');
+eq(D.CHILDCARE.perChild, 350, 'childcare is $350 a child a month');
+ok(/before- and after-school/.test(D.CHILDCARE.note) && /summer camp is not in it/.test(D.CHILDCARE.note) && /\$350/.test(D.CHILDCARE.note) && /without children pay none/.test(D.CHILDCARE.note), 'the childcare note says what it is, how much, and who pays none');
+const NEW_PAY = { retail: 2100, nursing: 3000, delivery: 2400, teacher: 4300, electrician: 4900, tester: 4600,
+  cook: 2700, busdriver: 3300, office: 3300, designer: 2800, student: 1400, farm: 3400 };
+for (const [id, net] of Object.entries(NEW_PAY)) eq(D.archetype(id).net, net, `${id}: today's take-home pay is ${net}`);
 for (const a of D.ARCHETYPES) {
+  const kids = Number((a.household.match(/(\d+) child/) || [])[1] || 0);
+  eq(a.children, kids, `${a.id}: children (${a.children}) matches "${a.household}"`);
+  eq(a.costs.childcare, kids * D.CHILDCARE.perChild, `${a.id}: childcare is ${kids} x $350`);
+  const old = OLD(a.id);
+  eq(old.costs.childcare, 0, `${a.id}: the old figures have no childcare`);
+  eq(old.net, kids ? a.before : a.net, `${a.id}: the old figures have the old pay`);
+  ok(!kids || (a.net - a.before >= a.costs.childcare && a.net - a.before <= a.costs.childcare + 300), `${a.id}: pay rose by about its childcare (${a.net - a.before} for ${a.costs.childcare})`);
+  eq(D.COST_KEYS.filter(k => k !== 'childcare').map(k => old.costs[k]), D.COST_KEYS.filter(k => k !== 'childcare').map(k => a.costs[k]), `${a.id}: the other costs are the same in both`);
+}
+ok(D.archetype('busdriver', 1) !== D.archetype('busdriver') && D.archetype('busdriver').costs.childcare === 350, 'archetype(id, 1) is a copy: today\'s record is untouched');
+eq(D.archetype('nope', 1), null, 'an unknown id is null in either set');
+for (const [era, list] of ERAS) for (const a of list) {
   const fixed = E.fixedTotal(a), share = fixed / a.net;
-  ok(a.net >= 1400 && a.net <= 4200 && a.net % 100 === 0, `${a.id}: pay ${a.net} is 1,400 to 4,200, whole hundreds`);
-  ok(share >= 0.70 && share <= 0.95, `${a.id}: fixed costs are ${(share * 100).toFixed(1)}% of pay (70% to 95%)`);
-  eq(Object.keys(a.costs), D.COST_KEYS, `${a.id}: the six cost lines, in order`);
-  ok(D.COST_KEYS.every(k => Number.isInteger(a.costs[k]) && a.costs[k] > 0), `${a.id}: every cost is a positive whole number`);
+  ok(a.net >= 1400 && a.net <= 4900 && a.net % 100 === 0, `${era}, ${a.id}: pay ${a.net} is 1,400 to 4,900, whole hundreds`);
+  ok(share >= 0.70 && share <= 0.95, `${era}, ${a.id}: fixed costs are ${(share * 100).toFixed(1)}% of pay (70% to 95%)`);
+  eq(Object.keys(a.costs), D.COST_KEYS, `${era}, ${a.id}: the seven cost lines, in order`);
+  ok(D.COST_KEYS.every(k => Number.isInteger(a.costs[k]) && (a.costs[k] > 0 || k === 'childcare' && a.costs[k] === 0)), `${era}, ${a.id}: every cost is a positive whole number (childcare may be 0)`);
   ok(a.costs.housing % 25 === 0, `${a.id}: housing is a multiple of 25 (8% of it is whole)`);
   ok(a.costs.food % 10 === 0, `${a.id}: food is a multiple of 10 (10% of it is whole)`);
   ok(Number.isInteger(a.costs.housing * 0.08 * 100 / 100) || (a.costs.housing * 8) % 100 === 0, `${a.id}: 8% of housing is whole`);
@@ -117,7 +144,7 @@ eq(E.wantsCost(['meal', 'shoes'], 'sale'), 84, 'and 84 in a sale (20% off)');
 eq(E.wantsCost(['meal', 'shoes'], 'freeclass'), 25, 'and 25 with a free class (the dearer one free)');
 eq(E.wantsCost([], 'freeclass'), 0, 'a free class with no wants is nothing');
 for (const w of D.WANTS) eq(E.wantsCost([w.id], 'sale'), w.price * 0.8, `${w.name}: 20% off is ${w.price * 0.8}`);
-for (const a of D.ARCHETYPES) {
+for (const [, list] of ERAS) for (const a of list) {
   const m = E.amounts(a);
   eq([m.rent, m.food, m.week, m.repair], [a.costs.housing * 8 / 100, a.costs.food / 10, a.net / 4, a.car ? 300 : 60], `${a.id}: the card's event numbers`);
   eq(m.left, a.net - m.fixed, `${a.id}: left over is pay less fixed`);
@@ -168,7 +195,7 @@ function check(arch, draw, insured) {
 }
 let draws = 0;
 const report = [];
-for (const arch of D.ARCHETYPES) {
+for (const [era, arch] of ERAS.flatMap(([era, list]) => list.map(a => [era, a]))) {
   let worst = null, best = null, fails = 0;
   for (const a of IDS) for (const b of IDS) { if (b === a) continue;
     for (const c of IDS) { if (c === a || c === b) continue;
@@ -182,13 +209,13 @@ for (const arch of D.ARCHETYPES) {
       }
     }
   }
-  ok(fails === 0, `${arch.id}: every one of the 87,360 runs finishes all four months without going short`);
+  ok(fails === 0, `${era}, ${arch.id}: every one of the 87,360 runs finishes all four months without going short`);
   const calm = E.run(arch, [0, 1, 2, 3].map(() => ({ wants: 25, save: E.amounts(arch).left - 25 })));
-  ok(calm.every(r => !r.short) && calm[3].savings >= E.amounts(arch).goalTotal, `${arch.id}: with no events and a 25 want each month the goal (${E.amounts(arch).goalTotal}) is reached (${calm[3].savings})`);
-  ok(best.end >= E.amounts(arch).goalTotal, `${arch.id}: the best draw reaches the goal`);
-  report.push(`  ${arch.id.padEnd(12)} worst low point ${String(worst.low).padStart(5)} (${worst.draw.join(', ')}${worst.insured ? ', insured' : ''}); best end ${best.end} (${best.draw.join(', ')})`);
+  ok(calm.every(r => !r.short) && calm[3].savings >= E.amounts(arch).goalTotal, `${era}, ${arch.id}: with no events and a 25 want each month the goal (${E.amounts(arch).goalTotal}) is reached (${calm[3].savings})`);
+  ok(best.end >= E.amounts(arch).goalTotal, `${era}, ${arch.id}: the best draw reaches the goal`);
+  report.push(`  ${(era === 'today' ? '' : 'old ') + arch.id.padEnd(12)} worst low point ${String(worst.low).padStart(5)} (${worst.draw.join(', ')}${worst.insured ? ', insured' : ''}); best end ${best.end} (${best.draw.join(', ')})`);
 }
-eq(draws, 12 * 43680 * 2, 'every ordered draw of four, with and without the plan, for all twelve');
+eq(draws, 2 * 12 * 43680 * 2, 'every ordered draw of four, with and without the plan, for all twelve, in both sets of figures');
 console.log(report.join('\n'));
 
 console.log(`\necs-engine: ${passed} passed, ${failed} failed`);
