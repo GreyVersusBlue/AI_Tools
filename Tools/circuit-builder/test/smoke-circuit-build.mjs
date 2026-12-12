@@ -11,7 +11,8 @@
 // way round; Rotate with no room, the forty-first part and a wire into a part are refused and said; a click on a
 // switch placed from the tray closes it; the battery's voltage and the resistor's value come from the choices, for
 // the chosen part and for the next one placed; a preset that is changed becomes "Your own circuit"; a bulb with more
-// than 6.75 V across it reads "blown"; three 5 ohm resistors side by side on 9.00 V read 5.400 A and 1.7 ohm and are
+// than 6.75 V across it reads "blown"; with Wire on, a drag that starts on a dot with wire already on it (the end
+// of a stroke, mid-wire, a T-junction, a corner) lays wire (the AI-296 verifier's finding); three 5 ohm resistors side by side on 9.00 V read 5.400 A and 1.7 ohm and are
 // NOT a short (the part 1 verifier's finding); Clear board, and Undo after it. THE LAYOUT, for every board built
 // here (the series pair, a board with parts on the top and bottom rows and a banner, a crowded board of 40 parts,
 // numbers on and off, pictures and symbols, Wire on): at 1280x720, 1920x1080 and 1024x768 every stage text is
@@ -275,8 +276,8 @@ try {
   await page.click('[data-part="battery"]');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="volts"] input:checked').value), '4.5', 'choosing a battery shows its voltage in the choice');
   await page.click('[data-sim-control="volts"] input[value="9"]');
-  eq([await page.inputValue('#circuit'), await last()], ['own', 'Battery is now 9.00 volts. Open circuit: no complete loop, so no current.'], 'the chosen battery takes the new voltage, and the preset becomes the teacher’s own circuit');
-  eq([(await labels()).A, await banner()], [['Bulb A', 'blown'], 'open'], '9.00 V across one bulb: it reads blown, and the circuit is open');
+  eq([await page.inputValue('#circuit'), await last()], ['own', 'Battery is now 9.00 volts. A bulb has blown. Open circuit: no complete loop, so no current.'], 'the chosen battery takes the new voltage, and the preset becomes the teacher’s own circuit');
+  eq([(await labels()).A, await banner()], [['Bulb A', 'blown'], 'blown'], '9.00 V across one bulb: it reads blown, and the banner says a bulb has blown (part 3; part 2 said open here)');
   await page.click('[data-part="A"]');
   eq([await read(PART), await last()], [['Bulb A', '9.00 V', '0.000 A', 'A break (blown)', '0.000 W', '0%'], 'Bulb A: blown. More than 6.75 volts was across it, and it is now a break in the circuit.'], 'the blown bulb’s readouts and what is said');
   await page.click('#undo');
@@ -396,7 +397,8 @@ try {
         if (seen.hidden) hiddenSeen++;
         if (seen.bannerY !== null && seen.bannerY > 10) bannerMoved++;
         const kind = await banner(), note = await page.evaluate(() => document.getElementById('bannerNote').hidden ? '' : document.getElementById('bannerNote').textContent);
-        const WORDS = { '': '', open: 'Open circuit: no complete loop', short: 'Short circuit: the battery would overheat' };
+        const nBlown = await page.evaluate(() => window.cb.state.sol.blown.length);
+        const WORDS = { '': '', open: 'Open circuit: no complete loop', short: 'Short circuit: the battery would overheat', blown: nBlown === 1 ? 'A bulb has blown' : nBlown + ' bulbs have blown' };
         ok(seen.bannerY !== null ? note === '' : note === WORDS[kind], `${w}x${h}, ${tag}: the banner is on the stage, or (no row free) written in the side column (${kind}: "${note}")`);
         if (seen.bannerY === null && kind) bannerAside++;
         if (name === 'series pair') ok(seen.hidden === 0 && seen.drawn === 3, `${w}x${h}, ${tag}: the series pair keeps all three labels`);

@@ -10,6 +10,13 @@
 // Battery, Battery 2) never repeat and a deleted name is given again; a battery's volts and a resistor's ohms come
 // from the choices only. Then A SERIES PAIR BUILT WITH THESE CALLS ALONE solves to the spec's numbers (3.0 V, two
 // bulbs: 0.15 A, 1.5 V and 0.225 W each), and 300 random builds stay legal boards the solver answers with no NaN.
+// THE LINK (S07 part 3, AI-304): pack() writes a board as a short string of [0-9a-z_-] and unpack() reads it back
+// the same (every preset, and every one of the 300 random builds: parts, places, values, blown bulbs, names, wires);
+// unpack() refuses what pack() could not have written and any board that breaks a rule (two things on an edge, a
+// part off the board, a value outside the choices, a forty-first part, a wire laid twice); clean() takes anything,
+// keeps only what holds the rules, makes every id and every name itself, copies no other field and no text.
+// (unpack()'s length cap has no mutant: a string past it already holds a forty-first part or a 121st wire, so the
+// cap only saves the work of reading it.)
 // Mutants, each of which must fail. Pure Node, no browser, no port.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -209,14 +216,85 @@ function check({ B, C, P }) {
     const sol = C.solve(b);
     const nums = Object.values(sol.partI).concat(Object.values(sol.partV), Object.values(sol.power), sol.wireI);
     ok(nums.every(Number.isFinite), `build #${seed}: a number that is not one`);
+    /* the link: this board packed and read back is this board */
+    sol.blown.forEach(id => { B.find(b, id).value.blown = true; });
+    const text = B.pack(b), back = B.unpack(text);
+    if (!back) { bad.push(`build #${seed}: unpack(pack()) refused its own board`); continue; }
+    ok(/^[0-9a-z_-]+$/.test(text) && text.length <= B.PACK_MAX && text.length === 2 + 6 * b.parts.length + 3 * b.wires.length, `build #${seed}: the packed board is ${text.length} characters of 0-9 a-z _ -`);
+    ok(B.sameLayout(b, back) && legal(B, back).length === 0, `build #${seed}: read back, the same parts on the same edges and the same wires`);
+    eq(back.parts.map(q => q.value), b.parts.map(q => q.type === 'bulb' ? (q.value.blown ? { blown: true } : {}) : q.value), `build #${seed}: read back, the same values`);
+    eq(back.parts.map(q => q.name), b.parts.map(q => q.name), `build #${seed}: read back, the same names`);
+    eq(back.parts.map(q => q.id), b.parts.map((q, k) => 'p' + (k + 1)), `build #${seed}: read back, ids made here`);
+    eq(B.pack(back), text, `build #${seed}: packed again, the same string`);
   }
+
+  /* ── the link: presets, refusals, clean() ── */
+  for (const id of P.ids) {
+    const want = P.get(id), back = B.unpack(B.pack(want));
+    ok(back && B.sameLayout(want, back), `preset ${id}: packed and read back, the same board`);
+    if (!back) continue;
+    eq(back.parts.map(q => [q.name, q.value]), want.parts.map(q => [q.name, q.value]), `preset ${id}: the same names and values`);
+    ok(back.parts.every(q => q.label === undefined) && back.name === undefined && back.say === undefined, `preset ${id}: nothing but parts and wires comes back`);
+    ok(B.pack(want).length < 160, `preset ${id}: under 160 characters`);
+  }
+  eq([B.pack(empty()), B.unpack('1-')], ['1-', { parts: [], wires: [] }], 'an empty board is "1-"');
+  eq(B.unpack('1b3i110l1w011s2400_-000'), { parts: [
+    { id: 'p1', type: 'battery', name: 'Battery', a: 126, b: 144, value: { V: 3 } },
+    { id: 'p2', type: 'bulb', name: 'Bulb B', a: 68, b: 69, value: { blown: true } },
+    { id: 'p3', type: 'switch', name: 'Switch', a: 76, b: 77, value: { closed: false } }], wires: [[0, 1]] }, 'a string read by hand: a 3 V battery pointing down, a blown Bulb B, an open switch with no name given, one wire');
+  const fullest = () => {
+    const n = empty();
+    for (let k = 0; k < 40; k++) B.place(n, 'bulb', (k % 9) * 2 + Math.floor(k / 9) * 36, 0);
+    for (let r = 1; r < 10; r += 2) B.lay(n, r * 18, r * 18 + 17);
+    for (const r of [1, 3]) for (let c = 0; c < 18 && n.wires.length < 120; c++) B.addWire(n, r * 18 + c, (r + 1) * 18 + c);
+    return n;
+  };
+  const most = fullest();
+  eq([most.parts.length, most.wires.length, B.pack(most).length, B.PACK_MAX], [40, 120, 602, 602], 'the fullest board (40 parts, 120 wires) packs to 602 characters, the most unpack() reads');
+  ok(B.sameLayout(most, B.unpack(B.pack(most))), 'and comes back whole');
+  eq(B.unpack(B.pack(most)).parts[39].name, 'Bulb AN', 'its fortieth bulb, whose name is past what one character holds, is named again by its place: Bulb AN');
+  const REFUSED = {
+    'not a string': 12, 'nothing': '', 'no version': '-', 'another version': '2-', 'no dash': '1', 'a capital': '1B00000-', 'a space': '1 -',
+    'markup': '1<script>alert(1)</script>-', 'a part cut short': '1b0000-', 'an unknown type': '1x00000-', 'a direction of 4': '1l00400-',
+    'a part off the right edge': '1l0h000-', 'a part off the bottom': '1l4z100-', 'a point past 179': '1l5000_-', 'a battery of no choice': '1b00050-',
+    'a resistor of no choice': '1r00090-', 'a closed ammeter': '1a00010-', 'a switch of 2': '1s00020-', 'two parts on one edge': '1l00000l00001-',
+    'two parts on one edge from either end': '1l00000l01201-', 'a wire on a part': '1l00000-000', 'a wire laid twice': '1-000000', 'a wire off the bottom': '1-4z1',
+    'a wire off the right edge': '1-0h0', 'a wire going up': '1-002', 'a wire cut short': '1-00', 'a forty-first part': B.pack(most).replace('-', 'l4y000-'),
+    'a hundred and twenty-first wire': B.pack({ parts: [], wires: most.wires }) + '4x0', 'too long': '1-' + '000'.repeat(201)
+  };
+  for (const [why, text] of Object.entries(REFUSED)) eq(B.unpack(text), null, `unpack refuses ${why}`);
+  eq([B.clean(null), B.clean('1-'), B.clean(7), B.clean(undefined)], [null, null, null, null], 'clean() refuses what is not an object');
+  eq(B.clean({}), { net: { parts: [], wires: [] }, dropped: 0 }, 'clean() of an empty object is an empty board');
+  const dirty = B.clean({ name: '<img src=x onerror=alert(1)>', say: 'x', evil: 1, parts: [
+    { id: '<b>', type: 'bulb', a: 0, b: 1, name: '<script>alert(1)</script>', label: 'left', value: { blown: 'yes', onload: 'x' }, extra: {} },
+    { id: 'p1', type: 'bulb', a: 2, b: 3, name: 'Bulb A', value: { blown: true } },
+    { type: 'bulb', a: 4, b: 5, name: 'Bulb A' },
+    { type: 'battery', a: 18, b: 19, name: 'Battery 7', value: { V: 12 } },
+    { type: 'resistor', a: 20, b: 21, name: 'Battery', value: { R: 50 } },
+    { type: 'switch', a: 22, b: 23, value: { closed: 'true' } },
+    { type: 'bulb', a: 1, b: 0 }, { type: 'bulb', a: 0, b: 2 }, { type: 'bulb', a: 17, b: 18 }, { type: 'bulb', a: 179, b: 180 }, { type: 'bulb', a: '0', b: '1' },
+    { type: 'lamp', a: 40, b: 41 }, null, 'bulb', { type: 'bulb', a: 0.5, b: 1.5 }, { type: 'toString', a: 60, b: 61 }
+  ], wires: [[36, 37], [37, 36], [0, 1], [36, 38], [36], [36, 37, 38], 'ab', null, [54, 55]] });
+  eq(dirty.net, { parts: [
+    { id: 'p1', type: 'bulb', name: 'Bulb B', a: 0, b: 1, value: {} },
+    { id: 'p2', type: 'bulb', name: 'Bulb A', a: 2, b: 3, value: { blown: true } },
+    { id: 'p3', type: 'bulb', name: 'Bulb C', a: 4, b: 5, value: {} },
+    { id: 'p4', type: 'battery', name: 'Battery 7', a: 18, b: 19, value: { V: 3 } },
+    { id: 'p5', type: 'resistor', name: 'Resistor', a: 20, b: 21, value: { R: 50 } },
+    { id: 'p6', type: 'switch', name: 'Switch', a: 22, b: 23, value: { closed: true } }
+  ], wires: [[36, 37], [54, 55]] }, 'clean(): only what holds the rules, every id made here, a name kept only if it is one the board gives that type and is not taken, values from the choices, no other field');
+  eq(dirty.dropped, 10 + 7, 'and it counts what it left out: 10 parts and 7 wires');
+  ok(!/[<>]|script|onerror|evil|extra|label/.test(JSON.stringify(dirty.net)), 'no text of the sender’s is in the cleaned board');
+  const many = B.clean({ parts: most.parts.concat([{ type: 'bulb', a: 162, b: 163 }]), wires: most.wires.concat([[176, 177]]) });
+  eq([many.net.parts.length, many.net.wires.length, many.dropped], [40, 120, 2], 'clean() keeps 40 parts and 120 wires at most');
+  eq([B.clean({ parts: 'x', wires: {} }).dropped, B.sameLayout(P.get('series'), P.get('one')), B.sameLayout(P.get('series'), P.get('switch')), B.sameLayout(P.get('one'), P.get('one'))], [2, false, false, true], 'parts or wires that are not lists are counted; sameLayout tells the presets apart');
   return bad;
 }
 
 const base = check(load());
 let failed = 0;
 if (base.length) { failed++; console.log('FAIL the board:'); base.slice(0, 25).forEach(b => console.log('     ' + b)); }
-else console.log('ok   the board’s rules, a series pair built by hand, and 300 random builds');
+else console.log('ok   the board’s rules, a series pair built by hand, 300 random builds, and the link');
 
 const sub = (a, b) => src => src.replace(a, b);
 const MUTANTS = [
@@ -239,7 +317,22 @@ const MUTANTS = [
   ['every bulb is Bulb A', sub('if (!used[name]) return name;', 'return name;')],
   ['any voltage is taken', sub("if (part.type === 'battery' && BATTERY_VOLTS.indexOf(v.V) >= 0)", "if (part.type === 'battery')")],
   ['a new battery is 9 V', sub("BATTERY_VOLTS.indexOf(v.V) >= 0 ? v.V : 3.0", "BATTERY_VOLTS.indexOf(v.V) >= 0 ? v.V : 9.0")],
-  ['rows counted from 0', sub("', row ' + (row(n) + 1)", "', row ' + row(n)")]
+  ['rows counted from 0', sub("', row ' + (row(n) + 1)", "', row ' + row(n)")],
+  ['clean keeps the name it was given', sub("if (k >= 0 && k < NAME_MAX && !used[nameOf(p.type, k)]) { part.name = nameOf(p.type, k); used[part.name] = true; }", "if (typeof p.name === 'string') { part.name = p.name; used[part.name] = true; }")],
+  ['clean keeps a name twice', sub("if (k >= 0 && k < NAME_MAX && !used[nameOf(p.type, k)])", "if (k >= 0 && k < NAME_MAX)")],
+  ['clean keeps the id it was given', sub("var part = { id: 'p' + (net.parts.length + 1), type: p.type,", "var part = { id: p.id || 'p' + (net.parts.length + 1), type: p.type,")],
+  ['clean lets two parts share an edge', sub("|| net.parts.length >= MAX_PARTS || occupant(net, p.a, p.b)) { dropped++; return; }", "|| net.parts.length >= MAX_PARTS) { dropped++; return; }")],
+  ['clean lets a wire lie on a part', sub("|| net.wires.length >= MAX_WIRES || occupant(net, w[0], w[1])) { dropped++; return; }", "|| net.wires.length >= MAX_WIRES) { dropped++; return; }")],
+  ['clean keeps a forty-first part', sub("|| net.parts.length >= MAX_PARTS || occupant(net, p.a, p.b))", "|| net.parts.length > MAX_PARTS || occupant(net, p.a, p.b))")],
+  ['clean takes any truthy blown', sub("if (p.type === 'bulb' && v.blown === true) value.blown = true;", "if (p.type === 'bulb' && v.blown) value.blown = true;")],
+  ['clean copies the whole value', sub("value = defaultValue(p.type, v);", "value = p.type === 'bulb' ? v : defaultValue(p.type, v);")],
+  ['unpack draws what is left of a broken board', sub("return res && !res.dropped ? res.net : null;", "return res ? res.net : null;")],
+  ['unpack takes a value outside the choices', sub("if (v >= BATTERY_VOLTS.length) { bad = true; break; } value.V = BATTERY_VOLTS[v];", "value.V = BATTERY_VOLTS[v];")],
+  ['unpack takes a closed ammeter', sub("else if (v > 1 || (v === 1 && type !== 'switch' && type !== 'bulb')) { bad = true; break; }", "else if (v > 1) { bad = true; break; }")],
+  ['pack forgets a blown bulb', sub("p.type === 'bulb' ? (p.value.blown ? 1 : 0) : 0;", "0;")],
+  ['pack writes a wire from its higher end', sub("out += two(lo) + (hi - lo === 1 ? 0 : 1);", "out += two(hi) + (hi - lo === 1 ? 0 : 1);")],
+  ['pack forgets the names', sub("(k >= 0 && k < 36 ? k.toString(36) : '_')", "'_'")],
+  ['sameLayout does not look at the type', sub("if (x.parts[i].type !== y.parts[i].type || x.parts[i].a", "if (x.parts[i].a")]
 ];
 for (const [name, fn] of MUTANTS) {
   let res;
@@ -247,5 +340,5 @@ for (const [name, fn] of MUTANTS) {
   if (res.length) console.log(`ok   mutant fails: ${name} (${res.length}: ${res[0].slice(0, 100)})`);
   else { failed++; console.log(`FAIL mutant survives: ${name}`); }
 }
-console.log(failed ? `cb-board: ${failed} FAILED` : `cb-board: the rules, 300 random builds and ${MUTANTS.length} mutants, all as they should be`);
+console.log(failed ? `cb-board: ${failed} FAILED` : `cb-board: the rules, 300 random builds, the link and ${MUTANTS.length} mutants, all as they should be`);
 process.exit(failed ? 1 : 0);

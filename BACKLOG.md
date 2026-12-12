@@ -15070,23 +15070,18 @@ and its preset, the one-page observation sheet with Preview, a ray box inside a 
 
 ### 149 — Circuit Builder
 
-*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"). Parts
-1 and 2 of the spec's three have shipped: part 1 on 2026-12-10 (AI-285, v826: the solver `cb-solver.js`, the seven preset
-netlists `cb-presets.js`, the page drawing them) and part 2 on 2026-12-11 (AI-296, v838: building, on the pure rules in
-`cb-board.js`: the tray, placing by drag and by Enter at the board cursor, wire by drag and by `W` and the arrows, Rotate,
-Delete, Undo, Clear board, the battery and resistor choices, 40 parts and 120 pieces of wire). See HISTORY.*
+*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"). All
+three parts of the spec's split have shipped, so S07 is complete: part 1 on 2026-12-10 (AI-285, v826: the solver
+`cb-solver.js`, the seven preset netlists `cb-presets.js`, the page drawing them), part 2 on 2026-12-11 (AI-296, v838:
+building, on the pure rules in `cb-board.js`) and part 3 the same day (AI-304, v843: current as moving dots, blown bulbs
+that stay blown with Replace bulbs, the three predict questions, the one-page worksheet with Preview, and the `?circuit=`
+link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 
-- **Part 3 — motion, blown bulbs, predict, print, share.** Current as dots moving from the battery's + (`SimKit.loop`; under
-  reduced motion the arrowheads the page draws now, plus an I label on each part); blown bulbs on the stage with the "A bulb
-  has blown" banner and **Replace bulbs** (part 2 only writes "blown" on the bulb's label and readout, and a bulb is blown
-  for as long as the solver says so: lower the voltage and it lights again. The solver takes `value.blown` back in, so
-  making it stay blown is storing that flag, and Replace bulbs is clearing it); the three predict questions; the printed
-  blank board and table through `SimKit.mountPrint` with Preview and the `smoke-preview-adopters` entry; the `?circuit=`
-  link through `SimKit.state` (registry `share: { param: 'circuit' }`, an inline-sinks baseline line, the handoffs and
-  rollover suites; a link's netlist must be cleaned before it is drawn: `CircuitBoard` has the rules a clean must hold,
-  one thing an edge, neighbours only, the choices only, 40 and 120, and no `clean()` yet). The spec's second-model review
-  of any new wording.
-- **Not built in part 2, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
+- **Not verified: the worksheet on paper, the link's QR code on a phone, the dots on a real projector.** The suites hold
+  the page count, the layout and the round trip in Chromium only.
+- **Left as built, a design call if it matters:** above 1.5 A the dots move no faster (300 px a second), and the key says
+  so; under reduced motion a voltmeter's label does not carry its (microamp) current.
+- **Not built, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
   about the end it was placed from. Dragging a placed part would be one more `SimKit.drag` per part.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-148.
 

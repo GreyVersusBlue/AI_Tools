@@ -97,6 +97,7 @@
 //   Tools/146-natural-selection.html
 //   Tools/147-virtual-lab-bench.html
 //   Tools/148-light-and-mirrors.html
+//   Tools/149-circuit-builder.html
 //
 // Exits 1 on any failure.
 
@@ -1611,6 +1612,20 @@ const TOOLS = [
       { name: 'the periscope, the teacher\'s key', preset: 'periscope', kind: 'key', pages: [1] },
     ],
   },
+  {
+    // 149 (AI-304, S07 part 3): portrait Letter, one page: the worksheet (a blank 18 by 10 board of dots with the parts
+    // and their symbols beside it, the table of predictions and measurements, two sentences to complete). The sheet is
+    // the same whatever is on the board, so the states only prove that: nothing is stored, `after` picks a circuit.
+    n: '149', file: '149-circuit-builder.html', piece: '.sim-sheet-title, .cb-sheet-row, .sim-sheet-data tbody tr, .cb-sheet-line', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.evaluate(id => window.cb.load(id), s.preset); },
+    states: [
+      { name: 'the series pair on the board', preset: 'series', pages: [1] },
+      { name: 'an empty board', preset: 'empty', pages: [1] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1680,7 +1695,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147 and 148 (PrintKit.preview)');
+console.log('the print preview on 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148 and 149 (PrintKit.preview)');
 
 const server = await serve(PORT);
 const browser = await launch();

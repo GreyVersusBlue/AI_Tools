@@ -2452,8 +2452,9 @@
       title: 'Circuit Builder',
       file: 'Tools/149-circuit-builder.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The chosen preset, the switch, the chosen part and the two toggles
-         are in memory only; part 1 has no share link (the ?circuit= link comes with part 3). */
+      /* Nothing (a sim writes no localStorage). The board, the chosen part and the two toggles are in memory only;
+         the ?circuit= link (SimKit.state) and its downloaded file carry the board, the preset's id and the toggles. */
+      share: { param: 'circuit' },
       keys: [],
     },
     {

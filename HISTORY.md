@@ -9,6 +9,59 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-304 S07 part 3 (selector line code): 149 Circuit Builder gets moving dots, blown bulbs that stay blown, Predict, the worksheet and the `?circuit=` link; and the AI-296 verifier's wiring bug is fixed (improvement list row 141, 2026-12-11, `CACHE_VERSION` v843; no decision numbers)
+
+**S07 is complete with this**: all three parts of the spec's split have shipped (part 1 AI-285 v826, part 2 AI-296 v838).
+
+**The fix first (its own commit).** With Wire on, `.cb-wire-hit` kept `pointer-events: stroke`, a value of its own, so the
+`none` on `#wires` never reached it: a drag that began on a dot with wire already on it (the end of a stroke, mid-wire, a T,
+a corner) went to that wire's 20 px hit line and not the board, and laid nothing. The class is now named in the `is-wiring`
+rule. `smoke-circuit-build` drags from each of those four places; seven of its assertions fail on the old CSS (run and seen),
+and it checks a wire is still chosen and deleted with Wire off.
+
+**Where the spec stood, checked against the code before building.** Confirmed: part 3's five pieces were all absent (no
+loop, no `?circuit=`, no print, no gate; a blown bulb was only a label and lit again when the voltage dropped); `CircuitBoard`
+had no `clean()`; the registry row had no `share`. Differed: the split names "meters" under part 3, but the ammeter and the
+voltmeter were built in parts 1 and 2 (the Meters practice preset, both tray tiles), so nothing was left to do there.
+
+**What shipped.**
+- **Dots.** One on every piece of wire that carries current, moved by `SimKit.loop` (its only use here) at 200 px a second
+  for each ampere, 300 at most, so a run of wire is one even stream. They play when the page opens. Paused (the Play dots /
+  Pause dots button, Space), in a snapshot, and under reduced motion (the page then opens paused; Play still plays) the
+  arrowheads are shown instead; under reduced motion each part's label also carries its current and a bulb's its
+  brightness as a number. A short and an open circuit show neither.
+- **Blown bulbs.** `solve()` writes `blown: true` on the bulb, which the solver takes back in, so a blown bulb stays blown
+  when the voltage is lowered. It is drawn (smoked glass, the filament in two pieces, a crack; the schematic cross in
+  pieces), the banner says "A bulb has blown" or how many, and **Replace bulbs** puts new ones in, saying so when the new
+  one blows too. **A deliberate change to part 2's behaviour, and to two of its assertions:** 9.00 V on one bulb now shows
+  the blown banner where it showed the open one, and what is announced begins "A bulb has blown."
+- **Predict.** The spec's three questions on the kit's gate (the button, P), each with a board that shows the answer at
+  the reveal; Undo brings the teacher's board back. The third says 0.300 A, as the stage shows it, not the spec's 0.30 A.
+- **The worksheet.** One Letter page through the print kit, with Preview: a blank 18 by 10 board, the seven parts with
+  their schematic symbols, the table, the two sentences to complete. A `smoke-preview-adopters` entry holds its count.
+- **The link.** `?circuit=` through `SimKit.state`: the board, the preset's id and the two toggles. **It differs from the
+  spec's "one JSON" in one way, on purpose:** the board travels as `CircuitBoard.pack()`'s string of `[0-9a-z_-]` (six
+  characters a part, three a wire, 602 at most) inside the kit's JSON, because JSON brackets and quotes triple in a
+  link and the fullest board would not fit a QR code. `CircuitBoard.unpack()` is the only reader: it refuses anything
+  `pack()` could not have written and any board that breaks a rule, whole, and `clean()` makes every id and name itself,
+  so no text of the sender's reaches the page. An unchanged preset opens as that preset. Registry `share: { param:
+  'circuit' }`, an inline-sinks line at 0. 069 reads the same parameter name on its own page; `handoffs.test.mjs` passes.
+
+**Second-model review (Opus), about 71 strings, all in `Tools/149-circuit-builder.html`.** Three must-fix, all applied: the
+"new bulb has blown too" sentence was wrong when replacing one bulb blew a different one; the share note called the two
+Show toggles "switches" on a page about switches; the worksheet's current column did not say whose current. Six
+suggestions applied; one left ("brightness 33%" on a label, explained by the model note).
+
+**Suites.** `test:circuit-board` (pure; the link added: 35 mutants, and every one of 300 random boards packed and read
+back), new `test:circuit-lesson` (port 9441), `test:circuit-build`, `test:circuit-builder-smoke`, the adopters entry,
+`handoffs.test.mjs`, `rollover.test.mjs`, `test:registry`; the browser suites under the system fonts and DejaVu.
+
+**What went wrong on the way, and what is not verified.** My first link test built its address by hand, without escaping
+the base64's `+` and `/`, and read the refusal that followed as the page's; `StateLink.buildShareUrl` is what the suite uses
+now. `unpack()`'s length cap has no mutant: anything past it already breaks the 40 and 120 limits. Not verified: the
+worksheet on paper, the link's QR code on a phone, the dots on a real projector, a hidden tab's pause (the kit's own suite
+holds that). Not built, as before: moving a placed part, 087's `FRAME_TOOLS` entry.
+
 ## AI-302 polish batch ML-85 (selector line code): 066, 138, 012, 008, 027 and the home page (2026-12-11, `CACHE_VERSION` v842, built as v839 and moved above AI-296's v838, AI-299's v840 and AI-300's v841; no decision numbers)
 
 Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 066's bank list follows the topic
