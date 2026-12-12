@@ -123,6 +123,7 @@ code first; each is measured by `npm run test:lab-polish` (port 9432, 26 checks,
   are unchanged. The button reads "Undo" (it also undoes a day rotation). The schedule's on-screen note is off the printed page.
 - **Did not verify:** nothing was printed on paper; the pictograms were looked at only as a rendered picture, and a second model
   checked their descriptions, not a person with the GHS standard in hand.
+
 ## AI-297 polish batch (selector line code, MASTER-LIST ML-85): 139, 140, 142, 143 and the sims' preview-adopter entries (2026-12-11, `CACHE_VERSION` v844, built as v838 and moved above main's v843 on merge)
 
 Verifier findings on four sims, each small. What was already fixed when this session looked, and was left alone: 139's
