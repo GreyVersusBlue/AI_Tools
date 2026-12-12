@@ -15083,7 +15083,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 - **Not verified: the worksheet on paper, the link's QR code on a phone, the dots on a real projector.** The suites hold
   the page count, the layout and the round trip in Chromium only.
 - **Left as built, a design call if it matters:** above 1.5 A the dots move no faster (300 px a second), and the key says
-  so; under reduced motion a voltmeter's label does not carry its (microamp) current.
+  so. (Under reduced motion a voltmeter's label now carries its current, 0.000 A, since AI-310, v852.)
 - **Not built, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
   about the end it was placed from. Dragging a placed part would be one more `SimKit.drag` per part.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-148.

@@ -10,7 +10,11 @@
 //     arrows are and the dots are not; a snapshot shows the arrows; Space on the board places a part and leaves the
 //     dots alone.
 //   - REDUCED MOTION: the page opens paused, with an arrow on each wire, the current on each part's label and a
-//     bulb's brightness as a number; Play still plays; turning the setting off takes the numbers off the labels.
+//     bulb's brightness as a number; Play is off (no flowing dots at all, S07 item 11: the button is disabled, Space
+//     says why, the side column says why); turning the setting off takes the numbers off the labels and turns Play
+//     back on. EVERY PRESET and twelve seeded random boards, at 1280x720, 1920x1080 and 1024x768: each part's label
+//     is drawn with its current (a bulb's with its brightness too), or is counted in the side column's note, never
+//     cut to its name in silence (AI-310: the AI-304 verifier found parallel's and the mix's bulbs cut to "Bulb A").
 //   - A BLOWN BULB is drawn (smoked glass, a crack, "blown"), the banner says "A bulb has blown" (or how many), and
 //     it STAYS blown when the voltage is lowered; Replace bulbs lights it again, says so, and says when the new bulb
 //     blows too; Undo; the button is off when no bulb has blown.
@@ -270,23 +274,87 @@ try {
   await settle(rp, 300);
   const R = helpers(rp);
   eq([await rp.evaluate(() => window.loop.running), await rp.textContent('#play'), await R.shown('#arrows'), await R.shown('#flow')], [false, 'Play dots', true, false], 'reduced motion: the page opens paused, with an arrow on each wire and no dots');
-  eq(await R.labels(), { battery: ['Battery', '3.00 V', '0.150 A'], A: ['Bulb A', '0.150 A', 'brightness 33%'], B: ['Bulb B', '0.150 A', 'brightness 33%'] }, 'each part’s label carries its current, and a bulb’s its brightness as a number');
+  eq(await R.labels(), { battery: ['Battery', '3.00 V', '0.150 A'], A: ['Bulb A', '0.150 A', '33% bright'], B: ['Bulb B', '0.150 A', '33% bright'] }, 'each part’s label carries its current, and a bulb’s its brightness as a number');
   await rp.evaluate(() => window.cb.load('meters'));
-  eq(await R.labels(), { battery: ['Battery', '4.50 V', '0.225 A'], AM: ['Ammeter', '0.225 A'], R: ['Resistor', '20 Ω', '0.225 A'], VM: ['Voltmeter', '4.50 V'] }, 'the meters practice: the resistor’s label carries its current; the meters read as they did');
+  eq(await R.labels(), { battery: ['Battery', '4.50 V', '0.225 A'], AM: ['Ammeter', '0.225 A'], R: ['Resistor', '20 Ω', '0.225 A'], VM: ['Voltmeter, 4.50 V', '0.000 A'] }, 'the meters practice: the resistor’s and the voltmeter’s labels carry their current (the voltmeter’s on two lines, which is where it has room)');
   await rp.evaluate(() => window.cb.load('switch'));
   eq((await R.labels()).S, ['Switch', 'open', '0.000 A'], 'an open switch: 0.000 A');
+  await rp.evaluate(() => window.cb.load('parallel'));
+  eq(await R.labels(), { battery: ['Battery', '3.00 V', '0.600 A'], A: ['Bulb A', '0.300 A', '67% bright'], B: ['Bulb B', '0.300 A', '67% bright'] }, 'two bulbs in parallel: both bulbs’ labels carry their current and brightness (the AI-304 verifier saw "Bulb A" and "Bulb B" alone)');
+  await rp.evaluate(() => window.cb.load('mix'));
+  eq(await R.labels(), { battery: ['Battery', '4.50 V', '0.300 A'], A: ['Bulb A', '0.300 A', '67% bright'], B: ['Bulb B', '0.150 A', '33% bright'], C: ['Bulb C', '0.150 A', '33% bright'] }, 'the mix: B’s and C’s labels carry their current and brightness too');
   await rp.evaluate(() => window.cb.load('series'));
-  await rp.click('#play');
-  eq([await rp.evaluate(() => window.loop.running), await R.shown('#flow')], [true, true], 'Play still plays the dots: the teacher asked');
-  const r0 = await rp.evaluate(() => window.cb.flow()[0].el.getAttribute('cy'));
+  eq([await rp.isDisabled('#play'), await rp.isHidden('#motionNote')], [true, false], 'Play is off under reduced motion, and the side column says why');
+  await rp.click('#play', { force: true });
+  await rp.focus('#svg'); await rp.keyboard.press(' ');
   await settle(rp, 300);
-  ok(await rp.evaluate(() => window.cb.flow()[0].el.getAttribute('cy')) !== r0, 'and they move');
+  eq([await rp.evaluate(() => window.loop.running), await R.shown('#flow'), await R.shown('#arrows'), await R.last()], [false, false, true, 'Reduced motion is on, so no moving dots are shown. An arrow on each piece of wire that carries current shows its direction, and each label carries its current.'], 'neither the button nor Space starts the dots under reduced motion: the arrows stay, and Space says why');
   await rp.emulateMedia({ reducedMotion: 'no-preference' });
   await settle(rp, 300);
   eq(await R.labels(), { battery: ['Battery', '3.00 V'], A: ['Bulb A'], B: ['Bulb B'] }, 'the setting turned off while the page is open: the labels stop carrying the current');
+  eq([await rp.isDisabled('#play'), await rp.isHidden('#motionNote')], [false, true], 'and Play is on again, the note gone');
+  await rp.click('#play');
+  eq([await rp.evaluate(() => window.loop.running), await R.shown('#flow')], [true, true], 'Play plays the dots');
+  const r0 = await rp.evaluate(() => window.cb.flow()[0].el.getAttribute('cy'));
+  await settle(rp, 300);
+  ok(await rp.evaluate(() => window.cb.flow()[0].el.getAttribute('cy')) !== r0, 'and they move');
   await rp.emulateMedia({ reducedMotion: 'reduce' });
   await settle(rp, 300);
-  eq([await rp.evaluate(() => window.loop.running), (await R.labels()).A, await R.last()], [false, ['Bulb A', '0.150 A', 'brightness 33%'], 'Dots paused: reduced motion is on. An arrow on each piece of wire that carries current shows its direction.'], 'turned on while the dots play: they pause, the labels carry the current, and it is said');
+  eq([await rp.evaluate(() => window.loop.running), (await R.labels()).A, await R.last()], [false, ['Bulb A', '0.150 A', '33% bright'], 'Dots paused: reduced motion is on. An arrow on each piece of wire that carries current shows its direction.'], 'turned on while the dots play: they pause, the labels carry the current, and it is said');
+
+  /* every preset and twelve seeded random boards: each label carries the current, or is counted (AI-310) */
+  const RANDOM = 12;
+  for (const [w, h] of VIEWS) {
+    await rp.setViewportSize({ width: w, height: h });
+    await settle(rp, 200);
+    const boards = ['one', 'series', 'parallel', 'mix', 'switch', 'short', 'meters'].map(id => ['preset ' + id, id]);
+    for (let k = 0; k < RANDOM; k++) boards.push(['random board ' + (k + 1), k + 1]);
+    const bad = [];
+    let randomParts = 0, randomCarry = 0;
+    for (const [name, how] of boards) {
+      const seen = await rp.evaluate(how => {
+        if (typeof how === 'string') window.cb.load(how);
+        else {
+          /* a small seeded generator: the same twelve boards on every run */
+          let x = how * 2654435761 % 4294967296 || 1;
+          const rnd = n => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
+          window.cb.load('empty');
+          const B = window.CircuitBoard, n = window.cb.state.net, T = B.TYPES, N = (c, r) => r * 18 + c;
+          const parts = 3 + rnd(6), at = [];
+          for (let q = 0; q < parts; q++) {
+            const type = q === 0 ? 'battery' : T[1 + rnd(T.length - 1)];
+            const res = B.place(n, type, N(1 + rnd(16), rnd(10)), rnd(4), { V: [1.5, 3, 4.5][rnd(3)], R: 10, closed: rnd(2) === 1 });
+            if (res.ok) at.push([res.part.a, res.part.b]);
+          }
+          /* wire each part's far end to the next part's near end, round the loop */
+          for (let q = 0; q < at.length; q++) B.lay(n, at[q][1], at[(q + 1) % at.length][0]);
+        }
+        window.cb.refresh();
+        const S = window.cb.state, labels = {};
+        document.querySelectorAll('#labels text').forEach(t => { labels[t.getAttribute('data-label')] = [...t.querySelectorAll('tspan')].map(s => s.textContent); });
+        const note = document.getElementById('hiddenNote').hidden ? '' : document.getElementById('hiddenNote').textContent;
+        return { parts: S.net.parts.map(p => ({ id: p.id, type: p.type, blown: !!(p.value && p.value.blown) })), labels, hidden: S.hidden, cut: S.cut || 0, note };
+      }, how);
+      const tag = `${w}x${h}, ${name}`;
+      let short = 0;
+      for (const p of seen.parts) {
+        const l = seen.labels[p.id];
+        if (!l) continue;
+        const text = l.join(' | ');
+        const current = /\d A\b|shorted|too large|blown/.test(text), bright = p.type !== 'bulb' || /\d+% bright|brightness \d+%|blown/.test(text);
+        if (!current || !bright) short++;
+      }
+      if (seen.parts.length - Object.keys(seen.labels).length !== seen.hidden) bad.push(`${tag}: ${seen.parts.length - Object.keys(seen.labels).length} labels missing, ${seen.hidden} counted`);
+      if (short !== seen.cut) bad.push(`${tag}: ${short} labels without their current or brightness, ${seen.cut} counted (${JSON.stringify(seen.labels)})`);
+      const wantNote = (seen.hidden ? (seen.hidden === 1 ? '1 label is not drawn' : seen.hidden + ' labels are not drawn') : '') + (seen.cut ? (seen.cut === 1 ? '1 label is shortened' : seen.cut + ' labels are shortened') : '');
+      if ((seen.hidden || seen.cut) ? !(seen.note.replace(/: [^.]*\. ?/g, '').startsWith(wantNote) && seen.note.endsWith('Click a part to read it here.')) : seen.note !== '') bad.push(`${tag}: the note says "${seen.note}"`);
+      if (typeof how === 'string' && (seen.hidden || seen.cut)) bad.push(`${tag}: a preset with a label not drawn in full`);
+      if (typeof how !== 'string') { randomParts += seen.parts.length; randomCarry += seen.parts.length - seen.hidden - short; }
+      bad.push(...await rp.evaluate(layoutProblems, { tag: name + ' reduced', w }));
+    }
+    ok(randomParts >= RANDOM * 3 && randomCarry >= randomParts / 2, `${w}x${h}: the random boards are real boards (${randomParts} parts, ${randomCarry} labels drawn with their current)`);
+    eq(bad.slice(0, 12), [], `${w}x${h}, reduced motion: every preset and ${RANDOM} random boards: each label is drawn with its current (a bulb’s with its brightness), or counted in the side column’s note; no preset loses one; the layout holds (${bad.length} problems)`);
+  }
   eq(rp.__errs, [], 'no page or console errors under reduced motion');
   await rp.close();
 
