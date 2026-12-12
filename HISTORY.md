@@ -9,6 +9,25 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-309 polish batch ML-85 (selector line code): 049, 132, 131, 033, 136, 133 (2026-12-12, `CACHE_VERSION` v849)
+
+AI-303 verifier findings, each confirmed in the code first, all still present.
+- **049**: `migrateLegacy` now records `btmg_legacy_moved_v1` whenever menus already exist, not only after a fresh move, so a teacher
+  who moved before v843 and has `btmg_books_v1` is not refilled with "Holes" when a restore empties the list. Saved data identical
+  (the key was already in the registry). New case in `smoke-menus` fails on the old page (2 assertions, run and seen).
+- **132**: the Paper choice is now visible: the worksheet and calendar notes begin "Paper: US Letter (8.5 x 11 in)" / "A4 (210 x 297 mm)",
+  and the test reads those notes, not the select's value. The Bank grid's `minmax(22rem, 1fr)` forced a sideways scroll at 360 px; now
+  `min(22rem, 100%)`. Key-page screenshot taken (`AI_Tools-IMPROVEMENT-SHOTS/AI-309/132-key-page.png`).
+- **131 and 132**: a 360 px no-sideways-scroll check on every tab, run under DejaVu. 131 had the same grid rule; fixed the same way (so did 136).
+- **033**: the print rules apply only while `#printArea` holds a sheet (`body:has(#printArea:not(:empty))`), so after afterprint empties it a
+  plain Ctrl+P prints the page, not a blank sheet. Tested in print media before, during and after a sheet.
+- **136**: NOT fully done, a design call. Eight cards of these lengths are 5 to 6 lines each at 24 px, about 700k px of text: they cannot fit
+  1280x720 (or 1024x768) without scrolling in any layout, so what was done is compaction on the projector (title, question, count and tray
+  button share a row, line-height 1.2): POV at 1280x720 went from 1064 to 894 px tall (1024x768: 1124 to 982), 1920x1080 already fit. To make
+  8 fit, the cards need shorter text or a smaller deal (6 cards fit at every size): left for Devon.
+- **133**: the suite's rotation day is computed from a pinned clock (`page.clock.setFixedTime`), no longer from the real time on both sides.
+- Ran (default font and DejaVu): smoke-sorts 202, smoke-lab 1418, smoke-mentor 173, smoke-combining 860, smoke-dashboard 188, smoke-menus 75.
+
 ## AI-306 polish batch ML-85 (selector line code): 055, 135, 082, 057, 148 (2026-12-12, `CACHE_VERSION` v848, built as v845 and moved above main's v847; no decision numbers)
 
 - **055** On stage the revealed error list is never under 24 px (it was 21.6 at 1280x720). At that size it cannot sit beside the paragraph, so the revealed stage stacks: the fixed paragraph full width, the list under it in two columns, each why on the same line as its heading. Cost: the fixed paragraph is a little smaller at 1024x768 (floor 14 px held). `smoke-paragraph.mjs` asserts the 24 px floor at all three sizes, both fonts.
