@@ -270,7 +270,8 @@
   .b-tools { display: flex; flex-wrap: wrap; gap: .5em 1em; align-items: center; }
   .b-names { display: inline-flex; gap: .45em; align-items: center; font-weight: 600; }
   .b-names input { width: 1.1em; height: 1.1em; margin: 0; }
-  .b-read { margin: 0 0 .7em; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+  .b-read { flex: 1 0 100%; margin: .1em 0 0; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+  .b-keys { margin: .4em 0 0; font-weight: 600; color: var(--ink); }
   .b-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1em 1.4em; align-items: start; }
   @media (min-width: 1100px) { .b-cols { grid-template-columns: minmax(0, 1fr) minmax(0, .62fr); } }
   .b-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: .9em; min-width: 0; }
@@ -304,7 +305,6 @@
   @media (min-width: 1000px) and (max-height: 820px) {
     #boardStage { padding: .3rem 1.2rem .4rem; line-height: 1.2; }
     .b-top { margin-bottom: .1em; gap: .2em 1.2em; }
-    .b-read { margin: 0 0 .3em; }
     .b-cols { grid-template-columns: minmax(0, 1fr); gap: .5em; }
     .b-groups { grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: .5em; }
     .b-card { padding: .25em .7em; }
@@ -315,9 +315,38 @@
     .b-timer > .b-label:first-child { grid-column: 1 / -1; }
     .b-timer .b-clock { grid-row: 2 / 4; font-size: max(72px, 5.2vw); line-height: 1.1; }
     .b-timer .b-row { margin-top: 0; justify-content: flex-start; }
-    .b-timer #boardKeys { grid-column: 1 / -1; margin-top: 0 !important; }
+    .b-keys { margin: 0; }
     .b-vocab { flex: 1 1 360px; padding: .3em .8em; }
     .b-vocab h3 { margin: 0 0 .1em; }
+  }
+  /* AI-307: a board of up to five circles (data-few, set by drawBoard) is one grid of cards with the timer as the next cell, so
+     five circles and the timer are three rows, and the words and the key hint run under them. The card is at least 480px wide so
+     the longest default role ("Discussion Director:") and a name share a line; at 1280 that is two across, at 1920 three. This
+     is for any window 1000px wide or more, tall or short, so 1920x1080 and 1024x768 are held the same way as 1280x720. A board of
+     more circles keeps the layout above and scrolls, as it is allowed to. */
+  @media (min-width: 1000px) {
+    #boardStage[data-few] { padding: .25rem 1.2rem .3rem; line-height: 1.15; }
+    #boardStage[data-few] .b-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.2em; align-items: center; margin-bottom: .3em; }
+    #boardStage[data-few] .b-top h2 { grid-row: 1 / 3; }
+    #boardStage[data-few] .b-tools { justify-self: end; }
+    #boardStage[data-few] .b-read { margin: 0; justify-self: end; text-align: right; max-width: 28em; }
+    #boardStage[data-few] .b-cols { grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr)); gap: .3em; align-items: stretch; }
+    #boardStage[data-few] .b-groups, #boardStage[data-few] .b-side { display: contents; }
+    #boardStage[data-few] .b-card { padding: .1em .7em .15em; }
+    #boardStage[data-few] .b-card ul { gap: .05em; }
+    #boardStage[data-few] .b-timer { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label label" "clock actions" "lens lens"; column-gap: 1em; align-items: center; text-align: left; padding: .15em .5em; }
+    #boardStage[data-few] .b-timer .b-label:first-child { grid-area: label; }
+    #boardStage[data-few] .b-timer .b-clock { grid-area: clock; font-size: max(72px, 5.2vw); line-height: 1.25; }
+    #boardStage[data-few] .b-timer .b-row { margin-top: 0; justify-content: flex-start; }
+    #boardStage[data-few] .b-timer .b-row[role="group"] { grid-area: lens; }
+    #boardStage[data-few] .b-timer .b-row:not([role]) { grid-area: actions; }
+    #boardStage[data-few] .b-keys { grid-column: 1 / -1; margin: 0; padding: 0 .8em; font-weight: 600; }
+    #boardStage[data-few] .b-card h3 { font-size: 1.05em; line-height: 1.2; margin: 0 0 .04em; }
+    #boardStage[data-few] .b-timer button { padding: .2em .3em; min-height: 1.9em; }
+    #boardStage[data-few] .b-timer .b-row { gap: .2em; }
+    #boardStage[data-few] .b-vocab { grid-column: 1 / -1; padding: .15em .8em .2em; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1em; align-items: start; }
+    #boardStage[data-few] .b-vocab h3 { margin: 0; font-size: 1.05em; }
+    #boardStage[data-few] .b-vocab ul { grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 0 1em; }
   }
   @media print { #boardStage { display: none !important; } }
 
@@ -606,8 +635,8 @@
       <label class="b-names" for="boardNames"><input type="checkbox" id="boardNames" checked> Show student names</label>
       <button type="button" class="secondary" id="boardClose" aria-controls="boardStage">Close board</button>
     </div>
+    <p class="b-read" id="boardRead" hidden></p>
   </div>
-  <p class="b-read" id="boardRead" hidden></p>
   <p class="b-empty" id="boardEmpty" hidden></p>
   <div class="b-cols" id="boardCols">
     <div class="b-groups" id="boardGroups"></div>
@@ -625,8 +654,8 @@
           <button type="button" id="boardStart">Start</button>
           <button type="button" class="secondary" id="boardReset">Reset</button>
         </div>
-        <p class="b-label" id="boardKeys" style="margin-top:.4em;">Space starts or pauses, R resets, F or Esc leaves</p>
       </div>
+      <p class="b-label b-keys" id="boardKeys">Space starts or pauses, R resets, F or Esc leaves</p>
       <div class="b-vocab" id="boardVocab" hidden>
         <h3>Words today</h3>
         <ul id="boardVocabList"></ul>
@@ -1726,6 +1755,7 @@
       }
       b.boardEmpty.hidden = true;
       b.boardCols.hidden = false;
+      el.toggleAttribute('data-few', (meeting.groups || []).length <= 5);
       var title = state.bookTitle || state.name || 'Reading circles';
       b.boardTitle.appendChild(document.createTextNode(title));
       b.boardTitle.appendChild(node('span', 'b-date', dateText(meeting.date)));

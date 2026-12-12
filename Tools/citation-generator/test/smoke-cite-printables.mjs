@@ -195,6 +195,8 @@ try {
   const shared = { name: BAD, style: 'mla', sources: [{ id: 'z', type: 'book', fields: { author: BAD + ', ' + BAD, title: BAD, publisher: BAD, year: BAD } }] };
   await page.goto(await page.evaluate(d => StateLink.buildShareUrl('citations', d, { base: location.href.split('?')[0] }), shared));
   await settle(page, 200);
+  ok(await page.evaluate(() => document.getElementById('shareNote').textContent.startsWith('Loaded a shared citation list as')), 'the crafted ?citations= list really loaded (the page says so), so the checks below are not run against an ignored link');
+  eq(await page.evaluate(() => document.querySelectorAll('#printArea img').length), 0, 'and nothing it carried became an image');
   await page.evaluate(() => { window.print = () => {}; });
   await page.click('#printChartBtn');
   eq(await page.evaluate(() => document.querySelector('#printArea').innerHTML), clean, 'the chart after a link arrives is the chart with no list');

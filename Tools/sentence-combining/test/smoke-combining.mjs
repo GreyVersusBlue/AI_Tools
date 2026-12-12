@@ -413,6 +413,17 @@ try {
     await page.close();
   }
 
+  // ---- AI-309: a phone at 360 px: no tab scrolls sideways ------------------------
+  {
+    const page = await open({ width: 360, height: 740 });
+    for (const t of ['combine', 'types', 'sheet', 'bank']) {
+      await page.click('#tab-' + t); await settle(page, 150);
+      const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      ok(w[0] <= w[1], `360 px: the ${t} tab has no sideways scroll (scrollWidth ${w[0]}, clientWidth ${w[1]})`);
+    }
+    await page.close();
+  }
+
   // ---- axe ----------------------------------------------------------------------
   for (const dark of [false, true]) {
     const page = await open({ dark });

@@ -138,6 +138,20 @@ eq(j(await names(page)), j(['My menu']), 'with the list emptied and the flag set
 eq(j(await rows(page)), '[]', 'and the old stack is not copied in again');
 await page.close();
 
+/* AI-309: a teacher who moved before v843 has menus, the old key and no flag; a restore that empties the list must not refill it */
+page = await open({
+  btmg_books_v1: OLD_RAW,
+  btmg_menus_list_v1: j(['My menu']),
+  'btmg_menu_v1:My menu': j({ books: OLD }),
+  btmg_menu_current_v1: 'My menu'
+});
+eq(await page.evaluate(() => localStorage.getItem('btmg_legacy_moved_v1')), '1', 'menus already there: the load records that the old stack is done');
+eq(j(await rows(page)), j(['Holes', 'Wonder']), 'and their books are untouched');
+await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.indexOf('btmg_menu') === 0) localStorage.removeItem(k); });
+await page.reload({ waitUntil: 'load' }); await settle(page, 300);
+eq(j(await rows(page)), '[]', 'a restore that empties the list does not copy the old Holes stack back');
+await page.close();
+
 /* ── a share link saves beside, asking nothing ─────────────────────────── */
 const link = await (async () => {
   const p = await open(null);
@@ -249,7 +263,7 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 },
 }
 
 // so a section that silently stops running turns this red
-eq(passed + failed, 71, 'every assertion above ran');
+eq(passed + failed, 74, 'every assertion above ran');
 await browser.close();
 server.close();
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -207,6 +207,20 @@ await close();
   await page.selectOption('#filterGenre', '');
   await page.evaluate(() => { document.getElementById('printArea').textContent = 'LAST PRINT'; window.dispatchEvent(new Event('afterprint')); });
   eq(await page.textContent('#printArea'), '', 'afterprint empties #printArea, so a plain Ctrl+P cannot reprint the last sheet');
+  // AI-309: and that plain Ctrl+P prints the page itself, not a blank sheet; with a sheet in #printArea only the sheet shows
+  await page.emulateMedia({ media: 'print' });
+  const seen = () => page.evaluate(() => {
+    const h = document.querySelector('h1'), pa = document.getElementById('printArea');
+    const vis = n => { const c = getComputedStyle(n); return c.display !== 'none' && c.visibility === 'visible'; };
+    const box = h.getBoundingClientRect();
+    return { h1: vis(h) && box.width > 0 && box.height > 0, pa: getComputedStyle(pa).display };
+  });
+  eq(await seen(), { h1: true, pa: 'none' }, 'plain Ctrl+P after a sheet print: the page itself prints and the empty sheet area stays out');
+  await page.evaluate(() => { document.getElementById('printArea').textContent = 'A SHEET'; });
+  eq(await seen(), { h1: false, pa: 'block' }, 'while a print button has filled #printArea, only the sheet prints');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  eq(await seen(), { h1: true, pa: 'none' }, 'and after afterprint the page prints normally again');
+  await page.emulateMedia({ media: 'screen' });
 }
 await page.click('#clearFilterBtn');
 

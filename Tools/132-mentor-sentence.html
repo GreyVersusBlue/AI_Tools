@@ -140,7 +140,7 @@
   .teacher .why b { margin-right: .3rem; }
 
   /* ---- bank ---- */
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem; }
   .bank-row { display: flex; gap: .6rem; align-items: flex-start; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--line); }
   .bank-row.is-hidden .btext { opacity: .6; }
   .bank-row .btext { flex: 1; min-width: 0; }
@@ -639,12 +639,13 @@
     els.sheetLines.value = String(sheetLines);
     els.paperSelect.value = paper;
     var r = sheetRow();
+    var paperName = paper === 'a4' ? 'A4 (210 \u00d7 297 mm)' : 'US Letter (8.5 \u00d7 11 in)';
     els.previewSheetBtn.disabled = els.printSheetBtn.disabled = !r;
-    els.sheetNote.textContent = r ? 'The worksheet fits on one page: the sentence, its notice questions with two lines each to answer on, the frame and ' + sheetLines + ' lines to write. The key is a page of its own that lists the labels. Preview shows the page count.' : 'Nothing matches these filters. Change the Craft or Grade filter above.';
+    els.sheetNote.textContent = r ? 'Paper: ' + paperName + '. The worksheet fits on one page: the sentence, its notice questions with two lines each to answer on, the frame and ' + sheetLines + ' lines to write. The key is a page of its own that lists the labels. Preview shows the page count.' : 'Nothing matches these filters. Change the Craft or Grade filter above.';
     var mp = monthPlan(els.calMonth.value);
     els.previewCalBtn.disabled = els.printCalBtn.disabled = !mp.count;
     els.calNote.textContent = !mp.count ? 'Nothing matches these filters. Change the Craft or Grade filter above.'
-      : mp.planned + ' school day' + (mp.planned === 1 ? '' : 's') + ' planned from the ' + mp.count + ' sentence' + (mp.count === 1 ? '' : 's') + ' in these filters, ' +
+      : 'Paper: ' + paperName + ', landscape. ' + mp.planned + ' school day' + (mp.planned === 1 ? '' : 's') + ' planned from the ' + mp.count + ' sentence' + (mp.count === 1 ? '' : 's') + ' in these filters, ' +
         (mp.cal ? 'using your School Calendar’s days off.' : 'Monday to Friday (no School Calendar is saved, so holidays are not skipped).') +
         ' The calendar is a plan, not a promise, and it stores nothing. On the day, “Use today’s sentence” still draws at random from the sentences not yet used this cycle. A later month assumes a sentence is used every school day.';
   }

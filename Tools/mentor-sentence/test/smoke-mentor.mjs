@@ -475,8 +475,10 @@ try {
       eq(await page.$$eval('#printArea .ms-cal-grid tbody tr', trs => trs.filter(tr => !tr.querySelector('.ms-cal-date')).length), 0, `${tag}: May 2027 (the 1st is a Saturday) has no empty week row`);
       eq(await page.$eval('#printArea .ms-cal-grid tbody tr .ms-cal-date', n => n.textContent), '3', `${tag}: and its first row starts at Monday the 3rd`);
       await page.selectOption('#paperSelect', 'a4');
-      eq(await page.evaluate(() => document.getElementById('paperSelect').value), 'a4', `${tag}: Paper change leaves the panel consistent`);
+      // AI-309: the visible effect, not the select's own value: both panel notes name the paper
+      eq(await page.evaluate(() => [/^Paper: A4 \(210/.test(document.getElementById('sheetNote').textContent), /^Paper: A4 \(210/.test(document.getElementById('calNote').textContent)]), [true, true], `${tag}: choosing A4 shows A4 in the worksheet and calendar notes`);
       await page.selectOption('#paperSelect', 'letter');
+      eq(await page.evaluate(() => [/^Paper: US Letter \(8\.5/.test(document.getElementById('sheetNote').textContent), /^Paper: US Letter \(8\.5/.test(document.getElementById('calNote').textContent)]), [true, true], `${tag}: and choosing Letter shows US Letter`);
       await page.selectOption('#calMonth', '2026-12');
       await page.click('#printCalBtn');
       const app = await cells(page);
@@ -506,6 +508,17 @@ try {
       if (b.length) bad.push(b[0]);
     }
     eq(bad, [], `${w}x${h}: every text line of the Print tab lies inside its card, none overlapping`);
+    await page.close();
+  }
+
+  // ---- AI-309: a phone at 360 px: no tab scrolls sideways (the Bank's two-column grid did) ----
+  {
+    const page = await open({ width: 360, height: 740 });
+    for (const t of ['today', 'browse', 'bank', 'print']) {
+      await page.click('#tab-' + t); await settle(page, 150);
+      const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      ok(w[0] <= w[1], `360 px: the ${t} tab has no sideways scroll (scrollWidth ${w[0]}, clientWidth ${w[1]})`);
+    }
     await page.close();
   }
 

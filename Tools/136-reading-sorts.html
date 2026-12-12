@@ -106,6 +106,12 @@
     display: flex; flex-flow: row wrap; align-content: space-between; gap: .4rem 1.2rem; }
   #stage.is-fullscreen #sortView { flex: 1 1 100%; font-size: clamp(24px, 1.35vw, 34px); }
   /* eight cards at 24px do not fit a 720px screen: the board scrolls, and its buttons stay in view */
+  /* AI-309: on the projector the title, question, count and tray button share a row, and cards sit closer, so the board
+     spends its height on the cards. Eight cards of this length still need more than 720px at 24px in DejaVu: it scrolls. */
+  #stage.is-fullscreen .rs-title, #stage.is-fullscreen .rs-ask, #stage.is-fullscreen .rs-count { display: inline-block; margin: 0 .9em .1em 0; }
+  #stage.is-fullscreen .rs-traybtn { display: inline-block; vertical-align: top; }
+  #stage.is-fullscreen .rs-card { line-height: 1.2; padding-top: .2em; padding-bottom: .2em; }
+  #stage.is-fullscreen .rs-tray { margin: .2em 0 .3em; }
   #stage.is-fullscreen #sortView { padding-bottom: 3.4em; }   /* the sticky bar never covers the last card */
   #stage.is-fullscreen .stage-bar { margin-top: 0; flex: 1 1 auto; position: sticky; bottom: 0; background: var(--card); padding: .4rem 0; }
 
@@ -137,7 +143,7 @@
   .rs-msg { margin: .3em 0 0; font-weight: 600; }
 
   /* ---- print tab and bank ---- */
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
   .checks { display: flex; flex-wrap: wrap; gap: .3rem 1rem; border: 1px solid var(--line-strong); border-radius: 8px; margin: 0 0 .7rem; padding: .3rem .7rem .5rem; }
   .checks legend { font-weight: 700; font-size: .9rem; padding: 0 .3rem; }
   .checks label { font-weight: 500; display: inline-flex; gap: .3rem; align-items: center; }

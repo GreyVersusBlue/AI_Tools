@@ -9,7 +9,60 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-308 (selector line code): ML-85 leftovers on 046 and 015 (v847)
+## AI-309 polish batch ML-85 (selector line code): 049, 132, 131, 033, 136, 133 (2026-12-12, `CACHE_VERSION` v849)
+
+AI-303 verifier findings, each confirmed in the code first, all still present.
+- **049**: `migrateLegacy` now records `btmg_legacy_moved_v1` whenever menus already exist, not only after a fresh move, so a teacher
+  who moved before v843 and has `btmg_books_v1` is not refilled with "Holes" when a restore empties the list. Saved data identical
+  (the key was already in the registry). New case in `smoke-menus` fails on the old page (2 assertions, run and seen).
+- **132**: the Paper choice is now visible: the worksheet and calendar notes begin "Paper: US Letter (8.5 x 11 in)" / "A4 (210 x 297 mm)",
+  and the test reads those notes, not the select's value. The Bank grid's `minmax(22rem, 1fr)` forced a sideways scroll at 360 px; now
+  `min(22rem, 100%)`. Key-page screenshot taken (`AI_Tools-IMPROVEMENT-SHOTS/AI-309/132-key-page.png`).
+- **131 and 132**: a 360 px no-sideways-scroll check on every tab, run under DejaVu. 131 had the same grid rule; fixed the same way (so did 136).
+- **033**: the print rules apply only while `#printArea` holds a sheet (`body:has(#printArea:not(:empty))`), so after afterprint empties it a
+  plain Ctrl+P prints the page, not a blank sheet. Tested in print media before, during and after a sheet.
+- **136**: NOT fully done, a design call. Eight cards of these lengths are 5 to 6 lines each at 24 px, about 700k px of text: they cannot fit
+  1280x720 (or 1024x768) without scrolling in any layout, so what was done is compaction on the projector (title, question, count and tray
+  button share a row, line-height 1.2): POV at 1280x720 went from 1064 to 894 px tall (1024x768: 1124 to 982), 1920x1080 already fit. To make
+  8 fit, the cards need shorter text or a smaller deal (6 cards fit at every size): left for Devon.
+- **133**: the suite's rotation day is computed from a pinned clock (`page.clock.setFixedTime`), no longer from the real time on both sides.
+- Ran (default font and DejaVu): smoke-sorts 202, smoke-lab 1418, smoke-mentor 173, smoke-combining 860, smoke-dashboard 188, smoke-menus 75.
+
+## AI-306 polish batch ML-85 (selector line code): 055, 135, 082, 057, 148 (2026-12-12, `CACHE_VERSION` v848, built as v845 and moved above main's v847; no decision numbers)
+
+- **055** On stage the revealed error list is never under 24 px (it was 21.6 at 1280x720). At that size it cannot sit beside the paragraph, so the revealed stage stacks: the fixed paragraph full width, the list under it in two columns, each why on the same line as its heading. Cost: the fixed paragraph is a little smaller at 1024x768 (floor 14 px held). `smoke-paragraph.mjs` asserts the 24 px floor at all three sizes, both fonts.
+- **135** On stage `fitStage()` finds the largest font (26 px up to 5.6% of the height) at which the row or word fits without scrolling, so the lower half is no longer empty: 1280x720 fonts 32-40 px, content reaching 577-664 of 720 (was 28 px). The text size now differs from row to row on stage. Suite asserts a floor and 70% fill, all sizes, both fonts.
+- **082** Chicago facts(): a source with a title or author but no publisher, place or date ends "N.d." (CMOS 17 14.144; `govdoc-person chicago` in golden-changes.json, Opus-checked: correct, no printed CMOS example of a standalone "N.d." recalled). MLA interview with month/day and no year no longer ends "Sept.." (`endDot`). `titleCase` comment corrected. `smoke-cite-printables.mjs` asserts the crafted `?citations=` list loaded. BACKLOG 082 now names the APA sentence-case decision. Left: Opus notes MLA 9 may word a self-conducted interview "Interview by the author"; the tool says "Personal interview" (unchanged, wording is Devon's call).
+- **057** On the projected result the picture sits in a right column beside the words: 477x335 at 1280x720 (was 193x136), 707x496 at 1920x1080, 423x298 at 1024x768; 2 pictures 4.4x, 3-4 share. `escapeAttr` now escapes & < > " '. Suites assert 36% of the screen height and the round trip.
+- **148** The slab's material label slides along the slab clear of a ray box dragged into it (6 px), and when the box fills the middle it is drawn above the box (`#material-top`). Sweep of 147 positions/angles in `smoke-ray-box.mjs`. Observation sheet retaken (unchanged wording).
+- Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-306/` (057-before/after, 148-slab-label-before/after, 148-observation-sheet-student). Did not verify: 055/135 on a real projector.
+
+## AI-307 027 board fit (selector line code, AI-302 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v847; no decision numbers)
+
+**Where it stood, confirmed before building.** All three findings were live: with the tool's default role names (Discussion
+Director, Summarizer, Word Wizard, Passage Picker) five circles scrolled at 1024x768 (895 in 768, the clock cut off), at 1920x1080
+(1129 in 1080, `max-height: 820px` never matched a 1080 window) and, in DejaVu, at 1280x720. AI-302's own test used short role
+names (`Director`, `Wizard`) and proved only that. The v842 entry's 027 bullet claimed "1280x720 (and 1024x768)"; the clause is
+corrected in place (the only edit to an old entry).
+
+**What changed.** `drawBoard()` sets `data-few` on `#boardStage` when the meeting has five circles or fewer; for those, at any
+window 1000 px wide or more (tall or short), one grid of cards at least 480 px wide (two across at 1280 and 1024, three at 1920)
+has the timer as the cell after the last card, so five circles plus the timer are three rows. The date sits under the book
+title, "Read through" and the controls are in the top bar's right column, the timer's buttons are compact (padding only; the text
+stays 24 px or more), the words share a row with their heading, and the "Space starts..." hint moved out of the timer box to a line of
+its own under the grid (`#boardKeys`, `.b-keys`; it is still a sibling inside `.b-side`, so a board of six or more keeps the
+side column). A board of six or more circles keeps the old layout and scrolls, as it is allowed to; the old short-window rule
+stays for it.
+
+**Test.** `smoke-board.mjs` gained five circles with the default roles at 1280x720, 1920x1080 and 1024x768, light and dark:
+no vertical or sideways scroll, every text 24 px or more, inside its card, no overlaps, the key hint on screen, and the page not
+scrolling sideways at 360 wide with the board shut and open. Eight of those assertions failed on the old CSS (run and seen).
+It passes under the default fonts and under DejaVu (`FONTCONFIG_FILE`, CI's font).
+
+**Not done / not verified.** Six to eight circles still scroll at these sizes (by design; not asked). Nothing was projected on a
+real screen.
+
+## AI-308 (selector line code): ML-85 leftovers on 046 and 015 (v850, built as v847)
 
 Three items from the AI-300 verifier, all confirmed still present in the code before changing anything.
 
@@ -233,7 +286,7 @@ sits inside the triangle's corner about 1.3 units from its vertex because the ax
 - **008.** The initials-mode note now says the Class store's Recent purchases list still shows full names.
 - **Home page.** Going to "I need to..." and back no longer replays the start-up fade (a blank list for ~0.8 s): `showView()`
   puts `.ink-spent` on the bar, header and list the first time it hides them. `smoke-home.mjs` checks it.
-- **027.** At 1280x720 (and 1024x768) five circles with the timer and three words fit without scrolling: cards three across,
+- **027.** At 1280x720 (not at 1024x768, which AI-307 found still scrolled; "and 1024x768" was wrong, and so was "five circles" without "with short role names") five circles with the timer and three words fit without scrolling: cards three across,
   timer and words side by side, the timer's buttons beside its clock (`@media (min-width: 1000px) and (max-height: 820px)`).
   The "F or Esc leaves" hint is full ink, not grey. The buttons carry `aria-controls`/`aria-expanded`. A mouse click on "Show
   student names" hands focus back to the board so Space starts the timer (the shared `Stage.isTyping` was left alone).

@@ -304,9 +304,13 @@ try {
       const where = `${at}${fs_ ? ' fullscreen' : ''}`;
       await page.click('#tab-clue');
       if (fs_) { await page.keyboard.press('f'); await settle(page, 200); ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), `${where}: F puts the stage on the projector`); }
-      let bad = [], small = Infinity, notFit = [];
+      let bad = [], small = Infinity, notFit = [], bigMin = Infinity, lowMin = Infinity;
       for (let i = 0; i < MIXED.length; i++) {
         await page.keyboard.press('r');
+        if (fs_) {
+          const m = await page.evaluate(() => ({ fs: parseFloat(getComputedStyle(document.querySelector('#view .cc-big')).fontSize), bottom: Math.max(...[...document.querySelectorAll('#view *')].map(e => e.getBoundingClientRect().bottom)) }));
+          bigMin = Math.min(bigMin, m.fs); lowMin = Math.min(lowMin, m.bottom);
+        }
         small = Math.min(small, await minFont('#view .cc-big, #view .cc-big *'));
         const b = await layout(page, '#view', '#stage', '.cc-choices li');
         if (b.length) bad.push(MIXED[i].id + ': ' + b[0]);
@@ -315,6 +319,10 @@ try {
       }
       if (w === 1280) ok(small >= 24, `${where}: every line of every revealed row is 24px or more (${small}px)`);
       eq(bad.slice(0, 3), [], `${where}: all 40 rows revealed: every text line inside the stage, none overlap, no chips overlap`);
+      if (fs_) {
+        ok(bigMin >= (h >= 1000 ? 44 : 30), `${where}: the stage text is scaled up to the screen, never under ${h >= 1000 ? 44 : 30}px (smallest ${bigMin.toFixed(1)}px)`);
+        ok(lowMin >= h * 0.7, `${where}: every revealed row reaches 70% of the screen height, none leaves its lower half empty (shortest ends at ${Math.round(lowMin)} of ${h})`);
+      }
       if (fs_) { eq(notFit, [], `${where}: every revealed row fits the screen without scrolling`); await page.keyboard.press('f'); await settle(page, 200); }
 
       await page.click('#tab-build');

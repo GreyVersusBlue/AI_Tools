@@ -231,6 +231,12 @@ const S3 = [
   ['mla', 'journal', { author: 'Chen, Wei', title: 'Tides', container: 'Example Journal', volume: '1', year: '2019', pages: '4', url: 'http://doi.org/10.0000/x' }, 'Chen, Wei. “Tides.” <i>Example Journal</i>, vol. 1, 2019, p. 4, https://doi.org/10.0000/x.'],
   ['mla', 'magazine', { author: 'Lee, Sam', title: 'Bats', container: 'Example Nature', pubMonth: '9', pubYear: '2021', pages: '8-9', url: 'HTTPS://www.example.org/bats' }, 'Lee, Sam. “Bats.” <i>Example Nature</i>, Sept. 2021, pp. 8-9, www.example.org/bats.'],
   ['mla', 'interview', { author: 'Rivera, Maya', interviewer: 'Lee, Sam', pubYear: '2024' }, 'Rivera, Maya. Interview by Sam Lee. 2024.'],
+  // AI-306: an abbreviated month already ends in its period, so the entry does not end "Sept.."
+  ['mla', 'interview', { author: 'Rivera, Maya', interviewer: '', pubMonth: 'Sept', pubDay: '3' }, 'Rivera, Maya. Personal interview. 3 Sept.'],
+  ['mla', 'interview', { author: 'Rivera, Maya', interviewer: '', pubMonth: 'May', pubDay: '3' }, 'Rivera, Maya. Personal interview. 3 May.'],
+  // AI-306: CMOS 17 14.144, a missing date is n.d. also when no publisher or place comes before it
+  ['chicago', 'govdoc', { author: 'Lopez, Ana', title: 'Water Rights Ruling' }, 'Lopez, Ana. <i>Water Rights Ruling</i>. N.d.'],
+  ['chicago', 'govdoc', { author: '', title: '' }, ''],
   ['mla', 'video', { author: '', title: 'Clouds', container: 'Example Video', pubYear: '2019', url: 'https://www.example.org/v' }, '“Clouds.” <i>Example Video</i>, 2019, www.example.org/v.'],
   ['mla', 'book', { author: 'Rivera, Maya', title: 'Rivers', publisher: 'Example Co.' }, 'Rivera, Maya. <i>Rivers</i>. Example Co.'],
   // Chicago: the site's name in roman, "The" off a newspaper's name, n.d., the access date, City: n.p.
@@ -342,7 +348,9 @@ if (!process.env.CG_MUTANT) {
     ['no title case for old types', s => s.replace("function tc(t) { return t ? titleCase(t) : ''; }", "function tc(t) { return t || ''; }")],
     ['Chicago site name italic', s => s.replace("add(f.container ? pdot(tc(f.container)) : '');", "add(f.container ? idot(tc(f.container)) : '');")],
     ['Chicago bibliography keeps The', s => s.replace("var paper = type === 'newspaper' ? stripArticleThe(f.container) : f.container;\n        var md", "var paper = f.container;\n        var md")],
-    ['Chicago no n.d.', s => s.replace("var line = joinComma([who, r(f.year) || (who ? 'n.d.' : '')]);", "var line = joinComma([who, r(f.year)]);")],
+    ['Chicago no n.d.', s => s.replace("var line = joinComma([who, r(f.year) || (who ? 'n.d.' : ((f.title || f.author) ? 'N.d.' : ''))]);", "var line = joinComma([who, r(f.year)]);")],
+    ['Chicago no standalone N.d.', s => s.replace("((f.title || f.author) ? 'N.d.' : '')", "''")],
+    ['MLA interview double period', s => s.replace("add(mlaDate(f) ? endDot(mlaDate(f)) : '');", "add(mlaDate(f) ? mlaDate(f) + '.' : '');")],
     ['Chicago Last modified blank', s => s.replace("if (f.updatedYear) add('Last modified ' + chicagoUpdatedDate(f) + '.');", "add('Last modified ' + chicagoUpdatedDate(f) + '.');")],
     ['APA In . with no book', s => s.replace("if (f.container) add('In ' + (f.editors ? nameAPAEditor(f.editors) + ' (Ed.), ' : '') + italic(f.container) + (f.pages ? ' (pp. '", "add('In ' + (f.editors ? nameAPAEditor(f.editors) + ' (Ed.), ' : '') + italic(f.container) + (f.pages ? ' (pp. '")],
     ['Page placeholder stripped', s => s.replace("replace(/^(pp?\\.\\s*|pages?\\s+)/i, '')", "replace(/^(pp?\\.|pages?)\\s*/i, '')")],
