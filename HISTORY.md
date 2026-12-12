@@ -9,6 +9,13 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-311 verifier fixes for 022, 038 and GHS01 (selector line code, AI-301 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v848; no decision numbers)
+- **022.** The schedule heading wraps its start day like the columns ("4 days, starting on Day 2" on day 10, not "Day 10"); `smoke-lab-polish` runs 10 rotations x every length 2-6 (the page caps at 6, not 7) and fails on the old code. The schedule and the shuffled groups no longer scroll the page sideways at 360 or 1024 under DejaVu: the layout grid is `minmax(0, 1fr)`, group lists wrap their Keep-role box, and below 720 px the schedule stacks each student's days (`data-day` labels). Wider screens shrink the table (`overflow-wrap: anywhere`) and a group card scrolls inside itself as a last resort.
+- **GHS01** is the exploding bomb: a round body with a neck bursting into a jagged blast and two flying shards (looked at, not held against the UNECE artwork).
+- **038.** One cell reader, `ChartLab.cellOf` in `dcb-lab.js`, is now used by the main view and the lab view: "1,5" is 1.5, "0,500" 0.5, "1,500" 1500, "1,234.5" 1234.5; "1,5,7", ",5", "1.234,5", "0,500,000", "1,5e3" stay text, flagged `ambiguous`, and both views say so on the page. Stored tables are untouched (text kept). The paste-table parity suite now loads `dcb-lab.js`. The wording and rules were checked by a second model and its fixes applied (clearer message, leading-0 thousands, "1,5e3").
+- HISTORY blank line before "## AI-297" restored (the "line 49" of the finding had moved).
+- **Ran:** lab-polish 33, data-chart-builder suites, 022 suites, 074/013/065/073/send-to/theme/brand 147/a11y 059, 038, 022, both fonts. **Not verified:** `check:registry` prints a STALE line for conf-receipts that is not from this work.
+
 ## AI-307 027 board fit (selector line code, AI-302 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v847; no decision numbers)
 
 **Where it stood, confirmed before building.** All three findings were live: with the tool's default role names (Discussion
