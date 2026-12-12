@@ -58,6 +58,7 @@
 //   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
 //   Tools/118-constitution-cards.html
+//   Tools/063-grammar-mad-libs-generator.html
 //   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
@@ -422,6 +423,23 @@ const ALC_123 = n => ({ v: 1, current: 'Period 1', sections: { 'Period 1': { ros
   days: { '2026-12-01': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, i % 7 === 0 ? 'A' : i % 5 === 0 ? 'T' : 'P'])), l: {} },
           '2026-12-02': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, 'P'])), l: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, ['hot', 'cold', 'bag'][i % 3]])) } } } } });
 const TOOLS = [
+  {
+    // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
+    n: '063', file: '063-grammar-mad-libs-generator.html', printBlock: true, piece: '#printStory .blank, #printKey tbody tr', paper: LETTER, several: true,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' the worksheet', label: 'Preview pages' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => {
+      await page.selectOption('#templateSelect', s.story);
+      await page.selectOption('#blankLabelMode', s.mode);
+      await page.setChecked('#includeKey', s.key);
+    },
+    states: [
+      { name: 'a first visit', story: '0', mode: 'pos', key: false, pages: [1] },
+      { name: 'the cooking contest, numbered, with its key', story: '8', mode: 'number', key: true, pages: [2] },
+      { name: 'the class election with its key', story: '7', mode: 'pos', key: true, pages: [2] },
+    ],
+  },
   {
     n: '049', file: '049-book-tasting-menu-generator.html', printBlock: true,
     buttons: [
@@ -1792,7 +1810,7 @@ const snapshot = (page, tool) => page.evaluate(rest => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), tool && tool.rest ? String(tool.rest) : null);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147 and 148 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147 and 148 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

@@ -332,6 +332,14 @@ try {
     await vp.click('#viewSubject'); await settle(vp, 200);
     s = await state();
     check(!s.tasks && s.rows && s.head && s.listbar && s.stored === '"subject"', `By subject brings the list back and is stored (got ${JSON.stringify(s)})`);
+    // AI-302: the list fades in once; going to I need to… and back shows it at once (it used to come back blank for ~0.8 s)
+    await vp.click('#viewTasks'); await settle(vp, 120);
+    await vp.click('#viewSubject'); await settle(vp, 40);
+    const fade = await vp.evaluate(() => {
+      const one = (sel) => { const e = document.querySelector(sel), cs = getComputedStyle(e); return [sel, cs.animationName, cs.opacity]; };
+      return [one('.listbar'), one('.table-head'), one('#rows .row'), one('#rows .row .grade')];
+    });
+    check(fade.every(([, name, op]) => name === 'none' && op === '1'), `By subject comes back with no fade replayed (got ${JSON.stringify(fade)})`);
     await vp.click('#tagbar summary'); await settle(vp, 150);
     await vp.click('#tagChips .tagchip[data-tag="math"]'); await settle(vp, 200);
     const tagged = (await shown(vp)).length;

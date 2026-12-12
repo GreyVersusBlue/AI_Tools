@@ -5,40 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Circuit Builder</title>
-<meta name="description" content="Circuits for the projector: a battery, bulbs, a switch, a resistor, an ammeter and a voltmeter, with the voltage, current and power of every part worked out. Seven ready-made circuits show series against parallel.">
+<meta name="description" content="Build a circuit on the projector: drag a battery, bulbs, switches, resistors, an ammeter and a voltmeter onto a board and wire them, with the voltage, current and power of every part worked out. Seven ready-made circuits show series against parallel.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/149-circuit-builder.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/149-circuit-builder.html">
 <meta property="og:title" content="Circuit Builder — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Circuits for the projector: a battery, bulbs, a switch, a resistor, an ammeter and a voltmeter, with the voltage, current and power of every part worked out. Seven ready-made circuits show series against parallel.">
+<meta property="og:description" content="Build a circuit on the projector: drag a battery, bulbs, switches, resistors, an ammeter and a voltmeter onto a board and wire them, with the voltage, current and power of every part worked out. Seven ready-made circuits show series against parallel.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Circuit Builder — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Circuits for the projector: a battery, bulbs, a switch, a resistor, an ammeter and a voltmeter, with the voltage, current and power of every part worked out. Seven ready-made circuits show series against parallel.">
+<meta name="twitter:description" content="Build a circuit on the projector: drag a battery, bulbs, switches, resistors, an ammeter and a voltmeter onto a board and wire them, with the voltage, current and power of every part worked out. Seven ready-made circuits show series against parallel.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232a2522'/%3E%3Cpath d='M6 24 V8 H26 V24 Z' fill='none' stroke='%23cfd8de' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='8' r='5' fill='%23ffd43b' stroke='%232a2522' stroke-width='1.5'/%3E%3C/svg%3E">
-<!-- 149 Circuit Builder (improvement list S07, AI-285, 2026-12-10). A teacher-run projector simulation on the
-     simulation kit (_shared/sim-kit.js; its header is the reference), laid out like 148.
+<!-- 149 Circuit Builder (improvement list S07; part 1 AI-285, 2026-12-10; part 2 AI-296, 2026-12-11). A teacher-run
+     projector simulation on the simulation kit (_shared/sim-kit.js; its header is the reference), laid out like 148.
 
-     PART 1 OF THREE (the spec's split): the solver, its suite, and the seven preset circuits drawn READ-ONLY. Nothing
-     can be placed, wired or deleted yet (part 2), and the moving dots, blown bulbs on the stage, Predict, print and
-     the share link are part 3. BACKLOG.md's 149 section says what is left. The one thing a teacher can change on the
-     board is a switch (click it, or Enter on it).
+     PARTS 1 AND 2 OF THREE (the spec's split). Part 1: the solver, its suite, and the seven preset circuits. Part 2,
+     this one: BUILDING. A tray in the stage's bottom 100 px; a part is dragged from it onto the board, or placed with
+     Enter at the board cursor; wire is laid by dragging across the board with Wire on, or with W and the arrow keys;
+     Rotate (R), Delete, Undo, Clear board; the battery's voltage and the resistor's value from the spec's choices.
+     Part 3 is left: moving dots, blown bulbs drawn on the stage and Replace bulbs, Predict, print, the share link.
+     BACKLOG.md's 149 section says so.
 
-     Every number comes from ONE place, Tools/circuit-builder/cb-solver.js (CircuitSolver.solve), pure and held by
-     Tools/circuit-builder/test/cb-solver.test.mjs against Kirchhoff's laws and a second calculation by hand. The
-     circuits are the netlists in Tools/circuit-builder/cb-presets.js, on the board's 18 by 10 grid of points 50 px
-     apart (a point is node row * 18 + col).
+     THREE FILES HOLD THE RULES, and the page holds none of its own:
+       Tools/circuit-builder/cb-solver.js   CircuitSolver.solve: every number on the page
+       Tools/circuit-builder/cb-board.js    CircuitBoard: what may be placed, turned, wired and deleted, and where.
+                                            The pointer and the keyboard call the same functions.
+       Tools/circuit-builder/cb-presets.js  the seven circuits
+     The board is an 18 by 10 grid of points 50 px apart (a point is node row * 18 + col). A part lies on one edge
+     (two neighbouring points); a piece of wire is one edge; an edge holds one thing.
 
-     The stage is one 900 by 600 SVG. Stage text is 28 logical px, 24 px or more as drawn at 1280 by 720. Current is
-     CONVENTIONAL current, out of the battery's + terminal, shown as an arrowhead on every unit of wire that carries
-     any; nothing moves (part 3's dots will, and not under reduced motion). A short circuit shows no arrows.
+     THE STAGE is one 900 by 600 SVG: the board in the top 500 px, the tray below. Stage text is 28 logical px,
+     24 px or more as drawn at 1280 by 720. In it, in tab order: #board (the board and its cursor: one focusable
+     element, a SimKit.drag handle, so the arrow keys and a pointer move the same cursor), each part (a button), and
+     the tray's tiles (SimKit.drag handles; Enter places at the cursor).
 
-     Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. -->
+     LABELS. A part's label goes on the first side where it touches nothing: no part, wire, other label, the banner or
+     the stage's edge (a preset's own side is tried first). With the numbers on, a label that fits nowhere is tried
+     with the name alone; one that still fits nowhere is not drawn, and the side column says how many are not.
+     The banner goes over the top row when nothing is under it there, else the bottom row, else a row between; with
+     no row free it is written in the side column instead of over the parts.
+
+     Current is CONVENTIONAL current, out of the battery's + terminal, shown as an arrowhead on every unit of wire
+     that carries any; nothing moves (part 3's dots will, and not under reduced motion). A short shows no arrows.
+
+     Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults, and a
+     built circuit is gone when the page closes (part 3's link will carry it). -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -52,15 +68,29 @@
   .app-header { margin-bottom: 0.6rem; }
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
+  /* The side column takes the width the stage cannot use (the stage is held by the window's height), from 372 px
+     to 484 px, so the circuit menu shows its longest name; and on a wide window it keeps 64 px clear on the right,
+     which is where the fixed "Aa" button sits. */
+  @media (min-width: 821px) {
+    #simApp { grid-template-columns: minmax(0, 1fr) clamp(372px, calc(100vw - (100vh - 12.5rem) * 1.5 - 4rem), 484px); }
+    #simApp.is-fullscreen { grid-template-columns: minmax(0, 1fr) clamp(320px, calc(100vw - (100vh - 1.5rem) * 1.5 - 3rem), 484px); }
+    #panel { padding-right: 64px; }
+    /* fullscreen shows #simApp alone: no "Aa" button to keep clear of, so the stage gets the room */
+    #simApp.is-fullscreen #panel { padding-right: 0; }
+  }
 
   #svg text { font-size: 28px; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 7px; stroke-linejoin: round; }
   #svg .cb-name, #svg .cb-banner-text, #svg .cb-letter { font-weight: 700; }
   #svg .cb-letter { stroke: none; }
 
   .cb-dot { fill: var(--muted); opacity: 0.55; }
+  .cb-board { fill: transparent; stroke: none; cursor: cell; }
+  .cb-board:focus { outline: none; }
   .cb-wire { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+  .cb-wire.is-selected { stroke: var(--accent-2); stroke-width: 7; }
+  .cb-wire-hit { stroke: transparent; stroke-width: 20; stroke-linecap: round; pointer-events: stroke; cursor: pointer; }
   .cb-joint { fill: var(--ink); }
-  .cb-arrow { fill: #e8590c; stroke: var(--card); stroke-width: 1.5; }
+  .cb-arrow { fill: #e8590c; stroke: var(--card); stroke-width: 1.5; pointer-events: none; }
   .cb-lead { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
   .cb-body { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
   .cb-battery { fill: #3b3530; stroke: var(--ink); stroke-width: 2; }
@@ -87,17 +117,50 @@
   .cb-part:focus-visible .cb-ring { stroke: var(--accent-2); stroke-width: 4; stroke-dasharray: none; }
   .cb-banner { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
   .cb-keyline { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 6; }
+  #labels, #banner, #cursor, #ghost { pointer-events: none; }
+
+  /* the board cursor: shown once the board has been used, heavier while the board has the keyboard */
+  #cursor { display: none; }
+  #svg.has-cursor #cursor { display: inline; }
+  #svg.is-shooting #cursor { display: none; }
+  .cb-cursor { fill: none; stroke: var(--accent-2); stroke-width: 2.5; stroke-dasharray: 5 4; }
+  #svg.board-focus .cb-cursor { stroke-width: 5; stroke-dasharray: none; }
+  .cb-cursor-dot { fill: var(--accent-2); }
+  /* while Wire is on, the whole board takes the pointer: a wire can start on a part's end */
+  #svg.is-wiring #parts, #svg.is-wiring #wires { pointer-events: none; }
+  #svg.is-wiring .cb-board { cursor: crosshair; }
+  #svg.is-wiring .cb-cursor { stroke: #e8590c; }
+  #svg.is-wiring .cb-cursor-dot { fill: #e8590c; }
+
+  /* the tray */
+  .cb-tile { cursor: grab; }
+  .cb-tile:focus { outline: none; }
+  .cb-tile-box { fill: var(--card); stroke: var(--muted); stroke-width: 1.5; }
+  .cb-tile:focus-visible .cb-tile-box { stroke: var(--accent-2); stroke-width: 4; }
+  .cb-tile.is-chosen .cb-tile-box, .cb-tile[aria-pressed="true"] .cb-tile-box { stroke: var(--ink); stroke-width: 3.5; }
+  .cb-tile[aria-pressed="true"] .cb-tile-box { fill: #ffd43b; }
+  .cb-tile[aria-pressed="true"] text { fill: #2a2522; stroke: #ffd43b; }
+  .cb-tile[aria-pressed="true"] .cb-wire, .cb-tile[aria-pressed="true"] .cb-joint { stroke: #2a2522; fill: #2a2522; }
+  #ghost { opacity: 0.75; }
+  .cb-ghost-edge { stroke: var(--accent-2); stroke-width: 10; stroke-linecap: round; opacity: 0.45; }
 
   /* the readouts are read from the back of the room: 24 px and up */
   #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
   #outs .sim-readout > .sim-value { font-size: 1.6rem; }
   #outs [data-sim-part="value"] { white-space: normal; text-align: right; }
-  .cb-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; }
+  .cb-pick { display: flex; flex-direction: column; gap: 0.3rem; }
   .cb-pick label { font-size: 1.3rem; font-weight: 700; }
-  .cb-pick select { font: inherit; font-size: 1.3rem; padding: 0.35rem 0.5rem; max-width: 100%; min-width: 0; flex: 1 1 12rem;
+  .cb-pick select { font: inherit; font-size: 1.15rem; padding: 0.35rem 0.3rem; width: 100%; min-width: 0; min-height: 44px;
     color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: 8px; }
   .cb-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
   .cb-key { margin: 0; font-size: 1.3rem; font-weight: 600; }
+  .cb-mode { margin: 0; font-size: 1.2rem; }
+  .cb-warnline { margin: 0; padding: 0.4rem 0.6rem; font-size: 1.5rem; font-weight: 700; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 8px; }
+  .cb-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .cb-tools .sim-btn { font-size: 1.15rem; }
+  #ctl .sim-choice { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+  .cb-arrowkey { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.15rem; }
+  .cb-arrowkey svg { flex: 0 0 56px; width: 56px; height: 20px; }
   .cb-rules { margin: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--line, currentColor); border-radius: 8px; }
   .cb-rules h2 { margin: 0 0 0.3rem; font-size: 1.2rem; }
   .cb-rules ul { margin: 0; padding-left: 1.2rem; font-size: 1.2rem; }
@@ -109,7 +172,7 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Circuit Builder</h1>
-    <p class="sub">Seven ready-made circuits. Choose one, click a part to read its voltage, current, resistance and power, and click the switch to open or close it.</p>
+    <p class="sub">Choose one of seven ready-made circuits, or build your own: drag parts up from the tray and wire them. Click a part to read its voltage, current, resistance and power.</p>
   </div>
 </header>
 <main>
@@ -128,8 +191,25 @@
         <select id="circuit"></select>
       </div>
       <p class="cb-key" id="what"></p>
+      <p class="cb-warnline" id="bannerNote" hidden></p>
+      <div class="cb-tools" role="group" aria-label="Change the board">
+        <button type="button" class="sim-btn" id="rotate">Rotate</button>
+        <button type="button" class="sim-btn" id="delete">Delete</button>
+        <button type="button" class="sim-btn" id="undo">Undo</button>
+        <button type="button" class="sim-btn" id="clear">Clear board</button>
+      </div>
+      <p class="cb-mode" id="mode"></p>
       <div id="outs"></div>
+      <p class="cb-note" id="hiddenNote" hidden></p>
       <div id="ctl"></div>
+      <p class="cb-arrowkey">
+        <svg viewBox="0 0 56 20" aria-hidden="true" focusable="false"><line x1="3" y1="10" x2="53" y2="10" class="cb-wire"/><polygon points="37,10 21,18 25,10 21,2" class="cb-arrow"/></svg>
+        <span id="arrowKey"></span>
+      </p>
+      <section class="cb-rules" aria-labelledby="buildTitle">
+        <h2 id="buildTitle">Building</h2>
+        <ul id="howto"></ul>
+      </section>
       <section class="cb-rules" aria-labelledby="rulesTitle">
         <h2 id="rulesTitle">Rules</h2>
         <ul id="rules"></ul>
@@ -143,26 +223,44 @@
 <script src="../_shared/sim-kit.js"></script>
 <script src="circuit-builder/cb-solver.js"></script>
 <script src="circuit-builder/cb-presets.js"></script>
+<script src="circuit-builder/cb-board.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var C = CircuitSolver, P = CircuitPresets;
+  var C = CircuitSolver, P = CircuitPresets, B = CircuitBoard;
   var NS = 'http://www.w3.org/2000/svg';
   var svg = $('svg');
-  var W = 900, STEP = 50, HALF = 25, LINE = 32;
+  var W = 900, BOARD_H = 500, STEP = 50, HALF = 25, LINE = 32;
   var DEFAULT = 'series';
+  var HUGE = 'Too large to show', HUGE_A = 1e5;
 
-  /* the rules card and the model note: fixed text */
+  /* fixed text */
   var RULES = [
     'Voltage = current × resistance (V = I × R).',
     'Power = voltage × current (P = V × I).',
     'In series, resistances add: R = R1 + R2. The current is the same in every part.',
     'In parallel, 1/R = 1/R1 + 1/R2. The voltage is the same across every branch.'
   ];
-  var MODEL = 'The model: the battery is ideal (it keeps its voltage whatever current it supplies). Every bulb is 10 Ω and rated 4.5 V (2.025 W at full brightness). A real bulb’s resistance rises as its filament heats; here it stays fixed. Wires, a closed switch and the ammeter have no resistance; the voltmeter has 10 MΩ. A bulb is drawn at a brightness of the square root of (its power ÷ 2.025 W), so a bulb on a quarter of full power is drawn half as bright, and none is drawn brighter than full.';
+  var HOWTO = [
+    'Drag a part from the tray onto the board. Its two ends sit on two neighbouring dots.',
+    'Press Wire, then drag from dot to dot to lay wire. Press Wire again to stop. Parts and wires are joined where they meet at a dot.',
+    'Click a part to choose it. Rotate (R) turns it clockwise about the end it was placed from (a battery’s + end): a quarter turn, or further if that way is taken. Delete removes it. Clicking a switch chooses it and also opens or closes it.',
+    'Click a piece of wire to choose it, then Delete.',
+    'Keyboard: Tab to the board and move its cursor with the arrow keys. Enter places the chosen tray part at the cursor. Press W to turn Wire on, then the arrow keys lay wire from the cursor; W again stops. Delete removes the part with an end at the cursor, or else the wire that meets there.',
+    'Undo takes back the last change. A circuit you build is not saved when the page closes.'
+  ];
+  var ARROW_KEY = 'Arrows on the wires show conventional current: from the battery’s + terminal round to −.';
+  var MODEL = 'The model: the battery is ideal (it keeps its voltage whatever current it supplies). Every bulb is 10 Ω and rated 4.50 V (2.025 W at full brightness); more than 6.75 V across a bulb blows it. A real bulb’s resistance rises as its filament heats; here it stays fixed. Wires, a closed switch and the ammeter have no resistance; the voltmeter has a resistance of 10 MΩ. A bulb is drawn at a brightness of the square root of (its power ÷ 2.025 W), so a bulb on a quarter of full power is drawn half as bright, and none is drawn brighter than full.';
+  var EMPTY = { id: 'empty', name: 'Empty board', say: 'An empty board. Drag parts up from the tray, then press Wire and drag from dot to dot to join them.' };
+  var OWN = { id: 'own', name: 'Your own circuit', say: 'Your own circuit. It is not saved, so it is gone when this page closes. If you choose another circuit, Undo brings it back.' };
+  var TILES = ['battery', 'bulb', 'resistor', 'switch', 'ammeter', 'voltmeter'];
 
-  var S = { preset: DEFAULT, net: null, sol: null, sum: null, selected: null, numbers: false, schematic: false };
+  var S = { preset: DEFAULT, net: null, sol: null, sum: null, selected: null, wire: null, numbers: false, schematic: false,
+    cursor: B.node(1, 1), cursorOn: false, wiring: false, chosen: 'bulb', volts: 3, ohms: 10, hidden: 0 };
+  var undoStack = [];
+  /* a circuit from the first line on: the kit asks the board cursor what is under it as soon as it is made */
+  S.net = P.get(DEFAULT); S.sol = C.solve(S.net); S.sum = C.summary(S.net, S.sol);
 
   function el(name, attrs, parent, text) {
     var n = document.createElementNS(NS, name);
@@ -174,77 +272,88 @@
   function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
   function X(node) { return HALF + STEP * (node % P.COLS); }
   function Y(node) { return HALF + STEP * Math.floor(node / P.COLS); }
-  function part(id) { for (var i = 0; i < S.net.parts.length; i++) if (S.net.parts[i].id === id) return S.net.parts[i]; return null; }
+  function part(id) { return B.find(S.net, id); }
   function isShort() { return S.sol.warnings.indexOf('short') >= 0; }
   function isOpen() { return S.sol.warnings.indexOf('open') >= 0; }
+  function batteries() { return S.sum.batteries; }
+  function isBlown(p) { return S.sol.blown.indexOf(p.id) >= 0; }
 
   /* ── what each number says ── */
   function volts(v) { return C.fmt(Math.abs(v), 2) + ' V'; }
-  function amps(i) { return C.fmt(Math.abs(i), 3) + ' A'; }
+  function amps(i) { return Math.abs(i) > HUGE_A ? HUGE : C.fmt(Math.abs(i), 3) + ' A'; }
   function watts(w) { return C.fmt(Math.abs(w), 3) + ' W'; }
   function ohms(r) { return C.fmt(r, r === Math.round(r) ? 0 : 1) + ' Ω'; }
   function percent(g) { return Math.round(g * 100) + '%'; }
+  function words(s) { return s === HUGE ? 'a current too large to show' : s.replace(' V', ' volts').replace(' A', ' amperes').replace(' W', ' watts'); }
   function resistanceText(p) {
-    if (p.type === 'bulb') return ohms(C.BULB_R);
+    if (p.type === 'bulb') return isBlown(p) ? 'A break (blown)' : ohms(C.BULB_R);
     if (p.type === 'resistor') return ohms(p.value.R);
     if (p.type === 'voltmeter') return '10 MΩ';
     if (p.type === 'ammeter') return '0 Ω';
     if (p.type === 'switch') return p.value.closed ? '0 Ω (closed)' : 'A break (open)';
     return '—';
   }
-  /* a battery in a short: its current is not a number to show */
-  function hugeCurrent(p) { return p.type === 'battery' && Math.abs(S.sol.partI[p.id]) > C.SHORT_A; }
-  function labelLines(p) {
+  /* a shorted battery: its current is not a number to show */
+  function hugeCurrent(p) { return p.type === 'battery' && S.sol.shorted.indexOf(p.id) >= 0; }
+  /* a battery a larger one pushes current back through: it takes energy in, and must not be said to deliver */
+  function backwards(p) { return p.type === 'battery' && S.sol.partI[p.id] < -C.OPEN_A; }
+  /* where a part's two ends are; a battery's are named, + first */
+  function ends(p) {
+    return p.type === 'battery' ? '+ end at ' + B.where(p.a) + ', − end at ' + B.where(p.b) : 'from ' + B.where(p.a) + ' to ' + B.where(p.b);
+  }
+  function labelLines(p, numbers) {
     var v = S.sol.partV[p.id], i = S.sol.partI[p.id], w = S.sol.power[p.id];
     if (p.type === 'battery') {
-      if (hugeCurrent(p)) return [p.name, C.fmt(p.value.V, 1) + ' V', 'shorted'];
-      return S.numbers ? [p.name, volts(v), amps(i), watts(w)] : [p.name, C.fmt(p.value.V, 1) + ' V'];
+      if (hugeCurrent(p)) return [p.name, volts(p.value.V), 'shorted'];
+      return numbers ? [p.name, volts(p.value.V), amps(i), watts(w)] : [p.name, volts(p.value.V)];
     }
-    if (p.type === 'bulb') return S.numbers ? [p.name, volts(v), amps(i), ohms(C.BULB_R), watts(w)] : [p.name];
-    if (p.type === 'resistor') return S.numbers ? [p.name, volts(v), amps(i), ohms(p.value.R), watts(w)] : [p.name, ohms(p.value.R)];
+    if (p.type === 'bulb') return isBlown(p) ? [p.name, 'blown'] : numbers ? [p.name, volts(v), amps(i), ohms(C.BULB_R), watts(w)] : [p.name];
+    if (p.type === 'resistor') return numbers ? [p.name, volts(v), amps(i), ohms(p.value.R), watts(w)] : [p.name, ohms(p.value.R)];
     if (p.type === 'switch') return [p.name, p.value.closed ? 'closed' : 'open'];
-    if (p.type === 'ammeter') return [p.name, amps(i)];
+    if (p.type === 'ammeter') return [p.name, Math.abs(i) > HUGE_A ? 'too large' : amps(i)];
     return [p.name, volts(v)];
   }
   function describePart(p) {
     var v = S.sol.partV[p.id], i = S.sol.partI[p.id], w = S.sol.power[p.id];
-    if (p.type === 'battery') return hugeCurrent(p) ? p.name + ', ' + C.fmt(p.value.V, 1) + ' volts, shorted.' : p.name + ', ' + volts(v).replace(' V', ' volts') + ', delivering ' + amps(i).replace(' A', ' amperes') + '.';
-    if (p.type === 'bulb') return p.name + ': ' + volts(v).replace(' V', ' volts') + ', ' + amps(i).replace(' A', ' amperes') + ', ' + watts(w).replace(' W', ' watts') + ', drawn at ' + percent(C.glow(w)) + ' brightness.';
-    if (p.type === 'resistor') return p.name + ', ' + p.value.R + ' ohms: ' + volts(v).replace(' V', ' volts') + ', ' + amps(i).replace(' A', ' amperes') + '.';
+    if (p.type === 'battery') return hugeCurrent(p) ? p.name + ', ' + words(volts(p.value.V)) + ', shorted.'
+      : backwards(p) ? p.name + ', ' + words(volts(p.value.V)) + ', driven backwards by a larger battery: ' + words(amps(i)) + ' enter its + terminal.'
+      : p.name + ', ' + words(volts(p.value.V)) + ', delivering ' + words(amps(i)) + '.';
+    if (p.type === 'bulb') return isBlown(p) ? p.name + ': blown. More than 6.75 volts was across it, and it is now a break in the circuit.' : p.name + ': ' + words(volts(v)) + ', ' + words(amps(i)) + ', ' + words(watts(w)) + ', drawn at ' + percent(C.glow(w)) + ' brightness.';
+    if (p.type === 'resistor') return p.name + ', ' + p.value.R + ' ohms: ' + words(volts(v)) + ', ' + words(amps(i)) + '.';
     if (p.type === 'switch') return p.name + ', ' + (p.value.closed ? 'closed' : 'open') + '. Press Enter to ' + (p.value.closed ? 'open' : 'close') + ' it.';
-    if (p.type === 'ammeter') return p.name + ' reads ' + amps(i).replace(' A', ' amperes') + '.';
-    return p.name + ' reads ' + volts(v).replace(' V', ' volts') + '.';
+    if (p.type === 'ammeter') return p.name + ' reads ' + words(amps(i)) + '.';
+    return p.name + ' reads ' + words(volts(v)) + '.';
   }
 
-  /* ── layers ── */
+  /* ── layers, in tab order: the board, the parts, the tray ── */
   var gDots = el('g', { id: 'dots', 'aria-hidden': 'true' }, svg);
+  var board = el('rect', { id: 'board', x: 0, y: 0, width: W, height: BOARD_H, 'class': 'cb-board' }, svg);
   var gWires = el('g', { id: 'wires', 'aria-hidden': 'true' }, svg);
   var gArrows = el('g', { id: 'arrows', 'aria-hidden': 'true' }, svg);
   var gParts = el('g', { id: 'parts' }, svg);
   var gLabels = el('g', { id: 'labels', 'aria-hidden': 'true' }, svg);
   var gBanner = el('g', { id: 'banner', 'aria-hidden': 'true' }, svg);
-  var gKey = el('g', { id: 'key', 'aria-hidden': 'true' }, svg);
+  var gCursor = el('g', { id: 'cursor', 'aria-hidden': 'true' }, svg);
+  var gTray = el('g', { id: 'tray' }, svg);
+  var gGhost = el('g', { id: 'ghost', 'aria-hidden': 'true' }, svg);
   (function dots() {
     for (var n = 0; n < P.COLS * P.ROWS; n++) el('circle', { cx: X(n), cy: Y(n), r: 2.5, 'class': 'cb-dot' }, gDots);
   })();
+  el('circle', { cx: 0, cy: 0, r: 15, 'class': 'cb-cursor' }, gCursor);
+  el('circle', { cx: 0, cy: 0, r: 4, 'class': 'cb-cursor-dot' }, gCursor);
+  el('line', { x1: 0, y1: BOARD_H, x2: W, y2: BOARD_H, 'class': 'cb-keyline' }, gTray);
   function chevron(parent, x, y, ux, uy, cls) {
     var p = [[x + ux * 9, y + uy * 9], [x - ux * 7 - uy * 8, y - uy * 7 + ux * 8], [x - ux * 3, y - uy * 3], [x - ux * 7 + uy * 8, y - uy * 7 - ux * 8]];
     return el('polygon', { points: p.map(function (q) { return q[0] + ',' + q[1]; }).join(' '), 'class': cls || 'cb-arrow' }, parent);
   }
-  (function key() {
-    el('line', { x1: 0, y1: 500, x2: W, y2: 500, 'class': 'cb-keyline' }, gKey);
-    el('line', { x1: 30, y1: 548, x2: 110, y2: 548, 'class': 'cb-wire' }, gKey);
-    chevron(gKey, 70, 548, 1, 0);
-    var t = el('text', { 'data-text': 'key' }, gKey);
-    el('tspan', { x: 130, y: 541 }, t, 'Arrows show conventional current:');
-    el('tspan', { x: 130, y: 575 }, t, 'from the battery’s + terminal round to −.');
-  })();
 
   function drawWires() {
     clear(gWires); clear(gArrows);
     var degree = {};
     S.net.wires.forEach(function (w, k) {
-      el('line', { x1: X(w[0]), y1: Y(w[0]), x2: X(w[1]), y2: Y(w[1]), 'class': 'cb-wire', 'data-wire': String(k) }, gWires);
+      var chosen = S.wire && ((S.wire[0] === w[0] && S.wire[1] === w[1]) || (S.wire[0] === w[1] && S.wire[1] === w[0]));
+      el('line', { x1: X(w[0]), y1: Y(w[0]), x2: X(w[1]), y2: Y(w[1]), 'class': 'cb-wire' + (chosen ? ' is-selected' : ''), 'data-wire': String(k) }, gWires);
+      el('line', { x1: X(w[0]), y1: Y(w[0]), x2: X(w[1]), y2: Y(w[1]), 'class': 'cb-wire-hit', 'data-wire-hit': String(k) }, gWires);
       degree[w[0]] = (degree[w[0]] || 0) + 1; degree[w[1]] = (degree[w[1]] || 0) + 1;
     });
     S.net.parts.forEach(function (p) { degree[p.a] = (degree[p.a] || 0) + 1; degree[p.b] = (degree[p.b] || 0) + 1; });
@@ -259,9 +368,10 @@
     });
   }
 
-  /* a part is drawn lying along +x between (-25, 0) (terminal a) and (25, 0) (terminal b), then turned */
-  function drawPart(p, g, ang) {
-    var sch = S.schematic, w = S.sol.power[p.id];
+  /* a part is drawn lying along +x between (-25, 0) (terminal a) and (25, 0) (terminal b), then turned.
+     `w` is its power (a bulb's glow); the tray draws each part with none. */
+  function drawPart(p, g, ang, w) {
+    var sch = S.schematic;
     function lead(x1, x2) { el('line', { x1: x1, y1: 0, x2: x2, y2: 0, 'class': 'cb-lead' }, g); }
     if (p.type === 'battery') {
       if (sch) {
@@ -315,65 +425,189 @@
       el('circle', { cx: 0, cy: 0, r: 19, 'class': 'cb-body' }, g);
     }
   }
-  var partEls = {}, labelEls = {};
+
+  /* ── where a label may go: rectangles in the picture's own units ── */
+  function hit(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
+  function partBox(p) {
+    var mx = (X(p.a) + X(p.b)) / 2, my = (Y(p.a) + Y(p.b)) / 2, across = Y(p.a) === Y(p.b);
+    var hx = p.type === 'bulb' ? 30 : across ? HALF : 22, hy = p.type === 'bulb' ? 30 : across ? 22 : HALF;
+    return { l: mx - hx, r: mx + hx, t: my - hy, b: my + hy };
+  }
+  function wireBox(w) {
+    return { l: Math.min(X(w[0]), X(w[1])) - 3, r: Math.max(X(w[0]), X(w[1])) + 3, t: Math.min(Y(w[0]), Y(w[1])) - 3, b: Math.max(Y(w[0]), Y(w[1])) + 3 };
+  }
+  function shortMarkAt(p) {
+    var mx = (X(p.a) + X(p.b)) / 2, my = (Y(p.a) + Y(p.b)) / 2, across = Y(p.a) === Y(p.b);
+    return { x: across ? mx : mx + 36, y: across ? my - 36 : my };
+  }
+  /* each line of a text element, measured as it is drawn */
+  function lineBoxes(t) {
+    var sr = svg.getBoundingClientRect(), k = sr.width > 0 ? W / sr.width : 0, out = [];
+    if (!k) return null;
+    var spans = t.querySelectorAll('tspan');
+    Array.prototype.forEach.call(spans.length ? spans : [t], function (e) {
+      var r = e.getBoundingClientRect();
+      out.push({ l: (r.left - sr.left) * k - 1, r: (r.right - sr.left) * k + 1, t: (r.top - sr.top) * k - 1, b: (r.bottom - sr.top) * k + 1 });
+    });
+    return out;
+  }
+
+  var partEls = {}, labelEls = {}, bannerBox = null, bannerText = '';
+  function drawBanner(solid) {
+    clear(gBanner);
+    bannerBox = null; bannerText = '';
+    var kind = isShort() ? 'short' : isOpen() && batteries() > 0 ? 'open' : '';
+    var text = kind === 'short' ? 'Short circuit: the battery would overheat' : kind === 'open' ? 'Open circuit: no complete loop' : '';
+    svg.setAttribute('data-banner', kind);
+    if (!text) return;
+    var rect = el('rect', { 'class': 'cb-banner', rx: 8 }, gBanner);
+    var t = el('text', { x: W / 2, y: 33, 'text-anchor': 'middle', 'class': 'cb-banner-text', 'data-text': 'banner' }, gBanner, text);
+    var wide = t.getComputedTextLength();
+    /* over the top row if nothing lies under it there, else the bottom row, else a row between */
+    var rows = [0, 9, 1, 8, 2, 7, 3, 6, 4, 5], cy = null, box;
+    for (var k = 0; k < rows.length && cy === null; k++) {
+      var y = HALF + STEP * rows[k];
+      box = { l: W / 2 - wide / 2 - 16, r: W / 2 + wide / 2 + 16, t: y - 24, b: y + 24 };
+      if (!solid.some(function (s) { return hit(s, box); })) cy = y;
+    }
+    /* no row is free under it (a crowded board): it is not drawn over the parts; the side column says it instead */
+    if (cy === null) { clear(gBanner); bannerText = text; return; }
+    bannerBox = { l: W / 2 - wide / 2 - 16, r: W / 2 + wide / 2 + 16, t: cy - 24, b: cy + 24 };
+    rect.setAttribute('x', bannerBox.l); rect.setAttribute('y', bannerBox.t);
+    rect.setAttribute('width', wide + 32); rect.setAttribute('height', 48);
+    t.setAttribute('y', cy + 9);
+  }
   function drawParts() {
     clear(gParts); clear(gLabels);
     partEls = {}; labelEls = {};
+    /* what a label may not touch: every part, every wire, a shorted battery's sign, the banner, labels already down */
+    var solid = S.net.parts.map(partBox).concat(S.net.wires.map(wireBox));
+    S.net.parts.forEach(function (p) {
+      if (!hugeCurrent(p)) return;
+      var m = shortMarkAt(p);
+      solid.push({ l: m.x - 16, r: m.x + 16, t: m.y - 16, b: m.y + 12 });
+    });
+    drawBanner(solid);
+    if (bannerBox) solid.push(bannerBox);
+    S.hidden = 0;
     S.net.parts.forEach(function (p) {
       var mx = (X(p.a) + X(p.b)) / 2, my = (Y(p.a) + Y(p.b)) / 2;
       var ang = Math.atan2(Y(p.b) - Y(p.a), X(p.b) - X(p.a)) * 180 / Math.PI;
-      var g = el('g', { 'class': 'cb-part' + (S.selected === p.id ? ' is-selected' : ''), 'data-part': p.id, 'data-type': p.type, tabindex: '0', role: 'button', 'aria-label': describePart(p) }, gParts);
+      var g = el('g', { 'class': 'cb-part' + (S.selected === p.id ? ' is-selected' : ''), 'data-part': p.id, 'data-type': p.type, tabindex: '0', role: 'button', 'aria-label': describePart(p) + ' At ' + B.where(p.a) + '.' }, gParts);
       if (p.type === 'switch') g.setAttribute('aria-pressed', p.value.closed ? 'true' : 'false');
       var inner = el('g', { transform: 'translate(' + mx + ' ' + my + ') rotate(' + ang + ')' }, g);
       el('rect', { x: -HALF, y: -22, width: STEP, height: 44, 'class': 'cb-hit' }, inner);
-      drawPart(p, inner, ang);
+      drawPart(p, inner, ang, S.sol.power[p.id]);
       el('rect', { x: -HALF - 3, y: -24, width: STEP + 6, height: 48, rx: 8, 'class': 'cb-ring' }, inner);
       if (p.type === 'ammeter' || p.type === 'voltmeter') {
         el('text', { x: mx, y: my, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'class': 'cb-letter', 'data-text': 'letter' }, g, p.type === 'ammeter' ? 'A' : 'V');
       }
       if (hugeCurrent(p)) {
         /* a warning sign beside a shorted battery, upright whichever way the battery lies */
-        var across0 = Y(p.a) === Y(p.b);
-        var t0 = el('g', { transform: 'translate(' + (across0 ? mx : mx + 36) + ' ' + (across0 ? my - 36 : my) + ')', 'data-short-mark': p.id }, g);
+        var m = shortMarkAt(p);
+        var t0 = el('g', { transform: 'translate(' + m.x + ' ' + m.y + ')', 'data-short-mark': p.id }, g);
         el('polygon', { points: '0,-15 15,11 -15,11', 'class': 'cb-warn' }, t0);
         el('line', { x1: 0, y1: -6, x2: 0, y2: 2, 'class': 'cb-warn-mark' }, t0);
         el('line', { x1: 0, y1: 7, x2: 0, y2: 7.2, 'class': 'cb-warn-mark' }, t0);
       }
       partEls[p.id] = g;
-      /* the label, on the side the preset names */
-      var lines = labelLines(p), across = Y(p.a) === Y(p.b);
-      var side = p.label || (across ? 'below' : 'right');
+    });
+    /* the labels, each on the first side where it touches nothing */
+    S.net.parts.forEach(function (p) {
+      var mx = (X(p.a) + X(p.b)) / 2, my = (Y(p.a) + Y(p.b)) / 2, across = Y(p.a) === Y(p.b);
       var bulbPad = p.type === 'bulb' ? 12 : 0;
-      var t = el('text', { 'data-label': p.id, 'data-side': side }, gLabels), x, y0;
-      if (side === 'below' || side === 'above') {
-        x = mx; t.setAttribute('text-anchor', 'middle');
-        y0 = side === 'below' ? my + (across ? 30 : HALF + 8) + bulbPad * 0.5 + 26 : my - (across ? 30 : HALF + 8) - bulbPad * 0.5 - 8 - (lines.length - 1) * LINE;
-      } else {
-        var off = (across ? HALF + 12 : 26 + bulbPad);
-        x = side === 'right' ? mx + off : mx - off;
-        t.setAttribute('text-anchor', side === 'right' ? 'start' : 'end');
-        y0 = my - (lines.length - 1) * LINE / 2 + 10;
+      var sides = (p.label ? [p.label] : []).concat(across ? ['below', 'above', 'right', 'left'] : ['right', 'left', 'below', 'above']);
+      var full = labelLines(p, S.numbers), short = labelLines(p, false);
+      var tries = [full];
+      if (short.length < full.length) tries.push(short);
+      var t = el('text', { 'data-label': p.id }, gLabels), placed = false;
+      function put(lines, side) {
+        clear(t);
+        var x, y0;
+        if (side === 'below' || side === 'above') {
+          x = mx; t.setAttribute('text-anchor', 'middle');
+          y0 = side === 'below' ? my + (across ? 30 : HALF + 8) + bulbPad * 0.5 + 26 : my - (across ? 30 : HALF + 8) - bulbPad * 0.5 - 8 - (lines.length - 1) * LINE;
+        } else {
+          var off = (across ? HALF + 12 : 26 + bulbPad);
+          x = side === 'right' ? mx + off : mx - off;
+          t.setAttribute('text-anchor', side === 'right' ? 'start' : 'end');
+          y0 = my - (lines.length - 1) * LINE / 2 + 10;
+        }
+        t.setAttribute('data-side', side);
+        lines.forEach(function (s, k) { el('tspan', { x: x, y: y0 + k * LINE, 'class': k === 0 ? 'cb-name' : 'cb-num' }, t, s); });
       }
-      lines.forEach(function (s, k) { el('tspan', { x: x, y: y0 + k * LINE, 'class': k === 0 ? 'cb-name' : 'cb-num' }, t, s); });
+      for (var a = 0; a < tries.length && !placed; a++) {
+        for (var b = 0; b < sides.length && !placed; b++) {
+          put(tries[a], sides[b]);
+          var boxes = lineBoxes(t);
+          if (!boxes) { placed = true; break; }   /* nothing to measure against (the picture is not laid out): the first side */
+          var clearOf = boxes.every(function (r) {
+            return r.l >= 0 && r.r <= W && r.t >= 0 && r.b <= BOARD_H && !solid.some(function (s) { return hit(r, s); });
+          });
+          if (clearOf) { placed = true; boxes.forEach(function (r) { solid.push(r); }); }
+        }
+      }
+      if (!placed) { gLabels.removeChild(t); S.hidden++; return; }
       labelEls[p.id] = t;
     });
   }
-  function drawBanner() {
-    clear(gBanner);
-    var text = isShort() ? 'Short circuit: the battery would overheat' : isOpen() ? 'Open circuit: no complete loop' : '';
-    svg.setAttribute('data-banner', isShort() ? 'short' : isOpen() ? 'open' : '');
-    if (!text) return;
-    var rect = el('rect', { 'class': 'cb-banner', rx: 8 }, gBanner);
-    var t = el('text', { x: W / 2, y: 33, 'text-anchor': 'middle', 'class': 'cb-banner-text', 'data-text': 'banner' }, gBanner, text);
-    var wide = t.getComputedTextLength();
-    rect.setAttribute('x', W / 2 - wide / 2 - 16); rect.setAttribute('y', 4);
-    rect.setAttribute('width', wide + 32); rect.setAttribute('height', 42);
+  function drawCursor() {
+    gCursor.setAttribute('transform', 'translate(' + X(S.cursor) + ' ' + Y(S.cursor) + ')');
+    svg.classList.toggle('has-cursor', S.cursorOn || S.wiring);
+    svg.classList.toggle('is-wiring', S.wiring);
+    svg.setAttribute('data-cursor', String(S.cursor));
   }
-  function render() { drawWires(); drawParts(); drawBanner(); }
+  function render() { drawWires(); drawParts(); drawCursor(); drawTrayPictures(); }
+
+  /* ── the tray: six parts and the wire tool ── */
+  var tiles = {}, tilePics = {};
+  var trayNote = document.createElement('span');
+  trayNote.id = 'cbTrayNote'; trayNote.className = 'sim-sr'; trayNote.hidden = true;
+  trayNote.textContent = 'Drag it onto the board, or press Enter to place it at the board cursor.';
+  document.body.appendChild(trayNote);
+  (function buildTray() {
+    var names = TILES.map(function (t) { return B.NOUN[t]; }).concat(['Wire']);
+    var made = names.map(function (name, k) {
+      var type = k < TILES.length ? TILES[k] : 'wire';
+      var g = el('g', { 'class': 'cb-tile', 'data-tile': type, tabindex: '0', role: 'button' }, gTray);
+      var box = el('rect', { y: BOARD_H + 4, height: 92, rx: 8, 'class': 'cb-tile-box' }, g);
+      var pic = el('g', {}, g);
+      var text = el('text', { y: BOARD_H + 86, 'text-anchor': 'middle', 'data-text': 'tile' }, g, name);
+      return { type: type, g: g, box: box, pic: pic, text: text, wide: Math.max(64, text.getComputedTextLength() + 14) };
+    });
+    var total = made.reduce(function (s, m) { return s + m.wide; }, 0);
+    var gap = (W - total) / (made.length + 1), x = gap;
+    made.forEach(function (m) {
+      m.cx = x + m.wide / 2;
+      m.box.setAttribute('x', x); m.box.setAttribute('width', m.wide);
+      m.text.setAttribute('x', m.cx);
+      m.pic.setAttribute('transform', 'translate(' + m.cx + ' ' + (BOARD_H + 30) + ')');
+      tiles[m.type] = m; tilePics[m.type] = m.pic;
+      x += m.wide + gap;
+    });
+  })();
+  function drawTrayPictures() {
+    TILES.forEach(function (type) {
+      clear(tilePics[type]);
+      drawPart({ type: type, value: { closed: false } }, tilePics[type], 0, 0);
+      if (type === 'ammeter' || type === 'voltmeter') el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'class': 'cb-letter', 'data-text': 'tile-letter' }, tilePics[type], type === 'ammeter' ? 'A' : 'V');
+      tiles[type].g.classList.toggle('is-chosen', S.chosen === type);
+      tiles[type].g.setAttribute('aria-label', B.NOUN[type] + (S.chosen === type ? ', the chosen part' : ''));
+    });
+    clear(tilePics.wire);
+    el('line', { x1: -22, y1: 0, x2: 22, y2: 0, 'class': 'cb-wire' }, tilePics.wire);
+    el('circle', { cx: -22, cy: 0, r: 5, 'class': 'cb-joint' }, tilePics.wire);
+    el('circle', { cx: 22, cy: 0, r: 5, 'class': 'cb-joint' }, tilePics.wire);
+    tiles.wire.g.setAttribute('aria-pressed', S.wiring ? 'true' : 'false');
+    tiles.wire.g.setAttribute('aria-label', 'Wire: lay wire on the board');
+  }
 
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
+  function say(text) { announcer.announce(text, { throttleMs: 0 }); }
   var panel = window.panel = SimKit.controls($('ctl'), [
+    { type: 'choice', id: 'volts', label: 'Battery voltage', value: '3', options: C.BATTERY_VOLTS.map(function (v) { return { value: String(v), label: volts(v) }; }) },
+    { type: 'choice', id: 'ohms', label: 'Resistor value', value: '10', options: C.RESISTOR_OHMS.map(function (r) { return { value: String(r), label: ohms(r) }; }) },
     { type: 'toggle', id: 'numbers', label: 'Show the numbers on every part', value: false },
     { type: 'toggle', id: 'schematic', label: 'Show schematic symbols', value: false }
   ], { legend: 'On the board' });
@@ -389,38 +623,70 @@
     { id: 'glow', label: 'Brightness as drawn' }
   ]);
   var pick = $('circuit');
-  P.list.forEach(function (p) { var o = document.createElement('option'); o.value = p.id; o.textContent = p.name; pick.appendChild(o); });
+  function option(o) { var n = document.createElement('option'); n.value = o.id; n.textContent = o.name; return n; }
+  P.list.forEach(function (p) { pick.appendChild(option(p)); });
+  pick.appendChild(option(EMPTY));
   pick.value = DEFAULT;
-  RULES.forEach(function (r) { var li = document.createElement('li'); li.textContent = r; $('rules').appendChild(li); });
+  function syncPick() {
+    var own = pick.querySelector('option[value="own"]');
+    if (S.preset === 'own' && !own) pick.appendChild(option(OWN));
+    if (S.preset !== 'own' && own) pick.removeChild(own);
+    pick.value = S.preset;
+  }
+  function list(id, items) { items.forEach(function (r) { var li = document.createElement('li'); li.textContent = r; $(id).appendChild(li); }); }
+  list('rules', RULES); list('howto', HOWTO);
   $('model').textContent = MODEL;
+  $('arrowKey').textContent = ARROW_KEY;
 
+  function wireIndex(w) {
+    for (var k = 0; k < S.net.wires.length; k++) {
+      var v = S.net.wires[k];
+      if ((v[0] === w[0] && v[1] === w[1]) || (v[0] === w[1] && v[1] === w[0])) return k;
+    }
+    return -1;
+  }
   function showSide() {
-    var dash = '—', sum = S.sum, short = isShort();
-    outs.setText('current', short ? 'Too large to show' : sum.current === null ? dash : amps(sum.current));
-    outs.setText('power', short ? dash : watts(sum.power));
-    outs.setText('req', short ? 'Almost 0 Ω' : sum.resistance === null ? 'Infinite: no complete loop' : ohms(Number(C.fmt(sum.resistance, 1))));
-    var p = S.selected ? part(S.selected) : null;
-    if (!p) {
-      outs.setText('sel', 'None: click a part');
-      ['v', 'i', 'r', 'p', 'glow'].forEach(function (id) { outs.setText(id, dash); });
-    } else {
+    var dash = '—', sum = S.sum, short = isShort(), n = batteries();
+    outs.setText('current', short ? HUGE : n === 0 ? dash : n > 1 ? 'Several batteries: click one to see its current' : amps(sum.current));
+    outs.setText('power', short || n === 0 ? dash : watts(sum.power));
+    outs.setText('req', short ? 'Almost 0 Ω' : n !== 1 ? dash : sum.resistance === null ? 'Infinite: no complete loop' : ohms(Number(C.fmt(sum.resistance, 1))));
+    var p = S.selected ? part(S.selected) : null, k = S.wire ? wireIndex(S.wire) : -1;
+    if (p) {
       var v = S.sol.partV[p.id], i = S.sol.partI[p.id], w = S.sol.power[p.id], huge = hugeCurrent(p);
       outs.setText('sel', p.name);
       outs.setText('v', huge ? dash : p.type === 'ammeter' || (p.type === 'switch' && p.value.closed) ? '0.00 V' : volts(v));
-      outs.setText('i', huge ? 'Too large to show' : amps(i));
+      outs.setText('i', huge ? HUGE : amps(i));
       outs.setText('r', resistanceText(p));
-      outs.setText('p', huge ? dash : p.type === 'battery' ? watts(w) + ' delivered' : watts(w));
+      outs.setText('p', huge ? dash : p.type === 'battery' ? watts(w) + (backwards(p) ? ' taken in' : ' delivered') : watts(w));
       outs.setText('glow', p.type === 'bulb' ? percent(C.glow(w)) : dash);
+    } else if (k >= 0) {
+      outs.setText('sel', 'A piece of wire');
+      outs.setText('v', '0.00 V'); outs.setText('i', amps(S.sol.wireI[k])); outs.setText('r', '0 Ω'); outs.setText('p', '0.000 W'); outs.setText('glow', dash);
+    } else {
+      outs.setText('sel', 'None: click a part');
+      ['v', 'i', 'r', 'p', 'glow'].forEach(function (id) { outs.setText(id, dash); });
     }
     $('what').textContent = S.net.say;
+    $('mode').textContent = S.wiring
+      ? 'Wire is on: drag from dot to dot, or use the arrow keys, to lay wire. Press Wire again, W or Escape to stop.'
+      : 'Chosen part: ' + B.NOUN[S.chosen] + '. Drag it from the tray, or press Enter on the board to place it at the cursor.';
+    $('bannerNote').hidden = !bannerText;
+    $('bannerNote').textContent = bannerText;
+    $('hiddenNote').hidden = !S.hidden;
+    $('hiddenNote').textContent = S.hidden ? (S.hidden === 1 ? '1 label is not drawn: there is no room for it.' : S.hidden + ' labels are not drawn: there is no room for them.') + ' Click a part to read it here.' : '';
+    $('undo').disabled = !undoStack.length;
     svg.setAttribute('aria-label', describe());
+    if (boardDrag) boardDrag.setValueText(cursorText());
   }
-  function describe() {
-    var s = S.net.name + '. ';
-    if (isShort()) return s + 'Short circuit: the battery would overheat.';
-    if (isOpen()) return s + 'Open circuit: no complete loop, so no current.';
-    return s + (S.sum.current === null ? '' : 'Battery current ' + amps(S.sum.current).replace(' A', ' amperes') + ', total power ' + watts(S.sum.power).replace(' W', ' watts') + '.');
+  function state() {
+    if (isShort()) return 'Short circuit: the battery would overheat.';
+    if (B.isEmpty(S.net)) return 'The board is empty.';
+    if (batteries() === 0) return 'No battery on the board, so no current.';
+    if (isOpen()) return 'Open circuit: no complete loop, so no current.';
+    if (batteries() > 1) return batteries() + ' batteries, total power ' + words(watts(S.sum.power)) + '.';
+    return 'Battery current ' + words(amps(S.sum.current)) + ', total power ' + words(watts(S.sum.power)) + '.';
   }
+  function describe() { return S.net.name + '. ' + state(); }
   function solve() { S.sol = C.solve(S.net); S.sum = C.summary(S.net, S.sol); }
   function refresh(keepFocus) {
     var focused = keepFocus && document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-part') : null;
@@ -428,18 +694,40 @@
     if (focused && partEls[focused]) partEls[focused].focus();
   }
 
+  /* ── every change to the board goes through here: Undo, and a preset that is changed is the teacher's own ── */
+  function snapshot() { return JSON.stringify({ net: S.net, preset: S.preset, cursor: S.cursor }); }
+  function pushUndo(snap) { undoStack.push(snap || snapshot()); if (undoStack.length > 60) undoStack.shift(); }
+  function own() {
+    if (S.preset === 'own') return;
+    S.preset = 'own'; S.net.id = OWN.id; S.net.name = OWN.name; S.net.say = OWN.say;
+    syncPick();
+  }
+  function undo() {
+    if (!undoStack.length) { say('Nothing to undo.'); return; }
+    var was = JSON.parse(undoStack.pop());
+    S.net = was.net; S.preset = was.preset; S.cursor = was.cursor; S.selected = null; S.wire = null;
+    syncPick(); refresh();
+    say('Undone. ' + describe());
+  }
+
   /* ── choosing a part, and the switch ── */
+  function syncChoices(p) {
+    if (p.type === 'battery') { S.volts = p.value.V; panel.set('volts', String(p.value.V), { silent: true }); }
+    if (p.type === 'resistor') { S.ohms = p.value.R; panel.set('ohms', String(p.value.R), { silent: true }); }
+  }
   function act(id) {
     var p = part(id);
     if (!p) return;
-    S.selected = id;
+    S.selected = id; S.wire = null;
+    syncChoices(p);
     if (p.type === 'switch') {
+      pushUndo();
       p.value.closed = !p.value.closed;
       refresh(true);
-      announcer.announce('Switch ' + (p.value.closed ? 'closed' : 'open') + '. ' + describe().replace(S.net.name + '. ', ''), { throttleMs: 0 });
+      say('Switch ' + (p.value.closed ? 'closed' : 'open') + '. ' + state());
     } else {
       refresh(true);
-      announcer.announce(describePart(p), { throttleMs: 0 });
+      say(describePart(p));
     }
   }
   function partOf(ev) { var g = ev.target.closest ? ev.target.closest('[data-part]') : null; return g ? g.getAttribute('data-part') : null; }
@@ -451,33 +739,278 @@
     ev.preventDefault(); ev.stopPropagation();
     act(id);
   });
-
-  function load(id, quiet) {
-    S.preset = id; S.net = P.get(id); S.selected = null;
+  gWires.addEventListener('click', function (ev) {
+    var k = ev.target.getAttribute ? ev.target.getAttribute('data-wire-hit') : null;
+    if (k === null || !S.net.wires[+k]) return;
+    var w = S.net.wires[+k];
+    S.wire = [w[0], w[1]]; S.selected = null;
     refresh();
-    if (!quiet) announcer.announce(S.net.name + '. ' + S.net.say + ' ' + describe().replace(S.net.name + '. ', ''), { throttleMs: 0 });
+    say('A piece of wire, from ' + B.where(w[0]) + ' to ' + B.where(w[1]) + ', carrying ' + words(amps(S.sol.wireI[+k])) + '. Delete removes it.');
+  });
+
+  /* ── the board cursor: arrow keys and the pointer move the same one ── */
+  function nodeAt(x, y) {
+    var c = Math.max(0, Math.min(P.COLS - 1, Math.round((x - HALF) / STEP))), r = Math.max(0, Math.min(P.ROWS - 1, Math.round((y - HALF) / STEP)));
+    return B.node(c, r);
   }
-  pick.addEventListener('change', function () { load(pick.value); });
-  panel.onChange(function (id, val) { S[id] = !!val; refresh(); });
+  function underCursor() {
+    var here = B.at(S.net, S.cursor);
+    return here.part ? here.part.name : here.wires.length ? 'wire' : 'empty';
+  }
+  function cursorText() { return B.where(S.cursor) + ', ' + underCursor() + (S.wiring ? ', Wire on' : ''); }
+  function upper(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  /* move the cursor to a point, laying wire on the way while Wire is on; says what stopped it, if anything */
+  function moveTo(target, run) {
+    if (target === S.cursor) return null;
+    if (!S.wiring) { S.cursor = target; return null; }
+    var before = snapshot();
+    var res = B.lay(S.net, S.cursor, target);
+    S.cursor = res.reached;
+    if (res.added) {
+      if (run) { if (!run.pushed) { pushUndo(run.snap); run.pushed = true; } run.added += res.added; }
+      else pushUndo(before);
+      own();
+    }
+    return res;
+  }
+  var pointer = null;   /* where the pointer went down on the board, while it is down */
+  svg.addEventListener('pointerdown', function (ev) {
+    if (ev.target !== board || (ev.button !== undefined && ev.button !== 0)) return;
+    var m = svg.getScreenCTM(), inv = m && m.inverse ? m.inverse() : null;
+    if (inv) pointer = { x: inv.a * ev.clientX + inv.c * ev.clientY + inv.e, y: inv.b * ev.clientX + inv.d * ev.clientY + inv.f };
+  }, true);
+  var run = null;
+  var boardDrag = null;
+  boardDrag = SimKit.drag(board, {
+    label: 'Board cursor',
+    position: function () { return pointer || { x: X(S.cursor), y: Y(S.cursor) }; },
+    bounds: { minX: HALF, maxX: W - HALF, minY: HALF, maxY: BOARD_H - HALF },
+    snap: { x: STEP, y: STEP, originX: HALF, originY: HALF },
+    keyboardStep: STEP, keyboardBig: STEP * 5,
+    valueText: function () { return cursorText(); },
+    onStart: function (p) {
+      S.cursorOn = true; S.selected = null; S.wire = null;
+      S.cursor = nodeAt(p.x, p.y);
+      run = { snap: snapshot(), added: 0, pushed: false, blocked: null, from: S.cursor };
+      refresh();
+    },
+    onMove: function (p) {
+      if (!run) return;
+      var res = moveTo(nodeAt(p.x, p.y), run);
+      if (res && res.blocked) run.blocked = res.blocked; else if (res) run.blocked = null;
+      if (res && res.added) refresh(); else { drawCursor(); boardDrag.setValueText(cursorText()); }
+    },
+    onEnd: function () {
+      var r = run; run = null; pointer = null;
+      if (!r) return;
+      refresh();
+      if (S.wiring) say(r.added ? wireSaid(r.added, r.blocked) : r.blocked ? stopSaid(r.blocked) : upper(cursorText()) + '.');
+      else say(upper(cursorText()) + '.');
+    },
+    onCancel: function () {
+      var r = run; run = null; pointer = null;
+      if (!r) return;
+      if (r.pushed) undoStack.pop();
+      var was = JSON.parse(r.snap);
+      S.net = was.net; S.preset = was.preset; S.cursor = r.from;
+      syncPick(); refresh();
+      say('Cancelled.');
+    },
+    onNudge: function (dx, dy, ev, p) {
+      S.cursorOn = true; S.selected = null; S.wire = null;
+      var res = moveTo(nodeAt(p.x, p.y), null);
+      refresh();
+      if (res) say(res.added ? wireSaid(res.added, res.blocked) : res.blocked ? stopSaid(res.blocked) : 'Along the wire to ' + B.where(S.cursor) + '.');
+      else say(upper(cursorText()) + '.');
+    }
+  });
+  function stopSaid(why) {
+    return why === 'full' ? 'The board has ' + B.MAX_WIRES + ' pieces of wire, the most it holds. Wire stops at ' + B.where(S.cursor) + '.'
+      : 'A part is in the way. Wire stops at ' + B.where(S.cursor) + '.';
+  }
+  function wireSaid(n, blocked) {
+    return 'Wire laid to ' + B.where(S.cursor) + ': ' + n + (n === 1 ? ' piece. ' : ' pieces. ') + (blocked ? stopSaid(blocked) + ' ' : '') + state();
+  }
+  /* the board takes the keyboard: Rotate and Delete now mean what is under its cursor, not a part chosen before */
+  board.addEventListener('focus', function () {
+    var had = S.selected || S.wire;
+    S.cursorOn = true; svg.classList.add('board-focus');
+    if (had && !run) { S.selected = null; S.wire = null; refresh(); } else drawCursor();
+  });
+  board.addEventListener('blur', function () { svg.classList.remove('board-focus'); });
+  board.addEventListener('keydown', function (ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); placeAt(S.chosen, S.cursor, 0); }
+  });
+
+  /* ── placing ── */
+  function placeAt(type, at, dir) {
+    var before = snapshot();
+    var res = B.place(S.net, type, at, dir, { V: S.volts, R: S.ohms });
+    if (!res.ok) {
+      say(res.reason === 'full' ? 'The board has ' + B.MAX_PARTS + ' parts, the most it holds.' : 'No room at ' + B.where(at) + ': every way from that dot is taken.');
+      return null;
+    }
+    pushUndo(before); own();
+    S.selected = res.part.id; S.wire = null; S.cursor = at; S.cursorOn = true;
+    refresh();
+    say(res.part.name + ' placed, ' + ends(res.part) + '. ' + state());
+    return res.part;
+  }
+  function choose(type) { S.chosen = type; drawTrayPictures(); showSide(); }
+  TILES.forEach(function (type) {
+    var tile = tiles[type], moved = false;
+    function centre() { return { x: tile.cx, y: BOARD_H + 30 }; }
+    /* the edge a part dropped with its middle at p would lie on: a, and b to its right */
+    function edgeAt(p) {
+      var c = Math.max(0, Math.min(P.COLS - 2, Math.round((p.x - HALF - HALF) / STEP))), r = Math.max(0, Math.min(P.ROWS - 1, Math.round((p.y - HALF) / STEP)));
+      return B.node(c, r);
+    }
+    function ghost(p) {
+      clear(gGhost);
+      if (!p) return;
+      var over = p.y < BOARD_H, a = edgeAt(p);
+      if (over) el('line', { x1: X(a), y1: Y(a), x2: X(a) + STEP, y2: Y(a), 'class': 'cb-ghost-edge' }, gGhost);
+      var g = el('g', { transform: 'translate(' + (over ? X(a) + HALF : p.x) + ' ' + (over ? Y(a) : p.y) + ')' }, gGhost);
+      drawPart({ type: type, value: { closed: false } }, g, 0, 0);
+    }
+    SimKit.drag(tile.g, {
+      position: centre,
+      bounds: { minX: 0, maxX: W, minY: 0, maxY: 600 },
+      onStart: function () { moved = false; },
+      onMove: function (p) { if (Math.abs(p.dx) > 8 || Math.abs(p.dy) > 8) moved = true; if (moved) ghost(p); },
+      onEnd: function (p) {
+        ghost(null);
+        if (!moved) { choose(type); say(B.NOUN[type] + ' chosen. Press Enter on the board to place it at the cursor, or drag it onto the board.'); return; }
+        choose(type);
+        if (p.y >= BOARD_H) { say(B.NOUN[type] + ' not placed: drop it on the board, above the tray.'); return; }
+        placeAt(type, edgeAt(p), 0);
+      },
+      onCancel: function () { ghost(null); say('Cancelled.'); },
+      onNudge: function () { /* a tile does not move: Enter places it at the board cursor */ }
+    });
+    tile.g.setAttribute('aria-describedby', trayNote.id);
+    tile.g.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      ev.preventDefault(); ev.stopPropagation();
+      choose(type);
+      placeAt(type, S.cursor, 0);
+      if (tiles[type]) tiles[type].g.focus();
+    });
+  });
+
+  /* ── wire, rotate, delete, clear ── */
+  function setWiring(on, byKey) {
+    S.wiring = !!on; S.cursorOn = true;
+    if (on) { S.selected = null; S.wire = null; }
+    refresh();
+    if (on && byKey && document.activeElement !== board) board.focus();
+    say(on ? 'Wire on. Drag from dot to dot, or use the arrow keys, to lay wire from the cursor at ' + B.where(S.cursor) + '. Press W or Escape to stop.' : 'Wire off.');
+  }
+  tiles.wire.g.addEventListener('click', function () { setWiring(!S.wiring); });
+  tiles.wire.g.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault(); ev.stopPropagation();
+    setWiring(!S.wiring);
+    tiles.wire.g.focus();
+  });
+  /* what Rotate and Delete act on: the part with the keyboard, else the chosen part or wire, else what is under
+     the board cursor once the cursor is in use */
+  function target() {
+    var f = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-part') : null;
+    if (f && part(f)) return { part: part(f), focused: true };
+    if (S.selected && part(S.selected)) return { part: part(S.selected) };
+    if (S.wire && wireIndex(S.wire) >= 0) return { wire: S.wire };
+    if (!S.cursorOn) return null;
+    var here = B.at(S.net, S.cursor);
+    if (here.part) return { part: here.part };
+    if (here.wires.length) return { point: S.cursor };
+    return null;
+  }
+  function rotate() {
+    var t = target();
+    if (!t || !t.part) { say('Nothing to turn: click a part, or move the board cursor onto one.'); return; }
+    var before = snapshot(), res = B.rotate(S.net, t.part.id);
+    if (!res.ok) { say('No room to turn ' + t.part.name + '.'); return; }
+    pushUndo(before); own();
+    S.selected = t.part.id; S.wire = null;
+    refresh(true);
+    say(t.part.name + ' turned: now ' + ends(t.part) + '. ' + state());
+  }
+  function del() {
+    var t = target();
+    if (!t) { say('Nothing to delete: click a part or a piece of wire, or move the board cursor onto one.'); return; }
+    pushUndo(); own();
+    var said;
+    if (t.part) { B.removePart(S.net, t.part.id); said = t.part.name + ' deleted.'; }
+    else if (t.wire) { B.removeWire(S.net, t.wire[0], t.wire[1]); said = 'Piece of wire deleted.'; }
+    else { var gone = B.removeAt(S.net, t.point); said = gone.count + (gone.count === 1 ? ' piece' : ' pieces') + ' of wire deleted at ' + B.where(t.point) + '.'; }
+    S.selected = null; S.wire = null;
+    refresh();
+    if (t.focused) board.focus();
+    say(said + ' ' + state());
+  }
+  function load(id, quiet, keep) {
+    if (keep) pushUndo();
+    S.preset = id;
+    S.net = id === 'empty' ? { id: EMPTY.id, name: EMPTY.name, say: EMPTY.say, parts: [], wires: [] } : P.get(id);
+    S.selected = null; S.wire = null;
+    syncPick(); refresh();
+    if (!quiet) say(S.net.name + '. ' + S.net.say + ' ' + state());
+  }
+  pick.addEventListener('change', function () { load(pick.value, false, true); });
+  panel.onChange(function (id, val) {
+    if (id === 'numbers' || id === 'schematic') { S[id] = !!val; refresh(); return; }
+    var num = Number(val), p = S.selected ? part(S.selected) : null;
+    if (id === 'volts') S.volts = num; else S.ohms = num;
+    var want = id === 'volts' ? 'battery' : 'resistor';
+    if (p && p.type === want && (id === 'volts' ? p.value.V : p.value.R) !== num) {
+      var before = snapshot();
+      if (B.setValue(S.net, p.id, id === 'volts' ? { V: num } : { R: num })) {
+        pushUndo(before); own(); refresh();
+        say(p.name + ' is now ' + (id === 'volts' ? words(volts(num)) : num + ' ohms') + '. ' + state());
+        return;
+      }
+    }
+    say('The next ' + want + ' placed will be ' + (id === 'volts' ? words(volts(num)) : num + ' ohms') + '.');
+  });
   function reset() {
-    S.numbers = false; S.schematic = false;
-    pick.value = DEFAULT;
-    panel.setValues({ numbers: false, schematic: false }, { silent: true });
-    load(DEFAULT, true);
-    announcer.announce('Back to the start: ' + S.net.name + '.', { throttleMs: 0 });
+    S.numbers = false; S.schematic = false; S.wiring = false; S.cursorOn = false; S.cursor = B.node(1, 1); S.chosen = 'bulb'; S.volts = 3; S.ohms = 10;
+    panel.setValues({ numbers: false, schematic: false, volts: '3', ohms: '10' }, { silent: true });
+    load(DEFAULT, true, true);
+    say('Back to the start: ' + S.net.name + '.');
   }
   $('reset').addEventListener('click', reset);
-
-  /* ── snapshot, fullscreen ── */
-  $('shot').addEventListener('click', function () {
-    SimKit.snapshot.save($('stage'), { filename: 'circuit-' + S.preset, width: W, caption: describe(), announcer: announcer })
-      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  $('rotate').addEventListener('click', rotate);
+  $('delete').addEventListener('click', del);
+  $('undo').addEventListener('click', undo);
+  $('clear').addEventListener('click', function () {
+    if (B.isEmpty(S.net)) { say('The board is already empty.'); return; }
+    load('empty', true, true);
+    say('Board cleared. Undo brings it back.');
   });
-  window.mounted = SimKit.mountStage($('simApp'), { fullscreenButton: $('full'), hotkeys: { r: reset }, onChange: function () { refresh(); } });
+  document.addEventListener('keydown', function (ev) {
+    /* Escape stops Wire wherever the keyboard is (a drag in progress takes Escape itself, to cancel) */
+    if (ev.key === 'Escape' && S.wiring && !run && !ev.defaultPrevented) { ev.preventDefault(); setWiring(false); return; }
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && (ev.key === 'z' || ev.key === 'Z') && !Stage.isTyping(document.activeElement)) { ev.preventDefault(); undo(); }
+  });
+
+  /* ── snapshot, fullscreen, the keys ── */
+  $('shot').addEventListener('click', function () {
+    svg.classList.add('is-shooting');
+    SimKit.snapshot.save($('stage'), { filename: 'circuit-' + S.preset, width: W, caption: describe(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); })
+      .then(function () { svg.classList.remove('is-shooting'); });
+  });
+  window.mounted = SimKit.mountStage($('simApp'), { fullscreenButton: $('full'),
+    hotkeys: { r: rotate, w: function () { setWiring(!S.wiring, true); }, Delete: del, Backspace: del },
+    onChange: function () { refresh(); } });
 
   /* for the suite */
-  window.cb = { state: S, load: function (id) { pick.value = id; load(id, true); }, reset: reset, act: act,
-    refresh: refresh, describe: describe, labels: function () { return labelEls; } };
+  window.cb = { state: S, load: function (id) { load(id, true); }, reset: reset, act: act,
+    refresh: refresh, describe: describe, labels: function () { return labelEls; }, undo: undo, rotate: rotate, del: del,
+    setWiring: setWiring, placeAt: placeAt, undoDepth: function () { return undoStack.length; },
+    setCursor: function (n) { S.cursor = n; S.cursorOn = true; refresh(); } };
 
   load(DEFAULT, true);
   window.__ready = true;

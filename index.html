@@ -129,6 +129,11 @@
      for over a second */
   .cat .row.ink{--d:0ms;}
 
+  /* AI-302: the list, its header and its bar fade in once. Hiding them for "I need to…" and showing them again
+     restarted every animation, with its delay, so "By subject" came back blank for most of a second;
+     showView() puts .ink-spent on each of them the first time it hides them, and the fade does not run again */
+  .ink-spent,.ink-spent .ink,.ink-spent .row.ink,.ink-spent .grade{animation:none!important;opacity:1;}
+
   /* grade chips type on after their row lands */
   .grade{opacity:0;animation:inkon .3s var(--ease) both;animation-delay:calc(var(--d,0ms) + 620ms);}
 
@@ -2151,7 +2156,7 @@
 <span class="per"><span class="lbl">Per</span><b>149</b> <span class="pin"></span></span>
 <span>
 <span class="name">Circuit Builder</span>
-<span class="pitch">Circuits for the projector: seven ready-made circuits with the voltage, current and power of every part worked out, so a class can see series against parallel.</span>
+<span class="pitch">Build a circuit on the projector: drag a battery, bulbs, switches, resistors and meters onto a board and wire them, with the voltage, current and power of every part worked out. Seven ready-made circuits show series against parallel.</span>
 <span class="comment" aria-hidden="true">In series, bulbs share the voltage.</span>
 </span>
 <span class="tags"><span data-tag="projector">projector</span><span data-tag="science">science</span></span>
@@ -3483,12 +3488,15 @@
   var listbarEl = document.querySelector('.listbar');
   var tableHeadEl = document.querySelector('.table-head');
   var rowsEl = document.getElementById('rows');
+  var subjectSeen; // true once the subject list has been on screen (so its fade has had its turn)
   function showView() {
     var t = view === 'tasks' && input.value.trim() === '' && selectedTags.length === 0;
     tasksEl.hidden = !t;
     listbarEl.hidden = t;
     tableHeadEl.hidden = t;
     rowsEl.hidden = t;
+    if (!t) subjectSeen = true;
+    else if (subjectSeen) [listbarEl, tableHeadEl, rowsEl].forEach(function (e) { e.classList.add('ink-spent'); });
     viewSubject.setAttribute('aria-pressed', t ? 'false' : 'true');
     viewTasks.setAttribute('aria-pressed', t ? 'true' : 'false');
   }

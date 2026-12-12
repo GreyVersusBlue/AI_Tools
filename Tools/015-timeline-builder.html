@@ -1694,11 +1694,12 @@
       shrink-wrap to the canvas's own explicit pixel width/height (a bare
       block div would instead stretch to fill the viewport, which is not
       what we want to measure). */
-  function buildTimelinePoster(extra) {
+  function buildTimelinePoster(extra, tight) {
     var canvas = document.createElement('div');
     canvas.className = 'timeline-canvas';
     var wrap = document.createElement('div');
-    wrap.style.cssText = 'position:absolute; left:-99999px; top:0; display:inline-block; padding:3rem 1rem; background:#fff;';
+    // `tight` (the map print's strip) keeps less white above and below: every px of it shrinks the strip's text.
+    wrap.style.cssText = 'position:absolute; left:-99999px; top:0; display:inline-block; padding:' + (tight ? '.6rem 1rem' : '3rem 1rem') + '; background:#fff;';
     wrap.appendChild(canvas);
     document.body.appendChild(wrap);
     var data = {
@@ -1873,6 +1874,8 @@
   // The strip gives up height to a long place key or legend, down to this.
   // Below it the markers stop being readable, so the page grows instead.
   var MAP_STRIP_MIN_PX = 130;
+  // The poster widths the strip tries (printMapTimeline keeps the one whose text prints largest).
+  var MAP_POSTER_WIDTHS = [1940, 1700, 1500, 1300, 1150];
   // Two events within PIN_CLUSTER_PX of each other are the same place and
   // share one numbered badge; anything further apart keeps its own badge, and
   // badges are then nudged until at least PIN_BADGE_GAP_PX of map shows
@@ -2039,11 +2042,20 @@
       var stripH = Math.max(MAP_STRIP_MIN_PX, Math.min(MAP_STRIP_H_PX, Math.floor(MAP_PAGE_H_PX - usedPx)));
       strip.style.height = stripH + 'px';
 
-      var poster = buildTimelinePoster({ pinNumbers: pinNumbers, maxWidthPx: 1940 });
-      if (poster.width && poster.height) {
-        // Uniform scale, exactly like the tiled print: never stretched on one
-        // axis, and centred in whichever direction has room left over.
-        var scale = Math.min(MAP_BOX_W_PX / poster.width, stripH / poster.height);
+      // Uniform scale, exactly like the tiled print: never stretched on one
+      // axis, and centred in whichever direction has room left over. The
+      // strip's text prints at that scale, so a few poster widths are tried
+      // and the one that prints largest is kept: a narrower poster stacks its
+      // labels deeper, which is better only while width is what limits it
+      // (AI-300: every starter's titles printed at about 6.1px).
+      var poster = null, scale = 0;
+      MAP_POSTER_WIDTHS.forEach(function (w) {
+        var p = buildTimelinePoster({ pinNumbers: pinNumbers, maxWidthPx: w }, true);
+        if (!p.width || !p.height) return;
+        var s = Math.min(MAP_BOX_W_PX / p.width, stripH / p.height);
+        if (s > scale + 1e-6) { poster = p; scale = s; }
+      });
+      if (poster) {
         var inner = poster.el.cloneNode(true);
         inner.style.position = 'absolute';
         inner.style.left = ((MAP_BOX_W_PX - poster.width * scale) / 2) + 'px';

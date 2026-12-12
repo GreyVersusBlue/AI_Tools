@@ -115,9 +115,9 @@
       'that is, the list of goals she promised to work for', 'the goals a candidate promises to work for',
       'The words that is introduce the meaning of platform here: the list of goals the candidate promised.'),
     c('k9', 8, 'definition', 'symbiotic',
-      'The clownfish and the sea anemone have a symbiotic relationship, meaning both living things benefit from it.',
-      'meaning both living things benefit from it', 'describing a close partnership in which both living things benefit',
-      'The word meaning introduces the definition: a symbiotic relationship is one where both living things benefit.'),
+      'The clownfish and the sea anemone are symbiotic, meaning they have a close relationship with each other.',
+      'meaning they have a close relationship with each other', 'describing a close, long-term relationship between two different kinds of living things',
+      'The word meaning introduces the definition: symbiotic describes a close, long-term relationship between two different kinds of living things.'),
 
     /* synonym */
     c('k10', 6, 'synonym', 'timid',

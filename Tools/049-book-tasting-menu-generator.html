@@ -140,8 +140,8 @@
   .rot-chart-wrap { overflow-x: auto; margin-bottom: .6rem; }
   .rot-warn { color: var(--err); }
   table.rot-chart { width: 100%; border-collapse: collapse; }
-  table.rot-chart th, table.rot-chart td { border: 1px solid var(--line-strong); padding: .3rem .4rem; font-size: .8rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-  table.rot-chart th span { display: block; font-weight: 400; font-style: italic; font-size: .74rem; }
+  table.rot-chart th, table.rot-chart td { border: 1px solid var(--line-strong); padding: .3rem .4rem; font-size: 1rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  table.rot-chart th span { display: block; font-weight: 400; font-style: italic; font-size: .9rem; }
 
   /* The projected rotation. Only ever shown through Stage (fullscreen, or its
      fixed overlay), and sized so nothing on it is under 24px at 1280x720. */
@@ -182,6 +182,7 @@
   #printArea .rot-sub { margin: 0 0 .7rem; font-size: .85rem; text-align: center; }
   #printArea table.rot-chart { table-layout: fixed; }
   #printArea table.rot-chart th, #printArea table.rot-chart td { border-color: #777; font-size: .74rem; padding: .22rem .3rem; }
+  #printArea table.rot-chart th span { font-size: .74rem; }
   #printArea table.rot-chart th:first-child { width: 1.45in; }
   #printArea table.rot-chart tr { page-break-inside: avoid; break-inside: avoid; }
   .tcard { padding: .2in .25in; overflow-wrap: anywhere; }
@@ -332,6 +333,7 @@
      A record also carries `rotation` ({ tables, groups, minutes }) once the
      teacher has used the Rotation tab on that menu, and not before. */
   var LEGACY_KEY = 'btmg_books_v1';
+  var MOVED_KEY = 'btmg_legacy_moved_v1';   // set once the old stack was copied in, so an emptied list is never refilled from it
   var LIST_KEY = 'btmg_menus_list_v1';
   var DATA_PREFIX = 'btmg_menu_v1:';
   var CURRENT_KEY = 'btmg_menu_current_v1';
@@ -416,10 +418,13 @@
     // v758-v795 could list "My menu" and then fail to save its books.
     var empty = names.length === 1 && names[0] === FIRST_NAME && localStorage.getItem(DATA_PREFIX + FIRST_NAME) === null;
     if (names.length && !empty) return null;
+    if (!empty && localStorage.getItem(MOVED_KEY) === '1') return null;
     var legacy = safeParse(localStorage.getItem(LEGACY_KEY), []);
     if (!Array.isArray(legacy)) legacy = [];
     setCurrentName(FIRST_NAME);
-    return writeMenu(FIRST_NAME, record(legacy)) ? null : legacy;
+    if (!writeMenu(FIRST_NAME, record(legacy))) return legacy;
+    try { localStorage.setItem(MOVED_KEY, '1'); } catch (e) { /* ignore */ }
+    return null;
   }
   function save() {
     if (currentName) writeMenu(currentName, record(books, savedRotation));
