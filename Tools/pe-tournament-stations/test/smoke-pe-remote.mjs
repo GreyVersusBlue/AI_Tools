@@ -168,6 +168,52 @@ r = await rotation(display);
 eq(r.running, false, "the phone's Reset button stopped the rotation via doReset()");
 eq(r.count, 0, "and zeroed the rotation count via doReset()");
 
+/* ── 5b. the display enforces the step (AI-319, Devon 2026-12-12) ────────
+   The display's state messages are held back so the phone stays behind: its
+   Rotate now for the step before the teacher's own Rotate now is refused (one
+   rotation, not two), and it shows "Waiting for step N" with its buttons off;
+   the held states then arrive newest first and the older is never drawn; a
+   replayed old command and a double tap each change nothing more. ───────── */
+await display.evaluate(() => {
+  const orig = RTCDataChannel.prototype.send;
+  window.__held = []; window.__hold = false;
+  RTCDataChannel.prototype.send = function (d) {
+    if (window.__hold && typeof d === 'string' && d.indexOf('"type":"state"') >= 0) { window.__held.push([this, d]); return; }
+    return orig.call(this, d);
+  };
+  window.__release = (reverse) => { const h = window.__held.splice(0); if (reverse) h.reverse(); h.forEach(([c, d]) => orig.call(c, d)); return h.length; };
+});
+await phone.evaluate(() => {
+  const orig = RTCDataChannel.prototype.send;
+  RTCDataChannel.prototype.send = function (d) { window.__dc = this; return orig.call(this, d); };
+});
+await settle(phone, 300);
+const c0 = (await rotation(display)).count;
+await display.evaluate(() => { window.__hold = true; });
+await display.click('#rotateNowBtn');                     // the teacher rotates at the display
+await phone.click('#remoteRotateBtn');                    // the phone has not heard
+await phone.waitForFunction(() => !document.getElementById('remoteStep').hidden, null, { timeout: 5000 }).catch(() => {});
+await settle(display, 300);
+eq((await rotation(display)).count, c0 + 1, 'step: the phone\'s Rotate now for the step before the teacher\'s is refused: one rotation, not two');
+ok(/^Waiting for step \d+ from the board…$/.test(await phone.textContent('#remoteStep')), 'step: the phone shows "Waiting for step N"');
+ok(await phone.evaluate(() => ['remoteStartBtn', 'remotePauseBtn', 'remoteResumeBtn', 'remoteRotateBtn', 'remoteResetBtn'].every(id => document.getElementById(id).disabled)), 'step: with its buttons off');
+await display.click('#rotateNowBtn');                     // a second change at the display
+await settle(display, 300);
+const heldPe = await display.evaluate(() => { window.__hold = false; return window.__release(true); });
+ok(heldPe >= 2, `step: states were held back (${heldPe}) and are let go newest first`);
+await phone.waitForFunction(() => document.getElementById('remoteStep').hidden, null, { timeout: 5000 }).catch(() => {});
+eq(await phone.isHidden('#remoteStep'), true, 'step: the display\'s step arriving ends the wait');
+await settle(phone, 200);
+eq(await phone.textContent('#remoteSub'), await display.textContent('#stageSub'), 'step: the older state arriving late is not drawn: the phone shows the display\'s rotation now');
+await phone.evaluate(() => window.__dc.send(JSON.stringify({ type: 'cmd', cmd: 'rotate', step: 0 })));
+await settle(display, 400);
+eq((await rotation(display)).count, c0 + 2, 'step: a replayed Rotate now for an old step changes nothing');
+await phone.evaluate(() => { const b = document.getElementById('remoteRotateBtn'); b.click(); b.click(); });
+await settle(display, 600);
+eq((await rotation(display)).count, c0 + 3, 'step: a double tap on Rotate now rotates once');
+await phone.waitForFunction(() => document.getElementById('remoteStep').hidden, null, { timeout: 5000 }).catch(() => {});
+eq(await phone.evaluate(() => document.getElementById('remoteRotateBtn').disabled), false, 'step: and the phone is live again');
+
 /* ── 6. both transports coexist: a same-device BroadcastChannel remote
    window still works independently while the WebRTC phone stays paired.
    Deliberately a second PAGE IN THE SAME CONTEXT as `display` (not a new

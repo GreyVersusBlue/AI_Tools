@@ -749,7 +749,9 @@ files must be added there too.
   it and does not copy the plumbing (`npm run test:remote-channel`). A tool that offers a **phone remote** declares its commands and state to
   `Remote.host()` (`_shared/remote.js`, G05, v788: heartbeat, a new code by itself on a drop, the board's panel
   `Remote.mountPairing()`, and the generic phone page `Tools/remote/remote.html`) and does not write a fourth join page; a dropped
-  link is never revived silently, there is no server (`npm run test:remote`, `npm run test:remote-pair`). 004's phase arithmetic is `Tools/classroom-timer/ct-engine.js` on `countdown.js`,
+  link is never revived silently, there is no server (`npm run test:remote`, `npm run test:remote-pair`). **A board refuses a
+  press meant for another step** (AI-319, v856): it stamps every state with `Remote.steps(keyFn).stamp()`, runs a command only when
+  its `step` passes `check()`, and the phone sends `Remote.follow().stamp()`ed commands and waits ("Waiting for step N") after a refusal. 004's phase arithmetic is `Tools/classroom-timer/ct-engine.js` on `countdown.js`,
   pinned by `smoke-engine.mjs` and `engine.test.mjs`; overtime stays 004's own.
 - **A WebRTC pairing code is drawn with `QrDraw.fit(canvas, text)`** (`_shared/qr-draw.js`,
   AI-10, v223), which takes the size from the room the canvas's parent has, draws whole px per

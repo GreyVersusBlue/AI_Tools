@@ -207,6 +207,29 @@ async function suite(Remote, report) {
     ok(!Remote.isBeat({ text: '1:00' }) && !Remote.isBeat(null) && !Remote.isBeat({ type: 'cmd' }), 'and nothing else');
   }
 
+  /* the board's step counter */
+  {
+    let k = 'segment 1';
+    const st = Remote.steps(() => k);
+    eq(st.current(), 0, 'steps start at 0');
+    eq(st.current(), 0, 'and stay while the key stays (a ticking clock is not in the key)');
+    k = 'segment 2';
+    eq(st.current(), 1, 'a change at the board moves the step');
+    eq(st.ran(), 2, 'a command that ran moves it once');
+    ok(st.check(2) && !st.check(1) && !st.check(3) && !st.check(undefined) && !st.check('2'), 'check() takes only the step the board is on');
+    eq(st.stamp({ text: '1:00' }), { text: '1:00', step: 2, board: st.id }, 'stamp() adds it to a snapshot, with the page load\'s id');
+    ok(typeof st.id === 'string' && st.id.length >= 4 && st.id !== Remote.steps().id, 'each counter has its own id');
+    const f = Remote.follow();
+    ok(f.see(5, 'aaaa') && f.step() === 5, 'a follower takes a step');
+    ok(!f.see(4, 'aaaa'), 'and drops an older one from the same board');
+    eq(f.refused(9, 'aaaa'), 9, 'a refusal waits');
+    ok(f.see(0, 'bbbb') && f.step() === 0 && f.waiting() === null, 'a reloaded board (a new id) is followed from its step 0, the wait dropped');
+    const bare = Remote.steps();
+    eq(bare.current(), 0, 'with no key only commands move it');
+    bare.ran();
+    eq(bare.current(), 1, 'one command, one step');
+  }
+
   /* host: the first code, connect, hello */
   const rc = fakeRC();
   const clock = fakeClock();
@@ -253,14 +276,33 @@ async function suite(Remote, report) {
   eq(ch1.lastOf('pong') ? 1 : 0, 1, 'a ping from the phone is answered with a pong');
 
   /* commands */
-  ch1.fireMessage({ t: 'cmd', id: 'start' });
+  eq(hello && hello.step, 0, 'the hello says the board is on step 0');
+  ch1.fireMessage({ t: 'cmd', id: 'start', step: 0 });
   await tick();
-  eq(ran.pop(), ['start', undefined], 'a declared command runs');
-  eq(ch1.lastOf('ack'), { t: 'ack', id: 'start', ok: true }, 'and is acked ok');
-  ok(ch1.lastOf('state'), 'and the state is pushed after it');
-  ch1.fireMessage({ t: 'cmd', id: 'reset' });
+  eq(ran.pop(), ['start', undefined], 'a declared command for the board\'s step runs');
+  eq(ch1.lastOf('ack'), { t: 'ack', id: 'start', ok: true, step: 1 }, 'and is acked ok, one step on');
+  eq(ch1.lastOf('state'), { t: 'state', state: { left: '5:00' }, step: 1 }, 'and the state is pushed after it, with the step');
+  ch1.fireMessage({ t: 'cmd', id: 'reset', step: 1 });
   await tick();
-  eq(ch1.lastOf('ack'), { t: 'ack', id: 'reset', ok: false }, 'a command the tool refused is acked not ok');
+  eq(ch1.lastOf('ack'), { t: 'ack', id: 'reset', ok: false, step: 1 }, 'a command the tool refused is acked not ok (and moves no step)');
+
+  /* the step: a command for any other step is refused, nothing runs */
+  {
+    const ranBefore = ran.length, statesBefore = ch1.count('state');
+    ch1.fireMessage({ t: 'cmd', id: 'start', step: 0 });   // a double tap: the phone had not seen step 1 yet
+    await tick();
+    eq(ran.length, ranBefore, 'a command for an old step runs nothing');
+    eq(ch1.lastOf('ack'), { t: 'ack', id: 'start', ok: false, stale: true, step: 1 }, 'and is acked stale with the board\'s step');
+    eq(ch1.count('state'), statesBefore + 1, 'and the state is pushed so the phone catches up');
+    ch1.fireMessage({ t: 'cmd', id: 'start', step: 7 });   // a step the board has never been on
+    ch1.fireMessage({ t: 'cmd', id: 'start' });            // no step at all
+    ch1.fireMessage({ t: 'cmd', id: 'start', step: '1' }); // a step that is not a number
+    ch1.fireMessage({ t: 'cmd', id: 'start', step: 1.5 });
+    await tick();
+    eq(ran.length, ranBefore, 'a future step, a missing one and a malformed one run nothing');
+    eq(ctrl.stats().stale, 5, 'each refusal counted');
+    eq(ctrl.step(), 1, 'and the board\'s step is unchanged');
+  }
 
   const before = ran.length, acksBefore = ch1.count('ack');
   ch1.fireMessage({ t: 'cmd', id: 'format_disk' });
@@ -275,14 +317,14 @@ async function suite(Remote, report) {
   eq(ran.length, before, 'an unknown id or a bad argument runs nothing');
   eq(ch1.count('ack'), acksBefore, 'and is not answered');
   eq(ctrl.stats().dropped, 8, 'each one counted as dropped');
-  ch1.fireMessage({ t: 'cmd', id: 'add', arg: 30 });
-  ch1.fireMessage({ t: 'cmd', id: 'pick', arg: 'pairs' });
+  ch1.fireMessage({ t: 'cmd', id: 'add', arg: 30, step: 1 });
+  ch1.fireMessage({ t: 'cmd', id: 'pick', arg: 'pairs', step: 2 });
   await tick();
   eq(ran.slice(-2), [['add', 30], ['pick', 'pairs']], 'an argument inside its declaration is passed on');
 
   leftValue = '3:00';
   ctrl.push();
-  eq(ch1.lastOf('state'), { t: 'state', state: { left: '3:00' } }, 'push() sends the declared state now');
+  eq(ch1.lastOf('state'), { t: 'state', state: { left: '3:00' }, step: 3 }, 'push() sends the declared state now');
 
   /* a drop: silence for timeoutMs */
   const pingsBefore = ch1.count('ping');
@@ -304,7 +346,7 @@ async function suite(Remote, report) {
   clock.advance(30000);
   eq(rc.hosts.length, 2, 'and no more while nobody has scanned the new one');
   eq(clock.live(), 0, 'no heartbeat runs while reconnecting');
-  ch1.fireMessage({ t: 'cmd', id: 'start' });
+  ch1.fireMessage({ t: 'cmd', id: 'start', step: ctrl.step() });
   await tick();
   eq(ran.length, before + 2, 'a command arriving on the old channel is ignored');
 
@@ -358,16 +400,42 @@ async function suite(Remote, report) {
   ph.fireOpen();
   ph.fireMessage({ t: 'state', state: { left: '1' } });
   eq(states.length, 0, 'state before the hello is ignored');
-  ph.fireMessage({ t: 'hello', v: 1, title: '<img src=x onerror=alert(1)>', commands: COMMANDS, stateView: [{ key: 'left', label: 'Left' }], state: { left: '2:00' } });
+  const steps = [];
+  sess.onStep(i => steps.push([i.step, i.waiting]));
+  ph.fireMessage({ t: 'hello', v: 1, title: '<img src=x onerror=alert(1)>', commands: COMMANDS, stateView: [{ key: 'left', label: 'Left' }], state: { left: '2:00' }, step: 4 });
   eq(sess.status(), 'connected', 'the hello makes the phone connected');
   eq(gotHello && gotHello.title, '<img src=x onerror=alert(1)>', 'the title is kept as text (the page writes it with textContent)');
-  ph.fireMessage({ t: 'state', state: { left: '1:59', injected: 'x' } });
+  eq(sess.step(), 4, 'the phone takes the board\'s step from the hello');
+  ph.fireMessage({ t: 'state', state: { left: '1:59', injected: 'x' }, step: 4 });
   eq(states.pop(), { left: '1:59' }, 'state is kept to the declared keys');
   eq(sess.send('add', 5), true, 'a command is sent while connected');
-  eq(ph.lastOf('cmd'), { t: 'cmd', id: 'add', arg: 5 }, 'as { t:cmd, id, arg }');
-  ph.fireMessage({ t: 'ack', id: 'add', ok: true });
+  eq(ph.lastOf('cmd'), { t: 'cmd', id: 'add', arg: 5, step: 4 }, 'as { t:cmd, id, arg, step }, the step it was showing');
+  ph.fireMessage({ t: 'ack', id: 'add', ok: true, step: 5 });
   ph.fireMessage({ t: 'ack', id: 'bad id!', ok: true });
   eq(acks, [['add', true]], 'acks are passed on, malformed ones dropped');
+
+  /* the step, phone side: a refusal waits for the board's step; late state is dropped */
+  ph.fireMessage({ t: 'state', state: { left: '1:50' }, step: 5 });
+  ph.fireMessage({ t: 'ack', id: 'add', ok: false, stale: true, step: 7 });
+  eq(acks.pop(), ['add', false], 'a stale ack is not ok');
+  eq(sess.waiting(), 7, 'and the phone waits for the board\'s step 7');
+  eq(steps[steps.length - 1], [5, 7], 'onStep says so');
+  eq(Remote.waitingText(7), 'Waiting for step 7 from the board…', 'in these words');
+  const cmdsBefore = ph.count('cmd');
+  eq(sess.send('start'), false, 'nothing is sent while waiting');
+  eq(ph.count('cmd'), cmdsBefore, 'and nothing went');
+  ph.fireMessage({ t: 'state', state: { left: '9:99' }, step: 3 });
+  eq(states[states.length - 1], { left: '1:50' }, 'a state older than the newest shown is dropped (out of order)');
+  ph.fireMessage({ t: 'state', state: { left: '1:40' }, step: 6 });
+  eq(sess.waiting(), 7, 'step 6 is not the step it waits for');
+  ph.fireMessage({ t: 'state', state: { left: '1:30' }, step: 7 });
+  eq(sess.waiting(), null, 'step 7 arriving ends the wait');
+  eq(steps[steps.length - 1], [7, null], 'onStep says so');
+  eq(sess.send('start'), true, 'and commands go again');
+  eq(ph.lastOf('cmd'), { t: 'cmd', id: 'start', step: 7 }, 'carrying step 7');
+  ph.fireMessage({ t: 'ack', id: 'start', ok: false, stale: true, step: 7 });
+  eq(sess.waiting(), null, 'a refusal for a step already shown leaves nothing to wait for');
+  ph.fireMessage({ t: 'state', state: { left: '1:20' }, step: 8 });
   pclock.advance(3000);
   eq(ph.count('ping'), 1, 'the phone pings too');
   ph.fireMessage({ t: 'pong' });
@@ -386,6 +454,15 @@ let passed = 0, failed = 0;
 await suite(load(SOURCE), (c, label) => { if (c) passed++; else { failed++; console.log('  FAIL ' + label); } });
 
 const MUTANTS = [
+  ['a key change moves no step', "if (k !== last) { last = k; step++; }", "if (k !== last) { last = k; }"],
+  ['board ignores the step', "if (!stepper.check(m.step)) {", "if (false) {"],
+  ['a reloaded board is not followed', "if (board !== null) { latest = -1; waiting = null; }", ""],
+  ['hello keeps no step', "step: isStep(msg.step) ? msg.step : null", "step: null"],
+  ['no step after a command', "if (r !== false) stepper.ran();", ""],
+  ['phone keeps late state', "if (s < latest) return false;", ""],
+  ['phone never waits', "if (isStep(s) && s > latest) waiting = ", "if (false) waiting = "],
+  ['phone sends while waiting', "|| follower.waiting() !== null) return false;", ") return false;"],
+  ['wait never ends', "if (waiting !== null && s >= waiting) waiting = null;", ""],
   ['no id check', "if (!cmd) return null;", "if (!cmd) return { id: msg.id };"],
   ['no max check', "if (a.max !== undefined && msg.arg > a.max) return null;", ""],
   ['no choice check', "return a.choices.indexOf(msg.arg) >= 0 ? { id: cmd.id, arg: msg.arg } : null;", "return { id: cmd.id, arg: msg.arg };"],

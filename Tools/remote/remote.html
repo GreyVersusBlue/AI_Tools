@@ -52,6 +52,7 @@
   .link-line { font-weight: 700; margin: 0 0 .9rem; padding: .5rem .75rem; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); }
   .link-line[data-status="connected"] { border-color: var(--accent-2); }
   .link-line[data-status="reconnecting"] { border-color: var(--err); }
+  .step-line { font-weight: 700; color: var(--err); margin: 0 0 .6rem; }
   .group { margin-bottom: .9rem; }
   .group:last-child { margin-bottom: 0; }
   .group h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .45rem; }
@@ -106,6 +107,7 @@
 
     <section class="card" id="padCard" aria-labelledby="padHead" hidden>
       <h2 id="padHead">Controls</h2>
+      <p class="step-line" id="stepLine" role="status" hidden></p>
       <div id="pad"></div>
       <p class="status" id="cmdStatus" role="status"></p>
     </section>
