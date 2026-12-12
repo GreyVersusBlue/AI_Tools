@@ -78,6 +78,11 @@ function suite(C) {
   eq(kinds('The best-selling book is about the war.'), [], '...nor best-selling');
   eq(kinds('Applicants must register before they can vote.'), [], 'must (a rule) is not on the list');
   eq(words('It was wrong to close the lot so fast.', 'opinion'), ['wrong'], 'wrong is');
+  eq(kinds('She earned a perfect score on the state test.'), [], 'a perfect score is a fact, not an opinion');
+  eq(kinds('The best seller list came out today.'), [], '...as is a best seller list');
+  eq(kinds('He took a wrong turn onto the freeway.'), [], '...and a wrong turn');
+  eq(words('It was a perfect day for a picnic.', 'opinion'), ['perfect'], 'but a perfect day is a judgment');
+  eq(words('The judge said the ruling was wrong.', 'opinion'), ['wrong'], '...and so is a wrong ruling');
   eq(words('Nineteen schools closed for the storm.', 'checkable'), ['Nineteen'], 'nineteen is a number word');
   eq(C.sentences('Supt. Lee spoke. She left.'), ['Supt. Lee spoke.', 'She left.'], 'Supt. does not end a sentence');
   eq(words('Clearly the town needs a new plan.', 'opinion'), ['Clearly'], 'an opening word still counts');
@@ -114,6 +119,7 @@ const MUTANTS = [
   ['names are not checkable', "var checkable = uniq(numbers.concat(dates, names));", "var checkable = uniq(numbers.concat(dates));"],
   ['opinion words match inside other words', "+ ')(?![A-Za-z’\\'-])', 'gi');", "+ ')', 'gi');"],
   ['a hyphenated word counts', "+ ')(?![A-Za-z’\\'-])', 'gi');", "+ ')(?![A-Za-z’\\'])', 'gi');"],
+  ['a perfect score is an opinion', "var plain = s.replace(FACTUAL_RE, function (m, pre) { return pre + ' '; });", "var plain = s;"],
   ['phrases are matched after single words', ".slice().sort(function (a, b) { return b.length - a.length; })", ".slice()"],
   ['curly apostrophes do not match', ".replace(/'/g, \"['’]\")", ""],
   ['no opinion hint', "if (opinion.length) hints.push(", "if (false) hints.push("],

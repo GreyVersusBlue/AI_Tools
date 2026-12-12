@@ -141,7 +141,7 @@
   .ecs-table thead th { background: var(--card-2); }
   .ecs-wrapx { overflow-x: auto; }
   #printArea .ecs-wrapx { overflow: visible; }
-  table.ecs-ledger { border-collapse: collapse; width: 100%; min-width: 1500px; table-layout: fixed; font-size: .85em; }   /* on screen it scrolls sideways; on paper it fits the landscape page */
+  table.ecs-ledger { border-collapse: collapse; width: 100%; min-width: 1400px; table-layout: fixed; font-size: .85em; }   /* on screen it scrolls sideways; on paper it fits the landscape page */
   .ecs-ledger th, .ecs-ledger td { border: 1px solid var(--line-strong); padding: .1em .2em; text-align: center; height: 1.9em; }
   .ecs-ledger thead th { line-height: 1.15; height: auto; }
   .ecs-ledger td.job { text-align: left; font-size: .9em; }
@@ -169,6 +169,10 @@
   .ecs-help .ok { color: var(--muted); }
   .ecs-chart { margin-top: 1rem; max-width: 980px; }
   .ecs-chart svg { width: 100%; height: auto; display: block; }
+  /* ChartSvg draws a white card with grey words; here the card, the words and the rules follow the page's theme */
+  .ecs-chart svg > rect:first-of-type { fill: var(--card); }
+  .ecs-chart svg text { fill: var(--ink); }
+  .ecs-chart svg line { stroke: var(--line-strong); }
   .ecs-chart figcaption { color: var(--muted); font-size: .9rem; }
 
   /* ---- paper: #printArea, black on white ---- */
@@ -596,12 +600,20 @@
     cells.chk.className = r.short ? 'short ecs-check' : 'ok ecs-check';
     cells.chk.textContent = r.balance < 0 ? 'Short by ' + money(-r.balance) + ': take it from savings' : (r.savingsStart + r.save < 0 ? 'Took out more than was saved' : 'OK');
   }
-  var chartBox = null;
+  var chartBox = null, chartList = null;
+  /* the bar colour is the page's accent as the theme has it now; a value that is not a plain hex falls back */
+  function barColor() {
+    var v = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim();
+    return /^#[0-9a-f]{6}$/i.test(v) ? v : '#3b6fb6';
+  }
+  new MutationObserver(function () { if (chartBox && chartList) drawChart(chartList); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
   function drawChart(list) {
     if (!chartBox) return;
+    chartList = list;
     clear(chartBox);
     var vals = list.map(function (h) { return Math.max(0, runHousehold(h)[S.month - 1].savings); });
-    var svgText = ChartSvg.bar({ categories: list.map(function (h) { return String(h.number); }), series: [{ label: 'Savings after month ' + S.month + ' ($)', values: vals, color: '#3b6fb6' }] },
+    var svgText = ChartSvg.bar({ categories: list.map(function (h) { return String(h.number); }), series: [{ label: 'Savings after month ' + S.month + ' ($)', values: vals, color: barColor() }] },
       { W: 960, H: 380, yMax: Math.max.apply(null, vals) > 0 ? 0 : 100, title: 'Savings after month ' + S.month + ', by household number', yLabel: 'Savings ($)', xLabel: 'Household', noRotate: true, idPrefix: 'ecs' });
     var svg = new DOMParser().parseFromString(svgText, 'image/svg+xml').documentElement;   // ChartSvg escapes its labels; no typed text reaches it
     chartBox.appendChild(document.importNode(svg, true));

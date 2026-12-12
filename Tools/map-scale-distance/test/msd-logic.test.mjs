@@ -212,6 +212,12 @@ eq(creep, [], 'no accept range from 5 to 6000 is padded by a rounding error');
 eq(L.scaleNote(L.frameFor(L.MAPS.africa.bounds)).includes('toward both the top and the bottom edges') && L.scaleNote(L.frameFor(L.MAPS['usa-48'].bounds)).includes('toward the top edge, east-west distances measured with the bar come out too long, and toward the bottom edge too short'), true, 'the note says which edge reads long and which short');
 eq([L.roundAnswer(148), L.roundAnswer(413), L.roundAnswer(1563)], [150, 410, 1550], 'rounding: fives, tens, fifties');
 
+/* 9. "Which two cities" is drawn on every map (AI-305: it was rare on Europe in miles; a quarter-step under 500 helps) */
+for (const key of ['usa-48', 'europe', 'africa']) for (const unit of ['mi', 'km']) {
+  let has = 0;
+  for (let seed = 1; seed <= 200; seed++) if (L.makeQuestions({ map: key, seed, count: 12, unit }).questions.some(q => q.style === 'pair')) has++;
+  ok(has >= 110, key + ' in ' + unit + ': a worksheet of 12 has a "which two" question at least 55% of the time (' + has + ' of 200)');
+}
 if (bad.length) {
   console.log(bad.slice(0, 40).map(b => '  FAIL ' + b).join('\n'));
   console.log(`msd-logic: ${bad.length} of ${n} checks failed`);

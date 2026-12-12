@@ -582,10 +582,16 @@
     var a = R.analyze(text);
     var tag = null;
     if (a.enough) tag = a.grade < 7 ? 'Easier' : (a.grade < 10 ? 'On level' : 'Challenging');
-    return { words: a.words, tag: tag, line: R.summaryLine(text) };
+    var line = R.summaryLine(text);
+    /* The estimator's own band ("around grades 7-9") is cut at different grades from the tag
+       (it calls 6.5 "7-9", the tag calls it Easier), so the line names the tag's range: the
+       tag and the words beside it cannot disagree. */
+    if (tag) line = line.replace('reads ' + a.band, 'reads ' + (tag === 'Easier' ? 'below about grade 7' : tag === 'On level' ? 'around grades 7 to 9' : 'around grade 10 and up'));
+    return { words: a.words, tag: tag, line: line };
   }
+  function isComposite(citation) { return /written for this packet/i.test(citation || ''); }
   /** Fills a gauge element with nodes (no markup: the text is the teacher's). */
-  function fillGauge(el, text) {
+  function fillGauge(el, text, citation) {
     var g = sourceGauge(text);
     el.textContent = '';
     if (!g) { el.textContent = 'Paste or type the source to see its length and difficulty.'; return; }
@@ -596,6 +602,12 @@
       el.appendChild(t);
     }
     el.appendChild(document.createTextNode(g.line + (g.tag ? '. ' + GAUGE_NOTE : '')));
+    if (isComposite(citation)) {
+      var c = document.createElement('div');
+      c.className = 'src-composite';
+      c.textContent = 'Composite: written for this packet, not an archival source.';
+      el.appendChild(c);
+    }
   }
   function statsLine(src, i) {
     var label = 'Source ' + LETTERS[i % 26];
@@ -604,7 +616,7 @@
     if (!g) return label + ': no text';
     // A source whose citation says it was written for the packet is marked
     // a composite here too, so the key never lets one pass as primary.
-    var composite = /written for this packet/i.test(src.citation || '') ? ', composite (written for this packet)' : '';
+    var composite = isComposite(src.citation) ? ', composite (written for this packet)' : '';
     return label + ': ' + g.words + ' words, ' + (g.tag || 'too short to estimate') + composite;
   }
 
@@ -1528,7 +1540,7 @@
     }).join('');
     Array.prototype.forEach.call(els.sourcesWrap.querySelectorAll('[data-gauge]'), function (el) {
       var src = findSource(el.getAttribute('data-gauge'));
-      fillGauge(el, src ? src.text : '');
+      fillGauge(el, src ? src.text : '', src ? src.citation : '');
     });
   }
 
@@ -1563,9 +1575,9 @@
       }
       src[field] = ev.target.value;
       save();
-      if (field === 'text') {
-        var gauge = ev.target.parentNode.querySelector('[data-gauge="' + srcId + '"]');
-        if (gauge) fillGauge(gauge, src.text);
+      if (field === 'text' || field === 'citation') {
+        var gauge = els.sourcesWrap.querySelector('[data-gauge="' + srcId + '"]');
+        if (gauge) fillGauge(gauge, src.text, src.citation);
       }
     }
   });

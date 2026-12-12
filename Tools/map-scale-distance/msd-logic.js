@@ -351,7 +351,7 @@ export function makeQuestions(opts) {
     }),
     pair: shuffle(askable, rand).map(p => {
       const raw = inUnit(p.pageKm, unit);
-      const step = raw < 2000 ? 50 : 100;
+      const step = raw < 500 ? 25 : raw < 2000 ? 50 : 100;
       const target = Math.round(raw / step) * step;
       if (!target || Math.abs(raw - target) / target > 0.05) return null;
       // Every other pair more than 20% from the asked number and from the answer pair's own length.

@@ -330,6 +330,17 @@ const printed = async page => {
   ok(s.text.startsWith('“The council voted'), 'the sentence is quoted');
   await page.click('#projSort [data-choice="Opinion"]');
   eq((await st()).pressed, ['Opinion'], 'the class’s choice is marked');
+  {
+    /* AI-305: the chosen answer is not dressed like Reveal, and Back on the first sentence looks off */
+    const look = await page.evaluate(() => {
+      const c = id => getComputedStyle(document.querySelector(id));
+      const pressed = c('#projSort [data-choice="Opinion"]'), reveal = c('#projRevealBtn'), back = c('#projPrevBtn');
+      return { pBg: pressed.backgroundColor, rBg: reveal.backgroundColor, pBorder: pressed.borderTopWidth, dot: getComputedStyle(document.querySelector('#projSort [data-choice="Opinion"]'), '::before').content, backOff: document.getElementById('projPrevBtn').disabled, backOpacity: back.opacity, backCursor: back.cursor };
+    });
+    ok(look.pBg !== look.rBg, 'the pressed choice is not filled like Reveal (' + look.pBg + ' vs ' + look.rBg + ')');
+    ok(parseFloat(look.pBorder) >= 4 && /\u25CF/.test(look.dot), 'the pressed choice is a framed card with a dot (' + look.pBorder + ', ' + look.dot + ')');
+    ok(look.backOff && parseFloat(look.backOpacity) < 0.6 && look.backCursor === 'not-allowed', 'Back on the first sentence looks disabled (' + look.backOpacity + ', ' + look.backCursor + ')');
+  }
   await page.click('#projRevealBtn');
   s = await st();
   eq([s.line, s.answer], ['Your answer: Fact. The class said Opinion.', ['Fact']], 'Reveal shows the teacher’s tag');
