@@ -2501,7 +2501,7 @@ re-implements the host/join/QR dance.
   rank 113 (004) and part of P2 (010). **The step (AI-319, v856):** every remote board numbers its state
   (`Remote.steps`) and refuses a press made for another step; the phone waits for the board's step
   (`Remote.follow`). 004, 010, 087, 021 and the generic page have it; a new remote tool does the same. A refusal also
-  leaves a lasting "Not done" line on a phone (AI-321, v858: `Remote.follow({ onNotice })`, `notice()`; until the next press or 4 s).
+  leaves a lasting "Not done" line on a phone (AI-321, v860: `Remote.follow({ onNotice })`, `notice()`; until the next press or 4 s).
 - **P2 — Rollout.** Name Picker (pick, undo, mark absent), Review Game Board
   (reveal, award, next), PE Stations (next rotation, pause), Timer (already a
   mirror; becomes a remote), Exit Ticket / Writing Prompt / Number Talks (next
@@ -14815,6 +14815,9 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   and publisher / pages for an encyclopedia; a second model objected to "see the bibliography entry" for Chicago
   chapters, government documents, interviews and reference works, which CMOS 17 cites in a full note; two readers
   disagree on MLA 9 and a newspaper's initial "The" (kept) and on APA "p." before a newspaper page (left off).
+  MLA interview wording (AI-315, v858): kept "Personal interview." / "Interview by …", since no MLA 9 example was found
+  and MLA's own eighth-edition posts write "Interview. Conducted by …"; the form names that alternative under the fields.
+  Change it only with the ninth-edition handbook open.
   APA titles are kept as typed, with no sentence-case converter, because lowering a title would lower names; the form's
   hint says to type them in sentence case (decided in AI-295, HISTORY "APA titles: decided, not converted"; adding
   a converter to `formatAPA` is Devon's call).

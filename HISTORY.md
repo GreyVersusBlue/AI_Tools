@@ -9,7 +9,41 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-321 (selector line code): 004 and 021 phones keep a lasting "Not done" line when the board refuses a press (AI-319 verifier note, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v858, one above local main's v857; no decision numbers)
+## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+
+**Where it stood, confirmed before building.** 135: in fullscreen before Reveal every row drew at the revealed cap (40 px at
+1280x720, `fitStage` capped at 5.6% of the height) and ended 285-343 px down a 720 px screen; the suite measured only revealed
+rows. 148: the sheet's picture is a copy of the stage, and at 1024x768 the stage draws its text at 33.4 logical px (`--rb-fs`), so
+in DejaVu the slab's "n = 1.52" was 157 units wide in a 300-unit slab and met the refracted ray (0.004 line heights apart on the
+stage; visible on the printed sheet). The label dodged only the ray box. 082: MLA interviews print "Personal interview." or
+"Interview by Sam Lee.".
+
+**What changed.** 135: before Reveal the cap is 8% of the height and 5% of the width (57 px at 1280x720, 86 at 1920x1080, 51 at
+1024x768); the binary search still shrinks a long row to fit, and Reveal goes back to the old cap. Every row before Reveal now ends
+470-636 px down at 1280x720 (544-627 in DejaVu; 53-57 px text), 704-1016 of 1080 at 1920x1080. 148: the slab's label looks for a spot inside the slab clear of the rays, the normals and
+the box, sliding along it and up or down, then clear of the rays and the box, then the box alone (the old rule, including the
+raise above the box). On paper only (`PAPER`, set while the kit copies the picture) the text is the base 28 px whatever the
+screen, and a label that no inside spot keeps clear of the rays and normals goes just above or below the slab, clear of
+everything and inside the picture; the stage is drawn again as it was. `beforeprint` keeps a sheet already built when the stage
+has no layout (a script's `page.pdf()` fires it in print media, where the text cannot be measured; a real Ctrl+P fires it before
+the switch). 082: kept, with a one-line note under the interview form naming the other form.
+
+**Decision (the Operator's rule for conflicting sources).** The MLA Style Center's interview posts (2017, 2019) write
+"Interview. Conducted by Christine Stevens, 24-25 May 2016." and "Oral interview. By Rachel Green." and say they are eighth
+edition; Purdue OWL (no edition stated) writes "Personal interview."; no ninth-edition example was found (style.mla.org's
+interview pages at the obvious addresses 404). So no golden moved; the note says "MLA: some guides, among them MLA Style Center
+posts written for the eighth edition, write “Interview. Conducted by Sam Lee, 3 Sept. 2024.” …". A second model (Sonnet)
+checked the note: form and date style correct; it asked that the claim be scoped to the eighth-edition posts, which it now is.
+Change the entry only with the ninth-edition handbook open.
+
+**Tests.** `smoke-clues` checks all 40 rows before Reveal in fullscreen at three screens: 24 px or more, inside the stage, no
+overlap, no scroll, reaching 60% of the height, no smaller than after Reveal. `smoke-rb-lesson` builds the slab's sheet from
+three screens for every ray angle from -70 to 70 in glass, water and n = 2.50 and checks the label is 4 units or more from every
+ray, inside the picture, at 28 px, with the stage's label unchanged afterwards. `smoke-cite-page` checks the interview note shows
+on the interview only. **Not verified:** nothing printed on paper; the sweep was not run against the old page (the old measure,
+0.004 line heights at 1024x768 DejaVu, is the evidence); the label beside the slab on paper may touch a normal in a few states
+(the sweep counts them and asserts only the rays).
+## AI-321 (selector line code): 004 and 021 phones keep a lasting "Not done" line when the board refuses a press (AI-319 verifier note, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
 
 The board sends the refusal and its fresh state back to back, so a phone's "Waiting for step N" line cleared at once and
 004 and 021 said nothing lasting (the generic page, 010 and 087 already did). The fix is in the shared helper, so the five
@@ -60,7 +94,7 @@ the spacing (the `\00a0\00b7` separator in the names-off one-line roles) was in 
 scroll it, as any scrollable region does; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
 board under 1000 px is unchanged and still scrolls the stage. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-314/` (`before-*` / `after-*`).
 
-## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v856, one above local main's v855; no decision numbers)
+## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
 
 **What the item was, and what was built.** ML-85's "step shown on the phone but not enforced by the board
 (remote.js:170-174)" was the AI-248 verifier's note about the generic pad's *number* box (`step` on an
@@ -144,6 +178,41 @@ fact. Hints only, as before. `claims.test.mjs` has a table of 11 factual and 9 j
 **Not verified.** No projector; a real (non-headless) full-screen window was not tried, nor a resize while on stage (fitLabels
 reruns on resize, but the "off stage" size it compares with is the last one measured). Crowding past a 3 x 3 block can still
 fall back to an overlapping short tag; the suite does not cover that. No 117 sheet was printed on paper.
+
+## AI-317 (selector line code): 136 Reading Sorts deals what fits the screen; 115 Electoral College Map's strip and mock election beside the map (Devon's ML-85 decisions, 2026-12-12, `CACHE_VERSION` v859; no decision numbers)
+
+- **136 adaptive deal.** AI-309 found eight cards at 24 px cannot fit 1280x720 or 1024x768 and left the call to Devon; the call is: 8 where
+  they fit, else 6, with the rest of the deal in the following round(s). A deal is still up to 8 cards (the Cards select, unchanged, so the
+  teacher's 6/7/8 and the stored `count` are the same). `fitRound()` draws the board with the whole remaining deal, measures it, and
+  steps down to 6, then (on the projector only) 5 and 4, taking the first that fits; "fits" is no scroll in fullscreen (stage `scrollHeight` against
+  `clientHeight`) and a stage no taller than the window on the page, with one more line of room for a card's "Selected" flag, measured with
+  the cards in the tray. It runs when a deal starts, on Next round, on Reset, on fullscreen entering/leaving (a class `MutationObserver`)
+  and on resize, and a round already begun (a card selected, placed or checked) keeps its cards. Round 1 of 2 says "6 of 8 cards fit this
+  screen"; a deal that fits whole keeps the old "8 cards · 0 placed" line, so no old assertion moved. **Next round** (hidden when the deal
+  fits, off until Check) shows the next cards; Check marks only the round on view and keeps each card's mark, so the last round's line ends
+  "all 8 cards: 7 right" and progress ("3 of 8 placed") counts every card. Reset goes back to round 1. Card text, the bank, print and share
+  are untouched; nothing stored is new (no key, no share param).
+- **Also changed in 136:** AI-309's `padding-bottom: 3.4em` on the projector board is now `.3em`: the sticky bar sits below the board in the
+  flow, so the last card is never under it, and the padding was 88 px of dead height (it is what stopped 6 cards fitting 1280x720).
+- **Measured** (default font and DejaVu, 8 deals per sort per screen): fullscreen 1920x1080 all 8 cards in every sort; 1280x720 8 for
+  topic/plot/theme, 6 for point of view and purpose (4 or 5 for the longest DejaVu deals); 1024x768 6 down to 4; **no deal scrolls in
+  fullscreen at rest, nothing cut, every line 24 px or more**. **On the page (not fullscreen) the floor is 6 and the stage can still be taller
+  than a 720p window** (the header, tabs and filters are above it), so the page scrolls to reach it as it always did: no sideways scroll, nothing
+  cut, 24 px; this is the page's, not the projector's, rule. **Cards stacked in columns take more height than the tray did** (four narrow
+  columns wrap a long card to 5-6 lines); the fullscreen stage scrolls then and its buttons stay in view, as before. Not fitted for that state.
+- **115 layout.** The right column was a 304 px "Candidates" box with empty space under it while the strip and the mock election sat
+  below the map (strip at y=1080, Apply at y=1375 at 1920x1080). Now the column (`clamp(21rem, 28vw, 31rem)`) holds Candidates, then the
+  small-and-split strip with its note and "Every state as a button", then the mock election: at 1920x1080 the strip ends at y=640 and Put the
+  class result on the map is at y=875-912 (above the fold), the map 1368 px wide. Under 900 px it stacks below the map in that order. The mock table
+  lost its Result column (the result is a line under the state name, so a long candidate name or "Tie: left unassigned" cannot widen the table)
+  and its "Electoral votes" header reads "Votes" (title keeps the full words); inputs shrink to fit, so the table does not scroll sideways at 1920, 1280,
+  1024 or 360 in either font. The state's result is now inside its row-header cell, so a screen reader reads it with the state name.
+- **Tests.** `smoke-sorts` 351 (default) / 357 (DejaVu): the new section plays every deal round by round at the three screens in the page
+  and in fullscreen (round sizes, the note, no scroll, 24 px, nothing cut, each card used once, Next round, Reset, the whole-deal count);
+  `smoke-electoral-map` 84 both fonts: the column order, above the fold at 1920x1080, the table fits at four widths, no sideways scroll at 360.
+  Screenshots before and after in `AI_Tools-IMPROVEMENT-SHOTS/AI-317/`. **Not verified:** a real projector, a phone, a screen reader on the
+  moved result line. UI strings only, no content changed, so no second-model content check.
+
 ## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
 
 **Where it stood, confirmed before building** (the verifier's checker rerun on local main, both fonts): with realistic names (up to
