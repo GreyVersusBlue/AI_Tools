@@ -157,6 +157,32 @@ function check(ctx) {
   /* ── plausible diets (AI-326): the checklist offers what an animal really eats; Allow any food offers the rest ── */
   {
     const D = plain(C.DIETS);
+    /* AI-332: THE DIET TABLE AS SHIPPED, pinned entry by entry (the order of a list does not matter). A changed entry
+       fails here by name: a rabbit that may eat a hawk, a deer a frog, passed every suite before this. Change a diet on
+       purpose by changing this table with it, and have the entry checked (CONTENT, fw-custom.js). */
+    const PINNED = {
+      'grass': [], 'algae': [], 'phytoplankton': [], 'oak': [], 'berry-bush': [], 'pondweed': [], 'kelp': [],
+      'zooplankton': ['phytoplankton', 'algae'],
+      'krill': ['phytoplankton', 'algae', 'zooplankton'],
+      'water-flea': ['algae', 'phytoplankton'],
+      'snail': ['algae', 'pondweed', 'grass', 'berry-bush', 'oak'],
+      'sea-urchin': ['kelp', 'algae'],
+      'caterpillar': ['oak', 'berry-bush', 'grass'],
+      'dragonfly-nymph': ['water-flea', 'zooplankton', 'tadpole', 'minnow'],
+      'tadpole': ['algae', 'pondweed', 'phytoplankton'],
+      'minnow': ['algae', 'zooplankton', 'water-flea', 'dragonfly-nymph'],
+      'frog': ['caterpillar', 'snail', 'dragonfly-nymph'],
+      'snake': ['frog', 'tadpole', 'minnow', 'mouse', 'songbird'],
+      'songbird': ['caterpillar', 'snail', 'berry-bush', 'grass', 'oak'],
+      'hawk': ['mouse', 'rabbit', 'snake', 'songbird', 'frog'],
+      'rabbit': ['grass', 'berry-bush', 'oak'],
+      'deer': ['grass', 'oak', 'berry-bush'],
+      'mouse': ['grass', 'oak', 'berry-bush', 'caterpillar'],
+      'fox': ['rabbit', 'mouse', 'songbird', 'frog', 'berry-bush']
+    };
+    for (const id of new Set([...Object.keys(PINNED), ...Object.keys(D)])) {
+      eq(D[id] && D[id].slice().sort(), PINNED[id] && PINNED[id].slice().sort(), `diet of ${id} is as pinned`);
+    }
     eq(Object.keys(D).sort(), P.map(p => p.id).sort(), 'every organism of the palette has a diet line');
     ok(P.every(p => p.kind === 'producer' ? D[p.id].length === 0 : D[p.id].length > 0), 'producers eat nothing; every animal eats something');
     ok(Object.values(D).every(l => l.every(f => P.some(p => p.id === f)) && new Set(l).size === l.length), 'every food is on the palette, once');
@@ -307,6 +333,9 @@ const MUTANTS = [
   ['a tick replaces the food on disk', s => s.replace("var keep = s.eats.filter(function (f) { return rem.indexOf(f) < 0; }).concat(add);", "var keep = add.length ? add : s.eats.filter(function (f) { return rem.indexOf(f) < 0; });")],
   ['an untick is ignored', s => s.replace("return rem.indexOf(f) < 0; }).concat(add);", "return true; }).concat(add);")],
   ['a lost tick is dropped quietly', s => s.replace('if (lost.length) {', 'if (false) {')],
+  ['a rabbit may eat the hawk (AI-332)', s => s.replace("'rabbit': ['grass', 'berry-bush', 'oak']", "'rabbit': ['grass', 'berry-bush', 'oak', 'hawk']")],
+  ['a deer may eat the frog (AI-332)', s => s.replace("'deer': ['grass', 'oak', 'berry-bush']", "'deer': ['grass', 'oak', 'berry-bush', 'frog']")],
+  ['a food dropped from the fox (AI-332)', s => s.replace("'fox': ['rabbit', 'mouse', 'songbird', 'frog', 'berry-bush']", "'fox': ['rabbit', 'mouse', 'songbird', 'frog']")],
   ['an edit to a deleted species is applied anyway', s => s.replace("if (!s) return { error: 'That species is no longer in the web", "if (!s) return { web: web, x: 'That species is no longer in the web")]
 ];
 let caught = 0;

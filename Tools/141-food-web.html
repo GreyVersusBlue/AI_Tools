@@ -50,6 +50,10 @@
      number (in level order, producers first), its status as the box's colour and, in the key beside its name, the
      badge's shape (a cross, a down arrow, a down chevron for "may dip", an up arrow). The key is laid out first,
      measured, and the rows take the room left above it. Its data is the same web; only the drawing changes.
+     CROWDED ROWS (AI-332). A web of 16 or fewer is numbered too when, in any state a teacher can bring up (species
+     taken out singly, in twos and threes, an animal's whole food, every producer, every round), a row's tags would
+     not fit the row at full size: it would be drawn smaller, its words under 24 px at 1280x720 (13 plant eaters in one
+     row, 10 in a row, 15 with "Allow any food"). A web whose rows always fit is drawn exactly as before.
 
      PRINT (part 3). Preview pages and Print sheet build one Letter page through the print kit: the web
      showing as a blank lane diagram with its species in a word bank (write each in its level, draw the
@@ -312,7 +316,7 @@
   var TAG_H = 84, PAD = 8, ICON = 40, GAP = 6;
   var DEC_Y = 544, DEC_H = 46, TRUNK_X = 878;
   /* a web of more than BIG species is drawn as numbered nodes with a key (AI-326); NUM says the one showing is */
-  var BIG = 16, NUM = false, NODE_H = 40, NODE_GAP = 3, KEY_GAP = 14, KEY_MARK = 20;
+  var BIG = 16, NUM = false, modeStale = false, NODE_H = 40, NODE_GAP = 3, KEY_GAP = 14, KEY_MARK = 20;
   var STD = { Y0: Y0, Y1: Y1, TAG_H: TAG_H, DEC_Y: DEC_Y, GAP: GAP };
   var ROUND_S = 1.2;
 
@@ -414,12 +418,56 @@
     return top;
   }
 
+  /* AI-332: would a row of this web have to be drawn smaller? Measured from the page's own text (never guessed), at the
+     standard geometry, over every state a teacher can bring up: each species taken out alone, in twos and in threes, each
+     animal's whole food taken out, and every producer taken out, with every round of each ripple (the same widths
+     layoutTags would use, a badge only where a status shows one). Hidden (the pyramid tab) nothing measures, so the
+     answer is "no" and render() asks again when the web tab is back. */
+  function crowded() {
+    modeStale = false;
+    if (!ROWS.length || web.species.length > BIG) return false;
+    var probe = el('g', {}, gWeb), stale = false, nameW = {}, wordW = {}, x0s = [];
+    function len(cls, txt) { var n = el('text', { 'class': cls }, probe, txt).getComputedTextLength(); if (!n) stale = true; return n; }
+    web.species.forEach(function (s) { nameW[s.id] = len('fw-name', s.name); });
+    ['removed', 'collapse', 'decrease', 'slight', 'increase'].forEach(function (st) { wordW[st] = 22 + len('fw-badge-text', badgeWords(st)) + 7; });
+    ROWS.forEach(function (ids, i) {
+      var x0 = Math.ceil(8 + len('fw-lane', 'Level ' + (i + 1)) + 6);
+      if (i === 0) x0 = Math.max(x0, Math.ceil(8 + len('fw-lane fw-lane-name', 'Producers') + 6));
+      x0s.push(x0);
+    });
+    gWeb.removeChild(probe);
+    if (stale) { modeStale = true; return false; }
+    function tight(st) {
+      return ROWS.some(function (ids, i) {
+        var total = STD.GAP * (ids.length - 1);
+        ids.forEach(function (id) { total += Math.max(PAD + ICON + 8 + nameW[id] + PAD, (wordW[st[id]] || 0) + 4); });
+        return total > X1 - x0s[i];
+      });
+    }
+    var all = web.species.map(function (x) { return x.id; }), n = all.length, sets = [];
+    all.forEach(function (a, i) {
+      sets.push([a]);
+      for (var j = i + 1; j < n; j++) {
+        sets.push([a, all[j]]);
+        for (var k = j + 1; k < n; k++) sets.push([a, all[j], all[k]]);
+      }
+    });
+    web.species.forEach(function (x) { if (x.eats.length > 1) sets.push(x.eats.slice()); });
+    sets.push(web.species.filter(function (x) { return x.kind === 'producer'; }).map(function (x) { return x.id; }));
+    for (var q = 0; q < sets.length; q++) {
+      var r = M.ripple(web, sets[q]);
+      if (tight(r.start)) return true;
+      for (var z = 0; z < r.rounds.length; z++) if (tight(r.rounds[z].statuses)) return true;
+    }
+    return false;
+  }
+
   function buildWeb(keep) {
     LEVELS = M.levels(web); ROWS = M.byLevel(web);
     clear(gBands); clear(gTitle); clear(gDecomp); clear(gArrows); clear(gTags); clear(gKey);
     Object.keys(tags).forEach(function (id) { tags[id].drag.destroy(); });
     tags = {}; S.cx = {}; keyMarks = {};
-    NUM = web.species.length > BIG;
+    NUM = web.species.length > BIG || crowded();
     Y0 = STD.Y0; Y1 = STD.Y1; TAG_H = STD.TAG_H; DEC_Y = STD.DEC_Y; GAP = STD.GAP;
     svg.classList.toggle('fw-numbered', NUM);
     var order = [];
@@ -490,10 +538,12 @@
     ROWS.forEach(function (ids) { ids.forEach(makeDrag); });
     $('webNote').textContent = web.note || '';
     $('webNote').hidden = !web.note;
-    $('badgeNote').textContent = NUM ? BADGE_NOTE_NUM : BADGE_NOTE;
+    $('badgeNote').textContent = NUM ? (web.species.length > BIG ? BADGE_NOTE_NUM : BADGE_NOTE_CROWDED) : BADGE_NOTE;
   }
   var BADGE_NOTE = 'A badge says what may happen to that species: “may dip” means it may decrease a little.';
-  var BADGE_NOTE_NUM = 'This web has more than ' + BIG + ' species, so each is a number and the key under it gives the names. A box’s colour and the mark beside its name in the key say what may happen: a cross, taken out or may disappear; a down arrow, may decrease; a down chevron, may dip (decrease a little); an up arrow, may increase.';
+  var BADGE_MARKS = ' A box’s colour and the mark beside its name in the key say what may happen: a cross, taken out or may disappear; a down arrow, may decrease; a down chevron, may dip (decrease a little); an up arrow, may increase.';
+  var BADGE_NOTE_NUM = 'This web has more than ' + BIG + ' species, so each is a number and the key under it gives the names.' + BADGE_MARKS;
+  var BADGE_NOTE_CROWDED = 'This web has a crowded row, so each is a number and the key under it gives the names.' + BADGE_MARKS;
 
   /* size each tag from its measured text, then push the tags of a row apart so none overlap */
   function layoutTags(st) {
@@ -619,7 +669,7 @@
   }
 
   function render() {
-    if (NUM && keyStale) buildWeb(Object.assign({}, S.cx));
+    if ((NUM && keyStale) || modeStale) buildWeb(Object.assign({}, S.cx));
     layoutTags(statuses());
     drawTags();
     drawArrows();

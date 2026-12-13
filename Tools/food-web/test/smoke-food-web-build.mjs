@@ -491,8 +491,18 @@ try {
       return w;
     });
     const sixteen = { name: 'Sixteen', species: full.species.filter(s => !['hawk', 'fox', 'snake', 'songbird', 'frog', 'mouse', 'deer', 'rabbit'].includes(s.id)) };
+    /* AI-332: 11 species with three on a row: the drawn tags, as before (measured on the old page: full size in every status).
+       Four on a row already shrank to 0.76 under some status, and the sixteen above has seven on a row and was drawn at
+       0.56 of its size, 15 px at 1280x720: both are numbered now. */
+    const fits = await page.evaluate(() => {
+      let w = window.CustomWeb.empty();
+      const plan = [['grass'], ['algae'], ['oak'], ['snail', ['algae']], ['caterpillar', ['oak']], ['mouse', ['oak']], ['frog', ['snail', 'caterpillar']], ['songbird', ['caterpillar']], ['fox', ['mouse']], ['snake', ['frog']], ['hawk', ['songbird']]];
+      for (const [id, eats] of plan) { const r = window.CustomWeb.apply(w, { type: 'add', id, eats: eats || [] }); if (r.error) return r.error; w = r.web; }
+      w.name = 'Fits';
+      return w;
+    });
     const seventeen = { name: 'Seventeen', species: sixteen.species.concat([full.species.find(s => s.id === 'rabbit')]) };
-    eq([sixteen.species.length, seventeen.species.length, greedy.species.length], [16, 17, 20], 'the webs: 16 and 17 species, and the greedy one of 20');
+    eq([sixteen.species.length, seventeen.species.length, greedy.species.length, fits.species.length], [16, 17, 20, 11], 'the webs: 16 and 17 species, the greedy one of 20, and the one of 11 whose rows fit');
     const cross = () => {
   /* every arrow polyline segment against every tag box (svg units) other than its own two ends */
   const svg = document.getElementById('svg');
@@ -526,9 +536,9 @@ try {
       await page.setViewportSize({ width: w, height: h });
       await settle(page, 150);
       const bad = [];
-      for (const [label, web] of [['24 species', full], ['20 species, 13 on level 2', greedy], ['17 species', seventeen], ['16 species', sixteen]]) {
+      for (const [label, web] of [['24 species', full], ['20 species, 13 on level 2', greedy], ['17 species', seventeen], ['16 species, 7 on a row', sixteen], ['11 species, 3 on a row', fits]]) {
         await page.evaluate(web => { window.fw.commit({ type: 'replace', web }); window.fw.setWeb('custom', true); window.fw.setView('web'); }, web);
-        const big = web.species.length > 16;
+        const big = web !== fits;
         const shape = await page.evaluate(() => ({ num: document.getElementById('svg').classList.contains('fw-numbered'), key: document.querySelectorAll('#webKey .fw-key').length, names: [...document.querySelectorAll('.fw-tag .fw-name')].map(t => t.textContent), keyText: [...document.querySelectorAll('#webKey text')].map(t => t.textContent) }));
         if (w === 1280) {
           eq([shape.num, shape.key], [big, big ? web.species.length : 0], `${label}: ${big ? 'numbered nodes with a key entry each' : 'drawn tags, no key'}`);
@@ -559,13 +569,84 @@ try {
       }
       eq(bad.slice(0, 12), [], `${w}x${h}: webs of 16, 17, 20 and 24 species in every status: text inside the picture and its box, no overlaps, no arrow through a tag; numbered webs 24 px or more at 1280x720`);
     }
+    /* ── AI-332: a web of 16 or fewer is numbered too when a row would have to be drawn smaller: 10 plant eaters in one
+       row, the 13 the diets allow, and 15 with "Allow any food" (all on one producer). Every text 24 px or more at
+       1280x720 in either font (CI renders DejaVu: run the suite again with FONTCONFIG_FILE), no arrow through a tag,
+       and a web whose rows fit is drawn as before ── */
+    const crowded = await page.evaluate(() => {
+      const C = window.CustomWeb, P = C.PALETTE, D = C.DIETS;
+      const plantEaters = P.filter(p => p.kind === 'consumer' && D[p.id].some(f => P.find(q => q.id === f).kind === 'producer'));
+      const build = (producers, eaters, any) => {
+        let w = C.empty();
+        producers.forEach(id => { w = C.apply(w, { type: 'add', id }).web; });
+        for (const id of eaters) {
+          const food = any ? producers[0] : D[id].find(f => producers.includes(f));
+          const r = C.apply(w, { type: 'add', id, eats: [food], any }); if (r.error) return r.error; w = r.web;
+        }
+        return w;
+      };
+      const six = ['grass', 'algae', 'phytoplankton', 'oak', 'berry-bush', 'pondweed'];
+      const seven = six.concat(['kelp']);
+      return {
+        ten: build(six, plantEaters.slice(0, 10).map(p => p.id), false),
+        thirteen: build(seven, plantEaters.map(p => p.id), false),
+        anyFifteen: build(['grass'], P.filter(p => p.kind === 'consumer').slice(0, 15).map(p => p.id), true)
+      };
+    });
+    eq(Object.entries(crowded).map(([k, v]) => [k, typeof v === 'object' ? v.species.length : v]), [['ten', 16], ['thirteen', 20], ['anyFifteen', 16]], 'the crowded webs: 10 plant eaters in a row (16 species), the 13 the diets allow (20), 15 on one producer with Allow any food (16)');
+    {
+      /* every preset is still drawn tags, at every size (a web that fits is drawn as before) */
+      const ids = await page.evaluate(() => [...document.querySelectorAll('#webSel option')].map(o => o.value).filter(v => v !== 'custom'));
+      ok(ids.length >= 3, 'the presets are listed: ' + ids.join(','));
+      const numbered = [];
+      for (const [w, h] of VIEWS) {
+        await page.setViewportSize({ width: w, height: h });
+        await settle(page, 100);
+        for (const id of ids) { await page.selectOption('#webSel', id); if (await page.evaluate(() => document.getElementById('svg').classList.contains('fw-numbered'))) numbered.push(`${id} at ${w}x${h}`); }
+      }
+      eq(numbered, [], 'no preset web is numbered: they fit at full size, so they are drawn as before');
+      await page.selectOption('#webSel', 'custom');
+    }
+    for (const [w, h] of VIEWS) {
+      await page.setViewportSize({ width: w, height: h });
+      await settle(page, 150);
+      const bad = [];
+      for (const [label, web] of Object.entries(crowded)) {
+        await page.evaluate(web => { window.fw.commit({ type: 'replace', web }); window.fw.setWeb('custom', true); window.fw.setView('web'); }, web);
+        const shape = await page.evaluate(() => ({ num: document.getElementById('svg').classList.contains('fw-numbered'), key: document.querySelectorAll('#webKey .fw-key').length, rows: window.WebModel.byLevel(window.fw.web()).map(r => r.length) }));
+        eq([shape.num, shape.key], [true, web.species.length], `${label} (rows ${shape.rows}): numbered nodes with a key entry each`);
+        for (const st of [null, 'decrease', 'slight', 'removed', 'increase', 'collapse']) {
+          await page.evaluate(st => window.fw.force(st), st);
+          const tag = `${label}${st ? ', every tag ' + st : ''}`;
+          (await page.evaluate(measure)).forEach(o => bad.push(`${tag}: ${o}`));
+          (await page.evaluate(cross)).forEach(o => bad.push(`${tag}: arrow ${o}`));
+          if (w === 1280) (await page.evaluate(sizes)).forEach(o => bad.push(`${tag}: under 24 px at 1280x720: ${o}`));
+        }
+        await page.evaluate(() => window.fw.force(null));
+        /* the key's own text is 24 px or more at 1280x720, and sits inside the picture clear of every arrow */
+        if (w === 1280) {
+          const key = await page.evaluate(() => { const sr = document.getElementById('svg').getBoundingClientRect(), k = sr.width / 900; return [...document.querySelectorAll('#webKey text')].map(t => parseFloat(getComputedStyle(t).fontSize) * k).filter(px => px < 24 - 0.05); });
+          eq(key, [], `${label}: every key entry is 24 px or more at 1280x720`);
+        }
+      }
+      eq(bad.slice(0, 12), [], `${w}x${h}: the crowded webs (10 in a row, 13, 15 with Allow any food) in every status: text inside the picture and its box, no overlaps, no arrow through a tag or the key, 24 px or more at 1280x720`);
+    }
+    /* 360 px wide, a crowded web: the page does not scroll sideways (run again under DejaVu with FONTCONFIG_FILE) */
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const [label, web] of Object.entries(crowded)) {
+      await page.evaluate(web => { window.fw.commit({ type: 'replace', web }); window.fw.setWeb('custom', true); window.fw.setView('web'); }, web);
+      await settle(page, 150);
+      const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      ok(sw[0] <= sw[1], `360 px wide, ${label} (numbered): no sideways scroll (${sw[0]} <= ${sw[1]})`);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
     /* the pyramid tab first, then back: the key is measured again (it measures nothing while hidden) */
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.evaluate(web => { window.fw.setView('pyramid'); window.fw.commit({ type: 'replace', web }); window.fw.setView('web'); }, full);
     eq((await page.evaluate(measure)).slice(0, 5), [], 'a big web saved while the pyramid shows is laid out properly when the web tab comes back');
     ok(/each is a number and the key under it gives the names/.test(await page.textContent('#badgeNote')), 'the side note says what the numbers and marks mean');
-    await page.evaluate(web => window.fw.commit({ type: 'replace', web }), sixteen);
-    ok(/may dip/.test(await page.textContent('#badgeNote')) && !/number/.test(await page.textContent('#badgeNote')), 'and goes back to the badge note on a web of 16');
+    await page.evaluate(web => window.fw.commit({ type: 'replace', web }), fits);
+    ok(/may dip/.test(await page.textContent('#badgeNote')) && !/number/.test(await page.textContent('#badgeNote')), 'and goes back to the badge note on a web whose rows fit');
     /* the diets in the panel: an old web with a rabbit eating kelp loads as stored, its kelp ticked and marked */
     const old = { name: 'Old web', species: [{ id: 'kelp', name: 'Kelp', kind: 'producer', eats: [] }, { id: 'grass', name: 'Grass', kind: 'producer', eats: [] }, { id: 'rabbit', name: 'Rabbit', kind: 'consumer', eats: ['kelp'] }] };
     await page.evaluate(k => localStorage.setItem(k, '{"v":1,"data":{"name":"Old web","species":[{"id":"kelp","name":"Kelp","kind":"producer","eats":[]},{"id":"grass","name":"Grass","kind":"producer","eats":[]},{"id":"rabbit","name":"Rabbit","kind":"consumer","eats":["kelp"]}]}}'), KEY);
