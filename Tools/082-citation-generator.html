@@ -209,6 +209,7 @@
       </div>
     </div>
     <div class="fields-grid" id="fieldsWrap"></div>
+    <p class="hint" id="typeHint" hidden></p>
     <p class="hint" id="titleHint"></p>
     <div class="btnrow">
       <button type="button" class="primary" id="addBtn">Add to list</button>
@@ -282,6 +283,7 @@
     shareNote: document.getElementById('shareNote'),
     shareBtn: document.getElementById('shareBtn'),
     titleHint: document.getElementById('titleHint'),
+    typeHint: document.getElementById('typeHint'),
     annotatedToggle: document.getElementById('annotatedToggle'),
     previewListBtn: document.getElementById('previewListBtn'),
     previewChartBtn: document.getElementById('previewChartBtn'),
@@ -361,6 +363,9 @@
     html += '<div class="field wide"><label for="cgf-annotation">Annotation, optional</label>' +
       '<textarea id="cgf-annotation" data-k="annotation" rows="3" placeholder="What the source covers and how you will use it. Leave a blank line between paragraphs.">' + esc(existing.annotation) + '</textarea></div>';
     els.fieldsWrap.innerHTML = html;
+    /* a type's own note (the interview's other MLA form), as text */
+    els.typeHint.textContent = cfg.hint || '';
+    els.typeHint.hidden = !cfg.hint;
   }
 
   function collectFields() {

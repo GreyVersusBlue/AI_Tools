@@ -183,6 +183,52 @@ await board.selectOption('#screenSelect', first);
 await phone.waitForFunction((id) => document.getElementById('screenPick').value === id, first, { timeout: 3000 }).catch(() => {});
 eq(await phone.inputValue('#screenPick'), first, 'a switch on the board reaches the phone');
 
+// ── the board enforces the step (AI-319, Devon 2026-12-12) ────────────
+// The board's snapshots are held back so the phone stays behind: a press made
+// for the step before the teacher's own change is refused (nothing changes),
+// the phone shows "Waiting for step N" with its controls off, the held
+// snapshots then arrive newest first and the older one is never drawn, and a
+// replayed old command or a double tap changes nothing more.
+await board.evaluate(() => {
+  const orig = RTCDataChannel.prototype.send;
+  window.__held = []; window.__hold = false;
+  RTCDataChannel.prototype.send = function (d) {
+    if (window.__hold && typeof d === 'string' && d.indexOf('"type":"snapshot"') >= 0) { window.__held.push([this, d]); return; }
+    return orig.call(this, d);
+  };
+  window.__release = (reverse) => { const h = window.__held.splice(0); if (reverse) h.reverse(); h.forEach(([c, d]) => orig.call(c, d)); return h.length; };
+});
+await phone.evaluate(() => {
+  const orig = RTCDataChannel.prototype.send;
+  RTCDataChannel.prototype.send = function (d) { window.__dc = this; return orig.call(this, d); };
+});
+const endsBefore = (await data('timer')).endsAt;
+await board.evaluate(() => { window.__hold = true; });
+await board.selectOption('#screenSelect', second);          // the teacher changes the screen at the board
+await phone.click('#timerAdd');                             // the phone still shows the first screen
+await phone.waitForFunction(() => !document.getElementById('stepLine').hidden, null, { timeout: 5000 }).catch(() => {});
+eq((await st()).current, second, 'step: the board stays on the screen the teacher chose');
+eq((await st()).screens[0].widgets.find((w) => w.type === 'timer').data.endsAt, endsBefore, 'step: the phone\'s +1:00 for the step before is refused: the first screen\'s timer is unchanged');
+ok(/^Waiting for step \d+ from the board…$/.test(await phone.textContent('#stepLine')), 'step: the phone shows "Waiting for step N"');
+ok(/^Not done\. The board had changed since you looked/.test(await phone.textContent('#cmdNote')), 'step: and says the press was not done');
+ok(await phone.evaluate(() => [...document.querySelectorAll('#controls button, #controls select')].every(c => c.disabled)), 'step: its controls are off while it waits');
+await board.selectOption('#screenSelect', first);           // and back
+await settle(board, 1300);                                  // the next push (every second) is held too
+const heldN = await board.evaluate(() => { window.__hold = false; return window.__release(true); });
+ok(heldN >= 2, `step: snapshots were held back (${heldN}) and are let go newest first`);
+await phone.waitForFunction(() => document.getElementById('stepLine').hidden, null, { timeout: 5000 }).catch(() => {});
+eq(await phone.isHidden('#stepLine'), true, 'step: the board\'s step arriving ends the wait');
+await settle(phone, 200);
+eq(await phone.inputValue('#screenPick'), first, 'step: the older snapshot (the other screen) arriving late is not drawn');
+ok(await phone.evaluate(() => !document.getElementById('timerAdd').disabled && !document.getElementById('screenPick').disabled), 'step: and its controls are live again');
+await phone.evaluate(() => window.__dc.send(JSON.stringify({ cmd: 'timer', action: 'add', step: 0 })));
+await settle(board, 400);
+eq((await data('timer')).endsAt, endsBefore, 'step: a replayed +1:00 for an old step changes nothing');
+await phone.evaluate(() => { const b = document.getElementById('timerAdd'); b.click(); b.click(); });
+await settle(board, 600);
+eq((await data('timer')).endsAt - endsBefore, 60000, 'step: a double tap on +1:00 adds one minute, not two');
+await phone.waitForFunction(() => document.getElementById('stepLine').hidden, null, { timeout: 5000 }).catch(() => {});
+
 const pa = await a11yScan(phone);
 ok(pa.length === 0, 'axe on the phone’s controls: ' + pa.map((v) => `${v.id} ${v.nodes.slice(0, 3).join(' ')}`).join('; '));
 await board.click('#remoteBtn');

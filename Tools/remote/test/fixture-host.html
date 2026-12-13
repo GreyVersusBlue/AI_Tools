@@ -59,6 +59,8 @@
     ],
     stateView: [{ key: 'count', label: 'Count' }, { key: 'mode', label: 'Mode' }],
     state: function () { return { count: count, mode: mode }; },
+    /* the step moves when the mode changes at the board, not only on a command */
+    stepKey: function () { return mode; },
     onCommand: function (id, arg) {
       window.received = (window.received || []).concat([[id, arg === undefined ? null : arg]]);
       if (id === 'plus') count++;
@@ -73,6 +75,8 @@
     heartbeatMs: Number(params.get('hb')) || 3000,
     timeoutMs: Number(params.get('to')) || 9000
   });
+  /* the teacher changing the mode at the board itself; push = false leaves the phone behind */
+  window.boardMode = function (m, push) { mode = m; show(); if (push !== false) window.remote.push(); };
   window.panel = Remote.mountPairing(document.getElementById('remoteBox'), window.remote);
 </script>
 </body>

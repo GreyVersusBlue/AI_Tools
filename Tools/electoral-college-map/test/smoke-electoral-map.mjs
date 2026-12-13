@@ -9,7 +9,9 @@
 // count and leaves a tie unassigned and marked. And beyond them: the map draws all 51 places and
 // nothing else; Maine's and Nebraska's chips are 2 statewide plus 1 per district; the third
 // candidate joins the cycle; a typed name reaches the tally; the census switch changes Texas from
-// 40 to 38; one key is stored, with counts and no names; axe clean in both themes; nothing offsite.
+// 40 to 38; one key is stored, with counts and no names; axe clean in both themes; nothing offsite. AI-317: the strip, the
+// candidates and the mock election are the column beside the map (above the fold at 1920x1080, stacked below under 900px),
+// the mock table fits its panel and nothing scrolls sideways at 1920, 1280, 1024 and 360. Run it also under DejaVu.
 // Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
@@ -185,6 +187,42 @@ try {
   eq(scanDark.map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (dark)');
   eq(page.__errs, [], 'no page or console errors in the dark theme');
   await page.close();
+
+  /* ── AI-317: the strip and the class mock election sit in the right column, above the fold at 1920x1080 ── */
+  for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [360, 740]]) {
+    const pg = await prepPage(browser, BASE, { width: w, height: h });
+    await pg.goto(URL_PAGE);
+    await pg.waitForSelector('#states path');
+    // a long name and a tie, so the Result column has its longest text
+    await pg.fill('#nameA', 'A candidate with a very long name indeed');
+    await pg.fill('#mockBody tr[data-id="TX"] input[data-side="A"]', '7');
+    await pg.fill('#mockBody tr[data-id="TX"] input[data-side="B"]', '7');
+    await pg.fill('#mockBody tr[data-id="OH"] input[data-side="A"]', '9');
+    await settle(pg, 150);
+    const L = await pg.evaluate(() => {
+      const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      const wrap = document.querySelector('.ecm-mock-wrap');
+      return { map: r('.ecm-mapbox'), strip: r('#strip'), mock: r('.ecm-mock'), apply: r('#applyMock'), cand: r('aside.ecm-panel'),
+        wrapScroll: wrap.scrollWidth - wrap.clientWidth, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, ih: innerHeight };
+    });
+    const where = `${w}x${h}`;
+    ok(L.doc <= 0, `${where}: the page does not scroll sideways (${L.doc}px)`);
+    ok(L.wrapScroll <= 1, `${where}: the mock election table fits its panel, with a long name and a tie in the Result column (${L.wrapScroll}px over)`);
+    if (w >= 900) {
+      ok(L.strip.l >= L.map.r - 1 && L.mock.l >= L.map.r - 1 && L.cand.l >= L.map.r - 1, `${where}: the strip, the candidates and the mock election are in the column beside the map`);
+      ok(L.strip.t < L.mock.t && L.cand.b <= L.strip.t + 1, `${where}: the right column reads candidates, strip, mock election`);
+    } else {
+      ok(L.strip.t >= L.map.b - 1 && L.mock.t >= L.strip.b - 1, `${where}: stacked below the map: the strip, then the mock election`);
+    }
+    if (w === 1920) {
+      ok(L.strip.b <= L.ih, `${where}: the whole strip is above the fold (bottom ${Math.round(L.strip.b)} of ${L.ih})`);
+      ok(L.apply.b <= L.ih && L.apply.t >= 0, `${where}: Put the class result on the map is above the fold (${Math.round(L.apply.b)} of ${L.ih})`);
+      ok(L.map.r - L.map.l > 1100, `${where}: the map stays projector-wide (${Math.round(L.map.r - L.map.l)}px)`);
+    }
+    if (w === 1280 || w === 1024) ok(L.strip.t < L.ih, `${where}: the strip starts on the first screen (${Math.round(L.strip.t)} of ${L.ih})`);
+    eq(pg.__errs, [], `${where}: no errors`);
+    await pg.close();
+  }
 
   /* ── a phone: the strip chips are finger-sized ── */
   const ph = await prepPage(browser, BASE, { width: 390, height: 844, mobile: true });

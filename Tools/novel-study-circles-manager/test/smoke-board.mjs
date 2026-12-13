@@ -544,6 +544,56 @@ console.log('  how the board drew itself (first page):\n' + Object.entries(layou
   }
 }
 
+// AI-314: the last case. One circle that no layout fits at 24 px (twelve to twenty members with 38-letter names and long custom roles, at their
+// own pace, at 1024x768; six members is the same in DejaVu) used to scroll the whole stage with no note, and the clock went under
+// the fold. Now the circle's card scrolls inside itself, the note says so in one line, and the clock, words and keys stay on screen.
+// Six members at their own pace is checked too: in the default fonts each circle fits a page alone (paged, no scroll), in DejaVu it
+// scrolls in its card; either way the stage never scrolls and the page says what it is doing.
+{
+  const LONGNAMES = Array.from({ length: 40 }, (_, i) => `Alexandrina-Montgomery Featherstone-${String(i).padStart(2, '0')}`);
+  for (const [n, per, must] of [[1, 20, true], [3, 12, true], [1, 6, false], [3, 6, false], [5, 6, false]]) {
+    const w = 1024, h = 768;
+    page = await open(proj(realMeeting(n, per, { names: LONGNAMES, roles: LONGR, together: false })), { size: { width: w, height: h }, clock: true });
+    await openBoard(page);
+    const tag = `${n} circle${n > 1 ? 's' : ''} of ${per}, 38-letter names, long roles, own pace, ${w}x${h}`;
+    const seen = [];
+    for (let pg = 0; pg < n; pg++) {
+      const note = await text(page, '#boardPageNote');
+      const pagedNow = await page.$eval('#boardNext', e => !e.hidden);
+      const st = await page.evaluate(() => {
+        const stage = document.getElementById('boardStage'), card = stage.querySelector('.b-card') || stage.querySelector('#boardGroups'), r = e => e.getBoundingClientRect();
+        const clock = r(document.getElementById('boardClock')), keys = r(document.getElementById('boardKeys')), pages = r(document.getElementById('boardPages'));
+        return { sh: stage.scrollHeight, ch: stage.clientHeight, sw: stage.scrollWidth, cw: stage.clientWidth,
+          docSW: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+          clockIn: clock.top >= 0 && clock.bottom <= innerHeight && clock.right <= innerWidth,
+          keysIn: keys.bottom <= innerHeight + .5, noteH: document.getElementById('boardPages').hidden ? 0 : pages.height, cards: stage.querySelectorAll('.b-card').length,
+          scrolls: card.classList.contains('b-scrolls') && card.scrollHeight > card.clientHeight + 1, tab: card.tabIndex, role: card.getAttribute('role'),
+          cardIn: r(card).bottom <= innerHeight + .5 && r(card).top >= 0, names: [...stage.querySelectorAll('#boardGroups .b-name')].map(e => e.textContent),
+          min: Math.min(...[...stage.querySelectorAll('h2, h3, li, p, button, td, th')].filter(e => e.getClientRects().length && e.textContent.trim() && !e.closest('.b-live')).map(e => parseFloat(getComputedStyle(e).fontSize))) };
+      });
+      const where = `${tag}, circle ${pg + 1}`;
+      ok(st.sh <= st.ch + 1 && st.sw <= st.cw + 1 && st.docSW, `${where}: the stage itself does not scroll (${st.sh} in ${st.ch})`);
+      ok(st.clockIn && st.keysIn && st.cardIn, `${where}: the clock, the card and the key hint are on screen`);
+      ok(st.noteH < 100 && (!must || st.cards === 1), `${where}: one circle on the page, the note one line`);
+      ok(st.min >= 24, `${where}: text stays 24 px or more (${st.min})`);
+      if (must || st.scrolls) {
+        ok(st.scrolls && st.tab === 0 && st.role === 'region', `${where}: the card scrolls inside itself and can be focused`);
+        ok(note.startsWith('Too many to fit on one screen: ') && /[Ss]croll the circle for the rest\.$/.test(note), `${where}: a note says the circle scrolls (${JSON.stringify(note)})`);
+      }
+      if (must && n > 1) ok(note.includes(`page ${pg + 1} of ${n}`), `${where}: and which page (${JSON.stringify(note)})`);
+      seen.push(...st.names);
+      if (!pagedNow || await page.$eval('#boardNext', e => e.disabled)) break;
+      await page.click('#boardNext'); await settle(page, 60);
+    }
+    eq(seen.slice().sort(), LONGNAMES.slice(0, n * per).sort(), `${tag}: every name is in one circle's card`);
+    await page.click('#boardStart');
+    await page.clock.runFor(61000);
+    eq(await clock(page), '3:59', `${tag}: the timer runs and is read`);
+    eq(page.errors, [], `${tag}: no console error`);
+    await page.context().close();
+  }
+}
+
 // AI-312: long custom roles and names wrap on the page itself; it never scrolls sideways (it did at 360, 1024 and 1280)
 {
   const LONGNAMES = Array.from({ length: 15 }, (_, i) => `Alexandrina-Montgomery Featherstone-${i}`);

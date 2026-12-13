@@ -286,9 +286,28 @@ export function allPairs(frame, cities) {
 export const MIN_GAP = 45;
 
 /**
+ * The number a "which two cities are about … apart?" question asks about for pair `p`, in
+ * `unit`, or 0 when it cannot be asked: the page distance rounded to a step that suits its size
+ * (5 under 100, 10 under 250, 25 under 500, 50 under 2,000, else 100), within 5% of the page
+ * distance, and every other pair more than 20% away from that number and from `p`'s own length,
+ * so only one pair answers it.
+ */
+export function pairTarget(p, pairs, unit) {
+  if (!p.ok) return 0;
+  const raw = inUnit(p.pageKm, unit);
+  const step = raw < 100 ? 5 : raw < 250 ? 10 : raw < 500 ? 25 : raw < 2000 ? 50 : 100;
+  const target = Math.round(raw / step) * step;
+  if (!target || Math.abs(raw - target) / target > 0.05) return 0;
+  const clash = pairs.some(o => o !== p && (Math.abs(inUnit(o.pageKm, unit) - target) / target <= 0.2 || Math.abs(o.pageKm - p.pageKm) / p.pageKm <= 0.2));
+  return clash ? 0 : target;
+}
+
+/**
  * Six cities for a seed: up to 60 seeded draws, keeping the first with no two closer than
- * MIN_GAP and at least eight askable pairs, else the draw with the most askable pairs. Letters
- * A-F follow the draw's order.
+ * MIN_GAP, at least eight askable pairs and a pair a "which two" question can ask about in
+ * miles and in kilometers (AI-313: before, a third of the Europe and Africa sheets had none),
+ * else the draw that comes nearest (a "which two" pair first, then the most askable pairs).
+ * Letters A-F follow the draw's order.
  */
 export function pickCities(mapKey, seed, bounds) {
   const map = MAPS[mapKey];
@@ -300,10 +319,12 @@ export function pickCities(mapKey, seed, bounds) {
     const pairs = allPairs(frame, six);
     if (pairs.some(p => p.units < MIN_GAP)) continue;
     const askable = pairs.filter(p => p.ok).length;
-    if (!best || askable > best.askable) best = { six, askable };
-    if (askable >= 8) break;
+    const two = pairs.some(p => pairTarget(p, pairs, 'mi') && pairTarget(p, pairs, 'km')) ? 1 : 0;
+    const score = two * 100 + askable;
+    if (!best || score > best.score) best = { six, score };
+    if (askable >= 8 && two) break;
   }
-  if (!best) best = { six: map.cities.slice(0, 6), askable: 0 };
+  if (!best) best = { six: map.cities.slice(0, 6), score: 0 };
   return best.six.map((c, k) => Object.assign({ letter: LETTERS[k] }, c));
 }
 
@@ -335,8 +356,12 @@ export function makeQuestions(opts) {
   const dist = p => roundAnswer(inUnit(p.pageKm, unit));
   const pairOf = (i, j) => pairs.find(p => (p.i === i && p.j === j) || (p.i === j && p.j === i));
 
+  // A pair a "which two" question can ask about goes to the back of the distance pool, so a
+  // distance question (asked first) does not use it up: the two never share a pair.
+  const twoOk = new Set(askable.filter(p => pairTarget(p, pairs, unit)));
+  const byTwo = list => list.filter(p => !twoOk.has(p)).concat(list.filter(p => twoOk.has(p)));
   const pools = {
-    distance: shuffle(askable, rand).map(p => {
+    distance: byTwo(shuffle(askable, rand)).map(p => {
       const [a, b] = rand() < 0.5 ? [p.i, p.j] : [p.j, p.i];
       const n = dist(p);
       const g = roundAnswer(inUnit(p.globeKm, unit));
@@ -350,13 +375,9 @@ export function makeQuestions(opts) {
       };
     }),
     pair: shuffle(askable, rand).map(p => {
-      const raw = inUnit(p.pageKm, unit);
-      const step = raw < 500 ? 25 : raw < 2000 ? 50 : 100;
-      const target = Math.round(raw / step) * step;
-      if (!target || Math.abs(raw - target) / target > 0.05) return null;
       // Every other pair more than 20% from the asked number and from the answer pair's own length.
-      const clash = pairs.some(o => o !== p && (Math.abs(inUnit(o.pageKm, unit) - target) / target <= 0.2 || Math.abs(o.pageKm - p.pageKm) / p.pageKm <= 0.2));
-      if (clash) return null;
+      const target = pairTarget(p, pairs, unit);
+      if (!target) return null;
       return {
         style: 'pair', pair: [p.i, p.j],
         text: 'Which two cities are about ' + fmt(target) + ' ' + u.label + ' apart?',

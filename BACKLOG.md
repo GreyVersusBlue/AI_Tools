@@ -2498,7 +2498,10 @@ re-implements the host/join/QR dance.
   through and adds only ping/pong and the re-offer; 010's and 004's host side are on it, keeping
   their own dialogs (not `mountPairing`, see `HISTORY.md`). Their phone pages look the same and
   only answer pings (`Remote.answerPings`). P1 is done; the phone pages' own "Reconnecting…" is
-  rank 113 (004) and part of P2 (010).
+  rank 113 (004) and part of P2 (010). **The step (AI-319, v856):** every remote board numbers its state
+  (`Remote.steps`) and refuses a press made for another step; the phone waits for the board's step
+  (`Remote.follow`). 004, 010, 087, 021 and the generic page have it; a new remote tool does the same. A refusal also
+  leaves a lasting "Not done" line on a phone (AI-321, v860: `Remote.follow({ onNotice })`, `notice()`; until the next press or 4 s).
 - **P2 — Rollout.** Name Picker (pick, undo, mark absent), Review Game Board
   (reveal, award, next), PE Stations (next rotation, pause), Timer (already a
   mirror; becomes a remote), Exit Ticket / Writing Prompt / Number Talks (next
@@ -13637,9 +13640,6 @@ Major Features below, or find a genuinely new gap.
 - ~~**A timed "bee" mode**~~ (closed, not built: Devon, 2026-11-03): sudden-death elimination format with a visible
   countdown per question, matching how an actual geography bee competition
   runs (as opposed to the current self-paced practice format).
-- **Card and controls in one screen** (open, design call; AI-300, 2026-12-11): the question card fits each screen
-  (at most 1039 px at 1920x1080), but it starts 401 px down, below the controls, so the page scrolls for every
-  question. A present or full-screen mode (`_shared/stage.js`) would put the card alone on the projector.
 
 #### Moonshot / North Star
 
@@ -14815,6 +14815,9 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   and publisher / pages for an encyclopedia; a second model objected to "see the bibliography entry" for Chicago
   chapters, government documents, interviews and reference works, which CMOS 17 cites in a full note; two readers
   disagree on MLA 9 and a newspaper's initial "The" (kept) and on APA "p." before a newspaper page (left off).
+  MLA interview wording (AI-315, v858): kept "Personal interview." / "Interview by …", since no MLA 9 example was found
+  and MLA's own eighth-edition posts write "Interview. Conducted by …"; the form names that alternative under the fields.
+  Change it only with the ninth-edition handbook open.
   APA titles are kept as typed, with no sentence-case converter, because lowering a title would lower names; the form's
   hint says to type them in sentence case (decided in AI-295, HISTORY "APA titles: decided, not converted"; adding
   a converter to `formatAPA` is Devon's call).
@@ -14957,7 +14960,7 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
 - **Left as it is — the particle box is 380x380, not the spec's 540x540** (the stage holds the box, the thermometer and the
   curve side by side beside a 420 px controls column; HISTORY, AI-271).
 - **Open — stage text under 24 px as drawn, here and in the sims built before the 24 px rule (AI-316, measured).** Since
-  v855 the kit draws a sim the same size at 1024x768 as at 1280x720 (the column goes under the stage below 1100 px), so
+  v861 the kit draws a sim the same size at 1024x768 as at 1280x720 (the column goes under the stage below 1100 px), so
   what is left is the same at both: the smallest stage text as drawn at 1280x720 is 139 17.3 px (axis and thermometer
   numbers 20, the model notes 20, the titles 22 logical), 095 12.5, 102 15.6, 103 9.8 (its Punnett table), 104 14.9,
   106 15.6, 114 14.9, 126 17.3, 127 17.1 (128 draws on a canvas, not measured). Each picture is laid out for 18-22
@@ -15080,8 +15083,6 @@ and its preset, the one-page observation sheet with Preview, a ray box inside a 
 - **Not built — the spec's optional ray "sweep" and a `?sim=` link.** Neither is in the spec's "Done when". A link would be
   `SimKit.state` plus a registry `share` entry, an inline-sinks baseline line and the handoffs/rollover suites.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
-- **Redundant now — the sheet's `paint-order` workaround** (three lines at the end of `buildSheet()`). The kit's copy has
-  kept `paint-order` since v855 (AI-316); the lines were left because AI-315 had 148 open. Delete them with 148's next change.
 
 ### 149 — Circuit Builder
 

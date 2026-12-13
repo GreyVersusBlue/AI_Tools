@@ -5,6 +5,11 @@
    Everything that arrives is read through Remote.join(), which keeps only the
    fields it knows, and is written here with textContent and never as markup.
 
+   The step (Devon, 2026-12-12): every command carries the board's step this
+   page was showing, and the board refuses one meant for another step. Then the
+   pad greys out under "Waiting for step N from the board…" until that step's
+   state arrives; a state older than the one on screen is never drawn.
+
    When the link drops the pad stays on screen, disabled, the line at the top
    says "Reconnecting…", and the camera opens again for the board's new code.
 
@@ -87,6 +92,20 @@
   });
 
   /* ── the pad ──────────────────────────────────────────────────────── */
+  function showStep(info) {
+    var line = $('stepLine');
+    $('padCard').setAttribute('data-step', String(info.step));
+    if (info.waiting !== null) {
+      line.textContent = window.Remote.waitingText(info.waiting);
+      line.hidden = false;
+      setPadEnabled(false);
+    } else if (!line.hidden) {
+      line.hidden = true;
+      line.textContent = '';
+      if (session && session.status() === 'connected') setPadEnabled(true);
+    }
+  }
+
   function setPadEnabled(on) {
     buttons.forEach(function (b) { b.disabled = !on; });
     $('pad').querySelectorAll('input, select').forEach(function (c) { c.disabled = !on; });
@@ -180,6 +199,7 @@
     } else if (c.arg) arg = input.value;
     if (c.confirm && !window.confirm(typeof c.confirm === 'string' ? c.confirm : c.label + '?')) return;
     if (session.send(c.id, arg)) cmdStatus('Sent: ' + c.label + '…');
+    else if (session.waiting() !== null) cmdStatus('Not sent. Wait for the board to catch up, then press again.', true);
     else cmdStatus('Not sent: the board is not connected.', true);
   }
 
@@ -254,10 +274,12 @@
         writeLast(h.title);
       });
       s.onState(function (st) { if (s === session) showState(st); });
-      s.onAck(function (id, okd) {
+      s.onAck(function (id, okd, stale) {
         if (s !== session) return;
-        cmdStatus(okd ? 'Done: ' + labelFor(id) : 'The board did not do: ' + labelFor(id), !okd);
+        if (stale) cmdStatus('Not done: ' + labelFor(id) + '. ' + window.Remote.REFUSED_TEXT, true);
+        else cmdStatus(okd ? 'Done: ' + labelFor(id) : 'The board did not do: ' + labelFor(id), !okd);
       });
+      s.onStep(function (info) { if (s === session) showStep(info); });
       $('answerText').value = s.answerPayload;
       $('answerCard').hidden = false;
       if (window.QrDraw) window.QrDraw.fit($('answerCanvas'), s.answerPayload);

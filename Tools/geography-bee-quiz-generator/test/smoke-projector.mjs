@@ -11,6 +11,10 @@
 // page must not scroll sideways on any of its three tabs. Then the civics and
 // economics quizzes on paper: nothing wider than the sheet. The new categories
 // are also taken through the filter, the add form and a pasted import.
+// Present (AI-319): the card alone on the screen at the three projector sizes,
+// every built-in with no scroll and nothing under 24px, axe-clean, driven by
+// Tab and Enter, the arrows, Page Up/Down and R, left by the Leave button, by
+// leaving fullscreen and (refused fullscreen) by Esc; 360px does not scroll.
 // Run it under FONTCONFIG_FILE as well to measure with DejaVu Sans.
 // Exits 1 on any failure.
 
@@ -32,7 +36,7 @@ const server = await serve(PORT);
 const browser = await launch();
 
 /** Walk the whole unfiltered bank on the card and measure each question. */
-function walkCard({ minPx, oneScreen }) {
+function walkCard({ minPx, oneScreen, noScroll }) {
   const card = document.querySelector('.display-card');
   const bad = [];
   const next = document.getElementById('nextBtn');
@@ -73,9 +77,18 @@ function walkCard({ minPx, oneScreen }) {
         }
       }
       reveal.click();
+      if (noScroll) {
+        // Present draws a drawn map again, smaller, when the card runs over; wait for it
+        const until = Date.now() + 15000;
+        while (card.getAttribute('data-fit') === 'pending' && Date.now() < until) await new Promise(r => setTimeout(r, 10));
+      }
       if (document.getElementById('displayQ').textContent !== item.q) bad.push(label + ': the card shows another question');
       const cb = box(card);
       if (oneScreen && cb.height > window.innerHeight + 0.5) bad.push(label + ': the card is ' + Math.round(cb.height) + 'px, taller than the screen');
+      if (noScroll && card.scrollHeight > card.clientHeight + 1) bad.push(label + ': the card scrolls (' + card.scrollHeight + 'px in ' + card.clientHeight + ')');
+      if (noScroll) for (const el of card.querySelectorAll('#displayNum, #displayCat, #displayQ, #displayMap, .mc-opt, #displayA, .display-nav')) {
+        if (el.getClientRects().length && outside(box(el), cb)) bad.push(label + ': ' + (el.id || el.className) + ' leaves the screen');
+      }
       for (const t of textRects(card)) {
         if (t.parent.closest('button')) continue;
         // A drawn map's lettering is smaller on a phone; smoke-skills.mjs holds it.
@@ -126,6 +139,101 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740
     return [list.children.length, [...list.children].filter(r => r.scrollWidth > r.clientWidth + 1).length];
   });
   eq(rows, [288, 0], `${width}px: all 288 bank rows hold their text`);
+  errs.push(...page.__errs, ...page.__blocked);
+  await page.context().close();
+}
+
+/* ── Present (AI-319, Devon 2026-12-12) ──────────────────────────────────── */
+/* The card alone on the projector: every built-in, answer revealed, at the
+   three projector sizes: text 24px or more, nothing outside its box or the
+   screen, no block over another, and the card the screen with no scroll.
+   Then the keys: Next, Reveal and Prev reached by Tab and pressed by Enter;
+   Right / Page Down, Left / Page Up and R; Esc and the Leave button leave. */
+for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+  const page = await prepPage(browser, BASE, { width, height });
+  await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await page.selectOption('#formatSelect', 'mc');
+  await page.evaluate(() => window.__gbqTestHooks.mapModule());
+  await page.click('#applyFilterBtn');
+  await settle(page, 300);
+  const keysBefore = await page.evaluate(() => Object.keys(localStorage).sort());
+  await page.click('#presentBtn');
+  await settle(page, 400);
+  const fill = await page.evaluate(() => {
+    const r = document.querySelector('.display-card').getBoundingClientRect();
+    return [window.__gbqTestHooks.presenting(), Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+  });
+  eq(fill, [true, 0, 0, width, height], `${width}x${height}: Present puts the card on the whole screen`);
+  eq(await page.evaluate(() => document.activeElement && document.activeElement.id), 'nextBtn', `${width}x${height}: and focus on Next`);
+  const walk = await page.evaluate(walkCard, { minPx: 24, oneScreen: true, noScroll: true });
+  eq([walk.seen, walk.count], [288, 0], `${width}x${height}: in Present all 288 built-ins fit the screen at 24px or more, no scroll ${JSON.stringify(walk.bad)}`);
+  const scan = await a11yScan(page);
+  eq(scan.map(v => v.id), [], `${width}x${height}: Present is clean under axe`);
+
+  // keys
+  const num = () => page.textContent('#displayNum');
+  const shown = () => page.evaluate(() => document.getElementById('displayA').classList.contains('shown'));
+  eq(await num(), 'Question 1 of 288', `${width}x${height}: the walk came round to question 1`);
+  await page.keyboard.press('Enter');   // focus is on Next
+  eq(await num(), 'Question 2 of 288', `${width}x${height}: Enter on the focused Next moves on`);
+  await page.keyboard.press('Shift+Tab');
+  eq(await page.evaluate(() => document.activeElement.id), 'revealBtn', `${width}x${height}: Shift+Tab reaches Reveal`);
+  await page.keyboard.press('Enter');
+  ok(await shown(), `${width}x${height}: Enter on Reveal shows the answer`);
+  await page.keyboard.press('Shift+Tab');
+  eq(await page.evaluate(() => document.activeElement.id), 'prevBtn', `${width}x${height}: and Prev is a Tab away too`);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('ArrowRight');
+  eq(await num(), 'Question 3 of 288', `${width}x${height}: Right arrow is Next`);
+  await page.keyboard.press('PageDown');
+  eq(await num(), 'Question 4 of 288', `${width}x${height}: Page Down (a clicker) is Next`);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('PageUp');
+  eq(await num(), 'Question 2 of 288', `${width}x${height}: Left arrow and Page Up are Prev`);
+  await page.keyboard.press('r');
+  ok(await shown(), `${width}x${height}: R reveals`);
+  await page.click('#presentExitBtn');
+  await settle(page, 300);
+  eq(await page.evaluate(() => [window.__gbqTestHooks.presenting(), !!document.fullscreenElement, document.activeElement.id]), [false, false, 'presentBtn'],
+    `${width}x${height}: the Leave button leaves, focus back on Present`);
+  await page.keyboard.press('ArrowRight');
+  eq(await num(), 'Question 2 of 288', `${width}x${height}: off stage the arrows do nothing (the page scrolls as before)`);
+  await page.keyboard.press('f');
+  await settle(page, 300);
+  ok(await page.evaluate(() => window.__gbqTestHooks.presenting()), `${width}x${height}: F enters Present`);
+  await page.keyboard.press('Escape');
+  await settle(page, 300);
+  if (await page.evaluate(() => window.__gbqTestHooks.presenting())) {
+    // headless Chromium leaves real fullscreen's Escape to its own UI; the page cannot see it
+    await page.evaluate(() => document.exitFullscreen());
+    await settle(page, 300);
+  }
+  ok(!(await page.evaluate(() => window.__gbqTestHooks.presenting())), `${width}x${height}: leaving real fullscreen leaves Present`);
+  // a browser that refuses fullscreen: the fixed fallback, where Escape is the page's
+  await page.evaluate(() => { Element.prototype.requestFullscreen = function () { return Promise.reject(new Error('refused for the test')); }; });
+  await page.click('#presentBtn');
+  await settle(page, 300);
+  eq(await page.evaluate(() => { const c = document.querySelector('.display-card'); const r = c.getBoundingClientRect(); return [c.classList.contains('stage-fallback'), Math.round(r.width), Math.round(r.height), c.scrollHeight <= c.clientHeight + 1]; }),
+    [true, width, height, true], `${width}x${height}: refused fullscreen, Present still fills the screen with no scroll`);
+  await page.keyboard.press('Escape');
+  await settle(page, 200);
+  ok(!(await page.evaluate(() => window.__gbqTestHooks.presenting())), `${width}x${height}: Esc leaves the fallback`);
+  eq(await page.evaluate(() => Object.keys(localStorage).sort()), keysBefore, `${width}x${height}: Present stores nothing new`);
+  errs.push(...page.__errs, ...page.__blocked);
+  await page.context().close();
+}
+/* At 360 px the Present button does not push the page sideways (the tabs walk above holds the rest). */
+{
+  const page = await prepPage(browser, BASE, { width: 360, height: 740 });
+  await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await settle(page, 200);
+  ok(await page.isVisible('#presentBtn'), '360px: the Present button is on the page');
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(over <= 0, `360px: the page does not scroll sideways (${over}px over)`);
+  await page.click('#presentBtn');
+  await settle(page, 300);
+  const o2 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(o2 <= 0, `360px: nor in Present (${o2}px over)`);
   errs.push(...page.__errs, ...page.__blocked);
   await page.context().close();
 }

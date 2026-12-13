@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-316 sims at 1024x768, the kit's copy keeps a halo, 144's fullscreen plot, 143's tile numbers (selector line code, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v855; no decision numbers)
+## AI-316 sims at 1024x768, the kit's copy keeps a halo, 144's fullscreen plot, 143's tile numbers (selector line code, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v861, built as v855 and moved above main's v860 at the merge; no decision numbers)
 
 **Where it stood, measured before building** (every sim's stage text as drawn, both fonts): at 1024x768 the stage sat beside
 the 320 px column at 650 px wide, so 28 px stage text drew at 20.2 px (140, 141, 142, 144, 146, 149 at 18.5; 148 had its own
@@ -26,7 +26,7 @@ stage breaks, so its 28 px text stays 20.2 px at 1024x768. Under the stage, a pr
 `SimKit.predict` now scrolls an opened question into view (`block: 'nearest'`, only when it is off screen; 149's lesson suite
 caught it). 149's column keeps its 64 px clear of the "Aa" button from 821 px, beside the stage or under it. 149's own column
 rule now starts at 1100 px. `sim-kit.js`: `paint-order` is one of the copied properties (checked on all ten sims: 0 of N kept
-before, N of N after); `SimKit.plot` has `legendRows` (one legend line a series; default unchanged). 144: fullscreen with the
+before, N of N after; 148's three lines that put it back on its sheet are deleted, AI-315 having landed); `SimKit.plot` has `legendRows` (one legend line a series; default unchanged). 144: fullscreen with the
 plot from 1100 px wide is a grid, the picture left (800 px at 1280x720, words 24.9 px), the plot at 560x420 with `legendRows`
 top right (164 px of graph), the controls under it, scrolling; the stage box is `display: contents` there. 143: tile number
 and mass 19 logical px (16.5 px drawn); **the mass on a tile is to one decimal place** (the only width that fits; the gap, the
@@ -41,8 +41,212 @@ tile, as before). 145: every stage text 24 px at every size (ticks had a 16 px f
 
 **Not done.** The older sims' text is under 24 px at 1280x720 and now at 1024 the same: 139 17.3, 095 12.5, 102 15.6, 103 9.8,
 104 14.9, 106 15.6, 114 14.9, 126 17.3, 127 17.1 (BACKLOG 139 lists them; each picture needs laying out again). 144 at
-1024x768 fullscreen keeps the plot under the picture (70 px of graph). 148's sheet workaround is now redundant but left (AI-315
-had 148 open). Nothing printed on paper; the snapshot PNGs were not looked at by eye, only their copies' computed paint-order.
+1024x768 fullscreen keeps the plot under the picture (70 px of graph). Nothing printed on paper; the snapshot PNGs were not looked at by eye, only their copies' computed paint-order.
+
+## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+
+**Where it stood, confirmed before building.** 135: in fullscreen before Reveal every row drew at the revealed cap (40 px at
+1280x720, `fitStage` capped at 5.6% of the height) and ended 285-343 px down a 720 px screen; the suite measured only revealed
+rows. 148: the sheet's picture is a copy of the stage, and at 1024x768 the stage draws its text at 33.4 logical px (`--rb-fs`), so
+in DejaVu the slab's "n = 1.52" was 157 units wide in a 300-unit slab and met the refracted ray (0.004 line heights apart on the
+stage; visible on the printed sheet). The label dodged only the ray box. 082: MLA interviews print "Personal interview." or
+"Interview by Sam Lee.".
+
+**What changed.** 135: before Reveal the cap is 8% of the height and 5% of the width (57 px at 1280x720, 86 at 1920x1080, 51 at
+1024x768); the binary search still shrinks a long row to fit, and Reveal goes back to the old cap. Every row before Reveal now ends
+470-636 px down at 1280x720 (544-627 in DejaVu; 53-57 px text), 704-1016 of 1080 at 1920x1080. 148: the slab's label looks for a spot inside the slab clear of the rays, the normals and
+the box, sliding along it and up or down, then clear of the rays and the box, then the box alone (the old rule, including the
+raise above the box). On paper only (`PAPER`, set while the kit copies the picture) the text is the base 28 px whatever the
+screen, and a label that no inside spot keeps clear of the rays and normals goes just above or below the slab, clear of
+everything and inside the picture; the stage is drawn again as it was. `beforeprint` keeps a sheet already built when the stage
+has no layout (a script's `page.pdf()` fires it in print media, where the text cannot be measured; a real Ctrl+P fires it before
+the switch). 082: kept, with a one-line note under the interview form naming the other form.
+
+**Decision (the Operator's rule for conflicting sources).** The MLA Style Center's interview posts (2017, 2019) write
+"Interview. Conducted by Christine Stevens, 24-25 May 2016." and "Oral interview. By Rachel Green." and say they are eighth
+edition; Purdue OWL (no edition stated) writes "Personal interview."; no ninth-edition example was found (style.mla.org's
+interview pages at the obvious addresses 404). So no golden moved; the note says "MLA: some guides, among them MLA Style Center
+posts written for the eighth edition, write “Interview. Conducted by Sam Lee, 3 Sept. 2024.” …". A second model (Sonnet)
+checked the note: form and date style correct; it asked that the claim be scoped to the eighth-edition posts, which it now is.
+Change the entry only with the ninth-edition handbook open.
+
+**Tests.** `smoke-clues` checks all 40 rows before Reveal in fullscreen at three screens: 24 px or more, inside the stage, no
+overlap, no scroll, reaching 60% of the height, no smaller than after Reveal. `smoke-rb-lesson` builds the slab's sheet from
+three screens for every ray angle from -70 to 70 in glass, water and n = 2.50 and checks the label is 4 units or more from every
+ray, inside the picture, at 28 px, with the stage's label unchanged afterwards. `smoke-cite-page` checks the interview note shows
+on the interview only. **Not verified:** nothing printed on paper; the sweep was not run against the old page (the old measure,
+0.004 line heights at 1024x768 DejaVu, is the evidence); the label beside the slab on paper may touch a normal in a few states
+(the sweep counts them and asserts only the rays).
+
+## AI-321 (selector line code): 004 and 021 phones keep a lasting "Not done" line when the board refuses a press (AI-319 verifier note, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+
+The board sends the refusal and its fresh state back to back, so a phone's "Waiting for step N" line cleared at once and
+004 and 021 said nothing lasting (the generic page, 010 and 087 already did). The fix is in the shared helper, so the five
+phones act alike: `Remote.follow({ onNotice })` now remembers a refusal, `notice()` returns the one sentence (`REFUSED_TEXT`)
+for 4 s or until the next `stamp()` (the next press), and calls `onNotice` when it appears and when it goes. 004's
+`#mirrorNote` and 021's `#remoteNote` are a second line under the waiting line, "Not done. The board had changed since you
+looked...", so the waiting line's own tests are unchanged. Normal in-order use shows nothing. Tests: each phone's pairing
+suite holds the board's state back, makes a refused press, lets the state go and reads the note 600 ms and 2 s later, then
+sees it go by itself; both also check the phone does not scroll sideways at 360 px with the note showing (both fonts);
+`remote.test.mjs` +3 assertions. Not changed: 010, 087 and the generic page (already lasting). Not built: a press-clears
+check in the browser (the unit test covers it).
+
+## AI-314 027 board: the last silent scroll, and AI-312's HISTORY lines corrected (selector line code, AI-312 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v857, built as v855 and moved above AI-313's v855 and AI-319's v856 at the merges; no decision numbers)
+
+**Where it stood, confirmed before building.** The verifier's matrix (kept in the scratch folder, `mine.mjs`) and a one-circle probe
+on main's page: a circle with more members than a screen holds at 24 px (20 members with 38-letter names and long custom roles, own
+pace) scrolled the whole stage with no note: 1053 px in 768 in the default fonts, 1744 in 768 in DejaVu, and in DejaVu the clock's
+bottom edge at 892 px (cut off). `fitBoard()` had nothing to try after one circle a page, and fell back to the cards and the
+stage's scroll, as its own comment admitted. At three circles of twelve the same: three pages, each one scrolling, the note "page 1 of 3" saying nothing about it.
+
+**What changed.** When nothing fits, not even one circle alone, `fitBoard()` now picks one circle a page (a single circle for one)
+with `scroll: true`; `holdCard()` measures how much the stage overflows and limits that card's height by exactly that, so the card
+scrolls inside itself (`overflow-y: auto`, `tabindex="0"`, `role="region"`, labelled "Group 1, scrolls") and the stage does not:
+the clock, the buttons, the words and the key hint stay on screen, and nothing is smaller than 24 px (no row was shrunk; the card is
+only given a height). The one-line note says it: "Too many to fit on one screen: scroll the circle for the rest." for one circle,
+"...: page 2 of 3. Scroll the circle for the rest." for several; the Previous/Next buttons are hidden when there is one page. A
+phone (under 1000 px wide), and six or more circles are unchanged (the cards and the stage's scroll, as before). This is the only code
+change; no storage key, share link or registry row was touched.
+
+**What was measured.** The AI-312 verifier's checker with one rule changed (text inside a `.b-scrolls` card is clipped on purpose;
+the card's own box is still held to the screen and to the other parts): 30- and 38-letter names, default and long roles, 1 to 5
+circles of 4 to 6, together and own pace, names on and off, every page, 1024x768 (both fonts), 1280x720 and 1920x1080 (both
+fonts): 1807 rows (302 + 389 at 1024x768, 284 + 332 at 1280x720, 246 + 254 at 1920x1080, default fonts + DejaVu), 0 failing cases; no row scrolls silently, the clock is on screen in every row. `smoke-board.mjs`
+gets the case (`npm run test:nsc-board`): one circle of 20 and three of 12 members, 38-letter names, long roles, own pace, at
+1024x768, plus one, three and five circles of six: the stage never scrolls, clock, card and key hint are on screen, text 24 px or more, the note is one line and
+names the scroll when the card scrolls, the card can be focused, every name is in some page, and the timer runs. It fails on
+main's page 10 ways in the default fonts and 14 in DejaVu (run and seen). Now 1009 passed in the default fonts, 1037 in DejaVu, 0 failed.
+Six members of 38-letter names at their own pace fit a page alone in the default fonts (paged, no scroll) and scroll in their card
+in DejaVu; both are held.
+
+**HISTORY.** The AI-312 entry above is corrected in place (three lines, and the verifier's record is the source): the suite's pass
+counts were 931 (default) and 943 (DejaVu), not 927 and 941; the layout of four and five circles is stated exactly (in the default
+fonts at 1024x768 four and five circles of four stay cards, names on and off); and what pages is described by the matrix, not by
+the one example. Commit a38994b3's message says "names-off separator spacing", but the commit changed only `HISTORY.md` and `sw.js`;
+the spacing (the `\00a0\00b7` separator in the names-off one-line roles) was in 5358ff27. History is not rewritten.
+
+**Not verified:** a real projector or a real keyboard-only pass over the scrolling card (the card takes focus and the arrow keys
+scroll it, as any scrollable region does; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
+board under 1000 px is unchanged and still scrolls the stage. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-314/` (`before-*` / `after-*`).
+
+## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+
+**What the item was, and what was built.** ML-85's "step shown on the phone but not enforced by the board
+(remote.js:170-174)" was the AI-248 verifier's note about the generic pad's *number* box (`step` on an
+`<input type=number>`), and that half was already fixed in AI-284 (v827, `Remote.checkCommand` holds a number to its
+`step`). Devon's decision (2026-12-12, through the Operator) asked for something wider, and that is what shipped: **the board
+numbers its state and refuses a press meant for another step.** `_shared/remote.js` gained `Remote.steps(keyFn)` (the
+board's counter: +1 when a command runs, +1 when `keyFn()` — what a command's meaning depends on, never the ticking clock —
+comes out different; `stamp()` adds `step` and a page-load id `board`) and `Remote.follow()` (the phone's: the newest step
+seen, the step it waits for; a state older than the newest is dropped; a new `board` id starts it over, so a reloaded board
+is followed from 0). The generic host checks `m.step` before `onCommand` and answers `{ t:'ack', ok:false, stale:true, step }`
+plus the state; hello, state and ack carry `step`. Every tool that accepts remote actions (grep of `webrtc-pair.js` /
+`remote-channel.js` users) has it in its own vocabulary: **004** (mode, status, Agenda segment, station, board up),
+**010** (the snapshot less the timer's seconds), **087** (the snapshot less the clocks, plus which widget is on top and a
+sequence's step) and **021** (rotation number, running, paused, station count; both the Wi-Fi and the same-browser
+BroadcastChannel remote). A refusal is `{ type:'refused', step, board }` then the snapshot. The phone pages (generic, 004's
+mirror, 010's, 087's, 021's `?remote=1`) send the step they show, grey their controls under "Waiting for step N from the
+board…" and come back when step N arrives; the refused press is named ("Not done…"). 001, 006, 009, 035 and the escape room
+use the channel to move data, not to take commands, and are untouched.
+
+**Decided here, reversible.** (1) On 004, 010, 087 and 021 a command with **no** step is run as before: it comes from a phone
+page cached before v856, which never receives a refusal it could not draw. The generic page (no real tool uses it yet) refuses
+a missing step. (2) Every command that runs moves the step, so a double tap of "+1:00" adds one minute; the second tap is
+refused and the phone waits a moment. (3) The step number is shown only while waiting (Devon's wording, "Waiting for step N").
+
+**062 Present.** The card sat under about 400 px of filters and tabs (AI-300's open design call, now deleted from BACKLOG).
+A Present button (and F) puts `.display-card` alone on the screen through `_shared/stage.js`: type scaled to the screen's
+height (question 44.6 px, choices 28.8 px at 1280x720; never under 24 px), the cut-out map taking the room the rest leaves,
+a drawn skill map sized by `skillRoom()` from the measured heading, question and buttons, and `fitPresent()` stepping a
+`--fit` factor down (toward the 24 px floor) until the card does not scroll, then drawing a skill map smaller if it still
+does (DejaVu ran three questions 5-12 px over before it). Prev / Reveal / Next stay on the card as buttons (Tab, Enter);
+Right/Page Down, Left/Page Up and R are the keyboard and clicker; Esc (in the refused-fullscreen fallback; real fullscreen's
+Esc is the browser's) or "Leave present view (Esc)" leaves, focus back on Present. Nothing is stored. **Not built:** the
+team-tournament scoring buttons are not on the Present card (leave, score, press F again).
+
+**Tests.** `npm run test:remote` 144 assertions, 26/26 mutants (9 new: steps, follow, reload id); `test:remote-pair` 79 (a
+board-side change, states held back and let go newest first, a replayed old command, one with no step, a double tap),
+both fonts. Step sections added to `test:timer`'s `smoke-remote.mjs` (45), `test:command-center-remote-pair` (46),
+`test:class-screen`'s `smoke-remote.mjs` (68) and `test:pe-stations`'s `smoke-pe-remote.mjs` (23). `smoke-projector.mjs`
+(062) 93 in both fonts: all 288 built-ins in Present at 1280x720, 1920x1080 and 1024x768 (24 px, inside their boxes, no
+overlap, no scroll), axe, the keys, the fallback, 360 px. Second-model wording check (Sonnet). Shots:
+`AI_Tools-IMPROVEMENT-SHOTS/AI-319/`. **Not verified:** a real phone, a real projector, Esc in a real (non-headless) fullscreen.
+
+## AI-313 (selector line code): 116's full-screen map is never smaller than off stage, its labels and tags never touch; 117 "which two" on nearly every sheet and its printed frame whole; 054's opinion hint on figurative roads (the AI-305 verifier's FAIL and two leftovers, MASTER-LIST ML-85, 2026-12-12, v855)
+
+**116 Coordinates Battleship, the FAIL, confirmed before fixing.** `#board` on stage was `height: calc(100vh - 262px)` under a
+control bar, a message line, the tally and the legend, so at 1280 x 720 the map's frame went 793 x 442 -> 741 x 414 on entering
+full screen, and 859 x 479 -> 819 x 457 at 1024 x 768. With 24 px labels the greedy pass hid 12 of 20 longitude labels at
+uneven gaps, "70° N" sat on "170° W" and "50° W" at the corners, and tags at neighbouring crossings ran into each other.
+**What changed** (the page only; `cb-logic.js`, `cb-map.js`, print and the stored record are untouched):
+- On stage `#playStage` is a screen-high flex column: the message and the tally share one line, the map box loses its frame and
+  takes the rest, the legend is hidden (it stays off stage), and the coordinate box is narrower.
+- `fitLabels()` (in `fitTo()`, `placeAxis()`, `thinEdge()`): labels 24 px as drawn; each edge's labels thinned to every k-th
+  line, the smallest k at which none touch (evenly spaced, never greedy); the rows above and below placed by measurement clear
+  of the latitude column, so a corner never overlaps; the viewBox fitted round the frame and the kept labels. **If the map
+  still comes out smaller than it was off stage, the board drops the right-hand latitude column, then the row below, then
+  both**, taking the first layout at least as large (a 24 px column each side does not fit 1024 px). With no right column, a
+  longitude label overhanging the map's right edge is left off. Off stage nothing changes but the labels' measured placement.
+- Shot tags (`placeTags()`): the shots at one crossing are one block of lines, put in the first of eight places round the
+  crossing clear of every other block and of every other crossing's marker (with half a label's margin), inside the map;
+  else further out with a line to its crossing; else in a short form ("1H", "2M", "3?"), which the legend now names (its wording checked by a second model).
+- Measured (`smoke-coord-battleship.mjs`, system font / DejaVu): 1920 1000 x 558 -> 1462 x 816 / 1488 x 830; 1280 x 720
+  793 x 442 -> 874 x 488 / 818 x 457; 1024 x 768 859 x 479 -> 870 x 486 / 889 x 496. The suite now runs full screen at the
+  three sizes (sizes, 24 px, no label or tag touching, no tag on another crossing's shot, all on screen, thinning no further
+  than every third line, then a crowded 3 x 3 block); against the old page it fails 10 ways.
+- The 360 px check was already in the suite (page and stage); it passes.
+
+**117 Map Scale & Distance.** "Which two cities are about … apart?" appeared on 63-84% of 12-question sheets (1000 seeds: Europe
+mi 62.6%, Africa mi 68.6%), because only 82-87% of city draws had a pair unique by 20% at all. Now `pairTarget()` is the one
+rule (finer steps: 5 under 100, 10 under 250), `pickCities()` prefers a draw that has a "which two" pair in miles and in
+kilometers (so a sheet keeps its cities when the unit changes), and the distance pool puts those pairs last so question 1
+does not use them up. 100.0% of 1000 seeds on every map and unit; the test asks 95%. **This changes the cities of some saved
+sheet numbers** (about a sixth): a sheet number printed before v855 may reprint with other cities. Recorded, not avoidable
+without a second city table. **The printed frame's right and bottom edges** were missing: the frame rect sat on the SVG's
+edge, half its stroke outside, and Chromium's PDF dropped that half; it is now inset by half the stroke (the suite checks it).
+
+**054 opinion hints** (`cedg-claims.js`). "took the wrong road on taxes" gave no hint (every "wrong road" was blanked as a fact)
+and "the best record in the league" did. A wrong turn, way, road, path or direction is now a fact only when it is not followed
+by on/about/over/with/toward and a non-road word; a best (win-loss) record is a fact unless "of" follows; "best finish" is a
+fact. Hints only, as before. `claims.test.mjs` has a table of 11 factual and 9 judgment sentences and four new mutants.
+
+**Not verified.** No projector; a real (non-headless) full-screen window was not tried, nor a resize while on stage (fitLabels
+reruns on resize, but the "off stage" size it compares with is the last one measured). Crowding past a 3 x 3 block can still
+fall back to an overlapping short tag; the suite does not cover that. No 117 sheet was printed on paper.
+
+## AI-317 (selector line code): 136 Reading Sorts deals what fits the screen; 115 Electoral College Map's strip and mock election beside the map (Devon's ML-85 decisions, 2026-12-12, `CACHE_VERSION` v859; no decision numbers)
+
+- **136 adaptive deal.** AI-309 found eight cards at 24 px cannot fit 1280x720 or 1024x768 and left the call to Devon; the call is: 8 where
+  they fit, else 6, with the rest of the deal in the following round(s). A deal is still up to 8 cards (the Cards select, unchanged, so the
+  teacher's 6/7/8 and the stored `count` are the same). `fitRound()` draws the board with the whole remaining deal, measures it, and
+  steps down to 6, then (on the projector only) 5 and 4, taking the first that fits; "fits" is no scroll in fullscreen (stage `scrollHeight` against
+  `clientHeight`) and a stage no taller than the window on the page, with one more line of room for a card's "Selected" flag, measured with
+  the cards in the tray. It runs when a deal starts, on Next round, on Reset, on fullscreen entering/leaving (a class `MutationObserver`)
+  and on resize, and a round already begun (a card selected, placed or checked) keeps its cards. Round 1 of 2 says "6 of 8 cards fit this
+  screen"; a deal that fits whole keeps the old "8 cards · 0 placed" line, so no old assertion moved. **Next round** (hidden when the deal
+  fits, off until Check) shows the next cards; Check marks only the round on view and keeps each card's mark, so the last round's line ends
+  "all 8 cards: 7 right" and progress ("3 of 8 placed") counts every card. Reset goes back to round 1. Card text, the bank, print and share
+  are untouched; nothing stored is new (no key, no share param).
+- **Also changed in 136:** AI-309's `padding-bottom: 3.4em` on the projector board is now `.3em`: the sticky bar sits below the board in the
+  flow, so the last card is never under it, and the padding was 88 px of dead height (it is what stopped 6 cards fitting 1280x720).
+- **Measured** (default font and DejaVu, 8 deals per sort per screen): fullscreen 1920x1080 all 8 cards in every sort; 1280x720 8 for
+  topic/plot/theme, 6 for point of view and purpose (4 or 5 for the longest DejaVu deals); 1024x768 6 down to 4; **no deal scrolls in
+  fullscreen at rest, nothing cut, every line 24 px or more**. **On the page (not fullscreen) the floor is 6 and the stage can still be taller
+  than a 720p window** (the header, tabs and filters are above it), so the page scrolls to reach it as it always did: no sideways scroll, nothing
+  cut, 24 px; this is the page's, not the projector's, rule. **Cards stacked in columns take more height than the tray did** (four narrow
+  columns wrap a long card to 5-6 lines); the fullscreen stage scrolls then and its buttons stay in view, as before. Not fitted for that state.
+- **115 layout.** The right column was a 304 px "Candidates" box with empty space under it while the strip and the mock election sat
+  below the map (strip at y=1080, Apply at y=1375 at 1920x1080). Now the column (`clamp(21rem, 28vw, 31rem)`) holds Candidates, then the
+  small-and-split strip with its note and "Every state as a button", then the mock election: at 1920x1080 the strip ends at y=640 and Put the
+  class result on the map is at y=875-912 (above the fold), the map 1368 px wide. Under 900 px it stacks below the map in that order. The mock table
+  lost its Result column (the result is a line under the state name, so a long candidate name or "Tie: left unassigned" cannot widen the table)
+  and its "Electoral votes" header reads "Votes" (title keeps the full words); inputs shrink to fit, so the table does not scroll sideways at 1920, 1280,
+  1024 or 360 in either font. The state's result is now inside its row-header cell, so a screen reader reads it with the state name.
+- **Tests.** `smoke-sorts` 351 (default) / 357 (DejaVu): the new section plays every deal round by round at the three screens in the page
+  and in fullscreen (round sizes, the note, no scroll, 24 px, nothing cut, each card used once, Next round, Reset, the whole-deal count);
+  `smoke-electoral-map` 84 both fonts: the column order, above the fold at 1920x1080, the table fits at four widths, no sideways scroll at 360.
+  Screenshots before and after in `AI_Tools-IMPROVEMENT-SHOTS/AI-317/`. **Not verified:** a real projector, a phone, a screen reader on the
+  moved result line. UI strings only, no content changed, so no second-model content check.
 
 ## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
 
@@ -67,9 +271,23 @@ page, a long role or name wraps inside its group card.
 
 **What fits, measured** (`smoke-board.mjs`, 30 invented names of 7 to 18 letters, the six default roles, together and at their own
 pace): one to five circles of four, five or six, names on and off, at 1024x768, 1280x720 and 1920x1080, in the default fonts and in
-DejaVu Sans, all on one screen with no scroll and no pages. 1920x1080 stays cards; up to three circles are cards at every size;
-four or five circles are the table at 1280x720 and 1024x768. Tightest: five circles of six at their own pace at 1024x768 in DejaVu
-(the narrow table, 768 of 768). What pages: 38-letter names with long custom roles (five circles of five: three pages at 1280x720 in DejaVu).
+DejaVu Sans, all on one screen with no scroll and no pages. 1920x1080 stays cards; up to three circles are cards at every size.
+Four and five circles, exactly (read off the suite's layout table, names on / names off): at 1280x720 they are the table / the
+cards with one wrapped line of roles, in both fonts (own-pace five of six in DejaVu: the narrow table / the table of roles); at
+1024x768 in the default fonts four and five circles *of four* stay cards (names on and off), and four or five of five or six are
+the table / the one-line-roles cards; at 1024x768 in DejaVu four of four and five of four are the table with names on and cards with
+names off. Tightest: five circles of six at their own pace at 1024x768 in DejaVu (the narrow table, 768 of 768).
+**What pages, read off the AI-312 verifier's matrix (names of 9, 18, 30 and 38 letters, default and long roles, 1 to 5 circles of
+4 to 6; this entry first said only "38-letter names with long custom roles", which understated it):** the circles go on pages when
+none of the layouts fits, and that is not only a 38-letter case. 18-letter names with long custom roles page at 1280x720 for four
+circles of six and five circles of five or six (two or three pages), and at 1024x768 from three circles of six; 30- and 38-letter
+names page with the *default* roles from five circles of five at 1280x720 (two pages) and four or five circles of five or six at
+1024x768; with names off, long roles and five circles of six at their own pace page in two (the table of roles) at 1280x720 and
+1024x768 whatever the names are; at 1920x1080 only five circles of six with 30- or 38-letter names page (two). The 30 names the
+suite uses are 7 to 18 letters, mostly shorter; thirty names that are *all* 18 letters (the verifier's second set) page for five
+circles of six at their own pace at 1024x768 in DejaVu (two pages, the narrow table), so "1 to 5 circles of 4 to 6 fit one screen" is
+true of names up to about 12 letters on average, not of every 18-letter name. The AI-314 entry above has the last case, one
+circle too long for any page, which the first version of this board left scrolling the whole stage.
 **Cost:** in the narrow table a name longer than its column (DejaVu at 1024x768: "Montgomery", "Featherstone") breaks inside the
 word; the whole name is shown.
 
@@ -79,8 +297,10 @@ and name on the board exactly once; the table's structure (headers with `scope`,
 names off shows no name in either layout; under 1000 px the cards come back; the paged case's note, buttons, keys, announcement
 and running timer; the page not scrolling sideways at 360, 1024 and 1280 with long roles, board shut and open. The four-circle
 meeting the suite opens first is checked at 1920x1080, where it is cards (at 1280x720 the cards do not fit, so the board now draws it as the table).
-Against the old page: 79 failures (run and seen). Now 927 passed in the default fonts, 941 in DejaVu (more pages in the long case),
-0 failed. The verifier's checker: 0 of 221 rows failing in both fonts (was 50 and 72).
+Against the old page: 79 failures (run and seen). Now 931 passed in the default fonts, 943 in DejaVu (more pages in the long case; this line first said 927 and 941, wrong, corrected by AI-314),
+0 failed. The verifier's checker: 0 of 221 rows failing in both fonts (was 50 and 72). Commit a38994b3's message
+says it also fixed "names-off separator spacing", but it changed only HISTORY.md and sw.js (the spacing was in 5358ff27); git
+history is not rewritten, this line is the correction.
 Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-312/` (`before-*` / `after-*`, default and DejaVu). Not verified: a real projector.
 
 ## AI-310 (selector line code): 149 Circuit Builder's reduced-motion labels carry the current on every preset, and Play is off under reduced motion (the AI-304 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v852, one above local main's v851; no decision numbers)
