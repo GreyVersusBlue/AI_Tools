@@ -162,6 +162,8 @@ eq(await phone.locator('#timerToggle').textContent(), 'Pause', 'and the phone le
 await phone.click('[data-light="yellow"]');
 await board.waitForFunction(() => document.querySelector('.w[data-type="traffic"] .light-label').textContent === 'Wait', null, { timeout: 3000 }).catch(() => {});
 eq(await board.locator('.w[data-type="traffic"] .light-label').textContent(), 'Wait', 'the phone sets the light');
+// The board enforces its step (AI-319): wait until the phone has the snapshot with the new light before the next command, or a slow runner sends it for the old step and the board refuses it.
+await phone.waitForFunction(() => document.querySelector('[data-light="yellow"]').getAttribute('aria-pressed') === 'true', null, { timeout: 3000 }).catch(() => {});
 await phone.selectOption('#symbolPick', 'partner');
 await board.waitForFunction(() => document.querySelector('.w[data-type="symbols"] .sym-label').textContent === 'Partner talk', null, { timeout: 3000 }).catch(() => {});
 eq(await board.locator('.w[data-type="symbols"] .sym-label').textContent(), 'Partner talk', 'the phone sets the symbol');
