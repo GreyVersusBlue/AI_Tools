@@ -8,8 +8,9 @@
                                 seeded order and cycling when n is above 12. Same n and seed, same list.
      drawEvents(seed, rounds)   `rounds` different event ids from a seeded shuffle of the sixteen.
      dealEvents(n, seed, rounds) one drawEvents() per household, each from its own seed.
-     amounts(arch)              the numbers a household card prints: fixed total, left over, 8% of
-                                housing, 10% of food, a week of pay, the repair bill.
+     income(arch)               money in each month: take-home pay plus the Child Tax Credit (AI-324).
+     amounts(arch)              the numbers a household card prints: money in, fixed total, left over,
+                                8% of housing, 10% of food, a week of pay, the repair bill.
      eventValue(arch, id, opts) what one event does in one month: { amount (signed: + is money in),
                                 wantsOff, freeWant, extraPct }.
      wantsCost(ids, eventId)    the price of the wants bought, after a sale or a free class.
@@ -74,13 +75,17 @@
   function fixedTotal(arch) {
     return D.COST_KEYS.reduce(function (s, k) { return s + arch.costs[k]; }, 0);
   }
+  /* the Child Tax Credit is money in, not pay: a week without pay is a quarter of `net` only */
+  function income(arch) { return arch.net + (arch.credit || 0); }
   function amounts(arch) {
-    var fixed = fixedTotal(arch);
+    var fixed = fixedTotal(arch), money = income(arch);
     var rent = D.event('rent').effect, food = D.event('food').effect, repair = D.event('repair').effect;
     return {
       fixed: fixed,
-      left: arch.net - fixed,
-      share: fixed / arch.net,
+      credit: arch.credit || 0,
+      income: money,
+      left: money - fixed,
+      share: fixed / money,
       rent: pct(arch.costs.housing, rent.pct),
       food: pct(arch.costs.food, food.pct),
       week: Math.round(arch.net * D.event('jobloss').effect.fraction),
@@ -138,7 +143,7 @@
     var event = ev.amount + carryValue(arch, c.prevEvent);
     var wants = Math.max(0, num(c.wants));
     var save = num(c.save);
-    var start = num(prev.balance), pay = arch.net;
+    var start = num(prev.balance), pay = income(arch);   // take-home pay and the Child Tax Credit
     var balance = start + pay - fixed + event - wants - save;
     var savingsStart = num(prev.savings);
     var moved = savingsStart + save;
@@ -165,7 +170,7 @@
     MAX_HOUSEHOLDS: MAX_HOUSEHOLDS,
     rng: rng, shuffled: shuffled, cleanSeed: cleanSeed, clampInt: clampInt,
     makeHouseholds: makeHouseholds, drawEvents: drawEvents, dealEvents: dealEvents, householdSeed: householdSeed,
-    fixedTotal: fixedTotal, amounts: amounts, eventValue: eventValue, carryValue: carryValue,
+    fixedTotal: fixedTotal, income: income, amounts: amounts, eventValue: eventValue, carryValue: carryValue,
     wantsCost: wantsCost, ledgerRow: ledgerRow, run: run
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

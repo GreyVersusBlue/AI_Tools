@@ -18,6 +18,12 @@
 // says so with a button, and the button moves it to today's; a link carries the figures, and a link
 // with none is today's.
 //
+// THE CHILD TAX CREDIT (AI-324): pay is the same on both sets of figures; a household with children
+// has a Child Tax Credit line ($183 a child) on its card, its record's first column is "Pay + credit",
+// its card says what childcare still costs after the credit, the ledger's Pay and the key's Credit
+// column are the engine's, the debrief adds the childcare question, the price sheet says what to do
+// when savings run out, and the helper says "Savings ran out" in words. An old class has no credit.
+//
 // LAYOUT, measured from Range rects (never from character counts): at 1280x720, 1920x1080 and
 // 1024x768, in every tab, every line of text lies inside its own cell, card or sheet, and no two
 // lines in one card or sheet overlap, for ALL 32 households and all 16 events. On paper (print
@@ -143,10 +149,11 @@ try {
       ok(c.head === `Household ${i + 1}${a.job}${a.household}`, `household ${i + 1}: ${a.job}, ${a.household}`);
       eq(c.costs, [
         'Take-home pay' + money(a.net),
+        ...(a.credit ? ['Child Tax Credit' + money(a.credit)] : []),
         ...D.COST_KEYS.map(k => D.COST_LABELS[k] + money(a.costs[k])),
-        `Fixed costs (${Math.round(m.share * 100)}% of pay)` + money(m.fixed),
+        `Fixed costs (${Math.round(m.share * 100)}% of ${a.credit ? 'pay + credit' : 'pay'})` + money(m.fixed),
         'Left over' + money(m.left)
-      ], `household ${i + 1}: pay, six costs, fixed and left over`);
+      ], `household ${i + 1}: pay, any credit, the costs, fixed and left over`);
       ok(c.side.includes(`end month 4 with ${money(m.goalTotal)} or more`) && c.side.includes(`Rent goes up: ${money(m.rent)} a month`) &&
         c.side.includes(`Food prices rise: ${money(m.food)}`) && c.side.includes(`A week without pay: ${money(m.week)}`) &&
         c.side.includes(`Repair bill: ${money(m.repair)}`), `household ${i + 1}: goal and event numbers`);
@@ -157,7 +164,7 @@ try {
     await tab(page, 'prices');
     eq(await page.$$eval('#view .ecs-prices tbody tr', ns => ns.map(n => n.textContent)), D.WANTS.map(w => w.name + money(w.price) + money(w.price * 0.8)), 'the price sheet lists the wants with their sale prices');
     await tab(page, 'debrief');
-    eq(await page.$$eval('#view .ecs-q > p', ns => ns.map(n => n.textContent)), D.DEBRIEF.map((q, i) => `${i + 1}. ${q}`), 'the debrief has the six questions');
+    eq(await page.$$eval('#view .ecs-q > p', ns => ns.map(n => n.textContent)), D.DEBRIEF.concat([D.CARE_DEBRIEF]).map((q, i) => `${i + 1}. ${q}`), 'the debrief has the six questions and, on today\'s figures, the childcare one');
     await tab(page, 'ledger');
     eq(await page.$$eval('#view .ecs-ledger tbody tr', ns => ns.length), 24, 'the ledger has a row per household');
     eq(await page.$$eval('#view .ecs-ledger td.dealt', ns => ns.filter(n => n.textContent).length), 0, 'in draw mode the event boxes are blank');
@@ -222,6 +229,10 @@ try {
   for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
     for (const mode of ['draw', 'deal']) {
       const page = await open({ width: w, height: h, store: seeded({ n: 32, seed: 3, mode, ledger: { 1: [{ e: 'jobloss', w: 25, s: -400 }] } }) });
+      /* AI-324: no amount on a card splits across two lines (the credit's longer Fixed label once pushed "$3,900" onto two) */
+      const split = await page.$$eval('#view .ecs-costs td', ns => ns.filter(td => { const r = document.createRange(); r.selectNodeContents(td);
+        return new Set(Array.from(r.getClientRects()).filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1; }).map(td => td.textContent));
+      eq(split, [], `${w}x${h} ${mode}: every amount on the cards is on one line`);
       for (const t of TABS) {
         await tab(page, t);
         eq(await layout(page, UNIT[t]), [], `${w}x${h} ${mode}, ${t}: every text line inside its cell and unit, none overlapping`);
@@ -327,12 +338,39 @@ try {
       else eq(cares[i], '', `household ${i + 1} (${a.id}): no children, no childcare note (its line reads $0)`);
     });
     ok(hh.some(h => D.archetype(h.archetype).children === 2), 'the default deal has a household with two children');
+    // AI-324: the Child Tax Credit, on the card, in its record, and nowhere as pay
+    const credits = await page.$$eval('#view .ecs-hh', ns => ns.map(n => { const c = n.querySelector('.ecs-credit'); return c ? c.textContent : ''; }));
+    const recPay = await page.$$eval('#view .ecs-hh', ns => ns.map(n => [n.querySelector('.ecs-record thead th:nth-child(3)').textContent, n.querySelector('.ecs-record tbody td:nth-child(3)').textContent]));
+    hh.forEach((h, i) => {
+      const a = D.archetype(h.archetype), m = E.amounts(a);
+      if (a.children) {
+        eq(credits[i], `Child Tax Credit: $183 a month for each child, paid at tax time (shown monthly here). Childcare still costs you ${money(a.children * 167)} a month.`, `household ${i + 1} (${a.id}): the card explains the credit and what childcare still costs`);
+        eq(recPay[i], ['Pay + credit', money(a.net + a.credit)], `household ${i + 1}: its record's first money column is pay plus the credit`);
+      } else {
+        eq(credits[i], '', `household ${i + 1} (${a.id}): no children, no credit`);
+        eq(recPay[i], ['Pay', money(a.net)], `household ${i + 1}: its record's first money column is pay`);
+      }
+      eq(a.net, D.archetype(h.archetype, 1).net, `household ${i + 1}: take-home pay is the same as before childcare`);
+      ok(m.left < E.amounts(D.archetype(h.archetype, 1)).left || !a.children, `household ${i + 1}: children leave less each month, never more`);
+    });
     await tab(page, 'debrief');
-    eq(await page.$eval('#view .ecs-care-note', n => n.textContent), D.CHILDCARE.note, 'the debrief carries the childcare note');
+    eq(await page.$$eval('#view .ecs-care-note', ns => ns.length), 0, 'the debrief has no separate note on today\'s figures (it would not fit one page)');
+    eq(await page.$eval('#view .ecs-q:last-child > p', n => n.textContent), '7. ' + D.CARE_DEBRIEF, 'its last question names childcare and the credit, with both figures');
+    await tab(page, 'prices');
+    ok((await page.textContent('#view .ecs-prices')).includes('Savings run out too? Then you are short: write the minus anyway and keep playing.'), 'the price sheet says what to do when savings run out');
     await tab(page, 'ledger');
-    ok((await page.textContent('#view .ecs-ledger-sheet > .ecs-note')).includes(D.CHILDCARE.note), 'the ledger note explains childcare');
+    ok((await page.textContent('#view .ecs-ledger-sheet > .ecs-note')).includes(D.CHILDCARE.note + ' Childcare is in Fixed. ' + D.CHILD_CREDIT.note + ' The Pay column is take-home pay plus the credit.'), 'the ledger note explains childcare and the credit');
+    eq(await page.$$eval('#view .ecs-ledger tbody tr', ns => ns.map(r => r.querySelectorAll('td')[1].textContent)), hh.map(h => money(E.income(D.archetype(h.archetype)))), 'the ledger\'s Pay is pay plus any credit');
     await tab(page, 'key');
-    ok((await page.textContent('#view .ecs-key')).includes('Fixed includes childcare. ' + D.CHILDCARE.note), 'the key explains childcare');
+    ok((await page.textContent('#view .ecs-key')).includes('Fixed includes childcare. ' + D.CHILDCARE.note + ' Left over includes the credit. ' + D.CHILD_CREDIT.note), 'the key explains childcare and the credit');
+    eq(await page.$$eval('#view .ecs-keytable thead th', ns => ns.slice(3, 6).map(n => n.textContent)), ['Pay', 'Credit', 'Fixed'], 'the key has a Credit column');
+    eq(await page.$$eval('#view .ecs-keytable tbody tr', ns => ns.map(r => [r.querySelectorAll('td')[2].textContent, r.querySelectorAll('td')[3].textContent])),
+      hh.map(h => { const a = D.archetype(h.archetype); return [money(a.net), money(a.credit)]; }), 'its Pay and Credit are each household\'s');
+    await tab(page, 'helper');
+    await page.fill('#view tr[data-household="1"] input[data-field="s"]', '-5000'); await page.dispatchEvent('#view tr[data-household="1"] input[data-field="s"]', 'change');
+    await settle(page, 30);
+    const r1 = E.run(D.archetype(hh[0].archetype), [{ save: -5000 }])[0];
+    eq(await page.$eval('#view tr[data-household="1"] .ecs-check', n => n.textContent), 'Savings ran out: short by ' + money(-(r1.savingsStart + r1.save)), 'taking out more than is saved says the savings ran out, in words');
     eq(await getLS(page, 'ecs_settings_v1').then(v => v.figures), D.FIGURES, 'a new class stores today\'s figures');
     await page.close();
   }
@@ -342,17 +380,20 @@ try {
     const hh = E.makeHouseholds(12, 1);
     ok(!(await page.$('#figuresBox[hidden]')), 'an old saved class says it is on the old figures');
     eq(await page.$$eval('#view .ecs-costs th', ns => ns.filter(n => n.textContent === 'Childcare').length), 0, 'its cards have no Childcare line');
-    eq(await page.$$eval('#view .ecs-care', ns => ns.length), 0, 'and no childcare note');
+    eq(await page.$$eval('#view .ecs-care, #view .ecs-credit', ns => ns.length), 0, 'and no childcare or credit note');
+    eq(await page.$$eval('#view .ecs-costs th', ns => ns.filter(n => n.textContent === 'Child Tax Credit').length), 0, 'and no Child Tax Credit line');
     const pays = await page.$$eval('#view .ecs-costs tr.pay:first-child td', ns => ns.map(n => n.textContent));
-    eq(pays, hh.map(h => money(D.archetype(h.archetype, 1).net)), 'its cards show the old take-home pay');
-    ok(hh.some(h => D.archetype(h.archetype, 1).net !== D.archetype(h.archetype).net), 'and some of those differ from today\'s');
+    eq(pays, hh.map(h => money(D.archetype(h.archetype, 1).net)), 'its cards show the take-home pay, the same as today\'s');
+    ok(hh.some(h => E.amounts(D.archetype(h.archetype, 1)).left !== E.amounts(D.archetype(h.archetype)).left), 'and some households are left with more than on today\'s figures');
     await tab(page, 'helper');
     const want = E.run(D.archetype(hh[0].archetype, 1), [{ event: 'jobloss', wants: 25, save: -400 }])[0];
     eq(await page.$eval('#view tr[data-household="1"] .ecs-bal', n => n.textContent), money(want.balance), 'its helper works out household 1 on the old figures');
     await tab(page, 'debrief');
     eq(await page.$$eval('#view .ecs-care-note', ns => ns.length), 0, 'its debrief has no childcare note');
+    eq(await page.$$eval('#view .ecs-q', ns => ns.length), 6, 'and the six questions only');
     await tab(page, 'key');
     ok((await page.textContent('#view .ecs-key')).includes('before childcare was added'), 'its key says these are the old figures');
+    eq(await page.$$eval('#view .ecs-keytable thead th', ns => ns.filter(n => n.textContent === 'Credit').length), 0, 'and has no Credit column');
     ok(!('figures' in (await getLS(page, 'ecs_settings_v1'))) || (await getLS(page, 'ecs_settings_v1')).figures === 1, 'it is stored as the old figures');
     const fit = await page.evaluate(() => { const b = document.getElementById('figuresBox').getBoundingClientRect(), p = document.getElementById('figuresBtn').getBoundingClientRect(); return b.width > 0 && p.right <= b.right + 1 && p.bottom <= b.bottom + 1; });
     ok(fit, 'the note and its button sit inside their box');
@@ -361,6 +402,7 @@ try {
     eq((await getLS(page, 'ecs_settings_v1')).figures, D.FIGURES, 'and stores today\'s figures');
     await tab(page, 'households');
     eq(await page.$$eval('#view .ecs-costs th', ns => ns.filter(n => n.textContent === 'Childcare').length), 12, 'and every card now has its Childcare line');
+    eq(await page.$$eval('#view .ecs-costs th', ns => ns.filter(n => n.textContent === 'Child Tax Credit').length), hh.filter(h => D.archetype(h.archetype).children).length, 'and each household with children its credit');
     eq((await getLS(page, 'ecs_settings_v1')).ledger[1][0].s, -400, 'the helper\'s numbers are kept');
     // links: one from an old class keeps the old figures; one with no figures is today's
     const base = await page.evaluate(() => location.origin + location.pathname);

@@ -11,12 +11,15 @@
    plain and varied, every household is numbered and never named, and no figure is a real person's.
 
    THE RULES THE TESTS HOLD (ecs-engine.test.mjs):
-     - every archetype's fixed costs are 70% to 95% of its take-home pay;
+     - every archetype's fixed costs, childcare aside, are 70% to 95% of its take-home pay;
      - housing is a multiple of 25 and food a multiple of 10, so 8% of rent and 10% of food are
        whole dollars, and every net pay is a multiple of 100, so a quarter of it is too;
-     - every household can finish all four months with the worst four events it could draw, in any
-       order, by taking money out of savings (the 600 it starts with is what makes that possible);
-     - every goal is reachable with no events and a 25-dollar want each month.
+     - a household without children can finish all four months with the worst four events it could
+       draw, in any order, by taking money out of savings (the 600 it starts with is what makes that
+       possible), and its goal is reachable with no events and a 25-dollar want each month;
+     - a household with children pays more for childcare than the Child Tax Credit gives back, so
+       having children costs it money every month; some of its draws run its savings out (the test
+       pins how many), and every one of its goals is reachable on a good enough draw.
 */
 (function (root) {
   'use strict';
@@ -32,61 +35,74 @@
     health: 'Health plan', phone: 'Phone', childcare: 'Childcare'
   };
 
-  /* CHILDCARE (AI-318, Devon 2026-12-12). A household with children pays for after-school care: the
-     children are school age, so this is a before- and after-school programme in term time, about $350 a
-     month for each child when the year is averaged out (summer camp is not in it; the teacher's goal is
-     a fortnight of it). A household without children pays none; in a two-adult household with
-     children both adults work. Adding it would have pushed several households past their pay, so each
-     household with children takes home more than it did before (`before`): its childcare, and for the
-     teacher and the electrician a little more, since a week without pay (a quarter of pay) grows with
-     pay. Each is about as tight as it was (ecs-engine.test.mjs prints the worst draw for both sets).
+  /* CHILDCARE (AI-318, Devon 2026-12-12; AI-324). A household with children pays for after-school
+     care: the children are school age, so this is a before- and after-school programme in term time,
+     about $350 a month for each child when the year is averaged out (summer camp is not in it; the
+     teacher's goal is a fortnight of it). A household without children pays none; in a two-adult
+     household with children both adults work.
+
+     THE CHILD TAX CREDIT (AI-324). Pay is the same as it was before childcare: AI-318 had raised the
+     pay of every household with children by at least its childcare, which made childcare cost those
+     families nothing, and nothing a student saw said why. What helps instead is real and labelled:
+     the federal Child Tax Credit, about $2,200 a year for each child under 17, which a family gets
+     when it files its taxes; the game shows it as $183 a month (2,200 / 12, rounded down) on its own
+     line, so a child still costs $350 - $183 = $167 a month in childcare. It is not pay: a week
+     without pay is a quarter of take-home pay only. The household is therefore much tighter than one
+     without children, and on some draws its savings run out; ecs-engine.test.mjs prints how many, and
+     the debrief asks about it.
 
      FIGURES. A class saved before childcare (a saved setup or a link with no `figures`) keeps the old
-     numbers: archetype(id, 1) gives the household as it was, with no childcare and its old pay, so the
-     cards already printed and the key still agree. archetype(id) is today's figures (FIGURES = 2). */
+     numbers: archetype(id, 1) gives the household as it was, with no childcare and no credit, so the
+     cards already printed and the key still agree. archetype(id) is today's figures (FIGURES = 2).
+     Take-home pay is the same in both. */
   var FIGURES = 2;
   var CHILDCARE = {
     perChild: 350,
     note: 'Childcare is before- and after-school care for each school-age child: about $350 a month for each child, averaged over 12 months (summer camp is not in it). Households without children pay none.'
   };
+  var CHILD_CREDIT = {
+    perChild: 183,
+    label: 'Child Tax Credit',
+    note: 'The Child Tax Credit is about $2,200 a year for each child under 17. A family gets it when it files its taxes, as a smaller tax bill or a bigger refund; here it is shown as $183 a month. It is not part of a paycheck, so a week without pay does not change it. After it, childcare still costs about $167 a month for each child.'
+  };
 
   /* Twelve households. `car` decides the repair card (300 with a car, 60 without). `target` is how
      much the goal adds to savings; the card says "end month 4 with START_SAVINGS + target". */
   var ARCHETYPES = [
-    { id: 'retail', job: 'Retail sales associate', household: '1 adult', net: 2100, children: 0, car: false,
+    { id: 'retail', job: 'Retail sales associate', household: '1 adult', net: 2100, children: 0, credit: 0, car: false,
       costs: { housing: 950, food: 330, transport: 95, utilities: 130, health: 120, phone: 65, childcare: 0 },
       goal: 'a laptop for evening classes', target: 400 },
-    { id: 'nursing', job: 'Nursing assistant', household: '1 adult, 1 child', net: 3000, before: 2600, children: 1, car: true,
+    { id: 'nursing', job: 'Nursing assistant', household: '1 adult, 1 child', net: 2600, children: 1, credit: 183, car: true,
       costs: { housing: 1100, food: 520, transport: 280, utilities: 170, health: 160, phone: 80, childcare: 350 },
       goal: 'a season of youth soccer for the child', target: 300 },
-    { id: 'delivery', job: 'Delivery driver', household: '1 adult', net: 2400, children: 0, car: true,
+    { id: 'delivery', job: 'Delivery driver', household: '1 adult', net: 2400, children: 0, credit: 0, car: true,
       costs: { housing: 1000, food: 360, transport: 340, utilities: 140, health: 130, phone: 70, childcare: 0 },
       goal: 'new tires before winter', target: 400 },
-    { id: 'teacher', job: 'Elementary teacher', household: '1 adult, 2 children', net: 4300, before: 3400, children: 2, car: true,
+    { id: 'teacher', job: 'Elementary teacher', household: '1 adult, 2 children', net: 3400, children: 2, credit: 366, car: true,
       costs: { housing: 1350, food: 780, transport: 300, utilities: 220, health: 220, phone: 90, childcare: 700 },
       goal: 'two weeks of summer day camp for one child', target: 500 },
-    { id: 'electrician', job: 'Electrician', household: '2 adults, 2 children', net: 4900, before: 3900, children: 2, car: true,
+    { id: 'electrician', job: 'Electrician', household: '2 adults, 2 children', net: 3900, children: 2, credit: 366, car: true,
       costs: { housing: 1500, food: 940, transport: 360, utilities: 260, health: 290, phone: 110, childcare: 700 },
       goal: 'a family weekend away', target: 500 },
-    { id: 'tester', job: 'Software tester', household: '2 adults, 1 child', net: 4600, before: 4200, children: 1, car: true,
+    { id: 'tester', job: 'Software tester', household: '2 adults, 1 child', net: 4200, children: 1, credit: 183, car: true,
       costs: { housing: 1800, food: 780, transport: 320, utilities: 230, health: 290, phone: 110, childcare: 350 },
       goal: 'the security deposit on a bigger apartment', target: 1500 },
-    { id: 'cook', job: 'Restaurant cook', household: '1 adult, 1 child', net: 2700, before: 2300, children: 1, car: false,
+    { id: 'cook', job: 'Restaurant cook', household: '1 adult, 1 child', net: 2300, children: 1, credit: 183, car: false,
       costs: { housing: 1050, food: 520, transport: 95, utilities: 160, health: 150, phone: 65, childcare: 350 },
       goal: 'a birthday party and a bike for the child', target: 250 },
-    { id: 'busdriver', job: 'Bus driver', household: '1 adult, 1 child', net: 3300, before: 2900, children: 1, car: true,
+    { id: 'busdriver', job: 'Bus driver', household: '1 adult, 1 child', net: 2900, children: 1, credit: 183, car: true,
       costs: { housing: 1150, food: 520, transport: 260, utilities: 210, health: 180, phone: 90, childcare: 350 },
       goal: 'a family trip', target: 600 },
-    { id: 'office', job: 'Office manager', household: '2 adults', net: 3300, children: 0, car: true,
+    { id: 'office', job: 'Office manager', household: '2 adults', net: 3300, children: 0, credit: 0, car: true,
       costs: { housing: 1300, food: 620, transport: 330, utilities: 200, health: 240, phone: 110, childcare: 0 },
       goal: 'a community college class for the other adult', target: 700 },
-    { id: 'designer', job: 'Freelance designer (average month)', household: '1 adult', net: 2800, children: 0, car: false,
+    { id: 'designer', job: 'Freelance designer (average month)', household: '1 adult', net: 2800, children: 0, credit: 0, car: false,
       costs: { housing: 1150, food: 380, transport: 110, utilities: 180, health: 310, phone: 85, childcare: 0 },
       goal: 'a new computer for work', target: 1000 },
-    { id: 'student', job: 'Part-time student worker', household: '1 adult, shares an apartment', net: 1400, children: 0, car: false,
+    { id: 'student', job: 'Part-time student worker', household: '1 adult, shares an apartment', net: 1400, children: 0, credit: 0, car: false,
       costs: { housing: 600, food: 260, transport: 60, utilities: 70, health: 60, phone: 45, childcare: 0 },
       goal: 'next term’s textbooks', target: 250 },
-    { id: 'farm', job: 'Farm manager', household: '2 adults, 1 child', net: 3400, before: 3000, children: 1, car: true,
+    { id: 'farm', job: 'Farm manager', household: '2 adults, 1 child', net: 3000, children: 1, credit: 183, car: true,
       costs: { housing: 950, food: 720, transport: 420, utilities: 260, health: 260, phone: 100, childcare: 350 },
       goal: 'a new washing machine', target: 400 }
   ];
@@ -172,9 +188,12 @@
     'What would you tell the household next door before they start their four months?'
   ];
 
+  /* Asked on the debrief only on today's figures (AI-324): what childcare, net of the credit, did. */
+  var CARE_DEBRIEF = 'Households with children paid $350 a month for each child’s childcare and got $183 a month from the Child Tax Credit. How did that change their four months? If a household’s savings ran out, what could it do, and what could have helped?';
+
   /* How a month runs, for the price sheet and the key. */
   var STEPS = [
-    'Write what is left from last month, then add your take-home pay.',
+    'Write what is left from last month, then add your take-home pay (and your Child Tax Credit, if your card has one).',
     'Pay your fixed costs (and $40 more if you buy the extra coverage plan this month).',
     'Draw one event card and do what it says. If last month’s card was Rent goes up, pay its 8% again.',
     'Choose any wants from the price sheet and pay for them.',
@@ -185,10 +204,11 @@
   var api = {
     START_SAVINGS: START_SAVINGS, INTEREST_PCT: INTEREST_PCT, INSURANCE: INSURANCE, MONTHS: MONTHS,
     COST_KEYS: COST_KEYS, COST_LABELS: COST_LABELS,
-    ARCHETYPES: ARCHETYPES, EVENTS: EVENTS, WANTS: WANTS, DEBRIEF: DEBRIEF, STEPS: STEPS,
+    ARCHETYPES: ARCHETYPES, EVENTS: EVENTS, WANTS: WANTS, DEBRIEF: DEBRIEF, CARE_DEBRIEF: CARE_DEBRIEF, STEPS: STEPS,
     BASIS: 'Rough United States figures for 2026, in whole dollars a month, rounded for easy arithmetic. Made up for a game: no real person, family or business. Savings interest of 2% a month is much higher than a real bank pays, so you can see it grow.',
-    FIGURES: FIGURES, CHILDCARE: CHILDCARE,
-    /* figures: 1 is the household as it was before childcare (old saved classes); anything else is today's. */
+    FIGURES: FIGURES, CHILDCARE: CHILDCARE, CHILD_CREDIT: CHILD_CREDIT,
+    /* figures: 1 is the household as it was before childcare (old saved classes): no childcare and no
+       Child Tax Credit, the same take-home pay. Anything else is today's. */
     archetype: function (id, figures) {
       var a = null;
       for (var i = 0; i < ARCHETYPES.length; i++) if (ARCHETYPES[i].id === id) a = ARCHETYPES[i];
@@ -196,7 +216,7 @@
       var old = {}; Object.keys(a).forEach(function (k) { old[k] = a[k]; });
       old.costs = {}; Object.keys(a.costs).forEach(function (k) { old.costs[k] = a.costs[k]; });
       old.costs.childcare = 0;
-      if (a.before) old.net = a.before;
+      old.credit = 0;
       return old;
     },
     event: function (id) { for (var i = 0; i < EVENTS.length; i++) if (EVENTS[i].id === id) return EVENTS[i]; return null; },
