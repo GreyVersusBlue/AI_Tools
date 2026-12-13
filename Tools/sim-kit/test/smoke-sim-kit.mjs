@@ -197,6 +197,17 @@ try {
   ok(/depends on the length/.test(await liveText()), 'the answer is announced: ' + await liveText());
   eq(await page.evaluate(() => window.gate.history()), [{ prompt: 'mass', chosen: 'faster', answer: 'same', correct: false }], 'the history holds the one question, in memory');
   await page.click('.sim-predict [data-sim-part="close"]');
+  /* at 1024 by 768 the column is under the stage: a question asked comes on screen by itself, Reveal included */
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await settle(page, 150);
+  await page.click('#ask');
+  await settle(page, 150);
+  ok(await page.evaluate(() => { const b = document.querySelector('.sim-predict [data-sim-part="reveal"]').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }), '1024x768: the question asked under the stage scrolls on screen, its Reveal button in view');
+  await page.click('.sim-predict [data-sim-part="close"]');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await settle(page, 150);
 
   /* ── the snapshot ── */
   const shot = await page.evaluate(async () => {

@@ -1517,6 +1517,12 @@
       veil();
       paint();
       root.hidden = false;
+      /* Below 1100 px wide the column is under the stage (sim-kit.css), so a question asked there can open below the
+         window: bring it on screen, only as far as it needs (AI-316). A question already in view does not move. */
+      var at = root.getBoundingClientRect ? root.getBoundingClientRect() : null;
+      if (at && typeof root.scrollIntoView === 'function' && (at.bottom > (global.innerHeight || 0) || at.top < 0)) {
+        root.scrollIntoView({ block: 'nearest' });
+      }
       if (typeof o.onShow === 'function') o.onShow(p);
       say('Prediction: ' + String(p.question));
       return p;
