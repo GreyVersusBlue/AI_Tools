@@ -134,7 +134,9 @@ const PLACE_ALL = `(function (leave) {
 try {
   // ---- the three sorts -----------------------------------------------------------
   {
-    const page = await open();
+    // A tall window, so the whole deal of 8 always fits whatever cards are dealt and whatever fonts the runner has
+    // (AI-317's adaptive deal drops to 6 on a 1400x1000 page when a long deal runs past the window; that is tested on its own below).
+    const page = await open({ height: 1600 });
     eq(await stored(page), [], 'a visit stores nothing');
     eq(await page.getAttribute('#tab-theme', 'aria-pressed'), 'true', 'the first sort is the first tab');
     for (const k of B.ORDER) {
