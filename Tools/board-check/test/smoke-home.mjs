@@ -27,7 +27,7 @@
 // Screenshot: the home page at 1920 x 1080 with "jeopardy" typed in the filter, for the AI-92 record.
 // G03 part 2 (AI-186), "By subject" / "I need to…" (gvb-home-view):
 // 16. The page opens on By subject (the list shown, the task cards hidden), with no stored view.
-// 17. I need to… shows the seven task cards and hides the tag bar, the table head and the list; the
+// 17. I need to… shows the eight task cards and hides the tag bar, the table head and the list; the
 //     choice is stored as 'tasks' and survives a reload; By subject brings the list back.
 // 18. Every task link's href and name are its row's (read from index-rows.json), 4-6 links a card.
 // 19. Typing in #filter shows the filtered subject list; clearing it brings the cards back. A tag
@@ -284,12 +284,12 @@ try {
     // 17
     await vp.click('#viewTasks'); await settle(vp, 200);
     s = await state();
-    check(s.tasks && s.cards === 7 && !s.rows && !s.head && !s.listbar && s.tasksPressed === 'true' && s.subjectPressed === 'false',
-      `I need to… shows seven cards and hides the tag bar, table head and list (got ${JSON.stringify(s)})`);
+    check(s.tasks && s.cards === 8 && !s.rows && !s.head && !s.listbar && s.tasksPressed === 'true' && s.subjectPressed === 'false',
+      `I need to… shows eight cards and hides the tag bar, table head and list (got ${JSON.stringify(s)})`);
     check(s.stored === '"tasks"', `the choice is stored (got ${s.stored})`);
     await go();
     s = await state();
-    check(s.tasks && s.cards === 7 && !s.rows, `a reload keeps the task view (got ${JSON.stringify(s)})`);
+    check(s.tasks && s.cards === 8 && !s.rows, `a reload keeps the task view (got ${JSON.stringify(s)})`);
     // 18
     const links = await vp.evaluate(() => [...document.querySelectorAll('#tasks article')].map(a => ({
       id: a.getAttribute('data-task'),
@@ -332,7 +332,7 @@ try {
     check(s.stored === '"tasks"', `typing does not change the stored view (got ${s.stored})`);
     await vp.fill('#filter', ''); await settle(vp, 250);
     s = await state();
-    check(s.tasks && s.cards === 7 && !s.rows, `clearing the filter brings the cards back (got ${JSON.stringify(s)})`);
+    check(s.tasks && s.cards === 8 && !s.rows, `clearing the filter brings the cards back (got ${JSON.stringify(s)})`);
     await vp.click('#viewSubject'); await settle(vp, 200);
     s = await state();
     check(!s.tasks && s.rows && s.head && s.listbar && s.stored === '"subject"', `By subject brings the list back and is stored (got ${JSON.stringify(s)})`);
@@ -350,12 +350,12 @@ try {
     await vp.click('#viewTasks'); await settle(vp, 200);
     s = await state();
     const after = await vp.evaluate(() => [...document.querySelectorAll('#tagChips .tagchip[aria-pressed="true"]')].length);
-    check(tagged > 0 && s.tasks && s.cards === 7 && after === 0, `I need to… with a tag picked clears the tag and shows the cards (${tagged} rows tagged; got ${JSON.stringify(s)}, ${after} chips on)`);
+    check(tagged > 0 && s.tasks && s.cards === 8 && after === 0, `I need to… with a tag picked clears the tag and shows the cards (${tagged} rows tagged; got ${JSON.stringify(s)}, ${after} chips on)`);
     // 20
     await vp.click('#viewSubject'); await settle(vp, 150);
     await vp.focus('#viewTasks'); await vp.keyboard.press('Enter'); await settle(vp, 200);
     s = await state();
-    check(s.tasks && s.cards === 7, 'Enter on I need to… switches the view');
+    check(s.tasks && s.cards === 8, 'Enter on I need to… switches the view');
     await vp.keyboard.press('Shift+Tab'); await vp.keyboard.press('Space'); await settle(vp, 200);
     s = await state();
     check(!s.tasks && s.rows, 'Shift+Tab then Space on By subject switches back');

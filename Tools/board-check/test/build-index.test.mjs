@@ -133,7 +133,7 @@ ok(html.indexOf('<template id="row-parts">') > html.lastIndexOf('    </details>\
 const perRow = rows.reduce((n, r) => n + Buffer.byteLength(renderRow(r)), 0) / rows.length;
 ok(perRow < 1200, 'a row is under 1,200 bytes on average (1,936 before AI-161; now ' + Math.round(perRow) + ')');
 // G03 (AI-183, part 1): the "I need to…" task cards come from the data's `tasks`; names and hrefs come from the rows
-ok(Array.isArray(data.tasks) && data.tasks.length === 7, 'seven tasks (' + (data.tasks || []).length + ')');
+ok(Array.isArray(data.tasks) && data.tasks.length === 8, 'eight tasks (' + (data.tasks || []).length + ')');
 ok(html.split(TASKS_START).length === 2 && html.split(TASKS_END).length === 2, 'index.html has one tasks start and one end marker');
 const tasksBlock = html.slice(html.indexOf(TASKS_START), html.indexOf(TASKS_END));
 ok(tasksBlock.includes(renderTasks(data)), 'index.html carries the render of the tasks');

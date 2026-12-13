@@ -1009,7 +1009,7 @@ Ms. Foyle may assist with the ESOL student in this class"></textarea>
     if (e.key === null || (window.SchoolDay && e.key === SchoolDay.KEY)) renderCalendarInfo();
   });
 
-  el('planDate').valueAsDate = new Date();
+  el('planDate').value = todayISO();
   el('planDate').addEventListener('change', renderDayTabs);
   el('numDays').addEventListener('input', renderDayTabs);
   renderDayTabs();
