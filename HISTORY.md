@@ -9,6 +9,20 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-331 (selector line code): 087 frames the projector tools 092-149 and the home page gains "Teach reading and writing" (wishlist WF04 + WE21 + WH24, v871)
+
+**Where it stood, confirmed.** `FRAME_TOOLS` held 19 rows, last 110; `core.test.mjs` pinned that id list; `smoke-frame.mjs` required each row
+precached, not open-once, title <= 40. The spec's one prediction that held only in part: 115 *is* precached but has an `OPEN_ONCE` entry
+keyed by its own page (for its map JSON), and the old test `!onceText.includes('"Tools/115-...html"')` matched that map key, so 115 could
+not have passed. 092, 096 and 115 were not on the WF04 list (WE21 names 092, WH24 names 096 and 115) and are added with it.
+**Built, in three commits.** Part 1: the 16 sims (106, 114, 126-128, 139-149). Part 2: the other 17 (111-113, 118, 120-122, 125, 129-133, 135-138).
+Part 3: 092, 096 and 115 (so 55 rows), the `teach-reading` home task (130, 133, 135, 136, 111, 120, each with a `why`; 8 tasks now) and the
+`smoke-frame.mjs` fix: a page is open-once when it is a *member* of an `OPEN_ONCE` list, the map keys are stripped first. `sw.js` is
+unchanged apart from `CACHE_VERSION`. Left out on purpose, as the spec says: 108, 109, 119, 123, 124, 134 (not projector tools) and 116, 117
+(open-once heavy pages). Every row has a `CLICK` line; the loop frames each page, checks its heading, one click, no console error and axe clean.
+**Decision (Devon, "go with the defaults"):** the home task is `teach-reading`, titled "Teach reading and writing", placed before "Grade and report".
+**Not verified:** the frame list on a real projector; the second-model check covered the six `why` lines against the pages' controls.
+
 ## AI-330 (selector line code): 044 opens on the local date, not the UTC date (wishlist WF03, v870)
 
 **Where it stood, confirmed.** `Tools/044-Sub Plan Builder.html:1012` filled `#planDate` with `valueAsDate = new Date()`, the UTC date, so
