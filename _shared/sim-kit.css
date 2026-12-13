@@ -378,7 +378,10 @@ fieldset.sim-controls,
    780px (where 28px text draws at 24.3px), and never wider than the window.
    In fullscreen too: the stage is 780px wide at 1024 by 768 and the top of
    the column shows under it (#simApp scrolls for the rest). A page that sizes
-   its own stage (a caption under the picture) keeps its rule: it comes later. */
+   its own stage (a caption under the picture) keeps its rule: it comes later.
+   None of these rules can know how tall the header and toolbar really are, so
+   SimKit.mountStage caps the stage's width when its bottom is past the
+   window's (AI-327). */
 @media (max-width: 1099px) {
   .sim-app { grid-template-columns: minmax(0, 1fr); }
   .sim-stage,

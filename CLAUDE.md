@@ -736,7 +736,8 @@ files must be added there too.
   drags through `SimKit.drag` (an `<svg>` holding handles is `role="group"`, never `"img"`), builds its sliders with
   `SimKit.controls`, runs on `SimKit.loop` (never its own `requestAnimationFrame`; a hidden tab pauses it and coming back does
   not resume it), speaks through one `SimKit.announcer` (on pause, step, preset and reveal, never per frame), takes its keys
-  from `SimKit.mountStage` (`stage.js` loaded first), saves a picture with `SimKit.snapshot` (on `ChartSvg.toPngBlob`; do not
+  from `SimKit.mountStage` (`stage.js` loaded first; since v868 it also caps the stage's width so its bottom stays on
+  screen, whatever wraps above it: `npm run test:sims-fit` holds every sim page at 1024x768 and 1280x720), saves a picture with `SimKit.snapshot` (on `ChartSvg.toPngBlob`; do not
   write a rasterizer), shares its setup through `SimKit.state` (`?sim=`, on `share.js`; a `validate()` that clamps every field
   is required, and **a sim writes no localStorage**), plots with `SimKit.recorder` and `SimKit.plot` (three series at most),
   and prints `SimKit.observationSheet` through `SimKit.mountPrint` (the print kit; `#printArea.pk-paper` a direct child of

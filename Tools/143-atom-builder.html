@@ -68,6 +68,10 @@
   .app-header { margin-bottom: 0.6rem; }
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
+  /* the presets list is as wide as its longest name, "Carbon-14 (two more neutrons, still carbon)": in DejaVu Sans
+     that put Print worksheet on a second toolbar row at 1280x720, and the stage under it had to give up width to
+     stay on screen (28 px text drew at 23.8 px). The list still opens at full width, and after a pick it says Choose… again, so no name is ever shown cut. */
+  #preset { max-width: 20rem; }
 
   /* the picture's own colours, scoped to the picture and the legend (no new :root tokens). Each family has
      a fill and a hatching, so a family is never told by colour alone. */

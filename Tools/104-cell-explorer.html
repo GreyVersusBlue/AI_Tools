@@ -137,6 +137,9 @@
   .ce-tag circle { fill: var(--card); stroke: var(--accent); stroke-width: 3; }
   #svg .ce-tag text { font-weight: 700; font-size: 20px; }
 
+  /* the readouts' sentences take a line of their own and wrap: "This cell shows 9 of the parts." is 342 px in
+     DejaVu Sans, wider than the 320 px column, and scrolled the page sideways */
+  #side .sim-readout > dd { flex-basis: 100%; white-space: normal; }
   .ce-caption { margin: 0; padding: 0.5rem 1rem 0.7rem; border-top: 1px solid var(--line); font-size: 1.05rem; color: var(--muted); }
 
   /* the card */

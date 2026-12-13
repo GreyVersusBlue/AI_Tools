@@ -9,6 +9,50 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-327 (selector line code): every sim's stage ends on screen at 1024x768 and 1280x720, in both fonts (the AI-316 verifier's regression, MASTER-LIST ML-85, 2026-12-13, `CACHE_VERSION` v868, one above local main's v867; no decision numbers)
+
+**Where it stood, confirmed before building.** Measured on local main (51ee0cb5), stage bottom against the window,
+every page with a `sim-app`: at 1024x768 095 796, 102 786, 104 780, 106 786, 127 806 (the verifier's numbers, to the
+pixel); and more than the verifier listed. At 1280x720 095 776, 102 738, 104 732, 106 738 and 126 743 already ran
+off before AI-316 (their CSS guesses the header in rem and leaves out the caption's real height); under DejaVu Sans
+114 and 128 (802 at 1024), 127 (746 at 1280) and 143 (731 at 1280, the verifier's 11 px) too, and 104 scrolled
+sideways by 2 px at every width (a readout sentence, "This cell shows 9 of the parts.", 342 px in a 320 px column).
+The verifier's DejaVu+Liberation conf measured the same as DejaVu alone. The empty AI-315 heading was there, above
+AI-324.
+
+**What changed.** `SimKit.mountStage` now fits the stage (`fitStage`, with the pure `SimKit.fitWidth`): when the
+stage's bottom is past the window's it sets the stage's `max-width` to what puts it on screen, the picture keeping its
+aspect and anything under it (a caption, a time bar) its height, never under 480 px; again on resize, fullscreen, font
+load, and when the stage or the body changes size (095's caption is a different length at every step). `max-width`,
+so each page's own width rule still decides everything short of that. Two things it leaves out of the height, each
+because a suite holds the picture's size with it showing: a `.sim-plot` hidden when the stage was mounted (144's
+energy plot, turned on by the teacher, which the room scrolls to; 114's plot, shown from the start, is held), and a
+share link's `.share-note` above the stage (146's 24 px stage text with the note). `fit: false` opts out; no page
+does. 104's readout values wrap on their own line. 143's preset menu is capped at 20rem, so its toolbar stays one row
+at 1280x720 in DejaVu and the stage keeps 782 px (the fit alone made it fit at 766, 28 px text at 23.8, which 143's
+own suite fails); the menu resets to "Choose…" after a pick, so no name is ever shown cut.
+
+**Measured after** (stage width at 1024x768 / 1280x720, default fonts): 095 656/542, 102 827/755, 104 728/656, 106
+827/755, 126 782/748, 127 749/734; the kit's own sims unchanged (782/782, 141/143/146 end at 768/766 at 1024). In
+DejaVu every page ends at or above 768 and 720; 143 at 1280 is 782 wide.
+
+**Tests.** `npm run test:sims-fit` (new, `Tools/sim-kit/test/smoke-sims-fit.mjs`, port 9510): every page with a
+`sim-app`, found by reading `Tools/`, at 1024x768 and 1280x720 ends on screen and does not scroll sideways, nor at
+1920x1080 or 360 wide; 095 stepped through its cycle stays on screen; 095, 127 and 143 in fullscreen at 1024x768;
+the kit's sims as wide at 1024 as at 1280. On local main's code it fails 11 times in default fonts and 16 in DejaVu;
+now 213/213 in both. `sim-kit.test.mjs` has five `fitWidth` cases and three mutants. The 38 suites that open a sim
+page or the kit (handoffs included) pass in both fonts, preview-adopters and axe for 095, 104, 127, 143.
+
+**Cost, not hidden.** The pages with a caption under the picture are smaller at 1280x720 than before (095 626 -> 542
+px wide, its smallest stage text 12.5 -> 10.8 px; 102 and 106 782 -> 755; 104 674 -> 656; 126 782 -> 748): they
+were running past the bottom, and now the caption is on screen. BACKLOG's "stage text under 24 px" line has the new
+figures. **Not done:** 127's "Not to scale" line sits outside its SVG's box as before (the verifier's measure counted it
+before and after; not looked into). Fullscreen was checked at 1024x768 only. 360 px wide: no sideways scroll, but a
+phone scrolls down to the stage, as before. Nothing printed.
+
+**HISTORY.** The empty "AI-315 … v860, one above local main's v859" heading AI-316's merge left above the AI-324 entry
+is deleted; the real AI-315 entry (v858) is untouched.
+
 ## AI-325 (selector line code): 116's full-screen map never shrinks because of the notes; the controls are one row at 1024 (the AI-322 verifier's FAIL, MASTER-LIST ML-85, 2026-12-13, `CACHE_VERSION` v867, built as v866 and moved above AI-316's v866 at the merge; no decision numbers)
 
 **Where it stood, confirmed before fixing.** AI-322 drew the notes (crossings with no clear place for their tags) *inside the
@@ -78,8 +122,6 @@ tile, as before). 145: every stage text 24 px at every size (ticks had a 16 px f
 **Not done.** The older sims' text is under 24 px at 1280x720 and now at 1024 the same: 139 17.3, 095 12.5, 102 15.6, 103 9.8,
 104 14.9, 106 15.6, 114 14.9, 126 17.3, 127 17.1 (BACKLOG 139 lists them; each picture needs laying out again). 144 at
 1024x768 fullscreen keeps the plot under the picture (70 px of graph). Nothing printed on paper; the snapshot PNGs were not looked at by eye, only their copies' computed paint-order.
-
-## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
 
 ## AI-324 (selector line code): 134 childcare is a real net cost — pay restored, the Child Tax Credit shown (AI-318 verifier finding, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v865, built as v864 and moved above AI-322's v864 at the merge; no decision numbers)
 
