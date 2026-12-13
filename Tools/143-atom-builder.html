@@ -488,11 +488,11 @@
       el('rect', { x: r2(x), y: r2(y), width: TW, height: TH, rx: 4, 'class': 'ab-tile-bg', style: 'fill:' + fillOf(e.family) }, g);
       el('rect', { x: r2(x), y: r2(y), width: TW, height: TH, rx: 4, 'class': 'ab-tile-hatch', fill: 'url(#abp-' + e.family + ')' }, g);
       var halo = 'stroke:' + fillOf(e.family);
-      el('text', { x: r2(x + 3), y: r2(y + 17), 'class': 'ab-tz', style: halo }, g, String(e.z));
-      /* a symbol with a tail under the line (Mg) sits 3 higher and its mass 3 lower, so the tail clears the mass */
-      var tail = /[gjpqy]/.test(e.symbol) ? 3 : 0;
-      squeezeText(el('text', { x: r2(x + TW / 2), y: r2(y + 41 - tail), 'text-anchor': 'middle', 'class': 'ab-tsym', style: halo }, g, e.symbol), TW - 4, 24);
-      squeezeText(el('text', { x: r2(x + TW / 2), y: r2(y + 58 + tail), 'text-anchor': 'middle', 'class': 'ab-tmass', style: halo }, g, e.mass.toFixed(1)), TW - 4, 18);
+      el('text', { x: r2(x + 3), y: r2(y + 16), 'class': 'ab-tz', style: halo }, g, String(e.z));
+      /* a symbol with a tail under the line (Mg) sits 2 higher and its mass 4 lower, so the tail clears the mass */
+      var tail = /[gjpqy]/.test(e.symbol);
+      squeezeText(el('text', { x: r2(x + TW / 2), y: r2(y + 41 - (tail ? 2 : 0)), 'text-anchor': 'middle', 'class': 'ab-tsym', style: halo }, g, e.symbol), TW - 4, 24);
+      squeezeText(el('text', { x: r2(x + TW / 2), y: r2(y + 58 + (tail ? 4 : 0)), 'text-anchor': 'middle', 'class': 'ab-tmass', style: halo }, g, e.mass.toFixed(1)), TW - 4, 18);
       el('rect', { x: r2(x + 2.5), y: r2(y + 2.5), width: TW - 5, height: TH - 5, rx: 3, 'class': 'ab-tile-ring', 'data-ring': e.z, visibility: 'hidden' }, g);
       el('rect', { x: r2(x - 1), y: r2(y - 1), width: TW + 2, height: TH + 2, rx: 5, 'class': 'ab-tile-focus' }, g);
       g.addEventListener('click', function () { pickElement(e.z); });
