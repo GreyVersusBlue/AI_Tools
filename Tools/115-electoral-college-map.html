@@ -57,7 +57,11 @@
   .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; margin-bottom: 0.7rem; }
   .toolbar label { font-weight: 600; }
   .toolbar select { padding: 0.35rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
-  .ecm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem; align-items: start; }
+  /* AI-317: the map on the left, everything a teacher reaches for beside it (the candidates, the small-and-split strip,
+     the class mock election), so none of it waits below the fold at 1920x1080. Under 900px the column stacks below. */
+  .ecm-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(21rem, 28vw, 31rem); gap: 1rem; align-items: start; }
+  .ecm-main, .ecm-side { min-width: 0; }
+  .ecm-side { display: flex; flex-direction: column; gap: 0.7rem; }
   @media (max-width: 900px) { .ecm-layout { grid-template-columns: 1fr; } }
   .ecm-panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; }
   .ecm-panel h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
@@ -101,7 +105,7 @@
   .ecm-loading { padding: 3rem 1rem; text-align: center; color: var(--muted); }
 
   /* the small-and-split strip and the every-state list */
-  .ecm-strip { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+  .ecm-strip { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .ecm-strip h2 { width: 100%; font-size: 1rem; margin: 0.2rem 0 0; }
   .ecm-chip { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; min-width: 64px; padding: 0.2rem 0.55rem;
     border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; font-weight: 600; }
@@ -123,16 +127,18 @@
   .ecm-check { display: flex; gap: 0.45rem; align-items: center; margin: 0.4rem 0; }
 
   /* the mock election */
-  .ecm-mock { margin-top: 1rem; }
   .ecm-mock-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 0.6rem; }
-  .ecm-mock-wrap { max-height: 28rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
-  table.ecm-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  .ecm-table th, .ecm-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
+  .ecm-mock-wrap { max-height: min(28rem, 42vh); overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table.ecm-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+  .ecm-table th, .ecm-table td { padding: 0.3rem 0.3rem; border-bottom: 1px solid var(--line); text-align: left; }
   .ecm-table thead th { position: sticky; top: 0; background: var(--card-2); z-index: 1; }
   .ecm-table td.num, .ecm-table th.num { text-align: right; }
-  .ecm-table input { width: 5.5rem; padding: 0.25rem 0.35rem; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--card); color: var(--ink); }
+  .ecm-table input { width: 100%; min-width: 2.4rem; max-width: 4.4rem; box-sizing: border-box; padding: 0.25rem 0.35rem; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--card); color: var(--ink); }
   .ecm-table tr.tie td, .ecm-table tr.tie th { background: var(--err-bg); }
   .ecm-table .res.tie { color: var(--err); font-weight: 600; }
+  .ecm-table th { overflow-wrap: anywhere; }
+  .ecm-table .res { display: block; font-weight: 400; font-size: 0.85rem; }
+  .ecm-table .res:empty { display: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
@@ -164,7 +170,7 @@
   </div>
 
   <div class="ecm-layout">
-    <div>
+    <div class="ecm-main">
       <section class="ecm-tally" aria-labelledby="tallyHead">
         <h2 id="tallyHead" class="sr-only">The tally</h2>
         <div class="ecm-nums">
@@ -201,46 +207,51 @@
         <p class="ecm-loading" id="mapLoading">Drawing the map…</p>
         <p class="ecm-mapnote">Alaska and Hawaii are drawn in boxes at the bottom left, not to the same scale. Territories cast no electoral votes and are not drawn.</p>
       </div>
-
-      <section class="ecm-strip" id="strip" aria-labelledby="stripHead">
-        <h2 id="stripHead">Small and split: tap these instead of the map</h2>
-      </section>
-      <p class="ecm-muted">Maine and Nebraska give 2 votes to the statewide winner and 1 to the winner of each congressional district.</p>
-
-      <details class="ecm-all">
-        <summary>Every state as a button</summary>
-        <div class="ecm-strip" id="allUnits"></div>
-      </details>
     </div>
 
-    <aside class="ecm-panel" aria-labelledby="candHead">
-      <h2 id="candHead">Candidates</h2>
-      <div class="ecm-cand"><span class="sw" data-side="A"></span><input id="nameA" maxlength="40" aria-label="Name of Candidate A" value="Candidate A"></div>
-      <div class="ecm-cand"><span class="sw" data-side="B"></span><input id="nameB" maxlength="40" aria-label="Name of Candidate B" value="Candidate B"></div>
-      <div class="ecm-cand" id="candC" hidden><span class="sw" data-side="C"></span><input id="nameC" maxlength="40" aria-label="Name of Candidate C" value="Candidate C"></div>
-      <label class="ecm-check"><input type="checkbox" id="third"> A third candidate (grey)</label>
-      <p class="ecm-muted">Each candidate has a colour and a pattern too: lines, dots, or (the third) stripes across.</p>
-      <p class="ecm-note" id="yearNote" hidden></p>
-    </aside>
+    <div class="ecm-side">
+      <aside class="ecm-panel" aria-labelledby="candHead">
+        <h2 id="candHead">Candidates</h2>
+        <div class="ecm-cand"><span class="sw" data-side="A"></span><input id="nameA" maxlength="40" aria-label="Name of Candidate A" value="Candidate A"></div>
+        <div class="ecm-cand"><span class="sw" data-side="B"></span><input id="nameB" maxlength="40" aria-label="Name of Candidate B" value="Candidate B"></div>
+        <div class="ecm-cand" id="candC" hidden><span class="sw" data-side="C"></span><input id="nameC" maxlength="40" aria-label="Name of Candidate C" value="Candidate C"></div>
+        <label class="ecm-check"><input type="checkbox" id="third"> A third candidate (grey)</label>
+        <p class="ecm-muted">Each candidate has a colour and a pattern too: lines, dots, or (the third) stripes across.</p>
+        <p class="ecm-note" id="yearNote" hidden></p>
+      </aside>
+
+      <div class="ecm-panel">
+        <section class="ecm-strip" id="strip" aria-labelledby="stripHead">
+          <h2 id="stripHead">Small and split: tap these instead of the map</h2>
+        </section>
+        <p class="ecm-muted">Maine and Nebraska give 2 votes to the statewide winner and 1 to the winner of each congressional district.</p>
+
+        <details class="ecm-all">
+          <summary>Every state as a button</summary>
+          <div class="ecm-strip" id="allUnits"></div>
+        </details>
+      </div>
+
+    <section class="ecm-panel ecm-mock" aria-labelledby="mockHead">
+      <h2 id="mockHead">Class mock election</h2>
+      <p class="ecm-muted">Type how many votes each candidate got in each state (counts only, no names). The larger count wins the state; a tie leaves it unassigned and is marked.</p>
+      <div class="ecm-mock-tools">
+        <button type="button" class="ecm-btn primary" id="applyMock">Put the class result on the map</button>
+        <button type="button" class="ecm-btn" id="clearMock">Clear the counts</button>
+        <span id="mockMsg" role="status" aria-live="polite"></span>
+      </div>
+      <div class="ecm-mock-wrap" tabindex="0" role="region" aria-labelledby="mockHead">
+        <table class="ecm-table">
+          <thead><tr><th scope="col">State and result</th><th scope="col" class="num" title="Electoral votes">Votes</th>
+            <th scope="col" class="num" id="mockHeadA">Candidate A</th><th scope="col" class="num" id="mockHeadB">Candidate B</th>
+            <th scope="col" class="num" id="mockHeadC" hidden>Candidate C</th></tr></thead>
+          <tbody id="mockBody"></tbody>
+        </table>
+      </div>
+    </section>
+    </div>
   </div>
 
-  <section class="ecm-panel ecm-mock" aria-labelledby="mockHead">
-    <h2 id="mockHead">Class mock election</h2>
-    <p class="ecm-muted">Type how many votes each candidate got in each state (counts only, no names). The larger count wins the state; a tie leaves it unassigned and is marked.</p>
-    <div class="ecm-mock-tools">
-      <button type="button" class="ecm-btn primary" id="applyMock">Put the class result on the map</button>
-      <button type="button" class="ecm-btn" id="clearMock">Clear the counts</button>
-      <span id="mockMsg" role="status" aria-live="polite"></span>
-    </div>
-    <div class="ecm-mock-wrap" tabindex="0" role="region" aria-labelledby="mockHead">
-      <table class="ecm-table">
-        <thead><tr><th scope="col">State</th><th scope="col" class="num">Electoral votes</th>
-          <th scope="col" class="num" id="mockHeadA">Candidate A</th><th scope="col" class="num" id="mockHeadB">Candidate B</th>
-          <th scope="col" class="num" id="mockHeadC" hidden>Candidate C</th><th scope="col">Result</th></tr></thead>
-        <tbody id="mockBody"></tbody>
-      </table>
-    </div>
-  </section>
   <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
 </main>
 <script src="../_shared/store.js"></script>
@@ -493,6 +504,8 @@ function buildMockRows() {
     const tr = document.createElement('tr');
     tr.dataset.id = u.id;
     const th = document.createElement('th'); th.scope = 'row'; th.textContent = u.label;
+    const res = document.createElement('span'); res.className = 'res';   /* the result is a line under the name, so the table needs no fifth column */
+    th.appendChild(res);
     const ev = document.createElement('td'); ev.className = 'num'; ev.textContent = String(u.votes);
     tr.append(th, ev);
     for (const side of ['A', 'B', 'C']) {
@@ -514,8 +527,6 @@ function buildMockRows() {
       td.appendChild(inp);
       tr.appendChild(td);
     }
-    const res = document.createElement('td'); res.className = 'res';
-    tr.appendChild(res);
     return tr;
   });
   body.replaceChildren(...rows);

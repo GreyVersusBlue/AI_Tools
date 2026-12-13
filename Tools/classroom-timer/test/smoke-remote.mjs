@@ -234,6 +234,16 @@ const held = await teacher.evaluate(() => { window.__hold = false; return window
 ok(held >= 2, `step: snapshots were held back (${held}) and are let go newest first`);
 await phone.waitForFunction(() => document.getElementById('mirrorStep').hidden, null, { timeout: 5000 }).catch(() => {});
 eq(await phone.isHidden('#mirrorStep'), true, 'step: the board\'s step arriving ends the wait');
+// AI-321: the refusal and the fresh state arrive back to back, so that line goes
+// at once; the phone keeps a lasting "Not done" line for the press that was refused.
+await settle(phone, 600);
+ok(/^Not done\. The board had changed since you looked/.test(await phone.textContent('#mirrorNote')) && !(await phone.isHidden('#mirrorNote')), 'step: the phone still says "Not done" 600 ms after the board\'s state arrived');
+await phone.setViewportSize({ width: 360, height: 740 });
+ok(await phone.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'step: with the note showing the phone does not scroll sideways at 360 px');
+await settle(phone, 1400);
+eq(await phone.isHidden('#mirrorNote'), false, 'step: and 2 s later');
+await phone.waitForFunction(() => document.getElementById('mirrorNote').hidden, null, { timeout: 6000 }).catch(() => {});
+eq(await phone.isHidden('#mirrorNote'), true, 'step: and it goes by itself after about 4 s');
 await settle(phone, 200);
 eq(JSON.stringify([await phone.isHidden('#remotePause'), await phone.isHidden('#remoteResume')]), '[false,true]', 'step: the older (paused) snapshot arriving late is not drawn: the phone shows running');
 await phone.evaluate(() => window.__dc.send(JSON.stringify({ type: 'cmd', cmd: 'next', step: 0 })));

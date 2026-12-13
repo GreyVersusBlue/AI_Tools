@@ -203,6 +203,16 @@ const heldPe = await display.evaluate(() => { window.__hold = false; return wind
 ok(heldPe >= 2, `step: states were held back (${heldPe}) and are let go newest first`);
 await phone.waitForFunction(() => document.getElementById('remoteStep').hidden, null, { timeout: 5000 }).catch(() => {});
 eq(await phone.isHidden('#remoteStep'), true, 'step: the display\'s step arriving ends the wait');
+// AI-321: the refusal and the fresh state arrive back to back, so that line goes
+// at once; the phone keeps a lasting "Not done" line for the press that was refused.
+await settle(phone, 600);
+ok(/^Not done\. The board had changed since you looked/.test(await phone.textContent('#remoteNote')) && !(await phone.isHidden('#remoteNote')), 'step: the phone still says "Not done" 600 ms after the display\'s state arrived');
+await phone.setViewportSize({ width: 360, height: 740 });
+ok(await phone.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'step: with the note showing the phone does not scroll sideways at 360 px');
+await settle(phone, 1400);
+eq(await phone.isHidden('#remoteNote'), false, 'step: and 2 s later');
+await phone.waitForFunction(() => document.getElementById('remoteNote').hidden, null, { timeout: 6000 }).catch(() => {});
+eq(await phone.isHidden('#remoteNote'), true, 'step: and it goes by itself after about 4 s');
 await settle(phone, 200);
 eq(await phone.textContent('#remoteSub'), await display.textContent('#stageSub'), 'step: the older state arriving late is not drawn: the phone shows the display\'s rotation now');
 await phone.evaluate(() => window.__dc.send(JSON.stringify({ type: 'cmd', cmd: 'rotate', step: 0 })));

@@ -243,6 +243,8 @@
   .remote-pair-btn { margin-bottom: 1.1rem; }
   .remote-step { font-size: 1rem; font-weight: 700; color: #ffd8d0; margin: 0 0 .8rem; }
   .remote-step[hidden] { display: none; }
+  .remote-note { font-size: 1rem; font-weight: 700; color: #ffd8d0; margin: 0 0 .8rem; }
+  .remote-note[hidden] { display: none; }
 
   /* ── "Pair over Wi-Fi" modal — WebRTC data-channel pairing between this
      display and a phone on the same LAN, an alternative to the same-device
@@ -486,6 +488,7 @@
     <div class="remote-time" id="remoteTime">--:--</div>
     <div class="remote-status" id="remoteStatus"></div>
     <p class="remote-step" id="remoteStep" role="status" hidden></p>
+    <p class="remote-note" id="remoteNote" role="status" hidden></p>
     <div class="remote-controls">
       <button id="remoteStartBtn" type="button">Start</button>
       <button id="remotePauseBtn" class="secondary" type="button" hidden>Pause</button>
@@ -543,7 +546,7 @@
    'championBanner', 'bracketCard', 'bracketTitle', 'bracketView',
    'printArea', 'printTitle', 'printSub', 'printScheduleWrap', 'printBracketWrap', 'printCardsArea',
    'printScoresArea', 'printScoresTitle', 'printScoresSub', 'printScoresWrap',
-   'remoteView', 'remoteConn', 'remoteSub', 'remoteTime', 'remoteStatus', 'remoteStep', 'remoteTiles',
+   'remoteView', 'remoteConn', 'remoteSub', 'remoteTime', 'remoteStatus', 'remoteStep', 'remoteNote', 'remoteTiles',
    'remoteStartBtn', 'remotePauseBtn', 'remoteResumeBtn', 'remoteRotateBtn', 'remoteResetBtn',
    'pairPhoneBtn', 'pairJoinBtn', 'pairOverlay', 'pairBody', 'pairCloseBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -1264,7 +1267,7 @@
     var r = state.rotation;
     return [r.count, !!r.running, !!r.paused, state.stations.length].join('|');
   });
-  var remoteFollow = window.Remote.follow();
+  var remoteFollow = window.Remote.follow({ onNotice: function () { showRemoteStep(); } });
   function sendToRemotes(msg) {
     if (bc) { try { bc.postMessage(msg); } catch (e) { /* ignore */ } }
     if (rtc.channel && rtc.channel.readyState === 'open') { try { rtc.channel.send(JSON.stringify(msg)); } catch (e) { /* ignore */ } }
@@ -1274,6 +1277,11 @@
     els.remoteStep.hidden = n === null;
     els.remoteStep.textContent = n === null ? '' : window.Remote.waitingText(n);
     [els.remoteStartBtn, els.remotePauseBtn, els.remoteResumeBtn, els.remoteRotateBtn, els.remoteResetBtn].forEach(function (b) { b.disabled = n !== null; });
+    // The refusal and the fresh state arrive back to back, so the line above
+    // clears at once; this one stays until the next press or ~4 s (AI-321).
+    var note = remoteFollow.notice();
+    els.remoteNote.hidden = note === null;
+    els.remoteNote.textContent = note === null ? '' : 'Not done. ' + note;
   }
 
   function buildStateMessage() {

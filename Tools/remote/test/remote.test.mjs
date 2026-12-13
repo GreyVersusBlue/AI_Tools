@@ -224,6 +224,15 @@ async function suite(Remote, report) {
     ok(!f.see(4, 'aaaa'), 'and drops an older one from the same board');
     eq(f.refused(9, 'aaaa'), 9, 'a refusal waits');
     ok(f.see(0, 'bbbb') && f.step() === 0 && f.waiting() === null, 'a reloaded board (a new id) is followed from its step 0, the wait dropped');
+    // AI-321: a refusal leaves a lasting line until the next press (or 4 s).
+    let noted = 0;
+    const g = Remote.follow({ onNotice: () => { noted++; } });
+    eq(g.notice(), null, 'no refusal, no note');
+    g.refused(3, 'cccc');
+    g.see(3, 'cccc');                                  // the fresh state arrives at once and ends the wait
+    ok(g.waiting() === null && g.notice() === Remote.REFUSED_TEXT, 'the wait ends with the state but the refusal note stays');
+    g.stamp({ type: 'cmd' });
+    ok(g.notice() === null && noted >= 2, 'the next press clears the note, and the page is told');
     const bare = Remote.steps();
     eq(bare.current(), 0, 'with no key only commands move it');
     bare.ran();

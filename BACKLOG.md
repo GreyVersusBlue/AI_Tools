@@ -2500,7 +2500,8 @@ re-implements the host/join/QR dance.
   only answer pings (`Remote.answerPings`). P1 is done; the phone pages' own "Reconnecting…" is
   rank 113 (004) and part of P2 (010). **The step (AI-319, v856):** every remote board numbers its state
   (`Remote.steps`) and refuses a press made for another step; the phone waits for the board's step
-  (`Remote.follow`). 004, 010, 087, 021 and the generic page have it; a new remote tool does the same.
+  (`Remote.follow`). 004, 010, 087, 021 and the generic page have it; a new remote tool does the same. A refusal also
+  leaves a lasting "Not done" line on a phone (AI-321, v860: `Remote.follow({ onNotice })`, `notice()`; until the next press or 4 s).
 - **P2 — Rollout.** Name Picker (pick, undo, mark absent), Review Game Board
   (reveal, award, next), PE Stations (next rotation, pause), Timer (already a
   mirror; becomes a remote), Exit Ticket / Writing Prompt / Number Talks (next
