@@ -98,6 +98,8 @@
   .mirror-remote button[hidden] { display: none; }
   .mirror-step { font-weight: 700; color: var(--color-danger); margin: 0.4rem 0 0; text-align: center; }
   .mirror-step[hidden] { display: none; }
+  .mirror-note { font-weight: 700; color: var(--color-danger); margin: 0.4rem 0 0; text-align: center; }
+  .mirror-note[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -123,6 +125,7 @@
     <div class="mirror-time" id="mirrorTime">&mdash;</div>
     <div class="mirror-sub" id="mirrorSub"></div>
     <p class="mirror-step" id="mirrorStep" role="status" hidden></p>
+    <p class="mirror-note" id="mirrorNote" role="status" hidden></p>
     <div class="mirror-remote" id="mirrorRemote">
       <button type="button" id="remoteStart">&#9654; Start</button>
       <button type="button" id="remotePause" hidden>&#10074;&#10074; Pause</button>
@@ -147,6 +150,7 @@ const remotePause = document.getElementById('remotePause');
 const remoteResume = document.getElementById('remoteResume');
 const remoteNext = document.getElementById('remoteNext');
 const mirrorStep = document.getElementById('mirrorStep');
+const mirrorNote = document.getElementById('mirrorNote');
 const remoteButtons = [remoteStart, remotePause, remoteResume, remoteNext];
 
 let scanHandle = null;
@@ -200,12 +204,17 @@ async function connect(offerPayload) {
   // was showing; a press for another step is refused by the board, and this page
   // waits, buttons off, until that step's snapshot arrives. A snapshot older than
   // the one on screen is never drawn.
-  const follow = window.Remote.follow();
+  const follow = window.Remote.follow({ onNotice: () => showStep() });
   function showStep() {
     const n = follow.waiting();
     mirrorStep.hidden = n === null;
     mirrorStep.textContent = n === null ? '' : window.Remote.waitingText(n);
     remoteButtons.forEach((b) => { b.disabled = n !== null; });
+    // The refusal and the board's fresh state arrive back to back, so the line
+    // above clears at once; this one stays until the next press or ~4 s (AI-321).
+    const note = follow.notice();
+    mirrorNote.hidden = note === null;
+    mirrorNote.textContent = note === null ? '' : 'Not done. ' + note;
   }
 
   join.onOpen(() => {

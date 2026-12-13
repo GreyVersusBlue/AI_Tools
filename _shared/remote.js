@@ -96,7 +96,8 @@
          opts.joinUrl overrides the phone page's address shown in the panel.
        Remote.answerPings(api), Remote.isBeat(msg): the phone half of raw mode.
        Remote.steps(keyFn) -> { current(), ran(), check(step), stamp(obj) }
-       Remote.follow() -> { see(step, board), refused(step, board), stamp(msg), step(), waiting() }
+       Remote.follow({ onNotice }) -> { see(step, board), refused(step, board), stamp(msg), step(), waiting(), notice() }
+         notice(): the lasting "board had changed" line, for 4 s or until the next press (AI-321)
          (`board` is the page-load id stamp() adds, so a reloaded board is followed from 0)
        Remote.waitingText(n): the phone's line while it waits.
        Remote.cleanCommands / cleanStateView / cleanState / checkCommand /
@@ -267,8 +268,19 @@
   }
 
   /** The phone's side: the newest step seen, and the one it waits for. */
-  function follow() {
+  var NOTICE_MS = 4000;
+  function follow(opts) {
     var latest = -1, waiting = null, board = null;
+    // AI-321: a refusal leaves a lasting note, because the board sends the
+    // refusal and its fresh state back to back and the "waiting" line then
+    // clears at once. It lasts until the next press or NOTICE_MS, whichever is
+    // first; opts.onNotice() is called when it appears and when it goes.
+    var noticeUntil = 0, noticeTimer = null;
+    function noteChanged() { if (opts && typeof opts.onNotice === 'function') opts.onNotice(); }
+    function clearNotice() {
+      if (noticeTimer) { global.clearTimeout(noticeTimer); noticeTimer = null; }
+      if (noticeUntil) { noticeUntil = 0; noteChanged(); }
+    }
     function sameBoard(b) {
       if (typeof b !== 'string' || b === board) return;
       if (board !== null) { latest = -1; waiting = null; } // the board page was reloaded: its steps start again
@@ -290,12 +302,18 @@
       refused: function (s, b) {
         sameBoard(b);
         if (isStep(s) && s > latest) waiting = waiting === null ? s : Math.max(waiting, s);
+        if (noticeTimer) global.clearTimeout(noticeTimer);
+        noticeUntil = Date.now() + NOTICE_MS;
+        noticeTimer = global.setTimeout(function () { noticeTimer = null; noticeUntil = 0; noteChanged(); }, NOTICE_MS);
+        noteChanged();
         return waiting;
       },
-      stamp: function (msg) { if (latest >= 0) msg.step = latest; return msg; },
+      /** The lasting "not done" line while a refusal is fresh, else null. */
+      notice: function () { return noticeUntil && Date.now() < noticeUntil ? REFUSED_TEXT : null; },
+      stamp: function (msg) { clearNotice(); if (latest >= 0) msg.step = latest; return msg; },
       step: function () { return latest; },
       waiting: function () { return waiting; },
-      reset: function () { latest = -1; waiting = null; }
+      reset: function () { latest = -1; waiting = null; clearNotice(); }
     };
   }
 

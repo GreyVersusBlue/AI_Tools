@@ -9,6 +9,19 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-321 (selector line code): 004 and 021 phones keep a lasting "Not done" line when the board refuses a press (AI-319 verifier note, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v858, one above local main's v857; no decision numbers)
+
+The board sends the refusal and its fresh state back to back, so a phone's "Waiting for step N" line cleared at once and
+004 and 021 said nothing lasting (the generic page, 010 and 087 already did). The fix is in the shared helper, so the five
+phones act alike: `Remote.follow({ onNotice })` now remembers a refusal, `notice()` returns the one sentence (`REFUSED_TEXT`)
+for 4 s or until the next `stamp()` (the next press), and calls `onNotice` when it appears and when it goes. 004's
+`#mirrorNote` and 021's `#remoteNote` are a second line under the waiting line, "Not done. The board had changed since you
+looked...", so the waiting line's own tests are unchanged. Normal in-order use shows nothing. Tests: each phone's pairing
+suite holds the board's state back, makes a refused press, lets the state go and reads the note 600 ms and 2 s later, then
+sees it go by itself; both also check the phone does not scroll sideways at 360 px with the note showing (both fonts);
+`remote.test.mjs` +3 assertions. Not changed: 010, 087 and the generic page (already lasting). Not built: a press-clears
+check in the browser (the unit test covers it).
+
 ## AI-314 027 board: the last silent scroll, and AI-312's HISTORY lines corrected (selector line code, AI-312 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v857, built as v855 and moved above AI-313's v855 and AI-319's v856 at the merges; no decision numbers)
 
 **Where it stood, confirmed before building.** The verifier's matrix (kept in the scratch folder, `mine.mjs`) and a one-circle probe
