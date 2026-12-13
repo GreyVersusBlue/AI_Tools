@@ -14315,7 +14315,8 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
   diamonds) and eyewash, extinguisher and first-aid signs are in
   `_shared/safety-symbols.js`, original drawings from the published
   descriptions, offered for classroom labelling only (no compliance claim);
-  074 also has Hazard cards and a printed GHS legend. Not done: a check of the
+  074 also has Hazard cards and a printed GHS legend. GHS01 was redrawn to the
+  official UNECE artwork's composition (AI-320, v856). Not done: a check of the
   drawings against the official artwork by someone who uses it.
 - **A QR code per label** linking to an SDS (Safety Data Sheet) reference
   or a longer safety procedure, reusing this toolkit's QR Code Generator

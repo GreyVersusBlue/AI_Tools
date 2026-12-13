@@ -9,6 +9,35 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-320 (selector line code): GHS01 redrawn as the official exploding bomb; 022's schedule never breaks inside a word (the AI-311 verifier's notes, MASTER-LIST ML-85, 2026-12-12, v856)
+
+**GHS01 (`_shared/safety-symbols.js`, the `ghs01` path only).** Confirmed before changing: it was still a cartoon bomb (a ball at
+lower left with a fuse neck, a starburst at the fuse tip, two shards). The official UNECE GHS01 artwork (looked at as rendered from
+Wikimedia's `GHS-pictogram-explos.svg`, the UNECE file) is a small black bomb a little left of and above the diamond's centre,
+cracked along a zigzag with its upper right broken open; long thin wedge-shaped rays fan out from the break, the longest up and to
+the right, a spread to the right reaching nearly to the border, a shorter fan to the left and lower left; about a dozen small
+irregular fragments fly among the rays. **What was matched:** that composition, measured off a 2x render of the original (the
+bomb's centre and radius, each ray's start, end and end width, each fragment's place and size), scaled 1.15 about the centre so the
+thin rays survive at label sizes. The outlines are drawn here, not copied: the bomb is two arcs and a zigzag, each ray a four-point
+wedge, each fragment one jagged nine-point outline turned and jittered. A second model (Sonnet) compared the render with the
+original at 440, 96 and 48 px: it reads as GHS01, not a cartoon bomb; its two notes (fragments too large and regular, left fan too
+sparse) were fixed (smaller jagged fragments, three more left rays) and the render looked at again. The diamond, the key, name,
+`short` and `meaning` are unchanged, so every saved label and 074's sets are as they were. Not verified: anyone who uses the real
+pictogram looking at it; how it prints on paper.
+
+**022 Lab Group & Role Randomizer, the schedule.** Confirmed: under DejaVu at 1024 and 1280 the six-day schedule broke words inside
+themselves ("Record|er", "Materi|als Manag|er", "Reporter/P|resenter") because its cells had `overflow-wrap: anywhere`, which lets a
+table squeeze its columns below a word's width. Now a cell breaks only at a space, a hyphen, or after a slash (each `/` in a name or
+role is followed by a `<wbr>`, built as text nodes), with `overflow-wrap: break-word` as the last resort for one word wider than a
+whole line. A table whose words then do not fit its box is measured (`fitSchedule()`, after each build and on resize) and that
+group is **stacked**: one card per student, the name on top and the days flowing under it as many to a row as fit (two at 1024,
+one at 360); the stacked rules are screen-only, so paper always gets the table. Measured (DejaVu, 12 names in 3 groups, 6 days):
+360 and 1024 stacked, 1280 and 1920 tables (699 px in a 699 px box); no sideways scroll at 360/1024/1280/1920 shuffled or with the
+schedule shown. `smoke-lab-polish.mjs`'s 022 block now covers all four widths and asserts that every word of the schedule (hyphen
+and slash pieces counted separately) sits on one line and inside its own cell, that no group's table scrolls in its box, that 1920
+is a table, and that the printed schedule is a table within a 720 px page. Deliberate change: at 360 the day label now comes from
+the stacked rule (`.stacked`), not the old `max-width: 720px` query, which is gone. Not verified: a printed schedule on paper.
+
 ## AI-313 (selector line code): 116's full-screen map is never smaller than off stage, its labels and tags never touch; 117 "which two" on nearly every sheet and its printed frame whole; 054's opinion hint on figurative roads (the AI-305 verifier's FAIL and two leftovers, MASTER-LIST ML-85, 2026-12-12, v855)
 
 **116 Coordinates Battleship, the FAIL, confirmed before fixing.** `#board` on stage was `height: calc(100vh - 262px)` under a
