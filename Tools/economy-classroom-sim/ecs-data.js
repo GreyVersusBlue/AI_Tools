@@ -26,50 +26,68 @@
   var INSURANCE = { cost: 40, medical: 80 };   // the extra coverage plan: 40 a month; a medical bill is then 80, not 250
   var MONTHS = 4;
 
-  var COST_KEYS = ['housing', 'food', 'transport', 'utilities', 'health', 'phone'];
+  var COST_KEYS = ['housing', 'food', 'transport', 'utilities', 'health', 'phone', 'childcare'];
   var COST_LABELS = {
     housing: 'Housing', food: 'Food', transport: 'Transport', utilities: 'Utilities',
-    health: 'Health plan', phone: 'Phone'
+    health: 'Health plan', phone: 'Phone', childcare: 'Childcare'
+  };
+
+  /* CHILDCARE (AI-318, Devon 2026-12-12). A household with children pays for after-school care: the
+     children are school age, so this is a before- and after-school programme in term time, about $350 a
+     month for each child when the year is averaged out (summer camp is not in it; the teacher's goal is
+     a fortnight of it). A household without children pays none; in a two-adult household with
+     children both adults work. Adding it would have pushed several households past their pay, so each
+     household with children takes home more than it did before (`before`): its childcare, and for the
+     teacher and the electrician a little more, since a week without pay (a quarter of pay) grows with
+     pay. Each is about as tight as it was (ecs-engine.test.mjs prints the worst draw for both sets).
+
+     FIGURES. A class saved before childcare (a saved setup or a link with no `figures`) keeps the old
+     numbers: archetype(id, 1) gives the household as it was, with no childcare and its old pay, so the
+     cards already printed and the key still agree. archetype(id) is today's figures (FIGURES = 2). */
+  var FIGURES = 2;
+  var CHILDCARE = {
+    perChild: 350,
+    note: 'Childcare is before- and after-school care for each school-age child: about $350 a month for each child, averaged over 12 months (summer camp is not in it). Households without children pay none.'
   };
 
   /* Twelve households. `car` decides the repair card (300 with a car, 60 without). `target` is how
      much the goal adds to savings; the card says "end month 4 with START_SAVINGS + target". */
   var ARCHETYPES = [
-    { id: 'retail', job: 'Retail sales associate', household: '1 adult', net: 2100, car: false,
-      costs: { housing: 950, food: 330, transport: 95, utilities: 130, health: 120, phone: 65 },
+    { id: 'retail', job: 'Retail sales associate', household: '1 adult', net: 2100, children: 0, car: false,
+      costs: { housing: 950, food: 330, transport: 95, utilities: 130, health: 120, phone: 65, childcare: 0 },
       goal: 'a laptop for evening classes', target: 400 },
-    { id: 'nursing', job: 'Nursing assistant', household: '1 adult, 1 child', net: 2600, car: true,
-      costs: { housing: 1100, food: 520, transport: 280, utilities: 170, health: 160, phone: 80 },
+    { id: 'nursing', job: 'Nursing assistant', household: '1 adult, 1 child', net: 3000, before: 2600, children: 1, car: true,
+      costs: { housing: 1100, food: 520, transport: 280, utilities: 170, health: 160, phone: 80, childcare: 350 },
       goal: 'a season of youth soccer for the child', target: 300 },
-    { id: 'delivery', job: 'Delivery driver', household: '1 adult', net: 2400, car: true,
-      costs: { housing: 1000, food: 360, transport: 340, utilities: 140, health: 130, phone: 70 },
+    { id: 'delivery', job: 'Delivery driver', household: '1 adult', net: 2400, children: 0, car: true,
+      costs: { housing: 1000, food: 360, transport: 340, utilities: 140, health: 130, phone: 70, childcare: 0 },
       goal: 'new tires before winter', target: 400 },
-    { id: 'teacher', job: 'Elementary teacher', household: '1 adult, 2 children', net: 3400, car: true,
-      costs: { housing: 1350, food: 780, transport: 300, utilities: 220, health: 220, phone: 90 },
+    { id: 'teacher', job: 'Elementary teacher', household: '1 adult, 2 children', net: 4300, before: 3400, children: 2, car: true,
+      costs: { housing: 1350, food: 780, transport: 300, utilities: 220, health: 220, phone: 90, childcare: 700 },
       goal: 'two weeks of summer day camp for one child', target: 500 },
-    { id: 'electrician', job: 'Electrician', household: '2 adults, 2 children', net: 3900, car: true,
-      costs: { housing: 1500, food: 940, transport: 360, utilities: 260, health: 290, phone: 110 },
+    { id: 'electrician', job: 'Electrician', household: '2 adults, 2 children', net: 4900, before: 3900, children: 2, car: true,
+      costs: { housing: 1500, food: 940, transport: 360, utilities: 260, health: 290, phone: 110, childcare: 700 },
       goal: 'a family weekend away', target: 500 },
-    { id: 'tester', job: 'Software tester', household: '2 adults, 1 child', net: 4200, car: true,
-      costs: { housing: 1800, food: 780, transport: 320, utilities: 230, health: 290, phone: 110 },
+    { id: 'tester', job: 'Software tester', household: '2 adults, 1 child', net: 4600, before: 4200, children: 1, car: true,
+      costs: { housing: 1800, food: 780, transport: 320, utilities: 230, health: 290, phone: 110, childcare: 350 },
       goal: 'the security deposit on a bigger apartment', target: 1500 },
-    { id: 'cook', job: 'Restaurant cook', household: '1 adult, 1 child', net: 2300, car: false,
-      costs: { housing: 1050, food: 520, transport: 95, utilities: 160, health: 150, phone: 65 },
+    { id: 'cook', job: 'Restaurant cook', household: '1 adult, 1 child', net: 2700, before: 2300, children: 1, car: false,
+      costs: { housing: 1050, food: 520, transport: 95, utilities: 160, health: 150, phone: 65, childcare: 350 },
       goal: 'a birthday party and a bike for the child', target: 250 },
-    { id: 'busdriver', job: 'Bus driver', household: '1 adult, 1 child', net: 2900, car: true,
-      costs: { housing: 1150, food: 520, transport: 260, utilities: 210, health: 180, phone: 90 },
+    { id: 'busdriver', job: 'Bus driver', household: '1 adult, 1 child', net: 3300, before: 2900, children: 1, car: true,
+      costs: { housing: 1150, food: 520, transport: 260, utilities: 210, health: 180, phone: 90, childcare: 350 },
       goal: 'a family trip', target: 600 },
-    { id: 'office', job: 'Office manager', household: '2 adults', net: 3300, car: true,
-      costs: { housing: 1300, food: 620, transport: 330, utilities: 200, health: 240, phone: 110 },
+    { id: 'office', job: 'Office manager', household: '2 adults', net: 3300, children: 0, car: true,
+      costs: { housing: 1300, food: 620, transport: 330, utilities: 200, health: 240, phone: 110, childcare: 0 },
       goal: 'a community college class for the other adult', target: 700 },
-    { id: 'designer', job: 'Freelance designer (average month)', household: '1 adult', net: 2800, car: false,
-      costs: { housing: 1150, food: 380, transport: 110, utilities: 180, health: 310, phone: 85 },
+    { id: 'designer', job: 'Freelance designer (average month)', household: '1 adult', net: 2800, children: 0, car: false,
+      costs: { housing: 1150, food: 380, transport: 110, utilities: 180, health: 310, phone: 85, childcare: 0 },
       goal: 'a new computer for work', target: 1000 },
-    { id: 'student', job: 'Part-time student worker', household: '1 adult, shares an apartment', net: 1400, car: false,
-      costs: { housing: 600, food: 260, transport: 60, utilities: 70, health: 60, phone: 45 },
+    { id: 'student', job: 'Part-time student worker', household: '1 adult, shares an apartment', net: 1400, children: 0, car: false,
+      costs: { housing: 600, food: 260, transport: 60, utilities: 70, health: 60, phone: 45, childcare: 0 },
       goal: 'next term’s textbooks', target: 250 },
-    { id: 'farm', job: 'Farm manager', household: '2 adults, 1 child', net: 3000, car: true,
-      costs: { housing: 950, food: 720, transport: 420, utilities: 260, health: 260, phone: 100 },
+    { id: 'farm', job: 'Farm manager', household: '2 adults, 1 child', net: 3400, before: 3000, children: 1, car: true,
+      costs: { housing: 950, food: 720, transport: 420, utilities: 260, health: 260, phone: 100, childcare: 350 },
       goal: 'a new washing machine', target: 400 }
   ];
 
@@ -169,8 +187,19 @@
     COST_KEYS: COST_KEYS, COST_LABELS: COST_LABELS,
     ARCHETYPES: ARCHETYPES, EVENTS: EVENTS, WANTS: WANTS, DEBRIEF: DEBRIEF, STEPS: STEPS,
     BASIS: 'Rough United States figures for 2026, in whole dollars a month, rounded for easy arithmetic. Made up for a game: no real person, family or business. Savings interest of 2% a month is much higher than a real bank pays, so you can see it grow.',
+    FIGURES: FIGURES, CHILDCARE: CHILDCARE,
+    /* figures: 1 is the household as it was before childcare (old saved classes); anything else is today's. */
+    archetype: function (id, figures) {
+      var a = null;
+      for (var i = 0; i < ARCHETYPES.length; i++) if (ARCHETYPES[i].id === id) a = ARCHETYPES[i];
+      if (!a || figures !== 1) return a;
+      var old = {}; Object.keys(a).forEach(function (k) { old[k] = a[k]; });
+      old.costs = {}; Object.keys(a.costs).forEach(function (k) { old.costs[k] = a.costs[k]; });
+      old.costs.childcare = 0;
+      if (a.before) old.net = a.before;
+      return old;
+    },
     event: function (id) { for (var i = 0; i < EVENTS.length; i++) if (EVENTS[i].id === id) return EVENTS[i]; return null; },
-    archetype: function (id) { for (var i = 0; i < ARCHETYPES.length; i++) if (ARCHETYPES[i].id === id) return ARCHETYPES[i]; return null; },
     want: function (id) { for (var i = 0; i < WANTS.length; i++) if (WANTS[i].id === id) return WANTS[i]; return null; }
   };
   root.EcsData = api;

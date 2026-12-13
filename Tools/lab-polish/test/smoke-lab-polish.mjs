@@ -9,7 +9,7 @@
 //   013  Reveal all lists the hazards by their numbers; rule 5 carries the eyewash picture
 //   074  a disabled Show-what-it-means button looks and feels disabled
 //   073  a disabled .ics button looks disabled; a long rubric descriptor is not scrolled in its box
-//   022  a schedule started on a later day is numbered 1 to N, whatever the day count, and heading and columns agree; no sideways scroll shuffled or with the schedule at 360 and 1024; the button says Undo; the note is off the paper
+//   022  a schedule started on a later day is numbered 1 to N, whatever the day count, and heading and columns agree; no sideways scroll shuffled or with the schedule at 360, 1024, 1280 and 1920, and no schedule word broken inside itself (AI-320); the button says Undo; the note is off the paper
 // and, for all seven pages, no sideways scroll at 360 px. Run it with and without
 // FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf. Every word here is invented.
 
@@ -176,20 +176,64 @@ for (const w of [1280, 1024, 360]) {
   await page.close();
 }
 
-// ---- 022 (AI-311): no sideways scroll with groups shuffled, and with the schedule shown, at 360 and 1024
-for (const w of [360, 1024]) {
+// ---- 022 (AI-311, AI-320): no sideways scroll with groups shuffled, and with the schedule shown, at 360, 1024, 1280 and 1920;
+// and (AI-320) no word in the schedule is broken inside itself ("Record|er", "Materi|als", "Reporter/P|resenter" under
+// overflow-wrap: anywhere): every word, hyphen and slash pieces counted separately, sits on one line, inside its own cell,
+// and no group's table scrolls inside its box. The default roles include "Reporter/Presenter"; two names are long.
+const NAMES12 = ['Jo Kerr', 'Kai Lam', 'Lu Mena', 'Mo Ness', 'Nia Odom', 'Oz Park', 'Pia Quint', 'Rex Stone', 'Sal Tran', 'Tia Uribe',
+  'Val Wexford-Ambrose', 'Wynonna Xiomara-Delacroix'];
+for (const w of [360, 1024, 1280, 1920]) {
   for (const sched of [false, true]) {
     const page = await open(PAGES[6], w, 800);
-    await page.fill('#namesInput', ['Jo Kerr', 'Kai Lam', 'Lu Mena', 'Mo Ness', 'Nia Odom', 'Oz Park', 'Pat Quinn', 'Rae Soto'].join('\n'));
+    await page.fill('#namesInput', NAMES12.join('\n'));
     await page.dispatchEvent('#namesInput', 'input');
-    await page.fill('#splitValue', '2'); await page.dispatchEvent('#splitValue', 'input');
+    await page.fill('#splitValue', '3'); await page.dispatchEvent('#splitValue', 'input');
     await page.click('#shuffleBtn'); await settle(page, 250);
     if (sched) { await page.fill('#schedDays', '6'); await page.click('#scheduleBtn'); await settle(page, 250); }
     const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     ok(m[0] <= m[1], `022 at ${w}: no sideways scroll with ${sched ? 'the six-day schedule shown' : 'groups shuffled'} (scrollWidth ${m[0]}, clientWidth ${m[1]})`);
-    if (sched && w === 360) {
-      const lab = await page.evaluate(() => [...document.querySelector('#resultsArea .sched-group tbody tr').querySelectorAll('td[data-day]')].map(x => x.getAttribute('data-day')));
-      ok(lab.length === 6, '022 at 360: each schedule cell carries its day label when the columns stack: ' + lab.join(','));
+    if (sched) {
+      const r = await page.evaluate(() => {
+        const broken = [], outside = [], scrolled = [];
+        let words = 0;
+        for (const box of document.querySelectorAll('#resultsArea .sched-group')) {
+          if (box.scrollWidth > box.clientWidth) scrolled.push(box.querySelector('h3').textContent + ' ' + box.scrollWidth + '>' + box.clientWidth);
+          for (const cell of box.querySelectorAll('th, td')) {
+            const cr = cell.getBoundingClientRect();
+            const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              for (const mt of n.data.matchAll(/[^\s\/-]+[\/-]?/g)) {
+                const range = document.createRange();
+                range.setStart(n, mt.index); range.setEnd(n, mt.index + mt[0].length);
+                const rects = [...range.getClientRects()].filter(x => x.width > 0);
+                words++;
+                if (new Set(rects.map(x => Math.round(x.top))).size > 1) broken.push(mt[0]);
+                const b = range.getBoundingClientRect();
+                if (b.left < cr.left - 0.5 || b.right > cr.right + 0.5 || b.top < cr.top - 0.5 || b.bottom > cr.bottom + 0.5) outside.push(mt[0]);
+              }
+            }
+          }
+        }
+        const stacked = document.querySelectorAll('#resultsArea .sched-group.stacked').length;
+        return { broken, outside, scrolled, words, stacked };
+      });
+      ok(r.words > 100 && r.broken.length === 0, `022 at ${w}: no schedule word breaks inside itself (${r.words} words, ${r.stacked} groups stacked): ${[...new Set(r.broken)].slice(0, 5).join(', ')}`);
+      ok(r.outside.length === 0, `022 at ${w}: every schedule word is inside its cell: ${[...new Set(r.outside)].slice(0, 5).join(', ')}`);
+      ok(r.scrolled.length === 0, `022 at ${w}: no group's schedule scrolls inside its box: ${r.scrolled.join('; ')}`);
+      if (w === 1920) ok(r.stacked === 0, '022 at 1920: the six-day schedule is a table, not stacked');
+      if (w === 360) {
+        const lab = await page.evaluate(() => [...document.querySelector('#resultsArea .sched-group tbody tr').querySelectorAll('td[data-day]')].map(x => getComputedStyle(x, '::before').content));
+        ok(lab.length === 6 && lab.every(x => /Day \d/.test(x)), '022 at 360: each schedule cell shows its day label when the columns stack: ' + lab.join(','));
+      }
+      // Printed, the schedule is always the table, and it fits the paper's width (letter, 0.5 in margins) without a broken word.
+      await page.emulateMedia({ media: 'print' });
+      await page.setViewportSize({ width: 720, height: 960 });
+      const pr = await page.evaluate(() => {
+        const t = [...document.querySelectorAll('#resultsArea .sched-group table')];
+        return { tables: t.every(x => getComputedStyle(x).display === 'table'), wide: t.map(x => Math.ceil(x.getBoundingClientRect().right)).filter(x => x > 720) };
+      });
+      ok(pr.tables && pr.wide.length === 0, `022 printed from ${w}: the schedule is a table within the page width: ${pr.wide.join(',')}`);
+      await page.emulateMedia({ media: 'screen' });
     }
     await page.close();
   }

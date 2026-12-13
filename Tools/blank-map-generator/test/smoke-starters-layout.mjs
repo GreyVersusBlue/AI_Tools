@@ -1,4 +1,5 @@
-// smoke-starters-layout.mjs — the four historical starter projects (H03, AI-208) read on a projector and on paper.
+// smoke-starters-layout.mjs — the historical starter projects (H03, AI-208; the Silk Road close-up since AI-318) read on
+// a projector and on paper.
 //
 //   node Tools/blank-map-generator/test/smoke-starters-layout.mjs   (npm run test:blank-map-starters-layout)
 //
@@ -7,7 +8,9 @@
 //   On screen (the map preview is what a projector shows):
 //     - no two of its labels or numbered markers overlap, and none sits under the key;
 //     - every label, marker and the key itself is inside the map's frame;
-//     - every caption in the key is whole in its caption box (the input's text is not cut off).
+//     - every caption in the key is whole in its caption box (the input's text is not cut off);
+//     - no drawn line (the Silk Road route) runs under the key (AI-318), and on the Silk Road close-up the route's
+//       middle is in the middle third of the map, top to bottom, and the key is in the top-right corner.
 //   On paper (Print Map rasterises the preview: buildExportCanvas() draws each label and the key itself with
 //   ctx.fillText, in its own fonts, so the screen's boxes do not stand in for it):
 //     - Print Map is pressed with window.print stubbed, and every fillText call is recorded with the font and the
@@ -25,7 +28,7 @@ const PORT = 9124;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/046-blank-map-generator.html';
 const SIZES = [[1920, 1080], [1280, 720], [1024, 768]];
-const HISTORICAL = { 3: 'Louisiana Purchase', 4: 'Roman Empire', 5: 'Silk Road', 6: 'River Valley Civilizations' };
+const HISTORICAL = { 3: 'Louisiana Purchase', 4: 'Roman Empire', 5: 'Silk Road', 6: 'Silk Road (route close-up)', 7: 'River Valley Civilizations' };
 
 let passed = 0, failed = 0;
 const fails = [];
@@ -60,7 +63,20 @@ function measureScreen() {
   });
   const captions = [...document.querySelectorAll('#legendPanel input')].filter(i => i.value);
   const clipped = captions.filter(i => i.scrollWidth > i.clientWidth + 1).map(i => i.value);
-  return { items: items.length, captions: captions.length, overlaps, outside, clipped };
+  // AI-318: every drawn line, sampled every 2 px along its length in screen space, is clear of the key
+  const lineHits = [], routeYs = [];
+  document.querySelectorAll('#lineSvg polyline').forEach(poly => {
+    const m = poly.getScreenCTM(), len = poly.getTotalLength();
+    for (let d = 0; d <= len; d += 2) {
+      const q = poly.getPointAtLength(d), x = m.a * q.x + m.c * q.y + m.e, y = m.b * q.x + m.d * q.y + m.f;
+      routeYs.push(y);
+      if (key && x > key.l - 2 && x < key.r + 2 && y > key.t - 2 && y < key.b + 2) { lineHits.push([Math.round(x), Math.round(y)]); }
+    }
+  });
+  const routeMid = routeYs.length ? (Math.min(...routeYs) + Math.max(...routeYs)) / 2 : null;
+  return { items: items.length, captions: captions.length, overlaps, outside, clipped, lineHits: lineHits.slice(0, 3), lines: routeYs.length,
+    routeMidFrac: routeMid === null ? null : (routeMid - vp.top) / (vp.bottom - vp.top),
+    keyCorner: key ? { right: vp.right - key.r, top: key.t - vp.top, left: key.l - vp.left } : null };
 }
 
 /** In the page, before each Print Map: records every fillText with what it needs to be measured afterwards (patched once per page). */
@@ -112,6 +128,11 @@ for (const [w, h] of SIZES) {
       ok(!scr.overlaps.length, `${where}: on screen, no two labels or markers overlap, none under the key: ${JSON.stringify(scr.overlaps)}`);
       ok(!scr.outside.length, `${where}: on screen, everything is inside the map's frame: ${JSON.stringify(scr.outside)}`);
       ok(scr.captions > 0 && !scr.clipped.length, `${where}: every key caption is whole in its box: ${JSON.stringify(scr.clipped)}`);
+      ok(!scr.lineHits.length, `${where}: on screen, no drawn line runs under the key: ${JSON.stringify(scr.lineHits)}`);
+      if (name === 'Silk Road (route close-up)') {
+        ok(scr.lines > 0 && scr.routeMidFrac > 1 / 3 && scr.routeMidFrac < 2 / 3, `${where}: the route's middle is in the middle third of the map, top to bottom (${scr.routeMidFrac && scr.routeMidFrac.toFixed(2)})`);
+        ok(scr.keyCorner && scr.keyCorner.right < scr.keyCorner.left && scr.keyCorner.top < 40, `${where}: the key opens in the top-right corner (${JSON.stringify(scr.keyCorner)})`);
+      }
 
       // On paper.
       const placed = await page.evaluate(() => {

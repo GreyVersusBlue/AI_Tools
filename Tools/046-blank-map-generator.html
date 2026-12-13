@@ -592,7 +592,7 @@
 
   <div id="starterCard" class="card recent-card no-print">
     <h2>Start from a sample</h2>
-    <p class="hint" style="margin:0 0 8px;">Three finished maps, built from the offline base maps and label sets that ship with this tool &mdash; nothing is downloaded. Each opens as its own new project, so nothing you already have is touched, and every label is yours to drag, rename or delete.</p>
+    <p class="hint" style="margin:0 0 8px;">Finished maps (three labelled maps and five from history), built from the offline base maps and label sets that ship with this tool &mdash; nothing is downloaded. Each opens as its own new project, so nothing you already have is touched, and every label is yours to drag, rename or delete.</p>
     <div id="starterRow" class="recentRow"></div>
     <p class="hint" id="starterStatus" style="margin:8px 0 0;"></p>
   </div>
@@ -5792,6 +5792,14 @@ async function buildStarter(sp) {
   } else {
     await fillStarterLayers(sp);
   }
+  if (sp.keyCorner === 'top-right') {
+    // AI-318: the key opens in the map's top-right corner, as if it had been dragged there. Its position is in the
+    // preview's own pixels (#viewport), like a drag; 176 is the key's width on paper and in the PNG (renderLegend's
+    // box), and the panel on screen may be wider, so the wider of the two is kept inside the frame.
+    const keyW = Math.max(176, el('legendPanel').offsetWidth || 0);
+    project.legendPos = { x: Math.max(12, Math.round(viewport.clientWidth - keyW - 12)), y: 12 };
+    legendPanel.setPosition(project.legendPos);
+  }
   save();
   refreshProjectSwitcher();
   refreshSliceUI();
@@ -5835,6 +5843,9 @@ async function fillStarterLayers(part) {
     // Default ink, not the auto colour: the key's rows are the shading's, and a city is not a category.
     part.labels.forEach(([text, lat, lon]) => { const p = at(lat, lon); labelLayer.addAt(p.x, p.y, text, null); });
     project.labels = labelLayer.getLabels();
+    // AI-318: a starter whose labels crowd at a small window (the Silk Road close-up's Merv and Samarkand) runs the
+    // Label Sets panel's own Tidy on them, which nudges overlapping labels apart.
+    if (part.tidy && part.labels.length > 1 && labelLayer.tidyOverlaps({ silent: true })) project.labels = labelLayer.getLabels();
   }
   save();
   renderLegend();

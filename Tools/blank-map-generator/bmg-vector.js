@@ -73,6 +73,11 @@ export const BASE_MAP_PRESETS = Object.freeze([
   // places, where the key opens. Bounds only; no map data was added.
   { key: 'mediterranean', label: 'Mediterranean', dataset: 'world', bounds: { north: 66, south: 20, west: -12, east: 48 } },
   { key: 'silk-road', label: 'Silk Road (Mediterranean to China)', dataset: 'world', bounds: { north: 76, south: 24, west: 30, east: 118 } },
+  // AI-318 (Devon, 2026-12-12): a tighter crop of the same world data for the Silk Road route, centred on it, with its
+  // north edge at 63° N, so the route runs across the middle of the map instead of its bottom third; it reaches 119° E so
+  // Chang’an's name fits east of its dot. `silk-road` above is
+  // left exactly as it was: a saved project's labels are placed in units of its preset's bounds. Bounds only.
+  { key: 'silk-road-route', label: 'Silk Road (route close-up)', dataset: 'world', bounds: { north: 63, south: 10, west: 26, east: 119 } },
   { key: 'usa-48', label: 'United States (lower 48)', dataset: 'us', bounds: { north: 50, south: 24, west: -125, east: -66.5 },
     note: 'State outlines. Alaska and Hawaii are outside this crop — use the 50-state map for those.' },
   { key: 'usa-50', label: 'United States (all 50 states)', dataset: 'us', bounds: { north: 72, south: 18, west: -170, east: -66 },

@@ -11,6 +11,13 @@
 // in words, the class chart has one bar per household, and Fill in the dealt events fills them; a
 // ?economy= link sets the setup and leaves the helper's numbers alone.
 //
+// CHILDCARE (AI-318): on today's figures every card has a Childcare line, a household with children
+// says what it is on its card, and the debrief, the ledger and the key each carry the one-line note;
+// a class saved before (a stored setup with no `figures`) loads without an error on the old
+// numbers (no Childcare line, the old pay, the helper's balances the engine's on archetype(id, 1)),
+// says so with a button, and the button moves it to today's; a link carries the figures, and a link
+// with none is today's.
+//
 // LAYOUT, measured from Range rects (never from character counts): at 1280x720, 1920x1080 and
 // 1024x768, in every tab, every line of text lies inside its own cell, card or sheet, and no two
 // lines in one card or sheet overlap, for ALL 32 households and all 16 events. On paper (print
@@ -67,7 +74,9 @@ async function open(opts = {}) {
 }
 const stored = page => page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'gvb-a11y-prefs').sort());
 const getLS = (page, k) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), k);
-const seeded = s => [['ecs_settings_v1', JSON.stringify(Object.assign({ n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {} }, s))]];
+const seeded = s => [['ecs_settings_v1', JSON.stringify(Object.assign({ n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {}, figures: D.FIGURES }, s))]];
+/* a class saved before AI-318: the same fields, and no `figures` */
+const seededOld = s => [['ecs_settings_v1', JSON.stringify(Object.assign({ n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {} }, s))]];
 const tab = async (page, t) => { await page.click(`[data-tab="${t}"]`); await settle(page, 60); };
 
 /* Every line box of every text node under each `unitSel` element: inside its own cell or block
@@ -304,6 +313,69 @@ try {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       ok(over <= 0, 'at 360 px the ' + t + ' tab does not scroll the page sideways (' + over + ')');
     }
+    await page.close();
+  }
+  /* AI-318: childcare on today's figures; a class saved before keeps the old ones */
+  {
+    const page = await open({ width: 1280, height: 720 });
+    ok(await page.$('#figuresBox[hidden]'), 'a fresh page is on today\'s figures: no old-figures note');
+    const hh = E.makeHouseholds(24, 1);
+    const cares = await page.$$eval('#view .ecs-hh', ns => ns.map(n => { const c = n.querySelector('.ecs-care'); return c ? c.textContent : ''; }));
+    hh.forEach((h, i) => {
+      const a = D.archetype(h.archetype);
+      if (a.children) ok(cares[i] === 'Childcare: before- and after-school care for ' + (a.children === 1 ? 'your school-age child' : 'your ' + a.children + ' school-age children') + ', about $350 a month for each child.', `household ${i + 1} (${a.id}): the card says what its childcare is (${cares[i]})`);
+      else eq(cares[i], '', `household ${i + 1} (${a.id}): no children, no childcare note (its line reads $0)`);
+    });
+    ok(hh.some(h => D.archetype(h.archetype).children === 2), 'the default deal has a household with two children');
+    await tab(page, 'debrief');
+    eq(await page.$eval('#view .ecs-care-note', n => n.textContent), D.CHILDCARE.note, 'the debrief carries the childcare note');
+    await tab(page, 'ledger');
+    ok((await page.textContent('#view .ecs-ledger-sheet > .ecs-note')).includes(D.CHILDCARE.note), 'the ledger note explains childcare');
+    await tab(page, 'key');
+    ok((await page.textContent('#view .ecs-key')).includes('Fixed includes childcare. ' + D.CHILDCARE.note), 'the key explains childcare');
+    eq(await getLS(page, 'ecs_settings_v1').then(v => v.figures), D.FIGURES, 'a new class stores today\'s figures');
+    await page.close();
+  }
+  {
+    const old = seededOld({ n: 12, seed: 1, mode: 'deal', tab: 'households', ledger: { 1: [{ e: 'jobloss', w: 25, s: -400 }] } });
+    const page = await open({ width: 1280, height: 720, store: old });
+    const hh = E.makeHouseholds(12, 1);
+    ok(!(await page.$('#figuresBox[hidden]')), 'an old saved class says it is on the old figures');
+    eq(await page.$$eval('#view .ecs-costs th', ns => ns.filter(n => n.textContent === 'Childcare').length), 0, 'its cards have no Childcare line');
+    eq(await page.$$eval('#view .ecs-care', ns => ns.length), 0, 'and no childcare note');
+    const pays = await page.$$eval('#view .ecs-costs tr.pay:first-child td', ns => ns.map(n => n.textContent));
+    eq(pays, hh.map(h => money(D.archetype(h.archetype, 1).net)), 'its cards show the old take-home pay');
+    ok(hh.some(h => D.archetype(h.archetype, 1).net !== D.archetype(h.archetype).net), 'and some of those differ from today\'s');
+    await tab(page, 'helper');
+    const want = E.run(D.archetype(hh[0].archetype, 1), [{ event: 'jobloss', wants: 25, save: -400 }])[0];
+    eq(await page.$eval('#view tr[data-household="1"] .ecs-bal', n => n.textContent), money(want.balance), 'its helper works out household 1 on the old figures');
+    await tab(page, 'debrief');
+    eq(await page.$$eval('#view .ecs-care-note', ns => ns.length), 0, 'its debrief has no childcare note');
+    await tab(page, 'key');
+    ok((await page.textContent('#view .ecs-key')).includes('before childcare was added'), 'its key says these are the old figures');
+    ok(!('figures' in (await getLS(page, 'ecs_settings_v1'))) || (await getLS(page, 'ecs_settings_v1')).figures === 1, 'it is stored as the old figures');
+    const fit = await page.evaluate(() => { const b = document.getElementById('figuresBox').getBoundingClientRect(), p = document.getElementById('figuresBtn').getBoundingClientRect(); return b.width > 0 && p.right <= b.right + 1 && p.bottom <= b.bottom + 1; });
+    ok(fit, 'the note and its button sit inside their box');
+    await page.click('#figuresBtn'); await settle(page, 60);
+    ok(await page.$('#figuresBox[hidden]'), 'Use today\'s figures hides the note');
+    eq((await getLS(page, 'ecs_settings_v1')).figures, D.FIGURES, 'and stores today\'s figures');
+    await tab(page, 'households');
+    eq(await page.$$eval('#view .ecs-costs th', ns => ns.filter(n => n.textContent === 'Childcare').length), 12, 'and every card now has its Childcare line');
+    eq((await getLS(page, 'ecs_settings_v1')).ledger[1][0].s, -400, 'the helper\'s numbers are kept');
+    // links: one from an old class keeps the old figures; one with no figures is today's
+    const base = await page.evaluate(() => location.origin + location.pathname);
+    const l1 = await page.evaluate(b => StateLink.buildShareUrl('economy', { n: 6, seed: 2, mode: 'draw', figures: 1 }, { base: b }), base);
+    await page.goto(l1); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 50);
+    eq((await getLS(page, 'ecs_settings_v1')).figures, 1, 'a link from a class on the old figures keeps them');
+    const l2 = await page.evaluate(b => StateLink.buildShareUrl('economy', { n: 6, seed: 2, mode: 'draw' }, { base: b }), base);
+    await page.goto(l2); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 50);
+    eq((await getLS(page, 'ecs_settings_v1')).figures, D.FIGURES, 'a link with no figures is today\'s');
+    await page.close();
+  }
+  {
+    const page = await open({ width: 360, height: 740, store: seededOld({ n: 12 }) });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(over <= 0, 'at 360 px an old class with its note does not scroll the page sideways (' + over + ')');
     await page.close();
   }
   ok(D.DEBRIEF.some(q => /\$160/.test(q) && /\$170/.test(q) && /pay for itself/.test(q)), 'the debrief asks whether the plan paid for itself, with its $160 cost and $170 saving');
