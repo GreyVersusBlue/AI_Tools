@@ -9,6 +9,43 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-325 (selector line code): 116's full-screen map never shrinks because of the notes; the controls are one row at 1024 (the AI-322 verifier's FAIL, MASTER-LIST ML-85, 2026-12-13, `CACHE_VERSION` v866, one above local main's v865; no decision numbers)
+
+**Where it stood, confirmed before fixing.** AI-322 drew the notes (crossings with no clear place for their tags) *inside the
+SVG*, under the map, and `fitLabels()` listed and refitted in rounds (up to 60), so each listed crossing made the drawing taller,
+the map smaller, more crossings crowded and more were listed. Replaying the verifier's games on local main: Africa 10° at
+1280 x 720 with 52 shots went from 440x445 off stage to 186x189 on stage (19 lines listed), and to **24x25 px** at 1024 x 768
+(22 lines). At 1024 x 768 the controls above a wide map took two rows ("Exit full screen" alone on the second).
+
+**What changed.** The notes are HTML, a focusable, labelled region (`#cbNotes`, `role="region"`, `tabindex="0"`) that scrolls inside
+itself; nothing in it is part of the drawing, so it cannot change the map. Off stage it sits under the map and shows only when
+something is listed. On stage its space is part of the layout before any shot is placed: a strip of two 24 px lines under the map,
+or the free foot of the left column on a tall map (the side layout); with nothing listed it says "none". `fitLabels()` now sizes
+the map once and places the tags once; a crossing with no clear place is listed and the map stays as it is. Two more things moved
+the map in mid-game and were fixed with it: the tally's counts keep the width "99 shots, 99 hits" takes (measured on the page,
+not guessed), so a growing count no longer wraps the tally onto a second line at 1280 x 720 with four teams; and the side axis
+labels stand 14 units off the frame on stage (they were 10, inside the 11-unit radius of a marker on the map's edge, so "40° S"
+sat on the dot at 40° S, 110° E). At 1024 x 768 the control row fits one line under both fonts: tighter button and menu padding,
+a narrower coordinate box (measured: "30° N, 120° W" still fits it in both fonts), a team name cut short in its menu, and the Show menu's words shortened to
+"all teams" / "team 1".
+
+**The cost, measured.** The strip is there whether or not anything is listed, so a wide map on stage is smaller than AI-322 made
+it: North America at 1024 x 768 with four teams 915x511 to 869x485, Europe at 1280 x 720 1065x578 to 932x506. Every map at every
+size is still at least its off-stage size (the suites hold it). The empty-board fill of the map's own box is 62-83% by the
+verifier's measure (16 of 21 map-and-size pairs at 70% or more; AI-322 had 18 of 21).
+
+**Tests.** `smoke-coord-battleship-games.mjs` now plays 8 to 52 shots and holds, on stage, that the map is never smaller than off
+stage and is exactly its size with no shots on the board (same map, grid, screen and teams), that no axis label covers a marker,
+and that the notes box is on the screen, clear of the map, 24 px, its text inside it, focusable, labelled and scrolling; and on an
+empty board that the controls above a map are one row at all three sizes. 1785 checks pass under both fonts; against the AI-322
+page it fails 100 ways (63 no notes box, 17 map shrank, 11 axis label on a marker, 5 controls on two rows, 4 smaller than off
+stage). The smoke suite's 360 px check now also loads a crowded board and holds no sideways scroll with the notes, off and on
+stage. The verifier's own part-B script, adapted to read the notes box, ran 140 games (7 maps, 4 sizes, 8-52 shots) under each
+font: 0 failures, at most 5 crossings listed in a game.
+
+**Not done, and not verified.** No projector was used; everything is headless Chromium at 1024/1280/1366/1920 wide. Off stage the
+side labels are still 7 units from the frame, so a marker on the map's edge can touch its label there (not checked off stage).
+
 ## AI-324 (selector line code): 134 childcare is a real net cost — pay restored, the Child Tax Credit shown (AI-318 verifier finding, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v865, built as v864 and moved above AI-322's v864 at the merge; no decision numbers)
 
 **Where it stood, confirmed before building.** AI-318 (not yet on origin/main, so no class was ever saved on its figures) had added $350 a month of childcare per school-age child *and* raised every household with children by at least that much (`before` held the old pay): nursing +400 for 350 of childcare, teacher +900 for 700, electrician +1,000 for 700, tester/cook/bus/farm +400 for 350. So children left those households $50 to $300 a month *better* off, the opposite lesson, and nothing a student saw explained the raise.

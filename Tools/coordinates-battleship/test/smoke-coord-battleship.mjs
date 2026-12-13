@@ -272,7 +272,7 @@ try {
   eq(await off.evaluate(() => document.querySelectorAll('#shots [data-shot]').length), 1, 'offline, a shot plots');
   await off.context().close();
 
-  /* ── 360 px: no sideways scroll, in the page and on stage ── */
+  /* ── 360 px: no sideways scroll, in the page and on stage, empty and crowded ── */
   const narrow = await prepPage(browser, BASE, { width: 360, height: 740 });
   await narrow.goto(URL_PAGE);
   await narrow.waitForSelector('#board .cb-land');
@@ -282,6 +282,26 @@ try {
   await narrow.click('#fsBtn');
   await settle(narrow, 400);
   ok((await over()) <= 0, 'nor on stage at 360 px (' + await over() + ')');
+  await narrow.click('#fsBtn');
+  await settle(narrow, 300);
+  // a crowded board (AI-325): crossings go to the notes box, which must not widen the page either
+  await narrow.fill('#coord', '40N 100W');
+  await narrow.click('#fireBtn');   // the first shot stores the game, which the crowd is written into
+  await settle(narrow, 100);
+  await narrow.evaluate(() => {
+    const g = window.Store.get('cb_game_v1', { default: null }), shots = [];
+    for (const lat of [40, 50, 60]) for (const lon of [-100, -110, -120]) for (let by = 0; by < 2; by++) shots.push({ lat, lon, by, at: 1 - by, result: by ? 'miss' : 'hit' });
+    g.shots = shots; g.turn = 0; window.Store.set('cb_game_v1', g);
+  });
+  await narrow.reload();
+  await narrow.waitForSelector('#board .cb-land');
+  await settle(narrow, 300);
+  const listed = () => narrow.evaluate(() => document.getElementById('cbNotes').hidden ? 0 : document.querySelectorAll('#cbNotesList li:not(.cb-none)').length);
+  ok((await over()) <= 0, 'a crowded board: still no sideways scroll at 360 px (' + await over() + ')');
+  await narrow.click('#fsBtn');
+  await settle(narrow, 400);
+  ok((await listed()) > 0, 'on stage at 360 px the crowded board lists crossings in the notes (' + await listed() + ')');
+  ok((await over()) <= 0, 'nor on stage with the notes at 360 px (' + await over() + ')');
   await narrow.context().close();
 
   /* ── full screen at three projector sizes (AI-313: the AI-305 verifier found the map SHRANK on

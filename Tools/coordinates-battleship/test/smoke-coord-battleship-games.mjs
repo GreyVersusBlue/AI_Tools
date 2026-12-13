@@ -5,18 +5,26 @@
 // The AI-313 verifier played random games on every map at three screen sizes and found shot tags
 // on each other, on the axis labels and outside the map: when no clear place was found, the page
 // put the short form beside the crossing anyway. This suite plays many seeded games (every map,
-// every grid step in turn, 2 to 4 teams, 10 to 40 shots walking round a few crossings, some fired
+// every grid step in turn, 2 to 4 teams, 8 to 52 shots walking round a few crossings, some fired
 // at one crossing again) at 1920 x 1080, 1280 x 720 and 1024 x 768, off stage and on stage, and
 // holds, for every game:
-//   - no two pieces of text touch: axis labels, shot tags and the notes under the map;
+//   - no two pieces of text on the map touch: axis labels and shot tags;
 //   - every shot tag is inside the map's frame, and none covers another crossing's marker;
 //   - no leader line runs through another tag;
 //   - every shot is named: its tag is on the map, or its crossing has a line in the notes;
-//   - on stage every label, tag and note is at least 24 px and on the screen;
+//   - on stage every label and tag is at least 24 px and on the screen;
 //   - nothing scrolls sideways, and there are no page errors.
+// And, on stage (AI-325: in crowded games the AI-322 page put the notes inside the drawing, so each
+// listed crossing shrank the map, down to 2 x 2 px):
+//   - the map is never smaller than off stage, and exactly the size it has on stage with no shots
+//     on the board (the same map, grid, screen and number of teams);
+//   - no axis label covers a shot on the map's edge (AI-322 left the side labels 10 units out,
+//     inside a marker's radius of 11);
+//   - the notes box is on the screen, clear of the map and its labels, its text at least 24 px and
+//     inside the box, and it is focusable, labelled and scrolls inside itself.
 // Then, on an empty board for each map and size: on stage the map takes at least 60% of the room
-// the controls leave (70% is the target; HISTORY has each map's figure), and the full-screen
-// button's words stay on one line.
+// the controls leave (70% is the target; HISTORY has each map's figure), the full-screen button's
+// words stay on one line, and above a wide map the controls are one row, at 1024 px too.
 // GAMES=n sets the games per map and size (default 3); SEED=n the seed (each game's own seed comes
 // from it, its map, its size and its number, so ONLY_SIZE=1024 or ONLY_MAP=oceania replays the same
 // games alone); a game with a failure prints its shots as REPRO.
@@ -64,8 +72,10 @@ const measure = page => page.evaluate(() => {
   const ov = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
   const axis = [...svg.querySelectorAll('.cb-axis')].filter(shown);
   const tags = [...svg.querySelectorAll('.cb-tag')].filter(shown);
-  const notes = [...svg.querySelectorAll('.cb-note')].filter(shown);
-  const all = axis.concat(tags, notes), box = all.map(t => t.getBoundingClientRect());
+  const nb = document.querySelector('div#cbNotes');   // the AI-322 page's #cbNotes was an SVG group
+  // (an AI-322 page drew its notes in the SVG, a heading and a line each: OLD_PAGE reads those)
+  const notes = !nb ? [...svg.querySelectorAll('.cb-note')].slice(1) : nb.hidden ? [] : [...nb.querySelectorAll('li:not(.cb-none)')];
+  const all = axis.concat(tags), box = all.map(t => t.getBoundingClientRect());
   const touching = [];
   box.forEach((a, i) => box.forEach((b, j) => { if (j > i && ov(a, b)) touching.push(all[i].textContent + ' | ' + all[j].textContent); }));
   const fr = svg.querySelector('.cb-frame').getBoundingClientRect();
@@ -74,6 +84,9 @@ const measure = page => page.evaluate(() => {
   const marks = [...svg.querySelectorAll('#shots circle:not(.cb-last)')].map(c => ({ at: c.parentNode.dataset.at, r: c.getBoundingClientRect() }));
   const overMark = [];
   tags.forEach((t, i) => marks.forEach(m => { if (m.at !== t.parentNode.dataset.at && ov(tagBox[i], m.r)) overMark.push(t.textContent + ' @ ' + m.at); }));
+  // an axis label over a marker on the map's edge (on stage, AI-325)
+  const axisOverMark = [];
+  axis.forEach(t => { const b = t.getBoundingClientRect(); marks.forEach(m => { if (ov(b, m.r)) axisOverMark.push(t.textContent + ' @ ' + m.at); }); });
   // leader lines: sampled along their length, against every tag of another crossing
   const leadCross = [];
   const ctm = svg.getScreenCTM();
@@ -103,7 +116,21 @@ const measure = page => page.evaluate(() => {
   const offScreen = all.filter((t, i) => { const b = box[i]; return b.left < -1 || b.top < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1; })
     .map(t => { const b = t.getBoundingClientRect(); return t.textContent + ' [' + [b.left, b.top, b.right, b.bottom].map(Math.round).join(',') + ']'; });
   const sizes = all.map(px);
-  return { touching, outFrame, overMark, leadCross, unnamed, offScreen, minPx: sizes.length ? Math.min(...sizes) : 99,
+  // the notes box (AI-325): HTML beside or under the map, never part of the drawing
+  let notesBox = null;
+  if (nb && !nb.hidden) {
+    const b = nb.getBoundingClientRect();
+    const items = [nb.querySelector('.cb-notes-head'), ...nb.querySelectorAll('li')];
+    const range = document.createRange();
+    const outside = items.filter(e => { range.selectNodeContents(e); return [...range.getClientRects()].some(q => q.left < b.left - 0.5 || q.right > b.right + 0.5); }).map(e => e.textContent);
+    const ovr = (a, c) => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1;
+    const label = document.getElementById(nb.getAttribute('aria-labelledby'));
+    notesBox = { onScreen: b.left >= -0.5 && b.top >= -0.5 && b.right <= innerWidth + 0.5 && b.bottom <= innerHeight + 0.5,
+      minPx: Math.min(...items.map(e => parseFloat(getComputedStyle(e).fontSize))), outside, sideways: nb.scrollWidth - nb.clientWidth,
+      overMap: ovr(b, fr) || box.some(a => ovr(a, b)), focusable: nb.tabIndex === 0, label: label ? label.textContent : '',
+      overflow: getComputedStyle(nb).overflowY, height: Math.round(b.height) };
+  }
+  return { touching, axisOverMark, notesBox, frame: [fr.width, fr.height], outFrame, overMark, leadCross, unnamed, offScreen, minPx: sizes.length ? Math.min(...sizes) : 99,
     ntags: tags.length, nnotes: notes.length ? notes.length - 1 : 0, nshots: svg.querySelectorAll('#shots [data-shot]').length,
     svg: [r.left, r.top, r.right, r.bottom].map(Math.round).join(',') + ' vb ' + [vb.x, vb.y, vb.width, vb.height].map(Math.round).join(','),
     sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
@@ -111,7 +138,8 @@ const measure = page => page.evaluate(() => {
 
 const server = await serve(PORT);
 const browser = await launch();
-let games = 0, listedGames = 0;
+let games = 0, listedGames = 0, maxListed = 0;
+const emptyFrame = {};
 try {
   for (const [w, h] of SIZES) {
     if (process.env.ONLY_SIZE && String(w) !== process.env.ONLY_SIZE) continue;
@@ -125,7 +153,8 @@ try {
         await page.selectOption('#mapSel', map);
         await settle(page, 300);
         const steps = await page.evaluate(() => [...document.querySelectorAll('#stepSel option')].map(o => o.value));
-        await page.selectOption('#stepSel', steps[gi % steps.length]);
+        const step = steps[gi % steps.length];
+        await page.selectOption('#stepSel', step);
         await settle(page, 300);
         const teams = 2 + Math.floor(rnd() * 3);
         await page.selectOption('#teamCount', String(teams));
@@ -136,7 +165,7 @@ try {
           return { lats: [...svg.querySelectorAll('.cb-axis[data-edge="l"]')].map(t => num(t.textContent)),
             lons: [...svg.querySelectorAll('.cb-axis[data-edge="t"]')].map(t => num(t.textContent)) };
         });
-        const n = 10 + Math.floor(rnd() * 31), shots = [];
+        const n = 8 + Math.floor(rnd() * 45), shots = [];
         let ci = Math.floor(rnd() * grid.lats.length), cj = Math.floor(rnd() * grid.lons.length);
         for (let s = 0; s < n; s++) {
           const u = rnd();
@@ -147,13 +176,20 @@ try {
           const rr = rnd();
           shots.push({ lat: grid.lats[ci], lon: grid.lons[cj], by: s % teams, at: (s + 1) % teams, result: rr < 0.45 ? 'hit' : rr < 0.9 ? 'miss' : null });
         }
+        // the board with no shots on stage: what the map must stay at with them
+        const ek = `${map}|${step}|${teams}|${w}x${h}`;
+        if (!emptyFrame[ek]) {
+          await page.click('#fsBtn'); await settle(page, 450);
+          emptyFrame[ek] = (await measure(page)).frame;
+          await page.click('#fsBtn'); await settle(page, 300);
+        }
         await page.evaluate(sh => { const g = window.Store.get('cb_game_v1', { default: null }); g.shots = sh; g.turn = 0; window.Store.set('cb_game_v1', g); }, shots);
         await page.reload();
         await page.waitForSelector('#board .cb-land');
         await settle(page, 250);
-        const step = steps[gi % steps.length];
         const tag = `${map} ${step}° ${w}x${h} (${n} shots, ${teams} teams)`;
         games++;
+        let offFrame = null;
         for (const stage of [false, true]) {
           if (stage) { await page.click('#fsBtn'); await settle(page, 450); }
           const where = tag + (stage ? ' on stage' : ' off stage');
@@ -166,10 +202,23 @@ try {
           ok(!m.unnamed.length, `${where}: every shot is named on the map or in the notes (${m.unnamed.slice(0, 4).join(' ')})`);
           ok(m.sideways <= 0, `${where}: no sideways scroll (${m.sideways})`);
           if (stage) {
-            ok(m.minPx >= 23.9, `${where}: every label, tag and note is at least 24 px (${m.minPx.toFixed(1)})`);
-            ok(!m.offScreen.length, `${where}: every label, tag and note is on the screen (${m.offScreen.slice(0, 4).join('; ')}; svg ${m.svg})`);
-            if (m.nnotes) listedGames++;
-          }
+            ok(!m.axisOverMark.length, `${where}: no axis label covers a shot on the map's edge (${m.axisOverMark.slice(0, 4).join(', ')})`);
+            ok(m.minPx >= 23.9, `${where}: every label and tag is at least 24 px (${m.minPx.toFixed(1)})`);
+            ok(!m.offScreen.length, `${where}: every label and tag is on the screen (${m.offScreen.slice(0, 4).join('; ')}; svg ${m.svg})`);
+            const fr = m.frame.map(Math.round), e0 = emptyFrame[`${map}|${step}|${teams}|${w}x${h}`].map(Math.round);
+            ok(m.frame[0] >= offFrame[0] - 0.5 && m.frame[1] >= offFrame[1] - 0.5, `${where}: the map is not smaller than off stage (${offFrame.map(Math.round).join('x')} -> ${fr.join('x')})`);
+            ok(Math.abs(fr[0] - e0[0]) <= 1 && Math.abs(fr[1] - e0[1]) <= 1, `${where}: the map is the size it is with no shots (${e0.join('x')} -> ${fr.join('x')}, ${m.nnotes} listed)`);
+            const nb = m.notesBox;
+            if (ok(!!nb, `${where}: the notes box is there`)) {
+              ok(nb.onScreen, `${where}: the notes box is on the screen`);
+              ok(!nb.overMap, `${where}: the notes box is clear of the map and its labels`);
+              ok(nb.minPx >= 23.9, `${where}: the notes are at least 24 px (${nb.minPx})`);
+              ok(!nb.outside.length && nb.sideways <= 0, `${where}: every note is inside its box (${nb.outside.slice(0, 3).join('; ')}; ${nb.sideways})`);
+              ok(nb.focusable && /too crowded/.test(nb.label) && nb.overflow === 'auto', `${where}: the notes box is focusable, labelled and scrolls inside itself`);
+              ok(nb.height >= 60, `${where}: the notes box shows at least two lines (${nb.height} px)`);
+            }
+            if (m.nnotes) { listedGames++; maxListed = Math.max(maxListed, m.nnotes); }
+          } else offFrame = m.frame;
         }
         await page.click('#fsBtn');
         await settle(page, 300);
@@ -188,20 +237,27 @@ try {
         const b = document.getElementById('fsBtn'), cs = getComputedStyle(b);
         const lines = Math.round((b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : cs.lineHeight));
         const range = document.createRange(); range.selectNodeContents(b);
-        return { fill: fr.width * fr.height / (box.width * box.height), frame: [Math.round(fr.width), Math.round(fr.height)], rects: [...range.getClientRects()].length, lines,
+        // the controls' rows: a control starting below the bottom of the row so far starts a new row
+        const kids = [...document.querySelectorAll('.cb-fire > *')].filter(e => e.getBoundingClientRect().width > 2 && getComputedStyle(e).position !== 'absolute')
+          .map(e => e.getBoundingClientRect()).sort((p, q) => p.top - q.top);
+        let rows = 0, bottom = -1e9;
+        kids.forEach(x => { if (x.top >= bottom - 2) { rows++; bottom = x.bottom; } else bottom = Math.max(bottom, x.bottom); });
+        return { side: document.getElementById('playStage').classList.contains('cb-side'), rows,
+          fill: fr.width * fr.height / (box.width * box.height), frame: [Math.round(fr.width), Math.round(fr.height)], rects: [...range.getClientRects()].length, lines,
           text: b.textContent, onScreen: box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1 };
       });
       const where = `${map} ${w}x${h} on stage, empty`;
       ok(f.fill >= 0.6, `${where}: the map takes at least 60% of the room the controls leave (${(f.fill * 100).toFixed(0)}%, ${f.frame.join('x')})`);
       ok(f.rects === 1, `${where}: "${f.text}" is on one line (${f.rects} line boxes)`);
       ok(f.onScreen, `${where}: the map's box is on the screen`);
+      ok(f.side || f.rows === 1, `${where}: the controls above the map are one row (${f.rows})`);
       console.log(`  fill ${where}: ${(f.fill * 100).toFixed(0)}% (${f.frame.join('x')})`);
       await page.click('#fsBtn');
       await settle(page, 300);
     }
     await page.context().close();
   }
-  console.log(`  ${games} games; on stage ${listedGames} needed the notes under the map`);
+  console.log(`  ${games} games; on stage ${listedGames} listed crossings in the notes (at most ${maxListed} in one game)`);
 } catch (err) {
   failed++;
   console.log('  FAIL threw: ' + (err && err.stack || err));
