@@ -93,6 +93,7 @@
     "Tools/sub-plan-builder/test/smoke-do-now-pull.mjs",
     "Tools/sub-plan-builder/test/smoke-one-renderer.mjs",
     "Tools/sub-plan-builder/test/smoke-sub-said.mjs",
+    "Tools/sub-plan-builder/test/smoke-local-date.mjs",
     "Tools/sub-plan-builder/test/check-no-personal-defaults.mjs",
     "Tools/classroom-timer/test/smoke-strip.mjs",
     "Tools/classroom-timer/test/smoke-remote.mjs",
