@@ -792,6 +792,7 @@
     "Tools/electoral-college-map/test/smoke-electoral-map.mjs",
     "Tools/coordinates-battleship/test/cb-logic.test.mjs",
     "Tools/coordinates-battleship/test/smoke-coord-battleship.mjs",
+    "Tools/coordinates-battleship/test/smoke-coord-battleship-games.mjs",
     "Tools/map-scale-distance/test/msd-logic.test.mjs",
     "Tools/map-scale-distance/test/smoke-map-scale.mjs",
     "Tools/constitution-cards/test/cc-data.test.mjs",
