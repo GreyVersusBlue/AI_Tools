@@ -117,6 +117,9 @@
   .ecs-costs tr.total th, .ecs-costs tr.total td { border-top: 2px solid var(--line-strong); font-weight: 700; }
   .ecs-costs tr.pay th, .ecs-costs tr.pay td { font-weight: 700; }
   .ecs-side p { margin: 0 0 .35em; }
+  .ecs-side p.ecs-care { font-size: .92em; }
+  .ecs-figures { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin-top: .5rem; }
+  .ecs-figures .status { flex: 1 1 20rem; }
   .ecs-if { margin: .2em 0 0; padding: 0; list-style: none; font-size: .92em; }
   .ecs-if li { margin: 0 0 .12em; }
   .ecs-if-head { font-weight: 700; margin: .3em 0 .1em; }
@@ -195,7 +198,10 @@
   #printArea .ecs-ledger thead th { height: auto; font-size: 7pt; }
   #printArea .ecs-ledger thead { display: table-header-group; }
   #printArea .ecs-ledger tr { break-inside: avoid; page-break-inside: avoid; }
-  #printArea .ecs-lines span { height: .32in; }
+  #printArea .ecs-lines span { height: .28in; }
+  /* AI-318: the childcare note sits under the household line; the questions close up a little so the debrief stays one page */
+  #printArea .ecs-debrief .ecs-q { margin-bottom: .7em; }
+  #printArea .ecs-care-note { margin: 0 0 .6em; }
   /* two household cards to a page, each half the printable height, a cut line between (#printArea shows only in print) */
   #printArea .ecs-hhcards > .pk-card { min-height: calc((var(--pk-area-h) - var(--pk-gap)) / 2); }
   #printArea .ecs-hhcards > .pk-card:nth-child(odd) { border-bottom-style: dashed; }
@@ -243,6 +249,10 @@
       <p class="status" id="setupNote" aria-live="polite"></p>
     </div>
     <p class="status share-note" id="shareNote" hidden></p>
+    <div class="ecs-figures" id="figuresBox" hidden>
+      <p class="status" id="figuresNote">This class was saved before childcare was added, so its cards keep the old numbers: no childcare, and the old take-home pay. Cards you have already printed still match.</p>
+      <button type="button" class="secondary" id="figuresBtn">Use today’s figures (with childcare)</button>
+    </div>
   </div>
 
   <div class="tabs" id="tabs" role="group" aria-label="Which piece to show">
@@ -280,7 +290,7 @@
   };
   var els = {};
   ['nInput', 'seedInput', 'newSeedBtn', 'paperSelect', 'modeDraw', 'modeDeal', 'shareBtn', 'setupNote', 'shareNote',
-   'panelTitle', 'previewBtn', 'printBtn', 'printNote', 'printBar', 'view', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'panelTitle', 'previewBtn', 'printBtn', 'printNote', 'printBar', 'view', 'printArea', 'figuresBox', 'figuresBtn'].forEach(function (id) { els[id] = document.getElementById(id); });
   var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -295,7 +305,10 @@
   }
 
   /* ---------- state ---------- */
-  var S = { n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {} };
+  /* figures: which household numbers the class uses (EcsData.FIGURES, AI-318). A class saved before
+     childcare was added has no `figures` and keeps the old ones (1), so its printed cards still agree. */
+  var S = { n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {}, figures: D.FIGURES };
+  function withCare() { return S.figures !== 1; }
   function cleanLedger(raw) {
     var out = {};
     if (!raw || typeof raw !== 'object') return out;
@@ -321,6 +334,7 @@
     S.tab = TABS[v.tab] ? v.tab : 'households';
     S.month = E.clampInt(v.month, 1, D.MONTHS, 1);
     S.ledger = cleanLedger(v.ledger);
+    S.figures = v.figures === D.FIGURES ? D.FIGURES : 1;
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: the page still works */ }
@@ -328,7 +342,7 @@
 
   function households() {
     return E.makeHouseholds(S.n, S.seed).map(function (h) {
-      var a = D.archetype(h.archetype);
+      var a = D.archetype(h.archetype, S.figures);
       return { number: h.number, arch: a, m: E.amounts(a) };
     });
   }
@@ -353,7 +367,7 @@
       tr.appendChild(th); tr.appendChild(el('td', 'money', value)); tb.appendChild(tr);
     }
     row('Take-home pay', money(a.net), 'pay');
-    D.COST_KEYS.forEach(function (k) { row(D.COST_LABELS[k], money(a.costs[k])); });
+    D.COST_KEYS.forEach(function (k) { if (k !== 'childcare' || withCare()) row(D.COST_LABELS[k], money(a.costs[k])); });
     row('Fixed costs (' + pctText(m.share) + ' of pay)', money(m.fixed), 'total');
     row('Left over', money(m.left), 'pay');
     t.appendChild(tb);
@@ -363,6 +377,11 @@
     var p2 = el('p'); p2.appendChild(el('b', '', 'Goal: '));
     p2.appendChild(document.createTextNode('save ' + money(a.target) + ' more for ' + a.goal + ': end month 4 with ' + money(m.goalTotal) + ' or more in savings.'));
     side.appendChild(p2);
+    if (withCare() && a.costs.childcare) {
+      var pc = el('p', 'ecs-care'); pc.appendChild(el('b', '', 'Childcare: '));
+      pc.appendChild(document.createTextNode('before- and after-school care for ' + (a.children === 1 ? 'your school-age child' : 'your ' + a.children + ' school-age children') + ', about ' + money(D.CHILDCARE.perChild) + ' a month for each child.'));
+      side.appendChild(pc);
+    }
     side.appendChild(el('p', 'ecs-if-head', 'If you draw…'));
     var ul = el('ul', 'ecs-if');
     [['Repair bill', money(m.repair) + (a.car ? ' (you have a car)' : ' (no car)')],
@@ -476,7 +495,7 @@
   function ledgerSheet() {
     var s = el('div', 'ecs-sheet ecs-ledger-sheet');
     s.appendChild(el('h2', '', 'Teacher ledger'));
-    s.appendChild(el('p', 'ecs-note', 'Pay and fixed costs are each month’s; add $40 to fixed in a month a household buys the extra coverage plan. Balance = start + pay − fixed + event − wants − save. ' +
+    s.appendChild(el('p', 'ecs-note', 'Pay and fixed costs are each month’s; add $40 to fixed in a month a household buys the extra coverage plan. Balance = start + pay − fixed + event − wants − save. ' + (withCare() ? D.CHILDCARE.note + ' Childcare is in Fixed. ' : '') +
       (S.mode === 'deal' ? 'Each household’s dealt event is printed in its Event box.' : 'Write the event’s amount, + or −, in the Event box.')));
     var w = el('div', 'ecs-wrapx'); w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'The ledger table (scrolls sideways)');
     w.appendChild(ledgerTable(households(), dealt())); s.appendChild(w);
@@ -488,6 +507,7 @@
     var s = el('div', 'ecs-sheet ecs-debrief');
     s.appendChild(el('h2', '', 'Debrief: four months of a household budget'));
     s.appendChild(el('p', 'ecs-note', 'Household number: ______'));
+    if (withCare()) s.appendChild(el('p', 'ecs-note ecs-care-note', D.CHILDCARE.note));
     D.DEBRIEF.forEach(function (q, i) {
       var b = el('div', 'ecs-q');
       b.appendChild(el('p', '', (i + 1) + '. ' + q));
@@ -507,7 +527,8 @@
     s.appendChild(el('p', '', D.BASIS + ' Households: ' + S.n + '. Seed: ' + S.seed + '. Every household starts with ' + money(D.START_SAVINGS) +
       ' in savings; interest is ' + D.INTEREST_PCT + '% a month on savings, rounded (a simplified rate). The game is four months.'));
     s.appendChild(el('h3', '', 'Each household, each month'));
-    s.appendChild(el('p', 'ecs-note', 'Left over is pay less fixed costs, before any event, want or saving: what the household can expect each month. With the plan it is $40 less.'));
+    s.appendChild(el('p', 'ecs-note', 'Left over is pay less fixed costs, before any event, want or saving: what the household can expect each month. With the plan it is $40 less.' +
+      (withCare() ? ' Fixed includes childcare. ' + D.CHILDCARE.note : ' These are the figures from before childcare was added (a class saved earlier).')));
     var t = el('table', 'ecs-table ecs-keytable');
     var hr = el('tr');
     [['#', 'n'], ['Job', ''], ['Household', ''], ['Pay', 'n'], ['Fixed', 'n'], ['Left over', 'n'], ['With plan', 'n'], ['Rent +8%', 'n'], ['Food +10%', 'n'], ['Week', 'n'], ['Repair', 'n'], ['Goal', 'n']].forEach(function (x) {
@@ -735,6 +756,7 @@
     clear(els.view);
     els.view.appendChild(pieceNodes(S.tab));
     var reps = Math.ceil(S.n / D.ARCHETYPES.length);
+    els.figuresBox.hidden = withCare();
     els.setupNote.textContent = S.n + (S.n === 1 ? ' household' : ' households') + ' from ' + Math.min(S.n, D.ARCHETYPES.length) + ' jobs' +
       (S.n > D.ARCHETYPES.length ? ' (a job appears up to ' + reps + ' times)' : '') + '. Seed ' + S.seed + '. Events ' + (S.mode === 'deal' ? 'dealt by the seed.' : 'drawn from the deck.');
   }
@@ -790,6 +812,11 @@
     readSetup();
   });
   tabBtns.forEach(function (b) { b.addEventListener('click', function () { S.tab = b.dataset.tab; save(); draw(); }); });
+  els.figuresBtn.addEventListener('click', function () {
+    if (!window.confirm('Use today’s figures? Households with children get childcare and a higher take-home pay, so cards printed before will not match. Print the cards and the key again.')) return;
+    S.figures = D.FIGURES; save(); draw();
+    setShareNote('Now using today’s figures, with childcare. Print the household cards and the key again.');
+  });
 
   /* ---------- share the setup: _shared/share.js ---------- */
   function setShareNote(text, isError) {
@@ -798,13 +825,13 @@
     els.shareNote.classList.toggle('error', !!isError);
   }
   Share.mount(els.shareBtn, {
-    getState: function () { return { n: S.n, seed: S.seed, mode: S.mode }; },
+    getState: function () { return { n: S.n, seed: S.seed, mode: S.mode, figures: S.figures }; },
     param: SHARE_PARAM,
     tool: 'economy-classroom-sim',
     title: 'Share this setup',
     noun: 'this game setup',
     filename: 'budget game setup',
-    note: 'The link carries the number of households, the seed and how events are drawn, so another copy of the page prints the same packet. The ledger helper’s numbers stay here.',
+    note: 'The link carries the number of households, the seed, how events are drawn and which figures the cards use, so another copy of the page prints the same packet. The ledger helper’s numbers stay here.',
     successMessage: 'Link copied. It carries the setup only.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
@@ -817,6 +844,7 @@
         S.n = E.clampInt(o.n, 1, E.MAX_HOUSEHOLDS, 24);
         S.seed = E.clampInt(o.seed, 1, 999999, 1);
         S.mode = o.mode === 'deal' ? 'deal' : 'draw';
+        S.figures = o.figures === 1 ? 1 : D.FIGURES;   // a link from a class on the old figures keeps them; any other link is today's
         save();
         setShareNote('Opened a shared setup: ' + S.n + ' households, seed ' + S.seed + '. The ledger helper’s numbers were not changed.');
         return true;

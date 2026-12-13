@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-320 (selector line code): GHS01 redrawn as the official exploding bomb; 022's schedule never breaks inside a word (the AI-311 verifier's notes, MASTER-LIST ML-85, 2026-12-12, v861, built as v856)
+## AI-320 (selector line code): GHS01 redrawn as the official exploding bomb; 022's schedule never breaks inside a word (the AI-311 verifier's notes, MASTER-LIST ML-85, 2026-12-12, v862, built as v856 and moved above AI-315/319/321's v860 and AI-318's v861 at the merges)
 
 **GHS01 (`_shared/safety-symbols.js`, the `ghs01` path only).** Confirmed before changing: it was still a cartoon bomb (a ball at
 lower left with a fuse neck, a starburst at the fuse tip, two shards). The official UNECE GHS01 artwork (looked at as rendered from
@@ -37,6 +37,52 @@ schedule shown. `smoke-lab-polish.mjs`'s 022 block now covers all four widths an
 and slash pieces counted separately) sits on one line and inside its own cell, that no group's table scrolls in its box, that 1920
 is a table, and that the printed schedule is a table within a 720 px page. Deliberate change: at 360 the day label now comes from
 the stacked rule (`.stacked`), not the old `max-width: 720px` query, which is gone. Not verified: a printed schedule on paper.
+
+## AI-318 134 childcare cost and 046 Silk Road close-up starter (selector line code, Devon's ML-85 decisions of 2026-12-12 via the Operator, `CACHE_VERSION` v861, built as v855; no decision numbers)
+
+**Where it stood, confirmed before building.** 134 had six fixed-cost lines and no childcare: households with children
+(nursing assistant, teacher, electrician, software tester, cook, bus driver, farm manager) paid nothing for it. 046's
+`silk-road` preset is north 76, south 24, so the route (33-40° N) sits in the map's bottom third; nothing else offered
+a closer crop.
+
+**134.** A seventh fixed cost, **Childcare**: before- and after-school care for each school-age child, $350 a month a
+child averaged over 12 months, summer camp not included (so the teacher's day-camp goal still makes sense); none for a
+household without children (its line reads $0). Adding it alone would have pushed several households past their pay, so
+each household with children takes home more (`before` keeps the old pay): nursing 2,600 -> 3,000, teacher 3,400 -> 4,300,
+electrician 3,900 -> 4,900, tester 4,200 -> 4,600, cook 2,300 -> 2,700, bus driver 2,900 -> 3,300, farm 3,000 -> 3,400.
+The teacher and the electrician rose by more than their $700, because a week without pay is a quarter of pay: at +700
+the electrician could not cover month 1 of the worst draw, and at +900 its low point was $0. Every household in both
+sets still survives all 87,360 draws and reaches its goal (`ecs-engine.test.mjs` prints both sets' worst draws). The
+one-line note (`EcsData.CHILDCARE.note`) is on the debrief, the ledger and the key; a card with children says what its
+childcare is. **Old saved classes:** a stored setup with no `figures` field is a class saved before this, and keeps the
+old numbers (`EcsData.archetype(id, 1)`: no childcare line, the old pay), so cards already printed and the key still
+agree; the page says so above the tabs with a "Use today's figures" button (confirm, then reprint). A new class stores
+`figures: 2`. A share link carries `figures`; a link from an old class keeps them, a link without the field is today's.
+No key or share param changed (`ecs_settings_v1` gets one field). The printed debrief needed room for the note: its
+answer lines are 0.28 in (were 0.32) and the questions 0.7 em apart (were 1.1), one page in both fonts (DejaVu 929 px
+of 960). The engine test pins the old spec pay and the bus driver's worked example on the old figures, unchanged (a
+deliberate move of those pins to `archetype(id, 1)`); its pay range rule is now 1,400 to 4,900 and childcare may be 0.
+Figures and wording checked by a second model (Sonnet): $350 defensible (its range $250-500); the pay plausible; its
+wording fixes applied ("before- and after-school", "summer camp is not in it", "Childcare is in Fixed").
+
+**046.** A new preset **`silk-road-route`, "Silk Road (route close-up)"**, north 63, south 10, west 26, east 119 (16:9,
+the route centred both ways), and a starter of the same name after "Silk Road". `silk-road` and the "Silk Road" starter
+are unchanged (a saved project's labels are placed in its preset's units). **What differs from Devon's brief, and why:**
+the north edge is 63, not 60, and the cities are **labels**, not numbered markers. The on-screen key of the old starter
+(seven numbered rows and the route) is 260 px tall; at 1280x720 the map is 446 px tall, and with the route centred
+there is under 200 px above or below it, so no corner holds that key clear of the route (measured; it would need a north
+edge near 69). On the close-up the cities are far enough apart to name, so the key is one row, opened in the top-right
+corner (new starter field `keyCorner`, placed from the preview's own width), over Siberia. Chang'an's name needs the
+crop to reach 119° E, which with the route centred and 16:9 puts the north edge at 63. Merv and Samarkand touch at
+1280x720, so the starter runs the page's own Tidy on its labels (new field `tidy`). The note says how it differs. The
+sample card's "Three finished maps" is now "Finished maps (three labelled maps and five from history)".
+`smoke-starters-layout` covers it at three sizes in both fonts on screen and on paper, plus new checks that no line runs
+under the key and the close-up's route sits in the middle third; `smoke-starters` checks its preset, key corner, note and
+a 360 px page with no sideways scroll; `starters.test` holds both presets' bounds and six new mutants.
+
+**Not verified:** nothing printed on paper; the close-up built in one window and then viewed in a much smaller one may
+crowd Merv and Samarkand (Tidy runs at build time, as the Label Sets panel's does); the shared print-preview sweep still
+seeds 134 without `figures`, so it exercises the old figures.
 
 ## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
 
