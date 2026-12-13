@@ -326,12 +326,19 @@ try {
             }
             return d / k;   // in the picture's own units (900 wide)
           };
+          /* AI-323: the arrowheads (the small triangles; the block's own polygon is far larger) and the other labels too */
+          const rd = (a, r) => Math.hypot(Math.max(r.left - a.right, 0, a.left - r.right), Math.max(r.top - a.bottom, 0, a.top - r.bottom));
+          let arrow = Infinity, label = Infinity;
+          for (const pg of svg.querySelectorAll('polygon')) { const b = pg.getBoundingClientRect(); if (b.width > 24 * k) continue; for (const r of rects) arrow = Math.min(arrow, rd(b, r)); }
+          for (const t of svg.querySelectorAll('[data-text^="label-"]')) { const b = t.getBoundingClientRect(); for (const r of rects) label = Math.min(label, rd(b, r)); }
           const inPic = rects.every(r => r.left >= sr.left && r.right <= sr.right && r.top >= sr.top && r.bottom <= sr.bottom);
-          return { ray: gap('line[data-ray]:not([data-weak])'), normal: gap('line[data-normal]'), inPic, place: mat.getAttribute('data-place'), fs: getComputedStyle(mat).fontSize };
+          return { arrow: arrow / k, label: label / k, ray: gap('line[data-ray]:not([data-weak])'), normal: gap('line[data-normal]'), inPic, place: mat.getAttribute('data-place'), fs: getComputedStyle(mat).fontSize };
         });
         await page.emulateMedia({ media: 'screen' });
         if (!m) continue;
         seen.cases++; if (m.place === 'outside') seen.outside++; if (m.normal < 4) seen.normalTouch++;
+        if (m.arrow < 6) bad.push(`${tag}: the label is ${m.arrow.toFixed(1)} units from an arrowhead`);
+        if (m.label < 6) bad.push(`${tag}: the label is ${m.label.toFixed(1)} units from an angle label`);
         if (m.ray < 4) bad.push(`${tag}: the label is ${m.ray.toFixed(1)} units from a ray`);
         if (!m.inPic) bad.push(`${tag}: the label leaves the picture`);
         if (m.fs !== '28px') bad.push(`${tag}: the picture's text is ${m.fs}, not the paper size 28px`);

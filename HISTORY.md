@@ -9,7 +9,13 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+## AI-323 (selector line code): HISTORY headings and the 027 paging rule corrected; 148's sheet label clear of the arrowhead at 0° (ML-85 verifier findings, 2026-12-12, `CACHE_VERSION` v861, one above local main's v860; no decision numbers)
+
+**HISTORY.** Headings AI-310..AI-321 checked against the `CACHE_VERSION` at each merge commit (`git show <merge>:sw.js`): AI-310 v852, AI-311 v854, AI-312 v853, AI-313 v855, AI-319 v856, AI-314 v857, AI-315 v858, AI-317 v859, AI-321 v860. Two were wrong, both rewritten by AI-321's merge to "v860, one above local main's v859": AI-315 is now "v858, built as v856 and moved above AI-314's v857" and AI-319 "v856, one above local main's v855". No duplicates. The AI-312 entry's paging rule, which held only in the default fonts, is rewritten per font (default fonts and DejaVu Sans, each size, from the AI-314 verifier's matrix); the AI-314 entry now says PageDown turns the stage page while a scrolling circle card has focus, and the arrows and End scroll it (the one place the card's scrolling is not what a teacher might expect; not changed, since `Stage`'s hotkey is the board's paging key).
+
+**148.** On the sheet's picture with the ray at 0° (straight down), under DejaVu, "n = 1.52" went just outside the slab beside the ray and touched the refracted ray's arrowhead (bounding boxes 0.0 units apart, the ray itself 5.8 from the text) while sitting 10 units from "refraction 0.0°"; the label's placement kept clear of ray and normal samples but not of the arrowhead drawn at the middle of each ray over 70 px. `slabRayObstacles()` now also samples the arrowhead's three edges (every 2 px), so every tier of the search, and the outside-the-slab spot on paper, keeps 6 px clear of it: the label now sits 11.4 units from the arrowhead and 23.8 from "refraction 0.0°". `smoke-rb-lesson.mjs`'s sheet sweep (3 screens x glass, water, n = 2.50 x ray -70..70, which includes 0°) now also holds the label 6 or more units from every arrowhead and every other angle label; it fails on the old page (0.0 units from an arrowhead at 0° on all three screens and materials) and passes in both fonts (104). Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-323/` (`before-dejavu-0.png`, `after-dejavu-0.png`). Not verified: nothing printed on paper.
+
+## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v858, built as v856 and moved above AI-314's v857; no decision numbers)
 
 **Where it stood, confirmed before building.** 135: in fullscreen before Reveal every row drew at the revealed cap (40 px at
 1280x720, `fitStage` capped at 5.6% of the height) and ended 285-343 px down a 720 px screen; the suite measured only revealed
@@ -91,11 +97,12 @@ fonts at 1024x768 four and five circles of four stay cards, names on and off); a
 the one example. Commit a38994b3's message says "names-off separator spacing", but the commit changed only `HISTORY.md` and `sw.js`;
 the spacing (the `\00a0\00b7` separator in the names-off one-line roles) was in 5358ff27. History is not rewritten.
 
-**Not verified:** a real projector or a real keyboard-only pass over the scrolling card (the card takes focus and the arrow keys
-scroll it, as any scrollable region does; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
+**Not verified:** a real projector or a real keyboard-only pass over the scrolling card (the card takes focus and the arrow keys and End
+scroll it, as any scrollable region does; **PageDown does not: while a card has focus it turns the stage page, because `Stage`'s hotkey takes it first (the AI-314
+verifier saw it in 8 of the 28 scrolling-card rows, all DejaVu at 1024x768, the only place a card scrolls), so a teacher who wants the rest of a long circle uses the arrows or End**; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
 board under 1000 px is unchanged and still scrolls the stage. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-314/` (`before-*` / `after-*`).
 
-## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v856, one above local main's v855; no decision numbers)
 
 **What the item was, and what was built.** ML-85's "step shown on the phone but not enforced by the board
 (remote.js:170-174)" was the AI-248 verifier's note about the generic pad's *number* box (`step` on an
@@ -243,17 +250,28 @@ cards with one wrapped line of roles, in both fonts (own-pace five of six in Dej
 1024x768 in the default fonts four and five circles *of four* stay cards (names on and off), and four or five of five or six are
 the table / the one-line-roles cards; at 1024x768 in DejaVu four of four and five of four are the table with names on and cards with
 names off. Tightest: five circles of six at their own pace at 1024x768 in DejaVu (the narrow table, 768 of 768).
-**What pages, read off the AI-312 verifier's matrix (names of 9, 18, 30 and 38 letters, default and long roles, 1 to 5 circles of
-4 to 6; this entry first said only "38-letter names with long custom roles", which understated it):** the circles go on pages when
-none of the layouts fits, and that is not only a 38-letter case. 18-letter names with long custom roles page at 1280x720 for four
-circles of six and five circles of five or six (two or three pages), and at 1024x768 from three circles of six; 30- and 38-letter
-names page with the *default* roles from five circles of five at 1280x720 (two pages) and four or five circles of five or six at
-1024x768; with names off, long roles and five circles of six at their own pace page in two (the table of roles) at 1280x720 and
-1024x768 whatever the names are; at 1920x1080 only five circles of six with 30- or 38-letter names page (two). The 30 names the
-suite uses are 7 to 18 letters, mostly shorter; thirty names that are *all* 18 letters (the verifier's second set) page for five
-circles of six at their own pace at 1024x768 in DejaVu (two pages, the narrow table), so "1 to 5 circles of 4 to 6 fit one screen" is
-true of names up to about 12 letters on average, not of every 18-letter name. The AI-314 entry above has the last case, one
-circle too long for any page, which the first version of this board left scrolling the whole stage.
+**What pages, per font, read off the AI-312 verifier's matrix as the AI-314 verifier re-ran it (names of 9, 18, 30 and 38 letters, default
+and long custom roles, 1 to 5 circles of 4 to 6; "N x M" is N circles of M; every case below is two or more pages, never a scroll).**
+This entry first said only "38-letter names with long custom roles", then stated a rule that held in the default fonts alone;
+DejaVu Sans (CI's fonts, and any machine without the default ones) is wider and pages sooner, so the rule is stated for each font.
+The circles go on pages only when none of the layouts fits, and that is not only a 38-letter case:
+- *Default fonts.* 1920x1080: only 5 x 6 with 38-letter names (default roles) or 30- and 38-letter names (long roles). 1280x720:
+  default roles with 30- and 38-letter names from 5 x 5; long roles with 18-letter names from 4 x 6 and 5 x 5, with 30-letter names from 3 x 6,
+  with 38-letter names from 2 x 6; names off, only 5 x 6 with long roles (two pages, the table of roles). 1024x768: default roles with
+  18-letter names only 5 x 6, with 30- and 38-letter names from 4 x 5 (38 also 5 x 4); long roles with 18-letter names at 3 x 6, 4 x 6, 5 x 5
+  and 5 x 6, with 30- and 38-letter names from 3 x 5 and 5 x 4; names off, only 5 x 6 with long roles.
+- *DejaVu Sans.* 1920x1080: default roles with 30-letter names at 5 x 6, with 38-letter names at 4 x 6 and 5 x 6; long roles with 18-letter
+  names at 5 x 6, with 30- and 38-letter names at 4 x 6 and 5 x 6. 1280x720: default roles with 18-letter names at 5 x 5 and 5 x 6, with
+  30-letter names from 4 x 5, with 38-letter names from 4 x 5 and 5 x 4; long roles with 18-letter names from 3 x 6, with 30- and 38-letter names
+  from 2 x 6 and 3 x 5; names off with long roles from 4 x 6 and 5 x 5. 1024x768: default roles with 18-letter names at 4 x 6 and 5 x 6, with
+  30-letter names from 3 x 5, with 38-letter names from 3 x 5 and 4 x 4; long roles with 9-letter names at 4 x 6 and 5 x 6, with
+  18-letter names from 2 x 6, with 30- and 38-letter names from 2 x 5; names off with long roles from 4 x 6 and 5 x 4. Names off with default
+  roles never page, in either font.
+So in the default fonts "1 to 5 circles of 4 to 6 fit one screen" is true of names up to about 18 letters with the default roles at 1280x720
+and 1920x1080, but not at 1024x768 for five circles of six; in DejaVu it is true only of shorter names (the suite's 30 names are 7 to 18 letters,
+mostly shorter, and it passes there). Thirty names that are *all* 18 letters page in DejaVu at 1024x768 from four circles of six with default
+roles, and at 1280x720 for five circles of five or six. The AI-314 entry above has the last case, one circle too long for any page, which the
+first version of this board left scrolling the whole stage.
 **Cost:** in the narrow table a name longer than its column (DejaVu at 1024x768: "Montgomery", "Featherstone") breaks inside the
 word; the whole name is shown.
 
