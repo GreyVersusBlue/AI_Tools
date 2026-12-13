@@ -226,7 +226,7 @@ const tones = page => page.evaluate(() => window.__tones);
   s = await stage(page);
   eq([s.clock, s.start], ['3:00', 'Start'], 'so do new settings');
   eq(await page.evaluate(() => Object.keys(localStorage).filter(k => /^btmg/.test(k)).sort()),
-    ['btmg_menu_current_v1', 'btmg_menu_v1:Fall', 'btmg_menu_v1:Spring', 'btmg_menus_list_v1'], 'the clock adds no storage key');
+    ['btmg_legacy_moved_v1', 'btmg_menu_current_v1', 'btmg_menu_v1:Fall', 'btmg_menu_v1:Spring', 'btmg_menus_list_v1'], 'the clock adds no storage key (btmg_legacy_moved_v1 is the one-time legacy-move flag, set at load since v849)');
   await page.context().close();
 }
 

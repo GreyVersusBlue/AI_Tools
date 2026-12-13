@@ -111,7 +111,12 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740
     for (const m of await page.evaluate(measure, [{ ...item, where: '#displayMap svg' }, width >= 900 ? 24 : 11])) bad.push(item.id + ': ' + m);
     const card = await page.evaluate(() => {
       const c = document.querySelector('.display-card').getBoundingClientRect();
-      const parts = [...document.querySelectorAll('.display-card #displayQ, .display-card .skill-map, .display-card .mc-opt, .display-card #displayA, .display-card button')].map(e => e.getBoundingClientRect());
+      // Only what is drawn: a part that is not rendered (Present view's hidden Leave button, display:none)
+      // has a 0x0 box at the page's corner, which is not a part leaving the card.
+      const parts = [...document.querySelectorAll('.display-card #displayQ, .display-card .skill-map, .display-card .mc-opt, .display-card #displayA, .display-card button')]
+        .filter(e => e.checkVisibility({ visibilityProperty: true }))
+        .map(e => e.getBoundingClientRect())
+        .filter(r => r.width > 0 && r.height > 0);
       return {
         height: Math.round(c.height),
         outside: parts.filter(r => r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 1 || r.bottom > c.bottom + 1).length,

@@ -9,6 +9,19 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-328 (selector line code): two suites the pre-landing sweep found red fixed, tests only (MASTER-LIST ML-85, 2026-12-13, no CACHE_VERSION change: no precached file changed; no decision numbers)
+
+- **062 `smoke-skills.mjs`**, "all 28 drawings and cards hold", red at all four sizes since AI-319 (d23f4134). The page was fine:
+  the Present view's `#presentExitBtn` is `hidden` (display:none) outside Present view, so the suite's `.display-card button`
+  measure got a 0x0 box at the page's corner and called it a part leaving the card. Measured at 1280x720 and 1920x1080: off,
+  that button is the only part outside; in Present view it shows and sits inside the card. The measure now keeps only parts
+  that `checkVisibility()` and have an area (not the id). A visible button planted 2000 px left still fails all four sizes.
+- **049 `smoke-rotation.mjs`**, "the clock adds no storage key": `btmg_legacy_moved_v1` is AI-303/AI-309's intended one-time
+  legacy-move flag (registry line, set at load whenever menus exist). The exact expected list now includes it; a planted
+  `btmg_planted_v1` still fails.
+- Both suites and 062/049's other suites green in default fonts and the CI-like font config. Not done: no page changed, so
+  no 360 px or text-in-container sweep was added (the 062 suite already checks 360 px sideways scroll).
+
 ## AI-327 (selector line code): every sim's stage ends on screen at 1024x768 and 1280x720, in both fonts (the AI-316 verifier's regression, MASTER-LIST ML-85, 2026-12-13, `CACHE_VERSION` v868, one above local main's v867; no decision numbers)
 
 **Where it stood, confirmed before building.** Measured on local main (51ee0cb5), stage bottom against the window,
