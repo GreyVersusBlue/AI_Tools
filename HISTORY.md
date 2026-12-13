@@ -9,6 +9,17 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-330 (selector line code): 044 opens on the local date, not the UTC date (wishlist WF03, v870)
+
+**Where it stood, confirmed.** `Tools/044-Sub Plan Builder.html:1012` filled `#planDate` with `valueAsDate = new Date()`, the UTC date, so
+from 7 pm Eastern (8 pm in summer) a fresh page opened on tomorrow, and on a Friday evening on Monday. The file's own `todayISO()`
+(local) was already used at three other places; no other `valueAsDate = new Date()` is in `Tools/*.html`.
+**Decision (Devon, "go with the defaults"):** the default is today's local date; a teacher planning tonight for tomorrow changes the box as
+before. One line changed; a stored plan's date and how it loads are untouched, and 045 and `school-day.js` were not touched.
+**Test.** `npm run test:sub-plan-local-date` (port 9550) fixes the zone to America/New_York by CDP and the clock at 2026-12-10T01:30Z
+(20:30 on the 9th), opens 044 fresh and asserts `#planDate` is 2026-12-09, at 1100 px and at 360 px (no sideways scroll). Run against the
+old line it fails with `got "2026-12-10"`. Not tested: a zone east of UTC, and a stored plan's date loading (the line is the empty-page default only).
+
 ## AI-326 (selector line code): 141 plausible diets, an "Allow any food" switch and numbered nodes for big webs; 139's mystery margins never capped (MASTER-LIST ML-85, Operator decisions Devon delegated 2026-12-12, 2026-12-13, `CACHE_VERSION` v869, one above local main's v868; no decision numbers)
 
 **Where it stood, confirmed before building.** 141's `foodChoices()` offered anything loop-free (a rabbit could eat a hawk or
