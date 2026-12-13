@@ -2,7 +2,7 @@
 // AI-208). Pure Node, no port, no browser.
 //
 // What it holds:
-//   - seven starters; the three P15 ones first, with their names, presets and label sets unchanged (a suite reads
+//   - eight starters (the Silk Road close-up since AI-318); the three P15 ones first, with their names, presets and label sets unchanged (a suite reads
 //     them, and a teacher knows them by name);
 //   - every name a starter shades is a feature in its base map's own data file (world-countries-110m.json or
 //     us-states-10m.json) — the rule that keeps "no new map data" true: a starter shades only what is there;
@@ -43,7 +43,8 @@ const ORIGINAL = [
   ['United States — states', 'usa-48', 'us-states'],
   ['World — physical features', 'world', 'world-physical'],
 ];
-const HISTORICAL = ['Louisiana Purchase', 'Roman Empire', 'Silk Road', 'River Valley Civilizations'];
+const HISTORICAL = ['Louisiana Purchase', 'Roman Empire', 'Silk Road', 'Silk Road (route close-up)', 'River Valley Civilizations'];
+const CLOSE = 'Silk Road (route close-up)';
 
 // Each place's text -> the feature it must fall inside. A river label may sit on the state line, so it names both.
 const PLACED_IN = {
@@ -78,7 +79,7 @@ const clone = () => JSON.parse(JSON.stringify(STARTER_PROJECTS));
 function check(list) {
   const errs = [];
   const bad = m => errs.push(m);
-  if (list.length !== 7) bad(`seven starters, got ${list.length}`);
+  if (list.length !== 8) bad(`eight starters, got ${list.length}`);
   ORIGINAL.forEach(([name, preset, labelSet], i) => {
     const s = list[i] || {};
     if (s.name !== name || s.preset !== preset || s.labelSet !== labelSet) bad(`starter ${i} is still "${name}" on ${preset} with ${labelSet}`);
@@ -133,13 +134,28 @@ function check(list) {
       if (!sp.blurb) bad(`${sp.name}: a blurb for the button`);
     }
   }
-  // Silk Road's line runs through each numbered city, in order.
-  const silk = list.find(s => s.name === 'Silk Road');
-  if (silk) {
+  // Silk Road's line runs through each numbered city, in order; so does the close-up's (AI-318).
+  for (const silk of list.filter(s => s.name === 'Silk Road' || s.name === CLOSE)) {
     const pts = (silk.lines && silk.lines[0] && silk.lines[0].points) || [];
-    const cities = (silk.numbered || []).map(([, lat, lon]) => [lat, lon]);
-    if (JSON.stringify(pts) !== JSON.stringify(cities)) bad('Silk Road: the route runs through the numbered cities in order');
+    const cities = ((silk.name === CLOSE ? silk.labels : silk.numbered) || []).map(([, lat, lon]) => [lat, lon]);
+    if (JSON.stringify(pts) !== JSON.stringify(cities)) bad(`${silk.name}: the route runs through the numbered cities in order`);
   }
+  // AI-318: the close-up is the Silk Road starter's route, cities and caveats on its own crop, with the route centred
+  // and the key in the top-right corner; the Silk Road starter itself is unchanged and keeps its own preset.
+  const silk = list.find(s => s.name === 'Silk Road'), close = list.find(s => s.name === CLOSE);
+  if (silk && close) {
+    if (silk.preset !== 'silk-road') bad('Silk Road: still on the silk-road preset');
+    if (silk.keyCorner) bad('Silk Road: its key still opens where it always did');
+    if (close.preset !== 'silk-road-route') bad(`${CLOSE}: on the silk-road-route preset`);
+    if (close.keyCorner !== 'top-right') bad(`${CLOSE}: its key opens top right`);
+    if (JSON.stringify(close.lines) !== JSON.stringify(silk.lines)) bad(`${CLOSE}: the same route as Silk Road`);
+    if (JSON.stringify(close.labels) !== JSON.stringify(silk.numbered) || close.numbered) bad(`${CLOSE}: Silk Road's seven cities, named on the map as labels`);
+    if (!close.note || !close.note.endsWith(silk.note.replace(/^Today’s countries; /, '')) || !/63° N/.test(close.note) || !/top right/.test(close.note) || !/named on the map/.test(close.note)) bad(`${CLOSE}: its note says how it differs, then carries Silk Road's caveats`);
+    const b = (BASE_MAP_PRESETS.find(p => p.key === close.preset) || {}).bounds;
+    const lats = close.lines[0].points.map(p => p[0]), lons = close.lines[0].points.map(p => p[1]);
+    const mid = (a) => (Math.min(...a) + Math.max(...a)) / 2;
+    if (!b || Math.abs(mid(lats) - (b.north + b.south) / 2) > 1.5 || Math.abs(mid(lons) - (b.west + b.east) / 2) > 1.5) bad(`${CLOSE}: the route is centred on its map`);
+  } else bad('both Silk Road starters are there');
   const lp = list.find(s => s.name === 'Louisiana Purchase');
   if (lp && JSON.stringify((lp.slices || []).map(s => s.year)) !== '[1783,1803]') bad('Louisiana Purchase: slices 1783 then 1803');
   return errs;
@@ -149,6 +165,11 @@ let failed = 0;
 const real = check(clone());
 real.forEach(e => { console.log('FAIL: ' + e); failed++; });
 console.log(`${real.length ? real.length + ' problem(s)' : 'clean'}: ${STARTER_PROJECTS.length} starters`);
+// AI-318: the Silk Road preset keeps its bounds (a saved project's labels are placed in their units); the close-up is
+// its own preset, north edge 63.
+const bounds = k => JSON.stringify((BASE_MAP_PRESETS.find(p => p.key === k) || {}).bounds);
+if (bounds('silk-road') !== JSON.stringify({ north: 76, south: 24, west: 30, east: 118 })) { console.log('FAIL: the silk-road preset\'s bounds changed: ' + bounds('silk-road')); failed++; }
+if (bounds('silk-road-route') !== JSON.stringify({ north: 63, south: 10, west: 26, east: 119 })) { console.log('FAIL: the silk-road-route preset: ' + bounds('silk-road-route')); failed++; }
 
 const find = (s, name) => s.find(x => x.name === name);
 const MUTANTS = {
@@ -163,6 +184,12 @@ const MUTANTS = {
   'an original starter renamed': s => { s[1].name = 'USA — states'; },
   'a starter dropped': s => { s.splice(4, 1); },
   'the route out of step with its cities': s => { find(s, 'Silk Road').lines[0].points.reverse(); },
+  'the close-up\'s city moved': s => { find(s, CLOSE).labels[3][1] = 39.6; find(s, CLOSE).lines[0].points[3][0] = 39.6; },
+  'the close-up\'s cities back in a numbered key': s => { const c = find(s, CLOSE); c.numbered = c.labels; delete c.labels; },
+  'the close-up on the old crop': s => { find(s, CLOSE).preset = 'silk-road'; },
+  'the close-up\'s key back in the corner it covers': s => { delete find(s, CLOSE).keyCorner; },
+  'the close-up\'s note says nothing of the crop': s => { find(s, CLOSE).note = find(s, 'Silk Road').note; },
+  'the Silk Road starter moved to the close-up crop': s => { find(s, 'Silk Road').preset = 'silk-road-route'; },
   'slices out of order': s => { find(s, 'Louisiana Purchase').slices.reverse(); },
   'the today’s-borders note dropped': s => { find(s, 'Roman Empire').note = 'The empire about AD 117.'; },
 };

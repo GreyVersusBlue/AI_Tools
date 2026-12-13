@@ -12607,9 +12607,6 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
-- **Silk Road starter crop** (open, AI-300, 2026-12-11): the route sits in the bottom third because the `silk-road`
-  preset's south edge is 24 N. Do not change that preset's bounds: saved projects' labels would move (stage units come
-  from the preset's bounds). Add a new preset, or give the starter a view, with a lower south edge, then move the key.
 
 #### Moonshot / North Star
 
@@ -14315,7 +14312,8 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
   diamonds) and eyewash, extinguisher and first-aid signs are in
   `_shared/safety-symbols.js`, original drawings from the published
   descriptions, offered for classroom labelling only (no compliance claim);
-  074 also has Hazard cards and a printed GHS legend. Not done: a check of the
+  074 also has Hazard cards and a printed GHS legend. GHS01 was redrawn to the
+  official UNECE artwork's composition (AI-320, v862). Not done: a check of the
   drawings against the official artwork by someone who uses it.
 - **A QR code per label** linking to an SDS (Safety Data Sheet) reference
   or a longer safety procedure, reusing this toolkit's QR Code Generator
@@ -14960,7 +14958,7 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
 - **Left as it is — the particle box is 380x380, not the spec's 540x540** (the stage holds the box, the thermometer and the
   curve side by side beside a 420 px controls column; HISTORY, AI-271).
 - **Open — stage text under 24 px as drawn, here and in the sims built before the 24 px rule (AI-316, measured).** Since
-  v861 the kit draws a sim the same size at 1024x768 as at 1280x720 (the column goes under the stage below 1100 px), so
+  v866 the kit draws a sim the same size at 1024x768 as at 1280x720 (the column goes under the stage below 1100 px), so
   what is left is the same at both: the smallest stage text as drawn at 1280x720 is 139 17.3 px (axis and thermometer
   numbers 20, the model notes 20, the titles 22 logical), 095 12.5, 102 15.6, 103 9.8 (its Punnett table), 104 14.9,
   106 15.6, 114 14.9, 126 17.3, 127 17.1 (128 draws on a canvas, not measured). Each picture is laid out for 18-22

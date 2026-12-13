@@ -112,11 +112,14 @@
   .ecs-hh-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: .5rem 1rem; }
   table.ecs-costs { border-collapse: collapse; width: 100%; font-size: .95em; }
   .ecs-costs th, .ecs-costs td { padding: .08em .3em; text-align: left; border-bottom: 1px solid var(--line); }
-  .ecs-costs td { text-align: right; }
+  .ecs-costs td { text-align: right; white-space: nowrap; }   /* AI-324: an amount never splits across lines */
   .ecs-costs caption { text-align: left; font-weight: 700; padding-bottom: .15em; }
   .ecs-costs tr.total th, .ecs-costs tr.total td { border-top: 2px solid var(--line-strong); font-weight: 700; }
   .ecs-costs tr.pay th, .ecs-costs tr.pay td { font-weight: 700; }
   .ecs-side p { margin: 0 0 .35em; }
+  .ecs-side p.ecs-care, .ecs-side p.ecs-credit { font-size: .92em; }
+  .ecs-figures { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin-top: .5rem; }
+  .ecs-figures .status { flex: 1 1 20rem; }
   .ecs-if { margin: .2em 0 0; padding: 0; list-style: none; font-size: .92em; }
   .ecs-if li { margin: 0 0 .12em; }
   .ecs-if-head { font-weight: 700; margin: .3em 0 .1em; }
@@ -184,6 +187,11 @@
   #printArea .ecs-costs th, #printArea .ecs-costs td { border-color: #777; }
   #printArea .ecs-record th, #printArea .ecs-record td { border-color: #000; height: .36in; }
   #printArea .ecs-record thead th { height: auto; }
+  /* AI-324: a card with children has a Child Tax Credit line and note too; set closer so two cards still share a page */
+  #printArea .ecs-kids .ecs-costs { line-height: 1.12; }
+  #printArea .ecs-kids .ecs-costs th, #printArea .ecs-kids .ecs-costs td { padding-top: 0; padding-bottom: 0; }
+  #printArea .ecs-kids .ecs-side { line-height: 1.15; }
+  #printArea .ecs-kids .ecs-side p.ecs-care, #printArea .ecs-kids .ecs-side p.ecs-credit { font-size: .86em; margin-bottom: .2em; }
   #printArea .ecs-ev { font-size: 12pt; padding: .1in .14in; }
   #printArea .ecs-ev-rule { border-color: #000; }
   #printArea .ecs-sheet { font-size: 11pt; }
@@ -195,7 +203,12 @@
   #printArea .ecs-ledger thead th { height: auto; font-size: 7pt; }
   #printArea .ecs-ledger thead { display: table-header-group; }
   #printArea .ecs-ledger tr { break-inside: avoid; page-break-inside: avoid; }
-  #printArea .ecs-lines span { height: .32in; }
+  #printArea .ecs-lines span { height: .28in; }
+  /* AI-318: the questions close up a little so the debrief stays one page */
+  #printArea .ecs-debrief .ecs-q { margin-bottom: .7em; }
+  /* AI-324: seven questions (today's figures) take a little less room each, so the sheet stays one page */
+  #printArea .ecs-seven .ecs-lines span { height: .25in; }
+  #printArea .ecs-seven .ecs-q { margin-bottom: .55em; }
   /* two household cards to a page, each half the printable height, a cut line between (#printArea shows only in print) */
   #printArea .ecs-hhcards > .pk-card { min-height: calc((var(--pk-area-h) - var(--pk-gap)) / 2); }
   #printArea .ecs-hhcards > .pk-card:nth-child(odd) { border-bottom-style: dashed; }
@@ -243,6 +256,10 @@
       <p class="status" id="setupNote" aria-live="polite"></p>
     </div>
     <p class="status share-note" id="shareNote" hidden></p>
+    <div class="ecs-figures" id="figuresBox" hidden>
+      <p class="status" id="figuresNote">This class was saved before childcare was added, so its cards keep the old numbers: no childcare and no Child Tax Credit. Cards you have already printed still match.</p>
+      <button type="button" class="secondary" id="figuresBtn">Use today’s figures (with childcare and credit)</button>
+    </div>
   </div>
 
   <div class="tabs" id="tabs" role="group" aria-label="Which piece to show">
@@ -280,7 +297,7 @@
   };
   var els = {};
   ['nInput', 'seedInput', 'newSeedBtn', 'paperSelect', 'modeDraw', 'modeDeal', 'shareBtn', 'setupNote', 'shareNote',
-   'panelTitle', 'previewBtn', 'printBtn', 'printNote', 'printBar', 'view', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'panelTitle', 'previewBtn', 'printBtn', 'printNote', 'printBar', 'view', 'printArea', 'figuresBox', 'figuresBtn'].forEach(function (id) { els[id] = document.getElementById(id); });
   var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -295,7 +312,10 @@
   }
 
   /* ---------- state ---------- */
-  var S = { n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {} };
+  /* figures: which household numbers the class uses (EcsData.FIGURES, AI-318). A class saved before
+     childcare was added has no `figures` and keeps the old ones (1), so its printed cards still agree. */
+  var S = { n: 24, seed: 1, mode: 'draw', paper: 'letter', tab: 'households', month: 1, ledger: {}, figures: D.FIGURES };
+  function withCare() { return S.figures !== 1; }
   function cleanLedger(raw) {
     var out = {};
     if (!raw || typeof raw !== 'object') return out;
@@ -321,6 +341,7 @@
     S.tab = TABS[v.tab] ? v.tab : 'households';
     S.month = E.clampInt(v.month, 1, D.MONTHS, 1);
     S.ledger = cleanLedger(v.ledger);
+    S.figures = v.figures === D.FIGURES ? D.FIGURES : 1;
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: the page still works */ }
@@ -328,7 +349,7 @@
 
   function households() {
     return E.makeHouseholds(S.n, S.seed).map(function (h) {
-      var a = D.archetype(h.archetype);
+      var a = D.archetype(h.archetype, S.figures);
       return { number: h.number, arch: a, m: E.amounts(a) };
     });
   }
@@ -337,7 +358,7 @@
   /* ---------- household card ---------- */
   function householdCard(h) {
     var a = h.arch, m = h.m;
-    var card = el('article', 'ecs-hh');
+    var card = el('article', m.credit ? 'ecs-hh ecs-kids' : 'ecs-hh');   // ecs-kids: the credit's line and note, set a little closer on paper
     card.dataset.household = String(h.number);
     var head = el('header', 'ecs-hh-head');
     head.appendChild(el('span', 'ecs-hh-num', 'Household ' + h.number));
@@ -353,8 +374,9 @@
       tr.appendChild(th); tr.appendChild(el('td', 'money', value)); tb.appendChild(tr);
     }
     row('Take-home pay', money(a.net), 'pay');
-    D.COST_KEYS.forEach(function (k) { row(D.COST_LABELS[k], money(a.costs[k])); });
-    row('Fixed costs (' + pctText(m.share) + ' of pay)', money(m.fixed), 'total');
+    if (m.credit) row(D.CHILD_CREDIT.label, money(m.credit), 'pay');   // AI-324: real, labelled; pay itself is unchanged
+    D.COST_KEYS.forEach(function (k) { if (k !== 'childcare' || withCare()) row(D.COST_LABELS[k], money(a.costs[k])); });
+    row('Fixed costs (' + pctText(m.share) + ' of ' + (m.credit ? 'pay + credit' : 'pay') + ')', money(m.fixed), 'total');
     row('Left over', money(m.left), 'pay');
     t.appendChild(tb);
     cols.appendChild(t);
@@ -363,6 +385,15 @@
     var p2 = el('p'); p2.appendChild(el('b', '', 'Goal: '));
     p2.appendChild(document.createTextNode('save ' + money(a.target) + ' more for ' + a.goal + ': end month 4 with ' + money(m.goalTotal) + ' or more in savings.'));
     side.appendChild(p2);
+    if (withCare() && a.costs.childcare) {
+      var pc = el('p', 'ecs-care'); pc.appendChild(el('b', '', 'Childcare: '));
+      pc.appendChild(document.createTextNode('before- and after-school care for ' + (a.children === 1 ? 'your school-age child' : 'your ' + a.children + ' school-age children') + ', about ' + money(D.CHILDCARE.perChild) + ' a month for each child.'));
+      side.appendChild(pc);
+      var pt = el('p', 'ecs-credit'); pt.appendChild(el('b', '', D.CHILD_CREDIT.label + ': '));
+      pt.appendChild(document.createTextNode(money(D.CHILD_CREDIT.perChild) + ' a month for each child, paid at tax time (shown monthly here). Childcare still costs you ' +
+        money(a.costs.childcare - m.credit) + ' a month.'));
+      side.appendChild(pt);
+    }
     side.appendChild(el('p', 'ecs-if-head', 'If you draw…'));
     var ul = el('ul', 'ecs-if');
     [['Repair bill', money(m.repair) + (a.car ? ' (you have a car)' : ' (no car)')],
@@ -379,7 +410,7 @@
     for (var i = 0; i < 8; i++) cg.appendChild(el('col'));
     rec.appendChild(cg);
     var thead = el('thead'), hr = el('tr');
-    ['Month', 'Start', 'Pay', 'Fixed (+$40 plan)', 'Event (+ or −)', 'Wants', 'Save (− to take out)', 'Balance', 'Savings + interest'].forEach(function (x) {
+    ['Month', 'Start', m.credit ? 'Pay + credit' : 'Pay', 'Fixed (+$40 plan)', 'Event (+ or −)', 'Wants', 'Save (− to take out)', 'Balance', 'Savings + interest'].forEach(function (x) {
       var th = el('th', '', x); th.scope = 'col'; hr.appendChild(th);
     });
     thead.appendChild(hr); rec.appendChild(thead);
@@ -388,7 +419,7 @@
       var tr = el('tr');
       var th = el('th', '', String(mo)); th.scope = 'row'; tr.appendChild(th);
       tr.appendChild(el('td', 'money', mo === 1 ? '$0' : ''));
-      tr.appendChild(el('td', 'money', money(a.net)));
+      tr.appendChild(el('td', 'money', money(m.income)));
       for (var c = 0; c < 6; c++) tr.appendChild(el('td'));
       rb.appendChild(tr);
     }
@@ -434,6 +465,7 @@
     ul.appendChild(el('li', '', 'Extra coverage plan: ' + money(D.INSURANCE.cost) + ' for one month. In a month you have it, a medical bill costs ' + money(D.INSURANCE.medical) + ' instead of ' + money(D.event('medical').effect.amount) + '. Decide before you draw.'));
     ul.appendChild(el('li', '', 'Savings: everyone starts with ' + money(D.START_SAVINGS) + '. At the end of each month your savings earn ' + D.INTEREST_PCT + '% interest, rounded to the nearest dollar. (Real savings accounts pay far less; the rate is made big so the game shows it.)'));
     ul.appendChild(el('li', '', 'Short of money? Take it out of savings: write it as a minus in the Save column. Your balance must not go below $0.'));
+    ul.appendChild(el('li', '', 'Savings run out too? Then you are short: write the minus anyway and keep playing. A real family would have to borrow or pay a bill late. The debrief asks about it.'));
     s.appendChild(ul);
     return s;
   }
@@ -461,7 +493,7 @@
       var tr = el('tr'); tr.dataset.household = String(h.number);
       var th = el('th', '', String(h.number)); th.scope = 'row'; tr.appendChild(th);
       tr.appendChild(el('td', 'job', h.arch.job));
-      tr.appendChild(el('td', 'money', money(h.arch.net)));
+      tr.appendChild(el('td', 'money', money(h.m.income)));
       tr.appendChild(el('td', 'money', money(h.m.fixed)));
       for (var mm = 0; mm < D.MONTHS; mm++) {
         tr.appendChild(el('td', 'dealt', deal ? D.event(deal[idx][mm]).short : ''));
@@ -476,7 +508,7 @@
   function ledgerSheet() {
     var s = el('div', 'ecs-sheet ecs-ledger-sheet');
     s.appendChild(el('h2', '', 'Teacher ledger'));
-    s.appendChild(el('p', 'ecs-note', 'Pay and fixed costs are each month’s; add $40 to fixed in a month a household buys the extra coverage plan. Balance = start + pay − fixed + event − wants − save. ' +
+    s.appendChild(el('p', 'ecs-note', 'Pay and fixed costs are each month’s; add $40 to fixed in a month a household buys the extra coverage plan. Balance = start + pay − fixed + event − wants − save. ' + (withCare() ? D.CHILDCARE.note + ' Childcare is in Fixed. ' + D.CHILD_CREDIT.note + ' The Pay column is take-home pay plus the credit. ' : '') +
       (S.mode === 'deal' ? 'Each household’s dealt event is printed in its Event box.' : 'Write the event’s amount, + or −, in the Event box.')));
     var w = el('div', 'ecs-wrapx'); w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'The ledger table (scrolls sideways)');
     w.appendChild(ledgerTable(households(), dealt())); s.appendChild(w);
@@ -488,7 +520,9 @@
     var s = el('div', 'ecs-sheet ecs-debrief');
     s.appendChild(el('h2', '', 'Debrief: four months of a household budget'));
     s.appendChild(el('p', 'ecs-note', 'Household number: ______'));
-    D.DEBRIEF.forEach(function (q, i) {
+    /* AI-324: on today's figures the last question names childcare and the credit, in place of the note (one page) */
+    if (withCare()) s.classList.add('ecs-seven');
+    (withCare() ? D.DEBRIEF.concat([D.CARE_DEBRIEF]) : D.DEBRIEF).forEach(function (q, i) {
       var b = el('div', 'ecs-q');
       b.appendChild(el('p', '', (i + 1) + '. ' + q));
       var lines = el('div', 'ecs-lines'); lines.setAttribute('aria-hidden', 'true');
@@ -507,10 +541,11 @@
     s.appendChild(el('p', '', D.BASIS + ' Households: ' + S.n + '. Seed: ' + S.seed + '. Every household starts with ' + money(D.START_SAVINGS) +
       ' in savings; interest is ' + D.INTEREST_PCT + '% a month on savings, rounded (a simplified rate). The game is four months.'));
     s.appendChild(el('h3', '', 'Each household, each month'));
-    s.appendChild(el('p', 'ecs-note', 'Left over is pay less fixed costs, before any event, want or saving: what the household can expect each month. With the plan it is $40 less.'));
+    s.appendChild(el('p', 'ecs-note', 'Left over is pay less fixed costs, before any event, want or saving: what the household can expect each month. With the plan it is $40 less.' +
+      (withCare() ? ' Fixed includes childcare. ' + D.CHILDCARE.note + ' Left over includes the credit. ' + D.CHILD_CREDIT.note : ' These are the figures from before childcare was added (a class saved earlier).')));
     var t = el('table', 'ecs-table ecs-keytable');
     var hr = el('tr');
-    [['#', 'n'], ['Job', ''], ['Household', ''], ['Pay', 'n'], ['Fixed', 'n'], ['Left over', 'n'], ['With plan', 'n'], ['Rent +8%', 'n'], ['Food +10%', 'n'], ['Week', 'n'], ['Repair', 'n'], ['Goal', 'n']].forEach(function (x) {
+    [['#', 'n'], ['Job', ''], ['Household', ''], ['Pay', 'n']].concat(withCare() ? [['Credit', 'n']] : []).concat([['Fixed', 'n'], ['Left over', 'n'], ['With plan', 'n'], ['Rent +8%', 'n'], ['Food +10%', 'n'], ['Week', 'n'], ['Repair', 'n'], ['Goal', 'n']]).forEach(function (x) {
       var th = el('th', x[1], x[0]); th.scope = 'col'; hr.appendChild(th);
     });
     var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
@@ -520,7 +555,7 @@
       var th = el('th', 'n', String(h.number)); th.scope = 'row'; tr.appendChild(th);
       tr.appendChild(el('td', '', h.arch.job));
       tr.appendChild(el('td', '', h.arch.household));
-      [h.arch.net, h.m.fixed, h.m.left, h.m.left - D.INSURANCE.cost, h.m.rent, h.m.food, h.m.week, h.m.repair, h.m.goalTotal].forEach(function (v) {
+      [h.arch.net].concat(withCare() ? [h.m.credit] : []).concat([h.m.fixed, h.m.left, h.m.left - D.INSURANCE.cost, h.m.rent, h.m.food, h.m.week, h.m.repair, h.m.goalTotal]).forEach(function (v) {
         tr.appendChild(el('td', 'n money', money(v)));
       });
       tb.appendChild(tr);
@@ -598,7 +633,7 @@
     cells.bal.textContent = money(r.balance);
     cells.sav.textContent = money(r.savings);
     cells.chk.className = r.short ? 'short ecs-check' : 'ok ecs-check';
-    cells.chk.textContent = r.balance < 0 ? 'Short by ' + money(-r.balance) + ': take it from savings' : (r.savingsStart + r.save < 0 ? 'Took out more than was saved' : 'OK');
+    cells.chk.textContent = r.balance < 0 ? 'Short by ' + money(-r.balance) + ': take it from savings' : (r.savingsStart + r.save < 0 ? 'Savings ran out: short by ' + money(-(r.savingsStart + r.save)) : 'OK');
   }
   var chartBox = null, chartList = null;
   /* the bar colour is the page's accent as the theme has it now; a value that is not a plain hex falls back */
@@ -735,6 +770,7 @@
     clear(els.view);
     els.view.appendChild(pieceNodes(S.tab));
     var reps = Math.ceil(S.n / D.ARCHETYPES.length);
+    els.figuresBox.hidden = withCare();
     els.setupNote.textContent = S.n + (S.n === 1 ? ' household' : ' households') + ' from ' + Math.min(S.n, D.ARCHETYPES.length) + ' jobs' +
       (S.n > D.ARCHETYPES.length ? ' (a job appears up to ' + reps + ' times)' : '') + '. Seed ' + S.seed + '. Events ' + (S.mode === 'deal' ? 'dealt by the seed.' : 'drawn from the deck.');
   }
@@ -790,6 +826,11 @@
     readSetup();
   });
   tabBtns.forEach(function (b) { b.addEventListener('click', function () { S.tab = b.dataset.tab; save(); draw(); }); });
+  els.figuresBtn.addEventListener('click', function () {
+    if (!window.confirm('Use today’s figures? Households with children pay childcare and get the Child Tax Credit, so cards printed before will not match. Print the cards and the key again.')) return;
+    S.figures = D.FIGURES; save(); draw();
+    setShareNote('Now using today’s figures, with childcare. Print the household cards and the key again.');
+  });
 
   /* ---------- share the setup: _shared/share.js ---------- */
   function setShareNote(text, isError) {
@@ -798,13 +839,13 @@
     els.shareNote.classList.toggle('error', !!isError);
   }
   Share.mount(els.shareBtn, {
-    getState: function () { return { n: S.n, seed: S.seed, mode: S.mode }; },
+    getState: function () { return { n: S.n, seed: S.seed, mode: S.mode, figures: S.figures }; },
     param: SHARE_PARAM,
     tool: 'economy-classroom-sim',
     title: 'Share this setup',
     noun: 'this game setup',
     filename: 'budget game setup',
-    note: 'The link carries the number of households, the seed and how events are drawn, so another copy of the page prints the same packet. The ledger helper’s numbers stay here.',
+    note: 'The link carries the number of households, the seed, how events are drawn and which figures the cards use, so another copy of the page prints the same packet. The ledger helper’s numbers stay here.',
     successMessage: 'Link copied. It carries the setup only.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
@@ -817,6 +858,7 @@
         S.n = E.clampInt(o.n, 1, E.MAX_HOUSEHOLDS, 24);
         S.seed = E.clampInt(o.seed, 1, 999999, 1);
         S.mode = o.mode === 'deal' ? 'deal' : 'draw';
+        S.figures = o.figures === 1 ? 1 : D.FIGURES;   // a link from a class on the old figures keeps them; any other link is today's
         save();
         setShareNote('Opened a shared setup: ' + S.n + ' households, seed ' + S.seed + '. The ledger helper’s numbers were not changed.');
         return true;

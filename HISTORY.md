@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-316 sims at 1024x768, the kit's copy keeps a halo, 144's fullscreen plot, 143's tile numbers (selector line code, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v861, built as v855 and moved above main's v860 at the merge; no decision numbers)
+## AI-316 sims at 1024x768, the kit's copy keeps a halo, 144's fullscreen plot, 143's tile numbers (selector line code, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v866, built as v855 and moved above main's v860, then v865, at the merges; no decision numbers)
 
 **Where it stood, measured before building** (every sim's stage text as drawn, both fonts): at 1024x768 the stage sat beside
 the 320 px column at 650 px wide, so 28 px stage text drew at 20.2 px (140, 141, 142, 144, 146, 149 at 18.5; 148 had its own
@@ -44,6 +44,134 @@ tile, as before). 145: every stage text 24 px at every size (ticks had a 16 px f
 1024x768 fullscreen keeps the plot under the picture (70 px of graph). Nothing printed on paper; the snapshot PNGs were not looked at by eye, only their copies' computed paint-order.
 
 ## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+
+## AI-324 (selector line code): 134 childcare is a real net cost — pay restored, the Child Tax Credit shown (AI-318 verifier finding, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v865, built as v864 and moved above AI-322's v864 at the merge; no decision numbers)
+
+**Where it stood, confirmed before building.** AI-318 (not yet on origin/main, so no class was ever saved on its figures) had added $350 a month of childcare per school-age child *and* raised every household with children by at least that much (`before` held the old pay): nursing +400 for 350 of childcare, teacher +900 for 700, electrician +1,000 for 700, tester/cook/bus/farm +400 for 350. So children left those households $50 to $300 a month *better* off, the opposite lesson, and nothing a student saw explained the raise.
+
+**What changed.** Take-home pay is the spec's again for every household (the `before` field is gone; `archetype(id, 1)` and today's share one `net`). The help is now a real, labelled mechanism: the federal **Child Tax Credit**, about $2,200 a year per child under 17 (2026), shown as **$183 a month** (2,200 / 12, rounded down) on its own card line, in a "Pay + credit" record column, in the ledger's Pay, and in a Credit column of the key; `EcsData.CHILD_CREDIT` carries the note (paid at tax time, as a smaller bill or a bigger refund; not part of a paycheck, so a week without pay is still a quarter of pay only). `EcsEngine.income()` is pay plus credit and is what the ledger row adds. Net, a child costs $350 − $183 = **$167 a month** (the engine test pins that every household with children is left exactly 167 a child less than without childcare). The card says what childcare still costs after the credit; the debrief on today's figures asks a seventh question naming both figures and what a family can do when savings run out (it replaces the long note there, which would not fit one page: seven questions at 0.25 in lines, 921 px default / 942 px DejaVu of the page); the price sheet says what to do when savings run out (write the minus and keep playing); the helper says "Savings ran out: short by $N". Old saved classes keep their note and "Use today's figures" button (wording now: no childcare and no Child Tax Credit; the pay is the same).
+
+**The cost of honesty: some draws now run savings out.** No lever was tuned. Of the 43,680 ordered draws, the number where a household with children runs out of savings whichever way it chooses the coverage plan (no wants): nursing 1,405, teacher 7,457, electrician 8,694, cook 535, farm 4,989, tester 0, bus driver 0; 23,080 of 524,160 across all twelve, against 0 with AI-318's raise and 0 on the old figures. That is roughly one household in a class of 24, which is what the sim should show about childcare and what the new debrief question discusses; `ecs-engine.test.mjs` pins the counts (`SHORT`) so a figure change that moves them is seen. Households without children still survive every draw and reach their goal with a $25 want a month; every household reaches its goal on its best draw (the teacher and the electrician, $106 left a month, only with good cards). The 70–95% share rule is now on fixed costs *before* childcare.
+
+**Layout.** Two cards still share a printed page: a card with children (`.ecs-kids`) sets its cost table and its two notes a little closer on paper (12 pages for 24 households in both fonts; before the tightening it was 24). On screen the longer Fixed label once split "$3,900" across two lines; amounts are now `nowrap` and `smoke-economy.mjs` asserts every amount on the cards is one line at 1280x720, 1920x1080 and 1024x768 (it fails on the unfixed page, 18 failures). Wording and figures checked by a second model (the credit's 2026 amount, the refundable cap for these incomes, the arithmetic); its fixes are in. Suites: `test:economy-sim` 825, `smoke-economy.mjs` 397 in both fonts (with the 360 px check), `smoke-preview-adopters.mjs --only 134` 427 in both fonts. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-324/` (`before-*`/`after-*`: card, key, ledger, debrief, prices at 1920x1080 and 1280x720). Not verified: nothing printed on paper; the credit figure was not checked against an IRS publication in this session.
+## AI-322 (selector line code): 116's shot tags never land on anything, its map fills the stage; 117's printed frame even on paper; 054's wrong way on a street is a fact (the AI-313 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v864, built as v861 and moved above main's v863; no decision numbers)
+
+**116 Coordinates Battleship, confirmed before fixing.** `placeTags()`'s last resort ("nowhere clear: the short form beside the
+crossing") put tags down with no check, so busy games had "1H" on "2 miss", tags on "40° E" and outside the frame (the verifier:
+7 of 21 games). A new suite, `smoke-coord-battleship-games.mjs` (`npm run test:coord-battleship-games`, port 9495), plays seeded
+games (every map, the steps in turn, 2-4 teams, 10-40 shots walking round a few crossings, three games per map and size, 63 a
+run) at 1920 x 1080, 1280 x 720 and 1024 x 768, off and on stage; against the old page it fails 40 ways (touching text, tags
+outside the map, leader lines through tags, the map at 24-60% of its room).
+- **Tags.** More places are tried (seven distances, a leader line that must cross no other tag or marker, the short forms on
+  one line as a last shape), and a crossing that still has no clear place is **listed in notes under the map** ("Shots at
+  crossings too crowded to label:", then "40° N, 30° E: 1 hit, 2 miss"), drawn in the SVG at the labels' size, in the number of
+  columns that leaves the drawing largest. The board is fitted again after each listing, so every tag left on the map has its
+  place. The legend names both (wording Sonnet-checked).
+- **Fill.** On stage a tall map (South America, Africa, Oceania) gets the controls in a left column that takes whatever width
+  the map leaves; label gaps are smaller; team cards are one line; the "Coordinate called" label is visually hidden on stage
+  (the box's example shows the form; the label stays for screen readers), so the control row is one line at 1280 and its buttons
+  never wrap their words. The layout order is: all four label sides, top then side, then dropping the right column, the bottom
+  row, both, taking the first that gives the map 70% of the room the controls leave (and is no smaller than off stage), else the
+  largest. Measured (frame / map box, system font): 1920 72-80% on every map; 1280 x 720 67% (Asia) to 79%; 1024 x 768 68%
+  (World) to 78%. The 70% target is missed on those two: the map's shape and a 24 px label row are what is left. The suite asks
+  60%. The fit loop now settles (after three passes the box only grows and the notes keep their column count).
+- **Not covered:** more crowded crossings than a screen holds at 24 px (the notes then come out a little under 24 px rather
+  than off screen); 1366 x 768 and resizing while on stage were not run.
+
+**117 Map Scale & Distance.** Rasterising the verifier's PDFs at 300 dpi (pdf.js in the suite) confirmed it: Africa's right
+frame edge carried 0.74 px of ink against 2.5-2.8 on the others; Europe 1.76 against ~3. AI-313's half-stroke inset was right in
+geometry and still clipped where Chromium snapped the SVG's box. The viewBox now has a 6-unit margin all round; every edge is 2-5
+px of black at 300 dpi on all six sheets in both fonts, and `smoke-map-scale.mjs` draws five PDFs and checks the ink. No sheet
+printed on paper.
+
+**054 opinion hints.** "the wrong way on Main Street", "on Tuesday night", "on the way home" were hinted as opinions: after
+"on/about/over/with" anything but a road word counted as a topic. A wrong way is now a fact when what follows names a place, a
+time or a trip, after at most a determiner and three capitalised, numbered or ordinal words (a separate case-sensitive rule,
+since a capital is what marks "Main Street"). `claims.test.mjs`'s table is 31 factual and 20 judgment sentences (18 fail on the
+old rule; "wrong road on taxes" still hinted, "best record in the league" still not), 31 mutants. Sentences Sonnet-checked.
+
+## AI-323 (selector line code): HISTORY headings and the 027 paging rule corrected; 148's sheet label clear of the arrowhead at 0° (ML-85 verifier findings, 2026-12-12, `CACHE_VERSION` v863, one above local main's v862 (built as v861); no decision numbers)
+
+**HISTORY.** Headings AI-310..AI-321 checked against the `CACHE_VERSION` at each merge commit (`git show <merge>:sw.js`): AI-310 v852, AI-311 v854, AI-312 v853, AI-313 v855, AI-319 v856, AI-314 v857, AI-315 v858, AI-317 v859, AI-321 v860. Two were wrong, both rewritten by AI-321's merge to "v860, one above local main's v859": AI-315 is now "v858, built as v856 and moved above AI-314's v857" and AI-319 "v856, one above local main's v855". No duplicates. The AI-312 entry's paging rule, which held only in the default fonts, is rewritten per font (default fonts and DejaVu Sans, each size, from the AI-314 verifier's matrix); the AI-314 entry now says PageDown turns the stage page while a scrolling circle card has focus, and the arrows and End scroll it (the one place the card's scrolling is not what a teacher might expect; not changed, since `Stage`'s hotkey is the board's paging key).
+
+**148.** On the sheet's picture with the ray at 0° (straight down), under DejaVu, "n = 1.52" went just outside the slab beside the ray and touched the refracted ray's arrowhead (bounding boxes 0.0 units apart, the ray itself 5.8 from the text) while sitting 10 units from "refraction 0.0°"; the label's placement kept clear of ray and normal samples but not of the arrowhead drawn at the middle of each ray over 70 px. `slabRayObstacles()` now also samples the arrowhead's three edges (every 2 px), so every tier of the search, and the outside-the-slab spot on paper, keeps 6 px clear of it: the label now sits 11.4 units from the arrowhead and 23.8 from "refraction 0.0°". `smoke-rb-lesson.mjs`'s sheet sweep (3 screens x glass, water, n = 2.50 x ray -70..70, which includes 0°) now also holds the label 6 or more units from every arrowhead and every other angle label; it fails on the old page (0.0 units from an arrowhead at 0° on all three screens and materials) and passes in both fonts (104). Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-323/` (`before-dejavu-0.png`, `after-dejavu-0.png`). Not verified: nothing printed on paper.
+
+## AI-320 (selector line code): GHS01 redrawn as the official exploding bomb; 022's schedule never breaks inside a word (the AI-311 verifier's notes, MASTER-LIST ML-85, 2026-12-12, v862, built as v856 and moved above AI-315/319/321's v860 and AI-318's v861 at the merges)
+
+**GHS01 (`_shared/safety-symbols.js`, the `ghs01` path only).** Confirmed before changing: it was still a cartoon bomb (a ball at
+lower left with a fuse neck, a starburst at the fuse tip, two shards). The official UNECE GHS01 artwork (looked at as rendered from
+Wikimedia's `GHS-pictogram-explos.svg`, the UNECE file) is a small black bomb a little left of and above the diamond's centre,
+cracked along a zigzag with its upper right broken open; long thin wedge-shaped rays fan out from the break, the longest up and to
+the right, a spread to the right reaching nearly to the border, a shorter fan to the left and lower left; about a dozen small
+irregular fragments fly among the rays. **What was matched:** that composition, measured off a 2x render of the original (the
+bomb's centre and radius, each ray's start, end and end width, each fragment's place and size), scaled 1.15 about the centre so the
+thin rays survive at label sizes. The outlines are drawn here, not copied: the bomb is two arcs and a zigzag, each ray a four-point
+wedge, each fragment one jagged nine-point outline turned and jittered. A second model (Sonnet) compared the render with the
+original at 440, 96 and 48 px: it reads as GHS01, not a cartoon bomb; its two notes (fragments too large and regular, left fan too
+sparse) were fixed (smaller jagged fragments, three more left rays) and the render looked at again. The diamond, the key, name,
+`short` and `meaning` are unchanged, so every saved label and 074's sets are as they were. Not verified: anyone who uses the real
+pictogram looking at it; how it prints on paper.
+
+**022 Lab Group & Role Randomizer, the schedule.** Confirmed: under DejaVu at 1024 and 1280 the six-day schedule broke words inside
+themselves ("Record|er", "Materi|als Manag|er", "Reporter/P|resenter") because its cells had `overflow-wrap: anywhere`, which lets a
+table squeeze its columns below a word's width. Now a cell breaks only at a space, a hyphen, or after a slash (each `/` in a name or
+role is followed by a `<wbr>`, built as text nodes), with `overflow-wrap: break-word` as the last resort for one word wider than a
+whole line. A table whose words then do not fit its box is measured (`fitSchedule()`, after each build and on resize) and that
+group is **stacked**: one card per student, the name on top and the days flowing under it as many to a row as fit (two at 1024,
+one at 360); the stacked rules are screen-only, so paper always gets the table. Measured (DejaVu, 12 names in 3 groups, 6 days):
+360 and 1024 stacked, 1280 and 1920 tables (699 px in a 699 px box); no sideways scroll at 360/1024/1280/1920 shuffled or with the
+schedule shown. `smoke-lab-polish.mjs`'s 022 block now covers all four widths and asserts that every word of the schedule (hyphen
+and slash pieces counted separately) sits on one line and inside its own cell, that no group's table scrolls in its box, that 1920
+is a table, and that the printed schedule is a table within a 720 px page. Deliberate change: at 360 the day label now comes from
+the stacked rule (`.stacked`), not the old `max-width: 720px` query, which is gone. Not verified: a printed schedule on paper.
+
+## AI-318 134 childcare cost and 046 Silk Road close-up starter (selector line code, Devon's ML-85 decisions of 2026-12-12 via the Operator, `CACHE_VERSION` v861, built as v855; no decision numbers)
+
+**Where it stood, confirmed before building.** 134 had six fixed-cost lines and no childcare: households with children
+(nursing assistant, teacher, electrician, software tester, cook, bus driver, farm manager) paid nothing for it. 046's
+`silk-road` preset is north 76, south 24, so the route (33-40° N) sits in the map's bottom third; nothing else offered
+a closer crop.
+
+**134.** A seventh fixed cost, **Childcare**: before- and after-school care for each school-age child, $350 a month a
+child averaged over 12 months, summer camp not included (so the teacher's day-camp goal still makes sense); none for a
+household without children (its line reads $0). Adding it alone would have pushed several households past their pay, so
+each household with children takes home more (`before` keeps the old pay): nursing 2,600 -> 3,000, teacher 3,400 -> 4,300,
+electrician 3,900 -> 4,900, tester 4,200 -> 4,600, cook 2,300 -> 2,700, bus driver 2,900 -> 3,300, farm 3,000 -> 3,400.
+The teacher and the electrician rose by more than their $700, because a week without pay is a quarter of pay: at +700
+the electrician could not cover month 1 of the worst draw, and at +900 its low point was $0. Every household in both
+sets still survives all 87,360 draws and reaches its goal (`ecs-engine.test.mjs` prints both sets' worst draws). The
+one-line note (`EcsData.CHILDCARE.note`) is on the debrief, the ledger and the key; a card with children says what its
+childcare is. **Old saved classes:** a stored setup with no `figures` field is a class saved before this, and keeps the
+old numbers (`EcsData.archetype(id, 1)`: no childcare line, the old pay), so cards already printed and the key still
+agree; the page says so above the tabs with a "Use today's figures" button (confirm, then reprint). A new class stores
+`figures: 2`. A share link carries `figures`; a link from an old class keeps them, a link without the field is today's.
+No key or share param changed (`ecs_settings_v1` gets one field). The printed debrief needed room for the note: its
+answer lines are 0.28 in (were 0.32) and the questions 0.7 em apart (were 1.1), one page in both fonts (DejaVu 929 px
+of 960). The engine test pins the old spec pay and the bus driver's worked example on the old figures, unchanged (a
+deliberate move of those pins to `archetype(id, 1)`); its pay range rule is now 1,400 to 4,900 and childcare may be 0.
+Figures and wording checked by a second model (Sonnet): $350 defensible (its range $250-500); the pay plausible; its
+wording fixes applied ("before- and after-school", "summer camp is not in it", "Childcare is in Fixed").
+
+**046.** A new preset **`silk-road-route`, "Silk Road (route close-up)"**, north 63, south 10, west 26, east 119 (16:9,
+the route centred both ways), and a starter of the same name after "Silk Road". `silk-road` and the "Silk Road" starter
+are unchanged (a saved project's labels are placed in its preset's units). **What differs from Devon's brief, and why:**
+the north edge is 63, not 60, and the cities are **labels**, not numbered markers. The on-screen key of the old starter
+(seven numbered rows and the route) is 260 px tall; at 1280x720 the map is 446 px tall, and with the route centred
+there is under 200 px above or below it, so no corner holds that key clear of the route (measured; it would need a north
+edge near 69). On the close-up the cities are far enough apart to name, so the key is one row, opened in the top-right
+corner (new starter field `keyCorner`, placed from the preview's own width), over Siberia. Chang'an's name needs the
+crop to reach 119° E, which with the route centred and 16:9 puts the north edge at 63. Merv and Samarkand touch at
+1280x720, so the starter runs the page's own Tidy on its labels (new field `tidy`). The note says how it differs. The
+sample card's "Three finished maps" is now "Finished maps (three labelled maps and five from history)".
+`smoke-starters-layout` covers it at three sizes in both fonts on screen and on paper, plus new checks that no line runs
+under the key and the close-up's route sits in the middle third; `smoke-starters` checks its preset, key corner, note and
+a 360 px page with no sideways scroll; `starters.test` holds both presets' bounds and six new mutants.
+
+**Not verified:** nothing printed on paper; the close-up built in one window and then viewed in a much smaller one may
+crowd Merv and Samarkand (Tidy runs at build time, as the Label Sets panel's does); the shared print-preview sweep still
+seeds 134 without `figures`, so it exercises the old figures.
+
+## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v858, built as v856 and moved above AI-314's v857; no decision numbers)
 
 **Where it stood, confirmed before building.** 135: in fullscreen before Reveal every row drew at the revealed cap (40 px at
 1280x720, `fitStage` capped at 5.6% of the height) and ended 285-343 px down a 720 px screen; the suite measured only revealed
@@ -125,11 +253,12 @@ fonts at 1024x768 four and five circles of four stay cards, names on and off); a
 the one example. Commit a38994b3's message says "names-off separator spacing", but the commit changed only `HISTORY.md` and `sw.js`;
 the spacing (the `\00a0\00b7` separator in the names-off one-line roles) was in 5358ff27. History is not rewritten.
 
-**Not verified:** a real projector or a real keyboard-only pass over the scrolling card (the card takes focus and the arrow keys
-scroll it, as any scrollable region does; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
+**Not verified:** a real projector or a real keyboard-only pass over the scrolling card (the card takes focus and the arrow keys and End
+scroll it, as any scrollable region does; **PageDown does not: while a card has focus it turns the stage page, because `Stage`'s hotkey takes it first (the AI-314
+verifier saw it in 8 of the 28 scrolling-card rows, all DejaVu at 1024x768, the only place a card scrolls), so a teacher who wants the rest of a long circle uses the arrows or End**; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
 board under 1000 px is unchanged and still scrolls the stage. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-314/` (`before-*` / `after-*`).
 
-## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v856, one above local main's v855; no decision numbers)
 
 **What the item was, and what was built.** ML-85's "step shown on the phone but not enforced by the board
 (remote.js:170-174)" was the AI-248 verifier's note about the generic pad's *number* box (`step` on an
@@ -277,17 +406,28 @@ cards with one wrapped line of roles, in both fonts (own-pace five of six in Dej
 1024x768 in the default fonts four and five circles *of four* stay cards (names on and off), and four or five of five or six are
 the table / the one-line-roles cards; at 1024x768 in DejaVu four of four and five of four are the table with names on and cards with
 names off. Tightest: five circles of six at their own pace at 1024x768 in DejaVu (the narrow table, 768 of 768).
-**What pages, read off the AI-312 verifier's matrix (names of 9, 18, 30 and 38 letters, default and long roles, 1 to 5 circles of
-4 to 6; this entry first said only "38-letter names with long custom roles", which understated it):** the circles go on pages when
-none of the layouts fits, and that is not only a 38-letter case. 18-letter names with long custom roles page at 1280x720 for four
-circles of six and five circles of five or six (two or three pages), and at 1024x768 from three circles of six; 30- and 38-letter
-names page with the *default* roles from five circles of five at 1280x720 (two pages) and four or five circles of five or six at
-1024x768; with names off, long roles and five circles of six at their own pace page in two (the table of roles) at 1280x720 and
-1024x768 whatever the names are; at 1920x1080 only five circles of six with 30- or 38-letter names page (two). The 30 names the
-suite uses are 7 to 18 letters, mostly shorter; thirty names that are *all* 18 letters (the verifier's second set) page for five
-circles of six at their own pace at 1024x768 in DejaVu (two pages, the narrow table), so "1 to 5 circles of 4 to 6 fit one screen" is
-true of names up to about 12 letters on average, not of every 18-letter name. The AI-314 entry above has the last case, one
-circle too long for any page, which the first version of this board left scrolling the whole stage.
+**What pages, per font, read off the AI-312 verifier's matrix as the AI-314 verifier re-ran it (names of 9, 18, 30 and 38 letters, default
+and long custom roles, 1 to 5 circles of 4 to 6; "N x M" is N circles of M; every case below is two or more pages, never a scroll).**
+This entry first said only "38-letter names with long custom roles", then stated a rule that held in the default fonts alone;
+DejaVu Sans (CI's fonts, and any machine without the default ones) is wider and pages sooner, so the rule is stated for each font.
+The circles go on pages only when none of the layouts fits, and that is not only a 38-letter case:
+- *Default fonts.* 1920x1080: only 5 x 6 with 38-letter names (default roles) or 30- and 38-letter names (long roles). 1280x720:
+  default roles with 30- and 38-letter names from 5 x 5; long roles with 18-letter names from 4 x 6 and 5 x 5, with 30-letter names from 3 x 6,
+  with 38-letter names from 2 x 6; names off, only 5 x 6 with long roles (two pages, the table of roles). 1024x768: default roles with
+  18-letter names only 5 x 6, with 30- and 38-letter names from 4 x 5 (38 also 5 x 4); long roles with 18-letter names at 3 x 6, 4 x 6, 5 x 5
+  and 5 x 6, with 30- and 38-letter names from 3 x 5 and 5 x 4; names off, only 5 x 6 with long roles.
+- *DejaVu Sans.* 1920x1080: default roles with 30-letter names at 5 x 6, with 38-letter names at 4 x 6 and 5 x 6; long roles with 18-letter
+  names at 5 x 6, with 30- and 38-letter names at 4 x 6 and 5 x 6. 1280x720: default roles with 18-letter names at 5 x 5 and 5 x 6, with
+  30-letter names from 4 x 5, with 38-letter names from 4 x 5 and 5 x 4; long roles with 18-letter names from 3 x 6, with 30- and 38-letter names
+  from 2 x 6 and 3 x 5; names off with long roles from 4 x 6 and 5 x 5. 1024x768: default roles with 18-letter names at 4 x 6 and 5 x 6, with
+  30-letter names from 3 x 5, with 38-letter names from 3 x 5 and 4 x 4; long roles with 9-letter names at 4 x 6 and 5 x 6, with
+  18-letter names from 2 x 6, with 30- and 38-letter names from 2 x 5; names off with long roles from 4 x 6 and 5 x 4. Names off with default
+  roles never page, in either font.
+So in the default fonts "1 to 5 circles of 4 to 6 fit one screen" is true of names up to about 18 letters with the default roles at 1280x720
+and 1920x1080, but not at 1024x768 for five circles of six; in DejaVu it is true only of shorter names (the suite's 30 names are 7 to 18 letters,
+mostly shorter, and it passes there). Thirty names that are *all* 18 letters page in DejaVu at 1024x768 from four circles of six with default
+roles, and at 1280x720 for five circles of five or six. The AI-314 entry above has the last case, one circle too long for any page, which the
+first version of this board left scrolling the whole stage.
 **Cost:** in the narrow table a name longer than its column (DejaVu at 1024x768: "Montgomery", "Featherstone") breaks inside the
 word; the whole name is shown.
 
