@@ -34,6 +34,39 @@ before. One line changed; a stored plan's date and how it loads are untouched, a
 (20:30 on the 9th), opens 044 fresh and asserts `#planDate` is 2026-12-09, at 1100 px and at 360 px (no sideways scroll). Run against the
 old line it fails with `got "2026-12-10"`. Not tested: a zone east of UTC, and a stored plan's date loading (the line is the empty-page default only).
 
+## AI-332 (selector line code): 141 numbers its nodes whenever a row would shrink; the diet table pinned by a test (wishlist 2026-12-13 WF05, `CACHE_VERSION` v872, one above local main's v871; no decision numbers)
+
+**Where it stood, confirmed before building.** AI-326 numbered only webs of more than 16 species, so a crowded row in a
+smaller web was drawn smaller as a whole (`layoutTags`' `k = (X1 - x0) / total`). Measured on the old page at 1280x720: the
+smallest `scale` was 0.56 at rest for 16 species with 7 on a row (15 px text), 0.44 under "may decrease" and 0.42 under "may
+disappear"; even 4 on a row went to 0.76 under some status and 5 on a row to 0.83 at rest (the sandbox font). Three on a row
+never shrank.
+
+**The rule.** `crowded()` in the page measures the page's own text (names, badges, "Level N", "Producers", never guessed),
+then asks, for every state a teacher can bring up, whether any row's tags (a badge only where a status shows one, exactly as
+`layoutTags` sizes them) would not fit the row at full size: every species taken out alone, in twos and in threes, each
+animal's whole food taken out, every producer taken out, with every round of each ripple (about 700 ripples for 16 species,
+instant). If so the web is drawn as numbered nodes with the key, as AI-326's big webs are. It measures nothing while the pyramid
+tab hides the web, so then it answers "no" and sets `modeStale`, and `render()` builds the web again when the tab is back (as it
+does for the key). The side note says "a crowded row" instead of "more than 16 species". Why every state and not the widest
+badge on every tag (my first version): forced all-collapse is wider than anything a preset can reach, and numbered the Forest
+preset under DejaVu. Not covered: a removal of four or more species at once that widens a row beyond every smaller set (the
+rule samples sets of one to three plus the food and producer sets, not all 2^16).
+
+**Byte-identical where it fits.** The `#webView` markup of Ocean, Pond, Forest and a web of 11 species with 3 on a row is
+the same SHA-256 on the old page and the new at 1280x720, 1920x1080 and 1024x768, in the default fonts and in DejaVu (scratch
+probe, not kept). A new assertion holds that no preset is numbered at any of the three sizes.
+
+**Tests.** `smoke-food-web-build.mjs` gained the crowded webs (10 plant eaters in a row = 16 species, the 13 the diets allow = 20
+species, 15 on one producer with Allow any food = 16) at 1280x720, 1920x1080 and 1024x768 in every status: numbered with a key
+entry each, text inside its box, no overlaps, no arrow through a tag or the key, every tag and key text 24 px or more at
+1280x720, and 360 px wide with no sideways scroll; it passes under the default fonts and under DejaVu. The old 16-species case
+(7 on a row) is numbered now, and an 11-species web with 3 on a row is the one that stays drawn tags. `fw-custom.test.mjs` pins
+`CustomWeb.DIETS` entry by entry; three mutants (a rabbit that eats the hawk, a deer the frog, a food dropped from the fox) are
+caught. Run against the OLD suite, a source with `rabbit` and `deer` changed passes every check ("15 of 15 mutants caught, all
+passed"); the new suite fails it ("diet of rabbit is as pinned", "diet of deer is as pinned"). No diet changed, so there is no
+new content to check. Before/after pictures: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-332/` (outside the repo).
+
 ## AI-326 (selector line code): 141 plausible diets, an "Allow any food" switch and numbered nodes for big webs; 139's mystery margins never capped (MASTER-LIST ML-85, Operator decisions Devon delegated 2026-12-12, 2026-12-13, `CACHE_VERSION` v869, one above local main's v868; no decision numbers)
 
 **Where it stood, confirmed before building.** 141's `foodChoices()` offered anything loop-free (a rabbit could eat a hawk or
