@@ -87,10 +87,13 @@
   .sim-stage { background: var(--card); }
   /* The side column takes the width the stage cannot use (the stage is held by the window's height), from 372 px
      to 484 px, so the circuit menu shows its longest name; and on a wide window it keeps 64 px clear on the right,
-     which is where the fixed "Aa" button sits. */
-  @media (min-width: 821px) {
+     which is where the fixed "Aa" button sits. Below 1100 px the column goes under the stage (sim-kit.css). */
+  @media (min-width: 1100px) {
     #simApp { grid-template-columns: minmax(0, 1fr) clamp(372px, calc(100vw - (100vh - 12.5rem) * 1.5 - 4rem), 484px); }
     #simApp.is-fullscreen { grid-template-columns: minmax(0, 1fr) clamp(320px, calc(100vw - (100vh - 1.5rem) * 1.5 - 3rem), 484px); }
+  }
+  /* beside the stage or under it, the column keeps clear of the "Aa" button */
+  @media (min-width: 821px) {
     #panel { padding-right: 64px; }
     /* fullscreen shows #simApp alone: no "Aa" button to keep clear of, so the stage gets the room */
     #simApp.is-fullscreen #panel { padding-right: 0; }

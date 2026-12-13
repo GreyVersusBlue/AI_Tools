@@ -1249,9 +1249,6 @@
     row.appendChild(grid); row.appendChild(right);
     var first = sheet.querySelector('.sim-sheet-prompt');
     sheet.insertBefore(row, first);
-    /* the stage's text is painted stroke first (a halo in the card colour, then the ink); the kit's copy writes each
-       node's paint but not paint-order, so put it back or the halo covers the letters on paper */
-    [].forEach.call(sheet.querySelectorAll('.sim-sheet-picture text'), function (t) { t.setAttribute('paint-order', 'stroke'); });
     return sheet;
   }
   /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses neither,

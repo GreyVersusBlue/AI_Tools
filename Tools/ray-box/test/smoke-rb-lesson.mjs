@@ -268,7 +268,7 @@ try {
       }
       const cells = [...sheet.querySelectorAll('td, th')].filter(c => c.scrollWidth > c.clientWidth + 1).map(c => c.textContent);
       if (cells.length) bad.push('cells that overflow: ' + cells.join(', '));
-      const halo = [...sheet.querySelectorAll('.sim-sheet-picture text')].filter(x => x.getAttribute('paint-order') !== 'stroke').length;
+      const halo = [...sheet.querySelectorAll('.sim-sheet-picture text')].filter(x => getComputedStyle(x).paintOrder !== 'stroke').length;   /* the kit's copy carries it (AI-316) */
       return { bad, gridTexts: gt.length, halo, pictureTexts: sheet.querySelectorAll('.sim-sheet-picture text').length };
     });
     await page.emulateMedia({ media: 'screen' });

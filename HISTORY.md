@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-325 (selector line code): 116's full-screen map never shrinks because of the notes; the controls are one row at 1024 (the AI-322 verifier's FAIL, MASTER-LIST ML-85, 2026-12-13, `CACHE_VERSION` v866, one above local main's v865; no decision numbers)
+## AI-325 (selector line code): 116's full-screen map never shrinks because of the notes; the controls are one row at 1024 (the AI-322 verifier's FAIL, MASTER-LIST ML-85, 2026-12-13, `CACHE_VERSION` v867, built as v866 and moved above AI-316's v866 at the merge; no decision numbers)
 
 **Where it stood, confirmed before fixing.** AI-322 drew the notes (crossings with no clear place for their tags) *inside the
 SVG*, under the map, and `fitLabels()` listed and refitted in rounds (up to 60), so each listed crossing made the drawing taller,
@@ -45,6 +45,41 @@ font: 0 failures, at most 5 crossings listed in a game.
 
 **Not done, and not verified.** No projector was used; everything is headless Chromium at 1024/1280/1366/1920 wide. Off stage the
 side labels are still 7 units from the frame, so a marker on the map's edge can touch its label there (not checked off stage).
+## AI-316 sims at 1024x768, the kit's copy keeps a halo, 144's fullscreen plot, 143's tile numbers (selector line code, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v866, built as v855 and moved above main's v860, then v865, at the merges; no decision numbers)
+
+**Where it stood, measured before building** (every sim's stage text as drawn, both fonts): at 1024x768 the stage sat beside
+the 320 px column at 650 px wide, so 28 px stage text drew at 20.2 px (140, 141, 142, 144, 146, 149 at 18.5; 148 had its own
+fix). The kit's `styledClone` dropped `paint-order`: in every sim with haloed text (095, 102, 114, 126, 127, 142, 143, 145, 148,
+149) every haloed text lost it in a snapshot and on the observation sheet (148 put it back on its sheet only). 144 in fullscreen
+with the plot: 70 px of graph at 1280x720. 143's tile numbers 10.4 px, masses 9.1 px. **What differed from the item:** "24 px at
+1280x720 as well" holds only for the sims built under the 24 px rule; nine older ones are under it at 1280 too (below).
+
+**What changed.** `sim-kit.css`: below 1100 px wide the column goes under the stage, which is as wide as the height leaves
+(16rem for header and toolbar), never under 780 px (28 px draws at 24.3) and never wider than the window, in fullscreen too
+(the column's top shows under it). A page that sizes its own stage keeps its rule (095 and 104 have a caption). **139 opts out** (821-1099 px keeps the
+column beside the stage): its lesson suite holds every readout on screen at 1024x768 (AI-278), which a column under the
+stage breaks, so its 28 px text stays 20.2 px at 1024x768. Under the stage, a predict question would open below the window, so
+`SimKit.predict` now scrolls an opened question into view (`block: 'nearest'`, only when it is off screen; 149's lesson suite
+caught it). 149's column keeps its 64 px clear of the "Aa" button from 821 px, beside the stage or under it. 149's own column
+rule now starts at 1100 px. `sim-kit.js`: `paint-order` is one of the copied properties (checked on all ten sims: 0 of N kept
+before, N of N after; 148's three lines that put it back on its sheet are deleted, AI-315 having landed); `SimKit.plot` has `legendRows` (one legend line a series; default unchanged). 144: fullscreen with the
+plot from 1100 px wide is a grid, the picture left (800 px at 1280x720, words 24.9 px), the plot at 560x420 with `legendRows`
+top right (164 px of graph), the controls under it, scrolling; the stage box is `display: contents` there. 143: tile number
+and mass 19 logical px (16.5 px drawn); **the mass on a tile is to one decimal place** (the only width that fits; the gap, the
+readouts and each tile's accessible name keep the full value; Sonnet checked all 36 roundings, no problems); Mg's tail made room
+for. 145: axis numbers 28 logical (24.3 px), the quantity axis's 0 and 100 anchored to stay off the price axis and the edge.
+
+**Assertions changed on purpose.** 143: tiles show `mass.toFixed(1)`, the small-print floors are 16 px (were 10 and 9), and two
+tiles' texts are no longer compared by font box (the box is taller than the 63 px tile; each tile's ink is held inside its
+tile, as before). 145: every stage text 24 px at every size (ticks had a 16 px floor). 144: the picture's words 24 px at
+1024x768 fullscreen too (was exempt), and from 1100 px the plot beside the picture with 150 px of graph. sim-kit smoke: the
+1024 and 1099 layout and a halo kept by class and by attribute.
+
+**Not done.** The older sims' text is under 24 px at 1280x720 and now at 1024 the same: 139 17.3, 095 12.5, 102 15.6, 103 9.8,
+104 14.9, 106 15.6, 114 14.9, 126 17.3, 127 17.1 (BACKLOG 139 lists them; each picture needs laying out again). 144 at
+1024x768 fullscreen keeps the plot under the picture (70 px of graph). Nothing printed on paper; the snapshot PNGs were not looked at by eye, only their copies' computed paint-order.
+
+## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
 
 ## AI-324 (selector line code): 134 childcare is a real net cost — pay restored, the Child Tax Credit shown (AI-318 verifier finding, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v865, built as v864 and moved above AI-322's v864 at the merge; no decision numbers)
 

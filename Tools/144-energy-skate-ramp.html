@@ -124,6 +124,23 @@
      its words 24 px or more (ML-85: only the plot's top 94 px used to show) */
   #plot { border-top: 1px solid var(--line); }
   .sim-app.is-fullscreen .sim-stage.er-plot-on { width: min(100%, calc((100vh - 1.5rem - 3px) * 1.125)); }
+  /* Under the picture the plot had 70 px of graph at 1280x720 (ML-85: the picture's 24 px words leave the plot 180 px,
+     and its own words take 110 of them). From 1100 px wide, fullscreen with the plot on puts the plot beside the
+     picture instead: the picture on the left, as wide as leaves 440 px (800 px at 1280x720, its words 24.9 px), the
+     plot at the top of the right column (560 by 420, its legend one line a series), the controls under it, scrolling.
+     The stage box steps aside (display: contents) so the picture, the plot and the column share one grid. */
+  @media (min-width: 1100px) {
+    .sim-app.is-fullscreen:has(> .sim-stage.er-plot-on) {
+      grid-template-columns: min(calc((100vh - 1.5rem) * 1.5), calc(100% - 1rem - 440px)) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .sim-app.is-fullscreen > .sim-stage.er-plot-on { display: contents; }
+    .sim-app.is-fullscreen > .er-plot-on > #svg { grid-column: 1; grid-row: 1 / span 2; box-sizing: border-box; width: 100%;
+      background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+    .sim-app.is-fullscreen > .er-plot-on > #plot { grid-column: 2; grid-row: 1; box-sizing: border-box;
+      background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+    .sim-app.is-fullscreen:has(> .er-plot-on) > #panel { grid-column: 2; grid-row: 2; align-self: stretch; min-height: 0; overflow-y: auto; }
+  }
 
   /* the readouts are read from the back of the room: 24 px and up */
   #outs .sim-readouts, #outs .sim-readout > .sim-label { font-size: 1.5rem; }
@@ -549,16 +566,20 @@
   var plotFit = '';
   function plotSize() {
     var full = $('simApp').classList.contains('is-fullscreen');
-    var k = plotEl.getBoundingClientRect().width / 900;
-    return { h: full ? 200 : 280, font: k > 0 ? Math.min(36, Math.max(28, Math.ceil(24 / k))) : 28 };
+    /* beside the picture (fullscreen from 1100 px wide, see the CSS): 560 by 420, the legend one line a series */
+    var side = full && window.matchMedia && window.matchMedia('(min-width: 1100px)').matches;
+    var w = side ? 560 : 900;
+    var k = plotEl.getBoundingClientRect().width / w;
+    return { w: w, h: side ? 420 : full ? 200 : 280, rows: side, font: k > 0 ? Math.min(36, Math.max(28, Math.ceil(24 / k))) : 28 };
   }
+  function fitKey(z) { return z.h + '/' + z.font + '/' + z.w; }
   function buildPlot() {
     var cs = getComputedStyle(svg), col = function (v) { return cs.getPropertyValue(v).trim(); }, z = plotSize();
-    plotFit = z.h + '/' + z.font;
+    plotFit = fitKey(z);
     graph = window.graph = SimKit.plot(plotEl, {
       series: [{ key: 'pe', label: 'Potential', color: col('--er-pe') }, { key: 'ke', label: 'Kinetic', color: col('--er-ke') },
         { key: 'eth', label: 'Thermal', color: col('--er-th') }],
-      xLabel: 'Time (s)', yLabel: 'Energy (J)', window: SimKit.motion.reduced() ? 0 : 10, w: 900, h: z.h, font: z.font });
+      xLabel: 'Time (s)', yLabel: 'Energy (J)', window: SimKit.motion.reduced() ? 0 : 10, w: z.w, h: z.h, font: z.font, legendRows: z.rows });
   }
   function drawPlot() { if (S.plot && graph) graph.draw(rec.data(), { cursor: loop.time }); }
   function showPlot() {
@@ -567,8 +588,8 @@
     if (S.plot) { buildPlot(); drawPlot(); }
   }
   /* fullscreen on and off, and a window resized: the plot is drawn again only when its size or its words change */
-  function refitPlot() { if (!S.plot) return; var z = plotSize(); if (z.h + '/' + z.font !== plotFit) { buildPlot(); drawPlot(); } }
-  if (window.ResizeObserver) new ResizeObserver(refitPlot).observe($('stage'));
+  function refitPlot() { if (!S.plot) return; if (fitKey(plotSize()) !== plotFit) { buildPlot(); drawPlot(); } }
+  if (window.ResizeObserver) { var ro = new ResizeObserver(refitPlot); ro.observe($('stage')); ro.observe(plotEl); }
   new MutationObserver(refitPlot).observe($('simApp'), { attributes: true, attributeFilter: ['class'] });
   SimKit.motion.onChange(function () { if (S.plot) showPlot(); });
   new MutationObserver(function () { if (S.plot) showPlot(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

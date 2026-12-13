@@ -242,7 +242,8 @@
        var graph = SimKit.plot(canvas, {
          series: [{ key, label, color, dash }],   // at most three; a fourth throws
          xLabel, yLabel, window: seconds, cursor: t,
-         w: 900, h: 300, font: 18
+         w: 900, h: 300, font: 18,
+         legendRows: false   // true: the legend one series to a line, for a narrow plot
        });
        graph.draw(rec.decimate(240), { cursor: loop.time }); graph.range(); graph.el
    Lines against time, the newest `window` seconds (or the whole run). The y
@@ -1516,6 +1517,12 @@
       veil();
       paint();
       root.hidden = false;
+      /* Below 1100 px wide the column is under the stage (sim-kit.css), so a question asked there can open below the
+         window: bring it on screen, only as far as it needs (AI-316). A question already in view does not move. */
+      var at = root.getBoundingClientRect ? root.getBoundingClientRect() : null;
+      if (at && typeof root.scrollIntoView === 'function' && (at.bottom > (global.innerHeight || 0) || at.top < 0)) {
+        root.scrollIntoView({ block: 'nearest' });
+      }
       if (typeof o.onShow === 'function') o.onShow(p);
       say('Prediction: ' + String(p.question));
       return p;
@@ -1770,7 +1777,9 @@
       var ink = (global.getComputedStyle ? global.getComputedStyle(canvas).color : '') || '#000';
       var r = plotRange(list, keys, o.window);
       lastRange = r;
-      var left = font * 3.4, right = font * 0.8, top = font * 1.7, bottom = font * 2.6;
+      /* legendRows: one line of the legend per series, down the top right, for a plot drawn narrow (ML-85) */
+      var rows = !!o.legendRows;
+      var left = font * 3.4, right = font * 0.8, top = rows ? font * (1.25 * series.length + 0.45) : font * 1.7, bottom = font * 2.6;
       var pw = W - left - right, ph = H - top - bottom;
       function px(t) { return left + (t - r.x0) / (r.x1 - r.x0) * pw; }
       function py(v) { return top + (r.y1 - v) / (r.y1 - r.y0) * ph; }
@@ -1810,10 +1819,12 @@
         ctx.stroke();
         /* the legend, right to left along the top */
         var label = String(s.label || s.key);
+        var ly = rows ? i * font * 1.25 : 0;
+        if (rows) lx = W - right;
         ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = ink;
-        ctx.fillText(label, lx, 0);
+        ctx.fillText(label, lx, ly);
         lx -= ctx.measureText(label).width + 6;
-        ctx.beginPath(); ctx.moveTo(lx - 34, font * 0.55); ctx.lineTo(lx, font * 0.55); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(lx - 34, ly + font * 0.55); ctx.lineTo(lx, ly + font * 0.55); ctx.stroke();
         lx -= 34 + font;
       });
       ctx.setLineDash([]);
@@ -1838,7 +1849,10 @@
      written onto each node of a copy. */
   var SVG_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap',
     'stroke-linejoin', 'stroke-opacity', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style',
-    'text-anchor', 'dominant-baseline', 'visibility', 'display', 'marker-start', 'marker-mid', 'marker-end'];
+    'text-anchor', 'dominant-baseline', 'visibility', 'display', 'marker-start', 'marker-mid', 'marker-end',
+    /* a halo is text stroked in the card colour and painted stroke first; without this a copy paints the
+       halo over the letters */
+    'paint-order'];
   var SVG_NS = 'http://www.w3.org/2000/svg';
   /* presentation attributes whose value may be url(#id) */
   var URL_ATTRS = ['marker-start', 'marker-mid', 'marker-end', 'fill', 'stroke', 'clip-path', 'mask', 'filter'];
