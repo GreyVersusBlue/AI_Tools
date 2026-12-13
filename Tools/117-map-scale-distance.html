@@ -331,6 +331,7 @@ function svgEl(tag, attrs, text) {
 }
 
 const STRIP_H = 124;
+const EDGE = 6;
 let clipCount = 0;
 
 /** The map as an SVG: outlines, the six cities, and under the map a strip with the bar, the compass and the note. */
@@ -338,7 +339,10 @@ function drawMap(opts) {
   const f = result.frame;
   const W = f.width, H = f.height;
   const big = !!opts.big;
-  const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + Math.round(H + STRIP_H), class: 'msd-map', role: 'img',
+  // A margin of EDGE units round the map: the frame's outer edge on the viewBox's edge was clipped
+  // in Chromium's PDF where the box's edge fell between device pixels (the right edge of africa-12
+  // came out one grey pixel at 300 dpi beside two or three black on the others, AI-322).
+  const svg = svgEl('svg', { viewBox: -EDGE + ' ' + -EDGE + ' ' + (W + 2 * EDGE) + ' ' + Math.round(H + STRIP_H + 2 * EDGE), class: 'msd-map', role: 'img',
     'aria-label': MAPS[result.map].label + ' map with a scale bar, a compass and six cities lettered A to F' });
   svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, class: 'sea' }));
   // Clip the outlines to the frame: a letterboxed SVG (the projector's) would otherwise show

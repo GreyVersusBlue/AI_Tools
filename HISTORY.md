@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-324 (selector line code): 134 childcare is a real net cost — pay restored, the Child Tax Credit shown (AI-318 verifier finding, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v864, one above local main's v863; no decision numbers)
+## AI-324 (selector line code): 134 childcare is a real net cost — pay restored, the Child Tax Credit shown (AI-318 verifier finding, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v865, built as v864 and moved above AI-322's v864 at the merge; no decision numbers)
 
 **Where it stood, confirmed before building.** AI-318 (not yet on origin/main, so no class was ever saved on its figures) had added $350 a month of childcare per school-age child *and* raised every household with children by at least that much (`before` held the old pay): nursing +400 for 350 of childcare, teacher +900 for 700, electrician +1,000 for 700, tester/cook/bus/farm +400 for 350. So children left those households $50 to $300 a month *better* off, the opposite lesson, and nothing a student saw explained the raise.
 
@@ -18,6 +18,41 @@ to add a to-do to this file, it belongs there instead.
 **The cost of honesty: some draws now run savings out.** No lever was tuned. Of the 43,680 ordered draws, the number where a household with children runs out of savings whichever way it chooses the coverage plan (no wants): nursing 1,405, teacher 7,457, electrician 8,694, cook 535, farm 4,989, tester 0, bus driver 0; 23,080 of 524,160 across all twelve, against 0 with AI-318's raise and 0 on the old figures. That is roughly one household in a class of 24, which is what the sim should show about childcare and what the new debrief question discusses; `ecs-engine.test.mjs` pins the counts (`SHORT`) so a figure change that moves them is seen. Households without children still survive every draw and reach their goal with a $25 want a month; every household reaches its goal on its best draw (the teacher and the electrician, $106 left a month, only with good cards). The 70–95% share rule is now on fixed costs *before* childcare.
 
 **Layout.** Two cards still share a printed page: a card with children (`.ecs-kids`) sets its cost table and its two notes a little closer on paper (12 pages for 24 households in both fonts; before the tightening it was 24). On screen the longer Fixed label once split "$3,900" across two lines; amounts are now `nowrap` and `smoke-economy.mjs` asserts every amount on the cards is one line at 1280x720, 1920x1080 and 1024x768 (it fails on the unfixed page, 18 failures). Wording and figures checked by a second model (the credit's 2026 amount, the refundable cap for these incomes, the arithmetic); its fixes are in. Suites: `test:economy-sim` 825, `smoke-economy.mjs` 397 in both fonts (with the 360 px check), `smoke-preview-adopters.mjs --only 134` 427 in both fonts. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-324/` (`before-*`/`after-*`: card, key, ledger, debrief, prices at 1920x1080 and 1280x720). Not verified: nothing printed on paper; the credit figure was not checked against an IRS publication in this session.
+## AI-322 (selector line code): 116's shot tags never land on anything, its map fills the stage; 117's printed frame even on paper; 054's wrong way on a street is a fact (the AI-313 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v864, built as v861 and moved above main's v863; no decision numbers)
+
+**116 Coordinates Battleship, confirmed before fixing.** `placeTags()`'s last resort ("nowhere clear: the short form beside the
+crossing") put tags down with no check, so busy games had "1H" on "2 miss", tags on "40° E" and outside the frame (the verifier:
+7 of 21 games). A new suite, `smoke-coord-battleship-games.mjs` (`npm run test:coord-battleship-games`, port 9495), plays seeded
+games (every map, the steps in turn, 2-4 teams, 10-40 shots walking round a few crossings, three games per map and size, 63 a
+run) at 1920 x 1080, 1280 x 720 and 1024 x 768, off and on stage; against the old page it fails 40 ways (touching text, tags
+outside the map, leader lines through tags, the map at 24-60% of its room).
+- **Tags.** More places are tried (seven distances, a leader line that must cross no other tag or marker, the short forms on
+  one line as a last shape), and a crossing that still has no clear place is **listed in notes under the map** ("Shots at
+  crossings too crowded to label:", then "40° N, 30° E: 1 hit, 2 miss"), drawn in the SVG at the labels' size, in the number of
+  columns that leaves the drawing largest. The board is fitted again after each listing, so every tag left on the map has its
+  place. The legend names both (wording Sonnet-checked).
+- **Fill.** On stage a tall map (South America, Africa, Oceania) gets the controls in a left column that takes whatever width
+  the map leaves; label gaps are smaller; team cards are one line; the "Coordinate called" label is visually hidden on stage
+  (the box's example shows the form; the label stays for screen readers), so the control row is one line at 1280 and its buttons
+  never wrap their words. The layout order is: all four label sides, top then side, then dropping the right column, the bottom
+  row, both, taking the first that gives the map 70% of the room the controls leave (and is no smaller than off stage), else the
+  largest. Measured (frame / map box, system font): 1920 72-80% on every map; 1280 x 720 67% (Asia) to 79%; 1024 x 768 68%
+  (World) to 78%. The 70% target is missed on those two: the map's shape and a 24 px label row are what is left. The suite asks
+  60%. The fit loop now settles (after three passes the box only grows and the notes keep their column count).
+- **Not covered:** more crowded crossings than a screen holds at 24 px (the notes then come out a little under 24 px rather
+  than off screen); 1366 x 768 and resizing while on stage were not run.
+
+**117 Map Scale & Distance.** Rasterising the verifier's PDFs at 300 dpi (pdf.js in the suite) confirmed it: Africa's right
+frame edge carried 0.74 px of ink against 2.5-2.8 on the others; Europe 1.76 against ~3. AI-313's half-stroke inset was right in
+geometry and still clipped where Chromium snapped the SVG's box. The viewBox now has a 6-unit margin all round; every edge is 2-5
+px of black at 300 dpi on all six sheets in both fonts, and `smoke-map-scale.mjs` draws five PDFs and checks the ink. No sheet
+printed on paper.
+
+**054 opinion hints.** "the wrong way on Main Street", "on Tuesday night", "on the way home" were hinted as opinions: after
+"on/about/over/with" anything but a road word counted as a topic. A wrong way is now a fact when what follows names a place, a
+time or a trip, after at most a determiner and three capitalised, numbered or ordinal words (a separate case-sensitive rule,
+since a capital is what marks "Main Street"). `claims.test.mjs`'s table is 31 factual and 20 judgment sentences (18 fail on the
+old rule; "wrong road on taxes" still hinted, "best record in the league" still not), 31 mutants. Sentences Sonnet-checked.
 
 ## AI-323 (selector line code): HISTORY headings and the 027 paging rule corrected; 148's sheet label clear of the arrowhead at 0° (ML-85 verifier findings, 2026-12-12, `CACHE_VERSION` v863, one above local main's v862 (built as v861); no decision numbers)
 
