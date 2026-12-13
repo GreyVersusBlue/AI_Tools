@@ -3396,7 +3396,7 @@
   {
    "id": "teach-reading",
    "title": "Teach reading and writing",
-   "blurb": "Text structures, sentences, vocabulary and arguments for the reading block.",
+   "blurb": "Text structures, figurative language, vocabulary and arguments for the reading and writing block.",
    "tools": [
     {
      "tool": "text-structure-toolkit",
@@ -3404,7 +3404,7 @@
     },
     {
      "tool": "figurative-language-lab",
-     "why": "Name it and sort it, with a worksheet, for the figurative language terms."
+     "why": "Name it and sort it for ten figurative language devices, with a worksheet and posters to print."
     },
     {
      "tool": "context-clues-practice",
@@ -3412,7 +3412,7 @@
     },
     {
      "tool": "reading-sorts",
-     "why": "Cards to sort by topic, plot or theme, point of view, or purpose."
+     "why": "Cards to sort by topic, plot or theme, point of view, or author's purpose."
     },
     {
      "tool": "cer-paragraph-builder",
@@ -3420,7 +3420,7 @@
     },
     {
      "tool": "graphic-organizer-maker",
-     "why": "Make a reading or writing organizer and print copies for the class."
+     "why": "Make an organizer and print blank copies for the class."
     }
    ]
   },

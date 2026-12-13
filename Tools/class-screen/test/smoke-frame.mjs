@@ -103,6 +103,14 @@ eq(await n1.locator('button[data-tool]').allTextContents(), FRAME_TOOLS.map((t) 
   const lb = await last.boundingBox();
   ok(lb && lb.y + lb.height <= bodyBox.y + bodyBox.height + 1, 'the whole list can be reached inside a new widget (it scrolls when it does not fit)');
 }
+{
+  // every title in the chooser stays inside its button and inside the widget body (WF04: 55 buttons now)
+  const over = await n1.evaluate((n) => {
+    const body = n.querySelector('.w-body').getBoundingClientRect();
+    return [...n.querySelectorAll('button[data-tool]')].filter((b) => { const r = b.getBoundingClientRect(); return b.scrollWidth > b.clientWidth + 1 || r.left < body.left - 1 || r.right > body.right + 1; }).map((b) => b.dataset.tool);
+  });
+  eq(over, [], 'no tool title spills out of its button or past the widget');
+}
 eq(await n1.locator('input, textarea').count(), 0, 'there is no field to type an address into');
 await n1.locator('button[data-tool="024"]').click();
 await settle(page, 1500);
@@ -274,13 +282,14 @@ const CLICK = {
   '118': '#revealBtn', '120': '#exampleBtn', '121': 'button:has-text("Run 10")', '122': '#exampleBtn', '125': '#revealBtn',
   '129': '#sampleBtn', '130': '#revealBtn', '131': '#revealBtn', '132': '#tab-browse', '133': '#revealBtn',
   '135': '#revealBtn', '136': '#tab-pov', '137': '#newBtn', '138': '#exampleBtn',
-  '092': '#previewTeacherBtn', '096': '#allBtn', '115': '#clearMap'
+  '092': '#previewTeacherBtn', '096': 'label:has(#viewBlank)', '115': '#clearMap'
 };
 eq(FRAME_TOOLS.filter((t) => !CLICK[t.id]).map((t) => t.id), [], 'every row has a click to try');
 {
   const lp = await prepPage(browser, BASE, { width: 1920, height: 1080 });
   await lp.goto(URL_PAGE);
   for (const t of FRAME_TOOLS) {
+    if (process.env.FRAME_ONLY && !process.env.FRAME_ONLY.split(',').includes(t.id)) continue;   // a quick run of a few rows
     const pageTitle = (fs.readFileSync(path.join(SITE, 'Tools', t.file), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1]
       .replace(/&amp;/g, '&').replace(/&ldquo;|&rdquo;/g, '"').replace(/&quot;/g, '"').trim();
     await lp.evaluate(() => localStorage.clear());
