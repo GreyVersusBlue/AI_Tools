@@ -57,7 +57,7 @@ before. One line changed; a stored plan's date and how it loads are untouched, a
 (20:30 on the 9th), opens 044 fresh and asserts `#planDate` is 2026-12-09, at 1100 px and at 360 px (no sideways scroll). Run against the
 old line it fails with `got "2026-12-10"`. Not tested: a zone east of UTC, and a stored plan's date loading (the line is the empty-page default only).
 
-## AI-332 (selector line code): 141 numbers its nodes whenever a row would shrink; the diet table pinned by a test (wishlist 2026-12-13 WF05, `CACHE_VERSION` v872, one above local main's v871; no decision numbers)
+## AI-332 (selector line code): 141 numbers its nodes whenever a row would shrink; the diet table pinned by a test (wishlist 2026-12-13 WF05, `CACHE_VERSION` v873, one above local main's v872; no decision numbers)
 
 **Where it stood, confirmed before building.** AI-326 numbered only webs of more than 16 species, so a crowded row in a
 smaller web was drawn smaller as a whole (`layoutTags`' `k = (X1 - x0) / total`). Measured on the old page at 1280x720: the

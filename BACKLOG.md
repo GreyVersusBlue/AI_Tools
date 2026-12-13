@@ -15021,7 +15021,7 @@ the `?web=` link, the one-page print sheet with Preview, 28 px badges, 24 px sid
 three parts of the spec are built.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
-- **Built — 141 numbers its nodes whenever a row would shrink** (AI-332, v872, WF05): a web of 16 or fewer species is numbered
+- **Built — 141 numbers its nodes whenever a row would shrink** (AI-332, v873, WF05): a web of 16 or fewer species is numbered
   nodes with the measured key too when, in any state a teacher can bring up, a row would not fit at full size (10 plant eaters in
   a row, the 13 the diets allow, 15 with "Allow any food"); webs whose rows always fit, every preset, are drawn byte for byte as
   before. `CustomWeb.DIETS` is pinned entry by entry in `fw-custom.test.mjs`. See HISTORY.
