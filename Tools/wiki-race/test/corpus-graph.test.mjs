@@ -110,6 +110,13 @@ const W = load();
 // 1. the table
 const titles = Object.keys(W.CORPUS);
 ok(titles.length >= MIN_ARTICLES, `at least ${MIN_ARTICLES} articles (${titles.length})`);
+// WF02 (2026-12-13): the 086 row's pitch and readme on the home page and in the README state how many offline articles ship;
+// the next corpus append fails here until index-rows.json (then npm run build:index) says the new number.
+const row086 = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'board-check', 'index-rows.json'), 'utf8')).categories.flatMap(c => c.rows).find(r => r.tool === 'wiki-race');
+for (const field of ['pitch', 'readme']) {
+  const said = row086 && new RegExp('(\\d+) short articles').exec(row086[field]);
+  ok(said && +said[1] === titles.length, `the 086 row's ${field} says ${said ? said[1] : 'no number of'} short articles; the corpus holds ${titles.length}`);
+}
 ok(W.CORPUS_MAX_CLICKS === MAX_CLICKS, `the page states the same maximum as this suite (${W.CORPUS_MAX_CLICKS})`);
 const cats = [...new Set(titles.map(t => W.CORPUS[t][0]))];
 eq(cats, ['Science', 'History', 'Geography', 'Mathematics', 'Arts', 'Nature', 'Ancient World', 'US History', 'Civics'], 'the six school-subject categories, then the social-studies pack (H13), in order');

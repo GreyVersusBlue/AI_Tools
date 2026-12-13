@@ -43,6 +43,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.join(here, '..', '..');
@@ -197,6 +198,27 @@ export function renderReadme(md, data) {
   return md.slice(0, a) + README_START + '\n' + renderReadmeTable(data) + '\n' + md.slice(b);
 }
 
+// WF01 (2026-12-13): the home page's category for a tool must be the one _shared/tool-registry.js gives it (the registry
+// wins). Twelve rows (139-149, 090) sat under the wrong heading until this existed, because nothing compared the two.
+// Returns one sentence per problem; [] means every row agrees. `registryTools` is ToolRegistry.tools (see loadRegistryTools()).
+export function loadRegistryTools() {
+  const ctx = vm.createContext({});
+  vm.runInContext('var window = this;', ctx);
+  vm.runInContext(fs.readFileSync(path.join(SITE, '_shared', 'tool-registry.js'), 'utf8'), ctx, { filename: '_shared/tool-registry.js' });
+  return ctx.window.ToolRegistry.tools;
+}
+export function categoryProblems(data, registryTools) {
+  const byFile = new Map(registryTools.map(t => [decodeURIComponent(t.file), t]));
+  const out = [];
+  for (const c of data.categories) for (const r of c.rows) {
+    const href = decodeURIComponent(r.href);
+    const t = byFile.get(href) || byFile.get(href.replace(/^Tools\//, ''));
+    if (!t) out.push(`${href} is on the home page but has no row in tool-registry.js`);
+    else if (t.category !== c.key) out.push(`${href} is under ${c.key} on the home page but ${t.category} in tool-registry.js`);
+  }
+  return out;
+}
+
 const firstDiff = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return b.slice(0, i).split('\n').length; };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -208,8 +230,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const md = fs.readFileSync(README, 'utf8');
   const mdOut = renderReadme(md, data);
   const total = data.categories.reduce((n, c) => n + c.rows.length, 0);
+  const catProblems = categoryProblems(data, loadRegistryTools());
   if (process.argv.includes('--check')) {
     let bad = false;
+    for (const p of catProblems) { console.log('check-index: FAIL — ' + p); bad = true; }
     if (out !== html) {
       console.log(`check-index: FAIL — index.html differs from what index-rows.json renders (first difference near line ${firstDiff(out, html)}). Edit the data and run: node Tools/board-check/build-index.mjs`);
       bad = true;
@@ -229,6 +253,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (bad) process.exit(1);
     console.log(`check-index: OK — index.html and README.md's tools table are exactly what index-rows.json renders (${data.categories.length} categories, ${total} rows).`);
   } else {
+    if (catProblems.length) {
+      for (const p of catProblems) console.log('build-index: REFUSED — ' + p);
+      process.exit(1);
+    }
     if (out !== html) fs.writeFileSync(INDEX, out);
     if (mdOut !== md) fs.writeFileSync(README, mdOut);
     if (sm !== smOld) fs.writeFileSync(SITEMAP, sm);
