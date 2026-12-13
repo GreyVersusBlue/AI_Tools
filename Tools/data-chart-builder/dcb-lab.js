@@ -44,15 +44,36 @@
 
   /* ── reading cells ─────────────────────────────────────────────────── */
   var NUM_RE = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+  /* The ONE reader of a table cell: 038's main view (isNumeric / toNumber) and the lab view both call it,
+     so the two never disagree about a cell. It reads the typed text and stores nothing, so a saved table
+     loads with the text it had and is read by these rules every time.
+       "1.5" "-2" ".5" "1e3"           numbers
+       "1,5" "12,5" "-2,25" "1234,5"   one comma between digits and not three digits after it: a decimal comma
+       "0,500"                         a first group of a lone 0 is a decimal comma too: 0.5
+       "1,500" "12,345" "12,345,678"   a first group of 1-3 digits then groups of exactly three: thousands, 1500
+       "1,234.5"                       thousands with a dot decimal
+     Anything made only of digits, dots and commas that is none of those ("1,5,7", ",5", "1.234,5", "1,")
+     could be read two ways, so it is text with ambiguous: true and the page says so; it is never guessed. */
+  var THOUSANDS_RE = /^([-+]?)(\d{1,3}(?:,\d{3})+)(\.\d+)?$/;
+  var DECIMAL_COMMA_RE = /^([-+]?)(\d+),(\d+)$/;
   function cellOf(raw) {
     var s = raw == null ? '' : String(raw).trim();
     if (s === '') return { kind: 'blank' };
-    var t = s.replace(/,/g, '');
-    if (NUM_RE.test(t)) {
+    var t = null, m;
+    if (NUM_RE.test(s)) t = s;
+    else if ((m = THOUSANDS_RE.exec(s))) {
+      /* a lone 0 before a single comma is a decimal comma ("0,500" is 0.5, not 0500) */
+      if (m[2].split(',')[0] === '0' && (m[2].indexOf(',') !== m[2].lastIndexOf(',') || m[3])) t = null; /* a leading 0 group is never thousands */
+      else if (m[2].indexOf(',') !== m[2].lastIndexOf(',') || m[2].split(',')[0] !== '0' || m[3]) t = m[1] + m[2].replace(/,/g, '') + (m[3] || '');
+    }
+    if (t === null && (m = DECIMAL_COMMA_RE.exec(s))) t = m[1] + m[2] + '.' + m[3];
+    if (t !== null && NUM_RE.test(t)) {
       var v = Number(t);
       if (isFinite(v)) return { kind: 'number', value: v };
     }
-    return { kind: 'text', text: s };
+    var cell = { kind: 'text', text: s };
+    if (s.indexOf(',') !== -1 && (/^[-+]?[\d.,]+$/.test(s) || NUM_RE.test(s.replace(',', '.')))) cell.ambiguous = true;
+    return cell;
   }
 
   function isCol(c, width) { return typeof c === 'number' && c >= 0 && c < width && Math.floor(c) === c; }
@@ -81,7 +102,7 @@
       trialCols.forEach(function (col) {
         var cell = cellOf(r[col]);
         if (cell.kind === 'number') values.push(cell.value);
-        else problems.push({ row: ri + 1, col: col, header: headers[col] == null ? '' : String(headers[col]), kind: cell.kind, text: cell.text || '' });
+        else problems.push({ row: ri + 1, col: col, header: headers[col] == null ? '' : String(headers[col]), kind: cell.kind, text: cell.text || '', ambiguous: !!cell.ambiguous });
       });
       var n = values.length;
       var res = { label: label, values: values, n: n, mean: null, min: null, max: null, range: null, sd: null, err: null, row: ri + 1 };
@@ -144,9 +165,11 @@
     var step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
     return step * mag;
   }
-  /* hi = niceMax(largest mean + error, times 1.15), as the spec asks; lo is 0 unless a mean minus its
-     error is below 0. The step is a 1, 2 or 5 that gives about five intervals, and both ends are
-     moved out to whole steps. Worked from every row, so a reveal never moves it. */
+  /* The top is the largest mean + error with 5% room, moved out to a whole step; the bottom is 0
+     unless a mean minus its error is below 0 (5% room likewise). The step is a 1, 2 or 5 times a
+     power of ten that gives about six intervals. (It was niceMax(top x 1.15), which gave a chart
+     whose largest bar reached 102 a 0-200 axis, half empty: AI-301.) Worked from every row, so a
+     reveal never moves it. */
   function axis(rows) {
     var top = 0, bottom = 0;
     charted(rows).forEach(function (r) {
@@ -156,8 +179,8 @@
       if (r.mean > top) top = r.mean;
       if (r.mean < bottom) bottom = r.mean;
     });
-    var hi = top > 0 ? niceMax(top * 1.15) : (bottom < 0 ? 0 : 1);
-    var lo = bottom < 0 ? -niceMax(-bottom * 1.15) : 0;
+    var hi = top > 0 ? top * 1.05 : (bottom < 0 ? 0 : 1);
+    var lo = bottom < 0 ? bottom * 1.05 : 0;
     var step = niceMax((hi - lo) / 6);
     hi = Math.ceil(hi / step - 1e-9) * step;
     lo = -Math.ceil(-lo / step - 1e-9) * step;

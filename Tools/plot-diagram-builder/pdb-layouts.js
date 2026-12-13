@@ -66,11 +66,17 @@
     ORDER.forEach(function (n) { keys(n).forEach(function (k) { out.push(k); }); });
     return out;
   }
-  /** `stages` as a save keeps it: every key of every layout, a string each, nothing else. */
+  /** `stages` as a save keeps it: the mountain's five keys always (every save and link has had them, so a
+      mountain save is byte-for-byte what it was), and any other layout's key only when it holds text; a
+      string each, nothing else. A box with no key prints and shows blank, the same as one with ''. */
   function normalizeStages(stages) {
     var src = (stages && typeof stages === 'object' && !Array.isArray(stages)) ? stages : {};
     var out = {};
-    allKeys().forEach(function (k) { out[k] = String(src[k] == null ? '' : src[k]); });
+    var mountain = keys('mountain');
+    allKeys().forEach(function (k) {
+      var v = String(src[k] == null ? '' : src[k]);
+      if (v !== '' || mountain.indexOf(k) !== -1) out[k] = v;
+    });
     return out;
   }
   /** The labels a "label it yourself" sheet offers, in a fixed order that is not the diagram's: sorted by

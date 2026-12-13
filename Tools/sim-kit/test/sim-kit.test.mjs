@@ -796,6 +796,16 @@ function check(mutate) {
     env.ctx.Stage = savedStage;
     ok(/stage\.js/.test(threw), 'without stage.js it says what is missing');
 
+    /* 11b. fitWidth (AI-327): the stage width that puts its bottom on screen. A 900 by 600
+       picture in a 1 px border with a 100 px caption under it, 552 px of room: the picture
+       may be 450 tall, so 675 wide, and the stage 677. */
+    const fw = m => S.fitWidth(m);
+    ok(fw({ room: 552, stageW: 902, stageH: 702, picW: 900, picH: 600 }) === 677, 'fitWidth: the picture keeps its aspect and the caption its height (' + fw({ room: 552, stageW: 902, stageH: 702, picW: 900, picH: 600 }) + ')');
+    ok(fw({ room: 702, stageW: 902, stageH: 702, picW: 900, picH: 600 }) === null, 'fitWidth: a stage that fits is left alone');
+    ok(fw({ room: 200, stageW: 902, stageH: 702, picW: 900, picH: 600 }) === 480, 'fitWidth: never under the 480 px floor');
+    ok(fw({ room: 200, stageW: 902, stageH: 702, picW: 900, picH: 600, floor: 0 }) === 149, 'fitWidth: a floor of 0 is honoured');
+    ok(fw({ room: 552, stageW: 0, stageH: 702, picW: 900, picH: 600 }) === null && fw({ room: NaN, stageW: 902, stageH: 702, picW: 900, picH: 600 }) === null, 'fitWidth: nothing measured, nothing capped');
+
     /* ══ part (c) ══ */
     {
 
@@ -1053,6 +1063,9 @@ const MUTANTS = [
   ['mountStage: a focused button also fires the key', s => s.replace("if (t && typeof t.closest === 'function' && t.closest(KEY_GUARD)) return;", '')],
   ['mountStage: keys while typing', s => s.replace('if (!St.shouldHandleKey(e, doc.activeElement)) return;', '')],
   ['mountStage: destroy leaves the keys on', s => s.replace("doc.removeEventListener('keydown', onKey);\n        stage.destroy();", 'stage.destroy();')],
+  ['fitWidth: the caption is scaled with the picture', s => s.replace('var w = (room - extra) * (pw / ph) + (sw - pw);', 'var w = room * (pw / ph) + (sw - pw);')],
+  ['fitWidth: no floor', s => s.replace('return Math.max(floor, Math.floor(w));', 'return Math.floor(w);')],
+  ['fitWidth: a stage that fits is capped anyway', s => s.replace('if (sh <= room + 0.5) return null;', '')],
   ['mountStage: p skips a question still waiting', s => s.replace('if (gate.open === null || gate.revealed) gate.next();', 'gate.next();')],
   // part (c)
   ['recorder: decimation loses the last point', s => s.replace('out.push(all[Math.round(i * (all.length - 1) / (want - 1))]);', 'out.push(all[Math.floor(i * all.length / want)]);')],

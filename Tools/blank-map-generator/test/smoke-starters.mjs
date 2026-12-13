@@ -67,12 +67,12 @@ await settle(page, 800);
 eq(await page.isVisible('#starterCard'), true, 'a first run is offered starter projects');
 const starters = await page.evaluate(() =>
   Array.from(document.querySelectorAll('#starterRow [data-starter]')).map(b => b.textContent.trim()));
-eq(starters.length, 7, 'seven of them (the three P15 maps and H03\'s four historical ones)');
+eq(starters.length, 8, 'eight of them (the three P15 maps, H03\'s four historical ones and AI-318\'s Silk Road close-up)');
 ok(starters.some(s => /Europe/.test(s)), 'a Europe map: ' + JSON.stringify(starters));
 ok(starters.some(s => /United States/.test(s)), 'a United States map');
 ok(starters.some(s => /World/.test(s)), 'a world physical map');
-eq(JSON.stringify(starters.slice(3)), JSON.stringify(['Louisiana Purchase', 'Roman Empire', 'Silk Road', 'River Valley Civilizations']),
-   'the four historical starters, after the three original ones');
+eq(JSON.stringify(starters.slice(3)), JSON.stringify(['Louisiana Purchase', 'Roman Empire', 'Silk Road', 'Silk Road (route close-up)', 'River Valley Civilizations']),
+   'the five historical starters, after the three original ones');
 
 const before = await workspace();
 const projectsBefore = before ? before.projects.length : 0;
@@ -143,9 +143,10 @@ ok(reloaded && reloaded.data.labels.length >= 45, 'the sample reopens with its l
 // also means every shaded name resolved (starters.test.mjs holds the names to the data without a browser).
 const HISTORICAL = [
   { i: 3, name: 'Louisiana Purchase', preset: 'usa-48', regions: 26, labels: 2, keyRows: 3, slices: ['1783', '1803'] },
-  { i: 4, name: 'Roman Empire', preset: 'mediterranean', regions: 36, labels: 5, keyRows: 2 },
+  { i: 4, name: 'Roman Empire', preset: 'mediterranean', regions: 37, labels: 5, keyRows: 2 }, // 37 since AI-300 hatched Saudi Arabia (Arabia Petraea)
   { i: 5, name: 'Silk Road', preset: 'silk-road', regions: 0, labels: 0, lines: 1, numbered: 7, keyRows: 8 },
-  { i: 6, name: 'River Valley Civilizations', preset: 'asia', regions: 4, labels: 4, keyRows: 4 },
+  { i: 6, name: 'Silk Road (route close-up)', preset: 'silk-road-route', regions: 0, labels: 7, lines: 1, keyRows: 1, keyRight: true },
+  { i: 7, name: 'River Valley Civilizations', preset: 'asia', regions: 4, labels: 4, keyRows: 4 },
 ];
 for (const h of HISTORICAL) {
   const blockedBefore = page.__blocked.length;
@@ -166,6 +167,10 @@ for (const h of HISTORICAL) {
      `${h.name}: each shaded region is a click-shade record (a name, its outline, a pattern)`);
   eq(p.data.labels.length, h.labels, `${h.name}: its labels`);
   if (h.lines) eq(p.data.lines.length, h.lines, `${h.name}: its route line`);
+  // AI-318: the close-up's key opens top right; every other starter's where a new project's does
+  if (h.keyRight) ok(p.data.legendPos.y === 12 && p.data.legendPos.x > 600, `${h.name}: the key opens in the top-right corner (${JSON.stringify(p.data.legendPos)})`);
+  else eq(JSON.stringify(p.data.legendPos), JSON.stringify({ x: 12, y: 12 }), `${h.name}: the key opens top left, as before`);
+  if (h.keyRight) ok(/closer map/.test(st) && /63° N/.test(st), `${h.name}: the note says how it differs from Silk Road`);
   if (h.numbered) {
     const nums = p.data.markers.filter(m => m.style === 'number');
     eq(nums.length, h.numbered, `${h.name}: numbered cities`);
@@ -192,6 +197,19 @@ for (const h of HISTORICAL) {
     await settle(page, 300);
   }
   eq(page.__blocked.length, blockedBefore, `${h.name}: built with no offsite request: ` + JSON.stringify(page.__blocked.slice(blockedBefore, blockedBefore + 3)));
+}
+
+/* ── 7b. AI-318: at 360 px wide, with the Silk Road close-up open, the page does not scroll sideways ── */
+{
+  const narrow = await prepPage(browser, BASE, { width: 360, height: 740 });
+  await narrow.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await settle(narrow, 600);
+  await narrow.click('#starterRow [data-starter="6"]');
+  await narrow.waitForFunction(() => /Opened|Couldn/.test(document.getElementById('starterStatus').textContent), null, { timeout: 60000 });
+  await settle(narrow, 500);
+  const over = await narrow.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(over <= 0, `at 360 px, with the Silk Road close-up open, the page does not scroll sideways (${over})`);
+  await narrow.close();
 }
 
 /* ── 8. no console noise ───────────────────────────────────────────────── */

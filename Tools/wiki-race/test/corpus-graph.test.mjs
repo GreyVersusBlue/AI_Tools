@@ -133,6 +133,12 @@ for (const t of ['Himalayas', 'Map', 'Compass', 'Great Wall of China']) {
   const words = W.CORPUS[t][1].replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, x, y) => y || x).split(/\s+/).length;
   ok(words <= 130, `${t} is back inside 130 words (${words})`);
 }
+// AI-300 brought the last five older articles (Energy, Renaissance, Triangle, Pottery, Soil) into the band, links kept:
+// every article is now 90 to 130 words
+for (const t of titles) {
+  const words = W.CORPUS[t][1].replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, x, y) => y || x).split(/\s+/).length;
+  ok(words >= 90 && words <= 130, `${t} is 90 to 130 words (${words})`);
+}
 for (const c of cats) ok(titles.filter(t => W.CORPUS[t][0] === c).length >= 8, `category ${c} has at least 8 articles`);
 for (const p of W.CORPUS_FAR) ok(cats.includes(p[0]) && cats.includes(p[1]) && p[0] !== p[1], `far pair ${p} names two categories`);
 for (const t of titles) {

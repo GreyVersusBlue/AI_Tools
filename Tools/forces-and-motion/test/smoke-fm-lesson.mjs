@@ -201,6 +201,16 @@ try {
   await settle(sp, 300);
   eq(await sp.evaluate(() => [window.fm.params(), window.fm.releaseAt(), !document.getElementById('graphAcc').hidden]),
     [{ m: 5, F: -10, mu: 0.8, pushing: true }, 10, false], 'a junk link opens clamped: 5 kg, -10 N, mu 0.8, a release at most 10 s');
+  /* a hand-made link with the push off and a release: there is no push to let go, so it opens as the push off with no
+     release, and shares again as that (AI-297: it used to share again as the push on) */
+  const offRel = { schema: 1, values: { m: 3, F: 4, mu: 0.1, pushing: false, accel: false, release: 2 } };
+  await sp.goto(BASE + await linkFor(offRel));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => [window.fm.params().pushing, window.fm.releaseAt(), window.simState.payload().values]),
+    [false, null, { m: 3, F: 4, mu: 0.1, pushing: false, accel: false }], 'a link with the push off and a release opens with the push off and no release, and its link says the same');
+  await sp.goto(BASE + await linkFor({ schema: 1, values: (await sp.evaluate(() => window.simState.payload().values)) }));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => window.simState.payload().values), { m: 3, F: 4, mu: 0.1, pushing: false, accel: false }, 'and that link, opened again, is unchanged (the round trip holds)');
   await sp.goto(BASE + await linkFor({ schema: 7, values: { m: 1 } }));
   await settle(sp, 300);
   eq([await sp.evaluate(() => window.fm.params().m), await sp.evaluate(() => document.getElementById('shareNote').classList.contains('error'))], [2, true], 'a link of another schema is refused, and the page says so');

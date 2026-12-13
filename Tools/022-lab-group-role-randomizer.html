@@ -81,8 +81,8 @@
   .toolbar label { font-weight: 600; font-size: .85rem; margin: 0; }
   .toolbar select { font-family: inherit; font-size: .9rem; padding: .5rem .6rem; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--card); color: var(--ink); }
 
-  .layout { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 1.4rem; align-items: start; }
-  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .layout { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 
   .card-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: .8rem; }
   label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
@@ -161,11 +161,12 @@
 
   .results-wrap { background: var(--desk); border-radius: 10px; padding: 1.4rem; }
   .empty-hint { text-align: center; color: var(--desk-ink); padding: 3rem 1rem; font-size: .92rem; }
-  .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .8rem; }
+  .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: .8rem; }
   .group-card { background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; padding: .9rem 1rem; }
   .group-card h3 { font-size: .92rem; font-weight: 700; color: var(--accent); margin: 0 0 .6rem; }
   .group-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
-  .group-card li { display: flex; justify-content: space-between; gap: .5rem; font-size: .85rem; align-items: baseline; }
+  .group-card { min-width: 0; }
+  .group-card li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem .5rem; font-size: .85rem; align-items: baseline; }
   .group-card li .name { color: var(--ink); }
   .group-card li .role { color: var(--accent-2); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; text-align: right; white-space: nowrap; }
   .group-card li .role.member { color: var(--muted); font-weight: 600; }
@@ -297,6 +298,24 @@
   .sched-group { background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; padding: .8rem 1rem; margin-bottom: .8rem; }
   .sched-group h3 { font-size: .95rem; color: var(--accent); margin: 0 0 .5rem; }
   .sched-group .history-table td:first-child { font-weight: 600; }
+  .sched-group { min-width: 0; overflow-x: auto; }
+  .sched-group .history-table { font-size: .8rem; }
+  /* A role or name breaks only at a space, a hyphen or after a slash (each "/" in a cell is followed by a <wbr>), never inside a word
+     (AI-320: "Record|er" and "Materi|als" under overflow-wrap: anywhere). break-word is the last resort for one word wider than its
+     whole line, and it does not narrow a table's columns, so a table that would still be wider than its box is stacked instead. */
+  .sched-group .history-table th, .sched-group .history-table td { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+  /* Stacked: when the day columns do not fit their box (fitSchedule() measures it; always at phone width), each student becomes a
+     card, the name on top and the days flowing under it as many to a row as fit, so the schedule never scrolls sideways. Screen
+     only: the printed page always gets the table. */
+  @media screen {
+    .sched-group.stacked .history-table, .sched-group.stacked .history-table tbody, .sched-group.stacked .history-table td { display: block; width: 100%; box-sizing: border-box; }
+    .sched-group.stacked .history-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .sched-group.stacked .history-table { border-collapse: separate; }
+    .sched-group.stacked .history-table tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); border: 1px solid var(--line-strong); border-radius: 6px; margin-bottom: .5rem; overflow: hidden; }
+    .sched-group.stacked .history-table td { border: 0; border-top: 1px solid var(--line); text-align: left !important; }
+    .sched-group.stacked .history-table td:first-child { grid-column: 1 / -1; background: var(--card-2); border-top: 0; }
+    .sched-group.stacked .history-table td[data-day]::before { content: attr(data-day) ": "; font-weight: 600; }
+  }
 
   @media print {
     body { background: #fff; padding: 0; }
@@ -320,7 +339,8 @@
     .lock-ctl, .lock-hint { display: none !important; }
     .rotate-ctl, .sched-head button, .today-head { display: none !important; }
     .sched-head h2 { color: #000; }
-    .sched-group { border: 1px solid #999; break-inside: avoid; background: #fff; }
+    .sched-note { display: none !important; }
+    .sched-group { border: 1px solid #999; break-inside: avoid; background: #fff; overflow: visible; }
     .sched-group h3 { color: #000; }
 
     .tent-card { border: none; break-after: page; break-inside: avoid; display: flex; flex-direction: column; justify-content: space-between; min-height: 9in; margin: 0; }
@@ -469,7 +489,7 @@
           <button type="button" class="secondary" id="scheduleBtn">Preview rotation schedule</button>
         </div>
         <div class="btn-row">
-          <button type="button" class="secondary" id="undoBtn" disabled>Undo last shuffle</button>
+          <button type="button" class="secondary" id="undoBtn" disabled title="Undo the last shuffle or day rotation">Undo</button>
         </div>
         <div class="btn-row">
           <button type="button" class="secondary" id="printBtn">Print</button>
@@ -1515,11 +1535,13 @@
     var plan = LabRotation.schedule(state.lastGroups, roles, state.groupHistory, {
       days: n, firstDay: currentDay(), idsFor: idsForRoster, seedFor: daySeed
     });
-    var first = plan[0].day, last = plan[plan.length - 1].day;
+    /* Columns are numbered 1 to N: a schedule started on Day 2 reads Day 2 ... Day N, Day 1, not Day 2 ... Day N+1. */
+    function dayLabel(day) { return ((day - 1) % n) + 1; }
+    var first = dayLabel(plan[0].day);
     els.warnArea.textContent = '';
     els.resultsArea.textContent = '';
     var head = el('div', 'sched-head');
-    head.appendChild(el('h2', '', 'Rotation schedule, days ' + first + ' to ' + last));
+    head.appendChild(el('h2', '', first === 1 ? 'Rotation schedule, days 1 to ' + n : 'Rotation schedule, ' + n + ' days, starting on Day ' + first));
     var printB = el('button', 'secondary small', 'Print schedule'); printB.type = 'button'; printB.id = 'schedPrintBtn';
     var closeB = el('button', 'secondary small', 'Back to the groups'); closeB.type = 'button'; closeB.id = 'schedCloseBtn';
     head.appendChild(printB); head.appendChild(closeB);
@@ -1533,15 +1555,17 @@
       var table = el('table', 'history-table');
       var thead = el('thead'), hr = el('tr');
       hr.appendChild(el('th', '', 'Student'));
-      plan.forEach(function (d) { hr.appendChild(el('th', '', 'Day ' + d.day)); });
+      plan.forEach(function (d) { hr.appendChild(el('th', '', 'Day ' + dayLabel(d.day))); });
       thead.appendChild(hr); table.appendChild(thead);
       var tbody = el('tbody');
       g.members.forEach(function (m, mi) {
         var tr = el('tr');
-        tr.appendChild(el('td', '', m.name));
+        tr.appendChild(slashCell(m.name));
         plan.forEach(function (d) {
           var dm = d.groups[gi] && d.groups[gi].members[mi];
-          tr.appendChild(el('td', '', (dm && dm.role) || MEMBER_LABEL));
+          var tdRole = slashCell((dm && dm.role) || MEMBER_LABEL);
+          tdRole.setAttribute('data-day', 'Day ' + dayLabel(d.day));
+          tr.appendChild(tdRole);
         });
         tbody.appendChild(tr);
       });
@@ -1549,6 +1573,7 @@
       box.appendChild(table);
       els.resultsArea.appendChild(box);
     });
+    fitSchedule();
     printB.addEventListener('click', function () {
       els.printTitle.textContent = (state.name ? state.name + ' — ' : '') + 'Lab Role Rotation Schedule — ' + new Date().toLocaleDateString();
       window.print();
@@ -1558,6 +1583,30 @@
     printB.focus();
   }
   els.scheduleBtn.addEventListener('click', showSchedule);
+
+  /* A schedule cell: the text, with a <wbr> after each "/" so "Reporter/Presenter" may wrap after its slash. Text nodes only. */
+  function slashCell(text) {
+    var td = document.createElement('td');
+    String(text).split('/').forEach(function (part, i) {
+      if (i) { td.appendChild(document.createTextNode('/')); td.appendChild(document.createElement('wbr')); }
+      if (part) td.appendChild(document.createTextNode(part));
+    });
+    return td;
+  }
+
+  /* Each group's table is shown as columns only if its words fit them without breaking inside a word; otherwise that group is
+     stacked (one card per student, see the .stacked rules). Measured, never guessed: done after every build and on resize. */
+  function fitSchedule() {
+    Array.prototype.forEach.call(els.resultsArea.querySelectorAll('.sched-group'), function (box) {
+      box.classList.remove('stacked');
+      var table = box.querySelector('table');
+      if (!table) return;
+      var cs = getComputedStyle(box);
+      var room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (table.getBoundingClientRect().width > room + 1) box.classList.add('stacked');
+    });
+  }
+  window.addEventListener('resize', fitSchedule);
 
   els.undoBtn.addEventListener('click', function () {
     var undoSnapshot = undoStack.undo();

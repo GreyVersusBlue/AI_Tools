@@ -26,7 +26,10 @@
        SimKit.announcer(root)           the one polite live region
        SimKit.readouts(container, specs)   a <dl> of numbers a sim keeps current
        SimKit.predict(el, opts)         ask the class, hide the giveaway, reveal
-       SimKit.mountStage(appEl, opts)   fullscreen (stage.js) and the keys
+       SimKit.mountStage(appEl, opts)   fullscreen (stage.js) and the keys,
+                                        and the stage kept above the window's
+                                        bottom (fit: false to opt out)
+       SimKit.fitWidth(m)               the stage width that fit needs (pure)
 
    Part (c):
 
@@ -242,7 +245,8 @@
        var graph = SimKit.plot(canvas, {
          series: [{ key, label, color, dash }],   // at most three; a fourth throws
          xLabel, yLabel, window: seconds, cursor: t,
-         w: 900, h: 300, font: 18
+         w: 900, h: 300, font: 18,
+         legendRows: false   // true: the legend one series to a line, for a narrow plot
        });
        graph.draw(rec.decimate(240), { cursor: loop.time }); graph.range(); graph.el
    Lines against time, the newest `window` seconds (or the whole run). The y
@@ -1516,6 +1520,12 @@
       veil();
       paint();
       root.hidden = false;
+      /* Below 1100 px wide the column is under the stage (sim-kit.css), so a question asked there can open below the
+         window: bring it on screen, only as far as it needs (AI-316). A question already in view does not move. */
+      var at = root.getBoundingClientRect ? root.getBoundingClientRect() : null;
+      if (at && typeof root.scrollIntoView === 'function' && (at.bottom > (global.innerHeight || 0) || at.top < 0)) {
+        root.scrollIntoView({ block: 'nearest' });
+      }
       if (typeof o.onShow === 'function') o.onShow(p);
       say('Prediction: ' + String(p.question));
       return p;
@@ -1625,8 +1635,12 @@
       button: o.fullscreenButton,
       hotkeysWhenActive: false,
       hotkeys: {},
-      onChange: o.onChange
+      onChange: function (active) {
+        if (fitter) fitter.fit();
+        if (typeof o.onChange === 'function') o.onChange(active);
+      }
     });
+    var fitter = o.fit === false ? null : fitStage(appEl);
     function onKey(e) {
       if (!St.shouldHandleKey(e, doc.activeElement)) return;
       var t = e.target;
@@ -1645,9 +1659,128 @@
     return {
       stage: stage,
       keys: Object.keys(keys),
+      fit: function () { if (fitter) fitter.fit(); },
       destroy: function () {
+        if (fitter) fitter.destroy();
         doc.removeEventListener('keydown', onKey);
         stage.destroy();
+      }
+    };
+  }
+
+  /* ── fit: the stage's bottom stays on screen ─────────────────────── */
+
+  /* The CSS holds a stage to the window's height with a guess at what is
+     above it (the header and a toolbar, in rem), and a page with a caption
+     under its picture guesses that too. Both guesses go wrong when the
+     toolbar wraps to another line (a narrower window, a wider font: DejaVu
+     at 1280 by 720) or the caption does, and below 1100 px, where the column
+     goes under the stage, nothing else holds it: 095, 102, 104, 106 and 127
+     ran 12 to 38 px past the bottom at 1024 by 768 (AI-327). So, measured:
+     when the stage's bottom is past the window's (less FIT_GAP), its width
+     is capped (max-width, so the page's own width rule still decides
+     everything short of that) at what puts it on screen, never under
+     FIT_FLOOR. Pure arithmetic first, for the test. */
+  var FIT_GAP = 0;
+  var FIT_FLOOR = 480;
+
+  /* m: { room, stageW, stageH, picW, picH, floor }: room is the height the
+     stage may take; the picture keeps its own aspect and the rest of the
+     stage (a caption, the border) keeps its height. Returns the stage width
+     to cap at, or null when the stage already fits. */
+  function fitWidth(m) {
+    var room = Number(m && m.room), sw = Number(m && m.stageW), sh = Number(m && m.stageH);
+    var pw = Number(m && m.picW), ph = Number(m && m.picH);
+    var floor = m && m.floor >= 0 ? Number(m.floor) : FIT_FLOOR;
+    if (!(isFinite(room) && sw > 0 && sh > 0 && pw > 0 && ph > 0)) return null;
+    if (sh <= room + 0.5) return null;
+    var extra = sh - ph;
+    var w = (room - extra) * (pw / ph) + (sw - pw);
+    return Math.max(floor, Math.floor(w));
+  }
+
+  function fitStage(appEl) {
+    var stageEl = appEl && appEl.querySelector ? appEl.querySelector('.sim-stage') : null;
+    if (!stageEl || !global.getComputedStyle) return null;
+    var busy = false;
+    function picture() {
+      for (var c = stageEl.firstElementChild; c; c = c.nextElementSibling) {
+        var tag = c.tagName.toLowerCase();
+        if (tag === 'svg' || tag === 'canvas') return c;
+      }
+      return null;
+    }
+    /* The height the fit holds on screen: the whole stage, less a plot
+       (.sim-plot) that was hidden when the stage was mounted. That one is an
+       extra a teacher turns on, shown under the picture, and the room scrolls
+       to it (144: the picture keeps its size with the plot on); a plot shown
+       from the start is part of the stage and is held with it (114). */
+    var extras = [];
+    for (var e = stageEl.firstElementChild; e; e = e.nextElementSibling) {
+      if (e.classList.contains('sim-plot') && e.hidden) extras.push(e);
+    }
+    function heldHeight(r) {
+      var plot = false, bottom = r.top;
+      for (var c = stageEl.firstElementChild; c; c = c.nextElementSibling) {
+        if (extras.indexOf(c) >= 0) { plot = plot || c.getClientRects().length > 0; continue; }
+        if (global.getComputedStyle(c).position === 'absolute' || !c.getClientRects().length) continue;
+        bottom = Math.max(bottom, c.getBoundingClientRect().bottom);
+      }
+      if (!plot) return r.height;
+      var cs = global.getComputedStyle(stageEl);
+      return bottom - r.top + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    }
+    /* A share link's note (.share-note) above the stage says what arrived and
+       is read once; the picture does not give up its size for it (146's 24 px
+       stage text with the note showing), so the fit counts the stage as if it
+       were not there, and the room scrolls past it. */
+    function noteHeight(r) {
+      var n = 0;
+      Array.prototype.forEach.call(doc.querySelectorAll('.share-note'), function (el) {
+        if (!el.getClientRects().length) return;
+        var b = el.getBoundingClientRect();
+        if (b.bottom > r.top + 0.5) return;
+        var cs = global.getComputedStyle(el);
+        n += b.height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+      });
+      return n;
+    }
+    function fullscreen() { return doc.fullscreenElement === appEl || appEl.classList.contains('is-fullscreen'); }
+    function fit() {
+      if (busy) return;
+      var pic = picture();
+      if (!pic) return;
+      busy = true;
+      try {
+        stageEl.style.maxWidth = '';
+        var fs = fullscreen();
+        /* In fullscreen #simApp scrolls and has its own padding at the bottom. */
+        var gap = fs ? parseFloat(global.getComputedStyle(appEl).paddingBottom) || 0 : FIT_GAP;
+        for (var i = 0; i < 4; i++) {
+          var r = stageEl.getBoundingClientRect();
+          var p = pic.getBoundingClientRect();
+          var top = r.top + (fs ? appEl.scrollTop : (global.scrollY || 0)) - noteHeight(r);
+          var cap = fitWidth({ room: global.innerHeight - gap - top, stageW: r.width, stageH: heldHeight(r), picW: p.width, picH: p.height });
+          if (cap === null || cap >= r.width - 0.5) break;
+          /* max-width is the content box's: the border is outside it. */
+          stageEl.style.maxWidth = (cap - (r.width - stageEl.clientWidth)) + 'px';
+        }
+      } finally { busy = false; }
+    }
+    var ro = typeof global.ResizeObserver === 'function' ? new global.ResizeObserver(function () { fit(); }) : null;
+    /* The body too: a note shown above the stage moves it down. */
+    if (ro) { ro.observe(stageEl); ro.observe(doc.body); }
+    global.addEventListener('resize', fit);
+    doc.addEventListener('fullscreenchange', fit);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit, function () {});
+    fit();
+    return {
+      fit: fit,
+      destroy: function () {
+        if (ro) ro.disconnect();
+        global.removeEventListener('resize', fit);
+        doc.removeEventListener('fullscreenchange', fit);
+        stageEl.style.maxWidth = '';
       }
     };
   }
@@ -1770,7 +1903,9 @@
       var ink = (global.getComputedStyle ? global.getComputedStyle(canvas).color : '') || '#000';
       var r = plotRange(list, keys, o.window);
       lastRange = r;
-      var left = font * 3.4, right = font * 0.8, top = font * 1.7, bottom = font * 2.6;
+      /* legendRows: one line of the legend per series, down the top right, for a plot drawn narrow (ML-85) */
+      var rows = !!o.legendRows;
+      var left = font * 3.4, right = font * 0.8, top = rows ? font * (1.25 * series.length + 0.45) : font * 1.7, bottom = font * 2.6;
       var pw = W - left - right, ph = H - top - bottom;
       function px(t) { return left + (t - r.x0) / (r.x1 - r.x0) * pw; }
       function py(v) { return top + (r.y1 - v) / (r.y1 - r.y0) * ph; }
@@ -1810,10 +1945,12 @@
         ctx.stroke();
         /* the legend, right to left along the top */
         var label = String(s.label || s.key);
+        var ly = rows ? i * font * 1.25 : 0;
+        if (rows) lx = W - right;
         ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = ink;
-        ctx.fillText(label, lx, 0);
+        ctx.fillText(label, lx, ly);
         lx -= ctx.measureText(label).width + 6;
-        ctx.beginPath(); ctx.moveTo(lx - 34, font * 0.55); ctx.lineTo(lx, font * 0.55); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(lx - 34, ly + font * 0.55); ctx.lineTo(lx, ly + font * 0.55); ctx.stroke();
         lx -= 34 + font;
       });
       ctx.setLineDash([]);
@@ -1838,7 +1975,10 @@
      written onto each node of a copy. */
   var SVG_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap',
     'stroke-linejoin', 'stroke-opacity', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style',
-    'text-anchor', 'dominant-baseline', 'visibility', 'display', 'marker-start', 'marker-mid', 'marker-end'];
+    'text-anchor', 'dominant-baseline', 'visibility', 'display', 'marker-start', 'marker-mid', 'marker-end',
+    /* a halo is text stroked in the card colour and painted stroke first; without this a copy paints the
+       halo over the letters */
+    'paint-order'];
   var SVG_NS = 'http://www.w3.org/2000/svg';
   /* presentation attributes whose value may be url(#id) */
   var URL_ATTRS = ['marker-start', 'marker-mid', 'marker-end', 'fill', 'stroke', 'clip-path', 'mask', 'filter'];
@@ -2289,6 +2429,7 @@
     readouts: readouts,
     predict: predict,
     mountStage: mountStage,
+    fitWidth: fitWidth,
     recorder: recorder,
     fitCanvas: fitCanvas,
     plotRange: plotRange,

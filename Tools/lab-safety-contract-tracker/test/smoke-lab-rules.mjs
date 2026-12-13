@@ -113,7 +113,7 @@ const form = await page.evaluate(() => {
 });
 eq(form.kids.join(' '), 'h2 ol.form-rules p.form-body div.form-sig-block', 'title, then the rules, then the form text, then the signature lines');
 eq(form.n, 12, 'the printed list has twelve rules');
-eq(form.icons, 4, 'the four rules with a picture print it (the rest print a blank of its size)');
+eq(form.icons, 5, 'the five rules (goggles, eyewash, heat, glass, electrical) with a picture print it (the rest print a blank of its size)');
 eq(form.first, 'Wear safety goggles whenever chemicals, heat or glassware are in use.', 'rule 1 prints its words');
 await page.emulateMedia({ media: 'print' });
 eq(await page.evaluate(() => getComputedStyle(document.querySelector('#printFormsArea')).display), 'block', 'in print the blank form shows');

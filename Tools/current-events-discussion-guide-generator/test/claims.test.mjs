@@ -78,6 +78,72 @@ function suite(C) {
   eq(kinds('The best-selling book is about the war.'), [], '...nor best-selling');
   eq(kinds('Applicants must register before they can vote.'), [], 'must (a rule) is not on the list');
   eq(words('It was wrong to close the lot so fast.', 'opinion'), ['wrong'], 'wrong is');
+  eq(kinds('She earned a perfect score on the state test.'), [], 'a perfect score is a fact, not an opinion');
+  eq(kinds('The best seller list came out today.'), [], '...as is a best seller list');
+  eq(kinds('He took a wrong turn onto the freeway.'), [], '...and a wrong turn');
+  eq(words('It was a perfect day for a picnic.', 'opinion'), ['perfect'], 'but a perfect day is a judgment');
+  eq(words('The judge said the ruling was wrong.', 'opinion'), ['wrong'], '...and so is a wrong ruling');
+  /* AI-313: a table of uses that name a fact (no opinion hint) and uses that are a judgment (the
+     word is hinted). Every sentence is invented. Hints only: none of this is a verdict. */
+  const FACTUAL = [
+    'The team has the best record in the league.',
+    'Our school posted the best win-loss record in the county.',
+    'The Hawks finished with the best record since 1998.',
+    'It was the club\'s best finish in ten years.',
+    'The bus took a wrong turn onto the highway.',
+    'The driver took the wrong road to the airport.',
+    'A truck drove the wrong way on the highway.',
+    'Two cars went the wrong way on a one-way street.',
+    'The mail went to the wrong address again.',
+    'She bowled a perfect game on Saturday.',
+    'The plan went wrong when the power failed.',
+    /* AI-322: a real wrong way followed by "on" and a place, a time or a trip */
+    'A driver went the wrong way on Main Street.',
+    'The van drove the wrong way on Elm Street before dawn.',
+    'A car went the wrong way on I-95.',
+    'A truck went the wrong way on Route 9 near the school.',
+    'The cyclist rode the wrong way on Fifth Avenue.',
+    'A bus driver took the wrong road on Tuesday night.',
+    'The family took a wrong turn on the way home.',
+    'They took the wrong road on their trip to Denver.',
+    'A plow went the wrong way on the Elm Valley Pike.',
+    'The driver made a wrong turn on Saturday.',
+    'The team bus took a wrong turn on the drive back.',
+    'The hikers took the wrong path on the first day.',
+    'A tractor went the wrong way on the Oak Street bridge.',
+    'She took a wrong turn on the commute to work.',
+    'He drove the wrong way on purpose to test the new signs.',
+    'The car went the wrong way on the exit ramp.',
+    'A runner took the wrong path on the 5K route.',
+    'The delivery van took a wrong turn on March 3.',
+    'A moving truck went the wrong way on Lake View Drive.',
+    'The parade took a wrong turn on the morning of the fair.',
+  ];
+  const OPINION = [
+    ['The mayor took the wrong road on taxes.', 'wrong'],
+    ['The council took a wrong turn on the budget.', 'wrong'],
+    ['The board is going the wrong way with the new rules.', 'wrong'],
+    ['They headed in the wrong direction on school safety.', 'wrong'],
+    ['It was the best record of the year.', 'best'],
+    ['It was the best decision the board made.', 'best'],
+    ['That was the worst idea of the spring.', 'worst'],
+    ['The vote was wrong and the town knows it.', 'wrong'],
+    ['It was a perfect day for a parade.', 'perfect'],
+    /* AI-322: "on", "about", "with" or "over" and then a topic, not a place, a time or a trip */
+    ['The state went the wrong way on school funding.', 'wrong'],
+    ['Critics say the city took a wrong turn on housing.', 'wrong'],
+    ['The senator is on the wrong path on park funding.', 'wrong'],
+    ['Voters think the governor took the wrong road on taxes this morning.', 'wrong'],
+    ['The district took the wrong road on the budget.', 'wrong'],
+    ['The league went the wrong way with its new playoff plan.', 'wrong'],
+    ['Leaders took a wrong turn on the Green Schools Plan.', 'wrong'],
+    ['The paper says the town is headed the wrong way on trash pickup.', 'wrong'],
+    ['They went the wrong way about the whole thing.', 'wrong'],
+    ['The board took the wrong road over the new bus rules.', 'wrong'],
+    ['Many say the coach took the wrong path with the young players.', 'wrong'],
+  ];
+  for (const t of FACTUAL) eq(words(t, 'opinion'), [], 'a fact, no opinion hint: ' + t);
+  for (const [t, w] of OPINION) eq(words(t, 'opinion'), [w], 'a judgment, the hint fires: ' + t);
   eq(words('Nineteen schools closed for the storm.', 'checkable'), ['Nineteen'], 'nineteen is a number word');
   eq(C.sentences('Supt. Lee spoke. She left.'), ['Supt. Lee spoke.', 'She left.'], 'Supt. does not end a sentence');
   eq(words('Clearly the town needs a new plan.', 'opinion'), ['Clearly'], 'an opening word still counts');
@@ -114,6 +180,17 @@ const MUTANTS = [
   ['names are not checkable', "var checkable = uniq(numbers.concat(dates, names));", "var checkable = uniq(numbers.concat(dates));"],
   ['opinion words match inside other words', "+ ')(?![A-Za-z’\\'-])', 'gi');", "+ ')', 'gi');"],
   ['a hyphenated word counts', "+ ')(?![A-Za-z’\\'-])', 'gi');", "+ ')(?![A-Za-z’\\'])', 'gi');"],
+  ['a wrong road on a topic is a fact', "')(?!' + FIGURATIVE + '))", "'))"],
+  ['a road after "on" is a judgment', "'(?:' + PLACES + '|' + WHEN + '|' + TRIP + ')(?![A-Za-z])'", "'(?:' + WHEN + '|' + TRIP + ')(?![A-Za-z])'"],
+  ['a day after "on" is a judgment', "'(?:' + PLACES + '|' + WHEN + '|' + TRIP + ')(?![A-Za-z])'", "'(?:' + PLACES + '|' + TRIP + ')(?![A-Za-z])'"],
+  ['a trip after "on" is a judgment', "'(?:' + PLACES + '|' + WHEN + '|' + TRIP + ')(?![A-Za-z])'", "'(?:' + PLACES + '|' + WHEN + ')(?![A-Za-z])'"],
+  ['a name before the road word is a judgment', "(?:[A-Z][A-Za-z.’\\'-]*|", "(?:"],
+  ['any word before the road word counts', "(?:[A-Z][A-Za-z.’\\'-]*|", "(?:[A-Za-z][A-Za-z.’\\'-]*|"],
+  ['a wrong way is never a fact', ".replace(WRONG_WAY_RE, function (m, pre) { return pre + ' '; })", ""],
+  ['the wrong-way rule ignores case', "')(?!' + FIGURATIVE + '))(?![A-Za-z’\\'-])', 'g');", "')(?!' + FIGURATIVE + '))(?![A-Za-z’\\'-])', 'gi');"],
+  ['the best record is an opinion', "'best\\\\s+(?:win-loss\\\\s+|winning\\\\s+)?records?(?!\\\\s+of(?![A-Za-z]))', ", ""],
+  ['the best record of the year is a fact', "records?(?!\\\\s+of(?![A-Za-z]))'", "records?'"],
+  ['a perfect score is an opinion', "var plain = s.replace(FACTUAL_RE, function (m, pre) { return pre + ' '; })", "var plain = s"],
   ['phrases are matched after single words', ".slice().sort(function (a, b) { return b.length - a.length; })", ".slice()"],
   ['curly apostrophes do not match', ".replace(/'/g, \"['’]\")", ""],
   ['no opinion hint', "if (opinion.length) hints.push(", "if (false) hints.push("],

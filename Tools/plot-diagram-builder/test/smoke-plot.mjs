@@ -350,8 +350,8 @@ const exitClear = (page) => page.evaluate(() => {
   const b = await blobOf(rx, cur);
   eq(await rx.inputValue('#layoutSelect'), 'mountain', 'a hostile payload with an unknown layout opens on the mountain');
   ok(!('layout' in b), 'and stores no layout');
-  eq(Object.keys(b.stages), L.allKeys(), 'stages are exactly the known keys');
-  eq([b.stages.exposition, b.stages.cause1, b.stages.event1, 'junk' in b.stages, 'extra' in b], ['ok', '7', '', false, false], 'strings, blanks, no junk');
+  eq(Object.keys(b.stages), ['exposition', 'rising', 'climax', 'falling', 'resolution', 'cause1'], 'stages are the mountain\u2019s five and the filled known keys');
+  eq([b.stages.exposition, b.stages.cause1, b.stages.event1, 'junk' in b.stages, 'extra' in b], ['ok', '7', undefined, false, false], 'strings, blank boxes left out, no junk');
   await rx.close();
 }
 
@@ -619,6 +619,34 @@ const wantRows = (lay) => L.LAYOUTS[lay].boxes.map((b) => `${b.label}: \u201c${E
     ok(await page.evaluate(() => { const o = document.querySelector('#presentStage'); return o.scrollWidth <= o.clientWidth; }), `360px ${lay}: nor does Present`);
     await page.close();
   }
+}
+
+// AI-303: mood trimmed, the blank sheets' header lines, and the word bank's order note
+{
+  console.log('\n11. blank sheets and a spaces-only mood');
+  const page = await openPage(SIZES[0], { Hatchet: OLD_BLOB });
+  await page.fill('#elMood', '    ');
+  await settle(page, 100);
+  ok(!(await page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => k.indexOf('pdb') === 0).map((k) => localStorage.getItem(k))))).includes('"mood"'), 'a mood of only spaces is not saved');
+  await page.fill('#elMood', '  eerie  ');
+  await settle(page, 100);
+  ok((await page.evaluate(() => JSON.stringify(Object.keys(localStorage).map((k) => localStorage.getItem(k))))).includes('"mood\\":\\"eerie\\"') || (await page.evaluate(() => Object.keys(localStorage).some((k) => /"mood":"eerie"/.test(localStorage.getItem(k))))), 'a typed mood is saved without the spaces round it');
+  await pickLayout(page, 'storymap');
+  await page.click('#printSelfBtn');
+  const lines = await page.$$eval('#printArea .print-elements b', (n) => n.map((x) => x.textContent));
+  ok(!lines.includes('Characters:') && !lines.includes('Setting:') && lines.includes('Conflict:'), 'a story map to label yourself does not print Characters and Setting lines (they are two of its answers): ' + lines.join(' '));
+  ok((await page.textContent('#printArea .print-wordbank-note')).includes('from the first box to the last'), 'its word bank says the events run in order');
+  await page.click('#printBlankBtn');
+  ok((await page.$$eval('#printArea .print-elements b', (n) => n.map((x) => x.textContent))).includes('Characters:'), 'a labelled story map keeps its element lines');
+  await pickLayout(page, 'causeeffect');
+  await page.click('#printBlankBtn');
+  eq(await page.$$eval('#printArea .print-elements', (n) => n.length), 0, 'a blank cause and effect sheet has no Characters, Setting, Conflict or Theme lines');
+  await page.click('#printSelfBtn');
+  ok((await page.textContent('#printArea .print-wordbank-note')).includes('Each Cause is paired with its Effect'), 'its word bank says the pairs');
+  await pickLayout(page, 'mountain');
+  await page.click('#printBlankBtn');
+  eq(await page.$$eval('#printArea .print-elements b', (n) => n.length), 6, 'the mountain keeps all six');
+  await page.close();
 }
 
 // ───────────────────────────── the page itself ─────────────────────────────

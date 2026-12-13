@@ -67,7 +67,7 @@ eq(R.DOC_LABEL, 'Lab Safety Rules', 'the document is called Lab Safety Rules');
 ok(/read and understand these rules/.test(R.DOC_BODY), 'the form text is the read-and-understand sentence');
 ok(/chemical hygiene plan/.test(R.ADAPT_NOTE), 'the teacher is told to adapt them to the chemical hygiene plan');
 // The pictures the spec pairs with rules, less the eyewash one SafetySymbols does not have.
-eq(R.RULES.map(r => r.symbol), ['eyeprotect', 'none', 'none', 'none', 'none', 'none', 'none', 'hot', 'none', 'sharp', 'none', 'electrical'], 'each rule\'s picture');
+eq(R.RULES.map(r => r.symbol), ['eyeprotect', 'none', 'none', 'none', 'eyewash', 'none', 'none', 'hot', 'none', 'sharp', 'none', 'electrical'], 'each rule\'s picture');
 
 // ---- hazards ----
 eq(S.WIDTH, 900, 'the picture is 900 wide');

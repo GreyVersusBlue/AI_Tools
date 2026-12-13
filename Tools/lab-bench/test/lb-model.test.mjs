@@ -11,6 +11,10 @@
 // drawing can show, the cylinder read at the BOTTOM of the meniscus, no Math.random in the file, and the seeded
 // readings pinned. Then the mutants the spec names (read the top of the meniscus; add the beams wrongly) and a few
 // more, each of which must fail.
+// Part 3 (AI-293): the thermometer tip says eye level with the top of the column; the worksheet settings clamp (6 to 20
+// items, seed 1 to 999999, known instruments); sightCross is parallax (above reads high, level true, below low, by
+// similar triangles); the "How to read" card's examples are valid readings whose written answers are the model's; and
+// five more mutants.
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,6 +40,7 @@ function check(M) {
   const ok = (c, m) => { if (!c) bad.push(m); };
   const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
   const range = (id, v) => { const r = M.accepted(id, v); return [M.fmt(id, r.lo), M.fmt(id, r.hi)]; };
+  let threw;
 
   // the scales, as the spec gives them
   const SCALES = { cyl10: [0, 10, 0.1, 'mL'], cyl25: [0, 25, 0.5, 'mL'], cyl50: [0, 50, 1, 'mL'], cyl100: [0, 100, 1, 'mL'],
@@ -156,8 +161,46 @@ function check(M) {
   ok(/eye level/.test(M.tip('cyl100')) && /bottom of the curved surface/.test(M.tip('cyl10')) && /meniscus/.test(M.tip('cyl25')), 'cylinder tip: eye level, the bottom of the curve, the meniscus');
   ok(/Zero the balance first/.test(M.tip('balance')) && /largest rider first/.test(M.tip('balance')), 'balance tip: zero first, largest rider first');
   ok(/bulb/.test(M.tip('thermo')) && /stop/.test(M.tip('thermo')), 'thermometer tip: the bulb, wait for it to stop');
+  ok(/eye level with the top of the column/.test(M.tip('thermo')), 'thermometer tip: read with the eye level with the top of the column (part 2\'s verifier)');
+
+  // 8. part 3 (AI-293): the worksheet's settings, put back inside their limits
+  eq(M.SHEET_CHOICES, ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler'], 'the worksheet offers the seven instruments');
+  eq(M.sheetSettings({ count: 10, seed: 42, instruments: ['ruler', 'cyl10'] }), { count: 10, instruments: ['cyl10', 'ruler'], seed: 42 }, 'settings in range are kept (instruments in the menu\'s order)');
+  eq(M.sheetSettings({ count: '25', seed: '0', instruments: ['beaker'] }), { count: 20, instruments: ['cyl100'], seed: 1 }, 'too many items, seed 0, no instrument known: 20, seed 1, the 100 mL cylinder');
+  eq(M.sheetSettings({ count: 2.4, seed: 1e9, instruments: 'cyl10' }), { count: 6, instruments: ['cyl100'], seed: M.SEED_MAX }, 'too few items, a huge seed, a string for the list');
+  eq(M.sheetSettings({ count: 'x', seed: 'y' }), { count: 10, instruments: ['cyl100'], seed: 1 }, 'nonsense: the defaults');
+  eq(M.sheetSettings({ count: 7.6, seed: 12.9, instruments: M.SHEET_CHOICES }).count + ':' + M.sheetSettings({ seed: 12.9 }).seed, '8:12', 'whole numbers: the count rounded, the seed floored');
+
+  // 9. the eye-level demo's geometry is parallax: above reads high, level true, below low, and further off shifts more
+  const MX = 206, MY = 320, WALL = 352, EX = 774;
+  ok(near(M.sightCross(EX, MY, MX, MY, WALL), MY), 'an eye level with the surface sees it against the right mark');
+  for (const dy of [20, 60, 190, 300]) {
+    const up = M.sightCross(EX, MY - dy, MX, MY, WALL), down = M.sightCross(EX, MY + dy, MX, MY, WALL);
+    ok(up < MY && down > MY, `eye ${dy} px above reads a higher mark (smaller y), below a lower one (${up.toFixed(1)}, ${down.toFixed(1)})`);
+    ok(near(MY - up, down - MY), `the shift is the same size above and below (${dy} px)`);
+    ok(up > MY - dy && down < MY + dy, `the mark seen is between the eye's height and the surface (${dy} px)`);
+    ok(near((MY - up) / dy, (WALL - MX) / (EX - MX)), `similar triangles: the shift is the eye's height times the scale's share of the way from the meniscus to the eye (${dy} px)`);
+  }
+  ok(M.sightCross(EX, MY - 200, MX, MY, WALL) < M.sightCross(EX, MY - 100, MX, MY, WALL), 'a higher eye reads higher still');
+  threw = false; try { M.sightCross(MX, 0, MX, MY, WALL); } catch (e) { threw = true; }
+  ok(threw, 'an eye not beside the cylinder is refused');
+
+  // 10. the "How to read" card: a worked example of each kind of instrument, each a reading the rule allows, and the
+  //     answer its last step writes is the model's
+  eq(M.HOW_TO.map(x => M.inst(x.instrument).kind), ['cylinder', 'balance', 'thermometer', 'ruler'], 'the card has the four instruments');
+  M.HOW_TO.forEach(x => {
+    const h = M.half(x.instrument);
+    ok(near(Math.round(x.value / h) * h, x.value), `${x.title}: the example is a whole number of half divisions`);
+    ok(x.value >= M.inst(x.instrument).min && x.value <= M.inst(x.instrument).max, `${x.title}: the example is on the scale`);
+    ok(x.steps.length === 3 && x.steps[2].endsWith(M.fmtUnit(x.instrument, x.value) + '.'), `${x.title}: its last step ends with the answer, ${M.fmtUnit(x.instrument, x.value)}`);
+  });
+  const bx = M.HOW_TO[1], rd = M.ridersFor(bx.value);
+  ok(bx.steps[2].includes(rd.r500 + ' g + ' + rd.r100 + ' g + ' + M.fmt('balance', rd.front) + ' g = ' + M.fmtUnit('balance', bx.value)), 'the balance example adds its three riders: ' + bx.steps[2]);
+  const rx = M.HOW_TO[3];
+  ok(rx.start === 2 && rx.steps[2].includes(M.fmt('ruler', rx.start + rx.value) + ' cm − ' + M.fmt('ruler', rx.start) + ' cm = ' + M.fmtUnit('ruler', rx.value)), 'the ruler example starts off zero and subtracts: ' + rx.steps[2]);
+  ok(/eye/.test(M.HOW_TO[0].steps.join(' ')) && /meniscus/.test(M.HOW_TO[0].steps.join(' ')) && /top of the column/.test(M.HOW_TO[2].steps.join(' ')), 'the card says eye level and the meniscus for the cylinder, the top of the column for the thermometer');
   ok(/0 mark/.test(M.tip('ruler')) && /subtract/.test(M.tip('ruler')) && /parallax/.test(M.tip('ruler')), 'ruler tip: the 0 mark or subtract; parallax');
-  let threw = false; try { M.inst('beaker'); } catch (e) { threw = true; }
+  threw = false; try { M.inst('beaker'); } catch (e) { threw = true; }
   ok(threw, 'an unknown instrument is refused');
   return bad;
 }
@@ -198,6 +241,11 @@ const MUTANTS = [
   ['written to the places of the division, not one past it', s => s.replace('function places(id) { return placesOf(inst(id).division / 2); }', 'function places(id) { return placesOf(inst(id).division); }')],
   ['10 mL cylinder marked every 0.2 mL', s => s.replace("max: 10, division: 0.1,", "max: 10, division: 0.2,")],
   ['the riders split wrongly (no cap on the 100 g beam)', s => s.replace('var b = Math.min(10, Math.floor(n / 1000));', 'var b = Math.floor(n / 1000) % 10;')],
+  ['parallax the wrong way round (the eye above reads low)', s => s.replace('return ey + t * (my - ey);', 'return 2 * my - (ey + t * (my - ey));')],
+  ['the line of sight to the top of the meniscus, not the scale (no shift)', s => s.replace('var t = (wallX - ex) / (mx - ex);', 'var t = 1;')],
+  ['a worksheet of 30 items (no cap)', s => s.replace("count: isFinite(n) ? Math.max(6, Math.min(20, Math.round(n))) : 10,", "count: isFinite(n) ? Math.max(6, Math.round(n)) : 10,")],
+  ['a seed of 0 allowed', s => s.replace("seed: isFinite(k) && k >= 1 ?", "seed: isFinite(k) && k >= 0 ?")],
+  ['the card\'s balance example a gram out', s => s.replace("{ instrument: 'balance', value: 246.35,", "{ instrument: 'balance', value: 247.35,")],
   ['a sheet that is not seeded', s => s.replace("randomReading(id, 'sheet:' + seed + ':' + (k + 1), o)", "randomReading(id, 'sheet:' + seed + ':' + (k + 1) + ':' + items.length * 0 + Date.now(), o)")]
 ];
 let mutantsCaught = 0;

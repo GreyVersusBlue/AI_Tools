@@ -31,6 +31,9 @@
      CustomWeb.apply(web, op)      { web } or { error }. `op` is one of
                                      { type: 'add', id, eats }       an organism from the palette, with its food
                                      { type: 'eats', id, eats }      what a consumer eats, replaced
+                                     { type: 'eats', id, add, remove }  one food ticked or unticked, applied to the
+                                                                    food on disk now (the page sends this, so a
+                                                                    stale tab cannot undo the other tab's ticks)
                                      { type: 'delete', id }          take a species out of the web for good
                                      { type: 'name', name }          the web's name
                                      { type: 'replace', web }        the whole web (a shared link kept, Start over)
@@ -167,8 +170,20 @@
       var s = find(web, op.id);
       if (!s) return { error: 'That species is no longer in the web (it was changed in another tab).' };
       if (s.kind !== 'consumer') return { error: 'A producer makes its own food and eats nothing.' };
-      var ok = foodChoices(web, op.id);
-      var want = (op.eats || []).filter(function (f, i, a) { return ok.indexOf(f) >= 0 && a.indexOf(f) === i; });
+      var ok = foodChoices(web, op.id), asked = op.eats || [];
+      if (Array.isArray(op.add) || Array.isArray(op.remove)) {
+        /* a tick or an untick, applied to the food the disk holds now, so a tab that missed the other tab's ticks
+           for this species keeps them (merged by food, as the species are merged by id: ML-85) */
+        var add = Array.isArray(op.add) ? op.add : [], rem = Array.isArray(op.remove) ? op.remove : [];
+        var lost = add.filter(function (f) { return ok.indexOf(f) < 0; });
+        if (lost.length) {
+          var lostName = find(web, lost[0]) ? nameOf(web, lost[0]) : BY[lost[0]] ? BY[lost[0]].name : lost[0];
+          return { error: s.name + ' cannot eat ' + lostName.toLowerCase() + ' now: the web was changed in another tab, and that food is gone or would make a loop.' };
+        }
+        var keep = s.eats.filter(function (f) { return rem.indexOf(f) < 0; }).concat(add);
+        asked = ok.filter(function (f) { return keep.indexOf(f) >= 0; });   /* in the checklist's order, as the page wrote it */
+      }
+      var want = asked.filter(function (f, i, a) { return ok.indexOf(f) >= 0 && a.indexOf(f) === i; });
       if (!want.length) return { error: s.name + ' must eat something. Give it other food first, or take it out of the web.' };
       s.eats = want;
       return done(web);

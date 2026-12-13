@@ -47,7 +47,8 @@
      Every line of text on the stage is measured as it is drawn (fitText, wrapText), never guessed, so it
      stays inside its place under any font. The notation, name, counts, key, notes and the tiles' symbols
      are 28 logical px or more, which is 24 px or more as drawn at 1280 by 720; a tile's atomic number and
-     mass are small print (the readouts and the gap say the current element's at 24 px and up).
+     mass are 19 logical px, 16.5 px as drawn, the mass to one decimal place (the readouts, the gap and each tile's
+     name for a screen reader say the current element's in full, at 24 px and up).
 
      Kit pieces used: controls (three steppers, buttons, a toggle), readouts, announcer, predict (three
      questions), snapshot, mountStage, observationSheet and mountPrint (the worksheet). No loop: nothing
@@ -67,6 +68,10 @@
   .app-header { margin-bottom: 0.6rem; }
   .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
   .sim-stage { background: var(--card); }
+  /* the presets list is as wide as its longest name, "Carbon-14 (two more neutrons, still carbon)": in DejaVu Sans
+     that put Print worksheet on a second toolbar row at 1280x720, and the stage under it had to give up width to
+     stay on screen (28 px text drew at 23.8 px). The list still opens at full width, and after a pick it says Choose… again, so no name is ever shown cut. */
+  #preset { max-width: 20rem; }
 
   /* the picture's own colours, scoped to the picture and the legend (no new :root tokens). Each family has
      a fill and a hatching, so a family is never told by colour alone. */
@@ -104,9 +109,11 @@
   .ab-tile-bg { stroke: var(--line-strong); stroke-width: 1; }
   .ab-hatch { stroke: var(--ab-hatch); stroke-width: 1.4; fill: none; }
   .ab-hatch-dot { fill: var(--ab-hatch); }
-  #svg .ab-tz { font-size: 12px; }
+  /* a tile's atomic number and mass at 19 logical px, 16.5 px as drawn at 1280 by 720 and 1024 by 768 (ML-85: they
+     were 10.4 and 9.1); the mass on a tile is to one decimal place, the only width that fits 19 px in a tile */
+  #svg .ab-tz { font-size: 19px; }
   #svg .ab-tsym { font-size: 28px; font-weight: 700; }
-  #svg .ab-tmass { font-size: 10.5px; }
+  #svg .ab-tmass { font-size: 19px; }
   #svg .ab-tile text { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
   .ab-tile-ring { fill: none; stroke: var(--ink); stroke-width: 4; }
   .ab-tile-focus { fill: none; stroke: transparent; stroke-width: 3; stroke-dasharray: 5 3; }
@@ -121,6 +128,10 @@
   /* the counts on the steppers are read from the back too */
   #ctl .sim-stepper-row .sim-value { font-size: 1.6rem; min-width: 2.6ch; }
   .ab-note-side { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  /* fullscreen: the column was 1,527 px tall and only the first readout showed at 720 (AI-297). There the readouts
+     come first and the column scrolls on its own, the stage staying put; the steppers are a scroll (or n, c, r) away */
+  .sim-app.is-fullscreen #panel { max-height: calc(100vh - 1.5rem); overflow-y: auto; }
+  .sim-app.is-fullscreen #outs { order: -1; }
 
   /* the families: the highlight and the key to the fills and hatchings */
   .ab-fam { border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.7rem 0.7rem; margin: 0; background: var(--card); }
@@ -481,9 +492,11 @@
       el('rect', { x: r2(x), y: r2(y), width: TW, height: TH, rx: 4, 'class': 'ab-tile-bg', style: 'fill:' + fillOf(e.family) }, g);
       el('rect', { x: r2(x), y: r2(y), width: TW, height: TH, rx: 4, 'class': 'ab-tile-hatch', fill: 'url(#abp-' + e.family + ')' }, g);
       var halo = 'stroke:' + fillOf(e.family);
-      el('text', { x: r2(x + 3), y: r2(y + 13), 'class': 'ab-tz', style: halo }, g, String(e.z));
-      squeezeText(el('text', { x: r2(x + TW / 2), y: r2(y + 43), 'text-anchor': 'middle', 'class': 'ab-tsym', style: halo }, g, e.symbol), TW - 4, 24);
-      fitText(el('text', { x: r2(x + TW / 2), y: r2(y + 60), 'text-anchor': 'middle', 'class': 'ab-tmass', style: halo }, g, e.massText), TW - 4, 8);
+      el('text', { x: r2(x + 3), y: r2(y + 16), 'class': 'ab-tz', style: halo }, g, String(e.z));
+      /* a symbol with a tail under the line (Mg) sits 2 higher and its mass 4 lower, so the tail clears the mass */
+      var tail = /[gjpqy]/.test(e.symbol);
+      squeezeText(el('text', { x: r2(x + TW / 2), y: r2(y + 41 - (tail ? 2 : 0)), 'text-anchor': 'middle', 'class': 'ab-tsym', style: halo }, g, e.symbol), TW - 4, 24);
+      squeezeText(el('text', { x: r2(x + TW / 2), y: r2(y + 58 + (tail ? 4 : 0)), 'text-anchor': 'middle', 'class': 'ab-tmass', style: halo }, g, e.mass.toFixed(1)), TW - 4, 18);
       el('rect', { x: r2(x + 2.5), y: r2(y + 2.5), width: TW - 5, height: TH - 5, rx: 3, 'class': 'ab-tile-ring', 'data-ring': e.z, visibility: 'hidden' }, g);
       el('rect', { x: r2(x - 1), y: r2(y - 1), width: TW + 2, height: TH + 2, rx: 5, 'class': 'ab-tile-focus' }, g);
       g.addEventListener('click', function () { pickElement(e.z); });

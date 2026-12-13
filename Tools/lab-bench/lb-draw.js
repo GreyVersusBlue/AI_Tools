@@ -4,8 +4,8 @@
 
    draws instrument `id` (a BenchModel id) set to `value` into `parent` (an <svg> or a <g> in a
    900 by 600 viewBox), from BenchModel.valueToGeometry, so what is drawn is exactly what the
-   model reads back. The stage calls it, and the worksheet (part 3) will call the same function
-   for each item. opts:
+   model reads back. The stage calls it, and the worksheet and the "How to read" card (part 3, AI-293)
+   call the same function for each picture. opts:
      start    the ruler: where the object starts, in cm (default 0)
      guides   true: a line from the meniscus across the scale, or down from each end of the object
      prefix   a prefix for the clip-path ids, unique per drawing on one page (default 'lb')
@@ -19,7 +19,8 @@
    "Magnified (mL)" / "Magnified (°C)", the ruler says "cm" and its close-ups "(cm)", the balance "(g)").
    The balance takes opts.riders ({ r500, r100, front }, the page's "Set the riders yourself"), else
    BenchModel.ridersFor(value); BenchDraw.riderX(beam, grams) is where a rider is drawn, for the page's handles.
-   drawInstrument returns the instrument's root <g>.
+   drawInstrument returns the instrument's root <g>. Part 3 (AI-293) adds BenchDraw.drawEyeDemo(parent), the
+   cylinder's eye-level demo, which has no number on it at all.
 
    Every element carries an `lb-` class and no colour of its own: the page's stylesheet paints
    them (the snapshot copies the computed paint). Stage text is 30 logical px or more, which is
@@ -321,6 +322,52 @@
     return root;
   }
 
+  /* ── the eye-level demo (part 3, AI-293) ──
+     A side view of a graduated cylinder, the scale printed on the near glass (on the right, towards the eyes),
+     and three eyes beside it: above the surface, level with it and below it. Each line of sight runs from the
+     eye's pupil to the bottom of the meniscus, which is in the middle of the liquid, behind the near glass; where
+     it crosses the scale is the mark the eye sees the surface against (BenchModel.sightCross). From above that
+     mark is higher than the surface, from below lower: parallax. Drawn the same for every cylinder and every
+     reading: it has no number on it, so it can never give a reading away. The curve and the shift are
+     exaggerated, and it says so. */
+  var EYE = { FAR: 60, NEAR: 340, WALL: 12, TOP: 80, BOT: 540, MX: 206, MY: 320, CLIMB: 30,
+    EX: 774, EYES: [{ key: 'above', y: 130, label: 'Above: too high', ly: 90 }, { key: 'level', y: 320, label: 'Level: correct', ly: 384 },
+      { key: 'below', y: 510, label: 'Below: too low', ly: 572 }] };
+
+  function drawEyeDemo(parent) {
+    var M = global.BenchModel, E = EYE, wallX = E.NEAR + E.WALL;
+    var root = el('g', { 'class': 'lb-eyedemo', 'data-part': 'eye-demo' }, parent);
+    el('text', { x: 30, y: 46, 'class': 'lb-cap', 'data-part': 'eye-title' }, root, 'Side view');
+    el('text', { x: 30, y: 586, 'class': 'lb-cap', 'data-part': 'eye-note' }, root, 'Shift exaggerated');
+    /* the glass: far wall, near wall (the scale's side) and the base */
+    el('rect', { x: E.FAR + E.WALL, y: E.TOP, width: E.NEAR - E.FAR - E.WALL, height: E.BOT - E.TOP, 'class': 'lb-glass' }, root);
+    var yt = E.MY - E.CLIMB, l = E.FAR + E.WALL, r = E.NEAR;
+    var curve = 'M' + l + ' ' + yt + ' C' + (l + 8) + ' ' + (E.MY - 3) + ' ' + (l + 50) + ' ' + E.MY + ' ' + E.MX + ' ' + E.MY +
+      ' C' + (r - 50) + ' ' + E.MY + ' ' + (r - 8) + ' ' + (E.MY - 3) + ' ' + r + ' ' + yt;
+    el('path', { d: curve + ' V' + E.BOT + ' H' + l + ' Z', 'class': 'lb-liquid' }, root);
+    el('path', { d: curve, 'class': 'lb-surface', 'data-part': 'meniscus' }, root);
+    el('rect', { x: E.FAR, y: E.TOP, width: E.WALL, height: E.BOT - E.TOP, 'class': 'lb-glass-edge' }, root);
+    el('rect', { x: E.NEAR, y: E.TOP, width: E.WALL, height: E.BOT - E.TOP, 'class': 'lb-glass-edge', 'data-part': 'near-wall' }, root);
+    el('rect', { x: E.FAR - 20, y: E.BOT, width: E.NEAR - E.FAR + E.WALL + 40, height: 14, rx: 4, 'class': 'lb-glass-edge' }, root);
+    /* the scale on the near glass: a mark every 20 px, longer every fifth; no numbers */
+    for (var k = 0; E.TOP + 20 + k * 20 <= E.BOT - 10; k++) {
+      var ym = E.TOP + 20 + k * 20, long = (ym - E.MY) % 100 === 0;
+      el('line', { x1: wallX, y1: ym, x2: wallX + (long ? 34 : 18), y2: ym, 'class': 'lb-tick' + (long ? ' lb-tick-long' : ''), 'data-part': 'eye-mark' }, root);
+    }
+    el('circle', { cx: E.MX, cy: E.MY, r: 6, 'class': 'lb-pupil', 'data-part': 'meniscus-bottom' }, root);
+    /* the eyes, their lines of sight and the marks they see */
+    E.EYES.forEach(function (e) {
+      var g = el('g', { 'class': 'lb-eye', 'data-part': 'eye-' + e.key }, root);
+      var cy = M.sightCross(E.EX, e.y, E.MX, E.MY, wallX);
+      el('line', { x1: E.EX, y1: e.y, x2: E.MX, y2: E.MY, 'class': 'lb-guide lb-sight', 'data-part': 'sight-' + e.key }, g);
+      el('path', { d: 'M760 ' + e.y + ' Q800 ' + (e.y - 28) + ' 846 ' + e.y + ' Q800 ' + (e.y + 28) + ' 760 ' + e.y + ' Z', 'class': 'lb-eyeball' }, g);
+      el('circle', { cx: E.EX, cy: e.y, r: 9, 'class': 'lb-pupil' }, g);
+      el('circle', { cx: wallX, cy: r2(cy), r: 8, 'class': 'lb-sight-dot', 'data-part': 'cross-' + e.key }, g);
+      el('text', { x: 885, y: e.ly, 'text-anchor': 'end', 'class': 'lb-cap', 'data-part': 'eye-label' }, g, e.label);
+    });
+    return root;
+  }
+
   function drawInstrument(parent, id, value, opts) {
     var M = global.BenchModel, kind = M.inst(id).kind;
     opts = opts || {};
@@ -330,5 +377,5 @@
     return drawThermometer(parent, id, value, opts);
   }
 
-  global.BenchDraw = { drawInstrument: drawInstrument, riderX: riderX, CYL: CYL, RUL: RUL, BAL: BAL, THM: THM };
+  global.BenchDraw = { drawInstrument: drawInstrument, drawEyeDemo: drawEyeDemo, riderX: riderX, CYL: CYL, RUL: RUL, BAL: BAL, THM: THM, EYE: EYE };
 })(typeof window !== 'undefined' ? window : globalThis);

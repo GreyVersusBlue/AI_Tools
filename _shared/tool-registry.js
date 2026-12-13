@@ -156,7 +156,7 @@
              not listed here. ToolRegistry.mediaNamespaces(). */
           namespaces: [
             { ns: 'seating', student: true },
-            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'ct-sounds' }, { ns: 'dbq' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
+            { ns: 'bmg-geo' }, { ns: 'cam' }, { ns: 'class-screen' }, { ns: 'ct-sounds' }, { ns: 'dbq' }, { ns: 'dkb' }, { ns: 'escape-room' }, { ns: 'fsb' }, { ns: 'htcm' },
             { ns: 'labels' }, { ns: 'ppg' }, { ns: 'psa' }, { ns: 'rgb' }, { ns: 'scavenger-hunt' }, { ns: 'stviz-trace' }, { ns: 'tlb' }, { ns: 'vocab' },
           ] },
       ],
@@ -1406,6 +1406,7 @@
       share: { param: 'menu' },
       keys: [
         { k: 'btmg_books_v1', legacy: true },   // the one stack kept before named menus (E13); moved in once as "My menu", never written again
+        { k: 'btmg_legacy_moved_v1' },   // '1' once that move is done: an emptied list is never refilled from the old stack
         { k: 'btmg_menu_current_v1' },
         { k: 'btmg_menus_list_v1' },
         { k: 'btmg_slips_v1' },
@@ -1571,6 +1572,12 @@
       file: 'Tools/057-dichotomous-key-builder.html',
       category: 'science',
       share: { param: 'key' },
+      /* Specimen pictures (S21 part 4) are not in this key: a saved key's
+         optional `specimenImages` maps a specimen name to an `idb:` reference,
+         and the images are in `gvb-media` (declared on the site row above)
+         under the `dkb/` namespace. Teacher content, not student data, so the
+         year rollover keeps them. Pictures no saved key points at are deleted
+         when the tool next loads. A share link never carries one. */
       keys: [
         { k: 'dkb_key_v1' },
       ],
@@ -2427,8 +2434,10 @@
       file: 'Tools/147-virtual-lab-bench.html',
       category: 'science',
       /* Nothing (a sim writes no localStorage). The instrument, the reading number, whether it is revealed and
-         the count of reveals are in memory only; part 1 has no share link (the worksheet's link is part 3). */
+         the count of reveals are in memory only. The instrument, the reading's number and the worksheet's settings
+         (never the reading) travel in a ?sim= link or a file (SimKit.state, AI-293). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'ray-box',
@@ -2444,8 +2453,9 @@
       title: 'Circuit Builder',
       file: 'Tools/149-circuit-builder.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The chosen preset, the switch, the chosen part and the two toggles
-         are in memory only; part 1 has no share link (the ?circuit= link comes with part 3). */
+      /* Nothing (a sim writes no localStorage). The board, the chosen part and the two toggles are in memory only;
+         the ?circuit= link (SimKit.state) and its downloaded file carry the board, the preset's id and the toggles. */
+      share: { param: 'circuit' },
       keys: [],
     },
     {

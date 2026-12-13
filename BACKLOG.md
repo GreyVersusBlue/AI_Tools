@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 91) | `a11y.css` 89 · `sw-register.js` 89 · `a11y.js` 88 · `ink-paper.css` 80 · `base.css` 74 · `qr-draw.js` 61 · `state-link.js` 57 · `share.js` 56 · `store.js` 45 · `roster.js` 35 · `print-area.css` 32 · `print-kit.css` 20 · `print-kit.js` 20 · `export.js` 18 · `media-db.js` 18 · `stage.js` 17 · `tool-registry.js` 14 · `qr-scan.js` 10 · `sample-data.js` 10 · `handoffs.js` 9 · `school-day.js` 9 · `webrtc-pair.js` 8 · `paste-table.js` 7 (+2 via a module) · `grouping.js` 6 · `list-sentence.js` 6 (+3 via a module) · `question-bank.js` 6 · `student-flags.js` 6 · `undo.js` 6 · `word-list.js` 6 · `speak.js` 5 · `theme.css` 5 · `chart-svg.js` 4 · `levels.js` 4 · `seating-read.js` 4 · `countdown.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `rotation.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+2 via a module) |
+| Shared-file adoption (of 149) | `a11y.css` 147 · `sw-register.js` 147 · `a11y.js` 146 · `ink-paper.css` 138 · `base.css` 132 · `print-area.css` 89 · `qr-draw.js` 85 · `print-kit.css` 83 · `print-kit.js` 83 · `state-link.js` 82 · `share.js` 81 · `stage.js` 80 · `store.js` 60 · `roster.js` 38 · `chart-svg.js` 32 · `export.js` 24 · `media-db.js` 20 · `sim-kit.css` 20 · `sim-kit.js` 20 · `tool-registry.js` 15 · `grouping.js` 14 · `school-day.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `handoffs.js` 10 · `qr-scan.js` 10 · `countdown.js` 8 · `paste-table.js` 8 (+2 via a module) · `student-flags.js` 8 · `webrtc-pair.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `levels.js` 5 · `rng.js` 5 · `theme.css` 5 · `seating-read.js` 4 · `book-titles.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `rotation.js` 3 · `safety-symbols.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `remote.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+5 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -692,7 +692,7 @@ short "what this is for" line. `blank-map-generator` (Recently used),
 **Survey, 2026-10-30 (AI-30, v488).** Build one with `_shared/sample-data.js` (`SampleData.mount({ before, label, fields, isEmpty, fill, clear, snapshot, what })`; 059, 072 and 049 are the models; `npm run test:sample-data` takes a row per adopter). Classes:
 - *Has one:* 006 (sample class), 015, 028, 054, 056, 064, 089; 063 fills at random.
 - *Done:* 059, 072, 049 (v488); 043, 042, 082, 038, 084 (v489; 038 stores nothing, the others save as you go and say so); 019 and 030 (v585, AI-30: each sample is a file of its own, `er-sample.js` and `rgb-sample.js`, held to the tool's rules by `test:er-sample` and `test:rgb-sample`; 030 stores nothing until Save board).
-- *Skipped after reading the form (v489):* 041, 065, 078, 021 (already load a template or preset); 025, 023, 024, 029, 085, 014 (ship their own prompts, never empty); 073 (opens with default milestones, then a roster); 083 (needs an uploaded image); 020, 002, 013 (open on a roster).
+- *Skipped after reading the form (v489):* 041, 065, 078, 021 (already load a template or preset); 025, 023, 024, 029, 085, 014 (ship their own prompts, never empty); 073 (opens with default milestones, then a roster); 083 (needed an uploaded image when this was written; it now has a Load example button that opens the 1917 poster worksheet, the image still has to be added); 020, 002, 013 (open on a roster).
 - *Still to read:* nothing on the no-names list; if a tool is added that opens empty, give it a row here.
 - *The content is people, so no sample (Devon, 2026-11-03, 65: kept the default):* 068, 075, 036, 048, 077, 033, 027, 008, 001. A made-up name can still read as a student on a printout.
 - *Not applicable (state is the display, or no form):* 004, 005, 007, 009, 010, 011, 012, 016, 031, 034, 035, 037, 039, 040, 044, 045, 046, 050-053, 055, 057, 058, 060-062, 066, 067, 069-071, 074, 076, 079-081, 086-088, 090 (already show content or a generator with defaults).
@@ -2498,7 +2498,10 @@ re-implements the host/join/QR dance.
   through and adds only ping/pong and the re-offer; 010's and 004's host side are on it, keeping
   their own dialogs (not `mountPairing`, see `HISTORY.md`). Their phone pages look the same and
   only answer pings (`Remote.answerPings`). P1 is done; the phone pages' own "Reconnecting…" is
-  rank 113 (004) and part of P2 (010).
+  rank 113 (004) and part of P2 (010). **The step (AI-319, v856):** every remote board numbers its state
+  (`Remote.steps`) and refuses a press made for another step; the phone waits for the board's step
+  (`Remote.follow`). 004, 010, 087, 021 and the generic page have it; a new remote tool does the same. A refusal also
+  leaves a lasting "Not done" line on a phone (AI-321, v860: `Remote.follow({ onNotice })`, `notice()`; until the next press or 4 s).
 - **P2 — Rollout.** Name Picker (pick, undo, mark absent), Review Game Board
   (reveal, award, next), PE Stations (next rotation, pause), Timer (already a
   mirror; becomes a remote), Exit Ticket / Writing Prompt / Number Talks (next
@@ -12604,7 +12607,6 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
-No Major Features remain open.
 
 #### Moonshot / North Star
 
@@ -13312,13 +13314,11 @@ appropriately-leveled versions without duplicated authoring work.
 
 #### Major Features
 
-- **Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).** Part 1 **done (AI-243, v781):**
-  the "Start from a key" shelf with five text-only starter keys (`dkb-starters.js`). Part 2 **done (AI-274, v816):** several
-  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`; see `HISTORY.md`); writes merge by key and tabs stay in sync since AI-282 (v824). Part 3 **done
-  (AI-289, v829):** the projected "walk the key" (`dkb-present.js` on `Stage.mount`, the walk rules in `dkb-walk.js`). Left
-  (`~/projects/AI_Tools-IMPROVEMENT-SPECS/science.md`, "### S21", item 4): pictures per specimen in `gvb-media` (add
-  `specimenImages` to a library entry, which `DkbLibrary.normalize` already keeps; the walk's result screen
-  (`dkb-present.js`, the `result` branch of `render()`) is where a picture goes). No photographs ship.
+- ~~**Starter keys, named keys, projected walk, pictures (improvement list S21, row 135).**~~ **Done.** Part 1 (AI-243,
+  v781): the "Start from a key" shelf (`dkb-starters.js`). Part 2 (AI-274, v816; merges by key across tabs since AI-282, v824):
+  keys by name, the `Store` document at `dkb_key_v1` (`dkb-library.js`). Part 3 (AI-289, v829): the projected "walk the key"
+  (`dkb-present.js`, `dkb-walk.js`). Part 4 (AI-292, v834): a picture per specimen (`dkb-image.js`, `gvb-media` namespace
+  `dkb`) on the walk's result and the printed sheets. See `HISTORY.md`.
 - ~~A visual branching-tree view~~ **Shipped 2026-10-05 (v246):** a "Tree view" card drawn from the same
   `state.steps`, and an opt-in one-page print after the worksheet. See `HISTORY.md`.
 - **Import a key from a pasted outline** (a simple indented-text or
@@ -14312,7 +14312,8 @@ turns a teacher-maintained spreadsheet into a shared, live status board.
   diamonds) and eyewash, extinguisher and first-aid signs are in
   `_shared/safety-symbols.js`, original drawings from the published
   descriptions, offered for classroom labelling only (no compliance claim);
-  074 also has Hazard cards and a printed GHS legend. Not done: a check of the
+  074 also has Hazard cards and a printed GHS legend. GHS01 was redrawn to the
+  official UNECE artwork's composition (AI-320, v862). Not done: a check of the
   drawings against the official artwork by someone who uses it.
 - **A QR code per label** linking to an SDS (Safety Data Sheet) reference
   or a longer safety procedure, reusing this toolkit's QR Code Generator
@@ -14805,18 +14806,19 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/082-citation-generator.html`; formatting in `Tools/citation-generator/cg-format.js` (`CgFormat`).*
 
-- **Improvement list E14, session 3 left** (session 1 shipped v787, AI-247: `cg-format.js` behind
-  `test/golden-old.json`, and the in-text line with `fields.intextPage`; session 2 shipped v825, AI-283: types
-  `podcast`, `speech`, `poem`, `fields.annotation` with the Annotated print and copy, and session 1's recorded faults,
-  each moved output listed in `test/golden-changes.json`). Session 3: the "how to cite" chart, built by calling the
-  formatter with placeholder fields, and the credibility checklist (`AI_Tools-IMPROVEMENT-SPECS/ela.md` E14 steps 5-6).
-  **Found in session 2, for session 3 to fix deliberately (each a line in `golden-changes.json` and in HISTORY):**
-  Chicago podcast and speech say "check the manual" (`CgFormat.CHECK_MANUAL`; the second model could not verify CMOS
-  17's forms; build them only with the manual open); MLA abbreviates September "Sep." (MLA 9: "Sept."); MLA writes
-  "pp." for a single page; Chicago bibliography entries set a website's name in italics (CMOS 14.206: roman; the notes
-  already do); an entry with blank fields prints junk such as ", , pp. 8" or "Sample Books, .". A second model also
-  objected to "see the bibliography entry" for Chicago chapters, government documents, interviews and reference works,
-  which CMOS 17 cites in a full note.
+- **Improvement list E14 is complete** (session 1 v787, AI-247; session 2 v825, AI-283; session 3 v836, AI-295: the
+  "how to cite" chart and the credibility checklist in `cg-printables.js`, Preview through the print kit, and session
+  2's recorded format faults; HISTORY "AI-295"). Left, not built: Chicago podcast and speech still say "check the
+  manual" (`CgFormat.CHECK_MANUAL`; build them only with CMOS open); optional volume / issue fields for an APA magazine
+  and publisher / pages for an encyclopedia; a second model objected to "see the bibliography entry" for Chicago
+  chapters, government documents, interviews and reference works, which CMOS 17 cites in a full note; two readers
+  disagree on MLA 9 and a newspaper's initial "The" (kept) and on APA "p." before a newspaper page (left off).
+  MLA interview wording (AI-315, v858): kept "Personal interview." / "Interview by …", since no MLA 9 example was found
+  and MLA's own eighth-edition posts write "Interview. Conducted by …"; the form names that alternative under the fields.
+  Change it only with the ninth-edition handbook open.
+  APA titles are kept as typed, with no sentence-case converter, because lowering a title would lower names; the form's
+  hint says to type them in sentence case (decided in AI-295, HISTORY "APA titles: decided, not converted"; adding
+  a converter to `formatAPA` is Devon's call).
 
 ### 107 — Daily Agenda
 
@@ -14954,8 +14956,17 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset and
   three mystery substances, light and dark, both fonts; nothing printed.
 - **Left as it is — the particle box is 380x380, not the spec's 540x540** (the stage holds the box, the thermometer and the
-  curve side by side beside a 420 px controls column; HISTORY, AI-271), and at 1024x768 the picture's smallest text is
-  about 20 px as drawn (the 24 px rule is for 1280x720).
+  curve side by side beside a 420 px controls column; HISTORY, AI-271).
+- **Open — stage text under 24 px as drawn, here and in the sims built before the 24 px rule (AI-316, measured).** Since
+  v866 the kit draws a sim the same size at 1024x768 as at 1280x720 (the column goes under the stage below 1100 px), and
+  since v868 `mountStage` narrows a stage that would run past the window's bottom (AI-327), which cost the pages with a
+  caption under the picture some size at 1280x720. The smallest stage text as drawn at 1280x720 (default fonts) is 139
+  17.3 px (axis and thermometer numbers 20, the model notes 20, the titles 22 logical), 095 10.8 (its caption takes
+  ~140 px of the stage's height), 102 15.1, 103 9.8 (its Punnett table), 104 14.5, 106 15.1, 114 14.9, 126 16.6, 127
+  17.1 (128 draws on a canvas, not measured); at 1024x768 each is a little larger (095 13.1, 104 16.1). Each picture is laid out for 18-22
+  logical px; 28 needs each one laid out again, with its suite's overlap checks, a page at a time (an L row each).
+  139 also keeps its column beside the stage at 1024x768 (its readouts must all be on screen there, AI-278), so its
+  28 px text draws at 20.2 px at that size: the one sim the kit's 1024 layout could not lift.
 
 ### 140 — Forces & Motion
 
@@ -14998,6 +15009,9 @@ three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266
 draw your own, the energy plot, the six presets, the share link, the one-page observation sheet): see HISTORY.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Left as it is — fullscreen with the plot at 1024x768** (AI-316). From 1100 px wide the plot sits beside the picture with
+  164 px of graph; at 1024 there is no room beside a picture whose words are 24 px, so it stays under it with about 70 px
+  of graph (picture and plot words 24 px or more).
 
 
 ### 141 — Food Web
@@ -15010,6 +15024,10 @@ the `?web=` link, the one-page print sheet with Preview, 28 px badges, 24 px sid
 three parts of the spec are built.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Open, needs Devon's call — crowded teacher webs.** A web built from the whole 24-organism palette puts 7 and 9 tags in
+  one 94 px lane. Its names are drawn at 9 to 14 px at 1280x720, and arrows cross tags (measured by AI-298, 2026-12-11).
+  The 900x600 stage cannot hold 24 tags at 24 px. The choices: cap species per level, give a crowded web a taller stage
+  (two sub-rows a lane), or number the tags and add a key.
 
 
 ### 145 — Supply & Demand Simulator
@@ -15043,70 +15061,44 @@ by the model, the `?sim=` link (example, seed, settings) and the one-page observ
 
 ### 147 — Virtual Lab Bench
 
-*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), part 1 of
-the spec's three shipped 2026-12-07 (AI-245, v785): the model for all four instruments (`lb-model.js`, `BenchModel`: scales,
-the half-a-mark rule, accepted ranges, rider sums, geometry round trip, seeded readings on `Grouping.rng`, the practice run,
-`sheet()`'s item list), the drawing (`lb-draw.js`, `BenchDraw.drawInstrument`) of the four graduated cylinders and the
-ruler, Reveal, New reading, guide lines, presets, the two cylinder questions, snapshot, fullscreen: see HISTORY. Part 2
-shipped 2026-12-10 (AI-276, v815): the triple-beam balance (with "Set the riders yourself") and the thermometer drawn, the
-balance question, the "Worked out" readout and a unit on every scale; `npm run test:lab-bench-draw` reads every drawn
-instrument back as its stated answer. See HISTORY.*
+*`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), complete:
+part 1 shipped 2026-12-07 (AI-245, v785: the model for all four instruments, the cylinders and the ruler drawn, Reveal),
+part 2 2026-12-10 (AI-276, v815: the triple-beam balance with "Set the riders yourself", the thermometer, "Worked out"),
+part 3 2026-12-11 (AI-293, v835: the worksheet generator with its key on a page of its own, the key alone and the "How to
+read" card, all through the print kit with Preview; the ?sim= share link; the eye-level demo; part 2's verifier
+carry-overs). See HISTORY. `npm run test:lab-bench`, `npm run test:lab-bench-draw`, `npm run test:lab-bench-smoke`,
+`npm run test:lab-bench-sheet`.*
 
-- **Part 3 — the worksheet generator and the eye-level demo.** Print through `PrintKit` with Preview: items 6-20, an
-  instruments mix (checkboxes), the seed shown and editable, each item drawn by `BenchDraw.drawInstrument` with "Reading:
-  ______ unit", the key (true value and accepted range) on page two, and a one-page "How to read" card; the items are
-  `BenchModel.sheet(seed, { count, instruments })` (already pure and tested), drawn from the value alone (a balance item
-  without `opts.riders` is drawn from `ridersFor(value)`; `test:lab-bench-draw` already reads those back). A share link that regenerates the same sheet
-  (`SimKit.state`, which needs a `share` entry in the registry and an inline-sinks baseline line), and the
-  `smoke-preview-adopters` entry with two buttons (sheet and key). The "Eye level demo" toggle (cylinder only): an eye above,
-  level with and below the surface, the line of sight and the apparent shift, marked "exaggerated".
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-146.
 
 ### 148 — Light & Mirrors
 
-*`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"), part 1 of
-the spec's three shipped 2026-12-07 (AI-246, v786): the model (`rb-model.js`, `RayModel`: reflection, Snell, the critical
-angle, Fresnel, the lateral shift, `trace()` over mirrors and polygon blocks with the 30-interaction cap), the ray box (1, 3
-or 5 rays; drag, turning handle, slider, `[` and `]`), the plane mirror and the slab (glass, acrylic, water, custom 1.00 to
-2.50), normals, protractor, angle labels and the readouts at the selected hit, Next hit, the two presets "Plane mirror:
-reflection law" and "Into a glass slab", the predict questions (a) and (b), snapshot, fullscreen. Part 2 shipped
-2026-12-10 (AI-279, v820): the 60-degree prism and the semicircular block (a true arc in the model), a turning handle for
-every block, the four new presets in a "Start from" menu, the dispersion note, predict question (c): see HISTORY.*
+*`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"): part 1
+shipped 2026-12-07 (AI-246, v786: the model, the ray box, the plane mirror, the slab, normals, protractor, readouts,
+two presets, predict (a) and (b)); part 2 on 2026-12-10 (AI-279, v820: the prism, the semicircular block, total internal
+reflection, the Start from menu, predict (c)); part 3 on 2026-12-11 (AI-294, v837: Show weak reflections, the periscope
+and its preset, the one-page observation sheet with Preview, a ray box inside a block starting in the block, stage text
+24 px as drawn at 1024x768): see HISTORY. S20 is complete.*
 
-- **Part 3 — weak reflections, the periscope, print.** "Show weak reflections" (default off; `trace(..., { weak: true })`
-  already returns `kind: 'weak'` segments with Fresnel intensities: draw them fainter, and drop "(a faint reflection, not drawn)" from
-  the reflection readout when they show), "Two mirrors (periscope)" (two mirrors at 45 degrees; the pure suite already holds
-  the exit ray parallel and displaced), its preset, an optional ray sweep that is off under reduced motion, and print
-  through `SimKit.mountPrint` (a protractor grid for drawing the rays, a table of incidence, reflection and refraction at
-  three settings prefilled for the teacher's key, the formulas; Preview and the `smoke-preview-adopters` entry). A `?sim=`
-  share link through `SimKit.state` only if wanted (registry `share`, inline-sinks baseline, the handoffs/rollover suites).
+- **Not built — the spec's optional ray "sweep" and a `?sim=` link.** Neither is in the spec's "Done when". A link would be
+  `SimKit.state` plus a registry `share` entry, an inline-sinks baseline line and the handoffs/rollover suites.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
 
 ### 149 — Circuit Builder
 
-*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"), part 1
-of the spec's three shipped 2026-12-10 (AI-285, v826): the solver (`cb-solver.js`, `CircuitSolver`: every part type, the
-meters, blown bulbs, the open, short and floating warnings, the current in every wire), the seven preset netlists
-(`cb-presets.js`, `CircuitPresets`) and the page drawing them read-only (bulb brightness, current arrows, banners, the
-numbers on every part, schematic symbols, a part's readouts by click or Tab and Enter, the switch, the Rules card,
-snapshot, fullscreen): see HISTORY.*
+*`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"). All
+three parts of the spec's split have shipped, so S07 is complete: part 1 on 2026-12-10 (AI-285, v826: the solver
+`cb-solver.js`, the seven preset netlists `cb-presets.js`, the page drawing them), part 2 on 2026-12-11 (AI-296, v838:
+building, on the pure rules in `cb-board.js`) and part 3 the same day (AI-304, v846: current as moving dots, blown bulbs
+that stay blown with Replace bulbs, the three predict questions, the one-page worksheet with Preview, and the `?circuit=`
+link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 
-- **Part 2 — building a circuit.** The tray in the stage's bottom 100 px (it holds the conventional-current key now: move
-  the key to the side column), placing by drag and by Enter at a roving grid cursor (`SimKit.drag`), R to rotate, wires by
-  drag and by `W` then arrows, Delete, Clear board, the "Battery voltage" and "Resistor value" choices, 40 parts and 120
-  wire edges at most, each action announced. The solver already takes any netlist the board can make (the pure suite runs
-  400 random board circuits through Kirchhoff's laws) and returns `floating` for a part with no path to a battery. What part
-  2 must add to the drawing: a label side for a part the teacher places (the presets name theirs, `label`; the page's
-  default is below a level part and right of an upright one, and nothing yet moves a label off a neighbour), the banner
-  over row 0 (the presets keep row 0 empty), and an empty board's wording (`solve()` says `open` with no battery).
-  Extend `smoke-circuit-builder.mjs`'s layout loop to built boards, and add the spec's smoke item (place, rotate, wire
-  and solve a series pair by pointer and again by keyboard only; Delete removes).
-- **Part 3 — motion, blown bulbs, predict, print, share.** Current as dots moving from the battery's + (`SimKit.loop`; under
-  reduced motion the arrowheads part 1 draws, plus an I label on each part); blown bulbs on the stage (the solver returns
-  `blown` and takes `value.blown` back in, so "Replace bulbs" is clearing that flag; no preset blows one, so part 1 draws
-  none) with the "A bulb has blown" banner; the three predict questions; the printed blank board and table through
-  `SimKit.mountPrint` with Preview and the `smoke-preview-adopters` entry; the `?circuit=` link through `SimKit.state`
-  (registry `share: { param: 'circuit' }`, an inline-sinks baseline line, the handoffs and rollover suites). The spec's
-  fullscreen screenshot and second-model review of any new wording.
+- **Not verified: the worksheet on paper, the link's QR code on a phone, the dots on a real projector.** The suites hold
+  the page count, the layout and the round trip in Chromium only.
+- **Left as built, a design call if it matters:** above 1.5 A the dots move no faster (300 px a second), and the key says
+  so. (Under reduced motion a voltmeter's label now carries its current, 0.000 A, since AI-310, v852.)
+- **Not built, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
+  about the end it was placed from. Dragging a placed part would be one more `SimKit.drag` per part.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-148.
 
 ## Deferred notes moved from index.html (AI-75)

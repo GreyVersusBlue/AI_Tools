@@ -75,7 +75,8 @@
   [data-theme="dark"] #svg { --sd-demand: #6ea6e8; --sd-supply: #f0965a; --sd-control: #c08ae6; --sd-gap: #ef7a6c;
     --sd-hatch: #0d0f12; --sd-ghost: #7d8692; }
   #svg text { font-size: 20px; fill: var(--ink); }
-  #svg .sd-tick { font-size: 20px; fill: var(--muted); }
+  /* the axis numbers at 28 logical px, 24.3 px as drawn at 1280x720 and 1024x768 (ML-85: 20, which drew 17.3) */
+  #svg .sd-tick { font-size: 28px; fill: var(--muted); }
   #svg .sd-axis { font-size: 28px; font-weight: 700; }
   #svg .sd-lab { font-size: 28px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
   #svg .sd-lab-d { fill: var(--sd-demand); }
@@ -265,8 +266,11 @@
         el('line', { x1: X(v), y1: PY0, x2: X(v), y2: PY1, 'class': 'sd-grid' }, gGrid);
         el('line', { x1: PX0, y1: Y(v), x2: PX1, y2: Y(v), 'class': 'sd-grid' }, gGrid);
       }
-      el('text', { x: X(v), y: PY1 + 28, 'text-anchor': 'middle', 'class': 'sd-tick', 'data-tick': 'q' + v }, gGrid, String(v));
-      el('text', { x: PX0 - 10, y: r1(Y(v) + 7), 'text-anchor': 'end', 'class': 'sd-tick', 'data-tick': 'p' + v }, gGrid, String(v));
+      /* 28 px numbers: the quantity axis's 0 starts at the axis (the price axis's 0 is beside it) and its 100 ends at
+         the picture's edge */
+      el('text', { x: v === 0 ? X(v) + 4 : v === 100 ? 898 : X(v), y: PY1 + 30, 'text-anchor': v === 0 ? 'start' : v === 100 ? 'end' : 'middle',
+        'class': 'sd-tick', 'data-tick': 'q' + v }, gGrid, String(v));
+      el('text', { x: PX0 - 6, y: r1(Y(v) + 10), 'text-anchor': 'end', 'class': 'sd-tick', 'data-tick': 'p' + v }, gGrid, String(v));
     }
     el('line', { x1: PX0, y1: PY0 - 6, x2: PX0, y2: PY1, 'class': 'sd-axisline' }, gGrid);
     el('line', { x1: PX0, y1: PY1, x2: PX1 + 6, y2: PY1, 'class': 'sd-axisline' }, gGrid);

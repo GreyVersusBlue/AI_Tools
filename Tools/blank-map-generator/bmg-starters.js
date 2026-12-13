@@ -20,6 +20,9 @@
 //   numbered [[caption, lat, lon], ...]           numbered markers, each captioned in the key
 //   lines   [{ type, color, style, arrow, caption, points: [[lat, lon], ...] }]
 //   slices  [{ name, year, shade, labels, numbered, lines }] a project of dated maps; the first is the one it opens on
+//   keyCorner 'top-right'                          optional: the corner of the map the key opens in (AI-318); without it
+//                                                  the key opens at the top left, as a new project's does
+//   tidy    true                                   optional: run the Label Sets panel's Tidy (tidyOverlaps) on its labels
 // A starter with slices carries its shade/labels/lines inside them only.
 
 // The thirteen original states, as today's states. Maine was part of Massachusetts until 1820 and West Virginia
@@ -33,8 +36,8 @@ const WEST_1783 = ['Vermont', 'Kentucky', 'Tennessee', 'Ohio', 'Indiana', 'Illin
 // Only partly inside it: the Gulf coast below 31° N was Spanish West Florida, and Minnesota west of the river was not.
 const PART_1783 = ['Alabama', 'Mississippi', 'Minnesota'];
 // The purchase, by today's states.
-// Louisiana is solid: all of it west of the river, and New Orleans, were in the purchase; only the Florida Parishes
-// east of the river were Spanish West Florida (annexed in 1810).
+// Louisiana is solid: all of it west of the river, and New Orleans, were in the purchase; the Florida Parishes east of
+// the river were claimed under it but held by Spain, as West Florida, until 1810.
 const PURCHASE_WHOLE = ['Arkansas', 'Missouri', 'Iowa', 'Oklahoma', 'Kansas', 'Nebraska', 'South Dakota', 'Louisiana'];
 const PURCHASE_PART = ['North Dakota', 'Minnesota', 'Montana', 'Wyoming', 'Colorado', 'New Mexico', 'Texas'];
 
@@ -61,7 +64,7 @@ export const STARTER_PROJECTS = [
     page: 'widescreen',
     preset: 'usa-48', style: 'land', borders: true,
     blurb: 'Two time slices, 1783 and 1803, shaded on today’s state borders: the United States bought Louisiana from France in 1803.',
-    note: 'Today’s state borders, not the borders of the time. The United States bought Louisiana from France in 1803 for $15 million, about 828,000 square miles. The purchase’s western edge was never clearly drawn; hatched states are only partly inside it. Maine was part of Massachusetts until 1820, and West Virginia part of Virginia until 1863. In 1783 Kentucky was part of Virginia and Tennessee part of North Carolina, and Vermont was disputed, until the early 1790s. Alabama and Mississippi are hatched because their Gulf coast was Spanish West Florida.',
+    note: 'Today’s state borders, not the borders of the time. The United States bought Louisiana from France in 1803 for $15 million, about 828,000 square miles. The purchase’s western edge was never clearly drawn; hatched states are only partly inside it. Maine was part of Massachusetts until 1820, and West Virginia part of Virginia until 1863. In 1783 Kentucky was part of Virginia and Tennessee part of North Carolina, and Vermont was disputed, until the early 1790s. Alabama and Mississippi are hatched because their Gulf coast was Spanish West Florida. Louisiana is shaded whole, but its Florida Parishes, east of the Mississippi and north of Lakes Maurepas and Pontchartrain, were Spanish West Florida too: the United States claimed them as part of the purchase, but Spain held them until 1810, when American settlers there rebelled and the United States took possession. Only small parts of Texas and New Mexico, at the purchase’s disputed southwestern edge, were in it, though both are hatched whole.',
     slices: [
       {
         name: '1783: the 13 states and the western border', year: 1783,
@@ -95,7 +98,7 @@ export const STARTER_PROJECTS = [
     page: 'widescreen',
     preset: 'mediterranean', style: 'land', borders: true,
     blurb: 'The Roman Empire near its greatest extent, about AD 117 under Trajan (not counting his short-lived eastern conquests), shaded on today’s countries, with five of its cities.',
-    note: 'Today’s countries, not the borders of the time, so the shading is approximate: solid countries lay mostly inside the empire about AD 117, under Trajan; hatched ones only in part. Trajan’s short-lived eastern provinces (Armenia and Mesopotamia), given up in 117–118, are not shaded. Byzantium was renamed Constantinople in AD 330.',
+    note: 'Today’s countries, not the borders of the time, so the shading is approximate: solid countries lay mostly inside the empire about AD 117, under Trajan; hatched ones only in part. Trajan’s short-lived eastern provinces (Armenia and Mesopotamia), given up in 117–118, are not shaded. Saudi Arabia is hatched for the province of Arabia Petraea, which reached into its northwest corner. Byzantium was renamed Constantinople in AD 330.',
     shade: [
       {
         names: ['Italy', 'France', 'Spain', 'Portugal', 'Greece', 'Turkey', 'Switzerland', 'Austria', 'Belgium', 'Luxembourg',
@@ -104,7 +107,7 @@ export const STARTER_PROJECTS = [
         color: 'red', pattern: 'solid', caption: 'Roman, AD 117',
       },
       {
-        names: ['United Kingdom', 'Germany', 'Netherlands', 'Hungary', 'Romania', 'Morocco', 'Algeria', 'Libya'],
+        names: ['United Kingdom', 'Germany', 'Netherlands', 'Hungary', 'Romania', 'Morocco', 'Algeria', 'Libya', 'Saudi Arabia'],
         color: 'red', pattern: 'hatch', caption: 'Partly Roman',
       },
     ],
@@ -141,11 +144,40 @@ export const STARTER_PROJECTS = [
     ],
   },
   {
+    // AI-318 (Devon, 2026-12-12): the same route and cities as 'Silk Road' on a tighter crop. That starter is kept as it
+    // was (its preset's bounds place saved labels); this one opens on silk-road-route and puts the key where it covers
+    // nothing of the route.
+    name: 'Silk Road (route close-up)',
+    page: 'widescreen',
+    preset: 'silk-road-route', style: 'land', borders: true,
+    keyCorner: 'top-right', tidy: true,
+    blurb: 'The same Silk Road route and seven cities on a closer map: the route runs across the middle and each city is named on the map.',
+    note: 'The same route, cities and caveats as the Silk Road starter, on a closer map: from 63° N down to 10° N instead of 76° N to 24° N, so the route runs across the middle of the page, not along its bottom third. The cities are named on the map instead of numbered in the key (hide the labels for a quiz), and the key, now just the route, sits top right, over Siberia, away from the route. Today’s countries; Chang’an is today’s Xi’an. The line is simplified: caravans went round the Taklamakan Desert by the oasis towns to its north or south, and many routes branched off it. The cities were on the route at different times; Baghdad was founded in AD 762, long after the trade began in the 100s BCE.',
+    lines: [
+      {
+        type: 'route', color: 'gold', style: 'dashed', arrow: false, caption: 'Silk Road route',
+        points: [[34.27, 108.95], [40.14, 94.66], [39.47, 75.99], [39.65, 66.96], [37.66, 62.19], [33.31, 44.37], [36.2, 36.16]],
+      },
+    ],
+    // Labels, not numbered markers: on this crop the cities are far enough apart to name on the map (Merv and Samarkand
+    // too), so the key is one row and fits clear of the route. A numbered key of eight rows is taller than the room above
+    // or below a centred route on a 1280x720 screen.
+    labels: [
+      ['Chang’an', 34.27, 108.95],
+      ['Dunhuang', 40.14, 94.66],
+      ['Kashgar', 39.47, 75.99],
+      ['Samarkand', 39.65, 66.96],
+      ['Merv', 37.66, 62.19],
+      ['Baghdad', 33.31, 44.37],
+      ['Antioch', 36.2, 36.16],
+    ],
+  },
+  {
     name: 'River Valley Civilizations',
     page: 'widescreen',
     preset: 'asia', style: 'land', borders: false,
     blurb: 'Mesopotamia, Egypt, the Indus Valley and Shang China, each labelled on its river with an approximate start date.',
-    note: 'Today’s countries are shaded, hatched, to show where each civilization grew up: Iraq, Egypt, Pakistan and China. Each civilization covered only the land along its river, not the whole country, and two reached past today’s borders: Mesopotamia into Syria, Turkey and Iran, and the Indus Valley civilization into northwest India and Afghanistan. The key names the rivers; the Huang He is the Yellow River. The dates are approximate, and historians give different ones.',
+    note: 'Today’s countries are shaded, hatched, to show where each civilization grew up: Iraq, Egypt, Pakistan and China. Each civilization covered only the land along its river, not the whole country, and two reached past today’s borders: Mesopotamia into Syria, Turkey and Iran, and the Indus Valley civilization into northwest India and Afghanistan. The key names the rivers; the Huang He is the Yellow River. The rivers themselves are not drawn: this map’s data has coastlines and borders but no rivers. The dates are approximate, and historians give different ones.',
     shade: [
       { names: ['Iraq'], color: 'red', pattern: 'hatch', caption: 'Tigris, Euphrates' },
       { names: ['Egypt'], color: 'gold', pattern: 'hatch', caption: 'Nile' },

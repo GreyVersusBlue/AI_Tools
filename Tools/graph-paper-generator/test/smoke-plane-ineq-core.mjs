@@ -415,5 +415,38 @@ console.log('5. transformation rule frequency, and labels on uneven ranges');
   eq(bad, 0, `uneven ranges: ${labelled} labels on 16 plane sizes, every one inside its grid and clear of every dot, axis number and label`);
 }
 
+/* ── 6. AI-302: a System of lines key's label stays off the lines ───────── */
+console.log('6. a system key\'s solution label keeps off the two lines');
+{
+  const RANGES = [
+    { quadrants: 'four', xMin: -10, xMax: 10, yMin: -10, yMax: 10 }, { quadrants: 'four', xMin: -6, xMax: 12, yMin: -4, yMax: 10 },
+    { quadrants: 'four', xMin: -12, xMax: 5, yMin: -8, yMax: 9 }, { quadrants: 'first', xMin: 0, xMax: 10, yMin: 0, yMax: 10 }
+  ];
+  let n = 0, onLine = 0;
+  RANGES.forEach((rs, ri) => {
+    const opts = Object.assign({ interval: 1, labelEvery: 5 }, rs), rng = mulberry32(11 + ri);
+    for (let i = 0; i < 150; i++) {
+      const p = R.parseWorksheetProblem('custom', R.generateProblem('system', opts, rng));
+      if (!p) continue;
+      const labs = [];
+      R.onePlaneSvg(Object.assign({}, opts, { marks: p.keyMarks, markLabelsOut: labs }), 0.5, 0.5, 6, 6);
+      const F = R.planeFrame(opts, 0.5, 0.5, 6, 6); n++;
+      let hit = false;
+      for (const l of labs) for (const m of p.keyMarks) {
+        if (m.kind !== 'line' || !isFinite(m.a)) continue;
+        const seg = R.clipLineToRect(m.a, m.b, m.c, F.xMin, F.xMax, F.yMin, F.yMax);
+        if (!seg) continue;
+        for (let k = 0; k <= 200; k++) {
+          const x = F.toSvgX(seg[0][0] + (seg[1][0] - seg[0][0]) * k / 200), y = F.toSvgY(seg[0][1] + (seg[1][1] - seg[0][1]) * k / 200);
+          if (x > l.box.x && x < l.box.x + l.box.w && y > l.box.y && y < l.box.y + l.box.h) hit = true;
+        }
+      }
+      if (hit) onLine++;
+    }
+  });
+  // before AI-302 about a third (36%) of the keys had the label on a line; the outer ring of spots took that to about 1%
+  ok(n >= 500 && onLine / n <= 0.04, `${onLine} of ${n} system keys have the solution label on a line (4% or fewer; it was 36%)`);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { console.log(fails.slice(0, 40).join('\n')); process.exit(1); }

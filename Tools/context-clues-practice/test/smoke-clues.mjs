@@ -20,6 +20,7 @@
 // meaning; with only a list of nouns, no part is added; the page never writes gvb-word-lists.
 // Legibility: at 1280x720 every line on the stage is 24px or more, page and fullscreen, both tabs.
 // Layout: at 1280x720, 1920x1080 and 1024x768, in the page and in fullscreen, for all 40 rows revealed
+// (and, in fullscreen, all 40 before Reveal: 24px or more, inside, fitting, reaching 60% of the screen, AI-315)
 // and all 60 checked words (and an unchecked pick, with the hub seeded), every text line in the view
 // lies inside the stage, none overlap, no chip or picker overlaps another (Range and element rects,
 // never character counts); on paper every text line of the worksheet and the key, for all 40 rows,
@@ -304,9 +305,24 @@ try {
       const where = `${at}${fs_ ? ' fullscreen' : ''}`;
       await page.click('#tab-clue');
       if (fs_) { await page.keyboard.press('f'); await settle(page, 200); ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), `${where}: F puts the stage on the projector`); }
-      let bad = [], small = Infinity, notFit = [];
+      let bad = [], small = Infinity, notFit = [], bigMin = Infinity, lowMin = Infinity;
+      let preBad = [], preSmall = Infinity, preNotFit = [], preLow = Infinity, preFs = Infinity;
       for (let i = 0; i < MIXED.length; i++) {
+        /* AI-315: the question before Reveal, too (it used to fill only the top 40% of a 1280x720 screen) */
+        if (fs_) {
+          const m = await page.evaluate(() => ({ fs: parseFloat(getComputedStyle(document.querySelector('#view .cc-big')).fontSize), bottom: Math.max(...[...document.querySelectorAll('#view *')].map(e => e.getBoundingClientRect().bottom)), answer: !!document.querySelector('#view .cc-answer') }));
+          if (m.answer) preBad.push(MIXED[i].id + ': the answer shows before Reveal');
+          preFs = Math.min(preFs, m.fs); preLow = Math.min(preLow, m.bottom);
+          preSmall = Math.min(preSmall, await minFont('#view .cc-big, #view .cc-big *'));
+          const b = await layout(page, '#view', '#stage', '.cc-choices li');
+          if (b.length) preBad.push(MIXED[i].id + ': ' + b[0]);
+          if (!(await page.$eval('#stage', n => n.scrollHeight <= n.clientHeight + 1))) preNotFit.push(MIXED[i].id);
+        }
         await page.keyboard.press('r');
+        if (fs_) {
+          const m = await page.evaluate(() => ({ fs: parseFloat(getComputedStyle(document.querySelector('#view .cc-big')).fontSize), bottom: Math.max(...[...document.querySelectorAll('#view *')].map(e => e.getBoundingClientRect().bottom)) }));
+          bigMin = Math.min(bigMin, m.fs); lowMin = Math.min(lowMin, m.bottom);
+        }
         small = Math.min(small, await minFont('#view .cc-big, #view .cc-big *'));
         const b = await layout(page, '#view', '#stage', '.cc-choices li');
         if (b.length) bad.push(MIXED[i].id + ': ' + b[0]);
@@ -315,6 +331,17 @@ try {
       }
       if (w === 1280) ok(small >= 24, `${where}: every line of every revealed row is 24px or more (${small}px)`);
       eq(bad.slice(0, 3), [], `${where}: all 40 rows revealed: every text line inside the stage, none overlap, no chips overlap`);
+      if (fs_) {
+        ok(bigMin >= (h >= 1000 ? 44 : 30), `${where}: the stage text is scaled up to the screen, never under ${h >= 1000 ? 44 : 30}px (smallest ${bigMin.toFixed(1)}px)`);
+        ok(lowMin >= h * 0.7, `${where}: every revealed row reaches 70% of the screen height, none leaves its lower half empty (shortest ends at ${Math.round(lowMin)} of ${h})`);
+      }
+      if (fs_) {
+        ok(preSmall >= 24, `${where}: before Reveal every line of every row is 24px or more (${preSmall}px)`);
+        eq(preBad.slice(0, 3), [], `${where}: all 40 rows before Reveal: every text line inside the stage, none overlap, no chips overlap`);
+        eq(preNotFit, [], `${where}: every row before Reveal fits the screen without scrolling`);
+        ok(preLow >= h * 0.6, `${where}: every row before Reveal reaches 60% of the screen height (shortest ends at ${Math.round(preLow)} of ${h})`);
+        ok(preFs >= bigMin, `${where}: before Reveal the text is no smaller than after (${preFs.toFixed(1)} vs ${bigMin.toFixed(1)}px)`);
+      }
       if (fs_) { eq(notFit, [], `${where}: every revealed row fits the screen without scrolling`); await page.keyboard.press('f'); await settle(page, 200); }
 
       await page.click('#tab-build');
@@ -416,6 +443,15 @@ try {
     await pick(page, 'un', 'kind', 'able'); await scan('builder, unchecked');
     await page.click('#tab-sheet'); await scan('worksheet');
     await page.click('#tab-bank'); await scan('bank');
+    await page.close();
+  }
+  // ---- AI-299: 360 px (DejaVu in CI): no sideways scroll on any tab
+  {
+    const page = await open({ width: 360, height: 740 });
+    for (const t of ['clue', 'build', 'sheet', 'bank']) {
+      await page.click('#tab-' + t);
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `360 px: the ${t} tab does not scroll sideways`);
+    }
     await page.close();
   }
 } catch (e) {

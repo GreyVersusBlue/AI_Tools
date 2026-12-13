@@ -371,8 +371,21 @@ fieldset.sim-controls,
   height: auto;
   color: var(--ink);
 }
-@media (max-width: 820px) {
+/* Below 1100px wide the column goes under the stage, so the stage keeps its
+   size: at 1024 by 768 beside the 320px column it was 650px wide and drew
+   28px stage text at 20.2px. Under it, the stage is as wide as the window's
+   height leaves room for under the header and toolbar (16rem), never under
+   780px (where 28px text draws at 24.3px), and never wider than the window.
+   In fullscreen too: the stage is 780px wide at 1024 by 768 and the top of
+   the column shows under it (#simApp scrolls for the rest). A page that sizes
+   its own stage (a caption under the picture) keeps its rule: it comes later.
+   None of these rules can know how tall the header and toolbar really are, so
+   SimKit.mountStage caps the stage's width when its bottom is past the
+   window's (AI-327). */
+@media (max-width: 1099px) {
   .sim-app { grid-template-columns: minmax(0, 1fr); }
+  .sim-stage,
+  .sim-app.is-fullscreen .sim-stage { width: min(100%, max(780px, calc((100vh - 16rem) * 1.5))); }
 }
 
 /* ── the observation sheet (part c) ─────────────────────────────────── */

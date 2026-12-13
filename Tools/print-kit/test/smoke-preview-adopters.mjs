@@ -58,6 +58,9 @@
 //   Tools/096-civilization-comparison-chart.html
 //   Tools/094-primary-secondary-sort.html
 //   Tools/118-constitution-cards.html
+//   Tools/063-grammar-mad-libs-generator.html
+//   Tools/013-lab-safety-contract-tracker.html
+//   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
 //   Tools/130-text-structure-toolkit.html
@@ -93,6 +96,18 @@
 //   Tools/117-map-scale-distance.html
 //   Tools/141-food-web.html
 //   Tools/146-natural-selection.html
+//   Tools/147-virtual-lab-bench.html
+//   Tools/148-light-and-mirrors.html
+//   Tools/149-circuit-builder.html
+//   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
+//   Tools/114-wave-explorer.html
+//   Tools/126-density-buoyancy.html
+//   Tools/128-solar-system-scale.html
+//   Tools/139-states-of-matter.html
+//   Tools/140-forces-and-motion.html
+//   Tools/142-seasons-and-tilt.html
+//   Tools/143-atom-builder.html
+//   Tools/144-energy-skate-ramp.html
 //
 // Exits 1 on any failure.
 
@@ -382,6 +397,10 @@ const MW_DOC = (n, k, per) => {
   return { v: 1, current: 'Period 3 Science', teacher: 'Ms. Reed', sections: { 'Period 3 Science': { rosterName: '', students, assignments, cells } } };
 };
 const ONE = [{ preview: 'previewBtn', print: 'printBtn', what: '' }];
+// The sims whose sheet is SimKit.observationSheet, printed through SimKit.mountPrint (AI-297): the kit wires the preview,
+// so the page's own source names mountPrint once and PrintKit.preview never; the pieces are the observation sheet's own.
+const KIT_PIECE = '.sim-sheet-title, .sim-sheet-top, .sim-sheet-table tbody tr, .sim-sheet-prompt';
+const KIT_WIRING = /SimKit\.mountPrint\(\$\('print'\), \$\('preview'\), buildSheet\)/;
 
 // 108: an issue whose six sections (eight with `n` past 1) each hold `n` copies of a made-up paragraph
 const WNB_PARA = 'We measured, recorded and compared results, then wrote a claim with evidence about what we saw. ';
@@ -406,6 +425,23 @@ const ALC_123 = n => ({ v: 1, current: 'Period 1', sections: { 'Period 1': { ros
   days: { '2026-12-01': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, i % 7 === 0 ? 'A' : i % 5 === 0 ? 'T' : 'P'])), l: {} },
           '2026-12-02': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, 'P'])), l: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, ['hot', 'cold', 'bag'][i % 3]])) } } } } });
 const TOOLS = [
+  {
+    // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
+    n: '063', file: '063-grammar-mad-libs-generator.html', printBlock: true, piece: '#printStory .blank, #printKey tbody tr', paper: LETTER, several: true,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' the worksheet', label: 'Preview pages' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => {
+      await page.selectOption('#templateSelect', s.story);
+      await page.selectOption('#blankLabelMode', s.mode);
+      await page.setChecked('#includeKey', s.key);
+    },
+    states: [
+      { name: 'a first visit', story: '0', mode: 'pos', key: false, pages: [1] },
+      { name: 'the cooking contest, numbered, with its key', story: '8', mode: 'number', key: true, pages: [2] },
+      { name: 'the class election with its key', story: '7', mode: 'pos', key: true, pages: [2] },
+    ],
+  },
   {
     n: '049', file: '049-book-tasting-menu-generator.html', printBlock: true,
     buttons: [
@@ -819,7 +855,7 @@ const TOOLS = [
       { name: 'three projects', n: 3, only: 'previewJudgeBtn', pages: 3, paper: [LETTER[1], LETTER[0]] },
       { name: 'twelve projects', n: 12, only: 'previewJudgeBtn', pages: 12, paper: [LETTER[1], LETTER[0]] },
       { name: 'three projects', n: 3, only: 'previewResultsBtn', pages: 1 },
-      { name: 'forty projects', n: 40, only: 'previewResultsBtn', pages: 3 },
+      { name: 'forty projects (Project column wide enough to keep a name on one line: 2 pages, was 3)', n: 40, only: 'previewResultsBtn', pages: 2 },
       { name: 'a tracker with judging', n: 3, only: 'previewBoardBtn', pages: 1 },
     ],
   },
@@ -1363,11 +1399,36 @@ const TOOLS = [
     // loaded and a first visit print the same sheet.
     n: '083', file: '083-propaganda-analysis-worksheet-generator.html', piece: '.poster-entry', paper: LETTER,
     buttons: [{ preview: 'previewPosterBtn', print: 'printPosterBtn', what: ' poster', label: 'Preview poster' }],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewPosterBtn, onPrint: printSheet \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewPosterBtn, onPrint: printSheet, onClose: function \(\) \{ built = false; \} \}\)/],
     store: s => s.doc ? [['propa:list', JSON.stringify([s.doc.name])], ['propa:current', s.doc.name], ['propa:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
     states: [
       { name: 'a first visit', doc: null, pages: [1] },
       { name: 'the example loaded', doc: { name: 'I Want YOU (example)', level: 'honors', source: { title: 'I Want YOU for U.S. Army', creator: 'James Montgomery Flagg', date: '1917', origin: 'Library of Congress, Prints and Photographs Division (public domain)', imageDataUrl: '' } }, pages: [1] },
+    ],
+  },
+  {
+    // 082 (AI-295, E14 session 3): three sheets in one #printArea, portrait Letter: the list (1-inch margins,
+    // through the kit since this session), the one-page "how to cite" chart in the list's style and the one-page
+    // credibility checklist (half-inch margins). The chart and the checklist do not depend on the list.
+    n: '082', file: '082-citation-generator.html', paper: LETTER, calls: 2,
+    buttons: [
+      { preview: 'previewListBtn', print: 'printBtn', what: ' list', piece: '#printArea .wc-entry', label: 'Preview list' },
+      { preview: 'previewChartBtn', print: 'printChartBtn', what: ' chart', piece: '#printArea tr.cg-row', label: 'Preview chart' },
+      { preview: 'previewCheckBtn', print: 'printCheckBtn', what: ' checklist', piece: '#printArea tr.cg-q', label: 'Preview checklist' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewListBtn, onPrint: printList \}\)/, /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: print \}\)/],
+    store: s => [['citegen:list', JSON.stringify([s.doc.name])], ['citegen:current', s.doc.name], ['citegen:data:' + s.doc.name, JSON.stringify(s.doc)]],
+    states: [
+      // pages: [list, chart, checklist]
+      { name: 'three sources, MLA', doc: { name: 'Bridges', style: 'mla', sources: [
+        { id: 'a', type: 'book', fields: { author: 'Example, Sample', title: 'A short history of bridges', publisher: 'Example Press', city: 'Springfield', year: '2015' } },
+        { id: 'b', type: 'website', fields: { author: '', title: 'How bridges carry weight', container: 'Example Engineering Library', pubMonth: 'March', pubDay: '4', pubYear: '2021', url: 'https://example.org/bridges' } },
+        { id: 'c', type: 'journal', fields: { author: 'Chen, Wei', title: 'Tides and small harbors', container: 'Example Journal of Oceans', volume: '12', issue: '3', year: '2019', pages: '110-125' } }] }, pages: [1, 1, 1] },
+      { name: 'thirty annotated sources, APA', doc: { name: 'Long', style: 'apa', annotated: true, sources: Array.from({ length: 30 }, (_, i) => ({ id: 'l' + i, type: 'book',
+        fields: { author: 'Author' + String(i).padStart(2, '0') + ', Sam', title: 'A book about rivers and roads, number ' + i, publisher: 'Example Press', year: '2010', annotation: 'What the book covers and how it will be used in the report, in a sentence or two.' } })) },
+        // the list's count is 3 under the default fonts and 5 under DejaVu (CI), so it is held only to the PDF's count
+        pages: [null, 1, 1] },
+      { name: 'Chicago', doc: { name: 'C', style: 'chicago', sources: [{ id: 'a', type: 'book', fields: { author: 'Lee, Sam', title: 'Rivers', publisher: 'Example Press', year: '2001' } }] }, pages: [1, 1, 1] },
     ],
   },
   {
@@ -1532,6 +1593,179 @@ const TOOLS = [
       { name: 'the finches at generation 10', preset: 'drought', steps: 30, pages: [1] },
     ],
   },
+  {
+    // 147 (AI-293): portrait Letter; three Preview buttons: the worksheet (six items a page, then its key on a page of
+    // its own), the key alone and the one-page "How to read" card. Nothing is stored, so `after` fills the worksheet form.
+    n: '147', file: '147-virtual-lab-bench.html', paper: LETTER,
+    buttons: [
+      { preview: 'previewSheet', print: 'printSheet', what: ' worksheet', label: 'Preview worksheet', piece: '.lb-ws-item, .lb-key-table tbody tr' },
+      { preview: 'previewKey', print: 'printKey', what: ' key', label: 'Preview key', piece: '.lb-key-table tbody tr' },
+      { preview: 'previewCard', print: 'printCard', what: ' card', label: 'Preview card', piece: '.lb-card-item' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: btn, onPrint: function \(\) \{ printIt\(which\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.evaluate(st => window.lb.writeSheetForm(st), s.sheet); },
+    states: [
+      { name: 'the default worksheet (10 items)', sheet: { count: 10, seed: 1, instruments: ['cyl10', 'cyl100', 'ruler'] }, pages: [3, 1, 1] },
+      { name: 'six items', sheet: { count: 6, seed: 4242, instruments: ['cyl25', 'balance', 'thermo'] }, pages: [2, 1, 1] },
+      { name: 'twenty items of every instrument', sheet: { count: 20, seed: 777, instruments: ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler'] }, pages: [5, 1, 1] },
+    ],
+  },
+  {
+    // 148 (AI-294, S20 part 3): portrait Letter, one page: the observation sheet (the setup and the stage as it is, the
+    // protractor grid, the table of incidence, reflection and refraction at three settings, the formulas, one prompt).
+    // Nothing is stored, so `after` picks a preset and the page's "Sheet" choice (the student sheet or the teacher's key).
+    n: '148', file: '148-light-and-mirrors.html', piece: '.sim-sheet-title, .sim-sheet-top, .rb-sheet-grid, .sim-sheet-data tbody tr, .rb-sheet-formulas, .sim-sheet-prompt', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.evaluate(p => window.rb.preset(p), s.preset); await page.selectOption('#sheetKind', s.kind); },
+    states: [
+      { name: 'the slab, the student sheet', preset: 'slab', kind: 'student', pages: [1] },
+      { name: 'water to air, the teacher\'s key', preset: 'water', kind: 'key', pages: [1] },
+      { name: 'the periscope, the teacher\'s key', preset: 'periscope', kind: 'key', pages: [1] },
+    ],
+  },
+  {
+    // 149 (AI-304, S07 part 3): portrait Letter, one page: the worksheet (a blank 18 by 10 board of dots with the parts
+    // and their symbols beside it, the table of predictions and measurements, two sentences to complete). The sheet is
+    // the same whatever is on the board, so the states only prove that: nothing is stored, `after` picks a circuit.
+    n: '149', file: '149-circuit-builder.html', piece: '.sim-sheet-title, .cb-sheet-row, .sim-sheet-data tbody tr, .cb-sheet-line', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.evaluate(id => window.cb.load(id), s.preset); },
+    states: [
+      { name: 'the series pair on the board', preset: 'series', pages: [1] },
+      { name: 'an empty board', preset: 'empty', pages: [1] },
+    ],
+  },
+  {
+    // 102 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '102', file: '102-moon-phases.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'a full Moon (preset full)', preset: 'full', pages: [1] },
+      { name: 'a solar eclipse (preset solar)', preset: 'solar', pages: [1] },
+    ],
+  },
+  {
+    // 114 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '114', file: '114-wave-explorer.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'a gentle wave (preset gentle)', preset: 'gentle', pages: [1] },
+      { name: 'a sound wave (preset sound)', preset: 'sound', pages: [1] },
+    ],
+  },
+  {
+    // 126 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '126', file: '126-density-buoyancy.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'an aluminium cube (preset alcube)', preset: 'alcube', pages: [1] },
+      { name: 'ice in salt water (preset icesalt)', preset: 'icesalt', pages: [1] },
+    ],
+  },
+  {
+    // 128 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '128', file: '128-solar-system-scale.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'the readable scale (preset readable)', preset: 'readable', pages: [1] },
+      { name: 'Neptune (preset neptune)', preset: 'neptune', pages: [1] },
+    ],
+  },
+  {
+    // 139 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '139', file: '139-states-of-matter.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'half melted (preset melting)', preset: 'melting', pages: [1] },
+      { name: 'the mystery substance (preset mystery)', preset: 'mystery', pages: [1] },
+    ],
+  },
+  {
+    // 140 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '140', file: '140-forces-and-motion.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'a push on a smooth floor (preset smooth)', preset: 'smooth', pages: [1] },
+      { name: 'push, then coast (preset coast)', preset: 'coast', pages: [1] },
+    ],
+  },
+  {
+    // 142 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '142', file: '142-seasons-and-tilt.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'the June solstice (preset jun)', preset: 'jun', pages: [1] },
+      { name: 'the Arctic Circle (preset arctic)', preset: 'arctic', pages: [1] },
+    ],
+  },
+  {
+    // 143 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '143', file: '143-atom-builder.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'a sodium ion (preset naion)', preset: 'naion', pages: [1] },
+      { name: 'carbon-14 (preset c14)', preset: 'c14', pages: [1] },
+    ],
+  },
+  {
+    // 144 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
+    n: '144', file: '144-energy-skate-ramp.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => { if (s.preset) await page.selectOption('#preset', s.preset); },
+    states: [
+      { name: 'the half-pipe (preset halfpipe)', preset: 'halfpipe', pages: [1] },
+      { name: 'on the Moon (preset moon)', preset: 'moon', pages: [1] },
+    ],
+  },
+  {
+    // 013 (AI-301): the "Spot the hazard" scene, two portrait Letter pages (the picture to circle on with twelve answer
+    // lines, then the numbered key), built by the Print button into #printSceneArea; nothing is stored.
+    n: '013', file: '013-lab-safety-contract-tracker.html', printBlock: true, areaId: 'printSceneArea', piece: '.scene-page', paper: LETTER,
+    buttons: [{ preview: 'scenePreviewBtn', print: 'scenePrintBtn', what: ' scene sheets', label: 'Preview pages' }],
+    wiring: [/PrintKit\.preview\(\{ area: els\.printSceneArea, trigger: e\.currentTarget, title: 'Spot the hazard', onPrint: function \(\) \{ window\.print\(\); \} \}\)/],
+    store: () => [],
+    states: [{ name: 'the scene and its key', pages: [2] }],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1558,7 +1792,9 @@ const isOff = (page, id) => page.evaluate(i => document.getElementById(i).disabl
 const statesFor = (tool, b) => tool.states.filter(s => !s.only || s.only === b.preview);
 
 /** What the open preview shows, beside the live sheet it was copied from. */
-const readPreview = (page, piece) => page.evaluate(piece => {
+/* The sheet's own area is #printArea unless a tool says `areaId` (013's is #printSceneArea). */
+let AREA = 'printArea';
+const readPreview = (page, piece) => page.evaluate(([piece, areaId]) => {
   const dialog = document.querySelector('dialog.pk-preview');
   const frame = dialog.querySelector('iframe');
   const d = frame.contentDocument;
@@ -1567,7 +1803,7 @@ const readPreview = (page, piece) => page.evaluate(piece => {
   body.style.transform = 'none';
   const pitch = body.getBoundingClientRect().width + 400;
   const pageOf = el => { const rs = el.getClientRects(); return rs.length ? Math.floor((rs[0].left + 0.5) / pitch) : -1; };
-  const live = document.getElementById('printArea');
+  const live = document.getElementById(areaId);
   const pieces = [...d.querySelectorAll(piece)].map(pageOf);
   const shots = c => { try { return c.width + 'x' + c.height + ':' + c.toDataURL().length + ':' + c.toDataURL().slice(-64); } catch (e) { return 'tainted'; } };
   const out = {
@@ -1587,32 +1823,33 @@ const readPreview = (page, piece) => page.evaluate(piece => {
   };
   body.style.transform = keep;
   return out;
-}, piece);
+}, [piece, AREA]);
 
 // `area` and `body` leave out which of several areas is showing: that is `rest`,
 // read by the tool's own function and compared on its own.
-const snapshot = (page, tool) => page.evaluate(rest => ({
+const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   rest: rest ? (0, eval)('(' + rest + ')')() : '',
-  area: document.getElementById('printArea').outerHTML.replace(/ ?\b(active|sheet-asked)\b/g, '').replace(/ class=""/g, ''),
+  area: document.getElementById(areaId).outerHTML.replace(/ ?\b(active|sheet-asked)\b/g, '').replace(/ class=""/g, ''),
   sheets: [...document.styleSheets].map(s => (s.ownerNode.tagName + ':' + (s.href || s.ownerNode.textContent.length) + ':' + s.media.mediaText + ':' + s.cssRules.length)).join('|'),
   html: [...document.documentElement.attributes].map(a => a.name + '=' + a.value).join('|'),
   body: document.body.className.replace(/ ?\bprint-(bulk|inventory)\b/g, '') + '|' + (document.body.getAttribute('style') || ''),
   kids: document.body.children.length,
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
-}), tool && tool.rest ? String(tool.rest) : null);
+}), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141 and 146 (PrintKit.preview)');
+console.log('the print preview on 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148 and 149 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();
 
 for (const tool of TOOLS) {
   const T = tool.n;
+  AREA = tool.areaId || 'printArea';
   // ---- the page itself -------------------------------------------------------
   const src = fs.readFileSync(path.join(SITE, 'Tools', tool.file), 'utf8');
   const buttons = tool.buttons || ONE;
   for (const b of buttons) {
-    const tag = (src.match(new RegExp(`<button type="button" class="(?:btn-)?secondary[^"]*" id="${b.preview}"[^>]*>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`)) || [])[1];
+    const tag = (src.match(new RegExp(`<button type="button" class="${tool.kit ? 'sim-btn' : '(?:btn-)?secondary'}[^"]*" id="${b.preview}"[^>]*>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`)) || [])[1];
     eq(tag, b.label || 'Preview pages', `${T}: a "${b.label || 'Preview pages'}" button, a real <button>, right before its print button`);
   }
   if (tool.wiring) {
@@ -1623,7 +1860,8 @@ for (const tool of TOOLS) {
   } else {
     ok(/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/.test(src), `${T}: it calls PrintKit.preview(), handing over the button and the tool's own print`);
   }
-  eq((src.match(/PrintKit\.preview\(/g) || []).length, tool.calls || 1, `${T}: PrintKit.preview() is called from ${tool.calls === 2 ? 'two places' : 'one place'}`);
+  if (tool.kit) eq((src.match(/PrintKit\.preview\(|SimKit\.mountPrint\(/g) || []).map(x => x.slice(0, 5)), ['SimKi'], `${T}: the sim kit's mountPrint wires the preview, once, and the page calls no PrintKit.preview() itself`);
+  else eq((src.match(/PrintKit\.preview\(/g) || []).length, tool.calls || 1, `${T}: PrintKit.preview() is called from ${tool.calls === 2 ? 'two places' : 'one place'}`);
   if (!tool.printBlock) ok(!/@media\s+print/.test(src), `${T}: and the page still has no print block of its own`);
 
   // ---- the count is the PDF's, in every state --------------------------------

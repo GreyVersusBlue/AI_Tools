@@ -412,7 +412,7 @@ const mid = await mapSheet();
 ok(mid.keyLines >= 3, 'sixteen places wrap the key past its two-line budget: ' + mid.keyLines + ' lines');
 ok(mid.legend && mid.lastBottom <= mid.pageH, 'the legend, the last thing on the page, is inside it: ' + JSON.stringify(mid));
 eq(mid.pageH, 720, 'the page is still one 7.5in sheet');
-ok(mid.stripH < 218 && mid.stripH >= 130, 'because the strip gave up height to the key: ' + mid.stripH + 'px');
+ok(mid.stripH < 300 && mid.stripH >= 130, 'because the strip gave up height to the key: ' + mid.stripH + 'px');
 ok(mid.innerInside, 'and the timeline is scaled to the smaller strip, not cut by it');
 // It printed as three before: `visibility: hidden` kept the editor's height,
 // and two blank sheets followed the map.

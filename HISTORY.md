@@ -9,6 +9,1244 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-328 (selector line code): two suites the pre-landing sweep found red fixed, tests only (MASTER-LIST ML-85, 2026-12-13, no CACHE_VERSION change: no precached file changed; no decision numbers)
+
+- **062 `smoke-skills.mjs`**, "all 28 drawings and cards hold", red at all four sizes since AI-319 (d23f4134). The page was fine:
+  the Present view's `#presentExitBtn` is `hidden` (display:none) outside Present view, so the suite's `.display-card button`
+  measure got a 0x0 box at the page's corner and called it a part leaving the card. Measured at 1280x720 and 1920x1080: off,
+  that button is the only part outside; in Present view it shows and sits inside the card. The measure now keeps only parts
+  that `checkVisibility()` and have an area (not the id). A visible button planted 2000 px left still fails all four sizes.
+- **049 `smoke-rotation.mjs`**, "the clock adds no storage key": `btmg_legacy_moved_v1` is AI-303/AI-309's intended one-time
+  legacy-move flag (registry line, set at load whenever menus exist). The exact expected list now includes it; a planted
+  `btmg_planted_v1` still fails.
+- Both suites and 062/049's other suites green in default fonts and the CI-like font config. Not done: no page changed, so
+  no 360 px or text-in-container sweep was added (the 062 suite already checks 360 px sideways scroll).
+
+## AI-327 (selector line code): every sim's stage ends on screen at 1024x768 and 1280x720, in both fonts (the AI-316 verifier's regression, MASTER-LIST ML-85, 2026-12-13, `CACHE_VERSION` v868, one above local main's v867; no decision numbers)
+
+**Where it stood, confirmed before building.** Measured on local main (51ee0cb5), stage bottom against the window,
+every page with a `sim-app`: at 1024x768 095 796, 102 786, 104 780, 106 786, 127 806 (the verifier's numbers, to the
+pixel); and more than the verifier listed. At 1280x720 095 776, 102 738, 104 732, 106 738 and 126 743 already ran
+off before AI-316 (their CSS guesses the header in rem and leaves out the caption's real height); under DejaVu Sans
+114 and 128 (802 at 1024), 127 (746 at 1280) and 143 (731 at 1280, the verifier's 11 px) too, and 104 scrolled
+sideways by 2 px at every width (a readout sentence, "This cell shows 9 of the parts.", 342 px in a 320 px column).
+The verifier's DejaVu+Liberation conf measured the same as DejaVu alone. The empty AI-315 heading was there, above
+AI-324.
+
+**What changed.** `SimKit.mountStage` now fits the stage (`fitStage`, with the pure `SimKit.fitWidth`): when the
+stage's bottom is past the window's it sets the stage's `max-width` to what puts it on screen, the picture keeping its
+aspect and anything under it (a caption, a time bar) its height, never under 480 px; again on resize, fullscreen, font
+load, and when the stage or the body changes size (095's caption is a different length at every step). `max-width`,
+so each page's own width rule still decides everything short of that. Two things it leaves out of the height, each
+because a suite holds the picture's size with it showing: a `.sim-plot` hidden when the stage was mounted (144's
+energy plot, turned on by the teacher, which the room scrolls to; 114's plot, shown from the start, is held), and a
+share link's `.share-note` above the stage (146's 24 px stage text with the note). `fit: false` opts out; no page
+does. 104's readout values wrap on their own line. 143's preset menu is capped at 20rem, so its toolbar stays one row
+at 1280x720 in DejaVu and the stage keeps 782 px (the fit alone made it fit at 766, 28 px text at 23.8, which 143's
+own suite fails); the menu resets to "Choose…" after a pick, so no name is ever shown cut.
+
+**Measured after** (stage width at 1024x768 / 1280x720, default fonts): 095 656/542, 102 827/755, 104 728/656, 106
+827/755, 126 782/748, 127 749/734; the kit's own sims unchanged (782/782, 141/143/146 end at 768/766 at 1024). In
+DejaVu every page ends at or above 768 and 720; 143 at 1280 is 782 wide.
+
+**Tests.** `npm run test:sims-fit` (new, `Tools/sim-kit/test/smoke-sims-fit.mjs`, port 9510): every page with a
+`sim-app`, found by reading `Tools/`, at 1024x768 and 1280x720 ends on screen and does not scroll sideways, nor at
+1920x1080 or 360 wide; 095 stepped through its cycle stays on screen; 095, 127 and 143 in fullscreen at 1024x768;
+the kit's sims as wide at 1024 as at 1280. On local main's code it fails 11 times in default fonts and 16 in DejaVu;
+now 213/213 in both. `sim-kit.test.mjs` has five `fitWidth` cases and three mutants. The 38 suites that open a sim
+page or the kit (handoffs included) pass in both fonts, preview-adopters and axe for 095, 104, 127, 143.
+
+**Cost, not hidden.** The pages with a caption under the picture are smaller at 1280x720 than before (095 626 -> 542
+px wide, its smallest stage text 12.5 -> 10.8 px; 102 and 106 782 -> 755; 104 674 -> 656; 126 782 -> 748): they
+were running past the bottom, and now the caption is on screen. BACKLOG's "stage text under 24 px" line has the new
+figures. **Not done:** 127's "Not to scale" line sits outside its SVG's box as before (the verifier's measure counted it
+before and after; not looked into). Fullscreen was checked at 1024x768 only. 360 px wide: no sideways scroll, but a
+phone scrolls down to the stage, as before. Nothing printed.
+
+**HISTORY.** The empty "AI-315 … v860, one above local main's v859" heading AI-316's merge left above the AI-324 entry
+is deleted; the real AI-315 entry (v858) is untouched.
+
+## AI-325 (selector line code): 116's full-screen map never shrinks because of the notes; the controls are one row at 1024 (the AI-322 verifier's FAIL, MASTER-LIST ML-85, 2026-12-13, `CACHE_VERSION` v867, built as v866 and moved above AI-316's v866 at the merge; no decision numbers)
+
+**Where it stood, confirmed before fixing.** AI-322 drew the notes (crossings with no clear place for their tags) *inside the
+SVG*, under the map, and `fitLabels()` listed and refitted in rounds (up to 60), so each listed crossing made the drawing taller,
+the map smaller, more crossings crowded and more were listed. Replaying the verifier's games on local main: Africa 10° at
+1280 x 720 with 52 shots went from 440x445 off stage to 186x189 on stage (19 lines listed), and to **24x25 px** at 1024 x 768
+(22 lines). At 1024 x 768 the controls above a wide map took two rows ("Exit full screen" alone on the second).
+
+**What changed.** The notes are HTML, a focusable, labelled region (`#cbNotes`, `role="region"`, `tabindex="0"`) that scrolls inside
+itself; nothing in it is part of the drawing, so it cannot change the map. Off stage it sits under the map and shows only when
+something is listed. On stage its space is part of the layout before any shot is placed: a strip of two 24 px lines under the map,
+or the free foot of the left column on a tall map (the side layout); with nothing listed it says "none". `fitLabels()` now sizes
+the map once and places the tags once; a crossing with no clear place is listed and the map stays as it is. Two more things moved
+the map in mid-game and were fixed with it: the tally's counts keep the width "99 shots, 99 hits" takes (measured on the page,
+not guessed), so a growing count no longer wraps the tally onto a second line at 1280 x 720 with four teams; and the side axis
+labels stand 14 units off the frame on stage (they were 10, inside the 11-unit radius of a marker on the map's edge, so "40° S"
+sat on the dot at 40° S, 110° E). At 1024 x 768 the control row fits one line under both fonts: tighter button and menu padding,
+a narrower coordinate box (measured: "30° N, 120° W" still fits it in both fonts), a team name cut short in its menu, and the Show menu's words shortened to
+"all teams" / "team 1".
+
+**The cost, measured.** The strip is there whether or not anything is listed, so a wide map on stage is smaller than AI-322 made
+it: North America at 1024 x 768 with four teams 915x511 to 869x485, Europe at 1280 x 720 1065x578 to 932x506. Every map at every
+size is still at least its off-stage size (the suites hold it). The empty-board fill of the map's own box is 62-83% by the
+verifier's measure (16 of 21 map-and-size pairs at 70% or more; AI-322 had 18 of 21).
+
+**Tests.** `smoke-coord-battleship-games.mjs` now plays 8 to 52 shots and holds, on stage, that the map is never smaller than off
+stage and is exactly its size with no shots on the board (same map, grid, screen and teams), that no axis label covers a marker,
+and that the notes box is on the screen, clear of the map, 24 px, its text inside it, focusable, labelled and scrolling; and on an
+empty board that the controls above a map are one row at all three sizes. 1785 checks pass under both fonts; against the AI-322
+page it fails 100 ways (63 no notes box, 17 map shrank, 11 axis label on a marker, 5 controls on two rows, 4 smaller than off
+stage). The smoke suite's 360 px check now also loads a crowded board and holds no sideways scroll with the notes, off and on
+stage. The verifier's own part-B script, adapted to read the notes box, ran 140 games (7 maps, 4 sizes, 8-52 shots) under each
+font: 0 failures, at most 5 crossings listed in a game.
+
+**Not done, and not verified.** No projector was used; everything is headless Chromium at 1024/1280/1366/1920 wide. Off stage the
+side labels are still 7 units from the frame, so a marker on the map's edge can touch its label there (not checked off stage).
+## AI-316 sims at 1024x768, the kit's copy keeps a halo, 144's fullscreen plot, 143's tile numbers (selector line code, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v866, built as v855 and moved above main's v860, then v865, at the merges; no decision numbers)
+
+**Where it stood, measured before building** (every sim's stage text as drawn, both fonts): at 1024x768 the stage sat beside
+the 320 px column at 650 px wide, so 28 px stage text drew at 20.2 px (140, 141, 142, 144, 146, 149 at 18.5; 148 had its own
+fix). The kit's `styledClone` dropped `paint-order`: in every sim with haloed text (095, 102, 114, 126, 127, 142, 143, 145, 148,
+149) every haloed text lost it in a snapshot and on the observation sheet (148 put it back on its sheet only). 144 in fullscreen
+with the plot: 70 px of graph at 1280x720. 143's tile numbers 10.4 px, masses 9.1 px. **What differed from the item:** "24 px at
+1280x720 as well" holds only for the sims built under the 24 px rule; nine older ones are under it at 1280 too (below).
+
+**What changed.** `sim-kit.css`: below 1100 px wide the column goes under the stage, which is as wide as the height leaves
+(16rem for header and toolbar), never under 780 px (28 px draws at 24.3) and never wider than the window, in fullscreen too
+(the column's top shows under it). A page that sizes its own stage keeps its rule (095 and 104 have a caption). **139 opts out** (821-1099 px keeps the
+column beside the stage): its lesson suite holds every readout on screen at 1024x768 (AI-278), which a column under the
+stage breaks, so its 28 px text stays 20.2 px at 1024x768. Under the stage, a predict question would open below the window, so
+`SimKit.predict` now scrolls an opened question into view (`block: 'nearest'`, only when it is off screen; 149's lesson suite
+caught it). 149's column keeps its 64 px clear of the "Aa" button from 821 px, beside the stage or under it. 149's own column
+rule now starts at 1100 px. `sim-kit.js`: `paint-order` is one of the copied properties (checked on all ten sims: 0 of N kept
+before, N of N after; 148's three lines that put it back on its sheet are deleted, AI-315 having landed); `SimKit.plot` has `legendRows` (one legend line a series; default unchanged). 144: fullscreen with the
+plot from 1100 px wide is a grid, the picture left (800 px at 1280x720, words 24.9 px), the plot at 560x420 with `legendRows`
+top right (164 px of graph), the controls under it, scrolling; the stage box is `display: contents` there. 143: tile number
+and mass 19 logical px (16.5 px drawn); **the mass on a tile is to one decimal place** (the only width that fits; the gap, the
+readouts and each tile's accessible name keep the full value; Sonnet checked all 36 roundings, no problems); Mg's tail made room
+for. 145: axis numbers 28 logical (24.3 px), the quantity axis's 0 and 100 anchored to stay off the price axis and the edge.
+
+**Assertions changed on purpose.** 143: tiles show `mass.toFixed(1)`, the small-print floors are 16 px (were 10 and 9), and two
+tiles' texts are no longer compared by font box (the box is taller than the 63 px tile; each tile's ink is held inside its
+tile, as before). 145: every stage text 24 px at every size (ticks had a 16 px floor). 144: the picture's words 24 px at
+1024x768 fullscreen too (was exempt), and from 1100 px the plot beside the picture with 150 px of graph. sim-kit smoke: the
+1024 and 1099 layout and a halo kept by class and by attribute.
+
+**Not done.** The older sims' text is under 24 px at 1280x720 and now at 1024 the same: 139 17.3, 095 12.5, 102 15.6, 103 9.8,
+104 14.9, 106 15.6, 114 14.9, 126 17.3, 127 17.1 (BACKLOG 139 lists them; each picture needs laying out again). 144 at
+1024x768 fullscreen keeps the plot under the picture (70 px of graph). Nothing printed on paper; the snapshot PNGs were not looked at by eye, only their copies' computed paint-order.
+
+## AI-324 (selector line code): 134 childcare is a real net cost — pay restored, the Child Tax Credit shown (AI-318 verifier finding, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v865, built as v864 and moved above AI-322's v864 at the merge; no decision numbers)
+
+**Where it stood, confirmed before building.** AI-318 (not yet on origin/main, so no class was ever saved on its figures) had added $350 a month of childcare per school-age child *and* raised every household with children by at least that much (`before` held the old pay): nursing +400 for 350 of childcare, teacher +900 for 700, electrician +1,000 for 700, tester/cook/bus/farm +400 for 350. So children left those households $50 to $300 a month *better* off, the opposite lesson, and nothing a student saw explained the raise.
+
+**What changed.** Take-home pay is the spec's again for every household (the `before` field is gone; `archetype(id, 1)` and today's share one `net`). The help is now a real, labelled mechanism: the federal **Child Tax Credit**, about $2,200 a year per child under 17 (2026), shown as **$183 a month** (2,200 / 12, rounded down) on its own card line, in a "Pay + credit" record column, in the ledger's Pay, and in a Credit column of the key; `EcsData.CHILD_CREDIT` carries the note (paid at tax time, as a smaller bill or a bigger refund; not part of a paycheck, so a week without pay is still a quarter of pay only). `EcsEngine.income()` is pay plus credit and is what the ledger row adds. Net, a child costs $350 − $183 = **$167 a month** (the engine test pins that every household with children is left exactly 167 a child less than without childcare). The card says what childcare still costs after the credit; the debrief on today's figures asks a seventh question naming both figures and what a family can do when savings run out (it replaces the long note there, which would not fit one page: seven questions at 0.25 in lines, 921 px default / 942 px DejaVu of the page); the price sheet says what to do when savings run out (write the minus and keep playing); the helper says "Savings ran out: short by $N". Old saved classes keep their note and "Use today's figures" button (wording now: no childcare and no Child Tax Credit; the pay is the same).
+
+**The cost of honesty: some draws now run savings out.** No lever was tuned. Of the 43,680 ordered draws, the number where a household with children runs out of savings whichever way it chooses the coverage plan (no wants): nursing 1,405, teacher 7,457, electrician 8,694, cook 535, farm 4,989, tester 0, bus driver 0; 23,080 of 524,160 across all twelve, against 0 with AI-318's raise and 0 on the old figures. That is roughly one household in a class of 24, which is what the sim should show about childcare and what the new debrief question discusses; `ecs-engine.test.mjs` pins the counts (`SHORT`) so a figure change that moves them is seen. Households without children still survive every draw and reach their goal with a $25 want a month; every household reaches its goal on its best draw (the teacher and the electrician, $106 left a month, only with good cards). The 70–95% share rule is now on fixed costs *before* childcare.
+
+**Layout.** Two cards still share a printed page: a card with children (`.ecs-kids`) sets its cost table and its two notes a little closer on paper (12 pages for 24 households in both fonts; before the tightening it was 24). On screen the longer Fixed label once split "$3,900" across two lines; amounts are now `nowrap` and `smoke-economy.mjs` asserts every amount on the cards is one line at 1280x720, 1920x1080 and 1024x768 (it fails on the unfixed page, 18 failures). Wording and figures checked by a second model (the credit's 2026 amount, the refundable cap for these incomes, the arithmetic); its fixes are in. Suites: `test:economy-sim` 825, `smoke-economy.mjs` 397 in both fonts (with the 360 px check), `smoke-preview-adopters.mjs --only 134` 427 in both fonts. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-324/` (`before-*`/`after-*`: card, key, ledger, debrief, prices at 1920x1080 and 1280x720). Not verified: nothing printed on paper; the credit figure was not checked against an IRS publication in this session.
+## AI-322 (selector line code): 116's shot tags never land on anything, its map fills the stage; 117's printed frame even on paper; 054's wrong way on a street is a fact (the AI-313 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v864, built as v861 and moved above main's v863; no decision numbers)
+
+**116 Coordinates Battleship, confirmed before fixing.** `placeTags()`'s last resort ("nowhere clear: the short form beside the
+crossing") put tags down with no check, so busy games had "1H" on "2 miss", tags on "40° E" and outside the frame (the verifier:
+7 of 21 games). A new suite, `smoke-coord-battleship-games.mjs` (`npm run test:coord-battleship-games`, port 9495), plays seeded
+games (every map, the steps in turn, 2-4 teams, 10-40 shots walking round a few crossings, three games per map and size, 63 a
+run) at 1920 x 1080, 1280 x 720 and 1024 x 768, off and on stage; against the old page it fails 40 ways (touching text, tags
+outside the map, leader lines through tags, the map at 24-60% of its room).
+- **Tags.** More places are tried (seven distances, a leader line that must cross no other tag or marker, the short forms on
+  one line as a last shape), and a crossing that still has no clear place is **listed in notes under the map** ("Shots at
+  crossings too crowded to label:", then "40° N, 30° E: 1 hit, 2 miss"), drawn in the SVG at the labels' size, in the number of
+  columns that leaves the drawing largest. The board is fitted again after each listing, so every tag left on the map has its
+  place. The legend names both (wording Sonnet-checked).
+- **Fill.** On stage a tall map (South America, Africa, Oceania) gets the controls in a left column that takes whatever width
+  the map leaves; label gaps are smaller; team cards are one line; the "Coordinate called" label is visually hidden on stage
+  (the box's example shows the form; the label stays for screen readers), so the control row is one line at 1280 and its buttons
+  never wrap their words. The layout order is: all four label sides, top then side, then dropping the right column, the bottom
+  row, both, taking the first that gives the map 70% of the room the controls leave (and is no smaller than off stage), else the
+  largest. Measured (frame / map box, system font): 1920 72-80% on every map; 1280 x 720 67% (Asia) to 79%; 1024 x 768 68%
+  (World) to 78%. The 70% target is missed on those two: the map's shape and a 24 px label row are what is left. The suite asks
+  60%. The fit loop now settles (after three passes the box only grows and the notes keep their column count).
+- **Not covered:** more crowded crossings than a screen holds at 24 px (the notes then come out a little under 24 px rather
+  than off screen); 1366 x 768 and resizing while on stage were not run.
+
+**117 Map Scale & Distance.** Rasterising the verifier's PDFs at 300 dpi (pdf.js in the suite) confirmed it: Africa's right
+frame edge carried 0.74 px of ink against 2.5-2.8 on the others; Europe 1.76 against ~3. AI-313's half-stroke inset was right in
+geometry and still clipped where Chromium snapped the SVG's box. The viewBox now has a 6-unit margin all round; every edge is 2-5
+px of black at 300 dpi on all six sheets in both fonts, and `smoke-map-scale.mjs` draws five PDFs and checks the ink. No sheet
+printed on paper.
+
+**054 opinion hints.** "the wrong way on Main Street", "on Tuesday night", "on the way home" were hinted as opinions: after
+"on/about/over/with" anything but a road word counted as a topic. A wrong way is now a fact when what follows names a place, a
+time or a trip, after at most a determiner and three capitalised, numbered or ordinal words (a separate case-sensitive rule,
+since a capital is what marks "Main Street"). `claims.test.mjs`'s table is 31 factual and 20 judgment sentences (18 fail on the
+old rule; "wrong road on taxes" still hinted, "best record in the league" still not), 31 mutants. Sentences Sonnet-checked.
+
+## AI-323 (selector line code): HISTORY headings and the 027 paging rule corrected; 148's sheet label clear of the arrowhead at 0° (ML-85 verifier findings, 2026-12-12, `CACHE_VERSION` v863, one above local main's v862 (built as v861); no decision numbers)
+
+**HISTORY.** Headings AI-310..AI-321 checked against the `CACHE_VERSION` at each merge commit (`git show <merge>:sw.js`): AI-310 v852, AI-311 v854, AI-312 v853, AI-313 v855, AI-319 v856, AI-314 v857, AI-315 v858, AI-317 v859, AI-321 v860. Two were wrong, both rewritten by AI-321's merge to "v860, one above local main's v859": AI-315 is now "v858, built as v856 and moved above AI-314's v857" and AI-319 "v856, one above local main's v855". No duplicates. The AI-312 entry's paging rule, which held only in the default fonts, is rewritten per font (default fonts and DejaVu Sans, each size, from the AI-314 verifier's matrix); the AI-314 entry now says PageDown turns the stage page while a scrolling circle card has focus, and the arrows and End scroll it (the one place the card's scrolling is not what a teacher might expect; not changed, since `Stage`'s hotkey is the board's paging key).
+
+**148.** On the sheet's picture with the ray at 0° (straight down), under DejaVu, "n = 1.52" went just outside the slab beside the ray and touched the refracted ray's arrowhead (bounding boxes 0.0 units apart, the ray itself 5.8 from the text) while sitting 10 units from "refraction 0.0°"; the label's placement kept clear of ray and normal samples but not of the arrowhead drawn at the middle of each ray over 70 px. `slabRayObstacles()` now also samples the arrowhead's three edges (every 2 px), so every tier of the search, and the outside-the-slab spot on paper, keeps 6 px clear of it: the label now sits 11.4 units from the arrowhead and 23.8 from "refraction 0.0°". `smoke-rb-lesson.mjs`'s sheet sweep (3 screens x glass, water, n = 2.50 x ray -70..70, which includes 0°) now also holds the label 6 or more units from every arrowhead and every other angle label; it fails on the old page (0.0 units from an arrowhead at 0° on all three screens and materials) and passes in both fonts (104). Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-323/` (`before-dejavu-0.png`, `after-dejavu-0.png`). Not verified: nothing printed on paper.
+
+## AI-320 (selector line code): GHS01 redrawn as the official exploding bomb; 022's schedule never breaks inside a word (the AI-311 verifier's notes, MASTER-LIST ML-85, 2026-12-12, v862, built as v856 and moved above AI-315/319/321's v860 and AI-318's v861 at the merges)
+
+**GHS01 (`_shared/safety-symbols.js`, the `ghs01` path only).** Confirmed before changing: it was still a cartoon bomb (a ball at
+lower left with a fuse neck, a starburst at the fuse tip, two shards). The official UNECE GHS01 artwork (looked at as rendered from
+Wikimedia's `GHS-pictogram-explos.svg`, the UNECE file) is a small black bomb a little left of and above the diamond's centre,
+cracked along a zigzag with its upper right broken open; long thin wedge-shaped rays fan out from the break, the longest up and to
+the right, a spread to the right reaching nearly to the border, a shorter fan to the left and lower left; about a dozen small
+irregular fragments fly among the rays. **What was matched:** that composition, measured off a 2x render of the original (the
+bomb's centre and radius, each ray's start, end and end width, each fragment's place and size), scaled 1.15 about the centre so the
+thin rays survive at label sizes. The outlines are drawn here, not copied: the bomb is two arcs and a zigzag, each ray a four-point
+wedge, each fragment one jagged nine-point outline turned and jittered. A second model (Sonnet) compared the render with the
+original at 440, 96 and 48 px: it reads as GHS01, not a cartoon bomb; its two notes (fragments too large and regular, left fan too
+sparse) were fixed (smaller jagged fragments, three more left rays) and the render looked at again. The diamond, the key, name,
+`short` and `meaning` are unchanged, so every saved label and 074's sets are as they were. Not verified: anyone who uses the real
+pictogram looking at it; how it prints on paper.
+
+**022 Lab Group & Role Randomizer, the schedule.** Confirmed: under DejaVu at 1024 and 1280 the six-day schedule broke words inside
+themselves ("Record|er", "Materi|als Manag|er", "Reporter/P|resenter") because its cells had `overflow-wrap: anywhere`, which lets a
+table squeeze its columns below a word's width. Now a cell breaks only at a space, a hyphen, or after a slash (each `/` in a name or
+role is followed by a `<wbr>`, built as text nodes), with `overflow-wrap: break-word` as the last resort for one word wider than a
+whole line. A table whose words then do not fit its box is measured (`fitSchedule()`, after each build and on resize) and that
+group is **stacked**: one card per student, the name on top and the days flowing under it as many to a row as fit (two at 1024,
+one at 360); the stacked rules are screen-only, so paper always gets the table. Measured (DejaVu, 12 names in 3 groups, 6 days):
+360 and 1024 stacked, 1280 and 1920 tables (699 px in a 699 px box); no sideways scroll at 360/1024/1280/1920 shuffled or with the
+schedule shown. `smoke-lab-polish.mjs`'s 022 block now covers all four widths and asserts that every word of the schedule (hyphen
+and slash pieces counted separately) sits on one line and inside its own cell, that no group's table scrolls in its box, that 1920
+is a table, and that the printed schedule is a table within a 720 px page. Deliberate change: at 360 the day label now comes from
+the stacked rule (`.stacked`), not the old `max-width: 720px` query, which is gone. Not verified: a printed schedule on paper.
+
+## AI-318 134 childcare cost and 046 Silk Road close-up starter (selector line code, Devon's ML-85 decisions of 2026-12-12 via the Operator, `CACHE_VERSION` v861, built as v855; no decision numbers)
+
+**Where it stood, confirmed before building.** 134 had six fixed-cost lines and no childcare: households with children
+(nursing assistant, teacher, electrician, software tester, cook, bus driver, farm manager) paid nothing for it. 046's
+`silk-road` preset is north 76, south 24, so the route (33-40° N) sits in the map's bottom third; nothing else offered
+a closer crop.
+
+**134.** A seventh fixed cost, **Childcare**: before- and after-school care for each school-age child, $350 a month a
+child averaged over 12 months, summer camp not included (so the teacher's day-camp goal still makes sense); none for a
+household without children (its line reads $0). Adding it alone would have pushed several households past their pay, so
+each household with children takes home more (`before` keeps the old pay): nursing 2,600 -> 3,000, teacher 3,400 -> 4,300,
+electrician 3,900 -> 4,900, tester 4,200 -> 4,600, cook 2,300 -> 2,700, bus driver 2,900 -> 3,300, farm 3,000 -> 3,400.
+The teacher and the electrician rose by more than their $700, because a week without pay is a quarter of pay: at +700
+the electrician could not cover month 1 of the worst draw, and at +900 its low point was $0. Every household in both
+sets still survives all 87,360 draws and reaches its goal (`ecs-engine.test.mjs` prints both sets' worst draws). The
+one-line note (`EcsData.CHILDCARE.note`) is on the debrief, the ledger and the key; a card with children says what its
+childcare is. **Old saved classes:** a stored setup with no `figures` field is a class saved before this, and keeps the
+old numbers (`EcsData.archetype(id, 1)`: no childcare line, the old pay), so cards already printed and the key still
+agree; the page says so above the tabs with a "Use today's figures" button (confirm, then reprint). A new class stores
+`figures: 2`. A share link carries `figures`; a link from an old class keeps them, a link without the field is today's.
+No key or share param changed (`ecs_settings_v1` gets one field). The printed debrief needed room for the note: its
+answer lines are 0.28 in (were 0.32) and the questions 0.7 em apart (were 1.1), one page in both fonts (DejaVu 929 px
+of 960). The engine test pins the old spec pay and the bus driver's worked example on the old figures, unchanged (a
+deliberate move of those pins to `archetype(id, 1)`); its pay range rule is now 1,400 to 4,900 and childcare may be 0.
+Figures and wording checked by a second model (Sonnet): $350 defensible (its range $250-500); the pay plausible; its
+wording fixes applied ("before- and after-school", "summer camp is not in it", "Childcare is in Fixed").
+
+**046.** A new preset **`silk-road-route`, "Silk Road (route close-up)"**, north 63, south 10, west 26, east 119 (16:9,
+the route centred both ways), and a starter of the same name after "Silk Road". `silk-road` and the "Silk Road" starter
+are unchanged (a saved project's labels are placed in its preset's units). **What differs from Devon's brief, and why:**
+the north edge is 63, not 60, and the cities are **labels**, not numbered markers. The on-screen key of the old starter
+(seven numbered rows and the route) is 260 px tall; at 1280x720 the map is 446 px tall, and with the route centred
+there is under 200 px above or below it, so no corner holds that key clear of the route (measured; it would need a north
+edge near 69). On the close-up the cities are far enough apart to name, so the key is one row, opened in the top-right
+corner (new starter field `keyCorner`, placed from the preview's own width), over Siberia. Chang'an's name needs the
+crop to reach 119° E, which with the route centred and 16:9 puts the north edge at 63. Merv and Samarkand touch at
+1280x720, so the starter runs the page's own Tidy on its labels (new field `tidy`). The note says how it differs. The
+sample card's "Three finished maps" is now "Finished maps (three labelled maps and five from history)".
+`smoke-starters-layout` covers it at three sizes in both fonts on screen and on paper, plus new checks that no line runs
+under the key and the close-up's route sits in the middle third; `smoke-starters` checks its preset, key corner, note and
+a 360 px page with no sideways scroll; `starters.test` holds both presets' bounds and six new mutants.
+
+**Not verified:** nothing printed on paper; the close-up built in one window and then viewed in a much smaller one may
+crowd Merv and Samarkand (Tidy runs at build time, as the Label Sets panel's does); the shared print-preview sweep still
+seeds 134 without `figures`, so it exercises the old figures.
+
+## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v858, built as v856 and moved above AI-314's v857; no decision numbers)
+
+**Where it stood, confirmed before building.** 135: in fullscreen before Reveal every row drew at the revealed cap (40 px at
+1280x720, `fitStage` capped at 5.6% of the height) and ended 285-343 px down a 720 px screen; the suite measured only revealed
+rows. 148: the sheet's picture is a copy of the stage, and at 1024x768 the stage draws its text at 33.4 logical px (`--rb-fs`), so
+in DejaVu the slab's "n = 1.52" was 157 units wide in a 300-unit slab and met the refracted ray (0.004 line heights apart on the
+stage; visible on the printed sheet). The label dodged only the ray box. 082: MLA interviews print "Personal interview." or
+"Interview by Sam Lee.".
+
+**What changed.** 135: before Reveal the cap is 8% of the height and 5% of the width (57 px at 1280x720, 86 at 1920x1080, 51 at
+1024x768); the binary search still shrinks a long row to fit, and Reveal goes back to the old cap. Every row before Reveal now ends
+470-636 px down at 1280x720 (544-627 in DejaVu; 53-57 px text), 704-1016 of 1080 at 1920x1080. 148: the slab's label looks for a spot inside the slab clear of the rays, the normals and
+the box, sliding along it and up or down, then clear of the rays and the box, then the box alone (the old rule, including the
+raise above the box). On paper only (`PAPER`, set while the kit copies the picture) the text is the base 28 px whatever the
+screen, and a label that no inside spot keeps clear of the rays and normals goes just above or below the slab, clear of
+everything and inside the picture; the stage is drawn again as it was. `beforeprint` keeps a sheet already built when the stage
+has no layout (a script's `page.pdf()` fires it in print media, where the text cannot be measured; a real Ctrl+P fires it before
+the switch). 082: kept, with a one-line note under the interview form naming the other form.
+
+**Decision (the Operator's rule for conflicting sources).** The MLA Style Center's interview posts (2017, 2019) write
+"Interview. Conducted by Christine Stevens, 24-25 May 2016." and "Oral interview. By Rachel Green." and say they are eighth
+edition; Purdue OWL (no edition stated) writes "Personal interview."; no ninth-edition example was found (style.mla.org's
+interview pages at the obvious addresses 404). So no golden moved; the note says "MLA: some guides, among them MLA Style Center
+posts written for the eighth edition, write “Interview. Conducted by Sam Lee, 3 Sept. 2024.” …". A second model (Sonnet)
+checked the note: form and date style correct; it asked that the claim be scoped to the eighth-edition posts, which it now is.
+Change the entry only with the ninth-edition handbook open.
+
+**Tests.** `smoke-clues` checks all 40 rows before Reveal in fullscreen at three screens: 24 px or more, inside the stage, no
+overlap, no scroll, reaching 60% of the height, no smaller than after Reveal. `smoke-rb-lesson` builds the slab's sheet from
+three screens for every ray angle from -70 to 70 in glass, water and n = 2.50 and checks the label is 4 units or more from every
+ray, inside the picture, at 28 px, with the stage's label unchanged afterwards. `smoke-cite-page` checks the interview note shows
+on the interview only. **Not verified:** nothing printed on paper; the sweep was not run against the old page (the old measure,
+0.004 line heights at 1024x768 DejaVu, is the evidence); the label beside the slab on paper may touch a normal in a few states
+(the sweep counts them and asserts only the rays).
+
+## AI-321 (selector line code): 004 and 021 phones keep a lasting "Not done" line when the board refuses a press (AI-319 verifier note, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
+
+The board sends the refusal and its fresh state back to back, so a phone's "Waiting for step N" line cleared at once and
+004 and 021 said nothing lasting (the generic page, 010 and 087 already did). The fix is in the shared helper, so the five
+phones act alike: `Remote.follow({ onNotice })` now remembers a refusal, `notice()` returns the one sentence (`REFUSED_TEXT`)
+for 4 s or until the next `stamp()` (the next press), and calls `onNotice` when it appears and when it goes. 004's
+`#mirrorNote` and 021's `#remoteNote` are a second line under the waiting line, "Not done. The board had changed since you
+looked...", so the waiting line's own tests are unchanged. Normal in-order use shows nothing. Tests: each phone's pairing
+suite holds the board's state back, makes a refused press, lets the state go and reads the note 600 ms and 2 s later, then
+sees it go by itself; both also check the phone does not scroll sideways at 360 px with the note showing (both fonts);
+`remote.test.mjs` +3 assertions. Not changed: 010, 087 and the generic page (already lasting). Not built: a press-clears
+check in the browser (the unit test covers it).
+
+## AI-314 027 board: the last silent scroll, and AI-312's HISTORY lines corrected (selector line code, AI-312 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v857, built as v855 and moved above AI-313's v855 and AI-319's v856 at the merges; no decision numbers)
+
+**Where it stood, confirmed before building.** The verifier's matrix (kept in the scratch folder, `mine.mjs`) and a one-circle probe
+on main's page: a circle with more members than a screen holds at 24 px (20 members with 38-letter names and long custom roles, own
+pace) scrolled the whole stage with no note: 1053 px in 768 in the default fonts, 1744 in 768 in DejaVu, and in DejaVu the clock's
+bottom edge at 892 px (cut off). `fitBoard()` had nothing to try after one circle a page, and fell back to the cards and the
+stage's scroll, as its own comment admitted. At three circles of twelve the same: three pages, each one scrolling, the note "page 1 of 3" saying nothing about it.
+
+**What changed.** When nothing fits, not even one circle alone, `fitBoard()` now picks one circle a page (a single circle for one)
+with `scroll: true`; `holdCard()` measures how much the stage overflows and limits that card's height by exactly that, so the card
+scrolls inside itself (`overflow-y: auto`, `tabindex="0"`, `role="region"`, labelled "Group 1, scrolls") and the stage does not:
+the clock, the buttons, the words and the key hint stay on screen, and nothing is smaller than 24 px (no row was shrunk; the card is
+only given a height). The one-line note says it: "Too many to fit on one screen: scroll the circle for the rest." for one circle,
+"...: page 2 of 3. Scroll the circle for the rest." for several; the Previous/Next buttons are hidden when there is one page. A
+phone (under 1000 px wide), and six or more circles are unchanged (the cards and the stage's scroll, as before). This is the only code
+change; no storage key, share link or registry row was touched.
+
+**What was measured.** The AI-312 verifier's checker with one rule changed (text inside a `.b-scrolls` card is clipped on purpose;
+the card's own box is still held to the screen and to the other parts): 30- and 38-letter names, default and long roles, 1 to 5
+circles of 4 to 6, together and own pace, names on and off, every page, 1024x768 (both fonts), 1280x720 and 1920x1080 (both
+fonts): 1807 rows (302 + 389 at 1024x768, 284 + 332 at 1280x720, 246 + 254 at 1920x1080, default fonts + DejaVu), 0 failing cases; no row scrolls silently, the clock is on screen in every row. `smoke-board.mjs`
+gets the case (`npm run test:nsc-board`): one circle of 20 and three of 12 members, 38-letter names, long roles, own pace, at
+1024x768, plus one, three and five circles of six: the stage never scrolls, clock, card and key hint are on screen, text 24 px or more, the note is one line and
+names the scroll when the card scrolls, the card can be focused, every name is in some page, and the timer runs. It fails on
+main's page 10 ways in the default fonts and 14 in DejaVu (run and seen). Now 1009 passed in the default fonts, 1037 in DejaVu, 0 failed.
+Six members of 38-letter names at their own pace fit a page alone in the default fonts (paged, no scroll) and scroll in their card
+in DejaVu; both are held.
+
+**HISTORY.** The AI-312 entry above is corrected in place (three lines, and the verifier's record is the source): the suite's pass
+counts were 931 (default) and 943 (DejaVu), not 927 and 941; the layout of four and five circles is stated exactly (in the default
+fonts at 1024x768 four and five circles of four stay cards, names on and off); and what pages is described by the matrix, not by
+the one example. Commit a38994b3's message says "names-off separator spacing", but the commit changed only `HISTORY.md` and `sw.js`;
+the spacing (the `\00a0\00b7` separator in the names-off one-line roles) was in 5358ff27. History is not rewritten.
+
+**Not verified:** a real projector or a real keyboard-only pass over the scrolling card (the card takes focus and the arrow keys and End
+scroll it, as any scrollable region does; **PageDown does not: while a card has focus it turns the stage page, because `Stage`'s hotkey takes it first (the AI-314
+verifier saw it in 8 of the 28 scrolling-card rows, all DejaVu at 1024x768, the only place a card scrolls), so a teacher who wants the rest of a long circle uses the arrows or End**; the suite checks the `tabindex` and the role, not the scrolling by key). Phones: the
+board under 1000 px is unchanged and still scrolls the stage. Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-314/` (`before-*` / `after-*`).
+
+## AI-319 (selector line code): phone remotes — the board enforces the step; 062 Present view (Devon's ML-85 decisions via the Operator, 2026-12-12, `CACHE_VERSION` v856, one above local main's v855; no decision numbers)
+
+**What the item was, and what was built.** ML-85's "step shown on the phone but not enforced by the board
+(remote.js:170-174)" was the AI-248 verifier's note about the generic pad's *number* box (`step` on an
+`<input type=number>`), and that half was already fixed in AI-284 (v827, `Remote.checkCommand` holds a number to its
+`step`). Devon's decision (2026-12-12, through the Operator) asked for something wider, and that is what shipped: **the board
+numbers its state and refuses a press meant for another step.** `_shared/remote.js` gained `Remote.steps(keyFn)` (the
+board's counter: +1 when a command runs, +1 when `keyFn()` — what a command's meaning depends on, never the ticking clock —
+comes out different; `stamp()` adds `step` and a page-load id `board`) and `Remote.follow()` (the phone's: the newest step
+seen, the step it waits for; a state older than the newest is dropped; a new `board` id starts it over, so a reloaded board
+is followed from 0). The generic host checks `m.step` before `onCommand` and answers `{ t:'ack', ok:false, stale:true, step }`
+plus the state; hello, state and ack carry `step`. Every tool that accepts remote actions (grep of `webrtc-pair.js` /
+`remote-channel.js` users) has it in its own vocabulary: **004** (mode, status, Agenda segment, station, board up),
+**010** (the snapshot less the timer's seconds), **087** (the snapshot less the clocks, plus which widget is on top and a
+sequence's step) and **021** (rotation number, running, paused, station count; both the Wi-Fi and the same-browser
+BroadcastChannel remote). A refusal is `{ type:'refused', step, board }` then the snapshot. The phone pages (generic, 004's
+mirror, 010's, 087's, 021's `?remote=1`) send the step they show, grey their controls under "Waiting for step N from the
+board…" and come back when step N arrives; the refused press is named ("Not done…"). 001, 006, 009, 035 and the escape room
+use the channel to move data, not to take commands, and are untouched.
+
+**Decided here, reversible.** (1) On 004, 010, 087 and 021 a command with **no** step is run as before: it comes from a phone
+page cached before v856, which never receives a refusal it could not draw. The generic page (no real tool uses it yet) refuses
+a missing step. (2) Every command that runs moves the step, so a double tap of "+1:00" adds one minute; the second tap is
+refused and the phone waits a moment. (3) The step number is shown only while waiting (Devon's wording, "Waiting for step N").
+
+**062 Present.** The card sat under about 400 px of filters and tabs (AI-300's open design call, now deleted from BACKLOG).
+A Present button (and F) puts `.display-card` alone on the screen through `_shared/stage.js`: type scaled to the screen's
+height (question 44.6 px, choices 28.8 px at 1280x720; never under 24 px), the cut-out map taking the room the rest leaves,
+a drawn skill map sized by `skillRoom()` from the measured heading, question and buttons, and `fitPresent()` stepping a
+`--fit` factor down (toward the 24 px floor) until the card does not scroll, then drawing a skill map smaller if it still
+does (DejaVu ran three questions 5-12 px over before it). Prev / Reveal / Next stay on the card as buttons (Tab, Enter);
+Right/Page Down, Left/Page Up and R are the keyboard and clicker; Esc (in the refused-fullscreen fallback; real fullscreen's
+Esc is the browser's) or "Leave present view (Esc)" leaves, focus back on Present. Nothing is stored. **Not built:** the
+team-tournament scoring buttons are not on the Present card (leave, score, press F again).
+
+**Tests.** `npm run test:remote` 144 assertions, 26/26 mutants (9 new: steps, follow, reload id); `test:remote-pair` 79 (a
+board-side change, states held back and let go newest first, a replayed old command, one with no step, a double tap),
+both fonts. Step sections added to `test:timer`'s `smoke-remote.mjs` (45), `test:command-center-remote-pair` (46),
+`test:class-screen`'s `smoke-remote.mjs` (68) and `test:pe-stations`'s `smoke-pe-remote.mjs` (23). `smoke-projector.mjs`
+(062) 93 in both fonts: all 288 built-ins in Present at 1280x720, 1920x1080 and 1024x768 (24 px, inside their boxes, no
+overlap, no scroll), axe, the keys, the fallback, 360 px. Second-model wording check (Sonnet). Shots:
+`AI_Tools-IMPROVEMENT-SHOTS/AI-319/`. **Not verified:** a real phone, a real projector, Esc in a real (non-headless) fullscreen.
+
+## AI-313 (selector line code): 116's full-screen map is never smaller than off stage, its labels and tags never touch; 117 "which two" on nearly every sheet and its printed frame whole; 054's opinion hint on figurative roads (the AI-305 verifier's FAIL and two leftovers, MASTER-LIST ML-85, 2026-12-12, v855)
+
+**116 Coordinates Battleship, the FAIL, confirmed before fixing.** `#board` on stage was `height: calc(100vh - 262px)` under a
+control bar, a message line, the tally and the legend, so at 1280 x 720 the map's frame went 793 x 442 -> 741 x 414 on entering
+full screen, and 859 x 479 -> 819 x 457 at 1024 x 768. With 24 px labels the greedy pass hid 12 of 20 longitude labels at
+uneven gaps, "70° N" sat on "170° W" and "50° W" at the corners, and tags at neighbouring crossings ran into each other.
+**What changed** (the page only; `cb-logic.js`, `cb-map.js`, print and the stored record are untouched):
+- On stage `#playStage` is a screen-high flex column: the message and the tally share one line, the map box loses its frame and
+  takes the rest, the legend is hidden (it stays off stage), and the coordinate box is narrower.
+- `fitLabels()` (in `fitTo()`, `placeAxis()`, `thinEdge()`): labels 24 px as drawn; each edge's labels thinned to every k-th
+  line, the smallest k at which none touch (evenly spaced, never greedy); the rows above and below placed by measurement clear
+  of the latitude column, so a corner never overlaps; the viewBox fitted round the frame and the kept labels. **If the map
+  still comes out smaller than it was off stage, the board drops the right-hand latitude column, then the row below, then
+  both**, taking the first layout at least as large (a 24 px column each side does not fit 1024 px). With no right column, a
+  longitude label overhanging the map's right edge is left off. Off stage nothing changes but the labels' measured placement.
+- Shot tags (`placeTags()`): the shots at one crossing are one block of lines, put in the first of eight places round the
+  crossing clear of every other block and of every other crossing's marker (with half a label's margin), inside the map;
+  else further out with a line to its crossing; else in a short form ("1H", "2M", "3?"), which the legend now names (its wording checked by a second model).
+- Measured (`smoke-coord-battleship.mjs`, system font / DejaVu): 1920 1000 x 558 -> 1462 x 816 / 1488 x 830; 1280 x 720
+  793 x 442 -> 874 x 488 / 818 x 457; 1024 x 768 859 x 479 -> 870 x 486 / 889 x 496. The suite now runs full screen at the
+  three sizes (sizes, 24 px, no label or tag touching, no tag on another crossing's shot, all on screen, thinning no further
+  than every third line, then a crowded 3 x 3 block); against the old page it fails 10 ways.
+- The 360 px check was already in the suite (page and stage); it passes.
+
+**117 Map Scale & Distance.** "Which two cities are about … apart?" appeared on 63-84% of 12-question sheets (1000 seeds: Europe
+mi 62.6%, Africa mi 68.6%), because only 82-87% of city draws had a pair unique by 20% at all. Now `pairTarget()` is the one
+rule (finer steps: 5 under 100, 10 under 250), `pickCities()` prefers a draw that has a "which two" pair in miles and in
+kilometers (so a sheet keeps its cities when the unit changes), and the distance pool puts those pairs last so question 1
+does not use them up. 100.0% of 1000 seeds on every map and unit; the test asks 95%. **This changes the cities of some saved
+sheet numbers** (about a sixth): a sheet number printed before v855 may reprint with other cities. Recorded, not avoidable
+without a second city table. **The printed frame's right and bottom edges** were missing: the frame rect sat on the SVG's
+edge, half its stroke outside, and Chromium's PDF dropped that half; it is now inset by half the stroke (the suite checks it).
+
+**054 opinion hints** (`cedg-claims.js`). "took the wrong road on taxes" gave no hint (every "wrong road" was blanked as a fact)
+and "the best record in the league" did. A wrong turn, way, road, path or direction is now a fact only when it is not followed
+by on/about/over/with/toward and a non-road word; a best (win-loss) record is a fact unless "of" follows; "best finish" is a
+fact. Hints only, as before. `claims.test.mjs` has a table of 11 factual and 9 judgment sentences and four new mutants.
+
+**Not verified.** No projector; a real (non-headless) full-screen window was not tried, nor a resize while on stage (fitLabels
+reruns on resize, but the "off stage" size it compares with is the last one measured). Crowding past a 3 x 3 block can still
+fall back to an overlapping short tag; the suite does not cover that. No 117 sheet was printed on paper.
+
+## AI-317 (selector line code): 136 Reading Sorts deals what fits the screen; 115 Electoral College Map's strip and mock election beside the map (Devon's ML-85 decisions, 2026-12-12, `CACHE_VERSION` v859; no decision numbers)
+
+- **136 adaptive deal.** AI-309 found eight cards at 24 px cannot fit 1280x720 or 1024x768 and left the call to Devon; the call is: 8 where
+  they fit, else 6, with the rest of the deal in the following round(s). A deal is still up to 8 cards (the Cards select, unchanged, so the
+  teacher's 6/7/8 and the stored `count` are the same). `fitRound()` draws the board with the whole remaining deal, measures it, and
+  steps down to 6, then (on the projector only) 5 and 4, taking the first that fits; "fits" is no scroll in fullscreen (stage `scrollHeight` against
+  `clientHeight`) and a stage no taller than the window on the page, with one more line of room for a card's "Selected" flag, measured with
+  the cards in the tray. It runs when a deal starts, on Next round, on Reset, on fullscreen entering/leaving (a class `MutationObserver`)
+  and on resize, and a round already begun (a card selected, placed or checked) keeps its cards. Round 1 of 2 says "6 of 8 cards fit this
+  screen"; a deal that fits whole keeps the old "8 cards · 0 placed" line, so no old assertion moved. **Next round** (hidden when the deal
+  fits, off until Check) shows the next cards; Check marks only the round on view and keeps each card's mark, so the last round's line ends
+  "all 8 cards: 7 right" and progress ("3 of 8 placed") counts every card. Reset goes back to round 1. Card text, the bank, print and share
+  are untouched; nothing stored is new (no key, no share param).
+- **Also changed in 136:** AI-309's `padding-bottom: 3.4em` on the projector board is now `.3em`: the sticky bar sits below the board in the
+  flow, so the last card is never under it, and the padding was 88 px of dead height (it is what stopped 6 cards fitting 1280x720).
+- **Measured** (default font and DejaVu, 8 deals per sort per screen): fullscreen 1920x1080 all 8 cards in every sort; 1280x720 8 for
+  topic/plot/theme, 6 for point of view and purpose (4 or 5 for the longest DejaVu deals); 1024x768 6 down to 4; **no deal scrolls in
+  fullscreen at rest, nothing cut, every line 24 px or more**. **On the page (not fullscreen) the floor is 6 and the stage can still be taller
+  than a 720p window** (the header, tabs and filters are above it), so the page scrolls to reach it as it always did: no sideways scroll, nothing
+  cut, 24 px; this is the page's, not the projector's, rule. **Cards stacked in columns take more height than the tray did** (four narrow
+  columns wrap a long card to 5-6 lines); the fullscreen stage scrolls then and its buttons stay in view, as before. Not fitted for that state.
+- **115 layout.** The right column was a 304 px "Candidates" box with empty space under it while the strip and the mock election sat
+  below the map (strip at y=1080, Apply at y=1375 at 1920x1080). Now the column (`clamp(21rem, 28vw, 31rem)`) holds Candidates, then the
+  small-and-split strip with its note and "Every state as a button", then the mock election: at 1920x1080 the strip ends at y=640 and Put the
+  class result on the map is at y=875-912 (above the fold), the map 1368 px wide. Under 900 px it stacks below the map in that order. The mock table
+  lost its Result column (the result is a line under the state name, so a long candidate name or "Tie: left unassigned" cannot widen the table)
+  and its "Electoral votes" header reads "Votes" (title keeps the full words); inputs shrink to fit, so the table does not scroll sideways at 1920, 1280,
+  1024 or 360 in either font. The state's result is now inside its row-header cell, so a screen reader reads it with the state name.
+- **Tests.** `smoke-sorts` 351 (default) / 357 (DejaVu): the new section plays every deal round by round at the three screens in the page
+  and in fullscreen (round sizes, the note, no scroll, 24 px, nothing cut, each card used once, Next round, Reset, the whole-deal count);
+  `smoke-electoral-map` 84 both fonts: the column order, above the fold at 1920x1080, the table fits at four widths, no sideways scroll at 360.
+  Screenshots before and after in `AI_Tools-IMPROVEMENT-SHOTS/AI-317/`. **Not verified:** a real projector, a phone, a screen reader on the
+  moved result line. UI strings only, no content changed, so no second-model content check.
+
+## AI-312 027 board fit for realistic names and circles of five and six (selector line code, AI-307 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v853; no decision numbers)
+
+**Where it stood, confirmed before building** (the verifier's checker rerun on local main, both fonts): with realistic names (up to
+18 letters) five circles of four scrolled at 1024x768 in DejaVu (799 in 768, "dusk" below the fold, "Discussion Director:" pushing
+the name to a second line); circles of five or six scrolled in both fonts (1280x720: 775 in 720 for five of five, 861 for five of
+six; 1024x768: 802 and 888; four circles of five or six too). AI-307's test used nine-letter names and four members; its entry is
+corrected in place. Pre-existing: a long custom role (39 letters) scrolled the page itself sideways at 360, 1024 and 1280 (the
+group cards' `.role` was `white-space: nowrap`).
+
+**What changed.** `fitBoard()` (027's board script) lays the board out and reads the stage's own scroll size back, at 1000 px wide
+or more with five circles or fewer, and keeps the first way that does not scroll: the cards (AI-307's layout); one table with a
+row per role and a column per circle, so "Discussion Director" is written once and each name has a column (`data-layout="table"`),
+then the same with the role column as narrow as its longest word and no cell padding (`table-tight`); with names off, each card's
+roles on one wrapped line (`flow`) or a column of roles per circle (`table-roles`). Under a table the timer has its label and
+buttons beside the clock and the words sit beside the timer. Circles reading at their own pace get a "Read through" row. Only if
+none fits do the circles go on pages, as even as they split, with a one-line note ("Too many to fit on one screen: page 1 of 2"),
+Previous/Next page buttons and Page Up/Page Down; every page is measured, not only the first, and the timer keeps running across a
+turn. Text stays 24 px or more; nothing is shortened or hidden. It refits on resize (fullscreen, a projector) and after the
+page-sized fallback opens. Under 1000 px wide, and with six or more circles, the board is the cards and scrolls as before. On the
+page, a long role or name wraps inside its group card.
+
+**What fits, measured** (`smoke-board.mjs`, 30 invented names of 7 to 18 letters, the six default roles, together and at their own
+pace): one to five circles of four, five or six, names on and off, at 1024x768, 1280x720 and 1920x1080, in the default fonts and in
+DejaVu Sans, all on one screen with no scroll and no pages. 1920x1080 stays cards; up to three circles are cards at every size.
+Four and five circles, exactly (read off the suite's layout table, names on / names off): at 1280x720 they are the table / the
+cards with one wrapped line of roles, in both fonts (own-pace five of six in DejaVu: the narrow table / the table of roles); at
+1024x768 in the default fonts four and five circles *of four* stay cards (names on and off), and four or five of five or six are
+the table / the one-line-roles cards; at 1024x768 in DejaVu four of four and five of four are the table with names on and cards with
+names off. Tightest: five circles of six at their own pace at 1024x768 in DejaVu (the narrow table, 768 of 768).
+**What pages, per font, read off the AI-312 verifier's matrix as the AI-314 verifier re-ran it (names of 9, 18, 30 and 38 letters, default
+and long custom roles, 1 to 5 circles of 4 to 6; "N x M" is N circles of M; every case below is two or more pages, never a scroll).**
+This entry first said only "38-letter names with long custom roles", then stated a rule that held in the default fonts alone;
+DejaVu Sans (CI's fonts, and any machine without the default ones) is wider and pages sooner, so the rule is stated for each font.
+The circles go on pages only when none of the layouts fits, and that is not only a 38-letter case:
+- *Default fonts.* 1920x1080: only 5 x 6 with 38-letter names (default roles) or 30- and 38-letter names (long roles). 1280x720:
+  default roles with 30- and 38-letter names from 5 x 5; long roles with 18-letter names from 4 x 6 and 5 x 5, with 30-letter names from 3 x 6,
+  with 38-letter names from 2 x 6; names off, only 5 x 6 with long roles (two pages, the table of roles). 1024x768: default roles with
+  18-letter names only 5 x 6, with 30- and 38-letter names from 4 x 5 (38 also 5 x 4); long roles with 18-letter names at 3 x 6, 4 x 6, 5 x 5
+  and 5 x 6, with 30- and 38-letter names from 3 x 5 and 5 x 4; names off, only 5 x 6 with long roles.
+- *DejaVu Sans.* 1920x1080: default roles with 30-letter names at 5 x 6, with 38-letter names at 4 x 6 and 5 x 6; long roles with 18-letter
+  names at 5 x 6, with 30- and 38-letter names at 4 x 6 and 5 x 6. 1280x720: default roles with 18-letter names at 5 x 5 and 5 x 6, with
+  30-letter names from 4 x 5, with 38-letter names from 4 x 5 and 5 x 4; long roles with 18-letter names from 3 x 6, with 30- and 38-letter names
+  from 2 x 6 and 3 x 5; names off with long roles from 4 x 6 and 5 x 5. 1024x768: default roles with 18-letter names at 4 x 6 and 5 x 6, with
+  30-letter names from 3 x 5, with 38-letter names from 3 x 5 and 4 x 4; long roles with 9-letter names at 4 x 6 and 5 x 6, with
+  18-letter names from 2 x 6, with 30- and 38-letter names from 2 x 5; names off with long roles from 4 x 6 and 5 x 4. Names off with default
+  roles never page, in either font.
+So in the default fonts "1 to 5 circles of 4 to 6 fit one screen" is true of names up to about 18 letters with the default roles at 1280x720
+and 1920x1080, but not at 1024x768 for five circles of six; in DejaVu it is true only of shorter names (the suite's 30 names are 7 to 18 letters,
+mostly shorter, and it passes there). Thirty names that are *all* 18 letters page in DejaVu at 1024x768 from four circles of six with default
+roles, and at 1280x720 for five circles of five or six. The AI-314 entry above has the last case, one circle too long for any page, which the
+first version of this board left scrolling the whole stage.
+**Cost:** in the narrow table a name longer than its column (DejaVu at 1024x768: "Montgomery", "Featherstone") breaks inside the
+word; the whole name is shown.
+
+**Test.** `smoke-board.mjs` (`npm run test:nsc-board`, port 9112 unchanged): every case above, every page of it, no vertical or
+sideways scroll, every part on screen, every text 24 px or more, inside its box and clear of every other text, every member's role
+and name on the board exactly once; the table's structure (headers with `scope`, the "Group Member" row, the "Read through" row);
+names off shows no name in either layout; under 1000 px the cards come back; the paged case's note, buttons, keys, announcement
+and running timer; the page not scrolling sideways at 360, 1024 and 1280 with long roles, board shut and open. The four-circle
+meeting the suite opens first is checked at 1920x1080, where it is cards (at 1280x720 the cards do not fit, so the board now draws it as the table).
+Against the old page: 79 failures (run and seen). Now 931 passed in the default fonts, 943 in DejaVu (more pages in the long case; this line first said 927 and 941, wrong, corrected by AI-314),
+0 failed. The verifier's checker: 0 of 221 rows failing in both fonts (was 50 and 72). Commit a38994b3's message
+says it also fixed "names-off separator spacing", but it changed only HISTORY.md and sw.js (the spacing was in 5358ff27); git
+history is not rewritten, this line is the correction.
+Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-312/` (`before-*` / `after-*`, default and DejaVu). Not verified: a real projector.
+
+## AI-310 (selector line code): 149 Circuit Builder's reduced-motion labels carry the current on every preset, and Play is off under reduced motion (the AI-304 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v852, one above local main's v851; no decision numbers)
+
+**The bug, confirmed before fixing.** Under reduced motion each label was tried with its current and then, where that did not
+fit, with the plain label: so on "Two bulbs in parallel" both bulbs read "Bulb A" / "Bulb B" alone, and on the mix bulbs B and
+C did too, and the side column's note stayed silent because only a label not drawn at all was counted. The suite checked the
+series preset only. Seen in both fonts (system and DejaVu); the viewport does not matter, since the picture is a viewBox.
+
+**What changed.**
+- A bulb's brightness reads "33% bright" (was "brightness 33%", too wide beside a vertical bulb). Under reduced motion a label
+  that does not fit on three lines is tried on two, the name sharing the first ("Voltmeter, 4.50 V" / "0.000 A"), before the
+  plain label. The voltmeter's label now carries its current as well (spec S07 item 11: "each part an I label"); the
+  BACKLOG line that left it out as a design call is rewritten.
+- **The mix preset's B and C moved one column left** (columns 8 and 13, where parallel has its bulbs), so their labels fit.
+  The circuit and its numbers are unchanged (`cb-solver.test.mjs` holds them); an unchanged-preset link opens the new layout.
+- A label drawn with fewer numbers than it should carry (reduced motion's current, or "Show the numbers") is now **counted**
+  in the side column: "1 label is shortened: there is no room for all of its numbers." after the not-drawn sentence. No
+  preset needs it in either font; built boards can.
+- **Play is off under reduced motion** (spec item 11, "No flowing dots"): the button is disabled, Space says why, and a
+  note in the side column says so. **A deliberate change to AI-304's behaviour and its assertion "Play still plays the
+  dots"**, now "neither the button nor Space starts the dots". Turning the setting off turns Play back on.
+
+**Tests.** `smoke-circuit-lesson` (165, both fonts) now checks every preset and twelve seeded random boards under reduced
+motion at 1280x720, 1920x1080 and 1024x768: each label carries its current (a bulb's its brightness), or is counted; no
+preset loses one; layout holds. Run against the old page it fails 13 ways (parallel's and the mix's bulbs among them).
+`smoke-circuit-build` (396, both fonts) checks the shortened count. Wording read by a second model: two must-fixes applied
+("the dots stay still" implied still dots were drawn). **Not verified:** on a projector; with a screen reader.
+
+## AI-309 polish batch ML-85 (selector line code): 049, 132, 131, 033, 136, 133 (2026-12-12, `CACHE_VERSION` v849)
+
+AI-303 verifier findings, each confirmed in the code first, all still present.
+- **049**: `migrateLegacy` now records `btmg_legacy_moved_v1` whenever menus already exist, not only after a fresh move, so a teacher
+  who moved before v843 and has `btmg_books_v1` is not refilled with "Holes" when a restore empties the list. Saved data identical
+  (the key was already in the registry). New case in `smoke-menus` fails on the old page (2 assertions, run and seen).
+- **132**: the Paper choice is now visible: the worksheet and calendar notes begin "Paper: US Letter (8.5 x 11 in)" / "A4 (210 x 297 mm)",
+  and the test reads those notes, not the select's value. The Bank grid's `minmax(22rem, 1fr)` forced a sideways scroll at 360 px; now
+  `min(22rem, 100%)`. Key-page screenshot taken (`AI_Tools-IMPROVEMENT-SHOTS/AI-309/132-key-page.png`).
+- **131 and 132**: a 360 px no-sideways-scroll check on every tab, run under DejaVu. 131 had the same grid rule; fixed the same way (so did 136).
+- **033**: the print rules apply only while `#printArea` holds a sheet (`body:has(#printArea:not(:empty))`), so after afterprint empties it a
+  plain Ctrl+P prints the page, not a blank sheet. Tested in print media before, during and after a sheet.
+- **136**: NOT fully done, a design call. Eight cards of these lengths are 5 to 6 lines each at 24 px, about 700k px of text: they cannot fit
+  1280x720 (or 1024x768) without scrolling in any layout, so what was done is compaction on the projector (title, question, count and tray
+  button share a row, line-height 1.2): POV at 1280x720 went from 1064 to 894 px tall (1024x768: 1124 to 982), 1920x1080 already fit. To make
+  8 fit, the cards need shorter text or a smaller deal (6 cards fit at every size): left for Devon.
+- **133**: the suite's rotation day is computed from a pinned clock (`page.clock.setFixedTime`), no longer from the real time on both sides.
+- Ran (default font and DejaVu): smoke-sorts 202, smoke-lab 1418, smoke-mentor 173, smoke-combining 860, smoke-dashboard 188, smoke-menus 75.
+
+## AI-306 polish batch ML-85 (selector line code): 055, 135, 082, 057, 148 (2026-12-12, `CACHE_VERSION` v848, built as v845 and moved above main's v847; no decision numbers)
+
+- **055** On stage the revealed error list is never under 24 px (it was 21.6 at 1280x720). At that size it cannot sit beside the paragraph, so the revealed stage stacks: the fixed paragraph full width, the list under it in two columns, each why on the same line as its heading. Cost: the fixed paragraph is a little smaller at 1024x768 (floor 14 px held). `smoke-paragraph.mjs` asserts the 24 px floor at all three sizes, both fonts.
+- **135** On stage `fitStage()` finds the largest font (26 px up to 5.6% of the height) at which the row or word fits without scrolling, so the lower half is no longer empty: 1280x720 fonts 32-40 px, content reaching 577-664 of 720 (was 28 px). The text size now differs from row to row on stage. Suite asserts a floor and 70% fill, all sizes, both fonts.
+- **082** Chicago facts(): a source with a title or author but no publisher, place or date ends "N.d." (CMOS 17 14.144; `govdoc-person chicago` in golden-changes.json, Opus-checked: correct, no printed CMOS example of a standalone "N.d." recalled). MLA interview with month/day and no year no longer ends "Sept.." (`endDot`). `titleCase` comment corrected. `smoke-cite-printables.mjs` asserts the crafted `?citations=` list loaded. BACKLOG 082 now names the APA sentence-case decision. Left: Opus notes MLA 9 may word a self-conducted interview "Interview by the author"; the tool says "Personal interview" (unchanged, wording is Devon's call).
+- **057** On the projected result the picture sits in a right column beside the words: 477x335 at 1280x720 (was 193x136), 707x496 at 1920x1080, 423x298 at 1024x768; 2 pictures 4.4x, 3-4 share. `escapeAttr` now escapes & < > " '. Suites assert 36% of the screen height and the round trip.
+- **148** The slab's material label slides along the slab clear of a ray box dragged into it (6 px), and when the box fills the middle it is drawn above the box (`#material-top`). Sweep of 147 positions/angles in `smoke-ray-box.mjs`. Observation sheet retaken (unchanged wording).
+- Shots: `AI_Tools-IMPROVEMENT-SHOTS/AI-306/` (057-before/after, 148-slab-label-before/after, 148-observation-sheet-student). Did not verify: 055/135 on a real projector.
+
+## AI-311 verifier fixes for 022, 038 and GHS01 (selector line code, AI-301 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v854, built as v848 and moved above main's v853; no decision numbers)
+- **022.** The schedule heading wraps its start day like the columns ("4 days, starting on Day 2" on day 10, not "Day 10"); `smoke-lab-polish` runs 10 rotations x every length 2-6 (the page caps at 6, not 7) and fails on the old code. The schedule and the shuffled groups no longer scroll the page sideways at 360 or 1024 under DejaVu: the layout grid is `minmax(0, 1fr)`, group lists wrap their Keep-role box, and below 720 px the schedule stacks each student's days (`data-day` labels). Wider screens shrink the table (`overflow-wrap: anywhere`) and a group card scrolls inside itself as a last resort.
+- **GHS01** is the exploding bomb: a round body with a neck bursting into a jagged blast and two flying shards (looked at, not held against the UNECE artwork).
+- **038.** One cell reader, `ChartLab.cellOf` in `dcb-lab.js`, is now used by the main view and the lab view: "1,5" is 1.5, "0,500" 0.5, "1,500" 1500, "1,234.5" 1234.5; "1,5,7", ",5", "1.234,5", "0,500,000", "1,5e3" stay text, flagged `ambiguous`, and both views say so on the page. Stored tables are untouched (text kept). The paste-table parity suite now loads `dcb-lab.js`. The wording and rules were checked by a second model and its fixes applied (clearer message, leading-0 thousands, "1,5e3").
+- HISTORY blank line before "## AI-297" restored (the "line 49" of the finding had moved).
+- **Ran:** lab-polish 33, data-chart-builder suites, 022 suites, 074/013/065/073/send-to/theme/brand 147/a11y 059, 038, 022, both fonts. **Not verified:** `check:registry` prints a STALE line for conf-receipts that is not from this work.
+
+
+## AI-307 027 board fit (selector line code, AI-302 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v847; no decision numbers)
+
+**Where it stood, confirmed before building.** All three findings were live: with the tool's default role names (Discussion
+Director, Summarizer, Word Wizard, Passage Picker) five circles scrolled at 1024x768 (895 in 768, the clock cut off), at 1920x1080
+(1129 in 1080, `max-height: 820px` never matched a 1080 window) and, in DejaVu, at 1280x720. AI-302's own test used short role
+names (`Director`, `Wizard`) and proved only that. The v842 entry's 027 bullet claimed "1280x720 (and 1024x768)"; the clause is
+corrected in place (the only edit to an old entry).
+
+**What changed.** `drawBoard()` sets `data-few` on `#boardStage` when the meeting has five circles or fewer; for those, at any
+window 1000 px wide or more (tall or short), one grid of cards at least 480 px wide (two across at 1280 and 1024, three at 1920)
+has the timer as the cell after the last card, so five circles plus the timer are three rows. The date sits under the book
+title, "Read through" and the controls are in the top bar's right column, the timer's buttons are compact (padding only; the text
+stays 24 px or more), the words share a row with their heading, and the "Space starts..." hint moved out of the timer box to a line of
+its own under the grid (`#boardKeys`, `.b-keys`; it is still a sibling inside `.b-side`, so a board of six or more keeps the
+side column). A board of six or more circles keeps the old layout and scrolls, as it is allowed to; the old short-window rule
+stays for it.
+
+**Test.** `smoke-board.mjs` gained five circles with the default roles at 1280x720, 1920x1080 and 1024x768, light and dark
+(four members each, with nine-letter names: AI-312 found that names like "Mira Pellington" still scrolled at 1024x768 in DejaVu,
+and circles of five or six scrolled at 1280x720 and 1024x768 in both fonts; what fits since then is in the AI-312 entry):
+no vertical or sideways scroll, every text 24 px or more, inside its card, no overlaps, the key hint on screen, and the page not
+scrolling sideways at 360 wide with the board shut and open. Eight of those assertions failed on the old CSS (run and seen).
+It passes under the default fonts and under DejaVu (`FONTCONFIG_FILE`, CI's font).
+
+**Not done / not verified.** Six to eight circles still scroll at these sizes (by design; not asked). Nothing was projected on a
+real screen.
+
+## AI-308 (selector line code): ML-85 leftovers on 046 and 015 (v850, built as v847)
+
+Three items from the AI-300 verifier, all confirmed still present in the code before changing anything.
+
+- **046 note, a content fix.** The Louisiana Purchase starter's teacher note said the Florida Parishes "were not in the
+  purchase", which takes Spain's side as fact. It now says the United States claimed them as part of the purchase, but Spain
+  held them until 1810, when American settlers there rebelled and the United States took possession, and puts the northern
+  edge of the lakes right (north of Lakes Maurepas and Pontchartrain). An Opus second read called the claim and the 1810
+  sequence accurate and suggested the settlers' rebellion; applied. Its other findings on sentences this row did not touch
+  (the 1819 Adams-Onis line, Tennessee reaching statehood only in 1796, Spain's wider 1783 claim north of 31 degrees) are
+  left for a content pass and are not in the note yet. Content file: `Tools/blank-map-generator/bmg-starters.js`, 1 note.
+- **046, the 180 degree label on a portrait key.** The PNG export left the last meridian's label off when it would land on
+  135 E's (world map, answer sheet with the map beside the key: 180 was simply missing at the right edge). A longitude label
+  that would cover its neighbour now drops to a second row 15 px lower, inside the map; it is left off only if that row is
+  taken too. Measured on the world coordinates sheet: "beside" labels 180 on row two, "below" fits on row one as before.
+  `smoke-coordsheet` records every grid label the export draws and asserts the east 180 is drawn inside the map and no two
+  longitude labels on one row overlap.
+- **015, map-print strip titles 7.0 px -> 8 px or more.** The strip is the timeline scaled to fit, so its text size is
+  fixed by its height and its width. Measured per starter (all eleven, both fonts) with the poster widths, strip height and
+  pin cluster as the variables: the map box went 372 -> 290 px tall and the strip 218 -> 300 (the page budget is the same
+  590), three narrower poster widths are tried (1000, 850, 700), and the pin cluster distance went 6 -> 3 px because Memphis
+  and Giza shared a badge on the shorter map (the starters suite's own "one badge joins two places" check caught it).
+  Smallest title now 8.1 px under DejaVu Sans (worldWars), 8.9 px under the default; the suite floor is 8.0 and each starter
+  is also counted at one page in Chromium's PDF. What I did not verify: a sheet on paper; the shorter map (290 px) is a real
+  cost on wide maps and Devon may prefer to keep the map and accept smaller strip text, which is two constants.
+
+## AI-304 S07 part 3 (selector line code): 149 Circuit Builder gets moving dots, blown bulbs that stay blown, Predict, the worksheet and the `?circuit=` link; and the AI-296 verifier's wiring bug is fixed (improvement list row 141, 2026-12-11, `CACHE_VERSION` v846, built as v843 and moved above AI-303's v843, AI-297's v844 and AI-301's v845 on merge; no decision numbers)
+
+**S07 is complete with this**: all three parts of the spec's split have shipped (part 1 AI-285 v826, part 2 AI-296 v838).
+
+**The fix first (its own commit).** With Wire on, `.cb-wire-hit` kept `pointer-events: stroke`, a value of its own, so the
+`none` on `#wires` never reached it: a drag that began on a dot with wire already on it (the end of a stroke, mid-wire, a T,
+a corner) went to that wire's 20 px hit line and not the board, and laid nothing. The class is now named in the `is-wiring`
+rule. `smoke-circuit-build` drags from each of those four places; seven of its assertions fail on the old CSS (run and seen),
+and it checks a wire is still chosen and deleted with Wire off.
+
+**Where the spec stood, checked against the code before building.** Confirmed: part 3's five pieces were all absent (no
+loop, no `?circuit=`, no print, no gate; a blown bulb was only a label and lit again when the voltage dropped); `CircuitBoard`
+had no `clean()`; the registry row had no `share`. Differed: the split names "meters" under part 3, but the ammeter and the
+voltmeter were built in parts 1 and 2 (the Meters practice preset, both tray tiles), so nothing was left to do there.
+
+**What shipped.**
+- **Dots.** One on every piece of wire that carries current, moved by `SimKit.loop` (its only use here) at 200 px a second
+  for each ampere, 300 at most, so a run of wire is one even stream. They play when the page opens. Paused (the Play dots /
+  Pause dots button, Space), in a snapshot, and under reduced motion (the page then opens paused; Play still plays) the
+  arrowheads are shown instead; under reduced motion each part's label also carries its current and a bulb's its
+  brightness as a number. A short and an open circuit show neither.
+- **Blown bulbs.** `solve()` writes `blown: true` on the bulb, which the solver takes back in, so a blown bulb stays blown
+  when the voltage is lowered. It is drawn (smoked glass, the filament in two pieces, a crack; the schematic cross in
+  pieces), the banner says "A bulb has blown" or how many, and **Replace bulbs** puts new ones in, saying so when the new
+  one blows too. **A deliberate change to part 2's behaviour, and to two of its assertions:** 9.00 V on one bulb now shows
+  the blown banner where it showed the open one, and what is announced begins "A bulb has blown."
+- **Predict.** The spec's three questions on the kit's gate (the button, P), each with a board that shows the answer at
+  the reveal; Undo brings the teacher's board back. The third says 0.300 A, as the stage shows it, not the spec's 0.30 A.
+- **The worksheet.** One Letter page through the print kit, with Preview: a blank 18 by 10 board, the seven parts with
+  their schematic symbols, the table, the two sentences to complete. A `smoke-preview-adopters` entry holds its count.
+- **The link.** `?circuit=` through `SimKit.state`: the board, the preset's id and the two toggles. **It differs from the
+  spec's "one JSON" in one way, on purpose:** the board travels as `CircuitBoard.pack()`'s string of `[0-9a-z_-]` (six
+  characters a part, three a wire, 602 at most) inside the kit's JSON, because JSON brackets and quotes triple in a
+  link and the fullest board would not fit a QR code. `CircuitBoard.unpack()` is the only reader: it refuses anything
+  `pack()` could not have written and any board that breaks a rule, whole, and `clean()` makes every id and name itself,
+  so no text of the sender's reaches the page. An unchanged preset opens as that preset. Registry `share: { param:
+  'circuit' }`, an inline-sinks line at 0. 069 reads the same parameter name on its own page; `handoffs.test.mjs` passes.
+
+**Second-model review (Opus), about 71 strings, all in `Tools/149-circuit-builder.html`.** Three must-fix, all applied: the
+"new bulb has blown too" sentence was wrong when replacing one bulb blew a different one; the share note called the two
+Show toggles "switches" on a page about switches; the worksheet's current column did not say whose current. Six
+suggestions applied; one left ("brightness 33%" on a label, explained by the model note).
+
+**Suites.** `test:circuit-board` (pure; the link added: 35 mutants, and every one of 300 random boards packed and read
+back), new `test:circuit-lesson` (port 9441), `test:circuit-build`, `test:circuit-builder-smoke`, the adopters entry,
+`handoffs.test.mjs`, `rollover.test.mjs`, `test:registry`; the browser suites under the system fonts and DejaVu.
+
+**What went wrong on the way, and what is not verified.** My first link test built its address by hand, without escaping
+the base64's `+` and `/`, and read the refusal that followed as the page's; `StateLink.buildShareUrl` is what the suite uses
+now. `unpack()`'s length cap has no mutant: anything past it already breaks the 40 and 120 limits. Not verified: the
+worksheet on paper, the link's QR code on a phone, the dots on a real projector, a hidden tab's pause (the kit's own suite
+holds that). Not built, as before: moving a placed part, 087's `FRAME_TOOLS` entry.
+## AI-301 polish batch for the science lab tools (MASTER-LIST ML-85, 2026-12-11, `CACHE_VERSION` v845, built as v838 and moved above AI-297..AI-300's on merge; no decision numbers)
+
+Verifier-found polish on 065, 059, 038, 013, 074 (and `_shared/safety-symbols.js`), 073 and 022. Each item was confirmed in the
+code first; each is measured by `npm run test:lab-polish` (port 9432, 26 checks, the same under DejaVu), which also holds the
+360 px no-sideways-scroll check for all seven pages.
+
+- **065.** The column-name box is on a row of its own (kind, units and the move/remove buttons share the row under it): it was
+  31 px wide in the editor column and is now 340 px (280 at 360 px). The header strip is gone because its labels no longer line
+  up with the boxes (each box keeps its placeholder and aria-label). The Safety comment now says what is true: `byKey()` knows
+  all 22 pictures, so a crafted link can print any of them (harmless fixed drawings). **Left as it is, on purpose:** 065 and 013
+  still accept all 22 keys; narrowing them to the nine hazards would be a policy call and no harm comes of it.
+- **059.** The sample measure and the placeholder example are "a stopwatch (seconds)": the hand-off reads a unit only from a
+  trailing "(unit)", so "a stopwatch, in seconds" gave the Measurement column no units. The hand-off (`_shared/handoffs.js`)
+  is untouched; parsing ", in seconds" there was the other option and was not taken, because a free-text parser guesses.
+- **038.** (1) "Send to a lab report" is a button of its own beside Share (the share sheet keeps its row): the same hand-off
+  entry, state `{ data, hasHeaders, title }`, columns only, nothing here changes. (2) `cellOf` reads one comma between digits,
+  with no dot, as a decimal comma: "1,5" is 1.5 and "0,500" is 0.5. **The ambiguity is real and decided this way:** a comma
+  followed by exactly three digits after a first group of 1-3 digits other than a lone 0 stays a thousands comma ("1,500" is
+  1500, "12,345,678" is 12345678), so a European "1,500" (one and a half) reads as fifteen hundred. A teacher who types
+  that should write "1,50". (3) The lab chart's axis is the largest mean + error with 5% room, moved out to a whole 1-2-5 step
+  of about six intervals (it was niceMax(x 1.15), which gave the Dissolving template, top 102.2, a 0-200 axis). Dissolving is now
+  0-120 by 20; the large-values smoke is 0-1.5M. The error bar still counts.
+- **013.** Rule 5 (eyewash) has the `eyewash` picture (the key exists since S25); `lab-rules.test.mjs` pins the new list. The
+  found list after Reveal all is ordered by the hazard's own number (it listed the marked ones first, then the revealed, with
+  their numbers out of order). The scene print is in `smoke-preview-adopters.mjs` (2 pages, 41 checks): that suite now takes an
+  `areaId` for a page whose sheet is not `#printArea` (013's is `#printSceneArea`).
+- **074 / `safety-symbols.js`.** GHS01 is redrawn as a round bomb with a fuse and a spark; GHS05 as two tilted tubes dripping onto a
+  metal bar with an eaten top edge and a hand. A disabled `button` is flat, grey and `not-allowed` on 074 and 073.
+- **073.** The disabled .ics button looks disabled; the results sheet's Project column has a width (34%) and Rank a narrow one;
+  every rubric descriptor box is as tall as its text (`field-sizing: content`, with a small fit function where a browser lacks
+  it); the judge sheet's table text is .8rem (was .68rem), and its page counts still hold in `test:preview-adopters`. The BACKLOG
+  adoption row is regenerated from `npm run check:adoption` (it was "of 91" and listed 073 nowhere).
+- **022.** A schedule is numbered 1 to N however far in the rotation it starts (a 6-day schedule on Day 3 reads Day 3 ... Day 6,
+  Day 1, Day 2) and its heading says "N days, starting on Day X" then; from Day 1 it still says "days 1 to N". The roles in each column
+  are unchanged. The button reads "Undo" (it also undoes a day rotation). The schedule's on-screen note is off the printed page.
+- **Did not verify:** nothing was printed on paper; the pictograms were looked at only as a rendered picture, and a second model
+  checked their descriptions, not a person with the GHS standard in hand.
+
+## AI-305 polish batch (selector line code, MASTER-LIST ML-85): 083, 115, 116, 117, 054, 056, 134, remote (2026-12-12, `CACHE_VERSION` v851)
+
+- **083** the poster's fear line brand is the invented "Tarnby" (was "SafeStep", possibly real); closing Preview poster clears the built state (`onClose`), so Ctrl+P prints the worksheet again (new case in `smoke-ads.mjs`, mutation-checked). BACKLOG's "083 needs an uploaded image" note updated (it has Load example).
+- **115** wording only: the page comment and this file's 115 entry say `usa-48` plus insets, and "no icon" now says "no icon of its own (111 to 113 reuse one)". The strip and mock panel below the 1080 fold is left: the map fills the screen by design, a layout call for Devon.
+- **116** full screen scales the board to the screen (`#board` width 100%, height from the viewport), and `fitLabels()` sets `--cb-fs` so axis and shot labels are 24 px as drawn (measured 24.0 at 1280x720, 1920x1080 and 1024x768). A label that would touch the one before it on its edge is left off (grid line stays). A second shot at one crossing stacks its tag above the first. Smoke: width, 24 px, no touching tags or labels, 360 px.
+- **117** twelve questions: three columns of questions, map up to 5.2 in, map words larger in the map's own units (about 10 pt on Africa); the grey band under a short sheet was the page's paper tint, now white in print (`<style media="print">`, not an `@media print` block, which `test:preview-adopters` forbids). "Which two" step is 25 below 500 (Europe in miles had one in 46% of 12-question worksheets, now 64%; pinned at 55% for every map and unit). The frame's right edge does not draw in the printed PDF (pre-existing, left).
+- **054** pressed sort choice is a framed card with a dot, no longer Reveal's filled accent; `button:disabled` looks off; the opinion hint skips "perfect score", "best seller", "wrong turn" and similar factual uses (`FACTUAL_RE`; Opus-checked, "wrong side" and "best practice" removed on its advice; 21 mutants).
+- **056** a composite source is marked "Composite: written for this packet" on the teacher page; the reading line names the tag's own range ("reads below about grade 7" / "around grades 7 to 9" / "around grade 10 and up") so it cannot contradict the tag (the estimator's band is cut at other grades). The earlier HISTORY line saying composites read Easier is corrected: the two Silk Road ones read On level.
+- **134** the debrief's coverage-plan question now says it costs $160 bought every month and saves $170 only if the medical card is drawn (about one household in four): the numbers are unchanged (Opus-checked). Ledger min-width 1500 -> 1400 so it fits at 1920; the chart's card, words and rules follow the theme and the bar is the theme's accent (redrawn on a theme change). Skipped: childcare cost for households with children (content design).
+- **084** nothing to do: `fullscreenKey: false` already keeps F from closing the queue, a nameless roster entry is left out (both tested), and no BACKLOG line says v779 for 084. **remote** the 44 px rule and its test were already there; the group map is now `Object.create(null)` (a group named "toString" lists; fixture and suite carry one). Skipped: step not enforced by the board (design).
+- **Not verified:** nothing printed on paper; no projector. 054's pressed-choice look was measured, not photographed.
+
+## AI-297 polish batch (selector line code, MASTER-LIST ML-85): 139, 140, 142, 143 and the sims' preview-adopter entries (2026-12-11, `CACHE_VERSION` v844, built as v838 and moved above main's v843 on merge)
+
+Verifier findings on four sims, each small. What was already fixed when this session looked, and was left alone: 139's
+"°C" no-break space, thermometer marks and readouts on screen at 1280x720 (AI-261/AI-278); 140's friction sentence ("times
+the normal force, which equals its weight on a level track", AI-269); 142's noon-height agreement at exactly 0 (one
+`noonKind()`, AI-264); 143's "Outer shell" for an ion (AI-265) and its picture text at 1280x720 (all 24 px or more).
+
+- **139: the mystery substance's points could be worked out.** The curve always started 20 degrees below the melting point
+  and ended 20 above the boiling point, so the start readout (and the top of the axis) named them. Now
+  `StatesModel.mystery(Tm, Tb, below, above)` carries two margins, each 10 to 30 in steps of 5, drawn by
+  `randomMargins()` every time the substance, a point or the mystery preset is chosen. The end is held to 320 C, the top
+  of the printed blank axes, so at a boiling point of 300 the margin above is 10 to 20 (a small leak at the very top,
+  accepted). The margins travel in `?sim=` (`l`, `u`); a link made before this has none and keeps 20 and 20, the curve it
+  was made with. Water is unchanged. `sm-model.test` has the margins and three new mutants; `smoke-sm-lesson` checks 30
+  choices vary and stay in range, the link round trip, the old-link default and the five layout pairs with margins. Its
+  header no longer claims a word box the sheet does not have.
+- **140: a hand-made `?sim=` with the push off and a release** opened with the push off but shared again as the push on.
+  `validate()` now drops a release when the push is off (there is nothing to let go), so the link round-trips.
+  The `inline-sinks-baseline.json` line for 140 moved next to 139's (the file's tail is otherwise still unsorted).
+- **142: presets set every setting their sentence talks about.** The four dates put the real tilt back (after "tilt 0" the
+  June solstice sentence was false); the Arctic Circle sets the real tilt and June 21 ("this is June 21, try December 21
+  too"); the March equinox says "nearly overhead at the equator", as September does (day 79 is 0.2 degrees S). The suite
+  starts every preset from a made-up tilt and checks each sentence's claim in the state it leaves. **Picture text is now 28
+  logical px** (24.3 px drawn at 1280x720; it was 20, 17.3 px), which moved things: the orbit's radius 190 to 170 and the
+  Polaris arrow left so "Dec 21" and "To Polaris" stay left of the divider, the solstice names lower, the close-up Earth
+  30 px right (CX 800), "Sunlight" above the rays while the Sun is up, "Sun below the horizon" as two lines. **The angle's
+  label** at 40 N near an equinox sat across the ground line (the wedge was clamped against the close-up's edge): it is now
+  placed by `placeAngle()`, which tries the bisector, then past the ground line's end, then beside the arc, testing the
+  label's ink (0.75 em above its baseline to just under it) against the ground, the ray it measures, the arrowheads and the
+  arc, and its whole box against the other words. The suite's layout grid (384 states, three sizes) now holds every
+  picture word at 24 px drawn at 1280x720 and the label off the ground line and its ray; it passed under both fonts.
+  At 1024x768 picture words are 20.2 px drawn (as on 139 and 148 before its `fitText`): not changed.
+- **143: CONTENT FIX.** The worksheet's third atom for boron, carbon, silicon and germanium was B3+, C4+, Si4+ and Ge4+,
+  which are not real ions (they bond covalently). `ionCharge()` is now 0 for them, so the third atom is another isotope,
+  one neutron off, as for the noble gases; carbon-12 (also the sheet with nothing on the board) now gives carbon-13.
+  Checked by a second model. **Fullscreen:** the side column was 1,527 px tall and only the first readout showed at 720;
+  in fullscreen the readouts come first and the column scrolls by itself (`smoke-atom-builder` checks all nine on screen at
+  1280x720). Not changed: 1024x768 picture text 20.2 px (the stage scale, same as the other sims).
+- **The sims' preview entries (Common #9).** 102, 114, 126, 128, 139, 140, 142, 143 and 144 print through
+  `SimKit.mountPrint`, which wires the preview itself, so none had a `smoke-preview-adopters` entry. Each now has one with
+  `kit: true` (the button class is `sim-btn`, the wiring is the one `mountPrint` call, the page calls no `PrintKit.preview`),
+  two presets each, one page in the preview and Chromium's PDF, light and dark, under both fonts.
+- Not verified: nothing printed on paper; no teacher has used the random margins.
+
+## AI-303 polish batch ML-85 (selector line code): 033, 049, 072, 130, 131, 132, 133, 136 (2026-12-11, `CACHE_VERSION` v843; no decision numbers)
+
+Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 049's first-save-fails case (`writeMenu`
+writes the books before it lists the name, `migrateLegacy` returns the unsaved books, and `smoke-menus.mjs` already asserts no
+"My menu (2)"), and its closing "every assertion ran" line is a real count (it was 67, now 71 plus its own; not `eq(0, 0)`).
+**Skipped (Devon's eye or deliberate):** 072's Present vertical scroll with filled evidence and the sample switching back to the
+mountain. Calls taken, cheap to reverse: 133's default worksheet starts round the ten devices at a place that changes each day
+(`Date.now()/864e5 % 10`, in memory) with a **Next devices** button, rather than a stored seed; 072's cause-and-effect blank
+sheet prints no story-element lines at all (it is about events), and a story map's "label it yourself" sheet drops its
+Characters and Setting lines (they are two of its answers) and says in the word bank that the Event and Cause/Effect boxes run
+in order; 033's genre filter makes books finished and the genre pills follow it, while the challenge bands stay on all books and
+are labelled "(all genres)".
+
+- **033.** Books finished and the genre pills follow the genre filter (`finishedInFilter`, pure, in `ssr-dashboard.js`); the
+  sub-line says "N readers on the roster"; the genre pills carry their own "Books finished by genre:" label so "(no genre yet)"
+  is not read as a fifth band; the stage spreads its rows (`space-evenly`) so 1080p has no empty band; `afterprint` empties
+  `#printArea`, so a plain Ctrl+P cannot reprint the last sheet.
+- **049.** New key `btmg_legacy_moved_v1` (set once the old stack moved in; an emptied list is never refilled from it;
+  registry row added, not student data); the rotation chart is 16 px with 14.4 px headings on screen (print unchanged); the
+  suite also measures 360 px.
+- **072.** `normalizeStages` keeps the mountain's five keys and any other key only when filled (a link used to store 21);
+  a mood of only spaces is not saved and a typed one is trimmed; the blank-sheet lines above.
+- **130.** Content in `tst-data.js` (Opus-checked, 4 passages changed, 5 fixes after its review): p10's "For example" now
+  introduces a real example (sunflower sea star) and the brain/blood sentence stands alone; p12 "including storing honey and
+  pollen and sheltering ... young bees", ripe-honey capping; p21 "Unlike a virus, a bacterium can live on its own almost
+  anywhere"; p26 gives the stands their own stated problem and closes on "Now every bike has a place". The worksheet list hides
+  each passage's structure behind "Show each passage's structure (the answers)"; 360 px no longer scrolls sideways (a wide select).
+- **131.** The tag has a right margin so a comma never touches its border; the Clauses-marked help says the check counts
+  clauses and does not check bracket placement; status lines have a line height; the suite proves markup in a crafted
+  `?combining=` link stays inert.
+- **132.** A month whose 1st is a Saturday or Sunday (May 2027) starts at the next Monday, with no empty week; Paper refreshes the panel.
+- **133.** See above for the worksheet; posters say on the Worksheet tab when a device's grade 6 examples are hidden; the sticky
+  button bar no longer covers the last Sort card at 1280x720 fullscreen (`padding-bottom` on the board).
+- **136.** A selected card has a 4 px **double** border (a wrong card stays dashed, a right one solid); the fullscreen board
+  leaves room under the sticky bar; `rs-sort.js` names `rs-bank.test.mjs`, the suite that exists.
+
+Not verified: nothing was printed on paper; the screenshots are Chromium's.
+
+## AI-302 polish batch ML-85 (selector line code): 066, 138, 012, 008, 027 and the home page (2026-12-11, `CACHE_VERSION` v842, built as v839 and moved above AI-296's v838, AI-299's v840 and AI-300's v841; no decision numbers)
+
+Verifier findings, each checked against the code first. **Already fixed, nothing changed:** 066's bank list follows the topic
+filter (`renderBank` filters); 137's panel and Steps heading are 24 px or more and its both-sides generator already excludes
+x = 0 (AI-259); 138's index tags are right (rotation and dilation shipped in AI-260; tags kept), its image edges and mirror
+lines already stop at the axis numbers (AI-260 plates); 012's transformation weighting is even (400 draws on the default range:
+8% to 13% for each of the ten rules, so the comment was right) and no key label sat over another dot in 600 problems on four
+uneven ranges; 024's WODB set 4 reason was reworded in AI-272 and its estimation picture is already held at 65% of the
+height (`smoke-routines.mjs`). **Could not reproduce:** 138's "Rule:" line in a serif (Chrome's platform fonts for it are
+Liberation Sans/Noto Sans, and DejaVu Sans only under CI's fonts). **Left as designed:** 138's A' label in the y = -x case
+sits inside the triangle's corner about 1.3 units from its vertex because the axis number "-2" occupies the nearer spots.
+
+- **066.** A fix or work line never writes a whole number as "n/1" (`over()`; it came from `5/1` in div-no-flip's flipped
+  fraction and `3/1` in subtract-the-tops-and-bottoms); div-no-flip no longer draws a/b divided by a/b; the batch's repeat
+  budget went from 30 to 300 tries and `make().repeats` counts a repeat that survives, which the page reports ("There are only
+  N different problems of this kind, so M repeats were left out") instead of the old "already in the list"; after Reveal the
+  card's buttons are scrolled into view (a 1280x720 window cut them off). A sticky button bar was tried first and dropped: it
+  covered text at 1024x768.
+- **012.** A System-of-lines key's solution label stood on a boundary line in 36% of 600 problems (every one of the 14 near
+  spots touches one of the two crossing lines). There is now an outer ring of eight spots with a small cost (`FAR_PENALTY`)
+  and a boundary line costs 3 per unit (`LINE_WEIGHT`, was 0.02), so a label leaves a line where there is room: 0.5% now. Other
+  worksheet types are unchanged in the 600-problem sample. `smoke-plane-ineq-core.mjs` section 6 holds it (fails on the old
+  renderer: 213 of 600).
+- **138.** The axis-number halo is 6 px each side (was 4).
+- **008.** The initials-mode note now says the Class store's Recent purchases list still shows full names.
+- **Home page.** Going to "I need to..." and back no longer replays the start-up fade (a blank list for ~0.8 s): `showView()`
+  puts `.ink-spent` on the bar, header and list the first time it hides them. `smoke-home.mjs` checks it.
+- **027.** At 1280x720 (not at 1024x768, which AI-307 found still scrolled; "and 1024x768" was wrong, and so was "five circles" without "with short role names") five circles with the timer and three words fit without scrolling: cards three across,
+  timer and words side by side, the timer's buttons beside its clock (`@media (min-width: 1000px) and (max-height: 820px)`).
+  The "F or Esc leaves" hint is full ink, not grey. The buttons carry `aria-controls`/`aria-expanded`. A mouse click on "Show
+  student names" hands focus back to the board so Space starts the timer (the shared `Stage.isTyping` was left alone).
+  Not fixed: a role name too long to sit beside its name (the default roles under DejaVu Sans) wraps and the board scrolls,
+  as it was always allowed to; the test uses short roles for the no-scroll claim.
+- Content check (Opus): 26 generated 066 problems (div-no-flip, sub-tops-bottoms) worked by hand, 855 swept for "n/1", the
+  066 status wording and the 008 note: all pass. Not verified: nothing printed, no real projector.
+
+## AI-300 (selector line code): verifier polish for 046, 015, 086, 062 and 050 (MASTER-LIST ML-85, 2026-12-11, `CACHE_VERSION` v841, built as v838 and moved above AI-296's and AI-298's v838/v839 and AI-299's v840 on merge; no decision numbers)
+
+Small fixes the verifiers of H02, H03, H05, H09, H10 and H13 left. Each item was checked in the code first; several were already fixed.
+
+- **046, coordinates sheet.** A key's answer used to go right of its dot, or left at the edge, and could cover a neighbouring
+  point. Now it takes the first of eight spots round the dot (right, left, above, below, four corners) that stays on the
+  map and covers no other dot and no other answer (`coordAnswerSpots()`). The printed page carries the boxes in
+  `data-answer-boxes`, and `test:blank-map-coordsheet-smoke` checks both keys on world and usa-48. Grid labels on screen and
+  on paper now read like the answers ("20° S", "90° W", "0°", "180°"; they said "-20°"). A grid label is kept inside the map,
+  so the last meridian's label sits left of its line, and one that would then cover its neighbour (180° beside 135° E on a portrait world map) is left off. The worksheet panel is headed "Coordinates worksheet & answer key" on
+  a coordinates sheet, and the numbered sheet's paragraph hides. The suite has a 360 px check too.
+- **046, starters (H03).** The Louisiana Purchase note now covers the Florida Parishes. It also says only small parts of
+  Texas and New Mexico, at the disputed edge, were in the purchase, though both are hatched whole. The Roman Empire hatches
+  Saudi Arabia for Arabia Petraea, and the note says so (37 regions). The River Valley note says the rivers are not drawn,
+  because the data has none (no map data added).
+  **Not done: the Silk Road crop.** Changing the `silk-road` preset's bounds would move every saved Silk Road project's
+  labels: stage units come from `pixelSizeFor(preset.bounds)`. Moving the north edge alone to 60 also only letterboxes a
+  widescreen map: the route needs 88 degrees of longitude, so about 49 degrees of latitude show anyway. The route sits low
+  because the south edge is 24 N. The fix is a new preset (or a starter view with a lower south edge). That is left in
+  `BACKLOG.md` under 046.
+- **015.** The Voting Rights Act now "suspended" literacy tests where they were used. A 1970 law suspended them nationwide,
+  and 1975 made the ban permanent (it said "banned"). The Civil War timeline's Reconstruction band now has the 14th
+  Amendment (July 9, 1868) and "Reconstruction ends" (April 1877). The 12-event cap stays, so First Bull Run and Sherman's
+  March came out (the call: the five battles standards name are kept); the blurb now says 1857 to 1877. The map print's
+  strip keeps the poster width that prints largest of five (`MAP_POSTER_WIDTHS`) and less white above and below it
+  (`buildTimelinePoster(extra, tight)`). Strip titles went from 6.08 px to 6.98-10.09 px; `test:timeline-starters-smoke`'s
+  floor is now 6.0 px (DejaVu Sans prints Egypt at 6.39 px). Already fixed by AI-255: the pin merges and the "Thebes (Luxor)" label.
+- **086.** Energy, Renaissance, Triangle, Pottery and Soil are now 90-130 words with every link kept, so all 99 articles
+  are in the band. `test:wiki-race-corpus-graph` now checks all 99. Peek, Hint and their dialog titles have no emoji. The
+  two flags are a small inline SVG, because the emoji showed as boxes under DejaVu Sans. Already fixed: the Athens, Inca and
+  Thirteen Colonies wording, and Himalayas/Map/Compass are at 121-130 words.
+- **062.** Nothing changed. bi219 and bi232 were fixed in AI-242/AI-273. The card fits each screen: at most 1039 px at
+  1920x1080, and DR Congo is 762 px at 1024x768. But it starts 401 px down the page, below the controls, so the page
+  scrolls for every question, not only map cards. Fitting card and controls in one screen needs a present or full-screen
+  mode, which is a design call, so it is in `BACKLOG.md` under 062.
+- **050.** The conference committee cue says each chamber's conferees vote as a group: a majority of the 2 House members
+  and of the 3 Senate members. The election debrief adds 1824, when the House chose John Quincy Adams over Jackson.
+- A second model (Sonnet) checked every changed fact and sentence: 10 items across `tlb-starters.js`, `bmg-starters.js`,
+  `crcg-templates.js` and five 086 articles. Its notes on the VRA, 1877, New Mexico, 1824 and Triangle's "strongest" were
+  taken.
+- Not verified: nothing printed on paper.
+
+## AI-299 polish (selector line code, MASTER-LIST ML-85): 055, 063, 040 and 135 verifier fixes (2026-12-11, `CACHE_VERSION` v840; no decision numbers)
+
+**055 Daily Editing.** The cycle count is now per list: `deg_seen_v1` keeps `cycles` for the whole bank and an optional `by: { "<type>|<grade>": n }` for a filtered list, written only once a filtered list wraps (an older state reads as it was). This reverses AI-224's "the cycle number stays the tool's own" and the old suite line that pinned it. The category hint no longer shows before Reveal (its element lacked the class the CSS hides). Legend: the apostrophe and quotation marks sit in an upside-down caret, Insert is a caret alone (the bar above it read as something else), Transpose spaces its two letters and runs the curve over the first and under the second so "so" stays readable, the New paragraph Fixed line is indented. `.key-why` uses `var(--muted)`; two rules split onto two lines; Add a sentence's Error type menu clears the "Why" label; on stage the why, number, hint and cycle line are never under 24 px (the fit shrink stops at 24). Content: b59, b99, b152, b154 no longer plant a comma splice (they plant a stray semicolon, a colon for a semicolon, a comma for a colon before a list, a semicolon inside an appositive); paragraph p2 s4 reads "stretched ... then practice passing"; p13 s2's why reworded. Not done: the six whys of b3 to b19 (AI-252 already rewrote them); the paragraph tab's error list is 21.6 px at 1280x720 on stage (left; part 2's layout).
+
+**063 Grammar Mad Libs.** Print goes through the print kit (`print-kit.css`, `print-area.css`, `PrintKit.setPage` at 0.5in) with a Preview pages button, the sheet built on `beforeprint` so Ctrl+P prints the story showing, and an entry in `smoke-preview-adopters.mjs`; the worksheet is one page in both label modes for all stories at 0.5in under DejaVu (the suite now checks that, instead of 0.4in). Cooking Contest: "invent {adjective} snacks for the fall contest". Already fixed before this row: the "Eight words each" comment, the shared "past-tense verb" label (a story with both marks the first "(-ed)"), the raw tag on the printed blank. "although the bowl tipped over" left as it is: the second model found every conjunction in the bank reads in that frame as it stood; a rewrite broke "unless".
+
+**040 vocab starters.** `derive` is defined in the intransitive sense its example uses; `criteria` carries "(singular: criterion)"; the roots bene, scrib, aud and chron have examples that no longer reuse benefit, describe, audience and chronological order.
+
+**135 Context Clues.** k9 "symbiotic" no longer says both benefit (that is mutualism): "describing a close, long-term relationship between two different kinds of living things". Suffix menu sizes to its text (was cut off at 12em in fullscreen); fullscreen text is `clamp(26px, 2.2vw, 52px)` (the first try, 2.7vw, failed the suite's fit check on the builder; the lower half is still not full); storage goes through `Store` with `raw: true`, so each `ccp_*` key holds the same bytes as before and a full disk now says so.
+
+**Second model (Opus)** read every changed item: A6, C (the conjunction rewrite) and D needed fixes, applied; the rest passed. Content files: `deg-bank.js` (4 rows), `deg-paragraphs.js` (2), `Tools/055...html` legend (2 rules), `ml-data.js` (1 story), `vfg-starters.js` (6), `cc-data.js` (1).
+
+**Tests.** `test:editing-rotation` (per-list cycles, 637 + page 361 under DejaVu), `smoke-paragraph` 356, `smoke-clues` 844 (+360 px), `smoke-play` 2681 (both fonts), `smoke-preview-adopters --only 063` 105, a11y sweep on 055, 063, 135. **Not verified:** nothing printed on paper; the legend marks were judged by eye on a Chromium render.
+
+## AI-298 polish (selector line code, MASTER-LIST ML-85): 141 Food Web and 144 Energy Skate Ramp verifier fixes (2026-12-11, `CACHE_VERSION` v839, built as v838 and moved above AI-296's v838 on merge; no decision numbers)
+
+Verifier findings for 141, 144, 145 and 146. Each was checked against the code first. Most were already fixed by a later part of the same tool.
+
+- **141: ticks from a stale tab now merge.** Ticking or unticking a food used to send the whole checklist (`{ type: 'eats', eats }`).
+  So a tab that had missed the other tab's storage event wrote its old ticks over that tab's ticks for the species. The page
+  now sends one change, `{ type: 'eats', id, add: [f] }` or `{ remove: [f] }`. `CustomWeb.apply()` applies it to the food on disk
+  at that moment and keeps the order the checklist shows. A tick for food the other tab deleted, or one that would now make a loop,
+  is refused with a sentence, not dropped quietly. `{ eats }` still replaces, as before. `test:food-web-custom` has the merge cases
+  and three new mutants (12 of 12 caught). `test:food-web-build` writes a tick from tab B's own page, so B gets no storage event,
+  then checks that B's next tick and untick keep it.
+- **144: in fullscreen the whole energy plot is on screen.** At 1280x720 only the top 94 px of the plot used to show. In fullscreen
+  the plot is now 200 logical px tall (280 on the page), and the stage is `(100vh - 1.5rem - 3px) × 1.125` wide. So the picture is
+  783 px wide, its words 24.4 px, and the plot is 174 px tall and fully on screen.
+- **144: the plot's words scale to stay readable.** They are 28 logical px, or more where the plot is drawn small, up to 36, so they
+  are 24 px or more as drawn. At 1024x768 they had been 20.2 px. The plot is redrawn when its size changes (`ResizeObserver` and
+  fullscreen).
+- **144: a refused drawn-track link gives the real reason.** It now says the track "bends too sharply, and a fast skater would
+  fly off it", or that its six points could not be read. It used to say the link "may have been cut short". Any other refusal
+  keeps share.js's own sentence.
+- `test:er-lesson-smoke` covers all three 144 fixes: fullscreen at three sizes, plot words at every size, and both sentences.
+- **Already fixed, so not changed.**
+  - 141 part 1 (28 px names, the "Producers" label, "krill, which ate it, is gone"): AI-263/AI-286.
+  - 144 part 1 (resting-at-the-bottom message, r and . with the skater focused, "Playback speed"): AI-266. Its suite asserts all three.
+  - 145 "Ceiling/Floor" and "Supplied/Demanded" were 24 and 22 logical px. AI-267 raised them to 28 and its suite checks them.
+  - 146: the header now says the still bird is drawn under reduced motion, and each moth's outline is a shade of its own colour. Both in AI-275.
+- **Skipped.**
+  - 141's food is not checked for ecology. That was Devon's decision.
+  - Crowded teacher webs need a design decision; see BACKLOG 141. The probe measured names at 9 to 14 px at 1280x720 in a 24-species
+    web, whose rows are 7 and 9 tags in a 94 px lane, with arrows crossing tags. The 900x600 stage cannot draw 24 tags at 24 px.
+- **Not verified.** 144's picture words at 1024x768 are still about 20 px as drawn, on the page and in fullscreen. The verifier did
+  not raise this, and it was not changed. No real projector was used.
+
+## AI-294 S20 part 3 (selector line code): 148 Light & Mirrors gets the weak reflections, the periscope and the printed sheet (improvement list row 138, 2026-12-11, `CACHE_VERSION` v837, built as v834 and moved above AI-292's v834, AI-293's v835 and AI-295's v836 on merge; no decision numbers)
+
+The last of the spec's three parts. S20 is complete apart from two pieces the spec calls optional (below).
+
+- **First, the part 2 verifier's fault: a ray box put inside a block.** `trace()` started every ray in the air, so a box
+  dragged into the slab read n1 = n2 = 1.00 and "goes straight on". Now a ray starts in the block that holds its start
+  point (`RayModel.inside()` / `mediumAt()`: crossings for a polygon, the dome side of the diameter for the semicircle),
+  unless the ray gives its own `n`. Inside glass at 30 degrees the ray now leaves at 49.5 degrees, bending away. At 42 degrees
+  it totally reflects. `test:ray-box` holds this in the slab, the semicircle and the prism. It also holds two new mutants
+  (start in air; the semicircle's inside on the wrong side). `test:ray-box-lesson-smoke` moves the box in with the arrow
+  keys, as the verifier did.
+- **The verifier's other two notes.** Stage text was 20.2 px as drawn at 1024x768. Now `fitText()` sets `--rb-fs` from the
+  drawn scale: 28 logical px, up to 34, so text is 24 px or more as drawn at 1280x720 and at 1024x768. `smoke-ray-box`'s
+  size check now covers 1024 too, over its 1,668 states. An angle label could sit by the next hit. Now each other hit of
+  the middle ray is something to avoid. When no spot is clear, the spot that costs least wins (a label, the material,
+  the box or a handle costs 10; another hit costs 1). There are more spots further from the ray, and some lifted off the
+  surface for rays near grazing. The larger text needed further-out spots for the material label of the prism and the
+  semicircle (`MAT_SPOTS`).
+- **Show weak reflections** (default off). These are the model's existing Fresnel `weak` segments. They are drawn
+  dotted, with opacity 0.35 + 2.5 × intensity (0.35 to 0.9), so a glass face's 4% reads at about half strength. The
+  reflection readout says "(weak: 4.4% of the light)" in place of "(a faint reflection, not drawn)". A note says what
+  the dotted lines are. The main ray's angles do not change. A new pure assertion checks that the main ray keeps
+  1 − R at each face. Its mutant is a weak ray that takes no light from the main ray.
+- **Two mirrors (periscope).** This is a new Object choice: two 150 px mirrors at (290, 300) turned 45 degrees and at
+  (610, 300) turned −135 degrees. Each one drags and turns by its handle or by [ and ]. There is a "Periscope" preset:
+  the ray goes straight down and leaves straight down, 320 px along. The readouts name the first and second mirror. The
+  mirror drawing is now one `paintMirror()` for all three mirrors.
+- **The observation sheet**, one Letter page, through the print kit (Print, Preview pages, and Ctrl+P on `beforeprint`).
+  It has the kit's setup table and stage picture; a protractor grid (surface, dotted normal, 30 and 60 numbered from
+  the normal in each quarter, a light grid); a table of incidence, reflection and refraction at 20, 40 and 60 degrees
+  plus a blank row; the formulas; and one prompt. **Call made (reverse cheaply):** a "Sheet" choice next to Print. The
+  student sheet fills in only the incidence column. The teacher's key fills in every cell from the model: reflection
+  equals incidence, and refraction is Snell's law from air into the chosen index. A mirror's table has no refraction
+  column. Height is 880 of 960 px under DejaVu. The sheet started at two pages; moving the formulas next to the grid
+  and keeping one prompt fixed that. The kit's picture copy writes each node's paint but not `paint-order`, so the
+  stage text's halo covered its letters on paper. The page puts `paint-order="stroke"` back on the copy. **Found, not
+  fixed (shared code):** `styledClone()`'s `SVG_PROPS` in `_shared/sim-kit.js` lacks `paint-order`, so any sim whose
+  stage text has a stroke halo prints the same way. The fix is one word, in a session that may touch `_shared/`.
+  The page has a `smoke-preview-adopters` entry (three states, one page each).
+- **Not built:** the spec's optional ray "sweep" (nothing on this page moves by itself, so it needs no `SimKit.loop`),
+  and a `?sim=` link (not in the spec's "Done when"; BACKLOG said "only if wanted"). A second model (Sonnet) checked
+  every new sentence and number. It found no wrong number (water's key would read 14.9, 28.8 and 40.5). Its rewording
+  of the weak-reflection note, the periscope's name ("parallel mirrors, each tilted so the ray meets it 45 degrees
+  from the normal"), the critical-angle formula and the grid's instruction was taken.
+- **Suites:** `test:ray-box` (16 mutants), `test:ray-box-shapes`, `test:ray-box-smoke` (100; its defaults and presets
+  assertions now include `weak` and Periscope), the new `test:ray-box-lesson-smoke` (port 9411, 102), and
+  `test:preview-adopters --only 148`. All of these pass under default fonts and under DejaVu.
+- **Not verified:** not printed on paper; no projector; no browser but Chromium.
+
+## AI-295 E14 session 3 (selector line code): 082 Citation Generator gets the "how to cite" chart, the credibility checklist and Preview, and session 2's verifier's format faults are fixed (improvement list row 139, 2026-12-11, `CACHE_VERSION` v836, built as v834 and moved above AI-292's v834 and AI-293's v835; no decision numbers)
+
+- **The "how to cite" chart** (`Tools/citation-generator/cg-printables.js`, `CgPrintables.chart(style)`): one Letter page
+  in the style the list is set to, one row per type in the menu's order, each with its entry and its in-text citation
+  (APA adds the narrative form; Chicago the first footnote, or "See the bibliography entry." for the types with no
+  note). Every cell is `CgFormat.format()` / `intext()` called on `CHART_FIELDS`, a placeholder source per type
+  ("Last, First", "Book title", "Publisher", "Year", "Page"), so the chart cannot drift from the formatter. Titles are
+  typed in sentence case, so APA's row shows sentence case and MLA's and Chicago's show title case. Three tips per
+  style above the table. The page draws it with `CgPrintables.nodes()` (text and `<i>` only), not `innerHTML`.
+- **The source credibility checklist** (`CgPrintables.CHECKLIST`): one original Letter page. Name, date and source
+  lines; five numbered headings (who made it, when, why, how do they know, who is it for), 14 questions with
+  Yes / Unsure / No boxes, each phrased so a yes is the good sign; a verdict box (use it / use it but check its facts
+  elsewhere / find a better source, and two "Because" lines). It names no published evaluation test.
+- **Printing now goes through the print kit.** `print-kit.js`/`.css` on 082, `#printArea.pk-paper`, and a Preview
+  button in front of each of the three Print buttons (list, chart, checklist), held by a new
+  `smoke-preview-adopters.mjs` entry. The list prints on 1-inch margins (`PrintKit.setPage`; until now the page's own
+  0.75in `@page` plus a 0.5in sheet padding made 1.25in) with a half-inch hanging indent (it was 2em, a third of an
+  inch); an annotation is indented a full inch, half an inch past the entry's runover lines (the session 2 verifier:
+  the two lined up). The chart and checklist use half-inch margins. Ctrl+P prints the list unless a button has just
+  built a sheet (before this it printed whatever the last button left, or a blank page).
+- **Session 2's verifier's faults, each a deliberate change to the golden** (37 outputs moved this session; every
+  output that differs from `golden-old.json` is in `test/golden-changes.json`): MLA "p." for a single page ("p. A1",
+  "p. 8"); MLA "Sept."; MLA separates one container's elements with commas, so a URL follows the date or the pages
+  after a comma (magazine, newspaper, journal, encyclopedia, image, government document; a speech's recording stays
+  after a period, a second container); MLA drops `https://` from every type's URL now (MLA 9 5.95-5.98), keeping a
+  DOI as `https://doi.org/...`; MLA and Chicago titles and container names in title case for every type
+  (`titleCase()`, so "Tide pool" is "Tide Pool" and "Ten Facts About Frogs" is "Ten Facts about Frogs"; the MLA
+  in-text title and the Chicago note follow); an interviewer first name first ("Interview by Sam Lee"); no stray
+  ", ,", ",.", "( )", "uploaded by Unknown", "Posted by Unknown", "Last modified ." or "In ." when a field is blank;
+  Chicago bibliography: a website's and Wikipedia's name roman (CMOS 17 14.206), a newspaper's name without its
+  initial "The" (14.191, as the notes had it), "n.d." beside a publisher or in a journal's parentheses (14.144), the
+  access date for a site or Wikipedia article with no date (14.207), "City: n.p." (14.132), and the platform's name
+  in "YouTube video." (it was always YouTube); APA: an image's city after the museum (10.14), and the interview
+  sentence's example citation with the initial, "(M. Rivera, personal communication, ...)", as the in-text line had
+  it, and "Month Day, Year" when no date is typed. `format.test.mjs` adds a sweep (every type filled one field at a
+  time and with one field left blank, 600-odd sources, three styles) that finds no stray punctuation, 14 named
+  session 3 cases, the chart and checklist checks, and 14 more mutants (2,166 checks).
+- **APA titles: decided, not converted.** The verifier asked for sentence case in APA's older types. Lowering a title
+  automatically would lower names ("North America", "the Roaring Twenties"), a worse error and one the teacher could
+  not undo, so APA keeps a title as typed for every type, and the form's hint (now under every type, not only the
+  three session 2 types) says to type titles in sentence case: that is right in all three styles, because MLA and
+  Chicago now title-case every title themselves. The golden's fixtures are typed in title case, so their APA lines
+  still read in title case; reverse this by adding a sentence-case converter to `formatAPA` if Devon prefers.
+- **Second-model check (Sonnet), every moved output, the three charts with their tips, the checklist and the hint:**
+  85 correct, 9 wrong, 3 could not verify. Fixed from it: Chicago's Wikipedia name roman, APA image city, APA
+  interview initial, the APA/hint capitalization rule naming "a dash", and the checklist's "links still work" line
+  (now says to leave it blank for a source that is not online). **Not taken, on purpose:** MLA dropping "The" from a
+  newspaper's name (MLA 9's examples keep it, e.g. *The New York Times*; this reader and that one disagree, so the
+  output is left as it was); APA "p." before a newspaper page (APA 7 10.1's examples have none, and session 2's
+  reader was unsure the other way); APA magazine volume and issue, and an encyclopedia's publisher and pages (the
+  form has no such fields; a later session adds them as optional fields); Chicago encyclopedia and video forms, which
+  it could not verify (unchanged older forms); the "n.d." it suggested for a Chicago website with no date or access
+  date (CMOS 17 asks for an access date there; the form has the field).
+- **Still "check the manual":** Chicago podcast and speech (`CgFormat.CHECK_MANUAL`), as session 2 left them; the chart
+  shows the same words in their rows.
+- **Suites:** `npm run test:citation-format` (pure, 2,166 checks, 38 mutants), `npm run test:citation-page` (port
+  9255, 692; the hint now shows for every type), new `npm run test:citation-printables` (port 9414, 60, default fonts
+  and DejaVu: the chart's cells are `CgPrintables.chart()` in each style, one page in Chromium's PDF for each chart
+  and the checklist with every line inside its cell at the 7.5in printable width, Preview opens the dialog and prints
+  nothing, Ctrl+P, an empty list, a `?citations=` link with markup changes nothing on the chart and runs nothing,
+  printing stores nothing, the Printables card at 1920x1080, 1280x720, 1024x768 and 360 px, axe) and
+  `npm run test:preview-adopters -- --only 082`. No storage key, registry row or share field changed.
+- **Not verified:** nothing printed on paper; no teacher has read the chart or the checklist; the MLA, APA and CMOS
+  manuals were not open (both readings are from the models' knowledge of them).
+
+## AI-293 S19 part 3 (selector line code): 147 Virtual Lab Bench gets the worksheet generator, its key and a "How to read" card, a share link and the eye-level demo (improvement list row 137, 2026-12-11, `CACHE_VERSION` v835, built as v834 and moved above AI-292's v834; no decision numbers)
+
+The last of the spec's three parts; S19 is complete.
+
+- **The worksheet** (a card in the side column): Items (6 to 20), Instruments (seven tick boxes: the four cylinders,
+  the balance, the thermometer, the ruler; the default is part 1's 10 mL and 100 mL cylinders and the ruler), Sheet number
+  (the seed, shown and editable, 1 to 999999, "New sheet number" draws one with `Grouping.newSeed()`). A value typed out
+  of range is put back inside the limits where the teacher can see it (`BenchModel.sheetSettings`, pure). The items are
+  part 1's `BenchModel.sheet(seed, settings)`; each is drawn by `BenchDraw.drawInstrument` at its value, the same function
+  as the stage, six to a Letter page in pairs, with "Reading: ____ unit" under it, the sheet number in the heading and
+  each picture named "Item 3: 100 mL graduated cylinder" (never its reading). **The key** (item, instrument, reading,
+  accepted range, and the working for the balance and a ruler off zero) starts a page of its own after the sheet, so six
+  items are page one and the key page two; ten items are three pages, twenty five. "Print key" prints the key alone (one
+  page), and **"Print 'How to read' card"** one page: the four instruments' worked examples, the spec's own numbers (62.5 mL,
+  200 g + 40 g + 6.35 g = 246.35 g, 23.5 °C, 9.35 cm − 2.00 cm = 7.35 cm), each drawn with guide lines and three steps
+  (`BenchModel.HOW_TO`). All three print through the print kit (`print-area.css`, `#printArea.pk-paper`, `setPage` Letter
+  portrait) with a Preview button in front of each; Ctrl+P prints the last of the three a button asked for (the worksheet
+  until one has), rebuilt from the form as it is then. A printed picture keeps the light colours and black ink in either
+  theme (`.lb-sheet-svg` scopes them; no `:root` change). The key's instrument names are short ("10 mL cylinder",
+  "Ruler not from 0") so a row is one line: with the long names, DejaVu wrapped most rows and 20 of them ran to 962 px of
+  a 960 px page.
+- **Share** (toolbar): `SimKit.state`, `?sim=`: the instrument, cylinder size, ruler start, the reading's number, the
+  practice reading, guide lines, the eye demo, and the worksheet's count, sheet number and instruments. Never the reading,
+  its range or whether it was revealed: a shared link opens the same reading hidden. Every field is clamped or dropped
+  (`validate`); registry `share: { param: 'sim' }`; inline-sinks baseline 0.
+- **The eye-level demo** ("Eye level demo", cylinders only; key E): the stage shows a side view of a cylinder, the
+  scale on the near glass, and three eyes beside it, above, level with and below the surface. Each line of sight runs
+  from the pupil to the bottom of the meniscus (in the middle of the liquid, behind the near glass); the dot where it
+  crosses the scale is the mark the eye sees the surface against (`BenchModel.sightCross`, similar triangles): above
+  reads too high, level correct, below too low. "Shift exaggerated" is written on it. It has no number on it at all and
+  is the same for every cylinder and reading, so it cannot give a reading away; its name says so in words. Changing to
+  another instrument turns it off.
+- **Part 2's verifier carry-overs.** Below 1100 px wide the side column goes under the stage, and the stage is sized from
+  the window's height and never under 720 px wide: at 1024x768 the stage's 30 px text drew at 21.6 px beside the column
+  and now draws at 25.6 px, with the stage whole on screen. The beams' numbers are in the regular weight: the 10 g beam's
+  "90" and "100" are 60 px apart and bold DejaVu all but closed the gap (now 6 px or more as drawn at 1024 and 1280, under
+  both fonts). The thermometer's tip ends "Then read with your eye level with the top of the column."
+- **Tests.** `npm run test:lab-bench` (pure): `sheetSettings`' limits, `sightCross` is parallax by similar triangles
+  (above high, level true, below low, symmetric), the thermometer tip, the card's examples valid and their written
+  answers the model's; 15 mutants (5 new). `npm run test:lab-bench-draw` (pure): 2,714 drawn readings read back, now with
+  every item of 20 worksheets made from form settings and the card's four examples, and the eye demo read from its drawn
+  coordinates (each sight line pupil to meniscus bottom, the dot on the near glass's face where the line crosses it,
+  above/level/below, no digit, "exaggerated"); 14 planted bugs (4 new). New `npm run test:lab-bench-sheet` (port 9408):
+  67 checks, green with the default fonts and DejaVu only: each printed item is the stage's drawing of its key's value
+  (identical SVG) and the key is `randomReading`'s; same sheet number, same sheet; the key on a page of its own in the
+  preview with page counts equal to Chromium's PDF (10/6/20 items: 3/2/5 pages; key and card one page each); every
+  printed text inside its item, cell or picture at Letter size; the share link both ways, junk clamped, markup inert,
+  another schema refused; the eye demo leaks nothing for 48 readings, its drawn geometry, its layout at three sizes; stage
+  text 24 px and up at 1024x768; no sideways scroll at 360 px; axe clean both themes. `smoke-preview-adopters` has a 147
+  entry with three buttons (312 checks for 147, both fonts). The part 2 verifier's own checker
+  (`check.mjs`) passes unchanged, and with its readers run over 3,900 worksheet items from 300 sheets.
+- **Calls taken.** Three Preview/Print pairs (worksheet with key, key alone, card) where the spec's bookkeeping line said
+  two (sheet and key): the card needed one of its own. The demo replaces the picture while it is on rather than
+  overlaying it: the side view needs the stage's width for 28 px labels. The demo is generic (the same for every
+  cylinder), so it carries no reading.
+- **Checked.** A second model (Sonnet) checked the 42 content items (the tips, the rule, the card's four examples and
+  twelve steps, the parallax claim and the demo's geometry and labels, the page's new sentences): no errors; four wording
+  points taken (the worksheet no longer says "write the unit", which its answer lines already print; the card says "your
+  answer is right if it is within half of the smallest mark of the true reading"; the meniscus explanation says "the
+  lowest point of the curve", not "the flat bottom"; the share note says "which random reading it is").
+- **Not verified.** Nothing printed on paper; no class has read a printed item at 3.2 inches wide (the scale numbers are
+  about 8 pt there). The demo ignores refraction at the glass, as textbook diagrams do.
+
+## AI-296 S07 part 2 (selector line code): 149 Circuit Builder can be built on (improvement list row 141, 2026-12-11, `CACHE_VERSION` v838; no decision numbers)
+
+**What shipped.** The board of 149 is no longer read-only. A **tray** in the stage's bottom 100 px holds the six parts and a
+Wire tool. A part is dragged from the tray onto the board (a ghost shows the edge it will lie on), or placed with Enter at
+the **board cursor**; wire is laid by dragging from dot to dot with Wire on, or with `W` and the arrow keys; **Rotate** (`R`)
+turns a part about the end it was placed from; **Delete** (the button, Delete or Backspace) removes the chosen part or
+piece of wire, or what is at the cursor; **Undo** (the button, Ctrl+Z; 60 steps) and **Clear board**; "Battery voltage" and
+"Resistor value" choices (the spec's five each) that set the chosen battery or resistor and the next one placed; an
+**Empty board** in the menu. A preset that is changed becomes "Your own circuit" in the menu. Every change is announced
+with its column and row, counted from 1.
+- `Tools/circuit-builder/cb-board.js` (`CircuitBoard`, pure) holds every rule: a part or a piece of wire lies on one edge
+  of the 18 by 10 grid and an edge holds one thing; a part that does not fit one way goes the next way round, clockwise;
+  40 parts and 120 pieces of wire; names (Bulb A, Bulb B; Battery, Battery 2). The pointer and the keyboard call the same
+  functions, which is why the suite can hold "built by pointer" and "built by keyboard" to the same netlist, and both to
+  the preset "Two bulbs in series".
+- **One focusable element is the board and its cursor**: `#board`, a `SimKit.drag` handle, so the arrow keys (the kit's)
+  and a pointer move one cursor, and a wire drag is the same code as a wire by arrows. A tray tile is a `SimKit.drag`
+  handle too (its `aria-describedby` is replaced: a tile does not move with the arrows).
+- **Labels and the banner now find room.** A label goes on the first side where it touches no part, wire, other label,
+  the banner or the stage's edge (a preset's own side first, so the seven presets are drawn as before); with the numbers
+  on, one that fits nowhere is tried with the name alone; one that still fits nowhere is not drawn, and the side column
+  counts them. The banner goes over the first row with nothing under it (top, bottom, then between), and with no row
+  free it is written in the side column and not over the parts.
+- Suites: `npm run test:circuit-board` (pure, 20 mutants, 300 random builds), `npm run test:circuit-build` (port 9417:
+  the spec's smoke item by pointer and by keyboard alone, the refusals, the layout of every board it builds at three
+  sizes, 360 px, axe in both themes; 326 checks, also under DejaVu). 149’s page and folder are 94,672 bytes, under the
+  open-once line.
+
+**The part 1 verifier's four.**
+- **A short is now about resistance, not current.** `solve()` called a battery shorted over 5 A, which named a legal
+  circuit a short (9 V on three 5 ohm resistors side by side: 5.4 A through 1.67 ohm, and the page said "Almost 0 ohm").
+  The rule is now the battery's own voltage over its current under 0.000001 ohm (`SHORT_OHM`; `SHORT_A` is gone), and
+  `solve()` returns `shorted: [battery ids]`. I first wrote the line at 0.001 ohm with a worst legal case of 0.0125 ohm;
+  the second-model review found a closer one (nineteen 9 V batteries and one of 1.5 V in series on twenty 5 ohm
+  resistors: 0.0022 ohm at the small battery), so the line moved to where there are three orders of magnitude on each
+  side, and that circuit is in the suite.
+- The circuit menu shows its longest name: the side column takes the width the stage cannot use (372 to 484 px; the stage
+  is held by the window's height), and the menu is a full-width row. The suite measures the text against the box.
+- The fixed "Aa" button covers nothing in the side column on a wide window (64 px kept clear on the right; not in
+  fullscreen, where the button is not shown). The suite checks it at the top and scrolled to the end, at three sizes.
+- A voltage is written to two decimals everywhere a teacher reads it: the battery's label (it said 4.5 V with the numbers
+  off and 4.50 V with them on), the choices, the model note and the presets' sentences.
+
+**Decisions taken here, each cheap to reverse.**
+- `R` was Reset's key in part 1 and is Rotate's now (the spec's key). Reset is the button only.
+- Delete at the cursor takes the part with an end there (the one placed from that dot first), and only with no part
+  there every piece of wire that ends at the dot.
+- The board taking the keyboard lets go of a part chosen earlier, so Delete there always means the cursor.
+- A battery a larger one drives backwards reads "taken in" and "driven backwards", never "delivering" (found by the review).
+- Part 2 writes "blown" on a bulb over 6.75 V and nothing more; the drawing, the banner and Replace bulbs are part 3.
+- A placed part cannot be dragged to a new place (not in the spec); BACKLOG says so.
+- Undo was not in the spec. Clear board and the menu replace a built circuit with one press, and nothing is saved.
+
+**Second-model review (Opus):** 78 teacher-visible strings read against the code; five must-fix and eight suggestions,
+all applied (the reversed battery; Escape now stops Wire wherever the keyboard is; the Rotate sentence; a part's ends are
+said, a battery's as + and −, where it said "pointing to the right"; the short rule's margin; and wording).
+
+**Not verified.** No interactive whiteboard or touch screen was used: the drags were Playwright's mouse. No screen reader
+read the announcements; the suite reads the live region's text. The layout was measured on the boards the suite builds
+(a series pair, parts on the top and bottom rows, a crowded 40-part board), not on every board a teacher could make; the
+rule that drops a label with no room is what stands behind the rest. `ci-touched.mjs` is tools-and-games' script and
+does not exist here; the guards and suites named in the audit note are what ran.
+
+## AI-292 S21 part 4 (selector line code): 057 Dichotomous Key Builder gets a picture per specimen (improvement list row 135, 2026-12-11, `CACHE_VERSION` v834; no decision numbers)
+
+**What shipped.** A **Specimen pictures (optional)** card under the steps lists every example specimen of the key on screen
+once (each result's comma list, in key order) with **Add picture** / **Change picture** / **Remove**. A picked file is
+downscaled to 640 px (JPEG, white under any transparency) and kept in `gvb-media` under the new `dkb` namespace; the key's
+library entry gets one optional field, `specimenImages: { '<name, trimmed, spaces collapsed, lower case>': 'idb:<hash>' }`,
+written only once the key has a picture (a key without pictures is stored byte for byte as before). The projected walk's
+result screen shows the pictures of that result's specimens (the "Specimen to try" first when it is listed there, at most
+four, each captioned, sized from the fitted `--ws-size` so `fit()` still governs); the printed worksheet and answer key put a
+40 px picture beside the specimen's name and call `print()` only once those pictures are decoded (with no pictures it prints at
+once, as before). No photograph ships: the starter keys are text only.
+- `Tools/dichotomous-key-builder/dkb-image.js` (`DkbImage`): a pure half (`nameKey`, `pictureOf`, `setPicture`, `valuesIn`,
+  `clean`) and the store half on `MediaDB.images({ ns: 'dkb' })` (`fromFile`, `url`, `hydrate`, `gc`). `clean()` runs on every
+  read, so only an `idb:` reference or a base64 PNG/JPEG/GIF/WebP data URL can reach an `<img src>`.
+- `dkb-present.js` takes an optional `pictureOf(name)`; `_shared/media-db.js` and `dkb-image.js` are linked and precached;
+  057's page plus folder are 129,217 bytes, under the open-once line.
+- Registry: 057's row says where the pictures are, and `dkb` is in `gvb-media`'s namespaces (not student data, so the year
+  rollover keeps them). 009 backs `gvb-media` up by default; restoring it is 009's opt-in tick, as for every tool.
+- A share link and its .json are unchanged (`{ title, steps }`); the share sheet's note now says the pictures stay on the device.
+
+**Calls made (reversible).**
+- **Pictures are kept by name, per key**, not per couplet: retyping " red  MAPLE" keeps Red maple's picture, and a name that
+  leaves the list keeps its picture until the key is deleted (so a typo mid-edit does not lose it). Images no saved key points
+  at are deleted at the next load (`gc`, with its ten-minute grace for another tab).
+- **Adding a picture to a starter or the sample key saves that key**, as any other edit does.
+- **IndexedDB out of room** is told to the teacher with MediaDB's message and nothing is saved; another IndexedDB refusal (a
+  browser with none) keeps a 320 px inline copy in the key instead, so the picture is not lost.
+- **The couplet floor stays at 28 px** (AI-289's call), now measured: across every screen of all five starter keys the fitted
+  couplet text is never under 74 px at 1920x1080, 42 px at 1280x720 and 38 px at 1024x768 (DejaVu; 80, 44 and 44 with the
+  default fonts), and no screen scrolls. A 48 px floor would make the stream key scroll at 720p.
+- The result name's line height went from 1.15 to 1.2: DejaVu's glyphs at 92 px overflowed their line box.
+
+**The AI-289 verifier's carry-overs, fixed here.**
+- *Storage FULL, a refused New key dropped off the menu when another key was opened* (Store keeps a refused write in memory
+  only when storage is blocked, not full). The page now remembers the ids of keys whose write was refused and carries them in
+  every later write and every sync, so the key stays in the menu for the tab's life, as `notSaved()` promises, and is saved by
+  the first write that fits. `_shared/store.js` was not touched.
+- *A refused share arrival said "Not saved … saved as X"*: it now says "Not saved on this device: the shared key — “X”, N
+  couplets is open here as “X”".
+
+**Suites.** New `test:dichotomous-key-image` (pure, 41 passed, 9 of 9 mutants caught) and `test:dichotomous-key-pictures`
+(port 9405; 70 passed under the default fonts and under DejaVu): the card, the stored reference and record, the walk's result at
+1280x720, 1920x1080 and 1024x768, the print (40 px, decoded before `print()`, a Chromium PDF), retyped names, Remove dropping
+the field, a reload, a second tab, the share link, a 009 backup and restore into an empty browser, a lost picture, IndexedDB
+full, both carry-overs, 360 px, axe. The nine earlier 057 suites pass unchanged.
+**Not verified:** no picture was printed on paper or shown on a real projector; no browser but Chromium; a real full disk was
+simulated by throwing from `setItem` / `IDBObjectStore.put`.
+
 ## AI-291 fix for AI-288 (selector line code): 062's card counts the list it shows, and a map-set card fits a projector (2026-12-11, `CACHE_VERSION` v833; no decision numbers)
 
 Two faults the AI-288 verifier found, each of which also failed `test:geo-bee-labelset-smoke` at random.
@@ -3732,7 +4970,7 @@ with its key.
 - The Caesar question now asks why he hesitates and what "the die is cast" means. The cut leaves out why crossing under arms was illegal, so the old question could not be answered from the source.
 - The guide says caravans "avoid crossing" the Taklamakan, in place of "no caravan crosses it".
 
-**Not verified.** Nothing was printed on paper. The tags read Plutarch and Suetonius as Challenging and the composites as Easier; the thresholds were not tuned. The "about 400 CE" monk and the "about 720 CE" ledger are plausible settings, not documented events.
+**Not verified.** Nothing was printed on paper. The tags read Plutarch and Suetonius as Challenging and the Roman composites as Easier (the two Silk Road composites, the Han court record at grade 7.6 and the monk's letter at 7.4, read On level, not Easier, as AI-305 found); the thresholds were not tuned. The "about 400 CE" monk and the "about 720 CE" ledger are plausible settings, not documented events.
 ## AI-181 E05 session 2 (selector line code): 025's 112 reading and poetry prompts and their tags (improvement list row 81, 2026-12-05, `CACHE_VERSION` v710, no decision numbers; built as v709, moved above AI-183's v709 when main was merged in)
 
 **Where things stood.** As AI-176 left it and the verifier's brief said: four new genres with 4 placeholder prompts per band (32), all tagged; the page's text still said "200 prompts"; 025's own files were 194,464 bytes, under the 200,000 B open-once line.
@@ -3853,7 +5091,7 @@ with its key.
 
 **Where things stood.** As the spec said: 046 has `computeScaleBar`, `metersPerMapPixel` and `computeDistance` in `bmg-latlong.js` (at lines 80, 115 and 155, as the spec said), its scale is east-west at one latitude, and no tool printed distance questions. The gazetteer is `GAZETTEER` in `Tools/timeline-builder/tlb-places.js` (line 43). It holds only five African cities (Cairo, Timbuktu, Lagos, Nairobi, Cape Town), so the four the spec allowed were added. `haversineKm` in `bmg-latlong.js` is not exported, so the module has its own.
 
-**What it is.** `Tools/117-map-scale-distance.html` (083's layout: named worksheets, `#printArea`, a projector view through `_shared/stage.js`) with `Tools/map-scale-distance/msd-logic.js` (pure: the three maps' cities, the frame, the bar through `computeScaleBar`, the 10% check against the globe, the four kinds of question, the key, the stored-document cleaner) and `msd-map.js` (046's data files and `BASE_MAP_PRESETS` through 062's guarded dynamic import, traced by `_shared/geo-project.js`'s `traceFeature` into SVG paths, as 115 does). The maps are usa-48, europe and africa, each with six seeded cities lettered A to F, a scale bar in 1-2-5 steps in miles or kilometers, an eight-point compass and up to twelve questions: "How far is it from A to B?", "Which two cities are about N apart?", "Is B closer to A or to C?" and "In what direction is B from A?". The worksheet and the key print through the print kit, one page each, each with a Preview; the projector shows one question at a time with a reveal (R, the arrow keys). Stored: `msd_docs_v1` (the names and which is open) and `msd_doc:<name>` through `Store`; nothing about a student, no share link. `OPEN_ONCE["Tools/117-map-scale-distance.html"]` names 046's `bmg-latlong.js`, `bmg-vector.js` and the two data files (all already open-once under 046); the page and its two modules are precached. Not added to 087's `FRAME_TOOLS`. No icon (no tool after 087 has one).
+**What it is.** `Tools/117-map-scale-distance.html` (083's layout: named worksheets, `#printArea`, a projector view through `_shared/stage.js`) with `Tools/map-scale-distance/msd-logic.js` (pure: the three maps' cities, the frame, the bar through `computeScaleBar`, the 10% check against the globe, the four kinds of question, the key, the stored-document cleaner) and `msd-map.js` (046's data files and `BASE_MAP_PRESETS` through 062's guarded dynamic import, traced by `_shared/geo-project.js`'s `traceFeature` into SVG paths, as 115 does). The maps are usa-48, europe and africa, each with six seeded cities lettered A to F, a scale bar in 1-2-5 steps in miles or kilometers, an eight-point compass and up to twelve questions: "How far is it from A to B?", "Which two cities are about N apart?", "Is B closer to A or to C?" and "In what direction is B from A?". The worksheet and the key print through the print kit, one page each, each with a Preview; the projector shows one question at a time with a reveal (R, the arrow keys). Stored: `msd_docs_v1` (the names and which is open) and `msd_doc:<name>` through `Store`; nothing about a student, no share link. `OPEN_ONCE["Tools/117-map-scale-distance.html"]` names 046's `bmg-latlong.js`, `bmg-vector.js` and the two data files (all already open-once under 046); the page and its two modules are precached. Not added to 087's `FRAME_TOOLS`. No icon of its own (it takes one already in the sprite; 111 to 113 reuse one the same way).
 
 **Calls made, each cheap to reverse.**
 - *The frame is plate carrée with its width multiplied by cos(middle latitude),* so one map unit is the same distance east-west and north-south along the middle line. On 046's own frame (equal degrees) a north-south pair in Europe would read about 40% short with an east-west bar, and almost no pair would pass the 10% check. This is still 046's projection arithmetic (`fromLatLon`/`toLatLon` are linear on each axis); no Mercator, no new data. The page says "accurate along the middle of the map" and names which edge reads long or short.
@@ -3888,7 +5126,7 @@ with its key.
 
 **Where things stood.** As the spec said: not built, and every piece it named was where it said (`projectPoint` / `unprojectPoint` at `_shared/geo-project.js:42,50`, `buildRegionIndex` / `hitTestRegion` at 191 and 232, 046's presets in `bmg-vector.js`, 062's guarded import and loader in `gbq-map.js`). 115 (AI-171) had since shown the SVG route (`traceFeature` into a path recorder), which this tool copies instead of 062's canvas.
 
-**What it is.** `Tools/116-coordinates-battleship.html` on 062's layout, with `Tools/coordinates-battleship/cb-logic.js` (pure: `parseCoord`, the labels, `gridLines`, `stepsFor`, `snap`, `onGrid`, `placeShot`, `shipPoints`, `fleetOk`, `parseFleet`, the seeded `callSheet`, `tally`, `cleanGame`) and `cb-map.js` (046's `world-countries-110m.json` on 046's preset bounds through 062's guarded dynamic import of `bmg-vector.js`, with the bounds kept as a fallback; land and borders traced as SVG paths; `layout()` and `pointFor()` put every grid line, axis label and shot through `projectPoint`; the country at a hit through `buildRegionIndex` / `hitTestRegion`). Setup: seven maps, the grid step, two to four named teams, "Name the country at a hit" (off by default), New game. Play: firing team and target team, the coordinate box (Enter fires), Fire, Hit and Miss (set the last shot: a filled dot or an open ring, a dashed ring before it is marked, each labelled with the firing team's number and the word), Undo, a "show" filter, a per-team tally, full screen through `Stage.mount`. A shot log, a call sheet of 20 crossings with its number (the seed) shown and typeable, and an optional fleet check (one ship a line, "to" between the ends, nothing stored). Prints through the kit, portrait Letter, each with a Preview: one board per team (the map and grid with labels on all four sides, the rule, a fleet checklist with hit boxes, a ten-line log of the team's own shots) and the call sheet. One key, `cb_game_v1` through `Store`. No new map data, no `_shared` change, no share link, no icon (no tool after 087 has one), not in 087's `FRAME_TOOLS`.
+**What it is.** `Tools/116-coordinates-battleship.html` on 062's layout, with `Tools/coordinates-battleship/cb-logic.js` (pure: `parseCoord`, the labels, `gridLines`, `stepsFor`, `snap`, `onGrid`, `placeShot`, `shipPoints`, `fleetOk`, `parseFleet`, the seeded `callSheet`, `tally`, `cleanGame`) and `cb-map.js` (046's `world-countries-110m.json` on 046's preset bounds through 062's guarded dynamic import of `bmg-vector.js`, with the bounds kept as a fallback; land and borders traced as SVG paths; `layout()` and `pointFor()` put every grid line, axis label and shot through `projectPoint`; the country at a hit through `buildRegionIndex` / `hitTestRegion`). Setup: seven maps, the grid step, two to four named teams, "Name the country at a hit" (off by default), New game. Play: firing team and target team, the coordinate box (Enter fires), Fire, Hit and Miss (set the last shot: a filled dot or an open ring, a dashed ring before it is marked, each labelled with the firing team's number and the word), Undo, a "show" filter, a per-team tally, full screen through `Stage.mount`. A shot log, a call sheet of 20 crossings with its number (the seed) shown and typeable, and an optional fleet check (one ship a line, "to" between the ends, nothing stored). Prints through the kit, portrait Letter, each with a Preview: one board per team (the map and grid with labels on all four sides, the rule, a fleet checklist with hit boxes, a ten-line log of the team's own shots) and the call sheet. One key, `cb_game_v1` through `Store`. No new map data, no `_shared` change, no share link, no icon of its own (it takes an icon already in the sprite; 111 to 113 reuse one the same way), not in 087's `FRAME_TOOLS`.
 
 **Calls made, each cheap to reverse.**
 - *The steps are what keeps a board at 13 by 13, not the spec's "world 20°, continents 10°".* The world at 20° has 18 meridians and Asia at 10° has 16, both over the spec's own ceiling. `stepsFor()` offers each map the steps from 10, 15, 20, 30 that give at most 13 lines each way, at least 24 crossings and a line of 5: world 30° (5 by 12), North America 10° or 15°, South America 10°, Europe 10°, Asia 15° or 20°, Africa 10° or 15°, Oceania 10°.
@@ -3935,7 +5173,7 @@ with its key.
 
 ## AI-171 H14 (selector line code): new tool 115, Electoral College Map (improvement list row 77, 2026-12-05, `CACHE_VERSION` v699, no decision numbers; built as v697, moved above AI-169's v697 and AI-170's v698 at the merge)
 
-**What it is.** `Tools/115-electoral-college-map.html` on 062's layout, with `Tools/electoral-college-map/ecm-data.js` (the 2020-census and 2010-census electoral-vote tables, the 2024, 2020, 2016 and 2012 results as won on election night, the tally's three messages), `ecm-logic.js` (pure: the 56 units, i.e. 50 states, DC, Maine's and Nebraska's statewide pair and their five districts; the click cycle; the tally; the 270 / 269-269 / no-majority verdict; the class mock election; the stored-state cleaner) and `ecm-map.js` (046's `us-states-10m.json` framed by 046's `usa-50` preset through 062's guarded dynamic import, traced by `_shared/geo-project.js`'s `traceFeature` into SVG paths through a small path recorder, and hit-tested with its `buildRegionIndex`/`hitTestRegion`). Click a state for A, again for B, again to clear (A, B, C, clear with the optional grey third candidate); a bar and three big numbers against a 270 line; a "small and split" strip of 16 chips (DC, RI, DE, CT, NJ, MD, MA, VT, NH, ME 2, ME-1, ME-2, NE 2, NE-1, NE-2, NE-3), and every unit as a button under "Every state as a button" for the keyboard; a census switch; a class mock election table of per-unit counts (larger wins, ties left unassigned and marked). One key, `ecm_state_v1` through `Store`: the shading, the typed names, the census, the third switch and the counts; no names of students. No new map data, no new `_shared` code, no share link, no print, no icon (no tool after 087 has one yet). Not added to 087's `FRAME_TOOLS`.
+**What it is.** `Tools/115-electoral-college-map.html` on 062's layout, with `Tools/electoral-college-map/ecm-data.js` (the 2020-census and 2010-census electoral-vote tables, the 2024, 2020, 2016 and 2012 results as won on election night, the tally's three messages), `ecm-logic.js` (pure: the 56 units, i.e. 50 states, DC, Maine's and Nebraska's statewide pair and their five districts; the click cycle; the tally; the 270 / 269-269 / no-majority verdict; the class mock election; the stored-state cleaner) and `ecm-map.js` (046's `us-states-10m.json` framed by 046's `usa-48` preset (the lower 48; Alaska and Hawaii are insets, see the correction below) through 062's guarded dynamic import, traced by `_shared/geo-project.js`'s `traceFeature` into SVG paths through a small path recorder, and hit-tested with its `buildRegionIndex`/`hitTestRegion`). Click a state for A, again for B, again to clear (A, B, C, clear with the optional grey third candidate); a bar and three big numbers against a 270 line; a "small and split" strip of 16 chips (DC, RI, DE, CT, NJ, MD, MA, VT, NH, ME 2, ME-1, ME-2, NE 2, NE-1, NE-2, NE-3), and every unit as a button under "Every state as a button" for the keyboard; a census switch; a class mock election table of per-unit counts (larger wins, ties left unassigned and marked). One key, `ecm_state_v1` through `Store`: the shading, the typed names, the census, the third switch and the counts; no names of students. No new map data, no new `_shared` code, no share link, no print, no icon of its own (it takes an icon already in the sprite; 111 to 113 reuse one the same way). Not added to 087's `FRAME_TOOLS`.
 
 **Calls made, each cheap to reverse.**
 - *The winner of a past result is Candidate A every year,* whoever it was, and the year note says so: one neutral rule instead of a party colour. The candidates' colours are teal and orange (grey for a third), each with a pattern (lines, dots, stripes across: SVG patterns on the map, CSS gradients on the bar and the swatches), so no party colour appears.

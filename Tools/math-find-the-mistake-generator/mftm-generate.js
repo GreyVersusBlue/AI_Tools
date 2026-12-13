@@ -14,7 +14,8 @@
      MftmGen.generateKind(kind, rng)   one problem of exactly that kind
      MftmGen.make(type, count, seed)   `count` problems; type 'mix' takes the
                                        types in turn ("One of each"); no two
-                                       share a stem; ids are 'g<seed>-<n>'
+                                       share a stem while enough different
+                                       ones exist (`.repeats` counts the rest); ids are 'g<seed>-<n>'
      MftmGen.rng(seed)                 the mulberry32 the page uses
 
    A problem is { problem, work, fix, explain, category, band: 'middle',
@@ -59,6 +60,9 @@
     p /= g; q /= g;
     return q === 1 ? num(p) : (p < 0 ? M + (-p) : p) + '/' + q;
   }
+
+  /** p over q as it is written in a step: just p when q is 1 (never "5/1"). q > 0. */
+  function over(p, q) { return q === 1 ? String(p) : p + '/' + q; }
 
   function lcm(a, b) { return a / gcd(a, b) * b; }
 
@@ -242,7 +246,7 @@
         var stem = a + '/' + b + ' ' + M + ' ' + c + '/' + d;
         return {
           problem: 'Subtract: ' + stem,
-          work: chain(stem, ['(' + a + ' ' + M + ' ' + c + ')/(' + b + ' ' + M + ' ' + d + ')', (a - c) + '/' + (b - d), mixed(a - c, b - d)]),
+          work: chain(stem, ['(' + a + ' ' + M + ' ' + c + ')/(' + b + ' ' + M + ' ' + d + ')', over(a - c, b - d), mixed(a - c, b - d)]),
           fix: chain(stem, [A + '/' + L + ' ' + M + ' ' + C + '/' + L, (A - C) + '/' + L, mixed(A - C, L)]),
           explain: 'Rewrite both fractions over a common denominator, ' + L + ', then subtract the numerators. ' +
             'The answer must be less than ' + a + '/' + b + ', so ' + mixed(a - c, b - d) + ' cannot be right.'
@@ -252,15 +256,16 @@
     'div-no-flip': {
       type: 'fractions', misconception: 'Multiplied without flipping the second fraction',
       make: function (r) {
-        var f = proper(r), g = proper(r);
+        var f, g;
+        do { f = proper(r); g = proper(r); } while (f[0] === g[0] && f[1] === g[1]); // a/b ÷ a/b is 1: too easy to spot
         var a = f[0], b = f[1], c = g[0], d = g[1];
         var stem = a + '/' + b + ' ' + D + ' ' + c + '/' + d;
         return {
           problem: 'Divide: ' + stem,
           work: chain(stem, [a + '/' + b + ' ' + X + ' ' + c + '/' + d, (a * c) + '/' + (b * d), mixed(a * c, b * d)]),
-          fix: chain(stem, [a + '/' + b + ' ' + X + ' ' + d + '/' + c, (a * d) + '/' + (b * c), mixed(a * d, b * c)]),
+          fix: chain(stem, [a + '/' + b + ' ' + X + ' ' + over(d, c), (a * d) + '/' + (b * c), mixed(a * d, b * c)]),
           explain: 'Dividing by a fraction means multiplying by its reciprocal: ' + D + ' ' + c + '/' + d + ' becomes ' +
-            X + ' ' + d + '/' + c + '. The work multiplied by ' + c + '/' + d + ' without flipping it.'
+            X + ' ' + over(d, c) + '. The work multiplied by ' + c + '/' + d + ' without flipping it.'
         };
       }
     },
@@ -379,19 +384,26 @@
   }
 
   /** `count` problems from one seed. 'mix' takes the types in turn. A stem
-      already made in this batch is drawn again (at most 30 tries), so a set
-      of five never shows the same problem twice. */
+      already made in this batch is drawn again (at most TRIES times, 300, which
+      is plenty for every kind but wrong-base's ten stems), so a set never shows
+      the same problem twice while there are enough different ones. When the
+      pool runs out the repeat is kept and counted: the returned array's
+      `repeats` is how many problems share a stem with an earlier one, and a
+      page tells the teacher so instead of showing the same problem twice. */
+  var TRIES = 300;
   function make(type, count, seed) {
     var r = rng(seed);
     var n = Math.max(0, Math.floor(Number(count) || 0));
     var out = [], seen = {};
+    out.repeats = 0;
     for (var i = 0; i < n; i++) {
       var t = type === 'mix' ? TYPES[i % TYPES.length].id : type;
       var p = null;
-      for (var tries = 0; tries < 30; tries++) {
+      for (var tries = 0; tries < TRIES; tries++) {
         p = generate(t, r);
         if (!seen[p.problem]) break;
       }
+      if (seen[p.problem]) out.repeats++;
       seen[p.problem] = true;
       p.id = 'g' + (Number(seed) >>> 0) + '-' + (i + 1);
       out.push(p);

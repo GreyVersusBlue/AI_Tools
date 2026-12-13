@@ -76,6 +76,8 @@
   button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
   button.danger:hover { background: var(--err); color: var(--status-ink); }
   button.small { padding: .2rem .5rem; font-size: .76rem; }
+  /* A disabled button must not look pressable: flat, grey text, no hover colour (AI-301). */
+  button:disabled, button:disabled:hover { background: var(--card-2); color: var(--muted); border-color: var(--line); opacity: .75; cursor: not-allowed; }
   .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; }
   .ws-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
   .ws-row label { margin: 0; }
@@ -130,7 +132,7 @@
   .jd-crit-top .jd-max { flex: 0 0 6rem; }
   .jd-crit-top input { margin-bottom: 0; }
   .jd-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .5rem; margin-top: .5rem; }
-  .jd-levels textarea { min-height: 4.2rem; font-size: .82rem; margin-bottom: 0; }
+  .jd-levels textarea { min-height: 4.2rem; font-size: .82rem; margin-bottom: 0; overflow-y: hidden; resize: vertical; field-sizing: content; }
   input.jd-num { width: 4.2rem; margin: 0; text-align: center; }
   input[type="number"] { font-family: inherit; font-size: .9rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem; width: 100%; }
   input.jd-score { width: 3.2rem; text-align: center; font-family: inherit; font-size: .9rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .3rem .2rem; }
@@ -165,9 +167,9 @@
   .jd-sheet h1 { font-size: 1.1rem; }
   .jd-sheet .jd-who { display: flex; gap: 2rem; margin: .2rem 0 .45rem; font-size: .88rem; }
   .jd-sheet .jd-who span { flex: 1; border-bottom: 1px solid #000; padding-bottom: .1rem; }
-  table.jd-table { width: 100%; border-collapse: collapse; font-size: .68rem; }
+  table.jd-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
   table.jd-table th, table.jd-table td { border: 1px solid #000; padding: .2rem .3rem; vertical-align: top; text-align: left; }
-  table.jd-table thead th { background: #eee; font-size: .72rem; }
+  table.jd-table thead th { background: #eee; font-size: .82rem; }
   table.jd-table td.jd-box { width: 5.2rem; text-align: center; vertical-align: middle; font-size: .9rem; white-space: nowrap; }
   table.jd-table tr { break-inside: avoid; }
   .jd-sheet .jd-comments { margin-top: .4rem; font-size: .8rem; }
@@ -176,6 +178,8 @@
   table.jr-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
   table.jr-table th, table.jr-table td { border: 1px solid #000; padding: .25rem .35rem; text-align: center; }
   table.jr-table th:nth-child(2), table.jr-table td:nth-child(2) { text-align: left; }
+  table.jr-table th:first-child, table.jr-table td:first-child { width: 3.2rem; }
+  table.jr-table th:nth-child(2), table.jr-table td:nth-child(2) { width: 34%; overflow-wrap: anywhere; }
   table.jr-table thead th { background: #eee; }
   table.jr-table tr.jr-mean td { font-style: italic; border-top: 2px solid #000; }
   table.jr-table tr { break-inside: avoid; }
@@ -883,7 +887,19 @@
       fs.appendChild(lv);
       J.crit.appendChild(fs);
     });
+    fitLevels();
   }
+  /* The longest rubric descriptor shows whole: a box is as tall as its text (field-sizing where the browser has it, this where not). */
+  function fitLevels() {
+    Array.prototype.forEach.call(document.querySelectorAll('.jd-levels textarea'), function (t) {
+      if (!t.scrollHeight) return;
+      t.style.height = 'auto';
+      t.style.height = (t.scrollHeight + 2) + 'px';
+    });
+  }
+  document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('.jd-levels textarea')) fitLevels(); });
+  document.addEventListener('toggle', fitLevels, true);
+  window.addEventListener('resize', fitLevels);
   function critFor(node) {
     var fs = node.closest('[data-cid]');
     if (!fs || !state.judging) return null;

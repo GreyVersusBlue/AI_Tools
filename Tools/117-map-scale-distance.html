@@ -137,7 +137,13 @@
   #printArea h1 { font-size: 15pt; margin: 0 0 .05in; }
   #printArea .meta { font-size: 10.5pt; margin: 0 0 .1in; }
   #printArea .msd-map { width: auto; max-width: 100%; max-height: 6in; margin: 0 auto; }
-  #printArea .sheet.many .msd-map { max-height: 4.4in; }
+  #printArea .sheet.many .msd-map { max-height: 5.2in; }
+  #printArea .sheet.many .pq { grid-template-columns: 1fr 1fr 1fr; gap: .06in .2in; }
+  #printArea .sheet.many .pq li { font-size: 10pt; }
+  /* a taller map is drawn smaller, so its words are set larger in the map's own units (about 10 pt on paper) */
+  #printArea .sheet.many .msd-map .bar-t { font-size: 32px; }
+  #printArea .sheet.many .msd-map .note-t { font-size: 26px; }
+  #printArea .sheet.many .msd-map .lbl { font-size: 34px; }
   #printArea .sheet.many .pq .line { min-height: .24in; }
   #printArea .key.many .msd-map { max-height: 2.3in; }
   #printArea .key.many .pk-table { font-size: 9pt; }
@@ -163,6 +169,8 @@
     .preview-grid, .stage-grid { grid-template-columns: 1fr; }
   }
 </style>
+<!-- the page's own paper tint showed as a grey band under a short sheet when background graphics were on -->
+<style media="print">html, body { background: #fff !important; }</style>
 </head>
 <body>
 <div class="wrap">
@@ -323,6 +331,7 @@ function svgEl(tag, attrs, text) {
 }
 
 const STRIP_H = 124;
+const EDGE = 6;
 let clipCount = 0;
 
 /** The map as an SVG: outlines, the six cities, and under the map a strip with the bar, the compass and the note. */
@@ -330,7 +339,10 @@ function drawMap(opts) {
   const f = result.frame;
   const W = f.width, H = f.height;
   const big = !!opts.big;
-  const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + Math.round(H + STRIP_H), class: 'msd-map', role: 'img',
+  // A margin of EDGE units round the map: the frame's outer edge on the viewBox's edge was clipped
+  // in Chromium's PDF where the box's edge fell between device pixels (the right edge of africa-12
+  // came out one grey pixel at 300 dpi beside two or three black on the others, AI-322).
+  const svg = svgEl('svg', { viewBox: -EDGE + ' ' + -EDGE + ' ' + (W + 2 * EDGE) + ' ' + Math.round(H + STRIP_H + 2 * EDGE), class: 'msd-map', role: 'img',
     'aria-label': MAPS[result.map].label + ' map with a scale bar, a compass and six cities lettered A to F' });
   svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, class: 'sea' }));
   // Clip the outlines to the frame: a letterboxed SVG (the projector's) would otherwise show
@@ -350,7 +362,9 @@ function drawMap(opts) {
     svg.appendChild(svgEl('text', { x: (pt.x + (left ? -12 : 12)).toFixed(1), y: (pt.y - 10).toFixed(1), class: 'lbl',
       'font-size': size, 'text-anchor': left ? 'end' : 'start' }, c.letter));
   }
-  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, class: 'frame' }));
+  // The frame sits a half-stroke inside the map's edge (stroke 2): drawn on the edge, half of it was
+  // outside the SVG, and on paper the right and bottom lines vanished (AI-313).
+  svg.appendChild(svgEl('rect', { x: 1, y: 1, width: W - 2, height: H - 2, class: 'frame' }));
   // The strip: the scale bar on the left, the compass on the right, the note under the bar.
   svg.appendChild(svgEl('rect', { x: 0, y: H, width: W, height: STRIP_H, class: 'strip' }));
   const bar = result.bar;

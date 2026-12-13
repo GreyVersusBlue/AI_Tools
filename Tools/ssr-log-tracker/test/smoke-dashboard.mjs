@@ -190,6 +190,38 @@ eq(d.stats[1][0], wk.minutes.toLocaleString('en-US'), 'dashboard minutes follow 
 ok(/Oct 26 to Nov 1/.test(d.sub), 'sub line names the dates: ' + d.sub);
 ok(d.caption.startsWith('Class goal: ' + wk.pages.toLocaleString('en-US') + ' of 8,000'), 'goal sentence follows the filter');
 await close();
+// AI-303: with a genre filter the books finished and the genre pills follow it; the sub-line says what "readers" counts
+{
+  const opts = await page.$$eval('#filterGenre option', ns => ns.map(n => n.value).filter(Boolean));
+  ok(opts.length > 0, 'the seeded class has genres to filter by: ' + opts.join(', '));
+  await page.selectOption('#filterGenre', opts[0]);
+  await open();
+  const f = await dash();
+  eq(f.genres.length <= 1, true, 'with a genre filter the pills hold only that genre: ' + JSON.stringify(f.genres));
+  ok(f.genres.every(t => t.startsWith(opts[0] + ' ')), 'and it is the chosen genre');
+  const books = Number(f.stats[2][0].replace(/,/g, ''));
+  ok(books <= tot.fin, `books finished follow the filter (${books} of ${tot.fin})`);
+  eq(books, f.genres.length ? Number(f.genres[0].split(' ').pop()) : 0, 'books finished equals the genre pill count');
+  ok(/on the roster$/.test(f.sub), 'the sub-line says readers are the roster: ' + f.sub);
+  await close();
+  await page.selectOption('#filterGenre', '');
+  await page.evaluate(() => { document.getElementById('printArea').textContent = 'LAST PRINT'; window.dispatchEvent(new Event('afterprint')); });
+  eq(await page.textContent('#printArea'), '', 'afterprint empties #printArea, so a plain Ctrl+P cannot reprint the last sheet');
+  // AI-309: and that plain Ctrl+P prints the page itself, not a blank sheet; with a sheet in #printArea only the sheet shows
+  await page.emulateMedia({ media: 'print' });
+  const seen = () => page.evaluate(() => {
+    const h = document.querySelector('h1'), pa = document.getElementById('printArea');
+    const vis = n => { const c = getComputedStyle(n); return c.display !== 'none' && c.visibility === 'visible'; };
+    const box = h.getBoundingClientRect();
+    return { h1: vis(h) && box.width > 0 && box.height > 0, pa: getComputedStyle(pa).display };
+  });
+  eq(await seen(), { h1: true, pa: 'none' }, 'plain Ctrl+P after a sheet print: the page itself prints and the empty sheet area stays out');
+  await page.evaluate(() => { document.getElementById('printArea').textContent = 'A SHEET'; });
+  eq(await seen(), { h1: false, pa: 'block' }, 'while a print button has filled #printArea, only the sheet prints');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  eq(await seen(), { h1: true, pa: 'none' }, 'and after afterprint the page prints normally again');
+  await page.emulateMedia({ media: 'screen' });
+}
 await page.click('#clearFilterBtn');
 
 /* ---------- class goal: 0 (off), below, at, above ---------- */
@@ -330,7 +362,7 @@ for (const [label, sec] of Object.entries(SHAPES)) {
     ok(/0 of 500 pages, 0%, 500 to go/.test(x[1]), 'zero against a goal: ' + x[1]);
     ok(x[2] === '0 of 3 readers met this week’s goal', 'zero of three met the weekly goal: ' + x[2]);
   }
-  if (label === 'one reader') ok((await p.evaluate(() => document.getElementById('dashSub').textContent)).endsWith('1 reader'), 'one reader is singular');
+  if (label === 'one reader') ok((await p.evaluate(() => document.getElementById('dashSub').textContent)).endsWith('1 reader on the roster'), 'one reader is singular');
   await p.close();
 }
 
@@ -348,6 +380,13 @@ if (SHOTS) {
   await p.click('#dashBtn'); await p.waitForSelector('#dashStage.is-fullscreen'); await settle(p, 200);
   await p.screenshot({ path: path.join(SHOTS, 'dashboard-20-dark-1280x720.png') });
   await p.close();
+}
+
+// AI-303: at 360px the page does not scroll sideways
+{
+  if (await page.evaluate(() => !document.getElementById('dashStage').hidden)) await close();
+  await page.setViewportSize({ width: 360, height: 740 }); await settle(page, 200);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll at 360px');
 }
 
 eq(errors, [], 'no page errors');

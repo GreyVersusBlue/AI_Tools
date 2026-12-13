@@ -228,6 +228,104 @@ try {
     ok(wide, 'phone: nothing scrolls sideways');
     await page.context().close();
   }
+
+  /* 4b. 360 px: nothing scrolls sideways */
+  {
+    const page = await prepPage(browser, BASE, { width: 360, height: 740 });
+    await page.goto(URL_PAGE);
+    await page.waitForSelector('body[data-ready="yes"]', { timeout: 20000 });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(over <= 0, 'at 360 px nothing scrolls sideways (' + over + ')');
+    await page.context().close();
+  }
+
+  /* 5. twelve questions on Africa (the tall map): the words on the printed map stay legible, and the paper under a short sheet is white */
+  {
+    const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+    await page.goto(URL_PAGE);
+    await page.waitForSelector('body[data-ready="yes"]', { timeout: 20000 });
+    await page.selectOption('#mapSel', 'africa');
+    await settle(page, 500);
+    await page.fill('#countIn', '12');
+    await page.dispatchEvent('#countIn', 'change');
+    await settle(page, 700);
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.click('#printSheetBtn');
+    await page.emulateMedia({ media: 'print' });
+    await settle(page, 300);
+    const m = await page.evaluate(() => {
+      const svg = document.querySelector('#printArea .msd-map'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      const scale = Math.min(r.width / vb.width, r.height / vb.height);   // CSS px per user unit; 0.75 pt per CSS px
+      const pt = sel => parseFloat(getComputedStyle(svg.querySelector(sel)).fontSize) * scale * 0.75;
+      const fr = svg.querySelector('.frame'), sw = parseFloat(getComputedStyle(fr).strokeWidth), fb = fr.getBBox();
+      const stripTop = Number(svg.querySelector('.strip').getAttribute('y'));
+      // the frame's whole stroke lies inside the map: half of it outside the SVG vanished on paper (AI-313)
+      const frameIn = fb.x - sw / 2 >= 0 && fb.y - sw / 2 >= 0 && fb.x + fb.width + sw / 2 <= vb.width + 1e-6 && fb.y + fb.height + sw / 2 <= stripTop + 1e-6;
+      return { frameIn, frame: [fb.x, fb.y, fb.width, fb.height, sw, vb.width, stripTop], bar: pt('.bar-t'), lbl: pt('.lbl'), bodyBg: getComputedStyle(document.body).backgroundColor, htmlBg: getComputedStyle(document.documentElement).backgroundColor, cols: getComputedStyle(document.querySelector('#printArea .pq')).gridTemplateColumns.split(' ').length };
+    });
+    ok(m.bar >= 9, 'printed, 12 questions on Africa: the scale bar words are at least 9 pt (' + m.bar.toFixed(1) + ')');
+    ok(m.lbl >= 9, 'and the city letters are at least 9 pt (' + m.lbl.toFixed(1) + ')');
+    eq([m.bodyBg, m.htmlBg], ['rgb(255, 255, 255)', 'rgb(255, 255, 255)'], 'the page behind a short sheet prints white, not the paper tint');
+    eq(m.cols, 3, 'twelve questions run in three columns');
+    ok(m.frameIn, 'the map frame\'s four edges are drawn whole, inside the map (' + m.frame.join(', ') + ')');
+    await page.emulateMedia({ media: null });
+    await page.context().close();
+  }
+
+  /* 6. the printed frame in a real PDF (AI-322): geometry said the stroke was inside, but on paper
+     the right edge of africa-12 and europe-12 was one grey pixel at 300 dpi beside two or three
+     black on the others. So the PDF itself is drawn (the vendored pdf.js, 300 dpi) and the ink
+     across each edge, at its middle, is compared. */
+  for (const [map, count] of [['africa', '12'], ['europe', '12'], ['usa-48', '12'], ['africa', '6'], ['europe', '6']]) {
+    const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+    await page.goto(URL_PAGE);
+    await page.waitForSelector('body[data-ready="yes"]', { timeout: 20000 });
+    await page.selectOption('#mapSel', map);
+    await settle(page, 500);
+    await page.fill('#countIn', count);
+    await page.dispatchEvent('#countIn', 'change');
+    await settle(page, 700);
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.click('#printSheetBtn');
+    await settle(page, 300);
+    const pdf = await page.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true });
+    await page.goto(BASE + '/no-such-page.html');   // a 404 on the suite's origin: a blank page to draw on
+    await page.setContent('<!doctype html><html><body></body></html>');
+    await page.addScriptTag({ url: BASE + '/_shared/vendor/pdfjs/pdf.min.js' });
+    await page.addScriptTag({ url: BASE + '/_shared/vendor/pdfjs/pdf.worker.min.js' });
+    const edges = await page.evaluate(async (b64) => {
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const doc = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+      const pg = await doc.getPage(1), vp = pg.getViewport({ scale: 300 / 72 });
+      const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: cx, viewport: vp }).promise;
+      const W = cv.width, H = cv.height, d = cx.getImageData(0, 0, W, H).data;
+      const lum = (x, y) => d[(y * W + x) * 4];
+      const dark = (x, y) => lum(x, y) < 200;
+      const longest = (n, at) => { let b = 0, c = 0; for (let i = 0; i < n; i++) { c = at(i) ? c + 1 : 0; if (c > b) b = c; } return b; };
+      // the frame is the outermost long straight lines: columns dark for a fifth of the page, rows for half its width
+      const cols = [], rows = [];
+      for (let x = 0; x < W; x++) if (longest(H, y => dark(x, y)) > H * 0.2) cols.push(x);
+      for (let y = 0; y < H; y++) if (longest(W, x => dark(x, y)) > W * 0.5) rows.push(y);
+      if (!cols.length || !rows.length) return null;
+      const L = cols[0], R = cols[cols.length - 1], T = rows[0];
+      // the map's bottom edge is the first row line below T that is not T's own stroke
+      const B = rows.find(y => y > T + 10);
+      const ink = (pts) => pts.reduce((a, [x, y]) => a + (255 - lum(x, y)) / 255, 0);
+      const my = Math.round((T + B) / 2), mx = Math.round((L + R) / 2), span = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6];
+      return {
+        left: ink(span.map(k => [L + k, my])), right: ink(span.map(k => [R + k, my])),
+        top: ink(span.map(k => [mx, T + k])), bottom: ink(span.map(k => [mx, B + k])), at: [L, R, T, B, W, H]
+      };
+    }, pdf.toString('base64'));
+    if (!ok(edges && edges.bottom != null, `${map}-${count}: the frame's four edges are found in the PDF`)) { await page.context().close(); continue; }
+    const vals = [edges.left, edges.right, edges.top, edges.bottom], lo = Math.min(...vals), hi = Math.max(...vals);
+    const txt = vals.map(v => v.toFixed(2)).join(' / ') + ' at ' + edges.at.join(',');
+    ok(lo >= 1.5, `${map}-${count}: every frame edge in the PDF is at least 1.5 px of black at 300 dpi (left/right/top/bottom ${txt})`);
+    ok(lo / hi >= 0.6, `${map}-${count}: and the four edges carry about the same ink (${txt})`);
+    await page.context().close();
+  }
 } finally {
   await browser.close();
   server.close();

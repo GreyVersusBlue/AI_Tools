@@ -61,6 +61,50 @@
   function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   var OPINION_RE = new RegExp('(^|[^A-Za-z’\'-])(' + OPINION_WORDS.slice().sort(function (a, b) { return b.length - a.length; })
     .map(function (w) { return escapeRe(w).replace(/'/g, "['’]").replace(/ /g, '\\s+'); }).join('|') + ')(?![A-Za-z’\'-])', 'gi');
+  /* Uses of an opinion word that name a fact (a perfect score, a best-selling list,
+     a wrong turn, the best record in the league): blanked out before the opinion words are
+     looked for, so the hint does not fire on them. A wrong turn, way or road is a fact only
+     when it is a real one: followed by on, about, over or with and then a topic ("took the
+     wrong road on taxes") it is a judgment, and the hint stays (AI-313). What follows is a
+     real one when it names a place, a time or a trip: a road word ("on Main Street", "on the
+     I-95 ramp"), a day, a month or a time of day ("on Tuesday night"), a journey ("on the way
+     home", "on purpose"), reached after at most a determiner and three capitalised, numbered
+     or ordinal words (AI-322). A best record "of" something ("the best record of the year")
+     is a judgment about an album. */
+  /* Either case, letter by letter: the rule below is matched case-sensitively, since what
+     marks a name ("Main Street", "Tuesday") is its capital. */
+  function anyCase(words) {
+    return words.map(function (w) {
+      return escapeRe(w).replace(/[a-z]/g, function (c) { return '[' + c + c.toUpperCase() + ']'; });
+    }).join('|');
+  }
+  var PLACES = anyCase(['road', 'roads', 'highway', 'highways', 'street', 'streets', 'st', 'avenue', 'avenues', 'ave',
+    'boulevard', 'blvd', 'drive', 'parkway', 'turnpike', 'pike', 'expressway', 'causeway', 'beltway', 'freeway',
+    'freeways', 'interstate', 'bridge', 'bridges', 'tunnel', 'trail', 'trails', 'route', 'routes', 'ramp', 'ramps',
+    'exit', 'exits', 'lane', 'lanes', 'path', 'paths', 'track', 'tracks', 'river', 'one-way']) + '|[A-Z]{1,3}-\\d+';
+  var WHEN = DAYS.concat(MONTHS, ['May']).join('|') + '|' + anyCase(['night', 'nights', 'morning', 'mornings',
+    'afternoon', 'evening', 'weekend', 'day', 'days', 'date', 'holiday', 'tonight', 'today', 'yesterday']);
+  var TRIP = anyCase(['way', 'trip', 'drive', 'ride', 'journey', 'commute', 'walk', 'flight', 'run', 'purpose',
+    'foot', 'bike', 'map']) + '|GPS';
+  /* What follows "on" when the wrong way is a real one: at most a determiner and three
+     capitalised, numbered or ordinal words, then a place, a time or a trip. */
+  var FACT_OBJECT = '(?:(?:the|a|an|this|that|its|his|her|their|our|my|your|last|next|every)\\s+)?' +
+    '(?:(?:[A-Z][A-Za-z.’\'-]*|\\d[\\dA-Za-z]*|first|second|third|same|wrong|busy)\\s+){0,3}' +
+    '(?:' + PLACES + '|' + WHEN + '|' + TRIP + ')(?![A-Za-z])';
+  var FIGURATIVE = '\\s+(?:on|about|over|with|toward|towards)\\s+(?!' + FACT_OBJECT + ')';
+  /* A wrong turn, way, road, path or direction that is a real one. */
+  var WRONG_WAY_RE = new RegExp('(^|[^A-Za-z’\'-])(?:[Ww]rong\\s+(?:' + anyCase(['turns', 'turn', 'way', 'road', 'path', 'direction']) +
+    ')(?!' + FIGURATIVE + '))(?![A-Za-z’\'-])', 'g');
+  var FACTUAL_RE = new RegExp('(^|[^A-Za-z’\'-])(?:' + [
+    'perfect\\s+(?:scores?|games?|attendance|records?|seasons?|brackets?|squares?|cubes?)',
+    'best\\s+sellers?', 'best\\s+selling',
+    'best\\s+(?:picture|actor|actress|director|friends?|buy|of\\s+(?:three|five|seven))',
+    'best\\s+(?:win-loss\\s+|winning\\s+)?records?(?!\\s+of(?![A-Za-z]))', 'best\\s+finish(?:es)?',
+    'personal\\s+best', 'worst\\s+case', 'best\\s+case',
+    'wrong\\s+(?:numbers?|address|door|answers?|place)',
+    '(?:go|goes|going|went|gone)\\s+wrong'
+  ].join('|') + ')(?![A-Za-z’\'-])', 'gi');
+
   var MONTH_RE = new RegExp('\\b(' + MONTHS.join('|') + ')\\b|\\bMay(?=\\s+\\d)|\\b(?:in|on|since|until|by|last|next|this)\\s+(May)\\b', 'g');
   var DAY_RE = new RegExp('\\b(' + DAYS.join('|') + ')\\b', 'g');
   var NUMBER_RE = new RegExp('\\d[\\d,.]*%?|\\b(' + NUMBER_WORDS.join('|') + ')\\b', 'gi');
@@ -138,7 +182,9 @@
     var names = properNouns(s).filter(function (n) { return dates.indexOf(n) === -1; });
     var checkable = uniq(numbers.concat(dates, names));
     if (checkable.length) hints.push({ kind: 'checkable', words: checkable });
-    var opinion = uniq(collect(OPINION_RE, s, 2).map(function (x) { return x.replace(/\s+/g, ' '); }));
+    var plain = s.replace(FACTUAL_RE, function (m, pre) { return pre + ' '; })
+      .replace(WRONG_WAY_RE, function (m, pre) { return pre + ' '; });
+    var opinion = uniq(collect(OPINION_RE, plain, 2).map(function (x) { return x.replace(/\s+/g, ' '); }));
     if (opinion.length) hints.push({ kind: 'opinion', words: opinion });
     return hints;
   }

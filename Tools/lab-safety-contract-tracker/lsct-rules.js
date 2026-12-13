@@ -30,7 +30,7 @@
     { symbol: 'none', text: 'Tie back long hair, secure loose clothing and jewelry, and wear closed-toe shoes.' },
     { symbol: 'none', text: 'Never eat, drink or chew gum in the lab, and never taste anything.' },
     { symbol: 'none', text: 'Follow your teacher’s directions, and do not start until you are told to.' },
-    { symbol: 'none', text: 'Know where the eyewash, fire extinguisher, first-aid kit and exits are, and never block them.' },
+    { symbol: 'eyewash', text: 'Know where the eyewash, fire extinguisher, first-aid kit and exits are, and never block them.' },
     { symbol: 'none', text: 'Tell your teacher right away about any spill, breakage or injury, however small.' },
     { symbol: 'none', text: 'Walk, never run, and keep walkways and your work area clear; bags go under desks, not in the aisle.' },
     { symbol: 'hot', text: 'Use heat and flames only as directed, and never leave them unattended.' },

@@ -60,7 +60,7 @@
   var TIPS = {
     cylinder: 'Put your eye level with the liquid\'s surface, then read the bottom of the curved surface (the meniscus), not where it climbs the glass.',
     balance: 'Zero the balance first. Then move the largest rider first: the 100 g notches on the back beam, then the 10 g notches on the middle beam, then slide the front rider until the pointer rests at zero. Add the three riders.',
-    thermometer: 'Keep the bulb in the liquid without touching the container, and wait for the liquid in the tube to stop moving before you read it.',
+    thermometer: 'Keep the bulb in the liquid without touching the container, and wait for the liquid in the tube to stop moving. Then read with your eye level with the top of the column.',
     ruler: 'Start the object at the 0 mark, or subtract the starting mark from the ending mark. Keep your eye straight above the mark to avoid parallax.'
   };
   var RULE = 'Read to the smallest mark, then estimate one more digit: if the reading is halfway between two marks, add half a mark.';
@@ -200,7 +200,7 @@
     });
   }
 
-  /* A worksheet's items (the printing is part 3): count 6..20, from the instruments listed,
+  /* A worksheet's items (printed by the page since part 3, AI-293): count 6..20, from the instruments listed,
      taken in turn; a ruler item alternates from zero and not from zero. Same seed, same sheet. */
   function sheet(seed, opts) {
     opts = opts || {};
@@ -219,6 +219,55 @@
   }
 
   function tip(id) { return TIPS[inst(id).kind]; }
+
+  /* ── the worksheet's settings (part 3, AI-293): what the page's form and a ?sim= link may set ──
+     count 6..20 (whole), the instruments a subset of SHEET_CHOICES in that order (none ticked: the 100 mL
+     cylinder), the seed a whole number 1..999999. Anything else is put back inside those limits. */
+  var SHEET_CHOICES = ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler'];
+  var SEED_MAX = 999999;
+  function sheetSettings(o) {
+    o = o || {};
+    var n = Number(o.count), k = Number(o.seed);
+    var want = Array.isArray(o.instruments) ? o.instruments : [];
+    var ids = SHEET_CHOICES.filter(function (id) { return want.indexOf(id) >= 0; });
+    return {
+      count: isFinite(n) ? Math.max(6, Math.min(20, Math.round(n))) : 10,
+      instruments: ids.length ? ids : ['cyl100'],
+      seed: isFinite(k) && k >= 1 ? Math.min(SEED_MAX, Math.floor(k)) : 1
+    };
+  }
+
+  /* ── the eye-level demo: where a line of sight meets the scale ──
+     A side view: the eye at (ex, ey), looking at the bottom of the meniscus at (mx, my), which is in the middle
+     of the liquid, behind the glass the scale is printed on (at x = wallX, between the two). The mark the eye
+     sees the surface against is where that line crosses the scale: returns its y. y grows downward, so an eye
+     above the surface (ey < my) gets a y above the surface (smaller): it reads too high; level reads true; below
+     reads too low. That is parallax. */
+  function sightCross(ex, ey, mx, my, wallX) {
+    if (ex === mx) throw new Error('BenchModel: the eye is not beside the cylinder');
+    var t = (wallX - ex) / (mx - ex);
+    return ey + t * (my - ey);
+  }
+
+  /* ── the one-page "How to read" card: a worked example of each instrument (the spec's own numbers) ── */
+  var HOW_TO = [
+    { instrument: 'cyl100', value: 62.5, title: 'Graduated cylinder',
+      steps: ['Put the cylinder on the table and bend down until your eye is level with the liquid.',
+        'Find the bottom of the curved surface (the meniscus).',
+        'Read the last mark below it, then estimate half a mark if it is halfway: 62.5 mL.'] },
+    { instrument: 'balance', value: 246.35, title: 'Triple-beam balance',
+      steps: ['With the pan empty, check the pointer rests at zero.',
+        'Move the largest rider first, a notch at a time; when the pointer drops below zero, move it back one notch. Then do the same with the 10 g rider.',
+        'Slide the front rider until the pointer rests at zero. Add the riders: 200 g + 40 g + 6.35 g = 246.35 g.'] },
+    { instrument: 'thermo', value: 23.5, title: 'Thermometer',
+      steps: ['Keep the bulb in the liquid, not touching the container.',
+        'Wait until the liquid in the tube stops moving.',
+        'With your eye level with the top of the column, read the last mark below it and estimate: 23.5 °C.'] },
+    { instrument: 'ruler', value: 7.35, start: 2, title: 'Ruler',
+      steps: ['Line the object up with the 0 mark, or note the mark where it starts.',
+        'Look straight down at each end, so your eye is right above the mark.',
+        'Read each end to the millimetre plus one estimated digit and subtract: 9.35 cm − 2.00 cm = 7.35 cm.'] }
+  ];
 
   global.BenchModel = {
     PX_PER_DIV: PX_PER_DIV,
@@ -245,6 +294,11 @@
     randomReading: randomReading,
     practice: practice,
     sheet: sheet,
-    tip: tip
+    tip: tip,
+    SHEET_CHOICES: SHEET_CHOICES,
+    SEED_MAX: SEED_MAX,
+    sheetSettings: sheetSettings,
+    sightCross: sightCross,
+    HOW_TO: HOW_TO
   };
 })(typeof window !== 'undefined' ? window : globalThis);

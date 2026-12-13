@@ -590,7 +590,7 @@
   els.printPosterBtn.addEventListener('click', printSheet);
   els.previewPosterBtn.addEventListener('click', function () {
     renderPoster();
-    PrintKit.preview({ trigger: els.previewPosterBtn, onPrint: printSheet });
+    PrintKit.preview({ trigger: els.previewPosterBtn, onPrint: printSheet, onClose: function () { built = false; } });
   });
   window.addEventListener('beforeprint', function () {
     if (built) return;

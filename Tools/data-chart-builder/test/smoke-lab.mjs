@@ -236,7 +236,7 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
       await page.click('#fullscreenBtn');
       await settle(page, 400);
     }
-    if (name === 'large values') eq(await page.evaluate(() => [...document.querySelectorAll('#chart-stage .lab-tick')].map(t => t.textContent).slice(-1)[0]), '2M', 'large values: the top tick reads 2M (1,252,667 + 56,048 = 1,308,714, x 1.15, niceMax 2,000,000)');
+    if (name === 'large values') eq(await page.evaluate(() => [...document.querySelectorAll('#chart-stage .lab-tick')].map(t => t.textContent).slice(-1)[0]), '1.5M', 'large values: the top tick reads 1.5M (1,252,667 + 56,048 = 1,308,714, x 1.05, a 500,000 step)');
   }
 }
 await page.setViewportSize({ width: 1400, height: 1000 });
@@ -317,6 +317,28 @@ await labOn(page);
 const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 ok(sideways <= 0, 'no sideways scroll at 360 px with the lab table: ' + sideways + ' px over');
 await page.context().close();
+
+// ---- AI-311: the main view and the lab view read a cell the same way
+{
+  const COMMA = 'Name\tA\tB\tC\tD\tE\nx\t1,5\t1,500\t1,5,7\t,5\t1.234,5\ny\t2,5\t2,500\t2\t1\t3\nz\t0,500\t12,345\t3\t2\t4';
+  let page = await open();
+  await paste(page, COMMA);
+  const cols = (await page.textContent('#value-cols-list')).replace(/\s+/g, '');
+  const desc = await page.evaluate(() => document.querySelector('#chart-stage svg desc') && document.querySelector('#chart-stage svg desc').textContent);
+  ok(/A: x 1\.5, y 2\.5, z 0\.5\./.test(desc || ''), 'the main view reads 1,5 as 1.5 and 0,500 as 0.5: ' + desc);
+  ok(cols === 'AB', 'the main view offers only the columns whose cells are all clear: ' + cols);
+  const vnote = await page.textContent('#value-cols-note');
+  ok(await page.isVisible('#value-cols-note') && /“1,5,7”/.test(vnote) && /“,5”/.test(vnote) && /“1\.234,5”/.test(vnote) && /can’t read as a decimal point or a thousands separator/.test(vnote), 'the main view says which cells it kept as text and why: ' + vnote);
+  await page.context().close();
+
+  page = await open();
+  await paste(page, 'Name\tT1\tT2\tT3\nx\t1,5\t2,5\t1,5,7\ny\t0,500\t1,500\t4\nz\t2\t3\t1\nw\t1,5\t,5\t2');
+  await labOn(page);
+  const lab = await page.evaluate(() => ({ means: [...document.querySelectorAll('#chart-stage .lab-bar')].map(b => Number(b.dataset.mean)), note: document.getElementById('lab-problems').textContent }));
+  ok(lab.means.length === 4 && Math.abs(lab.means[0] - 2) < 1e-9 && Math.abs(lab.means[1] - 501.5) < 1e-9 && Math.abs(lab.means[2] - 2) < 1e-9 && Math.abs(lab.means[3] - 1.75) < 1e-9, 'the lab view reads the same cells: x is the mean of 1.5 and 2.5, y of 0.5, 1500 and 4, z of 2, 3 and 1, w of 1.5 and 2: ' + lab.means.join(','));
+  ok(/“T3” reads “1,5,7”, which has a comma this page can’t read as a decimal point or a thousands separator, so it is left out/.test(lab.note) && /“,5”/.test(lab.note), 'the lab view names the ambiguous cells: ' + lab.note);
+  await page.context().close();
+}
 
 ok(problems.length === 0, 'no page errors: ' + problems.join(' | '));
 

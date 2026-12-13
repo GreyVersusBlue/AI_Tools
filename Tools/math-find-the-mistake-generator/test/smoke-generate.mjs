@@ -296,6 +296,27 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
   ok(!cardBad.length, `${w}x${h}: the Make new mistakes card's text and controls stay inside it and apart` + (cardBad.length ? ': ' + cardBad.slice(0, 4).join('; ') : ''));
   const sh = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
   ok(sh, `${w}x${h}: the page does not scroll sideways`);
+  /* AI-302: with both reveals open, Prev, Reveal and Next are inside the window (Reveal scrolls them into view) */
+  const navFit = await page.evaluate(() => ['prevBtn', 'revealBtn', 'nextBtn'].map((id) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return r.bottom > innerHeight + 0.5 || r.top < -0.5 ? `${id} is at ${Math.round(r.top)}-${Math.round(r.bottom)} in a ${innerHeight}px window` : '';
+  }).filter(Boolean));
+  ok(!navFit.length, `${w}x${h}: the Prev / Reveal / Next buttons stay in the window` + (navFit.length ? ': ' + navFit.join('; ') : ''));
+}
+
+/* AI-302: a made set that runs out of different problems says so, and 360 px does not scroll sideways */
+{
+  await fresh();
+  await page.evaluate(() => {
+    const real = window.MftmGen.make;
+    window.MftmGen.make = (t, c, s) => { const out = real(t, 1, s).slice(0, 1); for (let i = 1; i < c; i++) out.push(Object.assign({}, out[0], { id: 'dup' + i })); out.repeats = c - 1; return out; };
+  });
+  await makeSet('percent', 4, 77);
+  ok(/only 1 different problem of this kind, so 3 repeats were left out/.test(await status()), 'a pool that ran out says so: ' + (await status()));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await settle(page, 150);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), '360 px: the page does not scroll sideways');
+  await page.setViewportSize({ width: 1300, height: 950 });
 }
 
 // The measurement itself can fail: an unbreakable line wider than the card is caught.

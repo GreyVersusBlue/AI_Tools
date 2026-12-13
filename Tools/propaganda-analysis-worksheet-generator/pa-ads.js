@@ -52,7 +52,7 @@
     plainFolks: '"I grew up on a farm just like yours. That\'s why I make Homestead Jam."',
     cardStacking: '"Our new lunch menu has more choices than ever!" (It leaves out that every choice now costs more.)',
     transfer: 'A statue of a famous national hero stands beside a stack of Monument Mattresses.',
-    fear: '"Without SafeStep shoes, one slip could ruin your whole season."',
+    fear: '"Without Tarnby shoes, one slip could ruin your whole season."',
     repetition: '"Fresh. Fresh. Fresh. Bayside Bakery is fresh."'
   };
 

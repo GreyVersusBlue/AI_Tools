@@ -26,7 +26,8 @@
                                                              (a diameter through c) below it at angle 0.
    prism() makes the 60-degree prism, an equilateral triangle (a polygon block). outline(obj) gives any object's outline
    as points (the semicircle's arc sampled finely), for drawing and for the suites; trace() never uses it.
-   trace(rays, scene, opts) follows each ray { x, y, dx, dy } for at most opts.maxHits (30) interactions and returns
+   trace(rays, scene, opts) follows each ray { x, y, dx, dy } (starting in the block that contains its start point, or
+   in the air: mediumAt(), unless the ray gives its own n) for at most opts.maxHits (30) interactions and returns
      { segments: [{ x0, y0, x1, y1, intensity, kind, ray, n }], hits: [{ ray, index, point, normal, thetaI, thetaR,
        thetaT, n1, n2, tir, kind, object }], capped: [ray indices that hit the cap] }
    A segment's kind is 'main' (the ray itself) or 'weak' (a weak partial reflection, only when opts.weak). A hit's
@@ -179,6 +180,28 @@
     return Math.max(0, best);
   }
 
+  /* is point p inside the block o (on its edge counts as outside)? A polygon by crossings; the semicircle is the points
+     within r of c on the dome's side of the diameter */
+  function inside(o, p) {
+    if (!o || o.kind !== 'block') return false;
+    if (o.shape === 'semicircle') {
+      var up = rotate({ x: 0, y: -1 }, { x: 0, y: 0 }, o.angle), x = p.x - o.c.x, y = p.y - o.c.y;
+      return x * x + y * y < o.r * o.r - 1e-9 && x * up.x + y * up.y > 1e-9;
+    }
+    var poly = o.poly, inn = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var a = poly[i], b = poly[j];
+      if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inn = !inn;
+    }
+    return inn;
+  }
+  /* the refractive index at point p: the block containing it, or the air round them (S20 part 3: a ray box put inside
+     a block starts its rays in the block, so they leave it bending, not "going straight on" at n1 = n2 = 1) */
+  function mediumAt(p, scene, ambient) {
+    for (var i = 0; i < scene.length; i++) if (inside(scene[i], p)) return scene[i].n;
+    return ambient || AIR;
+  }
+
   /* ── trace ── */
   function trace(rays, scene, opts) {
     opts = opts || {};
@@ -192,7 +215,7 @@
     /* a queue of rays still to follow: the rays given, then any weak reflections they spawn */
     var queue = rays.map(function (r, i) {
       return { p: { x: r.x, y: r.y }, d: unit({ x: r.dx, y: r.dy }), I: r.intensity == null ? 1 : r.intensity,
-        n: r.n || ambient, ray: i, kind: 'main', count: 0 };
+        n: r.n || mediumAt(r, scene, ambient), ray: i, kind: 'main', count: 0 };
     });
     var spawned = 0;
     while (queue.length) {
@@ -341,7 +364,7 @@
     rad: rad, deg: deg, dirOf: dirOf, angleOf: angleOf, reflect: reflect, incidence: incidence, snell: snell,
     critical: critical, isTir: isTir, fresnel: fresnel, lateralShift: lateralShift, refractDir: refractDir,
     trace: trace, mirror: mirror, slab: slab, prism: prism, semicircle: semicircle, outline: outline, beam: beam,
-    rotate: rotate, edgesOf: edgesOf, hitArc: hitArc,
+    rotate: rotate, edgesOf: edgesOf, hitArc: hitArc, inside: inside, mediumAt: mediumAt,
     nText: nText, degText: degText, behaviour: behaviour, hitWords: hitWords, mediumName: mediumName
   };
 })(typeof window !== 'undefined' ? window : globalThis);

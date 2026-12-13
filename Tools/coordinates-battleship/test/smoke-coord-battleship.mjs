@@ -161,9 +161,30 @@ try {
   await page.click('#fsBtn');
   await settle(page, 300);
   eq(await page.evaluate(() => document.getElementById('playStage').classList.contains('is-fullscreen')), true, 'Full screen puts the play view on stage');
+  {
+    const m = await page.evaluate(() => {
+      const svg = document.getElementById('board'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      const scale = Math.min(r.width / vb.width, r.height / vb.height);
+      const px = el => parseFloat(getComputedStyle(el).fontSize) * scale;
+      const axis = [...svg.querySelectorAll('.cb-axis')].filter(t => t.getAttribute('display') !== 'none');
+      const tags = [...svg.querySelectorAll('.cb-tag')].map(t => t.getBoundingClientRect());
+      let tagTouch = 0;
+      tags.forEach((a, i) => tags.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1) tagTouch++; }));
+      let axisTouch = 0;
+      const box = axis.map(t => t.getBoundingClientRect());
+      box.forEach((a, i) => box.forEach((b, j) => { if (j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) axisTouch++; }));
+      return { w: r.width, minAxis: Math.min(...axis.map(px)), minTag: tags.length ? Math.min(...[...svg.querySelectorAll('.cb-tag')].map(px)) : 99, tagTouch, axisTouch, shown: axis.length };
+    });
+    ok(m.w > 1128 * 1.2, 'full screen scales the board to the screen, not the fixed 1128 px (' + Math.round(m.w) + ')');
+    ok(m.minAxis >= 23.9, 'axis labels are at least 24 px on stage (' + m.minAxis.toFixed(1) + ')');
+    ok(m.minTag >= 23.9, 'shot tags are at least 24 px on stage (' + m.minTag.toFixed(1) + ')');
+    eq(m.tagTouch, 0, 'no two shot tags touch, two shots at one crossing included');
+    eq(m.axisTouch, 0, 'no two axis labels touch (a label that would is left off; ' + m.shown + ' shown)');
+  }
   await page.click('#fsBtn');
   await settle(page, 300);
   eq(await page.evaluate(() => document.getElementById('playStage').classList.contains('is-fullscreen')), false, 'and back');
+  eq(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#board .cb-axis')).fontSize)), 15, 'off stage the labels go back to 15 units');
 
   /* ── the print preview: one page a board, on every map ── */
   const previewPages = async btn => {
@@ -250,6 +271,104 @@ try {
   await off.click('#fireBtn');
   eq(await off.evaluate(() => document.querySelectorAll('#shots [data-shot]').length), 1, 'offline, a shot plots');
   await off.context().close();
+
+  /* ── 360 px: no sideways scroll, in the page and on stage, empty and crowded ── */
+  const narrow = await prepPage(browser, BASE, { width: 360, height: 740 });
+  await narrow.goto(URL_PAGE);
+  await narrow.waitForSelector('#board .cb-land');
+  await settle(narrow, 300);
+  const over = () => narrow.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok((await over()) <= 0, 'no sideways scroll at 360 px (' + await over() + ')');
+  await narrow.click('#fsBtn');
+  await settle(narrow, 400);
+  ok((await over()) <= 0, 'nor on stage at 360 px (' + await over() + ')');
+  await narrow.click('#fsBtn');
+  await settle(narrow, 300);
+  // a crowded board (AI-325): crossings go to the notes box, which must not widen the page either
+  await narrow.fill('#coord', '40N 100W');
+  await narrow.click('#fireBtn');   // the first shot stores the game, which the crowd is written into
+  await settle(narrow, 100);
+  await narrow.evaluate(() => {
+    const g = window.Store.get('cb_game_v1', { default: null }), shots = [];
+    for (const lat of [40, 50, 60]) for (const lon of [-100, -110, -120]) for (let by = 0; by < 2; by++) shots.push({ lat, lon, by, at: 1 - by, result: by ? 'miss' : 'hit' });
+    g.shots = shots; g.turn = 0; window.Store.set('cb_game_v1', g);
+  });
+  await narrow.reload();
+  await narrow.waitForSelector('#board .cb-land');
+  await settle(narrow, 300);
+  const listed = () => narrow.evaluate(() => document.getElementById('cbNotes').hidden ? 0 : document.querySelectorAll('#cbNotesList li:not(.cb-none)').length);
+  ok((await over()) <= 0, 'a crowded board: still no sideways scroll at 360 px (' + await over() + ')');
+  await narrow.click('#fsBtn');
+  await settle(narrow, 400);
+  ok((await listed()) > 0, 'on stage at 360 px the crowded board lists crossings in the notes (' + await listed() + ')');
+  ok((await over()) <= 0, 'nor on stage with the notes at 360 px (' + await over() + ')');
+  await narrow.context().close();
+
+  /* ── full screen at three projector sizes (AI-313: the AI-305 verifier found the map SHRANK on
+     stage at 1280 x 720 and 1024 x 768, corner labels over each other, and tags at neighbouring
+     crossings colliding). The verifier's game: three shots stacked on 30° N, 90° W, one on each
+     side of 40° N, 90° W and one on the map's west edge; then a crowded 3 x 3 block. ── */
+  for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768]]) {
+    const p = await prepPage(browser, BASE, { width: w, height: h });
+    p.on('dialog', d => d.accept());
+    await p.goto(URL_PAGE);
+    await p.waitForSelector('#board .cb-land');
+    await settle(p, 200);
+    await p.selectOption('#teamCount', '3');
+    await settle(p, 300);
+    const shoot = async (by, c, res) => {
+      await p.selectOption('#bySel', { index: by }); await p.fill('#coord', c); await p.click('#fireBtn'); await settle(p, 40);
+      if (res) { await p.click(res === 'hit' ? '#hitBtn' : '#missBtn'); await settle(p, 30); }
+    };
+    await shoot(0, '30N 90W', 'hit'); await shoot(1, '30N 90W', 'miss'); await shoot(2, '30N 90W', 'miss');
+    await shoot(0, '40N 100W', 'miss'); await shoot(1, '40N 90W', 'hit'); await shoot(2, '50N 170W', 'miss');
+    const frameOf = () => p.evaluate(() => { const r = document.querySelector('#board .cb-frame').getBoundingClientRect(); return { w: r.width, h: r.height }; });
+    const measure = () => p.evaluate(() => {
+      const svg = document.getElementById('board'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      const scale = Math.min(r.width / vb.width, r.height / vb.height);
+      const px = el => parseFloat(getComputedStyle(el).fontSize) * scale;
+      const ov = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      const axis = [...svg.querySelectorAll('.cb-axis')].filter(t => t.getAttribute('display') !== 'none');
+      const tags = [...svg.querySelectorAll('.cb-tag')];
+      const all = axis.concat(tags), box = all.map(t => t.getBoundingClientRect());
+      const touching = [];
+      box.forEach((a, i) => box.forEach((b, j) => { if (j > i && ov(a, b)) touching.push(all[i].textContent + ' | ' + all[j].textContent); }));
+      // a tag over another crossing's marker
+      const marks = [...svg.querySelectorAll('#shots circle:not(.cb-last)')].map(c => ({ at: c.parentNode.dataset.at, r: c.getBoundingClientRect() }));
+      const overMark = [];
+      tags.forEach((t, i) => marks.forEach(m => { if (m.at !== t.parentNode.dataset.at && ov(box[axis.length + i], m.r)) overMark.push(t.textContent + ' @ ' + m.at); }));
+      const out = box.filter(b => b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight).length;
+      const lon = axis.filter(t => t.dataset.edge === 't').length, lonAll = svg.querySelectorAll('.cb-axis[data-edge="t"]').length;
+      return { minAxis: Math.min(...axis.map(px)), minTag: tags.length ? Math.min(...tags.map(px)) : 99, touching, overMark, out, lon, lonAll,
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    const before = await frameOf();
+    await p.click('#fsBtn');
+    await settle(p, 400);
+    const tag = w + 'x' + h + ' on stage';
+    eq(await p.evaluate(() => document.getElementById('playStage').classList.contains('is-fullscreen')), true, tag + ': full screen is on');
+    const after = await frameOf();
+    ok(after.w >= before.w - 0.5 && after.h >= before.h - 0.5, `${tag}: the map is at least as large as off stage (${Math.round(before.w)}x${Math.round(before.h)} -> ${Math.round(after.w)}x${Math.round(after.h)})`);
+    ok(after.h >= (h - 260) * 0.95 || after.w >= (w - 200) * 0.9, `${tag}: the map fills the screen (${Math.round(after.w)}x${Math.round(after.h)})`);
+    let m = await measure();
+    ok(m.minAxis >= 23.9, `${tag}: axis labels at least 24 px (${m.minAxis.toFixed(1)})`);
+    ok(m.minTag >= 23.9, `${tag}: shot tags at least 24 px (${m.minTag.toFixed(1)})`);
+    eq(m.touching, [], `${tag}: no two labels or tags touch, corners included`);
+    eq(m.overMark, [], `${tag}: no tag covers another crossing's shot`);
+    eq(m.out, 0, `${tag}: every label and tag is on the screen`);
+    ok(m.lon >= Math.ceil(m.lonAll / 3), `${tag}: longitude labels thinned no further than every third line (${m.lon} of ${m.lonAll})`);
+    // a crowded block: every crossing of 40-60° N by 100-120° W hit or missed
+    let k = 0;
+    for (const lat of [40, 50, 60]) for (const lon of [100, 110, 120]) await shoot(k++ % 3, lat + 'N ' + lon + 'W', k % 2 ? 'hit' : 'miss');
+    await settle(p, 200);
+    m = await measure();
+    eq(m.touching, [], `${tag}, a crowded 3 x 3 block: no two labels or tags touch`);
+    eq(m.overMark, [], `${tag}, a crowded 3 x 3 block: no tag covers another crossing's shot`);
+    ok(m.minTag >= 23.9, `${tag}, crowded: tags still 24 px (${m.minTag.toFixed(1)})`);
+    eq(m.sideways, 0, `${tag}: no sideways scroll`);
+    eq(p.__errs, [], `${tag}: no page errors`);
+    await p.context().close();
+  }
 } catch (err) {
   failed++;
   console.log('  FAIL threw: ' + (err && err.stack || err));

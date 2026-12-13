@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v833';
+const CACHE_VERSION = 'v868';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -307,6 +307,7 @@ const PRECACHE_URLS = [
   "Tools/certificate-award-maker/cam-templates.js",
   "Tools/082-citation-generator.html",
   "Tools/citation-generator/cg-format.js",
+  "Tools/citation-generator/cg-printables.js",
   "Tools/050-civics-role-card-generator.html",
   "Tools/civics-role-card-generator/crcg-store.js",
   "Tools/civics-role-card-generator/crcg-templates.js",
@@ -359,6 +360,7 @@ const PRECACHE_URLS = [
   "Tools/dichotomous-key-builder/dkb-library.js",
   "Tools/dichotomous-key-builder/dkb-walk.js",
   "Tools/dichotomous-key-builder/dkb-present.js",
+  "Tools/dichotomous-key-builder/dkb-image.js",
   "Tools/031-docx-merger.html",
   "Tools/docx-merger/dm-frame.js",
   "Tools/058-duty-roster-builder.html",
@@ -637,6 +639,7 @@ const PRECACHE_URLS = [
   "Tools/149-circuit-builder.html",
   "Tools/circuit-builder/cb-solver.js",
   "Tools/circuit-builder/cb-presets.js",
+  "Tools/circuit-builder/cb-board.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/135-context-clues-practice.html",
   "Tools/context-clues-practice/cc-data.js",

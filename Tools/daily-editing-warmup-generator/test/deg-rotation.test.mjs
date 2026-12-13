@@ -160,5 +160,20 @@ eq(R.label(R.progress([], R.clean(null))), '', 'no pool, no line');
 eq(R.progress(POOL, R.clean(null)), { seen: 0, total: 40, cycle: 1 }, 'a fresh bank is cycle 1, nothing seen');
 eq(R.progress(['b1', 'b1', 'b2'], { ids: ['b1'], cycles: 0 }), { seen: 1, total: 2, cycle: 1 }, 'a repeat in the pool counts once');
 
+// ---- each list counts its own cycles (AI-299)
+{
+  const all = ['b1', 'b2', 'b3'], hom = ['b2'];
+  const w = R.order(all, { ids: all, cycles: 0 }, null);
+  eq(w.state, { ids: [], cycles: 1 }, 'the whole bank wrapping counts in cycles, with no by');
+  eq(R.progress(hom, w.state, 'homophones|').cycle, 1, 'a filtered list that never ran out is still on cycle 1');
+  const h = R.order(hom, { ids: ['b2'], cycles: 1 }, null, 'homophones|');
+  eq(h.state, { ids: [], cycles: 1, by: { 'homophones|': 1 } }, 'a filtered list wrapping counts under its own name');
+  eq([R.progress(all, h.state).cycle, R.progress(hom, h.state, 'homophones|').cycle], [2, 2], 'and neither count moves the other');
+  eq(R.mark(h.state, 'b3').by, { 'homophones|': 1 }, 'mark keeps the counts');
+  eq(R.restart(all, h.state).by, { 'homophones|': 1 }, 'restart keeps them');
+  eq(R.pick(hom, { ids: ['b2'], cycles: 0 }, 1, null, 'homophones|').state.by, { 'homophones|': 1 }, 'pick counts the list it wrapped');
+  eq(R.clean({ ids: [], cycles: 0, by: { a: 'x', b: -1, '': 3 } }), { ids: [], cycles: 0 }, 'junk counts are dropped');
+}
+
 console.log(`${checks - failures} of ${checks} checks passed`);
 if (failures) { console.error(failures + ' failed'); process.exit(1); }

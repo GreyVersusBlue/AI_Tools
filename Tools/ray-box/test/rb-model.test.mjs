@@ -12,7 +12,8 @@
 // a ray between two parallel mirrors. Then the same laws through trace() (the page's own path): a mirror hit at 30 is
 // 30 in and 30 out from the normal, a slab's emergent ray is parallel to the incident one and shifted by
 // t sin(i - r) / cos(r), the back of a mirror stops a ray. Then mutants (the spec's two: n2/n1 for n1/n2 in Snell, the
-// angle measured from the surface; and more), each of which must fail.
+// angle measured from the surface; and more), each of which must fail. Part 3 (AI-294): a ray that starts inside a
+// block starts in the block's index (mediumAt), the weak reflections share the light, the page's periscope.
 // Pure Node, no browser, no port.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -158,6 +159,54 @@ function check(M) {
     ok(near(last.y0, 400, 1e-6) && near(last.y0 - 100, 300, 1e-6), 'and displaced by the 300 px between the mirrors');
   }
 
+  // S20 part 3: a ray that starts INSIDE a block starts in the block's index (the part 2 verifier found a ray box put inside
+  // a block read n1 = n2 = 1.00 and "goes straight on"); one that starts outside starts in air
+  {
+    const sl = M.slab({ x: 450, y: 400 }, 300, 120, 0, 1.52);
+    const t = M.trace(M.beam({ x: 450, y: 390 }, 30, 1, 12), [sl], {});
+    const h = t.hits[0];
+    ok(h && h.n1 === 1.52 && h.n2 === 1 && near(h.thetaI, 30, 1e-9) && near(h.thetaT, M.snell(30, 1.52, 1), 1e-9) && near(h.thetaT, 49.46, 0.01),
+      `a ray box inside a glass slab: glass to air, 30 in, ${h && h.thetaT} out (49.46)`);
+    ok(t.segments[0].n === 1.52, 'and its first segment is in the glass');
+    ok(M.behaviour(h) === 'Bends away from the normal', 'and it bends away from the normal');
+    const t42 = M.trace(M.beam({ x: 450, y: 390 }, 42, 1, 12), [sl], {});
+    ok(t42.hits[0] && t42.hits[0].tir === true, 'inside the slab at 42 degrees: total internal reflection');
+    const tOut = M.trace(M.beam({ x: 450, y: 100 }, 30, 1, 12), [sl], {});
+    ok(tOut.hits[0].n1 === 1 && tOut.hits[0].n2 === 1.52, 'a ray box outside starts in air');
+    const se = M.semicircle({ x: 450, y: 430 }, 170, 0, 1.333);
+    const ts = M.trace(M.beam({ x: 450, y: 350 }, 20, 1, 12), [se], {});
+    ok(ts.hits[0] && ts.hits[0].n1 === 1.333 && ts.hits[0].face === 'flat' && near(ts.hits[0].thetaT, M.snell(20, 1.333, 1), 1e-9), 'inside the water semicircle: water to air at the flat face');
+    ok(M.mediumAt({ x: 450, y: 440 }, [se]) === 1, 'just below the flat face is air');
+    ok(M.mediumAt({ x: 450, y: 250 }, [se]) === 1, 'beyond the dome is air');
+    const pr = M.prism({ x: 450, y: 350 }, 280, 0, 1.49);
+    ok(M.mediumAt({ x: 450, y: 350 }, [pr]) === 1.49 && M.mediumAt({ x: 300, y: 250 }, [pr]) === 1, 'the prism: its centroid in acrylic, a corner of the stage in air');
+    ok(M.trace([{ x: 450, y: 390, dx: 0, dy: 1, n: 1 }], [sl], {}).hits[0].n1 === 1, 'a ray that gives its own n keeps it');
+  }
+
+  // weak reflections share the light: at each crossing the main ray keeps 1 - R and the weak ray carries R
+  {
+    const sl = M.slab({ x: 450, y: 400 }, 300, 120, 0, 1.52);
+    const tw = M.trace(M.beam({ x: 350, y: 100 }, 30, 1, 12), [sl], { weak: true });
+    const main = tw.segments.filter(s => s.kind === 'main'), weak = tw.segments.filter(s => s.kind === 'weak');
+    const R1 = M.fresnel(30, 1, 1.52), R2 = M.fresnel(M.snell(30, 1, 1.52), 1.52, 1);
+    ok(near(main[1].intensity, 1 - R1, 1e-9) && near(main[2].intensity, (1 - R1) * (1 - R2), 1e-9), 'the main ray keeps 1 - R at each face');
+    ok(near(weak[0].intensity, R1, 1e-9), 'the first weak ray off the top face carries R');
+    const w0 = weak[0], wd = { x: w0.x1 - w0.x0, y: w0.y1 - w0.y0 }, wl = Math.hypot(wd.x, wd.y);
+    ok(wd.y < 0 && near(M.incidence({ x: wd.x / wl, y: wd.y / wl }, { x: 0, y: -1 }), 30, 1e-9), 'and leaves the top face 30 degrees from the normal, like a mirror');
+    ok(tw.hits.every(h => !h.weak), 'hits are only ever the main ray\'s');
+    ok(near(M.fresnel(30, 1, 1.52), 0.0441, 0.0002), `air-glass at 30 degrees R = (0.0612 + 0.0271) / 2 = 0.0441 (got ${M.fresnel(30, 1, 1.52)})`);
+  }
+
+  // the page's periscope: a ray going straight down meets a mirror turned 45 degrees, crosses to one turned -135, and
+  // leaves straight down again, 320 px along
+  {
+    const a = M.mirror({ x: 290, y: 300 }, 150, 45), b = M.mirror({ x: 610, y: 300 }, 150, -135);
+    const tr = M.trace([{ x: 290, y: 80, dx: 0, dy: 1 }], [a, b], {});
+    ok(tr.hits.length === 2 && tr.hits.every(h => h.kind === 'mirror' && near(h.thetaI, 45, 1e-9)), 'the page\'s periscope: two mirror hits at 45 from the normal');
+    const last = tr.segments[tr.segments.length - 1];
+    ok(near(last.x0, 610, 1e-6) && near(last.x1, 610, 1e-6) && last.y1 > last.y0, 'it leaves straight down, 320 px to the side of where it came in');
+  }
+
   // the 30-interaction cap between two parallel mirrors
   {
     const a = M.mirror({ x: 450, y: 100 }, 800, 180), b = M.mirror({ x: 450, y: 200 }, 800, 0);
@@ -199,6 +248,9 @@ const MUTANTS = [
   ['the cap off by one (31 interactions)', s => s.replace('if (R.count >= maxHits)', 'if (R.count > maxHits)')],
   ['a mirror reflecting from its back too', s => s.replace("if (!facing) { hit.kind = 'back';", "if (false) { hit.kind = 'back';")],
   ['the ray box angle from the horizontal', s => s.replace('return { x: Math.sin(a), y: Math.cos(a) }; }', 'return { x: Math.cos(a), y: Math.sin(a) }; }')],
+  ['a ray box inside a block starting in air (the part 2 verifier\'s bug)', s => s.replace('n: r.n || mediumAt(r, scene, ambient),', 'n: r.n || ambient,')],
+  ['the semicircle\'s inside on the wrong side of its flat face', s => s.replace('x * up.x + y * up.y > 1e-9;', 'x * up.x + y * up.y < -1e-9;')],
+  ['a weak reflection that takes no light from the main ray', s => s.replace('if (opts.weak) R.I = R.I * (1 - Rf);', '')],
   ['TIR words swapped for bending', s => s.replace("return hit.n2 > hit.n1 ? 'Bends toward the normal' : 'Bends away from the normal';", "return hit.n2 > hit.n1 ? 'Bends away from the normal' : 'Bends toward the normal';")]
 ];
 for (const [name, fn] of MUTANTS) {

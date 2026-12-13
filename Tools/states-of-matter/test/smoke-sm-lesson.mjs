@@ -13,7 +13,7 @@
 // hidden); a junk link opens clamped; strings and markup in it are inert; another schema is refused and said so.
 // PRINT: one page in the preview and in Chromium's PDF for every preset and for the mystery substance, light and dark;
 // the sheet's curve is black on white and is the model's; hidden points are not printed; the table, the blank axes,
-// the three drawing boxes, the prompts and the word box are there; every text on the sheet is inside the sheet and
+// the three drawing boxes and the prompts are there (no word box: the sheet stays one page); every text on the sheet is inside the sheet and
 // none overlap. LAYOUT, for every preset and the mystery substance (five pairs of points, each at every breakpoint
 // and plateau middle, shown and hidden): at 1280x720, 1920x1080 and 1024x768 every picture text inside the picture,
 // none overlapping, the handle on none, the side column's text inside it and not overlapping, the toolbar's controls
@@ -41,7 +41,8 @@ const ok = (cond, label) => {
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const PRESET_IDS = ['ice', 'melting', 'liquid', 'boiling', 'steam', 'mystery', 'cooling'];
 /* the mystery substance's points the layout runs through: the default, both ends of each slider, the closest pair */
-const PAIRS = [[60, 140], [10, 30], [150, 300], [150, 170], [10, 300]];
+/* melting point, boiling point and the two margins (AI-297: the curve's start and end are 10 to 30 degrees out) */
+const PAIRS = [[60, 140, 20, 20], [10, 30, 30, 10], [150, 300, 30, 20], [150, 170, 10, 30], [10, 300, 10, 20]];
 const VIEWS = [[1280, 720], [1920, 1080], [1024, 768]];
 
 const server = await serve(PORT);
@@ -135,6 +136,20 @@ try {
   eq(await page.evaluate(() => [window.sm.state.Q, window.sm.now().phase]), [41.8, 'solid'], 'and puts the ice at 0 C, as the first question asks');
   await page.evaluate(() => window.gate.close());
 
+  /* the start and the end of the mystery substance's curve are not a fixed 20 degrees from its points (AI-297), so
+     neither the start readout nor the top of the axis gives the hidden points away */
+  {
+    const seen = [];
+    for (let i = 0; i < 30; i++) {
+      await preset(i % 2 ? 'mystery' : 'ice');
+      if (i % 2 === 0) { await page.click('[data-sim-control="substance"] input[value="mystery"]'); await settle(page, 20); }
+      seen.push(await page.evaluate(() => { const s = window.sm.sub(), b = StatesModel.breakpoints(s); return [s.Tm - b.T0, b.Tend - s.Tb, window.sm.now().T, s.Tm]; }));
+    }
+    ok(seen.every(([lo, hi]) => lo >= 10 && lo <= 30 && hi >= 10 && hi <= 30 && lo % 5 === 0 && hi % 5 === 0), 'the mystery curve starts 10 to 30 degrees below the melting point and ends 10 to 30 above the boiling point, in steps of 5: ' + JSON.stringify(seen.map(x => x.slice(0, 2))));
+    ok(new Set(seen.map(x => x[0])).size >= 3 && new Set(seen.map(x => x[1])).size >= 3, 'and those margins vary from one choice to the next (30 choices, the preset and the Substance choice)');
+    ok(seen.every(([lo, , T, m]) => T === m - lo), 'the start readout is the margin below the melting point, so it does not name the point');
+  }
+
   /* ── the layout, for every preset and the mystery substance, at three sizes ── */
   const layout = big => page.evaluate(big => {
     const out = [];
@@ -188,13 +203,13 @@ try {
       await preset(id);
       (await layout(w === 1280)).forEach(m => bad.push(id + ': ' + m));
     }
-    for (const [m, b] of PAIRS) {
+    for (const [m, b, lo, hi] of PAIRS) {
       for (const hid of [false, true]) {
-        await page.evaluate(([m, b, hid]) => window.sm.apply({ substance: 'mystery', Tm: m, Tb: b, hidden: hid, Q: 0, reached: 0, heater: 0, arrows: false }), [m, b, hid]);
+        await page.evaluate(([m, b, lo, hi, hid]) => window.sm.apply({ substance: 'mystery', Tm: m, Tb: b, lo, hi, hidden: hid, Q: 0, reached: 0, heater: 0, arrows: false }), [m, b, lo, hi, hid]);
         for (const dir of [1, -1]) {
           for (const q of await qsOf()) {
             await page.evaluate(([q, dir]) => window.sm.setRun(q, 1e9, dir < 0 ? -50 : 50, dir), [q, dir]);
-            (await layout(w === 1280)).forEach(x => bad.push(`mystery ${m}/${b}${hid ? ' hidden' : ''} Q ${q} ${dir > 0 ? 'heating' : 'cooling'}: ${x}`));
+            (await layout(w === 1280)).forEach(x => bad.push(`mystery ${m}/${b} (${lo}, ${hi})${hid ? ' hidden' : ''} Q ${q} ${dir > 0 ? 'heating' : 'cooling'}: ${x}`));
           }
         }
       }
@@ -220,23 +235,28 @@ try {
   await settle(page, 200);
 
   /* ── share ── */
-  await page.evaluate(() => window.sm.apply({ substance: 'mystery', Tm: 70, Tb: 190, hidden: true, Q: 812.3, reached: 1000, heater: 30, arrows: true }));
+  await page.evaluate(() => window.sm.apply({ substance: 'mystery', Tm: 70, Tb: 190, lo: 15, hi: 25, hidden: true, Q: 812.3, reached: 1000, heater: 30, arrows: true }));
   const payload = await page.evaluate(() => window.simState.payload());
-  eq(payload.values, { s: 'mystery', q: 812.3, r: 1000, h: 30, a: true, m: 70, b: 190, x: true }, 'the link carries the substance, its points, hidden, the energy, the most reached, the heater and the arrows');
+  eq(payload.values, { s: 'mystery', q: 812.3, r: 1000, h: 30, a: true, m: 70, b: 190, l: 15, u: 25, x: true }, 'the link carries the substance, its points, its margins, hidden, the energy, the most reached, the heater and the arrows');
   await preset('boiling');
   eq(await page.evaluate(() => window.simState.payload().values), { s: 'water', q: 1923.8, r: 1923.8, h: 0, a: true }, 'water\'s link carries no points');
   const linkFor = p => page.evaluate(p => location.pathname + '?sim=' + StateLink.encodeState(p), p);
   const sp = await prepPage(browser, BASE, { width: 1280, height: 720 });
   await sp.goto(BASE + await linkFor(payload));
   await settle(sp, 300);
-  eq(await sp.evaluate(() => [window.sm.state.substance, window.sm.sub().Tm, window.sm.sub().Tb, window.sm.state.hidden, window.sm.state.Q, window.sm.state.reached, window.sm.state.heater, window.sm.state.arrows, window.loop.running]),
-    ['mystery', 70, 190, true, 812.3, 1000, 30, true, false], 'a shared setup opens as sent, paused');
+  eq(await sp.evaluate(() => [window.sm.state.substance, window.sm.sub().Tm, window.sm.sub().Tb, window.sm.sub().below, window.sm.sub().above, window.sm.state.hidden, window.sm.state.Q, window.sm.state.reached, window.sm.state.heater, window.sm.state.arrows, window.loop.running]),
+    ['mystery', 70, 190, 15, 25, true, 812.3, 1000, 30, true, false], 'a shared setup opens as sent, margins too, paused');
+  await sp.goto(BASE + await linkFor({ schema: 1, values: { s: 'mystery', m: 70, b: 190, q: 0, r: 0, h: 0, a: false, x: true } }));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => [window.sm.sub().below, window.sm.sub().above, window.sm.now().T]), [20, 20, 50], 'a link made before the margins keeps 20 and 20, the curve it was made with');
+  await sp.goto(BASE + await linkFor(payload));
+  await settle(sp, 300);
   eq([await sp.evaluate(() => [...document.querySelectorAll('#svg [data-thermo]')].length), await sp.evaluate(() => !window.subPanel.control('reveal').closest('[hidden]'))], [0, true], 'hidden points stay hidden: no thermometer numbers, Reveal showing');
   eq(await sp.textContent('#shareNote'), 'Opened a shared setup.', 'and it says so');
-  await sp.goto(BASE + await linkFor({ schema: 1, values: { s: 'mystery', m: 999, b: -40, q: 1e9, r: -5, h: 73, a: 'yes', x: 'yes' } }));
+  await sp.goto(BASE + await linkFor({ schema: 1, values: { s: 'mystery', m: 999, b: -40, l: 999, u: -5, q: 1e9, r: -5, h: 73, a: 'yes', x: 'yes' } }));
   await settle(sp, 300);
-  eq(await sp.evaluate(() => [window.sm.state.substance, window.sm.sub().Tm, window.sm.sub().Tb, window.sm.state.hidden, window.sm.state.Q, window.sm.state.heater, window.sm.state.arrows]),
-    ['mystery', 150, 170, false, await sp.evaluate(() => StatesModel.breakpoints(StatesModel.mystery(150, 170)).QMAX), 70, false], 'a junk link opens clamped: points 150 and 170, Q at the end, heater 70, only true is true');
+  eq(await sp.evaluate(() => [window.sm.state.substance, window.sm.sub().Tm, window.sm.sub().Tb, window.sm.sub().below, window.sm.sub().above, window.sm.state.hidden, window.sm.state.Q, window.sm.state.heater, window.sm.state.arrows]),
+    ['mystery', 150, 170, 30, 10, false, await sp.evaluate(() => StatesModel.breakpoints(StatesModel.mystery(150, 170, 30, 10)).QMAX), 70, false], 'a junk link opens clamped: points 150 and 170, margins 30 and 10, Q at the end, heater 70, only true is true');
   await sp.goto(BASE + await linkFor({ schema: 1, values: { s: '<img src=x onerror="window.__pwned=1">', q: '<b>9</b>', h: 'x' } }));
   await settle(sp, 300);
   eq(await sp.evaluate(() => [window.sm.state.substance, window.sm.state.Q, window.sm.state.heater, !!window.__pwned, document.querySelectorAll('img[src="x"], b').length]), ['water', 0, 0, false, 0], 'strings and markup in a link are inert: water at the start');

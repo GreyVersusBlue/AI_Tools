@@ -416,6 +416,39 @@ ok(sp && last(sp.work) === '20%' && last(sp.fix) === '25%', '100 to 125: wrong b
 sp = find('forgot-second', 'Simplify: 4(x + 3)');
 ok(sp && sp.work === '4(x + 3) = 4x + 3', 'b = 1 prints x, not 1x');
 
+/* ---------- 4b. AI-302: whole numbers, a/b / a/b, and the try budget ---------- */
+console.log('polish (AI-302)');
+{
+  let slash1 = 0, same = 0, n = 0;
+  for (const kind of Object.keys(G.KINDS)) {
+    for (let seed = 1; seed <= 3000; seed++) {
+      const q = G.generateKind(kind, G.rng(seed)); n++;
+      for (const f of [q.problem, q.work, q.fix]) if (/(^|[^\d/])\d+\/1(?![\d/])/.test(f)) slash1++;
+      if (kind === 'div-no-flip') {
+        const m = /Divide: (\d+)\/(\d+) &divide; (\d+)\/(\d+)$/.exec(q.problem);
+        if (m && m[1] === m[3] && m[2] === m[4]) same++;
+      }
+    }
+  }
+  eq(slash1, 0, `no step writes a whole number as n/1 (${n} problems over every kind)`);
+  eq(same, 0, 'div-no-flip never divides a fraction by itself');
+  /* the batch: 20 of every type (and One of each) over 300 seeds share no stem, and repeats says so */
+  let dup = 0, lied = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    for (const t of [...G.TYPES.map(x => x.id), 'mix']) {
+      const m = G.make(t, 20, seed);
+      const stems = new Set(m.map(p => p.problem));
+      if (stems.size !== m.length - m.repeats) lied++;
+      if (m.repeats) dup++;
+    }
+  }
+  eq(dup, 0, 'no type repeats a stem in a batch of 20');
+  eq(lied, 0, 'make().repeats equals the number of repeated stems');
+  /* nothing asked for, nothing counted */
+  const one = G.make('percent', 0, 1);
+  eq(one.repeats, 0, 'an empty batch has no repeats');
+}
+
 /* ---------- 5. the audit catches mutants ---------- */
 console.log('mutants');
 const base = G.generateKind('sub-neg', G.rng(7));

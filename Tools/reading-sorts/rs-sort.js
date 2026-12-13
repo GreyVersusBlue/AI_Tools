@@ -2,7 +2,7 @@
 
    Publishes window.RsSort = { mix, shuffle, deal, check, clean, merge }. A plain script that needs
    RsBank (rs-bank.js, loaded first) only for clean(), and touches no DOM or storage;
-   rs-sort.test.mjs runs it in a vm.
+   rs-bank.test.mjs runs it in a vm (with rs-bank.js, through test/_load.mjs).
 
    The round mechanics are 133's FllSort (Tools/figurative-language-lab/fll-sort.js, E15) lifted
    here and keyed on a card's `answer` instead of its `device`, so 133 is not touched (AI-221).
