@@ -532,12 +532,23 @@
       var L = i === S.sel ? 120 : 70;
       segs.push({ x0: k.point.x - k.normal.x * L, y0: k.point.y - k.normal.y * L, x1: k.point.x + k.normal.x * L, y1: k.point.y + k.normal.y * L });
     });
+    function addPt(px, py) {
+      var dx = px - S.slab.c.x, dy = py - S.slab.c.y;
+      var x = dx * Math.cos(sa) - dy * Math.sin(sa), y = dx * Math.sin(sa) + dy * Math.cos(sa);
+      if (Math.abs(x) < SLAB_W / 2 + margin && Math.abs(y) < SLAB_H / 2 + margin) out.push({ x: x, y: y });
+    }
     segs.forEach(function (sg) {
       var len = Math.hypot(sg.x1 - sg.x0, sg.y1 - sg.y0), n = Math.max(1, Math.ceil(len / 4));
-      for (var i = 0; i <= n; i++) {
-        var dx = sg.x0 + (sg.x1 - sg.x0) * i / n - S.slab.c.x, dy = sg.y0 + (sg.y1 - sg.y0) * i / n - S.slab.c.y;
-        var x = dx * Math.cos(sa) - dy * Math.sin(sa), y = dx * Math.sin(sa) + dy * Math.cos(sa);
-        if (Math.abs(x) < SLAB_W / 2 + margin && Math.abs(y) < SLAB_H / 2 + margin) out.push({ x: x, y: y });
+      for (var i = 0; i <= n; i++) addPt(sg.x0 + (sg.x1 - sg.x0) * i / n, sg.y0 + (sg.y1 - sg.y0) * i / n);
+      /* the arrowhead drawn at the middle of a ray over 70 px (drawRays): its three edges, every 2 px, so a label keeps 6 px
+         clear of the head as well as of the line (the 0 degree sheet's label sat against it) */
+      if (!normals && len > 70) {
+        var ux = (sg.x1 - sg.x0) / len, uy = (sg.y1 - sg.y0) / len, mx = sg.x0 + ux * len * 0.5, my = sg.y0 + uy * len * 0.5;
+        var tri = [[mx + ux * 9, my + uy * 9], [mx - ux * 7 - uy * 8, my - uy * 7 + ux * 8], [mx - ux * 7 + uy * 8, my - uy * 7 - ux * 8]];
+        for (var e = 0; e < 3; e++) {
+          var a = tri[e], c = tri[(e + 1) % 3], m = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 2);
+          for (var j = 0; j <= m; j++) addPt(a[0] + (c[0] - a[0]) * j / m, a[1] + (c[1] - a[1]) * j / m);
+        }
       }
     });
     return out;
