@@ -9,6 +9,52 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-326 (selector line code): 141 plausible diets, an "Allow any food" switch and numbered nodes for big webs; 139's mystery margins never capped (MASTER-LIST ML-85, Operator decisions Devon delegated 2026-12-12, 2026-12-13, `CACHE_VERSION` v869, one above local main's v868; no decision numbers)
+
+**Where it stood, confirmed before building.** 141's `foodChoices()` offered anything loop-free (a rabbit could eat a hawk or
+kelp). A full 24-species web at 1280x720 drew its smallest text at 15.1 px box height (names on level 2 at about 9 px) and
+four arrows crossed tags (oak>mouse through the caterpillar, snail>frog through the dragonfly nymph, berry-bush>songbird
+through the tadpole, rabbit>fox through the songbird): measured with a segment-against-box check that is now in the suite.
+The third item, a stale tab overwriting the other tab's food ticks (fw-custom.js:173), was **already built** by AI-298
+(v838): the page sends `{ type: 'eats', add | remove }` and `apply()` merges it into the disk's list; nothing changed there.
+139: `randomMargins()` capped the margin above at `320 - Tb`, so at a boiling point of 300 it was only ever 10, 15 or 20.
+
+**141, diets.** `CustomWeb.DIETS` (fw-custom.js) lists what each of the 24 palette organisms plausibly eats among the
+palette: producers nothing, plant eaters plants and algae, meat eaters animals of a size they take, omnivores both. The
+checklists offer only those (still never a loop). A teacher's **Allow any food** switch in the build panel, off when the
+page opens and **stored nowhere** (no new key, no registry change), offers everything loop-free as before; `add`/`eats`
+ops carry `any`. A food a saved web or a link already has is kept, offered and ticked, marked "not its usual food", never
+dropped; `WebModel.validate` checks no diet, so every old web and `?web=` link loads byte-for-byte as before (held by
+both suites). The table was checked by a second model (Sonnet): 24 entries, 2 changed (kelp off the snail, which here is a
+pond and land snail; the rabbit off the snake, too big for a generic snake).
+
+**141, big webs.** A web of more than 16 species is drawn as numbered nodes (level order, producers first) with a name key
+flowed under the web and measured: line height from the font's own box, the decomposers' bar just above the key, the rows
+in what is left (`Y0` 50, nodes 40-46 tall, gap 3). Status is the node's fill and a mark beside the name in the key (cross,
+down arrow, a down chevron for "may dip", up arrow), never colour alone; the side note says so. A key built while the
+pyramid tab shows measures nothing, so `render()` rebuilds it (the suite's first run found that). At 1280x720 the
+smallest text is now 32.9 px box height (28.6 in DejaVu), 24.3 px font, and no arrow crosses a tag.
+`smoke-food-web-build` gained webs of 16 (drawn tags), 17, 20 (13 on level 2, the most the diets allow) and 24 species,
+in every status and with a real ripple, at 1280x720, 1920x1080 and 1024x768: text inside the picture and its box, no
+overlaps, no arrow through a tag, 24 px or more at 1280x720; plus the diet UI, the old web with a rabbit eating kelp, and
+the switch storing nothing. fw-custom.test.mjs gained a diets block and 3 mutants (15 of 15 caught); the loop and two-tab
+cases now pass `any: true`, since they test loops, not diets.
+
+**139.** The margin above is drawn and clamped exactly like the one below, 10 to 30 in steps of 5, for every substance;
+`MYSTERY_RANGES.margin.top` is now 330 (300 + 30), the highest end, and the sheet's blank axes run -80 to 400 (were 320).
+The screen axis, thermometer and printed curve already scale to the curve's own ends. Old links: every margin a link could
+carry under the cap is still in range, so they open as they were (and links with none keep 20 and 20).
+`sm-model.test.mjs` draws 8,190 margin pairs over all 315 melting/boiling pairs (mulberry32; an LCG first tried was
+correlated and failed the evenness check, not the page): every margin in range, each of the five even for every boiling
+point including 300, ends from -20 to 330, and an end away from the range's edges comes from 3 boiling points (2 when it
+ends in 5); 3 new mutants. `smoke-sm-lesson` draws 400 mystery presets at 150/300 (all five margins above, each 50+ times)
+and checks a 330 C end on the screen axis, the 400 on the blank axes and no hidden point on the sheet.
+
+**Not done / not verified.** With Allow any food a level can hold up to 17 species: all 17 fit at 24.3 px in the default
+fonts, but under DejaVu Sans only 15 do (16 draw at 23.0 px, 17 at 21.6; measured with a scratch script, not in the suite;
+BACKLOG, 141). The key's marks for "removed" and "may disappear" are both a cross (the node is dashed when taken
+out). Nothing printed on paper; nothing seen on a projector.
+
 ## AI-328 (selector line code): two suites the pre-landing sweep found red fixed, tests only (MASTER-LIST ML-85, 2026-12-13, no CACHE_VERSION change: no precached file changed; no decision numbers)
 
 - **062 `smoke-skills.mjs`**, "all 28 drawings and cards hold", red at all four sizes since AI-319 (d23f4134). The page was fine:

@@ -15024,10 +15024,11 @@ the `?web=` link, the one-page print sheet with Preview, 28 px badges, 24 px sid
 three parts of the spec are built.*
 
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
-- **Open, needs Devon's call — crowded teacher webs.** A web built from the whole 24-organism palette puts 7 and 9 tags in
-  one 94 px lane. Its names are drawn at 9 to 14 px at 1280x720, and arrows cross tags (measured by AI-298, 2026-12-11).
-  The 900x600 stage cannot hold 24 tags at 24 px. The choices: cap species per level, give a crowded web a taller stage
-  (two sub-rows a lane), or number the tags and add a key.
+- **Left as it is — a level of more than 15 species in a big web, under DejaVu.** Since v869 (AI-326) a web of more than 16 species is
+  numbered nodes with a key, every word 24 px or more at 1280x720 in both fonts. The diets allow at most 13 on one level
+  (7 producers and every plant eater), which fits; with the teacher's "Allow any food" a level can hold up to 17. Measured
+  (AI-326): 17 on one level fit at 24.3 px in the default fonts, but in DejaVu Sans only 15 do; 16 draw at 23.0 px and 17
+  at 21.6 (the row is drawn smaller, as before). Not measured on a projector.
 
 
 ### 145 — Supply & Demand Simulator

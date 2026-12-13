@@ -49,9 +49,12 @@
    substance and the page must not call it one. Its curve does NOT start 20 degrees below the melting
    point and end 20 above the boiling point as water's does (AI-297): with a fixed margin the start
    readout and the top of the axis gave the hidden points away. It starts `below` degrees below and ends
-   `above` degrees above, each 10 to 30 in steps of 5 (randomMargins picks them; the end is held to at
-   most 320 C, the top of the sheet's blank axes, so at a boiling point of 300 `above` is 10 to 20). A
-   substance made without them (an old share link) keeps 20 and 20.
+   `above` degrees above, each 10 to 30 in steps of 5, both drawn evenly for EVERY substance (randomMargins).
+   Neither is ever held in to fit an axis (AI-326: until then the end was held to 320 C, so at a boiling
+   point of 300 the margin above was never 25 or 30, and a curve ending at 320 said "300" more often); the
+   axes are made to hold the curve instead: the highest end is 300 + 30 = 330 C (MYSTERY_RANGES.margin.top),
+   and the sheet's blank axes run to 400. A substance made without margins (an old share link) keeps 20
+   and 20; an old link's margins, made under the cap, are all still in range and open as they were.
 
    THE HEATER adds P x PMAX joules per second, P from -1 to +1 (a negative P removes energy) and
    PMAX 100 J/s; the loop's speed multiplies the time, not the power.
@@ -63,8 +66,9 @@
                                               the mystery substance, Tm and Tb clamped and snapped;
                                               below and above (the margins) snapped to 5 and clamped,
                                               20 each when left out
-       StatesModel.randomMargins(Tb, rand)    { below, above } for a boiling point Tb, drawn with
-                                              rand() (0 to 1; Math.random when left out)
+       StatesModel.randomMargins(Tb, rand)    { below, above }, each 10 to 30 in steps of 5, drawn evenly with
+                                              rand() (0 to 1; Math.random when left out), the same for any
+                                              boiling point Tb
        StatesModel.breakpoints(sub)           { Q0: 0, Q1, Q2, Q3, Q4, QMAX }
        StatesModel.stateAt(Q, sub)            { Q, T, phase, fMelt, fBoil, limit }
                                               phase 'solid' | 'melting' | 'liquid' | 'boiling' | 'gas';
@@ -110,7 +114,7 @@
   var MYSTERY_RANGES = Object.freeze({
     melt: { min: 10, max: 150, step: 10, value: 60 },
     boil: { min: 30, max: 300, step: 10, value: 140, gap: 20 },
-    margin: { min: 10, max: 30, step: 5, value: 20, top: 320 }
+    margin: { min: 10, max: 30, step: 5, value: 20, top: 330 }   /* top: the highest end any curve reaches, 300 + 30 */
   });
 
   /* float noise off a sum of products (2.09 * 20 is 41.800000000000004) */
@@ -119,12 +123,12 @@
 
   function water() { return Object.assign({}, WATER); }
 
-  /* a margin snapped to its step and held to its range; the one above also to the top of the blank axes */
-  function snapMargin(v, most) {
+  /* a margin snapped to its step and held to its range, the same range above and below (never capped: AI-326) */
+  function snapMargin(v) {
     var R = MYSTERY_RANGES.margin;
     var n = Number(v);
     if (!isFinite(n)) n = R.value;
-    return clamp(Math.round(n / R.step) * R.step, R.min, Math.min(R.max, most));
+    return clamp(Math.round(n / R.step) * R.step, R.min, R.max);
   }
   function mystery(Tm, Tb, below, above) {
     var R = MYSTERY_RANGES;
@@ -135,16 +139,16 @@
     b = clamp(Math.round(b / R.boil.step) * R.boil.step, m + R.boil.gap, R.boil.max);
     return { id: 'mystery', name: 'Mystery substance', solid: 'solid', liquid: 'liquid', gas: 'gas',
       Tm: m, Tb: b, cS: 2.0, cL: 2.0, cG: 2.0, Lf: 200, Lv: 1000,
-      below: snapMargin(below, R.margin.max), above: snapMargin(above, R.margin.top - b) };
+      below: snapMargin(below), above: snapMargin(above) };
   }
+  /* Tb is not read since AI-326 (the margins no longer depend on the boiling point); it stays in the signature */
   function randomMargins(Tb, rand) {
     var R = MYSTERY_RANGES.margin, r = typeof rand === 'function' ? rand : Math.random;
-    var b = mystery(MYSTERY_RANGES.melt.min, Tb).Tb;
-    function pick(most) {
-      var hi = Math.min(R.max, most), n = Math.floor((hi - R.min) / R.step) + 1;
+    function pick() {
+      var n = Math.floor((R.max - R.min) / R.step) + 1;
       return R.min + Math.min(n - 1, Math.floor(r() * n)) * R.step;
     }
-    return { below: pick(R.max), above: pick(R.top - b) };
+    return { below: pick(), above: pick() };
   }
 
   function sub0(sub) { return sub || WATER; }

@@ -150,6 +150,30 @@ try {
     ok(seen.every(([lo, , T, m]) => T === m - lo), 'the start readout is the margin below the melting point, so it does not name the point');
   }
 
+  /* AI-326: the margin above is never capped. At a boiling point of 300 (melting 150) the mystery preset draws all five
+     margins above, 25 and 30 included (the old cap allowed 10 to 20), and a curve ending at 330 C fits the screen's axis,
+     the thermometer, the printed curve and the printed blank axes (now -80 to 400), with the hidden points nowhere on paper */
+  {
+    await page.evaluate(() => window.sm.apply({ substance: 'mystery', Tm: 150, Tb: 300, lo: 20, hi: 20, hidden: true, Q: 0, reached: 0, heater: 0, arrows: false }));
+    const ups = await page.evaluate(() => { const c = {}; for (let i = 0; i < 400; i++) { window.sm.preset('mystery'); const s = window.sm.sub(); if (s.Tb !== 300 || s.Tm !== 150) return 'moved: ' + s.Tm + '/' + s.Tb; c[s.above] = (c[s.above] || 0) + 1; } return c; });
+    eq(Object.keys(ups).map(Number).sort((a, b) => a - b), [10, 15, 20, 25, 30], 'at a boiling point of 300, 400 mystery presets draw every margin above, 25 and 30 too: ' + JSON.stringify(ups));
+    ok(typeof ups === 'object' && Object.values(ups).every(n => n >= 50), 'and each about as often as the others: ' + JSON.stringify(ups));
+    const top = await page.evaluate(() => {
+      window.sm.apply({ substance: 'mystery', Tm: 150, Tb: 300, lo: 30, hi: 30, hidden: true, Q: 0, reached: 1e9, heater: 0, arrows: false });
+      const g = window.sm.geometry, b = StatesModel.breakpoints(window.sm.sub());
+      const pts = document.getElementById('curve').getAttribute('points').trim().split(/\s+/).map(p => p.split(',').map(Number));
+      const sheet = window.sm.buildSheet();
+      const blank = sheet.querySelector('.sm-blank svg');
+      return { T0: b.T0, Tend: b.Tend, screenMinY: Math.min(...pts.map(p => p[1])), PY0: g.PY0, PY1: g.PY1, maxY: Math.max(...pts.map(p => p[1])), therm: window.sm.thY(b.Tend),
+        blankLabel: blank.getAttribute('aria-label'), blankNums: [...blank.querySelectorAll('text')].map(t => t.textContent).filter(t => /^[−\d]/.test(t)), text: sheet.textContent };
+    });
+    eq([top.T0, top.Tend], [120, 330], 'melting 150 and boiling 300 with margins 30 and 30: the curve runs from 120 to 330 C');
+    ok(top.screenMinY >= top.PY0 - 0.5 && top.maxY <= top.PY1 + 0.5, `the screen curve's top, 330 C, is on its axis (y ${top.screenMinY} within ${top.PY0}..${top.PY1})`);
+    /* (the printed curve is a picture by then; its axis runs to the next number at or above the end, ceil(Tend / step) * step) */
+    ok(/from −80 to 400/.test(top.blankLabel) && top.blankNums.includes('400') && top.blankNums.includes('320'), 'the printed blank axes run from −80 to 400 C, so they hold a curve ending at 330: ' + top.blankNums.join(' '));
+    ok(!/\b(150|300|120|330)\b/.test(top.text.replace(/\b(400|320|−80)\b/g, '')), 'and the sheet names neither hidden point nor the start or end temperature');
+  }
+
   /* ── the layout, for every preset and the mystery substance, at three sizes ── */
   const layout = big => page.evaluate(big => {
     const out = [];

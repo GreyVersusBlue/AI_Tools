@@ -192,8 +192,14 @@ try {
 
   /* only lower-level food is offered */
   await page.selectOption('#editSel', 'caterpillar');
+  eq(await offered(page, 'editEatsList'), ['grass', 'oak'], 'the caterpillar is offered what it really eats, grass and the oak (AI-326 diets: not the rabbit)');
+  eq(await page.isChecked('#anyFood'), false, 'Allow any food is off when the page opens');
+  await page.check('#anyFood');
   const offer = await offered(page, 'editEatsList');
-  eq(offer, ['grass', 'oak', 'rabbit'], 'the caterpillar is offered grass, oak and rabbit: not itself, the mouse or the fox, which eat it');
+  eq(offer, ['grass', 'oak', 'rabbit'], 'with Allow any food the caterpillar is offered grass, oak and rabbit: not itself, the mouse or the fox, which eat it');
+  ok(/rabbit \(level 2\), not its usual food/i.test(await page.textContent('#editEatsList')), 'and the rabbit is marked as not its usual food');
+  await page.uncheck('#anyFood');
+  eq(await offered(page, 'editEatsList'), ['grass', 'oak'], 'switched off, the diet again');
   const lower = await page.evaluate(offer => offer.map(f => {
     const w = JSON.parse(JSON.stringify(window.fw.readDisk()));
     const c = w.species.find(s => s.id === 'caterpillar');
@@ -224,9 +230,12 @@ try {
   await add(page, 'hawk', ['snake']);
   eq(await page.evaluate(() => window.WebModel.byLevel(window.fw.web()).length), 5, 'a web five levels tall');
   await page.selectOption('#editSel', 'fox');
+  ok(!(await offered(page, 'editEatsList')).includes('hawk'), 'a fox is not offered the hawk (diets)');
+  await page.check('#anyFood');
   await page.click('#editEatsList input[value="hawk"]');
   await settle(page, 60);
   ok(/more than 5 levels/.test(await msg(page)) && !(await disk(page)).data.species.find(s => s.id === 'fox').eats.includes('hawk'), 'food that would make a sixth level is refused, with the reason, and not saved');
+  await page.uncheck('#anyFood');
   /* the name */
   await page.fill('#webName', 'Back field');
   await page.press('#webName', 'Tab');
@@ -284,6 +293,7 @@ try {
        The other tab's tick is written from B's own page (a tab gets no storage event for its own write), so B's
        ticks stay as they were, exactly as if it had missed the event. */
     await B.selectOption('#editSel', 'frog');
+    await B.check('#anyFood');   /* the songbird is no frog's usual food (AI-326) */
     eq(await B.evaluate(() => [...document.querySelectorAll('#editEatsList input:checked')].map(i => i.value)), ['caterpillar'], 'tab B shows the frog eating the caterpillar');
     await B.evaluate(k => { const r = JSON.parse(localStorage.getItem(k)); r.data.species.find(x => x.id === 'frog').eats.push('mouse'); localStorage.setItem(k, JSON.stringify(r)); }, KEY);
     eq(await B.isChecked('#editEatsList input[value="mouse"]'), false, 'tab B still shows the old ticks (it missed the other tab\'s tick of the mouse)');
@@ -459,6 +469,130 @@ try {
     await settle(page, 200);
     const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     ok(sw[0] <= sw[1], `360 px wide with the build panel open: no sideways scroll (${sw[0]} <= ${sw[1]})`);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+  }
+
+  /* ── AI-326: big webs (more than 16 species) are numbered nodes with a key; every word 24 px or more at 1280x720,
+     no arrow through a tag; 16 species keep the drawn tags; the worst row the diets allow (13 plant eaters on level 2) ── */
+  {
+    const full = await page.evaluate(() => {
+      let w = window.CustomWeb.empty();
+      const by = { zooplankton: ['phytoplankton'], krill: ['phytoplankton'], 'water-flea': ['algae'], snail: ['algae', 'pondweed'], 'sea-urchin': ['kelp'], caterpillar: ['oak'], 'dragonfly-nymph': ['water-flea'], tadpole: ['algae'], minnow: ['water-flea', 'zooplankton'], frog: ['dragonfly-nymph', 'snail'], snake: ['frog', 'mouse'], songbird: ['caterpillar', 'berry-bush'], hawk: ['songbird', 'mouse'], rabbit: ['grass'], deer: ['grass', 'oak'], mouse: ['oak', 'caterpillar'], fox: ['rabbit', 'mouse'] };
+      for (const id of ['grass', 'algae', 'phytoplankton', 'oak', 'berry-bush', 'pondweed', 'kelp', 'zooplankton', 'krill', 'water-flea', 'snail', 'sea-urchin', 'caterpillar', 'dragonfly-nymph', 'tadpole', 'minnow', 'rabbit', 'deer', 'mouse', 'frog', 'snake', 'songbird', 'hawk', 'fox']) { const r = window.CustomWeb.apply(w, { type: 'add', id, eats: by[id] || [] }); if (r.error) return r.error; w = r.web; }
+      return w;
+    });
+    ok(typeof full === 'object', 'the full palette builds with diet food only: ' + (typeof full === 'string' ? full : ''));
+    const greedy = await page.evaluate(() => {
+      /* every animal that can eat a plant eats one: 7 producers and 13 on level 2 under the diets */
+      let w = window.CustomWeb.empty();
+      const P = window.CustomWeb.PALETTE, D = window.CustomWeb.DIETS;
+      P.filter(p => p.kind === 'producer').forEach(p => { w = window.CustomWeb.apply(w, { type: 'add', id: p.id }).web; });
+      P.filter(p => p.kind === 'consumer').forEach(p => { const f = D[p.id].filter(x => P.find(q => q.id === x).kind === 'producer'); if (f.length) w = window.CustomWeb.apply(w, { type: 'add', id: p.id, eats: [f[0]] }).web; });
+      return w;
+    });
+    const sixteen = { name: 'Sixteen', species: full.species.filter(s => !['hawk', 'fox', 'snake', 'songbird', 'frog', 'mouse', 'deer', 'rabbit'].includes(s.id)) };
+    const seventeen = { name: 'Seventeen', species: sixteen.species.concat([full.species.find(s => s.id === 'rabbit')]) };
+    eq([sixteen.species.length, seventeen.species.length, greedy.species.length], [16, 17, 20], 'the webs: 16 and 17 species, and the greedy one of 20');
+    const cross = () => {
+  /* every arrow polyline segment against every tag box (svg units) other than its own two ends */
+  const svg = document.getElementById('svg');
+  const boxes = [...svg.querySelectorAll('.fw-tag')].map(g => {
+    const r = g.querySelector('.fw-box'), m = g.getCTM(), sm = svg.getCTM().inverse().multiply(m);
+    const w = +r.getAttribute('width'), h = +r.getAttribute('height');
+    const p = (x, y) => new DOMPoint(x, y).matrixTransform(sm);
+    const a = p(0, 0), b = p(w, h);
+    return { id: g.dataset.id, l: a.x, t: a.y, r: b.x, b: b.y };
+  });
+  const segHit = (x1, y1, x2, y2, B) => {
+    /* Liang-Barsky clip, shrunk by 1 unit */
+    const l = B.l + 1, r = B.r - 1, t = B.t + 1, b = B.b - 1;
+    let u0 = 0, u1 = 1; const dx = x2 - x1, dy = y2 - y1;
+    for (const [p, q] of [[-dx, x1 - l], [dx, r - x1], [-dy, y1 - t], [dy, b - y1]]) {
+      if (p === 0) { if (q < 0) return false; continue; }
+      const u = q / p; if (p < 0) { if (u > u1) return false; if (u > u0) u0 = u; } else { if (u < u0) return false; if (u < u1) u1 = u; }
+    }
+    return u0 < u1;
+  };
+  const out = [];
+  svg.querySelectorAll('#webView polyline.fw-arrow').forEach(pl => {
+    const pts = pl.getAttribute('points').trim().split(/\s+/).map(s => s.split(',').map(Number));
+    const from = pl.dataset.from, to = pl.dataset.to;
+    for (let i = 1; i < pts.length; i++) boxes.forEach(B => { if (B.id !== from && B.id !== to && segHit(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], B)) out.push(from + '>' + to + ' crosses ' + B.id); });
+  });
+  return [...new Set(out)];
+};
+    const sizes = () => { const sr = document.getElementById('svg').getBoundingClientRect(), k = sr.width / 900; return [...document.querySelectorAll('#webView text')].filter(t => t.getBoundingClientRect().width).map(t => ({ s: t.textContent, px: parseFloat(getComputedStyle(t).fontSize) * k })).filter(x => x.px < 24 - 0.05).map(x => x.s + ' ' + x.px.toFixed(1)); };
+    for (const [w, h] of VIEWS) {
+      await page.setViewportSize({ width: w, height: h });
+      await settle(page, 150);
+      const bad = [];
+      for (const [label, web] of [['24 species', full], ['20 species, 13 on level 2', greedy], ['17 species', seventeen], ['16 species', sixteen]]) {
+        await page.evaluate(web => { window.fw.commit({ type: 'replace', web }); window.fw.setWeb('custom', true); window.fw.setView('web'); }, web);
+        const big = web.species.length > 16;
+        const shape = await page.evaluate(() => ({ num: document.getElementById('svg').classList.contains('fw-numbered'), key: document.querySelectorAll('#webKey .fw-key').length, names: [...document.querySelectorAll('.fw-tag .fw-name')].map(t => t.textContent), keyText: [...document.querySelectorAll('#webKey text')].map(t => t.textContent) }));
+        if (w === 1280) {
+          eq([shape.num, shape.key], [big, big ? web.species.length : 0], `${label}: ${big ? 'numbered nodes with a key entry each' : 'drawn tags, no key'}`);
+          if (big) {
+            const order = await page.evaluate(() => window.WebModel.byLevel(window.fw.web()).flat());
+            const names = await page.evaluate(() => Object.fromEntries(window.fw.web().species.map(s => [s.id, s.name])));
+            eq(shape.keyText, order.map((id, i) => (i + 1) + '\u00a0' + names[id]), `${label}: the key names every number, in level order, producers first`);
+            eq(shape.names.slice().sort((a, b) => a - b), order.map((_, i) => String(i + 1)), `${label}: each node shows its number`);
+          }
+        }
+        for (const st of [null, 'decrease', 'slight', 'removed', 'increase', 'collapse']) {
+          await page.evaluate(st => window.fw.force(st), st);
+          const tag = `${label}${st ? ', every tag ' + st : ''}`;
+          (await page.evaluate(measure)).forEach(o => bad.push(`${tag}: ${o}`));
+          (await page.evaluate(cross)).forEach(o => bad.push(`${tag}: arrow ${o}`));
+          if (w === 1280 && big) (await page.evaluate(sizes)).forEach(o => bad.push(`${tag}: under 24 px at 1280x720: ${o}`));
+          if (big && st) {
+            const marks = await page.evaluate(() => [...document.querySelectorAll('#webKey .fw-key-mark')].filter(g => g.childElementCount).length);
+            if (marks !== web.species.length) bad.push(`${tag}: ${marks} key marks, want ${web.species.length}`);
+          }
+        }
+        await page.evaluate(() => window.fw.force(null));
+        /* a real ripple: take out the mouse (or a plant) and show every round */
+        await page.evaluate(() => { const w = window.fw.web(); const id = w.species.some(s => s.id === 'mouse') ? 'mouse' : 'algae'; window.fw.setRemoved([id]); window.fw.state.shown = window.fw.result().rounds.length; window.fw.refresh(); });
+        (await page.evaluate(measure)).forEach(o => bad.push(`${label}, a ripple shown: ${o}`));
+        (await page.evaluate(cross)).forEach(o => bad.push(`${label}, a ripple shown: arrow ${o}`));
+        await page.evaluate(() => window.fw.setRemoved([]));
+      }
+      eq(bad.slice(0, 12), [], `${w}x${h}: webs of 16, 17, 20 and 24 species in every status: text inside the picture and its box, no overlaps, no arrow through a tag; numbered webs 24 px or more at 1280x720`);
+    }
+    /* the pyramid tab first, then back: the key is measured again (it measures nothing while hidden) */
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate(web => { window.fw.setView('pyramid'); window.fw.commit({ type: 'replace', web }); window.fw.setView('web'); }, full);
+    eq((await page.evaluate(measure)).slice(0, 5), [], 'a big web saved while the pyramid shows is laid out properly when the web tab comes back');
+    ok(/each is a number and the key under it gives the names/.test(await page.textContent('#badgeNote')), 'the side note says what the numbers and marks mean');
+    await page.evaluate(web => window.fw.commit({ type: 'replace', web }), sixteen);
+    ok(/may dip/.test(await page.textContent('#badgeNote')) && !/number/.test(await page.textContent('#badgeNote')), 'and goes back to the badge note on a web of 16');
+    /* the diets in the panel: an old web with a rabbit eating kelp loads as stored, its kelp ticked and marked */
+    const old = { name: 'Old web', species: [{ id: 'kelp', name: 'Kelp', kind: 'producer', eats: [] }, { id: 'grass', name: 'Grass', kind: 'producer', eats: [] }, { id: 'rabbit', name: 'Rabbit', kind: 'consumer', eats: ['kelp'] }] };
+    await page.evaluate(k => localStorage.setItem(k, '{"v":1,"data":{"name":"Old web","species":[{"id":"kelp","name":"Kelp","kind":"producer","eats":[]},{"id":"grass","name":"Grass","kind":"producer","eats":[]},{"id":"rabbit","name":"Rabbit","kind":"consumer","eats":["kelp"]}]}}'), KEY);
+    await page.reload();
+    await settle(page, 300);
+    await page.selectOption('#webSel', 'custom');
+    eq((await disk(page)).data, old, 'a web saved before the diets loads unchanged');
+    eq(await page.evaluate(() => window.fw.web().species.find(s => s.id === 'rabbit').eats), ['kelp'], 'and is drawn with its rabbit eating kelp');
+    await page.selectOption('#editSel', 'rabbit');
+    eq([await offered(page, 'editEatsList'), await page.isChecked('#editEatsList input[value="kelp"]')], [['kelp', 'grass'], true], 'the kelp stays offered and ticked beside the diet\'s grass');
+    ok(/Kelp \(level 1\), not its usual food/.test(await page.textContent('#editEatsList')), 'marked as not its usual food');
+    await page.check('#editEatsList input[value="grass"]');
+    await settle(page, 60);
+    eq((await disk(page)).data.species.find(s => s.id === 'rabbit').eats, ['kelp', 'grass'], 'ticking grass keeps the kelp');
+    await page.selectOption('#addSel', 'hawk');
+    eq(await offered(page, 'addEatsList'), ['rabbit'], 'a hawk is offered only the rabbit here: not kelp or grass');
+    await page.check('#anyFood');
+    eq(await offered(page, 'addEatsList'), ['kelp', 'grass', 'rabbit'], 'with Allow any food, everything');
+    ok(/Any food is allowed/.test(await msg(page)), 'and the switch says what it did');
+    await page.uncheck('#anyFood');
+    eq(await page.evaluate(() => Object.keys(localStorage).filter(k => /food-web/.test(k))), [KEY], 'the switch is stored nowhere: food-web:custom:v1 is the only key');
+    await page.reload();
+    await settle(page, 300);
+    eq(await page.isChecked('#anyFood'), false, 'and is off again after a reload');
+    /* the full palette again, as the steps below expect */
+    await page.selectOption('#webSel', 'custom');
+    await page.evaluate(web => window.fw.commit({ type: 'replace', web }), full);
     await page.setViewportSize({ width: 1920, height: 1080 });
   }
 
