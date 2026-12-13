@@ -43,6 +43,7 @@ ray, inside the picture, at 28 px, with the stage's label unchanged afterwards. 
 on the interview only. **Not verified:** nothing printed on paper; the sweep was not run against the old page (the old measure,
 0.004 line heights at 1024x768 DejaVu, is the evidence); the label beside the slab on paper may touch a normal in a few states
 (the sweep counts them and asserts only the rays).
+
 ## AI-321 (selector line code): 004 and 021 phones keep a lasting "Not done" line when the board refuses a press (AI-319 verifier note, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
 
 The board sends the refusal and its fresh state back to back, so a phone's "Waiting for step N" line cleared at once and
