@@ -9,6 +9,42 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-322 (selector line code): 116's shot tags never land on anything, its map fills the stage; 117's printed frame even on paper; 054's wrong way on a street is a fact (the AI-313 verifier's FAIL, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v861, one above local main's v860; no decision numbers)
+
+**116 Coordinates Battleship, confirmed before fixing.** `placeTags()`'s last resort ("nowhere clear: the short form beside the
+crossing") put tags down with no check, so busy games had "1H" on "2 miss", tags on "40° E" and outside the frame (the verifier:
+7 of 21 games). A new suite, `smoke-coord-battleship-games.mjs` (`npm run test:coord-battleship-games`, port 9495), plays seeded
+games (every map, the steps in turn, 2-4 teams, 10-40 shots walking round a few crossings, three games per map and size, 63 a
+run) at 1920 x 1080, 1280 x 720 and 1024 x 768, off and on stage; against the old page it fails 40 ways (touching text, tags
+outside the map, leader lines through tags, the map at 24-60% of its room).
+- **Tags.** More places are tried (seven distances, a leader line that must cross no other tag or marker, the short forms on
+  one line as a last shape), and a crossing that still has no clear place is **listed in notes under the map** ("Shots at
+  crossings too crowded to label:", then "40° N, 30° E: 1 hit, 2 miss"), drawn in the SVG at the labels' size, in the number of
+  columns that leaves the drawing largest. The board is fitted again after each listing, so every tag left on the map has its
+  place. The legend names both (wording Sonnet-checked).
+- **Fill.** On stage a tall map (South America, Africa, Oceania) gets the controls in a left column that takes whatever width
+  the map leaves; label gaps are smaller; team cards are one line; the "Coordinate called" label is visually hidden on stage
+  (the box's example shows the form; the label stays for screen readers), so the control row is one line at 1280 and its buttons
+  never wrap their words. The layout order is: all four label sides, top then side, then dropping the right column, the bottom
+  row, both, taking the first that gives the map 70% of the room the controls leave (and is no smaller than off stage), else the
+  largest. Measured (frame / map box, system font): 1920 72-80% on every map; 1280 x 720 67% (Asia) to 79%; 1024 x 768 68%
+  (World) to 78%. The 70% target is missed on those two: the map's shape and a 24 px label row are what is left. The suite asks
+  60%. The fit loop now settles (after three passes the box only grows and the notes keep their column count).
+- **Not covered:** more crowded crossings than a screen holds at 24 px (the notes then come out a little under 24 px rather
+  than off screen); 1366 x 768 and resizing while on stage were not run.
+
+**117 Map Scale & Distance.** Rasterising the verifier's PDFs at 300 dpi (pdf.js in the suite) confirmed it: Africa's right
+frame edge carried 0.74 px of ink against 2.5-2.8 on the others; Europe 1.76 against ~3. AI-313's half-stroke inset was right in
+geometry and still clipped where Chromium snapped the SVG's box. The viewBox now has a 6-unit margin all round; every edge is 2-5
+px of black at 300 dpi on all six sheets in both fonts, and `smoke-map-scale.mjs` draws five PDFs and checks the ink. No sheet
+printed on paper.
+
+**054 opinion hints.** "the wrong way on Main Street", "on Tuesday night", "on the way home" were hinted as opinions: after
+"on/about/over/with" anything but a road word counted as a topic. A wrong way is now a fact when what follows names a place, a
+time or a trip, after at most a determiner and three capitalised, numbered or ordinal words (a separate case-sensitive rule,
+since a capital is what marks "Main Street"). `claims.test.mjs`'s table is 31 factual and 20 judgment sentences (18 fail on the
+old rule; "wrong road on taxes" still hinted, "best record in the league" still not), 31 mutants. Sentences Sonnet-checked.
+
 ## AI-315 leftovers on 135, 148's sheet and 082's MLA interview (selector line code, AI-306 verifier findings, MASTER-LIST ML-85, 2026-12-12, `CACHE_VERSION` v860, one above local main's v859; no decision numbers)
 
 **Where it stood, confirmed before building.** 135: in fullscreen before Reveal every row drew at the revealed cap (40 px at
