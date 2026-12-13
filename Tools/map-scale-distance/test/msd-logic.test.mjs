@@ -212,11 +212,23 @@ eq(creep, [], 'no accept range from 5 to 6000 is padded by a rounding error');
 eq(L.scaleNote(L.frameFor(L.MAPS.africa.bounds)).includes('toward both the top and the bottom edges') && L.scaleNote(L.frameFor(L.MAPS['usa-48'].bounds)).includes('toward the top edge, east-west distances measured with the bar come out too long, and toward the bottom edge too short'), true, 'the note says which edge reads long and which short');
 eq([L.roundAnswer(148), L.roundAnswer(413), L.roundAnswer(1563)], [150, 410, 1550], 'rounding: fives, tens, fifties');
 
-/* 9. "Which two cities" is drawn on every map (AI-305: it was rare on Europe in miles; a quarter-step under 500 helps) */
+/* 9. "Which two cities" is drawn on every map (AI-305: it was rare on Europe in miles; AI-313: 1000
+   seeds a set, at least 95%, and the 12-question sheet in both units; before, Europe in miles was 66%) */
 for (const key of ['usa-48', 'europe', 'africa']) for (const unit of ['mi', 'km']) {
   let has = 0;
-  for (let seed = 1; seed <= 200; seed++) if (L.makeQuestions({ map: key, seed, count: 12, unit }).questions.some(q => q.style === 'pair')) has++;
-  ok(has >= 110, key + ' in ' + unit + ': a worksheet of 12 has a "which two" question at least 55% of the time (' + has + ' of 200)');
+  for (let seed = 1; seed <= 1000; seed++) if (L.makeQuestions({ map: key, seed, count: 12, unit }).questions.some(q => q.style === 'pair')) has++;
+  ok(has >= 950, key + ' in ' + unit + ': a worksheet of 12 has a "which two" question in at least 95% of seeds (' + has + ' of 1000)');
+}
+/* the cities do not depend on the unit, so a sheet switched from miles to kilometers keeps its map */
+for (const key of ['usa-48', 'europe', 'africa']) for (const seed of [1, 7, 42, 777]) {
+  eq(L.makeQuestions({ map: key, seed, unit: 'mi' }).cities, L.makeQuestions({ map: key, seed, unit: 'km' }).cities, key + ' seed ' + seed + ': the same cities in either unit');
+}
+/* pairTarget's steps: 5 under 100, 10 under 250, 25 under 500, 50 under 2000, 100 above */
+{
+  const lone = km => [{ ok: true, pageKm: km }, { ok: true, pageKm: km * 3 }];
+  const t = km => { const ps = lone(km); return L.pairTarget(ps[0], ps, 'km'); };
+  eq([t(87), t(212), t(412), t(1530), t(2440)], [85, 210, 400, 1550, 2400], 'pairTarget rounds to a step that suits the distance');
+  eq(L.pairTarget({ ok: true, pageKm: 1000 }, [{ ok: true, pageKm: 1000 }, { ok: true, pageKm: 1150 }], 'km'), 0, 'pairTarget: another pair within 20% means no question');
 }
 if (bad.length) {
   console.log(bad.slice(0, 40).map(b => '  FAIL ' + b).join('\n'));

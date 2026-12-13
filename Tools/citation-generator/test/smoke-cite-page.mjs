@@ -143,6 +143,10 @@ try {
     await page.selectOption('#typeSelect', type);
     eq(await page.evaluate(() => { const a = document.querySelector('#fieldsWrap textarea[data-k="annotation"]'); return a && a.labels.length ? a.labels[0].textContent : null; }), 'Annotation, optional', `${type} has a labelled annotation box`);
     eq(await page.isVisible('#titleHint'), true, `${type}: the title hint shows (session 3: every type)`);
+    /* AI-315: the interview, alone, names MLA's other interview form (Interview. Conducted by …) */
+    const th = await page.evaluate(() => { const h = document.getElementById('typeHint'); return h.hidden ? null : h.textContent; });
+    if (type === 'interview') ok(/Interview\. Conducted by Sam Lee, 3 Sept\. 2024\./.test(th || ''), `interview: the form names the other MLA interview form (${th})`);
+    else eq(th, null, `${type}: no type note`);
   }
   eq((await page.$$eval('#typeSelect option', os => os.map(o => o.textContent))).slice(-3), ['Podcast Episode', 'Speech or Address', 'Poem'], 'the new types are in the menu');
   await page.selectOption('#typeSelect', 'book');

@@ -82,10 +82,22 @@
   .cb-team .ct { font-variant-numeric: tabular-nums; }
   .cb-mapbox { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem; }
   #board { display: block; max-width: 100%; width: auto; height: auto; max-height: calc(100vh - 230px); margin: 0 auto; }
-  /* full screen: the board is scaled to the screen (a fixed 1128 x 618 stayed small), and
-     fitLabels() sets --cb-fs so the axis and shot labels are 24 px on screen, not 15 */
-  #playStage.is-fullscreen .cb-mapbox { padding: 0.9rem 1.6rem; }
-  #playStage.is-fullscreen #board { width: 100%; height: calc(100vh - 262px); max-height: none; overflow: visible; }
+  /* Full screen (AI-313): the stage is one screen-high column and the map takes every pixel the
+     controls leave (a fixed calc() height made it smaller than the page's own at 1280 x 720).
+     The message and the tally share a line and the map box loses its frame. fitLabels() then
+     sets --cb-fs so the axis and shot labels are 24 px on screen, thins the axis labels to every
+     second (third...) line, and fits the viewBox round the labels so none is cut off. */
+  #playStage.is-fullscreen { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  #playStage.is-fullscreen .cb-fire { margin-bottom: 0.3rem; flex: none; gap: 0.4rem 0.45rem; }
+  #playStage.is-fullscreen #coord { width: 9.5rem; }
+  #playStage.is-fullscreen .cb-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; flex: none; }
+  #playStage.is-fullscreen .cb-msg { flex: 1 1 18rem; margin: 0; }
+  #playStage.is-fullscreen .cb-tally { margin: 0; }
+  #playStage.is-fullscreen .cb-team { padding: 0.15rem 0.6rem; }
+  #playStage.is-fullscreen .cb-mapbox { flex: 1 1 0; min-height: 0; display: flex; padding: 0.2rem 0; border: 0; background: none; }
+  #playStage.is-fullscreen #board { flex: 1 1 0; min-width: 0; width: 100%; height: 100%; max-height: none; overflow: visible; }
+  #playStage.is-fullscreen .cb-legend { display: none; }
+  #board .cb-lead { stroke: var(--ink); stroke-width: 1.5; }
   .cb-loading { padding: 3rem 1rem; text-align: center; color: var(--muted); }
 
   /* the board's drawing, on screen */
@@ -185,15 +197,17 @@
       <select id="showSel"></select>
       <button type="button" class="cb-btn" id="fsBtn">Full screen</button>
     </div>
-    <p class="cb-msg" id="msg" role="status" aria-live="polite"></p>
-    <div class="cb-tally" id="tally" aria-label="Shots and hits by team"></div>
+    <div class="cb-status">
+      <p class="cb-msg" id="msg" role="status" aria-live="polite"></p>
+      <div class="cb-tally" id="tally" aria-label="Shots and hits by team"></div>
+    </div>
     <div class="cb-mapbox">
       <svg id="board" role="img" aria-labelledby="boardLabel" xmlns="http://www.w3.org/2000/svg">
         <title id="boardLabel">The map with its latitude and longitude grid and the shots fired</title>
       </svg>
       <p class="cb-loading" id="mapLoading">Drawing the map…</p>
     </div>
-    <p class="cb-muted">A filled dot is a hit, an open ring a miss, a dashed ring a shot not marked yet; the number beside it is the team that fired. A coordinate between grid lines is moved to the nearest crossing.</p>
+    <p class="cb-muted cb-legend">A filled dot is a hit, an open ring is a miss, and a dashed ring is a shot not marked yet. The number beside it is the team that fired; on a crowded board H, M or ? follows it (1H, 2M, 3?). A coordinate between grid lines is moved to the nearest crossing.</p>
   </section>
 
   <details class="cb-panel" id="logBox">
@@ -297,9 +311,9 @@ function drawBase(svg, b) {
   svg.appendChild(g);
   svg.appendChild(svgEl('rect', { x: x0.x, y: x0.y, width: b.w, height: b.h }, 'cb-frame'));
   const axis = svgEl('g', { 'aria-hidden': 'true' });
-  const text = (x, y, anchor, s, edge) => { const t = svgEl('text', { x, y, 'text-anchor': anchor, 'data-edge': edge }, 'cb-axis'); t.textContent = s; axis.appendChild(t); };
-  for (const { lat, y } of b.latY) { text(x0.x - 7, y + 5, 'end', latLabel(lat), 'l'); text(x0.x + b.w + 7, y + 5, 'start', latLabel(lat), 'r'); }
-  for (const { lon, x } of b.lonX) { text(x, x0.y - 9, 'middle', lonLabel(lon), 't'); text(x, x0.y + b.h + 21, 'middle', lonLabel(lon), 'b'); }
+  const text = (x, y, anchor, s, edge, v) => { const t = svgEl('text', { x, y, 'text-anchor': anchor, 'data-edge': edge, 'data-v': v }, 'cb-axis'); t.textContent = s; axis.appendChild(t); };
+  for (const { lat, y } of b.latY) { text(x0.x - 7, y + 5, 'end', latLabel(lat), 'l', y); text(x0.x + b.w + 7, y + 5, 'start', latLabel(lat), 'r', y); }
+  for (const { lon, x } of b.lonX) { text(x, x0.y - 9, 'middle', lonLabel(lon), 't', x); text(x, x0.y + b.h + 21, 'middle', lonLabel(lon), 'b', x); }
   svg.appendChild(axis);
 }
 
@@ -309,19 +323,17 @@ function drawShots() {
   if (old) old.remove();
   const g = svgEl('g', { id: 'shots' });
   const show = $('showSel').value;
-  const seen = new Map();
   const last = game.shots.length - 1;
   game.shots.forEach((s, i) => {
     if (show !== 'all' && String(s.by) !== show) return;
     const p = pointFor(board, s);
-    const k = s.lat + ',' + s.lon;
-    const n = seen.get(k) || 0;
-    seen.set(k, n + 1);
-    const shot = svgEl('g', { 'data-shot': i, 'data-result': s.result || 'wait' });
+    const shot = svgEl('g', { 'data-shot': i, 'data-result': s.result || 'wait', 'data-at': s.lat + ',' + s.lon });
     if (i === last) shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 18 }, 'cb-last'));
     shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: s.result === 'hit' ? 11 : 10 }, s.result === 'hit' ? 'cb-hit' : s.result === 'miss' ? 'cb-miss' : 'cb-wait'));
-    const t = svgEl('text', { x: p.x + 15, y: p.y - 12, 'data-py': p.y, 'data-n': n }, 'cb-tag');
-    t.textContent = (s.by + 1) + ' ' + (s.result === 'hit' ? 'hit' : s.result === 'miss' ? 'miss' : '?');
+    const word = s.result === 'hit' ? 'hit' : s.result === 'miss' ? 'miss' : '?';
+    const t = svgEl('text', { x: p.x + 15, y: p.y - 12, 'data-px': p.x, 'data-py': p.y, 'data-full': (s.by + 1) + ' ' + word,
+      'data-short': (s.by + 1) + (s.result === 'hit' ? 'H' : s.result === 'miss' ? 'M' : '?') }, 'cb-tag');
+    t.textContent = (s.by + 1) + ' ' + word;
     shot.appendChild(t);
     g.appendChild(shot);
   });
@@ -329,32 +341,179 @@ function drawShots() {
   fitLabels();
 }
 
-/* On screen the board's labels are 15 units; full screen scales the board, so the unit is
-   made bigger until the label is 24 px as drawn. A label that would then touch the one before
-   it on its edge is left off (the grid line stays; the labels are aria-hidden anyway), and a
-   second shot at the same crossing stacks its tag above the first, a line apart. */
+/* The board's labels (AI-313). Off stage they are 15 units, where the page has always had them.
+   On stage the unit is made bigger until a label is 24 px as drawn, and then:
+   - the axis labels on each edge are thinned to every k-th line, the smallest k at which no two
+     touch, so the kept lines are evenly spaced (the grid lines all stay; the labels are
+     aria-hidden anyway);
+   - the rows above and below the map sit clear of the latitude labels, so a corner never has
+     "70° N" over "170° W";
+   - the viewBox is fitted round the frame and every label kept, so the map is as large as the
+     screen allows and nothing is cut off.
+   Then the shot tags: the shots at one crossing are one block of lines, and each block is put in
+   the first place round its crossing that is clear of every other block and every marker,
+   inside the map; failing that further out, with a line to its crossing; failing that, in the
+   short form ("1H", "2M"). The legend under the map names the short form. */
+function rectOf(b, pad) { return { x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad }; }
+function touch(a, b) { return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height; }
+
+function thinEdge(list, horiz, gap) {
+  list.sort((p, q) => Number(p.dataset.v) - Number(q.dataset.v));
+  list.forEach(t => t.removeAttribute('display'));
+  const bb = list.map(t => t.getBBox());
+  let k = 1;
+  for (; k < list.length; k++) {
+    let clear = true, prev = null;
+    for (let i = 0; i < list.length; i += k) {
+      const b = bb[i];
+      if (prev && (horiz ? b.x < prev.x + prev.width + gap : b.y < prev.y + prev.height + gap)) { clear = false; break; }
+      prev = b;
+    }
+    if (clear) break;
+  }
+  list.forEach((t, i) => { if (i % k) t.setAttribute('display', 'none'); });
+}
+
+function placeAxis(svg, fs, full, drop) {
+  const f = svg.querySelector('.cb-frame');
+  const x0 = Number(f.getAttribute('x')), y0 = Number(f.getAttribute('y'));
+  const w = Number(f.getAttribute('width')), h = Number(f.getAttribute('height'));
+  const gap = full ? 20 : 7;
+  const edge = e => [...svg.querySelectorAll('.cb-axis[data-edge="' + e + '"]')];
+  const lr = [];
+  for (const e of ['l', 'r']) {
+    const list = edge(e);
+    list.forEach(t => { t.setAttribute('x', e === 'l' ? x0 - gap : x0 + w + gap); t.setAttribute('y', Number(t.dataset.v) + Math.round(fs * 0.35)); });
+    thinEdge(list, false, 2);
+    if (drop && drop.r && e === 'r') list.forEach(t => t.setAttribute('display', 'none'));
+    list.forEach(t => { if (!t.hasAttribute('display')) lr.push(t.getBBox()); });
+  }
+  const topClear = Math.min(y0, ...lr.map(b => b.y)), botClear = Math.max(y0 + h, ...lr.map(b => b.y + b.height));
+  for (const e of ['t', 'b']) {
+    const list = edge(e);
+    if (!list.length) continue;
+    list.forEach(t => t.setAttribute('y', y0));
+    const m = list[0].getBBox();
+    const y = e === 't' ? Math.min(y0 - (full ? gap : 3), topClear - 2) - (m.y + m.height - y0)
+      : Math.max(y0 + h + (full ? gap : 3), botClear + 2) + (y0 - m.y);
+    list.forEach(t => t.setAttribute('y', Math.round(y * 10) / 10));
+    thinEdge(list, true, full ? 12 : 6);
+    if (drop && drop.b && e === 'b') list.forEach(t => t.setAttribute('display', 'none'));
+    // with no column on the right, a label hanging past the map's right edge would only widen the board
+    if (drop && drop.r) list.forEach(t => { if (!t.hasAttribute('display')) { const b = t.getBBox(); if (b.x + b.width > x0 + w + 2) t.setAttribute('display', 'none'); } });
+  }
+}
+
+function placeTags(svg, fs) {
+  const f = svg.querySelector('.cb-frame');
+  const frame = { x: Number(f.getAttribute('x')), y: Number(f.getAttribute('y')), width: Number(f.getAttribute('width')), height: Number(f.getAttribute('height')) };
+  const inside = r => r.x >= frame.x && r.y >= frame.y && r.x + r.width <= frame.x + frame.width && r.y + r.height <= frame.y + frame.height;
+  svg.querySelectorAll('#shots .cb-lead').forEach(l => l.remove());
+  const groups = new Map();
+  svg.querySelectorAll('#shots [data-shot]').forEach(g => {
+    const k = g.dataset.at;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(g);
+  });
+  const marks = [...svg.querySelectorAll('#shots circle')].map(c => ({ k: c.parentNode.dataset.at, cx: Number(c.getAttribute('cx')), cy: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) }));
+  const placed = [];
+  for (const [k, gs] of groups) {
+    const texts = gs.map(g => g.querySelector('.cb-tag'));
+    const px = Number(texts[0].dataset.px), py = Number(texts[0].dataset.py);
+    // another crossing's marker keeps a clear margin round it, so a tag is never read as its label
+    const obstacles = marks.map(m => {
+      const r = m.k === k ? Math.min(m.r, 12) : Math.max(m.r, 11) + fs * 0.5;
+      return { x: m.cx - r, y: m.cy - r, width: 2 * r, height: 2 * r };
+    });
+    const tryForm = (form) => {
+      texts.forEach(t => { t.textContent = t.dataset[form]; t.setAttribute('x', 0); t.setAttribute('y', 0); });
+      const b0 = texts[0].getBBox();
+      const asc = -b0.y, lh = b0.height;
+      const bw = Math.max(...texts.map(t => t.getBBox().width)), bh = lh * texts.length;
+      for (const [d, lead] of [[14, false], [44, true], [78, true]]) {
+        const cands = [[px + d, py - d * 0.7 - bh], [px + d, py + d * 0.7], [px - d - bw, py - d * 0.7 - bh], [px - d - bw, py + d * 0.7],
+          [px + d + 6, py - bh / 2], [px - d - 6 - bw, py - bh / 2], [px - bw / 2, py - d - 6 - bh], [px - bw / 2, py + d + 6]];
+        for (const [bx, by] of cands) {
+          const r = { x: bx, y: by, width: bw, height: bh };
+          if (!inside(r)) continue;
+          const rp = rectOf(r, 2);
+          if (placed.some(o => touch(rp, o)) || obstacles.some(o => touch(rp, o))) continue;
+          return { r, asc, lh, lead };
+        }
+      }
+      return null;
+    };
+    let spot = tryForm('full') || tryForm('short');
+    if (!spot) {   // nowhere clear: the short form beside the crossing, as before
+      const b0 = texts[0].getBBox();
+      spot = { r: { x: px + 14, y: py - 10 - b0.height * texts.length, width: Math.max(...texts.map(t => t.getBBox().width)), height: b0.height * texts.length }, asc: -b0.y, lh: b0.height, lead: false };
+    }
+    texts.forEach((t, i) => { t.setAttribute('x', Math.round(spot.r.x * 10) / 10); t.setAttribute('y', Math.round((spot.r.y + spot.asc + i * spot.lh) * 10) / 10); });
+    if (spot.lead) {
+      const cx = Math.max(spot.r.x, Math.min(px, spot.r.x + spot.r.width)), cy = Math.max(spot.r.y, Math.min(py, spot.r.y + spot.r.height));
+      const dx = cx - px, dy = cy - py, len = Math.hypot(dx, dy) || 1;
+      gs[0].insertBefore(svgEl('line', { x1: px + dx / len * 13, y1: py + dy / len * 13, x2: cx, y2: cy }, 'cb-lead'), gs[0].firstChild);
+    }
+    placed.push(rectOf(spot.r, 0));
+  }
+}
+
+/* On stage the board first keeps all four rows of labels. If the map then comes out smaller
+   than it was off stage (a 1024 x 768 screen is too narrow for a 24 px column on each side, a
+   1280 x 720 one too short for a row above and below), it drops the right-hand column, then the
+   row below, then both, and takes the first that is at least as large (else the largest). */
+const LAYOUTS = [{}, { r: true }, { b: true }, { r: true, b: true }];
+let offStage = null;   // the map's frame off stage, in px: what the stage must at least match
+
+function fitTo(svg, full, drop) {
+  let vb = [0, 0, board.width, board.height];
+  let fs = 15, frame = null;
+  for (let pass = 0; pass < (full ? 6 : 1); pass++) {
+    svg.setAttribute('viewBox', vb.join(' '));
+    const r = svg.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const scale = Math.min(r.width / vb[2], r.height / vb[3]);
+    fs = full ? Math.max(15, Math.ceil(240 / scale) / 10) : 15;
+    svg.style.setProperty('--cb-fs', fs + 'px');
+    placeAxis(svg, fs, full, drop);
+    const f = svg.querySelector('.cb-frame').getBBox();
+    frame = { w: f.width * scale, h: f.height * scale };
+    if (!full) break;
+    let x1 = f.x - 4, y1 = f.y - 4, x2 = f.x + f.width + 4, y2 = f.y + f.height + 4;
+    svg.querySelectorAll('.cb-axis').forEach(t => {
+      if (t.hasAttribute('display')) return;
+      const b = t.getBBox();
+      x1 = Math.min(x1, b.x - 4); y1 = Math.min(y1, b.y - 4); x2 = Math.max(x2, b.x + b.width + 4); y2 = Math.max(y2, b.y + b.height + 4);
+    });
+    const next = [x1, y1, x2 - x1, y2 - y1].map(v => Math.round(v));
+    if (next.every((v, i) => Math.abs(v - vb[i]) < 1)) break;
+    vb = next;
+  }
+  return { fs, frame };
+}
+
 function fitLabels() {
   const svg = $('board');
-  const vb = svg.viewBox && svg.viewBox.baseVal;
-  const r = svg.getBoundingClientRect();
-  if (!vb || !vb.width || !r.width || !r.height) return;
+  if (!board || !svg.querySelector('.cb-frame')) return;
   const full = $('playStage').classList.contains('is-fullscreen');
-  const scale = Math.min(r.width / vb.width, r.height / vb.height);
-  const fs = full ? Math.max(15, Math.ceil(240 / scale) / 10) : 15;
-  svg.style.setProperty('--cb-fs', fs + 'px');
-  svg.querySelectorAll('.cb-tag').forEach(t => {
-    t.setAttribute('y', Number(t.dataset.py) - 12 - Number(t.dataset.n) * (fs + 3));
-  });
-  for (const edge of ['l', 'r', 't', 'b']) {
-    let kept = null;
-    svg.querySelectorAll('.cb-axis[data-edge="' + edge + '"]').forEach(t => {
-      t.removeAttribute('display');
-      const b = t.getBBox();
-      const gap = edge === 't' || edge === 'b' ? 6 : 2;
-      const clash = kept && (edge === 't' || edge === 'b' ? b.x < kept.x + kept.width + gap : b.y < kept.y + kept.height + gap);
-      if (clash) t.setAttribute('display', 'none'); else kept = b;
-    });
+  let got;
+  if (!full) {
+    got = fitTo(svg, false, null);
+    if (!got) return;
+    offStage = got.frame;
+  } else {
+    let best = null, last = null;
+    got = null;
+    for (const drop of LAYOUTS) {
+      const g = fitTo(svg, true, drop);
+      if (!g) return;
+      last = drop;
+      if (!best || g.frame.w > best.g.frame.w) best = { drop, g };
+      if (!offStage || (g.frame.w >= offStage.w - 0.5 && g.frame.h >= offStage.h - 0.5)) { got = g; break; }
+    }
+    if (!got) got = best.drop === last ? best.g : fitTo(svg, true, best.drop);
   }
+  placeTags(svg, got.fs);
 }
 if (window.ResizeObserver) new ResizeObserver(() => fitLabels()).observe($('board'));
 
