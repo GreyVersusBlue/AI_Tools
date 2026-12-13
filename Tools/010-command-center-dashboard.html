@@ -1938,6 +1938,37 @@ let scanHandle = null;
 let failTimer = null;
 let dropped = false; // the last change was a drop: the code view says so
 
+/* The step (Devon, 2026-12-12: the board enforces it). Every snapshot carries
+   the board's step, which moves when a command runs and when anything a
+   command's meaning depends on changes here (the student last called, who is
+   out, the period, the timer starting or stopping; never the seconds ticking).
+   The phone sends back the step it was showing; a command for any other step
+   (a double tap on Call next, a sign-in for a student already signed in at the
+   board, a message arriving late) is refused, nothing changes, and the phone is
+   told { type:'refused', step } and waits for that step's snapshot. A command
+   with no step comes from a phone page older than this and runs as before. */
+function stepKey() {
+  const s = window.__ccRemoteSnapshot();
+  s.timer = { running: s.timer.running, panelOn: s.timer.panelOn };
+  return JSON.stringify(s);
+}
+const steps = window.Remote.steps(stepKey);
+function snapshot() { return steps.stamp(window.__ccRemoteSnapshot()); }
+function onPhoneMessage(data) {
+  if (data && typeof data === 'object' && data.step !== undefined && !steps.check(data.step)) {
+    if (remote) { remote.send(steps.stamp({ type: 'refused', cmd: String(data.cmd).slice(0, 20) })); remote.send(snapshot()); }
+    return;
+  }
+  const r = window.__ccApplyRemoteCommand(data);
+  if (r && r.ok) steps.ran();
+  // Push back immediately after applying a command, rather than waiting up
+  // to REMOTE_PUSH_MS, so the phone's own UI (e.g. the picked name, or the
+  // student it just signed in dropping off the "who's out" list) updates
+  // right away instead of looking like the tap did nothing for a second.
+  if (remote) remote.send(snapshot());
+}
+window.__ccRemoteMessage = onPhoneMessage; // for the step suite: a message as the channel would hand it over
+
 function stopPushing() {
   if (pushTimer) { clearInterval(pushTimer); pushTimer = null; }
 }
@@ -2002,9 +2033,9 @@ function onStatus(s) {
   if (s === 'connected') {
     clearFailTimer();
     dropped = false;
-    remote.send(window.__ccRemoteSnapshot());
+    remote.send(snapshot());
     stopPushing();
-    pushTimer = setInterval(() => { if (remote) remote.send(window.__ccRemoteSnapshot()); }, REMOTE_PUSH_MS);
+    pushTimer = setInterval(() => { if (remote) remote.send(snapshot()); }, REMOTE_PUSH_MS);
     liveBadge.classList.add('show');
     renderConnected();
   } else if (s === 'reconnecting') {
@@ -2020,14 +2051,7 @@ async function beginPairing() {
   dropped = false;
   renderPreparing();
   const ctrl = startRemote({
-    onMessage: (data) => {
-      window.__ccApplyRemoteCommand(data);
-      // Push back immediately after applying a command, rather than waiting up
-      // to REMOTE_PUSH_MS, so the phone's own UI (e.g. the picked name, or the
-      // student it just signed in dropping off the "who's out" list) updates
-      // right away instead of looking like the tap did nothing for a second.
-      ctrl.send(window.__ccRemoteSnapshot());
-    },
+    onMessage: onPhoneMessage,
   });
   remote = ctrl;
   ctrl.onStatus(onStatus);

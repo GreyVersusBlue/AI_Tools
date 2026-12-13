@@ -112,7 +112,7 @@
   #stage.is-fullscreen .rs-traybtn { display: inline-block; vertical-align: top; }
   #stage.is-fullscreen .rs-card { line-height: 1.2; padding-top: .2em; padding-bottom: .2em; }
   #stage.is-fullscreen .rs-tray { margin: .2em 0 .3em; }
-  #stage.is-fullscreen #sortView { padding-bottom: 3.4em; }   /* the sticky bar never covers the last card */
+  #stage.is-fullscreen #sortView { padding-bottom: .3em; }   /* the bar sits below the board in the flow, so the last card is never under it */
   #stage.is-fullscreen .stage-bar { margin-top: 0; flex: 1 1 auto; position: sticky; bottom: 0; background: var(--card); padding: .4rem 0; }
 
   /* every line of the board is 24px or more on a 1280 by 720 screen */
@@ -226,6 +226,7 @@
       <div class="stage-bar">
         <span class="stage-group">
           <button type="button" id="checkBtn">Check</button>
+          <button type="button" id="nextBtn" hidden disabled>Next round</button>
           <button type="button" class="secondary" id="resetBtn">Reset</button>
           <button type="button" class="secondary" id="dealBtn">Deal new cards</button>
         </span>
@@ -293,7 +294,7 @@
   var TABS = ['theme', 'pov', 'purpose', 'print', 'bank'];
   var els = {};
   ['shareBtn', 'shareNote', 'filterBar', 'sortField', 'sortSelect', 'gradeField', 'gradeSelect', 'countField', 'countSelect',
-   'panel-stage', 'panel-print', 'panel-bank', 'stage', 'sortView', 'checkBtn', 'resetBtn', 'dealBtn', 'stageBtn',
+   'panel-stage', 'panel-print', 'panel-bank', 'stage', 'sortView', 'checkBtn', 'nextBtn', 'resetBtn', 'dealBtn', 'stageBtn',
    'pCards', 'pMat', 'pKey', 'paperSelect', 'printNote', 'previewBtn', 'printBtn', 'newText', 'newAnswer', 'addBtn', 'addMsg',
    'bankCount', 'bankList', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
   var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
@@ -326,7 +327,10 @@
   var sortKey = 'theme';
   var grade = '';
   var perRound = 8;
-  /* one round per sort while the page is open: { cards, placed, selected, checked, msg } */
+  /* one deal per sort while the page is open: { cards, placed, selected, checked, msg, done, size, round, score }.
+     `cards` is the whole deal (up to perRound); the board shows cards[done .. done + size), the current round.
+     `size` is what fitRound() found fits the screen at 24px or more; the rest of the deal comes in the next
+     rounds, so every card is still used and counted. `score` keeps each checked round's marks. */
   var rounds = {};
 
   function loadSettings() {
@@ -405,7 +409,9 @@
      The cards come from rows() under the grade filter, so a hidden card is never dealt. A card is a
      button: press it to select it, then press a column's button (or "Cards to sort") to put it
      there. Check marks each card Right or Wrong in words and by its border; a move clears the marks. */
-  function round() { return rounds[sortKey] || (rounds[sortKey] = { cards: [], placed: {}, selected: null, checked: null, msg: '' }); }
+  function round() { return rounds[sortKey] || (rounds[sortKey] = { cards: [], placed: {}, selected: null, checked: null, msg: '', done: 0, size: 0, round: 1, score: {} }); }
+  function windowOf(R) { return R.cards.slice(R.done, R.done + (R.size || R.cards.length)); }
+  function moreRounds(R) { return R.done + (R.size || R.cards.length) < R.cards.length; }
   function stale() {
     var R = round();
     if (!R.cards.length || R.cards.length !== Math.min(perRound, pool(sortKey).length)) return true;
@@ -415,9 +421,55 @@
   function deal() {
     var R = round();
     R.cards = S.deal(pool(sortKey), keysOf(sortKey), perRound);
-    R.placed = {}; R.selected = null; R.checked = null;
+    R.placed = {}; R.selected = null; R.checked = null; R.done = 0; R.round = 1; R.score = {};
     R.msg = R.cards.length && R.cards.length < perRound ? 'Only ' + R.cards.length + ' card' + (R.cards.length === 1 ? '' : 's') + ' of this sort match the grade, and none is hidden.' : '';
-    drawSort();
+    fitRound();
+  }
+  /* ---------- how many cards of the deal fit the screen ----------
+     Eight cards of this length need more than a 1280 by 720 screen at 24px, so the round is what fits: the
+     whole deal when it does, else 6, and on the projector 5 or 4 where 6 still does not (a 1024 by 768 screen). The board is
+     measured as drawn at rest (every card in the tray) with one more line of room for a card's "Selected" flag;
+     in fullscreen it fits when the stage does not scroll, on the page when the stage fits the window. A board
+     that cannot be measured (a hidden tab) keeps the whole deal. Cards stacked in a column take more height
+     than the tray did; the fullscreen stage scrolls then, its buttons stay in view. */
+  function boardFits() {
+    var s = els.stage;
+    if (!s.offsetHeight || !els.sortView.offsetHeight) return null;
+    var spacer = el('div'); spacer.style.height = Math.ceil(parseFloat(getComputedStyle(els.sortView).fontSize) * 1.4) + 'px';
+    els.sortView.appendChild(spacer);
+    var fits = s.classList.contains('is-fullscreen') ? s.scrollHeight <= s.clientHeight + 1 : s.offsetHeight <= window.innerHeight;
+    els.sortView.removeChild(spacer);
+    return fits;
+  }
+  function fitRound() {
+    var R = round();
+    var left = R.cards.length - R.done;
+    var floor = els.stage.classList.contains('is-fullscreen') ? 4 : 6;
+    var tries = [left, 6, 5, 4].filter(function (n, i, a) { return n <= left && n >= floor && a.indexOf(n) === i; });
+    if (!tries.length) tries = [left];
+    for (var i = 0; i < tries.length; i++) {
+      R.size = tries[i];
+      drawSort();
+      var f = boardFits();
+      if (f === null || f) return;
+    }
+  }
+  /* a screen change (fullscreen, a resized window) re-fits a round nobody has started; one under way keeps its cards */
+  function refit() {
+    if (!B.sort(tab) || els['panel-stage'].hidden) return;
+    var R = round();
+    if (!R.cards.length || R.selected || R.checked || windowOf(R).some(function (c) { return R.placed[c.id]; })) return;
+    fitRound();
+  }
+  var refitTimer = 0;
+  window.addEventListener('resize', function () { clearTimeout(refitTimer); refitTimer = setTimeout(refit, 150); });
+  new MutationObserver(function () { refit(); }).observe(els.stage, { attributes: true, attributeFilter: ['class'] });
+  function nextRound() {
+    var R = round();
+    if (!R.checked || !moreRounds(R)) return;
+    R.done += R.size; R.round++; R.selected = null; R.checked = null; R.msg = '';
+    fitRound();
+    focusAfter('.rs-card');
   }
   function focusAfter(sel) {
     var n = sel && els.sortView.querySelector(sel);
@@ -455,8 +507,13 @@
   function drawSort() {
     var R = round();
     var srt = B.sort(sortKey);
+    var vis = windowOf(R);
+    var multi = R.cards.length > vis.length;
     clear(els.sortView);
     els.checkBtn.disabled = els.resetBtn.disabled = !R.cards.length;
+    els.nextBtn.hidden = !(multi && moreRounds(R));
+    els.nextBtn.disabled = !R.checked;
+    els.nextBtn.textContent = 'Next round (' + Math.min(R.cards.length - R.done - vis.length, R.size) + ' card' + (R.cards.length - R.done - vis.length === 1 ? '' : 's') + ')';
     els.sortView.dataset.sort = sortKey;
     els.sortView.appendChild(el('p', 'rs-title', srt.title));
     if (!R.cards.length) {
@@ -464,19 +521,30 @@
       return;
     }
     els.sortView.appendChild(el('p', 'rs-ask', srt.ask));
-    var nPlaced = R.cards.filter(function (c) { return R.placed[c.id]; }).length;
+    var nPlaced = vis.filter(function (c) { return R.placed[c.id]; }).length;
+    var dealPlaced = R.cards.filter(function (c) { return R.placed[c.id]; }).length;
     var count = el('p', 'rs-count');
-    count.textContent = R.checked
-      ? R.checked.right + ' of ' + R.checked.total + ' right · ' + R.checked.wrong + ' wrong · ' + R.checked.unplaced + ' not placed'
-      : R.cards.length + ' cards · ' + nPlaced + ' placed';
+    var toGo = R.cards.length - R.done - vis.length;
+    var roundNo = 'Round ' + R.round + ' of ' + (R.round + (toGo > 0 ? Math.ceil(toGo / R.size) : 0));
+    if (R.checked) {
+      count.textContent = (multi ? roundNo + ': ' : '') + R.checked.right + ' of ' + R.checked.total + ' right · ' + R.checked.wrong + ' wrong · ' + R.checked.unplaced + ' not placed';
+      if (multi && !toGo) {
+        var rightAll = R.cards.filter(function (c) { return R.score[c.id] === 'right'; }).length;
+        count.textContent += ' · all ' + R.cards.length + ' cards: ' + rightAll + ' right';
+      }
+    } else if (multi) {
+      count.textContent = roundNo + ' · ' + (R.round === 1 ? vis.length + ' of ' + R.cards.length + ' cards fit this screen' : vis.length + ' more card' + (vis.length === 1 ? '' : 's')) + ' · ' + dealPlaced + ' of ' + R.cards.length + ' placed';
+    } else {
+      count.textContent = R.cards.length + ' cards · ' + nPlaced + ' placed';
+    }
     els.sortView.appendChild(count);
-    var trayHead = el('button', 'secondary rs-traybtn', 'Cards to sort (' + (R.cards.length - nPlaced) + ')');
+    var trayHead = el('button', 'secondary rs-traybtn', 'Cards to sort (' + (vis.length - nPlaced) + ')');
     trayHead.type = 'button';
     trayHead.setAttribute('aria-label', 'Cards to sort: put the selected card back here');
     trayHead.addEventListener('click', function () { placeSelected(null); });
     els.sortView.appendChild(trayHead);
     var tray = el('div', 'rs-tray'); tray.setAttribute('role', 'group'); tray.setAttribute('aria-label', 'Cards to sort');
-    R.cards.forEach(function (c) { if (!R.placed[c.id]) tray.appendChild(cardButton(c)); });
+    vis.forEach(function (c) { if (!R.placed[c.id]) tray.appendChild(cardButton(c)); });
     els.sortView.appendChild(tray);
     var cols = el('div', 'rs-cols');
     srt.columns.forEach(function (col) {
@@ -487,7 +555,7 @@
       head.addEventListener('click', function () { placeSelected(col.key); });
       box.appendChild(head);
       var ul = el('ul');
-      R.cards.forEach(function (c) { if (R.placed[c.id] === col.key) { var li = el('li'); li.appendChild(cardButton(c)); ul.appendChild(li); } });
+      vis.forEach(function (c) { if (R.placed[c.id] === col.key) { var li = el('li'); li.appendChild(cardButton(c)); ul.appendChild(li); } });
       box.appendChild(ul);
       cols.appendChild(box);
     });
@@ -497,11 +565,13 @@
   function checkSort() {
     var R = round();
     if (!R.cards.length) return;
-    R.checked = S.check(R.cards, R.placed); R.selected = null; R.msg = '';
+    R.checked = S.check(windowOf(R), R.placed); R.selected = null; R.msg = '';
+    Object.keys(R.checked.marks).forEach(function (id) { R.score[id] = R.checked.marks[id]; });
     drawSort();
   }
   els.checkBtn.addEventListener('click', checkSort);
-  els.resetBtn.addEventListener('click', function () { var R = round(); R.placed = {}; R.selected = null; R.checked = null; R.msg = ''; drawSort(); });
+  els.nextBtn.addEventListener('click', nextRound);
+  els.resetBtn.addEventListener('click', function () { var R = round(); R.placed = {}; R.selected = null; R.checked = null; R.msg = ''; R.done = 0; R.round = 1; R.score = {}; fitRound(); });
   els.dealBtn.addEventListener('click', deal);
 
   /* ---------- print: cut-apart cards, a sort mat, a key ---------- */

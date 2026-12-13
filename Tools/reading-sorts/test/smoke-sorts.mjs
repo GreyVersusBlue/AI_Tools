@@ -20,6 +20,8 @@
 // order, numbered, eight to a PDF page; the mat is one page with a band per column; the key the same
 // numbers and answers; Chromium's PDF page counts; nothing clips; on paper every text line is inside
 // its card, band, cell and page and none overlap; Ctrl+P builds the sheet; Preview prints nothing.
+// AI-317: the deal adapts to the screen (8 cards where they fit at 24px, else 6, on the projector down to 4; the rest of the
+// deal in the next rounds; every card used once; the count says it; no scroll in fullscreen, cards in the tray).
 // 360px wide has no sideways scroll; axe finds nothing serious in each tab, light and dark.
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
@@ -309,6 +311,99 @@ try {
       eq(bad.slice(0, 3), [], `${where}: every text line lies inside its card or button and inside the stage${fs_ ? ' (which may scroll up and down, never sideways)' : ''}, none overlap, no card or button overlaps another`);
     }
     await page.close();
+  }
+
+  // ---- AI-317: the deal adapts to the screen ---------------------------------------
+  // A deal is up to 8 cards; the board shows what fits the screen at 24px (8, else 6, on the projector
+  // down to 4), and the rest of the deal comes in the next rounds, so every card is used and counted.
+  {
+    const PLACE_RIGHT = `(function () {
+      var ids = Array.prototype.map.call(document.querySelectorAll('#sortView .rs-tray .rs-card'), function (n) { return n.dataset.id; });
+      var rows = RsBank.rows();
+      ids.forEach(function (id) {
+        var ans = rows.filter(function (r) { return r.id === id; })[0].answer;
+        document.querySelector('#sortView .rs-card[data-id="' + id + '"]').click();
+        document.querySelector('#sortView .rs-colbtn[data-col="' + ans + '"]').click();
+      });
+    })()`;
+    const minFont = page => page.$$eval('#sortView .rs-card, #sortView .rs-card *, #sortView .rs-colbtn, #sortView .rs-traybtn, #sortView .rs-count, #sortView .rs-title, #sortView .rs-ask, #sortView .rs-msg', ns => Math.min(...ns.map(n => parseFloat(getComputedStyle(n).fontSize))));
+    const scrolls = page => page.evaluate(() => { const s = document.getElementById('stage'); return s.scrollHeight - s.clientHeight; });
+    /* plays a whole deal round by round, every card placed in its own column; returns the rounds */
+    async function playDeal(page) {
+      const rounds = [];
+      for (let i = 0; i < 6; i++) {
+        const before = await page.textContent('#sortView .rs-count');
+        const ids = await dealt(page);
+        const nextShown = await page.isVisible('#nextBtn');
+        const nextOffBeforeCheck = nextShown ? await page.$eval('#nextBtn', n => n.disabled) : null;
+        await page.evaluate(PLACE_RIGHT);
+        await page.click('#checkBtn');
+        const after = await page.textContent('#sortView .rs-count');
+        rounds.push({ ids, before, after, nextShown, nextOffBeforeCheck, nextLabel: nextShown ? await page.textContent('#nextBtn') : '' });
+        if (!nextShown) break;
+        ok(!(await page.$eval('#nextBtn', n => n.disabled)), 'Next round is on once the round is checked');
+        await page.click('#nextBtn');
+      }
+      return rounds;
+    }
+    for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+      const page = await open({ width: w, height: h });
+      for (const fs_ of [false, true]) {
+        const where = `${w}x${h}${fs_ ? ' fullscreen' : ''}`;
+        const sizes = new Set(), over = [], small = [], cut = [], notes = [], lost = [];
+        for (const k of B.ORDER) {
+          await page.click('#tab-' + k);
+          if (fs_) { await page.keyboard.press('f'); await settle(page, 200); }
+          for (let d = 0; d < 10; d++) {
+            await page.click('#dealBtn');
+            const n = (await dealt(page)).length;
+            sizes.add(n);
+            const count = await page.textContent('#sortView .rs-count');
+            if (n < 8 && !/fit this screen/.test(count)) notes.push(`${k}: ${n} cards and no note (${count})`);
+            if (n === 8 && !/^8 cards · 0 placed$/.test(count)) notes.push(`${k}: 8 cards, count ${count}`);
+            if (fs_) { const o = await scrolls(page); if (o > 1) over.push(`${k} deal ${d}: ${n} cards, ${o}px over`); }
+            if (w === 1280) { const f = await minFont(page); if (f < 24) small.push(`${k}: ${f}px`); }
+            const bad = await layout(page, '#sortView', '#stage', '.rs-card, .rs-colbtn, .rs-traybtn', fs_, '.rs-card, .rs-colbtn, .rs-traybtn');
+            if (bad.length) cut.push(`${k}: ${bad[0]}`);
+            const rounds = await playDeal(page);
+            const all = rounds.flatMap(r => r.ids);
+            if (new Set(all).size !== all.length || all.length !== 8) lost.push(`${k}: rounds used ${all.length} cards (${new Set(all).size} different)`);
+            if (rounds.length > 1) {
+              const last = rounds[rounds.length - 1];
+              if (!new RegExp(`all ${all.length} cards: ${all.length} right$`).test(last.after)) lost.push(`${k}: the last round's count is not the whole deal (${last.after})`);
+              if (rounds.slice(0, -1).some(r => !r.nextShown || r.nextOffBeforeCheck !== true)) lost.push(`${k}: Next round was not off before Check`);
+              if (last.nextShown) lost.push(`${k}: Next round after the last round`);
+              if (!rounds.every((r, i) => r.before.startsWith(`Round ${i + 1} of ${rounds.length} · `))) lost.push(`${k}: round numbers ${rounds.map(r => r.before.slice(0, 14)).join(' | ')}`);
+            }
+          }
+          if (fs_) { await page.keyboard.press('f'); await settle(page, 200); }
+        }
+        ok([...sizes].every(n => (fs_ ? n >= 4 : n >= 6) && n <= 8), `${where}: every round has 8, 6${fs_ ? ', 5 or 4' : ''} cards (saw ${[...sizes].sort().join(', ')})`);
+        if (w === 1920 && fs_) ok(sizes.size === 1 && sizes.has(8), `${where}: all eight cards fit a 1920x1080 projector (saw ${[...sizes].join(', ')})`);
+        eq(notes.slice(0, 3), [], `${where}: a short round says "fit this screen", a whole deal keeps "8 cards · 0 placed"`);
+        eq(over.slice(0, 3), [], `${where}: a round fits the projector with no scroll, the cards in the tray`);
+        eq(small.slice(0, 3), [], `${where}: every line of every round is 24px or more`);
+        eq(cut.slice(0, 3), [], `${where}: no text is cut or overlapped in a round`);
+        eq(lost.slice(0, 3), [], `${where}: every card of the deal is used once across the rounds and the last count is the whole deal`);
+      }
+      await page.close();
+    }
+    // the projector at 1280x720 and 1024x768 cannot hold eight point-of-view cards at 24px; 1920x1080 can
+    {
+      const page = await open({ width: 1280, height: 720 });
+      await page.click('#tab-pov'); await page.keyboard.press('f'); await settle(page, 200);
+      let short = 0;
+      for (let d = 0; d < 6; d++) { await page.click('#dealBtn'); if ((await dealt(page)).length < 8) short++; }
+      ok(short === 6, `1280x720 fullscreen, point of view: all 6 deals come in rounds of fewer than 8 (${short})`);
+      // Reset goes back to the first round, Deal new draws a new deal, both keep Next round honest
+      await page.evaluate(PLACE_RIGHT); await page.click('#checkBtn');
+      ok(await page.isVisible('#nextBtn'), 'a deal in rounds shows Next round');
+      await page.click('#nextBtn');
+      ok((await page.textContent('#sortView .rs-count')).startsWith('Round 2 of '), 'Next round opens round 2');
+      await page.click('#resetBtn');
+      ok((await page.textContent('#sortView .rs-count')).startsWith('Round 1 of '), 'Reset goes back to round 1');
+      await page.close();
+    }
   }
 
   // ---- 360px ----------------------------------------------------------------------

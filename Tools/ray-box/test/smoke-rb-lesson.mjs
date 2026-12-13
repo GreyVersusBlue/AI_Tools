@@ -288,6 +288,60 @@ try {
   await page.evaluate(() => { document.getElementById('printArea').textContent = ''; window.rb.preset('prism'); window.dispatchEvent(new Event('beforeprint')); });
   ok(await page.evaluate(() => /Glass prism/.test(document.querySelector('#printArea .sim-sheet-setup').textContent)), 'Ctrl+P (beforeprint) builds the sheet for what is on the stage');
 
+  /* AI-315: on the sheet's picture the slab's "n = 1.52" label is clear of every ray (it crossed the refracted ray on
+     paper built from a 1024x768 screen, where the stage's text is larger), for a sheet built on any of three screens,
+     every ray angle from -70 to 70, glass, water and n = 2.50; the stage is drawn as it was afterwards */
+  {
+    const bad = [], seen = { cases: 0, outside: 0, normalTouch: 0 };
+    for (const [w, h] of [[1024, 768], [1280, 720], [1920, 1080]]) {
+      await page.setViewportSize({ width: w, height: h }); await settle(page, 150);
+      for (const [material, index] of [['glass', 1.52], ['water', 1.333], ['custom', 2.5]]) for (let a = -70; a <= 70; a += 10) {
+        const before = await page.evaluate(({ material, index, a }) => {
+          window.rb.preset('slab'); window.panel.setValues({ material, index }, { silent: true });
+          const S = window.rb.state; S.material = material; S.index = index; window.rb.setAngle(a);
+          const m = document.querySelector('#svg [data-text="material"]');
+          const st = { fs: getComputedStyle(m).fontSize, x: m.querySelector('tspan').getAttribute('x'), y: m.querySelector('tspan').getAttribute('y') };
+          document.getElementById('printArea').textContent = ''; window.dispatchEvent(new Event('beforeprint'));
+          const m2 = document.querySelector('#svg [data-text="material"]');
+          return { st, after: { fs: getComputedStyle(m2).fontSize, x: m2.querySelector('tspan').getAttribute('x'), y: m2.querySelector('tspan').getAttribute('y') } };
+        }, { material, index, a });
+        const tag = `built at ${w}x${h}, ${material}, ray ${a}°`;
+        if (JSON.stringify(before.st) !== JSON.stringify(before.after)) bad.push(`${tag}: the stage's label changed after the sheet was built (${JSON.stringify(before.st)} -> ${JSON.stringify(before.after)})`);
+        await page.emulateMedia({ media: 'print' });
+        const m = await page.evaluate(() => {
+          const svg = document.querySelector('#printArea .sim-sheet-picture svg'), sr = svg.getBoundingClientRect(), k = sr.width / 900;
+          const mat = svg.querySelector('[data-text="material"]');
+          if (!mat) return null;
+          const rects = [...mat.querySelectorAll('tspan')].map(t => t.getBoundingClientRect());
+          const gap = sel => {
+            let d = Infinity;
+            for (const l of svg.querySelectorAll(sel)) {
+              const ctm = l.getScreenCTM(), P = (x, y) => new DOMPoint(x, y).matrixTransform(ctm);
+              const p0 = P(+l.getAttribute('x1'), +l.getAttribute('y1')), p1 = P(+l.getAttribute('x2'), +l.getAttribute('y2'));
+              const n = Math.ceil(Math.hypot(p1.x - p0.x, p1.y - p0.y) / 0.5);
+              for (let i = 0; i <= n; i++) {
+                const x = p0.x + (p1.x - p0.x) * i / n, y = p0.y + (p1.y - p0.y) * i / n;
+                for (const r of rects) d = Math.min(d, Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)));
+              }
+            }
+            return d / k;   // in the picture's own units (900 wide)
+          };
+          const inPic = rects.every(r => r.left >= sr.left && r.right <= sr.right && r.top >= sr.top && r.bottom <= sr.bottom);
+          return { ray: gap('line[data-ray]:not([data-weak])'), normal: gap('line[data-normal]'), inPic, place: mat.getAttribute('data-place'), fs: getComputedStyle(mat).fontSize };
+        });
+        await page.emulateMedia({ media: 'screen' });
+        if (!m) continue;
+        seen.cases++; if (m.place === 'outside') seen.outside++; if (m.normal < 4) seen.normalTouch++;
+        if (m.ray < 4) bad.push(`${tag}: the label is ${m.ray.toFixed(1)} units from a ray`);
+        if (!m.inPic) bad.push(`${tag}: the label leaves the picture`);
+        if (m.fs !== '28px') bad.push(`${tag}: the picture's text is ${m.fs}, not the paper size 28px`);
+      }
+    }
+    eq(bad.slice(0, 5), [], `the sheet's slab label clear of every ray, inside the picture, at paper size, the stage unchanged (${seen.cases} sheets, ${seen.outside} with the label beside the slab, ${seen.normalTouch} touching a normal)`);
+    ok(seen.cases >= 120, `the sweep built the slab's sheet ${seen.cases} times`);
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+
   /* ── axe; nothing stored; nothing offsite ── */
   await page.evaluate(() => { window.rb.preset('periscope'); });
   eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean with the periscope');

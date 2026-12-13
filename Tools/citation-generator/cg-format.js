@@ -290,7 +290,10 @@
       {k:'pub', label:'Date posted', kind:'date'},
       {k:'url', label:'URL', ph:'https://'}
     ]},
-    interview: { label: 'Interview', fields: [
+    /* AI-315: MLA's own Style Center gives "Interview. Conducted by …" (posts written for the eighth
+       edition); Purdue OWL gives "Personal interview." No ninth-edition example settles it, so the
+       entry keeps its form and the form names the other one (hint, shown under the fields). */
+    interview: { label: 'Interview', hint: 'MLA: some guides, among them MLA Style Center posts written for the eighth edition, write “Interview. Conducted by Sam Lee, 3 Sept. 2024.” in place of “Personal interview.” or “Interview by Sam Lee.” Use the form your class expects.', fields: [
       {k:'author', label:'Person interviewed (Last, First)', ph:''},
       {k:'interviewer', label:'Interviewer, leave blank if you conducted it', ph:''},
       {k:'pub', label:'Date of interview', kind:'date'}

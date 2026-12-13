@@ -32,6 +32,7 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
 <script src="geography-bee-quiz-generator/gbq-bank.js"></script>
 <script src="geography-bee-quiz-generator/gbq-skill.js"></script>
 <script src="geography-bee-quiz-generator/gbq-labelset.js"></script>
@@ -160,6 +161,36 @@
     .has-skill > .display-nav { grid-row: 5; }
   }
   .problem .map-snippet { margin: .35rem 0 .2rem; }
+
+  /* Present: the question card alone on the projector (_shared/stage.js puts
+     .is-fullscreen on it, in real fullscreen or the fixed fallback). The type
+     grows with the screen's height and never goes under 24px at 1280x720; the
+     map takes the room the rest leaves, so the card is one screen with no
+     scroll at 1920x1080, 1280x720 and 1024x768 (smoke-projector.mjs). A long
+     question that still runs over steps --fit down (fitPresent()), which
+     shrinks the type toward the 24px floor and no further. */
+  .display-card.is-fullscreen {
+    width: 100vw; height: 100vh; min-height: 0; box-sizing: border-box; margin: 0;
+    border: 0; border-radius: 0; padding: calc(2.2vh * var(--fit, 1)) 3vw; gap: calc(1.4vh * var(--fit, 1)); overflow: hidden;
+    background: var(--card); color: var(--ink);
+  }
+  .display-card.is-fullscreen .display-num, .display-card.is-fullscreen .display-cat { font-size: clamp(1.5rem, calc(3.6vh * var(--fit, 1)), 2.6rem); }
+  .display-card.is-fullscreen .display-q { font-size: clamp(1.5rem, calc(6.2vh * var(--fit, 1)), 4.6rem); line-height: 1.2; max-width: 92vw; }
+  .display-card.is-fullscreen .display-options { max-width: 92vw; gap: 1vh 1.2vw; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30vw), 1fr)); }
+  .display-card.is-fullscreen .mc-opt { font-size: clamp(1.5rem, calc(4vh * var(--fit, 1)), 2.9rem); padding: calc(.6vh * var(--fit, 1)) 1vw; }
+  .display-card.is-fullscreen .display-a { font-size: clamp(1.5rem, calc(4.8vh * var(--fit, 1)), 3.4rem); }
+  .display-card.is-fullscreen .display-nav button { font-size: clamp(1.5rem, calc(3vh * var(--fit, 1)), 2.1rem); padding: .3em .9em; }
+  .display-card.is-fullscreen .map-status { font-size: clamp(1.5rem, 3vh, 2.2rem); }
+  /* A cut-out map fills what is left between the question and the choices. */
+  .display-card.is-fullscreen:not(.has-skill) > .display-map { flex: 1 1 0; min-height: 6rem; }
+  .display-card.is-fullscreen:not(.has-skill) #displayMap .map-snippet {
+    width: 100%; height: 100%; max-height: none; object-fit: contain;
+  }
+  /* A drawn skill map keeps its choices beside it; skillRoom() sizes it to the room. */
+  .display-card.is-fullscreen.has-skill { grid-template-columns: auto minmax(18rem, 26vw); align-content: center; }
+  .display-card.is-fullscreen.has-skill .mc-opt { font-size: 1.5rem; }
+  .display-card.is-fullscreen.has-skill .display-a { font-size: 1.5rem; }
+  .display-nav [hidden] { display: none !important; }
   .key-list .map-snippet { display: inline-block; vertical-align: middle; margin-right: .4rem; }
 
   /* team tournament */
@@ -272,6 +303,7 @@
     <div class="btnrow" style="margin-bottom:1rem;">
       <button class="secondary small" id="shuffleBtn">Shuffle order</button>
       <button class="secondary small" type="button" id="tourToggleBtn" aria-expanded="false">Team tournament</button>
+      <button class="small" type="button" id="presentBtn" aria-keyshortcuts="F">Present</button>
     </div>
 
     <div class="card" id="tournamentCard" style="display:none;">
@@ -330,6 +362,7 @@
         <button class="secondary" id="prevBtn">&larr; Prev</button>
         <button id="revealBtn">Reveal answer</button>
         <button class="secondary" id="nextBtn">Next &rarr;</button>
+        <button class="secondary" type="button" id="presentExitBtn" aria-keyshortcuts="Escape" hidden>Leave present view (Esc)</button>
       </div>
     </div>
   </div>
@@ -725,6 +758,7 @@
       els.displayMap.innerHTML = '<img class="map-snippet" src="' + res.url + '" width="' + res.width +
         '" height="' + res.height + '" alt="Outline map of ' + escapeHtml(res.crop.replace(/-/g, ' ')) +
         ' with one region shaded in">';
+      fitPresent();
     }).catch(function () {
       if (token !== renderToken) return;
       els.displayMap.innerHTML = '<p class="map-status">The map could not be drawn on this device. ' +
@@ -738,11 +772,44 @@
     var style = getComputedStyle(displayCard);
     var inner = displayCard.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     var wide = window.matchMedia('(min-width: 900px)').matches;
+    var maxHeight = Math.max(300, Math.min(760, window.innerHeight - 300));
+    var side = 19 * 16;
+    if (presenting()) {
+      // the card is the screen: the map has what the heading, the question and
+      // the buttons leave, and the choices' column beside it
+      var rowGap = parseFloat(style.rowGap) || 0;
+      var used = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + 4 * rowGap + 4;
+      [displayCard.querySelector('.display-head'), els.displayQ, displayCard.querySelector('.display-nav')].forEach(function (el) { used += el.offsetHeight; });
+      maxHeight = Math.max(200, Math.floor(displayCard.clientHeight - used - skillShrink));
+      side = els.displayOptions.offsetWidth ? els.displayOptions.offsetWidth + 16 : Math.max(18 * 16, window.innerWidth * 0.26) + 16;
+    }
     return {
-      maxWidth: Math.floor(wide ? inner - 19 * 16 : inner),
-      maxHeight: Math.max(300, Math.min(760, window.innerHeight - 300)),
+      maxWidth: Math.floor(wide ? inner - side : inner),
+      maxHeight: maxHeight,
       font: wide ? 24 : Math.max(11, Math.min(24, Math.floor(inner / 26)))
     };
+  }
+
+  /* Present: step the type down until the card is the screen (never under the
+     24px floor the clamps hold), then, for a drawn map, draw it smaller by
+     what is still over. A fresh question starts again from full size. */
+  var skillShrink = 0, shrinkTries = 0, fitToken = -1;
+  function fitPresent() {
+    if (!presenting()) { displayCard.style.removeProperty('--fit'); return; }
+    if (fitToken !== renderToken) { fitToken = renderToken; skillShrink = 0; shrinkTries = 0; }
+    var fit = 1;
+    displayCard.style.setProperty('--fit', '1');
+    while (displayCard.scrollHeight > displayCard.clientHeight + 1 && fit > 0.5) {
+      fit = Math.round((fit - 0.05) * 100) / 100;
+      displayCard.style.setProperty('--fit', String(fit));
+    }
+    var over = displayCard.scrollHeight - displayCard.clientHeight;
+    if (over > 1 && shownScene && els.displayMap.querySelector('svg') && shrinkTries < 3) {
+      shrinkTries++;
+      skillShrink += over + 4;
+      displayCard.setAttribute('data-fit', 'pending'); // a smaller map is on its way
+      renderSkillMap({ scene: shownScene }, renderToken);
+    } else displayCard.setAttribute('data-fit', 'done');
   }
 
   function renderSkillMap(item, token) {
@@ -757,6 +824,7 @@
       if (token !== renderToken) return;
       els.displayMap.textContent = '';
       els.displayMap.appendChild(svg);
+      fitPresent();
     }).catch(function () {
       if (token !== renderToken) return;
       els.displayMap.innerHTML = '<p class="map-status">The map could not be drawn on this device, and this question needs it. Press Next.</p>';
@@ -767,7 +835,8 @@
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      if (shownScene) renderSkillMap({ scene: shownScene }, renderToken);
+      if (shownScene) { skillShrink = 0; shrinkTries = 0; renderSkillMap({ scene: shownScene }, renderToken); }
+      else fitPresent();
     }, 150);
   });
 
@@ -813,6 +882,7 @@
       els.displayOptions.classList.add('hidden');
       els.displayA.textContent = item.a;
     }
+    fitPresent();
   }
 
   els.applyFilterBtn.addEventListener('click', function () { saveSettings(); resetOrder(); renderDisplay(); });
@@ -826,8 +896,34 @@
     // guessing, and it stops a stray tap on "Correct" awarding points to a
     // team that hasn't answered yet.
     tourSetScoringEnabled(els.displayA.classList.contains('shown'));
+    fitPresent();
   });
   els.shuffleBtn.addEventListener('click', function () { syncOrder(); shuffle(order); idx = 0; renderDisplay(); });
+
+  /* Present: the card alone on the projector, through _shared/stage.js (the
+     site's one fullscreen helper). Next, Reveal and Prev stay on the card and
+     are buttons, so Tab reaches them; Right/Page Down, Left/Page Up and R are
+     the same presses from the keyboard or a clicker; F or the Present button
+     enters; Esc or the Leave button leaves. Nothing new is stored. */
+  var presentStage = window.Stage ? window.Stage.mount(displayCard, {
+    enterButton: document.getElementById('presentBtn'),
+    exitButton: document.getElementById('presentExitBtn'),
+    enabled: function () { return document.getElementById('stage-display').classList.contains('active'); },
+    hotkeysWhenActive: true,
+    hotkeys: {
+      ArrowRight: function () { els.nextBtn.click(); }, PageDown: function () { els.nextBtn.click(); },
+      ArrowLeft: function () { els.prevBtn.click(); }, PageUp: function () { els.prevBtn.click(); },
+      r: function () { els.revealBtn.click(); }
+    },
+    onChange: function (active) {
+      fitPresent();
+      // the map is drawn for the room it has; that room just changed
+      if (shownScene) setTimeout(function () { skillShrink = 0; shrinkTries = 0; renderSkillMap({ scene: shownScene }, renderToken); }, 60);
+      if (active) els.nextBtn.focus();
+      else document.getElementById('presentBtn').focus();
+    }
+  }) : null;
+  function presenting() { return !!(presentStage && presentStage.isActive()); }
 
   /* Printed map snippets are narrower than the projector's and drawn at a
      higher pixel ratio: ~230 CSS px at 2.6x is about 600 px of bitmap, which
@@ -1491,7 +1587,8 @@
     buildSheet: buildSheet,
     mapModule: ensureMapModule,
     generateMapQuestions: generateMapQuestions,
-    tournament: function () { return tour; }
+    tournament: function () { return tour; },
+    presenting: presenting
   };
 })();
 </script>
