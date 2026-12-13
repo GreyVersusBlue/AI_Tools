@@ -264,7 +264,10 @@ const CLICK = {
     await fr.locator('#manualUseBtn').click({ timeout: 5000 });
   }, '098': '#tabSheet', '099': '#revealBtn', '100': '#tab-change',
   '101': '#tab-gcf', '102': '#step', '103': '#make20', '104': '#ask', '105': 'button:has-text("Load a sample character")',
-  '107': '#addItemBtn', '110': '#challengeBtn'
+  '107': '#addItemBtn', '110': '#challengeBtn',
+  '106': '#answer', '114': '#step', '126': '#drop', '127': '#step', '128': '#step',
+  '139': '#step', '140': '#step', '141': '#tabPyr', '142': '#step', '143': 'button:has-text("Common isotope")',
+  '144': '#step', '145': '#nextCard', '146': '#step', '147': '#next', '148': '#ask', '149': '#play'
 };
 eq(FRAME_TOOLS.filter((t) => !CLICK[t.id]).map((t) => t.id), [], 'every row has a click to try');
 {

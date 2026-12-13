@@ -107,8 +107,24 @@
     { id: '103', title: 'Punnett Square Lab', file: '103-punnett-square-lab.html' },
     { id: '104', title: 'Cell Explorer', file: '104-cell-explorer.html' },
     { id: '105', title: 'Characterization Organizer', file: '105-characterization-organizer.html' },
+    { id: '106', title: 'Chemical Equation Balancer', file: '106-chemical-equation-balancer.html' },
     { id: '107', title: 'Daily Agenda', file: '107-daily-agenda.html' },
-    { id: '110', title: 'Slope & Line Explorer', file: '110-slope-line-explorer.html' }
+    { id: '110', title: 'Slope & Line Explorer', file: '110-slope-line-explorer.html' },
+    { id: '114', title: 'Wave Explorer', file: '114-wave-explorer.html' },
+    { id: '126', title: 'Density and Buoyancy', file: '126-density-buoyancy.html' },
+    { id: '127', title: 'Plate Boundaries', file: '127-plate-boundaries.html' },
+    { id: '128', title: 'Solar System Scale', file: '128-solar-system-scale.html' },
+    { id: '139', title: 'States of Matter', file: '139-states-of-matter.html' },
+    { id: '140', title: 'Forces & Motion', file: '140-forces-and-motion.html' },
+    { id: '141', title: 'Food Web', file: '141-food-web.html' },
+    { id: '142', title: 'Seasons & Tilt', file: '142-seasons-and-tilt.html' },
+    { id: '143', title: 'Atom Builder', file: '143-atom-builder.html' },
+    { id: '144', title: 'Energy Skate Ramp', file: '144-energy-skate-ramp.html' },
+    { id: '145', title: 'Supply & Demand Simulator', file: '145-supply-and-demand.html' },
+    { id: '146', title: 'Natural Selection', file: '146-natural-selection.html' },
+    { id: '147', title: 'Virtual Lab Bench', file: '147-virtual-lab-bench.html' },
+    { id: '148', title: 'Light & Mirrors', file: '148-light-and-mirrors.html' },
+    { id: '149', title: 'Circuit Builder', file: '149-circuit-builder.html' }
   ];
   function frameTool(id) {
     for (var i = 0; i < FRAME_TOOLS.length; i++) if (FRAME_TOOLS[i].id === id) return { id: id, title: FRAME_TOOLS[i].title, file: FRAME_TOOLS[i].file };
