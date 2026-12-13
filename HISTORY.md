@@ -9,6 +9,29 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-329 (selector line code): the home page's categories held to the registry; 086's article count (wishlist 2026-12-13 WF01 + WF02, `CACHE_VERSION` v872, one above local main's v871; no decision numbers)
+
+**WF01.** Twelve rows sat under a heading the registry does not give them: 139-144 and 146-149 (the ten sims) were under English /
+Language Arts and belong in Science; 145 Supply & Demand was under ELA and belongs in Social Studies; 090 Packet Builder was under
+Assessment & Grading and the registry has it under Scheduling & Substitute Planning (default taken: the registry wins, it is the
+Sub Binder family). They are moved in `Tools/board-check/index-rows.json` (row objects unchanged, appended in id order), and the
+home page now reads Science 27, English / Language Arts 22, Social Studies 20, Scheduling 10, Assessment 7. Nothing compared the
+two files before: `build-index.mjs --check` only compared the page, README table, sitemap and robots, and `check-registry.mjs`
+only required a non-empty `category`. Now `categoryProblems(data, ToolRegistry.tools)` names every row whose category differs
+from the registry's (or that the registry lacks), `--check` (`npm run check:index`) fails on it, and the plain build refuses to
+write. Run against the previous `index-rows.json` it reports exactly those 12 rows. `build-index.test.mjs` pins it with fixtures
+(139 moved back to ela, 090 back to assessment, an unknown file) and the five counts; `smoke-home.mjs` checks the counts on the
+rendered page and that at 360 px the page does not scroll sideways, in both fonts. The first 360 px reading was 412: the rubber
+stamp is at scale 1.8 for its first 1.5 s, so that check settles 1.8 s before it measures (the page settles to 360). `statedCount`
+on each category is read by no script and was left alone. sitemap.xml re-rendered (090's line moved with its category).
+
+**WF02.** 086's pitch and README text said "66 short articles"; the offline corpus holds 99. Both strings are changed in
+`index-rows.json` and rebuilt (`grep -c "66 short" index.html README.md` is 0 and 0). `corpus-graph.test.mjs` now reads the number
+before "short articles" in the row's `pitch` and `readme` and requires it to equal the corpus's article count, so the next append
+fails the suite until the text follows (shown red with "66" put back). The corpus, seed logic and golden were not touched.
+
+**Not verified.** Nothing student-facing and no content pack; no registry change; no real phone at 360 px, only Chromium at that width.
+
 ## AI-331 (selector line code): 087 frames the projector tools 092-149 and the home page gains "Teach reading and writing" (wishlist WF04 + WE21 + WH24, v871)
 
 **Where it stood, confirmed.** `FRAME_TOOLS` held 19 rows, last 110; `core.test.mjs` pinned that id list; `smoke-frame.mjs` required each row
