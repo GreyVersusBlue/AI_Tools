@@ -58,7 +58,9 @@ const FRAME_TOOLS = coreCtx.window.ClassScreenCore.FRAME_TOOLS.map((t) => ({ id:
   const sw = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8');
   const block = (name, open, close) => { const a = sw.indexOf(name); return sw.slice(a, sw.indexOf(close, a)); };
   const precached = new Set(JSON.parse(block('const PRECACHE_URLS = [', '[', '\n];').replace(/^[^[]*/, '').replace(/\/\/.*$/gm, '').replace(/,\s*$/, '') + ']'));
-  const onceText = block('const OPEN_ONCE = {', '{', '\n};');
+  // A page is open-once when it is a member of an OPEN_ONCE list (a file fetched on its first open),
+  // not when it is only a map key: 115 has an entry for its map data but is itself precached (WH24).
+  const onceText = block('const OPEN_ONCE = {', '{', '\n};').replace(/"[^"\n]+"\s*:\s*\[/g, '[');
   ok(FRAME_TOOLS.length >= 6, `the list has its tools (${FRAME_TOOLS.length})`);
   eq(FRAME_TOOLS.map((t) => t.id), [...new Set(FRAME_TOOLS.map((t) => t.id))].sort(), 'ids are unique and in order');
   eq(FRAME_TOOLS.filter((t) => ['004', '007', '010'].includes(t.id)).map((t) => t.id), [], 'not 004, 007 or 010, which are Class Screen widgets already');
@@ -271,7 +273,8 @@ const CLICK = {
   '111': 'button:has-text("Load a sample paragraph")', '112': 'button:has-text("Load a sample poem")', '113': '#makeBtn',
   '118': '#revealBtn', '120': '#exampleBtn', '121': 'button:has-text("Run 10")', '122': '#exampleBtn', '125': '#revealBtn',
   '129': '#sampleBtn', '130': '#revealBtn', '131': '#revealBtn', '132': '#tab-browse', '133': '#revealBtn',
-  '135': '#revealBtn', '136': '#tab-pov', '137': '#newBtn', '138': '#exampleBtn'
+  '135': '#revealBtn', '136': '#tab-pov', '137': '#newBtn', '138': '#exampleBtn',
+  '092': '#previewTeacherBtn', '096': '#allBtn', '115': '#clearMap'
 };
 eq(FRAME_TOOLS.filter((t) => !CLICK[t.id]).map((t) => t.id), [], 'every row has a click to try');
 {

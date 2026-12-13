@@ -3394,6 +3394,37 @@
    ]
   },
   {
+   "id": "teach-reading",
+   "title": "Teach reading and writing",
+   "blurb": "Text structures, sentences, vocabulary and arguments for the reading block.",
+   "tools": [
+    {
+     "tool": "text-structure-toolkit",
+     "why": "Posters, organizers and a name-the-structure drill for text structures."
+    },
+    {
+     "tool": "figurative-language-lab",
+     "why": "Name it and sort it, with a worksheet, for the figurative language terms."
+    },
+    {
+     "tool": "context-clues-practice",
+     "why": "Which clue helped, and a word builder for prefixes, roots and suffixes."
+    },
+    {
+     "tool": "reading-sorts",
+     "why": "Cards to sort by topic, plot or theme, point of view, or purpose."
+    },
+    {
+     "tool": "cer-paragraph-builder",
+     "why": "Build a claim, evidence and reasoning paragraph, then print it."
+    },
+    {
+     "tool": "graphic-organizer-maker",
+     "why": "Make a reading or writing organizer and print copies for the class."
+    }
+   ]
+  },
+  {
    "id": "grading",
    "title": "Grade and report",
    "blurb": "Rubrics, grade checks and class results before they go out.",

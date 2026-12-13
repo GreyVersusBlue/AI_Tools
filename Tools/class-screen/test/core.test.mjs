@@ -505,7 +505,7 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
 
 // ── P12: another site tool in a frame ────────────────────────────────
 {
-  eq(C.FRAME_TOOLS.map((t) => t.id), ['024', '055', '066', '067', '080', '081', '094', '095', '097', '098', '099', '100', '101', '102', '103', '104', '105', '106', '107', '110', '111', '112', '113', '114', '118', '120', '121', '122', '125', '126', '127', '128', '129', '130', '131', '132', '133', '135', '136', '137', '138', '139', '140', '141', '142', '143', '144', '145', '146', '147', '148', '149'], 'fifty-two tools can be framed (G11, 107 since G28, 110 since M26, 106-149 since WF04), in id order');
+  eq(C.FRAME_TOOLS.map((t) => t.id), ['024', '055', '066', '067', '080', '081', '092', '094', '095', '096', '097', '098', '099', '100', '101', '102', '103', '104', '105', '106', '107', '110', '111', '112', '113', '114', '115', '118', '120', '121', '122', '125', '126', '127', '128', '129', '130', '131', '132', '133', '135', '136', '137', '138', '139', '140', '141', '142', '143', '144', '145', '146', '147', '148', '149'], 'fifty-five tools can be framed (G11, 107 since G28, 110 since M26, 106-149 since WF04, 092 since WE21, 096 and 115 since WH24), in id order');
   C.FRAME_TOOLS.forEach((t) => ok(/^\d{3}-[\w-]+\.html$/.test(t.file) && !/[/:\\]/.test(t.file), `${t.id}'s file is a bare file name in Tools/ (${t.file})`));
   eq(C.frameTool('024').file, '024-number-talks-board.html', 'a known id gives its file');
   eq(C.frameTool('https://evil.example/'), null, 'a URL is not an id');
