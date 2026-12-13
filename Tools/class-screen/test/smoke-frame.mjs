@@ -267,7 +267,11 @@ const CLICK = {
   '107': '#addItemBtn', '110': '#challengeBtn',
   '106': '#answer', '114': '#step', '126': '#drop', '127': '#step', '128': '#step',
   '139': '#step', '140': '#step', '141': '#tabPyr', '142': '#step', '143': 'button:has-text("Common isotope")',
-  '144': '#step', '145': '#nextCard', '146': '#step', '147': '#next', '148': '#ask', '149': '#play'
+  '144': '#step', '145': '#nextCard', '146': '#step', '147': '#next', '148': '#ask', '149': '#play',
+  '111': 'button:has-text("Load a sample paragraph")', '112': 'button:has-text("Load a sample poem")', '113': '#makeBtn',
+  '118': '#revealBtn', '120': '#exampleBtn', '121': 'button:has-text("Run 10")', '122': '#exampleBtn', '125': '#revealBtn',
+  '129': '#sampleBtn', '130': '#revealBtn', '131': '#revealBtn', '132': '#tab-browse', '133': '#revealBtn',
+  '135': '#revealBtn', '136': '#tab-pov', '137': '#newBtn', '138': '#exampleBtn'
 };
 eq(FRAME_TOOLS.filter((t) => !CLICK[t.id]).map((t) => t.id), [], 'every row has a click to try');
 {
