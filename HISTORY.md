@@ -16,9 +16,15 @@ to add a to-do to this file, it belongs there instead.
 **Content check.** A second model (Opus) read the nine values, the three formulas and the note: it found Uranus typed 8.69 (the with-spin figure) against the other giants' no-spin figures, fixed to 8.87; asked for "1 bar level" and for the jump to be stated as a same-take-off-speed simplification, both in the note. Pack: `Tools/solar-system-scale/ss-model.js` (9 values).
 **Not verified.** No sheet printed on paper; the second table's page count was not added to `smoke-preview-adopters.mjs` (another row's file).
 
+## AI-337 (selector line code): 119's week key computed per page, not once per run (WF06; tests only, no `CACHE_VERSION` bump, no decision numbers)
+
+PR #416 shard 1 failed on 2026-12-13 with "eight classes, every field at its cap: the preview is 8 pages (got 1)": `smoke-preview-adopters.mjs` worked out 119's Monday key (`LW_MON`) once at suite start, the run crossed local midnight into a new week, and the page opened that new, empty week while the seeded one was last week's. Same shape for 107's `DA_TODAY`.
+**Fix.** `open()` now takes one instant per page (`nowForPage()`), hands it to `tool.store(s, now)` and, for a tool marked `dated: true` (107, 119), pins the page clock to it (`page.clock.setFixedTime`), so the key and the page always agree. `PREVIEW_ADOPTERS_NOW=<ISO local time>` stands in for "now". `Tools/export/test/_csv-adopters.mjs` had the same `LW_MON`/`LW_TUE` pair for 119's CSV: it now works from one `RUN_NOW`, which `smoke-csv-adopters.mjs` pins 119's clock to.
+**Proof.** `PREVIEW_ADOPTERS_NOW=2026-12-13T23:59:50` (a Sunday) passes for 119 and 107; with the pin removed the same run fails with the PR #416 message ("got 1, want 8"), so the test catches the bug. Not fixed, only read: `smoke-attendance.mjs` computes yesterday inside the page, so it has no seed to drift from.
+
 ## AI-334 (selector line code): BACKLOG sweep of per-tool sections 001-050 (F7 part 2; no `CACHE_VERSION` bump, no decision numbers)
 
-**What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided, Held-student-facing or "Skipped" were not reopened) was tested against its page,
+**What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided or Held-student-facing were not reopened; several "Skipped — deferred" bullets in 036, 037, 043 and 044 were struck because the code shows them built) was tested against its page,
 its module folder and this file with `grep -n`. Result: 54 struck as shipped, 39 marked "partly shipped: ...; left: ...", 3 marked "(not verified)", 81 checked and left open. Nothing deleted, re-ranked or added.
 Two AI-333 citations fixed: 002 seating-aware grouping now cites v352 (HISTORY.md "AI-21: Path 13 P2 increment 6"), and 044's week-plan pull cites v725 (built as v721, moved above).
 **Method and limits.** Five readers swept 10 sections each and proposed edits that were applied by exact-string replacement; evidence was grep-level (page and module code, HISTORY headings), no page was opened in a browser.

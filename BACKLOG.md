@@ -9302,7 +9302,7 @@ room and what was happening in class at the time.
 - - ~~**Seating-aware grouping** (P7). Groups that are physically possible given
   the seating chart — four students who sit near each other — versus groups
   that require a room reshuffle. **Skip (2026-08-10)** — depends on Seating
-  Chart Generator's data, out of scope for this round.~~ **Shipped** ("Seat groups near each other", `seat-near-check`, AI-21, 2026-10-27; v352, see HISTORY.md:9858).
+  Chart Generator's data, out of scope for this round.~~ **Shipped** ("Seat groups near each other", `seat-near-check`, AI-21, 2026-10-27; v352, see HISTORY.md "AI-21: Path 13 P2 increment 6").
 - ~~**Project-team mode.** Longer-lived teams with names, a shared task list,
   and a printable team contract, rather than a one-period grouping. **Skip
   (2026-08-10)** — out of scope for this round; a persistent multi-day team
@@ -10216,7 +10216,7 @@ work, and don't promote one without Devon saying so.
   room, exit ticket, field trip, gallery walk, scavenger hunt, name picker.
   A single shared module (plus this tool as its front door) would cut
   duplication substantially and give every tool the logo overlay, error
-  correction guidance, and camera verification for free. *(partly shipped: one vendored encoder and decoder plus `qr-draw.js`/`qr-scan.js` shared (dedupe landed 2026-08-11, v223 for QrDraw); left: whether every tool gets the logo overlay and error-correction guidance from one front door is not verified)*
+  correction guidance, and camera verification for free. *(partly shipped: one vendored encoder and decoder plus `qr-draw.js`/`qr-scan.js` shared (qr-draw.js since v146, #178; `QrDraw.fit` v223); left: whether every tool gets the logo overlay and error-correction guidance from one front door is not verified)*
 - **QR + link shortening for `state-link.js` payloads** (P3). The site's
   share-by-link mechanism produces long URLs that make dense, hard-to-scan
   codes. A shared "is this payload too big for a reliable code?" check
