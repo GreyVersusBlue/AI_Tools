@@ -12514,7 +12514,7 @@ this tool should be its front door.
 
 *`Tools/045-sub-binder-generator.html`.*
 
-- *AI-356 (WG10): the binder gained Key contacts (075) and Today's duties (058), drawn through the Packet Builder's providers with `PS.evaluate`/`PS.build`/`PS.toHtml`. Both are opt-in (unticked until chosen), neither is in the share link, and the duties print once per day in an all-days bundle.*
+- *AI-356 (WG10): the binder gained Key contacts (075) and Today's duties (058), drawn through the Packet Builder's providers with `PS.evaluate`/`PS.build`/`PS.toHtml`. Both are opt-in (unticked until chosen), neither one's data is in the share link (the link carries only the two include flags), and the duties print once per day in an all-days bundle.*
 
 #### Major Features
 
@@ -14885,7 +14885,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/090-packet-builder.html`, support in `Tools/packet-builder/`.*
 
-- No open idea. (WG10 shipped: six new sections and three presets, see HISTORY AI-356; not on paper.)
+- No open idea. (WG10 shipped: six new sections and three presets, see HISTORY AI-356; and AI-363 cut long lists into pages that fit one sheet; not on paper.)
 
 
 ### 091 — Student Data Anonymizer
