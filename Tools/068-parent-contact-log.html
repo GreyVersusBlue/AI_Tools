@@ -32,6 +32,8 @@
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/export.js"></script>
+<script src="../_shared/contact-log.js"></script>
+<script src="parent-contact-log/pcl-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -53,6 +55,10 @@
 
   .layout { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: 1.4rem; align-items: start; }
   @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  /* A grid item will not shrink below its content: the history table (now seven columns of
+     text) pushed the whole page sideways at 1024 px. Letting it shrink makes the table's own
+     scroll box do the scrolling it was always meant to. */
+  .layout > div { min-width: 0; }
 
   label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
   .hint { color: var(--muted); font-size: .78rem; margin: -.15rem 0 .6rem; }
@@ -79,7 +85,7 @@
 
   .roster-list { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow-y: auto; }
   .roster-list li {
-    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
     padding: .4rem .2rem; border-bottom: 1px dashed var(--line); font-size: .88rem;
   }
   .roster-list li:last-child { border-bottom: none; }
@@ -92,6 +98,30 @@
      the page with an empty roster and this list does not render at all. */
   .roster-list .print-link { color: var(--accent-2); text-decoration: underline; }
   .roster-empty { color: var(--muted); font-size: .85rem; }
+  [hidden] { display: none !important; }
+
+  /* WG09: the guardian note under each roster name. Only a name and a preferred
+     way to reach them: no phone number, email or address is stored. */
+  .guardian { flex: 1 1 100%; min-width: 0; font-size: .8rem; }
+  .guardian summary { cursor: pointer; color: var(--muted); overflow-wrap: anywhere; }
+  .guardian-fields { display: grid; grid-template-columns: 1fr; gap: .4rem; padding: .4rem 0 .2rem; }
+  .guardian-fields label { margin: 0; font-size: .78rem; }
+  .guardian-fields input, .guardian-fields select { margin: .15rem 0 0; padding: .35rem .5rem; font-size: .85rem; }
+
+  /* WG09: follow-ups. The banner is a button row, not an alert: it says what is due
+     and offers to show it, and is gone at zero. */
+  .follow-banner {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-bottom: .8rem;
+    padding: .55rem .75rem; border: 1px solid var(--warn); border-radius: 8px; background: var(--card-2);
+    font-weight: 600; font-size: .9rem;
+  }
+  .follow-banner .grow { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .follow-cell { min-width: 6.2rem; }
+  .follow-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin-top: .2rem; }
+  .follow-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: .05rem .4rem; border-radius: 4px; border: 1px solid var(--line-strong); }
+  .follow-badge.overdue { color: var(--err); border-color: var(--err); }
+  .follow-badge.done { color: var(--ok); border-color: var(--ok); }
+  .follow-none { color: var(--muted); }
 
   .toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: 1rem; }
   .toolbar select, .toolbar input[type="text"], .toolbar input[type="date"] { width: auto; margin-bottom: 0; min-width: 9rem; }
@@ -112,7 +142,7 @@
   .roster-sort select { width: auto; margin-bottom: 0; font-size: .82rem; padding: .3rem .5rem; }
 
   table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-  th, td { text-align: left; padding: .5rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th, td { text-align: left; padding: .5rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
   tr:hover td { background: var(--card-2); }
   .method-badge {
@@ -144,7 +174,7 @@
   .tally-row.good .tally-fill { background: var(--ok); }
   .tally-n { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .tally-empty { font-size: .84rem; color: var(--muted); margin: 0; }
-  .row-actions { display: flex; gap: .3rem; white-space: nowrap; }
+  .row-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
   .empty-state { color: var(--muted); font-size: .9rem; padding: 1.5rem 0; text-align: center; }
 
   #printArea { display: none; }
@@ -243,6 +273,10 @@
             <label for="entryInitials">Your initials (optional)</label>
             <input type="text" id="entryInitials" maxlength="6">
           </div>
+          <div>
+            <label for="entryFollowUp">Follow up by (optional)</label>
+            <input type="date" id="entryFollowUp">
+          </div>
         </div>
         <label for="entryOutcome">Reason / outcome</label>
         <textarea id="entryOutcome" placeholder="e.g. Called about missing homework — spoke with mom, she'll check in tonight."></textarea>
@@ -253,6 +287,10 @@
 
       <div class="card">
         <h2>Contact history</h2>
+        <div class="follow-banner" id="followBanner" role="status" hidden>
+          <span class="grow" id="followBannerText"></span>
+          <button type="button" class="secondary small" id="followShowBtn">Show them</button>
+        </div>
         <div class="toolbar">
           <input type="text" id="filterStudent" placeholder="Filter by student name&hellip;">
           <select id="filterMethod" aria-label="Filter by contact method">
@@ -265,6 +303,7 @@
             <option>Other</option>
           </select>
           <select id="filterReason" aria-label="Filter by reason"></select>
+          <select id="filterClass" aria-label="Filter by class" hidden></select>
           <input type="date" id="filterFrom" aria-label="From date" title="From date">
           <span class="date-sep">&ndash;</span>
           <input type="date" id="filterTo" aria-label="To date" title="To date">
@@ -276,7 +315,7 @@
         <div class="tally" id="tallyBox" aria-live="polite"></div>
         <div style="overflow-x:auto;"><table>
           <thead>
-            <tr><th>Date</th><th>Student</th><th>Method</th><th>Reason</th><th>Outcome</th><th>By</th><th></th></tr>
+            <tr><th>Date</th><th>Student</th><th>Method</th><th>Reason</th><th>Outcome</th><th>Follow-up</th><th>By</th><th></th></tr>
           </thead>
           <tbody id="entryRows"></tbody>
         </table></div>
@@ -308,17 +347,23 @@
      in _shared/tool-registry.js, so the year-end rollover clears it with the
      rest. */
   var IDNAMES_KEY = 'pcl_idnames_v1';
+  /* WG09: { v: 1, byName: { <roster name>: { guardian, prefer } } }. A name and a
+     preferred way to reach them, nothing else. Student data (it is keyed by name). */
+  var GUARDIANS_KEY = 'pcl_guardians_v1';
 
   var els = {};
   ['rosterInput','saveRosterBtn','loadNamePickerBtn','namePickerHint','rosterList','rosterEmptyMsg','rosterSort',
-   'entryStudent','entryDate','entryMethod','entryReason','entryInitials','entryOutcome','logEntryBtn','editingHint',
-   'filterStudent','filterMethod','filterReason','filterFrom','filterTo','clearDateRangeBtn','exportCsvBtn','printAllBtn','entryRows','entriesEmptyMsg','tallyBox',
+   'entryStudent','entryDate','entryMethod','entryReason','entryInitials','entryFollowUp','entryOutcome','logEntryBtn','editingHint',
+   'followBanner','followBannerText','followShowBtn','filterClass','filterStudent','filterMethod','filterReason','filterFrom','filterTo','clearDateRangeBtn','exportCsvBtn','printAllBtn','entryRows','entriesEmptyMsg','tallyBox',
    'printArea','printTitle','printSub','printSummary','printTable','printNotes','toast'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var roster = [];
   var entries = [];
   var editingId = null;
   var idMap = { roster: '', ids: {} };
+  var guardians = { v: 1, byName: {} };
+  var dueOnly = false;
+  var openGuardians = {};
 
   /* ---------- contact reasons -------------------------------------------
      Method answers "how did you reach them". Reason answers "what was it
@@ -384,6 +429,14 @@
       ids: (v && v.ids && typeof v.ids === 'object') ? v.ids : {}
     };
   }
+  function loadGuardians() {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(GUARDIANS_KEY) || 'null'); } catch (e) { v = null; }
+    guardians = ContactCore.cleanGuardians(v);
+  }
+  function saveGuardians() {
+    try { localStorage.setItem(GUARDIANS_KEY, JSON.stringify(guardians)); } catch (e) { /* storage full/blocked */ }
+  }
   function saveIdMap() {
     try { localStorage.setItem(IDNAMES_KEY, JSON.stringify(idMap)); } catch (e) { /* storage full/blocked */ }
   }
@@ -402,7 +455,7 @@
     var moved = 0;
     tracked.renames.forEach(function (r) { if (renameStudentData(r.from, r.to)) moved++; });
     saveIdMap();
-    if (moved) { saveRoster(); saveEntries(); }
+    if (moved) { saveRoster(); saveEntries(); saveGuardians(); }
     return moved;
   }
 
@@ -419,6 +472,10 @@
       moved = true;
     }
     entries.forEach(function (e) { if (e.student === from) { e.student = to; moved = true; } });
+    if (Object.prototype.hasOwnProperty.call(guardians.byName, from)) {
+      guardians = ContactCore.moveGuardian(guardians, from, to);
+      moved = true;
+    }
     return moved;
   }
   function saveRoster() {
@@ -427,6 +484,11 @@
   function loadEntries() {
     try { entries = JSON.parse(localStorage.getItem(ENTRIES_KEY) || '[]'); } catch (e) { entries = []; }
     if (!Array.isArray(entries)) entries = [];
+    /* Only an entry that carries a follow-up field is rewritten; every other entry,
+       including ones 124 and 085 appended, stays exactly as stored. */
+    entries = entries.map(function (e) {
+      return e && typeof e === 'object' && ('followUp' in e || 'followDone' in e) ? ContactCore.cleanEntry(e) : e;
+    });
   }
   function saveEntries() {
     try { localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries)); } catch (e) { /* storage full/blocked */ }
@@ -464,8 +526,49 @@
         ' &middot; <a href="#" data-print-student="' + escapeHtml(name) + '" class="print-link">print</a>' +
         ' &middot; <a href="#" data-packet-student="' + escapeHtml(name) + '" class="print-link" aria-label="Conference packet for ' +
         escapeHtml(name) + '">packet</a></span>';
+      li.appendChild(guardianBox(name));
       els.rosterList.appendChild(li);
     });
+  }
+
+  /* The guardian note under a roster name. Built from elements, never markup, so a
+     name or a typed guardian can never be read as HTML. */
+  function guardianSummary(name) {
+    var g = ContactCore.guardianOf(guardians, name);
+    if (!g.guardian && !g.prefer) return 'Guardian and preferred contact';
+    return 'Guardian: ' + (g.guardian || '(no name)') + (g.prefer ? ' \u00b7 prefers ' + g.prefer : '');
+  }
+  function guardianBox(name) {
+    var g = ContactCore.guardianOf(guardians, name);
+    var d = document.createElement('details');
+    d.className = 'guardian';
+    d.setAttribute('data-guardian-for', name);
+    if (openGuardians[name]) d.open = true;
+    var sum = document.createElement('summary');
+    sum.textContent = guardianSummary(name);
+    d.appendChild(sum);
+    var box = document.createElement('div');
+    box.className = 'guardian-fields';
+    var l1 = document.createElement('label');
+    l1.appendChild(document.createTextNode('Guardian name'));
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.maxLength = ContactCore.GUARDIAN_MAX; inp.value = g.guardian;
+    inp.setAttribute('data-g-name', '');
+    l1.appendChild(inp);
+    var l2 = document.createElement('label');
+    l2.appendChild(document.createTextNode('Best way to reach them'));
+    var sel = document.createElement('select');
+    sel.setAttribute('data-g-prefer', '');
+    [''].concat(ContactCore.METHODS).forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m; o.textContent = m || 'No preference';
+      sel.appendChild(o);
+    });
+    sel.value = g.prefer;
+    l2.appendChild(sel);
+    box.appendChild(l1); box.appendChild(l2);
+    d.appendChild(box);
+    return d;
   }
 
   function renderStudentSelect() {
@@ -486,13 +589,49 @@
     if (current && roster.indexOf(current) !== -1) els.entryStudent.value = current;
   }
 
+  /* The Class filter lists the saved Name Picker rosters. An entry is in a class when
+     its student is on that roster, matched the way the shared log matches names. */
+  function fillClassFilter() {
+    var names = [];
+    try { names = Roster.listRosters(); } catch (e) { names = []; }
+    var current = els.filterClass.value;
+    els.filterClass.innerHTML = '';
+    var all = document.createElement('option');
+    all.value = ''; all.textContent = 'All classes';
+    els.filterClass.appendChild(all);
+    names.forEach(function (n) {
+      var o = document.createElement('option');
+      o.value = n; o.textContent = n;
+      els.filterClass.appendChild(o);
+    });
+    els.filterClass.value = names.indexOf(current) !== -1 ? current : '';
+    els.filterClass.hidden = !names.length;
+  }
+
+  function renderFollowBanner() {
+    var due = ContactCore.dueFollowUps(entries, todayISO());
+    if (!due.length) dueOnly = false;
+    els.followBanner.hidden = !due.length;
+    els.followBannerText.textContent = due.length + ' follow-up' + (due.length === 1 ? '' : 's') + ' due';
+    els.followShowBtn.textContent = dueOnly ? 'Show all' : 'Show them';
+  }
+
   function filteredEntries() {
     var studentFilter = els.filterStudent.value.trim().toLowerCase();
     var methodFilter = els.filterMethod.value;
     var reasonFilter = els.filterReason.value;
     var fromDate = els.filterFrom.value;
     var toDate = els.filterTo.value;
-    return entries.filter(function (e) {
+    var pool = entries;
+    if (els.filterClass.value) {
+      var classNames = [];
+      try { classNames = Roster.getRoster(els.filterClass.value); } catch (e) { classNames = []; }
+      pool = ContactCore.onRoster(entries, classNames);
+    }
+    var dueIds = null;
+    if (dueOnly) { dueIds = ContactCore.dueFollowUps(entries, todayISO()); }
+    return pool.filter(function (e) {
+      if (dueIds && dueIds.indexOf(e) === -1) return false;
       if (studentFilter && e.student.toLowerCase().indexOf(studentFilter) === -1) return false;
       if (methodFilter && e.method !== methodFilter) return false;
       if (reasonFilter) {
@@ -562,7 +701,21 @@
       }).join('') + '</div>';
   }
 
+  /* The Follow-up column: the date, what state it is in, and a Done button until it is. */
+  function followCell(e) {
+    var st = ContactCore.followState(e, todayISO());
+    if (!st) return '<span class="follow-none">&mdash;</span>';
+    var label = st === 'done' ? 'Done' : st === 'overdue' ? 'Overdue' : st === 'today' ? 'Due today' : '';
+    var acts = (label ? '<span class="follow-badge ' + st + '">' + label + '</span>' : '');
+    if (st !== 'done') {
+      acts += '<button type="button" class="secondary small" data-done="' + escapeHtml(e.id) + '" aria-label="Mark the follow-up for ' +
+        escapeHtml(e.student) + ' on ' + fmtDate(e.followUp) + ' done">Done</button>';
+    }
+    return '<div>' + fmtDate(e.followUp) + '</div>' + (acts ? '<div class="follow-actions">' + acts + '</div>' : '');
+  }
+
   function renderEntries() {
+    renderFollowBanner();
     var list = filteredEntries();
     renderTally(list);
     els.entryRows.innerHTML = '';
@@ -576,6 +729,7 @@
         '<td><span class="reason-badge' + (reasonOf(e) ? '' : ' none') + '">' +
           escapeHtml(reasonOf(e) || '—') + '</span></td>' +
         '<td>' + escapeHtml(e.outcome) + '</td>' +
+        '<td class="follow-cell">' + followCell(e) + '</td>' +
         '<td>' + escapeHtml(e.initials || '') + '</td>' +
         '<td><div class="row-actions">' +
           '<button type="button" class="secondary small" data-edit="' + e.id + '">Edit</button>' +
@@ -587,6 +741,7 @@
 
   function renderAll() {
     fillReasonSelects();
+    fillClassFilter();
     renderRosterList();
     renderStudentSelect();
     renderEntries();
@@ -605,9 +760,9 @@
      accents, and an apostrophe before a typed cell a spreadsheet would run as
      a formula (one that starts = + - or @). */
   function downloadCsv(filename, rows) {
-    var header = ['Date', 'Student', 'Method', 'Reason', 'Outcome', 'By'];
+    var header = ['Date', 'Student', 'Method', 'Reason', 'Outcome', 'By', 'Guardian'];
     var table = [header].concat(rows.map(function (e) {
-      return [e.date, e.student, e.method, reasonOf(e), e.outcome, e.initials || ''];
+      return [e.date, e.student, e.method, reasonOf(e), e.outcome, e.initials || '', ContactCore.guardianOf(guardians, e.student).guardian];
     }));
     ExportKit.download(ExportKit.toCsv(table), filename, 'text/csv;charset=utf-8');
   }
@@ -646,13 +801,22 @@
         ' renamed in Class Roster Hub — their contact history came with them.' : '');
   });
 
+  /* Picking a student sets Method to the way their guardian likes to be reached, when
+     that is recorded. It is a starting point: the teacher can change it before logging. */
+  function presetMethod() {
+    var g = ContactCore.guardianOf(guardians, els.entryStudent.value);
+    if (g.prefer) els.entryMethod.value = g.prefer;
+  }
+
   function resetForm() {
     els.entryDate.value = todayISO();
     els.entryMethod.value = 'Phone call';
     els.entryReason.value = REASONS[0];
     els.entryInitials.value = '';
+    els.entryFollowUp.value = '';
     els.entryOutcome.value = '';
     editingId = null;
+    presetMethod();
     els.editingHint.style.display = 'none';
     els.logEntryBtn.textContent = 'Log contact';
   }
@@ -668,13 +832,20 @@
         e.student = student; e.date = els.entryDate.value || todayISO();
         e.method = els.entryMethod.value; e.reason = els.entryReason.value;
         e.initials = els.entryInitials.value.trim(); e.outcome = outcome;
+        /* An empty date clears the follow-up. A changed date is a new follow-up, so it
+           is not Done; the same date keeps whatever it was. */
+        var fu = els.entryFollowUp.value;
+        if (fu !== e.followUp) delete e.followDone;
+        if (fu) e.followUp = fu; else delete e.followUp;
+        entries[entries.indexOf(e)] = ContactCore.cleanEntry(e);
       }
     } else {
-      entries.push({
+      entries.push(ContactCore.cleanEntry({
         id: uid(), student: student, date: els.entryDate.value || todayISO(),
         method: els.entryMethod.value, reason: els.entryReason.value,
-        initials: els.entryInitials.value.trim(), outcome: outcome
-      });
+        initials: els.entryInitials.value.trim(), outcome: outcome,
+        followUp: els.entryFollowUp.value
+      }));
     }
     var wasEditing = !!editingId;
     saveEntries();
@@ -693,7 +864,15 @@
   els.entryRows.addEventListener('click', function (ev) {
     var editId = ev.target.getAttribute('data-edit');
     var delId = ev.target.getAttribute('data-delete');
-    if (editId) {
+    var doneId = ev.target.getAttribute('data-done');
+    if (doneId) {
+      var fe = entries.find(function (x) { return x.id === doneId; });
+      if (!fe) return;
+      fe.followDone = true;
+      saveEntries();
+      renderAll();
+      showToast('Follow-up marked done.');
+    } else if (editId) {
       var e = entries.find(function (x) { return x.id === editId; });
       if (!e) return;
       editingId = e.id;
@@ -704,6 +883,7 @@
       // rather than silently claiming one, and only takes it if saved.
       els.entryReason.value = reasonOf(e) || REASONS[0];
       els.entryInitials.value = e.initials || '';
+      els.entryFollowUp.value = e.followUp || '';
       els.entryOutcome.value = e.outcome;
       els.editingHint.style.display = 'block';
       els.editingHint.textContent = 'Editing the ' + fmtDate(e.date) + ' entry for ' + e.student + '.';
@@ -717,6 +897,32 @@
     }
   });
 
+  els.followShowBtn.addEventListener('click', function () {
+    dueOnly = !dueOnly;
+    renderEntries();
+  });
+  els.filterClass.addEventListener('change', renderEntries);
+  if (window.Roster && typeof Roster.onChange === 'function') {
+    Roster.onChange(function () { fillClassFilter(); renderEntries(); });
+  }
+  els.entryStudent.addEventListener('change', function () { if (!editingId) presetMethod(); });
+  els.rosterList.addEventListener('toggle', function (ev) {
+    var d = ev.target;
+    if (d && d.getAttribute && d.getAttribute('data-guardian-for') !== null) {
+      openGuardians[d.getAttribute('data-guardian-for')] = d.open;
+    }
+  }, true);
+  els.rosterList.addEventListener('change', function (ev) {
+    var d = ev.target.closest ? ev.target.closest('[data-guardian-for]') : null;
+    if (!d) return;
+    var name = d.getAttribute('data-guardian-for');
+    guardians = ContactCore.setGuardian(guardians, name, {
+      guardian: d.querySelector('[data-g-name]').value,
+      prefer: d.querySelector('[data-g-prefer]').value
+    });
+    saveGuardians();
+    d.querySelector('summary').textContent = guardianSummary(name);
+  });
   els.filterStudent.addEventListener('input', renderEntries);
   els.filterMethod.addEventListener('change', renderEntries);
   els.filterReason.addEventListener('change', renderEntries);
@@ -773,7 +979,10 @@
     els.printTitle.textContent = name + ' — Conference packet';
     els.printSub.textContent = 'Parent/Guardian Contact Log · printed ' + fmtDate(todayISO());
     els.printSummary.hidden = false;
-    els.printSummary.textContent = packetSummary(rows);
+    var gr = ContactCore.guardianOf(guardians, name);
+    els.printSummary.textContent = (gr.guardian || gr.prefer
+      ? 'Guardian: ' + (gr.guardian || '(not recorded)') + (gr.prefer ? ' (prefers ' + gr.prefer + ')' : '') + '. '
+      : '') + packetSummary(rows);
     var head = '<thead><tr><th class="packet-name" colspan="5">' + escapeHtml(name) + ' — Conference packet</th></tr>' +
       '<tr><th>Date</th><th>Method</th><th>Reason</th><th>Outcome</th><th>By</th></tr></thead>';
     var body = '<tbody>' + rows.map(function (e) {
@@ -804,6 +1013,7 @@
   loadRoster();
   loadEntries();
   loadIdMap();
+  loadGuardians();
   /* Seeds the id map on first sight of each student, which is what makes the
      NEXT rename visible. */
   followRenames();
@@ -811,6 +1021,7 @@
   fillReasonSelects(); // before resetForm, which needs the options to exist to pick one
   resetForm();
   renderAll();
+  presetMethod(); // the student the list opens on
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

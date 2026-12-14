@@ -329,6 +329,27 @@
       }
     },
     {
+      from: 'group-team-generator',
+      to: 'behavior-points-tracker',
+      label: 'Send to Behavior & Points',
+      note: 'the groups become this section\u2019s teams',
+      sent: 'Sent the groups to Behavior & Points in a new tab. They become the current section\u2019s teams there, matched to its students by name; editing them there does not change this grouping.',
+      /* The same cleaning as 002 -> 087: labels and names, a blank name and an
+         empty group dropped. 008 takes two to eight groups (it refuses the
+         whole link otherwise), matches names to the section's own students
+         and lists the ones it does not have; it never adds a student. */
+      transform: function (state) {
+        var groups = (state && Array.isArray(state.groups) ? state.groups : []).map(function (g) {
+          return { label: clip(g && g.label, 80), members: nameGroups([g && g.members])[0] || [] };
+        }).filter(function (g) { return g.members.length; });
+        return {
+          v: 1,
+          name: clip(state && state.title, 200) || 'Groups from the Group Generator',
+          groups: groups
+        };
+      }
+    },
+    {
       from: 'lab-group-role-randomizer',
       to: 'seating-chart',
       label: 'Send to Seating Chart',

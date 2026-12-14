@@ -256,7 +256,7 @@ console.log('Tool registry — shape and lookups (Path 4 P2)');
      three that hold a family's names are marked student data in the registry.
      crh_flags_v1: Path 3 P5's flags (v305), absent today and do not cold call
      by student id. Marks on named students, so the rollover deletes it whole. */
-  const SINCE_THE_MIGRATION = ['pcl_idnames_v1', 'conf-who', 'conf-receipts', 'conf-demo-state', 'crh_flags_v1',
+  const SINCE_THE_MIGRATION = ['pcl_idnames_v1', 'pcl_guardians_v1' /* 068's guardian name and preferred method by student name, WG09: student data, deleted at the rollover */, 'conf-who', 'conf-receipts', 'conf-demo-state', 'crh_flags_v1',
     'escape-room-builder:monitor-record' /* 019's teacher-monitor play record, v396 (Path 18 P4): team names, so student data */,
     'np_daily' /* 007's rollup of the picks np_history's 500-entry window let go, per day by student id, v455 (Path 15 P2): student data */,
     'gvb-roleplay:speaking' /* 014's speaking record, per class: marks naming pairs of students, v500 (AI-31); the year rollover keeps the criteria and drops the marks */,

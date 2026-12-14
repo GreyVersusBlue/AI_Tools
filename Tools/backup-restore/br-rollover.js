@@ -885,6 +885,7 @@
     { key: 'subPlanBuilder.subSaid.v1', tool: '044', kind: 'delete', what: 'the notes about what each sub said' },
     { key: 'pcl_entries_v1', tool: '068', kind: 'delete' },
     { key: 'pcl_idnames_v1', tool: '068', kind: 'delete' },
+    { key: 'pcl_guardians_v1', tool: '068', kind: 'delete', what: 'the guardian names and preferred ways to reach them' },
     { key: 'gvb-certificate-maker:awards', tool: '042', kind: 'delete', what: 'the year’s award log' },
     { key: 'pcl_roster_v1', tool: '068', kind: 'delete' },
     { key: 'mwt_v1', tool: '124', kind: 'delete', what: 'the missing-work grids (each class’s students and who owes what)' },

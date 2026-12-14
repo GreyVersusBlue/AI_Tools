@@ -274,6 +274,7 @@
       title: 'Behavior & Points Tracker',
       file: 'Tools/008-behavior-points-tracker.html',
       category: 'classroom-mgmt',
+      share: { param: 'teams' },
       keys: [
         { k: 'behavior-points-tracker-sections', student: true, rollover: 'reduce' },
       ],
@@ -951,6 +952,9 @@
       category: 'docs-comm',
       keys: [
         { k: 'pcl_entries_v1', student: true },
+        /* WG09: { v:1, byName:{ <roster name>:{ guardian, prefer } } }, a guardian's name and the
+           way they like to be reached, nothing else. Keyed by student name, so student data. */
+        { k: 'pcl_guardians_v1', student: true },
         /* Path 3 P4's id map: `{roster, ids:{id: name}}`. It is a list of
            student names, so it is student data and the year-end rollover takes
            it with the rest. This tool is the one adopter of trackRenames that
