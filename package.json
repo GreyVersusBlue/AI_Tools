@@ -57,6 +57,8 @@
     "test:behavior": "node Tools/behavior-points-tracker/test/smoke-shared-record.mjs && node Tools/behavior-points-tracker/test/smoke-seating-layout.mjs && node Tools/behavior-points-tracker/test/smoke-seating-board.mjs",
     "test:behavior-teams-core": "node Tools/behavior-points-tracker/test/smoke-teams-core.mjs",
     "test:behavior-teams": "node Tools/behavior-points-tracker/test/smoke-teams.mjs",
+    "test:behavior-team-stage": "node Tools/behavior-points-tracker/test/smoke-team-stage.mjs",
+    "test:behavior-teams-from-002": "node Tools/behavior-points-tracker/test/smoke-teams-from-002.mjs",
     "test:behavior-term-core": "node Tools/behavior-points-tracker/test/smoke-term-core.mjs",
     "test:behavior-term": "node Tools/behavior-points-tracker/test/smoke-term.mjs",
     "test:behavior-store-core": "node Tools/behavior-points-tracker/test/smoke-store-core.mjs",

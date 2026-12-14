@@ -274,6 +274,7 @@
       title: 'Behavior & Points Tracker',
       file: 'Tools/008-behavior-points-tracker.html',
       category: 'classroom-mgmt',
+      share: { param: 'teams' },
       keys: [
         { k: 'behavior-points-tracker-sections', student: true, rollover: 'reduce' },
       ],

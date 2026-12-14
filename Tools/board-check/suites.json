@@ -60,6 +60,8 @@
     "Tools/behavior-points-tracker/test/smoke-seating-board.mjs",
     "Tools/behavior-points-tracker/test/smoke-teams-core.mjs",
     "Tools/behavior-points-tracker/test/smoke-teams.mjs",
+    "Tools/behavior-points-tracker/test/smoke-team-stage.mjs",
+    "Tools/behavior-points-tracker/test/smoke-teams-from-002.mjs",
     "Tools/behavior-points-tracker/test/smoke-term-core.mjs",
     "Tools/behavior-points-tracker/test/smoke-term.mjs",
     "Tools/behavior-points-tracker/test/smoke-store-core.mjs",
