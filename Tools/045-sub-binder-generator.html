@@ -923,17 +923,28 @@
 
   /* ==================== Key contacts and today's duties (Staff Directory, Duty Roster) ====================
      Both are Packet Builder providers (Tools/packet-builder/providers.js): evaluated with PS.evaluate, built with
-     PS.build and drawn with PS.toHtml, which escapes every string. Neither goes in the share link, which is the
+     PS.build and drawn with PS.toHtml, which escapes every string. Neither one's data goes in the share link (the link carries only the two include flags), which is the
      recipe; the duties follow the date the bundle is for, so a multi-day bundle prints one table per day. */
   function ctxAt(date) { return { read: packetCtx.read, todayISO: date, SchoolDay: packetCtx.SchoolDay }; }
   function evalPacket(id) {
     var ev = PS.evaluate(ctxAt(selectedDate())).filter(function (e) { return e.id === id; })[0];
     return ev ? { available: ev.available, status: ev.status } : { available: false, status: 'Could not be read.' };
   }
-  function packetBodyHtml(id, date) {
+  /* One entry per printed page the provider built (a long list is cut into pages by the provider), each with its
+     section wrapper and title taken off, because 045's own page frame supplies the title. */
+  function packetBodies(id, date) {
     var built = PS.build([id], ctxAt(date || selectedDate()));
-    if (!built.sections.length) return '';
-    return PS.toHtml(built.sections).replace(/^<section[^>]*>(<h2 class="pb-title">.*?<\/h2>)?/, '').replace(/<\/section>$/, '');
+    if (!built.sections.length) return [];
+    var sec = built.sections[0];
+    return sec.pages.map(function (pg) {
+      return PS.toHtml([{ id: sec.id, pages: [pg] }]).replace(/^<section[^>]*>(<h2 class="pb-title">.*?<\/h2>)?/, '').replace(/<\/section>$/, '');
+    });
+  }
+  function packetBodyHtml(id, date) { return packetBodies(id, date).join(''); }
+  /* The printed pages of one packet section: 045's page frame round each, "(2 of 3)" after the title past the first. */
+  function packetPagesHtml(id, title, dateLabel, date) {
+    var bodies = packetBodies(id, date);
+    return bodies.map(function (b, i) { return simplePageHtml(bodies.length > 1 ? title + ' (' + (i + 1) + ' of ' + bodies.length + ')' : title, dateLabel, b); });
   }
   function packetCardHtml(id) {
     var body = packetBodyHtml(id);
@@ -1165,10 +1176,10 @@
       pages.push(simplePageHtml('Exit Ticket / Bell Ringer', dateLabel, exitTicketCardHtml()));
     }
     if (lastEvals.contacts && lastEvals.contacts.available && isIncluded('contacts')) {
-      pages.push(simplePageHtml('Key Contacts', dateLabel, packetBodyHtml('key-contacts')));
+      pages.push.apply(pages, packetPagesHtml('key-contacts', 'Key Contacts', dateLabel));
     }
     if (lastEvals.duties && lastEvals.duties.available && isIncluded('duties')) {
-      pages.push(simplePageHtml("Today's Duties", dateLabel, packetBodyHtml('duties-today')));
+      pages.push.apply(pages, packetPagesHtml('duties-today', "Today's Duties", dateLabel));
     }
     if (isIncluded('feedback')) {
       pages.push(simplePageHtml('How did today go?', dateLabel + ' — please fill in and leave on the desk', feedbackFormHtml()));
@@ -1218,7 +1229,7 @@
     }
 
     if (lastEvals.contacts && lastEvals.contacts.available && isIncluded('contacts')) {
-      pages.push(simplePageHtml('Key Contacts', 'Applies to every day of this absence', packetBodyHtml('key-contacts')));
+      pages.push.apply(pages, packetPagesHtml('key-contacts', 'Key Contacts', 'Applies to every day of this absence'));
     }
 
     if (isIncluded('today') || isIncluded('lesson') || isIncluded('duties')) {
