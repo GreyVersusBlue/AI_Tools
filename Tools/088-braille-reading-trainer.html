@@ -25,8 +25,12 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="braille-trainer/bt-core.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="braille-trainer/bt-print.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   [hidden] { display: none !important; }
   * { box-sizing: border-box; }
@@ -196,6 +200,57 @@
   .translate-out { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 1rem; min-height: 3rem; }
   .notice { border: 1px dashed var(--line-strong); border-radius: 10px; padding: .8rem 1rem; background: var(--card); }
 
+  /* ── printables (WG22) ────────────────────────────────────────────────
+     The card on screen. The sheets themselves are built into #printArea,
+     which print-area.css shows alone on the paper; every rule for them is
+     below under #printArea and uses plain colours, because paper is white. */
+  .print-card { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: .5rem .9rem; margin: 0 0 .9rem; }
+  .print-card > summary { cursor: pointer; font-weight: 700; padding: .25rem 0; }
+  .print-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; margin-top: .5rem; }
+  .pc { border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); padding: .7rem .8rem; display: flex; flex-direction: column; gap: .45rem; min-width: 0; }
+  .pc h3 { font-size: 1rem; margin: 0; }
+  .pc p { margin: 0; font-size: .85rem; }
+  .pc label { font-size: .85rem; font-weight: 600; }
+  .pc select, .pc textarea { width: 100%; max-width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; padding: .4rem .5rem; background: var(--card); }
+  .pc textarea { min-height: 5rem; resize: vertical; }
+  .pc-check { display: flex; gap: .4rem; align-items: flex-start; font-weight: 400 !important; }
+  .pc-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: auto; }
+
+  #printArea { color: #000; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
+  #printArea h1.bt-title { font-size: 18pt; margin: 0 0 3mm; line-height: 1.2; }
+  #printArea .bt-sub { font-size: 10pt; margin: 0 0 4mm; color: #333; }
+  #printArea .bt-wall-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); row-gap: 4mm; }
+  #printArea .bt-wall-cell { display: flex; flex-direction: column; align-items: center; gap: 1.5mm; text-align: center; }
+  #printArea .bt-wall-lbl { font-size: 18pt; font-weight: 700; line-height: 1.1; min-height: 8mm; }
+  #printArea .bt-wall-lbl.small { font-size: 9pt; }
+  #printArea .bt-foot { font-size: 9pt; margin: 4mm 0 0; color: #333; }
+  #printArea table.bt-chart { width: 100%; border-collapse: collapse; font-size: 11pt; }
+  #printArea .bt-chart th { text-align: left; border-bottom: 0.5mm solid #000; padding: 1mm 2mm; font-size: 10pt; }
+  #printArea .bt-chart td { border-bottom: 0.2mm solid #999; padding: 1.5mm 2mm; vertical-align: middle; }
+  #printArea .bt-chart tr { break-inside: avoid; page-break-inside: avoid; }
+  #printArea .bt-chart tr.bt-group td { font-weight: 700; background: #eee; border-bottom: 0.3mm solid #000; }
+  #printArea .bt-chart .bt-cells { display: flex; gap: 0; }
+  #printArea .bt-chart td.bt-c1 { width: 32mm; }
+  #printArea .bt-chart td.bt-c3 { width: 62mm; font-variant-numeric: tabular-nums; }
+  #printArea .bt-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm; text-align: center; padding: 3mm; border: 0.3mm dashed #666; background: #fff; }
+  #printArea .bt-card.bt-blank { border: 0; }
+  #printArea .bt-card .bt-cells { display: flex; gap: 1mm; justify-content: center; }
+  #printArea .bt-card .bt-name { font-size: 20pt; font-weight: 700; line-height: 1.15; }
+  #printArea .bt-card .bt-dots { font-size: 13pt; }
+  #printArea .bt-card .bt-kind, #printArea .bt-card .bt-foot { font-size: 8pt; margin: 0; color: #333; }
+  #printArea .bt-card .bt-foot { max-width: 90%; }
+  #printArea .bt-prow { display: grid; grid-template-columns: 12mm minmax(0, 1fr); align-items: end; column-gap: 2mm; padding: 1mm 0; break-inside: avoid; page-break-inside: avoid; }
+  #printArea .bt-prow .bt-n { font-weight: 700; font-size: 12pt; align-self: end; }
+  #printArea .bt-prow .bt-cells { display: flex; flex-wrap: wrap; gap: 1.5mm; margin-bottom: 1.5mm; }
+  #printArea .bt-prow .bt-line { border-bottom: 0.4mm solid #000; height: 7mm; }
+  #printArea .bt-name-line { font-size: 10pt; margin: 0 0 3mm; }
+  #printArea .bt-actual { display: flex; flex-wrap: wrap; margin: 0 0 4mm; }
+  #printArea .bt-key-list { columns: 2; column-gap: 10mm; }
+  #printArea .bt-krow { display: flex; align-items: center; gap: 3mm; break-inside: avoid; page-break-inside: avoid; margin: 0 0 1.5mm; min-height: 8mm; }
+  #printArea .bt-krow .bt-n { font-weight: 700; min-width: 8mm; font-size: 11pt; }
+  #printArea .bt-krow .bt-w { font-size: 11pt; min-width: 22mm; overflow-wrap: anywhere; }
+  #printArea .bt-krow .bt-cells { display: flex; flex-wrap: wrap; gap: 1mm; flex: 1 1 0; min-width: 0; }
+
   @media (max-width: 560px) {
     .ex-card { padding: .9rem; }
     .braille.huge { --d: 18px; }
@@ -308,6 +363,53 @@
     <div class="signs-tools">
       <label><input type="checkbox" id="signsLearned"> Only signs I have learned</label>
     </div>
+    <details class="print-card" id="printCard">
+      <summary>Print: wall chart, contraction chart, flashcards, practice sheet</summary>
+      <p class="muted">Each prints from the signs as dots, never as letters of braille code. Use Preview pages to see the sheets first.</p>
+      <div class="print-grid">
+        <section class="pc" aria-labelledby="pcWallH">
+          <h3 id="pcWallH">Alphabet wall chart</h3>
+          <p class="muted">a to z, the capital and number signs and 1 to 0, on one landscape page. Each cell is 25 mm tall.</p>
+          <div class="pc-actions">
+            <button type="button" class="secondary" id="wallPreview">Preview pages</button>
+            <button type="button" class="primary" id="wallPrint">Print wall chart</button>
+          </div>
+        </section>
+        <section class="pc" aria-labelledby="pcChartH">
+          <h3 id="pcChartH">Contraction chart</h3>
+          <label for="chartKind">Which signs</label>
+          <select id="chartKind"></select>
+          <p class="muted" id="chartNote"></p>
+          <div class="pc-actions">
+            <button type="button" class="secondary" id="chartPreview">Preview pages</button>
+            <button type="button" class="primary" id="chartPrint">Print chart</button>
+          </div>
+        </section>
+        <section class="pc" aria-labelledby="pcCardH">
+          <h3 id="pcCardH">Dot-pattern flashcards</h3>
+          <label for="cardSet">Which signs</label>
+          <select id="cardSet"></select>
+          <p class="muted" id="cardNote"></p>
+          <div class="pc-actions">
+            <button type="button" class="secondary" id="cardPreview">Preview pages</button>
+            <button type="button" class="primary" id="cardPrint">Print flashcards</button>
+          </div>
+        </section>
+        <section class="pc" aria-labelledby="pcPracH">
+          <h3 id="pcPracH">Practice sheet</h3>
+          <label for="practiceWords">Words to practise (up to 60, separated by spaces or lines)</label>
+          <textarea id="practiceWords" spellcheck="false"></textarea>
+          <label for="practiceLevel">Braille level</label>
+          <select id="practiceLevel"></select>
+          <label class="pc-check" for="practiceActual"><input type="checkbox" id="practiceActual"> Add an actual-size strip to the key</label>
+          <p class="muted" id="practiceNote"></p>
+          <div class="pc-actions">
+            <button type="button" class="secondary" id="practicePreview">Preview pages</button>
+            <button type="button" class="primary" id="practicePrint">Print practice sheet</button>
+          </div>
+        </section>
+      </div>
+    </details>
     <p class="muted">The bar under each sign is how well you know it: it fills as you answer it right and fast on separate days.</p>
     <div id="signsList"></div>
     <div class="translate-box">
@@ -366,6 +468,8 @@
     <div class="print-text" id="readerPrintText" hidden></div>
   </section>
 </main>
+
+<div id="printArea" class="pk-paper"></div>
 
 <script>
 (function () {
@@ -1076,6 +1180,7 @@
 
   // ── all signs ─────────────────────────────────────────────────────────
   function renderSigns() {
+    refreshPrint();
     const onlyLearned = $('signsLearned').checked;
     const known = knownNow();
     const list = $('signsList');
@@ -1107,6 +1212,214 @@
     }
   }
   $('signsLearned').addEventListener('change', renderSigns);
+
+  // ── printables (WG22) ─────────────────────────────────────────────────
+  // The data and the cell drawings are bt-print.js's; this builds them into
+  // #printArea with textContent, through the print kit, and nothing is stored.
+  const BP = window.BraillePrint;
+  const printArea = $('printArea');
+  const TRACE_NOTE = 'To make it raised: trace each dark dot with glue or puffy paint and let it dry.';
+
+  function cells(masks, mm, cls) {
+    const w = el('span', cls || 'bt-cells');
+    for (const m of masks) w.appendChild(BP.cellNode(document, m, { mm }));
+    return w;
+  }
+  function sheetTitle(text, sub) {
+    const t = el('h1', 'bt-title', text);
+    const nodes = [t];
+    if (sub) nodes.push(el('p', 'bt-sub', sub));
+    return nodes;
+  }
+  function setSheet(orientation) {
+    PrintKit.setPage({ paper: 'letter', orientation, margin: '0.5in' });
+    printArea.className = 'pk-paper';
+  }
+
+  function buildWall() {
+    setSheet('landscape');
+    const page = el('div', 'pk-page bt-wall');
+    for (const n of sheetTitle('Braille alphabet', 'The capital sign and the number sign come before the letter or digits they change. The digits 1 to 0 use the cells of a to j.')) page.appendChild(n);
+    const grid = el('div', 'bt-wall-grid');
+    for (const row of BP.wall(C)) {
+      for (const c of row) {
+        const cell = el('div', 'bt-wall-cell');
+        cell.appendChild(cells(c.masks, 25));
+        cell.appendChild(el('span', 'bt-wall-lbl' + (c.label.length > 1 ? ' small' : ''), c.label));
+        grid.appendChild(cell);
+      }
+      for (let k = row.length; k < 10; k++) grid.appendChild(el('div'));
+    }
+    page.appendChild(grid);
+    printArea.replaceChildren(page);
+    return true;
+  }
+
+  function buildChart() {
+    const kind = BP.chartKind($('chartKind').value);
+    const groups = BP.chartRows(kind.id, C);
+    setSheet('portrait');
+    const wrap = el('div', 'bt-chart-wrap');
+    for (const n of sheetTitle('Braille chart: ' + kind.label.toLowerCase())) wrap.appendChild(n);
+    const table = el('table', 'bt-chart');
+    const head = el('thead');
+    const hr = el('tr');
+    for (const h of ['Cell', 'Meaning', 'Dots']) hr.appendChild(el('th', null, h));
+    head.appendChild(hr);
+    table.appendChild(head);
+    const body = el('tbody');
+    for (const g of groups) {
+      const gr = el('tr', 'bt-group');
+      const gc = el('td', null, g.label);
+      gc.colSpan = 3;
+      gr.appendChild(gc);
+      body.appendChild(gr);
+      for (const it of g.items) {
+        const tr = el('tr');
+        const c1 = el('td', 'bt-c1');
+        c1.appendChild(cells(it.masks, 8));
+        tr.appendChild(c1);
+        tr.appendChild(el('td', null, it.label));
+        tr.appendChild(el('td', 'bt-c3', it.dots));
+        body.appendChild(tr);
+      }
+    }
+    table.appendChild(body);
+    wrap.appendChild(table);
+    printArea.replaceChildren(wrap);
+    return true;
+  }
+
+  function cardIds() {
+    const v = $('cardSet').value;
+    if (v === 'learned') return Array.from(knownNow());
+    const u = C.unitById(v);
+    return u ? u.items.slice() : [];
+  }
+  function buildCards() {
+    const sheets = BP.cardSheets(cardIds(), C);
+    if (!sheets.length) return false;
+    setSheet('portrait');
+    const flat = [];
+    for (const sh of sheets) for (const slot of sh.slots) flat.push({ side: sh.side, d: slot });
+    PrintKit.renderCards(printArea, flat, '2x4', (item) => {
+      const card = el('div', 'bt-card' + (item.d ? '' : ' bt-blank'));
+      const d = item.d;
+      if (!d) return card;
+      if (item.side === 'front') {
+        const n = d.masks.length;
+        card.appendChild(cells(d.masks, n <= 2 ? 28 : n <= 3 ? 22 : 16));
+        card.appendChild(el('p', 'bt-foot', TRACE_NOTE));
+      } else {
+        card.appendChild(el('div', 'bt-name', d.label));
+        card.appendChild(el('div', 'bt-dots', (d.masks.length > 1 || d.dots.indexOf('-') >= 0 ? 'Dots ' : 'Dot ') + d.dots));
+        card.appendChild(el('p', 'bt-kind', d.kindLabel + (d.note ? ': ' + d.note : '')));
+      }
+      return card;
+    });
+    return true;
+  }
+
+  function practiceData() {
+    return BP.practice($('practiceWords').value, $('practiceLevel').value, knownNow(), C);
+  }
+  function buildPractice() {
+    const p = practiceData();
+    if (!p.rows.length) return false;
+    setSheet('portrait');
+    const out = document.createDocumentFragment();
+    for (const rows of BP.pages(p.rows)) {
+      const page = el('div', 'pk-page bt-practice');
+      for (const n of sheetTitle('Braille practice', 'Read each pattern and write the word on the line under it.')) page.appendChild(n);
+      page.appendChild(el('p', 'bt-name-line', 'Name ______________________________   Date ______________'));
+      for (const r of rows) {
+        const row = el('div', 'bt-prow');
+        row.appendChild(el('span', 'bt-n', r.n + '.'));
+        const col = el('div');
+        col.appendChild(cells(r.masks, 8, 'bt-cells'));
+        col.appendChild(el('div', 'bt-line'));
+        row.appendChild(col);
+        page.appendChild(row);
+      }
+      out.appendChild(page);
+    }
+    const key = el('div', 'pk-page bt-key');
+    for (const n of sheetTitle('Answer key', 'Each pattern, with the word it spells.')) key.appendChild(n);
+    if ($('practiceActual').checked) {
+      key.appendChild(el('p', 'bt-sub', 'Actual size (dots 2.5 mm apart, cells about 6 mm apart): the first word.'));
+      key.appendChild(cells(p.rows[0].masks, 7.5, 'bt-actual'));
+    }
+    const list = el('div', 'bt-key-list');
+    for (const r of p.rows) {
+      const k = el('div', 'bt-krow');
+      k.appendChild(el('span', 'bt-n', r.n + '.'));
+      k.appendChild(el('span', 'bt-w', r.word));
+      k.appendChild(cells(r.masks, 6));
+      list.appendChild(k);
+    }
+    key.appendChild(list);
+    out.appendChild(key);
+    printArea.replaceChildren(out);
+    return true;
+  }
+
+  const SHEETS = [
+    { preview: 'wallPreview', print: 'wallPrint', title: 'Alphabet wall chart', build: buildWall },
+    { preview: 'chartPreview', print: 'chartPrint', title: 'Contraction chart', build: buildChart },
+    { preview: 'cardPreview', print: 'cardPrint', title: 'Dot-pattern flashcards', build: buildCards },
+    { preview: 'practicePreview', print: 'practicePrint', title: 'Practice sheet', build: buildPractice }
+  ];
+  function previewSheet(def, btn) {
+    if (!def.build()) return;
+    PrintKit.preview({ trigger: btn, title: def.title, onPrint: function () { window.print(); } });
+  }
+  for (const def of SHEETS) {
+    $(def.print).addEventListener('click', () => { if (def.build()) window.print(); });
+    $(def.preview).addEventListener('click', (e) => previewSheet(def, e.currentTarget));
+  }
+  // Ctrl+P with no button pressed: the wall chart, as the one sheet that needs nothing chosen.
+  window.addEventListener('beforeprint', () => { if (!printArea.firstChild) buildWall(); });
+
+  // The selects, and which buttons can print.
+  function setOptions(sel, opts, keep) {
+    const had = keep ? sel.value : null;
+    sel.textContent = '';
+    for (const o of opts) {
+      const op = el('option', null, o.label);
+      op.value = o.value;
+      sel.appendChild(op);
+    }
+    if (had && opts.some((o) => o.value === had)) sel.value = had;
+  }
+  function pages(n, per) { return Math.max(1, Math.ceil(n / per)); }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function refreshPrint() {
+    setOptions($('chartKind'), BP.CHART_KINDS.map((k) => ({ value: k.id, label: k.label })), true);
+    const known = knownNow().size;
+    setOptions($('cardSet'), [{ value: 'learned', label: 'Signs I have learned (' + known + ')' }]
+      .concat(C.UNITS.map((u) => ({ value: u.id, label: u.title + ' (' + u.items.length + ')' }))), true);
+    if (!$('cardSet').dataset.init) { $('cardSet').dataset.init = '1'; $('cardSet').value = known ? 'learned' : 'u1'; }
+    const ids = cardIds();
+    const cardPages = pages(ids.length, BP.CARDS_PER_PAGE) * 2;
+    $('cardNote').textContent = ids.length
+      ? plural(ids.length, 'card') + ', ' + plural(cardPages, 'page') + ' (fronts, then mirrored backs: print double-sided, flipped on the long edge).'
+      : 'Finish a lesson first, or pick a unit.';
+    $('cardPreview').disabled = $('cardPrint').disabled = !ids.length;
+    const kind = BP.chartKind($('chartKind').value);
+    $('chartNote').textContent = plural(BP.chartRows(kind.id, C).reduce((n, g) => n + g.items.length, 0), 'sign') + ', as many pages as they need.';
+    const p = practiceData();
+    const bits = [];
+    bits.push(p.rows.length ? plural(p.rows.length, 'word') + ', ' + plural(pages(p.rows.length, BP.PER_PAGE) + 1, 'page') + ' with the key.' : 'Type some words to make a sheet.');
+    if (p.extra) bits.push(plural(p.extra, 'word') + ' past the limit of ' + BP.MAX_WORDS + ' left out.');
+    if (p.clipped) bits.push(plural(p.clipped, 'word') + ' cut to ' + BP.MAX_WORD_CHARS + ' letters.');
+    if (p.skipped.length) bits.push('Nothing to show for: ' + p.skipped.slice(0, 5).join(', ') + '.');
+    $('practiceNote').textContent = bits.join(' ');
+    $('practicePreview').disabled = $('practicePrint').disabled = !p.rows.length;
+  }
+  setOptions($('practiceLevel'), BP.LEVELS.map((l) => ({ value: l.id, label: l.label })));
+  for (const id of ['chartKind', 'cardSet', 'practiceWords', 'practiceLevel']) {
+    $(id).addEventListener(id === 'practiceWords' ? 'input' : 'change', refreshPrint);
+  }
   $('trIn').addEventListener('input', () => {
     const out = $('trOut');
     out.textContent = '';

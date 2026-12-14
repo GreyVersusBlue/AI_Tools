@@ -14864,7 +14864,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/088-braille-reading-trainer.html`.*
 
-- Wishlist WG22 (not built): braille printables: an alphabet and contraction wall chart, dot-pattern flashcards (with a raised-dot tracing note), and practice from a typed word list.
+- No open idea. (Printables shipped as WG22, v890: see `HISTORY.md`.)
 
 
 ### 089 — Progress Report Parser
@@ -15009,7 +15009,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/108-weekly-newsletter.html`.*
 
-- Wishlist WG08 (not built): the newsletter fills itself: "This week" and "Homework" from 119, a class-level missing-work count from 124 (no names), field trips from 043, an optional QR to a class page.
+- No open idea. (WG08 shipped in AI-354, v889; what it did not verify is in `HISTORY.md`.)
 
 
 ### 109 — Bingo, Word Search & Crossword Maker
@@ -15100,7 +15100,7 @@ AI-193, v725): see HISTORY.*
 
 *`Tools/120-graphic-organizer-maker.html`, support in `Tools/graphic-organizer-maker/`. Shipped 2026-12-05 (AI-189,
 improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720; seven more organizers,
-wishlist WE15, AI-352, v888: Somebody-Wanted-But-So-Then, fishbone, four-square, concept web, problem and solution,
+wishlist WE15, AI-352, v891: Somebody-Wanted-But-So-Then, fishbone, four-square, concept web, problem and solution,
 compare matrix, flow chart): see HISTORY.*
 
 - **Not built — a share link (`organizer`).** The spec's optional step 6; a teacher sending a filled organizer to a

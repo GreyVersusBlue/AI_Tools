@@ -188,5 +188,77 @@ eq(C.toText(withDates), [
   'HOMEWORK', '- Lab report due Friday', '- Read pages 40-44', '',
 ].join('\n'), 'toText: the headings, the words and the dates, plain');
 
+// ---- WG08: the plans and the class-page link ----
+eq(C.weekLines([
+  { iso: '2026-09-14', topic: 'Cell parts', activities: '- Warm up\n- Lab', homework: 'Finish p. 4' },
+  { iso: '2026-09-15', topic: '', activities: '1. Microscope safety (10 min)\n2. Slides', homework: '' },
+  { iso: '2026-09-16', topic: '', activities: '', homework: 'Study the vocabulary' },
+  { iso: '2026-09-17', topic: '', activities: '', homework: '' },
+]), { week: 'Mon: Cell parts\nTue: Microscope safety (10 min)', homework: 'Mon: Finish p. 4\nWed: Study the vocabulary' },
+  'weekLines: a topic, else the first activity (its bullet dropped); a day with nothing is left out of that section');
+eq(C.weekLines([]), { week: '', homework: '' }, 'weekLines: no days, no lines');
+eq(C.weekLines(null), { week: '', homework: '' }, 'weekLines: junk in, nothing out');
+eq(C.weekLines([{ iso: 'nope', topic: 'x' }, { iso: '2026-09-14', topic: 'x'.repeat(300) }]).week.length <= 125, true, 'weekLines: a bad date is skipped and a long line is cut');
+ok(!/\n\n/.test(C.weekLines([{ iso: '2026-09-14', topic: 'A\n\nB' }]).week), 'weekLines: a line stays one line');
+
+const TRIPS = [
+  { destination: 'the science museum', start: '2026-12-18', end: '2026-12-18', due: '2026-12-11' },
+  { destination: 'Far Zoo', start: '2027-01-20', due: '2027-01-10' },
+  { destination: 'Aquarium', start: '2026-12-14', due: '' },
+  { destination: '', start: '2026-12-16', due: '2026-12-09' },
+  { destination: 'Last week', start: '2026-12-11', due: '2026-12-01' },
+];
+eq(C.tripLines(TRIPS, '2026-12-14'), [
+  'Mon, Dec 14: Field trip to Aquarium',
+  'Wed, Dec 16: Field trip (permission slip due Dec 9)',
+  'Fri, Dec 18: Field trip to the science museum (permission slip due Dec 11)',
+], 'tripLines: trips starting from the Monday up to 21 days on, soonest first; a trip before the week or after 21 days is left out');
+eq(C.tripLines(TRIPS, '2026-12-14', 60).length, 4, 'tripLines: the window can be wider');
+eq(C.tripLines(TRIPS, 'bad'), [], 'tripLines: a bad week gives nothing');
+eq(C.tripLines('x', '2026-12-14'), [], 'tripLines: junk gives nothing');
+eq(C.tripLines(Array.from({ length: 9 }, (_, i) => ({ destination: 'T' + i, start: '2026-12-1' + (i % 9 + 4 > 9 ? 4 : i + 4) })).filter(t => t.start.length === 10), '2026-12-14').length <= 5, true, 'tripLines: at most five');
+ok(!JSON.stringify(C.tripLines([{ destination: 'Zoo', start: '2026-12-15', due: '2026-12-10', studentName: 'Ana Perez', batchNames: 'Ana Perez' }], '2026-12-14')).includes('Ana'), 'tripLines: nothing but destination and dates is read');
+
+eq(C.missingLine(0), '', 'missingLine: none is nothing');
+eq(C.missingLine(-3), '', 'missingLine: a negative count is nothing');
+eq(C.missingLine('x'), '', 'missingLine: junk is nothing');
+eq(C.missingLine(1), '1 assignment is still missing across the class. Please check in with your student.', 'missingLine: one');
+eq(C.missingLine(7), '7 assignments are still missing across the class. Please check in with your student.', 'missingLine: many');
+
+const MW = { sections: {
+  'Period 3 · Science': { rosterName: 'Period 3', students: [{ id: 'a', name: 'Ana Perez' }, { id: 'b', name: 'Ben Ode' }],
+    assignments: [{ id: 'x', title: 'Lab 1', due: '2026-12-11' }, { id: 'y', title: 'Lab 2', due: '2026-12-18' }, { id: 'z', title: 'Open', due: '' }],
+    cells: { x: { a: 'M', b: 'M' }, y: { a: 'M' }, z: { a: 'M' } } },
+  'Period 5': { rosterName: '', students: [{ id: 'c', name: 'Cy Doe' }],
+    assignments: [{ id: 'q', title: 'Quiz', due: '2026-12-14' }], cells: { q: { c: 'M' } } },
+} };
+eq(C.missingCount(MW, 'Period 3', '2026-12-18'), 3, 'missingCount: the matching section, Missing marks due by Friday; an undated assignment is not counted');
+eq(C.missingCount(MW, 'Period 3', '2026-12-11'), 2, 'missingCount: later assignments are left out');
+eq(C.missingCount(MW, 'period 5', '2026-12-18'), 1, 'missingCount: the section name, letter case aside');
+eq(C.missingCount(MW, 'Period 3 · Science', '2026-12-18'), 3, 'missingCount: a full section name');
+eq(C.missingCount(MW, '', '2026-12-18'), 4, 'missingCount: no class name, every section');
+eq(C.missingCount(MW, 'Art', '2026-12-18'), 4, 'missingCount: a name that matches nothing counts every section');
+eq(C.missingCount(null, 'x', '2026-12-18'), 0, 'missingCount: no document');
+eq(C.missingCount(MW, 'x', 'bad'), 0, 'missingCount: a bad date');
+eq(typeof C.missingCount(MW, '', '2026-12-18'), 'number', 'missingCount: only a number comes out');
+
+eq(C.cleanQrUrl('https://class.example.org/room12?x=1#top'), 'https://class.example.org/room12?x=1#top', 'cleanQrUrl: an https link stays as typed');
+eq(C.cleanQrUrl('  http://example.org  '), 'http://example.org', 'cleanQrUrl: trimmed');
+for (const bad of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,<b>x</b>', 'ftp://example.org', '//example.org', 'example.org',
+  'https://', 'https:///x', 'https://a b.org', 'https://user:pw@example.org', 'https://example.org\\evil', 'https://x.org/\nhttps://y.org', '', '   ', null, 42, {}]) {
+  eq(C.cleanQrUrl(bad), '', 'cleanQrUrl rejects ' + JSON.stringify(bad));
+}
+eq(C.cleanQrUrl('https://a.org/' + 'x'.repeat(286)).length, 300, 'cleanQrUrl: exactly 300 characters is kept');
+eq(C.cleanQrUrl('https://a.org/' + 'x'.repeat(287)), '', 'cleanQrUrl: 301 characters is refused, not cut');
+eq(C.clean({ week: '2026-09-14', qrUrl: 'javascript:alert(1)', sections: [] }).qrUrl, '', 'clean: a bad qrUrl is dropped');
+eq(C.clean({ week: '2026-09-14', qrUrl: 'https://a.org', sections: [] }).qrUrl, 'https://a.org', 'clean: a good qrUrl is kept');
+eq(C.clean({}).qrUrl, '', 'clean: no qrUrl is empty');
+const withQr = C.blankIssue('2026-09-14'); withQr.qrUrl = 'https://class.example.org'; withQr.sections[0].body = 'Hi';
+eq(C.templateOf(withQr).qrUrl, 'https://class.example.org', 'templateOf: "Start next week" keeps the link');
+eq(C.blankIssue('2026-09-21', C.templateOf(withQr)).qrUrl, 'https://class.example.org', 'blankIssue: the next week begins with it');
+eq(C.toPrintModel(withQr).qrUrl, 'https://class.example.org', 'toPrintModel carries the link');
+ok(C.toText(withQr).endsWith('CLASS PAGE\nhttps://class.example.org\n'), 'toText ends with the class page link');
+ok(!C.toText(C.blankIssue('2026-09-14')).includes('CLASS PAGE'), 'toText: no link, no class page line');
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
