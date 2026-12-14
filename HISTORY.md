@@ -9,6 +9,16 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-353 (selector line code): WG02, 123 "While you were out" make-up slips and the shared `_shared/today-plan.js` (`CACHE_VERSION` v888, no decision numbers)
+
+- **What shipped.** 123's Print & save has a third choice, "Make-up slips for the day chosen above": one half sheet per student marked Absent or Excused (`AttendanceCore.makeupList`, sorted by name), through `PrintKit.renderSet(... sheet:'half', cut:true)`, with Do Now, "I can", agenda, homework and materials, a "Due back on" line (the `#makeupDue` box, default the next weekday, `AttendanceCore.nextWeekday`) and, with no plan, "Ask your teacher for the work you missed." over three blank lines. No reason is printed (none is stored). The status line names the source. The optional tick (off by default) adds one `Make-up: <date>` assignment with an M per absent student to the matching class in 124's `mwt_v1`, when Print is pressed; a second press adds nothing; no matching class writes nothing and says so.
+- **`_shared/today-plan.js`** (`TodayPlan.read(ctx, iso, {className})`, one function, pure, documented in its header): 107 first, then 119's `dayCells`/`pickRow`/`activityItems`; never ticks, never writes. WG03 reuses it and must not recreate it. In SHELL_URLS and PRECACHE_URLS; `TodayPlan` in SITE_GLOBALS; registry 123 reads `daily-agenda`, `lesson-week-grid`, writes `mwt_v1`.
+- **Decisions.** The 124 step matches students by id, then by normalised name when no id matches (124's own ids are `s1`.. for a roster with no ids). The 124 step runs on Print, not Preview or Ctrl+P. Weekend gives null only for the week source (107 may hold any saved day). Reviewer wording fixes applied (opus check of the slip and status sentences: "the work you missed", quoted assignment name, Lesson Plan Week Grid named).
+- **Tests.** `core.test.mjs` (+makeupList, nextWeekday), `today-plan.test.mjs` (`test:today-plan`), `smoke-makeup.mjs` (port 9740, `test:attendance-makeup`: 4 slips over 2 preview pages, fallback text, 119 source, optional 124 step, three viewport sizes and 360 px, axe light/dark); both fonts. 123's `test:attendance`, `test:preview-adopters --only 123` and the a11y sweep for 123 pass.
+- **Not verified.** Nothing printed on paper; a very long 107 plan (8 items of 140 characters) grows a slip past half a sheet, which the kit lets flow to the next page rather than clip.
+
+---
+
 ## AI-350 (selector line code): 096 seed set after AI-341's verifier: Shang/Zhou clues left out, three ambiguous society clues dropped (`CACHE_VERSION` v887, no decision numbers)
 
 - **What changed.** `Tools/civilization-comparison-chart/ccc-data.js`: the leave-out rule for `china` now also matches `shang` and `zhou`, so `china-religion` ("Shang kings...") and `china-politics` ("the Zhou claimed...") are left out as clues that name the answer "Shang and Zhou China". `sumer-society`, `china-society` and `maya-society` (generic kings, nobles, farmers and enslaved people, which fit several of the seven) are dropped (Operator's call, reversible: delete the id from `AMBIGUOUS`); `bankDropped()` lists them. The set is **30 questions** (42 cells: 9 left out, 3 dropped), down from 35; the chooser labels in 030, 018, 019, 020 and 040 follow.
