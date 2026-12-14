@@ -811,6 +811,7 @@
     "Tools/constitution-cards/test/smoke-constitution-cards.mjs",
     "Tools/graphic-organizer-maker/test/core.test.mjs",
     "Tools/graphic-organizer-maker/test/smoke-organizer.mjs",
+    "Tools/graphic-organizer-maker/test/smoke-new-organizers.mjs",
     "Tools/probability-lab/test/pl-core.test.mjs",
     "Tools/probability-lab/test/smoke-probability-lab.mjs",
     "Tools/tape-diagram-builder/test/td-core.test.mjs",

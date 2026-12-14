@@ -13966,11 +13966,11 @@ an instructor physically present.
 
 #### Major Features
 
-- ~~**Reminders / follow-up flag.**~~ Shipped (WG09, AI-355, v892): "Follow up by" on the form, a "N follow-ups due" banner with Show them, a Done button per row.
+- ~~**Reminders / follow-up flag.**~~ Shipped (WG09, AI-355, v893): "Follow up by" on the form, a "N follow-ups due" banner with Show them, a Done button per row.
 - **Multiple sections/classes**, the way Behavior & Points Tracker and SSR
   Log Tracker support named sections. A Class filter (by saved Name Picker roster) is done (WG09, v892);
   true sections, with a roster and log of their own per class, are still open.
-- **Guardian name and preferred contact** per student (shipped, WG09, v892: `pcl_guardians_v1`, name and method only, never a phone, email or address).
+- **Guardian name and preferred contact** per student (shipped, WG09, v893: `pcl_guardians_v1`, name and method only, never a phone, email or address).
 - **Templates for the outcome field** — canned openers ("Called about missing
   homework", "Positive note home", "Behavior follow-up") a teacher can pick
   and edit instead of typing from scratch every time, cutting logging
@@ -15100,7 +15100,9 @@ AI-193, v725): see HISTORY.*
 ### 120 — Graphic Organizer Maker
 
 *`Tools/120-graphic-organizer-maker.html`, support in `Tools/graphic-organizer-maker/`. Shipped 2026-12-05 (AI-189,
-improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720): see HISTORY.*
+improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720; seven more organizers,
+wishlist WE15, AI-352, v892: Somebody-Wanted-But-So-Then, fishbone, four-square, concept web, problem and solution,
+compare matrix, flow chart): see HISTORY.*
 
 - **Not built — a share link (`organizer`).** The spec's optional step 6; a teacher sending a filled organizer to a
   colleague is the case. It would need a `share.js` param, a registry `share` line and an inline-sinks baseline line.
