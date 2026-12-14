@@ -74,7 +74,7 @@
         want: 'To buy Jim a special Christmas present',
         but: 'She had saved only $1.87',
         so: 'She sold her long hair and bought a chain for his watch',
-        then: 'Jim had sold his watch to buy combs for her hair, so neither gift could be used, but each showed their love'
+        then: 'Jim had sold his watch to buy combs for her hair, so neither gift could be used yet, but each showed their love'
       }
     },
     'fishbone': {
@@ -122,7 +122,7 @@
         problem: 'Too much food is thrown away in our school cafeteria.',
         s1: 'Start a share table for unopened food',
         r1: 'Others can take it, so less is wasted',
-        s2: 'Let students pick only what they will eat',
+        s2: 'Let students turn down foods they won't eat',
         r2: 'Fewer full trays end up in the trash'
       }
     },
@@ -153,7 +153,7 @@
         t2: 'A committee studies it and votes on it',
         t3: 'The full chamber debates and votes on it',
         t4: 'The other chamber must pass the same version',
-        t5: 'The President signs it into law (or vetoes it)'
+        t5: 'The President signs it; Congress can override a veto'
       }
     }
   };
