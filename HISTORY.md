@@ -18,6 +18,7 @@ to add a to-do to this file, it belongs there instead.
 **Checked.** `wpg-spinner.test.mjs` (pure, `npm run test:writing-prompt-spinner-core`, 158) and `smoke-spinner.mjs` (port 9670, `npm run test:writing-prompt-spinner`): spins and locks, band filter both ways, no repeats over 40 spins and the 41st, stage keys, all 160 phrases inside their tiles at 1280x720, 1024x768, 1920x1080, on stage and at 360px with no sideways scroll, half-sheet geometry for every phrase and for the four longest together, one PDF page, localStorage untouched. Second-model read (Opus) of all 160 phrases in `Tools/writing-prompt-generator/wpg-spinner.js`: 14 changed (one trademark, a phrase that was not a physical thing, a character/object sitting in the problem slot, several near-duplicates, one dare that models peer pressure for grade 6, a roof at midnight); the other 146 passed; the replacements were not read a second time.
 
 **Not verified.** No teacher has read the phrases; nothing was printed on paper; no real projector.
+
 ## AI-343 (selector line code): 064 Trading Card Maker gets four more sample decks (wishlist 2026-12-13 WH25, `CACHE_VERSION` v882, one above local main's v881 (built as v874); no decision numbers)
 
 **What shipped.** `SAMPLE_DECKS` in `Tools/064-historical-trading-card-maker.html` grows from 8 to 12: US presidents (Classic
