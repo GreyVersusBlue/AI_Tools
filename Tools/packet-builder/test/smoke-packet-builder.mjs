@@ -77,7 +77,7 @@ try {
     const s = await secs(page);
     ok(s.length >= 2, 'the sections are listed');
     ok(s.every(x => x.off && x.disabled && !x.checked), 'empty profile: every section greyed, disabled and unticked');
-    ok(s.length === 13 && s.every(x => x.link && /^\d{3}-/.test(x.link)), 'empty profile: each links the tool that fills it in');
+    ok(s.length === 19 && s.every(x => x.link && /^\d{3}-/.test(x.link)), 'empty profile: each links the tool that fills it in');
     eq(await page.$eval('#printBtn', b => b.disabled), true, 'empty profile: Print is off');
     eq(await page.$eval('#previewBtn', b => b.disabled), true, 'empty profile: Preview is off');
     ok(/Tick a page/.test(await page.$eval('#live', e => e.textContent)), 'empty profile: the preview says what to do');
@@ -91,7 +91,7 @@ try {
     const page = await open(browser, { seed: { [STANDING]: FULL }, dark });
     const what = dark ? 'dark' : 'light';
     const s = await secs(page);
-    ok(s.slice(0, 2).every(x => !x.off && !x.disabled && !x.checked) && s.slice(2).every(x => x.off), `${what}: the two sub plan sections are on and unticked at first, the other nine greyed`);
+    ok(s.slice(0, 2).every(x => !x.off && !x.disabled && !x.checked) && s.slice(2).every(x => x.off), `${what}: the two sub plan sections are on and unticked at first, the other seventeen greyed`);
     await page.check('#secList .sec:nth-child(1) input');
     await page.check('#secList .sec:nth-child(2) input');
     ok((await livePages(page)).length === 2, `${what}: ticking both fills the preview with two pages`);
@@ -127,7 +127,7 @@ try {
   {
     const page = await open(browser, { seed: { [STANDING]: FULL, 'gvb-packet:layout.v1': { v: 1, ids: ['sub-plan', 'emergency-info'] } } });
     eq((await livePages(page)).join(), 'sub-plan,emergency-info', 'drag: the saved order starts the page');
-    eq(await page.evaluate(() => [...document.querySelectorAll('#secList .sec')].map(li => li.draggable).join()), 'true,true,false,false,false,false,false,false,false,false,false,false,false', 'drag: only ticked pages can be dragged');
+    eq(await page.evaluate(() => [...document.querySelectorAll('#secList .sec')].map(li => li.draggable).join()), 'true,true,' + Array(17).fill('false').join(), 'drag: only ticked pages can be dragged');
     await page.dragAndDrop('#secList .sec:nth-child(1) .name', '#secList .sec:nth-child(2) .name');
     eq((await livePages(page)).join(), 'emergency-info,sub-plan', 'drag: dropping the first on the second swaps them');
     eq(await page.evaluate(() => JSON.parse(localStorage.getItem('gvb-packet:layout.v1')).ids.join()), 'emergency-info,sub-plan', 'drag: the new order is saved');
@@ -157,7 +157,7 @@ try {
       'seating-chart-v1': { active: 's1', sections: [{ id: 's1', name: 'Period 1', students: [{ id: 'a', name: 'Ann Lee' }], desks: [{ id: 'd1', x: 100, y: 100, rot: 0 }, { id: 'd2', x: 260, y: 100, rot: 0 }], assign: { d1: 'a' } }] }
     };
     const page = await open(browser, { seed, now: new Date(2026, 11, 9, 10, 0, 0) });
-    ok((await secs(page)).every(x => !x.off), 'all thirteen sections are on with everything saved');
+    ok((await secs(page)).filter(x => !/Key contacts|Proctor lists|class jobs|Today.s duties|on a trip|Blank attendance/.test(x.name)).every(x => !x.off), 'every one of the sections that is in this seed is on (the six WG10 sections are not seeded here)');
     await page.selectOption('#presetSelect', 'b:Sub day');
     await page.click('#applyPresetBtn');
     eq((await livePages(page)).join(), 'sub-plan,school-calendar,class-rosters,class-rosters,seating,hall-pass-log,emergency-info', 'Sub day: the pages are in the preset order, one per class for the rosters and the chart');
@@ -173,7 +173,95 @@ try {
     const wp = await page.$eval('#live [data-section="week-plan"]', e => e.textContent);
     ok(/Period 1 Civics/.test(wp) && /Checks and balances/.test(wp) && /I can name two checks\./.test(wp) && /Card sort/.test(wp) && /Read p\. 40/.test(wp), "the week plan's page prints the class, topic, objective, activities and homework (" + wp.replace(/\s+/g, ' ').slice(0, 120) + ')');
     const bad = await a11yScan(page);
-    ok(bad.length === 0, 'thirteen sections: axe finds nothing serious ' + JSON.stringify(bad));
+    ok(bad.length === 0, 'every section: axe finds nothing serious ' + JSON.stringify(bad));
+    await page.close();
+  }
+
+  // ---- WG10: six more sections and three presets ----
+  {
+    const seed = {
+      [STANDING]: FULL,
+      scv_calendar_v1: { __v: 2, meta: { start: '2026-08-17', end: '2027-06-04', yearLabel: '2026-27' }, dayTypes: [{ id: 'nosc', label: 'No school', noSchool: true }], days: {} },
+      np_rosters: { 'Period 1': ['Ann Lee', 'Bo Ray'], 'Period 2': ['Cy Day'] },
+      'seating-chart-v1': { active: 's1', sections: [{ id: 's1', name: 'Period 1', students: [{ id: 'a', name: 'Ann Lee' }], desks: [{ id: 'd1', x: 100, y: 100, rot: 0 }], assign: { d1: 'a' } }] },
+      sdb_directory_v1: [{ id: '1', name: 'Zed Wu', room: '101', ext: '201', subject: 'Math' }, { id: '2', name: 'Amy Ng', room: '102', ext: '202', subject: 'Art' }],
+      tacg_cards_v1: { roster: ['Ann Lee', 'Bo Ray', 'Cy Day'], types: [{ id: 't1', name: 'Extended time' }, { id: 't2', name: 'Read aloud' }],
+        assignments: { 'Ann Lee|t1': true, 'Bo Ray|t2': true, 'Cy Day|t1': true }, notes: { 'Ann Lee': 'SECRET NOTE' },
+        rooms: [{ id: 'r1', name: 'Room 12', proctor: 'Ms. Lee' }, { id: 'r2', name: 'Library', proctor: '' }, { id: 'r3', name: 'Gym', proctor: 'Mr. Oh' }],
+        roomOf: { 'Ann Lee': 'r1', 'Bo Ray': 'r1', 'Cy Day': 'r3' } },
+      cjc_v1: { v: 1, data: { current: 'P1', classes: { P1: { students: [{ id: 's1', name: 'Ann' }], jobs: [{ id: 'j1', title: 'Line leader' }], weeks: [{ monday: '2026-12-07', assign: { j1: ['s1'] } }] } } } },
+      drb_roster_v1: { duties: [{ id: 'd1', name: 'Hallway' }, { id: 'd2', name: 'Cafeteria' }], assignments: { 'd1|Wednesday': 'Amy', 'd2|Wednesday': 'Ben' }, weeks: 2 },
+      'gvb-field-trip:list': ['Zoo'],
+      'gvb-field-trip:data:Zoo': { destination: 'City Zoo', tripStartDate: '2026-12-09', tripEndDate: '2026-12-09', collected: { 'Ann Lee': { returned: true, payment: 'paid' }, 'Bo Ray': { returned: false } } }
+    };
+    const page = await open(browser, { seed, now: new Date(2026, 11, 9, 10, 0, 0) });
+    const names = (await secs(page)).map(x => x.name);
+    eq(names.slice(13).join('|'), 'Key contacts (staff directory)|Proctor lists (testing rooms)|' + "This week's class jobs|Today's duties|Who is on a trip today|Blank attendance sheet (a page per class)", 'WG10: the six new sections follow the thirteen');
+    ok((await secs(page)).slice(13).every(x => !x.off && !x.disabled), 'WG10: with their sources saved, all six are on');
+    eq(await page.$$eval('#presetSelect option', o => o.map(x => x.textContent).join('|')).then(t => t.includes('PE sub day') && t.includes('Music sub day') && t.includes('Testing day')), true, 'WG10: the preset menu lists the three new presets');
+
+    const expect = {
+      'PE sub day': 'sub-plan,school-calendar,attendance-blank,attendance-blank,duties-today,key-contacts,trip-today,emergency-info',
+      'Music sub day': 'sub-plan,school-calendar,class-rosters,class-rosters,seating,class-jobs-week,key-contacts,emergency-info',
+      'Testing day': 'proctor-lists,proctor-lists,attendance-blank,attendance-blank,key-contacts,emergency-info'
+    };
+    for (const [name, order] of Object.entries(expect)) {
+      await page.selectOption('#presetSelect', 'b:' + name);
+      await page.click('#applyPresetBtn');
+      eq((await livePages(page)).join(), order, `${name}: the pages are in the preset order`);
+      await page.click('#printBtn');
+      await settle(page, 150);
+      const n = order.split(',').length;
+      eq(await page.evaluate(() => document.querySelectorAll('#printArea > .pk-page').length), n, `${name}: ${n} printed pages`);
+      await page.emulateMedia({ media: null });
+      eq(pdfPageCount(await page.pdf({ preferCSSPageSize: true, printBackground: false })), n, `${name}: Chromium's PDF holds ${n} pages`);
+      await page.click('#previewBtn');
+      await page.waitForFunction(() => /Page 1 of \d+/.test((document.querySelector('.pk-preview-status') || {}).textContent || ''), null, { timeout: 15000 });
+      eq(await page.$eval('.pk-preview-status', e => Number(e.textContent.match(/of (\d+)/)[1])), n, `${name}: the preview counts ${n} pages`);
+      await page.click('.pk-preview-close');
+      await settle(page, 100);
+    }
+
+    // Testing day: one page per proctored room, the unproctored room and the notes left out
+    await page.selectOption('#presetSelect', 'b:Testing day');
+    await page.click('#applyPresetBtn');
+    const proctor = await page.$$eval('#live [data-section="proctor-lists"]', ps => ps.map(p => p.textContent));
+    eq(proctor.length, 2, 'Testing day: one page per room with a proctor');
+    ok(proctor[0].includes('Room 12') && proctor[0].includes('Ms. Lee') && proctor[0].includes('Ann Lee') && proctor[0].includes('Extended time') && proctor[0].includes('Bo Ray') && proctor[1].includes('Gym') && proctor[1].includes('Cy Day'), 'Testing day: each room lists its own students and their accommodations');
+    ok(!proctor.join('').includes('Library') && !proctor.join('').includes('SECRET NOTE'), 'Testing day: no unproctored room, no student note');
+    ok((await page.$eval('#live', e => e.textContent)).includes('Amy Ng') && (await page.$eval('#live', e => e.textContent)).indexOf('Amy Ng') < (await page.$eval('#live', e => e.textContent)).indexOf('Zed Wu'), 'Testing day: key contacts are sorted by name');
+    // the other new pages, once each
+    await page.selectOption('#presetSelect', 'b:PE sub day');
+    await page.click('#applyPresetBtn');
+    const pe = await page.$eval('#live', e => e.textContent);
+    const trip = await page.$eval('#live [data-section="trip-today"]', e => e.textContent);
+    ok(pe.includes('Wednesday') && pe.includes('Hallway') && pe.includes('Amy') && trip.includes('City Zoo') && trip.includes('Ann Lee') && !trip.includes('Bo Ray') && !/paid/.test(trip), 'PE sub day: today\'s duties and the trip, the returned slip only, no payment');
+    await page.selectOption('#presetSelect', 'b:Music sub day');
+    await page.click('#applyPresetBtn');
+    ok(/Line leader/.test(await page.$eval('#live [data-section="class-jobs-week"]', e => e.textContent)), 'Music sub day: the class jobs page shows this week\'s job');
+    // nothing a source tool saved was written by this page
+    const before = await page.evaluate(() => localStorage.getItem('tacg_cards_v1') + localStorage.getItem('cjc_v1') + localStorage.getItem('drb_roster_v1') + localStorage.getItem('sdb_directory_v1'));
+    ok(before === JSON.stringify(seed.tacg_cards_v1) + JSON.stringify(seed.cjc_v1) + JSON.stringify(seed.drb_roster_v1) + JSON.stringify(seed.sdb_directory_v1), 'the four source keys are exactly as seeded');
+    // 360 px: the wide attendance table must not make the page scroll sideways
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.selectOption('#presetSelect', 'b:Testing day');
+    await page.click('#applyPresetBtn');
+    await settle(page, 200);
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'WG10: at 360 px the page does not scroll sideways');
+    await page.setViewportSize({ width: 1100, height: 900 });
+    const bad = await a11yScan(page);
+    ok(bad.length === 0, 'WG10: axe finds nothing serious ' + JSON.stringify(bad));
+    await page.close();
+  }
+
+  // ---- the presets that were there are unchanged; empty sources leave the new ones greyed ----
+  {
+    const page = await open(browser, { seed: { [STANDING]: FULL } });
+    const opts = await page.$$eval('#presetSelect option', o => o.map(x => x.value));
+    ok(opts.slice(0, 5).join() === 'b:Sub day,b:Emergency binder,b:PE sub day,b:Music sub day,b:Testing day', 'the first two presets keep their names and place');
+    await page.selectOption('#presetSelect', 'b:Testing day');
+    await page.click('#applyPresetBtn');
+    eq((await livePages(page)).join(), 'emergency-info', 'Testing day with only standing details: just the sections that have something');
     await page.close();
   }
 

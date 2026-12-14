@@ -12511,6 +12511,8 @@ this tool should be its front door.
 
 *`Tools/045-sub-binder-generator.html`.*
 
+- *AI-356 (WG10): the binder gained Key contacts (075) and Today's duties (058), drawn through the Packet Builder's providers with `PS.evaluate`/`PS.build`/`PS.toHtml`. Both are opt-in (unticked until chosen), neither is in the share link, and the duties print once per day in an all-days bundle.*
+
 #### Major Features
 
 - **Skipped — deferred.** **Become the toolkit's general packet assembler** (P7). The sub binder is
@@ -14878,7 +14880,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/090-packet-builder.html`, support in `Tools/packet-builder/`.*
 
-- Wishlist WG10 (not built): new packet sections (075 key contacts, 077 proctor lists, 097 this week's jobs, 058 today's duties, 043 who is on a trip, a blank 123 attendance sheet) and presets (PE sub day, Music sub day, Testing day).
+- No open idea. (WG10 shipped: six new sections and three presets, see HISTORY AI-356; not on paper.)
 
 
 ### 091 — Student Data Anonymizer
