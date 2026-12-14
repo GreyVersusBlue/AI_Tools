@@ -790,6 +790,7 @@
     "Tools/circuit-builder/test/smoke-circuit-lesson.mjs",
     "Tools/citation-generator/test/format.test.mjs",
     "Tools/citation-generator/test/smoke-cite-page.mjs",
+    "Tools/citation-generator/test/smoke-evidence.mjs",
     "Tools/citation-generator/test/smoke-cite-printables.mjs",
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",

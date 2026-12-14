@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-346 (selector line code): 025 Writing Prompt Generator gets a story spinner (wishlist 2026-12-13 WE18; `CACHE_VERSION` v883, one above local main's v882; no decision numbers)
+## AI-346 (selector line code): 025 Writing Prompt Generator gets a story spinner (wishlist 2026-12-13 WE18; `CACHE_VERSION` v885, one above local main's v884; no decision numbers)
 
 **What shipped.** A "Story spinner" panel on 025 between Generate and My Prompts: four slots (character, setting, problem, object), a Spin button, a Lock on each slot, Unlock all, a Fullscreen stage of its own (keys S spin, 1-4 lock, F leave; slot text 24px or more, larger on stage) and Print half-sheets (two identical half-sheets: name line, the four slots, ruled lines at the prompt half-sheet's own spacing and name-line settings; built from nodes). `Tools/writing-prompt-generator/wpg-spinner.js` (`WpgSpinner`, pure) holds 4 lists x 40 phrases, each flagged both / ms / hs; `lists(bands)` follows the page's Middle School / High School buttons, `spin(lists, locks, rng, used)` never repeats a phrase in a slot until its list is exhausted, and not straight after the reset. The draw uses `_shared/rng.js`. Locks and the used record are in memory: no storage key, no share param, the prompt bank, history and saved settings untouched. The prompt stage's F key now stands down while the spinner is on stage. `wpg-spinner.js` is in 025's `OPEN_ONCE` list.
 
@@ -19,6 +19,19 @@ to add a to-do to this file, it belongs there instead.
 
 **Not verified.** No teacher has read the phrases; nothing was printed on paper; no real projector.
 
+## OP-064WORD (Operator): two 064 card wordings from the AI-343 verifier (`CACHE_VERSION` v884)
+
+Jackson fact 2 now says the Indian Removal Act "led to the forced removal of Native nations" (the Act authorized removal treaties; the forcing came in carrying it out). United States v. Nixon fact 2 now says "A general claim of executive privilege must give way to the need for evidence in a criminal trial" (the ruling did not say privilege never protects such evidence). Wording from the Opus verifier's fact check; no other card changed.
+
+## AI-348 (selector line code): WE20 — 082 Citation Generator sends citations to 111 as evidence (`CACHE_VERSION` v883 (built as v881; main took v881 and v882 first), no decision numbers)
+
+**What shipped.** New `_shared/handoffs.js` entry `citation-generator` -> `cer-paragraph-builder` ("Use as evidence in CER Builder", `sheet: false`). 082 loads `tool-registry.js` and `handoffs.js`, puts a "Use as evidence" box on each entry (three at most: the rest disable at three and free again on unticking) and a bar button, "Use as evidence in CER Builder (n)", above the list. The button builds `{ intext: [plain in-text citations] }` from `CgFormat.intext()` and calls `Handoffs.open()`; the transform returns 111's record `{ v, from, name: 'Evidence from citations', claim: '', evidence: [{ text: '', source }] }`, at most three, blank ones dropped, a source cut at 111's 200. 111 saves the arrival as a new paragraph through its existing `?cer=` receiver and was not changed. Nothing else travels: no reference list, no annotation, no other field. `check:inline-sinks` count for 082 unchanged (6).
+
+**Calls made.** (1) The outer parentheses are taken off the in-text form: 111 wraps a source in parentheses of its own, so "(Rivera 45)" would show as "((Rivera 45))". (2) Chicago is not offered: its "in-text" form is a full first footnote, which is not a source tag; the boxes and bar hide in Chicago and return on switching style. Reversible in one place (`pickHtml`/`syncPicks`). (3) `claim: ''` is in the payload because 111's receiver rejects a record without a claim string. (4) The second entry, to WE03's Essay Planner, is not built: the tool does not exist yet. (5) 111's Source label still says "shown in brackets" while the sentence uses parentheses; that was already so and is not touched here.
+
+**Tests.** `handoffs.test.mjs` section "citations to the CER builder" (declared once, no sheet row, registry param `cer`, two citations make two rows, cap at three, 200-character cut, empty state, 111's own `normalize()` and `build()` read it); new `Tools/citation-generator/test/smoke-evidence.mjs` (`npm run test:citation-evidence`, port 9690): ticks and the limit of three, the popup at `?cer=` with 111 showing two evidence rows with their sources in MLA and APA, an existing 111 paragraph left alone, Chicago hides it, four sizes with no sideways scroll and no text outside its box.
+
+**Not verified.** No second model was needed for content (no sentences or facts shipped; the only text is button and hint wording). No real tab-opening on a phone; the popup is Chromium's. The Essay Planner entry.
 ## AI-343 (selector line code): 064 Trading Card Maker gets four more sample decks (wishlist 2026-12-13 WH25, `CACHE_VERSION` v882, one above local main's v881 (built as v874); no decision numbers)
 
 **What shipped.** `SAMPLE_DECKS` in `Tools/064-historical-trading-card-maker.html` grows from 8 to 12: US presidents (Classic
