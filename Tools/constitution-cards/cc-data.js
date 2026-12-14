@@ -188,4 +188,30 @@
     SCENARIOS: SCENARIOS,
     SCOPES: SCOPES
   };
+
+  /* The question bank's read-only set "118" (WH02, 2026-12-14). A no-op on 118's
+     own page, which does not load _shared/question-bank.js; 030, 018, 019 and
+     020 load this file after it. 27 "what does it do" questions from `short`
+     (the Second Amendment's `short` is its topic, not its quoted words) and 24
+     "which amendment" questions from the scenarios. No new wording. */
+  function bankQuestions() {
+    var nameOf = {};
+    AMENDMENTS.forEach(function (a) { nameOf[a.n] = a.name; });
+    var out = AMENDMENTS.map(function (a) {
+      return { id: 'am' + a.n, prompt: 'What does the ' + a.name + ' do?', answer: a.short, unit: 'Amendments' };
+    });
+    SCENARIOS.forEach(function (s) {
+      out.push({ id: s.id, prompt: s.text + ' Which amendment?', answer: 'The ' + nameOf[s.answer], unit: 'Which amendment?' });
+    });
+    return out;
+  }
+  global.CcData.bankQuestions = bankQuestions;
+
+  if (global.QuestionBank && global.QuestionBank.registerSet) {
+    global.QuestionBank.registerSet({
+      id: '118', title: 'Amendments (118)', source: '118 Constitution & Amendments Cards',
+      note: 'What each amendment does, and which amendment a situation turns on.',
+      questions: bankQuestions()
+    });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

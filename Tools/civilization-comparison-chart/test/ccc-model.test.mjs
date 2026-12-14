@@ -66,5 +66,49 @@ ok(M.pages(M.ALL).every(p => p.length <= M.PER_PAGE), 'no page holds more than f
 // word count itself
 eq([M.wordCount('A 365-day calendar - and more.'), M.wordCount(''), M.wordCount('Yucatán Peninsula')], [5, 0, 2], 'wordCount: a hyphenated word is one, a lone dash is none');
 
+
+// ---- WH02: the question bank's read-only set (AI-341) -------------------------------------------
+// Loaded into a fresh context beside the real _shared/question-bank.js, the file registers its set
+// with every question kept (dropped === 0); with no QuestionBank it throws nothing.
+const ROOT2 = path.resolve(DIR, '../..');
+function bankCtx(files) {
+  const c = {}; c.window = c; c.globalThis = c; vm.createContext(c);
+  vm.runInContext(fs.readFileSync(path.join(ROOT2, '_shared/question-bank.js'), 'utf8'), c);
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT2, f), 'utf8'), c);
+  return c;
+}
+function bareCtx(files) {
+  const c = {}; c.window = c; c.globalThis = c; vm.createContext(c);
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT2, f), 'utf8'), c);
+  return c;
+}
+
+{
+  const FILES = ['Tools/civilization-comparison-chart/ccc-data.js'];
+  const c = bankCtx(FILES), QB = c.QuestionBank;
+  const left = c.CccData.bankLeftOut();
+  console.log('  096 cells left out of the bank set (they name their own civilization): ' + left.join(', '));
+  const set = QB.sets().find(s => s.id === '096');
+  ok(!!set, '096: the set is registered');
+  eq(set && set.title, 'Civilizations (096)', '096: titled "Civilizations (096)"');
+  const qs = QB.setQuestions('096');
+  eq(qs.length + left.length, 42, '096: every one of the 42 cells is either a question or listed as left out');
+  eq(qs.length, set.count, '096: dropped === 0 (every question handed over was kept)');
+  ok(qs.length >= 30 && qs.length <= 41, '096: between 30 and 41 questions (' + qs.length + ')');
+  ok(left.length > 0, '096: at least one self-naming cell was left out');
+  const names = D.CIVILIZATIONS.map(x => x.name);
+  ok(qs.every(q => names.includes(q.answer)), '096: every answer is a civilization name');
+  const labels = D.CATEGORIES.map(x => x.label);
+  ok(qs.every(q => labels.includes(q.unit) && q.prompt.startsWith('Which civilization? (' + q.unit + ') ')), '096: prompt "Which civilization? (<category>) <cell>", unit the category');
+  ok(qs.every(q => /^seed:096:[a-z]+-[a-z]+$/.test(q.id)), '096: ids are seed:096:<civ>-<category>');
+  const SELFRE = { sumer: /mesopotamia|sumer/i, egypt: /egypt/i, indus: /\bindus\b/i, china: /china|chinese/i, greece: /greece|greek/i, rome: /\brom(e|an)/i, maya: /maya/i };
+  ok(qs.every(q => { const civ = q.id.split(':')[2].split('-')[0]; return !SELFRE[civ].test(q.prompt); }), '096: no kept question names its own civilization');
+  ok(left.every(id => SELFRE[id.split('-')[0]].test(D.CIVILIZATIONS.find(x => x.key === id.split('-')[0]).cells[id.split('-')[1]])), '096: each cell left out really does name its own civilization');
+  eq(new Set(qs.map(q => q.prompt)).size, qs.length, '096: no two prompts alike');
+  let threw = false;
+  try { bareCtx(FILES); } catch (e) { threw = true; }
+  ok(!threw, '096: with no QuestionBank loaded the file throws nothing');
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

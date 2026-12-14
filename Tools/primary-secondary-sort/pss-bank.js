@@ -186,4 +186,24 @@
     order: order,
     run: run
   };
+
+  /* The question bank's read-only set "094" (WH02, 2026-12-14). A no-op on 094's
+     own page, which does not load _shared/question-bank.js. The 'depends' cards
+     are not one-answer questions and are left out. */
+  function bankQuestions() {
+    var label = {};
+    TOPICS.forEach(function (t) { label[t.id] = t.label; });
+    return items.filter(function (it) { return it.answer !== 'depends'; }).map(function (it) {
+      return { id: it.id, prompt: it.text + ' Primary or secondary source?', answer: ANSWERS[it.answer] + '. ' + it.why, unit: label[it.topic] };
+    });
+  }
+  global.PssBank.bankQuestions = bankQuestions;
+
+  if (global.QuestionBank && global.QuestionBank.registerSet) {
+    global.QuestionBank.registerSet({
+      id: '094', title: 'Primary or secondary? (094)', source: '094 Primary vs Secondary Source Sort',
+      note: 'Is this source primary or secondary? The cards that depend on the question asked are left out.',
+      questions: bankQuestions()
+    });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
