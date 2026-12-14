@@ -9299,10 +9299,10 @@ room and what was happening in class at the time.
   unless that mends a broken rule, and no locked group moves); the explanation line says how many pairings
   in the grouping are new; and the grid has a plain **Who has not yet worked together** list (per student,
   how many classmates they have met and who they have not). Off, the page is byte for byte what it was.
-- - **Seating-aware grouping** (P7). Groups that are physically possible given
+- - ~~**Seating-aware grouping** (P7). Groups that are physically possible given
   the seating chart — four students who sit near each other — versus groups
   that require a room reshuffle. **Skip (2026-08-10)** — depends on Seating
-  Chart Generator's data, out of scope for this round.
+  Chart Generator's data, out of scope for this round.~~ **Shipped** ("Seat groups near each other", `seat-near-check`, AI-21, 2026-10-27; version not located, see HISTORY.md).
 - **Project-team mode.** Longer-lived teams with names, a shared task list,
   and a printable team contract, rather than a one-period grouping. **Skip
   (2026-08-10)** — out of scope for this round; a persistent multi-day team
@@ -9539,9 +9539,9 @@ link and have the whole period paced for them.
   Currently one section at a time (see Status for why); not yet wired into
   the Sub Binder Generator handoff (P7) — that cross-tool integration is
   still open.
-- **Live mode.** Project the chart, tap a seat to mark absent, tag a
+- **Live mode.** ~~Project the chart, tap a seat to mark absent~~ (shipped, v377, AI-22: `#liveBtn`, a tap marks a seat absent today through `student-flags`, `smoke-live`; see HISTORY.md), tag a
   participation point, or start a hall pass — turning the chart into the
-  classroom's live control surface and feeding Behavior Points / Hall Pass Log.
+  classroom's live control surface and feeding Behavior Points / Hall Pass Log. *(The participation-point and hall-pass taps: not verified as built.)*
 
 #### Moonshot / North Star
 
@@ -9617,11 +9617,11 @@ quiet backbone that makes the other 45 tools feel like one product instead of
   chaos particles fall back to a still celebration (`motionOff()`, `staticCelebrate()`, the Calm
   mode checkbox and the `@media (prefers-reduced-motion: reduce)` block); `smoke-lightning.mjs`
   holds the lightning to none under it.
-- **Weighted fairness mode, on by default as an option.** "Never pick the
+- ~~**Weighted fairness mode, on by default as an option.** "Never pick the
   same student twice until everyone has gone" already exists in spirit via
   Remove & Roll, but a persistent low-weight bias toward least-picked students
   is a better default than uniform randomness and takes little code given
-  stats are already tracked.
+  stats are already tracked.~~ **Shipped as an option** (`fairnessWeights` in `np-pick.js`, "optional lean toward whoever has been called least", 2026-08-11; shipped, version not located, see HISTORY.md).
 - **Absent list that survives the day and clears itself.** Marking absent is
   a daily action; it should be date-stamped and offer "clear yesterday's
   absences" on open.
@@ -9630,8 +9630,8 @@ quiet backbone that makes the other 45 tools feel like one product instead of
 - **Bigger, calmer default.** The winner modal is the projected moment; make
   the name the largest thing on screen at all times and let the theming be
   opt-in rather than the personality of the tool.
-- **Undo the last pick** (P11) — currently a mis-click that eliminates a
-  student is unrecoverable.
+- ~~**Undo the last pick** (P11) — currently a mis-click that eliminates a
+  student is unrecoverable.~~ **Shipped** (`#undoPickBtn`, "Undo the last pick"; shipped, version not located, see HISTORY.md).
 - **Split the file.** At 2,400 lines with 100+ top-level functions, the
   themes, sound engine, and each pick mode should move into
   `Tools/name-picker/` modules the way `np-store.js` and `np-pick.js` already
@@ -11921,9 +11921,9 @@ list — locally, privately, with no gradebook integration required.
 - **Done (v538).** **Multiple charts on one printed page**, for a lab report or a comparison: the
   chart sheet (`#chartSheet`, up to six charts at 1, 2, 4 or 6 a page, `test:chart-sheet`). It takes
   the lab chart too.
-- **Skipped — deferred.** **XLSX import** (P13). Currently CSV-ish paste only; `036-final_grade_checker.html`
+- ~~**Skipped — deferred.** **XLSX import** (P13). Currently CSV-ish paste only; `036-final_grade_checker.html`
   and `030-review-game-board.html` already vendor SheetJS and could share it.
-  *(Not attempted this round.)*
+  *(Not attempted this round.)*~~ **Shipped** (038's `#file-input` takes `.xlsx` and `.xls`, `smoke-xlsx.mjs`; 2026-08-11, "Chart Builder: import an .xlsx workbook"; shipped, version not located, see HISTORY.md).
 
 #### Moonshot / North Star
 
@@ -12079,7 +12079,7 @@ work, and don't promote one without Devon saying so.
 
 *`Tools/040-vocab-flashcard-generator.html`.*
 
-- **Carried over from a closed item.** The **Frayer model page** (one four-quadrant page per word: term, definition, example, non-example/picture) is the one piece of "More printable formats from the same list" still untouched — a per-word page layout, not a puzzle-generation problem, so it needs nothing from `vfg-printables.js`'s seeded-RNG/placement machinery; it is closer in shape to `wallCardHtml`/`buildWallPages`.
+- ~~**Carried over from a closed item.** The **Frayer model page** (one four-quadrant page per word: term, definition, example, non-example/picture) is the one piece of "More printable formats from the same list" still untouched — a per-word page layout, not a puzzle-generation problem, so it needs nothing from `vfg-printables.js`'s seeded-RNG/placement machinery; it is closer in shape to `wallCardHtml`/`buildWallPages`.~~ **Shipped** (v477, Path 19 P4: `vfg-study.js`, the Frayer page with fill in the blank, the review schedule and the word wall system; see HISTORY.md).
 
 #### Quick Wins
 
@@ -12124,8 +12124,8 @@ work, and don't promote one without Devon saying so.
 - **Word wall as a system**, not a print job — cards sized and coloured by
   unit, with a printable index of which words are up, and an easy way to
   retire a unit's words and add the next.
-- **Text-to-speech on the study mode** (P7 — the conjugation drill already
-  has it).
+- ~~**Text-to-speech on the study mode** (P7 — the conjugation drill already
+  has it).~~ **Shipped** (v478, Path 19 P5: `_shared/speak.js`, "Hear it" on the self-quiz; see HISTORY.md).
 
 #### Moonshot / North Star
 
@@ -12171,7 +12171,7 @@ work, and don't promote one without Devon saying so.
   per-word page layout, not a puzzle-generation problem, so it doesn't need
   `vfg-printables.js`'s seeded-RNG/placement machinery at all; it's closer in
   shape to `wallCardHtml`/`buildWallPages` (one page or quadrant per item)
-  than to anything built this round.
+  than to anything built this round. **The Frayer page has since shipped** (v477, Path 19 P4: `vfg-study.js`; see HISTORY.md), so "still untouched" no longer holds.
 - The share payload is versioned (`v: 1`) but nothing reads that field yet.
   A future shape change should branch on it rather than guessing. (This
   round added `bingoCount`/`bingoField` to the payload under the same v1
@@ -12456,12 +12456,12 @@ thing forward to next year's dates in two clicks.
   Emergency, confirm-gated so it can't overwrite work silently. Still open:
   richer per-type scaffolding beyond generic text, and any district/subject-
   specific variants.)*
-- **Skipped — deferred.** **Pull the lesson from elsewhere** (P7). If the School Calendar Visualizer
+- ~~**Skipped — deferred.** **Pull the lesson from elsewhere** (P7). If the School Calendar Visualizer
   knows what unit you're in and the Exit Ticket / Number Talks banks have
   routines, the plan can be 70% drafted before you type anything. *(This
   round built the handoff in the other direction instead — Sub Binder
   Generator now pulls this tool's saved plan by date — but this tool itself
-  still doesn't read the calendar or any routine bank to pre-fill anything.)*
+  still doesn't read the calendar or any routine bank to pre-fill anything.)*~~ **Shipped** (the calendar in v316, the do-now in v444, the seating chart in v443, "Pull the lesson from the week plan" in v721 (`#weekPullBtn`); see HISTORY.md).
 - **Skipped — deferred.** **Sub feedback loop.** Generate the plan *and* a one-page feedback slip the
   sub fills in — already on this backlog as its own tool, but it belongs
   in the same document.
@@ -12531,9 +12531,9 @@ this tool should be its front door.
 - **Done (rank 80, 2026-11-01).** **Emergency sub plan.** Built in 090 as the Emergency binder preset (Path 10 P3, v442; `?preset=emergency`, `_shared/binder-stale.js`), not here. Original text: a permanently-maintained generic packet that works
   on any day, printed once and left in a drawer — the single most valuable
   version of this tool, and mostly a template plus a reminder to refresh it.
-- **Skipped — deferred.** **Feedback slip.** Print a page the sub fills in before leaving
+- ~~**Skipped — deferred.** **Feedback slip.** Print a page the sub fills in before leaving
   (this backlog lists this as its own tool; it belongs on the back of
-  this packet).
+  this packet).~~ **Shipped** (v441, Path 10 P2: the `sub-feedback` packet provider, "Substitute feedback page (they fill it in)", reading 076's slip; see HISTORY.md).
 - **Skipped — deferred.** **Digital handoff.** A link or QR (P3) so the sub can open the packet on
   their phone, rather than needing a printout that requires you to be at
   school to produce.
@@ -13374,11 +13374,11 @@ roster is week 1; share links carry both. Suite `test:duty-roster`. Not checked 
 
 #### Quick Wins
 
-- **Per-staff assignment counts** shown somewhere (e.g. next to the staff
+- ~~**Per-staff assignment counts** shown somewhere (e.g. next to the staff
   textarea or as a small summary row) so a teacher can see at a glance
   whether the round-robin (or manual edits afterward) left the load
   balanced — round robin distributes evenly by construction, but any manual
-  edit afterward can silently unbalance it with no visibility.
+  edit afterward can silently unbalance it with no visibility.~~ **Shipped** (`.staff-count` on each staff row; shipped, version not located, see HISTORY.md).
 - **"Skip a person this week" flag** per staff member (e.g. someone's out,
   or on a different duty schedule) so auto-fill respects it instead of
   needing every assignment fixed by hand afterward.
@@ -13500,15 +13500,15 @@ scientific-method workflow.
 
 #### Quick Wins
 
-- **Parse time-type results** (mm:ss or seconds) so average/min/max/"most
+- ~~**Parse time-type results** (mm:ss or seconds) so average/min/max/"most
   improved" stats work for time events too, not just counts — the single
   biggest functionality gap since two of the three default events (Mile
-  Run) are time-based and get no stats today.
+  Run) are time-based and get no stats today.~~ **Shipped** (`parseTimeToSeconds`, a "Time (e.g. mm:ss)" event type; shipped, version not located, see HISTORY.md).
 - **Per-student trend across two dates**: if the same event name is
   reused across a Fall and Spring entry, show a simple improved/declined
   indicator per student — turns "a snapshot" into "a year of progress."
-- **CSV export** of the full results grid, for a gradebook or district PE
-  reporting requirement that wants raw numbers, not just a printed table.
+- ~~**CSV export** of the full results grid, for a gradebook or district PE
+  reporting requirement that wants raw numbers, not just a printed table.~~ **Shipped** (`#exportCsvBtn`, through `ExportKit.toCsv` since v249; shipped, version not located, see HISTORY.md).
 
 #### Major Features
 
@@ -13608,8 +13608,8 @@ version would build on — correctness first, then adaptivity.
 - **P7 (cross-tool)** — the "odd one out" spot-the-error mode is a direct
   crossover with Math "Find the Mistake" Warm-Up Generator's established
   pattern from earlier in this round.
-- **P15 (first run)** — settings persistence is the most obvious first-run
-  gap versus sibling generators in this toolkit.
+- ~~**P15 (first run)** — settings persistence is the most obvious first-run
+  gap versus sibling generators in this toolkit.~~ **Shipped** (`fdp_settings_v1`, with `lockSeed` and the `range` and `negatives` options; settings in 2026-08-11 round 2, `negatives` v250 (AI-31), see HISTORY.md).
 
 ### 062 — Geography Bee / Map Skills Quiz Generator
 

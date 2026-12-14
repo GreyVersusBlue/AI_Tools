@@ -9,6 +9,24 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-333 (selector line code): BACKLOG per-tool sections for every tool, shipped items struck (F7 part 1; no `CACHE_VERSION` bump, no decision numbers)
+
+**Where it stood, confirmed.** The spec (written when the site had 91 tools) said 082-091 lacked a section; with 149 tools the per-tool region lacked 44:
+083-106, 108-118, 122-129 and 134 (a loop over `Tools/NNN-*.html` counting `^### NNN ` found 44 with a count of 0, none with more than 1).
+`grep -n BACKLOG sw.js` is empty, so no bump. Each new section has the italic `Tools/` line and either open ideas found elsewhere in `BACKLOG.md`
+(087's alignment guides, Path 22 P11) or cited by wishlist row ID from `AI_Tools-WISHLIST-2026-12-13.md` (e.g. WG06 on 085), else "No open idea." No idea was invented.
+The intro paragraph that said 082-086 had no section was rewritten.
+
+**Struck (each checked in the code first).** 002 seating-aware grouping (`seat-near-check`, AI-21); 005 live mode, only the absent-tap half (v377; the point and
+hall-pass taps are left, marked "not verified as built"); 007 weighted fairness (`fairnessWeights`) and undo the last pick (`#undoPickBtn`); 038 XLSX import (`.xlsx` in
+`#file-input`, `smoke-xlsx.mjs`); 040 Frayer page (v477, also its "still untouched" note) and text-to-speech (v478); 044 pull the lesson (calendar v316, do-now v444,
+seating v443, week plan v721); 045 feedback slip (`sub-feedback` provider, v441); 058 per-staff counts; 060 mm:ss parsing and CSV export; 061's P15 settings-persistence
+line. Versions from the commits that added the code; where HISTORY and the commit subjects name none, the text says "shipped, version not located".
+
+**Not found, so not struck.** The spec's 061 "Seeded generation", "Settings persistence" and negatives bullets, and 033 "Genre tagging" as an open item, are already gone or
+already marked done in the current file. 044's UTC-date item is not written anywhere in `BACKLOG.md` (it was only in the wishlist, WF03); AI-330 fixed it (v870), nothing to strike.
+Not verified: that every wishlist idea listed under a new section is still unbuilt beyond the audits' own reading at 8d406000.
+
 ## AI-329 (selector line code): the home page's categories held to the registry; 086's article count (wishlist 2026-12-13 WF01 + WF02, `CACHE_VERSION` v872, one above local main's v871; no decision numbers)
 
 **WF01.** Twelve rows sat under a heading the registry does not give them: 139-144 and 146-149 (the ten sims) were under English /
