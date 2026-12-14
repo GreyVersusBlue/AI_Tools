@@ -502,6 +502,8 @@
     "test:verb-poster": "node Tools/verb-conjugation-poster-generator/test/smoke-panel-colors.mjs",
     "test:verb-poster-callouts": "node Tools/verb-conjugation-poster-generator/test/smoke-callouts.mjs",
     "test:verb-poster-add-verb": "node Tools/verb-conjugation-poster-generator/test/smoke-add-verb.mjs",
+    "test:verb-poster-templates": "node Tools/verb-conjugation-poster-generator/test/smoke-new-templates.mjs",
+    "test:verb-poster-send": "node Tools/verb-conjugation-poster-generator/test/smoke-send-to-drill.mjs",
     "test:trading-cards": "node Tools/historical-trading-card-maker/test/smoke-card-size.mjs && node Tools/historical-trading-card-maker/test/smoke-photo.mjs && node Tools/historical-trading-card-maker/test/smoke-share.mjs && node Tools/historical-trading-card-maker/test/smoke-game.mjs",
     "test:lab-report": "node Tools/lab-report-template-builder/test/smoke-typed-columns.mjs",
     "test:lab-report-packets": "node Tools/lab-report-template-builder/test/smoke-packet-split.mjs",
