@@ -15009,7 +15009,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/108-weekly-newsletter.html`.*
 
-- Wishlist WG08 (not built): the newsletter fills itself: "This week" and "Homework" from 119, a class-level missing-work count from 124 (no names), field trips from 043, an optional QR to a class page.
+- No open idea. (WG08 shipped in AI-354, v888; what it did not verify is in `HISTORY.md`.)
 
 
 ### 109 — Bingo, Word Search & Crossword Maker
