@@ -9,6 +9,14 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-334 (selector line code): BACKLOG sweep of per-tool sections 001-050 (F7 part 2; no `CACHE_VERSION` bump, no decision numbers)
+
+**What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided, Held-student-facing or "Skipped" were not reopened) was tested against its page,
+its module folder and this file with `grep -n`. Result: 54 struck as shipped, 39 marked "partly shipped: ...; left: ...", 3 marked "(not verified)", 81 checked and left open. Nothing deleted, re-ranked or added.
+Two AI-333 citations fixed: 002 seating-aware grouping now cites v352 (HISTORY.md "AI-21: Path 13 P2 increment 6"), and 044's week-plan pull cites v725 (built as v721, moved above).
+**Method and limits.** Five readers swept 10 sections each and proposed edits that were applied by exact-string replacement; evidence was grep-level (page and module code, HISTORY headings), no page was opened in a browser.
+Where HISTORY names no version the strike says "version not located". Weakest calls: 037's chart-engine strike rests on `ChartSvg` being adopted (v402-v403); 047 and 048 "still open" claims rest on greps finding nothing.
+
 ## AI-333 (selector line code): BACKLOG per-tool sections for every tool, shipped items struck (F7 part 1; no `CACHE_VERSION` bump, no decision numbers)
 
 **Where it stood, confirmed.** The spec (written when the site had 91 tools) said 082-091 lacked a section; with 149 tools the per-tool region lacked 44:

@@ -9302,14 +9302,14 @@ room and what was happening in class at the time.
 - - ~~**Seating-aware grouping** (P7). Groups that are physically possible given
   the seating chart — four students who sit near each other — versus groups
   that require a room reshuffle. **Skip (2026-08-10)** — depends on Seating
-  Chart Generator's data, out of scope for this round.~~ **Shipped** ("Seat groups near each other", `seat-near-check`, AI-21, 2026-10-27; version not located, see HISTORY.md).
-- **Project-team mode.** Longer-lived teams with names, a shared task list,
+  Chart Generator's data, out of scope for this round.~~ **Shipped** ("Seat groups near each other", `seat-near-check`, AI-21, 2026-10-27; v352, see HISTORY.md:9858).
+- ~~**Project-team mode.** Longer-lived teams with names, a shared task list,
   and a printable team contract, rather than a one-period grouping. **Skip
   (2026-08-10)** — out of scope for this round; a persistent multi-day team
   is a different data model than this tool's per-period generate/print flow.
   **Built in v561 (AI-31, rank 111), after Devon's answers of 2026-10-07** (the
   questions and his answers are under Open Questions below). Not built in v277:
-  the section then did not say enough to build it without his decisions.
+  the section then did not say enough to build it without his decisions.~~ **Shipped** (v561, AI-31 rank 111, project teams built after Devon's answers; v563 follow-up; see HISTORY.md)
 
 #### Moonshot / North Star
 
@@ -9473,7 +9473,7 @@ work, and don't promote one without Devon saying so.
 - **Reconnecting mirror (a platform edit; waits on Path 8 P1's remote kit).** `webrtc-pair.js` pairing currently has to be
   redone if the connection drops. Persist the pairing and auto-reoffer, and
   let the paired device act as a *remote* (start/pause/next-segment from a
-  phone while walking the room), not just a passive mirror. See P9.
+  phone while walking the room), not just a passive mirror. See P9. *(partly shipped: the phone page is a remote with Start / Pause / Next segment and, on a drop, the board makes a new code by itself (Remote.host heartbeat + reoffer, v788; 004 on it v827); left: persisting the pairing so no re-scan is needed, which _shared/remote.js deliberately does not do (a dropped link is never revived silently))*
 - **Done (Round 2) — Ambient period bar.** Shipped as `?strip=1` plus the
   header button; see Status. What is still open is driving it from a phone,
   and knowing the school's bell schedule rather than the timer's own.
@@ -9541,7 +9541,7 @@ link and have the whole period paced for them.
   still open.
 - **Live mode.** ~~Project the chart, tap a seat to mark absent~~ (shipped, v377, AI-22: `#liveBtn`, a tap marks a seat absent today through `student-flags`, `smoke-live`; see HISTORY.md), tag a
   participation point, or start a hall pass — turning the chart into the
-  classroom's live control surface and feeding Behavior Points / Hall Pass Log. *(The participation-point and hall-pass taps: not verified as built.)*
+  classroom's live control surface and feeding Behavior Points / Hall Pass Log. **Shipped** (v565, AI-22: the participation-point and hall-pass taps, a "Tap marks: Absent / A point / A hall pass" switch with undo; see HISTORY.md).
 
 #### Moonshot / North Star
 
@@ -9622,20 +9622,20 @@ quiet backbone that makes the other 45 tools feel like one product instead of
   Remove & Roll, but a persistent low-weight bias toward least-picked students
   is a better default than uniform randomness and takes little code given
   stats are already tracked.~~ **Shipped as an option** (`fairnessWeights` in `np-pick.js`, "optional lean toward whoever has been called least", 2026-08-11; shipped, version not located, see HISTORY.md).
-- **Absent list that survives the day and clears itself.** Marking absent is
+- ~~**Absent list that survives the day and clears itself.** Marking absent is
   a daily action; it should be date-stamped and offer "clear yesterday's
-  absences" on open.
+  absences" on open.~~ **Shipped** (shipped, version not located: absences are date-stamped, an earlier day's list is never applied, and a notice offers "Mark them absent again" or dismiss; see HISTORY.md)
 - **Pronunciation field per student**, shown next to the picked name. Small
   feature, disproportionate impact for a teacher with a new roster.
 - **Bigger, calmer default.** The winner modal is the projected moment; make
   the name the largest thing on screen at all times and let the theming be
-  opt-in rather than the personality of the tool.
+  opt-in rather than the personality of the tool. *(not verified)*
 - ~~**Undo the last pick** (P11) — currently a mis-click that eliminates a
   student is unrecoverable.~~ **Shipped** (`#undoPickBtn`, "Undo the last pick"; shipped, version not located, see HISTORY.md).
 - **Split the file.** At 2,400 lines with 100+ top-level functions, the
   themes, sound engine, and each pick mode should move into
   `Tools/name-picker/` modules the way `np-store.js` and `np-pick.js` already
-  did. This is the enabling refactor for most of the Major Features below.
+  did. This is the enabling refactor for most of the Major Features below. *(partly shipped: themes (v448), sound (v449) and the pick modes (v450-v452, Team Draft) are modules in Tools/name-picker/; the page is still 2,732 lines, so not verified that the split is finished)*
 
 #### Major Features
 
@@ -9655,16 +9655,16 @@ quiet backbone that makes the other 45 tools feel like one product instead of
 - **Real roster records instead of name strings** (P2). Stable IDs, preferred
   name, period, photo, do-not-cold-call flag. This is the schema decision
   that unblocks the other 14 tools reading `np_rosters`, and it should be
-  designed *here* since this tool owns the key.
+  designed *here* since this tool owns the key. *(partly shipped: 007 reads stable ids from crh_students_v1, preferred names/details and StudentFlags (do-not-cold-call, absent) from Class Roster Hub (v305, v571); np_rosters itself is still name strings, not verified whether the schema decision was made)*
 - **Team Draft that produces a usable artifact.** The draft is fun but ends
   in a board; it should hand off to Group/Team Generator, print team sheets,
-  and optionally seed a bracket in the Tournament Generator (P7).
+  and optionally seed a bracket in the Tournament Generator (P7). *(partly shipped (v459): finished teams go to 002 (Send to Groups) and to 020 as a bracket; left: print team sheets, not verified)*
 - **Second-screen mirror** (P9). The picker on the projector, the roster and
   controls on the teacher's phone — the pattern Classroom Timer already
   proved with `webrtc-pair.js`.
 - **Sound and theme packs as data, not code.** Let a theme be a small JSON
   object so new ones can be added without touching the engine, and so a
-  teacher could build a unit-themed board (a "Rome" theme for the Rome unit).
+  teacher could build a unit-themed board (a "Rome" theme for the Rome unit). *(partly shipped (v460): theme packs as JSON (import/export/remove); sound packs not built (np-theme-packs.js has no sound fields))*
 
 #### Moonshot / North Star
 
@@ -9839,9 +9839,9 @@ before it does it — all with nothing ever leaving the machine.
   puts Message of the Day, Do Now / Agenda, Bell Schedule, Today, Timer, Seating and Roster on, in that order,
   with the rest off; the same button ("Restore my layout") puts the earlier layout back (memory only).
   "Open Class Screen" in the header opens 087 at `?period=<current period id>`, on the screen linked to it.
-- **Remote control from a phone** (P9). Start the timer, call the next
+- ~~**Remote control from a phone** (P9). Start the timer, call the next
   student, sign someone back in — while walking the room, with the projector
-  showing the result.
+  showing the result.~~ **Shipped** (shipped, original version not located; phone remote with timer start/pause, call next student, hall-pass sign-in, next period and start-of-day, on Remote.host with auto re-offer v827; see HISTORY.md)
 - **Done (AI-129, G13, v658) —** **Do Now / agenda strip.** The clock strip names the running Classroom
   Timer agenda segment and its time left ("Do Now · 04:10 left"), read-only from `ct_running_v1`, larger in
   projector mode, empty with no run.
@@ -9879,33 +9879,33 @@ a product rather than a directory of pages.
 
 #### Quick Wins
 
-- **Crop and straighten.** Photos of student work and whiteboards are always
+- ~~**Crop and straighten.** Photos of student work and whiteboards are always
   slightly rotated with desk visible around the edges; a simple crop would
-  improve nearly every output.
-- **Auto-enhance for whiteboard/document photos** — contrast boost and
+  improve nearly every output.~~ **Shipped** (v599, a Scan dialog with four corner handles finds the page and straightens it; see HISTORY.md)
+- ~~**Auto-enhance for whiteboard/document photos** — contrast boost and
   white-balance to make a phone photo of a page legible and ink-cheap. Purely
-  canvas math, no libraries.
+  canvas math, no libraries.~~ **Shipped** (a "Clean up photos of a board or a page" option with a before/after preview; version not located; see HISTORY.md)
 - **Remember the last session's settings per use case** rather than one global
   preference.
 
 #### Major Features
 
-- **Document scanner mode.** Edge detection, perspective correction, grayscale
+- ~~**Document scanner mode.** Edge detection, perspective correction, grayscale
   thresholding — turning a phone photo of a worksheet into a clean scan. This
   is achievable with canvas math alone and it is the single most-wanted
   capability in this category. It would make the tool the answer to "the
-  copier's scanner is broken again."
-- **OCR / searchable PDF.** A vendored Tesseract build is large, but a text
+  copier's scanner is broken again."~~ **Shipped** (v599-v600, edge detection, perspective flatten, Sauvola threshold, Scan all with a review strip; see HISTORY.md)
+- ~~**OCR / searchable PDF.** A vendored Tesseract build is large, but a text
   layer would make scanned handouts searchable and, more importantly, make
-  student work accessible to a screen reader.
-- **Reorder by thumbnail grid**, not a list — with 40 photos the list becomes
-  unusable.
+  student work accessible to a screen reader.~~ **Shipped** (v602, a "Make the PDF searchable (OCR)" box on the vendored Tesseract; see HISTORY.md)
+- ~~**Reorder by thumbnail grid**, not a list — with 40 photos the list becomes
+  unusable.~~ **Shipped** (v601, a List / Thumbnails toggle with drag and arrows; see HISTORY.md)
 - **PDF in, PDF out.** Merge existing PDFs, insert images into one, extract
   pages, rotate pages. Combined with `031-docx-merger.html` this would give the
-  site a complete local document-assembly story (P7).
-- **Print-shop presets**: two-sided, booklet imposition, saddle-stitch order,
+  site a complete local document-assembly story (P7). *(partly shipped: a PDF's pages come in as images (v598), with a page picker (v604), and rotate/reorder/delete work on them; left: pages are re-rasterised so this is not a true vector merge/extract, and 031's PDF export has no row (HISTORY.md:7097,7032))*
+- ~~**Print-shop presets**: two-sided, booklet imposition, saddle-stitch order,
   N-up with cut marks. Booklet imposition in particular is something teachers
-  need and no free local tool does well.
+  need and no free local tool does well.~~ **Shipped** (v248, booklet imposition, N-up, two-sided flip, cut marks and creep; see HISTORY.md)
 
 #### Moonshot / North Star
 
@@ -10015,9 +10015,9 @@ lesson is about — with an answer key, true to scale, on one sheet.
 - **Done —** **Lab rules sheet and "Spot the hazard"** (improvement list S26, AI-172, v701). "Add the lab
   rules document" adds twelve editable rules with `SafetySymbols` pictures that print above the signature
   lines; the projected scene has twelve planted hazards, each citing a rule, with its own two-page print.
-- **Parent contact list for the stragglers** — print the missing list with a
+- ~~**Parent contact list for the stragglers** — print the missing list with a
   place to record call/email attempts, which is what the follow-up actually
-  requires.
+  requires.~~ **Shipped** (the "Print parent-contact sheet" with two dated attempts per student; version not located; see HISTORY.md)
 
 #### Moonshot / North Star
 
@@ -10052,13 +10052,13 @@ end of the year.
 
 #### Quick Wins
 
-- **A sentence-frame layer** beneath the vocabulary layer: "I would like ___,
-  please" is more supportive than a word list.
+- ~~**A sentence-frame layer** beneath the vocabulary layer: "I would like ___,
+  please" is more supportive than a word list.~~ **Shipped** (a teacher-authored sentence frame per vocabulary card, printed on the handout; version not located; see HISTORY.md)
 - **Difficulty variants of one scenario** — a supported version with frames
   and a challenge version with only a goal, printed together for a
   differentiated class.
-- **Success criteria / self-assessment strip** on the handout, so students
-  know what a good attempt looks like.
+- ~~**Success criteria / self-assessment strip** on the handout, so students
+  know what a good attempt looks like.~~ **Shipped** (a Success criteria panel and a printed strip; version not located; see HISTORY.md)
 - **Undo on Delete custom scenario** (P11).
 
 #### Major Features
@@ -10068,9 +10068,9 @@ end of the year.
   partners, a printed page per student (`gvb-roleplay:speaking`, student data).
   Not built: a link to 003's rubric engine (the criteria are 014's own), notes
   per mark, a term-over-term view.
-- **Audio.** `039-vocab-conjugation-drill.html` already uses `speechSynthesis`
+- ~~**Audio.** `039-vocab-conjugation-drill.html` already uses `speechSynthesis`
   with a language selector; hearing the target-language prompts spoken would
-  serve pronunciation directly, and the code already exists one file away.
+  serve pronunciation directly, and the code already exists one file away.~~ **Shipped** (v486, a Speak button on `_shared/speak.js` in the class language; see HISTORY.md)
 - **Culture and context notes** per scenario — the register, the customs, what
   would be rude — which is what separates a language lesson from a phrasebook.
 - **Chain scenarios into a unit.** Ordering, paying, complaining, and
@@ -10078,7 +10078,7 @@ end of the year.
   complexity is more useful than a shuffle.
 - **Convergence with the other language tool** (P7).
   `039-vocab-conjugation-drill.html` holds vocabulary sets per language; this tool
-  holds vocabulary fills per class. They should share one vocabulary store.
+  holds vocabulary fills per class. They should share one vocabulary store. *(partly shipped: v461-v468, `WordList` is the shared store and 014 fills its empty cards from a saved list; left: its own per-class fills are still copied rather than read from the store)*
 
 #### Moonshot / North Star
 
@@ -10149,7 +10149,7 @@ notes rather than out of this list.
 - **Comparative timelines as a first-class teaching device.** Compare mode
   exists; framing it as "what was happening in China while this happened in
   Europe" — with a shipped set of reference timelines for major periods (the ten
-  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson.
+  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson. *(partly shipped: Compare mode and ten starter timelines (v764, v796); left: framing/lesson material beyond the starters (not verified))*
 - **Student-built timelines as an assignment** — a rubric to score them
   against (P7, `003-rubric-builder.html`) and a share format for submission.
 
@@ -10207,7 +10207,7 @@ work, and don't promote one without Devon saying so.
   arithmetic is simple. *(Shipped for the new Avery label presets only,
   where the physical size is actually known; not attempted for single-code
   mode — see the Round 4 update below.)*
-- **Confirm before clearing recents** (P11).
+- **Confirm before clearing recents** (P11). *(not verified: no "clear all" control found, only per-item remove)*
 
 #### Major Features
 
@@ -10216,11 +10216,11 @@ work, and don't promote one without Devon saying so.
   room, exit ticket, field trip, gallery walk, scavenger hunt, name picker.
   A single shared module (plus this tool as its front door) would cut
   duplication substantially and give every tool the logo overlay, error
-  correction guidance, and camera verification for free.
+  correction guidance, and camera verification for free. *(partly shipped: one vendored encoder and decoder plus `qr-draw.js`/`qr-scan.js` shared (dedupe landed 2026-08-11, v223 for QrDraw); left: whether every tool gets the logo overlay and error-correction guidance from one front door is not verified)*
 - **QR + link shortening for `state-link.js` payloads** (P3). The site's
   share-by-link mechanism produces long URLs that make dense, hard-to-scan
   codes. A shared "is this payload too big for a reliable code?" check
-  belongs here.
+  belongs here. *(partly shipped: v223, a payload-too-big refusal is shown on the page and a long handoff can fall back to a file; left: no link shortening (no server))*
 - **Done —** **Batch codes from a roster or a spreadsheet**
   (P2/P13) — one code per student, labelled with their name, printed as a grid.
   That's the pattern Gallery Walk and Scavenger Hunt each reimplement.
@@ -10228,12 +10228,12 @@ work, and don't promote one without Devon saying so.
   spreadsheet half: a CSV file or a paste, a header row skipped, quoted cells,
   either column order, a Check rows list naming each row that will not make a
   code, up to 400 codes.)*
-- **Scanner mode as a first-class feature.** `jsqr.js` is already vendored;
+- ~~**Scanner mode as a first-class feature.** `jsqr.js` is already vendored;
   a "scan a code and act on it" mode would let this tool serve the check-in
-  and collection-tracking flows other tools need (P7).
-- **Inventory/labelling mode.** Generate, print, and then scan codes for
+  and collection-tracking flows other tools need (P7).~~ **Shipped** (Pass 2 Round 1, 2026-08-10, a third mode "Scan a code" with camera and upload; version not located; see HISTORY.md)
+- ~~**Inventory/labelling mode.** Generate, print, and then scan codes for
   classroom equipment, textbooks, or lab kits with a local record of what's
-  checked out to whom.
+  checked out to whom.~~ **Shipped** (an Equipment check-out ledger, inventory list and printed inventory sheet (`qr-code-generator-inventory`); version not located; see HISTORY.md)
 
 #### Moonshot / North Star
 
@@ -10346,10 +10346,10 @@ library changes — `lib/jsqr.js` and `lib/qrcode.js` untouched):
 
 ### Where the next round should pick up
 
-- **Inventory/check-out tracking mode** is the natural next step now that
+- ~~**Inventory/check-out tracking mode** is the natural next step now that
   scanning is a first-class capability: pair it with a local
   checked-out/returned record (who has what, scanned in/out timestamps)
-  per the remaining Major Feature idea in this file.
+  per the remaining Major Feature idea in this file.~~ **Shipped** (Equipment check-out and inventory cards on scan mode; version not located; see HISTORY.md)
 - Real-camera testing (as opposed to the headless upload-path proof used
   here) on an actual phone/tablet camera against printed codes in varied
   lighting would be the strongest validation of the new camera-scan path
@@ -10377,14 +10377,14 @@ library changes — `lib/jsqr.js` and `lib/qrcode.js` untouched):
 
 #### Quick Wins
 
-- **Peer feedback slips.** The reaction counter hints at it; what a gallery
+- ~~**Peer feedback slips.** The reaction counter hints at it; what a gallery
   walk actually needs is a printable feedback slip per station — two stars and
-  a wish, a rubric row, a sticky-note prompt — that students fill in and leave.
-- **Station numbering and a walking order**, so 28 students don't all start at
-  station 1. Print a per-student route card.
-- **QR code + label + a blank comment area on one card**, rather than a grid of
-  bare codes — the card is the thing that gets taped next to the work.
-- **Short-link display** under each code so a student without a camera can
+  a wish, a rubric row, a sticky-note prompt — that students fill in and leave.~~ **Shipped** (slips in three styles; version not located; see HISTORY.md)
+- ~~**Station numbering and a walking order**, so 28 students don't all start at
+  station 1. Print a per-student route card.~~ **Shipped** (a walking order and printed route cards; version not located; see HISTORY.md)
+- ~~**QR code + label + a blank comment area on one card**, rather than a grid of
+  bare codes — the card is the thing that gets taped next to the work.~~ **Shipped** (v539, the Leave a blank comment area option; see HISTORY.md)
+- ~~**Short-link display** under each code so a student without a camera can
   type it.
   *(Done 2026-11-01, v539, AI-31, with the card's comment area: two options on the QR card, saved
   on the gallery (`showLink`, `commentArea`, both off for a gallery that predates them). "Print the
@@ -10393,8 +10393,8 @@ library changes — `lib/jsqr.js` and `lib/qrcode.js` untouched):
   heading and three ruled lines, sized with `min-height`, never clipped. The rest of this section's
   quick wins were already built: slips in three styles, the walking order and route cards, and
   confirm on Reset reactions, Reset timer and Delete gallery. Suite `test:gallery-card-options`,
-  port 8656, five mutants caught. Not on paper.)*
-- **Undo / confirm on "Reset all reaction counts"** and on Delete gallery (P11).
+  port 8656, five mutants caught. Not on paper.)*~~ **Shipped** (v539, Print the link under each code; see HISTORY.md)
+- ~~**Undo / confirm on "Reset all reaction counts"** and on Delete gallery (P11).~~ **Shipped** (confirm on Reset reaction counts, Reset timer and Delete gallery (v539 note); no undo; see HISTORY.md)
 
 #### Major Features
 
@@ -10459,24 +10459,24 @@ reclassified here.
 - **Done (hint penalties are built) — Hints with a time penalty** — the standard mechanic that keeps a stuck
   team moving.
 - **Location hint per station** ("outside the library") printed on the answer
-  key, so the teacher can find their own stations again.
+  key, so the teacher can find their own stations again. *(not verified: a per-station Note prints on the answer key; whether it serves as a location hint is unclear)*
 - **Timer visible on the projector** for the return-to-class moment.
-- **Undo on "Clear all progress"** (P11) — it wipes a live run.
+- ~~**Undo on "Clear all progress"** (P11) — it wipes a live run.~~ **Shipped** (an Undo clear button; version not located; see HISTORY.md)
 
 #### Major Features
 
 - **Merge or share an engine with the escape room builder** (P7). That tool
   has branching, per-station images, answer validation and a player page
   (`lock.html`); this tool has teams, timing, and a leaderboard. Each is
-  missing exactly what the other has, and they print the same station cards.
-- **Content from the toolkit** (P7). Pull questions from
+  missing exactly what the other has, and they print the same station cards. *(partly shipped: v378-v379 a shared `Stations` module, v391-v392 018 branching and 019 teams, timing and leaderboard; left: still two tools (open question))*
+- ~~**Content from the toolkit** (P7). Pull questions from
   `030-review-game-board.html`'s bank or vocabulary from the flashcard tool, so
-  building Friday's hunt isn't writing twelve new questions from scratch.
+  building Friday's hunt isn't writing twelve new questions from scratch.~~ **Shipped** (v435-v436, a Question bank card (`StationsBank.mount`); see HISTORY.md)
 - **Map of the hunt.** `046-blank-map-generator.html` can annotate a floor plan;
   a printed map with numbered station markers would make setup and cleanup far
   easier, and `035-schedule-visualizer.html` already holds a real building map.
-- **Post-hunt debrief.** Print each team's answers with the key beside them,
-  which is where the learning actually happens and currently doesn't exist.
+- ~~**Post-hunt debrief.** Print each team's answers with the key beside them,
+  which is where the learning actually happens and currently doesn't exist.~~ **Shipped** (v393-v394, Preview and Print Debrief, two pages per team; see HISTORY.md)
 
 #### Moonshot / North Star
 
@@ -10515,13 +10515,13 @@ printed debrief for every team at the end.
 - **Done (attempt limit and the near-miss message are built) — Attempt limits and feedback.** "Not quite — check your spelling" versus
   "wrong" changes the experience considerably; so does a lockout after N
   wrong answers.
-- **Answer matching that forgives.** Case, whitespace, and punctuation
-  tolerance, plus optional numeric-answer matching with a tolerance.
+- ~~**Answer matching that forgives.** Case, whitespace, and punctuation
+  tolerance, plus optional numeric-answer matching with a tolerance.~~ **Shipped** (case, spaces, punctuation and accents ignored, and a numeric tolerance; version not located; see HISTORY.md)
 - **Held (student-facing, Devon 2026-10-05; the shape is in Path 18 P2) — Non-QR fallback.** A printed short code students type into `lock.html` on
   a shared device — QR requires every student to have a camera, which is not
   a safe assumption.
-- **Station numbering that survives reordering**, so a reprint doesn't
-  invalidate the codes already taped to the wall.
+- ~~**Station numbering that survives reordering**, so a reprint doesn't
+  invalidate the codes already taped to the wall.~~ **Shipped** (v378-v379, station ids on disk; see HISTORY.md)
 
 #### Major Features
 
@@ -10536,10 +10536,10 @@ printed debrief for every team at the end.
   building on it — different paths for different answers, optional side
   stations, a required set in any order — would make genuinely different runs
   for different groups. *(Real scope, not attempted this round.)*
-- **Content from elsewhere** (P7). Pull questions from
+- ~~**Content from elsewhere** (P7). Pull questions from
   `030-review-game-board.html`'s bank or vocabulary from
   `040-vocab-flashcard-generator.html` so building a room for Friday doesn't mean
-  writing eight new questions.
+  writing eight new questions.~~ **Shipped** (v435-v436, Question bank card for 019 and 018; see HISTORY.md)
 
 #### Moonshot / North Star
 
@@ -10623,15 +10623,15 @@ classroom device) over deepening student-device use.
   on questions drawn from `030-review-game-board.html`'s question bank, with the
   bracket advancing on answers rather than clicks. The "Questions from" menu
   lists 030's named question sets beside the bank and the built-in sets.
-- **Live projected standings.** A read-only display view of the bracket
+- ~~**Live projected standings.** A read-only display view of the bracket
   driven from the teacher's machine, optionally on a second screen, with the
   current match called out and the scoreboard large enough to read from the
-  back of the room (P9 — second display, not student devices).
+  back of the room (P9 — second display, not student devices).~~ **Shipped** (v357, an Open display window read-only second display (plus Present mode); see HISTORY.md)
 - **Bracket history and repeat matchups.** Across a unit, avoid pairing the
   same two teams twice — the same "recency memory" idea that
   `022-lab-group-role-randomizer.html` and `002-group-team-generator.html` already
   implement for pairs and roles.
-- **Printable score sheets** per match for students to fill in and hand back.
+- **Printable score sheets** per match for students to fill in and hand back. *(partly shipped: Print match sheets exist for the academic tournament mode; left: sheets for ordinary brackets (not verified))*
 
 #### Moonshot / North Star
 
@@ -10690,7 +10690,7 @@ work, and don't promote one without Devon saying so.
   field and draws as it did. Suite `test:pe-uneven` (port 8657; five mutants caught). Not done: the remote
   window's tiles do not show who sits out, and 069 and 017 do not have either option.
 - **Print a wall-sized station card**, one per page, with the activity
-  instructions and a diagram space.
+  instructions and a diagram space. *(partly shipped: a "Print station cards" button prints one card per page with station name, activity and equipment; left: a diagram space on the card, not found in the code, not verified)*
 
 #### Major Features
 
@@ -10750,8 +10750,8 @@ because the gym wifi does not work.
   Engineering design; `Tools/lab-group-role-randomizer/lgrr-presets.js`) and **Today's lab** on the
   stage: bigger cards, a "Cleared for lab: N of M" count while the safety gate is on, Right/Left pages
   when the groups do not fit, and Names only.
-- **Group size that matches the equipment.** "I have 7 microscopes" is the
-  real constraint, not "make groups of 4".
+- ~~**Group size that matches the equipment.** "I have 7 microscopes" is the
+  real constraint, not "make groups of 4".~~ **Shipped** (shipped, version not located: an "Equipment on hand" split mode sizes the group count from the limiting equipment, plus "Use this equipment as the stations"; see HISTORY.md)
 - **Names on the tent in a size readable from the front of the room.**
 
 #### Major Features
@@ -10891,8 +10891,8 @@ work, and don't promote one without Devon saying so.
   `_shared/math-notation.js` lands.
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
-- **Save a whole session as a printable record** — the board, the strategies,
-  and who contributed — which the export partly does but not as a handout.
+- ~~**Save a whole session as a printable record** — the board, the strategies,
+  and who contributed — which the export partly does but not as a handout.~~ **Shipped** (shipped, version not located: a printed session record with a "Put the answers on the printed record" option; see HISTORY.md)
 
 #### Major Features
 
@@ -11159,7 +11159,7 @@ No Quick Wins remain open.
   Packet Builder as a separate tool; it is this tool with several sources and
   a shared set of guiding questions plus a synthesis prompt. Building it here
   is far less work than building it separately, and this tool's framework
-  machinery is exactly what it needs.
+  machinery is exactly what it needs. *(partly shipped: a two-source corroboration mode with a comparison block, and 056 exists as the separate packet builder; left: an N-source DBQ mode here with shared guiding questions and a synthesis prompt, not verified)*
 - **Done — SS demo round 2, session `kx9rtm`.** ~~A source library.~~ Teacher-built collections of frequently-used
   sources, tagged by unit / topic / era, so building a worksheet starts from a
   source rather than a blank paste. Still open from the original idea: a
@@ -11233,7 +11233,7 @@ work, and don't promote one without Devon saying so.
   in Rubric Builder's JSON shape — with a "paste the result here" box that
   hands it straight to that tool (P7). This would make the AI a content
   supplier for the whole site without any of the tools themselves needing an
-  API key or a network call.
+  API key or a network call. *(partly shipped: output-shape fields and a prompt history keeping pasted AI replies; left: paste-back handoff to 030/040/Rubric Builder, per the library bullet below)*
 - **A prompt library organized by teaching task — shipped (v501, AI-31).** A
   "Prompt library" panel: five task groups, thirteen entries (the page's eight
   examples filed by task, plus feedback comment bank, reading-level rewrite,
@@ -11247,7 +11247,7 @@ work, and don't promote one without Devon saying so.
   made visible.
 - **Templates with variables.** `{{subject}}`, `{{grade}}`, `{{unit}}` filled
   from saved defaults, so a teacher's standing context (7th grade, social
-  studies, this district) is never retyped.
+  studies, this district) is never retyped. *(partly shipped: {{placeholder}} blanks with a Placeholders panel; left: filling them from saved standing defaults such as grade/subject, not verified)*
 
 #### Moonshot / North Star
 
@@ -11306,16 +11306,16 @@ browser.
   quiz-bowl with buzzers, a "spin the wheel" random question, a scavenger hunt
   or escape room (both of those tools need questions and have none), and a
   printed practice quiz with an answer key. Building the bank once and playing
-  it six ways is the single highest-leverage change available here.
+  it six ways is the single highest-leverage change available here. *(mostly shipped: printed practice quiz and study guide and every-team (v281), final wager round and quiz-bowl (v284), spin the wheel (v286), academic bracket in 020 (v278), station cards for 018/019 from the bank (v435); left: scavenger hunt/escape room and flashcards output beyond those, not verified)*
 - **Done — 2026-08-13. A real question bank, separate from a board.** Tagged
   by unit, standard, and difficulty; filterable; reusable across boards and
   across years via "pull into board" (a copy, not a live reference). *(Scoped
   to this tool's own boards — the site-wide "one bank, six formats" version
   below is still open; see the 2026-08-13 Status entry's scope note.)*
-- **Every-team-answers mode.** Instead of first-hand-up, every team writes an
+- ~~**Every-team-answers mode.** Instead of first-hand-up, every team writes an
   answer on a whiteboard and the teacher taps which teams got it — awarding
   points to all of them at once. Keeps the quiet teams playing, and it's a
-  scoring-UI change rather than a device problem.
+  scoring-UI change rather than a device problem.~~ **Shipped** (v281, every-team-answers mode with opt-in `everyTeam` and `marks`; see HISTORY.md)
 - **Done (Path 12 P3, quiz-bowl) — Teacher-side buzz order.** Quiz-bowl's toss-up takes the buzzes in the
   order the teacher presses them.
 - **Done (AI-143, v675) — Difficulty-aware point values, and a wrong answer passing to the next team.** Pulling
@@ -11376,7 +11376,7 @@ work, and don't promote one without Devon saying so.
 - **Per-document options**, not global: page break after *this* one, heading
   for *this* one, skip the first page of *this* one. *(Heading text is now
   per-document — see below. Page-break-after-this-one and skip-first-page
-  are still global/unbuilt.)*
+  are still global/unbuilt.)* *(partly shipped: per-document New page (before this file) and Heading selects shipped; skip-first-page-of-this-one not built; version not located)*
 
 #### Major Features
 
@@ -11398,7 +11398,7 @@ work, and don't promote one without Devon saying so.
 - **Packet builder for the toolkit** (P7). The site generates a lot of
   printable documents — rubric, permission slip, sub plan, worksheet, answer
   key. A tool that assembles those into one ordered packet with a cover page
-  and a table of contents is more valuable than a generic merger.
+  and a table of contents is more valuable than a generic merger. *(partly shipped: Packet Builder 090 shipped v437-v439 (ordered toolkit sections, presets, print); a cover page and table of contents are in 031 (v502) but not verified in 090)*
 - **Cover page generator — shipped (v502, AI-31)** with title, class, teacher and date,
   in front of the contents page. Not built: a logo (the repo takes none), a cover from the packet builder (P7).
 
@@ -11454,29 +11454,29 @@ written.
 
 #### Major Features
 
-- **Pacing layer, properly.** *(Partially done 2026-08-13 — see Status: named
+- ~~**Pacing layer, properly.** *(Partially done 2026-08-13 — see Status: named
   units with explicit start/end dates, a computed instructional-day count,
   a calendar band, and a printable pacing table all exist now.)* Still
   open: a unit defined by a *target* instructional-day count rather than an
   explicit end date, auto-flowing its end around holidays/half days/testing
   windows as they change, and a "you're three days behind" comparison
   against where a unit should be by today. A pacing calendar that
-  *recomputes* when you lose a day to a snow day is worth a great deal.
+  *recomputes* when you lose a day to a snow day is worth a great deal.~~ **Shipped** (v309-v311, unit lengths in class days that flow around closures, and the 'behind' comparison with Make this the plan; see HISTORY.md Path 9 P2)
 - **Grading-period awareness everywhere.** If the calendar knows quarter
   boundaries, Final Grade Checker knows what "the remaining quarter" means,
   Grade Distribution knows which window it's summarizing, and Sub Plan Builder
-  knows whether tomorrow is a grading deadline (P7).
-- **Import a district calendar.** Paste an .ics, or paste the table off the
+  knows whether tomorrow is a grading deadline (P7). *(partly shipped: school-year spine read by 004/010 (v314), 001/036 (v315), 044/045 (v316; grading-deadline line); 036 marks the quarter; left: 037 does not read it (no SchoolDay in 037))*
+- ~~**Import a district calendar.** Paste an .ics, or paste the table off the
   district PDF/webpage and parse it. The 2026–27 CCPS preset is great and also
-  a maintenance burden that expires; a parser outlives it.
+  a maintenance burden that expires; a parser outlives it.~~ **Shipped** (v317 .ics import, v318 pasted-date-table import; see HISTORY.md Path 9 P4)
 - **Multi-calendar overlay.** School calendar + your own PD/appointments +
   the athletics schedule, toggled on and off, printed together.
-- **Bell schedules per day type.** Half day, assembly schedule, testing
+- ~~**Bell schedules per day type.** Half day, assembly schedule, testing
   schedule — this is the missing piece that would let Classroom Timer answer
-  "how long is 3rd period today?" (P7).
-- **Print quality for the wall.** A one-page year wall calendar with a legend,
+  "how long is 3rd period today?" (P7).~~ **Shipped** (v307 bell schedules per day type in 032 with _shared/school-day.js, v308 035 reads them, v314 004 reads them; see HISTORY.md Path 9 P1/P3)
+- ~~**Print quality for the wall.** A one-page year wall calendar with a legend,
   sized for a letter or ledger sheet, is a thing every teacher tapes above
-  their desk.
+  their desk.~~ **Shipped** (v317 'Wall calendar (one page)' print choice; see HISTORY.md Path 9 P4)
 
 #### Moonshot / North Star
 
@@ -11596,7 +11596,7 @@ work, and don't promote one without Devon saying so.
   file holds classes, never students, so there is no lookup by a student's name.)*
 - **Add to phone home screen / offline** — the site has a service worker, so
   a teacher's own schedule should be reliably available with no signal in a
-  hallway.
+  hallway. *(partly shipped: 034 links manifest and sw-register and is in sw.js's precache; install-prompt flow not verified; version not located)*
 - **Partly done.** **Print a wallet-sized or door-sized version** — the two physical formats
   that actually get used. *(Shipped door-sized only — see Status.)*
 
@@ -11605,7 +11605,7 @@ work, and don't promote one without Devon saying so.
 - **Coverage finder.** "Mr. X is out 3rd period — who is free and qualified?"
   Combines the free-period computation with department information the
   publisher already has (`brSyncDeptFromSettings`). This is a daily
-  administrative problem with no tool.
+  administrative problem with no tool. *(partly shipped: printed sub page lists coverage candidates (teachers free per class) and Who's Free Now shipped; no 'out period X, who is free and qualified' search; version not located)*
 - **Room finder.** "I need an empty room with a projector 5th period" — the
   building map plus the schedule already contains the answer.
 - **Duty and meeting overlays.** Common planning is already shown; adding
@@ -11655,13 +11655,13 @@ signal, and that loudly tells you when it's out of date.
 
 #### Quick Wins
 
-- **Split the file.** 19,400 lines in one HTML file is the main thing standing
+- ~~**Split the file.** 19,400 lines in one HTML file is the main thing standing
   between this tool and further progress; every other item on this list is
   cheaper after the editor, the schedule model, the pathfinder, the congestion
   engine, the playback renderer, and the publisher are separate modules under
   `Tools/schedule-visualizer/`. The support folder already exists and holds
   only two vendored libraries and, since Pass 2 Round 3, `sv-handoff.js` and
-  `sv-recovery.js` — the module split has a foothold to grow from.
+  `sv-recovery.js` — the module split has a foothold to grow from.~~ **Shipped** (v320-v324 Path 11 P2 moved the stylesheet, model, graph, routes, congestion, playback, publisher and editor out into Tools/schedule-visualizer/sv-*.js; the page is now 4,502 lines; see HISTORY.md)
 - **A shipped example project** (P15) — this tool has an onboarding flow and
   still starts from nothing, which is a steep first five minutes.
 - **Print the floor plan itself** at a usable size — a labelled building map
@@ -11674,16 +11674,16 @@ signal, and that loudly tells you when it's out of date.
   assignments that reduce travel time and congestion, flagging a teacher with
   three rooms in three consecutive periods, or auto-placing sections against
   constraints. This moves the tool from "shows you the schedule" to "helps you
-  build the schedule", which is a fundamentally more valuable thing.
-- **Congestion as an argument, not just a picture.** The congestion model
+  build the schedule", which is a fundamentally more valuable thing. *(partly shipped: v329 schedule checks, v331 suggestions with Fix... and Try in What-If shipped; left: auto-placing sections, teacher-day increment 2 (waits on Devon))*
+- ~~**Congestion as an argument, not just a picture.** The congestion model
   produces exactly the evidence an administrator needs for "we should stagger
   release" or "this stairwell needs one-way traffic". A printable report —
   the top ten pinch points, the worst transitions, what the what-if scenario
-  saves — turns a visualization into a proposal.
-- **Accessibility routing.** Wheelchair-accessible paths, elevator use, and
+  saves — turns a visualization into a proposal.~~ **Shipped** (v330 printed congestion report (top cells, transitions, scenario delta) via congestionReport in sv-congestion.js; see HISTORY.md Path 11 P5)
+- ~~**Accessibility routing.** Wheelchair-accessible paths, elevator use, and
   travel-time estimates for a student with a mobility accommodation. The
   multi-floor graph already exists; this is a weighting problem, and it's a
-  real legal and human need that nobody has a tool for.
+  real legal and human need that nobody has a tool for.~~ **Shipped** (v325 step-free routes and report, v326 route sheets and elevator wait; see HISTORY.md Path 11 P3)
 - **Emergency planning.** Evacuation routes per room, assembly points,
   lockdown maps, and printed per-room posters — computed from the same graph.
   This is the highest-stakes use of the model already built.
@@ -11691,15 +11691,15 @@ signal, and that loudly tells you when it's out of date.
   exterior exits with named assembly points, and printed per-room door
   cards (single active floor, batched into one PDF) all now exist; see
   Status above. Lockdown maps, multi-floor batch printing, and
-  accessibility-aware evacuation routing (see the item above) remain open.
+  accessibility-aware evacuation routing (see the item above) remain open. *(partly shipped: v327 evacuation cards (every floor), v328 lockdown maps and door signs, step-free way out on cards; left: nothing verified outstanding)*
 - **Publish more than the browser.** The publisher is excellent; publishing
   per-teacher one-page PDFs, a printed building map pack, or a room-by-room
-  door sign set would extend it cheaply (P7).
+  door sign set would extend it cheaply (P7). *(partly shipped: v328 door signs and v327 evacuation card sets print from 035; left: per-teacher one-page PDFs and a building map pack (not verified))*
 - **Multi-year and multi-scenario comparison** — this year versus next year's
-  proposed schedule, side by side, with the congestion delta.
-- **Bell schedule as a shared asset** (P7). This tool already models bell days;
+  proposed schedule, side by side, with the congestion delta. *(partly shipped: v330 comparison loader (compareProject) shipped; side-by-side year comparison with congestion delta not verified)*
+- ~~**Bell schedule as a shared asset** (P7). This tool already models bell days;
   `school-calendar-visualizer.html`, `004-Classroom Timer.html`, and
-  `010-command-center-dashboard.html` all want that data and none can reach it.
+  `010-command-center-dashboard.html` all want that data and none can reach it.~~ **Shipped** (v307-v308 035 reads 032's bell schedules through _shared/school-day.js; v314 004 and 010 read the spine; see HISTORY.md Path 9)
 
 #### Moonshot / North Star
 
@@ -11772,9 +11772,9 @@ laptop by QR code across a desk.
   key only when "Remember" is ticked. *This tool grades four quarters, not categories of
   assignments, so "category" is the four quarters; a category/assessment gradebook would be a
   different model and was not built. The before/after is a table and letter counts, not a chart (Path 16 P4, after P1).*
-- **Skipped — deferred.** **Grade-window awareness** (P7). If `032-School Calendar Visualizer.html`
+- ~~**Skipped — deferred.** **Grade-window awareness** (P7). If `032-School Calendar Visualizer.html`
   knows when the quarter ends, "remaining quarter" stops being a manual input.
-  *(Not attempted this round.)*
+  *(Not attempted this round.)*~~ **Shipped** (v315 036 reads the school calendar and marks the quarter on load; see HISTORY.md Path 9 P3)
 - **Skipped — deferred.** **Hand off to Grade Distribution Visualizer** (P7). These two tools consume
   the same paste and compute overlapping statistics; one should call the
   other rather than both parsing independently. *(Not attempted this round —
@@ -11825,16 +11825,16 @@ anywhere unless the teacher explicitly asks for it.
 - **Skipped — deferred.** **Trend across a quarter.** Several assignments over time, as a small
   multiple or a box plot per assignment — which is the shape a department or
   PLC conversation takes. *(Not attempted this round.)*
-- **Skipped — deferred.** **Item analysis.** Given per-question scores rather than totals: which
+- ~~**Skipped — deferred.** **Item analysis.** Given per-question scores rather than totals: which
   questions did the class miss most, and which distractors pulled. This is the
   single most valuable thing a teacher can learn from a test and there is no
-  free local tool that does it. *(Not attempted this round.)*
-- **Skipped — deferred.** **Share the charting engine** (P7). `038-data-chart-builder.html` already draws
+  free local tool that does it. *(Not attempted this round.)*~~ **Shipped** (v411-v415 per-question item analysis, GradeItems; see HISTORY.md AI-24 Path 16 P3)
+- ~~**Skipped — deferred.** **Share the charting engine** (P7). `038-data-chart-builder.html` already draws
   bar/line/pie/scatter/box and computes quartiles; this tool draws histograms
   and stacked bars. One of them should own charting. *(Not attempted this
   round — Data Chart Builder got its own independent round of improvements
   in parallel, including its own grayscale-mode work; no shared engine was
-  built. See that tool's improvement file.)*
+  built. See that tool's improvement file.)*~~ **Shipped** (v402-v403 _shared/chart-svg.js, adopted by 037 and 038; see HISTORY.md AI-24 Path 16 P1)
 - **Skipped — deferred.** **Direct handoff from Final Grade Checker** (P7) — same paste, same parsing,
   currently done twice. *(Not attempted this round — Final Grade Checker
   also got its own independent round in parallel; see that tool's file.)*
@@ -11883,7 +11883,7 @@ list — locally, privately, with no gradebook integration required.
   list.)*
 - **Skipped — deferred.** **Bigger/print layout preset.** Charts get projected; a projector preset
   (thick lines, large type) and a print preset would both get used. *(Not
-  part of this round's scoped list.)*
+  part of this round's scoped list.)* *(partly shipped: fullscreen stage for projecting shipped (v655, G06); thick-line large-type preset not verified)*
 
 #### Major Features
 
@@ -11904,7 +11904,7 @@ list — locally, privately, with no gradebook integration required.
 - **Skipped — deferred.** **Two-variable analysis.** Scatter with trendline exists; correlation
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
-  attempted this round.)*
+  attempted this round.)* *(partly shipped: v420 five least-squares fits with R-squared shipped (dcb-fit.js); left: correlation coefficient, residuals and linearity prompts (not verified))*
 - **Partly done (AI-207, S22, v745).** **Templates by subject.** The lab template is done: two lab
   tables (Ramp, Dissolving; invented) load through sample bars into the lab-data mode (trials →
   each condition's mean, error bars of 1 SD or half the range, a summary table, a one-at-a-time
@@ -11979,7 +11979,7 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Partially done — lightweight bridge shipped, full hub deferred.**
+- ~~**Partially done — lightweight bridge shipped, full hub deferred.**
   **Shared vocabulary store** (P7). This tool,
   `040-vocab-flashcard-generator.html`, and `014-roleplay-scenario-generator.html`
   each hold vocabulary in their own format. One entered word list should
@@ -11992,22 +11992,22 @@ work, and don't promote one without Devon saying so.
   shared library, no format negotiation, just one tool reading the other's
   own localStorage keys and converting on the way in. See Open Questions
   below for the exact shape and what's still not bridged — that's where a
-  future round building the real hub should pick up.)*
+  future round building the real hub should pick up.)*~~ **Shipped** (v461-v468 Path 19 P1/P2 _shared/word-list.js hub with six adopters (040, 039, 027, 051, 052, 014); the pairwise bridge was deleted in v464; see HISTORY.md)
 - **Spaced-repetition scheduling for printed drills.** The tool tracks which
   items the class has seen and when, and weights each new printed drill
   toward the words that are due for review — the retrieval-practice benefit,
-  delivered on paper by the teacher.
-- **Conjugation pattern engine.** Given a verb and its type, generate the
+  delivered on paper by the teacher. *(partly shipped: v477 040 has a review schedule for printed drills (vfg-study.js); 039 itself keeps no schedule)*
+- ~~**Conjugation pattern engine.** Given a verb and its type, generate the
   regular conjugation automatically and let the teacher correct the
   irregulars — rather than typing every form of every verb. For Spanish and
-  French the regular patterns are entirely mechanical.
+  French the regular patterns are entirely mechanical.~~ **Shipped** (v469-v473 _shared/conjugate.js with Spanish and French, 039 fills from pattern, v476 German/Italian/Latin; see HISTORY.md Path 19 P3)
 - **Audio for every item** (already possible via `speechSynthesis`) plus a
   listening quiz — hear the word, write it — which no other free tool offers
-  offline.
+  offline. *(partly shipped: v478 _shared/speak.js, Hear it/Say it and 039 listen buttons shipped; the hear-it-write-it listening quiz not found)*
 - **Grammar reference sheets.** The conjugation tables are already a reference
   sheet; formalizing that output (and connecting it to
   `041-formula-sheet-builder.html`'s layout engine, P7) would give language
-  classes the equivalent of a math formula sheet.
+  classes the equivalent of a math formula sheet. *(partly shipped: v469+ conjugation engine's per-language check sheet (Tools/conjugate/print-corpus.mjs) and 079 posters exist; the 041 formula-sheet layout link not verified)*
 - **Progress tracking per student**, for the teacher — which words the class
   consistently misses, printable as a reteach list.
 
@@ -12092,7 +12092,7 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Partially done — lightweight bridge shipped, full hub deferred.**
+- ~~**Partially done — lightweight bridge shipped, full hub deferred.**
   **Shared vocabulary store** (P7). This tool,
   `039-vocab-conjugation-drill.html`, `014-roleplay-scenario-generator.html`, and
   `027-novel-study-circles-manager.html` (which accumulates a vocabulary log) all
@@ -12109,21 +12109,21 @@ work, and don't promote one without Devon saying so.
   *(Since v271 a list's cards also go to and come from the site's question bank,
   `_shared/question-bank.js`: the Question bank card on this page. Path 12 P2,
   increment 2, has it. That is one list feeding 030's boards, not the shared
-  vocabulary store this bullet asks for.)*
+  vocabulary store this bullet asks for.)*~~ **Shipped** (v461-v468 shared word-list hub (WordList) replaced the pairwise bridge; vfg-conjdrill-link.js deleted v464; see HISTORY.md)
 - ~~**Projected whole-class review mode.**~~ — **done 2026-12-05 (v683, AI-156, improvement list E04).**
   The Class review tab: one word large on the projector (stage.js fullscreen), Show, Got it /
   Missed it, a reteach list at the end that can be reviewed again, printed or made a new list.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
   `vfg-starters.js` (all of E03 is in since v751, AI-214; the pack is still not built).
-- **Partially done — 2026-08-13.** **More printable formats from the same
+- ~~**Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word
   **(not attempted — the backlog row that scoped this round named only the
-  four that shipped)**.
-- **Word wall as a system**, not a print job — cards sized and coloured by
+  four that shipped)**.~~ **Shipped** (v477 Frayer page, plus word search, crossword, matching, bingo (2026-08-13); see HISTORY.md Path 19 P4)
+- ~~**Word wall as a system**, not a print job — cards sized and coloured by
   unit, with a printable index of which words are up, and an easy way to
-  retire a unit's words and add the next.
+  retire a unit's words and add the next.~~ **Shipped** (v477 word wall as a system: units, an index and retire a unit's words (vfg-study.js); see HISTORY.md)
 - ~~**Text-to-speech on the study mode** (P7 — the conjugation drill already
   has it).~~ **Shipped** (v478, Path 19 P5: `_shared/speak.js`, "Hear it" on the self-quiz; see HISTORY.md).
 
@@ -12156,11 +12156,11 @@ work, and don't promote one without Devon saying so.
   `006-class-roster-hub.html` owns rosters? The hub pattern is probably right.
 ### Where the next round should pick up (after the share round)
 
-- **Image on a card** is still the oldest deferred Quick Win, and it now has a
+- ~~**Image on a card** is still the oldest deferred Quick Win, and it now has a
   second consequence: a base64 image would blow past what a `?deck=` URL can
   carry, let alone a QR. Whoever builds it should decide up front whether
   images travel in a share link at all (probably not — share the words, note
-  that pictures stay behind) rather than discovering it after the fact.
+  that pictures stay behind) rather than discovering it after the fact.~~ **Shipped** (v544 one picture per word, in gvb-media, kept out of share links; see HISTORY.md AI-31)
 - ~~**More printable formats from the same list** (word search, crossword,
   bingo, matching quiz, Frayer page) is the biggest remaining Major Feature
   and is still untouched.~~ **Done, 2026-08-13, except the Frayer page** —
@@ -12344,8 +12344,8 @@ enough that the result doesn't look like a form.
 
 #### Quick Wins
 
-- **Skipped — deferred.** **A second language version** of the same slip, printed together — the
-  single most-requested thing about permission slips in most districts.
+- ~~**Skipped — deferred.** **A second language version** of the same slip, printed together — the
+  single most-requested thing about permission slips in most districts.~~ **Shipped** (shipped, version not located; see HISTORY.md)
 - **Skipped — deliberately.** **Medical/allergy line** pulled from nothing sensitive by default, but with
   a clearly-marked optional field, since it's the thing that has to be on the
   trip day printout. *(The doc calls this out as needing an explicit
@@ -12354,7 +12354,7 @@ enough that the result doesn't look like a form.
 
 #### Major Features
 
-- **Skipped — deferred.** **The whole trip packet, not just the slip.** A trip needs: the permission
+- ~~**Skipped — deferred.** **The whole trip packet, not just the slip.** A trip needs: the permission
   slip, a parent information letter, the roster grouped by chaperone, an
   emergency contact sheet, a headcount checklist for the bus, name tags, and a
   schedule for the day. Every one of those is printable from the same data.
@@ -12362,7 +12362,7 @@ enough that the result doesn't look like a form.
   chaperone-grouped roster and the missing list are now printable — two of
   the several pieces this item describes. The parent letter, emergency
   sheet, headcount checklist, name tags, and day schedule are still
-  unbuilt.)* *(Built since: the headcount checklist, v548, and the parent letter, emergency sheet, name tags and day schedule, v551: see the two lines below.)*
+  unbuilt.)* *(Built since: the headcount checklist, v548, and the parent letter, emergency sheet, name tags and day schedule, v551: see the two lines below.)*~~ **Shipped** (v548 headcount checklist, v551 parent letter, emergency sheet, name tags, day schedule; see HISTORY.md)
 - **Partly done — 2026-11-01 (AI-31, v551, rank 143). The rest of the trip packet.** A "Trip packet" card: Preview and Print for a
   **parent letter** (one page, built from the trip's details; every empty field's line is left out), an **emergency contact sheet**
   (the trip leader and each chaperone with phone and group size, four write-in lines for the school office, venue, bus and nearest
@@ -12438,12 +12438,12 @@ thing forward to next year's dates in two clicks.
   (plain text and Word), built from the Packet Builder's own seating and class-rosters providers (class names only; no
   student); a seating chart drawn from a saved class carries that class's name in its heading and its plain-text line.
   045 picking the section is built (v549, rank 144): the seating select used to put itself back to the chart 005 had open on every re-render, so a second period could be looked at and never printed; the pick and the every-section box now stay, print and are saved as `seatingSection` / `seatingAll` in the Sub Binder's own ticked-sections object (no new key). Left: the plan saying which one. 044 reads no key of 005, 006 or 045.
-- **Skipped — deferred.** **Print-first parity.** The .docx and the printed PDF should be the same
+- ~~**Skipped — deferred.** **Print-first parity.** The .docx and the printed PDF should be the same
   document; today they're two rendering paths that can drift. *(Still two
   independently-coded renderers — `buildPlainTextForDay` for quick-copy/print,
   `buildDayParas` for the .docx — that were extended in parallel this round
   and produce equivalent content, but there's no single shared model backing
-  both yet.)*
+  both yet.)*~~ **Shipped** (v445, dayModel() feeds renderDayText and renderDayDocx; see HISTORY.md)
 
 #### Major Features
 
@@ -12461,14 +12461,14 @@ thing forward to next year's dates in two clicks.
   routines, the plan can be 70% drafted before you type anything. *(This
   round built the handoff in the other direction instead — Sub Binder
   Generator now pulls this tool's saved plan by date — but this tool itself
-  still doesn't read the calendar or any routine bank to pre-fill anything.)*~~ **Shipped** (the calendar in v316, the do-now in v444, the seating chart in v443, "Pull the lesson from the week plan" in v721 (`#weekPullBtn`); see HISTORY.md).
+  still doesn't read the calendar or any routine bank to pre-fill anything.)*~~ **Shipped** (the calendar in v316, the do-now in v444, the seating chart in v443, "Pull the lesson from the week plan" in v725 (`#weekPullBtn`; built as v721, moved above); see HISTORY.md).
 - **Skipped — deferred.** **Sub feedback loop.** Generate the plan *and* a one-page feedback slip the
   sub fills in — already on this backlog as its own tool, but it belongs
-  in the same document.
-- **Skipped — deferred.** **Shareable link / QR of the plan** (P3) so a plan can reach a colleague or
-  the office without email.
+  in the same document. *(partly shipped: the feedback slip is a Packet Builder provider, `sub-feedback`, v441, and 044 keeps "what the sub said" notes, v446; left: the slip is not generated from 044 itself)*
+- ~~**Skipped — deferred.** **Shareable link / QR of the plan** (P3) so a plan can reach a colleague or
+  the office without email.~~ **Shipped** (shipped, version not located; the P3 share sheet was already on 044 by v446; see HISTORY.md)
 - **Skipped — deferred.** **Standing-details versioning** (P8) so a mid-year room change doesn't
-  silently invalidate a plan generated in September.
+  silently invalidate a plan generated in September. *(partly shipped: a `savedOn` date stamp on the standing details, printed under the sub plan and emergency page by 090, v442; left: real versioning of the details)*
 
 #### Moonshot / North Star
 
@@ -12518,7 +12518,7 @@ this tool should be its front door.
   open-house packet, a new-student welcome packet, or a field trip packet.
   *(This round's section-config array (`SECTION_ORDER`/`SECTION_EVAL`, one
   eval+render pair per source) is a step toward this shape, but it's still
-  hard-coded to the eight sub-binder-specific sources, not a generic engine.)*
+  hard-coded to the eight sub-binder-specific sources, not a generic engine.)* *(partly shipped: 090 Packet Builder is the general assembler, a section-provider registry with presets, v437-v440; 045 itself stays the sub binder)*
 - **Skipped — deferred.** **A documented handoff interface** (P8). Right now this tool reads other
   tools' raw storage keys, which is fast and brittle — any schema change
   elsewhere breaks this silently. A small shared read API ("give me your
@@ -12527,7 +12527,7 @@ this tool should be its front door.
   pressure — added three more direct key reads instead of building the
   interface first. See Open Questions: the brittleness this bullet warns
   about is measurably larger now (six tools' raw storage read directly,
-  up from three) than when this file was first written.)*
+  up from three) than when this file was first written.)* *(partly shipped: sections.js/providers.js give a documented provider interface and 045 reads other tools through `PacketSections.load`, v437-v439; whether 045 still reads any raw key directly is not verified)*
 - **Done (rank 80, 2026-11-01).** **Emergency sub plan.** Built in 090 as the Emergency binder preset (Path 10 P3, v442; `?preset=emergency`, `_shared/binder-stale.js`), not here. Original text: a permanently-maintained generic packet that works
   on any day, printed once and left in a drawer — the single most valuable
   version of this tool, and mostly a template plus a reminder to refresh it.
@@ -12536,7 +12536,7 @@ this tool should be its front door.
   this packet).~~ **Shipped** (v441, Path 10 P2: the `sub-feedback` packet provider, "Substitute feedback page (they fill it in)", reading 076's slip; see HISTORY.md).
 - **Skipped — deferred.** **Digital handoff.** A link or QR (P3) so the sub can open the packet on
   their phone, rather than needing a printout that requires you to be at
-  school to produce.
+  school to produce. *(partly shipped: a share sheet, v441, carries the recipe, the ticked sections and the note, deliberately not the packet; left: opening the packet itself on the sub's phone)*
 
 #### Moonshot / North Star
 
@@ -12600,7 +12600,7 @@ where. New quick wins surfaced by future rounds go here.
 - **Projected quiz mode** — *shipped in Round 10* (reveal-next, counter, ✓/✗
   tally, reshuffle, projector text). What's still missing is persistence of
   which labels a class struggled with across sessions, which is the part
-  that would actually change reteaching.
+  that would actually change reteaching. *(the "still missing" persistence of missed labels shipped in v434, Path 20 P5, `bmg-quiz-memory.js`)*
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
@@ -12690,7 +12690,7 @@ work, and don't promote one without Devon saying so.
   a direct link between the two tools) would deliver on that pairing
   instead of leaving it as a manual two-tool workflow.
 - **JSON export/import**, for sharing a built critique worksheet between
-  art teachers or across a department.
+  art teachers or across a department. *(partly shipped: the Share sheet offers a .json download and a link import, v173, Path 6 P3; left: no file picker on the page, not verified)*
 - **Digital fill-in mode** via a share link (this toolkit's P3 pattern),
   useful for a 1:1 classroom gallery walk where photographing artwork
   digitally makes more sense than a paper half-sheet per station.
@@ -12747,11 +12747,11 @@ one click away, every year.
   artwork itself — today the raw uploaded image prints as-is.
 - **Export/import entries as JSON**, so a title/statement list built here
   could be reused as the starting point for a Gallery Walk QR Codes
-  gallery (or vice versa) without retyping every title by hand.
-- **Print a companion class reference sheet** (title + full statement in
+  gallery (or vice versa) without retyping every title by hand. *(partly shipped: the Share sheet gives a .json download and a link import, v177; left: no file importer on the page, and no hand-off to Gallery Walk QR Codes)*
+- ~~**Print a companion class reference sheet** (title + full statement in
   plain text, one per row) the way Gallery Walk QR Codes prints a
   reference sheet alongside its QR codes — handy for a teacher's own
-  binder copy without needing to scan every code.
+  binder copy without needing to scan every code.~~ **Shipped** (shipped, version not located; see HISTORY.md)
 - **Done (v508).** **Bulk photo import.** "Add photos in bulk" on the entries card: many photos or a
   whole folder at once, each shrunk in the browser to 480 px on its long side as a JPEG, matched to entries
   by file name (`Tools/art-portfolio-label-maker/apl-photos.js`), shown as a plan with a picker per line, and
