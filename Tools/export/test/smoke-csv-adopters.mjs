@@ -24,7 +24,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, prepPage, settle, SITE } from '../../board-check/harness.mjs';
-import { ADOPTERS, GUARD, parseCsv, writeCsv, unguard, capture } from './_csv-adopters.mjs';
+import { ADOPTERS, RUN_NOW, GUARD, parseCsv, writeCsv, unguard, capture } from './_csv-adopters.mjs';
 import { moduleSources } from '../../board-check/check-publisher.mjs';
 
 const PORT = 8486;
@@ -59,6 +59,7 @@ const browser = await launch();
 
 async function open(a, seed) {
   const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  if (a.tool === '119') await page.clock.setFixedTime(RUN_NOW);
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.addInitScript((s) => {
