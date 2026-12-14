@@ -288,6 +288,39 @@
       }
     },
     {
+      from: 'verb-conjugation-poster-generator',
+      to: 'vocab-conjugation-drill',
+      label: 'Send to Vocab & Conjugation Drill',
+      note: 'the poster\u2019s verbs, with these forms',
+      sent: 'Sent the poster\u2019s verbs to the Vocab & Conjugation Drill in a new tab, as a conjugation set with the forms as they are on the poster. It is saved there as its own set; editing it does not change this poster.',
+      /* 079's state for this entry is the poster (page's sendState: panel tenses already
+         turned into the tense's name). Each panel with a verb or a name is one drill entry; the
+         forms ride along as typed on the poster, edits included, and are not recomputed. A
+         poster in more than one language takes the first panel's. */
+      transform: function (state) {
+        var presets = { es: 'spanish', fr: 'french', de: 'german', it: 'italian', la: 'latin' };
+        var panels = (state && Array.isArray(state.panels) ? state.panels : [])
+          .filter(function (p) { return p && clip(p.verb || p.name, 100); });
+        var persons = (state && Array.isArray(state.persons) ? state.persons : []).map(function (x) { return clip(x, 60); });
+        var first = panels[0] || {};
+        return {
+          name: clip(state && state.title, 200) || 'Verbs from the poster',
+          mode: 'conjugation',
+          persons: persons,
+          conjugations: panels.map(function (p, i) {
+            return {
+              id: 'pv' + (i + 1),
+              infinitive: clip(p.verb || p.name, 100),
+              tense: clip(p.tense, 40),
+              forms: persons.map(function (_, j) { return clip(Array.isArray(p.forms) ? p.forms[j] : '', 100); }),
+              irregular: false
+            };
+          }),
+          langPreset: presets[first.lang || (state && state.lang)] || 'spanish'
+        };
+      }
+    },
+    {
       from: 'group-team-generator',
       to: 'lab-group-role-randomizer',
       label: 'Send to Lab Group & Role Randomizer',

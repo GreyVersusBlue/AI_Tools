@@ -32,6 +32,8 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/conjugate.js"></script>
 <script src="../_shared/conjugate-es.js"></script>
 <script src="../_shared/conjugate-de.js"></script>
@@ -56,6 +58,7 @@
   @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 
   label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
+  label.sub-label { margin-top: .7rem; }
   .hint { color: var(--muted); font-size: .78rem; margin: -.15rem 0 .6rem; }
   input[type="text"], select {
     width: 100%; font-family: inherit; font-size: .9rem; color: var(--ink);
@@ -92,6 +95,8 @@
      .pform are never on a dark surface. The one exception is the accent
      colour, which is shared with the on-screen swatch — see NO_COLOR. */
   .poster-title { text-align: center; font-size: 2.2rem; margin: 0 0 1.2rem; }
+  .poster-sub { text-align: center; font-size: 1.05rem; margin: -.8rem 0 1.2rem; }
+  #printArea.has-callout .poster-sub { margin: -.3rem 0 .6rem; }
   .poster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
   .poster-panel { border: 2px solid #333; border-radius: 10px; padding: 0 0 1rem; overflow: hidden; break-inside: avoid; }
   .poster-panel h3 { text-align: center; font-size: 1.5rem; margin: 0 0 .6rem; padding: .5rem .6rem; }
@@ -173,14 +178,29 @@
       <div class="card">
         <h2>Start from a template</h2>
         <select id="templateSelect" aria-label="Poster template to start from">
-          <option value="es_present">Spanish &mdash; Present Tense (-AR/-ER/-IR)</option>
-          <option value="es_preterite">Spanish &mdash; Preterite (-AR/-ER/-IR)</option>
-          <option value="es_imperfect">Spanish &mdash; Imperfect (-AR/-ER/-IR)</option>
-          <option value="es_future">Spanish &mdash; Future (-AR/-ER/-IR)</option>
-          <option value="es_irregulars">Spanish &mdash; Irregulars (ser / estar, present)</option>
-          <option value="fr_present">French &mdash; Present Tense (-ER/-IR/-RE)</option>
-          <option value="fr_imperfect">French &mdash; Imperfect (-ER/-IR/-RE)</option>
-          <option value="fr_irregulars">French &mdash; Irregulars (avoir / &ecirc;tre, present)</option>
+          <optgroup label="Spanish">
+            <option value="es_present">Spanish &mdash; Present Tense (-AR/-ER/-IR)</option>
+            <option value="es_preterite">Spanish &mdash; Preterite (-AR/-ER/-IR)</option>
+            <option value="es_imperfect">Spanish &mdash; Imperfect (-AR/-ER/-IR)</option>
+            <option value="es_future">Spanish &mdash; Future (-AR/-ER/-IR)</option>
+            <option value="es_conditional">Spanish &mdash; Conditional (-AR/-ER/-IR)</option>
+            <option value="es_subjunctive">Spanish &mdash; Present Subjunctive (-AR/-ER/-IR)</option>
+            <option value="es_boot">Spanish &mdash; Stem-changing &ldquo;boot&rdquo; verbs (present)</option>
+            <option value="es_reflexive">Spanish &mdash; Reflexive verbs (present)</option>
+            <option value="es_irregulars">Spanish &mdash; Irregulars (ser / estar, present)</option>
+          </optgroup>
+          <optgroup label="French">
+            <option value="fr_present">French &mdash; Present Tense (-ER/-IR/-RE)</option>
+            <option value="fr_imperfect">French &mdash; Imperfect (-ER/-IR/-RE)</option>
+            <option value="fr_reflexive">French &mdash; Reflexive verbs (present)</option>
+            <option value="fr_irregulars">French &mdash; Irregulars (avoir / &ecirc;tre, present)</option>
+          </optgroup>
+          <optgroup label="German">
+            <option value="de_present">German &mdash; Present Tense (spielen / arbeiten / fahren)</option>
+          </optgroup>
+          <optgroup label="Italian">
+            <option value="it_present">Italian &mdash; Present Tense (-ARE/-ERE/-IRE)</option>
+          </optgroup>
           <option value="blank">Blank / Custom</option>
         </select>
         <button class="secondary full" id="loadTemplateBtn">Load template (replaces current poster)</button>
@@ -189,6 +209,8 @@
       <div class="card">
         <h2>Poster title</h2>
         <input type="text" id="posterTitle" placeholder="e.g. Present Tense Verb Endings">
+        <label for="posterSubtitle" class="sub-label">Line under the title (optional)</label>
+        <input type="text" id="posterSubtitle" placeholder="e.g. boot: yo, tú, él, ellos" maxlength="120">
       </div>
 
       <div class="card">
@@ -300,15 +322,34 @@
   var FR_ER = { name: '-ER: parler (to speak)', verb: 'parler' };
   var FR_IR = { name: '-IR: finir (to finish)', verb: 'finir' };
   var FR_RE = { name: '-RE: vendre (to sell)', verb: 'vendre' };
+  var ES_BOOT = [
+    { name: 'e \u2192 ie: pensar (to think)', verb: 'pensar' }, { name: 'o \u2192 ue: poder (to be able)', verb: 'poder' },
+    { name: 'e \u2192 i: pedir (to ask for)', verb: 'pedir' }, { name: 'u \u2192 ue: jugar (to play)', verb: 'jugar' }];
   var STARTERS = {
     es_present: ['es', 'present', 'Present Tense — Regular Verbs', [ES_AR, ES_ER, ES_IR]],
     es_preterite: ['es', 'preterite', 'Preterite Tense — Regular Verbs', [ES_AR, ES_ER, ES_IR]],
     es_imperfect: ['es', 'imperfect', 'Imperfect Tense — Regular Verbs', [ES_AR, ES_ER, ES_IR]],
     es_future: ['es', 'future', 'Future Tense — Regular Verbs', [ES_AR, ES_ER, ES_IR]],
+    es_conditional: ['es', 'conditional', 'Conditional Tense — Regular Verbs', [ES_AR, ES_ER, ES_IR]],
+    es_subjunctive: ['es', 'subjunctive', 'Present Subjunctive — Regular Verbs', [ES_AR, ES_ER, ES_IR]],
+    es_boot: ['es', 'present', 'Stem-changing (boot) verbs — Present Tense', ES_BOOT,
+      'boot: yo, tú, él, ellos — the stem changes in these four; nosotros and vosotros keep the stem'],
+    es_reflexive: ['es', 'present', 'Reflexive Verbs — Present Tense',
+      [{ name: 'levantarse (to get up)', verb: 'levantarse' }, { name: 'vestirse (to get dressed)', verb: 'vestirse' },
+       { name: 'ducharse (to take a shower)', verb: 'ducharse' }]],
     es_irregulars: ['es', 'present', 'Irregular Verbs — Present Tense',
       [{ name: 'ser (to be)', verb: 'ser' }, { name: 'estar (to be)', verb: 'estar' }]],
     fr_present: ['fr', 'present', 'Present Tense — Regular Verbs', [FR_ER, FR_IR, FR_RE]],
     fr_imperfect: ['fr', 'imperfect', 'Imperfect Tense — Regular Verbs', [FR_ER, FR_IR, FR_RE]],
+    fr_reflexive: ['fr', 'present', 'Reflexive Verbs — Present Tense',
+      [{ name: 'se laver (to wash oneself)', verb: 'se laver' }, { name: 'se lever (to get up)', verb: 'se lever' },
+       { name: "s'habiller (to get dressed)", verb: "s'habiller" }]],
+    de_present: ['de', 'present', 'Present Tense — Regular and Stem-changing Verbs',
+      [{ name: 'spielen (to play)', verb: 'spielen' }, { name: 'arbeiten (to work)', verb: 'arbeiten' },
+       { name: 'fahren (to drive, to go)', verb: 'fahren' }]],
+    it_present: ['it', 'present', 'Present Tense — Regular Verbs',
+      [{ name: '-ARE: parlare (to speak)', verb: 'parlare' }, { name: '-ERE: credere (to believe)', verb: 'credere' },
+       { name: '-IRE: dormire (to sleep)', verb: 'dormire' }]],
     fr_irregulars: ['fr', 'present', 'Irregular Verbs — Present Tense',
       [{ name: 'avoir (to have)', verb: 'avoir' }, { name: 'être (to be)', verb: 'être' }]]
   };
@@ -317,10 +358,10 @@
     var d = STARTERS[key], lang = d[0], tense = d[1];
     var pack = window.Conjugate.languages().filter(function (l) { return l.id === lang; })[0];
     TEMPLATES[key] = {
-      lang: lang, tense: tense, title: d[2],
+      lang: lang, tense: tense, title: d[2], subtitle: d[4] || '',
       persons: pack.persons.slice(),
       panels: d[3].map(function (v) {
-        return { name: v.name, forms: window.Conjugate.conjugate(lang, v.verb, tense).forms };
+        return { name: v.name, verb: v.verb, forms: window.Conjugate.conjugate(lang, v.verb, tense).forms };
       })
     };
   });
@@ -332,7 +373,7 @@
 
 
   var els = {};
-  ['templateSelect', 'loadTemplateBtn', 'posterTitle', 'personsWrap', 'panelsWrap', 'addPanelBtn',
+  ['templateSelect', 'loadTemplateBtn', 'posterTitle', 'posterSubtitle', 'personsWrap', 'panelsWrap', 'addPanelBtn',
    'printBtn', 'printArea', 'colCount', 'colorPanels',
    'calloutOn', 'calloutLang', 'calloutTense', 'calloutVerbs', 'calloutStatus',
    'addVerbLang', 'addVerbTense', 'addVerbInf', 'addVerbGloss', 'addVerbBtn', 'addVerbStatus',
@@ -357,8 +398,16 @@
       title: t.title,
       colorPanels: state && typeof state.colorPanels === 'boolean' ? state.colorPanels : true,
       persons: t.persons.slice(),
-      panels: t.panels.map(function (p) { return { id: uid(), name: p.name, forms: p.forms.slice(), color: 'auto' }; })
+      panels: t.panels.map(function (p) {
+        var panel = { id: uid(), name: p.name, forms: p.forms.slice(), color: 'auto' };
+        if (p.verb) panel.verb = p.verb;
+        return panel;
+      })
     };
+    /* The language and tense and the infinitives are kept so the poster can be sent to the drill
+       (Send to Vocab & Conjugation Drill); a poster saved before they existed has none. */
+    if (t.lang) { state.lang = t.lang; state.tense = t.tense; }
+    if (t.subtitle) state.subtitle = t.subtitle;
     /* A starter for a language the call-out has verbs for opens with the box
        set to that tense and OFF; a poster saved before the boxes has no
        `callout` at all, which is the same as off. */
@@ -547,6 +596,9 @@
       forms: res.forms.slice()
     };
     if (!res.known) panel.unchecked = true;
+    /* The infinitive, language and tense stay on the panel so the poster can go to the drill. */
+    panel.verb = res.infinitive; panel.lang = lang; panel.tense = tense;
+    if (!state.lang) { state.lang = lang; state.tense = tense; }
     state.panels.push(panel);
     save(); renderPanels();
     els.addVerbInf.value = ''; els.addVerbGloss.value = '';
@@ -667,9 +719,14 @@
   });
 
   els.posterTitle.addEventListener('input', function () { state.title = els.posterTitle.value; save(); });
+  els.posterSubtitle.addEventListener('input', function () {
+    if (els.posterSubtitle.value) state.subtitle = els.posterSubtitle.value; else delete state.subtitle;
+    save();
+  });
 
   function renderAll() {
     els.posterTitle.value = state.title || '';
+    els.posterSubtitle.value = state.subtitle || '';
     els.colorPanels.checked = state.colorPanels !== false;
     renderPersons();
     renderPanels();
@@ -688,7 +745,8 @@
         '<h3 style="background:' + c.tint + ';color:' + c.line + ';">' + escapeHtml(panel.name) + '</h3>' +
         '<table>' + rows + '</table></div>';
     }).join('');
-    return '<h1 class="poster-title">' + title + '</h1><div class="poster-grid" style="grid-template-columns: repeat(' + columns + ', 1fr);">' + panels + '</div>' + calloutHtml();
+    var sub = state.subtitle && String(state.subtitle).trim() ? '<p class="poster-sub">' + escapeHtml(String(state.subtitle).trim()) + '</p>' : '';
+    return '<h1 class="poster-title">' + title + '</h1>' + sub + '<div class="poster-grid" style="grid-template-columns: repeat(' + columns + ', 1fr);">' + panels + '</div>' + calloutHtml();
   }
 
   /** The call-out box, or '' — which is what keeps a poster with the box off
@@ -756,8 +814,25 @@
     filename: function () { return (state && state.title) || 'conjugation poster'; },
     note: 'The whole poster travels — its title, its persons, every panel, its colour and its irregular-verb call-out settings. How many columns it prints in stays a setting of each device.',
     successMessage: 'Link copied. Opening it on another device offers this whole poster in place of whatever is there.',
+    /* The "Send to Vocab & Conjugation Drill" row (_shared/handoffs.js) hands the poster's verbs
+       over with the forms as they stand now, a teacher's edits included. A poster with no verb
+       to send says so instead of opening an empty drill set. */
+    sendState: function () {
+      var named = state.panels.filter(function (p) { return String(p.verb || p.name || '').trim(); });
+      if (!named.length) throw new Error('This poster has no verbs to send yet. Add a verb panel first.');
+      var out = JSON.parse(JSON.stringify(state));
+      out.panels.forEach(function (p) {
+        var lang = p.lang || state.lang, tense = p.tense || state.tense;
+        var pack = window.Conjugate.languages().filter(function (l) { return l.id === lang; })[0];
+        var t = pack && pack.tenses.filter(function (x) { return x.id === tense; })[0];
+        p.tense = t ? t.name : '';
+      });
+      return out;
+    },
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
+
+  var LANG_IDS = ['es', 'fr', 'de', 'it', 'la'];
 
   function isPlausiblePoster(obj) {
     return !!obj && typeof obj === 'object' && Array.isArray(obj.panels) && Array.isArray(obj.persons);
@@ -777,6 +852,16 @@
         };
       })
     };
+    /* Optional, and cleaned: a language the engine knows, short text for the rest. */
+    if (typeof obj.subtitle === 'string' && obj.subtitle.trim()) out.subtitle = obj.subtitle.slice(0, 120);
+    if (LANG_IDS.indexOf(obj.lang) !== -1) { out.lang = obj.lang; if (typeof obj.tense === 'string') out.tense = obj.tense.slice(0, 40); }
+    obj.panels.forEach(function (pn, i) {
+      if (pn && typeof pn.verb === 'string' && pn.verb.trim()) out.panels[i].verb = pn.verb.trim().slice(0, 60);
+      if (pn && LANG_IDS.indexOf(pn.lang) !== -1) {
+        out.panels[i].lang = pn.lang;
+        if (typeof pn.tense === 'string') out.panels[i].tense = pn.tense.slice(0, 40);
+      }
+    });
     /* The call-out settings travel when they are usable; a link made before the
        boxes has none and opens exactly as it did. */
     var cc = 'callout' in obj ? cleanCallout(obj.callout) : null;

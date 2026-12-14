@@ -1800,7 +1800,7 @@ const TOOLS = [
       { name: 'the alphabet', only: 'wallPreview', pages: 1 },
       { name: 'every sign', only: 'chartPreview', kind: 'all', pages: 11 },
       { name: 'the shortforms', only: 'chartPreview', kind: 'shortforms', pages: 3 },
-      { name: 'the groupsigns', only: 'chartPreview', kind: 'groupsigns', pages: 1 },
+      { name: 'the groupsigns', only: 'chartPreview', kind: 'groupsigns', pages: 2 },
       { name: 'the first five letters', only: 'cardPreview', set: 'u1', pages: 2 },
       { name: 'the thirty-one shortforms of unit 22', only: 'cardPreview', set: 'u22', pages: 8 },
       { name: 'twenty words, two pages and a key', only: 'practicePreview', words: 20, level: 'uncontracted', pages: 3 },
