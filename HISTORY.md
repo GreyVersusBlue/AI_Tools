@@ -17,6 +17,21 @@ Two AI-333 citations fixed: 002 seating-aware grouping now cites v352 (HISTORY.m
 **Method and limits.** Five readers swept 10 sections each and proposed edits that were applied by exact-string replacement; evidence was grep-level (page and module code, HISTORY headings), no page was opened in a browser.
 Where HISTORY names no version the strike says "version not located". Weakest calls: 037's chart-engine strike rests on `ChartSvg` being adopted (v402-v403); 047 and 048 "still open" claims rest on greps finding nothing.
 
+## AI-335 (selector line code): BACKLOG sweep of per-tool sections 051-100 (F7 part 3; no `CACHE_VERSION` bump, no decision numbers)
+
+Swept the open bullets of `### 051` to `### 100` against each page, its module folder and `HISTORY.md`. About 187 open bullets were checked (counts were
+made by hand by the four readers, so approximate): **15 struck** (shipped, with evidence written into the bullet), **6 marked partly shipped** (068 rollover,
+072 and 079 share-sheet .json with no file-open button, 077 filter without sort, and 052 and 057 JSON, downgraded from struck because no page calls
+`Share.receiveFile`, so a downloaded file cannot be opened back), 0 "not verified", the rest left open. Sections 081-100 (31 bullets): nothing shipped.
+A few "Done"/"built" bullets that also list what is left (069, 070, 067, 061) were deliberately not struck. Fixed AI-333's citation for 060's CSV:
+`ExportKit.toCsv` since v252 (the export itself is Round 2, commit 8a12df64, no version). Only `BACKLOG.md` and this entry changed.
+
+## AI-336 (selector line code): BACKLOG per-tool sections 101-149 swept for shipped items (F7 part 4; BACKLOG.md and HISTORY.md only; no `CACHE_VERSION` bump, no decision numbers)
+
+Checked every open bullet in `### 101` to `### 149` against the page, its support folder and this file. **Nothing more was provable as shipped:** the sections were written after the ideas they list, and the bullets left open ("not built", "Needs Devon", "Not verified", "Left as it is") each still describe the code: no tides view in 102, no codominance or pedigree in 103, no further cells in 104, no "current class text" setting anywhere in `_shared/`, no 119/124/043 reads in 108, no second line in 110, no 082 handoff in 111 (`_shared/handoffs.js` has no 111 entry), no meter or tanka/diamante/villanelle in 112 (`pt-forms.js` has haiku, limerick, sonnet, cinquain, acrostic, free), no interference in 114, no paths-to-270, House or tile view in 115, no coordinate-plane mode in 116, no Articles, landmark-case or question-bank set in 118, no draw without replacement in 121 (`pl-core.js:24` says with replacement), no seeded problems in 122, no 068 link or make-up slips in 123, no surface gravity in 128, no Koeppen classifier in 129, no `?sim=` in 142 or 148 (their page comments say so), no moving a placed part in 149. 101, 106, 109, 113, 117, 124-127 and 134 record "No open idea" and were not tested further. **One line changed:** 132's "merge `MsPick` with `DegRotation` once E02 lands" now says E02 has landed (`deg-rotation.js`) and the merge is still not done (`ms-pick.js:6`). Nothing struck, nothing deleted, nothing re-ranked; Tier 1, the header and the other sections are untouched.
+
+**Not verified:** 139's stage-text sizes (AI-316's measurements, v866) were not re-measured; the three "not verified on paper" lines (139, 140, 149) are still true by definition.
+
 ## AI-333 (selector line code): BACKLOG per-tool sections for every tool, shipped items struck (F7 part 1; no `CACHE_VERSION` bump, no decision numbers)
 
 **Where it stood, confirmed.** The spec (written when the site had 91 tools) said 082-091 lacked a section; with 149 tools the per-tool region lacked 44:
