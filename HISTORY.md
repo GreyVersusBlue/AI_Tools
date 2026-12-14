@@ -9,6 +9,17 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-360 (selector line code): 120's seven new organizers fit the projector (fix for AI-352's verifier; `CACHE_VERSION` v895, no decision numbers)
+
+- **What was wrong.** On the projector (fullscreen, text 28px or more) the worked examples of fishbone, flow chart, concept web and problem and solution, and a blank 8 x 5 matrix, were taller than the screen and scrolled: at 1280x720 fishbone 900, flow 903, web 772, problem and solution 729, matrix 756 (720 high); at 1024x768 fishbone 1009, flow 1011 (768 high); the 1920x1080 case was the same ratio. The six first organizers fit.
+- **Fix.** The examples' sentences are shorter (`go-examples.js`: the new five, same facts) and the projector spacing is tighter (title margin, stage bar, `.go-box` padding, matrix cell padding, the flow chart's and problem-and-solution's arrows). Headings stay 28px or more (at least 24px asserted). Print is not touched.
+- **SWBST example** is now "The Gift of the Magi" (O. Henry, public domain), not The Three Little Pigs.
+- **Test.** `smoke-new-organizers.mjs` loads each of the 13 types' worked example and the blank 8 x 5 matrix on the projector at 1280x720, 1024x768 and 1920x1080 and fails if the stage's content is taller than the stage; it failed on the old code (all three sizes) and passes in both fonts.
+- **Housekeeping.** Restored the `---` and blank line before AI-356's heading, which the earlier merge dropped.
+- **Not verified.** Nothing printed on paper.
+
+---
+
 ## AI-358 (selector line code): WG12, 008 Behavior & Points gets a projected team board and teams from 002 (`CACHE_VERSION` v894 (built as v893; main took v893 first), no decision numbers)
 
 - **What shipped.** (a) A "Project team board" button on 008's team board puts `#teamBoard` on stage with `_shared/stage.js` as it is (`labels` Project team board / Exit projector, no hotkeys, `fullscreenKey: false` so a stray F on a board people tap does nothing). On stage: tiles only, each with position, team name, colour stripe, total and the leader's word; the heading, Teams only and the +1/-1 buttons are hidden. Name `clamp(1.6rem, min(4vw, 11cqw), 3.5rem)`, total `clamp(3rem, min(9vw, 24cqw), 8rem)`; `cqw` because the tile is a size container, so a four-digit total still fits eight tiles at 1024 px. A section that loses its teams leaves the stage. (b) `_shared/handoffs.js` 002 -> 008 ("Send to Behavior & Points", the same cleaned payload as 002 -> 087), registry `share: { param: 'teams' }`, and 008 reads `?teams=` with `Share.receive`: `BPTeams.fromGroups()` / `replaceTeams()` in `teams.js` (pure). Two to eight groups or the whole link is refused (nothing changed, nothing asked); labels are the team names (blank: "Team N"); names are matched to the section's own students ignoring case and runs of spaces; an unmatched name is listed in the message and never added; a name in two groups stays with the first; totals start at 0; a section that already has teams asks before replacing them.
@@ -33,6 +44,8 @@ to add a to-do to this file, it belongs there instead.
 - **Tests.** `core.test.mjs` covers every new type's fields and bounds; the two old suites loop `C.TYPES` so they cover the new types; new `smoke-new-organizers.mjs` (`npm run test:organizer-new`, port 9730) pins create, reload, Add/Remove, and, at every count and 1280x720, 1920x1080 and 1024x768 on the projector and preview, that every line of text is inside its box with no two boxes overlapping and projector text 28px or more; 360px has no sideways scroll; paper is one page. Run under both the default fonts and DejaVu.
 - **Content check.** An Opus reader checked the seven examples (77 items) and found four that needed fixing: SWBST's but/so order, the Dust Bowl's wheat-price line, the rock matrix's formation and metamorphic wording, and the bill's chamber-by-chamber steps; applied, plus the optional portion-size and lunch-break edits. File: `Tools/graphic-organizer-maker/go-examples.js`.
 - **Not done.** The share link (`organizer`) stays in BACKLOG. Nothing printed on paper; no real projector.
+---
+
 ## AI-356 (selector line code): WG10, 090 Packet Builder gains six sections and three presets; 045 Sub Binder gains Key contacts and Today's duties (`CACHE_VERSION` v891, no decision numbers)
 
 - **What shipped.** Six providers in `Tools/packet-builder/providers.js`: `key-contacts` (075, a name/room/ext/subject table sorted by name, never the email), `proctor-lists` (077, one page per room that has a proctor, students from `roomOf` with their accommodations and a blank Present column, never 077's notes), `class-jobs-week` (097), `duties-today` (058), `trip-today` (043, the students whose slip is returned, headed by the destination, never the payment) and `attendance-blank` (a page per roster from `np_rosters`, 123's columns P/A/T/E/Hot/Cold/Bag, nothing of 123's read). 090's `BUILT_IN` gains PE sub day, Music sub day and Testing day; Sub day (seven pages in the smoke suite) and Emergency binder are untouched. 045 gains `contacts` and `duties` in `SECTION_ORDER` before `feedback`, built by `PS.evaluate`/`PS.build`/`PS.toHtml`.
