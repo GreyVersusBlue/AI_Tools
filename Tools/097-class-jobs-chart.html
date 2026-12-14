@@ -41,15 +41,24 @@
      print-area.css alone on paper, pk-paper for a white sheet in either
      theme): the wall chart on one landscape Letter page, and job slips, eight
      to a portrait page. Each has a Preview button; Ctrl+P prints the wall
-     chart. -->
+     chart.
+
+     WG23 (AI-340): "Add a job pack" (Tools/class-jobs-chart/cjc-packs.js: General, Music, PE, Lab, Art; a pack
+     only adds the jobs whose title the class does not list), a "what to do" description on each job, "Print job
+     cards" (one card per job, four to a portrait page, with the names of the current draw when ticked), and a
+     class may rotate Daily instead of Weekly (class.cadence 'day'; the draw is for a school day from
+     032's calendar when it has one, else the next weekday; the record still lives in weeks[] with the date in
+     `monday`). Still one key, cjc_v1. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/student-flags.js"></script>
 <script src="../_shared/grouping.js"></script>
+<script src="../_shared/school-day.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="class-jobs-chart/cjc-packs.js"></script>
 <script src="class-jobs-chart/cjc-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -95,7 +104,16 @@
   .tabs button[role="tab"][aria-selected="true"] { background: var(--card); border-bottom-color: var(--card); }
 
   .job-row { display: grid; grid-template-columns: 2fr 7rem 3fr auto; gap: .5rem .7rem; align-items: end; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  .job-row .job-desc { grid-column: 1 / -1; }
+  .job-row .job-desc textarea { resize: vertical; }
   @media (max-width: 760px) { .job-row { grid-template-columns: 1fr 1fr; } }
+  .packrow { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: flex-end; margin-top: .9rem; }
+  .packrow .grow { flex: 0 1 16rem; }
+  .cadence-row { display: flex; align-items: center; gap: .5rem; margin: 0 0 .7rem; flex-wrap: wrap; }
+  .cadence-row label { margin: 0; }
+  .cadence-row select { width: auto; }
+  .check-inline { display: inline-flex; align-items: center; gap: .4rem; font-weight: 400; margin: 0; }
+  .check-inline input { width: auto; }
 
   .absent-list { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; border: 1px solid var(--line); border-radius: 8px; padding: .5rem .8rem; margin: 0 0 .8rem; }
   .absent-list legend { font-weight: 600; font-size: .84rem; padding: 0 .3rem; }
@@ -155,6 +173,11 @@
   .cjc-slip .who { font-size: 18pt; font-weight: 700; margin: 4pt 0; }
   .cjc-slip .job { font-size: 16pt; margin: 0; }
   .cjc-slip .wk { font-size: 10pt; margin: 4pt 0 0; }
+  .cjc-card { font-family: Arial, Helvetica, sans-serif; color: #000; border: 1.5pt solid #000; border-radius: 8pt; padding: 12pt 14pt; min-height: 3.6in; }
+  .cjc-card .ct { font-size: 20pt; font-weight: 700; margin: 0 0 4pt; overflow-wrap: anywhere; }
+  .cjc-card .cs { font-size: 11pt; margin: 0 0 8pt; }
+  .cjc-card .cd { font-size: 13pt; line-height: 1.35; margin: 0 0 10pt; overflow-wrap: anywhere; }
+  .cjc-card .cw { font-size: 14pt; font-weight: 700; margin: 8pt 0 0; border-top: 1pt solid #000; padding-top: 6pt; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -209,15 +232,29 @@
       <div id="jobList"></div>
       <div class="btnrow" style="margin-top:.7rem">
         <button type="button" class="secondary" id="addJobBtn">Add a job</button>
-        <button type="button" class="secondary" id="defaultsBtn">Add the usual jobs</button>
       </div>
+      <div class="packrow">
+        <div class="grow">
+          <label for="packSelect">Job pack</label>
+          <select id="packSelect"></select>
+        </div>
+        <button type="button" class="secondary" id="addPackBtn">Add pack</button>
+      </div>
+      <p class="hint" id="packHint">A pack adds its jobs to the list; a job you already have is skipped. Edit any of them afterwards.</p>
     </div>
 
     <div class="card" role="tabpanel" id="panel-chart" aria-labelledby="tab-chart">
       <h2>Jobs chart</h2>
+      <div class="cadence-row">
+        <label for="cadenceSelect">Rotate</label>
+        <select id="cadenceSelect">
+          <option value="week">Weekly</option>
+          <option value="day">Daily</option>
+        </select>
+      </div>
       <div class="toprow">
         <div style="flex:0 1 13rem">
-          <label for="weekDate">Week of</label>
+          <label for="weekDate" id="weekDateLabel">Week of</label>
           <input type="date" id="weekDate">
         </div>
         <div class="btnrow">
@@ -245,6 +282,11 @@
         <button type="button" class="secondary" id="previewSlipsBtn">Preview job slips</button>
         <button type="button" class="secondary" id="printSlipsBtn">Print job slips</button>
       </div>
+      <div class="btnrow" style="margin-top:.6rem">
+        <button type="button" class="secondary" id="previewCardsBtn">Preview job cards</button>
+        <button type="button" class="secondary" id="printCardsBtn">Print job cards</button>
+        <label class="check-inline" for="cardNames"><input type="checkbox" id="cardNames" checked> Put <span id="cardNamesWhen">this week’s</span> names on the cards</label>
+      </div>
     </div>
 
     <div class="card" role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>
@@ -263,10 +305,11 @@
 
   var STORE_KEY = 'cjc_v1';
   var C = CjcCore;
+  var PACKS = CjcPacks.list();
   var els = {};
   ['classPick', 'rosterPick', 'resyncBtn', 'removeClassBtn', 'manualBox', 'manualName', 'manualNames', 'manualUseBtn', 'note',
    'main', 'tab-jobs', 'tab-chart', 'tab-history', 'panel-jobs', 'panel-chart', 'panel-history', 'slotHint', 'jobList', 'addJobBtn',
-   'defaultsBtn', 'weekDate', 'newWeekBtn', 'undoBtn', 'absentBox', 'report', 'chartStage', 'chartTitle', 'swapHint', 'jobGrid',
+   'packSelect', 'addPackBtn', 'packHint', 'cadenceSelect', 'weekDateLabel', 'previewCardsBtn', 'printCardsBtn', 'cardNames', 'cardNamesWhen', 'weekDate', 'newWeekBtn', 'undoBtn', 'absentBox', 'report', 'chartStage', 'chartTitle', 'swapHint', 'jobGrid',
    'offRow', 'offNames', 'projectBtn', 'previewChartBtn', 'printChartBtn', 'previewSlipsBtn', 'printSlipsBtn', 'histWrap', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -334,7 +377,7 @@
   function openClass(name, fromRoster, students) {
     if (!doc.classes[name]) {
       var c = C.blankClass(fromRoster ? name : '');
-      c.jobs = C.defaultJobs(mintJob);
+      c.jobs = C.defaultJobs(mintJob, CjcPacks.get('general').jobs);
       doc.classes[name] = c;
     }
     doc.current = name;
@@ -451,9 +494,14 @@
       rm.setAttribute('aria-label', 'Remove ' + j.title);
       rm.addEventListener('click', function () { changeJobs(function (jobs) { jobs.splice(i, 1); }); renderJobs(); renderChart(); });
       row.appendChild(rm);
+      var dw = el('div', 'job-desc');
+      var dl = el('label', '', 'What to do (optional, prints on the job card)'); dl.htmlFor = 'job-d-' + i;
+      var di = el('textarea'); di.id = 'job-d-' + i; di.rows = 2; di.maxLength = C.MAX_DESC; di.value = j.desc || '';
+      di.addEventListener('change', function () { changeJobs(function (jobs) { jobs[i].desc = di.value; }); });
+      dw.appendChild(dl); dw.appendChild(di); row.appendChild(dw);
       els.jobList.appendChild(row);
     });
-    if (!c.jobs.length) els.jobList.appendChild(el('p', 'hint', 'No jobs yet. Add one, or add the usual jobs.'));
+    if (!c.jobs.length) els.jobList.appendChild(el('p', 'hint', 'No jobs yet. Add one, or add a job pack.'));
     els.addJobBtn.disabled = c.jobs.length >= C.MAX_JOBS;
     slotHint();
   }
@@ -465,13 +513,15 @@
     var inp = document.getElementById('job-t-' + (cls().jobs.length - 1));
     if (inp) { inp.focus(); inp.select(); }
   });
-  els.defaultsBtn.addEventListener('click', function () {
-    var have = {};
-    cls().jobs.forEach(function (j) { have[j.title.toLowerCase()] = true; });
-    var add = C.defaultJobs(mintJob).filter(function (j) { return !have[j.title.toLowerCase()]; });
-    if (!add.length) { setNote('The usual jobs are already on the list.'); return; }
-    changeJobs(function (jobs) { add.forEach(function (j) { jobs.push(j); }); });
-    renderJobs(); setNote('Added ' + add.map(function (j) { return j.title; }).join(', ') + '.');
+  PACKS.forEach(function (p) { els.packSelect.appendChild(new Option(p.name + ' (' + p.jobs.length + ' jobs)', p.id)); });
+  els.addPackBtn.addEventListener('click', function () {
+    var pack = CjcPacks.get(els.packSelect.value);
+    if (!pack) return;
+    var r = C.addPack(cls(), pack.jobs, mintJob);
+    if (!r.added.length) { setNote(r.full ? 'The job list is full (' + C.MAX_JOBS + ' jobs).' : 'Every job in the ' + pack.name + ' pack is already on the list.'); return; }
+    putClass(r.cls);
+    renderJobs(); renderChart();
+    setNote('Added ' + plural(r.added.length, 'job') + ' from the ' + pack.name + ' pack.' + (r.skipped.length ? ' Already on the list: ' + r.skipped.join(', ') + '.' : '') + (r.full ? ' The list is full (' + C.MAX_JOBS + ' jobs), so the rest were left out.' : ''));
   });
 
   /* ---------- the draw ---------- */
@@ -499,6 +549,11 @@
     if (!people.length) box.appendChild(el('span', 'hint', 'No students in this class.'));
   }
 
+  function daily() { return !!cls() && C.cadenceOf(cls()) === 'day'; }
+  /* the school calendar 032 saved, or null: a daily class draws on its school days */
+  function calendar() { try { return SchoolDay.read(window.localStorage); } catch (e) { return null; } }
+  /* "week of December 7, 2026" / "Tuesday, December 8, 2026" */
+  function periodText(iso) { return daily() ? C.weekdayName(iso) + ', ' + C.longDate(iso) : 'week of ' + C.longDate(iso); }
   function names(ids) { return ids.map(function (id) { return C.nameOf(cls(), id); }).join(', '); }
 
   els.newWeekBtn.addEventListener('click', function () {
@@ -510,18 +565,18 @@
     if (err) {
       setReport(err === 'jobs' ? 'Add a job first (Jobs tab).'
         : err === 'nobody' ? 'Everyone is marked absent: untick someone first.'
-        : err === 'order' ? 'The week of ' + C.longDate(r.report.after) + ' is already drawn. Pick a later week.'
-        : 'Pick the week first.', true);
+        : err === 'order' ? 'The ' + periodText(r.report.after) + ' is already drawn. Pick a later ' + (daily() ? 'day' : 'week') + '.'
+        : 'Pick the ' + (daily() ? 'day' : 'week') + ' first.', true);
       return;
     }
     remember();
     putClass(r.cls);
     flagged = {};
-    var bits = ['Drew the week of ' + C.longDate(r.week.monday) + '.'];
+    var bits = ['Drew the ' + (daily() ? 'day: ' : '') + periodText(r.week.monday) + '.'];
     if (r.report.absent.length) bits.push('Absent, left out: ' + names(r.report.absent) + '.');
     if (r.report.idle.length) bits.push('Week off in turn: ' + names(r.report.idle) + '.');
     if (r.report.doubled.length) bits.push('More than one job this week (more slots than students): ' + names(r.report.doubled) + '.');
-    if (r.report.repeats.length) bits.push('Same job as last week, as no other was open: ' + names(r.report.repeats) + '.');
+    if (r.report.repeats.length) bits.push('Same job as last ' + (daily() ? 'day' : 'week') + ', as no other was open: ' + names(r.report.repeats) + '.');
     setReport(bits.join(' '));
     renderAll();
   });
@@ -557,19 +612,30 @@
     renderChart(); renderHistory();
   }
 
+  els.cadenceSelect.addEventListener('change', function () {
+    var c = cls();
+    if (els.cadenceSelect.value === 'day') c.cadence = 'day'; else delete c.cadence;
+    putClass(c); forget(); selected = null; setReport(''); renderChart(); renderHistory();
+  });
+
   function renderChart() {
-    var c = cls(), w = c.weeks[0];
-    els.weekDate.value = C.nextMonday(c, today()) || '';
+    var c = cls(), w = c.weeks[0], day = daily();
+    els.cadenceSelect.value = day ? 'day' : 'week';
+    els.weekDateLabel.textContent = day ? 'Day' : 'Week of';
+    els.newWeekBtn.textContent = day ? 'New day' : 'New week';
+    els.cardNamesWhen.textContent = day ? 'today’s' : 'this week’s';
+    els.offRow.querySelector('h4').textContent = day ? 'Off today' : 'This week off';
+    els.weekDate.value = C.nextDate(c, today(), calendar()) || '';
     els.jobGrid.textContent = '';
     els.offNames.textContent = '';
     els.swapHint.hidden = !w;
     if (!w) {
-      els.chartTitle.textContent = 'No week drawn yet';
-      els.jobGrid.appendChild(el('p', 'hint', c.jobs.length ? 'Press New week to hand out the jobs.' : 'Add your jobs on the Jobs tab, then press New week.'));
+      els.chartTitle.textContent = day ? 'No day drawn yet' : 'No week drawn yet';
+      els.jobGrid.appendChild(el('p', 'hint', c.jobs.length ? 'Press ' + els.newWeekBtn.textContent + ' to hand out the jobs.' : 'Add your jobs on the Jobs tab, then press ' + els.newWeekBtn.textContent + '.'));
       els.offRow.hidden = true;
       return;
     }
-    els.chartTitle.textContent = 'Class Jobs, week of ' + C.longDate(w.monday);
+    els.chartTitle.textContent = 'Class Jobs, ' + periodText(w.monday);
     c.jobs.forEach(function (j) {
       var card = el('div', 'job-card');
       card.appendChild(el('h4', '', j.title));
@@ -629,7 +695,7 @@
     var c = cls(), w = c.weeks[0];
     var box = el('div', 'cjc-sheet');
     box.appendChild(el('h3', '', 'Class Jobs'));
-    box.appendChild(el('p', 'cjc-sub', (w ? 'Week of ' + C.longDate(w.monday) : 'Week of ______________') + ' · ' + doc.current));
+    box.appendChild(el('p', 'cjc-sub', (w ? (daily() ? periodText(w.monday) : 'Week of ' + C.longDate(w.monday)) : (daily() ? 'Day: ______________' : 'Week of ______________')) + ' · ' + doc.current));
     var grid = el('div', 'cjc-grid');
     var n = c.jobs.length;
     grid.style.setProperty('--cjc-cols', String(n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5));
@@ -642,7 +708,7 @@
       grid.appendChild(card);
     });
     box.appendChild(grid);
-    if (w && w.idle.length) box.appendChild(el('p', 'cjc-off', 'This week off: ' + names(w.idle)));
+    if (w && w.idle.length) box.appendChild(el('p', 'cjc-off', (daily() ? 'Off today: ' : 'This week off: ') + names(w.idle)));
     return fit(box);
   }
   /* One landscape page, whatever the class: the sheet is measured at the printable size of landscape Letter
@@ -683,10 +749,31 @@
     PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
     PrintKit.renderCards(els.printArea, items, '2x4', function (it) {
       var card = el('div', 'cjc-slip');
-      card.appendChild(el('p', 'h', 'My job this week'));
+      card.appendChild(el('p', 'h', daily() ? 'My job today' : 'My job this week'));
       card.appendChild(el('p', 'who', it.name));
       card.appendChild(el('p', 'job', it.jobs.join(' and ')));
-      card.appendChild(el('p', 'wk', 'Week of ' + C.longDate(w.monday)));
+      card.appendChild(el('p', 'wk', daily() ? C.weekdayName(w.monday) + ', ' + C.longDate(w.monday) : 'Week of ' + C.longDate(w.monday)));
+      return card;
+    });
+    return true;
+  }
+  /* one card per job, four to a portrait Letter page: the job, what to do, how many students, and (when ticked
+     and a draw exists) the names this period. Every string reaches the page through textContent. */
+  function buildCards() {
+    var c = cls(), w = c && c.weeks[0];
+    if (!c || !c.jobs.length) { setReport('Add a job first (Jobs tab).', true); return false; }
+    built = true;
+    var withNames = els.cardNames.checked && !!w;
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    PrintKit.renderCards(els.printArea, c.jobs, '2x2', function (j) {
+      var card = el('div', 'cjc-card');
+      card.appendChild(el('p', 'ct', j.title));
+      card.appendChild(el('p', 'cs', j.slots === 1 ? '1 student' : j.slots + ' students'));
+      card.appendChild(el('p', 'cd', j.desc || j.note || ' '));
+      if (withNames) {
+        var ids = w.assign[j.id] || [];
+        card.appendChild(el('p', 'cw', (daily() ? 'Today: ' : 'This week: ') + (ids.length ? names(ids) : '—')));
+      }
       return card;
     });
     return true;
@@ -699,6 +786,7 @@
   }
   wirePreview(els.previewChartBtn, buildChart, els.printChartBtn);
   wirePreview(els.previewSlipsBtn, buildSlips, els.printSlipsBtn);
+  wirePreview(els.previewCardsBtn, buildCards, els.printCardsBtn);
   window.addEventListener('beforeprint', function () { if (!built && cls() && cls().jobs.length) buildChart(); });
   window.addEventListener('afterprint', function () { built = false; });
 

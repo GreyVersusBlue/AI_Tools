@@ -14926,7 +14926,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/097-class-jobs-chart.html`, support in `Tools/class-jobs-chart/`.*
 
-- Wishlist WG23 (not built): job packs (general, music, PE, lab, art), a description card per job, and a daily rotation option.
+- ~~Wishlist WG23: job packs (general, music, PE, lab, art), a description card per job, and a daily rotation option.~~ *(shipped v874: `cjc-packs.js`, a "what to do" box on each job, Print job cards, Rotate Daily; HISTORY.md AI-340)*
 
 
 ### 098 — Pythagorean & Triangle Explorer

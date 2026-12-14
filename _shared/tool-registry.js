@@ -388,7 +388,8 @@
          student data; the rollover keeps each class's jobs and roster link
          and clears its students, weeks and memory. It reads the
          roster and its sidecar (to follow a rename) and 006's "Absent today"
-         flags, and writes none of them. */
+         flags, and the school calendar (a daily class draws on school days only),
+         and writes none of them. */
       keys: [
         { k: 'cjc_v1', student: true, rollover: 'reduce' },
       ],
@@ -396,6 +397,7 @@
         'crh_flags_v1',
         'crh_students_v1',
         'np_rosters',
+        'scv_calendar_v1',
       ],
     },
     {

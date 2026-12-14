@@ -707,6 +707,7 @@
     "Tools/sim-kit/test/smoke-sims-fit.mjs",
     "Tools/class-jobs-chart/test/core.test.mjs",
     "Tools/class-jobs-chart/test/smoke-class-jobs.mjs",
+    "Tools/class-jobs-chart/test/smoke-cards.mjs",
     "Tools/fluency-timing-sheet/test/ft-core.test.mjs",
     "Tools/fluency-timing-sheet/test/smoke-fluency.mjs",
     "Tools/source-corroboration-matrix/test/scm-model.test.mjs",

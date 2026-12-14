@@ -11,12 +11,17 @@
                                           rid is the roster sidecar's id (crh_students_v1),
                                           which is how a rename in 006 is followed;
                                           gone: left the roster, kept while a week names them
-       jobs: [{ id, title, slots (1-4), note }],
+       cadence: 'day'                     present ONLY for a class that rotates daily; absent means
+                                          weekly, which is how every older document reads (cadenceOf)
+       jobs: [{ id, title, slots (1-4), note, desc }],   desc: the plain steps printed on the job card
        weeks: [{ monday: 'YYYY-MM-DD', assign: { [jobId]: [studentId] },
                  idle: [studentId], absent: [studentId] }],   newest first, at most 12
        memory: <Grouping history> }       every week EXCEPT the newest: the newest is
                                           folded in when the next one is drawn, so a swap
                                           on the current chart never leaves the memory stale.
+   A "week" record is one draw. In a weekly class its `monday` is that week's Monday; in a daily class (cadence
+   'day') the same field holds the school day that was drawn, which is why the field keeps its name: the
+   rollover rule and the saved documents read `weeks` and `monday`.
    Memory keys are 'i:<student id>' (history.identify with this tool's ids), so a
    name change keeps a student's jobs. */
 (function (root) {
@@ -27,6 +32,7 @@
   var MAX_JOBS = 40;
   var MAX_TITLE = 60;
   var MAX_NOTE = 120;
+  var MAX_DESC = 300;
   var MAX_STUDENTS = 400;
   var DEFAULT_JOBS = ['Line leader', 'Door holder', 'Paper passer', 'Board eraser', 'Supply manager', 'Tech helper'];
   var DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -61,7 +67,7 @@
   function nextMonday(cls, todayIso) {
     var mon = weekOf(todayIso);
     var newest = cls && cls.weeks && cls.weeks[0] ? cls.weeks[0].monday : null;
-    if (newest && mon && newest >= mon) return addDays(newest, 7);
+    if (newest && mon && newest >= mon) return addDays(weekOf(newest) || newest, 7);   // a daily class's date folds to its Monday
     return mon;
   }
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -69,6 +75,45 @@
     var m = DAY_RE.exec(iso || '');
     return m ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : '';
   }
+
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function weekdayName(iso) { var t = parseDay(iso); return t === null ? '' : DAYS[new Date(t).getUTCDay()]; }
+  /** 'week' (the default, and what every older document is) or 'day'. */
+  function cadenceOf(cls) { return cls && cls.cadence === 'day' ? 'day' : 'week'; }
+  function isWeekday(iso) { var t = parseDay(iso); if (t === null) return false; var d = new Date(t).getUTCDay(); return d !== 0 && d !== 6; }
+  /** Is `iso` a day a daily draw may be for: a school day on the calendar when there is one, else a weekday. */
+  function drawDay(iso, cal) {
+    if (parseDay(iso) === null) return false;
+    var SD = root.SchoolDay;
+    if (cal && SD && typeof SD.isSchoolDay === 'function') {
+      var inYear = typeof cal.meta === 'object' && cal.meta && iso >= cal.meta.start && iso <= cal.meta.end;
+      if (inYear) return !!SD.isSchoolDay(cal, iso);
+    }
+    return isWeekday(iso);
+  }
+  /** The first draw day strictly after `iso`: SchoolDay.nextSchoolDay when the calendar has one, else the next weekday. */
+  function nextDrawDay(iso, cal) {
+    var SD = root.SchoolDay;
+    if (cal && SD && typeof SD.nextSchoolDay === 'function') {
+      var n = SD.nextSchoolDay(cal, iso);
+      if (n) return n;
+    }
+    var d = addDays(iso, 1);
+    while (d && !isWeekday(d)) d = addDays(d, 1);
+    return d;
+  }
+  /** The date the next "New day" is for: today when it is a draw day nothing has used, else the day after the newest draw. */
+  function nextDay(cls, todayIso, cal) {
+    var newest = cls && cls.weeks && cls.weeks[0] ? cls.weeks[0].monday : null;
+    if (parseDay(todayIso) === null) return null;
+    if (!newest || newest < todayIso) {
+      if (drawDay(todayIso, cal)) return todayIso;
+      return nextDrawDay(todayIso, cal);
+    }
+    return nextDrawDay(newest, cal);
+  }
+  /** The date the next draw is for, by the class's cadence (week: nextMonday; day: nextDay). */
+  function nextDate(cls, todayIso, cal) { return cadenceOf(cls) === 'day' ? nextDay(cls, todayIso, cal) : nextMonday(cls, todayIso); }
 
   /* ---- shape ---- */
   function blankDoc() { return { v: 1, current: '', classes: {} }; }
@@ -84,7 +129,10 @@
     if (!id) return null;
     used[id] = true;
     var slots = Math.floor(Number(j.slots));
-    return { id: id, title: title, slots: slots >= 1 ? Math.min(slots, MAX_SLOTS) : 1, note: str(j.note, MAX_NOTE) };
+    var job = { id: id, title: title, slots: slots >= 1 ? Math.min(slots, MAX_SLOTS) : 1, note: str(j.note, MAX_NOTE) };
+    var desc = str(j.desc, MAX_DESC);
+    if (desc) job.desc = desc;          // only a job with steps carries the field, so older documents are unchanged
+    return job;
   }
 
   /** Two jobs never share a title: the engine compares roles by name. */
@@ -112,6 +160,7 @@
       if (s.gone === true) rec.gone = true;
       out.students.push(rec);
     });
+    if (c.cadence === 'day') out.cadence = 'day';
     var used = {};
     out.jobs = uniqueTitles((Array.isArray(c.jobs) ? c.jobs : []).map(function (j) { return cleanJob(j, used); }).filter(Boolean).slice(0, MAX_JOBS));
     var jid = {};
@@ -219,14 +268,41 @@
     });
     return roles;
   }
-  function defaultJobs(mint) {
-    var used = {};
+  /** The usual six jobs, one slot each. `packJobs` (optional, CjcPacks' General jobs) lends each its steps by title. */
+  function defaultJobs(mint, packJobs) {
+    var used = {}, steps = {};
+    (Array.isArray(packJobs) ? packJobs : []).forEach(function (p) { if (p && typeof p.title === 'string') steps[p.title.toLowerCase()] = str(p.desc, MAX_DESC); });
     return DEFAULT_JOBS.map(function (t) {
       var id = mint();
       while (!goodId(id) || used[id]) id = mint();
       used[id] = true;
-      return { id: id, title: t, slots: 1, note: '' };
+      var job = { id: id, title: t, slots: 1, note: '' };
+      if (steps[t.toLowerCase()]) job.desc = steps[t.toLowerCase()];
+      return job;
     });
+  }
+
+  /** The class with the jobs of a pack added: [{ title, slots, note, desc }] from CjcPacks. A job whose title the
+      class already lists (any capitals) is skipped, and adding stops at MAX_JOBS. Returns { cls, added: [titles],
+      skipped: [titles], full: bool } and never changes `cls`; `mint()` makes each new job's id. */
+  function addPack(cls, packJobs, mint) {
+    var have = {};
+    (cls.jobs || []).forEach(function (j) { have[j.title.toLowerCase()] = true; });
+    var jobs = (cls.jobs || []).slice(), added = [], skipped = [], used = {}, full = false;
+    jobs.forEach(function (j) { used[j.id] = true; });
+    (Array.isArray(packJobs) ? packJobs : []).forEach(function (p) {
+      var title = str(p && p.title, MAX_TITLE);
+      if (!title) return;
+      if (have[title.toLowerCase()]) { skipped.push(title); return; }
+      if (jobs.length >= MAX_JOBS) { full = true; return; }
+      var id = mint();
+      while (!goodId(id) || used[id]) id = mint();
+      var job = cleanJob({ id: id, title: title, slots: p.slots, note: p.note, desc: p.desc }, used);
+      if (!job) return;
+      have[title.toLowerCase()] = true;
+      jobs.push(job); added.push(title);
+    });
+    return { cls: Object.assign({}, cls, { jobs: jobs }), added: added, skipped: skipped, full: full };
   }
 
   /* ---- the draw ---- */
@@ -290,7 +366,7 @@
   function newWeek(cls, mondayIso, rng, opts) {
     opts = opts || {};
     var Gr = G();
-    var monday = weekOf(mondayIso);
+    var monday = cadenceOf(cls) === 'day' ? (parseDay(mondayIso) === null ? null : mondayIso) : weekOf(mondayIso);
     if (!monday) return { cls: cls, week: null, report: { error: 'date' } };
     var newest = cls.weeks && cls.weeks[0];
     if (newest && newest.monday >= monday) return { cls: cls, week: null, report: { error: 'order', after: newest.monday } };
@@ -392,8 +468,9 @@
   }
 
   var api = {
-    MAX_WEEKS: MAX_WEEKS, MAX_SLOTS: MAX_SLOTS, MAX_JOBS: MAX_JOBS, DEFAULT_JOBS: DEFAULT_JOBS.slice(),
+    MAX_WEEKS: MAX_WEEKS, MAX_SLOTS: MAX_SLOTS, MAX_JOBS: MAX_JOBS, MAX_DESC: MAX_DESC, DEFAULT_JOBS: DEFAULT_JOBS.slice(),
     weekOf: weekOf, addDays: addDays, nextMonday: nextMonday, longDate: longDate,
+    weekdayName: weekdayName, cadenceOf: cadenceOf, drawDay: drawDay, nextDrawDay: nextDrawDay, nextDay: nextDay, nextDate: nextDate, addPack: addPack,
     blankDoc: blankDoc, blankClass: blankClass, normalize: normalize, normalizeClass: normalizeClass,
     cleanJob: cleanJob, uniqueTitles: uniqueTitles, defaultJobs: defaultJobs,
     syncStudents: syncStudents, present: present, nameOf: nameOf,

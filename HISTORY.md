@@ -9,6 +9,14 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-340 (selector line code): 097 Class Jobs Chart: job packs, job cards, daily rotation (wishlist 2026-12-13 WG23, `CACHE_VERSION` v874; no decision numbers)
+
+**What shipped.** `Tools/class-jobs-chart/cjc-packs.js` (`CjcPacks`): General (10 jobs), Music, PE, Lab and Art (8 each), each job a title, slots, a one-line note and a plain-steps `desc` (<= 300). "Add the usual jobs" is now a pack picker + "Add pack" (`CjcCore.addPack`: skips a title already listed, any capitals; stops at `MAX_JOBS`). Each job has a "What to do" box (`cleanJob` keeps `desc`, `MAX_DESC` 300; the field exists only on a job that has steps). "Print job cards": `PrintKit.renderCards` `2x2`, four to a portrait page, title, students, steps, and "This week: <names>" (a tick box, default on; "Today:" for a daily class), with a Preview button. A class may rotate Daily: `class.cadence` is `'day'` and is **stored only for a daily class** (absent = weekly, `cadenceOf()`), so every older document and every existing pinned suite reads unchanged. A daily draw keeps the date in `weeks[].monday` (field not renamed; the core header says so); the next day is today when it is a draw day nothing has used, else `SchoolDay.nextSchoolDay` on 032's calendar (key `scv_calendar_v1`, now in 097's registry `reads`), else the next weekday. Going back to weekly folds the newest daily date to its Monday.
+
+**Calls.** Spellings are US ("Sanitizer"; the spec wrote "sanitiser"). The usual six jobs a new class gets now carry their steps from the General pack (`defaultJobs(mint, packJobs)`). The rollover rule for `cjc_v1` copies each class and its jobs whole, so `desc` and `cadence` survive it (rollover suite green, no case needed). A second model (Opus) read all 42 pack jobs: it moved the sanitizer to wipes the teacher hands out, replaced recorder sanitizing with "Instrument wiper" (no shared mouthpieces), and added never-taste, don't-move-the-person, no-standing-on-chairs and handwashing steps; all applied. `smoke-preview-adopters.mjs` gained the third 097 button and two card states.
+
+**Checked.** `core.test.mjs` (267), new `smoke-cards.mjs` (port 9610, `npm run test:class-jobs-cards`, 51, also with DejaVu and at 360 px), `smoke-class-jobs.mjs` (55, both fonts), `test:a11y --only 097`, rollover, registry-shape, `smoke-preview-adopters.mjs --only 097` (249), and the read-only guards. Not verified: nothing printed on paper; the card page is only as tall as Chromium's PDF says.
+
 ## AI-334 (selector line code): BACKLOG sweep of per-tool sections 001-050 (F7 part 2; no `CACHE_VERSION` bump, no decision numbers)
 
 **What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided, Held-student-facing or "Skipped" were not reopened) was tested against its page,
