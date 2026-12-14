@@ -9,6 +9,10 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-338 (selector line code): 070 speaking templates (wishlist WE19; `CACHE_VERSION` v874, no decision numbers)
+
+Four templates appended to `Tools/peer-feedback-checklist-generator/pfc-templates.js`: Oral Presentation (`oral`), Speech (`speech`), Book Talk (`booktalk`) and Socratic Seminar self-check (`seminar`), three categories of three lines each (36 lines). They go at the end of `ORDER`, so the ten earlier menu entries keep their places (the spec's worry about saved checklists and indexes did not apply: a save holds its own categories, and the menu is keyed by name). The spec said seven templates and "counts 11"; the file held ten, so the suite now counts fourteen. All four stay within E10's nine-line half-sheet bound and print at the compact size, two to a page. The seminar one is first-person (the student's own check). A second model (Opus) checked all 36 lines; six changes were made (pace added to Speech and Book Talk, the "ending" and "read them" lines made observable, two seminar lines de-overlapped). Suites: `pfc-templates.test.mjs` (14 templates, the four's shape), `smoke-print.mjs` (each speaking template loads, prints two sheets of nine lines at compact, one PDF page, no sideways scroll at 360 px), `smoke-saves.mjs` (menu offers fourteen, all print two to a page); run under DejaVu as well. Not verified: nothing printed on paper.
+
 ## AI-334 (selector line code): BACKLOG sweep of per-tool sections 001-050 (F7 part 2; no `CACHE_VERSION` bump, no decision numbers)
 
 **What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided, Held-student-facing or "Skipped" were not reopened) was tested against its page,

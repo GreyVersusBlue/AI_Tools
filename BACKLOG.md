@@ -14092,6 +14092,7 @@ long" without a teacher needing to track it by hand.
 
 - *(Shipped: multiple named saved checklists, six more templates, a "two stars and a
   wish" sheet style and "Start from a saved rubric", AI-157 / E10, v685 — see `HISTORY.md`.)*
+- *(Shipped: four speaking templates, Oral Presentation, Speech, Book Talk and Socratic Seminar self-check, appended to the menu, AI-338 / WE19 — see `HISTORY.md`.)*
 - **JSON export/import** for sharing a built checklist between teachers or
   across the same PLC/grade-level team.
 - **Done (v260) — Roster-driven half-sheets**: a "Print for a class" card reads a saved

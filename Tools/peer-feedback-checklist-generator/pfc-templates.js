@@ -19,12 +19,18 @@
    reviewer can tick or leave. The COPS template is the spec's example except
    its Spelling lines: "Words I was unsure of have been checked" is the
    author's own check, which a peer cannot mark, so the second-model content
-   check replaced both (HISTORY.md, AI-157). */
+   check replaced both (HISTORY.md, AI-157).
+
+   The four speaking templates (Oral Presentation, Speech, Book Talk, Socratic
+   Seminar self-check) came with wishlist WE19 (AI-338): appended at the end of
+   ORDER so the menu's earlier entries keep their places, three categories of
+   three lines each, within the same nine-line half-sheet bound. The seminar
+   one is the student's own check, in the first person. */
 (function (root) {
   'use strict';
 
   var PfcTemplates = {
-    ORDER: ['narrative', 'argumentative', 'informative', 'analysis', 'research', 'poem', 'summary', 'cer', 'cops', 'blank'],
+    ORDER: ['narrative', 'argumentative', 'informative', 'analysis', 'research', 'poem', 'summary', 'cer', 'cops', 'blank', 'oral', 'speech', 'booktalk', 'seminar'],
 
     narrative: {
       label: 'Narrative Writing',
@@ -121,6 +127,47 @@
         { name: 'Organization', items: ['Each paragraph has one main idea', 'The paragraphs are in an order that makes sense'] },
         { name: 'Punctuation', items: ['Every sentence ends with the right mark', 'Commas and apostrophes are used correctly'] },
         { name: 'Spelling', items: ['Every word is spelled correctly', 'Sound-alike words (their, there, they’re) are used correctly'] }
+      ]
+    },
+
+    /* ---- speaking templates (wishlist WE19, AI-338) ---- appended after the
+       ten above, so the menu's earlier entries keep their places. Three
+       categories of three lines each: nine lines is what a half sheet holds.
+       Every line is something a listener can see or hear and tick. */
+    oral: {
+      label: 'Oral Presentation',
+      name: 'Oral Presentation',
+      categories: [
+        { name: 'Delivery', items: ['The speaker looks at the audience, not only at notes or the screen', 'The voice is loud enough to hear from the back of the room', 'The pace is steady, not rushed and not too slow'] },
+        { name: 'Content & Organization', items: ['The opening tells the audience what the talk is about', 'The main points are in an order that is easy to follow', 'The ending sums up the main points'] },
+        { name: 'Visuals', items: ['Slides or posters can be read from the back of the room', 'Each visual supports what the speaker says', 'The speaker explains the slides instead of reading the words on them aloud'] }
+      ]
+    },
+    speech: {
+      label: 'Speech',
+      name: 'Speech',
+      categories: [
+        { name: 'Delivery', items: ['The speaker makes eye contact with different people in the room', 'The voice changes in volume or tone to stress important ideas', 'The pace is steady, with pauses after important ideas'] },
+        { name: 'Message', items: ['The speech has one clear main message', 'Reasons, examples or stories support the message', 'The speaker uses words the audience understands'] },
+        { name: 'Structure', items: ['The opening gets the audience’s attention', 'The speech moves from one idea to the next with clear transitions', 'The closing leaves the audience with something to remember'] }
+      ]
+    },
+    booktalk: {
+      label: 'Book Talk',
+      name: 'Book Talk',
+      categories: [
+        { name: 'About the Book', items: ['The speaker gives the title and the author', 'The speaker tells what the book is about but stops before telling how it ends', 'The speaker names the genre or the kind of reader who would like it'] },
+        { name: 'Opinion & Support', items: ['The speaker says clearly whether they recommend the book', 'The speaker gives a reason for the opinion', 'The speaker reads or retells one short part from the book'] },
+        { name: 'Delivery', items: ['The speaker looks at the audience while speaking', 'The voice is clear and loud enough to hear', 'The speaker talks at a steady pace, not too fast to follow'] }
+      ]
+    },
+    seminar: {
+      label: 'Socratic Seminar (self-check)',
+      name: 'Socratic Seminar Self-Check',
+      categories: [
+        { name: 'Preparation', items: ['I read or studied the text before the discussion', 'I brought notes, questions or marked passages with me', 'I pointed to a specific page or line in the text to back up what I said'] },
+        { name: 'Speaking', items: ['I shared at least one idea with the group', 'I explained my thinking instead of only agreeing or disagreeing', 'I spoke to the group and not just to the teacher'] },
+        { name: 'Listening & Building', items: ['I listened without interrupting others', 'I connected my idea to what another person said', 'I asked a question or invited a quieter classmate to speak'] }
       ]
     }
   };

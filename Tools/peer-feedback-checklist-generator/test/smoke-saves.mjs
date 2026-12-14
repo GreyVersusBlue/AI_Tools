@@ -13,7 +13,7 @@
 //     does not make a second, and the old key is byte for byte untouched
 //   - a share link is saved beside what is there under a free name, nothing
 //     asked, and carries the sheet style
-//   - all ten templates load and print two to a page, none at the tight size
+//   - all fourteen templates load and print two to a page, none at the tight size
 //   - the stars-and-wish sheet: title, names, "Look for" with the category
 //     names, two stars and a wish with lines, for blanks and a roster set
 //   - "Start from a saved rubric" adds one category named for the rubric with
@@ -88,7 +88,7 @@ try {
     eq(JSON.parse(s.pfc_list), ['My checklist'], 'and it is in the list key');
     eq(s.pfc_current, 'My checklist', 'and is the current one');
     ok(!('pfc_checklist_v1' in s), 'the old key is not created');
-    eq(await page.$$eval('#templateSelect option', o => o.length), 10, 'the template menu offers ten');
+    eq(await page.$$eval('#templateSelect option', o => o.length), 14, 'the template menu offers fourteen');
     await page.close();
   }
 
@@ -179,7 +179,7 @@ try {
     await page.close(); await other.close();
   }
 
-  /* ── all ten templates print on half sheets, none tight ─────────────── */
+  /* ── all fourteen templates print on half sheets, none tight ─────────────── */
   {
     const page = await open([], { dialogs: [] });
     const keys = await page.$$eval('#templateSelect option', o => o.map(x => x.value));
