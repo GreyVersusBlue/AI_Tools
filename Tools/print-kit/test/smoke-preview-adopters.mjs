@@ -60,6 +60,7 @@
 //   Tools/118-constitution-cards.html
 //   Tools/063-grammar-mad-libs-generator.html
 //   Tools/013-lab-safety-contract-tracker.html
+//   Tools/088-braille-reading-trainer.html   (AI-351: four printables, a Preview button in front of each)
 //   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
@@ -1773,6 +1774,39 @@ const TOOLS = [
     wiring: [/PrintKit\.preview\(\{ area: els\.printSceneArea, trigger: e\.currentTarget, title: 'Spot the hazard', onPrint: function \(\) \{ window\.print\(\); \} \}\)/],
     store: () => [],
     states: [{ name: 'the scene and its key', pages: [2] }],
+  },
+  {
+    // 088 (AI-351, WG22): four printables from the All signs view, each with its own Preview button and its own sheet,
+    // built into #printArea by the button (the wall chart on landscape Letter, the rest portrait). Nothing is stored.
+    n: '088', file: '088-braille-reading-trainer.html',
+    buttons: [
+      { preview: 'wallPreview', print: 'wallPrint', tab: 'button[data-view="signs"]', what: ' the wall chart', label: 'Preview pages', piece: '.bt-wall-cell', paper: ['1056px', '816px'] },
+      { preview: 'chartPreview', print: 'chartPrint', tab: 'button[data-view="signs"]', what: ' the contraction chart', label: 'Preview pages', piece: '.bt-chart tbody tr:not([aria-hidden])', paper: LETTER },
+      { preview: 'cardPreview', print: 'cardPrint', tab: 'button[data-view="signs"]', what: ' the flashcards', label: 'Preview pages', piece: '.bt-card:not(.bt-blank)', paper: LETTER },
+      { preview: 'practicePreview', print: 'practicePrint', tab: 'button[data-view="signs"]', what: ' the practice sheet', label: 'Preview pages', piece: '.bt-prow, .bt-krow', paper: LETTER },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: btn, title: def\.title, onPrint: function \(\) \{ window\.print\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => {
+      await page.click('button[data-view="signs"]');
+      if (!(await page.$eval('#printCard', d => d.open))) await page.click('#printCard summary');
+      if (s.kind) await page.selectOption('#chartKind', s.kind);
+      if (s.set) await page.selectOption('#cardSet', s.set);
+      if (s.level) await page.selectOption('#practiceLevel', s.level);
+      if (s.words) await page.fill('#practiceWords', Array.from({ length: s.words }, (_, i) => ['cat', 'children', 'Mr.Lee', '42', 'the', 'and', 'internationalization'][i % 7] + (i > 6 ? i : '')).join(' '));
+    },
+    off: { off: true, buttons: ['practicePreview'] },
+    states: [
+      { name: 'the alphabet', only: 'wallPreview', pages: 1 },
+      { name: 'every sign', only: 'chartPreview', kind: 'all', pages: 11 },
+      { name: 'the shortforms', only: 'chartPreview', kind: 'shortforms', pages: 3 },
+      { name: 'the groupsigns', only: 'chartPreview', kind: 'groupsigns', pages: 1 },
+      { name: 'the first five letters', only: 'cardPreview', set: 'u1', pages: 2 },
+      { name: 'the thirty-one shortforms of unit 22', only: 'cardPreview', set: 'u22', pages: 8 },
+      { name: 'twenty words, two pages and a key', only: 'practicePreview', words: 20, level: 'uncontracted', pages: 3 },
+      { name: 'twenty words, contracted', only: 'practicePreview', words: 20, level: 'contracted', pages: 3 },
+      { name: 'three words', only: 'practicePreview', words: 3, level: 'uncontracted', pages: 2 },
+    ],
   },
 ].filter(t => !only || t.n === only);
 

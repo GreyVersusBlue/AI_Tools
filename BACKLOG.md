@@ -12511,6 +12511,8 @@ this tool should be its front door.
 
 *`Tools/045-sub-binder-generator.html`.*
 
+- *AI-356 (WG10): the binder gained Key contacts (075) and Today's duties (058), drawn through the Packet Builder's providers with `PS.evaluate`/`PS.build`/`PS.toHtml`. Both are opt-in (unticked until chosen), neither is in the share link, and the duties print once per day in an all-days bundle.*
+
 #### Major Features
 
 - **Skipped — deferred.** **Become the toolkit's general packet assembler** (P7). The sub binder is
@@ -14864,7 +14866,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/088-braille-reading-trainer.html`.*
 
-- Wishlist WG22 (not built): braille printables: an alphabet and contraction wall chart, dot-pattern flashcards (with a raised-dot tracing note), and practice from a typed word list.
+- No open idea. (Printables shipped as WG22, v890: see `HISTORY.md`.)
 
 
 ### 089 — Progress Report Parser
@@ -14878,7 +14880,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/090-packet-builder.html`, support in `Tools/packet-builder/`.*
 
-- Wishlist WG10 (not built): new packet sections (075 key contacts, 077 proctor lists, 097 this week's jobs, 058 today's duties, 043 who is on a trip, a blank 123 attendance sheet) and presets (PE sub day, Music sub day, Testing day).
+- No open idea. (WG10 shipped: six new sections and three presets, see HISTORY AI-356; not on paper.)
 
 
 ### 091 — Student Data Anonymizer
@@ -15099,7 +15101,9 @@ AI-193, v725): see HISTORY.*
 ### 120 — Graphic Organizer Maker
 
 *`Tools/120-graphic-organizer-maker.html`, support in `Tools/graphic-organizer-maker/`. Shipped 2026-12-05 (AI-189,
-improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720): see HISTORY.*
+improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720; seven more organizers,
+wishlist WE15, AI-352, v892: Somebody-Wanted-But-So-Then, fishbone, four-square, concept web, problem and solution,
+compare matrix, flow chart): see HISTORY.*
 
 - **Not built — a share link (`organizer`).** The spec's optional step 6; a teacher sending a filled organizer to a
   colleague is the case. It would need a `share.js` param, a registry `share` line and an inline-sinks baseline line.
