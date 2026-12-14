@@ -13968,7 +13968,7 @@ an instructor physically present.
 
 - ~~**Reminders / follow-up flag.**~~ Shipped (WG09, AI-355, v893): "Follow up by" on the form, a "N follow-ups due" banner with Show them, a Done button per row.
 - **Multiple sections/classes**, the way Behavior & Points Tracker and SSR
-  Log Tracker support named sections. A Class filter (by saved Name Picker roster) is done (WG09, v892);
+  Log Tracker support named sections. A Class filter (by saved Name Picker roster) is done (WG09, v893);
   true sections, with a roster and log of their own per class, are still open.
 - **Guardian name and preferred contact** per student (shipped, WG09, v893: `pcl_guardians_v1`, name and method only, never a phone, email or address).
 - **Templates for the outcome field** — canned openers ("Called about missing
