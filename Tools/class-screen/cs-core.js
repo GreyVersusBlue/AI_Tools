@@ -676,7 +676,8 @@
   }
   function fixedLabel(g, i) { return (g && g.label) || 'Group ' + (i + 1); }
 
-  /* An agenda: up to MAX_AGENDA lines, each { t, done }. A blank line is dropped. */
+  /* An agenda: up to MAX_AGENDA lines, each { t, done }. A blank line is dropped. Its widget data may also
+     carry follow:true (WG03), set by the "Keep in step with Daily Agenda" tick. */
   function normalizeAgenda(list) {
     var out = [];
     (Array.isArray(list) ? list : []).forEach(function (it) {
@@ -753,8 +754,13 @@
         if (fixed) g.fixed = fixed;
         return g;
       }
-      case 'agenda':
-        return { items: normalizeAgenda(d.items) };
+      case 'agenda': {
+        /* follow (WG03): the optional "keep in step with Daily Agenda" tick. Present only when true, so an
+           agenda that never used it saves exactly what it did before. */
+        var ag = { items: normalizeAgenda(d.items) };
+        if (d.follow === true) ag.follow = true;
+        return ag;
+      }
       case 'frame':
         return { tool: typeof d.tool === 'string' && frameTool(d.tool) ? d.tool : '' };
       case 'wheel':
@@ -1288,6 +1294,7 @@
     COLORS: COLORS,
     defaultData: defaultData,
     normalizeWidget: normalizeWidget,
+    normalizeAgenda: normalizeAgenda,
     normalizeState: normalizeState,
     blankScreen: blankScreen,
     placeNew: placeNew,

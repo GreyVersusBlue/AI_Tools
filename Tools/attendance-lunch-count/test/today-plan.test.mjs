@@ -71,6 +71,18 @@ const plain = x => JSON.parse(JSON.stringify(x));
   eq(TP.read(mk(both), TUE, { className: 'Period 1' }).source, 'agenda', '107 wins when both have the day');
 }
 
+/* WG03: the opt-in ticks option */
+{
+  const s107 = mk({ 'daily-agenda': { v: 1, data: agendaDoc } });
+  eq(plain(TP.read(s107, TUE, { ticks: true }).agenda), [{ t: 'Warm-up', min: 5, done: true }, { t: 'Mini lesson' }, { t: 'Exit ticket' }], 'ticks:true returns done:true on a ticked item only');
+  eq(plain(TP.read(s107, TUE, { ticks: false })), plain(TP.read(s107, TUE, {})), 'ticks:false is the default call');
+  eq(plain(TP.read(s107, TUE, { ticks: 'yes' })), plain(TP.read(s107, TUE, {})), 'only ticks:true opts in');
+  const weekOnly = mk({ 'lesson-week-grid': { v: 1, data: weekDoc } });
+  ok(!JSON.stringify(TP.read(weekOnly, TUE, { className: 'Period 3', ticks: true })).includes('done'), 'a week-plan item never carries a tick');
+  const odd = { days: { [TUE]: { doNow: 'x', agenda: [{ t: 'a', done: 'true' }, { t: 'b', done: 1 }, { t: 'c', done: false }] } } };
+  ok(!JSON.stringify(TP.read(mk({ 'daily-agenda': odd }), TUE, { ticks: true })).includes('done'), 'only a real true counts as a tick');
+}
+
 /* nothing, junk, weekend */
 {
   const store = { 'daily-agenda': { v: 1, data: agendaDoc }, 'lesson-week-grid': { v: 1, data: weekDoc } };

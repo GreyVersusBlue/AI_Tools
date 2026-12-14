@@ -35,6 +35,8 @@
 <script src="../_shared/tool-registry.js"></script>
 <!-- gvb:social:end -->
 <script src="../_shared/store.js"></script>
+<script src="../_shared/today-plan.js"></script>
+<script src="lesson-plan-week-grid/lpw-core.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/student-flags.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -206,6 +208,18 @@
   .donow-plan { list-style: none; margin: .7rem 0 0; padding: 0; }
   .donow-plan li { display: flex; justify-content: space-between; gap: .6rem; padding: .3rem 0; border-top: 1px dashed var(--line); font-size: .88rem; }
   .donow-plan li.is-current { color: var(--accent); font-weight: 700; }
+  /* WG03: today's plan from Daily Agenda (or the week plan) when no timer is running. */
+  .donow-plan-today { min-width: 0; overflow-wrap: anywhere; }
+  .donow-plan-today .dnp-src { margin: 0 0 .4rem; color: var(--muted); font-size: .8rem; }
+  .donow-plan-today .dnp-label { margin: .5rem 0 .1rem; color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+  .donow-plan-today .dnp-big { margin: 0; font-size: clamp(1.1rem, 3.4vw, 1.5rem); font-weight: 700; line-height: 1.3; white-space: pre-line; }
+  .donow-plan-today .donow-plan { margin-top: .5rem; }
+  .donow-plan-today .donow-plan li { font-size: 1rem; }
+  .donow-plan-today .donow-plan li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  body.projector .donow-plan-today .dnp-src { font-size: 1rem; }
+  body.projector .donow-plan-today .dnp-label { font-size: 1rem; }
+  body.projector .donow-plan-today .dnp-big { font-size: clamp(1.5rem, 3vw, 2.4rem); }
+  body.projector .donow-plan-today .donow-plan li { font-size: clamp(1.5rem, 3vw, 2.4rem); }
 
   /* ── Bell schedule ─────────────────────────────────────────────────── */
   .period-row { display: grid; grid-template-columns: minmax(0,1.1fr) 6.4rem 6.4rem minmax(0,1.2fr) 1.9rem; gap: .35rem; align-items: center; margin-bottom: .35rem; }
@@ -1476,9 +1490,46 @@
     if (!a) return '';
     return a.name + ' · ' + formatTime(a.remainingMs / 1000) + ' left' + (a.paused ? ' (paused)' : '');
   }
+  /* WG03: today's plan (Do Now, "I can", agenda) from 107 Daily Agenda, else 119's week plan. It sits
+     between the running timer (which wins) and 004's saved segments. Read only: nothing is written. */
+  function todayPlanNow() {
+    if (!window.TodayPlan) return null;
+    var cls = '';
+    try { var at = nowAt(); cls = at && at.current && at.current.label ? String(at.current.label) : ''; } catch (e) { cls = ''; }
+    try {
+      return TodayPlan.read({
+        read: function (k) { return Store.get(k, { default: null }); },
+        LessonWeek: window.LessonWeek
+      }, localISODate(new Date()), { className: cls });
+    } catch (e) { return null; }
+  }
+  function todayPlanHtml(p) {
+    var h = '<div class="donow-plan-today">' +
+      '<p class="dnp-src">From ' + (p.source === 'agenda' ? 'Daily Agenda' : 'the week plan' + (p.className ? ' (' + escapeHtml(p.className) + ')' : '')) + '</p>';
+    if (p.doNow) h += '<div class="dnp-label">Do Now</div><p class="dnp-big">' + escapeHtml(p.doNow) + '</p>';
+    if (p.objective) {
+      h += /^\s*i can\b/i.test(p.objective) ? '<div class="dnp-label">Goal</div>' : '<div class="dnp-label">I can</div>';
+      h += '<p class="dnp-big">' + escapeHtml(p.objective) + '</p>';
+    }
+    if (p.agenda.length) {
+      h += '<div class="dnp-label">Agenda</div><ul class="donow-plan">' + p.agenda.map(function (it) {
+        return '<li><span>' + escapeHtml(it.t) + '</span>' + (it.min ? '<span>' + it.min + 'm</span>' : '') + '</li>';
+      }).join('') + '</ul>';
+    }
+    return h + '</div>';
+  }
+  /* The card's link follows the source: Daily Agenda when the plan came from it, else Classroom Timer. */
+  function setDoNowLink(el, source) {
+    var card = el.parentNode, a = card && card.querySelector ? card.querySelector('.card-title a') : null;
+    if (!a) return;
+    var da = source === 'agenda', wk = source === 'week';
+    a.href = da ? ToolRegistry.href('daily-agenda') : wk ? ToolRegistry.href('lesson-plan-week-grid') : ToolRegistry.href('classroom-timer');
+    a.textContent = da ? 'Open Daily Agenda' : wk ? 'Open Week Grid' : 'Open Classroom Timer';
+  }
   function buildDoNowPanel(el) {
     var a = agendaNow();
     if (a) {
+      setDoNowLink(el, null);
       el.innerHTML = '<div class="donow-current">' + escapeHtml(a.name) +
         (a.paused ? ' <span style="color:var(--muted);font-size:.7em;">(paused)</span>' : '') + '</div>' +
         '<div class="donow-remaining">' + formatTime(a.remainingMs / 1000) + ' left</div>' +
@@ -1486,6 +1537,9 @@
         '<div class="donow-bar-track"><div class="donow-bar-fill" style="width:' + Math.round(a.frac * 100) + '%"></div></div>';
       return;
     }
+    var today = todayPlanNow();
+    setDoNowLink(el, today ? today.source : null);
+    if (today) { el.innerHTML = todayPlanHtml(today); return; }
     var plan = loadAgendaPlan();
     if (plan.length) {
       var totalMin = plan.reduce(function (sum, s) { return sum + (s.minutes || 0) + (s.seconds || 0) / 60; }, 0);
@@ -1903,6 +1957,10 @@
      for, which is why the roster line moved out of the listener above. */
   Roster.onChange(function () {
     if (mounted.roster) buildRosterPanel(mounted.roster);
+  });
+  /* WG03: a change to Daily Agenda or the week plan, in this tab or another, redraws the Do Now panel. */
+  ['daily-agenda', 'lesson-week-grid'].forEach(function (k) {
+    Store.onChange(k, function () { if (mounted.donow) buildDoNowPanel(mounted.donow); });
   });
 })();
 </script>
