@@ -15161,7 +15161,6 @@ v722): see HISTORY.*
 
 *`Tools/128-solar-system-scale.html`, support in `Tools/solar-system-scale/`.*
 
-- Wishlist WS20 (not built): surface gravity: "your weight on each planet", how high a 0.5 m jump goes.
 
 
 ### 129 — Climograph & Population Pyramid Builder

@@ -9,6 +9,13 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-342 (selector line code): 128 Solar System Scale gets a gravity table, weight and jumps on each world (wishlist WS20; `CACHE_VERSION` v874, no decision numbers)
+
+**Shipped.** `ss-model.js` gains `g` on each planet row (NASA Planetary Fact Sheet: Mercury 3.70, Venus 8.87, Earth 9.81, Mars 3.71, Jupiter 24.79, Saturn 10.44, Uranus 8.87, Neptune 11.15: the equatorial no-spin set for all four giants), `MOON_G` 1.62, `EARTH_G` 9.81 and `weight(m, g)`, `scaleKg(m, g)` (weight over 9.81), `jump(h0, g) = h0 * 9.81 / g`. The page has a "Gravity" section under the stage: a mass box (1-200 kg, opens at 50), a table of gravity, weight in newtons, what a scale shows and how high a 0.5 m Earth jump goes, for the eight planets and the Moon, with the highlighted planet's row marked "(highlighted)", and the spec's note about mass and radius and cloud tops. A tick box adds the table to the walk sheet as a second table (off by default). `npm run test:solar-scale` (values, formulas, five new mutants) and `npm run test:solar-scale-smoke` (Jupiter's row after changing the mass, highlight, clamp, nothing stored, not in the link, print on and off, no sideways scroll at 360 px, text inside its box at 1920x1080, 1280x720, 1024x768 and 360 px) pass under both font sets.
+**Calls.** The table sits outside the projected stage (it is read at the desk, and is not fullscreen), at 1.05 rem body text, so the 24 px stage rule does not apply to it; said here as the spec allows. The mass is a typed number: not stored, not in the share link, no registry key. Gas-giant values are at the 1 bar level (cloud tops), as the note says.
+**Content check.** A second model (Opus) read the nine values, the three formulas and the note: it found Uranus typed 8.69 (the with-spin figure) against the other giants' no-spin figures, fixed to 8.87; asked for "1 bar level" and for the jump to be stated as a same-take-off-speed simplification, both in the note. Pack: `Tools/solar-system-scale/ss-model.js` (9 values).
+**Not verified.** No sheet printed on paper; the second table's page count was not added to `smoke-preview-adopters.mjs` (another row's file).
+
 ## AI-334 (selector line code): BACKLOG sweep of per-tool sections 001-050 (F7 part 2; no `CACHE_VERSION` bump, no decision numbers)
 
 **What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided, Held-student-facing or "Skipped" were not reopened) was tested against its page,
