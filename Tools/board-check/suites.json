@@ -345,6 +345,8 @@
     "Tools/verb-conjugation-poster-generator/test/smoke-panel-colors.mjs",
     "Tools/verb-conjugation-poster-generator/test/smoke-callouts.mjs",
     "Tools/verb-conjugation-poster-generator/test/smoke-add-verb.mjs",
+    "Tools/verb-conjugation-poster-generator/test/smoke-new-templates.mjs",
+    "Tools/verb-conjugation-poster-generator/test/smoke-send-to-drill.mjs",
     "Tools/historical-trading-card-maker/test/smoke-card-size.mjs",
     "Tools/historical-trading-card-maker/test/smoke-photo.mjs",
     "Tools/historical-trading-card-maker/test/smoke-photo-store.mjs",

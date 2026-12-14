@@ -14620,8 +14620,11 @@ need rebuilding for sixth-grade customary-to-metric next period.
   Formula Sheet Builder / Rubric Builder — right now one poster per
   browser, so a present-tense poster and a preterite poster can't both be
   kept ready.
-- **Conditional tense and German/Italian starter templates**, to close the
-  remaining content gaps the first content pass didn't reach.
+- ~~**Conditional tense and German/Italian starter templates**~~ — shipped (AI-361, v896,
+  2026-12-14): Spanish conditional, present subjunctive, boot verbs and reflexive, French
+  reflexive, German and Italian present, all from the engine, and a "Send to Vocab &
+  Conjugation Drill" row. Still open: a German or Italian irregulars call-out, and any
+  template in Latin.
 
 #### Major Features
 
@@ -15105,7 +15108,7 @@ AI-193, v725): see HISTORY.*
 *`Tools/120-graphic-organizer-maker.html`, support in `Tools/graphic-organizer-maker/`. Shipped 2026-12-05 (AI-189,
 improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720; seven more organizers,
 wishlist WE15, AI-352, v892: Somebody-Wanted-But-So-Then, fishbone, four-square, concept web, problem and solution,
-compare matrix, flow chart): see HISTORY.*
+compare matrix, flow chart; their worked examples made to fit the projector, AI-360, v897): see HISTORY.*
 
 - **Not built — a share link (`organizer`).** The spec's optional step 6; a teacher sending a filled organizer to a
   colleague is the case. It would need a `share.js` param, a registry `share` line and an inline-sinks baseline line.
