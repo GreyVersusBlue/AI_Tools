@@ -14835,7 +14835,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/085-parent-communication-templates.html`.*
 
-- Wishlist WG06 (not built): after Copy, Email or Print, one click logs the letter as a 068 contact entry (student, date, method, reason); batch print logs the whole batch.
 - Wishlist WG07 (not built): Spanish, and optionally a second language, for all 16 templates, side by side or facing-page like 043's slip (decision A3: model draft plus a second-model check).
 - Closed, not built (Devon, 2026-11-03, 43-1/43-2; see Path 16 P4 above): no share row or `Share.receive` on 085, since a link would carry student names.
 

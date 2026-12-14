@@ -30,6 +30,7 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
+<script src="../_shared/contact-log.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -97,6 +98,12 @@
   #printArea .letter { font-family: Georgia, "Times New Roman", serif; color: #111; padding: .6in .7in; page-break-after: always; white-space: pre-wrap; }
   #printArea .letter .subj { font-weight: bold; font-size: 12.5pt; margin-bottom: 1em; }
   #printArea .letter .body { font-size: 12pt; }
+  #logRow { margin-top: .8rem; padding: .7rem .8rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card-2); }
+  #logRow[hidden] { display: none !important; }
+  #logRow .logfields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem .9rem; align-items: end; margin-bottom: .6rem; }
+  #logRow .logwhy { font-size: .8rem; color: var(--muted); margin: 0 0 .5rem; overflow-wrap: anywhere; }
+  #logMsg { font-size: .82rem; margin: .5rem 0 0; overflow-wrap: anywhere; }
+  .btnrow button { max-width: 100%; }
   @media print { @page { margin: 0.6in; } }
 </style>
 </head>
@@ -154,6 +161,15 @@
           <button type="button" class="secondary" id="emailBtn">Compose email</button>
           <button type="button" class="primary" id="printOneBtn">Print letter</button>
           <button type="button" class="primary" id="printBatchBtn" hidden>Print all for roster</button>
+        </div>
+        <div id="logRow" hidden>
+          <p class="logwhy" id="logWhy"></p>
+          <div class="logfields">
+            <div class="field"><label for="logMethod">How you sent it</label><select id="logMethod"></select></div>
+            <div class="field"><label for="logInitials">Your initials</label><input type="text" id="logInitials" maxlength="6" autocomplete="off"></div>
+          </div>
+          <button type="button" class="secondary" id="logContactBtn">Log this in the Parent Contact Log</button>
+          <p id="logMsg" role="status" aria-live="polite"></p>
         </div>
       </div>
     </div>
@@ -239,7 +255,8 @@
 
   var els = {};
   ['catBar','templateList','subjInput','bodyInput','saveCustomBtn','blanksWrap','batchToggle','batchWrap',
-   'importSelect','batchStatus','previewBox','shareNote','copyBtn','emailBtn','printOneBtn','printBatchBtn','printArea']
+   'importSelect','batchStatus','previewBox','shareNote','copyBtn','emailBtn','printOneBtn','printBatchBtn','printArea',
+   'logRow','logWhy','logMethod','logInitials','logContactBtn','logMsg']
     .forEach(function (id) { els[id] = document.getElementById(id); });
 
   var customTemplates = [];
@@ -268,6 +285,82 @@
     setNote._t = window.setTimeout(function () { els.shareNote.textContent = ''; }, 4000);
   }
 
+  /* ---------- logging what was sent to the Parent Contact Log (068) ----------
+     Nothing is logged by Copy, Email or Print themselves: they only show #logRow,
+     and the teacher's click on #logContactBtn is the confirmation. */
+  var REASON_FOR = {
+    aca_missing: 'Grades / missing work', aca_grade: 'Grades / missing work', aca_makeup: 'Grades / missing work',
+    aca_tutor: 'Academic support', log_progress: 'Academic support',
+    beh_concern: 'Behavior', log_absence: 'Attendance',
+    log_fieldtrip: 'Scheduling / logistics', log_supplies: 'Scheduling / logistics', log_welcome: 'Scheduling / logistics'
+  };
+  var REASON_BY_CAT = { positive: 'Positive news', academic: 'Academic support', behavior: 'Behavior',
+    meetings: 'Scheduling / logistics', logistics: 'Scheduling / logistics' };
+  function reasonFor(t) {
+    if (!t) return 'Other';
+    if (REASON_FOR[t.id]) return REASON_FOR[t.id];
+    if (t.id.indexOf('pos_') === 0) return 'Positive news';
+    if (t.id.indexOf('meet_') === 0) return 'Scheduling / logistics';
+    return REASON_BY_CAT[t.category] || 'Other';
+  }
+  function todayIso() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  var lastSent = null; // { names: [..], tpl: {id,title,category}, subjText: fn(name) } from the last Copy / Email / Print
+  ContactLog.METHODS.forEach(function (m) { els.logMethod.appendChild(new Option(m, m)); });
+
+  function offerLog(kind, method, names) {
+    lastSent = { names: names, tpl: current, reason: reasonFor(current), subj: els.subjInput.value || '', title: current ? current.title : 'Letter' };
+    els.logMethod.value = method;
+    els.logMsg.textContent = '';
+    els.logMsg.className = '';
+    var n = names.length;
+    els.logContactBtn.textContent = kind === 'batch' ? 'Log all ' + n : 'Log this in the Parent Contact Log';
+    els.logWhy.textContent = 'Reason it will be filed under: ' + lastSent.reason + '. Press the button only once you have sent it.';
+    els.logRow.hidden = false;
+  }
+  function logItems() {
+    var date = todayIso();
+    var tid = (lastSent.tpl && lastSent.tpl.id) || 'letter';
+    return lastSent.names.map(function (name) {
+      var vals = {};
+      for (var k in values) { if (Object.prototype.hasOwnProperty.call(values, k)) vals[k] = values[k]; }
+      vals.Student = name;
+      return { key: tid + '-' + ContactLog.normKey(name), name: name, date: date, method: els.logMethod.value,
+        reason: lastSent.reason, initials: els.logInitials.value,
+        outcome: 'Sent: ' + lastSent.title + ' \u2014 ' + mergeText(lastSent.subj, vals) };
+    });
+  }
+  els.logContactBtn.addEventListener('click', function () {
+    if (!lastSent) return;
+    if (lastSent.names.length === 1 && !lastSent.names[0]) {
+      els.logMsg.textContent = 'Fill in the Student blank first, so the log knows who this was for.';
+      els.logMsg.className = 'status-note error';
+      return;
+    }
+    var plan = ContactLog.plan(ContactLog.readEntries(localStorage), ContactLog.readRoster(localStorage), logItems(), { prefix: 'pct' });
+    var bits = [], bad = false;
+    if (plan.noRoster) {
+      bits.push('The Parent Contact Log has no roster on this device yet, so there is nobody to log. Add the same names there first.');
+      bad = true;
+    } else {
+      if (plan.add.length) {
+        var r = ContactLog.append(localStorage, plan.add);
+        if (!r.ok) { bits.push(r.error); bad = true; }
+        else bits.push('Logged ' + r.added + (r.added === 1 ? ' contact' : ' contacts') + ' in the Parent Contact Log (' + lastSent.reason + ', ' + els.logMethod.value + ').');
+      }
+      if (plan.already) bits.push(plan.already + (plan.already === 1 ? ' was' : ' were') + ' already logged today for this letter.');
+      if (plan.notOnRoster.length) {
+        bits.push('Not on its roster, so not logged: ' + plan.notOnRoster.join(', ') + '. Add the name there first.');
+        if (!plan.add.length) bad = true;
+      }
+    }
+    els.logMsg.textContent = bits.join(' ');
+    els.logMsg.className = bad ? 'status-note error' : 'status-note';
+  });
+
   function allTemplates() { return BUILTIN.concat(customTemplates); }
 
   function renderCatBar() {
@@ -295,6 +388,7 @@
     var t = allTemplates().filter(function (x) { return x.id === id; })[0];
     if (!t) return;
     current = { id: t.id, category: t.category, title: t.title, subject: t.subject, body: t.body };
+    if (els.logRow) { els.logRow.hidden = true; lastSent = null; }
     els.subjInput.value = current.subject;
     els.bodyInput.value = current.body;
     renderTemplateList();
@@ -404,6 +498,11 @@
     });
   }
 
+  function studentNames() {
+    var n = (values.Student || '').trim();
+    return n ? [n] : [''];
+  }
+
   function copyText(text, ok) {
     var p = (navigator.clipboard && navigator.clipboard.writeText) ? navigator.clipboard.writeText(text) : Promise.reject();
     p.then(ok, function () { window.prompt('Copy this text:', text); });
@@ -412,13 +511,17 @@
   els.copyBtn.addEventListener('click', function () {
     var subj = mergeText(els.subjInput.value || '', values);
     var body = mergeText(els.bodyInput.value || '', values);
-    copyText('Subject: ' + subj + '\n\n' + body, function () { setNote('Copied.', false); });
+    copyText('Subject: ' + subj + '\n\n' + body, function () {
+      setNote('Copied.', false);
+      offerLog('one', 'Email', studentNames());
+    });
   });
 
   els.emailBtn.addEventListener('click', function () {
     var subj = mergeText(els.subjInput.value || '', values);
     var body = mergeText(els.bodyInput.value || '', values);
     window.location.href = 'mailto:?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
+    offerLog('one', 'Email', studentNames());
   });
 
   els.printOneBtn.addEventListener('click', function () {
@@ -426,6 +529,7 @@
     var body = mergeText(els.bodyInput.value || '', values);
     els.printArea.innerHTML = '<div class="letter"><div class="subj">Subject: ' + esc(subj) + '</div><div class="body">' + esc(body) + '</div></div>';
     window.print();
+    offerLog('one', 'Note home', studentNames());
   });
 
   els.printBatchBtn.addEventListener('click', function () {
@@ -441,6 +545,7 @@
     });
     els.printArea.innerHTML = html;
     window.print();
+    offerLog('batch', 'Note home', batchNames.slice());
   });
 
   function init() {

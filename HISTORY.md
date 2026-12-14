@@ -9,6 +9,18 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-339 (selector line code): WG06 — 085 Parent Communication Templates logs what you send to 068 (v874; no decision numbers)
+
+**What shipped.** After Copy, Compose email or Print letter / Print all for roster, 085 shows `#logRow`: a method select (preset Email for Copy and Compose email, Note home for both prints), initials and `#logContactBtn`
+("Log this in the Parent Contact Log"; "Log all N" after a batch print). Nothing is logged by the action itself; the click is the confirmation. An entry is `{ id: 'pct-<date>-<templateId>-<name>', student, date: today, method, reason, initials,
+outcome: 'Sent: <title> — <merged subject>' }`, so the same template to the same student on the same day logs once. Names not on `pcl_roster_v1` are listed ("Not on its roster, so not logged: ...") and an empty 068 roster says why nothing was logged, as 124 does.
+New shared module `_shared/contact-log.js` (`window.ContactLog`: `readRoster`, `readEntries`, `plan`, `append`, `METHODS`, `REASONS`, `normKey`) lifts the roster-filter / de-duplicate / re-read-before-write logic of 124's feed; 124 was not refactored
+and WG05 (123) will reuse the module. `append()` re-reads storage before writing. 068 needed no change (it already reloads on `storage`). Registry: 085 `reads` + `pcl_roster_v1`, `pcl_entries_v1`; `writes` + `pcl_entries_v1`. `ContactLog` is in `SITE_GLOBALS`; the file is in `SHELL_URLS` and `PRECACHE_URLS`.
+**Decision taken (reversible, in `REASON_BY_CAT`).** The spec maps built-in templates by id but a custom template only "by category", with academic unnamed: academic files under **Academic support** (the built-in grade and missing-work templates are mapped by id to Grades / missing work). Change `REASON_BY_CAT.academic` to flip it.
+**Tests.** `Tools/parent-communication-templates/test/contact-log.test.mjs` (pure, `npm run test:contact-log`) and `smoke-log-contact.mjs` (port 9660, `npm run test:parent-templates-log`): single Email → one entry, Positive news; pressed twice → one; batch of 4 (3 on the roster) → 3 entries and a message;
+the reason for seven templates and a custom one; print presets Note home; no roster; 360 / 1024 / 1280 px with no sideways scroll. Passes under the default fonts and under DejaVu-only.
+**Not verified.** No real mail client or printer was used (`mailto:` and `print()` are stubbed or ignored); the Parent Contact Log page was not opened to look at the new entries by eye (its own suites pass and read the same key).
+
 ## AI-334 (selector line code): BACKLOG sweep of per-tool sections 001-050 (F7 part 2; no `CACHE_VERSION` bump, no decision numbers)
 
 **What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided, Held-student-facing or "Skipped" were not reopened) was tested against its page,

@@ -986,7 +986,10 @@
       ],
       reads: [
         'np_rosters',
+        'pcl_roster_v1',    // WG06: the names 068 knows, so only those are logged
+        'pcl_entries_v1',
       ],
+      writes: ['pcl_entries_v1'],   // WG06: "Log this in the Parent Contact Log", on the teacher's click
     },
     {
       slug: 'citation-generator',
