@@ -14866,7 +14866,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/088-braille-reading-trainer.html`.*
 
-- Wishlist WG22 (not built): braille printables: an alphabet and contraction wall chart, dot-pattern flashcards (with a raised-dot tracing note), and practice from a typed word list.
+- No open idea. (Printables shipped as WG22, v890: see `HISTORY.md`.)
 
 
 ### 089 — Progress Report Parser
@@ -15011,7 +15011,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/108-weekly-newsletter.html`.*
 
-- Wishlist WG08 (not built): the newsletter fills itself: "This week" and "Homework" from 119, a class-level missing-work count from 124 (no names), field trips from 043, an optional QR to a class page.
+- No open idea. (WG08 shipped in AI-354, v889; what it did not verify is in `HISTORY.md`.)
 
 
 ### 109 — Bingo, Word Search & Crossword Maker

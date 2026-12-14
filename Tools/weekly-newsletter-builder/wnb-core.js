@@ -19,6 +19,14 @@
    name into Shout-outs, which is why the registry marks the key
    rollover: 'ask' (Tools/backup-restore/br-rollover.js has the rule).
 
+   PLAN FILL (WG08). weekLines(), tripLines() and missingLine() turn what 119's
+   week plan, 107's days, 124's marks and 043's trips say into the lines "Fill
+   from my plans" writes. They are handed plain values the page read (a cell,
+   a trip's destination and dates, a count) and never see a student: 124 gives
+   a number, 043 gives a destination and two dates. qrUrl is the optional
+   "Class page" link printed as a QR code in the footer: an issue carries it,
+   and templateOf() keeps it for next week; cleanQrUrl() takes http(s) only.
+
    THE CALENDAR is 032's, read through _shared/school-day.js (SchoolDay),
    which the page passes in; this file never reads or writes 032's key.
    datesFrom() lists the days worth a line in "Coming up": a day 032 gave a
@@ -34,6 +42,8 @@
   var MAX_HEADING = 60;
   var MAX_LINE = 120;
   var MAX_ISSUES = 30;
+  var MAX_URL = 300;
+  var PLAN_LINE = 120;
   var ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
   var DAY_MS = 86400000;
 
@@ -105,6 +115,16 @@
     return { id: id, heading: oneLine(s.heading, MAX_HEADING), body: str(s.body, MAX_BODY), on: s.on !== false };
   }
 
+  /** A class-page link as it may be printed: http or https only, no spaces or
+      control characters, at most 300 characters. '' for anything else (it is
+      never cut short: half a link is a link that goes somewhere else). */
+  function cleanQrUrl(v) {
+    var u = typeof v === 'string' ? v.trim() : '';
+    if (!u || u.length > MAX_URL || /[\s\u0000-\u001f\u007f\\]/.test(u)) return '';
+    /* A host (no user:pass@ in front of it), then an optional path, query or fragment. */
+    return /^https?:\/\/[^\/?#@]+(?:[\/?#].*)?$/i.test(u) ? u : '';
+  }
+
   /** An issue in the shape this tool saves, whatever it was handed. */
   function clean(issue) {
     var src = isObj(issue) ? issue : {};
@@ -118,6 +138,7 @@
       title: oneLine(src.title),
       className: oneLine(src.className),
       teacher: oneLine(src.teacher),
+      qrUrl: cleanQrUrl(src.qrUrl),
       sections: sections
     };
   }
@@ -126,7 +147,7 @@
   function templateOf(issue) {
     var c = clean(issue);
     return {
-      title: c.title, className: c.className, teacher: c.teacher,
+      title: c.title, className: c.className, teacher: c.teacher, qrUrl: c.qrUrl,
       sections: c.sections.map(function (s) {
         var t = { id: s.id, heading: s.heading, on: s.on };
         if (KEEP_BODY[s.id]) t.body = s.body;
@@ -147,6 +168,7 @@
       title: t ? t.title : DEFAULT_TITLE,
       className: t ? t.className : '',
       teacher: t ? t.teacher : '',
+      qrUrl: t ? t.qrUrl : '',
       sections: sections
     });
     if (!c.title) c.title = DEFAULT_TITLE;
@@ -217,6 +239,104 @@
     return (list || []).map(function (d) { return formatDate(d.iso) + ' — ' + d.label; }).join('\n');
   }
 
+  /* ---- the plans (119, 107, 124, 043) ---- */
+
+  /** 'Mon' for an ISO date. */
+  function dayName(iso) { return isIso(iso) ? DAYS[new Date(isoToMs(iso)).getUTCDay()] : ''; }
+  /** 'Dec 11'. */
+  function shortDate(iso) {
+    if (!isIso(iso)) return '';
+    var d = new Date(isoToMs(iso));
+    return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
+  }
+  /** The first line of a list of activities, a bullet or number in front of it dropped. */
+  function firstItem(text) {
+    var lines = str(text).split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i].replace(/^\s*(?:[-*•]\s+|\d{1,2}[.)]\s+)/, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+      if (t) return t;
+    }
+    return '';
+  }
+  function cap(t) { return t.length > PLAN_LINE ? t.slice(0, PLAN_LINE - 1).replace(/\s+\S*$/, '') + '…' : t; }
+
+  /** "This week" and "Homework" lines from a week of cells: `cellsByDay` is
+      [{ iso, topic, activities, homework }] (text fields; any may be ''). A
+      "This week" line is the day's topic, or its first activity when there is
+      no topic; a "Homework" line is that day's homework. A day with nothing
+      for a section is left out of that section. Returns { week, homework },
+      each the lines joined with newlines ('' when none). */
+  function weekLines(cellsByDay) {
+    var week = [], homework = [];
+    (Array.isArray(cellsByDay) ? cellsByDay : []).forEach(function (c) {
+      if (!isObj(c) || !isIso(c.iso)) return;
+      var name = dayName(c.iso);
+      var what = oneLine(c.topic, 400).trim() || firstItem(c.activities);
+      var hw = oneLine(c.homework, 400).trim();
+      if (what) week.push(name + ': ' + cap(what));
+      if (hw) homework.push(name + ': ' + cap(hw));
+    });
+    return { week: week.join('\n'), homework: homework.join('\n') };
+  }
+
+  /** Field-trip lines for Reminders. `trips` is [{ destination, start, end,
+      due }] (ISO dates; nothing else about a trip is read). A trip is listed
+      when it starts from the issue's Monday up to `days` days (default 21)
+      after it, soonest first, at most five: 'Fri, Dec 18: Field trip to the
+      science museum (permission slip due Dec 11)'. */
+  function tripLines(trips, weekIso, days) {
+    if (!isIso(weekIso) || !Array.isArray(trips)) return [];
+    var last = addDays(weekIso, Math.max(1, Math.min(60, Math.floor(Number(days)) || 21)) - 1);
+    return trips.filter(function (t) { return isObj(t) && isIso(t.start) && t.start >= weekIso && t.start <= last; })
+      .sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; })
+      .slice(0, 5)
+      .map(function (t) {
+        var dest = oneLine(t.destination, 80).trim();
+        var due = isIso(t.due) ? ' (permission slip due ' + shortDate(t.due) + ')' : '';
+        return formatDate(t.start) + ': Field trip' + (dest ? ' to ' + dest : '') + due;
+      });
+  }
+
+  /** The class-level missing-work sentence: a count, no names. '' for none. */
+  function missingLine(n) {
+    var k = Math.floor(Number(n));
+    if (!(k > 0)) return '';
+    return k === 1 ? '1 assignment is still missing across the class. Please check in with your student.'
+      : k + ' assignments are still missing across the class. Please check in with your student.';
+  }
+
+  /** How many Missing (M) marks there are on assignments due on or before
+      `dueBy`, in the 124 document `doc` (as MissingWork.clean() returns it).
+      The section counted is the one whose name or roster name is `className`
+      (letter case and spacing aside, then one that contains the other); with
+      no match, or no class name, every section. An assignment with no due
+      date is not counted. Only a number comes out: no student, no title. */
+  function missingCount(doc, className, dueBy) {
+    if (!isObj(doc) || !isObj(doc.sections) || !isIso(dueBy)) return 0;
+    var want = oneLine(className, 200).trim().toLowerCase().replace(/\s+/g, ' ');
+    var names = Object.keys(doc.sections);
+    var norm = function (v) { return oneLine(v, 200).trim().toLowerCase().replace(/\s+/g, ' '); };
+    var pick = [];
+    if (want) {
+      pick = names.filter(function (n) { return norm(n) === want || norm(doc.sections[n] && doc.sections[n].rosterName) === want; });
+      if (!pick.length) pick = names.filter(function (n) {
+        var a = norm(n), b = norm(doc.sections[n] && doc.sections[n].rosterName);
+        return (a && (want.indexOf(a) >= 0 || a.indexOf(want) >= 0)) || (b && (want.indexOf(b) >= 0 || b.indexOf(want) >= 0));
+      });
+    }
+    if (!pick.length) pick = names;
+    var total = 0;
+    pick.forEach(function (n) {
+      var sec = doc.sections[n];
+      if (!isObj(sec) || !Array.isArray(sec.assignments) || !isObj(sec.cells)) return;
+      sec.assignments.forEach(function (a) {
+        if (!isObj(a) || !isIso(a.due) || a.due > dueBy || !isObj(sec.cells[a.id])) return;
+        Object.keys(sec.cells[a.id]).forEach(function (sid) { if (sec.cells[a.id][sid] === 'M') total++; });
+      });
+    });
+    return total;
+  }
+
   /* ---- what is printed and copied ---- */
 
   /** A body as blocks: a line starting "- ", "* " or "• " is a bullet, a
@@ -251,6 +371,7 @@
       title: c.title.trim() || DEFAULT_TITLE,
       sub: sub,
       week: weekLine(c.week),
+      qrUrl: c.qrUrl,
       sections: c.sections.filter(function (s) { return s.on && s.body.trim(); }).map(function (s) {
         return { id: s.id, heading: s.heading.trim(), blocks: blocks(s.body) };
       })
@@ -273,6 +394,7 @@
         else b.lines.forEach(function (t) { out.push(t); });
       });
     });
+    if (m.qrUrl) { out.push(''); out.push('CLASS PAGE'); out.push(m.qrUrl); }
     return out.join('\n') + '\n';
   }
 
@@ -294,6 +416,11 @@
     putIssue: putIssue,
     templateOf: templateOf,
     blankIssue: blankIssue,
+    cleanQrUrl: cleanQrUrl,
+    weekLines: weekLines,
+    tripLines: tripLines,
+    missingLine: missingLine,
+    missingCount: missingCount,
     datesFrom: datesFrom,
     dateLines: dateLines,
     blocks: blocks,

@@ -2143,8 +2143,17 @@
       keys: [
         { k: 'wnb:issues', rollover: 'ask' },
       ],
+      /* "Fill from my plans" (WG08) reads, and never writes, 119's week plan and 107's days, 124's marks (only a count
+         of Missing marks is used, never a name) and 043's trips (destination, start and slip due date only). */
       reads: [
         'scv_calendar_v1',
+        'lesson-week-grid',
+        'daily-agenda',
+        'mwt_v1',
+        'gvb-field-trip:list',
+      ],
+      readPrefixes: [
+        'gvb-field-trip:data:',
       ],
     },
     {
