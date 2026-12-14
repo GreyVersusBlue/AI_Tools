@@ -232,6 +232,7 @@
         'hall-pass-log-sections',
       ],
       reads: [
+        'crh_students_v1',
         'np_rosters',
       ],
     },
