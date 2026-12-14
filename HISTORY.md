@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-344 (selector line code): 095 Cycle Stepper, four more cycles (wishlist WS03; `CACHE_VERSION` v879, no decision numbers)
+## AI-344 (selector line code): 095 Cycle Stepper, four more cycles (wishlist WS03; `CACHE_VERSION` v880 (built as v879, moved above AI-345's v879 by the Operator), no decision numbers)
 
 `Tools/cycle-stepper/cy-data.js` gains `nitrogen` (6 stores, 8 processes, fixation with one `also` for lightning), `oxygen` (photosynthesis and respiration: 4 stores, 5 processes), `mitosis` (the cell cycle: six stages in a ring, one arrow in and out of each) and `life` (three rings chosen by a second choice, `lifeKind`: butterfly 4 stages, grasshopper 3, flowering plant 5). The Cycle choice and the Show menu are built from `CycleData.CYCLES`; `get(id, kind)`, `all()`, `promptId()` and `promptIds()` are new; `?sim=` carries `kind` (absent or unknown means the butterfly; old links open as before). Each cycle and each life ring has a prediction that reveals on its own step. Printing is the old sheet plus key (two pages). Water, carbon and rock are byte-identical (a frozen SHA-256 in `cy-data.test.mjs` over their data and predictions; the only addition is a `short` name for the choice).
 
