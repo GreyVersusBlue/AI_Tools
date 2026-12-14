@@ -70,6 +70,10 @@ const RAW_BROKEN = ['subPlanBuilder.standingDetails.v1', 'seating-chart-v1'];
 
 const IDS = ['bundleDateHint', 'sectionChecklist', 'todayCalBody', 'lessonFromPlanBody', 'seatingBody', 'hallPassBody', 'behaviorBody', 'exitTicketBody', 'feedbackBody'];
 
+// WG10 added two checklist rows (Key contacts, Today's duties) that the frozen copy does not have; parity is held on the rest.
+const NEW_ROWS = /<label class="checkbox-row"><input type="checkbox" data-section="(?:contacts|duties)"[\s\S]*?<\/label>/g;
+const stripNew = h => String(h).replace(NEW_ROWS, '');
+
 async function capture(browser, url, seed, { raw = [] } = {}) {
   const page = await prepPage(browser, BASE, { width: 1300, height: 1000 });
   await page.clock.setFixedTime(new Date('2026-10-29T12:00:00'));
@@ -118,6 +122,8 @@ try {
     const a = await capture(browser, OLD, seed), b = await capture(browser, NEW, seed);
     ok(a.errors.length === 0 && b.errors.length === 0, `${name}: no page error (old ${a.errors.join(';')} new ${b.errors.join(';')})`);
     ok(a.date === b.date, `${name}: the date defaults the same (${a.date} / ${b.date})`);
+    ok((String(b.cards[1][1]).match(NEW_ROWS) || []).length === 2, `${name}: the checklist has the two new rows`);
+    b.cards[1][1] = stripNew(b.cards[1][1]);
     for (let i = 0; i < IDS.length; i++) ok(a.cards[i][1] === b.cards[i][1], `${name}: #${IDS[i]} is the same HTML` + (a.cards[i][1] === b.cards[i][1] ? '' : `\n    old: ${String(a.cards[i][1]).slice(0, 300)}\n    new: ${String(b.cards[i][1]).slice(0, 300)}`));
     ok(a.single === b.single && a.single.length > 100, `${name}: the printed packet is the same HTML (${a.single.length} chars)`);
     ok(a.all === b.all, `${name}: the all-days packet is the same HTML (${a.all.length} chars)`);
@@ -142,7 +148,73 @@ try {
   {
     const a = await capture(browser, OLD, PROFILES.full, { raw: RAW_BROKEN }), b = await capture(browser, NEW, PROFILES.full, { raw: RAW_BROKEN });
     ok(a.errors.length === 0 && b.errors.length === 0, 'unparseable keys: no page error');
+    b.cards[1][1] = stripNew(b.cards[1][1]);
     ok(a.single === b.single && a.all === b.all && a.cards.every((c, i) => c[1] === b.cards[i][1]), 'unparseable keys: the same page and packets as before');
+  }
+  // WG10: Key contacts and Today's duties, through the providers (no frozen copy: new sections)
+  {
+    const DIR = [{ id: '1', name: 'Zed Wu', room: '101', ext: '201', subject: 'Math', email: 'zed@school.example' }, { id: '2', name: 'Amy <b>Ng</b>', room: '102', ext: '202', subject: 'Art' }];
+    const DUTY = { duties: [{ id: 'd1', name: 'Hallway' }, { id: 'd2', name: 'Cafeteria' }], assignments: { 'd1|Thursday': 'Amy', 'd2|Thursday': 'Ben', 'd1|Friday': 'Cal' }, weeks: 2 };
+    const seed = { ...PROFILES.full, sdb_directory_v1: DIR, drb_roster_v1: DUTY };
+    const open = async (seed, tick) => {
+      const page = await prepPage(browser, BASE, { width: 1300, height: 1000 });
+      await page.clock.setFixedTime(new Date('2026-10-29T12:00:00'));
+      await page.addInitScript(([seed, tick]) => {
+        window.print = () => {};
+        for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+        if (tick) localStorage.setItem('gvb-sub-binder:included-sections.v1', JSON.stringify({ contacts: true, duties: true }));
+      }, [seed, tick]);
+      const errors = [];
+      page.on('pageerror', e => errors.push(String(e)));
+      await page.goto(NEW, { waitUntil: 'load' });
+      await settle(page, 300);
+      return { page, errors };
+    };
+    const rows = page => page.$$eval('#sectionChecklist label', ls => ls.map(l => ({ text: l.textContent, on: l.querySelector('input').checked, off: l.querySelector('input').disabled })));
+    // not saved: greyed, with a status that says why
+    {
+      const { page, errors } = await open({}, false);
+      const r = await rows(page);
+      ok(r.length === 11 && r.slice(8, 10).every(x => x.off && !x.on), 'WG10: with nothing saved the two new rows are greyed');
+      ok(/Key contacts/.test(r[8].text) && /No staff directory/.test(r[8].text) && /Today's duties/.test(r[9].text), 'WG10: and say what is missing');
+      ok(/Staff Directory Builder|Duty Roster Builder/.test(await page.$eval('#contactsBody', e => e.textContent) + await page.$eval('#dutiesBody', e => e.textContent)), 'WG10: the cards point at the tool that fills them in');
+      ok(errors.length === 0, 'WG10: no page error with nothing saved');
+      await page.close();
+    }
+    // saved: available but opt-in
+    {
+      const { page, errors } = await open(seed, false);
+      const r = await rows(page);
+      ok(r.slice(8, 10).every(x => !x.off && !x.on), 'WG10: with both saved the new rows are enabled and unticked (a binder printed before this does not grow a page)');
+      const c = await page.$eval('#contactsBody', e => e.innerHTML), d = await page.$eval('#dutiesBody', e => e.innerHTML);
+      ok(c.includes('Zed Wu') && c.includes('<td>201</td>') && !c.includes('zed@school') && c.indexOf('Amy') < c.indexOf('Zed Wu'), 'WG10: the contacts card lists name, room, ext and subject, sorted, without the email');
+      ok(c.includes('Amy &lt;b&gt;Ng&lt;/b&gt;') && await page.$$eval('#contactsBody b', e => e.length) === 0, 'WG10: a name with markup is text');
+      ok(d.includes('Thursday') && d.includes('<td>Hallway</td><td>Amy</td><td>Ben</td>') && d.includes('numbers weeks, not dates'), 'WG10: the duties card shows Thursday, week 1 and week 2 (rotated)');
+      await page.click('#printBtn');
+      let printed = await page.$eval('#printArea', e => e.innerHTML);
+      ok(!printed.includes('Key Contacts') && !printed.includes("Today's Duties"), 'WG10: unticked, neither page prints');
+      await page.check('#sectionChecklist input[data-section="contacts"]');
+      await page.check('#sectionChecklist input[data-section="duties"]');
+      await page.click('#printBtn');
+      printed = await page.$eval('#printArea', e => e.innerHTML);
+      const iContacts = printed.indexOf('Key Contacts'), iDuties = printed.indexOf("Today's Duties"), iFeed = printed.indexOf('How did today go?');
+      ok(iContacts > 0 && iDuties > iContacts && iFeed > iDuties, 'WG10: ticked, they print before the feedback page, contacts then duties');
+      const shared = await page.evaluate(() => { const o = {}; try { o.v = JSON.parse(localStorage.getItem('gvb-sub-binder:included-sections.v1')); } catch (e) { /* none */ } return o.v; });
+      ok(shared && shared.contacts === true && shared.duties === true, 'WG10: the ticks are stored with the other sections');
+      ok(errors.length === 0, 'WG10: no page error');
+      await page.close();
+    }
+    // the all-days bundle: contacts once, duties on the day's own page
+    {
+      const { page } = await open(seed, true);
+      const visible = await page.$eval('#printAllDaysBtn', b => getComputedStyle(b).display !== 'none' && !b.disabled);
+      ok(visible, 'WG10: the all-days button is offered for a two-day absence');
+      await page.click('#printAllDaysBtn');
+      const printed = await page.$eval('#printArea', e => e.innerHTML);
+      ok((printed.match(/Key Contacts/g) || []).length === 1, 'WG10: all days: key contacts print once');
+      ok((printed.match(/today-note-label" style="margin-top:1rem;">Duties/g) || []).length === 2 && printed.includes('<td>Hallway</td><td>Amy</td>') && printed.includes('<td>Hallway</td><td>Cal</td>'), 'WG10: all days: the duties print on each day, Thursday\'s and Friday\'s own tables');
+      await page.close();
+    }
   }
   // the check can fail
   {

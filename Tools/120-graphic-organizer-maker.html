@@ -5,26 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Graphic Organizer Maker</title>
-<meta name="description" content="Make a Venn diagram, T-chart, cause and effect chart, sequence chain, KWL chart or main idea and details organizer: type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
+<meta name="description" content="Make one of 13 graphic organizers (Venn diagram, T-chart, cause and effect, sequence chain, KWL chart, main idea and details, Somebody-Wanted-But-So-Then, fishbone, four-square writing, concept web, problem and solution, compare matrix, flow chart): type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/120-graphic-organizer-maker.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/120-graphic-organizer-maker.html">
 <meta property="og:title" content="Graphic Organizer Maker — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Make a Venn diagram, T-chart, cause and effect chart, sequence chain, KWL chart or main idea and details organizer: type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
+<meta property="og:description" content="Make one of 13 graphic organizers (Venn diagram, T-chart, cause and effect, sequence chain, KWL chart, main idea and details, Somebody-Wanted-But-So-Then, fishbone, four-square writing, concept web, problem and solution, compare matrix, flow chart): type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Graphic Organizer Maker — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Make a Venn diagram, T-chart, cause and effect chart, sequence chain, KWL chart or main idea and details organizer: type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
+<meta name="twitter:description" content="Make one of 13 graphic organizers (Venn diagram, T-chart, cause and effect, sequence chain, KWL chart, main idea and details, Somebody-Wanted-But-So-Then, fishbone, four-square writing, concept web, problem and solution, compare matrix, flow chart): type the headings and any starter items, project it for the class to fill in together, or print it blank or filled in, one or two to a page.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cellipse cx='12' cy='16' rx='8' ry='9' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cellipse cx='20' cy='16' rx='8' ry='9' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
 <!-- 120 Graphic Organizer Maker (G31, AI-189, 2026-12-05).
 
-     Six organizers: Venn diagram, T-chart, cause and effect, sequence chain,
-     KWL chart, main idea and details. Tools/graphic-organizer-maker/go-core.js
+     Thirteen organizers: Venn diagram, T-chart, cause and effect, sequence chain,
+     KWL chart, main idea and details and (WE15, AI-352) Somebody-Wanted-But-So-
+     Then, fishbone, four-square writing, concept web, problem and solution,
+     compare matrix, flow chart. The new seven are plain HTML grids (the fishbone's
+     and the web's lines are inline SVG behind them), so text wraps and never
+     leaves its box. Tools/graphic-organizer-maker/go-core.js
      (GoCore, pure) holds the document, its cleaner and fieldsOf(type, count),
      the one list of each type's headings and items in reading order: the form
      on the left and the organizer (on screen, on the projector and on paper)
@@ -170,6 +174,85 @@
   .go-ups .go-arrow svg { transform: rotate(-90deg); }
   .go-details { display: grid; gap: .6em; }
 
+  /* Somebody-Wanted-But-So-Then: a heading and a box on each of five rows */
+  .go-swbst { display: grid; gap: .6em; }
+  .go-sw-row { display: grid; grid-template-columns: minmax(5em, 22%) minmax(0, 1fr); gap: .6em; align-items: stretch; }
+  .go-sw-row .go-head { margin: 0; display: flex; align-items: center; justify-content: flex-end; text-align: right; overflow-wrap: anywhere; }
+
+  /* fishbone: bones above and below a spine that ends in an arrow and the effect box */
+  .go-fish { display: grid; grid-template-rows: 1fr 1.8em 0 1.8em 1fr; }
+  .go-fish .go-bone { min-width: 0; padding: 0 .3em; align-self: start; }
+  .go-fish .go-bone.up { align-self: end; }
+  .go-fish .go-bone .go-head { overflow-wrap: anywhere; }
+  .go-fish .go-conn { position: relative; }
+  .go-fish .go-conn svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); }
+  .go-fish .go-conn line { stroke: currentColor; stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .go-fish .go-spine { grid-row: 3; align-self: start; border-top: 4px solid currentColor; height: 0; margin-top: -2px; }
+  .go-fish .go-spine-arrow { grid-row: 3; height: 0; align-self: center; position: relative; z-index: 1; }
+  .go-fish .go-effect { align-self: center; margin-left: .2em; }
+  .go-fish .go-effect .go-head { text-align: center; }
+
+  /* four-square: the middle box and a square at each corner */
+  .go-four { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: .6em; }
+  .go-four .go-box .go-head { overflow-wrap: anywhere; }
+  .go-four .go-mid { grid-column: 2; grid-row: 1 / 3; border-width: 3px; }
+  .go-four .go-mid .go-head { text-align: center; }
+
+  /* concept web: a 3 x 3 grid of equal rows with lines drawn behind it */
+  .go-web { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); gap: .9em 1.2em; }
+  .go-web svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); z-index: 0; }
+  .go-web line { stroke: currentColor; stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .go-web .go-box { position: relative; z-index: 1; min-width: 0; }
+  .go-web .go-box { padding: .3em .5em; }
+  .go-web .go-box .go-head { overflow-wrap: anywhere; margin: 0 0 .1em; }
+  .go-web .go-mid { grid-column: 2; grid-row: 2; border-width: 3px; }
+  .go-web .go-mid .go-head { text-align: center; }
+
+  /* problem and solution: the problem, then a column of solution and result for each */
+  .go-ps-top { max-width: 42em; margin: 0 auto; }
+  .go-ps-arrows, .go-ps-cols { display: grid; gap: .6em; }
+  .go-ps-arrows .go-arrow, .go-ps-col .go-arrow { height: 2em; }
+  .go-ps-arrows .go-arrow svg, .go-ps-col .go-arrow svg { transform: rotate(90deg); }
+  .go-ps-col { display: flex; flex-direction: column; min-width: 0; }
+  .go-ps-col .go-box { flex: 1 1 auto; }
+  .go-ps-col .go-head { overflow-wrap: anywhere; }
+
+  /* compare matrix */
+  .go-matrix { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .go-matrix th { font-size: 1.05em; padding: .3em .5em; border: 2px solid currentColor; overflow-wrap: anywhere; }
+  .go-matrix thead th { text-align: center; }
+  .go-matrix tbody th { text-align: left; }
+  .go-matrix thead th:first-child { width: 22%; }
+  .go-matrix td { vertical-align: top; padding: .4em .6em; border: 2px solid var(--line-strong); }
+
+  /* flow chart: steps in a snake of rows (left to right, then right to left) */
+  .go-flow { display: grid; column-gap: 2.2em; row-gap: 0; }
+  .go-flow.many { column-gap: 1.7em; }
+  .go-flow .go-pill { border: 2px solid currentColor; border-radius: 999px; padding: .15em .9em; text-align: center; align-self: center; justify-self: stretch; }
+  .go-flow .go-pill .go-head { margin: 0; overflow-wrap: anywhere; }
+  .go-flow .go-step { display: flex; gap: .4em; align-items: baseline; }
+  .go-flow .go-step .go-head { margin: 0; flex: none; }
+  .go-flow .go-step .go-text, .go-flow .go-step .go-lines { flex: 1 1 0; min-width: 0; }
+  .go-flow .go-v { display: flex; align-items: center; justify-content: center; height: 1.5em; }
+  .go-flow .go-v svg { transform: rotate(90deg); width: 1.4em; height: 1em; }
+  .go-flow.many .go-step > .go-arrow { right: -1.6em; width: 1.5em; }
+  .go-flow .go-step > .go-arrow.back { right: auto; left: -2.25em; transform: translateY(-50%) scaleX(-1); }
+  .go-flow.many .go-step > .go-arrow.back { left: -1.6em; }
+
+  /* A phone is too narrow for a fishbone's or a flow chart's columns: both fall back to one
+     stack, in reading order (the grid placement is ignored once the box is not a grid). */
+  @media screen and (max-width: 600px) {
+    .go-fish { display: block; }
+    .go-fish .go-conn, .go-fish .go-spine, .go-fish .go-spine-arrow { display: none; }
+    .go-fish .go-bone { padding: 0; margin: 0 0 .6em; }
+    .go-fish .go-effect { margin: 0 0 .8em; }
+    .go-flow { display: block; }
+    .go-flow .go-pill { margin: 0; }
+    .go-flow .go-step { margin: 0 0 1.5em; }
+    .go-flow .go-step > .go-arrow, .go-flow .go-step > .go-arrow.back {
+      top: auto; right: auto; left: 50%; bottom: -1.3em; width: 1.2em; transform: translateX(-50%) rotate(90deg); }
+  }
+
   /* the projector: the type grows with the screen, never under 28px */
   #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2.5vh 3vw; overflow: auto; }
   #stageArea.is-fullscreen .go-org { font-size: clamp(28px, 2.3vw, 46px); }
@@ -197,6 +280,11 @@
   #printArea .go-tchart td { border-bottom-color: #999; padding: .15em .45em; }
   #printArea .go-venn { aspect-ratio: 4 / 3; }
   #printArea .pk-half .go-venn { aspect-ratio: 2 / 1; }
+  #printArea .go-web .go-box { background: #fff; }
+  #printArea .go-fish .go-conn svg, #printArea .go-web svg { color: #000; }
+  #printArea .go-matrix td, #printArea .go-ps-col .go-box { border-color: #000; }
+  #printArea .go-matrix th, #printArea .go-matrix td { padding: .15em .4em; }
+  #printArea .pk-half .go-matrix th, #printArea .pk-half .go-matrix td { padding: .05em .3em; font-size: .92em; }
   #printArea .go-kwl .go-box { min-height: 7in; }
   #printArea .pk-half .go-kwl .go-box { min-height: 2.6in; }
 </style>
@@ -242,6 +330,8 @@
         <div class="btnrow" id="countRow">
           <button type="button" class="secondary" id="addBtn">Add</button>
           <button type="button" class="secondary" id="removeBtn">Remove the last</button>
+          <button type="button" class="secondary" id="addColBtn">Add a column</button>
+          <button type="button" class="secondary" id="removeColBtn">Remove the last column</button>
         </div>
       </div>
 
@@ -304,7 +394,7 @@
 
   var els = {};
   ['savedSelect', 'newBtn', 'nameInput', 'deleteBtn', 'status', 'fitNote', 'typeSelect', 'titleInput', 'exampleBtn',
-   'fields', 'countRow', 'addBtn', 'removeBtn', 'modeFilled', 'modeBlank', 'per1', 'per2', 'paperSelect',
+   'fields', 'countRow', 'addBtn', 'removeBtn', 'addColBtn', 'removeColBtn', 'modeFilled', 'modeBlank', 'per1', 'per2', 'paperSelect',
    'nameLines', 'previewBtn', 'printBtn', 'stageArea', 'view', 'stageBtn', 'typeOnBoard', 'printArea'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
@@ -375,11 +465,12 @@
   function changed() { persist(); drawView(); }
 
   /* ---------- the form, walked from fieldsOf ---------- */
-  var GROUP_NOUN = { tchart: 'Row', 'cause-effect': 'Pair', sequence: 'Step', 'main-idea': 'Detail' };
+  var GROUP_NOUN = { tchart: 'Row', 'cause-effect': 'Pair', sequence: 'Step', 'main-idea': 'Detail',
+    fishbone: 'Bone', 'four-square': 'Square', web: 'Spoke', 'problem-solution': 'Solution', matrix: 'Row', flow: 'Step' };
 
   function drawForm() {
     clear(els.fields);
-    var fs = C.fieldsOf(doc.type, doc.count);
+    var fs = C.fieldsOf(doc.type, doc.count, doc.cols);
     var box = els.fields, lastGroup = -1, idn = 0;
     var heads = fs.filter(function (f) { return f.kind === 'heading' && !f.group; });
     if (heads.length) {
@@ -399,13 +490,20 @@
       }
       cur.appendChild(input(f, ++idn));
     });
-    var c = C.COUNTS[doc.type];
+    var c = C.COUNTS[doc.type], c2 = C.COUNTS2[doc.type];
     els.countRow.hidden = !c;
+    els.addColBtn.hidden = els.removeColBtn.hidden = !c2;
     if (c) {
       els.addBtn.textContent = 'Add a ' + c.noun;
       els.removeBtn.textContent = 'Remove the last ' + c.noun;
       els.addBtn.disabled = !C.canAdd(doc);
       els.removeBtn.disabled = !C.canRemove(doc);
+    }
+    if (c2) {
+      els.addColBtn.textContent = 'Add a ' + c2.noun;
+      els.removeColBtn.textContent = 'Remove the last ' + c2.noun;
+      els.addColBtn.disabled = !C.canAddCol(doc);
+      els.removeColBtn.disabled = !C.canRemoveCol(doc);
     }
   }
 
@@ -425,7 +523,7 @@
     } else {
       box = el('textarea');
       box.maxLength = C.CAPS.item;
-      box.rows = f.part === 'both' || doc.type === 'kwl' || doc.type === 'venn' ? 4 : 2;
+      box.rows = f.part === 'both' || f.part === 'center' || doc.type === 'kwl' || doc.type === 'venn' ? 4 : 2;
       box.value = doc.items[f.key];
     }
     box.id = id;
@@ -592,6 +690,181 @@
     return wrap;
   }
 
+  /* ---- the seven added in WE15 (AI-352): grids of boxes, text wraps in them ---- */
+  function box(d, key, part, o, headText) {
+    var b = el('div', 'go-box pk-keep');
+    b.setAttribute('role', 'group');
+    b.setAttribute('aria-label', headText || key);
+    if (headText) b.appendChild(el('p', 'go-head', headText));
+    b.appendChild(item(d, key, part, o));
+    return b;
+  }
+  function place(node, col, row) { if (col) node.style.gridColumn = String(col); if (row) node.style.gridRow = String(row); return node; }
+  function svgLine(x1, y1, x2, y2) {
+    var l = document.createElementNS(SVGNS, 'line');
+    l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+    return l;
+  }
+  function stretchSvg(box) {
+    var s = document.createElementNS(SVGNS, 'svg');
+    s.setAttribute('viewBox', '0 0 ' + box[0] + ' ' + box[1]);
+    s.setAttribute('preserveAspectRatio', 'none');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('focusable', 'false');
+    return s;
+  }
+
+  function swbst(d, o) {
+    var g = el('div', 'go-swbst');
+    ['who', 'want', 'but', 'so', 'then'].forEach(function (k) {
+      var r = el('div', 'go-sw-row pk-keep');
+      r.appendChild(el('p', 'go-head', d.headings[k]));
+      var b = el('div', 'go-box');
+      b.setAttribute('role', 'group'); b.setAttribute('aria-label', d.headings[k] || k);
+      b.appendChild(item(d, k, k, o));
+      r.appendChild(b);
+      g.appendChild(r);
+    });
+    return g;
+  }
+
+  /* Bones 1, 3, 5, 7 sit above the spine and 2, 4, 6, 8 below it; bone i is in
+     column ceil(i / 2). Every piece is placed by grid-row and grid-column, so
+     the markup stays in reading order (the effect, then bone 1, 2, 3...). */
+  function fishbone(d, o) {
+    var n = d.count, k = Math.ceil(n / 2);
+    var g = el('div', 'go-fish');
+    g.style.gridTemplateColumns = 'repeat(' + k + ', minmax(0, 1fr)) 2.2em minmax(7em, 1.15fr)';
+    var e = place(el('div', 'go-effect'), k + 2, '1 / 6');
+    e.appendChild(el('p', 'go-head', d.headings.effect));
+    var eb = el('div', 'go-box pk-keep');
+    eb.setAttribute('role', 'group'); eb.setAttribute('aria-label', d.headings.effect || 'Effect');
+    eb.appendChild(item(d, 'effect', 'effect', o));
+    e.appendChild(eb);
+    g.appendChild(e);
+    var sp = place(el('div', 'go-spine'), '1 / ' + (k + 2), 3);
+    g.appendChild(sp);
+    var ar = place(arrow('go-spine-arrow'), k + 1, 3);
+    g.appendChild(ar);
+    for (var i = 1; i <= n; i++) {
+      var top = i % 2 === 1, col = Math.ceil(i / 2);
+      var bone = place(el('div', 'go-bone pk-keep' + (top ? ' up' : '')), col, top ? 1 : 5);
+      bone.setAttribute('role', 'group'); bone.setAttribute('aria-label', d.headings['b' + i] || 'Bone ' + i);
+      bone.appendChild(el('p', 'go-head', d.headings['b' + i]));
+      var b = el('div', 'go-box'); b.appendChild(item(d, 'c' + i, 'bone', o));
+      bone.appendChild(b);
+      g.appendChild(bone);
+      var cn = place(el('div', 'go-conn'), col, top ? 2 : 4);
+      cn.setAttribute('aria-hidden', 'true');
+      var s = stretchSvg([100, 100]);
+      s.appendChild(top ? svgLine(20, 0, 80, 100) : svgLine(80, 0, 20, 100));
+      cn.appendChild(s);
+      g.appendChild(cn);
+    }
+    return g;
+  }
+
+  function fourSquare(d, o) {
+    var g = el('div', 'go-four');
+    var m = box(d, 'center', 'center', o, d.headings.center);
+    m.classList.add('go-mid');
+    g.appendChild(m);
+    [[1, 1], [1, 3], [2, 1], [2, 3]].forEach(function (rc, i) {
+      g.appendChild(place(box(d, 'q' + (i + 1), 'square', o, d.headings['q' + (i + 1)]), rc[1], rc[0]));
+    });
+    return g;
+  }
+
+  /* The spokes' places are GoCore.WEB_CELLS; the lines run from the middle of
+     the grid to the middle of each used cell, behind the boxes. */
+  function web(d, o) {
+    var g = el('div', 'go-web');
+    var cells = C.WEB_CELLS[d.count];
+    var s = stretchSvg([6, 6]);
+    cells.forEach(function (rc) { s.appendChild(svgLine(3, 3, rc[1] * 2 + 1, rc[0] * 2 + 1)); });
+    g.appendChild(s);
+    var m = box(d, 'center', 'center', o, d.headings.center);
+    m.classList.add('go-mid');
+    g.appendChild(m);
+    cells.forEach(function (rc, i) {
+      g.appendChild(place(box(d, 's' + (i + 1), 'spoke', o, d.headings.spoke + ' ' + (i + 1)), rc[1] + 1, rc[0] + 1));
+    });
+    return g;
+  }
+
+  function problemSolution(d, o) {
+    var n = d.count, wrap = el('div');
+    var top = box(d, 'problem', 'problem', o, d.headings.problem);
+    top.classList.add('go-ps-top');
+    wrap.appendChild(top);
+    var cols = 'repeat(' + n + ', minmax(0, 1fr))';
+    var arrows = el('div', 'go-ps-arrows');
+    arrows.style.gridTemplateColumns = cols;
+    var row = el('div', 'go-ps-cols');
+    row.style.gridTemplateColumns = cols;
+    for (var i = 1; i <= n; i++) {
+      arrows.appendChild(arrow());
+      var c = el('div', 'go-ps-col');
+      c.appendChild(box(d, 's' + i, 'solution', o, d.headings.solution + (n > 1 ? ' ' + i : '')));
+      c.appendChild(arrow());
+      c.appendChild(box(d, 'r' + i, 'result', o, d.headings.result + (n > 1 ? ' ' + i : '')));
+      row.appendChild(c);
+    }
+    wrap.appendChild(arrows);
+    wrap.appendChild(row);
+    return wrap;
+  }
+
+  function matrix(d, o) {
+    var t = el('table', 'go-matrix');
+    var th = el('thead'), hr = el('tr');
+    var corner = el('th', '', d.headings.corner); corner.scope = 'col'; hr.appendChild(corner);
+    var j, i;
+    for (j = 1; j <= d.cols; j++) { var c = el('th', '', d.headings['c' + j]); c.scope = 'col'; hr.appendChild(c); }
+    th.appendChild(hr); t.appendChild(th);
+    var tb = el('tbody');
+    for (i = 1; i <= d.count; i++) {
+      var r = el('tr', 'pk-keep');
+      var rh = el('th', '', d.headings['r' + i]); rh.scope = 'row'; r.appendChild(rh);
+      for (j = 1; j <= d.cols; j++) { var td = el('td'); td.appendChild(item(d, 'r' + i + 'c' + j, 'cell', o)); r.appendChild(td); }
+      tb.appendChild(r);
+    }
+    t.appendChild(tb);
+    return t;
+  }
+
+  /* Steps snake through rows of flowCols(count): the first row runs left to
+     right, the next right to left, and a down arrow joins the end of each row
+     to the one below. A Start pill leads in and an End pill leads out. */
+  function flow(d, o) {
+    var n = d.count, cols = C.flowCols(n);
+    var g = el('div', 'go-flow' + (cols >= 4 ? ' many' : ''));
+    g.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+    function colOf(i) { var r = Math.floor(i / cols), p = i % cols; return r % 2 ? cols - p : p + 1; }
+    function pill(text, col, row) {
+      var p = place(el('div', 'go-pill'), col, row);
+      p.appendChild(el('p', 'go-head', text));
+      return p;
+    }
+    function down(col, row) { var v = place(el('div', 'go-v'), col, row); v.appendChild(arrow()); return v; }
+    g.appendChild(pill(d.headings.start, colOf(0), 1));
+    g.appendChild(down(colOf(0), 2));
+    for (var i = 0; i < n; i++) {
+      var row = Math.floor(i / cols), back = row % 2 === 1;
+      var s = place(el('div', 'go-step go-box pk-keep'), colOf(i), 3 + row * 2);
+      s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Step ' + (i + 1));
+      s.appendChild(el('p', 'go-head', (i + 1) + '.'));
+      s.appendChild(item(d, 't' + (i + 1), 'step', o));
+      if (i % cols !== cols - 1 && i < n - 1) s.appendChild(arrow(back ? 'back' : ''));
+      g.appendChild(s);
+      if (i % cols === cols - 1 && i < n - 1) g.appendChild(down(colOf(i), 4 + row * 2));
+    }
+    var lastRow = Math.floor((n - 1) / cols);
+    g.appendChild(down(colOf(n - 1), 4 + lastRow * 2));
+    g.appendChild(pill(d.headings.end, colOf(n - 1), 5 + lastRow * 2));
+    return g;
+  }
+
   /* Fitting the Venn diagram's text inside its circles (AI-189b). A region's
      box comes from GoCore.vennRect(part, half); the shortest box its text fits
      is taken (short text stays wide), and the type is shrunk, never under
@@ -645,7 +918,9 @@
     els.fitNote.hidden = !v || fitVenn(v, els.stageArea.classList.contains('is-fullscreen') ? 28 : 12, 1);
   }
 
-  var DRAW = { 'venn': venn, 'tchart': tchart, 'cause-effect': causeEffect, 'sequence': sequence, 'kwl': kwl, 'main-idea': mainIdea };
+  var DRAW = { 'venn': venn, 'tchart': tchart, 'cause-effect': causeEffect, 'sequence': sequence, 'kwl': kwl, 'main-idea': mainIdea,
+    'swbst': swbst, 'fishbone': fishbone, 'four-square': fourSquare, 'web': web,
+    'problem-solution': problemSolution, 'matrix': matrix, 'flow': flow };
 
   /* o: { blank, perPage, nameLines } */
   function organizer(d, o) {
@@ -674,7 +949,7 @@
   function makeEditable() {
     Array.prototype.forEach.call(els.view.querySelectorAll('.go-text[data-key]'), function (t) {
       var key = t.dataset.key;
-      var lab = C.itemsOf(doc.type, doc.count).filter(function (f) { return f.key === key; })[0];
+      var lab = C.itemsOf(doc.type, doc.count, doc.cols).filter(function (f) { return f.key === key; })[0];
       t.setAttribute('contenteditable', 'plaintext-only');
       t.setAttribute('role', 'textbox');
       t.setAttribute('aria-multiline', 'true');
@@ -783,6 +1058,8 @@
   });
   els.addBtn.addEventListener('click', function () { doc = C.addRow(doc); persist(); drawForm(); drawView(); });
   els.removeBtn.addEventListener('click', function () { doc = C.removeRow(doc); persist(); drawForm(); drawView(); });
+  els.addColBtn.addEventListener('click', function () { doc = C.addCol(doc); persist(); drawForm(); drawView(); });
+  els.removeColBtn.addEventListener('click', function () { doc = C.removeCol(doc); persist(); drawForm(); drawView(); });
 
   [els.modeFilled, els.modeBlank].forEach(function (r) {
     r.addEventListener('change', function () { if (r.checked) { doc.mode = r.value; persist(); built = false; } });

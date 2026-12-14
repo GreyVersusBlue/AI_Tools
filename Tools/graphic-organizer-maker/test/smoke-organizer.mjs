@@ -2,7 +2,8 @@
 //
 //   node Tools/graphic-organizer-maker/test/smoke-organizer.mjs   (npm run test:organizer)
 //
-// Pins: a first visit stores nothing; each of the six types renders from its example (the Venn diagram's
+// Pins: a first visit stores nothing; each of the thirteen types (the seven added in WE15 are pinned further in
+// smoke-new-organizers.mjs) renders from its example (the Venn diagram's
 // two ellipses and three regions, the T-chart's rows, the cause-and-effect pairs and arrows, the sequence's
 // steps and arrows wrapping after four, the KWL columns, the main idea and its details), with the form
 // walked from GoCore.fieldsOf; typing in a heading or an item updates the preview and the saved record;
@@ -161,13 +162,13 @@ try {
       const T = `${t}:`;
       eq(await page.$eval('#view .go-org', e => e.dataset.type), t, `${T} the preview is a ${t}`);
       eq(await page.textContent('#view .go-title'), d.title, `${T} its title`);
-      const items = C.itemsOf(t, d.count);
+      const items = C.itemsOf(t, d.count, d.cols);
       eq(await viewTexts(page), items.map(f => d.items[f.key]), `${T} every item in reading order`);
       eq(await page.$$eval('#fields [data-key]', ns => ns.map(n => n.dataset.kind + ':' + n.dataset.key)),
-        C.fieldsOf(t, d.count).filter(f => f.kind === 'heading' && !f.group).concat(C.fieldsOf(t, d.count).filter(f => !(f.kind === 'heading' && !f.group))).map(f => f.kind + ':' + f.key),
+        C.fieldsOf(t, d.count, d.cols).filter(f => f.kind === 'heading' && !f.group).concat(C.fieldsOf(t, d.count, d.cols).filter(f => !(f.kind === 'heading' && !f.group))).map(f => f.kind + ':' + f.key),
         `${T} the form walks fieldsOf`);
       const heads = await page.$$eval('#view .go-head, #view th', ns => ns.map(n => n.textContent));
-      C.headingsOf(t, d.count).forEach(f => ok(heads.some(h => h.includes(d.headings[f.key])), `${T} heading ${f.key} shows`));
+      C.headingsOf(t, d.count, d.cols).forEach(f => ok(heads.some(h => h.includes(d.headings[f.key])), `${T} heading ${f.key} shows`));
       if (t === 'venn') {
         eq(await page.$$eval('#view .go-venn ellipse', n => n.length), 2, `${T} two ellipses`);
         eq(await page.$$eval('#view .go-region', n => n.map(e => e.className.replace('go-region ', ''))), ['left', 'both', 'right'], `${T} three regions`);
@@ -239,6 +240,7 @@ try {
   for (const t of C.TYPES) for (const mode of ['blank', 'filled']) {
     const d = fixture(t, { mode, perPage: 2 });
     if (C.COUNTS[t]) d.count = C.COUNTS[t].max;
+    if (C.COUNTS2[t]) d.cols = C.COUNTS2[t].max;
     const page = await open({ docs: [['X', C.clean(d)]] });
     await page.click('#printBtn'); await settle(page, 50);
     const W = `${t} ${mode}, two to a page at the most ${C.COUNTS[t] ? C.COUNTS[t].noun + 's' : ''}:`;
