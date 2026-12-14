@@ -15009,7 +15009,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/108-weekly-newsletter.html`.*
 
-- No open idea. (WG08 shipped in AI-354, v888; what it did not verify is in `HISTORY.md`.)
+- No open idea. (WG08 shipped in AI-354, v889; what it did not verify is in `HISTORY.md`.)
 
 
 ### 109 — Bingo, Word Search & Crossword Maker
