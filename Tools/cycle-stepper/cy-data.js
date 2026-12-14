@@ -206,22 +206,22 @@
       big: true,
       nodes: [
         { id: 'air', label: 'Nitrogen gas in the air', icon: 'vapor', x: 450, y: 58, w: 580 },
-        { id: 'bacteria', label: 'Soil bacteria', icon: 'microbe', x: 140, y: 215, w: 230, h: 92 },
-        { id: 'soil', label: 'Ammonium and nitrates', icon: 'layers', x: 470, y: 335, w: 320, h: 92 },
+        { id: 'ammonium', label: 'Ammonium in soil', icon: 'sediment', x: 125, y: 230, w: 250, h: 92 },
+        { id: 'nitrates', label: 'Nitrates in soil', icon: 'layers', x: 470, y: 335, w: 280, h: 92 },
         { id: 'plants', label: 'Plants', icon: 'plant', x: 775, y: 195, w: 230 },
         { id: 'animals', label: 'Animals', icon: 'animal', x: 775, y: 430, w: 230 },
         { id: 'decomposers', label: 'Decomposers', icon: 'mushroom', x: 450, y: 545, w: 320 }
       ],
       edges: [
-        { id: 'fixation', from: 'air', to: 'bacteria', also: ['soil'], label: 'Nitrogen fixation', alsoVia: [[330, 190]], lx: 105, ly: 130,
-          driver: 'Bacteria, and the energy in lightning',
-          caption: 'Nitrogen fixation: bacteria change nitrogen gas from the air into ammonium, and lightning changes some into nitrates. Both go into the soil.' },
-        { id: 'nitrification', from: 'bacteria', to: 'soil', label: 'Nitrification', lx: 175, ly: 388,
+        { id: 'fixation', from: 'air', to: 'ammonium', also: ['nitrates'], label: 'Nitrogen fixation', alsoVia: [[330, 190]], lx: 105, ly: 130,
+          driver: 'Soil bacteria, and the energy in lightning',
+          caption: 'Nitrogen fixation: bacteria in the soil change nitrogen gas from the air into ammonium, and lightning changes some into nitrates.' },
+        { id: 'nitrification', from: 'ammonium', to: 'nitrates', label: 'Nitrification', lx: 225, ly: 335,
           driver: 'Soil bacteria',
-          caption: 'Nitrification: soil bacteria change ammonium into nitrates, a form of nitrogen that plant roots take in easily.' },
-        { id: 'uptake', from: 'soil', to: 'plants', label: 'Root uptake', lx: 585, ly: 250,
+          caption: 'Nitrification: other soil bacteria change ammonium into nitrates, a form of nitrogen that plant roots take in easily.' },
+        { id: 'uptake', from: 'nitrates', to: 'plants', label: 'Root uptake', lx: 560, ly: 252,
           driver: 'Plants taking in water and nutrients through their roots',
-          caption: 'Root uptake: plants take in nitrates and ammonium with water through their roots and use the nitrogen to build proteins.' },
+          caption: 'Root uptake: plants take in nitrates with water through their roots and use the nitrogen to build proteins.' },
         { id: 'eating', from: 'plants', to: 'animals', label: 'Eating', lx: 835, ly: 312,
           driver: 'Animals need food for energy and to grow',
           caption: 'Eating: animals get nitrogen by eating plants, or by eating other animals that ate plants.' },
@@ -230,11 +230,11 @@
           caption: 'Death and waste: when animals die, and through their wastes, the nitrogen in them goes to the decomposers in the soil.' },
         { id: 'death-plants', from: 'plants', to: 'decomposers', label: 'Death and waste', lx: 560, ly: 440,
           driver: 'Decomposers feeding on dead matter',
-          caption: 'Death and waste: when plants die or drop leaves, the nitrogen in them goes to the decomposers in the soil.' },
-        { id: 'ammonification', from: 'decomposers', to: 'soil', label: 'Ammonification', lx: 290, ly: 455,
+          caption: 'Death and waste: when plants die or drop leaves and other parts, the nitrogen in them goes to the decomposers in the soil.' },
+        { id: 'ammonification', from: 'decomposers', to: 'ammonium', label: 'Ammonification', via: [110, 470], lx: 150, ly: 440,
           driver: 'Decomposers breaking down dead matter',
           caption: 'Ammonification: decomposers break down dead plants, dead animals and wastes, and release the nitrogen as ammonium into the soil.' },
-        { id: 'denitrification', from: 'soil', to: 'air', label: 'Denitrification', lx: 650, ly: 125,
+        { id: 'denitrification', from: 'nitrates', to: 'air', label: 'Denitrification', lx: 590, ly: 140,
           driver: 'Bacteria in wet soil with little oxygen',
           caption: 'Denitrification: in wet soil with little oxygen, some bacteria change nitrates back into nitrogen gas, which goes up into the air.' }
       ],
@@ -280,32 +280,32 @@
       note: 'One cell becomes two cells with the same DNA. Each new cell can then go through the cycle again.',
       big: true,
       nodes: [
-        { id: 'interphase', label: 'Interphase', icon: 'cell', x: 450, y: 55, w: 290 },
+        { id: 'interphase', label: 'Interphase (G1, S, G2)', icon: 'cell', x: 450, y: 55, w: 340, h: 92 },
         { id: 'prophase', label: 'Prophase', icon: 'chromosomes', x: 735, y: 190, w: 260 },
         { id: 'metaphase', label: 'Metaphase', icon: 'plate', x: 735, y: 410, w: 280 },
         { id: 'anaphase', label: 'Anaphase', icon: 'apart', x: 450, y: 545, w: 260 },
         { id: 'telophase', label: 'Telophase', icon: 'split', x: 165, y: 410, w: 260 },
-        { id: 'cytokinesis', label: 'Cytokinesis', icon: 'cell', x: 165, y: 190, w: 300 }
+        { id: 'cytokinesis', label: 'Cytokinesis', icon: 'dividing', x: 165, y: 190, w: 300 }
       ],
       edges: [
-        { id: 'condense', from: 'interphase', to: 'prophase', label: 'Chromosomes form', lx: 765, ly: 80,
+        { id: 'condense', from: 'interphase', to: 'prophase', label: 'Chromosomes form', lx: 740, ly: 100,
           driver: 'Signals inside the cell',
-          caption: 'Chromosomes form: in interphase the cell grows and copies its DNA. Then each chromosome coils up tight enough to see. Each is now two identical copies joined together.' },
-        { id: 'line-up', from: 'prophase', to: 'metaphase', label: 'Line up', lx: 840, ly: 300,
+          caption: 'Chromosomes form: interphase is over and the DNA has been copied. Each chromosome now coils up tight enough to see, as two identical copies joined together.' },
+        { id: 'line-up', from: 'prophase', to: 'metaphase', label: 'Line up', lx: 813, ly: 300,
           driver: 'Signals inside the cell',
           caption: 'Line up: the nuclear envelope breaks down and the chromosomes line up across the middle of the cell.' },
-        { id: 'pull-apart', from: 'metaphase', to: 'anaphase', label: 'Pull apart', lx: 700, ly: 510,
+        { id: 'pull-apart', from: 'metaphase', to: 'anaphase', label: 'Pull apart', lx: 680, ly: 490,
           driver: 'Signals inside the cell',
           caption: 'Pull apart: the two copies of each chromosome separate and are pulled to opposite ends of the cell.' },
-        { id: 'new-nuclei', from: 'anaphase', to: 'telophase', label: 'New nuclei', lx: 200, ly: 520,
+        { id: 'new-nuclei', from: 'anaphase', to: 'telophase', label: 'New nuclei', lx: 205, ly: 485,
           driver: 'Signals inside the cell',
           caption: 'New nuclei: at each end of the cell, a new nuclear envelope forms around the chromosomes, which uncoil.' },
-        { id: 'divide', from: 'telophase', to: 'cytokinesis', label: 'Cell divides', lx: 105, ly: 300,
+        { id: 'divide', from: 'telophase', to: 'cytokinesis', label: 'Divides', lx: 88, ly: 300,
           driver: 'Signals inside the cell',
-          caption: 'Cell divides: the cell pinches in two (an animal cell) or builds a wall down the middle (a plant cell).' },
-        { id: 'grow', from: 'cytokinesis', to: 'interphase', label: 'Grow and copy', lx: 170, ly: 75,
+          caption: 'Divides: the cell pinches in two (an animal cell) or builds a wall down the middle (a plant cell).' },
+        { id: 'grow', from: 'cytokinesis', to: 'interphase', label: 'Grow and copy', lx: 150, ly: 118,
           driver: 'Signals inside the cell',
-          caption: 'Grow and copy: each of the two new cells has the same DNA as the first. It grows, copies its DNA, and can start the cycle again.' }
+          caption: 'Grow and copy: each new cell has the same DNA as the first. In interphase it grows (G1), copies its DNA (S) and gets ready to divide (G2).' }
       ],
       order: ['condense', 'line-up', 'pull-apart', 'new-nuclei', 'divide', 'grow']
     },
@@ -317,8 +317,8 @@
       note: 'Every living thing goes through stages of growth, and each ring ends where it begins.',
       big: true,
       kinds: [
-        { id: 'butterfly', label: 'Butterfly: complete' },
-        { id: 'grasshopper', label: 'Grasshopper: incomplete' },
+        { id: 'butterfly', label: 'Butterfly' },
+        { id: 'grasshopper', label: 'Grasshopper' },
         { id: 'plant', label: 'Flowering plant' }
       ],
       nodes: [], edges: [], order: []
@@ -363,10 +363,10 @@
       edges: [
         { id: 'hatching', from: 'egg', to: 'nymph', label: 'Hatching', via: [740, 150], lx: 720, ly: 220,
           driver: 'The young growing inside the egg',
-          caption: 'Hatching: a nymph hatches from the egg. It looks like a tiny adult, but it has no wings and cannot reproduce.' },
+          caption: 'Hatching: a nymph hatches from the egg. It looks like a tiny adult, but it has only small wing buds and cannot reproduce.' },
         { id: 'molting', from: 'nymph', to: 'adult', label: 'Molting', lx: 450, ly: 480,
           driver: 'The nymph outgrowing its hard skin',
-          caption: 'Molting: the nymph eats and grows, and sheds its hard outer skin several times. Its wings get bigger with each molt, and after the last one it is an adult with working wings.' },
+          caption: 'Molting: the nymph eats and grows, and sheds its hard outer skin several times. Its wing buds grow with each molt, and after the last one it is an adult with full wings.' },
         { id: 'laying', from: 'adult', to: 'egg', label: 'Laying eggs', via: [160, 150], lx: 180, ly: 220,
           driver: 'The adult reproducing',
           caption: 'Laying eggs: the adult grasshoppers mate and the female lays eggs in the soil. The cycle begins again.' }
@@ -395,8 +395,8 @@
           caption: 'Flowering: the adult plant makes flowers. The flower holds the parts that make seeds.' },
         { id: 'pollination', from: 'flower', to: 'fruit', label: 'Pollination', lx: 250, ly: 460,
           driver: 'Wind, insects and other animals carrying pollen',
-          caption: 'Pollination: wind or animals such as bees carry pollen to a flower. The pollen fertilizes the flower’s egg cells, and the flower can then make fruit with seeds inside.' },
-        { id: 'dispersal', from: 'fruit', to: 'seed', label: 'Seed dispersal', lx: 120, ly: 160,
+          caption: 'Pollination: wind or animals such as bees carry pollen to a flower. Sperm cells from the pollen fertilize egg cells in the flower’s ovules, and the ovules grow into seeds inside a fruit.' },
+        { id: 'dispersal', from: 'fruit', to: 'seed', label: 'Seed dispersal', lx: 225, ly: 190,
           driver: 'Wind, water and animals carrying seeds',
           caption: 'Seed dispersal: the fruit and its seeds are carried away by wind, water or animals. A seed that lands in a good place can start the cycle again.' }
       ],
@@ -432,7 +432,7 @@
       explain: 'Yes. It is weathered and eroded into sediment, and the sediment is compacted and cemented into sedimentary rock.'
     },
     nitrogen: {
-      id: 'nitrogen', cycle: 'nitrogen', question: 'Nitrogen gas is most of the air, but plants cannot use it. Which process changes it into a form the soil can hold?',
+      id: 'nitrogen', cycle: 'nitrogen', question: 'Nitrogen gas is most of the air, but plants cannot use it. Which process changes it into a form plants can use?',
       choices: [{ id: 'denitrification', label: 'Denitrification' }, { id: 'fixation', label: 'Nitrogen fixation' },
         { id: 'uptake', label: 'Root uptake' }],
       answer: 'fixation', step: 'fixation',
@@ -459,7 +459,7 @@
       explain: 'The pupa (the chrysalis). Inside it the body is rebuilt into an adult butterfly.'
     },
     'life-grasshopper': {
-      id: 'life-grasshopper', cycle: 'life', kind: 'grasshopper', question: 'A young grasshopper hatches. It looks like a small adult with no wings. What is it called?',
+      id: 'life-grasshopper', cycle: 'life', kind: 'grasshopper', question: 'A young grasshopper hatches. It looks like a small adult with only tiny wing buds. What is it called?',
       choices: [{ id: 'larva', label: 'A larva' }, { id: 'pupa', label: 'A pupa' }, { id: 'nymph', label: 'A nymph' }],
       answer: 'nymph', step: 'hatching',
       explain: 'A nymph. A grasshopper has no larva or pupa stage: the nymph grows and molts until it is an adult.'
@@ -469,7 +469,7 @@
       choices: [{ id: 'germination', label: 'Germination' }, { id: 'pollination', label: 'Pollination' },
         { id: 'dispersal', label: 'Seed dispersal' }],
       answer: 'pollination', step: 'pollination',
-      explain: 'Pollination: pollen is carried to the flower by wind or by animals. Once the pollen fertilizes the egg cells, the flower can make seeds.'
+      explain: 'Pollination: pollen is carried to the flower by wind or by animals. Once sperm cells from the pollen fertilize the egg cells in the ovules, the ovules can grow into seeds.'
     }
   };
 
@@ -488,12 +488,12 @@
     crystal: 'M12 3l6 5-2 11H8L6 8zM6 8h12M12 3l-2 5 2 11 2-11z',
     bands: 'M3 7c4-2 7 2 11 0s5-2 7 0M3 12c4-2 7 2 11 0s5-2 7 0M3 17c4-2 7 2 11 0s5-2 7 0',
     flame: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-3-1-5 0-8z',
-    microbe: 'M5 9h10a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6zM18 12c2 0 2-2 4-2M8 12h.01M12 12h.01',
     sugar: 'M8 4h8l4 8-4 8H8l-4-8zM9 12h6',
     cell: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
     chromosomes: 'M6 5l5 14M11 5L6 19M14 5l5 14M19 5l-5 14',
     plate: 'M3 12h18M7 7v10M12 7v10M17 7v10',
     apart: 'M10 12H3M6 9l-3 3 3 3M14 12h7M18 9l3 3-3 3',
+    dividing: 'M12 7C9 4 3 6 3 12s6 8 9 5c3 3 9 1 9-5s-6-8-9-5zM7.5 12h.01M16.5 12h.01',
     split: 'M3 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M13 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
     egg: 'M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11z',
     larva: 'M4 15a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M9 14a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M14 13a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M18 10l2-3M17 11l-1-4',

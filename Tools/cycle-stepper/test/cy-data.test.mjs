@@ -152,7 +152,11 @@ function check(D) {
   ok(fix && /lightning/.test(fix.caption) && /[Bb]acteria/.test(fix.driver), 'nitrogen: fixation names bacteria and lightning');
   ok(['nitrification', 'uptake', 'eating', 'ammonification', 'denitrification'].every(id => D.edge(nitrogen, id)), 'nitrogen: nitrification, uptake, eating, ammonification and denitrification are there');
   const den = D.edge(nitrogen, 'denitrification');
-  ok(den && den.from === 'soil' && den.to === 'air', 'nitrogen: denitrification goes from the soil back to the air');
+  ok(den && den.from === 'nitrates' && den.to === 'air', 'nitrogen: denitrification goes from the nitrates in the soil back to the air');
+  const nit = D.edge(nitrogen, 'nitrification');
+  ok(nit && nit.from === 'ammonium' && nit.to === 'nitrates', 'nitrogen: nitrification turns ammonium into nitrates (it does not start at the fixing bacteria)');
+  ok(fix && fix.to === 'ammonium' && fix.also[0] === 'nitrates', 'nitrogen: fixation makes ammonium (bacteria) and nitrates (lightning)');
+  ok(D.edge(nitrogen, 'ammonification').to === 'ammonium' && D.edge(nitrogen, 'uptake').from === 'nitrates', 'nitrogen: ammonification makes ammonium; roots take nitrates');
   ok(D.edge(nitrogen, 'ammonification') && D.edge(nitrogen, 'ammonification').from === 'decomposers', 'nitrogen: ammonification is the decomposers');
   ok(nitrogen.edges.filter(e => e.label === 'Death and waste').map(e => e.from).sort().join() === 'animals,plants', 'nitrogen: death and waste from plants and from animals');
 
@@ -165,9 +169,11 @@ function check(D) {
   ok(D.edge(oxygen, 'eating') && D.edge(oxygen, 'eating').from === 'glucose', 'oxygen: eating takes the glucose');
 
   const mit = cyc('mitosis');
-  ok(mit.nodes.map(n => n.label).join() === 'Interphase,Prophase,Metaphase,Anaphase,Telophase,Cytokinesis', 'mitosis: the six stages in order');
+  ok(mit.nodes.map(n => n.label).join() === 'Interphase (G1, S, G2),Prophase,Metaphase,Anaphase,Telophase,Cytokinesis', 'mitosis: the six stages in order, interphase naming G1, S and G2');
   ok(mit.order.map(id => D.edge(mit, id).from).join() === 'interphase,prophase,metaphase,anaphase,telophase,cytokinesis', 'mitosis: each step leaves the next stage in the ring');
   ok(D.edge(mit, mit.order[5]).to === 'interphase', 'mitosis: the last step goes back to interphase');
+  ok(/G1/.test(D.edge(mit, 'grow').caption) && /\(S\)/.test(D.edge(mit, 'grow').caption) && /G2/.test(D.edge(mit, 'grow').caption), 'mitosis: the step into interphase says what G1, S and G2 are');
+  ok(D.node(mit, 'cytokinesis').icon === 'dividing' && D.node(mit, 'cytokinesis').icon !== D.node(mit, 'interphase').icon && D.node(mit, 'cytokinesis').icon !== D.node(mit, 'telophase').icon, 'mitosis: cytokinesis has a dividing-cell icon of its own');
   ok(mit.edges.every(e => e.driver === 'Signals inside the cell'), 'mitosis: driven by signals inside the cell');
   ok(/prophase/i.test(mit.standard) === false && /MS-LS3-1/.test(mit.standard), 'mitosis: MS-LS3-1 as background');
 
@@ -179,6 +185,11 @@ function check(D) {
   ok(stages('grasshopper') === 'egg,nymph,adult' && !D.get('life', 'grasshopper').nodes.some(n => n.id === 'pupa' || n.id === 'larva'), 'life: grasshopper egg, nymph, adult (no larva, no pupa)');
   ok(D.get('life', 'plant').nodes.length === 5 && D.edge(D.get('life', 'plant'), 'pollination'), 'life: flowering plant has pollination in its five stages');
   ok(D.get('life', 'grasshopper').edges.some(e => e.id === 'molting'), 'life: the nymph molts');
+  const gh = D.get('life', 'grasshopper');
+  ok(/wing buds/.test(D.edge(gh, 'hatching').caption) && /wing buds/.test(D.edge(gh, 'molting').caption) && !/no wings/.test(D.edge(gh, 'hatching').caption + D.PROMPTS['life-grasshopper'].question),
+    'life: the nymph has wing buds that grow with each molt (hatching and molting agree; nothing says "no wings")');
+  const pol = D.edge(D.get('life', 'plant'), 'pollination').caption + D.PROMPTS['life-plant'].explain;
+  ok(/[Ss]perm/.test(pol) && /ovules/.test(pol) && !/pollen fertilizes/.test(pol), 'life: pollination says sperm from the pollen fertilize egg cells in the ovules');
 
   // a ring: every stage has one arrow in and one out; no new cycle is a matter cycle (no pace)
   for (const c of [mit, ...kinds.map(k => D.get('life', k))]) {
@@ -224,8 +235,8 @@ const MUTANTS = [
   ['a duplicate node id', s => s.replace("{ id: 'cloud', label: 'Clouds'", "{ id: 'snow', label: 'Clouds'")],
   ['a carbon edge with no pace', s => s.replace("label: 'Volcanoes', pace: 'slow',", "label: 'Volcanoes',")],
   ['strongly-connected check that passes anything', s => s.replace('reachable(cycle, n.id).length === cycle.nodes.length', 'true')],
-  ['nitrogen: no way back to the air', s => s.replace("{ id: 'denitrification', from: 'soil', to: 'air'", "{ id: 'denitrification', from: 'soil', to: 'plants'")],
-  ['nitrogen: fixation loses lightning', s => s.replace("also: ['soil'], label: 'Nitrogen fixation'", "label: 'Nitrogen fixation'")],
+  ['nitrogen: no way back to the air', s => s.replace("{ id: 'denitrification', from: 'nitrates', to: 'air'", "{ id: 'denitrification', from: 'nitrates', to: 'plants'")],
+  ['nitrogen: fixation loses lightning', s => s.replace("also: ['nitrates'], label: 'Nitrogen fixation'", "label: 'Nitrogen fixation'")],
   ['oxygen: photosynthesis driven by food energy', s => s.replace("driver: 'Light energy',", "driver: 'Energy stored in food',")],
   ['mitosis: the ring is broken after telophase', s => s.replace("{ id: 'divide', from: 'telophase', to: 'cytokinesis'", "{ id: 'divide', from: 'telophase', to: 'interphase'")],
   ['mitosis: a step left out of the order', s => s.replace("'new-nuclei', 'divide', 'grow']", "'new-nuclei', 'grow']")],
@@ -233,7 +244,7 @@ const MUTANTS = [
   ['life: the pupa has no way out', s => s.replace("{ id: 'emerging', from: 'pupa', to: 'adult'", "{ id: 'emerging', from: 'adult', to: 'adult2'")],
   ['a new cycle given a pace', s => s.replace("label: 'Eating', lx: 835,", "label: 'Eating', pace: 'fast', lx: 835,")],
   ['a prediction that points at a step that is not there', s => s.replace("answer: 'pupa', step: 'pupating'", "answer: 'pupa', step: 'pupating-x'")],
-  ['an icon that does not exist', s => s.replace("icon: 'microbe'", "icon: 'bacillus'")],
+  ['an icon that does not exist', s => s.replace("icon: 'dividing', x", "icon: 'bacillus', x")],
   ['water data touched', s => s.replace("note: 'Driven by the Sun’s energy and gravity.'", "note: 'Driven by the Sun’s energy.'")],
   ['an entity in a caption', s => s.replace("Eating: animals get nitrogen by eating plants", "Eating: animals get nitrogen &amp; by eating plants")],
   ['route() dropping the also-targets', s => s.replace('[e.to].concat(e.also || []).map', '[e.to].map')],

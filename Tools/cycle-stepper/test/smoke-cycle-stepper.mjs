@@ -393,7 +393,7 @@ try {
     await settle(fp, 400);
     for (const [c, k, n] of BIG) {
       const problems = new Set();
-      let smallest = 999, bottom = 0;
+      let smallest = 999, bottom = 0, side = 0, scroll = 0;
       for (let i = 0; i < n; i++) {
         await fp.evaluate(([c, k, i]) => { window.cy.setCycle(c, 'quiet', k || undefined); window.cy.go(i, 'quiet'); }, [c, k, i]);
         await settle(fp, 120);
@@ -413,21 +413,54 @@ try {
             if (l.box.l < 0 || l.box.r > 900 || l.box.t < 0 || l.box.b > 600) out.push('label ' + l.id + ' is outside the picture');
             nodes.forEach(n => { if (hit(l.box, n.box)) out.push('label ' + l.id + ' is on node ' + n.id); });
           });
+          /* each process name sits next to its own arrow (AI-349: nitrification's name was a long way from its arrow) */
+          labels.forEach(l => {
+            let near = Infinity;
+            svg.querySelectorAll('.cy-edge[data-edge="' + l.id + '"] path').forEach(p => {
+              const len = p.getTotalLength();
+              for (let k = 0; k <= 40; k++) {
+                const q = p.getPointAtLength(len * k / 40);
+                near = Math.min(near, Math.hypot(Math.max(l.box.l - q.x, 0, q.x - l.box.r), Math.max(l.box.t - q.y, 0, q.y - l.box.b)));
+              }
+            });
+            if (near > 42) out.push('the name of ' + l.id + ' is ' + Math.round(near) + ' units from its arrow');
+          });
           for (let a = 0; a < labels.length; a++) for (let b = a + 1; b < labels.length; b++) if (hit(labels[a].box, labels[b].box)) out.push('labels ' + labels[a].id + ' and ' + labels[b].id + ' overlap');
           for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++) if (hit(nodes[a].box, nodes[b].box)) out.push('nodes ' + nodes[a].id + ' and ' + nodes[b].id + ' overlap');
           const small = Math.min(...[...svg.querySelectorAll('text')].map(t => parseFloat(getComputedStyle(t).fontSize) * sc));
-          return { out, small, bottom: document.getElementById('stage').getBoundingClientRect().bottom };
+          const app = document.getElementById('simApp');
+          return { out, small, bottom: document.getElementById('stage').getBoundingClientRect().bottom, side: document.getElementById('side').getBoundingClientRect().bottom, scroll: app.scrollHeight - app.clientHeight };
         });
         r.out.forEach(x => problems.add(x));
-        smallest = Math.min(smallest, r.small); bottom = Math.max(bottom, r.bottom);
+        smallest = Math.min(smallest, r.small); bottom = Math.max(bottom, r.bottom); side = Math.max(side, r.side); scroll = Math.max(scroll, r.scroll);
       }
       const tag = `${c}${k ? ':' + k : ''} at ${w}x${h}`;
       eq([...problems], [], `${tag}: every word is inside its box and the picture, under no other word`);
       ok(smallest >= 24, `${tag}: the smallest word is ${smallest.toFixed(1)} px as drawn, at least 24`);
       ok(bottom <= h, `${tag}: the stage and its caption are whole on the screen (bottom ${Math.round(bottom)})`);
+      ok(side <= h + 0.5 && scroll <= 1, `${tag}: the side column ends on the screen and the projector does not scroll (bottom ${Math.round(side)}, scroll ${Math.round(scroll)})`);
     }
     eq(fp.__errs, [], `no page or console errors on the projector at ${w}x${h}`);
     await fp.close();
+  }
+
+  /* ── in the page (not fullscreen): every cycle, every step and Show all keep the stage on the screen ── */
+  for (const [w, h] of [[1280, 720], [1024, 768]]) {
+    const vp = await prepPage(browser, BASE, { width: w, height: h });
+    await vp.goto(URL_PAGE);
+    await settle(vp, 300);
+    for (const [cycle, kind] of ALL) {
+      let worst = -999, seen = 0;
+      const n = await vp.evaluate(([c, k]) => { window.cy.setCycle(c, 'quiet', k || undefined); return window.cy.cycle().order.length; }, [cycle, kind]);
+      for (let i = -1; i < n; i++) {
+        await vp.evaluate(i => { if (i < 0) window.cy.showAll('all', 'quiet'); else window.cy.go(i, 'quiet'); }, i);
+        await settle(vp, 90);
+        const m = await vp.evaluate(() => ({ b: document.getElementById('stage').getBoundingClientRect().bottom, ih: innerHeight }));
+        worst = Math.max(worst, m.b - m.ih); seen++;
+      }
+      ok(worst <= 0.5 && seen === n + 1, `${cycle}${kind ? ':' + kind : ''} at ${w}x${h}: Show all and all ${n} steps keep the stage on the screen (worst ${worst.toFixed(1)} px past)`);
+    }
+    await vp.close();
   }
 
   /* ── on a phone, 360 px wide, no cycle scrolls the page sideways ── */

@@ -82,9 +82,9 @@
   #svg.cy-big .cy-node .cy-icon { stroke-width: 1.5; }
 
   /* the caption under the diagram */
-  .cy-caption { margin: 0; padding: 0.7rem 1rem 0.9rem; border-top: 1px solid var(--line); font-size: 1.3rem; line-height: 1.4; min-height: 4.2em; }
+  .cy-caption { margin: 0; padding: 0.4rem 1rem 0.45rem; border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.3; min-height: 3.9em; }
   .cy-caption strong { font-weight: 700; }
-  .cy-note { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 1.05rem; }
+  .cy-note { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 1rem; line-height: 1.25; }
   /* on the projector, a big cycle's caption is 24 px too (the picture's width is then capped by the kit) */
   .sim-app.is-fullscreen .cy-stage-big .cy-caption { font-size: 1.5rem; line-height: 1.3; min-height: 0; padding: 0.5rem 1rem 0.6rem; }
   .sim-app.is-fullscreen .cy-stage-big .cy-note { font-size: 1.05rem; margin-top: 0.15rem; }
@@ -96,6 +96,13 @@
   #side [data-sim-control="cycle"] > .sim-choice-option { font-size: 1rem; }
   /* on the projector the toggles' hint lines go, so the readouts below them stay on the screen */
   .sim-app.is-fullscreen #side .sim-control > .sim-hint { display: none; }
+  /* the life rings' second choice (three names): two columns, so the column stays short on a projector */
+  #side [data-sim-control="lifeKind"] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.4rem; }
+  #side [data-sim-control="lifeKind"] > .sim-choice-option { font-size: 1rem; }
+  .sim-app.is-fullscreen #side .sim-group { gap: 0.5rem; }
+  .sim-app.is-fullscreen #side [data-sim-control="cycle"] > .sim-choice-option,
+  .sim-app.is-fullscreen #side [data-sim-control="lifeKind"] > .sim-choice-option,
+  .sim-app.is-fullscreen #side .sim-toggle-label { min-height: 34px; }
   /* the two long readouts take a line of their own and wrap */
   #side [data-sim-readout="route"] > dd, #side [data-sim-readout="driver"] > dd { flex-basis: 100%; font-size: 1.15rem; white-space: normal; }
 
