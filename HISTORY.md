@@ -9,6 +9,18 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-341 (selector line code): 118, 096 and 094 register their built-in data as question-bank seed sets (wishlist 2026-12-13 WH02, `CACHE_VERSION` v874, one above local main's v873; no decision numbers)
+
+**What the teacher sees.** Three more read-only sets in the "Questions from" chooser of 030, 018, 019, 020 and 040 (040 too, because it loads the same seed files and its smoke holds its chooser word for word equal to 030's): "Amendments (118)" (51 questions: 27 "What does the Nth Amendment do?" from `short`, 24 "...Which amendment?" scenarios), "Civilizations (096)" (35 of the 42 GRAPES cells as "Which civilization?" clues) and "Primary or secondary? (094)" (30 of the 34 cards). No new wording, so no second-model check; every text is the tool's own.
+
+**Where it stood, confirmed.** No `registerSet` in any of the three. 118: 27 amendments and 24 scenarios, the 2nd with `quote: true` and no scenario (its `short` is the topic "Keep and bear arms", so the question uses that, never the quoted words). 096: 7 civilizations x 6 cells. 094: 34 records (the wishlist's 39 counted the 5 topics) of which 4 are `depends`. Differed from the spec: it names four pages and "do not change the three tools' pages"; the three pages are untouched, but 040 also loads `gbq-bank.js`, so it got the same three script tags.
+
+**Built.** Each data file ends with a guarded `registerSet` (`CcData.bankQuestions`, `CccData.bankQuestions` and `bankLeftOut`, `PssBank.bankQuestions`), a no-op on a page without `question-bank.js`, which is all three tools' own pages. 096's seven left-out cells name their own civilization (egypt-economics, indus-geography, indus-economics, china-geography, china-achievements, greece-geography, greece-economics); `ccc-model.test.mjs` prints them and checks each really does and that no kept clue does. Ids are `seed:118:am1`..`am27`, `sc01`..; `seed:096:<civ>-<category>`; `seed:094:<card id>`. Nothing stored.
+
+**Tests.** `cc-data.test.mjs`, `ccc-model.test.mjs`, `pss-bank.test.mjs` load the real `question-bank.js` and check counts, `dropped === 0`, ids, units, prompt shape and the no-QuestionBank case. `smoke-seed-sets.mjs` now expects six options on 030 and lists the three sets, with nothing written. The option lists pinned in `smoke-academic.mjs` (020) and `smoke-bank.mjs` (040) grew by the three labels. `_old-game.mjs`'s `asPinned()` also takes the three new options back out, so the frozen 030 hashes (`test:bank-editor`, projector, play-wheel) still match the page as it was: no saved board or bank changed.
+
+**Not verified.** No teacher has read the three sets' wording on a projector; the questions inherit their tools' checked text. WH01 (the four new social studies sets) was not built here; the smoke's set count will grow again when it lands.
+
 ## AI-334 (selector line code): BACKLOG sweep of per-tool sections 001-050 (F7 part 2; no `CACHE_VERSION` bump, no decision numbers)
 
 **What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided, Held-student-facing or "Skipped" were not reopened) was tested against its page,

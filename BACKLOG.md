@@ -14903,7 +14903,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/094-primary-secondary-sort.html`, support in `Tools/primary-secondary-sort/`.*
 
-- Wishlist WH02 (not built): register the 39 primary-or-secondary cards as a question-bank seed set (`QuestionBank.registerSet`), usable in 030, 019 and 018.
 
 
 ### 095 — Cycle Stepper
@@ -14919,7 +14918,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/096-civilization-comparison-chart.html`, support in `Tools/civilization-comparison-chart/`.*
 
 - Wishlist WH22 (not built): a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.
-- Wishlist WH02 (not built): register the GRAPES facts by civilization as a question-bank seed set.
 
 
 ### 097 — Class Jobs Chart
@@ -15084,7 +15082,6 @@ list G28, v673): see HISTORY.*
 
 - Wishlist WH10 (not built): a "How the Constitution works" mode: Articles I to VII in plain words, a three-branches board with the checks as arrows, scenario sorts.
 - Wishlist WH11 (not built): a Landmark Cases deck of about 20 Supreme Court cases, with matching, "which case?" scenarios and cut-apart cards.
-- Wishlist WH02 (not built): register the amendment meanings (27) and "which amendment?" scenarios (24) as a question-bank seed set.
 
 
 ### 119 — Lesson Plan Week Grid
