@@ -25,7 +25,6 @@ const page = await prepPage(browser, BASE, { width: 1280, height: 720 });
 const NOW = new Date(2026, 11, 15, 10, 0, 0);          // Tuesday 2026-12-15, 10:00 local
 await page.clock.setFixedTime(NOW);
 const TUE = '2026-12-15';
-const wrap = data => JSON.stringify({ v: 1, data });
 const AGENDA = { current: TUE, defaults: { className: 'Period 3' }, days: { [TUE]: {
   doNow: 'Solve two warm-up problems on the board.', objective: 'I can add fractions with unlike denominators.', standard: '5.NF.1',
   agenda: [{ t: 'Warm-up', min: 5 }, { t: 'Mini lesson', min: 15 }, { t: 'Practice' }] } } };
