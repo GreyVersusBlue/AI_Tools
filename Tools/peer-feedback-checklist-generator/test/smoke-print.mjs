@@ -284,12 +284,12 @@ for (const theme of ['light', 'dark']) {
 }
 
 // ---- a speaking template prints (wishlist WE19, AI-338) ---------------------
-// Each of the four loads from the menu, builds half sheets with its own title,
-// categories and nine lines, at the plain size, and the page does not scroll
+// Each of the four loads from the menu, builds half sheets with its own
+// categories and nine lines, at the compact size, and the page does not scroll
 // sideways at 360 px.
 {
   const SPEAKING = { oral: 'Oral Presentation', speech: 'Speech', booktalk: 'Book Talk', seminar: 'Socratic Seminar Self-Check' };
-  for (const [key, title] of Object.entries(SPEAKING)) {
+  for (const key of Object.keys(SPEAKING)) {
     const page = await open(browser, null, 'light');
     try {
       await page.selectOption('#templateSelect', key);
