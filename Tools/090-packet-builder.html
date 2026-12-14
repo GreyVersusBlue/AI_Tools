@@ -96,7 +96,7 @@
   .num { font-variant-numeric: tabular-nums; color: var(--muted); width: 1.4rem; text-align: right; flex: none; }
 
   /* The live preview is the same markup the printer gets, on screen as paper. */
-  .live { background: var(--card-2); border-radius: 8px; padding: .8rem; }
+  .live { background: var(--card-2); border-radius: 8px; padding: .8rem; overflow-x: auto; } /* a wide table (eight attendance columns) scrolls inside the preview on a phone, never the page */
   .live .pb-page { background: #fff; color: #111; border: 1px solid var(--line-strong); border-radius: 4px; padding: 1rem 1.2rem; margin: 0 auto .8rem; max-width: 8.5in; }
   .live .pb-page:last-child { margin-bottom: 0; }
   .live-empty { color: var(--muted); margin: 0; padding: .4rem; }
@@ -173,6 +173,7 @@
 
   /* ---- storage: the layout and the presets, ids only ---- */
   var readKey = PS.readerFor(localStorage);
+  var readPrefix = PS.prefixReaderFor(localStorage);
   function writeKey(k, v) {
     try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
   }
@@ -181,13 +182,17 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
   function context() {
-    return { read: readKey, todayISO: localISO(new Date()), SchoolDay: window.SchoolDay || null, SeatingRead: window.SeatingRead || null, LessonWeek: window.LessonWeek || null };
+    return { read: readKey, readPrefix: readPrefix, todayISO: localISO(new Date()), SchoolDay: window.SchoolDay || null, SeatingRead: window.SeatingRead || null, LessonWeek: window.LessonWeek || null };
   }
 
-  /* Two presets ship, built in and read-only; ids no section answers to are left out. */
+  /* Five presets ship, built in and read-only; ids no section answers to are left out. The first two are pinned
+     (Sub day is seven pages in the smoke suite); the last three are WG10's. */
   var BUILT_IN = [
     { name: 'Sub day', ids: ['sub-plan', 'school-calendar', 'class-rosters', 'seating', 'hall-pass-log', 'emergency-info'] },
-    { name: 'Emergency binder', ids: ['emergency-info', 'sub-plan', 'hall-pass-log', 'class-rosters'] }
+    { name: 'Emergency binder', ids: ['emergency-info', 'sub-plan', 'hall-pass-log', 'class-rosters'] },
+    { name: 'PE sub day', ids: ['sub-plan', 'school-calendar', 'attendance-blank', 'duties-today', 'key-contacts', 'trip-today', 'emergency-info'] },
+    { name: 'Music sub day', ids: ['sub-plan', 'school-calendar', 'class-rosters', 'seating', 'class-jobs-week', 'key-contacts', 'emergency-info'] },
+    { name: 'Testing day', ids: ['proctor-lists', 'attendance-blank', 'key-contacts', 'emergency-info'] }
   ];
   function builtIns() {
     var known = PS.ids();
