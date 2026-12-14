@@ -92,7 +92,13 @@ function bareCtx(files) {
   ok(!!set, '096: the set is registered');
   eq(set && set.title, 'Civilizations (096)', '096: titled "Civilizations (096)"');
   const qs = QB.setQuestions('096');
-  eq(qs.length + left.length, 42, '096: every one of the 42 cells is either a question or listed as left out');
+  const dropped = c.CccData.bankDropped();
+  eq(dropped.join(','), 'sumer-society,china-society,maya-society', '096: the three ambiguous society clues are dropped');
+  ok(left.every(id => !dropped.includes(id)), '096: no cell is both left out and dropped');
+  ok(left.includes('china-religion') && left.includes('china-politics'), '096: the Shang and Zhou clues are left out (they name the answer)');
+  eq(qs.length + left.length + dropped.length, 42, '096: every one of the 42 cells is a question, left out or dropped');
+  eq(qs.length, 30, '096: 30 questions');
+  ok(!qs.some(q => dropped.some(d => q.id === 'seed:096:' + d)), '096: no dropped cell is a question');
   eq(qs.length, set.count, '096: dropped === 0 (every question handed over was kept)');
   ok(qs.length >= 30 && qs.length <= 41, '096: between 30 and 41 questions (' + qs.length + ')');
   ok(left.length > 0, '096: at least one self-naming cell was left out');
@@ -101,7 +107,7 @@ function bareCtx(files) {
   const labels = D.CATEGORIES.map(x => x.label);
   ok(qs.every(q => labels.includes(q.unit) && q.prompt.startsWith('Which civilization? (' + q.unit + ') ')), '096: prompt "Which civilization? (<category>) <cell>", unit the category');
   ok(qs.every(q => /^seed:096:[a-z]+-[a-z]+$/.test(q.id)), '096: ids are seed:096:<civ>-<category>');
-  const SELFRE = { sumer: /mesopotamia|sumer/i, egypt: /egypt/i, indus: /\bindus\b/i, china: /china|chinese/i, greece: /greece|greek/i, rome: /\brom(e|an)/i, maya: /maya/i };
+  const SELFRE = { sumer: /mesopotamia|sumer/i, egypt: /egypt/i, indus: /\bindus\b/i, china: /china|chinese|shang|zhou/i, greece: /greece|greek/i, rome: /\brom(e|an)/i, maya: /maya/i };
   ok(qs.every(q => { const civ = q.id.split(':')[2].split('-')[0]; return !SELFRE[civ].test(q.prompt); }), '096: no kept question names its own civilization');
   ok(left.every(id => SELFRE[id.split('-')[0]].test(D.CIVILIZATIONS.find(x => x.key === id.split('-')[0]).cells[id.split('-')[1]])), '096: each cell left out really does name its own civilization');
   eq(new Set(qs.map(q => q.prompt)).size, qs.length, '096: no two prompts alike');

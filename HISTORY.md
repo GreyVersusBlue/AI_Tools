@@ -9,6 +9,14 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-350 (selector line code): 096 seed set after AI-341's verifier: Shang/Zhou clues left out, three ambiguous society clues dropped (`CACHE_VERSION` v887, no decision numbers)
+
+- **What changed.** `Tools/civilization-comparison-chart/ccc-data.js`: the leave-out rule for `china` now also matches `shang` and `zhou`, so `china-religion` ("Shang kings...") and `china-politics` ("the Zhou claimed...") are left out as clues that name the answer "Shang and Zhou China". `sumer-society`, `china-society` and `maya-society` (generic kings, nobles, farmers and enslaved people, which fit several of the seven) are dropped (Operator's call, reversible: delete the id from `AMBIGUOUS`); `bankDropped()` lists them. The set is **30 questions** (42 cells: 9 left out, 3 dropped), up from 35; the chooser labels in 030, 018, 019, 020 and 040 follow.
+- **Tests.** `ccc-model.test.mjs` pins the 30, the dropped list and the two Shang/Zhou leave-outs; the "35 questions" labels in `smoke-seed-sets.mjs`, 040's `smoke-bank.mjs` and 020's `smoke-academic.mjs` became 30. No other seed set changed and 030's frozen hashes still hold (`smoke-question-bank.mjs` green).
+- **Not done.** No new sentences were written (cells only removed), so no second-model content check. `china-achievements` was already left out ("Chinese writing"), which is why 9 and not 8.
+
+---
+
 ## AI-349 (selector line code): 095 follow-up to AI-344's verifier: G1/S/G2, wing buds, ovule wording, nitrogen labels, stage fits at 720p (`CACHE_VERSION` v886, no decision numbers)
 
 **Content** (`Tools/cycle-stepper/cy-data.js`; water, carbon and rock untouched, frozen SHA still green). Cell cycle: the interphase node reads "Interphase (G1, S, G2)" and the step into interphase says the cell grows (G1), copies its DNA (S) and gets ready to divide (G2); cytokinesis has its own `dividing` icon; the last arrow is "Divides" (a short name that fits beside its arrow under both fonts). Grasshopper: the nymph has wing buds that grow with each molt (hatching, molting and the prediction agree). Pollination: sperm cells from the pollen fertilize egg cells in the ovules, which grow into seeds inside a fruit. Nitrogen: **call made:** the old "Soil bacteria" box and the single "Ammonium and nitrates" box became "Ammonium in soil" and "Nitrates in soil", so Nitrification is a real arrow from ammonium to nitrates (it used to start at the fixing bacteria); fixation goes air to ammonium with lightning's nitrates as its `also`; bacteria are named in the captions and drivers. Six nodes, eight processes, as before. Labels of Nitrification, Denitrification, Root uptake and the cell cycle and plant-ring arrows were moved beside their own arrows; the unused `microbe` icon was deleted; the life choice reads Butterfly / Grasshopper / Flowering plant.

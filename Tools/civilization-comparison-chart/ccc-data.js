@@ -125,15 +125,20 @@
      own page, which does not load _shared/question-bank.js. One question per
      cell: "Which civilization?" with the cell as the clue. A cell that names its
      own civilization (its name or key word below) would give the answer away, so
-     it is left out; bankLeftOut() lists those. */
+     it is left out; bankLeftOut() lists those. Three society cells are also dropped
+     (AI-350, from the AI-341 check): their generic kings, nobles, farmers and
+     enslaved people fit several of the seven, so no one answer is right;
+     bankDropped() lists them. */
+  var AMBIGUOUS = ['sumer-society', 'china-society', 'maya-society'];
   var SELF = {
     sumer: /\b(mesopotamia\w*|sumer\w*)\b/i, egypt: /\begypt\w*/i, indus: /\bindus\b/i,
-    china: /\b(china|chinese)\b/i, greece: /\bgree(ce|k\w*)\b/i, rome: /\brom(e|an\w*)\b/i, maya: /\bmaya\w*/i
+    china: /\b(china|chinese|shang|zhou)\b/i, greece: /\bgree(ce|k\w*)\b/i, rome: /\brom(e|an\w*)\b/i, maya: /\bmaya\w*/i
   };
   function bankCells() {
     var kept = [], left = [];
     CIVILIZATIONS.forEach(function (c) {
       CATEGORIES.forEach(function (cat) {
+        if (AMBIGUOUS.indexOf(c.key + '-' + cat.key) >= 0) return;
         var cell = { id: c.key + '-' + cat.key, civ: c.key, cat: cat.key, text: c.cells[cat.key] };
         (SELF[c.key] && SELF[c.key].test(cell.text) ? left : kept).push(cell);
       });
@@ -149,12 +154,13 @@
     });
   }
   root.CccData.bankQuestions = bankQuestions;
+  root.CccData.bankDropped = function () { return AMBIGUOUS.slice(); };
   root.CccData.bankLeftOut = function () { return bankCells().left.map(function (c) { return c.id; }); };
 
   if (root.QuestionBank && root.QuestionBank.registerSet) {
     root.QuestionBank.registerSet({
       id: '096', title: 'Civilizations (096)', source: '096 Civilization Comparison Chart',
-      note: 'Which of seven ancient civilizations a GRAPES clue describes. Clues that name the civilization are left out.',
+      note: 'Which of seven ancient civilizations a GRAPES clue describes. Clues that name the civilization, or that fit several of them, are left out.',
       questions: bankQuestions()
     });
   }

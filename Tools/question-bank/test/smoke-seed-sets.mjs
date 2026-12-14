@@ -211,7 +211,7 @@ eq(await page.$$eval('#bankSource option', os => os.map(o => [o.value, o.textCon
   ['053', 'Cultural Trivia (built in, 30 questions, read-only)'],
   ['062', 'Geography Bee (built in, 150 questions, read-only)'],
   ['118', 'Amendments (118) (built in, 51 questions, read-only)'],
-  ['096', 'Civilizations (096) (built in, 35 questions, read-only)'],
+  ['096', 'Civilizations (096) (built in, 30 questions, read-only)'],
   ['094', 'Primary or secondary? (094) (built in, 30 questions, read-only)'],
 ], '"Questions from" offers the teacher\'s bank and the five sets (WH02 added 118, 096 and 094), with their sizes');
 ok(await page.isHidden('#bankSourceNote') && await page.isHidden('#bankCopyRow'), 'on the teacher\'s own bank there is no set note and no Copy button');
@@ -241,7 +241,7 @@ await choose('118');
 eq((await rows()).length, 51, '118\'s 51 questions are listed');
 eq(await page.$$eval('#bankFilterUnit option', os => os.map(o => o.value)), ['', 'Amendments', 'Which amendment?'], '118: the Unit filter offers its two units');
 await choose('096');
-eq((await rows()).length, 35, '096\'s 35 questions are listed (seven cells that name their own civilization are left out)');
+eq((await rows()).length, 30, '096\'s 30 questions are listed (nine cells that name their own civilization are left out, three ambiguous ones dropped)');
 ok((await rows()).every(r => /^Which civilization\? \(/.test(r)), '096: each is "Which civilization?"');
 await choose('094');
 eq((await rows()).length, 30, '094\'s 30 questions are listed');
