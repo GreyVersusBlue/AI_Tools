@@ -1531,9 +1531,9 @@ const TOOLS = [
     after: async (page, s) => { await page.selectOption('#presetSelect', 'b:' + s.preset); await page.click('#applyPresetBtn'); },
     states: [
       { name: 'PE sub day, 12 students, 8 people, 10 on the trip', preset: 'PE sub day', students: 12, people: 8, proctored: 0, trippers: 10, pages: 6 },
-      { name: 'PE sub day, two classes of 40, 45 people, 120 on the trip', preset: 'PE sub day', students: 40, people: 45, proctored: 0, trippers: 120, pages: 15 },
+      { name: 'PE sub day, two classes of 40, 45 people, 120 on the trip', preset: 'PE sub day', students: 40, people: 45, proctored: 0, trippers: 120, pages: 13 },
       { name: 'Testing day, 12 students, 6 proctored', preset: 'Testing day', students: 12, people: 8, proctored: 6, trippers: 0, pages: 5 },
-      { name: 'Testing day, two classes of 40, 60 in the room, 45 people', preset: 'Testing day', students: 40, people: 45, proctored: 60, trippers: 0, pages: 12 },
+      { name: 'Testing day, two classes of 40, 60 in the room, 45 people', preset: 'Testing day', students: 40, people: 45, proctored: 60, trippers: 0, pages: 10 },
     ],
   },
   {
