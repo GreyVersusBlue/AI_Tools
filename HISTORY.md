@@ -9,6 +9,17 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-352 (selector line code): 120 Graphic Organizer Maker gets seven more organizers (wishlist 2026-12-13 WE15; `CACHE_VERSION` v888, one above local main's v887; no decision numbers)
+
+- **What shipped.** Somebody-Wanted-But-So-Then (five rows), fishbone (4 to 8 bones, start 6, odd bones above the spine), four-square writing (middle box and four squares), concept web (3 to 8 spokes, start 6, laid on a 3 x 3 grid by `GoCore.WEB_CELLS` with lines behind the boxes), problem and solution (1 to 4 solutions, each with its result), compare matrix (2 to 8 rows by 2 to 5 columns; `COUNTS2`, `cols`, Add/Remove a column) and flow chart (3 to 10 steps in a snake of at most two rows, `flowCols`, Start and End pills). All are HTML grids drawn with `textContent`; only the fishbone's bones and the web's spokes have SVG lines, behind the boxes. The six old keys, `go_data_v1:` and their record shape are unchanged (`cols` exists only on a matrix; a test pins the old key order). One example per new type in `go-examples.js`.
+- **Phones.** Under 600px wide the fishbone and flow chart fall back to a single stack in reading order (their columns were wider than the screen at 360px).
+- **Paper.** Each prints one page, blank and filled, one or two to a page, at the smallest and largest counts (matrix: every corner of rows x columns); matrix cells are tighter on half sheets because DejaVu (CI's font) ran 8 x 5 onto a second page.
+- **Tests.** `core.test.mjs` covers every new type's fields and bounds; the two old suites loop `C.TYPES` so they cover the new types; new `smoke-new-organizers.mjs` (`npm run test:organizer-new`, port 9730) pins create, reload, Add/Remove, and, at every count and 1280x720, 1920x1080 and 1024x768 on the projector and preview, that every line of text is inside its box with no two boxes overlapping and projector text 28px or more; 360px has no sideways scroll; paper is one page. Run under both the default fonts and DejaVu.
+- **Content check.** An Opus reader checked the seven examples (77 items) and found four that needed fixing: SWBST's but/so order, the Dust Bowl's wheat-price line, the rock matrix's formation and metamorphic wording, and the bill's chamber-by-chamber steps; applied, plus the optional portion-size and lunch-break edits. File: `Tools/graphic-organizer-maker/go-examples.js`.
+- **Not done.** The share link (`organizer`) stays in BACKLOG. Nothing printed on paper; no real projector.
+
+---
+
 ## AI-350 (selector line code): 096 seed set after AI-341's verifier: Shang/Zhou clues left out, three ambiguous society clues dropped (`CACHE_VERSION` v887, no decision numbers)
 
 - **What changed.** `Tools/civilization-comparison-chart/ccc-data.js`: the leave-out rule for `china` now also matches `shang` and `zhou`, so `china-religion` ("Shang kings...") and `china-politics` ("the Zhou claimed...") are left out as clues that name the answer "Shang and Zhou China". `sumer-society`, `china-society` and `maya-society` (generic kings, nobles, farmers and enslaved people, which fit several of the seven) are dropped (Operator's call, reversible: delete the id from `AMBIGUOUS`); `bankDropped()` lists them. The set is **30 questions** (42 cells: 9 left out, 3 dropped), down from 35; the chooser labels in 030, 018, 019, 020 and 040 follow.

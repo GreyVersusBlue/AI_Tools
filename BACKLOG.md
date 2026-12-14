@@ -15099,7 +15099,9 @@ AI-193, v725): see HISTORY.*
 ### 120 — Graphic Organizer Maker
 
 *`Tools/120-graphic-organizer-maker.html`, support in `Tools/graphic-organizer-maker/`. Shipped 2026-12-05 (AI-189,
-improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720): see HISTORY.*
+improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720; seven more organizers,
+wishlist WE15, AI-352, v888: Somebody-Wanted-But-So-Then, fishbone, four-square, concept web, problem and solution,
+compare matrix, flow chart): see HISTORY.*
 
 - **Not built — a share link (`organizer`).** The spec's optional step 6; a teacher sending a filled organizer to a
   colleague is the case. It would need a `share.js` param, a registry `share` line and an inline-sinks baseline line.
