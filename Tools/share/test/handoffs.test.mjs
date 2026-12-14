@@ -461,6 +461,39 @@ console.log('\nhandoffs — an experiment plan to a lab report template');
   ok(!/secret|drained/.test(mj), 'the words of the measure and the variable stay on the plan');
 }
 
+/* ── 082 -> 111: citations as the evidence's sources (WE20) ─────────────── */
+console.log('\nhandoffs — citations to the CER builder');
+{
+  const win = make();
+  const H = win.Handoffs;
+  const e = H.all.filter(h => h.from === 'citation-generator' && h.to === 'cer-paragraph-builder');
+  eq(e.length, 1, '082 -> 111 is declared once');
+  eq([e[0].sheet, e[0].label], [false, 'Use as evidence in CER Builder'], 'with no sheet row (082 sends only the ticked citations from a button of its own)');
+  eq(win.ToolRegistry.bySlug('cer-paragraph-builder').share.param, 'cer', '111\'s registry parameter is ?cer=');
+  const base = 'https://aspermylessonplan.com/Tools/082-citation-generator.html';
+  const built = H.url(e[0], { intext: ['(Rivera 45)', '(Okafor, 2020, p. 7)'] }, { base });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()]], ['/Tools/111-cer-argument-builder.html', ['cer']], '111\'s page and parameter come off the registry');
+  const got = win.StateLink.decodeState(u.searchParams.get('cer'));
+  eq(got.evidence, [{ text: '', source: 'Rivera 45' }, { text: '', source: 'Okafor, 2020, p. 7' }], 'two citations make two evidence rows, outer parentheses off, text left empty');
+  eq([typeof got.claim, got.name], ['string', 'Evidence from citations'], 'a claim string is there (111\'s receiver requires one) and the paragraph is named');
+  eq(Object.keys(got).sort(), ['claim', 'evidence', 'from', 'name', 'v'], 'nothing else travels: no reference list, no annotation');
+  const four = e[0].transform({ intext: ['(A 1)', '(B 2)', '(C 3)', '(D 4)'] });
+  eq(four.evidence.map(x => x.source), ['A 1', 'B 2', 'C 3'], 'at most three');
+  eq(e[0].transform({ intext: ['', '  ', 'x'.repeat(300)] }).evidence.map(x => x.source.length), [200], 'blank ones are dropped and a source is cut at 111\'s 200');
+  eq(e[0].transform({ intext: ['(“A Title,” 2020)'] }).evidence[0].source, '“A Title,” 2020', 'a title in quotes stays');
+  eq(e[0].transform({}).evidence, [{ text: '', source: '' }], 'nothing ticked: one blank row, still a well-formed paragraph');
+  /* 111's own gate reads it the way it reads any link. */
+  const ctx = vm.createContext({ window: null, globalThis: null });
+  ctx.window = ctx; ctx.globalThis = ctx;
+  vm.runInContext(read('Tools/cer-paragraph-builder/cer-stems.js'), ctx, { filename: 'cer-stems.js' });
+  vm.runInContext(read('Tools/cer-paragraph-builder/cer-model.js'), ctx, { filename: 'cer-model.js' });
+  const doc = ctx.CerParagraph.normalize(got, 'Evidence from citations');
+  eq(doc.evidence.map(x => x.source), ['Rivera 45', 'Okafor, 2020, p. 7'], '111\'s normalize() keeps both sources');
+  eq(ctx.CerParagraph.build({ ...doc, evidence: [{ text: 'the river rose two feet', source: doc.evidence[0].source }] }).text,
+    'For example, the river rose two feet (Rivera 45).', 'and the sentence carries the source in its own parentheses');
+}
+
 /* ── 038 -> 065: a data table starts a lab report (S23) ─────────────────── */
 console.log('\nhandoffs — a data table to a lab report template');
 {
