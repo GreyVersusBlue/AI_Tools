@@ -9302,7 +9302,7 @@ room and what was happening in class at the time.
 - - ~~**Seating-aware grouping** (P7). Groups that are physically possible given
   the seating chart — four students who sit near each other — versus groups
   that require a room reshuffle. **Skip (2026-08-10)** — depends on Seating
-  Chart Generator's data, out of scope for this round.~~ **Shipped** ("Seat groups near each other", `seat-near-check`, AI-21, 2026-10-27; v352, see HISTORY.md:9858).
+  Chart Generator's data, out of scope for this round.~~ **Shipped** ("Seat groups near each other", `seat-near-check`, AI-21, 2026-10-27; v352, see HISTORY.md "AI-21: Path 13 P2 increment 6").
 - ~~**Project-team mode.** Longer-lived teams with names, a shared task list,
   and a printable team contract, rather than a one-period grouping. **Skip
   (2026-08-10)** — out of scope for this round; a persistent multi-day team
@@ -10216,7 +10216,7 @@ work, and don't promote one without Devon saying so.
   room, exit ticket, field trip, gallery walk, scavenger hunt, name picker.
   A single shared module (plus this tool as its front door) would cut
   duplication substantially and give every tool the logo overlay, error
-  correction guidance, and camera verification for free. *(partly shipped: one vendored encoder and decoder plus `qr-draw.js`/`qr-scan.js` shared (dedupe landed 2026-08-11, v223 for QrDraw); left: whether every tool gets the logo overlay and error-correction guidance from one front door is not verified)*
+  correction guidance, and camera verification for free. *(partly shipped: one vendored encoder and decoder plus `qr-draw.js`/`qr-scan.js` shared (qr-draw.js since v146, #178; `QrDraw.fit` v223); left: whether every tool gets the logo overlay and error-correction guidance from one front door is not verified)*
 - **QR + link shortening for `state-link.js` payloads** (P3). The site's
   share-by-link mechanism produces long URLs that make dense, hard-to-scan
   codes. A shared "is this payload too big for a reliable code?" check
@@ -14092,6 +14092,7 @@ long" without a teacher needing to track it by hand.
 
 - *(Shipped: multiple named saved checklists, six more templates, a "two stars and a
   wish" sheet style and "Start from a saved rubric", AI-157 / E10, v685 — see `HISTORY.md`.)*
+- *(Shipped: four speaking templates, Oral Presentation, Speech, Book Talk and Socratic Seminar self-check, appended to the menu, AI-338 / WE19 — see `HISTORY.md`.)*
 - **JSON export/import** for sharing a built checklist between teachers or
   across the same PLC/grade-level team.
 - **Done (v260) — Roster-driven half-sheets**: a "Print for a class" card reads a saved
@@ -14902,7 +14903,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/094-primary-secondary-sort.html`, support in `Tools/primary-secondary-sort/`.*
 
-- Wishlist WH02 (not built): register the 39 primary-or-secondary cards as a question-bank seed set (`QuestionBank.registerSet`), usable in 030, 019 and 018.
 
 
 ### 095 — Cycle Stepper
@@ -14918,7 +14918,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/096-civilization-comparison-chart.html`, support in `Tools/civilization-comparison-chart/`.*
 
 - Wishlist WH22 (not built): a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.
-- Wishlist WH02 (not built): register the GRAPES facts by civilization as a question-bank seed set.
 
 
 ### 097 — Class Jobs Chart
@@ -15083,7 +15082,6 @@ list G28, v673): see HISTORY.*
 
 - Wishlist WH10 (not built): a "How the Constitution works" mode: Articles I to VII in plain words, a three-branches board with the checks as arrows, scenario sorts.
 - Wishlist WH11 (not built): a Landmark Cases deck of about 20 Supreme Court cases, with matching, "which case?" scenarios and cut-apart cards.
-- Wishlist WH02 (not built): register the amendment meanings (27) and "which amendment?" scenarios (24) as a question-bank seed set.
 
 
 ### 119 — Lesson Plan Week Grid
@@ -15160,7 +15158,6 @@ v722): see HISTORY.*
 
 *`Tools/128-solar-system-scale.html`, support in `Tools/solar-system-scale/`.*
 
-- Wishlist WS20 (not built): surface gravity: "your weight on each planet", how high a 0.5 m jump goes.
 
 
 ### 129 — Climograph & Population Pyramid Builder

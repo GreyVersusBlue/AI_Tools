@@ -65,6 +65,16 @@ function check(M) {
   // sizes on the readable view
   ok(M.IDS.every(id => M.enlargedRadius(id) >= 3.5) && near(M.trueRadiusRaw('earth'), 20 * 12742 / 1392700, 1e-12) && M.trueRadius('earth') === 1.5, 'true radii: Earth is under a pixel and is drawn 1.5 px');
 
+  // weight and jumping (NASA Planetary Fact Sheet values)
+  const gs = { mercury: 3.70, venus: 8.87, earth: 9.81, mars: 3.71, jupiter: 24.79, saturn: 10.44, uranus: 8.87, neptune: 11.15 };
+  for (const [id, g] of Object.entries(gs)) eq(M.planet(id).g, g, `${id} g is ${g}`);
+  eq(M.MOON_G, 1.62, 'the Moon g is 1.62');
+  eq(M.EARTH_G, 9.81, 'Earth g is 9.81');
+  ok(near(M.weight(50, 9.81), 490.5, 1e-9) && near(M.weight(50, M.planet('jupiter').g), 1239.5, 1e-9), '50 kg weighs 490.5 N on Earth, 1239.5 N on Jupiter');
+  ok(near(M.scaleKg(50, 9.81), 50, 1e-9) && near(M.scaleKg(50, M.planet('jupiter').g), 126.35, 0.01) && near(M.scaleKg(50, M.MOON_G), 8.257, 0.001), 'a scale reads 50 kg on Earth, 126.4 kg on Jupiter, 8.3 kg on the Moon');
+  ok(near(M.jump(0.5, 9.81), 0.5, 1e-12) && near(M.jump(0.5, M.MOON_G), 3.0278, 0.001) && near(M.jump(0.5, M.planet('jupiter').g), 0.1979, 0.001), 'a 0.5 m Earth jump is 3.03 m on the Moon, 0.20 m on Jupiter');
+  ok(M.weight(0, 9.81) === 0 && M.jump(0, 1.62) === 0, 'nothing weighs nothing and does not jump');
+
   // the label spreader: nothing overlaps, order kept
   const boxes = [0, 1, 2, 3, 4].map(i => ({ x: 100, y: 50 + i * 4, w: 80, h: 24 }));
   const out = M.spreadLabels(boxes);
@@ -89,6 +99,11 @@ const mutants = {
   'speed from the wrong period': s => s.replace('(p.P * YEAR_S)', '(p.P * 365 * 86400 * 2)'),
   'compression not a square root': s => s.replace('COMPRESS_PX * Math.sqrt(a / NEPTUNE_AU)', 'COMPRESS_PX * (a / NEPTUNE_AU)'),
   'Neptune period wrong': s => s.replace('P: 164.8', 'P: 148.8'),
+  'Jupiter g typed as Saturn\'s': s => s.replace('g: 24.79', 'g: 10.44'),
+  'Moon g as Earth\'s sixth taken twice': s => s.replace('MOON_G = 1.62', 'MOON_G = 0.27'),
+  'jump multiplied by g': s => s.replace('h0 * EARTH_G / g', 'h0 * g / EARTH_G'),
+  'weight divided by g': s => s.replace('return kg * g; }', 'return kg / g; }'),
+  'scale reading in newtons': s => s.replace('kg * g / EARTH_G', 'kg * g'),
   'labels not spread': s => s.replace('it.y = hit.y + hit.h + 1;', 'break;'),
   'Pluto added': s => s.replace("{ id: 'neptune'", "{ id: 'pluto', name: 'Pluto', a: 39.5, d: 2376, P: 248, start: 10 }, { id: 'neptune'")
 };

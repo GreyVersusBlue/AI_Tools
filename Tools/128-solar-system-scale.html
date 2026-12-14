@@ -68,6 +68,17 @@
   #walkTable th, #walkTable td { border: 1px solid var(--line); padding: 0.3rem 0.6rem; text-align: left; }
   #walkTable td.num, #walkTable th.num { text-align: right; font-variant-numeric: tabular-nums; }
   #walkTable tr.is-hi th, #walkTable tr.is-hi td { background: var(--card-2); font-weight: 700; }
+  /* the gravity table under the stage (outside the projected stage: it is read at the desk, not fullscreen) */
+  #gravWrap { margin: 1rem 0 0; max-width: 62rem; }
+  #gravWrap h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+  .ss-grav-in { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin: 0 0 0.5rem; font-size: 1.05rem; }
+  .ss-grav-in input[type="number"] { width: 5.5rem; font: inherit; padding: 0.25rem 0.4rem; }
+  #gravTable { width: 100%; border-collapse: collapse; font-size: 1.05rem; background: var(--card); }
+  #gravTable caption { text-align: left; padding: 0 0 0.3rem; color: var(--muted); }
+  #gravTable th, #gravTable td { border: 1px solid var(--line); padding: 0.3rem 0.6rem; text-align: left; overflow-wrap: anywhere; }
+  #gravTable td.num, #gravTable th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #gravTable tr.is-hi th, #gravTable tr.is-hi td { background: var(--card-2); font-weight: 700; }
+  #gravNote { margin: 0.5rem 0 0; color: var(--muted); font-size: 1rem; }
   #panel [data-sim-readout="moon"] > dd, #panel [data-sim-readout="model"] > dd { white-space: normal; }
 
   /* the number line and the sheet's walk steps */
@@ -126,6 +137,20 @@
       <thead><tr><th scope="col">Body</th><th scope="col" class="num">Size across</th><th scope="col" class="num">Distance from the Sun</th><th scope="col" class="num">Paces</th></tr></thead>
       <tbody id="walkBody"></tbody>
     </table>
+  </section>
+  <section id="gravWrap" aria-labelledby="gravHead">
+    <h2 id="gravHead">Gravity: what you would weigh, and how high you would jump</h2>
+    <div class="ss-grav-in">
+      <label for="gravMass">Mass (kg)</label>
+      <input type="number" id="gravMass" min="1" max="200" step="1" value="50" inputmode="numeric">
+      <label><input type="checkbox" id="gravPrint"> Add this table to the walk sheet</label>
+    </div>
+    <table id="gravTable">
+      <caption id="gravCap"></caption>
+      <thead><tr><th scope="col">Body</th><th scope="col" class="num">Gravity (m/s&sup2;)</th><th scope="col" class="num">Weight (N)</th><th scope="col" class="num">A scale shows (kg)</th><th scope="col" class="num">If you left the ground as fast as on Earth (0.5 m there), you rise (m)</th></tr></thead>
+      <tbody id="gravBody"></tbody>
+    </table>
+    <p id="gravNote">Surface gravity depends on the planet&rsquo;s mass and its radius. Gas giants have no surface: values are at the 1 bar level, near the cloud tops. The jump column is a simplification: it assumes the same take-off speed as on Earth. Your mass does not change; your weight does. The mass here is a typed number and is never saved.</p>
   </section>
 </main>
 <div id="printArea" class="pk-paper"></div>
@@ -438,6 +463,34 @@
     $('walkCap').textContent = 'One pace is ' + two(state.pace) + ' m. Earth: ' + M.lineFor('earth', S).slice(7) + '.';
   }
 
+  /* ── the gravity table: weight and jumping on each world ── */
+  var gravIn = $('gravMass');
+  function gravMass() {
+    var v = parseFloat(gravIn.value);
+    return isFinite(v) ? SimKit.clamp(v, 1, 200) : 50;
+  }
+  function gravRows(kg) {
+    var rows = M.PLANETS.map(function (p) { return { id: p.id, name: p.name, g: p.g }; });
+    rows.push({ id: 'moon', name: 'Moon', g: M.MOON_G });
+    return rows.map(function (r) {
+      return { id: r.id, name: r.name, g: r.g.toFixed(2), w: M.weight(kg, r.g).toFixed(1), kg: M.scaleKg(kg, r.g).toFixed(1), j: M.jump(0.5, r.g).toFixed(2) };
+    });
+  }
+  function fillGravity() {
+    var kg = gravMass(), body = $('gravBody');
+    while (body.firstChild) body.removeChild(body.firstChild);
+    gravRows(kg).forEach(function (r) {
+      var tr = document.createElement('tr');
+      if (r.id === state.hi) tr.className = 'is-hi';
+      var th = document.createElement('th'); th.scope = 'row'; th.textContent = r.id === state.hi ? r.name + ' (highlighted)' : r.name; tr.appendChild(th);
+      [r.g, r.w, r.kg, r.j].forEach(function (t) { var td = document.createElement('td'); td.className = 'num'; td.textContent = t; tr.appendChild(td); });
+      body.appendChild(tr);
+    });
+    $('gravCap').textContent = 'For a mass of ' + kg + ' kg. A scale set on Earth shows weight divided by 9.81.';
+  }
+  gravIn.addEventListener('input', fillGravity);
+  gravIn.addEventListener('change', function () { gravIn.value = String(gravMass()); fillGravity(); });
+
   /* ── what each control may do in the view that is showing ── */
   function sync() {
     panel.disable('sizes', state.view !== 'readable', 'Planet sizes only matter in the readable view.');
@@ -461,7 +514,7 @@
     state.walk = SimKit.roundTo(SimKit.clamp(next.walk, 0, M.walkMax()), 0.05);
     panel.setValues({ view: state.view, sun: state.sun, custom: state.custom, sizes: state.sizes, inner: state.inner,
       time: state.time, pace: state.pace, walk: state.walk }, { silent: true });
-    sync(); readouts(); fillTable(); render();
+    sync(); readouts(); fillTable(); fillGravity(); render();
     if (how) announcer.announce(how);
   }
   function setup(changes) { return Object.assign({}, state, changes); }
@@ -626,6 +679,13 @@
       var m = M.distanceM(p.id, S);
       return [p.name, two(p.a), M.distanceText(m), M.bigNumber(M.paces(m, pace)), M.sizeText(M.diameterCm(p.id, S))];
     });
+    var tables = [{ caption: 'The model for this Sun (1 AU is the average distance from the Sun to Earth)', cols: ['Planet', 'Distance (AU)', 'Walk (m)', 'Paces', 'Size across'], rows: rows }];
+    if ($('gravPrint').checked) {
+      var kg = gravMass();
+      tables.push({ caption: 'Weight and jumping for a mass of ' + kg + ' kg (a scale set on Earth shows weight divided by 9.81; gas giants: values at the cloud tops)',
+        cols: ['Body', 'Gravity (m/s2)', 'Weight (N)', 'Scale shows (kg)', '0.5 m Earth jump (m)'],
+        rows: gravRows(kg).map(function (r) { return [r.name, r.g, r.w, r.kg, r.j]; }) });
+    }
     var sheet = SimKit.observationSheet({
       title: 'Solar System Scale: walk sheet',
       learningGoal: 'See how small the planets are against the distances between them, by making the Sun ' + sunNoun() + ' and walking the system.',
@@ -634,7 +694,7 @@
         { label: 'One pace', value: two(pace) + ' m (1 AU = ' + M.distanceText(M.mPerAU(S)) + ' in the model)' }
       ],
       prompts: [{ label: 'My prediction: Neptune will be about this far away', lines: 1 }, { label: 'What I found, and what surprised me', lines: 2 }],
-      tables: [{ caption: 'The model for this Sun (1 AU is the average distance from the Sun to Earth)', cols: ['Planet', 'Distance (AU)', 'Walk (m)', 'Paces', 'Size across'], rows: rows }],
+      tables: tables,
     });
     var steps = document.createElement('ol');
     steps.className = 'ss-steps';

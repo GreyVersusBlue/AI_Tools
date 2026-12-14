@@ -343,7 +343,7 @@
     var plan = ContactLog.plan(ContactLog.readEntries(localStorage), ContactLog.readRoster(localStorage), logItems(), { prefix: 'pct' });
     var bits = [], bad = false;
     if (plan.noRoster) {
-      bits.push('The Parent Contact Log has no roster on this device yet, so there is nobody to log. Add the same names there first.');
+      bits.push('The Parent Contact Log has no roster on this device yet, so nothing could be logged. Add the same names there first.');
       bad = true;
     } else {
       if (plan.add.length) {
@@ -353,7 +353,7 @@
       }
       if (plan.already) bits.push(plan.already + (plan.already === 1 ? ' was' : ' were') + ' already logged today for this letter.');
       if (plan.notOnRoster.length) {
-        bits.push('Not on its roster, so not logged: ' + plan.notOnRoster.join(', ') + '. Add the name there first.');
+        bits.push('Not on its roster, so not logged: ' + plan.notOnRoster.join(', ') + '. Add ' + (plan.notOnRoster.length === 1 ? 'the name' : 'those names') + ' there first.');
         if (!plan.add.length) bad = true;
       }
     }
