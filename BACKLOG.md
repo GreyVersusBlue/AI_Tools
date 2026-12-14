@@ -9722,9 +9722,12 @@ hold that responsibility.
   section of the same key: no new key, nothing in a share link, a section that never made a
   team is byte for byte what it was (a golden from the v279 page pins the board in every
   mode, taps, undo, both printouts, the CSV, the archive and its stored string). Teams are
-  this tool's own; reading them from Group Generator or the roster's sections is a
-  cross-tool hand-off that was not started. Not done: team totals per archived day (only
-  the running total; closed, not built, Devon, 2026-11-03, 117: one running total stays), a team in the CSV or the student summary, a fullscreen stage view,
+  this tool's own. **Done (2026-12-14, v893, AI-358, wishlist WG12):** "Project team board"
+  puts the tiles on stage (`stage.js`; names, totals and colour stripes only, no student), and
+  Group Generator's "Send to Behavior & Points" (`?teams=`) makes its groups this section's
+  teams, matching names to the section's own students. Reading teams from the roster's
+  sections is still not started. Not done: team totals per archived day (only
+  the running total; closed, not built, Devon, 2026-11-03, 117: one running total stays), a team in the CSV or the student summary,
   teams that carry across sections.
 - **Done (2026-11-01, v515) — Term & year view.** A Term & year view card: archived days added
   up over a From/To range (presets: this school year, last 30 days, all recorded days), for
