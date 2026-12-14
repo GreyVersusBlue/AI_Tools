@@ -893,6 +893,7 @@ const TOOLS = [
     buttons: [
       { preview: 'previewChartBtn', print: 'printChartBtn', what: ' wall chart', label: 'Preview wall chart', piece: '.cjc-job' },
       { preview: 'previewSlipsBtn', print: 'printSlipsBtn', what: ' job slips', label: 'Preview job slips', piece: '.cjc-slip' },
+      { preview: 'previewCardsBtn', print: 'printCardsBtn', what: ' job cards', label: 'Preview job cards', piece: '.cjc-card' },
     ],
     store: s => [['cjc_v1', JSON.stringify({ v: 1, data: { v: 1, current: 'Invented class', classes: { 'Invented class': cjcClass(s.n, s.jobs, s.drawn) } } })]],
     states: [
@@ -901,6 +902,8 @@ const TOOLS = [
       { name: 'twenty long jobs for thirty students', n: 30, jobs: 20, drawn: true, only: 'previewChartBtn', pages: 1, paper: [LETTER[1], LETTER[0]] },
       { name: 'six students', n: 6, jobs: 6, drawn: true, only: 'previewSlipsBtn', pages: 1 },
       { name: 'thirty students, twenty-five with a job', n: 30, jobs: 20, drawn: true, only: 'previewSlipsBtn', pages: 4 },
+      { name: 'six jobs as cards, four to a page', n: 6, jobs: 6, drawn: true, only: 'previewCardsBtn', pages: 2 },
+      { name: 'twenty jobs as cards', n: 30, jobs: 20, drawn: true, only: 'previewCardsBtn', pages: 5 },
     ],
   },
   {
