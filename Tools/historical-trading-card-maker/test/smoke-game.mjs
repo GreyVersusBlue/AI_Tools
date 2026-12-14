@@ -285,7 +285,7 @@ await samples.goto(URL_PAGE, { waitUntil: 'networkidle' });
 await settle(samples, 300);
 const options = await samples.evaluate(() =>
   Array.from(document.getElementById('sampleSelect').options).map(o => o.textContent));
-eq(options.length, 8, 'eight sample decks are on offer: ' + JSON.stringify(options));
+eq(options.length, 12, 'twelve sample decks are on offer: ' + JSON.stringify(options));
 ok(/Founding figures/.test(options[0]), 'with the original history deck still first (so the button alone loads it)');
 
 const expected = [
@@ -297,6 +297,11 @@ const expected = [
   { index: '5', deck: 'Ancient civilizations sample deck', theme: 'parchment', has: 'Ancient Egypt', n: 7 },
   { index: '6', deck: 'Countries sample deck', theme: 'classic', has: 'Brazil', n: 8 },
   { index: '7', deck: 'Civil rights leaders sample deck', theme: 'classic', has: 'Rosa Parks', n: 8 },
+  // WH25: four more, eight cards each
+  { index: '8', deck: 'US presidents sample deck', theme: 'classic', has: 'Abraham Lincoln', n: 8 },
+  { index: '9', deck: 'Supreme Court cases sample deck', theme: 'classic', has: 'Brown v. Board of Education', n: 8 },
+  { index: '10', deck: 'Explorers sample deck', theme: 'renaissance', has: 'Zheng He', n: 8 },
+  { index: '11', deck: 'Inventors sample deck', theme: 'blueprint', has: 'Lewis Latimer', n: 8 },
 ];
 for (const s of expected) {
   await samples.selectOption('#sampleSelect', s.index);
@@ -317,7 +322,9 @@ for (const s of expected) {
 
 /* H08: a number's unit lives in its label, never in its value, so the game
    only ever weighs millions against millions */
-for (const name of ['Ancient civilizations sample deck', 'Countries sample deck', 'Civil rights leaders sample deck']) {
+const H08_DECKS = ['Ancient civilizations sample deck', 'Countries sample deck', 'Civil rights leaders sample deck',
+  'US presidents sample deck', 'Supreme Court cases sample deck', 'Explorers sample deck', 'Inventors sample deck'];
+for (const name of H08_DECKS) {
   const doc = await samples.evaluate(n => JSON.parse(localStorage.getItem('htcm:data:' + n)), name);
   const numeric = doc.cards.flatMap(c => c.stats).filter(s => /^-?\d/.test(s.value));
   ok(numeric.length > 0 && numeric.every(s => /^\d+$/.test(s.value)),
@@ -325,7 +332,20 @@ for (const name of ['Ancient civilizations sample deck', 'Countries sample deck'
      JSON.stringify(numeric.filter(s => !/^\d+$/.test(s.value)).slice(0, 3)));
   ok(doc.cards.every(c => c.facts.length >= 3 && c.facts.length <= 4), `${name}: three or four facts on every card`);
   ok(doc.cards.every(c => !/\/\d/.test(c.stats.map(s => s.value).join(' '))), `${name}: no x/10 ratings`);
+  eq(new Set(doc.cards.map(c => c.meta.rarity)).size, 1, `${name}: one rarity for the whole deck`);
+  ok(doc.cards.every(c => !c.meta.stars), `${name}: no stars`);
 }
+
+/* WH25: no president whose term began after 2017, and a constitutional
+   clause is written in words, so the game never treats "1st" as a number */
+const presidents = await samples.evaluate(() => JSON.parse(localStorage.getItem('htcm:data:US presidents sample deck')));
+ok(presidents.cards.every(c => +c.stats.find(s => s.label === 'Term began').value <= 2017),
+   'no president after 2017 in the presidents deck');
+const cases = await samples.evaluate(() => JSON.parse(localStorage.getItem('htcm:data:Supreme Court cases sample deck')));
+ok(cases.cards.every(c => !/^\d/.test(c.stats.find(s => s.label === 'Amendment or clause').value)),
+   'every case names its amendment or clause in words');
+eq(cases.cards.find(c => c.name === 'Plessy v. Ferguson').stats.find(s => s.label === 'Years until overturned').value, '58',
+   'Plessy (1896) to Brown (1954) is 58 years');
 const countries = await samples.evaluate(() => JSON.parse(localStorage.getItem('htcm:data:Countries sample deck')));
 const brazil = countries.cards.find(c => c.name === 'Brazil');
 eq(brazil.stats.find(s => s.label === 'Population (millions)').value, '203', 'Brazil carries its 2022 census figure, in millions');
@@ -344,6 +364,36 @@ const cats = await samples.evaluate(() =>
 ok(cats.indexOf('cleverness') !== -1 && cats.indexOf('courage') !== -1,
    'the literature deck offers its shared stats by name: ' + JSON.stringify(cats));
 ok(cats.indexOf('*top') !== -1, 'with the "Top stat" wildcard always available as well');
+
+/* WH25: a new deck plays too, on its shared number stats and never on a text
+   stat or a wildcard (it has no x/10 meters to field one) */
+if (await samples.isVisible('#gmEndBtn')) { samples.once('dialog', d => d.accept()); await samples.click('#gmEndBtn'); }
+await settle(samples, 150);
+await samples.evaluate(() => localStorage.removeItem('htcm:game'));
+await samples.selectOption('#deckSelect', 'Explorers sample deck');
+await settle(samples, 250);
+await samples.click('#gmStartBtn');
+await settle(samples, 250);
+await samples.click('#gmPrimaryBtn');
+await settle(samples, 150);
+const exCats = await samples.evaluate(() =>
+  Array.from(document.querySelectorAll('#gmMid .gm-cat')).map(b => b.getAttribute('data-cat')));
+eq(JSON.stringify(exCats.slice().sort()), JSON.stringify(['born (about)', 'farthest from home (km, about)', 'year set out']),
+   'the explorers deck offers its three number stats and nothing else');
+await samples.click('#gmMid .gm-cat[data-cat="year set out"]');
+await settle(samples, 200);
+ok(/1\d{3}/.test(await samples.textContent('#gameOverlay')), 'and a round resolves on the years the explorers set out');
+if (await samples.isVisible('#gmEndBtn')) { samples.once('dialog', d => d.accept()); await samples.click('#gmEndBtn'); }
+await settle(samples, 150);
+
+/* 360 px: the page does not scroll sideways on a phone */
+await samples.setViewportSize({ width: 360, height: 740 });
+await settle(samples, 200);
+const sideways = await samples.evaluate(() => {
+  const d = document.documentElement;
+  return { sw: d.scrollWidth, cw: d.clientWidth };
+});
+ok(sideways.sw <= sideways.cw, `at 360 px the page does not scroll sideways (${sideways.sw} > ${sideways.cw})`);
 
 /* ── 7. nothing noisy, nothing offsite ───────────────────────────────────── */
 for (const [name, p] of [['sample-game', page], ['drive', drive], ['themes', themed], ['samples', samples]]) {

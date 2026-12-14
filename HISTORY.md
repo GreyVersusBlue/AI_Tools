@@ -9,6 +9,44 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-343 (selector line code): 064 Trading Card Maker gets four more sample decks (wishlist 2026-12-13 WH25, `CACHE_VERSION` v874, one above local main's v873; no decision numbers)
+
+**What shipped.** `SAMPLE_DECKS` in `Tools/064-historical-trading-card-maker.html` grows from 8 to 12: US presidents (Classic
+theme), Supreme Court cases (Classic), Explorers (Renaissance) and Industrial Revolution inventors (Blueprint), 8 cards each,
+32 cards, no photos. They follow H08 (AI-113): every number is a bare whole number with its unit in the label, one rarity per
+deck, no stars, nothing that rates a person. Text stats are written in words ("First Amendment", never "1st") because a value
+that starts with a digit is a number to the review game.
+
+**Calls made (defaults, recorded so they can be reversed).** (1) The spec's "Vote" is two number stats, *Votes for the ruling*
+and *Votes against*: the game reads "9–0" as 9, and H08's own test wants a bare number. (2) The eight cases are taken from
+WH11's list (not landed yet), leaving out the ones whose "overturned" is arguable (Dred Scott, Korematsu): Marbury, McCulloch,
+Plessy, Brown, Gideon, Miranda, Tinker, US v. Nixon. Only Plessy has a number under *Years until overturned* (58, to Brown);
+the rest say "Still stands". When WH11 lands, its checked wording can replace these facts. (3) The explorers' *Distance* is
+*Farthest from home (km, about)*: the straight-line distance from where the journey set out to the farthest place it reached,
+rounded to 500 km, because a sailed distance has no single source. Places used: Zheng He 1405, Nanjing to Calicut (4,966 km);
+Ibn Battuta 1325, Tangier to Quanzhou (11,102); Dias 1487, Lisbon to Kwaaihoek (8,857); Columbus 1492, Palos to Gibara, Cuba
+(6,809); da Gama 1497, Lisbon to Calicut (8,791); Magellan 1519, Seville to Tidore (13,630); Champlain 1608, Honfleur to Quebec
+(5,108); Cook 1768, Plymouth to southern New Zealand (19,300-19,400). (4) *Sailed for* is *Traveled for*, so Ibn Battuta's
+card reads "Himself (a pilgrimage)". (5) Presidents' *Years in office (rounded)* is to the nearest year (Lincoln 4, T. Roosevelt
+7, Kennedy 3).
+
+**Facts checked.** All 32 cards were checked by a second model (Sonnet) against the rules above: 163 stat values and 98 fact
+sentences, 261 items. It found three, all fixed: Cook's distance rounds to 19,500, not 19,000; Stephenson's 1815 patent (with
+Ralph Dodds) was for an *improved* locomotive, not "the steam locomotive"; Morse's 1840 patent was for his telegraph, not the
+first electric telegraph (Cooke and Wheatstone, 1837), so it reads "Morse telegraph". It marked as uncertain but acceptable
+under "(about)": da Gama born 1460 (sources give 1460 or 1469) and Champlain born 1574 (older sources c. 1567-1570). Magellan's
+facts were then shortened so his back fits the card under DejaVu Sans.
+
+**Tests.** `smoke-game.mjs` (port 8301): 12 options; each new deck loads under its own name and theme with 8 cards, all
+playable; the H08 checks extended to the four decks plus one rarity, no stars, no president after 2017, clauses in words,
+Plessy's 58; the explorers deck plays a round on its three number stats and nothing else; at 360 px the page does not scroll
+sideways. `smoke-card-size.mjs` (port 8164): every face of the 32 new cards, front and back, at the standard and reference
+sizes, fits its card (no overflow, no clipped stats box, every line inside the card) and no card carries the page's "stats clip
+when printed" badge. Both pass under the default fonts and under DejaVu Sans; the DejaVu run is what caught Magellan's back.
+
+**Not verified.** No card has been printed on paper. The game overlay's smallest text (the small rendered card on the left,
+9.3 px at 1280x720) is the existing renderer, unchanged here.
+
 ## AI-337 (selector line code): 119's week key computed per page, not once per run (WF06; tests only, no `CACHE_VERSION` bump, no decision numbers)
 
 PR #416 shard 1 failed on 2026-12-13 with "eight classes, every field at its cap: the preview is 8 pages (got 1)": `smoke-preview-adopters.mjs` worked out 119's Monday key (`LW_MON`) once at suite start, the run crossed local midnight into a new week, and the page opened that new, empty week while the seeded one was last week's. Same shape for 107's `DA_TODAY`.
