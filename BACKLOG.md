@@ -14620,7 +14620,7 @@ need rebuilding for sixth-grade customary-to-metric next period.
   Formula Sheet Builder / Rubric Builder — right now one poster per
   browser, so a present-tense poster and a preterite poster can't both be
   kept ready.
-- ~~**Conditional tense and German/Italian starter templates**~~ — shipped (AI-361, v895,
+- ~~**Conditional tense and German/Italian starter templates**~~ — shipped (AI-361, v896,
   2026-12-14): Spanish conditional, present subjunctive, boot verbs and reflexive, French
   reflexive, German and Italian present, all from the engine, and a "Send to Vocab &
   Conjugation Drill" row. Still open: a German or Italian irregulars call-out, and any
