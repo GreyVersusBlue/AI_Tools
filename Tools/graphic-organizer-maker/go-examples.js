@@ -122,7 +122,7 @@
         problem: 'Too much food is thrown away in our school cafeteria.',
         s1: 'Start a share table for unopened food',
         r1: 'Others can take it, so less is wasted',
-        s2: 'Let students turn down foods they won't eat',
+        s2: 'Let students turn down foods they do not want',
         r2: 'Fewer full trays end up in the trash'
       }
     },
