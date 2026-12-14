@@ -10951,7 +10951,7 @@ well but doesn't have a math coach.
   hs each), every one tagged; 025 is open-once since v710. Not done: no teacher has read
   the 112 prompts or the 88 scaffold lines, and the poetry starters were written before
   the forms (acrostic, cinquain, haiku) a starter cannot open.
-- ~~Story spinner~~ — **done 2026-12-14** (WE18, AI-346, v879, `wpg-spinner.js`): a character, a setting, a problem and an object (40 each, flagged for either band, middle school or high school) on a stage of their own, with lock-a-slot, re-spin and a lined half-sheet. In memory only. Read by a second model; no teacher has read the 160 phrases.
+- ~~Story spinner~~ — **done 2026-12-14** (WE18, AI-346, v883, `wpg-spinner.js`): a character, a setting, a problem and an object (40 each, flagged for either band, middle school or high school) on a stage of their own, with lock-a-slot, re-spin and a lined half-sheet. In memory only. Read by a second model; no teacher has read the 160 phrases.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
 
 #### Major Features
@@ -13731,6 +13731,8 @@ No Quick Wins remain open.
   backlog explicitly covers both historical figures and countries) — a
   small built-in flag-image picker for common countries would remove the
   need to hunt down and upload a flag image by hand.
+- ~~**Four more sample decks (wishlist WH25)**~~ **Shipped** (AI-343, v882): US presidents, Supreme Court cases, explorers and
+  Industrial Revolution inventors, eight cards each, to the H08 rules; the menu lists 12. Facts and their check are in HISTORY.md.
 
 #### Moonshot / North Star
 
@@ -14910,7 +14912,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/095-cycle-stepper.html`, support in `Tools/cycle-stepper/`.*
 
-- Wishlist WS03 (not built): four more built-in diagrams: nitrogen cycle, cell cycle and mitosis, photosynthesis-respiration loop, life cycles.
 - Wishlist WH21 (not built): social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.
 
 

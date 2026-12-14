@@ -147,7 +147,7 @@
       label: 'Speech',
       name: 'Speech',
       categories: [
-        { name: 'Delivery', items: ['The speaker makes eye contact with different people in the room', 'The voice changes in volume or tone to stress important ideas', 'The pace is steady, with pauses after important ideas'] },
+        { name: 'Delivery', items: ['The speaker makes eye contact with different people in the room', 'The voice changes in volume or tone to stress important ideas', 'The pace is steady, with pauses that let ideas sink in'] },
         { name: 'Message', items: ['The speech has one clear main message', 'Reasons, examples or stories support the message', 'The speaker uses words the audience understands'] },
         { name: 'Structure', items: ['The opening gets the audience’s attention', 'The speech moves from one idea to the next with clear transitions', 'The closing leaves the audience with something to remember'] }
       ]
@@ -165,9 +165,9 @@
       label: 'Socratic Seminar (self-check)',
       name: 'Socratic Seminar Self-Check',
       categories: [
-        { name: 'Preparation', items: ['I read or studied the text before the discussion', 'I brought notes, questions or marked passages with me', 'I pointed to a specific page or line in the text to back up what I said'] },
+        { name: 'Preparation & Text', items: ['I read or studied the text before the discussion', 'I brought notes, questions or marked passages with me', 'I pointed to a specific page or line in the text to back up what I said'] },
         { name: 'Speaking', items: ['I shared at least one idea with the group', 'I explained my thinking instead of only agreeing or disagreeing', 'I spoke to the group and not just to the teacher'] },
-        { name: 'Listening & Building', items: ['I listened without interrupting others', 'I connected my idea to what another person said', 'I asked a question or invited a quieter classmate to speak'] }
+        { name: 'Listening & Building', items: ['I listened without interrupting others', 'I connected my idea to what another person said', 'I asked the group a question about the text'] }
       ]
     }
   };

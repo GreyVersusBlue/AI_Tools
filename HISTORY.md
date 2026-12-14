@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-346 (selector line code): 025 Writing Prompt Generator gets a story spinner (wishlist 2026-12-13 WE18; `CACHE_VERSION` v879, one above local main's v878; no decision numbers)
+## AI-346 (selector line code): 025 Writing Prompt Generator gets a story spinner (wishlist 2026-12-13 WE18; `CACHE_VERSION` v883, one above local main's v882; no decision numbers)
 
 **What shipped.** A "Story spinner" panel on 025 between Generate and My Prompts: four slots (character, setting, problem, object), a Spin button, a Lock on each slot, Unlock all, a Fullscreen stage of its own (keys S spin, 1-4 lock, F leave; slot text 24px or more, larger on stage) and Print half-sheets (two identical half-sheets: name line, the four slots, ruled lines at the prompt half-sheet's own spacing and name-line settings; built from nodes). `Tools/writing-prompt-generator/wpg-spinner.js` (`WpgSpinner`, pure) holds 4 lists x 40 phrases, each flagged both / ms / hs; `lists(bands)` follows the page's Middle School / High School buttons, `spin(lists, locks, rng, used)` never repeats a phrase in a slot until its list is exhausted, and not straight after the reset. The draw uses `_shared/rng.js`. Locks and the used record are in memory: no storage key, no share param, the prompt bank, history and saved settings untouched. The prompt stage's F key now stands down while the spinner is on stage. `wpg-spinner.js` is in 025's `OPEN_ONCE` list.
 
@@ -18,6 +18,62 @@ to add a to-do to this file, it belongs there instead.
 **Checked.** `wpg-spinner.test.mjs` (pure, `npm run test:writing-prompt-spinner-core`, 158) and `smoke-spinner.mjs` (port 9670, `npm run test:writing-prompt-spinner`): spins and locks, band filter both ways, no repeats over 40 spins and the 41st, stage keys, all 160 phrases inside their tiles at 1280x720, 1024x768, 1920x1080, on stage and at 360px with no sideways scroll, half-sheet geometry for every phrase and for the four longest together, one PDF page, localStorage untouched. Second-model read (Opus) of all 160 phrases in `Tools/writing-prompt-generator/wpg-spinner.js`: 14 changed (one trademark, a phrase that was not a physical thing, a character/object sitting in the problem slot, several near-duplicates, one dare that models peer pressure for grade 6, a roof at midnight); the other 146 passed; the replacements were not read a second time.
 
 **Not verified.** No teacher has read the phrases; nothing was printed on paper; no real projector.
+## AI-343 (selector line code): 064 Trading Card Maker gets four more sample decks (wishlist 2026-12-13 WH25, `CACHE_VERSION` v882, one above local main's v881 (built as v874); no decision numbers)
+
+**What shipped.** `SAMPLE_DECKS` in `Tools/064-historical-trading-card-maker.html` grows from 8 to 12: US presidents (Classic
+theme), Supreme Court cases (Classic), Explorers (Renaissance) and Industrial Revolution inventors (Blueprint), 8 cards each,
+32 cards, no photos. They follow H08 (AI-113): every number is a bare whole number with its unit in the label, one rarity per
+deck, no stars, nothing that rates a person. Text stats are written in words ("First Amendment", never "1st") because a value
+that starts with a digit is a number to the review game.
+
+**Calls made (defaults, recorded so they can be reversed).** (1) The spec's "Vote" is two number stats, *Votes for the ruling*
+and *Votes against*: the game reads "9–0" as 9, and H08's own test wants a bare number. (2) The eight cases are taken from
+WH11's list (not landed yet), leaving out the ones whose "overturned" is arguable (Dred Scott, Korematsu): Marbury, McCulloch,
+Plessy, Brown, Gideon, Miranda, Tinker, US v. Nixon. Only Plessy has a number under *Years until overturned* (58, to Brown);
+the rest say "Still stands". When WH11 lands, its checked wording can replace these facts. (3) The explorers' *Distance* is
+*Farthest from home (km, about)*: the straight-line distance from where the journey set out to the farthest place it reached,
+rounded to 500 km, because a sailed distance has no single source. Places used: Zheng He 1405, Nanjing to Calicut (4,966 km);
+Ibn Battuta 1325, Tangier to Quanzhou (11,102); Dias 1487, Lisbon to Kwaaihoek (8,857); Columbus 1492, Palos to Gibara, Cuba
+(6,809); da Gama 1497, Lisbon to Calicut (8,791); Magellan 1519, Seville to Tidore (13,630); Champlain 1608, Honfleur to Quebec
+(5,108); Cook 1768, Plymouth to southern New Zealand (19,300-19,400). (4) *Sailed for* is *Traveled for*, so Ibn Battuta's
+card reads "Himself (a pilgrimage)". (5) Presidents' *Years in office (rounded)* is to the nearest year (Lincoln 4, T. Roosevelt
+7, Kennedy 3).
+
+**Facts checked.** All 32 cards were checked by a second model (Sonnet) against the rules above: 163 stat values and 98 fact
+sentences, 261 items. It found three, all fixed: Cook's distance rounds to 19,500, not 19,000; Stephenson's 1815 patent (with
+Ralph Dodds) was for an *improved* locomotive, not "the steam locomotive"; Morse's 1840 patent was for his telegraph, not the
+first electric telegraph (Cooke and Wheatstone, 1837), so it reads "Morse telegraph". It marked as uncertain but acceptable
+under "(about)": da Gama born 1460 (sources give 1460 or 1469) and Champlain born 1574 (older sources c. 1567-1570). Magellan's
+facts were then shortened so his back fits the card under DejaVu Sans.
+
+**Tests.** `smoke-game.mjs` (port 8301): 12 options; each new deck loads under its own name and theme with 8 cards, all
+playable; the H08 checks extended to the four decks plus one rarity, no stars, no president after 2017, clauses in words,
+Plessy's 58; the explorers deck plays a round on its three number stats and nothing else; at 360 px the page does not scroll
+sideways. `smoke-card-size.mjs` (port 8164): every face of the 32 new cards, front and back, at the standard and reference
+sizes, fits its card (no overflow, no clipped stats box, every line inside the card) and no card carries the page's "stats clip
+when printed" badge. Both pass under the default fonts and under DejaVu Sans; the DejaVu run is what caught Magellan's back.
+
+**Not verified.** No card has been printed on paper. The game overlay's smallest text (the small rendered card on the left,
+9.3 px at 1280x720) is the existing renderer, unchanged here.
+
+## AI-347 (selector line code): WG06 fix — `ContactLog.normKey` no longer gives every non-Latin name the same id (v881; no decision numbers)
+
+**What was wrong** (AI-339's verifier). `normKey` kept only `[a-z0-9]`, so 李明, 王芳 and every other non-Latin name became an empty key: one id (`pct-<date>-<template>-`) for all of them, and a batch of 李明, 王芳, Ada logged only the first and said "1 was already logged" without naming anyone. José and Jose merged too, and so did "Ann-Marie Lee" and "Ann Marie Lee".
+**The fix** (`_shared/contact-log.js`). `normName` is now NFC-normalized (an NFD roster spelling finds its NFC entry). `normKey` keeps letters and digits of every script (`/[^\p{L}\p{N}]+/gu`) and does **not** fold accents (two spellings on a roster stay two ids). A name made only of letters, digits and single spaces keeps the plain slug, which for an unaccented Latin name is byte-for-byte the id v878 wrote, so entries already in the log still dedupe. Any other name (a hyphen, an apostrophe, a symbol) gets `~<53-bit hash of the normalized name>` after its slug, because "Ann-Marie" and "Ann Marie" share a slug; a name with no letter or digit is `~<hash>`, so a key is never empty. Known loss: an entry v878 wrote for a name with punctuation or an accent (e.g. `…-jos`, `…-o-konkwo`) will not be recognised as "already logged" if the same letter is sent again that day (the id is date-scoped; v878 was never landed before this). `plan()` also returns `alreadyNames` and `repeated`, and 085's message now names every student it skipped ("Already logged today for this letter, so not added again: 王芳." / "Listed more than once, so logged once: ..."). Small fix: when the clipboard refuses and the `prompt()` fallback runs, 085 still offers the log row (without saying "Copied.").
+**Tests.** `contact-log.test.mjs` (42): the verifier's 8-name roster gives 8 distinct keys, ids and entries; pressed again, all eight are named as already logged; a name twice in a batch is logged once and named; no key is ever empty (`???`, `---`, an emoji, an apostrophe); NFC = NFD; accents not folded; v878's plain ids unchanged. `smoke-log-contact.mjs` (50, both fonts): a batch of 李明, 王芳, Ada logs 3; a second class naming 王芳 says so and logs José and Jose as two; a single letter to 王芳 that day is "already logged"; clipboard refused still offers the row. `smoke-reasons`/`smoke-packet` (068) pass under both fonts.
+**Not verified.** No second-language reader has checked how 068 sorts or displays the Chinese and Cyrillic names (it shows `entry.student`, never the id).
+
+## AI-344 (selector line code): 095 Cycle Stepper, four more cycles (wishlist WS03; `CACHE_VERSION` v880 (built as v879, moved above AI-345's v879 by the Operator), no decision numbers)
+
+`Tools/cycle-stepper/cy-data.js` gains `nitrogen` (6 stores, 8 processes, fixation with one `also` for lightning), `oxygen` (photosynthesis and respiration: 4 stores, 5 processes), `mitosis` (the cell cycle: six stages in a ring, one arrow in and out of each) and `life` (three rings chosen by a second choice, `lifeKind`: butterfly 4 stages, grasshopper 3, flowering plant 5). The Cycle choice and the Show menu are built from `CycleData.CYCLES`; `get(id, kind)`, `all()`, `promptId()` and `promptIds()` are new; `?sim=` carries `kind` (absent or unknown means the butterfly; old links open as before). Each cycle and each life ring has a prediction that reveals on its own step. Printing is the old sheet plus key (two pages). Water, carbon and rock are byte-identical (a frozen SHA-256 in `cy-data.test.mjs` over their data and predictions; the only addition is a `short` name for the choice).
+
+**Calls made.** (1) The spec lists Sunlight as a node of the oxygen cycle but also asks every cycle to be strongly connected; the Sun has no arrow into it, so it is not a node: light is the `driver` of photosynthesis. (2) The cell cycle's arrows are the events between stages (Chromosomes form, Line up, Pull apart, New nuclei, Cell divides, Grow and copy), so the word bank never repeats a stage name. (3) New cycles are `big: true`: 28 units of the 900 by 600 picture, which is 24 px or more on the projector (fullscreen; measured 26.0 px at 1280x720, 29.7 at 1024x768); in fullscreen their caption is 24 px too and the toggles' hint lines are hidden so the readouts stay on screen (the life choice still pushes them below 720 px: they scroll). Non-fullscreen text is smaller, as it always was. (4) "Prints one page each": each sheet is one page, the key is a second, as for the old three.
+
+**Content check.** An Opus reader checked 105 items (31 captions, 31 drivers, 31 labels, 6 notes, 6 questions; also node names, choices, answers, explanations) and found one error (a butterfly caterpillar does not make a case around itself; the chrysalis is the pupa's own skin) and nine smaller ones (carbon dioxide missing from plant growth, fertilization missing from pollination, chromosomes present all through interphase, "identical cells", "most easily", wording); all were applied.
+
+**Tests.** `cy-data.test.mjs` (every cycle strongly connected, order uses each edge once, rings, icons, predictions point at real steps, 23 mutants) and `smoke-cycle-stepper.mjs` (345 checks: every new cycle walked, asked, printed, shared; no word under 24 px, outside its box or over another word at 1280x720, 1024x768 and 1920x1080; no sideways scroll at 360 px), both also under DejaVu. One deliberate edit to an old assertion: the shared-link refusal probe used `nitrogen`, now valid, so it is `phosphorus`; the state object compared in the carbon test gained `kind`.
+
+**Not verified.** No page printed on paper; no real projector; the unrelated `npm run lint` error in `peer-feedback-checklist-generator/test/smoke-print.mjs` (AI-338's file) was already on main.
 
 ## AI-339 (selector line code): WG06 — 085 Parent Communication Templates logs what you send to 068 (v878; no decision numbers)
 
@@ -44,6 +100,10 @@ the reason for seven templates and a custom one; print presets Note home; no ros
 **Calls.** The table sits outside the projected stage (it is read at the desk, and is not fullscreen), at 1.05 rem body text, so the 24 px stage rule does not apply to it; said here as the spec allows. The mass is a typed number: not stored, not in the share link, no registry key. Gas-giant values are at the 1 bar level (cloud tops), as the note says.
 **Content check.** A second model (Opus) read the nine values, the three formulas and the note: it found Uranus typed 8.69 (the with-spin figure) against the other giants' no-spin figures, fixed to 8.87; asked for "1 bar level" and for the jump to be stated as a same-take-off-speed simplification, both in the note. Pack: `Tools/solar-system-scale/ss-model.js` (9 values).
 **Not verified.** No sheet printed on paper; the second table's page count was not added to `smoke-preview-adopters.mjs` (another row's file).
+
+## AI-345 (selector line code): 070 speaking templates, the verifier's fixes to AI-338 (wishlist WE19 fix; `CACHE_VERSION` v879, no decision numbers)
+
+AI-338's verifier failed it on lint only (`smoke-print.mjs` assigned `title` and never used it) and noted three wording problems. **Lint:** the loop now iterates `Object.keys(SPEAKING)`; the sheet never shows a template's name (the title is the teacher's, left blank on load), so there was nothing real to assert; the block's comment now says "compact size", which is what it asserts. **Wording** (`pfc-templates.js`; everything else byte-identical): Seminar's "pointed to a specific page or line" line stays where it is but its category is now "Preparation & Text" (three lines per category kept, nine per sheet); Seminar's "asked a question or invited a quieter classmate" is now "I asked the group a question about the text" (one observable thing); Speech's second Delivery line that repeated "important ideas" is now "The pace is steady, with pauses that let ideas sink in". `pfc-templates.test.mjs` pins all three (625 checks). Run: eslint clean, `smoke-print` (724), `smoke-saves` (99), `smoke-roster-sheets` (134) in default and CI fonts, `preview-adopters --only 070`. A second model checked the Speech and Seminar lines. Not verified: nothing printed on paper.
 
 ## AI-338 (selector line code): 070 speaking templates (wishlist WE19; `CACHE_VERSION` v874, no decision numbers)
 

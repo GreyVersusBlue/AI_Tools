@@ -144,6 +144,9 @@ for (const k of SPEAKING) {
   for (const c of t.categories) eq(c.items.length, 3, `${k} / ${c.name}: three lines`);
 }
 for (const k of ['oral', 'speech', 'booktalk']) ok(T[k].categories.some(c => c.name === 'Delivery'), `${k}: has a Delivery category`);
+ok(T.speech.categories[0].items.filter(l => /important ideas/.test(l)).length === 1, 'speech: only one Delivery line says "important ideas"');
+ok(T.seminar.categories[0].name === 'Preparation & Text' && T.seminar.categories[0].items.some(l => /specific page or line/.test(l)), 'seminar: the text-evidence line sits under Preparation & Text');
+ok(T.seminar.categories[2].items.includes('I asked the group a question about the text'), 'seminar: the question line asks the group a question about the text');
 ok(T.oral.categories.some(c => c.name === 'Visuals'), 'oral: has a Visuals category');
 ok(T.seminar.categories.some(c => c.name === 'Listening & Building'), 'seminar: has Listening & Building');
 ok(T.seminar.categories.every(c => c.items.every(l => /^I /.test(l))), 'seminar: every line is the student’s own check, in the first person');

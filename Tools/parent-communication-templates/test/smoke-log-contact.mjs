@@ -50,7 +50,7 @@ ok(/^\d{4}-\d{2}-\d{2}$/.test(e[0].date), 'dated today: ' + e[0].date);
 ok(e[0].outcome.startsWith('Sent: General Praise Note — A quick note about Ada Okonkwo'), 'outcome names the template and merged subject: ' + e[0].outcome);
 await page.click('#logContactBtn');
 eq((await entries(page)).length, 1, 'pressing it again still leaves one');
-ok(/already logged/.test(await page.textContent('#logMsg')), 'and says so');
+ok(/Already logged today.*Ada Okonkwo/.test(await page.textContent('#logMsg')), 'and says so, naming her');
 
 /* ── the method follows the action; the reason follows the template ── */
 await page.click('#printOneBtn');
@@ -102,6 +102,47 @@ await b.click('#logContactBtn');
 eq((await entries(b)).length, 3, 'a second press adds none');
 eq(b.__errs?.length ?? 0, 0, 'no page errors');
 await b.close();
+
+/* ── AI-347: a batch of 李明, 王芳 and Ada logs three, and names who it skipped ── */
+const u = await fresh();
+await u.evaluate(() => {
+  localStorage.setItem('pcl_roster_v1', JSON.stringify(['李明', '王芳', 'Ada', 'José Ruiz', 'Jose Ruiz']));
+  localStorage.setItem('np_rosters', JSON.stringify({ 'Period 1': ['李明', '王芳', 'Ada'], 'Period 2': ['王芳', 'José Ruiz', 'Jose Ruiz'] }));
+});
+await u.reload({ waitUntil: 'networkidle' });
+await u.check('#batchToggle');
+await u.selectOption('#importSelect', { label: 'Period 1 (3)' });
+await settle(u, 200);
+await u.click('#printBatchBtn');
+await u.click('#logContactBtn');
+eq((await entries(u)).map(x => x.student), ['李明', '王芳', 'Ada'], 'a non-Latin batch logs all three');
+eq(new Set((await entries(u)).map(x => x.id)).size, 3, 'with three distinct ids');
+await u.selectOption('#importSelect', { label: 'Period 2 (3)' });
+await settle(u, 200);
+await u.click('#printBatchBtn');
+await u.click('#logContactBtn');
+const um = await u.textContent('#logMsg');
+ok(/Logged 2 contacts/.test(um) && /Already logged today[^.]*王芳/.test(um), 'a second class: 王芳 is named as already logged, José and Jose both log: ' + um);
+eq((await entries(u)).length, 5, 'five entries, none merged');
+await u.uncheck('#batchToggle');
+await u.fill('input[data-field="Student"]', '王芳');
+await u.click('#printOneBtn');
+await u.click('#logContactBtn');
+ok(/Already logged today[^.]*王芳/.test(await u.textContent('#logMsg')), 'a single letter to 王芳 the same day is already logged, as it should be');
+await u.close();
+
+/* ── clipboard refused: the prompt() fallback still offers the log row ── */
+const c = await fresh();
+await c.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true }); });
+c.on('dialog', d => d.accept());
+await c.fill('input[data-field="Student"]', 'Ada Okonkwo');
+await c.click('#copyBtn');
+await settle(c, 300);
+eq(await c.isVisible('#logRow'), true, 'copy failed, prompt shown: the log row is still offered');
+ok(!/^Copied/.test(await c.textContent('#shareNote')), 'and it does not claim "Copied."');
+await c.click('#logContactBtn');
+eq((await entries(c)).length, 1, 'and logs');
+await c.close();
 
 /* ── no roster in 068 yet ── */
 const n = await prepPage(browser, BASE, { width: 1280, height: 900 });

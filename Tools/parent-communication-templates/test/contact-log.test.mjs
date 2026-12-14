@@ -15,7 +15,8 @@ const eq = (a, b, l) => ok(JSON.stringify(a) === JSON.stringify(b), `${l} (got $
 const mem = (init = {}) => { const m = { ...init }; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = v; }, m }; };
 const item = (name, extra = {}) => ({ key: 'pos_praise-' + CL.normKey(name), name, date: '2026-12-14', method: 'Email', reason: 'Positive news', outcome: 'Sent: X', initials: 'DM', ...extra });
 
-eq(CL.normKey('  Ada   O\'Konkwo-Smith '), 'ada-o-konkwo-smith', 'normKey collapses to lowercase dashes');
+eq(CL.normKey('  Ada   Okonkwo '), 'ada-okonkwo', 'normKey collapses to lowercase dashes');
+ok(/^ada-o-konkwo-smith~[a-z0-9]+$/.test(CL.normKey("  Ada   O'Konkwo-Smith ")), 'a name with punctuation keeps its readable slug and adds a hash');
 eq(CL.METHODS.includes('Note home') && CL.REASONS.includes('Positive news'), true, 'the method and reason lists 068 uses');
 
 const roster = ['Ada Okonkwo', 'Ben Marsh'];
@@ -40,6 +41,31 @@ eq(JSON.parse(st.m.pcl_entries_v1).map(e => e.id), ['old', 'from-another-tab', a
 eq(CL.append(st, add), { ok: true, added: 0 }, 'a second append of the same id adds nothing');
 eq(CL.readEntries(mem({ pcl_entries_v1: '{bad' })), [], 'unreadable storage reads as empty');
 eq(CL.append({ getItem: () => null, setItem() { throw new Error('full'); } }, add).ok, false, 'a failing write is reported');
+
+/* ── AI-347: non-Latin and accented names, and the empty key ── */
+const eight = ['李明', '王芳', 'Иван Петров', 'Мария Иванова', 'José Ruiz', 'Jose Ruiz', 'Ann-Marie Lee', 'Ann Marie Lee'];
+const keys = eight.map(n => CL.normKey(n));
+eq(new Set(keys).size, 8, 'the 8-name roster gives 8 distinct keys: ' + keys.join(' | '));
+ok(keys.every(k => k && k !== '-'), 'no key is empty');
+p = CL.plan([], eight, eight.map(n => item(n)), { prefix: 'pct' });
+eq([p.add.length, p.already, p.repeated.length], [8, 0, 0], 'eight students, eight entries');
+eq(new Set(p.add.map(e => e.id)).size, 8, 'eight distinct ids');
+eq(p.add.map(e => e.student), eight, 'each filed under its own spelling');
+p = CL.plan(p.add, eight, eight.map(n => item(n)), { prefix: 'pct' });
+eq([p.add.length, p.already], [0, 8], 'pressed again: all eight already logged');
+eq(p.alreadyNames, eight, 'and the batch names every student it skipped');
+p = CL.plan([], ['李明', 'Ada'], [item('李明'), item('李明'), item('Ada')], { prefix: 'pct' });
+eq([p.add.length, p.repeated], [2, ['李明']], 'a name that came twice is logged once and named');
+p = CL.plan(CL.plan([], ['李明', '王芳', 'Ada'], [item('李明')], { prefix: 'pct' }).add, ['李明', '王芳', 'Ada'], [item('李明'), item('王芳'), item('Ada')], { prefix: 'pct' });
+eq([p.add.map(e => e.student), p.alreadyNames], [['王芳', 'Ada'], ['李明']], 'one already logged does not hide the others');
+for (const odd of ['???', '  ', '---', '😀', "O'Brien", 'a.b', '李明', '\u0041\u030a ngström', '\u00c5 ngström']) ok(CL.normKey(odd) !== '', 'never an empty key for ' + JSON.stringify(odd));
+eq(CL.normKey('Ångström'), CL.normKey('A\u030angström'), 'NFC and NFD spellings of one name share a key');
+eq(CL.normKey('Ångström') !== CL.normKey('Angstrom'), true, 'accents are not folded away');
+eq(CL.plan([], ['Ångström'], [item('A\u030angström')], { prefix: 'pct' }).add.length, 1, 'an NFD name finds its NFC roster entry');
+/* ids earlier versions wrote still dedupe (plain Latin names keep their slug) */
+for (const [n, old] of [['Ada Okonkwo', 'ada-okonkwo'], ['  Ben   Marsh ', 'ben-marsh'], ['Cy Diaz', 'cy-diaz'], ['Zoe 2nd', 'zoe-2nd']]) eq(CL.normKey(n), old, 'unchanged key for ' + n);
+p = CL.plan([{ id: 'pct-2026-12-14-pos_praise-ada-okonkwo' }], ['Ada Okonkwo'], [item('Ada Okonkwo')], { prefix: 'pct' });
+eq([p.add.length, p.already], [0, 1], 'an id written before this change still counts as logged');
 
 console.log(`\n${passed} passed, ${fails.length} failed`);
 if (fails.length) process.exit(1);
