@@ -258,6 +258,17 @@ console.log('\nhandoffs — groups to lab roles, lab groups to a seating chart')
   eq(cg, lg, 'it carries exactly what 002 -> 022 carries');
   ok(H.url(cs[0], cg).url.indexOf('/Tools/087-class-screen.html?groups=') !== -1, '087\'s page and ?groups= come off the registry');
 
+  /* 002 -> 008 (WG12): the same labels and names again; 008 matches them to its students. */
+  const bp = one('group-team-generator', 'behavior-points-tracker');
+  eq(bp.length, 1, '002 -> 008 is declared once');
+  ok(bp[0].sheet !== false, 'and it is a row in 002\'s sheet');
+  eq(bp[0].label, 'Send to Behavior & Points', 'labelled Send to Behavior & Points');
+  const bg = bp[0].transform({ v: 1, title: 'Period 3', groups: [
+    { label: 'Red', members: ['Ada', '  ', 'Bram'] }, { label: 'Blue', members: [] }, { label: 'Green', members: ['Cleo'] }],
+    roster: 'must not travel', pairHistory: {} });
+  eq(bg, lg, 'it carries exactly what 002 -> 022 carries');
+  ok(H.url(bp[0], bg).url.indexOf('/Tools/008-behavior-points-tracker.html?teams=') !== -1, '008\'s page and ?teams= come off the registry');
+
   /* 022 -> 005: a whole section, one pod per group, everyone seated. */
   const seat = one('lab-group-role-randomizer', 'seating-chart');
   eq(seat.length, 1, '022 -> 005 is declared once');

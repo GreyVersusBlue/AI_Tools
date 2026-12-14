@@ -296,6 +296,61 @@
     return out;
   }
 
+  /* ── Teams from a Group Generator link (WG12) ───────────────────────────
+     002 sends { v: 1, name, groups: [{ label, members }] }. Pure: this reads
+     the payload and the section's own student names and returns what to do.
+     Names are matched case-insensitively with runs of spaces folded; a name
+     the section does not have is only reported (never added as a student),
+     and a name in two groups stays with the first. */
+  function foldName(n) { return String(n === undefined || n === null ? '' : n).trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+  function fromGroups(payload, names) {
+    var bad = function (msg) { return { error: msg }; };
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.v !== 1 || !Array.isArray(payload.groups)) {
+      return bad('That link is not a set of groups Behavior & Points can open.');
+    }
+    var n = payload.groups.length;
+    if (n < MIN_TEAMS || n > MAX_TEAMS) {
+      return bad('That link has ' + n + ' group' + (n === 1 ? '' : 's') + '. A section takes ' + MIN_TEAMS + ' to ' + MAX_TEAMS + ' teams, so nothing was changed.');
+    }
+    for (var i = 0; i < n; i++) {
+      var g = payload.groups[i];
+      if (!g || typeof g !== 'object' || !Array.isArray(g.members)) return bad('That link has a group that is not readable, so nothing was changed.');
+    }
+    var byFold = {};
+    (names || []).forEach(function (nm) { var k = foldName(nm); if (k && !has(byFold, k)) byFold[k] = nm; });
+    var teams = [];
+    var assign = {};
+    var taken = {};
+    var unmatched = [];
+    payload.groups.forEach(function (g, gi) {
+      teams.push({ name: String(g.label === undefined || g.label === null ? '' : g.label).trim().slice(0, NAME_MAX) });
+      g.members.forEach(function (m) {
+        if (typeof m !== 'string') return;
+        var k = foldName(m);
+        if (!k || has(taken, k)) return;
+        taken[k] = true;
+        if (has(byFold, k)) assign[byFold[k]] = gi;
+        else unmatched.push(m.trim().replace(/\s+/g, ' ').slice(0, 60));
+      });
+    });
+    return { teams: teams, assign: assign, unmatched: unmatched };
+  }
+
+  /** Replaces a section's teams with the ones fromGroups() read. Totals start
+      at 0 and the direct-award log is cleared; the students' own points are
+      never read or written. */
+  function replaceTeams(state, plan) {
+    state.teams = [];
+    state.teamOf = {};
+    state.teamBank = {};
+    state.teamDay = {};
+    state.teamLog = [];
+    var ids = plan.teams.map(function (t) { return addTeam(state, t.name).id; });
+    Object.keys(plan.assign).forEach(function (nm) { state.teamOf[nm] = ids[plan.assign[nm]]; });
+    return state;
+  }
+
   global.BPTeams = {
     MIN_TEAMS: MIN_TEAMS,
     MAX_TEAMS: MAX_TEAMS,
@@ -319,6 +374,8 @@
     resetTotals: resetTotals,
     standings: standings,
     counts: counts,
-    deal: deal
+    deal: deal,
+    fromGroups: fromGroups,
+    replaceTeams: replaceTeams
   };
 })(typeof window !== 'undefined' ? window : globalThis);
