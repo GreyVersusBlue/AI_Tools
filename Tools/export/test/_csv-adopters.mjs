@@ -324,11 +324,11 @@ export const ADOPTERS = [
       ]),
     },
     table: [
-      ['Date', 'Student', 'Method', 'Reason', 'Outcome', 'By'],
-      ['2026-02-01', H.comma, 'Phone call', 'Attendance', H.minus, 'DM'],
-      ['2026-02-02', H.eq, 'Email', 'Behavior', 'She said "call back"\nafter 3', '@dm'],
-      ['2026-02-03', H.uni, 'Email', '', H.cr, ''],
-      ['2026-02-04', H.uni, 'Phone call', 'Attendance', '+1 for effort, = last week', 'DM'],
+      ['Date', 'Student', 'Method', 'Reason', 'Outcome', 'By', 'Guardian'],   // Guardian: WG09, last so no earlier column moved
+      ['2026-02-01', H.comma, 'Phone call', 'Attendance', H.minus, 'DM', ''],
+      ['2026-02-02', H.eq, 'Email', 'Behavior', 'She said "call back"\nafter 3', '@dm', ''],
+      ['2026-02-03', H.uni, 'Email', '', H.cr, '', ''],
+      ['2026-02-04', H.uni, 'Phone call', 'Attendance', '+1 for effort, = last week', 'DM', ''],
     ],
   },
   {
