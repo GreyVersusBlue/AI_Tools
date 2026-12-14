@@ -20,6 +20,7 @@
 // (as CI renders): DejaVu is wider, toolbars wrap, and 143, 114 and 128 ran off only there.
 // Exits 1 on any failure.
 
+/* global CycleData -- 095's data file, read inside page.evaluate() */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,6 +83,21 @@ try {
           worst = Math.max(worst, s.bottom - s.ih);
         }
         ok(steps >= 3 && worst <= 0.5, `095 at 1024x768: stepped ${steps} times, the stage stays on screen as the caption changes (worst ${worst.toFixed(1)} px past)`);
+      }
+      if ((w === 1024 || w === 1280) && id === '095') {
+        /* every cycle (each life ring on its own), Show all and every step: the longest captions are in them, not in the water cycle it opens on (AI-349) */
+        const list = await page.evaluate(() => CycleData.all().map(c => [c.id, c.kind || '']));
+        let worstAll = -999, drawn = 0;
+        for (const [cid, kind] of list) {
+          const n = await page.evaluate(([c, k]) => { window.cy.setCycle(c, 'quiet', k || undefined); return window.cy.cycle().order.length; }, [cid, kind]);
+          for (let i = -1; i < n; i++) {
+            await page.evaluate(i => { if (i < 0) window.cy.showAll('all'); else window.cy.go(i, 'quiet'); }, i);
+            await settle(page, 80);
+            const s2 = await measure(page);
+            worstAll = Math.max(worstAll, s2.bottom - s2.ih); drawn++;
+          }
+        }
+        ok(list.length === 9 && worstAll <= 0.5, `095 at ${w}x${h}: all ${list.length} cycles, Show all and every step keep the stage on screen (${drawn} views, worst ${worstAll.toFixed(1)} px past)`);
       }
       if (w === 1024 && (id === '095' || id === '127' || id === '143')) {
         /* fullscreen: #simApp is the whole window and scrolls; the stage still ends in it */

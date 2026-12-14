@@ -122,5 +122,45 @@ eq(CcLogic.clean({ scope: '<x>', mode: 'play', seed: 99999, extra: 1 }), { scope
 eq(CcLogic.clean({ seed: '12.7' }).seed, 12, 'a seed is a whole number');
 eq([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 27].map(CcLogic.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '27th'], 'ordinals');
 
+
+// ---- WH02: the question bank's read-only set (AI-341) -------------------------------------------
+// Loaded into a fresh context beside the real _shared/question-bank.js, the file registers its set
+// with every question kept (dropped === 0); with no QuestionBank it throws nothing.
+function bankCtx(files) {
+  const c = {}; c.window = c; c.globalThis = c; vm.createContext(c);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, '_shared/question-bank.js'), 'utf8'), c);
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), c);
+  return c;
+}
+function bareCtx(files) {
+  const c = {}; c.window = c; c.globalThis = c; vm.createContext(c);
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), c);
+  return c;
+}
+
+{
+  const FILES = ['Tools/constitution-cards/cc-data.js'];
+  const c = bankCtx(FILES), QB = c.QuestionBank;
+  const set = QB.sets().find(s => s.id === '118');
+  ok(!!set, '118: the set is registered');
+  eq([set && set.title, set && set.count], ['Amendments (118)', 51], '118: titled "Amendments (118)", 27 + 24 = 51 questions');
+  const qs = QB.setQuestions('118');
+  eq(qs.length, 51, '118: setQuestions returns all 51 (dropped === 0)');
+  eq(qs.filter(q => q.unit === 'Amendments').length, 27, '118: 27 in unit "Amendments"');
+  eq(qs.filter(q => q.unit === 'Which amendment?').length, 24, '118: 24 in unit "Which amendment?"');
+  ok(qs.every(q => /^seed:118:/.test(q.id)), '118: every id is seed:118:<id>');
+  const q2 = qs.find(q => q.id === 'seed:118:am2');
+  eq([q2.prompt, q2.answer], ['What does the Second Amendment do?', 'Keep and bear arms'], '118: the 2nd Amendment uses its short title, not its quoted words');
+  eq(qs.find(q => q.id === 'seed:118:sc01').answer, 'The First Amendment', '118: a scenario answers with the amendment name');
+  ok(qs.filter(q => q.unit === 'Which amendment?').every(q => / Which amendment\?$/.test(q.prompt)), '118: each scenario prompt ends "Which amendment?"');
+  ok(!qs.some(q => q.answer === 'The Second Amendment'), '118: no scenario answers the Second Amendment');
+  eq(new Set(qs.map(q => q.prompt)).size, 51, '118: no two prompts alike');
+  const re = QB.registerSet({ id: '118', title: 'x', questions: CcData.bankQuestions() });
+  eq([re.count, re.dropped], [51, 0], '118: registering again keeps all 51, dropped 0');
+  let threw = false;
+  try { bareCtx(FILES); } catch (e) { threw = true; }
+  ok(!threw, '118: with no QuestionBank loaded the file throws nothing');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

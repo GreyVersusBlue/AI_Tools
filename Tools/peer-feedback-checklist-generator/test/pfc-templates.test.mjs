@@ -8,7 +8,8 @@
 //   - every template has a label, a name and categories of non-empty lines
 //   - the four templates the page held inline before E10 are byte for byte
 //     what it held (frozen below, copied from the page at 538c9d29)
-//   - the six E10 added (analysis, research, poem, summary, cer, cops) keep to
+//   - the six E10 added (analysis, research, poem, summary, cer, cops) and the
+//     four speaking templates AI-338 appended (oral, speech, booktalk, seminar) keep to
 //     at most four categories, three lines in each and nine in all; their weight
 //     (categories plus lines) is at most 17 and the page prints them at its
 //     compact size or smaller, never tight (sizeClassFor in the page)
@@ -74,6 +75,8 @@ const ORIGINAL = {
 // The menu wording the page's <select> carried for the four.
 const ORIGINAL_LABELS = { narrative: 'Narrative Writing', argumentative: 'Argumentative / Persuasive', informative: 'Informative / Expository', blank: 'Blank / General' };
 const ADDED = ['analysis', 'research', 'poem', 'summary', 'cer', 'cops'];
+const SPEAKING = ['oral', 'speech', 'booktalk', 'seminar'];
+const BEFORE_SPEAKING = ['narrative', 'argumentative', 'informative', 'analysis', 'research', 'poem', 'summary', 'cer', 'cops', 'blank'];
 
 // The page's rule, read off the page so the two cannot drift.
 const page = fs.readFileSync(PAGE, 'utf8');
@@ -86,11 +89,13 @@ ok(!/var TEMPLATES = \{/.test(page), 'and keeps no inline copy of the templates'
 
 // ORDER
 const order = Array.from(T.ORDER || []);
-eq(order.length, 10, 'ORDER names ten templates');
+eq(order.length, 14, 'ORDER names fourteen templates');
+eq(order.slice(0, 10), BEFORE_SPEAKING, 'the first ten keep their places, the speaking four come after (the menu order does not move)');
+eq(order.slice(10), SPEAKING, 'and the speaking four are oral, speech, booktalk, seminar');
 eq(new Set(order).size, order.length, 'none twice');
 const keys = Object.keys(T).filter(k => k !== 'ORDER');
 eq([...keys].sort(), [...order].sort(), 'ORDER names exactly the templates the file defines');
-for (const k of [...Object.keys(ORIGINAL), ...ADDED]) ok(order.includes(k), `ORDER includes ${k}`);
+for (const k of [...Object.keys(ORIGINAL), ...ADDED, ...SPEAKING]) ok(order.includes(k), `ORDER includes ${k}`);
 
 // shape
 for (const k of order) {
@@ -117,8 +122,8 @@ for (const [k, want] of Object.entries(ORIGINAL)) {
   eq(T[k].label, ORIGINAL_LABELS[k], `${k}: keeps its menu wording`);
 }
 
-// the six added: size limits
-for (const k of ADDED) {
+// the ten added: size limits
+for (const k of [...ADDED, ...SPEAKING]) {
   const t = T[k];
   ok(t.categories.length <= 4, `${k}: at most four categories (has ${t.categories.length})`);
   for (const c of t.categories) ok(c.items.length <= 3, `${k} / ${c.name}: at most three lines (has ${c.items.length})`);
@@ -130,6 +135,25 @@ for (const k of ADDED) {
   const lines = t.categories.reduce((n, c) => n + c.items.length, 0);
   ok(lines <= 9, `${k}: at most nine lines in all (has ${lines})`);
 }
+
+// the speaking templates: three categories of three lines, delivery first
+// (except the seminar self-check), every line distinct across the four
+for (const k of SPEAKING) {
+  const t = T[k];
+  eq(t.categories.length, 3, `${k}: three categories`);
+  for (const c of t.categories) eq(c.items.length, 3, `${k} / ${c.name}: three lines`);
+}
+for (const k of ['oral', 'speech', 'booktalk']) ok(T[k].categories.some(c => c.name === 'Delivery'), `${k}: has a Delivery category`);
+ok(T.speech.categories[0].items.filter(l => /important ideas/.test(l)).length === 1, 'speech: only one Delivery line says "important ideas"');
+ok(T.seminar.categories[0].name === 'Preparation & Text' && T.seminar.categories[0].items.some(l => /specific page or line/.test(l)), 'seminar: the text-evidence line sits under Preparation & Text');
+ok(T.seminar.categories[2].items.includes('I asked the group a question about the text'), 'seminar: the question line asks the group a question about the text');
+ok(T.oral.categories.some(c => c.name === 'Visuals'), 'oral: has a Visuals category');
+ok(T.seminar.categories.some(c => c.name === 'Listening & Building'), 'seminar: has Listening & Building');
+ok(T.seminar.categories.every(c => c.items.every(l => /^I /.test(l))), 'seminar: every line is the student’s own check, in the first person');
+ok(T.oral.categories[0].items.some(l => /looks? at the audience/i.test(l)), 'oral: delivery names eye contact');
+ok(T.oral.categories[0].items.some(l => /loud|volume/i.test(l)) && T.oral.categories[0].items.some(l => /pace/i.test(l)), 'oral: delivery names volume and pace');
+const spoken = SPEAKING.flatMap(k => T[k].categories.flatMap(c => c.items));
+eq(new Set(spoken).size, spoken.length, 'no line repeats across the four speaking templates');
 
 // COPS is the spec's own example
 eq(T.cops.categories.map(c => c.name), ['Capitalization', 'Organization', 'Punctuation', 'Spelling'], 'cops: the four letters, in order');

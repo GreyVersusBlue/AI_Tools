@@ -32,6 +32,9 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<!-- WE20: tool-registry.js and handoffs.js declare "Use as evidence in CER Builder"; the button is the page's own, not a share-sheet row. -->
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -101,6 +104,9 @@
   .entry .intext .lbl, .entry .annot .lbl { font-weight: 600; color: var(--muted); }
   .entry .annot { margin-top: .4rem; padding-top: .35rem; border-top: 1px dashed var(--line); font-size: .88rem; }
   .entry .annot p { margin: .2rem 0 0; }
+  .entry .row-btns .pick { flex-basis: 100%; }
+  .evidence-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin: .2rem 0 .8rem; }
+  .evidence-bar .hint { margin: 0; flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
   .entry .row-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
   .entry .row-btns button { padding: .3rem .6rem; font-size: .78rem; }
   .entry .type-tag { display: inline-block; font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
@@ -224,6 +230,10 @@
       <label class="check-label" for="annotatedToggle"><input type="checkbox" id="annotatedToggle"> Annotated (print and copy each annotation under its entry)</label>
     </div>
     <p class="hint" id="intextHint">Under each entry: how to cite it in the text. MLA and APA show the parenthetical (APA adds the narrative form); Chicago shows the first full footnote for books, articles and websites. Add a page in the form to see it in the citation.</p>
+    <div class="evidence-bar" id="evidenceBar" hidden>
+      <button type="button" class="secondary" id="evidenceBtn" disabled>Use as evidence in CER Builder</button>
+      <p class="hint" id="evidenceHint" aria-live="polite">Tick up to three citations below, then send them to the CER Builder (111) as the source of each piece of evidence.</p>
+    </div>
     <div id="listWrap"><p class="empty">No sources yet — add one above.</p></div>
   </div>
 
@@ -277,6 +287,8 @@
     formTitle: document.getElementById('formTitle'),
     listHeading: document.getElementById('listHeading'),
     listWrap: document.getElementById('listWrap'),
+    evidenceBar: document.getElementById('evidenceBar'),
+    evidenceBtn: document.getElementById('evidenceBtn'),
     copyBtn: document.getElementById('copyBtn'),
     printBtn: document.getElementById('printBtn'),
     printArea: document.getElementById('printArea'),
@@ -395,7 +407,7 @@
 
   function renderList() {
     els.listHeading.textContent = headingFor(doc.style, doc.annotated) + (doc.sources.length ? ' (' + doc.sources.length + ')' : '');
-    if (!doc.sources.length) { els.listWrap.innerHTML = '<p class="empty">No sources yet &mdash; add one above.</p>'; return; }
+    if (!doc.sources.length) { els.listWrap.innerHTML = '<p class="empty">No sources yet &mdash; add one above.</p>'; syncPicks(); return; }
     var items = sortedEntries(), html = '';
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
@@ -407,6 +419,7 @@
         (inText.narrative ? '<br><span class="lbl">Narrative:</span> <span class="it-narr">' + inText.narrative + '</span>' : '') +
         '</div>' + annotHtml(it.fields) + '</div>' +
         '<div class="row-btns">' +
+        pickHtml(it, inText) +
         '<button type="button" class="secondary" data-act="copy">Copy</button>' +
         '<button type="button" class="secondary" data-act="copy-intext"' + (inText.empty || inText.seeBib ? ' disabled' : '') + '>Copy in-text</button>' +
         '<button type="button" class="secondary" data-act="edit">Edit</button>' +
@@ -414,7 +427,56 @@
         '</div></div>';
     }
     els.listWrap.innerHTML = html;
+    syncPicks();
   }
+
+  /* ---------- Use as evidence in CER Builder (WE20, _shared/handoffs.js) ----------
+     A teacher ticks up to three citations; the button sends their in-text forms (MLA's or APA's
+     parenthetical) to 111 as the `source` of three evidence rows. Chicago has a footnote, not an
+     in-text form, so it is not offered there. Only the ids ticked are kept, in memory. */
+  var picked = [];
+  var EVIDENCE = window.Handoffs && Handoffs.from('citation-generator').filter(function (h) { return h.to === 'cer-paragraph-builder'; })[0];
+  function pickable(inText) { return !(inText.empty || inText.seeBib); }
+  function pickHtml(it, inText) {
+    if (!EVIDENCE || doc.style === 'chicago') return '';
+    var on = picked.indexOf(it.id) !== -1;
+    var dis = !pickable(inText) ? ' disabled' : '';
+    return '<label class="check-label pick" for="pick-' + escAttr(it.id) + '"><input type="checkbox" id="pick-' + escAttr(it.id) + '" data-pick="' + escAttr(it.id) + '"' + (on ? ' checked' : '') + dis + '> Use as evidence</label>';
+  }
+  function syncPicks() {
+    picked = picked.filter(function (id) { return !!findSource(id); });
+    var boxes = els.listWrap.querySelectorAll('input[data-pick]');
+    for (var i = 0; i < boxes.length; i++) {
+      var b = boxes[i], id = b.getAttribute('data-pick');
+      var src = findSource(id);
+      b.checked = picked.indexOf(id) !== -1;
+      b.disabled = !src || !pickable(C.intext(doc.style, src.type, src.fields)) || (!b.checked && picked.length >= 3);
+    }
+    els.evidenceBar.hidden = !EVIDENCE || doc.style === 'chicago' || !doc.sources.length;
+    els.evidenceBtn.disabled = !picked.length;
+    els.evidenceBtn.textContent = 'Use as evidence in CER Builder' + (picked.length ? ' (' + picked.length + ')' : '');
+  }
+  els.listWrap.addEventListener('change', function (e) {
+    var box = e.target && e.target.getAttribute && e.target.getAttribute('data-pick');
+    if (!box) return;
+    var at = picked.indexOf(box);
+    if (e.target.checked && at === -1 && picked.length < 3) picked.push(box);
+    else if (!e.target.checked && at !== -1) picked.splice(at, 1);
+    syncPicks();
+  });
+  els.evidenceBtn.addEventListener('click', function () {
+    if (!EVIDENCE) return;
+    var intext = [];
+    picked.forEach(function (id) {
+      var src = findSource(id);
+      if (!src) return;
+      var t = C.intext(doc.style, src.type, src.fields);
+      if (pickable(t)) intext.push(toPlain(t.html));
+    });
+    if (!intext.length) { setShareNote('Tick a citation that has an author or a title first.', true); return; }
+    var r = Handoffs.open(EVIDENCE, { intext: intext });
+    setShareNote(r.message, !r.ok);
+  });
 
   function annotHtml(fields) {
     var paras = C.annotationParas(fields && fields.annotation);

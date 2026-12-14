@@ -1,5 +1,6 @@
-/* cy-data.js — the three cycles 095 Cycle Stepper draws. `window.CycleData`.
-   Improvement list S16 (AI-118, 2026-12-03). Pure: no DOM, no storage.
+/* cy-data.js — the cycles 095 Cycle Stepper draws. `window.CycleData`.
+   Improvement list S16 (AI-118, 2026-12-03); four more cycles in WS03 (AI-344, 2026-12-14).
+   Pure: no DOM, no storage.
 
    A cycle is
      { id, title, standard, note, nodes: [...], edges: [...], order: [edge ids] }
@@ -19,6 +20,17 @@
    each `also` arrow, in order. `lx`, `ly` place the process label.
    `order` is the order Next walks: every edge exactly once.
 
+   WS03 adds nitrogen, oxygen (photosynthesis and respiration), mitosis (the cell
+   cycle) and life (life cycles). A cycle with `big: true` is drawn with 28 px
+   text in the 900 by 600 viewBox, so that on a projector (fullscreen) it reads
+   at 24 px or more; a node may then give its own `w` and `h`, and a label that
+   would not fit on one line is split at a space. `life` has three rings, chosen
+   by a second choice: `kinds` lists them ({ id, label }), `get('life', kind)`
+   returns the ring (default: the first), and `all()` is every drawable cycle
+   with each life ring on its own. `promptId(cycle, kind)` names the prediction
+   for one of them. The cell cycle and the life rings go one way round and have
+   no `pace`: they are not matter cycles.
+
    A process that runs from several places is several edges (respiration in
    plants, in animals and in decomposers), because each is its own arrow and
    its own step, and because a check that the rock cycle is a web needs every
@@ -34,6 +46,7 @@
   var CYCLES = [
     {
       id: 'water',
+      short: 'Water',
       title: 'The water cycle',
       standard: 'MS-ESS2-4',
       note: 'Driven by the Sun’s energy and gravity.',
@@ -75,6 +88,7 @@
     },
     {
       id: 'carbon',
+      short: 'Carbon',
       title: 'The carbon cycle',
       standard: 'MS-LS2-3',
       note: 'Fast steps take days to years; fossil fuels and rocks store carbon for millions of years.',
@@ -137,6 +151,7 @@
     },
     {
       id: 'rock',
+      short: 'Rock',
       title: 'The rock cycle',
       standard: 'MS-ESS2-1',
       note: 'Any rock can become any other: this is a web, not a circle.',
@@ -181,8 +196,218 @@
       ],
       order: ['cooling', 'weathering-igneous', 'compaction', 'pressure-sedimentary', 'melting-metamorphic',
         'melting-igneous', 'pressure-igneous', 'weathering-metamorphic', 'weathering-sedimentary', 'melting-sedimentary']
+    },
+    {
+      id: 'nitrogen',
+      short: 'Nitrogen',
+      title: 'The nitrogen cycle',
+      standard: 'MS-LS2-3',
+      note: 'Nitrogen gas is most of the air, but most living things cannot use it until bacteria change it.',
+      big: true,
+      nodes: [
+        { id: 'air', label: 'Nitrogen gas in the air', icon: 'vapor', x: 450, y: 58, w: 580 },
+        { id: 'ammonium', label: 'Ammonium in soil', icon: 'sediment', x: 125, y: 230, w: 250, h: 92 },
+        { id: 'nitrates', label: 'Nitrates in soil', icon: 'layers', x: 470, y: 335, w: 280, h: 92 },
+        { id: 'plants', label: 'Plants', icon: 'plant', x: 775, y: 195, w: 230 },
+        { id: 'animals', label: 'Animals', icon: 'animal', x: 775, y: 430, w: 230 },
+        { id: 'decomposers', label: 'Decomposers', icon: 'mushroom', x: 450, y: 545, w: 320 }
+      ],
+      edges: [
+        { id: 'fixation', from: 'air', to: 'ammonium', also: ['nitrates'], label: 'Nitrogen fixation', alsoVia: [[330, 190]], lx: 105, ly: 130,
+          driver: 'Soil bacteria, and the energy in lightning',
+          caption: 'Nitrogen fixation: bacteria in the soil change nitrogen gas from the air into ammonium, and lightning changes some into nitrates.' },
+        { id: 'nitrification', from: 'ammonium', to: 'nitrates', label: 'Nitrification', lx: 225, ly: 335,
+          driver: 'Soil bacteria',
+          caption: 'Nitrification: other soil bacteria change ammonium into nitrates, a form of nitrogen that plant roots take in easily.' },
+        { id: 'uptake', from: 'nitrates', to: 'plants', label: 'Root uptake', lx: 560, ly: 252,
+          driver: 'Plants taking in water and nutrients through their roots',
+          caption: 'Root uptake: plants take in nitrates with water through their roots and use the nitrogen to build proteins.' },
+        { id: 'eating', from: 'plants', to: 'animals', label: 'Eating', lx: 835, ly: 312,
+          driver: 'Animals need food for energy and to grow',
+          caption: 'Eating: animals get nitrogen by eating plants, or by eating other animals that ate plants.' },
+        { id: 'death-animals', from: 'animals', to: 'decomposers', label: 'Death and waste', lx: 715, ly: 535,
+          driver: 'Decomposers feeding on dead matter and waste',
+          caption: 'Death and waste: when animals die, and through their wastes, the nitrogen in them goes to the decomposers in the soil.' },
+        { id: 'death-plants', from: 'plants', to: 'decomposers', label: 'Death and waste', lx: 560, ly: 440,
+          driver: 'Decomposers feeding on dead matter',
+          caption: 'Death and waste: when plants die or drop leaves and other parts, the nitrogen in them goes to the decomposers in the soil.' },
+        { id: 'ammonification', from: 'decomposers', to: 'ammonium', label: 'Ammonification', via: [110, 470], lx: 150, ly: 440,
+          driver: 'Decomposers breaking down dead matter',
+          caption: 'Ammonification: decomposers break down dead plants, dead animals and wastes, and release the nitrogen as ammonium into the soil.' },
+        { id: 'denitrification', from: 'nitrates', to: 'air', label: 'Denitrification', lx: 590, ly: 140,
+          driver: 'Bacteria in wet soil with little oxygen',
+          caption: 'Denitrification: in wet soil with little oxygen, some bacteria change nitrates back into nitrogen gas, which goes up into the air.' }
+      ],
+      order: ['fixation', 'nitrification', 'uptake', 'eating', 'death-animals', 'death-plants', 'ammonification', 'denitrification']
+    },
+    {
+      id: 'oxygen',
+      short: 'Oxygen–carbon',
+      title: 'Photosynthesis and respiration',
+      standard: 'MS-LS1-6, MS-LS1-7',
+      note: 'Photosynthesis stores light energy in glucose; respiration releases it. Each one makes what the other uses.',
+      big: true,
+      nodes: [
+        { id: 'air', label: 'Air: oxygen and carbon dioxide', icon: 'vapor', x: 450, y: 70, w: 700, h: 70 },
+        { id: 'plants', label: 'Plants', icon: 'plant', x: 160, y: 300, w: 230 },
+        { id: 'glucose', label: 'Glucose (food)', icon: 'sugar', x: 450, y: 500, w: 330 },
+        { id: 'animals', label: 'Animals', icon: 'animal', x: 750, y: 300, w: 240 }
+      ],
+      edges: [
+        { id: 'taking-in', from: 'air', to: 'plants', label: 'Carbon dioxide in', via: [150, 160], lx: 170, ly: 150,
+          driver: 'Gas moving into the leaf through tiny openings',
+          caption: 'Carbon dioxide in: plants take carbon dioxide from the air into their leaves. It is one of the things photosynthesis needs.' },
+        { id: 'photosynthesis', from: 'plants', to: 'glucose', also: ['air'], label: 'Photosynthesis', via: [220, 480], alsoVia: [[320, 180]], lx: 270, ly: 430,
+          driver: 'Light energy',
+          caption: 'Photosynthesis: using light energy, plants turn carbon dioxide and water into glucose, a sugar. They release oxygen into the air.' },
+        { id: 'respiration-plants', from: 'glucose', to: 'air', label: 'Plant respiration', via: [[420, 380], [420, 250]], lx: 430, ly: 300,
+          driver: 'Energy stored in food',
+          caption: 'Plant respiration: plant cells use oxygen to release the energy stored in glucose, and give off carbon dioxide and water.' },
+        { id: 'eating', from: 'glucose', to: 'animals', label: 'Eating', lx: 690, ly: 440,
+          driver: 'Animals need food for energy and to grow',
+          caption: 'Eating: animals get glucose and other food made by plants, by eating plants or by eating animals that ate plants.' },
+        { id: 'respiration-animals', from: 'animals', to: 'air', label: 'Animal respiration', via: [760, 170], lx: 770, ly: 170,
+          driver: 'Energy stored in food',
+          caption: 'Animal respiration: animal cells use oxygen to release the energy stored in food, and the animal breathes out carbon dioxide.' }
+      ],
+      order: ['taking-in', 'photosynthesis', 'respiration-plants', 'eating', 'respiration-animals']
+    },
+    {
+      id: 'mitosis',
+      short: 'Cell cycle',
+      title: 'The cell cycle',
+      standard: 'MS-LS3-1 (background)',
+      note: 'One cell becomes two cells with the same DNA. Each new cell can then go through the cycle again.',
+      big: true,
+      nodes: [
+        { id: 'interphase', label: 'Interphase (G1, S, G2)', icon: 'cell', x: 450, y: 55, w: 340, h: 92 },
+        { id: 'prophase', label: 'Prophase', icon: 'chromosomes', x: 735, y: 190, w: 260 },
+        { id: 'metaphase', label: 'Metaphase', icon: 'plate', x: 735, y: 410, w: 280 },
+        { id: 'anaphase', label: 'Anaphase', icon: 'apart', x: 450, y: 545, w: 260 },
+        { id: 'telophase', label: 'Telophase', icon: 'split', x: 165, y: 410, w: 260 },
+        { id: 'cytokinesis', label: 'Cytokinesis', icon: 'dividing', x: 165, y: 190, w: 300 }
+      ],
+      edges: [
+        { id: 'condense', from: 'interphase', to: 'prophase', label: 'Chromosomes form', lx: 740, ly: 100,
+          driver: 'Signals inside the cell',
+          caption: 'Chromosomes form: interphase is over and the DNA has been copied. Each chromosome now coils up tight enough to see, as two identical copies joined together.' },
+        { id: 'line-up', from: 'prophase', to: 'metaphase', label: 'Line up', lx: 813, ly: 300,
+          driver: 'Signals inside the cell',
+          caption: 'Line up: the nuclear envelope breaks down and the chromosomes line up across the middle of the cell.' },
+        { id: 'pull-apart', from: 'metaphase', to: 'anaphase', label: 'Pull apart', lx: 680, ly: 490,
+          driver: 'Signals inside the cell',
+          caption: 'Pull apart: the two copies of each chromosome separate and are pulled to opposite ends of the cell.' },
+        { id: 'new-nuclei', from: 'anaphase', to: 'telophase', label: 'New nuclei', lx: 205, ly: 485,
+          driver: 'Signals inside the cell',
+          caption: 'New nuclei: at each end of the cell, a new nuclear envelope forms around the chromosomes, which uncoil.' },
+        { id: 'divide', from: 'telophase', to: 'cytokinesis', label: 'Divides', lx: 88, ly: 300,
+          driver: 'Signals inside the cell',
+          caption: 'Divides: the cell pinches in two (an animal cell) or builds a wall down the middle (a plant cell).' },
+        { id: 'grow', from: 'cytokinesis', to: 'interphase', label: 'Grow and copy', lx: 150, ly: 118,
+          driver: 'Signals inside the cell',
+          caption: 'Grow and copy: each new cell has the same DNA as the first. In interphase it grows (G1), copies its DNA (S) and gets ready to divide (G2).' }
+      ],
+      order: ['condense', 'line-up', 'pull-apart', 'new-nuclei', 'divide', 'grow']
+    },
+    {
+      id: 'life',
+      short: 'Life cycles',
+      title: 'Life cycles',
+      standard: 'MS-LS1-4, MS-LS1-5',
+      note: 'Every living thing goes through stages of growth, and each ring ends where it begins.',
+      big: true,
+      kinds: [
+        { id: 'butterfly', label: 'Butterfly' },
+        { id: 'grasshopper', label: 'Grasshopper' },
+        { id: 'plant', label: 'Flowering plant' }
+      ],
+      nodes: [], edges: [], order: []
     }
   ];
+
+  /* The three life rings. CYCLES.life takes the first until a kind is asked for. */
+  var LIFE = {
+    butterfly: {
+      title: 'The life cycle of a butterfly',
+      note: 'Complete metamorphosis: four stages, and the young look very different from the adult.',
+      nodes: [
+        { id: 'egg', label: 'Egg', icon: 'egg', x: 450, y: 70, w: 200 },
+        { id: 'larva', label: 'Caterpillar (larva)', icon: 'larva', x: 735, y: 300, w: 290, h: 92 },
+        { id: 'pupa', label: 'Pupa (chrysalis)', icon: 'pupa', x: 450, y: 530, w: 320, h: 92 },
+        { id: 'adult', label: 'Adult butterfly', icon: 'butterfly', x: 140, y: 300, w: 270, h: 92 }
+      ],
+      edges: [
+        { id: 'hatching', from: 'egg', to: 'larva', label: 'Hatching', via: [670, 120], lx: 680, ly: 130,
+          driver: 'The young growing inside the egg',
+          caption: 'Hatching: a caterpillar, the larva, hatches from the egg. It eats leaves almost all the time and grows fast, shedding its skin as it gets bigger.' },
+        { id: 'pupating', from: 'larva', to: 'pupa', label: 'Forming a pupa', via: [740, 470], lx: 745, ly: 430,
+          driver: 'Changes in the caterpillar’s body',
+          caption: 'Forming a pupa: when it is full grown, the caterpillar stops eating, hangs up and sheds its skin one last time. Underneath is a hard case, the chrysalis. This stage is the pupa.' },
+        { id: 'emerging', from: 'pupa', to: 'adult', label: 'Emerging', via: [160, 470], lx: 155, ly: 430,
+          driver: 'Changes inside the chrysalis',
+          caption: 'Emerging: inside the chrysalis the body is rebuilt. After a while, an adult butterfly with wings comes out.' },
+        { id: 'laying', from: 'adult', to: 'egg', label: 'Laying eggs', via: [230, 120], lx: 220, ly: 130,
+          driver: 'The adult reproducing',
+          caption: 'Laying eggs: the adult butterfly mates and the female lays eggs, usually on the kind of plant the caterpillars eat. The cycle begins again.' }
+      ],
+      order: ['hatching', 'pupating', 'emerging', 'laying']
+    },
+    grasshopper: {
+      title: 'The life cycle of a grasshopper',
+      note: 'Incomplete metamorphosis: three stages, and the young already look like small adults.',
+      nodes: [
+        { id: 'egg', label: 'Egg', icon: 'egg', x: 450, y: 75, w: 200 },
+        { id: 'nymph', label: 'Nymph', icon: 'hopper', x: 750, y: 440, w: 240 },
+        { id: 'adult', label: 'Adult grasshopper', icon: 'hopper', x: 150, y: 440, w: 300, h: 92 }
+      ],
+      edges: [
+        { id: 'hatching', from: 'egg', to: 'nymph', label: 'Hatching', via: [740, 150], lx: 720, ly: 220,
+          driver: 'The young growing inside the egg',
+          caption: 'Hatching: a nymph hatches from the egg. It looks like a tiny adult, but it has only small wing buds and cannot reproduce.' },
+        { id: 'molting', from: 'nymph', to: 'adult', label: 'Molting', lx: 450, ly: 480,
+          driver: 'The nymph outgrowing its hard skin',
+          caption: 'Molting: the nymph eats and grows, and sheds its hard outer skin several times. Its wing buds grow with each molt, and after the last one it is an adult with full wings.' },
+        { id: 'laying', from: 'adult', to: 'egg', label: 'Laying eggs', via: [160, 150], lx: 180, ly: 220,
+          driver: 'The adult reproducing',
+          caption: 'Laying eggs: the adult grasshoppers mate and the female lays eggs in the soil. The cycle begins again.' }
+      ],
+      order: ['hatching', 'molting', 'laying']
+    },
+    plant: {
+      title: 'The life cycle of a flowering plant',
+      note: 'The seeds a flowering plant makes can grow into new plants.',
+      nodes: [
+        { id: 'seed', label: 'Seed', icon: 'seed', x: 450, y: 55, w: 200 },
+        { id: 'seedling', label: 'Seedling', icon: 'plant', x: 760, y: 195, w: 250 },
+        { id: 'adultplant', label: 'Adult plant', icon: 'plant', x: 740, y: 420, w: 270 },
+        { id: 'flower', label: 'Flower', icon: 'flower', x: 450, y: 545, w: 230 },
+        { id: 'fruit', label: 'Fruit and seeds', icon: 'seed', x: 150, y: 330, w: 280, h: 92 }
+      ],
+      edges: [
+        { id: 'germination', from: 'seed', to: 'seedling', label: 'Germination', lx: 700, ly: 85,
+          driver: 'Water, warmth and the food stored in the seed',
+          caption: 'Germination: when it has water and warmth, a seed sprouts. A root grows down and a shoot grows up, and the seed becomes a seedling.' },
+        { id: 'growth', from: 'seedling', to: 'adultplant', label: 'Growth', lx: 840, ly: 310,
+          driver: 'Light energy, water, carbon dioxide and nutrients',
+          caption: 'Growth: the seedling makes its own food from light, water and carbon dioxide, and takes in nutrients from the soil, to grow roots, stems and leaves until it is an adult plant.' },
+        { id: 'flowering', from: 'adultplant', to: 'flower', label: 'Flowering', lx: 705, ly: 490,
+          driver: 'The adult plant reaching maturity',
+          caption: 'Flowering: the adult plant makes flowers. The flower holds the parts that make seeds.' },
+        { id: 'pollination', from: 'flower', to: 'fruit', label: 'Pollination', lx: 250, ly: 460,
+          driver: 'Wind, insects and other animals carrying pollen',
+          caption: 'Pollination: wind or animals such as bees carry pollen to a flower. Sperm cells from the pollen fertilize egg cells in the flower’s ovules, and the ovules grow into seeds inside a fruit.' },
+        { id: 'dispersal', from: 'fruit', to: 'seed', label: 'Seed dispersal', lx: 225, ly: 190,
+          driver: 'Wind, water and animals carrying seeds',
+          caption: 'Seed dispersal: the fruit and its seeds are carried away by wind, water or animals. A seed that lands in a good place can start the cycle again.' }
+      ],
+      order: ['germination', 'growth', 'flowering', 'pollination', 'dispersal']
+    }
+  };
+  /* CYCLES.life stands in for the first ring (the page's default); get('life', kind) gives the others. */
+  Object.assign(CYCLES[CYCLES.length - 1], {
+    title: LIFE.butterfly.title, note: LIFE.butterfly.note, nodes: LIFE.butterfly.nodes,
+    edges: LIFE.butterfly.edges, order: LIFE.butterfly.order, kind: 'butterfly'
+  });
 
   /* The prediction for each cycle (spec 7). */
   var PROMPTS = {
@@ -205,6 +430,46 @@
       choices: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }],
       answer: 'yes', step: 'weathering-metamorphic',
       explain: 'Yes. It is weathered and eroded into sediment, and the sediment is compacted and cemented into sedimentary rock.'
+    },
+    nitrogen: {
+      id: 'nitrogen', cycle: 'nitrogen', question: 'Nitrogen gas is most of the air, but plants cannot use it. Which process changes it into a form plants can use?',
+      choices: [{ id: 'denitrification', label: 'Denitrification' }, { id: 'fixation', label: 'Nitrogen fixation' },
+        { id: 'uptake', label: 'Root uptake' }],
+      answer: 'fixation', step: 'fixation',
+      explain: 'Nitrogen fixation: bacteria, and lightning, change nitrogen gas into forms such as ammonium and nitrates. Denitrification does the opposite.'
+    },
+    oxygen: {
+      id: 'oxygen', cycle: 'oxygen', question: 'Which process puts oxygen into the air?',
+      choices: [{ id: 'respiration', label: 'Respiration' }, { id: 'photosynthesis', label: 'Photosynthesis' },
+        { id: 'eating', label: 'Eating' }],
+      answer: 'photosynthesis', step: 'photosynthesis',
+      explain: 'Photosynthesis: plants make glucose and release oxygen. Respiration uses oxygen and gives off carbon dioxide.'
+    },
+    mitosis: {
+      id: 'mitosis', cycle: 'mitosis', question: 'The chromosomes have lined up across the middle of the cell. What happens next?',
+      choices: [{ id: 'copy', label: 'The DNA is copied again' }, { id: 'pull-apart', label: 'The two copies of each chromosome are pulled apart' },
+        { id: 'divide', label: 'The cell splits in two' }],
+      answer: 'pull-apart', step: 'pull-apart',
+      explain: 'The two copies of each chromosome are pulled to opposite ends of the cell. Only after that does the cell split in two.'
+    },
+    'life-butterfly': {
+      id: 'life-butterfly', cycle: 'life', kind: 'butterfly', question: 'A caterpillar is full grown. It stops eating, hangs up and sheds its skin, and a hard case forms. What is this stage called?',
+      choices: [{ id: 'egg', label: 'Egg' }, { id: 'pupa', label: 'Pupa' }, { id: 'nymph', label: 'Nymph' }],
+      answer: 'pupa', step: 'pupating',
+      explain: 'The pupa (the chrysalis). Inside it the body is rebuilt into an adult butterfly.'
+    },
+    'life-grasshopper': {
+      id: 'life-grasshopper', cycle: 'life', kind: 'grasshopper', question: 'A young grasshopper hatches. It looks like a small adult with only tiny wing buds. What is it called?',
+      choices: [{ id: 'larva', label: 'A larva' }, { id: 'pupa', label: 'A pupa' }, { id: 'nymph', label: 'A nymph' }],
+      answer: 'nymph', step: 'hatching',
+      explain: 'A nymph. A grasshopper has no larva or pupa stage: the nymph grows and molts until it is an adult.'
+    },
+    'life-plant': {
+      id: 'life-plant', cycle: 'life', kind: 'plant', question: 'Before a flower can make fruit with seeds inside, what has to happen?',
+      choices: [{ id: 'germination', label: 'Germination' }, { id: 'pollination', label: 'Pollination' },
+        { id: 'dispersal', label: 'Seed dispersal' }],
+      answer: 'pollination', step: 'pollination',
+      explain: 'Pollination: pollen is carried to the flower by wind or by animals. Once sperm cells from the pollen fertilize the egg cells in the ovules, the ovules can grow into seeds.'
     }
   };
 
@@ -222,14 +487,48 @@
     sediment: 'M4 19h1M8 18h1M12 19h1M16 18h1M20 19h1M6 15h1M10 14h1M14 15h1M18 14h1M8 11h1M12 10h1M16 11h1',
     crystal: 'M12 3l6 5-2 11H8L6 8zM6 8h12M12 3l-2 5 2 11 2-11z',
     bands: 'M3 7c4-2 7 2 11 0s5-2 7 0M3 12c4-2 7 2 11 0s5-2 7 0M3 17c4-2 7 2 11 0s5-2 7 0',
-    flame: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-3-1-5 0-8z'
+    flame: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-3-1-5 0-8z',
+    sugar: 'M8 4h8l4 8-4 8H8l-4-8zM9 12h6',
+    cell: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+    chromosomes: 'M6 5l5 14M11 5L6 19M14 5l5 14M19 5l-5 14',
+    plate: 'M3 12h18M7 7v10M12 7v10M17 7v10',
+    apart: 'M10 12H3M6 9l-3 3 3 3M14 12h7M18 9l3 3-3 3',
+    dividing: 'M12 7C9 4 3 6 3 12s6 8 9 5c3 3 9 1 9-5s-6-8-9-5zM7.5 12h.01M16.5 12h.01',
+    split: 'M3 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M13 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+    egg: 'M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11z',
+    larva: 'M4 15a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M9 14a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M14 13a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M18 10l2-3M17 11l-1-4',
+    pupa: 'M12 3c3 2 5 5 5 9s-2 7-5 9c-3-2-5-5-5-9s2-7 5-9zM8 9h8M8 13h8M9 17h6',
+    flower: 'M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 10c-1-3-1-5 0-7 1 2 1 4 0 7M14 12c3-1 5-1 7 0-2 1-4 1-7 0M12 14c1 3 1 5 0 7-1-2-1-4 0-7M10 12c-3 1-5 1-7 0 2-1 4-1 7 0',
+    seed: 'M12 4c4 2 6 7 4 12-1 3-3 4-4 4s-3-1-4-4c-2-5 0-10 4-12zM12 9v8',
+    butterfly: 'M12 6v13M12 12C8 5 3 6 3 10s4 5 9 2M12 12c4-7 9-6 9-2s-4 5-9 2M12 12c-5 1-6 5-4 7s4-2 4-7M12 12c5 1 6 5 4 7s-4-2-4-7',
+    hopper: 'M4 16h11l3-6 2 1M7 16l-3 4M11 16l1 4M15 16l3 4M18 10l-1-4'
   };
 
   function byId(list, id) {
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
-  function get(id) { return byId(CYCLES, id); }
+  /* get('life', 'grasshopper') is that ring, drawn as a cycle of its own; any other id ignores `kind`. */
+  function get(id, kind) {
+    var c = byId(CYCLES, id);
+    if (!c || !c.kinds) return c;
+    var k = LIFE[kind] ? kind : c.kinds[0].id;
+    return Object.assign({}, c, LIFE[k], { kind: k });
+  }
+  /* Every cycle the page can draw: each life ring on its own, in the order of the choice. */
+  function all() {
+    var out = [];
+    CYCLES.forEach(function (c) {
+      if (c.kinds) c.kinds.forEach(function (k) { out.push(get(c.id, k.id)); });
+      else out.push(c);
+    });
+    return out;
+  }
+  /* The id of the prediction for a cycle (a life ring has one of its own). */
+  function promptId(id, kind) {
+    var c = byId(CYCLES, id);
+    return c && c.kinds ? id + '-' + (LIFE[kind] ? kind : c.kinds[0].id) : id;
+  }
   function node(cycle, id) { return byId(cycle.nodes, id); }
   function edge(cycle, id) { return byId(cycle.edges, id); }
   /* The edges in the order Next walks them. */
@@ -268,7 +567,11 @@
     PROMPTS: PROMPTS,
     ICONS: ICONS,
     ids: function () { return CYCLES.map(function (c) { return c.id; }); },
+    promptIds: function () { return all().map(function (c) { return promptId(c.id, c.kind); }); },
     get: get,
+    all: all,
+    promptId: promptId,
+    LIFE: LIFE,
     node: node,
     edge: edge,
     steps: steps,

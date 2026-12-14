@@ -4,28 +4,29 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
-<title>Cycle Stepper: Water, Carbon and Rock</title>
-<meta name="description" content="Step through the water, carbon and rock cycles on the projector, one process at a time, with a caption for each step, Show all, a fast-and-slow carbon view and a blank-label diagram to print with a word bank and an answer key.">
+<title>Cycle Stepper: Water, Carbon, Rock and More</title>
+<meta name="description" content="Step through the water, carbon, rock, nitrogen, photosynthesis-and-respiration, cell and life cycles on the projector, one process at a time, with a caption for each step, Show all, a fast-and-slow carbon view and a blank-label diagram to print with a word bank and an answer key.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/095-cycle-stepper.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/095-cycle-stepper.html">
-<meta property="og:title" content="Cycle Stepper: Water, Carbon and Rock — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Step through the water, carbon and rock cycles on the projector, one process at a time, with a caption for each step, Show all, a fast-and-slow carbon view and a blank-label diagram to print with a word bank and an answer key.">
+<meta property="og:title" content="Cycle Stepper: Water, Carbon, Rock and More — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Step through the water, carbon, rock, nitrogen, photosynthesis-and-respiration, cell and life cycles on the projector, one process at a time, with a caption for each step, Show all, a fast-and-slow carbon view and a blank-label diagram to print with a word bank and an answer key.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Cycle Stepper: Water, Carbon and Rock — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Step through the water, carbon and rock cycles on the projector, one process at a time, with a caption for each step, Show all, a fast-and-slow carbon view and a blank-label diagram to print with a word bank and an answer key.">
+<meta name="twitter:title" content="Cycle Stepper: Water, Carbon, Rock and More — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Step through the water, carbon, rock, nitrogen, photosynthesis-and-respiration, cell and life cycles on the projector, one process at a time, with a caption for each step, Show all, a fast-and-slow carbon view and a blank-label diagram to print with a word bank and an answer key.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 6a10 10 0 0 1 9.5 7M26 19a10 10 0 0 1-8 7M10 25a10 10 0 0 1-4-11' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- 095 Cycle Stepper (improvement list S16, AI-118, 2026-12-03). The first tool page
      on the simulation kit (_shared/sim-kit.js; its header is the reference, and
      Tools/sim-kit/test/fixture-pendulum.html is the page this one was copied from).
 
-     The three cycles are data: Tools/cycle-stepper/cy-data.js (CycleData), pure,
+     The cycles are data (three at first; nitrogen, photosynthesis and respiration, the cell cycle and
+     the three life rings were added in WS03, AI-344): Tools/cycle-stepper/cy-data.js (CycleData), pure,
      held by Tools/cycle-stepper/test/cy-data.test.mjs. This page draws them into one
      900 by 600 SVG and walks their processes one at a time.
 
@@ -73,14 +74,35 @@
   #svg .cy-label.is-current { font-weight: 700; font-size: 20px; }
   .cy-tag-num circle { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
   #svg .cy-tag-num text { font-weight: 700; }
+  /* the cycles marked big (nitrogen, oxygen, cell cycle, life) draw every word at 28 units of the
+     900 by 600 picture: 24 px or more on a projector, where the stage is as wide as 800 px or more */
+  #svg.cy-big text { font-size: 28px; }
+  #svg.cy-big .cy-label { font-size: 28px; stroke-width: 9px; }
+  #svg.cy-big .cy-label.is-current { font-size: 28px; }
+  #svg.cy-big .cy-node .cy-icon { stroke-width: 1.5; }
 
   /* the caption under the diagram */
-  .cy-caption { margin: 0; padding: 0.7rem 1rem 0.9rem; border-top: 1px solid var(--line); font-size: 1.3rem; line-height: 1.4; min-height: 4.2em; }
+  .cy-caption { margin: 0; padding: 0.4rem 1rem 0.45rem; border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.3; min-height: 3.9em; }
   .cy-caption strong { font-weight: 700; }
-  .cy-note { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 1.05rem; }
+  .cy-note { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 1rem; line-height: 1.25; }
+  /* on the projector, a big cycle's caption is 24 px too (the picture's width is then capped by the kit) */
+  .sim-app.is-fullscreen .cy-stage-big .cy-caption { font-size: 1.5rem; line-height: 1.3; min-height: 0; padding: 0.5rem 1rem 0.6rem; }
+  .sim-app.is-fullscreen .cy-stage-big .cy-note { font-size: 1.05rem; margin-top: 0.15rem; }
   /* the kit holds a 900 by 600 stage to the window's height; this one has a caption under it too */
   .sim-stage { background: var(--card); width: min(100%, max(480px, calc((100vh - 19rem) * 1.5))); }
   .sim-app.is-fullscreen .sim-stage { width: min(100%, calc((100vh - 8rem) * 1.5)); }
+  /* seven cycles: their choice runs in two columns, so the readouts stay on screen on a projector */
+  #side [data-sim-control="cycle"] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.4rem; }
+  #side [data-sim-control="cycle"] > .sim-choice-option { font-size: 1rem; }
+  /* on the projector the toggles' hint lines go, so the readouts below them stay on the screen */
+  .sim-app.is-fullscreen #side .sim-control > .sim-hint { display: none; }
+  /* the life rings' second choice (three names): two columns, so the column stays short on a projector */
+  #side [data-sim-control="lifeKind"] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.4rem; }
+  #side [data-sim-control="lifeKind"] > .sim-choice-option { font-size: 1rem; }
+  .sim-app.is-fullscreen #side .sim-group { gap: 0.5rem; }
+  .sim-app.is-fullscreen #side [data-sim-control="cycle"] > .sim-choice-option,
+  .sim-app.is-fullscreen #side [data-sim-control="lifeKind"] > .sim-choice-option,
+  .sim-app.is-fullscreen #side .sim-toggle-label { min-height: 34px; }
   /* the two long readouts take a line of their own and wrap */
   #side [data-sim-readout="route"] > dd, #side [data-sim-readout="driver"] > dd { flex-basis: 100%; font-size: 1.15rem; white-space: normal; }
 
@@ -107,16 +129,13 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Cycle Stepper</h1>
-    <p class="sub">The water, carbon and rock cycles, one process at a time.</p>
+    <p class="sub">The water, carbon, rock, nitrogen, oxygen–carbon, cell and life cycles, one process at a time.</p>
   </div>
 </header>
 <main>
   <div class="toolbar sim-toolbar" id="bar">
     <label for="preset">Show</label>
     <select id="preset">
-      <option value="water">The water cycle</option>
-      <option value="carbon">The carbon cycle</option>
-      <option value="rock">The rock cycle</option>
       <option value="all">Show all (this cycle)</option>
       <option value="pace">Fast and slow carbon</option>
     </select>
@@ -173,15 +192,20 @@
   var svg = $('svg'), printSvg = $('printSvg'), caption = $('caption'), side = $('side');
 
   /* the setup (what a link carries) */
-  var state = { cycle: 'water', view: 'step', index: 0, labels: true, blank: false };
-  function cycle() { return CycleData.get(state.cycle); }
+  var state = { cycle: 'water', kind: 'butterfly', view: 'step', index: 0, labels: true, blank: false };
+  /* the cycle on screen: a life cycle is the ring `kind` names */
+  function cycle() { return CycleData.get(state.cycle, state.kind); }
+  /* "the water cycle", "photosynthesis and respiration": a title in the middle of a sentence */
+  function inSentence(c) { return c.title.replace(/^The /, 'the ').replace(/^[A-Z]/, function (m) { return m.toLowerCase(); }); }
   function steps() { return CycleData.steps(cycle()); }
   function current() { return state.view === 'step' ? steps()[state.index] : null; }
 
   /* ── geometry ── */
+  var BIG = false;   // the cycle being drawn is a big one (28-unit text, taller tags)
   function boxOf(n) {
     var w = n.w || Math.max(150, Math.round(n.label.length * 10.4 + 66));
-    return { x: n.x, y: n.y, w: w, h: 54, l: n.x - w / 2, r: n.x + w / 2, t: n.y - 27, b: n.y + 27 };
+    var h = n.h || (BIG ? 68 : 54);
+    return { x: n.x, y: n.y, w: w, h: h, l: n.x - w / 2, r: n.x + w / 2, t: n.y - h / 2, b: n.y + h / 2 };
   }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   /* Where a line from inside box B toward point T leaves B. The line starts at
@@ -233,21 +257,21 @@
     return n;
   }
   /* A label of more than 16 letters goes on two lines, split at the space nearest its middle. */
-  function lines(label) {
-    if (label.length <= 16) return [label];
+  function lines(label, max) {
+    if (label.length <= (max === undefined ? 16 : max)) return [label];
     var best = -1;
     for (var i = 0; i < label.length; i++) if (label[i] === ' ' && (best < 0 || Math.abs(i - label.length / 2) < Math.abs(best - label.length / 2))) best = i;
     return best < 0 ? [label] : [label.slice(0, best), label.slice(best + 1)];
   }
-  function textBlock(parent, x, y, label, attrs) {
-    var ls = lines(label), lh = 21;
+  function textBlock(parent, x, y, label, attrs, max) {
+    var ls = lines(label, max), lh = BIG ? 32 : 21;
     var t = el('text', Object.assign({ x: x, y: y - (ls.length - 1) * lh / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, attrs || {}), parent);
     ls.forEach(function (line, i) { el('tspan', { x: x, dy: i ? lh : 0 }, t, line); });
     return t;
   }
   function numberTag(parent, x, y, text) {
     var g = el('g', { 'class': 'cy-tag-num' }, parent);
-    el('circle', { cx: x, cy: y, r: 17 }, g);
+    el('circle', { cx: x, cy: y, r: BIG ? 23 : 17 }, g);
     el('text', { x: x, y: y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g, text);
     return g;
   }
@@ -271,6 +295,8 @@
     while (target.lastChild && target.lastChild.nodeName !== 'title') target.removeChild(target.lastChild);
     var paper = !!opts.paper, blank = !!opts.blank, cur = opts.current;
     var pace = opts.view === 'pace';
+    BIG = !!c.big;
+    if (target.classList) target.classList.toggle('cy-big', BIG);
     var idp = opts.idp || 'cy';
     var ink = paper ? '#000' : null;
     var defs = el('defs', {}, target);
@@ -305,7 +331,7 @@
         tag.setAttribute('data-edge-tag', e.id);
         if (paper) paperTag(tag);
       } else if (opts.labels) {
-        var t = textBlock(labelsG, lx, ly, e.label, { 'class': 'cy-label' + (isCur ? ' is-current' : '') + (cur && !isCur ? ' is-dim' : ''), 'data-edge-label': e.id });
+        var t = textBlock(labelsG, lx, ly, e.label, { 'class': 'cy-label' + (isCur ? ' is-current' : '') + (cur && !isCur ? ' is-dim' : ''), 'data-edge-label': e.id }, BIG ? 13 : 16);
         if (paper) { t.style.fill = ink; t.style.stroke = '#fff'; }
       }
     });
@@ -320,8 +346,14 @@
         if (paper) { r.style.fill = '#fff'; r.style.stroke = ink; r.style.strokeWidth = '2'; paperTag(tag); }
         return;
       }
-      var ic = el('path', { d: CycleData.ICONS[n.icon], 'class': 'cy-icon', transform: 'translate(' + (B.l + 14) + ' ' + (n.y - 12) + ')' }, g);
-      var t = el('text', { x: n.x + 17, y: n.y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g, n.label);
+      var ic = el('path', { d: CycleData.ICONS[n.icon], 'class': 'cy-icon', transform: BIG ? 'translate(' + (B.l + 14) + ' ' + (n.y - 15) + ') scale(1.25)' : 'translate(' + (B.l + 14) + ' ' + (n.y - 12) + ')' }, g);
+      var t;
+      if (BIG) {
+        /* a node as tall as two lines of text takes its label on two lines; the text is centred in what the icon leaves */
+        t = textBlock(g, n.x + 22, n.y, n.label, { 'class': 'cy-node-text' }, B.h > 80 ? 0 : 99);
+      } else {
+        t = el('text', { x: n.x + 17, y: n.y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g, n.label);
+      }
       if (paper) {
         r.style.fill = '#fff'; r.style.stroke = ink; r.style.strokeWidth = '2';
         ic.style.fill = 'none'; ic.style.stroke = ink; ic.style.strokeWidth = '1.8';
@@ -341,11 +373,22 @@
 
   var panel = window.panel = SimKit.controls(side, [
     { type: 'choice', id: 'cycle', label: 'Cycle', value: 'water',
-      options: [{ value: 'water', label: 'Water' }, { value: 'carbon', label: 'Carbon' }, { value: 'rock', label: 'Rock' }] },
+      options: CycleData.CYCLES.map(function (c) { return { value: c.id, label: c.short }; }) },
+    { type: 'choice', id: 'lifeKind', label: 'Which life cycle', value: 'butterfly', hint: 'Complete or incomplete metamorphosis, or a flowering plant.',
+      options: CycleData.get('life').kinds.map(function (k) { return { value: k.id, label: k.label }; }) },
     { type: 'toggle', id: 'labels', label: 'Show labels', value: true, hint: 'The process names on the arrows.' },
     { type: 'toggle', id: 'blank', label: 'Blank labels (for the print)', value: false,
       hint: 'Numbers and letters in place of every name, with a word bank.' }
   ], { legend: 'Diagram' });
+
+  /* the Show menu: every cycle by its title, then the two views */
+  CycleData.CYCLES.slice().reverse().forEach(function (c) {
+    var o = document.createElement('option');
+    o.value = c.id; o.textContent = c.kinds ? c.short : c.title;
+    $('preset').insertBefore(o, $('preset').firstChild);
+  });
+  /* the second choice is only there for the life cycles */
+  function showKind() { panel.control('lifeKind').hidden = state.cycle !== 'life'; }
 
   var outs = window.outs = SimKit.readouts(side, [
     { id: 'step', label: 'Step' },
@@ -364,6 +407,8 @@
   function update(announce) {
     var c = cycle(), list = steps(), e = current();
     state.index = clamp(state.index, 0, list.length - 1);
+    $('stage').classList.toggle('cy-stage-big', !!c.big);
+    showKind();
     $('svgTitle').textContent = c.title + (e ? ', step ' + (state.index + 1) + ' of ' + list.length + ': ' + (state.blank ? 'arrow ' + LETTERS[state.index] : e.label)
       : state.view === 'pace' ? ': fast and slow processes' : ': every process shown');
     render(svg, c, { view: state.view, current: e, labels: state.labels, blank: state.blank });
@@ -384,7 +429,7 @@
     } else if (state.view === 'pace') {
       caption.appendChild(document.createTextNode('Solid arrows are fast: days to years. Dotted arrows are slow: thousands to millions of years.'));
     } else {
-      caption.appendChild(document.createTextNode('Every process in ' + c.title.replace(/^The /, 'the ') + ', all at once.'));
+      caption.appendChild(document.createTextNode('Every process in ' + inSentence(c) + ', all at once.'));
     }
     var note = document.createElement('span');
     note.className = 'cy-note';
@@ -433,13 +478,15 @@
     loop.pause('user');
     state.view = view || 'all';
     update(state.view === 'pace' ? 'Fast and slow carbon: solid arrows are fast, dotted arrows are slow.'
-      : 'Showing every process in ' + cycle().title.replace(/^The /, 'the ') + '.');
+      : 'Showing every process in ' + inSentence(cycle()) + '.');
   }
-  function setCycle(id, how) {
+  function setCycle(id, how, kind) {
     state.cycle = id;
+    if (kind && CycleData.LIFE[kind]) state.kind = kind;
     state.index = 0;
     if (state.view !== 'all') state.view = 'step';
     panel.set('cycle', id, { silent: true });
+    panel.set('lifeKind', state.kind, { silent: true });
     acc = 0;
     update(how === 'quiet' ? '' : cycle().title + '. ' + (state.view === 'step' ? stepWords() : ''));
   }
@@ -462,6 +509,7 @@
 
   panel.onChange(function (id, v) {
     if (id === 'cycle') setCycle(v);
+    else if (id === 'lifeKind') { state.kind = v; setCycle('life'); }
     else if (id === 'labels') { state.labels = v; update(v ? 'Process names shown.' : 'Process names hidden.'); }
     else if (id === 'blank') { state.blank = v; update(v ? 'Blank labels: numbers for the stores, letters for the processes.' : 'Names shown again.'); }
   });
@@ -501,7 +549,7 @@
 
   /* ── the prediction: one per cycle; the process names and the caption are veiled ── */
   gate = window.gate = SimKit.predict(side, {
-    prompts: CycleData.ids().map(function (id) {
+    prompts: CycleData.promptIds().map(function (id) {
       var p = CycleData.PROMPTS[id];
       return { id: p.id, question: p.question, choices: p.choices, answer: p.answer, explain: p.explain };
     }),
@@ -509,16 +557,18 @@
     loop: loop,
     announcer: live,
     onShow: function (prompt) {
-      if (state.cycle !== prompt.id) setCycle(prompt.id, 'quiet');
+      var P = CycleData.PROMPTS[prompt.id];
+      var cid = P.cycle || P.id;   // the three first predictions name no cycle: their id is it
+      if (state.cycle !== cid || (P.kind && state.kind !== P.kind)) setCycle(cid, 'quiet', P.kind);
       /* stand on the step before the one the question is about */
-      var at = cycle().order.indexOf(CycleData.PROMPTS[prompt.id].step);
+      var at = cycle().order.indexOf(P.step);
       go(at - 1, 'quiet');
     },
     onReveal: function (r) {
       go(cycle().order.indexOf(CycleData.PROMPTS[r.prompt].step), 'quiet');
     }
   });
-  function ask() { if (gate.open === null || gate.revealed) gate.show(state.cycle); }
+  function ask() { if (gate.open === null || gate.revealed) gate.show(CycleData.promptId(state.cycle, state.kind)); }
   $('ask').addEventListener('click', ask);
 
   /* ── snapshot: a PNG of the diagram, the caption under it ── */
@@ -533,12 +583,12 @@
   var note = $('shareNote');
   var link = window.simState = SimKit.state({
     tool: 'cycle-stepper',
-    get: function () { return { cycle: state.cycle, view: state.view, index: state.index, labels: state.labels, blank: state.blank }; },
+    get: function () { return { cycle: state.cycle, kind: state.kind, view: state.view, index: state.index, labels: state.labels, blank: state.blank }; },
     set: function (clean) {
       loop.pause('user');
-      state.cycle = clean.cycle; state.view = clean.view; state.index = clean.index;
+      state.cycle = clean.cycle; state.kind = clean.kind; state.view = clean.view; state.index = clean.index;
       state.labels = clean.labels; state.blank = clean.blank;
-      panel.setValues({ cycle: clean.cycle, labels: clean.labels, blank: clean.blank }, { silent: true });
+      panel.setValues({ cycle: clean.cycle, lifeKind: clean.kind, labels: clean.labels, blank: clean.blank }, { silent: true });
       update('Opened a shared diagram: ' + cycle().title + '.');
     },
     validate: function (v) {
@@ -546,9 +596,10 @@
       if (!id) return null;
       var view = ['step', 'all', 'pace'].indexOf(v.view) >= 0 ? v.view : 'step';
       if (view === 'pace' && id !== 'carbon') view = 'all';
-      var n = CycleData.get(id).order.length;
+      var kind = CycleData.LIFE[v.kind] ? v.kind : 'butterfly';
+      var n = CycleData.get(id, kind).order.length;
       return {
-        cycle: id, view: view,
+        cycle: id, kind: kind, view: view,
         index: typeof v.index === 'number' && isFinite(v.index) ? clamp(Math.round(v.index), 0, n - 1) : 0,
         labels: v.labels !== false, blank: v.blank === true
       };
@@ -556,7 +607,7 @@
     title: 'Share this diagram',
     noun: 'this diagram',
     filename: 'cycle-stepper',
-    note: 'The cycle, the step and the two label settings travel in the link.',
+    note: 'The cycle (and which life cycle), the step and the two label settings travel in the link.',
     onMessage: function (text, isError) {
       note.textContent = text || '';
       note.hidden = !text;
@@ -578,7 +629,7 @@
       ? FRAMES.map(function (f) { return { label: f, lines: 1 }; })
       : [{ label: 'Pick one arrow. What process is it, and what drives it?', lines: 2 }];
     var sheet = SimKit.observationSheet({
-      title: c.title.replace(/^The /, '') .replace(/^./, function (m) { return m.toUpperCase(); }) + ': label the diagram',
+      title: c.title.replace(/^The /, '').replace(/^./, function (m) { return m.toUpperCase(); }) + ': label the diagram',
       learningGoal: 'Write the name of each numbered store and each lettered process. Use the word bank.',
       picture: printSvg,
       pictureAlt: c.title + ' with every name replaced by a number or a letter',
@@ -593,7 +644,7 @@
     var key = document.createElement('section');
     key.className = 'cy-key';
     var h = document.createElement('h2');
-    h.textContent = 'Answer key: ' + c.title.replace(/^The /, 'the ');
+    h.textContent = 'Answer key: ' + inSentence(c);
     key.appendChild(h);
     var nums = nodeNumbers(c);
     var stores = c.nodes.slice().sort(function (a, b) { return nums[a.id] - nums[b.id]; })
@@ -638,7 +689,7 @@
   });
 
   /* for the suite */
-  window.cy = { state: state, next: next, prev: prev, go: go, showAll: showAll, setCycle: setCycle, nodeNumbers: nodeNumbers };
+  window.cy = { state: state, cycle: cycle, next: next, prev: prev, go: go, showAll: showAll, setCycle: setCycle, nodeNumbers: nodeNumbers };
 
   update('');
   showSpeed();

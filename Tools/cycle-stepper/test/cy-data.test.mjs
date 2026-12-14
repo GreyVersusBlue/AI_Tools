@@ -3,9 +3,15 @@
 // once; 8 water edges, at least 12 carbon (respiration from plants, animals and decomposers as
 // three edges), exactly the rock cycle's 10 (source, process, target) triples; the rock graph is
 // strongly connected (the "web, not a circle" claim); evaporation names the Sun; ids unique.
+// WS03 (AI-344) adds nitrogen, oxygen (photosynthesis and respiration), mitosis (the cell cycle) and the
+// three life rings: every cycle, each ring on its own, is strongly connected, walks each edge once, has
+// icons for every node and a prediction that points at a real step; the cell cycle and the life rings
+// go one way round (every stage has one arrow in and one out); water, carbon and rock are byte-for-byte
+// what they were (a frozen hash).
 // Then each rule is run against a deliberately broken copy of the file, which must fail it.
 //   node Tools/cycle-stepper/test/cy-data.test.mjs   (npm run test:cycle-stepper)
 // Pure Node, no browser, no port. Exits 1 on any failure.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -21,6 +27,8 @@ function load(mutate) {
   vm.runInContext(src, ctx);
   return ctx.CycleData;
 }
+
+const OLD_THREE_SHA = 'f45f8e946698bfda7105ccb3c061c07d8164f2142f1974e2d2618fcc71af6a2f';
 
 const ROCK_TRIPLES = [
   'magma|Cooling and crystallizing|igneous',
@@ -40,10 +48,10 @@ function check(D) {
   const ok = (c, m) => { if (!c) bad.push(m); };
   const cyc = id => D.get(id);
 
-  ok(D.ids().join() === 'water,carbon,rock', 'three cycles: water, carbon, rock');
+  ok(D.ids().join() === 'water,carbon,rock,nitrogen,oxygen,mitosis,life', 'seven cycles: water, carbon, rock, nitrogen, oxygen, mitosis, life (never reordered)');
   ok(new Set(D.ids()).size === D.ids().length, 'cycle ids unique');
 
-  for (const c of D.CYCLES) {
+  for (const c of D.all()) {
     const nodeIds = c.nodes.map(n => n.id);
     const edgeIds = c.edges.map(e => e.id);
     ok(new Set(nodeIds).size === nodeIds.length, `${c.id}: node ids unique`);
@@ -73,6 +81,8 @@ function check(D) {
       ok(!e.alsoVia || e.alsoVia.length === (e.also || []).length, `${c.id}/${e.id}: one alsoVia per also`);
     }
     ok(typeof c.note === 'string' && c.note.length > 0, `${c.id}: has its note`);
+    ok(D.stronglyConnected(c), `${c.id}${c.kind ? ':' + c.kind : ''}: every store reaches every other`);
+    ok(typeof D.get(c.id).short === 'string' && D.get(c.id).short.length > 0, `${c.id}: has its short name for the choice`);
     ok(D.steps(c).length === c.order.length, `${c.id}: steps() follows order`);
   }
 
@@ -122,11 +132,89 @@ function check(D) {
   ok(D.processNames(r).length === 5, 'rock: five distinct process names for the word bank, got ' + D.processNames(r).length);
   ok(D.processNames(c).filter(l => l === 'Respiration').length === 1, 'processNames: each once');
 
-  // predictions: one per cycle, answer among its choices, its step an edge
-  for (const id of D.ids()) {
-    const p = D.PROMPTS[id];
-    ok(p && p.choices.some(ch => ch.id === p.answer), `${id}: prediction's answer is a choice`);
-    ok(p && D.edge(cyc(id), p.step), `${id}: prediction's step is an edge`);
+  // predictions: one per cycle (one per life ring), answer among its choices, its step an edge of that ring
+  const pids = D.promptIds();
+  ok(new Set(pids).size === pids.length && pids.length === D.all().length, 'one prediction for each drawable cycle');
+  for (const c of D.all()) {
+    const pid = D.promptId(c.id, c.kind), p = D.PROMPTS[pid];
+    ok(p && p.id === pid, `${pid}: has its prediction`);
+    ok(p && p.choices.length >= 2 && p.choices.length <= 4 && p.choices.some(ch => ch.id === p.answer), `${pid}: prediction's answer is one of 2 to 4 choices`);
+    ok(p && D.edge(c, p.step), `${pid}: prediction's step is an edge`);
+    ok(p && typeof p.explain === 'string' && p.explain.length > 0 && /[?.]$/.test(p.question), `${pid}: question and explanation`);
+    if (p && D.PROMPTS[pid].cycle) ok(p.cycle === c.id && (!c.kind || p.kind === c.kind), `${pid}: names its cycle (and ring)`);
+  }
+
+  // the four new cycles, each as the spec describes it
+  const nitrogen = cyc('nitrogen');
+  ok(nitrogen.edges.length >= 7 && nitrogen.edges.length <= 8, 'nitrogen: 7 or 8 edges, got ' + nitrogen.edges.length);
+  const fix = D.edge(nitrogen, 'fixation');
+  ok(fix && fix.from === 'air' && (fix.also || []).length === 1, 'nitrogen: fixation leaves the air and has one `also` (lightning)');
+  ok(fix && /lightning/.test(fix.caption) && /[Bb]acteria/.test(fix.driver), 'nitrogen: fixation names bacteria and lightning');
+  ok(['nitrification', 'uptake', 'eating', 'ammonification', 'denitrification'].every(id => D.edge(nitrogen, id)), 'nitrogen: nitrification, uptake, eating, ammonification and denitrification are there');
+  const den = D.edge(nitrogen, 'denitrification');
+  ok(den && den.from === 'nitrates' && den.to === 'air', 'nitrogen: denitrification goes from the nitrates in the soil back to the air');
+  const nit = D.edge(nitrogen, 'nitrification');
+  ok(nit && nit.from === 'ammonium' && nit.to === 'nitrates', 'nitrogen: nitrification turns ammonium into nitrates (it does not start at the fixing bacteria)');
+  ok(fix && fix.to === 'ammonium' && fix.also[0] === 'nitrates', 'nitrogen: fixation makes ammonium (bacteria) and nitrates (lightning)');
+  ok(D.edge(nitrogen, 'ammonification').to === 'ammonium' && D.edge(nitrogen, 'uptake').from === 'nitrates', 'nitrogen: ammonification makes ammonium; roots take nitrates');
+  ok(D.edge(nitrogen, 'ammonification') && D.edge(nitrogen, 'ammonification').from === 'decomposers', 'nitrogen: ammonification is the decomposers');
+  ok(nitrogen.edges.filter(e => e.label === 'Death and waste').map(e => e.from).sort().join() === 'animals,plants', 'nitrogen: death and waste from plants and from animals');
+
+  const oxygen = cyc('oxygen');
+  ok(oxygen.nodes.length === 4 && oxygen.edges.length === 5, 'oxygen: 4 stores, 5 processes');
+  const ps = D.edge(oxygen, 'photosynthesis');
+  ok(ps && ps.driver === 'Light energy' && [ps.to].concat(ps.also || []).sort().join() === 'air,glucose', 'oxygen: photosynthesis is driven by light energy and makes glucose and releases oxygen into the air');
+  ok(oxygen.edges.filter(e => /respiration/.test(e.id)).length === 2 && oxygen.edges.filter(e => /respiration/.test(e.id)).every(e => e.driver === 'Energy stored in food' && e.to === 'air'),
+    'oxygen: plant and animal respiration, both "Energy stored in food", both to the air');
+  ok(D.edge(oxygen, 'eating') && D.edge(oxygen, 'eating').from === 'glucose', 'oxygen: eating takes the glucose');
+
+  const mit = cyc('mitosis');
+  ok(mit.nodes.map(n => n.label).join() === 'Interphase (G1, S, G2),Prophase,Metaphase,Anaphase,Telophase,Cytokinesis', 'mitosis: the six stages in order, interphase naming G1, S and G2');
+  ok(mit.order.map(id => D.edge(mit, id).from).join() === 'interphase,prophase,metaphase,anaphase,telophase,cytokinesis', 'mitosis: each step leaves the next stage in the ring');
+  ok(D.edge(mit, mit.order[5]).to === 'interphase', 'mitosis: the last step goes back to interphase');
+  ok(/G1/.test(D.edge(mit, 'grow').caption) && /\(S\)/.test(D.edge(mit, 'grow').caption) && /G2/.test(D.edge(mit, 'grow').caption), 'mitosis: the step into interphase says what G1, S and G2 are');
+  ok(D.node(mit, 'cytokinesis').icon === 'dividing' && D.node(mit, 'cytokinesis').icon !== D.node(mit, 'interphase').icon && D.node(mit, 'cytokinesis').icon !== D.node(mit, 'telophase').icon, 'mitosis: cytokinesis has a dividing-cell icon of its own');
+  ok(mit.edges.every(e => e.driver === 'Signals inside the cell'), 'mitosis: driven by signals inside the cell');
+  ok(/prophase/i.test(mit.standard) === false && /MS-LS3-1/.test(mit.standard), 'mitosis: MS-LS3-1 as background');
+
+  const kinds = cyc('life').kinds.map(k => k.id);
+  ok(kinds.join() === 'butterfly,grasshopper,plant', 'life: three rings, butterfly first');
+  ok(D.get('life').id === 'life' && D.get('life').kind === 'butterfly' && D.get('life', 'nonsense').kind === 'butterfly', 'life: the default ring is the butterfly, a kind that does not exist falls back to it');
+  const stages = k => D.get('life', k).nodes.map(n => n.id).join();
+  ok(stages('butterfly') === 'egg,larva,pupa,adult', 'life: butterfly egg, larva, pupa, adult');
+  ok(stages('grasshopper') === 'egg,nymph,adult' && !D.get('life', 'grasshopper').nodes.some(n => n.id === 'pupa' || n.id === 'larva'), 'life: grasshopper egg, nymph, adult (no larva, no pupa)');
+  ok(D.get('life', 'plant').nodes.length === 5 && D.edge(D.get('life', 'plant'), 'pollination'), 'life: flowering plant has pollination in its five stages');
+  ok(D.get('life', 'grasshopper').edges.some(e => e.id === 'molting'), 'life: the nymph molts');
+  const gh = D.get('life', 'grasshopper');
+  ok(/wing buds/.test(D.edge(gh, 'hatching').caption) && /wing buds/.test(D.edge(gh, 'molting').caption) && !/no wings/.test(D.edge(gh, 'hatching').caption + D.PROMPTS['life-grasshopper'].question),
+    'life: the nymph has wing buds that grow with each molt (hatching and molting agree; nothing says "no wings")');
+  const pol = D.edge(D.get('life', 'plant'), 'pollination').caption + D.PROMPTS['life-plant'].explain;
+  ok(/[Ss]perm/.test(pol) && /ovules/.test(pol) && !/pollen fertilizes/.test(pol), 'life: pollination says sperm from the pollen fertilize egg cells in the ovules');
+
+  // a ring: every stage has one arrow in and one out; no new cycle is a matter cycle (no pace)
+  for (const c of [mit, ...kinds.map(k => D.get('life', k))]) {
+    for (const n of c.nodes) {
+      ok(c.edges.filter(e => e.from === n.id).length === 1 && c.edges.filter(e => e.to === n.id).length === 1, `${c.id}${c.kind ? ':' + c.kind : ''}/${n.id}: one arrow in, one arrow out`);
+    }
+  }
+  for (const c of D.all().filter(c => ['nitrogen', 'oxygen', 'mitosis', 'life'].includes(c.id))) {
+    ok(c.edges.every(e => e.pace === undefined), `${c.id}: no pace (only the carbon cycle has one)`);
+    ok(c.big === true, `${c.id}: drawn big (28 px text)`);
+    ok(c.nodes.every(n => n.w > 0), `${c.id}: every node has its own width`);
+  }
+  ok(['water', 'carbon', 'rock'].every(id => !cyc(id).big), 'the old three are not big: their layouts are untouched');
+
+  // the old three are exactly what they were (hash of the data and their predictions, less the new `short`)
+  const strip = c => { const o = Object.assign({}, c); delete o.short; return o; };
+  const frozen = JSON.stringify({ cycles: ['water', 'carbon', 'rock'].map(id => strip(cyc(id))), prompts: ['water', 'carbon', 'rock'].map(id => D.PROMPTS[id]) });
+  ok(crypto.createHash('sha256').update(frozen).digest('hex') === OLD_THREE_SHA, 'water, carbon and rock (data and predictions) are unchanged since AI-118');
+
+  // text a teacher reads: plain characters, no entity left in a string, and no caption cut off
+  for (const c of D.all()) {
+    for (const e of c.edges) {
+      ok(!/&[a-z#0-9]+;/i.test(e.caption + e.label + e.driver), `${c.id}/${e.id}: no HTML entity in its words`);
+      ok(e.caption.length <= 260, `${c.id}/${e.id}: caption under 260 characters (${e.caption.length})`);
+    }
   }
   return bad;
 }
@@ -147,6 +235,18 @@ const MUTANTS = [
   ['a duplicate node id', s => s.replace("{ id: 'cloud', label: 'Clouds'", "{ id: 'snow', label: 'Clouds'")],
   ['a carbon edge with no pace', s => s.replace("label: 'Volcanoes', pace: 'slow',", "label: 'Volcanoes',")],
   ['strongly-connected check that passes anything', s => s.replace('reachable(cycle, n.id).length === cycle.nodes.length', 'true')],
+  ['nitrogen: no way back to the air', s => s.replace("{ id: 'denitrification', from: 'nitrates', to: 'air'", "{ id: 'denitrification', from: 'nitrates', to: 'plants'")],
+  ['nitrogen: fixation loses lightning', s => s.replace("also: ['nitrates'], label: 'Nitrogen fixation'", "label: 'Nitrogen fixation'")],
+  ['oxygen: photosynthesis driven by food energy', s => s.replace("driver: 'Light energy',", "driver: 'Energy stored in food',")],
+  ['mitosis: the ring is broken after telophase', s => s.replace("{ id: 'divide', from: 'telophase', to: 'cytokinesis'", "{ id: 'divide', from: 'telophase', to: 'interphase'")],
+  ['mitosis: a step left out of the order', s => s.replace("'new-nuclei', 'divide', 'grow']", "'new-nuclei', 'grow']")],
+  ['life: the grasshopper gets a pupa', s => s.replace("{ id: 'nymph', label: 'Nymph', icon: 'hopper'", "{ id: 'pupa', label: 'Nymph', icon: 'hopper'")],
+  ['life: the pupa has no way out', s => s.replace("{ id: 'emerging', from: 'pupa', to: 'adult'", "{ id: 'emerging', from: 'adult', to: 'adult2'")],
+  ['a new cycle given a pace', s => s.replace("label: 'Eating', lx: 835,", "label: 'Eating', pace: 'fast', lx: 835,")],
+  ['a prediction that points at a step that is not there', s => s.replace("answer: 'pupa', step: 'pupating'", "answer: 'pupa', step: 'pupating-x'")],
+  ['an icon that does not exist', s => s.replace("icon: 'dividing', x", "icon: 'bacillus', x")],
+  ['water data touched', s => s.replace("note: 'Driven by the Sun’s energy and gravity.'", "note: 'Driven by the Sun’s energy.'")],
+  ['an entity in a caption', s => s.replace("Eating: animals get nitrogen by eating plants", "Eating: animals get nitrogen &amp; by eating plants")],
   ['route() dropping the also-targets', s => s.replace('[e.to].concat(e.also || []).map', '[e.to].map')],
 ];
 for (const [name, fn] of MUTANTS) {
