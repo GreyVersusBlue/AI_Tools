@@ -9,6 +9,10 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## OP-064WORD (Operator): two 064 card wordings from the AI-343 verifier (`CACHE_VERSION` v884)
+
+Jackson fact 2 now says the Indian Removal Act "led to the forced removal of Native nations" (the Act authorized removal treaties; the forcing came in carrying it out). United States v. Nixon fact 2 now says "A general claim of executive privilege must give way to the need for evidence in a criminal trial" (the ruling did not say privilege never protects such evidence). Wording from the Opus verifier's fact check; no other card changed.
+
 ## AI-348 (selector line code): WE20 — 082 Citation Generator sends citations to 111 as evidence (`CACHE_VERSION` v883 (built as v881; main took v881 and v882 first), no decision numbers)
 
 **What shipped.** New `_shared/handoffs.js` entry `citation-generator` -> `cer-paragraph-builder` ("Use as evidence in CER Builder", `sheet: false`). 082 loads `tool-registry.js` and `handoffs.js`, puts a "Use as evidence" box on each entry (three at most: the rest disable at three and free again on unticking) and a bar button, "Use as evidence in CER Builder (n)", above the list. The button builds `{ intext: [plain in-text citations] }` from `CgFormat.intext()` and calls `Handoffs.open()`; the transform returns 111's record `{ v, from, name: 'Evidence from citations', claim: '', evidence: [{ text: '', source }] }`, at most three, blank ones dropped, a source cut at 111's 200. 111 saves the arrival as a new paragraph through its existing `?cer=` receiver and was not changed. Nothing else travels: no reference list, no annotation, no other field. `check:inline-sinks` count for 082 unchanged (6).
