@@ -9221,10 +9221,10 @@ lands naturally inside a tool you are already working on, take it.
 
 ## Per-tool sections
 
-One section per tool that has recorded open ideas. Tools **082–086** (Citation Generator,
-Propaganda Analysis, Socratic Seminar Prep, Parent Communication Templates, Wiki Race) never got
-an improvement-prompts file, so they have no section here (086 had one for improvement list H13, which shipped in AI-227 and AI-257); 086
-also has one line in the cross-cutting section above and 085 appears under Path 16 P4.
+One section per tool page, 001 to 149. A section lists only ideas that are still open; a tool with none says
+"No open idea." Sections 083–106, 108–118, 122–129 and 134 were added by AI-333 (F7 part 1, 2026-12-14) from open
+ideas written elsewhere in this file and from the 2026-12-13 wishlist (`~/projects/AI_Tools-WISHLIST-2026-12-13.md`, cited by row ID, e.g. WG06); the
+existing sections from 107 on keep the order they were first written, and each new section sits before the next higher number.
 
 ### 001 — Digital Hall Pass / Sign-Out Log
 
@@ -14817,6 +14817,182 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   hint says to type them in sentence case (decided in AI-295, HISTORY "APA titles: decided, not converted"; adding
   a converter to `formatAPA` is Devon's call).
 
+### 083 — Propaganda & Persuasion Analysis Worksheet Generator
+
+*`Tools/083-propaganda-analysis-worksheet-generator.html`, support in `Tools/propaganda-analysis-worksheet-generator/`.*
+
+- No open idea.
+
+
+### 084 — Socratic Seminar Prep & Tracker
+
+*`Tools/084-socratic-seminar-prep-organizer.html`, support in `Tools/socratic-seminar-prep-organizer/`.*
+
+- Wishlist WE13 (not built): a "current class text" setting (`gvb-class-text`, kept at rollover per decision A11) would prefill 084's text field, shared with 027, 072, 105, 111, 120.
+
+
+### 085 — Parent Communication Template Generator
+
+*`Tools/085-parent-communication-templates.html`.*
+
+- Wishlist WG06 (not built): after Copy, Email or Print, one click logs the letter as a 068 contact entry (student, date, method, reason); batch print logs the whole batch.
+- Wishlist WG07 (not built): Spanish, and optionally a second language, for all 16 templates, side by side or facing-page like 043's slip (decision A3: model draft plus a second-model check).
+- Closed, not built (Devon, 2026-11-03, 43-1/43-2; see Path 16 P4 above): no share row or `Share.receive` on 085, since a link would carry student names.
+
+
+### 086 — Wiki Race
+
+*`Tools/086-wiki-race.html`, support in `Tools/wiki-race/`.*
+
+- No open idea.
+
+
+### 087 — Class Screen
+
+*`Tools/087-class-screen.html`, support in `Tools/class-screen/`.*
+
+- Not built — alignment guides (Path 22 P11, above): the grid snap shipped, guides did not.
+- Wishlist WG03 (not built): an agenda widget source "From Daily Agenda" reading 107's `daily-agenda` (falling back to 119's cell).
+- Wishlist WG11 (not built): a stations widget (group to station grid, a rotate button and timer, driven by `_shared/rotation.js`; groups from 002's 002 to 087 handoff or typed).
+
+
+### 088 — Braille Reading Trainer
+
+*`Tools/088-braille-reading-trainer.html`.*
+
+- Wishlist WG22 (not built): braille printables: an alphabet and contraction wall chart, dot-pattern flashcards (with a raised-dot tracing note), and practice from a typed word list.
+
+
+### 089 — Progress Report Parser
+
+*`Tools/089-progress-report-parser.html`.*
+
+- No open idea.
+
+
+### 090 — Packet Builder
+
+*`Tools/090-packet-builder.html`, support in `Tools/packet-builder/`.*
+
+- Wishlist WG10 (not built): new packet sections (075 key contacts, 077 proctor lists, 097 this week's jobs, 058 today's duties, 043 who is on a trip, a blank 123 attendance sheet) and presets (PE sub day, Music sub day, Testing day).
+
+
+### 091 — Student Data Anonymizer
+
+*`Tools/091-student-data-anonymizer.html`.*
+
+- No open idea.
+
+
+### 092 — Fluency Timing Sheet
+
+*`Tools/092-fluency-timing-sheet.html`, support in `Tools/fluency-timing-sheet/`.*
+
+- Wishlist WE11 (not built): live timing on the teacher's device (60 s clock, click a word to mark an error, WCPM and accuracy fill in, a 4-level prosody scale, print the marked copy); nothing stored per student (decision A10).
+- Wishlist WE09 (not built): grade 9-10 and 11-12 bands for the fluency passages (decision A1: extra grade choices, 6-8 stays the default).
+
+
+### 093 — Source Corroboration Matrix
+
+*`Tools/093-source-corroboration-matrix.html`, support in `Tools/source-corroboration-matrix/`.*
+
+- Wishlist WH23 (not built): three more corroboration examples, Lexington ("who fired first?"), the Gulf of Tonkin and the Alamo (decision A14: a model may draft public-domain excerpts).
+
+
+### 094 — Primary vs Secondary Source Sort
+
+*`Tools/094-primary-secondary-sort.html`, support in `Tools/primary-secondary-sort/`.*
+
+- Wishlist WH02 (not built): register the 39 primary-or-secondary cards as a question-bank seed set (`QuestionBank.registerSet`), usable in 030, 019 and 018.
+
+
+### 095 — Cycle Stepper
+
+*`Tools/095-cycle-stepper.html`, support in `Tools/cycle-stepper/`.*
+
+- Wishlist WS03 (not built): four more built-in diagrams: nitrogen cycle, cell cycle and mitosis, photosynthesis-respiration loop, life cycles.
+- Wishlist WH21 (not built): social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.
+
+
+### 096 — Civilization Comparison Chart
+
+*`Tools/096-civilization-comparison-chart.html`, support in `Tools/civilization-comparison-chart/`.*
+
+- Wishlist WH22 (not built): a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.
+- Wishlist WH02 (not built): register the GRAPES facts by civilization as a question-bank seed set.
+
+
+### 097 — Class Jobs Chart
+
+*`Tools/097-class-jobs-chart.html`, support in `Tools/class-jobs-chart/`.*
+
+- Wishlist WG23 (not built): job packs (general, music, PE, lab, art), a description card per job, and a daily rotation option.
+
+
+### 098 — Pythagorean & Triangle Explorer
+
+*`Tools/098-pythagorean-explorer.html`, support in `Tools/pythagorean-explorer/`.*
+
+- Wishlist WM16 (not built): new worksheet kinds: the converse, the distance between two points on a grid, word contexts, special right triangles; plus a show-on-grid mode.
+- Wishlist WM21 (not built): an "Add to question bank" button that sends a sheet's problems and answers into a named set (decision A6: only when the teacher sends them).
+
+
+### 099 — Function Machine
+
+*`Tools/099-function-machine.html`, support in `Tools/function-machine/`.*
+
+- Wishlist WM15 (not built): work-backwards mode, two machines in a row (composition), an exponential level, and a "Graph it in 110" handoff for a linear rule.
+
+
+### 100 — Percent Bar & Grid
+
+*`Tools/100-percent-bar-grid.html`, support in `Tools/percent-bar-grid/`.*
+
+- Wishlist WM20 (not built): a money tab: simple against compound interest, markup and commission, percent error.
+
+
+### 101 — Factor Trees & Number Charts
+
+*`Tools/101-factor-trees-charts.html`, support in `Tools/factor-trees-charts/`.*
+
+- No open idea.
+
+
+### 102 — Moon Phases & Eclipses
+
+*`Tools/102-moon-phases.html`, support in `Tools/moon-phases/`.*
+
+- Wishlist WS16 (not built): a tides view: the Moon's pull as two bulges, spring and neap tides, a day's tide-height graph.
+
+
+### 103 — Punnett Square Lab
+
+*`Tools/103-punnett-square-lab.html`.*
+
+- Wishlist WS10 (not built): codominance and multiple alleles (ABO), X-linked traits with offspring shown by sex, and a pedigree view.
+
+
+### 104 — Cell Explorer
+
+*`Tools/104-cell-explorer.html`, support in `Tools/cell-explorer/`.*
+
+- Wishlist WS13 (not built): more cells (bacterium, yeast/fungus, neuron, red blood cell, root hair, guard cells) and a levels-of-organisation strip.
+
+
+### 105 — Characterization Organizer
+
+*`Tools/105-characterization-organizer.html`, support in `Tools/characterization-organizer/`.*
+
+- Wishlist WE13 (not built): the "current class text" setting would prefill 105's character names (decision A11).
+
+
+### 106 — Chemical Equation Balancer
+
+*`Tools/106-chemical-equation-balancer.html`.*
+
+- No open idea.
+
+
 ### 107 — Daily Agenda
 
 *`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
@@ -14827,6 +15003,89 @@ list G28, v673): see HISTORY.*
   G28 spec left out on purpose; not built.
 - **Not built — a share link or file for a day.** A department sharing one week's agendas is the case; nothing asks
   for it yet.
+
+### 108 — Weekly Newsletter Builder
+
+*`Tools/108-weekly-newsletter.html`.*
+
+- Wishlist WG08 (not built): the newsletter fills itself: "This week" and "Homework" from 119, a class-level missing-work count from 124 (no names), field trips from 043, an optional QR to a class page.
+
+
+### 109 — Bingo, Word Search & Crossword Maker
+
+*`Tools/109-puzzle-maker-from-a-list.html`.*
+
+- No open idea.
+
+
+### 110 — Slope & Line Explorer
+
+*`Tools/110-slope-line-explorer.html`, support in `Tools/slope-line-explorer/`.*
+
+- Wishlist WM12 (not built): a second line: systems with the exact intersection, a parallel and perpendicular check, a proportional mode, an inequality shading switch.
+
+
+### 111 — CER / Argument Paragraph Builder
+
+*`Tools/111-cer-argument-builder.html`.*
+
+- Wishlist WE13 (not built): the "current class text" setting would prefill 111's question.
+- Wishlist WE20 (not built): "Use as evidence": a 082 citation's in-text form goes into 111's evidence `source` field through `handoffs.js`.
+
+
+### 112 — Poetry Toolkit
+
+*`Tools/112-poetry-toolkit.html`, support in `Tools/poetry-toolkit/`.*
+
+- Wishlist WE14 (not built): meter (click syllables to mark stress; the tool names the feet and the meter) and new forms: tanka, diamante, villanelle, ballad stanza, ode, blank verse.
+
+
+### 113 — Spelling List Builder
+
+*`Tools/113-spelling-list-builder.html`, support in `Tools/spelling-list-builder/`.*
+
+- No open idea.
+
+
+### 114 — Wave Explorer
+
+*`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
+
+- Wishlist WS17 (not built): two-source interference and a wall, standing waves with nodes, and an electromagnetic-spectrum strip.
+
+
+### 115 — Electoral College Map
+
+*`Tools/115-electoral-college-map.html`, support in `Tools/electoral-college-map/`.*
+
+- Wishlist WH13 (not built): "Paths to 270": lock decided states and count the combinations of the rest that reach 270.
+- Wishlist WH14 (not built): a House apportionment lab (Huntington-Hill, change the House size, compare 2010 with 2020).
+- Wishlist WH15 (not built): a tile-grid view, one equal square per state, so small Northeast states can be clicked on the projector.
+- Decided against (wishlist A15 default): electoral maps for 2000-2008, which would need 1990 and 2000 apportionments.
+
+
+### 116 — Coordinates Battleship
+
+*`Tools/116-coordinates-battleship.html`, support in `Tools/coordinates-battleship/`.*
+
+- Wishlist WM23 (not built): a math coordinate-plane mode: a four-quadrant x/y grid, teams call ordered pairs, printable team boards.
+
+
+### 117 — Map Scale & Distance Generator
+
+*`Tools/117-map-scale-distance.html`, support in `Tools/map-scale-distance/`.*
+
+- No open idea.
+
+
+### 118 — Constitution & Amendments Cards
+
+*`Tools/118-constitution-cards.html`, support in `Tools/constitution-cards/`.*
+
+- Wishlist WH10 (not built): a "How the Constitution works" mode: Articles I to VII in plain words, a three-branches board with the checks as arrows, scenario sorts.
+- Wishlist WH11 (not built): a Landmark Cases deck of about 20 Supreme Court cases, with matching, "which case?" scenarios and cut-apart cards.
+- Wishlist WH02 (not built): register the amendment meanings (27) and "which amendment?" scenarios (24) as a question-bank seed set.
+
 
 ### 119 — Lesson Plan Week Grid
 
@@ -14854,6 +15113,63 @@ v722): see HISTORY.*
 - **Not built — cards without replacement.** The spec's optional step 6 (a card is not put back, with a reshuffle note at
   52 draws). The draw is `ProbLab.draw`'s one `rng()` times 52; without replacement needs a deck that lives in the run.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+
+### 122 — Tape Diagram Builder
+
+*`Tools/122-tape-diagram-builder.html`, support in `Tools/tape-diagram-builder/`.*
+
+- Wishlist WM25 (not built): seeded practice: a "New problem" button for ratio, part-whole, comparison, percent and fraction-of problems, and a worksheet of 6-8 with a key page.
+
+
+### 123 — Attendance & Lunch Count
+
+*`Tools/123-attendance-lunch-count.html`, support in `Tools/attendance-lunch-count/`.*
+
+- Wishlist WG05 (not built): attendance patterns (3+ absences in 10 school days, repeated tardies), a "Log a contact" button writing a 068 entry, a per-student summary print.
+- Wishlist WG02 (not built, lives in 107 and 123): "While you were out" make-up slips for each student marked absent.
+
+
+### 124 — Missing-Work Tracker
+
+*`Tools/124-missing-work-tracker.html`, support in `Tools/missing-work-tracker/`.*
+
+- No open idea.
+
+
+### 125 — Projector Protractor & Angle Maker
+
+*`Tools/125-protractor-angle-maker.html`, support in `Tools/protractor-angle-maker/`.*
+
+- No open idea.
+
+
+### 126 — Density & Buoyancy
+
+*`Tools/126-density-buoyancy.html`, support in `Tools/density-buoyancy/`.*
+
+- No open idea.
+
+
+### 127 — Plate Boundaries
+
+*`Tools/127-plate-boundaries.html`, support in `Tools/plate-boundaries/`.*
+
+- No open idea.
+
+
+### 128 — Solar System Scale
+
+*`Tools/128-solar-system-scale.html`, support in `Tools/solar-system-scale/`.*
+
+- Wishlist WS20 (not built): surface gravity: "your weight on each planet", how high a 0.5 m jump goes.
+
+
+### 129 — Climograph & Population Pyramid Builder
+
+*`Tools/129-climograph-pyramid-builder.html`, support in `Tools/climograph-pyramid-builder/`.*
+
+- Wishlist WH20 (not built): a Koppen classifier with samples for each main group, and demographic-transition pyramids for stages 1 to 4 with a two-pyramid view.
+
 
 ### 130 — Text Structure Toolkit
 
@@ -14897,6 +15213,13 @@ sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 ship
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
+
+### 134 — Budget / Economy Classroom Simulation
+
+*`Tools/134-economy-classroom-sim.html`, support in `Tools/economy-classroom-sim/`.*
+
+- No open idea.
+
 
 ### 135 — Context Clues & Word Parts Practice
 
