@@ -12934,19 +12934,19 @@ its own distinct field rather than folding into talking points — shipped
   genders), and letting a teacher pick a specific voice (with a live
   preview) would improve pronunciation quality noticeably over the
   browser's default choice for that language code.
-- **Bulk QR-sheet printing at scale**: for a whole-classroom labeling
+- ~~**Bulk QR-sheet printing at scale**: for a whole-classroom labeling
   project (20+ objects), verify and if needed adjust the print layout to
   handle larger lists gracefully across multiple pages (the grid should
   already paginate via normal CSS grid wrapping, but this hasn't been
-  stress-tested past a handful of words).
+  stress-tested past a handful of words).~~ **Shipped** (bulk label sheets print through the print kit and paginate; `classroom-label-maker/test/smoke-print.mjs` holds 3 to 120 labels to Chromium's PDF page count, v236; see HISTORY.md).
 - **Cognates & False Friends Reference List Builder integration** — the
   Ideas Backlog lists that as a separate, related World Language tool;
   sharing the paste-a-vocabulary-list UI pattern (or even letting one
   feed the other) would avoid rebuilding similar input UI twice.
-- **Offline-capable pronunciation fallback**: detect when `speechSynthesis`
+- ~~**Offline-capable pronunciation fallback**: detect when `speechSynthesis`
   has no voice installed for the requested language (common on some
   Android/Chrome OS setups) and show a clear message rather than silently
-  speaking in the wrong accent or not at all.
+  speaking in the wrong accent or not at all.~~ **Shipped** (051 says "This device has no voice for ..." via `Speak.hasVoice` and offers a recording, v478; see HISTORY.md).
 
 #### Moonshot / North Star
 
@@ -13007,7 +13007,7 @@ unit all year," in every language a program teaches.
 #### Major Features
 
 - **JSON export/import**, for sharing a built list between language
-  teachers on the same team or across levels of the same language.
+  teachers on the same team or across levels of the same language. (partly shipped: the share sheet's "Download file" writes the list as .json and a share link imports it, `Share.mount`/`Share.receive`, v172; left: no Open-a-file button reads a downloaded file back, the page never calls `Share.receiveFile`)
 - **Partial cognates category**: real linguistics distinguishes "false
   friends" (mean something totally different) from "partial cognates"
   (share some but not all meanings) — a third category would be more
@@ -13226,10 +13226,10 @@ sentences on loop.
 
 #### Open Questions
 
-- Should "hide a built-in sentence" be modeled as a per-sentence toggle
+- ~~Should "hide a built-in sentence" be modeled as a per-sentence toggle
   (adds UI complexity to every built-in row) or as a single "exclude these
   IDs" list a teacher rarely touches? The former is more discoverable; the
-  latter is less code.
+  latter is less code.~~ **Shipped** (built as a per-sentence Hide/Unhide button on each built-in row; shipped, version not located, see HISTORY.md).
 - ~~Is a why-explanation worth writing for all 24 built-ins?~~ Decided in E01 part A (v763): every built-in has one; a teacher's own
   sentence's why is optional.
 
@@ -13322,7 +13322,7 @@ appropriately-leveled versions without duplicated authoring work.
   tab-separated format), for a teacher porting an existing paper key into
   this tool instead of rebuilding it couplet by couplet.
 - **JSON export/import**, for sharing a completed key with another
-  science teacher or across sections.
+  science teacher or across sections. (partly shipped: the share sheet downloads the key as .json and a share link imports it, `importSharedKey()`, v172; left: no Open-a-file button reads a downloaded file back)
 
 #### Moonshot / North Star
 
@@ -13379,9 +13379,9 @@ roster is week 1; share links carry both. Suite `test:duty-roster`. Not checked 
   whether the round-robin (or manual edits afterward) left the load
   balanced — round robin distributes evenly by construction, but any manual
   edit afterward can silently unbalance it with no visibility.~~ **Shipped** (`.staff-count` on each staff row; shipped, version not located, see HISTORY.md).
-- **"Skip a person this week" flag** per staff member (e.g. someone's out,
+- ~~**"Skip a person this week" flag** per staff member (e.g. someone's out,
   or on a different duty schedule) so auto-fill respects it instead of
-  needing every assignment fixed by hand afterward.
+  needing every assignment fixed by hand afterward.~~ **Shipped** (a "skip this week" checkbox per staff member (`staffSkip`, `.skip-label`) that auto-fill respects; shipped in Round 2 (commit 8a12df64), no version; carried in share links since v176; see HISTORY.md).
 - **CSV export** for handing the schedule to an administrator who wants it
   outside a browser.
 
@@ -13442,13 +13442,13 @@ Ideas Backlog's "rotating" framing.
 #### Major Features
 
 - **Done (rank 90, 2026-11-01, v512).** The hand-off to Lab Report Template Builder: a "Start a lab report from this plan" button (`_shared/handoffs.js`, 059 → 065, `?template=`). Carries the title, question (objective), hypothesis, materials and procedure; the variables do not travel (065 has no field for them). Original text follows.
-- **Direct hand-off to Lab Report Template Builder**: export this plan's
+- ~~**Direct hand-off to Lab Report Template Builder**: export this plan's
   question/hypothesis/materials/procedure and pre-fill a new Lab Report
   Template Builder session with it, so a student's planning work carries
   straight into their post-lab report instead of being retyped. This is
   the single highest-value integration opportunity in this entire round,
   since both tools already exist and are explicitly described as
-  companions.
+  companions.~~ **Shipped** (the "Start a lab report from this plan" button, `_shared/handoffs.js` 059 to 065, v512; see HISTORY.md).
 - **A "peer review my plan" mode**: swap plans with a partner before
   running the experiment, with a simple checklist ("is the hypothesis
   testable? are the variables clearly separated?") — reuses this
@@ -13508,7 +13508,7 @@ scientific-method workflow.
   reused across a Fall and Spring entry, show a simple improved/declined
   indicator per student — turns "a snapshot" into "a year of progress."
 - ~~**CSV export** of the full results grid, for a gradebook or district PE
-  reporting requirement that wants raw numbers, not just a printed table.~~ **Shipped** (`#exportCsvBtn`, through `ExportKit.toCsv` since v249; shipped, version not located, see HISTORY.md).
+  reporting requirement that wants raw numbers, not just a printed table.~~ **Shipped** (`#exportCsvBtn`, added in Round 2, commit 8a12df64, no version; through `ExportKit.toCsv` since v252, see HISTORY.md).
 
 #### Major Features
 
@@ -13537,10 +13537,10 @@ reporting requirements instead of just a spreadsheet substitute.
 
 #### Open Questions
 
-- Should time-type results be entered as free text (mm:ss, forgiving of
+- ~~Should time-type results be entered as free text (mm:ss, forgiving of
   typos) with parsing/validation on blur, or as two separate minute/second
   number inputs — trading a little more visual complexity for guaranteed-
-  parseable data from the start?
+  parseable data from the start?~~ **Shipped** (built as free text: a "Time (e.g. mm:ss)" event type with an mm:ss placeholder, parsed by `parseTimeToSeconds`; see HISTORY.md).
 - Report cards were built in this tool, on `#printArea` and the page's own
   table styles (decided 2026-10-05, no shared pattern exists to reuse). If a
   second data-collecting tool wants one, lift `buildCardHtml()` into
@@ -13594,10 +13594,10 @@ version would build on — correctness first, then adaptivity.
 
 #### Open Questions
 
-- Is silently rounding repeating decimals (e.g. showing "0.333" for 1/3
+- ~~Is silently rounding repeating decimals (e.g. showing "0.333" for 1/3
   with no repeating-decimal notation) acceptable for a middle-school
   audience, or does correctness here matter enough to add bar notation
-  even for an MVP-tier tool?
+  even for an MVP-tier tool?~~ **Shipped** (repeating decimals are shown with a bar over the repeating block, via `repeatParts`/`.rep` in the page, and a sheet whose given form is decimal or percent draws only terminating values; v639 (AI-114 F3), see HISTORY.md).
 - Should the "odd one out" mode live here or on Math "Find the Mistake"
   Warm-Up Generator, given both tools would implement essentially the same
   interaction (spot a deliberately wrong value) just with different
@@ -13622,10 +13622,10 @@ Major Features below, or find a genuinely new gap.
 
 #### Major Features
 
-- **Map questions and the team tournament — shipped (SS demo round 2,
+- ~~**Map questions and the team tournament — shipped (SS demo round 2,
   `smoke-map-tournament.mjs`, 74 assertions):** a Map Questions category drawn
   from 046's vector data, and a tournament mode (teams, turn rotation, points,
-  an in-progress game kept in `gbq_tournament_v1`) that plays any category,
+  an in-progress game kept in `gbq_tournament_v1`) that plays any category,~~ **Shipped** (already marked built here; `gbq_tournament_v1` and `smoke-map-tournament.mjs`; shipped, version not located, see HISTORY.md).
   map questions included.
 - **Buzz-in from student devices** — deferred, student-facing (Devon, 2026-10-05:
   nothing is student-facing right now); the tournament's natural next step, and
@@ -13719,13 +13719,13 @@ No Quick Wins remain open.
   card to return to the teacher (there's no server here), which the deck
   link's "just open it and it's yours" model doesn't solve. Worth scoping
   as its own round rather than folding into deck-sharing.
-- **Theme packs — built 2026-11-01 (AI-31, v552, rank 150).** A "Theme packs" box under the swatches imports a JSON
+- ~~**Theme packs — built 2026-11-01 (AI-31, v552, rank 150).** A "Theme packs" box under the swatches imports a JSON
   pack of extra card themes (`htcm-theme-packs.js`; colours, a frame and a texture this tool already draws, fonts; ink on
   paper at 4.5:1 or better, hex colours only, 12 themes and 12 packs at most; a bad file stores nothing and every problem is
   named). Pack themes join the swatches and work on the cards, the review game and every export; Export and Remove per pack.
   Stored in `htcm:themepacks` (registry row), on this device only: not in a deck, link or export, so a deck opened without
   its pack shows Classic. The row said only "review-game theme packs", so this reads it as Path 15 P5's pack idea on 064's
-  cards, which the review game also draws (see HISTORY, v552). `theme-packs.test.mjs`, `smoke-theme-packs.mjs` (port 8668).
+  cards, which the review game also draws (see HISTORY, v552). `theme-packs.test.mjs`, `smoke-theme-packs.mjs` (port 8668).~~ **Shipped** (`htcm-theme-packs.js`, `htcm:themepacks`, v552 (AI-31); see HISTORY.md).
 - ~~**Flag/photo library integration**~~ (closed, not built: Devon, 2026-11-03) for countries specifically (the
   backlog explicitly covers both historical figures and countries) — a
   small built-in flag-image picker for common countries would remove the
@@ -13788,8 +13788,8 @@ Features below.
   from keywords in Materials. Shipped with it: three more starters (earth science, forces and
   motion, ecology), an optional claim-evidence-reasoning frame under the conclusion, and a hand-off
   from 038 (a data table's columns become the blank data table).
-- **A data table with real column types** (numeric vs. text vs. units row)
-  instead of a fully blank grid, so students see the expected unit/format
+- ~~**A data table with real column types** (numeric vs. text vs. units row)
+  instead of a fully blank grid, so students see the expected unit/format~~ **Shipped** (each column has a kind (text or number) and units: `data-field="type"` select and units input, saved in the template's columns; `test/smoke-typed-columns.mjs`; shipped, version not located, see HISTORY.md).
   before they start recording data.
 
 #### Moonshot / North Star
@@ -13809,9 +13809,9 @@ mean updating two different tools.
   hypothesis/materials/procedure sections), or does it deserve its own
   entry point since a planning worksheet's audience (pre-lab) differs from
   a report packet's (post-lab)?
-- Is per-column data typing (numeric/text/unit) worth the added UI
+- ~~Is per-column data typing (numeric/text/unit) worth the added UI
   complexity, or does a plain blank grid stay the right default given most
-  data tables in a middle-school lab are simple enough not to need it?
+  data tables in a middle-school lab are simple enough not to need it?~~ **Shipped** (built as column kind and units, see the Major Features item above; shipped, version not located, see HISTORY.md).
 
 #### Platform themes that matter here
 
@@ -13829,15 +13829,15 @@ mean updating two different tools.
 
 *`Tools/066-math-find-the-mistake-generator.html`.*
 
-- **M07 is done (improvement list row 80; AI-175 v700 and AI-178 v706).** The built-ins live in
+- ~~**M07 is done (improvement list row 80; AI-175 v700 and AI-178 v706).** The built-ins live in
   `Tools/math-find-the-mistake-generator/mftm-bank.js`: 67, b0-b66, 60 middle, every one with a `misconception`, every
   category with at least 3. `test/bank.test.mjs` pins the full bank (`COMPLETE = true`). A new built-in goes on the end
-  as `b67`, never in the middle (ids are stored in `mftm_disabled_builtins_v1`).
-- **M08 is done (improvement list row 121; AI-228, v767), both parts.** "Make new mistakes" makes seeded problems from
+  as `b67`, never in the middle (ids are stored in `mftm_disabled_builtins_v1`).~~ **Shipped** (built-ins in `mftm-bank.js`, v700 and v706 (AI-175, AI-178); see HISTORY.md).
+- ~~**M08 is done (improvement list row 121; AI-228, v767), both parts.** "Make new mistakes" makes seeded problems from
   `Tools/math-find-the-mistake-generator/mftm-generate.js` (`MftmGen`): sign errors, the distributive property,
   fraction operations and percent, 15 kinds, each with its named mistake. They live in memory only (no key, no link, no
   export). A new kind is an entry in `KINDS` plus a `SPEC` entry in `test/mftm-generate.test.mjs`, which recomputes every
-  step itself. The spec's optional "Show the mistake type" checkbox was not built.
+  step itself. The spec's optional "Show the mistake type" checkbox was not built.~~ **Shipped** (`mftm-generate.js` (`MftmGen`), v767 (AI-228); see HISTORY.md).
 
 #### Major Features
 
@@ -13973,7 +13973,7 @@ an instructor physically present.
   friction to almost nothing.
 - **Year-end archive/rollover**: snapshot the year's log into a dated export
   and start fresh, mirroring the archive pattern already built for Hall Pass
-  Log and Behavior & Points Tracker's daily history.
+  Log and Behavior & Points Tracker's daily history. (partly shipped: 009's site-wide year rollover, with `pcl_entries_v1` and `pcl_idnames_v1` declared student data, clears it, v302-v304; left: a dated export of the log made from 068 itself)
 
 #### Moonshot / North Star
 
@@ -14189,7 +14189,7 @@ worked-example print); see HISTORY.*
 
 - **JSON export/import**, for sharing a completed diagram between class
   periods studying the same novel, or archiving one from a past year.
-  *(Still open — natural pairing with the new multi-save feature.)*
+  *(Still open — natural pairing with the new multi-save feature.)* (partly shipped: the share sheet's Download file row writes the diagram as .json, `Tools/072-plot-diagram-builder.html:843` Share.mount, v173; left: no Open-a-file button reads one back)
 
 #### Major Features
 
@@ -14385,10 +14385,10 @@ tools.
   QR (a contact card rather than a call or an email), business-card and 4 × 3
   in badge-insert sizes, email in the CSV file, department grouping on the
   cards.
-- **Import from the shared roster system** other tools use (Class Roster
+- ~~**Import from the shared roster system** other tools use (Class Roster
   Hub's storage), if staff lists ever get maintained there — though staff
   and student rosters are different enough this may not be worth forcing
-  together.
+  together.~~ **Shipped** (a "Load names from a saved roster" picker, `Roster.mountRosterPicker` on `#rosterHubSelect`, v149; see HISTORY.md).
 
 #### Moonshot / North Star
 
@@ -14486,9 +14486,9 @@ elsewhere in this toolkit.
   convention in Class Roster Hub and other tools — right now it's one flat
   roster, which doesn't scale to a teacher with several class periods each
   needing their own accommodation set.
-- **Load roster from Name Picker/Class Roster Hub's shared storage**,
+- ~~**Load roster from Name Picker/Class Roster Hub's shared storage**,
   reusing rosters already built elsewhere instead of re-typing names for
-  yet another tool.
+  yet another tool.~~ **Shipped** (the "Load from a saved roster" picker, `#rosterHubSelect`, v149; see HISTORY.md).
 - **An expiration/review-date field** per student, since accommodations
   (like IEP/504 plans) are periodically reviewed and a stale card is worse
   than no card if a teacher trusts it without checking.
@@ -14520,7 +14520,7 @@ instead of quietly going stale.
 - Next round: sort/filter by accommodation type is the only Quick Win left
   unbuilt — a small addition to the existing grid, not a new data shape,
   so it's probably a quick pickup whenever this tool's turn comes around
-  again.
+  again. (partly shipped: the Show filter by accommodation, `#filterSelect`, `renderFilterSelect()`, suite `smoke-filter.mjs`, version not located; left: sort)
 
 #### Platform themes that matter here
 
@@ -14625,7 +14625,7 @@ need rebuilding for sixth-grade customary-to-metric next period.
   by a language teacher** (HISTORY lists every verb). Still open: German and Italian
   data, other tenses, a box per panel rather than one per poster.
 - **JSON export/import**, for sharing a built poster with another teacher
-  on the same team, or backing one up before a school year ends.
+  on the same team, or backing one up before a school year ends. (partly shipped: the share sheet's Download file row writes a .json and a link imports the whole poster, `Share.mount`/`Share.receive`, v172; left: no Open-a-file button)
 - **A "shrink to fit one page" print mode toggle** — right now font sizes
   are fixed; a poster with many panels could benefit from auto-scaling
   instead of manual tuning, while a single-panel poster might want to go

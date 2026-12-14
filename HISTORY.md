@@ -9,6 +9,15 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-335 (selector line code): BACKLOG sweep of per-tool sections 051-100 (F7 part 3; no `CACHE_VERSION` bump, no decision numbers)
+
+Swept the open bullets of `### 051` to `### 100` against each page, its module folder and `HISTORY.md`. About 187 open bullets were checked (counts were
+made by hand by the four readers, so approximate): **15 struck** (shipped, with evidence written into the bullet), **6 marked partly shipped** (068 rollover,
+072 and 079 share-sheet .json with no file-open button, 077 filter without sort, and 052 and 057 JSON, downgraded from struck because no page calls
+`Share.receiveFile`, so a downloaded file cannot be opened back), 0 "not verified", the rest left open. Sections 081-100 (31 bullets): nothing shipped.
+A few "Done"/"built" bullets that also list what is left (069, 070, 067, 061) were deliberately not struck. Fixed AI-333's citation for 060's CSV:
+`ExportKit.toCsv` since v252 (the export itself is Round 2, commit 8a12df64, no version). Only `BACKLOG.md` and this entry changed.
+
 ## AI-333 (selector line code): BACKLOG per-tool sections for every tool, shipped items struck (F7 part 1; no `CACHE_VERSION` bump, no decision numbers)
 
 **Where it stood, confirmed.** The spec (written when the site had 91 tools) said 082-091 lacked a section; with 149 tools the per-tool region lacked 44:
