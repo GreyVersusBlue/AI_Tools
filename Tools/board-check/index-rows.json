@@ -1953,11 +1953,11 @@
      "href": "Tools/095-cycle-stepper.html",
      "tool": "cycle-stepper",
      "added": "2026-12-03",
-     "tags": "science water cycle carbon cycle rock cycle evaporation condensation precipitation photosynthesis respiration weathering erosion magma projector diagram printable",
+     "tags": "science water cycle carbon cycle rock cycle nitrogen cycle cell cycle mitosis life cycle metamorphosis evaporation condensation precipitation photosynthesis respiration weathering erosion magma projector diagram printable",
      "filterTags": "projector printable science",
      "per": "95",
      "name": "Cycle Stepper",
-     "pitch": "Walk the water, carbon and rock cycles one process at a time on the projector, each with a caption and what drives it, then show them all, compare fast and slow carbon, and print a blank-label diagram with a word bank.",
+     "pitch": "Walk the water, carbon, rock, nitrogen, photosynthesis-and-respiration, cell and life cycles one process at a time on the projector, each with a caption and what drives it, then show them all, compare fast and slow carbon, and print a blank-label diagram with a word bank.",
      "comment": "Goes round and round, one arrow at a time.",
      "chips": [
       "projector",
@@ -1966,7 +1966,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: goes round and round, one arrow at a time.",
-     "readme": "A labelled diagram of the water (8 processes), carbon (14) and rock (10, drawn as a web) cycles that lights one process at a time with a caption, the stores it joins and the energy or force that drives it: Previous, Next, Play (a step every 4 s, the kit's speeds), Show all, a fast-and-slow carbon view (dotted arrows for the slow stores), one predict question per cycle, a PNG snapshot and a share link. Prints a blank-label sheet (numbered stores, lettered processes, a word bank, sentence frames for the water cycle) with an answer key page. The first tool on the simulation kit; opens paused; nothing is stored."
+     "readme": "A labelled diagram of the water (8 processes), carbon (14), rock (10, drawn as a web), nitrogen (8), photosynthesis and respiration (5), cell cycle (6 stages, one way round) and life cycles (butterfly, grasshopper or flowering plant, with a choice of which) that lights one process at a time with a caption, the stores it joins and the energy or force that drives it: Previous, Next, Play (a step every 4 s, the kit's speeds), Show all, a fast-and-slow carbon view (dotted arrows for the slow stores), one predict question per cycle (and per life cycle), a PNG snapshot and a share link. The nitrogen, oxygen, cell and life diagrams are drawn in 28-unit text so they read on a projector. Prints a blank-label sheet (numbered stores, lettered processes, a word bank, sentence frames for the water cycle) with an answer key page. The first tool on the simulation kit; opens paused; nothing is stored."
     },
     {
      "d": "1372ms",
