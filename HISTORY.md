@@ -9,6 +9,12 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-337 (selector line code): 119's week key computed per page, not once per run (WF06; tests only, no `CACHE_VERSION` bump, no decision numbers)
+
+PR #416 shard 1 failed on 2026-12-13 with "eight classes, every field at its cap: the preview is 8 pages (got 1)": `smoke-preview-adopters.mjs` worked out 119's Monday key (`LW_MON`) once at suite start, the run crossed local midnight into a new week, and the page opened that new, empty week while the seeded one was last week's. Same shape for 107's `DA_TODAY`.
+**Fix.** `open()` now takes one instant per page (`nowForPage()`), hands it to `tool.store(s, now)` and, for a tool marked `dated: true` (107, 119), pins the page clock to it (`page.clock.setFixedTime`), so the key and the page always agree. `PREVIEW_ADOPTERS_NOW=<ISO local time>` stands in for "now". `Tools/export/test/_csv-adopters.mjs` had the same `LW_MON`/`LW_TUE` pair for 119's CSV: it now works from one `RUN_NOW`, which `smoke-csv-adopters.mjs` pins 119's clock to.
+**Proof.** `PREVIEW_ADOPTERS_NOW=2026-12-13T23:59:50` (a Sunday) passes for 119 and 107; with the pin removed the same run fails with the PR #416 message ("got 1, want 8"), so the test catches the bug. Not fixed, only read: `smoke-attendance.mjs` computes yesterday inside the page, so it has no seed to drift from.
+
 ## AI-334 (selector line code): BACKLOG sweep of per-tool sections 001-050 (F7 part 2; no `CACHE_VERSION` bump, no decision numbers)
 
 **What was done.** Every open top-level bullet in `### 001` to `### 050` (177 checked; bullets already struck, Done, Decided, Held-student-facing or "Skipped" were not reopened) was tested against its page,

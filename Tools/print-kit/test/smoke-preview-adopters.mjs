@@ -359,7 +359,13 @@ const CHZ_SIX = {
   })),
 };
 // 107: the day on screen is today (the page opens on today), so the stored day is keyed by today's local date
-const DA_TODAY = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+// The key is worked out from the instant a page is set up (`open()` passes that instant to `store()` and pins the page's
+// clock to it), never once at suite start: a run that crosses local midnight must not seed one day and open another (AI-337).
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const mondayKey = d => { const m = new Date(d); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return dayKey(m); };
+// PREVIEW_ADOPTERS_NOW (an ISO time, local when it has no zone) stands in for "now" in `open()`: how a run is made to start
+// at Sunday 23:59:50 whatever the clock says.
+const nowForPage = () => process.env.PREVIEW_ADOPTERS_NOW ? new Date(process.env.PREVIEW_ADOPTERS_NOW) : new Date();
 const DA_LONG = n => 'A made-up line of agenda text that runs on. '.repeat(10).slice(0, n).trim();
 const DA_DAY = { doNow: 'List two things you remember about the map.', objective: 'I can explain two causes of the fall of Rome.', homework: 'Read pages 40 to 44.', materials: 'Chapter 4 handout',
   agenda: [{ t: 'Do Now', min: 5, done: true }, { t: 'Notes on causes', min: 20 }, { t: 'Partner talk' }, { t: 'Exit ticket', min: 5 }] };
@@ -373,8 +379,7 @@ const CER_LONG = (() => {
   d.reasoning = 'Made-up reasoning that explains how the evidence supports the claim. '.repeat(5).trim();
   return d;
 })();
-// 119: the page opens on this week, so the week is keyed by this week's local Monday
-const LW_MON = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(new Date());
+// 119: the page opens on this week, so the week is keyed by this week's local Monday, worked out per page (see `dayKey`)
 const LW_FULL = { topic: 'Lesson: the three branches', objective: 'I can explain how one branch checks another, with an example.', doNow: 'Write one rule at school and who makes it.',
   activities: 'Notes on the branches\nCard sort in pairs\nExit ticket', homework: 'Read pages 112 to 115 and answer question 3.' };
 const LW_LONG = n => 'A made-up line of plan text that runs on. '.repeat(20).slice(0, n).trim();
@@ -382,11 +387,11 @@ const LW_CAP = { topic: LW_LONG(200), objective: LW_LONG(200), doNow: LW_LONG(30
 // every field at its cap does not fit one page even at 6pt: the rows run on (a row taller than a page splits
 // between fields, never inside one)
 const LW_CAP_PAGES = 8;
-const LW_DOC = (n, cell) => {
+const LW_DOC = (n, cell) => mon => {
   const rows = Array.from({ length: n }, (_, i) => ({ id: 'r' + (i + 1), name: 'Period ' + (i + 1), course: '' }));
   const cells = {};
   rows.forEach(r => { cells[r.id] = {}; for (let d = 1; d <= 5; d++) cells[r.id][d] = cell; });
-  return { rows, weeks: { [LW_MON]: { cells } } };
+  return { rows, weeks: { [mon]: { cells } } };
 };
 // 124 (G26): a class of n students and `per` assignments; the first k students are Missing every one
 const MW_DOC = (n, k, per) => {
@@ -1272,8 +1277,8 @@ const TOOLS = [
   },
   {
     // 107 (AI-145, G28): the day on one portrait Letter page; a long day steps its type down to stay on one
-    n: '107', file: '107-daily-agenda.html', piece: '.da-sheet h1, .da-sheet li', paper: LETTER,
-    store: s => s.day ? [['daily-agenda', JSON.stringify({ v: 1, data: { current: DA_TODAY, defaults: { className: 'Period 3' }, days: { [DA_TODAY]: s.day } } })]] : [],
+    n: '107', file: '107-daily-agenda.html', piece: '.da-sheet h1, .da-sheet li', paper: LETTER, dated: true,
+    store: (s, now) => s.day ? [['daily-agenda', JSON.stringify({ v: 1, data: { current: dayKey(now), defaults: { className: 'Period 3' }, days: { [dayKey(now)]: s.day } } })]] : [],
     states: [
       { name: 'a first visit', day: null, pages: 1 },
       { name: 'an ordinary day, four items', day: DA_DAY, pages: 1 },
@@ -1474,8 +1479,8 @@ const TOOLS = [
   {
     // 119 (AI-188, G30): the week on one landscape Letter page; the sheet's type steps down (10pt to 6pt) to stay on one.
     // The page opens on this week, so the stored week is keyed by this week's Monday.
-    n: '119', file: '119-lesson-plan-week-grid.html', piece: '.lw-sheet h1, .lw-sheet .lw-topic, .lw-sheet .lw-f', paper: [LETTER[1], LETTER[0]],
-    store: s => s.doc ? [['lesson-week-grid', JSON.stringify({ v: 1, data: s.doc })]] : [],
+    n: '119', file: '119-lesson-plan-week-grid.html', piece: '.lw-sheet h1, .lw-sheet .lw-topic, .lw-sheet .lw-f', paper: [LETTER[1], LETTER[0]], dated: true,
+    store: (s, now) => s.doc ? [['lesson-week-grid', JSON.stringify({ v: 1, data: s.doc(mondayKey(now)) })]] : [],
     states: [
       { name: 'a first visit', doc: null, pages: 1 },
       { name: 'five classes, a full week', doc: LW_DOC(5, LW_FULL), pages: 1 },
@@ -1771,10 +1776,13 @@ const TOOLS = [
 async function open(browser, tool, s, theme, view) {
   const page = await prepPage(browser, BASE, view || tool.view || { width: 1100, height: 900 });
   await page.addInitScript(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });
+  // a page that keys its saved state by the date gets one instant for both the key and its clock
+  const now = nowForPage();
+  if (tool.dated) await page.clock.setFixedTime(now);
   await page.addInitScript(([pairs, dark]) => {
     pairs.forEach(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); });
     if (dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
-  }, [tool.store(s), theme === 'dark']);
+  }, [tool.store(s, now), theme === 'dark']);
   await page.goto(`${BASE}/Tools/${tool.file}`, { waitUntil: 'load' });
   await settle(page, 300);
   if (tool.after && !s.off) { await tool.after(page, s); await settle(page, 100); }
