@@ -13730,7 +13730,7 @@ No Quick Wins remain open.
   backlog explicitly covers both historical figures and countries) — a
   small built-in flag-image picker for common countries would remove the
   need to hunt down and upload a flag image by hand.
-- ~~**Four more sample decks (wishlist WH25)**~~ **Shipped** (AI-343, v874): US presidents, Supreme Court cases, explorers and
+- ~~**Four more sample decks (wishlist WH25)**~~ **Shipped** (AI-343, v881): US presidents, Supreme Court cases, explorers and
   Industrial Revolution inventors, eight cards each, to the H08 rules; the menu lists 12. Facts and their check are in HISTORY.md.
 
 #### Moonshot / North Star
@@ -14094,6 +14094,7 @@ long" without a teacher needing to track it by hand.
 
 - *(Shipped: multiple named saved checklists, six more templates, a "two stars and a
   wish" sheet style and "Start from a saved rubric", AI-157 / E10, v685 — see `HISTORY.md`.)*
+- *(Shipped: four speaking templates, Oral Presentation, Speech, Book Talk and Socratic Seminar self-check, appended to the menu, AI-338 / WE19 — see `HISTORY.md`.)*
 - **JSON export/import** for sharing a built checklist between teachers or
   across the same PLC/grade-level team.
 - **Done (v260) — Roster-driven half-sheets**: a "Print for a class" card reads a saved
@@ -14837,7 +14838,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/085-parent-communication-templates.html`.*
 
-- Wishlist WG06 (not built): after Copy, Email or Print, one click logs the letter as a 068 contact entry (student, date, method, reason); batch print logs the whole batch.
 - Wishlist WG07 (not built): Spanish, and optionally a second language, for all 16 templates, side by side or facing-page like 043's slip (decision A3: model draft plus a second-model check).
 - Closed, not built (Devon, 2026-11-03, 43-1/43-2; see Path 16 P4 above): no share row or `Share.receive` on 085, since a link would carry student names.
 
@@ -14905,14 +14905,12 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/094-primary-secondary-sort.html`, support in `Tools/primary-secondary-sort/`.*
 
-- Wishlist WH02 (not built): register the 39 primary-or-secondary cards as a question-bank seed set (`QuestionBank.registerSet`), usable in 030, 019 and 018.
 
 
 ### 095 — Cycle Stepper
 
 *`Tools/095-cycle-stepper.html`, support in `Tools/cycle-stepper/`.*
 
-- Wishlist WS03 (not built): four more built-in diagrams: nitrogen cycle, cell cycle and mitosis, photosynthesis-respiration loop, life cycles.
 - Wishlist WH21 (not built): social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.
 
 
@@ -14921,14 +14919,13 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/096-civilization-comparison-chart.html`, support in `Tools/civilization-comparison-chart/`.*
 
 - Wishlist WH22 (not built): a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.
-- Wishlist WH02 (not built): register the GRAPES facts by civilization as a question-bank seed set.
 
 
 ### 097 — Class Jobs Chart
 
 *`Tools/097-class-jobs-chart.html`, support in `Tools/class-jobs-chart/`.*
 
-- Wishlist WG23 (not built): job packs (general, music, PE, lab, art), a description card per job, and a daily rotation option.
+- ~~Wishlist WG23: job packs (general, music, PE, lab, art), a description card per job, and a daily rotation option.~~ *(shipped v877: `cjc-packs.js`, a "what to do" box on each job, Print job cards, Rotate Daily; HISTORY.md AI-340)*
 
 
 ### 098 — Pythagorean & Triangle Explorer
@@ -15086,7 +15083,6 @@ list G28, v673): see HISTORY.*
 
 - Wishlist WH10 (not built): a "How the Constitution works" mode: Articles I to VII in plain words, a three-branches board with the checks as arrows, scenario sorts.
 - Wishlist WH11 (not built): a Landmark Cases deck of about 20 Supreme Court cases, with matching, "which case?" scenarios and cut-apart cards.
-- Wishlist WH02 (not built): register the amendment meanings (27) and "which amendment?" scenarios (24) as a question-bank seed set.
 
 
 ### 119 — Lesson Plan Week Grid
@@ -15163,7 +15159,6 @@ v722): see HISTORY.*
 
 *`Tools/128-solar-system-scale.html`, support in `Tools/solar-system-scale/`.*
 
-- Wishlist WS20 (not built): surface gravity: "your weight on each planet", how high a 0.5 m jump goes.
 
 
 ### 129 — Climograph & Population Pyramid Builder

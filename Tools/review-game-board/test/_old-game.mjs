@@ -16,7 +16,14 @@ export const sha = t => crypto.createHash('sha256').update(String(t)).digest('he
    (062's frozen-ids.json), no board stores the count, and every Storage and
    Round pin still matches, so a saved game is what it was; only the label's
    number is put back to what the old page said before hashing. */
-export const asPinned = t => String(t).replace(/(Geography Bee \(built in, )\d+( questions)/g, '$190$2');
+/* WH02 (AI-341, 2026-12-14) also put three more seed sets in the chooser, "118",
+   "096" and "094" (their data files load on 030). They are taken back out of the
+   option list here, as the page listed it before they were there: a [value, text]
+   pair in a JSON list, or an <option> in markup. */
+export const asPinned = t => String(t)
+  .replace(/(Geography Bee \(built in, )\d+( questions)/g, '$190$2')
+  .replace(/,\["(?:118|096|094)","[^"]*"\]/g, '')
+  .replace(/<option value="(?:118|096|094)"[^>]*>[^<]*<\/option>/g, '');
 
 const clue = (points, question, answer, used) => ({ points, question, answer, used: !!used, dailyDouble: false });
 

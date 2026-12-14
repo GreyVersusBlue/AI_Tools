@@ -45,6 +45,7 @@ const SITE_GLOBALS = {
   SafetySymbols: 'readonly',
   Stage: 'readonly',
   Roster: 'readonly',
+  ContactLog: 'readonly',
   MediaDB: 'readonly',
   SeatingRead: 'readonly',
   WebRTCPair: 'readonly',

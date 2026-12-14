@@ -87,5 +87,43 @@ ok(/Valley Forge in 1778/.test(text('p01')), 'Valley Forge: the winter of 1777-7
 ok(/1776/.test(text('p03')), 'the Declaration: adopted 1776');
 ok(/1963/.test(text('p07')), 'the March on Washington: 1963');
 
+
+// ---- WH02: the question bank's read-only set (AI-341) -------------------------------------------
+// Loaded into a fresh context beside the real _shared/question-bank.js, the file registers its set
+// with every question kept (dropped === 0); with no QuestionBank it throws nothing.
+function bankCtx(files) {
+  const c = {}; c.window = c; c.globalThis = c; vm.createContext(c);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, '_shared/question-bank.js'), 'utf8'), c);
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), c);
+  return c;
+}
+function bareCtx(files) {
+  const c = {}; c.window = c; c.globalThis = c; vm.createContext(c);
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), c);
+  return c;
+}
+
+{
+  const FILES = ['Tools/primary-secondary-sort/pss-bank.js'];
+  const c = bankCtx(FILES), QB = c.QuestionBank;
+  const set = QB.sets().find(s => s.id === '094');
+  ok(!!set, '094: the set is registered');
+  eq(set && set.title, 'Primary or secondary? (094)', '094: titled "Primary or secondary? (094)"');
+  const qs = QB.setQuestions('094');
+  eq(qs.length, 30, '094: 34 cards less the 4 "depends" cards is 30 questions (dropped === 0)');
+  eq(set.count, 30, '094: the set counts 30');
+  ok(qs.every(q => /^seed:094:[ps]\d+$/.test(q.id)), '094: ids are seed:094:<card id>');
+  ok(qs.every(q => / Primary or secondary source\?$/.test(q.prompt)), '094: every prompt ends "Primary or secondary source?"');
+  ok(qs.every(q => /^(Primary|Secondary)\. \S/.test(q.answer)), '094: every answer begins "Primary." or "Secondary." then the reason');
+  const labels = PssBank.TOPICS.map(t => t.label);
+  ok(qs.every(q => labels.includes(q.unit)), '094: every unit is a topic label');
+  const dep = PssBank.items.filter(i => i.answer === 'depends').map(i => i.text);
+  ok(!qs.some(q => dep.some(t => q.prompt.startsWith(t))), '094: no "depends" card is in the set');
+  eq(new Set(qs.map(q => q.prompt)).size, 30, '094: no two prompts alike');
+  let threw = false;
+  try { bareCtx(FILES); } catch (e) { threw = true; }
+  ok(!threw, '094: with no QuestionBank loaded the file throws nothing');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

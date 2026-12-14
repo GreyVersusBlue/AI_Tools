@@ -6,7 +6,7 @@
 // views draw different things; every string the canvas draws is at least 16 px as shown at 1280x720 and 1920x1080; no two
 // labels overlap in the walk; the readouts, presets, the highlight; the controls by keyboard; Play and Step (a month);
 // the three predictions; the sheet in one page (preview and Chromium's PDF); a snapshot; a shared setup clamped; axe in
-// both themes; nothing stored, nothing offsite; reduced motion opens paused.
+// both themes; nothing stored, nothing offsite; reduced motion opens paused; the gravity table (WS20).
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 9023;
@@ -251,6 +251,55 @@ try {
   eq(await sp.evaluate(() => Object.keys(localStorage)), [], 'sharing stores nothing');
   eq(sp.__errs, [], 'no page or console errors on the shared page');
   await sp.close();
+
+  /* ── WS20: the gravity table (weight, a scale's reading, a 0.5 m jump on each world) ── */
+  const gRow = name => page.evaluate(n => { const r = [...document.querySelectorAll('#gravBody tr')].find(t => t.firstChild.textContent.replace(' (highlighted)', '') === n); return r ? [...r.children].map(c => c.textContent) : null; }, name);
+  eq((await page.evaluate(() => [...document.querySelectorAll('#gravBody tr')].map(r => r.firstChild.textContent.replace(' (highlighted)', '')))), ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Moon'], 'gravity: eight planets and the Moon');
+  eq(await page.inputValue('#gravMass'), '50', 'gravity: the mass opens at a round 50 kg');
+  eq(await gRow('Earth'), ['Earth (highlighted)', '9.81', '490.5', '50.0', '0.50'], 'gravity: Earth row at 50 kg (and marked as highlighted)');
+  eq(await gRow('Jupiter'), ['Jupiter', '24.79', '1239.5', '126.4', '0.20'], 'gravity: Jupiter at 50 kg');
+  await page.fill('#gravMass', '60');
+  eq(await gRow('Jupiter'), ['Jupiter', '24.79', '1487.4', '151.6', '0.20'], 'gravity: changing the mass to 60 kg changes Jupiter\'s row');
+  eq(await gRow('Moon'), ['Moon', '1.62', '97.2', '9.9', '3.03'], 'gravity: the Moon at 60 kg: 97.2 N, a scale shows 9.9 kg, the jump is 3.03 m');
+  await page.selectOption('#highlight', 'mars');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#gravBody tr.is-hi')].map(r => r.firstChild.textContent)), ['Mars (highlighted)'], 'gravity: the highlighted planet\'s row is marked, and only it');
+  await page.selectOption('#highlight', 'earth');
+  await page.fill('#gravMass', '500'); await page.dispatchEvent('#gravMass', 'change');
+  eq(await page.inputValue('#gravMass'), '200', 'gravity: a mass over 200 kg is brought back to 200');
+  ok(/cloud tops/.test(await page.textContent('#gravNote')) && /mass and its radius/.test(await page.textContent('#gravNote')), 'gravity: the note names cloud tops and mass and radius');
+  await page.fill('#gravMass', '50');
+  eq(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'gvb-a11y-prefs')), [], 'gravity: the mass is stored nowhere (the theme preference the suite set earlier is the only key)');
+  ok(!(await page.evaluate(() => new URL(location.href).search.includes('mass'))), 'gravity: the mass is not in the address');
+  // the table's text stays inside its box at three screen sizes, in the fonts the machine has, and is not the projected stage
+  for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [360, 740]]) {
+    const gp = await prepPage(browser, BASE, { width: w, height: h });
+    await gp.goto(URL_PAGE);
+    await settle(gp, 200);
+    const m = await gp.evaluate(() => {
+      const wrap = document.getElementById('gravWrap').getBoundingClientRect();
+      const cells = [...document.querySelectorAll('#gravTable th, #gravTable td, #gravNote, #gravHead')];
+      const out = cells.filter(c => { const r = c.getBoundingClientRect(); return r.right > wrap.right + 1 || r.left < wrap.left - 1 || c.scrollWidth > c.clientWidth + 1; }).map(c => c.textContent.slice(0, 20));
+      const sizes = [...new Set(cells.map(c => parseFloat(getComputedStyle(c).fontSize)))];
+      return { out, minFont: Math.min(...sizes), sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, outsideStage: !document.getElementById('stage').contains(document.getElementById('gravWrap')) };
+    });
+    ok(m.out.length === 0, `gravity at ${w}x${h}: every cell and the note stay inside the table's box (${m.out.join(', ')})`);
+    ok(m.sideways <= 0, `gravity at ${w}x${h}: the page does not scroll sideways (${m.sideways})`);
+    ok(m.minFont >= 16 && m.outsideStage, `gravity at ${w}x${h}: text is at least 16 px (${m.minFont}) and sits outside the projected stage`);
+    await gp.close();
+  }
+  // print: off by default, one more table on the walk sheet when ticked
+  await page.check('#gravPrint');
+  await page.click('#preview');
+  await settle(page, 400);
+  ok(/Weight and jumping for a mass of 50 kg/.test(await page.evaluate(() => document.getElementById('printArea').textContent)) && /1239\.5/.test(await page.evaluate(() => document.getElementById('printArea').textContent)), 'gravity: ticking the box puts the weight table on the walk sheet');
+  await page.keyboard.press('Escape');
+  await settle(page, 200);
+  await page.uncheck('#gravPrint');
+  await page.click('#preview');
+  await settle(page, 400);
+  ok(!/Weight and jumping/.test(await page.evaluate(() => document.getElementById('printArea').textContent)), 'gravity: unticked, the walk sheet has no weight table');
+  await page.keyboard.press('Escape');
+  await settle(page, 200);
 
   /* ── reduced motion: opens paused even with ?autoplay=1 ── */
   const rp = await prepPage(browser, BASE, { width: 1280, height: 720 });

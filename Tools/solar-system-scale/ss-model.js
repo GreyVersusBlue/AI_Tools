@@ -18,6 +18,10 @@
      Orbital period (sidereal), Earth years: Mercury 0.2408 (87.97 d), Venus 0.6152 (224.70 d),
        Earth 1.0000, Mars 1.8808 (686.98 d), Jupiter 11.862, Saturn 29.457, Uranus 84.02,
        Neptune 164.8.
+     Surface gravity, m/s^2 (NASA Planetary Fact Sheet; the gas giants' is at the 1 bar cloud tops):
+       Mercury 3.70, Venus 8.87, Earth 9.81 (standard 9.80665), Mars 3.71, Jupiter 24.79,
+       Saturn 10.44, Uranus 8.87, Neptune 11.15, Moon 1.62. Weight is m g (newtons); a bathroom
+       scale set on Earth reads m g / 9.81 kg; the same push-off lifts h0 * 9.81 / g.
      1 AU = 149,597,871 km (the IAU's 2012 value: 149,597,870.7 km). A year here is the Julian
        year, 31,557,600 s.
 
@@ -51,15 +55,19 @@
   var ZOOM_AU = 2;
 
   var PLANETS = [
-    { id: 'mercury', name: 'Mercury', a: 0.387, d: 4879, P: 0.2408, start: 25 },
-    { id: 'venus', name: 'Venus', a: 0.723, d: 12104, P: 0.6152, start: 290 },
-    { id: 'earth', name: 'Earth', a: 1.000, d: 12742, P: 1.0000, start: 150 },
-    { id: 'mars', name: 'Mars', a: 1.524, d: 6779, P: 1.8808, start: 60 },
-    { id: 'jupiter', name: 'Jupiter', a: 5.203, d: 139820, P: 11.862, start: 205 },
-    { id: 'saturn', name: 'Saturn', a: 9.537, d: 116460, P: 29.457, start: 330 },
-    { id: 'uranus', name: 'Uranus', a: 19.19, d: 50724, P: 84.02, start: 100 },
-    { id: 'neptune', name: 'Neptune', a: 30.07, d: 49244, P: 164.8, start: 240 }
+    { id: 'mercury', name: 'Mercury', a: 0.387, d: 4879, P: 0.2408, start: 25, g: 3.7 },
+    { id: 'venus', name: 'Venus', a: 0.723, d: 12104, P: 0.6152, start: 290, g: 8.87 },
+    { id: 'earth', name: 'Earth', a: 1.000, d: 12742, P: 1.0000, start: 150, g: 9.81 },
+    { id: 'mars', name: 'Mars', a: 1.524, d: 6779, P: 1.8808, start: 60, g: 3.71 },
+    { id: 'jupiter', name: 'Jupiter', a: 5.203, d: 139820, P: 11.862, start: 205, g: 24.79 },
+    { id: 'saturn', name: 'Saturn', a: 9.537, d: 116460, P: 29.457, start: 330, g: 10.44 },
+    { id: 'uranus', name: 'Uranus', a: 19.19, d: 50724, P: 84.02, start: 100, g: 8.87 },
+    { id: 'neptune', name: 'Neptune', a: 30.07, d: 49244, P: 164.8, start: 240, g: 11.15 }
   ];
+  /* surface gravity, m/s^2 (NASA Planetary Fact Sheet; Earth's is the 9.81 the jump formula divides by).
+     Jupiter, Saturn, Uranus and Neptune have no surface: theirs is at the cloud tops (1 bar). */
+  var EARTH_G = 9.81;
+  var MOON_G = 1.62;
   var IDS = PLANETS.map(function (p) { return p.id; });
 
   /* the Sun's stand-ins, in cm across: a men's basketball is 75 cm round (23.9 cm across), a
@@ -79,6 +87,11 @@
     return null;
   }
   function need(id) { var p = planet(id); if (!p) throw new Error('no planet ' + id); return p; }
+
+  /* ── weight and jumping ── */
+  function weight(kg, g) { return kg * g; }                              // newtons
+  function scaleKg(kg, g) { return kg * g / EARTH_G; }                   // what a bathroom scale (set on Earth) would read
+  function jump(h0, g) { return h0 * EARTH_G / g; }                      // same push-off as an h0 jump on Earth
 
   /* ── the scale model ── */
   function cmPerKm(S) { return S / SUN_KM; }
@@ -164,6 +177,7 @@
 
   global.ScaleModel = {
     AU_KM: AU_KM, SUN_KM: SUN_KM, MOON_KM: MOON_KM, MOON_DIST_KM: MOON_DIST_KM, YEAR_S: YEAR_S,
+    EARTH_G: EARTH_G, MOON_G: MOON_G, weight: weight, scaleKg: scaleKg, jump: jump,
     COMPRESS_PX: COMPRESS_PX, NEPTUNE_AU: NEPTUNE_AU, PX_PER_AU: PX_PER_AU, PX_PER_AU_ZOOM: PX_PER_AU_ZOOM, ZOOM_AU: ZOOM_AU,
     WALK_PX_PER_AU: WALK_PX_PER_AU, TRUE_SUN_RADIUS: TRUE_SUN_RADIUS,
     PLANETS: PLANETS, IDS: IDS, SUNS: SUNS, RANGES: RANGES, RATES: RATES, STEP_YEARS: STEP_YEARS,

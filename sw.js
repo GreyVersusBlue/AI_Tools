@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v874';
+const CACHE_VERSION = 'v881';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -202,6 +202,7 @@ const SHELL_URLS = [
   "_shared/grouping.js",
   "_shared/geo-project.js",
   "_shared/question-bank.js",
+  "_shared/contact-log.js",
   "_shared/countdown.js",
   "_shared/qr-draw.js",
   "_shared/qr-scan.js",
@@ -463,6 +464,7 @@ const PRECACHE_URLS = [
   "Tools/069-pe-warmup-circuit-generator.html",
   "Tools/097-class-jobs-chart.html",
   "Tools/class-jobs-chart/cjc-core.js",
+  "Tools/class-jobs-chart/cjc-packs.js",
   "Tools/091-student-data-anonymizer.html",
   "Tools/student-anonymizer/sda-core.js",
   "Tools/student-anonymizer/sda-io.js",
@@ -716,6 +718,7 @@ const PRECACHE_URLS = [
   "_shared/conjugate-it.js",
   "_shared/conjugate-la.js",
   "_shared/question-bank.js",
+  "_shared/contact-log.js",
   "_shared/countdown.js",
   "_shared/qr-draw.js",
   "_shared/qr-scan.js",
