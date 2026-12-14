@@ -351,7 +351,8 @@
         if (!r.ok) { bits.push(r.error); bad = true; }
         else bits.push('Logged ' + r.added + (r.added === 1 ? ' contact' : ' contacts') + ' in the Parent Contact Log (' + lastSent.reason + ', ' + els.logMethod.value + ').');
       }
-      if (plan.already) bits.push(plan.already + (plan.already === 1 ? ' was' : ' were') + ' already logged today for this letter.');
+      if (plan.already) bits.push('Already logged today for this letter, so not added again: ' + plan.alreadyNames.join(', ') + '.');
+      if (plan.repeated.length) bits.push('Listed more than once, so logged once: ' + plan.repeated.join(', ') + '.');
       if (plan.notOnRoster.length) {
         bits.push('Not on its roster, so not logged: ' + plan.notOnRoster.join(', ') + '. Add ' + (plan.notOnRoster.length === 1 ? 'the name' : 'those names') + ' there first.');
         if (!plan.add.length) bad = true;
@@ -503,9 +504,9 @@
     return n ? [n] : [''];
   }
 
-  function copyText(text, ok) {
+  function copyText(text, ok, after) {
     var p = (navigator.clipboard && navigator.clipboard.writeText) ? navigator.clipboard.writeText(text) : Promise.reject();
-    p.then(ok, function () { window.prompt('Copy this text:', text); });
+    p.then(ok, function () { window.prompt('Copy this text:', text); if (after) after(); });
   }
 
   els.copyBtn.addEventListener('click', function () {
@@ -514,7 +515,7 @@
     copyText('Subject: ' + subj + '\n\n' + body, function () {
       setNote('Copied.', false);
       offerLog('one', 'Email', studentNames());
-    });
+    }, function () { offerLog('one', 'Email', studentNames()); });
   });
 
   els.emailBtn.addEventListener('click', function () {

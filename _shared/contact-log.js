@@ -26,9 +26,32 @@
   var ISO = /^\d{4}-\d{2}-\d{2}$/;
 
   function str(v, max) { v = v == null ? '' : String(v); return v.length > max ? v.slice(0, max) : v; }
-  function normName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
-  /* a name as it goes into an id: lowercase letters and digits, one dash between runs */
-  function normKey(s) { return normName(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  function normName(s) { return String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  /* A short stable hash (cyrb53, base 36) for a name the readable part of the key cannot tell apart. */
+  function hashName(s) {
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  /* A name as it goes into an id. Letters and digits of every script are kept (accents
+     are not folded: José and Jose are two spellings on a roster, so two keys), one dash
+     between runs. A name made only of letters, digits and single spaces keeps the plain
+     slug, which for a Latin name without accents is exactly the id earlier versions wrote,
+     so an entry already in the log still dedupes. Any other name (a hyphen, an apostrophe,
+     a symbol: "Ann-Marie" and "Ann Marie" would share a slug) gets `~<hash of the whole
+     normalized name>` after the slug, so two roster spellings never share an id and a key
+     is never empty. */
+  function normKey(s) {
+    var n = normName(s);
+    var slug = n.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+    if (slug && /^[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(n)) return slug;
+    return (slug ? slug + '~' : '~') + hashName(n);
+  }
 
   function readList(storage, key) {
     try {
@@ -40,7 +63,10 @@
   function readEntries(storage) { return readList(storage, ENTRIES_KEY); }
 
   /* items = [{ key, name, date, method, reason, outcome, initials }], opts = { prefix }
-     -> { add: [entry], notOnRoster: [name], already: n, noRoster: bool } */
+     -> { add: [entry], notOnRoster: [name], already: n, alreadyNames: [name],
+          repeated: [name], noRoster: bool }
+     alreadyNames are the students whose id is already in the log, repeated the names
+     that came twice in one batch (the second is dropped); both are named so a page can say who. */
   function plan(entries, roster, items, opts) {
     var prefix = (opts && opts.prefix) || 'cl';
     var byNorm = {};
@@ -48,15 +74,15 @@
     var have = {};
     (entries || []).forEach(function (e) { if (e && e.id) have[e.id] = true; });
     var seen = {};
-    var res = { add: [], notOnRoster: [], already: 0, noRoster: !(roster && roster.length) };
+    var res = { add: [], notOnRoster: [], already: 0, alreadyNames: [], repeated: [], noRoster: !(roster && roster.length) };
     (items || []).forEach(function (it) {
       if (!it || !ISO.test(String(it.date || ''))) return;
       var theirs = byNorm[normName(it.name)];
       if (!theirs) { if (res.notOnRoster.indexOf(it.name) === -1) res.notOnRoster.push(it.name); return; }
       var id = prefix + '-' + it.date + '-' + (it.key || normKey(it.name));
-      if (seen[id]) return;
+      if (seen[id]) { if (res.repeated.indexOf(theirs) === -1) res.repeated.push(theirs); return; }
       seen[id] = true;
-      if (have[id]) { res.already++; return; }
+      if (have[id]) { res.already++; res.alreadyNames.push(theirs); return; }
       res.add.push({
         id: id, student: theirs, date: it.date,
         method: METHODS.indexOf(it.method) !== -1 ? it.method : 'Other',

@@ -13730,6 +13730,8 @@ No Quick Wins remain open.
   backlog explicitly covers both historical figures and countries) — a
   small built-in flag-image picker for common countries would remove the
   need to hunt down and upload a flag image by hand.
+- ~~**Four more sample decks (wishlist WH25)**~~ **Shipped** (AI-343, v882): US presidents, Supreme Court cases, explorers and
+  Industrial Revolution inventors, eight cards each, to the H08 rules; the menu lists 12. Facts and their check are in HISTORY.md.
 
 #### Moonshot / North Star
 
@@ -14817,7 +14819,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   APA titles are kept as typed, with no sentence-case converter, because lowering a title would lower names; the form's
   hint says to type them in sentence case (decided in AI-295, HISTORY "APA titles: decided, not converted"; adding
   a converter to `formatAPA` is Devon's call).
-- Wishlist WE20 (AI-348, v881): "Use as evidence in CER Builder" — a box on each entry (up to three; MLA and APA only, Chicago has no in-text form) and one button that opens 111 with each citation's in-text form as an evidence `source`. 082 loads `tool-registry.js` and `handoffs.js`; `check:inline-sinks` count unchanged (6). The second entry (to WE03's Essay Planner) waits for WE03.
+- Wishlist WE20 (AI-348, v883): "Use as evidence in CER Builder" — a box on each entry (up to three; MLA and APA only, Chicago has no in-text form) and one button that opens 111 with each citation's in-text form as an evidence `source`. 082 loads `tool-registry.js` and `handoffs.js`; `check:inline-sinks` count unchanged (6). The second entry (to WE03's Essay Planner) waits for WE03.
 
 ### 083 — Propaganda & Persuasion Analysis Worksheet Generator
 
@@ -15028,7 +15030,7 @@ list G28, v673): see HISTORY.*
 *`Tools/111-cer-argument-builder.html`.*
 
 - Wishlist WE13 (not built): the "current class text" setting would prefill 111's question.
-- Wishlist WE20 (111 path built, AI-348, v881): 082 sends up to three ticked citations' in-text forms to 111's evidence `source` fields (`_shared/handoffs.js`, entry `citation-generator` -> `cer-paragraph-builder`). Left: the second entry, to the Essay Planner, waits for WE03.
+- Wishlist WE20 (111 path built, AI-348, v883): 082 sends up to three ticked citations' in-text forms to 111's evidence `source` fields (`_shared/handoffs.js`, entry `citation-generator` -> `cer-paragraph-builder`). Left: the second entry, to the Essay Planner, waits for WE03.
 
 
 ### 112 — Poetry Toolkit
