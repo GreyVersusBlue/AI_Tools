@@ -13964,12 +13964,11 @@ an instructor physically present.
 
 #### Major Features
 
-- **Reminders / follow-up flag.** Mark a contact "needs follow-up by [date]"
-  and surface a small "N follow-ups due" banner — the log becomes a to-do
-  list, not just a record.
+- ~~**Reminders / follow-up flag.**~~ Shipped (WG09, AI-355, v888): "Follow up by" on the form, a "N follow-ups due" banner with Show them, a Done button per row.
 - **Multiple sections/classes**, the way Behavior & Points Tracker and SSR
-  Log Tracker support named sections — right now there's exactly one roster
-  and one log, which won't scale past a single class list.
+  Log Tracker support named sections. A Class filter (by saved Name Picker roster) is done (WG09, v888);
+  true sections, with a roster and log of their own per class, are still open.
+- **Guardian name and preferred contact** per student (shipped, WG09, v888: `pcl_guardians_v1`, name and method only, never a phone, email or address).
 - **Templates for the outcome field** — canned openers ("Called about missing
   homework", "Positive note home", "Behavior follow-up") a teacher can pick
   and edit instead of typing from scratch every time, cutting logging

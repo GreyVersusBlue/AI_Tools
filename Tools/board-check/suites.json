@@ -281,6 +281,8 @@
     "Tools/word-problem-warmup-generator/test/smoke-topics.mjs",
     "Tools/parent-contact-log/test/smoke-reasons.mjs",
     "Tools/parent-contact-log/test/smoke-packet.mjs",
+    "Tools/parent-contact-log/test/pcl-core.test.mjs",
+    "Tools/parent-contact-log/test/smoke-followups.mjs",
     "Tools/parent-communication-templates/test/contact-log.test.mjs",
     "Tools/parent-communication-templates/test/smoke-log-contact.mjs",
     "Tools/rubric-builder/test/smoke-peer-form.mjs",

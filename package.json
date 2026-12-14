@@ -238,6 +238,8 @@
     "test:word-problem-topics": "node Tools/word-problem-warmup-generator/test/smoke-topics.mjs",
     "test:parent-log": "node Tools/parent-contact-log/test/smoke-reasons.mjs",
     "test:parent-log-packet": "node Tools/parent-contact-log/test/smoke-packet.mjs",
+    "test:parent-log-core": "node Tools/parent-contact-log/test/pcl-core.test.mjs",
+    "test:parent-log-followups": "node Tools/parent-contact-log/test/smoke-followups.mjs",
     "test:contact-log": "node Tools/parent-communication-templates/test/contact-log.test.mjs",
     "test:parent-templates-log": "node Tools/parent-communication-templates/test/smoke-log-contact.mjs",
     "test:rubric": "node Tools/rubric-builder/test/smoke-peer-form.mjs && node Tools/rubric-builder/test/smoke-gdv-handoff.mjs && node Tools/rubric-builder/test/smoke-share.mjs && node Tools/rubric-builder/test/smoke-project.mjs",
