@@ -147,5 +147,20 @@ const allTo8 = {}; for (const l of C.LESSONS) { allTo8[l.id] = true; if (l.id ==
 ok(C.readingOpen(allTo8), 'reading room opens after punctuation');
 eq(C.wpm('one two three four', 30000), 8, 'words per minute');
 
+// ── con and dis are lower groupsigns; "it's" keeps the wordsign ───────
+eq([C.ITEMS['lw-con'].kind, C.ITEMS['lw-dis'].kind], ['lower', 'lower'], 'con and dis are lower groupsigns, not wordsigns');
+eq([C.ITEMS['lw-con'].id, C.ITEMS['lw-dis'].id], ['lw-con', 'lw-dis'], 'con and dis keep their saved ids');
+eq(C.ITEMS['lw-be'].kind, 'lowerword', 'be stays a lower wordsign');
+eq(t('consider'), '3SID]', 'consider starts with the con groupsign');
+eq(t('discover'), '4COV]', 'discover starts with the dis groupsign');
+eq(t('con'), 'CON', 'con alone is spelled: it is not a word');
+eq(t("it's"), "X'S", "it's is the it wordsign, an apostrophe and s");
+eq(t("It's"), ",X'S", "It's keeps its capital");
+eq(t("you're"), "Y'RE", "you're is y, an apostrophe and re");
+eq(t("that's"), "T'S", "that's is t's");
+eq(t("can't"), "CAN'T", "can't is spelled: no wordsign before 't");
+eq(t("it's", new Set()), "IT'S", "it's is spelled until the it wordsign is known");
+ok(C.translate("it's", null).used.has('ws-it'), "it's reports the it wordsign");
+
 console.log(`  ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
