@@ -15200,7 +15200,7 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 (AI-215, v753) added the Print tab: the worksheet with its key and the month planning calendar (`MsPick.upcoming`,
 which stores nothing): see HISTORY. E22 is built whole.*
 
-- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
+- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store). (E02 has landed: `Tools/daily-editing-warmup-generator/deg-rotation.js`; `ms-pick.js:6` still keeps its own copy of the rule, so the merge is not done.)
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 133 — Figurative Language Lab
