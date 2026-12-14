@@ -12,8 +12,11 @@
 const j = v => JSON.stringify(v);
 const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 // 119's week: this week's local Monday and Tuesday, as the page works them out
-const LW_MON = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoOf(d); })(new Date());
-const LW_TUE = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 1); return isoOf(d); })(new Date());
+// worked out from one instant, RUN_NOW, which the suite pins 119's page clock to (smoke-csv-adopters.mjs `open()`), so a run
+// that crosses local midnight cannot seed one week and open another (AI-337)
+export const RUN_NOW = new Date();
+const LW_MON = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoOf(d); })(new Date(RUN_NOW));
+const LW_TUE = (d => { d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 1); return isoOf(d); })(new Date(RUN_NOW));
 
 export const H = {
   comma: 'Okafor, Ben',
