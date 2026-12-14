@@ -317,8 +317,8 @@
         const pieces = part.split(/['’]/);
         const lower = pieces[0].toLowerCase();
         let body;
-        // UEB 10.3: an alphabetic wordsign keeps its sign before 's 'd 'll 're 've 'm ("it's" is x's, "you're" is y're); not before 't ("can't").
-        const wsApos = pieces.length === 2 && /^(s|d|ll|re|ve|m)$/i.test(pieces[1]) && WHOLE[lower] && ITEMS[WHOLE[lower].id].kind === 'wordsign' && has(WHOLE[lower].id);
+        // UEB 10.1.2 and 10.2.2: an alphabetic or strong wordsign keeps its sign before 's 'd 'll 're 've 't ("it's" is x's, "you're" is y're, "can't" is c't). Lower wordsigns (be, were, his, was) do not.
+        const wsApos = pieces.length === 2 && /^(s|d|ll|re|ve|t)$/i.test(pieces[1]) && WHOLE[lower] && ['wordsign', 'swordsign'].includes(ITEMS[WHOLE[lower].id].kind) && has(WHOLE[lower].id);
         if (/^[a-z]+$/.test(lower)) {
           const alone = pieces.length === 1 ? (parts.length > 1 ? 'touching' : touching) : false;
           if (caps === null) body = pieces[0].split('').map((c) => (c === c.toUpperCase() ? ',' : '') + c.toUpperCase()).join('');

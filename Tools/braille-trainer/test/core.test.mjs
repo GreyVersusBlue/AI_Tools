@@ -158,7 +158,10 @@ eq(t("it's"), "X'S", "it's is the it wordsign, an apostrophe and s");
 eq(t("It's"), ",X'S", "It's keeps its capital");
 eq(t("you're"), "Y'RE", "you're is y, an apostrophe and re");
 eq(t("that's"), "T'S", "that's is t's");
-eq(t("can't"), "CAN'T", "can't is spelled: no wordsign before 't");
+eq(t("can't"), "C'T", "can't is the c wordsign, an apostrophe and t (UEB 10.1.2)");
+eq(t("this's"), "?'S", "a strong wordsign also keeps its sign before 's");
+eq(t("I'm"), ",I'M", "I'm is a capital I, an apostrophe and m: no wordsign");
+eq(t("was's"), "WAS'S", "a lower wordsign is spelled before an apostrophe");
 eq(t("it's", new Set()), "IT'S", "it's is spelled until the it wordsign is known");
 ok(C.translate("it's", null).used.has('ws-it'), "it's reports the it wordsign");
 
