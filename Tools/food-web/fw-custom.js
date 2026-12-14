@@ -25,10 +25,18 @@
                                    keeps only a name the teacher typed, and with the default name it is null (the page
                                    then removes the key)
      CustomWeb.withIcons(web)      a copy with each species' drawing (the palette's, or none for an id it does not know)
-     CustomWeb.foodChoices(web, id)  the ids `id` may eat: every species but itself and anything that eats it,
-                                   directly or through others, so no choice can make a cycle. For an organism not yet
-                                   in the web, every species in it.
+     CustomWeb.DIETS               { id: [food ids] } what each organism of the palette plausibly eats (AI-326, below)
+     CustomWeb.foodChoices(web, id, opts)
+                                   the ids `id` may eat: the species in the web on its DIETS line, less itself and anything
+                                   that eats it, directly or through others, so no choice can make a cycle, plus whatever it
+                                   already eats (a food from before the diets, or ticked with "Allow any food", is kept and
+                                   shown, never dropped). With opts.any (the teacher's "Allow any food" switch), every
+                                   species but itself and what eats it, as before AI-326. For an organism not yet in the
+                                   web, the same over every species in it. An id with no DIETS line (none on the palette)
+                                   may eat anything.
      CustomWeb.apply(web, op)      { web } or { error }. `op` is one of
+                                   An 'add' or 'eats' op carries any: true when the teacher's switch is on; without it a
+                                   food off the organism's DIETS line is refused (one it already eats stays).
                                      { type: 'add', id, eats }       an organism from the palette, with its food
                                      { type: 'eats', id, eats }      what a consumer eats, replaced
                                      { type: 'eats', id, add, remove }  one food ticked or unticked, applied to the
@@ -80,6 +88,34 @@
   var BY = {};
   PALETTE.forEach(function (p) { BY[p.id] = p; });
 
+  /* THE DIETS (AI-326, MASTER-LIST ML-85): what each organism of the palette plausibly eats, among the palette, so
+     "Build my own" offers a rabbit grass and not a hawk or kelp. Producers eat nothing; plant eaters eat plants or algae;
+     meat eaters animals of a size they really take; omnivores both. Broad on purpose: a generic snail is a pond and a
+     land snail (no kelp), a generic snake one that takes mice and frogs (not adult rabbits). A teacher who wants
+     something else turns on "Allow any food". Decomposers are the bar under the web, not species, so they have no
+     line. CONTENT: checked by a second model (AI-326; it took kelp off the snail and the rabbit off the snake). */
+  var DIETS = {
+    'grass': [], 'algae': [], 'phytoplankton': [], 'oak': [], 'berry-bush': [], 'pondweed': [], 'kelp': [],
+    'zooplankton': ['phytoplankton', 'algae'],
+    'krill': ['phytoplankton', 'algae', 'zooplankton'],
+    'water-flea': ['algae', 'phytoplankton'],
+    'snail': ['algae', 'pondweed', 'grass', 'berry-bush', 'oak'],
+    'sea-urchin': ['kelp', 'algae'],
+    'caterpillar': ['oak', 'berry-bush', 'grass'],
+    'dragonfly-nymph': ['water-flea', 'zooplankton', 'tadpole', 'minnow'],
+    'tadpole': ['algae', 'pondweed', 'phytoplankton'],
+    'minnow': ['algae', 'zooplankton', 'water-flea', 'dragonfly-nymph'],
+    'frog': ['caterpillar', 'snail', 'dragonfly-nymph'],
+    'snake': ['frog', 'tadpole', 'minnow', 'mouse', 'songbird'],
+    'songbird': ['caterpillar', 'snail', 'berry-bush', 'grass', 'oak'],
+    'hawk': ['mouse', 'rabbit', 'snake', 'songbird', 'frog'],
+    'rabbit': ['grass', 'berry-bush', 'oak'],
+    'deer': ['grass', 'oak', 'berry-bush'],
+    'mouse': ['grass', 'oak', 'berry-bush', 'caterpillar'],
+    'fox': ['rabbit', 'mouse', 'songbird', 'frog', 'berry-bush']
+  };
+  function inDiet(id, food) { return !DIETS[id] || DIETS[id].indexOf(food) >= 0; }
+
   function M() {
     var m = root.WebModel;
     if (!m) throw new Error('fw-custom.js needs Tools/food-web/fw-model.js loaded first');
@@ -122,9 +158,16 @@
     }
     return seen;
   }
-  function foodChoices(web, id) {
-    var above = find(web, id) ? eatersAbove(web, id) : {};
-    return web.species.filter(function (s) { return s.id !== id && !above[s.id]; }).map(function (s) { return s.id; });
+  function foodChoices(web, id, opts) {
+    var me = find(web, id), any = !!(opts && opts.any);
+    var above = me ? eatersAbove(web, id) : {}, has = me ? me.eats : [];
+    return web.species.filter(function (s) {
+      return s.id !== id && !above[s.id] && (any || inDiet(id, s.id) || has.indexOf(s.id) >= 0);
+    }).map(function (s) { return s.id; });
+  }
+  /* the sentence for a food off the diet */
+  function offDiet(name, food) {
+    return 'The ' + name.toLowerCase() + ' does not eat ' + food.toLowerCase() + '. To give it any food, turn on Allow any food.';
   }
 
   /* a web that passes WebModel, or the sentence that says why not */
@@ -161,6 +204,8 @@
       var eats = [];
       if (p.kind === 'consumer') {
         eats = (op.eats || []).filter(function (f, i, a) { return !!find(web, f) && a.indexOf(f) === i; });
+        var odd = op.any ? [] : eats.filter(function (f) { return !inDiet(p.id, f); });
+        if (odd.length) return { error: offDiet(p.name, nameOf(web, odd[0])) };
         if (!eats.length) return { error: 'Tick at least one food for the ' + p.name.toLowerCase() + ' first: an animal must eat something.' };
       }
       web.species.push({ id: p.id, name: p.name, kind: p.kind, eats: eats });
@@ -170,12 +215,14 @@
       var s = find(web, op.id);
       if (!s) return { error: 'That species is no longer in the web (it was changed in another tab).' };
       if (s.kind !== 'consumer') return { error: 'A producer makes its own food and eats nothing.' };
-      var ok = foodChoices(web, op.id), asked = op.eats || [];
+      var ok = foodChoices(web, op.id, { any: op.any }), asked = op.eats || [];
       if (Array.isArray(op.add) || Array.isArray(op.remove)) {
         /* a tick or an untick, applied to the food the disk holds now, so a tab that missed the other tab's ticks
            for this species keeps them (merged by food, as the species are merged by id: ML-85) */
         var add = Array.isArray(op.add) ? op.add : [], rem = Array.isArray(op.remove) ? op.remove : [];
         var lost = add.filter(function (f) { return ok.indexOf(f) < 0; });
+        var odd2 = op.any ? [] : lost.filter(function (f) { return !!find(web, f) && !inDiet(s.id, f) && foodChoices(web, op.id, { any: true }).indexOf(f) >= 0; });
+        if (odd2.length) return { error: offDiet(s.name, nameOf(web, odd2[0])) };
         if (lost.length) {
           var lostName = find(web, lost[0]) ? nameOf(web, lost[0]) : BY[lost[0]] ? BY[lost[0]].name : lost[0];
           return { error: s.name + ' cannot eat ' + lostName.toLowerCase() + ' now: the web was changed in another tab, and that food is gone or would make a loop.' };
@@ -203,7 +250,7 @@
   }
 
   root.CustomWeb = {
-    KEY: KEY, PALETTE: PALETTE.map(function (p) { return Object.assign({}, p); }), GROUPS: GROUPS.map(function (g) { return Object.assign({}, g); }),
+    KEY: KEY, DIETS: JSON.parse(JSON.stringify(DIETS)), PALETTE: PALETTE.map(function (p) { return Object.assign({}, p); }), GROUPS: GROUPS.map(function (g) { return Object.assign({}, g); }),
     get MAX_LEVELS() { return maxLevels(); },
     empty: empty, fromStored: fromStored, toStored: toStored, withIcons: withIcons, foodChoices: foodChoices, apply: apply
   };

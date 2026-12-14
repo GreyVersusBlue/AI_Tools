@@ -58,7 +58,9 @@ const FRAME_TOOLS = coreCtx.window.ClassScreenCore.FRAME_TOOLS.map((t) => ({ id:
   const sw = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8');
   const block = (name, open, close) => { const a = sw.indexOf(name); return sw.slice(a, sw.indexOf(close, a)); };
   const precached = new Set(JSON.parse(block('const PRECACHE_URLS = [', '[', '\n];').replace(/^[^[]*/, '').replace(/\/\/.*$/gm, '').replace(/,\s*$/, '') + ']'));
-  const onceText = block('const OPEN_ONCE = {', '{', '\n};');
+  // A page is open-once when it is a member of an OPEN_ONCE list (a file fetched on its first open),
+  // not when it is only a map key: 115 has an entry for its map data but is itself precached (WH24).
+  const onceText = block('const OPEN_ONCE = {', '{', '\n};').replace(/"[^"\n]+"\s*:\s*\[/g, '[');
   ok(FRAME_TOOLS.length >= 6, `the list has its tools (${FRAME_TOOLS.length})`);
   eq(FRAME_TOOLS.map((t) => t.id), [...new Set(FRAME_TOOLS.map((t) => t.id))].sort(), 'ids are unique and in order');
   eq(FRAME_TOOLS.filter((t) => ['004', '007', '010'].includes(t.id)).map((t) => t.id), [], 'not 004, 007 or 010, which are Class Screen widgets already');
@@ -100,6 +102,14 @@ eq(await n1.locator('button[data-tool]').allTextContents(), FRAME_TOOLS.map((t) 
   await last.scrollIntoViewIfNeeded();
   const lb = await last.boundingBox();
   ok(lb && lb.y + lb.height <= bodyBox.y + bodyBox.height + 1, 'the whole list can be reached inside a new widget (it scrolls when it does not fit)');
+}
+{
+  // every title in the chooser stays inside its button and inside the widget body (WF04: 55 buttons now)
+  const over = await n1.evaluate((n) => {
+    const body = n.querySelector('.w-body').getBoundingClientRect();
+    return [...n.querySelectorAll('button[data-tool]')].filter((b) => { const r = b.getBoundingClientRect(); return b.scrollWidth > b.clientWidth + 1 || r.left < body.left - 1 || r.right > body.right + 1; }).map((b) => b.dataset.tool);
+  });
+  eq(over, [], 'no tool title spills out of its button or past the widget');
 }
 eq(await n1.locator('input, textarea').count(), 0, 'there is no field to type an address into');
 await n1.locator('button[data-tool="024"]').click();
@@ -264,13 +274,22 @@ const CLICK = {
     await fr.locator('#manualUseBtn').click({ timeout: 5000 });
   }, '098': '#tabSheet', '099': '#revealBtn', '100': '#tab-change',
   '101': '#tab-gcf', '102': '#step', '103': '#make20', '104': '#ask', '105': 'button:has-text("Load a sample character")',
-  '107': '#addItemBtn', '110': '#challengeBtn'
+  '107': '#addItemBtn', '110': '#challengeBtn',
+  '106': '#answer', '114': '#step', '126': '#drop', '127': '#step', '128': '#step',
+  '139': '#step', '140': '#step', '141': '#tabPyr', '142': '#step', '143': 'button:has-text("Common isotope")',
+  '144': '#step', '145': '#nextCard', '146': '#step', '147': '#next', '148': '#ask', '149': '#play',
+  '111': 'button:has-text("Load a sample paragraph")', '112': 'button:has-text("Load a sample poem")', '113': '#makeBtn',
+  '118': '#revealBtn', '120': '#exampleBtn', '121': 'button:has-text("Run 10")', '122': '#exampleBtn', '125': '#revealBtn',
+  '129': '#sampleBtn', '130': '#revealBtn', '131': '#revealBtn', '132': '#tab-browse', '133': '#revealBtn',
+  '135': '#revealBtn', '136': '#tab-pov', '137': '#newBtn', '138': '#exampleBtn',
+  '092': '#previewTeacherBtn', '096': 'label:has(#viewBlank)', '115': '#clearMap'
 };
 eq(FRAME_TOOLS.filter((t) => !CLICK[t.id]).map((t) => t.id), [], 'every row has a click to try');
 {
   const lp = await prepPage(browser, BASE, { width: 1920, height: 1080 });
   await lp.goto(URL_PAGE);
   for (const t of FRAME_TOOLS) {
+    if (process.env.FRAME_ONLY && !process.env.FRAME_ONLY.split(',').includes(t.id)) continue;   // a quick run of a few rows
     const pageTitle = (fs.readFileSync(path.join(SITE, 'Tools', t.file), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1]
       .replace(/&amp;/g, '&').replace(/&ldquo;|&rdquo;/g, '"').replace(/&quot;/g, '"').trim();
     await lp.evaluate(() => localStorage.clear());

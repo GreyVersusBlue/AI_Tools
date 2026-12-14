@@ -27,13 +27,17 @@
 // Screenshot: the home page at 1920 x 1080 with "jeopardy" typed in the filter, for the AI-92 record.
 // G03 part 2 (AI-186), "By subject" / "I need to…" (gvb-home-view):
 // 16. The page opens on By subject (the list shown, the task cards hidden), with no stored view.
-// 17. I need to… shows the seven task cards and hides the tag bar, the table head and the list; the
+// 17. I need to… shows the eight task cards and hides the tag bar, the table head and the list; the
 //     choice is stored as 'tasks' and survives a reload; By subject brings the list back.
 // 18. Every task link's href and name are its row's (read from index-rows.json), 4-6 links a card.
 // 19. Typing in #filter shows the filtered subject list; clearing it brings the cards back. A tag
 //     picked in the subject view is cleared by I need to….
 // 20. The buttons work from the keyboard; axe finds nothing on the task view in either theme, and
 //     no heading-order, link-name or button-name finding at any impact.
+// WF01 (2026-12-13): the categories hold the registry's tools.
+// 21. The page's category counts are Science 27, English / Language Arts 22, Social Studies 20, Scheduling 10, Assessment 7;
+//     139 and 145 are in their registry's blocks, and 090 is under scheduling-subs.
+// 22. At 360 px the page does not scroll sideways (scrollWidth <= clientWidth); under DejaVu in CI too.
 // Screenshots (AI-186): the task view, light and dark, at 1920 x 1080, 1280 x 720 and 375 x 812.
 import { serve, launch, prepPage, settle, a11yScan } from '../harness.mjs';
 import fs from 'node:fs';
@@ -280,12 +284,12 @@ try {
     // 17
     await vp.click('#viewTasks'); await settle(vp, 200);
     s = await state();
-    check(s.tasks && s.cards === 7 && !s.rows && !s.head && !s.listbar && s.tasksPressed === 'true' && s.subjectPressed === 'false',
-      `I need to… shows seven cards and hides the tag bar, table head and list (got ${JSON.stringify(s)})`);
+    check(s.tasks && s.cards === 8 && !s.rows && !s.head && !s.listbar && s.tasksPressed === 'true' && s.subjectPressed === 'false',
+      `I need to… shows eight cards and hides the tag bar, table head and list (got ${JSON.stringify(s)})`);
     check(s.stored === '"tasks"', `the choice is stored (got ${s.stored})`);
     await go();
     s = await state();
-    check(s.tasks && s.cards === 7 && !s.rows, `a reload keeps the task view (got ${JSON.stringify(s)})`);
+    check(s.tasks && s.cards === 8 && !s.rows, `a reload keeps the task view (got ${JSON.stringify(s)})`);
     // 18
     const links = await vp.evaluate(() => [...document.querySelectorAll('#tasks article')].map(a => ({
       id: a.getAttribute('data-task'),
@@ -328,7 +332,7 @@ try {
     check(s.stored === '"tasks"', `typing does not change the stored view (got ${s.stored})`);
     await vp.fill('#filter', ''); await settle(vp, 250);
     s = await state();
-    check(s.tasks && s.cards === 7 && !s.rows, `clearing the filter brings the cards back (got ${JSON.stringify(s)})`);
+    check(s.tasks && s.cards === 8 && !s.rows, `clearing the filter brings the cards back (got ${JSON.stringify(s)})`);
     await vp.click('#viewSubject'); await settle(vp, 200);
     s = await state();
     check(!s.tasks && s.rows && s.head && s.listbar && s.stored === '"subject"', `By subject brings the list back and is stored (got ${JSON.stringify(s)})`);
@@ -346,12 +350,12 @@ try {
     await vp.click('#viewTasks'); await settle(vp, 200);
     s = await state();
     const after = await vp.evaluate(() => [...document.querySelectorAll('#tagChips .tagchip[aria-pressed="true"]')].length);
-    check(tagged > 0 && s.tasks && s.cards === 7 && after === 0, `I need to… with a tag picked clears the tag and shows the cards (${tagged} rows tagged; got ${JSON.stringify(s)}, ${after} chips on)`);
+    check(tagged > 0 && s.tasks && s.cards === 8 && after === 0, `I need to… with a tag picked clears the tag and shows the cards (${tagged} rows tagged; got ${JSON.stringify(s)}, ${after} chips on)`);
     // 20
     await vp.click('#viewSubject'); await settle(vp, 150);
     await vp.focus('#viewTasks'); await vp.keyboard.press('Enter'); await settle(vp, 200);
     s = await state();
-    check(s.tasks && s.cards === 7, 'Enter on I need to… switches the view');
+    check(s.tasks && s.cards === 8, 'Enter on I need to… switches the view');
     await vp.keyboard.press('Shift+Tab'); await vp.keyboard.press('Space'); await settle(vp, 200);
     s = await state();
     check(!s.tasks && s.rows, 'Shift+Tab then Space on By subject switches back');
@@ -414,6 +418,25 @@ try {
       console.log('ok   screenshot written to ' + file);
       await sp.context().close();
     }
+  }
+  // WF01
+  {
+    const cp = await prepPage(browser, base, { width: 1280, height: 720 });
+    await cp.goto(`${base}/index.html`);
+    await settle(cp, 300);
+    const cc = await cp.evaluate(() => Object.fromEntries([...document.querySelectorAll('details.cat[data-cat]')].map(d => [d.dataset.cat, [+d.querySelector('.cat-count').textContent.match(/\d+/)[0], [...d.querySelectorAll('a.row')].map(a => a.dataset.tool)]])));
+    const n = k => cc[k] && cc[k][0];
+    check(n('science') === 27 && n('ela') === 22 && n('social-studies') === 20 && n('scheduling-subs') === 10 && n('assessment-grading') === 7, 'category counts are 27 / 22 / 20 / 10 / 7: ' + ['science', 'ela', 'social-studies', 'scheduling-subs', 'assessment-grading'].map(n).join(' / '));
+    check(cc.science[1].includes('states-of-matter') && cc['social-studies'][1].includes('supply-and-demand') && cc['scheduling-subs'][1].includes('packet-builder') && !cc.ela[1].includes('states-of-matter'), '139, 145 and 090 are in their registry blocks');
+    await cp.context().close();
+    const np = await prepPage(browser, base, { width: 360, height: 800 });
+    await np.goto(`${base}/index.html`);
+    await settle(np, 1800); // the stamp lands at 1150 ms + .32 s from scale 1.8; measure after it has
+    await np.evaluate(() => document.querySelectorAll('details.cat').forEach(d => { d.open = true; }));
+    await settle(np, 200);
+    const w = await np.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    check(w[0] <= w[1], `360 px: the home page does not scroll sideways (${w[0]} <= ${w[1]})`);
+    await np.context().close();
   }
 } finally {
   await browser.close();

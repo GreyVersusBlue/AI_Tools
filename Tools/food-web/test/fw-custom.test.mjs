@@ -104,26 +104,26 @@ function check(ctx) {
   ok(M.validate(w) !== null, 'every built web passes WebModel.validate');
 
   /* ── food never makes a loop ── */
-  eq(plain(C.foodChoices(w, 'caterpillar')), ['grass', 'oak', 'rabbit'], 'the caterpillar is offered anything but itself, the mouse and the fox (which eat it, directly or through the mouse)');
-  eq(plain(C.foodChoices(w, 'fox')), ['grass', 'oak', 'rabbit', 'caterpillar', 'mouse'], 'the fox, at the top, is offered everything else');
-  eq(plain(C.foodChoices(w, 'hawk')), ids(w), 'an organism not yet in the web is offered every species');
+  eq(plain(C.foodChoices(w, 'caterpillar', { any: true })), ['grass', 'oak', 'rabbit'], 'with Allow any food, the caterpillar is offered anything but itself, the mouse and the fox (which eat it, directly or through the mouse)');
+  eq(plain(C.foodChoices(w, 'fox', { any: true })), ['grass', 'oak', 'rabbit', 'caterpillar', 'mouse'], 'the fox, at the top, is offered everything else');
+  eq(plain(C.foodChoices(w, 'hawk', { any: true })), ids(w), 'an organism not yet in the web is offered every species');
   const cyc = C.apply(w, { type: 'eats', id: 'caterpillar', eats: ['fox'] });
   ok(/must eat something/.test(cyc.error), 'food that would make a loop is never kept: the caterpillar cannot eat the fox');
   const mixed = W(C.apply(w, { type: 'eats', id: 'caterpillar', eats: ['oak', 'mouse', 'grass'] }));
   eq(sp(mixed, 'caterpillar').eats, ['oak', 'grass'], 'a loop-making food in a list is dropped and the rest kept');
   ok(/producer/.test(C.apply(w, { type: 'eats', id: 'oak', eats: ['grass'] }).error), 'a producer is given no food');
   ok(/must eat something/.test(C.apply(w, { type: 'eats', id: 'fox', eats: [] }).error), 'an animal cannot be left with no food');
-  const fox2 = W(C.apply(w, { type: 'eats', id: 'fox', eats: ['rabbit', 'mouse', 'caterpillar'] }));
+  const fox2 = W(C.apply(w, { type: 'eats', id: 'fox', eats: ['rabbit', 'mouse', 'caterpillar'], any: true }));
   eq(sp(fox2, 'fox').eats, ['rabbit', 'mouse', 'caterpillar'], 'what an animal eats is replaced, in the order ticked');
 
   /* ── at most 5 levels ── */
   let tall = C.empty();
   [['grass'], ['caterpillar', ['grass']], ['songbird', ['caterpillar']], ['snake', ['songbird']], ['hawk', ['snake']]].forEach(([id, eats]) => { tall = W(C.apply(tall, { type: 'add', id, eats })); });
   eq(Math.max(...Object.values(M.levels(tall))), 5, 'a chain of five is allowed');
-  ok(/more than 5 levels/.test(C.apply(tall, { type: 'add', id: 'fox', eats: ['hawk'] }).error), 'a sixth level is refused, with the reason');
+  ok(/more than 5 levels/.test(C.apply(tall, { type: 'add', id: 'fox', eats: ['hawk'], any: true }).error), 'a sixth level is refused, with the reason');
   tall = W(C.apply(tall, { type: 'add', id: 'mouse', eats: ['grass'] }));
-  ok(/more than 5 levels/.test(C.apply(tall, { type: 'eats', id: 'mouse', eats: ['hawk'] }).error), 'and so is food that would lift a species above level 5');
-  ok(/more than 5 levels/.test(C.apply(tall, { type: 'eats', id: 'caterpillar', eats: ['mouse'] }).error), 'or lift the species that eat it above level 5');
+  ok(/more than 5 levels/.test(C.apply(tall, { type: 'eats', id: 'mouse', eats: ['hawk'], any: true }).error), 'and so is food that would lift a species above level 5');
+  ok(/more than 5 levels/.test(C.apply(tall, { type: 'eats', id: 'caterpillar', eats: ['mouse'], any: true }).error), 'or lift the species that eat it above level 5');
   eq(M.problems({ name: 'T', species: [...tall.species, { id: 'fox', name: 'Fox', kind: 'consumer', eats: ['hawk'] }] }).some(p => /levels/.test(p)), true, 'WebModel itself refuses a web 6 levels tall (a link)');
 
   /* ── deleting ── */
@@ -154,13 +154,79 @@ function check(ctx) {
   const ic = C.withIcons({ name: 'L', species: [{ id: 'kelp', name: 'Kelp', kind: 'producer', eats: [] }, { id: 'thing', name: 'Thing', kind: 'producer', eats: [] }] });
   eq(ic.species.map(s => s.icon), ['kelp', null], 'a link\'s species gets the palette\'s drawing, or none for an id the palette does not know');
 
+  /* ── plausible diets (AI-326): the checklist offers what an animal really eats; Allow any food offers the rest ── */
+  {
+    const D = plain(C.DIETS);
+    /* AI-332: THE DIET TABLE AS SHIPPED, pinned entry by entry (the order of a list does not matter). A changed entry
+       fails here by name: a rabbit that may eat a hawk, a deer a frog, passed every suite before this. Change a diet on
+       purpose by changing this table with it, and have the entry checked (CONTENT, fw-custom.js). */
+    const PINNED = {
+      'grass': [], 'algae': [], 'phytoplankton': [], 'oak': [], 'berry-bush': [], 'pondweed': [], 'kelp': [],
+      'zooplankton': ['phytoplankton', 'algae'],
+      'krill': ['phytoplankton', 'algae', 'zooplankton'],
+      'water-flea': ['algae', 'phytoplankton'],
+      'snail': ['algae', 'pondweed', 'grass', 'berry-bush', 'oak'],
+      'sea-urchin': ['kelp', 'algae'],
+      'caterpillar': ['oak', 'berry-bush', 'grass'],
+      'dragonfly-nymph': ['water-flea', 'zooplankton', 'tadpole', 'minnow'],
+      'tadpole': ['algae', 'pondweed', 'phytoplankton'],
+      'minnow': ['algae', 'zooplankton', 'water-flea', 'dragonfly-nymph'],
+      'frog': ['caterpillar', 'snail', 'dragonfly-nymph'],
+      'snake': ['frog', 'tadpole', 'minnow', 'mouse', 'songbird'],
+      'songbird': ['caterpillar', 'snail', 'berry-bush', 'grass', 'oak'],
+      'hawk': ['mouse', 'rabbit', 'snake', 'songbird', 'frog'],
+      'rabbit': ['grass', 'berry-bush', 'oak'],
+      'deer': ['grass', 'oak', 'berry-bush'],
+      'mouse': ['grass', 'oak', 'berry-bush', 'caterpillar'],
+      'fox': ['rabbit', 'mouse', 'songbird', 'frog', 'berry-bush']
+    };
+    for (const id of new Set([...Object.keys(PINNED), ...Object.keys(D)])) {
+      eq(D[id] && D[id].slice().sort(), PINNED[id] && PINNED[id].slice().sort(), `diet of ${id} is as pinned`);
+    }
+    eq(Object.keys(D).sort(), P.map(p => p.id).sort(), 'every organism of the palette has a diet line');
+    ok(P.every(p => p.kind === 'producer' ? D[p.id].length === 0 : D[p.id].length > 0), 'producers eat nothing; every animal eats something');
+    ok(Object.values(D).every(l => l.every(f => P.some(p => p.id === f)) && new Set(l).size === l.length), 'every food is on the palette, once');
+    ok(P.every(p => !D[p.id].includes(p.id)), 'nothing eats itself');
+    /* the whole palette can be built with diets alone, in at most 5 levels: every animal has a producer below it */
+    let all24 = C.empty();
+    const levelsOf = {};
+    const left = P.slice();
+    for (let pass = 0; pass < 30 && left.length; pass++) for (let i = left.length - 1; i >= 0; i--) {
+      const p = left[i], food = D[p.id].filter(f => all24.species.some(s => s.id === f));
+      if (p.kind === 'consumer' && food.length < Math.min(1, D[p.id].length)) continue;
+      const res = C.apply(all24, { type: 'add', id: p.id, eats: food.slice(0, 1) });
+      if (!res.error) { all24 = res.web; left.splice(i, 1); }
+    }
+    eq(left.map(p => p.id), [], 'the whole palette can be added with diet food only');
+    Object.assign(levelsOf, M.levels(all24));
+    let farm = C.empty();
+    [['grass'], ['kelp'], ['oak'], ['rabbit', ['grass']], ['mouse', ['grass']]].forEach(([id, eats]) => { farm = W(C.apply(farm, { type: 'add', id, eats })); });
+    eq(plain(C.foodChoices(farm, 'hawk')), ['rabbit', 'mouse'], 'a hawk is offered the rabbit and the mouse, not grass, kelp or an oak');
+    eq(plain(C.foodChoices(farm, 'rabbit')), ['grass', 'oak'], 'a rabbit is offered grass and the oak, not kelp, a mouse or itself');
+    eq(plain(C.foodChoices(farm, 'rabbit', { any: true })), ['grass', 'kelp', 'oak', 'mouse'], 'with Allow any food, anything that makes no loop');
+    ok(/The hawk does not eat grass\. To give it any food, turn on Allow any food\./.test(C.apply(farm, { type: 'add', id: 'hawk', eats: ['grass'] }).error || ''), 'adding an animal with food off its diet is refused with the reason');
+    eq(sp(W(C.apply(farm, { type: 'add', id: 'hawk', eats: ['grass'], any: true })), 'hawk').eats, ['grass'], 'and allowed with Allow any food');
+    ok(/The rabbit does not eat kelp/.test(C.apply(farm, { type: 'eats', id: 'rabbit', add: ['kelp'] }).error || ''), 'a tick off the diet is refused with the reason');
+    eq(sp(W(C.apply(farm, { type: 'eats', id: 'rabbit', add: ['kelp'], any: true })), 'rabbit').eats, ['grass', 'kelp'], 'and kept with Allow any food');
+    /* a web from before the diets (or built with the switch on): its odd food stays, offered and ticked, and is kept through other edits */
+    const old = { name: 'Old', species: [{ id: 'kelp', name: 'Kelp', kind: 'producer', eats: [] }, { id: 'grass', name: 'Grass', kind: 'producer', eats: [] }, { id: 'rabbit', name: 'Rabbit', kind: 'consumer', eats: ['kelp'] }] };
+    const o1 = W(C.apply(C.empty(), { type: 'replace', web: old }));
+    eq(plain(o1), old, 'an old web with a rabbit eating kelp loads exactly as stored');
+    eq(plain(C.fromStored(old)), old, 'and reads back from disk unchanged');
+    eq(plain(C.foodChoices(o1, 'rabbit')), ['kelp', 'grass'], 'its odd food is still offered (so it shows ticked), with the diet\'s');
+    const o2 = W(C.apply(o1, { type: 'eats', id: 'rabbit', add: ['grass'] }));
+    eq(sp(o2, 'rabbit').eats, ['kelp', 'grass'], 'a diet tick keeps the odd food, never dropping it');
+    eq(sp(W(C.apply(o2, { type: 'eats', id: 'rabbit', eats: ['kelp', 'grass'] })), 'rabbit').eats, ['kelp', 'grass'], 'and so does a whole-list edit');
+    ok(/does not eat kelp/.test(C.apply(W(C.apply(o2, { type: 'eats', id: 'rabbit', remove: ['kelp'] })), { type: 'eats', id: 'rabbit', add: ['kelp'] }).error || ''), 'once unticked, the odd food needs the switch again');
+  }
+
   /* ── two tabs: every edit is applied to the disk as it is now ── */
   {
     const d0 = w;                                                        /* both tabs opened on this */
     const a1 = W(C.apply(d0, { type: 'add', id: 'hawk', eats: ['mouse', 'rabbit'] }));   /* tab A adds a hawk; disk = a1 */
     const b1 = W(C.apply(a1, { type: 'add', id: 'deer', eats: ['grass', 'oak'] }));      /* tab B, still showing d0, adds deer */
     eq(['hawk', 'deer'].map(id => ids(b1).includes(id)), [true, true], 'tab B\'s edit keeps the hawk tab A added: both are in the web');
-    const a2 = W(C.apply(b1, { type: 'eats', id: 'fox', eats: ['rabbit', 'mouse', 'deer'] }));   /* tab A gives the fox the deer */
+    const a2 = W(C.apply(b1, { type: 'eats', id: 'fox', eats: ['rabbit', 'mouse', 'deer'], any: true }));   /* tab A gives the fox the deer */
     const b2 = W(C.apply(a2, { type: 'eats', id: 'hawk', eats: ['mouse'] }));                     /* tab B edits the hawk */
     eq(sp(b2, 'fox').eats, ['rabbit', 'mouse', 'deer'], 'tab B changing the hawk leaves the food tab A gave the fox');
     const del = C.apply(b2, { type: 'delete', id: 'deer' });
@@ -170,11 +236,11 @@ function check(ctx) {
     const only = C.apply(W(C.apply(b2, { type: 'eats', id: 'hawk', eats: ['mouse'] })), { type: 'delete', id: 'mouse' });
     ok(/only food of hawk/.test(only.error), 'tab B cannot delete the hawk\'s only food that tab A set');
     /* ticks for the same species, from a tab that missed the other's storage event (ML-85): merged by food */
-    const t1 = W(C.apply(b1, { type: 'eats', id: 'fox', add: ['deer'] }));        /* tab A ticks the deer for the fox */
+    const t1 = W(C.apply(b1, { type: 'eats', id: 'fox', add: ['deer'], any: true }));        /* tab A ticks the deer for the fox */
     eq(sp(t1, 'fox').eats, ['rabbit', 'mouse', 'deer'], 'a tick adds that one food to what the disk holds');
     const t2 = W(C.apply(t1, { type: 'eats', id: 'fox', remove: ['mouse'] }));    /* stale tab B, still showing rabbit + mouse, unticks the mouse */
     eq(sp(t2, 'fox').eats, ['rabbit', 'deer'], 'a stale tab\'s untick keeps the food the other tab ticked for that species');
-    const t3 = W(C.apply(t2, { type: 'eats', id: 'fox', add: ['mouse'] }));
+    const t3 = W(C.apply(t2, { type: 'eats', id: 'fox', add: ['mouse'], any: true }));
     eq(sp(t3, 'fox').eats, ['rabbit', 'mouse', 'deer'], 'and ticking it again puts it back, the deer still there');
     eq(sp(W(C.apply(t3, { type: 'eats', id: 'fox', add: ['deer'] })), 'fox').eats, ['rabbit', 'mouse', 'deer'], 'a tick the disk already holds changes nothing');
     ok(/must eat something/.test(C.apply(W(C.apply(w, { type: 'eats', id: 'caterpillar', eats: ['oak'] })), { type: 'eats', id: 'caterpillar', remove: ['oak'] }).error), 'an untick that would leave no food is refused');
@@ -193,7 +259,7 @@ function check(ctx) {
     eq(plain(M.ripple(iso, ['grass']).final), { grass: 'removed', algae: 'stable', rabbit: 'collapse', fox: 'collapse' }, 'taking out the only food at the bottom: the chain above may disappear');
     /* one producer feeding everything, and seven producers */
     let one = C.empty();
-    [['phytoplankton'], ['zooplankton', ['phytoplankton']], ['krill', ['phytoplankton']], ['minnow', ['zooplankton', 'krill']]].forEach(([id, eats]) => { one = W(C.apply(one, { type: 'add', id, eats })); });
+    [['phytoplankton'], ['zooplankton', ['phytoplankton']], ['krill', ['phytoplankton']], ['minnow', ['zooplankton', 'krill']]].forEach(([id, eats]) => { one = W(C.apply(one, { type: 'add', id, eats, any: true })); });
     eq(plain(M.ripple(one, ['phytoplankton']).final), { phytoplankton: 'removed', zooplankton: 'collapse', krill: 'collapse', minnow: 'collapse' }, 'one producer under everything: all may disappear');
     let many = C.empty();
     ['grass', 'algae', 'phytoplankton', 'oak', 'berry-bush', 'pondweed', 'kelp'].forEach(id => { many = W(C.apply(many, { type: 'add', id })); });
@@ -220,7 +286,7 @@ function check(ctx) {
         const an = rw.species.filter(s => s.kind === 'consumer');
         if (!an.length) break;
         const a = an[Math.floor(r() * an.length)], f = rw.species[Math.floor(r() * rw.species.length)];
-        const res = C.apply(rw, { type: 'eats', id: a.id, eats: a.eats.concat([f.id]) });
+        const res = C.apply(rw, { type: 'eats', id: a.id, eats: a.eats.concat([f.id]), any: true });
         if (!res.error) {
           if (!res.web.species.find(s => s.id === a.id).eats.includes(f.id)) refusedLoops++;
           rw = res.web;
@@ -253,8 +319,11 @@ failed += res.length;
 console.log(`fw-custom: ${res.length ? res.length + ' failed' : 'all checks passed'}`);
 
 const MUTANTS = [
+  ['diets ignored', s => s.replace("(any || inDiet(id, s.id) || has.indexOf(s.id) >= 0)", "true")],
+  ['an odd food not kept', s => s.replace("(any || inDiet(id, s.id) || has.indexOf(s.id) >= 0)", "(any || inDiet(id, s.id))")],
+  ['add skips the diet', s => s.replace("var odd = op.any ? [] :", "var odd = true ? [] :")],
   ['food offered past direct eaters only', s => s.replace("if (s.eats.indexOf(x) >= 0 && !seen[s.id]) { seen[s.id] = true; todo.push(s.id); }", "if (s.eats.indexOf(x) >= 0 && !seen[s.id] && x === id) { seen[s.id] = true; }")],
-  ['a species may eat itself', s => s.replace("return s.id !== id && !above[s.id];", "return !above[s.id];")],
+  ['a species may eat itself', s => s.replace("return s.id !== id && !above[s.id] &&", "return !above[s.id] &&")],
   ['the only-food check gone', s => s.replace('if (left.length) {', 'if (false) {')],
   ['delete leaves the eats', s => s.replace("web.species.forEach(function (x) { x.eats = x.eats.filter(function (f) { return f !== op.id; }); });", '')],
   ['an animal may have no food', s => s.replace("if (!eats.length) return { error: 'Tick", "if (false) return { error: 'Tick")],
@@ -264,6 +333,9 @@ const MUTANTS = [
   ['a tick replaces the food on disk', s => s.replace("var keep = s.eats.filter(function (f) { return rem.indexOf(f) < 0; }).concat(add);", "var keep = add.length ? add : s.eats.filter(function (f) { return rem.indexOf(f) < 0; });")],
   ['an untick is ignored', s => s.replace("return rem.indexOf(f) < 0; }).concat(add);", "return true; }).concat(add);")],
   ['a lost tick is dropped quietly', s => s.replace('if (lost.length) {', 'if (false) {')],
+  ['a rabbit may eat the hawk (AI-332)', s => s.replace("'rabbit': ['grass', 'berry-bush', 'oak']", "'rabbit': ['grass', 'berry-bush', 'oak', 'hawk']")],
+  ['a deer may eat the frog (AI-332)', s => s.replace("'deer': ['grass', 'oak', 'berry-bush']", "'deer': ['grass', 'oak', 'berry-bush', 'frog']")],
+  ['a food dropped from the fox (AI-332)', s => s.replace("'fox': ['rabbit', 'mouse', 'songbird', 'frog', 'berry-bush']", "'fox': ['rabbit', 'mouse', 'songbird', 'frog']")],
   ['an edit to a deleted species is applied anyway', s => s.replace("if (!s) return { error: 'That species is no longer in the web", "if (!s) return { web: web, x: 'That species is no longer in the web")]
 ];
 let caught = 0;

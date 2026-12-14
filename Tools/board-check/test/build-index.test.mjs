@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render, renderRow, renderCategory, renderReadme, renderReadmeTable, decodeEntities, README_START, README_END, historyStamp, renderSitemap, robotsOk, renderTasks, TASKS_START, TASKS_END } from '../build-index.mjs';
+import { render, renderRow, renderCategory, renderReadme, renderReadmeTable, decodeEntities, README_START, README_END, historyStamp, renderSitemap, categoryProblems, loadRegistryTools, robotsOk, renderTasks, TASKS_START, TASKS_END } from '../build-index.mjs';
 
 const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
@@ -45,7 +45,7 @@ const copy = JSON.parse(JSON.stringify(data));
 copy.categories[0].rows[0].pitch += ' x';
 ok(render(html, copy) !== html, 'mutant: a changed pitch changes the render');
 const copy2 = JSON.parse(JSON.stringify(data));
-copy2.categories[1].rows.pop();
+copy2.categories[3].rows.pop();
 ok(render(html, copy2) !== html, 'mutant: a removed row changes the render');
 // one row reads "1 tool", any other count "N tools" (AI-63, L13: Platform-Wide said "1 tools")
 const one = { key: 'x', title: 'X', rows: [rows[0]] };
@@ -133,7 +133,7 @@ ok(html.indexOf('<template id="row-parts">') > html.lastIndexOf('    </details>\
 const perRow = rows.reduce((n, r) => n + Buffer.byteLength(renderRow(r)), 0) / rows.length;
 ok(perRow < 1200, 'a row is under 1,200 bytes on average (1,936 before AI-161; now ' + Math.round(perRow) + ')');
 // G03 (AI-183, part 1): the "I need to…" task cards come from the data's `tasks`; names and hrefs come from the rows
-ok(Array.isArray(data.tasks) && data.tasks.length === 7, 'seven tasks (' + (data.tasks || []).length + ')');
+ok(Array.isArray(data.tasks) && data.tasks.length === 8, 'eight tasks (' + (data.tasks || []).length + ')');
 ok(html.split(TASKS_START).length === 2 && html.split(TASKS_END).length === 2, 'index.html has one tasks start and one end marker');
 const tasksBlock = html.slice(html.indexOf(TASKS_START), html.indexOf(TASKS_END));
 ok(tasksBlock.includes(renderTasks(data)), 'index.html carries the render of the tasks');
@@ -176,5 +176,23 @@ const t9 = tm(); t9.tasks[0].blurb = 'a < b & c';
 ok(renderTasks(t9).includes('<p>a &lt; b &amp; c</p>'), 'task text is escaped');
 ok(throws(() => render(html.replace(TASKS_END, ''), data)), 'an index.html without the tasks end marker is an error');
 ok(renderReadme(md, t7) === md, 'the tasks leave README.md unchanged');
+
+// WF01 (2026-12-13): each row's category is the registry's. The real file agrees; a row moved back, or one the registry does not know, is named.
+const regTools = loadRegistryTools();
+ok(categoryProblems(data, regTools).length === 0, 'every home-page row is under its registry category: ' + categoryProblems(data, regTools).join('; '));
+const cat = (d, k) => d.categories.find(c => c.key === k);
+const w1 = JSON.parse(JSON.stringify(data));
+const sim = cat(w1, 'science').rows.find(r => r.href.includes('139-states-of-matter'));
+cat(w1, 'science').rows = cat(w1, 'science').rows.filter(r => r !== sim); cat(w1, 'ela').rows.push(sim);
+const w1p = categoryProblems(w1, regTools);
+ok(w1p.length === 1 && /139-states-of-matter.* is under ela on the home page but science in tool-registry\.js/.test(w1p[0]), 'mutant: 139 back under ela is named: ' + w1p.join('; '));
+const w2 = JSON.parse(JSON.stringify(data));
+const pb = cat(w2, 'scheduling-subs').rows.find(r => r.href.includes('090-packet-builder'));
+cat(w2, 'scheduling-subs').rows = cat(w2, 'scheduling-subs').rows.filter(r => r !== pb); cat(w2, 'assessment-grading').rows.push(pb);
+ok(categoryProblems(w2, regTools).length === 1, 'mutant: 090 back under assessment-grading is named');
+const w3 = JSON.parse(JSON.stringify(data)); cat(w3, 'ela').rows[0].href = 'Tools/999-nothing.html';
+ok(categoryProblems(w3, regTools).some(p => /999-nothing\.html .*no row in tool-registry\.js/.test(p)), 'mutant: a row the registry does not know is named');
+const counts = Object.fromEntries(data.categories.map(c => [c.key, c.rows.length]));
+ok(counts.science === 27 && counts.ela === 22 && counts['social-studies'] === 20 && counts['scheduling-subs'] === 10 && counts['assessment-grading'] === 7, 'the moved rows put 27 / 22 / 20 / 10 / 7 on the home page');
 console.log(`build-index: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

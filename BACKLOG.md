@@ -8521,8 +8521,9 @@ ranked against anything else. Moving them up is a re-rank, which is his call.
   on a screen is refused. Sandboxed (scripts, same-origin, modals, downloads: no top navigation, popups or forms), a
   frame that leaves its page is sent back, and offline with the tool not cached it shows a note. A frame is sized like
   any widget. **Which tools behave in a frame:** no tool page sets a CSP or frame rule or looks at its parent
-  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list has 17 rows (024, 055, 066, 067, 080, 081, 094, 095,
-  097-105) and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
+  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55:
+  every precached projector tool from 092 to 149 except 108, 109, 116, 117, 119, 123, 124, 134 (not projector tools, or open-once
+  heavy pages), 097-105 included; and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
   no console error, one click changes it, axe clean inside the frame, a reload keeps it. A new projector tool adds its
   own row and a line in that suite's `CLICK`; tools not on the list are untested in a frame. Keys
   pressed with focus inside a frame belong to the tool (Esc and a clicker do not reach the board until focus is back on it).
@@ -12432,10 +12433,6 @@ thing forward to next year's dates in two clicks.
 
 #### Quick Wins
 
-- **Found 2026-12-04 (AI-145), not fixed — the first day out is the UTC date.** `el('planDate').valueAsDate = new Date()`
-  fills the date box with the UTC date, so from 7 pm Eastern (8 pm in summer) the plan opens on tomorrow, and on a
-  Friday evening on Monday. Use the local date (`todayISO()`, already in the file). A teacher planning tonight for
-  tomorrow may like the current behaviour by accident; decide and say so in HISTORY.
 - **Partly done — 2026-11-01 (AI-31, v545, rank 144). Seating chart and roster references by name.** A standing
   option "Name the classes whose seating chart and roster the Sub Binder prints" adds one line to Important Notes
   (plain text and Word), built from the Packet Builder's own seating and class-rosters providers (class names only; no
@@ -14856,7 +14853,7 @@ v722): see HISTORY.*
 
 - **Not built — cards without replacement.** The spec's optional step 6 (a card is not put back, with a reshuffle note at
   52 draws). The draw is `ProbLab.draw`'s one `rng()` times 52; without replacement needs a deck that lives in the run.
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left for a later G11 rerun, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 130 — Text Structure Toolkit
 
@@ -14865,7 +14862,7 @@ part 1 shipped 2026-12-06 (AI-202, v736: the five structures, posters, organizer
 passages), part 2 the same day (AI-212, v752: the other twenty passages, thirty in all, two per structure per grade,
 checked by a second model, and the passage worksheet with its key): see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 
 ### 131 — Sentence Combining & Types
 
@@ -14876,7 +14873,7 @@ settings and the `?combining=` share link: see HISTORY. Part 2 shipped the same 
 styled (solid underline and filled tag for an independent clause, dashed for a dependent one, on the stage and in the
 printed key) and the add form's optional marking, checked by `ScData.checkMarked()`. E18 is whole.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 132 — Mentor Sentence of the Day
 
@@ -14888,7 +14885,7 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 which stores nothing): see HISTORY. E22 is built whole.*
 
 - **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store).
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 133 — Figurative Language Lab
 
@@ -14899,7 +14896,7 @@ grade filters and Reveal, Worksheet with the ten devices listed and an answer ke
 sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 
 ### 135 — Context Clues & Word Parts Practice
 
@@ -14907,7 +14904,7 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
 2026-12-06 (AI-220, v761): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
 the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said (G11).
+- **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
   wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
 
@@ -14919,7 +14916,7 @@ the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's
 the cut-apart cards, sort mat and key through the print kit, Bank with Hide and the teacher's own cards, settings and the
 `?sorts=` share link: see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 
 ### 138 — Transformations Board
 
@@ -14930,7 +14927,7 @@ drag, keys and the Add point form, the image with primed labels, the vertex tabl
 (AI-260, v803): rotation and dilation about the origin or a picked center, chains of up to six steps with one rule, Print
 board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print student sheet" was not built.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 
 ### 137 — Equation Balance
@@ -14940,7 +14937,7 @@ board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print stu
 2026-12-09 (AI-259, v801: x on both sides with the "x terms" switch, "Do it to one side only", "Print the steps" through the
 print kit, the PNG snapshot): see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 139 — States of Matter
 
@@ -14952,7 +14949,7 @@ AI-261, v804; gas kept above the liquid on the boiling plateau, AI-271, v811); a
 hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` share link and the one-page observation sheet
 (AI-278, v821): see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset and
   three mystery substances, light and dark, both fonts; nothing printed.
 - **Left as it is — the particle box is 380x380, not the spec's 540x540** (the stage holds the box, the thermometer and the
@@ -14977,7 +14974,7 @@ position-time and velocity-time graphs (`fm-graphs.js`) and the acceleration tog
 six presets (two with a timed release), the three predict questions, the `?sim=` share link and the printed observation
 sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
 
@@ -14991,7 +14988,7 @@ v806): the daylight chart in a 900x600 stage, the eight presets and the printed 
 
 - **Not built — the `?sim=` share link** (the spec's kit list names `state`; left out in part 2, AI-264, v806, see HISTORY).
   If wanted: `SimKit.state` as 102 does, registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`.
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 143 — Atom Builder
 
@@ -15000,7 +14997,7 @@ spec's two shipped: part 1 2026-12-07 (AI-237, v774: the data, the model, the at
 snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-element table across the stage's bottom, the
 family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 144 — Energy Skate Ramp
 
@@ -15008,7 +15005,7 @@ family highlight and key, the nine presets, the worksheet through `SimKit.mountP
 three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266, v808), part 3 2026-12-11 (AI-287, v831:
 draw your own, the energy plot, the six presets, the share link, the one-page observation sheet): see HISTORY.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Left as it is — fullscreen with the plot at 1024x768** (AI-316). From 1100 px wide the plot sits beside the picture with
   164 px of graph; at 1024 there is no room beside a picture whose words are 24 px, so it stays under it with about 70 px
   of graph (picture and plot words 24 px or more).
@@ -15023,11 +15020,16 @@ the Web select, routed skip-row arrows, the Energy pyramid tab with its two slid
 the `?web=` link, the one-page print sheet with Preview, 28 px badges, 24 px side notes, the Pond question): see HISTORY. All
 three parts of the spec are built.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
-- **Open, needs Devon's call — crowded teacher webs.** A web built from the whole 24-organism palette puts 7 and 9 tags in
-  one 94 px lane. Its names are drawn at 9 to 14 px at 1280x720, and arrows cross tags (measured by AI-298, 2026-12-11).
-  The 900x600 stage cannot hold 24 tags at 24 px. The choices: cap species per level, give a crowded web a taller stage
-  (two sub-rows a lane), or number the tags and add a key.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — 141 numbers its nodes whenever a row would shrink** (AI-332, v873, WF05): a web of 16 or fewer species is numbered
+  nodes with the measured key too when, in any state a teacher can bring up, a row would not fit at full size (10 plant eaters in
+  a row, the 13 the diets allow, 15 with "Allow any food"); webs whose rows always fit, every preset, are drawn byte for byte as
+  before. `CustomWeb.DIETS` is pinned entry by entry in `fw-custom.test.mjs`. See HISTORY.
+- **Left as it is — a level of more than 15 species in a big web, under DejaVu.** Since v869 (AI-326) a web of more than 16 species is
+  numbered nodes with a key, every word 24 px or more at 1280x720 in both fonts. The diets allow at most 13 on one level
+  (7 producers and every plant eater), which fits; with the teacher's "Allow any food" a level can hold up to 17. Measured
+  (AI-326): 17 on one level fit at 24.3 px in the default fonts, but in DejaVu Sans only 15 do; 16 draw at 23.0 px and 17
+  at 21.6 (the row is drawn smaller, as before). Not measured on a projector.
 
 
 ### 145 — Supply & Demand Simulator
@@ -15040,7 +15042,7 @@ applied by `SupplyDemandModel.applyScenario`) and print (graph sheet, cards, key
 to fit one page under DejaVu too, with the axis titles and the card's buttons at 24 px (AI-280, v822): see HISTORY. No
 `sds_settings_v1` key: nothing is worth keeping (a sim writes no localStorage).*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as the Operator said.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 146 — Natural Selection
 
@@ -15057,7 +15059,7 @@ mutation switch (1 in 100 newborns the other colour, either way, whatever the ba
 by the model, the `?sim=` link (example, seed, settings) and the one-page observation sheet with Preview,
 `npm run test:ns-lesson-smoke` (port 9403): see HISTORY. S10 is complete.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-145.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 147 — Virtual Lab Bench
 
@@ -15069,7 +15071,7 @@ read" card, all through the print kit with Preview; the ?sim= share link; the ey
 carry-overs). See HISTORY. `npm run test:lab-bench`, `npm run test:lab-bench-draw`, `npm run test:lab-bench-smoke`,
 `npm run test:lab-bench-sheet`.*
 
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-146.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 148 — Light & Mirrors
 
@@ -15082,7 +15084,7 @@ and its preset, the one-page observation sheet with Preview, a ray box inside a 
 
 - **Not built — the spec's optional ray "sweep" and a `?sim=` link.** Neither is in the spec's "Done when". A link would be
   `SimKit.state` plus a registry `share` entry, an inline-sinks baseline line and the handoffs/rollover suites.
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-147.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 149 — Circuit Builder
 
@@ -15099,7 +15101,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
   so. (Under reduced motion a voltmeter's label now carries its current, 0.000 A, since AI-310, v852.)
 - **Not built, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
   about the end it was placed from. Dragging a placed part would be one more `SimKit.drag` per part.
-- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left out, as for 140-148.
+- **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ## Deferred notes moved from index.html (AI-75)
 

@@ -9,6 +9,133 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-329 (selector line code): the home page's categories held to the registry; 086's article count (wishlist 2026-12-13 WF01 + WF02, `CACHE_VERSION` v872, one above local main's v871; no decision numbers)
+
+**WF01.** Twelve rows sat under a heading the registry does not give them: 139-144 and 146-149 (the ten sims) were under English /
+Language Arts and belong in Science; 145 Supply & Demand was under ELA and belongs in Social Studies; 090 Packet Builder was under
+Assessment & Grading and the registry has it under Scheduling & Substitute Planning (default taken: the registry wins, it is the
+Sub Binder family). They are moved in `Tools/board-check/index-rows.json` (row objects unchanged, appended in id order), and the
+home page now reads Science 27, English / Language Arts 22, Social Studies 20, Scheduling 10, Assessment 7. Nothing compared the
+two files before: `build-index.mjs --check` only compared the page, README table, sitemap and robots, and `check-registry.mjs`
+only required a non-empty `category`. Now `categoryProblems(data, ToolRegistry.tools)` names every row whose category differs
+from the registry's (or that the registry lacks), `--check` (`npm run check:index`) fails on it, and the plain build refuses to
+write. Run against the previous `index-rows.json` it reports exactly those 12 rows. `build-index.test.mjs` pins it with fixtures
+(139 moved back to ela, 090 back to assessment, an unknown file) and the five counts; `smoke-home.mjs` checks the counts on the
+rendered page and that at 360 px the page does not scroll sideways, in both fonts. The first 360 px reading was 412: the rubber
+stamp is at scale 1.8 for its first 1.5 s, so that check settles 1.8 s before it measures (the page settles to 360). `statedCount`
+on each category is read by no script and was left alone. sitemap.xml re-rendered (090's line moved with its category).
+
+**WF02.** 086's pitch and README text said "66 short articles"; the offline corpus holds 99. Both strings are changed in
+`index-rows.json` and rebuilt (`grep -c "66 short" index.html README.md` is 0 and 0). `corpus-graph.test.mjs` now reads the number
+before "short articles" in the row's `pitch` and `readme` and requires it to equal the corpus's article count, so the next append
+fails the suite until the text follows (shown red with "66" put back). The corpus, seed logic and golden were not touched.
+
+**Not verified.** Nothing student-facing and no content pack; no registry change; no real phone at 360 px, only Chromium at that width.
+
+## AI-331 (selector line code): 087 frames the projector tools 092-149 and the home page gains "Teach reading and writing" (wishlist WF04 + WE21 + WH24, v871)
+
+**Where it stood, confirmed.** `FRAME_TOOLS` held 19 rows, last 110; `core.test.mjs` pinned that id list; `smoke-frame.mjs` required each row
+precached, not open-once, title <= 40. The spec's one prediction that held only in part: 115 *is* precached but has an `OPEN_ONCE` entry
+keyed by its own page (for its map JSON), and the old test `!onceText.includes('"Tools/115-...html"')` matched that map key, so 115 could
+not have passed. 092, 096 and 115 were not on the WF04 list (WE21 names 092, WH24 names 096 and 115) and are added with it.
+**Built, in three commits.** Part 1: the 16 sims (106, 114, 126-128, 139-149). Part 2: the other 17 (111-113, 118, 120-122, 125, 129-133, 135-138).
+Part 3: 092, 096 and 115 (so 55 rows), the `teach-reading` home task (130, 133, 135, 136, 111, 120, each with a `why`; 8 tasks now) and the
+`smoke-frame.mjs` fix: a page is open-once when it is a *member* of an `OPEN_ONCE` list, the map keys are stripped first. `sw.js` is
+unchanged apart from `CACHE_VERSION`. Left out on purpose, as the spec says: 108, 109, 119, 123, 124, 134 (not projector tools) and 116, 117
+(open-once heavy pages). Every row has a `CLICK` line; the loop frames each page, checks its heading, one click, no console error and axe clean.
+**Decision (Devon, "go with the defaults"):** the home task is `teach-reading`, titled "Teach reading and writing", placed before "Grade and report".
+**Not verified:** the frame list on a real projector; the second-model check covered the six `why` lines against the pages' controls.
+
+## AI-330 (selector line code): 044 opens on the local date, not the UTC date (wishlist WF03, v870)
+
+**Where it stood, confirmed.** `Tools/044-Sub Plan Builder.html:1012` filled `#planDate` with `valueAsDate = new Date()`, the UTC date, so
+from 7 pm Eastern (8 pm in summer) a fresh page opened on tomorrow, and on a Friday evening on Monday. The file's own `todayISO()`
+(local) was already used at three other places; no other `valueAsDate = new Date()` is in `Tools/*.html`.
+**Decision (Devon, "go with the defaults"):** the default is today's local date; a teacher planning tonight for tomorrow changes the box as
+before. One line changed; a stored plan's date and how it loads are untouched, and 045 and `school-day.js` were not touched.
+**Test.** `npm run test:sub-plan-local-date` (port 9550) fixes the zone to America/New_York by CDP and the clock at 2026-12-10T01:30Z
+(20:30 on the 9th), opens 044 fresh and asserts `#planDate` is 2026-12-09, at 1100 px and at 360 px (no sideways scroll). Run against the
+old line it fails with `got "2026-12-10"`. Not tested: a zone east of UTC, and a stored plan's date loading (the line is the empty-page default only).
+
+## AI-332 (selector line code): 141 numbers its nodes whenever a row would shrink; the diet table pinned by a test (wishlist 2026-12-13 WF05, `CACHE_VERSION` v873, one above local main's v872; no decision numbers)
+
+**Where it stood, confirmed before building.** AI-326 numbered only webs of more than 16 species, so a crowded row in a
+smaller web was drawn smaller as a whole (`layoutTags`' `k = (X1 - x0) / total`). Measured on the old page at 1280x720: the
+smallest `scale` was 0.56 at rest for 16 species with 7 on a row (15 px text), 0.44 under "may decrease" and 0.42 under "may
+disappear"; even 4 on a row went to 0.76 under some status and 5 on a row to 0.83 at rest (the sandbox font). Three on a row
+never shrank.
+
+**The rule.** `crowded()` in the page measures the page's own text (names, badges, "Level N", "Producers", never guessed),
+then asks, for every state a teacher can bring up, whether any row's tags (a badge only where a status shows one, exactly as
+`layoutTags` sizes them) would not fit the row at full size: every species taken out alone, in twos and in threes, each
+animal's whole food taken out, every producer taken out, with every round of each ripple (about 700 ripples for 16 species,
+instant). If so the web is drawn as numbered nodes with the key, as AI-326's big webs are. It measures nothing while the pyramid
+tab hides the web, so then it answers "no" and sets `modeStale`, and `render()` builds the web again when the tab is back (as it
+does for the key). The side note says "a crowded row" instead of "more than 16 species". Why every state and not the widest
+badge on every tag (my first version): forced all-collapse is wider than anything a preset can reach, and numbered the Forest
+preset under DejaVu. Not covered: a removal of four or more species at once that widens a row beyond every smaller set (the
+rule samples sets of one to three plus the food and producer sets, not all 2^16).
+
+**Byte-identical where it fits.** The `#webView` markup of Ocean, Pond, Forest and a web of 11 species with 3 on a row is
+the same SHA-256 on the old page and the new at 1280x720, 1920x1080 and 1024x768, in the default fonts and in DejaVu (scratch
+probe, not kept). A new assertion holds that no preset is numbered at any of the three sizes.
+
+**Tests.** `smoke-food-web-build.mjs` gained the crowded webs (10 plant eaters in a row = 16 species, the 13 the diets allow = 20
+species, 15 on one producer with Allow any food = 16) at 1280x720, 1920x1080 and 1024x768 in every status: numbered with a key
+entry each, text inside its box, no overlaps, no arrow through a tag or the key, every tag and key text 24 px or more at
+1280x720, and 360 px wide with no sideways scroll; it passes under the default fonts and under DejaVu. The old 16-species case
+(7 on a row) is numbered now, and an 11-species web with 3 on a row is the one that stays drawn tags. `fw-custom.test.mjs` pins
+`CustomWeb.DIETS` entry by entry; three mutants (a rabbit that eats the hawk, a deer the frog, a food dropped from the fox) are
+caught. Run against the OLD suite, a source with `rabbit` and `deer` changed passes every check ("15 of 15 mutants caught, all
+passed"); the new suite fails it ("diet of rabbit is as pinned", "diet of deer is as pinned"). No diet changed, so there is no
+new content to check. Before/after pictures: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-332/` (outside the repo).
+
+## AI-326 (selector line code): 141 plausible diets, an "Allow any food" switch and numbered nodes for big webs; 139's mystery margins never capped (MASTER-LIST ML-85, Operator decisions Devon delegated 2026-12-12, 2026-12-13, `CACHE_VERSION` v869, one above local main's v868; no decision numbers)
+
+**Where it stood, confirmed before building.** 141's `foodChoices()` offered anything loop-free (a rabbit could eat a hawk or
+kelp). A full 24-species web at 1280x720 drew its smallest text at 15.1 px box height (names on level 2 at about 9 px) and
+four arrows crossed tags (oak>mouse through the caterpillar, snail>frog through the dragonfly nymph, berry-bush>songbird
+through the tadpole, rabbit>fox through the songbird): measured with a segment-against-box check that is now in the suite.
+The third item, a stale tab overwriting the other tab's food ticks (fw-custom.js:173), was **already built** by AI-298
+(v838): the page sends `{ type: 'eats', add | remove }` and `apply()` merges it into the disk's list; nothing changed there.
+139: `randomMargins()` capped the margin above at `320 - Tb`, so at a boiling point of 300 it was only ever 10, 15 or 20.
+
+**141, diets.** `CustomWeb.DIETS` (fw-custom.js) lists what each of the 24 palette organisms plausibly eats among the
+palette: producers nothing, plant eaters plants and algae, meat eaters animals of a size they take, omnivores both. The
+checklists offer only those (still never a loop). A teacher's **Allow any food** switch in the build panel, off when the
+page opens and **stored nowhere** (no new key, no registry change), offers everything loop-free as before; `add`/`eats`
+ops carry `any`. A food a saved web or a link already has is kept, offered and ticked, marked "not its usual food", never
+dropped; `WebModel.validate` checks no diet, so every old web and `?web=` link loads byte-for-byte as before (held by
+both suites). The table was checked by a second model (Sonnet): 24 entries, 2 changed (kelp off the snail, which here is a
+pond and land snail; the rabbit off the snake, too big for a generic snake).
+
+**141, big webs.** A web of more than 16 species is drawn as numbered nodes (level order, producers first) with a name key
+flowed under the web and measured: line height from the font's own box, the decomposers' bar just above the key, the rows
+in what is left (`Y0` 50, nodes 40-46 tall, gap 3). Status is the node's fill and a mark beside the name in the key (cross,
+down arrow, a down chevron for "may dip", up arrow), never colour alone; the side note says so. A key built while the
+pyramid tab shows measures nothing, so `render()` rebuilds it (the suite's first run found that). At 1280x720 the
+smallest text is now 32.9 px box height (28.6 in DejaVu), 24.3 px font, and no arrow crosses a tag.
+`smoke-food-web-build` gained webs of 16 (drawn tags), 17, 20 (13 on level 2, the most the diets allow) and 24 species,
+in every status and with a real ripple, at 1280x720, 1920x1080 and 1024x768: text inside the picture and its box, no
+overlaps, no arrow through a tag, 24 px or more at 1280x720; plus the diet UI, the old web with a rabbit eating kelp, and
+the switch storing nothing. fw-custom.test.mjs gained a diets block and 3 mutants (15 of 15 caught); the loop and two-tab
+cases now pass `any: true`, since they test loops, not diets.
+
+**139.** The margin above is drawn and clamped exactly like the one below, 10 to 30 in steps of 5, for every substance;
+`MYSTERY_RANGES.margin.top` is now 330 (300 + 30), the highest end, and the sheet's blank axes run -80 to 400 (were 320).
+The screen axis, thermometer and printed curve already scale to the curve's own ends. Old links: every margin a link could
+carry under the cap is still in range, so they open as they were (and links with none keep 20 and 20).
+`sm-model.test.mjs` draws 8,190 margin pairs over all 315 melting/boiling pairs (mulberry32; an LCG first tried was
+correlated and failed the evenness check, not the page): every margin in range, each of the five even for every boiling
+point including 300, ends from -20 to 330, and an end away from the range's edges comes from 3 boiling points (2 when it
+ends in 5); 3 new mutants. `smoke-sm-lesson` draws 400 mystery presets at 150/300 (all five margins above, each 50+ times)
+and checks a 330 C end on the screen axis, the 400 on the blank axes and no hidden point on the sheet.
+
+**Not done / not verified.** With Allow any food a level can hold up to 17 species: all 17 fit at 24.3 px in the default
+fonts, but under DejaVu Sans only 15 do (16 draw at 23.0 px, 17 at 21.6; measured with a scratch script, not in the suite;
+BACKLOG, 141). The key's marks for "removed" and "may disappear" are both a cross (the node is dashed when taken
+out). Nothing printed on paper; nothing seen on a projector.
+
 ## AI-328 (selector line code): two suites the pre-landing sweep found red fixed, tests only (MASTER-LIST ML-85, 2026-12-13, no CACHE_VERSION change: no precached file changed; no decision numbers)
 
 - **062 `smoke-skills.mjs`**, "all 28 drawings and cards hold", red at all four sizes since AI-319 (d23f4134). The page was fine:

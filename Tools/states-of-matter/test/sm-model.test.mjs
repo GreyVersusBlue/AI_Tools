@@ -126,17 +126,49 @@ function check(M) {
     ok(M.stateAt((yb.Q1 + yb.Q2) / 2, Y).T === 60 && M.stateAt((yb.Q3 + yb.Q4) / 2, Y).T === 140, 'and still melts at 60 and boils at 140'); }
   eq([M.mystery(60, 140).below, M.mystery(60, 140).above], [20, 20], 'mystery without margins (an old link): 20 and 20');
   eq([M.mystery(60, 140, 3, 99).below, M.mystery(60, 140, 3, 99).above, M.mystery(60, 140, 17, 'x').below, M.mystery(60, 140, 17, 'x').above], [10, 30, 15, 20], 'margins held to 10..30, snapped to 5, nonsense 20');
-  eq([M.mystery(150, 300, 30, 30).above, M.mystery(150, 290, 30, 30).above], [20, 30], 'the end is held to 320 C, the top of the sheet\'s blank axes');
+  eq([M.mystery(150, 300, 30, 30).above, M.mystery(150, 290, 30, 30).above, M.breakpoints(M.mystery(150, 300, 30, 30)).Tend], [30, 30, 330], 'the margin above is never capped (AI-326): at a boiling point of 300 the curve may end at 330 C');
+  eq([M.mystery(150, 300, 20, 20).above, M.mystery(150, 300, 10, 15).above], [20, 15], 'an old link\'s margin, made under the old cap, opens as it was');
+  eq(M.MYSTERY_RANGES.margin.top, 330, 'the highest end any curve reaches is 300 + 30');
   eq(M.breakpoints(W).T0, -20, 'water still starts at -20 C');
   { const seen = new Set(), ends = new Set(); let inRange = true;
     for (let i = 0; i < 400; i++) {
       const tb = 30 + 10 * (i % 28), r = M.randomMargins(tb);
       seen.add(r.below); ends.add(r.above);
-      if (r.below < 10 || r.below > 30 || r.above < 10 || r.above > Math.min(30, 320 - tb) || r.below % 5 || r.above % 5) inRange = false;
+      if (r.below < 10 || r.below > 30 || r.above < 10 || r.above > 30 || r.below % 5 || r.above % 5) inRange = false;
     }
-    ok(inRange, 'randomMargins: every pick 10 to 30 in steps of 5, the end never past 320 C');
+    ok(inRange, 'randomMargins: every pick 10 to 30 in steps of 5');
     eq([[...seen].sort((a, b) => a - b), [...ends].sort((a, b) => a - b)], [[10, 15, 20, 25, 30], [10, 15, 20, 25, 30]], 'and every margin comes up');
-    eq([M.randomMargins(140, () => 0), M.randomMargins(140, () => 0.9999), M.randomMargins(300, () => 0.9999)], [{ below: 10, above: 10 }, { below: 30, above: 30 }, { below: 30, above: 20 }], 'randomMargins reads its rand(): lowest, highest, highest at a boiling point of 300'); }
+    eq([M.randomMargins(140, () => 0), M.randomMargins(140, () => 0.9999), M.randomMargins(300, () => 0.9999)], [{ below: 10, above: 10 }, { below: 30, above: 30 }, { below: 30, above: 30 }], 'randomMargins reads its rand(): lowest, highest, and the highest at a boiling point of 300 too (AI-326)'); }
+  /* AI-326: draws over every mystery substance the sliders can make (all 315 melting/boiling pairs, 26 draws each, 8,190 in all,
+     a seeded rand): both margins 10 to 30 in steps of 5 for every pair, each of the five coming up evenly, the same
+     whatever the boiling point; the start and end always inside the axes; so what the class sees, the start and end
+     temperatures, leaves every hidden point the same five possibilities wherever it is not at the range's edge */
+  { let seed = 326, draws = 0, badRange = 0, outside = 0;
+    const rand = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };   /* mulberry32 */
+    const R = M.MYSTERY_RANGES, aboveBy = {}, belowBy = {}, endsBy = {};
+    for (let tm = R.melt.min; tm <= R.melt.max; tm += R.melt.step) for (let tb = tm + R.boil.gap; tb <= R.boil.max; tb += R.boil.step) {
+      for (let k = 0; k < 26; k++) {
+        const g = M.randomMargins(tb, rand), sub = M.mystery(tm, tb, g.below, g.above), b = M.breakpoints(sub);
+        draws++;
+        if (sub.below !== g.below || sub.above !== g.above || [g.below, g.above].some(v => v < 10 || v > 30 || v % 5)) badRange++;
+        if (b.T0 < -20 || b.Tend > R.margin.top || b.Tend - tb !== g.above || tm - b.T0 !== g.below) outside++;
+        (aboveBy[tb] = aboveBy[tb] || {})[g.above] = (aboveBy[tb][g.above] || 0) + 1;
+        (belowBy[tm] = belowBy[tm] || {})[g.below] = (belowBy[tm][g.below] || 0) + 1;
+        (endsBy[b.Tend] = endsBy[b.Tend] || new Set()).add(tb);
+      }
+    }
+    ok(draws >= 8000, `the margin sweep made ${draws} draws`);
+    eq([badRange, outside], [0, 0], 'every draw: both margins 10 to 30 in steps of 5, kept by mystery(), the curve from -20 C at the lowest to 330 C at the highest');
+    const uneven = [];
+    for (const [by, what] of [[aboveBy, 'boiling point'], [belowBy, 'melting point']]) for (const [t, counts] of Object.entries(by)) {
+      const n = Object.values(counts).reduce((a, b) => a + b, 0), vals = [10, 15, 20, 25, 30].map(v => counts[v] || 0);
+      if (vals.some(c => c === 0)) uneven.push(`${what} ${t}: a margin never came up (${vals})`);
+      else if (n >= 200 && vals.some(c => Math.abs(c / n - 0.2) > 0.08)) uneven.push(`${what} ${t}: margins uneven (${vals})`);
+    }
+    eq(uneven, [], 'for every boiling point (300 included) and every melting point, each of the five margins comes up, evenly');
+    const told = Object.entries(endsBy).filter(([e, tbs]) => +e - 30 >= 30 + 20 && +e - 10 <= 300 && tbs.size < (+e % 10 ? 2 : 3)).map(([e, tbs]) => e + ': ' + [...tbs]);
+    eq(told, [], 'an end temperature away from the range\'s edges is reached from three boiling points (two when it ends in 5): it never names one');
+  }
 
   // the heater
   eq(M.heat(0, 1, 1, W), 100, 'full heater for 1 s adds 100 J');
@@ -205,8 +237,9 @@ const MUTANTS = {
   'Kelvin offset 273': s => s.replace('return tidy(T + 273.15); }', 'return tidy(T + 273); }'),
   'mystery boiling gap dropped': s => s.replace('m + R.boil.gap', 'R.boil.min'),
   'mystery margins ignored (a fixed 20 again)': s => s.replace('var T0 = s.Tm - (s.below === undefined ? MARGIN : s.below)', 'var T0 = s.Tm - MARGIN'),
-  'margin above not held to the blank axes': s => s.replace('snapMargin(above, R.margin.top - b)', 'snapMargin(above, R.margin.max)'),
-  'randomMargins never picks the top margin': s => s.replace('Math.floor((hi - R.min) / R.step) + 1', 'Math.floor((hi - R.min) / R.step)'),
+  'margin above capped again (AI-297)': s => s.replace('below: snapMargin(below), above: snapMargin(above) };', 'below: snapMargin(below), above: Math.min(snapMargin(above), R.margin.top - 10 - b) };'),
+  'randomMargins never picks the top margin': s => s.replace('var n = Math.floor((R.max - R.min) / R.step) + 1;', 'var n = Math.floor((R.max - R.min) / R.step);'),
+  'randomMargins above capped by the boiling point': s => s.replace('return { below: pick(), above: pick() };', 'return { below: pick(), above: Math.min(pick(), 320 - Tb) };'),
   'cooling names lost': s => s.replace("(cooling ? 'Freezing' : 'Melting')", "'Melting'"),
   'liquid preset at the spec\'s 460.0': s => s.replace('Q: 459.4, heater: 0', 'Q: 460.0, heater: 0'),
   'melting preset a third melted': s => s.replace('Q: 208.8, heater: 0', 'Q: 153.1, heater: 0'),

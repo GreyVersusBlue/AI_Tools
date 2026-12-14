@@ -39,6 +39,22 @@
      characters, food only from the web, levels recomputed), and it is saved only when it would replace
      nothing: over a different saved web it is shown unsaved until the teacher keeps it.
 
+     PLAUSIBLE DIETS (AI-326). The checklist offers an animal only what it plausibly eats (CustomWeb.DIETS: a rabbit
+     grass, a berry bush and an oak, never a hawk or kelp), still never anything that would make a loop. The teacher's
+     "Allow any food" switch in the panel, off when the page opens and stored nowhere, offers anything loop-free as
+     before AI-326. A food a saved web or a link already has stays ticked and shown, marked "not its usual food",
+     never dropped; webs and links load exactly as before (WebModel.validate checks no diet).
+
+     BIG WEBS (AI-326). A web of more than 16 species (WebModel holds at most 24) is drawn as numbered nodes with a
+     name key under it, so every word stays 28 px (24 px or more at 1280x720): each species a box holding its
+     number (in level order, producers first), its status as the box's colour and, in the key beside its name, the
+     badge's shape (a cross, a down arrow, a down chevron for "may dip", an up arrow). The key is laid out first,
+     measured, and the rows take the room left above it. Its data is the same web; only the drawing changes.
+     CROWDED ROWS (AI-332). A web of 16 or fewer is numbered too when, in any state a teacher can bring up (species
+     taken out singly, in twos and threes, an animal's whole food, every producer, every round), a row's tags would
+     not fit the row at full size: it would be drawn smaller, its words under 24 px at 1280x720 (13 plant eaters in one
+     row, 10 in a row, 15 with "Allow any food"). A web whose rows always fit is drawn exactly as before.
+
      PRINT (part 3). Preview pages and Print sheet build one Letter page through the print kit: the web
      showing as a blank lane diagram with its species in a word bank (write each in its level, draw the
      arrows), the "If ____ is removed, then ____ may ____ because ____" frame on three lines, and a blank
@@ -117,6 +133,11 @@
   .fw-badge[data-status="collapse"] .fw-badge-box, .fw-badge[data-status="removed"] .fw-badge-box,
   .fw-badge[data-status="decrease"] .fw-badge-box, .fw-badge[data-status="slight"] .fw-badge-box { fill: var(--fw-down); }
   .fw-badge[data-status="increase"] .fw-badge-box { fill: var(--fw-up); }
+  /* a big web's numbered nodes (AI-326): the status is the box's colour here and the mark in the key, never colour alone */
+  .fw-numbered .fw-tag[data-status="collapse"] .fw-box, .fw-numbered .fw-tag[data-status="decrease"] .fw-box,
+  .fw-numbered .fw-tag[data-status="slight"] .fw-box { fill: var(--fw-down); }
+  .fw-numbered .fw-tag[data-status="increase"] .fw-box { fill: var(--fw-up); }
+  #svg .fw-key-text { font-size: 28px; }
   .fw-glyph { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   .fw-arrow { stroke: var(--ink); stroke-width: 2.5; fill: none; stroke-linejoin: round; }
   .fw-head { fill: var(--ink); }
@@ -146,7 +167,9 @@
   .fw-build fieldset { margin: 0; padding: 0.3rem 0.5rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 8px; min-width: 0; }
   .fw-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11em), 1fr)); gap: 0.15rem 0.6rem; }
   .fw-checks label { font-weight: 400; display: flex; gap: 0.4rem; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
-  .fw-checks input { width: 1.4rem; height: 1.4rem; flex: none; }
+  .fw-checks input, .fw-any input { width: 1.4rem; height: 1.4rem; flex: none; }
+  .fw-any { display: flex; gap: 0.4rem; align-items: center; min-height: 44px; }
+  .fw-hint { color: var(--muted); }
   .fw-build .sim-btn { font-size: 1.5rem; }
   .fw-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .fw-print { margin: 0; }
@@ -225,6 +248,8 @@
         <div id="buildEdit" class="fw-build-edit">
           <label for="webName">Web name</label>
           <input type="text" id="webName" maxlength="60" autocomplete="off" spellcheck="false">
+          <label class="fw-any" for="anyFood"><input type="checkbox" id="anyFood"> Allow any food</label>
+          <p class="fw-msg fw-hint" id="anyNote">Off: each animal is offered only what it really eats.</p>
           <label for="addSel">Add organism</label>
           <select id="addSel"></select>
           <fieldset id="addEats" hidden>
@@ -253,7 +278,7 @@
         <ol class="fw-rounds" id="rounds"></ol>
       </section>
       <p class="fw-note">Press a species (or Tab to it and press Enter) to take it out or put it back. The arrow keys slide it along its row.</p>
-      <p class="fw-note">A badge says what may happen to that species: “may dip” means it may decrease a little.</p>
+      <p class="fw-note" id="badgeNote">A badge says what may happen to that species: “may dip” means it may decrease a little.</p>
       <p class="fw-note">Level = one more than the highest level it eats. Arrows show energy moving from the food to the eater. Decomposers break down remains from every level.</p>
       <p class="fw-note" id="pyrNote" hidden>Each level holds the energy at the producers times the transfer efficiency once for every step up: level k gets E × (efficiency)<sup>k−1</sup>.</p>
       <p class="fw-note" id="webNote"></p>
@@ -287,9 +312,12 @@
   /* the geometry of the picture */
   var X0 = 112, X1 = 856;              /* where tags may sit along a row (X0 is moved to just after the measured "Level N") */
   var XL = {};                         /* each row's own start: just after its own label (part 3: only level 1 has to clear "Producers") */
-  var Y0 = 56, Y1 = 530;               /* the rows, top to bottom */
+  var Y0 = 56, Y1 = 530;               /* the rows, top to bottom (Y1 moves up over a big web's key) */
   var TAG_H = 84, PAD = 8, ICON = 40, GAP = 6;
   var DEC_Y = 544, DEC_H = 46, TRUNK_X = 878;
+  /* a web of more than BIG species is drawn as numbered nodes with a key (AI-326); NUM says the one showing is */
+  var BIG = 16, NUM = false, modeStale = false, NODE_H = 40, NODE_GAP = 3, KEY_GAP = 14, KEY_MARK = 20;
+  var STD = { Y0: Y0, Y1: Y1, TAG_H: TAG_H, DEC_Y: DEC_Y, GAP: GAP };
   var ROUND_S = 1.2;
 
   /* the web and the run */
@@ -328,11 +356,13 @@
 
   /* ── the picture ── */
   var gWeb = el('g', { id: 'webView' }, svg), gPyr = el('g', { id: 'pyrView', display: 'none' }, svg);
-  var gBands = el('g', {}, gWeb), gTitle = el('g', {}, gWeb), gDecomp = el('g', {}, gWeb), gArrows = el('g', {}, gWeb), gTags = el('g', {}, gWeb);
+  var gBands = el('g', {}, gWeb), gTitle = el('g', {}, gWeb), gDecomp = el('g', {}, gWeb), gArrows = el('g', {}, gWeb), gTags = el('g', {}, gWeb), gKey = el('g', { id: 'webKey' }, gWeb);
   var tags = {};
 
-  function glyph(g, status, x, y) {
+  function glyph(g, status, x, y, chevron) {
     if (status === 'removed' || status === 'collapse') el('path', { d: 'M' + x + ' ' + (y - 7) + ' l14 14 M' + (x + 14) + ' ' + (y - 7) + ' l-14 14', 'class': 'fw-glyph' }, g);
+    /* in a big web's key "may dip" is a chevron with no shaft, since there are no words beside it to tell it apart */
+    else if (status === 'slight' && chevron) el('path', { d: 'M' + x + ' ' + (y - 4) + ' l7 7 l7 -7', 'class': 'fw-glyph' }, g);
     else if (status === 'decrease' || status === 'slight') el('path', { d: 'M' + (x + 7) + ' ' + (y - 9) + ' v17 M' + x + ' ' + (y + 1) + ' l7 7 l7 -7', 'class': 'fw-glyph' }, g);
     else if (status === 'increase') el('path', { d: 'M' + (x + 7) + ' ' + (y + 9) + ' v-17 M' + x + ' ' + (y - 1) + ' l7 -7 l7 7', 'class': 'fw-glyph' }, g);
   }
@@ -353,11 +383,101 @@
      side note says what the badge means */
   function badgeWords(status) { return status === 'removed' ? 'Removed' : status === 'slight' ? 'may dip' : M.statusWords(status); }
 
+  /* a big web's key: "N Name" and room for the status mark, flowed in lines under the web, measured; returns its top */
+  var keyMarks = {}, keyStale = false, KEY_LH = 36;
+  function buildKey(order) {
+    clear(gKey); keyMarks = {};
+    /* built while the web is not showing (the pyramid tab), nothing measures: render() builds it again */
+    keyStale = false;
+    var items = order.map(function (id, i) {
+      var g = el('g', { 'class': 'fw-key', 'data-id': id }, gKey);
+      var t = el('text', { 'class': 'fw-key-text' }, g);
+      el('tspan', { 'class': 'fw-strong' }, t, String(i + 1));
+      t.appendChild(document.createTextNode('\u00a0' + sp(id).name));
+      keyMarks[id] = el('g', { 'class': 'fw-key-mark' }, g);
+      var len = t.getComputedTextLength();
+      if (!len) keyStale = true;
+      return { id: id, g: g, t: t, w: len + 6 + KEY_MARK };
+    });
+    /* a line is as tall as the font's own box (ascent and descent), measured, so no two lines' boxes touch */
+    var box = items.length ? items[0].t.getBBox() : { y: -28, height: 36 };
+    var lh = KEY_LH = Math.ceil(box.height) + 1, asc = -box.y;
+    var lines = [[]], x = 16, room = 884;
+    items.forEach(function (it) {
+      if (lines[lines.length - 1].length && x + it.w > room) { lines.push([]); x = 16; }
+      it.x = x; lines[lines.length - 1].push(it); x += it.w + KEY_GAP;
+    });
+    var top = 600 - 4 - lines.length * lh;
+    lines.forEach(function (line, n) {
+      line.forEach(function (it) {
+        var y = top + n * lh + asc + 0.5;
+        it.t.setAttribute('x', r1(it.x)); it.t.setAttribute('y', r1(y));
+        keyMarks[it.id].setAttribute('data-x', r1(it.x + it.w - KEY_MARK + 4)); keyMarks[it.id].setAttribute('data-y', r1(y - 10));
+      });
+    });
+    return top;
+  }
+
+  /* AI-332: would a row of this web have to be drawn smaller? Measured from the page's own text (never guessed), at the
+     standard geometry, over every state a teacher can bring up: each species taken out alone, in twos and in threes, each
+     animal's whole food taken out, and every producer taken out, with every round of each ripple (the same widths
+     layoutTags would use, a badge only where a status shows one). Hidden (the pyramid tab) nothing measures, so the
+     answer is "no" and render() asks again when the web tab is back. */
+  function crowded() {
+    modeStale = false;
+    if (!ROWS.length || web.species.length > BIG) return false;
+    var probe = el('g', {}, gWeb), stale = false, nameW = {}, wordW = {}, x0s = [];
+    function len(cls, txt) { var n = el('text', { 'class': cls }, probe, txt).getComputedTextLength(); if (!n) stale = true; return n; }
+    web.species.forEach(function (s) { nameW[s.id] = len('fw-name', s.name); });
+    ['removed', 'collapse', 'decrease', 'slight', 'increase'].forEach(function (st) { wordW[st] = 22 + len('fw-badge-text', badgeWords(st)) + 7; });
+    ROWS.forEach(function (ids, i) {
+      var x0 = Math.ceil(8 + len('fw-lane', 'Level ' + (i + 1)) + 6);
+      if (i === 0) x0 = Math.max(x0, Math.ceil(8 + len('fw-lane fw-lane-name', 'Producers') + 6));
+      x0s.push(x0);
+    });
+    gWeb.removeChild(probe);
+    if (stale) { modeStale = true; return false; }
+    function tight(st) {
+      return ROWS.some(function (ids, i) {
+        var total = STD.GAP * (ids.length - 1);
+        ids.forEach(function (id) { total += Math.max(PAD + ICON + 8 + nameW[id] + PAD, (wordW[st[id]] || 0) + 4); });
+        return total > X1 - x0s[i];
+      });
+    }
+    var all = web.species.map(function (x) { return x.id; }), n = all.length, sets = [];
+    all.forEach(function (a, i) {
+      sets.push([a]);
+      for (var j = i + 1; j < n; j++) {
+        sets.push([a, all[j]]);
+        for (var k = j + 1; k < n; k++) sets.push([a, all[j], all[k]]);
+      }
+    });
+    web.species.forEach(function (x) { if (x.eats.length > 1) sets.push(x.eats.slice()); });
+    sets.push(web.species.filter(function (x) { return x.kind === 'producer'; }).map(function (x) { return x.id; }));
+    for (var q = 0; q < sets.length; q++) {
+      var r = M.ripple(web, sets[q]);
+      if (tight(r.start)) return true;
+      for (var z = 0; z < r.rounds.length; z++) if (tight(r.rounds[z].statuses)) return true;
+    }
+    return false;
+  }
+
   function buildWeb(keep) {
     LEVELS = M.levels(web); ROWS = M.byLevel(web);
-    clear(gBands); clear(gTitle); clear(gDecomp); clear(gArrows); clear(gTags);
+    clear(gBands); clear(gTitle); clear(gDecomp); clear(gArrows); clear(gTags); clear(gKey);
     Object.keys(tags).forEach(function (id) { tags[id].drag.destroy(); });
-    tags = {}; S.cx = {};
+    tags = {}; S.cx = {}; keyMarks = {};
+    NUM = web.species.length > BIG || crowded();
+    Y0 = STD.Y0; Y1 = STD.Y1; TAG_H = STD.TAG_H; DEC_Y = STD.DEC_Y; GAP = STD.GAP;
+    svg.classList.toggle('fw-numbered', NUM);
+    var order = [];
+    ROWS.forEach(function (ids) { order = order.concat(ids); });
+    if (NUM) {
+      /* the key first; the decomposers' bar just above it and the rows in what is left */
+      var keyTop = buildKey(order);
+      DEC_Y = keyTop - 4 - DEC_H; Y1 = DEC_Y - 8; Y0 = 50; GAP = NODE_GAP;
+      TAG_H = Math.max(NODE_H, Math.min(NODE_H + 6, laneH() - 14));
+    }
     el('text', { x: 16, y: 34, 'class': 'fw-title', id: 'webTitle' }, gTitle, webTitle());
     if (!web.species.length) {
       /* the teacher's own web before its first organism */
@@ -377,8 +497,9 @@
       var k = i + 1, top = laneTop(k);
       if (k % 2) el('rect', { x: 8, y: r1(top), width: 884, height: r1(laneH()), 'class': 'fw-band' }, gBands);
       /* level 1 is named as well as numbered: "Producers" under "Level 1" */
-      el('text', { x: 8, y: r1(top + laneH() / 2 + (k === 1 ? -12 : 10)), 'class': 'fw-lane', 'data-lane': k }, gBands, 'Level ' + k);
-      if (k === 1) el('text', { x: 8, y: r1(top + laneH() / 2 + 27), 'class': 'fw-lane fw-lane-name', id: 'producersLabel' }, gBands, 'Producers');
+      var two = k === 1 && laneH() >= 76;   /* a big web's short rows have room for "Level 1" only */
+      el('text', { x: 8, y: r1(top + laneH() / 2 + (two ? -12 : 10)), 'class': 'fw-lane', 'data-lane': k }, gBands, 'Level ' + k);
+      if (two) el('text', { x: 8, y: r1(top + laneH() / 2 + 27), 'class': 'fw-lane fw-lane-name', id: 'producersLabel' }, gBands, 'Producers');
     });
     XL = {};
     gBands.querySelectorAll('.fw-lane').forEach(function (t) {
@@ -404,11 +525,11 @@
         var g = el('g', { 'class': 'fw-tag' + (s.kind === 'producer' ? ' fw-producer' : ''), 'data-id': id }, gTags);
         var box = el('rect', { height: TAG_H, rx: 10, 'class': 'fw-box' }, g);
         var art = el('g', { 'class': 'fw-art' }, g);
-        WebIcons.shapes(s.icon).forEach(function (p) {
+        if (!NUM) WebIcons.shapes(s.icon).forEach(function (p) {
           var a = p[1], cls = a.cls; delete a.cls; a['class'] = cls;
           el(p[0], a, art);
         });
-        var name = el('text', { 'class': 'fw-name' }, g, s.name);
+        var name = el('text', { 'class': 'fw-name' + (NUM ? ' fw-num' : '') }, g, NUM ? String(order.indexOf(id) + 1) : s.name);
         var badge = el('g', { 'class': 'fw-badge' }, g);
         tags[id] = { g: g, box: box, art: art, name: name, badge: badge, w: 0 };
         S.cx[id] = keep && keep[id] !== undefined ? keep[id] : x0 + (X1 - x0) * (j + 0.5) / ids.length;
@@ -417,7 +538,12 @@
     ROWS.forEach(function (ids) { ids.forEach(makeDrag); });
     $('webNote').textContent = web.note || '';
     $('webNote').hidden = !web.note;
+    $('badgeNote').textContent = NUM ? (web.species.length > BIG ? BADGE_NOTE_NUM : BADGE_NOTE_CROWDED) : BADGE_NOTE;
   }
+  var BADGE_NOTE = 'A badge says what may happen to that species: “may dip” means it may decrease a little.';
+  var BADGE_MARKS = ' A box’s colour and the mark beside its name in the key say what may happen: a cross, taken out or may disappear; a down arrow, may decrease; a down chevron, may dip (decrease a little); an up arrow, may increase.';
+  var BADGE_NOTE_NUM = 'This web has more than ' + BIG + ' species, so each is a number and the key under it gives the names.' + BADGE_MARKS;
+  var BADGE_NOTE_CROWDED = 'This web has a crowded row, so each is a number and the key under it gives the names.' + BADGE_MARKS;
 
   /* size each tag from its measured text, then push the tags of a row apart so none overlap */
   function layoutTags(st) {
@@ -425,7 +551,7 @@
       var f = forced && (typeof forced === 'string' ? forced : forced[id]);
       var t = tags[id], status = f || st[id];
       clear(t.badge);
-      var words = badgeWords(status);
+      var words = NUM ? '' : badgeWords(status);
       var nameW = t.name.getComputedTextLength();
       var bw = 0;
       if (words) {
@@ -439,7 +565,8 @@
       }
       t.status = status;
       t.nameW = nameW; t.bw = bw;
-      t.w = Math.max(PAD + ICON + 8 + nameW + PAD, bw + 2 * 2);
+      t.w = NUM ? Math.max(TAG_H - 6, nameW + 8) : Math.max(PAD + ICON + 8 + nameW + PAD, bw + 2 * 2);
+      if (NUM) { if (status && status !== 'stable') t.g.setAttribute('data-status', status); else t.g.removeAttribute('data-status'); }
     });
     ROWS.forEach(function (ids) {
       /* a row too long for the picture is drawn smaller as a whole (no preset needs this: the suite
@@ -464,10 +591,18 @@
       t.g.setAttribute('transform', 'translate(' + r1(left) + ' ' + r1(top) + ')' + (t.scale < 1 ? ' scale(' + t.scale.toFixed(3) + ')' : ''));
       t.box.setAttribute('width', r1(w));
       var hasBadge = !!t.badgeText;
+      if (NUM) {
+        t.name.setAttribute('x', r1((w - t.nameW) / 2)); t.name.setAttribute('y', r1(TAG_H / 2 + 10));
+        var mk = keyMarks[id];
+        clear(mk);
+        if (t.status && t.status !== 'stable') glyph(mk, t.status, +mk.getAttribute('data-x'), +mk.getAttribute('data-y'), true);
+      }
       var rowW = ICON + 8 + t.nameW, x = (w - rowW) / 2;
       var nameY = hasBadge ? 32 : 53;
-      t.art.setAttribute('transform', 'translate(' + r1(x) + ' ' + (nameY - 30) + ') scale(0.8) translate(0 5)');
-      t.name.setAttribute('x', r1(x + ICON + 8)); t.name.setAttribute('y', nameY);
+      if (!NUM) {
+        t.art.setAttribute('transform', 'translate(' + r1(x) + ' ' + (nameY - 30) + ') scale(0.8) translate(0 5)');
+        t.name.setAttribute('x', r1(x + ICON + 8)); t.name.setAttribute('y', nameY);
+      }
       if (hasBadge) {
         var bx = (w - t.bw) / 2;
         var bb = el('rect', { x: r1(bx), y: 46, width: r1(t.bw), height: 34, rx: 17, 'class': 'fw-badge-box' });
@@ -534,6 +669,7 @@
   }
 
   function render() {
+    if ((NUM && keyStale) || modeStale) buildWeb(Object.assign({}, S.cx));
     layoutTags(statuses());
     drawTags();
     drawArrows();
@@ -938,7 +1074,8 @@
 
   var addSel = $('addSel'), editSel = $('editSel'), webName = $('webName');
   function option(sel, value, text) { var o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o); return o; }
-  function checks(box, ids, ticked, onChange) {
+  function anyOn() { return $('anyFood').checked; }
+  function checks(box, ids, ticked, onChange, forId) {
     /* a redraw keeps the keyboard where it was: the same food's box gets the focus back */
     var had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.value : null;
     while (box.firstChild) box.removeChild(box.firstChild);
@@ -948,7 +1085,9 @@
       cb.type = 'checkbox'; cb.value = id; cb.checked = ticked.indexOf(id) >= 0;
       if (onChange) cb.addEventListener('change', function () { onChange(cb); });
       lab.appendChild(cb);
-      lab.appendChild(document.createTextNode(sp2(id).name + ' (level ' + LEVELS2[id] + ')'));
+      /* a food off the animal's diet (kept from before, or offered by Allow any food) says so */
+      var diet = forId && CustomWeb.DIETS[forId], odd = !!diet && diet.indexOf(id) < 0;
+      lab.appendChild(document.createTextNode(sp2(id).name + ' (level ' + LEVELS2[id] + ')' + (odd ? ', not its usual food' : '')));
       box.appendChild(lab);
       if (id === had) cb.focus();
     });
@@ -1008,7 +1147,7 @@
       /* ticks are kept through a redraw for the same organism only */
       var keep = addFor === p.id ? ticked($('addEatsList')) : [];
       addFor = p.id;
-      checks($('addEatsList'), CustomWeb.foodChoices(B.web, p.id), keep);
+      checks($('addEatsList'), CustomWeb.foodChoices(B.web, p.id, { any: anyOn() }), keep, null, p.id);
       if (!B.web.species.length) $('addEatsLegend').textContent = 'The ' + p.name.toLowerCase() + ' needs food: add a producer first';
     }
     $('addBtn').disabled = !p;
@@ -1019,16 +1158,22 @@
     $('editEats').hidden = !animal;
     $('editNote').textContent = !s ? '' : animal ? '' : s.name + ' is a producer: it makes its own food from sunlight.';
     if (animal) {
-      $('editEatsLegend').textContent = s.name + ' eats (only food that cannot make a loop)';
-      checks($('editEatsList'), CustomWeb.foodChoices(B.web, id), s.eats, function (cb) {
+      $('editEatsLegend').textContent = s.name + ' eats (only food that cannot make a loop' + (anyOn() ? ')' : ' and that it really eats)');
+      checks($('editEatsList'), CustomWeb.foodChoices(B.web, id, { any: anyOn() }), s.eats, function (cb) {
         /* one tick or untick, applied to the food on disk now: ticks another tab made for this species are kept;
            the redraw after the write (or the refusal) puts every tick back as the disk has it */
-        commit(cb.checked ? { type: 'eats', id: id, add: [cb.value] } : { type: 'eats', id: id, remove: [cb.value] }, s.name + (cb.checked ? ' now eats ' : ' no longer eats ') + sp2(cb.value).name.toLowerCase() + '.');
-      });
+        commit(cb.checked ? { type: 'eats', id: id, add: [cb.value], any: anyOn() } : { type: 'eats', id: id, remove: [cb.value], any: anyOn() }, s.name + (cb.checked ? ' now eats ' : ' no longer eats ') + sp2(cb.value).name.toLowerCase() + '.');
+      }, id);
     }
     $('delBtn').disabled = !s;
   }
   addSel.addEventListener('change', showAddEats);
+  /* the teacher's switch: the checklists are offered again; nothing stored, nothing in the web changes */
+  $('anyFood').addEventListener('change', function () {
+    showAddEats(); showEditEats();
+    $('anyNote').textContent = anyOn() ? 'On: any food that does not make a loop, whatever the animal.' : 'Off: each animal is offered only what it really eats.';
+    say(anyOn() ? 'Any food is allowed: the checklists offer everything that does not make a loop.' : 'Each animal is offered only what it really eats again. Food already given stays.');
+  });
   editSel.addEventListener('change', function () { S.selected = editSel.value || null; if (isCustom()) { showReadouts(); drawTags(); } showEditEats(); });
   $('addBtn').addEventListener('click', function () {
     var id = addSel.value;
@@ -1036,7 +1181,7 @@
     var name = '';
     CustomWeb.PALETTE.forEach(function (x) { if (x.id === id) name = x.name; });
     var eats = $('addEats').hidden ? [] : ticked($('addEatsList'));
-    if (commit({ type: 'add', id: id, eats: eats }, function () { return name + ' is in the web, at level ' + M.levels(readDisk())[id] + '.'; })) {
+    if (commit({ type: 'add', id: id, eats: eats, any: anyOn() }, function () { return name + ' is in the web, at level ' + M.levels(readDisk())[id] + '.'; })) {
       addSel.value = ''; addFor = null; showAddEats();
     }
   });

@@ -787,9 +787,10 @@
     if (pts.length > 1) el('polyline', Object.assign({ points: pts.join(' '), 'stroke-width': 3.5, 'stroke-linejoin': 'round' }, INK), g);
     return g;
   }
-  /* blank axes to sketch on: water's -20 to 120 C, a number every 20; the mystery substance's -80 to 320 C, a number every
-     80 and a grid line every 20, which holds any of its curves (they run from 10 - 30 = -20 C at the lowest to 320 C at the
-     highest, where the model holds the margin above the boiling point; a number every 40 put the numbers' boxes on top of each other) */
+  /* blank axes to sketch on: water's -20 to 120 C, a number every 20; the mystery substance's -80 to 400 C, a number every
+     80 and a grid line every 20, which holds any of its curves (they run from 10 - 30 = -20 C at the lowest to 300 + 30 = 330 C
+     at the highest, MYSTERY_RANGES.margin.top; AI-326 took the cap off the margin above and moved this axis's top from 320 to
+     400, the next number; a number every 40 put the numbers' boxes on top of each other) */
   function blankAxes() {
     var mys = S.substance === 'mystery';
     var box = document.createElement('section');
@@ -797,8 +798,8 @@
     var h = document.createElement('h2'); h.className = 'sim-sheet-h';
     h.textContent = 'Sketch the heating curve. Mark where it is flat.';
     box.appendChild(h);
-    var g = sheetSvg(460, 225, 'Blank axes: temperature in degrees Celsius up, from ' + (mys ? '−80 to 320' : '−20 to 120') + ', energy added in joules per gram across');
-    sheetAxes(g, 74, 425, 16, 168, mys ? -80 : -20, mys ? 320 : 120, mys ? 80 : 20, mys ? 2000 : 3200, mys ? 500 : 800, 14, mys ? 20 : 0);
+    var g = sheetSvg(460, 225, 'Blank axes: temperature in degrees Celsius up, from ' + (mys ? '−80 to 400' : '−20 to 120') + ', energy added in joules per gram across');
+    sheetAxes(g, 74, 425, 16, 168, mys ? -80 : -20, mys ? 400 : 120, mys ? 80 : 20, mys ? 2000 : 3200, mys ? 500 : 800, 14, mys ? 20 : 0);
     box.appendChild(g);
     return box;
   }
