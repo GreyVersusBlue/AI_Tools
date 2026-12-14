@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v888';
+const CACHE_VERSION = 'v890';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -227,6 +227,7 @@ const SHELL_URLS = [
   "_shared/store.js",
   "_shared/student-details.js",
   "_shared/student-flags.js",
+  "_shared/today-plan.js",
   "_shared/undo.js",
   "_shared/sw-register.js",
   "_shared/theme.css",
@@ -743,6 +744,7 @@ const PRECACHE_URLS = [
   "_shared/store.js",
   "_shared/student-details.js",
   "_shared/student-flags.js",
+  "_shared/today-plan.js",
   "_shared/undo.js",
   "_shared/sw-register.js",
   "_shared/theme.css",

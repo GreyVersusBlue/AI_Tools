@@ -52,6 +52,7 @@ const SITE_GLOBALS = {
   Remote: 'readonly', // _shared/remote.js (G05): the phone remote on top of remote-channel.js
   StudentDetails: 'readonly',
   StudentFlags: 'readonly',
+  TodayPlan: 'readonly',
   SampleData: 'readonly',
   UndoStack: 'readonly',
   SchoolDay: 'readonly',
