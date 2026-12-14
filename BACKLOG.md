@@ -10951,6 +10951,7 @@ well but doesn't have a math coach.
   hs each), every one tagged; 025 is open-once since v710. Not done: no teacher has read
   the 112 prompts or the 88 scaffold lines, and the poetry starters were written before
   the forms (acrostic, cinquain, haiku) a starter cannot open.
+- ~~Story spinner~~ — **done 2026-12-14** (WE18, AI-346, v879, `wpg-spinner.js`): a character, a setting, a problem and an object (40 each, flagged for either band, middle school or high school) on a stage of their own, with lock-a-slot, re-spin and a lined half-sheet. In memory only. Read by a second model; no teacher has read the 160 phrases.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
 
 #### Major Features

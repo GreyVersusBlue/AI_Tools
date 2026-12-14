@@ -9,6 +9,16 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-346 (selector line code): 025 Writing Prompt Generator gets a story spinner (wishlist 2026-12-13 WE18; `CACHE_VERSION` v879, one above local main's v878; no decision numbers)
+
+**What shipped.** A "Story spinner" panel on 025 between Generate and My Prompts: four slots (character, setting, problem, object), a Spin button, a Lock on each slot, Unlock all, a Fullscreen stage of its own (keys S spin, 1-4 lock, F leave; slot text 24px or more, larger on stage) and Print half-sheets (two identical half-sheets: name line, the four slots, ruled lines at the prompt half-sheet's own spacing and name-line settings; built from nodes). `Tools/writing-prompt-generator/wpg-spinner.js` (`WpgSpinner`, pure) holds 4 lists x 40 phrases, each flagged both / ms / hs; `lists(bands)` follows the page's Middle School / High School buttons, `spin(lists, locks, rng, used)` never repeats a phrase in a slot until its list is exhausted, and not straight after the reset. The draw uses `_shared/rng.js`. Locks and the used record are in memory: no storage key, no share param, the prompt bank, history and saved settings untouched. The prompt stage's F key now stands down while the spinner is on stage. `wpg-spinner.js` is in 025's `OPEN_ONCE` list.
+
+**Calls.** Phrases are lower-case noun phrases so they sit under a label; no sentence is composed from them. The spec said "like 025's bands": flags are `both`, `ms`, `hs` (26/7/7 per slot). Half-sheet line count is estimated from the phrase lengths (16 characters a line in a 3.2in column, deliberately generous so wide fonts never push a ruled line into the bottom margin), the way the prompt half-sheet does.
+
+**Checked.** `wpg-spinner.test.mjs` (pure, `npm run test:writing-prompt-spinner-core`, 158) and `smoke-spinner.mjs` (port 9670, `npm run test:writing-prompt-spinner`): spins and locks, band filter both ways, no repeats over 40 spins and the 41st, stage keys, all 160 phrases inside their tiles at 1280x720, 1024x768, 1920x1080, on stage and at 360px with no sideways scroll, half-sheet geometry for every phrase and for the four longest together, one PDF page, localStorage untouched. Second-model read (Opus) of all 160 phrases in `Tools/writing-prompt-generator/wpg-spinner.js`: 14 changed (one trademark, a phrase that was not a physical thing, a character/object sitting in the problem slot, several near-duplicates, one dare that models peer pressure for grade 6, a roof at midnight); the other 146 passed; the replacements were not read a second time.
+
+**Not verified.** No teacher has read the phrases; nothing was printed on paper; no real projector.
+
 ## AI-339 (selector line code): WG06 — 085 Parent Communication Templates logs what you send to 068 (v878; no decision numbers)
 
 **What shipped.** After Copy, Compose email or Print letter / Print all for roster, 085 shows `#logRow`: a method select (preset Email for Copy and Compose email, Note home for both prints), initials and `#logContactBtn`
