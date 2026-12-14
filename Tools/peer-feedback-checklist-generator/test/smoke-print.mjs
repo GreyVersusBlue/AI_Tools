@@ -283,6 +283,68 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
+// ---- a speaking template prints (wishlist WE19, AI-338) ---------------------
+// Each of the four loads from the menu, builds half sheets with its own title,
+// categories and nine lines, at the plain size, and the page does not scroll
+// sideways at 360 px.
+{
+  const SPEAKING = { oral: 'Oral Presentation', speech: 'Speech', booktalk: 'Book Talk', seminar: 'Socratic Seminar Self-Check' };
+  for (const [key, title] of Object.entries(SPEAKING)) {
+    const page = await open(browser, null, 'light');
+    try {
+      await page.selectOption('#templateSelect', key);
+      await page.click('#loadTemplateBtn');
+      await settle(page, 80);
+      eq(await page.inputValue('#assignmentName'), '', `${key}: the assignment title is left for the teacher`);
+      await page.fill('#assignmentName', 'Talk 1');
+      await page.fill('#copyCount', '2');
+      await page.click('#printBtn');
+      await settle(page, 100);
+      const got = await page.evaluate(() => {
+        const s = document.querySelector('#printArea .half-sheet');
+        return { sheets: document.querySelectorAll('#printArea .half-sheet').length, cls: s.className,
+          cats: [...s.querySelectorAll('.pf-cat, h4')].map(h => h.textContent.trim()).filter(Boolean).length,
+          items: s.querySelectorAll('.pf-item').length, text: s.textContent };
+      });
+      eq(got.sheets, 2, `${key}: two sheets for two copies`);
+      eq(got.items, 9, `${key}: nine lines on the sheet`);
+      ok(/compact/.test(got.cls) && !/tight/.test(got.cls), `${key}: printed at the compact size, never tight: ${got.cls}`);
+      ok(got.text.includes('Talk 1'), `${key}: the sheet carries the title the teacher typed`);
+      eq(await page.evaluate(() => window.__printCalls), 1, `${key}: print() called once`);
+      const nCats = await page.locator('#categoriesWrap .category').count();
+      eq(nCats, 3, `${key}: three categories in the editor`);
+      await page.emulateMedia({ media: 'print' });
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      await page.emulateMedia({ media: 'screen' });
+      eq(pdfPageCount(pdf), 1, `${key}: two copies make one page in Chromium's PDF`);
+      eq(page.__errs.length, 0, `${key}: no page/console errors`);
+    } catch (e) {
+      ok(false, `${key}: ${String(e.message || e).split('\n')[0]}`);
+    } finally {
+      await page.context().close();
+    }
+  }
+  // 360 px: the page does not scroll sideways, on a first visit and with a
+  // speaking template loaded (no FONTCONFIG assumption here: CI runs DejaVu,
+  // and the suite is also run with it on huginn)
+  for (const key of ['', ...Object.keys(SPEAKING)]) {
+    const page = await prepPage(browser, BASE, { width: 360, height: 740 });
+    try {
+      await page.goto(`${BASE}/Tools/${FILE}`, { waitUntil: 'load' });
+      await settle(page, 200);
+      if (key) {
+        await page.selectOption('#templateSelect', key);
+        await page.click('#loadTemplateBtn');
+        await settle(page, 100);
+      }
+      const w = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      ok(w.sw <= w.cw, `360 px, ${key || 'first visit'}: no sideways scroll (scrollWidth ${w.sw}, clientWidth ${w.cw})`);
+    } finally {
+      await page.context().close();
+    }
+  }
+}
+
 await browser.close();
 server.close();
 
