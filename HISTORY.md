@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-343 (selector line code): 064 Trading Card Maker gets four more sample decks (wishlist 2026-12-13 WH25, `CACHE_VERSION` v881, one above local main's v880 (built as v874); no decision numbers)
+## AI-343 (selector line code): 064 Trading Card Maker gets four more sample decks (wishlist 2026-12-13 WH25, `CACHE_VERSION` v882, one above local main's v881 (built as v874); no decision numbers)
 
 **What shipped.** `SAMPLE_DECKS` in `Tools/064-historical-trading-card-maker.html` grows from 8 to 12: US presidents (Classic
 theme), Supreme Court cases (Classic), Explorers (Renaissance) and Industrial Revolution inventors (Blueprint), 8 cards each,
@@ -46,6 +46,13 @@ when printed" badge. Both pass under the default fonts and under DejaVu Sans; th
 
 **Not verified.** No card has been printed on paper. The game overlay's smallest text (the small rendered card on the left,
 9.3 px at 1280x720) is the existing renderer, unchanged here.
+
+## AI-347 (selector line code): WG06 fix — `ContactLog.normKey` no longer gives every non-Latin name the same id (v881; no decision numbers)
+
+**What was wrong** (AI-339's verifier). `normKey` kept only `[a-z0-9]`, so 李明, 王芳 and every other non-Latin name became an empty key: one id (`pct-<date>-<template>-`) for all of them, and a batch of 李明, 王芳, Ada logged only the first and said "1 was already logged" without naming anyone. José and Jose merged too, and so did "Ann-Marie Lee" and "Ann Marie Lee".
+**The fix** (`_shared/contact-log.js`). `normName` is now NFC-normalized (an NFD roster spelling finds its NFC entry). `normKey` keeps letters and digits of every script (`/[^\p{L}\p{N}]+/gu`) and does **not** fold accents (two spellings on a roster stay two ids). A name made only of letters, digits and single spaces keeps the plain slug, which for an unaccented Latin name is byte-for-byte the id v878 wrote, so entries already in the log still dedupe. Any other name (a hyphen, an apostrophe, a symbol) gets `~<53-bit hash of the normalized name>` after its slug, because "Ann-Marie" and "Ann Marie" share a slug; a name with no letter or digit is `~<hash>`, so a key is never empty. Known loss: an entry v878 wrote for a name with punctuation or an accent (e.g. `…-jos`, `…-o-konkwo`) will not be recognised as "already logged" if the same letter is sent again that day (the id is date-scoped; v878 was never landed before this). `plan()` also returns `alreadyNames` and `repeated`, and 085's message now names every student it skipped ("Already logged today for this letter, so not added again: 王芳." / "Listed more than once, so logged once: ..."). Small fix: when the clipboard refuses and the `prompt()` fallback runs, 085 still offers the log row (without saying "Copied.").
+**Tests.** `contact-log.test.mjs` (42): the verifier's 8-name roster gives 8 distinct keys, ids and entries; pressed again, all eight are named as already logged; a name twice in a batch is logged once and named; no key is ever empty (`???`, `---`, an emoji, an apostrophe); NFC = NFD; accents not folded; v878's plain ids unchanged. `smoke-log-contact.mjs` (50, both fonts): a batch of 李明, 王芳, Ada logs 3; a second class naming 王芳 says so and logs José and Jose as two; a single letter to 王芳 that day is "already logged"; clipboard refused still offers the row. `smoke-reasons`/`smoke-packet` (068) pass under both fonts.
+**Not verified.** No second-language reader has checked how 068 sorts or displays the Chinese and Cyrillic names (it shows `entry.student`, never the id).
 
 ## AI-344 (selector line code): 095 Cycle Stepper, four more cycles (wishlist WS03; `CACHE_VERSION` v880 (built as v879, moved above AI-345's v879 by the Operator), no decision numbers)
 

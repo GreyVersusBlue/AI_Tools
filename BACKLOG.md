@@ -13730,7 +13730,7 @@ No Quick Wins remain open.
   backlog explicitly covers both historical figures and countries) — a
   small built-in flag-image picker for common countries would remove the
   need to hunt down and upload a flag image by hand.
-- ~~**Four more sample decks (wishlist WH25)**~~ **Shipped** (AI-343, v881): US presidents, Supreme Court cases, explorers and
+- ~~**Four more sample decks (wishlist WH25)**~~ **Shipped** (AI-343, v882): US presidents, Supreme Court cases, explorers and
   Industrial Revolution inventors, eight cards each, to the H08 rules; the menu lists 12. Facts and their check are in HISTORY.md.
 
 #### Moonshot / North Star
