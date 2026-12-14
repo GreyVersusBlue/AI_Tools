@@ -156,5 +156,26 @@ const D = '2026-12-02';
   eq(bad, 0, '2,000 random days: every identity holds');
 }
 
+/* ---------- WG02: makeupList and nextWeekday ---------- */
+{
+  const s = sec(6);
+  A.setMark(s, D, 's3', 'A'); A.setMark(s, D, 's1', 'E'); A.setMark(s, D, 's0', 'P'); A.setMark(s, D, 's4', 'T'); A.setMark(s, D, 's2', 'A');
+  eq(plain(A.makeupList(s, D)), [
+    { id: 's1', name: 'Student 1', mark: 'E' }, { id: 's2', name: 'Student 2', mark: 'A' }, { id: 's3', name: 'Student 3', mark: 'A' }],
+    'makeupList: Absent and Excused only, sorted by name, with the mark');
+  eq(A.makeupList(s, '2026-12-03'), [], 'makeupList: a day nobody was marked gives []');
+  eq(A.makeupList(s, 'junk'), [], 'makeupList: a bad date gives []');
+  eq(A.makeupList(null, D), [], 'makeupList: no section gives []');
+  const t = A.blankSection('P'); A.syncStudents(t, [{ id: 'z', name: 'Zed' }, { id: 'a', name: 'amy' }, { id: 'b', name: 'Bo' }]);
+  ['z', 'a', 'b'].forEach(id => A.setMark(t, D, id, 'A'));
+  eq(A.makeupList(t, D).map(r => r.name), ['amy', 'Bo', 'Zed'], 'makeupList: sorted without regard to case');
+  A.setMark(t, D, 'z', 'P');
+  eq(A.makeupList(t, D).map(r => r.name), ['amy', 'Bo'], 'makeupList: a student changed back to Present drops off');
+  eq(A.nextWeekday('2026-12-14'), '2026-12-15', 'nextWeekday: Monday gives Tuesday');
+  eq(A.nextWeekday('2026-12-18'), '2026-12-21', 'nextWeekday: Friday gives Monday');
+  eq(A.nextWeekday('2026-12-19'), '2026-12-21', 'nextWeekday: Saturday gives Monday');
+  eq(A.nextWeekday('nope'), null, 'nextWeekday: a bad date gives null');
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

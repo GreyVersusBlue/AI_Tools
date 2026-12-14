@@ -56,6 +56,12 @@
     var w = weekday(iso); if (w < 0) return null;
     return addDays(iso, -((w + 6) % 7));
   }
+  /* The next Monday-to-Friday day after `iso` (Friday gives Monday); null for a bad date. */
+  function nextWeekday(iso) {
+    var d = addDays(iso, 1);
+    while (d && !isWeekday(d)) d = addDays(d, 1);
+    return d;
+  }
   function weekDays(mondayIso) {
     var m = mondayOf(mondayIso); if (!m) return [];
     return [0, 1, 2, 3, 4].map(function (i) { return addDays(m, i); });
@@ -158,6 +164,20 @@
 
   /* Monday to Friday, one row per student: the letter per day ('' when unmarked)
      and how many of each. */
+  /* WG02: the students a "While you were out" slip is for on `iso`: marked Absent or Excused that day,
+     [{ id, name, mark }] sorted by name. An unmarked, Present or Tardy student is not listed, and a
+     bad date, a missing section or a day nobody was marked gives []. No reason is ever kept or returned. */
+  function makeupList(section, iso) {
+    if (!section || !Array.isArray(section.students) || !validIso(iso)) return [];
+    var out = [];
+    section.students.forEach(function (s) {
+      var m = markOf(section, iso, s.id);
+      if (m === 'A' || m === 'E') out.push({ id: s.id, name: s.name, mark: m });
+    });
+    out.sort(function (a, b) { return a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+    return out;
+  }
+
   function week(section, mondayIso) {
     var days = weekDays(mondayIso);
     var rows = (section && section.students || []).map(function (s) {
@@ -260,10 +280,10 @@
   root.AttendanceCore = {
     MARKS: MARKS, MARK_WORDS: MARK_WORDS, LUNCH: LUNCH, LUNCH_WORDS: LUNCH_WORDS,
     MAX_STUDENTS: MAX_STUDENTS, MAX_SECTIONS: MAX_SECTIONS,
-    validIso: validIso, addDays: addDays, weekday: weekday, isWeekday: isWeekday, mondayOf: mondayOf, weekDays: weekDays,
+    validIso: validIso, addDays: addDays, weekday: weekday, isWeekday: isWeekday, mondayOf: mondayOf, nextWeekday: nextWeekday, weekDays: weekDays,
     blank: blank, blankSection: blankSection, clean: clean, cleanName: cleanName,
     nextMark: nextMark, markOf: markOf, lunchOf: lunchOf, setMark: setMark, setLunch: setLunch, markAllPresent: markAllPresent,
-    totals: totals, summaryLine: summaryLine, week: week, weekCsvRows: weekCsvRows,
+    totals: totals, summaryLine: summaryLine, makeupList: makeupList, week: week, weekCsvRows: weekCsvRows,
     syncStudents: syncStudents, prune: prune
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

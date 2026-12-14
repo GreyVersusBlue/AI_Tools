@@ -509,9 +509,11 @@
       ],
       reads: [
         'behavior-points-tracker-sections',
+        'drb_roster_v1',
         'gvb-exit-ticket:customPrompts',
         'hall-pass-log-sections',
         'scv_calendar_v1',
+        'sdb_directory_v1',
         'seating-chart-v1',
         'snfs_slip_v1',
         'subPlanBuilder.history.v1',
@@ -537,19 +539,25 @@
       ],
       reads: [
         'behavior-points-tracker-sections',
+        'cjc_v1',
         'crh_students_v1',
         'daily-agenda',
+        'drb_roster_v1',
         'gvb-exit-ticket:customPrompts',
+        'gvb-field-trip:data:',
+        'gvb-field-trip:list',
         'gvb-question-bank',
         'hall-pass-log-sections',
         'lesson-week-grid',
         'np_rosters',
         'scv_calendar_v1',
+        'sdb_directory_v1',
         'seating-chart-v1',
         'snfs_slip_v1',
         'subPlanBuilder.history.v1',
         'subPlanBuilder.lastAbsence.v1',
         'subPlanBuilder.standingDetails.v1',
+        'tacg_cards_v1',
       ],
     },
     {
@@ -2138,8 +2146,17 @@
       keys: [
         { k: 'wnb:issues', rollover: 'ask' },
       ],
+      /* "Fill from my plans" (WG08) reads, and never writes, 119's week plan and 107's days, 124's marks (only a count
+         of Missing marks is used, never a name) and 043's trips (destination, start and slip due date only). */
       reads: [
         'scv_calendar_v1',
+        'lesson-week-grid',
+        'daily-agenda',
+        'mwt_v1',
+        'gvb-field-trip:list',
+      ],
+      readPrefixes: [
+        'gvb-field-trip:data:',
       ],
     },
     {
@@ -2564,13 +2581,19 @@
       /* Marking a student Absent or Excused for TODAY sets "absent today" in the
          flags sidecar (_shared/student-flags.js, by roster id, as 005's live
          mode does); any other mark clears it. Nothing else in that key is
-         touched, and a back-dated change never writes it. */
+         touched, and a back-dated change never writes it. WG02: the optional "Also list this in Missing-Work
+         Tracker" tick adds one assignment and its Missing marks to 124's mwt_v1 (Store.set, MissingWork.clean). */
       writes: [
         'crh_flags_v1',
+        'mwt_v1',
       ],
+      /* WG02: "While you were out" slips read the day's plan from 107 and 119; the optional tick adds one
+         "Make-up: <date>" assignment and a Missing mark per absent student to 124's document. */
       reads: [
         'crh_students_v1',
         'np_rosters',
+        'daily-agenda',
+        'lesson-week-grid',
       ],
     },
     {

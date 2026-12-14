@@ -20,6 +20,11 @@
    build() that throws puts the section in `skipped`. A key that is missing or
    broken reads as undefined, which every provider treats as "nothing saved".
 
+   A provider whose source tool saves one key per record (043's trips) also lists `storagePrefixes`
+   and reads them through `ctx.readPrefix(prefix) -> { <rest of the key>: parsed JSON }`; the page
+   builds that over its storage, and a ctx without it reads as "nothing saved". Prefixes are held to
+   the registry the same way keys are: 090's `reads` carries both.
+
    `storageKeys` is the schema contract. 090's row in _shared/tool-registry.js
    carries the union as `reads`, and Tools/packet-builder/test/sections.test.mjs
    fails when the two disagree.
@@ -173,6 +178,22 @@
     return out;
   }
 
+  /* readPrefix(prefix) over a localStorage-like object: { <key minus prefix>: parsed JSON } for every key that starts
+     with the prefix and parses; a key that is broken is left out. Pure: the storage is an argument. */
+  function prefixReaderFor(storage) {
+    return function (prefix) {
+      var out = {};
+      try {
+        for (var i = 0; i < storage.length; i++) {
+          var k = storage.key(i);
+          if (typeof k !== 'string' || k.indexOf(prefix) !== 0 || k.length === prefix.length) continue;
+          try { out[k.slice(prefix.length)] = JSON.parse(storage.getItem(k)); } catch (e) { /* a broken key is nothing saved */ }
+        }
+      } catch (e) { /* storage refuses */ }
+      return out;
+    };
+  }
+
   /* read(key) over a localStorage-like object: parsed JSON, or undefined when the key is missing, broken or
      the storage refuses. The storage is an argument, so this stays pure. */
   function readerFor(storage) {
@@ -201,6 +222,7 @@
       if (typeof p.title !== 'string' || !p.title.trim()) return 'title is required';
       if (typeof p.sourceSlug !== 'string' || !p.sourceSlug) return 'sourceSlug is required';
       if (!Array.isArray(p.storageKeys) || p.storageKeys.some(function (k) { return typeof k !== 'string' || !k; })) return 'storageKeys must be a list of key names';
+      if (p.storagePrefixes !== undefined && (!Array.isArray(p.storagePrefixes) || p.storagePrefixes.some(function (k) { return typeof k !== 'string' || !k; }))) return 'storagePrefixes must be a list of key prefixes when given';
       if (typeof p.evaluate !== 'function') return 'evaluate must be a function';
       if (typeof p.build !== 'function') return 'build must be a function';
       if (p.load !== undefined && typeof p.load !== 'function') return 'load must be a function when given';
@@ -213,17 +235,23 @@
       list.push({
         id: p.id, title: p.title.trim(), sourceSlug: p.sourceSlug,
         setupHint: typeof p.setupHint === 'string' ? p.setupHint : '',
-        storageKeys: p.storageKeys.slice(), evaluate: p.evaluate, build: p.build,
+        storageKeys: p.storageKeys.slice(), storagePrefixes: Array.isArray(p.storagePrefixes) ? p.storagePrefixes.slice() : [], evaluate: p.evaluate, build: p.build,
         load: typeof p.load === 'function' ? p.load : null
       });
     }
 
     function ids() { return list.map(function (p) { return p.id; }); }
-    function get(id) { var p = find(id); return p ? { id: p.id, title: p.title, sourceSlug: p.sourceSlug, setupHint: p.setupHint, storageKeys: p.storageKeys.slice() } : null; }
+    function get(id) { var p = find(id); return p ? { id: p.id, title: p.title, sourceSlug: p.sourceSlug, setupHint: p.setupHint, storageKeys: p.storageKeys.slice(), storagePrefixes: p.storagePrefixes.slice() } : null; }
     function all() { return list.map(function (p) { return get(p.id); }); }
     function storageKeys() {
       var seen = {}, out = [];
       list.forEach(function (p) { p.storageKeys.forEach(function (k) { if (!seen[k]) { seen[k] = true; out.push(k); } }); });
+      return out.sort();
+    }
+
+    function storagePrefixes() {
+      var seen = {}, out = [];
+      list.forEach(function (p) { p.storagePrefixes.forEach(function (k) { if (!seen[k]) { seen[k] = true; out.push(k); } }); });
       return out.sort();
     }
 
@@ -271,7 +299,7 @@
     }
 
     return {
-      register: register, ids: ids, get: get, list: all, storageKeys: storageKeys,
+      register: register, ids: ids, get: get, list: all, storageKeys: storageKeys, storagePrefixes: storagePrefixes,
       evaluate: evaluate, build: build, load: load
     };
   }
@@ -295,5 +323,6 @@
   api.move = move;
   api.moveTo = moveTo;
   api.readerFor = readerFor;
+  api.prefixReaderFor = prefixReaderFor;
   root.PacketSections = api;
 })(typeof window !== 'undefined' ? window : globalThis);

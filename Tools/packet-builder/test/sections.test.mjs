@@ -60,6 +60,17 @@ function checks(PS) {
     const r = PS.create(); r.register(provider({ id: 'a', storageKeys: ['z', 'm'] })); r.register(provider({ id: 'b', storageKeys: ['m', 'a'] }));
     return r.storageKeys().join() === 'a,m,z';
   });
+  t('storagePrefixes (WG10) is the sorted union without repeats, a copy, and empty when none is given', () => {
+    const r = PS.create(); r.register(provider({ id: 'a', storagePrefixes: ['z:', 'm:'] })); r.register(provider({ id: 'b', storagePrefixes: ['m:'] })); r.register(provider({ id: 'c' }));
+    r.list()[0].storagePrefixes.push('x:');
+    return r.storagePrefixes().join() === 'm:,z:' && r.get('a').storagePrefixes.join() === 'z:,m:' && r.get('c').storagePrefixes.length === 0;
+  });
+  t('register refuses a storagePrefixes that is not a list of names', () => { const r = PS.create(); return [ 'k:', [1], [''] ].every(v => throws(() => r.register(provider({ storagePrefixes: v })))); });
+  t('prefixReaderFor reads the keys under a prefix and leaves out a broken one', () => {
+    const store = { 'a:0': 'oops', 'a:1': '{"x":1}', 'b:1': '2', 'a:': '3' };
+    const fake = { get length() { return Object.keys(store).length; }, key: i => Object.keys(store)[i] === undefined ? null : Object.keys(store)[i], getItem: k => (k in store ? store[k] : null) };
+    return JSON.stringify(PS.prefixReaderFor(fake)('a:')) === '{"1":{"x":1}}' && JSON.stringify(PS.prefixReaderFor({ get length() { throw new Error('no'); } })('a:')) === '{}';
+  });
   t('get of an unknown id is null', () => PS.create().get('nope') === null);
   t('the default registry starts empty and is separate from create()', () => { const r = PS.create(); r.register(provider()); return PS.ids().length === 0; });
 
@@ -250,7 +261,12 @@ const MUTANTS = [
   ['moveTo accepts an index past the end', s => s.replace('from >= ids.length || to >= ids.length', 'from >= ids.length')],
   ['move wraps at the edge', s => s.replace("j < 0 || j >= ids.length", 'false')],
   ['storageKeys keeps repeats', s => s.replace("if (!seen[k]) { seen[k] = true; out.push(k); }", 'out.push(k);')],
-  ['list leaks the build function', s => s.replace("storageKeys: p.storageKeys.slice() } : null; }", "storageKeys: p.storageKeys.slice(), build: p.build } : null; }")],
+  ['list leaks the build function', s => s.replace("storagePrefixes: p.storagePrefixes.slice() } : null; }", "storagePrefixes: p.storagePrefixes.slice(), build: p.build } : null; }")],
+  ['storagePrefixes keeps repeats', s => s.replace("p.storagePrefixes.forEach(function (k) { if (!seen[k]) { seen[k] = true; out.push(k); } });", "p.storagePrefixes.forEach(function (k) { out.push(k); });")],
+  ['register takes bad prefixes', s => s.replace("return 'storagePrefixes must be a list of key prefixes when given';", '')],
+  ['a copy of the prefixes can change the registry', s => s.replace("storagePrefixes: p.storagePrefixes.slice() } : null; }", "storagePrefixes: p.storagePrefixes } : null; }")],
+  ['prefixReaderFor reads every key', s => s.replace("k.indexOf(prefix) !== 0 || k.length === prefix.length", 'false')],
+  ['prefixReaderFor lets a broken key throw', s => s.replace("catch (e) { /* a broken key is nothing saved */ }", 'catch (e) { throw e; }')],
   ['the default registry is shared', s => s.replace("var list = [];\n\n    function find", "var list = root.__shared || (root.__shared = []);\n\n    function find")],
   ['table rows are not capped', s => s.replace("b.rows.slice(0, MAX_ROWS).map(strs)", 'b.rows.map(strs)')],
   ['heading level is free', s => s.replace("b.level === 3 ? 3 : 2", 'b.level')],
