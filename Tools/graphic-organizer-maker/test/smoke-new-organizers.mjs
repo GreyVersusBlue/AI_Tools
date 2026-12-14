@@ -247,6 +247,33 @@ try {
     await page.close();
   }
 
+  // ---- every type's worked example fits the projector without scrolling (AI-360) -----------------
+  // The six first organizers and the seven new ones, "Load an example" as the teacher sees it, plus the
+  // largest blank matrix (8 x 5), on the projector at 1280x720, 1024x768 and 1920x1080: the stage's content
+  // is no taller than the stage, and its headings are 24px or more.
+  {
+    const docs = C.TYPES.map(t => [t, fixture(t)]);
+    const mx = C.COUNTS.matrix, mc = C.COUNTS2.matrix;
+    docs.push(['matrix 8x5 blank', JSON.parse(JSON.stringify(C.clean({ type: 'matrix', count: mx.max, cols: mc.max, title: 'Blank' })))]);
+    for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
+      const page = await open({ docs, width: w, height: h });
+      await page.click('#titleInput'); await page.click('body', { position: { x: 5, y: 5 } }); await page.keyboard.press('f'); await settle(page, 200);
+      const tall = [];
+      for (const [name] of docs) {
+        await pick(page, name); await settle(page, 60);
+        const m = await page.evaluate(() => {
+          const s = document.getElementById('stageArea');
+          const heads = [...s.querySelectorAll('.go-head')].map(n => parseFloat(getComputedStyle(n).fontSize));
+          return { sh: s.scrollHeight, ch: s.clientHeight, dh: document.documentElement.scrollHeight, vh: window.innerHeight, head: heads.length ? Math.min(...heads) : 99 };
+        });
+        if (m.sh > m.ch + 1) tall.push(`${name} ${m.sh}/${m.ch}`);
+        ok(m.head >= 24, `${w}x${h} projector ${name}: headings 24px or more (smallest ${m.head})`);
+      }
+      ok(tall.length === 0, `${w}x${h} projector: every worked example fits without vertical scroll (taller: ${tall.join('; ')})`);
+      await page.close();
+    }
+  }
+
   // ---- 360px wide: no sideways scroll ----------------------------------------------------------
   {
     const docs = []; const names = [];
