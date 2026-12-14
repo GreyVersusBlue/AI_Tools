@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 149) | `a11y.css` 147 · `sw-register.js` 147 · `a11y.js` 146 · `ink-paper.css` 138 · `base.css` 132 · `print-area.css` 89 · `qr-draw.js` 85 · `print-kit.css` 83 · `print-kit.js` 83 · `state-link.js` 82 · `share.js` 81 · `stage.js` 80 · `store.js` 60 · `roster.js` 38 · `chart-svg.js` 32 · `export.js` 24 · `media-db.js` 20 · `sim-kit.css` 20 · `sim-kit.js` 20 · `tool-registry.js` 15 · `grouping.js` 14 · `school-day.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `handoffs.js` 10 · `qr-scan.js` 10 · `countdown.js` 8 · `paste-table.js` 8 (+2 via a module) · `student-flags.js` 8 · `webrtc-pair.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `levels.js` 5 · `rng.js` 5 · `theme.css` 5 · `seating-read.js` 4 · `book-titles.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `rotation.js` 3 · `safety-symbols.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `remote.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+5 via a module) |
+| Shared-file adoption (of 149) | `a11y.css` 147 · `sw-register.js` 147 · `a11y.js` 146 · `ink-paper.css` 138 · `base.css` 132 · `print-area.css` 89 · `qr-draw.js` 85 · `print-kit.css` 83 · `print-kit.js` 83 · `state-link.js` 82 · `share.js` 81 · `stage.js` 80 · `store.js` 60 · `roster.js` 38 · `chart-svg.js` 32 · `export.js` 24 · `media-db.js` 20 · `sim-kit.css` 20 · `sim-kit.js` 20 · `tool-registry.js` 16 · `grouping.js` 14 · `school-day.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `handoffs.js` 11 · `qr-scan.js` 10 · `countdown.js` 8 · `paste-table.js` 8 (+2 via a module) · `student-flags.js` 8 · `webrtc-pair.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `levels.js` 5 · `rng.js` 5 · `theme.css` 5 · `seating-read.js` 4 · `book-titles.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `rotation.js` 3 · `safety-symbols.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `remote.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+5 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -10951,6 +10951,7 @@ well but doesn't have a math coach.
   hs each), every one tagged; 025 is open-once since v710. Not done: no teacher has read
   the 112 prompts or the 88 scaffold lines, and the poetry starters were written before
   the forms (acrostic, cinquain, haiku) a starter cannot open.
+- ~~Story spinner~~ — **done 2026-12-14** (WE18, AI-346, v885, `wpg-spinner.js`): a character, a setting, a problem and an object (40 each, flagged for either band, middle school or high school) on a stage of their own, with lock-a-slot, re-spin and a lined half-sheet. In memory only. Read by a second model; no teacher has read the 160 phrases.
 - **Import a prompt list** from a paste (P13) instead of one at a time.
 
 #### Major Features
@@ -13730,6 +13731,8 @@ No Quick Wins remain open.
   backlog explicitly covers both historical figures and countries) — a
   small built-in flag-image picker for common countries would remove the
   need to hunt down and upload a flag image by hand.
+- ~~**Four more sample decks (wishlist WH25)**~~ **Shipped** (AI-343, v882): US presidents, Supreme Court cases, explorers and
+  Industrial Revolution inventors, eight cards each, to the H08 rules; the menu lists 12. Facts and their check are in HISTORY.md.
 
 #### Moonshot / North Star
 
@@ -14817,6 +14820,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
   APA titles are kept as typed, with no sentence-case converter, because lowering a title would lower names; the form's
   hint says to type them in sentence case (decided in AI-295, HISTORY "APA titles: decided, not converted"; adding
   a converter to `formatAPA` is Devon's call).
+- Wishlist WE20 (AI-348, v883): "Use as evidence in CER Builder" — a box on each entry (up to three; MLA and APA only, Chicago has no in-text form) and one button that opens 111 with each citation's in-text form as an evidence `source`. 082 loads `tool-registry.js` and `handoffs.js`; `check:inline-sinks` count unchanged (6). The second entry (to WE03's Essay Planner) waits for WE03.
 
 ### 083 — Propaganda & Persuasion Analysis Worksheet Generator
 
@@ -15027,7 +15031,7 @@ list G28, v673): see HISTORY.*
 *`Tools/111-cer-argument-builder.html`.*
 
 - Wishlist WE13 (not built): the "current class text" setting would prefill 111's question.
-- Wishlist WE20 (not built): "Use as evidence": a 082 citation's in-text form goes into 111's evidence `source` field through `handoffs.js`.
+- Wishlist WE20 (111 path built, AI-348, v883): 082 sends up to three ticked citations' in-text forms to 111's evidence `source` fields (`_shared/handoffs.js`, entry `citation-generator` -> `cer-paragraph-builder`). Left: the second entry, to the Essay Planner, waits for WE03.
 
 
 ### 112 — Poetry Toolkit

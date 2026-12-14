@@ -391,6 +391,69 @@ eq(await page.evaluate(() => document.getElementById('printArea').className), 'p
 await page.selectOption('#cardSize', 'standard');
 await settle(page);
 
+/* ── 12b. the WH25 sample decks fit, front and back, on every card ─────────
+   Four decks were added with long values ("Necessary and Proper Clause",
+   "Farthest from home (km, about)") and four-sentence backs. Each deck is
+   loaded and printed at both sizes, and every card face is measured in the
+   laid-out print sheet: the card does not overflow its fixed height, the
+   stats box does not clip, and every line of text sits inside the card. The
+   page's own per-card "stats clip when printed" badge must stay off too. */
+const NEW_DECKS = [
+  { index: '8', deck: 'US presidents sample deck' },
+  { index: '9', deck: 'Supreme Court cases sample deck' },
+  { index: '10', deck: 'Explorers sample deck' },
+  { index: '11', deck: 'Inventors sample deck' },
+];
+for (const size of ['standard', 'reference']) {
+  await page.selectOption('#cardSize', size);
+  await settle(page);
+  for (const d of NEW_DECKS) {
+    if (size === 'standard') {
+      await page.selectOption('#sampleSelect', d.index);
+      await page.click('#sampleDeckBtn');
+    } else {
+      await page.selectOption('#deckSelect', d.deck);
+    }
+    await settle(page, 250);
+    eq(await page.inputValue('#deckSelect'), d.deck, `${d.deck} is the open deck (${size})`);
+    eq(await page.locator('#entriesWrap .warn-badge', { hasText: 'clip' }).count(), 0,
+       `${d.deck}: no card carries the "stats clip when printed" badge (${size})`);
+    await page.evaluate(() => { window.print = function () {}; });
+    await page.click('#printBtn');
+    await settle(page);
+    const bad = await page.evaluate(({ inch, margin }) => {
+      const probe = document.getElementById('printArea').cloneNode(true);
+      probe.id = 'printAreaProbe';
+      Object.assign(probe.style, { display: 'block', position: 'absolute', left: '-10000px', top: '0',
+        width: (8.5 - margin * 2) * inch + 'px' });
+      document.body.appendChild(probe);
+      const out = [];
+      const faces = Array.from(probe.querySelectorAll('.trading-card:not(.blank)'));
+      faces.forEach((card, i) => {
+        const name = (card.querySelector('.cname') || {}).textContent || ('face ' + i);
+        const cr = card.getBoundingClientRect();
+        if (card.scrollHeight > card.clientHeight + 1) out.push(name + ': card content taller than the card');
+        const stats = card.querySelector('.cstats');
+        if (stats && stats.scrollHeight > stats.clientHeight + 1) out.push(name + ': stats clip');
+        card.querySelectorAll('.cname, .cstats div, .cfacts li, .cset, .cset span').forEach(el => {
+          const r = el.getBoundingClientRect();
+          if (!r.width && !r.height) return;
+          if (r.left < cr.left - 1 || r.right > cr.right + 1 || r.top < cr.top - 1 || r.bottom > cr.bottom + 1)
+            out.push(name + ': "' + el.textContent.trim().slice(0, 40) + '" sticks out of the card');
+          if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible')
+            out.push(name + ': "' + el.textContent.trim().slice(0, 40) + '" is cut off sideways');
+        });
+      });
+      probe.remove();
+      return { faces: faces.length, out };
+    }, { inch: IN, margin: PAGE_MARGIN });
+    eq(bad.faces, 16, `${d.deck}: eight fronts and eight backs are printed (${size})`);
+    ok(bad.out.length === 0, `${d.deck}: every face fits its card (${size}): ` + JSON.stringify(bad.out.slice(0, 4)));
+  }
+}
+await page.selectOption('#cardSize', 'standard');
+await settle(page);
+
 /* ── 13. no console noise anywhere in the run ────────────────────────────── */
 eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs));
 eq(page.__blocked.length, 0, 'nothing tried to leave the site: ' + JSON.stringify(page.__blocked));

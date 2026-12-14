@@ -9,6 +9,67 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-346 (selector line code): 025 Writing Prompt Generator gets a story spinner (wishlist 2026-12-13 WE18; `CACHE_VERSION` v885, one above local main's v884; no decision numbers)
+
+**What shipped.** A "Story spinner" panel on 025 between Generate and My Prompts: four slots (character, setting, problem, object), a Spin button, a Lock on each slot, Unlock all, a Fullscreen stage of its own (keys S spin, 1-4 lock, F leave; slot text 24px or more, larger on stage) and Print half-sheets (two identical half-sheets: name line, the four slots, ruled lines at the prompt half-sheet's own spacing and name-line settings; built from nodes). `Tools/writing-prompt-generator/wpg-spinner.js` (`WpgSpinner`, pure) holds 4 lists x 40 phrases, each flagged both / ms / hs; `lists(bands)` follows the page's Middle School / High School buttons, `spin(lists, locks, rng, used)` never repeats a phrase in a slot until its list is exhausted, and not straight after the reset. The draw uses `_shared/rng.js`. Locks and the used record are in memory: no storage key, no share param, the prompt bank, history and saved settings untouched. The prompt stage's F key now stands down while the spinner is on stage. `wpg-spinner.js` is in 025's `OPEN_ONCE` list.
+
+**Calls.** Phrases are lower-case noun phrases so they sit under a label; no sentence is composed from them. The spec said "like 025's bands": flags are `both`, `ms`, `hs` (26/7/7 per slot). Half-sheet line count is estimated from the phrase lengths (16 characters a line in a 3.2in column, deliberately generous so wide fonts never push a ruled line into the bottom margin), the way the prompt half-sheet does.
+
+**Checked.** `wpg-spinner.test.mjs` (pure, `npm run test:writing-prompt-spinner-core`, 158) and `smoke-spinner.mjs` (port 9670, `npm run test:writing-prompt-spinner`): spins and locks, band filter both ways, no repeats over 40 spins and the 41st, stage keys, all 160 phrases inside their tiles at 1280x720, 1024x768, 1920x1080, on stage and at 360px with no sideways scroll, half-sheet geometry for every phrase and for the four longest together, one PDF page, localStorage untouched. Second-model read (Opus) of all 160 phrases in `Tools/writing-prompt-generator/wpg-spinner.js`: 14 changed (one trademark, a phrase that was not a physical thing, a character/object sitting in the problem slot, several near-duplicates, one dare that models peer pressure for grade 6, a roof at midnight); the other 146 passed; the replacements were not read a second time.
+
+**Not verified.** No teacher has read the phrases; nothing was printed on paper; no real projector.
+
+## OP-064WORD (Operator): two 064 card wordings from the AI-343 verifier (`CACHE_VERSION` v884)
+
+Jackson fact 2 now says the Indian Removal Act "led to the forced removal of Native nations" (the Act authorized removal treaties; the forcing came in carrying it out). United States v. Nixon fact 2 now says "A general claim of executive privilege must give way to the need for evidence in a criminal trial" (the ruling did not say privilege never protects such evidence). Wording from the Opus verifier's fact check; no other card changed.
+
+## AI-348 (selector line code): WE20 — 082 Citation Generator sends citations to 111 as evidence (`CACHE_VERSION` v883 (built as v881; main took v881 and v882 first), no decision numbers)
+
+**What shipped.** New `_shared/handoffs.js` entry `citation-generator` -> `cer-paragraph-builder` ("Use as evidence in CER Builder", `sheet: false`). 082 loads `tool-registry.js` and `handoffs.js`, puts a "Use as evidence" box on each entry (three at most: the rest disable at three and free again on unticking) and a bar button, "Use as evidence in CER Builder (n)", above the list. The button builds `{ intext: [plain in-text citations] }` from `CgFormat.intext()` and calls `Handoffs.open()`; the transform returns 111's record `{ v, from, name: 'Evidence from citations', claim: '', evidence: [{ text: '', source }] }`, at most three, blank ones dropped, a source cut at 111's 200. 111 saves the arrival as a new paragraph through its existing `?cer=` receiver and was not changed. Nothing else travels: no reference list, no annotation, no other field. `check:inline-sinks` count for 082 unchanged (6).
+
+**Calls made.** (1) The outer parentheses are taken off the in-text form: 111 wraps a source in parentheses of its own, so "(Rivera 45)" would show as "((Rivera 45))". (2) Chicago is not offered: its "in-text" form is a full first footnote, which is not a source tag; the boxes and bar hide in Chicago and return on switching style. Reversible in one place (`pickHtml`/`syncPicks`). (3) `claim: ''` is in the payload because 111's receiver rejects a record without a claim string. (4) The second entry, to WE03's Essay Planner, is not built: the tool does not exist yet. (5) 111's Source label still says "shown in brackets" while the sentence uses parentheses; that was already so and is not touched here.
+
+**Tests.** `handoffs.test.mjs` section "citations to the CER builder" (declared once, no sheet row, registry param `cer`, two citations make two rows, cap at three, 200-character cut, empty state, 111's own `normalize()` and `build()` read it); new `Tools/citation-generator/test/smoke-evidence.mjs` (`npm run test:citation-evidence`, port 9690): ticks and the limit of three, the popup at `?cer=` with 111 showing two evidence rows with their sources in MLA and APA, an existing 111 paragraph left alone, Chicago hides it, four sizes with no sideways scroll and no text outside its box.
+
+**Not verified.** No second model was needed for content (no sentences or facts shipped; the only text is button and hint wording). No real tab-opening on a phone; the popup is Chromium's. The Essay Planner entry.
+## AI-343 (selector line code): 064 Trading Card Maker gets four more sample decks (wishlist 2026-12-13 WH25, `CACHE_VERSION` v882, one above local main's v881 (built as v874); no decision numbers)
+
+**What shipped.** `SAMPLE_DECKS` in `Tools/064-historical-trading-card-maker.html` grows from 8 to 12: US presidents (Classic
+theme), Supreme Court cases (Classic), Explorers (Renaissance) and Industrial Revolution inventors (Blueprint), 8 cards each,
+32 cards, no photos. They follow H08 (AI-113): every number is a bare whole number with its unit in the label, one rarity per
+deck, no stars, nothing that rates a person. Text stats are written in words ("First Amendment", never "1st") because a value
+that starts with a digit is a number to the review game.
+
+**Calls made (defaults, recorded so they can be reversed).** (1) The spec's "Vote" is two number stats, *Votes for the ruling*
+and *Votes against*: the game reads "9–0" as 9, and H08's own test wants a bare number. (2) The eight cases are taken from
+WH11's list (not landed yet), leaving out the ones whose "overturned" is arguable (Dred Scott, Korematsu): Marbury, McCulloch,
+Plessy, Brown, Gideon, Miranda, Tinker, US v. Nixon. Only Plessy has a number under *Years until overturned* (58, to Brown);
+the rest say "Still stands". When WH11 lands, its checked wording can replace these facts. (3) The explorers' *Distance* is
+*Farthest from home (km, about)*: the straight-line distance from where the journey set out to the farthest place it reached,
+rounded to 500 km, because a sailed distance has no single source. Places used: Zheng He 1405, Nanjing to Calicut (4,966 km);
+Ibn Battuta 1325, Tangier to Quanzhou (11,102); Dias 1487, Lisbon to Kwaaihoek (8,857); Columbus 1492, Palos to Gibara, Cuba
+(6,809); da Gama 1497, Lisbon to Calicut (8,791); Magellan 1519, Seville to Tidore (13,630); Champlain 1608, Honfleur to Quebec
+(5,108); Cook 1768, Plymouth to southern New Zealand (19,300-19,400). (4) *Sailed for* is *Traveled for*, so Ibn Battuta's
+card reads "Himself (a pilgrimage)". (5) Presidents' *Years in office (rounded)* is to the nearest year (Lincoln 4, T. Roosevelt
+7, Kennedy 3).
+
+**Facts checked.** All 32 cards were checked by a second model (Sonnet) against the rules above: 163 stat values and 98 fact
+sentences, 261 items. It found three, all fixed: Cook's distance rounds to 19,500, not 19,000; Stephenson's 1815 patent (with
+Ralph Dodds) was for an *improved* locomotive, not "the steam locomotive"; Morse's 1840 patent was for his telegraph, not the
+first electric telegraph (Cooke and Wheatstone, 1837), so it reads "Morse telegraph". It marked as uncertain but acceptable
+under "(about)": da Gama born 1460 (sources give 1460 or 1469) and Champlain born 1574 (older sources c. 1567-1570). Magellan's
+facts were then shortened so his back fits the card under DejaVu Sans.
+
+**Tests.** `smoke-game.mjs` (port 8301): 12 options; each new deck loads under its own name and theme with 8 cards, all
+playable; the H08 checks extended to the four decks plus one rarity, no stars, no president after 2017, clauses in words,
+Plessy's 58; the explorers deck plays a round on its three number stats and nothing else; at 360 px the page does not scroll
+sideways. `smoke-card-size.mjs` (port 8164): every face of the 32 new cards, front and back, at the standard and reference
+sizes, fits its card (no overflow, no clipped stats box, every line inside the card) and no card carries the page's "stats clip
+when printed" badge. Both pass under the default fonts and under DejaVu Sans; the DejaVu run is what caught Magellan's back.
+
+**Not verified.** No card has been printed on paper. The game overlay's smallest text (the small rendered card on the left,
+9.3 px at 1280x720) is the existing renderer, unchanged here.
+
 ## AI-347 (selector line code): WG06 fix — `ContactLog.normKey` no longer gives every non-Latin name the same id (v881; no decision numbers)
 
 **What was wrong** (AI-339's verifier). `normKey` kept only `[a-z0-9]`, so 李明, 王芳 and every other non-Latin name became an empty key: one id (`pct-<date>-<template>-`) for all of them, and a batch of 李明, 王芳, Ada logged only the first and said "1 was already logged" without naming anyone. José and Jose merged too, and so did "Ann-Marie Lee" and "Ann Marie Lee".

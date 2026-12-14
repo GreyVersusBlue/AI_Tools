@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v881';
+const CACHE_VERSION = 'v885';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -846,6 +846,7 @@ const OPEN_ONCE = {
     "Tools/writing-prompt-generator/wpg-rubric-link.js",
     "Tools/writing-prompt-generator/wpg-scaffold-data.js",
     "Tools/writing-prompt-generator/wpg-scaffolds.js",
+    "Tools/writing-prompt-generator/wpg-spinner.js",
     "Tools/writing-prompt-generator/wpg-store.js",
     "Tools/writing-prompt-generator/wpg-tags.js"
   ],

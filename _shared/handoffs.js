@@ -609,6 +609,33 @@
           ' characters, and a link longer than about 7,500 may not open. Nothing was sent. ' +
           'Shorten the column headings and try again.';
       }
+    },
+    {
+      from: 'citation-generator',
+      to: 'cer-paragraph-builder',
+      label: 'Use as evidence in CER Builder',
+      note: 'up to three in-text citations, as the source of each piece of evidence',
+      /* WE20 (2026-12-14). No sheet row: 082's share sheet shares the whole list, and this entry
+         sends only the citations the teacher ticked, so 082 calls Handoffs.open() from a button
+         of its own. 082's state for this entry is { intext: [plain in-text citations] }, which
+         the page builds from CgFormat.intext() (MLA's and APA's parenthetical; Chicago has no
+         in-text form and is not offered). The result is 111's paragraph record: three evidence
+         rows at most, each with `source` set and `text` left empty for the writer to fill. The
+         outer parentheses come off, because 111 puts the source in parentheses of its own
+         ("... (Smith 45)."). Left out on purpose: the reference list, every annotation and
+         every field of the source, which 111 has no place for. 111 saves the arrival as a new
+         paragraph and never over one. A second entry to the Essay Planner waits for WE03. */
+      sheet: false,
+      sent: 'Opened the CER Builder in a new tab with each citation as the source of a piece of evidence. It saves there as a new paragraph; write the evidence beside each source.',
+      transform: function (state) {
+        var list = (state && Array.isArray(state.intext)) ? state.intext : [];
+        var evidence = list.map(function (t) {
+          var s = clip(t, 400).replace(/\s+/g, ' ');
+          var m = /^\((.*)\)$/.exec(s);
+          return clip(m ? m[1] : s, 200);
+        }).filter(Boolean).slice(0, 3).map(function (src) { return { text: '', source: src }; });
+        return { v: 1, from: 'citation-generator', name: 'Evidence from citations', claim: '', evidence: evidence.length ? evidence : [{ text: '', source: '' }] };
+      }
     }
   ];
 
