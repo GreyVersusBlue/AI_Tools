@@ -14864,7 +14864,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/088-braille-reading-trainer.html`.*
 
-- Wishlist WG22 (not built): braille printables: an alphabet and contraction wall chart, dot-pattern flashcards (with a raised-dot tracing note), and practice from a typed word list.
+- No open idea. (Printables shipped as WG22, v888: see `HISTORY.md`.)
 
 
 ### 089 — Progress Report Parser

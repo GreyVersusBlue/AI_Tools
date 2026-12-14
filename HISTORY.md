@@ -9,6 +9,17 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-351 (selector line code): 088 Braille Reading Trainer gets four printables (wishlist 2026-12-13 WG22; `CACHE_VERSION` v888, no decision numbers)
+
+- **What changed.** A "Print" card in the All signs view: alphabet wall chart (one landscape Letter page, cells 25 mm tall), contraction chart by kind (six kinds, as many portrait pages as needed), dot-pattern flashcards (8 to a page through `PrintKit.renderCards`, from "Signs I have learned" or a unit, backs mirrored for long-edge duplex, tracing note on the front), and a practice sheet from up to 60 typed words (Uncontracted / Contracted / Signs I know, ten rows a page, an answer key, optional actual-size strip). Each has Preview pages through `PrintKit.preview`. New `Tools/braille-trainer/bt-print.js` (`BraillePrint`, pure; cells are SVG built from the mask, so print does not use the screen CSS). Nothing is stored; the page's `braille-trainer:state` is untouched; no braille ASCII on paper.
+- **Tests.** `print.test.mjs` (58, pure), `smoke-print.mjs` (109, port 9720; text-inside-box at 1024x768, 1280x720, 1920x1080 and on paper, 360 px no sideways scroll), and an entry for 088 in `smoke-preview-adopters.mjs` (321 with the rest of that table, preview count equals Chromium's PDF). All green under the default fonts and under DejaVu. Wired: `suites.json`, `test:braille-print`, `test:braille-print-smoke`.
+- **Decisions.** A key longer than one page (60 words) runs to a second key page; kept. The axe check is scoped to `#printCard`: the faded "unlearned" signs in the grid have a contrast finding that was there before.
+- **Content check.** A second model checked the wall chart masks, the tracing note and the spacing claim; two UEB labels changed ("Alphabetic wordsigns", "Strong contractions"), the spacing is called Marburg Medium (US NLS asks 6.1 to 7.6 mm).
+- **Found, not fixed (outside this row's files).** In `bt-core.js` the items for "con" and "dis" have kind `lowerword`, but UEB treats them as lower groupsigns, so the chart lists them under "Lower wordsigns"; and contracted "it's" is spelled out, where UEB writes x's. Neither was changed.
+- **Not verified.** Nothing was printed on paper or embossed; no braille reader looked at the sheets.
+
+---
+
 ## AI-350 (selector line code): 096 seed set after AI-341's verifier: Shang/Zhou clues left out, three ambiguous society clues dropped (`CACHE_VERSION` v887, no decision numbers)
 
 - **What changed.** `Tools/civilization-comparison-chart/ccc-data.js`: the leave-out rule for `china` now also matches `shang` and `zhou`, so `china-religion` ("Shang kings...") and `china-politics` ("the Zhou claimed...") are left out as clues that name the answer "Shang and Zhou China". `sumer-society`, `china-society` and `maya-society` (generic kings, nobles, farmers and enslaved people, which fit several of the seven) are dropped (Operator's call, reversible: delete the id from `AMBIGUOUS`); `bankDropped()` lists them. The set is **30 questions** (42 cells: 9 left out, 3 dropped), down from 35; the chooser labels in 030, 018, 019, 020 and 040 follow.
