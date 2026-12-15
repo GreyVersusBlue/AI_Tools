@@ -2449,9 +2449,11 @@
       title: 'Supply & Demand Simulator',
       file: 'Tools/145-supply-and-demand.html',
       category: 'social-studies',
-      /* Nothing (a sim writes no localStorage). The market, where it started, the price control and the undo
-         list are in memory only; the spec's sds_settings_v1 was not added (HISTORY, AI-239). No share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). Both lines, where the market started, the price
+         control, the two switches and the card in the picker travel in a ?sim= link or a file (WS23); the undo
+         list is in memory only and is not carried. The spec's sds_settings_v1 was not added (HISTORY, AI-239). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'natural-selection',

@@ -35,7 +35,7 @@
 // Exits 1 on any failure.
 //
 // Port 9215.
-/* global SupplyDemandModel -- the page's model global, read inside page.evaluate() */
+/* global SupplyDemandModel, StateLink -- the page's model and the share encoder, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 9215;
@@ -457,6 +457,56 @@ try {
   }
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.evaluate(() => window.sd.reset());
+
+  /* ── share (WS23): the market rides in ?sim=, round-trips (with where it started, not Undo), clamps, refuses junk, stays shut under a card ── */
+  const enc = payload => page.evaluate(p => StateLink.encodeState(p), payload);
+  const sh = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  const shState = () => sh.evaluate(() => { const S = window.sd.state; return { m: S.market, s: S.start, c: S.ctl, ss: S.showStart, adv: S.advanced, undo: S.undo.length, pick: document.getElementById('cardPick').value, shown: window.simState.payload().values.shown }; });
+  await page.evaluate(() => { window.sd.reset(); window.sd.shiftBy('demand', 1); window.sd.shiftBy('demand', 1); window.sd.shiftBy('supply', -1); window.sd.setSlope('demand', 1.5); window.sd.setControl('ceiling', 35); });
+  await page.evaluate(() => { window.panel.set('showStart', false); window.panel.set('advanced', true); });
+  const want = await page.evaluate(() => { const S = window.sd.state; return { m: { ...S.market }, s: { ...S.start }, c: { ...S.ctl }, ss: S.showStart, adv: S.advanced, undo: 0, pick: document.getElementById('cardPick').value, shown: window.simState.payload().values.shown }; });
+  const sent = await page.evaluate(() => window.simState.payload());
+  eq(Object.keys(sent.values).sort(), ['a', 'a0', 'advanced', 'b', 'b0', 'c', 'c0', 'card', 'ctl', 'd', 'd0', 'price', 'shown', 'showStart'].sort(), 'the link carries the lines, where the market started, the control, the switches and the card, and no undo list');
+  await sh.goto(URL_PAGE + '?sim=' + await enc(sent));
+  await settle(sh, 300);
+  eq(await shState(), want, 'a fresh page opens the same market, its ghosts, control and switches, with an empty Undo (link round trip)');
+  eq(await sh.evaluate(() => [document.getElementById('shareNote').hidden, location.search, document.getElementById('undo').disabled]), [true, '', true], 'no complaint, parameter consumed, Undo is off');
+  eq(await sh.evaluate(() => [window.panel.get('demandShift'), window.panel.get('demandSlope'), window.panel.get('ctlKind'), window.panel.get('ctlPrice')]), [10, 1.5, 'ceiling', 35], 'and the steppers show it');
+  /* a card that has been shown and revealed travels as the picker's card, and the next card follows it */
+  await page.evaluate(() => { window.sd.reset(); window.gate.show('school-notebooks'); window.gate.reveal(); });
+  const afterCard = await page.evaluate(() => window.simState.payload());
+  eq([afterCard.values.card, afterCard.values.shown], ['school-notebooks', true], 'a revealed card is carried as the card in the picker');
+  await sh.goto(URL_PAGE + '?sim=' + await enc(afterCard));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [document.getElementById('cardPick').value, window.gate.open]), ['school-notebooks', null], 'the card is in the picker on the new page, and not asked again');
+  eq(await sh.evaluate(() => { window.sd.nextCard(); return window.gate.open !== null && window.gate.open !== 'school-notebooks'; }), true, 'and Next card goes on to the one after it');
+  /* junk */
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { a: 9999, b: 77, c: -9999, d: 0, ctl: 'tax', price: 500, card: 'nope', advanced: 'yes' } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [window.sd.state.market, document.getElementById('shareNote').hidden]), [{ a: 90, b: 1, c: 10, d: 1 }, false], 'lines whose crossing is off the chart are refused and the page says so');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { a: 97, b: 77, c: 11, d: 0.1, ctl: 'tax', price: 500, card: 'nope', advanced: 'yes', showStart: 'x' } }));
+  await settle(sh, 300);
+  eq(await shState(), { m: { a: 95, b: 2, c: 10, d: 0.5 }, s: { a: 95, b: 2, c: 10, d: 0.5 }, c: { kind: 'none', price: 100 }, ss: true, adv: false, undo: 0, pick: await sh.evaluate(() => window.sd.cards[0].id), shown: false },
+    'slopes and prices are rounded to their steps and clamped, an unknown control, card or switch falls back');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { b: 1.5 } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [window.sd.state.market.a, document.getElementById('shareNote').hidden]), [90, false], 'a link with no lines is refused');
+  await sh.goto(URL_PAGE + '?sim=@@@');
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => window.sd.state.market.a), 90, 'a junk parameter changes nothing');
+  eq(await sh.evaluate(() => Object.keys(localStorage)), [], 'sharing stores nothing');
+  eq(sh.__errs, [], 'no page or console errors on the shared pages');
+  await sh.close();
+  /* a card face down: Share stays shut */
+  await page.evaluate(() => { window.sd.reset(); window.gate.show('rent-ceiling'); });
+  await page.click('#share');
+  eq(await page.evaluate(() => [!!document.querySelector('.share-sheet[role="dialog"]'), document.getElementById('shareNote').hidden]), [false, false],
+    'while a card is face down Share opens nothing and the page says why');
+  await page.evaluate(() => { window.gate.reveal(); });
+  await page.click('#share');
+  ok(await page.evaluate(() => !!document.querySelector('.share-sheet[role="dialog"]')), 'after the reveal Share opens the sheet');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.gate.close(); window.sd.reset(); });
 
   /* ── axe both themes; nothing stored; nothing offsite ── */
   await page.evaluate(() => { window.gate.show('rent-ceiling'); });
