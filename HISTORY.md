@@ -9,6 +9,14 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-375 (selector line code): 015 "Which came first?" fixes from AI-371's verifier: no date in the DOM before Reveal, F no longer opens story mode over a round (wishlist 2026-12-13 WH06 fix; `CACHE_VERSION` v911, one above local main's v910; no decision numbers)
+
+- **Dates are not in the page before Reveal.** `fcRenderRound()` used to write each card's date into `.fc-cdate` and hide it with `visibility: hidden`, so "March 15, 44 BCE" was in the DOM (and in view-source, a find-in-page, a screen reader on the card). Now `.fc-cdate` and `.fc-num` are empty at draw time and `fcReveal()` writes the date (from the sorted event, `TimelineFirstRound.dateLabel`) and the "1st (oldest)" label. The two are `display: none` until the card is `.revealed`, so the undated title sits centred (the nice-to-have) and no room is kept for them.
+- **F in a round.** Story mode's Stage mount came first, so F during a round opened story mode, closing the round and losing the tally. Fixed with each mount's `enabled` flag (`stage.js` gates every key of a mount by it): story mode's is `!fc`, the round's is `!story`. F in a round still does what the round defined (leaves it, as Esc does); F in story mode still leaves story mode; neither opens over the other.
+- **Whole years.** `compatible()` in `tlb-firstround.js` compares `Math.round(yearStart)` and wants at least `max(1, minGap)` whole years between cards, so a timeline with 100.2 and 100.4 never shows two cards that both read 100 or "0 years apart".
+- **Tests.** `firstround.test.mjs` gains a decimal-year block (35,831 checks; the same block fails 1,772 on the old rule). `smoke-firstround.mjs` (298) checks every round: the date and number elements are empty, no digit, BCE or CE is in the cards or the live region, F on the round, setup and story screens. Its starter sweep now runs under `reducedMotion: 'reduce'`: it measures 30 ms after Reveal, and with the date text now arriving at Reveal the sliding cards crossed mid-animation at 360 px (a real slide, not a layout fault); the settled layout is what the sweep holds. The measure also skips `display: none` parts. Run under default fonts, DejaVu and the CI fonts.
+- **Not verified / left.** Nothing on a real projector. No shipped sentences, so no content pack.
+
 ## AI-374 (selector line code): `Handoffs.open()` no longer says "Your browser blocked the new tab" beside a tab that opened (wishlist 2026-12-13 handoffs fix; `CACHE_VERSION` v910; no decision numbers)
 
 - **The bug (found by AI-373, reproduced here).** `open()` called `window.open(url, '_blank', 'noopener')`, which by spec returns `null` even when the tab opens, so every sender (007, 022, 038, 046, 056, 059, 082, 140) opened the receiver and also showed the blocked sentence. Suites missed it because each stubs `window.open` to return `{}`.
