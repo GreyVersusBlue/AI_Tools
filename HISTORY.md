@@ -39,6 +39,49 @@ to add a to-do to this file, it belongs there instead.
 - **Not done / not verified.** Part b (four more templates and the old two's comments) is in BACKLOG's 003
   section. No teacher has read the content; nothing was printed (the starters print through the existing grid).
 
+## AI-383 (selector line code): 040's Literary terms and Commonly confused words starter packs (wishlist 2026-12-13 WE10 part 1, v919)
+
+**What shipped.** Two packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, offered by 040's Starter word
+lists card like the nine before them and reaching 109, 113 and 135 through `word-list.js` once a teacher adds them:
+**Literary terms** (`literary-terms`, 60 terms, grade `6–12`, tag `literary`: plot structure, character, the three
+kinds of irony, symbolism, motif, allusion, figurative language, tone, mood, diction, poetic form and drama terms) and
+**Commonly confused words** (`confusables`, 40 cards: 37 pairs and 3 trios, grade `6–12`, tag `confusable`). The page
+needed no change: the confusables' note ("A pair card holds two or three words, not one, so Fill in the blank leaves it
+out.") is the pack's `note`, which the review already shows.
+
+**Calls I made.** (1) **A confusable card's `partOfSpeech` is `''`**, because the halves differ (affect is usually a
+verb, effect usually a noun), and its definition says which is which where it matters. A per-half label ("verb / noun")
+was the alternative; it would have been a new value in the fixed set every consumer reads, and wrong for half the
+cards in some use. (2) **Three trios** (their / there / they're, to / too / two, sight / site / cite) ride as single
+cards, though the spec says pairs: they are the confusions a grade 6 class has most, and splitting a trio into pairs
+repeats a word on two cards. (3) The definition of a confusable card takes each word in turn, "first: ...; second:
+...", because the rule that a definition never uses the term rules out naming them. (4) **Eleven packs, not
+fourteen**: this row is WE10's part 1; `tier2-9-10`, `tier2-11-12` and `roots-hs` are a later row's, and their ids
+are reserved in the file's header. (5) The nine earlier packs are pinned by a SHA-256 of their JSON in
+`starters-logic.test.mjs`, so "existing packs unchanged" is a check, not a promise.
+
+**Content check.** A second model (Sonnet) read all 100 cards against the rules: 0 breaking a rule, 7 called
+debatable. I took four of its suggestions (iambic pentameter's definition, and an example that shows the meter rather
+than naming it; an epiphany that says what Kai realizes; a paradox that is not close to a known coaching saying; "quite"
+defined as "very, or to a large degree"). I left allusion's "odyssey" (its alternative named a real person), and
+who / whom and among / between as the simplified school rules they are.
+
+**Tests.** `starters-logic.test.mjs` (8496 checks; per-card rules for the confusables: a pair or trio of plain words,
+no word on two cards, the definition uses none of them and takes them in order, the example uses one as spelled,
+Fill in the blank leaves the card out; five mutants each caught). `smoke-starters.mjs` previews and adds both packs,
+checks a literary term and a confusable card in `gvb-word-lists`, renders Literary terms in flashcards, Frayer and Fill
+in the blank (all 60) and the confusables' "Left out" line, measures every card of all eleven packs on the projector
+and in print at 1280x720, 1920x1080 and 1024x768, and now checks that 360 px never scrolls sideways; run under both
+font sets. **Not verified:** nothing printed on paper; no ELA teacher has read the cards.
+
+## AI-382 (selector line code): 132 Mentor Sentence and 135 Context Clues, grades 9–10 and 11–12 (wishlist 2026-12-13 WE09 parts 132 + 135; `CACHE_VERSION` v918, one above local main's v917; no decision numbers)
+
+- **132: twenty original sentences, m80-m99** (append only; the first 80 rows are pinned by a SHA-256 of their JSON in `ms-bank.test.mjs`): one per craft for each band (9 = grades 9–10, 11 = grades 11–12), same rules as before (10 to 25 words, a short-after-long row two sentences up to 30, every label an exact piece). The 11–12 rows reach for harder moves inside each craft: a summative appositive (m85), stacked past participial openers (m87), not only … but (m89), stacked place and time openers (m91), a dialogue line with no speaker tag (m95), a periodic sentence (m97).
+- **135: twenty clue rows, k40-k59** (append only; the first 40 pinned by SHA-256 in `cc-data.test.mjs`): two per clue type for each band. Three (k47, k56, k57) were shortened after measuring: as first written they fitted fullscreen at 1024x768 only at 29.5 px, under the 30 px the suite pins (AI-315), so the rows were cut to fit as large as the longest grade 6–8 row (k9); the assertion was not touched.
+- **Both pages: the Grade menu is `GradeBands.menu()`** (130's pattern from AI-381): "Grades 6–8" (`''`, the default and what `''` meant before) first, so a saved `''` and the no-setting case show exactly the 80 and 40 rows they did; the count line, the Bank tag and 132's worksheet name a row's grade with `GradeBands.label()` ("Grades 11–12"); 132's printed calendar line says "All crafts, Grades 6–8" where it said "all grades". A teacher's own rows still carry no grade and show under every choice. No storage key, share param or registry line changed; the settings record may now hold `'9'`, `'11'` or `'all'` in its existing `grade` field.
+- **Second-model check (Sonnet), all 40.** Found five: m85's summative appositive read as renaming "her closest friend" (now set off by a dash), m89's frame misdescribed its series, m94's action beat did not contradict the claim (now nudging the unopened manual under the couch), m96's "a name for the newspaper" is the object of the preposition on, not a direct object, and k43 "the other beginners" was an inference, not a synonym (rewritten: "the novice debaters" … "the beginners"). All fixed and re-checked, and the three shortened clue rows re-checked too.
+- **Tests.** `test:mentor-bank`, `test:mentor-pick` (its pools are the grade 6–8 rows, the default the page draws from, so every seeded draw is as before), `test:mentor-sentence` (the Grade menu's values and words; Grades 11–12 walked with its count; the band stored and back on reload; layout at three sizes, page and fullscreen, and the worksheet on paper, for all 100; 360 px for every band row at every step), `test:context-clues-data`, `test:context-clues` (each band walked and revealed; all 60 in the layout passes and on paper; 360 px before and after Reveal for every band row), under the default fonts, DejaVu and the CI font config; `test:grade-bands`, a11y `--only 132` and `--only 135`, `test:rollover-tools`, `test:registry`.
+- **Not verified.** Nothing on a real projector or on paper; the content was checked by a second model from its own knowledge, not against sources.
 
 ## AI-380 (selector line code): 142, 143, 145 and 148 get share links (wishlist 2026-12-13 WS23, v916)
 

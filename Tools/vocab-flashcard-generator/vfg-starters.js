@@ -15,9 +15,11 @@
             040's lists, and part 2 of E03 adds packs beside these. The ids in
             use: 'argument', 'informational', 'affixes' (part 1, AI-204) and
             'roots-6', 'roots-7', 'roots-8', 'tier2-6', 'tier2-7', 'tier2-8'
-            (part 2, AI-214).
+            (part 2, AI-214), 'literary-terms', 'confusables' (part 3, AI-383).
+            Reserved for a later row (wishlist WE10 part 2): 'tier2-9-10',
+            'tier2-11-12', 'roots-hs'.
      name   the list's name once added (the Word Lists card shows it).
-     grade  '6–8', or one grade ('6') for a pack banded by grade.
+     grade  '6–8' or '6–12', or one grade ('6') for a pack banded by grade.
      note   optional: one line shown in the review before Add.
    A WORD is exactly _shared/word-list.js's shape less the id (ids are given
    on import): { term, definition, example, partOfSpeech, tags }.
@@ -30,14 +32,18 @@
                    blank lists it as left out; that is expected. A root card
                    is the same unless the root is a whole word in its
                    sentence (of the 60 here, only 'graph' is).
-     partOfSpeech  one of noun, verb, adjective, adverb, prefix, suffix, root.
+     partOfSpeech  one of noun, verb, adjective, adverb, prefix, suffix, root;
+                   '' on a confusable card ('affect / effect'), whose halves
+                   differ. Its example uses one half, so Fill in the blank
+                   leaves it out, as it does an affix.
      tags          from a fixed set: greek, latin, prefix, suffix, tier2,
-                   argument, informational, grade:6, grade:7, grade:8. Never a
+                   argument, informational, literary, confusable, grade:6,
+                   grade:7, grade:8. Never a
                    'unit:' tag (that is the teacher's word wall's).
    Everything here is original wording and an original selection: no published
    list's definitions or order. Every sentence is invented; no brand and no
    real person. Each word was checked by a second model (HISTORY.md, AI-204
-   for part 1, AI-214 for part 2).
+   for part 1, AI-214 for part 2, AI-383 for part 3).
    The rules are held by test/starters-logic.test.mjs. */
 (function (root) {
   'use strict';
@@ -367,6 +373,119 @@
     w('rationale', 'noun', 'the reasons behind a choice or action', 'The principal explained the rationale for the new schedule.', T8)
   ];
 
+  /* E03 part 3 (AI-383, wishlist WE10 part 1): literary terms, grades 6 to 12, and the commonly
+     confused words. A confusable card's term is the pair or trio as it is taught ('affect / effect'),
+     its definition takes each in turn ('first: ...; second: ...') without using any of them, its
+     partOfSpeech is '' (the halves differ; the definition says which is which where it matters), and
+     its example uses one of them. */
+  var LIT = ['literary'];
+  var literary = [
+    w('plot', 'noun', 'the series of events that make up a story', 'The plot moves quickly once the twins find the map.', LIT),
+    w('exposition', 'noun', 'the opening part of a story that introduces the characters, setting, and situation', 'In the exposition, we meet Rosa and learn that her family runs a bakery.', LIT),
+    w('inciting incident', 'noun', 'the event that sets the main problem of a story in motion', 'The inciting incident is the strange letter that arrives in chapter two.', LIT),
+    w('rising action', 'noun', 'the events that build tension as the main problem grows', 'During the rising action, the storm gets worse and the hikers lose the trail.', LIT),
+    w('climax', 'noun', 'the turning point of a story, where tension is highest', 'The climax comes when Mara finally faces the wolf at the gate.', LIT),
+    w('falling action', 'noun', 'the events after the turning point that lead toward the ending', 'In the falling action, the friends walk home and talk about what happened.', LIT),
+    w('resolution', 'noun', 'the end of a story, where the main problem is settled', 'The resolution shows the two brothers fixing the fence together.', LIT),
+    w('conflict', 'noun', 'the struggle between opposing forces that drives a story', 'The main conflict is between Leo and his own fear of deep water.', LIT),
+    w('protagonist', 'noun', 'the main character, whose struggle the story follows', 'The protagonist of the novel is a girl who trains carrier pigeons.', LIT),
+    w('antagonist', 'noun', 'the character or force working against the main character', 'In this story, the antagonist is not a person but a long, cold winter.', LIT),
+    w('setting', 'noun', 'the time and place in which a story happens', 'The setting is a small fishing town during a summer drought.', LIT),
+    w('theme', 'noun', 'a message or big idea about life that a story explores', 'One theme of the story is that courage can be quiet.', LIT),
+    w('point of view', 'noun', 'the position from which a story is told, such as first or third person', 'The point of view shifts when the second narrator takes over.', LIT),
+    w('narrator', 'noun', 'the voice that tells the story', 'The narrator admits that she was not there when the fire started.', LIT),
+    w('unreliable narrator', 'noun', 'a storyteller whose account the reader cannot fully trust', 'By the last chapter, readers see that Jonah is an unreliable narrator.', LIT),
+    w('characterization', 'noun', 'the ways a writer shows what a character is like', 'The author\'s characterization of Gus relies on what other people say about him.', LIT),
+    w('dynamic character', 'noun', 'a character who changes in an important way during the story', 'Nina is a dynamic character who learns to trust her new stepfather.', LIT),
+    w('static character', 'noun', 'a character who stays the same from beginning to end', 'The grumpy neighbor is a static character who is still grumpy at the end.', LIT),
+    w('foil', 'noun', 'a character whose contrasting traits highlight the traits of another', 'Calm, careful Ben is a foil to his reckless cousin.', LIT),
+    w('flashback', 'noun', 'a scene that interrupts the story to show an earlier event', 'A flashback shows the day the old man first came to the island.', LIT),
+    w('foreshadowing', 'noun', 'hints or clues about what will happen later in a story', 'The cracked bridge on the first page is foreshadowing of the accident.', LIT),
+    w('suspense', 'noun', 'a feeling of tense uncertainty about what will happen next', 'The ticking clock adds suspense to the final chapter.', LIT),
+    w('symbolism', 'noun', 'the use of an object, person, or image to stand for an idea', 'The writer uses symbolism when the caged bird stands for the girl\'s lost freedom.', LIT),
+    w('motif', 'noun', 'an image or idea that repeats through a work and adds meaning', 'Broken mirrors are a motif that appears in every part of the book.', LIT),
+    w('allusion', 'noun', 'a brief reference to a well-known story, event, or person', 'Calling the long trip an odyssey is an allusion to an ancient poem.', LIT),
+    w('imagery', 'noun', 'descriptive language that appeals to the five senses', 'The poem\'s imagery lets us smell the smoke and hear the crackling logs.', LIT),
+    w('metaphor', 'noun', 'a comparison saying one thing is another, without using like or as', 'In the metaphor "the classroom was a zoo," the noise becomes animal chaos.', LIT),
+    w('simile', 'noun', 'a comparison of two unlike things using like or as', 'The simile "her voice was as soft as rain" helps us hear the singer.', LIT),
+    w('personification', 'noun', 'giving human qualities or actions to an object, animal, or idea', 'The line "the wind whispered secrets" uses personification.', LIT),
+    w('hyperbole', 'noun', 'deliberate exaggeration used for emphasis or humor', 'Saying that you have a million chores to do is hyperbole.', LIT),
+    w('alliteration', 'noun', 'the repetition of the same first sound in nearby words', 'The phrase "silly snakes slide slowly" uses alliteration.', LIT),
+    w('onomatopoeia', 'noun', 'a word that imitates the sound it names, like buzz or sizzle', 'The comic uses onomatopoeia such as crash and thump to fill the scene with noise.', LIT),
+    w('tone', 'noun', 'the writer\'s attitude toward the subject, shown through word choice', 'The tone of the review is playful, full of jokes and exclamation points.', LIT),
+    w('mood', 'noun', 'the feeling a piece of writing creates in the reader', 'The dark forest and the howling wind create an eerie mood.', LIT),
+    w('diction', 'noun', 'a writer\'s or speaker\'s choice of words', 'The narrator\'s formal diction makes him sound older than he is.', LIT),
+    w('dramatic irony', 'noun', 'when the audience knows something that a character does not', 'There is dramatic irony because we know the cake is ruined and she does not.', LIT),
+    w('situational irony', 'noun', 'when what happens is the opposite of what is expected', 'In a moment of situational irony, the fire station burns down.', LIT),
+    w('verbal irony', 'noun', 'saying the opposite of what is really meant', 'Saying "lovely day for a picnic" in a downpour is verbal irony.', LIT),
+    w('satire', 'noun', 'writing that uses humor to mock and criticize people or society', 'The story is a satire of a town that holds meetings about having too many meetings.', LIT),
+    w('allegory', 'noun', 'a story whose characters and events stand for deeper moral or political ideas', 'The tale of the greedy crows is an allegory about unfair rulers.', LIT),
+    w('archetype', 'noun', 'a character, plot, or symbol found in stories across many cultures and times', 'The wise old mentor is an archetype found in stories all over the world.', LIT),
+    w('stanza', 'noun', 'a group of lines that forms a unit in a poem', 'Each stanza of the poem describes a different season.', LIT),
+    w('meter', 'noun', 'the regular pattern of stressed and unstressed syllables in a line of poetry', 'The steady meter of the poem sounds like a horse trotting.', LIT),
+    w('rhyme scheme', 'noun', 'the pattern of end sounds in a poem, marked with letters like ABAB', 'The rhyme scheme of each stanza is ABAB.', LIT),
+    w('free verse', 'noun', 'poetry with no regular pattern of beat or rhyme', 'She wrote her poem in free verse so that it would sound like speech.', LIT),
+    w('iambic pentameter', 'noun', 'ten syllables per line: five pairs, each unstressed then stressed', 'A line like "the morning light came softly through the glass" is iambic pentameter.', LIT),
+    w('sonnet', 'noun', 'a fourteen-line poem with a set rhyme pattern', 'For the contest, Ana wrote a sonnet about her grandmother\'s garden.', LIT),
+    w('soliloquy', 'noun', 'a speech in which a character alone on stage speaks private thoughts aloud', 'In her soliloquy, the queen admits that she is afraid.', LIT),
+    w('aside', 'noun', 'a short remark to the audience that the other characters cannot hear', 'In a quick aside, the servant tells us the plan will fail.', LIT),
+    w('dialogue', 'noun', 'the words that characters speak to each other', 'The dialogue between the sisters shows how much they care for each other.', LIT),
+    w('genre', 'noun', 'a category of writing, such as mystery, fantasy, or poetry', 'Science fiction is my favorite genre because it imagines the future.', LIT),
+    w('tragedy', 'noun', 'a serious story in which the main character comes to ruin', 'The play is a tragedy, so the hero\'s pride leads to his fall.', LIT),
+    w('tragic flaw', 'noun', 'a weakness in a hero that leads to the hero\'s downfall', 'The king\'s tragic flaw is that he trusts no one.', LIT),
+    w('oxymoron', 'noun', 'two words with opposite meanings placed side by side, like "deafening silence"', 'The phrase "jumbo shrimp" is a common oxymoron.', LIT),
+    w('paradox', 'noun', 'a statement that seems to contradict itself but holds a truth', 'The paradox "the more you share, the more you have" puzzled the class.', LIT),
+    w('juxtaposition', 'noun', 'placing two different things side by side to show a contrast', 'The juxtaposition of the mansion and the tent makes the gap between rich and poor clear.', LIT),
+    w('understatement', 'noun', 'describing something as smaller or less serious than it really is', 'Calling the hurricane "a bit of rain" was an understatement.', LIT),
+    w('connotation', 'noun', 'the feelings or ideas a word suggests beyond its dictionary meaning', 'The word "home" has a warmer connotation than the word "house" does.', LIT),
+    w('denotation', 'noun', 'the exact dictionary meaning of a word', 'The denotation of "snake" is simply a legless reptile.', LIT),
+    w('epiphany', 'noun', 'a sudden moment of deep understanding or realization', 'Kai has an epiphany when he realizes his father\'s strictness is really worry.', LIT)
+  ];
+
+  var CONF = ['confusable'];
+  var confusables = [
+    w('affect / effect', '', 'first: usually a verb, to influence; second: usually a noun, a result', 'Lack of sleep can affect how well you do on a test.', CONF),
+    w('accept / except', '', 'first: to take or agree to; second: leaving out, apart from', 'Everyone came to the picnic except my cousin.', CONF),
+    w('their / there / they\'re', '', 'first: belonging to them; second: in that place; third: they are', 'The twins left their jackets on the bus.', CONF),
+    w('your / you\'re', '', 'first: belonging to you; second: you are', 'Tell me when you\'re ready to leave.', CONF),
+    w('its / it\'s', '', 'first: belonging to it; second: it is, or it has', 'The dog wagged its tail at the mail carrier.', CONF),
+    w('to / too / two', '', 'first: toward, or before a verb; second: also, or very; third: the number 2', 'We ate too much popcorn at the movie.', CONF),
+    w('then / than', '', 'first: at that time, or next; second: used when comparing', 'My backpack is heavier than yours.', CONF),
+    w('lose / loose', '', 'first: to misplace, or to fail to win; second: not tight', 'The loose board on the porch creaks when you step on it.', CONF),
+    w('whose / who\'s', '', 'first: belonging to which person; second: who is, or who has', 'Do you know whose umbrella this is?', CONF),
+    w('principal / principle', '', 'first: the head of a school, or main; second: a basic rule or belief', 'The principal read the morning announcements.', CONF),
+    w('complement / compliment', '', 'first: something that completes or goes well with another; second: praise', 'Mia gave her friend a compliment on her drawing.', CONF),
+    w('stationary / stationery', '', 'first: not moving; second: writing paper and envelopes', 'The bus stayed stationary while the train passed.', CONF),
+    w('desert / dessert', '', 'first: a dry land, or to abandon; second: a sweet food after a meal', 'We had apple pie for dessert.', CONF),
+    w('weather / whether', '', 'first: conditions outside, like rain or wind; second: if, when naming choices', 'I cannot decide whether to join the band or the choir.', CONF),
+    w('allusion / illusion', '', 'first: an indirect reference; second: a false appearance or idea', 'The magician\'s floating coin was only an illusion.', CONF),
+    w('advice / advise', '', 'first: a noun, a suggestion; second: a verb, to suggest or recommend', 'My aunt gave me good advice about saving money.', CONF),
+    w('breath / breathe', '', 'first: a noun, air taken in; second: a verb, to take in air', 'Take a deep breath before you start your speech.', CONF),
+    w('capital / capitol', '', 'first: a government\'s city, an uppercase letter, or money; second: a lawmakers\' building', 'Begin every sentence with a capital letter.', CONF),
+    w('conscience / conscious', '', 'first: an inner sense of right and wrong; second: awake and aware', 'After the fall, the skater was conscious and talking.', CONF),
+    w('elicit / illicit', '', 'first: to draw out a response; second: against the law or rules', 'The teacher\'s joke was meant to elicit a laugh.', CONF),
+    w('emigrate / immigrate', '', 'first: to leave a country to live elsewhere; second: to move into a new country', 'Her grandparents chose to emigrate when her mother was a baby.', CONF),
+    w('farther / further', '', 'first: at a greater distance; second: to a greater degree, or additional', 'The lake was farther away than the map made it look.', CONF),
+    w('fewer / less', '', 'first: a smaller number of things you can count; second: a smaller amount', 'This line has fewer people, so let\'s wait here.', CONF),
+    w('lay / lie', '', 'first: to put or place something down; second: to rest or recline', 'Please lay the papers on my desk.', CONF),
+    w('passed / past', '', 'first: went by, or succeeded on a test; second: a time before now, or beyond', 'We drove past the old mill on the way home.', CONF),
+    w('personal / personnel', '', 'first: private, belonging to one person; second: the people working for an organization', 'Keep your personal belongings in your locker.', CONF),
+    w('precede / proceed', '', 'first: to come before; second: to go forward or continue', 'A short speech will precede the awards.', CONF),
+    w('quiet / quite', '', 'first: making little noise; second: very, or to a large degree', 'The test was quite a bit easier than I expected.', CONF),
+    w('sight / site / cite', '', 'first: the ability to see; second: a place; third: to name a source', 'The building site was fenced off for safety.', CONF),
+    w('who / whom', '', 'first: the one doing the action; second: the one receiving the action', 'To whom should I give this note?', CONF),
+    w('among / between', '', 'first: within a group of three or more; second: usually joining just two', 'The cat hid between the sofa and the wall.', CONF),
+    w('lead / led', '', 'first: to guide, or a soft gray metal; second: guided, in the past', 'The ranger led us to the waterfall.', CONF),
+    w('choose / chose', '', 'first: to pick, now or later; second: picked, in the past', 'Yesterday I chose the blue notebook.', CONF),
+    w('bare / bear', '', 'first: uncovered or empty; second: a large furry animal, or to carry', 'He walked across the beach in bare feet.', CONF),
+    w('brake / break', '', 'first: a part that slows or stops a vehicle; second: to split, or a pause', 'Squeeze the brake as you ride down the hill.', CONF),
+    w('aloud / allowed', '', 'first: out loud, so others hear; second: permitted', 'Read the first paragraph aloud to your partner.', CONF),
+    w('council / counsel', '', 'first: a group that makes decisions; second: advice, or to give advice', 'The student council voted on the theme for the dance.', CONF),
+    w('ensure / insure', '', 'first: to make certain; second: to buy financial protection against loss or damage', 'Check your answers to ensure you did not skip any.', CONF),
+    w('imply / infer', '', 'first: to suggest without saying directly; second: to conclude from clues', 'From the empty bowl, I infer that the dog ate the cookies.', CONF),
+    w('everyday / every day', '', 'first: ordinary or common; second: each day', 'I walk the dog every day after school.', CONF)
+  ];
+
   var ROOT_NOTE = 'A root card\'s sentence holds a word built on the root, so Fill in the blank leaves most of them out.';
 
   var packs = [
@@ -391,7 +510,12 @@
     { id: 'tier2-7', name: 'Academic words, grade 7', grade: '7', words: tier27,
       description: '40 Tier-2 words used in every class (analyze, infer, consequence, significant), each with a sentence.' },
     { id: 'tier2-8', name: 'Academic words, grade 8', grade: '8', words: tier28,
-      description: '40 Tier-2 words used in every class (synthesize, implicit, criteria, plausible), each with a sentence.' }
+      description: '40 Tier-2 words used in every class (synthesize, implicit, criteria, plausible), each with a sentence.' },
+    { id: 'literary-terms', name: 'Literary terms', grade: '6–12', words: literary,
+      description: '60 terms for talking about stories, poems and plays: plot, conflict, the kinds of irony, symbolism, foil, tone, mood, meter.' },
+    { id: 'confusables', name: 'Commonly confused words', grade: '6–12', words: confusables,
+      description: '40 pairs and trios that are easy to mix up (affect / effect, their / there / they\'re), one card each, with a sentence using one.',
+      note: 'A pair card holds two or three words, not one, so Fill in the blank leaves it out.' }
   ];
 
   function get(id) {

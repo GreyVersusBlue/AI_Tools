@@ -30,6 +30,11 @@
 // stores nothing (ms_seen_v1 and ms_state_v1 are byte-for-byte as before, after Print and Preview),
 // is one landscape page for every month offered, and its text stays inside each day's cell. The
 // Print tab has no sideways scroll and keeps its text inside its cards at the three sizes.
+// Grades (WE09, AI-382): the Grade menu is GradeBands.menu()'s, "Grades 6–8" ('') first and the
+// default; '' (no setting, or a saved '') shows exactly the 80 grade 6–8 sentences it showed before
+// the bands; Grades 11–12 shows its ten in bank order, each counted "Grades 11–12", and comes back
+// on reload; the layout and print passes walk all 100 (under "All grades 6–12"); at 360 px the
+// band's rows at every step do not scroll sideways.
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9095. Exits 1 on any failure.
@@ -55,6 +60,8 @@ vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/mentor-sentence/ms-pick.j
 const B = ctx.MsBank, MP = ctx.MsPick;
 const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 const ROWS = B.ROWS;
+const MID = ROWS.filter(r => r.grade <= 8);   // what '' (Grades 6–8, the default) shows
+const B11 = ROWS.filter(r => r.grade === 11);
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -221,8 +228,8 @@ try {
     eq(await stored(page), ['ms_settings_v1'], 'opening Browse stores only the settings');
     ok(await page.isVisible('#prevBtn') && !(await page.isVisible('#useBtn')), 'Browse has Previous and Next, not Use');
     const bad = [];
-    for (let i = 0; i < ROWS.length; i++) {
-      const r = ROWS[i];
+    for (let i = 0; i < MID.length; i++) {
+      const r = MID[i];
       if (await shownId(page) !== r.id) { bad.push(`${i}: shows ${await shownId(page)}, want ${r.id}`); break; }
       if (await page.textContent('#view .ms-sentence') !== r.sentence) bad.push(r.id + ': Notice sentence');
       if (JSON.stringify(await texts(page, '#view .ms-notice li')) !== JSON.stringify(r.notice)) bad.push(r.id + ': notice questions');
@@ -240,7 +247,7 @@ try {
       await page.keyboard.press('ArrowRight');   // on to the next sentence
       if (await shownStep(page) !== '0') bad.push(r.id + ': → after Imitate goes to the next sentence’s Notice');
     }
-    eq(bad.slice(0, 5), [], 'Browse: all 80 rows, in bank order, Notice / Label / Imitate exactly as the bank says');
+    eq(bad.slice(0, 5), [], 'Browse, Grades 6–8: all 80 rows, in bank order, Notice / Label / Imitate exactly as the bank says');
     eq(await shownId(page), ROWS[0].id, 'and it wraps to the first');
     await page.keyboard.press('ArrowLeft');
     eq([await shownId(page), await shownStep(page)], [ROWS[79].id, '2'], '← at Notice goes back to the last sentence’s Imitate');
@@ -248,6 +255,29 @@ try {
     await page.keyboard.press('p'); eq([await shownId(page), await shownStep(page)], [ROWS[79].id, '0'], 'P goes to the previous one, at Notice');
     await page.click('#step-imitate'); eq(await shownStep(page), '2', 'the step buttons jump');
     eq(await page.getAttribute('#step-imitate', 'aria-pressed'), 'true', 'and show which step is on');
+    // the Grade menu (GradeBands) and the grades 11–12 band
+    eq(await page.$$eval('#gradeSelect option', ns => ns.map(n => [n.value, n.textContent])),
+      [['', 'Grades 6–8'], ['6', 'Grade 6'], ['7', 'Grade 7'], ['8', 'Grade 8'], ['9', 'Grades 9–10'], ['11', 'Grades 11–12'], ['all', 'All grades 6–12']],
+      'the Grade menu: Grades 6–8 first, each grade, the two bands, all grades');
+    eq(await page.inputValue('#gradeSelect'), '', 'Grades 6–8 is the default');
+    await page.selectOption('#gradeSelect', '11');
+    const b11 = [];
+    for (let i = 0; i < B11.length; i++) {
+      const r = B11[i];
+      if (await shownId(page) !== r.id) { b11.push(`${i}: shows ${await shownId(page)}, want ${r.id}`); break; }
+      if (await page.textContent('#view .ms-count') !== `Sentence ${i + 1} of 10 · ${B.craft(r.craft).name} · Grades 11–12`) b11.push(r.id + ': count ' + await page.textContent('#view .ms-count'));
+      if (await page.textContent('#view .ms-sentence') !== r.sentence) b11.push(r.id + ': sentence');
+      await page.keyboard.press('n');
+    }
+    eq(b11, [], 'Grades 11–12: its ten sentences in bank order, each counted "Grades 11–12"');
+    eq(await getLS(page, 'ms_settings_v1'), { tab: 'browse', craft: '', grade: '11' }, 'the band is stored as 11');
+    await reload(page);
+    eq([await page.inputValue('#gradeSelect'), await shownId(page)], ['11', B11[0].id], 'and comes back on reload');
+    await page.selectOption('#gradeSelect', '9');
+    eq(await page.textContent('#view .ms-count'), `Sentence 1 of 10 · ${B.craft(ROWS.find(r => r.grade === 9).craft).name} · Grades 9–10`, 'Grades 9–10: ten sentences');
+    await page.selectOption('#gradeSelect', 'all');
+    ok((await page.textContent('#view .ms-count')).startsWith('Sentence 1 of 100'), 'All grades 6–12: all 100');
+    await page.selectOption('#gradeSelect', '');
     await page.selectOption('#craftSelect', 'dialogue');
     await page.selectOption('#gradeSelect', '8');
     const d8 = ROWS.filter(r => r.craft === 'dialogue' && r.grade === 8);
@@ -263,11 +293,11 @@ try {
   {
     const page = await open();
     await page.click('#tab-bank');
-    eq(await page.textContent('#bankCount'), '80', '80 sentences in use');
+    eq(await page.textContent('#bankCount'), '100', '100 sentences in use (the bank lists every grade)');
     const first = ROWS[0].id;
     await page.click(`#bankList [data-id="${first}"] button`);
     eq(await getLS(page, 'ms_hidden_v1'), [first], 'Hide stores the id');
-    eq(await page.textContent('#bankCount'), '79', 'and the count drops');
+    eq(await page.textContent('#bankCount'), '99', 'and the count drops');
     ok(await page.$eval(`#bankList [data-id="${first}"]`, n => n.classList.contains('is-hidden') && /\(hidden\)/.test(n.textContent)), 'the row says hidden');
     await page.click('#tab-browse');
     eq(await shownId(page), ROWS[1].id, 'a hidden sentence is out of Browse');
@@ -286,7 +316,8 @@ try {
     await page.click('#addBtn');
     const c = await getLS(page, 'ms_custom_v1');
     eq([c.length, c[0].craft, c[0].label, c[0].notice], [1, 'vivid-verbs', [{ part: 'sprang', as: 'vivid verb' }, { part: 'swiped', as: 'vivid verb' }], ['Which verbs show how the cat moved?']], 'an own sentence is stored');
-    eq(await page.textContent('#bankCount'), '80', 'the count includes it');
+    eq(await page.textContent('#bankCount'), '100', 'the count includes it');
+    eq(await page.$eval(`#bankList [data-id="${B11[0].id}"] .tag`, n => n.textContent), `[${B.craft(B11[0].craft).name}, Grades 11–12]`, 'a band row is tagged with its band');
     await page.click('#tab-browse');
     await page.selectOption('#craftSelect', 'vivid-verbs');
     await page.selectOption('#gradeSelect', '7');
@@ -318,6 +349,7 @@ try {
     const page = await open({ width: w, height: h });
     const at = `${w}x${h}`;
     await page.click('#tab-browse');
+    await page.selectOption('#gradeSelect', 'all');   // every row, both bands included
     const minFont = sel => page.$$eval(sel, ns => ns.length ? Math.min(...ns.map(n => parseFloat(getComputedStyle(n).fontSize))) : Infinity);
     for (const fs_ of [false, true]) {
       const where = `${at}${fs_ ? ' fullscreen' : ''}`;
@@ -332,7 +364,7 @@ try {
         }
       }
       if (w === 1280) ok(small >= 24, `${where}: every sentence, question, part, label and frame is 24px or more (${small}px)`);
-      eq(bad.slice(0, 3), [], `${where}: every text line of every row at every step lies inside the stage, none overlap, no label pieces overlap`);
+      eq(bad.slice(0, 3), [], `${where}: every text line of all ${ROWS.length} rows at every step lies inside the stage, none overlap, no label pieces overlap`);
       if (fs_) { await page.keyboard.press('f'); await settle(page, 200); }
     }
     await page.close();
@@ -345,10 +377,14 @@ try {
     eq(await stored(page), ['ms_settings_v1'], 'opening Print stores only the settings');
     eq(await getLS(page, 'ms_settings_v1'), { tab: 'print', craft: '', grade: '' }, 'and the settings keep session 1’s shape');
     eq(await page.inputValue('#sheetSentence'), ROWS[0].id, 'with nothing chosen today, the worksheet starts at the first sentence');
-    eq((await page.$$eval('#sheetSentence option', ns => ns.length)), 80, 'and offers all 80 in these filters');
+    eq((await page.$$eval('#sheetSentence option', ns => ns.length)), 80, 'and offers all 80 in these filters (Grades 6–8)');
     const bad = [], badPdf = [], badLayout = [];
     for (let i = 0; i < ROWS.length; i++) {
       const r = ROWS[i];
+      if (i === MID.length) {   // then both bands, under All grades 6–12
+        await page.selectOption('#gradeSelect', 'all');
+        eq((await page.$$eval('#sheetSentence option', ns => ns.length)), 100, 'All grades 6–12 offers all 100');
+      }
       await page.selectOption('#sheetSentence', r.id);
       await page.click('#printSheetBtn');
       const got = await page.evaluate(() => {
@@ -374,13 +410,16 @@ try {
       const lb = await printLayout(page);
       if (lb.length) badLayout.push(`${r.id}: ${lb[0]}`);
     }
-    eq(bad.slice(0, 3), [], 'the worksheet of every row: its sentence, its questions with two lines each, its frame, six lines to write, no label; the key: the sentence, its labels as the bank has them, its why');
+    eq(bad.slice(0, 3), [], 'the worksheet of all 100 rows: its sentence, its questions with two lines each, its frame, six lines to write, no label; the key: the sentence, its labels as the bank has them, its why');
     eq(badPdf.slice(0, 3), [], 'every row prints as a worksheet page and a key page (Chromium’s PDF)');
     eq(badLayout.slice(0, 3), [], 'on paper, for every row, every text line lies inside its page and its own box, and none overlap');
-    eq(await page.evaluate(() => window.__printCalls), 80, 'each Print printed once');
+    eq(await page.evaluate(() => window.__printCalls), 100, 'each Print printed once');
+    const sub11 = await page.evaluate(() => document.querySelector('#printArea .ms-p-sub').textContent);
+    ok(sub11.endsWith(' · Grades 11–12'), 'a band row’s worksheet names its band: ' + sub11);
+    await page.selectOption('#gradeSelect', '');
     // ten lines, the longest notice set, A4
     await page.fill('#sheetLines', '10');
-    const three = ROWS.find(r => r.notice.length === 3) || ROWS[0];
+    const three = MID.find(r => r.notice.length === 3) || MID[0];   // in Grades 6–8, as before the bands
     await page.selectOption('#sheetSentence', three.id);
     await page.selectOption('#paperSelect', 'a4');
     await page.click('#printSheetBtn');
@@ -422,7 +461,7 @@ try {
       dayTypes: [{ id: 'holiday', label: 'Winter break', noSchool: true }],
       days: Object.fromEntries(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'].map(d => [d, { types: ['holiday'] }])) };
     const base = [['ms_seen_v1', seen], ['ms_state_v1', state], ['ms_settings_v1', JSON.stringify({ tab: 'print', craft: '', grade: '' })]];
-    const pool = ROWS.map(r => r.id);
+    const pool = MID.map(r => r.id);   // the Grades 6–8 pool the calendar plans under ''
     const cells = page => page.$$eval('#printArea td[data-date]', ns => ns.filter(n => n.querySelector('.ms-cal-date')).map(n => ({
       date: n.dataset.date, id: n.dataset.id || null, flags: Array.prototype.map.call(n.querySelectorAll('.ms-cal-flag'), f => f.textContent),
       craft: (n.querySelector('.ms-cal-craft') || {}).textContent || null, text: (n.querySelector('.ms-cal-text') || {}).textContent || null })));
@@ -482,7 +521,7 @@ try {
       await page.selectOption('#calMonth', '2026-12');
       await page.click('#printCalBtn');
       const app = await cells(page);
-      const appPlan = MP.upcoming(ROWS.filter(r => r.craft === 'appositive').map(r => r.id), JSON.parse(seen), MP.schoolDates(iso(NOW), '2026-12-31', isSchool), JSON.parse(state), craftOf);
+      const appPlan = MP.upcoming(MID.filter(r => r.craft === 'appositive').map(r => r.id), JSON.parse(seen), MP.schoolDates(iso(NOW), '2026-12-31', isSchool), JSON.parse(state), craftOf);
       eq(app.filter(c => c.id).map(c => c.id), appPlan.map(p => p.id), `${tag}: the appositive filter plans its eight, then a new cycle`);
       eq(app.filter(c => c.flags.includes('New cycle: every sentence has been used by now.')).map(c => c.date), appPlan.filter(p => p.restarted).map(p => p.date), `${tag}: and marks where each new cycle starts`);
       // it stores nothing
@@ -518,6 +557,17 @@ try {
       await page.click('#tab-' + t); await settle(page, 150);
       const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
       ok(w[0] <= w[1], `360 px: the ${t} tab has no sideways scroll (scrollWidth ${w[0]}, clientWidth ${w[1]})`);
+    }
+    await page.click('#tab-browse');
+    for (const g of ['9', '11']) {
+      await page.selectOption('#gradeSelect', g);
+      const wide = [];
+      for (let i = 0; i < 10; i++) for (let s = 0; s < 3; s++) {
+        const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        if (w[0] > w[1]) wide.push(`${await shownId(page)} step ${s + 1}: ${w[0]} > ${w[1]}`);
+        await page.keyboard.press('ArrowRight');
+      }
+      eq(wide.slice(0, 3), [], `360 px: ${g === '9' ? 'Grades 9–10' : 'Grades 11–12'}, every row at every step, no sideways scroll`);
     }
     await page.close();
   }
