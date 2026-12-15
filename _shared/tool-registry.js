@@ -2478,9 +2478,10 @@
       title: 'Light & Mirrors',
       file: 'Tools/148-light-and-mirrors.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). Where the ray box, the mirror and the slab are, the angle, the material
-         and the switches are in memory only; part 1 has no share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The object, where each piece is and how it is turned, the
+         ray box, the angle, the material and the switches travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'circuit-builder',
