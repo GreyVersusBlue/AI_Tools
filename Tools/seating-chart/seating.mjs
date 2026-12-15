@@ -931,35 +931,93 @@ export function presetDesks(kind, n, rng = Math.random) {
       }
     }
   } else {
-    // Horseshoe: desks round an ellipse that is open to the front, side desks turned to face the
-    // middle. Up to 21 on the outer horseshoe, the rest on an inner one.
-    const A0 = 0.04 * Math.PI, A1 = 0.96 * Math.PI, SPACE = 128, CY = 150;
-    const at = (a, rx, ry) => ({ x: cx - rx * Math.cos(a), y: CY + ry * Math.sin(a), tx: rx * Math.sin(a), ty: ry * Math.cos(a) });
-    const lengthOf = (rx, ry) => { let L = 0, p = at(A0, rx, ry); for (let k = 1; k <= 400; k++) { const q = at(A0 + (A1 - A0) * k / 400, rx, ry); L += Math.hypot(q.x - p.x, q.y - p.y); p = q; } return L; };
-    const ring = (m, rx0, ry0) => {
-      const full = lengthOf(rx0, ry0);
-      const k = m < 2 ? 0.25 : Math.min(1, ((m - 1) * SPACE) / full);
-      const rx = rx0 * k, ry = ry0 * k;
-      // Walk the arc, dropping a desk every L/(m-1) of length, so the spacing is even.
-      const total = lengthOf(rx, ry), step = m > 1 ? total / (m - 1) : 0;
-      let p = at(A0, rx, ry), walked = 0, next = m > 1 ? 0 : total / 2, placed = 0;
-      const drop = q => {
-        const tl = Math.hypot(q.tx, q.ty) || 1;
-        const arm = Math.abs(q.ty) / tl > 0.7;
-        put(q.x - W / 2, q.y - H / 2, arm ? (q.x < cx ? 90 : 270) : 0);
-        placed++;
-      };
-      if (m > 1) drop(at(A0, rx, ry)), next = step;
-      for (let i = 1; i <= 2000 && placed < m; i++) {
-        const a = A0 + (A1 - A0) * i / 2000, q = at(a, rx, ry);
-        walked += Math.hypot(q.x - p.x, q.y - p.y); p = q;
-        if (walked >= next - 1e-6) { drop(q); next += step; if (m === 1) next = Infinity; }
-      }
-      while (placed < m) drop(at(A1, rx, ry));
+    // Horseshoe: desks on concentric half-ellipses open to the front (the top of the plan), the
+    // side desks turned to face the middle, laid out the same on both sides of the centre line.
+    // A ring is packed from its back-centre outward and out to each tip, one desk at a time, and
+    // a desk is only put where its footprint is at least GAP from the one before it (after
+    // snapping), so there is no spacing to guess at and none is ever touching. Rings sit RING_GAP
+    // apart, so they never cross. The outer ring is made only as large as n needs (a small class
+    // gets a small horseshoe) and the desks are spread over the rings by length. The arcs stop
+    // short of the top (A0..A1): nothing is ever put across the front.
+    const A0 = 0.04 * Math.PI, GAP = 14, RING_GAP = 130, CY = 130, MIN_R = 180, RX = 600, RY = 725;
+    const place = (a, rx, ry, mirror) => {
+      const aa = mirror ? Math.PI - a : a;
+      const q = { x: cx - rx * Math.cos(aa), y: CY + ry * Math.sin(aa), tx: rx * Math.sin(aa), ty: ry * Math.cos(aa) };
+      const tl = Math.hypot(q.tx, q.ty) || 1;
+      const arm = Math.abs(q.ty) / tl > 0.7;
+      const rot = arm ? (q.x < cx ? 90 : 270) : 0;
+      const m = (rot === 90 || rot === 270) ? { w: H, h: W } : { w: W, h: H };   // the footprint after the turn
+      return { x: clamp(snap(q.x - W / 2), 0, maxX), y: clamp(snap(q.y - H / 2), 0, maxY), rot, w: m.w };
     };
-    const cap = Math.floor(lengthOf(540, 640) / SPACE) + 1;
-    ring(Math.min(n, cap), 540, 640);
-    if (n > cap) ring(n - cap, 400, 500);
+    const gapOf = (a, b) => { const A = deskBox(a), B = deskBox(b); return Math.max(B.x0 - A.x1, A.x0 - B.x1, B.y0 - A.y1, A.y0 - B.y1); };
+    // Pairs (left desk, right desk) from the centre out, or with a lone desk at the back-centre first.
+    const pack = (rx, ry, centre, others) => {
+      const pairs = [], mid = Math.PI / 2;
+      const first = centre && !others.some(o => gapOf(place(mid, rx, ry, false), o) < GAP) ? place(mid, rx, ry, false) : null;
+      let prev = first ? [first, first] : null;
+      for (let k = 0; k <= 3000; k++) {
+        const a = mid - (mid - A0) * k / 3000;
+        if (centre && (k === 0 || !first)) continue;
+        const L = place(a, rx, ry, false), R = place(a, rx, ry, true);
+        if (gapOf(L, R) < GAP) continue;
+        if (prev && (gapOf(L, prev[0]) < GAP || gapOf(R, prev[1]) < GAP)) continue;
+        if (others.some(o => gapOf(L, o) < GAP || gapOf(R, o) < GAP)) continue;   // a ring never touches the ring outside it
+        pairs.push([L, R]); prev = [L, R];
+      }
+      return { first, pairs };
+    };
+    const ringAt = (d, i, others = []) => { const rx = RX - d - i * RING_GAP, ry = RY - d - i * RING_GAP; if (rx < MIN_R || ry < MIN_R) return null;
+      const A = pack(rx, ry, false, others), B = pack(rx, ry, true, others);
+      return { rx, ry, A, B, cap: Math.max(2 * A.pairs.length, B.first ? 2 * B.pairs.length + 1 : 0), i, d, len: rx + ry }; };
+    const rings = d => { const out = []; for (let i = 0; ; i++) { const r = ringAt(d, i); if (!r) break; out.push(r); } return out; };
+    const build = d => {
+      const out = [];
+      let rs = rings(d), used = [], left = n;
+      for (const r of rs) { used.push(r); left -= r.cap; if (left <= 0) break; }
+      rs = used;
+      // How many on each ring: by size, never past a ring's capacity, largest remainder first.
+      const tot = rs.reduce((t, r) => t + r.len, 0);
+      const counts = rs.map(r => Math.min(r.cap, Math.floor(n * r.len / tot)));
+      for (let short = n - counts.reduce((t, c) => t + c, 0), guard = 0; short > 0 && guard < 200; guard++) {
+        let best = -1;
+        rs.forEach((r, i) => { if (counts[i] < r.cap && (best < 0 || r.len / (counts[i] + 1) > rs[best].len / (counts[best] + 1))) best = i; });
+        if (best < 0) break;
+        counts[best]++; short--;
+      }
+      // Lay the rings out from the outside in; each one is packed again knowing the desks already
+      // down (so it can never touch the ring outside it), and what a ring turns out unable to hold
+      // goes to the next ring in.
+      let carry = 0;
+      const order = [...rs];
+      for (let i = rs.length; ; i++) { const e = ringAt(d, i); if (!e) break; order.push(e); counts.push(0); }
+      order.forEach((r0, i) => {
+        const r = ringAt(r0.d, r0.i, out.map(p => ({ x: p.x, y: p.y, rot: p.rot })));
+        let m = counts[i] + carry;
+        carry = 0;
+        if (m % 2 === 0 && m > 2 * r.A.pairs.length) { carry = m - 2 * r.A.pairs.length; m -= carry; }   // an even count has no desk at the back-centre
+        if (m > r.cap) { carry = m - r.cap; m = r.cap; }
+        if (m < 1) return;
+        const odd = m % 2 === 1, set = odd ? r.B : r.A;
+        const want = Math.floor(m / 2), have = set.pairs.length;
+        if (odd) out.push(set.first);
+        // Spread the pairs the ring will hold evenly from the centre to the tip.
+        for (let j = 0; j < want; j++) {
+          const idx = Math.min(have - 1, want === 1 ? Math.round((have - 1) / 2) : Math.round(j * (have - 1) / (want - 1)));
+          out.push(set.pairs[idx][0], set.pairs[idx][1]);
+        }
+      });
+      return out;
+    };
+    // The smallest horseshoe that still holds all n: start small and grow it until every desk fits.
+    let lo = 0, hi = 48, made = build(0);   // d = 10 * step; step 0 is the full room, larger is smaller
+    if (made.length >= n) {
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1, t = build(mid * 10);
+        if (t.length >= n) { lo = mid; made = t; } else hi = mid - 1;
+      }
+      if (lo > 0 && made.length < n) made = build(0);
+    }
+    pts.push(...made.slice(0, n));
   }
   return resolveOverlaps(pts, n).map(p => ({ id: uid(rng), x: p.x, y: p.y, rot: p.rot, locked: false }));
 }

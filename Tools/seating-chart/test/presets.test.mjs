@@ -51,6 +51,40 @@ eq(presetDesks('nonsense', 8).length, 8, 'an unknown kind is read as a horseshoe
   ok(d.filter(x => x.rot === 90).every(x => x.x + ROOM.deskW / 2 < ROOM.width / 2), 'horseshoe: 90 is only on the left');
   ok(d.filter(x => x.rot === 270).every(x => x.x + ROOM.deskW / 2 > ROOM.width / 2), 'horseshoe: 270 is only on the right');
 }
+{ // horseshoe, geometrically (AI-368): a clean open U at every size up to the 40 the menu offers
+  const gapOf = (a, c) => { const A = deskBox(a), B = deskBox(c); return Math.max(B.x0 - A.x1, A.x0 - B.x1, B.y0 - A.y1, A.y0 - B.y1); };
+  const cx = ROOM.width / 2;
+  const bad = { gap: [], inside: [], front: [], sym: [], count: [], hashed: [] };
+  for (let n = 2; n <= 40; n++) {
+    const d = presetDesks('horseshoe', n, seeded());
+    if (d.length !== n) bad.count.push(n);
+    let minGap = Infinity;
+    d.forEach((a, i) => d.slice(i + 1).forEach(c => { minGap = Math.min(minGap, gapOf(a, c)); }));
+    if (!(minGap >= 12)) bad.gap.push(`${n}:${minGap}`);                 // desks never touch: a real gap, not 0
+    if (!d.every(x => { const b = deskBox(x); return b.x0 >= 0 && b.y0 >= 110 - ROOM.grid && b.x1 <= ROOM.width && b.y1 <= ROOM.height; })) bad.inside.push(n);
+    // The open front: the desks in the upper quarter of the shape are the tips of the arms (turned to face the
+    // middle, never a row facing the front), and the opening between the two innermost tips is wide.
+    const boxes = d.map(deskBox), mids = boxes.map(b => (b.x0 + b.x1) / 2), cys = boxes.map(b => (b.y0 + b.y1) / 2);
+    const top = Math.min(...cys), low = Math.max(...cys);
+    const front = d.map((x, i) => i).filter(i => cys[i] < top + (low - top) * 0.25);
+    const lefts = front.filter(i => mids[i] < cx).map(i => mids[i]), rights = front.filter(i => mids[i] > cx).map(i => mids[i]);
+    const opening = lefts.length && rights.length ? Math.min(...rights) - Math.max(...lefts) : Infinity;
+    if (n >= 10 && (front.some(i => d[i].rot === 0) || front.some(i => Math.abs(mids[i] - cx) < 30) || opening < 200)) bad.front.push(`${n}:open ${Math.round(opening)}, ${front.filter(i => d[i].rot === 0).length} facing front`);
+    const left = d.filter(x => deskBox(x).x1 <= cx + 1).length, right = d.filter(x => deskBox(x).x0 >= cx - 1).length;
+    if (Math.abs(left - right) > 1) bad.sym.push(`${n}:${left}/${right}`);   // a horseshoe, not a lopsided curve
+  }
+  eq(bad.count, [], 'horseshoe: n desks for every n 2-40');
+  eq(bad.gap, [], 'horseshoe: at least a 12 px gap between every pair of desks, rings included, for every n 2-40');
+  eq(bad.inside, [], 'horseshoe: inside the room and under the board');
+  eq(bad.front, [], 'horseshoe: nothing across the open front (the front-most desks are arm tips turned inward and the opening between them is 200 px or more)');
+  eq(bad.sym, [], 'horseshoe: the two sides differ by no more than one desk');
+  for (const n of [12, 24, 36, 40]) {   // the sizes the menu is likely to meet, one by one, with the numbers named
+    const d = presetDesks('horseshoe', n, seeded());
+    let minGap = Infinity;
+    d.forEach((a, i) => d.slice(i + 1).forEach(c => { minGap = Math.min(minGap, gapOf(a, c)); }));
+    ok(d.length === n && minGap >= 12, `horseshoe ${n}: ${d.length} desks, smallest gap ${minGap} px`);
+  }
+}
 { // u: arms either side and a row across the back, nothing in the middle of the front
   const d = presetDesks('u', 15, seeded());
   const ys = [...new Set(d.map(x => x.y))].sort((a, b) => a - b);

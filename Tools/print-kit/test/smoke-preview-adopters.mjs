@@ -60,6 +60,7 @@
 //   Tools/118-constitution-cards.html
 //   Tools/063-grammar-mad-libs-generator.html
 //   Tools/013-lab-safety-contract-tracker.html
+//   Tools/005-Seating Chart Generator.html   (AI-368: the name tents, into #tentPrint)
 //   Tools/088-braille-reading-trainer.html   (AI-351: four printables, a Preview button in front of each)
 //   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
@@ -113,6 +114,7 @@
 //
 // Exits 1 on any failure.
 
+/* global addNames -- 005's inline-script function, called inside page.evaluate() */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -1834,6 +1836,32 @@ const TOOLS = [
       { name: 'three words', only: 'practicePreview', words: 3, level: 'uncontracted', pages: 2 },
     ],
   },
+  {
+    // 005 (AI-368): landscape Letter; the name tents (AI-362), one or two to a page, built by 005's Print name tents into
+    // #tentPrint (not #printArea). 005 keeps its own @media print block and empties #tentPrint on closing (`clears`).
+    n: '005', file: '005-Seating Chart Generator.html', printBlock: true, clears: true, areaId: 'tentPrint', piece: '.tent-card', paper: [LETTER[1], LETTER[0]],
+    view: { width: 1280, height: 900 },
+    buttons: [{ preview: 'tentPreviewBtn', print: 'tentPrintBtn', what: ' name tents', label: 'Preview pages', rest: true }],
+    tagRe: b => new RegExp(`<button class="btn sm ghost" id="${b.preview}" type="button">([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
+    wiring: [/PrintKit\.preview\(\{ area: el\('tentPrint'\), trigger: el\('tentPreviewBtn'\), title: 'Name tents', onPrint: printTents, onClose: clearTents \}\)/],
+    store: () => [],
+    after: async (page, s) => {
+      const names = ['Avery Stone', 'Blake Rivers', 'Casey Lund', 'Sam Lee', 'Sam Kim', 'Dana Whitfield-Ortega', 'Emerson Cole', 'Frankie Day'].slice(0, s.n);
+      await page.evaluate(() => { document.getElementById('tbPrint').style.display = 'flex'; });
+      await page.fill('#nameInput', names.join('\n'));
+      await page.evaluate(() => addNames());
+      await page.selectOption('#tentPer', String(s.per));
+    },
+    // what Ctrl+P prints at rest: nothing of the tents
+    rest: () => document.getElementById('tentPrint').children.length + '|' + document.body.classList.contains('print-tents'),
+    states: [
+      { name: 'six students, one to a tent page', n: 6, per: 1, pages: 6 },
+      { name: 'six students, two to a page', n: 6, per: 2, pages: 3 },
+      { name: 'seven students, two to a page', n: 7, per: 2, pages: 4 },
+      { name: 'one student', n: 1, per: 1, pages: 1 },
+      { name: 'eight students, two to a page', n: 8, per: 2, pages: 4 },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1846,7 +1874,7 @@ async function open(browser, tool, s, theme, view) {
     pairs.forEach(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); });
     if (dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
   }, [tool.store(s, now), theme === 'dark']);
-  await page.goto(`${BASE}/Tools/${tool.file}`, { waitUntil: 'load' });
+  await page.goto(`${BASE}/Tools/${tool.file.replace(/ /g, '%20')}`, { waitUntil: 'load' });
   await settle(page, 300);
   if (tool.after && !s.off) { await tool.after(page, s); await settle(page, 100); }
   return page;
@@ -1908,7 +1936,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148 and 149 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148 and 149 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -1920,7 +1948,8 @@ for (const tool of TOOLS) {
   const src = fs.readFileSync(path.join(SITE, 'Tools', tool.file), 'utf8');
   const buttons = tool.buttons || ONE;
   for (const b of buttons) {
-    const tag = (src.match(new RegExp(`<button type="button" class="${tool.kit ? 'sim-btn' : '(?:btn-)?secondary'}[^"]*" id="${b.preview}"[^>]*>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`)) || [])[1];
+    const tagRe = tool.tagRe ? tool.tagRe(b) : new RegExp(`<button type="button" class="${tool.kit ? 'sim-btn' : '(?:btn-)?secondary'}[^"]*" id="${b.preview}"[^>]*>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`);
+    const tag = (src.match(tagRe) || [])[1];
     eq(tag, b.label || 'Preview pages', `${T}: a "${b.label || 'Preview pages'}" button, a real <button>, right before its print button`);
   }
   if (tool.wiring) {

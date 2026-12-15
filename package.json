@@ -778,6 +778,7 @@
     "test:seating-live": "node Tools/seating-chart/test/smoke-live.mjs",
     "test:seating-presets": "node Tools/seating-chart/test/presets.test.mjs",
     "test:seating-find-seat": "node Tools/seating-chart/test/smoke-find-seat.mjs",
+    "test:seating-find-seat-names": "node Tools/seating-chart/test/smoke-find-seat-names.mjs",
     "test:seating-handoff": "node Tools/seating-chart/test/handoff.test.mjs",
     "test:seating-live-handoff": "node Tools/seating-chart/test/smoke-live-handoff.mjs",
     "test:seating-room-zone": "node Tools/seating-chart/test/room-zone.test.mjs",

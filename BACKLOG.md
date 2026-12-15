@@ -9547,6 +9547,8 @@ link and have the whole period paced for them.
   `PrintKit.renderCards`); "Start from a layout" builds Horseshoe, U, Stadium or Testing rows for 1-40 desks
   (`presetDesks()` in `seating.mjs`). Rotations stay multiples of 90, so the stadium wings slope instead of turning
   +/-15 degrees. Suites: `test:seating-presets`, `test:seating-find-seat`. Not built: 087 framing for 005 (list it for the next G11 batch).
+  Fixed in AI-368 (v904): Find your seat never breaks a word (24 px floor, a word that still cannot fit is clipped with an ellipsis; `test:seating-find-seat-names`), the
+  Horseshoe holds an open U with a real gap at every size to 40 desks, and 005's tents are in `test:preview-adopters`.
 - **Done (2026-08-10) — Sub-friendly export** — chart plus notes plus "these
   students should not / should sit together" as a single printable page.
   Currently one section at a time (see Status for why); not yet wired into

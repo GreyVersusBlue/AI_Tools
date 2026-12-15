@@ -14,7 +14,7 @@
 // name upright, so nobody reads a name sideways across a room.
 import { ROOM, deskBox, shortNames } from './seating.mjs';
 
-const MIN_FONT = 28, MAX_FONT = 56, HEAD_H = 56, FRONT_H = 44, PAD = 24;
+const MIN_FONT = 24, MAX_FONT = 56, HEAD_H = 56, FRONT_H = 44, PAD = 24;
 
 /** What may be projected. `preferred(name)` is the Class Roster Hub preferred name, or ''. */
 export function findSeatModel(section, { room = null, mirror = false, preferred = null } = {}) {
@@ -56,14 +56,16 @@ export function fitScale(box, width, height) {
   return Math.max(1, Math.min(3, availW / box.w, availH / box.h));
 }
 
-/** The one font size every desk uses: the largest in [28, 56] at which every whole name fits on one
-    line in the narrowest desk. 28 is the floor, so on a crowded floor a long name wraps inside its
-    desk (overflow-wrap) instead of the text shrinking. `measure(text, px)` -> width in px. */
+/** The one font size every desk uses: the largest in [24, 56] at which every WORD fits the narrowest
+    desk (a name of two words, "Sam L.", may wrap between them). 24 is the floor. A word is never
+    split inside: at the floor a word that still does not fit its desk is clipped with an ellipsis
+    (renderFindSeat() puts `fs-clip` on that desk), because "Camero/n" is worse than "Camer...".
+    `measure(text, px)` -> width in px. */
 export function fitFont(model, scale, measure) {
   const names = model.desks.map(d => d.name).filter(Boolean);
   if (!names.length) return MIN_FONT;
   const inner = (Math.min(...model.desks.filter(d => d.name).map(d => d.w * scale)) - 12) * 0.88;   // a margin: the canvas and the page may not have the same face loaded yet
-  const words = [...new Set(names)];   // a whole name on one line; only at the 28 px floor may one wrap
+  const words = [...new Set(names.flatMap(nm => nm.split(' ').filter(Boolean)))];   // every word whole; only the space between two words may break
   let best = MIN_FONT;
   for (let px = MIN_FONT; px <= MAX_FONT; px += 2) {
     if (words.every(w => measure(w, px) <= inner)) best = px; else break;
@@ -102,13 +104,30 @@ export function renderFindSeat(host, model, { width, height, measure = null, doc
     n.style.height = Math.round(r.h * scale) + 'px';
   };
   model.marks.forEach(m => { const n = make('div', 'fs-mark', m.label || m.kind); at(n, m); room.appendChild(n); });
+  const deskNodes = [];
   model.desks.forEach(d => {
     const n = make('div', d.name ? 'fs-desk fs-named' : 'fs-desk', d.name);
     at(n, d);
     room.appendChild(n);
+    if (d.name) deskNodes.push(n);
   });
   const front = make('div', 'fs-front', 'FRONT OF ROOM');
   host.appendChild(front);
   host.appendChild(room);
-  return { scale, font, box };
+  // A word the desk cannot hold at this size (the floor, on a crowded room) is clipped with an
+  // ellipsis on one line, never broken: measure the real layout, a range over each name's text.
+  // A line wider than the desk's inside is a word that did not fit.
+  let clipped = 0;
+  deskNodes.forEach(n => {
+    const range = doc.createRange();
+    range.selectNodeContents(n);
+    const cs = n.ownerDocument.defaultView.getComputedStyle(n);
+    const inside = n.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if ([...range.getClientRects()].some(r => r.width > inside + 0.5) || n.scrollWidth > n.clientWidth + 1) {
+      n.classList.add('fs-clip');
+      n.style.lineHeight = n.clientHeight + 'px';
+      clipped++;
+    }
+  });
+  return { scale, font, box, clipped };
 }
