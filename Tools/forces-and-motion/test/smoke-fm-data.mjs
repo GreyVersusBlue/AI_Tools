@@ -17,9 +17,9 @@
 // 360 px nothing scrolls sideways. Axe clean with the menu open, light and dark; nothing stored; no errors;
 // nothing offsite. Run it once more with FONTCONFIG_FILE pointing at a DejaVu-only fonts.conf (as CI renders).
 //
-// Known and not this suite's: Handoffs.open() opens its tab with 'noopener', for which window.open() returns
-// null, so with a real tab the page says the tab was blocked (every handoff does; reported 2026-12-15, its own
-// row). The real-tab case below asserts the tab and the chart, not the sentence.
+// The real-tab case below uses no window.open stub: it asserts the tab, the chart, that no "blocked" sentence
+// shows and that the tab's window.opener is null (Handoffs.open() used to pass 'noopener', for which
+// window.open() returns null, so every handoff said the tab was blocked; fixed in AI-374).
 //
 // Port 9950. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
@@ -150,6 +150,8 @@ try {
   await tab.waitForLoadState('load'); await settle(tab, 600);
   const rc = await chartOf(tab);
   eq([rc.type, rc.head], ['type-scatter', HEAD], 'a real new tab opens 038 with the run drawn');
+  ok(!/blocked/i.test(await real.textContent('#shareNote')), 'and no "blocked" sentence beside it: ' + JSON.stringify(await real.textContent('#shareNote')));
+  eq(await tab.evaluate(() => window.opener), null, 'the tab\'s window.opener is null');
   await tab.close(); await real.close();
 
   /* ── Copy as table ── */

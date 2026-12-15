@@ -60,7 +60,7 @@ const sent = await sendOnce();
 eq(sent.opened.length, 1, 'one tab opened');
 const url = sent.opened[0] && sent.opened[0].url;
 ok(url && url.indexOf(BASE + '/Tools/039-vocab-conjugation-drill.html?set=') === 0, 'at 039 with ?set=: ' + url);
-eq(sent.opened[0].features, 'noopener', 'noopener');
+eq(sent.opened[0].features, undefined, 'opened plainly: noopener would make window.open return null, and the opener is cut by hand');
 const payload = await page.evaluate(u => window.StateLink.decodeState(new URL(u).searchParams.get('set')), url);
 eq(payload.mode, 'conjugation', 'a conjugation set');
 eq(payload.langPreset, 'spanish', 'Spanish preset');

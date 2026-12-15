@@ -799,7 +799,12 @@
         message: typeof entry.tooLong === 'function' ? entry.tooLong(built) : 'That is too much to send in one link. Nothing was sent.',
         file: typeof entry.file === 'function' ? entry.file(built.payload) : null };
     }
-    var w = global.open(built.url, '_blank', 'noopener');
+    /* Not the 'noopener' feature: by spec window.open() then returns null even
+       when the tab opened, which read as a block (a false "blocked" note beside
+       a tab that was open). Open plainly, so null means a real block, and cut
+       the receiver's way back to this page by hand. */
+    var w = global.open(built.url, '_blank');
+    if (w) { try { w.opener = null; } catch (e) { /* cross-origin window: nothing to cut */ } }
     if (!w) return { ok: false, url: built.url, message: 'Your browser blocked the new tab. Allow pop-ups for this page and try again.' };
     return { ok: true, url: built.url, message: entry.sent || ('Sent to ' + built.target.title + ' in a new tab.') };
   }
