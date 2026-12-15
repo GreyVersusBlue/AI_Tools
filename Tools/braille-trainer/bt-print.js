@@ -134,10 +134,15 @@
     const spec = chartKind(kindId);
     const all = [];
     for (const u of C.UNITS) for (const id of u.items) all.push(C.ITEMS[id]);
-    return spec.kinds.map((k) => ({
-      kind: k, label: KIND_LABEL[k] || k,
-      items: all.filter((it) => it.kind === k).map(itemRow)
-    })).filter((g) => g.items.length);
+    return spec.kinds.map((k) => {
+      const items = all.filter((it) => it.kind === k).map(itemRow);
+      // UEB lists "be" as a lower groupsign as well as a lower wordsign, so the groupsigns chart shows it in its Lower groupsigns row too. It is the same sign and the same id; the "all" chart lists it once, as a wordsign.
+      if (kindId === 'groupsigns' && k === 'lower') {
+        const be = all.find((it) => it.id === 'lw-be');
+        if (be) items.push(Object.assign(itemRow(be), { note: 'First syllable of a word ("become"). Alone it is also the word "be".' }));
+      }
+      return { kind: k, label: KIND_LABEL[k] || k, items: items };
+    }).filter((g) => g.items.length);
   }
 
   // ── flashcards ────────────────────────────────────────────────────────
