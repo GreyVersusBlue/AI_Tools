@@ -34,6 +34,11 @@
 // and the File cell is the decoded `href`. The table's order is the top-level `readmeOrder` list of slugs,
 // which must name every row exactly once. Only the lines between README_START and README_END are written.
 //
+// WG25 (2026-12-14): works-with.html, "How tools connect", is generated here too, between its works-with:start and
+// works-with:end markers, by Tools/board-check/works-with.mjs from _shared/tool-registry.js and _shared/handoffs.js (not from
+// this data, except for each tool's name, link and category). --check fails when it is stale; the shell around the markers is
+// hand-written.
+//
 // G03 (AI-183, part 1): the top-level `tasks` list is the home page's "I need to…" view: [{ id, title, blurb,
 // tools: [{ tool: slug, why }] }]. Each tool's name and href come from its row, never from the task, so a renamed
 // or moved tool cannot leave a stale link; a slug that is not a row, an empty task, a repeated id or slug, or
@@ -44,6 +49,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { buildGraph, loadSources, renderPage as renderWorksWithPage } from './works-with.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.join(here, '..', '..');
@@ -52,6 +58,7 @@ const DATA = path.join(here, 'index-rows.json');
 const README = path.join(SITE, 'README.md');
 const HISTORY = path.join(SITE, 'HISTORY.md');
 const SITEMAP = path.join(SITE, 'sitemap.xml');
+const WORKS_WITH = path.join(SITE, 'works-with.html');
 const ROBOTS = path.join(SITE, 'robots.txt');
 export const ORIGIN = 'https://www.aspermylessonplan.com';
 
@@ -155,7 +162,7 @@ export function render(html, data, stamp) {
 // AI-76 (ML-19): sitemap.xml lists the landing page and every row's page, from the same data as the rows.
 const xmlEsc = u => u.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export function renderSitemap(data) {
-  const urls = [ORIGIN + '/'].concat(data.categories.flatMap(c => c.rows.map(r => ORIGIN + '/' + r.href)));
+  const urls = [ORIGIN + '/', ORIGIN + '/works-with.html'].concat(data.categories.flatMap(c => c.rows.map(r => ORIGIN + '/' + r.href)));
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map(u => '  <url><loc>' + xmlEsc(u) + '</loc></url>\n').join('') + '</urlset>\n';
 }
@@ -230,6 +237,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const md = fs.readFileSync(README, 'utf8');
   const mdOut = renderReadme(md, data);
   const total = data.categories.reduce((n, c) => n + c.rows.length, 0);
+  const wwGraph = buildGraph(loadSources(), data);
+  const ww = fs.readFileSync(WORKS_WITH, 'utf8');
+  const wwOut = renderWorksWithPage(ww, wwGraph, data);
   const catProblems = categoryProblems(data, loadRegistryTools());
   if (process.argv.includes('--check')) {
     let bad = false;
@@ -242,6 +252,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.log(`check-index: FAIL — README.md's tools table differs from what index-rows.json renders (first difference near line ${firstDiff(mdOut, md)}). Edit the data and run: node Tools/board-check/build-index.mjs`);
       bad = true;
     }
+    for (const w of wwGraph.warnings) console.log('check-index: note — works-with: ' + w);
+    if (wwOut !== ww) {
+      console.log(`check-index: FAIL — works-with.html differs from what the registry and handoffs.js render (first difference near line ${firstDiff(wwOut, ww)}). Edit those, not the page, and run: node Tools/board-check/build-index.mjs`);
+      bad = true;
+    }
     if (sm !== smOld) {
       console.log('check-index: FAIL — sitemap.xml is not what index-rows.json renders. Run: node Tools/board-check/build-index.mjs');
       bad = true;
@@ -251,7 +266,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       bad = true;
     }
     if (bad) process.exit(1);
-    console.log(`check-index: OK — index.html and README.md's tools table are exactly what index-rows.json renders (${data.categories.length} categories, ${total} rows).`);
+    console.log(`check-index: OK — index.html and README.md's tools table are exactly what index-rows.json renders, and works-with.html what the registry and handoffs.js render (${data.categories.length} categories, ${total} rows, ${wwGraph.edges.length} links).`);
   } else {
     if (catProblems.length) {
       for (const p of catProblems) console.log('build-index: REFUSED — ' + p);
@@ -260,6 +275,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (out !== html) fs.writeFileSync(INDEX, out);
     if (mdOut !== md) fs.writeFileSync(README, mdOut);
     if (sm !== smOld) fs.writeFileSync(SITEMAP, sm);
+    if (wwOut !== ww) fs.writeFileSync(WORKS_WITH, wwOut);
     console.log(`build-index: ${out !== html ? 'rewrote' : 'no change to'} index.html, ${mdOut !== md ? 'rewrote' : 'no change to'} README.md's table (${data.categories.length} categories, ${total} rows).`);
   }
 }

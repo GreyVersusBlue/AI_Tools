@@ -108,6 +108,7 @@
     "test:wiki-race-seed": "node Tools/wiki-race/test/seed-logic.test.mjs",
     "test:build-index": "node Tools/board-check/test/build-index.test.mjs",
     "test:home": "node Tools/board-check/test/smoke-home.mjs",
+    "test:works-with": "node Tools/board-check/test/smoke-works-with.mjs",
     "test:ss-glossary": "node Tools/ss-glossary/test/ss-glossary.test.mjs",
     "test:sim-kit": "node Tools/sim-kit/test/sim-kit.test.mjs",
     "test:sim-kit-controls": "node Tools/sim-kit/test/smoke-controls.mjs",

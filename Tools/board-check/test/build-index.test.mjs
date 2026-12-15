@@ -7,6 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ORIGIN } from '../build-index.mjs';
+import { buildGraph, loadSources, renderWorksWith, renderPage, WW_END } from '../works-with.mjs';
+import { renderPage as renderWorksWithPage } from '../works-with.mjs';
 import { render, renderRow, renderCategory, renderReadme, renderReadmeTable, decodeEntities, README_START, README_END, historyStamp, renderSitemap, categoryProblems, loadRegistryTools, robotsOk, renderTasks, TASKS_START, TASKS_END } from '../build-index.mjs';
 
 const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -92,7 +95,7 @@ ok(historyStamp('## a 2026-01-02\n## b 2026-03-04 x\n## c\ntext 2030-01-01') ===
 ok(throws(() => historyStamp('## none\n')), 'no dated heading is an error');
 const sm = renderSitemap(data);
 ok(sm === fs.readFileSync(path.join(site, 'sitemap.xml'), 'utf8'), 'sitemap.xml is the render of the data');
-ok((sm.match(/<loc>/g) || []).length === total + 1, 'the sitemap has the index and every row');
+ok((sm.match(/<loc>/g) || []).length === total + 2, 'the sitemap has the index, works-with.html and every row');
 const m6 = JSON.parse(JSON.stringify(data)); m6.categories[0].rows.pop();
 ok(renderSitemap(m6) !== sm, 'mutant: a removed row changes the sitemap');
 ok(robotsOk(fs.readFileSync(path.join(site, 'robots.txt'), 'utf8')), 'robots.txt allows all and names the sitemap');
@@ -194,5 +197,59 @@ const w3 = JSON.parse(JSON.stringify(data)); cat(w3, 'ela').rows[0].href = 'Tool
 ok(categoryProblems(w3, regTools).some(p => /999-nothing\.html .*no row in tool-registry\.js/.test(p)), 'mutant: a row the registry does not know is named');
 const counts = Object.fromEntries(data.categories.map(c => [c.key, c.rows.length]));
 ok(counts.science === 27 && counts.ela === 22 && counts['social-studies'] === 20 && counts['scheduling-subs'] === 10 && counts['assessment-grading'] === 7, 'the moved rows put 27 / 22 / 20 / 10 / 7 on the home page');
+
+// WG25 (2026-12-14): works-with.html is what the registry and handoffs.js render.
+const wwPage = fs.readFileSync(path.join(site, 'works-with.html'), 'utf8');
+const wwSrc = loadSources();
+const wwG = buildGraph(wwSrc, data);
+ok(renderWorksWithPage(wwPage, wwG, data) === wwPage, 'works-with.html equals the render of the registry and handoffs.js');
+ok(!wwG.edges.some(e => (e.keys || []).some(k => ['np_rosters', 'crh_students_v1', 'crh_flags_v1', 'crh_archive_v1', 'scv_calendar_v1'].includes(k))), 'no site-wide key is an edge on the real page')
+// fixture: three tools, one owner key, one reader, one writer, one self-read, one site-wide read, one unowned read, one handoff
+const fx = () => {
+  const mk = (slug, extra) => Object.assign({ slug, title: slug, file: 'Tools/' + slug + '.html', category: 'x' }, extra);
+  const tools = [
+    mk('a', { keys: [{ k: 'a_data' }], reads: ['a_data', 'np_rosters'] }),
+    mk('b', { keys: [{ k: 'b_data' }, { k: 'np_rosters' }], reads: ['a_data', 'ghost_key'], writes: ['c_data'] }),
+    mk('c', { keys: [{ k: 'c_data' }] }),
+    mk('shared', { keys: [], writes: ['b_data'] }),
+  ];
+  const own = k => { for (const t of tools) if ((t.keys || []).some(x => x.k === k)) return { tool: t }; return null; };
+  const d = { categories: [{ key: 'x', title: 'X', rows: ['a', 'b', 'c'].map(sl => ({ tool: sl, href: 'Tools/' + sl + '.html', name: 'Tool ' + sl.toUpperCase(), per: '1' })) }] };
+  return { src: { tools, handoffs: [{ from: 'c', to: 'a', label: 'Send to A', note: 'every row becomes a card' }], registry: { lookupKey: own } }, d };
+};
+{
+  const { src, d } = fx();
+  const g = buildGraph(src, d);
+  const has = (from, to, via) => g.edges.some(e => e.from === from && e.to === to && e.via === via);
+  ok(has('a', 'b', 'storage'), 'a read adds an edge from the key owner to the reader');
+  ok(has('b', 'c', 'storage'), 'a write adds an edge from the writer to the key owner');
+  ok(has('c', 'a', 'handoff'), 'a handoff adds an edge');
+  ok(!g.edges.some(e => e.from === e.to), 'a tool reading its own key is not an edge');
+  ok(!g.edges.some(e => e.keys && e.keys.includes('np_rosters')), 'np_rosters is no edge');
+  ok(g.siteWide.length === 1 && g.siteWide[0].key === 'np_rosters' && g.siteWide[0].owner === 'b' && g.siteWide[0].readers.join() === 'a', 'np_rosters is listed once as site-wide, with its owner and readers');
+  ok(!g.edges.some(e => e.from === 'shared' || e.to === 'shared'), 'the shared pseudo-row has no edge');
+  ok(g.warnings.length === 1 && /ghost_key/.test(g.warnings[0]), 'a read no row owns is a warning: ' + g.warnings.join('; '));
+  const html1 = renderWorksWith(g, d);
+  ok(/<article class="tool" id="a">[^]*?Gets from[^]*?Tool C[^]*?Send to A[^]*?every row becomes a card/.test(html1), 'the handoff renders with its label and note under the receiver');
+  ok(/<article class="tool" id="c">[^]*?Sends to[^]*?Tool A[^]*?Send to A/.test(html1), 'and under the sender');
+  ok(html1.includes('<article class="tool" id="a">') && html1.includes('<article class="tool" id="b">') && html1.includes('<article class="tool" id="c">'), 'every tool with an edge has an article with its slug as the id');
+  ok(g.chains.length === 3 && g.chains.some(c => c.path.join() === 'c,a,b') && g.chains.every(c => c.path.length === 3), 'the three tools make three chains of three (a ring, each starting at a different tool): ' + JSON.stringify(g.chains.map(c => c.path)));
+  const { src: src2, d: d2 } = fx();
+  src2.tools[2].reads = ['a_data'];
+  const g2 = buildGraph(src2, d2);
+  ok(g2.edges.some(e => e.from === 'a' && e.to === 'c' && e.via === 'storage') && renderWorksWith(g2, d2) !== html1, 'an added reads adds the edge and changes the page, in both tools\' lists');
+  const h2 = renderWorksWith(g2, d2);
+  ok(/id="c">[^]*?Gets from[^]*?Tool A/.test(h2) && /id="a">[^]*?Sends to[^]*?Tool C/.test(h2), 'the new read shows under the reader (Gets from) and the owner (Sends to)');
+}
+// the real data
+ok(wwG.chains.some(c => c.path.join() === 'group-team-generator,lab-group-role-randomizer,seating-chart'), 'the chain 002 > 022 > 005 is on the page');
+ok(wwG.chains.length <= 30, 'at most thirty chains');
+ok(wwG.edges.filter(e => e.via === 'handoff').length === wwSrc.handoffs.length, 'every handoff is on the page (' + wwSrc.handoffs.length + ')');
+ok(wwG.siteWide.map(s => s.key).sort().join() === 'crh_flags_v1,crh_students_v1,np_rosters,scv_calendar_v1', 'the site-wide box names the four shared keys the tools use');
+const wwSrcMut = { ...wwSrc, tools: wwSrc.tools.map(t => t.slug === 'timeline-builder' ? { ...t, reads: [...(t.reads || []), 'gvb-word-lists'] } : t) };
+ok(renderPage(wwPage, buildGraph(wwSrcMut, data), data) !== wwPage, 'mutant: a new reads line makes the committed page stale (what --check catches)');
+ok(throws(() => renderPage(wwPage.replace(WW_END, ''), wwG, data)), 'a works-with.html without its end marker is an error');
+ok(renderSitemap(data).includes('<loc>' + ORIGIN + '/works-with.html</loc>'), 'the sitemap lists works-with.html');
+ok(/<a href="works-with\.html">How tools connect<\/a>/.test(html) && fs.readFileSync(path.join(site, 'sw.js'), 'utf8').includes('"works-with.html"'), 'index.html links the page and sw.js precaches it');
 console.log(`build-index: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

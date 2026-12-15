@@ -369,7 +369,8 @@
     padding:.55rem .95rem;cursor:pointer;white-space:nowrap;
   }
   .viewswitch button:first-child{border-radius:6px 0 0 6px;}
-  .viewswitch button:last-child{border-radius:0 6px 6px 0;border-left:0;}
+  .viewswitch button:last-of-type{border-radius:0 6px 6px 0;border-left:0;}
+  .viewswitch a{align-self:center;margin-left:.9rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);}
   .viewswitch button:hover{color:var(--ink);}
   .viewswitch button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
   .viewswitch button[aria-pressed="true"]{color:var(--panel);background:var(--accent);border-color:var(--accent);}
@@ -808,6 +809,7 @@
   <div class="viewswitch ink" role="group" aria-label="Browse" style="--d:370ms">
     <button type="button" id="viewSubject" aria-pressed="true">By subject</button>
     <button type="button" id="viewTasks" aria-pressed="false">I need to…</button>
+    <a href="works-with.html">How tools connect</a>
   </div>
 
   <div class="listbar ink" style="--d:400ms">
