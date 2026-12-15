@@ -52,7 +52,8 @@
      second at a time; under reduced motion it shows the whole run and the graphs are drawn only when the run is
      not playing (Step, pause, Reset, a setting changed), so nothing scrolls.
 
-     Kit pieces used: loop, controls, readouts, announcer, predict, recorder, plot, snapshot, state, observationSheet,
+     Kit pieces used: loop, controls, readouts, announcer, predict, recorder, table and mountData (the Data button: the
+     run's numbers to 038 or the clipboard, WS01), plot, snapshot, state, observationSheet,
      mountPrint and mountStage. Nothing is stored on this device (the setup travels in a ?sim= link or a file); the
      page always opens paused, the cart at rest at 0 m. Every scene text is 28 logical px, 24 px or more as drawn
      at 1280x720. -->
@@ -138,6 +139,7 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="data">Data</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
@@ -170,6 +172,8 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -390,6 +394,7 @@
   var GRAPH_FONT = 28;   /* logical px: 24 px or more as drawn on a 1280x720 projector */
   var Y_LABEL_TOP = 4;   /* room above "m/s²" for the ² */
   var rec = window.rec = SimKit.recorder({ max: G.RECORD_MAX });
+  var dataMenu = null;   /* SimKit.mountData, below */
   var graphsEl = $('graphs');
   var canvases = { pos: $('graphPos'), vel: $('graphVel'), acc: $('graphAcc') };
   var graphs = window.graphs = [];
@@ -426,6 +431,8 @@
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillText(g.yLabel, 4, Y_LABEL_TOP);
     });
+    /* the Data button follows the recorder: a setting changed at the start, or a cart moved by hand, clears it */
+    if (dataMenu) dataMenu.update();
   }
   /* a sample of the present state after a setting changed: at the start of a run it replaces the first point;
      later it is held until the next step and kept then, once, as a second point at that time (the acceleration
@@ -618,6 +625,35 @@
     }
   });
   link.mountShare($('share'));
+
+  /* ── data: the run's numbers to 038 Data Chart Builder, or to the clipboard as a table (WS01) ──
+     What the graphs were drawn from, every point the recorder kept (200 at most, taken evenly), as time against
+     position, velocity and acceleration. Nothing while a question is up; nothing stored. */
+  dataMenu = window.simData = SimKit.mountData($('data'), {
+    tool: 'forces-and-motion',
+    gate: gate,
+    loop: loop,
+    announcer: announcer,
+    build: function () {
+      return {
+        source: rec,
+        cols: [
+          { key: 't', label: 'Time', units: 's', decimals: 2 },
+          { key: 'x', label: 'Position', units: 'm', decimals: 2 },
+          { key: 'v', label: 'Velocity', units: 'm/s', decimals: 2 },
+          { key: 'a', label: 'Acceleration', units: 'm/s²', decimals: 2 }
+        ],
+        chartType: 'scatter',
+        title: 'Forces and motion: ' + M.fmt(P.m, 1) + ' kg, push ' + M.fmt(P.F, 1) + ' N, friction ' + M.fmt(P.mu, 2),
+        yLabel: 'Position (m), velocity (m/s), acceleration (m/s²)'
+      };
+    },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
 
   /* ── print: the observation sheet ── */
   /* the class's graphs, drawn again in black on white (the screen's may be the dark theme's) into one picture */

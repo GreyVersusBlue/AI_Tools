@@ -693,6 +693,58 @@
     }
   ];
 
+  /* WS01 (2026-12-15): a simulation's run -> 038 Data Chart Builder. One entry per sim, built from
+     this one list so the transform is written once. A sim calls SimKit.mountData(), whose "Open in Data
+     Chart Builder" calls Handoffs.open() with { tsv, columns, chartType, title, yLabel }: `tsv` is
+     SimKit.table()'s text, a header row ("Time (s)", "Velocity (m/s)") and at most 200 rows of numbers,
+     the first column the x. The result is 038's own share payload: the table as its pasted text, the
+     header row on, a line or a scatter chart, the sim's title and y-axis name, and the columns chosen so
+     the chart is drawn at once: x the first column, y the second and every other column an extra y
+     (a scatter), or the first column the categories and every other a value (a line), with no value
+     written on each of up to 200 points. A run against time is a scatter: 038's line chart spaces
+     its x values as categories and writes every one under the axis. Nothing else
+     travels: no setup, no prediction and nothing about a student (a sim has none). 038 fills its box
+     and draws; it saves nothing until the teacher does. Part (a) wires 140; 144, 146, 139 and 114 join
+     this list when their pages get the button (part b). */
+  var SIM_TO_CHART = ['forces-and-motion'];
+  SIM_TO_CHART.forEach(function (slug) {
+    HANDOFFS.push({
+      from: slug,
+      to: 'data-chart-builder',
+      sheet: false,
+      label: 'Open in Data Chart Builder',
+      note: 'the run\u2019s numbers as a table',
+      sent: 'Opened this run\u2019s numbers in the Data Table \u2192 Chart Builder in a new tab. It does not save there until you save it.',
+      transform: function (state) {
+        var data = String(state && state.tsv || '').slice(0, 20000);
+        var width = Math.max(0, Math.min(12, Math.floor(Number(state && state.columns)) || 0));
+        var rest = [];
+        for (var i = 2; i < width; i++) rest.push(i);
+        var values = [];
+        for (var j = 1; j < width; j++) values.push(j);
+        return {
+          data: data,
+          hasHeaders: true,
+          showValues: false,
+          chartType: state && state.chartType === 'scatter' ? 'scatter' : 'line',
+          title: clip(state && state.title, 80),
+          yLabel: clip(state && state.yLabel, 60),
+          categoryCol: 0,
+          valueCols: values,
+          scatterX: 0,
+          scatterY: 1,
+          scatterYs: rest
+        };
+      },
+      maxLink: 7500,
+      tooLong: function (built) {
+        return 'This run makes a link of ' + built.url.length.toLocaleString('en-US') +
+          ' characters, and a link longer than about 7,500 may not open. Nothing was sent. ' +
+          'Use Copy as table and paste it into the Data Table \u2192 Chart Builder instead.';
+      }
+    });
+  });
+
   /** Every handoff whose sender is `slug`. */
   function from(slug) {
     return HANDOFFS.filter(function (h) { return h.from === slug; });

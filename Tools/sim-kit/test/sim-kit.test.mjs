@@ -835,6 +835,26 @@ function check(mutate) {
     ok(kept.join() === 'true,false,true,false,true,true', 'minDt drops a sample that comes too soon after the last one kept: ' + kept.join());
     ok(S.recorder().max === 600, 'the ring holds 600 samples unless told');
 
+    /* table (WS01) ----------------------------------------------------- */
+    const COLS = [{ key: 't', label: 'Time', units: 's', decimals: 2 }, { key: 'v', label: 'Velocity', units: 'm/s', decimals: 1 },
+                  { key: 'n', label: 'Count', decimals: 0 }];
+    const tr = S.recorder({ max: 1000 });
+    for (let i = 0; i <= 500; i++) tr.push(i / 60, { v: i * 0.123456, n: i });
+    let tb = S.table(tr, COLS);
+    ok(JSON.stringify(tb.header) === '["Time (s)","Velocity (m/s)","Count"]', 'table: the header names each column with its units in brackets, none when it has none: ' + JSON.stringify(tb.header));
+    ok(tb.rows.length === 200, 'table: 501 samples become 200 rows at most: ' + tb.rows.length);
+    ok(tb.rows[0][2] === 0 && tb.rows[199][2] === 500, 'table: the first and the last sample are kept: ' + tb.rows[0][2] + ', ' + tb.rows[199][2]);
+    ok(JSON.stringify(tb.rows.map(r => r[2])) === JSON.stringify(tr.decimate(200).map(r => r.vals.n)), 'table: the rows are the ones decimate(200) takes');
+    ok(tb.rows[1][0] === 0.05 && tb.rows[1][1] === 0.4, 'table: each number to its column\'s decimals: ' + JSON.stringify(tb.rows[1]));
+    let lines = tb.tsv().split('\n');
+    ok(lines.length === 201 && lines[0] === 'Time (s)\tVelocity (m/s)\tCount', 'tsv: the header row, then a line a row: ' + JSON.stringify(lines[0]));
+    ok(lines[1] === '0.00\t0.0\t0' && lines[2] === '0.05\t0.4\t3', 'tsv: fixed to the decimals, trailing zeros written: ' + JSON.stringify(lines.slice(1, 3)));
+    tb = S.table([{ t: 0, v: -0.0001 }, { t: 1, v: 'x' }, { t: NaN, v: 4 }, { t: 2, v: 2.25 }], [{ key: 't', label: 'Time', units: 's', decimals: 0 }, { key: 'v', label: 'V\tolts', units: 'V', decimals: 1 }]);
+    ok(tb.rows.length === 3 && tb.header[1] === 'V olts (V)', 'table: from an array of plain rows; a row with no x is dropped; a tab in a heading is a space: ' + JSON.stringify(tb));
+    ok(Object.is(tb.rows[0][1], 0), 'table: a value that rounds to nothing is 0, never -0, in the rows a page reads');
+    ok(tb.tsv() === 'Time (s)\tV olts (V)\n0\t0.0\n1\t\n2\t2.3', 'tsv: never -0, an empty cell for a value that is not a number: ' + JSON.stringify(tb.tsv()));
+    ok(S.table(tr, COLS, { max: 50 }).rows.length === 50 && S.table([], COLS).rows.length === 0 && S.table(tr, []).rows.length === 0, 'table: max is honoured; an empty run or no columns has no rows');
+
     /* plotRange -------------------------------------------------------- */
     const series = [0, 1, 2, 3, 4].map(i => ({ t: i, vals: { a: i * 3, b: -i } }));
     let pr = S.plotRange(series, ['a']);
@@ -1068,6 +1088,10 @@ const MUTANTS = [
   ['fitWidth: a stage that fits is capped anyway', s => s.replace('if (sh <= room + 0.5) return null;', '')],
   ['mountStage: p skips a question still waiting', s => s.replace('if (gate.open === null || gate.revealed) gate.next();', 'gate.next();')],
   // part (c)
+  ['table: no 200-row cap', s => s.replace('var TABLE_MAX = 200;', 'var TABLE_MAX = 100000;')],
+  ['table: the header drops the units', s => s.replace("return c.units ? c.label + ' (' + c.units + ')' : c.label;", 'return c.label;')],
+  ['table: numbers not fixed to the decimals', s => s.replace("return v === null ? '' : v.toFixed(list[i].decimals);", "return v === null ? '' : String(v);")],
+  ['table: -0 kept', s => s.replace('return r === 0 ? 0 : r;', 'return r;')],
   ['recorder: decimation loses the last point', s => s.replace('out.push(all[Math.round(i * (all.length - 1) / (want - 1))]);', 'out.push(all[Math.floor(i * all.length / want)]);')],
   ['recorder: the ring never drops the oldest', s => s.replace('if (buf.length < max) buf.push(rec);\n        else { buf[head] = rec; head = (head + 1) % max; }', 'buf.push(rec);')],
   ['recorder: a full ring comes back out of order', s => s.replace('function data() { return buf.slice(head).concat(buf.slice(0, head)); }', 'function data() { return buf.slice(); }')],
