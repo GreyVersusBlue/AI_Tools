@@ -2394,9 +2394,10 @@
       title: 'Atom Builder',
       file: 'Tools/143-atom-builder.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The protons, neutrons and electrons are in memory
-         only; part 1 has no share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The protons, neutrons and electrons, whether
+         the shells show and the highlighted family travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'forces-and-motion',
@@ -2413,9 +2414,10 @@
       title: 'Seasons & Tilt',
       file: 'Tools/142-seasons-and-tilt.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The date, the tilt and the latitude are in memory
-         only; part 1 has no share link yet. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The date, the tilt, the latitude and
+         the place travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'food-web',
@@ -2447,9 +2449,11 @@
       title: 'Supply & Demand Simulator',
       file: 'Tools/145-supply-and-demand.html',
       category: 'social-studies',
-      /* Nothing (a sim writes no localStorage). The market, where it started, the price control and the undo
-         list are in memory only; the spec's sds_settings_v1 was not added (HISTORY, AI-239). No share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). Both lines, where the market started, the price
+         control, the two switches and the card in the picker travel in a ?sim= link or a file (WS23); the undo
+         list is in memory only and is not carried. The spec's sds_settings_v1 was not added (HISTORY, AI-239). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'natural-selection',
@@ -2477,9 +2481,10 @@
       title: 'Light & Mirrors',
       file: 'Tools/148-light-and-mirrors.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). Where the ray box, the mirror and the slab are, the angle, the material
-         and the switches are in memory only; part 1 has no share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The object, where each piece is and how it is turned, the
+         ray box, the angle, the material and the switches travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'circuit-builder',

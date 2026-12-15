@@ -335,6 +335,14 @@ function checks(W, REG) {
       h.includes('<td>Ann Lee</td><td>Extended time, Read aloud</td><td></td>') && h.includes('<td>Bo Ray</td><td>Extended time</td>') && h.includes('<td>Cy Day</td><td>Read aloud</td>') &&
       h.indexOf('Cy Day') > h.indexOf('Gym') && !h.includes('Di Fox') && h.includes('2 students placed') && ev('proctor-lists', d).status === 'Saved (2 rooms with a proctor).';
   });
+  t('proctor lists: a room of 120 students lists all 120, in order, and says 120 placed (AI-378: it used to stop at 60)', () => {
+    const roster = Array.from({ length: 120 }, (_, i) => 'Pupil ' + String(i + 1).padStart(3, '0'));
+    const d = { tacg_cards_v1: { roster, types: [{ id: 't1', name: 'Extended time' }], assignments: Object.fromEntries(roster.map(n => [n + '|t1', true])),
+      rooms: [{ id: 'r1', name: 'Cafeteria', capacity: 60, proctor: 'Ms. Lee' }], roomOf: Object.fromEntries(roster.map(n => [n, 'r1'])) } };
+    const h = html('proctor-lists', d);
+    const got = [...h.matchAll(/<td>(Pupil \d{3})<\/td>/g)].map(m => m[1]);
+    return got.length === 120 && got.join() === roster.join() && h.includes('120 students placed in this room.') && PS.build(['proctor-lists'], ctxOf(W, d)).sections[0].pages.length > 1;
+  });
   t('proctor lists: a note on a student is never printed', () => !html('proctor-lists', { tacg_cards_v1: TACG }).includes('SECRET NOTE'));
   t('proctor lists: a state with no rooms, or rooms and no proctor, is unavailable (and says which)', () =>
     !ev('proctor-lists', { tacg_cards_v1: { roster: ['A'], types: [], assignments: {} } }).available && !ev('proctor-lists', { tacg_cards_v1: { ...TACG, rooms: [] } }).available &&
@@ -522,6 +530,7 @@ const MUTANTS = [
   ['contacts print the email', s => s.replace('subject: cleanLine(p.subject, CONTACT_TEXT) };', 'subject: cleanLine(p.subject, CONTACT_TEXT) + " " + p.email };')],
   ['proctor lists include a room with no proctor', s => s.replace('return rooms.filter(function (r) { return has(r.proctor); }).map', 'return rooms.map')],
   ['proctor lists print a student note', s => s.replace('students.push({ name: n.trim(), needs: needs });', "students.push({ name: n.trim(), needs: needs.concat(String((s.notes || {})[n] || '')) });")],
+  ['proctor lists stop at sixty students', s => s.replace('if (roomOf[n] !== r.id) return;', 'if (students.length >= 60 || roomOf[n] !== r.id) return;')],
   ['proctor lists ignore the placement', s => s.replace('roomOf[n] !== r.id', 'false')],
   ['proctor lists list a student with no accommodation', s => s.replace('if (needs.length) students.push', 'students.push')],
   ['proctor lists drop the empty-room line', s => s.replace("'No student is placed in this room yet.'", "''")],

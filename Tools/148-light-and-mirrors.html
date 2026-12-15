@@ -39,7 +39,7 @@
      formulas) through the print kit, one Letter page, with Preview; a ray box put inside a block starts its ray in the
      block (RayModel.mediumAt); stage text grows past 28 logical px (--rb-fs, to 34) when the picture is drawn small, so
      it is 24 px as drawn at 1024 by 768 too; an angle label keeps clear of the middle ray's other hits. The spec's
-     optional ray "sweep" is not built (nothing on this page moves by itself), nor a ?sim= link.
+     optional ray "sweep" is not built (nothing on this page moves by itself). A ?sim= link (WS23) carries the scene.
 
      Every number comes from ONE place, Tools/ray-box/rb-model.js (RayModel), pure and held by
      Tools/ray-box/test/rb-model.test.mjs: the law of reflection r = d - 2 (d . n) n, Snell's law
@@ -150,8 +150,10 @@
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
+  <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A ray box and a plane mirror"></svg>
@@ -172,6 +174,10 @@
   </div>
 </main>
 <div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
@@ -1282,6 +1288,78 @@
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
+  /* ── share: the scene rides in ?sim=; nothing is stored on this device (WS23) ── */
+  var shareBtn = $('share'), shareNote = $('shareNote');
+  function say(text, isError) {
+    shareNote.textContent = text || '';
+    shareNote.hidden = !text;
+    shareNote.classList.toggle('error', !!isError);
+  }
+  var OBJECTS = ['none', 'mirror', 'slab', 'prism', 'semicircle', 'periscope'];
+  var MATERIAL_IDS = ['glass', 'acrylic', 'water', 'custom'];
+  /* every object is { c: {x, y}, angle } and rides as three flat numbers: x, y, turn */
+  var PARTS = [['m', function () { return S.mirror; }, 40], ['s', function () { return S.slab; }, 60], ['p', function () { return S.prism; }, 60],
+    ['c', function () { return S.semicircle; }, 60], ['a', function () { return S.periscope.a; }, 40], ['b', function () { return S.periscope.b; }, 40]];
+  var link = window.simState = SimKit.state({
+    tool: 'ray-box',
+    get: function () {
+      var v = { object: S.object, rays: S.rays, angle: S.angle, material: S.material, index: r2(S.index),
+        normals: S.normals, protractor: S.protractor, angles: S.angles, weak: S.weak,
+        boxx: Math.round(S.box.x), boxy: Math.round(S.box.y), sel: S.sel };
+      PARTS.forEach(function (p) {
+        var o = p[1]();
+        v[p[0] + 'x'] = Math.round(o.c.x); v[p[0] + 'y'] = Math.round(o.c.y); v[p[0] + 'r'] = Math.round(o.angle);
+      });
+      return v;
+    },
+    validate: function (v) {
+      if (OBJECTS.indexOf(v.object) < 0) return null;
+      var num = function (x, lo, hi, dflt) { return typeof x === 'number' && isFinite(x) ? clamp(x, lo, hi) : dflt; };
+      var mat = MATERIAL_IDS.indexOf(v.material) >= 0 ? v.material : DEFAULTS.material;
+      var out = {
+        object: v.object,
+        rays: [1, 3, 5].indexOf(v.rays) >= 0 ? v.rays : 1,
+        angle: Math.round(num(v.angle, M.LIMITS.angle.min, M.LIMITS.angle.max, DEFAULTS.angle)),
+        material: mat,
+        index: mat === 'custom' ? r2(num(v.index, M.LIMITS.index.min, M.LIMITS.index.max, DEFAULTS.index)) : Math.round(M.MATERIALS[mat].n * 100) / 100,
+        normals: v.normals !== false, protractor: v.protractor === true, angles: v.angles !== false, weak: v.weak === true,
+        boxx: Math.round(num(v.boxx, 50, W - 50, 450)), boxy: Math.round(num(v.boxy, 50, H - 50, 150)),
+        sel: Math.round(num(v.sel, 0, M.LIMITS.maxHits, 0))
+      };
+      PARTS.forEach(function (p) {
+        var home = p[0] === 'a' ? PERI_HOME.a : p[0] === 'b' ? PERI_HOME.b : HOME[{ m: 'mirror', s: 'slab', p: 'prism', c: 'semicircle' }[p[0]]];
+        out[p[0] + 'x'] = Math.round(num(v[p[0] + 'x'], p[2], W - p[2], home.c.x));
+        out[p[0] + 'y'] = Math.round(num(v[p[0] + 'y'], p[2], H - p[2], home.c.y));
+        out[p[0] + 'r'] = norm180(Math.round(num(v[p[0] + 'r'], -100000, 100000, home.angle)));
+      });
+      return out;
+    },
+    set: function (c) {
+      S.object = c.object; S.rays = c.rays; S.angle = c.angle; S.material = c.material; S.index = c.index;
+      S.normals = c.normals; S.protractor = c.protractor; S.angles = c.angles; S.weak = c.weak;
+      panel.setValues({ object: c.object, rays: String(c.rays), angle: c.angle, material: c.material, index: c.index,
+        normals: c.normals, protractor: c.protractor, angles: c.angles, weak: c.weak }, { silent: true });
+      PARTS.forEach(function (p) { var o = p[1](); o.c = { x: c[p[0] + 'x'], y: c[p[0] + 'y'] }; o.angle = c[p[0] + 'r']; });
+      S.box = { x: c.boxx, y: c.boxy };
+      run();
+      S.sel = Math.min(c.sel, Math.max(0, hitsOfMiddle().length - 1));
+      refresh();
+      announcer.announce('Opened a shared setup. ' + sayHit(), { throttleMs: 0 });
+    },
+    title: 'Share this setup',
+    noun: 'this setup',
+    filename: 'light-and-mirrors',
+    note: 'The object, its place and turn, the ray box, the material and the switches travel in the link.',
+    onMessage: say
+  });
+  /* a question that is up has veiled the picture: a link would carry the very setup it hides */
+  shareBtn.addEventListener('click', function (ev) {
+    if (gate.open === null || gate.open === undefined || gate.revealed) return;
+    ev.stopImmediatePropagation();
+    say('Not while a prediction is open: reveal the answer or close the question first.', true);
+  }, true);
+  link.mountShare(shareBtn);
+
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,
     hotkeys: { '[': function () { turnBox(-1); }, ']': function () { turnBox(1); }, '{': function () { turnBox(-10); }, '}': function () { turnBox(10); }, r: reset },
@@ -1297,6 +1375,7 @@
   home(S.object);
   refresh();
   window.__ready = true;
+  link.receive();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

@@ -578,6 +578,55 @@ try {
   eq(page.__errs, [], 'no page or console errors in the dark theme');
   await page.evaluate(() => localStorage.removeItem('gvb-a11y-prefs'));
 
+  /* ── share (WS23): a setup rides in ?sim=, round-trips, clamps, refuses junk, and stays shut under a question ── */
+  const enc = async payload => page.evaluate(p => StateLink.encodeState(p), payload);
+  await page.evaluate(() => localStorage.removeItem('gvb-a11y-prefs'));
+  await page.goto(URL_PAGE);
+  await settle(page, 300);
+  await page.evaluate(() => window.st.setRun({ day: 300, tilt: 31.25, lat: -55, place: 'mine' }));
+  const sent = await page.evaluate(() => window.simState.payload());
+  eq(sent, { schema: 1, values: { day: 300, tilt: 31.25, lat: -55, place: 'mine' } }, 'the link carries the date, tilt, latitude and place');
+  await page.click('#share');
+  ok(await page.evaluate(() => !!document.querySelector('.share-sheet[role="dialog"]')), 'Share opens the share sheet');
+  await page.keyboard.press('Escape');
+  const sh = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  await sh.goto(URL_PAGE + '?sim=' + await enc(sent));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => { const s = window.st.state; return { day: s.day, tilt: s.tilt, lat: s.slider, place: s.place, run: window.loop.running }; }),
+    { day: 300, tilt: 31.25, lat: -55, place: 'mine', run: false }, 'a fresh page opens the same setup, paused');
+  eq(await sh.evaluate(() => [document.getElementById('shareNote').hidden, location.search]), [true, ''], 'and the parameter is consumed');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { day: 99999, tilt: -5, lat: 500, place: 'mars' } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => { const s = window.st.state; return { day: s.day, tilt: s.tilt, lat: s.slider, place: s.place }; }),
+    { day: 365, tilt: 0, lat: 90, place: 'mine' }, 'out-of-range values are clamped and an unknown place falls back to my latitude');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { place: 'pole', tilt: 40 } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [window.st.state.day, window.st.state.tilt, document.getElementById('shareNote').hidden]), [172, 23.44, false], 'a setup with no date is refused and the page says so');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 2, values: { day: 10 } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [window.st.state.day, document.getElementById('shareNote').hidden]), [172, false], 'another schema is refused');
+  await sh.goto(URL_PAGE + '?sim=not-a-link');
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => window.st.state.day), 172, 'a junk parameter changes nothing');
+  eq(await sh.evaluate(() => Object.keys(localStorage)), [], 'sharing stores nothing');
+  eq(sh.__errs, [], 'no page or console errors on the shared pages');
+  await sh.close();
+  /* with a question up the picture is veiled: Share stays shut and says why */
+  await page.evaluate(() => { window.gate.show('pole'); });
+  await page.click('#share');
+  eq(await page.evaluate(() => [!!document.querySelector('.share-sheet[role="dialog"]'), document.getElementById('shareNote').hidden]), [false, false],
+    'while a question is up Share opens nothing and the page says why');
+  await page.evaluate(() => { window.gate.reveal(); });
+  await page.click('#share');
+  ok(await page.evaluate(() => !!document.querySelector('.share-sheet[role="dialog"]')), 'after the reveal Share opens again');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.gate.close(); });
+  /* the extra button does not push the toolbar or the page past the window at 360 px under any font */
+  await page.setViewportSize({ width: 360, height: 740 });
+  await settle(page, 200);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll at 360 px with the Share button');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+
   /* ── reduced motion: opens paused, speed held to 1x, Step still reaches every date ── */
   const rp = await prepPage(browser, BASE, { width: 1280, height: 720 });
   await rp.emulateMedia({ reducedMotion: 'reduce' });
