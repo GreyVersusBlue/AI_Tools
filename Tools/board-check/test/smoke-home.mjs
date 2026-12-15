@@ -279,8 +279,8 @@ try {
     // 16
     check(!s.tasks && s.rows && s.head && s.listbar && s.subjectPressed === 'true' && s.tasksPressed === 'false' && s.stored === null,
       `with no stored view the page opens on By subject (got ${JSON.stringify(s)})`);
-    const label = await vp.evaluate(() => { const g = document.querySelector('.viewswitch'); return [g.getAttribute('role'), g.getAttribute('aria-label'), g.textContent.replace(/\s+/g, ' ').trim()]; });
-    check(JSON.stringify(label) === JSON.stringify(['group', 'Browse', 'By subject I need to…']), `the switch is a group labelled Browse with the two buttons (got ${JSON.stringify(label)})`);
+    const label = await vp.evaluate(() => { const g = document.querySelector('.viewswitch'); return [g.getAttribute('role'), g.getAttribute('aria-label'), [...g.querySelectorAll('button')].map(b => b.textContent.trim()).join(' ') + ' | ' + [...g.querySelectorAll('a')].map(a => a.textContent.trim()).join(' ')]; });
+    check(JSON.stringify(label) === JSON.stringify(['group', 'Browse', 'By subject I need to… | How tools connect']), `the switch is a group labelled Browse with the two buttons and (WG25) the How tools connect link (got ${JSON.stringify(label)})`);
     // 17
     await vp.click('#viewTasks'); await settle(vp, 200);
     s = await state();
