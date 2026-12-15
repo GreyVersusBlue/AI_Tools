@@ -33,6 +33,10 @@
      settings, so a link replays the same run from generation 0; validate() clamps every field) and the one-page
      observation sheet (print-kit; Preview pages first).
 
+     The Data button (WS01, part b): the run's percent of dark moths, or the mean beak depth, by generation, to 038 Data
+     Chart Builder or the clipboard (SimKit.table and mountData over the recorder the chart is drawn from). Nothing while
+     a question is up; nothing stored.
+
      Every number comes from ONE place, Tools/natural-selection/ns-model.js (SelectionModel), pure and held by
      Tools/natural-selection/test/ns-model.test.mjs: survival dark 0.4 + 0.4 s and light 0.8 - 0.4 s, the next dark
      share p' = p sD / (p sD + (1 - p) sL), exactly p' with chance events off and Binomial(N, p') with them on, the
@@ -78,6 +82,9 @@
 <link rel="stylesheet" href="../_shared/print-kit.css">
 <link rel="stylesheet" href="../_shared/print-area.css">
 <style>
+  /* the toolbar's twelve controls, each a little closer-fitting (0.5rem a side, not 0.9rem, and a 6 px gap), so the Data button ("Run the sim first" at its longest) leaves them on one row at 1280 px in either font (WS01) */
+  #bar { gap: 6px; }
+  #bar .sim-btn { padding-inline: 0.5rem; }
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
@@ -163,6 +170,7 @@
     <button type="button" class="sim-btn" id="newrun">New random run</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="data">Data</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
@@ -202,6 +210,8 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -254,6 +264,7 @@
   };
   function finches() { return S.example === 'finches'; }
   var rec = SimKit.recorder({ max: 2000 });
+  var dataMenu = null;   /* SimKit.mountData, below */
 
   function rngFor(tag) { return Grouping.rng(S.seed + ':' + S.gen + ':' + tag); }
   function el(name, attrs, parent, text) {
@@ -617,6 +628,7 @@
       rec.push(0, { dark: S.p * 100 });
     }
     S.version++;
+    if (dataMenu) dataMenu.update();
   }
   /* one finch phase: Starvation, Survivors, Reproduction; returns what to announce */
   function stepFinches() {
@@ -855,6 +867,35 @@
 
   /* ── share: the example, the seed and the settings ride in ?sim=; nothing is stored on this device ── */
   var shareNote = $('shareNote');
+
+  /* ── data: the run's numbers to 038 Data Chart Builder, or to the clipboard as a table (WS01) ──
+     What the chart is drawn from: one row for each generation the run has been through, generation against the
+     percent of dark moths (or the mean beak depth in mm). Nothing while a question is up; nothing stored. */
+  dataMenu = window.simData = SimKit.mountData($('data'), {
+    tool: 'natural-selection',
+    gate: gate,
+    loop: loop,
+    announcer: announcer,
+    build: function () {
+      var f = finches();
+      return {
+        source: rec,
+        cols: [
+          { key: 't', label: 'Generation', decimals: 0 },
+          f ? { key: 'mean', label: 'Mean beak depth', units: 'mm', decimals: 2 }
+            : { key: 'dark', label: 'Dark moths', units: '%', decimals: 1 }
+        ],
+        chartType: 'line',
+        title: f ? 'Natural selection: finch beak depth, ' + S.Nf + ' finches' : 'Natural selection: peppered moths, ' + S.N + ' moths',
+        yLabel: f ? 'Mean beak depth (mm)' : 'Dark moths (%)'
+      };
+    },
+    onMessage: function (text, isError) {
+      shareNote.textContent = text || '';
+      shareNote.hidden = !text;
+      shareNote.classList.toggle('error', !!isError);
+    }
+  });
   function snapTo(v, lim, d) {
     var x = typeof v === 'number' && isFinite(v) ? v : d;
     return Math.min(lim.max, Math.max(lim.min, Math.round((x - lim.min) / lim.step) * lim.step + lim.min));

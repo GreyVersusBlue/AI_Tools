@@ -441,6 +441,53 @@ try {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.evaluate(() => window.rb.reset());
 
+  /* ── share (WS23): the scene rides in ?sim=; each object round-trips, junk is clamped or refused, a question keeps Share shut ── */
+  const enc = payload => page.evaluate(p => StateLink.encodeState(p), payload);
+  const sh = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  for (const [preset, tweak] of [['mirror', { mirror: { c: { x: 380, y: 450 }, angle: 12 } }], ['slab', { slab: { c: { x: 520, y: 380 }, angle: -20 } }],
+    ['prism', {}], ['tir', { semicircle: { c: { x: 400, y: 440 }, angle: 30 } }], ['periscope', { periscope: { a: { c: { x: 300, y: 310 }, angle: 40 }, b: { c: { x: 600, y: 290 }, angle: -140 } } }], ['water', {}]]) {
+    await page.evaluate(([id, t]) => { window.rb.preset(id); Object.assign(window.rb.state, t); window.rb.refresh(); }, [preset, tweak]);
+    const sent = await page.evaluate(() => window.simState.payload());
+    await sh.goto(URL_PAGE + '?sim=' + await enc(sent));
+    await settle(sh, 300);
+    eq(await sh.evaluate(() => window.simState.payload()), sent, `${preset}: a fresh page opens the same scene (link round trip)`);
+    eq(await sh.evaluate(() => [document.getElementById('shareNote').hidden, location.search]), [true, ''], `${preset}: nothing to complain about, parameter consumed`);
+  }
+  await page.evaluate(() => { window.rb.preset('slab'); window.panel.set('material', 'custom'); window.panel.set('index', 1.8); window.panel.set('weak', true); window.panel.set('rays', '3'); });
+  const sent2 = await page.evaluate(() => window.simState.payload());
+  eq([sent2.values.material, sent2.values.index, sent2.values.weak, sent2.values.rays], ['custom', 1.8, true, 3], 'the material, a custom index, the switches and the number of rays are in the link');
+  await sh.goto(URL_PAGE + '?sim=' + await enc(sent2));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [window.rb.state.material, window.rb.state.index, window.rb.state.weak, window.rb.state.rays, window.panel.get('index')]), ['custom', 1.8, true, 3, 1.8], 'and a fresh page has them, slider and all');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { object: 'slab', rays: 9, angle: 500, material: 'lava', index: 7, boxx: -50, boxy: 99999, sx: 5000, sy: -5, sr: 725, sel: 99, weak: 'yes' } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => { const s = window.rb.state; return [s.object, s.rays, s.angle, s.material, s.box.x, s.box.y, s.slab.c.x, s.slab.c.y, s.slab.angle, s.weak]; }),
+    ['slab', 1, 80, 'glass', 50, 550, 840, 60, 5, false], 'out-of-range values are clamped, an unknown material and number of rays fall back');
+  await page.evaluate(() => window.rb.preset('tir'));
+  const tirLink = await page.evaluate(() => window.simState.payload());
+  tirLink.values.sel = 99;
+  await sh.goto(URL_PAGE + '?sim=' + await enc(tirLink));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [window.rb.state.sel === window.rb.hits().length - 1, window.rb.hits().length > 1, !!window.rb.selected()]), [true, true, true], 'a selected hit that does not exist falls back to the last one that does');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { object: 'lens', angle: 10 } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [window.rb.state.object, window.rb.state.angle, document.getElementById('shareNote').hidden]), ['mirror', 30, false], 'an unknown object is refused and the page says so');
+  await sh.goto(URL_PAGE + '?sim=garbage');
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => window.rb.state.object), 'mirror', 'a junk parameter changes nothing');
+  eq(await sh.evaluate(() => Object.keys(localStorage)), [], 'sharing stores nothing');
+  eq(sh.__errs, [], 'no page or console errors on the shared pages');
+  await sh.close();
+  await page.evaluate(() => { window.rb.reset(); window.gate.show('mirror'); });
+  await page.click('#share');
+  eq(await page.evaluate(() => [!!document.querySelector('.share-sheet[role="dialog"]'), document.getElementById('shareNote').hidden]), [false, false],
+    'while a question is up Share opens nothing and the page says why');
+  await page.evaluate(() => { window.gate.reveal(); });
+  await page.click('#share');
+  ok(await page.evaluate(() => !!document.querySelector('.share-sheet[role="dialog"]')), 'after the reveal Share opens the sheet');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.gate.close(); window.rb.reset(); });
+
   /* ── axe both themes; nothing stored; nothing offsite ── */
   await page.selectOption('#preset', 'slab');
   const scanLight = await a11yScan(page);

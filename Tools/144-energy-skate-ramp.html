@@ -59,7 +59,8 @@
      which is 24 px or more as drawn at 1280 by 720.
 
      Kit pieces used: loop, drag (the skater, the h = 0 line and a drawn track's points), controls, readouts,
-     announcer, predict (three questions), recorder, plot, snapshot, state, observationSheet, mountPrint and
+     announcer, predict (three questions), recorder, plot, table and mountData (the Data button: the run's energies to 038 or the
+     clipboard, WS01), snapshot, state, observationSheet, mountPrint and
      mountStage. Nothing is stored on this device (the setup travels in a ?sim= link or a file); the page opens
      paused on the half-pipe on Earth, the skater at rest 5 m up the left wall, unless a link says otherwise. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -178,6 +179,7 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="data">Data</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
@@ -206,6 +208,8 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -558,9 +562,10 @@
   var plotEl = $('plot');
   var rec = window.rec = SimKit.recorder({ max: 1200, minDt: 1 / 30 });
   var graph = null;
+  var dataMenu = null;   /* SimKit.mountData, below */
   plotEl.setAttribute('aria-label', 'Graph of the potential, kinetic and thermal energy, in joules, against time in seconds');
   function record(t) { var s = now(); rec.push(t === undefined ? loop.time : t, { pe: s.pe, ke: s.ke, eth: s.eth }); }
-  function restartPlot() { rec.clear(); record(); drawPlot(); }
+  function restartPlot() { rec.clear(); record(); drawPlot(); if (dataMenu) dataMenu.update(); }
   /* the plot's size: 280 logical px tall, 200 in fullscreen (see the CSS); its words 28 logical px, more where the
      plot is drawn under 6/7 of its size (1024 px wide windows), so that they are 24 px or more as drawn (ML-85: 20.2) */
   var plotFit = '';
@@ -878,8 +883,38 @@
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
-  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  /* ── data: the run's energies to 038 Data Chart Builder, or to the clipboard as a table (WS01) ──
+     What the energy plot is drawn from, every point the recorder kept (200 at most, taken evenly): time against the
+     potential, kinetic and thermal energy in joules. Nothing while a question is up; nothing stored. */
   var note = $('shareNote');
+  dataMenu = window.simData = SimKit.mountData($('data'), {
+    tool: 'energy-skate-ramp',
+    gate: gate,
+    loop: loop,
+    announcer: announcer,
+    build: function () {
+      var tr = M.TRACKS[trackId] ? M.TRACKS[trackId].name.toLowerCase() : 'drawn track';
+      return {
+        source: rec,
+        cols: [
+          { key: 't', label: 'Time', units: 's', decimals: 2 },
+          { key: 'ke', label: 'Kinetic energy', units: 'J', decimals: 1 },
+          { key: 'pe', label: 'Potential energy', units: 'J', decimals: 1 },
+          { key: 'eth', label: 'Thermal energy', units: 'J', decimals: 1 }
+        ],
+        chartType: 'scatter',
+        title: 'Energy skate ramp: ' + F(run.m, 0) + ' kg, ' + tr + ' on ' + M.PLACES[S.place].name + ', friction ' + F(run.mu, 2),
+        yLabel: 'Energy (J)'
+      };
+    },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   /* why validate() refused the last link, when it knows: said in place of share.js's "may have been cut short" */
   var refusedWhy = '';

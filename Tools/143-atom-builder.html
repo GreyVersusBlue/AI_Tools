@@ -70,8 +70,9 @@
   .sim-stage { background: var(--card); }
   /* the presets list is as wide as its longest name, "Carbon-14 (two more neutrons, still carbon)": in DejaVu Sans
      that put Print worksheet on a second toolbar row at 1280x720, and the stage under it had to give up width to
-     stay on screen (28 px text drew at 23.8 px). The list still opens at full width, and after a pick it says Choose… again, so no name is ever shown cut. */
-  #preset { max-width: 20rem; }
+     stay on screen (28 px text drew at 23.8 px). The list still opens at full width, and after a pick it says Choose… again, so no name is ever shown cut. The Share button (WS23) took 98 px more of the row,
+     so the cap is 14rem. */
+  #preset { max-width: 14rem; }
 
   /* the picture's own colours, scoped to the picture and the legend (no new :root tokens). Each family has
      a fill and a hatching, so a family is never told by colour alone. */
@@ -181,10 +182,12 @@
     </select>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
     <button type="button" class="sim-btn" id="print">Print worksheet</button>
   </div>
+  <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A model of an atom and a table of the first 36 elements"></svg>
@@ -205,6 +208,10 @@
   </div>
 </main>
 <div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -776,6 +783,41 @@
   }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
 
+  /* ── share: the atom rides in ?sim=; nothing is stored on this device (WS23) ── */
+  var shareBtn = $('share'), shareNote = $('shareNote');
+  function say(text, isError) {
+    shareNote.textContent = text || '';
+    shareNote.hidden = !text;
+    shareNote.classList.toggle('error', !!isError);
+  }
+  var HIGHLIGHTS = ['', 'current'].concat(D.FAMILIES.map(function (f) { return f.id; }));
+  var link = window.simState = SimKit.state({
+    tool: 'atom-builder',
+    get: function () { return { p: A.p, n: A.n, e: A.e, shells: A.shells, highlight: A.highlight }; },
+    set: function (c) {
+      A.shells = c.shells; panel.set('shells', c.shells, { silent: true });
+      A.highlight = c.highlight; famSel.value = c.highlight;
+      setAtom({ p: c.p, n: c.n, e: c.e }, 'Opened a shared setup. ');
+    },
+    validate: function (v) {
+      if (typeof v.p !== 'number' || !isFinite(v.p)) return null;
+      var c = M.clamp({ p: v.p, n: typeof v.n === 'number' ? v.n : 0, e: typeof v.e === 'number' ? v.e : undefined });
+      return { p: c.p, n: c.n, e: c.e, shells: v.shells !== false, highlight: HIGHLIGHTS.indexOf(v.highlight) >= 0 ? v.highlight : '' };
+    },
+    title: 'Share this atom',
+    noun: 'this atom',
+    filename: 'atom-builder',
+    note: 'The protons, neutrons and electrons, whether the shells show, and the highlighted family travel in the link.',
+    onMessage: say
+  });
+  /* a question that is up has veiled the picture: a link would carry the very atom it hides */
+  shareBtn.addEventListener('click', function (ev) {
+    if (gate.open === null || gate.open === undefined || gate.revealed) return;
+    ev.stopImmediatePropagation();
+    say('Not while a prediction is open: reveal the answer or close the question first.', true);
+  }, true);
+  link.mountShare(shareBtn);
+
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,
     hotkeys: { r: reset, n: makeNeutral, c: commonIsotope, p: ask }
@@ -790,6 +832,7 @@
   drawNotes();
   refresh();
   window.__ready = true;
+  link.receive();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>
