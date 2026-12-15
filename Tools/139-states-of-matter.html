@@ -155,6 +155,10 @@
   .sm-limit { margin: 0; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 8px; font-size: 1.2rem; font-weight: 600; }
   .sm-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
   .sm-preset { font: inherit; font-size: 1.05rem; padding: 0.35rem 0.4rem; max-width: 100%; }
+  /* the toolbar's choice is as wide as its closed label, not its longest preset, so the Data button fits on its row (WS01) */
+  #preset.sm-preset { width: 10.5rem; }
+  /* and each toolbar button is a little closer-fitting (0.6rem a side, not 0.9rem): 11 controls and the Data button's longest label ("Run the sim first") fit one row at 1280 px in either font */
+  #bar .sim-btn { padding-inline: 0.6rem; }
   .sm-say { margin: 0; font-size: 1.2rem; }
   .sm-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
   #ctlSub .sim-choice-option, #ctlSub .sim-label { font-size: 1.15rem; }

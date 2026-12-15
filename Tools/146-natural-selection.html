@@ -82,6 +82,9 @@
 <link rel="stylesheet" href="../_shared/print-kit.css">
 <link rel="stylesheet" href="../_shared/print-area.css">
 <style>
+  /* the toolbar's twelve controls, each a little closer-fitting (0.5rem a side, not 0.9rem, and a 6 px gap), so the Data button ("Run the sim first" at its longest) leaves them on one row at 1280 px in either font (WS01) */
+  #bar { gap: 6px; }
+  #bar .sim-btn { padding-inline: 0.5rem; }
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
