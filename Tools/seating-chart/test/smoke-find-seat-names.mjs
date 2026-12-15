@@ -46,7 +46,7 @@ async function open(width, height, how) {
 }
 
 /** For each named desk: the lines its text really lays out on (grouped by the top of each character's box). */
-const lines = page => page.evaluate(() => [...document.querySelectorAll('#findSeatStage .fs-named')].map(d => {
+const lines = page => page.evaluate(() => [...document.querySelectorAll('#findSeatStage .fs-label')].map(d => {
   const tn = d.firstChild, r = document.createRange(), by = [];
   for (let i = 0; i < tn.length; i++) {
     r.setStart(tn, i); r.setEnd(tn, i + 1);

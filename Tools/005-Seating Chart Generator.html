@@ -547,11 +547,16 @@
   #findSeatStage .fs-front{flex:0 0 auto; align-self:stretch; max-width:100%; margin:6px auto 12px; background:var(--blue); color:#fff; text-align:center;
     font-weight:700; letter-spacing:3px; font-size:24px; line-height:1.2; padding:8px 24px;}
   #findSeatStage .fs-room{position:relative; flex:0 0 auto; margin:0 auto;}
-  #findSeatStage .fs-desk{position:absolute; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center;
-    border:2px solid var(--blue-soft); background:var(--card); padding:2px 4px; overflow:hidden;}
-  #findSeatStage .fs-desk.fs-named{background:var(--teal-soft); border-color:var(--teal); color:var(--ink); font-weight:700;
-    font-size:var(--fs-font,28px); line-height:1.1; overflow-wrap:normal; word-break:normal; hyphens:none;}
-  #findSeatStage .fs-desk.fs-clip{display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;}
+  #findSeatStage .fs-desk{position:absolute; box-sizing:border-box; border:2px solid var(--blue-soft); background:var(--card); overflow:visible;}
+  #findSeatStage .fs-desk.fs-named{background:var(--card); border-color:var(--teal); color:var(--ink);}
+  /* A name is a box of its own on its desk, as wide as the word needs and not bounded by the desk's width
+     (a desk turned a quarter is 70 px wide); scg-find-seat.js keeps two names from overlapping. One line,
+     never broken inside a word; an ellipsis only where the room was too crowded for any other way. */
+  #findSeatStage .fs-label{position:absolute; box-sizing:border-box; z-index:1; display:flex; align-items:center; justify-content:center; text-align:center; white-space:nowrap; overflow:visible; line-height:1.15;
+    font-weight:700; font-size:var(--fs-font,28px); color:var(--ink); background:var(--teal-soft); border:2px solid var(--teal); border-radius:6px;
+    overflow-wrap:normal; word-break:normal; hyphens:none;}
+  #findSeatStage .fs-label.fs-two{white-space:normal;}   /* a two-word name that is too wide for one line: it may break at its space, nowhere else */
+  #findSeatStage .fs-label.fs-clip{display:block; overflow:hidden; text-overflow:ellipsis;}
   #findSeatStage .fs-mark{position:absolute; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center;
     border:2px dashed var(--ink); color:var(--ink); background:transparent; font-size:24px; line-height:1.1; overflow:hidden; overflow-wrap:anywhere; opacity:.8;}
   #findSeatStage .fs-exit{position:fixed; top:10px; right:12px; z-index:3; font-size:18px; min-height:44px;}
@@ -2364,7 +2369,7 @@ function preferredFor(section){
 function drawFindSeat(){
   const stage = el('findSeatStage'), s = sec();
   const model = findSeatModel(s, { room: roomOfActive(), mirror: !!state.mirror, preferred: preferredFor(s) });
-  renderFindSeat(el('findSeatBody'), model, { width: stage.clientWidth, height: stage.clientHeight });
+  renderFindSeat(el('findSeatBody'), model, { width: stage.clientWidth, height: stage.clientHeight, onFontsLoaded: () => { if (findOn) drawFindSeat(); } });
 }
 const findStage = window.Stage ? Stage.mount(el('findSeatStage'), {
   button: el('findSeatBtn'),

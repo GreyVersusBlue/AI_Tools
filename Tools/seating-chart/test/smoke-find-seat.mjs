@@ -51,7 +51,7 @@ const stageFacts = page => page.evaluate(() => {
   stage.querySelectorAll('*').forEach(n => { for (const a of n.attributes) attrs.push(a.name + '=' + a.value); });
   const desks = [...stage.querySelectorAll('.fs-named')].map(d => {
     const r = d.getBoundingClientRect();
-    return { text: d.textContent, sw: d.scrollWidth, cw: d.clientWidth, sh: d.scrollHeight, ch: d.clientHeight, font: parseFloat(getComputedStyle(d).fontSize), inside: d.scrollWidth <= d.clientWidth + 1 && d.scrollHeight <= d.clientHeight + 1, w: r.width, h: r.height };
+    return { text: d.textContent, sw: d.scrollWidth, cw: d.clientWidth, sh: d.scrollHeight, ch: d.clientHeight, font: parseFloat(getComputedStyle(d.querySelector(".fs-label")).fontSize), inside: (() => { const b = d.querySelector(".fs-label").getBoundingClientRect(), s = stage.getBoundingClientRect(); return b.left >= s.left - 1 && b.right <= s.right + 1 && b.top >= s.top - 1 && b.bottom <= s.bottom + 1; })(), w: r.width, h: r.height };
   });
   return { text: stage.innerText, html: stage.innerHTML, attrs: attrs.join(' | '), desks,
     flagged: stage.querySelectorAll('.flagged, .absent, .locked, .photo, img, canvas, .lockbadge, .selnote, .seatnum, .desk-ctrls, [draggable]').length,
