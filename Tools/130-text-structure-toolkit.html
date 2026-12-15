@@ -49,11 +49,18 @@
      exactly TstData.signalRanges() circled (a border, so it reads in black ink), the structure and
      its why. Both run on as many pages as they need; a passage never splits across pages.
 
-     NOTHING IS STORED: no localStorage key, no share link. The thirty passages are fixed. -->
+     GRADES (WE09, AI-381): the two Grade menus are GradeBands.menu() (_shared/grade-bands.js):
+     "Grades 6–8" (value '', the default: what '' always meant here, so the page opens on exactly
+     the thirty passages it had before), Grade 6, 7, 8, "Grades 9–10", "Grades 11–12" and "All
+     grades 6–12". The count line and the worksheet list name a passage's grade with
+     GradeBands.label(). No reading level is shown.
+
+     NOTHING IS STORED: no localStorage key, no share link. The fifty passages are fixed. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/grade-bands.js"></script>
 <script src="text-structure-toolkit/tst-data.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -327,19 +334,16 @@
       var a = el('option', '', s.name); a.value = s.key; els.structSelect.appendChild(a);
       var b = el('option', '', s.name + ' only'); b.value = s.key; els.printWhich.appendChild(b);
     });
-    var g = el('option', '', 'All grades'); g.value = ''; els.gradeSelect.appendChild(g);
-    var grades = [];
-    D.PASSAGES.forEach(function (p) { if (grades.indexOf(p.grade) === -1) grades.push(p.grade); });
-    grades.sort().forEach(function (n) { var x = el('option', '', 'Grade ' + n); x.value = String(n); els.gradeSelect.appendChild(x); });
-    var sg = el('option', '', 'All grades'); sg.value = ''; els.sheetGrade.appendChild(sg);
-    grades.forEach(function (n) { var x = el('option', '', 'Grade ' + n); x.value = String(n); els.sheetGrade.appendChild(x); });
+    var grades = D.PASSAGES.map(function (p) { return p.grade; });
+    grade = GradeBands.menu(els.gradeSelect, grades, '');
+    GradeBands.menu(els.sheetGrade, grades, '');
     [3, 4, 5, 6, 8, 10].forEach(function (n) { var x = el('option', '', String(n)); x.value = String(n); els.sheetCount.appendChild(x); });
     els.sheetCount.value = '5';
   }
 
   function filtered() {
     return D.PASSAGES.filter(function (p) {
-      return (!struct || p.structure === struct) && (!grade || String(p.grade) === grade);
+      return (!struct || p.structure === struct) && GradeBands.matches(p.grade, grade);
     });
   }
   function resetOrder() {
@@ -377,7 +381,7 @@
     var p = list[order[idx]];
     var s = D.structure(p.structure);
     box.dataset.id = p.id;
-    box.appendChild(el('p', 'tst-count', 'Passage ' + (idx + 1) + ' of ' + list.length + ' · Grade ' + p.grade));
+    box.appendChild(el('p', 'tst-count', 'Passage ' + (idx + 1) + ' of ' + list.length + ' · ' + GradeBands.label(p.grade)));
     box.appendChild(el('h2', 'tst-ptitle', p.title));
     box.appendChild(passageText(p, revealed));
     box.appendChild(el('p', 'tst-ask', 'Which structure is it?'));
@@ -531,6 +535,7 @@
     els.keysHint.textContent = isReveal ? 'Keys: ← → R F' : 'Keys: ← → F';
     if (isReveal) {
       drawReveal();
+      fitPassage();
       var n = filtered().length;
       els.prevBtn.disabled = els.nextBtn.disabled = n < 2;
       els.revealBtn.disabled = n === 0;
@@ -542,6 +547,33 @@
     wrap.appendChild(view === 'poster' ? poster(s) : organizer(s));
     els.view.appendChild(wrap);
   }
+
+  /* A long passage (the 9–12 bands run to 220 words) in fullscreen: step its size down from the
+     stylesheet's until the stage holds it with the answer showing, never below 24px at 1280x720
+     scaled with the screen (36px at 1920x1080); at that floor close up the line spacing, and
+     after Reveal drop the "Which structure is it?" line if it still does not fit. Out of
+     fullscreen the page scrolls as before. */
+  function fitPassage() {
+    var big = els.view.querySelector('.tst-reveal');
+    if (!big) return;
+    var ask = big.querySelector('.tst-ask');
+    big.style.fontSize = ''; big.style.lineHeight = ''; if (ask) ask.hidden = false;
+    if (!els.stage.classList.contains('is-fullscreen')) return;
+    var floor = Math.max(24, 24 * Math.min(window.innerWidth / 1280, window.innerHeight / 720));
+    var px = parseFloat(getComputedStyle(big).fontSize);
+    while (px > floor && els.stage.scrollHeight > els.stage.clientHeight + 1) {
+      px = Math.max(floor, px - 1);
+      big.style.fontSize = px + 'px';
+    }
+    var lh = 1.3;   /* at the floor and still too tall: close up the lines, no tighter than 1.15 */
+    while (lh > 1.15 && els.stage.scrollHeight > els.stage.clientHeight + 1) {
+      lh = Math.round((lh - 0.05) * 100) / 100;
+      big.style.lineHeight = String(lh);
+    }
+    /* last: once the answer is showing, the question line above the chips has been answered */
+    if (ask && revealed && els.stage.scrollHeight > els.stage.clientHeight + 1) ask.hidden = true;
+  }
+  window.addEventListener('resize', fitPassage);
 
   function step(d) {
     if (view === 'reveal') {
@@ -584,7 +616,8 @@
     button: els.stageBtn,
     labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
     hud: document.getElementById('viewsGroup'),
-    hotkeys: { ArrowLeft: function () { step(-1); }, ArrowRight: function () { step(1); }, r: toggleReveal }
+    hotkeys: { ArrowLeft: function () { step(-1); }, ArrowRight: function () { step(1); }, r: toggleReveal },
+    onChange: function () { fitPassage(); }
   });
 
   /* ---------- printing ---------- */
@@ -626,7 +659,7 @@
     chosen = D.worksheet({ structures: k ? [k] : [], grade: els.sheetGrade.value, count: Number(els.sheetCount.value), seed: seed });
     clear(els.sheetList);
     chosen.forEach(function (p) {
-      var li = el('li', '', p.title + ' (grade ' + p.grade + ') ');
+      var li = el('li', '', p.title + ' (' + GradeBands.label(p.grade) + ') ');
       li.dataset.id = p.id;
       var ks = el('span', 'tst-wskey', '· key: ' + D.structure(p.structure).name);
       ks.hidden = !els.sheetKeyShow.checked;

@@ -15206,6 +15206,9 @@ passages), part 2 the same day (AI-212, v752: the other twenty passages, thirty 
 checked by a second model, and the passage worksheet with its key): see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
+- **Built — grades 9–10 and 11–12** (wishlist WE09 parts A + 130, AI-381, v915): `_shared/grade-bands.js` (`GradeBands`) and
+  twenty more passages (p30-p49, two per structure per band, second-model checked), fifty in all; Grades 6–8 stays the
+  default. WE09's 132, 135 and 092 parts are still open and use the same module.
 
 ### 131 — Sentence Combining & Types
 
