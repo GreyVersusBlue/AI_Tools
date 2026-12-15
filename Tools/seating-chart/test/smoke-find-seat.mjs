@@ -10,7 +10,7 @@
 /* global addNames, autoAssign, makeGrid -- 005's inline-script functions, called inside page.evaluate() */
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 
-const PORT = 9830;
+const PORT = 9852;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/005-Seating%20Chart%20Generator.html';
 
