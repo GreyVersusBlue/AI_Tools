@@ -2413,9 +2413,10 @@
       title: 'Seasons & Tilt',
       file: 'Tools/142-seasons-and-tilt.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The date, the tilt and the latitude are in memory
-         only; part 1 has no share link yet. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The date, the tilt, the latitude and
+         the place travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'food-web',

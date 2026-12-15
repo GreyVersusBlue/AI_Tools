@@ -63,7 +63,7 @@
      reduced motion needs nothing more. THE WORKSHEET (Print, Preview pages; SimKit.mountPrint on the
      print kit) is the year chart blank for the chosen latitude, a four-date table to fill in from the
      sim (date, noon Sun height, hours of daylight) and the sentence frame "The Sun's rays are ____ at
-     the summer solstice because ____". No ?sim= share link: the setup is three sliders.
+     the summer solstice because ____". A ?sim= share link carries the date, tilt, latitude and place (WS23); it is refused while a question is up.
 
      Stage text is 28 logical px (AI-297; it was 20), so at 1280 by 720, where the stage is drawn at
      0.87, every picture word is 24 px or more. Kit pieces used: loop (Play, a year in 12 s), controls, readouts, announcer,
@@ -164,8 +164,10 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
+  <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
     <div id="main" class="st-main">
       <div id="stage" class="sim-stage paper-sheet">
@@ -201,6 +203,10 @@
   </div>
 </main>
 <div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
@@ -813,6 +819,48 @@
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device (WS23) ── */
+  var shareBtn = $('share'), shareNote = $('shareNote');
+  var PLACE_IDS = Object.keys(PLACES);
+  function say(text, isError) {
+    shareNote.textContent = text || '';
+    shareNote.hidden = !text;
+    shareNote.classList.toggle('error', !!isError);
+  }
+  var link = window.simState = SimKit.state({
+    tool: 'seasons-and-tilt',
+    get: function () {
+      var d = Math.round(M.wrapDay(S.day));
+      return { day: d > 365 ? 1 : d, tilt: Math.round(S.tilt * 100) / 100, lat: Math.round(S.slider), place: S.place };
+    },
+    set: function (clean) {
+      setRun({ day: clean.day, tilt: clean.tilt, lat: clean.lat, place: clean.place });
+      announcer.announce('Opened a shared setup. ' + describe());
+    },
+    validate: function (v) {
+      if (typeof v.day !== 'number' || !isFinite(v.day)) return null;
+      var num = function (x, lo, hi, dflt) { return typeof x === 'number' && isFinite(x) ? SimKit.clamp(x, lo, hi) : dflt; };
+      return {
+        day: Math.round(num(v.day, 1, 365, 172)),
+        tilt: Math.round(num(v.tilt, 0, 90, M.TILT) * 100) / 100,
+        lat: Math.round(num(v.lat, -90, 90, 40)),
+        place: PLACE_IDS.indexOf(v.place) >= 0 ? v.place : 'mine'
+      };
+    },
+    title: 'Share this setup',
+    noun: 'this setup',
+    filename: 'seasons-and-tilt',
+    note: 'The date, the tilt, the latitude and the place travel in the link.',
+    onMessage: say
+  });
+  /* a question that is up has veiled the picture: a link would carry the very setup it hides */
+  shareBtn.addEventListener('click', function (ev) {
+    if (gate.open === null || gate.open === undefined || gate.revealed) return;
+    ev.stopImmediatePropagation();
+    say('Not while a prediction is open: reveal the answer or close the question first.', true);
+  }, true);
+  link.mountShare(shareBtn);
+
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), loop: loop, gate: gate,
     hotkeys: { ' ': play, '.': step, r: reset, p: ask }
@@ -828,6 +876,7 @@
   drawChartFrame();
   showSpeed();
   refresh();
+  link.receive();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>
