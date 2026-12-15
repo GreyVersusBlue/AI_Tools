@@ -313,6 +313,7 @@
     "Tools/school-calendar/test/smoke-cycle-letters.mjs",
     "Tools/command-center/test/smoke-cycle-labels.mjs",
     "Tools/command-center/test/smoke-home-strip.mjs",
+    "Tools/command-center/test/smoke-donow-plan.mjs",
     "Tools/school-calendar/test/school-day.test.mjs",
     "Tools/school-calendar/test/smoke-bell.mjs",
     "Tools/schedule-visualizer/test/smoke-bell-from-calendar.mjs",

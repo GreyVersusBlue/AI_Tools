@@ -345,6 +345,9 @@
         'np_rosters',
         'scv_calendar_v1',
         'seating-chart-v1',
+        /* WG03: today's plan for the Do Now panel, read only, through TodayPlan (107 first, then 119's week plan). */
+        'daily-agenda',
+        'lesson-week-grid',
       ],
     },
     {
@@ -363,6 +366,9 @@
         'gvb-command-center:settings',
         'np_rosters',
         'scv_calendar_v1',
+        /* WG03: "Fill from Daily Agenda" on the Agenda widget, read only, through TodayPlan. */
+        'daily-agenda',
+        'lesson-week-grid',
       ],
     },
     {

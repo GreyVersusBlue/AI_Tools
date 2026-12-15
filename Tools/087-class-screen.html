@@ -26,6 +26,8 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/store.js"></script>
+<script src="../_shared/today-plan.js"></script>
+<script src="lesson-plan-week-grid/lpw-core.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/media-db.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
@@ -309,6 +311,9 @@
   .agenda-list input[type="checkbox"] { width: .9em; height: .9em; flex: none; }
   .agenda-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .agenda-list .agenda-x { font-size: .5em; padding: .1em .45em; }
+  .agenda-foot .agenda-note { flex-basis: 100%; text-align: center; font-size: .78rem; color: var(--muted); }
+  .agenda-foot .agenda-note:empty { display: none; }
+  body.projector .agenda-foot .agenda-note { font-size: 1rem; }
   body.present .agenda-x, body.present .agenda-foot { display: none; }
 
   /* timer */
@@ -548,6 +553,9 @@
   body.projector .w-body button, body.projector .w-body select { font-size: 1.05rem; }
   body.projector .text-area { font-size: calc(var(--fs, 2) * 1.3rem); }
   body.projector .agenda-list, body.projector .agenda-head { font-size: clamp(1.2rem, 8cqmin, 2.8rem); }
+  /* WG03: on the stage (present mode or the projector toggle) the agenda text is never under 24px, however small the widget; a long agenda scrolls inside it. */
+  body.present .agenda-list, body.projector .agenda-list { font-size: max(24px, clamp(1.2rem, 8cqmin, 2.8rem)); }
+  body.present .agenda-head, body.projector .agenda-head { font-size: max(24px, clamp(1.2rem, 8cqmin, 2.8rem)); }
   body.projector button:focus-visible, body.projector select:focus-visible, body.projector input:focus-visible,
   body.projector textarea:focus-visible, body.projector a:focus-visible { outline-width: 5px; }
 
@@ -2622,15 +2630,69 @@
         status.textContent = 'Done: ' + it.t;
         return true;
       }
+      /* WG03: fill from Daily Agenda (107, else 119's week plan), ticks included. Read only: a tick here is
+         shown on this board and never written back to 107. */
+      var note = el('span', { className: 'agenda-note', 'aria-live': 'polite' });
+      function planNow() {
+        var cls = '';
+        try {
+          var sc = currentScreen(), per = sc && sc.period ? readBell().filter(function (p) { return p.id === sc.period; })[0] : null;
+          cls = per ? per.label : '';
+        } catch (e) { cls = ''; }
+        return TodayPlan.read({ read: function (k) { return Store.get(k, { default: null }); }, LessonWeek: window.LessonWeek },
+          isoToday(), { className: cls, ticks: true });
+      }
+      function isoToday() {
+        var n = new Date(), p2 = function (v) { return (v < 10 ? '0' : '') + v; };
+        return n.getFullYear() + '-' + p2(n.getMonth() + 1) + '-' + p2(n.getDate());
+      }
+      function fillFromPlan(ask) {
+        var p = planNow();
+        if (!p || !p.agenda.length) {
+          note.textContent = 'No agenda for today in Daily Agenda or the week plan.';
+          return false;
+        }
+        if (ask && d.items.length && !window.confirm('Replace this agenda with today’s from ' + (p.source === 'agenda' ? 'Daily Agenda' : 'the week plan') + '?')) return false;
+        d.items = Core.normalizeAgenda(p.agenda.map(function (it) { return { t: it.t, done: it.done === true }; }));
+        ctx.save(); render();
+        note.textContent = 'Filled from ' + (p.source === 'agenda' ? 'Daily Agenda' : 'the week plan') + '.';
+        return true;
+      }
+      var followId = ctx.id + '-follow';
+      var followCb = el('input', { type: 'checkbox', id: followId });
+      followCb.checked = d.follow === true;
+      var unsubs = [];
+      function watch() {
+        unsubs.forEach(function (u) { if (typeof u === 'function') u(); });
+        unsubs = [];
+        if (!d.follow) return;
+        ['daily-agenda', 'lesson-week-grid'].forEach(function (k) {
+          unsubs.push(Store.onChange(k, function () { if (d.follow) fillFromPlan(false); }));
+        });
+      }
+      followCb.addEventListener('change', function () {
+        if (followCb.checked) d.follow = true; else delete d.follow;
+        ctx.save(); watch();
+        if (d.follow) fillFromPlan(false);
+      });
       ctx.body.appendChild(el('div', { className: 'agenda-wrap' }, [el('p', { className: 'agenda-head', text: 'Today we will…' }), list]));
       ctx.body.appendChild(status);
       ctx.body.appendChild(el('div', { className: 'w-foot agenda-foot' }, [
         el('label', { for: addId, className: 'sr-only', text: 'New agenda item' }), add, addBtn,
         el('button', { type: 'button', text: 'Tick next', onclick: tickNext }),
-        el('button', { type: 'button', text: 'Clear ticks', onclick: function () { d.items.forEach(function (o) { o.done = false; }); ctx.save(); render(); } })
+        el('button', { type: 'button', text: 'Clear ticks', onclick: function () { d.items.forEach(function (o) { o.done = false; }); ctx.save(); render(); } }),
+        el('button', { type: 'button', className: 'agenda-fill', text: 'Fill from Daily Agenda', onclick: function () { fillFromPlan(true); } }),
+        el('label', { for: followId, className: 'agenda-follow' }, [followCb, document.createTextNode(' Keep in step with Daily Agenda')]),
+        note
       ]));
       render();
-      return { tickNext: tickNext, snap: function () { return { items: d.items.length, done: d.items.filter(function (o) { return o.done; }).length }; } };
+      watch();
+      if (d.follow) fillFromPlan(false);
+      return {
+        tickNext: tickNext,
+        destroy: function () { unsubs.forEach(function (u) { if (typeof u === 'function') u(); }); unsubs = []; },
+        snap: function () { return { items: d.items.length, done: d.items.filter(function (o) { return o.done; }).length, follow: d.follow === true }; }
+      };
     }
   };
 

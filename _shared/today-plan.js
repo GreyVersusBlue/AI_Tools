@@ -22,7 +22,9 @@
      107 is tried first (the same caps as Tools/packet-builder/providers.js agendaDay). If 107 has nothing
      for that day, 119's dayCells(doc, iso) -> pickRow(cells, className), with the agenda made from the
      activities by activityItems(). A weekend, an empty day, a junk key or an unmatched class gives null.
-     The agenda's "done" ticks are never returned: they belong to the board.
+     The agenda's "done" ticks are never returned by default: they belong to the board. WG03 (087's "Fill from
+     Daily Agenda") opts in with read(ctx, iso, { className, ticks: true }): then a 107 item that is ticked carries
+     done:true (an unticked item has no done field, a week-plan item never has one). The default call is unchanged.
 
    Text caps: Do Now / materials / homework 300, "I can" 200, standard 80, agenda item 140, eight items. */
 (function (root) {
@@ -46,7 +48,7 @@
     return plan.doNow || plan.objective || plan.materials || plan.homework || plan.agenda.length ? plan : null;
   }
 
-  function fromAgenda(ctx, iso) {
+  function fromAgenda(ctx, iso, ticks) {
     var doc = unwrap(safeRead(ctx, 'daily-agenda'));
     if (!isObj(doc) || !isObj(doc.days) || !Object.prototype.hasOwnProperty.call(doc.days, iso)) return null;
     var d = doc.days[iso];
@@ -58,6 +60,7 @@
       if (!t) return null;
       var o = { t: t };
       if (typeof it.min === 'number' && isFinite(it.min) && Math.round(it.min) >= 1) o.min = Math.min(Math.round(it.min), CAP.minutes);
+      if (ticks && it.done === true) o.done = true;
       return o;
     }).filter(Boolean).slice(0, CAP.items);
     return finish({
@@ -88,7 +91,7 @@
 
   function read(ctx, iso, opts) {
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !isIso(iso)) return null;
-    return fromAgenda(ctx, iso) || fromWeek(ctx, iso, opts && has(opts.className) ? opts.className : '');
+    return fromAgenda(ctx, iso, !!(opts && opts.ticks === true)) || fromWeek(ctx, iso, opts && has(opts.className) ? opts.className : '');
   }
 
   root.TodayPlan = { read: read };
