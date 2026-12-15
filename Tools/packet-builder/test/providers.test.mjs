@@ -180,10 +180,10 @@ function checks(W, REG) {
     const h = PS.toHtml(b.sections);
     return pages.length === 2 && h.includes('Annie') && !h.includes('Ann Lee') && h.includes('Bo Ray') && h.includes('Cy Day') && !h.includes('Bad');
   });
-  t('rosters: a class of 90 runs over three pages and numbers straight through', () => {
+  t('rosters: a class of 90 runs over four pages and numbers straight through', () => {
     const big = { C: Array.from({ length: 90 }, (_, i) => 'S' + i) };
     const pages = PS.build(['class-rosters'], ctxOf(W, { np_rosters: big })).sections[0].pages;
-    return pages.length === 3 && pages[2].blocks[0].rows[0][0] === '81' && pages[0].title === 'C (1)';
+    return pages.length === 4 && pages[3].blocks[0].rows[0][0] === '79' && pages[0].title === 'C (1)' && pages[0].blocks[0].rows.length === 26;
   });
   t('rosters: works without the preferred-name sidecar', () => html('class-rosters', { np_rosters: ROSTERS }).includes('Ann Lee'));
   t('rosters: all-empty rosters are unavailable', () => !ev('class-rosters', { np_rosters: { A: [], B: ['  '] } }).available);
@@ -419,7 +419,7 @@ function checks(W, REG) {
       h.includes('<td>Annie</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>') && h.includes('<td>Bo Ray</td>') && !h.includes('Ann Lee') &&
       PS.list().find(x => x.id === 'attendance-blank').storageKeys.sort().join() === 'crh_students_v1,np_rosters';
   });
-  t('attendance: more than forty students runs onto a second page; no rosters is unavailable', () => {
+  t('attendance: more than 24 students runs onto a second page; no rosters is unavailable', () => {
     const big = { np_rosters: { Big: Array.from({ length: 45 }, (_, i) => 'S' + (i + 1)) } };
     return PS.build(['attendance-blank'], ctxOf(W, big)).sections[0].pages.length === 2 && !ev('attendance-blank', {}).available;
   });
@@ -468,8 +468,8 @@ const MUTANTS = [
   ['calendar lists ordinary days too', s => s.replace("if (words !== 'A school day' && words !== (day.letter ? day.letter + ' day' : '')) rows.push", 'rows.push')],
   ['rosters ignore preferred names', s => s.replace("pref[x.trim().toLowerCase()] || x.trim()", 'x.trim()')],
   ['rosters keep blank names', s => s.replace("raw[n].filter(has).map", 'raw[n].map')],
-  ['rosters never split a page', s => s.replace('var PER_PAGE = 40;', 'var PER_PAGE = 4000;')],
-  ['rosters number each page from 1', s => s.replace('String(i + k + 1)', 'String(k + 1)')],
+  ['rosters never split a page', s => s.replace('roster: 26,', 'roster: 26000,')],
+  ['rosters number each page from 1', s => s.replace('String(from + j + 1)', 'String(j + 1)')],
   ['rosters drop a bad entry badly', s => s.replace("filter(function (n) { return Array.isArray(raw[n]); })", 'filter(function () { return true; })')],
   ['seating prints a student note', s => s.replace("deskText(d.student ? d.student.name : '', d.x, d.y)", "deskText(d.student ? d.student.name + ' ' + d.student.note : '', d.x, d.y)")],
   ['seating draws no desk numbers', s => s.replace('(numbered ?', '(false ?')],
@@ -544,7 +544,7 @@ const MUTANTS = [
   ['trips read a trip that is not in the list', s => s.replace('names.forEach(function (name) {', 'Object.keys(data).forEach(function (name) {')],
   ['trips do not name their prefix', s => s.replace("storagePrefixes: [TRIP_PREFIX],", '')],
   ['attendance drops the Bag column', s => s.replace("'Hot', 'Cold', 'Bag'], rows", "'Hot', 'Cold'], rows")],
-  ['attendance pre-fills a cell', s => s.replace("[nm, '', '', '', '', '', '', '']", "[nm, 'x', '', '', '', '', '', '']")],
+  ['attendance pre-fills a cell', s => s.replace("[row[0], '', '', '', '', '', '', '']", "[row[0], 'x', '', '', '', '', '', '']")],
   ['a provider is registered twice', s => s.replace("id: 'class-rosters',", "id: 'sub-plan',")],
   ['sub plan needs no details at all', s => s.replace("if (!standingBlocks(s).length) return { available: false, status: 'Standing details exist but are empty.' };", '')]
 ];

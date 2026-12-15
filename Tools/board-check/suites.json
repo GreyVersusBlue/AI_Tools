@@ -706,6 +706,7 @@
     "conference-signup/test/smoke-workerd.mjs",
     "Tools/packet-builder/test/sections.test.mjs",
     "Tools/packet-builder/test/providers.test.mjs",
+    "Tools/packet-builder/test/smoke-packet-paging.mjs",
     "Tools/packet-builder/test/smoke-packet-builder.mjs",
     "Tools/packet-builder/test/binder-stale.test.mjs",
     "Tools/packet-builder/test/smoke-binder-stale.mjs",
