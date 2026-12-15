@@ -11986,7 +11986,7 @@ work, and don't promote one without Devon saying so.
   it.
 - **P4 (accessibility)** — charts need a text/table alternative and shouldn't
   encode meaning in colour alone.
-- **Built — receives a simulation's run (wishlist WS01 part a, AI-373, v908).** The sims' entries in `_shared/handoffs.js` (`SIM_TO_CHART`; 140 so far) send 038's own `?chart=` payload; the receiver was not changed. 144, 146, 139 and 114 join in part b.
+- **Built — receives a simulation's run (wishlist WS01 part a, AI-373, v909).** The sims' entries in `_shared/handoffs.js` (`SIM_TO_CHART`; 140 so far) send 038's own `?chart=` payload; the receiver was not changed. 144, 146, 139 and 114 join in part b.
 
 ### 039 — Vocab & Conjugation Drill Generator
 
@@ -15078,7 +15078,7 @@ list G28, v673): see HISTORY.*
 *`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
 
 - Wishlist WS17 (not built): two-source interference and a wall, standing waves with nodes, and an electromagnetic-spectrum strip.
-- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v908); this page adds its button: one dot's displacement against time, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
+- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v909); this page adds its button: one dot's displacement against time, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
 
 
 ### 115 — Electoral College Map
@@ -15304,6 +15304,7 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
   three mystery substances, light and dark, both fonts; nothing printed.
 - **Left as it is — the particle box is 380x380, not the spec's 540x540** (the stage holds the box, the thermometer and the
   curve side by side beside a 420 px controls column; HISTORY, AI-271).
+- **Built — the substance pack and compare** (WS14, AI-372, v908): ethanol, nitrogen, mercury, lead and iron beside water, and "Compare with..." dashing a second whole curve on shared axes; nitrogen with lead or iron is refused (ratio over 20). Ethanol's solid specific heat 0.97 and iron's vapour 0.45 are unconfirmed; see HISTORY. No paraffin, by design.
 - **Open — stage text under 24 px as drawn, here and in the sims built before the 24 px rule (AI-316, measured).** Since
   v866 the kit draws a sim the same size at 1024x768 as at 1280x720 (the column goes under the stage below 1100 px), and
   since v868 `mountStage` narrows a stage that would run past the window's bottom (AI-327), which cost the pages with a
@@ -15314,7 +15315,7 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
   logical px; 28 needs each one laid out again, with its suite's overlap checks, a page at a time (an L row each).
   139 also keeps its column beside the stage at 1024x768 (its readouts must all be on screen there, AI-278), so its
   28 px text draws at 20.2 px at that size: the one sim the kit's 1024 layout could not lift.
-- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v908); this page adds its button: energy added (J/g) against temperature, every 10 J/g from the model up to `S.reached`, an array source since 139 has no recorder, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
+- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v909); this page adds its button: energy added (J/g) against temperature, every 10 J/g from the model up to `S.reached`, an array source since 139 has no recorder, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
 
 ### 140 — Forces & Motion
 
@@ -15328,7 +15329,7 @@ sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
-- **Built — the Data button (wishlist WS01 part a, AI-373, v908).** `SimKit.mountData`: "Open in Data Chart Builder" (time against position, velocity and acceleration as a scatter in 038, at most 200 rows) and "Copy as table"; "Run the sim first" under two samples, disabled while a question is up. `npm run test:fm-data-smoke`.
+- **Built — the Data button (wishlist WS01 part a, AI-373, v909).** `SimKit.mountData`: "Open in Data Chart Builder" (time against position, velocity and acceleration as a scatter in 038, at most 200 rows) and "Copy as table"; "Run the sim first" under two samples, disabled while a question is up. `npm run test:fm-data-smoke`.
 
 ### 142 — Seasons & Tilt
 
@@ -15361,7 +15362,7 @@ draw your own, the energy plot, the six presets, the share link, the one-page ob
 - **Left as it is — fullscreen with the plot at 1024x768** (AI-316). From 1100 px wide the plot sits beside the picture with
   164 px of graph; at 1024 there is no room beside a picture whose words are 24 px, so it stays under it with about 70 px
   of graph (picture and plot words 24 px or more).
-- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v908); this page adds its button: KE, PE and thermal energy against time, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
+- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v909); this page adds its button: KE, PE and thermal energy against time, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
 
 
 ### 141 — Food Web
@@ -15413,7 +15414,7 @@ by the model, the `?sim=` link (example, seed, settings) and the one-page observ
 `npm run test:ns-lesson-smoke` (port 9403): see HISTORY. S10 is complete.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
-- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v908); this page adds its button: generation against percent dark, or mean beak, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
+- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v909); this page adds its button: generation against percent dark, or mean beak, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
 
 ### 147 — Virtual Lab Bench
 

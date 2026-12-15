@@ -215,6 +215,72 @@ function check(M) {
   eq(['solid', 'melting', 'liquid', 'boiling', 'gas'].map(p => M.phaseName(p, -1)), ['Solid', 'Freezing', 'Liquid', 'Condensing', 'Gas'], 'phase names, cooling');
   eq([M.niceStep(140, 8), M.niceStep(3094, 7), M.niceStep(1440, 7), M.niceStep(320, 8)], [20, 500, 500, 50], 'nice axis steps');
   eq([M.fmt1(-20), M.fmt1(0), M.fmt1(-0.04), M.fmt1(253.15), M.fmt1(99.96)], ['−20.0', '0.0', '0.0', '253.2', '100.0'], 'one decimal with a true minus sign, no -0.0');
+
+  // THE SUBSTANCE PACK (WS14, AI-372): water first and unchanged, then five real ones. The table here is a second, independent
+  // copy of the numbers (per gram: Tm, Tb in C; cS, cL, cG in J/g/C; Lf, Lv in J/g; the margin under Tm and over Tb), so a number
+  // that drifts in the model fails; each corner is worked out from it here, and the model's breakpoints must agree.
+  const PACK = {
+    water:    [0, 100, 2.09, 4.18, 2.01, 334, 2260, 20, 20],
+    ethanol:  [-114, 78, 0.97, 2.44, 1.6, 108, 841, 20, 20],
+    nitrogen: [-210, -196, 1.6, 2.04, 1.04, 25.7, 199, 20, 20],
+    mercury:  [-38.8, 356.7, 0.14, 0.14, 0.104, 11.4, 295, 20, 20],
+    lead:     [327.5, 1749, 0.14, 0.14, 0.1, 23, 866, 100, 100],
+    iron:     [1538, 2862, 0.7, 0.82, 0.45, 247, 6090, 200, 200]
+  };
+  eq(M.SUBSTANCES.map(x => x.id), Object.keys(PACK), 'the pack: water first, then ethanol, nitrogen, mercury, lead, iron');
+  ok(!M.SUBSTANCES.some(x => /wax|paraffin/i.test(x.id + x.name)), 'no paraffin wax in the pack');
+  ok(Object.isFrozen(M.SUBSTANCES) && Object.isFrozen(M.SUBSTANCES[1]), 'the pack is frozen');
+  const rnd = v => Math.round(v * 1e6) / 1e6;
+  for (const id of Object.keys(PACK)) {
+    const [Tm, Tb, cS, cL, cG, Lf, Lv, lo, hi] = PACK[id];
+    const S = M.substance(id);
+    ok(!!S, id + ': found');
+    if (!S) continue;
+    eq([S.Tm, S.Tb, S.cS, S.cL, S.cG, S.Lf, S.Lv], [Tm, Tb, cS, cL, cG, Lf, Lv], id + ': constants');
+    ok(id === 'water' || (typeof S.source === 'string' && S.source.length > 40 && S.name && S.solid && S.liquid && S.gas), id + ': a name, three state names and a source');
+    const T0 = Tm - lo, Te = Tb + hi;
+    const Q1 = rnd(cS * (Tm - T0)), Q2 = rnd(Q1 + Lf), Q3 = rnd(Q2 + cL * (Tb - Tm)), Q4 = rnd(Q3 + Lv), QMAX = rnd(Q4 + cG * (Te - Tb));
+    const b = M.breakpoints(S);
+    eq([b.Q0, b.Q1, b.Q2, b.Q3, b.Q4, b.QMAX], [0, Q1, Q2, Q3, Q4, QMAX], id + ': Q1 to Q4 and QMAX');
+    eq([b.T0, b.Tend], [T0, Te], id + ': the curve runs from ' + T0 + ' to ' + Te);
+    const st = q => M.stateAt(q, S);
+    eq([st(0).T, st(0).phase], [rnd(T0), 'solid'], id + ': starts at its start temperature');
+    eq([st(Q1).T, st(Q1).phase], [Tm, 'solid'], id + ': Q1 is its melting point, still solid');
+    eq([st((Q1 + Q2) / 2).T, st((Q1 + Q2) / 2).phase, st((Q1 + Q2) / 2).fMelt], [Tm, 'melting', 0.5], id + ': flat at its melting point, half melted halfway');
+    eq([st(Q2).T, st(Q2).phase], [Tm, 'liquid'], id + ': Q2 is liquid at its melting point');
+    eq([st(Q3).T, st(Q3).phase], [Tb, 'liquid'], id + ': Q3 is liquid at its boiling point');
+    eq([st((Q3 + Q4) / 2).T, st((Q3 + Q4) / 2).phase, st((Q3 + Q4) / 2).fBoil], [Tb, 'boiling', 0.5], id + ': flat at its boiling point, half boiled halfway');
+    eq([st(Q4).T, st(Q4).phase], [Tb, 'gas'], id + ': Q4 is gas at its boiling point');
+    eq([st(QMAX).T, st(QMAX).phase], [rnd(Te), 'gas'], id + ': QMAX is its end temperature');
+    ok(near(M.qForTemp(Tm + 1, S), Q2 + cL, 1e-6), id + ': qForTemp reads its liquid one degree above melting');
+    ok(near((Lv) / (Lf), b.Q4 - b.Q3 > 0 ? (b.Q4 - b.Q3) / (b.Q2 - b.Q1) : 0, 1e-6), id + ': the boiling plateau is Lv/Lf times the melting one');
+    const c = M.curve(S);
+    eq(c.map(p => p.Q), [0, Q1, Q2, Q3, Q4, QMAX], id + ': the whole curve has six corners');
+  }
+  eq(M.substance('water'), M.water(), 'water out of the pack is water() exactly');
+  eq([M.substance('nope'), M.substance(undefined)], [null, null], 'an unknown id is null');
+  // the shared axis
+  const W2 = M.water(), E2 = M.substance('ethanol'), N2 = M.substance('nitrogen'), I2 = M.substance('iron'), L2 = M.substance('lead'), Hg = M.substance('mercury');
+  eq(M.axisFor(W2), { T0: -20, Tend: 120, QMAX: 3094 }, 'with nothing to compare the axis is the substance\'s own');
+  eq(M.axisFor(W2, E2), { T0: -134, Tend: 120, QMAX: 3094 }, 'water with ethanol: the lowest start, the highest end, the larger energy');
+  eq(M.axisFor(E2, W2), M.axisFor(W2, E2), 'the shared axis does not depend on the order');
+  eq(M.axisFor(W2, I2), { T0: -20, Tend: 3062, QMAX: M.breakpoints(I2).QMAX }, 'water with iron: iron sets the top and the energy');
+  eq(M.axisFor(N2, W2), { T0: -230, Tend: 120, QMAX: 3094 }, 'nitrogen with water');
+  for (const sub of [W2, E2, N2, Hg, L2, I2]) for (const other of [W2, E2, N2, Hg, L2, I2]) {
+    const a = M.axisFor(sub, other), ba = M.breakpoints(sub), bb = M.breakpoints(other);
+    ok(a.T0 <= ba.T0 && a.T0 <= bb.T0 && a.Tend >= ba.Tend && a.Tend >= bb.Tend && a.QMAX >= ba.QMAX && a.QMAX >= bb.QMAX, 'the shared axis holds both curves: ' + sub.id + ' and ' + other.id);
+  }
+  // the ratio rule: a pair whose temperature ranges differ by more than 20 times is refused with the spec's sentence
+  eq(M.COMPARE_RATIO, 20, 'the ratio is 20');
+  eq([M.tempSpan(W2), M.tempSpan(N2), M.tempSpan(I2)], [140, 54, 1724], 'the temperature ranges: water 140, nitrogen 54, iron 1724');
+  const refused = [], allowed = [];
+  const ids = Object.keys(PACK);
+  for (const a of ids) for (const bId of ids) if (a !== bId) (M.compareCheck(M.substance(a), M.substance(bId)).ok ? allowed : refused).push(a + '/' + bId);
+  eq(refused.sort(), ['iron/nitrogen', 'lead/nitrogen', 'nitrogen/iron', 'nitrogen/lead'], 'only nitrogen with lead or iron is refused (ratios 31.9 and 30.0)');
+  eq(M.compareCheck(N2, I2).say, 'Pick a substance closer in temperature.', 'the refusal says so in the spec\'s words');
+  ok(M.compareCheck(W2, I2).ok && near(M.compareCheck(W2, I2).ratio, 12.314286, 1e-6), 'water with iron is allowed (12.3 times)');
+  ok(!M.compareCheck(W2, W2).ok && M.compareCheck(W2, W2).say === 'Pick a different substance to compare with.', 'a substance with itself is refused');
+  ok(M.compareCheck(W2, E2).ok && M.compareCheck(W2, E2).say === '', 'water with ethanol: allowed, nothing to say');
   return bad;
 }
 
@@ -243,6 +309,11 @@ const MUTANTS = {
   'cooling names lost': s => s.replace("(cooling ? 'Freezing' : 'Melting')", "'Melting'"),
   'liquid preset at the spec\'s 460.0': s => s.replace('Q: 459.4, heater: 0', 'Q: 460.0, heater: 0'),
   'melting preset a third melted': s => s.replace('Q: 208.8, heater: 0', 'Q: 153.1, heater: 0'),
+  'ethanol latent heat of vaporization wrong': s => s.replace('Lf: 108, Lv: 841', 'Lf: 108, Lv: 481'),
+  'iron solid specific heat room-temperature 0.45': s => s.replace('cS: 0.7,', 'cS: 0.45,'),
+  'ratio rule 200 not 20': s => s.replace('var COMPARE_RATIO = 20;', 'var COMPARE_RATIO = 200;'),
+  'shared axis forgets the other curve': s => s.replace('ax.QMAX = Math.max(ax.QMAX, o.QMAX);', ''),
+  'compare refused only one way': s => s.replace('Math.max(sa, sc) / Math.min(sa, sc)', 'sa / sc'),
   'nextChange cools the wrong way': s => s.replace('if (list[i] < q - EPS) return list[i];', 'if (list[i] > q + EPS) return list[i];')
 };
 for (const [name, mut] of Object.entries(MUTANTS)) {
