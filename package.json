@@ -249,6 +249,8 @@
     "test:parent-templates-log": "node Tools/parent-communication-templates/test/smoke-log-contact.mjs",
     "test:rubric": "node Tools/rubric-builder/test/smoke-peer-form.mjs && node Tools/rubric-builder/test/smoke-gdv-handoff.mjs && node Tools/rubric-builder/test/smoke-share.mjs && node Tools/rubric-builder/test/smoke-project.mjs",
     "test:rubric-project": "node Tools/rubric-builder/test/smoke-project.mjs",
+    "test:rubric-starters": "node Tools/rubric-builder/test/smoke-starters.mjs",
+    "test:rubric-templates": "node Tools/rubric-builder/test/templates.test.mjs",
     "test:sub-binder": "node Tools/sub-binder-generator/test/smoke-feedback-page.mjs",
     "test:sub-binder-providers": "node Tools/sub-binder-generator/test/smoke-binder-providers.mjs",
     "test:sub-binder-seating": "node Tools/sub-binder-generator/test/smoke-seating-choice.mjs",
