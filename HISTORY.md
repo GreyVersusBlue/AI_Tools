@@ -9,6 +9,41 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-383 (selector line code): 040's Literary terms and Commonly confused words starter packs (wishlist 2026-12-13 WE10 part 1, v917)
+
+**What shipped.** Two packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, offered by 040's Starter word
+lists card like the nine before them and reaching 109, 113 and 135 through `word-list.js` once a teacher adds them:
+**Literary terms** (`literary-terms`, 60 terms, grade `6–12`, tag `literary`: plot structure, character, the three
+kinds of irony, symbolism, motif, allusion, figurative language, tone, mood, diction, poetic form and drama terms) and
+**Commonly confused words** (`confusables`, 40 cards: 37 pairs and 3 trios, grade `6–12`, tag `confusable`). The page
+needed no change: the confusables' note ("A pair card holds two or three words, not one, so Fill in the blank leaves it
+out.") is the pack's `note`, which the review already shows.
+
+**Calls I made.** (1) **A confusable card's `partOfSpeech` is `''`**, because the halves differ (affect is usually a
+verb, effect usually a noun), and its definition says which is which where it matters. A per-half label ("verb / noun")
+was the alternative; it would have been a new value in the fixed set every consumer reads, and wrong for half the
+cards in some use. (2) **Three trios** (their / there / they're, to / too / two, sight / site / cite) ride as single
+cards, though the spec says pairs: they are the confusions a grade 6 class has most, and splitting a trio into pairs
+repeats a word on two cards. (3) The definition of a confusable card takes each word in turn, "first: ...; second:
+...", because the rule that a definition never uses the term rules out naming them. (4) **Eleven packs, not
+fourteen**: this row is WE10's part 1; `tier2-9-10`, `tier2-11-12` and `roots-hs` are a later row's, and their ids
+are reserved in the file's header. (5) The nine earlier packs are pinned by a SHA-256 of their JSON in
+`starters-logic.test.mjs`, so "existing packs unchanged" is a check, not a promise.
+
+**Content check.** A second model (Sonnet) read all 100 cards against the rules: 0 breaking a rule, 7 called
+debatable. I took four of its suggestions (iambic pentameter's definition, and an example that shows the meter rather
+than naming it; an epiphany that says what Kai realizes; a paradox that is not close to a known coaching saying; "quite"
+defined as "very, or to a large degree"). I left allusion's "odyssey" (its alternative named a real person), and
+who / whom and among / between as the simplified school rules they are.
+
+**Tests.** `starters-logic.test.mjs` (8496 checks; per-card rules for the confusables: a pair or trio of plain words,
+no word on two cards, the definition uses none of them and takes them in order, the example uses one as spelled,
+Fill in the blank leaves the card out; five mutants each caught). `smoke-starters.mjs` previews and adds both packs,
+checks a literary term and a confusable card in `gvb-word-lists`, renders Literary terms in flashcards, Frayer and Fill
+in the blank (all 60) and the confusables' "Left out" line, measures every card of all eleven packs on the projector
+and in print at 1280x720, 1920x1080 and 1024x768, and now checks that 360 px never scrolls sideways; run under both
+font sets. **Not verified:** nothing printed on paper; no ELA teacher has read the cards.
+
 ## AI-380 (selector line code): 142, 143, 145 and 148 get share links (wishlist 2026-12-13 WS23, v916)
 
 **What shipped.** A Share button, a `.share-note` under the toolbar and a `SimKit.state` block (102's wiring: `state-link.js`, the QR files and `share.js` loaded before `sim-kit.js`; `link.mountShare()`; `link.receive()` last, once the page has drawn) on four sim pages, one commit each. Each registry row says `share: { param: 'sim' }`, each page has a line in `Tools/board-check/inline-sinks-baseline.json` (0: no markup sink), and none writes a key.
