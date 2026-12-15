@@ -15208,7 +15208,7 @@ checked by a second model, and the passage worksheet with its key): see HISTORY.
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — grades 9–10 and 11–12** (wishlist WE09 parts A + 130, AI-381, v915): `_shared/grade-bands.js` (`GradeBands`) and
   twenty more passages (p30-p49, two per structure per band, second-model checked), fifty in all; Grades 6–8 stays the
-  default. WE09's 132, 135 and 092 parts are still open and use the same module.
+  default. WE09's 132 and 135 parts are built (AI-382, v917); its 092 part is still open and uses the same module.
 
 ### 131 — Sentence Combining & Types
 
@@ -15232,6 +15232,9 @@ which stores nothing): see HISTORY. E22 is built whole.*
 
 - **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store). (E02 has landed: `Tools/daily-editing-warmup-generator/deg-rotation.js`; `ms-pick.js:6` still keeps its own copy of the rule, so the merge is not done.)
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — grades 9–10 and 11–12** (wishlist WE09 part 132, AI-382, v917): twenty more sentences (m80-m99, one per craft
+  per band, second-model checked), 100 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the
+  default, so Today's pool and a saved setting are the 80 they were.
 
 ### 133 — Figurative Language Lab
 
@@ -15260,6 +15263,8 @@ the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
   wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
+- **Built — grades 9–10 and 11–12** (wishlist WE09 part 135, AI-382, v917): twenty more clue rows (k40-k59, two per type
+  per band, second-model checked), 60 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the default.
 
 ### 136 — Reading Sorts
 
