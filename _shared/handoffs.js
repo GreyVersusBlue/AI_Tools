@@ -704,9 +704,9 @@
      written on each of up to 200 points. A run against time is a scatter: 038's line chart spaces
      its x values as categories and writes every one under the axis. Nothing else
      travels: no setup, no prediction and nothing about a student (a sim has none). 038 fills its box
-     and draws; it saves nothing until the teacher does. Part (a) wires 140; 144, 146, 139 and 114 join
-     this list when their pages get the button (part b). */
-  var SIM_TO_CHART = ['forces-and-motion'];
+     and draws; it saves nothing until the teacher does. Part (a) wired 140; part (b) adds 144, 146, 139 and 114,
+     each with its button on its page (nothing here changes with the sim: the page names its own columns). */
+  var SIM_TO_CHART = ['forces-and-motion', 'energy-skate-ramp', 'natural-selection', 'states-of-matter', 'wave-explorer'];
   SIM_TO_CHART.forEach(function (slug) {
     HANDOFFS.push({
       from: slug,

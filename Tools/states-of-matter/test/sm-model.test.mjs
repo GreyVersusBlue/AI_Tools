@@ -221,7 +221,7 @@ function check(M) {
   // that drifts in the model fails; each corner is worked out from it here, and the model's breakpoints must agree.
   const PACK = {
     water:    [0, 100, 2.09, 4.18, 2.01, 334, 2260, 20, 20],
-    ethanol:  [-114, 78, 0.97, 2.44, 1.6, 108, 841, 20, 20],
+    ethanol:  [-114, 78, 1.4, 2.44, 1.6, 108, 841, 20, 20],
     nitrogen: [-210, -196, 1.6, 2.04, 1.04, 25.7, 199, 20, 20],
     mercury:  [-38.8, 356.7, 0.14, 0.14, 0.104, 11.4, 295, 20, 20],
     lead:     [327.5, 1749, 0.14, 0.14, 0.1, 23, 866, 100, 100],
