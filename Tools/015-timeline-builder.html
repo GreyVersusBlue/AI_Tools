@@ -43,6 +43,7 @@
 <script src="timeline-builder/tlb-worksheet.js"></script>
 <script src="timeline-builder/tlb-example.js"></script>
 <script src="timeline-builder/tlb-starters.js"></script>
+<script src="timeline-builder/tlb-meanwhile.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -178,6 +179,15 @@
   .legend-item { display: flex; align-items: center; gap: .4rem; }
   .legend-swatch { width: .8rem; height: .8rem; border-radius: 50%; flex-shrink: 0; }
   .print-view .legend-row { padding-top: 1rem; border-top: 1px solid var(--line); margin-top: .5rem; }
+  /* "Meanwhile, elsewhere": events from the other starters inside this timeline's years. Muted, never clipped, and the
+     same strip on screen and on paper (it sits under the axis, which is drawn above it). */
+  .meanwhile-strip { margin-top: .8rem; padding: .6rem .9rem; border: 1px dashed var(--line-strong); border-radius: 8px; color: var(--muted); font-size: .9rem; }
+  .meanwhile-strip h3 { margin: 0 0 .35rem; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .meanwhile-strip ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; }
+  .meanwhile-strip li { break-inside: avoid; overflow-wrap: anywhere; min-width: 0; }
+  .meanwhile-strip .mw-date { font-weight: 700; margin-right: .3rem; }
+  .meanwhile-strip .mw-from { font-size: .72rem; border: 1px solid var(--line-strong); border-radius: 4px; padding: .02rem .35rem; margin-left: .35rem; white-space: nowrap; }
+  .print-view .meanwhile-strip { margin-top: .8rem; }
   .fill-blank { display: inline-block; min-width: 8rem; border-bottom: 1px solid #999; }
 
   footer.note { color: var(--muted); font-size: .82rem; margin-top: 2rem; }
@@ -544,11 +554,22 @@
               <option value="compressed">Compressed (recent gets more room)</option>
             </select>
           </div>
+          <div>
+            <label for="meanwhile">Meanwhile</label>
+            <select id="meanwhile">
+              <option value="false">Off</option>
+              <option value="true">On</option>
+            </select>
+          </div>
         </div>
         <p class="hint">Compressed scale gives recent events more room and
           squeezes ancient history closer together, instead of every year
           getting equal space &mdash; useful for a timeline spanning
           millennia.</p>
+        <p class="hint">Meanwhile adds a muted strip under the timeline with up to
+          eight events from the other starter timelines that fall inside its
+          years, each tagged with the starter it comes from. It is only shown
+          and printed; it is never added to your events.</p>
 
         <label style="margin-bottom:.3rem;">Timeline tracks</label>
         <p class="hint">Add a second (or more) track to compare related timelines stacked on the same year axis &mdash; e.g. a country's history vs. world history.</p>
@@ -787,6 +808,7 @@
           <div class="timeline-canvas" id="timelineCanvas"></div>
         </div>
         <div class="legend-row" id="screenLegend"></div>
+        <div id="meanwhileStrip" hidden></div>
       </div>
       <div id="printPreview" style="display:none;">
         <div class="print-view paper-sheet" id="printViewInner"></div>
@@ -858,7 +880,7 @@
   var els = {};
   ['toolbar','timelineSwitch','newTimelineBtn','deleteTimelineBtn',
    'exportTimelineBtn','importTimelineBtn','importTimelineFile',
-   'timelineName','timelineTitle','lineStyle','compactLabels','scaleMode',
+   'timelineName','timelineTitle','lineStyle','compactLabels','scaleMode','meanwhile','meanwhileStrip',
    'trackList','addTrackBtn',
    'eraLabel','eraYearStart','eraYearEnd','eraColor','saveEraBtn','cancelEraEditBtn','eraList',
    'evTrackRow','evTrack','evTitle','evYearStart','evYearEnd','evCategory','categoryOptions','evDisplayDate','evDescription','evPhoto',
@@ -1549,6 +1571,50 @@
       events: state.events, eras: state.eras, tracks: state.tracks, compactLabels: state.compactLabels, scaleMode: state.scaleMode
     }, state.lineStyle, 'Add events to see them on the timeline.');
     els.screenLegend.innerHTML = legendHtml(state.events);
+    var strip = buildMeanwhileStrip();
+    els.meanwhileStrip.textContent = '';
+    els.meanwhileStrip.hidden = !strip;
+    if (strip) els.meanwhileStrip.appendChild(strip);
+  }
+
+  /* ---------- "Meanwhile, elsewhere" (WH05) ----------
+     Up to eight events from the other starters inside this timeline's years,
+     chosen by TimelineMeanwhile.pick(). They are drawn, never stored: not in
+     state.events, not in the share link's events, not saved. Built with
+     textContent only. A compared starter is left out of the pool. */
+  function starterPool() {
+    if (!window.TimelineStarters) return [];
+    return TimelineStarters.list().map(function (s) {
+      return { key: s.key, title: s.title, events: TimelineStarters.build(s.key).events };
+    });
+  }
+
+  function meanwhileEvents() {
+    if (!state || state.meanwhile !== true || !window.TimelineMeanwhile) return [];
+    var skip = compareStarterKey(state.compareWith);
+    return TimelineMeanwhile.pick(state, starterPool(), TimelineMeanwhile.DEFAULT_MAX, { skipKey: skip });
+  }
+
+  /** The strip as a node (screen and print share it), or null when it is off or has nothing to say. */
+  function buildMeanwhileStrip() {
+    var items = meanwhileEvents();
+    if (!items.length) return null;
+    var box = document.createElement('div');
+    box.className = 'meanwhile-strip';
+    var h = document.createElement('h3');
+    h.textContent = 'Meanwhile, elsewhere';
+    var ul = document.createElement('ul');
+    items.forEach(function (it) {
+      var li = document.createElement('li');
+      var d = document.createElement('span'); d.className = 'mw-date'; d.textContent = it.displayDate;
+      var t = document.createElement('span'); t.className = 'mw-title'; t.textContent = it.title;
+      var f = document.createElement('span'); f.className = 'mw-from'; f.textContent = it.from;
+      li.appendChild(d); li.appendChild(t); li.appendChild(f);
+      ul.appendChild(li);
+    });
+    box.appendChild(h);
+    box.appendChild(ul);
+    return box;
   }
 
   /* ---------- compare two saved timelines side by side ---------- */
@@ -1560,11 +1626,26 @@
     });
   }
 
+  /* A compare value is a saved timeline's name, or `starter:<key>` for one of the
+     starters (WH05): built fresh when drawn and never saved. A saved timeline
+     that happens to be named like a starter value is still a saved timeline
+     unless that key is a real starter. */
+  var STARTER_PREFIX = 'starter:';
+  function compareStarterKey(value) {
+    if (typeof value !== 'string' || value.indexOf(STARTER_PREFIX) !== 0 || !window.TimelineStarters) return null;
+    var key = value.slice(STARTER_PREFIX.length);
+    return TimelineStarters.list().some(function (s) { return s.key === key; }) ? key : null;
+  }
+
   function populateCompareSelect() {
     var names = TimelineStore.listTimelines().filter(function (n) { return !state || n !== state.name; });
-    els.compareSelect.innerHTML = '<option value="">Choose a saved timeline&hellip;</option>' +
-      names.map(function (n) { return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'; }).join('');
-    if (state && state.compareWith && names.indexOf(state.compareWith) !== -1) {
+    var starters = window.TimelineStarters ? TimelineStarters.list() : [];
+    els.compareSelect.innerHTML = '<option value="">Choose a saved timeline or a starter&hellip;</option>' +
+      names.map(function (n) { return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'; }).join('') +
+      (starters.length ? '<optgroup label="Starter timelines">' + starters.map(function (s) {
+        return '<option value="' + STARTER_PREFIX + escapeHtml(s.key) + '">' + escapeHtml(s.title) + '</option>';
+      }).join('') + '</optgroup>' : '');
+    if (state && state.compareWith && (names.indexOf(state.compareWith) !== -1 || compareStarterKey(state.compareWith))) {
       els.compareSelect.value = state.compareWith;
     } else if (state) {
       state.compareWith = null;
@@ -1575,11 +1656,12 @@
     if (!state || !state.compareWith) {
       els.compareCanvas.innerHTML = '';
       els.compareCanvas.style.height = '';
-      els.compareCanvas.innerHTML = '<p style="color:var(--muted);text-align:center;padding-top:3rem;">Choose a saved timeline above to view it alongside this one, aligned on the same year axis.</p>';
+      els.compareCanvas.innerHTML = '<p style="color:var(--muted);text-align:center;padding-top:3rem;">Choose a saved timeline or a starter above to view it alongside this one, aligned on the same year axis.</p>';
       els.compareLegend.innerHTML = '';
       return;
     }
-    var other = TimelineStore.loadTimeline(state.compareWith);
+    var starterKey = compareStarterKey(state.compareWith);
+    var other = starterKey ? TimelineStarters.build(starterKey) : TimelineStore.loadTimeline(state.compareWith);
     if (!other) {
       els.compareCanvas.innerHTML = '<p style="color:var(--muted);text-align:center;padding-top:3rem;">That saved timeline could not be loaded.</p>';
       els.compareLegend.innerHTML = '';
@@ -1614,6 +1696,8 @@
     state.compareWith = els.compareSelect.value || null;
     save();
     renderCompareView();
+    renderScreenTimeline(); // a compared starter is left out of "Meanwhile, elsewhere"
+    renderPrintPreview();
   });
 
   // mode: 'full' | 'blankTitles' (student fills in what happened, date stays)
@@ -1654,6 +1738,8 @@
 
   function renderPrintPreview() {
     els.printViewInner.innerHTML = printViewHtml(els.printMode.value);
+    var strip = buildMeanwhileStrip();
+    if (strip) els.printViewInner.appendChild(strip);
   }
 
   /* ---------- tiled wall-timeline print ----------
@@ -2909,6 +2995,7 @@
     els.lineStyle.value = state.lineStyle;
     els.compactLabels.value = String(state.compactLabels);
     els.scaleMode.value = state.scaleMode;
+    els.meanwhile.value = String(state.meanwhile === true);
     renderTrackList();
     updateEvTrackOptions();
     populateCategoryOptions();
@@ -2954,6 +3041,7 @@
     if (!Array.isArray(state.eras)) state.eras = []; // backward-compat: older saved timelines predate eras
     if (state.compareWith === undefined) state.compareWith = null; // backward-compat: older saved timelines predate compare mode
     if (state.scaleMode !== 'compressed') state.scaleMode = 'linear'; // backward-compat: older saved timelines predate scale mode; always default to linear so nothing changes appearance on its own
+    if ('meanwhile' in state) state.meanwhile = state.meanwhile === true; // older timelines have none, which is off
     ensureTracks(state);
     TimelineStore.setCurrentName(name);
     resetForm();
@@ -2973,6 +3061,7 @@
   els.lineStyle.addEventListener('change', function () { state.lineStyle = els.lineStyle.value; renderAll(); });
   els.compactLabels.addEventListener('change', function () { state.compactLabels = els.compactLabels.value === 'true'; renderAll(); });
   els.scaleMode.addEventListener('change', function () { state.scaleMode = els.scaleMode.value === 'compressed' ? 'compressed' : 'linear'; renderAll(); });
+  els.meanwhile.addEventListener('change', function () { state.meanwhile = els.meanwhile.value === 'true'; renderAll(); });
 
   els.timelineSwitch.addEventListener('change', function () { loadTimelineByName(els.timelineSwitch.value); });
   els.newTimelineBtn.addEventListener('click', function () {
@@ -3074,6 +3163,7 @@
       tracks: Array.isArray(decoded.tracks) ? decoded.tracks : [], // backward-compat: older exports predate tracks
       compareWith: null // never import another timeline's selection — the imported name may not even exist here
     };
+    if (decoded.meanwhile === true) state.meanwhile = true;
     var maxId = 0;
     state.events.forEach(function (ev) { if (typeof ev.id === 'number' && ev.id > maxId) maxId = ev.id; });
     idCounter = Math.max(idCounter, maxId + 1);
@@ -3098,6 +3188,7 @@
     st.compareWith = null; // whatever the sender was comparing against isn't here
     if (!Array.isArray(st.eras)) st.eras = [];
     if (st.scaleMode !== 'compressed') st.scaleMode = 'linear';
+    if ('meanwhile' in st) st.meanwhile = st.meanwhile === true;
     state = st;
     var maxId = 0;
     state.events.forEach(function (ev) { if (typeof ev.id === 'number' && ev.id > maxId) maxId = ev.id; });
@@ -3280,6 +3371,8 @@
   els.printBtn.addEventListener('click', function () {
     var area = document.getElementById('printArea');
     area.innerHTML = '<div class="print-view">' + printViewHtml(els.printMode.value) + '</div>';
+    var strip = buildMeanwhileStrip();
+    if (strip) area.firstChild.appendChild(strip);
     waitForImages(area).then(function () { window.print(); });
   });
 

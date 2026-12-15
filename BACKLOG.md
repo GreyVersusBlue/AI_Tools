@@ -10159,7 +10159,7 @@ notes rather than out of this list.
 - **Comparative timelines as a first-class teaching device.** Compare mode
   exists; framing it as "what was happening in China while this happened in
   Europe" — with a shipped set of reference timelines for major periods (the ten
-  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson. *(partly shipped: Compare mode and ten starter timelines (v764, v796); left: framing/lesson material beyond the starters (not verified))*
+  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson. *(partly shipped: Compare mode and ten starter timelines (v764, v796); Compare now lists the starters, and a "Meanwhile, elsewhere" strip shows up to 8 events from the other starters under the axis (v902, WH05); left: framing/lesson material beyond the starters, and the "Which came first?" round (WH06) (not verified))*
 - **Student-built timelines as an assignment** — a rubric to score them
   against (P7, `003-rubric-builder.html`) and a share format for submission.
 

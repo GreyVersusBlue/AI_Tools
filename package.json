@@ -623,6 +623,8 @@
     "test:timeline-photos": "node Tools/timeline-builder/test/smoke-photos.mjs",
     "test:timeline-starters": "node Tools/timeline-builder/test/starters.test.mjs",
     "test:timeline-starters-smoke": "node Tools/timeline-builder/test/smoke-starters.mjs",
+    "test:timeline-meanwhile": "node Tools/timeline-builder/test/meanwhile.test.mjs",
+    "test:timeline-meanwhile-smoke": "node Tools/timeline-builder/test/smoke-meanwhile.mjs",
     "test:changed": "node Tools/board-check/run-suites.mjs --changed",
     "test:sw-update": "node Tools/service-worker/test/smoke-sw-update.mjs",
     "test:sw-tiers": "node Tools/service-worker/test/smoke-sw-tiers.mjs",

@@ -461,6 +461,8 @@
     "Tools/timeline-builder/test/label-packing.test.mjs",
     "Tools/timeline-builder/test/starters.test.mjs",
     "Tools/timeline-builder/test/smoke-starters.mjs",
+    "Tools/timeline-builder/test/meanwhile.test.mjs",
+    "Tools/timeline-builder/test/smoke-meanwhile.mjs",
     "Tools/civics-role-card-generator/test/smoke-file-transfer.mjs",
     "Tools/civics-role-card-generator/test/smoke-sim-roster.mjs",
     "Tools/civics-role-card-generator/test/smoke-run-view.mjs",
