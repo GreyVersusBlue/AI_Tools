@@ -3298,7 +3298,7 @@
   var fcStage = Stage.mount(els.fcOverlay, {
     fullscreenKey: false,
     enabled: function () { return !story; }, // and the other way: no round opens over story mode
-    hotkeys: { f: function () { if (fc) exitFirstRound(); else enterFirstRound(); } },
+    // no F hotkey: a round opens from its button and Esc is the way out; F does nothing while it is open (story mode's F is gated off by `!fc`)
     onChange: function (active) { if (!active && fc) exitFirstRound(); }
   });
 

@@ -9,6 +9,13 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-379 (selector line code): 015 "Which came first?": F does nothing while a round is open (wishlist 2026-12-13 WH06 fix 2, v914)
+
+- **The bug.** After AI-375's `enabled` gates the round's own hotkey (`f: if (fc) exitFirstRound()`) fired, so F mid-round closed it and dropped the tally, same as Esc.
+- **The fix.** The round's Stage mount has no hotkey map now (it opens from its button; Esc and Exit are the ways out). With a round open story mode's mount is gated off by `!fc`, so F does nothing there, on the setup screen included. F outside a round still opens/closes story mode.
+- **Tests.** `smoke-firstround.mjs`: F in a round leaves the overlay open, focus inside it, the three cards up and the counter where it was; Esc still closes; F on the setup screen leaves it open and story mode closed. 360 px no-sideways-scroll check was already in that suite.
+- **Not verified.** Nothing on a real projector; no shipped sentences (no content pack), no layout change (no screenshots).
+
 ## AI-378 (selector line code): 090's proctor lists no longer drop students past 60 in a room (wishlist 2026-12-13 ML-85, v913)
 
 - **The bug.** `proctorRooms()` in `Tools/packet-builder/providers.js` stopped at `ROOM_STUDENTS = 60` per room and skipped the rest without a word, so 120 students seated in one room printed 60 and the note said "60 students placed in this room." The cap was in 090's provider, not in 077's page (077 itself lists every student); the spec's "077 proctor list" is this printed list.

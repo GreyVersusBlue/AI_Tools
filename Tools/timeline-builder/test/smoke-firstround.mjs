@@ -219,12 +219,19 @@ const measure = (pg, projector) => pg.evaluate(projector => {
   const q0 = await cardsNow(pg);
   eq(q0.length, 3, 'three cards');
   { // WH06 fix: F while a round is open is the round's, never story mode's
+    const counter0 = (await pg.textContent('#fcCounter')).trim();
     await pg.keyboard.press('f'); await settle(pg, 300);
     eq(await pg.locator('#storyOverlay').isHidden(), true, 'F in a round does not open story mode');
-    eq(await pg.locator('#fcOverlay').isHidden(), true, 'F in a round closes the round, as its own hotkey says');
+    eq(await pg.locator('#fcOverlay').isHidden(), false, 'F in a round leaves the round open');
+    eq(await pg.evaluate(() => !!document.querySelector('#fcOverlay').contains(document.activeElement)), true, 'F in a round leaves focus inside the overlay');
+    eq((await cardsNow(pg)).length, 3, 'F in a round leaves the three cards up');
+    eq((await pg.textContent('#fcCounter')).trim(), counter0, 'F leaves the round where it was');
+    await pg.keyboard.press('Escape'); await settle(pg, 300);
+    eq(await pg.locator('#fcOverlay').isHidden(), true, 'Esc is still the way out of a round');
     await pg.click('#firstBtn'); await settle(pg, 300);
     await pg.keyboard.press('f'); await settle(pg, 300);
     eq(await pg.locator('#storyOverlay').isHidden(), true, 'F on the setup screen does not open story mode either');
+    eq(await pg.locator('#fcOverlay').isHidden(), false, 'F on the setup screen leaves it open');
     await pg.keyboard.press('Escape'); await settle(pg, 200);
     await pg.click('#presentBtn'); await settle(pg, 500);
     eq(await pg.locator('#storyOverlay').isHidden(), false, 'story mode opens from Present');
