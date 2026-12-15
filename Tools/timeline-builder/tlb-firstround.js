@@ -82,7 +82,8 @@
   }
 
   function compatible(a, b, minGap) {
-    return a.yearStart !== b.yearStart && gapYears(a.yearStart, b.yearStart) >= minGap;
+    // compared as the whole years the page shows: 100.2 and 100.4 both read 100, never "0 years apart"
+    return Math.round(a.yearStart) !== Math.round(b.yearStart) && gapYears(a.yearStart, b.yearStart) >= Math.max(1, minGap);
   }
 
   /* The first group of `size` events in list order, every pair compatible, found

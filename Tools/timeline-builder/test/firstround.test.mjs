@@ -145,6 +145,15 @@ ok(groups > 2000, 'swept more than 2000 rounds (' + groups + ')');
   if (c && a) eq(F.gaps([a, c]), [122], 'Caesar killed to Vesuvius is 122 years apart (79 + 44 - 1)');
 }
 
+// decimal years: two events that read the same whole year never meet, and no round says "0 years apart"
+{
+  const evs = [E('A', 100.2), E('B', 100.4), E('C', 100.45), E('D', 150), E('E', -0.3), E('F', 0.4)];
+  for (const minGap of [0, 1, 10]) for (const size of [2, 3]) for (let seed = 0; seed < 60; seed++) for (const r of F.rounds(evs, { size, count: 20, seed, minGap })) {
+    ok(new Set(r.map(e => Math.round(e.yearStart))).size === r.length, `whole years differ (size ${size}, gap ${minGap}, seed ${seed})`);
+    ok(F.gaps(r).every(n => n >= 1), `no round says 0 years apart (size ${size}, gap ${minGap}, seed ${seed})`);
+  }
+}
+
 // rounds() writes nothing
 {
   const evs = starter('worldWars'), before = JSON.stringify(evs);

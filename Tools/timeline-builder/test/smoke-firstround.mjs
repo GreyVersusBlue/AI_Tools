@@ -58,14 +58,17 @@ const setSel = async (pg, size, count, gap) => {
 };
 const years = (pg, starter) => pg.evaluate(k => Object.fromEntries(TimelineStarters.build(k).events.map(e => [e.title, { y: e.yearStart, label: TimelineFirstRound.dateLabel(e) }])), starter);
 const gapOf = (a, b) => { let d = Math.abs(a - b); if ((a < 0 && b > 0) || (a > 0 && b < 0)) d -= 1; return d; };
-const cardsNow = pg => pg.evaluate(() => [...document.querySelectorAll('#fcCards .fc-card')].map(li => ({
+const cardsNow = pg => pg.evaluate(() => {
+  const shown = el => { const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  return [...document.querySelectorAll('#fcCards .fc-card')].map(li => ({
   title: li.querySelector('.fc-ctitle').textContent,
   date: li.querySelector('.fc-cdate').textContent,
-  dateVisible: getComputedStyle(li.querySelector('.fc-cdate')).visibility !== 'hidden',
-  numVisible: getComputedStyle(li.querySelector('.fc-num')).visibility !== 'hidden',
+  dateVisible: shown(li.querySelector('.fc-cdate')),
+  numVisible: shown(li.querySelector('.fc-num')),
   num: li.querySelector('.fc-num').textContent,
   revealed: li.classList.contains('revealed')
-})));
+}));
+});
 const gapsNow = pg => pg.evaluate(() => [...document.querySelectorAll('#fcGaps li')].map(li => li.textContent.replace(/ /g, ' ').trim()));
 
 // Measures the stage: text in its box, cards apart, nothing scrolls, type sizes.
@@ -79,7 +82,7 @@ const measure = (pg, projector) => pg.evaluate(projector => {
   const crs = cards.map(r);
   cards.forEach((c, i) => {
     for (const part of c.querySelectorAll('.fc-num, .fc-ctitle, .fc-cdate')) {
-      if (getComputedStyle(part).visibility === 'hidden') continue;
+      if (getComputedStyle(part).visibility === 'hidden' || getComputedStyle(part).display === 'none') continue;
       const t = textRect(part);
       if (t.left < crs[i].left - T || t.right > crs[i].right + T || t.top < crs[i].top - T || t.bottom > crs[i].bottom + T) problems.push(`"${part.textContent}" spills out of its card`);
       if (part.scrollWidth > part.clientWidth + 1) problems.push(`"${part.textContent}" is wider than its box (a word would split)`);
@@ -154,6 +157,16 @@ const measure = (pg, projector) => pg.evaluate(projector => {
     q.forEach(c => seen.add(c.title));
     const textBefore = await pg.evaluate(() => document.getElementById('fcOverlay').innerText);
     ok(!q.some(c => textBefore.includes(' BCE') && c.date && textBefore.includes(c.date) && c.dateVisible), `round ${n}: no date in the visible text`);
+    { // WH06 fix: the dates are not in the DOM at all before the reveal
+      const dom = await pg.evaluate(() => ({ text: document.getElementById('fcOverlay').textContent, cardsText: document.getElementById('fcCards').textContent, cd: [...document.querySelectorAll('#fcCards .fc-cdate, #fcCards .fc-num')].map(e => e.textContent), live: document.getElementById('fcLive').textContent, html: document.getElementById('fcCards').innerHTML }));
+      eq(dom.cd.every(t => t === ''), true, `round ${n}: the date and number elements are empty before the reveal`);
+      for (const c of q) {
+        const lab = Y[c.title].label;
+        ok(!dom.text.includes(lab) || q.some(o => o.title.includes(lab)), `round ${n}: "${lab}" is not in the overlay's text before the reveal`);
+        ok(!dom.live.includes(lab) && !dom.html.includes('>' + lab + '<'), `round ${n}: "${lab}" is not in the live region or card markup before the reveal`);
+      }
+      { let rest = (dom.cardsText + ' ' + dom.live).replace(/Round \d+ of \d+/g, ''); for (const c of q) rest = rest.split(c.title).join(''); ok(!/[0-9]/.test(rest) && !/BCE|\bCE\b/.test(rest), `round ${n}: no digit, BCE or CE in the cards or the live region before the reveal (${JSON.stringify(rest.replace(/\s+/g, ' ').slice(0, 80))})`); }
+    }
     if (n === 1 && SHOTS) await pg.screenshot({ path: `${SHOTS}/ask-1280x720-${FONT}.png` });
     if (n === 1) { const m = await measure(pg, true); eq(m.problems, [], 'a question fits the stage at 1280x720'); }
     if (n === 1) { const ax = await a11yScan(pg, { include: '#fcOverlay' }); eq(ax.length, 0, 'axe clean on a question ' + JSON.stringify(ax)); }
@@ -203,8 +216,27 @@ const measure = (pg, projector) => pg.evaluate(projector => {
   await setSel(pg, 3, 5, 10);
   await pg.click('#fcStartBtn'); await settle(pg, 150);
   const Y = await years(pg, 'ancientRome');
+  const q0 = await cardsNow(pg);
+  eq(q0.length, 3, 'three cards');
+  { // WH06 fix: F while a round is open is the round's, never story mode's
+    await pg.keyboard.press('f'); await settle(pg, 300);
+    eq(await pg.locator('#storyOverlay').isHidden(), true, 'F in a round does not open story mode');
+    eq(await pg.locator('#fcOverlay').isHidden(), true, 'F in a round closes the round, as its own hotkey says');
+    await pg.click('#firstBtn'); await settle(pg, 300);
+    await pg.keyboard.press('f'); await settle(pg, 300);
+    eq(await pg.locator('#storyOverlay').isHidden(), true, 'F on the setup screen does not open story mode either');
+    await pg.keyboard.press('Escape'); await settle(pg, 200);
+    await pg.click('#presentBtn'); await settle(pg, 500);
+    eq(await pg.locator('#storyOverlay').isHidden(), false, 'story mode opens from Present');
+    await pg.keyboard.press('f'); await settle(pg, 400);
+    eq(await pg.locator('#fcOverlay').isHidden(), true, 'F in story mode does not open a round over it');
+    eq(await pg.locator('#storyOverlay').isHidden(), true, 'F in story mode closes story mode as before');
+    await pg.click('#firstBtn'); await settle(pg, 300);
+    await setSel(pg, 3, 5, 10);
+    await pg.click('#fcStartBtn'); await settle(pg, 150);
+  }
   const q = await cardsNow(pg);
-  eq(q.length, 3, 'three cards');
+  eq(q.length, 3, 'three cards again after the F checks');
   await pg.keyboard.press('ArrowRight'); await settle(pg, 750);   // reveal
   const a = await cardsNow(pg);
   eq(a.map(c => c.title), q.map(c => c.title).sort((x, y) => Y[x].y - Y[y].y), 'three cards in date order');
@@ -252,6 +284,7 @@ for (const [w, h] of SIZES) {
   // The projector sizes sweep all ten starters; the other two sizes every third one (the run is long).
   for (const key of starters.filter((_, i) => projector || i % 3 === 0)) {
     const pg = await open(w, h, key);
+    await pg.emulateMedia({ reducedMotion: 'reduce' }); // the sweep measures the settled reveal, not cards crossing mid-slide
     await pg.click('#firstBtn'); await settle(pg, 250);
     for (const size of [2, 3]) {
       await setSel(pg, size, 20, 0);

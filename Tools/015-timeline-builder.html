@@ -389,7 +389,7 @@
   .fc-cards.three .fc-ctitle { font-size: 4.6vmin; }
   .fc-cdate { font-size: 3.6vmin; font-weight: 700; color: #7fb2dd; letter-spacing: .02em; line-height: 1.15; min-height: 1.15em; }
   .fc-num { font-size: 3.4vmin; font-weight: 700; color: #e8b23a; line-height: 1.1; min-height: 1.1em; }
-  .fc-card:not(.revealed) .fc-num, .fc-card:not(.revealed) .fc-cdate { visibility: hidden; }
+  .fc-card:not(.revealed) .fc-num, .fc-card:not(.revealed) .fc-cdate { display: none; } /* empty until the reveal fills them (no date in the DOM), and no room kept for them */
   .fc-gaps { list-style: none; margin: 0; padding: 0; text-align: center; font-size: 3.6vmin; font-weight: 700; color: #e8b23a; line-height: 1.3; flex-shrink: 0; }
   .fc-gaps li { min-height: 1.3em; }
   .fc-done .fc-big { font-size: 8vmin; font-weight: 700; line-height: 1.1; text-align: center; }
@@ -2986,6 +2986,7 @@
      a story is torn down from the helper's side, whichever way it ended. */
   var storyStage = Stage.mount(els.storyOverlay, {
     fullscreenKey: false,
+    enabled: function () { return !fc; }, // while a Which came first? round is open its F is the round's, not story mode's
     hotkeys: { f: function () { if (story) exitStoryMode(); else enterStoryMode(); } },
     onChange: function (active) { if (!active && story) exitStoryMode(); }
   });
@@ -3168,9 +3169,9 @@
       var li = document.createElement('li');
       li.className = 'fc-card';
       li.dataset.eventId = ev.id;
-      var num = document.createElement('div'); num.className = 'fc-num'; num.textContent = '1st';
+      var num = document.createElement('div'); num.className = 'fc-num';
       var t = document.createElement('div'); t.className = 'fc-ctitle'; t.textContent = ev.title;
-      var d = document.createElement('div'); d.className = 'fc-cdate'; d.textContent = TimelineFirstRound.dateLabel(ev);
+      var d = document.createElement('div'); d.className = 'fc-cdate'; // the date is written by fcReveal(), never before: a screen reader or a view-source must not give it away
       li.appendChild(num); li.appendChild(t); li.appendChild(d);
       els.fcCards.appendChild(li);
     });
@@ -3209,6 +3210,7 @@
     var ords = ['1st', '2nd', '3rd'];
     ordered.forEach(function (li, i) {
       li.classList.add('revealed');
+      li.querySelector('.fc-cdate').textContent = TimelineFirstRound.dateLabel(sorted[i]);
       li.querySelector('.fc-num').textContent = ords[i] + (i === 0 ? ' (oldest)' : (i === ordered.length - 1 ? ' (newest)' : ''));
       els.fcCards.appendChild(li);
     });
@@ -3295,6 +3297,7 @@
 
   var fcStage = Stage.mount(els.fcOverlay, {
     fullscreenKey: false,
+    enabled: function () { return !story; }, // and the other way: no round opens over story mode
     hotkeys: { f: function () { if (fc) exitFirstRound(); else enterFirstRound(); } },
     onChange: function (active) { if (!active && fc) exitFirstRound(); }
   });
