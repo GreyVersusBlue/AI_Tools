@@ -1,5 +1,6 @@
 // smoke-starters.mjs — 040's Starter word lists card (improvement list E03: part 1, AI-204; part 2's
-// roots and Tier-2 packs, AI-214; part 3's literary terms and commonly confused words, AI-383).
+// roots and Tier-2 packs, AI-214; part 3's literary terms and commonly confused words, AI-383;
+// part 4's high-school Tier-2 packs and roots, AI-385).
 //
 //   node Tools/vocab-flashcard-generator/test/smoke-starters.mjs        (port 9111)
 //
@@ -130,7 +131,8 @@ let page = await openPage({ width: 1360, height: 980 });
 const PACKS = await page.evaluate(() => VfgStarters.packs.map((p) => ({ id: p.id, name: p.name, n: p.words.length, grade: p.grade, note: p.note || '' })));
 eq(PACKS.map((p) => [p.id, p.n]), [['argument', 30], ['informational', 30], ['affixes', 40],
   ['roots-6', 20], ['roots-7', 20], ['roots-8', 20], ['tier2-6', 40], ['tier2-7', 40], ['tier2-8', 40],
-  ['literary-terms', 60], ['confusables', 40]], 'the eleven packs (three from part 1, six from part 2, two from part 3) and their counts');
+  ['literary-terms', 60], ['confusables', 40], ['tier2-9-10', 40], ['tier2-11-12', 40], ['roots-hs', 25]],
+  'the fourteen packs (three from part 1, six from part 2, two from part 3, three from part 4) and their counts');
 ok(await page.isVisible('#starterCard'), 'the Starter word lists card shows');
 ok(await page.evaluate(() => document.getElementById('hubCard').compareDocumentPosition(document.getElementById('starterCard')) & Node.DOCUMENT_POSITION_FOLLOWING), 'it sits below the Word Lists card');
 eq(await page.$$eval('#starterPack option', (o) => o.map((x) => x.textContent)), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the select names each pack with its count');
@@ -141,6 +143,12 @@ await page.selectOption('#starterPack', 'roots-7'); await settle(page, 50);
 ok(/^Grade 7\. 20 Greek and Latin roots/.test(await page.textContent('#starterDesc')), 'a pack for one grade says "Grade 7."');
 await page.selectOption('#starterPack', 'literary-terms'); await settle(page, 50);
 ok(/^Grades 6–12\. 60 terms/.test(await page.textContent('#starterDesc')), 'the literary terms say "Grades 6–12."');
+await page.selectOption('#starterPack', 'tier2-9-10'); await settle(page, 50);
+ok(/^Grades 9–10\. 40 Tier-2 words/.test(await page.textContent('#starterDesc')), 'the grade 9–10 academic words say "Grades 9–10."');
+await page.selectOption('#starterPack', 'tier2-11-12'); await settle(page, 50);
+ok(/^Grades 11–12\. 40 harder Tier-2 words/.test(await page.textContent('#starterDesc')), 'the grade 11–12 academic words say "Grades 11–12."');
+await page.selectOption('#starterPack', 'roots-hs'); await settle(page, 50);
+ok(/^Grades 9–12\. 25 Greek and Latin roots/.test(await page.textContent('#starterDesc')), 'the high-school roots say "Grades 9–12."');
 
 const before = await storage(page);
 const listsBefore = await wordLists(page);
@@ -170,11 +178,15 @@ for (const p of PACKS) {
   ok(l.words.every((w) => typeof w.id === 'string' && w.id), `${p.id}: every word was given an id on import`);
   eq(new Set(l.words.map((w) => w.id)).size, p.n, `${p.id}: the ids are distinct`);
 }
-eq(await page.$$eval('#hubList .hub-name', (l) => l.map((x) => x.textContent).filter((t) => !/^New List/.test(t))), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the Word Lists card lists the eleven new lists');
+eq(await page.$$eval('#hubList .hub-name', (l) => l.map((x) => x.textContent).filter((t) => !/^New List/.test(t))), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the Word Lists card lists the fourteen new lists');
 const litStored = JSON.parse(await wordLists(page)).data.lists.find((l) => l.name === 'Literary terms');
 ok(litStored && litStored.words.some((w) => w.term === 'foreshadowing' && w.tags.includes('literary')), 'a literary term reached gvb-word-lists, tagged literary');
 const confStored = JSON.parse(await wordLists(page)).data.lists.find((l) => l.name === 'Commonly confused words');
 ok(confStored && confStored.words.some((w) => w.term === 'affect / effect' && w.partOfSpeech === ''), 'and a confusable card, with no part of speech');
+const hsStored = JSON.parse(await wordLists(page)).data.lists;
+ok(hsStored.find((l) => l.name === 'Academic words, grades 9–10')?.words.some((w) => w.term === 'hypothesis' && w.tags.join() === 'tier2,grade:9-10'), 'a grade 9–10 academic word reached gvb-word-lists, tagged tier2 and grade:9-10');
+ok(hsStored.find((l) => l.name === 'Academic words, grades 11–12')?.words.some((w) => w.term === 'corroborate' && w.tags.join() === 'tier2,grade:11-12'), 'and a grade 11–12 one, tagged grade:11-12');
+ok(hsStored.find((l) => l.name === 'High-school Greek and Latin roots')?.words.some((w) => w.term === 'dox' && w.tags.join() === 'greek,grade:9-12'), 'and a high-school root, tagged greek and grade:9-12');
 ok(await page.evaluate((names) => names.every((n) => VocabStore.listSets().includes(n)), PACKS.map((p) => p.name)), "each is a saved list of this page's too");
 
 // a second preview and Add of the same pack
@@ -235,6 +247,26 @@ ok(await printCount('.flash-card .term') >= 40, 'the confusable words make flash
 ok(/their \/ there \/ they're/.test(await page.textContent('#printArea')), 'a trio on one card');
 await mode(page, 'cloze');
 ok(/Left out: affect \/ effect \(example does not contain the word\);.*every day \(example does not contain the word\)\./.test(await page.evaluate(() => document.body.innerText)), 'Fill in the blank on the confusable list names its cards as left out');
+// part 4: the high-school Tier-2 lists are whole in every mode; the high-school roots make cards and are left out of Fill in the blank
+for (const [name, first] of [['Academic words, grades 9–10', 'assert'], ['Academic words, grades 11–12', 'corroborate']]) {
+  await openList(page, name);
+  await mode(page, 'flashcards');
+  ok(await printCount('.flash-card .term') >= 40, `${name}: flashcards`);
+  ok(new RegExp(first).test(await page.textContent('#printArea')), `${name}: with ${first} on a card`);
+  await mode(page, 'frayer');
+  eq(await printCount('.fr-center'), 40, `${name}: a Frayer page per word`);
+  await mode(page, 'cloze');
+  const t = await page.evaluate(() => { window.print = () => {}; document.getElementById('printBtn').click(); return document.body.innerText; });
+  ok(/40 sentence\(s\) and an answer key\./.test(t) && !/Left out:/.test(t), `${name}: Fill in the blank uses all 40 of its words`);
+}
+await openList(page, 'High-school Greek and Latin roots');
+await mode(page, 'flashcards');
+ok(await printCount('.flash-card .term') >= 25, 'the high-school roots make flashcards');
+ok(/\(from Latin\)/.test(await page.textContent('#printArea')), 'whose definitions name the language');
+await mode(page, 'frayer');
+eq(await printCount('.fr-center'), 25, 'and a Frayer page per root');
+await mode(page, 'cloze');
+ok(/Left out: arch \(example does not contain the word\);.*viv \(example does not contain the word\)\./.test(await page.evaluate(() => document.body.innerText)), 'Fill in the blank on the high-school roots names all its cards as left out');
 ok((await a11yScan(page, { include: '#starterCard' })).length === 0, 'the starter card has no serious axe violation');
 const savedState = await page.context().storageState();
 await page.close();

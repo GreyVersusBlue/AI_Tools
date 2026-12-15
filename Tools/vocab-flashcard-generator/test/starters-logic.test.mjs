@@ -4,8 +4,9 @@
 //   node Tools/vocab-flashcard-generator/test/starters-logic.test.mjs
 //
 // Holds the packs to the rules in the file's header (part 1, AI-204; part 2's roots and Tier-2
-// packs, AI-214; part 3's literary terms and commonly confused words, AI-383): the ids and counts,
-// the nine earlier packs byte for byte as they shipped (a SHA-256 of their JSON), the word shape (exactly
+// packs, AI-214; part 3's literary terms and commonly confused words, AI-383; part 4's high-school
+// Tier-2 and roots packs, AI-385): the ids and counts, the nine packs of parts 1 and 2 and the eleven
+// of parts 1 to 3 byte for byte as they shipped (a SHA-256 of their JSON), the word shape (exactly
 // WordList's less the id, unchanged by WordList.normalizeWord), the part of speech and tag sets,
 // definitions of at most 15 words that never use the term, an example holding the term as spelled
 // for every word that is not an affix (so Fill in the blank uses it, through vfg-study.js's own
@@ -34,19 +35,23 @@ function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), msg + ' —
 ok(V && Array.isArray(V.packs), 'VfgStarters.packs is published');
 ok(WL && typeof WL.normalizeWord === 'function', 'WordList.normalizeWord is reachable');
 
-/* ---- the packs, their ids and counts (E03 part 1, then part 2, then part 3) ----
-   Eleven packs: wishlist WE10 names five new ones, and this row (part 1 of WE10) adds two of them;
-   'tier2-9-10', 'tier2-11-12' and 'roots-hs' are a later row's, which raises this to fourteen. */
+/* ---- the packs, their ids and counts (E03 part 1, then part 2, then part 3, then part 4) ----
+   Fourteen packs: wishlist WE10 named five new ones; its part 1 (AI-383) added the literary terms and
+   the confusables, its part 2 (AI-385) the two high-school Tier-2 packs and the high-school roots. */
 const WANT = { argument: 30, informational: 30, affixes: 40,
   'roots-6': 20, 'roots-7': 20, 'roots-8': 20, 'tier2-6': 40, 'tier2-7': 40, 'tier2-8': 40,
-  'literary-terms': 60, confusables: 40 };
-eq(V.packs.map((p) => p.id), Object.keys(WANT), 'the pack ids, in order (eleven)');
+  'literary-terms': 60, confusables: 40, 'tier2-9-10': 40, 'tier2-11-12': 40, 'roots-hs': 25 };
+eq(V.packs.map((p) => p.id), Object.keys(WANT), 'the pack ids, in order (fourteen)');
 for (const p of V.packs) eq(p.words.length, WANT[p.id], `pack ${p.id} count`);
-eq(V.packs.reduce((n, p) => n + p.words.length, 0), 380, '380 words: 100 in part 1, 180 in part 2, 100 in part 3');
+eq(V.packs.reduce((n, p) => n + p.words.length, 0), 485, '485 words: 100 in part 1, 180 in part 2, 100 in part 3, 105 in part 4');
 eq(crypto.createHash('sha256').update(JSON.stringify(V.packs.slice(0, 9))).digest('hex'),
   'a205c64e8e6836c2a1f028b8f17886ed642ce848ef0aa3e0031161212a83fca8', 'the nine earlier packs are exactly as they shipped (ids, names, words)');
+eq(crypto.createHash('sha256').update(JSON.stringify(V.packs.slice(0, 11))).digest('hex'),
+  '97690c369cbaecb6048d1965fa5b5c7fdf7f8ef0f3950d0355c1e4d6b7d6f78e', 'and so are the eleven of parts 1 to 3 (v919)');
 eq(V.get('literary-terms').grade, '6–12', 'the literary terms are for grades 6 to 12');
 eq(V.get('confusables').grade, '6–12', 'and so are the confusable words');
+eq(['tier2-9-10', 'tier2-11-12', 'roots-hs'].map((id) => V.get(id).grade), ['9–10', '11–12', '9–12'], 'the high-school packs name their bands');
+eq(V.get('roots-hs').note, V.get('roots-8').note, 'the high-school roots carry the same note as the other roots packs');
 const aff = V.get('affixes').words;
 eq(aff.filter((w) => w.partOfSpeech === 'prefix').length, 25, '25 prefixes');
 eq(aff.filter((w) => w.partOfSpeech === 'suffix').length, 15, '15 suffixes');
@@ -60,14 +65,14 @@ ok(V.get('nope') === null && V.asList('nope') === null, 'an unknown id is null')
 
 /* ---- every word ---- */
 const POS = new Set(['noun', 'verb', 'adjective', 'adverb', 'prefix', 'suffix', 'root']);
-const TAGS = new Set(['greek', 'latin', 'prefix', 'suffix', 'tier2', 'argument', 'informational', 'literary', 'confusable', 'grade:6', 'grade:7', 'grade:8']);
+const TAGS = new Set(['greek', 'latin', 'prefix', 'suffix', 'tier2', 'argument', 'informational', 'literary', 'confusable', 'grade:6', 'grade:7', 'grade:8', 'grade:9-10', 'grade:11-12', 'grade:9-12']);
 const PACK_TAG = { argument: 'argument', informational: 'informational', 'literary-terms': 'literary' };
 const ORD = ['first: ', '; second: ', '; third: '];
 const KEYS = ['term', 'definition', 'example', 'partOfSpeech', 'tags'];
 const isAffix = (w) => w.partOfSpeech === 'prefix' || w.partOfSpeech === 'suffix';
 const isRoot = (w) => w.partOfSpeech === 'root';
 /* the tags a word in each banded pack must carry, exactly */
-const banded = (id) => /^(roots|tier2)-([678])$/.exec(id);
+const banded = (id) => { const m = /^(roots|tier2)-([678]|9-10|11-12|hs)$/.exec(id); if (m && m[2] === 'hs') m[2] = '9-12'; return m; };
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wholeWord = (text, word) => new RegExp('(^|[^\\p{L}\\p{M}\\p{N}])' + esc(word) + '(?![\\p{L}\\p{M}\\p{N}])', 'iu').test(text);
 let words = 0, inCloze = 0;
@@ -141,19 +146,26 @@ for (const p of V.packs) {
     }
   }
 }
-eq(words, 380, 'every word was read');
+eq(words, 485, 'every word was read');
 eq(halvesSeen.size, 83, 'the 40 confusable cards hold 83 words: 37 pairs and 3 trios');
 eq(rootsInCloze, ['graph'], 'of the roots, only graph is a whole word in its sentence (the file\'s header says so)');
-eq(inCloze, 60 + 120 + 1 + 60, 'the 180 argument, informational and Tier-2 words and the 60 literary terms all work in Fill in the blank, and graph');
+eq(inCloze, 60 + 200 + 1 + 60, 'the 260 argument, informational and Tier-2 words and the 60 literary terms all work in Fill in the blank, and graph');
 
 /* ---- across packs ---- */
 const allTerms = (pre) => V.packs.filter((p) => p.id.startsWith(pre)).flatMap((p) => p.words.map((w) => w.term.toLowerCase()));
-eq(new Set(allTerms('roots-')).size, 60, 'no root is in two grade packs');
-eq(new Set(allTerms('tier2-')).size, 120, 'no Tier-2 word is in two grade packs');
+eq(new Set(allTerms('roots-')).size, 85, 'no root is in two packs (the high-school 25 repeat none of grades 6 to 8)');
+eq(new Set(allTerms('tier2-')).size, 200, 'no Tier-2 word is in two packs (the high-school 80 repeat none of grades 6 to 8, nor each other)');
 const part1 = new Set(allTerms('argument').concat(allTerms('informational')));
 eq(allTerms('tier2-').filter((t) => part1.has(t)), [], 'no Tier-2 word repeats an argument or informational word');
+const elsewhere = new Set(allTerms('literary-terms').concat(allTerms('affixes'), [...halvesSeen]));
+const hsTier2 = allTerms('tier2-9-10').concat(allTerms('tier2-11-12'));
+eq(hsTier2.filter((t) => elsewhere.has(t)), [], 'no high-school Tier-2 word is a literary term, an affix or a word on a confusable card (grades 6 and 7 have effect and infer, which shipped before the confusables)');
+const hsRoots = V.get('roots-hs').words;
+eq(hsRoots.filter((w) => S.blankOut(w.example, w.term)).map((w) => w.term), [], 'no high-school root is a whole word in its sentence');
 const langs = V.packs.filter((p) => p.id.startsWith('roots-')).flatMap((p) => p.words.map((w) => w.tags[0]));
 ok(langs.filter((l) => l === 'greek').length >= 15 && langs.filter((l) => l === 'latin').length >= 15, 'both languages are well represented among the roots');
+const hsLangs = hsRoots.map((w) => w.tags[0]);
+ok(hsLangs.filter((l) => l === 'greek').length >= 10 && hsLangs.filter((l) => l === 'latin').length >= 10, 'and among the high-school roots');
 
 /* ---- what the page hands the Word Lists review ---- */
 for (const p of V.packs) {
@@ -171,7 +183,7 @@ const ci = S.cloze(V.get('informational').words, {});
 ok(ci.ok && ci.rows.length === 30 && ci.skipped.length === 0, 'Fill in the blank uses every informational word');
 const ca = S.cloze(V.get('argument').words, {});
 ok(ca.ok && ca.rows.length === 30 && ca.skipped.length === 0, 'Fill in the blank uses every argument word');
-for (const g of ['6', '7', '8']) {
+for (const g of ['6', '7', '8', '9-10', '11-12']) {
   const ct = S.cloze(V.get('tier2-' + g).words, {});
   ok(ct.ok && ct.rows.length === 40 && ct.skipped.length === 0, `Fill in the blank uses every grade ${g} Tier-2 word`);
 }
@@ -182,6 +194,8 @@ ok(clit.ok && clit.rows.length === 60 && clit.skipped.length === 0, 'Fill in the
 const ccf = S.cloze(V.get('confusables').words, {});
 ok(!ccf.ok && ccf.skipped.length === 40, 'Fill in the blank leaves out every confusable card, and says so');
 ok(/Fill in the blank leaves it out/.test(V.get('confusables').note || ''), 'the confusables pack says so in its note, as the affix pack does');
+const crh = S.cloze(hsRoots, {});
+ok(!crh.ok && crh.skipped.length === 25, 'the high-school roots are all listed as left out of Fill in the blank');
 const cr7 = S.cloze(V.get('roots-7').words, {});
 ok(!cr7.ok && cr7.skipped.length === 20, 'the grade 7 roots are all listed as left out of Fill in the blank');
 

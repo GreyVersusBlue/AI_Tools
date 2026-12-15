@@ -9,6 +9,41 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v920)
+
+**What shipped.** Three packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, which finishes WE10: 040's
+Starter word lists card now offers fourteen, and once a teacher adds them they reach 109, 113 and 135 through
+`word-list.js` like the rest. **Academic words, grades 9–10** (`tier2-9-10`, 40: 16 verbs, 11 nouns, 10 adjectives, 3
+adverbs, tags `tier2`, `grade:9-10`), **Academic words, grades 11–12** (`tier2-11-12`, 40 in the same proportions, the
+harder words: corroborate, paradigm, empirical, ostensibly; `grade:11-12`) and **High-school Greek and Latin roots**
+(`roots-hs`, 25: 12 Greek, 13 Latin, tags `greek|latin`, `grade:9-12`, the same `ROOT_NOTE` as the other roots packs).
+The page needed no change: its description line already says "Grades 9–10." for a grade that is not a single number.
+
+**Calls I made.** (1) **The band tags are new values in the fixed set** (`grade:9-10`, `grade:11-12`, `grade:9-12`),
+written with a hyphen like the other tags while the pack's `grade` keeps the en dash the page shows; nothing in the
+tree reads a `grade:` tag (grepped), so no consumer changes. (2) **No high-school word repeats any other pack's term**,
+including a literary term, an affix or a word on a confusable card; the 6–7 packs' `effect` and `infer` already sit on
+confusable cards and are left as they shipped (the suite says so). (3) **No high-school root is a whole word in its
+sentence**, so all 25 are listed as left out of Fill in the blank, as every root but `graph` is; `bell` and `pan` are
+roots spelled like English words, and their sentences use rebellion and panorama. (4) The pack name is
+"High-school Greek and Latin roots", the spec's wording with "and" for "&", rather than "Word roots, high school".
+(5) The eleven packs of parts 1 to 3 are now pinned by a second SHA-256 (v919's), beside the nine of parts 1 and 2.
+
+**Content check.** A second model (Sonnet) read all 105 cards against the rules, the band and the etymology of every
+root's example word (monarchy, orthodox, diagnosis, jury, concede, translucent, novice and the rest): 0 must-fix. I
+took four of its optional suggestions (attribute's definition reworded; postulate's example in the plain past; mort's
+example no longer says the same thing twice; theo's example about a history of temples rather than a chaplain). I kept
+its near-synonym pairs (corroborate / substantiate, inherent / intrinsic) as words a senior meets separately, and the
+easier 9–10 words (generate, verify, crucial) as the band's floor.
+
+**Tests.** `starters-logic.test.mjs` (fourteen packs, 485 words; the per-word rules for every new card; the band tags;
+no root in two packs, 85; no Tier-2 word in two packs, 200; Fill in the blank uses all 80 new Tier-2 words and leaves out
+all 25 new roots). `smoke-starters.mjs` previews and adds all fourteen, checks a word of each new pack in
+`gvb-word-lists` with its tags, renders both new Tier-2 lists in flashcards, Frayer and Fill in the blank (all 40) and the
+roots' "Left out" line, and measures every card of every pack on the projector and in print at 1280x720, 1920x1080 and
+1024x768, and 360 px; run under both font sets. **Not verified:** nothing printed on paper; no ELA teacher has read the
+cards.
+
 ## AI-383 (selector line code): 040's Literary terms and Commonly confused words starter packs (wishlist 2026-12-13 WE10 part 1, v919)
 
 **What shipped.** Two packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, offered by 040's Starter word
