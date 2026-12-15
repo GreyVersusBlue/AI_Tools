@@ -9549,6 +9549,9 @@ link and have the whole period paced for them.
   +/-15 degrees. Suites: `test:seating-presets`, `test:seating-find-seat`. Not built: 087 framing for 005 (list it for the next G11 batch).
   Fixed in AI-368 (v904): Find your seat never breaks a word (24 px floor, a word that still cannot fit is clipped with an ellipsis; `test:seating-find-seat-names`), the
   Horseshoe holds an open U with a real gap at every size to 40 desks, and 005's tents are in `test:preview-adopters`.
+  Fixed in AI-369 (v905) and AI-370 (v906): every name is whole and on its own desk for every layout, 12-40 students and
+  every projector size, and a room too crowded for names shows desk numbers with a name list beside them
+  (`test:seating-find-seat-fit`, `test:seating-find-seat-guarantee`).
 - **Done (2026-08-10) — Sub-friendly export** — chart plus notes plus "these
   students should not / should sit together" as a single printable page.
   Currently one section at a time (see Status for why); not yet wired into
