@@ -35,7 +35,7 @@
 // Exits 1 on any failure.
 //
 // Port 9215.
-/* global SupplyDemandModel, StateLink -- the page's model and the share encoder, read inside page.evaluate() */
+/* global SupplyDemandModel -- the page's model global, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 9215;

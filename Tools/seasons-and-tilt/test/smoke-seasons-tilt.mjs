@@ -27,7 +27,7 @@
 // 1x; axe clean in both themes; nothing stored, nothing offsite. Exits 1 on any failure.
 //
 // Port 9193.
-/* global SeasonsModel, StateLink -- the page's model and the share encoder, read inside page.evaluate() */
+/* global SeasonsModel -- the page's model, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 9193;

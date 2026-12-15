@@ -32,7 +32,7 @@
 // Exits 1 on any failure.
 //
 // Port 9196.
-/* global AtomData, AtomModel, StateLink -- the page's own globals and the share encoder, read inside page.evaluate() */
+/* global AtomData, AtomModel -- the page's own globals, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 9196;

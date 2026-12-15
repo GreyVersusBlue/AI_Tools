@@ -31,7 +31,7 @@
 // loop covers both new objects in three materials, and the 360 px check both new presets.
 //
 // Port 9250.
-/* global RayModel, StateLink -- the page's model and the share encoder, read inside page.evaluate() */
+/* global RayModel -- the page's model global, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 import { follow, one, onEdge } from './_rb-check.mjs';
 
