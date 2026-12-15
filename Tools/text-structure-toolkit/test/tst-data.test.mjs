@@ -5,18 +5,22 @@
 // Pins: the five structures in teaching order, each with a name, a question, a definition, an
 // organizer name and 8 to 12 signal words (the spec's lists, exactly); every passage has the shape
 // { id, structure, grade, title, text, signals, why }, a unique 'p<n>' id, a known structure, a
-// grade of 6, 7 or 8, 60 to 120 words, signals that are all on its structure's poster and all occur
+// grade of 6, 7 or 8 or a band of _shared/grade-bands.js (9 = grades 9–10, 11 = grades 11–12), a
+// length by band (60 to 120 words for 6–8, 120 to 180 for 9–10, 150 to 220 for 11–12), signals that are all on its structure's poster and all occur
 // in the text as whole words (any case), a `why` that names every signal, and NO signal word of any
 // other structure's poster (one structure per passage); signalRanges() finds whole words only,
 // takes the longest phrase first and never overlaps; exactly two passages per structure per grade
-// (thirty in all, ids p0 to p29; part 1 shipped p0-p9, part 2 appended p10-p29).
+// and per band (fifty in all, ids p0 to p49; part 1 shipped p0-p9, part 2 appended p10-p29, WE09
+// appended p30-p49); worksheet()'s grade is a GradeBands value, '' is grades 6–8 only (a sheet
+// asked for with '' picks exactly the passages it picked before the bands existed), 'all' is all.
 // Prints a Flesch-Kincaid estimate per passage (CedgReadability.analyze) for the record only: it
 // is never a label on the page. Exits 1 on any failure.
 import fs from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 
 const ctx = {}; ctx.globalThis = ctx; ctx.global = ctx; vm.createContext(ctx);
-for (const f of ['../tst-data.js', '../../current-events-discussion-guide-generator/cedg-readability.js']) {
+for (const f of ['../../../_shared/grade-bands.js', '../tst-data.js', '../../current-events-discussion-guide-generator/cedg-readability.js']) {
   vm.runInContext(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), ctx);
 }
 const D = ctx.TstData, R = ctx.CedgReadability;
@@ -54,6 +58,7 @@ eq(marked('the owl’s ears', ['owl']), [], 'an apostrophe keeps a word whole');
 
 // ---- passages ------------------------------------------------------------------
 const P = D.PASSAGES;
+const WORDS = { 6: [60, 120], 7: [60, 120], 8: [60, 120], 9: [120, 180], 11: [150, 220] };
 const keys = D.STRUCTURES.map(s => s.key);
 const ids = new Set();
 const allSignals = Object.fromEntries(D.STRUCTURES.map(s => [s.key, s.signals]));
@@ -62,10 +67,11 @@ for (const p of P) {
   eq(Object.keys(p), ['id', 'structure', 'grade', 'title', 'text', 'signals', 'why'], `${p.id} has the passage shape`);
   ok(/^p\d+$/.test(p.id) && !ids.has(p.id), `${p.id} is a unique p<n> id`); ids.add(p.id);
   ok(keys.includes(p.structure), `${p.id}'s structure is one of the five`);
-  ok([6, 7, 8].includes(p.grade), `${p.id}'s grade is 6, 7 or 8`);
+  ok([6, 7, 8, 9, 11].includes(p.grade), `${p.id}'s grade is 6, 7 or 8, or the band 9 or 11`);
   ok(typeof p.title === 'string' && p.title.length > 2, `${p.id} has a title`);
   const n = D.wordCount(p.text);
-  ok(n >= 60 && n <= 120, `${p.id} is 60 to 120 words (${n})`);
+  const [lo, hi] = WORDS[p.grade] || [0, -1];
+  ok(n >= lo && n <= hi, `${p.id} (grade ${p.grade}) is ${lo} to ${hi} words (${n})`);
   ok(Array.isArray(p.signals) && p.signals.length >= 3, `${p.id} has at least three signals`);
   const poster = allSignals[p.structure] || [];
   for (const s of p.signals) {
@@ -112,23 +118,46 @@ for (const p of P) {
   ok(okGrade, 'a grade picks only that grade');
   const cc7 = W({ structures: ['compare-contrast'], grade: '7', count: 5, seed: 1 });
   eq(cc7.map(p => [p.structure, p.grade]), [['compare-contrast', 7], ['compare-contrast', 7]], 'one structure and one grade: the two there are, and no more');
-  const every = ids({ count: 99, seed: 2 });
-  eq([...every].sort(), P.map(p => p.id).sort(), 'a count past the pool gives every passage once');
+  const every = ids({ count: 99, seed: 2, grade: 'all' });
+  eq([...every].sort(), P.map(p => p.id).sort(), "a count past the pool, all grades: every passage once");
+  const mid = ids({ count: 99, seed: 2 });
+  eq([...mid].sort(), P.filter(p => p.grade <= 8).map(p => p.id).sort(), "no grade (''): every grade 6–8 passage and no 9–12 one");
+  eq(ids({ count: 99, seed: 2, grade: '' }), mid, "grade '' is the same as no grade");
+  // a sheet asked for with '' picks what it picked before the bands existed (the thirty were the whole pool then)
+  {
+    const old = D.PASSAGES.splice(30);
+    const before = [0, 1, 5, 17].map(seed => ids({ count: 5, seed }).join() + '|' + ids({ structures: ['sequence'], count: 3, seed }).join());
+    D.PASSAGES.push(...old);
+    eq([0, 1, 5, 17].map(seed => ids({ count: 5, seed }).join() + '|' + ids({ structures: ['sequence'], count: 3, seed }).join()), before,
+      "a grade 6–8 sheet is unchanged by the 9–12 passages, seed for seed");
+  }
+  let bandOk = true;
+  for (let seed = 0; seed < 30; seed++) {
+    const b9 = W({ count: 10, seed, grade: '9' }), b11 = W({ count: 10, seed, grade: 11 });
+    if (b9.length !== 10 || b9.some(p => p.grade !== 9) || b11.length !== 10 || b11.some(p => p.grade !== 11)) bandOk = false;
+    for (const k of keys) if (b9.filter(p => p.structure === k).length !== 2) bandOk = false;
+  }
+  ok(bandOk, 'grades 9–10 and grades 11–12 pick only their band, two of each structure in ten');
   eq(ids({ count: 0, seed: 1 }), [], 'a count of 0 gives none');
   eq(ids({ structures: ['sequence', 'cause-effect'], count: 4, seed: 9 }).map(id => P.find(p => p.id === id).structure).sort(),
     ['cause-effect', 'cause-effect', 'sequence', 'sequence'], 'two structures, four passages: two of each');
 }
 
-// ---- counts: two per structure per grade, thirty in all (E17 part 2) ----
+// ---- counts: two per structure per grade and per band, fifty in all (E17 part 2, WE09) ----
 for (const k of keys) {
   const mine = P.filter(p => p.structure === k);
-  for (const g of [6, 7, 8]) {
+  for (const g of [6, 7, 8, 9, 11]) {
     const c = mine.filter(p => p.grade === g).length;
-    ok(c === 2, `${k}, grade ${g}: exactly two passages (${c})`);
+    ok(c === 2, `${k}, ${ctx.GradeBands.label(g)}: exactly two passages (${c})`);
   }
 }
-eq(P.length, 30, 'thirty passages');
-eq(P.map(p => p.id), Array.from({ length: 30 }, (_, i) => 'p' + i), 'ids p0 to p29 in order (append only)');
+for (const g of [9, 11]) eq(P.filter(p => p.grade === g).length, 10, `${ctx.GradeBands.label(g)}: ten passages`);
+eq(P.length, 50, 'fifty passages');
+eq(P.map(p => p.id), Array.from({ length: 50 }, (_, i) => 'p' + i), 'ids p0 to p49 in order (append only)');
+// the thirty grade 6–8 passages as they shipped before WE09, every field (append only: none changed)
+eq(crypto.createHash('sha256').update(JSON.stringify(P.slice(0, 30))).digest('hex'),
+  '5421844fa5c8cb4d5ff7d053e532d001f1aefe992a751d0fefd6ccd85ecc9af1', 'the first thirty passages are unchanged, byte for byte');
+ok(P.slice(30).every(p => p.grade === 9 || p.grade === 11), 'every appended passage is in a high-school band');
 
 console.log(`\ntst-data: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v914';
+const CACHE_VERSION = 'v915';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -184,6 +184,7 @@ const SHELL_URLS = [
   "_shared/backup-crypto.js",
   "_shared/chart-svg.js",
   "_shared/levels.js",
+  "_shared/grade-bands.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
@@ -697,6 +698,7 @@ const PRECACHE_URLS = [
   "_shared/backup-crypto.js",
   "_shared/chart-svg.js",
   "_shared/levels.js",
+  "_shared/grade-bands.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
   "_shared/math-notation.js",

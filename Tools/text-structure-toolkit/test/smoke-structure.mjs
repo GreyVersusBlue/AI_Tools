@@ -19,6 +19,11 @@
 // exactly the signalRanges() of each and names the structure and the why, for every one of the thirty
 // (each structure in turn); the grade narrows it; Preview opens the dialog and does not print; on paper
 // every text of every item is inside its item and no item or part overlaps another, at three sizes.
+// WE09 (AI-381): the Grade menus are GradeBands.menu(): Grades 6–8 (value '', the default, which
+// shows exactly the thirty grade 6–8 passages and no other), 6, 7, 8, Grades 9–10 (9), Grades 11–12
+// (11) and All grades 6–12; picking a band walks and reveals each of its passages, labelled with
+// the band; every passage of every band fits the stage at 1280x720 and 1920x1080 and stays in its
+// boxes at three sizes; the worksheet prints each band's passages with a correct key.
 // Nothing was printed on paper.
 //
 // Port 9070. Exits 1 on any failure.
@@ -37,8 +42,11 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got $
 const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/text-structure-toolkit/tst-data.js'), 'utf8'), ctx);
-const D = ctx.TstData;
+for (const f of ['_shared/grade-bands.js', 'Tools/text-structure-toolkit/tst-data.js']) vm.runInContext(fs.readFileSync(path.join(SITE, f), 'utf8'), ctx);
+const D = ctx.TstData, GB = ctx.GradeBands;
+const MID = D.PASSAGES.filter(p => p.grade >= 6 && p.grade <= 8);   // what Grades 6–8 ('') shows
+const inBand = g => D.PASSAGES.filter(p => GB.matches(p.grade, g));
+const GRADE_CHOICES = ['', '9', '11'];   // every passage is under exactly one of these
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -65,8 +73,11 @@ try {
   {
     const page = await open();
     eq(await stored(page), [], 'a visit stores nothing');
-    for (let i = 0; i < D.PASSAGES.length; i++) {
-      const p = D.PASSAGES[i];
+    eq(await page.$eval('#gradeSelect', n => n.value), '', 'the Grade menu opens on Grades 6–8');
+    ok((await page.$eval('.tst-count', n => n.textContent)).startsWith('Passage 1 of ' + MID.length + ' · Grade '), `Grades 6–8 is the thirty grade 6–8 passages (${MID.length})`);
+    eq(MID.length, 30, '(there are thirty of them)');
+    for (let i = 0; i < MID.length; i++) {
+      const p = MID[i];
       eq(await shownId(page), p.id, `passage ${i + 1} is ${p.id}, in data order`);
       eq(await page.$eval('#view .tst-text', n => n.textContent), p.text, `${p.id}'s text is shown as written`);
       eq(await marks(page), [], `${p.id}: nothing is marked before Reveal`);
@@ -81,7 +92,7 @@ try {
       eq(await page.getAttribute('#revealBtn', 'aria-pressed'), 'true', `${p.id}: Reveal is pressed`);
       await page.click('#nextBtn');
     }
-    eq(await shownId(page), D.PASSAGES[0].id, 'Next wraps to the first passage');
+    eq(await shownId(page), MID[0].id, 'Next wraps to the first passage: no 9–12 passage under Grades 6–8');
     eq(await marks(page), [], 'Next hides the answer');
     // keys
     await page.keyboard.press('ArrowRight');
@@ -92,7 +103,7 @@ try {
     eq(await shownId(page), D.PASSAGES[0].id, 'the left arrow is Previous');
     // filters
     await page.selectOption('#structSelect', 'sequence');
-    const seq = D.PASSAGES.filter(p => p.structure === 'sequence');
+    const seq = MID.filter(p => p.structure === 'sequence');   // under Grades 6–8, the default
     ok((await page.$eval('.tst-count', n => n.textContent)).includes('of ' + seq.length), 'the structure filter narrows the list');
     for (const p of seq) { ok(seq.some(x => x.id === p.id), 'only sequence passages'); }
     eq(await shownId(page), seq[0].id, 'the filtered list starts at its first');
@@ -100,12 +111,40 @@ try {
     eq(await shownId(page), seq.find(p => p.grade === 8).id, 'the grade filter narrows it again');
     ok((await page.$eval('.tst-count', n => n.textContent)).includes('of 2'), 'sequence, grade 8: its two passages');
     ok(!(await page.$eval('#nextBtn', b => b.disabled)), 'two passages: Next is on');
-    eq(await page.$$eval('#gradeSelect option', os => os.map(o => o.value)), ['', ...[...new Set(D.PASSAGES.map(p => p.grade))].sort().map(String)],
-      'the grade menu lists the grades the passages have');
+    eq(await page.$$eval('#gradeSelect option', os => os.map(o => [o.value, o.textContent])), GB.options(D.PASSAGES.map(p => p.grade)).map(o => [o.value, o.label]),
+      'the grade menu is GradeBands.menu() of the grades the passages have');
+    eq(await page.$$eval('#gradeSelect option', os => os.map(o => o.textContent)), ['Grades 6–8', 'Grade 6', 'Grade 7', 'Grade 8', 'Grades 9–10', 'Grades 11–12', 'All grades 6–12'], 'its words');
+    eq(await page.$$eval('#sheetGrade option', os => os.map(o => o.value)), ['', '6', '7', '8', '9', '11', 'all'], 'the worksheet Grade menu is the same');
     await page.selectOption('#gradeSelect', '');
     await page.selectOption('#structSelect', '');
     await page.click('#shuffleBtn');
-    ok((await page.$eval('.tst-count', n => n.textContent)).startsWith('Passage 1 of ' + D.PASSAGES.length), 'Shuffle keeps every passage');
+    ok((await page.$eval('.tst-count', n => n.textContent)).startsWith('Passage 1 of ' + MID.length), 'Shuffle keeps every grade 6–8 passage');
+    // the two high-school bands: each passage in data order, revealed, labelled with its band
+    for (const g of ['9', '11']) {
+      await page.selectOption('#gradeSelect', g);
+      const band = inBand(g);
+      eq(band.length, 10, `${GB.label(g)}: ten passages`);
+      for (let i = 0; i < band.length; i++) {
+        const p = band[i];
+        eq(await shownId(page), p.id, `${GB.label(g)}: passage ${i + 1} is ${p.id}`);
+        eq(await page.$eval('.tst-count', n => n.textContent), `Passage ${i + 1} of 10 · ${GB.label(g)}`, `${p.id}: the count names the band`);
+        eq(await page.$eval('#view .tst-text', n => n.textContent), p.text, `${p.id}'s text is shown as written`);
+        eq(await marks(page), [], `${p.id}: nothing is marked before Reveal`);
+        await page.click('#revealBtn');
+        eq(await marks(page), want(p), `${p.id}: Reveal marks exactly its signals`);
+        eq(await page.$eval('#view .tst-answer strong', n => n.textContent), D.structure(p.structure).name, `${p.id}: the answer names its structure`);
+        eq(await page.$eval('#view .tst-why', n => n.textContent), p.why, `${p.id}: the why is shown`);
+        await page.click('#nextBtn');
+      }
+      eq(await shownId(page), band[0].id, `${GB.label(g)}: Next wraps inside the band`);
+    }
+    await page.selectOption('#gradeSelect', 'all');
+    ok((await page.$eval('.tst-count', n => n.textContent)).startsWith('Passage 1 of ' + D.PASSAGES.length), 'All grades 6–12: every passage');
+    await page.selectOption('#structSelect', 'problem-solution');
+    await page.selectOption('#gradeSelect', '11');
+    eq(await page.$eval('.tst-count', n => n.textContent), 'Passage 1 of 2 · Grades 11–12', 'one structure in one band: its two passages');
+    await page.selectOption('#structSelect', '');
+    await page.selectOption('#gradeSelect', '');
 
     // ---- posters ----
     await clickView(page, 'poster');
@@ -210,11 +249,13 @@ try {
     });
     for (const [w, h] of [[1280, 720], [1920, 1080]]) {
       page_ = await open({ width: w, height: h });
+      const here = `fullscreen ${w}x${h}`;
+      for (const g of GRADE_CHOICES) {
+      if (g) { await page_.keyboard.press('f'); await settle(page_, 200); await page_.selectOption('#gradeSelect', g); }
       await page_.keyboard.press('f');
       await settle(page_, 200);
-      const here = `fullscreen ${w}x${h}`;
-      for (let i = 0; i < D.PASSAGES.length; i++) {
-        const id = D.PASSAGES[i].id;
+      for (const { id } of inBand(g)) {
+        ok(await page_.$eval('.tst-ask', n => !n.hidden), `${here}: ${id}: the question shows before Reveal`);
         let f = await fitStage();
         ok(f[0] <= f[1] + 1 && f[2] <= f[3] + 1, `${here}: ${id} fits the screen before Reveal (${f})`);
         await page_.click('#revealBtn');
@@ -222,6 +263,7 @@ try {
         ok(f[0] <= f[1] + 1 && f[2] <= f[3] + 1, `${here}: ${id} fits the screen with the answer showing (${f})`);
         eq(await spill(), [], `${here}: ${id}: no text runs out of its box`);
         await page_.click('#nextBtn');
+      }
       }
       for (const v of ['poster', 'organizer']) {
         await clickView(page_, v);
@@ -236,11 +278,17 @@ try {
     }
     for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
       page_ = await open({ width: w, height: h });
-      for (const v of ['reveal', 'poster', 'organizer']) {
+      for (const g of GRADE_CHOICES) {
+        await page_.selectOption('#gradeSelect', g);
+        for (let i = 0; i < inBand(g).length; i++) {
+          await page_.click('#revealBtn');
+          eq(await spill(), [], `${w}x${h} in the page: ${GB.label(g)} passage ${i + 1}: no text runs out of its box`);
+          await page_.click('#nextBtn');
+        }
+      }
+      for (const v of ['poster', 'organizer']) {
         await clickView(page_, v);
-        const count = v === 'reveal' ? D.PASSAGES.length : D.STRUCTURES.length;
-        for (let i = 0; i < count; i++) {
-          if (v === 'reveal') await page_.click('#revealBtn');
+        for (let i = 0; i < D.STRUCTURES.length; i++) {
           eq(await spill(), [], `${w}x${h} in the page: ${v} ${i + 1}: no text runs out of its box`);
           await page_.click('#nextBtn');
         }
@@ -328,18 +376,27 @@ try {
     const n5 = await pdf();
     ok(n5 >= 2 && n5 <= 6, `five passages and the key are two to six PDF pages (${n5})`);
     ok((await page.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join(' '))).includes('size: letter portrait'), 'Letter portrait is the page setPage() wrote');
-    // the key matches the worksheet for every passage: each structure in turn, all six of its passages
+    // the key matches the worksheet for every passage: each structure in turn, in each grade choice
+    // (Grades 6–8: its six; each high-school band: its two)
     const seen = new Set();
     await page.selectOption('#sheetCount', '10');
-    for (const s of D.STRUCTURES) {
-      await page.selectOption('#printWhich', s.key);
-      const listed = await ids('#sheetList li');
-      eq(listed.length, 6, `${s.key}: all six of its passages (asked for ten)`);
-      ok((await page.$eval('#sheetNote', n => n.textContent)).includes('(all that match)'), `${s.key}: the note says these are all that match`);
-      await page.click('#printSheetBtn');
-      (await checkSheet(s.key + ' only')).forEach(id => seen.add(id));
+    let prints = 1;
+    for (const g of GRADE_CHOICES) {
+      await page.selectOption('#sheetGrade', g);
+      for (const s of D.STRUCTURES) {
+        await page.selectOption('#printWhich', s.key);
+        const listed = await ids('#sheetList li');
+        const n = g ? 2 : 6;
+        eq(listed.length, n, `${GB.label(g)}, ${s.key}: all ${n} of its passages (asked for ten)`);
+        ok(listed.every(id => GB.matches(D.PASSAGES.find(p => p.id === id).grade, g)), `${GB.label(g)}, ${s.key}: only that grade choice`);
+        ok((await page.$eval('#sheetNote', n => n.textContent)).includes('(all that match)'), `${GB.label(g)}, ${s.key}: the note says these are all that match`);
+        if (g) eq(await page.$$eval('#sheetList li', ns => ns.map(n => n.firstChild.textContent)), listed.map(id => D.PASSAGES.find(p => p.id === id)).map(p => `${p.title} (${GB.label(g)}) `), `${GB.label(g)}, ${s.key}: the list names the band`);
+        await page.click('#printSheetBtn'); prints++;
+        (await checkSheet(`${GB.label(g)}, ${s.key} only`)).forEach(id => seen.add(id));
+      }
     }
     eq(seen.size, D.PASSAGES.length, 'every passage has been on a worksheet and its key');
+    await page.selectOption('#sheetGrade', '');
     await page.selectOption('#printWhich', 'cause-effect');
     await page.selectOption('#sheetGrade', '7');
     eq(await ids('#sheetList li'), pick(['cause-effect'], '7', 10, 2), 'the grade narrows the worksheet');
@@ -347,7 +404,7 @@ try {
     await page.click('#previewSheetBtn');
     await page.waitForSelector('dialog[open]');
     ok(true, 'Preview worksheet opens the kit’s dialog');
-    eq(await page.evaluate(() => window.__printCalls), 6, 'Preview did not print');
+    eq(await page.evaluate(() => window.__printCalls), prints, 'Preview did not print');
     await page.keyboard.press('Escape');
     eq(await stored(page), [], 'the worksheet stored nothing');
     await page.close();
@@ -358,7 +415,10 @@ try {
   for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
     const page = await open({ width: w, height: h });
     await page.selectOption('#sheetCount', '10');
+    for (const g of GRADE_CHOICES) {
+    await page.selectOption('#sheetGrade', g);
     for (const s of D.STRUCTURES) {
+      const tag = `${GB.label(g)}, ${s.key}`;
       await page.selectOption('#printWhich', s.key);
       await page.click('#printSheetBtn');
       await page.emulateMedia({ media: 'print' });
@@ -395,11 +455,12 @@ try {
         }
         return out.slice(0, 5);
       });
-      eq(bad, [], `${w}x${h}, ${s.key} worksheet and key on paper: every text inside its item, nothing overlapping`);
+      eq(bad, [], `${w}x${h}, ${tag} worksheet and key on paper: every text inside its item, nothing overlapping`);
       await page.emulateMedia({ media: null });
-      eq(await page.$$eval('#printArea *', ns => ns.filter(n => ['hidden', 'clip'].includes(getComputedStyle(n).overflowY)).length), 0, `${w}x${h}, ${s.key}: nothing on the worksheet clips`);
+      eq(await page.$$eval('#printArea *', ns => ns.filter(n => ['hidden', 'clip'].includes(getComputedStyle(n).overflowY)).length), 0, `${w}x${h}, ${tag}: nothing on the worksheet clips`);
       // the list on screen, too
-      eq(await page.$$eval('#sheetList li', ns => ns.filter(li => { const b = li.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(li); return [...r.getClientRects()].some(q => q.right > b.right + 0.6 || q.left < b.left - 30); }).length), 0, `${w}x${h}, ${s.key}: the list on screen stays in its box`);
+      eq(await page.$$eval('#sheetList li', ns => ns.filter(li => { const b = li.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(li); return [...r.getClientRects()].some(q => q.right > b.right + 0.6 || q.left < b.left - 30); }).length), 0, `${w}x${h}, ${tag}: the list on screen stays in its box`);
+    }
     }
     await page.close();
   }
@@ -417,6 +478,11 @@ try {
     await page.close();
     const narrow = await open({ width: 360, height: 740 });
     ok(await narrow.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll at 360px');
+    for (const g of ['9', '11', 'all']) {
+      await narrow.selectOption('#gradeSelect', g); await narrow.selectOption('#sheetGrade', g);
+      await narrow.click('#revealBtn');
+      ok(await narrow.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `no sideways scroll at 360px, ${GB.label(g)}, revealed`);
+    }
     await narrow.close();
   }
 
