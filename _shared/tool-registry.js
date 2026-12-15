@@ -2394,9 +2394,10 @@
       title: 'Atom Builder',
       file: 'Tools/143-atom-builder.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The protons, neutrons and electrons are in memory
-         only; part 1 has no share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The protons, neutrons and electrons, whether
+         the shells show and the highlighted family travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'forces-and-motion',
