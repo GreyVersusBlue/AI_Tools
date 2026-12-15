@@ -12,8 +12,9 @@ to add a to-do to this file, it belongs there instead.
 ## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v920)
 
 **What shipped.** Three packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, which finishes WE10: 040's
-Starter word lists card now offers fourteen, and once a teacher adds them they reach 109, 113 and 135 through
-`word-list.js` like the rest. **Academic words, 9–10** (`tier2-9-10`, 40: 16 verbs, 11 nouns, 10 adjectives, 3
+Starter word lists card now offers fourteen, and once a teacher adds them they reach 135 through `word-list.js` like
+the rest (the spec also named 109 and 113, but neither reads `gvb-word-lists`: 113 never names it, and 109 only cites
+040's text parser in a comment; the Operator's AI-383 verifier found this). **Academic words, 9–10** (`tier2-9-10`, 40: 16 verbs, 11 nouns, 10 adjectives, 3
 adverbs, tags `tier2`, `grade:9-10`), **Academic words, 11–12** (`tier2-11-12`, 40 in the same proportions, the
 harder words: corroborate, paradigm, empirical, ostensibly; `grade:11-12`) and **Word roots, high school**
 (`roots-hs`, 25: 12 Greek, 13 Latin, tags `greek|latin`, `grade:9-12`, the same `ROOT_NOTE` as the other roots packs).
@@ -49,7 +50,7 @@ cards.
 ## AI-383 (selector line code): 040's Literary terms and Commonly confused words starter packs (wishlist 2026-12-13 WE10 part 1, v919)
 
 **What shipped.** Two packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, offered by 040's Starter word
-lists card like the nine before them and reaching 109, 113 and 135 through `word-list.js` once a teacher adds them:
+lists card like the nine before them and reaching 135 through `word-list.js` once a teacher adds them:
 **Literary terms** (`literary-terms`, 60 terms, grade `6–12`, tag `literary`: plot structure, character, the three
 kinds of irony, symbolism, motif, allusion, figurative language, tone, mood, diction, poetic form and drama terms) and
 **Commonly confused words** (`confusables`, 40 cards: 37 pairs and 3 trios, grade `6–12`, tag `confusable`). The page
