@@ -12140,8 +12140,8 @@ work, and don't promote one without Devon saying so.
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
   `vfg-starters.js` (all of E03 is in since v751, AI-214; the pack is still not built).
 - **Starter packs, wishlist 2026-12-13 WE10: done (part 1 v919, AI-383; part 2 v920, AI-385).** Fourteen packs:
-  "Literary terms" and "Commonly confused words" (part 1), then "Academic words, grades 9–10" and "…, grades 11–12" (40
-  each, tags `tier2`, `grade:9-10` / `grade:11-12`) and "High-school Greek and Latin roots" (25, `grade:9-12`,
+  "Literary terms" and "Commonly confused words" (part 1), then "Academic words, 9–10" and "Academic words, 11–12" (40
+  each, tags `tier2`, `grade:9-10` / `grade:11-12`) and "Word roots, high school" (25, `grade:9-12`,
   `ROOT_NOTE`). The packs of each earlier part are pinned by a SHA-256 in `starters-logic.test.mjs`; a later pack is
   appended with a new id and a pin of the packs before it.
 - ~~**Partially done — 2026-08-13.** **More printable formats from the same

@@ -637,11 +637,11 @@
     { id: 'confusables', name: 'Commonly confused words', grade: '6–12', words: confusables,
       description: '40 pairs and trios that are easy to mix up (affect / effect, their / there / they\'re), one card each, with a sentence using one.',
       note: 'A pair card holds two or three words, not one, so Fill in the blank leaves it out.' },
-    { id: 'tier2-9-10', name: 'Academic words, grades 9–10', grade: '9–10', words: tier2910,
+    { id: 'tier2-9-10', name: 'Academic words, 9–10', grade: '9–10', words: tier2910,
       description: '40 Tier-2 words used in every class (hypothesis, verify, crucial, consequently), each with a sentence.' },
-    { id: 'tier2-11-12', name: 'Academic words, grades 11–12', grade: '11–12', words: tier21112,
+    { id: 'tier2-11-12', name: 'Academic words, 11–12', grade: '11–12', words: tier21112,
       description: '40 harder Tier-2 words used in every class (corroborate, paradigm, empirical, conversely), each with a sentence.' },
-    { id: 'roots-hs', name: 'High-school Greek and Latin roots', grade: '9–12', words: rootsHs,
+    { id: 'roots-hs', name: 'Word roots, high school', grade: '9–12', words: rootsHs,
       description: '25 Greek and Latin roots in high-school reading (arch, dox, gnos, luc), each with its meaning, its language and a word built on it.',
       note: ROOT_NOTE }
   ];

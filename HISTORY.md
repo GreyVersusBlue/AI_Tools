@@ -13,9 +13,9 @@ to add a to-do to this file, it belongs there instead.
 
 **What shipped.** Three packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, which finishes WE10: 040's
 Starter word lists card now offers fourteen, and once a teacher adds them they reach 109, 113 and 135 through
-`word-list.js` like the rest. **Academic words, grades 9–10** (`tier2-9-10`, 40: 16 verbs, 11 nouns, 10 adjectives, 3
-adverbs, tags `tier2`, `grade:9-10`), **Academic words, grades 11–12** (`tier2-11-12`, 40 in the same proportions, the
-harder words: corroborate, paradigm, empirical, ostensibly; `grade:11-12`) and **High-school Greek and Latin roots**
+`word-list.js` like the rest. **Academic words, 9–10** (`tier2-9-10`, 40: 16 verbs, 11 nouns, 10 adjectives, 3
+adverbs, tags `tier2`, `grade:9-10`), **Academic words, 11–12** (`tier2-11-12`, 40 in the same proportions, the
+harder words: corroborate, paradigm, empirical, ostensibly; `grade:11-12`) and **Word roots, high school**
 (`roots-hs`, 25: 12 Greek, 13 Latin, tags `greek|latin`, `grade:9-12`, the same `ROOT_NOTE` as the other roots packs).
 The page needed no change: its description line already says "Grades 9–10." for a grade that is not a single number.
 
@@ -25,9 +25,11 @@ tree reads a `grade:` tag (grepped), so no consumer changes. (2) **No high-schoo
 including a literary term, an affix or a word on a confusable card; the 6–7 packs' `effect` and `infer` already sit on
 confusable cards and are left as they shipped (the suite says so). (3) **No high-school root is a whole word in its
 sentence**, so all 25 are listed as left out of Fill in the blank, as every root but `graph` is; `bell` and `pan` are
-roots spelled like English words, and their sentences use rebellion and panorama. (4) The pack name is
-"High-school Greek and Latin roots", the spec's wording with "and" for "&", rather than "Word roots, high school".
-(5) The eleven packs of parts 1 to 3 are now pinned by a second SHA-256 (v919's), beside the nine of parts 1 and 2.
+roots spelled like English words, and their sentences use rebellion and panorama. (4) **The names are short because the select is narrow.** I first used the spec's wording ("Academic words, grades
+9–10", "High-school Greek and Latin roots"); under DejaVu, the font CI renders with, the chosen option measured 321 to 355
+px in a 302 px select (`smoke-starters.mjs`'s measured check, nine failures), while the default fonts fit. The page was
+outside this row, so the names follow the existing packs' pattern instead: "Academic words, 9–10", "Academic words,
+11–12", "Word roots, high school"; the description line still says "Grades 9–10." and so on. (5) The eleven packs of parts 1 to 3 are now pinned by a second SHA-256 (v919's), beside the nine of parts 1 and 2.
 
 **Content check.** A second model (Sonnet) read all 105 cards against the rules, the band and the etymology of every
 root's example word (monarchy, orthodox, diagnosis, jury, concede, translucent, novice and the rest): 0 must-fix. I

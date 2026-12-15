@@ -184,9 +184,9 @@ ok(litStored && litStored.words.some((w) => w.term === 'foreshadowing' && w.tags
 const confStored = JSON.parse(await wordLists(page)).data.lists.find((l) => l.name === 'Commonly confused words');
 ok(confStored && confStored.words.some((w) => w.term === 'affect / effect' && w.partOfSpeech === ''), 'and a confusable card, with no part of speech');
 const hsStored = JSON.parse(await wordLists(page)).data.lists;
-ok(hsStored.find((l) => l.name === 'Academic words, grades 9–10')?.words.some((w) => w.term === 'hypothesis' && w.tags.join() === 'tier2,grade:9-10'), 'a grade 9–10 academic word reached gvb-word-lists, tagged tier2 and grade:9-10');
-ok(hsStored.find((l) => l.name === 'Academic words, grades 11–12')?.words.some((w) => w.term === 'corroborate' && w.tags.join() === 'tier2,grade:11-12'), 'and a grade 11–12 one, tagged grade:11-12');
-ok(hsStored.find((l) => l.name === 'High-school Greek and Latin roots')?.words.some((w) => w.term === 'dox' && w.tags.join() === 'greek,grade:9-12'), 'and a high-school root, tagged greek and grade:9-12');
+ok(hsStored.find((l) => l.name === 'Academic words, 9–10')?.words.some((w) => w.term === 'hypothesis' && w.tags.join() === 'tier2,grade:9-10'), 'a grade 9–10 academic word reached gvb-word-lists, tagged tier2 and grade:9-10');
+ok(hsStored.find((l) => l.name === 'Academic words, 11–12')?.words.some((w) => w.term === 'corroborate' && w.tags.join() === 'tier2,grade:11-12'), 'and a grade 11–12 one, tagged grade:11-12');
+ok(hsStored.find((l) => l.name === 'Word roots, high school')?.words.some((w) => w.term === 'dox' && w.tags.join() === 'greek,grade:9-12'), 'and a high-school root, tagged greek and grade:9-12');
 ok(await page.evaluate((names) => names.every((n) => VocabStore.listSets().includes(n)), PACKS.map((p) => p.name)), "each is a saved list of this page's too");
 
 // a second preview and Add of the same pack
@@ -248,7 +248,7 @@ ok(/their \/ there \/ they're/.test(await page.textContent('#printArea')), 'a tr
 await mode(page, 'cloze');
 ok(/Left out: affect \/ effect \(example does not contain the word\);.*every day \(example does not contain the word\)\./.test(await page.evaluate(() => document.body.innerText)), 'Fill in the blank on the confusable list names its cards as left out');
 // part 4: the high-school Tier-2 lists are whole in every mode; the high-school roots make cards and are left out of Fill in the blank
-for (const [name, first] of [['Academic words, grades 9–10', 'assert'], ['Academic words, grades 11–12', 'corroborate']]) {
+for (const [name, first] of [['Academic words, 9–10', 'assert'], ['Academic words, 11–12', 'corroborate']]) {
   await openList(page, name);
   await mode(page, 'flashcards');
   ok(await printCount('.flash-card .term') >= 40, `${name}: flashcards`);
@@ -259,7 +259,7 @@ for (const [name, first] of [['Academic words, grades 9–10', 'assert'], ['Acad
   const t = await page.evaluate(() => { window.print = () => {}; document.getElementById('printBtn').click(); return document.body.innerText; });
   ok(/40 sentence\(s\) and an answer key\./.test(t) && !/Left out:/.test(t), `${name}: Fill in the blank uses all 40 of its words`);
 }
-await openList(page, 'High-school Greek and Latin roots');
+await openList(page, 'Word roots, high school');
 await mode(page, 'flashcards');
 ok(await printCount('.flash-card .term') >= 25, 'the high-school roots make flashcards');
 ok(/\(from Latin\)/.test(await page.textContent('#printArea')), 'whose definitions name the language');
