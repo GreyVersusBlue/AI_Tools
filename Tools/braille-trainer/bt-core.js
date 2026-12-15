@@ -146,11 +146,13 @@
     [['ea', '1'], ['bb', '2'], ['cc', '3'], ['ff', '6'], ['gg', '7']].map(([g, c]) => W(g, c, 'lower', 'Middle of a word only.'))
       .concat([W('en', '5', 'lower', 'Anywhere in a word.'), W('in', '9', 'lower', 'Anywhere in a word, and alone it is the word "in".')]));
   unit({ id: 'u15', stage: 'contractions', title: 'Lower words: be, were, his, was', batch: 4,
-    intro: 'Lower cells that stand for whole words when they stand alone with nothing touching them. be, con and dis also start words: "become", "consider", "discover".' },
+    intro: 'Lower cells that stand for whole words when they stand alone with nothing touching them. be also starts words ("become"). con and dis are lower groupsigns, not wordsigns: they are used only at the start of a word ("consider", "discover").' },
     [W('be', '2', 'lowerword', 'Alone, or as the first syllable of a word.'), W('were', '7', 'lowerword', 'Alone, with no punctuation touching it.'),
      W('his', '8', 'lowerword', 'Alone, with no punctuation touching it.'), W('was', '0', 'lowerword', 'Alone, with no punctuation touching it.'),
      W('enough', '5', 'lowerword', 'Alone, with no punctuation touching it.'),
-     W('con', '3', 'lowerword', 'First syllable of a word only.'), W('dis', '4', 'lowerword', 'First syllable of a word only.')]);
+     // con and dis are lower groupsigns (word-start only), not wordsigns; their ids keep the old lw- prefix so saved progress still matches.
+     Object.assign(W('con', '3', 'lower', 'First syllable of a word only.'), { id: 'lw-con' }),
+     Object.assign(W('dis', '4', 'lower', 'First syllable of a word only.'), { id: 'lw-dis' })]);
 
   const D5 = [['day', 'D'], ['ever', 'E'], ['father', 'F'], ['here', 'H'], ['know', 'K'], ['lord', 'L'], ['mother', 'M'], ['name', 'N'], ['one', 'O'], ['part', 'P'], ['question', 'Q'],
     ['right', 'R'], ['some', 'S'], ['time', 'T'], ['under', 'U'], ['work', 'W'], ['young', 'Y'], ['there', '!'], ['character', '*'], ['through', '?'], ['where', ':'], ['ought', '\\']];
@@ -197,7 +199,7 @@
   for (const id in ITEMS) {
     const it = ITEMS[id];
     if (['wordsign', 'strong', 'swordsign', 'initial', 'shortform'].includes(it.kind)) WHOLE[it.label] = { id, cells: it.cells };
-    if (it.kind === 'lowerword' && it.label !== 'con' && it.label !== 'dis') WHOLE[it.label] = { id, cells: it.cells, lower: true };
+    if (it.kind === 'lowerword') WHOLE[it.label] = { id, cells: it.cells, lower: true };
   }
   WHOLE['in'] = { id: 'lg-in', cells: '9', lower: true };
   // Letter groups inside words, with where in the word they may sit.
@@ -206,9 +208,9 @@
     const it = ITEMS[id];
     let pos = null;
     if (it.kind === 'strong' || it.kind === 'groupsign') pos = it.label === 'ing' ? 'notFirst' : 'any';
-    else if (it.kind === 'lower') pos = (it.label === 'en' || it.label === 'in') ? 'any' : 'middle';
+    else if (it.kind === 'lower') pos = (it.label === 'en' || it.label === 'in') ? 'any' : (it.label === 'con' || it.label === 'dis') ? 'first' : 'middle';
     else if (it.kind === 'final') pos = 'notFirst';
-    else if (it.kind === 'lowerword' && ['be', 'con', 'dis'].includes(it.label)) pos = 'first';
+    else if (it.kind === 'lowerword' && it.label === 'be') pos = 'first';
     if (pos) GROUPS.push({ id, p: it.label, cells: it.cells, pos });
   }
   GROUPS.sort((a, b) => b.p.length - a.p.length);
@@ -315,9 +317,12 @@
         const pieces = part.split(/['’]/);
         const lower = pieces[0].toLowerCase();
         let body;
+        // UEB 10.1.2 and 10.2.2: an alphabetic or strong wordsign keeps its sign before 's 'd 'll 're 've 't ("it's" is x's, "you're" is y're, "can't" is c't). Lower wordsigns (be, were, his, was) do not.
+        const wsApos = pieces.length === 2 && /^(s|d|ll|re|ve|t)$/i.test(pieces[1]) && WHOLE[lower] && ['wordsign', 'swordsign'].includes(ITEMS[WHOLE[lower].id].kind) && has(WHOLE[lower].id);
         if (/^[a-z]+$/.test(lower)) {
           const alone = pieces.length === 1 ? (parts.length > 1 ? 'touching' : touching) : false;
           if (caps === null) body = pieces[0].split('').map((c) => (c === c.toUpperCase() ? ',' : '') + c.toUpperCase()).join('');
+          else if (wsApos) { used.add(WHOLE[lower].id); body = WHOLE[lower].cells; }
           else body = wordCells(lower, has, used, alone, grade2);
         } else {
           body = lower.replace(/[0-9]/g, (d) => '#' + DIGIT[d]).toUpperCase();

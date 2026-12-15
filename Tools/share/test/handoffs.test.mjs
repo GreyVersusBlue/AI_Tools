@@ -214,6 +214,29 @@ console.log('\nhandoffs — map places to a timeline, a source to a worksheet, d
   eq(deck, { name: 'Spanish 1 — food', words: 'la manzana: apple\nel pan: bread' }, 'the vocabulary travels as 040\'s "term: definition" lines, blank lines dropped');
   ok(JSON.stringify(deck).indexOf('comer') === -1, 'and the conjugation verbs do not travel');
 
+  /* 079 -> 039. The poster's verbs with the forms as they stand. */
+  const vp = one('verb-conjugation-poster-generator', 'vocab-conjugation-drill');
+  eq(vp.length, 1, '079 -> 039 is declared once');
+  eq(vp[0].label, 'Send to Vocab & Conjugation Drill', 'with its label');
+  const set = vp[0].transform({
+    title: 'Reflexive Verbs', lang: 'es', tense: 'present', persons: ['yo', 'tú', 'él', 'nos', 'vos', 'ellos'],
+    panels: [
+      { id: 'a', name: 'levantarse (to get up)', verb: 'levantarse', tense: 'Present', forms: ['me levanto', 'te levantas', 'se levanta (edited)', 'nos levantamos', 'os levantáis', 'se levantan'] },
+      { id: 'b', name: '', verb: '', forms: [] },
+      { id: 'c', name: 'old panel, no verb', forms: ['a', 'b'] }
+    ]
+  });
+  eq(set.mode, 'conjugation', 'a conjugation set');
+  eq(set.name, 'Reflexive Verbs', 'named after the poster');
+  eq(set.langPreset, 'spanish', 'the language becomes 039\'s preset');
+  eq(set.conjugations.map(c => c.infinitive), ['levantarse', 'old panel, no verb'], 'a panel with a verb sends it, one with only a name sends the name, an empty panel is dropped');
+  eq(set.conjugations[0].forms[2], 'se levanta (edited)', 'the forms travel as typed, not recomputed');
+  eq(set.conjugations[1].forms, ['a', 'b', '', '', '', ''], 'and a short form list is padded to the persons');
+  eq(vp[0].transform({ lang: 'de', panels: [{ verb: 'spielen', forms: [] }], persons: ['ich'] }).langPreset, 'german', 'German poster -> german preset');
+  eq(vp[0].transform({ panels: [{ name: 'x', forms: [] }], persons: [] }).langPreset, 'spanish', 'no language -> spanish');
+  ok(H.url(vp[0], { panels: [{ verb: 'x', forms: [] }], persons: [] }).url.indexOf('/Tools/039-vocab-conjugation-drill.html?set=') !== -1,
+    '039\'s page and ?set= come off the registry');
+
   /* The decided exception: no entry writes 037's grades. */
   eq(H.all.filter(h => h.to === 'grade-distribution-visualizer').length, 0,
     '003 -> 037 is NOT a link: it carries student names beside their scores, which are not written to be published');
@@ -257,6 +280,17 @@ console.log('\nhandoffs — groups to lab roles, lab groups to a seating chart')
     roster: 'must not travel', pairHistory: {} });
   eq(cg, lg, 'it carries exactly what 002 -> 022 carries');
   ok(H.url(cs[0], cg).url.indexOf('/Tools/087-class-screen.html?groups=') !== -1, '087\'s page and ?groups= come off the registry');
+
+  /* 002 -> 008 (WG12): the same labels and names again; 008 matches them to its students. */
+  const bp = one('group-team-generator', 'behavior-points-tracker');
+  eq(bp.length, 1, '002 -> 008 is declared once');
+  ok(bp[0].sheet !== false, 'and it is a row in 002\'s sheet');
+  eq(bp[0].label, 'Send to Behavior & Points', 'labelled Send to Behavior & Points');
+  const bg = bp[0].transform({ v: 1, title: 'Period 3', groups: [
+    { label: 'Red', members: ['Ada', '  ', 'Bram'] }, { label: 'Blue', members: [] }, { label: 'Green', members: ['Cleo'] }],
+    roster: 'must not travel', pairHistory: {} });
+  eq(bg, lg, 'it carries exactly what 002 -> 022 carries');
+  ok(H.url(bp[0], bg).url.indexOf('/Tools/008-behavior-points-tracker.html?teams=') !== -1, '008\'s page and ?teams= come off the registry');
 
   /* 022 -> 005: a whole section, one pod per group, everyone seated. */
   const seat = one('lab-group-role-randomizer', 'seating-chart');

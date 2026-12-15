@@ -226,7 +226,44 @@
 
   var ROSTERS_KEY = 'np_rosters';
   var RECORDS_KEY = 'crh_students_v1';
-  var PER_PAGE = 40;
+
+  /* ---- how many rows one printed sheet holds (AI-363) ----
+     A page of a section is one sheet of paper, so a long list is cut into pages here, in the data, and 090's page
+     count is the printer's. A budget is in "rows" of one line each, measured on Letter with a 0.6in margin in
+     Chromium's PDF (a sheet holds 27 attendance rows, 28 roster or contact rows, 25 proctor rows, 38 trip lines) and
+     held 3 or more under that for a name that wraps: a row whose text is wider than its column's `limits` entry
+     (characters, deliberately low) counts as more than one. `npm run test:packet-paging` renders each at 40 to 120
+     and holds the page count to the PDF's. */
+  var PAGE_ROWS = { attendance: 24, roster: 26, contacts: 24, proctor: 20, trip: 32 };
+  var WRAP_COST = 0.6;
+  function rowUnits(row, limits) {
+    var lines = 1;
+    for (var c = 0; c < row.length; c++) {
+      var lim = limits && limits[c];
+      if (lim) lines = Math.max(lines, Math.ceil(String(row[c]).length / lim));
+    }
+    return 1 + WRAP_COST * (lines - 1);
+  }
+  /* How many leading rows fit in `room` units: at least one, so a page never comes out empty. */
+  function rowsThatFit(rows, room, limits) {
+    var used = 0, n = 0;
+    while (n < rows.length) {
+      var u = rowUnits(rows[n], limits);
+      if (n > 0 && used + u > room) break;
+      used += u; n++;
+    }
+    return n;
+  }
+  function chunkRows(rows, room, limits) {
+    var out = [], at = 0;
+    while (at < rows.length) {
+      var n = rowsThatFit(rows.slice(at), room, limits);
+      out.push(rows.slice(at, at + n));
+      at += n;
+    }
+    return out;
+  }
+  function pageTitle(base, k, of) { return of > 1 ? base + ' (' + (k + 1) + ' of ' + of + ')' : base; }
 
   function rosterLists(ctx) {
     var raw = ctx.read(ROSTERS_KEY);
@@ -256,12 +293,14 @@
     build: function (ctx) {
       var pages = [];
       rosterLists(ctx).forEach(function (r) {
-        for (var i = 0; i < r.names.length; i += PER_PAGE) {
-          var chunk = r.names.slice(i, i + PER_PAGE);
-          pages.push({ title: r.name + (r.names.length > PER_PAGE ? ' (' + (Math.floor(i / PER_PAGE) + 1) + ')' : ''), blocks: [
-            { type: 'table', head: ['#', 'Student'], rows: chunk.map(function (nm, k) { return [String(i + k + 1), nm]; }) }
+        var chunks = chunkRows(r.names.map(function (nm) { return ['', nm]; }), PAGE_ROWS.roster, [0, 60]), at = 0;
+        chunks.forEach(function (chunk, k) {
+          var from = at;
+          at += chunk.length;
+          pages.push({ title: r.name + (chunks.length > 1 ? ' (' + (k + 1) + ')' : ''), blocks: [
+            { type: 'table', head: ['#', 'Student'], rows: chunk.map(function (row, j) { return [String(from + j + 1), row[1]]; }) }
           ] });
-        }
+        });
       });
       return { pages: pages };
     }
@@ -709,10 +748,11 @@
       return { available: true, status: 'Saved (' + plural(n, 'person', 'people') + ').' };
     },
     build: function (ctx) {
-      var c = contacts(ctx);
-      return { pages: c.length ? [{ title: 'Key contacts', blocks: [
-        { type: 'table', head: ['Name', 'Room', 'Ext', 'Subject'], rows: c.map(function (p) { return [p.name, p.room, p.ext, p.subject]; }) }
-      ] }] : [] };
+      var rows = contacts(ctx).map(function (p) { return [p.name, p.room, p.ext, p.subject]; });
+      var chunks = chunkRows(rows, PAGE_ROWS.contacts, [28, 14, 10, 22]);
+      return { pages: chunks.map(function (chunk, k) {
+        return { title: pageTitle('Key contacts', k, chunks.length), blocks: [{ type: 'table', head: ['Name', 'Room', 'Ext', 'Subject'], rows: chunk }] };
+      }) };
     }
   });
 
@@ -758,17 +798,22 @@
       return { available: true, status: 'Saved (' + plural(rooms.length, 'room', 'rooms') + ' with a proctor).' };
     },
     build: function (ctx) {
-      var rooms = proctorRooms(ctx) || [];
-      return { pages: rooms.map(function (r) {
-        var blocks = [{ type: 'h', level: 3, text: r.room + ' — proctor: ' + r.proctor }, { type: 'p', text: 'Test / date: ______________________' }];
-        if (r.students.length) {
-          blocks.push({ type: 'table', head: ['Student', 'Accommodations', 'Present'], rows: r.students.map(function (st) { return [st.name, st.needs.join(', '), '']; }) });
-          blocks.push({ type: 'note', text: plural(r.students.length, 'student', 'students') + ' placed in this room.' });
-        } else {
-          blocks.push({ type: 'p', text: 'No student is placed in this room yet.' });
-        }
-        return { title: 'Proctor list', blocks: blocks };
-      }) };
+      var rooms = proctorRooms(ctx) || [], pages = [];
+      rooms.forEach(function (r) {
+        var rows = r.students.map(function (st) { return [st.name, st.needs.join(', '), '']; });
+        var chunks = rows.length ? chunkRows(rows, PAGE_ROWS.proctor, [26, 36, 0]) : [[]];
+        chunks.forEach(function (chunk, k) {
+          var blocks = [{ type: 'h', level: 3, text: r.room + ' — proctor: ' + r.proctor + (k ? ' (continued)' : '') }, { type: 'p', text: 'Test / date: ______________________' }];
+          if (rows.length) {
+            blocks.push({ type: 'table', head: ['Student', 'Accommodations', 'Present'], rows: chunk });
+            if (k === chunks.length - 1) blocks.push({ type: 'note', text: plural(rows.length, 'student', 'students') + ' placed in this room.' });
+          } else {
+            blocks.push({ type: 'p', text: 'No student is placed in this room yet.' });
+          }
+          pages.push({ title: pageTitle('Proctor list', k, chunks.length), blocks: blocks });
+        });
+      });
+      return { pages: pages };
     }
   });
 
@@ -934,18 +979,33 @@
     },
     build: function (ctx) {
       var t = tripsToday(ctx);
-      var blocks = [];
+      var pages = [], blocks = null, used = 0, budget = PAGE_ROWS.trip;
+      function fresh() { var pg = { title: '', blocks: [] }; blocks = pg.blocks; used = 0; pages.push(pg); }
       t.forEach(function (trip) {
-        blocks.push({ type: 'h', level: 3, text: trip.destination || trip.name });
-        if (trip.destination && trip.name !== trip.destination) blocks.push({ type: 'note', text: trip.name });
-        if (trip.students.length) {
-          blocks.push({ type: 'list', items: trip.students });
-          blocks.push({ type: 'note', text: plural(trip.students.length, 'student', 'students') + ' with a returned slip.' });
-        } else {
-          blocks.push({ type: 'p', text: 'No returned slips marked yet.' });
-        }
+        var rest = trip.students.map(function (n) { return [n]; }), first = true;
+        var named = !!(trip.destination && trip.name !== trip.destination);
+        var headUnits = 2 + (named ? 1 : 0);
+        do {
+          if (!blocks || used + headUnits + 2 > budget) fresh();
+          var n = rest.length ? rowsThatFit(rest, budget - used - headUnits - 1, [70]) : 0;
+          blocks.push({ type: 'h', level: 3, text: (trip.destination || trip.name) + (first ? '' : ' (continued)') });
+          if (named) blocks.push({ type: 'note', text: trip.name });
+          used += headUnits;
+          if (!trip.students.length) {
+            blocks.push({ type: 'p', text: 'No returned slips marked yet.' });
+            used += 1;
+            break;
+          }
+          blocks.push({ type: 'list', items: rest.slice(0, n).map(function (r) { return r[0]; }) });
+          used += rest.slice(0, n).reduce(function (sum, r) { return sum + rowUnits(r, [70]); }, 0);
+          rest = rest.slice(n);
+          first = false;
+          if (!rest.length) { blocks.push({ type: 'note', text: plural(trip.students.length, 'student', 'students') + ' with a returned slip.' }); used += 1; }
+          else fresh();
+        } while (rest.length);
       });
-      return { pages: blocks.length ? [{ title: 'On a trip today', blocks: blocks }] : [] };
+      pages.forEach(function (p, k) { p.title = pageTitle('On a trip today', k, pages.length); });
+      return { pages: pages };
     }
   });
 
@@ -965,13 +1025,13 @@
     build: function (ctx) {
       var pages = [];
       rosterLists(ctx).forEach(function (r) {
-        for (var i = 0; i < r.names.length; i += PER_PAGE) {
-          var chunk = r.names.slice(i, i + PER_PAGE);
-          pages.push({ title: 'Attendance: ' + r.name + (r.names.length > PER_PAGE ? ' (' + (Math.floor(i / PER_PAGE) + 1) + ')' : ''), blocks: [
+        var chunks = chunkRows(r.names.map(function (nm) { return [nm]; }), PAGE_ROWS.attendance, [36]);
+        chunks.forEach(function (chunk, k) {
+          pages.push({ title: 'Attendance: ' + r.name + (chunks.length > 1 ? ' (' + (k + 1) + ')' : ''), blocks: [
             { type: 'p', text: 'Date: ______________   P present, A absent, T tardy, E excused; lunch Hot, Cold, Bag.' },
-            { type: 'table', head: ['Student', 'P', 'A', 'T', 'E', 'Hot', 'Cold', 'Bag'], rows: chunk.map(function (nm) { return [nm, '', '', '', '', '', '', '']; }) }
+            { type: 'table', head: ['Student', 'P', 'A', 'T', 'E', 'Hot', 'Cold', 'Bag'], rows: chunk.map(function (row) { return [row[0], '', '', '', '', '', '', '']; }) }
           ] });
-        }
+        });
       });
       return { pages: pages };
     }

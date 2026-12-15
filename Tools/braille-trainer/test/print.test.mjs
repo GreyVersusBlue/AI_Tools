@@ -67,7 +67,7 @@ eq(wall[3][9].masks, C.cells('J'), '0 is the cell of j');
 // ── the contraction chart ──
 eq(P.CHART_KINDS.map((k) => k.id), ['wordsigns', 'groupsigns', 'initial', 'final', 'shortforms', 'all'], 'the six chart kinds');
 const count = (id) => P.chartRows(id, C).reduce((n, g) => n + g.items.length, 0);
-eq([count('wordsigns'), count('groupsigns'), count('initial'), count('final'), count('shortforms'), count('all')], [41, 19, 33, 12, 58, 212],
+eq([count('wordsigns'), count('groupsigns'), count('initial'), count('final'), count('shortforms'), count('all')], [39, 21, 33, 12, 58, 212],
   'each kind lists its signs, and "all" is all 212');
 eq(P.chartRows('shortforms', C)[0].items.find((i) => i.label === 'about').dots, '1 / 1-2', '"about" is a, then b: dots 1 / 1-2');
 const allIds = P.chartRows('all', C).flatMap((g) => g.items.map((i) => i.id));

@@ -288,6 +288,39 @@
       }
     },
     {
+      from: 'verb-conjugation-poster-generator',
+      to: 'vocab-conjugation-drill',
+      label: 'Send to Vocab & Conjugation Drill',
+      note: 'the poster\u2019s verbs, with these forms',
+      sent: 'Sent the poster\u2019s verbs to the Vocab & Conjugation Drill in a new tab, as a conjugation set with the forms as they are on the poster. It is saved there as its own set; editing it does not change this poster.',
+      /* 079's state for this entry is the poster (page's sendState: panel tenses already
+         turned into the tense's name). Each panel with a verb or a name is one drill entry; the
+         forms ride along as typed on the poster, edits included, and are not recomputed. A
+         poster in more than one language takes the first panel's. */
+      transform: function (state) {
+        var presets = { es: 'spanish', fr: 'french', de: 'german', it: 'italian', la: 'latin' };
+        var panels = (state && Array.isArray(state.panels) ? state.panels : [])
+          .filter(function (p) { return p && clip(p.verb || p.name, 100); });
+        var persons = (state && Array.isArray(state.persons) ? state.persons : []).map(function (x) { return clip(x, 60); });
+        var first = panels[0] || {};
+        return {
+          name: clip(state && state.title, 200) || 'Verbs from the poster',
+          mode: 'conjugation',
+          persons: persons,
+          conjugations: panels.map(function (p, i) {
+            return {
+              id: 'pv' + (i + 1),
+              infinitive: clip(p.verb || p.name, 100),
+              tense: clip(p.tense, 40),
+              forms: persons.map(function (_, j) { return clip(Array.isArray(p.forms) ? p.forms[j] : '', 100); }),
+              irregular: false
+            };
+          }),
+          langPreset: presets[first.lang || (state && state.lang)] || 'spanish'
+        };
+      }
+    },
+    {
       from: 'group-team-generator',
       to: 'lab-group-role-randomizer',
       label: 'Send to Lab Group & Role Randomizer',
@@ -317,6 +350,27 @@
       /* The same cleaning as 002 -> 022: labels and names, a blank name and an
          empty group dropped. 087's own limits (20 groups, 12 names, shorter
          labels) are applied by its reader, which says what it left out. */
+      transform: function (state) {
+        var groups = (state && Array.isArray(state.groups) ? state.groups : []).map(function (g) {
+          return { label: clip(g && g.label, 80), members: nameGroups([g && g.members])[0] || [] };
+        }).filter(function (g) { return g.members.length; });
+        return {
+          v: 1,
+          name: clip(state && state.title, 200) || 'Groups from the Group Generator',
+          groups: groups
+        };
+      }
+    },
+    {
+      from: 'group-team-generator',
+      to: 'behavior-points-tracker',
+      label: 'Send to Behavior & Points',
+      note: 'the groups become this section\u2019s teams',
+      sent: 'Sent the groups to Behavior & Points in a new tab. They become the current section\u2019s teams there, matched to its students by name; editing them there does not change this grouping.',
+      /* The same cleaning as 002 -> 087: labels and names, a blank name and an
+         empty group dropped. 008 takes two to eight groups (it refuses the
+         whole link otherwise), matches names to the section's own students
+         and lists the ones it does not have; it never adds a student. */
       transform: function (state) {
         var groups = (state && Array.isArray(state.groups) ? state.groups : []).map(function (g) {
           return { label: clip(g && g.label, 80), members: nameGroups([g && g.members])[0] || [] };

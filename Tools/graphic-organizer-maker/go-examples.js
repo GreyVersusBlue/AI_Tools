@@ -67,14 +67,14 @@
       }
     },
     'swbst': {
-      title: 'The Three Little Pigs',
+      title: 'The Gift of the Magi',
       headings: { who: 'Somebody', want: 'Wanted', but: 'But', so: 'So', then: 'Then' },
       items: {
-        who: 'The third little pig',
-        want: 'To build a house that would keep him safe',
-        but: 'A hungry wolf wanted to eat him',
-        so: 'He took the time to build his house out of bricks',
-        then: 'The wolf blew down the straw and stick houses, but not the brick one, and the pig stayed safe'
+        who: 'Della, a young wife',
+        want: 'To buy Jim a special Christmas present',
+        but: 'She had saved only $1.87',
+        so: 'She sold her long hair and bought a chain for his watch',
+        then: 'Jim had sold his watch to buy combs for her hair, so neither gift could be used yet, but each showed their love'
       }
     },
     'fishbone': {
@@ -82,11 +82,11 @@
       count: 4,
       headings: { effect: 'Effect', b1: 'Drought', b2: 'Plowing', b3: 'Wind', b4: 'Prices' },
       items: {
-        effect: 'Huge dust storms ruined farms on the Great Plains in the 1930s',
-        c1: 'Years of very little rain dried out the soil',
-        c2: 'Farmers plowed up the prairie grass that held the soil in place',
-        c3: 'Strong winds lifted the loose, dry topsoil into the air',
-        c4: 'High wheat prices during World War I, then low prices in the 1920s, pushed farmers to plow more and more land'
+        effect: 'Dust storms ruined farms on the Plains in the 1930s',
+        c1: 'Years of little rain dried out the soil',
+        c2: 'Plowing up prairie grass left the soil loose',
+        c3: 'Strong winds lifted the dry topsoil',
+        c4: 'Falling wheat prices pushed farmers to plow more land'
       }
     },
     'four-square': {
@@ -106,11 +106,11 @@
       headings: { center: 'Topic', spoke: 'Idea' },
       items: {
         center: 'Photosynthesis',
-        s1: 'Takes place in the chloroplasts of plant cells',
+        s1: 'Happens in chloroplasts',
         s2: 'Uses energy from sunlight',
-        s3: 'Needs carbon dioxide from the air',
-        s4: 'Needs water taken up by the roots',
-        s5: 'Makes glucose, a sugar the plant uses for food',
+        s3: 'Takes in carbon dioxide',
+        s4: 'Needs water from the roots',
+        s5: 'Makes sugar (glucose) for food',
         s6: 'Releases oxygen into the air'
       }
     },
@@ -120,10 +120,10 @@
       headings: { problem: 'Problem', solution: 'Solution', result: 'Result' },
       items: {
         problem: 'Too much food is thrown away in our school cafeteria.',
-        s1: 'Set up a share table for unopened food and drinks',
-        r1: 'Other students can take it, so less food is wasted',
-        s2: 'Let students take only the items they plan to eat',
-        r2: 'Less food ends up on trays and in the trash'
+        s1: 'Start a share table for unopened food',
+        r1: 'Others can take it, so less is wasted',
+        s2: 'Let students turn down foods they do not want',
+        r2: 'Fewer full trays end up in the trash'
       }
     },
     'matrix': {
@@ -150,10 +150,10 @@
       headings: { start: 'Start', end: 'End' },
       items: {
         t1: 'A member of Congress introduces the bill',
-        t2: 'A committee studies the bill and votes on it',
-        t3: 'The whole chamber debates and votes; if it passes, it goes to the other chamber',
-        t4: 'The other chamber does the same, and both must pass the exact same version',
-        t5: 'The President signs it into law (or vetoes it; Congress can override with a two-thirds vote in each chamber)'
+        t2: 'A committee studies it and votes on it',
+        t3: 'The full chamber debates and votes on it',
+        t4: 'The other chamber must pass the same version',
+        t5: 'The President signs it; Congress can override a veto'
       }
     }
   };

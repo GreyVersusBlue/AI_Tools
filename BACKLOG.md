@@ -9534,6 +9534,13 @@ link and have the whole period paced for them.
 - **Done (AI-141, v666) — Rotate seats that keeps the rules.** One toolbar button after Auto-assign records today's
   chart as "Before rotation" (once a day) and reseats everyone with no-repeat-seat and new-neighbours turned up for that
   call only; pinned seats and Must rules hold. Left (optional, not built): a "move everyone one seat along" mode.
+- **Done (AI-362, v899, wishlist WG24) — Find your seat, name tents, layout presets.** `#findSeatBtn` puts the room on the
+  projector with first names only (`scg-find-seat.js`; a last initial only where two first names clash, a Class Roster Hub
+  preferred name where one is on file; no flag, photo, note, absent mark or rule); "Print name tents" / "Preview pages"
+  make a folded tent per student for this section or every section, one or two to a page (`scg-tents.js`, through
+  `PrintKit.renderCards`); "Start from a layout" builds Horseshoe, U, Stadium or Testing rows for 1-40 desks
+  (`presetDesks()` in `seating.mjs`). Rotations stay multiples of 90, so the stadium wings slope instead of turning
+  +/-15 degrees. Suites: `test:seating-presets`, `test:seating-find-seat`. Not built: 087 framing for 005 (list it for the next G11 batch).
 - **Done (2026-08-10) — Sub-friendly export** — chart plus notes plus "these
   students should not / should sit together" as a single printable page.
   Currently one section at a time (see Status for why); not yet wired into
@@ -9722,9 +9729,12 @@ hold that responsibility.
   section of the same key: no new key, nothing in a share link, a section that never made a
   team is byte for byte what it was (a golden from the v279 page pins the board in every
   mode, taps, undo, both printouts, the CSV, the archive and its stored string). Teams are
-  this tool's own; reading them from Group Generator or the roster's sections is a
-  cross-tool hand-off that was not started. Not done: team totals per archived day (only
-  the running total; closed, not built, Devon, 2026-11-03, 117: one running total stays), a team in the CSV or the student summary, a fullscreen stage view,
+  this tool's own. **Done (2026-12-14, v894, AI-358, wishlist WG12):** "Project team board"
+  puts the tiles on stage (`stage.js`; names, totals and colour stripes only, no student), and
+  Group Generator's "Send to Behavior & Points" (`?teams=`) makes its groups this section's
+  teams, matching names to the section's own students. Reading teams from the roster's
+  sections is still not started. Not done: team totals per archived day (only
+  the running total; closed, not built, Devon, 2026-11-03, 117: one running total stays), a team in the CSV or the student summary,
   teams that carry across sections.
 - **Done (2026-11-01, v515) — Term & year view.** A Term & year view card: archived days added
   up over a From/To range (presets: this school year, last 30 days, all recorded days), for
@@ -12511,7 +12521,7 @@ this tool should be its front door.
 
 *`Tools/045-sub-binder-generator.html`.*
 
-- *AI-356 (WG10): the binder gained Key contacts (075) and Today's duties (058), drawn through the Packet Builder's providers with `PS.evaluate`/`PS.build`/`PS.toHtml`. Both are opt-in (unticked until chosen), neither is in the share link, and the duties print once per day in an all-days bundle.*
+- *AI-356 (WG10): the binder gained Key contacts (075) and Today's duties (058), drawn through the Packet Builder's providers with `PS.evaluate`/`PS.build`/`PS.toHtml`. Both are opt-in (unticked until chosen), neither one's data is in the share link (the link carries only the two include flags), and the duties print once per day in an all-days bundle.*
 
 #### Major Features
 
@@ -13966,12 +13976,11 @@ an instructor physically present.
 
 #### Major Features
 
-- **Reminders / follow-up flag.** Mark a contact "needs follow-up by [date]"
-  and surface a small "N follow-ups due" banner — the log becomes a to-do
-  list, not just a record.
+- ~~**Reminders / follow-up flag.**~~ Shipped (WG09, AI-355, v893): "Follow up by" on the form, a "N follow-ups due" banner with Show them, a Done button per row.
 - **Multiple sections/classes**, the way Behavior & Points Tracker and SSR
-  Log Tracker support named sections — right now there's exactly one roster
-  and one log, which won't scale past a single class list.
+  Log Tracker support named sections. A Class filter (by saved Name Picker roster) is done (WG09, v893);
+  true sections, with a roster and log of their own per class, are still open.
+- **Guardian name and preferred contact** per student (shipped, WG09, v893: `pcl_guardians_v1`, name and method only, never a phone, email or address).
 - **Templates for the outcome field** — canned openers ("Called about missing
   homework", "Positive note home", "Behavior follow-up") a teacher can pick
   and edit instead of typing from scratch every time, cutting logging
@@ -14618,8 +14627,11 @@ need rebuilding for sixth-grade customary-to-metric next period.
   Formula Sheet Builder / Rubric Builder — right now one poster per
   browser, so a present-tense poster and a preterite poster can't both be
   kept ready.
-- **Conditional tense and German/Italian starter templates**, to close the
-  remaining content gaps the first content pass didn't reach.
+- ~~**Conditional tense and German/Italian starter templates**~~ — shipped (AI-361, v896,
+  2026-12-14): Spanish conditional, present subjunctive, boot verbs and reflexive, French
+  reflexive, German and Italian present, all from the engine, and a "Send to Vocab &
+  Conjugation Drill" row. Still open: a German or Italian irregulars call-out, and any
+  template in Latin.
 
 #### Major Features
 
@@ -14879,7 +14891,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/090-packet-builder.html`, support in `Tools/packet-builder/`.*
 
-- No open idea. (WG10 shipped: six new sections and three presets, see HISTORY AI-356; not on paper.)
+- No open idea. (WG10 shipped: six new sections and three presets, see HISTORY AI-356; and AI-363 cut long lists into pages that fit one sheet; not on paper.)
 
 
 ### 091 — Student Data Anonymizer
@@ -15102,7 +15114,7 @@ AI-193, v725): see HISTORY.*
 *`Tools/120-graphic-organizer-maker.html`, support in `Tools/graphic-organizer-maker/`. Shipped 2026-12-05 (AI-189,
 improvement list G31, v719; the Venn diagram's text fitted inside its circles by AI-189b, v720; seven more organizers,
 wishlist WE15, AI-352, v892: Somebody-Wanted-But-So-Then, fishbone, four-square, concept web, problem and solution,
-compare matrix, flow chart): see HISTORY.*
+compare matrix, flow chart; their worked examples made to fit the projector, AI-360, v897): see HISTORY.*
 
 - **Not built — a share link (`organizer`).** The spec's optional step 6; a teacher sending a filled organizer to a
   colleague is the case. It would need a `share.js` param, a registry `share` line and an inline-sinks baseline line.

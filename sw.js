@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v893';
+const CACHE_VERSION = 'v900';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -169,7 +169,9 @@ const SHELL_URLS = [
   "Tools/school-calendar/scv-seed.js",
   "Tools/school-calendar/scv-store.js",
   "Tools/school-calendar/scv-weeks.js",
+  "Tools/seating-chart/scg-find-seat.js",
   "Tools/seating-chart/scg-photo.js",
+  "Tools/seating-chart/scg-tents.js",
   "Tools/seating-chart/seating-explain.mjs",
   "Tools/seating-chart/seating-room.mjs",
   "Tools/seating-chart/seating-rules.mjs",
@@ -462,6 +464,7 @@ const PRECACHE_URLS = [
   "Tools/number-talks-board/nt-estimate.js",
   "Tools/085-parent-communication-templates.html",
   "Tools/068-parent-contact-log.html",
+  "Tools/parent-contact-log/pcl-core.js",
   "Tools/021-pe-tournament-stations.html",
   "Tools/069-pe-warmup-circuit-generator.html",
   "Tools/097-class-jobs-chart.html",
@@ -560,7 +563,9 @@ const PRECACHE_URLS = [
   "Tools/science-fair-project-tracker/sfpt-judging.js",
   "Tools/074-science-safety-label-maker.html",
   "Tools/science-safety-label-maker/presets.js",
+  "Tools/seating-chart/scg-find-seat.js",
   "Tools/seating-chart/scg-photo.js",
+  "Tools/seating-chart/scg-tents.js",
   "Tools/seating-chart/seating-explain.mjs",
   "Tools/seating-chart/seating-room.mjs",
   "Tools/seating-chart/seating-rules.mjs",

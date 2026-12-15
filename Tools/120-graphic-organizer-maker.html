@@ -211,7 +211,7 @@
   /* problem and solution: the problem, then a column of solution and result for each */
   .go-ps-top { max-width: 42em; margin: 0 auto; }
   .go-ps-arrows, .go-ps-cols { display: grid; gap: .6em; }
-  .go-ps-arrows .go-arrow, .go-ps-col .go-arrow { height: 2em; }
+  .go-ps-arrows .go-arrow, .go-ps-col .go-arrow { height: 1.4em; }
   .go-ps-arrows .go-arrow svg, .go-ps-col .go-arrow svg { transform: rotate(90deg); }
   .go-ps-col { display: flex; flex-direction: column; min-width: 0; }
   .go-ps-col .go-box { flex: 1 1 auto; }
@@ -233,7 +233,7 @@
   .go-flow .go-step { display: flex; gap: .4em; align-items: baseline; }
   .go-flow .go-step .go-head { margin: 0; flex: none; }
   .go-flow .go-step .go-text, .go-flow .go-step .go-lines { flex: 1 1 0; min-width: 0; }
-  .go-flow .go-v { display: flex; align-items: center; justify-content: center; height: 1.5em; }
+  .go-flow .go-v { display: flex; align-items: center; justify-content: center; height: 1.1em; }
   .go-flow .go-v svg { transform: rotate(90deg); width: 1.4em; height: 1em; }
   .go-flow.many .go-step > .go-arrow { right: -1.6em; width: 1.5em; }
   .go-flow .go-step > .go-arrow.back { right: auto; left: -2.25em; transform: translateY(-50%) scaleX(-1); }
@@ -264,6 +264,12 @@
   #stageArea.is-fullscreen.venn-stage .go-venn { flex: 1 1 auto; aspect-ratio: auto; min-height: 8em; }
   #stageArea.is-fullscreen.venn-stage .go-venn-heads .go-head { margin-bottom: .15em; }
   #stageArea.is-fullscreen .go-kwl .go-box { min-height: 8em; }
+  /* tighter spacing on the projector so a worked example of any type fits without scrolling (AI-360) */
+  #stageArea.is-fullscreen .go-title { margin-bottom: .3em; }
+  #stageArea.is-fullscreen .stage-bar { margin-top: .4rem; }
+  #stageArea.is-fullscreen .go-box { padding: .3em .5em; min-height: 2.4em; }
+  #stageArea.is-fullscreen .go-matrix th { padding: .15em .5em; }
+  #stageArea.is-fullscreen .go-matrix td { padding: .15em .5em; }
   .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
   .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
   .stage-bar .check { margin: 0; }
