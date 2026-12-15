@@ -9,6 +9,14 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-376 (selector line code): the Spanish conjugation pack knows the common stem-changers it lacked, and four French reflexives are known (wishlist 2026-12-13 ML-85; `CACHE_VERSION` v911; no decision numbers)
+
+- **The bug.** The engine changes a stem only for a verb on the pack's own list; any other got the regular stem and `known:false` (acostarse -> "me acosto", probar -> "probo", soñar, volar, despertarse, divertirse). Most of the other high-frequency verbs in the brief (almorzar, contar, costar, encontrar, mostrar, recordar, volver, devolver, dormir, morir, cerrar, comenzar, empezar, entender, perder, preferir, querer, sentir, mentir, pedir, repetir, servir, seguir, vestir, jugar) were already there.
+- **Data only** (`_shared/conjugate-es.js`, `-fr.js`; no engine change, the "unreviewed" rule untouched). o>ue: acostar, probar, soñar, volar, demostrar, rogar, colgar, acordar, doler. e>ie: despertar, divertir, sugerir, convertir, confesar, atravesar, calentar. e>i: despedir, elegir, corregir, medir. French regulars made known: habiller, réveiller, coucher, dépêcher (their forms were already right; only `known` was false). Reflexive forms work through the existing reflexive handling.
+- **Tests.** `conjugate.test.mjs` has 27 new table rows (present for each, preterite for the e>i ones, subjunctive of probar) and a known-ness loop over the added verbs and the pre-existing ones above; on the old packs it fails 50 assertions. 079's 29 golden posters and the frozen parity files are unchanged and still pass.
+- **Content check.** An Opus subagent checked the 28 added tables (present, preterite, one subjunctive) against standard grammar: all correct. Still not read by a language teacher.
+- **Not verified.** Gerund/participle forms of the new verbs were not tabled; 039 and 079 were run as listed in the PR, not every page that loads `word-list.js`.
+
 ## AI-374 (selector line code): `Handoffs.open()` no longer says "Your browser blocked the new tab" beside a tab that opened (wishlist 2026-12-13 handoffs fix; `CACHE_VERSION` v910; no decision numbers)
 
 - **The bug (found by AI-373, reproduced here).** `open()` called `window.open(url, '_blank', 'noopener')`, which by spec returns `null` even when the tab opens, so every sender (007, 022, 038, 046, 056, 059, 082, 140) opened the receiver and also showed the blocked sentence. Suites missed it because each stubs `window.open` to return `{}`.
