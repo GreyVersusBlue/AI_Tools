@@ -9,6 +9,21 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-380 (selector line code): 142, 143, 145 and 148 get share links (wishlist 2026-12-13 WS23, v916)
+
+**What shipped.** A Share button, a `.share-note` under the toolbar and a `SimKit.state` block (102's wiring: `state-link.js`, the QR files and `share.js` loaded before `sim-kit.js`; `link.mountShare()`; `link.receive()` last, once the page has drawn) on four sim pages, one commit each. Each registry row says `share: { param: 'sim' }`, each page has a line in `Tools/board-check/inline-sinks-baseline.json` (0: no markup sink), and none writes a key.
+
+| Page | What travels in `?sim=` (schema 1) | What `validate()` does |
+|---|---|---|
+| 142 Seasons & Tilt | `day`, `tilt`, `lat`, `place` | day 1..365, tilt 0..90 to 2 places, latitude -90..90, an unknown place falls back to "my latitude"; no `day` refuses |
+| 143 Atom Builder | `p`, `n`, `e`, `shells`, `highlight` | `AtomModel.clamp` (so the electrons follow the protons' range), an unknown family falls back to none; no `p` refuses |
+| 145 Supply & Demand | `a b c d` and where it started `a0 b0 c0 d0`, `ctl`, `price`, `showStart`, `advanced`, `card`, `shown` | lines to the 5-step grid and 0.25 slopes, both markets must cross on the chart (`inRange`) or the link is refused; unknown control or card fall back |
+| 148 Light & Mirrors | `object`, `rays`, `angle`, `material`, `index`, the switches, the ray box (`boxx boxy`), each piece's centre and turn (`mx my mr`, `sx sy sr`, `px py pr`, `cx cy cr`, `ax ay ar`, `bx by br` for the periscope's two mirrors), `sel` | angle -80..80, index 1..2.5 (a named material takes its own), centres kept inside the stage as the drags do, turns folded to -180..180, the selected hit to one that exists; an unknown object refuses |
+
+**Calls I made.** (1) **No new suite and no new port**: each page's own smoke (`smoke-seasons-tilt`, `smoke-atom-builder`, `smoke-supply-demand`, `smoke-ray-box`) got a share section: a link round trip (setup, link, fresh page, same setup), out-of-range and unknown values clamped, a link with no required field or another schema refused with the page saying so, junk in `?sim=` ignored, nothing stored, no console errors. (2) **Share stays shut while a question is up** (the spec's "nothing veiled by an open prediction goes in a link"): a capture-phase click guard on the Share button says why and opens nothing until the answer is revealed or the question closed; the suites press Share in both states. 145 says "card is face down". (3) **145's card travels only as the picker's card** (`card`, plus `shown` so Next card carries on from it); a card is never re-asked on arrival. Undo is not carried (an arrival opens with Undo off). (4) **142's spec said "view"; the page has no view control** (orbit, close-up and chart are always drawn), so nothing for it travels. 143's and 148's WS15/WS04 fields are not built; each page's BACKLOG line says to add them to `validate()` when they land. (5) **Two toolbars had no room for a ninth control under DejaVu Sans at 1280x720** (the suites' 24 px text rule failed with the stage shrunk by a second toolbar row): 143's preset list cap went from 20rem to 14rem (it opens at full width and says "Choose..." after a pick, so no name is shown cut) and 145's toolbar gap from 8 px to 0.35rem. 142 and 148 fitted as they were.
+
+**Tests.** The four smokes (both fonts: the default, and `FONTCONFIG_FILE=.../dejavu-fonts.conf`), `test:ray-box-lesson-smoke`, `test:sims-fit` (215 checks over the 20 sim pages at 1024x768 and 1280x720), `test:rollover-tools`, `test:share`, `test:registry`, `check:registry`, `check:inline-sinks`, `a11y --only` for each page, ESLint, and the read-only guards. **Not verified:** no phone has scanned a QR from these four, and no link was opened from a file download (the kit's `receiveFile` path is the kit's, held by its own suites).
+
 ## AI-379 (selector line code): 015 "Which came first?": F does nothing while a round is open (wishlist 2026-12-13 WH06 fix 2, v914)
 
 - **The bug.** After AI-375's `enabled` gates the round's own hotkey (`f: if (fc) exitFirstRound()`) fired, so F mid-round closed it and dropped the tally, same as Esc.

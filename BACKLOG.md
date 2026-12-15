@@ -15339,8 +15339,8 @@ noon close-up in a 900x340 stage, the date, tilt and latitude sliders and Where 
 sentence, Play/Step/speed, three predict questions, snapshot, fullscreen: see HISTORY. Part 2 shipped 2026-12-10 (AI-264,
 v806): the daylight chart in a 900x600 stage, the eight presets and the printed worksheet.*
 
-- **Not built — the `?sim=` share link** (the spec's kit list names `state`; left out in part 2, AI-264, v806, see HISTORY).
-  If wanted: `SimKit.state` as 102 does, registry `share: { param: 'sim' }`, an `inline-sinks` baseline line, `test:handoffs`.
+- **Built — the `?sim=` share link** (AI-380, v916, wishlist WS23): the date, tilt, latitude and place; Share stays shut
+  while a question is up. The spec's "view" has no control on this page, so nothing for it travels.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 143 — Atom Builder
@@ -15350,6 +15350,9 @@ spec's two shipped: part 1 2026-12-07 (AI-237, v774: the data, the model, the at
 snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-element table across the stage's bottom, the
 family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
+- **Built — the `?sim=` share link** (AI-380, v916, wishlist WS23): the protons, neutrons, electrons, the shells switch and
+  the highlighted family; Share stays shut while a question is up. WS15's periodic-table view is not built yet: when it
+  lands its view field joins this link (`validate()` in the page's share block).
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 144 — Energy Skate Ramp
@@ -15396,6 +15399,9 @@ applied by `SupplyDemandModel.applyScenario`) and print (graph sheet, cards, key
 to fit one page under DejaVu too, with the axis titles and the card's buttons at 24 px (AI-280, v822): see HISTORY. No
 `sds_settings_v1` key: nothing is worth keeping (a sim writes no localStorage).*
 
+- **Built — the `?sim=` share link** (AI-380, v916, wishlist WS23): both lines, where the market started (so D1, S1 and E1
+  show), the price control, the two switches and the card in the picker; not the Undo list; Share stays shut while a card
+  is face down.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 146 — Natural Selection
@@ -15437,8 +15443,10 @@ reflection, the Start from menu, predict (c)); part 3 on 2026-12-11 (AI-294, v83
 and its preset, the one-page observation sheet with Preview, a ray box inside a block starting in the block, stage text
 24 px as drawn at 1024x768): see HISTORY. S20 is complete.*
 
-- **Not built — the spec's optional ray "sweep" and a `?sim=` link.** Neither is in the spec's "Done when". A link would be
-  `SimKit.state` plus a registry `share` entry, an inline-sinks baseline line and the handoffs/rollover suites.
+- **Not built — the spec's optional ray "sweep".** It is not in the spec's "Done when".
+- **Built — the `?sim=` share link** (AI-380, v916, wishlist WS23): the object, where each piece is and how it is turned,
+  the ray box, the angle, the material and index, the switches and the selected hit; Share stays shut while a question is
+  up. WS04's lens and curved-mirror mode is not built yet: when it lands its fields join `validate()`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 149 — Circuit Builder
