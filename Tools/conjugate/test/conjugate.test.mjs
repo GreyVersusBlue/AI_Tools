@@ -87,6 +87,33 @@ function suite(win) {
     ['es', 'jugar', 'present', 'juego juegas juega jugamos jugáis juegan'],
     ['es', 'jugar', 'preterite', 'jugué jugaste jugó jugamos jugasteis jugaron'],
     ['es', 'jugar', 'subjunctive', 'juegue juegues juegue juguemos juguéis jueguen'],
+    ['es', 'acostarse', 'present', 'me acuesto | te acuestas | se acuesta | nos acostamos | os acostáis | se acuestan'],
+    ['es', 'despertarse', 'present', 'me despierto | te despiertas | se despierta | nos despertamos | os despertáis | se despiertan'],
+    ['es', 'divertirse', 'present', 'me divierto | te diviertes | se divierte | nos divertimos | os divertís | se divierten'],
+    ['es', 'divertirse', 'preterite', 'me divertí | te divertiste | se divirtió | nos divertimos | os divertisteis | se divirtieron'],
+    ['es', 'despedirse', 'present', 'me despido | te despides | se despide | nos despedimos | os despedís | se despiden'],
+    ['es', 'despedirse', 'preterite', 'me despedí | te despediste | se despidió | nos despedimos | os despedisteis | se despidieron'],
+    ['es', 'acordarse', 'present', 'me acuerdo | te acuerdas | se acuerda | nos acordamos | os acordáis | se acuerdan'],
+    ['es', 'probar', 'present', 'pruebo pruebas prueba probamos probáis prueban'],
+    ['es', 'probar', 'subjunctive', 'pruebe pruebes pruebe probemos probéis prueben'],
+    ['es', 'soñar', 'present', 'sueño sueñas sueña soñamos soñáis sueñan'],
+    ['es', 'volar', 'present', 'vuelo vuelas vuela volamos voláis vuelan'],
+    ['es', 'demostrar', 'present', 'demuestro demuestras demuestra demostramos demostráis demuestran'],
+    ['es', 'rogar', 'present', 'ruego ruegas ruega rogamos rogáis ruegan'],
+    ['es', 'rogar', 'preterite', 'rogué rogaste rogó rogamos rogasteis rogaron'],
+    ['es', 'colgar', 'present', 'cuelgo cuelgas cuelga colgamos colgáis cuelgan'],
+    ['es', 'doler', 'present', 'duelo dueles duele dolemos doléis duelen'],
+    ['es', 'sugerir', 'present', 'sugiero sugieres sugiere sugerimos sugerís sugieren'],
+    ['es', 'sugerir', 'preterite', 'sugerí sugeriste sugirió sugerimos sugeristeis sugirieron'],
+    ['es', 'convertir', 'present', 'convierto conviertes convierte convertimos convertís convierten'],
+    ['es', 'confesar', 'present', 'confieso confiesas confiesa confesamos confesáis confiesan'],
+    ['es', 'atravesar', 'present', 'atravieso atraviesas atraviesa atravesamos atravesáis atraviesan'],
+    ['es', 'calentar', 'present', 'caliento calientas calienta calentamos calentáis calientan'],
+    ['es', 'elegir', 'present', 'elijo eliges elige elegimos elegís eligen'],
+    ['es', 'elegir', 'preterite', 'elegí elegiste eligió elegimos elegisteis eligieron'],
+    ['es', 'corregir', 'present', 'corrijo corriges corrige corregimos corregís corrigen'],
+    ['es', 'medir', 'present', 'mido mides mide medimos medís miden'],
+    ['es', 'medir', 'preterite', 'medí mediste midió medimos medisteis midieron'],
     ['es', 'sentir', 'preterite', 'sentí sentiste sintió sentimos sentisteis sintieron'],
     ['es', 'sentir', 'subjunctive', 'sienta sientas sienta sintamos sintáis sientan'],
     ['es', 'buscar', 'preterite', 'busqué buscaste buscó buscamos buscasteis buscaron'],
@@ -494,6 +521,9 @@ function suite(win) {
   eq(C.conjugate('es', 'zumbar', 'present').forms, w('zumbo zumbas zumba zumbamos zumbáis zumban'), 'an unknown -ar verb is conjugated as regular');
   eq(kinds('fr', 'blanchir', 'present'), Array(6).fill('assumed'), 'an unknown French -ir is assumed to be finir');
   eq(C.conjugate('es', 'hablar', 'present').known, true, 'a known regular verb is known');
+  for (const v of ['acostarse', 'despertarse', 'divertirse', 'despedirse', 'acordarse', 'probar', 'soñar', 'volar', 'demostrar', 'rogar', 'colgar', 'doler', 'sugerir', 'convertir', 'confesar', 'atravesar', 'calentar', 'elegir', 'corregir', 'medir', 'almorzar', 'contar', 'costar', 'encontrar', 'mostrar', 'recordar', 'volver', 'devolver', 'dormir', 'morir', 'cerrar', 'comenzar', 'empezar', 'entender', 'perder', 'preferir', 'querer', 'sentir', 'mentir', 'pedir', 'repetir', 'servir', 'seguir', 'vestirse', 'jugar'])
+    eq(C.conjugate('es', v, 'present').known, true, 'es ' + v + ' is on the pattern list');
+  for (const v of ["s'habiller", 'se réveiller', 'se coucher', 'se dépêcher']) eq(C.conjugate('fr', v, 'present').known, true, 'fr ' + v + ' is known');
   ok(C.conjugate('es', 'table', 'present').complete === false, 'a noun is not a verb');
   eq(C.classify('es', 'table'), null, 'classify: a noun is null');
 
