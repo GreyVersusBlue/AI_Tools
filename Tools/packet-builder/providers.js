@@ -758,12 +758,10 @@
 
   /* ---- proctor lists: 077 Testing Accommodations, one page per room that has a proctor ---- */
 
-  var ROOM_STUDENTS = 60;
-
   /* 077 saves { roster: [name], types: [{ id, name }], assignments: { 'name|typeId': true }, notes, rooms?: [{ id, name,
      capacity, proctor, provides }], roomOf?: { name: roomId } }. Returns [{ room, proctor, students: [{ name, needs }] }] for
      each room with a proctor named, or null when the state has no room at all. A student is listed in the room roomOf puts
-     them in, in roster order, with the accommodations ticked for them; the notes field is never read. */
+     them in, in roster order, with the accommodations ticked for them, however many (the list pages, never drops one; AI-378); the notes field is never read. */
   function proctorRooms(ctx) {
     var s = ctx.read(TACG_KEY);
     if (!isObj(s) || !Array.isArray(s.rooms)) return null;
@@ -776,7 +774,7 @@
     return rooms.filter(function (r) { return has(r.proctor); }).map(function (r) {
       var students = [];
       roster.forEach(function (n) {
-        if (students.length >= ROOM_STUDENTS || roomOf[n] !== r.id) return;
+        if (roomOf[n] !== r.id) return;
         var needs = types.filter(function (t) { return !!assigned[n + '|' + t.id]; }).map(function (t) { return cleanLine(t.name, CONTACT_TEXT); });
         if (needs.length) students.push({ name: n.trim(), needs: needs });
       });

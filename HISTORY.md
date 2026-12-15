@@ -9,6 +9,14 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-378 (selector line code): 090's proctor lists no longer drop students past 60 in a room (wishlist 2026-12-13 ML-85, v913)
+
+- **The bug.** `proctorRooms()` in `Tools/packet-builder/providers.js` stopped at `ROOM_STUDENTS = 60` per room and skipped the rest without a word, so 120 students seated in one room printed 60 and the note said "60 students placed in this room." The cap was in 090's provider, not in 077's page (077 itself lists every student); the spec's "077 proctor list" is this printed list.
+- **The call: no cap, page instead of warn.** The cap was added before AI-363 paged the list. Since AI-363 `chunkRows` cuts any length into sheets that each fit (room, proctor and test line repeat; "k of n"), so a cap protected nothing and cost students. Removed, so the note counts every student. A warning-and-split would have asked a teacher to redo a room that already works; reverse by restoring the one `if` line if Devon wants a hard limit.
+- **Saved data unchanged** (`tacg_cards_v1` is only read; no key, share param or registry line touched).
+- **Tests.** `providers.test.mjs`: a 120-student room lists all 120 in order, says "120 students placed" and runs to more than one page; a new mutant that puts the cap back is caught (90/90). `smoke-packet-paging.mjs`: a 120-student case (6 pages minimum, PDF and preview counts equal to 090's) and the each-once-in-order check now seeds 120. Both fonts (DejaVu) pass. 077's rooms suites, `smoke-packet-builder`, 045's `smoke-binder-providers` and `binder-stale` still pass.
+- **Not verified.** Nothing printed on paper; no page layout changed, so no screenshots or 360 px check were taken (the page is unchanged).
+
 ## AI-375 (selector line code): 015 "Which came first?" fixes from AI-371's verifier: no date in the DOM before Reveal, F no longer opens story mode over a round (wishlist 2026-12-13 WH06 fix; `CACHE_VERSION` v912, one above local main's v911 (AI-376 took v911 first); no decision numbers)
 
 - **Dates are not in the page before Reveal.** `fcRenderRound()` used to write each card's date into `.fc-cdate` and hide it with `visibility: hidden`, so "March 15, 44 BCE" was in the DOM (and in view-source, a find-in-page, a screen reader on the card). Now `.fc-cdate` and `.fc-num` are empty at draw time and `fcReveal()` writes the date (from the sorted event, `TimelineFirstRound.dateLabel`) and the "1st (oldest)" label. The two are `display: none` until the card is `.revealed`, so the undated title sits centred (the nice-to-have) and no room is kept for them.

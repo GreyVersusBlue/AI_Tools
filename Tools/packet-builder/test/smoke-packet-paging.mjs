@@ -4,7 +4,7 @@
 //   node Tools/packet-builder/test/smoke-packet-paging.mjs   (or: npm run test:packet-paging; port 9840)
 //
 // What this pins, for the blank attendance sheet (40 students), class rosters (40 and 90), key contacts (45 people),
-// proctor lists (60 students in one room) and a trip list (120 students), each also with very long names and
+// proctor lists (60 and 120 students in one room) and a trip list (120 students), each also with very long names and
 // accommodations that wrap:
 //   - the pages 090 puts in #printArea are the pages Chromium's PDF has (it failed on the build before: 40 students
 //     on the attendance sheet printed two sheets and 090 counted one)
@@ -47,6 +47,7 @@ const CASES = [
   ['key contacts, 45 people', ['key-contacts'], people(45, 'Person Name ', 'Mathematics'), 2],
   ['key contacts, 45 long names and subjects', ['key-contacts'], people(45, LONG, 'Interdisciplinary Studies of Mathematics and Science'), 3],
   ['proctor list, 60 students', ['proctor-lists'], proctor(60, 'Student Number ', false), 3],
+  ['proctor list, 120 students in one room', ['proctor-lists'], proctor(120, 'Student Number ', false), 6],
   ['proctor list, 60 long names, four accommodations each', ['proctor-lists'], proctor(60, LONG, true), 4],
   ['trip list, 120 students', ['trip-today'], trip(names(120)), 4],
   ['trip list, 120 long names', ['trip-today'], trip(longNames(120)), 4],
@@ -101,11 +102,11 @@ try {
 
   // every row once, in order, nothing dropped by the paging
   {
-    const page = await open090(browser, { np_rosters: { 'Period 1': names(40) }, ...people(45, 'Person Name ', 'Art'), ...proctor(60, 'Pupil ', false), ...trip(names(120, 'Trip Kid ')) }, ['attendance-blank', 'key-contacts', 'proctor-lists', 'trip-today']);
+    const page = await open090(browser, { np_rosters: { 'Period 1': names(40) }, ...people(45, 'Person Name ', 'Art'), ...proctor(120, 'Pupil ', false), ...trip(names(120, 'Trip Kid ')) }, ['attendance-blank', 'key-contacts', 'proctor-lists', 'trip-today']);
     const rows = id => page.$$eval(`#live .pb-page[data-section="${id}"] tbody tr td:first-child, #live .pb-page[data-section="${id}"] li`, es => es.map(e => e.textContent));
     eq(await rows('attendance-blank'), names(40), 'attendance: 40 students, each once, in order');
     eq(await rows('key-contacts'), names(45, 'Person Name '), 'key contacts: 45 people, each once, in order');
-    eq(await rows('proctor-lists'), names(60, 'Pupil '), 'proctor list: 60 students, each once, in order');
+    eq(await rows('proctor-lists'), names(120, 'Pupil '), 'proctor list: 120 students in one room, each once, in order (the old cap dropped 61-120)');
     eq(await rows('trip-today'), names(120, 'Trip Kid '), 'trip list: 120 students, each once, in order');
     ok((await page.$eval('#live', e => e.textContent)).split('120 students with a returned slip').length === 2, 'trip list: the total is said once');
     await page.context().close();
