@@ -9534,6 +9534,13 @@ link and have the whole period paced for them.
 - **Done (AI-141, v666) — Rotate seats that keeps the rules.** One toolbar button after Auto-assign records today's
   chart as "Before rotation" (once a day) and reseats everyone with no-repeat-seat and new-neighbours turned up for that
   call only; pinned seats and Must rules hold. Left (optional, not built): a "move everyone one seat along" mode.
+- **Done (AI-362, v899, wishlist WG24) — Find your seat, name tents, layout presets.** `#findSeatBtn` puts the room on the
+  projector with first names only (`scg-find-seat.js`; a last initial only where two first names clash, a Class Roster Hub
+  preferred name where one is on file; no flag, photo, note, absent mark or rule); "Print name tents" / "Preview pages"
+  make a folded tent per student for this section or every section, one or two to a page (`scg-tents.js`, through
+  `PrintKit.renderCards`); "Start from a layout" builds Horseshoe, U, Stadium or Testing rows for 1-40 desks
+  (`presetDesks()` in `seating.mjs`). Rotations stay multiples of 90, so the stadium wings slope instead of turning
+  +/-15 degrees. Suites: `test:seating-presets`, `test:seating-find-seat`. Not built: 087 framing for 005 (list it for the next G11 batch).
 - **Done (2026-08-10) — Sub-friendly export** — chart plus notes plus "these
   students should not / should sit together" as a single printable page.
   Currently one section at a time (see Status for why); not yet wired into
