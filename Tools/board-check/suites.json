@@ -292,6 +292,8 @@
     "Tools/rubric-builder/test/smoke-peer-form.mjs",
     "Tools/rubric-builder/test/smoke-project.mjs",
     "Tools/rubric-builder/test/smoke-share.mjs",
+    "Tools/rubric-builder/test/smoke-starters.mjs",
+    "Tools/rubric-builder/test/templates.test.mjs",
     "Tools/sub-binder-generator/test/smoke-feedback-page.mjs",
     "Tools/graph-paper-generator/test/smoke-calibration.mjs",
     "Tools/graph-paper-generator/test/smoke-worksheet-mode.mjs",

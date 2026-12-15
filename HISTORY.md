@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v920)
+## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v921)
 
 **What shipped.** Three packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, which finishes WE10: 040's
 Starter word lists card now offers fourteen, and once a teacher adds them they reach 135 through `word-list.js` like
@@ -46,6 +46,36 @@ all 25 new roots). `smoke-starters.mjs` previews and adds all fourteen, checks a
 roots' "Left out" line, and measures every card of every pack on the projector and in print at 1280x720, 1920x1080 and
 1024x768, and 360 px; run under both font sets. **Not verified:** nothing printed on paper; no ELA teacher has read the
 cards.
+
+## AI-384 (selector line code): 003 Rubric Builder: subject starter rubrics with comment banks (wishlist 2026-12-13 WG14 part a; `CACHE_VERSION` v920; no decision numbers)
+
+- **What shipped.** `Tools/rubric-builder/rb-templates.js` takes two optional fields: a template's `group` (one of
+  `GROUPS`: General, Science, ELA, Speaking, Arts, PE, World language; none means General) and a criterion's
+  `comments`. `grouped()` feeds 003's picker, now one `<optgroup>` per non-empty group with General first, so the
+  4-Point Standard is still the default option and the three old templates keep their keys and labels.
+  The Load handler copies `commentsFor(c)` (non-empty strings, at most `MAX_COMMENTS` = 12, a fresh array) into
+  the new criterion's `commentBank`, the field a teacher's own "+ Add to bank" already wrote, so saving, sharing,
+  scoring and the score maths are unchanged and no storage key was added. Four starters, all levels Exceeds 4 /
+  Meets 3 / Approaching 2 / Beginning 1, grades 6-8, six comments per criterion (two praise, two next step, two
+  reteach): `cer` (4 criteria), `lab-report` (6), `argumentative-essay` (6), `oral-presentation` (5): 21 criteria,
+  84 descriptors, 126 comments. A hint under the picker says the subject starters fill the comment banks.
+- **Second-model check.** A Sonnet subagent read all 210 items against the spec's rules (levels distinct and in
+  order, grade 6-8 wording, CER / lab / argument terms, comment slots, US spelling). It found 9 problems, all fixed:
+  two level overlaps (lab-report question/hypothesis Beginning vs Approaching; oral-presentation Time Beginning's
+  "and"), three reteach comments that were really next steps or repeats, "second reason" (assumed two reasons),
+  "transition" for a sentence starter, "proves" where the science levels say "supports", and two curly apostrophes.
+- **Found and fixed on the way.** Under DejaVu Sans (CI's font) at 360 px the page already scrolled sideways
+  (383 > 360) with the stock 4-Point Standard loaded: the criterion header's name, weight and arrow buttons did not
+  wrap. `.criterion-head` now wraps (`flex-wrap`, name `flex: 1 1 9rem`); nothing changes at desktop widths.
+  Chips and pick buttons got `max-width: 100%` and wrap their text.
+- **Tests.** `test:rubric-templates` (pure vm: shape of every template, the old three pinned, the part a counts,
+  `grouped()`/`commentsFor()`, six mutants). `test:rubric-starters` (port 10064): the optgroups, an old template loads
+  empty banks, confirm-on-replace fires and dismissing it changes nothing, `cer`'s chips, save and reload, a pick
+  in Score mode inserts its text into the box and the saved score, every chip and pick inside its block with no
+  overlap at 1280x720, 1920x1080 and 1024x768 for all four starters, and no sideways scroll at 360 px; green under
+  both fonts.
+- **Not done / not verified.** Part b (four more templates and the old two's comments) is in BACKLOG's 003
+  section. No teacher has read the content; nothing was printed (the starters print through the existing grid).
 
 ## AI-383 (selector line code): 040's Literary terms and Commonly confused words starter packs (wishlist 2026-12-13 WE10 part 1, v919)
 
