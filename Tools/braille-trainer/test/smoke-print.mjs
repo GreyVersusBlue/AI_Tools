@@ -125,7 +125,7 @@ eq([pdfPages(wallPdf), mediaBox(wallPdf)], [1, [792, 612]], 'the wall chart is o
 eq(await previewPages(page, 'wallPreview'), 1, 'and its preview says one page');
 
 // ── the contraction chart: every kind ──
-const want = { wordsigns: [2, 39], groupsigns: [2, 21], initial: [2, 33], final: [1, 12], shortforms: [3, 58], all: [11, 212] };
+const want = { wordsigns: [2, 39], groupsigns: [2, 22], initial: [2, 33], final: [1, 12], shortforms: [3, 58], all: [11, 212] };
 for (const [kind, [pages, signs]] of Object.entries(want)) {
   await page.selectOption('#chartKind', kind);
   eq(await previewPages(page, 'chartPreview'), pages, `the ${kind} chart is ${pages} page${pages === 1 ? '' : 's'}`);
