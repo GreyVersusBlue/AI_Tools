@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Context Clues &amp; Word Parts Practice</title>
-<meta name="description" content="40 original sentences across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
+<meta name="description" content="60 original sentences for grades 6 to 12 across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/135-context-clues-practice.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/135-context-clues-practice.html">
 <meta property="og:title" content="Context Clues &amp; Word Parts Practice — AsPerMyLessonPlan.com">
-<meta property="og:description" content="40 original sentences across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
+<meta property="og:description" content="60 original sentences for grades 6 to 12 across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Context Clues &amp; Word Parts Practice — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="40 original sentences across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
+<meta name="twitter:description" content="60 original sentences for grades 6 to 12 across five context clue types: definition, synonym, antonym, example and inference. Project one with its target word marked, ask which clue helped, then reveal the meaning, the clue words and the clue type. A word parts builder joins a prefix, root and suffix and shows the meaning. A worksheet with an answer key prints.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 21h22' stroke='%231f3a5f' stroke-width='2.2' stroke-linecap='round'/%3E%3Crect x='11' y='9' width='10' height='9' rx='2' fill='none' stroke='%23c0392b' stroke-width='2.2'/%3E%3C/svg%3E">
 <!-- 135 Context Clues & Word Parts Practice (improvement list E19: AI-220, 2026-12-06).
@@ -49,13 +49,16 @@
 
      STORAGE: ccp_custom_v1 (the teacher's own rows), ccp_hidden_v1 (built-in ids), ccp_settings_v1
      (tab, filters, worksheet and the builder's three picks), written only when the teacher
-     changes something. Nothing records what a student answered. Reads gvb-word-lists. -->
+     changes something. The grade filter is a GradeBands value (_shared/grade-bands.js, WE09):
+     '' is the default "Grades 6–8", what '' always meant here, so a saved '' shows the same forty
+     rows; 9 and 11 are the grades 9–10 and 11–12 bands, 'all' every row. Nothing records what a student answered. Reads gvb-word-lists. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/word-list.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/grade-bands.js"></script>
 <script src="context-clues-practice/cc-data.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -197,12 +200,7 @@
     </div>
     <div class="field">
       <label for="gradeSelect">Grade</label>
-      <select id="gradeSelect">
-        <option value="">All grades</option>
-        <option value="6">Grade 6</option>
-        <option value="7">Grade 7</option>
-        <option value="8">Grade 8</option>
-      </select>
+      <select id="gradeSelect"></select>
     </div>
     <button type="button" class="secondary" id="shuffleBtn">Shuffle</button>
   </div>
@@ -359,7 +357,7 @@
     if (!s || typeof s !== 'object') return;
     if (TABS.indexOf(s.tab) !== -1) tab = s.tab;
     if (s.type === '' || C.type(s.type)) typeFilter = s.type;
-    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    if (['', '6', '7', '8', '9', '11', 'all'].indexOf(s.grade) !== -1) grade = s.grade;
     var n = parseInt(s.sheetCount, 10); if (n >= 1 && n <= 20) els.sheetCount.value = String(n);
     els.sheetMix.checked = !!s.sheetMix;
     if (s.paper === 'letter' || s.paper === 'a4') els.paperSelect.value = s.paper;
@@ -376,7 +374,7 @@
       .concat(custom.map(function (r) { return Object.assign({ mine: true }, r); }));
   }
   function filtered() {
-    var list = rows().filter(function (r) { return (!typeFilter || r.clueType === typeFilter) && (!grade || r.mine || String(r.grade) === grade); });
+    var list = rows().filter(function (r) { return (!typeFilter || r.clueType === typeFilter) && (r.mine || GradeBands.matches(r.grade, grade)); });
     return typeFilter ? list : C.mix(list);
   }
   function resetOrder() {
@@ -417,7 +415,7 @@
   function drawCard(r, n, total) {
     var ty = C.type(r.clueType);
     var box = el('div', 'cc-big cc-card'); box.dataset.id = r.id;
-    box.appendChild(el('p', 'cc-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    box.appendChild(el('p', 'cc-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · ' + GradeBands.label(r.grade))));
     box.appendChild(sentenceNode(r, revealed));
     box.appendChild(el('p', 'cc-ask', 'What does ' + targetWord(r) + ' mean? Which clue helped?'));
     var ch = el('ul', 'cc-choices');
@@ -691,7 +689,7 @@
     var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
     if (isHidden) row.classList.add('is-hidden');
     var t = el('span', 'btext');
-    t.appendChild(el('span', 'tag', '[' + C.type(r.clueType).name + (isMine ? ', yours' : ', grade ' + r.grade) + ', ' + targetWord(r) + ']'));
+    t.appendChild(el('span', 'tag', '[' + C.type(r.clueType).name + (isMine ? ', yours' : ', ' + GradeBands.label(r.grade)) + ', ' + targetWord(r) + ']'));
     t.appendChild(document.createTextNode(r.sentence));
     if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
     row.appendChild(t);
@@ -731,6 +729,7 @@
   loadSettings();
   readHub();
   fillSelects();
+  grade = GradeBands.menu(els.gradeSelect, BUILT.map(function (r) { return r.grade; }), grade);
   fillMenus();
   resetOrder();
   draw();

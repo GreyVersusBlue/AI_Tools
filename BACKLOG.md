@@ -11986,7 +11986,7 @@ work, and don't promote one without Devon saying so.
   it.
 - **P4 (accessibility)** — charts need a text/table alternative and shouldn't
   encode meaning in colour alone.
-- **Built — receives a simulation's run (wishlist WS01 part a, AI-373, v909).** The sims' entries in `_shared/handoffs.js` (`SIM_TO_CHART`; 140 so far) send 038's own `?chart=` payload; the receiver was not changed. 144, 146, 139 and 114 join in part b.
+- **Built — receives a simulation's run (wishlist WS01, AI-373 v909 and AI-377 v917).** The sims' entries in `_shared/handoffs.js` (`SIM_TO_CHART`: 140, 144, 146, 139, 114) send 038's own `?chart=` payload; the receiver was not changed.
 
 ### 039 — Vocab & Conjugation Drill Generator
 
@@ -12139,7 +12139,7 @@ work, and don't promote one without Devon saying so.
   The same change added the Word parts tab (prefix, root and suffix cards, a `parts:` tag on
   the word). E04's optional 24-word "build the word" pack was not built: it depends on E03's
   `vfg-starters.js` (all of E03 is in since v751, AI-214; the pack is still not built).
-- **Starter packs, wishlist 2026-12-13 WE10: part 1 done (v917, AI-383).** "Literary terms" (60, grades 6–12, tag
+- **Starter packs, wishlist 2026-12-13 WE10: part 1 done (v919, AI-383).** "Literary terms" (60, grades 6–12, tag
   `literary`) and "Commonly confused words" (40 pair and trio cards, `partOfSpeech` '', tag `confusable`, left out of
   Fill in the blank like the affixes, the pack's note says so) are appended to `vfg-starters.js`; the nine earlier packs
   are pinned by a SHA-256 in `starters-logic.test.mjs`. **Left (part 2):** `tier2-9-10` and `tier2-11-12` (40 each) and
@@ -15083,7 +15083,7 @@ list G28, v673): see HISTORY.*
 *`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
 
 - Wishlist WS17 (not built): two-source interference and a wall, standing waves with nodes, and an electromagnetic-spectrum strip.
-- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v909); this page adds its button: one dot's displacement against time, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
+- **Built — the Data button (wishlist WS01 part b, AI-377, v917).** One dot's displacement against time (a scatter; the column is named for the marked dot), through `SimKit.mountData`. `npm run test:we-data-smoke`.
 
 
 ### 115 — Electoral College Map
@@ -15213,7 +15213,7 @@ checked by a second model, and the passage worksheet with its key): see HISTORY.
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — grades 9–10 and 11–12** (wishlist WE09 parts A + 130, AI-381, v915): `_shared/grade-bands.js` (`GradeBands`) and
   twenty more passages (p30-p49, two per structure per band, second-model checked), fifty in all; Grades 6–8 stays the
-  default. WE09's 132, 135 and 092 parts are still open and use the same module.
+  default. WE09's 132 and 135 parts are built (AI-382, v918); its 092 part is still open and uses the same module.
 
 ### 131 — Sentence Combining & Types
 
@@ -15237,6 +15237,9 @@ which stores nothing): see HISTORY. E22 is built whole.*
 
 - **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store). (E02 has landed: `Tools/daily-editing-warmup-generator/deg-rotation.js`; `ms-pick.js:6` still keeps its own copy of the rule, so the merge is not done.)
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — grades 9–10 and 11–12** (wishlist WE09 part 132, AI-382, v918): twenty more sentences (m80-m99, one per craft
+  per band, second-model checked), 100 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the
+  default, so Today's pool and a saved setting are the 80 they were.
 
 ### 133 — Figurative Language Lab
 
@@ -15265,6 +15268,8 @@ the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
   wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
+- **Built — grades 9–10 and 11–12** (wishlist WE09 part 135, AI-382, v918): twenty more clue rows (k40-k59, two per type
+  per band, second-model checked), 60 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the default.
 
 ### 136 — Reading Sorts
 
@@ -15323,7 +15328,7 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
   logical px; 28 needs each one laid out again, with its suite's overlap checks, a page at a time (an L row each).
   139 also keeps its column beside the stage at 1024x768 (its readouts must all be on screen there, AI-278), so its
   28 px text draws at 20.2 px at that size: the one sim the kit's 1024 layout could not lift.
-- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v909); this page adds its button: energy added (J/g) against temperature, every 10 J/g from the model up to `S.reached`, an array source since 139 has no recorder, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
+- **Built — the Data button (wishlist WS01 part b, AI-377, v917).** Energy added (J/g) against temperature (°C) from the model (no recorder): a row every 10 J/g up to `S.reached` (wider past 190 rows), each corner in it; disabled while the mystery substance's points are hidden. Ethanol's solid cp is now 1.4 J/g/K (was 0.97). `npm run test:sm-data-smoke`.
 
 ### 140 — Forces & Motion
 
@@ -15373,7 +15378,7 @@ draw your own, the energy plot, the six presets, the share link, the one-page ob
 - **Left as it is — fullscreen with the plot at 1024x768** (AI-316). From 1100 px wide the plot sits beside the picture with
   164 px of graph; at 1024 there is no room beside a picture whose words are 24 px, so it stays under it with about 70 px
   of graph (picture and plot words 24 px or more).
-- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v909); this page adds its button: KE, PE and thermal energy against time, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
+- **Built — the Data button (wishlist WS01 part b, AI-377, v917).** Time against kinetic, potential and thermal energy (J), a scatter, from the plot's recorder. `npm run test:er-data-smoke`.
 
 
 ### 141 — Food Web
@@ -15428,7 +15433,7 @@ by the model, the `?sim=` link (example, seed, settings) and the one-page observ
 `npm run test:ns-lesson-smoke` (port 9403): see HISTORY. S10 is complete.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
-- **Not built — the Data button (wishlist WS01 part b).** `SimKit.mountData` and the sim -> 038 handoff shipped with 140 (AI-373, v909); this page adds its button: generation against percent dark, or mean beak, its slug to `SIM_TO_CHART` in `_shared/handoffs.js`, `tool-registry.js` + `handoffs.js` before `share.js`, and a data smoke like `smoke-fm-data.mjs`.
+- **Built — the Data button (wishlist WS01 part b, AI-377, v917).** Generation against percent dark moths (or mean beak depth, mm, for finches), a line chart. `npm run test:ns-data-smoke`.
 
 ### 147 — Virtual Lab Bench
 

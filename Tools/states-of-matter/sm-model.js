@@ -134,8 +134,8 @@
   var SUBSTANCES = Object.freeze([
     WATER,
     { id: 'ethanol', name: 'Ethanol', solid: 'solid ethanol', liquid: 'liquid ethanol', gas: 'ethanol vapour',
-      Tm: -114, Tb: 78, cS: 0.97, cL: 2.44, cG: 1.6, Lf: 108, Lv: 841, below: 20, above: 20,
-      source: 'NIST Chemistry WebBook (ethanol): fusion 4.93 kJ/mol, vaporization 38.6 kJ/mol, M = 46.07 g/mol; liquid cp 2.44 J/g/K (25 C, a fair middle of its range); vapour cp about 1.6 J/g/K near its boiling point; solid cp 0.97 J/g/K is an approximate average (calorimetric values near the melting point run higher)' },
+      Tm: -114, Tb: 78, cS: 1.4, cL: 2.44, cG: 1.6, Lf: 108, Lv: 841, below: 20, above: 20,
+      source: 'NIST Chemistry WebBook (ethanol): fusion 4.93 kJ/mol, vaporization 38.6 kJ/mol (at the boiling point), M = 46.07 g/mol; liquid cp 2.44 J/g/K (25 C, a fair middle of its range); vapour cp about 1.6 J/g/K near its boiling point; solid cp 1.4 J/g/K is approximate (worked out from NIST entropy data for the solid; it rises with temperature, and one value is used over the whole solid range)' },
     { id: 'nitrogen', name: 'Nitrogen', solid: 'solid nitrogen', liquid: 'liquid nitrogen', gas: 'nitrogen gas',
       Tm: -210, Tb: -196, cS: 1.6, cL: 2.04, cG: 1.04, Lf: 25.7, Lv: 199, below: 20, above: 20,
       source: 'NIST Chemistry WebBook (nitrogen, N2): fusion 0.72 kJ/mol, vaporization 5.57 kJ/mol, M = 28.01 g/mol; liquid cp 2.04 J/g/K at its boiling point; gas cp 1.04 J/g/K; solid cp an average, rounded' },

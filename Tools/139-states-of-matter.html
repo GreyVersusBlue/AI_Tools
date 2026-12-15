@@ -49,6 +49,13 @@
      the heater and the arrows travel in ?sim= (SimKit.state, validate() clamps every field). The points are
      in the link even while hidden here. Nothing is stored on this device.
 
+     DATA (WS01, part b): the Data button sends the curve drawn so far, energy added (J per gram) against temperature (C),
+     to 038 Data Chart Builder or the clipboard as a table, worked out from the model (this page has no recorder): a row
+     every 10 J/g up to the most Q has reached (every 20, 30... when that would pass 190 rows, since a table is 200 rows
+     at most), and each corner of the curve in it, so a flat part starts and ends where it does. Of the substance being
+     heated; the dashed comparison is not sent. Not while a question is up, and not while the mystery substance's points
+     are hidden (the plateaus' temperatures would give them away); nothing is stored.
+
      PRINT: SimKit.mountPrint builds a one-page observation sheet: the setup and the curve drawn so far
      (redrawn in black on white from the model's corners), a table for the two flat parts of the mystery
      substance, blank axes to sketch on, three boxes to draw the particles of a solid, a liquid and a gas
@@ -148,6 +155,10 @@
   .sm-limit { margin: 0; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 8px; font-size: 1.2rem; font-weight: 600; }
   .sm-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
   .sm-preset { font: inherit; font-size: 1.05rem; padding: 0.35rem 0.4rem; max-width: 100%; }
+  /* the toolbar's choice is as wide as its closed label, not its longest preset, so the Data button fits on its row (WS01) */
+  #preset.sm-preset { width: 10.5rem; }
+  /* and each toolbar button is a little closer-fitting (0.6rem a side, not 0.9rem): 11 controls and the Data button's longest label ("Run the sim first") fit one row at 1280 px in either font */
+  #bar .sim-btn { padding-inline: 0.6rem; }
   .sm-say { margin: 0; font-size: 1.2rem; }
   .sm-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
   #ctlSub .sim-choice-option, #ctlSub .sim-label { font-size: 1.15rem; }
@@ -191,6 +202,7 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="data">Data</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
@@ -225,6 +237,8 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -505,7 +519,7 @@
     svg.setAttribute('aria-label', 'Particles and heating curve. ' + describe() + ' ' + particleWords(s));
     drag.setValueText(describe());
   }
-  function refresh() { showReadouts(); render(); }
+  function refresh() { showReadouts(); render(); syncData(); }
 
   /* move Q, keeping the most it has reached (the curve drawn so far) and which way it went */
   function setQ(q, quiet) {
@@ -859,6 +873,62 @@
     }
   });
   link.mountShare($('share'));
+
+  /* ── data: the curve so far to 038 Data Chart Builder, or to the clipboard as a table (WS01) ── */
+  var dataMenu = null;
+  /* the rows of the curve drawn so far, from the model: every 10 J/g (more widely spaced if that would pass 190 rows),
+     each corner, and the last point reached. Kept until the substance, its points or the energy reached change. */
+  var dataKey = '', dataRows = [];
+  function dataSource() {
+    var key = [sub.id, sub.Tm, sub.Tb, sub.below, sub.above, S.reached].join('|');
+    if (key === dataKey) return dataRows;
+    var b = bp(), top = M.clampQ(S.reached, sub), step = 10;
+    while (top / step > 190) step += 10;
+    var qs = {};
+    for (var q = 0; q <= top + 1e-9; q += step) qs[Math.round(q * 1000) / 1000] = true;
+    [b.Q0, b.Q1, b.Q2, b.Q3, b.Q4, b.QMAX, top].forEach(function (c) { if (c <= top + 1e-9) qs[Math.round(c * 1000) / 1000] = true; });
+    dataRows = Object.keys(qs).map(Number).sort(function (a, c) { return a - c; })
+      .map(function (c) { return { t: c, T: M.stateAt(c, sub).T }; });
+    dataKey = key;
+    return dataRows;
+  }
+  /* the Data menu's "a question is up" rule, widened to the mystery substance's hidden points: the kit reads these two */
+  var dataGate = { el: gate.el,
+    get open() { return hiddenNow() ? 'hidden' : gate.open; },
+    get revealed() { return hiddenNow() ? false : gate.revealed; } };
+  var DATA_WHY_ASK = 'Not while a prediction is open: reveal the answer or close the question first.';
+  var DATA_WHY_HIDDEN = 'Not while the melting and boiling points are hidden: Reveal them first.';
+  function syncData() {
+    if (!dataMenu) return;
+    dataMenu.update();
+    var b = dataMenu.button;
+    if (hiddenNow() && b.disabled) b.title = DATA_WHY_HIDDEN;
+    else if (b.title === DATA_WHY_HIDDEN) { if (b.disabled) b.title = DATA_WHY_ASK; else b.removeAttribute('title'); }
+  }
+  dataMenu = window.simData = SimKit.mountData($('data'), {
+    tool: 'states-of-matter',
+    gate: dataGate,
+    loop: loop,
+    announcer: announcer,
+    build: function () {
+      return {
+        source: dataSource(),
+        cols: [
+          { key: 't', label: 'Energy added', units: 'J/g', decimals: 1 },
+          { key: 'T', label: 'Temperature', units: '°C', decimals: 1 }
+        ],
+        chartType: 'scatter',
+        title: 'Heating curve of 1 gram of ' + subName(),
+        yLabel: 'Temperature (°C)'
+      };
+    },
+    onMessage: function (text, isError) {
+      shareNote.textContent = text || '';
+      shareNote.hidden = !text;
+      shareNote.classList.toggle('error', !!isError);
+    }
+  });
+  syncData();
 
   /* ── print: the observation sheet ── */
   var INK = { stroke: '#000', fill: 'none' };

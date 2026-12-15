@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Mentor Sentence of the Day</title>
-<meta name="description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 80 original sentences across ten craft moves for grades 6 to 8, with no repeats until the whole filtered set has been used.">
+<meta name="description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 100 original sentences across ten craft moves for grades 6 to 12, with no repeats until the whole filtered set has been used.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/132-mentor-sentence.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/132-mentor-sentence.html">
 <meta property="og:title" content="Mentor Sentence of the Day — AsPerMyLessonPlan.com">
-<meta property="og:description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 80 original sentences across ten craft moves for grades 6 to 8, with no repeats until the whole filtered set has been used.">
+<meta property="og:description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 100 original sentences across ten craft moves for grades 6 to 12, with no repeats until the whole filtered set has been used.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Mentor Sentence of the Day — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 80 original sentences across ten craft moves for grades 6 to 8, with no repeats until the whole filtered set has been used.">
+<meta name="twitter:description" content="One craft sentence a day on the projector in three steps: notice what the writer did, label the parts in words, then imitate the structure with a frame. 100 original sentences across ten craft moves for grades 6 to 12, with no repeats until the whole filtered set has been used.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 12h20M6 18h14' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M6 24h8' fill='none' stroke='%23c0392b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- 132 Mentor Sentence of the Day (improvement list E22, session 1: AI-205, 2026-12-06).
@@ -53,7 +53,8 @@
 
      STORAGE: ms_state_v1, ms_seen_v1 (only when "Use today's sentence" is pressed),
      ms_custom_v1 (the teacher's own rows), ms_hidden_v1 (built-in ids), ms_settings_v1 (tab,
-     craft, grade; written only when the teacher changes one; `lines` and `paper` join it only
+     craft, grade; written only when the teacher changes one; grade is a GradeBands value, '' the
+     default "Grades 6–8", what '' always meant here, so a saved '' shows the same 80 sentences; `lines` and `paper` join it only
      once they differ from 6 and letter). The worksheet and the calendar write nothing else. The share link (?mentor=) carries
      the teacher's own rows only, as 055's does, and an arrival only adds.
      -->
@@ -66,6 +67,7 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/school-day.js"></script>
+<script src="../_shared/grade-bands.js"></script>
 <script src="mentor-sentence/ms-bank.js"></script>
 <script src="mentor-sentence/ms-pick.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -198,7 +200,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Mentor Sentence of the Day</h1>
-      <p class="sub">One craft sentence a day on the projector: notice what the writer did, label the parts, then imitate the structure. 80 original sentences across ten craft moves, and none comes back until every sentence in your filters has been used.</p>
+      <p class="sub">One craft sentence a day on the projector: notice what the writer did, label the parts, then imitate the structure. 100 original sentences across ten craft moves, for grades 6 to 8 and the grades 9–10 and 11–12 bands, and none comes back until every sentence in your filters has been used.</p>
     </div>
     <button type="button" class="secondary" id="shareBtn">Share your sentences…</button>
   </div>
@@ -218,12 +220,7 @@
     </div>
     <div class="field">
       <label for="gradeSelect">Grade</label>
-      <select id="gradeSelect">
-        <option value="">All grades</option>
-        <option value="6">Grade 6</option>
-        <option value="7">Grade 7</option>
-        <option value="8">Grade 8</option>
-      </select>
+      <select id="gradeSelect"></select>
     </div>
   </div>
 
@@ -386,7 +383,7 @@
     if (!s || typeof s !== 'object') return;
     if (['today', 'browse', 'bank', 'print'].indexOf(s.tab) !== -1) tab = s.tab;
     if (s.craft === '' || B.craft(s.craft)) craft = s.craft;
-    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    if (['', '6', '7', '8', '9', '11', 'all'].indexOf(s.grade) !== -1) grade = s.grade;
     if (typeof s.lines === 'number' && s.lines >= 2 && s.lines <= 10) sheetLines = Math.floor(s.lines);
     if (s.paper === 'a4') paper = 'a4';
   }
@@ -407,7 +404,7 @@
   }
   function filtered() {
     return rows().filter(function (r) {
-      return (!craft || r.craft === craft) && (!grade || r.mine || String(r.grade) === grade);
+      return (!craft || r.craft === craft) && (r.mine || GradeBands.matches(r.grade, grade));
     });
   }
   function byId(id) {
@@ -451,7 +448,7 @@
   function drawRow(r, countText) {
     var box = el('div', 'ms-big'); box.dataset.id = r.id; box.dataset.step = String(step);
     var c = B.craft(r.craft);
-    box.appendChild(el('p', 'ms-count', countText + ' · ' + (c ? c.name : r.craft) + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    box.appendChild(el('p', 'ms-count', countText + ' · ' + (c ? c.name : r.craft) + (r.mine ? ' · Your own' : ' · ' + GradeBands.label(r.grade))));
     var h = el('p', 'ms-step'); h.appendChild(document.createTextNode('Step ' + (step + 1) + ' of 3: '));
     h.appendChild(el('b', '', STEPS[step])); box.appendChild(h);
     if (step === 1) {
@@ -576,7 +573,7 @@
   function craftName(r) { var c = B.craft(r.craft); return c ? c.name : r.craft; }
   function filterText() {
     var c = craft ? B.craft(craft).name : 'All crafts';
-    return c + ', ' + (grade ? 'grade ' + grade : 'all grades');
+    return c + ', ' + GradeBands.label(grade);
   }
 
   function sheetRow() {
@@ -658,7 +655,7 @@
     if (!r) return false;
     PrintKit.setPage({ paper: paper, orientation: 'portrait', margin: '0.6in' });
     clear(els.printArea);
-    var sub = craftName(r) + (r.mine ? ' · Your own sentence' : ' · Grade ' + r.grade);
+    var sub = craftName(r) + (r.mine ? ' · Your own sentence' : ' · ' + GradeBands.label(r.grade));
     var page = el('div', 'ms-sheet pk-page ms-sheet-work'); page.dataset.id = r.id;
     page.appendChild(el('h2', '', 'Mentor sentence'));
     page.appendChild(el('p', 'ms-p-sub', sub));
@@ -793,7 +790,7 @@
     var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
     if (isHidden) row.classList.add('is-hidden');
     var t = el('span', 'btext');
-    t.appendChild(el('span', 'tag', '[' + B.craft(r.craft).name + (isMine ? ', yours' : ', grade ' + r.grade) + ']'));
+    t.appendChild(el('span', 'tag', '[' + B.craft(r.craft).name + (isMine ? ', yours' : ', ' + GradeBands.label(r.grade)) + ']'));
     t.appendChild(document.createTextNode(r.sentence));
     if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
     row.appendChild(t);
@@ -889,6 +886,7 @@
   loadHidden();
   loadSettings();
   fillCraftSelects();
+  grade = GradeBands.menu(els.gradeSelect, B.ROWS.map(function (r) { return r.grade; }), grade);
   importShared();
   draw();
   document.body.dataset.ready = 'yes';

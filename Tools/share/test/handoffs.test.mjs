@@ -575,7 +575,7 @@ console.log('\nhandoffs — a simulation run to the Data Chart Builder');
   const win = make();
   const H = win.Handoffs;
   const sims = H.all.filter(h => h.to === 'data-chart-builder');
-  eq(sims.map(h => h.from), ['forces-and-motion'], 'part (a) declares 140 -> 038 and no other sim yet (144, 146, 139 and 114 join with their buttons)');
+  eq(sims.map(h => h.from), ['forces-and-motion', 'energy-skate-ramp', 'natural-selection', 'states-of-matter', 'wave-explorer'], 'five sims send their run to 038: 140 (part a) and 144, 146, 139 and 114 (part b)');
   const e = sims[0];
   eq([e.sheet, e.label, e.maxLink], [false, 'Open in Data Chart Builder', 7500], 'no share-sheet row (the Data menu sends it), the menu\'s wording, a 7,500 bound');
   ok(/does not save there until you save it/.test(e.sent), 'the sentence says 038 saves nothing by itself: ' + JSON.stringify(e.sent));
@@ -606,12 +606,17 @@ console.log('\nhandoffs — a simulation run to the Data Chart Builder');
   for (const f of ['data', 'hasHeaders', 'chartType', 'title', 'yLabel', 'scatterX', 'scatterY', 'scatterYs', 'categoryCol', 'valueCols', 'showValues']) {
     ok(page038.includes('c.' + f), '038\'s receiver reads c.' + f);
   }
-  /* The sender page loads what Handoffs.open() needs, before share.js. */
-  const p140 = read('Tools/140-forces-and-motion.html');
-  const at = n => p140.indexOf('<script src="../_shared/' + n + '"></script>');
-  ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('share.js') > at('handoffs.js') && at('sim-kit.js') > at('handoffs.js'),
-    '140 loads tool-registry.js, then handoffs.js, before share.js and the kit');
-  ok(/SimKit\.mountData\(\$\('data'\), \{\s*tool: 'forces-and-motion'/.test(p140), '140 mounts the Data menu under its own slug');
+  /* Each sender page loads what Handoffs.open() needs, before share.js and the kit, and mounts the Data menu under its own slug. */
+  const PAGES = { 'forces-and-motion': '140-forces-and-motion', 'energy-skate-ramp': '144-energy-skate-ramp', 'natural-selection': '146-natural-selection',
+    'states-of-matter': '139-states-of-matter', 'wave-explorer': '114-wave-explorer' };
+  for (const e2 of sims) {
+    const src = read('Tools/' + PAGES[e2.from] + '.html');
+    const at = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+    ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('share.js') > at('handoffs.js') && at('sim-kit.js') > at('handoffs.js'),
+      PAGES[e2.from].slice(0, 3) + ' loads tool-registry.js, then handoffs.js, before share.js and the kit');
+    ok(new RegExp("SimKit\\.mountData\\(\\$\\('data'\\), \\{\\s*tool: '" + e2.from + "'").test(src), PAGES[e2.from].slice(0, 3) + ' mounts the Data menu under its own slug');
+    ok(/<button type="button" class="sim-btn" id="data">Data<\/button>/.test(src), PAGES[e2.from].slice(0, 3) + ' has the Data button in its toolbar');
+  }
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

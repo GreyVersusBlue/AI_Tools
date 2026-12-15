@@ -29,6 +29,13 @@
 // page count; Ctrl+P builds the sheet; Preview prints nothing; nothing clips; 360px has no sideways
 // scroll; axe finds nothing serious in each tab, light and dark, revealed and in fullscreen.
 //
+// Grades (WE09, AI-382): the Grade menu is GradeBands.menu()'s, "Grades 6–8" ('') first and the
+// default; '' shows exactly the 40 grade 6–8 rows it showed before the bands (the walk above);
+// Grades 9–10 and Grades 11–12 each show their ten in mixed order, counted with the band's name,
+// revealed with their clue, meaning and why; the band is stored and comes back on reload; the
+// layout passes walk all 60 under "All grades 6–12"; on paper each type's twelve rows fit; at 360 px
+// every band row revealed does not scroll sideways; a band row is tagged with its band in the Bank.
+//
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9157. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -51,7 +58,10 @@ vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/vocab-flashcard-generator
 const C = ctx.CcData;
 const V = ctx.VfgStarters;
 const ROWS = C.rows();
-const MIXED = C.mix(ROWS);
+const MID = ROWS.filter(r => r.grade <= 8);   // what '' (Grades 6–8, the default) shows
+const MIXED = C.mix(MID);
+const ALLMIX = C.mix(ROWS);                     // "All grades 6–12"
+const BAND = { 9: 'Grades 9–10', 11: 'Grades 11–12' };
 const T = k => C.TYPES.find(t => t.key === k);
 const NAMES = C.TYPES.map(t => t.name);
 const slice = (r, range) => r.sentence.slice(range[0], range[1]);
@@ -166,6 +176,36 @@ try {
       await page.click('#nextBtn');
     }
     eq(await shownId(page), MIXED[0].id, 'Next wraps to the first');
+    // the Grade menu (GradeBands) and the two high-school bands
+    eq(await page.$$eval('#gradeSelect option', ns => ns.map(n => [n.value, n.textContent])),
+      [['', 'Grades 6–8'], ['6', 'Grade 6'], ['7', 'Grade 7'], ['8', 'Grade 8'], ['9', 'Grades 9–10'], ['11', 'Grades 11–12'], ['all', 'All grades 6–12']],
+      'the Grade menu: Grades 6–8 first, each grade, the two bands, all grades');
+    eq(await page.inputValue('#gradeSelect'), '', 'Grades 6–8 is the default');
+    for (const g of [11, 9]) {
+      await page.selectOption('#gradeSelect', String(g));
+      const band = C.mix(ROWS.filter(r => r.grade === g)), badBand = [];
+      for (let i = 0; i < band.length; i++) {
+        const r = band[i];
+        if (await shownId(page) !== r.id) { badBand.push(`${i}: shows ${await shownId(page)}, want ${r.id}`); break; }
+        if (await page.textContent('#view .cc-count') !== `Sentence ${i + 1} of 10 · ${BAND[g]}`) badBand.push(r.id + ': count ' + await page.textContent('#view .cc-count'));
+        if (await page.textContent('#view .cc-sentence') !== r.sentence) badBand.push(r.id + ': sentence');
+        if (JSON.stringify(await texts(page, '#view .cc-sentence mark.cc-target')) !== JSON.stringify([slice(r, C.targetRange(r))])) badBand.push(r.id + ': target');
+        await page.keyboard.press('r');
+        if (JSON.stringify(await texts(page, '#view .cc-sentence .cc-clue')) !== JSON.stringify([r.clue])) badBand.push(r.id + ': clue');
+        if (await page.textContent('#view .cc-meaning') !== 'Meaning:' + r.meaning) badBand.push(r.id + ': meaning');
+        if (JSON.stringify(await texts(page, '#view .cc-choices li.is-answer')) !== JSON.stringify([T(r.clueType).name])) badBand.push(r.id + ': type');
+        if (await page.textContent('#view .cc-why') !== 'Why:' + r.why) badBand.push(r.id + ': why');
+        await page.click('#nextBtn');
+      }
+      eq(badBand, [], `${BAND[g]}: its ten rows in mixed order, counted "${BAND[g]}", each revealed with its clue, type, meaning and why`);
+    }
+    eq(await getLS(page, 'ccp_settings_v1').then(s => s.grade), '9', 'the band is stored as 9');
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
+    eq([await page.inputValue('#gradeSelect'), (await page.textContent('#view .cc-count')).endsWith(' · Grades 9–10')], ['9', true], 'and comes back on reload');
+    await page.selectOption('#gradeSelect', 'all');
+    ok((await page.textContent('#view .cc-count')).startsWith('Sentence 1 of 60'), 'All grades 6–12: all 60');
+    await page.selectOption('#gradeSelect', '');
+    eq(await shownId(page), MIXED[0].id, 'and Grades 6–8 is the forty again, from the first');
     ok(!(await page.$('#view .cc-answer')), 'Next hides the answer');
     await page.keyboard.press('ArrowRight'); eq(await shownId(page), MIXED[1].id, '→ steps forward');
     await page.keyboard.press('ArrowLeft'); eq(await shownId(page), MIXED[0].id, '← steps back');
@@ -189,10 +229,12 @@ try {
   {
     const page = await open();
     await page.click('#tab-bank');
-    eq(await page.textContent('#bankCount'), '40', '40 sentences in use');
+    eq(await page.textContent('#bankCount'), '60', '60 sentences in use (the bank lists every grade)');
+    const b11 = ROWS.find(r => r.grade === 11);
+    eq(await page.$eval(`#bankList [data-id="${b11.id}"] .tag`, n => n.textContent), `[${T(b11.clueType).name}, Grades 11–12, ${slice(b11, C.targetRange(b11))}]`, 'a band row is tagged with its band');
     await page.click('#bankList [data-id="k0"] button');
     eq(await getLS(page, 'ccp_hidden_v1'), ['k0'], 'Hide stores the id');
-    eq(await page.textContent('#bankCount'), '39', 'and the count drops');
+    eq(await page.textContent('#bankCount'), '59', 'and the count drops');
     await page.click('#tab-clue');
     ok((await shownId(page)) !== 'k0' && (await page.textContent('#view .cc-count')).includes('of 39'), 'a hidden row is out of the stage');
     await page.click('#tab-sheet');
@@ -299,6 +341,7 @@ try {
   for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
     const page = await open({ width: w, height: h });
     await seedHub(page, [AFFIXES, ROOTS7]);
+    await page.selectOption('#gradeSelect', 'all');   // every row, both bands included
     const at = `${w}x${h}`;
     const minFont = sel => page.$$eval(sel, ns => Math.min(...ns.map(n => parseFloat(getComputedStyle(n).fontSize))));
     for (const fs_ of [false, true]) {
@@ -307,16 +350,16 @@ try {
       if (fs_) { await page.keyboard.press('f'); await settle(page, 200); ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), `${where}: F puts the stage on the projector`); }
       let bad = [], small = Infinity, notFit = [], bigMin = Infinity, lowMin = Infinity;
       let preBad = [], preSmall = Infinity, preNotFit = [], preLow = Infinity, preFs = Infinity;
-      for (let i = 0; i < MIXED.length; i++) {
+      for (let i = 0; i < ALLMIX.length; i++) {
         /* AI-315: the question before Reveal, too (it used to fill only the top 40% of a 1280x720 screen) */
         if (fs_) {
           const m = await page.evaluate(() => ({ fs: parseFloat(getComputedStyle(document.querySelector('#view .cc-big')).fontSize), bottom: Math.max(...[...document.querySelectorAll('#view *')].map(e => e.getBoundingClientRect().bottom)), answer: !!document.querySelector('#view .cc-answer') }));
-          if (m.answer) preBad.push(MIXED[i].id + ': the answer shows before Reveal');
+          if (m.answer) preBad.push(ALLMIX[i].id + ': the answer shows before Reveal');
           preFs = Math.min(preFs, m.fs); preLow = Math.min(preLow, m.bottom);
           preSmall = Math.min(preSmall, await minFont('#view .cc-big, #view .cc-big *'));
           const b = await layout(page, '#view', '#stage', '.cc-choices li');
-          if (b.length) preBad.push(MIXED[i].id + ': ' + b[0]);
-          if (!(await page.$eval('#stage', n => n.scrollHeight <= n.clientHeight + 1))) preNotFit.push(MIXED[i].id);
+          if (b.length) preBad.push(ALLMIX[i].id + ': ' + b[0]);
+          if (!(await page.$eval('#stage', n => n.scrollHeight <= n.clientHeight + 1))) preNotFit.push(ALLMIX[i].id);
         }
         await page.keyboard.press('r');
         if (fs_) {
@@ -325,19 +368,19 @@ try {
         }
         small = Math.min(small, await minFont('#view .cc-big, #view .cc-big *'));
         const b = await layout(page, '#view', '#stage', '.cc-choices li');
-        if (b.length) bad.push(MIXED[i].id + ': ' + b[0]);
-        if (fs_ && !(await page.$eval('#stage', n => n.scrollHeight <= n.clientHeight + 1))) notFit.push(MIXED[i].id);
+        if (b.length) bad.push(ALLMIX[i].id + ': ' + b[0]);
+        if (fs_ && !(await page.$eval('#stage', n => n.scrollHeight <= n.clientHeight + 1))) notFit.push(ALLMIX[i].id);
         await page.keyboard.press('ArrowRight');
       }
       if (w === 1280) ok(small >= 24, `${where}: every line of every revealed row is 24px or more (${small}px)`);
-      eq(bad.slice(0, 3), [], `${where}: all 40 rows revealed: every text line inside the stage, none overlap, no chips overlap`);
+      eq(bad.slice(0, 3), [], `${where}: all 60 rows revealed: every text line inside the stage, none overlap, no chips overlap`);
       if (fs_) {
         ok(bigMin >= (h >= 1000 ? 44 : 30), `${where}: the stage text is scaled up to the screen, never under ${h >= 1000 ? 44 : 30}px (smallest ${bigMin.toFixed(1)}px)`);
         ok(lowMin >= h * 0.7, `${where}: every revealed row reaches 70% of the screen height, none leaves its lower half empty (shortest ends at ${Math.round(lowMin)} of ${h})`);
       }
       if (fs_) {
         ok(preSmall >= 24, `${where}: before Reveal every line of every row is 24px or more (${preSmall}px)`);
-        eq(preBad.slice(0, 3), [], `${where}: all 40 rows before Reveal: every text line inside the stage, none overlap, no chips overlap`);
+        eq(preBad.slice(0, 3), [], `${where}: all 60 rows before Reveal: every text line inside the stage, none overlap, no chips overlap`);
         eq(preNotFit, [], `${where}: every row before Reveal fits the screen without scrolling`);
         ok(preLow >= h * 0.6, `${where}: every row before Reveal reaches 60% of the screen height (shortest ends at ${Math.round(preLow)} of ${h})`);
         ok(preFs >= bigMin, `${where}: before Reveal the text is no smaller than after (${preFs.toFixed(1)} vs ${bigMin.toFixed(1)}px)`);
@@ -399,13 +442,25 @@ try {
     for (const t of C.TYPES) {
       await page.selectOption('#typeSelect', t.key);
       await page.click('#printBtn');
-      eq((await ids('#printArea .cc-key > li')), ROWS.filter(r => r.clueType === t.key).map(r => r.id), `${t.key}: the sheet and key hold its eight rows`);
+      eq((await ids('#printArea .cc-key > li')), MID.filter(r => r.clueType === t.key).map(r => r.id), `${t.key}: the sheet and key hold its eight rows`);
       await page.emulateMedia({ media: 'print' });
       eq(await page.$$eval('#printArea *', ns => ns.filter(n => ['hidden', 'clip'].includes(getComputedStyle(n).overflowY)).length), 0, `${t.key}: nothing on the sheet clips`);
       for (const i of [1, 2]) { const b = await layout(page, `#printArea > .pk-page:nth-child(${i})`, `#printArea > .pk-page:nth-child(${i})`, i === 1 ? '.cc-typelist span' : null); if (b.length) bad.push(`${t.key} page ${i}: ${b[0]}`); }
       await page.emulateMedia({ media: null });
     }
-    eq(bad.slice(0, 3), [], 'on paper, for all 40 rows, every text line of the worksheet and the key lies inside its page and none overlap');
+    // and the bands: under All grades 6–12, each type's twelve rows on one sheet
+    await page.selectOption('#gradeSelect', 'all');
+    await page.fill('#sheetCount', '12');
+    for (const t of C.TYPES) {
+      await page.selectOption('#typeSelect', t.key);
+      await page.click('#printBtn');
+      eq((await ids('#printArea .cc-key > li')), ROWS.filter(r => r.clueType === t.key).map(r => r.id), `${t.key}, all grades: the sheet and key hold its twelve rows`);
+      await page.emulateMedia({ media: 'print' });
+      for (const i of [1, 2]) { const b = await layout(page, `#printArea > .pk-page:nth-child(${i})`, `#printArea > .pk-page:nth-child(${i})`, i === 1 ? '.cc-typelist span' : null); if (b.length) bad.push(`${t.key} (all grades) page ${i}: ${b[0]}`); }
+      await page.emulateMedia({ media: null });
+    }
+    await page.selectOption('#gradeSelect', '');
+    eq(bad.slice(0, 3), [], 'on paper, for all 60 rows, every text line of the worksheet and the key lies inside its page and none overlap');
     await page.selectOption('#typeSelect', '');
     await page.fill('#sheetCount', '20');
     await page.check('#sheetMix');
@@ -451,6 +506,20 @@ try {
     for (const t of ['clue', 'build', 'sheet', 'bank']) {
       await page.click('#tab-' + t);
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `360 px: the ${t} tab does not scroll sideways`);
+    }
+    await page.click('#tab-clue');
+    for (const g of ['9', '11']) {
+      await page.selectOption('#gradeSelect', g);
+      const wide = [];
+      for (let i = 0; i < 10; i++) {
+        for (const rev of [false, true]) {
+          if (rev) await page.keyboard.press('r');
+          const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+          if (w[0] > w[1]) wide.push(`${await shownId(page)}${rev ? ' revealed' : ''}: ${w[0]} > ${w[1]}`);
+        }
+        await page.click('#nextBtn');
+      }
+      eq(wide.slice(0, 3), [], `360 px: ${BAND[g]}, every row before and after Reveal, no sideways scroll`);
     }
     await page.close();
   }
