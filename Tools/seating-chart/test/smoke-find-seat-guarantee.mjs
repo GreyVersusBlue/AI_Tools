@@ -18,7 +18,7 @@
 // Run it under the default fonts and under CI's (FONTCONFIG_FILE=...ci-fonts.conf / dejavu-fonts.conf).
 // Seats are dealt by a seeded shuffle, not the solver, and the layouts are built by the page's own
 // builders (seating.mjs), so the matrix is the same on every machine.
-import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 9920;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -138,6 +138,7 @@ const inside = (p, r) => p.x >= r.l - 0.5 && p.x <= r.r + 0.5 && p.y >= r.t - 0.
 const ctr = r => ({ x: (r.l + r.r) / 2, y: (r.t + r.b) / 2 });
 
 const summary = {};
+const scanned = new Set();
 let slowest = 0;
 for (const [w, h] of SIZES) {
   const page = await prepPage(browser, BASE, { width: w, height: h });
@@ -196,6 +197,12 @@ for (const [w, h] of SIZES) {
     // A list entry never lies on the plan.
     const onPlan = m.texts.filter(t => t.kind.startsWith('entry') && m.deskRects.some(r => inter(t.box, r)));
     ok(!onPlan.length, `${tag}: the list is clear of the desks (${onPlan.slice(0, 3).map(t => t.text).join(', ')})`);
+    // axe on the stage, once for each mode (the list in numbers mode is a real list with a label)
+    if (!scanned.has(m.mode)) {
+      scanned.add(m.mode);
+      const v = await a11yScan(page, { include: '#findSeatStage' });
+      ok(!v.length, `${tag}: axe finds nothing serious on the stage in ${m.mode} mode (${v.map(x => x.id).join(', ')})`);
+    }
     if (failed > before && process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.SHOT_PREFIX || 'g'}-${kind}${n}-s${seed}-${w}x${h}.png` });
     if (process.env.SHOTS && process.env.SHOT_ALL) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.SHOT_PREFIX || 'g'}-${kind}${n}-s${seed}-${w}x${h}.png` });
   }
