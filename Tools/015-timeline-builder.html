@@ -30,6 +30,7 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/rng.js"></script>
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
@@ -44,6 +45,7 @@
 <script src="timeline-builder/tlb-example.js"></script>
 <script src="timeline-builder/tlb-starters.js"></script>
 <script src="timeline-builder/tlb-meanwhile.js"></script>
+<script src="timeline-builder/tlb-firstround.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -341,6 +343,79 @@
   .story-bottom { display: flex; align-items: center; justify-content: center; gap: 1.4vmin; flex-shrink: 0; }
   .story-hint { font-size: 1.8vmin; color: #8f98a5; margin-left: 1.4vmin; }
 
+
+  /* ---------- "Which came first?" (projector round, WH06) ----------
+     Same dark stage as story mode, its own overlay. Type is vmin, floored by what a
+     projector at 1280x720 needs: card titles 4.6vmin and up (33 px), everything else
+     3.4vmin and up (24.5 px). Cards never split a word; a title wraps at its spaces. */
+  .fc-overlay {
+    position: fixed; inset: 0; z-index: 200; background: #101216; color: #f4f2ec;
+    display: flex; flex-direction: column; padding: 2.2vmin 2.6vmin; gap: 1.6vmin;
+    font-family: "Segoe UI", Georgia, "Times New Roman", serif; font-size: 3.4vmin;
+  }
+  .fc-overlay[hidden] { display: none; }
+  .fc-top { display: flex; align-items: center; gap: 2vmin; flex-shrink: 0; }
+  .fc-title { flex: 1; min-width: 0; font-weight: 700; color: #cfd6df; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 3.4vmin; }
+  .fc-counter, .fc-tally { font-weight: 700; color: #cfd6df; white-space: nowrap; font-size: 3.4vmin; }
+  .fc-overlay button {
+    width: auto; margin: 0; background: #2b3038; color: #f4f2ec; border: 1px solid #454c57; border-radius: 1vmin;
+    font: inherit; font-size: 3.4vmin; font-weight: 600; padding: .6vmin 2vmin; cursor: pointer;
+  }
+  .fc-overlay button:hover:not(:disabled) { background: #3a414c; border-color: #6d7683; }
+  .fc-overlay button:disabled { opacity: .35; cursor: default; }
+  .fc-overlay button.fc-primary { background: #234a78; border-color: #4f86bf; }
+  .fc-overlay button.fc-primary:hover:not(:disabled) { background: #2b5a91; }
+  .fc-overlay button.fc-right { background: #1f6a3a; border-color: #4e9a68; }
+  .fc-overlay button.fc-wrong { background: #8a2a2a; border-color: #bf6a6a; }
+  .fc-setup, .fc-play, .fc-done { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; }
+  .fc-setup h2 { margin: 0; font-size: 5.4vmin; line-height: 1.1; }
+  .fc-opts { display: grid; grid-template-columns: max-content 1fr; gap: 1.4vmin 2.4vmin; align-items: center; max-width: 100%; }
+  .fc-opts label { margin: 0; font-size: 3.4vmin; font-weight: 600; color: #e4e2db; }
+  .fc-opts select {
+    width: auto; max-width: 100%; margin: 0; font: inherit; font-size: 3.4vmin; padding: .5vmin 1.4vmin;
+    background: #1b1f26; color: #f4f2ec; border: 1px solid #6d7683; border-radius: 1vmin;
+  }
+  .fc-msg { margin: 0; color: #cfd6df; font-size: 3.4vmin; min-height: 1.3em; }
+  .fc-msg.bad { color: #f0b0a0; }
+  .fc-prompt { margin: 0; color: #c3ccd6; font-size: 3.4vmin; text-align: center; }
+  .fc-cards { list-style: none; margin: 0; padding: 0; display: flex; gap: 2.4vmin; align-items: stretch; flex: 1; min-height: 0; max-height: 52vmin; }
+  .fc-card {
+    flex: 1 1 0; min-width: 0; background: #1b1f26; border: .5vmin solid #3d444f; border-radius: 1.4vmin;
+    padding: 2vmin 2.2vmin; display: flex; flex-direction: column; justify-content: center; gap: 1vmin;
+    overflow-wrap: normal; word-break: normal; hyphens: manual; position: relative;
+  }
+  .fc-card.revealed { border-color: #7fb2dd; }
+  .fc-ctitle { font-size: 5.4vmin; font-weight: 700; line-height: 1.12; }
+  .fc-cards.three .fc-ctitle { font-size: 4.6vmin; }
+  .fc-cdate { font-size: 3.6vmin; font-weight: 700; color: #7fb2dd; letter-spacing: .02em; line-height: 1.15; min-height: 1.15em; }
+  .fc-num { font-size: 3.4vmin; font-weight: 700; color: #e8b23a; line-height: 1.1; min-height: 1.1em; }
+  .fc-card:not(.revealed) .fc-num, .fc-card:not(.revealed) .fc-cdate { visibility: hidden; }
+  .fc-gaps { list-style: none; margin: 0; padding: 0; text-align: center; font-size: 3.6vmin; font-weight: 700; color: #e8b23a; line-height: 1.3; flex-shrink: 0; }
+  .fc-gaps li { min-height: 1.3em; }
+  .fc-done .fc-big { font-size: 8vmin; font-weight: 700; line-height: 1.1; text-align: center; }
+  .fc-done .fc-sub { font-size: 3.6vmin; color: #cfd6df; text-align: center; margin: 0; }
+  .fc-done .fc-acts { display: flex; justify-content: center; gap: 2vmin; flex-wrap: wrap; }
+  .fc-bottom { display: flex; align-items: center; justify-content: center; gap: 2vmin; flex-shrink: 0; flex-wrap: wrap; min-height: 6vmin; }
+  .fc-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* A phone held upright: the cards stack, each as tall as its text. */
+  @media (orientation: portrait) {
+    .fc-play { justify-content: flex-start; }
+    .fc-cards { flex: 0 1 auto; flex-direction: column; max-height: none; }
+    .fc-card { flex: 0 0 auto; }
+    .fc-opts { grid-template-columns: 1fr; }
+  }
+  /* A landscape screen too narrow for the longest word of a title at the full size (three cards at 4:3):
+     fcFit() adds .stack and each card becomes a row (the date to the right), which gives the title the width. */
+  @media (orientation: landscape) {
+    .fc-cards.stack { flex-direction: column; max-height: none; gap: 1.4vmin; }
+    .fc-cards.stack .fc-card { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30%); grid-template-areas: "num date" "title date"; align-items: center; column-gap: 2.2vmin; row-gap: .4vmin; }
+    .fc-cards.stack .fc-num { grid-area: num; align-self: end; }
+    .fc-cards.stack .fc-ctitle { grid-area: title; align-self: start; }
+    .fc-cards.stack .fc-cdate { grid-area: date; }
+    /* Last resort, for a single word wider than any card: break it rather than let it run out of the card. */
+    .fc-cards.tight .fc-ctitle { overflow-wrap: anywhere; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .story-map .story-dim, .story-strip .story-tick, .story-map .story-nomap-note { transition: none; }
   }
@@ -439,7 +514,7 @@
     /* visibility keeps the box: the editor, hidden, was still three sheets
        tall and every print ended in blank pages. All four print containers
        are children of <body>, so the editor can go altogether. */
-    body > .wrap, body > .story-overlay { display: none !important; }
+    body > .wrap, body > .story-overlay, body > .fc-overlay { display: none !important; }
     /* With the editor gone the containers need no position: absolute to get
        to the top of the sheet: they are the only thing in the flow. */
     body { margin: 0 !important; padding: 0 !important; }
@@ -519,6 +594,7 @@
     <select id="starterSelect" style="width:auto;"></select>
     <button class="secondary" style="width:auto;" id="loadExampleBtn">Load starter</button>
     <button class="secondary" style="width:auto;" id="presentBtn">▶ Present</button>
+    <button class="secondary" style="width:auto;" id="firstBtn">Which came first?</button>
     <button class="secondary" style="width:auto;" id="shareBtn">🔗 Share timeline&hellip;</button>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
@@ -873,6 +949,51 @@
   </div>
 </div>
 
+<!-- "Which came first?" (projector round). Hidden until its button is pressed. Settings and the
+     tally live in this page's memory only: nothing here is saved, shared or exported. -->
+<div class="fc-overlay" id="fcOverlay" hidden role="dialog" aria-modal="true" aria-label="Which came first?">
+  <div class="fc-top">
+    <span class="fc-title" id="fcTitle"></span>
+    <span class="fc-counter" id="fcCounter"></span>
+    <span class="fc-tally" id="fcTally"></span>
+    <button type="button" id="fcExitBtn">Exit (Esc)</button>
+  </div>
+
+  <div class="fc-setup" id="fcSetup">
+    <h2>Which came first?</h2>
+    <div class="fc-opts">
+      <label for="fcSize">Cards per round</label>
+      <select id="fcSize"><option value="2" selected>2</option><option value="3">3</option></select>
+      <label for="fcCount">Rounds</label>
+      <select id="fcCount"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option></select>
+      <label for="fcGap">Years apart</label>
+      <select id="fcGap"><option value="0">Any different years</option><option value="1" selected>At least 1 year</option><option value="10">At least 10 years</option><option value="50">At least 50 years</option><option value="100">At least 100 years</option></select>
+    </div>
+    <p class="fc-msg" id="fcSetupMsg" aria-live="polite"></p>
+    <div class="fc-acts"><button type="button" class="fc-primary" id="fcStartBtn">Start</button></div>
+  </div>
+
+  <div class="fc-play" id="fcPlay" hidden>
+    <p class="fc-prompt" id="fcPrompt">Which came first? Call the order, then reveal.</p>
+    <ol class="fc-cards" id="fcCards"></ol>
+    <ul class="fc-gaps" id="fcGaps"></ul>
+  </div>
+
+  <div class="fc-done" id="fcDone" hidden>
+    <div class="fc-big" id="fcDoneBig"></div>
+    <p class="fc-sub" id="fcDoneSub"></p>
+    <div class="fc-acts"><button type="button" class="fc-primary" id="fcAgainBtn">Play again</button></div>
+  </div>
+
+  <div class="fc-bottom" id="fcBottom">
+    <button type="button" class="fc-primary" id="fcRevealBtn" hidden>Reveal (Space)</button>
+    <button type="button" class="fc-right" id="fcRightBtn" hidden>Class was right (R)</button>
+    <button type="button" class="fc-wrong" id="fcWrongBtn" hidden>Class was wrong (W)</button>
+    <button type="button" id="fcNextBtn" hidden>Skip &rarr;</button>
+  </div>
+  <div class="fc-live" id="fcLive" aria-live="polite" role="status"></div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -892,7 +1013,8 @@
    'worksheetToggleBtn','worksheetPanel','wsBlankCount','wsVersions','wsWordBank','wsAnswerKey','wsNameLine',
    'wsBlankWhat','wsPick','wsNthRow','wsNth','wsHandBox','wsHandList','wsCountNote','btnWorksheetGo','btnWorksheetClose','worksheetPages',
    'orderingToggleBtn','orderingPanel','ordAnswerKey','ordNameLine','ordNote','ordStatus','btnOrderingGo','btnOrdReshuffle','btnOrderingClose','orderingPages',
-   'presentBtn','storyOverlay','storyTitle','storyCounter','storyExitBtn','storyBody',
+   'presentBtn','firstBtn','fcOverlay','fcTitle','fcCounter','fcTally','fcExitBtn','fcSetup','fcSize','fcCount','fcGap','fcSetupMsg','fcStartBtn','fcPlay','fcPrompt','fcCards','fcGaps','fcDone','fcDoneBig','fcDoneSub','fcAgainBtn','fcBottom','fcRevealBtn','fcRightBtn','fcWrongBtn','fcNextBtn','fcLive',
+   'storyOverlay','storyTitle','storyCounter','storyExitBtn','storyBody',
    'storyCat','storyDate','storyEventTitle','storyPlace','storyDesc','storyPhoto',
    'storyMap','storyMapLayer','storyNoMapNote','storyStrip','storyPrevBtn','storyNextBtn',
    'loadExampleBtn','starterSelect','shareBtn','shareNote',
@@ -2985,6 +3107,229 @@
   els.storyExitBtn.addEventListener('click', exitStoryMode);
   els.storyNextBtn.addEventListener('click', function () { goStory(story ? story.index + 1 : 0); });
   els.storyPrevBtn.addEventListener('click', function () { goStory(story ? story.index - 1 : 0); });
+
+
+  /* ---------- "Which came first?" (projector round, WH06) ----------
+     The round maker is tlb-firstround.js (pure, seeded by _shared/rng.js). This is the
+     overlay: setup, ask, reveal, judge, summary. The settings and the tally are in this
+     closure and nowhere else: no storage, no share link, no timeline field. */
+  var fcSettings = { size: 2, count: 10, minGap: 1 }; // survive Exit within the page session, never saved
+  var fc = null; // null when not playing; { rounds, index, phase: 'setup'|'ask'|'revealed'|'done', right, judged, skipped }
+
+  function fcEvents() { return state ? state.events : []; }
+  function fcSeed() { return Math.floor(Math.random() * 4294967296); }
+  function fcReadSettings() {
+    fcSettings.size = els.fcSize.value === '3' ? 3 : 2;
+    fcSettings.count = parseInt(els.fcCount.value, 10) || 10;
+    fcSettings.minGap = parseInt(els.fcGap.value, 10) || 0;
+  }
+  function fcShow(name) {
+    els.fcSetup.hidden = name !== 'setup';
+    els.fcPlay.hidden = name !== 'play';
+    els.fcDone.hidden = name !== 'done';
+  }
+  function fcButtons(phase) {
+    els.fcRevealBtn.hidden = phase !== 'ask';
+    els.fcRightBtn.hidden = phase !== 'revealed';
+    els.fcWrongBtn.hidden = phase !== 'revealed';
+    els.fcNextBtn.hidden = phase !== 'revealed';
+  }
+  function fcTallyText() {
+    if (!fc) return '';
+    return fc.judged ? fc.right + ' of ' + fc.judged + ' right' : '';
+  }
+  function fcSay(text) { els.fcLive.textContent = text; }
+
+  function fcCheckSetup() {
+    fcReadSettings();
+    var usable = fcEvents().filter(function (e) { return typeof e.yearStart === 'number' && isFinite(e.yearStart); });
+    var possible = TimelineFirstRound.rounds(fcEvents(), { size: fcSettings.size, count: fcSettings.count, seed: 1, minGap: fcSettings.minGap }).length;
+    var msg, bad = false;
+    if (usable.length < 2) {
+      msg = 'Add at least 2 events with different years first.'; bad = true;
+    } else if (!possible) {
+      msg = 'No ' + fcSettings.size + '-card round has every card ' + (fcSettings.minGap || 1) + ' or more years apart. Lower the gap' + (fcSettings.size === 3 ? ' or use 2 cards.' : '.'); bad = true;
+    } else if (possible < fcSettings.count) {
+      msg = 'Only ' + possible + ' round' + (possible === 1 ? '' : 's') + ' can be made from these events with these settings.';
+    } else {
+      msg = possible + ' rounds ready.';
+    }
+    els.fcSetupMsg.textContent = msg;
+    els.fcSetupMsg.classList.toggle('bad', bad);
+    els.fcStartBtn.disabled = !possible;
+  }
+
+  function fcRenderRound() {
+    var round = fc.rounds[fc.index];
+    fc.phase = 'ask';
+    els.fcCards.className = 'fc-cards' + (round.length === 3 ? ' three' : '');
+    els.fcCards.innerHTML = '';
+    round.forEach(function (ev, i) {
+      var li = document.createElement('li');
+      li.className = 'fc-card';
+      li.dataset.eventId = ev.id;
+      var num = document.createElement('div'); num.className = 'fc-num'; num.textContent = '1st';
+      var t = document.createElement('div'); t.className = 'fc-ctitle'; t.textContent = ev.title;
+      var d = document.createElement('div'); d.className = 'fc-cdate'; d.textContent = TimelineFirstRound.dateLabel(ev);
+      li.appendChild(num); li.appendChild(t); li.appendChild(d);
+      els.fcCards.appendChild(li);
+    });
+    els.fcGaps.innerHTML = '';
+    for (var g = 0; g < round.length - 1; g++) { var gl = document.createElement('li'); gl.innerHTML = '&nbsp;'; els.fcGaps.appendChild(gl); }
+    els.fcPrompt.textContent = 'Which came first? Call the order, then reveal.';
+    els.fcCounter.textContent = 'Round ' + (fc.index + 1) + ' of ' + fc.rounds.length;
+    els.fcTally.textContent = fcTallyText();
+    fcShow('play');
+    fcFit(); // after the panel shows: a hidden one has no width to measure
+    fcButtons('ask');
+    els.fcRevealBtn.focus();
+    fcSay('Round ' + (fc.index + 1) + ' of ' + fc.rounds.length + ': ' + round.map(function (e) { return e.title; }).join(', or '));
+  }
+
+  /* A title never splits inside a word. When the longest word of a title does not fit its card at the
+     full size, the cards stack as rows (see .stack). Runs after the round is drawn and on every resize. */
+  function fcFit() {
+    if (!fc || fc.phase === 'setup' || fc.phase === 'done') return;
+    els.fcCards.classList.remove('stack');
+    var over = Array.prototype.some.call(els.fcCards.querySelectorAll('.fc-ctitle'), function (t) { return t.scrollWidth > t.clientWidth + 1; });
+    els.fcCards.classList.remove('tight');
+    if (over) els.fcCards.classList.add('stack');
+    over = Array.prototype.some.call(els.fcCards.querySelectorAll('.fc-ctitle'), function (t) { return t.scrollWidth > t.clientWidth + 1; });
+    if (over) els.fcCards.classList.add('tight');
+  }
+
+  function fcReveal() {
+    if (!fc || fc.phase !== 'ask') return;
+    fc.phase = 'revealed';
+    var round = fc.rounds[fc.index];
+    var sorted = TimelineFirstRound.inOrder(round);
+    var lis = Array.prototype.slice.call(els.fcCards.children);
+    var before = lis.map(function (li) { return li.getBoundingClientRect(); });
+    var ordered = sorted.map(function (ev) { return lis[round.indexOf(ev)]; });
+    var ords = ['1st', '2nd', '3rd'];
+    ordered.forEach(function (li, i) {
+      li.classList.add('revealed');
+      li.querySelector('.fc-num').textContent = ords[i] + (i === 0 ? ' (oldest)' : (i === ordered.length - 1 ? ' (newest)' : ''));
+      els.fcCards.appendChild(li);
+    });
+    if (!prefersReducedMotion()) {
+      ordered.forEach(function (li) {
+        var from = before[lis.indexOf(li)], to = li.getBoundingClientRect();
+        var dx = from.left - to.left, dy = from.top - to.top;
+        if (!dx && !dy) return;
+        li.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
+      });
+    }
+    var gaps = TimelineFirstRound.gaps(round);
+    var ordNames = ['1st', '2nd', '3rd'];
+    els.fcGaps.innerHTML = '';
+    gaps.forEach(function (n, i) {
+      var li = document.createElement('li');
+      li.textContent = (gaps.length === 1 ? '' : ordNames[i] + ' to ' + ordNames[i + 1] + ': ') + TimelineFirstRound.gapText(n);
+      els.fcGaps.appendChild(li);
+    });
+    els.fcPrompt.textContent = 'Here is the order.';
+    fcButtons('revealed');
+    els.fcRightBtn.focus();
+    fcSay('Oldest first: ' + sorted.map(function (e) { return e.title + ', ' + TimelineFirstRound.dateLabel(e); }).join('; then ') + '. ' + gaps.map(TimelineFirstRound.gapText).join('; '));
+  }
+
+  function fcAdvance(result) {
+    if (!fc || fc.phase !== 'revealed') return;
+    if (result === 'right') { fc.right++; fc.judged++; }
+    else if (result === 'wrong') { fc.judged++; }
+    else { fc.skipped++; }
+    if (fc.index + 1 >= fc.rounds.length) { fcFinish(); return; }
+    fc.index++;
+    fcRenderRound();
+  }
+
+  function fcFinish() {
+    fc.phase = 'done';
+    els.fcCounter.textContent = fc.rounds.length + ' rounds';
+    els.fcTally.textContent = '';
+    els.fcDoneBig.textContent = fc.right + ' of ' + fc.judged + ' right';
+    els.fcDoneSub.textContent = fc.judged ? (fc.skipped ? fc.skipped + ' round' + (fc.skipped === 1 ? '' : 's') + ' skipped without a call.' : 'Every round was called.') : 'No round was called.';
+    fcShow('done');
+    fcButtons('done');
+    els.fcAgainBtn.focus();
+    fcSay('Finished. ' + els.fcDoneBig.textContent);
+  }
+
+  function fcBegin() {
+    fcReadSettings();
+    var rounds = TimelineFirstRound.rounds(fcEvents(), { size: fcSettings.size, count: fcSettings.count, seed: fcSeed(), minGap: fcSettings.minGap });
+    if (!rounds.length) { fcToSetup(); return; }
+    fc = { rounds: rounds, index: 0, phase: 'ask', right: 0, judged: 0, skipped: 0 };
+    fcRenderRound();
+  }
+
+  function fcToSetup() {
+    fc = { rounds: [], index: 0, phase: 'setup', right: 0, judged: 0, skipped: 0 };
+    els.fcSize.value = String(fcSettings.size);
+    els.fcCount.value = String(fcSettings.count);
+    els.fcGap.value = String(fcSettings.minGap);
+    els.fcCounter.textContent = '';
+    els.fcTally.textContent = '';
+    fcShow('setup');
+    fcButtons('setup');
+    fcCheckSetup();
+    els.fcStartBtn.focus();
+  }
+
+  function fcKeydown(e) {
+    if (!fc) return;
+    if (e.key === 'Escape') { e.preventDefault(); exitFirstRound(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (fc.phase === 'setup' || fc.phase === 'done') return; // the buttons and selects work as they are
+    var k = e.key;
+    if (fc.phase === 'ask' && (k === ' ' || k === 'Spacebar' || k === 'Enter' || k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown')) {
+      e.preventDefault(); fcReveal(); return;
+    }
+    if (fc.phase === 'revealed') {
+      if (k === 'r' || k === 'R') { e.preventDefault(); fcAdvance('right'); return; }
+      if (k === 'w' || k === 'W') { e.preventDefault(); fcAdvance('wrong'); return; }
+      if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown') { e.preventDefault(); fcAdvance('skip'); return; }
+    }
+  }
+
+  var fcStage = Stage.mount(els.fcOverlay, {
+    fullscreenKey: false,
+    hotkeys: { f: function () { if (fc) exitFirstRound(); else enterFirstRound(); } },
+    onChange: function (active) { if (!active && fc) exitFirstRound(); }
+  });
+
+  async function enterFirstRound() {
+    if (fc) return;
+    els.fcTitle.textContent = state ? (state.title || state.name) : '';
+    els.fcOverlay.hidden = false;
+    document.addEventListener('keydown', fcKeydown);
+    window.addEventListener('resize', fcFit);
+    fcToSetup();
+    await fcStage.enter();
+    if (fc) fcCheckSetup();
+  }
+
+  function exitFirstRound() {
+    if (!fc) return;
+    fc = null; // the tally goes with it
+    document.removeEventListener('keydown', fcKeydown);
+    window.removeEventListener('resize', fcFit);
+    els.fcOverlay.hidden = true;
+    els.fcCards.innerHTML = '';
+    fcStage.exit();
+    els.firstBtn.focus();
+  }
+
+  els.firstBtn.addEventListener('click', function () { enterFirstRound(); });
+  els.fcExitBtn.addEventListener('click', exitFirstRound);
+  els.fcStartBtn.addEventListener('click', fcBegin);
+  els.fcAgainBtn.addEventListener('click', fcToSetup);
+  els.fcRevealBtn.addEventListener('click', fcReveal);
+  els.fcRightBtn.addEventListener('click', function () { fcAdvance('right'); });
+  els.fcWrongBtn.addEventListener('click', function () { fcAdvance('wrong'); });
+  els.fcNextBtn.addEventListener('click', function () { fcAdvance('skip'); });
+  [els.fcSize, els.fcCount, els.fcGap].forEach(function (sel) { sel.addEventListener('change', fcCheckSetup); });
 
   function renderAll() {
     save();

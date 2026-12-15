@@ -10170,7 +10170,7 @@ notes rather than out of this list.
 - **Comparative timelines as a first-class teaching device.** Compare mode
   exists; framing it as "what was happening in China while this happened in
   Europe" — with a shipped set of reference timelines for major periods (the ten
-  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson. *(partly shipped: Compare mode and ten starter timelines (v764, v796); Compare now lists the starters, and a "Meanwhile, elsewhere" strip shows up to 8 events from the other starters under the axis (v903, WH05); left: framing/lesson material beyond the starters, and the "Which came first?" round (WH06) (not verified))*
+  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson. *(partly shipped: Compare mode and ten starter timelines (v764, v796); Compare now lists the starters, and a "Meanwhile, elsewhere" strip shows up to 8 events from the other starters under the axis (v903, WH05); and a full-screen "Which came first?" round for any timeline (two or three cards, Reveal, a right/wrong tally in memory only; v907, WH06); left: framing/lesson material beyond the starters (not verified))*
 - **Student-built timelines as an assignment** — a rubric to score them
   against (P7, `003-rubric-builder.html`) and a share format for submission.
 
@@ -15302,7 +15302,7 @@ hidden until Reveal, the seven presets (`StatesModel.PRESETS`), the `?sim=` shar
   three mystery substances, light and dark, both fonts; nothing printed.
 - **Left as it is — the particle box is 380x380, not the spec's 540x540** (the stage holds the box, the thermometer and the
   curve side by side beside a 420 px controls column; HISTORY, AI-271).
-- **Built — the substance pack and compare** (WS14, AI-372, v907): ethanol, nitrogen, mercury, lead and iron beside water, and "Compare with..." dashing a second whole curve on shared axes; nitrogen with lead or iron is refused (ratio over 20). Ethanol's solid specific heat 0.97 and iron's vapour 0.45 are unconfirmed; see HISTORY. No paraffin, by design.
+- **Built — the substance pack and compare** (WS14, AI-372, v908): ethanol, nitrogen, mercury, lead and iron beside water, and "Compare with..." dashing a second whole curve on shared axes; nitrogen with lead or iron is refused (ratio over 20). Ethanol's solid specific heat 0.97 and iron's vapour 0.45 are unconfirmed; see HISTORY. No paraffin, by design.
 - **Open — stage text under 24 px as drawn, here and in the sims built before the 24 px rule (AI-316, measured).** Since
   v866 the kit draws a sim the same size at 1024x768 as at 1280x720 (the column goes under the stage below 1100 px), and
   since v868 `mountStage` narrows a stage that would run past the window's bottom (AI-327), which cost the pages with a

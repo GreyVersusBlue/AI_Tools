@@ -627,6 +627,8 @@
     "test:timeline-starters-smoke": "node Tools/timeline-builder/test/smoke-starters.mjs",
     "test:timeline-meanwhile": "node Tools/timeline-builder/test/meanwhile.test.mjs",
     "test:timeline-meanwhile-smoke": "node Tools/timeline-builder/test/smoke-meanwhile.mjs",
+    "test:timeline-firstround": "node Tools/timeline-builder/test/firstround.test.mjs",
+    "test:timeline-firstround-smoke": "node Tools/timeline-builder/test/smoke-firstround.mjs",
     "test:changed": "node Tools/board-check/run-suites.mjs --changed",
     "test:sw-update": "node Tools/service-worker/test/smoke-sw-update.mjs",
     "test:sw-tiers": "node Tools/service-worker/test/smoke-sw-tiers.mjs",
