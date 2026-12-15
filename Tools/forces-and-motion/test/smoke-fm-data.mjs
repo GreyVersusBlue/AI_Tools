@@ -97,7 +97,7 @@ try {
   const opened = await page.evaluate(() => window.__opened);
   eq(opened.length, 1, 'one tab');
   ok(opened[0] && opened[0].u.startsWith(BASE + '/Tools/038-data-chart-builder.html?chart='), "at 038's page with ?chart=: " + (opened[0] && opened[0].u.slice(0, 90)));
-  ok(/Opened this run’s numbers in the Data Table → Chart Builder in a new tab\. .* \d+ rows went with it\./.test(await page.textContent('#shareNote')), 'the note says so and how many rows: ' + await page.textContent('#shareNote'));
+  ok(/Opened this run’s numbers in Data Table → Chart Builder in a new tab\. .* \d+ (of its \d+ )?rows(, taken evenly,)? went with it\./.test(await page.textContent('#shareNote')), 'the note says so and how many rows: ' + await page.textContent('#shareNote'));
   const payload = await page.evaluate(u => StateLink.decodeState(new URL(u).searchParams.get('chart')), opened[0].u);
   const lines = payload.data.split('\n');
   eq(lines[0].split('\t'), HEAD, 'the table\'s header row: time, position, velocity and acceleration, each with its units');
@@ -139,7 +139,7 @@ try {
   ok(r && r.ok && r.rows <= 200 && r.rows >= 50, 'sent: ' + (r && r.rows) + ' rows');
   const longUrl = await page.evaluate(() => window.__opened[window.__opened.length - 1].u);
   ok(longUrl.length <= 7500, 'the link is inside the entry\'s 7,500: ' + longUrl.length);
-  ok((await page.textContent('#shareNote')).includes(r.rows + ' rows went with it.'), 'and the note says how many rows');
+  ok(new RegExp(' ' + r.rows + ' (of its \\d+ )?rows(, taken evenly,)? went with it\\.').test(await page.textContent('#shareNote')), 'and the note says how many rows: ' + await page.textContent('#shareNote'));
 
   /* the real tab */
   const real = await prepPage(browser, BASE, { width: 1280, height: 720 });
@@ -161,7 +161,7 @@ try {
   const cl = clip.split('\n');
   eq(cl[0].split('\t'), HEAD, 'Copy puts the header row on the clipboard');
   ok(cl.length - 1 >= 2 && cl.length - 1 <= 200 && cl.slice(1).every(l => l.split('\t').length === 4 && l.split('\t').every(v => /^-?\d+\.\d\d$/.test(v))), 'and up to 200 rows of four numbers to 2 places: ' + (cl.length - 1));
-  eq(await page.evaluate(() => window.live.last()), 'Copied ' + (cl.length - 1) + ' rows. Paste them into a spreadsheet: each column lands in a column of its own.', 'and says "Copied N rows"');
+  eq(await page.evaluate(() => window.live.last()), 'Copied ' + (cl.length - 1) + ' rows and a header row. Paste them into a spreadsheet: each column lands in a column of its own.', 'and says "Copied N rows"');
   ok(await page.evaluate(() => document.querySelector('.sim-data-menu').hidden && document.activeElement.id === 'data'), 'the menu closes, focus back on the button');
   /* a clipboard that refuses: the table, selected, for Ctrl+C */
   await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); });

@@ -1955,7 +1955,7 @@
     copyBtn.setAttribute('data-sim-part', 'copy-table');
     var fallback = make('div', 'sim-data-fallback');
     fallback.hidden = true;
-    var fallbackNote = make('p', 'sim-data-note', 'Press Ctrl+C to copy, then paste into a spreadsheet.');
+    var fallbackNote = make('p', 'sim-data-note', 'Press Ctrl+C (Cmd+C on a Mac) to copy, then paste into a spreadsheet.');
     fallbackNote.id = menu.id + 'Note';
     var area = make('textarea', 'sim-data-text');
     area.readOnly = true;
@@ -2056,7 +2056,9 @@
       if (c.table.rows.length < 2) { note(DATA_EMPTY + ': there are fewer than two rows to send.', true); return null; }
       var r = global.Handoffs.open(entry, state);
       close(true);
-      note(r.ok ? r.message + ' ' + c.table.rows.length + ' rows went with it.' : r.message, !r.ok);
+      var all = current().table.rows.length;
+      var went = c.table.rows.length === all ? all + ' rows went with it.' : c.table.rows.length + ' of its ' + all + ' rows, taken evenly, went with it.';
+      note(r.ok ? r.message + ' ' + went : r.message, !r.ok);
       r.rows = c.table.rows.length;
       return r;
     }
@@ -2073,14 +2075,14 @@
         place();
         area.focus();
         area.select();
-        note('Could not copy by itself. The table is selected below the button: press Ctrl+C to copy it.', true);
+        note('Could not copy by itself. The table is selected below the button: press Ctrl+C (Cmd+C on a Mac) to copy it.', true);
         return false;
       }
       var clip = global.navigator && global.navigator.clipboard;
       if (!clip || typeof clip.writeText !== 'function') return Promise.resolve(manual());
       return clip.writeText(text).then(function () {
         close(true);
-        note('Copied ' + n + ' rows. Paste them into a spreadsheet: each column lands in a column of its own.');
+        note('Copied ' + n + ' rows and a header row. Paste them into a spreadsheet: each column lands in a column of its own.');
         return true;
       }, manual);
     }

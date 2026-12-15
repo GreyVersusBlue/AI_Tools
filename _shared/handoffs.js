@@ -714,7 +714,7 @@
       sheet: false,
       label: 'Open in Data Chart Builder',
       note: 'the run\u2019s numbers as a table',
-      sent: 'Opened this run\u2019s numbers in the Data Table \u2192 Chart Builder in a new tab. It does not save there until you save it.',
+      sent: 'Opened this run\u2019s numbers in Data Table \u2192 Chart Builder in a new tab. It does not save there until you save it.',
       transform: function (state) {
         var data = String(state && state.tsv || '').slice(0, 20000);
         var width = Math.max(0, Math.min(12, Math.floor(Number(state && state.columns)) || 0));
@@ -739,8 +739,8 @@
       maxLink: 7500,
       tooLong: function (built) {
         return 'This run makes a link of ' + built.url.length.toLocaleString('en-US') +
-          ' characters, and a link longer than about 7,500 may not open. Nothing was sent. ' +
-          'Use Copy as table and paste it into the Data Table \u2192 Chart Builder instead.';
+          ' characters even with fewer rows, and a link longer than about 7,500 characters may not open. Nothing was sent. ' +
+          'Use Copy as table and paste it into Data Table \u2192 Chart Builder instead.';
       }
     });
   });
