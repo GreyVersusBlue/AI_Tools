@@ -62,6 +62,12 @@
    API
        StatesModel.WATER, StatesModel.PMAX, StatesModel.MYSTERY_RANGES
        StatesModel.water()                    the water substance (a fresh copy)
+       StatesModel.SUBSTANCES                 water, ethanol, nitrogen, mercury, lead, iron (frozen; WS14)
+       StatesModel.substance(id)              one of them by id (a fresh copy), or null
+       StatesModel.tempSpan(sub)              degrees from where its curve starts to where it ends
+       StatesModel.compareCheck(a, b)         { ok, ratio, say }: ok unless they are one substance or one's temperature
+                                              range is more than COMPARE_RATIO (20) times the other's
+       StatesModel.axisFor(sub, other)        { T0, Tend, QMAX } of the axis sub's curve (and other's) is drawn on
        StatesModel.mystery(Tm, Tb, below, above)
                                               the mystery substance, Tm and Tb clamped and snapped;
                                               below and above (the margins) snapped to 5 and clamped,
@@ -117,6 +123,35 @@
     margin: { min: 10, max: 30, step: 5, value: 20, top: 330 }   /* top: the highest end any curve reaches, 300 + 30 */
   });
 
+  /* THE SUBSTANCE PACK (WS14, AI-372): water first, frozen, then five real ones. Per gram: temperatures in C, specific
+     heats cS, cL and cG (solid, liquid, gas) in J per gram per C, latent heats Lf and Lv in J per gram, at 1 atmosphere.
+     A specific heat is held constant across each state, which is the model's own simplification (a real solid's
+     changes a good deal between its coldest and its melting point). below and above are how far under the melting
+     point the curve starts and over the boiling point it ends (water's 20 is MARGIN; a metal gets a wider margin so its
+     starting and ending temperatures are not bunched against the plateaus). `source` names where each number comes
+     from; every value was checked by a second reader before it shipped (HISTORY, AI-372). Paraffin wax is left out on
+     purpose: it has no single melting point and breaks down before it boils, so a flat plateau would teach something false. */
+  var SUBSTANCES = Object.freeze([
+    WATER,
+    { id: 'ethanol', name: 'Ethanol', solid: 'solid ethanol', liquid: 'liquid ethanol', gas: 'ethanol vapour',
+      Tm: -114, Tb: 78, cS: 0.97, cL: 2.44, cG: 1.6, Lf: 108, Lv: 841, below: 20, above: 20,
+      source: 'NIST Chemistry WebBook (ethanol): fusion 4.93 kJ/mol, vaporization 38.6 kJ/mol, M = 46.07 g/mol; liquid cp 2.44 J/g/K (25 C, a fair middle of its range); vapour cp about 1.6 J/g/K near its boiling point; solid cp 0.97 J/g/K is an approximate average (calorimetric values near the melting point run higher)' },
+    { id: 'nitrogen', name: 'Nitrogen', solid: 'solid nitrogen', liquid: 'liquid nitrogen', gas: 'nitrogen gas',
+      Tm: -210, Tb: -196, cS: 1.6, cL: 2.04, cG: 1.04, Lf: 25.7, Lv: 199, below: 20, above: 20,
+      source: 'NIST Chemistry WebBook (nitrogen, N2): fusion 0.72 kJ/mol, vaporization 5.57 kJ/mol, M = 28.01 g/mol; liquid cp 2.04 J/g/K at its boiling point; gas cp 1.04 J/g/K; solid cp an average, rounded' },
+    { id: 'mercury', name: 'Mercury', solid: 'solid mercury', liquid: 'liquid mercury', gas: 'mercury vapour',
+      Tm: -38.8, Tb: 356.7, cS: 0.14, cL: 0.14, cG: 0.104, Lf: 11.4, Lv: 295, below: 20, above: 20,
+      source: 'CRC Handbook of Chemistry and Physics (mercury): fusion 2.29 kJ/mol, vaporization 59.1 kJ/mol, M = 200.59 g/mol; liquid cp 0.140 J/g/K; vapour is monatomic, cp = 5R/2 / M = 0.104 J/g/K; solid cp near its melting point, rounded' },
+    { id: 'lead', name: 'Lead', solid: 'solid lead', liquid: 'molten lead', gas: 'lead vapour',
+      Tm: 327.5, Tb: 1749, cS: 0.14, cL: 0.14, cG: 0.10, Lf: 23.0, Lv: 866, below: 100, above: 100,
+      source: 'CRC Handbook of Chemistry and Physics (lead): fusion 4.77 kJ/mol, vaporization 179.5 kJ/mol, M = 207.2 g/mol; solid cp about 0.14 J/g/K over 230-330 C (0.128 at 25 C); liquid cp about 0.14; vapour monatomic, cp = 0.100 J/g/K' },
+    { id: 'iron', name: 'Iron', solid: 'solid iron', liquid: 'molten iron', gas: 'iron vapour',
+      Tm: 1538, Tb: 2862, cS: 0.7, cL: 0.82, cG: 0.45, Lf: 247, Lv: 6090, below: 200, above: 200,
+      source: 'CRC Handbook of Chemistry and Physics (iron): fusion 13.8 kJ/mol, vaporization about 340 kJ/mol, M = 55.85 g/mol; solid cp about 0.7 J/g/K over 1340-1540 C (gamma and delta iron; 0.449 at 25 C is lower); liquid cp about 0.82; vapour cp about 0.45 J/g/K (monatomic 0.37 plus electronic levels)' }
+  ].map(function (o) { return Object.freeze(o); }));
+  /* the compare view will not set two curves on one axis when one's temperature range is more than this many times the other's */
+  var COMPARE_RATIO = 20;
+
   /* float noise off a sum of products (2.09 * 20 is 41.800000000000004) */
   function tidy(v) { return Math.round(v * 1e6) / 1e6; }
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -153,6 +188,12 @@
 
   function sub0(sub) { return sub || WATER; }
 
+  /* a substance of the pack by id (a fresh copy), or null */
+  function substance(id) {
+    for (var i = 0; i < SUBSTANCES.length; i++) if (SUBSTANCES[i].id === id) return Object.assign({}, SUBSTANCES[i]);
+    return null;
+  }
+
   function breakpoints(sub) {
     var s = sub0(sub);
     var T0 = s.Tm - (s.below === undefined ? MARGIN : s.below), Tend = s.Tb + (s.above === undefined ? MARGIN : s.above);
@@ -169,6 +210,31 @@
     var q = Number(Q);
     if (!isFinite(q)) q = 0;
     return clamp(q, 0, b.QMAX);
+  }
+
+  /* the temperature range a substance's own curve covers, in degrees */
+  function tempSpan(sub) { var b = breakpoints(sub); return b.Tend - b.T0; }
+
+  /* can two curves share an axis? Not when one's temperature range is more than COMPARE_RATIO times the other's: the
+     smaller would be a speck. { ok, ratio, say } */
+  function compareCheck(a, c) {
+    var sa = tempSpan(a), sc = tempSpan(c);
+    var ratio = tidy(Math.max(sa, sc) / Math.min(sa, sc));
+    if (a && c && a.id === c.id) return { ok: false, ratio: 1, say: 'Pick a different substance to compare with.' };
+    if (ratio > COMPARE_RATIO) return { ok: false, ratio: ratio, say: 'Pick a substance closer in temperature.' };
+    return { ok: true, ratio: ratio, say: '' };
+  }
+
+  /* the axes two curves share: the lowest start to the highest end, and the larger energy, so each is drawn at its own
+     size on one scale. With nothing to compare it is the substance's own (what the page used before). */
+  function axisFor(sub, other) {
+    var b = breakpoints(sub);
+    var ax = { T0: b.T0, Tend: b.Tend, QMAX: b.QMAX };
+    if (other) {
+      var o = breakpoints(other);
+      ax.T0 = Math.min(ax.T0, o.T0); ax.Tend = Math.max(ax.Tend, o.Tend); ax.QMAX = Math.max(ax.QMAX, o.QMAX);
+    }
+    return ax;
   }
 
   function stateAt(Q, sub) {
@@ -282,6 +348,7 @@
   }
 
   global.StatesModel = {
+    SUBSTANCES: SUBSTANCES, COMPARE_RATIO: COMPARE_RATIO, substance: substance, tempSpan: tempSpan, compareCheck: compareCheck, axisFor: axisFor,
     WATER: WATER, PMAX: PMAX, MARGIN: MARGIN, MYSTERY_RANGES: MYSTERY_RANGES,
     water: water, mystery: mystery, randomMargins: randomMargins, breakpoints: breakpoints, stateAt: stateAt, clampQ: clampQ, heat: heat,
     nextChange: nextChange, qForTemp: qForTemp, curve: curve, kelvin: kelvin, speedRatio: speedRatio,
