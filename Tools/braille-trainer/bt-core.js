@@ -319,10 +319,12 @@
         let body;
         // UEB 10.1.2 and 10.2.2: an alphabetic or strong wordsign keeps its sign before 's 'd 'll 're 've 't ("it's" is x's, "you're" is y're, "can't" is c't). Lower wordsigns (be, were, his, was) do not.
         const wsApos = pieces.length === 2 && /^(s|d|ll|re|ve|t)$/i.test(pieces[1]) && WHOLE[lower] && ['wordsign', 'swordsign'].includes(ITEMS[WHOLE[lower].id].kind) && has(WHOLE[lower].id);
+        // UEB 10.7.1, 10.9.5 and 10.5.2: an initial-letter contraction or a shortform keeps its sign before 's ("there's", "father's", "children's", "tomorrow's"), and so does the lower wordsign enough ("enough's"). Not the other suffixes, and not be, were, his or was.
+        const sApos = pieces.length === 2 && pieces[1].toLowerCase() === 's' && WHOLE[lower] && has(WHOLE[lower].id) && (['initial', 'shortform'].includes(ITEMS[WHOLE[lower].id].kind) || lower === 'enough');
         if (/^[a-z]+$/.test(lower)) {
           const alone = pieces.length === 1 ? (parts.length > 1 ? 'touching' : touching) : false;
           if (caps === null) body = pieces[0].split('').map((c) => (c === c.toUpperCase() ? ',' : '') + c.toUpperCase()).join('');
-          else if (wsApos) { used.add(WHOLE[lower].id); body = WHOLE[lower].cells; }
+          else if (wsApos || sApos) { used.add(WHOLE[lower].id); body = WHOLE[lower].cells; }
           else body = wordCells(lower, has, used, alone, grade2);
         } else {
           body = lower.replace(/[0-9]/g, (d) => '#' + DIGIT[d]).toUpperCase();

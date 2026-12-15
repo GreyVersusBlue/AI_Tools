@@ -67,11 +67,16 @@ eq(wall[3][9].masks, C.cells('J'), '0 is the cell of j');
 // ── the contraction chart ──
 eq(P.CHART_KINDS.map((k) => k.id), ['wordsigns', 'groupsigns', 'initial', 'final', 'shortforms', 'all'], 'the six chart kinds');
 const count = (id) => P.chartRows(id, C).reduce((n, g) => n + g.items.length, 0);
-eq([count('wordsigns'), count('groupsigns'), count('initial'), count('final'), count('shortforms'), count('all')], [39, 21, 33, 12, 58, 212],
-  'each kind lists its signs, and "all" is all 212');
+eq([count('wordsigns'), count('groupsigns'), count('initial'), count('final'), count('shortforms'), count('all')], [39, 22, 33, 12, 58, 212],
+  'each kind lists its signs (the groupsigns chart also shows "be", a lower groupsign), and "all" is all 212');
 eq(P.chartRows('shortforms', C)[0].items.find((i) => i.label === 'about').dots, '1 / 1-2', '"about" is a, then b: dots 1 / 1-2');
 const allIds = P.chartRows('all', C).flatMap((g) => g.items.map((i) => i.id));
 eq(new Set(allIds).size, 212, 'no sign is listed twice');
+const lowerRow = P.chartRows('groupsigns', C).find((g) => g.kind === 'lower');
+eq(lowerRow.items.map((i) => i.label), ['ea', 'bb', 'cc', 'ff', 'gg', 'en', 'in', 'con', 'dis', 'be'].filter((l) => lowerRow.items.some((i) => i.label === l)), 'the Lower groupsigns row lists be (order of the curriculum, be last)');
+ok(lowerRow.items.some((i) => i.label === 'be' && i.id === 'lw-be' && i.dots === '2-3'), 'be is on the Lower groupsigns row with its own id and dots 2-3');
+ok(!P.chartRows('all', C).find((g) => g.kind === 'lower').items.some((i) => i.label === 'be'), 'the "all" chart lists be once, as a lower wordsign');
+ok(P.chartRows('wordsigns', C).find((g) => g.kind === 'lowerword').items.some((i) => i.id === 'lw-be'), 'be is still a lower wordsign');
 ok(P.chartRows('nonsense', C)[0].kind === 'wordsign', 'an unknown kind falls back to wordsigns');
 
 // ── flashcards ──

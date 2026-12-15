@@ -165,5 +165,30 @@ eq(t("was's"), "WAS'S", "a lower wordsign is spelled before an apostrophe");
 eq(t("it's", new Set()), "IT'S", "it's is spelled until the it wordsign is known");
 ok(C.translate("it's", null).used.has('ws-it'), "it's reports the it wordsign");
 
+// ── initial-letter contractions, shortforms and "enough" before 's (UEB 10.7.1, 10.9.5, 10.5.2) ──
+eq(t("there's"), "\"!'S", "there's keeps the there contraction");
+eq(t("children's"), "*N'S", "children's keeps the shortform");
+eq(t("father's"), "\"F'S", "father's keeps the father contraction");
+eq(t("father’s"), "\"F'S", "a curly apostrophe reads the same");
+eq(t("tomorrow's"), "TM'S", "tomorrow's keeps the shortform");
+eq(t("one's"), "\"O'S", "one's keeps the one contraction");
+eq(t("word's"), "^W'S", "word's keeps the word contraction");
+eq(t("Lord's"), ",\"L'S", "Lord's: capital sign, then the lord contraction");
+eq(t("here's"), "\"H'S", "here's keeps the here contraction");
+eq(t("day's"), "\"D'S", "day's keeps the day contraction");
+eq(t("friend's"), "FR'S", "friend's keeps the shortform");
+eq(t("enough's"), "5'S", "enough's keeps the lower wordsign (UEB 10.5.2)");
+eq(t("his's"), "HIS'S", "his, was and were stay spelled before 's");
+ok(!/^\"!/.test(t("there's", new Set())), "there's is spelled until the contraction is known");
+const fU = [...C.translate("father's", null).used];
+ok(fU.some((id) => C.ITEMS[id] && C.ITEMS[id].kind === 'initial') && fU.includes('l-s') && fU.includes('p-apos'), "father's reports the initial-letter contraction, s and the apostrophe");
+const eU = C.translate("enough's", null).used;
+ok(eU.has('lw-enough') && eU.has('l-s'), "enough's reports the lower wordsign");
+const passage = (id) => C.PASSAGES.find((x) => x.id === id).text;
+ok(C.translate(passage('p5'), null).ascii.split(' ').includes("\"F'S"), 'the Louis Braille passage reads father’s with the father contraction');
+ok(C.translate(passage('p9'), null).ascii.split(' ').includes("TM'S"), 'its passage reads tomorrow’s with the shortform');
+eq(t('consider'), '3SID]', 'consider is unchanged');
+eq(t('display'), '4PLAY', 'display is unchanged');
+
 console.log(`  ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
