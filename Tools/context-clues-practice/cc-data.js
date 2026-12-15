@@ -12,9 +12,10 @@
    them. `clue` is an exact substring of `sentence` (the words the reveal marks); `target`
    occurs in it as a whole word (case aside: 'erosion' is found in "Erosion is"); the two never
    overlap. The ids are 'k' + index and the list is APPEND ONLY: never reorder, delete or
-   insert a row (a teacher's hidden list in ccp_hidden_v1 names rows by id). Eight rows per clue
-   type, three for grade 6, three for grade 7 and two for grade 8. k0, k1 and k2 are the spec's
-   own three examples.
+   insert a row (a teacher's hidden list in ccp_hidden_v1 names rows by id). Twelve rows per clue
+   type: three for grade 6, three for grade 7 and two for grade 8, then two for each band of
+   _shared/grade-bands.js, grade 9 (grades 9–10) and grade 11 (grades 11–12) (WE09, AI-382: k40-k59,
+   appended, checked by a second model). k0, k1 and k2 are the spec's own three examples.
 
    PARTS: { kind: 'prefix' | 'root' | 'suffix', part, meaning }: the built-in menus, so the
    builder works with no word list at all. Every part a COMBOS row uses is here. A "root" is
@@ -245,7 +246,89 @@
     c('k39', 8, 'inference', 'precarious',
       'The old ladder looked precarious as it wobbled on the uneven ground, and one rung was cracked.',
       'it wobbled on the uneven ground', 'unsteady and likely to fall',
-      'A ladder that wobbles on uneven ground and has a cracked rung is unsteady and could fall.')
+      'A ladder that wobbles on uneven ground and has a cracked rung is unsteady and could fall.'),
+
+    /* grades 9–10 (band 9) and 11–12 (band 11), WE09 (AI-382): two per clue type per band */
+    c('k40', 9, 'definition', 'catalyst',
+      'In the experiment, the enzyme acted as a catalyst, a substance that speeds up a reaction without being used up.',
+      'a substance that speeds up a reaction without being used up', 'a substance that speeds up a chemical reaction without being used up',
+      'The words after the comma tell exactly what a catalyst is.'),
+    c('k41', 9, 'definition', 'ambivalent',
+      'Kira felt ambivalent about moving, that is, she had mixed feelings, both excited and sad at once.',
+      'that is, she had mixed feelings', 'having mixed or opposite feelings about something',
+      'The words that is introduce the meaning: ambivalent means having mixed feelings.'),
+    c('k42', 9, 'synonym', 'adamant',
+      'Coach Reyes was adamant about the curfew, and she stayed just as firm when the players begged for an extra hour.',
+      'just as firm', 'firm and refusing to change your mind',
+      'Just as firm describes the coach’s same attitude, so adamant means firm and unwilling to change.'),
+    c('k43', 9, 'synonym', 'novice',
+      'The novice debaters were nervous, so the coach reminded the beginners that every expert once started out the same way.',
+      'the beginners', 'new to an activity and without experience',
+      'The coach calls the same debaters beginners, so novice means new and without experience.'),
+    c('k44', 9, 'antonym', 'lethargic',
+      'After a week of the flu Dana felt lethargic, but by Monday she was energetic enough to swim two miles.',
+      'but by Monday she was energetic', 'sluggish and lacking energy',
+      'But signals a contrast with energetic, so lethargic means sluggish and without energy.'),
+    c('k45', 9, 'antonym', 'transparent',
+      'Unlike the old council, which met behind closed doors, the new council promised to be transparent about every decision.',
+      'Unlike the old council, which met behind closed doors', 'open and honest, with nothing hidden',
+      'Unlike signals a contrast with meeting behind closed doors, so transparent means open, with nothing hidden.'),
+    c('k46', 9, 'example', 'precautions',
+      'Before the storm, the family took precautions, such as boarding the windows, filling jugs of water and charging every phone.',
+      'such as boarding the windows, filling jugs of water and charging every phone', 'actions taken ahead of time to prevent harm',
+      'Such as introduces examples, and each one is done ahead of time to stay safe, so precautions are steps taken to prevent harm.'),
+    c('k47', 9, 'example', 'propaganda',
+      'During the war, each side spread propaganda, such as posters showing the enemy as monsters and false radio reports.',
+      'such as posters showing the enemy as monsters and false radio reports', 'one-sided information spread to win support',
+      'Such as introduces slanted messages, so propaganda is one-sided information spread to win support.'),
+    c('k48', 9, 'inference', 'jubilant',
+      'When the final buzzer sounded, the jubilant fans poured onto the court, hugging strangers and chanting the players’ names.',
+      'hugging strangers and chanting the players’ names', 'filled with joy and celebrating',
+      'Fans who pour onto the court hugging strangers and chanting names are celebrating, so jubilant means full of joy.'),
+    c('k49', 9, 'inference', 'scrutinized',
+      'The jeweler scrutinized the ring under a bright lamp, turning it slowly and peering at every scratch through a magnifying glass.',
+      'peering at every scratch through a magnifying glass', 'examined very closely and carefully',
+      'Turning the ring slowly and peering at every scratch through a magnifying glass is a very close look, so scrutinized means examined carefully.'),
+    c('k50', 11, 'definition', 'euphemism',
+      'Calling layoffs “rightsizing” is a euphemism—a mild or vague word used in place of one that sounds harsh.',
+      'a mild or vague word used in place of one that sounds harsh', 'a mild or vague word used in place of a harsh one',
+      'The dash introduces the definition of euphemism: a gentle word used in place of a harsh one.'),
+    c('k51', 11, 'definition', 'hegemony',
+      'Historians often link Britain’s nineteenth-century hegemony, or dominance over other nations, to its navy and its trade.',
+      'or dominance over other nations', 'dominance of one nation or group over others',
+      'The word or introduces a definition right after hegemony: dominance over other nations.'),
+    c('k52', 11, 'synonym', 'pragmatic',
+      'The mayor took a pragmatic approach to the budget, and her practical plan fixed the roads before funding any new statues.',
+      'her practical plan', 'focused on what works in practice rather than on ideals',
+      'Practical plan describes the same approach, so pragmatic means practical and focused on what works.'),
+    c('k53', 11, 'synonym', 'ephemeral',
+      'The artist’s chalk drawings were ephemeral, and their fleeting beauty vanished with the first heavy rain.',
+      'their fleeting beauty', 'lasting only a short time',
+      'Fleeting describes the same drawings, so ephemeral means lasting only a short time.'),
+    c('k54', 11, 'antonym', 'magnanimous',
+      'Rather than gloating over his rival’s defeat, the winner was magnanimous and praised her campaign in his speech.',
+      'Rather than gloating over his rival’s defeat', 'generous and forgiving, especially toward a rival',
+      'Rather than signals the opposite of gloating, so magnanimous means generous toward a defeated rival.'),
+    c('k55', 11, 'antonym', 'cursory',
+      'The first inspector gave the bridge only a cursory glance, while the second spent three days examining every bolt and weld.',
+      'while the second spent three days examining every bolt and weld', 'quick and not thorough',
+      'While contrasts the quick glance with three days of careful checking, so cursory means hasty and not thorough.'),
+    c('k56', 11, 'example', 'fallacies',
+      'The debate judge marked several fallacies, for example attacking the speaker, not the argument.',
+      'for example attacking the speaker, not the argument', 'errors in reasoning that make an argument unsound',
+      'For example introduces a kind of faulty reasoning, so fallacies are errors in an argument’s logic.'),
+    c('k57', 11, 'example', 'infrastructure',
+      'The new law pays for infrastructure, including bridges, water pipes, power lines and highways.',
+      'including bridges, water pipes, power lines and highways', 'the basic systems and structures a community needs to run',
+      'Including introduces examples, and bridges, pipes, power lines and highways are basic systems a community depends on.'),
+    c('k58', 11, 'inference', 'clandestine',
+      'The resistance held clandestine meetings in a cellar, arriving one at a time after dark and speaking only in whispers.',
+      'arriving one at a time after dark and speaking only in whispers', 'kept secret and hidden',
+      'Meeting in a cellar, arriving one by one after dark and whispering are ways of staying hidden, so clandestine means secret.'),
+    c('k59', 11, 'inference', 'complacent',
+      'After three easy wins the team grew complacent, skipping film sessions and joking through warm-ups, and then lost by twenty points.',
+      'skipping film sessions and joking through warm-ups', 'too satisfied with yourself to keep working hard',
+      'A team that skips film sessions and jokes through warm-ups after easy wins has stopped trying, so complacent means too pleased with itself to work hard.')
   ];
 
   function p(kind, part, meaning) { return { kind: kind, part: part, meaning: meaning }; }

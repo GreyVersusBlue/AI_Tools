@@ -2,9 +2,11 @@
 //
 //   node Tools/context-clues-practice/test/cc-data.test.mjs   (npm run test:context-clues-data)
 //
-// Pins: the five clue types in teaching order, each { key, name, definition, spot }; CLUES is 40 rows
-// of { id, grade, sentence, target, meaning, clueType, clue, why }, ids 'k' + index, eight per type and
-// per type three grade 6, three grade 7 and two grade 8; k0, k1, k2 are the spec's three examples word
+// Pins: the five clue types in teaching order, each { key, name, definition, spot }; CLUES is 60 rows
+// of { id, grade, sentence, target, meaning, clueType, clue, why }, ids 'k' + index, twelve per type and
+// per type three grade 6, three grade 7 and two grade 8, then two for each band of _shared/grade-bands.js
+// (9 = grades 9–10, 11 = grades 11–12; WE09, AI-382, k40-k59 appended); the first 40 rows are byte for
+// byte what shipped before; k0, k1, k2 are the spec's three examples word
 // for word; every `clue` is a substring of its sentence and every target occurs in it as a whole word,
 // never inside the clue; every meaning is one phrase (no semicolon, no full stop) and does not use its
 // target; no sentence repeats and no target repeats; no straight apostrophe and no HTML entity text.
@@ -19,6 +21,7 @@
 // copy and must fail. Exits 1 on any failure.
 import fs from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 
 const SRC = fs.readFileSync(new URL('../cc-data.js', import.meta.url), 'utf8');
 function load(src) { const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx.CcData; }
@@ -41,14 +44,14 @@ eq(C.type('toString'), null, 'type() ignores inherited names');
 function clueProblems(D) {
   const bad = [];
   const rows = D.CLUES;
-  if (rows.length !== 40) bad.push('40 rows: ' + rows.length);
+  if (rows.length !== 60) bad.push('60 rows: ' + rows.length);
   const count = {};
   rows.forEach((r, i) => {
     const at = r.id || i;
     if (JSON.stringify(Object.keys(r).sort()) !== JSON.stringify(['clue', 'clueType', 'grade', 'id', 'meaning', 'sentence', 'target', 'why'])) bad.push(at + ': shape');
     if (r.id !== 'k' + i) bad.push(at + ': id is k' + i);
     if (!D.type(r.clueType)) bad.push(at + ': clue type');
-    if (![6, 7, 8].includes(r.grade)) bad.push(at + ': grade');
+    if (![6, 7, 8, 9, 11].includes(r.grade)) bad.push(at + ': grade');
     count[r.clueType + r.grade] = (count[r.clueType + r.grade] || 0) + 1;
     if (r.sentence.indexOf(r.clue) === -1 || !r.clue) bad.push(at + ': the clue is not a substring of the sentence');
     const t = D.targetRange(r), c = D.clueRange(r);
@@ -66,7 +69,7 @@ function clueProblems(D) {
       if (/&[a-z#0-9]+;/i.test(r[f])) bad.push(at + ': entity text in ' + f);
     }
   });
-  for (const k of KEYS) for (const [g, n] of [[6, 3], [7, 3], [8, 2]]) if (count[k + g] !== n) bad.push(`${k} grade ${g}: ${n} rows (${count[k + g] || 0})`);
+  for (const k of KEYS) for (const [g, n] of [[6, 3], [7, 3], [8, 2], [9, 2], [11, 2]]) if (count[k + g] !== n) bad.push(`${k} grade ${g}: ${n} rows (${count[k + g] || 0})`);
   if (new Set(rows.map(r => r.sentence)).size !== rows.length) bad.push('a sentence repeats');
   if (new Set(rows.map(r => r.target.toLowerCase())).size !== rows.length) bad.push('a target repeats');
   return bad;
@@ -78,8 +81,13 @@ eq(C.CLUES.slice(0, 3), [
   { id: 'k1', grade: 7, sentence: 'The scientist was meticulous, or very careful, about recording every measurement.', target: 'meticulous', meaning: 'very careful about details', clueType: 'definition', clue: 'or very careful', why: 'The word or introduces a definition right after the target word.' },
   { id: 'k2', grade: 8, sentence: 'Unlike her talkative brother, Mina was reserved and rarely spoke in class.', target: 'reserved', meaning: 'quiet and not quick to share thoughts', clueType: 'antonym', clue: 'Unlike her talkative brother', why: 'Unlike signals a contrast, so reserved means the opposite of talkative.' },
 ], "k0, k1 and k2 are the spec's examples word for word");
+for (const g of [9, 11]) eq(C.CLUES.filter(r => r.grade === g).length, 10, `band ${g}: ten rows, two per clue type`);
+eq(C.CLUES.filter(r => r.grade <= 8).length, 40, 'grades 6–8: the forty rows there were');
+eq(crypto.createHash('sha256').update(JSON.stringify(C.CLUES.slice(0, 40))).digest('hex'),
+  '2d22f6445413102985540b5ee79331b72213a168b3aa2db6d004bb5475dde8a2', 'the first 40 rows are unchanged, byte for byte (append only)');
+ok(C.CLUES.slice(40).every(r => r.grade === 9 || r.grade === 11), 'every appended row is in a high-school band');
 const rows = C.rows();
-eq(rows.length, 40, 'rows() gives 40');
+eq(rows.length, 60, 'rows() gives 60');
 rows[0].sentence = 'changed';
 ok(C.CLUES[0].sentence !== 'changed', 'rows() gives copies');
 
@@ -172,7 +180,7 @@ eq(C.menu('suffix', []).some(x => x.hub), false, 'with no hub the menu is PARTS 
 /* ---- mix and checkRow ---- */
 const mixed = C.mix(C.rows());
 eq(mixed.slice(0, 5).map(r => r.clueType), KEYS, 'mix() starts with one row of each type');
-eq(mixed.length, 40, 'mix() keeps every row');
+eq(mixed.length, 60, 'mix() keeps every row');
 eq(mixed.filter(r => r.clueType === 'synonym').map(r => r.id), C.CLUES.filter(r => r.clueType === 'synonym').map(r => r.id), 'mix() keeps each type in its own order');
 const good = { sentence: 'The tired dog slept all day.', target: 'tired', meaning: 'sleepy', clueType: 'inference', clue: 'slept all day' };
 eq(C.checkRow(good), '', 'checkRow() takes a good row');
