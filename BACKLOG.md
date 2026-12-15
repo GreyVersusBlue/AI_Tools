@@ -9534,7 +9534,7 @@ link and have the whole period paced for them.
 - **Done (AI-141, v666) — Rotate seats that keeps the rules.** One toolbar button after Auto-assign records today's
   chart as "Before rotation" (once a day) and reseats everyone with no-repeat-seat and new-neighbours turned up for that
   call only; pinned seats and Must rules hold. Left (optional, not built): a "move everyone one seat along" mode.
-- **Done (AI-362, v898, wishlist WG24) — Find your seat, name tents, layout presets.** `#findSeatBtn` puts the room on the
+- **Done (AI-362, v899, wishlist WG24) — Find your seat, name tents, layout presets.** `#findSeatBtn` puts the room on the
   projector with first names only (`scg-find-seat.js`; a last initial only where two first names clash, a Class Roster Hub
   preferred name where one is on file; no flag, photo, note, absent mark or rule); "Print name tents" / "Preview pages"
   make a folded tent per student for this section or every section, one or two to a page (`scg-tents.js`, through
