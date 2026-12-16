@@ -1681,11 +1681,11 @@
      "href": "Tools/136-reading-sorts.html",
      "tool": "reading-sorts",
      "added": "2026-12-06",
-     "tags": "ela reading theme topic plot summary point of view first person second person third person limited omniscient narrator author's purpose persuade inform entertain sort cards projector printable key",
+     "tags": "ela reading theme topic plot summary point of view first person second person third person limited omniscient narrator author's purpose persuade inform entertain conflict type character vs self society nature technology rhetorical appeals ethos pathos logos direct indirect characterization fact opinion reasoned judgment sort cards projector printable key",
      "filterTags": "reading projector printable ela",
      "per": "136",
      "name": "Reading Sorts",
-     "pitch": "Three projector sorts: topic, plot or theme; point of view; author's purpose. Press a card, then its column, and Check. Cards, mat and key print.",
+     "pitch": "Seven projector sorts: topic, plot or theme; point of view; author's purpose; conflict type; ethos, pathos or logos; direct or indirect characterization; fact, opinion or judgment. Press a card, then its column, and Check. Cards, mat and key print.",
      "comment": "Sorting hat not included.",
      "chips": [
       "reading",
@@ -1694,7 +1694,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: sorting hat not included.",
-     "readme": "Three sorts from a bank of 104 original cards for grades 6 to 8, sorted blind by a second model: topic, plot summary or theme (30); first person, second person, third person limited or third person omniscient (32 short excerpts); and persuade, inform or entertain (42 short passages). Each tab deals a round of 6 to 8 cards: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong in words and by its border, with a count; Reset and Deal again. Filter by grade, hide any card, add your own, share your own by link. For each sort, cut-apart numbered cards, a sort mat and a key print, with a preview."
+     "readme": "Seven sorts from a bank of 218 original cards, sorted blind by a second model: topic, plot summary or theme (30); first person, second person, third person limited or third person omniscient (32 short excerpts); persuade, inform or entertain (42 short passages); character vs. self, character, society, nature or technology (30); ethos, pathos or logos (30); direct or indirect characterization (24); and fact, opinion or reasoned judgment (30). The first three are for grades 6 to 8; the four newer sorts add grades 9–10 and 11–12 cards, with Grades 6–8 the default. Each tab deals a round of 6 to 8 cards: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong in words and by its border, with a count; Reset and Deal again. Filter by grade, hide any card, add your own, share your own by link. For each sort, cut-apart numbered cards, a sort mat and a key print, with a preview."
     },
     {
      "d": null,
@@ -3412,7 +3412,7 @@
     },
     {
      "tool": "reading-sorts",
-     "why": "Cards to sort by topic, plot or theme, point of view, or author's purpose."
+     "why": "Cards to sort by theme, point of view, purpose, conflict, appeal, characterization or claim."
     },
     {
      "tool": "cer-paragraph-builder",

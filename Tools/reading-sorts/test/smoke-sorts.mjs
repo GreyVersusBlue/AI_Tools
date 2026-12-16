@@ -23,6 +23,10 @@
 // AI-317: the deal adapts to the screen (8 cards where they fit at 24px, else 6, on the projector down to 4; the rest of the
 // deal in the next rounds; every card used once; the count says it; no scroll in fullscreen, cards in the tray).
 // 360px wide has no sideways scroll; axe finds nothing serious in each tab, light and dark.
+// WE07 (AI-389): seven sorts, their tabs built from RsBank.ORDER; the Grade menu is GradeBands' (Grades 6-8 the
+// default, then 6, 7, 8, 9-10, 11-12, All grades 6-12), a band deals only its own rows and a sort with no row in
+// it says so; the layout pass deals every one of the 218 cards in every grade, the five-column conflict sort
+// included, and printing runs for all seven sorts under "All grades 6-12".
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9158. Exits 1 on any failure. Nothing was printed on paper.
@@ -139,8 +143,14 @@ try {
     const page = await open({ height: 1600 });
     eq(await stored(page), [], 'a visit stores nothing');
     eq(await page.getAttribute('#tab-theme', 'aria-pressed'), 'true', 'the first sort is the first tab');
+    eq(await page.$$eval('.tabs [data-tab]', ns => ns.map(n => n.dataset.tab + ':' + n.textContent)),
+      B.ORDER.map(k => k + ':' + B.sort(k).name).concat(['print:Print', 'bank:Bank']), 'one tab per sort in ORDER, then Print and Bank');
+    eq(await page.$$eval('#gradeSelect option', ns => ns.map(n => n.value + ':' + n.textContent)),
+      [':Grades 6–8', '6:Grade 6', '7:Grade 7', '8:Grade 8', '9:Grades 9–10', '11:Grades 11–12', 'all:All grades 6–12'], 'the Grade menu is GradeBands\' list');
+    eq(await page.inputValue('#gradeSelect'), '', 'Grades 6–8 is the default');
     for (const k of B.ORDER) {
       await page.click('#tab-' + k);
+      ok(ROWS.filter(r => r.sort === k).length > 0, `${k}: has cards`);
       eq(await page.textContent('#sortView .rs-title'), B.sort(k).title, `${k}: its title`);
       eq(await page.textContent('#sortView .rs-ask'), B.sort(k).ask, `${k}: its question`);
       eq(await texts(page, '#sortView .rs-colbtn'), NAMES(k), `${k}: one column button per column`);
@@ -148,6 +158,7 @@ try {
       eq(ids.length, 8, `${k}: eight cards`);
       eq(new Set(ids).size, 8, `${k}: no card twice`);
       ok(ids.every(id => ROWS.find(r => r.id === id).sort === k), `${k}: every card is of this sort`);
+      ok(ids.every(id => ROWS.find(r => r.id === id).grade <= 8), `${k}: the default deals grades 6–8 only`);
       ok(KEYS(k).every(c => ids.some(id => ansOf(id) === c)), `${k}: every column has a card to find`);
       eq(await page.textContent('#sortView .rs-count'), '8 cards · 0 placed', `${k}: the count`);
       ok(await page.isVisible('#gradeSelect') && await page.isVisible('#countSelect') && !(await page.isVisible('#sortSelect')), `${k}: grade and cards shown, the sort select not`);
@@ -215,6 +226,20 @@ try {
     eq(await getLS(page, 'rs_settings_v1').then(s => [s.tab, s.sort, s.grade, s.count]), ['pov', 'pov', '8', '6'], 'the tab, grade and count are stored');
     await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
     eq([await page.getAttribute('#tab-pov', 'aria-pressed'), await page.inputValue('#gradeSelect'), (await dealt(page)).length], ['true', '8', 6], 'they come back on reload');
+    // the high-school bands: a band deals only its rows; a sort with none says so
+    for (const [g, want] of [['9', 9], ['11', 11]]) {
+      await page.selectOption('#gradeSelect', g);
+      await page.click('#tab-appeal');
+      const d = await dealt(page);
+      ok(d.length === 6 && d.every(id => ROWS.find(r => r.id === id).grade === want), `grade ${g}: an appeal deal is ${want === 9 ? '9–10' : '11–12'} cards only (${d.length})`);
+      await page.click('#tab-theme');
+      ok((await page.textContent('#sortView .rs-empty')).startsWith('No card of this sort matches the grade'), `grade ${g}: the theme sort, which has no high-school card, says so`);
+    }
+    await page.selectOption('#gradeSelect', 'all');
+    await page.click('#tab-claim-type');
+    ok((await dealt(page)).length === 6, 'All grades 6–12 deals from the whole sort');
+    await page.selectOption('#gradeSelect', '8');
+    await page.click('#tab-pov');
     // hidden cards never come
     await page.evaluate(() => localStorage.setItem('rs_hidden_v1', JSON.stringify(RsBank.rows('pov').filter(r => r.answer === 'second' && r.grade === 8).map(r => r.id))));
     await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
@@ -288,7 +313,7 @@ try {
       for (const k of B.ORDER) {
         await page.click('#tab-' + k);
         if (fs_) { await page.keyboard.press('f'); await settle(page, 200); ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), `${where} ${k}: F puts the board on the projector`); }
-        for (const g of ['6', '7', '8']) {
+        for (const g of ['6', '7', '8', '9', '11']) {
           await page.selectOption('#gradeSelect', g).catch(() => page.evaluate(v => { const s = document.getElementById('gradeSelect'); s.value = v; s.dispatchEvent(new Event('change')); }, g));
           const pool = ROWS.filter(r => r.sort === k && String(r.grade) === g).map(r => r.id);
           for (let d = 0; d < 40 && pool.some(id => !seen.has(id)); d++) {
@@ -308,7 +333,7 @@ try {
           await page.keyboard.press('f'); await settle(page, 200);
         }
       }
-      eq(ROWS.filter(r => !seen.has(r.id)).map(r => r.id), [], `${where}: every one of the 104 cards was dealt and measured`);
+      eq(ROWS.filter(r => !seen.has(r.id)).map(r => r.id), [], `${where}: every one of the ${ROWS.length} cards was dealt and measured`);
       if (w === 1280) ok(small >= 24, `${where}: every card, mark, button, title and count is 24px or more (${small}px)`);
       eq(bad.slice(0, 3), [], `${where}: every text line lies inside its card or button and inside the stage${fs_ ? ' (which may scroll up and down, never sideways)' : ''}, none overlap, no card or button overlaps another`);
     }
@@ -411,7 +436,7 @@ try {
   // ---- 360px ----------------------------------------------------------------------
   {
     const page = await open({ width: 360, height: 740 });
-    for (const t of ['theme', 'pov', 'purpose', 'print', 'bank']) {
+    for (const t of B.ORDER.concat(['print', 'bank'])) {
       await page.click('#tab-' + t);
       if (B.sort(t)) { await page.evaluate(PLACE_ALL); await page.click('#checkBtn'); }
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `360px, ${t}: no sideways scroll`);
@@ -425,6 +450,7 @@ try {
     const pdf = async () => pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
     const set = async (cards, mat, key) => { await page.setChecked('#pCards', cards); await page.setChecked('#pMat', mat); await page.setChecked('#pKey', key); };
     await page.click('#tab-print');
+    await page.selectOption('#gradeSelect', 'all');
     for (const k of B.ORDER) {
       await page.selectOption('#sortSelect', k);
       const list = S.mix(B.rows(k), KEYS(k));
@@ -463,24 +489,25 @@ try {
       await page.emulateMedia({ media: null });
       await page.setViewportSize({ width: 1400, height: 1000 });
     }
-    eq(await page.evaluate(() => window.__printCalls), 15, 'each Print press printed once');
+    eq(await page.evaluate(() => window.__printCalls), 5 * B.ORDER.length, 'each Print press printed once');
+    const LAST = B.ORDER[B.ORDER.length - 1], lastPages = Math.ceil(B.rows(LAST).length / 8);
     await set(false, false, false);
     ok(await page.isDisabled('#printBtn') && await page.isDisabled('#previewBtn') && (await page.textContent('#printNote')).startsWith('Tick'), 'nothing ticked: Print and Preview are off, and it says why');
     await set(true, true, true);
     await page.selectOption('#paperSelect', 'a4');
     await page.click('#printBtn');
     ok((await page.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join(' '))).includes('size: A4 portrait'), 'A4 is the page setPage() wrote');
-    eq(await pdf(), 6 + 1 + await (async () => { await set(false, false, true); await page.click('#printBtn'); const p = await pdf(); await set(true, true, true); await page.click('#printBtn'); return p; })(), 'A4: the cards, the mat and the key');
+    eq(await pdf(), lastPages + 1 + await (async () => { await set(false, false, true); await page.click('#printBtn'); const p = await pdf(); await set(true, true, true); await page.click('#printBtn'); return p; })(), 'A4: the cards, the mat and the key');
     await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); document.getElementById('printArea').textContent = ''; });
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
-    ok(await page.$$eval('#printArea > .pk-page', ns => ns.length) >= 8, 'Ctrl+P builds the cards, the mat and the key');
+    ok(await page.$$eval('#printArea > .pk-page', ns => ns.length) >= lastPages + 2, 'Ctrl+P builds the cards, the mat and the key');
     const before = await page.evaluate(() => window.__printCalls);
     await page.click('#previewBtn');
     await page.waitForSelector('dialog[open]');
     eq(await page.evaluate(() => window.__printCalls), before, 'Preview opens the kit’s dialog and does not print');
     await page.keyboard.press('Escape');
     const s = await getLS(page, 'rs_settings_v1');
-    eq([s.tab, s.sort, s.paper, s.cards, s.mat, s.key], ['print', 'purpose', 'a4', true, true, true], 'the print settings are stored');
+    eq([s.tab, s.sort, s.paper, s.cards, s.mat, s.key], ['print', LAST, 'a4', true, true, true], 'the print settings are stored');
     await page.close();
   }
 

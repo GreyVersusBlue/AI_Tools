@@ -15288,6 +15288,7 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 `?sorts=` share link: see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
+- **Built — four more sorts** (AI-389, v922, wishlist 2026-12-13 WE07): conflict type, rhetorical appeal, characterization, and fact / opinion / reasoned judgment, 114 cards (r104 to r217) with grades 9–10 and 11–12 rows; tabs from `ORDER`; Grade menu through `GradeBands`: see HISTORY.
 
 ### 138 — Transformations Board
 

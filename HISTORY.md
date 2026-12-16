@@ -9,6 +9,45 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-389 (selector line code): 136 Reading Sorts: four new sorts (wishlist 2026-12-13 WE07, v922)
+
+**What shipped.** Four sorts appended to `Tools/reading-sorts/rs-bank.js` on the same mechanics, 114 original cards
+(r104 to r217; r0 to r103 are untouched, pinned by a SHA-256 in `rs-bank.test.mjs`): **Conflict type** (30: character vs.
+self, character, society, nature, technology, 6 each), **Rhetorical appeal** (30: ethos, pathos, logos, 10 each; no real
+person, brand or product), **Characterization** (24: direct, indirect, 12 each) and **Fact, opinion or reasoned
+judgment** (30, 10 each). 136's sort tabs are now built from `RsBank.ORDER` (they were three hard-coded buttons), and its
+Grade menu is `GradeBands.menu()` as on 130: "Grades 6–8" is the default and is exactly what the old "All grades" ('')
+showed, so a saved setting keeps its view; 6, 7, 8, 9–10, 11–12 and "All grades 6–12" follow. The bank's tag says
+"grades 9–10" for a band card. Description, pitch, readme and the home `tasks` line name the seven sorts.
+
+**Calls I made.** (1) **Grade spread.** The spec asks for "6/7/8 as 3:3:2 plus 2 band-9 and 2 band-11 per column"
+alongside per-column counts of 6, 10 and 12; those do not add up for six. I kept the spec's counts and spread every
+column of 10 as 2/2/2 + 2 + 2, the 12-card columns 3/3/2 + 2 + 2, and a conflict column of 6 as 2/1/1 + 1 + 1. So the
+default Grades 6–8 view has 20 conflict cards, 18 appeal, 16 characterization and 18 claim cards, enough for every
+round of 8. (2) **The three old sorts stay 6–8 only**: a 9–10 or 11–12 choice on them shows the page's "No card of this
+sort matches the grade" line, not an empty menu that changes under the teacher. (3) **Keys**: the sort keys are the
+spec's (`conflict`, `appeal`, `characterization`, `claim-type`); no column key repeats one of the first three sorts', so the
+bank test's per-answer rules (first person says I, and so on) still apply only where they did.
+
+**Content check.** A second model (Sonnet) sorted all 114 cards blind, then compared with the key: all 114 matched. I
+took its suggestions: the one fact that could not be checked (an invented library count) became "The Amazon River
+carries more water to the sea than any other river"; the mill-strike card no longer names "the owners" as people; two
+indirect cards' why lines no longer hedge on the trait; the thinnest reasoned judgment gives three reasons. It noted two
+grade 9 and 11 cards that touch on a death (a crash, a texting driver); they stay, at those grades, and a teacher can hide
+either.
+
+**Tests.** `rs-bank.test.mjs`: seven sorts and their columns, counts per column, the grade spread per column, every
+grade one GradeBands knows, 1 to 3 sentences and 200 characters a new card, an opinion gives no reason and a judgment
+gives one, no text twice. `smoke-sorts.mjs`: the tabs come from ORDER, the Grade menu is GradeBands' with Grades 6–8 the
+default and only 6–8 dealt by default, a band deals only its rows, the layout pass now deals all 218 cards in every grade
+at 1280x720, 1920x1080 and 1024x768, in the page and in fullscreen (the five-column conflict sort included), the
+adaptive deal and the print checks run for all seven sorts (printing under All grades 6–12), 360 px has no sideways
+scroll on any tab. Green under the default fonts and under DejaVu only.
+
+**Not verified.** Nothing was printed on paper. Projector legibility was judged from headless screenshots only.
+
+---
+
 ## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v921)
 
 **What shipped.** Three packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, which finishes WE10: 040's

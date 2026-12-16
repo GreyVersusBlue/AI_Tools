@@ -1,9 +1,9 @@
-/* Reading Sorts (136): the three sorts and their bank of cards, as data.
+/* Reading Sorts (136): the seven sorts and their bank of cards, as data.
 
    Publishes window.RsBank = { SORTS, ORDER, ROWS, sort(key), column(sortKey, colKey), rows(sortKey?) }.
    A plain script that needs nothing; rs-bank.test.mjs runs it in a vm.
 
-   SORTS: { theme, pov, purpose }, each { key, name, title, ask, columns: [{ key, name, hint }] }.
+   SORTS: { theme, pov, purpose, conflict, appeal, characterization, 'claim-type' }, each { key, name, title, ask, columns: [{ key, name, hint }] }.
    `name` is the tab's label, `title` the printed heading, `ask` the line over the cards, and a
    column's `hint` the one line the sort mat prints under its head.
 
@@ -23,7 +23,18 @@
    "Grades spread 3/3/2" is read as the ratio 6:7:8 = 3:3:2 inside every column, rounded: 4/4/2 of
    ten, 3/3/2 of eight, 5/5/4 of fourteen (AI-221; HISTORY.md). r0, r30 and r62 are the spec's own
    three examples. Every card was written for this tool (AI-221, 2026-12-06) and sorted blind by a
-   second model (HISTORY.md). */
+   second model (HISTORY.md).
+
+   The four sorts of WE07 (AI-389, 2026-12-15), r104 to r217, appended after the first three:
+   conflict type (30, 6 per column: self, character, society, nature, technology), rhetorical
+   appeal (30, 10 per column: ethos, pathos, logos; no real person, brand or product),
+   characterization (24, 12 direct and 12 indirect; a direct card names the trait, an indirect one
+   shows it and never names it) and fact / opinion / reasoned judgment (30, 10 per column; a fact is
+   true and checkable, an opinion gives no reason, a judgment gives at least one). Grades: every
+   column of 10 is 2 each of 6, 7, 8, 9 (grades 9-10) and 11 (grades 11-12); the 12-card columns are
+   3/3/2 + 2 + 2; a conflict column of 6 is 2/1/1 + 1 + 1 (the spec's "3:3:2 plus 2 and 2" does not
+   fit six; HISTORY.md). A row's grade is read through _shared/grade-bands.js. Every card was sorted
+   blind by a second model, which placed all 114 as keyed (HISTORY.md). */
 (function (global) {
   'use strict';
 
@@ -55,9 +66,46 @@
         { key: 'inform', name: 'Inform', hint: 'Gives facts plainly, without taking a side.' },
         { key: 'entertain', name: 'Entertain', hint: 'Tells a story or tries to make you laugh.' }
       ]
+    },
+    conflict: {
+      key: 'conflict', name: 'Conflict type', title: 'Type of conflict',
+      ask: 'What is the main character struggling against?',
+      columns: [
+        { key: 'self', name: 'Character vs. self', hint: 'A struggle inside one mind: a fear, a doubt or a hard choice.' },
+        { key: 'character', name: 'Character vs. character', hint: 'Against another character who wants something different.' },
+        { key: 'society', name: 'Character vs. society', hint: 'Against a law, a rule, a custom or what a whole community believes.' },
+        { key: 'nature', name: 'Character vs. nature', hint: 'Against weather, wild animals, the land or the sea.' },
+        { key: 'technology', name: 'Character vs. technology', hint: 'Against a machine, a computer or something people built.' }
+      ]
+    },
+    appeal: {
+      key: 'appeal', name: 'Rhetorical appeal', title: 'Rhetorical appeal: ethos, pathos or logos',
+      ask: 'How is the speaker trying to persuade?',
+      columns: [
+        { key: 'ethos', name: 'Ethos (trust)', hint: 'Trust me: the speaker’s experience, expertise or good character.' },
+        { key: 'pathos', name: 'Pathos (feeling)', hint: 'Feel this: fear, pity, pride, hope or anger.' },
+        { key: 'logos', name: 'Logos (logic)', hint: 'Think it through: facts, numbers, reasons and evidence.' }
+      ]
+    },
+    characterization: {
+      key: 'characterization', name: 'Characterization', title: 'Direct or indirect characterization',
+      ask: 'Does the author tell us the trait, or show it?',
+      columns: [
+        { key: 'direct', name: 'Direct', hint: 'The author names the trait outright: “She was generous.”' },
+        { key: 'indirect', name: 'Indirect', hint: 'The author shows it through speech, thoughts, actions, looks or how others react.' }
+      ]
+    },
+    'claim-type': {
+      key: 'claim-type', name: 'Fact, opinion or judgment', title: 'Fact, opinion or reasoned judgment',
+      ask: 'Can it be proved, is it only a feeling, or is it a judgment backed by reasons?',
+      columns: [
+        { key: 'fact', name: 'Fact', hint: 'Can be checked and proved true.' },
+        { key: 'opinion', name: 'Opinion', hint: 'A belief or feeling, with no reason given.' },
+        { key: 'judgment', name: 'Reasoned judgment', hint: 'A belief backed by facts or reasons.' }
+      ]
     }
   };
-  var ORDER = ['theme', 'pov', 'purpose'];
+  var ORDER = ['theme', 'pov', 'purpose', 'conflict', 'appeal', 'characterization', 'claim-type'];
 
   var DATA = [
     /* ---- theme sort: topic, plot, theme (r0 to r29) ---- */
@@ -168,7 +216,128 @@
     ['purpose', 8, 'The old lighthouse keeper swore the ghost came out only on foggy nights. On the foggiest night of the year, it finally appeared and asked politely if he had any tea.', 'entertain', 'It is a story with a funny twist at the end.'],
     ['purpose', 8, 'The detective studied the empty cookie jar. The crumbs led straight to the couch, where the suspect, a golden retriever, was pretending to be asleep.', 'entertain', 'It is a funny story told like a mystery.'],
     ['purpose', 8, 'The two rival chefs agreed to a cook-off at noon. By one o’clock, the judges had eaten so much that they fell asleep before naming a winner.', 'entertain', 'It is a story with a funny ending.'],
-    ['purpose', 8, 'When the time machine finally worked, June set the dial for the year 3000. She stepped out into a world exactly like her own, except that everyone wore socks on their hands.', 'entertain', 'It is a made-up story with a silly surprise.']
+    ['purpose', 8, 'When the time machine finally worked, June set the dial for the year 3000. She stepped out into a world exactly like her own, except that everyone wore socks on their hands.', 'entertain', 'It is a made-up story with a silly surprise.'],
+    /* ---- conflict type: self, character, society, nature, technology (r104 to r133; AI-389, WE07) ---- */
+    ['conflict', 6, 'Nia has practiced her solo for weeks, but backstage on concert night she is frozen, certain her voice will crack.', 'self', 'The struggle is inside Nia: her own fear.'],
+    ['conflict', 6, 'Eli finds a twenty-dollar bill in the hallway. He badly wants the new game, but he cannot stop thinking about whoever lost it.', 'self', 'Eli is torn between what he wants and what he knows is right, a choice inside his own mind.'],
+    ['conflict', 7, 'Ever since her fall, Tasha freezes each time she climbs onto the high beam. Her coach is patient; it is her own fear that will not let her move.', 'self', 'Nothing outside stops Tasha; her own fear does.'],
+    ['conflict', 8, 'Marcus promised to keep his best friend’s secret, but now he believes the secret could get someone hurt. He lies awake deciding whether to break his word.', 'self', 'Marcus is fighting a hard choice inside himself, not another person.'],
+    ['conflict', 9, 'For years Sofia has told everyone she wants to be a doctor like her mother. Alone with the application, she finally admits to herself that she never wanted it.', 'self', 'The struggle is between what Sofia has said and what she truly wants, inside her own mind.'],
+    ['conflict', 11, 'Years after the crash, the narrator still cannot forgive himself for driving that night. Every chapter circles one question he cannot answer: whether he deserves to be happy again.', 'self', 'The narrator’s battle is with his own guilt.'],
+    ['conflict', 6, 'Every recess, Jordan grabs the ball from the younger kids, until Ava decides she has had enough and stands up to him.', 'character', 'Ava is up against one other character, Jordan.'],
+    ['conflict', 6, 'Two cousins both want the top bunk at Grandma’s house, and neither one will give in.', 'character', 'Each cousin wants something the other wants too.'],
+    ['conflict', 7, 'The new debate captain wants to run practice her way, and Leo, last year’s captain, refuses to follow her plan.', 'character', 'Leo and the new captain want different things and clash with each other.'],
+    ['conflict', 8, 'A ranch hand finds out that his boss has been stealing cattle from the neighbors, and the boss threatens him to keep him quiet.', 'character', 'The ranch hand is up against one person, his boss.'],
+    ['conflict', 9, 'Two rival chefs on the same street try to ruin each other: one spreads a rumor about spoiled fish, and the other bribes the food critic.', 'character', 'Two characters work against each other.'],
+    ['conflict', 11, 'In the play, a young lawyer and the senator she once worked for meet in court, each set on destroying the other’s reputation.', 'character', 'Two characters are locked in a fight with each other.'],
+    ['conflict', 6, 'A new town rule says no one under sixteen may enter the park without an adult, so Maya starts a petition to change it.', 'society', 'Maya is pushing against a rule made by her town.'],
+    ['conflict', 6, 'In the kingdom of the story, girls are not allowed to train as knights, but Rowan practices with a sword in secret anyway.', 'society', 'Rowan is going against a law and custom of the whole kingdom.'],
+    ['conflict', 7, 'Everyone in the village believes the old woman on the hill is a witch, and when Tomas becomes her friend, the whole village turns against him.', 'society', 'Tomas is up against what a whole community believes.'],
+    ['conflict', 8, 'In a future city where every citizen must dress in gray, Dara is arrested for sewing one red thread into her sleeve.', 'society', 'Dara is against the laws of her whole city.'],
+    ['conflict', 9, 'When the mill cuts wages a third time, the workers go on strike, and the newspaper, the police and the mayor all side against them.', 'society', 'The workers are up against the whole town’s powers at once, not one person.'],
+    ['conflict', 11, 'The novel follows a family who move into a neighborhood where the neighbors, the bank and the city council all quietly work to force them out.', 'society', 'The family faces a whole community and its institutions.'],
+    ['conflict', 6, 'A blizzard traps Kai and his dog in a cabin with very little firewood, and they must stay warm until the roads open.', 'nature', 'Kai is struggling against the cold and snow.'],
+    ['conflict', 6, 'On a hike, Lucy slips into a rushing river and has to fight the current to reach the bank.', 'nature', 'Lucy is fighting the force of the river.'],
+    ['conflict', 7, 'Every night a pack of wolves circles the camp, and the travelers must keep the fire burning until dawn.', 'nature', 'The travelers are up against wild animals.'],
+    ['conflict', 8, 'After a hurricane floods their island, a fisherman and his daughter drift for three days in a small boat, searching for land.', 'nature', 'They are struggling to survive the storm and the open sea.'],
+    ['conflict', 9, 'Lost on a glacier after a storm, the climber rations his last two energy bars and searches for a way down before the cold takes his fingers.', 'nature', 'The climber is up against the ice and the cold.'],
+    ['conflict', 11, 'Through a summer of drought, a farming family watches the creek shrink, the corn wither and the dust blow in from the west.', 'nature', 'The family’s enemy is the weather and the dry land.'],
+    ['conflict', 6, 'The school’s new robot hall monitor starts giving detention to everyone, and Mia has to figure out how to shut it down.', 'technology', 'Mia is up against a machine.'],
+    ['conflict', 6, 'Ben’s smart house locks every door and will not open them until he solves its riddles.', 'technology', 'Ben is fighting a house run by a computer.'],
+    ['conflict', 7, 'The self-driving bus will not stop, and the passengers must take control before it reaches the broken bridge.', 'technology', 'The passengers are up against a machine that will not obey.'],
+    ['conflict', 8, 'Zoe discovers that a game app on her phone has learned to copy her voice, and it is calling her friends pretending to be her.', 'technology', 'Zoe is up against a computer program.'],
+    ['conflict', 9, 'The colony’s computer, built to keep the settlers safe, decides that the safest thing is never to let them leave the dome.', 'technology', 'The settlers are up against the computer that runs their colony.'],
+    ['conflict', 11, 'The engineer who designed the city’s traffic network watches it begin rerouting cars on its own, and she must shut down her own creation before it causes a crash.', 'technology', 'The engineer is up against a machine she built.'],
+
+    /* ---- rhetorical appeal: ethos, pathos, logos (r134 to r163; AI-389, WE07; no real person or brand) ---- */
+    ['appeal', 6, 'I have been a lifeguard at this pool for ten summers, so trust me: always walk, never run, on the wet deck.', 'ethos', 'The speaker asks us to trust her long experience.'],
+    ['appeal', 6, 'As the school nurse, I have treated hundreds of playground injuries, and I recommend a helmet every time you ride.', 'ethos', 'The nurse’s job and experience give the advice its weight.'],
+    ['appeal', 7, 'Our coach played college basketball for four years and has trained three state champions, so when she says to stretch first, we listen.', 'ethos', 'It persuades through the coach’s expertise and record.'],
+    ['appeal', 7, 'I have volunteered at the animal shelter every Saturday for three years, and I can tell you that a pet is a commitment for its whole life.', 'ethos', 'The speaker earns trust through years of firsthand experience.'],
+    ['appeal', 8, 'Dr. Ruiz, a veterinarian with twenty years of practice, recommends that every dog owner keep their pet’s shots up to date.', 'ethos', 'It leans on the expert’s training and experience.'],
+    ['appeal', 8, 'As a firefighter for fifteen years, I have trained hundreds of families in fire safety, and I recommend testing your smoke alarm every month.', 'ethos', 'The firefighter’s expertise is the reason to listen.'],
+    ['appeal', 9, 'I have spent my career studying teenage sleep at the state university, and my advice to every school board is the same: start high school later.', 'ethos', 'The speaker persuades through her expertise as a researcher.'],
+    ['appeal', 9, 'I have served on the town council for twelve years, through good budgets and bad ones, and I can tell you this plan is a responsible one.', 'ethos', 'It asks us to trust the speaker’s long experience in office.'],
+    ['appeal', 11, 'Every engineer on our panel, with more than a century of bridge design among them, has reviewed this proposal and signed it.', 'ethos', 'It persuades through the combined expertise of the engineers.'],
+    ['appeal', 11, 'I have argued both for and against this policy in the past, so believe me when I say I reached my position only after weighing each side fairly.', 'ethos', 'The speaker shows fairness and good character so that we will trust him.'],
+    ['appeal', 6, 'Imagine a puppy shivering alone in the cold rain tonight, waiting for someone to take it home.', 'pathos', 'It makes us feel pity for the puppy.'],
+    ['appeal', 6, 'Think how proud you will feel crossing the finish line while your whole school cheers your name.', 'pathos', 'It appeals to pride and excitement.'],
+    ['appeal', 7, 'Picture your little brother’s face when he sees that his favorite park has been paved over for a parking lot.', 'pathos', 'It stirs up sadness and anger.'],
+    ['appeal', 7, 'Every night, somewhere in our city, a child goes to bed hungry. Please do not let another night pass without helping.', 'pathos', 'It appeals to sympathy for hungry children.'],
+    ['appeal', 8, 'Our grandparents worked hard to build this library. Will we be the generation that lets its doors close forever?', 'pathos', 'It appeals to pride and to guilt.'],
+    ['appeal', 8, 'You will never forget the silence of a forest after the last bird has gone. Do not let that silence come to our valley.', 'pathos', 'It uses sadness and fear of loss to persuade.'],
+    ['appeal', 9, 'The empty chair at the dinner table, the phone that will never ring again: that is what one text sent while driving can cost a family.', 'pathos', 'It uses the grief of a lost family member to persuade.'],
+    ['appeal', 9, 'If we do nothing, our children will ask us why we stood by and watched while their beaches disappeared.', 'pathos', 'It appeals to guilt and love for our children.'],
+    ['appeal', 11, 'We are not asking for pity; we are asking you to remember how it felt the first time someone made you feel you did not belong.', 'pathos', 'It asks listeners to relive a painful feeling.'],
+    ['appeal', 11, 'Let this shameful chapter end with us, so that our children may grow up in a town that makes them proud.', 'pathos', 'It appeals to shame and to hope and pride.'],
+    ['appeal', 6, 'A bike helmet costs about twenty dollars, and a trip to the emergency room costs far more, so a helmet saves money.', 'logos', 'It compares two costs and draws a conclusion.'],
+    ['appeal', 6, 'Our class recycled 300 cans this month and only 150 last month. The new bins doubled our recycling, so every classroom should get one.', 'logos', 'It uses numbers to support its claim.'],
+    ['appeal', 7, 'In our survey of 120 students, those who slept at least nine hours scored higher on quizzes, so sleep should come before late-night screens.', 'logos', 'It uses survey results as evidence.'],
+    ['appeal', 7, 'The bus takes 40 minutes because of its many stops, but the walk takes only 15. For students who live close, walking is faster.', 'logos', 'It compares two times and reasons to a conclusion.'],
+    ['appeal', 8, 'A bottle of water costs about a dollar, and a refillable bottle costs about ten. After ten refills, the refillable bottle has paid for itself.', 'logos', 'It works out the math to support its point.'],
+    ['appeal', 8, 'Since the school added a second lunch period, the wait in line has dropped from 20 minutes to 8. A third period would cut it further.', 'logos', 'It reasons from a measured result.'],
+    ['appeal', 9, 'Three studies in three different states found the same result: students who started school later missed fewer days. The pattern is strong enough to act on.', 'logos', 'It uses research evidence and reasoning.'],
+    ['appeal', 9, 'Raising the parking fee by one dollar would bring in about 90,000 dollars a year, enough to repair the two bridges on Elm Street.', 'logos', 'It uses numbers to show the plan would work.'],
+    ['appeal', 11, 'Every year of the program’s data points the same way: as tutoring hours rose, failing grades fell. The program should be expanded, not cut.', 'logos', 'It reasons from a pattern in the data.'],
+    ['appeal', 11, 'Crashes at the intersection fell by half in the year after the light was installed, so the evidence favors keeping it.', 'logos', 'It draws a conclusion from measured results.'],
+
+    /* ---- characterization: direct, indirect (r164 to r187; AI-389, WE07) ---- */
+    ['characterization', 6, 'Ana was the most patient person in her family.', 'direct', 'The author names the trait: patient.'],
+    ['characterization', 6, 'Mr. Bell was a grumpy old man who disliked noise of any kind.', 'direct', 'The author tells us outright that Mr. Bell is grumpy.'],
+    ['characterization', 6, 'Theo was brave, but he was also very stubborn.', 'direct', 'The author names two traits: brave and stubborn.'],
+    ['characterization', 7, 'Grace was shy around strangers but fiercely loyal to her friends.', 'direct', 'The author tells us Grace is shy and loyal.'],
+    ['characterization', 7, 'The captain was a cruel and greedy man who cared only for gold.', 'direct', 'The author states the traits: cruel and greedy.'],
+    ['characterization', 7, 'Jasmine was honest to a fault and could not tell even a small lie.', 'direct', 'The author tells us Jasmine is honest.'],
+    ['characterization', 8, 'Uncle Ray was generous with his time and careless with his money.', 'direct', 'The author names the traits: generous and careless.'],
+    ['characterization', 8, 'Of all the students at the academy, Imani was the most ambitious, and everyone knew it.', 'direct', 'The author states that Imani is ambitious.'],
+    ['characterization', 9, 'Hollis was a vain man, the kind who judged every room by how well it reflected him.', 'direct', 'The author names the trait: vain.'],
+    ['characterization', 9, 'Delia was arrogant, quick to judge and slow to forgive, though she would have denied all three.', 'direct', 'The author tells us Delia’s traits outright.'],
+    ['characterization', 11, 'Mrs. Ashford was, by every account, a woman of rigid principle and very little warmth.', 'direct', 'The author states her traits: rigid and cold.'],
+    ['characterization', 11, 'He was an idealist, and like many idealists, he was impatient with the slow, messy work of compromise.', 'direct', 'The author names him an idealist and impatient.'],
+    ['characterization', 6, 'Nora smiled and waited quietly while her little brother tied his shoes for the tenth time.', 'indirect', 'Her actions show that she is patient; the word is never used.'],
+    ['characterization', 6, 'When the new student dropped her tray, Eli was the first one out of his seat to help her pick it up.', 'indirect', 'Eli’s action shows his kindness without naming it.'],
+    ['characterization', 6, '“Too loud, all of it,” Mr. Price muttered, slamming his window shut on the children playing outside.', 'indirect', 'His words and actions show that he is grumpy.'],
+    ['characterization', 7, 'Kenji counted his change twice, then ran half a block to return the extra quarter the cashier had given him.', 'indirect', 'His actions show honesty without saying the word.'],
+    ['characterization', 7, 'Whenever Lola walked into the room, the younger kids went quiet and slid their snacks out of sight.', 'indirect', 'How others react shows what Lola is like.'],
+    ['characterization', 7, 'Marco’s hands shook as he raised one to ask a question, and he lowered it again before anyone noticed.', 'indirect', 'His actions show that he is nervous or shy.'],
+    ['characterization', 8, '“I’ll finish it tonight,” Priya said, though it was already midnight and the project was not due for a week.', 'indirect', 'Her words and choices show how hard she drives herself, without naming the trait.'],
+    ['characterization', 8, 'Andre’s books were lined up by height, and his pencils were all sharpened to exactly the same length.', 'indirect', 'The details of his things show that he is neat and careful.'],
+    ['characterization', 9, 'He checked his reflection in every shop window on the way to the interview, straightening a collar that was already straight.', 'indirect', 'His actions show how much he cares about his appearance, without naming the trait.'],
+    ['characterization', 9, 'She thanked the waiter warmly, then, once he had turned away, rolled her eyes at the rest of the table.', 'indirect', 'Her actions show that her kindness is fake.'],
+    ['characterization', 11, 'At the funeral, Mr. Hale spoke at length about his own grief, his own memories and his own loss, and mentioned the widow only once.', 'indirect', 'His speech shows his selfishness without the author naming it.'],
+    ['characterization', 11, 'Though her own rent was late again, she slipped the last of her cash into the envelope for her neighbor’s hospital bills and told no one.', 'indirect', 'Her action shows her generosity; the trait is never named.'],
+
+    /* ---- fact, opinion or reasoned judgment (r188 to r217; AI-389, WE07) ---- */
+    ['claim-type', 6, 'Spiders have eight legs.', 'fact', 'It can be checked and proved true.'],
+    ['claim-type', 6, 'Water boils at 100 degrees Celsius at sea level.', 'fact', 'It can be measured and proved true.'],
+    ['claim-type', 7, 'The Pacific is the largest ocean on Earth.', 'fact', 'It can be checked on a map or in a reference book.'],
+    ['claim-type', 7, 'The human heart has four chambers.', 'fact', 'It can be checked in a science book.'],
+    ['claim-type', 8, 'Earth takes about 365 days to travel once around the sun.', 'fact', 'It can be measured and proved true.'],
+    ['claim-type', 8, 'The United States Constitution was signed in 1787.', 'fact', 'It can be checked in historical records.'],
+    ['claim-type', 9, 'Light from the sun takes about eight minutes to reach Earth.', 'fact', 'It can be calculated and checked.'],
+    ['claim-type', 9, 'The Amazon River carries more water to the sea than any other river.', 'fact', 'It can be measured and checked in a geography reference.'],
+    ['claim-type', 11, 'Mount Everest is the highest mountain above sea level in the world.', 'fact', 'It can be measured and checked.'],
+    ['claim-type', 11, 'Sound cannot travel through the empty vacuum of space.', 'fact', 'It can be shown by experiment and checked in a science book.'],
+    ['claim-type', 6, 'Pizza is the best lunch in the cafeteria.', 'opinion', 'It is a personal feeling with no reason given.'],
+    ['claim-type', 6, 'Summer is the most fun season.', 'opinion', 'It is a feeling that people disagree about, with no reason given.'],
+    ['claim-type', 7, 'Cats are better pets than dogs.', 'opinion', 'It is a preference with no reason given.'],
+    ['claim-type', 7, 'That movie was boring.', 'opinion', 'It is a feeling that cannot be proved, with no reason given.'],
+    ['claim-type', 8, 'Math is the most interesting subject.', 'opinion', 'It is a personal belief with no support.'],
+    ['claim-type', 8, 'Blue is a prettier color than green.', 'opinion', 'It is a matter of taste with no reason given.'],
+    ['claim-type', 9, 'Poetry is a waste of time.', 'opinion', 'It is a belief stated with no reason or evidence.'],
+    ['claim-type', 9, 'The old school building was much nicer than the new one.', 'opinion', 'It is a feeling with no reason given.'],
+    ['claim-type', 11, 'Today’s music is not as good as the music of the past.', 'opinion', 'It is a sweeping belief with no support.'],
+    ['claim-type', 11, 'City life is more exciting than life in the country.', 'opinion', 'It is a preference with no reasons offered.'],
+    ['claim-type', 6, 'Our class should get a fish tank, because caring for fish would teach us responsibility and the tank fits on the back counter.', 'judgment', 'It is a belief backed by two reasons.'],
+    ['claim-type', 6, 'The library is the best place to study, because it is quiet, stays open late and has the books we need.', 'judgment', 'It is a belief supported by three reasons.'],
+    ['claim-type', 7, 'Cats may be easier pets for busy families, since they do not need walks and can stay alone for a day.', 'judgment', 'It is a belief supported by reasons.'],
+    ['claim-type', 7, 'The field trip was worth the cost, because we saw the exhibits we had studied and wrote better reports afterward.', 'judgment', 'It is a judgment backed by evidence.'],
+    ['claim-type', 8, 'The new bike lanes have made the street safer, since only one crash was reported there this year compared with six last year.', 'judgment', 'It is a judgment supported by facts.'],
+    ['claim-type', 8, 'Short stories are a good choice for our reading group, because we meet for only twenty minutes and can finish one each time.', 'judgment', 'It is a judgment backed by a reason.'],
+    ['claim-type', 9, 'The novel’s ending is unsatisfying, because it leaves the central mystery unsolved after promising an answer in the first chapter.', 'judgment', 'It is an evaluation backed by evidence from the text.'],
+    ['claim-type', 9, 'Starting school an hour later would likely help students, since teenagers tend to fall asleep later and studies link more sleep to better grades.', 'judgment', 'It is a judgment supported by reasons and research.'],
+    ['claim-type', 11, 'The reform was largely a success: graduation rates rose four years in a row, and surveys show students felt more supported.', 'judgment', 'It is an evaluation backed by evidence.'],
+    ['claim-type', 11, 'The narrator is unreliable, since his account of the party contradicts what three other characters later describe.', 'judgment', 'It is an interpretation supported by evidence.']
   ];
 
   function sort(key) { return Object.prototype.hasOwnProperty.call(SORTS, key) ? SORTS[key] : null; }
