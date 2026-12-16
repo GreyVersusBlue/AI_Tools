@@ -571,8 +571,9 @@
     function xOf(v) { return X0 + (v - lo) * (X1 - X0) / (hi - lo); }
     var left = set.rel === '<' || set.rel === '≤', closed = set.rel === '≤' || set.rel === '≥';
     g.appendChild(sv('line', { class: 'axis', x1: 34, y1: Y, x2: 1066, y2: Y }));
-    g.appendChild(sv('path', { class: 'axis-head', d: 'M20 ' + Y + ' l 20 -11 v 22 z' }));
-    g.appendChild(sv('path', { class: 'axis-head', d: 'M1080 ' + Y + ' l -20 -11 v 22 z' }));
+    // the axis's own arrowhead only at the end the ray does not reach: the ray's head marks the other
+    if (!left) g.appendChild(sv('path', { class: 'axis-head', d: 'M20 ' + Y + ' l 20 -11 v 22 z' }));
+    if (left) g.appendChild(sv('path', { class: 'axis-head', d: 'M1080 ' + Y + ' l -20 -11 v 22 z' }));
     for (var v = lo; v <= hi; v++) {
       g.appendChild(sv('line', { class: 'tick', x1: xOf(v), y1: Y - 14, x2: xOf(v), y2: Y + 14 }));
       g.appendChild(sv('text', { class: 'tick-label', x: xOf(v), y: Y + 50, 'font-size': 36 }, v < 0 ? E.MINUS + (-v) : String(v)));
@@ -874,7 +875,7 @@
   function stepsSheet() {
     var box = el('div', 'eb-sheet');
     box.appendChild(el('h3', '', 'Solving ' + E.describe(start)));
-    box.appendChild(el('p', 'eb-sub', ineq ? 'Each step is done to both sides, so the inequality stays true. Multiplying or dividing both sides by a negative number flips its sign.'
+    box.appendChild(el('p', 'eb-sub', ineq ? 'Each step is done to both sides, so the solutions stay the same. Multiplying or dividing both sides by a negative number flips the sign.'
       : 'Each step is done to both sides, so the two sides stay equal.'));
     box.appendChild(el('p', 'eb-start', 'Start: ' + E.describe(start)));
     var ol = el('ol');

@@ -15304,6 +15304,11 @@ board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print stu
 print kit, the PNG snapshot): see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — inequalities and the distributive kind** (wishlist WM13, AI-393, v926): kinds "Inequality" and "Distributive"
+  appended; the beam held tipped at a test value, the flip on a negative multiplier or divisor with its rule card, the
+  number line when solved, and a Distribute step for one `k(ax + b)` per side. See HISTORY.
+- **Not verified — the number line and the flip note on paper**, and no maths teacher has read the wording of the rule
+  card or the lean line. No compound inequalities and no absolute value, by design (the spec's "Do not").
 
 ### 139 — States of Matter
 

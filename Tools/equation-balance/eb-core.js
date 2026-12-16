@@ -57,7 +57,9 @@
  *                             a negative to both sides flips it and returns flipped: true; nothing else
  *                             flips it. describe() reads "x < 4"; solution() gives the text "x < 4",
  *                             'all numbers' or 'no solution'; solutionSet() gives { rel, at } (x rel at)
- *                             and testValue(set) the whole number nearest the boundary inside the set.
+ *                             and testValue(set) the whole number nearest the boundary strictly inside the
+                             set (never the boundary, where the two sides weigh the same and the beam would
+                             be level).
  *                             check(eq, v) says whether v makes it true: { holds, text: "2(3) + 3 < 11:
  *                             9 < 11 ✓" }.
  *   group on a side           { k, a, b }: the side is k(ax + b) plus its own a x + b. parse reads one
@@ -332,7 +334,8 @@
     var sides = (where === 'l' || where === 'r' ? [where] : ['l', 'r']).filter(function (k) { return e[k].group; });
     return 'Distribute: ' + sides.map(function (k) {
       var g = e[k].group;
-      return groupText(g) + ' becomes ' + sideText(side(mul(g.k, g.a), mul(g.k, g.b)));
+      var own = !isZero(e[k].a) || !isZero(e[k].b);   // the side's own terms are combined with it in the same step
+      return groupText(g) + ' becomes ' + sideText(side(mul(g.k, g.a), mul(g.k, g.b))) + (own ? ', and like terms are combined' : '');
     }).join(' and ');
   }
   function apply(e, op, n, where) {
@@ -438,7 +441,8 @@
     if (isZero(A)) return holds(ZERO, rel, C) ? 'all numbers' : 'no solution';
     return { rel: A.n < 0 ? FLIP[rel] : rel, at: div(C, A) };
   }
-  /* The whole number nearest the boundary inside the set (x < 4 gives 3, x ≥ 4/3 gives 2); for '=' the value. */
+  /* The whole number nearest the boundary strictly inside the set (x < 4 and x ≤ 4 give 3, x ≥ 4/3 gives 2):
+     never the boundary itself, where the sides are equal and the beam would hang level. For '=' the value. */
   function testValue(set) {
     if (!set || typeof set !== 'object') return null;
     var n = BigInt(set.at.n), d = BigInt(set.at.d), q = n / d;

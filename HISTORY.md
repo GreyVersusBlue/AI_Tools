@@ -9,6 +9,44 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-393 (selector line code): 137 Equation Balance: inequalities and a distributive kind (wishlist 2026-12-13 WM13, `CACHE_VERSION` v926; no decision numbers)
+
+**What shipped.** `eb-core.js` takes two optional fields, absent on every equation of the old kinds: `rel` on the
+equation (`<`, `≤`, `>`, `≥`; `=` when absent) and `group` on a side (`{ k, a, b }`, the side being k(ax + b) plus its
+own terms). `parse` reads `<`, `>`, `<=`, `>=`, `≤`, `≥` (one sign; "2 < x < 5" is refused as a compound inequality) and
+one `k(ax ± b)` per side, k a number, `(1/2)`, a sign or nothing. `apply` of mul or div by a negative to both sides flips
+`rel` and returns `flipped: true`; op `distribute` multiplies a group out, and every other op on a side with a group is
+refused with "Distribute first". New: `solutionSet`, `testValue`, `holds`, `flat`, `distributeText`, `groupText`. Kinds
+"Inequality" (ax + b rel c or ax rel c, a ±2-6, negative about half the time) and "Distributive" (k(ax + b) [+ d] = c)
+are appended to `KINDS`, so the old kinds' order and their seeds are unchanged: `eb-core.test.mjs` hashes seeds 1-2,000
+of each old kind against what they drew before. The page: an inequality is drawn with x weighing `testValue` (the whole
+number nearest the boundary strictly inside the set), so the beam stays tipped toward the heavier side at every step and
+a lean line says which; a flipped step is marked "(> flips to <)" and the rule card shows "Multiplying or dividing by a
+negative number flips the inequality. (> became <)"; when solved, a number line (open or filled circle, a ray, 13 ticks
+centred on the boundary, the fraction over the circle) is drawn under the scale and the check substitutes the test value.
+A side with brackets shows a Distribute button, its pans hold the multiplied-out weights, and the step reads "Distribute:
+2(x + 3) becomes 2x + 6". The printed steps carry each flip note and "Solution: x < −3, every number less than −3."
+
+**Calls I made.** (1) **The test value is never the boundary**, even for ≤ and ≥: at the boundary the sides are equal and
+the beam would hang level, which is what an inequality must not show. The Sonnet content check read the spec's "a value
+from the ray" as "nearest, boundary included" and flagged it; kept, and said in the module header. (2) **"Do it to one
+side only" is off for an inequality**: the beam is already tipped, so the demonstration says nothing. (3) **An
+inequality with no boundary** (2x + 1 < 2x + 3) is drawn level with its words, as the equations with no single answer
+are. (4) **Distribute rewrites both groups at once** when both sides have one ("... and ..."); the engine can do one side.
+(5) One existing assertion changed on purpose: `smoke-equation-balance.mjs`'s kinds list now has five entries.
+
+**Checks.** `test:equation-balance-core` (237 checks, 25 mutants, 10 new), `test:equation-balance`, `-demo` and the new
+`test:equation-balance-wm13` (port 10160: the spec's examples on the page, 12 generated of each new kind solved with the
+buttons, layout at 1280×720, 1920×1080 and 1024×768 with 24 px at 1280×720, 360 px, axe light and dark), each under the
+default fonts and DejaVu; `test:a11y --only 137`, `test:theme`, `test:brand`, the 137 entry of `test:preview-adopters`,
+`test:registry`. A second model (Sonnet) recomputed 36 generated and example items: no arithmetic errors; two wording
+changes taken ("so the solutions stay the same" on the sheet, ", and like terms are combined" when a distribute step also
+folds in the side's own terms).
+
+**Not verified.** Nothing printed on paper; no maths teacher has read the rule card or the lean line ("With x = −4, a
+number that makes it true, the left side is heavier"), which a class may read as the scale having a hidden x value;
+the PNG snapshot does not include the number line.
+
 ## AI-389 (selector line code): 136 Reading Sorts: four new sorts (wishlist 2026-12-13 WE07, `CACHE_VERSION` v925; built as v922, AI-386 to AI-388 took v922 to v924 first)
 
 **What shipped.** Four sorts appended to `Tools/reading-sorts/rs-bank.js` on the same mechanics, 114 original cards

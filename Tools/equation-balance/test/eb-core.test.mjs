@@ -558,6 +558,7 @@ function run(E) {
       eq(E.describe(P('2(x + 3) + 1 = 15')), '2(x + 3) + 1 = 15', '2(x + 3) + 1 = 15: a group and a number');
       eq(Rr(E.solution(P('2(x + 3) + 1 = 15'))), [4, 1], 'solves to 4');
       eq(E.describe(step(P('2(x + 3) + 1 = 15'), 'distribute', null)), '2x + 7 = 15', 'its distribute step combines the 6 and the 1');
+      eq(E.distributeText(P('2(x + 3) + 1 = 15'), 'both'), 'Distribute: 2(x + 3) becomes 2x + 6, and like terms are combined', 'and says so');
       eq(E.describe(P('2(x + 3) + x = 15')), '2(x + 3) + x = 15', 'a group and an x term');
       eq(E.check(P('2(x + 3) + x = 15'), 3).text, '2(3 + 3) + 3 = 15 ✓', 'its check');
       const two = P('2(x + 1) = 3(x − 1)');
