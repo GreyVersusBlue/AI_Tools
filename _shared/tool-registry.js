@@ -1138,8 +1138,9 @@
       title: 'Equation Balance',
       file: 'Tools/137-equation-balance.html',
       category: 'math',
-      /* The kind of equation New equation makes. The equation and the steps
-         are never stored. */
+      /* The kind of equation New equation makes: one-step, two-step,
+         both-sides, inequality or distribute (the last two AI-393). The
+         equation and the steps are never stored. */
       keys: [
         { k: 'eqbal_settings_v1' },
       ],
