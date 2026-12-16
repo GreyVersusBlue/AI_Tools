@@ -47,6 +47,7 @@ scroll on any tab. Green under the default fonts and under DejaVu only.
 **Not verified.** Nothing was printed on paper. Projector legibility was judged from headless screenshots only.
 
 ---
+
 ## AI-388 (selector line code): sims send their word box to 040 as flashcards: `SimVocab`, nine handoffs entries, `SimKit.mountWords`, and the button on 126, 140 and 114 (wishlist 2026-12-13 WS22 part 1, `CACHE_VERSION` v924; built as v922, AI-386 took v922 and AI-387 v923 first)
 
 **What shipped.** `_shared/sim-vocab.js` (`SimVocab`: `slugs`, `list`, `define`, `entries`; pure data, 53 definitions of at most
