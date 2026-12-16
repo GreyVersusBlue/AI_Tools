@@ -326,6 +326,7 @@
     "test:class-jobs-cards": "node Tools/class-jobs-chart/test/smoke-cards.mjs",
     "test:civ-chart": "node Tools/civilization-comparison-chart/test/smoke-chart.mjs",
     "test:civ-chart-model": "node Tools/civilization-comparison-chart/test/ccc-model.test.mjs",
+    "test:civ-chart-pack2": "node Tools/civilization-comparison-chart/test/smoke-pack2.mjs",
     "test:function-machine": "node Tools/function-machine/test/smoke-function-machine.mjs",
     "test:function-machine-core": "node Tools/function-machine/test/fm-core.test.mjs",
     "test:percent-bar-grid": "node Tools/percent-bar-grid/test/smoke-percent-bar-grid.mjs",

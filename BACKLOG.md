@@ -14952,7 +14952,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/096-civilization-comparison-chart.html`, support in `Tools/civilization-comparison-chart/`.*
 
-- Wishlist WH22 (not built): a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.
+- ~~Wishlist WH22: a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.~~ *(shipped v926: eight classical and medieval civilizations in a picker grouped by era, the seven ancient still the default; Make trading cards to 064 at its reference size with two facts a card; HISTORY.md AI-392)*
 
 
 ### 097 — Class Jobs Chart

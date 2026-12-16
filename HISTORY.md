@@ -9,6 +9,60 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-392 (selector line code): 096 Civilization Comparison Chart: pack 2 and "Make trading cards" (wishlist 2026-12-13 WH22, `CACHE_VERSION` v926; no decision numbers)
+
+**What shipped.** (a) Eight classical and medieval civilizations in `Tools/civilization-comparison-chart/ccc-data.js`
+(Han China, Maurya and Gupta India, the Byzantine Empire, the Abbasid Caliphate, the Mali Empire, the Aztec Empire, the
+Inca Empire, feudal Japan; 48 new cells, one sentence of 14 to 28 words each), every record now tagged `era` ('ancient'
+for the seven, 'classical-medieval' for the eight) and a `CccData.ERAS` list. `ccc-model.js` has `DEFAULT_CIVS` (the seven
+ancient keys): `defaults()` and `normalize()`'s fallback use it, so a first visit and every stored `ccc:settings` look as
+they did; `MAX` stays 7, `toggle()` refuses an eighth (the page says "Up to 7 civilizations fit on the chart"), and a
+hand-made stored pick of more than seven keeps the first seven. The picker is two fieldsets with legends, "Ancient" and
+"Classical and medieval"; "All seven" became "The seven ancient". A print with any pack 2 civilization on it is headed
+"Comparing civilizations: GRAPES"; an all-ancient pick keeps "Comparing ancient civilizations". (b) A declared handoff in
+`_shared/handoffs.js`, 096 to 064 (`sheet: false`), and a "Make trading cards" button: the civilizations on the chart
+open in 064 as its own `?deck=` link, saved there as a new deck "Civilizations from 096" (" (shared)" the second time).
+096 now loads `state-link.js`, `tool-registry.js` and `handoffs.js`, and has a line (0 sinks) in the inline-sinks baseline.
+The category ("one at a time") view, the projector view, now sets every word at 24 px or more at 1280x720 (title 32 px,
+the prompt, card names, dates, cells and Reveal buttons 24 px; cards at least 19rem wide); it was 18 px.
+
+**Calls I made.** (1) **The card shape.** The spec's payload (`rarity`/`stars` at the top of a card, stats as `[label,
+value]` pairs) is 064's sample-deck shape, not what `?deck=` reads: `HtcmStore.repairCard()` would have given every stat
+an empty label and every card common rarity. The transform sends 064's share shape (`stats: [{ label, value }]`,
+`meta: { rarity: 'epic', stars: 0, ... }`), so 064 is unchanged. (2) **Two facts, not three, on the reference card.**
+Measured in 064's print: the spec's three cells (geography, achievements, politics, up to 84 words) overflow the back of
+a standard 2.5 x 3.5 in card for 13 of the 15 civilizations and a 3.5 x 5 in reference back for Maurya and Gupta. Two
+(geography, achievements) fit every standard back under the local fonts but overflow 7 under DejaVu Sans (CI's font). So
+the deck arrives with `settings: { size: 'reference', theme: 'classic' }` (064 keeps size per deck) and two facts, which
+fit all fifteen at that size under both fonts. Politics stays on the chart. A teacher can switch the deck to the standard
+size in 064; some backs then overflow. (3) **The question bank set stays seven.** `ccc-data.js` also registers the
+read-only seed set "096", which 018, 019, 020, 030 and 040 load; `bankCells()` now reads only the ancient records, so the
+set's 30 questions are byte-for-byte what they were (a SHA-256 of `bankQuestions()` is pinned in `ccc-model.test.mjs`,
+taken from main's file). A pack 2 set would need its own self-naming and ambiguity pass; not done. (4) **Dates.** The Aztec
+row runs from about 1428 (the empire, the Triple Alliance), not 1325 (Tenochtitlan's founding), to match the Inca row,
+which starts at its empire too.
+
+**Content check.** A second model (Sonnet) checked all 56 items (48 cells, 8 date lines) for facts, length, neutrality and
+the BCE/CE rule. It flagged two; both fixed: the Aztec start date (above) and Kalidasa, whose Gupta-era dating is
+traditional ("the poems and plays traditionally credited to Kalidasa"). I also softened the Inca road figure ("tens of
+thousands of kilometers", since estimates run 30,000 to 40,000). Pack: `Tools/civilization-comparison-chart/ccc-data.js`,
+8 civilizations x 6 cells. The original 42 cells are unchanged (a SHA-256 over the seven records is pinned).
+
+**Tests.** `ccc-model.test.mjs`: fifteen in order with their eras, 90 cells and every wording rule, the defaults are the
+seven, settings stored before pack 2 load as stored, an eighth refused, `groups()`, `allAncient()`, the two hashes.
+`handoffs.test.mjs`: the entry, 064's `?deck=` off the registry and 064's source, the payload, links under 7,500 for
+seven, and 064's own `repairDoc()` keeping every field. New `smoke-pack2.mjs` (`npm run test:civ-chart-pack2`, port 10150):
+the grouped picker, the eighth refused, the print heading, a pre-pack-2 setting; four new civilizations through Make
+trading cards into 064 (a 4-card deck under the new name, at the reference size, a second send a second deck); every one of
+the fifteen cards fits its face in 064's print at the reference size; every text element inside its card at 1024x768,
+1280x720 and 1920x1080 in every view (the category view revealed for all six categories); 24 px in the projector view at
+1280x720; no sideways scroll at 360 px. Green under the default fonts and under DejaVu only.
+
+**Not verified.** No card or chart was printed on paper. The standard-size overflow is measured, not fixed. Projector
+legibility was judged from headless screenshots only.
+
+---
+
 ## AI-389 (selector line code): 136 Reading Sorts: four new sorts (wishlist 2026-12-13 WE07, `CACHE_VERSION` v925; built as v922, AI-386 to AI-388 took v922 to v924 first)
 
 **What shipped.** Four sorts appended to `Tools/reading-sorts/rs-bank.js` on the same mechanics, 114 original cards
