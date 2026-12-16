@@ -36,7 +36,8 @@
      scale from 0.2 to 20 g/cm3 with a marker for the object and one for each liquid. Nothing in it is
      drawn smaller than 20 logical px, so it is 17 px or more at 1280 by 720.
 
-     Kit pieces used: loop (the drop), controls, readouts, announcer, predict (three questions),
+     Kit pieces used: loop (the drop), controls, readouts, announcer, predict (three questions), mountPlan (the Plan an
+     experiment button: a new plan in 059, WS19),
      snapshot, mountStage, state (?sim= carries the setup; NOTHING IS STORED ON THIS DEVICE),
      observationSheet and mountPrint. The page always opens paused, with the object above the tank. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -133,6 +134,7 @@
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
     <button type="button" class="sim-btn" id="words">Flashcards</button>
+    <button type="button" class="sim-btn" id="plan">Plan an experiment</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -634,6 +636,40 @@
     title: 'Density and Buoyancy',
     announcer: announcer,
     words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
+  /* ── plan: "Plan an experiment" -> 059 with a question from this tank (WS19) ──
+     What to change is the mass, the volume or the salt (the three sliders); what to measure is what the tank
+     reports once the object has stopped. The sliders not chosen go to the plan as controlled lines, with their values
+     now (the mass and volume are the object's own, whatever it is); only names and settings travel, no readout. */
+  window.simPlan = SimKit.mountPlan($('plan'), {
+    tool: 'density-buoyancy',
+    title: 'Density and Buoyancy',
+    announcer: announcer,
+    ivs: [
+      { id: 'mass', label: 'the mass of the object', name: 'Mass', units: 'g', get: function () { return qty(theObject().mass); } },
+      { id: 'volume', label: 'the volume of the object', name: 'Volume', units: 'cm³', get: function () { return qty(theObject().volume); } },
+      /* a salt amount only means something where there is water to put it in (the slider is hidden otherwise) */
+      { id: 'salt', label: 'the amount of salt in the water', name: 'Salt in the water', units: 'percent',
+        get: function () { return panel.control('salt').hidden ? '' : String(S.salt); } }
+    ],
+    dvs: [
+      { id: 'result', label: 'whether the object sinks, floats or hovers', name: 'Sink, float or hover', units: '' },
+      { id: 'under', label: 'how much of a floating object is under the surface', name: 'Share of a floating object under the surface', units: 'percent' },
+      { id: 'app', label: 'the apparent mass of a sinking object in the liquid', name: 'Apparent mass of a sinking object in the liquid', units: 'g' }
+    ],
+    fixed: function () {
+      var o = theObject(), lines = [S.mat === 'custom' ? 'Object: a custom object' : 'Object: ' + o.name.toLowerCase() + ' (to change its mass or volume, use Custom)'];
+      lines.push(column() ? 'Liquids: a column of ' + D.orderLayers(S.layers, S.salt).map(function (l) { return l.short; }).join(', ')
+        : 'Liquid: ' + D.liquid(S.liquid).short);
+      lines.push('The object is let go just above the liquid and measured once it has stopped moving');
+      return lines;
+    },
     onMessage: function (text, isError) {
       note.textContent = text || '';
       note.hidden = !text;

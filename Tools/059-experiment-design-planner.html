@@ -304,10 +304,16 @@
     return null;
   }
 
-  var doc, state, wasStored = false;
+  var doc, state, wasStored = false, unreadable = false;
+  /** True when something is on disk under the key (Store.get cannot say: it returns its default for both
+      "nothing there" and "there but unreadable", and leaves the unreadable data where it is). */
+  function somethingOnDisk() {
+    try { return !Store.isBlocked() && window.localStorage.getItem(STORE_KEY) !== null; } catch (e) { return false; }
+  }
   function load() {
     doc = normalizeDoc(Store.get(STORE_KEY, { version: DOC_VERSION, migrate: migrateDoc, 'default': null }));
     wasStored = !!doc;
+    unreadable = !doc && somethingOnDisk();
     if (!doc) { var p = blankPlan(FIRST_NAME); doc = { current: p.id, list: [p] }; }
     state = currentPlan();
   }
@@ -697,6 +703,12 @@
       validate: isPlausiblePlan,
       onError: function (message) { say(message); },
       onState: function (arrival) {
+        /* Stored data this page cannot read is still on disk (Store.get leaves it). An arrival saves without a
+           keystroke, so it must not be the thing that overwrites it: refuse, change nothing. */
+        if (unreadable) {
+          say('Nothing was added. This browser holds saved plans for this tool that the page could not read, and a new plan would replace them. Nothing was changed; your saved data is still there. Ask for help recovering it before you send the plan again.');
+          return false;
+        }
         var made = planFromArrival(arrival);
         if (!wasStored && doc.list.length === 1 && planIsEmpty() && !state.varIndependent.trim() && !state.varDependent.trim() &&
             state.controlled.every(function (x) { return !x.text.trim(); })) doc.list = [];

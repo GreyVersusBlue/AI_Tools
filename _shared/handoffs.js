@@ -824,9 +824,9 @@
      ?plan= payload, { v: 1, from, name, title, question, varIndependent, varDependent, controlled }: every text
      clipped (title 200, question 300, the rest 120), at most 12 controlled. Nothing else travels: no readout, no
      run, no prediction, nothing about a student (a sim has none). 059 saves the arrival as a new plan "From
-     <sim title>" and never over a stored one; this file writes nothing there. Part 1 wires 140 (the other three,
-     126, 144 and 114, are part 2: adding their slugs to this list and a button on each page). */
-  var SIM_TO_PLAN = ['forces-and-motion'];
+     <sim title>" and never over a stored one; this file writes nothing there. Part 1 wired 140; part 2 (AI-397)
+     added 126, 144 and 114 by adding their slugs to this list and a button on each page. */
+  var SIM_TO_PLAN = ['forces-and-motion', 'density-buoyancy', 'energy-skate-ramp', 'wave-explorer'];
   SIM_TO_PLAN.forEach(function (slug) {
     HANDOFFS.push({
       from: slug,
