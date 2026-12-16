@@ -9389,14 +9389,6 @@ every tool on the site that forms groups, using the same memory.
   not-applicable until that tool's storage model changes, not because it was
   skipped. **Left, and Devon's: a hand-off to 036 waits on his
   persistence question (should 036 ever remember scores? default: no).**
-- **Starter rubrics with comment banks** (wishlist 2026-12-13 WG14). **Part a
-  done (AI-384, v920):** the picker is grouped by subject, a template may carry
-  `group` and per-criterion `comments`, loading copies them (max 12) into each
-  criterion's comment bank, and `cer`, `lab-report`, `argumentative-essay` and
-  `oral-presentation` ship (`test:rubric-templates`, `test:rubric-starters`).
-  **Left (part b):** `group-project`, `art-critique`, `pe-skill-performance`,
-  `wl-speaking` (English descriptors only) and six comments per criterion for
-  `four-point-standard` and `check-system`; spec in the 12-13 wishlist, general.md.
 - **Standards alignment.** Tag criteria to standards, and report by standard
   rather than by assignment — the shape standards-based grading needs.
   **Skipped this round** — a larger schema decision; recorded as an Open
@@ -14931,7 +14923,9 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/092-fluency-timing-sheet.html`, support in `Tools/fluency-timing-sheet/`.*
 
 - Wishlist WE11 (not built): live timing on the teacher's device (60 s clock, click a word to mark an error, WCPM and accuracy fill in, a 4-level prosody scale, print the marked copy); nothing stored per student (decision A10).
-- Wishlist WE09 (not built): grade 9-10 and 11-12 bands for the fluency passages (decision A1: extra grade choices, 6-8 stays the default).
+- **Built — grades 9–10 and 11–12** (wishlist WE09 part 092, AI-386, v922): eight more original passages (four per band, 272 to 346
+  words, second-model checked), twenty in all; the Grade menu is `GradeBands.menu()`, Grades 6–8 stays the default (a stored
+  pre-WE09 `'all'` reads as grades 6–8). See HISTORY.
 
 
 ### 093 — Source Corroboration Matrix
@@ -15221,7 +15215,7 @@ checked by a second model, and the passage worksheet with its key): see HISTORY.
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — grades 9–10 and 11–12** (wishlist WE09 parts A + 130, AI-381, v915): `_shared/grade-bands.js` (`GradeBands`) and
   twenty more passages (p30-p49, two per structure per band, second-model checked), fifty in all; Grades 6–8 stays the
-  default. WE09's 132 and 135 parts are built (AI-382, v918); its 092 part is still open and uses the same module.
+  default. WE09's 132 and 135 parts are built (AI-382, v918), and its 092 part (AI-386, v922): WE09 is done.
 
 ### 131 — Sentence Combining & Types
 

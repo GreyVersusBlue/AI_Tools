@@ -1,6 +1,6 @@
 // ft-core.test.mjs — FtCore and FtPassages (Tools/fluency-timing-sheet/), 092 Fluency Timing Sheet (E25).
 //   node Tools/fluency-timing-sheet/test/ft-core.test.mjs   (npm run test:fluency-core)
-// Pure Node, no browser, no port. The passage bank's shape and word counts, the running counts against
+// Pure Node, no browser, no port. The passage bank's shape and word counts (per grade and band, WE09), the running counts against
 // hand-counted passages (a hyphen, a number, a line ending exactly on a count), the WCPM and accuracy
 // numbers the spec names, the guards on bad input, and each rule against a broken copy of the module,
 // which must fail it. Prints each passage's Flesch-Kincaid grade (CedgReadability) as a report: it is
@@ -38,15 +38,24 @@ function check(ctx) {
 
   // ---- the passage bank ----
   const all = FtPassages.all();
-  eq(all.length, 12, 'twelve passages');
-  for (const g of [6, 7, 8]) eq(all.filter(p => p.grade === g).length, 4, `four passages for grade ${g}`);
-  for (const g of [6, 7, 8]) ok(new Set(all.filter(p => p.grade === g).map(p => p.kind)).size === 2, `grade ${g} has narrative and informational`);
-  eq(new Set(all.map(p => p.id)).size, 12, 'ids are unique');
+  eq(all.length, 20, 'twenty passages');
+  eq(FtPassages.grades(), [6, 7, 8, 9, 11], 'grades() is 6, 7, 8 and the bands 9 (9-10) and 11 (11-12)');
+  for (const g of [6, 7, 8, 9, 11]) eq(all.filter(p => p.grade === g).length, 4, `four passages for grade ${g}`);
+  for (const g of [6, 7, 8, 9, 11]) {
+    const kinds = all.filter(p => p.grade === g).map(p => p.kind);
+    eq([kinds.filter(k => k === 'narrative').length, kinds.filter(k => k === 'informational').length], [2, 2], `grade ${g} has two narrative and two informational`);
+  }
+  eq(all.slice(0, 12).map(p => p.id), ['g6-lost-dog', 'g6-octopus', 'g6-garden', 'g6-bicycle', 'g7-river-crossing', 'g7-volcano',
+    'g7-substitute', 'g7-sleep', 'g8-lighthouse', 'g8-printing-press', 'g8-debate', 'g8-coral'], 'the twelve grade 6-8 passages keep their ids and order');
+  eq(new Set(all.map(p => p.id)).size, 20, 'ids are unique');
   for (const p of all) {
     ok(['narrative', 'informational'].includes(p.kind), `${p.id}: kind`);
     ok(typeof p.title === 'string' && p.title.length > 0, `${p.id}: title`);
+    ok(p.id.startsWith('g' + p.grade + '-'), `${p.id}: the id names its grade`);
     const n = FtCore.count(p.text);
-    ok(n >= 150 && n <= 250, `${p.id}: ${n} words, want 150 to 250`);
+    // grades 6-8: 150 to 250 words; the 9-10 and 11-12 bands (WE09): 250 to 350
+    const [lo, hi] = p.grade >= 9 ? [250, 350] : [150, 250];
+    ok(n >= lo && n <= hi, `${p.id}: ${n} words, want ${lo} to ${hi}`);
     ok(/\.$/.test(p.text), `${p.id}: ends on a full stop`);
     ok((p.text.match(/"/g) || []).length % 2 === 0, `${p.id}: quotation marks balanced`);
     ok(!/\s{2}/.test(p.text), `${p.id}: no double spaces`);

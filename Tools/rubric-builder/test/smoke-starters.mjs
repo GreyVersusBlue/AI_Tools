@@ -10,12 +10,16 @@
 //     saves them in the rubric's commentBank, and they survive a reload;
 //   - in Score mode the same comments are buttons, and a click inserts the text
 //     into that criterion's comment box and the saved score;
-//   - the original templates still load with an empty bank;
+//   - the 4-Point Standard keeps its criteria and, since v923, fills its banks
+//     too; Blank still loads no criteria;
 //   - confirm-on-replace still fires, and dismissing it changes nothing;
 //   - every chip and pick button stays inside its block, with no two
-//     overlapping, at 1280x720, 1920x1080 and 1024x768, for all four starters;
+//     overlapping, at 1280x720, 1920x1080 and 1024x768, for all eight starters
+//     and the two backfilled originals; every criterion header is two rows at
+//     those sizes, the name alone on the first and the weight and arrows together
+//     on the second (under DejaVu the arrows wrapped alone before v923);
 //   - at 360 px the page does not scroll sideways in Build or Score mode (under
-//     DejaVu the 4-Point Standard's criterion header did, before v918).
+//     DejaVu the 4-Point Standard's criterion header did, before v920).
 // Run it under both fonts (FONTCONFIG_FILE=<a DejaVu-only conf> for CI's).
 //
 // Exits 1 on any failure.
@@ -25,7 +29,9 @@ import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 const PORT = 10064;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/003-rubric-builder.html';
-const STARTERS = ['cer', 'lab-report', 'argumentative-essay', 'oral-presentation'];
+const STARTERS = ['cer', 'lab-report', 'argumentative-essay', 'oral-presentation',
+  'group-project', 'art-critique', 'pe-skill-performance', 'wl-speaking'];
+const BACKFILLED = ['four-point-standard', 'check-system'];
 
 let passed = 0, failed = 0;
 const fails = [];
@@ -99,20 +105,27 @@ console.log('Rubric Builder — subject starters and comment banks');
 let page = await freshPage({ width: 1280, height: 720 });
 const groups = await page.$$eval('#templatePicker > optgroup', gs => gs.map(g => [g.label, Array.from(g.children).map(o => o.value)]));
 eq(groups, [
-  ['General', ['four-point-standard', 'check-system', 'blank']],
+  ['General', ['four-point-standard', 'check-system', 'group-project', 'blank']],
   ['Science', ['cer', 'lab-report']],
   ['ELA', ['argumentative-essay']],
   ['Speaking', ['oral-presentation']],
+  ['Arts', ['art-critique']],
+  ['PE', ['pe-skill-performance']],
+  ['World language', ['wl-speaking']],
 ], 'the picker is grouped by subject, General first');
 eq(await page.$$eval('#templatePicker > option', o => o.length), 0, 'every option sits in a group');
 eq(await page.inputValue('#templatePicker'), 'four-point-standard', 'the default is still the 4-Point Standard');
 eq(await page.$eval('#templatePicker option[value="check-system"]', o => o.textContent),
   'Check System (Check+ / Check / Check−)', 'an old template keeps its label');
 
-/* ── an old template still loads with empty banks ────────────────────────── */
+/* ── the 4-Point Standard: same criteria, banks backfilled (v923) ─────────── */
 await loadTemplate(page, 'four-point-standard');
 eq(page.__dialogs.length, 0, 'loading over an empty rubric asks nothing');
-eq(await bankOf(page), [[], [], []], 'the 4-Point Standard loads three criteria with empty comment banks');
+eq(await page.$$eval('#criteriaList .criterion-block input.crit-name', i => i.map(x => x.value)),
+  ['Content', 'Organization', 'Mechanics (Grammar & Spelling)'], 'the 4-Point Standard keeps its three criteria');
+eq(await bankOf(page), await page.evaluate(() => window.RubricTemplates.byKey('four-point-standard').criteria.map(c => c.comments)),
+  'and fills each bank with its six comments');
+eq((await bankOf(page)).map(b => b.length), [6, 6, 6], 'six per criterion');
 
 /* ── confirm-on-replace ──────────────────────────────────────────────────── */
 page.__answer = false;
@@ -173,11 +186,26 @@ await page.close();
 /* ── layout: every chip and pick inside its block, three projector sizes ─── */
 for (const vp of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 1024, height: 768 }]) {
   page = await freshPage(vp);
-  for (const key of STARTERS) {
+  for (const key of [...STARTERS, ...BACKFILLED]) {
     await loadTemplate(page, key);
     const tag = `${key} at ${vp.width}x${vp.height}`;
+    const banks = await bankOf(page);
+    ok(banks.length > 0 && banks.every(b => b.length === 6), `${tag}: every criterion shows six chips`);
     const build = await layoutProblems(page, '#criteriaList .criterion-block', '.comment-chip');
     eq(build, [], `${tag}: build-mode chips fit`);
+    const heads = await page.$$eval('#criteriaList .criterion-head', hs => hs.map(h => {
+      const name = h.querySelector('input.crit-name');
+      // Items share a row when their vertical ranges overlap (align-items: center gives them different tops).
+      const [n, wt, bt] = ['input.crit-name', '.crit-weight-wrap', '.btns'].map(q => h.querySelector(q).getBoundingClientRect());
+      const hr = h.getBoundingClientRect();
+      const sameRow = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+      const rows = (wt.top >= n.bottom - 0.5 && sameRow(wt, bt) && Math.abs(n.width - hr.width) < 1
+        && bt.right <= hr.right + 0.5 && wt.right <= bt.left + 0.5) ? 2 : 0;
+      return { rows,
+        clipped: name.scrollWidth > name.clientWidth + 1 };
+    }));
+    eq(heads.map(x => x.rows), heads.map(() => 2), `${tag}: every criterion header is the full-width name, then weight and arrows on one row`);
+    eq(heads.filter(x => x.clipped).length, 0, `${tag}: no criterion name is cut off in its box`);
     await startScoring(page, 'Layout Student');
     const score = await layoutProblems(page, '#scoreCriteriaList .score-crit-block', '.comment-pick-btn');
     eq(score, [], `${tag}: score-mode picks fit`);
@@ -194,7 +222,7 @@ const sideways = () => page.evaluate(() => [document.documentElement.scrollWidth
   const [sw, cw] = await sideways();
   ok(sw <= cw, `360 px, fresh page: no sideways scroll (${sw} <= ${cw})`);
 }
-for (const key of ['four-point-standard', ...STARTERS]) {
+for (const key of [...BACKFILLED, ...STARTERS]) {
   await loadTemplate(page, key);
   const [sw, cw] = await sideways();
   ok(sw <= cw, `360 px, ${key} in Build mode: no sideways scroll (${sw} <= ${cw})`);

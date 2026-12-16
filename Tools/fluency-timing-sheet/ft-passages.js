@@ -1,14 +1,18 @@
 /* ft-passages.js — FtPassages, the built-in passages of 092 Fluency Timing
-   Sheet (E25). Twelve original passages written for this tool, four for each
-   of grades 6, 7 and 8, narrative and informational mixed, 150 to 250 words
-   each (ft-core.test.mjs counts them with FtCore). None is taken from a
-   published reading program or book. Each was read by a second model for
-   correctness, kindness and grade fit before it shipped (HISTORY.md, AI-110);
-   no teacher has timed a student on them yet.
+   Sheet (E25). Twenty original passages written for this tool: four for each
+   of grades 6, 7 and 8 (150 to 250 words each), and since WE09 (AI-386) four
+   for the grades 9–10 band (grade 9) and four for the grades 11–12 band
+   (grade 11), 250 to 350 words each; two narrative and two informational in
+   every grade or band (ft-passages.test.mjs counts them with FtCore). A band's
+   `grade` is GradeBands' band id (_shared/grade-bands.js): 9 means 9–10, 11
+   means 11–12. None is taken from a published reading program or book. Each was
+   read by a second model for correctness, kindness and grade fit before it
+   shipped (HISTORY.md, AI-110 and AI-386); no teacher has timed a student on
+   them yet. No reading level is attached to any of them.
 
      FtPassages.all()      a copy of every record, { id, grade, title, kind, text }
      FtPassages.byId(id)   one record, or null
-     FtPassages.grades()   [6, 7, 8]
+     FtPassages.grades()   [6, 7, 8, 9, 11]
 
    An id is stable once shipped: the page saves the chosen id in its settings. */
 (function (root) {
@@ -193,7 +197,144 @@
         'Without the algae, the coral turns pale white, a process known as bleaching. ' +
         'A bleached coral is not dead yet, but it is starving. ' +
         'If the water cools in time, the algae can return and the coral may recover. ' +
-        'Scientists around the world are studying which corals survive heat best, hoping to help reefs endure a warming ocean.' }
+        'Scientists around the world are studying which corals survive heat best, hoping to help reefs endure a warming ocean.' },
+    { id: 'g9-second-draft', grade: 9, kind: 'narrative', title: 'The Second Draft',
+      text: 'Nadia got her essay back on a Friday, and the first thing she saw was not a grade. ' +
+        'It was a single sentence written in green ink across the top of the page: "You are hiding behind big words." ' +
+        'She read it three times on the bus, each time feeling her face grow warmer. ' +
+        'She had spent an entire weekend on that essay. She had looked up synonyms for every ordinary word, replacing "use" with "utilize" and "show" with "demonstrate," because she believed that was what serious writers did. ' +
+        'At home she spread the pages across the kitchen table and tried to read them as a stranger might. ' +
+        'Slowly, the problem became impossible to ignore. ' +
+        'Her paragraph about her grandfather, the one who had taught her to repair bicycles in his cramped garage, sounded like a report about a machine. ' +
+        'Nowhere did it mention the smell of grease, or the way he hummed off-key while he worked, or the afternoon he let her ride the bike she had rebuilt herself. ' +
+        'Those were the details that mattered, and she had buried them under vocabulary. ' +
+        'On Sunday she started over. ' +
+        'This time she wrote the way she would tell the story to a friend, and then she went back and cut every word that was only there to impress someone. ' +
+        'The new draft was shorter, and for a while that worried her. ' +
+        'But when she read it aloud to her little brother, he stopped fidgeting halfway through and asked whether the bike still worked. ' +
+        'On Monday she handed in both versions, clipped together, with a note of her own: "I think the second one is actually me." ' +
+        'Her teacher returned it the next day with two words in green ink: "It is." ' +
+        'Nadia kept that page.' },
+    { id: 'g9-ocean-map', grade: 9, kind: 'informational', title: 'Mapping the Ocean Floor',
+      text: 'More than seventy percent of Earth\'s surface lies under the sea, yet for most of history people knew almost nothing about the shape of the ground beneath the waves. ' +
+        'Early sailors measured depth by lowering a weighted rope until it touched bottom, a slow method that produced only scattered points on a chart. ' +
+        'That changed in the twentieth century with echo sounding. ' +
+        'A ship sends a pulse of sound toward the sea floor and times how long the echo takes to return. ' +
+        'Because scientists know roughly how fast sound travels through seawater, they can calculate the depth from that time. ' +
+        'In the 1950s, a geologist named Marie Tharp began plotting thousands of these depth readings collected by research ships in the Atlantic Ocean. ' +
+        'Working with her colleague Bruce Heezen, she noticed something remarkable. ' +
+        'A long mountain range ran down the middle of the ocean, and along its center was a deep valley, like a crack splitting the ridge in two. ' +
+        'Tharp suggested that the sea floor was being pulled apart there. ' +
+        'Many scientists doubted her at first, but her maps became important evidence for the theory of plate tectonics, which explains how the continents slowly move. ' +
+        'Today, ships use sonar systems that sweep a wide strip of the sea floor at once, and satellites can estimate the shape of the bottom from tiny bumps in the ocean surface. ' +
+        'Even so, only about a quarter of the sea floor has been mapped in fine detail. ' +
+        'In some ways, we still know the surface of the Moon better than the bottom of our own oceans. ' +
+        'An international project now aims to complete a detailed map of the entire sea floor, and every new survey adds another piece to the picture.' },
+    { id: 'g9-ice-line', grade: 9, kind: 'narrative', title: 'Reading the Ice',
+      text: 'Uncle Ray did not let Tomas set foot on the frozen lake until he had answered three questions. ' +
+        'The first, which Tomas had been expecting, was simple: "How thick does the ice need to be before it will hold a person?" ' +
+        'Tomas had read the answer on the sign by the boat launch, so he said four inches of clear, solid ice for a person on foot. ' +
+        'The second question was harder. "How do you know how thick it is?" ' +
+        'Tomas guessed that you could tell by looking, and his uncle shook his head. ' +
+        'He handed Tomas a heavy steel bar with a chisel at one end and showed him how to strike the ice ahead of each step. ' +
+        'Every few yards they stopped, chopped a small hole, and measured the depth with a ruler, and near the shore the ice was nearly six inches thick. ' +
+        'Farther out, where a creek fed into the lake, the chisel broke through on the third blow, and the ruler showed barely two inches; Uncle Ray steered them wide and marked the spot with a branch. ' +
+        'The surface above it was indistinguishable from the sound ice near the shore, white and smooth and deceptively quiet. ' +
+        '"Moving water underneath keeps it thin," Uncle Ray explained. "The ice does not care what it looks like on top." ' +
+        'Satisfied that the ice over the bay was uniformly thick, they retraced their tracks and set up their gear beside the first hole. ' +
+        'For two hours they caught nothing, and Tomas began to suspect the whole trip was a lesson disguised as a fishing trip. ' +
+        'Then his line jerked, and he pulled up a yellow perch no longer than his hand. ' +
+        'He was absurdly proud of it. ' +
+        'On the walk back, Uncle Ray asked his third question. "What do you do if you are not sure?" ' +
+        'Tomas thought about the creek mouth, and about ice that had looked trustworthy and was not. ' +
+        '"You stay off," he said. ' +
+        'His uncle nodded as if that were the only answer that had ever mattered, and maybe it was.' },
+    { id: 'g9-aquifer', grade: 9, kind: 'informational', title: 'The Water Beneath Our Feet',
+      text: 'When people picture fresh water, they usually imagine rivers and lakes. ' +
+        'Yet much of the fresh water on Earth that is not frozen in ice is hidden underground, soaked into layers of sand, gravel, and cracked rock. ' +
+        'These water-bearing layers are called aquifers. ' +
+        'An aquifer is not an underground lake. ' +
+        'Instead, the water fills the tiny spaces between grains of sediment or the narrow cracks in stone, much as water fills a sponge. ' +
+        'Rain and melting snow slowly seep down through the soil to refill it, a process called recharge. ' +
+        'Depending on the rock and the depth, that journey can take days, centuries, or even thousands of years. ' +
+        'People reach this water by drilling wells. ' +
+        'In many rural areas, a well is the only source of drinking water for a household, and farmers in dry regions pump enormous amounts of groundwater to irrigate their crops. ' +
+        'The trouble begins when water is pumped out faster than nature can replace it. ' +
+        'The water level underground drops, and wells must be drilled deeper, which costs more money and energy. ' +
+        'In some places, the ground itself has sunk as the emptied layers compress, cracking roads and damaging buildings. ' +
+        'Near coastlines, heavy pumping can even draw salt water into an aquifer, ruining it for drinking. ' +
+        'Because groundwater is out of sight, these problems often go unnoticed until they are serious. ' +
+        'Communities that depend on aquifers now monitor water levels in test wells, limit how much can be pumped, and capture storm water so that it soaks back into the ground. ' +
+        'Protecting what we cannot see may be one of the most important water challenges of this century.' },
+    { id: 'g11-interpreter', grade: 11, kind: 'narrative', title: 'The Interpreter',
+      text: 'I was eleven the first time I translated for my mother at a doctor\'s office, and I remember being more worried about my own vocabulary than about her health. ' +
+        'The doctor spoke quickly, using words like "inflammation" and "prescription refill," and I converted them into the plainest Spanish I could manage, hoping neither of them would notice the gaps. ' +
+        'Afterward my mother thanked me in the parking lot, but I could tell she was uneasy, as if something essential had slipped between the two languages and been lost. ' +
+        'Over the following years, I became the family\'s unofficial interpreter. ' +
+        'I explained letters from the bank, negotiated with a landlord about a broken heater, and sat through parent conferences where I was, absurdly, translating comments about myself. ' +
+        'It made me feel capable and important, and also, at times, profoundly tired. ' +
+        'What I understood only gradually was how much power that role gave me, and how carefully I needed to use it. ' +
+        'An interpreter decides which words to keep and which to soften. ' +
+        'When a teacher said I was "occasionally careless," I was tempted to leave out the adjective entirely. ' +
+        'When a pharmacist gave a warning in a rushed voice, I learned to slow down and ask him to repeat it, even when the line behind us grew impatient. ' +
+        'Accuracy, I realized, was a form of respect. ' +
+        'My mother deserved to hear exactly what was said, not a version filtered through my embarrassment or my wish to protect her. ' +
+        'This year she enrolled in an evening English class at the community college. ' +
+        'Last week she called the dentist herself, pausing over a few words but never stopping, and I stood in the doorway pretending not to listen. ' +
+        'When she hung up, she looked at me with a satisfaction I recognized, because I had felt it myself, the first time I got a hard sentence exactly right.' },
+    { id: 'g11-bridges', grade: 11, kind: 'informational', title: 'When Bridges Move',
+      text: 'Most people assume that a well-built bridge is perfectly rigid, but every bridge moves. ' +
+        'Steel expands in summer heat and contracts in winter cold, and long spans flex slightly under traffic and wind. ' +
+        'Engineers design for this motion deliberately; the danger lies in motion they fail to anticipate. ' +
+        'The most famous example is the Tacoma Narrows Bridge in Washington State, which opened in July 1940. ' +
+        'Its deck was unusually narrow and shallow for its length, and it rippled so noticeably in moderate wind that construction workers nicknamed it "Galloping Gertie." ' +
+        'On November 7, 1940, only four months after opening, a steady wind of roughly forty miles per hour set the deck twisting violently until a section tore loose and plunged into the water below. ' +
+        'No person died, although a dog trapped in an abandoned car was lost. ' +
+        'The collapse is often described in textbooks as simple resonance, as if the wind had pushed the bridge at exactly its natural rhythm, the way a child pumps a swing. ' +
+        'Engineers now explain it differently. ' +
+        'The twisting motion of the deck changed how the air flowed around it, and that altered airflow fed even more energy into the twisting. ' +
+        'This self-reinforcing process is called aeroelastic flutter. ' +
+        'Six decades later, London\'s Millennium Footbridge revealed another unexpected source of motion. ' +
+        'When it opened in June 2000, crowds of pedestrians made it sway from side to side. ' +
+        'As the deck moved, walkers instinctively adjusted their stride to keep their balance, unintentionally falling into step and pushing it further. ' +
+        'The bridge closed after two days and reopened in 2002 with dampers that absorb the motion. ' +
+        'Both episodes taught engineers the same lesson: a structure must be tested not only against the loads we expect, but against the ways it might interact with the world around it.' },
+    { id: 'g11-workshop', grade: 11, kind: 'narrative', title: 'Inventory',
+      text: 'The workshop behind my grandfather\'s house had been closed for almost a year when my aunt asked me to help empty it. ' +
+        'She handed me a clipboard and a roll of masking tape and told me to label everything worth keeping. ' +
+        'Then she retreated to the house, and I understood, without needing to be told, that grief had made the task unbearable for her. ' +
+        'The room smelled of sawdust and machine oil, exactly as it had when I was small enough to sit on the workbench while he planed boards into smooth, pale curls. ' +
+        'At first I approached the task with the detachment of a professional appraiser. ' +
+        'I counted chisels, sorted screwdrivers by size, and wrote neat lists that would have satisfied any auditor. ' +
+        'But the inventory resisted every effort to keep it purely practical, because each object seemed to carry an account of the man who had owned it. ' +
+        'In a coffee can of loose bolts I found a crayon drawing I had made at six, folded into a tight square. ' +
+        'Taped inside a cabinet door was a handwritten chart of wood types, with notes in his cramped capital letters: "Oak, stubborn. Pine, forgiving. Walnut, worth the wait." ' +
+        'Beneath the bench sat a half-finished rocking chair, its joints fitted but not yet glued. ' +
+        'I stood holding that chart for a long time. ' +
+        'It occurred to me that I had always thought of my grandfather as a quiet man, and that I had been wrong. ' +
+        'He had simply been talking in a language I had not learned to read: in the angle of a joint, in the patience of a finish rubbed into wood over many evenings. ' +
+        'By late afternoon the clipboard held four pages of meticulous lists, none of which accounted for what had mattered most. ' +
+        'I carried the rocking chair into the house and asked my aunt whether anyone had ever taught her to use clamps. ' +
+        'She laughed for the first time that day and said no, but that she supposed it was not too late to learn.' },
+    { id: 'g11-sources', grade: 11, kind: 'informational', title: 'How Historians Weigh a Source',
+      text: 'A common picture of history is a long list of settled facts waiting to be memorized. ' +
+        'Historians, however, spend much of their time doing something closer to detective work, deciding how far to trust the evidence that survives from the past. ' +
+        'Their raw material is the primary source: a letter, a diary, a government record, a photograph, or any other document created during the period being studied. ' +
+        'A primary source can feel like a direct window into another time, but no source is neutral. ' +
+        'Every document was produced by a particular person, for a particular audience, and for a particular purpose. ' +
+        'A general\'s report to his superiors may exaggerate his victories and minimize his losses. ' +
+        'A private diary may be more candid, yet it captures only one person\'s limited view of events. ' +
+        'Even an official census reflects decisions about which people were counted and how they were described. ' +
+        'To manage these limitations, historians ask a consistent set of questions. ' +
+        'Who created this source, and what did that person stand to gain or lose? ' +
+        'When was it written, and was the author actually present? ' +
+        'Who was the intended audience? ' +
+        'Then they practice corroboration, comparing several independent sources to see where accounts agree and where they diverge. ' +
+        'A detail confirmed by people with opposing interests is generally more reliable than one reported by a single witness. ' +
+        'Disagreement between sources is not simply a problem to be solved. ' +
+        'It often reveals what different groups valued, feared, or wished others to believe. ' +
+        'Silence matters as well, since the people who left few written records, often the poor or the powerless, still shaped the past. ' +
+        'Learning to weigh sources in this way is useful far beyond the history classroom, in any situation where we must decide what to believe.' }
   ];
 
   function copy(p) { return { id: p.id, grade: p.grade, title: p.title, kind: p.kind, text: p.text }; }
@@ -201,6 +342,6 @@
   root.FtPassages = {
     all: function () { return LIST.map(copy); },
     byId: function (id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return copy(LIST[i]); return null; },
-    grades: function () { return [6, 7, 8]; }
+    grades: function () { return [6, 7, 8, 9, 11]; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

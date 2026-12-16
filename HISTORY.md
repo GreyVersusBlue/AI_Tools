@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-388 (selector line code): sims send their word box to 040 as flashcards: `SimVocab`, nine handoffs entries, `SimKit.mountWords`, and the button on 126, 140 and 114 (wishlist 2026-12-13 WS22 part 1, `CACHE_VERSION` v922)
+## AI-388 (selector line code): sims send their word box to 040 as flashcards: `SimVocab`, nine handoffs entries, `SimKit.mountWords`, and the button on 126, 140 and 114 (wishlist 2026-12-13 WS22 part 1, `CACHE_VERSION` v924; built as v922, AI-386 took v922 and AI-387 v923 first)
 
 **What shipped.** `_shared/sim-vocab.js` (`SimVocab`: `slugs`, `list`, `define`, `entries`; pure data, 53 definitions of at most
 120 characters for the seven sims whose word box is literal: 102, 103, 114, 126, 127, 140, 142). `_shared/handoffs.js`: nine
@@ -34,6 +34,49 @@ their pages pass those as `{ term, definition }` to `mountWords` in part 2 (the 
 nine). A page keeps its words in one `SIM_WORDS` constant that feeds both the sheet's word box and the button.
 
 **Not verified.** Part 2 (the other six pages) is not built. Nobody has read a saved list in 040 on a real classroom device.
+
+## AI-387 (selector line code): 003 Rubric Builder: four more starter rubrics and comments for the old two (wishlist 2026-12-13 WG14 part b; `CACHE_VERSION` v923; no decision numbers)
+
+- **What shipped.** Four starters in `Tools/rubric-builder/rb-templates.js`, all levels Exceeds 4 / Meets 3 /
+  Approaching 2 / Beginning 1, grades 6-8, six comments per criterion (two praise, two next step, two reteach):
+  `group-project` (General: Contribution, Collaboration, Quality of product, Time management), `art-critique` (Arts:
+  Feldman's Describe, Analyze, Interpret, Judge with reasons, plus Art vocabulary), `pe-skill-performance` (PE: Skill
+  technique (cues), Application in game play, Effort and participation, Sportsmanship and safety) and `wl-speaking`
+  (World language, novice: Comprehensibility, Vocabulary range, Grammar accuracy, Fluency, Pronunciation; English
+  only, no target-language text, which the test holds as ASCII-only). The 4-Point Standard and the Check System got
+  six comments per criterion too (36), their keys, labels, levels, criteria and cells untouched. With part a the
+  eight starters are 39 criteria, 156 descriptors and 234 comments; 270 comments in all. Every picker group now has a
+  template. The hint under the picker says every starter but Blank fills the banks.
+- **Part a fixes from its verifier (ML-85).** `cer` Scientific vocabulary's Approaching and Beginning no longer
+  overlap; lab-report Conventions' two reteach comments, oral-presentation Organization's and Delivery's, and
+  argumentative-essay Conventions' now reteach instead of repeating a next step. Stale "v918" comments fixed.
+- **Second-model check.** A Sonnet subagent read 266 items (the four new templates' 72 descriptors and 108 comments, the
+  old two's 36 comments, and the five rewritten part a criteria whole, 50) against the spec's rules. It found 6 must-fix, all slot fit: four backfill
+  reteach comments that were next steps (Mechanics x2, Following Directions, Preparedness), a Check System Effort
+  reteach repeating its next step, and part a's oral-presentation Delivery reteach 2 (note cards), which the ML-85 note
+  had missed. All fixed, and eight of its optional wording points taken (art Analyze said "Describe", "follow your
+  pace", "a lab report always has", two group-project reteach comments that were next steps, and others).
+- **Found and fixed on the way: the criterion header at desktop.** Under DejaVu at 1024-1920 the header (420 px) held a
+  9rem name, the weight with its "(33.3% of grade)" share (208 px) and the arrows (98 px): 466 px, so the arrows
+  wrapped alone onto a second row. Putting all three on one row would leave a long name ("Mechanics (Grammar &
+  Spelling)") about 98 px, so the name now takes the whole first row and the weight and arrows share the second, at
+  every width; `test:rubric-starters` holds that shape at 1280x720, 1920x1080 and 1024x768 for all ten templates.
+- **Tests.** `test:rubric-templates` (154): the eight starters' keys, groups, levels, criteria and six comments, no
+  comment repeated within a template, the original cells pinned, 270 comments, `grouped()` with all seven groups.
+  `test:rubric-starters` (195, port 10064): the seven optgroups, the 4-Point Standard loads its own comments, six
+  chips on every criterion of all ten templates, chips and picks inside their blocks, the header shape, 360 px with no
+  sideways scroll; green under both fonts.
+- **Not done / not verified.** No teacher of art, PE or a world language has read their rubric; nothing was printed.
+  WG14 is done.
+
+## AI-386 (selector line code): 092 Fluency Timing Sheet, grades 9–10 and 11–12 (wishlist 2026-12-13 WE09 part 092, the last part; `CACHE_VERSION` v922; no decision numbers)
+
+- **Eight original passages, appended** (`ft-passages.js`; the twelve grade 6–8 records, ids and order unchanged and now pinned by id in `ft-core.test.mjs`): four per band, two narrative and two informational each. Grades 9–10 (`grade: 9`): g9-second-draft "The Second Draft" (294 words), g9-ocean-map "Mapping the Ocean Floor" (288), g9-ice-line "Reading the Ice" (346), g9-aquifer "The Water Beneath Our Feet" (272). Grades 11–12 (`grade: 11`): g11-interpreter "The Interpreter" (313), g11-bridges "When Bridges Move" (299), g11-workshop "Inventory" (340), g11-sources "How Historians Weigh a Source" (294). `grades()` returns `[6, 7, 8, 9, 11]`. The test's word rule is by band: 150 to 250 for 6–8, 250 to 350 for the bands.
+- **The Grade menu is `GradeBands.menu()`** (130's pattern): Grades 6–8 (`''`) is the default. **One difference from 130/132/135, and a call made here:** 092's menu used to default to `'all'`, which then meant grades 6–8, so every `ft_settings_v1` a teacher already has holds `'all'`. Read as the new "All grades 6–12" it would have put the 9–12 passages into those teachers' default list, which the spec forbids. So a stored `'all'` is read as `''`, and the new "All grades 6–12" is stored as `'6-12'` (same key, same four fields). Reverse by dropping the two-line mapping in `load()`/`save()`. The teacher copy's meta and the mixed list's prefix name a grade with `GradeBands.label()` ("Grades 11–12", "Gr 9–10:").
+- **Printing.** A 250–350-word passage at 8 words a line is 32 to 44 lines and ran the teacher copy onto a second page. Past 28 lines (every grade 6–8 passage is 28 or fewer at 8 a line, so their sheets are unchanged) the teacher copy closes up (`ft-dense`, 10.5pt), past 38 further (`ft-denser`, 10pt); a synthetic 350-word passage at 8 a line fits one page. The large-type student copy steps from 15pt to 13.5pt past 250 words (`ft-long`): at 15pt "Inventory" was two pages under DejaVu only.
+- **Second-model check (Sonnet), all 8.** Found: "Reading the Ice" too easy for 9–10 (FK 5.9), and as written the uncle walked the boy out onto two-inch ice, below the four-inch rule the passage had just taught, with a "drilled" hole and only a chisel bar (now the chisel breaks through, they steer wide and mark the spot; sentences lengthened; FK 7.8); "Inventory" too easy for 11–12 (FK 7.7, now 8.7, sentences rewritten); "The Interpreter"'s last line claimed a satisfaction the narrator had not shown at eleven (rewritten); "When Bridges Move" called the Millennium Footbridge a failure (now "episodes"). All fixed. Facts it confirmed: Tharp/Heezen, echo sounding, about a quarter of the sea floor mapped in detail (will date), aquifer recharge and subsidence, Tacoma Narrows (July/November 7 1940, about 40 mph, no person died, a dog lost, flutter not simple resonance), Millennium Footbridge (June 2000, closed after two days, dampers, reopened 2002).
+- **Tests.** `test:fluency-core` (20 passages, 4 per grade/band, 2 + 2 kinds, ids pinned, word range by band; 9/9 mutants); `test:fluency-sheet` (the menu's values and words; 6–8 default; each grade and band lists its four; band 11 shows a row with the band named and FtCore's counts; "All grades 6–12" lists twenty and survives a reload stored as `'6-12'`; a stored `'all'`, `''`, and `''` with a band passage saved all open on grades 6–8; every passage at 8 and 12 a line inside its card at 1024x768, 1280x720 and 1920x1080; 360 px no sideways scroll; every one of the twenty a one-page teacher copy at 8, 10 and 12 and a one-page student copy), under the default fonts, DejaVu and the CI font config.
+- **Not verified.** Nothing printed on paper or timed with a student; the content was checked by a second model from its own knowledge, not against sources.
 
 ## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v921)
 

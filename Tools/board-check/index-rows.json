@@ -1768,7 +1768,7 @@
      "filterTags": "reading printable ela",
      "per": "92",
      "name": "Fluency Timing Sheet",
-     "pitch": "Pick one of twelve original grade 6 to 8 passages or paste your own, print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, then work out words correct per minute and accuracy.",
+     "pitch": "Pick one of twenty original passages for grades 6 to 12 or paste your own, print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, then work out words correct per minute and accuracy.",
      "comment": "Counts every word so you don&rsquo;t have to.",
      "chips": [
       "reading",
@@ -1777,7 +1777,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: counts every word so you don&rsquo;t have to.",
-     "readme": "One-minute oral reading fluency timings: twelve original passages (four each for grades 6, 7 and 8, narrative and informational, 200 to 219 words) or a pasted passage, laid out in lines of 8, 10 or 12 words with the running word count at the end of each line. Prints a teacher copy with a scoring box, a large-type student copy and a blank class record sheet (a row per student, a column per date, each cell split for WCPM and errors) through the print kit, each with a preview. A calculator takes the stopping point (typed or picked from a line end), the errors and the seconds and shows words correct per minute, accuracy and the formula in words. No norms or benchmark verdicts; no student's score is saved, only the passage and timing settings."
+     "readme": "One-minute oral reading fluency timings: twenty original passages (four each for grades 6, 7 and 8, 200 to 219 words, and for the grades 9–10 and 11–12 bands, 272 to 346 words; narrative and informational; Grades 6–8 is the default) or a pasted passage, laid out in lines of 8, 10 or 12 words with the running word count at the end of each line. Prints a teacher copy with a scoring box, a large-type student copy and a blank class record sheet (a row per student, a column per date, each cell split for WCPM and errors) through the print kit, each with a preview. A calculator takes the stopping point (typed or picked from a line end), the errors and the seconds and shows words correct per minute, accuracy and the formula in words. No norms or benchmark verdicts; no student's score is saved, only the passage and timing settings."
     }
    ]
   },
