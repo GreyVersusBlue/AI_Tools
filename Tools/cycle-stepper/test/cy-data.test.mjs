@@ -258,5 +258,49 @@ for (const [name, fn] of MUTANTS) {
   else { failed++; console.log(`FAIL mutant survived: ${name}`); }
 }
 
+/* wordEntries (WS22 part 2): the word bank as flashcards. Every stop and process name of every cycle (each life ring
+   on its own) has a definition made from the cycle's own text; the words are the page's word bank (stores and process
+   names, alphabetical); a process name's definition is its arrow's caption, a stop's names the arrows into and out of it. */
+{
+  const D = load();
+  const bad = [];
+  let total = 0;
+  for (const c of D.all()) {
+    const list = D.wordEntries(c);
+    const want = c.nodes.map(n => n.label).concat(D.processNames(c)).sort((a, b) => a.localeCompare(b));
+    const got = list.map(w => w.term);
+    if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${c.id}/${c.kind || ''}: words differ from the word bank`);
+    if (new Set(got.map(t => t.toLowerCase())).size !== got.length) bad.push(`${c.id}: a term is listed twice`);
+    for (const w of list) {
+      total++;
+      if (!w.definition || w.definition.length < 15 || w.definition.length > 300) bad.push(`${c.id}/${w.term}: definition length ${w.definition.length}`);
+      if (/undefined|\[object|&amp;|\n/.test(w.definition)) bad.push(`${c.id}/${w.term}: junk in the definition`);
+      if (w.definition.indexOf(w.term + ': ') === 0) bad.push(`${c.id}/${w.term}: definition starts with its own term and a colon`);
+    }
+    for (const n of c.nodes) {
+      const d = list.find(w => w.term === n.label).definition;
+      const ins = c.edges.filter(e => [e.to].concat(e.also || []).includes(n.id));
+      const outs = c.edges.filter(e => e.from === n.id);
+      if (!ins.every(e => d.includes(e.label))) bad.push(`${c.id}/${n.label}: an arrow into it is missing`);
+      if (!outs.every(e => d.includes(e.label))) bad.push(`${c.id}/${n.label}: an arrow out of it is missing`);
+    }
+    for (const e of D.steps(c)) {
+      const d = list.find(w => w.term === e.label).definition;
+      const lead = d.split(' The same step also runs from ')[0];
+      if (!D.steps(c).some(x => x.label === e.label && (x.caption.includes(lead) || x.caption.includes(lead.charAt(0).toLowerCase() + lead.slice(1))))) bad.push(`${c.id}/${e.label}: definition is not part of an arrow caption`);
+    }
+  }
+  const water = D.wordEntries(D.get('water'));
+  const evap = water.find(w => w.term === 'Evaporation');
+  if (!evap || evap.definition.indexOf('The Sun’s energy turns liquid water') !== 0) bad.push('water/Evaporation: caption without its "Evaporation: " lead');
+  const oc = water.find(w => w.term === 'Ocean');
+  if (!oc || oc.definition !== 'One stop in the water cycle. Arrows in: Precipitation; Runoff; Groundwater flow. Arrow out: Evaporation.') bad.push('water/Ocean: ' + (oc && oc.definition));
+  const resp = D.wordEntries(D.get('carbon')).find(w => w.term === 'Respiration');
+  if (!resp || !/also runs from animals to carbon dioxide in the air; decomposers and soil to carbon dioxide in the air\.$/.test(resp.definition)) bad.push('carbon/Respiration: ' + (resp && resp.definition));
+  if (total < 100) bad.push('only ' + total + ' words in all');
+  if (bad.length) { failed++; console.log('FAIL wordEntries:\n  ' + bad.join('\n  ')); }
+  else console.log(`ok  wordEntries: ${total} words in ${D.all().length} cycles, each with a definition`);
+}
+
 console.log(failed ? `\n${failed} failure(s)` : `\nall passed (${MUTANTS.length} mutants caught)`);
 process.exit(failed ? 1 : 0);
