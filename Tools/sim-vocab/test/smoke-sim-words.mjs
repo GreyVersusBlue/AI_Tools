@@ -1,4 +1,4 @@
-// smoke-sim-words.mjs — the "Make flashcards" button on 126 Density and Buoyancy, 140 Forces & Motion and
+// smoke-sim-words.mjs — the "Flashcards" button on 126 Density and Buoyancy, 140 Forces & Motion and
 // 114 Wave Explorer (WS22 part 1) -> 040 Vocabulary Flashcards, in a real browser.
 //
 //   node Tools/sim-vocab/test/smoke-sim-words.mjs   (npm run test:sim-words-smoke)
@@ -10,7 +10,8 @@
 // existing list is touched; a real (unstubbed) new tab opens 040 the same way for 126 with no "blocked" note; the
 // kit's say-so (note + live region) names the count; the sheet's word box and the sent words are the same
 // words; the page stores nothing itself. Layout at 1280x720, 1920x1080, 1024x768 and 360x740: the toolbar's
-// buttons do not overlap, no button's text spills out of it, nothing scrolls sideways at 360 px. Axe is clean
+// buttons do not overlap, no button's text spills out of it, nothing scrolls sideways at 360 px, and with the button
+// hidden the toolbar's height and the stage's size are the same (it wrapped 140's and 114's toolbar under DejaVu once). Axe is clean
 // (light and dark). Nothing offsite, no errors. Run it again with FONTCONFIG_FILE pointing at a DejaVu-only
 // fonts.conf (as CI renders).
 //
@@ -38,7 +39,7 @@ try {
   const layout = page => page.evaluate(() => {
     const out = [];
     const hit = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
-    const btns = [...document.querySelectorAll('#bar > *')].filter(b => !b.hidden && b.getClientRects().length);
+    const btns = [...document.querySelectorAll('#bar > *, #words')].filter(b => !b.hidden && b.getClientRects().length);
     const rects = btns.map(b => b.getBoundingClientRect());
     for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) if (hit(rects[i], rects[j])) out.push('toolbar overlap: ' + btns[i].textContent + ' / ' + btns[j].textContent);
     for (const b of btns) {
@@ -62,7 +63,7 @@ try {
 
     /* the button, and what it sends */
     eq(await page.evaluate(() => { const b = document.getElementById('words'); return [b.textContent, b.hidden, b.disabled, b.getAttribute('data-sim-part')]; }),
-      ['Make flashcards', false, false, 'words'], `${tag}: the button reads "Make flashcards", shown and enabled`);
+      ['Flashcards', false, false, 'words'], `${tag}: the button reads "Flashcards", shown and enabled`);
     eq(await page.evaluate(() => window.simWords.entry.to), 'vocab-flashcard-generator', `${tag}: its entry is the one to 040`);
     const words = await page.evaluate(() => window.simWords.words());
     eq(words.map(w => w.term), P.words, `${tag}: the word box, in the page's order`);
@@ -116,6 +117,17 @@ try {
       await page.setViewportSize({ width: w, height: h });
       await settle(page, 150);
       eq((await layout(page)).slice(0, 6), [], `${tag} ${w}x${h}: the toolbar's buttons do not overlap or spill, no sideways scroll`);
+      /* the button must not cost the stage anything: the toolbar's height and the stage's size are what they are without it */
+      const box = () => page.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(), t = document.getElementById('bar').getBoundingClientRect();
+        return [Math.round(t.height), Math.round(r.width), Math.round(r.height)]; });
+      const withIt = await box();
+      await page.evaluate(() => { document.getElementById('words').style.display = 'none'; });
+      await settle(page, 150);
+      const without = await box();
+      await page.evaluate(() => { document.getElementById('words').style.display = ''; });
+      await settle(page, 150);
+      /* on a phone the toolbar wraps anyway and a row more is expected; the stage must still be the same size */
+      eq(w >= 1024 ? withIt : withIt.slice(1), w >= 1024 ? without : without.slice(1), `${tag} ${w}x${h}: the flashcards button adds no toolbar row (phone width: none expected) and does not shrink the stage`);
     }
     await page.setViewportSize({ width: 1280, height: 720 });
 

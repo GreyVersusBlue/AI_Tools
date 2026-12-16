@@ -68,12 +68,12 @@
     ],
     'plate-boundaries': [
       row('trench', 'A very deep, narrow valley in the ocean floor where one plate sinks under another.'),
-      row('volcanic arc', 'A curved line of volcanoes that forms above a sinking plate.'),
-      row('island arc', 'A curved chain of volcanic islands that forms where one ocean plate sinks under another.'),
+      row('volcanic arc', 'A curved line of volcanoes that forms above the slab of crust that is diving into the mantle.'),
+      row('island arc', 'A curved chain of volcanoes rising from the sea where one ocean plate sinks under another.'),
       row('mountains', 'High land pushed up where plates press together or where volcanoes build up.'),
-      row('mid-ocean ridge', 'An underwater mountain chain where two plates pull apart and new ocean floor forms.'),
-      row('rift valley', 'A long, low valley on land where the crust is stretching and pulling apart.'),
-      row('sinking plate', 'The plate that bends down into the mantle where two plates meet at a trench.'),
+      row('mid-ocean ridge', 'An underwater mountain chain where two plates pull apart and new sea floor forms.'),
+      row('rift valley', 'A long, low strip of land that drops down where the crust is stretching and pulling apart.'),
+      row('sinking plate', 'The slab of crust that bends down into the hot mantle where it meets another slab at a trench.'),
       row('new crust', 'Fresh rock that forms when melted rock rises and hardens where plates move apart.'),
       row('earthquakes', 'Shaking of the ground when rock suddenly slips along a break in Earth’s crust.'),
       row('offset', 'The sideways shift of something, such as a road or a stream, cut by a fault.')

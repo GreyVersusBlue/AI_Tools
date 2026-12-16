@@ -36,7 +36,7 @@
        SimKit.recorder({ max, minDt })  the last samples of a run, for a plot
        SimKit.table(source, cols)       a run's numbers as a table (pure), WS01
        SimKit.mountData(button, opts)   "Data": open them in 038, or copy them
-       SimKit.mountWords(button, opts)  "Make flashcards": the word box to 040 (WS22)
+       SimKit.mountWords(button, opts)  "Flashcards": the word box to 040 (WS22)
        SimKit.fitCanvas(canvas, w, h)   a canvas drawn in logical units
        SimKit.plot(canvas, opts)        up to three series against time
        SimKit.plotRange(data, keys, window)   the axes those samples need (pure)
@@ -2159,6 +2159,7 @@
       ? H.from(o.tool).filter(function (h) { return h.to === WORDS_TOOL; })[0] || null : null;
     var cleanup = [];
     button.setAttribute('data-sim-part', 'words');
+    if (entry && !button.hasAttribute('aria-label')) button.setAttribute('aria-label', entry.label);
     if (!entry) button.hidden = true;
 
     function note(text, isError) {

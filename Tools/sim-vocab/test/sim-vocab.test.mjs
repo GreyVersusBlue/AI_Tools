@@ -56,6 +56,10 @@ for (const [slug, file] of Object.entries(PAGES)) {
     ok(sentence.test(d), `${slug}/${r.term}: ends like a sentence`);
     ok(!low.includes(t), `${slug}/${r.term}: does not contain its own term`);
     if (!/\s|-/.test(t)) ok(!new RegExp('\\b' + t.replace(/s$/, '') + '(s|es|ed|ing)?\\b').test(low), `${slug}/${r.term}: not even a form of the word`);
+    /* a two-word term does not borrow its own main words either (plate, valley, arc...), bar the word a whole list is about */
+    for (const w of t.split(/[\s-]+/).filter(w => w.length >= 4 && !/^(moon|force|density|mass|plate)$/.test(w))) {
+      ok(!new RegExp('\\b' + w.replace(/s$/, '') + '(s|es|ed|ing)?\\b').test(low), `${slug}/${r.term}: does not reuse "${w}" from its own term`);
+    }
     ok(!/[\n\t]/.test(d) && d === d.trim(), `${slug}/${r.term}: one clean line`);
   }
 }

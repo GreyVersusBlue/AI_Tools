@@ -18,7 +18,7 @@ entries `{ from: <sim>, to: 'vocab-flashcard-generator', sheet: false, label: 'M
 payload `{ name: '<title> words', words: 'term: definition' lines via wordLine }`, a word with no definition as `term: `, at most
 60 words. `SimKit.mountWords(button, { tool, title, words(), announcer, onMessage })` (next to `mountData`; one button, no menu;
 hidden when the page has no entry; a word may be `{ term, definition }` for a page with its own definitions). The button
-("Make flashcards", `#words`) is on 126, 140 and 114; 126 also loads `tool-registry.js` and `handoffs.js` now. 040's storage is not
+("Flashcards", `#words`, aria-label "Make flashcards from these words") is on 126 and 114 in the toolbar and on 140 in the side panel beside Preview pages (a full toolbar wrapped under DejaVu at 1280x720 and shrank the stage; found by the verifier, `smoke-sim-words` now holds toolbar height and stage size with the button hidden and shown); 126 also loads `tool-registry.js` and `handoffs.js` now. 040's storage is not
 touched: 040 receives through its existing `?deck=` receiver and saves the list as its own. Tests: `test:sim-vocab` (pure: every
 literal word in the pages has a definition, no duplicates, 10-120 characters, never contains its own term),
 `test:sim-words-smoke` (port 10100: the three pages send six words each, 040 saves a list with the right count and leaves the

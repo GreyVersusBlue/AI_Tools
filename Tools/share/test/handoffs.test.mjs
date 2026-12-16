@@ -655,7 +655,7 @@ console.log('\nhandoffs — a simulation run to the Data Chart Builder');
     ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('sim-kit.js') > at('handoffs.js') && at('sim-vocab.js') > at('sim-kit.js'),
       PAGES[slug].slice(0, 3) + ' loads tool-registry.js, handoffs.js, the kit, then sim-vocab.js');
     ok(new RegExp("SimKit\\.mountWords\\(\\$\\('words'\\), \\{\\s*tool: '" + slug + "'").test(src), PAGES[slug].slice(0, 3) + ' mounts the flashcards button under its own slug');
-    ok(/<button type="button" class="sim-btn" id="words">Make flashcards<\/button>/.test(src), PAGES[slug].slice(0, 3) + ' has the Make flashcards button in its toolbar');
+    ok(/<button type="button" class="sim-btn" id="words">Flashcards<\/button>/.test(src), PAGES[slug].slice(0, 3) + ' has the Make flashcards button in its toolbar');
   }
 }
 
