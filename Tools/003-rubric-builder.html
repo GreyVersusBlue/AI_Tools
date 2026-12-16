@@ -113,8 +113,11 @@
   .criterion-block { border-bottom: 1px dashed var(--line); padding: .7rem 0; }
   .criterion-block:last-child { border-bottom: none; }
   .criterion-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-  .criterion-head input.crit-name { flex: 1 1 9rem; min-width: 0; margin-bottom: 0; font-weight: 700; }
-  .criterion-head .btns { display: flex; gap: .3rem; flex-shrink: 0; }
+  /* The name has a row of its own and the weight and arrows share the next one (v922): a 9rem name beside
+     them wrapped the arrows alone onto a second row under DejaVu at every desktop width, and fitting all
+     three on one row left a long name about 98 px. */
+  .criterion-head input.crit-name { flex: 1 1 100%; min-width: 0; margin-bottom: 0; font-weight: 700; }
+  .criterion-head .btns { display: flex; gap: .3rem; flex-shrink: 0; margin-left: auto; }
   .crit-weight-wrap { display: flex; align-items: center; gap: .25rem; flex-shrink: 0; }
   .crit-weight-label { font-size: .8rem; color: var(--muted); font-weight: 700; }
   .crit-weight-wrap input.crit-weight { width: 3.6rem; margin-bottom: 0; text-align: center; padding: .4rem .3rem; }
@@ -356,7 +359,7 @@
 
         <label for="templatePicker">Start from a template</label>
         <select id="templatePicker" aria-describedby="templateHint"></select>
-        <p class="hint" id="templateHint">Subject starters (Science, ELA, Speaking) also fill each criterion's comment bank with ready comments to click while scoring.</p>
+        <p class="hint" id="templateHint">Every starter except Blank also fills each criterion's comment bank with ready comments to click while scoring.</p>
         <button type="button" class="secondary full" id="loadTemplateBtn">Load template (replaces current levels &amp; criteria)</button>
       </div>
 

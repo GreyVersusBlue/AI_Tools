@@ -9389,14 +9389,6 @@ every tool on the site that forms groups, using the same memory.
   not-applicable until that tool's storage model changes, not because it was
   skipped. **Left, and Devon's: a hand-off to 036 waits on his
   persistence question (should 036 ever remember scores? default: no).**
-- **Starter rubrics with comment banks** (wishlist 2026-12-13 WG14). **Part a
-  done (AI-384, v920):** the picker is grouped by subject, a template may carry
-  `group` and per-criterion `comments`, loading copies them (max 12) into each
-  criterion's comment bank, and `cer`, `lab-report`, `argumentative-essay` and
-  `oral-presentation` ship (`test:rubric-templates`, `test:rubric-starters`).
-  **Left (part b):** `group-project`, `art-critique`, `pe-skill-performance`,
-  `wl-speaking` (English descriptors only) and six comments per criterion for
-  `four-point-standard` and `check-system`; spec in the 12-13 wishlist, general.md.
 - **Standards alignment.** Tag criteria to standards, and report by standard
   rather than by assignment — the shape standards-based grading needs.
   **Skipped this round** — a larger schema decision; recorded as an Open

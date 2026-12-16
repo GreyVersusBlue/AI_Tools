@@ -9,6 +9,40 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-387 (selector line code): 003 Rubric Builder: four more starter rubrics and comments for the old two (wishlist 2026-12-13 WG14 part b; `CACHE_VERSION` v922; no decision numbers)
+
+- **What shipped.** Four starters in `Tools/rubric-builder/rb-templates.js`, all levels Exceeds 4 / Meets 3 /
+  Approaching 2 / Beginning 1, grades 6-8, six comments per criterion (two praise, two next step, two reteach):
+  `group-project` (General: Contribution, Collaboration, Quality of product, Time management), `art-critique` (Arts:
+  Feldman's Describe, Analyze, Interpret, Judge with reasons, plus Art vocabulary), `pe-skill-performance` (PE: Skill
+  technique (cues), Application in game play, Effort and participation, Sportsmanship and safety) and `wl-speaking`
+  (World language, novice: Comprehensibility, Vocabulary range, Grammar accuracy, Fluency, Pronunciation; English
+  only, no target-language text, which the test holds as ASCII-only). The 4-Point Standard and the Check System got
+  six comments per criterion too (36), their keys, labels, levels, criteria and cells untouched. With part a the
+  eight starters are 39 criteria, 156 descriptors and 234 comments; 270 comments in all. Every picker group now has a
+  template. The hint under the picker says every starter but Blank fills the banks.
+- **Part a fixes from its verifier (ML-85).** `cer` Scientific vocabulary's Approaching and Beginning no longer
+  overlap; lab-report Conventions' two reteach comments, oral-presentation Organization's and Delivery's, and
+  argumentative-essay Conventions' now reteach instead of repeating a next step. Stale "v918" comments fixed.
+- **Second-model check.** A Sonnet subagent read 266 items (the four new templates' 72 descriptors and 108 comments, the
+  old two's 36 comments, and the five rewritten part a criteria whole, 50) against the spec's rules. It found 6 must-fix, all slot fit: four backfill
+  reteach comments that were next steps (Mechanics x2, Following Directions, Preparedness), a Check System Effort
+  reteach repeating its next step, and part a's oral-presentation Delivery reteach 2 (note cards), which the ML-85 note
+  had missed. All fixed, and eight of its optional wording points taken (art Analyze said "Describe", "follow your
+  pace", "a lab report always has", two group-project reteach comments that were next steps, and others).
+- **Found and fixed on the way: the criterion header at desktop.** Under DejaVu at 1024-1920 the header (420 px) held a
+  9rem name, the weight with its "(33.3% of grade)" share (208 px) and the arrows (98 px): 466 px, so the arrows
+  wrapped alone onto a second row. Putting all three on one row would leave a long name ("Mechanics (Grammar &
+  Spelling)") about 98 px, so the name now takes the whole first row and the weight and arrows share the second, at
+  every width; `test:rubric-starters` holds that shape at 1280x720, 1920x1080 and 1024x768 for all ten templates.
+- **Tests.** `test:rubric-templates` (154): the eight starters' keys, groups, levels, criteria and six comments, no
+  comment repeated within a template, the original cells pinned, 270 comments, `grouped()` with all seven groups.
+  `test:rubric-starters` (195, port 10064): the seven optgroups, the 4-Point Standard loads its own comments, six
+  chips on every criterion of all ten templates, chips and picks inside their blocks, the header shape, 360 px with no
+  sideways scroll; green under both fonts.
+- **Not done / not verified.** No teacher of art, PE or a world language has read their rubric; nothing was printed.
+  WG14 is done.
+
 ## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v921)
 
 **What shipped.** Three packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, which finishes WE10: 040's

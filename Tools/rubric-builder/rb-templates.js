@@ -5,15 +5,16 @@
    These are just editable starting points — the picker and renderer don't
    care how many levels or criteria a template has.
 
-   Optional fields (WG14, v918):
+   Optional fields (WG14, v920 and v922):
    - `group`: the picker's <optgroup> label, one of GROUPS below. A template
      without one is filed under 'General' (the three original templates).
    - a criterion's `comments: [str]`: ready comments for that criterion's
      comment bank. Loading the template copies them (at most MAX_COMMENTS)
      into the new criterion's `commentBank`, the same field a teacher's own
      "+ Add to bank" writes, so scoring and saved rubrics need nothing new.
-     The subject starters carry six per criterion: two praise, two next
-     step, two reteach, in that order.
+     The subject starters, and since v922 the 4-Point Standard and the
+     Check System too, carry six per criterion: two praise, two next step,
+     two reteach, in that order.
    The subject starters are written for grades 6-8 and hold no target-language
    text. test:rubric-templates holds the shape. */
 (function (global) {
@@ -37,6 +38,14 @@
             'Addresses the topic with mostly relevant details and evidence.',
             'Partially addresses the topic; details are limited, vague, or off-topic.',
             'Does not address the topic or provides no relevant details.'
+          ],
+          comments: [
+            'Your details and evidence are strong and specific.',
+            'You stayed focused on the topic the whole way through.',
+            'Add a specific detail or example to support each main point.',
+            'Cut any sentence that does not connect to the topic.',
+            'Reread the prompt, underline what it asks you to do, and check that your work does it.',
+            'Details and evidence are the facts, examples and quotations that support your main ideas.'
           ]
         },
         {
@@ -46,6 +55,14 @@
             'Ideas are generally organized with adequate transitions.',
             'Organization is inconsistent; transitions are weak or missing in places.',
             'Little to no organization; ideas are disconnected.'
+          ],
+          comments: [
+            'Your ideas flow in a logical order.',
+            'Your introduction and conclusion frame your work well.',
+            'Add transitions such as "first," "also" and "as a result" between ideas.',
+            'Start each paragraph with a sentence that tells what it is about.',
+            'Plan with an outline before you write: beginning, middle and end.',
+            'A paragraph holds one main idea; group the sentences about the same idea together.'
           ]
         },
         {
@@ -55,6 +72,14 @@
             'A few errors that do not interfere with meaning.',
             'Several errors that sometimes interfere with meaning.',
             'Frequent errors that make the writing difficult to understand.'
+          ],
+          comments: [
+            'Your writing is almost free of errors.',
+            'Your spelling and punctuation make your work easy to read.',
+            'Read your work aloud to catch missing words and errors.',
+            'Check that every sentence starts with a capital letter and ends with punctuation.',
+            'Mechanics are the rules for capitals, punctuation and spelling that make writing easy to read; review them on the editing checklist.',
+            'Review the spelling and punctuation rules from class, then find one rule you missed in your own work.'
           ]
         }
       ]
@@ -74,6 +99,14 @@
             'Went above and beyond what was asked.',
             'Met the basic expectations.',
             'Put in minimal effort.'
+          ],
+          comments: [
+            'You put real effort into this.',
+            'You went beyond what was asked.',
+            'Push yourself to add one more detail or step next time.',
+            'Look over your work before you turn it in to make sure it is your best.',
+            'Effort means using your time to do your best work, not just to finish.',
+            'Strong work finishes every part and shows real thinking; compare your work with an example and notice what the example has that yours does not.'
           ]
         },
         {
@@ -82,6 +115,14 @@
             'Followed all directions precisely.',
             'Followed most directions.',
             'Ignored or misunderstood most directions.'
+          ],
+          comments: [
+            'You followed every direction.',
+            'You read the directions carefully before you started.',
+            'Check off each direction as you complete it.',
+            'Reread the directions before you turn in your work.',
+            'Underline the action words in the directions; they tell you what to do.',
+            'Directions tell you exactly what to do and how to show it; put them in your own words before you begin so you know what is being asked.'
           ]
         },
         {
@@ -90,6 +131,14 @@
             'Came fully prepared with all materials.',
             'Came prepared with most materials.',
             'Came unprepared.'
+          ],
+          comments: [
+            'You came ready with all your materials.',
+            'You were ready to start right away.',
+            'Pack your bag the night before with everything on the list.',
+            'Check the board or agenda for what to bring.',
+            'Go over the class materials list and think about why each item is needed for class.',
+            'Being prepared means having your materials, your homework and your attention ready when class starts.'
           ]
         }
       ]
@@ -161,8 +210,8 @@
           cells: [
             'Uses unit vocabulary accurately and often, in a way that makes the explanation more precise.',
             'Uses unit vocabulary accurately.',
-            'Uses a few unit vocabulary words, with some used incorrectly.',
-            'Uses little or no unit vocabulary, or uses it incorrectly.'
+            'Uses some unit vocabulary correctly, but misuses a few terms or uses everyday words where a science term is needed.',
+            'Uses little or no unit vocabulary, or most of the terms used are incorrect.'
           ],
           comments: [
             'You used science vocabulary correctly throughout.',
@@ -170,7 +219,7 @@
             'Replace everyday words like "stuff" with the science term from this unit.',
             'Add at least two vocabulary words from the word wall to your explanation.',
             'Check the meaning of each vocabulary word you used in your notes or the glossary.',
-            'Look over the unit word list and practice using each word in a sentence.'
+            'A science term has one exact meaning that an everyday word does not; match each term to its meaning before you use it.'
           ]
         }
       ]
@@ -284,8 +333,8 @@
             'You wrote units and symbols correctly throughout.',
             'Proofread for spelling and punctuation before you turn it in.',
             'Check that every section heading is there, in order.',
-            'Use the lab report checklist to make sure no section is missing.',
-            'Write units after every measurement, for example 25 mL or 3.5 cm.'
+            'A lab report usually has the same sections in the same order: question and hypothesis, procedure, data, analysis, conclusion.',
+            'A number without a unit is incomplete: 25 could mean 25 mL or 25 g, so the unit is part of the measurement.'
           ]
         }
       ]
@@ -399,7 +448,7 @@
             'You varied your sentences to keep the reader interested.',
             'Read your essay aloud to catch missing words and run-on sentences.',
             'Replace informal words like "stuff" and "really" with precise ones.',
-            'Avoid "I think" and "I feel"; state your points directly.',
+            'Formal style means no slang or texting language, and stating points directly instead of starting with "I think."',
             'Review comma rules for introductory phrases, then check each paragraph.'
           ]
         }
@@ -447,7 +496,7 @@
             'Tell the audience your main points at the start so they know what is coming.',
             'Use transitions such as "next" and "another reason" between points.',
             'Plan your presentation with an outline: introduction, main points and conclusion.',
-            'End with a conclusion that sums up your main points.'
+            'A conclusion tells the audience you are finishing and repeats your main points in a few words so they remember them.'
           ]
         },
         {
@@ -463,8 +512,8 @@
             'You made eye contact with the whole room.',
             'Slow down a little so the audience can follow every point.',
             'Look up from your notes and make eye contact with different parts of the room.',
-            'Practice out loud at home so you need your notes less.',
-            'Use note cards with key words only, not full sentences to read.'
+            'Good delivery means the audience can hear you, keep up with your speed and feel you are talking to them, not reading to them.',
+            'Notes are a reminder, not a script: a few key words on a card remind you what to say while your eyes stay on the audience.'
           ]
         },
         {
@@ -499,6 +548,364 @@
             'If you do not know an answer, say so and tell the audience how you would find out.',
             'Plan about how long each part will take, then practice with a timer.',
             'Think of two questions the audience might ask and prepare answers ahead of time.'
+          ]
+        }
+      ]
+    },
+    {
+      key: 'group-project',
+      label: 'Group project',
+      group: 'General',
+      levels: [
+        { label: 'Exceeds', points: 4 },
+        { label: 'Meets', points: 3 },
+        { label: 'Approaching', points: 2 },
+        { label: 'Beginning', points: 1 }
+      ],
+      criteria: [
+        {
+          name: 'Contribution',
+          cells: [
+            'Completes every assigned task fully and on time, contributes ideas often, and helps the group beyond the assigned role.',
+            'Completes every assigned task and contributes ideas to the group.',
+            'Completes only some assigned tasks, or contributes ideas only when asked.',
+            'Completes few or none of the assigned tasks and rarely contributes ideas.'
+          ],
+          comments: [
+            'You did your share of the work and more.',
+            'Your ideas moved the project forward.',
+            'Offer at least one idea at every group meeting.',
+            'When your task is done, ask the group what you can take on next.',
+            'In a group, each member is responsible for their own tasks; the group cannot finish if one part is missing.',
+            'Contributing means doing your assigned part and sharing ideas, not just being there.'
+          ]
+        },
+        {
+          name: 'Collaboration',
+          cells: [
+            'Listens to and builds on others\' ideas, shares the work fairly, and helps the group settle disagreements respectfully.',
+            'Listens to others, shares ideas respectfully, and works well with the group.',
+            'Sometimes works with others, but may take over, drift off task, or argue in unhelpful ways.',
+            'Rarely works with the group; ignores or interrupts others, or works alone.'
+          ],
+          comments: [
+            'You listened carefully and built on your group members\' ideas.',
+            'You helped your group settle a disagreement respectfully.',
+            'Invite quieter group members to share their ideas.',
+            'When you disagree, explain your reason and then ask for theirs.',
+            'Good collaboration means everyone is heard: take turns speaking and listening.',
+            'Reread the group norms and choose one to focus on at the next meeting.'
+          ]
+        },
+        {
+          name: 'Quality of product',
+          cells: [
+            'The final product is complete, accurate and carefully finished, and goes beyond the assignment\'s requirements.',
+            'The final product is complete and accurate and meets all of the assignment\'s requirements.',
+            'The final product is missing some requirements or has several errors.',
+            'The final product is unfinished or does not meet most of the requirements.'
+          ],
+          comments: [
+            'Your group\'s product is accurate, complete and carefully finished.',
+            'Your product goes beyond what the assignment asked for.',
+            'Check the final product against the requirements list before you turn it in.',
+            'Ask another group to review your work, then fix what they find.',
+            'Meeting requirements means every part the assignment asks for is there; the assignment sheet is the list to measure your product against.',
+            'Quality means accurate and complete first: check facts and finish every part before adding decoration.'
+          ]
+        },
+        {
+          name: 'Time management',
+          cells: [
+            'Uses class time well, meets every deadline, and helps the group plan and stay on schedule.',
+            'Uses class time well and meets deadlines.',
+            'Sometimes wastes class time or misses a deadline, which slows the group down.',
+            'Is often off task and misses deadlines, so the group cannot finish on time.'
+          ],
+          comments: [
+            'You used class time well and met every deadline.',
+            'You helped your group plan the work and stay on schedule.',
+            'Set a goal at the start of each work session and check it at the end.',
+            'Write the due date for each of your tasks in your planner.',
+            'Break a big project into small tasks and give each one its own due date.',
+            'A group checklist or calendar shows what is due and who is doing it; check it at the start of every session.'
+          ]
+        }
+      ]
+    },
+    {
+      key: 'art-critique',
+      label: 'Art critique (describe, analyze, interpret, judge)',
+      group: 'Arts',
+      levels: [
+        { label: 'Exceeds', points: 4 },
+        { label: 'Meets', points: 3 },
+        { label: 'Approaching', points: 2 },
+        { label: 'Beginning', points: 1 }
+      ],
+      criteria: [
+        {
+          name: 'Describe',
+          cells: [
+            'Describes the subject, objects, colors, shapes and materials in thorough, specific detail, without giving opinions.',
+            'Describes what is seen in the artwork in specific detail, without giving opinions.',
+            'Describes some of what is seen, with few details, or mixes in opinions.',
+            'Gives little or no description of what is seen.'
+          ],
+          comments: [
+            'You noticed details that many viewers would miss.',
+            'You described only what you see and saved your opinions for later.',
+            'Describe the background and edges of the artwork, not just the center.',
+            'Name the materials or medium the artist used.',
+            'Describing means listing what you see, such as people, objects, colors and shapes, before deciding what it means.',
+            'Save words like "beautiful" or "boring" for the Judge step; they are opinions, not description.'
+          ]
+        },
+        {
+          name: 'Analyze',
+          cells: [
+            'Explains in detail how the artist uses the elements of art and principles of design, such as color, line, balance and emphasis, and how they work together.',
+            'Explains how the artist uses several elements of art and principles of design.',
+            'Names one or two elements or principles but does not explain how they are used.',
+            'Does not discuss the elements of art or the principles of design.'
+          ],
+          comments: [
+            'You explained how the artist used color and line to lead the viewer\'s eye.',
+            'You showed how the elements and principles work together.',
+            'Explain where the emphasis is and how the artist created it.',
+            'Explain how the artist created balance in the composition.',
+            'Analyzing means explaining how the artwork is put together: which elements and principles the artist used, and where.',
+            'Review the elements of art (line, shape, form, color, value, texture, space) and find each one in the artwork.'
+          ]
+        },
+        {
+          name: 'Interpret',
+          cells: [
+            'Gives a thoughtful interpretation of the artwork\'s meaning, mood or message, supported by several specific details from the artwork.',
+            'Gives an interpretation of the artwork\'s meaning or mood, supported by details from the artwork.',
+            'Gives an interpretation with little support, or one that does not fit the details of the artwork.',
+            'Does not interpret the artwork\'s meaning or mood.'
+          ],
+          comments: [
+            'Your interpretation is thoughtful and backed up by details from the artwork.',
+            'You explained how the colors and setting create the mood.',
+            'Point to a specific detail in the artwork that supports your interpretation.',
+            'Reread the title and the date, and say how they change the meaning.',
+            'Interpreting means explaining what the artwork means or how it makes a viewer feel, and why.',
+            'Use your description and analysis as evidence, for example: "The dark colors suggest..."'
+          ]
+        },
+        {
+          name: 'Judge with reasons',
+          cells: [
+            'Makes a clear judgment about how successful the artwork is and supports it with several specific reasons drawn from the earlier steps.',
+            'Makes a clear judgment about how successful the artwork is and supports it with reasons.',
+            'Gives an opinion with weak or general reasons, such as "I like it."',
+            'Gives no judgment, or gives an opinion with no reasons.'
+          ],
+          comments: [
+            'Your judgment is supported by strong, specific reasons.',
+            'You judged how well the artwork works, not only whether you like it.',
+            'Add one more reason that refers back to your analysis.',
+            'Explain whether the artist achieved what you think they set out to do.',
+            'Judging means deciding whether the artwork succeeds and explaining why, using what you found in the first three steps.',
+            'Liking an artwork and judging it are different: give reasons someone else could check by looking at the artwork.'
+          ]
+        },
+        {
+          name: 'Art vocabulary',
+          cells: [
+            'Uses art vocabulary accurately and often throughout the critique, which makes the writing precise.',
+            'Uses art vocabulary accurately in most of the critique.',
+            'Uses a few art vocabulary words, sometimes incorrectly, and often falls back on everyday words.',
+            'Uses little or no art vocabulary.'
+          ],
+          comments: [
+            'You used art vocabulary accurately throughout.',
+            'Your precise art terms make the critique clear.',
+            'Replace a general word like "nice" with an art term such as "contrast" or "texture."',
+            'Use at least three terms from the elements and principles list.',
+            'Write a definition of each term on the elements and principles chart in your own words.',
+            'Check each art term you used against its definition to be sure it fits.'
+          ]
+        }
+      ]
+    },
+    {
+      key: 'pe-skill-performance',
+      label: 'PE skill performance',
+      group: 'PE',
+      levels: [
+        { label: 'Exceeds', points: 4 },
+        { label: 'Meets', points: 3 },
+        { label: 'Approaching', points: 2 },
+        { label: 'Beginning', points: 1 }
+      ],
+      criteria: [
+        {
+          name: 'Skill technique (cues)',
+          cells: [
+            'Performs the skill with all of the critical cues, correctly and with control, almost every time.',
+            'Performs the skill with most of the critical cues correctly.',
+            'Performs the skill with some of the critical cues; technique often breaks down.',
+            'Performs the skill with few or none of the critical cues.'
+          ],
+          comments: [
+            'Your technique shows every critical cue.',
+            'You performed the skill with control, time after time.',
+            'Focus on the one cue you miss most often while you practice.',
+            'Slow the skill down, get every cue right, then build up speed.',
+            'Critical cues are the key steps of a skill; say each one out loud as you practice it.',
+            'Watch the demonstration again, then practice one cue at a time.'
+          ]
+        },
+        {
+          name: 'Application in game play',
+          cells: [
+            'Uses the skill correctly and at the right moments during game play, and makes good choices about when and how to use it.',
+            'Uses the skill correctly during game play most of the time.',
+            'Uses the skill in game play only sometimes, or technique breaks down under pressure.',
+            'Rarely uses the skill in game play.'
+          ],
+          comments: [
+            'You used the skill at the right moment in the game.',
+            'Your technique held up even under game pressure.',
+            'Look for chances to use the skill during the game, not just in drills.',
+            'Before you act, take a second to choose the best option.',
+            'Practice the skill in a small-sided game, where you get more chances to use it.',
+            'A skill in a game uses the same cues as in practice; think of one cue before each play.'
+          ]
+        },
+        {
+          name: 'Effort and participation',
+          cells: [
+            'Participates fully in every activity, works hard the whole time, and encourages others to do the same.',
+            'Participates in every activity and works hard most of the time.',
+            'Participates in some activities, or works hard only part of the time.',
+            'Rarely participates, or puts in little effort.'
+          ],
+          comments: [
+            'You gave full effort from warm-up to cool-down.',
+            'Your energy encourages your classmates.',
+            'Keep your effort up through the whole activity, not just the start.',
+            'Set a personal goal for today\'s class and check it at the end.',
+            'Participating means being ready on time and active in every part of class.',
+            'Effort is about trying your best, not being the best; focus on your own improvement.'
+          ]
+        },
+        {
+          name: 'Sportsmanship and safety',
+          cells: [
+            'Always plays fairly, respects teammates and opponents, follows the rules and safety procedures, and helps others do the same.',
+            'Plays fairly, respects others, and follows the rules and safety procedures.',
+            'Sometimes argues, ignores a rule or safety procedure, or needs reminders.',
+            'Often plays unfairly, disrespects others, or ignores safety procedures.'
+          ],
+          comments: [
+            'You showed respect to teammates and opponents, win or lose.',
+            'You followed every safety rule and helped others stay safe.',
+            'Congratulate the other team at the end of every game.',
+            'Accept the calls without arguing, even when you disagree.',
+            'Review the class safety rules and explain why each one matters.',
+            'Good sportsmanship means playing fair, respecting others and following the rules, whether you win or lose.'
+          ]
+        }
+      ]
+    },
+    {
+      key: 'wl-speaking',
+      label: 'World language speaking (novice)',
+      group: 'World language',
+      levels: [
+        { label: 'Exceeds', points: 4 },
+        { label: 'Meets', points: 3 },
+        { label: 'Approaching', points: 2 },
+        { label: 'Beginning', points: 1 }
+      ],
+      criteria: [
+        {
+          name: 'Comprehensibility',
+          cells: [
+            'Is understood easily by a patient listener, with little or no need to repeat or rephrase.',
+            'Is understood by a patient listener, with only occasional need to repeat or rephrase.',
+            'Is understood only in part; the listener often has to guess or ask for repetition.',
+            'Is very hard to understand, even for a patient listener.'
+          ],
+          comments: [
+            'Your message was easy to understand.',
+            'When you were not understood, you found another way to say it.',
+            'Use short, simple sentences to keep your message clear.',
+            'If you are missing a word, describe it with words you know.',
+            'Practice your answer with a partner, then ask them to tell you in English what you said.',
+            'Getting your message across comes first: keep it simple before you add detail.'
+          ]
+        },
+        {
+          name: 'Vocabulary range',
+          cells: [
+            'Uses a wide range of unit vocabulary, plus words from earlier units, accurately and appropriately.',
+            'Uses unit vocabulary accurately and appropriately for the task.',
+            'Uses a small range of words, repeats the same ones, or sometimes switches to English.',
+            'Uses very few words in the language, or relies mostly on English.'
+          ],
+          comments: [
+            'You used a wide range of words from this unit.',
+            'You brought back words from earlier units.',
+            'Add a describing word, such as a color, size or opinion, to each sentence.',
+            'Aim to use three new unit words in your next speaking task.',
+            'Review the unit vocabulary with flashcards before the next speaking task.',
+            'Sort the unit words by topic so you can find them quickly while you speak.'
+          ]
+        },
+        {
+          name: 'Grammar accuracy',
+          cells: [
+            'Uses the unit\'s grammar structures accurately, with few errors even in longer sentences.',
+            'Uses the unit\'s grammar structures with some errors that do not get in the way of meaning.',
+            'Makes frequent grammar errors that sometimes get in the way of meaning.',
+            'Makes grammar errors that get in the way of meaning most of the time.'
+          ],
+          comments: [
+            'Your verb forms were accurate throughout.',
+            'You used this unit\'s grammar correctly, even in longer sentences.',
+            'Check that each verb form matches its subject.',
+            'Record yourself, listen back, and fix one grammar pattern.',
+            'Review the grammar notes for this unit and practice with the model sentences.',
+            'Work on one structure at a time, such as verb endings, until it comes naturally.'
+          ]
+        },
+        {
+          name: 'Fluency',
+          cells: [
+            'Speaks smoothly with few pauses, links ideas into sentences, and keeps the conversation going.',
+            'Speaks with some pauses and hesitation but keeps the message going.',
+            'Speaks with frequent pauses and restarts that break up the message.',
+            'Speaks in single words with long pauses, or cannot continue without help.'
+          ],
+          comments: [
+            'You spoke smoothly and kept the conversation going.',
+            'You linked your ideas into full sentences.',
+            'Use connecting words for "and," "but" and "because" to link your ideas.',
+            'Practice your answers aloud a few times before you speak.',
+            'Learn a few phrases in the language to use while you think, instead of stopping.',
+            'Start with short phrases you know well, then add one new word at a time.'
+          ]
+        },
+        {
+          name: 'Pronunciation',
+          cells: [
+            'Pronounces almost all words clearly and accurately; pronunciation never gets in the way of meaning.',
+            'Pronounces most words accurately; a few errors do not get in the way of meaning.',
+            'Mispronounces many words, which sometimes gets in the way of meaning.',
+            'Mispronounces so many words that the message is very hard to understand.'
+          ],
+          comments: [
+            'Your pronunciation was clear and accurate.',
+            'You paid attention to the sounds that are different from English.',
+            'Listen to the audio for each new word and repeat it before you use it.',
+            'Record yourself and compare it with the model.',
+            'Go back over the sound chart for this language and practice the sounds that are new to you, slowly at first.',
+            'Each language has its own sounds; English letters do not always stand for the same sounds in another language.'
           ]
         }
       ]
