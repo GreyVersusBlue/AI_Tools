@@ -395,6 +395,8 @@
     "Tools/book-tasting-menu-generator/test/smoke-rotation.mjs",
     "Tools/cognates-false-friends-builder/test/worksheets-logic.test.mjs",
     "Tools/cognates-false-friends-builder/test/smoke-worksheets.mjs",
+    "Tools/cognates-false-friends-builder/test/starters.test.mjs",
+    "Tools/cognates-false-friends-builder/test/smoke-partials.mjs",
     "Tools/daily-editing-warmup-generator/test/bank-logic.test.mjs",
     "Tools/daily-editing-warmup-generator/test/import-logic.test.mjs",
     "Tools/daily-editing-warmup-generator/test/smoke-import.mjs",

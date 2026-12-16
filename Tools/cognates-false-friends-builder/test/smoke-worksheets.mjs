@@ -27,11 +27,25 @@ const server = await serve(PORT);
 const browser = await launch();
 const page = await prepPage(browser, BASE, { width: 1200, height: 900 });
 await page.addInitScript(() => { window.__prints = 0; window.print = () => { window.__prints++; }; });
+// Since WG16 the starter is 80 entries; this suite's counts are the eleven-entry Spanish example
+// list it was written against, so it seeds that list as saved work (no partials, the old shape).
+await page.addInitScript(() => {
+  if (localStorage.getItem('cffb_list_v1')) return;
+  const c = [['actor', 'actor'], ['hospital', 'hospital'], ['animal', 'animal'], ['color', 'color'], ['familia', 'family'], ['música', 'music']];
+  const f = [['embarazada', 'embarrassed', 'Actually means "pregnant."'],
+    ['librería', 'library', 'Actually means "bookstore" (library is "biblioteca").'],
+    ['éxito', 'exit', 'Actually means "success" (exit is "salida").'],
+    ['sopa', 'soap', 'Actually means "soup" (soap is "jabón").'],
+    ['realizar', 'realize', 'Actually means "to carry out/accomplish" (to realize is "darse cuenta").']];
+  localStorage.setItem('cffb_list_v1', JSON.stringify({ lang: 'Spanish',
+    cognates: c.map((x, i) => ({ id: 'c' + i, target: x[0], english: x[1] })),
+    falseFriends: f.map((x, i) => ({ id: 'f' + i, target: x[0], looksLike: x[1], actual: x[2] })) }));
+});
 page.on('dialog', (d) => d.accept());
 await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
 await settle(page, 300);
 
-// The page opens on the Spanish starter: 6 cognates, 5 false friends.
+// The page opens on the seeded pre-WG16 Spanish list: 6 cognates, 5 false friends.
 const area = () => page.evaluate(() => document.getElementById('printArea').innerText);
 const html = () => page.evaluate(() => document.getElementById('printArea').innerHTML);
 const prints = () => page.evaluate(() => window.__prints);

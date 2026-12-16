@@ -9,6 +9,46 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-390 (selector line code): 052 Cognates & False Friends: partial cognates and full starter lists (wishlist 2026-12-13 WG16 parts a+b, `CACHE_VERSION` v926)
+
+**What shipped.** 052's inline `TEMPLATES` moved to `Tools/cognates-false-friends-builder/cffb-starters.js`
+(`window.CffbStarters`: `KEYS`, `get(key)`, `all()`), and each of the five starter lists grew from five or six examples to
+**50 true cognates, 20 false friends and 10 partial cognates**, for grades 6-8. The examples the page shipped before are
+still the first rows, in their old order. The five packs, named for Devon's skim: **Spanish (80), French (80), German (80),
+Italian (80), Portuguese (80)**, 400 entries. A **partial cognate** (it shares one meaning with the English word, and has
+another the English word does not) is an optional `partials: [{ id, target, english, note }]` on the list. 052 has a third
+card, "Partial cognates", built from nodes, not markup, so `check:inline-sinks` stays at 3. The reference sheet prints a third
+table, "Partial Cognates", only when there are partials. The bulk box takes a last field `partial` (or `p`). The share link
+carries the partials. `cffb-worksheets.js` puts the partials after the false friends: on a matching or fill-in sheet with the
+meaning they share, and on the trap sheet as their own answer in a new box, "Partly", whose key gives the other meaning.
+
+**Old lists and links are unchanged.** A list with no `partials` (every list saved or shared before this) is read, saved,
+shared and printed without the field. The page adds it only when a partial is added. A trap sheet without partials has no
+"Partly" box, and every worksheet is byte-for-byte the one it was, because a list with no partials hands the seeded shuffle the
+same items. `smoke-partials.mjs` opens a pre-WG16 link and checks the stored keys are still `lang, cognates, falseFriends`.
+
+**Calls I made.** (1) Spec says the state is `[[word, english]]` arrays; it is objects with ids (`{ id, target, english }`),
+so partials follow the objects. The starter file keeps the spec's arrays. (2) The labels went from "Spanish examples" to
+"Spanish starter list", with a line saying the lists were drafted and checked by two AI models and no language teacher has
+read them. (3) The 052-to-040 handoff (`_shared/handoffs.js`) still sends cognates and false friends only. That file was
+another worker's in this batch, so partials do not go to Flashcards yet (left in BACKLOG). (4) `smoke-worksheets.mjs`
+counted the eleven-entry Spanish starter; it now seeds that list as saved work, and none of its assertions changed.
+
+**Content check.** A second model (Sonnet) read all 400 entries for real word, meaning, category and school fit, and found
+3 problems. All three are fixed: Spanish *aplicación* named a meaning the English word has, so it was not a partial and was
+replaced by *clase* (also "kind/type"); a French restaurant bill is *l'addition*, so *note* is now "bill (at a hotel)"; and
+French *car* also means "coach/bus", now in its note. It found no problem in German, Italian or Portuguese.
+
+**Tests.** New `starters.test.mjs` (`npm run test:cognates-starters`, pure): 50/20/10 per language, no word twice across the
+three lists, every field filled, every false-friend note starts `Actually means "…"`, the old examples first, and each list
+makes all three worksheets. New `smoke-partials.mjs` (`npm run test:cognates-partials`, port 10137): load each language,
+edit/add/move/delete/bulk-paste a partial, the third table, the Partly box and key, an old link and a new one, a hostile link
+stays text, the partial card's texts inside their boxes at 1024x768, 1280x720 and 1920x1080, no sideways scroll at 360 px,
+and axe. It passes under the default fonts and under DejaVu. `worksheets-logic.test.mjs` gained the partial cases (61 checks).
+
+**Not verified.** Nothing here has been printed on paper. No language teacher has read the lists, which is decision A3's
+default. 053's packs (WG16 parts c and d) are not started.
+
 ## AI-389 (selector line code): 136 Reading Sorts: four new sorts (wishlist 2026-12-13 WE07, `CACHE_VERSION` v925; built as v922, AI-386 to AI-388 took v922 to v924 first)
 
 **What shipped.** Four sorts appended to `Tools/reading-sorts/rs-bank.js` on the same mechanics, 114 original cards
