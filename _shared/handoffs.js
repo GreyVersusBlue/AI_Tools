@@ -816,6 +816,42 @@
     });
   });
 
+  /* WS19 (2026-12-16): a simulation -> 059 Experiment Design Planner, "Plan an experiment from this sim". One
+     entry per sim, written once. A sim calls SimKit.mountPlan(), whose dialog asks what to change and what to
+     measure, and sends { title, question, varIndependent, varDependent, controlled }: the sim's title, the
+     question "How does <change> affect <measure>?", the two variables' names with their units, and the sim's
+     other settings as written ("Push force: 10.0 N") for the controlled variables. The transform is 059's own
+     ?plan= payload, { v: 1, from, name, title, question, varIndependent, varDependent, controlled }: every text
+     clipped (title 200, question 300, the rest 120), at most 12 controlled. Nothing else travels: no readout, no
+     run, no prediction, nothing about a student (a sim has none). 059 saves the arrival as a new plan "From
+     <sim title>" and never over a stored one; this file writes nothing there. Part 1 wires 140 (the other three,
+     126, 144 and 114, are part 2: adding their slugs to this list and a button on each page). */
+  var SIM_TO_PLAN = ['forces-and-motion'];
+  SIM_TO_PLAN.forEach(function (slug) {
+    HANDOFFS.push({
+      from: slug,
+      to: 'scientific-method-planner',
+      sheet: false,
+      label: 'Plan an experiment from this sim',
+      note: 'a question, the two variables and the other settings',
+      sent: 'Opened a new plan in the Experiment Design Planner in a new tab, with the question, the two variables and the other settings filled in. It saves there as its own plan; your other plans are not changed.',
+      transform: function (state) {
+        var controlled = (Array.isArray(state && state.controlled) ? state.controlled : [])
+          .map(function (t) { return clip(t, 120); }).filter(Boolean).slice(0, 12);
+        return {
+          v: 1,
+          from: slug,
+          name: clip(state && state.title, 100),
+          title: clip(state && state.planTitle, 200),
+          question: clip(state && state.question, 300),
+          varIndependent: clip(state && state.varIndependent, 120),
+          varDependent: clip(state && state.varDependent, 120),
+          controlled: controlled
+        };
+      }
+    });
+  });
+
   /** Every handoff whose sender is `slug`. */
   function from(slug) {
     return HANDOFFS.filter(function (h) { return h.from === slug; });

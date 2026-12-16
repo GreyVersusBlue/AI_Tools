@@ -53,7 +53,7 @@
      not playing (Step, pause, Reset, a setting changed), so nothing scrolls.
 
      Kit pieces used: loop, controls, readouts, announcer, predict, recorder, table and mountData (the Data button: the
-     run's numbers to 038 or the clipboard, WS01), plot, snapshot, state, observationSheet,
+     run's numbers to 038 or the clipboard, WS01), mountPlan (the Plan an experiment button: a new plan in 059, WS19), plot, snapshot, state, observationSheet,
      mountPrint and mountStage. Nothing is stored on this device (the setup travels in a ?sim= link or a file); the
      page always opens paused, the cart at rest at 0 m. Every scene text is 28 logical px, 24 px or more as drawn
      at 1280x720. -->
@@ -162,6 +162,7 @@
       <div id="ctl"></div>
       <div id="ctlGraphs"></div>
       <p class="fm-actions"><button type="button" class="sim-btn" id="words">Flashcards</button>
+      <button type="button" class="sim-btn" id="plan">Plan an experiment</button>
       <button type="button" class="sim-btn" id="preview">Preview pages</button>
       <button type="button" class="sim-btn" id="print">Print observation sheet</button></p>
       <p class="fm-note">A model: a level track, g = 9.8 m/s². Friction against a moving cart is the friction coefficient times the normal force, which equals its weight on a level track; a resting cart needs a push of more than 1.25 times that friction force to start, a simplification of real surfaces.</p>
@@ -635,6 +636,32 @@
     title: 'Forces & Motion',
     announcer: announcer,
     words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
+  /* ── plan: "Plan an experiment" -> 059 with a question from this sim (WS19) ──
+     What to change is one of the three sliders, what to measure is a readout; the other two sliders go to the
+     plan as the controlled variables with their values now. Only names and settings travel, no readout. */
+  window.simPlan = SimKit.mountPlan($('plan'), {
+    tool: 'forces-and-motion',
+    title: 'Forces & Motion',
+    announcer: announcer,
+    ivs: [
+      { id: 'mass', label: 'the mass of the cart', name: 'Mass', units: 'kg', get: function () { return M.fmt(P.m, 1); } },
+      { id: 'push', label: 'the push force', name: 'Push force', units: 'N', get: function () { return M.fmt(P.F, 1); } },
+      { id: 'mu', label: 'the friction coefficient', name: 'Friction coefficient', units: '', get: function () { return M.fmt(P.mu, 2); } }
+    ],
+    dvs: [
+      { id: 'accel', label: 'the acceleration of the cart', name: 'Acceleration', units: 'm/s²' },
+      { id: 'vel', label: 'the velocity of the cart after a set time', name: 'Velocity', units: 'm/s' },
+      { id: 'dist', label: 'the distance the cart travels in a set time', name: 'Distance travelled', units: 'm' }
+    ],
+    /* what a velocity or a distance depends on besides the three sliders, and what a start needs */
+    fixed: function () { return ['The cart starts at rest', 'The push is held for the whole run', 'The push is over 1.25 times the friction force, so the cart starts']; },
     onMessage: function (text, isError) {
       note.textContent = text || '';
       note.hidden = !text;

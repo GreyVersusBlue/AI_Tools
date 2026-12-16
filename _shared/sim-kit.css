@@ -334,6 +334,40 @@ fieldset.sim-controls,
   border-radius: 6px;
 }
 
+/* SimKit.mountPlan (WS19): the "Plan an experiment" dialog. A native <dialog>, so Escape and focus are the browser's. */
+.sim-plan {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1rem 1.2rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.sim-plan::backdrop { background: rgba(10, 10, 14, 0.55); }
+.sim-plan-head { margin: 0 0 0.4rem; font-size: 1.4rem; }
+.sim-plan-intro { margin: 0 0 0.8rem; }
+.sim-plan-field { display: flex; flex-direction: column; gap: 0.25rem; margin: 0 0 0.7rem; }
+.sim-plan-field label { font-weight: 700; }
+.sim-plan-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.3rem 0.5rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.sim-plan-question { margin: 0 0 0.9rem; padding: 0.5rem 0.7rem; border-left: 0.3rem solid var(--accent); background: var(--card-2); font-weight: 700; }
+.sim-plan-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 .sim-speed {
   min-width: 3.2em;
   font-size: 1.1rem;

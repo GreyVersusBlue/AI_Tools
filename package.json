@@ -571,6 +571,7 @@
     "test:lab-report-handoff": "node Tools/experiment-design-planner/test/smoke-lab-handoff.mjs",
     "test:edp-fair": "node Tools/experiment-design-planner/test/edp-fair.test.mjs",
     "test:edp-plans": "node Tools/experiment-design-planner/test/smoke-plans.mjs",
+    "test:plan-from-sim": "node Tools/experiment-design-planner/test/smoke-plan-from-sim.mjs",
     "test:civics-roles": "node Tools/civics-role-card-generator/test/smoke-assign-roster.mjs",
     "test:scavenger-hunt": "node Tools/qr-scavenger-hunt-builder/test/smoke-staggered-starts.mjs && node Tools/qr-scavenger-hunt-builder/test/smoke-paper-mode.mjs",
     "test:lab-groups": "node Tools/lab-group-role-randomizer/test/smoke-equipment-mode.mjs && node Tools/lab-group-role-randomizer/test/smoke-safety-gate.mjs && node Tools/lab-group-role-randomizer/test/smoke-undo.mjs",

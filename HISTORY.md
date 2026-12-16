@@ -9,6 +9,35 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-395 (selector line code): "Plan an experiment" from a sim: 059 receives `?plan=`, `SimKit.mountPlan`, and the button on 140 (wishlist 2026-12-13 WS19 part 1, `CACHE_VERSION` v930, one above local main's v929; no decision numbers)
+
+**What shipped.** 059 Experiment Design Planner can now receive: it loads `share.js`, its registry row declares `share: { param: 'plan' }`,
+and `Share.receive` (checked by `isPlausiblePlan`: a version 1 or none, a non-blank question, a list or no list of controlled
+lines) saves the arrival as a NEW plan "From <sim title>" ("(2)", "(3)" on a name already used), made current, with the title,
+question, the two variables and up to 12 controlled lines (clipped 200/300/120/120/120; the plan name 100). No stored plan is
+changed or migrated beyond what any first edit already did (`edp_planner_v1` v2 is unchanged, `test:rollover-tools` green). One
+deliberate choice: a plan the page made itself, never stored and never typed in (a first visit's blank "My plan"), is not kept
+beside the arrival, so a first-time teacher does not get an empty plan in the list; anything stored is never touched. A link that cannot be read, or has
+no question, says so in the plan message and changes nothing. `SimKit.mountPlan(button, { tool, title, ivs, dvs, fixed, announcer,
+onMessage })` is a native `<dialog>` with two selects (what to change, what to measure), the question shown as it will be sent, and
+Send; the other `ivs` go in as controlled lines at their values now ("Mass: 3.5 kg"), then the page's `fixed` lines; nothing else
+travels (no readout, no run). `_shared/handoffs.js`: one list, `SIM_TO_PLAN`, one entry per sim `{ from, to:
+'scientific-method-planner', sheet: false, label: 'Plan an experiment from this sim' }`; part 1 lists only `forces-and-motion`
+(126, 144 and 114 are part 2: add their slug and a button). 140: a "Plan an experiment" button in the side panel beside Flashcards; change:
+mass, push force, friction coefficient; measure: acceleration, velocity after a set time, distance in a set time; controlled lines
+also say the cart starts at rest, the push is held for the whole run and the push is over 1.25 times the friction force (a Sonnet
+read of the wording found velocity and distance untestable without a set time and a steady push, and that a push under the start
+threshold gives a null result; all three are now in the plan and the questions).
+
+**Tests.** `npm run test:plan-from-sim` (port 10180, 90 assertions, passing under the default fonts and DejaVu): the button; the dialog
+(names, options, focus, Escape, Cancel); the payload exactly; the controlled lines follow the sliders; 059 on a fresh browser, beside
+stored v2 plans (byte for byte unchanged), beside a v1 bare plan, a second arrival "(2)", a junk link, an empty question, clipping,
+editing the new plan changes only it, a refresh adds nothing, a real new tab; layout at 1280x720, 1920x1080, 1024x768 and 360x740
+(the dialog inside the window, every text inside its box, none overlapping, no sideways scroll on 140 or 059); axe with the dialog open,
+light and dark. A section in `handoffs.test.mjs` (the one entry, the payload, 059's own `isPlausiblePlan` cut from its page, the script
+order). Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-395/`. Not verified: nothing printed (nothing here prints).
+`check:adoption` was already out of date on main (18 rows); the BACKLOG header row was not rewritten.
+
 ## AI-393 (selector line code): 137 Equation Balance: inequalities and a distributive kind (wishlist 2026-12-13 WM13, `CACHE_VERSION` v929; built as v926, AI-390 to AI-392 took v926 to v928 first; no decision numbers)
 
 **What shipped.** `eb-core.js` takes two optional fields, absent on every equation of the old kinds: `rel` on the

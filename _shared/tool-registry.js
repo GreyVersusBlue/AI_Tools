@@ -1572,6 +1572,7 @@
       title: 'Scientific Method / Experiment Design Planner',
       file: 'Tools/059-experiment-design-planner.html',
       category: 'science',
+      share: { param: 'plan' },
       keys: [
         { k: 'edp_planner_v1' },
       ],

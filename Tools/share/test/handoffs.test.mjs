@@ -495,6 +495,46 @@ console.log('\nhandoffs — an experiment plan to a lab report template');
   ok(!/secret|drained/.test(mj), 'the words of the measure and the variable stay on the plan');
 }
 
+/* ── WS19 part 1: a sim to a new plan in 059 (the entry list, the receiver's registry row) ───────── */
+console.log('\nhandoffs — a simulation to a new plan in 059');
+{
+  const win = make();
+  const H = win.Handoffs;
+  const plans = H.all.filter(h => h.to === 'scientific-method-planner');
+  eq(plans.map(h => h.from), ['forces-and-motion'], 'part 1: only 140 sends to 059 (126, 144 and 114 are part 2)');
+  const e = plans[0];
+  eq([e.sheet, e.label], [false, 'Plan an experiment from this sim'], 'no share-sheet row (the sim\'s own button sends it), the button\'s wording');
+  ok(/your other plans are not changed/i.test(e.sent), 'the sentence says no other plan changes: ' + e.sent);
+  eq(win.ToolRegistry.bySlug('scientific-method-planner').share, { param: 'plan' }, '059 reads ?plan=, off its registry row');
+  const state = { title: ' Forces & Motion ', planTitle: 'Forces & Motion: mass and acceleration', question: 'How does the mass of the cart affect the acceleration of the cart?',
+    varIndependent: 'Mass (kg)', varDependent: 'Acceleration (m/s²)', controlled: ['Push force: 10.0 N', '', 'Friction coefficient: 0.10', null] };
+  eq(e.transform(state), { v: 1, from: 'forces-and-motion', name: 'Forces & Motion', title: 'Forces & Motion: mass and acceleration',
+    question: 'How does the mass of the cart affect the acceleration of the cart?', varIndependent: 'Mass (kg)', varDependent: 'Acceleration (m/s²)',
+    controlled: ['Push force: 10.0 N', 'Friction coefficient: 0.10'] }, 'the payload is 059\'s own: names and settings, blank rows dropped');
+  const long = 'x'.repeat(400);
+  const c = e.transform({ title: long, planTitle: long, question: long, varIndependent: long, varDependent: long, controlled: Array.from({ length: 20 }, () => long), readout: 5, velocity: 3.2 });
+  eq([c.name.length, c.title.length, c.question.length, c.varIndependent.length, c.varDependent.length, c.controlled.length, c.controlled[0].length], [100, 200, 300, 120, 120, 12, 120],
+    'every text is clipped (100/200/300/120/120) and at most 12 controlled');
+  eq(Object.keys(c).sort(), ['controlled', 'from', 'name', 'question', 'title', 'v', 'varDependent', 'varIndependent'], 'nothing else travels: no readout, no run');
+  eq(e.transform({}), { v: 1, from: 'forces-and-motion', name: '', title: '', question: '', varIndependent: '', varDependent: '', controlled: [] }, 'an empty state sends an empty, well-formed payload (059 refuses it: no question)');
+  const built = H.url(e, state, { base: 'https://aspermylessonplan.com/Tools/140-forces-and-motion.html' });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/059-experiment-design-planner.html', 'plan'], 'to 059\'s ?plan=');
+  /* 059's own receiver check, cut from its page, accepts what 140 sends and refuses a bare or empty one. */
+  const src059 = read('Tools/059-experiment-design-planner.html');
+  const m = src059.match(/function isPlausiblePlan\(p\) \{[\s\S]*?\n\s{2}\}\n/);
+  ok(m, '059 has isPlausiblePlan()');
+  const plausible = vm.runInNewContext('(' + m[0].replace(/^function isPlausiblePlan/, 'function') + ')');
+  ok(plausible(win.StateLink.decodeState(u.searchParams.get('plan'))), '059\'s own isPlausiblePlan accepts the link');
+  ok(!plausible(e.transform({})) && !plausible(null) && !plausible([]) && !plausible({ question: 5 }), 'and refuses an empty question, null, an array and a non-string question');
+  ok(/<script src="\.\.\/_shared\/state-link\.js"><\/script>\s*<script src="\.\.\/_shared\/share\.js"><\/script>/.test(src059), '059 loads share.js after state-link.js');
+  ok(/Share\.receive\(\{\s*param: SHARE_PARAM/.test(src059) && /var SHARE_PARAM = 'plan'/.test(src059), '059 receives through Share.receive on ?plan=');
+  const src140 = read('Tools/140-forces-and-motion.html');
+  const at = n => src140.indexOf('<script src="../_shared/' + n + '"></script>');
+  ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('sim-kit.js') > at('handoffs.js'), '140 loads tool-registry.js, handoffs.js, then the kit');
+  ok(/SimKit\.mountPlan\(\$\('plan'\), \{\s*tool: 'forces-and-motion'/.test(src140), '140 mounts the plan button under its own slug');
+}
+
 /* ── 082 -> 111: citations as the evidence's sources (WE20) ─────────────── */
 console.log('\nhandoffs — citations to the CER builder');
 {
