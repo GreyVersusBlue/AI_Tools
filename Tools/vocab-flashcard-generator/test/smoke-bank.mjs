@@ -216,7 +216,7 @@ eq(await bankKeys(page), [OLD_KEY], 'opening the page wrote no bank key: 030\'s 
 eq(await page.evaluate(k => localStorage.getItem(k), OLD_KEY), OLD_BANK, 'and the old key is byte for byte what it was');
 const labels040 = await page.$$eval('#bankSource option', os => os.map(o => o.textContent));
 /* 062's set is 150 since v781 (AI-242 added civics, economics and the new map rows' text twins). */
-eq(labels040, ['My question bank (4 questions)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 150 questions, read-only)', 'Amendments (118) (built in, 51 questions, read-only)', 'Civilizations (096) (built in, 30 questions, read-only)', 'Primary or secondary? (094) (built in, 30 questions, read-only)'],
+eq(labels040, ['My question bank (4 questions)', 'Cultural Trivia (built in, 30 questions, read-only)', 'Geography Bee (built in, 150 questions, read-only)', 'Amendments (118) (built in, 51 questions, read-only)', 'Civilizations (096) (built in, 30 questions, read-only)', 'Primary or secondary? (094) (built in, 30 questions, read-only)', 'Civics (built in, 60 questions, read-only)'],
   'Questions from lists the teacher\'s bank, counted without moving it, and the two seed sets');
 {
   const p30 = await fixedPage(WITH_BANK);

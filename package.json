@@ -691,6 +691,7 @@
     "test:projector-view": "node Tools/review-game-board/test/smoke-projector.mjs",
     "test:question-bank-media": "node Tools/question-bank/test/question-bank-media.test.mjs",
     "test:question-bank-sets": "node Tools/question-bank/test/question-bank-sets.test.mjs",
+    "test:ss-sets": "node Tools/question-bank/test/ss-sets.test.mjs",
     "test:grouping": "node Tools/grouping/test/grouping.test.mjs",
     "test:grouping-parity": "node Tools/grouping/test/parity.test.mjs",
     "test:grouping-adopters": "node Tools/grouping/test/smoke-adopters.mjs",

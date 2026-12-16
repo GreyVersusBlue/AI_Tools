@@ -11301,6 +11301,13 @@ browser.
 
 #### Quick Wins
 
+- **Partly done — 2026-12-16 (AI-399, v935). Social studies seed sets (wishlist WH01).** Set 1 of 4 shipped: "Civics"
+  (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`, 60 questions in seven units, tagged "Grades 6-8" / "Grades 9-12"),
+  listed on 030, 018, 019, 020 and 040. **Left, one set per session:** Economics (`qb-ss-economics.js`, `ss-econ`), US History
+  (`qb-ss-us-history.js`, `ss-us`), World History (`qb-ss-world-history.js`, `ss-world`), each with its units from the WH01 spec,
+  a second-model check, a row in `ss-sets.test.mjs`'s `LANDED`, its script tag after the last set's on the five pages, and the
+  option lists in `smoke-seed-sets.mjs`, `smoke-academic.mjs` and `smoke-bank.mjs` grown by one.
+
 - **Done — 2026-10-07 (AI-31-030, v293). Projector styling.** A "Projector view" button in the board toolbar (and
   the **P** key) turns on a presentation of the play screen only: off by default, remembered across visits under
   `gvb-review-board:projector` in `localStorage` (written only while on; not in a board, an export or any link; the

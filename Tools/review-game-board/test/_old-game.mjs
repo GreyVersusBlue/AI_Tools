@@ -19,11 +19,12 @@ export const sha = t => crypto.createHash('sha256').update(String(t)).digest('he
 /* WH02 (AI-341, 2026-12-14) also put three more seed sets in the chooser, "118",
    "096" and "094" (their data files load on 030). They are taken back out of the
    option list here, as the page listed it before they were there: a [value, text]
-   pair in a JSON list, or an <option> in markup. */
+   pair in a JSON list, or an <option> in markup. WH01 (AI-399, 2026-12-16) adds the
+   social studies sets, ids "ss-<name>", taken out the same way. */
 export const asPinned = t => String(t)
   .replace(/(Geography Bee \(built in, )\d+( questions)/g, '$190$2')
-  .replace(/,\["(?:118|096|094)","[^"]*"\]/g, '')
-  .replace(/<option value="(?:118|096|094)"[^>]*>[^<]*<\/option>/g, '');
+  .replace(/,\["(?:118|096|094|ss-[a-z]+)","[^"]*"\]/g, '')
+  .replace(/<option value="(?:118|096|094|ss-[a-z]+)"[^>]*>[^<]*<\/option>/g, '');
 
 const clue = (points, question, answer, used) => ({ points, question, answer, used: !!used, dailyDouble: false });
 

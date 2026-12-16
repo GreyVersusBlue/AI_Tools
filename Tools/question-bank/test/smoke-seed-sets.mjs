@@ -17,7 +17,9 @@
 //      into the teacher's bank;
 //   5. "Copy to my bank" stores that one question as the teacher's own, a
 //      second copy is skipped, and the set is still whole;
-//   6. the new controls are clean under axe.
+//   6. the new controls are clean under axe;
+//   7. (WH01) the Civics set (ss-civics) is listed with its units and grade
+//      tags, and a board is built and played from it with nothing copied.
 // The module's own logic, and the two mappings field by field, are in
 // question-bank.test.mjs. Every custom question here is made up.
 //
@@ -213,7 +215,8 @@ eq(await page.$$eval('#bankSource option', os => os.map(o => [o.value, o.textCon
   ['118', 'Amendments (118) (built in, 51 questions, read-only)'],
   ['096', 'Civilizations (096) (built in, 30 questions, read-only)'],
   ['094', 'Primary or secondary? (094) (built in, 30 questions, read-only)'],
-], '"Questions from" offers the teacher\'s bank and the five sets (WH02 added 118, 096 and 094), with their sizes');
+  ['ss-civics', 'Civics (built in, 60 questions, read-only)'],
+], '"Questions from" offers the teacher\'s bank and the six sets (WH02 added 118, 096 and 094; WH01 Civics), with their sizes');
 ok(await page.isHidden('#bankSourceNote') && await page.isHidden('#bankCopyRow'), 'on the teacher\'s own bank there is no set note and no Copy button');
 
 await choose('053');
@@ -248,6 +251,18 @@ eq((await rows()).length, 30, '094\'s 30 questions are listed');
 ok(!(await page.textContent('#bankList')).includes('It depends'), '094: no "It depends" card is in it');
 eq(await buttons(), ['Copy to my bank'], 'a 094 row has Copy to my bank and no Delete');
 eq(await keys(), keys0, 'looking through the three new sets wrote nothing to storage');
+
+/* WH01: the social studies Civics set (Tools/question-bank/qb-ss-civics.js). */
+await choose('ss-civics');
+eq((await rows()).length, 60, 'Civics: its 60 questions are listed');
+eq(await page.$$eval('#bankFilterUnit option', os => os.map(o => o.value)), ['', 'Bill of Rights and amendments', 'Citizenship and state and local', 'Elections and parties', 'Federalism and powers', 'Founding documents', 'Landmark cases', 'Three branches and checks'], 'Civics: the Unit filter offers its seven units');
+eq(await page.$$eval('#bankFilterTag option', os => os.map(o => o.value)), ['', 'Grades 6-8', 'Grades 9-12'], 'Civics: the Tag filter offers the two grade bands');
+await page.selectOption('#bankFilterTag', 'Grades 9-12'); await settle(page, 150);
+eq((await rows()).length, 12, 'Civics: filtered to Grades 9-12, twelve');
+await page.click('#bankClearFiltersBtn'); await settle(page, 150);
+ok(/Social studies question pack/.test(await page.textContent('#bankSourceNote')), 'Civics: the note names the question pack');
+eq(await buttons(), ['Copy to my bank'], 'a Civics row has Copy to my bank and no Delete');
+eq(await keys(), keys0, 'looking through Civics wrote nothing to storage');
 await choose('062');
 
 /* ── 4. play a board straight from a set ────────────────────────────────── */
@@ -280,6 +295,41 @@ await page.click('#boardCols .cell:has-text("200")');
 await settle(page, 300);
 eq(await page.textContent('#overlayQuestion'), 'In which country would you find the Eiffel Tower?', 'and a cell opens the seed\'s question');
 ok(!(await keys()).includes(KEY) || (await page.evaluate(k => JSON.parse(localStorage.getItem(k)).data.questions.length, KEY)) === 0, 'the teacher\'s bank is still empty: playing from a set copied nothing');
+await page.keyboard.press('Escape');
+await page.goto(URL_030, { waitUntil: 'networkidle' });
+await settle(page, 300);
+await page.click('.top-tab-btn[data-top="bank"]');
+await settle(page, 200);
+
+/* WH01: a board from the Civics set, on the page as a teacher would make it. */
+console.log('030 — a board from the Civics set, with nothing copied');
+await choose('ss-civics');
+await page.selectOption('#bankFilterUnit', 'Landmark cases'); await settle(page, 150);
+const civBoxes = await page.$$('#bankList .bank-entry input[type="checkbox"]');
+eq(civBoxes.length, 8, 'Civics filtered to Landmark cases lists eight');
+for (const i of [0, 1, 2]) await civBoxes[i].check();
+await page.fill('#bankPullCategory', 'Cases');
+await page.click('#bankPullBtn');
+await settle(page, 300);
+const civPulled = await page.evaluate(() => {
+  const block = [...document.querySelectorAll('#categoriesEditor .category-block')].find(b => b.querySelector('.cat-name-input').value === 'Cases');
+  return [...block.querySelectorAll('.clue-row')].map(r => [r.querySelector('.clue-points').value, r.querySelector('.clue-answer').value]);
+});
+eq(civPulled, [['100', 'Dred Scott v. Sandford'], ['200', 'Plessy v. Ferguson'], ['300', 'Brown v. Board of Education']], 'the three Civics questions are clue rows, at 100, 200 and 300');
+await page.fill('#boardName', 'Civics board');
+await page.click('#buildFromManualBtn');
+await settle(page, 400);
+const civSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('gvb-review-board:data:Civics board')));
+eq(civSaved.categories.find(c => c.name === 'Cases').clues.map(c => [c.points, c.answer]), [[100, 'Dred Scott v. Sandford'], [200, 'Plessy v. Ferguson'], [300, 'Brown v. Board of Education']], 'the Civics board is saved with them');
+ok(!JSON.stringify(civSaved).includes('seed:'), 'as plain clues, with no seed id');
+await page.evaluate(() => {
+  const heads = [...document.querySelectorAll('#boardCols .cat-header')].map(h => h.textContent);
+  const cells = [...document.querySelectorAll('#boardCols button.cell')];
+  cells[1 * heads.length + heads.indexOf('Cases')].click();   // row 2 of the Cases column: its 200
+});
+await settle(page, 300);
+eq(await page.textContent('#overlayQuestion'), 'Which 1896 Supreme Court case upheld a state law requiring “separate but equal” railroad cars?', 'Cases for 200 opens the Civics question');
+ok(!(await keys()).includes(KEY) || (await page.evaluate(k => JSON.parse(localStorage.getItem(k)).data.questions.length, KEY)) === 0, 'the teacher\'s bank is still empty: playing from Civics copied nothing');
 await page.keyboard.press('Escape');
 await page.goto(URL_030, { waitUntil: 'networkidle' });
 await settle(page, 300);
