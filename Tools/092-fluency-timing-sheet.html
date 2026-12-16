@@ -5,28 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Fluency Timing Sheet</title>
-<meta name="description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta name="description" content="Time a student reading a passage aloud. Pick one of twenty original passages for grades 6 to 12 or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/092-fluency-timing-sheet.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/092-fluency-timing-sheet.html">
 <meta property="og:title" content="Fluency Timing Sheet — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta property="og:description" content="Time a student reading a passage aloud. Pick one of twenty original passages for grades 6 to 12 or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fluency Timing Sheet — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta name="twitter:description" content="Time a student reading a passage aloud. Pick one of twenty original passages for grades 6 to 12 or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 10h14M6 16h14M6 22h10' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M24 8v16' stroke='%231f3a5f' stroke-width='2' stroke-dasharray='2 2'/%3E%3C/svg%3E">
 <!-- 092 Fluency Timing Sheet (E25, AI-110, 2026-12-03).
 
      The arithmetic is Tools/fluency-timing-sheet/ft-core.js (FtCore: words,
      lines with their running counts, WCPM, accuracy, the formulas in words)
-     and the twelve built-in passages are ft-passages.js (FtPassages). This
+     and the twenty built-in passages are ft-passages.js (FtPassages). This
      page wires them to the screen and to paper.
+
+     GRADES (WE09, AI-386): the Grade menu is GradeBands.menu()
+     (_shared/grade-bands.js), as on 130: "Grades 6–8" (value '', the
+     default), Grade 6, 7, 8, "Grades 9–10", "Grades 11–12" and "All grades
+     6–12". The teacher copy names a passage's grade with GradeBands.label().
+     Before WE09 the menu's default was 'all', which then meant grades 6–8,
+     and every saved ft_settings_v1 holds it: so a stored 'all' is read as ''
+     (still grades 6–8), and "All grades 6–12" is stored as '6-12'. No
+     reading level is shown.
 
      NOTHING ABOUT A STUDENT IS STORED (Devon's default, 2026-12-03: the
      calculator and the printed record sheet only). The one key,
@@ -47,6 +56,7 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="fluency-timing-sheet/ft-core.js"></script>
+<script src="../_shared/grade-bands.js"></script>
 <script src="fluency-timing-sheet/ft-passages.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -119,6 +129,16 @@
   .ft-teacher td { padding: 1.5pt 4pt; line-height: 1.32; border-bottom: .5pt solid #999; vertical-align: bottom; }
   .ft-teacher td.n { text-align: right; width: .55in; font-family: Arial, sans-serif; font-size: 10pt; font-weight: 700; }
   .ft-teacher tr { break-inside: avoid; }
+  /* a long passage (the 9–12 bands run to 350 words: 44 lines at 8 a line) keeps the teacher copy on one
+     page by closing up its lines; set by teacherSheet() past DENSE_LINES lines */
+  .ft-teacher.ft-dense table { font-size: 10.5pt; }
+  .ft-teacher.ft-dense td { padding: .6pt 4pt; line-height: 1.16; }
+  .ft-teacher.ft-dense td.n { font-size: 9pt; }
+  .ft-teacher.ft-dense .ft-meta { margin-bottom: 4pt; }
+  .ft-teacher.ft-dense .ft-box { margin-top: 6pt; }
+  .ft-teacher.ft-dense .ft-box .ft-fields div { min-height: 16pt; padding-top: 6pt; }
+  .ft-teacher.ft-denser table { font-size: 10pt; }
+  .ft-teacher.ft-denser td { padding: .3pt 4pt; line-height: 1.1; }
   .ft-box { margin-top: 10pt; border: 1.2pt solid #000; padding: 4pt 10pt 6pt; font-family: Arial, sans-serif; font-size: 10.5pt; break-inside: avoid; }
   .ft-box .ft-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6pt 14pt; }
   .ft-box .ft-fields div { border-bottom: .8pt solid #000; min-height: 20pt; padding-top: 8pt; }
@@ -127,6 +147,8 @@
   .ft-box .ft-formula { font-size: 8.5pt; margin: 6pt 0 0; }
   .ft-student h3 { font-size: 19pt; margin-bottom: 10pt; }
   .ft-student p { font-size: 15pt; line-height: 1.65; margin: 0; }
+  /* past 250 words (the 9–12 bands) the large-type copy steps down a size to stay on one page */
+  .ft-student.ft-long p { font-size: 13.5pt; line-height: 1.55; }
   .ft-record table { border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; font-size: 9pt; table-layout: fixed; }
   .ft-record th, .ft-record td { border: .7pt solid #000; padding: 2pt 3pt; text-align: center; }
   .ft-record th.name, .ft-record td.name { width: 1.7in; text-align: left; }
@@ -163,12 +185,7 @@
           <div class="two">
             <div>
               <label for="gradeSelect">Grade</label>
-              <select id="gradeSelect">
-                <option value="all">All grades</option>
-                <option value="6">Grade 6</option>
-                <option value="7">Grade 7</option>
-                <option value="8">Grade 8</option>
-              </select>
+              <select id="gradeSelect"></select>
             </div>
             <div>
               <label for="passageSelect">Passage</label>
@@ -276,13 +293,19 @@
   var KIND = { narrative: 'Narrative', informational: 'Informational' };
 
   /* ---------- settings: no student data, only what the teacher picked ---------- */
-  var settings = { id: ALL[0].id, grade: 'all', perLine: 10, seconds: 60 };
+  /* grade is a GradeBands menu value ('' is grades 6–8). Stored, 'all' is the pre-WE09 default
+     (grades 6–8 then) and reads as ''; "All grades 6–12" is stored as '6-12'. */
+  var settings = { id: ALL[0].id, grade: '', perLine: 10, seconds: 60 };
+  var STORED_ALL = '6-12';
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem('ft_settings_v1') || 'null');
       if (s && typeof s === 'object') {
         if (FtPassages.byId(s.id)) settings.id = s.id;
-        if (['all', '6', '7', '8'].indexOf(String(s.grade)) >= 0) settings.grade = String(s.grade);
+        var g = String(s.grade);
+        if (g === 'all') g = '';
+        else if (g === STORED_ALL) g = 'all';
+        if (['', '6', '7', '8', '9', '11', 'all'].indexOf(g) >= 0) settings.grade = g;
         if ([8, 10, 12].indexOf(Number(s.perLine)) >= 0) settings.perLine = Number(s.perLine);
         var sec = Number(s.seconds);
         if (Math.floor(sec) === sec && sec >= FtCore.MIN_SECONDS && sec <= FtCore.MAX_SECONDS) settings.seconds = sec;
@@ -290,7 +313,8 @@
     } catch (e) { /* a bad value is ignored; the defaults stand */ }
   }
   function save() {
-    try { localStorage.setItem('ft_settings_v1', JSON.stringify(settings)); } catch (e) { /* not saved; nothing lost but the choice */ }
+    var out = { id: settings.id, grade: settings.grade === 'all' ? STORED_ALL : settings.grade, perLine: settings.perLine, seconds: settings.seconds };
+    try { localStorage.setItem('ft_settings_v1', JSON.stringify(out)); } catch (e) { /* not saved; nothing lost but the choice */ }
   }
 
   /* ---------- the current passage ---------- */
@@ -301,17 +325,18 @@
       return { title: els.pasteTitle.value.trim() || 'Your passage', meta: '', text: t };
     }
     var p = FtPassages.byId(settings.id) || ALL[0];
-    return { title: p.title, meta: 'Grade ' + p.grade + ' · ' + KIND[p.kind], text: p.text };
+    return { title: p.title, meta: GradeBands.label(p.grade) + ' · ' + KIND[p.kind], text: p.text };
   }
 
   function fillPassages() {
     var sel = els.passageSelect;
     while (sel.firstChild) sel.removeChild(sel.firstChild);
-    var list = ALL.filter(function (p) { return settings.grade === 'all' || String(p.grade) === settings.grade; });
+    var list = ALL.filter(function (p) { return GradeBands.matches(p.grade, settings.grade); });
+    var mixed = settings.grade === '' || settings.grade === 'all';
     list.forEach(function (p) {
       var o = document.createElement('option');
       o.value = p.id;
-      o.textContent = (settings.grade === 'all' ? 'Gr ' + p.grade + ': ' : '') + p.title + ' (' + KIND[p.kind].toLowerCase() + ')';
+      o.textContent = (mixed ? GradeBands.label(p.grade).replace(/^Grades? /, 'Gr ') + ': ' : '') + p.title + ' (' + KIND[p.kind].toLowerCase() + ')';
       sel.appendChild(o);
     });
     if (!list.some(function (p) { return p.id === settings.id; })) settings.id = list[0].id;
@@ -396,10 +421,11 @@
     PrintKit.renderSet(els.printArea, build, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
   }
 
+  var DENSE_LINES = 28, DENSER_LINES = 38;   /* every grade 6-8 passage is 28 lines or fewer at 8 a line, so its sheet is unchanged */
   function teacherSheet() {
     var p = current();
     var lines = FtCore.lines(p.text, settings.perLine);
-    var box = el('div', 'ft-sheet ft-teacher');
+    var box = el('div', 'ft-sheet ft-teacher' + (lines.length > DENSE_LINES ? ' ft-dense' + (lines.length > DENSER_LINES ? ' ft-denser' : '') : ''));
     box.appendChild(el('h3', '', p.title));
     box.appendChild(el('p', 'ft-meta', 'Teacher copy · ' + (p.meta ? p.meta + ' · ' : '') + FtCore.count(p.text) + ' words · the number at the end of each line is the words so far'));
     var table = el('table');
@@ -427,7 +453,7 @@
      passage that runs onto a second page still has a piece on that page. */
   function studentSheet() {
     var p = current();
-    var box = el('div', 'ft-sheet ft-student');
+    var box = el('div', 'ft-sheet ft-student' + (FtCore.count(p.text) > 250 ? ' ft-long' : ''));
     box.appendChild(el('h3', '', p.title));
     var para = el('p');
     FtCore.lines(p.text, 10).forEach(function (l, i) {
@@ -523,7 +549,7 @@
 
   /* ---------- boot ---------- */
   load();
-  els.gradeSelect.value = settings.grade;
+  settings.grade = GradeBands.menu(els.gradeSelect, FtPassages.grades(), settings.grade);
   els.perLine.value = String(settings.perLine);
   els.seconds.value = String(settings.seconds);
   fillPassages();

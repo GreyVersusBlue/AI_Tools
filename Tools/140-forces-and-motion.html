@@ -161,7 +161,8 @@
       <div id="outs"></div>
       <div id="ctl"></div>
       <div id="ctlGraphs"></div>
-      <p class="fm-actions"><button type="button" class="sim-btn" id="preview">Preview pages</button>
+      <p class="fm-actions"><button type="button" class="sim-btn" id="words">Flashcards</button>
+      <button type="button" class="sim-btn" id="preview">Preview pages</button>
       <button type="button" class="sim-btn" id="print">Print observation sheet</button></p>
       <p class="fm-note">A model: a level track, g = 9.8 m/s². Friction against a moving cart is the friction coefficient times the normal force, which equals its weight on a level track; a resting cart needs a push of more than 1.25 times that friction force to start, a simplification of real surfaces.</p>
       <p class="fm-note">Step moves on 1/20 of a second. Mass is in kilograms; weight and the other forces are in newtons.</p>
@@ -179,6 +180,7 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="forces-and-motion/fm-model.js"></script>
 <script src="forces-and-motion/fm-graphs.js"></script>
 <script>
@@ -626,6 +628,20 @@
   });
   link.mountShare($('share'));
 
+  /* ── words: the word box to 040 as flashcards, each word with its definition from SimVocab (WS22) ── */
+  var SIM_WORDS = ['force', 'net force', 'friction', 'mass', 'acceleration', 'velocity'];
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'forces-and-motion',
+    title: 'Forces & Motion',
+    announcer: announcer,
+    words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
   /* ── data: the run's numbers to 038 Data Chart Builder, or to the clipboard as a table (WS01) ──
      What the graphs were drawn from, every point the recorder kept (200 at most, taken evenly), as time against
      position, velocity and acceleration. Nothing while a question is up; nothing stored. */
@@ -726,7 +742,7 @@
           cols: ['Trial', 'Mass (kg)', 'Push (N)', 'Surface', 'Time for 3 m (s)', 'a = 6 ÷ t² (m/s²)'],
           rows: [['1', '', '', '', '', ''], ['2', '', '', '', '', ''], ['3', '', '', '', '', '']] }
       ],
-      vocab: ['force', 'net force', 'friction', 'mass', 'acceleration', 'velocity']
+      vocab: SIM_WORDS
     });
     var formula = document.createElement('p');
     formula.className = 'fm-formula';

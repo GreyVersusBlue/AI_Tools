@@ -36,6 +36,7 @@
        SimKit.recorder({ max, minDt })  the last samples of a run, for a plot
        SimKit.table(source, cols)       a run's numbers as a table (pure), WS01
        SimKit.mountData(button, opts)   "Data": open them in 038, or copy them
+       SimKit.mountWords(button, opts)  "Flashcards": the word box to 040 (WS22)
        SimKit.fitCanvas(canvas, w, h)   a canvas drawn in logical units
        SimKit.plot(canvas, opts)        up to three series against time
        SimKit.plotRange(data, keys, window)   the axes those samples need (pure)
@@ -272,6 +273,23 @@
    page); it follows the loop's events and the gate's panel by itself, and
    d.update() is for a change neither sees. Escape, a press elsewhere or
    focus leaving put the menu away. Built with textContent; nothing stored.
+
+   ── mountWords (WS22) ───────────────────────────────────────────────────
+       var w = SimKit.mountWords(button, {
+         tool:  the sim's slug (its Handoffs entry to 040 is looked up by it),
+         title: the sim's name, which names the list ("<title> words"),
+         words: () => ['density', 'mass', ...]   // the word box as the page shows it now;
+                // a word may be { term, definition } when the page has its own definition
+         announcer, onMessage(text, isError)
+       });
+       w.send(); w.words(); w.update(); w.destroy()
+   One button, no menu: it opens Vocabulary Flashcards (040) in a new tab with
+   the word box, each word with its short definition from SimVocab (a word
+   with none goes as "term: " and 040 shows it blank). Handoffs.open() does
+   the sending, so 040 saves the arrival as a list of its own and the sim
+   writes nothing there. Needs tool-registry.js, handoffs.js and sim-vocab.js
+   loaded; without the first two, or an entry for the tool, the button is
+   hidden. Said through the announcer and onMessage. Nothing stored.
 
    ── fitCanvas, plot ─────────────────────────────────────────────────────
        var fit = SimKit.fitCanvas(canvas, 900, 600);   // { ctx, w, h, dpr }
@@ -2129,6 +2147,60 @@
     };
   }
 
+  /* ── mountWords: "Make flashcards" -> 040 with the sim's word box (WS22) ── */
+
+  var WORDS_TOOL = 'vocab-flashcard-generator';
+
+  function mountWords(button, opts) {
+    var o = opts || {};
+    if (!button || !button.parentNode) throw new Error('SimKit.mountWords needs a button that is in the page');
+    var H = global.Handoffs;
+    var entry = H && typeof H.from === 'function'
+      ? H.from(o.tool).filter(function (h) { return h.to === WORDS_TOOL; })[0] || null : null;
+    var cleanup = [];
+    button.setAttribute('data-sim-part', 'words');
+    if (entry && !button.hasAttribute('aria-label')) button.setAttribute('aria-label', entry.label);
+    if (!entry) button.hidden = true;
+
+    function note(text, isError) {
+      if (o.announcer && typeof o.announcer.announce === 'function') o.announcer.announce(text, isError ? { assertive: true } : undefined);
+      if (typeof o.onMessage === 'function') o.onMessage(text, !!isError);
+    }
+    /* The word box as the page shows it now, each word with its definition. */
+    function words() {
+      var list = typeof o.words === 'function' ? o.words() : [];
+      var V = global.SimVocab;
+      if (V && typeof V.entries === 'function') return V.entries(o.tool, list);
+      return (Array.isArray(list) ? list : []).map(function (w) {
+        return { term: String(w && typeof w === 'object' ? w.term : w), definition: w && w.definition ? String(w.definition) : '' };
+      });
+    }
+    function send() {
+      if (!entry) return null;
+      var list = words();
+      if (!list.length) { note('There are no words to send.', true); return null; }
+      var r = global.Handoffs.open(entry, { title: o.title, words: list });
+      note(r.ok ? r.message + ' ' + list.length + ' words went with it.' : r.message, !r.ok);
+      r.count = list.length;
+      return r;
+    }
+    function onClick() { send(); }
+    button.addEventListener('click', onClick);
+    cleanup.push(function () { button.removeEventListener('click', onClick); });
+
+    return {
+      button: button,
+      entry: entry,
+      words: words,
+      send: send,
+      update: function () {},
+      destroy: function () {
+        cleanup.forEach(function (off) { off(); });
+        cleanup = [];
+      }
+    };
+  }
+
   /* ── fitCanvas ───────────────────────────────────────────────────── */
 
   function fitCanvas(canvas, w, h) {
@@ -2734,6 +2806,7 @@
     recorder: recorder,
     table: table,
     mountData: mountData,
+    mountWords: mountWords,
     fitCanvas: fitCanvas,
     plotRange: plotRange,
     plot: plot,

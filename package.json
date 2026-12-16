@@ -111,6 +111,8 @@
     "test:works-with": "node Tools/board-check/test/smoke-works-with.mjs",
     "test:ss-glossary": "node Tools/ss-glossary/test/ss-glossary.test.mjs",
     "test:sim-kit": "node Tools/sim-kit/test/sim-kit.test.mjs",
+    "test:sim-vocab": "node Tools/sim-vocab/test/sim-vocab.test.mjs",
+    "test:sim-words-smoke": "node Tools/sim-vocab/test/smoke-sim-words.mjs",
     "test:sim-kit-controls": "node Tools/sim-kit/test/smoke-controls.mjs",
     "test:sim-kit-smoke": "node Tools/sim-kit/test/smoke-sim-kit.mjs",
     "test:sims-fit": "node Tools/sim-kit/test/smoke-sims-fit.mjs",

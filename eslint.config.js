@@ -77,6 +77,7 @@ const SITE_GLOBALS = {
   RestoreKit: 'readonly',
   BrCrypto: 'readonly',
   SimKit: 'readonly',
+  SimVocab: 'readonly',
   GradeBands: 'readonly', // _shared/grade-bands.js (WE09): the Grade menu choices, 6–8 default, bands 9 and 11
   // _shared/vendor/
   jspdf: 'readonly',

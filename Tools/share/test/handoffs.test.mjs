@@ -619,5 +619,45 @@ console.log('\nhandoffs — a simulation run to the Data Chart Builder');
   }
 }
 
+/* WS22 part 1: a sim's word box -> 040. Nine entries (one per sim with a word box), the payload 040's own. */
+{
+  const win = make();
+  const H = win.Handoffs;
+  const words = H.all.filter(h => h.to === 'vocab-flashcard-generator' && h.label === 'Make flashcards from these words');
+  eq(words.map(h => h.from), ['cycle-stepper', 'moon-phases', 'punnett-square', 'cell-explorer', 'wave-explorer', 'density-buoyancy', 'plate-boundaries', 'forces-and-motion', 'seasons-and-tilt'],
+    'nine sims send their word box to 040: 095, 102, 103, 104, 114, 126, 127, 140 and 142');
+  for (const e of words) {
+    ok(win.ToolRegistry.bySlug(e.from), e.from + ' is a registry slug');
+    eq([e.sheet, e.maxLink], [false, undefined], e.from + ': no share-sheet row (the sim\'s own button sends it), no bound');
+  }
+  const e = words[0];
+  eq(win.ToolRegistry.bySlug('vocab-flashcard-generator').share.param, 'deck', '040 reads ?deck=, off its registry row');
+  const p = e.transform({ title: ' Density and Buoyancy ', words: [
+    { term: 'density', definition: 'How much mass is in each unit of volume.' },
+    { term: 'ratio: mass', definition: ' x ' },
+    { term: 'displace', definition: '' },
+    { term: '   ', definition: 'dropped' },
+    { definition: 'no term' }] });
+  eq(p, { name: 'Density and Buoyancy words', words: 'density: How much mass is in each unit of volume.\nratio\uff1a mass: x\ndisplace: ' },
+    'the list is named "<title> words", one "term: definition" line a word, a colon in a term softened, a word with no definition as "term: ", blank terms dropped');
+  eq(e.transform({ words: [{ term: 'a', definition: 'b' }] }).name, 'Simulation words', 'no title: a plain name');
+  eq(e.transform({}), { name: 'Simulation words', words: '' }, 'an empty state sends no words');
+  eq(e.transform({ words: Array.from({ length: 90 }, (_, i) => ({ term: 'w' + i, definition: 'd' })) }).words.split('\n').length, 60, 'at most sixty words');
+  const built = H.url(e, { title: 'Wave Explorer', words: [{ term: 'medium', definition: 'what a wave travels through' }] }, { base: 'https://aspermylessonplan.com/Tools/114-wave-explorer.html' });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/040-vocab-flashcard-generator.html', 'deck'], 'to 040\'s ?deck=');
+  eq(win.StateLink.decodeState(u.searchParams.get('deck')), { name: 'Wave Explorer words', words: 'medium: what a wave travels through' }, 'and the list arrives exactly as sent: only a name and the words');
+  /* The three pages wired in part 1 load what Handoffs.open() needs, then the vocab, and mount the button under their own slug. */
+  const PAGES = { 'density-buoyancy': '126-density-buoyancy', 'forces-and-motion': '140-forces-and-motion', 'wave-explorer': '114-wave-explorer' };
+  for (const slug of Object.keys(PAGES)) {
+    const src = read('Tools/' + PAGES[slug] + '.html');
+    const at = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+    ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('sim-kit.js') > at('handoffs.js') && at('sim-vocab.js') > at('sim-kit.js'),
+      PAGES[slug].slice(0, 3) + ' loads tool-registry.js, handoffs.js, the kit, then sim-vocab.js');
+    ok(new RegExp("SimKit\\.mountWords\\(\\$\\('words'\\), \\{\\s*tool: '" + slug + "'").test(src), PAGES[slug].slice(0, 3) + ' mounts the flashcards button under its own slug');
+    ok(/<button type="button" class="sim-btn" id="words">Flashcards<\/button>/.test(src), PAGES[slug].slice(0, 3) + ' has the Make flashcards button in its toolbar');
+  }
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { fails.forEach(f => console.log('  - ' + f)); process.exit(1); }

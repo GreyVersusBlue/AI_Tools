@@ -112,6 +112,7 @@
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
     <button type="button" class="sim-btn" id="data">Data</button>
+    <button type="button" class="sim-btn" id="words">Flashcards</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -141,6 +142,7 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="wave-explorer/we-model.js"></script>
 <script src="wave-explorer/we-audio.js"></script>
 <script>
@@ -585,6 +587,20 @@
   });
   link.mountShare($('share'));
 
+  /* ── words: the word box to 040 as flashcards, each word with its definition from SimVocab (WS22) ── */
+  var SIM_WORDS = ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction'];
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'wave-explorer',
+    title: 'Wave Explorer',
+    announcer: announcer,
+    words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
   /* ── print: the observation sheet ── */
   function gridSketch() {
     var box = document.createElement('section');
@@ -625,7 +641,7 @@
           cols: ['', 'Transverse', 'Longitudinal'],
           rows: [['How the medium moves', '', ''], ['An example', '', '']] }
       ],
-      vocab: ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction']
+      vocab: SIM_WORDS
     });
     sheet.insertBefore(gridSketch(), sheet.querySelector('.sim-sheet-prompt'));
     return sheet;
