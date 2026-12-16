@@ -55,7 +55,10 @@ several arrows (Respiration, Melting...) adding the other arrows' routes, and a 
 and 142 (under "Start from"), because under DejaVu (what CI renders) the toolbar of 103 wrapped to another row at 1920 and
 1024, and 142's at 1024. All nine are on screen at 1280x720 without scrolling (the smoke now asserts it, and that the
 button overlaps no other control). On 095 the toolbar is already two rows at 1024 under DejaVu and the button makes it
-three (the stage loses 33 px of height, not width); the smoke allows that one case. A side-column button on 095 pushed
+three: the stage, sized to what is left, goes from 698x555 to 598x512 (about 14% narrower, 8% shorter), nothing spilling;
+the smoke holds that one case to those bounds (one row added, 85% of the width, 90% of the height), and smoke-cycle-stepper
+still has every word at 24 px or more at 1280x720 with the button in place. (The first version of this entry said the
+width stayed and the smoke compared it wrongly; corrected after the Operator's check.) A side-column button on 095 pushed
 the life-ring page past 720 px, so it stayed in the toolbar. The `handoffs.test` message no longer says "in its toolbar".
 
 **Not done / limits.** The stop definitions on 095 only describe the arrows (an Opus check called them too thin for
