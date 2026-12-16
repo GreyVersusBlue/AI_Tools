@@ -1878,7 +1878,10 @@
       file: 'Tools/096-civilization-comparison-chart.html',
       category: 'social-studies',
       /* The teacher's choices only: which civilizations, which view, which
-         category and which print. The chart's content is built in. */
+         category and which print. The chart's content is built in: fifteen
+         civilizations since pack 2 (WH22, AI-392), the same key and shape, so
+         a pick stored before it loads unchanged. "Make trading cards" sends to
+         064 by the declared handoff (_shared/handoffs.js), not by storage. */
       keys: [
         { k: 'ccc:settings' },
       ],

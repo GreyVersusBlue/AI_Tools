@@ -15,7 +15,13 @@
                  in groups of up to 10 so a letter is never past J
    kind 'blank'  fill in the blank: a word bank, then one sentence per word with a blank to fill
    kind 'trap'   trap or true cognate: each word beside its English look-alike, tick "true cognate"
-                 or "false friend (trap)", and for a trap write what it really means
+                 or "false friend (trap)", and for a trap write what it really means. A list with
+                 partial cognates (WG16) gets a third box, "Partly", and a partial is its own answer:
+                 the key says "Partly" and the meaning it does not share. A list without them prints
+                 exactly the sheet it did before.
+
+   Partial cognates (state.partials, [{ target, english, note }], optional) come after the false
+   friends in every kind; their meaning on a matching or fill-in sheet is the one they share.
 
    A row with no target word or no meaning is left out (a blank starter row is not an item). */
 (function (global) {
@@ -59,6 +65,13 @@
     return t.replace(/^actually\s+means\s*:?\s*/i, '').replace(/\.$/, '');
   }
 
+  /* What a partial's key says after "Partly": its note less the final full stop, or, with no
+     note, that it shares the meaning on the sheet. */
+  function partlyOf(it) {
+    var t = str(it.note).replace(/\.$/, '');
+    return t || 'shares “' + it.meaning + '” and has another meaning';
+  }
+
   /* One flat list of the usable entries, cognates first, in the order the teacher keeps them. */
   function items(state) {
     var out = [];
@@ -69,6 +82,10 @@
     ((state && state.falseFriends) || []).forEach(function (f) {
       var w = str(f && f.target), mean = meaningOf(f);
       if (w && mean) out.push({ word: w, meaning: mean, lookalike: str(f.looksLike), trap: true, note: str(f.actual) });
+    });
+    ((state && state.partials) || []).forEach(function (p) {
+      var w = str(p && p.target), e = str(p && p.english);
+      if (w && e) out.push({ word: w, meaning: e, lookalike: e, trap: false, partial: true, note: str(p.note) });
     });
     return out;
   }
@@ -112,7 +129,9 @@
       var rows = shuffled(list, rnd).map(function (it, i) {
         var sentence = it.trap
           ? 'The word ______ looks like “' + (it.lookalike || 'an English word') + '” but really means “' + it.meaning + '”.'
-          : 'The ' + lang + ' word ______ means “' + it.meaning + '” in English.';
+          : it.partial
+            ? 'The ' + lang + ' word ______ can mean “' + it.meaning + '” in English, and it has another meaning too.'
+            : 'The ' + lang + ' word ______ means “' + it.meaning + '” in English.';
         return { n: i + 1, sentence: sentence, answer: it.word };
       });
       return Object.assign(base, {
@@ -122,9 +141,12 @@
     }
 
     var traps = shuffled(list, rnd).map(function (it, i) {
+      if (it.partial) return { n: i + 1, word: it.word, lookalike: it.lookalike, answer: 'partial', meaning: partlyOf(it) };
       return { n: i + 1, word: it.word, lookalike: it.lookalike, answer: it.trap ? 'false' : 'true', meaning: it.trap ? it.meaning : '' };
     });
-    return Object.assign(base, { ok: true, title: 'Trap or true cognate?', rows: traps });
+    var out = { ok: true, title: 'Trap or true cognate?', rows: traps };
+    if (list.some(function (it) { return it.partial; })) out.partly = true;
+    return Object.assign(base, out);
   }
 
   /* ---------- nodes ---------- */
@@ -194,10 +216,15 @@
       return frag;
     }
 
-    if (!withKey) frag.appendChild(el(doc, 'p', 'ws-dir', 'Does each word mean what it looks like? Tick one box. If it is a trap, write what it really means.'));
+    if (!withKey) frag.appendChild(el(doc, 'p', 'ws-dir', m.partly
+      ? 'Does each word mean what it looks like? Tick one box. "Partly" means it does, but it has another meaning too: write that meaning. If it is a trap, write what it really means.'
+      : 'Does each word mean what it looks like? Tick one box. If it is a trap, write what it really means.'));
     var tbl = el(doc, 'table', 'ref-table ws-trap');
     var thead = el(doc, 'thead'), hr = el(doc, 'tr');
-    (withKey ? ['#', m.lang, 'Looks like', 'Answer'] : ['#', m.lang, 'Looks like', 'True cognate', 'False friend (trap)', 'What it really means']).forEach(function (h) { hr.appendChild(el(doc, 'th', null, h)); });
+    var heads = withKey ? ['#', m.lang, 'Looks like', 'Answer']
+      : m.partly ? ['#', m.lang, 'Looks like', 'True cognate', 'Partly', 'False friend (trap)', 'What else it means, or what it really means']
+        : ['#', m.lang, 'Looks like', 'True cognate', 'False friend (trap)', 'What it really means'];
+    heads.forEach(function (h) { hr.appendChild(el(doc, 'th', null, h)); });
     thead.appendChild(hr); tbl.appendChild(thead);
     var tb = el(doc, 'tbody');
     m.rows.forEach(function (r) {
@@ -206,9 +233,12 @@
       tr.appendChild(el(doc, 'td', null, r.word));
       tr.appendChild(el(doc, 'td', null, r.lookalike));
       if (withKey) {
-        tr.appendChild(el(doc, 'td', null, r.answer === 'true' ? 'True cognate' : 'False friend — really means “' + r.meaning + '”'));
+        tr.appendChild(el(doc, 'td', null, r.answer === 'true' ? 'True cognate'
+          : r.answer === 'partial' ? 'Partly — ' + r.meaning
+            : 'False friend — really means “' + r.meaning + '”'));
       } else {
         tr.appendChild(el(doc, 'td', 'ws-tick', '☐'));
+        if (m.partly) tr.appendChild(el(doc, 'td', 'ws-tick', '☐'));
         tr.appendChild(el(doc, 'td', 'ws-tick', '☐'));
         tr.appendChild(el(doc, 'td', 'ws-write', ''));
       }
@@ -220,7 +250,7 @@
   }
 
   global.CffbWorksheets = {
-    model: model, build: build, meaningOf: meaningOf, items: items,
+    model: model, build: build, meaningOf: meaningOf, items: items, partlyOf: partlyOf,
     KINDS: KINDS.slice(), VARIANTS: VARIANTS.slice(), GROUP: GROUP
   };
 })(typeof window !== 'undefined' ? window : globalThis);

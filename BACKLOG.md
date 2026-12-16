@@ -12634,6 +12634,9 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
+- **Done —** **Built-in choropleth data packs** (wishlist WH08, AI-391, v927): a Data pack menu in Shade by data with
+  nine packs (US density, median age, electoral votes, statehood; world population, GDP per person, life expectancy,
+  urban share, internet use), `bmg-datapacks.js`; the key names the pack's source and year (`HISTORY.md` has the sources).
 
 #### Moonshot / North Star
 
@@ -13038,11 +13041,10 @@ unit all year," in every language a program teaches.
 
 - **JSON export/import**, for sharing a built list between language
   teachers on the same team or across levels of the same language. (partly shipped: the share sheet's "Download file" writes the list as .json and a share link imports it, `Share.mount`/`Share.receive`, v172; left: no Open-a-file button reads a downloaded file back, the page never calls `Share.receiveFile`)
-- **Partial cognates category**: real linguistics distinguishes "false
-  friends" (mean something totally different) from "partial cognates"
-  (share some but not all meanings) — a third category would be more
-  linguistically complete for an advanced class, though it adds
-  complexity the current true/false binary avoids.
+- **Done (WG16 parts a+b, AI-390, v926).** Partial cognates: a third list, printed, shared, bulk-pasted and on every
+  worksheet ("Partly" on the trap sheet). The starter lists are now 50 cognates, 20 false friends and 10 partials per
+  language (`cognates-false-friends-builder/cffb-starters.js`). Left: the 052 → 040 handoff in `_shared/handoffs.js`
+  still sends cognates and false friends only, and no language teacher has read the lists.
 - **Difficulty/frequency tagging** so a teacher can filter to "the 10 most
   common false friends" for a quick warm-up versus the full reference list
   for study.
@@ -14952,7 +14954,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/096-civilization-comparison-chart.html`, support in `Tools/civilization-comparison-chart/`.*
 
-- Wishlist WH22 (not built): a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.
+- ~~Wishlist WH22: a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.~~ *(shipped v928: eight classical and medieval civilizations in a picker grouped by era, the seven ancient still the default; Make trading cards to 064 at its reference size with two facts a card; HISTORY.md AI-392)*
 
 
 ### 097 — Class Jobs Chart
@@ -15304,7 +15306,7 @@ board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print stu
 print kit, the PNG snapshot): see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
-- **Built — inequalities and the distributive kind** (wishlist WM13, AI-393, v926): kinds "Inequality" and "Distributive"
+- **Built — inequalities and the distributive kind** (wishlist WM13, AI-393, v929): kinds "Inequality" and "Distributive"
   appended; the beam held tipped at a test value, the flip on a negative multiplier or divisor with its rule card, the
   number line when solved, and a Distribute step for one `k(ax + b)` per side. See HISTORY.
 - **Not verified — the number line and the flip note on paper**, and no maths teacher has read the wording of the rule

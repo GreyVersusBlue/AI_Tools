@@ -690,6 +690,47 @@
         }).filter(Boolean).slice(0, 3).map(function (src) { return { text: '', source: src }; });
         return { v: 1, from: 'citation-generator', name: 'Evidence from citations', claim: '', evidence: evidence.length ? evidence : [{ text: '', source: '' }] };
       }
+    },
+    {
+      from: 'civilization-comparison-chart',
+      to: 'historical-trading-card-maker',
+      label: 'Make trading cards',
+      note: 'one card for each civilization on the chart',
+      /* WH22 (AI-392, 2026-12-16). No sheet row: 096 has no share sheet; its "Make trading cards"
+         button calls Handoffs.open() itself. 096's state for this entry is { civs: [{ name, dates,
+         geography, achievements }] }: the civilizations on the chart, in chart order, each with two
+         of its built-in GRAPES cells (3 to 7 of them; the transform keeps 7 at most). The result is
+         064's own share payload ({ v, name, cards }, the shape its Share button sends and
+         HtcmStore.repairCard() reads; the spec's [label, value] stat pairs and top-level rarity are
+         the sample-deck shape, which repairCard() would have emptied): a card per civilization, its
+         dates as the one stat, the geography and achievements cells as the facts on the back, epic
+         rarity, no stars, no photo and the deck's theme; and the deck's settings, 064's reference
+         size (3.5 x 5 in, four to a page) on the classic theme. Two cells, not the spec's three
+         with politics, and the reference size, not the standard 2.5 x 3.5 in: measured (AI-392),
+         three cells of up to 28 words overflow a standard back for 13 of the 15 and a reference
+         back for one, and two overflow a standard back for 7 of the 15 under DejaVu Sans (CI's
+         font). Two on a reference card fit all fifteen under both fonts (test:civ-chart-pack2).
+         A teacher can still pick the smaller size in 064; its own badge says when stats clip.
+         064 saves the arrival as a new deck, "Civilizations from 096" (with " (shared)" added when
+         that name is taken), and never over one. Nothing about a student exists in 096 to travel. */
+      sheet: false,
+      sent: 'Opened these civilizations in the Trading Card Maker in a new tab. They are saved there as a new deck; editing it does not change this chart.',
+      transform: function (state) {
+        var cards = (Array.isArray(state && state.civs) ? state.civs : []).slice(0, 7).map(function (c) {
+          var name = clip(c && c.name, 100);
+          if (!name) return null;
+          var dates = clip(c.dates, 100);
+          return {
+            name: name,
+            image: null,
+            stats: dates ? [{ label: 'Dates', value: dates }] : [],
+            facts: [c.geography, c.achievements].map(function (f) { return clip(f, 400); }).filter(Boolean),
+            meta: { rarity: 'epic', setName: '', cardNo: 0, setSize: 0, stars: 0 },
+            theme: null
+          };
+        }).filter(Boolean);
+        return { v: 1, name: 'Civilizations from 096', settings: { size: 'reference', theme: 'classic' }, cards: cards };
+      }
     }
   ];
 

@@ -659,5 +659,54 @@ console.log('\nhandoffs — a simulation run to the Data Chart Builder');
   }
 }
 
+/* ── 096 -> 064: civilizations as a trading-card deck (WH22) ───────────── */
+console.log('\nhandoffs — civilizations to the Trading Card Maker');
+{
+  const win = make();
+  const H = win.Handoffs;
+  const e = H.all.filter(h => h.from === 'civilization-comparison-chart' && h.to === 'historical-trading-card-maker');
+  eq(e.length, 1, '096 -> 064 is declared once');
+  eq([e[0].sheet, e[0].label], [false, 'Make trading cards'], 'with no sheet row (096 has no share sheet; its own button sends)');
+  eq(win.ToolRegistry.bySlug('historical-trading-card-maker').share.param, 'deck', '064\'s registry parameter is ?deck=');
+  ok(/SHARE_PARAM\s*=\s*'deck'/.test(read('Tools/064-historical-trading-card-maker.html')), 'and 064\'s own source reads ?deck=');
+  /* The real cells, off 096's data file. */
+  const dctx = vm.createContext({}); dctx.window = dctx;
+  vm.runInContext(read('Tools/civilization-comparison-chart/ccc-data.js'), dctx, { filename: 'ccc-data.js' });
+  const civs = dctx.CccData.CIVILIZATIONS.filter(c => ['han', 'mali', 'aztec', 'inca'].includes(c.key))
+    .map(c => ({ name: c.name, dates: c.dates, geography: c.cells.geography, achievements: c.cells.achievements }));
+  const base = 'https://aspermylessonplan.com/Tools/096-civilization-comparison-chart.html';
+  const built = H.url(e[0], { civs }, { base });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/064-historical-trading-card-maker.html', 'deck'], '064\'s page and parameter come off the registry');
+  const got = win.StateLink.decodeState(u.searchParams.get('deck'));
+  eq([got.v, got.name, got.cards.length], [1, 'Civilizations from 096', 4], 'a v1 deck named "Civilizations from 096", one card per civilization');
+  eq(got.cards[0], { name: 'Han China', image: null, stats: [{ label: 'Dates', value: civs[0].dates }],
+    facts: [civs[0].geography, civs[0].achievements], meta: { rarity: 'epic', setName: '', cardNo: 0, setSize: 0, stars: 0 }, theme: null },
+    'a card: the dates as its one stat, geography and achievements as its facts (no politics: three overflow a standard card), epic, no stars, no photo');
+  eq(got.settings, { size: 'reference', theme: 'classic' }, 'the deck opens at 064\'s reference size (the size every card\'s back fits), classic theme');
+  eq(Object.keys(got).sort(), ['cards', 'name', 'settings', 'v'], 'nothing else travels: no other cell');
+  ok(u.href.length < 7000, 'four civilizations make a link well under 7,000 characters (' + u.href.length + ')');
+  const all = dctx.CccData.CIVILIZATIONS.map(c => ({ name: c.name, dates: c.dates, geography: c.cells.geography, achievements: c.cells.achievements }));
+  eq(e[0].transform({ civs: all }).cards.length, 7, 'at most seven cards, the chart\'s own limit');
+  ok(H.url(e[0], { civs: all.slice(0, 7) }, { base }).url.length < 7500, 'seven civilizations still make a link under 7,500 characters');
+  eq(e[0].transform({ civs: [{ name: '  ' }, null, { name: 'X', dates: '', geography: '', achievements: 'a' }] }).cards.map(c => [c.name, c.stats.length, c.facts]),
+    [['X', 0, ['a']]], 'a blank name or a missing record is dropped, and an empty stat or fact is not sent');
+  eq(e[0].transform({}).cards, [], 'an empty state sends no cards');
+  /* 064's own reader keeps every field: run its HtcmStore.repairDoc() over the arrival. */
+  const sctx = vm.createContext({ localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, Date, Math });
+  sctx.window = sctx;
+  vm.runInContext(read('Tools/historical-trading-card-maker/htcm-store.js'), sctx, { filename: 'htcm-store.js' });
+  const doc = sctx.HtcmStore.repairDoc({ cards: got.cards, settings: got.settings });
+  eq(doc.settings, { size: 'reference', theme: 'classic' }, '064\'s repairDoc() keeps the reference size');
+  eq(doc.cards.map(c => [c.name, c.stats, c.facts.length, c.meta.rarity, c.meta.stars, c.theme]),
+    got.cards.map(c => [c.name, [{ label: 'Dates', value: c.stats[0].value }], 2, 'epic', 0, null]),
+    '064\'s repairDoc() keeps each card\'s name, Dates stat, two facts, rarity and stars');
+  const src = read('Tools/096-civilization-comparison-chart.html');
+  const at = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+  ok(at('state-link.js') !== -1 && at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('handoffs.js') > at('state-link.js'),
+    '096 loads state-link.js and tool-registry.js, then handoffs.js');
+  ok(/Handoffs\.from\('civilization-comparison-chart'\)/.test(src), '096 sends under its own slug');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { fails.forEach(f => console.log('  - ' + f)); process.exit(1); }
