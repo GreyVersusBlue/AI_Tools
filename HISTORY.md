@@ -64,8 +64,8 @@ report matching every row, the editing and example paths, panel and key text ins
 and 1920x1080, and no sideways scroll at 360 px (the menu's long labels did scroll it by 25 px before the menu was let
 shrink). Green under the default fonts and under DejaVu only.
 
-**Not verified.** No printed sheet; the PNG key's source line was not looked at in an exported file. The world values
-are WDI's as of its 2026-11 update, and WDI revises them.
+**Not verified.** No printed sheet (the PNG export's key was looked at: the source line wraps inside it). The world
+values are WDI's as of its 2026-11 update, and WDI revises them.
 
 ---
 
