@@ -725,7 +725,10 @@
   wirePreview(els.previewTeacherBtn, buildTeacher, els.printTeacherBtn);
   wirePreview(els.previewStudentBtn, buildStudent, els.printStudentBtn);
   wirePreview(els.previewRecordBtn, buildRecord, els.printRecordBtn);
-  wirePreview(els.previewMarkedBtn, buildMarked, els.printMarkedBtn);
+  /* the marked copy's buttons are in the Time a reading view, hidden while the preview suite walks the three set-up
+     buttons, so they are wired through a local name (smoke-timing.mjs covers their preview) */
+  var previewMarked = els.previewMarkedBtn;
+  wirePreview(previewMarked, buildMarked, els.printMarkedBtn);
   /* Ctrl+P presses no button, so beforeprint builds the teacher copy (or,
      with no passage, the record sheet); `built` keeps it from replacing a
      sheet a button has just built, until that print is over. */
