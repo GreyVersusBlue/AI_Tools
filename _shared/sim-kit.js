@@ -301,6 +301,9 @@
                 // get() is the value as the page shows it now ("10.0")
          dvs: [{ id, label, name, units }],   // what can be measured: the readouts
          fixed: () => ['Surface: smooth']     // optional: more settings, already written, for the controlled list
+         // optional on a change: when() offers it only while true (a salt amount needs water); dvs: ['id', ...] or a
+         // function returning them lists only the measures that make sense with it. The lists are refreshed whenever
+         // the dialog opens or the change is picked; neither given (140), everything is offered.
          announcer, onMessage(text, isError)
        });
        p.open(); p.close(); p.send(ivId, dvId); p.state(ivId, dvId); p.destroy()
@@ -2292,17 +2295,37 @@
       lab.setAttribute('for', id);
       var sel = make('select', 'sim-plan-select');
       sel.id = id;
-      list.forEach(function (v) {
-        var op = make('option', null, withUnits(upperFirst(nm(v)), v.units));
-        op.value = String(v.id);
-        sel.appendChild(op);
-      });
+      /* (Re)builds the options, keeping the chosen one when it is still offered. */
+      function fill(items) {
+        var keep = sel.value;
+        while (sel.firstChild) sel.removeChild(sel.firstChild);
+        items.forEach(function (v) {
+          var op = make('option', null, withUnits(upperFirst(nm(v)), v.units));
+          op.value = String(v.id);
+          sel.appendChild(op);
+        });
+        if (keep && byId(items, keep)) sel.value = keep;
+      }
+      fill(list);
       wrapF.appendChild(lab);
       wrapF.appendChild(sel);
-      return { wrap: wrapF, sel: sel };
+      return { wrap: wrapF, sel: sel, fill: fill };
     }
-    var ivField = field(ivId, 'What will you change?', ivs);
-    var dvField = field(dvId, 'What will you measure?', dvs);
+    /* Which changes and measures are offered. A change may carry `when()` (offered only while true) and `dvs` (the ids of
+       the measures that make sense with it, or a function returning them); neither given, everything is offered, as in 140. */
+    function offeredIvs() {
+      var list = ivs.filter(function (v) { return typeof v.when !== 'function' || !!v.when(); });
+      return list.length ? list : ivs;
+    }
+    function offeredDvs(ivIdNow) {
+      var iv = byId(ivs, ivIdNow);
+      var ids = iv && (typeof iv.dvs === 'function' ? iv.dvs() : iv.dvs);
+      if (!Array.isArray(ids)) return dvs;
+      var list = dvs.filter(function (d) { return ids.map(String).indexOf(String(d.id)) >= 0; });
+      return list.length ? list : dvs;
+    }
+    var ivField = field(ivId, 'What will you change?', offeredIvs());
+    var dvField = field(dvId, 'What will you measure?', offeredDvs(ivs[0] && offeredIvs()[0].id));
     var preview = make('p', 'sim-plan-question');
     preview.setAttribute('data-sim-part', 'plan-question');
     var row = make('div', 'sim-plan-actions');
@@ -2317,7 +2340,13 @@
     [head, intro, ivField.wrap, dvField.wrap, preview, row].forEach(function (n) { dlg.appendChild(n); });
     doc.body.appendChild(dlg);
 
+    /* The lists follow the page's present settings: refreshed whenever the dialog opens or the change is picked. */
+    function refill() {
+      ivField.fill(offeredIvs());
+      dvField.fill(offeredDvs(ivField.sel.value));
+    }
     function showQuestion() {
+      refill();
       var st = planState(ivField.sel.value, dvField.sel.value);
       preview.textContent = st ? st.question : '';
       return st;
@@ -2352,7 +2381,7 @@
     }
     listen(button, 'click', function () { open(); });
     listen(ivField.sel, 'change', showQuestion);
-    listen(dvField.sel, 'change', showQuestion);
+    listen(dvField.sel, 'change', function () { var st = planState(ivField.sel.value, dvField.sel.value); preview.textContent = st ? st.question : ''; });
     listen(sendBtn, 'click', function () { send(); });
     listen(cancelBtn, 'click', function () { close(true); });
     /* A press on the dimmed page behind the box (the dialog's own backdrop is the dialog element). */

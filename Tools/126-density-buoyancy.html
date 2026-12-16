@@ -654,8 +654,10 @@
     ivs: [
       { id: 'mass', label: 'the mass of the object', name: 'Mass', units: 'g', get: function () { return qty(theObject().mass); } },
       { id: 'volume', label: 'the volume of the object', name: 'Volume', units: 'cm³', get: function () { return qty(theObject().volume); } },
-      /* a salt amount only means something where there is water to put it in (the slider is hidden otherwise) */
+      /* a salt amount only means something where there is water to put it in (the slider is hidden otherwise), so the
+         dialog offers it only then (and the line is left out of the controlled list otherwise) */
       { id: 'salt', label: 'the amount of salt in the water', name: 'Salt in the water', units: 'percent',
+        when: function () { return !panel.control('salt').hidden; },
         get: function () { return panel.control('salt').hidden ? '' : String(S.salt); } }
     ],
     dvs: [
