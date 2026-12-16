@@ -2,13 +2,15 @@
 //
 //   node Tools/fluency-timing-sheet/test/smoke-fluency.mjs   (npm run test:fluency-sheet)
 //
-// Pins: the passage picker and its grade filter; the teacher copy's running counts on screen equal FtCore's;
+// Pins: the passage picker and its grade filter (GradeBands' menu since WE09: grades 6-8 the default, a stored
+// '' or pre-WE09 'all' still lists only grades 6-8, the 9-10 and 11-12 bands, "All grades 6-12" stored as '6-12'); the teacher copy's running counts on screen equal FtCore's;
 // the calculator (typed and picked stopping points, the spec's numbers, refusals, the formula in words);
 // "Paste your own" lays out a pasted passage and stores nothing of it; the settings key holds only the
 // four settings and comes back after a reload; the three sheets (teacher copy, student copy, record sheet)
 // are built by their Print buttons, and Chromium's PDF of each is ONE page, for every built-in passage at
 // 8, 10 and 12 words a line; Ctrl+P with no button pressed prints the teacher copy; and axe finds nothing
-// serious, light and dark. print() is stubbed; nothing was printed on paper.
+// serious, light and dark; every built-in passage's lines stay inside the card at 1024x768, 1280x720 and 1920x1080,
+// and at 360 px the page does not scroll sideways. print() is stubbed; nothing was printed on paper.
 //
 // Port 8802. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -29,6 +31,7 @@ const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 for (const f of ['ft-core.js', 'ft-passages.js']) vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/fluency-timing-sheet', f), 'utf8'), ctx);
 const { FtCore, FtPassages } = ctx;
 const ALL = FtPassages.all();
+const MID = ALL.filter(p => p.grade <= 8);
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -55,16 +58,36 @@ try {
   // ---- first visit ----
   {
     const page = await open();
-    eq(await page.$$eval('#passageSelect option', o => o.length), 12, 'all twelve passages are listed under "All grades"');
+    eq(await page.$$eval('#gradeSelect option', o => o.map(x => [x.value, x.textContent])),
+      [['', 'Grades 6–8'], ['6', 'Grade 6'], ['7', 'Grade 7'], ['8', 'Grade 8'], ['9', 'Grades 9–10'], ['11', 'Grades 11–12'], ['all', 'All grades 6–12']],
+      'the Grade menu is GradeBands\' (6-8, each grade, the two bands, all)');
+    eq(await page.$eval('#gradeSelect', s => s.value), '', 'grades 6-8 is chosen on a first visit');
+    eq(await page.$$eval('#passageSelect option', o => o.map(x => x.value)), MID.map(p => p.id), 'the twelve grade 6-8 passages are listed by default, and only they');
+    eq(await page.$eval('#passageSelect option', o => o.textContent), 'Gr 6: ' + ALL[0].title + ' (narrative)', 'a mixed list names each passage\'s grade');
     eq(await page.$eval('#passageSelect', s => s.value), ALL[0].id, 'the first passage is chosen on a first visit');
     eq(await screenEnds(page), FtCore.lines(ALL[0].text, 10).map(l => l.end), 'the on-screen running counts are FtCore\'s, 10 to a line');
     eq(await val(page, '#copyTitle'), ALL[0].title, 'the teacher copy shows the passage title');
     ok((await val(page, '#copyMeta')).includes(FtCore.count(ALL[0].text) + ' words'), 'the meta line gives the word count');
-    for (const g of ['6', '7', '8']) {
+    for (const g of ['6', '7', '8', '9', '11']) {
       await page.selectOption('#gradeSelect', g);
       const ids = await page.$$eval('#passageSelect option', o => o.map(x => x.value));
       eq(ids, ALL.filter(p => String(p.grade) === g).map(p => p.id), `grade ${g} lists its four passages`);
     }
+    // band 11: a row shows, its lines are FtCore's and the teacher copy names the band
+    const band = ALL.filter(p => p.grade === 11);
+    await page.selectOption('#gradeSelect', '11');
+    eq(await page.$eval('#passageSelect', s => s.value), band[0].id, 'grades 11-12 picks its first passage');
+    eq(await val(page, '#copyTitle'), band[0].title, 'and the teacher copy shows it');
+    ok((await val(page, '#copyMeta')).startsWith('Grades 11–12 · '), 'the teacher copy names the band, not a reading level');
+    eq(await screenEnds(page), FtCore.lines(band[0].text, 10).map(l => l.end), 'a grades 11-12 passage\'s running counts are FtCore\'s');
+    await page.selectOption('#gradeSelect', 'all');
+    eq(await page.$$eval('#passageSelect option', o => o.length), ALL.length, '"All grades 6-12" lists all twenty');
+    eq(await page.$$eval('#passageSelect option', o => o.map(x => x.textContent.split(':')[0])).then(a => [...new Set(a)]),
+      ['Gr 6', 'Gr 7', 'Gr 8', 'Gr 9–10', 'Gr 11–12'], 'each named by grade or band');
+    await page.reload({ waitUntil: 'load' }); await settle(page, 200);
+    eq(await page.$eval('#gradeSelect', s => s.value), 'all', '"All grades 6-12" comes back after a reload');
+    eq(JSON.parse(await page.evaluate(() => localStorage.getItem('ft_settings_v1'))).grade, '6-12', 'stored as \'6-12\', never as the old \'all\'');
+    await page.selectOption('#gradeSelect', '8');
     await page.selectOption('#passageSelect', 'g8-coral');
     await page.selectOption('#perLine', '12');
     const coral = FtPassages.byId('g8-coral');
@@ -120,6 +143,59 @@ try {
     await page.context().close();
   }
 
+  // ---- a saved setting from before WE09 still shows only grades 6-8 ----
+  for (const [pre, why] of [['{"id":"g7-sleep","grade":"all","perLine":10,"seconds":60}', 'the old default \'all\''],
+    ['{"id":"g7-sleep","grade":"","perLine":10,"seconds":60}', '\'\''], ['{"id":"g11-sources","grade":"","perLine":10,"seconds":60}', '\'\' with a band passage saved']]) {
+    const page = await open({ settings: pre });
+    eq(await page.$eval('#gradeSelect', s => s.value), '', `a saved grade of ${why} opens on grades 6-8`);
+    eq(await page.$$eval('#passageSelect option', o => o.map(x => x.value)), MID.map(p => p.id), `a saved grade of ${why} lists only the grade 6-8 passages`);
+    eq(await page.$eval('#passageSelect', s => s.value), pre.includes('g7-sleep') ? 'g7-sleep' : MID[0].id, `a saved grade of ${why}: the passage is kept when it is listed`);
+    await page.context().close();
+  }
+
+  // ---- every passage's lines stay inside the card, three screen sizes, two words-per-line extremes ----
+  for (const [w, h] of [[1024, 768], [1280, 720], [1920, 1080]]) {
+    const page = await open();
+    await page.setViewportSize({ width: w, height: h });
+    await page.selectOption('#gradeSelect', 'all');
+    const bad = [];
+    for (const per of ['8', '12']) {
+      await page.selectOption('#perLine', per);
+      for (const p of ALL) {
+        await page.selectOption('#passageSelect', p.id);
+        bad.push(...await page.evaluate(id => {
+          const out = [];
+          const card = document.getElementById('linesTable').closest('.card');
+          const c = card.getBoundingClientRect();
+          for (const e of [...card.querySelectorAll('td, th, h2, p, select, label'), document.getElementById('passageSelect'), document.getElementById('gradeSelect')]) {
+            if (!e.getClientRects().length) continue;
+            const r = e.getBoundingClientRect();
+            const box = e.closest('.card').getBoundingClientRect();
+            if (r.left < box.left - 1 || r.right > box.right + 1) out.push(id + ' ' + e.tagName + '#' + e.id + ' ' + Math.round(r.right) + '>' + Math.round(box.right));
+            if (e.scrollWidth > e.clientWidth + 1 && /^(TD|TH|P|H2)$/.test(e.tagName)) out.push(id + ' ' + e.tagName + ' overflows its own box');
+          }
+          if (c.width <= 0) out.push(id + ' no card');
+          if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push(id + ' page scrolls sideways');
+          return out;
+        }, `${p.id}@${per}`));
+      }
+    }
+    eq(bad, [], `${w}x${h}: every passage, 8 and 12 to a line, stays inside its card`);
+    await page.context().close();
+  }
+
+  // ---- 360 px: no sideways scroll, under any grade choice ----
+  {
+    const page = await open();
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const g of ['', '9', '11', 'all']) {
+      await page.selectOption('#gradeSelect', g);
+      await page.selectOption('#passageSelect', { index: 0 });
+      eq(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `360 px, grade '${g}': the page does not scroll sideways`);
+    }
+    await page.context().close();
+  }
+
   // ---- the three sheets, one page each ----
   {
     const page = await open();
@@ -149,7 +225,7 @@ try {
     eq(await page.$$eval('#printArea .ft-record th.sub', r => r.map(x => x.textContent)).then(a => a.slice(0, 2)), ['WCPM', 'Errors'], 'each split for WCPM and errors');
     eq(await page.$$eval('#printArea .ft-record tbody td', t => t.filter(x => x.textContent).length), 0, 'the record sheet is blank');
     eq(await pdfOf(page), 1, 'the record sheet is one page');
-    eq(await page.evaluate(() => window.__printCalls), 12 * 3 + 12 + 2, 'every Print button printed once');
+    eq(await page.evaluate(() => window.__printCalls), ALL.length * 3 + ALL.length + 2, 'every Print button printed once');
     // (page.pdf() fires beforeprint and afterprint, as a real print does)
 
     // Ctrl+P presses no button: the teacher copy is built on beforeprint

@@ -889,6 +889,9 @@ const TOOLS = [
       { name: 'a first visit', set: null, pages: [1, 1, 1] },
       { name: 'grade 8, 8 words a line', set: { id: 'g8-debate', grade: '8', perLine: 8, seconds: 60 }, pages: [1, 1, 1] },
       { name: 'grade 7, 12 words a line', set: { id: 'g7-substitute', grade: 'all', perLine: 12, seconds: 60 }, pages: [1, 1, 1] },
+      // WE09 (AI-386): the longest band passage, 346 words at 8 a line, is the closed-up teacher copy and still one page
+      { name: 'grades 9-10, the longest passage, 8 words a line', set: { id: 'g9-ice-line', grade: '9', perLine: 8, seconds: 60 }, pages: [1, 1, 1] },
+      { name: 'grades 11-12, 8 words a line', set: { id: 'g11-workshop', grade: '11', perLine: 8, seconds: 60 }, pages: [1, 1, 1] },
       // a pasted passage of 600 words runs on: its count is the PDF's, not pinned
       { name: 'a pasted passage of 600 words', paste: true, text: Array.from({ length: 60 }, (_, i) => `Made-up sentence number ${i + 1} has exactly ten words in it.`).join(' '), pages: [null, null, 1] },
     ],
