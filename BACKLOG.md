@@ -14925,7 +14925,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/092-fluency-timing-sheet.html`, support in `Tools/fluency-timing-sheet/`.*
 
-- **Built — Time a reading** (wishlist WE11, AI-398, v933): a second tab with the passage as word buttons, a 30/60/90/120 s clock (`_shared/countdown.js`), error marks, the stop, `FtCore.fromMarks`, the four-level prosody scale (`ft-prosody.js`) and the marked copy through PrintKit; nothing stored (decision A10). See HISTORY.
+- **Built — Time a reading** (wishlist WE11, AI-398, v934): a second tab with the passage as word buttons, a 30/60/90/120 s clock (`_shared/countdown.js`), error marks, the stop, `FtCore.fromMarks`, the four-level prosody scale (`ft-prosody.js`) and the marked copy through PrintKit; nothing stored (decision A10). See HISTORY.
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 092, AI-386, v922): eight more original passages (four per band, 272 to 346
   words, second-model checked), twenty in all; the Grade menu is `GradeBands.menu()`, Grades 6–8 stays the default (a stored
   pre-WE09 `'all'` reads as grades 6–8). See HISTORY.
@@ -15496,6 +15496,23 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 - **Not built, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
   about the end it was placed from. Dragging a placed part would be one more `SimKit.drag` per part.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+
+### 150 — Geoboard & Area/Volume Lab
+
+*`Tools/150-geoboard-lab.html`, support in `Tools/geoboard-lab/`. Wishlist 2026-12-13 WM04, part 1 of three shipped 2026-12-16
+(AI-396, v933): `gl-core.js` (`GeoLab`: area2, boundary, pick, perimeter as "6 + 2√2", simple, canAdd, decompose, countCells) and
+the Geoboard tab (clicked pegs make bands, Count it, Decompose, Count pegs, nine examples, print of the board and blank grids):
+see HISTORY. Nothing is stored.*
+
+- **Part 2 — Nets tab (the disabled "Nets" tab).** `NETS` (face lists with a 2D placement per solid, parameterised by l, w, h or
+  r, h) and `netAreas(kind, dims)` in `gl-core.js`: prism, cube, triangular prism, square and triangular pyramid, cylinder
+  (rectangle and two circles, "48π ≈ 150.80", never π as exact); each face labelled with its area, faces adding to the surface
+  area; flat nets only, no folding (A7). Print the net with a face-area table and key.
+- **Part 3 — Volume tab (the disabled "Volume" tab).** `iso(x, y, z)` and a rectangular prism built of unit cubes in a 2D
+  isometric drawing, layer by layer, l × w × h beside the count (3 × 4 × 2 = 24); print "count the cubes", 6 seeded prisms with a key.
+  The tool's name already says "Area/Volume".
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left for the next G11 batch, as for 140-149.
+- **Known limit.** Decompose refuses a concave band that slants across several cuts (it says so; Count it and Pick still work).
 
 ## Deferred notes moved from index.html (AI-75)
 

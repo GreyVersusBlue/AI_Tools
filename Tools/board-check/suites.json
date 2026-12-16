@@ -852,6 +852,8 @@
     "Tools/tape-diagram-builder/test/smoke-tape-diagram.mjs",
     "Tools/protractor-angle-maker/test/pa-core.test.mjs",
     "Tools/protractor-angle-maker/test/smoke-protractor.mjs",
+    "Tools/geoboard-lab/test/gl-core.test.mjs",
+    "Tools/geoboard-lab/test/smoke-geoboard-lab.mjs",
     "Tools/transformations-board/test/tb-core.test.mjs",
     "Tools/transformations-board/test/smoke-transformations-board.mjs",
     "Tools/climograph-pyramid-builder/test/cpb-charts.test.mjs",

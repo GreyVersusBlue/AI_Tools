@@ -9,13 +9,47 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-398 (selector line code): 092 Fluency Timing Sheet, Time a reading (wishlist 2026-12-13 WE11, parts A and B; `CACHE_VERSION` v933; no decision numbers)
+## AI-398 (selector line code): 092 Fluency Timing Sheet, Time a reading (wishlist 2026-12-13 WE11, parts A and B; `CACHE_VERSION` v934; no decision numbers)
 
 - **Part A.** A second tab, "Time a reading". The passage is one button per word (one tab stop; arrows, Home, End move; Space or Enter marks). Start runs a 30, 60, 90 or 120 s clock on `_shared/countdown.js` (no change to it; the length is the existing `seconds` in `ft_settings_v1`); a click marks an error, again clears it; at the bell, or on Stop early (seconds = what ran), the next click names the last word read; "Set the stop / Move the stop" does the same any time. `FtCore.fromMarks(words, errorIdx, lastIdx, seconds)` gives attempted, errors, WCPM, accuracy; errors after the stop are not counted. The numbers also fill the existing Score a reading boxes. Bell sound is off by default.
 - **Part B.** `ft-prosody.js` (`FtProsody`): phrasing, smoothness, pace, expression, four levels each, one line per level, ticked as radios, never added up and no verdict. "Print marked copy" (+ Preview) through PrintKit: errors struck, `]` after the stop, the numbers, the sixteen lines with the ticked ones marked; one page for all twenty passages (checked under DejaVu too).
 - **Privacy (A10).** Marks, stop, ticks and numbers are in memory only; no new storage key and no parameter; a reload and New reading show none (tested for localStorage, sessionStorage, IndexedDB, the address).
 - **Content check.** The 20 prosody items (16 levels + 4 questions) were read by an Opus subagent: 9 changed (phrasing 2; smoothness question and 1-3; pace 1-4 rewritten so a reader who races is covered; expression 4 smoothed).
 - **Tests.** `ft-core.test.mjs` covers `fromMarks` (no errors, all errors, errors after the stop, a repeated mark, bad stops) and the scale, with four more mutants; `smoke-fluency.mjs` times a reading on a pinned clock (3 errors, stop at word 120, WCPM 117, reload clean); new `smoke-timing.mjs` (`npm run test:fluency-timing`, port 10210): keys, prosody, privacy, marked copy, layout at 1024x768, 1280x720, 1920x1080 and 360 px (words 24 px or more), axe. Not verified: a real printer; the bell sound on a real speaker.
+
+## AI-396 (selector line code): new tool 150 Geoboard & Area/Volume Lab, part 1: `gl-core.js` and the Geoboard tab (wishlist 2026-12-13 WM04, `CACHE_VERSION` v933, one above local main's v932 (AI-397's); built as v932; no decision numbers)
+
+**What shipped.** `Tools/150-geoboard-lab.html` with `Tools/geoboard-lab/gl-core.js` (`GeoLab`, pure, whole-number arithmetic): `area2`
+(twice the shoelace area), `pick` (pegs on the band B and inside I counted peg by peg, area = I + B/2 − 1), `perimeter` ("2√2 + 2√10",
+whole part first, like roots combined), `simple` and `canAdd` (a self-crossing, touching, repeated-peg or doubling-back band is refused,
+with the reason), `decompose` (a band cut by vertical or horizontal lines through its pegs into rectangles and triangles when every piece has
+whole-number sides, preferring all rectangles and right triangles, then fewer pieces; else, for a convex band, its box less right-triangle
+and trapezoid pieces at the corners; a concave slanted band says it cannot), and `countCells` (the exact part of each unit square a band
+covers, in whole numbers at scale 2520). The page: an 11 by 11 board (5, 7, 9 too), up to six bands each its own colour (dashed in print), 12 corners at most; Count it
+(whole squares solid, half squares hatched, other parts dotted, each with its area), Decompose (numbered pieces with formulas), Count pegs (ringed on
+the band, filled inside); nine examples; keyboard (arrows, Enter, C, Backspace, Escape, Delete, [ and ]); fullscreen; print "This
+board" (the board as shown and a table), "Blank dot grids" (four 11 by 11) or both; Nets and Volume are disabled tabs (parts 2 and 3). Board
+text is drawn 30 to 44 units so it stays at least 24 px on screen. Nothing is stored; registry row `geoboard-lab` (category math, no keys).
+Decisions A1-A16 took their defaults (Devon, 2026-12-13); A7: flat nets and 2D isometric only.
+
+**Where things stood** (spec "Where things stand"): confirmed: no geoboard, net or volume tool existed; 138's page was the model (board SVG, labels placed by
+measured boxes, print kit). The spec's "rectangles and right triangles" was widened to "and triangles": a slanted trapezoid
+cut with both sides slanted gives triangles with a vertical or horizontal base, and an isosceles roof is one triangle (area ½ × base × height).
+
+**Content check.** An Opus read of the math and wording (60,000+ decompositions sampled, 150,000 random bands against its own simple-polygon
+checker, all examples by hand) found the geometry right and these faults, all fixed: triangle pieces with a right angle were labelled
+"not right" (now decided from the shape), the Count it sentence mixed counts with areas (every term now carries its area: "3 whole squares (3
+square units) + …"), "1 square units", a note that said the height is "straight across", "up" printed for a side that goes down, the B wording (now
+"the band touches: its corners and any pegs along its sides"), the slanted-side note shown only with a root, and the parallelogram split into
+two odd triangles (now a rectangle and two right triangles).
+
+**Tests.** `npm run test:geoboard-core` (`gl-core.test.mjs`: shoelace = Pick on 2,000 random simple lattice bands, 11 perimeter texts, `simple` against an
+independent checker on 3,000 chains, `decompose` and `countCells` exact cell by cell, 11 mutants all caught); `npm run test:geoboard-lab` (port 10190, 833
+assertions, passing under the default fonts and DejaVu: pegs clicked into the 3-4-5 triangle (6 and 12) and an L (5 and 12), several bands, the refusal, Count it,
+Decompose, Count pegs, the keyboard, size, every example, text inside its container at 1280x720, 1920x1080 and 1024x768 on both board sizes with every
+Show combination, labels at least 24 px at 1280x720, 1024x768 and fullscreen, 360 px without sideways scroll, axe in light and dark, print previews of 2, 1
+and 1 pages equal to Chromium's PDF); `smoke-preview-adopters.mjs --only 150` (106); `test:a11y -- --only 150`. Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-396/`.
+Not verified: nothing printed on paper; no Windows or touch device.
 
 ## AI-397 (selector line code): "Plan an experiment" on 126, 144 and 114, and 059 refuses an arrival over data it cannot read (wishlist 2026-12-13 WS19 part 2, `CACHE_VERSION` v932, one above local main's v931; no decision numbers)
 
