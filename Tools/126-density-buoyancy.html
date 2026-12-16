@@ -132,6 +132,7 @@
     </select>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="words">Make flashcards</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -168,11 +169,14 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="density-buoyancy/db-model.js"></script>
 <script>
 (function () {
@@ -623,6 +627,20 @@
   });
   link.mountShare($('share'));
 
+  /* ── words: the word box to 040 as flashcards, each word with its definition from SimVocab (WS22) ── */
+  var SIM_WORDS = ['density', 'mass', 'volume', 'displace', 'buoyant force', 'average density'];
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'density-buoyancy',
+    title: 'Density and Buoyancy',
+    announcer: announcer,
+    words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
   /* ── print: the observation sheet ── */
   function formulaBlock() {
     var box = document.createElement('section');
@@ -665,7 +683,7 @@
           cols: ['Object', 'Mass (g)', 'Volume (cm³)', 'Density = m ÷ V (g/cm³)', 'Predict: float or sink?', 'Observed'],
           rows: [[o.name, qty(o.mass), qty(o.volume), '', '', ''], [], [], []] }
       ],
-      vocab: ['density', 'mass', 'volume', 'displace', 'buoyant force', 'average density']
+      vocab: SIM_WORDS
     });
     var first = sheet.querySelector('.sim-sheet-prompt');
     sheet.insertBefore(formulaBlock(), first);

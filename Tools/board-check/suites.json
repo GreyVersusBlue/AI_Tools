@@ -728,6 +728,8 @@
     "Tools/student-anonymizer/test/sda-pdf.test.mjs",
     "Tools/student-anonymizer/test/smoke-anonymizer.mjs",
     "Tools/sim-kit/test/sim-kit.test.mjs",
+    "Tools/sim-vocab/test/sim-vocab.test.mjs",
+    "Tools/sim-vocab/test/smoke-sim-words.mjs",
     "Tools/sim-kit/test/smoke-controls.mjs",
     "Tools/sim-kit/test/smoke-sim-kit.mjs",
     "Tools/sim-kit/test/smoke-sims-fit.mjs",

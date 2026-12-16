@@ -745,6 +745,36 @@
     });
   });
 
+  /* WS22 (2026-12-15): a simulation's word box -> 040 Vocabulary Flashcards. One entry per sim with a word
+     box (095, 102, 103, 104, 114, 126, 127, 140, 142), written once. A sim calls SimKit.mountWords(), which
+     sends { title, words: [{ term, definition }] }: the page's current word box, each word with a short
+     definition from SimVocab (or the page's own, for 095 and 104, whose words come from their data files).
+     The transform is 040's own share payload, { name, words }: the list named "<sim title> words" and one
+     "term: definition" line a word (wordLine), a word with no definition as "term: " so 040 shows it blank.
+     Nothing else travels: no setup, no prediction, nothing about a student (a sim has none). 040 saves the
+     arrival as its own list and never over one of the teacher's; this file writes nothing there. Part 1
+     wires 126, 140 and 114; the other six pages get their button in part 2. */
+  var SIM_TO_WORDS = ['cycle-stepper', 'moon-phases', 'punnett-square', 'cell-explorer', 'wave-explorer',
+    'density-buoyancy', 'plate-boundaries', 'forces-and-motion', 'seasons-and-tilt'];
+  SIM_TO_WORDS.forEach(function (slug) {
+    HANDOFFS.push({
+      from: slug,
+      to: 'vocab-flashcard-generator',
+      sheet: false,
+      label: 'Make flashcards from these words',
+      note: 'every word with a short definition',
+      sent: 'Opened these words in Vocabulary Flashcards in a new tab. They are saved there as their own word list; editing it does not change this sim.',
+      transform: function (state) {
+        var words = (Array.isArray(state && state.words) ? state.words : []).slice(0, 60).map(function (w) {
+          var term = clip(w && w.term, 100);
+          return term ? wordLine(term, clip(w && w.definition, 300)) : '';
+        }).filter(Boolean);
+        var title = clip(state && state.title, 150);
+        return { name: title ? title + ' words' : 'Simulation words', words: words.join('\n') };
+      }
+    });
+  });
+
   /** Every handoff whose sender is `slug`. */
   function from(slug) {
     return HANDOFFS.filter(function (h) { return h.from === slug; });

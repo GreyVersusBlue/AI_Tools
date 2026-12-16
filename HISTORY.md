@@ -9,6 +9,32 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-388 (selector line code): sims send their word box to 040 as flashcards: `SimVocab`, nine handoffs entries, `SimKit.mountWords`, and the button on 126, 140 and 114 (wishlist 2026-12-13 WS22 part 1, `CACHE_VERSION` v922)
+
+**What shipped.** `_shared/sim-vocab.js` (`SimVocab`: `slugs`, `list`, `define`, `entries`; pure data, 53 definitions of at most
+120 characters for the seven sims whose word box is literal: 102, 103, 114, 126, 127, 140, 142). `_shared/handoffs.js`: nine
+entries `{ from: <sim>, to: 'vocab-flashcard-generator', sheet: false, label: 'Make flashcards from these words' }` (095, 102,
+103, 104, 114, 126, 127, 140, 142), one transform: `{ title, words: [{ term, definition }] }` becomes 040's own `?deck=`
+payload `{ name: '<title> words', words: 'term: definition' lines via wordLine }`, a word with no definition as `term: `, at most
+60 words. `SimKit.mountWords(button, { tool, title, words(), announcer, onMessage })` (next to `mountData`; one button, no menu;
+hidden when the page has no entry; a word may be `{ term, definition }` for a page with its own definitions). The button
+("Make flashcards", `#words`) is on 126, 140 and 114; 126 also loads `tool-registry.js` and `handoffs.js` now. 040's storage is not
+touched: 040 receives through its existing `?deck=` receiver and saves the list as its own. Tests: `test:sim-vocab` (pure: every
+literal word in the pages has a definition, no duplicates, 10-120 characters, never contains its own term),
+`test:sim-words-smoke` (port 10100: the three pages send six words each, 040 saves a list with the right count and leaves the
+teacher's own list alone, a real new tab, layout at four sizes incl. 360 px, axe both themes), and a nine-entry section in
+`handoffs.test.mjs`. `sim-vocab.js` is in `PRECACHE_URLS` and `SHELL_URLS`; `SimVocab` in `SITE_GLOBALS`.
+
+**Content check.** An Opus subagent read all 53 definitions: three must-fix (full moon and new moon said "between", the
+misconception that every new moon is a solar eclipse; amplitude said "crest", wrong for sound waves) and seven optional
+(quarters, compression and rarefaction as longitudinal, solstice as two days, tilt, friction incl. static); all ten applied.
+
+**Calls I made.** 095 and 104 have no list in `SimVocab`: their words come from `cy-data.js` captions and `ce-data.js` jobs, so
+their pages pass those as `{ term, definition }` to `mountWords` in part 2 (the entries for them exist now, so `test:share` sees
+nine). A page keeps its words in one `SIM_WORDS` constant that feeds both the sheet's word box and the button.
+
+**Not verified.** Part 2 (the other six pages) is not built. Nobody has read a saved list in 040 on a real classroom device.
+
 ## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v921)
 
 **What shipped.** Three packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, which finishes WE10: 040's
