@@ -1,4 +1,5 @@
-// smoke-plan-from-sim.mjs — "Plan an experiment" on 140 Forces & Motion -> a new plan in 059 (WS19 part 1), in a real browser.
+// smoke-plan-from-sim.mjs — "Plan an experiment" on 140 Forces & Motion, 126 Density and Buoyancy, 144 Energy Skate Ramp and 114 Wave Explorer
+// -> a new plan in 059 (WS19 parts 1 and 2), in a real browser; and 059's refusal to overwrite stored data it cannot read.
 //
 //   node Tools/experiment-design-planner/test/smoke-plan-from-sim.mjs   (npm run test:plan-from-sim, port 10180)
 //
@@ -230,6 +231,173 @@ try {
     }
     return out;
   });
+
+  /* ---------- 059 refuses an arrival over data it cannot read (AI-397) ----------
+     An arrival saves without a keystroke. If edp_planner_v1 holds something the page cannot read (Store.get gives
+     its default and leaves it on disk), the arrival must not overwrite it: it says so and changes nothing. */
+  for (const [what, raw] of [['unparseable text', 'this is not json {'], ['readable JSON with no plan in it', JSON.stringify({ v: 2, data: { current: 'x', list: [] } })]]) {
+    const gp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    await gp.goto(BASE + '/index.html');
+    await gp.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [KEY, raw]);
+    await gp.goto(link);
+    await settle(gp, 500);
+    eq(await gp.evaluate(k => localStorage.getItem(k), KEY), raw, `059 guard (${what}): the stored data is byte for byte as it was`);
+    const gm = await gp.evaluate(() => ({ msg: document.getElementById('planMsg').textContent, url: location.search,
+      plans: [...document.getElementById('planSelect').options].map(o => o.textContent), q: document.getElementById('question').value }));
+    ok(/Nothing was added/.test(gm.msg) && /could not read/.test(gm.msg) && /Nothing was changed/.test(gm.msg), `059 guard (${what}): says nothing was added or changed: ${gm.msg}`);
+    eq([gm.url, gm.plans, gm.q], ['', ['My plan'], ''], `059 guard (${what}): the link is cleared, no plan was added, nothing was filled in`);
+    /* a refresh does not retry it, and a plain visit still works as before */
+    await gp.reload(); await settle(gp, 400);
+    eq(await gp.evaluate(k => localStorage.getItem(k), KEY), raw, `059 guard (${what}): still as it was after a refresh`);
+    eq(gp.__errs, [], `059 guard (${what}): no errors`);
+    await gp.close();
+  }
+  /* nothing on disk at all is not "unreadable": the arrival goes through (covered above, "059 fresh"); and a readable store is unchanged by the guard */
+
+  /* ---------- 126, 144 and 114 (WS19 part 2): the button, the dialog, Send, and 059 shows the question ---------- */
+  const SIM_FIXED_126 = 'The object is let go just above the liquid and measured once it has stopped moving';
+  const SIMS = [
+    { slug: 'density-buoyancy', file: '126-density-buoyancy.html', title: 'Density and Buoyancy',
+      setup: async pg => { await pg.selectOption('#material', 'custom'); await settle(pg, 100);
+        await pg.evaluate(() => { window.panel.set('mass', 120); window.panel.set('volume', 100); window.panel.set('salt', 3); }); await settle(pg, 100); },
+      iv: ['Mass (g)', 'Volume (cm³)', 'Salt in the water (percent)'],
+      dv: ['Sink, float or hover', 'Share of a floating object under the surface (percent)', 'Apparent mass of a sinking object in the liquid (g)'],
+      firstQ: 'How does the mass of the object affect whether the object sinks, floats or hovers?',
+      picks: [
+        { iv: 'salt', dv: 'result', q: 'How does the amount of salt in the water affect whether the object sinks, floats or hovers?', ivName: 'Salt in the water (percent)', dvName: 'Sink, float or hover',
+          controlled: ['Mass: 120 g', 'Volume: 100 cm³', 'Object: a custom object', 'Liquid: water', SIM_FIXED_126] },
+        { iv: 'mass', dv: 'under', q: 'How does the mass of the object affect how much of a floating object is under the surface?', ivName: 'Mass (g)', dvName: 'Share of a floating object under the surface (percent)',
+          controlled: ['Volume: 100 cm³', 'Salt in the water: 3 percent', 'Object: a custom object', 'Liquid: water', SIM_FIXED_126] },
+        { iv: 'volume', dv: 'app', q: 'How does the volume of the object affect the apparent mass of a sinking object in the liquid?', ivName: 'Volume (cm³)', dvName: 'Apparent mass of a sinking object in the liquid (g)',
+          controlled: ['Mass: 120 g', 'Salt in the water: 3 percent', 'Object: a custom object', 'Liquid: water', SIM_FIXED_126] }
+      ],
+      /* a liquid with no water in it has no salt to set: that line is left out */
+      extra: async pg => { await pg.selectOption('#liquid', 'oil'); await settle(pg, 100); return { iv: 'mass', dv: 'result',
+        controlled: ['Volume: 100 cm³', 'Object: a custom object', 'Liquid: oil', SIM_FIXED_126] }; } },
+    { slug: 'energy-skate-ramp', file: '144-energy-skate-ramp.html', title: 'Energy Skate Ramp',
+      setup: async () => {},
+      iv: ['Starting height (m)', 'Friction coefficient', 'Skater mass (kg)', 'Place'],
+      dv: ['Speed at the lowest point (m/s)', 'Kinetic energy at the lowest point (J)', 'Thermal energy made (J)', 'Greatest height after the lowest point (m)'],
+      firstQ: 'How does the height the skater starts from affect the speed of the skater at the lowest point of the track?',
+      picks: [
+        { iv: 'start', dv: 'speed', q: 'How does the height the skater starts from affect the speed of the skater at the lowest point of the track?', ivName: 'Starting height (m)', dvName: 'Speed at the lowest point (m/s)',
+          controlled: ['Friction coefficient: 0.00', 'Skater mass: 50 kg', 'Place: Earth (g = 9.81 m/s²)', 'Track: a half-pipe', 'The skater is let go from rest', 'Height is measured from the lowest point of the track'] },
+        { iv: 'mu', dv: 'eth', q: 'How does the friction on the track affect the thermal energy made by the time the skater first reaches the lowest point?', ivName: 'Friction coefficient', dvName: 'Thermal energy made (J)',
+          controlled: ['Starting height: 5.0 m', 'Skater mass: 50 kg', 'Place: Earth (g = 9.81 m/s²)', 'Track: a half-pipe', 'The skater is let go from rest', 'Height is measured from the lowest point of the track'] },
+        { iv: 'place', dv: 'rise', q: 'How does the place (which sets the strength of gravity) affect the greatest height the skater reaches after passing the lowest point of the track?', ivName: 'Place', dvName: 'Greatest height after the lowest point (m)',
+          controlled: ['Starting height: 5.0 m', 'Friction coefficient: 0.00', 'Skater mass: 50 kg', 'Track: a half-pipe', 'The skater is let go from rest', 'Height is measured from the lowest point of the track'] }
+      ],
+      extra: async pg => { await pg.evaluate(() => window.panel.set('place', 'jupiter')); await settle(pg, 100); return { iv: 'mass', dv: 'ke',
+        controlled: ['Starting height: 5.0 m', 'Friction coefficient: 0.00', 'Place: Jupiter (g = 24.79 m/s²)', 'Track: a half-pipe', 'The skater is let go from rest', 'Height is measured from the lowest point of the track'] }; } },
+    { slug: 'wave-explorer', file: '114-wave-explorer.html', title: 'Wave Explorer',
+      setup: async () => {},
+      iv: ['Amplitude (units)', 'Frequency (Hz)', 'Wavelength (m)'],
+      dv: ['Wave speed (m/s)', 'Period (s)', 'Relative energy'],
+      firstQ: 'How does the amplitude of the wave affect the speed of the wave?',
+      picks: [
+        { iv: 'A', dv: 'E', q: 'How does the amplitude of the wave affect the relative energy of the wave (at the same frequency)?', ivName: 'Amplitude (units)', dvName: 'Relative energy',
+          controlled: ['Frequency: 0.50 Hz', 'Wavelength: 2.0 m', 'Wave type: transverse', 'Relative energy is compared between waves of the same frequency'] },
+        { iv: 'f', dv: 'v', q: 'How does the frequency of the wave affect the speed of the wave?', ivName: 'Frequency (Hz)', dvName: 'Wave speed (m/s)',
+          controlled: ['Amplitude: 1.5 units', 'Wavelength: 2.0 m', 'Wave type: transverse', 'Relative energy is compared between waves of the same frequency'] },
+        { iv: 'lambda', dv: 'T', q: 'How does the wavelength of the wave affect the period of the wave?', ivName: 'Wavelength (m)', dvName: 'Period (s)',
+          controlled: ['Amplitude: 1.5 units', 'Frequency: 0.50 Hz', 'Wave type: transverse', 'Relative energy is compared between waves of the same frequency'] }
+      ],
+      /* one medium: the frequency and the wavelength move together, so neither is called held */
+      extra: async pg => { await pg.evaluate(() => window.panel.set('linked', true)); await settle(pg, 100); return { iv: 'f', dv: 'v',
+        controlled: ['Amplitude: 1.5 units', 'Wave type: transverse', 'Relative energy is compared between waves of the same frequency', 'Same medium: the wave speed stays at 1.00 m/s', 'Frequency and wavelength change together (now 0.50 Hz and 2.0 m)'] }; } }
+  ];
+  for (const sm of SIMS) {
+    const sp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    await sp.goto(BASE + '/Tools/' + sm.file);
+    await settle(sp, 400);
+    const L = sm.slug + ': ';
+    eq(await sp.evaluate(() => { const b = document.getElementById('plan'); return [b.textContent, b.hidden, b.disabled, b.getAttribute('data-sim-part')]; }),
+      ['Plan an experiment', false, false, 'plan'], L + 'the button reads "Plan an experiment", shown and enabled');
+    eq(await sp.evaluate(() => window.simPlan.entry.to), 'scientific-method-planner', L + 'its entry is the one to 059');
+    eq(await sp.evaluate(() => window.simPlan.entry.from), sm.slug, L + 'under its own slug');
+    await sm.setup(sp);
+    await sp.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(u); return {}; }; });
+    await sp.click('#plan');
+    const dl = await sp.evaluate(() => {
+      const d = document.getElementById('simPlan1');
+      const opts = id => [...document.getElementById(id).options].map(o => o.textContent);
+      return { open: d.open, iv: opts('simPlan1Iv'), dv: opts('simPlan1Dv'), q: d.querySelector('[data-sim-part="plan-question"]').textContent, focus: document.activeElement.id };
+    });
+    eq([dl.open, dl.focus], [true, 'simPlan1Iv'], L + 'the button opens the dialog, focus on the first select');
+    eq(dl.iv, sm.iv, L + 'what to change is the sliders (and the choice that sets gravity)');
+    eq(dl.dv, sm.dv, L + 'what to measure is the readouts, each with its moment where it needs one');
+    eq(dl.q, sm.firstQ, L + 'the question is shown as it will be sent');
+    let link2 = null;
+    for (const pk of sm.picks) {
+      await sp.evaluate(() => { window.__opened.length = 0; });
+      if (!(await sp.evaluate(() => document.getElementById('simPlan1').open))) await sp.click('#plan');
+      await sp.selectOption('#simPlan1Iv', pk.iv);
+      await sp.selectOption('#simPlan1Dv', pk.dv);
+      eq(await sp.textContent('[data-sim-part="plan-question"]'), pk.q, L + `${pk.iv} / ${pk.dv}: the question`);
+      await sp.click('[data-sim-part="plan-send"]');
+      const op = await sp.evaluate(() => window.__opened);
+      eq(op.length, 1, L + `${pk.iv} / ${pk.dv}: one tab`);
+      ok(op[0] && op[0].startsWith(PLANNER + '?plan='), L + "at 059's page with ?plan=");
+      const pl = await sp.evaluate(u => StateLink.decodeState(new URL(u).searchParams.get('plan')), op[0]);
+      eq(Object.keys(pl).sort(), ['controlled', 'from', 'name', 'question', 'title', 'v', 'varDependent', 'varIndependent'], L + 'only these fields travel');
+      eq([pl.v, pl.from, pl.name, pl.question, pl.varIndependent, pl.varDependent], [1, sm.slug, sm.title, pk.q, pk.ivName, pk.dvName], L + `${pk.iv} / ${pk.dv}: version, sender, sim title, question, the two variables with units`);
+      eq(pl.controlled, pk.controlled, L + `${pk.iv} / ${pk.dv}: the other settings at their values now, then the fixed lines`);
+      ok(pl.controlled.every(c => c.length <= 120) && pl.controlled.length <= 12, L + 'every controlled line is within 059\'s limits');
+      ok(!/\d/.test(pl.question + pl.varIndependent + pl.varDependent + pl.title), L + 'no number travels in the question or the variables (no readout)');
+      eq(await sp.evaluate(() => document.getElementById('simPlan1').open), false, L + 'Send closes the dialog');
+      if (!link2) link2 = op[0];
+      /* 059 shows it (the last pick's link is opened below; every pick's is decoded above) */
+      const pp = await open059(null, op[0]);
+      const pf = await fields(pp);
+      eq([pf.name, pf.question, pf.iv, pf.dv, pf.controlled], ['From ' + sm.title, pk.q, pk.ivName, pk.dvName, pk.controlled], L + `${pk.iv} / ${pk.dv}: 059 shows the question, the two variables and the controlled lines`);
+      ok(/saved here as a new plan/.test(pf.msg), L + '059 says so: ' + pf.msg);
+      eq(pp.__errs, [], L + '059: no errors');
+      await pp.close();
+    }
+    /* a setting that does not apply is left out, or changed to match */
+    const ex = await sm.extra(sp);
+    const st = await sp.evaluate(([a, b]) => window.simPlan.state(a, b), [ex.iv, ex.dv]);
+    eq(st.controlled, ex.controlled, L + 'a changed setup changes the controlled lines');
+    eq(await sp.evaluate(() => Object.keys(localStorage).filter(k => !/a11y/.test(k))), [], L + 'the sim stores nothing');
+    /* Escape and Cancel */
+    await sp.click('#plan');
+    await sp.keyboard.press('Escape');
+    eq(await sp.evaluate(() => [document.getElementById('simPlan1').open, document.activeElement.id]), [false, 'plan'], L + 'Escape closes the dialog and focus returns to the button');
+    await sp.click('#plan');
+    await sp.click('[data-sim-part="plan-cancel"]');
+    eq(await sp.evaluate(() => [document.getElementById('simPlan1').open, window.__opened.length]), [false, 1], L + 'Cancel closes it and sends nothing');
+    /* layout: the button is in the window, its text in it, no sideways scroll, the dialog inside the window */
+    for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740]]) {
+      await sp.setViewportSize({ width: w, height: h });
+      await settle(sp, 200);
+      eq(await sp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, L + `${w}x${h}: no sideways scroll`);
+      eq(await sp.evaluate(() => { const b = document.getElementById('plan'), r = b.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(b);
+        return [...rg.getClientRects()].every(t => t.left >= r.left - 0.5 && t.right <= r.right + 0.5) && b.scrollWidth <= b.clientWidth + 1 && r.right <= document.documentElement.clientWidth + 0.5 && r.left >= -0.5; }), true, L + `${w}x${h}: the button's text is inside it and it is in the window`);
+      if (w === 1280 || w === 1920) {
+        eq(await sp.evaluate(() => { const r = document.getElementById('plan').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }), true, L + `${w}x${h}: the button is visible without scrolling`);
+      }
+      await sp.click('#plan');
+      await settle(sp, 100);
+      eq(await dialogLayout(sp), [], L + `${w}x${h}: the dialog is inside the window; every text is inside its box; nothing overlaps`);
+      /* the longest measure, with the last change */
+      await sp.selectOption('#simPlan1Iv', sm.picks[sm.picks.length - 1].iv);
+      await sp.selectOption('#simPlan1Dv', sm.picks[sm.picks.length - 1].dv);
+      await settle(sp, 100);
+      eq(await dialogLayout(sp), [], L + `${w}x${h}: with the longest choices, still inside`);
+      await sp.keyboard.press('Escape');
+    }
+    await sp.setViewportSize({ width: 1280, height: 720 });
+    await sp.click('#plan');
+    for (const theme of ['light', 'dark']) {
+      await sp.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme);
+      eq((await a11yScan(sp)).map(v => v.id + ': ' + v.nodes.join(', ')), [], L + `axe is clean with the dialog open (${theme})`);
+    }
+    await sp.keyboard.press('Escape');
+    eq(sp.__errs, [], L + 'no page or console errors');
+    eq(sp.__blocked, [], L + 'no offsite request');
+    await sp.close();
+  }
+
   const lp = await prepPage(browser, BASE, { width: 1280, height: 720 });
   await lp.goto(SIM); await settle(lp, 300);
   for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740]]) {

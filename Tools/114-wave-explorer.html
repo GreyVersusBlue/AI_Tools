@@ -35,7 +35,8 @@
      the dots are an SVG, as 102's picture is, so the marked dot is a real focusable handle
      (SimKit.drag, role="slider") and both themes reach it through CSS.
 
-     Kit pieces used: loop, controls, readouts, announcer, predict (three questions), recorder and
+     Kit pieces used: loop, controls, readouts, announcer, predict (three questions), mountPlan (the Plan an experiment button:
+     a new plan in 059, WS19), recorder and
      plot, drag (the marked dot), mountStage, snapshot (the stage: the dots and the graph), state
      (?sim= carries the five settings and the marked dot; NOTHING IS STORED ON THIS DEVICE, and the
      tone never travels in a link), observationSheet and mountPrint, and table and mountData (the Data button: the marked
@@ -113,6 +114,7 @@
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
     <button type="button" class="sim-btn" id="data">Data</button>
     <button type="button" class="sim-btn" id="words">Flashcards</button>
+    <button type="button" class="sim-btn" id="plan">Plan an experiment</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -594,6 +596,39 @@
     title: 'Wave Explorer',
     announcer: announcer,
     words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
+  /* ── plan: "Plan an experiment" -> 059 with a question from this wave (WS19) ──
+     What to change is one of the three sliders, what to measure is a readout; the sliders not chosen go to the plan
+     as controlled lines with their values now. In one medium (the toggle on) the frequency and the wavelength move
+     together, so neither is listed as held: a line says so. Only names and settings travel, no readout. */
+  window.simPlan = SimKit.mountPlan($('plan'), {
+    tool: 'wave-explorer',
+    title: 'Wave Explorer',
+    announcer: announcer,
+    ivs: [
+      { id: 'A', label: 'the amplitude of the wave', name: 'Amplitude', units: 'units', get: function () { return state.A.toFixed(1); } },
+      { id: 'f', label: 'the frequency of the wave', name: 'Frequency', units: 'Hz', get: function () { return state.linked ? '' : two(state.f); } },
+      { id: 'lambda', label: 'the wavelength of the wave', name: 'Wavelength', units: 'm', get: function () { return state.linked ? '' : state.lambda.toFixed(1); } }
+    ],
+    dvs: [
+      { id: 'v', label: 'the speed of the wave', name: 'Wave speed', units: 'm/s' },
+      { id: 'T', label: 'the period of the wave', name: 'Period', units: 's' },
+      { id: 'E', label: 'the relative energy of the wave (at the same frequency)', name: 'Relative energy', units: '' }
+    ],
+    fixed: function () {
+      var lines = ['Wave type: ' + (isLong() ? 'longitudinal' : 'transverse'), 'Relative energy is compared between waves of the same frequency'];
+      if (state.linked) {
+        lines.push('Same medium: the wave speed stays at ' + two(state.v) + ' m/s');
+        lines.push('Frequency and wavelength change together (now ' + two(state.f) + ' Hz and ' + state.lambda.toFixed(1) + ' m)');
+      }
+      return lines;
+    },
     onMessage: function (text, isError) {
       note.textContent = text || '';
       note.hidden = !text;

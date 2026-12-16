@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-396 (selector line code): new tool 150 Geoboard & Area/Volume Lab, part 1: `gl-core.js` and the Geoboard tab (wishlist 2026-12-13 WM04, `CACHE_VERSION` v932, one above local main's v931 (AI-395's); no decision numbers)
+## AI-396 (selector line code): new tool 150 Geoboard & Area/Volume Lab, part 1: `gl-core.js` and the Geoboard tab (wishlist 2026-12-13 WM04, `CACHE_VERSION` v933, one above local main's v932 (AI-397's); built as v932; no decision numbers)
 
 **What shipped.** `Tools/150-geoboard-lab.html` with `Tools/geoboard-lab/gl-core.js` (`GeoLab`, pure, whole-number arithmetic): `area2`
 (twice the shoelace area), `pick` (pegs on the band B and inside I counted peg by peg, area = I + B/2 − 1), `perimeter` ("2√2 + 2√10",
@@ -42,6 +42,31 @@ Decompose, Count pegs, the keyboard, size, every example, text inside its contai
 Show combination, labels at least 24 px at 1280x720, 1024x768 and fullscreen, 360 px without sideways scroll, axe in light and dark, print previews of 2, 1
 and 1 pages equal to Chromium's PDF); `smoke-preview-adopters.mjs --only 150` (106); `test:a11y -- --only 150`. Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-396/`.
 Not verified: nothing printed on paper; no Windows or touch device.
+
+## AI-397 (selector line code): "Plan an experiment" on 126, 144 and 114, and 059 refuses an arrival over data it cannot read (wishlist 2026-12-13 WS19 part 2, `CACHE_VERSION` v932, one above local main's v931; no decision numbers)
+
+**What shipped.** The button (`SimKit.mountPlan`, the `SIM_TO_PLAN` list in `_shared/handoffs.js` now four slugs) on the three other sims. 126
+(side panel, beside Drop, Reset and Next object: in the toolbar it added a row at 1920 and 1024 wide, which the Flashcards smoke forbids): change the mass, the volume or the salt (salt only counts where there is water: no salt line otherwise);
+measure sink/float/hover, how much of a floater is under the surface, the apparent mass of a sinker; fixed lines: the object (a named
+material says to use Custom to change its mass or volume), the liquid or column, and "let go just above the liquid, measured once it has
+stopped". 144 (side panel): change the starting height (above the lowest point), friction, skater mass or the place; measure the speed,
+the kinetic energy or the thermal energy made, each at the lowest point, or the greatest height after passing it; fixed lines: the track,
+"let go from rest", where height is measured from. 114 (toolbar): change amplitude, frequency or wavelength; measure speed, period or
+relative energy; fixed lines: wave type, "relative energy is compared between waves of the same frequency", and, with Same medium on,
+that the speed stays put and the frequency and wavelength move together (so neither is listed as held). An Opus read of the
+wording (3 findings) changed three things: the Custom note on 126, the energy-comparison line on 114, and 144's last measure
+no longer says "far side" (a ramp onto a flat has none). Known limit: the dialog lists every choice, so a teacher can still pair, say,
+frequency with relative energy; the plan then says energy is compared at one frequency (kit not changed: shared code).
+**The 059 guard.** A `?plan=` arrival saves with no keystroke; if `edp_planner_v1` holds data `Store.get` cannot read (it returns its
+default and leaves the data on disk), the arrival used to replace it. 059 now notes at load that something was on disk but nothing was
+readable, and refuses the arrival with a message, changing nothing (the link is still cleared). Nothing on disk, or a readable store,
+works as before.
+
+**Tests.** `npm run test:plan-from-sim` (port 10180) now covers all four sims: the button, the dialog options, three or more picks each
+(question, payload exactly, controlled lines at current values, no number in the question or variables), 059 showing the question and
+both variables, a changed setup changing the lines, Escape/Cancel, layout at four sizes, axe, no storage; and the guard (unparseable text
+and readable JSON with no plan: stored bytes unchanged, message, nothing added; fails with the guard removed). `handoffs.test` lists the
+four entries and the three pages' script order and mounts. Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-397/`.
 
 ## AI-395 (selector line code): "Plan an experiment" from a sim: 059 receives `?plan=`, `SimKit.mountPlan`, and the button on 140 (wishlist 2026-12-13 WS19 part 1, `CACHE_VERSION` v931, one above local main's v930 (AI-394's); no decision numbers)
 

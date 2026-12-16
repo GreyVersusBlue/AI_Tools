@@ -13473,7 +13473,7 @@ Ideas Backlog's "rotating" framing.
 
 #### Major Features
 
-- **Built — it receives a plan from a sim** (AI-395, v931, wishlist WS19 part 1): `?plan=` through `Share.receive` saves a new plan "From <sim title>" (never over a stored one); 140 sends it through `SimKit.mountPlan`. Left: the other three sims (126, 144, 114: part 2).
+- **Built — it receives a plan from a sim** (AI-395, v931, wishlist WS19 part 1): `?plan=` through `Share.receive` saves a new plan "From <sim title>" (never over a stored one); 140 sends it through `SimKit.mountPlan`. 126, 144 and 114 send it too (AI-397, v932), and an arrival over stored data the page cannot read is refused, nothing changed.
 - **Done (rank 90, 2026-11-01, v512).** The hand-off to Lab Report Template Builder: a "Start a lab report from this plan" button (`_shared/handoffs.js`, 059 → 065, `?template=`). Carries the title, question (objective), hypothesis, materials and procedure; the variables do not travel (065 has no field for them). Original text follows.
 - ~~**Direct hand-off to Lab Report Template Builder**: export this plan's
   question/hypothesis/materials/procedure and pre-fill a new Lab Report
@@ -15085,6 +15085,8 @@ list G28, v673): see HISTORY.*
 
 ### 114 — Wave Explorer
 
+- **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Beside Flashcards; change amplitude, frequency or wavelength, measure speed, period or relative energy; a new plan in 059.
+
 *`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
 
 - Wishlist WS17 (not built): two-source interference and a wall, standing waves with nodes, and an electromagnetic-spectrum strip.
@@ -15182,6 +15184,8 @@ v722): see HISTORY.*
 
 
 ### 126 — Density & Buoyancy
+
+- **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Side panel, beside Next object; change mass, volume or salt, measure sink/float, share under the surface or apparent mass; a new plan in 059.
 
 *`Tools/126-density-buoyancy.html`, support in `Tools/density-buoyancy/`.*
 
@@ -15382,6 +15386,8 @@ family highlight and key, the nine presets, the worksheet through `SimKit.mountP
 
 ### 144 — Energy Skate Ramp
 
+- **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Side panel; change start height, friction, mass or place, measure at the lowest point; a new plan in 059.
+
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), all
 three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266, v808), part 3 2026-12-11 (AI-287, v831:
 draw your own, the energy plot, the six presets, the share link, the one-page observation sheet): see HISTORY.*
@@ -15494,7 +15500,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 ### 150 — Geoboard & Area/Volume Lab
 
 *`Tools/150-geoboard-lab.html`, support in `Tools/geoboard-lab/`. Wishlist 2026-12-13 WM04, part 1 of three shipped 2026-12-16
-(AI-396, v932): `gl-core.js` (`GeoLab`: area2, boundary, pick, perimeter as "6 + 2√2", simple, canAdd, decompose, countCells) and
+(AI-396, v933): `gl-core.js` (`GeoLab`: area2, boundary, pick, perimeter as "6 + 2√2", simple, canAdd, decompose, countCells) and
 the Geoboard tab (clicked pegs make bands, Count it, Decompose, Count pegs, nine examples, print of the board and blank grids):
 see HISTORY. Nothing is stored.*
 

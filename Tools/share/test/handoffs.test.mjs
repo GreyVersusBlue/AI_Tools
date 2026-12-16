@@ -501,7 +501,8 @@ console.log('\nhandoffs — a simulation to a new plan in 059');
   const win = make();
   const H = win.Handoffs;
   const plans = H.all.filter(h => h.to === 'scientific-method-planner');
-  eq(plans.map(h => h.from), ['forces-and-motion'], 'part 1: only 140 sends to 059 (126, 144 and 114 are part 2)');
+  eq(plans.map(h => h.from), ['forces-and-motion', 'density-buoyancy', 'energy-skate-ramp', 'wave-explorer'], 'four sims send to 059: 140 (part 1) and 126, 144 and 114 (part 2)');
+  plans.forEach(h => eq([h.sheet, h.label, h.to], [false, 'Plan an experiment from this sim', 'scientific-method-planner'], h.from + ': one entry, no share-sheet row'));
   const e = plans[0];
   eq([e.sheet, e.label], [false, 'Plan an experiment from this sim'], 'no share-sheet row (the sim\'s own button sends it), the button\'s wording');
   ok(/your other plans are not changed/i.test(e.sent), 'the sentence says no other plan changes: ' + e.sent);
@@ -533,6 +534,15 @@ console.log('\nhandoffs — a simulation to a new plan in 059');
   const at = n => src140.indexOf('<script src="../_shared/' + n + '"></script>');
   ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('sim-kit.js') > at('handoffs.js'), '140 loads tool-registry.js, handoffs.js, then the kit');
   ok(/SimKit\.mountPlan\(\$\('plan'\), \{\s*tool: 'forces-and-motion'/.test(src140), '140 mounts the plan button under its own slug');
+  /* part 2: the other three sims load what Handoffs.open() needs, then the kit, and mount the button under their own slug */
+  const PLAN_PAGES = { 'density-buoyancy': '126-density-buoyancy', 'energy-skate-ramp': '144-energy-skate-ramp', 'wave-explorer': '114-wave-explorer' };
+  Object.keys(PLAN_PAGES).forEach(slug => {
+    const src = read('Tools/' + PLAN_PAGES[slug] + '.html');
+    const at2 = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+    ok(at2('tool-registry.js') !== -1 && at2('handoffs.js') > at2('tool-registry.js') && at2('sim-kit.js') > at2('handoffs.js'), slug + ' loads tool-registry.js, handoffs.js, then the kit');
+    ok(new RegExp("SimKit\\.mountPlan\\(\\$\\('plan'\\), \\{\\s*tool: '" + slug + "'").test(src), slug + ' mounts the plan button under its own slug');
+    ok(/<button[^>]*id="plan"[^>]*>Plan an experiment<\/button>/.test(src), slug + ' has the Plan an experiment button');
+  });
 }
 
 /* ── 082 -> 111: citations as the evidence's sources (WE20) ─────────────── */
