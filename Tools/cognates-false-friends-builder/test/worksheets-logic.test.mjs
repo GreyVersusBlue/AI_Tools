@@ -108,5 +108,35 @@ ok(m.rows.every(r => r.lookalike === (r.word.startsWith('fw') ? 'fl' : 'ce') + r
 const lang = W.model({ cognates: [{ target: 'a', english: 'b' }], falseFriends: [] }, 'trap', 'A');
 eq(lang.lang, 'Target Language', 'a list with no language name still has a heading');
 
+// ---- partial cognates (WG16): optional state.partials, after the false friends in every kind
+const withP = mk(4, 3);
+withP.partials = [
+  { id: 'p0', target: 'pw0', english: 'pe0', note: 'Also means "po0."' },
+  { id: 'p1', target: 'pw1', english: 'pe1', note: '' },
+  { id: 'p2', target: '', english: 'pe2', note: 'x' }
+];
+const pItems = W.items(withP);
+eq(pItems.map(i => i.word), ['cw0', 'cw1', 'cw2', 'cw3', 'fw0', 'fw1', 'fw2', 'pw0', 'pw1'], 'partials come last; a row with no word is left out');
+ok(pItems.filter(i => i.partial).every(i => i.meaning === 'pe' + i.word.slice(2) && i.lookalike === i.meaning && !i.trap), 'a partial’s meaning and look-alike are the meaning it shares');
+// a list without partials, or with an empty array, gives the same sheets as before
+for (const kind of W.KINDS) {
+  const noP = W.model(mk(4, 3), kind, 'B');
+  const emptyP = W.model(Object.assign(mk(4, 3), { partials: [] }), kind, 'B');
+  eq(emptyP, noP, kind + ': an empty partials list changes nothing');
+  ok(!('partly' in noP), kind + ': no Partly flag without partials');
+}
+m = W.model(withP, 'trap', 'A');
+ok(m.partly === true, 'trap: a list with partials gets the Partly box');
+eq(m.rows.filter(r => r.answer === 'partial').map(r => r.word).sort(), ['pw0', 'pw1'], 'trap: each partial is its own answer');
+eq(m.rows.find(r => r.word === 'pw0').meaning, 'Also means "po0."'.replace(/\.$/, ''), 'trap: the key carries the partial’s note, less the full stop');
+eq(m.rows.find(r => r.word === 'pw1').meaning, 'shares “pe1” and has another meaning', 'trap: a partial with no note still has a key');
+eq(W.model(withP, 'trap', 'A').rows.filter(r => r.answer === 'false').length, 3, 'trap: the false friends are still the traps');
+m = W.model(withP, 'blank', 'A');
+ok(m.rows.filter(r => r.answer.startsWith('pw')).every(r => /can mean “pe\d” in English, and it has another meaning too/.test(r.sentence)), 'blank: a partial’s sentence says it has another meaning');
+eq(m.bank.length, 9, 'blank: partials are in the bank');
+m = W.model(withP, 'match', 'A');
+eq(m.groups.flatMap(g => g.key).filter(k => k.word.startsWith('pw')).map(k => k.meaning).sort(), ['pe0', 'pe1'], 'match: a partial matches the meaning it shares');
+ok(W.model({ partials: [{ target: 'a', english: 'b', note: 'c' }] }, 'trap', 'A').ok, 'a list of only partials makes a trap sheet');
+
 console.log(`${checks - failures}/${checks} checks passed`);
 process.exit(failures ? 1 : 0);

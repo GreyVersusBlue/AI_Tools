@@ -12634,7 +12634,7 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
-- **Done —** **Built-in choropleth data packs** (wishlist WH08, AI-391, v926): a Data pack menu in Shade by data with
+- **Done —** **Built-in choropleth data packs** (wishlist WH08, AI-391, v927): a Data pack menu in Shade by data with
   nine packs (US density, median age, electoral votes, statehood; world population, GDP per person, life expectancy,
   urban share, internet use), `bmg-datapacks.js`; the key names the pack's source and year (`HISTORY.md` has the sources).
 
@@ -13041,11 +13041,10 @@ unit all year," in every language a program teaches.
 
 - **JSON export/import**, for sharing a built list between language
   teachers on the same team or across levels of the same language. (partly shipped: the share sheet's "Download file" writes the list as .json and a share link imports it, `Share.mount`/`Share.receive`, v172; left: no Open-a-file button reads a downloaded file back, the page never calls `Share.receiveFile`)
-- **Partial cognates category**: real linguistics distinguishes "false
-  friends" (mean something totally different) from "partial cognates"
-  (share some but not all meanings) — a third category would be more
-  linguistically complete for an advanced class, though it adds
-  complexity the current true/false binary avoids.
+- **Done (WG16 parts a+b, AI-390, v926).** Partial cognates: a third list, printed, shared, bulk-pasted and on every
+  worksheet ("Partly" on the trap sheet). The starter lists are now 50 cognates, 20 false friends and 10 partials per
+  language (`cognates-false-friends-builder/cffb-starters.js`). Left: the 052 → 040 handoff in `_shared/handoffs.js`
+  still sends cognates and false friends only, and no language teacher has read the lists.
 - **Difficulty/frequency tagging** so a teacher can filter to "the 10 most
   common false friends" for a quick warm-up versus the full reference list
   for study.
