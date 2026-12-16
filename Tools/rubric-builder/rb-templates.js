@@ -5,14 +5,14 @@
    These are just editable starting points — the picker and renderer don't
    care how many levels or criteria a template has.
 
-   Optional fields (WG14, v920 and v922):
+   Optional fields (WG14, v920 and v923):
    - `group`: the picker's <optgroup> label, one of GROUPS below. A template
      without one is filed under 'General' (the three original templates).
    - a criterion's `comments: [str]`: ready comments for that criterion's
      comment bank. Loading the template copies them (at most MAX_COMMENTS)
      into the new criterion's `commentBank`, the same field a teacher's own
      "+ Add to bank" writes, so scoring and saved rubrics need nothing new.
-     The subject starters, and since v922 the 4-Point Standard and the
+     The subject starters, and since v923 the 4-Point Standard and the
      Check System too, carry six per criterion: two praise, two next step,
      two reteach, in that order.
    The subject starters are written for grades 6-8 and hold no target-language

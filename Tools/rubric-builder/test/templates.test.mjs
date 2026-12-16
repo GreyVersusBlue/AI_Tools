@@ -8,7 +8,7 @@
 // a known picker group, and a comment list of at most MAX_COMMENTS non-empty
 // strings. The original three templates are pinned so the subject starters
 // cannot move them (their keys, labels, level points, criterion names and
-// cells are what saved links and teachers' memory point at); since v922 the
+// cells are what saved links and teachers' memory point at); since v923 the
 // two non-blank ones carry comments too. All eight subject starters are held
 // to their key, group, 4/3/2/1 levels, criteria and six comments each. Then a
 // handful of mutants prove the checks bite.
@@ -83,7 +83,7 @@ eq(problems(R), [], 'every template is sound');
 eq(R.MAX_COMMENTS, 12, 'MAX_COMMENTS is 12');
 eq(R.GROUPS, ['General', 'Science', 'ELA', 'Speaking', 'Arts', 'PE', 'World language'], 'the picker groups, in order');
 
-console.log('the original three are unchanged (comments added to two, v922)');
+console.log('the original three are unchanged (comments added to two, v923)');
 const original = k => {
   const t = R.byKey(k);
   return t && { label: t.label, group: R.groupOf(t), levels: t.levels.map(l => [l.label, l.points]), criteria: t.criteria.map(c => c.name), comments: t.criteria.map(c => (c.comments || []).length) };

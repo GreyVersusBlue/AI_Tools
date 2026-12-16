@@ -10,14 +10,14 @@
 //     saves them in the rubric's commentBank, and they survive a reload;
 //   - in Score mode the same comments are buttons, and a click inserts the text
 //     into that criterion's comment box and the saved score;
-//   - the 4-Point Standard keeps its criteria and, since v922, fills its banks
+//   - the 4-Point Standard keeps its criteria and, since v923, fills its banks
 //     too; Blank still loads no criteria;
 //   - confirm-on-replace still fires, and dismissing it changes nothing;
 //   - every chip and pick button stays inside its block, with no two
 //     overlapping, at 1280x720, 1920x1080 and 1024x768, for all eight starters
 //     and the two backfilled originals; every criterion header is two rows at
 //     those sizes, the name alone on the first and the weight and arrows together
-//     on the second (under DejaVu the arrows wrapped alone before v922);
+//     on the second (under DejaVu the arrows wrapped alone before v923);
 //   - at 360 px the page does not scroll sideways in Build or Score mode (under
 //     DejaVu the 4-Point Standard's criterion header did, before v920).
 // Run it under both fonts (FONTCONFIG_FILE=<a DejaVu-only conf> for CI's).
@@ -118,7 +118,7 @@ eq(await page.inputValue('#templatePicker'), 'four-point-standard', 'the default
 eq(await page.$eval('#templatePicker option[value="check-system"]', o => o.textContent),
   'Check System (Check+ / Check / Check−)', 'an old template keeps its label');
 
-/* ── the 4-Point Standard: same criteria, banks backfilled (v922) ─────────── */
+/* ── the 4-Point Standard: same criteria, banks backfilled (v923) ─────────── */
 await loadTemplate(page, 'four-point-standard');
 eq(page.__dialogs.length, 0, 'loading over an empty rubric asks nothing');
 eq(await page.$$eval('#criteriaList .criterion-block input.crit-name', i => i.map(x => x.value)),
