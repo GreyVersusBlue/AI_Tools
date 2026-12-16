@@ -20,6 +20,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
 for (const f of ['ms-bank.js', 'ms-pick.js']) vm.runInContext(fs.readFileSync(path.join(here, '..', f), 'utf8'), ctx);
 const P = ctx.MsPick, B = ctx.MsBank;
+// The pool the page offers by default, Grades 6–8 (''): the 80 rows these picks were pinned on before
+// WE09 appended the grades 9–10 and 11–12 bands (AI-382), so every seeded draw below is unchanged.
+const MID = ctx.MsBank.ROWS.filter(r => r.grade <= 8);
 
 let passed = 0, failed = 0;
 const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
@@ -29,7 +32,7 @@ function day(i) { const d = new Date(Date.UTC(2026, 8, 1 + i)); return d.toISOSt
 
 // a full cycle over the whole bank, for several seeds
 for (const seed of [1, 7, 42, 2026]) {
-  const pool = B.ROWS.map(r => r.id), rng = seeded(seed);
+  const pool = MID.map(r => r.id), rng = seeded(seed);
   let seen = null, state = null; const got = [];
   for (let i = 0; i < pool.length; i++) {
     const r = P.forDate(pool, seen, day(i), rng, state);
@@ -64,9 +67,9 @@ for (const seed of [1, 7, 42, 2026]) {
 
 // a changed filter uses that filter's unseen set
 {
-  const all = B.ROWS.map(r => r.id);
-  const app = B.ROWS.filter(r => r.craft === 'appositive').map(r => r.id);
-  const g6 = B.ROWS.filter(r => r.grade === 6).map(r => r.id);
+  const all = MID.map(r => r.id);
+  const app = MID.filter(r => r.craft === 'appositive').map(r => r.id);
+  const g6 = MID.filter(r => r.grade === 6).map(r => r.id);
   let seen = null, state = null; const rng = seeded(9);
   for (let i = 0; i < 5; i++) { const r = P.forDate(app, seen, day(i), rng, state); seen = r.seen; state = r.state; }
   eq(P.usedIn(app, seen), 5, 'five appositive days used five appositives');
@@ -105,8 +108,8 @@ eq(P.today(new Date(2026, 0, 5, 23, 59)), '2026-01-05', 'today() is the local da
 
 // ---- upcoming(): the calendar's plan ----------------------------------------------------
 {
-  const pool = B.ROWS.map(r => r.id);
-  const craftOf = id => B.ROWS.find(r => r.id === id).craft;
+  const pool = MID.map(r => r.id);
+  const craftOf = id => MID.find(r => r.id === id).craft;
   const dates = Array.from({ length: 23 }, (_, i) => day(i));
   const seen = { ids: pool.slice(0, 5), cycles: 2 };
   const seenCopy = JSON.stringify(seen);

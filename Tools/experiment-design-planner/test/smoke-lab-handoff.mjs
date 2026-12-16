@@ -7,7 +7,7 @@
 // both pages: the plan is seeded on 059, the button is pressed with window.open captured, and the
 // captured link is opened in 065. What this holds down:
 //
-//   The link: 065's page and parameter, one tab, noopener, nothing stored on 059's side and no
+//   The link: 065's page and parameter, one tab, opener cut, nothing stored on 059's side and no
 //   new key; the payload carries exactly the plan's four parts and title, blank rows dropped, a
 //   missing hypothesis part as ____, and not the variables, a student's name or anything else.
 //   The arrival: saved under the plan's title beside an existing template of the same name (never
@@ -67,7 +67,7 @@ const keysBefore = await p.evaluate(() => Object.keys(localStorage).sort().join(
 await p.click('#labReportBtn');
 const opened = await p.evaluate(() => window.__opened);
 eq(opened.length, 1, 'one tab is opened');
-eq(opened[0] && opened[0].features, 'noopener', 'as a noopener tab');
+eq(opened[0] && opened[0].features, undefined, 'opened plainly (a noopener feature makes window.open return null; the opener is cut by hand)');
 ok(opened[0] && opened[0].url.indexOf(LAB + '?template=') === 0, "at 065's page with 065's parameter: " + (opened[0] && opened[0].url.slice(0, 120)));
 ok(/Started a lab report/.test(await p.textContent('#labReportNote')), 'the note says so: ' + await p.textContent('#labReportNote'));
 const payload = await p.evaluate((u) => window.StateLink.decodeState(new URL(u).searchParams.get('template')), opened[0].url);

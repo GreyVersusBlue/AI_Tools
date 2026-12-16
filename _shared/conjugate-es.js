@@ -79,9 +79,10 @@
 
   // stem-changers (one field)
   ['pensar', 'cerrar', 'empezar', 'comenzar', 'entender', 'perder', 'sentar', 'defender', 'encender', 'negar',
-    'sentir', 'preferir', 'mentir'].forEach(function (v) { rec(v, { stemChange: 'e>ie' }); });
-  ['contar', 'encontrar', 'recordar', 'almorzar', 'costar', 'mostrar', 'mover', 'dormir'].forEach(function (v) { rec(v, { stemChange: 'o>ue' }); });
-  ['pedir', 'servir', 'repetir', 'vestir', 'seguir', 'competir'].forEach(function (v) { rec(v, { stemChange: 'e>i' }); });
+    'sentir', 'preferir', 'mentir', 'despertar', 'divertir', 'sugerir', 'convertir', 'confesar', 'atravesar', 'calentar'].forEach(function (v) { rec(v, { stemChange: 'e>ie' }); });
+  ['contar', 'encontrar', 'recordar', 'almorzar', 'costar', 'mostrar', 'mover', 'dormir',
+    'acostar', 'probar', 'soñar', 'volar', 'demostrar', 'rogar', 'colgar', 'acordar', 'doler'].forEach(function (v) { rec(v, { stemChange: 'o>ue' }); });
+  ['pedir', 'servir', 'repetir', 'vestir', 'seguir', 'competir', 'despedir', 'elegir', 'corregir', 'medir'].forEach(function (v) { rec(v, { stemChange: 'e>i' }); });
   rec('jugar', { stemChange: 'u>ue' });
 
   // defective

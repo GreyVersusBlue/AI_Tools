@@ -246,6 +246,65 @@ await page.reload();
 await settle(page, 600);
 eq(await page.evaluate(() => MediaDB.store({ ns: 'class-screen' }).list().then((r) => r.length)), 0, 'the removed picture is collected on the next load');
 
+// ── WG03: Fill from Daily Agenda, and keep in step ──────────────────
+{
+  const iso = await page.evaluate(() => { const n = new Date(), p = (v) => (v < 10 ? '0' : '') + v; return n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate()); });
+  const mkDoc = (items, doNow = 'Warm-up problem') => JSON.stringify({ v: 1, data: { current: iso, days: { [iso]: { doNow, objective: 'I can plan', agenda: items } } } });
+  const putAgenda = (val) => page.evaluate(([v]) => localStorage.setItem('daily-agenda', v), [val]);
+  await add('agenda');
+  const ag = widget('agenda');
+  ok(await ag.getByRole('button', { name: 'Fill from Daily Agenda' }).isVisible(), 'the Agenda widget offers Fill from Daily Agenda');
+  ok(await ag.getByLabel('Keep in step with Daily Agenda').isVisible(), 'the Agenda widget offers Keep in step with Daily Agenda');
+  // no plan yet: a plain note, nothing replaced
+  await ag.getByLabel('New agenda item').fill('My own item'); await ag.getByRole('button', { name: 'Add', exact: true }).click();
+  await ag.getByRole('button', { name: 'Fill from Daily Agenda' }).click();
+  ok((await ag.locator('.agenda-note').textContent()).includes('No agenda for today'), 'with no plan, Fill says so');
+  eq((await data('agenda')).items.map((i) => i.t), ['My own item'], 'with no plan, Fill changes nothing');
+  // a plan with a ticked item: Fill replaces (after the confirm, auto-accepted) and carries the tick
+  await putAgenda(mkDoc([{ t: 'Do Now', min: 5, done: true }, { t: 'Mini lesson', min: 15 }, { t: 'Practice' }]));
+  let confirmed = false; const sawConfirm = (d) => { confirmed = confirmed || d.type() === 'confirm'; }; page.on('dialog', sawConfirm);
+  await ag.getByRole('button', { name: 'Fill from Daily Agenda' }).click();
+  await settle(page, 250);
+  page.off('dialog', sawConfirm);
+  ok(confirmed, 'Fill asks first when there are items already');
+  eq((await data('agenda')).items, [{ t: 'Do Now', done: true }, { t: 'Mini lesson', done: false }, { t: 'Practice', done: false }], "Fill takes today's items and 107's ticks");
+  eq((await data('agenda')).follow, undefined, 'Fill alone does not turn follow on');
+  // a tick in the widget never goes back to 107
+  const raw0 = await page.evaluate(() => localStorage.getItem('daily-agenda'));
+  await ag.getByRole('checkbox', { name: 'Mini lesson' }).check(); await settle(page, 200);
+  eq(await page.evaluate(() => localStorage.getItem('daily-agenda')), raw0, 'a tick in the widget is not written back to Daily Agenda');
+  // follow on: a write to daily-agenda in another tab updates the items
+  await ag.getByLabel('Keep in step with Daily Agenda').check(); await settle(page, 250);
+  eq((await data('agenda')).follow, true, 'follow is saved on the widget');
+  eq((await data('agenda')).items.map((i) => i.done), [true, false, false], 'turning follow on re-reads 107, so the widget tick is replaced');
+  const other = await page.context().newPage();
+  await other.goto(BASE + '/Tools/010-command-center-dashboard.html');
+  await other.evaluate(([v]) => localStorage.setItem('daily-agenda', v), [mkDoc([{ t: 'Silent start', done: true }, { t: 'Notes' }])]);
+  await page.waitForFunction(() => document.querySelector('.w[data-type="agenda"] .agenda-text')?.textContent === 'Silent start', null, { timeout: 5000 }).catch(() => {});
+  eq((await data('agenda')).items, [{ t: 'Silent start', done: true }, { t: 'Notes', done: false }], 'with follow on, a write in another tab updates the items');
+  await other.close();
+  // follow survives a reload and still follows; turning it off stops it
+  await settle(page, 400); await page.reload(); await settle(page, 600);
+  eq((await data('agenda')).follow, true, 'follow survives a reload');
+  await widget('agenda').getByLabel('Keep in step with Daily Agenda').uncheck(); await settle(page, 250);
+  eq((await data('agenda')).follow, undefined, 'turning follow off removes the field');
+  await page.evaluate(([v]) => localStorage.setItem('daily-agenda', v), [mkDoc([{ t: 'Never shown' }])]);
+  await settle(page, 300);
+  eq((await data('agenda')).items.map((i) => i.t), ['Silent start', 'Notes'], 'with follow off, a change in Daily Agenda leaves the items alone');
+  // text stays inside its widget at three sizes and at 360px, and the list is 24px+ on a projector
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740]]) {
+    await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
+    const bad = await page.evaluate(() => {
+      const wd = document.querySelector('.w[data-type="agenda"]'), r = wd.getBoundingClientRect(), out = [];
+      wd.querySelectorAll('.agenda-foot > *, .agenda-text').forEach((n) => { const b = n.getBoundingClientRect(); if (b.width && (b.left < r.left - 1 || b.right > r.right + 1)) out.push(n.className || n.textContent.slice(0, 20)); });
+      if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page scrolls sideways');
+      return out;
+    });
+    eq(bad, [], `the agenda's foot and items stay inside the widget at ${w}x${h}`);
+  }
+  await page.setViewportSize({ width: 1400, height: 900 });
+}
+
 // ── phone width ──────────────────────────────────────────────────────
 await page.setViewportSize({ width: 375, height: 740 });
 await settle(page, 200);

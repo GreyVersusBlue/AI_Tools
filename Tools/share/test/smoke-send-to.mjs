@@ -34,6 +34,8 @@
 //      and is offered as a bank file that 030's import reads and adds from;
 //      a ?trivia= link made before this row existed still opens in 053.
 //      (030's side in full is review-game-board/test/smoke-received-questions.mjs.)
+//   9. a real new tab, no window.open stub (059 -> 065): no false "blocked" note,
+//      the tab's window.opener is null, and a truly blocked pop-up is still said.
 //
 // Exits 1 on any failure. Every name here is invented.
 
@@ -98,7 +100,7 @@ const sent = await sender.evaluate(() => {
 eq(sent.opened.length, 1, 'clicking it opens exactly one tab');
 const url = sent.opened[0] && sent.opened[0].url;
 ok(url && url.indexOf(BASE + '/Tools/' + RECEIVER + '?deck=') === 0, 'at 040\'s page with 040\'s parameter: ' + JSON.stringify(url));
-eq(sent.opened[0] && sent.opened[0].features, 'noopener', 'as a noopener tab');
+eq(sent.opened[0] && sent.opened[0].features, undefined, 'opened plainly (a noopener feature makes window.open return null; the opener is cut by hand)');
 ok(/new tab/.test(sent.status), 'and the sheet says so: ' + JSON.stringify(sent.status));
 ok(/new tab/.test(await sender.textContent('#shareNote')), 'as does the note under the toolbar');
 const payload = await sender.evaluate(u => window.StateLink.decodeState(new URL(u).searchParams.get('deck')), url);
@@ -446,6 +448,44 @@ console.log('\n053 → 030 — a teacher\'s own trivia to the question bank');
   eq(JSON.stringify(await trivia.evaluate(() => JSON.parse(localStorage.getItem('ctcg_custom_v1')).map(c => c.q))), JSON.stringify(CUSTOM.map(c => c.q).concat(['From an older link?'])),
     'a ?trivia= link still adds its questions to 053\'s own list, as it did');
   ok(/Added 1 from a shared trivia bank/.test(await trivia.$eval('#shareNote', n => n.textContent)), 'with the sentence it always gave');
+}
+
+/* ── 9. a REAL new tab: no window.open stub (AI-374) ─────────────────────
+   Every other section here replaces window.open, so none could see that
+   open(url, '_blank', 'noopener') returns null in Chromium even when the tab
+   opens: every Handoffs.open() sender then said "Your browser blocked the new
+   tab" beside the tab it had just opened. 059 -> 065 is an older sender whose
+   button calls Handoffs.open() itself. */
+console.log('\n059 -> 065 — a real tab, no stub');
+{
+  const PLAN = {
+    title: 'Does soil type change how fast water drains?',
+    question: 'How does the kind of soil change how quickly 200 mL of water drains through it?',
+    hypIf: 'the soil is sandy', hypThen: 'water will drain faster', hypBecause: 'sand has bigger gaps',
+    varIndependent: 'type of soil', varDependent: 'seconds to drain', controlled: [],
+    materials: [{ id: 'm1', text: '3 paper cups' }], procedure: [{ id: 'p1', text: 'Pour 200 mL of water and time it.' }]
+  };
+  const realSender = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  await realSender.addInitScript(v => { localStorage.setItem('edp_planner_v1', v); }, JSON.stringify(PLAN));
+  await realSender.goto(BASE + '/Tools/059-experiment-design-planner.html', { waitUntil: 'load' });
+  await settle(realSender, 400);
+  eq(await realSender.evaluate(() => window.open.toString().includes('[native code]')), true, 'window.open is the browser\'s own, not a stub');
+  const [tab] = await Promise.all([realSender.context().waitForEvent('page'), realSender.click('#labReportBtn')]);
+  await tab.waitForLoadState('load');
+  await settle(tab, 500);
+  ok(/065-lab-report/.test(tab.url()), 'the new tab is 065: ' + tab.url().slice(0, 90));
+  ok(await tab.evaluate(() => Object.keys(localStorage).some(k => k.indexOf('lrt_data_v1:') === 0 && k.indexOf('soil') > -1)), 'and it filed the plan\'s template (the data arrived)');
+  const note = await realSender.textContent('#labReportNote');
+  ok(!/blocked/i.test(note), 'no "blocked" message beside a tab that opened: ' + JSON.stringify(note));
+  ok(/Started a lab report/.test(note), 'the note says it started: ' + JSON.stringify(note));
+  eq(await tab.evaluate(() => window.opener), null, 'the new tab\'s window.opener is null');
+  await tab.close();
+
+  /* A pop-up that is truly blocked still says so (window.open returns null). */
+  await realSender.evaluate(() => { window.open = () => null; });
+  await realSender.click('#labReportBtn');
+  ok(/blocked the new tab/.test(await realSender.textContent('#labReportNote')), 'a pop-up that is really blocked is still said: ' + await realSender.textContent('#labReportNote'));
+  await realSender.context().close();
 }
 
 /* ── 5. no console noise, nowhere ───────────────────────────────────────── */

@@ -94,6 +94,14 @@
   table.periods th, table.periods td { border-top: 1px solid var(--line); padding: .3rem .5rem; text-align: left; }
   table.periods th { color: var(--muted); font-weight: 600; font-size: .78rem; }
 
+  /* WG10: the two sections drawn from Packet Builder's providers (PacketSections.toHtml's classes). */
+  table.pb-table { width: 100%; border-collapse: collapse; font-size: .88rem; margin: .4rem 0 .8rem; }
+  table.pb-table th, table.pb-table td { border-top: 1px solid var(--line); padding: .3rem .5rem; text-align: left; overflow-wrap: anywhere; }
+  table.pb-table th { color: var(--muted); font-weight: 600; font-size: .78rem; }
+  .pb-h { margin: .7rem 0 .2rem; font-size: .92rem; }
+  .pb-note { color: var(--muted); font-size: .82rem; margin: .3rem 0; }
+  .pb-list { margin: .2rem 0 0; padding-left: 1.2rem; font-size: .88rem; }
+
   table.seating { width: 100%; border-collapse: collapse; font-size: .88rem; }
   table.seating th, table.seating td { border-top: 1px solid var(--line); padding: .35rem .5rem; text-align: left; vertical-align: top; }
   table.seating th { color: var(--muted); font-weight: 600; font-size: .78rem; }
@@ -234,6 +242,16 @@
   </div>
 
   <div class="card">
+    <div class="card-title"><span>Key contacts</span><a href="075-staff-directory-builder.html">Edit in Staff Directory Builder</a></div>
+    <div id="contactsBody"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>Today&rsquo;s duties</span><a href="058-duty-roster-builder.html">Edit in Duty Roster Builder</a></div>
+    <div id="dutiesBody"></div>
+  </div>
+
+  <div class="card">
     <div class="card-title"><span>Sub feedback form</span></div>
     <div id="feedbackBody"></div>
   </div>
@@ -259,8 +277,8 @@
     <button type="button" id="shareBtn" class="secondary">&#128279; Share this binder&hellip;</button>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
-  <p class="hint" id="printAllDaysHint" style="display:none;">Shared sections (standing details, seating, hall pass, behavior plan)
-    print once; the calendar entry and lesson print once per day, with a divider header for each.</p>
+  <p class="hint" id="printAllDaysHint" style="display:none;">Shared sections (standing details, seating, hall pass, behavior plan, key contacts)
+    print once; the calendar entry, lesson and duties print once per day, with a divider header for each.</p>
 
   <footer class="note">Runs entirely in your browser &mdash; nothing is uploaded. Reads standing details and plan history from Sub Plan Builder, the calendar entry from School Calendar Visualizer, the chart from Seating Chart Generator, and (when saved) the hall pass procedure, behavior plan, and exit ticket bank from their own tools. The date above defaults to whatever you last selected in Sub Plan Builder; edit any source elsewhere, then click &ldquo;Refresh data&rdquo; here (or just reload) to pull in the latest.</footer>
 
@@ -903,10 +921,47 @@
   function renderExitTicketCard() { byId('exitTicketBody').innerHTML = exitTicketCardHtml(); }
   function renderFeedbackCard() { byId('feedbackBody').innerHTML = feedbackFormHtml(); }
 
+  /* ==================== Key contacts and today's duties (Staff Directory, Duty Roster) ====================
+     Both are Packet Builder providers (Tools/packet-builder/providers.js): evaluated with PS.evaluate, built with
+     PS.build and drawn with PS.toHtml, which escapes every string. Neither one's data goes in the share link (the link carries only the two include flags), which is the
+     recipe; the duties follow the date the bundle is for, so a multi-day bundle prints one table per day. */
+  function ctxAt(date) { return { read: packetCtx.read, todayISO: date, SchoolDay: packetCtx.SchoolDay }; }
+  function evalPacket(id) {
+    var ev = PS.evaluate(ctxAt(selectedDate())).filter(function (e) { return e.id === id; })[0];
+    return ev ? { available: ev.available, status: ev.status } : { available: false, status: 'Could not be read.' };
+  }
+  /* One entry per printed page the provider built (a long list is cut into pages by the provider), each with its
+     section wrapper and title taken off, because 045's own page frame supplies the title. */
+  function packetBodies(id, date) {
+    var built = PS.build([id], ctxAt(date || selectedDate()));
+    if (!built.sections.length) return [];
+    var sec = built.sections[0];
+    return sec.pages.map(function (pg) {
+      return PS.toHtml([{ id: sec.id, pages: [pg] }]).replace(/^<section[^>]*>(<h2 class="pb-title">.*?<\/h2>)?/, '').replace(/<\/section>$/, '');
+    });
+  }
+  function packetBodyHtml(id, date) { return packetBodies(id, date).join(''); }
+  /* The printed pages of one packet section: 045's page frame round each, "(2 of 3)" after the title past the first. */
+  function packetPagesHtml(id, title, dateLabel, date) {
+    var bodies = packetBodies(id, date);
+    return bodies.map(function (b, i) { return simplePageHtml(bodies.length > 1 ? title + ' (' + (i + 1) + ' of ' + bodies.length + ')' : title, dateLabel, b); });
+  }
+  function packetCardHtml(id) {
+    var body = packetBodyHtml(id);
+    if (body) return body;
+    var ev = PS.evaluate(ctxAt(selectedDate())).filter(function (e) { return e.id === id; })[0];
+    return '<p class="empty-hint">' + escapeHtml(ev ? ev.status + ' ' + ev.setupHint : 'Nothing saved yet.') + '</p>';
+  }
+  /* The cards take PacketSections' own escaped markup as parsed nodes (DOMParser runs no script), so this page
+     gains no markup sink: check:inline-sinks holds 045 where it was. */
+  function setParsed(el, html) { el.replaceChildren.apply(el, new DOMParser().parseFromString(html, 'text/html').body.childNodes); }
+  function renderContactsCard() { setParsed(byId('contactsBody'), packetCardHtml('key-contacts')); }
+  function renderDutiesCard() { setParsed(byId('dutiesBody'), packetCardHtml('duties-today')); }
+
   /* ==================== Sections checklist ==================== */
   // 'feedback' is deliberately last: it is the page the substitute fills in
   // and leaves on the desk, so it belongs at the back of the packet.
-  var SECTION_ORDER = ['emergency', 'standing', 'today', 'lesson', 'seating', 'hallpass', 'behavior', 'exitticket', 'feedback'];
+  var SECTION_ORDER = ['emergency', 'standing', 'today', 'lesson', 'seating', 'hallpass', 'behavior', 'exitticket', 'contacts', 'duties', 'feedback'];
   var SECTION_TITLES = {
     emergency: 'Emergency info',
     standing: 'Standing details',
@@ -916,11 +971,14 @@
     hallpass: 'Hall pass procedure',
     behavior: 'Behavior plan',
     exitticket: 'Exit ticket / bell ringer',
+    contacts: 'Key contacts',
+    duties: "Today's duties",
     feedback: 'Sub feedback form (they fill it in)'
   };
   var SECTION_EVAL = {
     emergency: evalEmergency, standing: evalStanding, today: evalToday, lesson: evalLesson,
     seating: evalSeating, hallpass: evalHallPass, behavior: evalBehavior, exitticket: evalExitTicket,
+    contacts: function () { return evalPacket('key-contacts'); }, duties: function () { return evalPacket('duties-today'); },
     feedback: evalFeedback
   };
 
@@ -934,7 +992,9 @@
   function saveIncludePrefs() {
     try { localStorage.setItem(INCLUDE_KEY, JSON.stringify(includePrefs)); } catch (e) { /* ignore */ }
   }
-  function isIncluded(key) { return includePrefs[key] !== false; }
+  /* The two WG10 sections are opt-in: a binder printed before they existed does not grow a page. */
+  var OPT_IN = { contacts: true, duties: true };
+  function isIncluded(key) { return OPT_IN[key] ? includePrefs[key] === true : includePrefs[key] !== false; }
 
   var lastEvals = {};
 
@@ -981,6 +1041,8 @@
     renderHallPassCard();
     renderBehaviorCard();
     renderExitTicketCard();
+    renderContactsCard();
+    renderDutiesCard();
     renderFeedbackCard();
     renderChecklist();
   }
@@ -1113,6 +1175,12 @@
     if (lastEvals.exitticket && lastEvals.exitticket.available && isIncluded('exitticket')) {
       pages.push(simplePageHtml('Exit Ticket / Bell Ringer', dateLabel, exitTicketCardHtml()));
     }
+    if (lastEvals.contacts && lastEvals.contacts.available && isIncluded('contacts')) {
+      pages.push.apply(pages, packetPagesHtml('key-contacts', 'Key Contacts', dateLabel));
+    }
+    if (lastEvals.duties && lastEvals.duties.available && isIncluded('duties')) {
+      pages.push.apply(pages, packetPagesHtml('duties-today', "Today's Duties", dateLabel));
+    }
     if (isIncluded('feedback')) {
       pages.push(simplePageHtml('How did today go?', dateLabel + ' — please fill in and leave on the desk', feedbackFormHtml()));
     }
@@ -1160,14 +1228,21 @@
       pages.push(simplePageHtml('Exit Ticket / Bell Ringer', 'Applies to every day of this absence', exitTicketCardHtml()));
     }
 
-    if (isIncluded('today') || isIncluded('lesson')) {
+    if (lastEvals.contacts && lastEvals.contacts.available && isIncluded('contacts')) {
+      pages.push.apply(pages, packetPagesHtml('key-contacts', 'Key Contacts', 'Applies to every day of this absence'));
+    }
+
+    if (isIncluded('today') || isIncluded('lesson') || isIncluded('duties')) {
       var savedDate = bundleDateEl.value;
       dates.forEach(function (d, i) {
         bundleDateEl.value = d;
         var body = '';
         if (isIncluded('today')) body += '<div class="today-note-label">Calendar</div>' + todayCalHtml();
         if (isIncluded('lesson')) body += '<div class="today-note-label" style="margin-top:1rem;">Lesson</div>' + lessonFromPlanHtml();
-        pages.push(simplePageHtml('Day ' + (i + 1) + ' of ' + dates.length + ' — ' + dayLabelShort(d), dayLabelLong(d), body));
+        if (isIncluded('duties') && PS.evaluate(ctxAt(d)).some(function (e) { return e.id === 'duties-today' && e.available; })) {
+          body += '<div class="today-note-label" style="margin-top:1rem;">Duties</div>' + packetBodyHtml('duties-today', d);
+        }
+        if (body) pages.push(simplePageHtml('Day ' + (i + 1) + ' of ' + dates.length + ' — ' + dayLabelShort(d), dayLabelLong(d), body));
       });
       bundleDateEl.value = savedDate;
     }

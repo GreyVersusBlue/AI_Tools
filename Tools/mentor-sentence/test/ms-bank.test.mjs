@@ -2,7 +2,9 @@
 //
 //   node Tools/mentor-sentence/test/ms-bank.test.mjs   (npm run test:mentor-bank)
 //
-// Pins: 80 rows, 8 per craft, grades 3/3/2 (6/7/8); ids unique; every row's fields have the
+// Pins: 100 rows, 10 per craft: grades 3/3/2 (6/7/8) and one each for the bands of
+// _shared/grade-bands.js, 9 (grades 9–10) and 11 (grades 11–12) (WE09, AI-382); the first 80 rows are
+// byte for byte what shipped before (append only, ids m80-m99 after them); ids unique; every row's fields have the
 // spec's shape; every label part is an exact piece of its sentence, in order and never
 // overlapping (MsBank.pieces), so the Label step can always draw it; pieces() gives the sentence
 // back exactly; 10 to 25 words a row (a short-after-long row holds two sentences, up to 30);
@@ -12,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,16 +27,22 @@ const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 eq(B.CRAFTS.length, 10, 'ten crafts');
-eq(B.ROWS.length, 80, '80 rows');
+eq(B.ROWS.length, 100, '100 rows');
 const ids = B.ROWS.map(r => r.id);
-eq(new Set(ids).size, 80, 'ids are unique');
+eq(new Set(ids).size, 100, 'ids are unique');
 ok(ids.every(id => /^m\d+$/.test(id)), 'ids are m + a number');
-eq(new Set(B.ROWS.map(r => r.sentence.toLowerCase())).size, 80, 'no sentence is repeated');
+eq(new Set(B.ROWS.map(r => r.sentence.toLowerCase())).size, 100, 'no sentence is repeated');
+eq(crypto.createHash('sha256').update(JSON.stringify(B.ROWS.slice(0, 80))).digest('hex'),
+  'fd599241c83d55647bbcbe9fdd9bb68df4c16eea25fd0296c017648bbb014690', 'the first 80 rows are unchanged, byte for byte (append only)');
+eq(B.ROWS.slice(80).map(r => r.id), Array.from({ length: 20 }, (_, i) => 'm' + (80 + i)), 'the appended rows are m80 to m99, in order');
+ok(B.ROWS.every(r => [6, 7, 8, 9, 11].includes(r.grade)), 'every grade is 6, 7 or 8, or the band 9 or 11');
 
 for (const c of B.CRAFTS) {
   const rs = B.ROWS.filter(r => r.craft === c.key);
-  eq([6, 7, 8].map(g => rs.filter(r => r.grade === g).length), [3, 3, 2], `${c.name}: 8 rows, grades 3/3/2`);
+  eq([6, 7, 8, 9, 11].map(g => rs.filter(r => r.grade === g).length), [3, 3, 2, 1, 1], `${c.name}: 10 rows, grades 3/3/2, then one for grades 9–10 and one for grades 11–12`);
 }
+for (const g of [9, 11]) eq(B.ROWS.filter(r => r.grade === g).length, 10, `band ${g}: ten rows, one per craft`);
+ok(B.ROWS.slice(80).every(r => r.grade === 9 || r.grade === 11), 'every appended row is in a high-school band');
 eq(B.ROWS.filter(r => !B.craft(r.craft)).map(r => r.id), [], 'every row names a known craft');
 
 const bad = [];

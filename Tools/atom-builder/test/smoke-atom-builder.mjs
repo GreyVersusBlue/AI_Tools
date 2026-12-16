@@ -517,6 +517,47 @@ try {
   }
   await page.setViewportSize({ width: 1920, height: 1080 });
 
+  /* ── share (WS23): the atom rides in ?sim=, round-trips, clamps, refuses junk, and stays shut under a question ── */
+  const enc = payload => page.evaluate(p => StateLink.encodeState(p), payload);
+  const sh = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  const shared = () => sh.evaluate(() => { const a = window.ab.atom; return { p: a.p, n: a.n, e: a.e, shells: a.shells, highlight: a.highlight, fam: document.getElementById('famSel').value }; });
+  for (const [p, n, e, shells, hl] of [[11, 12, 10, true, 'current'], [26, 30, 24, false, 'noble'], [0, 0, 0, true, ''], [36, 50, 39, true, 'halogen']]) {
+    await set(p, n, e);
+    await page.evaluate(([sh2, h]) => { window.panel.set('shells', sh2); const f = document.getElementById('famSel'); f.value = h; f.dispatchEvent(new Event('change', { bubbles: true })); }, [shells, hl]);
+    const sent = await page.evaluate(() => window.simState.payload());
+    eq(sent, { schema: 1, values: { p, n, e, shells, highlight: hl } }, `${p}/${n}/${e}: the link carries the counts, the shells switch and the family`);
+    await sh.goto(URL_PAGE + '?sim=' + await enc(sent));
+    await settle(sh, 300);
+    eq(await shared(), { p, n, e, shells, highlight: hl, fam: hl }, `${p}/${n}/${e}: a fresh page opens the same atom (link round trip)`);
+    eq(await sh.evaluate(() => [document.getElementById('shareNote').hidden, location.search]), [true, ''], `${p}/${n}/${e}: no complaint, parameter consumed`);
+  }
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { p: 999, n: -4, e: 500, highlight: 'plasma' } }));
+  await settle(sh, 300);
+  eq(await shared(), { p: 36, n: 0, e: 39, shells: true, highlight: '', fam: '' }, 'out-of-range counts are clamped (electrons to the protons\' range) and an unknown family falls back');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { n: 4 } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => [window.ab.atom.p, document.getElementById('shareNote').hidden]), [6, false], 'a link with no protons is refused and the page says so');
+  await sh.goto(URL_PAGE + '?sim=' + await enc({ schema: 7, values: { p: 8 } }));
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => window.ab.atom.p), 6, 'another schema is refused');
+  await sh.goto(URL_PAGE + '?sim=junk');
+  await settle(sh, 300);
+  eq(await sh.evaluate(() => window.ab.atom.p), 6, 'a junk parameter changes nothing');
+  eq(await sh.evaluate(() => Object.keys(localStorage)), [], 'sharing stores nothing');
+  eq(sh.__errs, [], 'no page or console errors on the shared pages');
+  await sh.close();
+  await set(6, 6, 6);
+  await page.evaluate(() => { window.gate.show('proton'); });
+  await page.click('#share');
+  eq(await page.evaluate(() => [!!document.querySelector('.share-sheet[role="dialog"]'), document.getElementById('shareNote').hidden]), [false, false],
+    'while a question is up Share opens nothing and the page says why');
+  await page.evaluate(() => { window.gate.reveal(); });
+  await page.click('#share');
+  ok(await page.evaluate(() => !!document.querySelector('.share-sheet[role="dialog"]')), 'after the reveal Share opens the sheet');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.gate.close(); });
+  await set(6, 6, 6);
+
   /* ── axe both themes; nothing stored; nothing offsite ── */
   await set(11, 12, 10);
   const scanLight = await a11yScan(page);

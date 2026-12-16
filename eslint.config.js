@@ -52,6 +52,7 @@ const SITE_GLOBALS = {
   Remote: 'readonly', // _shared/remote.js (G05): the phone remote on top of remote-channel.js
   StudentDetails: 'readonly',
   StudentFlags: 'readonly',
+  TodayPlan: 'readonly',
   SampleData: 'readonly',
   UndoStack: 'readonly',
   SchoolDay: 'readonly',
@@ -76,6 +77,7 @@ const SITE_GLOBALS = {
   RestoreKit: 'readonly',
   BrCrypto: 'readonly',
   SimKit: 'readonly',
+  GradeBands: 'readonly', // _shared/grade-bands.js (WE09): the Grade menu choices, 6–8 default, bands 9 and 11
   // _shared/vendor/
   jspdf: 'readonly',
   XLSX: 'readonly',

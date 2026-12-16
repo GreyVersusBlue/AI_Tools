@@ -72,32 +72,58 @@ const HISTORY = [{ date: '2026-10-29', lessonTitle: 'Fall of Rome', overviewText
 
 const SLIP = { v: 2, currentId: 'b', sets: [{ id: 'a', name: 'General', prompts: [{ id: '1', text: 'What worked?' }] }, { id: 'b', name: 'Lab day', prompts: [{ id: '2', text: 'Did the lab run?' }, { id: '3', text: '  ' }, { id: '4', text: 'Who stayed late?' }] }] };
 
+// WG10 fixtures: 2026-10-29 is a Thursday, its Monday 2026-10-26, 2026-10-31 a Saturday.
+const DIRECTORY = [{ id: '1', name: 'Zed Wu', room: '101', ext: '201', subject: 'Math', email: 'zed@school.example' }, { id: '2', name: 'amy Ng', room: '102', ext: '202', subject: 'Art' }, { id: '3', name: '  ', room: '9' }, 'x'];
+const TACG = {
+  roster: ['Ann Lee', 'Bo Ray', 'Cy Day', 'Di Fox'], types: [{ id: 't1', name: 'Extended time' }, { id: 't2', name: 'Read aloud' }],
+  assignments: { 'Ann Lee|t1': true, 'Ann Lee|t2': true, 'Bo Ray|t1': true, 'Cy Day|t2': true }, notes: { 'Ann Lee': 'SECRET NOTE' },
+  rooms: [{ id: 'r1', name: 'Room 12', capacity: 5, proctor: 'Ms. Lee', provides: ['t1', 't2'] }, { id: 'r2', name: 'Library', proctor: '  ' }, { id: 'r3', name: 'Gym', proctor: 'Mr. Oh' }],
+  roomOf: { 'Ann Lee': 'r1', 'Bo Ray': 'r1', 'Cy Day': 'r3', 'Di Fox': 'r1' }
+};
+const JOBS = { v: 1, data: { current: 'P1', classes: {
+  P1: { students: [{ id: 's1', name: 'Ann' }, { id: 's2', name: 'Bo' }], jobs: [{ id: 'j1', title: 'Line leader' }, { id: 'j2', title: 'Door' }],
+    weeks: [{ monday: '2026-10-26', assign: { j1: ['s1'], j2: ['s2', 's1', 's9'] } }, { monday: '2026-10-19', assign: { j1: ['s2'] } }] },
+  Daily: { cadence: 'day', students: [{ id: 'a', name: 'Cy' }], jobs: [{ id: 'k', title: 'Pass papers' }], weeks: [{ monday: '2026-10-29', assign: { k: ['a'] } }] },
+  Old: { students: [], jobs: [{ id: 'x', title: 'Old job' }], weeks: [{ monday: '2026-10-19', assign: {} }] }
+} } };
+const DUTIES = { staff: ['Amy', 'Ben', 'Cal'], duties: [{ id: 'd1', name: 'Hallway' }, { id: 'd2', name: 'Cafeteria' }, { id: 'd3', name: 'Bus loop' }],
+  assignments: { 'd1|Thursday': 'Amy', 'd2|Thursday': 'Ben', 'd3|Thursday': 'Cal', 'd1|Monday': 'Zed' }, weeks: 3, weekOverrides: { '3': { 'd2|Thursday': 'Dee' } } };
+const TRIPS = {
+  'gvb-field-trip:list': ['Zoo', 'Museum', 'Old'],
+  'gvb-field-trip:data:Zoo': { destination: 'City Zoo', tripStartDate: '2026-10-28', tripEndDate: '2026-10-30', collected: { 'Cy Day': { returned: true, payment: 'paid' }, 'Ann Lee': { returned: true, payment: 'unpaid' }, 'Bo Ray': { returned: false, payment: 'paid' } } },
+  'gvb-field-trip:data:Museum': { destination: 'Art Museum', tripStartDate: '2026-10-29', tripEndDate: '', collected: { 'Di Fox': { returned: true } } },
+  'gvb-field-trip:data:Old': { destination: 'Old Fort', tripStartDate: '2026-09-01', tripEndDate: '2026-09-02', collected: { 'Eve Fox': { returned: true } } },
+  'gvb-field-trip:data:Orphan': { destination: 'Orphan Hill', tripStartDate: '2026-10-29', collected: { 'Eve Fox': { returned: true } } }
+};
+
 const plain = v => JSON.parse(JSON.stringify(v));
-const ctxOf = (W, data) => ({ read: k => (k in data ? plain(data[k]) : undefined), todayISO: '2026-10-29', SchoolDay: W.SchoolDay, SeatingRead: W.SeatingRead, LessonWeek: W.LessonWeek });
+const ctxOf = (W, data) => ({ read: k => (k in data ? plain(data[k]) : undefined), readPrefix: p => Object.fromEntries(Object.keys(data).filter(k => k.startsWith(p) && k.length > p.length).map(k => [k.slice(p.length), plain(data[k])])), todayISO: '2026-10-29', SchoolDay: W.SchoolDay, SeatingRead: W.SeatingRead, LessonWeek: W.LessonWeek });
 
 function checks(W, REG) {
   const PS = W.PacketSections;
   const out = [];
   const t = (name, fn) => { let ok = false, msg = ''; try { ok = fn() === true; } catch (e) { msg = e.message; } out.push({ name, ok, msg }); };
-  const html = (id, data) => { const b = PS.build([id], ctxOf(W, data)); return PS.toHtml(b.sections); };
+  const html = (id, data, today) => { const b = PS.build([id], { ...ctxOf(W, data), ...(today ? { todayISO: today } : {}) }); return PS.toHtml(b.sections); };
   const ev = (id, data) => PS.evaluate(ctxOf(W, data)).find(e => e.id === id);
 
-  t('the thirteen sections are registered, in this order', () => PS.ids().join() === 'sub-plan,emergency-info,hall-pass-log,school-calendar,class-rosters,seating,behavior-plan,exit-ticket,sub-plan-days,do-now,sub-feedback,daily-agenda,week-plan');
+  t('the nineteen sections are registered, in this order', () => PS.ids().join() === 'sub-plan,emergency-info,hall-pass-log,school-calendar,class-rosters,seating,behavior-plan,exit-ticket,sub-plan-days,do-now,sub-feedback,daily-agenda,week-plan,key-contacts,proctor-lists,class-jobs-week,duties-today,trip-today,attendance-blank');
   t('nothing saved: every section is unavailable', () => PS.evaluate(ctxOf(W, {})).every(e => !e.available && e.status.length > 0));
   t('a broken value reads as nothing saved', () => PS.evaluate(ctxOf(W, {
     'subPlanBuilder.standingDetails.v1': 'x', 'hall-pass-log-sections': [], 'scv_calendar_v1': { meta: 1 }, 'np_rosters': 7, 'crh_students_v1': 'x',
-    'behavior-points-tracker-sections': 'x', 'gvb-exit-ticket:customPrompts': 7, 'subPlanBuilder.lastAbsence.v1': 'x', 'subPlanBuilder.history.v1': 'x', 'seating-chart-v1': 'x', snfs_slip_v1: 'x', 'daily-agenda': 'x', 'lesson-week-grid': 'x'
+    'behavior-points-tracker-sections': 'x', 'gvb-exit-ticket:customPrompts': 7, 'subPlanBuilder.lastAbsence.v1': 'x', 'subPlanBuilder.history.v1': 'x', 'seating-chart-v1': 'x', snfs_slip_v1: 'x', 'daily-agenda': 'x', 'lesson-week-grid': 'x',
+    sdb_directory_v1: 'x', tacg_cards_v1: 7, cjc_v1: 'x', drb_roster_v1: 'x', 'gvb-field-trip:list': 'x', 'gvb-field-trip:data:Zoo': 'x'
   })).every(e => !e.available));
 
   // the registry contract
   const reads = new Set(REG.bySlug('packet-builder').reads);
-  const keys = new Set(PS.storageKeys());
-  t("the providers' keys are exactly packet-builder's `reads` in the tool registry", () => [...keys].sort().join() === [...reads].sort().join());
+  const keys = new Set([...PS.storageKeys(), ...PS.storagePrefixes()]);
+  t("the providers' keys and key prefixes are exactly packet-builder's `reads` in the tool registry", () => [...keys].sort().join() === [...reads].sort().join());
   t("each provider's keys are declared by its source tool's row", () => PS.list().every(p => {
     const row = REG.bySlug(p.sourceSlug);
     if (!row) return false;
     const have = new Set([].concat((row.keys || []).map(k => k.k), row.writes || [], row.reads || []));
-    return p.storageKeys.every(k => have.has(k));
+    const pre = new Set((row.prefixes || []).map(x => x.p));
+    return p.storageKeys.every(k => have.has(k)) && p.storagePrefixes.every(x => pre.has(x));
   }));
   t("each provider's source tool is a page that exists", () => PS.list().every(p => {
     const row = REG.bySlug(p.sourceSlug);
@@ -154,10 +180,10 @@ function checks(W, REG) {
     const h = PS.toHtml(b.sections);
     return pages.length === 2 && h.includes('Annie') && !h.includes('Ann Lee') && h.includes('Bo Ray') && h.includes('Cy Day') && !h.includes('Bad');
   });
-  t('rosters: a class of 90 runs over three pages and numbers straight through', () => {
+  t('rosters: a class of 90 runs over four pages and numbers straight through', () => {
     const big = { C: Array.from({ length: 90 }, (_, i) => 'S' + i) };
     const pages = PS.build(['class-rosters'], ctxOf(W, { np_rosters: big })).sections[0].pages;
-    return pages.length === 3 && pages[2].blocks[0].rows[0][0] === '81' && pages[0].title === 'C (1)';
+    return pages.length === 4 && pages[3].blocks[0].rows[0][0] === '79' && pages[0].title === 'C (1)' && pages[0].blocks[0].rows.length === 26;
   });
   t('rosters: works without the preferred-name sidecar', () => html('class-rosters', { np_rosters: ROSTERS }).includes('Ann Lee'));
   t('rosters: all-empty rosters are unavailable', () => !ev('class-rosters', { np_rosters: { A: [], B: ['  '] } }).available);
@@ -290,6 +316,129 @@ function checks(W, REG) {
   t('week plan: status counts the classes', () => ev('week-plan', { 'lesson-week-grid': WK }).status === 'Written for 2 classes today.' && ev('week-plan', { 'lesson-week-grid': { rows: [{ id: 'r1', name: 'A' }], weeks: { '2026-10-26': { cells: { r1: { 4: { topic: 'x' } } } } } } }).status === 'Written for 1 class today.');
   t('week plan: reads, never writes (no storage call in the provider)', () => !/(setItem|removeItem|Store\.set)/.test(PROVIDERS));
 
+  // WG10: key contacts
+  t('contacts: a table of name, room, ext and subject, sorted by name, no email, a nameless row left out', () => {
+    const d = { sdb_directory_v1: DIRECTORY };
+    const h = html('key-contacts', d);
+    return ev('key-contacts', d).available && h.includes('<th>Name</th><th>Room</th><th>Ext</th><th>Subject</th>') && h.indexOf('amy Ng') > 0 && h.indexOf('amy Ng') < h.indexOf('Zed Wu') &&
+      h.includes('<td>201</td>') && !h.includes('zed@school') && !h.includes('<td>9</td>') && ev('key-contacts', d).status === 'Saved (2 people).';
+  });
+  t('contacts: nothing saved, an empty list or only nameless rows is unavailable', () => [undefined, [], [{ room: '1' }], 'x', {}].every(v => !ev('key-contacts', v === undefined ? {} : { sdb_directory_v1: v }).available));
+  t('contacts: a name with markup is text', () => !/<img/i.test(html('key-contacts', { sdb_directory_v1: [{ name: '<img src=x onerror=1>', room: '1' }] })));
+
+  // WG10: proctor lists
+  t('proctor lists: one page per room that has a proctor, each with its students and their accommodations', () => {
+    const d = { tacg_cards_v1: TACG };
+    const b = PS.build(['proctor-lists'], ctxOf(W, d)).sections[0];
+    const h = html('proctor-lists', d);
+    return ev('proctor-lists', d).available && b.pages.length === 2 && h.includes('Room 12 — proctor: Ms. Lee') && h.includes('Gym — proctor: Mr. Oh') && !h.includes('Library') &&
+      h.includes('<td>Ann Lee</td><td>Extended time, Read aloud</td><td></td>') && h.includes('<td>Bo Ray</td><td>Extended time</td>') && h.includes('<td>Cy Day</td><td>Read aloud</td>') &&
+      h.indexOf('Cy Day') > h.indexOf('Gym') && !h.includes('Di Fox') && h.includes('2 students placed') && ev('proctor-lists', d).status === 'Saved (2 rooms with a proctor).';
+  });
+  t('proctor lists: a room of 120 students lists all 120, in order, and says 120 placed (AI-378: it used to stop at 60)', () => {
+    const roster = Array.from({ length: 120 }, (_, i) => 'Pupil ' + String(i + 1).padStart(3, '0'));
+    const d = { tacg_cards_v1: { roster, types: [{ id: 't1', name: 'Extended time' }], assignments: Object.fromEntries(roster.map(n => [n + '|t1', true])),
+      rooms: [{ id: 'r1', name: 'Cafeteria', capacity: 60, proctor: 'Ms. Lee' }], roomOf: Object.fromEntries(roster.map(n => [n, 'r1'])) } };
+    const h = html('proctor-lists', d);
+    const got = [...h.matchAll(/<td>(Pupil \d{3})<\/td>/g)].map(m => m[1]);
+    return got.length === 120 && got.join() === roster.join() && h.includes('120 students placed in this room.') && PS.build(['proctor-lists'], ctxOf(W, d)).sections[0].pages.length > 1;
+  });
+  t('proctor lists: a note on a student is never printed', () => !html('proctor-lists', { tacg_cards_v1: TACG }).includes('SECRET NOTE'));
+  t('proctor lists: a state with no rooms, or rooms and no proctor, is unavailable (and says which)', () =>
+    !ev('proctor-lists', { tacg_cards_v1: { roster: ['A'], types: [], assignments: {} } }).available && !ev('proctor-lists', { tacg_cards_v1: { ...TACG, rooms: [] } }).available &&
+    /proctor/.test(ev('proctor-lists', { tacg_cards_v1: { ...TACG, rooms: [{ id: 'r1', name: 'A' }] } }).status) && !ev('proctor-lists', { tacg_cards_v1: { ...TACG, rooms: [{ id: 'r1', name: 'A' }] } }).available);
+  t('proctor lists: a proctored room nobody is placed in still prints, and says so', () => {
+    const h = html('proctor-lists', { tacg_cards_v1: { ...TACG, roomOf: {} } });
+    return (h.match(/data-section="proctor-lists"/g) || []).length === 2 && h.includes('No student is placed in this room yet.');
+  });
+
+  // WG10: this week's class jobs
+  t('class jobs: the week whose Monday is this Monday, the students by name inside the class, an unknown id left out', () => {
+    const d = { cjc_v1: JOBS };
+    const h = html('class-jobs-week', d);
+    return ev('class-jobs-week', d).available && h.includes('<h3 class="pb-h">P1</h3>') && h.includes('<td>Line leader</td><td>Ann</td>') && h.includes('<td>Door</td><td>Bo, Ann</td>') && !h.includes('s9') && !h.includes('Old job');
+  });
+  t('class jobs: a daily class is the draw for today, not for the week', () => {
+    const h = html('class-jobs-week', { cjc_v1: JOBS });
+    return h.includes('Daily (today)') && h.includes('<td>Pass papers</td><td>Cy</td>') && !html('class-jobs-week', { cjc_v1: JOBS }, '2026-10-30').includes('Pass papers');
+  });
+  t('class jobs: Friday and Sunday belong to that Monday, the next Monday does not (the Sunday before reads the week before)', () => {
+    const f = (iso) => PS.load('class-jobs-week', { ...ctxOf(W, { cjc_v1: JOBS }), todayISO: iso }).map(c => c.name).join();
+    return f('2026-10-30') === 'P1' && f('2026-11-01') === 'P1' && f('2026-11-02') === '' && f('2026-10-25') === 'P1,Old';
+  });
+  t('class jobs: a bare document (no envelope) is read too; nothing drawn this week is unavailable', () =>
+    ev('class-jobs-week', { cjc_v1: JOBS.data }).available && !ev('class-jobs-week', { cjc_v1: { v: 1, data: { classes: { Old: JOBS.data.classes.Old } } } }).available && !ev('class-jobs-week', { cjc_v1: { v: 1, data: { classes: {} } } }).available);
+
+  // WG10: today's duties
+  t("duties: Thursday's column for each of the weeks, rotated one duty down a week with the week's hand edit on top", () => {
+    const d = { drb_roster_v1: DUTIES };
+    const h = html('duties-today', d);
+    return ev('duties-today', d).available && h.includes('<th>Duty</th><th>Week 1</th><th>Week 2</th><th>Week 3</th>') &&
+      h.includes('<td>Hallway</td><td>Amy</td><td>Cal</td><td>Ben</td>') && h.includes('<td>Cafeteria</td><td>Ben</td><td>Amy</td><td>Dee</td>') && h.includes('<td>Bus loop</td><td>Cal</td><td>Ben</td><td>Amy</td>') &&
+      !h.includes('Zed') && h.includes('<h3 class="pb-h">Thursday</h3>') && h.includes('numbers weeks, not dates');
+  });
+  t('duties: another weekday reads that day; a hand edit to nothing empties the cell', () => {
+    const mon = PS.load('duties-today', { ...ctxOf(W, { drb_roster_v1: DUTIES }), todayISO: '2026-10-26' });
+    const cleared = PS.load('duties-today', ctxOf(W, { drb_roster_v1: { ...DUTIES, weekOverrides: { '2': { 'd2|Thursday': '' } } } }));
+    return mon.day === 'Monday' && mon.rows[0].join() === 'Hallway,Zed,,' && mon.rows[1].join() === 'Cafeteria,,Zed,' && mon.rows[2].join() === 'Bus loop,,,Zed' && cleared.rows[1].join() === 'Cafeteria,Ben,,Cal';
+  });
+  t('duties: a weekend is unavailable and says so; so is a day nobody is on duty', () => {
+    const wk = ev('duties-today', { drb_roster_v1: DUTIES });
+    const sat = PS.evaluate({ ...ctxOf(W, { drb_roster_v1: DUTIES }), todayISO: '2026-10-31' }).find(e => e.id === 'duties-today');
+    const tue = PS.evaluate({ ...ctxOf(W, { drb_roster_v1: DUTIES }), todayISO: '2026-10-27' }).find(e => e.id === 'duties-today');
+    return wk.available && !sat.available && sat.status.includes('Saturday') && !tue.available && PS.build(['duties-today'], { ...ctxOf(W, { drb_roster_v1: DUTIES }), todayISO: '2026-11-01' }).sections.length === 0;
+  });
+  t('duties: no key, no duties or a broken grid is unavailable; the week count defaults to 4 and stops at 6', () => {
+    const w = n => PS.load('duties-today', ctxOf(W, { drb_roster_v1: { ...DUTIES, weeks: n } })).weeks;
+    return [undefined, 'x', { duties: [] }, { duties: 'x' }].every(v => !ev('duties-today', v === undefined ? {} : { drb_roster_v1: v }).available) && w(undefined) === 4 && w(9) === 4 && w(6) === 6 && w(1) === 1;
+  });
+
+  // WG10: who is on a trip today
+  t('trip: only the trips whose dates include today, the students with a returned slip, sorted, no payment', () => {
+    const d = TRIPS;
+    const h = html('trip-today', d);
+    return ev('trip-today', d).available && ev('trip-today', d).status === '2 trips today.' && h.includes('<h3 class="pb-h">City Zoo</h3>') && h.indexOf('Ann Lee') < h.indexOf('Cy Day') && !h.includes('Bo Ray') &&
+      h.includes('Art Museum') && h.includes('Di Fox') && !h.includes('Old Fort') && !h.includes('Orphan') && !/paid/.test(h) && h.includes('2 students with a returned slip');
+  });
+  t('trip: a blank end date is a one-day trip; the last day counts, the day after does not', () => {
+    const at = iso => PS.load('trip-today', { ...ctxOf(W, TRIPS), todayISO: iso });
+    return at('2026-10-30').map(x => x.name).join() === 'Zoo' && at('2026-10-28').map(x => x.name).join() === 'Zoo' && at('2026-10-31') === null && at('2026-10-27') === null;
+  });
+  t('trip: no trip today, a broken value, or a page that gave no readPrefix is unavailable', () => {
+    const c = ctxOf(W, TRIPS); delete c.readPrefix;
+    return !PS.evaluate(c).find(e => e.id === 'trip-today').available && !ev('trip-today', {}).available && !ev('trip-today', { 'gvb-field-trip:list': ['Zoo'], 'gvb-field-trip:data:Zoo': 'x' }).available &&
+      !PS.evaluate({ ...ctxOf(W, TRIPS), todayISO: '2026-12-25' }).find(e => e.id === 'trip-today').available;
+  });
+  t('trip: a trip with no returned slip says so; the destination heads each one', () => {
+    const h = html('trip-today', { 'gvb-field-trip:list': ['Zoo'], 'gvb-field-trip:data:Zoo': { destination: 'City Zoo', tripStartDate: '2026-10-29', collected: { 'Bo Ray': { returned: false } } } });
+    return h.includes('City Zoo') && h.includes('No returned slips marked yet.');
+  });
+  t("trip: the provider names the prefix, and the registry's 043 row declares it", () => {
+    const p = PS.list().find(x => x.id === 'trip-today');
+    return p.storagePrefixes.join() === 'gvb-field-trip:data:' && p.storageKeys.join() === 'gvb-field-trip:list' && PS.list().filter(x => x.storagePrefixes.length).length === 1;
+  });
+
+  // WG10: the blank attendance sheet
+  t('attendance: a page per class, the preferred name, eight blank columns, no data of 123 read', () => {
+    const d = { np_rosters: ROSTERS, crh_students_v1: RECORDS };
+    const b = PS.build(['attendance-blank'], ctxOf(W, d)).sections[0];
+    const h = html('attendance-blank', d);
+    return ev('attendance-blank', d).available && b.pages.length === 2 && b.pages[0].title === 'Attendance: Period 1' && h.includes('<th>Student</th><th>P</th><th>A</th><th>T</th><th>E</th><th>Hot</th><th>Cold</th><th>Bag</th>') &&
+      h.includes('<td>Annie</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>') && h.includes('<td>Bo Ray</td>') && !h.includes('Ann Lee') &&
+      PS.list().find(x => x.id === 'attendance-blank').storageKeys.sort().join() === 'crh_students_v1,np_rosters';
+  });
+  t('attendance: more than 24 students runs onto a second page; no rosters is unavailable', () => {
+    const big = { np_rosters: { Big: Array.from({ length: 45 }, (_, i) => 'S' + (i + 1)) } };
+    return PS.build(['attendance-blank'], ctxOf(W, big)).sections[0].pages.length === 2 && !ev('attendance-blank', {}).available;
+  });
+
+  // the prefix reader a page builds
+  t('prefix reader: the keys that start with the prefix, minus the prefix; a broken one is left out', () => {
+    const store = { 'a:0': 'oops', 'a:1': '{"x":1}', 'b:1': '2', 'a:': '3' };
+    const fake = { get length() { return Object.keys(store).length; }, key: i => Object.keys(store)[i] ?? null, getItem: k => (k in store ? store[k] : null) };
+    return JSON.stringify(W.PacketSections.prefixReaderFor(fake)('a:')) === '{"1":{"x":1}}' && JSON.stringify(W.PacketSections.prefixReaderFor({ get length() { throw new Error('no'); } })('a:')) === '{}';
+  });
+
   // load(): what 045 prints from
   t('load: each provider with a load returns the saved data, or null for nothing or a broken value', () => {
     const none = ctxOf(W, {}), bad = ctxOf(W, { 'subPlanBuilder.standingDetails.v1': 'x', 'hall-pass-log-sections': [], 'seating-chart-v1': { sections: 4 }, 'behavior-points-tracker-sections': { sets: 3 }, scv_calendar_v1: { meta: 1 } });
@@ -327,8 +476,8 @@ const MUTANTS = [
   ['calendar lists ordinary days too', s => s.replace("if (words !== 'A school day' && words !== (day.letter ? day.letter + ' day' : '')) rows.push", 'rows.push')],
   ['rosters ignore preferred names', s => s.replace("pref[x.trim().toLowerCase()] || x.trim()", 'x.trim()')],
   ['rosters keep blank names', s => s.replace("raw[n].filter(has).map", 'raw[n].map')],
-  ['rosters never split a page', s => s.replace('var PER_PAGE = 40;', 'var PER_PAGE = 4000;')],
-  ['rosters number each page from 1', s => s.replace('String(i + k + 1)', 'String(k + 1)')],
+  ['rosters never split a page', s => s.replace('roster: 26,', 'roster: 26000,')],
+  ['rosters number each page from 1', s => s.replace('String(from + j + 1)', 'String(j + 1)')],
   ['rosters drop a bad entry badly', s => s.replace("filter(function (n) { return Array.isArray(raw[n]); })", 'filter(function () { return true; })')],
   ['seating prints a student note', s => s.replace("deskText(d.student ? d.student.name : '', d.x, d.y)", "deskText(d.student ? d.student.name + ' ' + d.student.note : '', d.x, d.y)")],
   ['seating draws no desk numbers', s => s.replace('(numbered ?', '(false ?')],
@@ -376,6 +525,35 @@ const MUTANTS = [
   ['feedback has no cap', s => s.replace('.slice(0, SLIP_MAX);', ';')],
   ['feedback does not escape a question', s => s.replace("PS.esc(t) + '</div><div class=\"pb-fb-box\">", "t + '</div><div class=\"pb-fb-box\">")],
   ['feedback cannot read the older slip', s => s.replace('var set = d;', 'var set = null;')],
+  ['contacts keep their saved order', s => s.replace('return x < y ? -1 : x > y ? 1 : 0;\n    });\n  }\n\n  PS.register({\n    id: \'key-contacts\'', 'return 0;\n    });\n  }\n\n  PS.register({\n    id: \'key-contacts\'')],
+  ['contacts keep a nameless row', s => s.replace('return isObj(p) && has(p.name); }).map', 'return isObj(p); }).map')],
+  ['contacts print the email', s => s.replace('subject: cleanLine(p.subject, CONTACT_TEXT) };', 'subject: cleanLine(p.subject, CONTACT_TEXT) + " " + p.email };')],
+  ['proctor lists include a room with no proctor', s => s.replace('return rooms.filter(function (r) { return has(r.proctor); }).map', 'return rooms.map')],
+  ['proctor lists print a student note', s => s.replace('students.push({ name: n.trim(), needs: needs });', "students.push({ name: n.trim(), needs: needs.concat(String((s.notes || {})[n] || '')) });")],
+  ['proctor lists stop at sixty students', s => s.replace('if (roomOf[n] !== r.id) return;', 'if (students.length >= 60 || roomOf[n] !== r.id) return;')],
+  ['proctor lists ignore the placement', s => s.replace('roomOf[n] !== r.id', 'false')],
+  ['proctor lists list a student with no accommodation', s => s.replace('if (needs.length) students.push', 'students.push')],
+  ['proctor lists drop the empty-room line', s => s.replace("'No student is placed in this room yet.'", "''")],
+  ['class jobs read last week', s => s.replace('var monday = mondayOf(iso)', 'var monday = isoPlus(mondayOf(iso), -7)')],
+  ['class jobs treat a daily class as weekly', s => s.replace("c.cadence === 'day' ? iso : monday", 'monday')],
+  ['class jobs print an unknown id', s => s.replace("return names[id] || ''; }).filter(Boolean)", 'return names[id] || id; }).filter(Boolean)')],
+  ['class jobs ignore the envelope', s => s.replace('isObj(raw.data) ? raw.data : raw;\n    var iso = ctx.todayISO;\n    if (!isObj(doc) || !isObj(doc.classes)', 'raw;\n    var iso = ctx.todayISO;\n    if (!isObj(doc) || !isObj(doc.classes)')],
+  ['class jobs start the week on Sunday', s => s.replace('var back = (DAY_NAMES.indexOf(dayName(iso)) + 6) % 7;', 'var back = DAY_NAMES.indexOf(dayName(iso));')],
+  ['duties never rotate', s => s.replace('to = duties[(i + 1) % duties.length]', 'to = d')],
+  ['duties ignore the hand edits', s => s.replace('Object.keys(edits).forEach(function (k) { if (has(edits[k])) g[k] = edits[k]; else delete g[k]; });', '')],
+  ['duties never empty a cell', s => s.replace('if (has(edits[k])) g[k] = edits[k]; else delete g[k];', 'if (has(edits[k])) g[k] = edits[k];')],
+  ['duties always read Monday', s => s.replace('var day = dayName(ctx.todayISO);', "var day = 'Monday';")],
+  ['duties drop the week-numbering note', s => s.replace('numbers weeks, not dates', 'numbers days')],
+  ['duties allow any number of weeks', s => s.replace('weeks >= 1 && weeks <= 6 ? weeks : 4', 'weeks >= 1 ? weeks : 4')],
+  ['duties are available on a weekend', s => s.replace("if (isoOk(ctx.todayISO) && DUTY_DAYS.indexOf(dayName(ctx.todayISO)) < 0) return { available: false, status: 'Duties are Monday to Friday; today is ' + dayName(ctx.todayISO) + '.' };", '')],
+  ['trips ignore the dates', s => s.replace('if (t.tripStartDate > ctx.todayISO || ctx.todayISO > end) return;', '')],
+  ['trips list students whose slip is not back', s => s.replace('col[n].returned === true', 'isObj(col[n])')],
+  ['trips print the payment', s => s.replace('.map(function (n) { return n.trim(); })', '.map(function (n) { return n.trim() + " " + col[n].payment; })')],
+  ['trips treat a blank end date as open', s => s.replace('isoOk(t.tripEndDate) ? t.tripEndDate : t.tripStartDate', "isoOk(t.tripEndDate) ? t.tripEndDate : '9999-12-31'")],
+  ['trips read a trip that is not in the list', s => s.replace('names.forEach(function (name) {', 'Object.keys(data).forEach(function (name) {')],
+  ['trips do not name their prefix', s => s.replace("storagePrefixes: [TRIP_PREFIX],", '')],
+  ['attendance drops the Bag column', s => s.replace("'Hot', 'Cold', 'Bag'], rows", "'Hot', 'Cold'], rows")],
+  ['attendance pre-fills a cell', s => s.replace("[row[0], '', '', '', '', '', '', '']", "[row[0], 'x', '', '', '', '', '', '']")],
   ['a provider is registered twice', s => s.replace("id: 'class-rosters',", "id: 'sub-plan',")],
   ['sub plan needs no details at all', s => s.replace("if (!standingBlocks(s).length) return { available: false, status: 'Standing details exist but are empty.' };", '')]
 ];

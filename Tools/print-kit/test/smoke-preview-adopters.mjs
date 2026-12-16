@@ -60,9 +60,12 @@
 //   Tools/118-constitution-cards.html
 //   Tools/063-grammar-mad-libs-generator.html
 //   Tools/013-lab-safety-contract-tracker.html
+//   Tools/005-Seating Chart Generator.html   (AI-368: the name tents, into #tentPrint)
+//   Tools/088-braille-reading-trainer.html   (AI-351: four printables, a Preview button in front of each)
 //   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
 //   Tools/124-missing-work-tracker.html
+//   Tools/090-packet-builder.html   (AI-363: PE sub day and Testing day, long lists cut into pages)
 //   Tools/130-text-structure-toolkit.html
 //   Tools/138-transformations-board.html
 //   Tools/131-sentence-combining.html
@@ -111,6 +114,7 @@
 //
 // Exits 1 on any failure.
 
+/* global addNames -- 005's inline-script function, called inside page.evaluate() */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -363,6 +367,8 @@ const CHZ_SIX = {
 // clock to it), never once at suite start: a run that crosses local midnight must not seed one day and open another (AI-337).
 const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const mondayKey = d => { const m = new Date(d); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return dayKey(m); };
+const PK_NAMES = (n, stem) => Array.from({ length: n }, (_, i) => stem + String(i + 1).padStart(3, '0'));
+const PK_TACG = n => { const roster = PK_NAMES(n, 'Pupil '); const types = [{ id: 't1', name: 'Extended time' }, { id: 't2', name: 'Read aloud' }]; return { roster, types, assignments: Object.fromEntries(roster.flatMap(r => types.map(t => [r + '|' + t.id, true]))), rooms: [{ id: 'r1', name: 'Room 12', capacity: 60, proctor: 'Mr. Proctor' }], roomOf: Object.fromEntries(roster.map(r => [r, 'r1'])) }; };
 // PREVIEW_ADOPTERS_NOW (an ISO time, local when it has no zone) stands in for "now" in `open()`: how a run is made to start
 // at Sunday 23:59:50 whatever the clock says.
 const nowForPage = () => process.env.PREVIEW_ADOPTERS_NOW ? new Date(process.env.PREVIEW_ADOPTERS_NOW) : new Date();
@@ -1510,6 +1516,29 @@ const TOOLS = [
     ],
   },
   {
+    // 090 (AI-363, WG10 fix): the packet; each section's page is one sheet, so a long list is cut into pages by the provider
+    // and the preview's count is the PDF's. The presets are applied through the page's own menu, as a teacher does. The
+    // sub plan's standing details give the Emergency page something to print; no calendar, no duties key and no seating
+    // chart are seeded, so the count does not move with the day of the week the suite runs on.
+    n: '090', file: '090-packet-builder.html', piece: '.pb-page', paper: LETTER, dated: true,
+    wiring: [/PrintKit\.preview\(\{ trigger: byId\('previewBtn'\), onPrint: printPacket \}\)/],
+    store: (s, now) => s.preset ? [
+      ['np_rosters', JSON.stringify({ 'Period 1': PK_NAMES(s.students, 'Student Number '), 'Period 2': PK_NAMES(s.students, 'Pupil ') })],
+      ['sdb_directory_v1', JSON.stringify(PK_NAMES(s.people, 'Person Name ').map((name, i) => ({ id: 'p' + i, name, room: 'Room ' + (100 + i), ext: '4' + String(i).padStart(3, '0'), subject: 'Art' })))],
+      ['tacg_cards_v1', JSON.stringify(PK_TACG(s.proctored))],
+      ['gvb-field-trip:list', JSON.stringify(['Zoo'])],
+      ['gvb-field-trip:data:Zoo', JSON.stringify({ destination: 'City Zoo', tripStartDate: dayKey(now), tripEndDate: dayKey(now), collected: Object.fromEntries(PK_NAMES(s.trippers, 'Trip Kid ').map(n => [n, { returned: true }])) })],
+      ['subPlanBuilder.standingDetails.v1', JSON.stringify({ teacherName: 'Ms. Example', roomNumber: '214', rosterLocation: 'Blue folder', fireRoute: 'Out the east door to the field', lockdownProcedure: 'Lights off, door locked', medicalAlerts: 'None this year', phoneNurse: '555-0100' })],
+    ] : [],
+    after: async (page, s) => { await page.selectOption('#presetSelect', 'b:' + s.preset); await page.click('#applyPresetBtn'); },
+    states: [
+      { name: 'PE sub day, 12 students, 8 people, 10 on the trip', preset: 'PE sub day', students: 12, people: 8, proctored: 0, trippers: 10, pages: 6 },
+      { name: 'PE sub day, two classes of 40, 45 people, 120 on the trip', preset: 'PE sub day', students: 40, people: 45, proctored: 0, trippers: 120, pages: 13 },
+      { name: 'Testing day, 12 students, 6 proctored', preset: 'Testing day', students: 12, people: 8, proctored: 6, trippers: 0, pages: 5 },
+      { name: 'Testing day, two classes of 40, 60 in the room, 45 people', preset: 'Testing day', students: 40, people: 45, proctored: 60, trippers: 0, pages: 10 },
+    ],
+  },
+  {
     // 138 (AI-260): landscape Letter, one page: the board, the steps and rules, the area and perimeter, the table.
     // The polygon is never stored, so `after` presses Example triangle and applies the moves; before that Print,
     // Preview and Snapshot are off.
@@ -1774,6 +1803,65 @@ const TOOLS = [
     store: () => [],
     states: [{ name: 'the scene and its key', pages: [2] }],
   },
+  {
+    // 088 (AI-351, WG22): four printables from the All signs view, each with its own Preview button and its own sheet,
+    // built into #printArea by the button (the wall chart on landscape Letter, the rest portrait). Nothing is stored.
+    n: '088', file: '088-braille-reading-trainer.html',
+    buttons: [
+      { preview: 'wallPreview', print: 'wallPrint', tab: 'button[data-view="signs"]', what: ' the wall chart', label: 'Preview pages', piece: '.bt-wall-cell', paper: ['1056px', '816px'] },
+      { preview: 'chartPreview', print: 'chartPrint', tab: 'button[data-view="signs"]', what: ' the contraction chart', label: 'Preview pages', piece: '.bt-chart tbody tr:not([aria-hidden])', paper: LETTER },
+      { preview: 'cardPreview', print: 'cardPrint', tab: 'button[data-view="signs"]', what: ' the flashcards', label: 'Preview pages', piece: '.bt-card:not(.bt-blank)', paper: LETTER },
+      { preview: 'practicePreview', print: 'practicePrint', tab: 'button[data-view="signs"]', what: ' the practice sheet', label: 'Preview pages', piece: '.bt-prow, .bt-krow', paper: LETTER },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: btn, title: def\.title, onPrint: function \(\) \{ window\.print\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => {
+      await page.click('button[data-view="signs"]');
+      if (!(await page.$eval('#printCard', d => d.open))) await page.click('#printCard summary');
+      if (s.kind) await page.selectOption('#chartKind', s.kind);
+      if (s.set) await page.selectOption('#cardSet', s.set);
+      if (s.level) await page.selectOption('#practiceLevel', s.level);
+      if (s.words) await page.fill('#practiceWords', Array.from({ length: s.words }, (_, i) => ['cat', 'children', 'Mr.Lee', '42', 'the', 'and', 'internationalization'][i % 7] + (i > 6 ? i : '')).join(' '));
+    },
+    off: { off: true, buttons: ['practicePreview'] },
+    states: [
+      { name: 'the alphabet', only: 'wallPreview', pages: 1 },
+      { name: 'every sign', only: 'chartPreview', kind: 'all', pages: 11 },
+      { name: 'the shortforms', only: 'chartPreview', kind: 'shortforms', pages: 3 },
+      { name: 'the groupsigns', only: 'chartPreview', kind: 'groupsigns', pages: 2 },
+      { name: 'the first five letters', only: 'cardPreview', set: 'u1', pages: 2 },
+      { name: 'the thirty-one shortforms of unit 22', only: 'cardPreview', set: 'u22', pages: 8 },
+      { name: 'twenty words, two pages and a key', only: 'practicePreview', words: 20, level: 'uncontracted', pages: 3 },
+      { name: 'twenty words, contracted', only: 'practicePreview', words: 20, level: 'contracted', pages: 3 },
+      { name: 'three words', only: 'practicePreview', words: 3, level: 'uncontracted', pages: 2 },
+    ],
+  },
+  {
+    // 005 (AI-368): landscape Letter; the name tents (AI-362), one or two to a page, built by 005's Print name tents into
+    // #tentPrint (not #printArea). 005 keeps its own @media print block and empties #tentPrint on closing (`clears`).
+    n: '005', file: '005-Seating Chart Generator.html', printBlock: true, clears: true, areaId: 'tentPrint', piece: '.tent-card', paper: [LETTER[1], LETTER[0]],
+    view: { width: 1280, height: 900 },
+    buttons: [{ preview: 'tentPreviewBtn', print: 'tentPrintBtn', what: ' name tents', label: 'Preview pages', rest: true }],
+    tagRe: b => new RegExp(`<button class="btn sm ghost" id="${b.preview}" type="button">([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
+    wiring: [/PrintKit\.preview\(\{ area: el\('tentPrint'\), trigger: el\('tentPreviewBtn'\), title: 'Name tents', onPrint: printTents, onClose: clearTents \}\)/],
+    store: () => [],
+    after: async (page, s) => {
+      const names = ['Avery Stone', 'Blake Rivers', 'Casey Lund', 'Sam Lee', 'Sam Kim', 'Dana Whitfield-Ortega', 'Emerson Cole', 'Frankie Day'].slice(0, s.n);
+      await page.evaluate(() => { document.getElementById('tbPrint').style.display = 'flex'; });
+      await page.fill('#nameInput', names.join('\n'));
+      await page.evaluate(() => addNames());
+      await page.selectOption('#tentPer', String(s.per));
+    },
+    // what Ctrl+P prints at rest: nothing of the tents
+    rest: () => document.getElementById('tentPrint').children.length + '|' + document.body.classList.contains('print-tents'),
+    states: [
+      { name: 'six students, one to a tent page', n: 6, per: 1, pages: 6 },
+      { name: 'six students, two to a page', n: 6, per: 2, pages: 3 },
+      { name: 'seven students, two to a page', n: 7, per: 2, pages: 4 },
+      { name: 'one student', n: 1, per: 1, pages: 1 },
+      { name: 'eight students, two to a page', n: 8, per: 2, pages: 4 },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1786,7 +1874,7 @@ async function open(browser, tool, s, theme, view) {
     pairs.forEach(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); });
     if (dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
   }, [tool.store(s, now), theme === 'dark']);
-  await page.goto(`${BASE}/Tools/${tool.file}`, { waitUntil: 'load' });
+  await page.goto(`${BASE}/Tools/${tool.file.replace(/ /g, '%20')}`, { waitUntil: 'load' });
   await settle(page, 300);
   if (tool.after && !s.off) { await tool.after(page, s); await settle(page, 100); }
   return page;
@@ -1848,7 +1936,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148 and 149 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148 and 149 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -1860,7 +1948,8 @@ for (const tool of TOOLS) {
   const src = fs.readFileSync(path.join(SITE, 'Tools', tool.file), 'utf8');
   const buttons = tool.buttons || ONE;
   for (const b of buttons) {
-    const tag = (src.match(new RegExp(`<button type="button" class="${tool.kit ? 'sim-btn' : '(?:btn-)?secondary'}[^"]*" id="${b.preview}"[^>]*>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`)) || [])[1];
+    const tagRe = tool.tagRe ? tool.tagRe(b) : new RegExp(`<button type="button" class="${tool.kit ? 'sim-btn' : '(?:btn-)?secondary'}[^"]*" id="${b.preview}"[^>]*>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`);
+    const tag = (src.match(tagRe) || [])[1];
     eq(tag, b.label || 'Preview pages', `${T}: a "${b.label || 'Preview pages'}" button, a real <button>, right before its print button`);
   }
   if (tool.wiring) {

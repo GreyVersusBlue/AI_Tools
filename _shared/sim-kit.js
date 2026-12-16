@@ -34,6 +34,8 @@
    Part (c):
 
        SimKit.recorder({ max, minDt })  the last samples of a run, for a plot
+       SimKit.table(source, cols)       a run's numbers as a table (pure), WS01
+       SimKit.mountData(button, opts)   "Data": open them in 038, or copy them
        SimKit.fitCanvas(canvas, w, h)   a canvas drawn in logical units
        SimKit.plot(canvas, opts)        up to three series against time
        SimKit.plotRange(data, keys, window)   the axes those samples need (pure)
@@ -236,6 +238,40 @@
        rec.clear(); rec.size(); rec.max
    A ring: past `max` the oldest sample goes. A time earlier than the last
    one means the run was reset, and the old samples are dropped. Pure.
+
+   ── table, mountData (WS01) ─────────────────────────────────────────────
+       var t = SimKit.table(rec, [            // or an array of rows
+         { key: 't', label: 'Time', units: 's', decimals: 2 },   // the first is the x
+         { key: 'v', label: 'Velocity', units: 'm/s', decimals: 2 }
+       ], { max: 200 });
+       t.header;   // ['Time (s)', 'Velocity (m/s)']
+       t.rows;     // [[0, 0], [0.5, 1.25], ...] numbers to each column's decimals; null = no value
+       t.tsv();    // "Time (s)\tVelocity (m/s)\n0.00\t0.00\n..." the same, as text
+   A row is a recorder sample ({ t, vals }: a key is read from vals, else
+   from the row) or a plain object. A row whose x is not a finite number is
+   dropped; past `max` (200) rows are taken evenly, the first and the last
+   kept, as decimate() does. A heading loses any tab or line break. Pure.
+       var d = SimKit.mountData(button, {
+         tool:  the sim's slug (its Handoffs entry to 038 is looked up by it),
+         title: the chart's title when build() names none,
+         build: () => ({ source, cols, chartType: 'line' | 'scatter', title, yLabel }),
+         gate, loop, announcer, onMessage(text, isError)
+       });
+       d.update(); d.open(); d.close(); d.table(); d.send(); d.copy(); d.destroy()
+   The button opens a small menu under it: "Open in Data Chart Builder"
+   (Handoffs.open() with { tsv, columns, chartType, title, yLabel }; 038
+   opens in a new tab with the table and the chart; only when the page has
+   loaded tool-registry.js and handoffs.js and the tool has an entry; a run
+   whose link would pass the entry's maxLink goes with fewer rows, 150, 100,
+   75 or 50, taken evenly, and the message says how many) and
+   "Copy as table" (navigator.clipboard; when that fails, the table is shown
+   selected in a textarea under the button, for Ctrl+C). Both are said
+   through the announcer and onMessage. The button reads "Run the sim first"
+   and is disabled while the source has fewer than two rows, and is disabled
+   while a prediction is up and not yet revealed (nothing veiled leaves the
+   page); it follows the loop's events and the gate's panel by itself, and
+   d.update() is for a change neither sees. Escape, a press elsewhere or
+   focus leaving put the menu away. Built with textContent; nothing stored.
 
    ── fitCanvas, plot ─────────────────────────────────────────────────────
        var fit = SimKit.fitCanvas(canvas, 900, 600);   // { ctx, w, h, dpr }
@@ -1828,6 +1864,271 @@
     };
   }
 
+  /* ── table: a run's numbers as rows and columns (WS01) ───────────── */
+
+  var TABLE_MAX = 200;
+
+  /* The same even pick as recorder().decimate(n), for a plain array. */
+  function pickEvenly(all, want) {
+    if (!(want >= 2) || all.length <= want) return all.slice();
+    var out = [];
+    for (var i = 0; i < want; i++) out.push(all[Math.round(i * (all.length - 1) / (want - 1))]);
+    return out;
+  }
+  /* A heading or a unit as one cell of a tab-separated table: no tab, no line break. */
+  function cellText(s) { return String(s == null ? '' : s).replace(/[\t\r\n]+/g, ' ').trim(); }
+  /* What one row holds under `key`: a recorder sample keeps its time in .t and the rest in
+     .vals; a plain object holds them by name. */
+  function cellOf(row, key) {
+    if (!row || typeof row !== 'object') return undefined;
+    if (row.vals && typeof row.vals === 'object' && Object.prototype.hasOwnProperty.call(row.vals, key)) return row.vals[key];
+    return row[key];
+  }
+  /* v to d places as a number, never -0; null when it is not a finite number. */
+  function fixedNumber(v, d) {
+    var n = typeof v === 'number' ? v : NaN;
+    if (!isFinite(n)) return null;
+    var r = Number(n.toFixed(d));
+    return r === 0 ? 0 : r;
+  }
+
+  function table(source, cols, opts) {
+    var o = opts || {};
+    var max = o.max >= 2 ? Math.floor(o.max) : TABLE_MAX;
+    var list = (cols || []).filter(function (c) { return c && c.key !== undefined && c.key !== null; }).map(function (c) {
+      var d = Math.floor(Number(c.decimals));
+      return { key: String(c.key), label: cellText(c.label === undefined ? c.key : c.label), units: cellText(c.units),
+        decimals: d >= 0 ? Math.min(d, 10) : 2 };
+    });
+    var all = source && typeof source.data === 'function' ? source.data() : (Array.isArray(source) ? source : []);
+    /* A row with no x is not a point on any chart: it goes before the cap is applied. */
+    var x = list[0];
+    var usable = x ? all.filter(function (r) { return fixedNumber(cellOf(r, x.key), x.decimals) !== null; }) : [];
+    var picked = pickEvenly(usable, max);
+    var header = list.map(function (c) { return c.units ? c.label + ' (' + c.units + ')' : c.label; });
+    var rows = picked.map(function (r) { return list.map(function (c) { return fixedNumber(cellOf(r, c.key), c.decimals); }); });
+    return {
+      header: header,
+      rows: rows,
+      /* The header row, then one line a row; a missing value is an empty cell. */
+      tsv: function () {
+        var lines = [header.join('\t')];
+        rows.forEach(function (r) {
+          lines.push(r.map(function (v, i) { return v === null ? '' : v.toFixed(list[i].decimals); }).join('\t'));
+        });
+        return lines.join('\n');
+      }
+    };
+  }
+
+  /* ── mountData: "Data" -> open in 038, or copy as a table (WS01) ──── */
+
+  var CHART_TOOL = 'data-chart-builder';
+  var DATA_LABEL = 'Data';
+  var DATA_EMPTY = 'Run the sim first';
+  var dataCount = 0;
+
+  function mountData(button, opts) {
+    var o = opts || {};
+    if (!button || !button.parentNode) throw new Error('SimKit.mountData needs a button that is in the page');
+    dataCount += 1;
+    var gate = o.gate || null;
+    var lp = o.loop || null;
+    var cleanup = [];
+    var H = global.Handoffs;
+    var entry = H && typeof H.from === 'function'
+      ? H.from(o.tool).filter(function (h) { return h.to === CHART_TOOL; })[0] || null : null;
+
+    var wrap = make('span', 'sim-data');
+    button.parentNode.insertBefore(wrap, button);
+    wrap.appendChild(button);
+    var menu = make('div', 'sim-data-menu');
+    menu.id = 'simDataMenu' + dataCount;
+    menu.hidden = true;
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-label', 'This run’s numbers');
+    var openBtn = make('button', 'sim-btn sim-data-item', 'Open in Data Chart Builder');
+    openBtn.type = 'button';
+    openBtn.setAttribute('data-sim-part', 'open-chart');
+    var copyBtn = make('button', 'sim-btn sim-data-item', 'Copy as table');
+    copyBtn.type = 'button';
+    copyBtn.setAttribute('data-sim-part', 'copy-table');
+    var fallback = make('div', 'sim-data-fallback');
+    fallback.hidden = true;
+    var fallbackNote = make('p', 'sim-data-note', 'Press Ctrl+C (Cmd+C on a Mac) to copy, then paste into a spreadsheet.');
+    fallbackNote.id = menu.id + 'Note';
+    var area = make('textarea', 'sim-data-text');
+    area.readOnly = true;
+    area.rows = 4;
+    area.setAttribute('aria-label', 'This run’s numbers as a table');
+    area.setAttribute('aria-describedby', fallbackNote.id);
+    area.setAttribute('data-sim-part', 'table-text');
+    fallback.appendChild(fallbackNote);
+    fallback.appendChild(area);
+    if (entry) menu.appendChild(openBtn);
+    menu.appendChild(copyBtn);
+    menu.appendChild(fallback);
+    wrap.appendChild(menu);
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', menu.id);
+    button.setAttribute('data-sim-part', 'data');
+
+    function listen(node, type, fn, capture) {
+      node.addEventListener(type, fn, !!capture);
+      cleanup.push(function () { node.removeEventListener(type, fn, !!capture); });
+    }
+    function note(text, isError) {
+      if (o.announcer && typeof o.announcer.announce === 'function') o.announcer.announce(text, isError ? { assertive: true } : undefined);
+      if (typeof o.onMessage === 'function') o.onMessage(text, !!isError);
+    }
+    function spec() { return (typeof o.build === 'function' && o.build()) || {}; }
+    /* How many rows the run has, without building the table: a recorder's size or an array's length. */
+    function count(s) {
+      var src = s.source;
+      if (src && typeof src.size === 'function') return src.size();
+      return Array.isArray(src) ? src.length : 0;
+    }
+    /* A question is up and not yet answered: what it veils must not leave the page. */
+    function asking() { return !!gate && gate.open !== null && gate.open !== undefined && !gate.revealed; }
+    var shown = null;
+    function update() {
+      var now = asking() ? 'ask' : count(spec()) < 2 ? 'empty' : 'ready';
+      if (now !== 'ready' && !menu.hidden) close(false);
+      if (now === shown) return now;
+      shown = now;
+      button.textContent = now === 'empty' ? DATA_EMPTY : DATA_LABEL;
+      button.disabled = now !== 'ready';
+      if (now === 'ask') button.title = 'Not while a prediction is open: reveal the answer or close the question first.';
+      else button.removeAttribute('title');
+      return now;
+    }
+    /* Under the button, moved left as far as it needs to stay 8 px inside the window (measured, after
+       anything in it changed size), never past the window's left edge. */
+    function place() {
+      menu.style.left = '0px';
+      var vw = doc.documentElement.clientWidth || global.innerWidth || 0;
+      if (!vw) return;
+      var w = wrap.getBoundingClientRect(), r = menu.getBoundingClientRect();
+      var shift = Math.min(0, vw - 8 - r.right);
+      shift = Math.max(shift, 8 - w.left);
+      menu.style.left = Math.round(shift) + 'px';
+    }
+    function close(refocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      fallback.hidden = true;
+      area.value = '';
+      button.setAttribute('aria-expanded', 'false');
+      if (refocus && !button.disabled) button.focus();
+    }
+    function open() {
+      if (update() !== 'ready') return false;
+      fallback.hidden = true;
+      area.value = '';
+      menu.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      place();
+      (entry ? openBtn : copyBtn).focus();
+      return true;
+    }
+    function current(max) {
+      var s = spec();
+      return { spec: s, table: table(s.source, s.cols || [], { max: max }) };
+    }
+    function chartState(c) {
+      return { tsv: c.table.tsv(), columns: c.table.header.length, chartType: c.spec.chartType,
+        title: c.spec.title || o.title, yLabel: c.spec.yLabel };
+    }
+    /* A link is plain base64 (state-link.js), so 200 rows of four columns can run past the entry's
+       maxLink. The run is then sent with fewer rows, taken evenly, until the link fits; Copy keeps 200. */
+    var SEND_CAPS = [TABLE_MAX, 150, 100, 75, 50];
+    function sendChart() {
+      if (!entry || update() !== 'ready') return null;
+      var c = null, state = null;
+      for (var i = 0; i < SEND_CAPS.length; i++) {
+        c = current(SEND_CAPS[i]);
+        state = chartState(c);
+        if (!entry.maxLink || typeof global.Handoffs.url !== 'function') break;
+        var len;
+        try { len = global.Handoffs.url(entry, state).url.length; } catch (e) { break; }
+        if (len <= entry.maxLink) break;
+      }
+      if (c.table.rows.length < 2) { note(DATA_EMPTY + ': there are fewer than two rows to send.', true); return null; }
+      var r = global.Handoffs.open(entry, state);
+      close(true);
+      var all = current().table.rows.length;
+      var went = c.table.rows.length === all ? all + ' rows went with it.' : c.table.rows.length + ' of its ' + all + ' rows, taken evenly, went with it.';
+      note(r.ok ? r.message + ' ' + went : r.message, !r.ok);
+      r.rows = c.table.rows.length;
+      return r;
+    }
+    function copyTable() {
+      if (update() !== 'ready') return Promise.resolve(false);
+      var c = current();
+      var n = c.table.rows.length;
+      if (n < 2) { note(DATA_EMPTY + ': there are fewer than two rows to copy.', true); return Promise.resolve(false); }
+      var text = c.table.tsv();
+      /* No clipboard (an http page, a refused permission): the table is shown selected, for Ctrl+C. */
+      function manual() {
+        fallback.hidden = false;
+        area.value = text;
+        place();
+        area.focus();
+        area.select();
+        note('Could not copy by itself. The table is selected below the button: press Ctrl+C (Cmd+C on a Mac) to copy it.', true);
+        return false;
+      }
+      var clip = global.navigator && global.navigator.clipboard;
+      if (!clip || typeof clip.writeText !== 'function') return Promise.resolve(manual());
+      return clip.writeText(text).then(function () {
+        close(true);
+        note('Copied ' + n + ' rows and a header row. Paste them into a spreadsheet: each column lands in a column of its own.');
+        return true;
+      }, manual);
+    }
+
+    listen(button, 'click', function () { if (menu.hidden) open(); else close(true); });
+    listen(openBtn, 'click', sendChart);
+    listen(copyBtn, 'click', copyTable);
+    function onEscape(e) {
+      if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); close(true); }
+    }
+    listen(wrap, 'keydown', onEscape);
+    /* A press anywhere else, or focus leaving the button and its menu, puts the menu away. */
+    listen(doc, 'pointerdown', function (e) { if (!menu.hidden && !wrap.contains(e.target)) close(false); }, true);
+    listen(wrap, 'focusout', function (e) {
+      if (!menu.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget)) close(false);
+    });
+    /* The label follows the run and the question: on the loop's events, and when the gate's panel changes. */
+    if (lp && typeof lp.on === 'function') {
+      ['tick', 'reset', 'pause', 'play', 'end'].forEach(function (ev) { cleanup.push(lp.on(ev, update)); });
+    }
+    if (gate && gate.el && typeof global.MutationObserver === 'function') {
+      var mo = new global.MutationObserver(function () { update(); });
+      mo.observe(gate.el, { attributes: true, subtree: true, attributeFilter: ['hidden', 'disabled'] });
+      cleanup.push(function () { mo.disconnect(); });
+    }
+    update();
+
+    return {
+      button: button,
+      menu: menu,
+      entry: entry,
+      update: update,
+      open: open,
+      close: function () { close(false); },
+      table: function () { return current().table; },
+      send: sendChart,
+      copy: copyTable,
+      destroy: function () {
+        close(false);
+        cleanup.forEach(function (off) { if (typeof off === 'function') off(); });
+        cleanup = [];
+        if (wrap.parentNode) { wrap.parentNode.insertBefore(button, wrap); wrap.parentNode.removeChild(wrap); }
+      }
+    };
+  }
+
   /* ── fitCanvas ───────────────────────────────────────────────────── */
 
   function fitCanvas(canvas, w, h) {
@@ -2431,6 +2732,8 @@
     mountStage: mountStage,
     fitWidth: fitWidth,
     recorder: recorder,
+    table: table,
+    mountData: mountData,
     fitCanvas: fitCanvas,
     plotRange: plotRange,
     plot: plot,

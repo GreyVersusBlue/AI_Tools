@@ -299,6 +299,41 @@ fieldset.sim-controls,
   font: inherit;
   font-size: 1.1rem;
 }
+/* SimKit.mountData (WS01): the Data button and the menu under it. */
+.sim-data { position: relative; display: inline-flex; }
+.sim-data-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 16px));
+  padding: 0.5rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.sim-data-menu[hidden],
+.sim-data-fallback[hidden] { display: none !important; }
+.sim-data-item { text-align: left; white-space: normal; }
+.sim-data-fallback { display: flex; flex-direction: column; gap: 0.3rem; }
+.sim-data-note { margin: 0; font-size: 1rem; }
+.sim-data-text {
+  width: 100%;
+  box-sizing: border-box;
+  font: 0.95rem ui-monospace, monospace;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
 .sim-speed {
   min-width: 3.2em;
   font-size: 1.1rem;

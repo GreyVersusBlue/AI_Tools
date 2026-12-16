@@ -35,7 +35,16 @@
        LessonWeek.dayCells() (Tools/lesson-plan-week-grid/lpw-core.js, which owns its shape and caps); only the day at ctx.todayISO
        is read. Lesson content, never student data.
      np_rosters  { <roster name>: [student names] }, with crh_students_v1's
-       { version: 1, rosters: { <name>: { students: [{ name, preferred }] } } } for preferred names. */
+       { version: 1, rosters: { <name>: { students: [{ name, preferred }] } } } for preferred names.
+     sdb_directory_v1  075's staff directory, a bare array [{ id, name, room, ext, subject, email? }]; the email is never printed.
+     tacg_cards_v1  077's { roster, types: [{ id, name }], assignments: { 'name|typeId': true }, notes, rooms?: [{ id, name, capacity,
+       proctor, provides }], roomOf?: { name: roomId } }; notes are never read.
+     cjc_v1  097's document through Store ({ v, data: { current, classes: { <name>: { students: [{ id, name }], jobs: [{ id, title }],
+       cadence?, weeks: [{ monday, assign: { jobId: [studentId] } }] } } } }); a daily class keeps the day it drew in `monday`.
+     drb_roster_v1  058's { staff, duties: [{ id, name }], assignments: { 'dutyId|Monday': name }, weeks, weekOverrides }; weeks 2 and up are
+       058's own rotation of week 1 plus the hand edits (see dutiesToday), so a change to that rule in 058 is a change here.
+     gvb-field-trip:list and the prefix gvb-field-trip:data:  043's trip names and, per trip, { destination, tripStartDate, tripEndDate,
+       collected: { <student>: { returned, payment } } }, read through ctx.readPrefix; payment is never read. */
 (function (root) {
   'use strict';
   var PS = root.PacketSections;
@@ -217,7 +226,44 @@
 
   var ROSTERS_KEY = 'np_rosters';
   var RECORDS_KEY = 'crh_students_v1';
-  var PER_PAGE = 40;
+
+  /* ---- how many rows one printed sheet holds (AI-363) ----
+     A page of a section is one sheet of paper, so a long list is cut into pages here, in the data, and 090's page
+     count is the printer's. A budget is in "rows" of one line each, measured on Letter with a 0.6in margin in
+     Chromium's PDF (a sheet holds 27 attendance rows, 28 roster or contact rows, 25 proctor rows, 38 trip lines) and
+     held 3 or more under that for a name that wraps: a row whose text is wider than its column's `limits` entry
+     (characters, deliberately low) counts as more than one. `npm run test:packet-paging` renders each at 40 to 120
+     and holds the page count to the PDF's. */
+  var PAGE_ROWS = { attendance: 24, roster: 26, contacts: 24, proctor: 20, trip: 32 };
+  var WRAP_COST = 0.6;
+  function rowUnits(row, limits) {
+    var lines = 1;
+    for (var c = 0; c < row.length; c++) {
+      var lim = limits && limits[c];
+      if (lim) lines = Math.max(lines, Math.ceil(String(row[c]).length / lim));
+    }
+    return 1 + WRAP_COST * (lines - 1);
+  }
+  /* How many leading rows fit in `room` units: at least one, so a page never comes out empty. */
+  function rowsThatFit(rows, room, limits) {
+    var used = 0, n = 0;
+    while (n < rows.length) {
+      var u = rowUnits(rows[n], limits);
+      if (n > 0 && used + u > room) break;
+      used += u; n++;
+    }
+    return n;
+  }
+  function chunkRows(rows, room, limits) {
+    var out = [], at = 0;
+    while (at < rows.length) {
+      var n = rowsThatFit(rows.slice(at), room, limits);
+      out.push(rows.slice(at, at + n));
+      at += n;
+    }
+    return out;
+  }
+  function pageTitle(base, k, of) { return of > 1 ? base + ' (' + (k + 1) + ' of ' + of + ')' : base; }
 
   function rosterLists(ctx) {
     var raw = ctx.read(ROSTERS_KEY);
@@ -247,12 +293,14 @@
     build: function (ctx) {
       var pages = [];
       rosterLists(ctx).forEach(function (r) {
-        for (var i = 0; i < r.names.length; i += PER_PAGE) {
-          var chunk = r.names.slice(i, i + PER_PAGE);
-          pages.push({ title: r.name + (r.names.length > PER_PAGE ? ' (' + (Math.floor(i / PER_PAGE) + 1) + ')' : ''), blocks: [
-            { type: 'table', head: ['#', 'Student'], rows: chunk.map(function (nm, k) { return [String(i + k + 1), nm]; }) }
+        var chunks = chunkRows(r.names.map(function (nm) { return ['', nm]; }), PAGE_ROWS.roster, [0, 60]), at = 0;
+        chunks.forEach(function (chunk, k) {
+          var from = at;
+          at += chunk.length;
+          pages.push({ title: r.name + (chunks.length > 1 ? ' (' + (k + 1) + ')' : ''), blocks: [
+            { type: 'table', head: ['#', 'Student'], rows: chunk.map(function (row, j) { return [String(from + j + 1), row[1]]; }) }
           ] });
-        }
+        });
       });
       return { pages: pages };
     }
@@ -641,6 +689,349 @@
         if (more.length) blocks.push({ type: 'kv', rows: more });
       });
       return { pages: blocks.length ? [{ title: "Today's lesson plan", blocks: blocks }] : [] };
+    }
+  });
+
+  /* ---- WG10: key contacts, proctor lists, class jobs, duties, who is on a trip, a blank attendance sheet ---- */
+
+  var DIRECTORY_KEY = 'sdb_directory_v1';
+  var TACG_KEY = 'tacg_cards_v1';
+  var JOBS_KEY = 'cjc_v1';
+  var DUTY_KEY = 'drb_roster_v1';
+  var TRIP_LIST_KEY = 'gvb-field-trip:list';
+  var TRIP_PREFIX = 'gvb-field-trip:data:';
+  var CONTACT_TEXT = 80;
+
+  function cleanLine(v, max) { return has(v) ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function isoOk(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    var p = v.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    return d.getUTCFullYear() === +p[0] && d.getUTCMonth() === +p[1] - 1 && d.getUTCDate() === +p[2];
+  }
+  var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function dayName(iso) {
+    var p = iso.split('-');
+    return DAY_NAMES[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()];
+  }
+  /* The Monday on or before a date (a Sunday belongs to the week that just ended, as 097's weeks do). */
+  function mondayOf(iso) {
+    var back = (DAY_NAMES.indexOf(dayName(iso)) + 6) % 7;
+    return isoPlus(iso, -back);
+  }
+
+  /* ---- key contacts: 075 Staff Directory ---- */
+
+  /* 075 saves a bare array [{ id, name, room, ext, subject, email? }]. Returns [{ name, room, ext, subject }] sorted by
+     name, a row with no name left out; the email is never printed. */
+  function contacts(ctx) {
+    var raw = ctx.read(DIRECTORY_KEY);
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function (p) { return isObj(p) && has(p.name); }).map(function (p) {
+      return { name: cleanLine(p.name, CONTACT_TEXT), room: cleanLine(p.room, CONTACT_TEXT), ext: cleanLine(p.ext, CONTACT_TEXT), subject: cleanLine(p.subject, CONTACT_TEXT) };
+    }).sort(function (a, b) {
+      var x = a.name.toLowerCase(), y = b.name.toLowerCase();
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
+  }
+
+  PS.register({
+    id: 'key-contacts',
+    title: 'Key contacts (staff directory)',
+    sourceSlug: 'staff-directory-builder',
+    setupHint: 'Add the people a sub may need to reach in Staff Directory Builder.',
+    storageKeys: [DIRECTORY_KEY],
+    load: function (ctx) { var c = contacts(ctx); return c.length ? c : null; },
+    evaluate: function (ctx) {
+      var n = contacts(ctx).length;
+      if (!n) return { available: false, status: 'No staff directory saved yet.' };
+      return { available: true, status: 'Saved (' + plural(n, 'person', 'people') + ').' };
+    },
+    build: function (ctx) {
+      var rows = contacts(ctx).map(function (p) { return [p.name, p.room, p.ext, p.subject]; });
+      var chunks = chunkRows(rows, PAGE_ROWS.contacts, [28, 14, 10, 22]);
+      return { pages: chunks.map(function (chunk, k) {
+        return { title: pageTitle('Key contacts', k, chunks.length), blocks: [{ type: 'table', head: ['Name', 'Room', 'Ext', 'Subject'], rows: chunk }] };
+      }) };
+    }
+  });
+
+  /* ---- proctor lists: 077 Testing Accommodations, one page per room that has a proctor ---- */
+
+  /* 077 saves { roster: [name], types: [{ id, name }], assignments: { 'name|typeId': true }, notes, rooms?: [{ id, name,
+     capacity, proctor, provides }], roomOf?: { name: roomId } }. Returns [{ room, proctor, students: [{ name, needs }] }] for
+     each room with a proctor named, or null when the state has no room at all. A student is listed in the room roomOf puts
+     them in, in roster order, with the accommodations ticked for them, however many (the list pages, never drops one; AI-378); the notes field is never read. */
+  function proctorRooms(ctx) {
+    var s = ctx.read(TACG_KEY);
+    if (!isObj(s) || !Array.isArray(s.rooms)) return null;
+    var types = Array.isArray(s.types) ? s.types.filter(function (t) { return isObj(t) && has(t.id) && has(t.name); }) : [];
+    var assigned = isObj(s.assignments) ? s.assignments : {};
+    var roomOf = isObj(s.roomOf) ? s.roomOf : {};
+    var roster = Array.isArray(s.roster) ? s.roster.filter(has) : [];
+    var rooms = s.rooms.filter(function (r) { return isObj(r) && has(r.id); });
+    if (!rooms.length) return null;
+    return rooms.filter(function (r) { return has(r.proctor); }).map(function (r) {
+      var students = [];
+      roster.forEach(function (n) {
+        if (roomOf[n] !== r.id) return;
+        var needs = types.filter(function (t) { return !!assigned[n + '|' + t.id]; }).map(function (t) { return cleanLine(t.name, CONTACT_TEXT); });
+        if (needs.length) students.push({ name: n.trim(), needs: needs });
+      });
+      return { room: has(r.name) ? cleanLine(r.name, CONTACT_TEXT) : 'Unnamed room', proctor: cleanLine(r.proctor, CONTACT_TEXT), students: students };
+    });
+  }
+
+  PS.register({
+    id: 'proctor-lists',
+    title: 'Proctor lists (testing rooms)',
+    sourceSlug: 'testing-accommodations-card-generator',
+    setupHint: 'Add testing rooms with a proctor each, and place students, in Testing Accommodations Card Generator.',
+    storageKeys: [TACG_KEY],
+    load: proctorRooms,
+    evaluate: function (ctx) {
+      var rooms = proctorRooms(ctx);
+      if (rooms === null) return { available: false, status: 'No testing rooms saved yet.' };
+      if (!rooms.length) return { available: false, status: 'No testing room has a proctor named yet.' };
+      return { available: true, status: 'Saved (' + plural(rooms.length, 'room', 'rooms') + ' with a proctor).' };
+    },
+    build: function (ctx) {
+      var rooms = proctorRooms(ctx) || [], pages = [];
+      rooms.forEach(function (r) {
+        var rows = r.students.map(function (st) { return [st.name, st.needs.join(', '), '']; });
+        var chunks = rows.length ? chunkRows(rows, PAGE_ROWS.proctor, [26, 36, 0]) : [[]];
+        chunks.forEach(function (chunk, k) {
+          var blocks = [{ type: 'h', level: 3, text: r.room + ' — proctor: ' + r.proctor + (k ? ' (continued)' : '') }, { type: 'p', text: 'Test / date: ______________________' }];
+          if (rows.length) {
+            blocks.push({ type: 'table', head: ['Student', 'Accommodations', 'Present'], rows: chunk });
+            if (k === chunks.length - 1) blocks.push({ type: 'note', text: plural(rows.length, 'student', 'students') + ' placed in this room.' });
+          } else {
+            blocks.push({ type: 'p', text: 'No student is placed in this room yet.' });
+          }
+          pages.push({ title: pageTitle('Proctor list', k, chunks.length), blocks: blocks });
+        });
+      });
+      return { pages: pages };
+    }
+  });
+
+  /* ---- this week's class jobs: 097 Class Jobs Chart ---- */
+
+  /* 097 saves through Store ({ v: 1, data: { current, classes: { <name>: { students: [{ id, name }], jobs: [{ id, title }],
+     cadence?, weeks: [{ monday, assign: { jobId: [studentId] } }] } } } }). A weekly class's draw is the week whose `monday`
+     is the Monday of ctx.todayISO; a daily class (cadence 'day') keeps the school day it drew in the same field, so it is
+     the draw for ctx.todayISO itself. Returns [{ name, rows: [[job, students]] }] for the classes that have one. */
+  function classJobs(ctx) {
+    var raw = ctx.read(JOBS_KEY);
+    var doc = isObj(raw) && isObj(raw.data) ? raw.data : raw;
+    var iso = ctx.todayISO;
+    if (!isObj(doc) || !isObj(doc.classes) || !isoOk(iso)) return [];
+    var monday = mondayOf(iso), out = [];
+    Object.keys(doc.classes).forEach(function (name) {
+      var c = doc.classes[name];
+      if (!isObj(c) || !Array.isArray(c.weeks) || !Array.isArray(c.jobs)) return;
+      var want = c.cadence === 'day' ? iso : monday, wk = null;
+      c.weeks.forEach(function (w) { if (!wk && isObj(w) && w.monday === want && isObj(w.assign)) wk = w; });
+      if (!wk) return;
+      var names = {};
+      (Array.isArray(c.students) ? c.students : []).forEach(function (st) { if (isObj(st) && has(st.id) && has(st.name)) names[st.id] = st.name.trim(); });
+      var rows = c.jobs.filter(function (j) { return isObj(j) && has(j.id) && has(j.title); }).map(function (j) {
+        var ids = Array.isArray(wk.assign[j.id]) ? wk.assign[j.id] : [];
+        return [cleanLine(j.title, CONTACT_TEXT), ids.map(function (id) { return names[id] || ''; }).filter(Boolean).join(', ')];
+      });
+      if (rows.length) out.push({ name: cleanLine(name, CONTACT_TEXT), daily: c.cadence === 'day', rows: rows });
+    });
+    return out;
+  }
+
+  PS.register({
+    id: 'class-jobs-week',
+    title: "This week's class jobs",
+    sourceSlug: 'class-jobs-chart',
+    setupHint: 'Draw this week’s jobs in Class Jobs Chart.',
+    storageKeys: [JOBS_KEY],
+    load: classJobs,
+    evaluate: function (ctx) {
+      var c = classJobs(ctx);
+      if (!c.length) return { available: false, status: 'No class has jobs drawn for this week.' };
+      return { available: true, status: 'Drawn for ' + plural(c.length, 'class', 'classes') + '.' };
+    },
+    build: function (ctx) {
+      var c = classJobs(ctx);
+      var blocks = [];
+      c.forEach(function (cl) {
+        blocks.push({ type: 'h', level: 3, text: cl.name + (cl.daily ? ' (today)' : '') });
+        blocks.push({ type: 'table', head: ['Job', 'Students'], rows: cl.rows });
+      });
+      return { pages: blocks.length ? [{ title: "This week's class jobs", blocks: blocks }] : [] };
+    }
+  });
+
+  /* ---- today's duties: 058 Duty Roster Builder ---- */
+
+  var DUTY_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
+  /* 058 saves { staff, duties: [{ id, name }], assignments: { 'dutyId|Monday': staffName }, weeks, weekOverrides: { '2':
+     { 'dutyId|Monday': name } } }. Week 1 is `assignments`; every later week is the week before it with each person moved
+     one duty down (the last duty wraps to the first), day by day, and then that week's hand edits on top, an edit to ''
+     taking the cell empty. This is 058's own rule (derivedGrid / weekGrid), read here and never written. Returns
+     { day, weeks, rows: [[duty, week 1, week 2...]] } for the weekday of ctx.todayISO, or null on a weekend or when nobody
+     is on a duty that day. */
+  function dutiesToday(ctx) {
+    var raw = ctx.read(DUTY_KEY);
+    if (!isObj(raw) || !Array.isArray(raw.duties) || !isoOk(ctx.todayISO)) return null;
+    var day = dayName(ctx.todayISO);
+    if (DUTY_DAYS.indexOf(day) < 0) return null;
+    var duties = raw.duties.filter(function (d) { return isObj(d) && has(d.id) && has(d.name); });
+    if (!duties.length) return null;
+    var weeks = parseInt(raw.weeks, 10);
+    weeks = weeks >= 1 && weeks <= 6 ? weeks : 4;
+    var base = isObj(raw.assignments) ? raw.assignments : {};
+    var over = isObj(raw.weekOverrides) ? raw.weekOverrides : {};
+    var grids = [base];
+    for (var n = 2; n <= weeks; n++) {
+      var prev = grids[n - 2], g = {};
+      duties.forEach(function (d, i) {
+        var to = duties[(i + 1) % duties.length];
+        DUTY_DAYS.forEach(function (dy) { var who = prev[d.id + '|' + dy]; if (has(who)) g[to.id + '|' + dy] = who; });
+      });
+      var edits = isObj(over[String(n)]) ? over[String(n)] : {};
+      Object.keys(edits).forEach(function (k) { if (has(edits[k])) g[k] = edits[k]; else delete g[k]; });
+      grids.push(g);
+    }
+    var any = false;
+    var rows = duties.map(function (d) {
+      var row = [cleanLine(d.name, CONTACT_TEXT)];
+      grids.forEach(function (g) { var who = g[d.id + '|' + day]; if (has(who)) { any = true; row.push(cleanLine(who, CONTACT_TEXT)); } else row.push(''); });
+      return row;
+    });
+    return any ? { day: day, weeks: weeks, rows: rows } : null;
+  }
+
+  PS.register({
+    id: 'duties-today',
+    title: "Today's duties",
+    sourceSlug: 'duty-roster-builder',
+    setupHint: 'Fill in the duty grid in Duty Roster Builder.',
+    storageKeys: [DUTY_KEY],
+    load: dutiesToday,
+    evaluate: function (ctx) {
+      if (isoOk(ctx.todayISO) && DUTY_DAYS.indexOf(dayName(ctx.todayISO)) < 0) return { available: false, status: 'Duties are Monday to Friday; today is ' + dayName(ctx.todayISO) + '.' };
+      var d = dutiesToday(ctx);
+      if (!d) return { available: false, status: 'Nobody is assigned a duty today in Duty Roster Builder.' };
+      return { available: true, status: 'Saved (' + plural(d.rows.length, 'duty', 'duties') + ', ' + d.day + ').' };
+    },
+    build: function (ctx) {
+      var d = dutiesToday(ctx);
+      if (!d) return { pages: [] };
+      var head = ['Duty'];
+      for (var n = 1; n <= d.weeks; n++) head.push('Week ' + n);
+      return { pages: [{ title: "Today's duties", blocks: [
+        { type: 'h', level: 3, text: d.day },
+        { type: 'table', head: head, rows: d.rows },
+        { type: 'note', text: 'Duty Roster Builder numbers weeks, not dates: find this week’s column.' }
+      ] }] };
+    }
+  });
+
+  /* ---- who is on a trip today: 043 Field Trip Permission Slip ---- */
+
+  var TRIP_STUDENTS = 200;
+
+  /* 043 keeps its trip names in gvb-field-trip:list and each trip in gvb-field-trip:data:<name> as { destination,
+     tripStartDate, tripEndDate, collected: { <student>: { returned, payment } } }. A trip is today's when
+     tripStartDate <= ctx.todayISO <= tripEndDate (a blank end date is the start date). Only the students whose slip is
+     returned are listed, in alphabetical order; payment is never read. Returns [{ name, destination, students }] in the
+     list's order, read through ctx.readPrefix, or [] when the page gave none. */
+  function tripsToday(ctx) {
+    if (typeof ctx.readPrefix !== 'function' || !isoOk(ctx.todayISO)) return [];
+    var names = ctx.read(TRIP_LIST_KEY);
+    var data = ctx.readPrefix(TRIP_PREFIX);
+    if (!Array.isArray(names) || !isObj(data)) return [];
+    var out = [];
+    names.forEach(function (name) {
+      var t = has(name) && Object.prototype.hasOwnProperty.call(data, name) ? data[name] : null;
+      if (!isObj(t) || !isoOk(t.tripStartDate)) return;
+      var end = isoOk(t.tripEndDate) ? t.tripEndDate : t.tripStartDate;
+      if (t.tripStartDate > ctx.todayISO || ctx.todayISO > end) return;
+      var col = isObj(t.collected) ? t.collected : {};
+      var students = Object.keys(col).filter(function (n) { return has(n) && isObj(col[n]) && col[n].returned === true; })
+        .map(function (n) { return n.trim(); }).sort(function (a, b) { a = a.toLowerCase(); b = b.toLowerCase(); return a < b ? -1 : a > b ? 1 : 0; }).slice(0, TRIP_STUDENTS);
+      out.push({ name: cleanLine(name, CONTACT_TEXT), destination: cleanLine(t.destination, 160), students: students });
+    });
+    return out;
+  }
+
+  PS.register({
+    id: 'trip-today',
+    title: 'Who is on a trip today',
+    sourceSlug: 'field-trip-permission-slip',
+    setupHint: 'Set the trip dates and tick returned slips in Field Trip Permission Slip Generator.',
+    storageKeys: [TRIP_LIST_KEY],
+    storagePrefixes: [TRIP_PREFIX],
+    load: function (ctx) { var t = tripsToday(ctx); return t.length ? t : null; },
+    evaluate: function (ctx) {
+      var t = tripsToday(ctx);
+      if (!t.length) return { available: false, status: 'No saved trip is happening today.' };
+      return { available: true, status: plural(t.length, 'trip', 'trips') + ' today.' };
+    },
+    build: function (ctx) {
+      var t = tripsToday(ctx);
+      var pages = [], blocks = null, used = 0, budget = PAGE_ROWS.trip;
+      function fresh() { var pg = { title: '', blocks: [] }; blocks = pg.blocks; used = 0; pages.push(pg); }
+      t.forEach(function (trip) {
+        var rest = trip.students.map(function (n) { return [n]; }), first = true;
+        var named = !!(trip.destination && trip.name !== trip.destination);
+        var headUnits = 2 + (named ? 1 : 0);
+        do {
+          if (!blocks || used + headUnits + 2 > budget) fresh();
+          var n = rest.length ? rowsThatFit(rest, budget - used - headUnits - 1, [70]) : 0;
+          blocks.push({ type: 'h', level: 3, text: (trip.destination || trip.name) + (first ? '' : ' (continued)') });
+          if (named) blocks.push({ type: 'note', text: trip.name });
+          used += headUnits;
+          if (!trip.students.length) {
+            blocks.push({ type: 'p', text: 'No returned slips marked yet.' });
+            used += 1;
+            break;
+          }
+          blocks.push({ type: 'list', items: rest.slice(0, n).map(function (r) { return r[0]; }) });
+          used += rest.slice(0, n).reduce(function (sum, r) { return sum + rowUnits(r, [70]); }, 0);
+          rest = rest.slice(n);
+          first = false;
+          if (!rest.length) { blocks.push({ type: 'note', text: plural(trip.students.length, 'student', 'students') + ' with a returned slip.' }); used += 1; }
+          else fresh();
+        } while (rest.length);
+      });
+      pages.forEach(function (p, k) { p.title = pageTitle('On a trip today', k, pages.length); });
+      return { pages: pages };
+    }
+  });
+
+  /* ---- a blank attendance sheet per class (123's columns; nothing of 123's is read) ---- */
+
+  PS.register({
+    id: 'attendance-blank',
+    title: 'Blank attendance sheet (a page per class)',
+    sourceSlug: 'class-roster-hub',
+    setupHint: 'Add your classes in Class Roster Hub.',
+    storageKeys: [ROSTERS_KEY, RECORDS_KEY],
+    evaluate: function (ctx) {
+      var n = rosterLists(ctx).length;
+      if (!n) return { available: false, status: 'No rosters saved yet.' };
+      return { available: true, status: 'Saved (' + plural(n, 'class', 'classes') + ').' };
+    },
+    build: function (ctx) {
+      var pages = [];
+      rosterLists(ctx).forEach(function (r) {
+        var chunks = chunkRows(r.names.map(function (nm) { return [nm]; }), PAGE_ROWS.attendance, [36]);
+        chunks.forEach(function (chunk, k) {
+          pages.push({ title: 'Attendance: ' + r.name + (chunks.length > 1 ? ' (' + (k + 1) + ')' : ''), blocks: [
+            { type: 'p', text: 'Date: ______________   P present, A absent, T tardy, E excused; lunch Hot, Cold, Bag.' },
+            { type: 'table', head: ['Student', 'P', 'A', 'T', 'E', 'Hot', 'Cold', 'Bag'], rows: chunk.map(function (row) { return [row[0], '', '', '', '', '', '', '']; }) }
+          ] });
+        });
+      });
+      return { pages: pages };
     }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

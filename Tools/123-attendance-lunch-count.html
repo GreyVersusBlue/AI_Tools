@@ -38,6 +38,14 @@
      A student on no saved roster, or whose name two students in the section share, is skipped with
      a note rather than guessed. 007, 002, 022 and 010 already read the flag; none of them changed.
 
+     WG02 (2026-12-14): a third print choice, "Make-up slips", prints a "While you were out" half sheet for each
+     student marked Absent or Excused on the day chosen above (AttendanceCore.makeupList), with that day's Do Now,
+     "I can", agenda, homework and materials from _shared/today-plan.js (TodayPlan: 107 first, then 119's week
+     plan) and a Due back on line. It never prints a reason (none is stored). An optional tick, off by default, also
+     adds one "Make-up: <date>" assignment with a Missing mark per student to 124's mwt_v1 when Print is pressed,
+     through MissingWork.addAssignment / setCell / clean, in the class whose rosterName matches; pressing it again
+     for the same date adds nothing. 107 and 119 are only read.
+
      Printing is the kit's, through print-area.css: #printArea.pk-paper is a direct child of <body>
      and holds .alc-page.pk-page sheets (32 students to a page, header repeated) or one half sheet.
      All typed text goes in with textContent. Nothing leaves the browser. -->
@@ -49,6 +57,9 @@
 <script src="../_shared/export.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="attendance-lunch-count/alc-core.js"></script>
+<script src="../_shared/today-plan.js"></script>
+<script src="lesson-plan-week-grid/lpw-core.js"></script>
+<script src="missing-work-tracker/mw-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -162,6 +173,16 @@
   #printArea .lc-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: .15in; font-size: 9.5pt; }
   #printArea .lc-cols h3 { font-size: 10.5pt; margin: 0 0 .04in; border-bottom: 1px solid #000; }
   #printArea .lc-cols ul { margin: 0; padding: 0; list-style: none; }
+  /* WG02: the make-up slip is half a sheet (the kit's .pk-half); it sizes with its content and never clips */
+  #printArea .mu-slip { color: #000; font-family: Arial, sans-serif; font-size: 10.5pt; line-height: 1.3; }
+  #printArea .mu-slip h2 { font-size: 15pt; margin: 0 0 .04in; }
+  #printArea .mu-slip h3 { font-size: 10.5pt; margin: .09in 0 .02in; }
+  #printArea .mu-slip p { margin: 0 0 .05in; font-size: 10.5pt; overflow-wrap: anywhere; white-space: pre-line; }
+  #printArea .mu-slip .mu-who { font-size: 12pt; font-weight: 700; margin: 0 0 .02in; }
+  #printArea .mu-slip ul { margin: 0 0 .05in; padding-left: .22in; }
+  #printArea .mu-slip li { break-inside: avoid; overflow-wrap: anywhere; }
+  #printArea .mu-slip .mu-blank { border-bottom: 1px solid #000; height: .26in; }
+  #printArea .mu-slip .mu-due { margin-top: .12in; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -235,7 +256,15 @@
         <legend style="font-weight:600;font-size:.85rem">What to print</legend>
         <label class="check" for="modeWeek"><input type="radio" name="mode" id="modeWeek" value="week" checked> The weekly attendance sheet (the week of the day chosen above)</label>
         <label class="check" for="modeLunch"><input type="radio" name="mode" id="modeLunch" value="lunch"> Today's lunch count (half a sheet, with totals)</label>
+        <label class="check" for="modeMakeup"><input type="radio" name="mode" id="modeMakeup" value="makeup"> Make-up slips for the day chosen above (a half sheet for each student marked Absent or Excused)</label>
       </fieldset>
+      <div id="makeupOpts" hidden>
+        <label for="makeupDue">Due back on</label>
+        <input type="date" id="makeupDue">
+        <p class="hint">Each slip carries that day's Do Now, &ldquo;I can&rdquo;, agenda, homework and materials from Daily Agenda (or the week plan in Lesson Plan Week Grid), and never a reason for the absence.</p>
+        <label class="check" for="makeupMwt"><input type="checkbox" id="makeupMwt"> When you print, also list each student in Missing-Work Tracker as due on return</label>
+        <p class="status" id="makeupStatus" role="status" aria-live="polite" style="margin-bottom:.9rem"></p>
+      </div>
       <label for="paperSelect">Paper</label>
       <select id="paperSelect">
         <option value="letter">US Letter</option>
@@ -265,7 +294,7 @@
   ['sectionSelect', 'rosterSelect', 'addSectionBtn', 'syncBtn', 'removeSectionBtn', 'dateInput', 'prevDayBtn', 'todayBtn',
    'nextDayBtn', 'status', 'tabToday', 'tabWeek', 'tabPrint', 'viewToday', 'viewWeek', 'viewPrint', 'totals',
    'allPresentBtn', 'flagHint', 'tiles', 'noClass', 'prevWeekBtn', 'weekLabel', 'nextWeekBtn', 'weekTable',
-   'modeWeek', 'modeLunch', 'paperSelect', 'previewBtn', 'printBtn', 'csvBtn', 'printArea'].forEach(function (id) {
+   'modeWeek', 'modeLunch', 'modeMakeup', 'makeupOpts', 'makeupDue', 'makeupMwt', 'makeupStatus', 'paperSelect', 'previewBtn', 'printBtn', 'csvBtn', 'printArea'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -444,6 +473,7 @@
     els.dateInput.value = iso;
     if (view === 'today') drawToday();
     if (view === 'week') drawWeek();
+    drawMakeupStatus();
     var has = !!sec();
     els.printBtn.disabled = !has; els.previewBtn.disabled = !has; els.csvBtn.disabled = !has;
   }
@@ -514,7 +544,7 @@
     if (doc.sections[els.sectionSelect.value]) { doc.current = els.sectionSelect.value; save(); drawView(); }
   });
 
-  function goDay(d) { if (C.validIso(d)) { iso = d; drawView(); } }
+  function goDay(d) { if (C.validIso(d)) { iso = d; built = false; drawView(); } }
   els.dateInput.addEventListener('change', function () { goDay(els.dateInput.value); });
   els.prevDayBtn.addEventListener('click', function () { goDay(C.addDays(iso, view === 'week' ? -7 : -1)); });
   els.nextDayBtn.addEventListener('click', function () { goDay(C.addDays(iso, view === 'week' ? 7 : 1)); });
@@ -583,22 +613,118 @@
     page.appendChild(half);
     return [page];
   }
+  /* ---------- WG02: "While you were out" make-up slips ---------- */
+  var DUE_AUTO = true;   /* the Due back on box follows the chosen day until the teacher edits it */
+  function dueDefault() { return C.nextWeekday(iso) || ''; }
+  function syncDue() { if (DUE_AUTO) els.makeupDue.value = dueDefault(); }
+  function readPlan(s) {
+    return TodayPlan.read({
+      read: function (k) { return Store.get(k, { default: null }); },
+      LessonWeek: window.LessonWeek
+    }, iso, { className: s.rosterName || '' });
+  }
+  function makeupStatus(s) {
+    var list = C.makeupList(s, iso), plan = readPlan(s);
+    var n = list.length + (list.length === 1 ? ' student is' : ' students are') + ' marked Absent or Excused on ' + niceDate(iso) + '. ';
+    var src = !plan ? 'No plan is saved for that day in Daily Agenda or Lesson Plan Week Grid, so each slip says to ask for the work.'
+      : plan.source === 'agenda' ? 'The plan on the slips is from Daily Agenda.'
+      : 'The plan on the slips is from the week plan in Lesson Plan Week Grid' + (plan.className ? ' (' + plan.className + ')' : '') + '.';
+    return list.length ? n + src : 'Nobody is marked Absent or Excused on ' + niceDate(iso) + ', so there is nothing to print.';
+  }
+  function drawMakeupStatus() {
+    var s = sec();
+    els.makeupOpts.hidden = printMode !== 'makeup';
+    if (printMode === 'makeup') { syncDue(); els.makeupStatus.textContent = s ? makeupStatus(s) : ''; }
+  }
+  function slipLine(label, value) {
+    var f = document.createDocumentFragment();
+    if (!value) return f;
+    f.appendChild(el('h3', '', label)); f.appendChild(el('p', '', value));
+    return f;
+  }
+  function makeupSlip(s, st, plan, due) {
+    var slip = el('div', 'mu-slip');
+    slip.appendChild(el('h2', '', 'While you were out'));
+    slip.appendChild(el('p', 'mu-who', st.name));
+    slip.appendChild(el('p', '', niceDate(iso) + (s.rosterName || doc.current ? ' \u00b7 ' + (s.rosterName || doc.current) : '')));
+    if (plan) {
+      slip.appendChild(slipLine('Do Now', plan.doNow));
+      slip.appendChild(slipLine('I can', plan.objective + (plan.objective && plan.standard ? ' (' + plan.standard + ')' : '')));
+      if (plan.agenda.length) {
+        slip.appendChild(el('h3', '', 'What we did'));
+        var ul = el('ul');
+        plan.agenda.forEach(function (it) { ul.appendChild(el('li', '', it.t + (it.min ? ' (' + it.min + ' min)' : ''))); });
+        slip.appendChild(ul);
+      }
+      slip.appendChild(slipLine('Homework', plan.homework));
+      slip.appendChild(slipLine('Materials', plan.materials));
+    } else {
+      slip.appendChild(el('p', '', "Ask your teacher for the work you missed."));
+      slip.appendChild(el('div', 'mu-blank')); slip.appendChild(el('div', 'mu-blank')); slip.appendChild(el('div', 'mu-blank'));
+    }
+    slip.appendChild(el('p', 'mu-due', 'Due back on ' + (due ? niceDate(due) : '____________________')));
+    return slip;
+  }
+  function buildMakeup(s) {
+    var list = C.makeupList(s, iso);
+    if (!list.length) { clear(els.printArea); say('Nobody is marked Absent or Excused on ' + niceDate(iso) + ', so there are no slips.'); return false; }
+    var plan = readPlan(s), due = C.validIso(els.makeupDue.value) ? els.makeupDue.value : '';
+    PrintKit.renderSet(els.printArea, function (sheet) { return makeupSlip(s, list[sheet.n - 1], plan, due); },
+      { mode: 'set', roster: list.map(function (r) { return r.name; }), sheet: 'half', cut: true, header: false, footer: false });
+    return true;
+  }
+  /* The optional step: one "Make-up: <date>" assignment in 124's mwt_v1, a Missing mark for each absent student
+     that class holds. Pressing it again for the same date adds nothing. Returns a note for the status line. */
+  function listInMissingWork(s) {
+    var list = C.makeupList(s, iso);
+    if (!list.length) return '';
+    var raw = Store.get('mwt_v1', { default: null });
+    var mw = MissingWork.clean(raw);
+    var name = Object.keys(mw.sections).filter(function (k) { return mw.sections[k].rosterName === s.rosterName; })[0];
+    if (!s.rosterName || !name) return 'Missing-Work Tracker has no class for this roster, so nothing was listed there.';
+    var m = mw.sections[name], title = 'Make-up: ' + iso;
+    if (m.assignments.some(function (a) { return a.title === title; })) return 'Already listed in Missing-Work Tracker for ' + niceDate(iso) + '.';
+    var aId = MissingWork.addAssignment(m, title, C.validIso(els.makeupDue.value) ? els.makeupDue.value : '');
+    if (!aId) return 'Missing-Work Tracker is full (60 assignments), so nothing was listed there.';
+    var byId = {}, byName = {};
+    m.students.forEach(function (x) { byId[x.id] = x; byName[normName(x.name)] = x; });
+    var n = 0;
+    list.forEach(function (st) {
+      var hit = byId[st.id] || byName[normName(st.name)];
+      if (hit && MissingWork.setCell(m, aId, hit.id, 'M')) n++;
+    });
+    var r = Store.set('mwt_v1', MissingWork.clean(mw));
+    if (r && r.ok === false) { return 'The browser refused to store the Missing-Work Tracker list.'; }
+    return 'Listed ' + n + (n === 1 ? ' student' : ' students') + ' in Missing-Work Tracker as "' + title + '".';
+  }
+  function normName(n) { return String(n || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+
   function buildSheet() {
     var s = sec(); if (!s) return false;
     PrintKit.setPage({ paper: paper, orientation: 'portrait', margin: '0.5in' });
     clear(els.printArea);
+    if (printMode === 'makeup') { if (!buildMakeup(s)) return false; built = true; return true; }
     (printMode === 'lunch' ? lunchPage(s) : weekPages(s)).forEach(function (p) { els.printArea.appendChild(p); });
     built = true;
     return true;
   }
-  function printSheet() { if (buildSheet()) window.print(); }
+  function printSheet() {
+    if (!buildSheet()) return;
+    if (printMode === 'makeup' && els.makeupMwt.checked) {
+      var note = listInMissingWork(sec());
+      if (note) { els.makeupStatus.textContent = note; say(note); }
+    }
+    window.print();
+  }
   els.printBtn.addEventListener('click', printSheet);
   els.previewBtn.addEventListener('click', function () {
     if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
   });
   window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
   window.addEventListener('afterprint', function () { built = false; });
-  [els.modeWeek, els.modeLunch].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { printMode = r.value; built = false; } }); });
+  [els.modeWeek, els.modeLunch, els.modeMakeup].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { printMode = r.value; built = false; drawMakeupStatus(); } }); });
+  els.makeupDue.addEventListener('change', function () { DUE_AUTO = false; built = false; });
+  els.makeupMwt.addEventListener('change', function () { built = false; });
   els.paperSelect.addEventListener('change', function () { paper = els.paperSelect.value; built = false; });
 
   /* ---------- go ---------- */

@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v887';
+const CACHE_VERSION = 'v921';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -169,7 +169,9 @@ const SHELL_URLS = [
   "Tools/school-calendar/scv-seed.js",
   "Tools/school-calendar/scv-store.js",
   "Tools/school-calendar/scv-weeks.js",
+  "Tools/seating-chart/scg-find-seat.js",
   "Tools/seating-chart/scg-photo.js",
+  "Tools/seating-chart/scg-tents.js",
   "Tools/seating-chart/seating-explain.mjs",
   "Tools/seating-chart/seating-room.mjs",
   "Tools/seating-chart/seating-rules.mjs",
@@ -182,6 +184,7 @@ const SHELL_URLS = [
   "_shared/backup-crypto.js",
   "_shared/chart-svg.js",
   "_shared/levels.js",
+  "_shared/grade-bands.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
@@ -227,6 +230,7 @@ const SHELL_URLS = [
   "_shared/store.js",
   "_shared/student-details.js",
   "_shared/student-flags.js",
+  "_shared/today-plan.js",
   "_shared/undo.js",
   "_shared/sw-register.js",
   "_shared/theme.css",
@@ -334,6 +338,7 @@ const PRECACHE_URLS = [
   "Tools/088-braille-reading-trainer.html",
   "Tools/089-progress-report-parser.html",
   "Tools/braille-trainer/bt-core.js",
+  "Tools/braille-trainer/bt-print.js",
   "Tools/010-command-center-dashboard.html",
   "Tools/command-center/cc-remote.js",
   "Tools/command-center/remote.html",
@@ -460,6 +465,7 @@ const PRECACHE_URLS = [
   "Tools/number-talks-board/nt-estimate.js",
   "Tools/085-parent-communication-templates.html",
   "Tools/068-parent-contact-log.html",
+  "Tools/parent-contact-log/pcl-core.js",
   "Tools/021-pe-tournament-stations.html",
   "Tools/069-pe-warmup-circuit-generator.html",
   "Tools/097-class-jobs-chart.html",
@@ -558,7 +564,9 @@ const PRECACHE_URLS = [
   "Tools/science-fair-project-tracker/sfpt-judging.js",
   "Tools/074-science-safety-label-maker.html",
   "Tools/science-safety-label-maker/presets.js",
+  "Tools/seating-chart/scg-find-seat.js",
   "Tools/seating-chart/scg-photo.js",
+  "Tools/seating-chart/scg-tents.js",
   "Tools/seating-chart/seating-explain.mjs",
   "Tools/seating-chart/seating-room.mjs",
   "Tools/seating-chart/seating-rules.mjs",
@@ -690,6 +698,7 @@ const PRECACHE_URLS = [
   "_shared/backup-crypto.js",
   "_shared/chart-svg.js",
   "_shared/levels.js",
+  "_shared/grade-bands.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
@@ -742,6 +751,7 @@ const PRECACHE_URLS = [
   "_shared/store.js",
   "_shared/student-details.js",
   "_shared/student-flags.js",
+  "_shared/today-plan.js",
   "_shared/undo.js",
   "_shared/sw-register.js",
   "_shared/theme.css",
@@ -785,7 +795,8 @@ const PRECACHE_URLS = [
   "assets/screenshots/name-picker-narrow.png",
   "ideas-backlog.html",
   "index.html",
-  "manifest.json"
+  "manifest.json",
+  "works-with.html"
 ];
 
 // OPEN ONCE (v603, AI-80). The tools too heavy to download for everyone, and
@@ -832,8 +843,10 @@ const OPEN_ONCE = {
   "Tools/015-timeline-builder.html": [
     "Tools/015-timeline-builder.html",
     "Tools/timeline-builder/tlb-example.js",
+    "Tools/timeline-builder/tlb-firstround.js",
     "Tools/timeline-builder/tlb-image.js",
     "Tools/timeline-builder/tlb-layout.js",
+    "Tools/timeline-builder/tlb-meanwhile.js",
     "Tools/timeline-builder/tlb-places.js",
     "Tools/timeline-builder/tlb-starters.js",
     "Tools/timeline-builder/tlb-store.js",

@@ -55,6 +55,10 @@ const server = await serve(PORT);
 const browser = await launch();
 const page = await prepPage(browser, BASE, { width: 1400, height: 1000 });
 await page.clock.install({ time: T0 });
+/* Pause the clock a millisecond in. A flowing fake clock let the strip's "04:10 left" depend on how many
+   milliseconds the page took to load (the margin was under 300 ms, and two more script tags on 010 in WG03
+   tipped it to 04:09); every later step moves time with runFor(), so nothing here needs it to flow. */
+await page.clock.pauseAt(new Date(T0.getTime() + 1));
 page.__errs = [];
 page.on('pageerror', (e) => page.__errs.push(String(e)));
 
@@ -184,6 +188,7 @@ console.log('Command Center — agenda in the strip, Open Class Screen, Home scr
   eq(await text('#homeLayoutBtn'), 'Home screen layout', 'home: a hand edit drops the undo');
   ok((await panelOrder()).includes('hallpass'), 'home: and the hand edit stands');
 
+  await page.clock.resume();   // axe's own timers need a running clock
   const v = await a11yScan(page);
   ok(v.length === 0, 'axe with the Panels card open: ' + v.map((x) => `${x.id} ${x.nodes.slice(0, 3).join(' ')}`).join('; '));
 }

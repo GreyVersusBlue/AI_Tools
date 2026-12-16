@@ -4,8 +4,9 @@
      { v: 1, type, title, count, headings: { key: text }, items: { key: text },
        showTitleLines, paper: 'letter'|'a4', perPage: 1|2, mode: 'filled'|'blank' }
    `count` is the number of repeating parts (T-chart rows, cause-and-effect
-   pairs, sequence steps, main-idea details) and is 0 for the three fixed
-   types. A heading or item key the type does not have is dropped by clean().
+   pairs, sequence steps, main-idea details, fishbone bones, web spokes, flow
+   steps, solutions, matrix rows) and is 0 for the fixed types. A matrix
+   alone also has `cols`, its columns (WE15, AI-352). A heading or item key the type does not have is dropped by clean().
 
    fieldsOf(type, count) is the one list of labelled fields a type has, in
    reading order. The page's form and the page's sheet both walk it, so the
@@ -16,22 +17,39 @@
 (function (root) {
   'use strict';
 
-  var TYPES = ['venn', 'tchart', 'cause-effect', 'sequence', 'kwl', 'main-idea'];
+  var TYPES = ['venn', 'tchart', 'cause-effect', 'sequence', 'kwl', 'main-idea',
+    'swbst', 'fishbone', 'four-square', 'web', 'problem-solution', 'matrix', 'flow'];
   var NAMES = {
     'venn': 'Venn diagram',
     'tchart': 'T-chart',
     'cause-effect': 'Cause and effect',
     'sequence': 'Sequence chain',
     'kwl': 'KWL chart',
-    'main-idea': 'Main idea and details'
+    'main-idea': 'Main idea and details',
+    'swbst': 'Somebody-Wanted-But-So-Then',
+    'fishbone': 'Fishbone diagram',
+    'four-square': 'Four-square writing',
+    'web': 'Concept web',
+    'problem-solution': 'Problem and solution',
+    'matrix': 'Compare matrix',
+    'flow': 'Flow chart'
   };
   /* The repeating part of each type: its bounds and its starting number. */
   var COUNTS = {
     'tchart': { min: 2, max: 12, start: 5, noun: 'row' },
     'cause-effect': { min: 1, max: 5, start: 3, noun: 'pair' },
     'sequence': { min: 3, max: 8, start: 4, noun: 'step' },
-    'main-idea': { min: 3, max: 5, start: 3, noun: 'detail' }
+    'main-idea': { min: 3, max: 5, start: 3, noun: 'detail' },
+    'fishbone': { min: 4, max: 8, start: 6, noun: 'bone' },
+    'web': { min: 3, max: 8, start: 6, noun: 'spoke' },
+    'flow': { min: 3, max: 10, start: 5, noun: 'step' },
+    'problem-solution': { min: 1, max: 4, start: 2, noun: 'solution' },
+    'matrix': { min: 2, max: 8, start: 4, noun: 'row' }
   };
+  /* A second repeating part, for the one type that has two: the compare
+     matrix's columns (COUNTS above is its rows). Stored as `cols` on the
+     document, and only on a matrix, so every other type's record is unchanged. */
+  var COUNTS2 = { 'matrix': { min: 2, max: 5, start: 3, noun: 'column' } };
   var CAPS = { title: 120, heading: 60, item: 400 };
   var SEQ_WORDS = ['First', 'Next', 'Then', 'After that', 'Later', 'After this', 'Soon after', 'Finally'];
 
@@ -41,13 +59,35 @@
     return s.length > cap ? s.slice(0, cap) : s;
   }
   function isType(t) { return TYPES.indexOf(t) !== -1; }
-  function countFor(type, n) {
-    var c = COUNTS[type];
-    if (!c) return 0;
+  function clampTo(c, n) {
     var v = Math.round(Number(n));
     if (!isFinite(v)) return c.start;
     return Math.max(c.min, Math.min(c.max, v));
   }
+  function countFor(type, n) {
+    var c = COUNTS[type];
+    return c ? clampTo(c, n) : 0;
+  }
+  function colsFor(type, n) {
+    var c = COUNTS2[type];
+    return c ? clampTo(c, n) : 0;
+  }
+  /* How many steps a flow chart puts in a row: never more than two rows. */
+  function flowCols(n) {
+    n = countFor('flow', n);
+    return n <= 4 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 5;
+  }
+  /* Where a concept web's spokes sit round its middle: the cells of a 3 x 3
+     grid, [row, column] from 0, clockwise from the top left. Seven spokes leave
+     the bottom middle empty. */
+  var WEB_CELLS = {
+    3: [[0, 0], [0, 2], [2, 1]],
+    4: [[0, 0], [0, 2], [2, 2], [2, 0]],
+    5: [[0, 1], [1, 2], [2, 2], [2, 0], [1, 0]],
+    6: [[0, 0], [0, 2], [1, 2], [2, 2], [2, 0], [1, 0]],
+    7: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 0], [1, 0]],
+    8: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [1, 0]]
+  };
 
   /* The heading a sequence step gets by default: First, Next, ... Finally. */
   function stepWord(i, n) {
@@ -61,11 +101,11 @@
      `def` is the default text of a heading (items start empty); `part` names
      where it sits on the sheet, which the page's renderer reads; `group` is
      the row, pair, step or detail number (1-based) for the repeating types. */
-  function fieldsOf(type, count) {
+  function fieldsOf(type, count, cols) {
     var f = [];
     function h(key, label, def, part, group) { f.push({ kind: 'heading', key: key, label: label, def: def, part: part, group: group || 0 }); }
     function it(key, label, part, group) { f.push({ kind: 'item', key: key, label: label, def: '', part: part, group: group || 0 }); }
-    var n = countFor(type, count), i;
+    var n = countFor(type, count), i, j;
     if (type === 'venn') {
       h('a', 'Left circle heading', 'Topic A', 'left');
       h('b', 'Right circle heading', 'Topic B', 'right');
@@ -104,23 +144,73 @@
       h('detail', 'Detail heading', 'Detail', 'detail');
       it('main', 'The main idea', 'main');
       for (i = 1; i <= n; i++) it('d' + i, 'Detail ' + i, 'detail', i);
+    } else if (type === 'swbst') {
+      h('who', 'First heading', 'Somebody', 'who');
+      h('want', 'Second heading', 'Wanted', 'want');
+      h('but', 'Third heading', 'But', 'but');
+      h('so', 'Fourth heading', 'So', 'so');
+      h('then', 'Fifth heading', 'Then', 'then');
+      it('who', 'Somebody: who the story is about', 'who');
+      it('want', 'Wanted: what they wanted', 'want');
+      it('but', 'But: what got in the way', 'but');
+      it('so', 'So: what they did about it', 'so');
+      it('then', 'Then: how it ended', 'then');
+    } else if (type === 'fishbone') {
+      h('effect', 'Effect heading', 'Effect', 'effect');
+      it('effect', 'The effect (the head of the fish)', 'effect');
+      for (i = 1; i <= n; i++) {
+        h('b' + i, 'Bone ' + i + ' heading', 'Cause ' + i, 'bone', i);
+        it('c' + i, 'Bone ' + i, 'bone', i);
+      }
+    } else if (type === 'four-square') {
+      h('center', 'Middle box heading', 'Main Idea', 'center');
+      for (i = 1; i <= 4; i++) h('q' + i, 'Square ' + i + ' heading', 'Idea ' + i, 'square');
+      it('center', 'The middle box', 'center');
+      for (i = 1; i <= 4; i++) it('q' + i, 'Square ' + i, 'square', i);
+    } else if (type === 'web') {
+      h('center', 'Middle heading', 'Topic', 'center');
+      h('spoke', 'Spoke heading', 'Idea', 'spoke');
+      it('center', 'The topic in the middle', 'center');
+      for (i = 1; i <= n; i++) it('s' + i, 'Spoke ' + i, 'spoke', i);
+    } else if (type === 'problem-solution') {
+      h('problem', 'Problem heading', 'Problem', 'problem');
+      h('solution', 'Solution heading', 'Solution', 'solution');
+      h('result', 'Result heading', 'Result', 'result');
+      it('problem', 'The problem', 'problem');
+      for (i = 1; i <= n; i++) {
+        it('s' + i, 'Solution ' + i, 'solution', i);
+        it('r' + i, 'Result of solution ' + i, 'result', i);
+      }
+    } else if (type === 'matrix') {
+      var m = colsFor(type, cols);
+      h('corner', 'Top-left corner heading', 'Compare', 'corner');
+      for (j = 1; j <= m; j++) h('c' + j, 'Column ' + j + ' heading', 'Column ' + j, 'col');
+      for (i = 1; i <= n; i++) h('r' + i, 'Row ' + i + ' heading', 'Row ' + i, 'row');
+      for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) it('r' + i + 'c' + j, 'Row ' + i + ', column ' + j, 'cell', i);
+    } else if (type === 'flow') {
+      h('start', 'First label', 'Start', 'start');
+      h('end', 'Last label', 'End', 'end');
+      for (i = 1; i <= n; i++) it('t' + i, 'Step ' + i, 'step', i);
     }
     return f;
   }
 
-  function headingsOf(type, count) { return fieldsOf(type, count).filter(function (x) { return x.kind === 'heading'; }); }
-  function itemsOf(type, count) { return fieldsOf(type, count).filter(function (x) { return x.kind === 'item'; }); }
+  function headingsOf(type, count, cols) { return fieldsOf(type, count, cols).filter(function (x) { return x.kind === 'heading'; }); }
+  function itemsOf(type, count, cols) { return fieldsOf(type, count, cols).filter(function (x) { return x.kind === 'item'; }); }
 
   function blank(type) {
     if (!isType(type)) type = 'venn';
     var count = COUNTS[type] ? COUNTS[type].start : 0;
+    var cols = COUNTS2[type] ? COUNTS2[type].start : 0;
     var headings = {}, items = {};
-    fieldsOf(type, count).forEach(function (x) {
+    fieldsOf(type, count, cols).forEach(function (x) {
       if (x.kind === 'heading') headings[x.key] = x.def;
       else items[x.key] = '';
     });
-    return { v: 1, type: type, title: '', count: count, headings: headings, items: items,
+    var d = { v: 1, type: type, title: '', count: count, headings: headings, items: items,
       showTitleLines: true, paper: 'letter', perPage: 1, mode: 'filled' };
+    if (COUNTS2[type]) d.cols = cols;
+    return d;
   }
 
   /* Anything (a stored record, a hand-edited file) into a valid document.
@@ -131,17 +221,18 @@
     var d = doc && typeof doc === 'object' ? doc : {};
     var type = isType(d.type) ? d.type : 'venn';
     var count = COUNTS[type] ? countFor(type, d.count === undefined ? COUNTS[type].start : d.count) : 0;
+    var cols = COUNTS2[type] ? colsFor(type, d.cols === undefined ? COUNTS2[type].start : d.cols) : 0;
     var hs = d.headings && typeof d.headings === 'object' ? d.headings : {};
     var is = d.items && typeof d.items === 'object' ? d.items : {};
     var headings = {}, items = {};
-    fieldsOf(type, count).forEach(function (x) {
+    fieldsOf(type, count, cols).forEach(function (x) {
       if (x.kind === 'heading') {
         headings[x.key] = typeof hs[x.key] === 'string' ? str(hs[x.key], CAPS.heading).replace(/\n/g, ' ') : x.def;
       } else {
         items[x.key] = typeof is[x.key] === 'string' ? str(is[x.key], CAPS.item) : '';
       }
     });
-    return {
+    var out = {
       v: 1, type: type,
       title: str(d.title, CAPS.title).replace(/\n/g, ' '),
       count: count, headings: headings, items: items,
@@ -150,6 +241,8 @@
       perPage: Number(d.perPage) === 2 ? 2 : 1,
       mode: d.mode === 'blank' ? 'blank' : 'filled'
     };
+    if (COUNTS2[type]) out.cols = cols;
+    return out;
   }
 
   /* Change type, keeping the title, the print settings and any heading or
@@ -164,17 +257,21 @@
 
   /* One more (or one fewer) row, pair, step or detail, inside the bounds.
      Removing drops the last group's text; adding gives empty items and, for a
-     sequence, re-words the default step headings the teacher had not changed. */
-  function resize(doc, delta) {
+     sequence, re-words the default step headings the teacher had not changed.
+     `axis` 'cols' does the same for a matrix's columns. */
+  function resize(doc, delta, axis) {
     var d = clean(doc);
-    var c = COUNTS[d.type];
+    var cols = axis === 'cols';
+    var c = cols ? COUNTS2[d.type] : COUNTS[d.type];
     if (!c) return d;
-    var n = countFor(d.type, d.count + delta);
-    if (n === d.count) return d;
+    var n = clampTo(c, (cols ? d.cols : d.count) + delta);
+    if (n === (cols ? d.cols : d.count)) return d;
     var oldDefs = {};
-    headingsOf(d.type, d.count).forEach(function (x) { oldDefs[x.key] = x.def; });
-    var next = clean({ type: d.type, title: d.title, count: n, headings: d.headings, items: d.items,
-      showTitleLines: d.showTitleLines, paper: d.paper, perPage: d.perPage, mode: d.mode });
+    headingsOf(d.type, d.count, d.cols).forEach(function (x) { oldDefs[x.key] = x.def; });
+    var rec = { type: d.type, title: d.title, count: cols ? d.count : n, cols: cols ? n : d.cols,
+      headings: d.headings, items: d.items,
+      showTitleLines: d.showTitleLines, paper: d.paper, perPage: d.perPage, mode: d.mode };
+    var next = clean(rec);
     if (d.type === 'sequence') {
       headingsOf('sequence', n).forEach(function (x) {
         var was = d.headings[x.key];
@@ -185,8 +282,12 @@
   }
   function addRow(doc) { return resize(doc, 1); }
   function removeRow(doc) { return resize(doc, -1); }
+  function addCol(doc) { return resize(doc, 1, 'cols'); }
+  function removeCol(doc) { return resize(doc, -1, 'cols'); }
   function canAdd(doc) { var d = clean(doc), c = COUNTS[d.type]; return !!c && d.count < c.max; }
   function canRemove(doc) { var d = clean(doc), c = COUNTS[d.type]; return !!c && d.count > c.min; }
+  function canAddCol(doc) { var d = clean(doc), c = COUNTS2[d.type]; return !!c && d.cols < c.max; }
+  function canRemoveCol(doc) { var d = clean(doc), c = COUNTS2[d.type]; return !!c && d.cols > c.min; }
 
   /* How many writing lines a blank item gets on paper: by type and by whether
      the sheet is a full page or half of one. A filled item prints its text and
@@ -201,6 +302,13 @@
       case 'cause-effect': return Math.max(1, Math.floor((half ? 8 : 20) / n));
       case 'sequence': return n > 4 ? (half ? 2 : 5) : (half ? 4 : 9);
       case 'main-idea': return part === 'main' ? (half ? 2 : 4) : (half ? 4 : 10);
+      case 'swbst': return half ? 2 : 5;
+      case 'fishbone': return part === 'effect' ? (half ? 2 : 4) : (n > 6 ? (half ? 2 : 4) : (half ? 2 : 5));
+      case 'four-square': return part === 'center' ? (half ? 4 : 8) : (half ? 4 : 9);
+      case 'web': return half ? 3 : 5;
+      case 'problem-solution': return part === 'problem' ? (half ? 2 : 4) : (half ? 2 : 5);
+      case 'matrix': return half ? (n >= 7 ? 1 : Math.max(1, Math.min(4, Math.floor(8 / n)))) : Math.max(1, Math.min(6, Math.floor(20 / n)));
+      case 'flow': return half ? 2 : (n > 6 ? 3 : 4);
       default: return 3;
     }
   }
@@ -244,10 +352,12 @@
   }
 
   var api = {
-    TYPES: TYPES, NAMES: NAMES, COUNTS: COUNTS, CAPS: CAPS,
+    TYPES: TYPES, NAMES: NAMES, COUNTS: COUNTS, COUNTS2: COUNTS2, CAPS: CAPS,
+    WEB_CELLS: WEB_CELLS, flowCols: flowCols,
     isType: isType, fieldsOf: fieldsOf, headingsOf: headingsOf, itemsOf: itemsOf,
     blank: blank, clean: clean, retype: retype,
     addRow: addRow, removeRow: removeRow, canAdd: canAdd, canRemove: canRemove,
+    addCol: addCol, removeCol: removeCol, canAddCol: canAddCol, canRemoveCol: canRemoveCol,
     linesFor: linesFor, hasText: hasText,
     VENN: VENN, VENN_HALVES: VENN_HALVES, vennRect: vennRect, vennInside: vennInside
   };

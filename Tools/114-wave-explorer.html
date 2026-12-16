@@ -38,7 +38,8 @@
      Kit pieces used: loop, controls, readouts, announcer, predict (three questions), recorder and
      plot, drag (the marked dot), mountStage, snapshot (the stage: the dots and the graph), state
      (?sim= carries the five settings and the marked dot; NOTHING IS STORED ON THIS DEVICE, and the
-     tone never travels in a link), observationSheet and mountPrint.
+     tone never travels in a link), observationSheet and mountPrint, and table and mountData (the Data button: the marked
+     dot's displacement against time, to 038 or the clipboard, WS01; nothing stored).
 
      It always opens paused, with no sound. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -110,6 +111,7 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="data">Data</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -132,6 +134,8 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -315,6 +319,7 @@
 
   /* ── the graph of the marked dot ── */
   var rec = window.rec = SimKit.recorder({ max: 2400, minDt: 1 / 30 });
+  var dataMenu = null;   /* SimKit.mountData, below */
   var graph = window.graph = SimKit.plot(plotCanvas, {
     series: [{ key: 'y', label: 'Marked dot' }], xLabel: 'Time (s)', yLabel: 'Displacement (units)', window: 8, w: 900, h: 200, font: 18
   });
@@ -325,6 +330,8 @@
     var from = Math.max(0, simT - 8);
     for (var t = from; t < simT - 1e-9; t += 1 / 30) rec.push(t, { y: markDisp(cycles - state.f * (simT - t)) });
     rec.push(simT, { y: markDisp(cycles) });
+    /* a new marked dot or a changed setting rewrites the run's numbers: the Data button follows */
+    if (dataMenu) dataMenu.update();
   }
   function render(alpha) {
     var c = cycles + (alpha || 0) * state.f * loop.dt;
@@ -519,6 +526,33 @@
 
   /* ── share: the setup rides in ?sim=; nothing is stored on this device; the tone never travels ── */
   var note = $('shareNote');
+
+  /* ── data: the marked dot's numbers to 038 Data Chart Builder, or to the clipboard as a table (WS01) ──
+     What the graph is drawn from, every point the recorder kept (200 at most, taken evenly): time against the
+     displacement of the marked dot, in the sim's own units. Nothing while a question is up; nothing stored. */
+  dataMenu = window.simData = SimKit.mountData($('data'), {
+    tool: 'wave-explorer',
+    gate: gate,
+    loop: loop,
+    announcer: announcer,
+    build: function () {
+      return {
+        source: rec,
+        cols: [
+          { key: 't', label: 'Time', units: 's', decimals: 2 },
+          { key: 'y', label: 'Displacement of dot ' + state.mark, units: 'units', decimals: 2 }
+        ],
+        chartType: 'scatter',
+        title: 'Wave explorer: ' + (isLong() ? 'longitudinal' : 'transverse') + ' wave, ' + two(state.f) + ' Hz, wavelength ' + two(state.lambda) + ' m, dot ' + state.mark,
+        yLabel: 'Displacement (units)'
+      };
+    },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
   var link = window.simState = SimKit.state({
     tool: 'wave-explorer',
     get: function () {

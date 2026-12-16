@@ -122,6 +122,8 @@
   #panel .sim-predict-q { line-height: 1.3; }
   #panel .sim-predict-explain, #panel .sim-predict-answer, #panel .sim-predict-chosen { font-size: 1.5rem; line-height: 1.3; }
   #panel .sim-predict-actions .sim-btn { font-size: 1.5rem; }
+  /* the Share button (WS23) made the toolbar 9 px too wide for one row at 1280 in DejaVu Sans, and a second row shrinks the stage below 24 px text */
+  #bar { gap: 0.35rem; }
   .sd-pick { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; min-width: 0; max-width: 100%; }
   .sd-pick select { max-width: 100%; min-width: 0; font: inherit; padding: 0.25rem; }
   .sd-printbox { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
@@ -166,12 +168,14 @@
     <button type="button" class="sim-btn" id="undo">Undo</button>
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <span class="sd-pick"><label for="cardPick">Scenario card</label>
       <select id="cardPick"></select></span>
     <button type="button" class="sim-btn" id="showCard">Show card</button>
     <button type="button" class="sim-btn" id="nextCard">Next card</button>
   </div>
+  <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A supply and demand graph"></svg>
@@ -199,6 +203,10 @@
   </div>
 </main>
 <div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -833,6 +841,63 @@
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
+  /* ── share: the market rides in ?sim=; nothing is stored on this device (WS23) ──
+     It carries both lines (a, b, c, d), where the market started (so D1, S1 and E1 show), the price control, the two
+     switches and the card in the picker. It does not carry Undo, and Share stays shut while a card is face down: the
+     link would hold the market the card is about to move. */
+  var shareBtn = $('share'), shareNote = $('shareNote');
+  function say(text, isError) {
+    shareNote.textContent = text || '';
+    shareNote.hidden = !text;
+    shareNote.classList.toggle('error', !!isError);
+  }
+  var link = window.simState = SimKit.state({
+    tool: 'supply-demand-simulator',
+    get: function () {
+      var m = S.market, t = S.start;
+      return { a: m.a, b: m.b, c: m.c, d: m.d, a0: t.a, b0: t.b, c0: t.c, d0: t.d, ctl: S.ctl.kind, price: S.ctl.price,
+        showStart: S.showStart, advanced: S.advanced, card: pick.value, shown: shownOnce };
+    },
+    validate: function (v) {
+      var num = function (x, lo, hi, dflt) { return typeof x === 'number' && isFinite(x) ? Math.max(lo, Math.min(hi, x)) : dflt; };
+      var five = function (x, dflt) { return Math.round(num(x, -300, 400, dflt) / M.SHIFT) * M.SHIFT; };
+      var slope = function (x, dflt) { return Math.round(num(x, M.SLOPE.min, M.SLOPE.max, dflt) / M.SLOPE.step) * M.SLOPE.step; };
+      if (typeof v.a !== 'number' || typeof v.c !== 'number') return null;
+      var now = M.market({ a: five(v.a, 90), b: slope(v.b, 1), c: five(v.c, 10), d: slope(v.d, 1) });
+      var start = M.market({ a: five(v.a0, now.a), b: slope(v.b0, now.b), c: five(v.c0, now.c), d: slope(v.d0, now.d) });
+      /* a market whose crossing is off the chart cannot be reached from the page, so a link to one is refused */
+      if (!M.inRange(now) || !M.inRange(start)) return null;
+      return {
+        market: now, start: start,
+        ctl: v.ctl === 'ceiling' || v.ctl === 'floor' ? v.ctl : 'none',
+        price: Math.round(num(v.price, M.CONTROL.min, M.CONTROL.max, 30)),
+        showStart: v.showStart !== false, advanced: v.advanced === true,
+        card: cardAt(v.card) >= 0 ? v.card : CARDS[0].id, shown: v.shown === true
+      };
+    },
+    set: function (c) {
+      if (gate) gate.close();
+      S.market = c.market; S.start = c.start; S.ctl = { kind: c.ctl, price: c.price };
+      S.showStart = c.showStart; S.advanced = c.advanced; S.undo = [];
+      panel.set('showStart', c.showStart, { silent: true });
+      panel.set('advanced', c.advanced, { silent: true });
+      pick.value = c.card; shownOnce = c.shown;
+      refresh();
+      announcer.announce('Opened a shared setup. ' + describe(), { throttleMs: 0 });
+    },
+    title: 'Share this market',
+    noun: 'this market',
+    filename: 'supply-and-demand',
+    note: 'Both lines, where the market started, the price control and the switches travel in the link. Undo does not.',
+    onMessage: say
+  });
+  shareBtn.addEventListener('click', function (ev) {
+    if (gate.open === null || gate.open === undefined || gate.revealed) return;
+    ev.stopImmediatePropagation();
+    say('Not while a card is face down: tap what the class said and reveal it first, or close the card.', true);
+  }, true);
+  link.mountShare(shareBtn);
+
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'),
     hotkeys: { r: reset, u: undo, p: nextCard }
@@ -846,6 +911,7 @@
   drawGrid();
   window.__ready = true;
   refresh();
+  link.receive();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

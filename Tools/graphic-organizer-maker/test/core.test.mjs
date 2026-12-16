@@ -2,7 +2,7 @@
 //
 //   node Tools/graphic-organizer-maker/test/core.test.mjs   (npm run test:organizer-core)
 //
-// Pins: the six types and their names; fieldsOf() for each type and count, in reading order, every key
+// Pins: the thirteen types (the six originals first, in their old order) and their names; fieldsOf() for each type and count, in reading order, every key
 // unique and every heading with a default; blank() has every field of its type; clean() caps the title
 // (120), a heading (60) and an item (400), drops keys the type does not have, keeps an emptied heading,
 // clamps the counts (T-chart 2-12, cause and effect 1-5, sequence 3-8, main idea 3-5) and the print
@@ -22,11 +22,12 @@ let passed = 0, failed = 0;
 const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
-eq(C.TYPES, ['venn', 'tchart', 'cause-effect', 'sequence', 'kwl', 'main-idea'], 'the six types, in the menu order');
+eq(C.TYPES.slice(0, 6), ['venn', 'tchart', 'cause-effect', 'sequence', 'kwl', 'main-idea'], 'the six original types keep their keys and their place in the menu');
+eq(C.TYPES.slice(6), ['swbst', 'fishbone', 'four-square', 'web', 'problem-solution', 'matrix', 'flow'], 'the seven added in WE15 follow them');
 C.TYPES.forEach(t => ok(typeof C.NAMES[t] === 'string' && C.NAMES[t].length > 0, `${t} has a name`));
 
 // ---- fieldsOf ------------------------------------------------------------------
-const keysOf = (t, n) => C.fieldsOf(t, n).map(f => f.kind[0] + ':' + f.key);
+const keysOf = (t, n, m) => C.fieldsOf(t, n, m).map(f => f.kind[0] + ':' + f.key);
 eq(keysOf('venn'), ['h:a', 'h:b', 'h:c', 'i:left', 'i:both', 'i:right'], 'Venn: three headings then left, both, right');
 eq(keysOf('kwl'), ['h:k', 'h:w', 'h:l', 'i:k', 'i:w', 'i:l'], 'KWL: K, W, L');
 eq(keysOf('tchart', 2), ['h:a', 'h:b', 'i:l1', 'i:r1', 'i:l2', 'i:r2'], 'T-chart: two headings, then each row left then right');
@@ -34,15 +35,16 @@ eq(keysOf('cause-effect', 2), ['h:a', 'h:b', 'i:c1', 'i:e1', 'i:c2', 'i:e2'], 'c
 eq(keysOf('sequence', 3), ['h:s1', 'i:t1', 'h:s2', 'i:t2', 'h:s3', 'i:t3'], 'sequence: each step its heading then its text');
 eq(keysOf('main-idea', 3), ['h:main', 'h:detail', 'i:main', 'i:d1', 'i:d2', 'i:d3'], 'main idea: two headings, the main idea, then the details');
 for (const t of C.TYPES) {
-  const c = C.COUNTS[t];
+  const c = C.COUNTS[t], c2 = C.COUNTS2[t];
   const ns = c ? Array.from({ length: c.max - c.min + 1 }, (_, i) => c.min + i) : [0];
-  for (const n of ns) {
-    const fs = C.fieldsOf(t, n);
+  const ms = c2 ? Array.from({ length: c2.max - c2.min + 1 }, (_, i) => c2.min + i) : [0];
+  for (const n of ns) for (const m of ms) {
+    const fs = C.fieldsOf(t, n, m);
     const ks = fs.map(f => f.kind + ':' + f.key);
     eq(new Set(ks).size, ks.length, `${t} ${n}: every key once`);
     ok(fs.every(f => f.label && typeof f.label === 'string'), `${t} ${n}: every field labelled`);
     ok(fs.filter(f => f.kind === 'heading').every(f => f.def && f.def.length <= C.CAPS.heading), `${t} ${n}: every heading has a short default`);
-    if (c) {
+    if (c && t !== 'problem-solution') {
       const groups = [...new Set(fs.filter(f => f.kind === 'item' && f.group).map(f => f.group))];
       eq(groups.length, n, `${t} ${n}: ${n} groups of items`);
     }
@@ -70,7 +72,8 @@ for (const t of C.TYPES) {
   const b = C.blank(t);
   eq(b.type, t, `blank(${t}) is a ${t}`);
   eq(C.clean(b), b, `blank(${t}) is already clean`);
-  eq(Object.keys(b.headings).length + Object.keys(b.items).length, C.fieldsOf(t, b.count).length, `blank(${t}) has every field`);
+  eq(Object.keys(b.headings).length + Object.keys(b.items).length, C.fieldsOf(t, b.count, b.cols).length, `blank(${t}) has every field`);
+  eq('cols' in b, t === 'matrix', `blank(${t}): only a matrix has cols, so no other record changes shape`);
   ok(Object.values(b.items).every(v => v === ''), `blank(${t}): items start empty`);
 }
 eq(C.blank('nonsense').type, 'venn', 'an unknown type is a Venn diagram');
@@ -140,12 +143,79 @@ eq(ce.count, 1, 'cause and effect goes down to 1 pair');
 for (const tp of C.TYPES) {
   const c = C.COUNTS[tp];
   const ns = c ? [c.min, c.max] : [0];
-  for (const n of ns) for (const f of C.itemsOf(tp, n)) {
+  for (const n of ns) for (const f of C.itemsOf(tp, n, C.COUNTS2[tp] ? C.COUNTS2[tp].max : 0)) {
     const one = C.linesFor(tp, f.part, 1, n), two = C.linesFor(tp, f.part, 2, n);
     ok(Number.isInteger(one) && one >= 1 && Number.isInteger(two) && two >= 1, `${tp} ${n} ${f.key}: at least one line`);
     ok(two <= one, `${tp} ${n} ${f.key}: no more lines on a half sheet (${two} <= ${one})`);
   }
 }
+
+// ---- the seven added in WE15 (AI-352) ----------------------------------------------
+eq(keysOf('swbst'), ['h:who', 'h:want', 'h:but', 'h:so', 'h:then', 'i:who', 'i:want', 'i:but', 'i:so', 'i:then'], 'SWBST: five headings then five items');
+eq(keysOf('fishbone', 4), ['h:effect', 'i:effect', 'h:b1', 'i:c1', 'h:b2', 'i:c2', 'h:b3', 'i:c3', 'h:b4', 'i:c4'], 'fishbone: the effect, then each bone heading and text');
+eq(keysOf('four-square'), ['h:center', 'h:q1', 'h:q2', 'h:q3', 'h:q4', 'i:center', 'i:q1', 'i:q2', 'i:q3', 'i:q4'], 'four-square: the middle and four squares');
+eq(keysOf('web', 3), ['h:center', 'h:spoke', 'i:center', 'i:s1', 'i:s2', 'i:s3'], 'web: two headings, the middle, then the spokes');
+eq(keysOf('problem-solution', 2), ['h:problem', 'h:solution', 'h:result', 'i:problem', 'i:s1', 'i:r1', 'i:s2', 'i:r2'], 'problem and solution: the problem, then each solution and its result');
+eq(keysOf('matrix', 2, 2), ['h:corner', 'h:c1', 'h:c2', 'h:r1', 'h:r2', 'i:r1c1', 'i:r1c2', 'i:r2c1', 'i:r2c2'], 'matrix: corner, column and row headings, then the cells row by row');
+eq(keysOf('flow', 3), ['h:start', 'h:end', 'i:t1', 'i:t2', 'i:t3'], 'flow: Start and End, then the steps');
+const BOUNDS = { fishbone: [4, 8, 6], web: [3, 8, 6], flow: [3, 10, 5], 'problem-solution': [1, 4, 2], matrix: [2, 8, 4] };
+for (const [tp, [lo, hi, st]] of Object.entries(BOUNDS)) {
+  eq([C.COUNTS[tp].min, C.COUNTS[tp].max, C.COUNTS[tp].start], [lo, hi, st], `${tp}: bounds ${lo}-${hi}, starts at ${st}`);
+  eq(C.clean({ type: tp, count: 99 }).count, hi, `${tp}: a count past ${hi} is ${hi}`);
+  eq(C.clean({ type: tp, count: -5 }).count, lo, `${tp}: a count under ${lo} is ${lo}`);
+  eq(C.clean({ type: tp, count: 'x' }).count, st, `${tp}: a count that is not a number is ${st}`);
+  eq(C.blank(tp).count, st, `${tp}: blank starts at ${st}`);
+  let d = C.blank(tp);
+  for (let i = 0; i < 12; i++) d = C.addRow(d);
+  eq(d.count, hi, `${tp}: addRow stops at ${hi}`);
+  ok(!C.canAdd(d), `${tp}: cannot add past ${hi}`);
+  for (let i = 0; i < 12; i++) d = C.removeRow(d);
+  eq(d.count, lo, `${tp}: removeRow stops at ${lo}`);
+  ok(!C.canRemove(d), `${tp}: cannot remove under ${lo}`);
+}
+eq([C.COUNTS2.matrix.min, C.COUNTS2.matrix.max, C.COUNTS2.matrix.start], [2, 5, 3], 'matrix columns: 2-5, start 3');
+eq([C.clean({ type: 'matrix', cols: 99 }).cols, C.clean({ type: 'matrix', cols: 0 }).cols, C.clean({ type: 'matrix', cols: 'x' }).cols], [5, 2, 3], 'matrix: columns clamped, a bad one is the start');
+ok(!('cols' in C.clean({ type: 'tchart', cols: 4 })), 'a type with no columns drops cols');
+{
+  let m = C.clean({ type: 'matrix', count: 2, cols: 2, headings: { c1: 'A', c2: 'B', r1: 'one', r2: 'two' }, items: { r1c1: 'x', r1c2: 'y', r2c1: 'z', r2c2: 'w' } });
+  ok(!C.canRemoveCol(m) && C.canAddCol(m), 'a 2-column matrix can add but not remove a column');
+  eq(C.removeCol(m), m, 'removeCol at the minimum changes nothing');
+  m = C.addCol(m);
+  eq(m.cols, 3, 'addCol adds a column');
+  eq([m.items.r1c1, m.items.r2c2, m.items.r1c3, m.items.r2c3, m.headings.c3], ['x', 'w', '', '', 'Column 3'], 'the old cells keep their text; the new column is empty with its default heading');
+  eq([m.headings.c1, m.headings.r2, m.count], ['A', 'two', 2], 'headings and rows are kept');
+  m = C.addRow(m);
+  eq([m.count, m.cols, m.items.r3c3, m.items.r1c1], [3, 3, '', 'x'], 'addRow keeps the columns');
+  m = C.removeCol(m);
+  eq([m.cols, 'r1c3' in m.items, m.items.r1c2], [2, false, 'y'], 'removeCol drops the last column\'s cells only');
+  for (let i = 0; i < 9; i++) m = C.addCol(m);
+  eq(m.cols, 5, 'addCol stops at 5');
+  ok(!C.canAddCol(m), 'cannot add past 5 columns');
+  eq(C.addCol(C.blank('flow')), C.blank('flow'), 'a flow chart has no columns to add');
+  eq(C.retype(m, 'flow').cols, undefined, 'retype away from a matrix drops cols');
+  eq(C.retype(C.blank('flow'), 'matrix').cols, 3, 'retype to a matrix starts at 3 columns');
+}
+eq(C.flowCols(3), 3, 'flow: 3 steps in a row'); eq(C.flowCols(4), 4, 'flow: 4 steps in a row');
+eq([5, 6, 7, 8, 9, 10].map(C.flowCols), [3, 3, 4, 4, 5, 5], 'flow: wider rows for longer charts');
+for (let n = 3; n <= 10; n++) ok(Math.ceil(n / C.flowCols(n)) <= 2, `flow ${n}: never more than two rows`);
+for (let n = 3; n <= 8; n++) {
+  const cells = C.WEB_CELLS[n];
+  eq(cells.length, n, `web ${n}: a cell for each spoke`);
+  eq(new Set(cells.map(c => c.join(','))).size, n, `web ${n}: no cell twice`);
+  ok(cells.every(([r, c]) => r >= 0 && r <= 2 && c >= 0 && c <= 2 && !(r === 1 && c === 1)), `web ${n}: every cell is in the grid and none is the middle`);
+}
+for (const tp of ['swbst', 'fishbone', 'four-square', 'web', 'problem-solution', 'matrix', 'flow']) {
+  const b = C.blank(tp);
+  ok(C.fieldsOf(tp, b.count, b.cols).filter(f => f.kind === 'heading').every(f => f.def.length > 0), `${tp}: every heading has a default`);
+  eq(C.retype(C.blank('venn'), tp).type, tp, `retype to ${tp}`);
+  const d = C.clean({ type: tp, items: { zz: 'gone' }, headings: { zz: 'gone' } });
+  ok(!('zz' in d.items) && !('zz' in d.headings), `${tp}: unknown keys dropped`);
+}
+// the six original records keep exactly the shape saved data already has (no new key, no reordered key)
+for (const tp of ['venn', 'tchart', 'cause-effect', 'sequence', 'kwl', 'main-idea']) {
+  eq(Object.keys(C.clean(C.blank(tp))), ['v', 'type', 'title', 'count', 'headings', 'items', 'showTitleLines', 'paper', 'perPage', 'mode'], `${tp}: the stored record has the same keys in the same order as before WE15`);
+}
+eq(C.blank('tchart').headings, { a: 'Pros', b: 'Cons' }, 'the T-chart still starts with Pros and Cons');
 
 // ---- hasText ----------------------------------------------------------------------
 ok(!C.hasText(C.blank('venn')), 'a blank organizer has no text');
@@ -158,10 +228,11 @@ for (const tp of C.TYPES) {
   const raw = Object.assign({ type: tp }, EX[tp]);
   const d = C.clean(raw);
   ok(d.title.length > 0, `${tp} example has a title`);
-  eq(d.headings, Object.assign({}, ...C.headingsOf(tp, d.count).map(f => ({ [f.key]: EX[tp].headings[f.key] }))), `${tp} example: every heading given, none cut`);
+  eq(d.headings, Object.assign({}, ...C.headingsOf(tp, d.count, d.cols).map(f => ({ [f.key]: EX[tp].headings[f.key] }))), `${tp} example: every heading given, none cut`);
   ok(Object.keys(EX[tp].items).every(k => d.items[k] === EX[tp].items[k]), `${tp} example: no item dropped or cut`);
   ok(C.hasText(d), `${tp} example has text`);
   if (EX[tp].count !== undefined) eq(d.count, EX[tp].count, `${tp} example: its count is in bounds`);
+  if (EX[tp].cols !== undefined) eq(d.cols, EX[tp].cols, `${tp} example: its columns are in bounds`);
 }
 
 // ---- the Venn diagram's regions (AI-189b) ----------------------------------------

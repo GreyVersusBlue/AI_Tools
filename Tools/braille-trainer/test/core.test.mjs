@@ -147,5 +147,48 @@ const allTo8 = {}; for (const l of C.LESSONS) { allTo8[l.id] = true; if (l.id ==
 ok(C.readingOpen(allTo8), 'reading room opens after punctuation');
 eq(C.wpm('one two three four', 30000), 8, 'words per minute');
 
+// ── con and dis are lower groupsigns; "it's" keeps the wordsign ───────
+eq([C.ITEMS['lw-con'].kind, C.ITEMS['lw-dis'].kind], ['lower', 'lower'], 'con and dis are lower groupsigns, not wordsigns');
+eq([C.ITEMS['lw-con'].id, C.ITEMS['lw-dis'].id], ['lw-con', 'lw-dis'], 'con and dis keep their saved ids');
+eq(C.ITEMS['lw-be'].kind, 'lowerword', 'be stays a lower wordsign');
+eq(t('consider'), '3SID]', 'consider starts with the con groupsign');
+eq(t('discover'), '4COV]', 'discover starts with the dis groupsign');
+eq(t('con'), 'CON', 'con alone is spelled: it is not a word');
+eq(t("it's"), "X'S", "it's is the it wordsign, an apostrophe and s");
+eq(t("It's"), ",X'S", "It's keeps its capital");
+eq(t("you're"), "Y'RE", "you're is y, an apostrophe and re");
+eq(t("that's"), "T'S", "that's is t's");
+eq(t("can't"), "C'T", "can't is the c wordsign, an apostrophe and t (UEB 10.1.2)");
+eq(t("this's"), "?'S", "a strong wordsign also keeps its sign before 's");
+eq(t("I'm"), ",I'M", "I'm is a capital I, an apostrophe and m: no wordsign");
+eq(t("was's"), "WAS'S", "a lower wordsign is spelled before an apostrophe");
+eq(t("it's", new Set()), "IT'S", "it's is spelled until the it wordsign is known");
+ok(C.translate("it's", null).used.has('ws-it'), "it's reports the it wordsign");
+
+// ── initial-letter contractions, shortforms and "enough" before 's (UEB 10.7.1, 10.9.5, 10.5.2) ──
+eq(t("there's"), "\"!'S", "there's keeps the there contraction");
+eq(t("children's"), "*N'S", "children's keeps the shortform");
+eq(t("father's"), "\"F'S", "father's keeps the father contraction");
+eq(t("father’s"), "\"F'S", "a curly apostrophe reads the same");
+eq(t("tomorrow's"), "TM'S", "tomorrow's keeps the shortform");
+eq(t("one's"), "\"O'S", "one's keeps the one contraction");
+eq(t("word's"), "^W'S", "word's keeps the word contraction");
+eq(t("Lord's"), ",\"L'S", "Lord's: capital sign, then the lord contraction");
+eq(t("here's"), "\"H'S", "here's keeps the here contraction");
+eq(t("day's"), "\"D'S", "day's keeps the day contraction");
+eq(t("friend's"), "FR'S", "friend's keeps the shortform");
+eq(t("enough's"), "5'S", "enough's keeps the lower wordsign (UEB 10.5.2)");
+eq(t("his's"), "HIS'S", "his, was and were stay spelled before 's");
+ok(!/^\"!/.test(t("there's", new Set())), "there's is spelled until the contraction is known");
+const fU = [...C.translate("father's", null).used];
+ok(fU.some((id) => C.ITEMS[id] && C.ITEMS[id].kind === 'initial') && fU.includes('l-s') && fU.includes('p-apos'), "father's reports the initial-letter contraction, s and the apostrophe");
+const eU = C.translate("enough's", null).used;
+ok(eU.has('lw-enough') && eU.has('l-s'), "enough's reports the lower wordsign");
+const passage = (id) => C.PASSAGES.find((x) => x.id === id).text;
+ok(C.translate(passage('p5'), null).ascii.split(' ').includes("\"F'S"), 'the Louis Braille passage reads father’s with the father contraction');
+ok(C.translate(passage('p9'), null).ascii.split(' ').includes("TM'S"), 'its passage reads tomorrow’s with the shortform');
+eq(t('consider'), '3SID]', 'consider is unchanged');
+eq(t('display'), '4PLAY', 'display is unchanged');
+
 console.log(`  ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

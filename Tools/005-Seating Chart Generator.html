@@ -30,6 +30,7 @@
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/student-flags.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
@@ -39,6 +40,7 @@
 <link rel="stylesheet" href="../_ds/industry-dbdf1714-c448-4b04-9ea3-c77c792b4c8a/styles.css">
 <link rel="stylesheet" href="../_shared/theme.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   /* Fonts, spacing and radius now come from the Industry design system
      (Barlow / Barlow Condensed, --space-*, --radius-*). The vendored
@@ -488,6 +490,11 @@
     body.printing-history .app{display:none !important;}
     body.printing-history #printHistoryWrap{display:block;}
     #printHistoryWrap .print-page + .print-page{page-break-before:always;}
+    /* Name tents: the whole app steps aside and the tents take the page. */
+    body.print-tents .app{display:none !important;}
+    body.print-tents #tentPrint{display:block;}
+    body.print-tents #findSeatStage{display:none !important;}
+    #tentPrint .pk-cards{display:grid; gap:0.12in;}
 
     /* Quick Win: print with names and/or photos off — a blank chart for a
        seating quiz, or just a photo-free version for a sub. Applied as a body
@@ -527,6 +534,52 @@
   #printAllWrap{display:none;}
   #printHistoryWrap{display:none;}
   .print-extra{display:none;}
+  /* "Find your seat" (WG24): the projected view. A Stage of its own, built only while it is up, so
+     nothing of it is in the page the rest of the time. Idle it is a zero-size box (a fullscreen request
+     needs the element laid out); on stage it fills the screen. First names, desks and room marks only. */
+  #findSeatStage{position:absolute; left:0; top:0; width:0; height:0; overflow:hidden; margin:0; padding:0;}
+  #findSeatStage.is-fullscreen{position:fixed; inset:0; width:auto; height:auto; overflow:auto; z-index:2147482000;
+    background:var(--bg,#fff); color:var(--ink); display:flex; flex-direction:column; align-items:center; padding:10px 24px 12px; box-sizing:border-box;}
+  #findSeatBody{display:flex; flex-direction:column; align-items:center; width:100%;}
+  #findSeatStage .fs-head{display:flex; flex-wrap:wrap; align-items:baseline; column-gap:16px; flex:0 0 auto; width:100%; justify-content:center; min-height:44px; box-sizing:border-box;}
+  @media (min-width:700px){ #findSeatStage .fs-head{padding:0 130px;} }   /* clear of the Exit button in the corner */
+  #findSeatStage .fs-title{font-family:var(--font-heading); font-size:32px; line-height:1.1; margin:0; color:var(--blue);}
+  #findSeatStage .fs-sub{font-size:28px; line-height:1.1; font-weight:600; overflow-wrap:anywhere;}
+  #findSeatStage .fs-front{flex:0 0 auto; align-self:stretch; max-width:100%; margin:4px auto 10px; background:var(--blue); color:#fff; text-align:center;
+    font-weight:700; letter-spacing:3px; font-size:24px; line-height:1.2; padding:8px 24px;}
+  /* scg-find-seat.js works out every position on the stage (the plan, and in numbers mode the list) and
+     sets it here in px; nothing below is sized by the flow. */
+  #findSeatStage .fs-area{position:relative; flex:0 0 auto; margin:0 auto;}
+  #findSeatStage .fs-room{position:absolute;}
+  #findSeatStage .fs-desk{position:absolute; box-sizing:border-box; border:2px solid var(--blue-soft); background:var(--card); overflow:visible;}
+  #findSeatStage .fs-desk.fs-named{background:var(--card); border-color:var(--teal); color:var(--ink);}
+  /* A name is a box of its own on its desk, as wide as the word needs and not bounded by the desk's width
+     (a desk turned a quarter is 70 px wide); scg-find-seat.js keeps two names from overlapping and each on
+     its own desk. One line (two at a space for a two-word name), never broken inside a word, never clipped. */
+  #findSeatStage .fs-label{position:absolute; box-sizing:border-box; z-index:1; display:flex; align-items:center; justify-content:center; text-align:center; white-space:nowrap; overflow:visible; line-height:1.15;
+    font-weight:700; font-size:var(--fs-font,28px); color:var(--ink); background:var(--teal-soft); border:2px solid var(--teal); border-radius:6px;
+    overflow-wrap:normal; word-break:normal; hyphens:none;}
+  #findSeatStage .fs-label.fs-two{white-space:normal;}   /* a two-word name that is too wide for one line: it may break at its space, nowhere else */
+  /* Numbers mode (a room too crowded for every name on its desk): a number on each desk, and the names
+     with their numbers in columns beside or under the plan. */
+  #findSeatStage .fs-list{position:absolute; list-style:none; margin:0; padding:0;}
+  #findSeatStage .fs-entry{position:absolute; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:14px;
+    font-size:var(--fs-list-font,24px); font-weight:700; line-height:1.15; white-space:nowrap; color:var(--ink);}
+  #findSeatStage .fs-entry-num{flex:0 0 auto; box-sizing:border-box; align-self:stretch; display:flex; align-items:center; justify-content:center;
+    margin:1px 0; line-height:1; background:var(--teal-soft); border:2px solid var(--teal); border-radius:6px;}
+  #findSeatStage .fs-mark{position:absolute; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center;
+    border:2px dashed var(--ink); color:var(--ink); background:transparent; font-size:24px; line-height:1.1; overflow:hidden; overflow-wrap:anywhere; opacity:.8;}
+  #findSeatStage .fs-exit{position:fixed; top:10px; right:12px; z-index:3; font-size:18px; min-height:44px;}
+  /* Name tents (WG24): built into #tentPrint only for a print or a preview. */
+  #tentPrint{display:none;}
+  .tent-card{display:flex; flex-direction:column; height:calc(var(--pk-area-h, 7.6in) - 0.1in); border:1px dashed #666; background:#fff; color:#000; box-sizing:border-box;}
+  .tent-half{flex:1 1 0; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0.15in 0.2in; gap:6px;}
+  .tent-top{transform:rotate(180deg);}
+  .tent-fold{flex:0 0 0; border-top:2px dashed #888;}
+  .tent-name{font-family:var(--font-heading, sans-serif); font-weight:800; line-height:1.05; overflow-wrap:anywhere; color:#000;}
+  .tent-sec{font-size:16px; font-weight:600; color:#333;}
+  #printSetupHint{font-size:12px;}
+  .tent-opts{display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;}
 </style>
 </head>
 <body>
@@ -756,6 +809,18 @@
         <button class="btn sm ghost" onclick="addPod()">+ Pod of 4</button>
       </div>
       <div class="grp">
+        <select class="mini" id="presetKind" aria-label="Start from a layout" style="width:auto;">
+          <option value="horseshoe">Horseshoe</option>
+          <option value="u">U shape</option>
+          <option value="stadium">Stadium</option>
+          <option value="testing">Testing rows</option>
+        </select>
+        <input class="mini" id="presetCount" type="text" inputmode="numeric" value="24" title="Desks (1 to 40)" aria-label="Desks in the layout">
+        <span class="status">desks</span>
+        <button class="btn sm ghost" id="presetBtn" type="button" onclick="startFromLayout()"
+                title="Replace the desks on the floor with a ready-made arrangement">Start from a layout</button>
+      </div>
+      <div class="grp">
         <button class="btn sm ghost" onclick="makeGrid()">Make grid</button>
         <input class="mini" id="gridCols" type="text" value="6" title="Columns" aria-label="Grid columns">
         <span style="opacity:0.6;" aria-hidden="true">&times;</span>
@@ -780,6 +845,8 @@
       </div>
       <div class="sep"></div>
       <div class="grp">
+        <button class="btn sm ghost" id="findSeatBtn" type="button"
+                title="Put the room on the projector with first names only, so students can find their seat">Find your seat</button>
         <button class="btn sm ghost" id="liveBtn" type="button" title="Put the chart on the projector; tap a seat to mark that student absent today">Live mode</button>
         <div class="live-bar" id="liveBar" hidden>
           <fieldset>
@@ -819,6 +886,22 @@
                 title="One page: this section's chart, plus notes and keep-apart rules, ready to hand a substitute">Sub export</button>
         <button class="btn sm ghost" onclick="printSubExportAll()"
                 title="One packet: a contents page, then every section's sub export in order — the whole day in one print">Sub packet (whole day)</button>
+      </div>
+      <div class="sep"></div>
+      <div class="grp tent-opts" role="group" aria-label="Name tents">
+        <span class="status">Name tents:</span>
+        <select class="mini" id="tentScope" aria-label="Whose tents" style="width:auto;">
+          <option value="current">This section</option>
+          <option value="all">Every section</option>
+        </select>
+        <select class="mini" id="tentPer" aria-label="Tents to a page" style="width:auto;">
+          <option value="1">One to a page</option>
+          <option value="2">Two to a page</option>
+        </select>
+        <label class="check" style="margin:0;"><input type="checkbox" id="tentSection" checked> Class name</label>
+        <button class="btn sm ghost" id="tentPreviewBtn" type="button">Preview pages</button>
+        <button class="btn sm ghost" id="tentPrintBtn" type="button"
+                title="A folded tent for every student: the first name big on both sides">Print name tents</button>
       </div>
       <div class="sep"></div>
       <span class="grp" id="saveBar"></span>
@@ -876,6 +959,15 @@
      restoreAfterHistoryPrint(). Stays empty and display:none otherwise. -->
 <div id="printHistoryWrap"></div>
 
+<!-- "Find your seat": filled by renderFindSeat() while it is on the projector, empty otherwise. -->
+<div id="findSeatStage" role="region" aria-label="Find your seat">
+  <button class="btn ghost fs-exit" id="findSeatExit" type="button" hidden>Exit &mdash; Esc</button>
+  <div id="findSeatBody"></div>
+</div>
+
+<!-- Name tents: built by renderTents() for a print or a preview, emptied after. -->
+<div id="tentPrint"></div>
+
 <script>
   // The app is an ES module, and a module that fails to load fails silently: no
   // desks, no seed, no error anyone sees. If boot hasn't happened by now, say why.
@@ -891,7 +983,7 @@
 import {
   ROOM, ZOOM_MIN, ZOOM_MAX, snap, freshState, newSection, newLayout, createSeatingSlot, repairState,
   checkConstraints, pickNext, parseRoster, cleanPrefs,
-  gridDesks, rowDesks, nextSpot, contentBox,
+  gridDesks, rowDesks, nextSpot, contentBox, presetDesks, PRESET_LABELS,
   storageReport, matchPhotoFilenames,
   photoRefsIn, mapSectionPhotos, mapStatePhotos,
   todayISO, suggestQuarter, newHistoryEntry, checkHistoryConstraints,
@@ -903,6 +995,9 @@ import { MARK_KINDS, createRoom, attachSection, detachSection, setRoomDesks, set
 import { forShare, subRules, buildRule, addRule, removeRule, pruneRules, describeRule } from './seating-chart/seating-rules.mjs';
 import { mountSaveBar, defaultStorage } from '../_shared/gvb-save.js';
 import { awardPoint, undoPoint, startPass, undoPass } from './seating-chart/seating-handoff.mjs';
+import { findSeatModel, renderFindSeat } from './seating-chart/scg-find-seat.js';
+import { tentItems, renderTents } from './seating-chart/scg-tents.js';
+import { loadDetails, lookupDetail } from '../_shared/student-details.js';
 const { getParam, decodeState, clearParam } = window.StateLink;
 
 /* ============================================================
@@ -1861,6 +1956,24 @@ function makeGrid(){
   s.assign = {};
   renderFloor(); refreshStatus(); touch();
 }
+/* "Start from a layout" (WG24): Horseshoe, U, Stadium or Testing rows for N desks. Replaces the floor the
+   way Make grid does (one Undo brings it back, seats are cleared), so with desks already there it asks
+   first, and says where the teacher's way to keep them is. */
+function startFromLayout(){
+  const s = sec();
+  const kind = el('presetKind').value;
+  const n = Math.max(1, Math.min(40, Math.round(Number(el('presetCount').value)) || 24));
+  el('presetCount').value = String(n);
+  const label = PRESET_LABELS[kind] || 'layout';
+  if (s.desks.length &&
+      !confirm(`Replace the ${s.desks.length} desk${s.desks.length === 1 ? '' : 's'} on the floor with a ${label} of ${n}? Everyone's seat is cleared. Undo brings it back; to keep this arrangement as a named layout, cancel and use Layouts → "Save current as…" first.`)) return;
+  pushUndo();
+  s.desks = presetDesks(kind, n);
+  s.assign = {};
+  selectedStudent = null;
+  renderFloor(); refreshStatus(); touch();
+  say(`${label}: ${n} desk${n === 1 ? '' : 's'}. Auto-assign seats everyone.`, 'good');
+}
 function removeDesk(id){
   pushUndo();
   const s = sec();
@@ -2241,6 +2354,7 @@ function setLive(on){
   setLiveTapMode('absent');
   el('liveBar').hidden = !liveOn;
   el('liveStatus').textContent = '';
+  syncStageButtons();
   renderFloor();
 }
 if (window.Stage) Stage.mount(document.getElementById('floorWrap'), {
@@ -2250,6 +2364,60 @@ if (window.Stage) Stage.mount(document.getElementById('floorWrap'), {
   fullscreenKey: false,
   onChange: function(active){ setLive(active); }
 });
+
+/* ---- Find your seat (WG24) ------------------------------------------------
+   A second Stage beside Live mode: the room with first names only, for students walking in. It is
+   built from findSeatModel(), which holds names, desk footprints and room marks and nothing else
+   (no flag, photo, note, absent mark or rule), and it is empty whenever it is not on the projector. */
+let findOn = false;
+/** A name -> preferred-name function for a section, from Class Roster Hub's sidecar (read only). */
+function preferredFor(section){
+  let parsed = null;
+  try { parsed = loadDetails(window.localStorage); } catch(e){ parsed = null; }
+  return name => { const d = parsed ? lookupDetail(parsed, name, section.name) : null; return d && d.preferred ? d.preferred : ''; };
+}
+function drawFindSeat(){
+  const stage = el('findSeatStage'), s = sec();
+  const model = findSeatModel(s, { room: roomOfActive(), mirror: !!state.mirror, preferred: preferredFor(s) });
+  renderFindSeat(el('findSeatBody'), model, { width: stage.clientWidth, height: stage.clientHeight, onFontsLoaded: () => { if (findOn) drawFindSeat(); } });
+}
+const findStage = window.Stage ? Stage.mount(el('findSeatStage'), {
+  button: el('findSeatBtn'),
+  labels: { enter: 'Find your seat', exit: 'Find your seat' },
+  fullscreenKey: false,
+  onChange: function(active){
+    findOn = !!active;
+    el('findSeatExit').hidden = !findOn;
+    el('liveBtn').disabled = findOn;
+    if (findOn) drawFindSeat(); else el('findSeatBody').replaceChildren();
+  }
+}) : null;
+el('findSeatExit').addEventListener('click', () => { if (findStage) findStage.exit(); });
+window.addEventListener('resize', () => { if (findOn) drawFindSeat(); });
+
+/* ---- Name tents (WG24) ------------------------------------------------------ */
+function buildTents(){
+  const items = tentItems(state.sections, { scope: el('tentScope').value, activeId: state.active, preferredFor });
+  if (!items.length){ say('There are no students to make tents for yet. Add names first.', 'bad'); return 0; }
+  renderTents(el('tentPrint'), items, { perPage: Number(el('tentPer').value) === 2 ? 2 : 1, showSection: el('tentSection').checked });
+  return items.length;
+}
+function clearTents(){ document.body.classList.remove('print-tents'); el('tentPrint').replaceChildren(); }
+function printTents(){
+  if (!buildTents()) return;
+  printMode = 'tents';
+  document.body.classList.add('print-tents');
+  window.print();
+}
+function previewTents(){
+  if (!buildTents()) return;
+  document.body.classList.add('print-tents');   // the preview copies the page's print rules, which key off this
+  PrintKit.preview({ area: el('tentPrint'), trigger: el('tentPreviewBtn'), title: 'Name tents', onPrint: printTents, onClose: clearTents });
+}
+el('tentPrintBtn').addEventListener('click', printTents);
+el('tentPreviewBtn').addEventListener('click', previewTents);
+// Live mode and Find your seat are two stages: only one at a time, so each button waits while the other is up.
+function syncStageButtons(){ el('findSeatBtn').disabled = liveOn; }
 
 function deskClick(ev, deskId){
   if (liveOn){ liveTap(deskId); return; }
@@ -2705,6 +2873,7 @@ function printClassHistory(){ printMode = 'history-class'; window.print(); }
 //              prepareClassHistoryPrint() into #printHistoryWrap, the same
 //              swap-in-a-static-wrap idea as 'all'/'sub-all' above.
 window.addEventListener('beforeprint', () => {
+  if (printMode === 'tents') return;   // the tents are already built into #tentPrint and body.print-tents is on
   if (printMode === 'history-student'){ prepareStudentHistoryPrint(); return; }
   if (printMode === 'history-class'){ prepareClassHistoryPrint(); return; }
   if (printMode === 'sub-all'){ preparePrintAllSub(); return; }
@@ -2715,6 +2884,7 @@ window.addEventListener('beforeprint', () => {
   else applyPrintClasses();
 });
 window.addEventListener('afterprint', () => {
+  if (printMode === 'tents'){ clearTents(); printMode = 'single'; return; }
   if (printMode === 'history-student' || printMode === 'history-class'){ restoreAfterHistoryPrint(); printMode = 'single'; return; }
   if (printMode === 'all' || printMode === 'sub-all') restoreAfterPrintAll();
   else { restoreAfterPrint(); clearPrintClasses(); el('printExtra').innerHTML = ''; }
@@ -2934,7 +3104,7 @@ Object.assign(window, {
   loadRosterHub,
   removeRuleById,
   setQuarter, recordHistory, deleteHistoryEntry, printStudentHistory, printClassHistory,
-  addDesk, addRow, addPod, makeGrid, clearDesks, clearSeats,
+  addDesk, addRow, addPod, makeGrid, startFromLayout, clearDesks, clearSeats,
   autoAssign, rotateSeats, fillGaps, setPref, syncRuleForm, toggleTapDesks, addRuleFromForm, undo, pickStudent, toggleZoom, toggleMirror, toggleNumbered, toggleToolbarMore,
   printChart, printAllSections, printBlankChart, printSubExport, printSubExportAll, setPrintOpt,
   poolDragOver, poolDragLeave, poolDrop, poolClick,

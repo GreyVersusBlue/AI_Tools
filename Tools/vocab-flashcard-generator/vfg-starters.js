@@ -15,9 +15,11 @@
             040's lists, and part 2 of E03 adds packs beside these. The ids in
             use: 'argument', 'informational', 'affixes' (part 1, AI-204) and
             'roots-6', 'roots-7', 'roots-8', 'tier2-6', 'tier2-7', 'tier2-8'
-            (part 2, AI-214).
+            (part 2, AI-214), 'literary-terms', 'confusables' (part 3, AI-383),
+            'tier2-9-10', 'tier2-11-12', 'roots-hs' (part 4, AI-385).
      name   the list's name once added (the Word Lists card shows it).
-     grade  '6–8', or one grade ('6') for a pack banded by grade.
+     grade  '6–8' or '6–12', or one grade ('6') for a pack banded by grade,
+            or a high-school band ('9–10', '11–12', '9–12').
      note   optional: one line shown in the review before Add.
    A WORD is exactly _shared/word-list.js's shape less the id (ids are given
    on import): { term, definition, example, partOfSpeech, tags }.
@@ -29,15 +31,19 @@
                    example holds a whole word built on it), and Fill in the
                    blank lists it as left out; that is expected. A root card
                    is the same unless the root is a whole word in its
-                   sentence (of the 60 here, only 'graph' is).
-     partOfSpeech  one of noun, verb, adjective, adverb, prefix, suffix, root.
+                   sentence (of the 85 here, only 'graph' is).
+     partOfSpeech  one of noun, verb, adjective, adverb, prefix, suffix, root;
+                   '' on a confusable card ('affect / effect'), whose halves
+                   differ. Its example uses one half, so Fill in the blank
+                   leaves it out, as it does an affix.
      tags          from a fixed set: greek, latin, prefix, suffix, tier2,
-                   argument, informational, grade:6, grade:7, grade:8. Never a
+                   argument, informational, literary, confusable, grade:6,
+                   grade:7, grade:8, grade:9-10, grade:11-12, grade:9-12. Never a
                    'unit:' tag (that is the teacher's word wall's).
    Everything here is original wording and an original selection: no published
    list's definitions or order. Every sentence is invented; no brand and no
    real person. Each word was checked by a second model (HISTORY.md, AI-204
-   for part 1, AI-214 for part 2).
+   for part 1, AI-214 for part 2, AI-383 for part 3, AI-385 for part 4).
    The rules are held by test/starters-logic.test.mjs. */
 (function (root) {
   'use strict';
@@ -367,6 +373,240 @@
     w('rationale', 'noun', 'the reasons behind a choice or action', 'The principal explained the rationale for the new schedule.', T8)
   ];
 
+  /* E03 part 3 (AI-383, wishlist WE10 part 1): literary terms, grades 6 to 12, and the commonly
+     confused words. A confusable card's term is the pair or trio as it is taught ('affect / effect'),
+     its definition takes each in turn ('first: ...; second: ...') without using any of them, its
+     partOfSpeech is '' (the halves differ; the definition says which is which where it matters), and
+     its example uses one of them. */
+  var LIT = ['literary'];
+  var literary = [
+    w('plot', 'noun', 'the series of events that make up a story', 'The plot moves quickly once the twins find the map.', LIT),
+    w('exposition', 'noun', 'the opening part of a story that introduces the characters, setting, and situation', 'In the exposition, we meet Rosa and learn that her family runs a bakery.', LIT),
+    w('inciting incident', 'noun', 'the event that sets the main problem of a story in motion', 'The inciting incident is the strange letter that arrives in chapter two.', LIT),
+    w('rising action', 'noun', 'the events that build tension as the main problem grows', 'During the rising action, the storm gets worse and the hikers lose the trail.', LIT),
+    w('climax', 'noun', 'the turning point of a story, where tension is highest', 'The climax comes when Mara finally faces the wolf at the gate.', LIT),
+    w('falling action', 'noun', 'the events after the turning point that lead toward the ending', 'In the falling action, the friends walk home and talk about what happened.', LIT),
+    w('resolution', 'noun', 'the end of a story, where the main problem is settled', 'The resolution shows the two brothers fixing the fence together.', LIT),
+    w('conflict', 'noun', 'the struggle between opposing forces that drives a story', 'The main conflict is between Leo and his own fear of deep water.', LIT),
+    w('protagonist', 'noun', 'the main character, whose struggle the story follows', 'The protagonist of the novel is a girl who trains carrier pigeons.', LIT),
+    w('antagonist', 'noun', 'the character or force working against the main character', 'In this story, the antagonist is not a person but a long, cold winter.', LIT),
+    w('setting', 'noun', 'the time and place in which a story happens', 'The setting is a small fishing town during a summer drought.', LIT),
+    w('theme', 'noun', 'a message or big idea about life that a story explores', 'One theme of the story is that courage can be quiet.', LIT),
+    w('point of view', 'noun', 'the position from which a story is told, such as first or third person', 'The point of view shifts when the second narrator takes over.', LIT),
+    w('narrator', 'noun', 'the voice that tells the story', 'The narrator admits that she was not there when the fire started.', LIT),
+    w('unreliable narrator', 'noun', 'a storyteller whose account the reader cannot fully trust', 'By the last chapter, readers see that Jonah is an unreliable narrator.', LIT),
+    w('characterization', 'noun', 'the ways a writer shows what a character is like', 'The author\'s characterization of Gus relies on what other people say about him.', LIT),
+    w('dynamic character', 'noun', 'a character who changes in an important way during the story', 'Nina is a dynamic character who learns to trust her new stepfather.', LIT),
+    w('static character', 'noun', 'a character who stays the same from beginning to end', 'The grumpy neighbor is a static character who is still grumpy at the end.', LIT),
+    w('foil', 'noun', 'a character whose contrasting traits highlight the traits of another', 'Calm, careful Ben is a foil to his reckless cousin.', LIT),
+    w('flashback', 'noun', 'a scene that interrupts the story to show an earlier event', 'A flashback shows the day the old man first came to the island.', LIT),
+    w('foreshadowing', 'noun', 'hints or clues about what will happen later in a story', 'The cracked bridge on the first page is foreshadowing of the accident.', LIT),
+    w('suspense', 'noun', 'a feeling of tense uncertainty about what will happen next', 'The ticking clock adds suspense to the final chapter.', LIT),
+    w('symbolism', 'noun', 'the use of an object, person, or image to stand for an idea', 'The writer uses symbolism when the caged bird stands for the girl\'s lost freedom.', LIT),
+    w('motif', 'noun', 'an image or idea that repeats through a work and adds meaning', 'Broken mirrors are a motif that appears in every part of the book.', LIT),
+    w('allusion', 'noun', 'a brief reference to a well-known story, event, or person', 'Calling the long trip an odyssey is an allusion to an ancient poem.', LIT),
+    w('imagery', 'noun', 'descriptive language that appeals to the five senses', 'The poem\'s imagery lets us smell the smoke and hear the crackling logs.', LIT),
+    w('metaphor', 'noun', 'a comparison saying one thing is another, without using like or as', 'In the metaphor "the classroom was a zoo," the noise becomes animal chaos.', LIT),
+    w('simile', 'noun', 'a comparison of two unlike things using like or as', 'The simile "her voice was as soft as rain" helps us hear the singer.', LIT),
+    w('personification', 'noun', 'giving human qualities or actions to an object, animal, or idea', 'The line "the wind whispered secrets" uses personification.', LIT),
+    w('hyperbole', 'noun', 'deliberate exaggeration used for emphasis or humor', 'Saying that you have a million chores to do is hyperbole.', LIT),
+    w('alliteration', 'noun', 'the repetition of the same first sound in nearby words', 'The phrase "silly snakes slide slowly" uses alliteration.', LIT),
+    w('onomatopoeia', 'noun', 'a word that imitates the sound it names, like buzz or sizzle', 'The comic uses onomatopoeia such as crash and thump to fill the scene with noise.', LIT),
+    w('tone', 'noun', 'the writer\'s attitude toward the subject, shown through word choice', 'The tone of the review is playful, full of jokes and exclamation points.', LIT),
+    w('mood', 'noun', 'the feeling a piece of writing creates in the reader', 'The dark forest and the howling wind create an eerie mood.', LIT),
+    w('diction', 'noun', 'a writer\'s or speaker\'s choice of words', 'The narrator\'s formal diction makes him sound older than he is.', LIT),
+    w('dramatic irony', 'noun', 'when the audience knows something that a character does not', 'There is dramatic irony because we know the cake is ruined and she does not.', LIT),
+    w('situational irony', 'noun', 'when what happens is the opposite of what is expected', 'In a moment of situational irony, the fire station burns down.', LIT),
+    w('verbal irony', 'noun', 'saying the opposite of what is really meant', 'Saying "lovely day for a picnic" in a downpour is verbal irony.', LIT),
+    w('satire', 'noun', 'writing that uses humor to mock and criticize people or society', 'The story is a satire of a town that holds meetings about having too many meetings.', LIT),
+    w('allegory', 'noun', 'a story whose characters and events stand for deeper moral or political ideas', 'The tale of the greedy crows is an allegory about unfair rulers.', LIT),
+    w('archetype', 'noun', 'a character, plot, or symbol found in stories across many cultures and times', 'The wise old mentor is an archetype found in stories all over the world.', LIT),
+    w('stanza', 'noun', 'a group of lines that forms a unit in a poem', 'Each stanza of the poem describes a different season.', LIT),
+    w('meter', 'noun', 'the regular pattern of stressed and unstressed syllables in a line of poetry', 'The steady meter of the poem sounds like a horse trotting.', LIT),
+    w('rhyme scheme', 'noun', 'the pattern of end sounds in a poem, marked with letters like ABAB', 'The rhyme scheme of each stanza is ABAB.', LIT),
+    w('free verse', 'noun', 'poetry with no regular pattern of beat or rhyme', 'She wrote her poem in free verse so that it would sound like speech.', LIT),
+    w('iambic pentameter', 'noun', 'ten syllables per line: five pairs, each unstressed then stressed', 'A line like "the morning light came softly through the glass" is iambic pentameter.', LIT),
+    w('sonnet', 'noun', 'a fourteen-line poem with a set rhyme pattern', 'For the contest, Ana wrote a sonnet about her grandmother\'s garden.', LIT),
+    w('soliloquy', 'noun', 'a speech in which a character alone on stage speaks private thoughts aloud', 'In her soliloquy, the queen admits that she is afraid.', LIT),
+    w('aside', 'noun', 'a short remark to the audience that the other characters cannot hear', 'In a quick aside, the servant tells us the plan will fail.', LIT),
+    w('dialogue', 'noun', 'the words that characters speak to each other', 'The dialogue between the sisters shows how much they care for each other.', LIT),
+    w('genre', 'noun', 'a category of writing, such as mystery, fantasy, or poetry', 'Science fiction is my favorite genre because it imagines the future.', LIT),
+    w('tragedy', 'noun', 'a serious story in which the main character comes to ruin', 'The play is a tragedy, so the hero\'s pride leads to his fall.', LIT),
+    w('tragic flaw', 'noun', 'a weakness in a hero that leads to the hero\'s downfall', 'The king\'s tragic flaw is that he trusts no one.', LIT),
+    w('oxymoron', 'noun', 'two words with opposite meanings placed side by side, like "deafening silence"', 'The phrase "jumbo shrimp" is a common oxymoron.', LIT),
+    w('paradox', 'noun', 'a statement that seems to contradict itself but holds a truth', 'The paradox "the more you share, the more you have" puzzled the class.', LIT),
+    w('juxtaposition', 'noun', 'placing two different things side by side to show a contrast', 'The juxtaposition of the mansion and the tent makes the gap between rich and poor clear.', LIT),
+    w('understatement', 'noun', 'describing something as smaller or less serious than it really is', 'Calling the hurricane "a bit of rain" was an understatement.', LIT),
+    w('connotation', 'noun', 'the feelings or ideas a word suggests beyond its dictionary meaning', 'The word "home" has a warmer connotation than the word "house" does.', LIT),
+    w('denotation', 'noun', 'the exact dictionary meaning of a word', 'The denotation of "snake" is simply a legless reptile.', LIT),
+    w('epiphany', 'noun', 'a sudden moment of deep understanding or realization', 'Kai has an epiphany when he realizes his father\'s strictness is really worry.', LIT)
+  ];
+
+  var CONF = ['confusable'];
+  var confusables = [
+    w('affect / effect', '', 'first: usually a verb, to influence; second: usually a noun, a result', 'Lack of sleep can affect how well you do on a test.', CONF),
+    w('accept / except', '', 'first: to take or agree to; second: leaving out, apart from', 'Everyone came to the picnic except my cousin.', CONF),
+    w('their / there / they\'re', '', 'first: belonging to them; second: in that place; third: they are', 'The twins left their jackets on the bus.', CONF),
+    w('your / you\'re', '', 'first: belonging to you; second: you are', 'Tell me when you\'re ready to leave.', CONF),
+    w('its / it\'s', '', 'first: belonging to it; second: it is, or it has', 'The dog wagged its tail at the mail carrier.', CONF),
+    w('to / too / two', '', 'first: toward, or before a verb; second: also, or very; third: the number 2', 'We ate too much popcorn at the movie.', CONF),
+    w('then / than', '', 'first: at that time, or next; second: used when comparing', 'My backpack is heavier than yours.', CONF),
+    w('lose / loose', '', 'first: to misplace, or to fail to win; second: not tight', 'The loose board on the porch creaks when you step on it.', CONF),
+    w('whose / who\'s', '', 'first: belonging to which person; second: who is, or who has', 'Do you know whose umbrella this is?', CONF),
+    w('principal / principle', '', 'first: the head of a school, or main; second: a basic rule or belief', 'The principal read the morning announcements.', CONF),
+    w('complement / compliment', '', 'first: something that completes or goes well with another; second: praise', 'Mia gave her friend a compliment on her drawing.', CONF),
+    w('stationary / stationery', '', 'first: not moving; second: writing paper and envelopes', 'The bus stayed stationary while the train passed.', CONF),
+    w('desert / dessert', '', 'first: a dry land, or to abandon; second: a sweet food after a meal', 'We had apple pie for dessert.', CONF),
+    w('weather / whether', '', 'first: conditions outside, like rain or wind; second: if, when naming choices', 'I cannot decide whether to join the band or the choir.', CONF),
+    w('allusion / illusion', '', 'first: an indirect reference; second: a false appearance or idea', 'The magician\'s floating coin was only an illusion.', CONF),
+    w('advice / advise', '', 'first: a noun, a suggestion; second: a verb, to suggest or recommend', 'My aunt gave me good advice about saving money.', CONF),
+    w('breath / breathe', '', 'first: a noun, air taken in; second: a verb, to take in air', 'Take a deep breath before you start your speech.', CONF),
+    w('capital / capitol', '', 'first: a government\'s city, an uppercase letter, or money; second: a lawmakers\' building', 'Begin every sentence with a capital letter.', CONF),
+    w('conscience / conscious', '', 'first: an inner sense of right and wrong; second: awake and aware', 'After the fall, the skater was conscious and talking.', CONF),
+    w('elicit / illicit', '', 'first: to draw out a response; second: against the law or rules', 'The teacher\'s joke was meant to elicit a laugh.', CONF),
+    w('emigrate / immigrate', '', 'first: to leave a country to live elsewhere; second: to move into a new country', 'Her grandparents chose to emigrate when her mother was a baby.', CONF),
+    w('farther / further', '', 'first: at a greater distance; second: to a greater degree, or additional', 'The lake was farther away than the map made it look.', CONF),
+    w('fewer / less', '', 'first: a smaller number of things you can count; second: a smaller amount', 'This line has fewer people, so let\'s wait here.', CONF),
+    w('lay / lie', '', 'first: to put or place something down; second: to rest or recline', 'Please lay the papers on my desk.', CONF),
+    w('passed / past', '', 'first: went by, or succeeded on a test; second: a time before now, or beyond', 'We drove past the old mill on the way home.', CONF),
+    w('personal / personnel', '', 'first: private, belonging to one person; second: the people working for an organization', 'Keep your personal belongings in your locker.', CONF),
+    w('precede / proceed', '', 'first: to come before; second: to go forward or continue', 'A short speech will precede the awards.', CONF),
+    w('quiet / quite', '', 'first: making little noise; second: very, or to a large degree', 'The test was quite a bit easier than I expected.', CONF),
+    w('sight / site / cite', '', 'first: the ability to see; second: a place; third: to name a source', 'The building site was fenced off for safety.', CONF),
+    w('who / whom', '', 'first: the one doing the action; second: the one receiving the action', 'To whom should I give this note?', CONF),
+    w('among / between', '', 'first: within a group of three or more; second: usually joining just two', 'The cat hid between the sofa and the wall.', CONF),
+    w('lead / led', '', 'first: to guide, or a soft gray metal; second: guided, in the past', 'The ranger led us to the waterfall.', CONF),
+    w('choose / chose', '', 'first: to pick, now or later; second: picked, in the past', 'Yesterday I chose the blue notebook.', CONF),
+    w('bare / bear', '', 'first: uncovered or empty; second: a large furry animal, or to carry', 'He walked across the beach in bare feet.', CONF),
+    w('brake / break', '', 'first: a part that slows or stops a vehicle; second: to split, or a pause', 'Squeeze the brake as you ride down the hill.', CONF),
+    w('aloud / allowed', '', 'first: out loud, so others hear; second: permitted', 'Read the first paragraph aloud to your partner.', CONF),
+    w('council / counsel', '', 'first: a group that makes decisions; second: advice, or to give advice', 'The student council voted on the theme for the dance.', CONF),
+    w('ensure / insure', '', 'first: to make certain; second: to buy financial protection against loss or damage', 'Check your answers to ensure you did not skip any.', CONF),
+    w('imply / infer', '', 'first: to suggest without saying directly; second: to conclude from clues', 'From the empty bowl, I infer that the dog ate the cookies.', CONF),
+    w('everyday / every day', '', 'first: ordinary or common; second: each day', 'I walk the dog every day after school.', CONF)
+  ];
+
+  /* ---- part 4 (AI-385, wishlist WE10 part 2): high school, two Tier-2 packs of 40 and 25 roots ----
+     The same rules as part 2's: cross-subject words, none already in a 6-8 pack or in the other
+     band, the 11-12 words harder than the 9-10; roots none of part 2's 60, none a whole word in its
+     sentence, so every one is left out of Fill in the blank (ROOT_NOTE). Tags name the band
+     ('grade:9-10', 'grade:11-12', 'grade:9-12'). Checked by a second model (HISTORY.md, AI-385). */
+  var T910 = ['tier2', 'grade:9-10'], T1112 = ['tier2', 'grade:11-12'];
+  var tier2910 = [
+    w('assert', 'verb', 'to state something firmly as true', 'The lawyer will assert that her client was home all night.', T910),
+    w('attribute', 'verb', 'to say that something was caused by or comes from a certain source', 'Historians attribute the town\'s rapid growth to the new railroad.', T910),
+    w('compile', 'verb', 'to gather information from many places into one collection', 'We will compile our survey results into one chart.', T910),
+    w('differentiate', 'verb', 'to tell things apart, or to show how they are not alike', 'Can you differentiate between a fact and an opinion?', T910),
+    w('distort', 'verb', 'to twist something so it no longer shows the truth', 'A misleading graph can distort what the numbers really show.', T910),
+    w('generate', 'verb', 'to make or produce something', 'Wind turbines generate electricity for the whole town.', T910),
+    w('incorporate', 'verb', 'to include something as part of a larger whole', 'Try to incorporate two quotations into your paragraph.', T910),
+    w('presume', 'verb', 'to suppose something is true without proof', 'Do not presume that the shortest answer is the right one.', T910),
+    w('refine', 'verb', 'to improve something by making small changes', 'Use your partner\'s comments to refine your thesis.', T910),
+    w('speculate', 'verb', 'to guess about something without enough facts to be sure', 'Readers can only speculate about what happens after the final chapter.', T910),
+    w('verify', 'verb', 'to check that something is true or correct', 'Always verify a surprising statistic with a second source.', T910),
+    w('depict', 'verb', 'to show or represent something in a picture or in words', 'The mural on the library wall will depict the history of our town.', T910),
+    w('hinder', 'verb', 'to make it harder for something to happen or move forward', 'Heavy rain may hinder the search for the missing hikers.', T910),
+    w('initiate', 'verb', 'to start or begin something', 'The club plans to initiate a recycling program this spring.', T910),
+    w('formulate', 'verb', 'to plan or develop an idea carefully', 'Each lab group must formulate a question it can test.', T910),
+    w('critique', 'verb', 'to judge the strengths and weaknesses of a work', 'Today we will critique each other\'s drafts in pairs.', T910),
+    w('hypothesis', 'noun', 'a possible explanation that can be tested', 'Her hypothesis was that plants grow faster under blue light.', T910),
+    w('premise', 'noun', 'an idea an argument starts from and assumes is true', 'The whole debate rests on the premise that people act in their own interest.', T910),
+    w('framework', 'noun', 'a basic structure that supports or organizes ideas or parts', 'The rubric gives us a framework for grading our own essays.', T910),
+    w('phenomenon', 'noun', 'an event or fact that can be observed, often an unusual one', 'The northern lights are a phenomenon caused by particles from the sun.', T910),
+    w('correlation', 'noun', 'a connection in which two things tend to change together', 'The study found a correlation between sleep and test scores.', T910),
+    w('dimension', 'noun', 'a measurement such as length or width, or one side of something', 'Friendship adds a new dimension to the story\'s conflict.', T910),
+    w('consensus', 'noun', 'general agreement among most members of a group', 'After an hour of debate, the class reached a consensus on the field trip.', T910),
+    w('dilemma', 'noun', 'a hard choice between two options, often both unpleasant', 'The main character faces a dilemma: tell the truth or protect her friend.', T910),
+    w('proportion', 'noun', 'a part compared with the whole, or the balance between parts', 'A large proportion of the students walk to school.', T910),
+    w('component', 'noun', 'one part of a larger system or whole', 'Each component of the engine must fit perfectly.', T910),
+    w('mechanism', 'noun', 'the parts or process that make something work', 'The lock\'s mechanism jammed, so the door would not open.', T910),
+    w('feasible', 'adjective', 'possible to do with the time and resources available', 'Building a garden by Friday is not feasible with only three volunteers.', T910),
+    w('comparable', 'adjective', 'alike enough to be fairly measured against each other', 'The two tablets have comparable batteries, so the price decided it.', T910),
+    w('extensive', 'adjective', 'covering a large area or including a great deal', 'The museum has an extensive collection of ancient coins.', T910),
+    w('compatible', 'adjective', 'able to exist or work together without trouble', 'This charger is not compatible with my older tablet.', T910),
+    w('controversial', 'adjective', 'causing strong disagreement among people', 'The new dress code was a controversial topic at the meeting.', T910),
+    w('conventional', 'adjective', 'following the usual or accepted way of doing things', 'Instead of a conventional report, she made a short podcast.', T910),
+    w('crucial', 'adjective', 'extremely important; needed for success', 'Getting enough sleep is crucial before a big exam.', T910),
+    w('fundamental', 'adjective', 'basic and necessary, forming the base for everything else', 'Reading carefully is a fundamental skill in every subject.', T910),
+    w('evident', 'adjective', 'easy to see or understand; clear', 'It was evident from his smile that he had passed.', T910),
+    w('diverse', 'adjective', 'made up of many different kinds', 'Our school has a diverse set of clubs, from chess to robotics.', T910),
+    w('consequently', 'adverb', 'as a result of what came before', 'The bridge was closed and, consequently, the bus took a longer route.', T910),
+    w('nevertheless', 'adverb', 'even so; in spite of that', 'The hike was long and steep; nevertheless, everyone reached the top.', T910),
+    w('simultaneously', 'adverb', 'at the same time', 'The drummer can play two rhythms simultaneously.', T910)
+  ];
+  var tier21112 = [
+    w('corroborate', 'verb', 'to support a statement or idea with more evidence', 'Two witnesses were able to corroborate the driver\'s account.', T1112),
+    w('substantiate', 'verb', 'to prove a claim is true by giving evidence', 'The author never tries to substantiate her boldest claim.', T1112),
+    w('scrutinize', 'verb', 'to examine something very closely, looking for errors or details', 'Editors scrutinize every quotation before the article runs.', T1112),
+    w('facilitate', 'verb', 'to make a process easier or help it happen', 'A student volunteer will facilitate each small-group discussion.', T1112),
+    w('mitigate', 'verb', 'to make something less harsh, serious, or painful', 'Planting trees can mitigate the heat in city neighborhoods.', T1112),
+    w('exacerbate', 'verb', 'to make a problem or bad situation worse', 'Skipping meals can exacerbate stress during exam week.', T1112),
+    w('delineate', 'verb', 'to describe or mark out something precisely', 'The first paragraph should delineate the limits of your research.', T1112),
+    w('extrapolate', 'verb', 'to predict beyond the known facts by extending a trend', 'From five years of data, we can extrapolate how large the town might grow.', T1112),
+    w('reconcile', 'verb', 'to bring two opposing ideas or people into agreement', 'The essay tries to reconcile personal freedom with the need for rules.', T1112),
+    w('postulate', 'verb', 'to suggest something as true, as a base for reasoning', 'Early astronomers did postulate that the planets moved in perfect circles.', T1112),
+    w('circumvent', 'verb', 'to find a way around a rule or obstacle', 'The hikers had to circumvent the flooded trail by climbing the ridge.', T1112),
+    w('perpetuate', 'verb', 'to cause something, often harmful, to continue', 'Stereotypes in films can perpetuate unfair ideas about whole groups.', T1112),
+    w('elucidate', 'verb', 'to make something clear by explaining it', 'The diagram helps elucidate how a bill becomes a law.', T1112),
+    w('discern', 'verb', 'to notice or recognize something that is not obvious', 'In the dim light, it was hard to discern the path.', T1112),
+    w('preclude', 'verb', 'to prevent something from happening, or make it impossible', 'A sprained ankle may preclude her from running in Saturday\'s race.', T1112),
+    w('supplant', 'verb', 'to take the place of something, often by force or by being better', 'Electric buses may soon supplant the old diesel fleet.', T1112),
+    w('paradigm', 'noun', 'a model or accepted pattern of thinking about something', 'The discovery caused a paradigm shift in how doctors treated the disease.', T1112),
+    w('ideology', 'noun', 'a set of beliefs that guides a group or a political system', 'Each party\'s ideology shapes the laws it supports.', T1112),
+    w('dichotomy', 'noun', 'a sharp division between two opposite things', 'The novel questions the simple dichotomy between heroes and villains.', T1112),
+    w('precedent', 'noun', 'an earlier event or decision used as an example for later ones', 'The court\'s ruling set a precedent for future cases.', T1112),
+    w('caveat', 'noun', 'a warning or limit attached to a statement', 'The study\'s one caveat was its small number of volunteers.', T1112),
+    w('catalyst', 'noun', 'something that causes or speeds up a change', 'The flood became a catalyst for new building rules.', T1112),
+    w('corollary', 'noun', 'a result that follows naturally from something already shown', 'A corollary of the new schedule is a shorter lunch period.', T1112),
+    w('proponent', 'noun', 'a person who argues in favor of an idea', 'As a proponent of later start times, Dana cited research on teen sleep.', T1112),
+    w('impetus', 'noun', 'a force or reason that drives something to happen', 'The broken heater was the impetus for the school\'s energy audit.', T1112),
+    w('anomaly', 'noun', 'something that differs from what is normal or expected', 'One test score was an anomaly, far higher than all the others.', T1112),
+    w('conjecture', 'noun', 'an opinion or guess formed without complete evidence', 'Without the missing letters, the historian\'s theory is only conjecture.', T1112),
+    w('inherent', 'adjective', 'existing as a natural, permanent part of something', 'Every experiment carries some inherent risk of error.', T1112),
+    w('intrinsic', 'adjective', 'belonging to the basic nature of something, not coming from outside', 'She valued the intrinsic reward of solving the puzzle, not the prize.', T1112),
+    w('empirical', 'adjective', 'based on observation or experiment rather than theory alone', 'The claim needs empirical evidence, not just opinion.', T1112),
+    w('pragmatic', 'adjective', 'dealing with problems in a practical, realistic way', 'The mayor took a pragmatic approach and fixed the worst roads first.', T1112),
+    w('salient', 'adjective', 'most noticeable or important', 'Underline the most salient details in the passage.', T1112),
+    w('tenuous', 'adjective', 'very weak or thin, easily broken or doubted', 'The link between the two events is tenuous at best.', T1112),
+    w('ubiquitous', 'adjective', 'found everywhere', 'Phones have become ubiquitous in high school hallways.', T1112),
+    w('cogent', 'adjective', 'clear, logical, and convincing', 'Her cogent argument changed several minds in the debate.', T1112),
+    w('contingent', 'adjective', 'depending on something else happening', 'The picnic is contingent on good weather.', T1112),
+    w('pervasive', 'adjective', 'spreading widely through every part of something', 'A pervasive smell of smoke filled the whole building.', T1112),
+    w('conversely', 'adverb', 'in an opposite way; from the reverse side', 'Some plants need full sun; conversely, ferns grow best in shade.', T1112),
+    w('ostensibly', 'adverb', 'appearing to be true, though perhaps not really so', 'The meeting was ostensibly about the budget, but it turned into a debate about parking.', T1112),
+    w('tacitly', 'adverb', 'in a way that is understood without being said', 'By staying silent, the committee tacitly approved the plan.', T1112)
+  ];
+  function rh(term, lang, definition, example) {
+    return w(term, 'root', definition + ' (from ' + (lang === 'greek' ? 'Greek' : 'Latin') + ')', example, [lang, 'grade:9-12']);
+  }
+  var rootsHs = [
+    rh('arch', 'greek', 'chief, or to rule', 'The monarchy ended when the last king gave up his throne.'),
+    rh('poly', 'greek', 'many', 'A hexagon is a polygon with six sides.'),
+    rh('pan', 'greek', 'all or every', 'From the summit we had a panorama of the whole valley.'),
+    rh('mono', 'greek', 'one or single', 'In her monologue, the actor spoke alone on the stage for three minutes.'),
+    rh('dox', 'greek', 'opinion or belief', 'The young scientist challenged the orthodox view of how the illness spread.'),
+    rh('gnos', 'greek', 'to know', 'The doctor made a diagnosis after reading the X-ray.'),
+    rh('soph', 'greek', 'wisdom', 'In philosophy class we debated whether people are born good.'),
+    rh('theo', 'greek', 'god', 'A scholar of theology wrote a history of ancient temples.'),
+    rh('astr', 'greek', 'star', 'An astronaut floated outside the space station to fix a panel.'),
+    rh('derm', 'greek', 'skin', 'A dermatologist checked the rash on his arm.'),
+    rh('cardi', 'greek', 'heart', 'A cardiologist treats problems of the heart and blood vessels.'),
+    rh('kine', 'greek', 'to move', 'A rolling bowling ball has kinetic energy.'),
+    rh('bell', 'latin', 'war', 'The colonists\' rebellion began with a protest over taxes.'),
+    rh('ced', 'latin', 'to go, or to yield', 'After the votes were counted, the candidate chose to concede the race.'),
+    rh('jur', 'latin', 'law, or to swear', 'The jury listened to both lawyers before reaching a decision.'),
+    rh('mort', 'latin', 'death', 'In the myth, the hero was mortal, so even he could not escape death.'),
+    rh('luc', 'latin', 'light', 'The translucent curtain let soft light into the room.'),
+    rh('cur', 'latin', 'to run', 'A strong current pulled the raft downstream.'),
+    rh('fract', 'latin', 'to break', 'The X-ray showed a small fracture in her wrist.'),
+    rh('grat', 'latin', 'pleasing or thankful', 'He wrote a note to show his gratitude for the ride.'),
+    rh('magn', 'latin', 'great or large', 'A hand lens can magnify an ant until you can see its legs.'),
+    rh('nov', 'latin', 'new', 'The novice skater held the wall on her first lap.'),
+    rh('pac', 'latin', 'peace', 'The pacifist refused to fight in any war.'),
+    rh('temp', 'latin', 'time', 'The contemporary art museum shows work by living artists.'),
+    rh('viv', 'latin', 'to live', 'Rain helped revive the wilted garden.')
+  ];
+
   var ROOT_NOTE = 'A root card\'s sentence holds a word built on the root, so Fill in the blank leaves most of them out.';
 
   var packs = [
@@ -391,7 +631,19 @@
     { id: 'tier2-7', name: 'Academic words, grade 7', grade: '7', words: tier27,
       description: '40 Tier-2 words used in every class (analyze, infer, consequence, significant), each with a sentence.' },
     { id: 'tier2-8', name: 'Academic words, grade 8', grade: '8', words: tier28,
-      description: '40 Tier-2 words used in every class (synthesize, implicit, criteria, plausible), each with a sentence.' }
+      description: '40 Tier-2 words used in every class (synthesize, implicit, criteria, plausible), each with a sentence.' },
+    { id: 'literary-terms', name: 'Literary terms', grade: '6–12', words: literary,
+      description: '60 terms for talking about stories, poems and plays: plot, conflict, the kinds of irony, symbolism, foil, tone, mood, meter.' },
+    { id: 'confusables', name: 'Commonly confused words', grade: '6–12', words: confusables,
+      description: '40 pairs and trios that are easy to mix up (affect / effect, their / there / they\'re), one card each, with a sentence using one.',
+      note: 'A pair card holds two or three words, not one, so Fill in the blank leaves it out.' },
+    { id: 'tier2-9-10', name: 'Academic words, 9–10', grade: '9–10', words: tier2910,
+      description: '40 Tier-2 words used in every class (hypothesis, verify, crucial, consequently), each with a sentence.' },
+    { id: 'tier2-11-12', name: 'Academic words, 11–12', grade: '11–12', words: tier21112,
+      description: '40 harder Tier-2 words used in every class (corroborate, paradigm, empirical, conversely), each with a sentence.' },
+    { id: 'roots-hs', name: 'Word roots, high school', grade: '9–12', words: rootsHs,
+      description: '25 Greek and Latin roots in high-school reading (arch, dox, gnos, luc), each with its meaning, its language and a word built on it.',
+      note: ROOT_NOTE }
   ];
 
   function get(id) {

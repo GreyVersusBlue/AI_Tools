@@ -232,6 +232,7 @@
         'hall-pass-log-sections',
       ],
       reads: [
+        'crh_students_v1',
         'np_rosters',
       ],
     },
@@ -274,6 +275,7 @@
       title: 'Behavior & Points Tracker',
       file: 'Tools/008-behavior-points-tracker.html',
       category: 'classroom-mgmt',
+      share: { param: 'teams' },
       keys: [
         { k: 'behavior-points-tracker-sections', student: true, rollover: 'reduce' },
       ],
@@ -343,6 +345,9 @@
         'np_rosters',
         'scv_calendar_v1',
         'seating-chart-v1',
+        /* WG03: today's plan for the Do Now panel, read only, through TodayPlan (107 first, then 119's week plan). */
+        'daily-agenda',
+        'lesson-week-grid',
       ],
     },
     {
@@ -361,6 +366,9 @@
         'gvb-command-center:settings',
         'np_rosters',
         'scv_calendar_v1',
+        /* WG03: "Fill from Daily Agenda" on the Agenda widget, read only, through TodayPlan. */
+        'daily-agenda',
+        'lesson-week-grid',
       ],
     },
     {
@@ -509,9 +517,11 @@
       ],
       reads: [
         'behavior-points-tracker-sections',
+        'drb_roster_v1',
         'gvb-exit-ticket:customPrompts',
         'hall-pass-log-sections',
         'scv_calendar_v1',
+        'sdb_directory_v1',
         'seating-chart-v1',
         'snfs_slip_v1',
         'subPlanBuilder.history.v1',
@@ -537,19 +547,25 @@
       ],
       reads: [
         'behavior-points-tracker-sections',
+        'cjc_v1',
         'crh_students_v1',
         'daily-agenda',
+        'drb_roster_v1',
         'gvb-exit-ticket:customPrompts',
+        'gvb-field-trip:data:',
+        'gvb-field-trip:list',
         'gvb-question-bank',
         'hall-pass-log-sections',
         'lesson-week-grid',
         'np_rosters',
         'scv_calendar_v1',
+        'sdb_directory_v1',
         'seating-chart-v1',
         'snfs_slip_v1',
         'subPlanBuilder.history.v1',
         'subPlanBuilder.lastAbsence.v1',
         'subPlanBuilder.standingDetails.v1',
+        'tacg_cards_v1',
       ],
     },
     {
@@ -943,6 +959,9 @@
       category: 'docs-comm',
       keys: [
         { k: 'pcl_entries_v1', student: true },
+        /* WG09: { v:1, byName:{ <roster name>:{ guardian, prefer } } }, a guardian's name and the
+           way they like to be reached, nothing else. Keyed by student name, so student data. */
+        { k: 'pcl_guardians_v1', student: true },
         /* Path 3 P4's id map: `{roster, ids:{id: name}}`. It is a list of
            student names, so it is student data and the year-end rollover takes
            it with the rest. This tool is the one adopter of trackRenames that
@@ -2135,8 +2154,17 @@
       keys: [
         { k: 'wnb:issues', rollover: 'ask' },
       ],
+      /* "Fill from my plans" (WG08) reads, and never writes, 119's week plan and 107's days, 124's marks (only a count
+         of Missing marks is used, never a name) and 043's trips (destination, start and slip due date only). */
       reads: [
         'scv_calendar_v1',
+        'lesson-week-grid',
+        'daily-agenda',
+        'mwt_v1',
+        'gvb-field-trip:list',
+      ],
+      readPrefixes: [
+        'gvb-field-trip:data:',
       ],
     },
     {
@@ -2366,9 +2394,10 @@
       title: 'Atom Builder',
       file: 'Tools/143-atom-builder.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The protons, neutrons and electrons are in memory
-         only; part 1 has no share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The protons, neutrons and electrons, whether
+         the shells show and the highlighted family travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'forces-and-motion',
@@ -2385,9 +2414,10 @@
       title: 'Seasons & Tilt',
       file: 'Tools/142-seasons-and-tilt.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). The date, the tilt and the latitude are in memory
-         only; part 1 has no share link yet. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The date, the tilt, the latitude and
+         the place travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'food-web',
@@ -2419,9 +2449,11 @@
       title: 'Supply & Demand Simulator',
       file: 'Tools/145-supply-and-demand.html',
       category: 'social-studies',
-      /* Nothing (a sim writes no localStorage). The market, where it started, the price control and the undo
-         list are in memory only; the spec's sds_settings_v1 was not added (HISTORY, AI-239). No share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). Both lines, where the market started, the price
+         control, the two switches and the card in the picker travel in a ?sim= link or a file (WS23); the undo
+         list is in memory only and is not carried. The spec's sds_settings_v1 was not added (HISTORY, AI-239). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'natural-selection',
@@ -2449,9 +2481,10 @@
       title: 'Light & Mirrors',
       file: 'Tools/148-light-and-mirrors.html',
       category: 'science',
-      /* Nothing (a sim writes no localStorage). Where the ray box, the mirror and the slab are, the angle, the material
-         and the switches are in memory only; part 1 has no share link. */
+      /* Nothing (a sim writes no localStorage: SimKit.state). The object, where each piece is and how it is turned, the
+         ray box, the angle, the material and the switches travel in a ?sim= link or a file (WS23). */
       keys: [],
+      share: { param: 'sim' },
     },
     {
       slug: 'circuit-builder',
@@ -2561,13 +2594,19 @@
       /* Marking a student Absent or Excused for TODAY sets "absent today" in the
          flags sidecar (_shared/student-flags.js, by roster id, as 005's live
          mode does); any other mark clears it. Nothing else in that key is
-         touched, and a back-dated change never writes it. */
+         touched, and a back-dated change never writes it. WG02: the optional "Also list this in Missing-Work
+         Tracker" tick adds one assignment and its Missing marks to 124's mwt_v1 (Store.set, MissingWork.clean). */
       writes: [
         'crh_flags_v1',
+        'mwt_v1',
       ],
+      /* WG02: "While you were out" slips read the day's plan from 107 and 119; the optional tick adds one
+         "Make-up: <date>" assignment and a Missing mark per absent student to 124's document. */
       reads: [
         'crh_students_v1',
         'np_rosters',
+        'daily-agenda',
+        'lesson-week-grid',
       ],
     },
     {

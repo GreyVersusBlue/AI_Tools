@@ -320,6 +320,13 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(ag(Array.from({ length: 30 }, (_, i) => ({ t: 'Item ' + i }))).length, C.MAX_AGENDA, 'an agenda holds at most MAX_AGENDA lines');
   eq(ag([{ t: 'x'.repeat(500) }])[0].t.length, C.MAX_AGENDA_ITEM, 'a long line is cut');
   eq(ag('nope'), [], 'a non-list reads as empty');
+  // WG03: the optional follow tick round-trips and is present only when true
+  const agd = (data) => C.normalizeWidget({ type: 'agenda', x: 0, y: 0, w: 0.3, h: 0.4, data }).data;
+  eq(agd({ items: [{ t: 'a' }], follow: true }), { items: [{ t: 'a', done: false }], follow: true }, 'an agenda keeps follow:true');
+  eq(agd({ items: [{ t: 'a' }], follow: false }), { items: [{ t: 'a', done: false }] }, 'follow:false is not stored');
+  eq(agd({ items: [], follow: 'yes' }), { items: [] }, 'only a real true counts as follow');
+  eq(agd(agd({ items: [{ t: 'a', done: true }], follow: true })), { items: [{ t: 'a', done: true }], follow: true }, 'follow round-trips through normalize twice');
+  eq(C.defaultData('agenda'), { items: [] }, 'a new agenda still has no follow field');
 }
 
 // ── pie timer (Path 22 P9) ───────────────────────────────────────────

@@ -288,6 +288,39 @@
       }
     },
     {
+      from: 'verb-conjugation-poster-generator',
+      to: 'vocab-conjugation-drill',
+      label: 'Send to Vocab & Conjugation Drill',
+      note: 'the poster\u2019s verbs, with these forms',
+      sent: 'Sent the poster\u2019s verbs to the Vocab & Conjugation Drill in a new tab, as a conjugation set with the forms as they are on the poster. It is saved there as its own set; editing it does not change this poster.',
+      /* 079's state for this entry is the poster (page's sendState: panel tenses already
+         turned into the tense's name). Each panel with a verb or a name is one drill entry; the
+         forms ride along as typed on the poster, edits included, and are not recomputed. A
+         poster in more than one language takes the first panel's. */
+      transform: function (state) {
+        var presets = { es: 'spanish', fr: 'french', de: 'german', it: 'italian', la: 'latin' };
+        var panels = (state && Array.isArray(state.panels) ? state.panels : [])
+          .filter(function (p) { return p && clip(p.verb || p.name, 100); });
+        var persons = (state && Array.isArray(state.persons) ? state.persons : []).map(function (x) { return clip(x, 60); });
+        var first = panels[0] || {};
+        return {
+          name: clip(state && state.title, 200) || 'Verbs from the poster',
+          mode: 'conjugation',
+          persons: persons,
+          conjugations: panels.map(function (p, i) {
+            return {
+              id: 'pv' + (i + 1),
+              infinitive: clip(p.verb || p.name, 100),
+              tense: clip(p.tense, 40),
+              forms: persons.map(function (_, j) { return clip(Array.isArray(p.forms) ? p.forms[j] : '', 100); }),
+              irregular: false
+            };
+          }),
+          langPreset: presets[first.lang || (state && state.lang)] || 'spanish'
+        };
+      }
+    },
+    {
       from: 'group-team-generator',
       to: 'lab-group-role-randomizer',
       label: 'Send to Lab Group & Role Randomizer',
@@ -317,6 +350,27 @@
       /* The same cleaning as 002 -> 022: labels and names, a blank name and an
          empty group dropped. 087's own limits (20 groups, 12 names, shorter
          labels) are applied by its reader, which says what it left out. */
+      transform: function (state) {
+        var groups = (state && Array.isArray(state.groups) ? state.groups : []).map(function (g) {
+          return { label: clip(g && g.label, 80), members: nameGroups([g && g.members])[0] || [] };
+        }).filter(function (g) { return g.members.length; });
+        return {
+          v: 1,
+          name: clip(state && state.title, 200) || 'Groups from the Group Generator',
+          groups: groups
+        };
+      }
+    },
+    {
+      from: 'group-team-generator',
+      to: 'behavior-points-tracker',
+      label: 'Send to Behavior & Points',
+      note: 'the groups become this section\u2019s teams',
+      sent: 'Sent the groups to Behavior & Points in a new tab. They become the current section\u2019s teams there, matched to its students by name; editing them there does not change this grouping.',
+      /* The same cleaning as 002 -> 087: labels and names, a blank name and an
+         empty group dropped. 008 takes two to eight groups (it refuses the
+         whole link otherwise), matches names to the section's own students
+         and lists the ones it does not have; it never adds a student. */
       transform: function (state) {
         var groups = (state && Array.isArray(state.groups) ? state.groups : []).map(function (g) {
           return { label: clip(g && g.label, 80), members: nameGroups([g && g.members])[0] || [] };
@@ -639,6 +693,58 @@
     }
   ];
 
+  /* WS01 (2026-12-15): a simulation's run -> 038 Data Chart Builder. One entry per sim, built from
+     this one list so the transform is written once. A sim calls SimKit.mountData(), whose "Open in Data
+     Chart Builder" calls Handoffs.open() with { tsv, columns, chartType, title, yLabel }: `tsv` is
+     SimKit.table()'s text, a header row ("Time (s)", "Velocity (m/s)") and at most 200 rows of numbers,
+     the first column the x. The result is 038's own share payload: the table as its pasted text, the
+     header row on, a line or a scatter chart, the sim's title and y-axis name, and the columns chosen so
+     the chart is drawn at once: x the first column, y the second and every other column an extra y
+     (a scatter), or the first column the categories and every other a value (a line), with no value
+     written on each of up to 200 points. A run against time is a scatter: 038's line chart spaces
+     its x values as categories and writes every one under the axis. Nothing else
+     travels: no setup, no prediction and nothing about a student (a sim has none). 038 fills its box
+     and draws; it saves nothing until the teacher does. Part (a) wired 140; part (b) adds 144, 146, 139 and 114,
+     each with its button on its page (nothing here changes with the sim: the page names its own columns). */
+  var SIM_TO_CHART = ['forces-and-motion', 'energy-skate-ramp', 'natural-selection', 'states-of-matter', 'wave-explorer'];
+  SIM_TO_CHART.forEach(function (slug) {
+    HANDOFFS.push({
+      from: slug,
+      to: 'data-chart-builder',
+      sheet: false,
+      label: 'Open in Data Chart Builder',
+      note: 'the run\u2019s numbers as a table',
+      sent: 'Opened this run\u2019s numbers in Data Table \u2192 Chart Builder in a new tab. It does not save there until you save it.',
+      transform: function (state) {
+        var data = String(state && state.tsv || '').slice(0, 20000);
+        var width = Math.max(0, Math.min(12, Math.floor(Number(state && state.columns)) || 0));
+        var rest = [];
+        for (var i = 2; i < width; i++) rest.push(i);
+        var values = [];
+        for (var j = 1; j < width; j++) values.push(j);
+        return {
+          data: data,
+          hasHeaders: true,
+          showValues: false,
+          chartType: state && state.chartType === 'scatter' ? 'scatter' : 'line',
+          title: clip(state && state.title, 80),
+          yLabel: clip(state && state.yLabel, 60),
+          categoryCol: 0,
+          valueCols: values,
+          scatterX: 0,
+          scatterY: 1,
+          scatterYs: rest
+        };
+      },
+      maxLink: 7500,
+      tooLong: function (built) {
+        return 'This run makes a link of ' + built.url.length.toLocaleString('en-US') +
+          ' characters even with fewer rows, and a link longer than about 7,500 characters may not open. Nothing was sent. ' +
+          'Use Copy as table and paste it into Data Table \u2192 Chart Builder instead.';
+      }
+    });
+  });
+
   /** Every handoff whose sender is `slug`. */
   function from(slug) {
     return HANDOFFS.filter(function (h) { return h.from === slug; });
@@ -693,7 +799,12 @@
         message: typeof entry.tooLong === 'function' ? entry.tooLong(built) : 'That is too much to send in one link. Nothing was sent.',
         file: typeof entry.file === 'function' ? entry.file(built.payload) : null };
     }
-    var w = global.open(built.url, '_blank', 'noopener');
+    /* Not the 'noopener' feature: by spec window.open() then returns null even
+       when the tab opened, which read as a block (a false "blocked" note beside
+       a tab that was open). Open plainly, so null means a real block, and cut
+       the receiver's way back to this page by hand. */
+    var w = global.open(built.url, '_blank');
+    if (w) { try { w.opener = null; } catch (e) { /* cross-origin window: nothing to cut */ } }
     if (!w) return { ok: false, url: built.url, message: 'Your browser blocked the new tab. Allow pop-ups for this page and try again.' };
     return { ok: true, url: built.url, message: entry.sent || ('Sent to ' + built.target.title + ' in a new tab.') };
   }

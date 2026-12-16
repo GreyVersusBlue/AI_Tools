@@ -28,6 +28,13 @@
      AI-233), the particle picture (part 2, AI-261), and the mystery substance, the seven presets, the ?sim=
      share link and the printed observation sheet (part 3, AI-278).
 
+     THE SUBSTANCE PACK AND COMPARE (WS14, AI-372): under "Substance", "Another real substance" chooses ethanol, nitrogen,
+     mercury, lead or iron (StatesModel.SUBSTANCES: real melting and boiling points, a specific heat per state and
+     latent heats per gram, each with its source, shown under "Where the numbers come from"), and "Compare with..."
+     draws a second substance's WHOLE heating curve dashed on the same axes (the two ranges together; a pair whose
+     temperature ranges differ by more than 20 times is refused: StatesModel.compareCheck). The key under the choice
+     names which line is which. ?sim= carries both (s and c). Water's numbers and the seven presets are unchanged.
+
      THE MYSTERY SUBSTANCE (StatesModel.mystery) is chosen under "Substance", below the readouts. The teacher
      sets its melting and boiling points on two sliders, then hides them: the sliders go, and so do the
      thermometer's two numbers and its two longer marks, until Reveal. The curve, its temperature axis and
@@ -41,6 +48,13 @@
      SHARE: the substance, its two points and its two margins and whether they are hidden, the energy added, the most reached,
      the heater and the arrows travel in ?sim= (SimKit.state, validate() clamps every field). The points are
      in the link even while hidden here. Nothing is stored on this device.
+
+     DATA (WS01, part b): the Data button sends the curve drawn so far, energy added (J per gram) against temperature (C),
+     to 038 Data Chart Builder or the clipboard as a table, worked out from the model (this page has no recorder): a row
+     every 10 J/g up to the most Q has reached (every 20, 30... when that would pass 190 rows, since a table is 200 rows
+     at most), and each corner of the curve in it, so a flat part starts and ends where it does. Of the substance being
+     heated; the dashed comparison is not sent. Not while a question is up, and not while the mystery substance's points
+     are hidden (the plateaus' temperatures would give them away); nothing is stored.
 
      PRINT: SimKit.mountPrint builds a one-page observation sheet: the setup and the curve drawn so far
      (redrawn in black on white from the model's corners), a table for the two flat parts of the mystery
@@ -141,9 +155,23 @@
   .sm-limit { margin: 0; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 8px; font-size: 1.2rem; font-weight: 600; }
   .sm-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
   .sm-preset { font: inherit; font-size: 1.05rem; padding: 0.35rem 0.4rem; max-width: 100%; }
+  /* the toolbar's choice is as wide as its closed label, not its longest preset, so the Data button fits on its row (WS01) */
+  #preset.sm-preset { width: 10.5rem; }
+  /* and each toolbar button is a little closer-fitting (0.6rem a side, not 0.9rem): 11 controls and the Data button's longest label ("Run the sim first") fit one row at 1280 px in either font */
+  #bar .sim-btn { padding-inline: 0.6rem; }
   .sm-say { margin: 0; font-size: 1.2rem; }
   .sm-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
   #ctlSub .sim-choice-option, #ctlSub .sim-label { font-size: 1.15rem; }
+  .sm-pack { display: grid; gap: 0.4rem; }
+  .sm-pack p { margin: 0; }
+  .sm-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-size: 1.15rem; }
+  .sm-field select { min-width: 0; max-width: 100%; }
+  .sm-key { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; font-size: 1.2rem; font-weight: 600; }
+  .sm-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .sm-key svg { width: 44px; height: 12px; flex: none; }
+  #srcBox summary { cursor: pointer; }
+  #srcBox p { margin: 0.3rem 0 0; font-size: 1rem; }
+  .sm-curve-cmp { stroke: var(--ink); stroke-width: 4; stroke-dasharray: 16 10; fill: none; stroke-linejoin: round; opacity: 0.8; }
 
   /* the observation sheet (only ever on paper or in the preview) */
   .sm-sheet-curve { width: 100%; height: auto; display: block; }
@@ -174,6 +202,7 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="data">Data</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
   </div>
@@ -188,9 +217,18 @@
       <p class="sm-limit" id="limit" hidden></p>
       <p class="sm-say" id="presetSay" hidden></p>
       <div id="ctlSub"></div>
+      <div id="ctlPack" class="sm-pack">
+        <p class="sm-field" id="otherField" hidden><label for="otherSub">Which real substance</label>
+          <select id="otherSub" class="sm-preset"></select></p>
+        <p class="sm-field" id="cmpField"><label for="cmpSub">Compare with…</label>
+          <select id="cmpSub" class="sm-preset"></select></p>
+        <p class="sm-say" id="cmpSay" role="status" hidden></p>
+        <p class="sm-key" id="cmpKey" hidden></p>
+      </div>
       <p class="sm-actions"><button type="button" class="sim-btn" id="preview">Preview pages</button>
       <button type="button" class="sim-btn" id="print">Print observation sheet</button></p>
       <p class="sm-note" id="subNote">A model of 1 gram of water at sea-level pressure. The heater puts up to 100 J each second into the sample, and all of it goes in; with the slider below 0 it takes energy out.</p>
+      <details class="sm-note" id="srcBox" hidden><summary>Where the numbers come from</summary><p id="srcText"></p></details>
       <p class="sm-note">With the heater off, Play runs the particles at a steady temperature. When the device asks for reduced motion the particles stay still, each with its speed arrow. Step adds or removes 10 J. On the curve, the arrow keys move 1 J and Shift with an arrow 50 J.</p>
     </div>
   </div>
@@ -199,6 +237,8 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -217,7 +257,7 @@
   /* the geometry of the picture */
   var BX = 20, BY = 52, BW = 380, BH = 380;                 /* the box of particles */
   var TH_X = 416, TH_W = 24, TH_TOP = 72, TH_BOT = 400, BULB_R = 20;   /* the thermometer beside it */
-  var PX0 = 580, PX1 = 880, PY0 = 66, PY1 = 270;            /* the plot area of the heating curve */
+  var PX0 = 596, PX1 = 880, PY0 = 66, PY1 = 270;            /* the plot area of the heating curve */
   var ST_X = 560, ST_W = 320, ST_Y = 352, ST_H = 46, ST_GAP = 3;      /* the state strip under it */
   var STEP_J = 10;
   var ARROW_S = 0.12;          /* an arrow is the distance the particle goes in 0.12 s */
@@ -225,12 +265,13 @@
 
   /* the run */
   var sub = M.water();
+  var cmpSub = null;           /* the substance drawn dashed on the same axes (WS14), or null */
   var MR = M.MYSTERY_RANGES;
   /* substance 'water' or 'mystery'; Tm and Tb the mystery substance's points as the teacher set them (kept while water
      is shown, so switching back finds them); lo and hi how far below the melting point its curve starts and above the
      boiling point it ends, drawn afresh each time the substance or a point is chosen (AI-297: a fixed 20 gave the hidden
      points away from the start readout and the top of the axis); hidden: the two points are off the screen until Reveal */
-  var S = { Q: 0, reached: 0, dir: 1, heater: 0, arrows: false, substance: 'water', Tm: MR.melt.value, Tb: MR.boil.value,
+  var S = { Q: 0, reached: 0, dir: 1, heater: 0, arrows: false, substance: 'water', cmp: '', Tm: MR.melt.value, Tb: MR.boil.value,
     lo: MR.margin.value, hi: MR.margin.value, hidden: false };
   function newMargins() { var r = M.randomMargins(S.Tb); S.lo = r.below; S.hi = r.above; }
   function hiddenNow() { return S.substance === 'mystery' && S.hidden; }
@@ -280,22 +321,24 @@
     if (c.gas) bits.push(c.gas + ' flying free');
     return 'Of the 96 particles in the box: ' + bits.join(', ') + '.';
   }
-  function subName() { return sub.id === 'water' ? 'water' : 'the mystery substance'; }
+  function subName() { return sub.id === 'water' ? 'water' : sub.id === 'mystery' ? 'the mystery substance' : sub.name.toLowerCase(); }
   function describe() {
     var s = now();
     return '1 gram of ' + subName() + ': ' + tempWords(s) + ' (' + kelvinWords(s) + '), ' +
-      stateWords(s).toLowerCase() + '. Energy added ' + energyWords(s.Q) + '.';
+      stateWords(s).toLowerCase() + '. Energy added ' + energyWords(s.Q) + '.' + (cmpSub ? ' The dashed line is the whole curve of 1 gram of ' + cmpSub.name.toLowerCase() + ', on the same axes.' : '');
   }
 
   /* ── the picture ── */
   var gBox = el('g', {}, svg), gAxes = el('g', {}, svg), gCurve = el('g', {}, svg), gCursor = el('g', {}, svg), gTherm = el('g', {}, svg), gStrip = el('g', {}, svg), gTemp = el('g', {}, svg);
-  function qx(q) { return PX0 + q / bp().QMAX * (PX1 - PX0); }
-  function xq(x) { return (x - PX0) / (PX1 - PX0) * bp().QMAX; }
-  function ty(t) { var b = bp(); return PY1 - (t - b.T0) / (b.Tend - b.T0) * (PY1 - PY0); }
+  /* the axes the curve is drawn on: its own, or the two substances' together while one is compared (WS14) */
+  function ax() { return M.axisFor(sub, cmpSub); }
+  function qx(q) { return PX0 + q / ax().QMAX * (PX1 - PX0); }
+  function xq(x) { return (x - PX0) / (PX1 - PX0) * ax().QMAX; }
+  function ty(t) { var b = ax(); return PY1 - (t - b.T0) / (b.Tend - b.T0) * (PY1 - PY0); }
 
   function drawAxes() {
     clear(gAxes);
-    var b = bp();
+    var b = ax();
     el('text', { x: 500, y: 40, 'class': 'sm-title', id: 'yTitle' }, gAxes, 'Temperature (°C)');
     var tStep = M.niceStep(b.Tend - b.T0, 8);
     for (var t = Math.ceil(b.T0 / tStep) * tStep; t <= b.Tend + 1e-9; t += tStep) {
@@ -310,11 +353,13 @@
       el('text', { x: r1(x), y: PY1 + 38, 'text-anchor': 'middle', 'class': 'sm-tick', 'data-tick': 'x' }, gAxes, String(q));
     }
     el('path', { d: 'M' + PX0 + ' ' + PY0 + ' V' + PY1 + ' H' + PX1, 'class': 'sm-axis' }, gAxes);
-    el('text', { x: (PX0 + PX1) / 2, y: PY1 + 70, 'text-anchor': 'middle', 'class': 'sm-title', id: 'xTitle' }, gAxes, 'Energy added (J per gram)');
+    el('text', { x: 730, y: PY1 + 70, 'text-anchor': 'middle', 'class': 'sm-title', id: 'xTitle' }, gAxes, 'Energy added (J per gram)');
   }
 
   function drawCurve() {
     clear(gCurve);
+    /* the compared substance's whole curve, dashed, under the one being heated */
+    if (cmpSub) el('polyline', { points: M.curve(cmpSub).map(function (p) { return r1(qx(p.Q)) + ',' + r1(ty(p.T)); }).join(' '), 'class': 'sm-curve-cmp', id: 'curveCmp' }, gCurve);
     var pts = M.curve(sub, S.reached).map(function (p) { return r1(qx(p.Q)) + ',' + r1(ty(p.T)); });
     if (pts.length < 2) pts.push(pts[0]);
     el('polyline', { points: pts.join(' '), 'class': 'sm-curve', id: 'curve' }, gCurve);
@@ -346,8 +391,10 @@
       var key = !hide && (Math.abs(t - sub.Tm) < 1e-9 || Math.abs(t - sub.Tb) < 1e-9);
       el('line', { x1: TH_X + TH_W, y1: r1(thY(t)), x2: TH_X + TH_W + (key ? 14 : 8), y2: r1(thY(t)), 'class': 'sm-mark', 'data-mark': String(t) }, gTherm);
     }
+    /* a melting or boiling point that is no multiple of the step (mercury's -38.8) gets a long mark of its own */
     if (!hide) [sub.Tm, sub.Tb].forEach(function (t) {
-      el('text', { x: TH_X + TH_W + 18, y: r1(thY(t) + 7), 'class': 'sm-tick', 'data-thermo': String(t) }, gTherm, String(t));
+      if (Math.abs(t / tStep - Math.round(t / tStep)) > 1e-9) el('line', { x1: TH_X + TH_W, y1: r1(thY(t)), x2: TH_X + TH_W + 14, y2: r1(thY(t)), 'class': 'sm-mark', 'data-key-mark': String(t) }, gTherm);
+      el('text', { x: TH_X + TH_W + 16, y: r1(thY(t) + 7), 'class': 'sm-tick', 'data-thermo': String(t) }, gTherm, M.fmt1(t).replace(/\.0$/, ''));
     });
     el('circle', { cx: cx, cy: by, r: BULB_R, 'class': 'sm-tube' }, gTherm);
     el('circle', { cx: cx, cy: by, r: BULB_R - 7, 'class': 'sm-mercury' }, gTherm);
@@ -472,7 +519,7 @@
     svg.setAttribute('aria-label', 'Particles and heating curve. ' + describe() + ' ' + particleWords(s));
     drag.setValueText(describe());
   }
-  function refresh() { showReadouts(); render(); }
+  function refresh() { showReadouts(); render(); syncData(); }
 
   /* move Q, keeping the most it has reached (the curve drawn so far) and which way it went */
   function setQ(q, quiet) {
@@ -558,7 +605,7 @@
   /* ── the cursor: drag it, or the arrow keys (1 J, Shift 50 J) ── */
   var drag = window.cursorDrag = SimKit.drag(handle, {
     coords: 'svg', axis: 'x',
-    bounds: function () { return { minX: PX0, maxX: PX1 }; },
+    bounds: function () { return { minX: PX0, maxX: qx(bp().QMAX) }; },
     position: function () { var s = now(); return { x: qx(s.Q), y: ty(s.T) }; },
     label: 'Energy added, on the heating curve',
     onStart: function () { loop.pause('user'); dragging = true; },
@@ -597,23 +644,35 @@
       { id: 'release', question: 'Steam cools to 100\u00a0°C and starts to condense. As it condenses, does it absorb energy or release it?',
         choices: [{ id: 'absorb', label: 'Absorb energy' }, { id: 'release', label: 'Release energy' }],
         answer: 'release',
-        explain: 'It releases energy. Condensing is boiling run backwards: the 2260 J per gram that boiling took in comes back out as the particles pull back together into a liquid, and the temperature stays at 100\u00a0°C while it does. That is why a steam burn is worse than a burn from the same mass of water at the same 100\u00a0°C.' }
+        explain: 'It releases energy. Condensing is boiling run backwards: the 2260 J per gram that boiling took in comes back out as the particles pull back together into a liquid, and the temperature stays at 100\u00a0°C while it does. That is why a steam burn is worse than a burn from the same mass of water at the same 100\u00a0°C.' },
+      { id: 'ethanol', question: 'Water and ethanol are both heated 1 gram at a time at the same rate. Which has the longer boiling plateau?',
+        choices: [{ id: 'water', label: 'Water' }, { id: 'ethanol', label: 'Ethanol' }, { id: 'same', label: 'The same' }],
+        answer: 'water',
+        explain: 'Water. Once at its boiling point, turning 1 gram of water to steam takes 2260 J and 1 gram of ethanol to vapour takes 841 J, so water\'s flat part is about 2.7 times as long. The dashed line is ethanol, on the same axes: it boils at 78\u00a0°C, below water\'s 100\u00a0°C, but the plateau is about the energy taken in, not the temperature.' },
+      { id: 'lead', question: 'Lead melts at 327.5\u00a0°C, far hotter than ice does. Does melting 1 gram of lead take more energy than melting 1 gram of ice, or less?',
+        choices: [{ id: 'more', label: 'More' }, { id: 'less', label: 'Less' }, { id: 'same', label: 'The same' }],
+        answer: 'less',
+        explain: 'Less. Once at its melting point, melting 1 gram of lead takes 23 J and melting 1 gram of ice takes 334 J. A high melting point does not mean a lot of energy per gram to melt: it says how hot the sample must get before it melts, not how much energy the melting takes. The dashed line is lead, on the same axes.' }
     ],
     hide: [svg, outs.el],
     loop: loop,
     announcer: announcer,
     onShow: function (prompt) {
       if (S.substance !== 'water') useSubstance('water', true);
+      /* the two comparing questions show the other substance dashed (after the reveal; the picture is veiled until then) */
+      if (S.cmp) setCompare('', true);
       var b = bp();
       if (prompt.id === 'flat') setRun(b.Q1, b.Q1, 50, 1);
       else if (prompt.id === 'longer') setRun(0, 0, 100, 1);
       else if (prompt.id === 'release') setRun(b.QMAX, b.QMAX, -50, -1);
+      else if (prompt.id === 'ethanol' || prompt.id === 'lead') setRun(0, 0, 100, 1);
     },
     onReveal: function (res) {
       var b = bp();
       if (res.prompt === 'flat') setRun((b.Q1 + b.Q2) / 2, (b.Q1 + b.Q2) / 2, 50, 1);
       else if (res.prompt === 'longer') setRun(b.QMAX, b.QMAX, 0, 1);
       else if (res.prompt === 'release') setRun((b.Q3 + b.Q4) / 2, b.QMAX, -50, -1);
+      else if (res.prompt === 'ethanol' || res.prompt === 'lead') { setCompare(res.prompt === 'ethanol' ? 'ethanol' : 'lead', true); setRun(b.QMAX, b.QMAX, 0, 1); }
     }
   });
   panelEl.insertBefore(gate.el, panelEl.firstChild);
@@ -624,7 +683,7 @@
   function degWords(v) { return v + '\u00a0°C'; }
   var subPanel = window.subPanel = SimKit.controls($('ctlSub'), [
     { type: 'choice', id: 'substance', label: 'Substance', value: 'water',
-      options: [{ value: 'water', label: 'Water' }, { value: 'mystery', label: 'Mystery substance' }] },
+      options: [{ value: 'water', label: 'Water' }, { value: 'other', label: 'Another real substance' }, { value: 'mystery', label: 'Mystery substance' }] },
     { type: 'slider', id: 'melt', label: 'Melting point (°C)', min: MR.melt.min, max: MR.melt.max, step: MR.melt.step, value: MR.melt.value, format: degWords },
     { type: 'slider', id: 'boil', label: 'Boiling point (°C)', min: MR.boil.min, max: MR.boil.max, step: MR.boil.step, value: MR.boil.value, format: degWords },
     { type: 'button', id: 'hide', label: 'Hide the melting and boiling points', onClick: function () { setHidden(true); } },
@@ -633,30 +692,89 @@
   var subNote = $('subNote');
   var NOTE_WATER = subNote.textContent;
   var NOTE_MYSTERY = 'A made-up substance, not a real one. 1 gram of it takes 2.0 J to warm by 1 °C in any state, 200 J to melt and 1000 J to boil. The heater puts up to 100 J each second into the sample; below 0 it takes energy out.';
+  var otherSel = $('otherSub'), cmpSel = $('cmpSub'), cmpSay = $('cmpSay'), cmpKey = $('cmpKey');
+  var PACK = M.SUBSTANCES.filter(function (x) { return x.id !== 'water'; });
+  PACK.forEach(function (x) { var o = document.createElement('option'); o.value = x.id; o.textContent = x.name; otherSel.appendChild(o); });
+  [{ id: '', name: 'Nothing' }].concat(M.SUBSTANCES).forEach(function (x) { var o = document.createElement('option'); o.value = x.id; o.textContent = x.name; cmpSel.appendChild(o); });
+  function isPack() { return S.substance !== 'water' && S.substance !== 'mystery'; }
+  function numWords(v) { return M.fmt1(v).replace(/\.0$/, ''); }
+  function packNote() {
+    return 'A model of 1 gram of ' + sub.name.toLowerCase() + ' at 1 atmosphere: it melts at ' + numWords(sub.Tm) + '\u00a0°C and boils at ' + numWords(sub.Tb) + '\u00a0°C. ' +
+      'Melting 1 gram takes ' + numWords(sub.Lf) + ' J and boiling it takes ' + numWords(sub.Lv) + ' J. Each state keeps one specific heat all the way through, which is a simplification. ' +
+      'The heater puts up to 100 J each second into the sample; below 0 it takes energy out.';
+  }
   /* what the substance card shows: the sliders and Hide while the points are on screen, Reveal while they are hidden */
   function showSubstance() {
-    var mys = S.substance === 'mystery', hid = hiddenNow();
+    var mys = S.substance === 'mystery', hid = hiddenNow(), pack = isPack();
     subPanel.control('melt').hidden = !mys || hid;
     subPanel.control('boil').hidden = !mys || hid;
     subPanel.control('hide').hidden = !mys || hid;
     subPanel.control('reveal').hidden = !hid;
-    subNote.textContent = mys ? NOTE_MYSTERY : NOTE_WATER;
+    $('otherField').hidden = !pack;
+    $('cmpField').hidden = mys;
+    otherSel.value = pack ? S.substance : otherSel.value;
+    cmpSel.value = S.cmp;
+    [].forEach.call(cmpSel.options, function (o) { o.disabled = o.value !== '' && o.value === S.substance; });
+    subNote.textContent = mys ? NOTE_MYSTERY : pack ? packNote() : NOTE_WATER;
+    $('srcBox').hidden = !pack;
+    $('srcText').textContent = pack ? sub.source : '';
     svg.setAttribute('data-substance', S.substance);
+    showKey();
+  }
+  /* the key to the two curves: a solid and a dashed line, each named, shown only while one is compared */
+  function showKey() {
+    while (cmpKey.firstChild) cmpKey.removeChild(cmpKey.firstChild);
+    cmpKey.hidden = !cmpSub;
+    if (!cmpSub) return;
+    [[sub.name, ''], [cmpSub.name, '10 6']].forEach(function (k) {
+      var sp = document.createElement('span');
+      var g = document.createElementNS(NS, 'svg');
+      g.setAttribute('viewBox', '0 0 44 12'); g.setAttribute('aria-hidden', 'true');
+      el('line', { x1: 2, y1: 6, x2: 42, y2: 6, stroke: 'currentColor', 'stroke-width': 4, 'stroke-dasharray': k[1] || 'none' }, g);
+      sp.appendChild(g);
+      sp.appendChild(document.createTextNode((k[1] ? 'Dashed: ' : 'Solid: ') + k[0]));
+      cmpKey.appendChild(sp);
+    });
+  }
+  /* put the compared substance in place (null for none): false, and a sentence, when the two cannot share an axis */
+  function setCompare(id, quiet) {
+    var other = id ? M.substance(id) : null;
+    if (other && S.substance === 'mystery') other = null;
+    var chk = other ? M.compareCheck(sub, other) : { ok: true, say: '' };
+    if (other && !chk.ok) {
+      cmpSay.textContent = chk.say; cmpSay.hidden = false;
+      cmpSel.value = S.cmp;
+      if (!quiet) announcer.announce(chk.say, { assertive: true });
+      return false;
+    }
+    cmpSay.textContent = ''; cmpSay.hidden = true;
+    S.cmp = other ? other.id : ''; cmpSub = other;
+    drawAxes(); showSubstance(); refresh();
+    if (!quiet) announcer.announce(other ? 'Comparing with ' + other.name.toLowerCase() + ': its whole heating curve is dashed on the same axes. ' + describe() : 'No comparison. ' + describe());
+    return true;
   }
   /* the substance (and its points) changed: the run starts again from the start of the new curve */
   function useSubstance(id, quiet) {
     loop.pause('user');
-    S.substance = id === 'mystery' ? 'mystery' : 'water';
-    sub = S.substance === 'mystery' ? M.mystery(S.Tm, S.Tb, S.lo, S.hi) : M.water();
+    var real = id !== 'mystery' && id !== 'water' ? M.substance(id) : null;
+    S.substance = id === 'mystery' ? 'mystery' : real ? real.id : 'water';
+    sub = S.substance === 'mystery' ? M.mystery(S.Tm, S.Tb, S.lo, S.hi) : real || M.water();
     S.Tm = S.substance === 'mystery' ? sub.Tm : S.Tm; S.Tb = S.substance === 'mystery' ? sub.Tb : S.Tb;
-    subPanel.setValues({ substance: S.substance, melt: S.Tm, boil: S.Tb }, { silent: true });
+    subPanel.setValues({ substance: isPack() ? 'other' : S.substance, melt: S.Tm, boil: S.Tb }, { silent: true });
+    /* a comparison that no longer holds (the same substance, a mystery, ranges too far apart) is dropped, and it says so */
+    var lost = '';
+    if (S.cmp) {
+      var c = M.substance(S.cmp), chk = c && S.substance !== 'mystery' ? M.compareCheck(sub, c) : { ok: false, say: '' };
+      if (!chk.ok) { lost = chk.say || 'The comparison was cleared.'; S.cmp = ''; cmpSub = null; } else cmpSub = c;
+    } else cmpSub = null;
+    cmpSay.textContent = lost; cmpSay.hidden = !lost;
     S.Q = 0; S.reached = 0; S.dir = 1;
     parts = freshParts(); lastPhase = 'solid'; pending = false;
     clearSay();
     drawAxes();
     showSubstance();
     refresh();
-    if (!quiet) announcer.announce((S.substance === 'mystery' ? 'Mystery substance' + (hiddenNow() ? ', its melting and boiling points hidden' : ', melting at ' + degWords(sub.Tm) + ' and boiling at ' + degWords(sub.Tb)) : 'Water') + '. Back to the start. ' + describe());
+    if (!quiet) announcer.announce((S.substance === 'mystery' ? 'Mystery substance' + (hiddenNow() ? ', its melting and boiling points hidden' : ', melting at ' + degWords(sub.Tm) + ' and boiling at ' + degWords(sub.Tb)) : sub.name) + '. Back to the start. ' + describe());
   }
   function setHidden(on) {
     S.hidden = !!on;
@@ -669,7 +787,7 @@
     announcer.announce(on ? 'The melting and boiling points are hidden.' : 'Melting point ' + degWords(sub.Tm) + ', boiling point ' + degWords(sub.Tb) + '.');
   }
   subPanel.onChange(function (id, val) {
-    if (id === 'substance') { if (val === 'mystery') newMargins(); useSubstance(val); }
+    if (id === 'substance') { if (val === 'mystery') newMargins(); useSubstance(val === 'other' ? otherSel.value : val); }
     else if (id === 'melt' || id === 'boil') {
       if (id === 'melt') S.Tm = val; else S.Tb = val;
       /* the model keeps the boiling point at least 20 degrees above the melting point; the sliders follow it */
@@ -681,13 +799,16 @@
     }
   });
 
+  otherSel.addEventListener('change', function () { useSubstance(this.value); });
+  cmpSel.addEventListener('change', function () { setCompare(this.value); });
+
   /* ── the presets: each starts paused ── */
   var sayEl = $('presetSay');
   function clearSay() { sayEl.textContent = ''; sayEl.hidden = true; }
   /* put a whole setup in place: { substance, Tm, Tb, lo, hi, hidden, Q, reached, heater, arrows } */
   function apply(cfg) {
     loop.pause('user');
-    S.Tm = cfg.Tm; S.Tb = cfg.Tb; S.lo = cfg.lo; S.hi = cfg.hi; S.hidden = !!cfg.hidden;
+    S.Tm = cfg.Tm; S.Tb = cfg.Tb; S.lo = cfg.lo; S.hi = cfg.hi; S.hidden = !!cfg.hidden; S.cmp = cfg.cmp || '';
     useSubstance(cfg.substance, true);
     S.arrows = !!cfg.arrows;
     panel.set('arrows', S.arrows, { silent: true });
@@ -715,6 +836,7 @@
     tool: 'states-of-matter',
     get: function () {
       var v = { s: S.substance, q: Math.round(S.Q * 10) / 10, r: Math.round(S.reached * 10) / 10, h: S.heater, a: S.arrows };
+      if (S.cmp) v.c = S.cmp;
       if (S.substance === 'mystery') { v.m = sub.Tm; v.b = sub.Tb; v.l = sub.below; v.u = sub.above; v.x = S.hidden; }
       return v;
     },
@@ -723,10 +845,14 @@
       var mys = v.s === 'mystery';
       /* a link from before AI-297 has no margins: it keeps 20 and 20, the curve it was made with */
       var m = M.mystery(num(v.m, MR.melt.value), num(v.b, MR.boil.value), num(v.l, MR.margin.value), num(v.u, MR.margin.value));
-      var su = mys ? m : M.water();
+      /* an id that is not in the pack is water; a comparison must be another substance of the pack that can share the axis */
+      var real = typeof v.s === 'string' && v.s !== 'water' && !mys ? M.substance(v.s) : null;
+      var su = mys ? m : real || M.water();
+      var other = !mys && typeof v.c === 'string' ? M.substance(v.c) : null;
+      if (other && !M.compareCheck(su, other).ok) other = null;
       var q = M.clampQ(num(v.q, 0), su);
       return {
-        substance: mys ? 'mystery' : 'water', Tm: m.Tm, Tb: m.Tb, lo: m.below, hi: m.above, hidden: mys && v.x === true,
+        substance: mys ? 'mystery' : su.id, cmp: other ? other.id : '', Tm: m.Tm, Tb: m.Tb, lo: m.below, hi: m.above, hidden: mys && v.x === true,
         Q: q, reached: Math.max(q, M.clampQ(num(v.r, q), su)),
         heater: SimKit.clamp(Math.round(num(v.h, 0) / 10) * 10, -100, 100), arrows: v.a === true
       };
@@ -739,7 +865,7 @@
     title: 'Share this heating curve',
     noun: 'this heating curve',
     filename: 'states-of-matter',
-    note: 'The substance, the mystery substance\'s melting and boiling points (and whether they are hidden; anyone with the link can read them), the energy added, the heater and the speed arrows travel in the link. Nothing is stored on this device.',
+    note: 'The substance and the one it is compared with, the mystery substance\'s melting and boiling points (and whether they are hidden; anyone with the link can read them), the energy added, the heater and the speed arrows travel in the link. Nothing is stored on this device.',
     onMessage: function (text, isError) {
       shareNote.textContent = text || '';
       shareNote.hidden = !text;
@@ -747,6 +873,62 @@
     }
   });
   link.mountShare($('share'));
+
+  /* ── data: the curve so far to 038 Data Chart Builder, or to the clipboard as a table (WS01) ── */
+  var dataMenu = null;
+  /* the rows of the curve drawn so far, from the model: every 10 J/g (more widely spaced if that would pass 190 rows),
+     each corner, and the last point reached. Kept until the substance, its points or the energy reached change. */
+  var dataKey = '', dataRows = [];
+  function dataSource() {
+    var key = [sub.id, sub.Tm, sub.Tb, sub.below, sub.above, S.reached].join('|');
+    if (key === dataKey) return dataRows;
+    var b = bp(), top = M.clampQ(S.reached, sub), step = 10;
+    while (top / step > 190) step += 10;
+    var qs = {};
+    for (var q = 0; q <= top + 1e-9; q += step) qs[Math.round(q * 1000) / 1000] = true;
+    [b.Q0, b.Q1, b.Q2, b.Q3, b.Q4, b.QMAX, top].forEach(function (c) { if (c <= top + 1e-9) qs[Math.round(c * 1000) / 1000] = true; });
+    dataRows = Object.keys(qs).map(Number).sort(function (a, c) { return a - c; })
+      .map(function (c) { return { t: c, T: M.stateAt(c, sub).T }; });
+    dataKey = key;
+    return dataRows;
+  }
+  /* the Data menu's "a question is up" rule, widened to the mystery substance's hidden points: the kit reads these two */
+  var dataGate = { el: gate.el,
+    get open() { return hiddenNow() ? 'hidden' : gate.open; },
+    get revealed() { return hiddenNow() ? false : gate.revealed; } };
+  var DATA_WHY_ASK = 'Not while a prediction is open: reveal the answer or close the question first.';
+  var DATA_WHY_HIDDEN = 'Not while the melting and boiling points are hidden: Reveal them first.';
+  function syncData() {
+    if (!dataMenu) return;
+    dataMenu.update();
+    var b = dataMenu.button;
+    if (hiddenNow() && b.disabled) b.title = DATA_WHY_HIDDEN;
+    else if (b.title === DATA_WHY_HIDDEN) { if (b.disabled) b.title = DATA_WHY_ASK; else b.removeAttribute('title'); }
+  }
+  dataMenu = window.simData = SimKit.mountData($('data'), {
+    tool: 'states-of-matter',
+    gate: dataGate,
+    loop: loop,
+    announcer: announcer,
+    build: function () {
+      return {
+        source: dataSource(),
+        cols: [
+          { key: 't', label: 'Energy added', units: 'J/g', decimals: 1 },
+          { key: 'T', label: 'Temperature', units: '°C', decimals: 1 }
+        ],
+        chartType: 'scatter',
+        title: 'Heating curve of 1 gram of ' + subName(),
+        yLabel: 'Temperature (°C)'
+      };
+    },
+    onMessage: function (text, isError) {
+      shareNote.textContent = text || '';
+      shareNote.hidden = !text;
+      shareNote.classList.toggle('error', !!isError);
+    }
+  });
+  syncData();
 
   /* ── print: the observation sheet ── */
   var INK = { stroke: '#000', fill: 'none' };
@@ -778,12 +960,13 @@
   }
   /* the class's curve as drawn so far, from the model's corners, black on white */
   function sheetCurve() {
-    var b = bp(), tStep = M.niceStep(b.Tend - b.T0, 6), qStep = M.niceStep(b.QMAX, 4);
+    var b = ax(), tStep = M.niceStep(b.Tend - b.T0, 6), qStep = M.niceStep(b.QMAX, 4);
     var t0 = Math.floor(b.T0 / tStep) * tStep, t1 = Math.ceil(b.Tend / tStep) * tStep;
-    var g = sheetSvg(460, 225, 'The heating curve of 1 gram of ' + subName() + ' as far as the class heated it: temperature against energy added, to ' + energyWords(S.reached));
+    var g = sheetSvg(460, 225, 'The heating curve of 1 gram of ' + subName() + ' as far as the class heated it: temperature against energy added, to ' + energyWords(S.reached) + (cmpSub ? '. The dashed line is the whole curve of ' + cmpSub.name.toLowerCase() + ' on the same axes' : ''));
     g.setAttribute('class', 'sm-sheet-curve');
-    var ax = sheetAxes(g, 74, 425, 16, 168, t0, t1, tStep, b.QMAX, qStep, 14);
-    var pts = M.curve(sub, S.reached).map(function (p) { return r1(ax.X(p.Q)) + ',' + r1(ax.Y(p.T)); });
+    var axs = sheetAxes(g, 74, 425, 16, 168, t0, t1, tStep, b.QMAX, qStep, 14);
+    if (cmpSub) el('polyline', Object.assign({ points: M.curve(cmpSub).map(function (p) { return r1(axs.X(p.Q)) + ',' + r1(axs.Y(p.T)); }).join(' '), 'stroke-width': 3, 'stroke-dasharray': '9 6', 'stroke-linejoin': 'round' }, INK), g);
+    var pts = M.curve(sub, S.reached).map(function (p) { return r1(axs.X(p.Q)) + ',' + r1(axs.Y(p.T)); });
     if (pts.length > 1) el('polyline', Object.assign({ points: pts.join(' '), 'stroke-width': 3.5, 'stroke-linejoin': 'round' }, INK), g);
     return g;
   }
@@ -795,11 +978,16 @@
     var mys = S.substance === 'mystery';
     var box = document.createElement('section');
     box.className = 'sm-blank';
+    /* a real substance of the pack: axes that hold its own curve, from the nearest step below where it starts */
+    var own = isPack() ? ax() : null;
+    var oStep = own ? M.niceStep(own.Tend - own.T0, 6) : 0, oQ = own ? M.niceStep(own.QMAX, 4) : 0;
+    var o0 = own ? Math.floor(own.T0 / oStep) * oStep : 0, o1 = own ? Math.ceil(own.Tend / oStep) * oStep : 0, oQmax = own ? Math.ceil(own.QMAX / oQ) * oQ : 0;
     var h = document.createElement('h2'); h.className = 'sim-sheet-h';
     h.textContent = 'Sketch the heating curve. Mark where it is flat.';
     box.appendChild(h);
-    var g = sheetSvg(460, 225, 'Blank axes: temperature in degrees Celsius up, from ' + (mys ? '−80 to 400' : '−20 to 120') + ', energy added in joules per gram across');
-    sheetAxes(g, 74, 425, 16, 168, mys ? -80 : -20, mys ? 400 : 120, mys ? 80 : 20, mys ? 2000 : 3200, mys ? 500 : 800, 14, mys ? 20 : 0);
+    var g = sheetSvg(460, 225, 'Blank axes: temperature in degrees Celsius up, from ' + (own ? M.fmt1(o0).replace(/\.0$/, '') + ' to ' + o1 : mys ? '−80 to 400' : '−20 to 120') + ', energy added in joules per gram across');
+    if (own) sheetAxes(g, 74, 425, 16, 168, o0, o1, oStep, oQmax, oQ, 14, 0);
+    else sheetAxes(g, 74, 425, 16, 168, mys ? -80 : -20, mys ? 400 : 120, mys ? 80 : 20, mys ? 2000 : 3200, mys ? 500 : 800, 14, mys ? 20 : 0);
     box.appendChild(g);
     return box;
   }
@@ -825,7 +1013,7 @@
       title: 'States of matter: observation sheet',
       learningGoal: 'Adding thermal energy speeds up the particles and raises the temperature, except during a change of state, when it changes how the particles are arranged and the temperature stays the same.',
       setup: [
-        { label: 'Substance', value: !mys ? 'Water, 1 gram' : hid ? 'Mystery substance, 1 gram (find its melting and boiling points on the curve)' : 'Mystery substance, 1 gram, melting at ' + degWords(sub.Tm) + ', boiling at ' + degWords(sub.Tb) },
+        { label: 'Substance', value: isPack() ? sub.name + ', 1 gram' + (cmpSub ? ', compared with ' + cmpSub.name.toLowerCase() + ' (dashed)' : '') : !mys ? 'Water, 1 gram' + (cmpSub ? ', compared with ' + cmpSub.name.toLowerCase() + ' (dashed)' : '') : hid ? 'Mystery substance, 1 gram (find its melting and boiling points on the curve)' : 'Mystery substance, 1 gram, melting at ' + degWords(sub.Tm) + ', boiling at ' + degWords(sub.Tb) },
         { label: 'Energy added', value: 'Up to ' + energyWords(S.reached) }
       ],
       picture: sheetCurve(),
@@ -866,7 +1054,7 @@
 
   /* for the suite */
   window.sm = { state: S, now: now, setQ: setQ, setRun: setRun, skip: skip, step: step, play: play, sub: function () { return sub; },
-    preset: preset, apply: apply, useSubstance: useSubstance, setHidden: setHidden, buildSheet: buildSheet,
+    preset: preset, apply: apply, useSubstance: useSubstance, setCompare: setCompare, cmpSub: function () { return cmpSub; }, ax: ax, setHidden: setHidden, buildSheet: buildSheet,
     parts: function () { return parts; }, thY: thY,
     qx: qx, ty: ty, geometry: { PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, ST_X: ST_X, ST_W: ST_W, BX: BX, BY: BY, BW: BW, BH: BH } };
 

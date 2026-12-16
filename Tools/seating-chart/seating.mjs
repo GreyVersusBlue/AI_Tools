@@ -783,6 +783,276 @@ export function rowDesks(n, existing = [], rng = Math.random) {
   return out;
 }
 
+/* ---------------------------------------------------------------------------
+   Short names for the projected "Find your seat" view (WG24).
+
+   First names only, nothing else: a student walking in reads their own name off
+   the screen, so no last name unless two first names clash, and then only as much
+   of the last name as it takes to tell them apart ("Sam L.", "Sam K.").
+--------------------------------------------------------------------------- */
+
+/** `{ first, last }` from a roster name. "Last, First Middle" and "First Middle Last"
+    both work; a single word is a first name. */
+export function splitName(full) {
+  const raw = (typeof full === 'string' ? full : '').replace(/\s+/g, ' ').replace(/^[,\s]+|[,\s]+$/g, '').trim();
+  if (!raw) return { first: '', last: '' };
+  const SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
+  const cleanLast = words => {
+    const w = words.filter(x => x && !SUFFIX.test(x) && !/^\d+$/.test(x));
+    return (w.length ? w[w.length - 1] : '').replace(/\.+$/, '');
+  };
+  const comma = raw.indexOf(',');
+  if (comma > 0) {
+    const last = cleanLast(raw.slice(0, comma).trim().split(' '));
+    const first = raw.slice(comma + 1).replace(/,/g, ' ').trim().split(' ')[0] || '';
+    return first ? { first, last } : { first: last, last: '' };
+  }
+  const parts = raw.split(' ');
+  return { first: parts[0], last: parts.length > 1 ? cleanLast(parts.slice(1)) : '' };
+}
+
+/** One display name per input name, in the same order. `preferred(name)` may return the
+    name a student goes by (Class Roster Hub's preferred name, read through
+    _shared/student-details.js); when it does, its first word is the first name.
+    A clash is two equal first names (case-insensitive): each gets the shortest
+    last-name prefix that tells the group apart ("Sam L.", "Sam Lo."), and two students
+    who are still identical get " 2", " 3". */
+export function shortNames(names, preferred = null) {
+  const list = Array.isArray(names) ? names : [];
+  const parts = list.map(n => {
+    const sp = splitName(n);
+    let first = sp.first;
+    if (typeof preferred === 'function') {
+      let p = '';
+      try { p = String(preferred(n) || '').replace(/\s+/g, ' ').trim(); } catch (e) { p = ''; }   // a preferred-name lookup that fails is no preferred name
+      if (p) first = p.split(' ')[0];
+    }
+    return { first, last: sp.last };
+  });
+  const out = parts.map(p => p.first);
+  const groups = new Map();
+  parts.forEach((p, i) => {
+    const k = p.first.toLowerCase();
+    if (!k) return;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(i);
+  });
+  for (const idxs of groups.values()) {
+    if (idxs.length < 2) continue;
+    const lens = idxs.map(() => 1);
+    const label = (j, n) => {
+      const l = parts[idxs[j]].last;
+      if (!l) return parts[idxs[j]].first;
+      const cut = [...l].slice(0, n).join('');
+      return `${parts[idxs[j]].first} ${cut[0].toUpperCase()}${cut.slice(1)}.`;
+    };
+    // Only the students whose label still matches another's get a longer last-name prefix, so
+    // "Sam Lee" and "Sam Lopez" become "Sam Le." / "Sam Lo." while "Sam Kim" stays "Sam K.".
+    for (let guard = 0; guard < 40; guard++) {
+      const labels = idxs.map((_, j) => label(j, lens[j]).toLowerCase());
+      let grew = false;
+      labels.forEach((t, j) => {
+        const same = idxs.filter((_, k) => labels[k] === t);
+        const distinct = new Set(same.map(i => parts[i].last.toLowerCase())).size > 1;   // two students with the very same name cannot be told apart by more letters
+        if (same.length > 1 && distinct && lens[j] < [...parts[idxs[j]].last].length) { lens[j]++; grew = true; }
+      });
+      if (!grew) break;
+    }
+    const used = new Map();
+    idxs.forEach((i, j) => {
+      const t = label(j, lens[j]);
+      const key = t.toLowerCase();
+      const c = (used.get(key) || 0) + 1;
+      used.set(key, c);
+      out[i] = c > 1 ? `${t} ${c}` : t;
+    });
+  }
+  return out;
+}
+
+/* ---------------------------------------------------------------------------
+   Layout presets (WG24): "Start from a layout". `rot` stays a multiple of 90,
+   which is all repairState() keeps, so a preset is exactly what reloads.
+--------------------------------------------------------------------------- */
+
+export const PRESET_KINDS = ['horseshoe', 'u', 'stadium', 'testing'];
+export const PRESET_LABELS = {
+  horseshoe: 'Horseshoe', u: 'U', stadium: 'Stadium', testing: 'Testing rows',
+};
+
+/** n desks (1-40) laid out as `kind`, every one inside ROOM and none overlapping.
+    The room is 1280 wide, so the layouts below keep to the area under the board
+    (y from 110). Desk ids come from `rng`; nothing is seated. Rotation is always
+    0/90/180/270, the only values the saved chart keeps. */
+export function presetDesks(kind, n, rng = Math.random) {
+  n = clamp(Math.round(num(n, 24)) || 24, 1, 40);
+  const W = ROOM.deskW, H = ROOM.deskH;
+  const maxX = Math.floor((ROOM.width - W) / ROOM.grid) * ROOM.grid, maxY = Math.floor((ROOM.height - H) / ROOM.grid) * ROOM.grid;   // the last grid step that is still in the room
+  const pts = [];                       // { x, y, rot } top-left of the unrotated desk
+  const put = (x, y, rot = 0) => pts.push({ x: clamp(snap(x), 0, maxX), y: clamp(snap(y), 0, maxY), rot });
+  const cx = ROOM.width / 2;
+
+  if (kind === 'testing') {
+    // Single desks, 66 px apart across, at most six to a row. The rows close up a little when
+    // there are seven of them, so 40 desks still fit above the back wall.
+    // Pitches are whole grid steps, so snapping cannot make some gaps narrower than others: 176 across (a 70 px gap, the
+    // 66 asked for rounded up to the grid) and 154 down, less if seven rows need it.
+    const grid = ROOM.grid, cols = Math.min(6, n), rows = Math.ceil(n / cols);
+    const pitchX = Math.ceil((W + 66) / grid) * grid;
+    const wantY = Math.ceil((H + 66) / grid) * grid;
+    const pitchY = rows > 1 ? Math.min(wantY, Math.floor((maxY - 110) / (rows - 1) / grid) * grid) : wantY;
+    const x0 = snap(cx - (cols * pitchX - (pitchX - W)) / 2);
+    for (let i = 0; i < n; i++) put(x0 + (i % cols) * pitchX, 110 + Math.floor(i / cols) * pitchY);
+  } else if (kind === 'u') {
+    // Three straight sides open to the front: an arm down each side and a row across the back.
+    // The outer U holds 24; past that an inner U sits inside it.
+    const pitchY = H + 22, pitchX = W + 22;
+    const ring = (m, maxArm, topY) => {
+      const arm = Math.min(maxArm, Math.floor(m / 3)), back = m - 2 * arm;
+      const span = Math.max(back, 3) * pitchX - 22;
+      const left = cx - span / 2, right = left + span - W;
+      const yBack = topY + arm * pitchY;
+      for (let i = 0; i < arm; i++) { put(left, topY + i * pitchY); put(right, topY + i * pitchY); }
+      const bx0 = cx - (back * pitchX - 22) / 2;
+      for (let i = 0; i < back; i++) put(bx0 + i * pitchX, yBack);
+    };
+    ring(Math.min(n, 24), 7, 110);
+    if (n > 24) ring(n - 24, 6, 110);
+  } else if (kind === 'stadium') {
+    // Two wings of rows either side of a centre aisle. Each wing slopes toward the back as it
+    // goes outward, so the whole room looks in toward the front-centre: a V, not a block.
+    const perRow = 5, pitchX = W + 10, pitchY = H + 24, aisle = 110;
+    let placed = 0;
+    for (let r = 0; placed < n; r++) {
+      for (let c = 0; c < perRow && placed < n; c++, placed++) {
+        const yy = 110 + r * pitchY + c * ROOM.grid;
+        put(cx - aisle / 2 - W - c * pitchX, yy);
+        if (placed + 1 < n) { put(cx + aisle / 2 + c * pitchX, yy); placed++; }
+      }
+    }
+  } else {
+    // Horseshoe: desks on concentric half-ellipses open to the front (the top of the plan), the
+    // side desks turned to face the middle, laid out the same on both sides of the centre line.
+    // A ring is packed from its back-centre outward and out to each tip, one desk at a time, and
+    // a desk is only put where its footprint is at least GAP from the one before it (after
+    // snapping), so there is no spacing to guess at and none is ever touching. Rings sit RING_GAP
+    // apart, so they never cross. The outer ring is made only as large as n needs (a small class
+    // gets a small horseshoe) and the desks are spread over the rings by length. The arcs stop
+    // short of the top (A0..A1): nothing is ever put across the front.
+    const A0 = 0.04 * Math.PI, GAP = 14, RING_GAP = 130, CY = 130, MIN_R = 180, RX = 600, RY = 725;
+    const place = (a, rx, ry, mirror) => {
+      const aa = mirror ? Math.PI - a : a;
+      const q = { x: cx - rx * Math.cos(aa), y: CY + ry * Math.sin(aa), tx: rx * Math.sin(aa), ty: ry * Math.cos(aa) };
+      const tl = Math.hypot(q.tx, q.ty) || 1;
+      const arm = Math.abs(q.ty) / tl > 0.7;
+      const rot = arm ? (q.x < cx ? 90 : 270) : 0;
+      const m = (rot === 90 || rot === 270) ? { w: H, h: W } : { w: W, h: H };   // the footprint after the turn
+      return { x: clamp(snap(q.x - W / 2), 0, maxX), y: clamp(snap(q.y - H / 2), 0, maxY), rot, w: m.w };
+    };
+    const gapOf = (a, b) => { const A = deskBox(a), B = deskBox(b); return Math.max(B.x0 - A.x1, A.x0 - B.x1, B.y0 - A.y1, A.y0 - B.y1); };
+    // Pairs (left desk, right desk) from the centre out, or with a lone desk at the back-centre first.
+    const pack = (rx, ry, centre, others) => {
+      const pairs = [], mid = Math.PI / 2;
+      const first = centre && !others.some(o => gapOf(place(mid, rx, ry, false), o) < GAP) ? place(mid, rx, ry, false) : null;
+      let prev = first ? [first, first] : null;
+      for (let k = 0; k <= 3000; k++) {
+        const a = mid - (mid - A0) * k / 3000;
+        if (centre && (k === 0 || !first)) continue;
+        const L = place(a, rx, ry, false), R = place(a, rx, ry, true);
+        if (gapOf(L, R) < GAP) continue;
+        if (prev && (gapOf(L, prev[0]) < GAP || gapOf(R, prev[1]) < GAP)) continue;
+        if (others.some(o => gapOf(L, o) < GAP || gapOf(R, o) < GAP)) continue;   // a ring never touches the ring outside it
+        pairs.push([L, R]); prev = [L, R];
+      }
+      return { first, pairs };
+    };
+    const ringAt = (d, i, others = []) => { const rx = RX - d - i * RING_GAP, ry = RY - d - i * RING_GAP; if (rx < MIN_R || ry < MIN_R) return null;
+      const A = pack(rx, ry, false, others), B = pack(rx, ry, true, others);
+      return { rx, ry, A, B, cap: Math.max(2 * A.pairs.length, B.first ? 2 * B.pairs.length + 1 : 0), i, d, len: rx + ry }; };
+    const rings = d => { const out = []; for (let i = 0; ; i++) { const r = ringAt(d, i); if (!r) break; out.push(r); } return out; };
+    const build = d => {
+      const out = [];
+      let rs = rings(d), used = [], left = n;
+      for (const r of rs) { used.push(r); left -= r.cap; if (left <= 0) break; }
+      rs = used;
+      // How many on each ring: by size, never past a ring's capacity, largest remainder first.
+      const tot = rs.reduce((t, r) => t + r.len, 0);
+      const counts = rs.map(r => Math.min(r.cap, Math.floor(n * r.len / tot)));
+      for (let short = n - counts.reduce((t, c) => t + c, 0), guard = 0; short > 0 && guard < 200; guard++) {
+        let best = -1;
+        rs.forEach((r, i) => { if (counts[i] < r.cap && (best < 0 || r.len / (counts[i] + 1) > rs[best].len / (counts[best] + 1))) best = i; });
+        if (best < 0) break;
+        counts[best]++; short--;
+      }
+      // Lay the rings out from the outside in; each one is packed again knowing the desks already
+      // down (so it can never touch the ring outside it), and what a ring turns out unable to hold
+      // goes to the next ring in.
+      let carry = 0;
+      const order = [...rs];
+      for (let i = rs.length; ; i++) { const e = ringAt(d, i); if (!e) break; order.push(e); counts.push(0); }
+      order.forEach((r0, i) => {
+        const r = ringAt(r0.d, r0.i, out.map(p => ({ x: p.x, y: p.y, rot: p.rot })));
+        let m = counts[i] + carry;
+        carry = 0;
+        if (m % 2 === 0 && m > 2 * r.A.pairs.length) { carry = m - 2 * r.A.pairs.length; m -= carry; }   // an even count has no desk at the back-centre
+        if (m > r.cap) { carry = m - r.cap; m = r.cap; }
+        if (m < 1) return;
+        const odd = m % 2 === 1, set = odd ? r.B : r.A;
+        const want = Math.floor(m / 2), have = set.pairs.length;
+        if (odd) out.push(set.first);
+        // Spread the pairs the ring will hold evenly from the centre to the tip.
+        for (let j = 0; j < want; j++) {
+          const idx = Math.min(have - 1, want === 1 ? Math.round((have - 1) / 2) : Math.round(j * (have - 1) / (want - 1)));
+          out.push(set.pairs[idx][0], set.pairs[idx][1]);
+        }
+      });
+      return out;
+    };
+    // The smallest horseshoe that still holds all n: start small and grow it until every desk fits.
+    let lo = 0, hi = 48, made = build(0);   // d = 10 * step; step 0 is the full room, larger is smaller
+    if (made.length >= n) {
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1, t = build(mid * 10);
+        if (t.length >= n) { lo = mid; made = t; } else hi = mid - 1;
+      }
+      if (lo > 0 && made.length < n) made = build(0);
+    }
+    pts.push(...made.slice(0, n));
+  }
+  return resolveOverlaps(pts, n).map(p => ({ id: uid(rng), x: p.x, y: p.y, rot: p.rot, locked: false }));
+}
+
+/** Footprint of a desk on the floor: a quarter turn swaps its width and height about its centre. */
+export function deskBox(d) {
+  const w = (num(d.rot, 0) % 180 === 0) ? ROOM.deskW : ROOM.deskH;
+  const h = (num(d.rot, 0) % 180 === 0) ? ROOM.deskH : ROOM.deskW;
+  const cx = num(d.x, 0) + ROOM.deskW / 2, cy = num(d.y, 0) + ROOM.deskH / 2;
+  return { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
+}
+/** True when two desks' footprints overlap. */
+export function desksOverlap(a, b) {
+  const A = deskBox(a), B = deskBox(b);
+  return A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1;
+}
+
+/* Nudge any desk that lands on an earlier one: down by one grid step until it clears, and
+   if that leaves the room, to the next free spot. Snapping an arc can put two desks on one
+   cell; this is what keeps "none overlapping" true for every n. */
+function resolveOverlaps(pts, n) {
+  const maxY = ROOM.height - ROOM.deskH, G = ROOM.grid;
+  const placed = [];
+  for (const p of pts) {
+    let q = { ...p };
+    let guard = 0;
+    while (placed.some(o => desksOverlap(o, q)) && guard++ < 200) {
+      q = { ...q, y: q.y + G };
+      if (q.y > maxY) { const s = nextSpot(placed); q = { x: s.x, y: s.y, rot: 0 }; if (placed.some(o => desksOverlap(o, q))) break; }
+    }
+    placed.push(q);
+  }
+  return placed.slice(0, n);
+}
+
 /** Free-ish spot for a single new desk, scanning the room left to right. */
 export function nextSpot(desks) {
   for (let y = 110; y < 700; y += ROOM.deskH + 24) {

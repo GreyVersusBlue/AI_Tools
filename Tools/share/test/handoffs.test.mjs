@@ -214,6 +214,29 @@ console.log('\nhandoffs — map places to a timeline, a source to a worksheet, d
   eq(deck, { name: 'Spanish 1 — food', words: 'la manzana: apple\nel pan: bread' }, 'the vocabulary travels as 040\'s "term: definition" lines, blank lines dropped');
   ok(JSON.stringify(deck).indexOf('comer') === -1, 'and the conjugation verbs do not travel');
 
+  /* 079 -> 039. The poster's verbs with the forms as they stand. */
+  const vp = one('verb-conjugation-poster-generator', 'vocab-conjugation-drill');
+  eq(vp.length, 1, '079 -> 039 is declared once');
+  eq(vp[0].label, 'Send to Vocab & Conjugation Drill', 'with its label');
+  const set = vp[0].transform({
+    title: 'Reflexive Verbs', lang: 'es', tense: 'present', persons: ['yo', 'tú', 'él', 'nos', 'vos', 'ellos'],
+    panels: [
+      { id: 'a', name: 'levantarse (to get up)', verb: 'levantarse', tense: 'Present', forms: ['me levanto', 'te levantas', 'se levanta (edited)', 'nos levantamos', 'os levantáis', 'se levantan'] },
+      { id: 'b', name: '', verb: '', forms: [] },
+      { id: 'c', name: 'old panel, no verb', forms: ['a', 'b'] }
+    ]
+  });
+  eq(set.mode, 'conjugation', 'a conjugation set');
+  eq(set.name, 'Reflexive Verbs', 'named after the poster');
+  eq(set.langPreset, 'spanish', 'the language becomes 039\'s preset');
+  eq(set.conjugations.map(c => c.infinitive), ['levantarse', 'old panel, no verb'], 'a panel with a verb sends it, one with only a name sends the name, an empty panel is dropped');
+  eq(set.conjugations[0].forms[2], 'se levanta (edited)', 'the forms travel as typed, not recomputed');
+  eq(set.conjugations[1].forms, ['a', 'b', '', '', '', ''], 'and a short form list is padded to the persons');
+  eq(vp[0].transform({ lang: 'de', panels: [{ verb: 'spielen', forms: [] }], persons: ['ich'] }).langPreset, 'german', 'German poster -> german preset');
+  eq(vp[0].transform({ panels: [{ name: 'x', forms: [] }], persons: [] }).langPreset, 'spanish', 'no language -> spanish');
+  ok(H.url(vp[0], { panels: [{ verb: 'x', forms: [] }], persons: [] }).url.indexOf('/Tools/039-vocab-conjugation-drill.html?set=') !== -1,
+    '039\'s page and ?set= come off the registry');
+
   /* The decided exception: no entry writes 037's grades. */
   eq(H.all.filter(h => h.to === 'grade-distribution-visualizer').length, 0,
     '003 -> 037 is NOT a link: it carries student names beside their scores, which are not written to be published');
@@ -257,6 +280,17 @@ console.log('\nhandoffs — groups to lab roles, lab groups to a seating chart')
     roster: 'must not travel', pairHistory: {} });
   eq(cg, lg, 'it carries exactly what 002 -> 022 carries');
   ok(H.url(cs[0], cg).url.indexOf('/Tools/087-class-screen.html?groups=') !== -1, '087\'s page and ?groups= come off the registry');
+
+  /* 002 -> 008 (WG12): the same labels and names again; 008 matches them to its students. */
+  const bp = one('group-team-generator', 'behavior-points-tracker');
+  eq(bp.length, 1, '002 -> 008 is declared once');
+  ok(bp[0].sheet !== false, 'and it is a row in 002\'s sheet');
+  eq(bp[0].label, 'Send to Behavior & Points', 'labelled Send to Behavior & Points');
+  const bg = bp[0].transform({ v: 1, title: 'Period 3', groups: [
+    { label: 'Red', members: ['Ada', '  ', 'Bram'] }, { label: 'Blue', members: [] }, { label: 'Green', members: ['Cleo'] }],
+    roster: 'must not travel', pairHistory: {} });
+  eq(bg, lg, 'it carries exactly what 002 -> 022 carries');
+  ok(H.url(bp[0], bg).url.indexOf('/Tools/008-behavior-points-tracker.html?teams=') !== -1, '008\'s page and ?teams= come off the registry');
 
   /* 022 -> 005: a whole section, one pod per group, everyone seated. */
   const seat = one('lab-group-role-randomizer', 'seating-chart');
@@ -325,8 +359,8 @@ console.log('\nhandoffs — custom trivia to the question bank');
   const over = H.open(trivia[0], listOf(150));
   eq([over.ok, over.tooLong, over.url, win.__opened.length], [false, true, null, 1], 'a hundred and fifty do not: open() refuses and no second tab is opened');
   ok(/^Your 150 questions make a link of [\d,]+ characters, and a link longer than about 7,500 may not open\. Nothing was sent\./.test(over.message), 'and says so with the numbers: ' + JSON.stringify(over.message));
-  const others = H.all.filter(h => h !== trivia[0] && h.from !== 'scientific-method-planner' && h.from !== 'data-chart-builder');
-  ok(others.every(h => h.maxLink === undefined), 'no other old entry has a bound, so none of them changed (059 -> 065 and 038 -> 065 have their own, tested below)');
+  const others = H.all.filter(h => h !== trivia[0] && h.from !== 'scientific-method-planner' && h.from !== 'data-chart-builder' && h.to !== 'data-chart-builder');
+  ok(others.every(h => h.maxLink === undefined), 'no other old entry has a bound, so none of them changed (059 -> 065, 038 -> 065 and the sims -> 038 have their own, tested below)');
 
   /* What 053 sends is what the bank's own reader takes, whole. */
   vm.runInContext(read('_shared/question-bank.js'), win, { filename: 'question-bank.js' });
@@ -533,6 +567,56 @@ console.log('\nhandoffs — a data table to a lab report template');
   ok(!!withPT.PasteTable, 'PasteTable loaded for the second pass');
   check(withPT, '[PasteTable] ');
   ok(read('Tools/038-data-chart-builder.html').includes('<script src="../_shared/handoffs.js"></script>'), '038 loads handoffs.js, so its sheet has the row');
+}
+
+/* ── a sim's run -> 038 (WS01 part a) ──────────────────────────────────── */
+console.log('\nhandoffs — a simulation run to the Data Chart Builder');
+{
+  const win = make();
+  const H = win.Handoffs;
+  const sims = H.all.filter(h => h.to === 'data-chart-builder');
+  eq(sims.map(h => h.from), ['forces-and-motion', 'energy-skate-ramp', 'natural-selection', 'states-of-matter', 'wave-explorer'], 'five sims send their run to 038: 140 (part a) and 144, 146, 139 and 114 (part b)');
+  const e = sims[0];
+  eq([e.sheet, e.label, e.maxLink], [false, 'Open in Data Chart Builder', 7500], 'no share-sheet row (the Data menu sends it), the menu\'s wording, a 7,500 bound');
+  ok(/does not save there until you save it/.test(e.sent), 'the sentence says 038 saves nothing by itself: ' + JSON.stringify(e.sent));
+  eq(win.ToolRegistry.bySlug('data-chart-builder').share.param, 'chart', '038 reads ?chart=, off its registry row');
+  const TSV = 'Time (s)\tPosition (m)\tVelocity (m/s)\tAcceleration (m/s²)\n0.00\t0.00\t0.00\t2.00\n0.50\t0.25\t1.00\t2.00\n';
+  const p = e.transform({ tsv: TSV, columns: 4, chartType: 'scatter', title: ' Forces and motion ', yLabel: 'Position (m), velocity (m/s)' });
+  eq(p, { data: TSV, hasHeaders: true, showValues: false, chartType: 'scatter', title: 'Forces and motion', yLabel: 'Position (m), velocity (m/s)',
+    categoryCol: 0, valueCols: [1, 2, 3], scatterX: 0, scatterY: 1, scatterYs: [2, 3] }, 'the payload is 038\'s own: the table, headers on, x the first column, every other a y');
+  eq(e.transform({ tsv: TSV, columns: 2, chartType: 'pie' }).chartType, 'line', 'a chart type other than scatter is a line');
+  eq(e.transform({ tsv: TSV, columns: 2 }).scatterYs, [], 'two columns: one y, no extras');
+  eq(e.transform({ tsv: TSV, columns: 40 }).scatterYs.length, 10, 'never more than 12 columns are chosen');
+  eq(e.transform({}).data, '', 'an empty state sends an empty table, which 038 refuses as no data');
+  const built = H.url(e, { tsv: TSV, columns: 4, chartType: 'scatter', title: 'T' }, { base: 'https://aspermylessonplan.com/Tools/140-forces-and-motion.html' });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/038-data-chart-builder.html', 'chart'], 'to 038\'s ?chart=');
+  eq(win.StateLink.decodeState(u.searchParams.get('chart')).data, TSV, 'and the table arrives exactly as sent');
+  /* 038's own validator, cut out of its page: the arrival is one it accepts. */
+  const page038 = read('Tools/038-data-chart-builder.html');
+  const valSrc = page038.match(/function isPlausibleChart\(obj\) \{[\s\S]*?\n {2}\}/);
+  ok(valSrc, '038 still has isPlausibleChart()');
+  if (valSrc) {
+    const isPlausibleChart = vm.runInNewContext('(' + valSrc[0] + ')');
+    ok(isPlausibleChart(built.payload), '038\'s validator takes the payload');
+    ok(!isPlausibleChart(e.transform({})), 'and refuses an empty one');
+  }
+  const CHART_TYPES = (page038.match(/var CHART_TYPES = \[([^\]]+)\]/) || [])[1] || '';
+  ok(/'scatter'/.test(CHART_TYPES) && /'line'/.test(CHART_TYPES), '038 still draws a line and a scatter: ' + CHART_TYPES);
+  for (const f of ['data', 'hasHeaders', 'chartType', 'title', 'yLabel', 'scatterX', 'scatterY', 'scatterYs', 'categoryCol', 'valueCols', 'showValues']) {
+    ok(page038.includes('c.' + f), '038\'s receiver reads c.' + f);
+  }
+  /* Each sender page loads what Handoffs.open() needs, before share.js and the kit, and mounts the Data menu under its own slug. */
+  const PAGES = { 'forces-and-motion': '140-forces-and-motion', 'energy-skate-ramp': '144-energy-skate-ramp', 'natural-selection': '146-natural-selection',
+    'states-of-matter': '139-states-of-matter', 'wave-explorer': '114-wave-explorer' };
+  for (const e2 of sims) {
+    const src = read('Tools/' + PAGES[e2.from] + '.html');
+    const at = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+    ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('share.js') > at('handoffs.js') && at('sim-kit.js') > at('handoffs.js'),
+      PAGES[e2.from].slice(0, 3) + ' loads tool-registry.js, then handoffs.js, before share.js and the kit');
+    ok(new RegExp("SimKit\\.mountData\\(\\$\\('data'\\), \\{\\s*tool: '" + e2.from + "'").test(src), PAGES[e2.from].slice(0, 3) + ' mounts the Data menu under its own slug');
+    ok(/<button type="button" class="sim-btn" id="data">Data<\/button>/.test(src), PAGES[e2.from].slice(0, 3) + ' has the Data button in its toolbar');
+  }
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

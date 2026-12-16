@@ -40,6 +40,15 @@
      past one page the page says so and shows where page two starts. Nothing is
      ever clipped.
 
+     "Fill from my plans" (WG08) reads, and never writes, 119's week plan
+     ('lesson-week-grid', through LessonWeek.dayCells and pickRow, with 107's
+     days as the fallback when 119 has nothing that week), 124's marks
+     ('mwt_v1', only a count of Missing marks comes out, never a name) and
+     043's trips (destination, dates and slip due date only). An optional
+     "Class page" link prints as a QR code in the footer (QrDraw.plan then
+     draw, at least 2.5 cm across; no code, and the reason on the page, when
+     QrDraw says it does not fit).
+
      Storage is one key, wnb:issues: the last thirty weeks' issues and the
      template "Start next week" begins from. The pure half is
      Tools/weekly-newsletter-builder/wnb-core.js, whose header has the shape.
@@ -53,7 +62,13 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/school-day.js"></script>
+<script src="../_shared/store.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="lesson-plan-week-grid/lpw-core.js"></script>
+<script src="daily-agenda-slide/das-core.js"></script>
+<script src="missing-work-tracker/mw-core.js"></script>
 <script src="weekly-newsletter-builder/wnb-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -125,6 +140,9 @@
     font: 600 11pt/1.2 "Segoe UI", system-ui, sans-serif; color: #a33; padding: 2px .5in;
   }
   .over { color: var(--err); font-weight: 600; }
+  .ticks { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: .2rem 0 .6rem; }
+  .ticks label { display: flex; align-items: center; gap: .35rem; font-weight: 600; font-size: .88rem; }
+  .card input.wide { width: 100%; }
 
   .nl-letter { --nl-scale: 1; font-family: Georgia, "Times New Roman", serif; font-size: calc(11.5pt * var(--nl-scale)); line-height: 1.38; color: #111; }
   .nl-head { border-bottom: 3px double #333; padding-bottom: .45em; margin-bottom: .7em; text-align: center; }
@@ -136,6 +154,11 @@
   .nl-sec p { margin: 0 0 .4em; white-space: pre-line; overflow-wrap: anywhere; }
   .nl-sec ul { margin: 0 0 .4em; padding-left: 1.3em; }
   .nl-sec li { overflow-wrap: anywhere; }
+  .nl-foot { display: flex; align-items: center; gap: .9em; margin: .9em 0 0; padding-top: .55em; border-top: 1px solid #999; break-inside: avoid; }
+  .nl-foot canvas { flex: 0 0 auto; display: block; }
+  .nl-foot-text { min-width: 0; flex: 1 1 auto; }
+  .nl-foot-cap { margin: 0; font-weight: 700; font-size: 1.05em; }
+  .nl-foot-url { margin: .1em 0 0; font-size: .8em; overflow-wrap: anywhere; word-break: break-all; }
   .nl-empty { color: #555; font-style: italic; margin: 1em 0; }
 </style>
 </head>
@@ -192,6 +215,26 @@
       </div>
 
       <div class="card">
+        <h2>Fill from my plans</h2>
+        <p class="hint">Reads your Lesson Plan Week Grid (or, if it has nothing that week, your Daily Agenda), your Missing-Work Tracker and your Field Trip slips. It only reads: nothing in those tools changes. No student name goes in the letter.</p>
+        <div class="ticks" role="group" aria-label="What to fill">
+          <label><input type="checkbox" id="tickWeek" checked> This week</label>
+          <label><input type="checkbox" id="tickHomework" checked> Homework</label>
+          <label><input type="checkbox" id="tickMissing" checked> Missing work</label>
+          <label><input type="checkbox" id="tickTrips" checked> Field trips</label>
+        </div>
+        <div class="btnrow"><button type="button" class="secondary" id="planFillBtn">Fill from my plans</button></div>
+        <p class="msg" id="planMsg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
+        <h2>Class page link</h2>
+        <label for="qrUrlInput">Web address to print as a QR code (optional)</label>
+        <input type="text" class="wide" id="qrUrlInput" maxlength="300" inputmode="url" autocomplete="off" placeholder="https://…">
+        <p class="msg" id="qrMsg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
         <h2>Sections</h2>
         <p class="hint">Only sections that are on and have words are printed. A line that starts with &ldquo;- &rdquo; is a bullet.</p>
         <div id="sections"></div>
@@ -220,6 +263,7 @@
   var els = {};
   ['copyBtn', 'previewBtn', 'printBtn', 'topMsg', 'weekSelect', 'nextWeekBtn', 'deleteBtn', 'weekInput',
    'titleInput', 'classInput', 'teacherInput', 'fillBtn', 'spanSelect', 'calMsg', 'sections', 'addBtn',
+   'planFillBtn', 'planMsg', 'tickWeek', 'tickHomework', 'tickMissing', 'tickTrips', 'qrUrlInput', 'qrMsg',
    'fitMsg', 'fit', 'paper', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   /* ---------- state ----------
@@ -254,6 +298,27 @@
     if (text !== undefined) n.textContent = text;
     return n;
   }
+  var QR_MAX_PX = 288;   // 3in: room for a 300-character link at level L
+  var QR_MIN_PX = 95;    // 2.5 cm, the smallest the code is drawn
+  var qrPlan = null;     // QrDraw.plan() for the issue's link, set by render()
+  function planQr(url) {
+    if (!url || !window.QrDraw) return null;
+    return QrDraw.plan(url, { maxPx: QR_MAX_PX });
+  }
+  function buildFoot(url) {
+    var cv = el('canvas');
+    var px = Math.min(Math.floor(QR_MAX_PX / qrPlan.total), Math.max(4, Math.ceil(QR_MIN_PX / qrPlan.total)));
+    QrDraw.draw(cv, url, { px: px });
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', 'QR code for the class page');
+    var foot = el('footer', 'nl-foot');
+    foot.appendChild(cv);
+    var txt = el('div', 'nl-foot-text');
+    txt.appendChild(el('p', 'nl-foot-cap', 'Class page'));
+    txt.appendChild(el('p', 'nl-foot-url', url));
+    foot.appendChild(txt);
+    return foot;
+  }
   function buildLetter(model, s) {
     var root = el('div', 'nl-letter');
     root.style.setProperty('--nl-scale', String(s));
@@ -276,6 +341,7 @@
       });
       root.appendChild(box);
     });
+    if (model.qrUrl && qrPlan && qrPlan.ok) root.appendChild(buildFoot(model.qrUrl));
     if (!model.sections.length) root.appendChild(el('p', 'nl-empty', 'Write in a section on the left and it appears here.'));
     return root;
   }
@@ -284,6 +350,7 @@
       runs out of steps), then copies the same letter into #printArea. */
   function render() {
     var model = C.toPrintModel(issue);
+    qrPlan = planQr(model.qrUrl);
     var pageH = PAGE_IN * 96;
     var letter = null;
     els.paper.textContent = '';
@@ -306,6 +373,9 @@
       say(els.fitMsg, scale < 1 ? 'Fits on one page, with the type at ' + Math.round(scale * 100) + '%.' : 'Fits on one page.');
       els.fitMsg.classList.remove('over');
     }
+    if (!model.qrUrl) say(els.qrMsg, '');
+    else if (qrPlan && qrPlan.ok) say(els.qrMsg, 'A QR code for this link prints in the footer, captioned “Class page”.');
+    else say(els.qrMsg, 'No QR code is printed. ' + (qrPlan ? qrPlan.reason : 'The QR code could not be made on this page.'));
     els.paper.setAttribute('data-over', over ? '1' : '0');
     els.paper.setAttribute('data-scale', String(scale));
     els.printArea.textContent = '';
@@ -342,6 +412,7 @@
     els.classInput.value = issue.className;
     els.teacherInput.value = issue.teacher;
     els.weekInput.value = issue.week;
+    els.qrUrlInput.value = issue.qrUrl;
   }
 
   function isDefault(id) { return C.DEFAULT_SECTIONS.some(function (d) { return d.id === id; }); }
@@ -446,6 +517,12 @@
   els.titleInput.addEventListener('input', function () { issue.title = els.titleInput.value; changed(); });
   els.classInput.addEventListener('input', function () { issue.className = els.classInput.value; changed(); });
   els.teacherInput.addEventListener('input', function () { issue.teacher = els.teacherInput.value; changed(); });
+  els.qrUrlInput.addEventListener('input', function () {
+    var typed = els.qrUrlInput.value.trim();
+    issue.qrUrl = C.cleanQrUrl(typed);
+    changed();
+    if (typed && !issue.qrUrl) say(els.qrMsg, 'That is not a web address this page can print: it has to start with http:// or https://, have no spaces and be at most 300 characters. No QR code is printed.');
+  });
 
   function open(week) {
     issue = doc && doc.issues[week] ? doc.issues[week] : C.blankIssue(week, doc && doc.template);
@@ -541,6 +618,94 @@
     changed();
     renderSections();
     say(els.calMsg, 'Coming up now lists ' + list.length + ' date' + (list.length === 1 ? '' : 's') + ' from your calendar. Edit them as you like.');
+  });
+
+  /* ---------- the plans (119, 107, 124, 043: read only) ---------- */
+  function weekCells() {
+    var isos = [0, 1, 2, 3, 4].map(function (i) { return C.addDays(issue.week, i); });
+    var grid = Store.get('lesson-week-grid', { default: null });
+    var cells = [];
+    if (window.LessonWeek) {
+      /* One class for the whole week: the row of 119 named like the issue's class (pickRow on the rows, so a
+         day on which only another class has something does not borrow that class's words). */
+      var rows = LessonWeek.clean(grid).rows.map(function (r) { return { rowId: r.id, name: r.name }; });
+      var row = LessonWeek.pickRow(rows, issue.className);
+      if (row) isos.forEach(function (iso) {
+        var e = LessonWeek.dayCells(grid, iso).filter(function (x) { return x.rowId === row.rowId; })[0];
+        if (e) cells.push({ iso: iso, topic: e.cell.topic, activities: e.cell.activities, homework: e.cell.homework });
+      });
+    }
+    if (cells.length) return { cells: cells, from: 'your Lesson Plan Week Grid' };
+    if (window.DailyAgenda) {
+      var ag = DailyAgenda.cleanDoc(Store.get('daily-agenda', { default: null }), todayIso());
+      isos.forEach(function (iso) {
+        var d = ag.days[iso];
+        if (d) cells.push({ iso: iso, topic: d.objective, activities: d.agenda && d.agenda[0] ? d.agenda[0].t : '', homework: d.homework });
+      });
+    }
+    return { cells: cells, from: 'your Daily Agenda' };
+  }
+  function missingNow() {
+    if (!window.MissingWork) return 0;
+    return C.missingCount(MissingWork.clean(Store.get('mwt_v1', { default: null })), issue.className, C.addDays(issue.week, 4));
+  }
+  /* 043's trips: destination, start date and slip due date only. */
+  function tripList() {
+    var out = [];
+    try {
+      var names = JSON.parse(localStorage.getItem('gvb-field-trip:list') || '[]');
+      (Array.isArray(names) ? names : []).slice(0, 60).forEach(function (name) {
+        if (typeof name !== 'string') return;
+        var t = null;
+        try { t = JSON.parse(localStorage.getItem('gvb-field-trip:data:' + name) || 'null'); } catch (e) { t = null; }
+        if (t && typeof t === 'object') out.push({ destination: t.destination, start: t.tripStartDate, end: t.tripEndDate, due: t.dueDate });
+      });
+    } catch (e) { /* blocked or unreadable: no trips */ }
+    return out;
+  }
+  els.planFillBtn.addEventListener('click', function () {
+    var writes = [], notes = [], gone = [], from = '';
+    function target(id, body, label) {
+      var sec = issue.sections.filter(function (s) { return s.id === id; })[0];
+      if (!sec) { gone.push(label); return; }
+      writes.push({ sec: sec, body: body.slice(0, C.MAX_BODY), label: sec.heading || label });
+    }
+    if (els.tickWeek.checked || els.tickHomework.checked) {
+      var wc = weekCells();
+      var lines = C.weekLines(wc.cells);
+      from = wc.cells.length ? ' from ' + wc.from : '';
+      if (els.tickWeek.checked) {
+        if (lines.week) { target('week', lines.week, 'This week'); notes.push('This week'); }
+        else notes.push('nothing for This week in ' + wc.from);
+      }
+      if (els.tickHomework.checked) {
+        if (lines.homework) { target('homework', lines.homework, 'Homework'); notes.push('Homework'); }
+        else notes.push('nothing for Homework in ' + wc.from);
+      }
+    }
+    var rem = [];
+    if (els.tickMissing.checked) {
+      var ml = C.missingLine(missingNow());
+      if (ml) { rem.push(ml); notes.push('a missing-work line'); } else notes.push('no missing work marked');
+    }
+    if (els.tickTrips.checked) {
+      var tl = C.tripLines(tripList(), issue.week, 21);
+      if (tl.length) { rem.push(tl.join('\n')); notes.push(tl.length + ' field trip' + (tl.length === 1 ? '' : 's')); } else notes.push('no field trips in the next 21 days');
+    }
+    if (rem.length) target('reminders', rem.join('\n\n'), 'Reminders');
+    if (!writes.length) {
+      say(els.planMsg, 'Nothing was filled: ' + notes.join('; ') + '.' + (gone.length ? ' There is no ' + gone.join(' or ') + ' section.' : ''));
+      return;
+    }
+    var clash = writes.filter(function (w) { return w.sec.body.trim() && w.sec.body.trim() !== w.body.trim(); });
+    if (clash.length && !window.confirm('Replace what ' + clash.map(function (w) { return w.label; }).join(', ') + ' say' + (clash.length === 1 ? 's' : '') + ' now with the lines from your plans?')) {
+      say(els.planMsg, 'Kept the sections as they were.');
+      return;
+    }
+    writes.forEach(function (w) { w.sec.body = w.body; w.sec.on = true; });
+    changed();
+    renderSections();
+    say(els.planMsg, 'Filled ' + writes.map(function (w) { return w.label; }).join(', ') + from + ' (' + notes.join('; ') + '). Edit the lines as you like.' + (gone.length ? ' There is no ' + gone.join(' or ') + ' section.' : ''));
   });
 
   /* ---------- copy, print, preview ---------- */
