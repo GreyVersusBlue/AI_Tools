@@ -109,6 +109,9 @@
      row has to be told to disappear explicitly. */
   .choroControls[hidden] { display: none; }
   .choroControls select { min-width: 88px; }
+  /* WH08: the data-pack menu's labels are long; on a phone it shrinks to the panel instead of widening the page. */
+  .choroControls .choroPackLabel { max-width: 100%; min-width: 0; }
+  #choroPackSelect { max-width: 100%; min-width: 0; }
   #choroReport.err { color: var(--err); font-weight: 600; }
   #choroReport.ok { color: var(--ok); }
   .baseMapDivider { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; }
@@ -273,6 +276,11 @@
   #legendPanel .legend-title {
     font-weight: 700; color: var(--accent); margin-bottom: 6px; font-size: 0.72rem;
     text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  /* WH08: a data pack's "<label> (<source>, <as of>)" under the title; wraps instead of widening the key. */
+  #legendPanel .legend-source {
+    max-width: 200px; margin: -2px 0 6px; font-size: 0.7rem; line-height: 1.3; color: #4a4f5c;
+    overflow-wrap: anywhere;
   }
   #legendPanel .legend-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
   #legendPanel .legend-row:last-child { margin-bottom: 0; }
@@ -555,6 +563,7 @@
         <div class="choroControls">
           <button id="btnChoroExample" class="small">Load example data</button>
           <button id="btnChoroSeriesExample" class="small">Load a time series</button>
+          <label class="baseMapCheck choroPackLabel">Data pack <select id="choroPackSelect" class="styleSelect" data-no-pan></select></label>
           <label class="baseMapCheck">Bands <select id="choroClassSelect" class="styleSelect" data-no-pan></select></label>
           <label class="baseMapCheck">Shades <select id="choroRampSelect" class="styleSelect" data-no-pan></select></label>
           <button id="btnChoroApply" class="small primary">Shade the map</button>
@@ -565,6 +574,7 @@
           <button id="btnSeriesPdf" class="small primary" title="Same sheet of small maps, saved as a PDF">Save the series as PDF</button>
         </div>
         <p class="hint" id="choroReport" style="margin:7px 0 0;"></p>
+        <p class="hint" id="choroPackNote" style="margin:5px 0 0;" hidden></p>
       </div>
     </div>
     <div class="baseMapDivider"><span>or search the web</span></div>
@@ -982,6 +992,7 @@ import {
   buildChoropleth, buildSeries, choroSwatchSvg, RAMPS, MIN_CLASSES, MAX_CLASSES,
   EXAMPLE_US_POPULATION, EXAMPLE_TIME_SLICES, MAX_SLICES,
 } from './blank-map-generator/bmg-choropleth.js';
+import { DATA_PACKS, findPack, packTitle } from './blank-map-generator/bmg-datapacks.js';
 import { createLocatorInset } from './blank-map-generator/bmg-locator.js';
 import { isCalibrated, toLatLon, fromLatLon, formatLatLon, computeGraticule, computeScaleBar } from './blank-map-generator/bmg-latlong.js';
 import * as cache from './blank-map-generator/bmg-map-cache.js';
@@ -1240,8 +1251,22 @@ function renderLegend() {
     regions: project.regions, regionLegendText: project.regionLegendText, swatchSvg: regionSwatchSvg,
     lines: project.lines, lineLegendText: project.lineLegendText, lineSwatchSvg,
     choroRows: activeChoroRows(), choroLegendText: project.choroLegendText, choroSwatchSvg,
+    choroTitle: packTitle(legendPack()),
     order: project.legendOrder,
   });
+}
+
+/** The built-in data pack (bmg-datapacks.js) the paste box still holds, or null: a pack whose text has been edited since it was loaded is the teacher's own data now, and is not credited to the pack's source. */
+function activePack() {
+  const c = project.choropleth;
+  const pack = c && typeof c.pack === 'string' ? findPack(c.pack) : null;
+  return pack && c.text === pack.text ? pack : null;
+}
+
+/** The pack the map on screen was shaded from (set when the shading is drawn), or null. */
+function legendPack() {
+  const c = project.choropleth;
+  return c && c.enabled && typeof c.legendPack === 'string' ? findPack(c.legendPack) : null;
 }
 
 /** The class rows the map on screen was actually shaded with, or none. Stored on the project rather than recomputed, so a reload brings the key back without re-reading the vector data — and so the key can never disagree with the raster it belongs to. */
@@ -2936,6 +2961,9 @@ async function useBuiltInBaseMap() {
     project.choropleth.legendRows = shaded
       ? choro.legendRows.map(r => ({ key: r.key, label: r.label, hex: r.hex }))
       : [];
+    // The key credits the pack the bands were built from, not whatever the box holds now.
+    if (shaded && activePack()) project.choropleth.legendPack = activePack().key;
+    else delete project.choropleth.legendPack;
     displayMap(record, { keepAnnotations, choroApplied: shaded, liveFills: shaded ? choro.fills : null });
     setStatus('');
   } catch (err) {
@@ -3072,7 +3100,10 @@ async function buildActiveChoropleth(preset, { force = false } = {}) {
       key: last.key, fromSlice: last.label,
     };
   }
-  return buildChoropleth({ text: c.text, regionNames, classes: c.classes, ramp: c.ramp });
+  const single = buildChoropleth({ text: c.text, regionNames, classes: c.classes, ramp: c.ramp });
+  // A pack leaves out the places its source gives no figure for; the panel names them.
+  if (activePack()) single.noData = regionNames.filter(n => !(n in single.fills));
+  return single;
 }
 
 /**
@@ -3082,6 +3113,7 @@ async function buildActiveChoropleth(preset, { force = false } = {}) {
  * missing from a map a class is about to look at.
  */
 function renderChoroReport(result, series) {
+  renderChoroPackNote(result);
   const out = el('choroReport');
   out.classList.remove('err', 'ok');
   // A table with more than one number column is a series of maps, not one
@@ -3130,6 +3162,22 @@ function renderChoroReport(result, series) {
   out.textContent = parts.join(' ');
 }
 
+/** Under the report, for a loaded data pack: its note, and the places on this map that the pack has no figure for. */
+function renderChoroPackNote(result) {
+  const out = el('choroPackNote');
+  const pack = activePack();
+  const parts = [];
+  if (pack) {
+    parts.push(`Data pack: ${packTitle(pack)}. Unit: ${pack.unit}.`);
+    if (pack.note) parts.push(pack.note);
+    if (result && Array.isArray(result.noData) && result.noData.length) {
+      parts.push(`No figure in this pack for: ${result.noData.join(', ')}. Those places stay unshaded.`);
+    }
+  }
+  out.textContent = parts.join(' ');
+  out.hidden = !parts.length;
+}
+
 let choroReportTimer = null;
 /** Re-reads the paste box and refreshes the report, without touching the map. Debounced, because it re-parses on every keystroke. */
 function scheduleChoroReport() {
@@ -3150,6 +3198,7 @@ function syncChoroControls() {
   el('choroInput').value = c.text || '';
   el('choroClassSelect').value = String(c.classes);
   el('choroRampSelect').value = c.ramp;
+  el('choroPackSelect').value = activePack() ? activePack().key : '';
   el('btnChoroToggle').classList.toggle('active', !el('choroPanel').hidden);
   el('btnChoroClear').disabled = !c.enabled;
   syncReliefControl();
@@ -3164,6 +3213,7 @@ el('btnChoroToggle').addEventListener('click', () => {
 
 el('choroInput').addEventListener('input', () => {
   project.choropleth.text = el('choroInput').value;
+  if (!activePack()) { delete project.choropleth.pack; el('choroPackSelect').value = ''; }
   save();
   scheduleChoroReport();
 });
@@ -3182,12 +3232,45 @@ el('choroRampSelect').addEventListener('change', () => {
 
 el('btnChoroExample').addEventListener('click', () => {
   project.choropleth.text = EXAMPLE_US_POPULATION;
+  delete project.choropleth.pack;
+  el('choroPackSelect').value = '';
   el('choroInput').value = EXAMPLE_US_POPULATION;
   // The example is state populations, so point the picker at a map that can
   // show them — otherwise the first thing a teacher sees is "none of those
   // rows matched", which is true and useless.
   if (findPreset(el('baseMapSelect').value).dataset !== 'us') {
     el('baseMapSelect').value = 'usa-48';
+    renderBaseMapHint();
+  }
+  save();
+  scheduleChoroReport();
+});
+
+// WH08: built-in data packs. Choosing one is the same as pasting its text: it fills the box,
+// points the picker at a map that has its places (as the example does), and is remembered on
+// the project as `choropleth.pack` so the key can say where the numbers came from.
+(() => {
+  const select = el('choroPackSelect');
+  const none = document.createElement('option');
+  none.value = '';
+  none.textContent = 'Choose a data pack…';
+  select.appendChild(none);
+  DATA_PACKS.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.key;
+    opt.textContent = `${p.label} (${p.asOf})`;
+    select.appendChild(opt);
+  });
+})();
+
+el('choroPackSelect').addEventListener('change', () => {
+  const pack = findPack(el('choroPackSelect').value);
+  if (!pack) return;
+  project.choropleth.text = pack.text;
+  project.choropleth.pack = pack.key;
+  el('choroInput').value = pack.text;
+  if (findPreset(el('baseMapSelect').value).dataset !== pack.dataset) {
+    el('baseMapSelect').value = pack.preset;
     renderBaseMapHint();
   }
   save();
@@ -3237,6 +3320,8 @@ const SERIES_UNITS_PER_IN = 100;
 
 el('btnChoroSeriesExample').addEventListener('click', () => {
   project.choropleth.text = EXAMPLE_TIME_SLICES;
+  delete project.choropleth.pack;
+  el('choroPackSelect').value = '';
   el('choroInput').value = EXAMPLE_TIME_SLICES;
   if (findPreset(el('baseMapSelect').value).dataset !== 'us') {
     el('baseMapSelect').value = 'usa-48';
@@ -3825,6 +3910,18 @@ function orderPngLegendRows(items) {
     .map(x => x.item);
 }
 
+/** Splits `text` into lines no wider than `maxW` in the context's current font, breaking at spaces (a word longer than the line stands alone). Empty text is no lines. */
+function wrapCanvasText(ctx, text, maxW) {
+  const lines = [];
+  let line = '';
+  String(text || '').split(/\s+/).filter(Boolean).forEach(word => {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > maxW) { lines.push(line); line = word; } else line = next;
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+
 async function drawPngLegend(ctx) {
   const groups = [];
   const seenGroup = new Set();
@@ -3876,7 +3973,12 @@ async function drawPngLegend(ctx) {
   const grayscaleMap = buildGrayscalePatternMap();
   const hideText = !!project.studentBlankMode;
   const pos = project.legendPos || { x: 12, y: 12 };
-  const padX = 10, padTop = 10, titleH = 16, rowH = 24, iconSize = 18, width = 176;
+  const padX = 10, padTop = 10, rowH = 24, iconSize = 18, width = 176;
+  // WH08: a data pack's source line under the title, wrapped to the key's width.
+  ctx.font = '9px sans-serif';
+  const sourceLines = choroRows.length ? wrapCanvasText(ctx, packTitle(legendPack()), width - padX * 2) : [];
+  const sourceLineH = 11;
+  const titleH = 16 + sourceLines.length * sourceLineH + (sourceLines.length ? 4 : 0);
   const rows = groups.length + numbered.length + labelGroups.length + regionGroups.length + lineGroups.length + choroRows.length;
   const height = padTop + titleH + rows * rowH + 8;
 
@@ -3889,6 +3991,9 @@ async function drawPngLegend(ctx) {
   ctx.fillStyle = '#1f3550';
   ctx.font = 'bold 10px sans-serif';
   ctx.fillText('KEY', pos.x + padX, pos.y + padTop + 8);
+  ctx.fillStyle = '#4a4f5c';
+  ctx.font = '9px sans-serif';
+  sourceLines.forEach((line, i) => ctx.fillText(line, pos.x + padX, pos.y + padTop + 8 + (i + 1) * sourceLineH + 2));
 
   const items = [
     ...choroRows.map(r => ({ key: r.key, kind: 'choro', data: r })),

@@ -9,6 +9,66 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-391 (selector line code): 046 Blank Map Generator: built-in choropleth data packs (wishlist 2026-12-13 WH08, `CACHE_VERSION` v926)
+
+**What shipped.** `Tools/blank-map-generator/bmg-datapacks.js` (pure ES module, in 046's `OPEN_ONCE` list): `DATA_PACKS`,
+nine packs `{ key, label, dataset, preset, source, asOf, unit, text, note? }` in the paste box's own "Name, value" shape,
+every name spelled as the vendored Natural Earth data spells it, so every row matches; plus `findPack` and `packTitle`
+("<label> (<source>, <asOf>)"). In 046's Shade by data panel, a **Data pack** menu next to the two example buttons: choosing
+a pack fills the box, moves the base-map picker to the pack's preset when the chosen map has a different dataset (as the
+example does), and a line under the report names the pack, its source, unit and note, and the places on this map it has no
+figure for. After "Shade the map" the key shows the pack's title under "Key" (`.legend-source`, set as text), and the PNG
+key draws it, wrapped to the key's width. The project keeps `choropleth.pack` (the pack the box holds) and
+`choropleth.legendPack` (the pack the drawn shading came from, so loading a pack without re-shading never relabels the old
+map); both optional, under the existing workspace key, normalised in `bmg-store.js`; `check:registry` unchanged. Typing in
+the box makes it the teacher's data: the menu goes back to "Choose" and the next shading credits nothing. The two examples
+are unchanged.
+
+**Sources, one per pack (all read from Huginn on 2026-12-16; values copied and rounded, never estimated).**
+- US people per square mile (51 rows, 50 states and DC): Census Bureau 2020 Census population density table
+  (`population-density-data-table.xlsx`, www2.census.gov apportionment folder), per square mile of land, as published.
+- US median age (51 rows): ACS 2025 1-year, table B01002 (`acsdt1y2025-b01002.dat`, the Census summary file; the Census
+  API now wants a key, the file does not).
+- US electoral votes (51 rows, 538): built at load from 115's `ecm-data.js` `APPORTIONMENTS['2020']` and `STATES`,
+  imported, never typed (`ecm-data.js` is already precached, so 046 offline still has it).
+- US year of statehood (50 rows): admission years; the original 13 by the year each ratified the Constitution (a note
+  says so). Typed, then checked by the second model and pinned at eleven anchors in the test.
+- World (World Bank WDI API, `api.worldbank.org/v2`, one year per pack): population 2023 (SP.POP.TOTL, 170 rows, to the
+  thousand), GDP per person 2024 current US$ (NY.GDP.PCAP.CD, 163 rows, to $10), life expectancy at birth 2023
+  (SP.DYN.LE00.IN, 170 rows, one decimal), urban share 2024 (SP.URB.TOTL.IN.ZS, 170 rows, whole %), internet use 2024
+  (IT.NET.USER.ZS, 154 rows, whole %). WDI has no Taiwan; Antarctica, Fr. S. Antarctic Lands, Falkland Is., W. Sahara,
+  N. Cyprus and Somaliland have no WDI country either; those, and any country with no figure for the pack's year, are left
+  out and named on the panel.
+
+**Calls I made.** (1) All five world packs come from WDI, which carries the UN WPP, UN WUP and ITU series the spec names,
+so the five share one fetch and one country mapping; the source line says "<agency>, via World Bank WDI". (2) GDP per
+person uses 2024, not 2025: 2025 had five fewer countries. Internet use is 2024 (154 countries; 2025 had 10).
+Population and life expectancy are 2023, as the spec says. (3) The US packs use `usa-50` as their preset but keep a US map
+that is already chosen (`usa-48` names Alaska and Hawaii too, so nothing is unmatched; they are just off the crop).
+Puerto Rico is left out of the US packs ("US states"), and named on the panel with the other territories. (4) The legend has
+no title field, so the pack's title is a line under "Key", not a replacement for it. (5) Two notes were added after the
+content check, to say what a teacher would otherwise trip on: life expectancy ("Palestine's figure was 76.7 for 2022 and
+65.2 for 2023") and urban share (each country's own rule; Nepal counts its many new municipalities as urban).
+
+**Content check.** A second model (Sonnet) checked every value: statehood, electoral votes and both Census packs clean. It
+flagged Palestine 65.2, Kuwait 83.2, Nepal 67% urban and Pakistan/India internet use. Each was read back from the WDI
+files: all are the published figures (Palestine 2022 76.7, 2023 65.2; Kuwait 2023 83.2; Nepal 66.8 since 2020; Pakistan
+2024 57.3, its first year; India 2024 64.9), so no value changed, and the two notes above were added.
+
+**Tests.** `datapacks.test.mjs` (`npm run test:blank-map-datapacks`, pure): nine packs, US then world; each parses with
+`buildChoropleth` on its dataset with nothing unmatched, unreadable or doubled; at least 150 world rows and all 50 states;
+ranges (life expectancy 45-90, percentages 0-100, median age 25-55, statehood 1787-1959); electoral votes equal
+`ecm-data.js` state by state and total 538; eleven statehood anchors; eleven mutants. `smoke-datapacks.mjs` (`npm run
+test:blank-map-datapacks-smoke`, port 10140): the menu, each pack loaded and shaded with its source in the key, the
+report matching every row, the editing and example paths, panel and key text inside their boxes at 1024x768, 1280x720
+and 1920x1080, and no sideways scroll at 360 px (the menu's long labels did scroll it by 25 px before the menu was let
+shrink). Green under the default fonts and under DejaVu only.
+
+**Not verified.** No printed sheet; the PNG key's source line was not looked at in an exported file. The world values
+are WDI's as of its 2026-11 update, and WDI revises them.
+
+---
+
 ## AI-389 (selector line code): 136 Reading Sorts: four new sorts (wishlist 2026-12-13 WE07, `CACHE_VERSION` v925; built as v922, AI-386 to AI-388 took v922 to v924 first)
 
 **What shipped.** Four sorts appended to `Tools/reading-sorts/rs-bank.js` on the same mechanics, 114 original cards

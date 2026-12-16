@@ -98,6 +98,9 @@ function normalizeProjectData(p) {
   if (!Number.isFinite(p.choropleth.classes)) p.choropleth.classes = 5;
   p.choropleth.classes = Math.max(4, Math.min(6, Math.round(p.choropleth.classes)));
   if (typeof p.choropleth.ramp !== "string") p.choropleth.ramp = "blues";
+  // WH08: the built-in data pack the text came from, if any (bmg-datapacks.js key). Optional.
+  // `legendPack` is the pack the drawn shading was built from, which the key credits.
+  for (const f of ["pack", "legendPack"]) if (f in p.choropleth && typeof p.choropleth[f] !== "string") delete p.choropleth[f];
   // The class rows are stored, not recomputed: they are the key that belongs
   // to the raster already in the map cache, so a reload shows the same map
   // with the same key without re-reading a 250 KB data file.

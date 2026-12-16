@@ -74,6 +74,8 @@
     "test:blank-map-live": "node Tools/blank-map-generator/test/live-base.test.mjs",
     "test:blank-map-label-sets": "node Tools/blank-map-generator/test/label-sets.test.mjs",
     "test:blank-map-starters": "node Tools/blank-map-generator/test/starters.test.mjs",
+    "test:blank-map-datapacks": "node Tools/blank-map-generator/test/datapacks.test.mjs",
+    "test:blank-map-datapacks-smoke": "node Tools/blank-map-generator/test/smoke-datapacks.mjs",
     "test:blank-map-starters-layout": "node Tools/blank-map-generator/test/smoke-starters-layout.mjs",
     "test:blank-map-live-viewer": "node Tools/blank-map-generator/test/smoke-live-viewer.mjs",
     "test:blank-map-live-keys": "node Tools/blank-map-generator/test/smoke-live-keys.mjs",

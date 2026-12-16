@@ -12634,6 +12634,9 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
+- **Done —** **Built-in choropleth data packs** (wishlist WH08, AI-391, v926): a Data pack menu in Shade by data with
+  nine packs (US density, median age, electoral votes, statehood; world population, GDP per person, life expectancy,
+  urban share, internet use), `bmg-datapacks.js`; the key names the pack's source and year (`HISTORY.md` has the sources).
 
 #### Moonshot / North Star
 
