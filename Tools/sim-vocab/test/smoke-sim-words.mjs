@@ -1,12 +1,12 @@
-// smoke-sim-words.mjs — the "Flashcards" button on 126 Density and Buoyancy, 140 Forces & Motion and
-// 114 Wave Explorer (WS22 part 1) -> 040 Vocabulary Flashcards, in a real browser.
+// smoke-sim-words.mjs — the "Flashcards" button on all nine sims with a word box (WS22: 126, 140, 114 in part 1;
+// 095, 102, 103, 104, 127, 142 in part 2) -> 040 Vocabulary Flashcards, in a real browser.
 //
 //   node Tools/sim-vocab/test/smoke-sim-words.mjs   (npm run test:sim-words-smoke)
 //
 // What it holds: each page has the button, mounted by SimKit.mountWords under its own slug; it sends the page's
-// word box (6 words each) with a definition from SimVocab to 040's page with ?deck= (window.open stubbed; the
+// word box (6 to 14 words) with a definition from SimVocab (095 and 104 from their own data files) to 040's page with ?deck= (window.open stubbed; the
 // payload is only a name and "term: definition" lines); opening that link in a fresh page makes 040 save a list
-// named "<sim title> words (shared)" (040 marks an arrival) with the right count (6 words, every one with its definition) and shows it, and no
+// named "<sim title> words (shared)" (040 marks an arrival) with the right count (every word with its definition) and shows it, and no
 // existing list is touched; a real (unstubbed) new tab opens 040 the same way for 126 with no "blocked" note; the
 // kit's say-so (note + live region) names the count; the sheet's word box and the sent words are the same
 // words; the page stores nothing itself. Layout at 1280x720, 1920x1080, 1024x768 and 360x740: the toolbar's
@@ -23,7 +23,17 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const PAGES = [
   { slug: 'density-buoyancy', file: '126-density-buoyancy', title: 'Density and Buoyancy', words: ['density', 'mass', 'volume', 'displace', 'buoyant force', 'average density'] },
   { slug: 'forces-and-motion', file: '140-forces-and-motion', title: 'Forces & Motion', words: ['force', 'net force', 'friction', 'mass', 'acceleration', 'velocity'] },
-  { slug: 'wave-explorer', file: '114-wave-explorer', title: 'Wave Explorer', words: ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction'] }
+  { slug: 'wave-explorer', file: '114-wave-explorer', title: 'Wave Explorer', words: ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction'] },
+  /* part 2. 095's word bank is its stops and process names, alphabetical (each with a sentence from the cycle's own text, up to 300 characters);
+     104's is the parts of the animal cell on show, in diagram order, each with its job */
+  { slug: 'cycle-stepper', file: '095-cycle-stepper', title: 'Cycle Stepper', max: 300, wrap1024: true,
+    words: ['Clouds', 'Condensation', 'Evaporation', 'Groundwater', 'Groundwater flow', 'Infiltration', 'Land and plants', 'Mountain snow', 'Ocean', 'Precipitation', 'Runoff', 'Snowmelt', 'Transpiration', 'Water vapor in the air'] },
+  { slug: 'moon-phases', file: '102-moon-phases', title: 'Moon Phases & Eclipses', words: ['new moon', 'waxing', 'crescent', 'first quarter', 'gibbous', 'full moon', 'waning', 'third quarter', 'orbit', 'node', 'eclipse'] },
+  { slug: 'punnett-square', file: '103-punnett-square-lab', title: 'Punnett Square Lab', words: ['genotype', 'phenotype', 'allele', 'dominant', 'recessive', 'gamete'] },
+  { slug: 'cell-explorer', file: '104-cell-explorer', title: 'Cell Explorer',
+    words: ['Cell membrane', 'Cytoplasm', 'Mitochondrion', 'Vacuole', 'Lysosome', 'Golgi apparatus', 'Ribosomes', 'Endoplasmic reticulum', 'Nucleus'] },
+  { slug: 'plate-boundaries', file: '127-plate-boundaries', title: 'Plate Boundaries', words: ['trench', 'volcanic arc', 'island arc', 'mountains', 'mid-ocean ridge', 'rift valley', 'sinking plate', 'new crust', 'earthquakes', 'offset'] },
+  { slug: 'seasons-and-tilt', file: '142-seasons-and-tilt', title: 'Seasons & Tilt', words: ['tilt', 'axis', 'solstice', 'equinox', 'latitude', 'daylight', 'noon Sun height'] }
 ];
 
 let passed = 0, failed = 0;
@@ -67,7 +77,7 @@ try {
     eq(await page.evaluate(() => window.simWords.entry.to), 'vocab-flashcard-generator', `${tag}: its entry is the one to 040`);
     const words = await page.evaluate(() => window.simWords.words());
     eq(words.map(w => w.term), P.words, `${tag}: the word box, in the page's order`);
-    ok(words.every(w => w.definition.length > 10 && w.definition.length <= 120), `${tag}: every word has a definition of 11-120 characters`);
+    ok(words.every(w => w.definition.length > 10 && w.definition.length <= (P.max || 120)), `${tag}: every word has a definition of 11-${P.max || 120} characters`);
     await page.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(u); return {}; }; });
     await page.click('#words');
     const opened = await page.evaluate(() => window.__opened);
@@ -80,7 +90,7 @@ try {
     eq(lines.map(l => l.split(': ')[0]), P.words, `${tag}: one line a word, in order`);
     ok(lines.every(l => /^[^:]+: .{11,}$/.test(l)), `${tag}: each line is "term: definition"`);
     const say = await page.textContent('#shareNote');
-    ok(/Opened these words in Vocabulary Flashcards in a new tab\. .* 6 words went with it\./.test(say), `${tag}: the note says so and how many: ` + say);
+    ok(new RegExp('Opened these words in Vocabulary Flashcards in a new tab\\. .* ' + P.words.length + ' words went with it\\.').test(say), `${tag}: the note says so and how many: ` + say);
     eq(await page.evaluate(() => Object.keys(localStorage).filter(k => !/a11y/.test(k))), [], `${tag}: the sim stores nothing`);
 
     /* 040 saves it as a list of its own */
@@ -93,7 +103,7 @@ try {
     const lists = await listsOf(sp);
     const made = lists.find(l => l.name === P.title + ' words (shared)');
     ok(made, `${tag}: 040 saved a list named "${P.title} words (shared)" (040 marks an arrival): ` + lists.map(l => l.name).join(' | '));
-    eq(made && made.words.length, 6, `${tag}: with the right count (6 words)`);
+    eq(made && made.words.length, P.words.length, `${tag}: with the right count (${P.words.length} words)`);
     eq(made && made.words.map(w => w.term), P.words, `${tag}: the same words`);
     ok(made && made.words.every(w => w.definition.length > 10), `${tag}: each with its definition`);
     eq(lists.find(l => l.name === 'My own list').words.length, 2, `${tag}: the teacher's own list is untouched`);
@@ -127,9 +137,25 @@ try {
       await page.evaluate(() => { document.getElementById('words').style.display = ''; });
       await settle(page, 150);
       /* on a phone the toolbar wraps anyway and a row more is expected; the stage must still be the same size */
-      eq(w >= 1024 ? withIt : withIt.slice(1), w >= 1024 ? without : without.slice(1), `${tag} ${w}x${h}: the flashcards button adds no toolbar row (phone width: none expected) and does not shrink the stage`);
+      /* 095's toolbar is already two rows at 1024 under DejaVu (the nine buttons, two selects and the speed); the button makes it three, a row of 44 px that costs the stage that much height (its width stays), with nothing spilling */
+      const strict = w >= 1024 && !(P.wrap1024 && w === 1024);
+      eq(strict ? withIt : withIt.slice(1, P.wrap1024 && w === 1024 ? 2 : 3), strict ? without : without.slice(1, P.wrap1024 && w === 1024 ? 2 : 3), `${tag} ${w}x${h}: the flashcards button adds no toolbar row (phone width: none expected) and does not shrink the stage`);
     }
     await page.setViewportSize({ width: 1280, height: 720 });
+    await settle(page, 150);
+
+    /* seen without scrolling at 1280x720, and clear of every other control */
+    const spot = await page.evaluate(() => {
+      const b = document.getElementById('words'), r = b.getBoundingClientRect();
+      const hit = (a, c) => a.left < c.right - 0.5 && a.right > c.left + 0.5 && a.top < c.bottom - 0.5 && a.bottom > c.top + 0.5;
+      const over = [...document.querySelectorAll('button, select, input, output, label, p, h2, dl, svg')]
+        .filter(e => e !== b && !b.contains(e) && !e.contains(b) && e.getClientRects().length && !e.closest('[hidden]') && !e.closest('svg') && hit(r, e.getBoundingClientRect()))
+        .map(e => e.tagName + '#' + e.id + '.' + e.className);
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), over, h: innerHeight, w: innerWidth, scrolled: scrollY };
+    });
+    console.log(`  ${tag} at 1280x720: button at y ${spot.top}-${spot.bottom}, x ${spot.left}-${spot.right}`);
+    if (P.fold !== false) ok(spot.top >= 0 && spot.bottom <= spot.h && spot.right <= spot.w, `${tag}: the button is on screen at 1280x720 without scrolling (y ${spot.top}-${spot.bottom} of ${spot.h})`);
+    eq(spot.over, [], `${tag}: the button overlaps no other control or text at 1280x720`);
 
     /* axe, both themes */
     for (const theme of ['light', 'dark']) {

@@ -687,15 +687,18 @@ console.log('\nhandoffs — a simulation run to the Data Chart Builder');
   const u = new URL(built.url);
   eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/040-vocab-flashcard-generator.html', 'deck'], 'to 040\'s ?deck=');
   eq(win.StateLink.decodeState(u.searchParams.get('deck')), { name: 'Wave Explorer words', words: 'medium: what a wave travels through' }, 'and the list arrives exactly as sent: only a name and the words');
-  /* The three pages wired in part 1 load what Handoffs.open() needs, then the vocab, and mount the button under their own slug. */
-  const PAGES = { 'density-buoyancy': '126-density-buoyancy', 'forces-and-motion': '140-forces-and-motion', 'wave-explorer': '114-wave-explorer' };
+  /* All nine pages (126, 140, 114 in part 1; the other six in part 2) load what Handoffs.open() needs, then the vocab, and mount the button under their own slug. */
+  const PAGES = { 'density-buoyancy': '126-density-buoyancy', 'forces-and-motion': '140-forces-and-motion', 'wave-explorer': '114-wave-explorer',
+    'cycle-stepper': '095-cycle-stepper', 'moon-phases': '102-moon-phases', 'punnett-square': '103-punnett-square-lab', 'cell-explorer': '104-cell-explorer',
+    'plate-boundaries': '127-plate-boundaries', 'seasons-and-tilt': '142-seasons-and-tilt' };
+  eq(Object.keys(PAGES).filter(slug => !win.Handoffs.all.some(h => h.from === slug && h.to === 'vocab-flashcard-generator')), [], 'every one of the nine pages has its entry to 040');
   for (const slug of Object.keys(PAGES)) {
     const src = read('Tools/' + PAGES[slug] + '.html');
     const at = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
     ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('sim-kit.js') > at('handoffs.js') && at('sim-vocab.js') > at('sim-kit.js'),
       PAGES[slug].slice(0, 3) + ' loads tool-registry.js, handoffs.js, the kit, then sim-vocab.js');
     ok(new RegExp("SimKit\\.mountWords\\(\\$\\('words'\\), \\{\\s*tool: '" + slug + "'").test(src), PAGES[slug].slice(0, 3) + ' mounts the flashcards button under its own slug');
-    ok(/<button type="button" class="sim-btn" id="words">Flashcards<\/button>/.test(src), PAGES[slug].slice(0, 3) + ' has the Make flashcards button in its toolbar');
+    ok(/<button type="button" class="sim-btn" id="words">Flashcards<\/button>/.test(src), PAGES[slug].slice(0, 3) + ' has the Flashcards button (id=words), in the toolbar or the side panel');
   }
 }
 

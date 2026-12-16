@@ -7,7 +7,7 @@
 // contain its own term (whole phrase, or the word itself for a one-word term), so none is circular; SimVocab holds
 // nothing a page does not show; the lookups are case-blind, hand back copies, and a word with no definition comes
 // back with an empty one (040 shows it blank); a page's own definition wins. 095 and 104 build their word boxes
-// from data files and have no list here (their button is part 2).
+// from data files and have no list here (their buttons pass those definitions; see test:cycle-stepper for 095's).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -37,7 +37,7 @@ function pageWords(file) {
   const re = /(?:vocab:\s*|var SIM_WORDS = )\[([^\]]*)\]/g;
   let m;
   while ((m = re.exec(src))) for (const w of m[1].matchAll(/'([^']+)'/g)) out.push(w[1]);
-  for (const m2 of src.matchAll(/vocab:[^\n]*concat\(([^\n]*)\)/g)) for (const b of m2[1].matchAll(/\[([^\]]*)\]/g)) for (const w of b[1].matchAll(/'([^']+)'/g)) out.push(w[1]);
+  for (const m2 of src.matchAll(/(?:vocab:|function simWords\(\))[^\n]*concat\(([^\n]*)\)/g)) for (const b of m2[1].matchAll(/\[([^\]]*)\]/g)) for (const w of b[1].matchAll(/'([^']+)'/g)) out.push(w[1]);
   return [...new Set(out)];
 }
 

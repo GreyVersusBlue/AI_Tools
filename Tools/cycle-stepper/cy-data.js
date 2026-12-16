@@ -545,6 +545,43 @@
     return steps(cycle).map(function (e) { return e.label; })
       .filter(function (l) { if (seen[l]) return false; seen[l] = true; return true; });
   }
+  /* The word bank as flashcards (WS22 part 2): every stop and every process name in the cycle, each with
+     a definition made from the cycle's own words, so none is written twice. A process takes its arrow's
+     caption without the "Name: " it starts with, capital first; a name used by several arrows (Respiration,
+     Death and decay) takes the first arrow's caption and then lists the routes of the others, so the card is
+     not about plants alone. A stop (a node) is described by the arrows into and out of it, named as the
+     diagram names them. Same words and the same order as the page's word bank (alphabetical). */
+  function lowerFirst(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+  /* a list joined with semicolons, because names hold an "and" themselves (Death and decay, Heat and pressure) */
+  function semiList(list) { return list.join('; '); }
+  function wordEntries(cycle) {
+    var inn = {}, out = {}, first = {}, others = {};
+    function add(map, id, label) {
+      map[id] = map[id] || [];
+      if (map[id].indexOf(label) < 0) map[id].push(label);
+    }
+    steps(cycle).forEach(function (e) {
+      add(out, e.from, e.label);
+      [e.to].concat(e.also || []).forEach(function (t) { add(inn, t, e.label); });
+      if (!first[e.label]) first[e.label] = e;
+      else (others[e.label] = others[e.label] || []).push(route(cycle, e).replace(/(^| to |, | and )([A-Z])/g, function (m, a, b) { return a + b.toLowerCase(); }));
+    });
+    var where = lowerFirst(cycle.title);
+    function arrows(list, dir) { return ' Arrow' + (list.length > 1 ? 's' : '') + ' ' + dir + ': ' + semiList(list) + '.'; }
+    var list = cycle.nodes.map(function (n) {
+      var d = 'One stop in ' + where + '.';
+      if (inn[n.id]) d += arrows(inn[n.id], 'in');
+      if (out[n.id]) d += arrows(out[n.id], 'out');
+      return { term: n.label, definition: d };
+    }).concat(processNames(cycle).map(function (l) {
+      var cap = first[l].caption, pre = l + ': ';
+      var body = cap.indexOf(pre) === 0 ? cap.slice(pre.length) : cap;
+      var d = body.charAt(0).toUpperCase() + body.slice(1);
+      if (others[l]) d += ' The same step also runs from ' + semiList(others[l]) + '.';
+      return { term: l, definition: d };
+    }));
+    return list.sort(function (a, b) { return a.term.localeCompare(b.term); });
+  }
   /* Every node reachable from `start` along the arrows (also-targets included). */
   function reachable(cycle, start) {
     var seen = {}; seen[start] = true;
@@ -577,6 +614,7 @@
     steps: steps,
     route: route,
     processNames: processNames,
+    wordEntries: wordEntries,
     reachable: reachable,
     stronglyConnected: stronglyConnected
   };

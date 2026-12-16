@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-395 (selector line code): "Plan an experiment" from a sim: 059 receives `?plan=`, `SimKit.mountPlan`, and the button on 140 (wishlist 2026-12-13 WS19 part 1, `CACHE_VERSION` v930, one above local main's v929; no decision numbers)
+## AI-395 (selector line code): "Plan an experiment" from a sim: 059 receives `?plan=`, `SimKit.mountPlan`, and the button on 140 (wishlist 2026-12-13 WS19 part 1, `CACHE_VERSION` v931, one above local main's v930 (AI-394's); no decision numbers)
 
 **What shipped.** 059 Experiment Design Planner can now receive: it loads `share.js`, its registry row declares `share: { param: 'plan' }`,
 and `Share.receive` (checked by `isPlausiblePlan`: a version 1 or none, a non-blank question, a list or no list of controlled
@@ -37,6 +37,35 @@ editing the new plan changes only it, a refresh adds nothing, a real new tab; la
 light and dark. A section in `handoffs.test.mjs` (the one entry, the payload, 059's own `isPlausiblePlan` cut from its page, the script
 order). Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-395/`. Not verified: nothing printed (nothing here prints).
 `check:adoption` was already out of date on main (18 rows); the BACKLOG header row was not rewritten.
+
+## AI-394 (selector line code): "Flashcards" on 095, 102, 103, 104, 127, 142 (wishlist 2026-12-13 WS22 part 2, `CACHE_VERSION` v930; no decision numbers)
+
+**What shipped.** The other six sims with a word box now have the part-1 button (`SimKit.mountWords` -> `Handoffs.open` ->
+040, saved there as its own list "<sim title> words (shared)"). `handoffs.js` already held all nine entries and
+`sim-vocab.js` already held the 102/103/127/142 definitions (AI-388), so neither changed. 102, 127 and 142 give
+`vocab:` and the button one shared `SIM_WORDS` list; 103 keeps its seventh word (incomplete dominance, snapdragon only)
+in a `simWords()` both use. 104 passes each part's `job` from `ce-data.js` for the cell(s) on show (animal, plant, or
+both under Compare). 095 passes `CycleData.wordEntries(cycle)`, new in `cy-data.js`: the page's own word bank (stops and
+process names, alphabetical) with a process's arrow caption (minus its "Name: " lead) as the definition, a name used by
+several arrows (Respiration, Melting...) adding the other arrows' routes, and a stop described by its arrows in and out
+("One stop in the water cycle. Arrow in: ...; ..."). Each page loads `tool-registry.js`, `handoffs.js` (before
+`share.js`) and `sim-vocab.js`.
+
+**Where the button sits.** In the toolbar before Share on 095, 102, 104 and 127; in the side column on 103 (first row)
+and 142 (under "Start from"), because under DejaVu (what CI renders) the toolbar of 103 wrapped to another row at 1920 and
+1024, and 142's at 1024. All nine are on screen at 1280x720 without scrolling (the smoke now asserts it, and that the
+button overlaps no other control). On 095 the toolbar is already two rows at 1024 under DejaVu and the button makes it
+three (the stage loses 33 px of height, not width); the smoke allows that one case. A side-column button on 095 pushed
+the life-ring page past 720 px, so it stayed in the toolbar. The `handoffs.test` message no longer says "in its toolbar".
+
+**Not done / limits.** The stop definitions on 095 only describe the arrows (an Opus check called them too thin for
+the cell-cycle phases, the rock types and life stages); a real one-sentence definition per stop is a content task for
+later. The check also suggested rewording a dozen existing 095 captions (Respiration, Melting, Weathering and erosion,
+Pollination, Growth...) that read as one case only: those are AI-118's frozen data and were not touched.
+
+**Checks.** `test:cycle-stepper` (new wordEntries block: 100 words in nine cycles), `test:sim-vocab`, `test:share`
+handoffs.test (nine pages), `test:sim-words-smoke` (nine pages: payload, 040 saves the list, layout at four sizes, axe,
+under DejaVu and the default fonts) and each page's own smoke, all under DejaVu. Not verified: a real phone.
 
 ## AI-393 (selector line code): 137 Equation Balance: inequalities and a distributive kind (wishlist 2026-12-13 WM13, `CACHE_VERSION` v929; built as v926, AI-390 to AI-392 took v926 to v928 first; no decision numbers)
 

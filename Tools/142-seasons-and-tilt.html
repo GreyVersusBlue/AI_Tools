@@ -125,6 +125,7 @@
   .st-dot-share { fill: var(--card); stroke: var(--st-ray); stroke-width: 3; }
   /* "Start from" and the worksheet buttons sit in the side column: the toolbar stays one row at 1280 */
   .st-presets { display: flex; flex-direction: column; gap: 0.3rem; }
+  .st-presets .sim-btn { align-self: flex-start; }
   .st-presets label { font-weight: 600; font-size: 1.1rem; }
   .st-presets select { font: inherit; font-size: 1.1rem; padding: 0.35rem 0.4rem; max-width: 100%; }
   .st-sheet-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -190,6 +191,7 @@
           <option value="equator">Equator all year</option>
           <option value="arctic">Arctic Circle</option>
         </select>
+        <button type="button" class="sim-btn" id="words">Flashcards</button>
       </div>
       <div id="ctl"></div>
       <p class="st-note">Not to scale. The orbit is very nearly a circle (its length and width differ by less than a thousandth, far too little to see); seen at a slant, it looks oval.</p>
@@ -206,11 +208,14 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="seasons-and-tilt/st-model.js"></script>
 <script>
 (function () {
@@ -801,7 +806,7 @@
         cols: ['Date', 'Noon Sun height (degrees)', 'Hours of daylight'],
         rows: SHEET_DATES.map(function (d) { return [d[0], '', '']; })
       }],
-      vocab: ['tilt', 'axis', 'solstice', 'equinox', 'latitude', 'daylight', 'noon Sun height']
+      vocab: SIM_WORDS
     });
     var box = document.createElement('section');
     box.className = 'st-sheet-chartbox';
@@ -860,6 +865,16 @@
     say('Not while a prediction is open: reveal the answer or close the question first.', true);
   }, true);
   link.mountShare(shareBtn);
+
+  /* ── words: the word box to 040 as flashcards, each word with its definition (WS22) ── */
+  var SIM_WORDS = ['tilt', 'axis', 'solstice', 'equinox', 'latitude', 'daylight', 'noon Sun height'];
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'seasons-and-tilt',
+    title: 'Seasons & Tilt',
+    announcer: announcer,
+    words: function () { return SIM_WORDS; },
+    onMessage: say
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), loop: loop, gate: gate,
