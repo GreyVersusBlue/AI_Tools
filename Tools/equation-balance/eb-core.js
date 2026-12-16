@@ -50,6 +50,28 @@
  *                             or dividing a side that weighs 0 at v). Those are the only three.
  *   normalizeSettings(s)      { kind } with the kind one of KINDS
  *
+ * Inequalities and the distributive kind (wishlist WM13, AI-393). Both are optional fields, absent on
+ * every equation of the first three kinds, so those read, generate and solve exactly as before:
+ *   rel on the equation       '<', '≤', '>' or '≥' (absent means '='). parse reads <, >, <=, >=, ≤
+ *                             and ≥, one sign only (no compound inequalities). apply() of mul or div by
+ *                             a negative to both sides flips it and returns flipped: true; nothing else
+ *                             flips it. describe() reads "x < 4"; solution() gives the text "x < 4",
+ *                             'all numbers' or 'no solution'; solutionSet() gives { rel, at } (x rel at)
+ *                             and testValue(set) the whole number nearest the boundary inside the set.
+ *                             check(eq, v) says whether v makes it true: { holds, text: "2(3) + 3 < 11:
+ *                             9 < 11 ✓" }.
+ *   group on a side           { k, a, b }: the side is k(ax + b) plus its own a x + b. parse reads one
+ *                             k(ax ± b) per side, k a number, a fraction in brackets ("(1/2)(4x − 6)"),
+ *                             a sign or nothing; inside, an x term and a number. apply(eq, 'distribute',
+ *                             null, side) multiplies it out; any other operation on a side with a group
+ *                             is refused with "Distribute first". distributeText(eq, side) is the step's
+ *                             words: "Distribute: 2(x + 3) becomes 2x + 6".
+ *   makeEquation('inequality') ax + b rel c or ax rel c, a ±2-6 (negative about half the time, so the
+ *                             last step divides by a negative and flips the sign), b ±1-12 or none, the
+ *                             boundary x −9..9 not 0; returns { kind, eq, x, rel } with x rel the answer.
+ *   makeEquation('distribute') k(ax + b) = c or k(ax + b) + d = c, k 2-6 (a quarter negative), a 1-3,
+ *                             b ±1-9, d ±1-9, x −9..9 not 0.
+ *
  * The page keeps the steps in memory only; nothing here stores anything.
  */
 (function (root) {
@@ -57,9 +79,11 @@
 
   var MINUS = '−';
   var DIVIDE = '÷';
-  var KINDS = ['one-step', 'two-step', 'both-sides'];
-  var KIND_LABEL = { 'one-step': 'One-step', 'two-step': 'Two-step', 'both-sides': 'x on both sides' };
-  var OPS = ['add', 'sub', 'mul', 'div', 'addx', 'subx'];
+  var KINDS = ['one-step', 'two-step', 'both-sides', 'inequality', 'distribute'];   // new kinds appended (AI-393)
+  var KIND_LABEL = { 'one-step': 'One-step', 'two-step': 'Two-step', 'both-sides': 'x on both sides', 'inequality': 'Inequality', 'distribute': 'Distributive' };
+  var OPS = ['add', 'sub', 'mul', 'div', 'addx', 'subx', 'distribute'];
+  var RELS = ['<', '≤', '>', '≥'];
+  var FLIP = { '<': '>', '>': '<', '≤': '≥', '≥': '≤', '=': '=' };
   var MAX_TILT = 12;
   var LIMIT = 1e9;                    // a coefficient or amount with a top or bottom past this is refused
   var SEED = { min: 1, max: 999999 };
@@ -116,7 +140,22 @@
   /* ---------- the equation ---------- */
   function side(a, b) { return { a: a, b: b }; }
   function make(la, lb, ra, rb) { return { l: side(la, lb), r: side(ra, rb) }; }
-  function copy(e) { return make(e.l.a, e.l.b, e.r.a, e.r.b); }
+  function copy(e) {
+    var o = make(e.l.a, e.l.b, e.r.a, e.r.b);
+    if (e.l.group) o.l.group = e.l.group;
+    if (e.r.group) o.r.group = e.r.group;
+    if (isIneq(e)) o.rel = e.rel;
+    return o;
+  }
+  function relOf(e) { return e && RELS.indexOf(e.rel) >= 0 ? e.rel : '='; }
+  function isIneq(e) { return relOf(e) !== '='; }
+  /* A side with its group multiplied out: { a, b }. */
+  function flat(sd) {
+    if (!sd.group) return side(sd.a, sd.b);
+    var g = sd.group;
+    return side(add(sd.a, mul(g.k, g.a)), add(sd.b, mul(g.k, g.b)));
+  }
+  function hasX(sd) { return !isZero(sd.a) || !!sd.group; }
 
   /* ---------- parse ---------- */
   function fail(why) { return { eq: null, error: why }; }
@@ -135,6 +174,11 @@
       if (c === '*' || c === '×' || c === '·' || c === '⋅') { out.push({ t: '*' }); i++; continue; }
       if (c === '(' || c === ')') { out.push({ t: c }); i++; continue; }
       if (c === '=') { out.push({ t: '=' }); i++; continue; }
+      if (c === '<' || c === '>') {
+        if (s[i + 1] === '=') { out.push({ t: 'rel', v: c === '<' ? '≤' : '≥' }); i += 2; continue; }
+        out.push({ t: 'rel', v: c }); i++; continue;
+      }
+      if (c === '≤' || c === '≥') { out.push({ t: 'rel', v: c }); i++; continue; }
       if (/[a-wyzA-WYZ]/.test(c)) return { error: 'Use x for the unknown (this reads "' + c + '").' };
       return { error: 'This has a character it cannot read: "' + c + '".' };
     }
@@ -146,11 +190,18 @@
        number / number        3/4 (a fraction)
        (number / number)      (3/4), and it may be followed by x
        [coef] [*] x [/ number]   x, 2x, 2*x, (1/2)x, x/4, x ÷ 4, 3x ÷ 4
-     Returns { a, b } or { error }. */
-  function parseSide(toks, label) {
-    if (!toks.length) return { error: 'The ' + label + ' side of the = is empty.' };
-    var i = 0, a = ZERO, b = ZERO;
+       [coef] (ax ± b)        2(x + 3), (1/2)(4x − 6), −(x − 2): one group per side (AI-393)
+     Returns { a, b, group } or { error }. inner: the inside of a group, where no group may open. */
+  var GROUP_FORM = 'Inside brackets write an x term and a number, such as 2(x + 3); write 2(x) as 2x.';
+  var NESTED = 'Brackets inside brackets cannot be read: write one pair, as in 2(x + 3).';
+  function parseSide(toks, label, inner) {
+    if (!toks.length) return { error: inner ? 'The brackets are empty.' : 'The ' + label + ' side of the = is empty.' };
+    var i = 0, a = ZERO, b = ZERO, group = null;
     function numAt(k) { return toks[k] && toks[k].t === 'num' ? toRat(toks[k].v) : null; }
+    function fracAt(k) {
+      var p = numAt(k + 1), q = numAt(k + 3);
+      return p && toks[k + 2] && toks[k + 2].t === '/' && q && toks[k + 4] && toks[k + 4].t === ')' ? [p, q] : null;
+    }
     while (i < toks.length) {
       var sign = 1;
       if (toks[i].t === '+' || toks[i].t === '-') {
@@ -161,45 +212,74 @@
         return { error: 'A term on the ' + label + ' side needs a + or − in front of it.' };
       }
       if (i >= toks.length) return { error: 'The ' + label + ' side ends with a sign and no number.' };
-      var coef = null, hasX = false;
+      var coef = null, hasXt = false, slashed = false;
       if (toks[i].t === '(') {
-        var p = numAt(i + 1), q = numAt(i + 3);
-        if (!(p && toks[i + 2] && toks[i + 2].t === '/' && q && toks[i + 4] && toks[i + 4].t === ')')) return { error: 'Brackets hold a fraction only, as in (3/4)x.' };
-        if (isZero(q)) return { error: 'A fraction cannot have 0 on the bottom.' };
-        coef = div(p, q); i += 5;
+        var pq = fracAt(i);
+        if (pq) {
+          if (isZero(pq[1])) return { error: 'A fraction cannot have 0 on the bottom.' };
+          coef = div(pq[0], pq[1]); i += 5;
+        } else if (inner) {
+          return { error: NESTED };
+        }
+        // otherwise a group with no number in front of it, read below
       } else if (toks[i].t === 'num') {
         coef = numAt(i); i++;
         if (coef === null) return { error: 'A number is too long to read.' };
         if (toks[i] && toks[i].t === '/' && toks[i + 1] && toks[i + 1].t === 'num' && !(toks[i + 2] && (toks[i + 2].t === 'x' || toks[i + 2].t === '*'))) {
           var dd = numAt(i + 1);
           if (dd === null || isZero(dd)) return { error: 'You cannot divide by 0.' };
-          coef = div(coef, dd); i += 2;
+          coef = div(coef, dd); i += 2; slashed = true;
         }
       }
       if (toks[i] && toks[i].t === '*') {
         if (coef === null) return { error: 'A × needs a number in front of it.' };
         i++;
-        if (!(toks[i] && toks[i].t === 'x')) return { error: 'A × here must be followed by x.' };
+        if (!(toks[i] && (toks[i].t === 'x' || toks[i].t === '('))) return { error: 'A × here must be followed by x.' };
       }
-      if (toks[i] && toks[i].t === 'x') { hasX = true; i++; }
-      if (coef === null && !hasX) return { error: 'The ' + label + ' side has a sign with nothing after it.' };
+      if (toks[i] && toks[i].t === '(') {
+        // a group: k(ax ± b), one per side
+        if (inner) return { error: NESTED };
+        if (slashed) return { error: 'Write (3/4)(x + 2), so it reads only one way.' };
+        if (group) return { error: 'One pair of brackets per side: write the rest of the ' + label + ' side without them.' };
+        var depth = 0, j = i + 1;
+        for (; j < toks.length; j++) {
+          if (toks[j].t === '(') depth++;
+          else if (toks[j].t === ')') { if (depth === 0) break; depth--; }
+        }
+        if (j >= toks.length) return { error: 'A bracket opens and never closes.' };
+        var inside = parseSide(toks.slice(i + 1, j), label, true);
+        if (inside.error) return inside;
+        if (isZero(inside.a) || isZero(inside.b)) return { error: GROUP_FORM };
+        var k = coef === null ? ONE : coef;
+        if (isZero(k)) return { error: 'A 0 in front of brackets turns them into 0: leave them out.' };
+        group = { k: sign < 0 ? neg(k) : k, a: inside.a, b: inside.b };
+        if ([group.k, group.a, group.b, mul(group.k, group.a), mul(group.k, group.b)].some(big)) return { error: 'A number is too large.' };
+        i = j + 1;
+        if (toks[i] && toks[i].t === '/') return { error: 'Put the fraction in front of the brackets, as in (1/2)(4x − 6).' };
+        if (toks[i] && (toks[i].t === 'x' || toks[i].t === 'num' || toks[i].t === '(')) return { error: 'Two terms run together on the ' + label + ' side: put a + or − between them.' };
+        if (toks[i] && toks[i].t === ')') return { error: 'A bracket closes with nothing open.' };
+        if (toks[i] && toks[i].t === '*') return { error: 'Only a number times x can be read.' };
+        continue;
+      }
+      if (toks[i] && toks[i].t === 'x') { hasXt = true; i++; }
+      if (coef === null && !hasXt) return { error: 'The ' + label + ' side has a sign with nothing after it.' };
       if (coef === null) coef = ONE;
       if (toks[i] && toks[i].t === '/') {
         var dv = numAt(i + 1);
         if (dv === null) return { error: 'A ÷ must be followed by a number.' };
         if (isZero(dv)) return { error: 'You cannot divide by 0.' };
         coef = div(coef, dv); i += 2;
-        if (!hasX && toks[i] && toks[i].t === 'x') return { error: 'Write (3/4)x or 3x ÷ 4, so it reads only one way.' };
+        if (!hasXt && toks[i] && toks[i].t === 'x') return { error: 'Write (3/4)x or 3x ÷ 4, so it reads only one way.' };
       }
-      if (toks[i] && toks[i].t === '(') return { error: 'Brackets hold a fraction only, as in (3/4)x: write 2(x) as 2x.' };
+      if (toks[i] && toks[i].t === '(') return { error: 'Put the number in front of the brackets, as in 2(x + 3): write 2(x) as 2x.' };
       if (toks[i] && (toks[i].t === 'x' || toks[i].t === 'num')) return { error: 'Two terms run together on the ' + label + ' side: put a + or − between them.' };
       if (toks[i] && toks[i].t === ')') return { error: 'A bracket closes with nothing open.' };
       if (toks[i] && toks[i].t === '*') return { error: 'Only a number times x can be read.' };
       var term = sign < 0 ? neg(coef) : coef;
-      if (hasX) a = add(a, term); else b = add(b, term);
+      if (hasXt) a = add(a, term); else b = add(b, term);
       if (big(a) || big(b)) return { error: 'A number is too large.' };
     }
-    return { a: a, b: b };
+    return { a: a, b: b, group: group };
   }
 
   function parse(text) {
@@ -209,16 +289,22 @@
     var tk = tokenize(s);
     if (tk.error) return fail(tk.error);
     var toks = tk.tokens;
-    var eqs = toks.filter(function (t) { return t.t === '='; }).length;
-    if (eqs === 0) return fail('An equation needs an = sign.');
-    if (eqs > 1) return fail('An equation has one = sign.');
-    var at = toks.findIndex(function (t) { return t.t === '='; });
+    var signs = toks.filter(function (t) { return t.t === '=' || t.t === 'rel'; });
+    var rels = signs.filter(function (t) { return t.t === 'rel'; }).length;
+    if (signs.length === 0) return fail('An equation needs an = sign.');
+    if (signs.length > 1 && rels) return fail('Use one sign only: a compound inequality such as 2 < x < 5 is not handled here.');
+    if (signs.length > 1) return fail('An equation has one = sign.');
+    var at = toks.findIndex(function (t) { return t.t === '=' || t.t === 'rel'; });
     var L = parseSide(toks.slice(0, at), 'left');
     if (L.error) return fail(L.error);
     var R = parseSide(toks.slice(at + 1), 'right');
     if (R.error) return fail(R.error);
-    if (isZero(L.a) && isZero(R.a)) return fail('There is no x to solve for.');
-    return { eq: make(L.a, L.b, R.a, R.b), error: null };
+    if (isZero(L.a) && isZero(R.a) && !L.group && !R.group) return fail('There is no x to solve for.');
+    var out = make(L.a, L.b, R.a, R.b);
+    if (L.group) out.l.group = L.group;
+    if (R.group) out.r.group = R.group;
+    if (toks[at].t === 'rel') out.rel = toks[at].v;
+    return { eq: out, error: null };
   }
 
   /* ---------- operations ---------- */
@@ -233,10 +319,28 @@
     }
     return null;
   }
+  /* Multiply out the group on the chosen side(s): the scale does not move, the words change. */
+  function distribute(e, where) {
+    var sides = (where === 'both' ? ['l', 'r'] : [where]).filter(function (k) { return e[k].group; });
+    if (!sides.length) return fail('There are no brackets to distribute.');
+    var out = copy(e);
+    sides.forEach(function (k) { out[k] = flat(e[k]); });
+    if ([out.l.a, out.l.b, out.r.a, out.r.b].some(big)) return fail('That makes a number too large to show.');
+    return { eq: out, error: null, flipped: false };
+  }
+  function distributeText(e, where) {
+    var sides = (where === 'l' || where === 'r' ? [where] : ['l', 'r']).filter(function (k) { return e[k].group; });
+    return 'Distribute: ' + sides.map(function (k) {
+      var g = e[k].group;
+      return groupText(g) + ' becomes ' + sideText(side(mul(g.k, g.a), mul(g.k, g.b)));
+    }).join(' and ');
+  }
   function apply(e, op, n, where) {
     where = where || 'both';
     if (OPS.indexOf(op) < 0) return fail('That is not an operation.');
     if (where !== 'both' && where !== 'l' && where !== 'r') return fail('Pick a side.');
+    if (op === 'distribute') return distribute(e, where);
+    if ((where !== 'r' && e.l.group) || (where !== 'l' && e.r.group)) return fail('Distribute first: multiply out the brackets, then do this step.');
     var v = toRat(n);
     if (v === null) return fail('Type a number for the amount, such as 3, −2, 1.5 or 3/4.');
     if (big(v)) return fail('That number is too large.');
@@ -246,7 +350,10 @@
     if (where !== 'r') out.l = sideApply(e.l, op, v);
     if (where !== 'l') out.r = sideApply(e.r, op, v);
     if ([out.l.a, out.l.b, out.r.a, out.r.b].some(big)) return fail('That makes a number too large to show.');
-    return { eq: out, error: null };
+    // both sides multiplied or divided by a negative: the inequality turns round (AI-393)
+    var flipped = isIneq(e) && where === 'both' && (op === 'mul' || op === 'div') && v.n < 0;
+    if (flipped) out.rel = FLIP[e.rel];
+    return { eq: out, error: null, flipped: flipped };
   }
 
   function opText(op, n, where) {
@@ -264,6 +371,7 @@
       case 'div': return both ? 'Divide both sides by ' + amt : 'Divide only ' + side1 + ' by ' + amt;
       case 'addx': return both ? 'Add ' + xs + ' to both sides' : 'Add ' + xs + ' to ' + one;
       case 'subx': return both ? 'Subtract ' + xs + ' from both sides' : 'Subtract ' + xs + ' from ' + one;
+      case 'distribute': return both ? 'Distribute' : 'Distribute on ' + side1;
     }
     return '';
   }
@@ -275,26 +383,78 @@
     return (a.n < 0 ? MINUS : '') + top + (a.d === 1 ? '' : ' ' + DIVIDE + ' ' + a.d);
   }
   function sideText(sd) {
+    if (sd.group) return groupSideText(sd, groupText(sd.group), xTerm);
     if (isZero(sd.a)) return fmt(sd.b);
     var s = xTerm(sd.a);
     if (!isZero(sd.b)) s += (sd.b.n < 0 ? ' ' + MINUS + ' ' : ' + ') + fmt(sd.b.n < 0 ? neg(sd.b) : sd.b);
     return s;
   }
-  function describe(e) { return sideText(e.l) + ' = ' + sideText(e.r); }
+  /* The number in front of a group: "2", "−3", "(1/2)", "−(3/4)", nothing for 1, "−" for −1. */
+  function kLead(k) {
+    if (eq(k, ONE)) return '';
+    if (eq(k, neg(ONE))) return MINUS;
+    if (k.d === 1) return fmt(k);
+    return (k.n < 0 ? MINUS : '') + '(' + fmt(k.n < 0 ? neg(k) : k) + ')';
+  }
+  function groupText(g) { return kLead(g.k) + '(' + sideText(side(g.a, g.b)) + ')'; }
+  /* A side with a group: the group first, then the side's own x term and number. */
+  function groupSideText(sd, head, xPart) {
+    var s = head;
+    if (!isZero(sd.a)) s += (sd.a.n < 0 ? ' ' + MINUS + ' ' : ' + ') + xPart(sd.a.n < 0 ? neg(sd.a) : sd.a);
+    if (!isZero(sd.b)) s += (sd.b.n < 0 ? ' ' + MINUS + ' ' : ' + ') + fmt(sd.b.n < 0 ? neg(sd.b) : sd.b);
+    return s;
+  }
+  function describe(e) { return sideText(e.l) + ' ' + relOf(e) + ' ' + sideText(e.r); }
 
-  function isX(sd) { return eq(sd.a, ONE) && isZero(sd.b); }
-  function isConst(sd) { return isZero(sd.a); }
+  function isX(sd) { return eq(sd.a, ONE) && isZero(sd.b) && !sd.group; }
+  function isConst(sd) { return isZero(sd.a) && !sd.group; }
   function solved(e) { return (isX(e.l) && isConst(e.r)) || (isConst(e.l) && isX(e.r)); }
   function valueOf(e) { return !solved(e) ? null : isX(e.l) ? e.r.b : e.l.b; }
-  function hasXBothSides(e) { return !isZero(e.l.a) && !isZero(e.r.a); }
+  function hasXBothSides(e) { return hasX(e.l) && hasX(e.r); }
 
   function solution(e) {
-    var a = sub(e.l.a, e.r.a), c = sub(e.r.b, e.l.b);
+    if (isIneq(e)) {
+      var set = solutionSet(e);
+      return typeof set === 'string' ? set : 'x ' + set.rel + ' ' + fmt(set.at);
+    }
+    var fl = flat(e.l), fr = flat(e.r);
+    var a = sub(fl.a, fr.a), c = sub(fr.b, fl.b);
     if (isZero(a)) return isZero(c) ? 'all numbers' : 'no solution';
     return div(c, a);
   }
+  /* Is "p rel q" true? */
+  function holds(p, rel, q) {
+    var d = sub(p, q);
+    if (rel === '<') return d.n < 0;
+    if (rel === '≤') return d.n <= 0;
+    if (rel === '>') return d.n > 0;
+    if (rel === '≥') return d.n >= 0;
+    return isZero(d);
+  }
+  /* Every x that makes it true: { rel, at } meaning "x rel at", or 'all numbers', or 'no solution'. */
+  function solutionSet(e) {
+    var fl = flat(e.l), fr = flat(e.r), rel = relOf(e);
+    var A = sub(fl.a, fr.a), C = sub(fr.b, fl.b);   // A x rel C
+    if (isZero(A)) return holds(ZERO, rel, C) ? 'all numbers' : 'no solution';
+    return { rel: A.n < 0 ? FLIP[rel] : rel, at: div(C, A) };
+  }
+  /* The whole number nearest the boundary inside the set (x < 4 gives 3, x ≥ 4/3 gives 2); for '=' the value. */
+  function testValue(set) {
+    if (!set || typeof set !== 'object') return null;
+    var n = BigInt(set.at.n), d = BigInt(set.at.d), q = n / d;
+    var whole = q * d === n;
+    if (!whole && n < B0) q -= B1;                 // the floor
+    var fl = reduced(q, B1);
+    if (set.rel === '<' || set.rel === '≤') return whole ? sub(fl, ONE) : fl;
+    if (set.rel === '>' || set.rel === '≥') return add(fl, ONE);
+    return set.at;
+  }
 
-  function evalSide(sd, v) { return add(mul(sd.a, v), sd.b); }
+  function evalSide(sd, v) {
+    var s = add(mul(sd.a, v), sd.b);
+    if (sd.group) s = add(s, mul(sd.group.k, add(mul(sd.group.a, v), sd.group.b)));
+    return s;
+  }
   function imbalance(e, v) { return sub(evalSide(e.l, v), evalSide(e.r, v)); }
   function tilt(e, v) {
     var d = imbalance(e, v);
@@ -305,6 +465,10 @@
 
   /* The substituted side, as a class writes it: "2(4) + 3", "4 + 3", "(−3) + 5", "16 ÷ 4 + 1", "3(4/3)" */
   function substText(sd, v) {
+    if (sd.group) {
+      var g = sd.group;
+      return groupSideText(sd, kLead(g.k) + '(' + substText(side(g.a, g.b), v) + ')', function (t) { return substText(side(t, ZERO), v); });
+    }
     if (isZero(sd.a)) return fmt(sd.b);
     var val = fmt(v), wrapped = '(' + val + ')';
     var bare = v.n >= 0 && v.d === 1 ? val : wrapped;
@@ -323,9 +487,16 @@
     var v = toRat(value);
     if (v === null) return null;
     var L = evalSide(e.l, v), R = evalSide(e.r, v), same = eq(L, R);
+    var rel = relOf(e);
+    if (rel !== '=') {
+      // an inequality: the comparison is the point, so its two values are always shown
+      var good = holds(L, rel, R);
+      var t = substText(e.l, v) + ' ' + rel + ' ' + substText(e.r, v) + ': ' + fmt(L) + ' ' + rel + ' ' + fmt(R) + (good ? ' ✓' : ' is false ✗');
+      return { equal: same, holds: good, left: L, right: R, text: t };
+    }
     var text = substText(e.l, v) + ' = ' + substText(e.r, v);
-    var bothX = !isZero(e.l.a) && !isZero(e.r.a);
-    var lx = !isZero(e.l.a), rx = !isZero(e.r.a);
+    var bothX = hasX(e.l) && hasX(e.r);
+    var lx = hasX(e.l), rx = hasX(e.r);
     if (same) {
       if (bothX) text += ': ' + fmt(L) + ' = ' + fmt(R);
       text += ' ✓';
@@ -334,7 +505,7 @@
       if (lx || rx) text += ': ' + fmt(L) + ' ≠ ' + fmt(R);
       text += ' ✗';
     }
-    return { equal: same, left: L, right: R, text: text };
+    return { equal: same, holds: same, left: L, right: R, text: text };
   }
 
   /* ---------- generating ---------- */
@@ -370,6 +541,23 @@
       a = int(rng, 2, 6); b = int(rng, 1, 12);
       if (rng() < 0.5) b = -b;                                      // ax + b or ax − b
       e = make(R(a), R(b), ZERO, R(a * x + b));
+    } else if (kind === 'inequality') {
+      do { x = int(rng, -9, 9); } while (x === 0);
+      var rel = RELS[int(rng, 0, 3)];                               // the answer's sign: x rel boundary
+      a = int(rng, 2, 6);
+      if (rng() < 0.5) a = -a;                                      // a negative divisor about half the time
+      b = rng() < 0.6 ? int(rng, 1, 12) * (rng() < 0.5 ? -1 : 1) : 0;
+      e = make(R(a), R(b), ZERO, R(a * x + b));
+      e.rel = a < 0 ? FLIP[rel] : rel;                              // dividing by a < 0 turns it round
+      return { kind: kind, eq: e, x: x, rel: rel };
+    } else if (kind === 'distribute') {
+      do { x = int(rng, -9, 9); } while (x === 0);
+      var k = int(rng, 2, 6);
+      if (rng() < 0.25) k = -k;
+      a = int(rng, 1, 3); b = int(rng, 1, 9) * (rng() < 0.5 ? -1 : 1);
+      d = rng() < 0.35 ? int(rng, 1, 9) * (rng() < 0.5 ? -1 : 1) : 0;
+      e = make(ZERO, R(d), ZERO, R(k * (a * x + b) + d));
+      e.l.group = { k: R(k), a: R(a), b: R(b) };
     } else {
       for (var tries = 0; ; tries++) {
         c = int(rng, 1, 7); a = int(rng, c + 1, 8);
@@ -389,6 +577,7 @@
      multiplying or dividing a side worth V; so it is 0 only in the three cases named. */
   function oneSided(e, op, n, where, v) {
     if (where !== 'l' && where !== 'r') return fail('Pick the left or the right side.');
+    if (op === 'distribute') return fail('Distributing is not done to one side: it rewrites a side without changing what it weighs.');
     var r = apply(e, op, n, where);
     if (!r.eq) return { eq: null, error: r.error, heavier: null, why: null };
     var d = imbalance(r.eq, v);
@@ -410,6 +599,8 @@
 
   root.EqBalance = {
     MINUS: MINUS, DIVIDE: DIVIDE, KINDS: KINDS, KIND_LABEL: KIND_LABEL, OPS: OPS, MAX_TILT: MAX_TILT, SEED: SEED,
+    RELS: RELS, FLIP: FLIP, relOf: relOf, isIneq: isIneq, flat: flat, holds: holds, solutionSet: solutionSet, testValue: testValue,
+    distributeText: distributeText, groupText: groupText,
     rat: rat, toRat: toRat, add: add, sub: sub, mul: mul, div: div, neg: neg, eq: eq, isZero: isZero, isInt: isInt, fmt: fmt,
     make: make, parse: parse, apply: apply, opText: opText, oneSided: oneSided,
     describe: describe, sideText: sideText, xTerm: xTerm, solved: solved, valueOf: valueOf, hasXBothSides: hasXBothSides,
