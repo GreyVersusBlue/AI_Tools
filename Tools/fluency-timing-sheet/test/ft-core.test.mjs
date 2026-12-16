@@ -14,13 +14,14 @@ const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..',
 const read = (p) => fs.readFileSync(path.join(site, p), 'utf8');
 const CORE = read('Tools/fluency-timing-sheet/ft-core.js');
 const BANK = read('Tools/fluency-timing-sheet/ft-passages.js');
+const PROS = read('Tools/fluency-timing-sheet/ft-prosody.js');
 const READ = read('Tools/current-events-discussion-guide-generator/cedg-readability.js');
 
 function load(mutate) {
   let src = CORE;
   if (mutate) { const o = mutate(src); if (o === src) throw new Error('mutant changed nothing'); src = o; }
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
-  vm.runInContext(src, ctx); vm.runInContext(BANK, ctx); vm.runInContext(READ, ctx);
+  vm.runInContext(src, ctx); vm.runInContext(BANK, ctx); vm.runInContext(PROS, ctx); vm.runInContext(READ, ctx);
   return ctx;
 }
 
@@ -31,7 +32,7 @@ const KITE = 'Nia stood at the top of the hill with her new kite. The wind was s
 const EDGE = 'The well-known bridge opened in 1850. It is 1,200 feet long, and about four hundred people walk across it every single morning.';
 
 function check(ctx) {
-  const { FtCore, FtPassages, CedgReadability } = ctx;
+  const { FtCore, FtPassages, FtProsody, CedgReadability } = ctx;
   const bad = [];
   const ok = (c, m) => { if (!c) bad.push(m); };
   const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -115,6 +116,50 @@ function check(ctx) {
   eq(FtCore.explain(0, 0, 60), '', 'no explanation for refused inputs');
   ok(!Object.keys(FtCore).some(k => /norm|bench|target|level/i.test(k)), 'no norms table and no benchmark verdict');
 
+  // ---- fromMarks (WE11): the numbers from a live reading ----
+  const W = FtCore.words(KITE);              // 51 words
+  eq(FtCore.fromMarks(W, [], 49, 60), { attempted: 50, errors: 0, wcpm: 50, accuracy: 100 }, 'no errors: all attempted words are correct');
+  eq(FtCore.fromMarks(W, [], 49, 60).wcpm, 50, 'a stop at the 50th word (index 49) with no errors is 50 WCPM');
+  eq(FtCore.fromMarks(W, [3, 9, 20], 49, 60), { attempted: 50, errors: 3, wcpm: 47, accuracy: 94 }, 'three errors, stop at word 50');
+  eq(FtCore.fromMarks(FtCore.words(FtPassages.all()[0].text), [4, 10, 30], 119, 60), { attempted: 120, errors: 3, wcpm: 117, accuracy: 98 }, 'the spec case: three errors, stop at word 120, 60 s');
+  eq(FtCore.fromMarks(W, Array.from({ length: 50 }, (_, i) => i), 49, 60), { attempted: 50, errors: 50, wcpm: 0, accuracy: 0 }, 'every word attempted is an error: 0 WCPM, 0 percent');
+  eq(FtCore.fromMarks(W, [40, 45], 30, 60), { attempted: 31, errors: 0, wcpm: 31, accuracy: 100 }, 'errors after the last word read are not counted (the stop is before them)');
+  eq(FtCore.fromMarks(W, [5, 40], 30, 60).errors, 1, 'only the error before the stop counts');
+  eq(FtCore.fromMarks(W, [30], 30, 60).errors, 1, 'an error on the stopping word itself counts');
+  eq(FtCore.fromMarks(W, [0], 0, 60), { attempted: 1, errors: 1, wcpm: 0, accuracy: 0 }, 'stop and error on the first word');
+  eq(FtCore.fromMarks(W, [2, 2, 2], 10, 60).errors, 1, 'a word marked twice is one error');
+  eq(FtCore.fromMarks(W, [-1, 99, 1.5, 'x'], 10, 60).errors, 0, 'indexes outside the passage or not whole numbers are ignored');
+  eq(FtCore.fromMarks(W, [1], 10, 30).wcpm, 20, '30 seconds: (11 - 1) / 30 x 60 is 20');
+  eq(FtCore.fromMarks(W, [1], 10, 120).wcpm, 5, '120 seconds: (11 - 1) / 120 x 60 is 5');
+  eq(FtCore.fromMarks(W, [1], 10, 37).wcpm, Math.round(10 / 37 * 60), 'an early stop, 37 seconds');
+  eq(FtCore.fromMarks(W, [], 50, 60).attempted, 51, 'the stop may be the last word of the passage');
+  eq(FtCore.fromMarks(W, [], 51, 60), null, 'a stop past the end is refused');
+  eq(FtCore.fromMarks(W, [], -1, 60), null, 'no stop (index -1) is no result');
+  eq(FtCore.fromMarks(W, [], undefined, 60), null, 'a missing stop is no result');
+  eq(FtCore.fromMarks(W, [], 10, 0), null, 'zero seconds is refused');
+  eq(FtCore.fromMarks(W, undefined, 10, 60).errors, 0, 'no error list is no errors');
+  eq(FtCore.fromMarks(KITE, [0], 9, 60), { attempted: 10, errors: 1, wcpm: 9, accuracy: 90 }, 'the passage text works in place of the word list');
+  eq(FtCore.fromMarks([], [], 0, 60), null, 'an empty passage is no result');
+  const keep = [3, 4]; FtCore.fromMarks(W, keep, 10, 60); eq(keep, [3, 4], 'fromMarks leaves the list it is given alone');
+
+  // ---- the prosody scale (WE11 part B): four dimensions, four levels, one line each, no verdict ----
+  const dims = FtProsody.dimensions();
+  eq(dims.map(d => d.id), ['phrasing', 'smoothness', 'pace', 'expression'], 'four dimensions in order');
+  eq(FtProsody.ids(), ['phrasing', 'smoothness', 'pace', 'expression'], 'ids()');
+  for (const d of dims) {
+    eq(d.levels.map(l => l.level), [1, 2, 3, 4], `${d.id}: four levels, 1 to 4`);
+    ok(d.label.length > 0 && d.ask.length > 0, `${d.id}: a label and a question`);
+    eq(new Set(d.levels.map(l => l.text)).size, 4, `${d.id}: four different lines`);
+    for (const l of d.levels) {
+      ok(l.text.length >= 12 && l.text.length <= 110, `${d.id} ${l.level}: one line (${l.text.length} characters)`);
+      ok(!/\n/.test(l.text) && /[.]$/.test(l.text), `${d.id} ${l.level}: one sentence ending in a full stop`);
+      ok(!/benchmark|norm|at risk|on level|below level|above level|grade level|proficient|passing|meets|fails?/i.test(l.text), `${d.id} ${l.level}: no verdict or benchmark word`);
+    }
+  }
+  eq(FtProsody.get('pace').label, 'Pace', 'get() finds a dimension'); eq(FtProsody.get('nope'), null, 'get() of an unknown id is null');
+  dims[0].levels[0].text = 'x'; ok(FtProsody.dimensions()[0].levels[0].text !== 'x', 'dimensions() hands out copies');
+  ok(!Object.keys(FtProsody).some(k => /norm|bench|score|total|sum/i.test(k)), 'the scale is never added up or compared');
+
   return { bad, all, CedgReadability, FtCore };
 }
 
@@ -131,6 +176,10 @@ const MUTANTS = [
   ['words split on spaces only', s => s.replace("out = s.split(/\\s+/)", "out = s.split(' ')")],
   ['words split hyphens', s => s.replace("out = s.split(/\\s+/)", "out = s.split(/[\\s-]+/)")],
   ['running count is the line start', s => s.replace('end: i + chunk.length', 'end: i')],
+  ['fromMarks counts errors after the stop', s => s.replace('i <= last && !seen[i]', 'i >= 0 && !seen[i]')],
+  ['fromMarks counts a repeated mark twice', s => s.replace('&& !seen[i]', '')],
+  ['fromMarks accepts a stop past the end', s => s.replace('last >= list.length', 'last > list.length')],
+  ['fromMarks counts the stopping word as not attempted', s => s.replace('var attempted = last + 1;', 'var attempted = last;')],
   ['the stopping point may pass the end', s => s.replace('a > max) return', 'a > max + 1) return')],
 ];
 let killed = 0;

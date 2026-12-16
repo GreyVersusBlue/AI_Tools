@@ -9,6 +9,14 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-398 (selector line code): 092 Fluency Timing Sheet, Time a reading (wishlist 2026-12-13 WE11, parts A and B; `CACHE_VERSION` v933; no decision numbers)
+
+- **Part A.** A second tab, "Time a reading". The passage is one button per word (one tab stop; arrows, Home, End move; Space or Enter marks). Start runs a 30, 60, 90 or 120 s clock on `_shared/countdown.js` (no change to it; the length is the existing `seconds` in `ft_settings_v1`); a click marks an error, again clears it; at the bell, or on Stop early (seconds = what ran), the next click names the last word read; "Set the stop / Move the stop" does the same any time. `FtCore.fromMarks(words, errorIdx, lastIdx, seconds)` gives attempted, errors, WCPM, accuracy; errors after the stop are not counted. The numbers also fill the existing Score a reading boxes. Bell sound is off by default.
+- **Part B.** `ft-prosody.js` (`FtProsody`): phrasing, smoothness, pace, expression, four levels each, one line per level, ticked as radios, never added up and no verdict. "Print marked copy" (+ Preview) through PrintKit: errors struck, `]` after the stop, the numbers, the sixteen lines with the ticked ones marked; one page for all twenty passages (checked under DejaVu too).
+- **Privacy (A10).** Marks, stop, ticks and numbers are in memory only; no new storage key and no parameter; a reload and New reading show none (tested for localStorage, sessionStorage, IndexedDB, the address).
+- **Content check.** The 20 prosody items (16 levels + 4 questions) were read by an Opus subagent: 9 changed (phrasing 2; smoothness question and 1-3; pace 1-4 rewritten so a reader who races is covered; expression 4 smoothed).
+- **Tests.** `ft-core.test.mjs` covers `fromMarks` (no errors, all errors, errors after the stop, a repeated mark, bad stops) and the scale, with four more mutants; `smoke-fluency.mjs` times a reading on a pinned clock (3 errors, stop at word 120, WCPM 117, reload clean); new `smoke-timing.mjs` (`npm run test:fluency-timing`, port 10210): keys, prosody, privacy, marked copy, layout at 1024x768, 1280x720, 1920x1080 and 360 px (words 24 px or more), axe. Not verified: a real printer; the bell sound on a real speaker.
+
 ## AI-397 (selector line code): "Plan an experiment" on 126, 144 and 114, and 059 refuses an arrival over data it cannot read (wishlist 2026-12-13 WS19 part 2, `CACHE_VERSION` v932, one above local main's v931; no decision numbers)
 
 **What shipped.** The button (`SimKit.mountPlan`, the `SIM_TO_PLAN` list in `_shared/handoffs.js` now four slugs) on the three other sims. 126

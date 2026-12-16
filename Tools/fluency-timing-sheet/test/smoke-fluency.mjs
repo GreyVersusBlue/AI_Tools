@@ -12,6 +12,11 @@
 // serious, light and dark; every built-in passage's lines stay inside the card at 1024x768, 1280x720 and 1920x1080,
 // and at 360 px the page does not scroll sideways. print() is stubbed; nothing was printed on paper.
 //
+// Time a reading (WE11 part A): on a pinned clock a reading is timed, three errors are marked (one cleared and re-marked),
+// the stop is set at word 120 and WCPM and accuracy fill in; the numbers reach Score a reading; a reload shows no marks;
+// an early stop uses the seconds it ran; New reading clears all; the length is the existing seconds setting. The rest of
+// the timing view (keys, layout, prosody, the marked copy, privacy) is smoke-timing.mjs.
+//
 // Port 8802. Exits 1 on any failure.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -241,6 +246,90 @@ try {
     eq(await page.evaluate(() => window.__printCalls), before, 'a preview does not print');
     await page.keyboard.press('Escape'); await settle(page, 100);
     eq(page.__errs, [], 'no page errors while printing');
+    await page.context().close();
+  }
+
+  // ---- Time a reading, on a pinned clock (WE11 part A) ----
+  {
+    const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+    await page.addInitScript(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });
+    await page.clock.install({ time: new Date('2026-12-16T10:00:00') });
+    await page.goto(URL, { waitUntil: 'load' });
+    await settle(page, 200);
+    const first = ALL[0], total = FtCore.count(first.text);
+    const word = i => `.tm-word[data-i="${i}"]`;
+    const tiles = async () => [await val(page, '#tmAttempted'), await val(page, '#tmErrors'), await val(page, '#tmWcpm'), await val(page, '#tmAcc')];
+    ok(await page.$eval('#viewTime', v => v.hidden), 'the page opens on Set up and print; the timing view is hidden');
+    await page.click('#tabTime');
+    ok(await page.$eval('#viewSetup', v => v.hidden) && !(await page.$eval('#viewTime', v => v.hidden)), 'the Time a reading tab shows the timing view');
+    eq(await page.$$eval('.tm-word', b => b.length), total, 'one button per word of the passage');
+    eq(await page.$$eval('.tm-word', b => b.map(x => x.textContent)), FtCore.words(first.text), 'in passage order, punctuation kept');
+    eq(await val(page, '#tmClock'), '1:00', 'the clock starts at 60 seconds');
+    eq(await tiles(), ['–', '–', '–', '–'], 'no numbers before a stop');
+    eq(await page.$eval('#tmSound', c => c.checked), false, 'the bell sound is off by default');
+    await page.click('#tmStart');
+    await page.clock.runFor(10000);
+    eq(await val(page, '#tmClock'), '0:50', '10 seconds in, the clock reads 0:50');
+    for (const i of [3, 9, 30, 9, 9]) await page.click(word(i));
+    eq(await page.$$eval('.tm-word[aria-pressed="true"]', b => b.map(x => Number(x.dataset.i))), [3, 9, 30], 'three errors marked; a click on a marked word clears it (9 was cleared, then marked again)');
+    await page.click(word(40)); await page.click(word(40));
+    eq(await page.$$eval('.tm-word[aria-pressed="true"]', b => b.length), 3, 'click, click again: back to three');
+    eq(await tiles(), ['–', '–', '–', '–'], 'while the clock runs and no stop is set, no numbers');
+    await page.clock.runFor(49000);
+    eq(await val(page, '#tmClock'), '0:01', '59 seconds in, 0:01 is still on the clock');
+    ok(!(await page.$eval('#tmClock', c => c.classList.contains('bell'))), 'no bell yet');
+    await page.clock.runFor(1500);
+    eq(await val(page, '#tmClock'), '0:00', 'the clock stops at 0:00');
+    ok(/Time is up\. Click the last word/.test(await val(page, '#tmStatus')), 'the bell asks for the last word read');
+    ok(await page.$eval('#tmClock', c => c.classList.contains('bell')), 'the clock shows the bell');
+    eq(await page.$eval('#tmStart', b => b.disabled), true, 'Start is off until New reading');
+    await page.click(word(119));
+    eq(await tiles(), ['120', '3', '117', '98%'], 'stop at word 120 with 3 errors in 60 seconds: 117 WCPM, 98%');
+    eq(await page.$$eval('.tm-word.is-stop', b => b.map(x => Number(x.dataset.i))), [119], 'the stop word is marked');
+    eq([await page.$eval('#attempted', i => i.value), await page.$eval('#errors', i => i.value), await page.$eval('#seconds', i => i.value)], ['120', '3', '60'], 'the numbers fill the Score a reading boxes');
+    eq([await val(page, '#wcpmOut'), await val(page, '#accOut')], ['117', '98%'], 'and its result block');
+    await page.click(word(130));
+    eq(await tiles(), ['120', '3', '117', '98%'], 'an error marked after the stop is not counted');
+    ok(/not counted/.test(await val(page, '#tmNote')), 'and the page says so');
+    await page.click(word(130));
+    await page.click(word(2)); eq((await tiles())[1], '4', 'an error added after the stop is counted at once'); await page.click(word(2));
+    // the marks are in memory only
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'gvb-a11y-prefs'));
+    ok(keys.every(k => k === 'ft_settings_v1'), 'no stored key but ft_settings_v1 (got ' + keys + ')');
+    const blob = await page.evaluate(() => JSON.stringify([localStorage.getItem('ft_settings_v1'), Object.keys(sessionStorage)]));
+    const kept = JSON.parse(blob)[0];
+    ok(kept === null || JSON.stringify(Object.keys(JSON.parse(kept)).sort()) === '["grade","id","perLine","seconds"]', 'if the key exists it holds only the four settings');
+    eq(JSON.parse(blob)[1], [], 'nothing in sessionStorage');
+    await page.reload({ waitUntil: 'load' }); await settle(page, 200);
+    await page.click('#tabTime');
+    eq(await page.$$eval('.tm-word[aria-pressed="true"], .tm-word.is-stop', b => b.length), 0, 'a reload shows no marks and no stop');
+    eq(await tiles(), ['–', '–', '–', '–'], 'and no numbers');
+    eq(await page.$eval('#attempted', i => i.value), '', 'nor in Score a reading');
+    // a second reading: stop early, 30 seconds
+    await page.click('#tmStart');
+    await page.clock.runFor(30000);
+    await page.click('#tmStop');
+    ok(/Stopped at 30 seconds/.test(await val(page, '#tmStatus')), 'Stop early reads the seconds it ran');
+    eq(await val(page, '#tmClock'), '0:30', 'and freezes the clock');
+    await page.click(word(59));
+    eq(await tiles(), ['60', '0', '120', '100%'], 'stopped early at 30 s on word 60, no errors: 120 WCPM');
+    eq(await page.$eval('#seconds', i => i.value), '30', 'the seconds are the ones it ran');
+    // New reading clears everything and puts the clock back
+    await page.click(word(1));
+    await page.click('#tmNew');
+    eq(await page.$$eval('.tm-word[aria-pressed="true"], .tm-word.is-stop', b => b.length), 0, 'New reading clears the marks');
+    eq(await tiles(), ['–', '–', '–', '–'], 'and the numbers');
+    eq(await val(page, '#tmClock'), '1:00', 'and the clock');
+    eq(await page.$eval('#attempted', i => i.value), '', 'and the score boxes');
+    // length choice
+    await page.check('input[name="tmLen"][value="90"]');
+    eq(await val(page, '#tmClock'), '1:30', 'choosing 90 sets the clock to 1:30');
+    eq(JSON.parse(await page.evaluate(() => localStorage.getItem('ft_settings_v1'))).seconds, 90, 'the length is the existing seconds setting');
+    await page.click('#tmStart'); await page.clock.runFor(91000);
+    await page.click(word(89));
+    eq(await tiles(), ['90', '0', '60', '100%'], '90 seconds, 90 words, no errors: 60 WCPM');
+    eq(await page.$eval('#tmStart', b => b.disabled), true, 'Start is off after a reading');
+    eq(page.__errs, [], 'no page errors while timing');
     await page.context().close();
   }
 

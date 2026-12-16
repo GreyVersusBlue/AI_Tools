@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v932';
+const CACHE_VERSION = 'v933';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -527,6 +527,7 @@ const PRECACHE_URLS = [
   "Tools/puzzle-maker/pm-render.js",
   "Tools/fluency-timing-sheet/ft-core.js",
   "Tools/fluency-timing-sheet/ft-passages.js",
+  "Tools/fluency-timing-sheet/ft-prosody.js",
   "Tools/095-cycle-stepper.html",
   "Tools/cycle-stepper/cy-data.js",
   "Tools/102-moon-phases.html",

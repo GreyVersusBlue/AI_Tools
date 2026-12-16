@@ -14925,7 +14925,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/092-fluency-timing-sheet.html`, support in `Tools/fluency-timing-sheet/`.*
 
-- Wishlist WE11 (not built): live timing on the teacher's device (60 s clock, click a word to mark an error, WCPM and accuracy fill in, a 4-level prosody scale, print the marked copy); nothing stored per student (decision A10).
+- **Built — Time a reading** (wishlist WE11, AI-398, v933): a second tab with the passage as word buttons, a 30/60/90/120 s clock (`_shared/countdown.js`), error marks, the stop, `FtCore.fromMarks`, the four-level prosody scale (`ft-prosody.js`) and the marked copy through PrintKit; nothing stored (decision A10). See HISTORY.
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 092, AI-386, v922): eight more original passages (four per band, 272 to 346
   words, second-model checked), twenty in all; the Grade menu is `GradeBands.menu()`, Grades 6–8 stays the default (a stored
   pre-WE09 `'all'` reads as grades 6–8). See HISTORY.
