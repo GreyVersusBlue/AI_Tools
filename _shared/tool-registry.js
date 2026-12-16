@@ -2502,6 +2502,16 @@
       keys: [],
     },
     {
+      slug: 'geoboard-lab',
+      title: 'Geoboard & Area/Volume Lab',
+      file: 'Tools/150-geoboard-lab.html',
+      category: 'math',
+      /* Nothing (default, Devon 2026-12-13): the bands, the board size and the Count it, Decompose and Count pegs
+         switches are in memory only, so a first visit and every later one open on an empty board. Part 1 has no
+         share link. */
+      keys: [],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',
