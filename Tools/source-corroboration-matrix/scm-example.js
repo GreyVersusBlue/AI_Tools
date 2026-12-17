@@ -11,7 +11,7 @@
    things") is John Adams's, 1770, public domain.
 
    Lexington Green, the Gulf of Tonkin and the Alamo (wishlist WH23, AI-401),
-   five sources each. The one short quotation ("Victory or Death") is
+   five, five and four sources. The one short quotation ("Victory or Death") is
    Travis's, 1836, public domain. Modern works (the 2005 NSA study, the 1995
    meeting in Hanoi) are described and attributed, never quoted.
 
@@ -142,7 +142,7 @@
         creator: 'Lieutenant John Barker, a British officer of the King\'s Own (4th) Regiment',
         date: '1775',
         type: 'diary',
-        note: 'Barker marched with the advance companies. In his diary he writes that the militia fired one or two shots as the regulars came near, and that the soldiers then rushed forward without any orders, fired and scattered them. He complains that the men were so wild they could hear no orders. The diary was not published until about a hundred years later.',
+        note: 'Barker was with the British column sent to Concord. In his diary he writes that the militia fired one or two shots as the regulars came near, and that the soldiers then rushed forward without any orders, fired and scattered them. He complains that the men were so wild they could hear no orders. The diary was not published until about a hundred years later.',
         key: {
           purpose: 'To keep a private record of what he saw and thought; it was not written for the public.',
           pov: 'Has the point of view of a British officer in the column that was accused of firing first.',
