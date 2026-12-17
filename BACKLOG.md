@@ -15509,7 +15509,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 *`Tools/150-geoboard-lab.html`, support in `Tools/geoboard-lab/`. Wishlist 2026-12-13 WM04, part 1 of three shipped 2026-12-16
 (AI-396, v933): `gl-core.js` (`GeoLab`: area2, boundary, pick, perimeter as "6 + 2√2", simple, canAdd, decompose, countCells) and
 the Geoboard tab (clicked pegs make bands, Count it, Decompose, Count pegs, nine examples, print of the board and blank grids):
-see HISTORY. Part 2 shipped 2026-12-17 (AI-400, v940): the Nets tab (`NETS`, `netAreas`, `netLayout`, `foldCheck`; six solids, exact areas,
+see HISTORY. Part 2 shipped 2026-12-17 (AI-400, v941): the Nets tab (`NETS`, `netAreas`, `netLayout`, `foldCheck`; six solids, exact areas,
 print at cut-out size) and the Count it / Decompose formulas on the stage: see HISTORY. Nothing is stored.*
 
 - **Part 3 — Volume tab (the disabled "Volume" tab).** `iso(x, y, z)` and a rectangular prism built of unit cubes in a 2D

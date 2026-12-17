@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-400 (selector line code): 150 Geoboard & Area/Volume Lab part 2: the Nets tab, and the Count it / Decompose formulas on the stage (wishlist 2026-12-13 WM04, `CACHE_VERSION` v940, one above local main's v939; no decision numbers)
+## AI-400 (selector line code): 150 Geoboard & Area/Volume Lab part 2: the Nets tab, and the Count it / Decompose formulas on the stage (wishlist 2026-12-13 WM04, `CACHE_VERSION` v941, one above local main's v940; no decision numbers)
 
 **What shipped.** `gl-core.js`: `NETS`/`NET_ORDER` (rectangular prism, cube, right triangular prism, square pyramid, regular triangular pyramid, cylinder), `netAreas(kind, dims)`
 (every face's exact area as a whole part plus an exact coefficient of π or a root, the faces added, the textbook formula worked out separately and compared), `netLayout`
