@@ -63,7 +63,7 @@ way), the Hidden cubes line saying "l × w × h" while only some layers were on 
 Not verified: nothing printed on paper; no Windows or touch device.
 
 
-**Fix after verification (v944, one above v943).** Three things: the Nets panel's "square units" is now glued to its number only when the line is short (a long sum such as "≈ 2638.94" may break before its unit), because gluing it always made the cylinder panel overflow under the DejaVu and CI fonts (the suite is now run under all three font setups); the Volume tab no longer shows the six counts in the sheet-number note (a projected screen gave away the key; the answers are only on the printed key page); the key table's headers keep each phrase together ("One layer", "(l × w)" never split).
+**Fix after verification (v946, one above local main's v945).** Three things: the Nets panel's "square units" is now glued to its number only when the line is short (a long sum such as "≈ 2638.94" may break before its unit), because gluing it always made the cylinder panel overflow under the DejaVu and CI fonts (the suite is now run under all three font setups); the Volume tab no longer shows the six counts in the sheet-number note (a projected screen gave away the key; the answers are only on the printed key page); the key table's headers keep each phrase together ("One layer", "(l × w)" never split).
 
 ## AI-402 (selector line code): question bank, social studies seed set 2 of 4, Economics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v942, one above local main's v941; no decision numbers)
 
