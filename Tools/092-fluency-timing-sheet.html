@@ -175,7 +175,8 @@
   .tm-words.stopping button.tm-word:hover { border-color: var(--ink); border-style: dashed; }
   .tm-words:focus-within { outline: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .tm-after { margin-top: 1.2rem; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 1.2rem; align-items: start; }
+  .tm-main { min-width: 0; }
+  .tm-after { margin-top: 1.2rem; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr); gap: 1rem; align-items: start; }
   @media (max-width: 900px) { .tm-after { grid-template-columns: 1fr; } }
   .tm-after .card { margin: 0; }
   .pros-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.2rem; }
@@ -367,12 +368,29 @@
 
   <div id="viewTime" role="tabpanel" aria-labelledby="tabTime" hidden>
     <div class="timing">
+      <div class="tm-main">
       <div class="card" id="tmCard">
         <h2 id="tmTitle">Passage</h2>
         <p class="copy-meta" id="tmMeta"></p>
         <p class="hint" id="tmHelp">Click a word the reader gets wrong; click it again to clear it. At the bell, click the last word the reader got to. Arrow keys move between words; Space or Enter marks. Nothing is saved.</p>
         <div class="tm-words" id="tmWords" role="group" aria-label="Passage words" aria-describedby="tmHelp"></div>
         <p class="empty" id="tmEmpty" hidden>Choose or paste a passage on the Set up and print tab first.</p>
+      </div>
+    <div class="tm-after">
+      <div class="card">
+        <h2>Prosody</h2>
+        <p class="pros-key">Tick one level for each. 1 is the least developed, 4 the most. The levels are not added up and carry no verdict.</p>
+        <div class="pros-grid" id="prosGrid"></div>
+      </div>
+      <div class="card">
+        <h2>Print the marked copy</h2>
+        <p class="hint">The passage with errors struck through and the stop bracketed, the numbers, and the prosody ticks. Add the student's name by hand.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewMarkedBtn">Preview marked copy</button>
+          <button type="button" id="printMarkedBtn">Print marked copy</button>
+        </div>
+      </div>
+    </div>
       </div>
       <div class="tm-side">
         <div class="card">
@@ -404,21 +422,6 @@
             <div><b id="tmAcc">&ndash;</b><span>accuracy</span></div>
           </div>
           <p class="hint" id="tmNote">Set the stop to see the numbers. They are not saved.</p>
-        </div>
-      </div>
-    </div>
-    <div class="tm-after">
-      <div class="card">
-        <h2>Prosody</h2>
-        <p class="pros-key">Tick one level for each. 1 is the least developed, 4 the most. The levels are not added up and carry no verdict.</p>
-        <div class="pros-grid" id="prosGrid"></div>
-      </div>
-      <div class="card">
-        <h2>Print the marked copy</h2>
-        <p class="hint">The passage with errors struck through and the stop bracketed, the numbers, and the prosody ticks. Add the student's name by hand.</p>
-        <div class="btnrow">
-          <button type="button" class="secondary" id="previewMarkedBtn">Preview marked copy</button>
-          <button type="button" id="printMarkedBtn">Print marked copy</button>
         </div>
       </div>
     </div>
@@ -543,10 +546,6 @@
     var opt = els.lineEnd.querySelector('option[value="' + (Math.floor(stop) === stop ? stop : '') + '"]');
     els.lineEnd.value = opt && a !== '' ? String(stop) : '';
     [].forEach.call(els.linesBody.children, function (tr) { tr.classList.toggle('stop', a !== '' && tr.dataset.end === String(stop)); });
-    var sec = Number(s);
-    if (Math.floor(sec) === sec && sec >= FtCore.MIN_SECONDS && sec <= FtCore.MAX_SECONDS && sec !== settings.seconds) {
-      settings.seconds = sec; save();
-    }
     if (a === '') {
       els.calcWhy.textContent = '';
       els.wcpmOut.textContent = '–'; els.accOut.textContent = '–';
@@ -858,7 +857,7 @@
     tm.clock = Countdown.create(tm.secs * 1000);
     clearProsody();
     buildWords();
-    els.attempted.value = ''; els.errors.value = '0';
+    els.attempted.value = ''; els.errors.value = '0'; els.seconds.value = String(settings.seconds);
     tmClockText(); tmPaint(); tmSync();
   }
 
@@ -1016,7 +1015,15 @@
   els.pasteText.addEventListener('input', draw);
   els.pasteTitle.addEventListener('input', draw);
   els.lineEnd.addEventListener('change', function () { if (els.lineEnd.value) { els.attempted.value = els.lineEnd.value; calc(); } });
-  [els.attempted, els.errors, els.seconds].forEach(function (i) { i.addEventListener('input', calc); });
+  [els.attempted, els.errors].forEach(function (i) { i.addEventListener('input', calc); });
+  /* only the teacher typing in the Seconds box changes the saved seconds; a timed reading fills the box without saving */
+  els.seconds.addEventListener('input', function () {
+    var sec = Number(els.seconds.value);
+    if (els.seconds.value !== '' && Math.floor(sec) === sec && sec >= FtCore.MIN_SECONDS && sec <= FtCore.MAX_SECONDS && sec !== settings.seconds) {
+      settings.seconds = sec; save();
+    }
+    calc();
+  });
 
   /* ---------- boot ---------- */
   load();
