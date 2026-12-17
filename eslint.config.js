@@ -58,6 +58,7 @@ const SITE_GLOBALS = {
   SchoolDay: 'readonly',
   BinderStale: 'readonly',
   BookTitles: 'readonly',
+  ClassText: 'readonly',
   ToolRegistry: 'readonly',
   ThemeToggle: 'readonly',
   Countdown: 'readonly',

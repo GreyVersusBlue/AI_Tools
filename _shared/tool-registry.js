@@ -1491,12 +1491,19 @@
         { k: 'pdb_current_v1' },
         { k: 'pdb_diagram_v1', legacy: true },
         { k: 'pdb_list_v1' },
+        /* WE13: the class text (_shared/class-text.js), { title, author, chapters, characters } with
+           the book's characters, never a student. OWNED here; 105 and the later adopters declare it.
+           Not student data, so the year-end rollover keeps it. */
+        { k: 'gvb-class-text' },
       ],
       prefixes: [
         { p: 'pdb_data_v1:' },
       ],
       reads: [
         'pdb_diagram_v1',
+      ],
+      writes: [
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
       ],
     },
     {
@@ -2199,6 +2206,10 @@
       ],
       prefixes: [
         { p: 'chz:data:' },
+      ],
+      writes: [
+        'gvb-class-text', // WE13: the class text, written only by its editor in _shared/class-text.js (owned by 072)
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
       ],
     },
     {

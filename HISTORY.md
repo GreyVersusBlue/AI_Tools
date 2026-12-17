@@ -9,6 +9,24 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-405 (selector line code): "Current class text", part A: `_shared/class-text.js` and the "Use class text" bar on 072 and 105 (wishlist 2026-12-13 WE13; `CACHE_VERSION` v945, one above local main's v944; no decision numbers)
+
+**What shipped.** `_shared/class-text.js` (`ClassText`): one record `{ title, author, chapters[<=60], characters[<=20] }` in `gvb-class-text` (Store envelope, version 1; strings trimmed, space-collapsed and capped, blank lines dropped, a repeated character kept
+once). `get()` always returns a clean record, `set()` stores one (an empty record removes the key) and hands `{ title, author }` to `BookTitles.add()`, so the class's book is also offered in 027, 033 and 049; `book-titles.js` is not changed. `ClassText.mountEditor(el, { plan })` builds
+a bar, "Use class text" and "Edit class text…" with a status line, and a native `<dialog>` editor (focus in the first field, Tab wraps inside, Enter saves, Esc closes and gives focus back, Clear asks first, counts shown against the 60 and 20 caps, "no student names" beside the characters).
+**Rules for an adopter.** Use class text fills EMPTY fields only; a field that holds different text is replaced only after one confirm that names each field, what it holds and what it would become (Cancel keeps it; an empty field is filled either way). `?usetext=1` (the link 027
+will carry, part C) fills empty fields once and asks nothing: the parameter is taken out of the address as it is read, so a reload does not fill again. With no class text set, Use opens the editor and the save then fills. 072 fills Story title and Author. 105 fills the book and puts each
+character on a tab: the first tab with no name, then new tabs while there is room (six at most; the status says how many did not fit); a name already on a tab (any case) is skipped, and a tab's STEAL chart and traits are never touched. Nothing student-facing; nothing leaves the browser.
+**Bookkeeping.** Registry: `gvb-class-text` owned by 072 (not student data; the rollover keeps it by default, pinned by the suite), 105 declares it in `writes`; both declare `gvb-book-titles` in `writes`. `class-text.js` in PRECACHE_URLS and SHELL_URLS, `ClassText` in `SITE_GLOBALS`; 072 and 105 now load
+`store.js`, `book-titles.js` and `class-text.js`. 105's BACKLOG line is struck; the 084, 111 and 120 lines (part B) and 027's links (part C) stay.
+
+**Where it stood, confirmed.** `_shared/book-titles.js` (`gvb-book-titles`, titles only) read by 027, 033, 049; 072 `storyTitle`/`storyAuthor`; 105 `titleInput` and the character tabs (six at most, `ChzModel.MAX_CHARACTERS`); no class-text module or key. Differed: 072 and 105 did not load `store.js`; 105
+allows six characters while the record holds twenty, so the fill stops at six; 072 also has a free-text Characters box, left alone (the spec names only the title and author).
+
+**Tests.** `test:class-text` (72 checks, 19 mutants all caught: clean caps and dedupe, round trip, junk on disk left alone, `BookTitles.add` called once with title and author only, `use()` confirm rules, the rollover keeps the key and plans nothing for it, 072 owns it and 105 writes it).
+`test:class-text-smoke` (port 10260, 138 checks on 072 and 105: the fills, the confirm both ways, six-tab limit and skip, `?usetext=1` once, the editor by keyboard, axe light and dark with the dialog open, layout at 1280x720, 1920x1080, 1024x768 and 360 px, under the default fonts and both DejaVu configs).
+Not verified: a real touch device; the dialog in Safari.
+
 ## AI-404 (selector line code): question bank, social studies seed set 3 of 4, US History, and four Economics rewordings (wishlist 2026-12-13 WH01; `CACHE_VERSION` v944, one above local main's v943; no decision numbers)
 
 **What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040, after Economics: "US History (built in, 60 questions, read-only)". Units: Colonial America 8, Revolution and Founding 10, Early Republic and Expansion 8, Civil War and Reconstruction 8, Industry, Immigration and Progressives 8, World Wars and Depression 8, Cold War and Civil Rights 10; 48 tagged "Grades 6-8", 12 "Grades 9-12" (decision A1).
