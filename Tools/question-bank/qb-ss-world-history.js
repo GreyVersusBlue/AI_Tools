@@ -73,9 +73,9 @@
     ['wh02', U1, G68, 'Mesopotamia, whose name means “land between the rivers,” lay between which two rivers?', 'The Tigris and Euphrates'],
     ['wh03', U1, G68, 'What writing system of wedge-shaped marks, pressed into wet clay with a cut reed, did the Sumerians develop?', 'Cuneiform'],
     ['wh04', U1, G68, 'Which king of Babylon, who ruled in the 1700s BCE, had a code of about 282 laws carved on a stone pillar?', 'Hammurabi'],
-    ['wh05', U1, G68, 'What writing system of picture signs did the ancient Egyptians carve on monuments and write on papyrus?', 'Hieroglyphs (hieroglyphics)'],
+    ['wh05', U1, G68, 'What writing system of picture signs did the ancient Egyptians carve on temples and tombs?', 'Hieroglyphs (hieroglyphics)'],
     ['wh06', U1, G68, 'What were the huge stepped temple towers at the center of Sumerian cities called?', 'Ziggurats'],
-    ['wh07', U1, G68, 'Which ancient civilization built planned cities such as Mohenjo-daro and Harappa, with brick houses and covered drains, along the Indus River?', 'The Indus Valley civilization'],
+    ['wh07', U1, G68, 'Which ancient civilization built planned cities such as Mohenjo-daro and Harappa, with brick houses and covered drains, in what is now Pakistan and northwest India?', 'The Indus Valley civilization'],
     ['wh08', U1, G912, 'Which early Chinese dynasty, in the Yellow River valley, left the earliest known large body of Chinese writing, carved on oracle bones?', 'The Shang dynasty'],
 
     // ---- Greece and Rome (8) ----
@@ -90,8 +90,8 @@
 
     // ---- Classical Asia (China, India) (8) ----
     ['wh17', U3, G68, 'Which Chinese teacher, who lived about 551-479 BCE, taught that society is orderly when people respect their elders and rulers set a good example?', 'Confucius'],
-    ['wh18', U3, G68, 'Who unified China in 221 BCE as its first emperor and was buried with an army of life-size terracotta soldiers?', 'Qin Shi Huang (Shi Huangdi)'],
-    ['wh19', U3, G68, 'What long line of walls along China’s northern border was first joined together in the late 200s BCE and largely rebuilt in stone and brick under the Ming?', 'The Great Wall of China'],
+    ['wh18', U3, G68, 'Who unified China in 221 BCE as its first emperor and whose tomb is guarded by an army of life-size terracotta soldiers?', 'Qin Shi Huang (Shi Huangdi)'],
+    ['wh19', U3, G68, 'What long line of walls along the northern border of the Chinese empire was first joined together in the late 200s BCE and largely rebuilt in stone and brick under the Ming?', 'The Great Wall of China'],
     ['wh20', U3, G68, 'What network of trade routes carried silk, spices and ideas between China and the Mediterranean world?', 'The Silk Road'],
     ['wh21', U3, G912, 'During which Chinese dynasty, which ruled from 206 BCE to 220 CE, did the court official Cai Lun improve the making of paper?', 'The Han dynasty'],
     ['wh22', U3, G68, 'According to Buddhist tradition, which prince, born in what is now Nepal, gave up his riches to seek wisdom and became known as the Buddha, “the awakened one”?', 'Siddhartha Gautama'],
@@ -99,7 +99,7 @@
     ['wh24', U3, G912, 'Which Indian empire, from about 320 to 550 CE, is remembered for a golden age of art, literature, science and mathematics?', 'The Gupta Empire'],
 
     // ---- Islamic world and Africa (Mali, Ghana, Songhai) (8) ----
-    ['wh25', U4, G68, 'In which city on the Arabian Peninsula was Muhammad, the prophet of Islam, born about 570 CE?', 'Mecca'],
+    ['wh25', U4, G68, 'In which city on the Arabian Peninsula was Muhammad, whom Muslims regard as the prophet of Islam, born about 570 CE?', 'Mecca'],
     ['wh26', U4, G68, 'What is the name of Muhammad’s move with his followers to Medina in 622 CE, the year from which the Islamic calendar counts?', 'The Hijra (Hegira)'],
     ['wh27', U4, G68, 'What is the holy book of Islam, which Muslims believe was revealed to Muhammad, called?', 'The Quran (Koran)'],
     ['wh28', U4, G912, 'Which city, founded in 762 CE as the capital of the Abbasid caliphs, was home to the House of Wisdom, a center of learning and translation?', 'Baghdad'],
@@ -132,14 +132,14 @@
     ['wh49', U7, G68, 'Which Portuguese explorer was the first European to reach India by sea, sailing around Africa in 1497-1498?', 'Vasco da Gama'],
     ['wh50', U7, G68, 'Which explorer, sailing for Spain from 1519, led the first voyage around the world, though he was killed in the Philippines and his crew finished it?', 'Ferdinand Magellan'],
     ['wh51', U7, G912, 'What is the name for the movement of plants, animals, people and diseases between the Americas and the rest of the world that began with Columbus’s voyages in 1492?', 'The Columbian Exchange'],
-    ['wh52', U7, G912, 'Which meeting of Catholic Church leaders, held in northern Italy from 1545 to 1563, restated Catholic teachings and set out reforms within the Church?', 'The Council of Trent'],
+    ['wh52', U7, G912, 'Which meeting of Catholic Church leaders, held in what is now northern Italy from 1545 to 1563, restated Catholic teachings and set out reforms within the Church?', 'The Council of Trent'],
 
     // ---- Revolutions to today (8) ----
-    ['wh53', U8, G68, 'What event in Paris on July 14, 1789, early in the French Revolution, is now marked as France’s national holiday?', 'The storming of the Bastille'],
+    ['wh53', U8, G68, 'What event in Paris on July 14, 1789, early in the French Revolution, is remembered each year on France’s national holiday?', 'The storming of the Bastille'],
     ['wh54', U8, G68, 'Which change, beginning in Britain in the mid-to-late 1700s, moved the making of cloth and other products from hand work at home to machines in factories?', 'The Industrial Revolution'],
     ['wh55', U8, G912, 'Which leader, born into slavery in Saint-Domingue, became the chief leader of the Haitian Revolution until French forces seized him in 1802?', 'Toussaint Louverture'],
     ['wh56', U8, G68, 'Whose assassination in Sarajevo in June 1914, as heir to the throne of Austria-Hungary, set off the crisis that led to World War I?', 'Archduke Franz Ferdinand'],
-    ['wh57', U8, G68, 'What is the name for the Nazi German state’s murder of about six million European Jews during World War II?', 'The Holocaust'],
+    ['wh57', U8, G68, 'What is the name for the systematic murder of about six million European Jews by Nazi Germany and its allies and collaborators during World War II?', 'The Holocaust'],
     ['wh58', U8, G68, 'Which organization of nations was founded in 1945, after World War II, to keep international peace and security?', 'The United Nations'],
     ['wh59', U8, G68, 'Which leader of India’s movement for independence from Britain led nonviolent protests such as the 1930 Salt March?', 'Mohandas (Mahatma) Gandhi'],
     ['wh60', U8, G68, 'Who spent 27 years in prison for opposing apartheid and in 1994, after South Africa’s first election open to all races, became the country’s leader?', 'Nelson Mandela']

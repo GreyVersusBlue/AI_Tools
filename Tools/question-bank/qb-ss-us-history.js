@@ -81,7 +81,7 @@
     ['us12', U2, G68, 'Where were the first shots of the Revolutionary War fired, on April 19, 1775?', 'Lexington and Concord'],
     ['us13', U2, G68, 'Which 1776 pamphlet by Thomas Paine argued in plain language that the colonies should break away from Britain?', 'Common Sense'],
     ['us14', U2, G68, 'Which 1777 American victory in New York helped convince France to become an ally of the United States?', 'The Battle of Saratoga'],
-    ['us15', U2, G68, 'Where did George Washington’s Continental Army spend the hard winter of 1777-1778 in Pennsylvania, drilled by Baron von Steuben?', 'Valley Forge'],
+    ['us15', U2, G68, 'At which camp did George Washington’s Continental Army spend the hard winter of 1777-1778, drilled by Baron von Steuben?', 'Valley Forge'],
     ['us16', U2, G68, 'At which Virginia town did General Cornwallis surrender to American and French forces in October 1781?', 'Yorktown'],
     ['us17', U2, G912, 'Which 1783 treaty ended the Revolutionary War, with Britain recognizing American independence?', 'The Treaty of Paris (1783)'],
     ['us18', U2, G912, 'Which 1786-1787 uprising of Massachusetts farmers over debts and taxes convinced many leaders that the national government was too weak?', 'Shays’ Rebellion'],
@@ -102,7 +102,7 @@
     ['us29', U4, G68, 'Which 1852 novel by Harriet Beecher Stowe turned many Northern readers against slavery?', 'Uncle Tom’s Cabin'],
     ['us30', U4, G68, 'At which fort in the harbor of Charleston, South Carolina, were the first shots of the Civil War fired in April 1861?', 'Fort Sumter'],
     ['us31', U4, G68, 'Which document issued by President Lincoln, in effect from January 1, 1863, declared enslaved people in the states in rebellion to be free?', 'The Emancipation Proclamation'],
-    ['us32', U4, G68, 'Which battle, fought in Pennsylvania in July 1863, ended Robert E. Lee’s invasion of the North?', 'The Battle of Gettysburg'],
+    ['us32', U4, G68, 'Which three-day battle, July 1-3, 1863, ended Confederate General Robert E. Lee’s second invasion of the North?', 'The Battle of Gettysburg'],
     ['us33', U4, G68, 'Which federal agency, created in 1865, helped formerly enslaved people with food, schools and fair work contracts?', 'The Freedmen’s Bureau'],
     ['us34', U4, G912, 'Which deal settled the disputed presidential election of 1876, giving Rutherford B. Hayes the presidency and ending the use of federal troops to back Reconstruction governments in the South?', 'The Compromise of 1877'],
 
