@@ -9,6 +9,25 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-397 fix (selector line code): "Plan an experiment" offers only coherent pairs (verifier findings on WS19 part 2, `CACHE_VERSION` v935, one above local main's v934; no decision numbers)
+
+**What changed.** `SimKit.mountPlan` takes two optional keys on a change, both backwards compatible (140 sets neither: everything is
+offered, as before): `when()` (offered only while true) and `dvs` (ids of the measures that make sense with it, or a function
+returning them); the dialog's two lists are rebuilt whenever it opens or the change is picked. **114:** the relative energy (worked out
+from the amplitude alone, "at the same frequency") is offered only with the amplitude; wave speed (real speed is set by the medium; the
+sim works it out as f x lambda) is offered only with the amplitude (where "no effect" is the right answer), never as the result of
+changing the frequency or the wavelength; the frequency gives the period (T = 1/f in any medium) and, with Same medium on, the
+wavelength; the wavelength is offered as the change only with Same medium on (at a held frequency a new wavelength means a different
+medium), giving the frequency or the period; the controlled line now reads "Frequency and wavelength start at A Hz and B m (in one
+medium, changing one changes the other)" so it fits an amplitude plan too; the earlier "relative energy is compared..." line is gone.
+**126:** the salt amount is offered only where the salt slider shows (water in a single tank, a water or salt-water layer in a column).
+An Opus read of the changed wording found the two 114 problems above and nothing in 126. **Left as is (noted):** 144 with the default
+friction 0.00 held, the "thermal energy made" measure is always 0; a teacher picks a friction first, or changes the friction.
+
+**Tests.** `test:plan-from-sim` (317) now also holds what the dialog offers: 126 with oil and with water; 114 with one medium on and
+off, for amplitude, frequency and wavelength, and the question for a pair. `handoffs.test`, `test:share`, the sim smokes and sims-fit as
+before (see the audit notes).
+
 ## AI-398 (selector line code): 092 Fluency Timing Sheet, Time a reading (wishlist 2026-12-13 WE11, parts A and B; `CACHE_VERSION` v934; no decision numbers)
 
 - **Part A.** A second tab, "Time a reading". The passage is one button per word (one tab stop; arrows, Home, End move; Space or Enter marks). Start runs a 30, 60, 90 or 120 s clock on `_shared/countdown.js` (no change to it; the length is the existing `seconds` in `ft_settings_v1`); a click marks an error, again clears it; at the bell, or on Stop early (seconds = what ran), the next click names the last word read; "Set the stop / Move the stop" does the same any time. `FtCore.fromMarks(words, errorIdx, lastIdx, seconds)` gives attempted, errors, WCPM, accuracy; errors after the stop are not counted. The numbers also fill the existing Score a reading boxes. Bell sound is off by default.
