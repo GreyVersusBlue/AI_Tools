@@ -157,7 +157,7 @@
 
   if (global.QuestionBank && global.QuestionBank.registerSet) {
     api.registered = global.QuestionBank.registerSet({
-      id: SET_ID, title: 'Civics', source: 'Social studies question pack (AI_Tools)',
+      id: SET_ID, title: 'Civics', source: 'the social studies question pack (AI_Tools)',
       note: 'Founding documents, the three branches, federalism, rights and amendments, landmark cases, elections, and citizenship and state and local government. Tagged by grade band.',
       questions: questions()
     });

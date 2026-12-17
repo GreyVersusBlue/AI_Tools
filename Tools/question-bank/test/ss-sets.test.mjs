@@ -37,7 +37,9 @@ const ROOT = path.join(here, '..', '..', '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 const BANDS = ['Grades 6-8', 'Grades 9-12'];
-const SOURCE = 'Social studies question pack (AI_Tools)';
+/* Lower case, with "the": the pages read it inside a sentence ("These come with
+   the social studies question pack (AI_Tools) and ..."; AI-402). */
+const SOURCE = 'the social studies question pack (AI_Tools)';
 
 /* The landed sets, in the order the pages load them. The next set's row is
    added here by the session that lands it (units and sizes from the spec,
@@ -46,6 +48,10 @@ const LANDED = [
   {
     file: 'Tools/question-bank/qb-ss-civics.js', global: 'SsBankCivics', id: 'ss-civics', title: 'Civics',
     units: { 'Founding documents': 8, 'Three branches and checks': 10, 'Federalism and powers': 8, 'Bill of Rights and amendments': 10, 'Landmark cases': 8, 'Elections and parties': 8, 'Citizenship and state and local': 8 },
+  },
+  {
+    file: 'Tools/question-bank/qb-ss-economics.js', global: 'SsBankEconomics', id: 'ss-econ', title: 'Economics',
+    units: { 'Scarcity and choice': 8, 'Markets and prices': 10, 'Money and banking': 8, 'Personal finance': 10, 'Government and the economy': 8, 'Trade': 8, 'Measuring the economy': 8 },
   },
 ];
 const PAGES = ['030-review-game-board.html', '018-qr-scavenger-hunt-builder.html', '019-escape-room-builder.html', '020-bracket-tournament-generator.html', '040-vocab-flashcard-generator.html'];

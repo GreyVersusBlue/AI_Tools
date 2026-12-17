@@ -19,7 +19,8 @@
 //      second copy is skipped, and the set is still whole;
 //   6. the new controls are clean under axe;
 //   7. (WH01) the Civics set (ss-civics) is listed with its units and grade
-//      tags, and a board is built and played from it with nothing copied.
+//      tags, and a board is built and played from it with nothing copied; the
+//      Economics set (ss-econ) is listed and filters by unit and band.
 // The module's own logic, and the two mappings field by field, are in
 // question-bank.test.mjs. Every custom question here is made up.
 //
@@ -216,7 +217,8 @@ eq(await page.$$eval('#bankSource option', os => os.map(o => [o.value, o.textCon
   ['096', 'Civilizations (096) (built in, 30 questions, read-only)'],
   ['094', 'Primary or secondary? (094) (built in, 30 questions, read-only)'],
   ['ss-civics', 'Civics (built in, 60 questions, read-only)'],
-], '"Questions from" offers the teacher\'s bank and the six sets (WH02 added 118, 096 and 094; WH01 Civics), with their sizes');
+  ['ss-econ', 'Economics (built in, 60 questions, read-only)'],
+], '"Questions from" offers the teacher\'s bank and the seven sets (WH02 added 118, 096 and 094; WH01 Civics and Economics), with their sizes');
 ok(await page.isHidden('#bankSourceNote') && await page.isHidden('#bankCopyRow'), 'on the teacher\'s own bank there is no set note and no Copy button');
 
 await choose('053');
@@ -260,9 +262,22 @@ eq(await page.$$eval('#bankFilterTag option', os => os.map(o => o.value)), ['', 
 await page.selectOption('#bankFilterTag', 'Grades 9-12'); await settle(page, 150);
 eq((await rows()).length, 12, 'Civics: filtered to Grades 9-12, twelve');
 await page.click('#bankClearFiltersBtn'); await settle(page, 150);
-ok(/Social studies question pack/.test(await page.textContent('#bankSourceNote')), 'Civics: the note names the question pack');
+ok(/^These come with the social studies question pack \(AI_Tools\) and cannot be changed/.test(await page.textContent('#bankSourceNote')), 'Civics: the note names the question pack, in a sentence that reads naturally');
 eq(await buttons(), ['Copy to my bank'], 'a Civics row has Copy to my bank and no Delete');
 eq(await keys(), keys0, 'looking through Civics wrote nothing to storage');
+
+/* WH01 set 2: Economics (Tools/question-bank/qb-ss-economics.js). */
+await choose('ss-econ');
+eq((await rows()).length, 60, 'Economics: its 60 questions are listed');
+eq(await page.$$eval('#bankFilterUnit option', os => os.map(o => o.value)), ['', 'Government and the economy', 'Markets and prices', 'Measuring the economy', 'Money and banking', 'Personal finance', 'Scarcity and choice', 'Trade'], 'Economics: the Unit filter offers its seven units');
+eq(await page.$$eval('#bankFilterTag option', os => os.map(o => o.value)), ['', 'Grades 6-8', 'Grades 9-12'], 'Economics: the Tag filter offers the two grade bands');
+await page.selectOption('#bankFilterUnit', 'Personal finance'); await settle(page, 150);
+eq((await rows()).length, 10, 'Economics: filtered to Personal finance, ten');
+await page.selectOption('#bankFilterTag', 'Grades 9-12'); await settle(page, 150);
+eq(await rows(), ['What is spreading money across many different investments to lower the risk of a big loss called? / Diversification'], 'Economics: Personal finance at Grades 9-12 is the one diversification question');
+await page.click('#bankClearFiltersBtn'); await settle(page, 150);
+ok(/^These come with the social studies question pack \(AI_Tools\) and cannot be changed/.test(await page.textContent('#bankSourceNote')) && /measuring the economy/.test(await page.textContent('#bankSourceNote')), 'Economics: the note names the pack and the units');
+eq(await keys(), keys0, 'looking through Economics wrote nothing to storage');
 await choose('062');
 
 /* ── 4. play a board straight from a set ────────────────────────────────── */
