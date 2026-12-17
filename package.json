@@ -121,6 +121,8 @@
     "test:list-sentence": "node Tools/list-sentence/test/list-sentence.test.mjs",
     "test:book-titles": "node Tools/book-titles/test/book-titles.test.mjs",
     "test:book-titles-smoke": "node Tools/book-titles/test/smoke-book-titles.mjs",
+    "test:class-text": "node Tools/class-text/test/class-text.test.mjs",
+    "test:class-text-smoke": "node Tools/class-text/test/smoke-class-text.mjs",
     "test:math-notation": "node Tools/math-notation/test/math-notation.test.mjs",
     "test:rng": "node Tools/rng/test/rng.test.mjs",
     "test:paste-table": "node Tools/paste-table/test/paste-table.test.mjs",

@@ -15027,7 +15027,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/105-characterization-organizer.html`, support in `Tools/characterization-organizer/`.*
 
-- Wishlist WE13 (not built): the "current class text" setting would prefill 105's character names (decision A11).
+- No open idea.
 
 
 ### 106 — Chemical Equation Balancer
