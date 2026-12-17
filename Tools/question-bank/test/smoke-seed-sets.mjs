@@ -20,8 +20,8 @@
 //   6. the new controls are clean under axe;
 //   7. (WH01) the Civics set (ss-civics) is listed with its units and grade
 //      tags, and a board is built and played from it with nothing copied; the
-//      Economics set (ss-econ) and the US History set (ss-us) are listed and
-//      filter by unit and band.
+//      Economics (ss-econ), US History (ss-us) and World History (ss-world)
+//      sets are listed and filter by unit and band.
 // The module's own logic, and the two mappings field by field, are in
 // question-bank.test.mjs. Every custom question here is made up.
 //
@@ -220,7 +220,8 @@ eq(await page.$$eval('#bankSource option', os => os.map(o => [o.value, o.textCon
   ['ss-civics', 'Civics (built in, 60 questions, read-only)'],
   ['ss-econ', 'Economics (built in, 60 questions, read-only)'],
   ['ss-us', 'US History (built in, 60 questions, read-only)'],
-], '"Questions from" offers the teacher\'s bank and the eight sets (WH02 added 118, 096 and 094; WH01 Civics, Economics and US History), with their sizes');
+  ['ss-world', 'World History (built in, 60 questions, read-only)'],
+], '"Questions from" offers the teacher\'s bank and the nine sets (WH02 added 118, 096 and 094; WH01 Civics, Economics, US History and World History), with their sizes');
 ok(await page.isHidden('#bankSourceNote') && await page.isHidden('#bankCopyRow'), 'on the teacher\'s own bank there is no set note and no Copy button');
 
 await choose('053');
@@ -293,6 +294,19 @@ eq(await rows(), ['Which religious revival of the 1730s and 1740s, spread by pre
 await page.click('#bankClearFiltersBtn'); await settle(page, 150);
 ok(/^These come with the social studies question pack \(AI_Tools\) and cannot be changed/.test(await page.textContent('#bankSourceNote')) && /the Cold War and civil rights/.test(await page.textContent('#bankSourceNote')), 'US History: the note names the pack and the units');
 eq(await keys(), keys0, 'looking through US History wrote nothing to storage');
+
+/* WH01 set 4: World History (Tools/question-bank/qb-ss-world-history.js). */
+await choose('ss-world');
+eq((await rows()).length, 60, 'World History: its 60 questions are listed');
+eq(await page.$$eval('#bankFilterUnit option', os => os.map(o => o.value)), ['', 'Americas (Maya, Aztec, Inca)', 'Ancient river valleys', 'Classical Asia (China, India)', 'Greece and Rome', 'Islamic world and Africa (Mali, Ghana, Songhai)', 'Medieval Europe and Byzantium', 'Renaissance, Reformation, Exploration', 'Revolutions to today'], 'World History: the Unit filter offers its eight units');
+eq(await page.$$eval('#bankFilterTag option', os => os.map(o => o.value)), ['', 'Grades 6-8', 'Grades 9-12'], 'World History: the Tag filter offers the two grade bands');
+await page.selectOption('#bankFilterUnit', 'Americas (Maya, Aztec, Inca)'); await settle(page, 150);
+eq((await rows()).length, 6, 'World History: filtered to the Americas, six');
+await page.selectOption('#bankFilterTag', 'Grades 9-12'); await settle(page, 150);
+eq(await rows(), ['What were the raised farm plots, built up from mud in shallow lake water, on which the Aztecs grew crops? / Chinampas'], 'World History: the Americas at Grades 9-12 is the one chinampas question');
+await page.click('#bankClearFiltersBtn'); await settle(page, 150);
+ok(/^These come with the social studies question pack \(AI_Tools\) and cannot be changed/.test(await page.textContent('#bankSourceNote')) && /revolutions to today/.test(await page.textContent('#bankSourceNote')), 'World History: the note names the pack and the units');
+eq(await keys(), keys0, 'looking through World History wrote nothing to storage');
 await choose('062');
 
 /* ── 4. play a board straight from a set ────────────────────────────────── */

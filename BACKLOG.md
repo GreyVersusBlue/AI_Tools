@@ -11301,14 +11301,11 @@ browser.
 
 #### Quick Wins
 
-- **Partly done — 2026-12-16 (AI-399, v937; AI-402, v942; AI-404, v944). Social studies seed sets (wishlist WH01).** Sets
-  1 to 3 of 4 shipped: "Civics" (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`), "Economics" (`qb-ss-economics.js`,
-  set `ss-econ`) and "US History" (`qb-ss-us-history.js`, set `ss-us`), 60 questions each in seven units, tagged
-  "Grades 6-8" / "Grades 9-12", listed on 030, 018, 019, 020 and 040. **Left, one session:** World History
-  (`qb-ss-world-history.js`, `ss-world`), with its units from the WH01 spec, a second-model check, a row in
-  `ss-sets.test.mjs`'s `LANDED`, its script tag after `qb-ss-us-history.js` on the five pages,
-  `source: 'the social studies question pack (AI_Tools)'`, and the option lists in `smoke-seed-sets.mjs`,
-  `smoke-academic.mjs` and `smoke-bank.mjs` grown by one.
+- **Done — 2026-12-17 (AI-399, v937; AI-402, v942; AI-404, v944; AI-406, v945). Social studies seed sets (wishlist
+  WH01).** All four sets shipped: "Civics" (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`), "Economics"
+  (`qb-ss-economics.js`, `ss-econ`), "US History" (`qb-ss-us-history.js`, `ss-us`) and "World History"
+  (`qb-ss-world-history.js`, `ss-world`), 60 questions each in the spec's units, tagged "Grades 6-8" / "Grades 9-12",
+  listed on 030, 018, 019, 020 and 040 and held by `test:ss-sets` and `test:seed-sets`. WH01 is complete.
 
 - **Done — 2026-10-07 (AI-31-030, v293). Projector styling.** A "Projector view" button in the board toolbar (and
   the **P** key) turns on a presentation of the play screen only: off by default, remembered across visits under
