@@ -9,6 +9,15 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-397 fix 2 (selector line code): two more incoherent "Plan an experiment" pairs (re-verifier findings, `CACHE_VERSION` v938, one above local main's v937; no decision numbers)
+
+**114:** with Same medium on, the wave speed is held and listed as held, so it is no longer also offered as a measure (amplitude now gives the
+period and the relative energy there; off, still speed, period, energy). **126:** in the density column a plain water layer stays plain
+(`columnDensity`), so the salt amount changes what is measured only with a salt-water layer there (or with water in a single tank): the
+dialog offers Salt, and the controlled list carries its line, only then. Only the filters changed (`when()`/`dvs`), no wording, so no new
+second-model read. **Left as is (noted):** 114 with Same medium off, Frequency against Period holds the wavelength, so the speed changes
+with it; the period answer (T = 1/f) is right either way and no clean extra line was found. `test:plan-from-sim` (320) pins all three.
+
 ## AI-399 (selector line code): question bank, social studies seed set 1 of 4, Civics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v937, one above local main's v936; no decision numbers)
 
 **What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040: "Civics (built in, 60 questions, read-only)", from "Social studies question pack (AI_Tools)". Units: Founding documents 8, Three branches and checks 10, Federalism and powers 8, Bill of Rights and amendments 10, Landmark cases 8, Elections and parties 8, Citizenship and state and local 8. Each question has one tag, "Grades 6-8" (48) or "Grades 9-12" (12), so 030's Tag filter narrows by band (decision A1). Nothing is stored; a board, hunt, escape room, bracket or flashcard list is made from it as from any seed set.

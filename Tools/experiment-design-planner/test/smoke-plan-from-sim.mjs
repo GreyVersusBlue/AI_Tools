@@ -275,7 +275,15 @@ try {
         const oil = await offered(null);
         await pg.selectOption('#liquid', 'water'); await settle(pg, 100);
         const water = await offered(null);
-        return [['with oil in the tank, salt is not offered as the change', oil.ivs, ['mass', 'volume']], ['with water, salt is offered', water.ivs, ['mass', 'volume', 'salt']]]; },
+        await pg.evaluate(() => window.panel.set('mode', 'column')); await settle(pg, 100);
+        const withSalt = await offered(null);
+        await pg.evaluate(() => window.panel.set('L_salt', false)); await settle(pg, 100);
+        const noSaltLayer = await offered(null);
+        const stNo = await pg.evaluate(() => window.simPlan.state('mass', 'result').controlled);
+        return [['with oil in the tank, salt is not offered as the change', oil.ivs, ['mass', 'volume']], ['with water, salt is offered', water.ivs, ['mass', 'volume', 'salt']],
+          ['a column with a salt-water layer: salt is offered', withSalt.ivs, ['mass', 'volume', 'salt']],
+          ['a column of oil, water and syrup (plain water stays plain): salt is not offered', noSaltLayer.ivs, ['mass', 'volume']],
+          ['and no salt line is in the controlled list', stNo.filter(c => /^Salt/.test(c)), []]]; },
       /* a liquid with no water in it has no salt to set: that line is left out */
       extra: async pg => { await pg.selectOption('#liquid', 'oil'); await settle(pg, 100); return { iv: 'mass', dv: 'result',
         controlled: ['Volume: 100 cm³', 'Object: a custom object', 'Liquid: oil', SIM_FIXED_126] }; } },
@@ -313,7 +321,7 @@ try {
         await pg.evaluate(() => window.panel.set('linked', false)); await settle(pg, 100);
         const off = [await offered('f'), null, await offered('A')];
         return [['same medium, frequency: the wavelength or the period', on[0].dvs, ['T', 'lambdaOut']], ['same medium, wavelength: the frequency or the period', on[1].dvs, ['T', 'fOut']],
-          ['same medium, amplitude: speed, period, relative energy', on[2].dvs, ['v', 'T', 'E']],
+          ['same medium, amplitude: period and relative energy (the held speed is not offered as a measure)', on[2].dvs, ['T', 'E']],
           ['not one medium, frequency: only the period (never the wave speed or the energy)', off[0].dvs, ['T']], ['same medium: the wavelength is offered as a change', onIvs, ['A', 'f', 'lambda']], ['not one medium: the wavelength is not offered as a change (a new wavelength at a held frequency is another medium)', (await offered(null)).ivs, ['A', 'f']],
           ['not one medium, amplitude: speed, period, relative energy', off[2].dvs, ['v', 'T', 'E']],
           ['the question follows the pair (frequency, period)', [(await offered('f')).q], ['How does the frequency of the wave affect the period of the wave?']]]; },
