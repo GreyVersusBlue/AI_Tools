@@ -1,10 +1,13 @@
-// smoke-class-text.mjs — "Use class text" on 072 Plot Diagram Builder and 105 Characterization Organizer
-// (wishlist WE13 part A, _shared/class-text.js).
+// smoke-class-text.mjs — "Use class text" on 072 Plot Diagram Builder, 105 Characterization Organizer, 084 Socratic
+// Seminar Prep, 111 CER Argument Paragraph Builder and 120 Graphic Organizer Maker (wishlist WE13 parts A and B,
+// _shared/class-text.js).
 //
 //   node Tools/class-text/test/smoke-class-text.mjs   (npm run test:class-text-smoke, port 10260)
 //   SHOTS=<dir> node ...                               also saves the screenshots the row asks for
 //
-// Held here, on both pages, with a seeded `gvb-class-text`:
+// Held here, on all five pages (the generic checks run on each; 072's and 105's own fills are checked first, then
+// 084's Text / source, 111's question opening and 120's title, and that old saved data of those three is not changed),
+// with a seeded `gvb-class-text`:
 //   - Use class text fills EMPTY fields (072 the title and author; 105 the book and a tab per character, new tabs only
 //     while there is room, a name already on a tab skipped) and the fill is saved like typing;
 //   - a field that holds text is never replaced without a confirm that names the field, what it holds and what it
@@ -29,6 +32,9 @@ const PORT = 10260;
 const BASE = `http://127.0.0.1:${PORT}`;
 const P072 = BASE + '/Tools/072-plot-diagram-builder.html';
 const P105 = BASE + '/Tools/105-characterization-organizer.html';
+const P084 = BASE + '/Tools/084-socratic-seminar-prep-organizer.html';
+const P111 = BASE + '/Tools/111-cer-argument-builder.html';
+const P120 = BASE + '/Tools/120-graphic-organizer-maker.html';
 const KEY = 'gvb-class-text';
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -70,7 +76,17 @@ async function withDialogs(page, answer, fn) {
 }
 const tabNames = page => page.$$eval('#tabList button', bs => bs.map(b => b.textContent));
 
-console.log('Class text — 072, 105');
+// One row per adopter: the field Use fills, its label in the confirm, what it fills and what a typed value becomes.
+const T = [
+  { tag: '072', url: P072, sel: '#storyTitle', author: '#storyAuthor', label: 'Story title', want: 'Esperanza Rising', typed: 'My own title' },
+  { tag: '105', url: P105, sel: '#titleInput', label: 'Book or story', want: 'Esperanza Rising', typed: 'My own title' },
+  { tag: '084', url: P084, sel: '#sourceInput', label: 'Text / source', want: 'Esperanza Rising by Pam Muñoz Ryan', typed: 'My own source' },
+  { tag: '111', url: P111, sel: '#f-question', label: 'Question', want: 'In Esperanza Rising, ', typed: 'Why did Esperanza leave?', becomes: 'In Esperanza Rising, why did Esperanza leave?' },
+  { tag: '120', url: P120, sel: '#titleInput', label: 'Title on the sheet', want: 'Esperanza Rising', typed: 'My own title' }
+];
+const tagOf = url => T.find(t => t.url === url).tag;
+
+console.log('Class text — 072, 105, 084, 111, 120');
 
 /* ── 1. fills empty fields, and saves them ─────────────────────────────────── */
 {
@@ -118,48 +134,51 @@ console.log('Class text — 072, 105');
 }
 
 /* ── 3. a field that holds text: confirm before replacing ──────────────────── */
-for (const [url, titleSel, authorSel] of [[P072, '#storyTitle', '#storyAuthor'], [P105, '#titleInput', null]]) {
-  const tag = url === P072 ? '072' : '105';
-  const label = url === P072 ? 'Story title' : 'Book or story';
+for (const t of T) {
+  const { tag, url, sel, label } = t;
   const page = await open(url);
-  await page.fill(titleSel, 'My own title');
-  if (authorSel) await page.fill(authorSel, '');
+  const after = t.becomes || t.want;
+  await page.fill(sel, t.typed);
+  if (t.author) await page.fill(t.author, '');
   const said = await withDialogs(page, false, async () => { await page.click('[data-ct="use"]'); await settle(page, 200); });
   eq(said.length, 1, `${tag}: one confirm`);
-  ok(said[0].includes(`${label}: "My own title" becomes "Esperanza Rising"`), `${tag}: the confirm names the field, what it holds and what it becomes: ` + JSON.stringify(said[0]));
-  eq(await page.inputValue(titleSel), 'My own title', `${tag}: Cancel keeps what was typed`);
-  if (authorSel) eq(await page.inputValue(authorSel), 'Pam Muñoz Ryan', `${tag}: and the empty author was filled anyway`);
+  ok(said[0].includes(`${label}: "${t.typed}" becomes "${after}"`), `${tag}: the confirm names the field, what it holds and what it becomes: ` + JSON.stringify(said[0]));
+  eq(await page.inputValue(sel), t.typed, `${tag}: Cancel keeps what was typed`);
+  if (t.author) eq(await page.inputValue(t.author), 'Pam Muñoz Ryan', `${tag}: and the empty author was filled anyway`);
   ok(new RegExp('Kept what you typed in ' + label).test(await status(page)), `${tag}: the status says what it kept: ` + await status(page));
   const said2 = await withDialogs(page, true, async () => { await page.click('[data-ct="use"]'); await settle(page, 200); });
   eq(said2.length, 1, `${tag}: asked again`);
-  eq(await page.inputValue(titleSel), 'Esperanza Rising', `${tag}: OK replaces it`);
+  eq(await page.inputValue(sel), after, `${tag}: OK replaces it`);
   await page.reload({ waitUntil: 'networkidle' }); await settle(page, 300);
-  eq(await page.inputValue(titleSel), 'Esperanza Rising', `${tag}: and it is saved`);
-  // typed text that already equals the class text is no conflict
+  eq(await page.inputValue(sel), after, `${tag}: and it is saved`);
+  // typed text that already equals (or, on 111, already names the book in) the class text is no conflict
   const said3 = await withDialogs(page, false, async () => { await page.click('[data-ct="use"]'); await settle(page, 100); });
   eq(said3.length, 0, `${tag}: the same text is no conflict, no confirm`);
+  ok(!page.__errs.length, `${tag}: no console error ` + page.__errs.join(' | '));
 }
 
 /* ── 4. ?usetext=1, once ────────────────────────────────────────────────────── */
-for (const [url, titleSel] of [[P072, '#storyTitle'], [P105, '#titleInput']]) {
-  const tag = url === P072 ? '072' : '105';
+for (const t of T) {
+  const { tag, url, sel } = t;
   const page = await open(url, { query: '?usetext=1' });
-  eq(await page.inputValue(titleSel), 'Esperanza Rising', `${tag}: ?usetext=1 fills on arrival`);
+  eq(await page.inputValue(sel), t.want, `${tag}: ?usetext=1 fills on arrival`);
   eq(new URL(page.url()).search, '', `${tag}: and the parameter is taken out of the address`);
-  await page.fill(titleSel, '');
+  await page.fill(sel, '');
+  await page.locator(sel).blur();   // 084 saves a field when it loses focus (change), the others as it is typed
   await page.reload({ waitUntil: 'networkidle' }); await settle(page, 300);
-  eq(await page.inputValue(titleSel), '', `${tag}: a reload does not fill again`);
+  eq(await page.inputValue(sel), '', `${tag}: a reload does not fill again`);
   // arrival never asks: a typed title stays, nothing is replaced
-  await page.fill(titleSel, 'Typed first');
+  await page.fill(sel, 'Typed first');
+  await page.locator(sel).blur();
   const said = await withDialogs(page, true, async () => { await page.goto(url + '?usetext=1&other=1', { waitUntil: 'networkidle' }); await settle(page, 300); });
   eq(said.length, 0, `${tag}: an arrival asks nothing`);
-  eq(await page.inputValue(titleSel), 'Typed first', `${tag}: and replaces nothing typed`);
+  eq(await page.inputValue(sel), 'Typed first', `${tag}: and replaces nothing typed`);
   eq(new URL(page.url()).search, '?other=1', `${tag}: other parameters stay`);
   // ?usetext=0 and no class text
   const p0 = await open(url, { query: '?usetext=0' });
-  eq(await p0.inputValue(titleSel), '', `${tag}: ?usetext=0 fills nothing`);
+  eq(await p0.inputValue(sel), '', `${tag}: ?usetext=0 fills nothing`);
   const pn = await open(url, { query: '?usetext=1', classText: null });
-  eq(await pn.inputValue(titleSel), '', `${tag}: with no class text an arrival fills nothing`);
+  eq(await pn.inputValue(sel), '', `${tag}: with no class text an arrival fills nothing`);
   ok(/No class text is set yet/.test(await status(pn)), `${tag}: and says so: ` + await status(pn));
   eq(await pn.textContent('[data-ct="edit"]'), 'Set class text…', `${tag}: the editor button says Set`);
   ok(!page.__errs.length && !pn.__errs.length, `${tag}: no console error`);
@@ -180,9 +199,22 @@ for (const [url, titleSel] of [[P072, '#storyTitle'], [P105, '#titleInput']]) {
   eq((await stored(page)).data, { title: 'Hatchet', author: 'Gary Paulsen', chapters: [], characters: [] }, '072: the record is stored as a Store envelope');
 }
 
+for (const t of T.slice(2)) {
+  const page = await open(t.url, { classText: null });
+  await page.click('[data-ct="use"]');
+  await settle(page, 200);
+  ok(await page.$eval('dialog.ct-dlg', d => d.open), `${t.tag}: with no class text Use opens the editor`);
+  await page.fill('.ct-dlg input >> nth=0', 'Hatchet');
+  await page.fill('.ct-dlg input >> nth=1', 'Gary Paulsen');
+  await page.click('.ct-dlg button[type="submit"]');
+  await settle(page, 300);
+  ok(!(await page.$eval('dialog.ct-dlg', d => d.open)), `${t.tag}: Save closes the editor`);
+  eq(await page.inputValue(t.sel), t.tag === '084' ? 'Hatchet by Gary Paulsen' : t.tag === '111' ? 'In Hatchet, ' : 'Hatchet', `${t.tag}: and the save then filled the page`);
+}
+
 /* ── 6. the editor dialog ───────────────────────────────────────────────────── */
-for (const url of [P072, P105]) {
-  const tag = url === P072 ? '072' : '105';
+for (const { url } of T) {
+  const tag = tagOf(url);
   const page = await open(url);
   await page.click('[data-ct="edit"]');
   await settle(page, 150);
@@ -236,9 +268,97 @@ for (const url of [P072, P105]) {
   ok(!page.__blocked.length, `${tag}: nothing offsite`);
 }
 
+/* ── 6b. what was already saved on 084, 111 and 120 does not change ─────────────
+   Realistic old saved data is seeded; the page is opened with a class text set (no click), Use is pressed and
+   cancelled, and then pressed and agreed; the stored record is compared with what was seeded each time. Only the one
+   field Use is documented to fill may differ, and only after the OK. */
+async function storedJson(page, key) { return page.evaluate(k => { const r = localStorage.getItem(k); return r === null ? null : JSON.parse(r); }, key); }
+const diffKeys = (a, b) => Object.keys({ ...a, ...b }).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+{
+  const doc084 = {
+    name: 'Unit 4 seminar', question: 'Was the New Deal ultimately a success?', sourceTitle: 'Ch. 14, "The New Deal," textbook', date: 'Friday, period 3',
+    roster: [{ id: 'pa1', name: 'Ada Okonkwo' }, { id: 'pa2', name: 'Ben Ito' }, { id: 'pa3', name: 'Cara Lund' }],
+    order: ['pa2', 'pa1', 'pa3'], fishbowl: true, groups: { pa1: 'inner', pa2: 'outer' }, tallies: { pa1: { c: 2, b: 1, e: 3 }, pa2: { c: 0, b: 0, e: 1 }, pa3: { c: 1, b: 1, e: 0 } }
+  };
+  const x084 = { 'socsem:list': JSON.stringify(['Unit 4 seminar', 'Unit 5 seminar']), 'socsem:current': 'Unit 4 seminar',
+    'socsem:data:Unit 4 seminar': JSON.stringify(doc084),
+    'socsem:data:Unit 5 seminar': JSON.stringify({ name: 'Unit 5 seminar', question: '', sourceTitle: '', date: '', roster: [], order: [], fishbowl: false, groups: {}, tallies: {} }) };
+  const page = await open(P084, { extra: x084 });
+  const before = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('socsem:'))));
+  const after0 = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('socsem:'))));
+  eq(after0, before, '084: opening the page with a class text set changes nothing saved');
+  eq(await page.inputValue('#sourceInput'), 'Ch. 14, "The New Deal," textbook', '084: the typed source is still on screen');
+  const said = await withDialogs(page, false, async () => { await page.click('[data-ct="use"]'); await settle(page, 200); });
+  eq(said.length, 1, '084: a typed source asks first');
+  eq(await storedJson(page, 'socsem:data:Unit 4 seminar'), doc084, '084: Cancel leaves the saved seminar exactly as seeded');
+  await withDialogs(page, true, async () => { await page.click('[data-ct="use"]'); await settle(page, 200); });
+  const now = await storedJson(page, 'socsem:data:Unit 4 seminar');
+  eq(diffKeys(doc084, now), ['sourceTitle'], '084: after OK only sourceTitle differs (question, date, roster, order, groups, tallies are the same)');
+  eq(now.sourceTitle, 'Esperanza Rising by Pam Muñoz Ryan', '084: and it holds the class text');
+  eq(await page.evaluate(() => localStorage.getItem('socsem:data:Unit 5 seminar')), x084['socsem:data:Unit 5 seminar'], '084: the other saved seminar is untouched');
+  eq(await page.evaluate(() => localStorage.getItem('socsem:list')), x084['socsem:list'], '084: the list of seminars is untouched');
+}
+{
+  const page0 = await open(P111);
+  const seed = await page0.evaluate(() => { const d = window.CerParagraph.sample(); d.name = 'Unit 3 paragraph'; return d; });
+  const x111 = { 'cer:list': JSON.stringify(['Unit 3 paragraph']), 'cer:current': 'Unit 3 paragraph', 'cer:data:Unit 3 paragraph': JSON.stringify(seed) };
+  const page = await open(P111, { extra: x111 });
+  const grab = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('cer:'))));
+  const before = await grab();
+  eq(await page.inputValue('#f-question'), seed.question, '111: the typed question is still on screen');
+  eq(await grab(), before, '111: opening the page with a class text set changes nothing saved');
+  const said = await withDialogs(page, false, async () => { await page.click('[data-ct="use"]'); await settle(page, 200); });
+  eq(said.length, 1, '111: a typed question asks first');
+  eq(await grab(), before, '111: Cancel leaves the saved paragraph exactly as seeded');
+  await withDialogs(page, true, async () => { await page.click('[data-ct="use"]'); await settle(page, 200); });
+  const now = JSON.parse((await grab())['cer:data:Unit 3 paragraph']);
+  eq(diffKeys(seed, now), ['question'], '111: after OK only the question differs (claim, evidence, reasoning, counterclaim, rebuttal, stems are the same)');
+  eq(now.question, 'In Esperanza Rising, should our school day start later? (a made-up example)', '111: and the question keeps its own words after the opening (a plain question word is lower-cased)');
+  eq((await grab())['cer:list'], before['cer:list'], '111: the list of paragraphs is untouched');
+  // a question that already names the book is left alone
+  const named = { ...seed, question: 'In Esperanza Rising, why does Mama keep the doll?' };
+  const p2 = await open(P111, { extra: { ...x111, 'cer:data:Unit 3 paragraph': JSON.stringify(named) } });
+  const said2 = await withDialogs(p2, true, async () => { await p2.click('[data-ct="use"]'); await settle(p2, 150); });
+  eq(said2.length, 0, '111: a question that already names the book asks nothing');
+  eq(await p2.inputValue('#f-question'), named.question, '111: and is left as typed');
+  ok(/Nothing to fill in/.test(await status(p2)), '111: and the status says there is nothing to fill: ' + await status(p2));
+  // a question that would run past the 400 letters the paragraph keeps is never cut
+  const long = { ...seed, question: 'Why ' + 'x'.repeat(390) };
+  const p3 = await open(P111, { extra: { ...x111, 'cer:data:Unit 3 paragraph': JSON.stringify(long) } });
+  const said3 = await withDialogs(p3, true, async () => { await p3.click('[data-ct="use"]'); await settle(p3, 150); });
+  eq(said3.length, 0, '111: a question too long to take the opening asks nothing');
+  eq(JSON.parse(await p3.evaluate(() => localStorage.getItem('cer:data:Unit 3 paragraph'))).question, long.question, '111: and is stored as it was');
+}
+{
+  const page0 = await open(P120);
+  const seed = await page0.evaluate(() => window.GoCore.clean(Object.assign({}, window.GoExamples.venn, { type: 'venn', title: 'Frogs and toads' })));
+  const seed2 = await page0.evaluate(() => window.GoCore.clean(Object.assign({}, window.GoExamples.venn, { type: 'venn', title: '' })));
+  const x120 = { go_list_v1: JSON.stringify(['Unit 2 sheet', 'Blank sheet']), go_current_v1: 'Unit 2 sheet', 'go_data_v1:Unit 2 sheet': JSON.stringify(seed), 'go_data_v1:Blank sheet': JSON.stringify(seed2) };
+  const page = await open(P120, { extra: x120 });
+  const grab = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('go_'))));
+  const before = await grab();
+  eq(await page.inputValue('#titleInput'), 'Frogs and toads', '120: the typed title is still on screen');
+  eq(await grab(), before, '120: opening the page with a class text set changes nothing saved');
+  const said = await withDialogs(page, false, async () => { await page.click('[data-ct="use"]'); await settle(page, 200); });
+  eq(said.length, 1, '120: a typed title asks first');
+  eq(await grab(), before, '120: Cancel leaves the saved organizer exactly as seeded');
+  await withDialogs(page, true, async () => { await page.click('[data-ct="use"]'); await settle(page, 200); });
+  const now = JSON.parse((await grab())['go_data_v1:Unit 2 sheet']);
+  eq(diffKeys(seed, now), ['title'], '120: after OK only the title differs (type, headings, items, paper, mode are the same)');
+  eq(now.title, 'Esperanza Rising', '120: and it holds the class text');
+  eq((await grab())['go_data_v1:Blank sheet'], before['go_data_v1:Blank sheet'], '120: the other saved organizer is untouched');
+  // a title longer than the field's 120 letters is cut at the field's limit, never past it
+  const longTitle = 'A'.repeat(150);
+  const p2 = await open(P120, { classText: { title: longTitle, author: '', chapters: [], characters: [] } });
+  await p2.click('[data-ct="use"]'); await settle(p2, 150);
+  eq((await p2.inputValue('#titleInput')).length, 120, '120: a 150-letter class title fills only the 120 the field takes');
+  const said2 = await withDialogs(p2, false, async () => { await p2.click('[data-ct="use"]'); await settle(p2, 100); });
+  eq(said2.length, 0, '120: and the cut title is no conflict the second time');
+}
+
 /* ── 7. axe, light and dark, dialog open and closed ─────────────────────────── */
-for (const url of [P072, P105]) for (const theme of ['light', 'dark']) {
-  const tag = (url === P072 ? '072' : '105') + ' ' + theme;
+for (const { url } of T) for (const theme of ['light', 'dark']) {
+  const tag = tagOf(url) + ' ' + theme;
   const page = await open(url, { theme });
   eq(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), theme === 'dark' ? 'dark' : (await page.evaluate(() => document.documentElement.getAttribute('data-theme'))), `${tag}: theme set`);
   let v = await a11yScan(page, { impact: 'serious' });
@@ -252,7 +372,7 @@ for (const url of [P072, P105]) for (const theme of ['light', 'dark']) {
 
 /* ── 8. size ────────────────────────────────────────────────────────────────── */
 async function layout(page, tag, vp) {
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(fieldSel => {
     const out = [];
     const rect = el => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
     const card = document.querySelector('#classTextBar').closest('.card');
@@ -268,14 +388,14 @@ async function layout(page, tag, vp) {
       const a = parts[i].b, b = parts[j].b;
       if (a.w > 0 && b.w > 0 && a.h > 0 && b.h > 0 && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5) out.push(parts[i].s + ' overlaps ' + parts[j].s);
     }
-    const field = document.querySelector('#storyTitle, #titleInput');
+    const field = document.querySelector(fieldSel);
     const f = rect(field);
     const bar = rect(document.querySelector('.ct-bar'));
     if (bar.b > f.t + 0.5) out.push('the bar runs into the title field');
     const doc = document.documentElement;
     if (doc.scrollWidth > doc.clientWidth) out.push(`page scrolls sideways ${doc.scrollWidth} > ${doc.clientWidth}`);
     return out;
-  });
+  }, T.find(t => t.tag === tag).sel);
   ok(!r.length, `${tag} at ${vp.width}x${vp.height}: bar ${r.join('; ') || 'fits, no overlap'}`);
   await page.click('[data-ct="edit"]');
   await settle(page, 200);
@@ -306,8 +426,8 @@ async function layout(page, tag, vp) {
   await page.keyboard.press('Escape');
 }
 for (const vp of [{ width: 1280, height: 720, shot: true }, { width: 1920, height: 1080, shot: true }, { width: 1024, height: 768 }, { width: 360, height: 640 }]) {
-  for (const url of [P072, P105]) {
-    const tag = url === P072 ? '072' : '105';
+  for (const { url } of T) {
+    const tag = tagOf(url);
     const page = await open(url, { size: vp });
     if (SHOTS && vp.shot) {
       const el = await page.$('#classTextBar');

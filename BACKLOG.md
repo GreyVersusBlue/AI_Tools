@@ -14873,7 +14873,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/084-socratic-seminar-prep-organizer.html`, support in `Tools/socratic-seminar-prep-organizer/`.*
 
-- Wishlist WE13 (not built): a "current class text" setting (`gvb-class-text`, kept at rollover per decision A11) would prefill 084's text field, shared with 027, 072, 105, 111, 120.
+- No open idea.
 
 
 ### 085 — Parent Communication Template Generator
@@ -15071,7 +15071,6 @@ list G28, v673): see HISTORY.*
 
 *`Tools/111-cer-argument-builder.html`.*
 
-- Wishlist WE13 (not built): the "current class text" setting would prefill 111's question.
 - Wishlist WE20 (111 path built, AI-348, v883): 082 sends up to three ticked citations' in-text forms to 111's evidence `source` fields (`_shared/handoffs.js`, entry `citation-generator` -> `cer-paragraph-builder`). Left: the second entry, to the Essay Planner, waits for WE03.
 
 
