@@ -57,6 +57,10 @@ const LANDED = [
     file: 'Tools/question-bank/qb-ss-us-history.js', global: 'SsBankUsHistory', id: 'ss-us', title: 'US History',
     units: { 'Colonial America': 8, 'Revolution and Founding': 10, 'Early Republic and Expansion': 8, 'Civil War and Reconstruction': 8, 'Industry, Immigration and Progressives': 8, 'World Wars and Depression': 8, 'Cold War and Civil Rights': 10 },
   },
+  {
+    file: 'Tools/question-bank/qb-ss-world-history.js', global: 'SsBankWorldHistory', id: 'ss-world', title: 'World History',
+    units: { 'Ancient river valleys': 8, 'Greece and Rome': 8, 'Classical Asia (China, India)': 8, 'Islamic world and Africa (Mali, Ghana, Songhai)': 8, 'Medieval Europe and Byzantium': 6, 'Americas (Maya, Aztec, Inca)': 6, 'Renaissance, Reformation, Exploration': 8, 'Revolutions to today': 8 },
+  },
 ];
 const PAGES = ['030-review-game-board.html', '018-qr-scavenger-hunt-builder.html', '019-escape-room-builder.html', '020-bracket-tournament-generator.html', '040-vocab-flashcard-generator.html'];
 
