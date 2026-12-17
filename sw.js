@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v946';
+const CACHE_VERSION = 'v947';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -240,6 +240,7 @@ const SHELL_URLS = [
   "_shared/webrtc-pair.js",
   "_shared/remote-channel.js",
   "_shared/remote.js",
+  "_shared/projector-remote.js",
   "_shared/vendor/jsqr/jsqr.js",
   "_shared/vendor/qrcode/qrcode.js",
   "_shared/vendor/jszip/jszip.min.js",
@@ -770,6 +771,7 @@ const PRECACHE_URLS = [
   "_shared/webrtc-pair.js",
   "_shared/remote-channel.js",
   "_shared/remote.js",
+  "_shared/projector-remote.js",
   "_shared/vendor/jspdf/jspdf.plugin.autotable.min.js",
   "_shared/vendor/jsqr/jsqr.js",
   "_shared/vendor/qrcode/qrcode.js",

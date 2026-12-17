@@ -13234,6 +13234,7 @@ this gets without a server" version of this tool.
 
 #### Major Features
 
+- **Done (AI-407, 2026-12-17, v947; wishlist 2026-12-13 WE16 part 1).** A "Phone remote" panel under the card on the Projector display tab: a closed `<details>` that starts nothing until it is opened, then pairs a phone (the generic `Tools/remote/remote.html`) through the new `_shared/projector-remote.js` (`ProjectorRemote.attach`, on `Remote.host`). Next, Back, Reveal and Shuffle press the tab's own buttons; the phone shows the sentence and its fix, the board draws the fix only on Reveal. Not drawn on stage; it does nothing on the other tabs. HISTORY has the detail. 130, 131, 132, 133, 135 and 136 are the rest of WE16 (one `attach()` each).
 - **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
 - **Done (AI-224, 2026-12-06, v763; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to

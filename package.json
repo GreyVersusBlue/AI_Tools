@@ -143,6 +143,8 @@
     "test:remote-channel": "node Tools/remote-channel/test/remote-channel.test.mjs",
     "test:remote": "node Tools/remote/test/remote.test.mjs",
     "test:remote-pair": "node Tools/remote/test/smoke-remote-pair.mjs",
+    "test:projector-remote": "node Tools/remote/test/projector-remote.test.mjs",
+    "test:editing-remote": "node Tools/daily-editing-warmup-generator/test/smoke-remote.mjs",
     "test:command-center-remote-pair": "node Tools/command-center/test/smoke-remote-pair.mjs",
     "test:timer-remote-drop": "node Tools/classroom-timer/test/smoke-remote-drop.mjs",
     "test:braille-trainer": "node Tools/braille-trainer/test/core.test.mjs && node Tools/braille-trainer/test/smoke-braille-trainer.mjs",
