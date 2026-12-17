@@ -11301,7 +11301,7 @@ browser.
 
 #### Quick Wins
 
-- **Done — 2026-12-17 (AI-399, v937; AI-402, v942; AI-404, v944; AI-406, v945). Social studies seed sets (wishlist
+- **Done — 2026-12-17 (AI-399, v937; AI-402, v942; AI-404, v944; AI-406, v947). Social studies seed sets (wishlist
   WH01).** All four sets shipped: "Civics" (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`), "Economics"
   (`qb-ss-economics.js`, `ss-econ`), "US History" (`qb-ss-us-history.js`, `ss-us`) and "World History"
   (`qb-ss-world-history.js`, `ss-world`), 60 questions each in the spec's units, tagged "Grades 6-8" / "Grades 9-12",

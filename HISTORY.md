@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-406 (selector line code): question bank, social studies seed set 4 of 4, World History (wishlist 2026-12-13 WH01; `CACHE_VERSION` v946, one above local main's v945; no decision numbers)
+## AI-406 (selector line code): question bank, social studies seed set 4 of 4, World History (wishlist 2026-12-13 WH01; `CACHE_VERSION` v947, one above local main's v946; no decision numbers)
 
 **What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040, after US History: "World History (built in, 60 questions, read-only)". Units: Ancient river valleys 8, Greece and Rome 8, Classical Asia (China, India) 8, Islamic world and Africa (Mali, Ghana, Songhai) 8, Medieval Europe and Byzantium 6, Americas (Maya, Aztec, Inca) 6, Renaissance, Reformation, Exploration 8, Revolutions to today 8; 48 tagged "Grades 6-8", 12 "Grades 9-12" (decision A1). WH01 is complete: four sets, 240 questions.
 
