@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-399 (selector line code): question bank, social studies seed set 1 of 4, Civics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v936, one above local main's v935; no decision numbers)
+## AI-399 (selector line code): question bank, social studies seed set 1 of 4, Civics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v937, one above local main's v936; no decision numbers)
 
 **What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040: "Civics (built in, 60 questions, read-only)", from "Social studies question pack (AI_Tools)". Units: Founding documents 8, Three branches and checks 10, Federalism and powers 8, Bill of Rights and amendments 10, Landmark cases 8, Elections and parties 8, Citizenship and state and local 8. Each question has one tag, "Grades 6-8" (48) or "Grades 9-12" (12), so 030's Tag filter narrows by band (decision A1). Nothing is stored; a board, hunt, escape room, bracket or flashcard list is made from it as from any seed set.
 
@@ -20,6 +20,25 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** New `ss-sets.test.mjs` (`test:ss-sets`, pure Node): a `LANDED` table that the next three sets add a row to (a `qb-ss-*.js` with no row fails), and for each set registration, 55-65 questions, dropped 0, units at the spec's sizes, one grade tag each, 75-85% "Grades 6-8", no choices, short answers, no normalized prompt or answer repeated within or across sets or against 062's bi200-bi259, the no-module case, the five pages' script order and sw.js. `smoke-seed-sets.mjs` lists six sets, filters Civics by unit and band and plays a board from it with nothing written to the bank. `smoke-academic.mjs` (020) and `smoke-bank.mjs` (040) option lists grew by the label; `_old-game.mjs`'s `asPinned()` takes any `ss-*` option out, so the frozen 030 hashes still hold.
 
 **Not verified.** No teacher has read the set on a projector. Economics, US History and World History are left (BACKLOG 030).
+
+## AI-397 fix (selector line code): "Plan an experiment" offers only coherent pairs (verifier findings on WS19 part 2, `CACHE_VERSION` v936, one above local main's v935; no decision numbers)
+
+**What changed.** `SimKit.mountPlan` takes two optional keys on a change, both backwards compatible (140 sets neither: everything is
+offered, as before): `when()` (offered only while true) and `dvs` (ids of the measures that make sense with it, or a function
+returning them); the dialog's two lists are rebuilt whenever it opens or the change is picked. **114:** the relative energy (worked out
+from the amplitude alone, "at the same frequency") is offered only with the amplitude; wave speed (real speed is set by the medium; the
+sim works it out as f x lambda) is offered only with the amplitude (where "no effect" is the right answer), never as the result of
+changing the frequency or the wavelength; the frequency gives the period (T = 1/f in any medium) and, with Same medium on, the
+wavelength; the wavelength is offered as the change only with Same medium on (at a held frequency a new wavelength means a different
+medium), giving the frequency or the period; the controlled line now reads "Frequency and wavelength start at A Hz and B m (in one
+medium, changing one changes the other)" so it fits an amplitude plan too; the earlier "relative energy is compared..." line is gone.
+**126:** the salt amount is offered only where the salt slider shows (water in a single tank, a water or salt-water layer in a column).
+An Opus read of the changed wording found the two 114 problems above and nothing in 126. **Left as is (noted):** 144 with the default
+friction 0.00 held, the "thermal energy made" measure is always 0; a teacher picks a friction first, or changes the friction.
+
+**Tests.** `test:plan-from-sim` (317) now also holds what the dialog offers: 126 with oil and with water; 114 with one medium on and
+off, for amplitude, frequency and wavelength, and the question for a pair. `handoffs.test`, `test:share`, the sim smokes and sims-fit as
+before (see the audit notes).
 
 ## AI-398 (selector line code): 092 Fluency Timing Sheet, Time a reading (wishlist 2026-12-13 WE11, parts A and B; `CACHE_VERSION` v934; no decision numbers)
 

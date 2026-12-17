@@ -271,6 +271,11 @@ try {
         { iv: 'volume', dv: 'app', q: 'How does the volume of the object affect the apparent mass of a sinking object in the liquid?', ivName: 'Volume (cm³)', dvName: 'Apparent mass of a sinking object in the liquid (g)',
           controlled: ['Mass: 120 g', 'Salt in the water: 3 percent', 'Object: a custom object', 'Liquid: water', SIM_FIXED_126] }
       ],
+      offers: async (pg, offered) => { /* the tank is oil here (extra ran first) */
+        const oil = await offered(null);
+        await pg.selectOption('#liquid', 'water'); await settle(pg, 100);
+        const water = await offered(null);
+        return [['with oil in the tank, salt is not offered as the change', oil.ivs, ['mass', 'volume']], ['with water, salt is offered', water.ivs, ['mass', 'volume', 'salt']]]; },
       /* a liquid with no water in it has no salt to set: that line is left out */
       extra: async pg => { await pg.selectOption('#liquid', 'oil'); await settle(pg, 100); return { iv: 'mass', dv: 'result',
         controlled: ['Volume: 100 cm³', 'Object: a custom object', 'Liquid: oil', SIM_FIXED_126] }; } },
@@ -291,20 +296,30 @@ try {
         controlled: ['Starting height: 5.0 m', 'Friction coefficient: 0.00', 'Place: Jupiter (g = 24.79 m/s²)', 'Track: a half-pipe', 'The skater is let go from rest', 'Height is measured from the lowest point of the track'] }; } },
     { slug: 'wave-explorer', file: '114-wave-explorer.html', title: 'Wave Explorer',
       setup: async () => {},
-      iv: ['Amplitude (units)', 'Frequency (Hz)', 'Wavelength (m)'],
-      dv: ['Wave speed (m/s)', 'Period (s)', 'Relative energy'],
+      iv: ['Amplitude (units)', 'Frequency (Hz)'],  /* the wavelength only in one medium */
+      dv: ['Wave speed (m/s)', 'Period (s)', 'Relative energy'],  /* offered with the first change, the amplitude */
       firstQ: 'How does the amplitude of the wave affect the speed of the wave?',
       picks: [
         { iv: 'A', dv: 'E', q: 'How does the amplitude of the wave affect the relative energy of the wave (at the same frequency)?', ivName: 'Amplitude (units)', dvName: 'Relative energy',
-          controlled: ['Frequency: 0.50 Hz', 'Wavelength: 2.0 m', 'Wave type: transverse', 'Relative energy is compared between waves of the same frequency'] },
-        { iv: 'f', dv: 'v', q: 'How does the frequency of the wave affect the speed of the wave?', ivName: 'Frequency (Hz)', dvName: 'Wave speed (m/s)',
-          controlled: ['Amplitude: 1.5 units', 'Wavelength: 2.0 m', 'Wave type: transverse', 'Relative energy is compared between waves of the same frequency'] },
-        { iv: 'lambda', dv: 'T', q: 'How does the wavelength of the wave affect the period of the wave?', ivName: 'Wavelength (m)', dvName: 'Period (s)',
-          controlled: ['Amplitude: 1.5 units', 'Frequency: 0.50 Hz', 'Wave type: transverse', 'Relative energy is compared between waves of the same frequency'] }
+          controlled: ['Frequency: 0.50 Hz', 'Wavelength: 2.0 m', 'Wave type: transverse'] },
+        { iv: 'A', dv: 'v', q: 'How does the amplitude of the wave affect the speed of the wave?', ivName: 'Amplitude (units)', dvName: 'Wave speed (m/s)',
+          controlled: ['Frequency: 0.50 Hz', 'Wavelength: 2.0 m', 'Wave type: transverse'] },
+        { iv: 'f', dv: 'T', q: 'How does the frequency of the wave affect the period of the wave?', ivName: 'Frequency (Hz)', dvName: 'Period (s)',
+          controlled: ['Amplitude: 1.5 units', 'Wavelength: 2.0 m', 'Wave type: transverse'] }
       ],
+      offers: async (pg, offered) => { /* one medium is on here (extra ran first) */
+        const on = [await offered('f'), await offered('lambda'), await offered('A')];
+        const onIvs = (await offered(null)).ivs;
+        await pg.evaluate(() => window.panel.set('linked', false)); await settle(pg, 100);
+        const off = [await offered('f'), null, await offered('A')];
+        return [['same medium, frequency: the wavelength or the period', on[0].dvs, ['T', 'lambdaOut']], ['same medium, wavelength: the frequency or the period', on[1].dvs, ['T', 'fOut']],
+          ['same medium, amplitude: speed, period, relative energy', on[2].dvs, ['v', 'T', 'E']],
+          ['not one medium, frequency: only the period (never the wave speed or the energy)', off[0].dvs, ['T']], ['same medium: the wavelength is offered as a change', onIvs, ['A', 'f', 'lambda']], ['not one medium: the wavelength is not offered as a change (a new wavelength at a held frequency is another medium)', (await offered(null)).ivs, ['A', 'f']],
+          ['not one medium, amplitude: speed, period, relative energy', off[2].dvs, ['v', 'T', 'E']],
+          ['the question follows the pair (frequency, period)', [(await offered('f')).q], ['How does the frequency of the wave affect the period of the wave?']]]; },
       /* one medium: the frequency and the wavelength move together, so neither is called held */
-      extra: async pg => { await pg.evaluate(() => window.panel.set('linked', true)); await settle(pg, 100); return { iv: 'f', dv: 'v',
-        controlled: ['Amplitude: 1.5 units', 'Wave type: transverse', 'Relative energy is compared between waves of the same frequency', 'Same medium: the wave speed stays at 1.00 m/s', 'Frequency and wavelength change together (now 0.50 Hz and 2.0 m)'] }; } }
+      extra: async pg => { await pg.evaluate(() => window.panel.set('linked', true)); await settle(pg, 100); return { iv: 'f', dv: 'lambdaOut',
+        controlled: ['Amplitude: 1.5 units', 'Wave type: transverse', 'Same medium: the wave speed stays at 1.00 m/s', 'Frequency and wavelength start at 0.50 Hz and 2.0 m (in one medium, changing one changes the other)'] }; } }
   ];
   for (const sm of SIMS) {
     const sp = await prepPage(browser, BASE, { width: 1280, height: 720 });
@@ -357,6 +372,16 @@ try {
     /* a setting that does not apply is left out, or changed to match */
     const ex = await sm.extra(sp);
     const st = await sp.evaluate(([a, b]) => window.simPlan.state(a, b), [ex.iv, ex.dv]);
+    /* what the dialog offers follows the setup: only coherent pairs (AI-397 fix) */
+    const offered = async (iv) => sp.evaluate(async (ivId) => {
+      window.simPlan.close(); document.getElementById('plan').click();
+      const ivSel = document.getElementById('simPlan1Iv'), dvSel = document.getElementById('simPlan1Dv');
+      const ivs = [...ivSel.options].map(o => o.value);
+      if (ivId) { ivSel.value = ivId; ivSel.dispatchEvent(new Event('change')); }
+      const r = { ivs, dvs: [...dvSel.options].map(o => o.value), q: document.querySelector('[data-sim-part="plan-question"]').textContent };
+      window.simPlan.close(); return r;
+    }, iv);
+    for (const [label, got, want] of sm.offers ? await sm.offers(sp, offered) : []) eq(got, want, L + label);
     eq(st.controlled, ex.controlled, L + 'a changed setup changes the controlled lines');
     eq(await sp.evaluate(() => Object.keys(localStorage).filter(k => !/a11y/.test(k))), [], L + 'the sim stores nothing');
     /* Escape and Cancel */

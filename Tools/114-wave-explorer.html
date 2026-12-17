@@ -606,26 +606,37 @@
   /* ── plan: "Plan an experiment" -> 059 with a question from this wave (WS19) ──
      What to change is one of the three sliders, what to measure is a readout; the sliders not chosen go to the plan
      as controlled lines with their values now. In one medium (the toggle on) the frequency and the wavelength move
-     together, so neither is listed as held: a line says so. Only names and settings travel, no readout. */
+     together, so neither is listed as held: a line says so, and the wavelength is offered as the change only then. Only names and settings travel, no readout. */
   window.simPlan = SimKit.mountPlan($('plan'), {
     tool: 'wave-explorer',
     title: 'Wave Explorer',
     announcer: announcer,
     ivs: [
-      { id: 'A', label: 'the amplitude of the wave', name: 'Amplitude', units: 'units', get: function () { return state.A.toFixed(1); } },
-      { id: 'f', label: 'the frequency of the wave', name: 'Frequency', units: 'Hz', get: function () { return state.linked ? '' : two(state.f); } },
-      { id: 'lambda', label: 'the wavelength of the wave', name: 'Wavelength', units: 'm', get: function () { return state.linked ? '' : state.lambda.toFixed(1); } }
+      /* Only coherent pairs are offered. Wave speed in a real medium is set by the medium, and this sim works it out as
+         f x lambda, so it is offered only with the amplitude (which does not change it), never as the result of changing
+         the frequency or the wavelength. The relative energy is worked out at one frequency from the amplitude alone,
+         so it is offered only with the amplitude. In one medium (the toggle on) the speed is held and the frequency and
+         the wavelength are each other's measure; with the toggle off, the frequency has only the period (the other way to say it) and the wavelength
+         is not offered (a new wavelength at a held frequency would be a different medium). */
+      { id: 'A', label: 'the amplitude of the wave', name: 'Amplitude', units: 'units', dvs: ['v', 'T', 'E'], get: function () { return state.A.toFixed(1); } },
+      { id: 'f', label: 'the frequency of the wave', name: 'Frequency', units: 'Hz', get: function () { return state.linked ? '' : two(state.f); },
+        dvs: function () { return state.linked ? ['lambdaOut', 'T'] : ['T']; } },
+      { id: 'lambda', label: 'the wavelength of the wave', name: 'Wavelength', units: 'm', get: function () { return state.linked ? '' : state.lambda.toFixed(1); },
+        /* with the frequency held, a new wavelength means a new speed, which is a different medium: offered only in one */
+        when: function () { return state.linked; }, dvs: ['fOut', 'T'] }
     ],
     dvs: [
       { id: 'v', label: 'the speed of the wave', name: 'Wave speed', units: 'm/s' },
       { id: 'T', label: 'the period of the wave', name: 'Period', units: 's' },
+      { id: 'lambdaOut', label: 'the wavelength of the wave', name: 'Wavelength', units: 'm' },
+      { id: 'fOut', label: 'the frequency of the wave', name: 'Frequency', units: 'Hz' },
       { id: 'E', label: 'the relative energy of the wave (at the same frequency)', name: 'Relative energy', units: '' }
     ],
     fixed: function () {
-      var lines = ['Wave type: ' + (isLong() ? 'longitudinal' : 'transverse'), 'Relative energy is compared between waves of the same frequency'];
+      var lines = ['Wave type: ' + (isLong() ? 'longitudinal' : 'transverse')];
       if (state.linked) {
         lines.push('Same medium: the wave speed stays at ' + two(state.v) + ' m/s');
-        lines.push('Frequency and wavelength change together (now ' + two(state.f) + ' Hz and ' + state.lambda.toFixed(1) + ' m)');
+        lines.push('Frequency and wavelength start at ' + two(state.f) + ' Hz and ' + state.lambda.toFixed(1) + ' m (in one medium, changing one changes the other)');
       }
       return lines;
     },
