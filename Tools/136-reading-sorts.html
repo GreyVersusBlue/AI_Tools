@@ -59,6 +59,10 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -232,6 +236,7 @@
         <span class="keys">Keys: C F</span>
       </div>
     </div>
+    <div id="phoneRemote"></div>
   </section>
 
   <section id="panel-print" class="card" hidden>
@@ -390,6 +395,7 @@
     els.gradeSelect.value = grade;
     els.countSelect.value = String(perRound);
     if (onStage) { if (stale()) deal(); else drawSort(); }
+    else phoneChanged();
     if (tab === 'print') drawPrintNote();
     if (tab === 'bank') { fillAnswers(); drawBank(); }
   }
@@ -514,6 +520,10 @@
     drawSort(); focusAfter(target);
   }
   function drawSort() {
+    drawBoard();
+    phoneChanged();
+  }
+  function drawBoard() {
     var R = round();
     var srt = B.sort(sortKey);
     var vis = windowOf(R);
@@ -571,6 +581,36 @@
     els.sortView.appendChild(cols);
     if (R.msg) els.sortView.appendChild(el('p', 'rs-msg', R.msg));
   }
+  /* The phone remote (WE16, _shared/projector-remote.js): a closed <details> under the stage; nothing is
+     started until the teacher opens it. This page steps by rounds of cards, not by single items, and it
+     has no Back, so the phone has Next (the next round, once this one is checked and more are left),
+     Reveal (Check: the board then marks each card Right or Wrong) and Shuffle (Deal new cards), each a
+     press of the page's own button, so a disabled or hidden button is a refusal. The phone's answer is
+     the column every card of this round belongs in; the board shows it only as Check's marks. */
+  var phone = null;
+  function phoneChanged() { if (phone) phone.push(); }
+  function phoneCurrent() {
+    var R = round(), srt = B.sort(sortKey), vis = B.sort(tab) ? windowOf(R) : [];
+    if (!vis.length) return { item: 'Nothing to step: open a sort that has cards for this grade.', answer: '', key: 'none', revealed: false };
+    var toGo = R.cards.length - R.done - vis.length;
+    var multi = R.cards.length > vis.length;
+    var placed = vis.filter(function (c) { return R.placed[c.id]; }).length;
+    var item = srt.name + (multi ? ', round ' + R.round + ' of ' + (R.round + (toGo > 0 ? Math.ceil(toGo / R.size) : 0)) : '') +
+      ': ' + vis.length + ' cards, ' + placed + ' placed' + (R.checked ? ', checked' : '') + '.';
+    var answer = '';
+    for (var words = 4; words >= 1; words--) {
+      answer = srt.columns.map(function (col) {
+        var mine = vis.filter(function (c) { return c.answer === col.key; }).map(function (c) {
+          var w = c.text.split(/\s+/);
+          return w.slice(0, words).join(' ') + (w.length > words ? '\u2026' : '');
+        });
+        return col.name + ': ' + (mine.length ? mine.join(', ') : 'none');
+      }).join(' | ');
+      if (answer.length <= 190) break;
+    }
+    return { item: item, answer: answer, key: sortKey + '|' + R.cards.length + '|' + R.done + '|' + (R.cards[0] ? R.cards[0].id : ''), revealed: !!R.checked };
+  }
+  function phonePress(btn) { if (btn.disabled || btn.hidden || btn.closest('[hidden]')) return false; btn.click(); return true; }
   function checkSort() {
     var R = round();
     if (!R.cards.length) return;
@@ -582,6 +622,15 @@
   els.nextBtn.addEventListener('click', nextRound);
   els.resetBtn.addEventListener('click', function () { var R = round(); R.placed = {}; R.selected = null; R.checked = null; R.msg = ''; R.done = 0; R.round = 1; R.score = {}; fitRound(); });
   els.dealBtn.addEventListener('click', deal);
+  phone = ProjectorRemote.attach({
+    title: 'Reading Sorts',
+    mount: document.getElementById('phoneRemote'),
+    next: function () { return phonePress(els.nextBtn); },
+    reveal: function () { return phonePress(els.checkBtn); },
+    shuffle: function () { return phonePress(els.dealBtn); },
+    enabled: function () { return !!B.sort(tab) && round().cards.length > 0; },
+    current: phoneCurrent
+  });
 
   /* ---------- print: cut-apart cards, a sort mat, a key ---------- */
   function printList() { return S.mix(pool(sortKey), keysOf(sortKey)); }

@@ -13236,7 +13236,7 @@ this gets without a server" version of this tool.
 
 #### Major Features
 
-- **Done (AI-407, 2026-12-17, v948; wishlist 2026-12-13 WE16 part 1).** A "Phone remote" panel under the card on the Projector display tab: a closed `<details>` that starts nothing until it is opened, then pairs a phone (the generic `Tools/remote/remote.html`) through the new `_shared/projector-remote.js` (`ProjectorRemote.attach`, on `Remote.host`). Next, Back, Reveal and Shuffle press the tab's own buttons; the phone shows the sentence and its fix, the board draws the fix only on Reveal. Not drawn on stage; it does nothing on the other tabs. HISTORY has the detail. 130 and 131 are built (AI-410, v951), 132 and 133 too (AI-411, v952); 135 and 136 are the rest of WE16 (one `attach()` each).
+- **Done (AI-407, 2026-12-17, v948; wishlist 2026-12-13 WE16 part 1).** A "Phone remote" panel under the card on the Projector display tab: a closed `<details>` that starts nothing until it is opened, then pairs a phone (the generic `Tools/remote/remote.html`) through the new `_shared/projector-remote.js` (`ProjectorRemote.attach`, on `Remote.host`). Next, Back, Reveal and Shuffle press the tab's own buttons; the phone shows the sentence and its fix, the board draws the fix only on Reveal. Not drawn on stage; it does nothing on the other tabs. HISTORY has the detail. 130 and 131 are built (AI-410, v951), 132 and 133 too (AI-411, v952), and 135 and 136 (AI-412, v953): WE16 is complete.
 - **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
 - **Done (AI-224, 2026-12-06, v763; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
@@ -15307,6 +15307,10 @@ the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's
   wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 135, AI-382, v918): twenty more clue rows (k40-k59, two per type
   per band, second-model checked), 60 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the default.
+- **Built — Phone remote** (AI-412, v953; wishlist 2026-12-13 WE16 part 4): a closed "Phone remote" panel under the stage
+  (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own buttons on Which clue helped?,
+  and the phone shows the sentence with its clue type, clue words and meaning; the board shows them only on Reveal. Refused on
+  the other tabs. HISTORY has the detail.
 
 ### 136 — Reading Sorts
 
@@ -15318,6 +15322,10 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — four more sorts** (AI-389, v925, wishlist 2026-12-13 WE07): conflict type, rhetorical appeal, characterization, and fact / opinion / reasoned judgment, 114 cards (r104 to r217) with grades 9–10 and 11–12 rows; tabs from `ORDER`; Grade menu through `GradeBands`: see HISTORY.
+- **Built — Phone remote** (AI-412, v953; wishlist 2026-12-13 WE16 part 4): a closed "Phone remote" panel under the stage
+  (`_shared/projector-remote.js`). The page steps by rounds and has no Back, so the phone has Next (the next round, once the
+  round is checked), Reveal (the page's own Check) and Shuffle (Deal new cards); the phone shows each card's column, the board
+  only Check's marks. Refused on Print and Bank. HISTORY has the detail.
 
 ### 138 — Transformations Board
 
