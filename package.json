@@ -360,6 +360,7 @@
     "test:structure-remote": "node Tools/text-structure-toolkit/test/smoke-remote.mjs",
     "test:sentence-combining-data": "node Tools/sentence-combining/test/sc-data.test.mjs",
     "test:sentence-combining": "node Tools/sentence-combining/test/smoke-combining.mjs",
+    "test:combining-remote": "node Tools/sentence-combining/test/smoke-remote.mjs",
     "test:mentor-bank": "node Tools/mentor-sentence/test/ms-bank.test.mjs",
     "test:mentor-pick": "node Tools/mentor-sentence/test/ms-pick.test.mjs",
     "test:mentor-sentence": "node Tools/mentor-sentence/test/smoke-mentor.mjs",

@@ -13236,7 +13236,7 @@ this gets without a server" version of this tool.
 
 #### Major Features
 
-- **Done (AI-407, 2026-12-17, v948; wishlist 2026-12-13 WE16 part 1).** A "Phone remote" panel under the card on the Projector display tab: a closed `<details>` that starts nothing until it is opened, then pairs a phone (the generic `Tools/remote/remote.html`) through the new `_shared/projector-remote.js` (`ProjectorRemote.attach`, on `Remote.host`). Next, Back, Reveal and Shuffle press the tab's own buttons; the phone shows the sentence and its fix, the board draws the fix only on Reveal. Not drawn on stage; it does nothing on the other tabs. HISTORY has the detail. 130, 131, 132, 133, 135 and 136 are the rest of WE16 (one `attach()` each).
+- **Done (AI-407, 2026-12-17, v948; wishlist 2026-12-13 WE16 part 1).** A "Phone remote" panel under the card on the Projector display tab: a closed `<details>` that starts nothing until it is opened, then pairs a phone (the generic `Tools/remote/remote.html`) through the new `_shared/projector-remote.js` (`ProjectorRemote.attach`, on `Remote.host`). Next, Back, Reveal and Shuffle press the tab's own buttons; the phone shows the sentence and its fix, the board draws the fix only on Reveal. Not drawn on stage; it does nothing on the other tabs. HISTORY has the detail. 130 and 131 are built (AI-410, v950); 132, 133, 135 and 136 are the rest of WE16 (one `attach()` each).
 - **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
 - **Done (AI-224, 2026-12-06, v763; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
@@ -15235,6 +15235,10 @@ checked by a second model, and the passage worksheet with its key): see HISTORY.
 - **Built — grades 9–10 and 11–12** (wishlist WE09 parts A + 130, AI-381, v915): `_shared/grade-bands.js` (`GradeBands`) and
   twenty more passages (p30-p49, two per structure per band, second-model checked), fifty in all; Grades 6–8 stays the
   default. WE09's 132 and 135 parts are built (AI-382, v918), and its 092 part (AI-386, v922): WE09 is done.
+- **Built — Phone remote on the passage view** (AI-410, v950; wishlist 2026-12-13 WE16 part 2): a closed "Phone remote"
+  panel under the stage (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own
+  buttons, and the phone shows the passage and its structure with the why; the stage shows the structure only on Reveal.
+  Refused on the poster and organizer views. HISTORY has the detail.
 
 ### 131 — Sentence Combining & Types
 
@@ -15246,6 +15250,10 @@ styled (solid underline and filled tag for an independent clause, dashed for a d
 printed key) and the add form's optional marking, checked by `ScData.checkMarked()`. E18 is whole.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — Phone remote on both stage tabs** (AI-410, v950; wishlist 2026-12-13 WE16 part 2): a closed "Phone remote"
+  panel under the stage on Combine these and Name the type (`_shared/projector-remote.js`); the phone's Next, Back,
+  Reveal and Shuffle press the page's own buttons, and the phone shows the set or sentence with its answer; the stage
+  shows the answer only on Reveal. The page's Hint stays on the board (the adapter has no hint command). HISTORY has the detail.
 
 ### 132 — Mentor Sentence of the Day
 
