@@ -1686,7 +1686,7 @@ const TOOLS = [
     // 11 by 11 dot grids (one page), or both. Nothing is stored, so `after` loads an example and picks the page's "Print" choice.
     n: '150', file: '150-geoboard-lab.html', piece: '.gl-pboard svg, .gl-grid', paper: LETTER,
     buttons: [{ preview: 'preview', print: 'print', what: '' }],
-    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(\); \} \}\)/, /previewIt\(\$\('preview'\)\)/],
     store: () => [],
     after: async (page, s) => { await page.selectOption('#exampleSel', s.example); await page.selectOption('#printWhat', s.what); },
     states: [

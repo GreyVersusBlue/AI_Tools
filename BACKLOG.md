@@ -11301,7 +11301,7 @@ browser.
 
 #### Quick Wins
 
-- **Partly done — 2026-12-16 (AI-399, v937; AI-402, v939). Social studies seed sets (wishlist WH01).** Sets 1 and 2 of 4
+- **Partly done — 2026-12-16 (AI-399, v937; AI-402, v942). Social studies seed sets (wishlist WH01).** Sets 1 and 2 of 4
   shipped: "Civics" (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`) and "Economics" (`qb-ss-economics.js`, set
   `ss-econ`), 60 questions each in seven units, tagged "Grades 6-8" / "Grades 9-12", listed on 030, 018, 019, 020 and 040.
   **Left, one set per session:** US History (`qb-ss-us-history.js`, `ss-us`), World History (`qb-ss-world-history.js`,
@@ -15510,12 +15510,9 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 *`Tools/150-geoboard-lab.html`, support in `Tools/geoboard-lab/`. Wishlist 2026-12-13 WM04, part 1 of three shipped 2026-12-16
 (AI-396, v933): `gl-core.js` (`GeoLab`: area2, boundary, pick, perimeter as "6 + 2√2", simple, canAdd, decompose, countCells) and
 the Geoboard tab (clicked pegs make bands, Count it, Decompose, Count pegs, nine examples, print of the board and blank grids):
-see HISTORY. Nothing is stored.*
+see HISTORY. Part 2 shipped 2026-12-17 (AI-400, v941): the Nets tab (`NETS`, `netAreas`, `netLayout`, `foldCheck`; six solids, exact areas,
+print at cut-out size) and the Count it / Decompose formulas on the stage: see HISTORY. Nothing is stored.*
 
-- **Part 2 — Nets tab (the disabled "Nets" tab).** `NETS` (face lists with a 2D placement per solid, parameterised by l, w, h or
-  r, h) and `netAreas(kind, dims)` in `gl-core.js`: prism, cube, triangular prism, square and triangular pyramid, cylinder
-  (rectangle and two circles, "48π ≈ 150.80", never π as exact); each face labelled with its area, faces adding to the surface
-  area; flat nets only, no folding (A7). Print the net with a face-area table and key.
 - **Part 3 — Volume tab (the disabled "Volume" tab).** `iso(x, y, z)` and a rectangular prism built of unit cubes in a 2D
   isometric drawing, layer by layer, l × w × h beside the count (3 × 4 × 2 = 24); print "count the cubes", 6 seeded prisms with a key.
   The tool's name already says "Area/Volume".

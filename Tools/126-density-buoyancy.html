@@ -647,6 +647,9 @@
      What to change is the mass, the volume or the salt (the three sliders); what to measure is what the tank
      reports once the object has stopped. The sliders not chosen go to the plan as controlled lines, with their values
      now (the mass and volume are the object's own, whatever it is); only names and settings travel, no readout. */
+  /* The salt slider is shown for water or a salt-water layer, but in a column plain water stays plain (the model's
+     columnDensity): there only a salt-water layer takes the salt, so that is when changing it changes what is measured. */
+  function saltChangesAnything() { return column() ? S.layers.indexOf('salt') >= 0 : S.liquid === 'water'; }
   window.simPlan = SimKit.mountPlan($('plan'), {
     tool: 'density-buoyancy',
     title: 'Density and Buoyancy',
@@ -657,8 +660,8 @@
       /* a salt amount only means something where there is water to put it in (the slider is hidden otherwise), so the
          dialog offers it only then (and the line is left out of the controlled list otherwise) */
       { id: 'salt', label: 'the amount of salt in the water', name: 'Salt in the water', units: 'percent',
-        when: function () { return !panel.control('salt').hidden; },
-        get: function () { return panel.control('salt').hidden ? '' : String(S.salt); } }
+        when: saltChangesAnything,
+        get: function () { return saltChangesAnything() ? String(S.salt) : ''; } }
     ],
     dvs: [
       { id: 'result', label: 'whether the object sinks, floats or hovers', name: 'Sink, float or hover', units: '' },
