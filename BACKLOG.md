@@ -14942,7 +14942,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/093-source-corroboration-matrix.html`, support in `Tools/source-corroboration-matrix/`.*
 
-- Wishlist WH23 (not built): three more corroboration examples, Lexington ("who fired first?"), the Gulf of Tonkin and the Alamo (decision A14: a model may draft public-domain excerpts).
+- **Built — worked-example menu** (wishlist WH23, 093 part, AI-401, v938): Lexington Green, the Gulf of Tonkin and the Alamo beside the Boston Massacre, each with a teacher key, picked from a menu; facts read by a second model. See HISTORY.
 
 
 ### 094 — Primary vs Secondary Source Sort
