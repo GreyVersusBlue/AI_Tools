@@ -364,6 +364,7 @@
     "test:mentor-bank": "node Tools/mentor-sentence/test/ms-bank.test.mjs",
     "test:mentor-pick": "node Tools/mentor-sentence/test/ms-pick.test.mjs",
     "test:mentor-sentence": "node Tools/mentor-sentence/test/smoke-mentor.mjs",
+    "test:mentor-remote": "node Tools/mentor-sentence/test/smoke-remote.mjs",
     "test:figurative-bank": "node Tools/figurative-language-lab/test/fll-bank.test.mjs",
     "test:figurative-lab": "node Tools/figurative-language-lab/test/smoke-lab.mjs",
     "test:figurative-sort": "node Tools/figurative-language-lab/test/fll-sort.test.mjs",

@@ -784,6 +784,7 @@
     "Tools/mentor-sentence/test/ms-bank.test.mjs",
     "Tools/mentor-sentence/test/ms-pick.test.mjs",
     "Tools/mentor-sentence/test/smoke-mentor.mjs",
+    "Tools/mentor-sentence/test/smoke-remote.mjs",
     "Tools/figurative-language-lab/test/fll-bank.test.mjs",
     "Tools/figurative-language-lab/test/smoke-lab.mjs",
     "Tools/figurative-language-lab/test/fll-sort.test.mjs",
