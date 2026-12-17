@@ -2577,11 +2577,11 @@
      "href": "Tools/093-source-corroboration-matrix.html",
      "tool": "source-corroboration-matrix",
      "added": "2026-12-03",
-     "tags": "social studies corroboration sources reliability point of view purpose sourcing historical thinking primary source matrix grid printable landscape boston massacre leveled academic honors gt share link",
+     "tags": "social studies corroboration sources reliability point of view purpose sourcing historical thinking primary source matrix grid printable landscape boston massacre lexington gulf of tonkin vietnam alamo texas leveled academic honors gt share link",
      "filterTags": "reading printable analysis social-studies",
      "per": "93",
      "name": "Source Corroboration Matrix",
-     "pitch": "Put up to six sources on one question into a landscape grid: who made each one and when, why, from what point of view, how reliable on four boxes, what it adds and which others it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.",
+     "pitch": "Put up to six sources on one question into a landscape grid: who made each one and when, why, from what point of view, how reliable on four boxes, what it adds and which others it agrees with. Print it blank or with the sources filled in, at three levels, with four worked examples (the Boston Massacre, Lexington Green, the Gulf of Tonkin and the Alamo) and their teacher keys.",
      "comment": "Five sources, one night in Boston.",
      "chips": [
       "reading",
@@ -2590,7 +2590,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: five sources, one night in boston.",
-     "readme": "A corroboration grid for up to six sources (rows A to F) with fixed columns: who made it and when, purpose, point of view, reliability on a 1 to 4 tick scale, what it adds that the others do not, and which sources it agrees or disagrees with. Prints landscape through the print kit, blank (six empty rows) or with the sources filled in and the judgment columns empty, with a preview; Academic adds a sentence starter under each heading, Honors GT adds two closing questions. A built-in Boston Massacre example (five sources, facts checked by a second model) comes with a teacher key of sample judgments. Named matrices, a share link, nothing about a student stored. Works offline."
+     "readme": "A corroboration grid for up to six sources (rows A to F) with fixed columns: who made it and when, purpose, point of view, reliability on a 1 to 4 tick scale, what it adds that the others do not, and which sources it agrees or disagrees with. Prints landscape through the print kit, blank (six empty rows) or with the sources filled in and the judgment columns empty, with a preview; Academic adds a sentence starter under each heading, Honors GT adds two closing questions. Four built-in worked examples, each with a teacher key of sample judgments and facts checked by a second model, are picked from a menu: the Boston Massacre, Lexington Green (who fired first?), the Gulf of Tonkin and the Alamo. Named matrices, a share link, nothing about a student stored. Works offline."
     },
     {
      "d": null,

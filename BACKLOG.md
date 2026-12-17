@@ -11301,6 +11301,13 @@ browser.
 
 #### Quick Wins
 
+- **Partly done — 2026-12-16 (AI-399, v937). Social studies seed sets (wishlist WH01).** Set 1 of 4 shipped: "Civics"
+  (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`, 60 questions in seven units, tagged "Grades 6-8" / "Grades 9-12"),
+  listed on 030, 018, 019, 020 and 040. **Left, one set per session:** Economics (`qb-ss-economics.js`, `ss-econ`), US History
+  (`qb-ss-us-history.js`, `ss-us`), World History (`qb-ss-world-history.js`, `ss-world`), each with its units from the WH01 spec,
+  a second-model check, a row in `ss-sets.test.mjs`'s `LANDED`, its script tag after the last set's on the five pages, and the
+  option lists in `smoke-seed-sets.mjs`, `smoke-academic.mjs` and `smoke-bank.mjs` grown by one.
+
 - **Done — 2026-10-07 (AI-31-030, v293). Projector styling.** A "Projector view" button in the board toolbar (and
   the **P** key) turns on a presentation of the play screen only: off by default, remembered across visits under
   `gvb-review-board:projector` in `localStorage` (written only while on; not in a board, an export or any link; the
@@ -14935,7 +14942,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/093-source-corroboration-matrix.html`, support in `Tools/source-corroboration-matrix/`.*
 
-- Wishlist WH23 (not built): three more corroboration examples, Lexington ("who fired first?"), the Gulf of Tonkin and the Alamo (decision A14: a model may draft public-domain excerpts).
+- **Built — worked-example menu** (wishlist WH23, 093 part, AI-401, v938): Lexington Green, the Gulf of Tonkin and the Alamo beside the Boston Massacre, each with a teacher key, picked from a menu; facts read by a second model. See HISTORY.
 
 
 ### 094 — Primary vs Secondary Source Sort
@@ -15502,7 +15509,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 *`Tools/150-geoboard-lab.html`, support in `Tools/geoboard-lab/`. Wishlist 2026-12-13 WM04, part 1 of three shipped 2026-12-16
 (AI-396, v933): `gl-core.js` (`GeoLab`: area2, boundary, pick, perimeter as "6 + 2√2", simple, canAdd, decompose, countCells) and
 the Geoboard tab (clicked pegs make bands, Count it, Decompose, Count pegs, nine examples, print of the board and blank grids):
-see HISTORY. Part 2 shipped 2026-12-17 (AI-400, v937): the Nets tab (`NETS`, `netAreas`, `netLayout`, `foldCheck`; six solids, exact areas,
+see HISTORY. Part 2 shipped 2026-12-17 (AI-400, v940): the Nets tab (`NETS`, `netAreas`, `netLayout`, `foldCheck`; six solids, exact areas,
 print at cut-out size) and the Count it / Decompose formulas on the stage: see HISTORY. Nothing is stored.*
 
 - **Part 3 — Volume tab (the disabled "Volume" tab).** `iso(x, y, z)` and a rectangular prism built of unit cubes in a 2D

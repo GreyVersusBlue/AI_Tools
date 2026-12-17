@@ -606,7 +606,8 @@
   /* ── plan: "Plan an experiment" -> 059 with a question from this wave (WS19) ──
      What to change is one of the three sliders, what to measure is a readout; the sliders not chosen go to the plan
      as controlled lines with their values now. In one medium (the toggle on) the frequency and the wavelength move
-     together, so neither is listed as held: a line says so, and the wavelength is offered as the change only then. Only names and settings travel, no readout. */
+     together, so neither is listed as held: a line says so, and the wavelength is offered as the change only then. In one
+     medium the speed is held and listed as held, so it is not also offered as a measure. Only names and settings travel, no readout. */
   window.simPlan = SimKit.mountPlan($('plan'), {
     tool: 'wave-explorer',
     title: 'Wave Explorer',
@@ -618,7 +619,7 @@
          so it is offered only with the amplitude. In one medium (the toggle on) the speed is held and the frequency and
          the wavelength are each other's measure; with the toggle off, the frequency has only the period (the other way to say it) and the wavelength
          is not offered (a new wavelength at a held frequency would be a different medium). */
-      { id: 'A', label: 'the amplitude of the wave', name: 'Amplitude', units: 'units', dvs: ['v', 'T', 'E'], get: function () { return state.A.toFixed(1); } },
+      { id: 'A', label: 'the amplitude of the wave', name: 'Amplitude', units: 'units', dvs: function () { return state.linked ? ['T', 'E'] : ['v', 'T', 'E']; }, get: function () { return state.A.toFixed(1); } },
       { id: 'f', label: 'the frequency of the wave', name: 'Frequency', units: 'Hz', get: function () { return state.linked ? '' : two(state.f); },
         dvs: function () { return state.linked ? ['lambdaOut', 'T'] : ['T']; } },
       { id: 'lambda', label: 'the wavelength of the wave', name: 'Wavelength', units: 'm', get: function () { return state.linked ? '' : state.lambda.toFixed(1); },

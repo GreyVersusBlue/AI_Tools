@@ -617,6 +617,7 @@
     "Tools/question-bank/test/question-bank.test.mjs",
     "Tools/question-bank/test/question-bank-media.test.mjs",
     "Tools/question-bank/test/question-bank-sets.test.mjs",
+    "Tools/question-bank/test/ss-sets.test.mjs",
     "Tools/grouping/test/grouping.test.mjs",
     "Tools/grouping/test/parity.test.mjs",
     "Tools/grouping/test/smoke-adopters.mjs",

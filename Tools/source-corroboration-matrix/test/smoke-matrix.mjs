@@ -10,6 +10,12 @@
 // sources is ONE landscape Letter page at every level; Ctrl+P with no button pressed prints the student
 // sheet; a ?matrix= link round-trips (sources, level, key) as a new matrix, never over one, and its text
 // stays text; a junk link is refused; axe finds nothing serious, light and dark. print() is stubbed.
+// WH23 (AI-401): the worked-example menu lists the four examples, Boston first and chosen; each loads
+// through the menu and Load as its own matrix with its sources lettered and its teacher key showing (one
+// key row per source, "has a point of view", never "biased"), and its filled-in student sheet is one PDF
+// page; the menu and Load sit side by side inside the card with the longest label not cut off at 1280x720
+// and 1024x768, and at 360 px both stay inside the card and the page does not scroll sideways. Run it
+// under other fonts with FONTCONFIG_FILE.
 //
 // Port 8806. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
@@ -187,6 +193,57 @@ try {
     ok((await text(p3, '#note')).length > 0 && await p3.$eval('#note', n => n.classList.contains('error')), 'a junk link is refused with a message');
     eq(await p3.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('scm:data:')).length), 0, 'and saves nothing');
     await p3.context().close();
+  }
+
+  // ---- WH23: each worked example through the menu and Load ----
+  {
+    const page = await open();
+    const opts = await page.$$eval('#exampleSelect option', o => o.map(x => [x.value, x.textContent]));
+    eq(opts.map(o => o[0]), ['boston', 'lexington', 'tonkin', 'alamo'], 'the menu lists the four examples, Boston first');
+    eq(await page.$eval('#exampleSelect', s => s.value), 'boston', 'Boston is chosen on arrival');
+    ok(await page.$eval('label[for="exampleSelect"]', l => l.textContent.trim().length > 0), 'the menu has a visible label');
+    const want = await page.evaluate(() => window.ScmExample.list().map(e => { const d = window.ScmExample.doc(e.key); return [e.key, d.name, d.title, d.rows.length]; }));
+    const seen = [];
+    for (const [k, name, title, n] of want) {
+      await page.selectOption('#exampleSelect', k);
+      await press(page, 'exampleBtn');
+      seen.push(name);
+      eq([await page.$eval('#projName', i => i.value), await page.$eval('#titleInput', i => i.value)], [name, title], `${k}: loads as its own matrix, with its question`);
+      eq(await page.$$eval('#srcList fieldset legend', l => l.length), n, `${k}: its ${n} sources`);
+      ok(!(await page.$eval('#keyCard', c => c.hidden)) && !(await page.$eval('#printKeyBtn', b => b.disabled)), `${k}: its teacher key shows and can be printed`);
+      eq(await page.$$eval('#keyWrap tbody tr', r => r.length), n, `${k}: one sample judgment per source`);
+      const kt = await text(page, '#keyWrap');
+      ok(/Has .*point of view/.test(kt) && !/\bbiased\b/i.test(kt), `${k}: the key says "has a point of view", never "biased"`);
+      await press(page, 'printSheetBtn');
+      eq(pdfPages(await pdfOf(page)), 1, `${k}: the filled-in student sheet is one landscape page`);
+      await page.emulateMedia({ media: 'screen' });
+      await press(page, 'printKeyBtn');
+      eq((await sheet(page)).ticks, n, `${k}: the printed key ticks one reliability box per source`);
+    }
+    eq(await page.$$eval('#projSwitch option', o => o.map(x => x.value)), seen, 'the four examples sit side by side; none replaced another');
+    eq(page.__errs, [], 'no page errors');
+    await page.context().close();
+  }
+
+  // ---- WH23: the menu's layout at projector sizes, and no sideways scroll on a phone ----
+  for (const [w, h] of [[1280, 720], [1024, 768], [360, 740]]) {
+    const page = await prepPage(browser, BASE, { width: w, height: h });
+    await page.goto(URL, { waitUntil: 'load' }); await settle(page, 200);
+    const g = await page.evaluate(() => {
+      const r = id => document.getElementById(id).getBoundingClientRect();
+      const s = document.getElementById('exampleSelect'), sel = r('exampleSelect'), btn = r('exampleBtn');
+      const card = s.closest('.card').getBoundingClientRect();
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = getComputedStyle(s).font;
+      const widest = Math.max(...[...s.options].map(o => c.measureText(o.textContent).width));
+      return { sel, btn, card, widest, room: s.clientWidth, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
+    });
+    const inCard = b => b.left >= g.card.left - 0.5 && b.right <= g.card.right + 0.5;
+    ok(inCard(g.sel) && inCard(g.btn), `${w}x${h}: the menu and Load are inside the card`);
+    if (w > 360) ok(Math.abs(g.sel.top - g.btn.top) < 6 && g.sel.right <= g.btn.left, `${w}x${h}: the menu and Load sit side by side`);
+    ok(g.room >= g.widest + 24 || w === 360, `${w}x${h}: the longest example name fits in the menu (${Math.round(g.widest)} px of text, ${g.room} px of box)`);
+    ok(g.sw <= g.cw, `${w}x${h}: no sideways scroll (${g.sw} > ${g.cw})`);
+    await page.context().close();
   }
 
   // ---- axe, light and dark, with the example loaded ----

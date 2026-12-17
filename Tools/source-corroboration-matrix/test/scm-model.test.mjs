@@ -7,6 +7,13 @@
 // malformed key; printRows() gives six empty rows for 'blank', the sources with every judgment empty for
 // 'sources', and the sample judgments only for 'key'; the example's five rows each carry a full key, and no
 // key line calls a source "biased" or uses an em dash.
+// WH23 (AI-401): list() names four examples (Boston, Lexington, Tonkin, Alamo) in menu order; doc() with no
+// key is still the Boston Massacre example byte for byte (its JSON's SHA-256 is pinned from before the
+// change), doc('boston') is the same, an unknown key is null; every example has 4 or 5 rows, each with
+// title, maker, date, type and note and a complete key { purpose, pov, reliability 1-4, why, adds, agrees }
+// that survives normalize(); the agrees cells name only letters that exist; no quotation in an intro, note or
+// key runs past eight words (titles may name a document); no "biased", no em dash, every point-of-view line says "Has ... point of view".
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -67,6 +74,38 @@ ok(!words.includes('—'), 'no em dash in the example');
 ok(/March 5, 1770/.test(d.intro) && /Five colonists died/.test(d.intro), 'the intro gives the date and the five deaths');
 ok(/Preston was acquitted, six soldiers were acquitted, and two soldiers were convicted of manslaughter/.test(d.rows[4].key.adds), 'the outcome of the trials, as checked');
 ok(ScmExample.doc() !== ScmExample.doc() && ScmExample.doc().rows[0] !== d.rows[0], 'doc() hands out a fresh copy each time');
+
+// ---- WH23: the menu and the three new examples ----
+eq(ScmExample.list().map(e => e.key), ['boston', 'lexington', 'tonkin', 'alamo'], 'list(): four examples, Boston first');
+ok(ScmExample.list().every(e => typeof e.label === 'string' && e.label.length > 5), 'each with a label for the menu');
+eq(crypto.createHash('sha256').update(JSON.stringify(ScmExample.doc())).digest('hex'),
+  '77e0344cb665f421d8c3e0e788949776973a7a329cb746d1d31714c0da105d0b', 'doc() with no key is the Boston Massacre example, unchanged byte for byte');
+eq(JSON.stringify(ScmExample.doc('boston')), JSON.stringify(ScmExample.doc()), "doc('boston') is the same document");
+eq([ScmExample.doc('nope'), ScmExample.doc(null)], [null, null], 'an unknown key gives null');
+const FIELDS = ['purpose', 'pov', 'reliability', 'why', 'adds', 'agrees'];
+const names = new Set();
+for (const { key: k } of ScmExample.list()) {
+  const x = ScmExample.doc(k);
+  names.add(x.name);
+  ok(x.rows.length >= 4 && x.rows.length <= 5, `${k}: 4 or 5 sources (${x.rows.length})`);
+  eq([x.level, x.prefill], ['academic', 'sources'], `${k}: Academic, sources pre-filled`);
+  ok(x.title && x.intro && / \(example\)$/.test(x.name), `${k}: a question, an intro and an "(example)" name`);
+  ok(x.rows.every(r => ['title', 'creator', 'date', 'type', 'note'].every(f => typeof r[f] === 'string' && r[f].trim())), `${k}: every source has title, maker, date, type and note`);
+  ok(x.rows.every(r => r.key && Object.keys(r.key).sort().join() === [...FIELDS].sort().join()
+    && FIELDS.every(f => f === 'reliability' ? [1, 2, 3, 4].includes(r.key[f]) : typeof r.key[f] === 'string' && r.key[f].trim())), `${k}: every key is complete`);
+  const nx = M.normalize(x);
+  ok(nx.rows.length === x.rows.length && nx.rows.every(r => r.key) && M.hasKey(nx), `${k}: normalize keeps every row and key`);
+  const letters = x.rows.map((_, i) => M.letter(i));
+  ok(x.rows.every((r, i) => (r.key.agrees.match(/\b[A-F]\b/g) || []).every(l => letters.includes(l) && l !== letters[i])), `${k}: agrees names only other sources that exist`);
+  const w = JSON.stringify(x);
+  ok(!/\bbias(ed)?\b/i.test(w), `${k}: never calls a source biased`);
+  ok(!w.includes('—'), `${k}: no em dash`);
+  ok(x.rows.every(r => /^Has .*point of view/.test(r.key.pov)), `${k}: every point-of-view line says the source has a point of view`);
+  const prose = JSON.stringify([x.intro, x.rows.map(r => [r.note, r.key])]);
+  const quotes = (prose.match(/\\"[^"\\]*\\"/g) || []).map(q => q.split(/\s+/).length);
+  ok(quotes.every(n => n <= 8), `${k}: no quotation in the notes or keys runs past eight words (${quotes.join(', ') || 'none'})`);
+}
+eq(names.size, 4, 'four different example names');
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
