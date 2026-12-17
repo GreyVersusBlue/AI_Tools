@@ -357,6 +357,7 @@
     "test:grade-bands": "node Tools/grade-bands/test/grade-bands.test.mjs",
     "test:text-structure-data": "node Tools/text-structure-toolkit/test/tst-data.test.mjs",
     "test:text-structure": "node Tools/text-structure-toolkit/test/smoke-structure.mjs",
+    "test:structure-remote": "node Tools/text-structure-toolkit/test/smoke-remote.mjs",
     "test:sentence-combining-data": "node Tools/sentence-combining/test/sc-data.test.mjs",
     "test:sentence-combining": "node Tools/sentence-combining/test/smoke-combining.mjs",
     "test:mentor-bank": "node Tools/mentor-sentence/test/ms-bank.test.mjs",

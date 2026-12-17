@@ -61,6 +61,12 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/grade-bands.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="text-structure-toolkit/tst-data.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -255,6 +261,7 @@
       <span class="keys" id="keysHint">Keys: &larr; &rarr; R F</span>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 
   <div class="card" style="margin-top:1rem">
     <h2>Print</h2>
@@ -524,6 +531,10 @@
 
   /* ---------- drawing the stage ---------- */
   function draw() {
+    drawStage();
+    phoneChanged();
+  }
+  function drawStage() {
     clear(els.view);
     viewBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === view)); });
     var isReveal = view === 'reveal';
@@ -575,6 +586,26 @@
   }
   window.addEventListener('resize', fitPassage);
 
+  /* The phone remote (WE16, _shared/projector-remote.js): a closed <details> under the stage; nothing is
+     started until the teacher opens it. It presses this page's own buttons, so a phone press does what a
+     click does. Only the passage view ("Which structure?") has items to step and an answer to reveal; on the
+     poster and organizer views the buttons refuse. The phone gets the passage and its structure with why;
+     the board shows the structure only after Reveal, as before. */
+  var phone = null;
+  function phoneChanged() { if (phone) phone.push(); }
+  function phoneCurrent() {
+    var list = filtered();
+    if (view !== 'reveal' || !list.length || !order.length) return { item: 'Nothing to step: open Which structure? with a passage that matches.', answer: '', key: 'none', revealed: false };
+    var p = list[order[idx]];
+    return {
+      item: 'Passage ' + (idx + 1) + ' of ' + list.length + ': ' + p.title + '. ' + p.text,
+      answer: D.structure(p.structure).name + '. ' + p.why,
+      key: p.id,
+      revealed: revealed
+    };
+  }
+  function phonePress(btn) { if (btn.disabled) return false; btn.click(); return true; }
+
   function step(d) {
     if (view === 'reveal') {
       if (order.length < 2) return;
@@ -610,6 +641,17 @@
       els.structSelect.value = view === 'reveal' ? struct : shown;
       draw();
     });
+  });
+
+  phone = ProjectorRemote.attach({
+    title: 'Text Structure',
+    mount: document.getElementById('phoneRemote'),
+    next: function () { return phonePress(els.nextBtn); },
+    back: function () { return phonePress(els.prevBtn); },
+    reveal: function () { return phonePress(els.revealBtn); },
+    shuffle: function () { return phonePress(els.shuffleBtn); },
+    enabled: function () { return view === 'reveal' && filtered().length > 0; },
+    current: phoneCurrent
   });
 
   Stage.mount(els.stage, {

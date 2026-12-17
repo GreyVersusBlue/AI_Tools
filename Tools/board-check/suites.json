@@ -777,6 +777,7 @@
     "Tools/grade-bands/test/grade-bands.test.mjs",
     "Tools/text-structure-toolkit/test/tst-data.test.mjs",
     "Tools/text-structure-toolkit/test/smoke-structure.mjs",
+    "Tools/text-structure-toolkit/test/smoke-remote.mjs",
     "Tools/sentence-combining/test/sc-data.test.mjs",
     "Tools/sentence-combining/test/smoke-combining.mjs",
     "Tools/mentor-sentence/test/ms-bank.test.mjs",
