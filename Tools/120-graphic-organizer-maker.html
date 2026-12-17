@@ -64,6 +64,9 @@
      Ctrl+P presses no button, so beforeprint builds the sheet. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/book-titles.js"></script>
+<script src="../_shared/class-text.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="graphic-organizer-maker/go-core.js"></script>
@@ -82,6 +85,7 @@
     padding: 24px 20px 100px; line-height: 1.45;
   }
   .wrap { max-width: 1400px; margin: 0 auto; }
+  .class-text-row { margin: .9rem 0 0; }
   .layout { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 1.4rem; align-items: start; }
   @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 
@@ -322,6 +326,7 @@
         <p class="status" id="status" aria-live="polite"></p>
         <label for="typeSelect">Kind of organizer</label>
         <select id="typeSelect"></select>
+        <div id="classTextBar" class="class-text-row"></div>
         <label for="titleInput">Title on the sheet</label>
         <input type="text" id="titleInput" maxlength="120" autocomplete="off" placeholder="e.g. Frogs and toads">
         <div class="btnrow">
@@ -1135,6 +1140,23 @@
   /* ---------- boot ---------- */
   boot();
   drawAll();
+
+  /* ---------- class text (WE13, _shared/class-text.js) ----------
+     "Use class text" puts the book's title on the sheet when the title is empty (cut to the field's 120 letters); a
+     title that holds text is replaced only after a confirm. The field saves on `input`, so the fill sends that event. */
+  var classText = window.ClassText && ClassText.mountEditor(document.getElementById('classTextBar'), {
+    plan: function (rec) {
+      var plan = { fills: [], overwrites: [] };
+      var next = rec.title.slice(0, els.titleInput.maxLength > 0 ? els.titleInput.maxLength : 120).trim();
+      if (!next) return plan;
+      var have = els.titleInput.value.trim();
+      var run = function () { els.titleInput.value = next; els.titleInput.dispatchEvent(new Event('input', { bubbles: true })); };
+      if (!have) plan.fills.push({ label: 'Title on the sheet', run: run });
+      else if (have !== next) plan.overwrites.push({ label: 'Title on the sheet', current: have, next: next, run: run });
+      return plan;
+    }
+  });
+  if (classText) classText.arrive();
   document.body.dataset.ready = 'yes';
 })();
 </script>

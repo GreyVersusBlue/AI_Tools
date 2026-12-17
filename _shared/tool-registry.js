@@ -428,6 +428,10 @@
       reads: [
         'np_rosters',
       ],
+      writes: [
+        'gvb-class-text', // WE13: the class text, written only by its editor in _shared/class-text.js (owned by 072)
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
+      ],
     },
     {
       slug: 'schedule-browser',
@@ -1474,6 +1478,10 @@
       prefixes: [
         { p: 'go_data_v1:' },
       ],
+      writes: [
+        'gvb-class-text', // WE13: the class text, written only by its editor in _shared/class-text.js (owned by 072)
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
+      ],
     },
     {
       slug: 'probability-lab',
@@ -2232,6 +2240,10 @@
       ],
       prefixes: [
         { p: 'cer:data:' },
+      ],
+      writes: [
+        'gvb-class-text', // WE13: the class text, written only by its editor in _shared/class-text.js (owned by 072)
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
       ],
     },
     {

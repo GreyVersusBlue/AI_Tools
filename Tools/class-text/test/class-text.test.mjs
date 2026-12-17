@@ -14,8 +14,8 @@
 //     nothing for a record with no title; with no BookTitles loaded set() still stores;
 //   - use(): fills run, an overwrite runs only on a yes, a no keeps everything typed, noOverwrite never asks, and the
 //     confirm text names each field with what it holds now and what it would become;
-//   - rollover: the registry gives the key the 'keep' rule, the clear plans nothing for it, and 072 owns it while 105
-//     declares it written;
+//   - rollover: the registry gives the key the 'keep' rule, the clear plans nothing for it, and 072 owns it while 105,
+//     084, 111 and 120 declare it written (and the shared book list it adds to);
 //   - the last section runs the same checks against broken copies of the module (each must be caught).
 // Exits 1 on any failure.
 
@@ -224,7 +224,12 @@ function run(ctSrc, report) {
     ok(!B.ruleFor(KEY) || B.ruleFor(KEY).kind === 'keep', 'the clear has no rule that changes it');
     const tools = R.tools;
     eq(tools.filter(t => (t.keys || []).some(e => e.k === KEY)).map(t => t.slug), ['plot-diagram-builder'], '072 owns the key');
-    eq(tools.filter(t => (t.writes || []).includes(KEY)).map(t => t.slug), ['characterization-organizer'], '105 declares it written');
+    eq(tools.filter(t => (t.writes || []).includes(KEY)).map(t => t.slug).sort(),
+      ['cer-paragraph-builder', 'characterization-organizer', 'graphic-organizer-maker', 'socratic-seminar-prep-organizer'],
+      '105 (part A) and 084, 111, 120 (part B) declare it written');
+    const bookWriters = tools.filter(t => (t.writes || []).includes('gvb-book-titles')).map(t => t.slug);
+    ok(['plot-diagram-builder', 'characterization-organizer', 'socratic-seminar-prep-organizer', 'cer-paragraph-builder', 'graphic-organizer-maker'].every(sl => bookWriters.includes(sl)),
+      'every adopter declares the shared book list it adds to: ' + JSON.stringify(bookWriters));
     rolloverB = B;
   });
 
