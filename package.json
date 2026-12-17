@@ -307,6 +307,8 @@
     "test:command-center-cycle-labels": "node Tools/command-center/test/smoke-cycle-labels.mjs",
     "test:command-center-home-strip": "node Tools/command-center/test/smoke-home-strip.mjs",
     "test:command-center-donow-plan": "node Tools/command-center/test/smoke-donow-plan.mjs",
+    "test:command-center-attention": "node Tools/command-center/test/smoke-attention.mjs",
+    "test:snapshot-readers": "node Tools/class-roster-hub/test/snapshot-readers.test.mjs",
     "test:packet-builder": "node Tools/packet-builder/test/smoke-packet-builder.mjs",
     "test:packet-providers": "node Tools/packet-builder/test/providers.test.mjs",
     "test:packet-paging": "node Tools/packet-builder/test/smoke-packet-paging.mjs",

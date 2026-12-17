@@ -9863,6 +9863,11 @@ before it does it — all with nothing ever leaving the machine.
 - ~~**Remote control from a phone** (P9). Start the timer, call the next
   student, sign someone back in — while walking the room, with the projector
   showing the result.~~ **Shipped** (shipped, original version not located; phone remote with timer start/pause, call next student, hall-pass sign-in, next period and start-of-day, on Remote.host with auto re-offer v827; see HISTORY.md)
+- **Done (AI-409, WG04 part a, v949) —** **"Needs attention" panel.** Counts only, each a link: absent today (006),
+  students with 2+ missing (124), passes that ran over today (001), and family follow-ups due (068, drawn only once a
+  contact-log entry has a follow-up date). A zero reads "None"; all zero reads "Nothing needs attention." Read through
+  `StudentSnapshot.attention()` (`_shared/student-snapshot.js`); never a name, nothing on the phone remote, no key
+  written, off the Home layout, hidden in projector mode.
 - **Done (AI-129, G13, v658) —** **Do Now / agenda strip.** The clock strip names the running Classroom
   Timer agenda segment and its time left ("Do Now · 04:10 left"), read-only from `ct_running_v1`, larger in
   projector mode, empty with no run.

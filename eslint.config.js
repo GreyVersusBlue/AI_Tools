@@ -53,6 +53,7 @@ const SITE_GLOBALS = {
   ProjectorRemote: 'readonly', // _shared/projector-remote.js (WE16): Next/Back/Reveal/Shuffle phone remote for projector tools
   StudentDetails: 'readonly',
   StudentFlags: 'readonly',
+  StudentSnapshot: 'readonly',
   TodayPlan: 'readonly',
   SampleData: 'readonly',
   UndoStack: 'readonly',

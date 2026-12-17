@@ -39,6 +39,7 @@
 <script src="lesson-plan-week-grid/lpw-core.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/student-flags.js"></script>
+<script src="../_shared/student-snapshot.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -195,6 +196,15 @@
   .hallpass-row { display: flex; align-items: baseline; justify-content: center; gap: .6rem; flex-wrap: wrap; }
   .hallpass-count { font-size: clamp(1.8rem, 6vw, 2.6rem); font-weight: 700; color: var(--accent); }
   .hallpass-sub { color: var(--muted); font-size: .9rem; }
+  /* Needs attention (WG04): counts only, each a link to the tool that holds the detail. Never a name. */
+  .attn-list { list-style: none; margin: 0; padding: 0; }
+  .attn-list li { border-top: 1px dashed var(--line); }
+  .attn-list li:first-child { border-top: none; }
+  a.attn-item { display: flex; align-items: baseline; gap: .6rem; padding: .5rem 0; color: var(--ink); text-decoration: none; font-size: .95rem; }
+  a.attn-item:hover .attn-text { text-decoration: underline; }
+  .attn-count { font-weight: 700; color: var(--accent); min-width: 2.6em; font-size: 1.1rem; }
+  .attn-count.none { color: var(--muted); font-weight: 600; font-size: .9rem; }
+  .attn-text { min-width: 0; overflow-wrap: anywhere; }
   .out-list { list-style: none; margin: .8rem 0 0; padding: 0; }
   .out-list li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .4rem 0; border-top: 1px dashed var(--line); font-size: .9rem; }
   .out-list li.over { color: var(--err); font-weight: 700; }
@@ -303,6 +313,7 @@
   body.projector .card-title a, body.projector .card-title button { display: none; }
   body.projector .hint, body.projector .roster-list, body.projector .roster-flag-note, body.projector .period-row:not(.current) { display: none; }
   body.projector .seating-pick { display: none; }
+  body.projector .card[data-panel="attention"] { display: none; }  /* WG04: counts about students stay off the projector */
   body.projector .seat-map { max-height: 76vh; }
   body.projector .seat-foot { font-size: 1rem; }
   body.projector .picked-name { font-size: clamp(2.4rem, 9vw, 4.5rem); }
@@ -415,7 +426,7 @@
      another tool's storage.
      ===================================================================== */
   var PANELS = {};
-  var DEFAULT_PANELS = ['motd', 'schedule', 'startday', 'timer', 'donow', 'today', 'roster', 'seating', 'hallpass'];
+  var DEFAULT_PANELS = ['motd', 'schedule', 'startday', 'timer', 'donow', 'today', 'roster', 'seating', 'hallpass', 'attention'];
 
   function panelSettings() {
     var stored = Array.isArray(settings.panels) ? settings.panels : [];
@@ -1422,7 +1433,7 @@
     el.innerHTML = html;
     el.querySelectorAll('[data-signin]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        if (signInFromDashboard(btn.dataset.section, btn.dataset.signin)) buildHallPassPanel(el);
+        if (signInFromDashboard(btn.dataset.section, btn.dataset.signin)) { buildHallPassPanel(el); if (mounted.attention) buildAttentionPanel(mounted.attention); }
       });
     });
   }
@@ -1432,6 +1443,66 @@
     link: { href: ToolRegistry.href('hall-pass-log'), label: 'Open Hall Pass Log' },
     build: buildHallPassPanel,
     refresh: buildHallPassPanel
+  };
+
+  /* =====================================================================
+     PANEL: Needs attention (WG04)
+
+     Four counts from StudentSnapshot.attention(), each a link to the tool that
+     holds the detail. COUNTS ONLY: no student name, no class name, nothing on
+     the phone remote, no key written, not in HOME_PANELS, hidden in projector
+     mode (the CSS above). The follow-ups row stays out while followUpsDue is
+     null, which is "no contact-log entry has a follow-up date".
+     ===================================================================== */
+  var ATTN_ROWS = [
+    { key: 'absentToday', slug: 'class-roster-hub', one: 'absent today', many: 'absent today' },
+    { key: 'missing2plus', slug: 'missing-work-tracker', one: 'with 2+ missing', many: 'with 2+ missing' },
+    { key: 'followUpsDue', slug: 'parent-contact-log', one: 'follow-up due', many: 'follow-ups due' },
+    { key: 'passesOver', slug: 'hall-pass-log', one: 'pass ran over today', many: 'passes ran over today' }
+  ];
+  function attentionRead(key) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function buildAttentionPanel(el) {
+    var snap;
+    try { snap = StudentSnapshot.attention({ read: attentionRead, today: todayKey(), now: Date.now(), StudentFlags: window.StudentFlags }); }
+    catch (e) { snap = null; }
+    el.textContent = '';
+    if (!snap) { var bad = document.createElement('p'); bad.className = 'empty-hint'; bad.textContent = 'This panel could not be drawn.'; el.appendChild(bad); return; }
+    var rows = ATTN_ROWS.filter(function (r) { return snap[r.key] !== null; });
+    var total = rows.reduce(function (n, r) { return n + snap[r.key]; }, 0);
+    if (!total) {
+      var none = document.createElement('p');
+      none.className = 'empty-hint';
+      none.id = 'attnNothing';
+      none.textContent = 'Nothing needs attention.';
+      el.appendChild(none);
+      return;
+    }
+    var ul = document.createElement('ul');
+    ul.className = 'attn-list';
+    rows.forEach(function (r) {
+      var n = snap[r.key];
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.className = 'attn-item';
+      a.setAttribute('data-attn', r.key);
+      a.href = ToolRegistry.href(r.slug);
+      var c = document.createElement('span');
+      c.className = 'attn-count' + (n ? '' : ' none');
+      c.textContent = n ? String(n) : 'None';
+      var t = document.createElement('span');
+      t.className = 'attn-text';
+      t.textContent = n === 1 ? r.one : r.many;
+      a.appendChild(c); a.appendChild(t);
+      li.appendChild(a); ul.appendChild(li);
+    });
+    el.appendChild(ul);
+  }
+  PANELS.attention = {
+    id: 'attention', title: 'Needs attention',
+    build: buildAttentionPanel,
+    refresh: buildAttentionPanel
   };
 
   /* =====================================================================
@@ -1951,6 +2022,7 @@
       if (mounted.today) PANELS.today.build(mounted.today);
       if (mounted.schedule) buildSchedulePanel(mounted.schedule);
     }
+    if (mounted.attention && (e.key === null || ['crh_flags_v1', 'mwt_v1', 'pcl_entries_v1', HALLPASS_STORAGE_KEY].indexOf(e.key) >= 0)) buildAttentionPanel(mounted.attention);
     if ((e.key === 'crh_flags_v1' || e.key === 'crh_students_v1' || e.key === null) && mounted.roster) renderRosterList(mounted.roster);
   });
   /* Roster.onChange covers the same-tab write the storage event never fires

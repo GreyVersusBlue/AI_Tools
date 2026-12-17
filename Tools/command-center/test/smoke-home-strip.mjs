@@ -156,7 +156,7 @@ console.log('Command Center — agenda in the strip, Open Class Screen, Home scr
 {
   await open({ [SETTINGS_KEY]: JSON.stringify(SETTINGS) });
   const before = await panelOrder();
-  eq(before, ['motd', 'schedule', 'startday', 'timer', 'donow', 'today', 'roster', 'seating', 'hallpass'], 'home: the default layout to start');
+  eq(before, ['motd', 'schedule', 'startday', 'timer', 'donow', 'today', 'roster', 'seating', 'hallpass', 'attention'], 'home: the default layout to start');
   await page.click('#panelConfigBtn');
   eq(await text('#homeLayoutBtn'), 'Home screen layout', 'home: the preset button');
   await page.click('#homeLayoutBtn');
@@ -166,7 +166,7 @@ console.log('Command Center — agenda in the strip, Open Class Screen, Home scr
   eq(await text('#homeLayoutBtn'), 'Restore my layout', 'home: the button now offers the way back');
   const stored = JSON.parse(await raw(SETTINGS_KEY)).panels;
   eq(stored.filter((p) => p.on).map((p) => p.id), HOME, 'home: saved');
-  eq(stored.filter((p) => !p.on).map((p) => p.id).sort(), ['hallpass', 'startday'], 'home: with the rest off');
+  eq(stored.filter((p) => !p.on).map((p) => p.id).sort(), ['attention', 'hallpass', 'startday'], 'home: with the rest off');
   eq(await page.$$eval('#panelConfigRows input:checked', (els) => els.length), 7, 'home: the Panels list agrees');
 
   await page.click('#homeLayoutBtn');

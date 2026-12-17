@@ -348,6 +348,11 @@
         /* WG03: today's plan for the Do Now panel, read only, through TodayPlan (107 first, then 119's week plan). */
         'daily-agenda',
         'lesson-week-grid',
+        /* WG04: the "Needs attention" panel reads these for counts only (never a name), through StudentSnapshot. */
+        'crh_flags_v1',
+        'mwt_v1',
+        'pcl_entries_v1',
+        'hall-pass-log-sections',
       ],
     },
     {
