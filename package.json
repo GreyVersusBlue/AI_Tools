@@ -367,6 +367,7 @@
     "test:mentor-remote": "node Tools/mentor-sentence/test/smoke-remote.mjs",
     "test:figurative-bank": "node Tools/figurative-language-lab/test/fll-bank.test.mjs",
     "test:figurative-lab": "node Tools/figurative-language-lab/test/smoke-lab.mjs",
+    "test:figurative-remote": "node Tools/figurative-language-lab/test/smoke-remote.mjs",
     "test:figurative-sort": "node Tools/figurative-language-lab/test/fll-sort.test.mjs",
     "test:reading-sorts-bank": "node Tools/reading-sorts/test/rs-bank.test.mjs",
     "test:reading-sorts": "node Tools/reading-sorts/test/smoke-sorts.mjs",

@@ -59,6 +59,10 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -266,6 +270,7 @@
         <span class="keys" id="keysNote">Keys: ← → R F</span>
       </div>
     </div>
+    <div id="phoneRemote"></div>
   </section>
 
   <section id="panel-sheet" class="card" hidden>
@@ -444,6 +449,10 @@
     return box;
   }
   function drawStage() {
+    drawBoard();
+    phoneChanged();
+  }
+  function drawBoard() {
     clear(els.view);
     var list = filtered();
     els.revealBtn.setAttribute('aria-pressed', String(revealed));
@@ -480,10 +489,31 @@
     els.deviceSelect.value = devFilter;
     els.gradeSelect.value = grade;
     if (tab === 'name') drawStage();
+    else phoneChanged();
     if (tab === 'sort') { if (sortStale()) dealCards(); else drawSort(); }
     if (tab === 'sheet') drawSheetList();
     if (tab === 'bank') drawBank();
   }
+
+  /* The phone remote (WE16, _shared/projector-remote.js): a closed <details> under the stage; nothing is
+     started until the teacher opens it. It presses this page's own buttons, so a phone press does what a
+     click does. Only the Name it tab has sentences to step and an answer to reveal; on Sort, the
+     Worksheet and the Bank the buttons refuse. The phone gets the sentence and its device with the
+     definition, how to spot it and the why; the board marks the device only after Reveal, as before. */
+  var phone = null;
+  function phoneChanged() { if (phone) phone.push(); }
+  function phoneCurrent() {
+    var list = tab === 'name' ? filtered() : [];
+    if (!list.length || !order.length) return { item: 'Nothing to step: open Name it with a sentence that matches.', answer: '', key: 'none', revealed: false };
+    var r = list[order[idx]], d = B.device(r.device);
+    return {
+      item: 'Sentence ' + (idx + 1) + ' of ' + list.length + ': ' + r.sentence,
+      answer: d.name + '. ' + d.definition + ' How to spot it: ' + d.spot + (r.why ? ' Why: ' + r.why : ''),
+      key: r.id,
+      revealed: revealed
+    };
+  }
+  function phonePress(btn) { if (btn.disabled || btn.hidden) return false; btn.click(); return true; }
 
   function step(dir) {
     if (order.length < 2) return;
@@ -499,6 +529,17 @@
   els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; saveSettings(); resetOrder(); cards = []; draw(); });
   tabBtns.forEach(function (b) {
     b.addEventListener('click', function () { tab = b.dataset.tab; saveSettings(); resetOrder(); draw(); });
+  });
+
+  phone = ProjectorRemote.attach({
+    title: 'Figurative Language',
+    mount: document.getElementById('phoneRemote'),
+    next: function () { return phonePress(els.nextBtn); },
+    back: function () { return phonePress(els.prevBtn); },
+    reveal: function () { return phonePress(els.revealBtn); },
+    shuffle: function () { return phonePress(els.shuffleBtn); },
+    enabled: function () { return tab === 'name' && filtered().length > 0; },
+    current: phoneCurrent
   });
 
   Stage.mount(els.stage, {

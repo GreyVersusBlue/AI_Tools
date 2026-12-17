@@ -111,7 +111,7 @@ await seeItem(join, b0, 'today');
 ok(true, 'the phone shows it, with its step');
 const ans0 = await stateOf(join, 'answer');
 ok(b0.label.length > 0 && b0.label.every(l => ans0.includes(l)) || ans0.includes(b0.label[0]), `the phone's answer gives the labels (${ans0.slice(0, 60)})`);
-ok(ans0.includes('Why: ') , 'and the why');
+ok(ans0.includes('Why: ') || ans0.endsWith('\u2026'), 'and the why (a long answer is cut at the phone\'s 190 characters, the labels first)');
 eq([b0.as, b0.parts], [0, 0], 'the board draws no label and no part on Notice');
 ok(!b0.stageText.includes(b0.why.slice(0, 30)), 'the stage\'s visible text does not contain the why');
 eq(await stateOf(join, 'shown'), 'Answer hidden', 'the phone says the board is not showing the labels');
