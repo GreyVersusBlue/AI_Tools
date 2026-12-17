@@ -506,6 +506,16 @@
     });
     return parent;
   }
+  /* brk(), then a unit word: the unit stays on the line of the last term when both are short; when the last term is long
+     (= 2638.94) a line may break between the number and its unit, rather than push a long nowrap piece past the panel */
+  function brkUnit(parent, str, unit) {
+    var toks = str.split(/ (?=[=≈+−] )/), last = toks.pop();
+    brk(parent, toks.join(' '));
+    if (toks.length) parent.appendChild(document.createTextNode(' '));
+    if ((last + ' ' + unit).length <= 18) parent.appendChild(h('span', 'nw', last + ' ' + unit));
+    else { parent.appendChild(h('span', 'nw', last)); parent.appendChild(document.createTextNode(' ')); parent.appendChild(h('span', 'nw', unit)); }
+    return parent;
+  }
   function say(msg, isErr) {
     els.status.textContent = msg; els.status.classList.toggle('err', !!isErr);
     els.live.textContent = ''; setTimeout(function () { els.live.textContent = msg; }, 20);
@@ -1134,7 +1144,7 @@
       var p = h('p', 'gline formula'); brk(p, line); d.appendChild(p); box.appendChild(d);
     });
     box.appendChild(h('p', 'words', 'Add the faces'));
-    var s = h('p', 'formula total'); brk(s, a.sumText + ' square units'); box.appendChild(s);
+    var s = h('p', 'formula total'); brkUnit(s, a.sumText, 'square units'); box.appendChild(s);
     box.appendChild(h('p', 'words', 'Formula'));
     var f1 = h('p', 'formula'); brk(f1, a.formula); box.appendChild(f1);
     var f2 = h('p', 'formula total'); brk(f2, a.substituted + ' = ' + a.result); box.appendChild(f2);
@@ -1348,7 +1358,7 @@
     var v = vel.volSeed.value.trim(), n = v === '' ? NaN : Number(v), sh = G.sheet(n);
     vel.volSeed.setAttribute('aria-invalid', sh.ok ? 'false' : 'true');
     vel.volSeedNote.classList.toggle('err', !sh.ok);
-    if (sh.ok) { vstate.seed = n; vel.volSeedNote.textContent = 'Sheet ' + n + ': ' + sh.prisms.length + ' boxes, ' + sh.prisms.map(function (q) { return q.count; }).join(', ') + ' cubes (the key).'; }
+    if (sh.ok) { vstate.seed = n; vel.volSeedNote.textContent = 'Sheet ' + n + ': ' + sh.prisms.length + ' boxes. The answers are on the key page when you print, not on the screen.'; }
     else vel.volSeedNote.textContent = sh.reason;
     vel.volPreview.disabled = vel.volPrint.disabled = !sh.ok;
     return sh.ok;
@@ -1549,7 +1559,12 @@
     pg.appendChild(h('h1', '', 'Count the cubes: answer key'));
     pg.appendChild(h('p', '', 'Sheet number ' + sh.seed + '. The number of cubes in a box is length × width × height, whether or not every cube can be seen.'));
     var t = h('table', 'gl-vkey'), head = h('tr');
-    ['Box', 'Length × width × height', 'One layer (l × w)', 'Layers (h)', 'Cubes in all', 'Cubes you can see', 'Hidden cubes'].forEach(function (w, i) { var th = h('th', i > 1 ? 'gl-num' : '', w); th.scope = 'col'; head.appendChild(th); });
+    /* each header is cut into nowrap pieces so a formula such as (l × w) is never split over two lines */
+    [['Box'], ['Length ×', 'width ×', 'height'], ['One layer', '(l × w)'], ['Layers', '(h)'], ['Cubes in all'], ['Cubes you can see'], ['Hidden cubes']].forEach(function (ws, i) {
+      var th = h('th', i > 1 ? 'gl-num' : ''); th.scope = 'col';
+      ws.forEach(function (w, n) { if (n) th.appendChild(document.createTextNode(' ')); th.appendChild(h('span', 'nw', w)); });
+      head.appendChild(th);
+    });
     var thead = h('thead'); thead.appendChild(head); t.appendChild(thead);
     var tb = h('tbody');
     sh.prisms.forEach(function (q, n) {

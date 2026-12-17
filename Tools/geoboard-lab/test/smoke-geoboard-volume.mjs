@@ -283,13 +283,10 @@ for (const dark of [false, true]) {
   const page = await open();
   const n = Number(await page.inputValue('#volSeed'));
   ok(Number.isInteger(n) && n >= 0 && n <= 999999, `the page opens on a sheet number in range (${n})`);
-  ok((await page.textContent('#volSeedNote')).startsWith(`Sheet ${n}: 6 boxes`), 'and the note under it lists the six counts: ' + await page.textContent('#volSeedNote'));
+  eq(await page.textContent('#volSeedNote'), `Sheet ${n}: 6 boxes. The answers are on the key page when you print, not on the screen.`, 'the note under it names the sheet and shows no answers');
   await page.fill('#volSeed', '4242'); await settle(page, 40);
-  const note1 = await page.textContent('#volSeedNote');
-  await page.fill('#volSeed', '4243'); await settle(page, 40);
-  ok(note1 !== await page.textContent('#volSeedNote'), 'another number, another sheet');
-  await page.fill('#volSeed', '4242'); await settle(page, 40);
-  eq(await page.textContent('#volSeedNote'), note1, 'and the first number again, the first sheet');
+  ok(!/\d+ cubes/.test(await page.textContent('#volSeedNote')) && !/key\)/.test(await page.textContent('#volSeedNote')), 'no count of cubes is on the screen for a sheet number');
+  ok(!/\b(16|18|24|27|32|36|40|48|50)\b.*cubes \(the key/.test(await page.evaluate(() => document.getElementById('panelVol').innerText)), 'nor anywhere in the panel');
   await page.click('#volNew'); await settle(page, 40);
   const n2 = Number(await page.inputValue('#volSeed'));
   ok(Number.isInteger(n2) && n2 >= 0 && n2 <= 999999 && (await page.textContent('#volSeedNote')).startsWith('Sheet ' + n2), 'New sheet picks another number and shows it');
@@ -359,6 +356,7 @@ for (const [what, want] of [['both', 2], ['sheet', 1], ['key', 1]]) {
       const pr = pg.getBoundingClientRect();
       for (const n of pg.querySelectorAll('p, td, th, h1, svg, .gl-vcell')) { const r = n.getBoundingClientRect(); if (r.width && (r.right > pr.right + 1 || r.left < pr.left - 1)) bad.push(n.tagName + ' ' + n.textContent.slice(0, 20)); }
       if (pg.scrollWidth > pg.clientWidth + 1) bad.push('the page scrolls sideways');
+      for (const n of pg.querySelectorAll('th .nw')) { if (n.getClientRects().length > 1) bad.push('a header piece is split over lines: ' + n.textContent); if (n.getBoundingClientRect().right > n.closest('th').getBoundingClientRect().right + 1) bad.push('a header piece leaves its cell: ' + n.textContent); }
     }
     for (const svg of a.querySelectorAll('.gl-vcell svg')) {
       const vb = svg.viewBox.baseVal, sc = svg.getBoundingClientRect().width / vb.width;
