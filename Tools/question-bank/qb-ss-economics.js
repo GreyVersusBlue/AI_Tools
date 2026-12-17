@@ -79,15 +79,15 @@
     ['ec12', U2, G68, 'What are goods that are usually bought and used together, such as cereal and milk, called?', 'Complements'],
     ['ec13', U2, G68, 'In what kind of economic system do buyers and sellers, with little or no government control, decide what is made and what it costs?', 'A market economy'],
     ['ec14', U2, G68, 'What is a business owned and run by one person called?', 'A sole proprietorship'],
-    ['ec15', U2, G68, 'What is a lowest price the government sets by law, such as a minimum price for a farm product, called?', 'A price floor'],
-    ['ec16', U2, G68, 'What is a highest price the government sets by law, such as a limit on rent, called?', 'A price ceiling'],
-    ['ec17', U2, G912, 'What is a market with only a few large sellers, such as the companies that provide cell phone service, called?', 'An oligopoly'],
+    ['ec15', U2, G68, 'What is a minimum price set by law, below which a good or service may not be sold, such as the price of some farm products, called?', 'A price floor'],
+    ['ec16', U2, G68, 'What is a maximum price set by law, above which a good or service may not be sold, such as a limit on rent, called?', 'A price ceiling'],
+    ['ec17', U2, G912, 'What is a market with only a few large sellers, such as cell phone service in the United States in the 2020s, called?', 'An oligopoly'],
     ['ec18', U2, G912, 'When a small change in a good’s price makes buyers change how much they buy by a lot, what is the demand for that good called?', 'Elastic'],
 
     // ---- Money and banking (8) ----
     ['ec19', U3, G68, 'Money is a medium of exchange and a store of value; what is its third job, a common measure of what things are worth, called?', 'A unit of account'],
     ['ec20', U3, G68, 'What are the paper bills and coins that a government issues as money called?', 'Currency'],
-    ['ec21', U3, G68, 'What kind of bank account is used mainly for paying bills and everyday spending, with a debit card or checks?', 'A checking account'],
+    ['ec21', U3, G68, 'What kind of bank account is used mainly for paying bills and everyday spending, rather than for saving?', 'A checking account'],
     ['ec22', U3, G68, 'What kind of bank account is used mainly to keep money set aside and earn interest on it?', 'A savings account'],
     ['ec23', U3, G68, 'What is a not-for-profit financial institution, owned by its members, that offers accounts and loans like a bank?', 'A credit union'],
     ['ec24', U3, G68, 'Which federal agency insures deposits at member banks, up to a limit, so savers do not lose their money if a bank fails?', 'The FDIC'],
@@ -96,7 +96,7 @@
 
     // ---- Personal finance (10) ----
     ['ec27', U4, G68, 'What is money set aside to pay for surprises, such as a car repair or a lost job, usually called?', 'An emergency fund'],
-    ['ec28', U4, G68, 'What kind of card takes money straight out of the holder’s checking account when it is used to pay?', 'A debit card'],
+    ['ec28', U4, G68, 'What kind of card takes money straight out of the holder’s bank account when it is used to pay?', 'A debit card'],
     ['ec29', U4, G68, 'On a loan, what is the amount borrowed, not counting interest, called?', 'The principal'],
     ['ec30', U4, G68, 'What kind of interest is earned on both the money saved and the interest it has already earned?', 'Compound interest'],
     ['ec31', U4, G68, 'What number do lenders use to judge how likely a person is to pay back borrowed money?', 'A credit score'],
