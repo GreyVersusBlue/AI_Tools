@@ -1,8 +1,9 @@
-// smoke-geoboard-lab.mjs — the page of 150 Geoboard & Area/Volume Lab (wishlist WM04, part 1: the Geoboard tab), in Chromium.
+// smoke-geoboard-lab.mjs — the page of 150 Geoboard & Area/Volume Lab (wishlist WM04, part 1: the Geoboard tab; AI-400 moved the
+// Count it and Decompose formulas onto the stage), in Chromium. The Nets tab has its own suite, smoke-geoboard-nets.mjs.
 //
 //   node Tools/geoboard-lab/test/smoke-geoboard-lab.mjs   (npm run test:geoboard-lab)
 //
-// Pins: a first visit stores nothing and the Nets and Volume tabs are disabled; clicking pegs builds a band (the first peg
+// Pins: a first visit stores nothing, the Nets tab is open to click and the Volume tab says "coming soon"; clicking pegs builds a band (the first peg
 // again closes it) and the 3-4-5 right triangle reads "area 6 square units, perimeter 12 units" with Pick's line
 // "A = I + B/2 − 1 = 3 + 8/2 − 1 = 6", its corners READ OFF THE SVG are the pegs clicked; an L shape reads 5 and 12; a
 // slanted parallelogram 12 and "8 + 2√13" with the across and up of its slanted sides; several bands each get their own
@@ -59,6 +60,8 @@ const stored = page => page.evaluate(() => { const o = {}; for (let i = 0; i < l
 const rule = page => page.textContent('#stageRule');
 const status = page => page.textContent('#status');
 const readout = page => page.$$eval('#readout p, #readout li', ns => ns.map(n => n.textContent));
+/* the Count it and Decompose lines, which are on the stage beside the board */
+const formulas = page => page.$$eval('#stageFormulas p, #stageFormulas li', ns => ns.map(n => n.textContent));
 const toView = page => page.evaluate(() => document.getElementById('svg').scrollIntoView({ block: 'center' }));
 /* click a peg with the mouse, where it is drawn */
 async function peg(page, x, y) {
@@ -88,7 +91,11 @@ const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ||
 {
   const page = await open();
   eq(await stored(page), {}, 'a first visit stores nothing');
-  eq(await page.$$eval('[role="tab"]', ts => ts.map(t => [t.textContent, t.getAttribute('aria-selected'), t.disabled])), [['Geoboard', 'true', false], ['Nets', 'false', true], ['Volume', 'false', true]], 'the Geoboard tab is the open one; Nets and Volume are disabled');
+  eq(await page.$$eval('[role="tab"]', ts => ts.map(t => [t.textContent, t.getAttribute('aria-selected'), t.disabled])), [['Geoboard', 'true', false], ['Nets', 'false', false], ['Volume', 'false', true]], 'the Geoboard tab is the open one; Nets can be opened; Volume is disabled');
+  eq(await page.getAttribute('#tabVol', 'title'), 'Coming soon', 'the Volume tab says "Coming soon"');
+  eq(await page.textContent('.tabs .later'), 'Volume is coming soon.', 'and so does the line beside the tabs');
+  ok(!/later parts?/.test(await page.evaluate(() => document.body.innerText + [...document.querySelectorAll('[title]')].map(n => n.title).join(' '))), 'no "later part" wording anywhere on the page');
+  eq(await page.$eval('#stageFormulas', n => n.hidden), true, 'the stage has no formulas until Count it or Decompose is on');
   eq(await rule(page), 'Click pegs to stretch a band.', 'the headline invites a click');
   eq(await page.$$eval('#svg circle.gl-peg', ns => ns.length), 121, '11 by 11 pegs');
   eq(await page.$$eval('#countBtn, #decompBtn, #pegsBtn', bs => bs.map(b => b.disabled)), [true, true, true], 'Count it, Decompose and Count pegs wait for a band');
@@ -123,7 +130,7 @@ const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ||
   await page.click('#countBtn');
   eq(await page.$$eval('#svg .gl-shade rect', ns => ns.length), 3, 'Count it: three whole squares are shaded solid');
   eq(await page.$$eval('#svg .gl-shade polygon', ns => ns.length), 12, 'and six part squares, each drawn twice (a tint, then its hatch)');
-  ok((await readout(page)).some(t => /^3 whole squares \(3 square units\) \+ 6 part squares \(3 square units\) = 6 square units$/.test(t)), 'and the readout adds them up to 6');
+  eq(await formulas(page), ['Count it', '3 whole squares = 3', '6 part squares = 3', '3 + 3 = 6 square units'], 'and the stage adds them up to 6: 3 + 3 = 6 square units');
   await page.click('#countBtn');
   eq(await page.$$eval('#svg .gl-shade *', ns => ns.length), 0, 'Count it off clears the shading');
   /* Count pegs: 8 on, 3 inside */
@@ -132,7 +139,7 @@ const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ||
   await page.click('#pegsBtn');
   /* Decompose: one right triangle */
   await page.click('#decompBtn');
-  ok((await readout(page)).some(t => t.endsWith('right triangle ' + HALF + ' ' + TIMES + ' 3 ' + TIMES + ' 4 = 6')), 'Decompose: the triangle is ' + HALF + ' × 3 × 4 = 6');
+  ok((await formulas(page)).some(t => t.endsWith('right triangle ' + HALF + ' ' + TIMES + ' 3 ' + TIMES + ' 4 = 6')), 'Decompose: the triangle is ' + HALF + ' × 3 × 4 = 6, on the stage');
   eq(await page.$$eval('#svg .gl-shade polygon', ns => ns.length), 1, 'and one piece is drawn');
   eq(await page.$$eval('#svg text.gl-piece', ns => ns.map(n => n.textContent)), ['1'], 'numbered 1');
   await page.close();
@@ -197,19 +204,19 @@ const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ||
   await page.click('#countBtn');
   eq(await page.$$eval('#svg .gl-shade rect', ns => ns.length), 0, 'a diamond covers no whole square');
   eq(await page.$$eval('#svg .gl-shade polygon', ns => ns.length), 8, 'but four half squares (each drawn twice)');
-  ok((await readout(page)).some(t => /^0 whole squares \(0 square units\) \+ 4 half squares \(2 square units\) = 2 square units$/.test(t)), 'the readout: 4 half squares = 2');
+  eq(await formulas(page), ['Count it', '4 half squares = 2 square units'], 'the stage: 4 half squares = 2 square units');
   await page.click('#countBtn');
   await page.click('#clearBtn');
   await band(page, [[1, 1], [4, 1], [4, 2], [2, 2], [2, 4], [1, 4]]);
   await page.click('#decompBtn');
-  const l = await readout(page);
-  ok(l.some(t => t.endsWith('rectangle 1 ' + TIMES + ' 3 = 3')) && l.some(t => t.endsWith('rectangle 2 ' + TIMES + ' 1 = 2')), 'Decompose: an L is a 1 × 3 and a 2 × 1 rectangle');
+  const l = await formulas(page);
+  ok(l.some(t => t.endsWith('rectangle 1 ' + TIMES + ' 3 = 3')) && l.some(t => t.endsWith('rectangle 2 ' + TIMES + ' 1 = 2')), 'Decompose: an L is a 1 × 3 and a 2 × 1 rectangle, on the stage');
   ok(l.includes('3 + 2 = 5'), 'and 3 + 2 = 5');
   eq(await page.$$eval('#svg text.gl-piece', ns => ns.map(n => n.textContent)), ['1', '2'], 'two numbered pieces');
   await page.click('#clearBtn');
   await band(page, [[1, 1], [4, 2], [2, 4]]);
   await setShow(page, '#decompBtn', true);
-  const s = await readout(page);
+  const s = await formulas(page);
   eq(s.filter(t => t.includes('take away')).length, 3, 'a slanted triangle: three right triangles are taken away');
   ok(s.some(t => /^box 3 . 3 = 9$/.test(t)) || s.some(t => t.endsWith('square 3 ' + TIMES + ' 3 = 9')), 'from a 3 by 3 box');
   ok(s.some(t => t.endsWith(' = 4')), 'leaving 4');
@@ -289,6 +296,33 @@ const EXAMPLES = [
   await page.close();
 }
 
+/* ---------- the formulas are on the stage, where the class sees them (AI-400) ---------- */
+{
+  const page = await open({ width: 1280, height: 720 });
+  await page.selectOption('#exampleSel', 'tshape');
+  await page.click('#decompBtn');
+  await settle(page, 60);
+  eq(await formulas(page), ['Decompose', '1rectangle 6 ' + TIMES + ' 2 = 12', '2rectangle 2 ' + TIMES + ' 4 = 8', '12 + 8 = 20'], 'a T: Decompose writes "rectangle 6 × 2 = 12", "rectangle 2 × 4 = 8" and "12 + 8 = 20" on the stage');
+  for (const id of ['lshape', 'tshape', 'house', 'parallelogram', 'slanted', 'tilted', 'two']) {
+    await page.selectOption('#exampleSel', id);
+    for (const b of ['#decompBtn', '#countBtn']) await setShow(page, b, true);
+    await settle(page, 60);
+    const m = await page.evaluate(() => {
+      const p = document.getElementById('stageFormulas'), r = p.getBoundingClientRect(), sv = document.getElementById('svg').getBoundingClientRect();
+      return { hidden: p.hidden, top: r.top, bottom: r.bottom, right: r.right, vh: innerHeight, vw: innerWidth, sy: scrollY, besideBoard: r.left >= sv.right - 1 && r.top < sv.bottom,
+        fonts: [...p.querySelectorAll('p:not(.note), li')].map(n => parseFloat(getComputedStyle(n).fontSize)) };
+    });
+    ok(!m.hidden && m.sy === 0 && m.top >= 0 && m.bottom <= m.vh && m.right <= m.vw, `${id}: Decompose and Count it formulas are inside the 1280x720 window with no scrolling (top ${Math.round(m.top)}, bottom ${Math.round(m.bottom)} of ${m.vh})`);
+    ok(m.besideBoard, `${id}: the formulas sit beside the board`);
+    ok(m.fonts.length >= 3 && m.fonts.every(f => f >= 24), `${id}: the formulas are 24 px or more (${m.fonts.length} lines, smallest ${Math.min(...m.fonts)})`);
+  }
+  /* the Pick line breaks between its two halves or not at all, never inside a formula */
+  const pick = await page.evaluate(() => [...document.querySelectorAll('#readout p.formula')].filter(p => p.textContent.startsWith('Pick')).map(p => ({ t: p.textContent, spans: [...p.querySelectorAll('.nw')].map(n => [n.textContent, n.getClientRects().length]) }))[0]);
+  eq(pick.spans.map(x => x[1]), [1, 1], 'Pick\'s line is two pieces, each on one line');
+  eq(pick.spans.map(x => x[0]).join(' '), pick.t.replace('Pick’s theorem: ', ''), 'and the two pieces are the whole formula');
+  await page.close();
+}
+
 /* ---------- text inside its container, three sizes ---------- */
 const layout = page => page.evaluate(() => {
   const out = { outside: [], overlap: [], overflow: [] };
@@ -299,10 +333,22 @@ const layout = page => page.evaluate(() => {
     const a = boxes[i].r, b = boxes[j].r;
     if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) out.overlap.push(boxes[i].t + ' / ' + boxes[j].t);
   }
-  for (const n of document.querySelectorAll('#readout p, #readout li, #bbody td, #bbody button, #stageRule, button, label, h1, .sub, .status')) {
+  for (const n of document.querySelectorAll('#readout p, #readout li, #stageFormulas p, #stageFormulas li, #bbody td, #bbody button, #stageRule, button, label, h1, .sub, .status')) {
     if (n.offsetParent === null || n.closest('.sr-only')) continue;
     if (n.scrollWidth > n.clientWidth + 1) out.overflow.push((n.id || n.tagName) + ': ' + n.textContent.slice(0, 40) + ' (' + n.scrollWidth + ' > ' + n.clientWidth + ')');
   }
+  /* the formulas on the stage: every nowrap piece is inside the panel, and no piece is cut over two lines */
+  const fp = document.getElementById('stageFormulas');
+  if (!fp.hidden) {
+    const pr = fp.getBoundingClientRect(), stg = document.getElementById('stageArea').getBoundingClientRect();
+    for (const n of fp.querySelectorAll('.nw, .pnum')) {
+      const r = n.getBoundingClientRect();
+      if (r.right > pr.right + 0.5 || r.left < pr.left - 0.5) out.overflow.push('outside the formula panel: ' + n.textContent.slice(0, 30));
+      if (n.getClientRects().length > 1) out.overflow.push('a formula piece wraps: ' + n.textContent.slice(0, 30));
+    }
+    if (pr.right > stg.right + 0.5 || pr.bottom > stg.bottom + 0.5) out.overflow.push('the formula panel leaves the stage');
+  }
+  for (const n of document.querySelectorAll('#readout .nw')) if (n.getClientRects().length > 1) out.overflow.push('a readout piece wraps: ' + n.textContent.slice(0, 30));
   const card = document.querySelector('.results-sheet').getBoundingClientRect();
   for (const n of document.querySelectorAll('#readout p, #readout li, #btable')) { const r = n.getBoundingClientRect(); if (r.width && (r.right > card.right + 0.5 || r.left < card.left - 0.5)) out.overflow.push('outside the results card: ' + n.textContent.slice(0, 30)); }
   /* the headline stays inside the stage */
@@ -313,7 +359,7 @@ const layout = page => page.evaluate(() => {
 const sizes = page => page.evaluate(() => {
   const svg = document.getElementById('svg'), small = [];
   for (const t of svg.querySelectorAll('text')) { const px = parseFloat(t.getAttribute('font-size')) * t.getScreenCTM().a; if (px < 24) small.push(t.textContent + ' ' + px.toFixed(1)); }
-  const css = [...document.querySelectorAll('#readout p:not(.note), #readout li, #bbody td, #stageRule')].map(n => parseFloat(getComputedStyle(n).fontSize)).filter(x => x < 24);
+  const css = [...document.querySelectorAll('#readout p:not(.note), #readout li, #stageFormulas p:not(.note), #stageFormulas li, #bbody td, #stageRule')].map(n => parseFloat(getComputedStyle(n).fontSize)).filter(x => x < 24);
   return { small, css, n: svg.querySelectorAll('text').length };
 });
 const COMBOS = [[], ['#countBtn'], ['#decompBtn'], ['#pegsBtn'], ['#countBtn', '#decompBtn', '#pegsBtn']];
@@ -438,6 +484,8 @@ for (const [what, pages, label] of [['both', 2, 'this board and the grids'], ['b
     return { small, w: Math.round(svg.getBoundingClientRect().width), full: document.getElementById('stageArea').classList.contains('is-fullscreen') };
   });
   ok(m.full, 'Present fullscreen puts the stage on the whole window');
+  const ff = await page.evaluate(() => { const p = document.getElementById('stageFormulas'), r = p.getBoundingClientRect(); return { hidden: p.hidden, ok: r.right <= innerWidth, lines: [...p.querySelectorAll('p:not(.note), li')].map(n => parseFloat(getComputedStyle(n).fontSize)) }; });
+  ok(!ff.hidden && ff.ok && ff.lines.length >= 2 && ff.lines.every(f => f >= 24), 'fullscreen at 1280x720: the formulas are on the stage at 24 px or more (' + ff.lines.join(', ') + ')');
   eq(m.small, [], `fullscreen at 1280x720 (board ${m.w} px): every text on the board is still at least 24 px`);
   const r = await layout(page);
   eq([r.outside, r.overlap], [[], []], 'and the labels are inside the board and apart');

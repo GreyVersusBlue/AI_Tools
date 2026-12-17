@@ -9,6 +9,28 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-400 (selector line code): 150 Geoboard & Area/Volume Lab part 2: the Nets tab, and the Count it / Decompose formulas on the stage (wishlist 2026-12-13 WM04, `CACHE_VERSION` v937, one above local main's v936; no decision numbers)
+
+**What shipped.** `gl-core.js`: `NETS`/`NET_ORDER` (rectangular prism, cube, right triangular prism, square pyramid, regular triangular pyramid, cylinder), `netAreas(kind, dims)`
+(every face's exact area as a whole part plus an exact coefficient of π or a root, the faces added, the textbook formula worked out separately and compared), `netLayout`
+(the flat net in net units, corners named) and `foldCheck` (each directed edge once and its reverse once, equal lengths, V − E + F = 2). Sizes are whole numbers 1 to 20; pyramids take the base
+edge and the **slant height** (the height of a side face; refused when too short for the base); the triangular prism takes legs a, b (the long side is worked out, exact as a root when not whole) and
+its length; π is always written exactly beside its decimal ("48π ≈ 150.80"). The page: a working Nets tab (arrow keys move between tabs; Volume says "Coming soon"), the net in SVG (solid cut lines, dashed folds, each face labelled with its exact area,
+the sizes written beside edges, dropped rather than overlapping when a net is crammed), a stage panel (faces grouped: "2 × (6 × 4) = 48", "Add the faces", the formula with the sizes in), fullscreen, and print: the net at cut-out size
+(1 inch, 3/4 inch, 1/2 inch, 1 cm or 1/4 inch per unit, else scaled and said so) with a face-area table, the formula and a key. Fix from AI-396's verification: Count it's and Decompose's formulas
+("rectangle 6 × 2 = 12", "12 + 8 = 20", "3 + 3 = 6 square units") are now on the stage beside the board at 24 px or more (in fullscreen too) instead of 1550 px down the Results panel; every formula is cut into nowrap
+pieces at its + and = signs, so Pick's line and the rest never break inside a term; "later parts" wording became "coming soon".
+
+**Where things stood** (spec): confirmed: AI-396's part 1 as described, Nets and Volume disabled; the stage-formula gap was real. Differed: the spec's "NETS face lists with 2D placement" became `netLayout` plus `netAreas`.
+
+**Content check.** An Opus read of every area, formula, validity rule and layout found the math right and these faults, all fixed: the cylinder's print page gave cut-and-fold instructions its disconnected pieces cannot follow, "as wide as a circle is long round" (now the distance around, the circumference),
+a key line claiming faces are grouped by area (they are grouped by place and shape), the triangular pyramid's formula and its substitution written in different shapes, and side c written both √8 and 2√2.
+
+**Tests.** `test:geoboard-core` (nets: faces sum exactly to the formula and to an independent float formula on 25 to 40 size sets per solid, each face's area equals its drawn shape's, folds close, no overlaps, fold count F − 1, cylinder geometry, no rounded decimals, refusals; 8 more mutants caught);
+`test:geoboard-nets` (new, port 10230: labels, sums read back off the page, sizes, refusals, text inside its container at 1280x720, 1920x1080 and 1024x768 over 23 size sets, 24 px, the panel on screen at 720p, 360 px, fullscreen, axe, print previews of 1 page equal to Chromium's PDF with the scale checked in inches);
+`test:geoboard-lab` extended (formulas on the stage inside the 720p window, Pick's line). Content pack: `Tools/geoboard-lab/gl-core.js` (6 solids). Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-400/`.
+Not verified: nothing printed on paper; no Windows or touch device. Part 3 (Volume) is left.
+
 ## AI-397 fix (selector line code): "Plan an experiment" offers only coherent pairs (verifier findings on WS19 part 2, `CACHE_VERSION` v936, one above local main's v935; no decision numbers)
 
 **What changed.** `SimKit.mountPlan` takes two optional keys on a change, both backwards compatible (140 sets neither: everything is

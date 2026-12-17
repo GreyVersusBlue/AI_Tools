@@ -1,4 +1,4 @@
-// gl-core.test.mjs — GeoLab, the pure side of 150 Geoboard & Area/Volume Lab (wishlist WM04 part 1, AI-396).
+// gl-core.test.mjs — GeoLab, the pure side of 150 Geoboard & Area/Volume Lab (wishlist WM04 part 1, AI-396; part 2, nets, AI-400).
 //
 //   node Tools/geoboard-lab/test/gl-core.test.mjs   (npm run test:geoboard-core)
 //
@@ -10,7 +10,13 @@
 // parallelogram, a trapezoid, a slanted triangle) and on random ones: the signed pieces add up to the band, and, cell
 // by cell with exact fractions, the pieces cover exactly what the band covers; rectilinear (histogram) bands always split
 // into rectangles alone; countCells() sums to the exact area on the random bands and gives the whole/half counts of a
-// diamond and a 3-4-5 triangle. MUTANTS: each is the real kit with one rule broken, and the suite must fail it.
+// diamond and a 3-4-5 triangle. NETS (part 2): for each of the six solids, on 25-40 sets of sizes each, every face's area
+// summed (exactly, as a whole part plus a coefficient of π or a root) equals the textbook surface-area formula worked out
+// separately AND a floating-point formula written here; each face's area equals its drawn shape's area by the shoelace
+// (so a triangular face has its true slant height) or πr²; the net closes up (foldCheck: every edge has its partner in the
+// reverse direction, equal length, V - E + F = 2) and no two faces overlap; the cylinder is a rectangle 2πr wide with two
+// circles touching it; π and roots are never shown as exact decimals ("48π ≈ 150.80"); bad inputs are refused with a
+// reason; fixed texts for each solid. MUTANTS: each is the real kit with one rule broken, and the suite must fail it.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 require('../gl-core.js');
@@ -258,6 +264,121 @@ console.log('  decompose: ' + dc.okCount + ' of ' + dc.done + ' random bands spl
   eq(cellBad, 0, 'every covered part is between 0 and 1');
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// NETS: part 2
+const SQ3 = Math.sqrt(3), PI = Math.PI;
+const NET_SIZES = {
+  prism: R => ({ l: ri(1, 20), w: ri(1, 20), h: ri(1, 20) }),
+  cube: R => ({ s: ri(1, 20) }),
+  triprism: R => ({ a: ri(1, 20), b: ri(1, 20), L: ri(1, 20) }),
+  sqpyr: R => { const s = ri(1, 20); return { s, sl: ri(Math.floor(s / 2) + 1, 20) }; },
+  tripyr: R => { const s = ri(1, 20), lo = Math.ceil(s / (2 * SQ3)) + 1; return { s, sl: ri(Math.min(lo, 20), 20) }; },
+  cyl: R => ({ r: ri(1, 20), h: ri(1, 20) }),
+};
+const floatSurface = (k, d) => ({
+  prism: () => 2 * (d.l * d.w + d.l * d.h + d.w * d.h),
+  cube: () => 6 * d.s * d.s,
+  triprism: () => d.a * d.b + d.L * (d.a + d.b + Math.hypot(d.a, d.b)),
+  sqpyr: () => d.s * d.s + 2 * d.s * d.sl,
+  tripyr: () => SQ3 / 4 * d.s * d.s + 1.5 * d.s * d.sl,
+  cyl: () => 2 * PI * d.r * d.r + 2 * PI * d.r * d.h,
+}[k]());
+const shoelace = pts => { let s = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; };
+/* two convex polygons overlap in area? (separating axis, with a tolerance so a shared edge is not an overlap) */
+function overlap(P, Qp) {
+  for (const poly of [P, Qp]) for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], nx = b[1] - a[1], ny = a[0] - b[0], len = Math.hypot(nx, ny);
+    const proj = pts => pts.map(p => (p[0] * nx + p[1] * ny) / len);
+    const A = proj(P), B = proj(Qp);
+    if (Math.max(...A) <= Math.min(...B) + 1e-7 || Math.max(...B) <= Math.min(...A) + 1e-7) return false;
+  }
+  return true;
+}
+function netChecks(K, quiet, per) {
+  let bad = 0;
+  const e = (c, m) => { if (!c) { bad++; if (!quiet) console.log('  FAIL ' + m); } };
+  for (const kind of K.NET_ORDER) {
+    const list = [K.NETS[kind].def];
+    for (let i = 0; i < (per || 30); i++) list.push(NET_SIZES[kind](R));
+    for (const d of list) {
+      const tag = kind + ' ' + JSON.stringify(d), a = K.netAreas(kind, d), lay = K.netLayout(kind, d);
+      if (!(a.ok && lay.ok)) { e(false, tag + ': refused: ' + a.reason); continue; }
+      e(a.consistent, tag + ': the faces add up exactly to the surface-area formula');
+      e(Math.abs(a.totalValue - floatSurface(kind, d)) < 1e-9 * Math.max(1, a.totalValue), tag + ': ' + a.totalValue + ' is the surface area ' + floatSurface(kind, d));
+      e(Math.abs(a.faces.reduce((t, f) => t + f.value, 0) - floatSurface(kind, d)) < 1e-9 * Math.max(1, a.totalValue), tag + ': the faces\' numbers add to it');
+      e(a.result === a.totalShow, tag + ': the formula\'s result and the faces\' total read the same: ' + a.result + ' / ' + a.totalShow);
+      // each face's area is its drawn shape's area
+      lay.faces.forEach((f, i) => {
+        const fa = a.faces[i], want = f.shape === 'circle' ? PI * f.r * f.r : shoelace(f.pts);
+        e(f.id === fa.id && Math.abs(want - fa.value) < 1e-9 * Math.max(1, want), tag + ': face ' + f.id + ' area ' + fa.value + ' vs its drawn shape ' + want);
+        e(!!fa.short && f.short === fa.short, tag + ': face ' + f.id + ' has its short name');
+        e(f.label === fa.text, tag + ': face ' + f.id + ' label is its exact area');
+        // no approximation passed off as exact
+        e(!/\d\.\d{3,}/.test(fa.text) && !/\d\.\d{3,}/.test(f.label), tag + ': ' + fa.text + ' has no long decimal');
+        e((fa.show.includes('≈')) === (/[π√]/.test(fa.text)), tag + ': ' + fa.show + ': a decimal sits beside exactly the exact forms with π or a root');
+      });
+      if (kind !== 'cyl') {
+        const fc = K.foldCheck(lay);
+        e(fc.ok, tag + ': folds into the solid: ' + fc.problems.join('; '));
+        const VEF = { prism: [8, 12, 6], cube: [8, 12, 6], triprism: [6, 9, 5], sqpyr: [5, 8, 5], tripyr: [4, 6, 4] }[kind];
+        e(JSON.stringify([fc.V, fc.E, fc.F]) === JSON.stringify(VEF), tag + ': V, E, F = ' + [fc.V, fc.E, fc.F]);
+        e(lay.folds.length === lay.faces.length - 1, tag + ': ' + lay.folds.length + ' folds for ' + lay.faces.length + ' faces (a net is a tree: one fewer fold than faces)');
+        e(lay.faces.every(f => f.labels && f.labels.length === f.pts.length) && lay.folds.every(fo => lay.faces.filter(f => f.pts.some(p => Math.hypot(p[0] - fo[0][0], p[1] - fo[0][1]) < 1e-7) && f.pts.some(p => Math.hypot(p[0] - fo[1][0], p[1] - fo[1][1]) < 1e-7)).length === 2), tag + ': every fold lies between exactly two faces');
+        for (let i = 0; i < lay.faces.length; i++) for (let j = i + 1; j < lay.faces.length; j++) e(!overlap(lay.faces[i].pts, lay.faces[j].pts), tag + ': faces ' + lay.faces[i].id + ' and ' + lay.faces[j].id + ' overlap');
+      }
+      // everything inside the stated width and height
+      const xs = [], ys = [];
+      lay.faces.forEach(f => { if (f.shape === 'circle') { xs.push(f.cx - f.r, f.cx + f.r); ys.push(f.cy - f.r, f.cy + f.r); } else f.pts.forEach(p => { xs.push(p[0]); ys.push(p[1]); }); });
+      e(Math.abs(Math.min(...xs)) < 1e-7 && Math.abs(Math.min(...ys)) < 1e-7, tag + ': the net starts at 0, 0');
+      e(Math.abs(Math.max(...xs) - lay.width) < 1e-7 && Math.abs(Math.max(...ys) - lay.height) < 1e-7, tag + ': width and height are the net\'s');
+    }
+  }
+  // the cylinder: a rectangle as wide as the circle round, two circles touching its top and bottom
+  for (const d of [{ r: 3, h: 5 }, { r: 1, h: 1 }, { r: 20, h: 20 }, { r: 7, h: 2 }]) {
+    const lay = K.netLayout('cyl', d), [t, c, b] = lay.faces;
+    e(t.shape === 'circle' && b.shape === 'circle' && c.shape === 'poly', 'cyl: two circles and a rectangle');
+    const x0 = Math.min(...c.pts.map(p => p[0])), x1 = Math.max(...c.pts.map(p => p[0])), y0 = Math.min(...c.pts.map(p => p[1])), y1 = Math.max(...c.pts.map(p => p[1]));
+    e(Math.abs((x1 - x0) - 2 * PI * d.r) < 1e-9 && Math.abs((y1 - y0) - d.h) < 1e-9, 'cyl ' + JSON.stringify(d) + ': the rectangle is 2πr by h');
+    e(Math.abs(t.cy + t.r - y0) < 1e-9 && Math.abs(b.cy - b.r - y1) < 1e-9, 'cyl: the circles touch the rectangle\'s top and bottom edges');
+    e(Math.abs(t.cx - (x0 + x1) / 2) < 1e-9 && Math.abs(b.cx - (x0 + x1) / 2) < 1e-9, 'cyl: the circles are over the middle of the rectangle');
+  }
+  // fixed texts
+  const T = (kind, d, want, m) => { const a = K.netAreas(kind, d); e(a.ok && JSON.stringify(want(a)) === JSON.stringify(m[1]), kind + ' ' + JSON.stringify(d) + ': ' + m[0] + ' (got ' + JSON.stringify(a.ok ? want(a) : a.reason) + ')'); };
+  T('cyl', { r: 3, h: 5 }, a => a.totalShow, ['the cylinder is 48π ≈ 150.80, never 150.8 as exact', '48π ≈ 150.80']);
+  T('cyl', { r: 3, h: 5 }, a => a.faces.map(f => f.show), ['its faces: two circles of 9π ≈ 28.27 and a rectangle of 30π ≈ 94.25', ['9π ≈ 28.27', '30π ≈ 94.25', '9π ≈ 28.27']]);
+  T('cyl', { r: 3, h: 5 }, a => a.substituted, ['and the formula with the numbers in', 'S = 2π × 3 × (3 + 5)']);
+  T('cyl', { r: 1, h: 1 }, a => a.totalShow, ['r = 1, h = 1: 4π ≈ 12.57', '4π ≈ 12.57']);
+  T('prism', { l: 6, w: 4, h: 5 }, a => [a.totalShow, a.sumText, a.substituted], ['a 6 by 4 by 5 box is 148', ['148', '24 + 30 + 20 + 30 + 20 + 24 = 148', 'S = 2(6 × 4 + 6 × 5 + 4 × 5)']]);
+  T('prism', { l: 6, w: 4, h: 5 }, a => a.groups.map(g => [g.name, g.count, g.show, g.subtotalShow]), ['and its faces come in three pairs', [['top and bottom', 2, '24', '48'], ['front and back', 2, '30', '60'], ['left and right', 2, '20', '40']]]);
+  T('cube', { s: 5 }, a => [a.totalShow, a.substituted], ['a cube of 5 is 150', ['150', 'S = 6 × 5²']]);
+  T('triprism', { a: 3, b: 4, L: 6 }, a => [a.totalShow, a.faces.map(f => f.text)], ['the 3-4-5 triangular prism of length 6 is 84: sides 18, 24, 30 and two triangles of 6', ['84', ['18', '24', '30', '6', '6']]]);
+  T('triprism', { a: 1, b: 1, L: 2 }, a => [a.totalShow, a.faces[2].show, a.substituted], ['legs 1 and 1 make a hypotenuse √2: the long side is 2√2 ≈ 2.83, the total 5 + 2√2 ≈ 7.83', ['5 + 2√2 ≈ 7.83', '2√2 ≈ 2.83', 'S = 1 × 1 + 2 × (1 + 1 + √2)']]);
+  T('sqpyr', { s: 6, sl: 5 }, a => [a.totalShow, a.sumText, a.substituted], ['a square pyramid with base 6 and slant 5 is 96', ['96', '36 + 15 + 15 + 15 + 15 = 96', 'S = 6² + 2 × 6 × 5']]);
+  T('tripyr', { s: 6, sl: 5 }, a => [a.totalShow, a.faces[0].show], ['a triangular pyramid with base 6 and slant 5: 45 + 9√3 ≈ 60.59, its base 9√3 ≈ 15.59', ['45 + 9√3 ≈ 60.59', '9√3 ≈ 15.59']]);
+  T('tripyr', { s: 5, sl: 4 }, a => [a.faces[0].text, a.totalShow], ['an odd base edge gives a fraction of √3: 25√3/4', ['25√3/4', '30 + 25√3/4 ≈ 40.83']]);
+  // bad input
+  const R_ = (kind, d, m) => { const a = K.netAreas(kind, d); e(a.ok === false && typeof a.reason === 'string' && a.reason.length > 10, m + ' is refused with a reason'); };
+  R_('prism', { l: 0, w: 4, h: 5 }, 'a side of 0'); R_('prism', { l: 21, w: 4, h: 5 }, 'a side of 21'); R_('prism', { l: 2.5, w: 4, h: 5 }, 'a side of 2.5');
+  R_('prism', { l: 6, w: 4 }, 'a missing side'); R_('cube', { s: '' }, 'an empty box'); R_('cube', { s: 'x' }, 'a word'); R_('cyl', { r: -1, h: 3 }, 'a negative radius');
+  R_('sqpyr', { s: 6, sl: 3 }, 'a slant height of exactly half the base'); R_('sqpyr', { s: 6, sl: 2 }, 'a slant height under half the base');
+  R_('tripyr', { s: 6, sl: 1 }, 'a triangular pyramid with slant 1 on base 6'); R_('nothing', {}, 'an unknown solid');
+  e(K.netAreas('sqpyr', { s: 6, sl: 4 }).ok, 'a slant height of 4 on a base of 6 is allowed (height ' + Math.sqrt(16 - 9).toFixed(2) + ')');
+  e(K.netAreas('tripyr', { s: 6, sl: 2 }).ok, 'a slant height of 2 on a base of 6 is allowed (the middle of the base is 1.73 from a side)');
+  e(K.netAreas('cube', { s: '5' }).ok, 'a number typed as text is read');
+  return bad;
+}
+eq(netChecks(G, false, 40), 0, 'netChecks: no failures on the real kit');
+{
+  const d = G.netAreas('prism', G.NETS.prism.def);
+  eq(G.NET_ORDER, ['prism', 'cube', 'triprism', 'sqpyr', 'tripyr', 'cyl'], 'the six solids, in the order the tab lists them');
+  ok(G.NET_ORDER.every(k => G.NETS[k].inputs.length >= 1 && G.NETS[k].name && G.NETS[k].formula), 'each has a name, inputs and a formula');
+  eq(d.formula, 'S = 2(lw + lh + wh)', 'the prism\'s formula text');
+  // a face-area label never reads as an approximation passed off as exact: π has to appear beside any decimal
+  const cyl = G.netAreas('cyl', { r: 3, h: 5 });
+  ok(cyl.faces.every(f => f.text.includes('π') && !f.text.includes('.')), 'a cylinder\'s exact labels are multiples of π with no decimal');
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // MUTANTS: the kit with one rule broken. checks() and decomposeChecks() must fail every one of them.
 const mutants = {
@@ -271,12 +392,20 @@ const mutants = {
   'canAdd allows a used peg': K => { K.canAdd = () => ({ ok: true }); },
   'a triangle piece is not halved': K => { const o = G.decompose; K.decompose = p => { const d = o(p); d.pieces.forEach(x => { if (x.kind === 'tri') x.a2 *= 2; }); d.total2 = d.pieces.reduce((t, x) => t + x.sign * x.a2, 0); return d; }; },
   'enclose adds the corners': K => { const o = G.decompose; K.decompose = p => { const d = o(p); if (d.mode === 'enclose') d.pieces.forEach(x => { x.sign = 1; }); return d; }; },
+  'a triangular side face forgets its half': K => { const o = G.netAreas; K.netAreas = (k, d) => { const r = o(k, d); if (r.ok) r.faces.filter(f => /^side face|top triangle|bottom triangle/.test(f.name)).forEach(f => { f.value *= 2; }); return r; }; },
+  'the net total drops a face': K => { const o = G.netAreas; K.netAreas = (k, d) => { const r = o(k, d); if (r.ok) { r.consistent = false; r.totalValue -= r.faces[0].value; } return r; }; },
+  'pi is passed off as 3.14': K => { const o = G.netAreas; K.netAreas = (k, d) => { const r = o(k, d); if (r.ok) r.faces.forEach(f => { f.text = f.text.replace(/(\d+)π/, (m, n) => String(+n * 3.14159265)); }); return r; }; },
+  'a net face is mirrored': K => { const o = G.netLayout; K.netLayout = (k, d) => { const r = o(k, d); if (r.ok && r.faces[1].labels) { r.faces[1].labels = r.faces[1].labels.slice().reverse(); r.faces[1].pts = r.faces[1].pts.slice().reverse(); } return r; }; },
+  'a pyramid uses its slant as its drawn height wrongly': K => { const o = G.netLayout; K.netLayout = (k, d) => { const r = o(k, d); if (r.ok && (k === 'sqpyr' || k === 'tripyr')) r.faces[1].pts[2][1] -= 0.5; return r; }; },
+  'a net edge is the wrong length': K => { const o = G.netLayout; K.netLayout = (k, d) => { const r = o(k, d); if (r.ok && k === 'triprism') r.faces[3].pts[2][0] += 0.5; return r; }; },
+  'two net faces overlap': K => { const o = G.netLayout; K.netLayout = (k, d) => { const r = o(k, d); if (r.ok && k === 'prism') r.faces[5].pts = r.faces[5].pts.map(p => [p[0], p[1] - d.w - 1]); return r; }; },
+  'the cylinder rectangle is 2r wide': K => { const o = G.netLayout; K.netLayout = (k, d) => { const r = o(k, d); if (r.ok && k === 'cyl') r.faces[1].pts = r.faces[1].pts.map(p => [p[0] / Math.PI, p[1]]); return r; }; },
   'decompose drops the last piece': K => { const o = G.decompose; K.decompose = p => { const d = o(p); if (d.ok && d.pieces.length > 1) d.pieces.pop(); return d; }; },
 };
 Object.keys(mutants).forEach(name => {
   const K = Object.assign({}, G);
   mutants[name](K);
-  const bad = checks(K, true) + decomposeChecks(K, true, 120).bad;
+  const bad = checks(K, true) + decomposeChecks(K, true, 120).bad + netChecks(K, true, 6);
   ok(bad > 0, 'MUTANT caught: ' + name);
 });
 

@@ -30,7 +30,26 @@
                          { cells, full, half, other, none, total } with total the same exact area as area2/2
      fmtArea(a2)         "6", "4.5": twice-area as an area in text
      pickText(p)         the line "A = I + B/2 − 1 = 3 + 8/2 − 1 = 6"
-     NETS, netAreas, iso are parts 2 and 3 (nets and volume) and are not here yet.
+
+   PART 2 (the Nets tab, AI-400): flat nets of six solids, each with every face's exact area.
+     NETS, NET_ORDER     the six solids: prism (rectangular), cube, triprism (a right triangular prism), sqpyr (square
+                         pyramid), tripyr (regular triangular pyramid), cyl (cylinder: one rectangle and two circles); each with
+                         its inputs { id, label, hint }, a default and a one-line formula
+     netAreas(kind, dims)  { ok, reason, name, dims, faces, groups, total, totalText, formula, substituted, result, sumText,
+                         consistent }. faces: [{ id, name, group, formula, area, text, value }]; an area is an exact Q (below).
+                         total is the sum of the faces' areas, and `consistent` says it equals the textbook surface-area
+                         formula worked out separately. ok is false, with a reason, for a bad input (not a whole number
+                         from 1 to 20, a slant height too short for the base, a triangle that is not a right triangle's legs).
+     netLayout(kind, dims) { ok, faces: [{ id, shape, pts | cx, cy, r, labels, label }], folds, marks (the lengths to write beside edges), width, height }: the flat
+                         net in net units, x to the right and y DOWN, origin at its top left, every face counterclockwise
+                         as seen from outside the solid, with the solid's corners named so foldCheck can prove it closes
+     foldCheck(layout)   { ok, V, E, F, problems }: every edge of every face is named by its two corners; each directed
+                         edge must occur once and its reverse once (so no face is mirrored), the two copies must be
+                         the same length, and V - E + F must be 2: the faces close up into the solid. Not for the cylinder.
+     qText(q), qValue(q) an exact area as text ("48π", "25√3/4", "45 + 9√3") and as a number
+     A Q is { w: [n, d], c: [n, d], x: null | 'pi' | m }: w + c·X where X is nothing, π, or √m. All inputs are whole numbers,
+     so every coefficient is an exact fraction; π is never turned into a decimal until it is shown beside the exact form.
+     iso is part 3 (volume) and is not here yet.
 
    Plain global script (the page loads it with <script src>); the suite loads it with createRequire. */
 (function (root) {
@@ -391,10 +410,302 @@
     return res;
   }
 
+
+  /* ---------- part 2: nets ---------- */
+  var PI = 'π', MAXDIM = 20;
+  function rat(n, d) { d = d === undefined ? 1 : d; if (d < 0) { n = -n; d = -d; } var g = gcd(n, d) || 1; return [n / g, d / g]; }
+  function radd(a, b) { return rat(a[0] * b[1] + b[0] * a[1], a[1] * b[1]); }
+  function req(a, b) { return a[0] === b[0] && a[1] === b[1]; }
+  function rzero(a) { return a[0] === 0; }
+  function Q(w, c, x) { return { w: w || [0, 1], c: c || [0, 1], x: x === undefined || x === null ? null : x }; }
+  function qadd(a, b) {
+    if (!rzero(a.c) && !rzero(b.c) && a.x !== b.x) throw new Error('qadd: two different irrational parts');
+    return Q(radd(a.w, b.w), radd(a.c, b.c), rzero(a.c) ? b.x : a.x);
+  }
+  function qeq(a, b) { return req(a.w, b.w) && req(a.c, b.c) && (rzero(a.c) || a.x === b.x); }
+  function qValue(q) { return q.w[0] / q.w[1] + (rzero(q.c) ? 0 : (q.c[0] / q.c[1]) * (q.x === 'pi' ? Math.PI : Math.sqrt(q.x))); }
+  function qIrrational(q) { return !rzero(q.c); }
+  function rText(r) {
+    if (r[1] === 1) return String(r[0]);
+    var d = r[1]; while (d % 2 === 0) d /= 2; while (d % 5 === 0) d /= 5;
+    return d === 1 ? String(Math.round(r[0] / r[1] * 1e6) / 1e6) : r[0] + '/' + r[1];
+  }
+  function cText(c, x) {
+    var sym = x === 'pi' ? PI : SQRT + x, top = (c[0] === 1 ? '' : String(c[0])) + sym;
+    return c[1] === 1 ? top : top + '/' + c[1];
+  }
+  function qText(q) {
+    var parts = [];
+    if (!rzero(q.w) || rzero(q.c)) parts.push(rText(q.w));
+    if (!rzero(q.c)) parts.push(cText(q.c, q.x));
+    return parts.join(' + ');
+  }
+  function approx(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+  /* the exact form, then (only when it has π or a root in it) the decimal: "48π ≈ 150.80" */
+  function qShow(q) { return qIrrational(q) ? qText(q) + ' ≈ ' + approx(qValue(q)) : qText(q); }
+  function qSum(list) { return list.reduce(qadd, Q()); }
+  function intQ(n) { return Q(rat(n)); }
+  function halfQ(n) { return Q(rat(n, 2)); }
+
+  var NET_ORDER = ['prism', 'cube', 'triprism', 'sqpyr', 'tripyr', 'cyl'];
+  var NETS = {
+    prism: { name: 'Rectangular prism', inputs: [{ id: 'l', label: 'length l' }, { id: 'w', label: 'width w' }, { id: 'h', label: 'height h' }], def: { l: 6, w: 4, h: 5 },
+      formula: 'S = 2(lw + lh + wh)' },
+    cube: { name: 'Cube', inputs: [{ id: 's', label: 'edge s' }], def: { s: 5 }, formula: 'S = 6s²' },
+    triprism: { name: 'Triangular prism', inputs: [{ id: 'a', label: 'triangle leg a', hint: 'the two sides that meet at the right angle' }, { id: 'b', label: 'triangle leg b' }, { id: 'L', label: 'prism length L', hint: 'the distance between the two triangles' }],
+      def: { a: 3, b: 4, L: 6 }, formula: 'S = 2 × (½ab) + L(a + b + c)' },
+    sqpyr: { name: 'Square pyramid', inputs: [{ id: 's', label: 'base edge s' }, { id: 'sl', label: 'slant height ℓ', hint: 'the height of a side face, measured along the face' }],
+      def: { s: 6, sl: 5 }, formula: 'S = s² + 4 × (½sℓ)' },
+    tripyr: { name: 'Triangular pyramid', inputs: [{ id: 's', label: 'base edge s', hint: 'the base is an equilateral triangle' }, { id: 'sl', label: 'slant height ℓ', hint: 'the height of a side face, measured along the face' }],
+      def: { s: 6, sl: 5 }, formula: 'S = (√3/4)s² + 3 × (½sℓ)' },
+    cyl: { name: 'Cylinder', inputs: [{ id: 'r', label: 'radius r' }, { id: 'h', label: 'height h' }], def: { r: 3, h: 5 }, formula: 'S = 2πr² + 2πrh' }
+  };
+
+  /* the short name a face carries on a printed net, and the name of each group of equal faces in the table */
+  var SHORT = { top: 'top', bottom: 'bottom', front: 'front', back: 'back', left: 'left', right: 'right', sideA: 'a side', sideB: 'b side', sideC: 'c side',
+    topT: 'top end', botT: 'bottom end', base: 'base', s1: 'side', s2: 'side', s3: 'side', s4: 'side', topC: 'top', curved: 'curved', botC: 'bottom' };
+  var GNAMES = {
+    prism: { tb: 'top and bottom', fb: 'front and back', lr: 'left and right' },
+    cube: { sq: 'each of the 6 faces' },
+    triprism: { sa: 'side a (a rectangle)', sb: 'side b (a rectangle)', sc: 'side c (the long rectangle)', tt: 'the two triangle ends' },
+    sqpyr: { base: 'the square base', side: 'the four side faces' },
+    tripyr: { base: 'the triangle base', side: 'the three side faces' },
+    cyl: { circ: 'the two circles', curved: 'the curved side (a rectangle)' }
+  };
+
+  function cleanDims(kind, dims) {
+    var def = NETS[kind], out = {}, bad = null;
+    def.inputs.forEach(function (inp) {
+      var v = dims && dims[inp.id];
+      if (typeof v === 'string' && v.trim() !== '') v = Number(v);
+      if (typeof v !== 'number' || !isFinite(v) || Math.floor(v) !== v || v < 1 || v > MAXDIM) { if (!bad) bad = 'Each size is a whole number from 1 to ' + MAXDIM + ': check ' + inp.label + '.'; return; }
+      out[inp.id] = v;
+    });
+    return { dims: out, reason: bad };
+  }
+  function times(list) { return list.join(' ' + TIMES + ' '); }
+
+  /* a face: id, name, group; geometry (pts, or cx cy r); the corner names; the exact area and how it is found */
+  function poly(id, name, group, pts, labels, area, formula) {
+    return { id: id, name: name, group: group, shape: 'poly', pts: pts, labels: labels, area: area, formula: formula };
+  }
+  function disc(id, name, group, cx, cy, r, area, formula) {
+    return { id: id, name: name, group: group, shape: 'circle', cx: cx, cy: cy, r: r, area: area, formula: formula };
+  }
+  function rectPts(x0, y0, x1, y1) { return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }   /* TL TR BR BL on the paper */
+  function signedDown(pts) { var s = 0; for (var i = 0; i < pts.length; i++) { var a = pts[i], b = pts[(i + 1) % pts.length]; s += a[0] * b[1] - b[0] * a[1]; } return s; }
+  /* every face is listed counterclockwise as seen on the paper (y up), which is clockwise in these y-down numbers */
+  function orient(f) {
+    if (f.shape === 'poly' && signedDown(f.pts) > 0) { f.pts = f.pts.slice().reverse(); if (f.labels) f.labels = f.labels.slice().reverse(); }
+    return f;
+  }
+  function areaLine(parts, area) { return times(parts) + ' = ' + qShow(area); }
+
+  /* prism and cube: the cross of four side faces with the top above the front and the bottom below it, seen from outside */
+  function boxNet(l, w, h, cube) {
+    var faces = [], fl = areaLine([l, w], intQ(l * w)), fh = areaLine([l, h], intQ(l * h)), fw = areaLine([w, h], intQ(w * h));
+    if (cube) { fl = fh = fw = areaLine([l, l], intQ(l * l)); }
+    faces.push(poly('top', 'top', 'tb', rectPts(0, 0, l, w), ['H', 'G', 'F', 'E'], intQ(l * w), fl));
+    faces.push(poly('front', 'front', 'fb', rectPts(0, w, l, w + h), ['E', 'F', 'B', 'A'], intQ(l * h), fh));
+    faces.push(poly('right', 'right', 'lr', rectPts(l, w, l + w, w + h), ['F', 'G', 'C', 'B'], intQ(w * h), fw));
+    faces.push(poly('back', 'back', 'fb', rectPts(l + w, w, 2 * l + w, w + h), ['G', 'H', 'D', 'C'], intQ(l * h), fh));
+    faces.push(poly('left', 'left', 'lr', rectPts(2 * l + w, w, 2 * l + 2 * w, w + h), ['H', 'E', 'A', 'D'], intQ(w * h), fw));
+    faces.push(poly('bottom', 'bottom', 'tb', rectPts(0, w + h, l, 2 * w + h), ['A', 'B', 'C', 'D'], intQ(l * w), fl));
+    var X = 2 * l + 2 * w, Y = 2 * w + h, dims;
+    if (cube) faces.forEach(function (f) { f.group = 'sq'; });
+    if (cube) dims = [{ text: 's = ' + l, a: [0, 0], b: [l, 0], face: 0 }];
+    else dims = [{ text: 'l = ' + l, a: [0, 0], b: [l, 0], face: 0 }, { text: 'w = ' + w, a: [0, 0], b: [0, w], face: 0 }, { text: 'h = ' + h, a: [X, w], b: [X, w + h], face: 4 }];
+    return { faces: faces, width: X, height: Y, dims: dims };
+  }
+
+  function triPrismNet(a, b, L) {
+    var c2 = a * a + b * b, rd = radical(c2), c = Math.sqrt(c2), cWhole = rd.m === 1;
+    var yt = a * b / c, xa = a + b, xf = xa + b * b / c, X = a + b + c;
+    var area = function (n) { return intQ(n); };
+    var rectC = cWhole ? intQ(L * rd.k) : Q(null, rat(L * rd.k), rd.m);
+    var cName = cWhole ? String(rd.k) : termText(rd.k, rd.m);
+    var cFormula = cWhole ? times([L, rd.k]) + ' = ' + (L * rd.k) : times([L, cName]) + ' = ' + qShow(rectC);
+    var faces = [
+      poly('sideA', 'side (a)', 'sa', rectPts(0, yt, a, yt + L), ['E', 'F', 'C', 'B'], area(L * a), areaLine([L, a], area(L * a))),
+      poly('sideB', 'side (b)', 'sb', rectPts(a, yt, xa, yt + L), ['F', 'D', 'A', 'C'], area(L * b), areaLine([L, b], area(L * b))),
+      poly('sideC', 'side (c, the long one)', 'sc', rectPts(xa, yt, X, yt + L), ['D', 'E', 'B', 'A'], rectC, cFormula),
+      poly('topT', 'top triangle', 'tt', [[xa, yt], [X, yt], [xf, 0]], ['D', 'E', 'F'], halfQ(a * b), HALF + ' ' + TIMES + ' ' + a + ' ' + TIMES + ' ' + b + ' = ' + qShow(halfQ(a * b))),
+      poly('botT', 'bottom triangle', 'tt', [[xa, yt + L], [X, yt + L], [xf, yt + L + yt]], ['A', 'B', 'C'], halfQ(a * b), HALF + ' ' + TIMES + ' ' + a + ' ' + TIMES + ' ' + b + ' = ' + qShow(halfQ(a * b)))
+    ];
+    return { faces: faces, width: X, height: 2 * yt + L, c: { whole: cWhole, rd: rd, name: cName, value: c },
+      notes: ['The long side is c = ' + SQRT + '(' + a + '² + ' + b + '²) = ' + (cWhole ? String(rd.k) : cName + ' ' + '≈ ' + approx(c)) + '.'],
+      dims: [{ text: 'a = ' + a, a: [0, yt], b: [a, yt], face: 0 }, { text: 'b = ' + b, a: [a, yt], b: [xa, yt], face: 1 },
+        { text: 'c = ' + cName, a: [xa, yt], b: [X, yt], face: 2, inside: true }, { text: 'L = ' + L, a: [0, yt], b: [0, yt + L], face: 0 }] };
+  }
+
+  function sqPyrNet(s, sl) {
+    var e = qShow(halfQ(s * sl)), X = 2 * sl + s, mid = sl + s / 2;
+    var side = function (id, name, pts, labels) { return poly(id, name, 'side', pts, labels, halfQ(s * sl), HALF + ' ' + TIMES + ' ' + s + ' ' + TIMES + ' ' + sl + ' = ' + e); };
+    var faces = [
+      poly('base', 'base', 'base', rectPts(sl, sl, sl + s, sl + s), ['A', 'B', 'C', 'D'], intQ(s * s), areaLine([s, s], intQ(s * s))),
+      side('s1', 'side face', [[sl, sl], [sl + s, sl], [mid, 0]], ['A', 'B', 'E']),
+      side('s2', 'side face', [[sl + s, sl], [sl + s, sl + s], [X, mid]], ['B', 'C', 'E']),
+      side('s3', 'side face', [[sl + s, sl + s], [sl, sl + s], [mid, X]], ['C', 'D', 'E']),
+      side('s4', 'side face', [[sl, sl + s], [sl, sl], [0, mid]], ['D', 'A', 'E'])
+    ];
+    return { faces: faces, width: X, height: X,
+      dims: [{ text: 's = ' + s, a: [sl, sl + s], b: [sl + s, sl + s], face: 0, inside: true }, { text: 'ℓ = ' + sl, a: [mid, 0], b: [mid, sl], face: 1, alt: true }] };
+  }
+
+  function triPyrNet(s, sl) {
+    var hh = s * Math.sqrt(3) / 2, cx = 0, T = [cx, 0], BL = [-s / 2, hh], BR = [s / 2, hh];
+    /* a flap on the side P-Q with its apex ℓ out from the side's middle, away from the base's centre */
+    var cen = [0, hh * 2 / 3];
+    function flap(P, Qp) {
+      var m = [(P[0] + Qp[0]) / 2, (P[1] + Qp[1]) / 2], dx = m[0] - cen[0], dy = m[1] - cen[1], len = Math.hypot(dx, dy);
+      return { m: m, apex: [m[0] + dx / len * sl, m[1] + dy / len * sl] };
+    }
+    var fl = flap(BL, T), fb = flap(BR, BL), fr = flap(T, BR);
+    var nodes = [T, BL, BR, fl.apex, fb.apex, fr.apex], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    nodes.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+    function sh(p) { return [p[0] - x0, p[1] - y0]; }
+    var baseQ = Q(null, rat(s * s, 4), 3), sideQ = halfQ(s * sl), e = qShow(sideQ);
+    var side = function (id, P, Qp, apex, labels) { return poly(id, 'side face', 'side', [sh(P), sh(Qp), sh(apex)], labels, sideQ, HALF + ' ' + TIMES + ' ' + s + ' ' + TIMES + ' ' + sl + ' = ' + e); };
+    var faces = [
+      poly('base', 'base (equilateral)', 'base', [sh(T), sh(BL), sh(BR)], ['A', 'B', 'C'], baseQ, '(' + SQRT + '3/4) ' + TIMES + ' ' + s + '² = ' + qShow(baseQ)),
+      side('s1', BL, T, fl.apex, ['B', 'A', 'D']), side('s2', BR, BL, fb.apex, ['C', 'B', 'D']), side('s3', T, BR, fr.apex, ['A', 'C', 'D'])
+    ];
+    var bm = sh(fb.m), ba = sh(fb.apex);
+    return { faces: faces, width: x1 - x0, height: y1 - y0,
+      dims: [{ text: 's = ' + s, a: sh(BL), b: sh(BR), face: 0, inside: true }, { text: 'ℓ = ' + sl, a: bm, b: ba, face: 2, alt: true }] };
+  }
+
+  function cylNet(r, h) {
+    var W = 2 * Math.PI * r, wq = Q(null, rat(2 * r), 'pi'), circ = Q(null, rat(r * r), 'pi'), rect = Q(null, rat(2 * r * h), 'pi');
+    var faces = [
+      disc('topC', 'top circle', 'circ', W / 2, r, r, circ, PI + ' ' + TIMES + ' ' + r + '² = ' + qShow(circ)),
+      poly('curved', 'curved side (a rectangle)', 'curved', rectPts(0, 2 * r, W, 2 * r + h), null, rect, times(['2' + PI, r, h]) + ' = ' + qShow(rect)),
+      disc('botC', 'bottom circle', 'circ', W / 2, 3 * r + h, r, circ, PI + ' ' + TIMES + ' ' + r + '² = ' + qShow(circ))
+    ];
+    return { faces: faces, width: W, height: 4 * r + h, circumference: wq,
+      notes: ['The rectangle is as wide as the distance around a circle (its circumference): 2' + PI + ' ' + TIMES + ' ' + r + ' = ' + qShow(wq) + ' wide, and ' + h + ' tall.'],
+      dims: [{ text: 'r = ' + r, a: [W / 2, r], b: [W / 2 + r, r], face: 0, alt: true }, { text: 'h = ' + h, a: [W, 2 * r], b: [W, 2 * r + h], face: 1 }] };
+  }
+
+  /* the textbook surface-area formula, worked out on its own from the sizes (not from the faces) */
+  function surface(kind, d) {
+    switch (kind) {
+      case 'prism': return { q: intQ(2 * (d.l * d.w + d.l * d.h + d.w * d.h)), sub: '2(' + d.l + ' ' + TIMES + ' ' + d.w + ' + ' + d.l + ' ' + TIMES + ' ' + d.h + ' + ' + d.w + ' ' + TIMES + ' ' + d.h + ')' };
+      case 'cube': return { q: intQ(6 * d.s * d.s), sub: '6 ' + TIMES + ' ' + d.s + '²' };
+      case 'triprism': {
+        var rd = radical(d.a * d.a + d.b * d.b), whole = d.a * d.b + d.L * (d.a + d.b), cWhole = rd.m === 1;
+        var q = cWhole ? intQ(whole + d.L * rd.k) : Q(rat(whole), rat(d.L * rd.k), rd.m);
+        return { q: q, sub: d.a + ' ' + TIMES + ' ' + d.b + ' + ' + d.L + ' ' + TIMES + ' (' + d.a + ' + ' + d.b + ' + ' + (cWhole ? rd.k : termText(rd.k, rd.m)) + ')' };
+      }
+      case 'sqpyr': return { q: intQ(d.s * d.s + 2 * d.s * d.sl), sub: d.s + '² + 2 ' + TIMES + ' ' + d.s + ' ' + TIMES + ' ' + d.sl };
+      case 'tripyr': return { q: Q(rat(3 * d.s * d.sl, 2), rat(d.s * d.s, 4), 3), sub: '(' + SQRT + '3/4) ' + TIMES + ' ' + d.s + '² + 3 ' + TIMES + ' (' + HALF + ' ' + TIMES + ' ' + d.s + ' ' + TIMES + ' ' + d.sl + ')' };
+      case 'cyl': return { q: Q(null, rat(2 * d.r * d.r + 2 * d.r * d.h), 'pi'), sub: '2' + PI + ' ' + TIMES + ' ' + d.r + ' ' + TIMES + ' (' + d.r + ' + ' + d.h + ')' };
+    }
+    return null;
+  }
+  var FORMULAS = {
+    prism: 'S = 2(lw + lh + wh)', cube: 'S = 6s²', triprism: 'S = ab + L(a + b + c)', sqpyr: 'S = s² + 2sℓ',
+    tripyr: 'S = (√3/4)s² + 3 × (½sℓ)', cyl: 'S = 2πr² + 2πrh = 2πr(r + h)'
+  };
+
+  NET_ORDER.forEach(function (k) { NETS[k].formula = FORMULAS[k]; });
+
+  function build(kind, dims) {
+    var def = NETS[kind];
+    if (!def) return { ok: false, reason: 'Unknown solid.' };
+    var cd = cleanDims(kind, dims);
+    if (cd.reason) return { ok: false, reason: cd.reason };
+    var d = cd.dims, net;
+    switch (kind) {
+      case 'prism': net = boxNet(d.l, d.w, d.h, false); break;
+      case 'cube': net = boxNet(d.s, d.s, d.s, true); break;
+      case 'triprism': net = triPrismNet(d.a, d.b, d.L); break;
+      case 'sqpyr':
+        if (2 * d.sl <= d.s) return { ok: false, reason: 'The slant height ℓ must be more than half the base edge (more than ' + rText(rat(d.s, 2)) + '), or the side faces cannot meet at a point above the base.' };
+        net = sqPyrNet(d.s, d.sl); break;
+      case 'tripyr':
+        if (12 * d.sl * d.sl <= d.s * d.s) return { ok: false, reason: 'The slant height ℓ is too short: it must be more than ' + approx(d.s * Math.sqrt(3) / 6) + ' (the distance from the middle of the base to a side) for the side faces to meet above the base.' };
+        net = triPyrNet(d.s, d.sl); break;
+      case 'cyl': net = cylNet(d.r, d.h); break;
+    }
+    net.faces.forEach(orient);
+    var sf = surface(kind, d), total = qSum(net.faces.map(function (f) { return f.area; }));
+    return { ok: true, kind: kind, name: def.name, dims: d, net: net, surf: sf, total: total, formula: FORMULAS[kind] };
+  }
+
+  function netAreas(kind, dims) {
+    var b = build(kind, dims);
+    if (!b.ok) return b;
+    var faces = b.net.faces.map(function (f) {
+      return { id: f.id, name: f.name, short: SHORT[f.id], group: f.group, formula: f.formula, area: f.area, text: qText(f.area), show: qShow(f.area), value: qValue(f.area) };
+    });
+    var groups = [], seen = {};
+    faces.forEach(function (f) {
+      if (!(f.group in seen)) { seen[f.group] = { group: f.group, name: GNAMES[kind][f.group], formula: f.formula, area: f.area, show: f.show, count: 0, subtotal: Q() }; groups.push(seen[f.group]); }
+      var g = seen[f.group]; g.count++; g.subtotal = qadd(g.subtotal, f.area);
+    });
+    groups.forEach(function (g) { g.subtotalShow = qShow(g.subtotal); });
+    return {
+      ok: true, kind: kind, name: b.name, dims: b.dims, faces: faces, groups: groups,
+      total: b.total, totalText: qText(b.total), totalShow: qShow(b.total), totalValue: qValue(b.total),
+      notes: b.net.notes || [], formula: b.formula, substituted: 'S = ' + b.surf.sub, result: qShow(b.surf.q), surfaceQ: b.surf.q,
+      consistent: qeq(b.total, b.surf.q),
+      sumText: faces.map(function (f) { return f.text; }).join(' + ') + ' = ' + qText(b.total) + (qIrrational(b.total) ? ' ≈ ' + approx(qValue(b.total)) : '')
+    };
+  }
+
+  function netLayout(kind, dims) {
+    var b = build(kind, dims);
+    if (!b.ok) return b;
+    var faces = b.net.faces, out = [];
+    faces.forEach(function (f) {
+      var o = { id: f.id, name: f.name, short: SHORT[f.id], group: f.group, shape: f.shape, label: qText(f.area) };
+      if (f.shape === 'poly') { o.pts = f.pts; o.labels = f.labels; } else { o.cx = f.cx; o.cy = f.cy; o.r = f.r; }
+      out.push(o);
+    });
+    /* folds: the stretches where two polygon faces share an edge (the dashed lines of a cut-out) */
+    var folds = [], P = out.filter(function (f) { return f.shape === 'poly'; });
+    function close(p, q) { return Math.abs(p[0] - q[0]) < 1e-7 && Math.abs(p[1] - q[1]) < 1e-7; }
+    for (var i = 0; i < P.length; i++) for (var j = i + 1; j < P.length; j++) {
+      for (var u = 0; u < P[i].pts.length; u++) for (var v = 0; v < P[j].pts.length; v++) {
+        var a1 = P[i].pts[u], a2 = P[i].pts[(u + 1) % P[i].pts.length], b1 = P[j].pts[v], b2 = P[j].pts[(v + 1) % P[j].pts.length];
+        if ((close(a1, b1) && close(a2, b2)) || (close(a1, b2) && close(a2, b1))) folds.push([a1, a2]);
+      }
+    }
+    return { ok: true, kind: kind, name: b.name, dims: b.dims, faces: out, folds: folds, marks: b.net.dims, width: b.net.width, height: b.net.height };
+  }
+
+  /* does the net close up into a solid? Each edge is named by its two corner letters. */
+  function foldCheck(layout) {
+    var problems = [], dir = {}, names = {}, E = 0, F = 0, i;
+    var polys = layout.faces.filter(function (g) { return g.shape === 'poly'; });
+    polys.forEach(function (g) {
+      F++;
+      if (!g.labels || g.labels.length !== g.pts.length) { problems.push(g.id + ': corners are not all named'); return; }
+      if (signedDown(g.pts) >= 0) problems.push(g.id + ': not counterclockwise as seen from outside');
+      for (i = 0; i < g.pts.length; i++) {
+        var j = (i + 1) % g.pts.length, k = g.labels[i] + '>' + g.labels[j], len = Math.hypot(g.pts[j][0] - g.pts[i][0], g.pts[j][1] - g.pts[i][1]);
+        names[g.labels[i]] = true; names[g.labels[j]] = true;
+        if (dir[k]) problems.push(g.id + ': edge ' + k + ' used twice the same way (a mirrored face)'); else dir[k] = { len: len, face: g.id };
+      }
+    });
+    Object.keys(dir).forEach(function (k) {
+      var parts = k.split('>'), r = parts[1] + '>' + parts[0];
+      if (!dir[r]) problems.push('edge ' + k + ' has no partner ' + r);
+      else if (Math.abs(dir[r].len - dir[k].len) > 1e-7) problems.push('edge ' + k + ' is ' + dir[k].len.toFixed(4) + ' long but its partner is ' + dir[r].len.toFixed(4));
+      else if (k < r) E++;
+    });
+    var V = Object.keys(names).length;
+    if (V - E + F !== 2) problems.push('V - E + F = ' + (V - E + F) + ', not 2');
+    return { ok: problems.length === 0, V: V, E: E, F: F, problems: problems };
+  }
+
   root.GeoLab = {
     MINUS: MINUS, SQRT: SQRT, MAX_PEGS: 11, MAX_BANDS: 6, MAX_CORNERS: 12,
     area2: area2, signed2: signed2, boundary: boundary, locate: locate, pegs: pegs, inside: inside, pick: pick, pickText: pickText,
     perimeter: perimeter, sideText: sideText, radical: radical, simple: simple, canAdd: canAdd, meet: meet,
-    decompose: decompose, countCells: countCells, fmtArea: fmtArea, bbox: bbox, isConvex: isConvex, gcd: gcd
+    decompose: decompose, countCells: countCells, fmtArea: fmtArea, bbox: bbox, isConvex: isConvex, gcd: gcd,
+    NETS: NETS, NET_ORDER: NET_ORDER, MAXDIM: MAXDIM, netAreas: netAreas, netLayout: netLayout, foldCheck: foldCheck, qText: qText, qValue: qValue,
+    qShow: qShow, qIrrational: qIrrational, approx: approx, rText: rText
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
