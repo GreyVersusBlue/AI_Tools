@@ -50,8 +50,10 @@ const SITE_GLOBALS = {
   SeatingRead: 'readonly',
   WebRTCPair: 'readonly',
   Remote: 'readonly', // _shared/remote.js (G05): the phone remote on top of remote-channel.js
+  ProjectorRemote: 'readonly', // _shared/projector-remote.js (WE16): Next/Back/Reveal/Shuffle phone remote for projector tools
   StudentDetails: 'readonly',
   StudentFlags: 'readonly',
+  StudentSnapshot: 'readonly',
   TodayPlan: 'readonly',
   SampleData: 'readonly',
   UndoStack: 'readonly',

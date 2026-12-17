@@ -30,6 +30,10 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/paste-table.js"></script>
 <script src="../_shared/stage.js"></script>
@@ -131,7 +135,8 @@
   }
   #stage-display.is-fullscreen .display-tools { justify-content: flex-end; }
   #stage-display.is-fullscreen #shuffleBtn,
-  #stage-display.is-fullscreen #rotResetBtn { display: none; }
+  #stage-display.is-fullscreen #rotResetBtn,
+  #stage-display.is-fullscreen #phoneRemote { display: none; }
   /* The stage is exactly the screen and the card takes what the tools row leaves (flex: 1 1 0 with
      min-height: 0), so the card never grows past the viewport. Inside it the text part is the only
      thing that gives: pageFit() shrinks --fit (a scale on every size below) until the text fits, and
@@ -353,6 +358,7 @@
         <button class="secondary" id="nextBtn">Next &rarr;</button>
       </div>
     </div>
+    <div id="phoneRemote"></div>
   </div>
 
   <div class="stage" id="stage-paragraph">
@@ -702,6 +708,7 @@
       els.displayFixed.textContent = ''; els.displayCat.textContent = ''; els.displayWhy.textContent = '';
       renderRotation();
       fitAll();
+      phoneChanged();
       return;
     }
     var item = all[order[idx]];
@@ -715,6 +722,26 @@
     els.displayWhy.classList.remove('shown');
     renderRotation();
     fitAll();
+    phoneChanged();
+  }
+
+  /* The phone remote (WE16, _shared/projector-remote.js): a closed <details> under the card; nothing is
+     started until the teacher opens it. It presses this tab's own buttons, so a phone press does what a
+     click does (and marks the sentence seen). The phone gets the sentence and its fix; the fix is drawn on
+     the board only by Reveal, as before. Off the Projector display tab the buttons refuse. */
+  var phone = null;
+  function phoneChanged() { if (phone) phone.push(); }
+  function displayShowing() { return document.getElementById('stage-display').classList.contains('active'); }
+  function phoneCurrent() {
+    var all = filteredSentences();
+    if (!all.length || !order.length) return { item: 'No sentences match this error type and grade.', answer: '', key: 'none', revealed: false };
+    var it = all[order[idx]];
+    return {
+      item: 'Sentence ' + (all.length - order.length + idx + 1) + ' of ' + all.length + ': ' + it.broken,
+      answer: it.fixed + (it.why ? ' (' + it.why + ')' : ''),
+      key: it.id,
+      revealed: els.displayFixed.classList.contains('shown')
+    };
   }
 
   els.prevBtn.addEventListener('click', function () {
@@ -745,6 +772,7 @@
     els.displayCat.classList.toggle('shown');
     els.displayWhy.classList.toggle('shown', els.displayFixed.classList.contains('shown'));
     fitAll();
+    phoneChanged();
   });
   els.shuffleBtn.addEventListener('click', function () { shuffledMode = true; cycleBegan = false; buildOrder(true); renderDisplay(); });
   els.categoryFilter.addEventListener('change', function () { saveSettings(); resetOrder(); renderDisplay(); });
@@ -1314,6 +1342,16 @@
   resetOrder();
   renderDisplay();
   renderBank();
+  phone = ProjectorRemote.attach({
+    title: 'Daily Editing',
+    mount: document.getElementById('phoneRemote'),
+    next: function () { els.nextBtn.click(); },
+    back: function () { els.prevBtn.click(); },
+    reveal: function () { els.revealBtn.click(); },
+    shuffle: function () { els.shuffleBtn.click(); },
+    enabled: function () { return displayShowing() && order.length > 0; },
+    current: phoneCurrent
+  });
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>
