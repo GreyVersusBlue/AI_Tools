@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-397 fix (selector line code): "Plan an experiment" offers only coherent pairs (verifier findings on WS19 part 2, `CACHE_VERSION` v935, one above local main's v934; no decision numbers)
+## AI-397 fix (selector line code): "Plan an experiment" offers only coherent pairs (verifier findings on WS19 part 2, `CACHE_VERSION` v936, one above local main's v935; no decision numbers)
 
 **What changed.** `SimKit.mountPlan` takes two optional keys on a change, both backwards compatible (140 sets neither: everything is
 offered, as before): `when()` (offered only while true) and `dvs` (ids of the measures that make sense with it, or a function
