@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-404 (selector line code): question bank, social studies seed set 3 of 4, US History, and four Economics rewordings (wishlist 2026-12-13 WH01; `CACHE_VERSION` v943, one above local main's v942; no decision numbers)
+## AI-404 (selector line code): question bank, social studies seed set 3 of 4, US History, and four Economics rewordings (wishlist 2026-12-13 WH01; `CACHE_VERSION` v944, one above local main's v943; no decision numbers)
 
 **What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040, after Economics: "US History (built in, 60 questions, read-only)". Units: Colonial America 8, Revolution and Founding 10, Early Republic and Expansion 8, Civil War and Reconstruction 8, Industry, Immigration and Progressives 8, World Wars and Depression 8, Cold War and Civil Rights 10; 48 tagged "Grades 6-8", 12 "Grades 9-12" (decision A1).
 
@@ -20,6 +20,29 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `test:ss-sets` has the US History row in `LANDED` (96 checks). `smoke-seed-sets.mjs` lists eight sets, filters US History by unit and band (Colonial America at Grades 9-12 is the Great Awakening row), and holds the note; `smoke-academic.mjs` (020, two lists) and `smoke-bank.mjs` (040) option lists grew by the label.
 
 **Not verified.** No teacher has read the set on a projector. World History is left (BACKLOG 030).
+
+## AI-403 (selector line code): 150 Geoboard & Area/Volume Lab part 3: the Volume tab, and three small fixes from AI-400's verifier (wishlist 2026-12-13 WM04, `CACHE_VERSION` v943, one above local main's v942; no decision numbers)
+
+**What shipped.** `gl-core.js`: `iso(x, y, z)` (x to the lower right, y to the lower left, z up; page y down), `cubes`, `volumeInfo` (sizes 1 to 10, layers on; the count is made by listing the cubes, and the
+cubes you can see and the hidden ones are worked out beside it), `isoFaces` (only the faces a viewer can see, which cannot overlap, so no painter's order), `isoBounds`, `fitScale`, and `sheet(seed)`
+(six boxes, l and w 2 to 5, h 2 or 3, six different volumes, so a cube edge prints at least a quarter inch). The page: a working Volume tab (arrow keys cycle the three tabs): the box in SVG with layers alternating
+blue and green, l, w and h written on its edges, a dashed outline of the layers still to come, Add a layer / Take a layer off / Show all layers, and on the stage at 24 px or more (fullscreen too) the layer line
+("2 layers on: 2 × 12 = 24 cubes"), the volume line ("V = 3 × 4 × 2 = 24 cubic units") and a Hidden cubes line ("You can see 18 of the 24 cubes. The 6 hidden behind them count too: the count is l × w × h,
+not just the cubes you see"; with only some layers on it says l × w × layers on). Print: a count-the-cubes sheet of six boxes with a blank for each answer, no sizes, the sheet number printed on it, and an answer key
+page (l × w × h, one layer, layers, cubes in all, cubes you can see, hidden); a sheet number from 0 to 999999 (the first is picked at random and shown; New sheet picks another); the same number prints the same sheet.
+**Fixes from AI-400's verifier.** The round "Aa" button no longer covers the "F: fullscreen" hint (the hint sits beside the Present button, not at the far right); in the Nets panel "square units" stays with its sum
+(it was a loose text node that wrapped onto its own line); the blank line before AI-397's heading is back. Nothing is stored; no 3D library, no CDN (Devon A7).
+
+**Where it stood, confirmed.** AI-396 and AI-400 as described: Volume was a disabled tab saying "Coming soon", `iso` was not in gl-core, no sheet generator; 012's iso grid was not reused (its projection is for a paper grid). Differed: the spec's "6 seeded prisms
+with sizes in a sensible range" had no numbers; l, w 2 to 5 and h 2 or 3 were chosen so six different volumes exist and a cube edge prints 0.25 inch or more on a 3.4 by 2.2 inch cell (the suite checks 3,000 seeds).
+
+**Content check.** An Opus read of the math, the drawing and every sentence found: the left face's corners listed in the opposite turn from the other two (invisible when filled; fixed and pinned: every face is wound the same
+way), the Hidden cubes line saying "l × w × h" while only some layers were on (now "l × w × layers on"), "1 hidden ... count" / "1 are hidden" / "1 cubes" / "all 1 cube" slips (fixed). Content pack: `Tools/geoboard-lab/gl-core.js` (the seeded sheet generator; 6 boxes per sheet, 1,000,000 sheets, no fixed text bank).
+
+**Tests.** `test:geoboard-core` (iso pins 6 points; for every size 1 to 10 the count is l × w × h and the layers on give l × w × s; visible cubes found independently; the faces drawn are the visible ones, never overlap and tile the outline, all wound the same way; the sheet repeats for the same seed, differs across seeds, 3,000 seeds in range with six different volumes and a quarter-inch cube; 9 more mutants caught);
+`test:geoboard-volume` (new, port 10250: 3 × 4 × 2 says 24 and the count read back off the drawing agrees, layer stepping 24, 12, 24, refusals, hidden line, text inside its container at 1280x720, 1920x1080, 1024x768 over 11 size sets, 24 px, the Aa button off the hint on Volume and Nets, 360 px, fullscreen, axe in light and dark, print previews of 2, 1 and 1 pages equal to Chromium's PDF, the key read back against the drawings, the same sheet number the same sheet, run under the default, DejaVu and CI font files);
+`test:geoboard-lab` and `test:geoboard-nets` updated (Volume is open); the preview-adopters row for 150 now has the Volume button too (210 checks).
+Not verified: nothing printed on paper; no Windows or touch device.
 
 ## AI-402 (selector line code): question bank, social studies seed set 2 of 4, Economics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v942, one above local main's v941; no decision numbers)
 
@@ -54,6 +77,7 @@ a key line claiming faces are grouped by area (they are grouped by place and sha
 `test:geoboard-nets` (new, port 10230: labels, sums read back off the page, sizes, refusals, text inside its container at 1280x720, 1920x1080 and 1024x768 over 23 size sets, 24 px, the panel on screen at 720p, 360 px, fullscreen, axe, print previews of 1 page equal to Chromium's PDF with the scale checked in inches);
 `test:geoboard-lab` extended (formulas on the stage inside the 720p window, Pick's line). Content pack: `Tools/geoboard-lab/gl-core.js` (6 solids). Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-400/`.
 Not verified: nothing printed on paper; no Windows or touch device. Part 3 (Volume) is left.
+
 ## AI-397 fix 2 (selector line code): two more incoherent "Plan an experiment" pairs (re-verifier findings, `CACHE_VERSION` v939, one above local main's v938; no decision numbers)
 
 **114:** with Same medium on, the wave speed is held and listed as held, so it is no longer also offered as a measure (amplitude now gives the

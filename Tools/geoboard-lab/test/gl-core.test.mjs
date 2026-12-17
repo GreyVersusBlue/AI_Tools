@@ -10,7 +10,9 @@
 // parallelogram, a trapezoid, a slanted triangle) and on random ones: the signed pieces add up to the band, and, cell
 // by cell with exact fractions, the pieces cover exactly what the band covers; rectilinear (histogram) bands always split
 // into rectangles alone; countCells() sums to the exact area on the random bands and gives the whole/half counts of a
-// diamond and a 3-4-5 triangle. NETS (part 2): for each of the six solids, on 25-40 sets of sizes each, every face's area
+// diamond and a 3-4-5 triangle. VOLUME (part 3, AI-403): iso pins 6 points; for every size 1..10 the cube count is l*w*h and the layers on
+// give l*w*s; the visible cubes are found independently; the faces drawn are the visible ones, never overlap and tile the outline; the
+// seeded count-the-cubes sheet repeats for the same seed, differs across seeds, keeps sizes where a cube prints a quarter inch or more. NETS (part 2): for each of the six solids, on 25-40 sets of sizes each, every face's area
 // summed (exactly, as a whole part plus a coefficient of π or a root) equals the textbook surface-area formula worked out
 // separately AND a floating-point formula written here; each face's area equals its drawn shape's area by the shoelace
 // (so a triangular face has its true slant height) or πr²; the net closes up (foldCheck: every edge has its partner in the
@@ -380,6 +382,100 @@ eq(netChecks(G, false, 40), 0, 'netChecks: no failures on the real kit');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// PART 3 (AI-403): the Volume tab. iso pins 6 points; the cube count is l*w*h for every size 1..10 and every number of layers
+// shown; the faces drawn are exactly the visible ones, do not overlap, and tile the silhouette; the seeded sheet repeats.
+const C3 = Math.sqrt(3) / 2;
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+function pip(poly, x, y) { let inn = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inn = !inn; } return inn; }
+function shoe(poly) { let t = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; t += a[0] * b[1] - b[0] * a[1]; } return Math.abs(t) / 2; }
+function volChecks(K, quiet) {
+  let bad = 0;
+  const e = (c, m) => { if (!c) { bad++; if (!quiet) console.log('  FAIL ' + m); } };
+  // the projection, six points worked by hand: x runs to the lower right, y to the lower left, z up (the page's y is down)
+  const pins = [[[0, 0, 0], [0, 0]], [[1, 0, 0], [C3, 0.5]], [[0, 1, 0], [-C3, 0.5]], [[0, 0, 1], [0, -1]], [[1, 1, 1], [0, 0]], [[2, 3, 4], [-C3, -1.5]]];
+  pins.forEach(([p, w]) => { const r = K.iso(...p); e(near(r[0], w[0]) && near(r[1], w[1]), 'iso' + JSON.stringify(p) + ' = ' + JSON.stringify(r) + ', want ' + JSON.stringify(w)); });
+  // a unit cube's three visible faces are rhombi of the same area (an isometric drawing), edges all one length
+  const cf = K.isoFaces(1, 1, 1, 1);
+  e(cf.length === 3 && ['top', 'left', 'right'].every(k => cf.some(f => f.kind === k)), 'a unit cube shows a top, a left and a right face');
+  cf.forEach(f => { e(near(shoe(f.pts), C3), 'a unit face has area ' + C3.toFixed(4) + ', got ' + shoe(f.pts)); for (let i = 0; i < 4; i++) { const a = f.pts[i], b = f.pts[(i + 1) % 4]; e(near(Math.hypot(a[0] - b[0], a[1] - b[1]), f.kind === 'top' ? 1 : 1), 'every edge of a face is 1 long'); } });
+  // every size, every number of layers
+  for (let l = 1; l <= K.VOL_MAX; l++) for (let w = 1; w <= K.VOL_MAX; w++) for (let h = 1; h <= K.VOL_MAX; h++) {
+    const full = K.volumeInfo(l, w, h);
+    e(full.ok && full.count === l * w * h && full.total === l * w * h && full.layerCount === l * w, `volume ${l} x ${w} x ${h} counts ${l * w * h}, got ${full.count}`);
+    e(full.worked === `${l} × ${w} × ${h} = ${l * w * h}`, 'the worked line: ' + full.worked);
+    if (l <= 4 && w <= 4 && h <= 4) for (let s = 1; s <= h; s++) {
+      const i = K.volumeInfo(l, w, h, s);
+      e(i.count === l * w * s && i.total === l * w * h, `${l} x ${w} x ${h} with ${s} layers on: ${i.count}`);
+      // visible cubes, found independently: a cube is seen if the place in front, right or above it is empty
+      let seen = 0; const have = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < l && y < w && z < s;
+      for (let x = 0; x < l; x++) for (let y = 0; y < w; y++) for (let z = 0; z < s; z++) if (!have(x + 1, y, z) || !have(x, y + 1, z) || !have(x, y, z + 1)) seen++;
+      e(i.visible === seen && i.hidden === i.count - seen && i.hidden === (l - 1) * (w - 1) * (s - 1), `${l} x ${w} x ${h}/${s}: ${seen} seen, ${i.hidden} hidden`);
+    }
+  }
+  // the faces: the visible ones only, none on top of another, together exactly the silhouette
+  for (let l = 1; l <= 6; l++) for (let w = 1; w <= 6; w += (l > 3 ? 2 : 1)) for (let h = 1; h <= 5; h++) for (let s = 1; s <= h; s += (h > 3 ? 2 : 1)) {
+    const fs = K.isoFaces(l, w, h, s), tag = `${l}x${w}x${h}/${s}`;
+    const kinds = { top: 0, left: 0, right: 0 }; fs.forEach(f => { kinds[f.kind]++; });
+    e(kinds.top === l * w && kinds.left === l * s && kinds.right === w * s, `${tag}: ${kinds.top} top, ${kinds.left} left, ${kinds.right} right faces`);
+    const hex = [K.iso(0, 0, s), K.iso(l, 0, s), K.iso(l, 0, 0), K.iso(l, w, 0), K.iso(0, w, 0), K.iso(0, w, s)];
+    e(near(fs.reduce((t, f) => t + shoe(f.pts), 0), shoe(hex)), `${tag}: the faces add up to the outline's area`);
+    const cen = fs.map(f => [f.pts.reduce((t, p) => t + p[0], 0) / 4, f.pts.reduce((t, p) => t + p[1], 0) / 4]);
+    let over = 0; fs.forEach((f, a) => fs.forEach((g, b) => { if (a !== b && pip(g.pts, cen[a][0], cen[a][1])) over++; }));
+    e(over === 0, `${tag}: no face's middle lies inside another face`);
+    e(cen.every(c => pip(hex, c[0], c[1])), `${tag}: every face is inside the outline`);
+    // all three kinds of face turn the same way round (a mirrored face would be a wrong winding, invisible when filled)
+    const sg = f => { let t = 0; for (let i = 0; i < 4; i++) { const a = f.pts[i], b = f.pts[(i + 1) % 4]; t += a[0] * b[1] - b[0] * a[1]; } return Math.sign(t); };
+    e(new Set(fs.map(sg)).size === 1, tag + ': every face is wound the same way');
+    // shading is by direction: all the top faces share one height, a left face's lower edge slopes down to the right, a right face's down to the left
+    fs.forEach(f => {
+      if (f.kind === 'top') e(near(f.pts[0][1], f.pts[0][1]) && near(f.pts[0][0] - f.pts[1][0], -C3), tag + ': a top face edge runs along x');
+      if (f.kind === 'left') e(f.pts[3][0] > f.pts[0][0] && f.pts[3][1] > f.pts[0][1], tag + ': a left face slopes down to the right');
+      if (f.kind === 'right') e(f.pts[1][0] < f.pts[0][0] && f.pts[1][1] > f.pts[0][1], tag + ': a right face slopes down to the left');
+    });
+  }
+  const b = K.isoBounds(3, 4, 2);
+  e(near(b.width, 7 * C3) && near(b.height, 5.5) && near(b.minX, -4 * C3) && near(b.maxX, 3 * C3) && b.minY === -2 && b.maxY === 3.5, 'isoBounds of 3 x 4 x 2: ' + JSON.stringify(b));
+  // refusals
+  [[0, 1, 1], [1, 11, 1], [1, 1, 2.5], [-1, 2, 2], [NaN, 1, 1], ['3', 4, 2], [1, 1, 1, 0], [1, 1, 2, 3], [1, 1, 2, 1.5]].forEach(a => {
+    const r = K.volumeInfo(...a); e(r.ok === false && typeof r.reason === 'string' && r.reason.length > 10, 'refused: ' + JSON.stringify(a));
+  });
+  e(K.volumeInfo(1, 1, 1).hidden === 0 && K.volumeInfo(1, 1, 1).count === 1 && K.volumeInfo(10, 10, 10).total === 1000, 'one cube, and the biggest box');
+  // the sheet
+  const seen = new Set(), vols = new Set(); let minK = 9;
+  const N = quiet ? 400 : 3000;
+  for (let sd = 0; sd < N; sd++) {
+    const a = K.sheet(sd), c = K.sheet(sd);
+    e(JSON.stringify(a) === JSON.stringify(c), `seed ${sd}: the same seed gives the same sheet`);
+    e(a.ok && a.seed === sd && a.prisms.length === 6, `seed ${sd}: six prisms`);
+    const key = JSON.stringify(a.prisms.map(q => [q.l, q.w, q.h])); seen.add(key);
+    const vs = new Set(a.prisms.map(q => q.l * q.w * q.h));
+    e(vs.size === 6, `seed ${sd}: six different volumes`);
+    a.prisms.forEach(q => {
+      e(q.l >= 2 && q.l <= 5 && q.w >= 2 && q.w <= 5 && q.h >= 2 && q.h <= 3, `seed ${sd}: sizes in range ${q.text}`);
+      e(q.count === q.l * q.w * q.h && q.layer === q.l * q.w && q.text === `${q.l} × ${q.w} × ${q.h} = ${q.count}`, `seed ${sd}: count and text of ${q.text}`);
+      e(q.count >= 8 && q.count <= 75, `seed ${sd}: ${q.count} cubes is countable`);
+      minK = Math.min(minK, K.fitScale(q.l, q.w, q.h, 3.4 * 0.96, 2.2 * 0.94)); vols.add(q.count);
+    });
+  }
+  e(minK >= 0.25, `a cube edge prints at least a quarter inch on every sheet (smallest ${minK.toFixed(3)} in)`);
+  e(seen.size > N * 0.95, `different seeds give different sheets (${seen.size} of ${N})`);
+  e(vols.size >= 10, `${vols.size} different counts across the sheets`);
+  const s1 = K.sheet(12345), s2 = K.sheet(12346);
+  e(JSON.stringify(s1) !== JSON.stringify(s2), 'seeds 12345 and 12346 differ');
+  e(K.sheet(0).ok && K.sheet(999999).ok, 'the ends of the seed range work');
+  [-1, 1000000, 1.5, NaN, '5', undefined, null].forEach(v => e(K.sheet(v).ok === false, 'refused sheet number ' + String(v)));
+  return bad;
+}
+eq(volChecks(G, false), 0, 'volChecks: no failures on the real kit');
+{
+  // fixed values: seed 7's sheet is pinned so a change to the generator is a decision, not an accident
+  eq(G.sheet(7).prisms.map(q => q.text), ['2 × 2 × 3 = 12', '4 × 4 × 2 = 32', '3 × 2 × 3 = 18', '4 × 3 × 2 = 24', '5 × 4 × 2 = 40', '3 × 3 × 3 = 27'], 'seed 7 prints these six boxes');
+  eq(G.volumeInfo(3, 4, 2).worked, '3 × 4 × 2 = 24', '3 x 4 x 2 is 24');
+  const i = G.volumeInfo(3, 4, 2, 1); eq([i.count, i.total, i.visible, i.hidden], [12, 24, 12, 0], 'one layer of 3 x 4 x 2: 12 of 24, none hidden');
+  const j = G.volumeInfo(3, 4, 2); eq([j.count, j.visible, j.hidden], [24, 18, 6], 'all of 3 x 4 x 2: 24, 18 seen, 6 hidden');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // MUTANTS: the kit with one rule broken. checks() and decomposeChecks() must fail every one of them.
 const mutants = {
   'area ignores the closing side': K => { K.area2 = poly => { let s = 0; for (let i = 0; i < poly.length - 1; i++) s += poly[i][0] * poly[i + 1][1] - poly[i + 1][0] * poly[i][1]; return Math.abs(s); }; },
@@ -400,12 +496,21 @@ const mutants = {
   'a net edge is the wrong length': K => { const o = G.netLayout; K.netLayout = (k, d) => { const r = o(k, d); if (r.ok && k === 'triprism') r.faces[3].pts[2][0] += 0.5; return r; }; },
   'two net faces overlap': K => { const o = G.netLayout; K.netLayout = (k, d) => { const r = o(k, d); if (r.ok && k === 'prism') r.faces[5].pts = r.faces[5].pts.map(p => [p[0], p[1] - d.w - 1]); return r; }; },
   'the cylinder rectangle is 2r wide': K => { const o = G.netLayout; K.netLayout = (k, d) => { const r = o(k, d); if (r.ok && k === 'cyl') r.faces[1].pts = r.faces[1].pts.map(p => [p[0] / Math.PI, p[1]]); return r; }; },
+  'iso mirrors x and y': K => { K.iso = (x, y, z) => [(x + y) * C3, (x + y) / 2 - z]; },
+  'a layer is lost from the count': K => { const o = G.volumeInfo; K.volumeInfo = (l, w, h, s) => { const r = o(l, w, h, s); if (r.ok) r.count -= r.layerCount; return r; }; },
+  'hidden cubes are left out of the total': K => { const o = G.volumeInfo; K.volumeInfo = (l, w, h, s) => { const r = o(l, w, h, s); if (r.ok) { r.total = r.visible; r.count = r.visible; } return r; }; },
+  'interior faces are drawn': K => { const o = G.isoFaces; K.isoFaces = (l, w, h, s) => o(l, w, h, s).concat(o(Math.max(1, l - 1), Math.max(1, w - 1), Math.max(1, h - 1), 1).map(f => ({ ...f }))); },
+  'a face is dropped': K => { const o = G.isoFaces; K.isoFaces = (l, w, h, s) => o(l, w, h, s).slice(1); },
+  'the sheet ignores its seed': K => { K.sheet = () => G.sheet(1); },
+  'the sheet may repeat a volume': K => { const o = G.sheet; K.sheet = sd => { const r = o(sd); if (r.ok) { r.prisms[1] = { ...r.prisms[0] }; } return r; }; },
+  'the sheet draws boxes too tall to count': K => { const o = G.sheet; K.sheet = sd => { const r = o(sd); if (r.ok) r.prisms[0] = { l: 5, w: 5, h: 9, count: 225, layer: 25, text: '5 × 5 × 9 = 225' }; return r; }; },
+  'a bad seed is accepted': K => { K.sheet = sd => G.sheet(Math.abs(Math.floor(Number(sd) || 0)) % 1000000); },
   'decompose drops the last piece': K => { const o = G.decompose; K.decompose = p => { const d = o(p); if (d.ok && d.pieces.length > 1) d.pieces.pop(); return d; }; },
 };
 Object.keys(mutants).forEach(name => {
   const K = Object.assign({}, G);
   mutants[name](K);
-  const bad = checks(K, true) + decomposeChecks(K, true, 120).bad + netChecks(K, true, 6);
+  const bad = checks(K, true) + decomposeChecks(K, true, 120).bad + netChecks(K, true, 6) + volChecks(K, true);
   ok(bad > 0, 'MUTANT caught: ' + name);
 });
 

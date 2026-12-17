@@ -3,7 +3,7 @@
 //   node Tools/geoboard-lab/test/smoke-geoboard-nets.mjs   (npm run test:geoboard-nets)
 //
 // Pins: the Nets tab opens (and the arrow keys move between the tabs), the Geoboard's bands are still there when you come
-// back, Volume stays disabled and says "Coming soon"; each of the six solids draws a net whose face labels are the exact areas
+// back, Volume is open to click; each of the six solids draws a net whose face labels are the exact areas
 // (a 6 by 4 by 5 box: 24 30 20 30 20 24; a cylinder: 9π 30π 9π, never 28.27), and the numbers on the net add up to the total shown in
 // the headline and beside the formula (read back off the page, not from the code that drew them); the stage lists the faces,
 // "Add the faces" and the formula with the sizes put in; changing a size redraws; a size that is not a whole number from 1 to 20, or a
@@ -74,8 +74,8 @@ const totalFromRule = t => { const m = /surface area (.*) square units/.exec(t)[
 {
   const page = await open();
   eq(await stored(page), {}, 'a first visit stores nothing');
-  eq(await page.$$eval('[role="tab"]', ts => ts.map(t => [t.textContent, t.getAttribute('aria-selected'), t.disabled])), [['Geoboard', 'false', false], ['Nets', 'true', false], ['Volume', 'false', true]], 'the Nets tab is the open one; Volume is disabled');
-  eq(await page.$eval('#tabVol', t => t.title), 'Coming soon', 'Volume says "Coming soon"');
+  eq(await page.$$eval('[role="tab"]', ts => ts.map(t => [t.textContent, t.getAttribute('aria-selected'), t.disabled])), [['Geoboard', 'false', false], ['Nets', 'true', false], ['Volume', 'false', false]], 'the Nets tab is the open one; Volume can be opened');
+  eq(await page.$eval('#tabVol', t => t.title), '', 'Volume has no "Coming soon" title');
   eq([await page.$eval('#panelNets', n => n.hidden), await page.$eval('#panelGeo', n => n.hidden)], [false, true], 'the Nets panel shows and the Geoboard panel is hidden');
   eq(await page.$$eval('#netKind option', os => os.map(o => o.textContent)), ['Rectangular prism', 'Cube', 'Triangular prism', 'Square pyramid', 'Triangular pyramid', 'Cylinder'], 'the six solids');
   eq(await rule(page), 'Rectangular prism (l = 6, w = 4, h = 5): surface area 148 square units', 'the prism opens at its example sizes');

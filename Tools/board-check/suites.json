@@ -856,6 +856,7 @@
     "Tools/geoboard-lab/test/gl-core.test.mjs",
     "Tools/geoboard-lab/test/smoke-geoboard-lab.mjs",
     "Tools/geoboard-lab/test/smoke-geoboard-nets.mjs",
+    "Tools/geoboard-lab/test/smoke-geoboard-volume.mjs",
     "Tools/transformations-board/test/tb-core.test.mjs",
     "Tools/transformations-board/test/smoke-transformations-board.mjs",
     "Tools/climograph-pyramid-builder/test/cpb-charts.test.mjs",
