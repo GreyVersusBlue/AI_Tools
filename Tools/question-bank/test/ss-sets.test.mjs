@@ -53,6 +53,10 @@ const LANDED = [
     file: 'Tools/question-bank/qb-ss-economics.js', global: 'SsBankEconomics', id: 'ss-econ', title: 'Economics',
     units: { 'Scarcity and choice': 8, 'Markets and prices': 10, 'Money and banking': 8, 'Personal finance': 10, 'Government and the economy': 8, 'Trade': 8, 'Measuring the economy': 8 },
   },
+  {
+    file: 'Tools/question-bank/qb-ss-us-history.js', global: 'SsBankUsHistory', id: 'ss-us', title: 'US History',
+    units: { 'Colonial America': 8, 'Revolution and Founding': 10, 'Early Republic and Expansion': 8, 'Civil War and Reconstruction': 8, 'Industry, Immigration and Progressives': 8, 'World Wars and Depression': 8, 'Cold War and Civil Rights': 10 },
+  },
 ];
 const PAGES = ['030-review-game-board.html', '018-qr-scavenger-hunt-builder.html', '019-escape-room-builder.html', '020-bracket-tournament-generator.html', '040-vocab-flashcard-generator.html'];
 
