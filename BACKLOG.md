@@ -15507,15 +15507,13 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 
 ### 150 — Geoboard & Area/Volume Lab
 
-*`Tools/150-geoboard-lab.html`, support in `Tools/geoboard-lab/`. Wishlist 2026-12-13 WM04, part 1 of three shipped 2026-12-16
+*`Tools/150-geoboard-lab.html`, support in `Tools/geoboard-lab/`. Wishlist 2026-12-13 WM04, all three parts shipped; part 1 shipped 2026-12-16
 (AI-396, v933): `gl-core.js` (`GeoLab`: area2, boundary, pick, perimeter as "6 + 2√2", simple, canAdd, decompose, countCells) and
 the Geoboard tab (clicked pegs make bands, Count it, Decompose, Count pegs, nine examples, print of the board and blank grids):
 see HISTORY. Part 2 shipped 2026-12-17 (AI-400, v941): the Nets tab (`NETS`, `netAreas`, `netLayout`, `foldCheck`; six solids, exact areas,
 print at cut-out size) and the Count it / Decompose formulas on the stage: see HISTORY. Nothing is stored.*
 
-- **Part 3 — Volume tab (the disabled "Volume" tab).** `iso(x, y, z)` and a rectangular prism built of unit cubes in a 2D
-  isometric drawing, layer by layer, l × w × h beside the count (3 × 4 × 2 = 24); print "count the cubes", 6 seeded prisms with a key.
-  The tool's name already says "Area/Volume".
+- **Part 3 — Volume tab.** Shipped 2026-12-17 (AI-403, v943): `iso`, `volumeInfo`, `isoFaces`, `sheet(seed)`; the box in isometric view, layer stepping, the formula and the hidden-cubes line on the stage, a count-the-cubes sheet with a key: see HISTORY. WM04 is done.
 - **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left for the next G11 batch, as for 140-149.
 - **Known limit.** Decompose refuses a concave band that slants across several cuts (it says so; Count it and Pick still work).
 

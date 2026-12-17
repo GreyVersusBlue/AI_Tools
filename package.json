@@ -440,6 +440,7 @@
     "test:geoboard-core": "node Tools/geoboard-lab/test/gl-core.test.mjs",
     "test:geoboard-lab": "node Tools/geoboard-lab/test/smoke-geoboard-lab.mjs",
     "test:geoboard-nets": "node Tools/geoboard-lab/test/smoke-geoboard-nets.mjs",
+    "test:geoboard-volume": "node Tools/geoboard-lab/test/smoke-geoboard-volume.mjs",
     "test:transformations-board-core": "node Tools/transformations-board/test/tb-core.test.mjs",
     "test:transformations-board": "node Tools/transformations-board/test/smoke-transformations-board.mjs",
     "test:climograph": "node Tools/climograph-pyramid-builder/test/cpb-charts.test.mjs",

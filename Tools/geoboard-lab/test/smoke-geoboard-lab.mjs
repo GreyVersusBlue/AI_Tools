@@ -3,7 +3,7 @@
 //
 //   node Tools/geoboard-lab/test/smoke-geoboard-lab.mjs   (npm run test:geoboard-lab)
 //
-// Pins: a first visit stores nothing, the Nets tab is open to click and the Volume tab says "coming soon"; clicking pegs builds a band (the first peg
+// Pins: a first visit stores nothing, the Nets tab is open to click and the Volume tab is open to click; clicking pegs builds a band (the first peg
 // again closes it) and the 3-4-5 right triangle reads "area 6 square units, perimeter 12 units" with Pick's line
 // "A = I + B/2 − 1 = 3 + 8/2 − 1 = 6", its corners READ OFF THE SVG are the pegs clicked; an L shape reads 5 and 12; a
 // slanted parallelogram 12 and "8 + 2√13" with the across and up of its slanted sides; several bands each get their own
@@ -91,9 +91,9 @@ const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ||
 {
   const page = await open();
   eq(await stored(page), {}, 'a first visit stores nothing');
-  eq(await page.$$eval('[role="tab"]', ts => ts.map(t => [t.textContent, t.getAttribute('aria-selected'), t.disabled])), [['Geoboard', 'true', false], ['Nets', 'false', false], ['Volume', 'false', true]], 'the Geoboard tab is the open one; Nets can be opened; Volume is disabled');
-  eq(await page.getAttribute('#tabVol', 'title'), 'Coming soon', 'the Volume tab says "Coming soon"');
-  eq(await page.textContent('.tabs .later'), 'Volume is coming soon.', 'and so does the line beside the tabs');
+  eq(await page.$$eval('[role="tab"]', ts => ts.map(t => [t.textContent, t.getAttribute('aria-selected'), t.disabled])), [['Geoboard', 'true', false], ['Nets', 'false', false], ['Volume', 'false', false]], 'the Geoboard tab is the open one; Nets and Volume can be opened; Volume is disabled');
+  eq(await page.getAttribute('#tabVol', 'title'), null, 'the Volume tab has no "Coming soon" title');
+  ok(!/coming soon/i.test(await page.evaluate(() => document.body.innerText)), 'and nothing on the page says "coming soon"');
   ok(!/later parts?/.test(await page.evaluate(() => document.body.innerText + [...document.querySelectorAll('[title]')].map(n => n.title).join(' '))), 'no "later part" wording anywhere on the page');
   eq(await page.$eval('#stageFormulas', n => n.hidden), true, 'the stage has no formulas until Count it or Decompose is on');
   eq(await rule(page), 'Click pegs to stretch a band.', 'the headline invites a click');

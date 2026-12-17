@@ -1684,15 +1684,19 @@ const TOOLS = [
   {
     // 150 (AI-396, WM04 part 1): portrait Letter; the board as shown with a table of its bands (one page), four blank
     // 11 by 11 dot grids (one page), or both. Nothing is stored, so `after` loads an example and picks the page's "Print" choice.
-    n: '150', file: '150-geoboard-lab.html', piece: '.gl-pboard svg, .gl-grid', paper: LETTER,
-    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    // AI-403 adds the Volume tab's second button: the count-the-cubes sheet (six boxes, the sheet page) and its key page, two pages by default.
+    n: '150', file: '150-geoboard-lab.html', paper: LETTER,
+    buttons: [
+      { preview: 'preview', print: 'print', what: ' geoboard', tab: '#tabGeo', piece: '.gl-pboard svg, .gl-grid' },
+      { preview: 'volPreview', print: 'volPrint', what: ' count the cubes', tab: '#tabVol', piece: '.gl-vcell, .gl-print tbody tr' },
+    ],
     wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(\); \} \}\)/, /previewIt\(\$\('preview'\)\)/],
     store: () => [],
     after: async (page, s) => { await page.selectOption('#exampleSel', s.example); await page.selectOption('#printWhat', s.what); },
     states: [
-      { name: 'two bands, the board and the grids', example: 'two', what: 'both', pages: [2] },
-      { name: 'a slanted band, the board alone', example: 'parallelogram', what: 'board', pages: [1] },
-      { name: 'the blank grids alone', example: 'tri345', what: 'blank', pages: [1] },
+      { name: 'two bands, the board and the grids', example: 'two', what: 'both', pages: [2, 2] },
+      { name: 'a slanted band, the board alone', example: 'parallelogram', what: 'board', pages: [1, 2] },
+      { name: 'the blank grids alone', example: 'tri345', what: 'blank', pages: [1, 2] },
     ],
   },
   {

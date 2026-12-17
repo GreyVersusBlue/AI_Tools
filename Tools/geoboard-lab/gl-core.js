@@ -49,7 +49,23 @@
      qText(q), qValue(q) an exact area as text ("48π", "25√3/4", "45 + 9√3") and as a number
      A Q is { w: [n, d], c: [n, d], x: null | 'pi' | m }: w + c·X where X is nothing, π, or √m. All inputs are whole numbers,
      so every coefficient is an exact fraction; π is never turned into a decimal until it is shown beside the exact form.
-     iso is part 3 (volume) and is not here yet.
+
+   PART 3 (the Volume tab, AI-403): a rectangular prism built of unit cubes, drawn flat in isometric projection.
+     iso(x, y, z)        [sx, sy]: where the point (x across to the lower right, y across to the lower left, z up) lands on the
+                         page, sy DOWN: sx = (x − y)·√3/2, sy = (x + y)/2 − z. A viewer above and in front sees the top faces
+                         (z up), the faces that face +x (shaded darkest) and the faces that face +y (shaded middle)
+     cubes(l, w, h, s)   every unit cube of the first s layers of an l by w by h prism, [i, j, k]; the count is the length of this list
+     volumeInfo(l, w, h, s)  { ok, reason, l, w, h, shown, layerCount, count, total, visible, hidden, formula, ... }: each size a
+                         whole number from 1 to VOL_MAX (10), s (layers shown, default h) from 1 to h. count is the cubes in the
+                         s layers (counted by listing them); total the whole prism (l × w × h). visible is the number of cubes of
+                         the shown layers that have a face you can see, hidden = count − visible: the count is NEVER only what is seen
+     isoFaces(l, w, h, s)  [{ kind: 'top' | 'left' | 'right', i, j, k, pts: 4 iso points }]: only the faces a viewer can see
+                         (a face is hidden when a cube lies against it); no two overlap, so no painter's order is needed
+     isoBounds(l, w, h)  { minX, maxX, minY, maxY, width, height } of the whole prism in iso units
+     fitScale(l, w, h, boxW, boxH)  the size of a cube edge that fits the whole prism in the box
+     rng(seed), sheet(seed)  { ok, seed, prisms: [{ l, w, h, count, layer, text }] }: the six prisms of a "count the cubes" sheet.
+                         The same seed (a whole number 0 to 999999) gives the same sheet. l and w are 2 to 5, h is 2 or 3, so a
+                         cube edge prints at least a quarter inch (0.25) in a cell 3.26 by 2.07 inches; the six volumes are all different
 
    Plain global script (the page loads it with <script src>); the suite loads it with createRequire. */
 (function (root) {
@@ -700,7 +716,72 @@
     return { ok: problems.length === 0, V: V, E: E, F: F, problems: problems };
   }
 
+  /* ================= PART 3: the Volume tab ================= */
+  var VOL_MAX = 10, ISO_C = Math.sqrt(3) / 2;
+  function iso(x, y, z) { return [(x - y) * ISO_C, (x + y) / 2 - z]; }
+  function wholeIn(n, lo, hi) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= lo && n <= hi; }
+  function cubes(l, w, h, s) {
+    var out = [], i, j, k;
+    s = s === undefined ? h : s;
+    for (k = 0; k < s; k++) for (j = 0; j < w; j++) for (i = 0; i < l; i++) out.push([i, j, k]);
+    return out;
+  }
+  function volumeInfo(l, w, h, s) {
+    var shown = s === undefined || s === null ? h : s;
+    var names = [['length l', l], ['width w', w], ['height h', h]];
+    for (var q = 0; q < 3; q++) {
+      if (!wholeIn(names[q][1], 1, VOL_MAX)) return { ok: false, reason: 'The ' + names[q][0] + ' must be a whole number from 1 to ' + VOL_MAX + '.' };
+    }
+    if (!wholeIn(shown, 1, h)) return { ok: false, reason: 'The layers shown must be a whole number from 1 to ' + h + '.' };
+    var count = cubes(l, w, h, shown).length, total = cubes(l, w, h, h).length;
+    var visible = 0;
+    cubes(l, w, h, shown).forEach(function (c) { if (c[0] === l - 1 || c[1] === w - 1 || c[2] === shown - 1) visible++; });
+    return {
+      ok: true, l: l, w: w, h: h, shown: shown, layerCount: l * w, count: count, total: total, visible: visible, hidden: count - visible,
+      formula: 'V = l ' + TIMES + ' w ' + TIMES + ' h', worked: l + ' ' + TIMES + ' ' + w + ' ' + TIMES + ' ' + h + ' = ' + total
+    };
+  }
+  /* the faces a viewer above and in front sees: the top of each stack, the +x side of the last column, the +y side of the last row */
+  function isoFaces(l, w, h, s) {
+    var out = [];
+    s = s === undefined ? h : s;
+    function P(x, y, z) { return iso(x, y, z); }
+    cubes(l, w, h, s).forEach(function (c) {
+      var i = c[0], j = c[1], k = c[2];
+      if (k === s - 1) out.push({ kind: 'top', i: i, j: j, k: k, pts: [P(i, j, k + 1), P(i + 1, j, k + 1), P(i + 1, j + 1, k + 1), P(i, j + 1, k + 1)] });
+      if (i === l - 1) out.push({ kind: 'right', i: i, j: j, k: k, pts: [P(i + 1, j, k), P(i + 1, j + 1, k), P(i + 1, j + 1, k + 1), P(i + 1, j, k + 1)] });
+      if (j === w - 1) out.push({ kind: 'left', i: i, j: j, k: k, pts: [P(i, j + 1, k), P(i, j + 1, k + 1), P(i + 1, j + 1, k + 1), P(i + 1, j + 1, k)] });
+    });
+    return out;
+  }
+  function isoBounds(l, w, h) {
+    return { minX: -w * ISO_C, maxX: l * ISO_C, minY: -h, maxY: (l + w) / 2, width: (l + w) * ISO_C, height: (l + w) / 2 + h };
+  }
+  function fitScale(l, w, h, boxW, boxH) { var b = isoBounds(l, w, h); return Math.min(boxW / b.width, boxH / b.height); }
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  var SHEET_N = 6, SHEET_L = [2, 5], SHEET_W = [2, 5], SHEET_H = [2, 3], SEED_MAX = 999999;
+  function sheet(seed) {
+    if (!wholeIn(seed, 0, SEED_MAX)) return { ok: false, reason: 'The sheet number must be a whole number from 0 to ' + SEED_MAX + '.' };
+    var r = rng(seed), prisms = [], used = {}, tries = 0, l, w, h, v;
+    function pick(lo, hi) { return lo + Math.floor(r() * (hi - lo + 1)); }
+    function add(l, w, h) { var c = cubes(l, w, h, h).length; used[c] = true; prisms.push({ l: l, w: w, h: h, count: c, layer: l * w, text: l + ' ' + TIMES + ' ' + w + ' ' + TIMES + ' ' + h + ' = ' + c }); }
+    while (prisms.length < SHEET_N && tries < 500) {
+      tries++;
+      l = pick(SHEET_L[0], SHEET_L[1]); w = pick(SHEET_W[0], SHEET_W[1]); h = pick(SHEET_H[0], SHEET_H[1]);
+      v = l * w * h;
+      if (!used[v]) add(l, w, h);
+    }
+    /* never reached in practice (many different volumes are possible); a fixed fill keeps the sheet whole if it ever is */
+    for (l = SHEET_L[0]; prisms.length < SHEET_N && l <= SHEET_L[1]; l++) for (w = SHEET_W[0]; prisms.length < SHEET_N && w <= SHEET_W[1]; w++) for (h = SHEET_H[0]; prisms.length < SHEET_N && h <= SHEET_H[1]; h++) if (!used[l * w * h]) add(l, w, h);
+    return { ok: true, seed: seed, prisms: prisms };
+  }
+
   root.GeoLab = {
+    VOL_MAX: VOL_MAX, SEED_MAX: SEED_MAX, SHEET_L: SHEET_L, SHEET_W: SHEET_W, SHEET_H: SHEET_H, iso: iso, cubes: cubes, volumeInfo: volumeInfo, isoFaces: isoFaces, isoBounds: isoBounds,
+    fitScale: fitScale, rng: rng, sheet: sheet, ISO_C: ISO_C,
     MINUS: MINUS, SQRT: SQRT, MAX_PEGS: 11, MAX_BANDS: 6, MAX_CORNERS: 12,
     area2: area2, signed2: signed2, boundary: boundary, locate: locate, pegs: pegs, inside: inside, pick: pick, pickText: pickText,
     perimeter: perimeter, sideText: sideText, radical: radical, simple: simple, canAdd: canAdd, meet: meet,
