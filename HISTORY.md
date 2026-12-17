@@ -32,6 +32,9 @@ way), the Hidden cubes line saying "l × w × h" while only some layers were on 
 `test:geoboard-lab` and `test:geoboard-nets` updated (Volume is open); the preview-adopters row for 150 now has the Volume button too (210 checks).
 Not verified: nothing printed on paper; no Windows or touch device.
 
+
+**Fix after verification (v944, one above v943).** Three things: the Nets panel's "square units" is now glued to its number only when the line is short (a long sum such as "≈ 2638.94" may break before its unit), because gluing it always made the cylinder panel overflow under the DejaVu and CI fonts (the suite is now run under all three font setups); the Volume tab no longer shows the six counts in the sheet-number note (a projected screen gave away the key; the answers are only on the printed key page); the key table's headers keep each phrase together ("One layer", "(l × w)" never split).
+
 ## AI-402 (selector line code): question bank, social studies seed set 2 of 4, Economics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v942, one above local main's v941; no decision numbers)
 
 **What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040, after Civics: "Economics (built in, 60 questions, read-only)". Units: Scarcity and choice 8, Markets and prices 10, Money and banking 8, Personal finance 10, Government and the economy 8, Trade 8, Measuring the economy 8; 48 tagged "Grades 6-8", 12 "Grades 9-12" (decision A1). The set note on 030 (and 040, and the stations chooser) now reads "These come with the social studies question pack (AI_Tools) and ..." instead of "These come with Social studies question pack (AI_Tools) and ..." (the verifier's note on AI-399): both sets' `source` is now lower case with "the", since every page reads it inside that sentence; the spec's wording had a capital, `ss-sets.test.mjs` holds the new one.
