@@ -37,6 +37,7 @@ const browser = await launch();
 
 async function open(opts = {}) {
   const page = await prepPage(browser, BASE, { width: opts.w || 1280, height: opts.h || 720 });
+  if (opts.clock) await page.clock.install({ time: new Date('2026-12-16T10:00:00') });
   await page.addInitScript(dark => {
     window.__printCalls = 0; window.print = () => { window.__printCalls++; };
     if (dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
@@ -171,6 +172,37 @@ try {
     ok(!/"(errors|stop|marks|attempted|wcpm|prosody)"/.test(after), 'no mark-shaped field in what is stored');
     // the sheet's Share/links: this page has none
     eq(await page.$$eval('#viewTime a[href], #viewTime [data-share]', a => a.length), 0, 'no link or share control in the timing view');
+    await page.context().close();
+  }
+
+  // ---- a timed reading never writes to storage: ft_settings_v1 is byte for byte what it was ----
+  {
+    const page = await open({ clock: true });
+    await page.click('#tabSetup');
+    await page.selectOption('#perLine', '12');
+    await page.fill('#seconds', '75');
+    await page.click('#tabTime');
+    const raw = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
+    const before = await raw();
+    ok(before.includes('\\"seconds\\":75'), 'the teacher\'s own 75 seconds is saved first');
+    await page.click('#tmStart');
+    await page.clock.runFor(3000);
+    for (const i of [4, 11, 19]) await clickWord(page, i);
+    await page.click('#tmStop');
+    await clickWord(page, 41);
+    eq(await val(page, '#tmAttempted'), '42', 'a reading stopped at 3 seconds is scored (42 attempted)');
+    eq(await page.$eval('#seconds', i => i.value), '3', 'the Score a reading box shows the 3 seconds of this reading');
+    eq(await raw(), before, 'ft_settings_v1 is byte for byte what it was after the early-stop reading');
+    await page.click('#tabSetup');
+    await page.fill('#attempted', '42'); await page.fill('#errors', '3');
+    eq(await raw(), before, 'typing in the other Score a reading boxes saves nothing either');
+    await page.reload({ waitUntil: 'load' }); await settle(page, 200);
+    eq(await raw(), before, 'and after a reload');
+    eq(await page.$eval('#seconds', i => i.value), '75', 'the teacher\'s saved seconds are still 75');
+    await page.click('#tabTime');
+    await page.click('#tmNew');
+    eq(await raw(), before, 'New reading saves nothing');
+    eq(await page.$eval('#seconds', i => i.value), '75', 'New reading puts the saved seconds back in the box');
     await page.context().close();
   }
 
