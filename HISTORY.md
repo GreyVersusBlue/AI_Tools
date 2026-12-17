@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-399 (selector line code): question bank, social studies seed set 1 of 4, Civics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v935; no decision numbers)
+## AI-399 (selector line code): question bank, social studies seed set 1 of 4, Civics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v936, one above local main's v935; no decision numbers)
 
 **What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040: "Civics (built in, 60 questions, read-only)", from "Social studies question pack (AI_Tools)". Units: Founding documents 8, Three branches and checks 10, Federalism and powers 8, Bill of Rights and amendments 10, Landmark cases 8, Elections and parties 8, Citizenship and state and local 8. Each question has one tag, "Grades 6-8" (48) or "Grades 9-12" (12), so 030's Tag filter narrows by band (decision A1). Nothing is stored; a board, hunt, escape room, bracket or flashcard list is made from it as from any seed set.
 
