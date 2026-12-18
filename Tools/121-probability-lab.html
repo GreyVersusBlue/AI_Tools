@@ -127,7 +127,7 @@
   .pl-pic { width: 190px; text-align: center; }
   .pl-pic.wide { width: auto; min-width: 190px; max-width: 360px; }
   .pl-pic svg { width: 190px; height: 190px; display: block; }
-  .pl-last { font-size: 1rem; font-weight: 600; margin: .2rem 0 0; min-height: 1.5em; }
+  .pl-last { font-size: 1rem; font-weight: 600; margin: .2rem 0 0; min-height: 1.5em; overflow-wrap: anywhere; max-width: 100%; }
   .pl-controls { min-width: 0; }
   .pl-legend { list-style: none; margin: .5rem 0 0; padding: 0; text-align: left; font-size: .95rem; max-width: 100%; }
   .pl-legend li { display: flex; gap: .45rem; align-items: baseline; margin: 0 0 .15rem; overflow-wrap: anywhere; }
@@ -773,7 +773,7 @@
   function treeSvg(w, opts) {
     var T = P.tree(device).filter(function (t) { return t.num > 0; }), lit = opts.blank ? {} : litSet(), blank = !!opts.blank;
     var nLeaf = 0; T.forEach(function (t) { t.kids = t.kids.filter(function (k) { return k.num > 0; }); nLeaf += t.kids.length; });
-    var fs = Math.max(12, Math.min(opts.maxFont || 26, w / 20)), pitch = Math.round(fs * 1.55);
+    var fs = Math.max(12, Math.min(opts.maxFont || 26, w / 20)), pitch = Math.round(fs * 1.4 + 8);
     var h = nLeaf * pitch + 12, svgEl = svg('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, role: opts.interactive ? 'group' : 'img', 'class': 'cmp-svg',
       'aria-label': 'Tree diagram: ' + deviceTitle(device) });
     var xr = 8, xn = Math.round(w * 0.2), xl = Math.round(w * 0.54), y = 6 + pitch / 2, rootY = 0, nodeYs = [];
@@ -802,7 +802,7 @@
       kidYs.forEach(function (q) {
         edges.appendChild(svg('path', { 'class': 'edge' + (q.on ? ' on' : ''), d: 'M' + xe.toFixed(1) + ' ' + yn.toFixed(1) + ' L' + (xl - 5) + ' ' + q.y.toFixed(1) }));
         var mx = xe + (xl - 5 - xe) * 0.58, my = yn + (q.y - yn) * 0.58;
-        if (blank) labels.appendChild(svg('rect', { 'class': 'box', x: (mx - 17).toFixed(1), y: (my - fs * 0.6).toFixed(1), width: 34, height: (fs * 1.2).toFixed(1), rx: 3, fill: '#fff' }));
+        if (blank) labels.appendChild(svg('rect', { 'class': 'box', x: (mx - 15).toFixed(1), y: (my - fs * 0.45).toFixed(1), width: 30, height: (fs * 0.9).toFixed(1), rx: 3, fill: '#fff' }));
         else {
           var tx = fracText(q.k.num, q.k.den);
           fitText(labels, tx, mx, my + fs * 0.32, fs * 0.9, (xl - 5 - xe) * 0.7, { 'text-anchor': 'middle', 'class': 'halo' }, false);
