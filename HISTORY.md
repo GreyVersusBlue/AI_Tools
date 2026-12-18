@@ -9,6 +9,12 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-433 follow-up (selector line code): 050 court templates, four fixes from a second verifier read (`CACHE_VERSION` v978, one above main's v977; no decision numbers)
+
+`crcg-templates.js` only: T.L.O. now has New Jersey, the petitioner, argue first and the student second (roles and agenda order swapped); Brown's last cue quote has its comma ("in the field of public education, the doctrine of 'separate but equal' has no place"); Brown's Law Clerk adds that the South Carolina and Virginia federal courts ordered the Black schools improved but kept them separate, and that the families in Kansas, South Carolina and Virginia appealed directly (Delaware point kept); the T.L.O. first cue now begins "Before this period, run the Mock Trial". Holdings still only in the last cue, agendas still 45 minutes. `smoke-simulation-kit.mjs` pins the order, the comma, the clerk text and the cue.
+
+---
+
 ## AI-433 (selector line code): 050 Civics Role Cards, three Supreme Court templates and a Senate confirmation hearing (WH12; `CACHE_VERSION` v977, one above main's v976; no decision numbers)
 
 `crcg-templates.js` gained `supreme_court_tlo`, `supreme_court_brown`, `supreme_court_miranda` (all from one `courtTemplate()` that copies Tinker's shape: Chief Justice 1, Associate Justice 8, two counsel x2, Law Clerk 2, Court Reporter 1; 16 seats, 9 vote slips, 45 minutes, named ballot) and `senate_confirmation` (Chair 1, Ranking Member 1, Purple Senator 5, Orange Senator 4, Nominee 1, Bar Association Rater 1, Former Colleague 1, Committee Clerk 1: 15 seats, 11 committee vote slips, 45 minutes). The menu lists 16 entries. Existing templates are untouched. The T.L.O. first cue points to Mock Trial (locker #214) as the warm-up. Holdings appear only in the last agenda cue, and the smoke suites assert none leaks into a case file.

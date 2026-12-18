@@ -356,6 +356,17 @@ await tmpl.click('#loadTemplateBtn');
 await settle(tmpl);
 ok(/Mock Trial/.test((await readDoc(tmpl)).agenda[0].cue), 'the T.L.O. teacher note points to Mock Trial as the warm-up');
 
+const tloDoc = await readDoc(tmpl);
+eq(tloDoc.agenda[2].name, 'Argument for New Jersey', 'T.L.O.: New Jersey, the petitioner, argues first');
+eq(tloDoc.agenda[3].name, 'Argument for the student', 'T.L.O.: the student argues second');
+ok(/Before this period, run the Mock Trial about locker #214/.test(tloDoc.agenda[0].cue), 'the T.L.O. first cue starts with the Mock Trial warm-up pointer');
+await tmpl.selectOption('#templateSelect', 'supreme_court_brown');
+await tmpl.click('#loadTemplateBtn');
+await settle(tmpl);
+const brownDoc = await readDoc(tmpl);
+ok(/public education, the doctrine of 'separate but equal' has no place/.test(brownDoc.agenda[5].cue), 'Brown: the quoted sentence has its comma');
+ok(brownDoc.roles.some(r => /South Carolina and Virginia, federal courts ordered the Black schools improved/.test(r.caseFile) && /Kansas, South Carolina and Virginia appealed directly/.test(r.caseFile)), 'Brown: the Law Clerk covers the South Carolina and Virginia courts');
+
 await tmpl.selectOption('#templateSelect', 'senate_confirmation');
 await tmpl.click('#loadTemplateBtn');
 await settle(tmpl);
