@@ -24,6 +24,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%233B2A1A'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%237E2A20'/%3E%3Ccircle cx='13' cy='13' r='3.5' fill='%23A8443A'/%3E%3C/svg%3E">
 <!-- gvb:social:end -->
 <script src="../_shared/state-link.js"></script>
+<script src="../_shared/stage.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
@@ -269,6 +270,26 @@
   @media (max-width: 480px) {
     .stations-table td.code-cell { width: auto; }
   }
+
+  /* Project race (WG13): the timer and the ranking, full screen. Dark board like 017's; an id-level
+     rule so stage.js's fallback paper background (injected after this sheet) does not win. */
+  #raceStage { background: #12151b; color: #f4f3ee; flex-direction: column; align-items: center; padding: 2.5vh 3vw; overflow: auto; box-sizing: border-box; }
+  #raceStage:not([hidden]) { display: flex; }
+  #raceStage.is-fullscreen { background: #12151b; color: #f4f3ee; }
+  #raceStage .rs-head { text-align: center; flex: 0 0 auto; width: 100%; }
+  #raceStage .rs-title { font-size: 1.5rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9fb6cf; overflow-wrap: anywhere; }
+  #raceStage .rs-clock { font-family: var(--mono); font-weight: 700; line-height: 1; font-size: clamp(4rem, 14vw, 12rem); }
+  #raceStage .rs-state { font-size: 1.5rem; color: #a7a9b2; margin-top: .3rem; }
+  #raceStage .rs-list { list-style: none; margin: 2vh 0 0; padding: 0; width: 100%; max-width: 110rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(32rem, 100%), 1fr)); gap: 0 3vw; align-content: start; flex: 1 1 auto; }
+  #raceStage .rs-row { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: .2rem 1rem; align-items: baseline; font-size: 1.5rem; line-height: 1.25; padding: .45rem .9rem; margin: 0 0 .5rem; border: 2px solid #33404f; border-radius: 12px; }
+  #raceStage .rs-row.finished { border-color: #7fd6a4; }
+  #raceStage .rs-rank { font-family: var(--mono); font-weight: 700; color: #9fb6cf; }
+  #raceStage .rs-name { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+  #raceStage .rs-count { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+  #raceStage .rs-status { grid-column: 2 / 4; color: #c9ccd6; overflow-wrap: anywhere; }
+  #raceStage .rs-row.finished .rs-status { color: #7fd6a4; }
+  #raceStage .rs-empty { font-size: 1.5rem; color: #a7a9b2; }
+  #raceStage .rs-exit { position: sticky; bottom: 0; margin-top: 1rem; font-size: 1.5rem; padding: .6rem 1.4rem; flex: 0 0 auto; }
 </style>
 </head>
 <body>
@@ -425,6 +446,7 @@
         <button class="btn-primary" id="timer-start-btn" type="button">▶ Start</button>
         <button class="btn-secondary" id="timer-pause-btn" type="button">⏸ Pause</button>
         <button class="btn-danger" id="timer-reset-btn" type="button">⟲ Reset</button>
+        <button class="btn-secondary" id="project-race-btn" type="button">Project race</button>
       </div>
     </div>
 
@@ -451,6 +473,7 @@
     </div>
   </div>
 </div>
+
 
 <div id="printArea" class="pk-paper">
   <div class="print-only active" id="print-station-area">
@@ -481,6 +504,16 @@
   </div>
 </div>
 
+<section id="raceStage" hidden aria-label="Race board for the projector">
+  <div class="rs-head">
+    <div class="rs-title" id="rs-title">Race</div>
+    <div class="rs-clock" id="rs-clock" role="timer">00:00</div>
+    <div class="rs-state" id="rs-state">Not started</div>
+  </div>
+  <ol class="rs-list" id="rs-list"></ol>
+  <button class="btn-primary rs-exit" id="rs-exit" type="button">Exit projector</button>
+</section>
+
 <script>
 (function () {
   "use strict";
@@ -502,7 +535,7 @@
    'checkin-station', 'checkin-station-info', 'checkin-code', 'checkin-submit-btn', 'checkin-hint-btn', 'checkin-hint-panel',
    'checkin-answer-panel', 'checkin-feedback',
    'timer-display', 'timer-start-btn', 'timer-pause-btn', 'timer-reset-btn', 'clear-progress-btn', 'undo-clear-btn',
-   'team-progress-list', 'leaderboard-body'
+   'team-progress-list', 'leaderboard-body', 'project-race-btn', 'raceStage', 'rs-title', 'rs-clock', 'rs-state', 'rs-list', 'rs-exit'
   ].forEach(function (id) { els[toCamel(id)] = document.getElementById(id); });
   function toCamel(id) { return id.replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); }); }
 
@@ -1958,19 +1991,19 @@
       };
     });
     rows = Stations.rank(rows);   // the order is stations.js's, shared with 019's monitor
+    var statusOf = function (r) {
+      if (total && r.finished) {
+        return (state.run.raceStartAt && r.lastMark) ? 'Finished in ' + formatElapsed((r.effectiveMark - state.run.raceStartAt)) : 'Finished';
+      }
+      return r.count > 0 ? 'In progress' : 'Not started';
+    };
+    renderRaceStageRows(rows, statusOf, total);
     if (!rows.length) {
       els.leaderboardBody.innerHTML = '<tr><td colspan="6" class="empty-hint">No teams yet.</td></tr>';
       return;
     }
     els.leaderboardBody.innerHTML = rows.map(function (r, i) {
-      var status;
-      if (total && r.finished) {
-        status = (state.run.raceStartAt && r.lastMark) ? 'Finished in ' + formatElapsed((r.effectiveMark - state.run.raceStartAt)) : 'Finished';
-      } else if (r.count > 0) {
-        status = 'In progress';
-      } else {
-        status = 'Not started';
-      }
+      var status = statusOf(r);
       var heading = r.nextLabel ? escapeHtml(r.nextLabel) : '—';
       var hints = r.hintCount ? (r.hintCount + ' (−' + formatPenaltyMinutes(r.penaltyMs) + ' min)') : '—';
       return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(r.name) + '</td><td>' + r.done + ' / ' + r.required + (r.explicit && r.bonus ? ' (+' + r.bonus + ' bonus)' : '') + '</td><td>' + heading + '</td><td>' + hints + '</td><td>' + status + '</td></tr>';
@@ -2046,8 +2079,62 @@
     var m = Math.round((ms / 60000) * 100) / 100;
     return m % 1 === 0 ? String(m) : m.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
   }
+  // ── Project race (WG13): the same timer and ranking on the projector. Only a
+  // rank, the team's name, stations found / total and a status go on screen: never a
+  // team code (the check-in secret), the "Heading to" station or a hint. ────────
+  function renderRaceStageRows(rows, statusOf, total) {
+    var list = els.rsList;
+    list.textContent = '';
+    if (!rows.length) {
+      var li0 = document.createElement('li');
+      li0.className = 'rs-empty';
+      li0.textContent = 'No teams yet.';
+      list.appendChild(li0);
+      return;
+    }
+    rows.forEach(function (r, i) {
+      var li = document.createElement('li');
+      li.className = 'rs-row' + (total && r.finished ? ' finished' : '');
+      var rank = document.createElement('span'); rank.className = 'rs-rank'; rank.textContent = String(i + 1);
+      var nm = document.createElement('span'); nm.className = 'rs-name'; nm.textContent = r.name;
+      var ct = document.createElement('span'); ct.className = 'rs-count'; ct.textContent = r.done + ' of ' + r.required;
+      var st = document.createElement('span'); st.className = 'rs-status'; st.textContent = statusOf(r);
+      li.appendChild(rank); li.appendChild(nm); li.appendChild(ct); li.appendChild(st);
+      list.appendChild(li);
+    });
+  }
+  function updateRaceStageClock() {
+    var run = state && state.run;
+    els.rsTitle.textContent = (state && state.name) ? state.name : 'Scavenger hunt';
+    els.rsClock.textContent = formatElapsed(currentElapsedMs());
+    els.rsState.textContent = !run ? 'Not started' : run.timerRunning ? 'Racing' : (run.timerElapsedMs > 0 ? 'Paused' : 'Not started');
+  }
+  var raceStageOpen = false;
+  // `hidden` until opened; a display:none element cannot be fullscreened, so un-hide, then enter.
+  function setRaceStage(on) {
+    raceStageOpen = !!on;
+    els.raceStage.hidden = !raceStageOpen;
+    els.projectRaceBtn.setAttribute('aria-expanded', raceStageOpen ? 'true' : 'false');
+    if (raceStageOpen) { updateRaceStageClock(); renderLeaderboard(); els.rsExit.focus(); }
+    else els.projectRaceBtn.focus();
+  }
+  var raceStage = Stage.mount(els.raceStage, {
+    exitButton: els.rsExit,
+    fullscreenKey: false,
+    hotkeys: { f: function () { toggleRaceStage(); } },
+    enabled: function () { return raceStageOpen || (!!state && els.runView.style.display !== 'none'); },
+    onChange: function (on) { if (!on && raceStageOpen) setRaceStage(false); }
+  });
+  function toggleRaceStage() {
+    if (raceStage.isActive()) return raceStage.exit();
+    setRaceStage(true);
+    return raceStage.enter();
+  }
+  els.projectRaceBtn.addEventListener('click', toggleRaceStage);
+
   function updateTimerDisplay() {
     els.timerDisplay.textContent = formatElapsed(currentElapsedMs());
+    if (raceStageOpen) updateRaceStageClock();
     els.timerStartBtn.disabled = state.run.timerRunning;
     els.timerPauseBtn.disabled = !state.run.timerRunning;
   }
