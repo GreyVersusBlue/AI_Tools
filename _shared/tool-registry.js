@@ -1866,7 +1866,8 @@
          the projector mode (which, match, words or works), the shuffle number
          and, since WH10 (AI-429), the part of "How the Constitution works"
          (articles, checks, branch or powers; a value saved without it loads
-         as articles). The amendments and
+         as articles) and, since WH11 (AI-430), the part of "Landmark cases"
+         (match or which; a value saved without it loads as match). The amendments and
          scenarios are a fixed file (cc-data.js) and what the class says is
          never asked for or stored. */
       keys: [

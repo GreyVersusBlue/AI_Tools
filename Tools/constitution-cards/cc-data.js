@@ -38,6 +38,15 @@
                          concurrent.
      CcData.POWER_SCENARIOS   15 records, { id, text, answer, why }: answer is
                          a power kind id.
+     CcData.CASES        20 records, { id, name, year, vote, clause, question, ruling,
+                         scenario } in year order (WH11, AI-430): landmark Supreme
+                         Court cases, 1803 to 1989. clause names the article or
+                         amendment the case turns on; a decision the Court or the
+                         Constitution later overturned says so in one plain clause
+                         of its ruling (Dred Scott, Plessy, Korematsu). The scenario
+                         describes the facts without naming the case. No case still
+                         argued in politics is the point of a scenario, no justice is
+                         named, and no dissent is quoted.
      The WH10 content follows the same rules as SCENARIOS: plain statements of
      what the text of the Constitution says and how the process works, no
      court case, no question courts or voters are still arguing over, no
@@ -309,6 +318,90 @@
       why: 'Congress makes federal crimes, and each state makes its own criminal laws, so both levels have this power.' }
   ];
 
+  /* ---- Landmark Supreme Court cases (WH11, AI-430, 2026-12-18) ---- */
+  var CASES = [
+    { id: 'c01', name: 'Marbury v. Madison', year: 1803, vote: 'Unanimous (4-0; two justices did not take part)', clause: 'Article III',
+      question: 'Can the Supreme Court decide that a law passed by Congress goes against the Constitution?',
+      ruling: 'Yes: it is the courts’ job to say what the law is, so a law that conflicts with the Constitution cannot stand.',
+      scenario: 'A man is appointed to a government job, but the new officials will not deliver his signed papers. He asks the Supreme Court to order it, and the Court says the law letting him ask goes too far.' },
+    { id: 'c02', name: 'McCulloch v. Maryland', year: 1819, vote: 'Unanimous', clause: 'Article I and Article VI',
+      question: 'Can Congress set up a national bank, and can a state tax it?',
+      ruling: 'Congress may set up a national bank under its implied powers, and a state cannot tax it.',
+      scenario: 'Congress sets up a bank to handle the nation’s money, and a state tries to tax the bank’s branch inside its borders.' },
+    { id: 'c03', name: 'Gibbons v. Ogden', year: 1824, vote: 'Unanimous (6-0; one justice did not take part)', clause: 'Article I',
+      question: 'Who controls trade between states on the waterways: Congress or a state?',
+      ruling: 'Congress: its power over trade between the states includes travel by water, so a state’s steamboat monopoly gave way to a federal license.',
+      scenario: 'A state gives one company the only right to run steamboats on its waters, but a rival holds a federal license for the same route.' },
+    { id: 'c04', name: 'Dred Scott v. Sandford', year: 1857, vote: '7-2', clause: 'Article IV and the Fifth Amendment',
+      question: 'Could a man born into slavery, who had lived in free territory, be a citizen and sue in federal court?',
+      ruling: 'No: the Court said Black Americans could not be citizens and Congress could not ban slavery in the territories, and the 13th and 14th Amendments later overruled it.',
+      scenario: 'An enslaved man who lived for years in a free state and a free territory sues in federal court for his freedom.' },
+    { id: 'c05', name: 'Plessy v. Ferguson', year: 1896, vote: '7-1 (one justice did not take part)', clause: 'Fourteenth Amendment',
+      question: 'Can a state require separate railroad cars for Black and white passengers?',
+      ruling: 'Yes: the Court allowed state laws requiring separate facilities for different races if the facilities were equal, a rule the Court later rejected.',
+      scenario: 'A man is arrested for sitting in a railroad car set aside for passengers of another race, and he challenges the state law.' },
+    { id: 'c06', name: 'Schenck v. United States', year: 1919, vote: 'Unanimous', clause: 'First Amendment',
+      question: 'Can the government punish speech that urges people to resist the draft during a war?',
+      ruling: 'Yes: speech that creates a clear and present danger of harm the government may prevent can be punished.',
+      scenario: 'During a war, a group mails leaflets urging men to resist the draft, and the government charges them under a law against interfering with the draft.' },
+    { id: 'c07', name: 'Korematsu v. United States', year: 1944, vote: '6-3', clause: 'Fifth Amendment',
+      question: 'Could the government order people of Japanese ancestry to leave the West Coast during World War II?',
+      ruling: 'Yes: the Court upheld the order as a wartime need, but in 2018 the Court said the decision was wrong the day it was decided.',
+      scenario: 'In wartime, a man refuses a military order to leave his home area because of his family’s ancestry, and he is arrested.' },
+    { id: 'c08', name: 'Brown v. Board of Education', year: 1954, vote: 'Unanimous', clause: 'Fourteenth Amendment',
+      question: 'Does separating public school students by race break the Constitution?',
+      ruling: 'Yes: separate public schools for Black and white students are unequal and break the equal protection promise of the 14th Amendment.',
+      scenario: 'A father asks a court to let his daughter attend the public school near their home instead of a school for Black children far away.' },
+    { id: 'c09', name: 'Mapp v. Ohio', year: 1961, vote: '6-3', clause: 'Fourth Amendment',
+      question: 'Can evidence found in an illegal search be used in a state court trial?',
+      ruling: 'No: evidence taken in a search that breaks the 4th Amendment cannot be used in state courts either.',
+      scenario: 'Police push their way into a home without a proper warrant, find some items, and use them to charge the owner.' },
+    { id: 'c10', name: 'Engel v. Vitale', year: 1962, vote: '6-1 (two justices did not take part)', clause: 'First Amendment',
+      question: 'Can public schools lead students in a prayer written by government officials?',
+      ruling: 'No: a prayer written by officials and led in public schools goes against the First Amendment’s ban on the government setting up religion.',
+      scenario: 'A local school board has each class begin the day with a short prayer that state officials wrote, and some families object.' },
+    { id: 'c11', name: 'Gideon v. Wainwright', year: 1963, vote: 'Unanimous', clause: 'Sixth Amendment',
+      question: 'Must a state give a lawyer to a person charged with a serious crime who cannot pay for one?',
+      ruling: 'Yes: the 6th Amendment right to a lawyer applies in state courts, so the state must provide one.',
+      scenario: 'A man charged with a crime asks the judge for a lawyer because he cannot afford one, and the judge says no.' },
+    { id: 'c12', name: 'Miranda v. Arizona', year: 1966, vote: '5-4', clause: 'Fifth Amendment',
+      question: 'What must police tell a person in custody before they question that person?',
+      ruling: 'Police must warn a person in custody of the right to stay silent, that words can be used against them, and of the right to a lawyer.',
+      scenario: 'Police question a person in custody without saying anything about the right to stay silent or to have a lawyer, then use the confession at trial.' },
+    { id: 'c13', name: 'Tinker v. Des Moines', year: 1969, vote: '7-2', clause: 'First Amendment',
+      question: 'Can a school stop students from quietly wearing armbands to protest a war?',
+      ruling: 'No: students keep their free speech rights at school, and a school must have good reason to expect a substantial disruption before it limits them.',
+      scenario: 'Students wear black armbands to class to protest a war, and the school suspends them even though the armbands cause no disruption.' },
+    { id: 'c14', name: 'New York Times Co. v. United States', year: 1971, vote: '6-3', clause: 'First Amendment',
+      question: 'Can the government stop newspapers from printing secret government papers about a war?',
+      ruling: 'No: the government did not give a strong enough reason to block the papers before they were printed.',
+      scenario: 'A newspaper plans to print a secret government study of a war, and the government asks a court to stop it before it is printed.' },
+    { id: 'c15', name: 'Wisconsin v. Yoder', year: 1972, vote: 'Majority (two justices did not take part)', clause: 'First Amendment',
+      question: 'Can a state require Amish teenagers to go to school past the eighth grade?',
+      ruling: 'No: the First Amendment’s protection of religious practice let Amish families end formal schooling after eighth grade.',
+      scenario: 'A religious community says high school goes against its faith and keeps its teenagers home, and the state says the attendance law applies.' },
+    { id: 'c16', name: 'United States v. Nixon', year: 1974, vote: 'Unanimous (8-0; one justice did not take part)', clause: 'Article II and Article III',
+      question: 'Can a president refuse to hand over evidence a court needs for a criminal trial?',
+      ruling: 'No: a president’s claim of confidentiality is not absolute, so the President had to turn over the tape recordings.',
+      scenario: 'A court orders the President to hand over recordings needed in a criminal trial, and the President says they must stay private.' },
+    { id: 'c17', name: 'New Jersey v. T.L.O.', year: 1985, vote: '6-3', clause: 'Fourth Amendment',
+      question: 'What reason must a school official have to search a student’s belongings?',
+      ruling: 'The 4th Amendment applies in schools, but officials need only reasonable suspicion, not a warrant or probable cause, to search a student.',
+      scenario: 'A teacher reports a student for smoking in the restroom, and an assistant principal searches the student’s purse.' },
+    { id: 'c18', name: 'Bethel School District v. Fraser', year: 1986, vote: '7-2', clause: 'First Amendment',
+      question: 'Can a school punish a student for a crude speech given at a school assembly?',
+      ruling: 'Yes: schools may punish vulgar or lewd speech at school events, even if it might be allowed elsewhere.',
+      scenario: 'At a school assembly, a student gives a speech nominating a classmate for office using crude, suggestive language, and the school suspends him.' },
+    { id: 'c19', name: 'Hazelwood School District v. Kuhlmeier', year: 1988, vote: '5-3 (one seat was vacant)', clause: 'First Amendment',
+      question: 'Can a principal remove stories from a school-sponsored student newspaper?',
+      ruling: 'Yes: schools may control what a school-sponsored paper prints if their reasons relate to real teaching concerns.',
+      scenario: 'A principal takes two pages, with two articles, out of a student newspaper that is part of a journalism class before it is printed.' },
+    { id: 'c20', name: 'Texas v. Johnson', year: 1989, vote: '5-4', clause: 'First Amendment',
+      question: 'Can a state punish a person for burning the American flag as a political protest?',
+      ruling: 'No: burning a flag in protest is a kind of speech the First Amendment protects, even though many people find it offensive.',
+      scenario: 'At a political protest, a person burns an American flag, and the state charges him under a law against desecrating a flag.' }
+  ];
+
   global.CcData = {
     AMENDMENTS: AMENDMENTS,
     TEXTS: TEXTS,
@@ -319,7 +412,8 @@
     CHECKS: CHECKS,
     BRANCH_SCENARIOS: BRANCH_SCENARIOS,
     POWER_KINDS: POWER_KINDS,
-    POWER_SCENARIOS: POWER_SCENARIOS
+    POWER_SCENARIOS: POWER_SCENARIOS,
+    CASES: CASES
   };
 
   /* The question bank's read-only set "118" (WH02, 2026-12-14). A no-op on 118's

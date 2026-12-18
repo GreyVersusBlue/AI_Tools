@@ -975,20 +975,22 @@ const TOOLS = [
   {
     // 118 (AI-180, AI-429): the cards (PrintKit.renderCards { cols: 4, perPage: 28 }: a page of fronts, then the backs with each row mirrored),
     // the scenario sheet (a table and the key), the founding words, the seven articles, the branches board (a sheet and its key) and the sort sheets (two sheets, two keys), each built by its own Print button, a Preview button in front of each
-    n: '118', file: '118-constitution-cards.html', piece: '.cc-card, .cc-sheet tr, .cc-tcard, .cc-sheet .bank2 div', paper: LETTER, several: true,
+    n: '118', file: '118-constitution-cards.html', piece: '.cc-card, .cc-sheet tr, .cc-tcard, .cc-sheet .bank2 div, .caseset', paper: LETTER, several: true,
     buttons: [
       { preview: 'previewCardsBtn', print: 'printCardsBtn', what: ' cards', label: 'Preview cards' },
       { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' scenario sheet', label: 'Preview scenario sheet' },
       { preview: 'previewWordsBtn', print: 'printWordsBtn', what: ' words', label: 'Preview the words' },
+      { preview: 'previewCaseCardsBtn', print: 'printCaseCardsBtn', what: ' case cards', label: 'Preview the case cards' },
+      { preview: 'previewCaseSheetBtn', print: 'printCaseSheetBtn', what: ' matching sheet', label: 'Preview the matching sheet' },
       { preview: 'previewArticlesBtn', print: 'printArticlesBtn', what: ' articles', label: 'Preview the articles' },
       { preview: 'previewBoardBtn', print: 'printBoardBtn', what: ' branches board', label: 'Preview the branches board' },
       { preview: 'previewSortsBtn', print: 'printSortsBtn', what: ' sort sheets', label: 'Preview the sort sheets' },
     ],
     store: s => [['cc_settings_v1', JSON.stringify(s.set)]],
     states: [
-      { name: 'all 27', set: { scope: 'all', mode: 'which', seed: 4821 }, pages: [2, 2, 1, 1, 2, 4] },
-      { name: 'rights and voting', set: { scope: 'rights', mode: 'which', seed: 4821 }, pages: [2, 2, 1, 1, 2, 4] },
-      { name: 'the Bill of Rights', set: { scope: 'bor', mode: 'which', seed: 99 }, pages: [2, 2, 1, 1, 2, 4] },
+      { name: 'all 27', set: { scope: 'all', mode: 'which', seed: 4821 }, pages: [2, 2, 1, 6, 2, 1, 2, 4] },
+      { name: 'rights and voting', set: { scope: 'rights', mode: 'which', seed: 4821 }, pages: [2, 2, 1, 6, 2, 1, 2, 4] },
+      { name: 'the Bill of Rights', set: { scope: 'bor', mode: 'which', seed: 99 }, pages: [2, 2, 1, 6, 2, 1, 2, 4] },
     ],
   },
   {

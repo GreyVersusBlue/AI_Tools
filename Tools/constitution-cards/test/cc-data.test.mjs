@@ -116,9 +116,9 @@ for (const sc of ['bor', 'rights', 'all']) {
 eq(CcLogic.cardOrder({ scope: 'bor' }).map(a => a.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'cards print in number order');
 
 // ---- settings ----
-eq(CcLogic.clean(null), { scope: 'all', mode: 'which', seed: 0, works: 'articles' }, 'clean(null)');
-eq(CcLogic.clean({ scope: 'bor', mode: 'match', seed: 42 }), { scope: 'bor', mode: 'match', seed: 42, works: 'articles' }, 'clean keeps good values (settings saved before WH10 have no works and load as articles)');
-eq(CcLogic.clean({ scope: '<x>', mode: 'play', seed: 99999, extra: 1 }), { scope: 'all', mode: 'which', seed: 0, works: 'articles' }, 'clean drops bad values and extras');
+eq(CcLogic.clean(null), { scope: 'all', mode: 'which', seed: 0, works: 'articles', cases: 'match' }, 'clean(null)');
+eq(CcLogic.clean({ scope: 'bor', mode: 'match', seed: 42 }), { scope: 'bor', mode: 'match', seed: 42, works: 'articles', cases: 'match' }, 'clean keeps good values (settings saved before WH10 have no works and load as articles)');
+eq(CcLogic.clean({ scope: '<x>', mode: 'play', seed: 99999, extra: 1 }), { scope: 'all', mode: 'which', seed: 0, works: 'articles', cases: 'match' }, 'clean drops bad values and extras');
 eq(CcLogic.clean({ seed: '12.7' }).seed, 12, 'a seed is a whole number');
 eq([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 27].map(CcLogic.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '27th'], 'ordinals');
 
@@ -213,12 +213,65 @@ function bareCtx(files) {
   eq(CcLogic.worksRun({ works: 'bogus' }, Grouping.rng).length, 7, 'WH10: an unknown part falls back to articles');
 
   // settings: the new mode and part load, old and bad values do not
-  eq(CcLogic.clean({ scope: 'all', mode: 'works', seed: 5, works: 'checks' }), { scope: 'all', mode: 'works', seed: 5, works: 'checks' }, 'WH10: works mode and part load');
+  eq(CcLogic.clean({ scope: 'all', mode: 'works', seed: 5, works: 'checks' }), { scope: 'all', mode: 'works', seed: 5, works: 'checks', cases: 'match' }, 'WH10: works mode and part load');
   eq(CcLogic.clean({ mode: 'works', works: 'nope' }).works, 'articles', 'WH10: a bad part becomes articles');
-  eq(CcLogic.clean({ scope: 'bor', mode: 'words', seed: 12 }), { scope: 'bor', mode: 'words', seed: 12, works: 'articles' }, 'WH10: an old stored value without works still loads');
+  eq(CcLogic.clean({ scope: 'bor', mode: 'words', seed: 12 }), { scope: 'bor', mode: 'words', seed: 12, works: 'articles', cases: 'match' }, 'WH10: an old stored value without works still loads');
 
   // untouched: 27 amendments, 24 scenarios, bank set
   eq([CcData.AMENDMENTS.length, CcData.SCENARIOS.length, CcData.TEXTS.length], [27, 24, 3], 'WH10: the amendments, scenarios and texts are as they were');
+}
+
+// ---- WH11 (AI-430): landmark Supreme Court cases ----
+{
+  const C = CcData.CASES;
+  eq(C.length, 20, 'WH11: 20 cases');
+  eq(new Set(C.map(c => c.id)).size, 20, 'WH11: unique ids');
+  eq(new Set(C.map(c => c.name)).size, 20, 'WH11: unique names');
+  ok(C.every(c => c.name && c.vote && c.clause && c.question && c.ruling && c.scenario && Number.isInteger(c.year)), 'WH11: every case has every field');
+  ok(C.every((c, i) => i === 0 || c.year > C[i - 1].year), 'WH11: years strictly increase in list order');
+  eq([C[0].year, C[C.length - 1].year], [1803, 1989], 'WH11: 1803 to 1989');
+  // every clause names an article or an amendment that exists, and only those
+  const ART = CcData.ARTICLES.map(a => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][a.n - 1]);
+  for (const c of C) {
+    const refs = CcLogic.clauseRefs(c.clause);
+    ok(refs.articles.length + refs.amendments.length >= 1, 'WH11: ' + c.name + ' names an article or an amendment');
+    ok(refs.articles.every(r => ART.includes(r)), 'WH11: ' + c.name + ': its articles exist');
+    const toks = c.clause.match(/[A-Z][a-z]+ Amendment/g) || [];
+    ok(toks.length === refs.amendments.length && toks.every(t => CcData.AMENDMENTS.some(a => a.name === t)), 'WH11: ' + c.name + ': its amendments exist');
+    // the clause says nothing but articles and amendments
+    const left = c.clause.replace(/Article [IVX]+|[A-Z][a-z]+ Amendment|\band\b|the/g, '').replace(/\s+/g, '');
+    eq(left, '', 'WH11: ' + c.name + ': the clause is only articles and amendments');
+  }
+  // neutral and plain: no dash, no case name inside another case's scenario or ruling, no vote words in the scenario
+  ok(!JSON.stringify(C).match(/—|–/), 'WH11: no dash in the cases');
+  for (const c of C) {
+    const first = c.name.split(' v. ')[0];
+    ok(!c.scenario.includes(first) && !c.ruling.includes(first), 'WH11: ' + c.name + ': neither scenario nor ruling names the case');
+    ok(/^(\d+-\d+|Unanimous|Majority)( \(.*\))?$/.test(c.vote), 'WH11: ' + c.name + ': the vote is a count or unanimous');
+    if (/^\d+-\d+/.test(c.vote)) { const [a, b] = c.vote.match(/^(\d+)-(\d+)/).slice(1).map(Number); ok(a + b <= 9 && a > b, 'WH11: ' + c.name + ': the vote adds up'); }
+    ok(c.ruling.split(' ').length <= 32 && c.scenario.split(' ').length <= 40, 'WH11: ' + c.name + ': short enough for the projector');
+  }
+  // the three overturned decisions say so in one plain clause of the ruling
+  const by = n => C.find(c => c.name.startsWith(n));
+  ok(/overruled|overturned|rejected|wrong the day/.test(by('Dred Scott').ruling + by('Plessy').ruling + by('Korematsu').ruling), 'WH11: the overturned decisions say so');
+  for (const n of ['Dred Scott', 'Plessy', 'Korematsu']) ok(/overruled|overturned|rejected|wrong the day/.test(by(n).ruling), 'WH11: ' + n + ' says it was overturned or rejected');
+  // no case still argued in politics as the point
+  ok(!/abortion|gun|firearm|affirmative|Roe|Heller|Bakke/i.test(JSON.stringify(C)), 'WH11: none of the politics cases');
+  // the deal
+  const sets = CcLogic.caseSets({ seed: 4821 }, Grouping.rng);
+  eq(sets.map(s => s.pairs.length), [4, 4, 4, 4, 4], 'WH11: five sets of four');
+  eq(sets.flatMap(s => s.pairs.map(c => c.id)).sort(), C.map(c => c.id).sort(), 'WH11: every case in exactly one set');
+  ok(sets.every(s => s.pairs.every((c, i) => i === 0 || c.year > s.pairs[i - 1].year)), 'WH11: pairs in year order');
+  ok(sets.every(s => s.meanings.map(m => m.letter).join('') === 'ABCD' && new Set(s.meanings.map(m => m.c.id)).size === 4), 'WH11: lettered A to D, each case once');
+  eq(JSON.stringify(CcLogic.caseSets({ seed: 4821 }, Grouping.rng)), JSON.stringify(sets), 'WH11: the same seed deals the same sets');
+  ok(JSON.stringify(CcLogic.caseSets({ seed: 4822 }, Grouping.rng)) !== JSON.stringify(sets), 'WH11: another seed deals others');
+  const run = CcLogic.caseRun({ seed: 4821 }, Grouping.rng);
+  eq(run.map(c => c.id).sort(), C.map(c => c.id).sort(), 'WH11: the which run is every case once');
+  eq(JSON.stringify(CcLogic.caseRun({ seed: 4821 }, Grouping.rng)), JSON.stringify(run), 'WH11: and is the same for the same seed');
+  // settings
+  eq(CcLogic.clean({ mode: 'cases', cases: 'which' }).cases, 'which', 'WH11: cases part loads');
+  eq(CcLogic.clean({ mode: 'cases', cases: 'x' }), { scope: 'all', mode: 'cases', seed: 0, works: 'articles', cases: 'match' }, 'WH11: a bad part is match; mode cases is allowed');
+  eq(CcLogic.clean({ mode: 'bogus' }).mode, 'which', 'WH11: a bad mode is still Which amendment?');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

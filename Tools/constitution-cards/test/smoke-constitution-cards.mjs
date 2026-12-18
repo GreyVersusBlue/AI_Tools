@@ -21,6 +21,10 @@
 // sideways at 360, and axe finds nothing in each part, light and dark. Run it a second time with
 // FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf for the CI fonts.
 //
+// WH11 (AI-430), Landmark cases: both parts step and reveal in the seeded order, a key saved without cases loads as
+// match, the case cards (8 to a page, 6 pages with the backs) and the matching sheet and its key print, text fit and 24 px at the
+// same sizes, and axe in both parts.
+//
 // Port 8968. Exits 1 on any failure.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -82,7 +86,7 @@ try {
     const st = await stored(page);
     eq(Object.keys(st), [KEY], 'a first visit stores only cc_settings_v1');
     const s = JSON.parse(st[KEY]);
-    eq(Object.keys(s).sort(), ['mode', 'scope', 'seed', 'works'], 'the key holds scope, mode, seed and the works part only');
+    eq(Object.keys(s).sort(), ['cases', 'mode', 'scope', 'seed', 'works'], 'the key holds scope, mode, seed and the works and cases parts only');
     ok(s.seed >= 1000 && s.seed <= 9999 && s.scope === 'all' && s.mode === 'which', 'a four-digit seed, all 27, Which amendment?');
     eq(await page.$eval('#seedInput', e => e.value), String(s.seed), 'the shuffle number is shown');
     ok((await txt(page, '#summary')).startsWith('27 amendments, 24 situations, 5 match sets'), 'the summary counts 27, 24 and 5');
@@ -177,7 +181,7 @@ try {
     await page.fill('#seedInput', '777');
     await page.press('#seedInput', 'Tab');
     await settle(page, 50);
-    eq(JSON.parse((await stored(page))[KEY]), { scope: 'all', mode: 'words', seed: 777, works: 'articles' }, 'a typed shuffle number is stored');
+    eq(JSON.parse((await stored(page))[KEY]), { scope: 'all', mode: 'words', seed: 777, works: 'articles', cases: 'match' }, 'a typed shuffle number is stored');
     await page.fill('#seedInput', '0');
     await page.press('#seedInput', 'Tab');
     await settle(page, 50);
@@ -299,7 +303,7 @@ try {
     // checks: one arrow lit per step, earlier ones remembered
     await page.selectOption('#worksSelect', 'checks');
     await settle(page, 50);
-    eq(JSON.parse((await stored(page))[KEY]), { scope: 'all', mode: 'works', seed: 4821, works: 'checks' }, 'WH10: the part is stored');
+    eq(JSON.parse((await stored(page))[KEY]), { scope: 'all', mode: 'works', seed: 4821, works: 'checks', cases: 'match' }, 'WH10: the part is stored');
     ok(await page.$eval('#revealBtn', b => b.disabled), 'WH10: checks need no reveal');
     for (let i = 0; i < D.CHECKS.length; i++) {
       const c = D.CHECKS[i];
@@ -446,11 +450,154 @@ try {
     }
   }
 
+  // ---- Landmark cases (WH11, AI-430) ----
+  {
+    // a key saved before WH11 has no cases field and still loads as match
+    const old = await open({ settings: { scope: 'all', mode: 'works', seed: 55, works: 'checks' } });
+    eq(await old.$eval('#casesSelect', e => e.value), 'match', 'WH11: a key saved without cases loads as match');
+    ok(await isHidden(old, '#casesPick'), 'WH11: the cases menu shows only in the cases mode');
+    await old.close();
+
+    const settings = { scope: 'all', mode: 'cases', seed: 4821, cases: 'match' };
+    const page = await open({ settings });
+    ok(await page.$eval('#modeCases', e => e.checked), 'WH11: the mode comes from the stored key');
+    const sets = L.caseSets(settings, Grouping.rng);
+    eq(sets.length, 5, 'WH11: five sets of four');
+    eq(await txt(page, '#countLine'), 'Set 1 of 5', 'WH11: match count');
+    for (let i = 0; i < sets.length; i++) {
+      const set = sets[i];
+      eq(await page.$$eval('#matchNums .cc-num span:first-child', n => n.map(x => x.textContent)), set.pairs.map(c => c.name), `WH11: set ${i + 1} lists its four cases`);
+      eq(await page.$$eval('#matchMeans .cc-mean .text', n => n.map(x => x.textContent)), set.meanings.map(m => m.c.ruling), `WH11: set ${i + 1} lists its lettered rulings`);
+      eq(await page.$$eval('#matchNums .got', n => n.length), 0, `WH11: set ${i + 1}: pairs hidden until reveal`);
+      await key(page, ' ');
+      const letterOf = {}; set.meanings.forEach(m => { letterOf[m.c.id] = m.letter; });
+      eq(await page.$$eval('#matchNums .got', n => n.map(x => x.textContent)), set.pairs.map(c => '= ' + letterOf[c.id]), `WH11: set ${i + 1} reveals which ruling goes with each case`);
+      eq(await page.$$eval('#matchMeans .got', n => n.map(x => x.textContent)), set.meanings.map(m => String(m.c.year)), `WH11: set ${i + 1} reveals each year`);
+      await key(page, ' ');
+    }
+    eq(await txt(page, '#countLine'), 'Finished: 5 of 5', 'WH11: match ends');
+    await key(page, ' ');
+    eq(await txt(page, '#countLine'), 'Set 1 of 5', 'WH11: and starts again');
+
+    await page.selectOption('#casesSelect', 'which');
+    await settle(page, 50);
+    eq(JSON.parse((await stored(page))[KEY]), { scope: 'all', mode: 'cases', seed: 4821, works: 'articles', cases: 'which' }, 'WH11: the part is stored');
+    const run = L.caseRun(settings, Grouping.rng);
+    eq(run.length, 20, 'WH11: twenty situations');
+    eq(await txt(page, '#countLine'), 'Situation 1 of 20', 'WH11: which count');
+    for (let i = 0; i < run.length; i++) {
+      const c = run[i];
+      eq(await txt(page, '#worksText'), c.scenario, `WH11: which ${i + 1} is the run's`);
+      ok(await isHidden(page, '#worksReveal'), `WH11: which ${i + 1}: answer hidden`);
+      await key(page, ' ');
+      eq(await txt(page, '#worksAnswer'), c.name + ' (' + c.year + ') · vote ' + c.vote, `WH11: which ${i + 1} reveals the case`);
+      const why = await page.$eval('#worksWhy', e => e.textContent);
+      ok(why.includes(c.question) && why.includes(c.ruling) && why.includes(c.clause), `WH11: which ${i + 1} gives the question, the ruling and the clause`);
+      await key(page, ' ');
+    }
+    eq(await txt(page, '#countLine'), 'Finished: 20 of 20', 'WH11: which ends');
+    await mode(page, 'which');
+    ok(await isHidden(page, '#casesSelect') && await isHidden(page, '#worksPane'), 'WH11: leaving the mode hides it');
+    await page.close();
+  }
+
+  // ---- WH11 print ----
+  {
+    const page = await open({ settings: { scope: 'all', mode: 'cases', seed: 4821, cases: 'match' } });
+    await page.click('#printCaseCardsBtn');
+    await settle(page, 100);
+    eq(await page.$$eval('#printArea .cc-card.case.front:not(.blank) .cname', n => n.map(x => x.textContent)), D.CASES.map(c => c.name), 'WH11 print: 20 fronts in year order');
+    eq(await page.$$eval('#printArea .cc-card.case.back:not(.blank)', n => n.length), 20, 'WH11 print: 20 backs');
+    eq(await pdfOf(page), 6, 'WH11 print: 8 to a page is 3 pages of fronts and 3 of backs');
+    // each mirrored back sits behind its front: row-mirrored across 2 columns
+    const pairs = await page.evaluate(() => {
+      const fr = [...document.querySelectorAll('#printArea .cc-fronts')], bk = [...document.querySelectorAll('#printArea .cc-backs')];
+      return fr.map((g, i) => [[...g.children].map(c => (c.querySelector('.cname') || {}).textContent || ''), [...bk[i].children].map(c => c.textContent)]);
+    });
+    let mirrored = true;
+    pairs.forEach(([f, b]) => { for (let r = 0; r < f.length; r += 2) { if (f[r] && b[r + 1] && !b[r + 1].includes(f[r])) mirrored = false; if (f[r + 1] && b[r] && !b[r].includes(f[r + 1])) mirrored = false; } });
+    ok(mirrored, 'WH11 print: each back is mirrored behind its front');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+    await page.click('#printCaseSheetBtn');
+    await settle(page, 100);
+    const sets = L.caseSets({ seed: 4821 }, Grouping.rng);
+    eq(await page.$$eval('#printArea .caseset', n => n.length), 5, 'WH11 print: five sets on the sheet');
+    eq(await page.$$eval('#printArea .caseset td.cn', n => n.map(x => x.textContent)), sets.flatMap(s => s.pairs.map(c => c.name)), 'WH11 print: the cases in set order');
+    eq(await page.$$eval('#printArea .cc-sheet:last-child tbody tr', rs => rs.map(r => r.cells[1].textContent + r.cells[2].textContent)),
+      sets.flatMap(s => { const lo = {}; s.meanings.forEach(m => { lo[m.c.id] = m.letter; }); return s.pairs.map(c => c.name + lo[c.id]); }), 'WH11 print: the key gives each case its letter');
+    eq(await pdfOf(page), 2, 'WH11 print: the matching sheet and its key are 2 pages');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    for (const b of ['previewCaseCardsBtn', 'previewCaseSheetBtn']) {
+      await page.click('#' + b);
+      await page.waitForSelector('dialog.pk-preview[open]', { timeout: 10000 });
+      ok(true, 'WH11: ' + b + ' opens the preview dialog');
+      await page.keyboard.press('Escape');
+      await settle(page, 200);
+    }
+    await page.close();
+  }
+
+  // ---- WH11 fit: every set and situation, three sizes and 360 wide ----
+  for (const vp of [[1280, 720], [1920, 1080], [1024, 768], [360, 740]]) {
+    for (const part of ['match', 'which']) {
+      const page = await prepPage(browser, BASE, { width: vp[0], height: vp[1] });
+      await page.addInitScript(([pre]) => { if (!sessionStorage.getItem('cc-seeded')) { localStorage.setItem('cc_settings_v1', pre); sessionStorage.setItem('cc-seeded', '1'); } },
+        [JSON.stringify({ scope: 'all', mode: 'cases', seed: 4821, cases: part })]);
+      await page.goto(URL, { waitUntil: 'load' });
+      await settle(page, 200);
+      const n = part === 'match' ? 5 : 20;
+      for (let i = 0; i < n; i++) {
+        await key(page, ' ');
+        const bad = await page.evaluate(() => {
+          const out = [];
+          const stage = document.getElementById('stageArea').getBoundingClientRect();
+          const sel = ['#worksKick', '#worksText', '#worksAnswer', '#worksWhy', '#countLine', '#scopeLine', '#matchQ', '#matchNums .cc-num', '#matchNums .cc-num span', '#matchMeans .cc-mean', '#matchMeans .cc-mean span'];
+          for (const q of sel) document.querySelectorAll(q).forEach(n => {
+            if (n.closest('[hidden]')) return;
+            const r = n.getBoundingClientRect();
+            if (!r.width) return;
+            if (r.left < stage.left - 1 || r.right > stage.right + 1) out.push(q + ' outside the stage ' + n.textContent.slice(0, 30));
+            if (n.scrollWidth > n.clientWidth + 1) out.push(q + ' scrolls ' + n.textContent.slice(0, 30));
+          });
+          document.querySelectorAll('#matchMeans .cc-mean').forEach(li => {
+            const lr = li.getBoundingClientRect();
+            li.querySelectorAll('span').forEach(sp => { const r = sp.getBoundingClientRect(); if (r.right > lr.right + 1 || r.bottom > lr.bottom + 1) out.push('ruling text spills its box ' + sp.textContent.slice(0, 20)); });
+          });
+          document.querySelectorAll('#matchNums .cc-num').forEach(li => {
+            const lr = li.getBoundingClientRect();
+            li.querySelectorAll('span').forEach(sp => { const r = sp.getBoundingClientRect(); if (r.right > lr.right + 1 || r.bottom > lr.bottom + 1) out.push('case text spills its box ' + sp.textContent.slice(0, 20)); });
+          });
+          if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page scrolls sideways');
+          return out;
+        });
+        eq(bad, [], `WH11 fit: ${part} ${i + 1} at ${vp[0]}x${vp[1]}`);
+        if (vp[0] === 1280) {
+          const small = await page.evaluate(() => {
+            const out = [];
+            for (const q of ['#worksKick', '#worksText', '#worksAnswer', '#worksWhy', '#countLine', '#scopeLine', '#matchQ', '#matchNums .cc-num', '#matchMeans .cc-mean', '#matchMeans .cc-mean .got']) {
+              document.querySelectorAll(q).forEach(e => {
+                if (e.closest('[hidden]') || !e.textContent.trim()) return;
+                const px = parseFloat(getComputedStyle(e).fontSize);
+                if (px < 23.99) out.push(q + ' ' + px);
+              });
+            }
+            return out;
+          });
+          eq(small, [], `WH11: stage text is 24px or more at 1280x720 (${part} ${i + 1})`);
+        }
+        await key(page, ' ');
+      }
+      await page.close();
+    }
+  }
+
   // ---- axe, each mode revealed, light and dark ----
   for (const dark of [false, true]) {
-    for (const m of ['which', 'match', 'words', 'works:articles', 'works:checks', 'works:branch', 'works:powers']) {
+    for (const m of ['which', 'match', 'words', 'works:articles', 'works:checks', 'works:branch', 'works:powers', 'cases:match', 'cases:which']) {
       const w = m.startsWith('works:') ? m.slice(6) : undefined;
-      const page = await open({ dark, settings: { scope: 'all', mode: w ? 'works' : m, seed: 4821, works: w } });
+      const cs = m.startsWith('cases:') ? m.slice(6) : undefined;
+      const page = await open({ dark, settings: { scope: 'all', mode: w ? 'works' : cs ? 'cases' : m, seed: 4821, works: w, cases: cs } });
       await key(page, ' ');
       const v = await a11yScan(page);
       eq(v.map(x => x.id + ' ' + x.nodes.join(',')), [], `axe: nothing serious (${m}, ${dark ? 'dark' : 'light'})`);
