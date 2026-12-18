@@ -19,6 +19,9 @@
    "Magnified (mL)" / "Magnified (°C)", the ruler says "cm" and its close-ups "(cm)", the balance "(g)").
    The balance takes opts.riders ({ r500, r100, front }, the page's "Set the riders yourself"), else
    BenchModel.ridersFor(value); BenchDraw.riderX(beam, grams) is where a rider is drawn, for the page's handles.
+   WS12 (AI-426) adds five more kinds: the spring scale, the stopwatch (opts.digital turns its digital face on; until
+   then it reads "--.--"), the beaker beside a cylinder, the displacement pair (opts.before is the first level, in mL)
+   and the pH strip (a coloured pad over a printed scale, a number under each colour).
    drawInstrument returns the instrument's root <g>. Part 3 (AI-293) adds BenchDraw.drawEyeDemo(parent), the
    cylinder's eye-level demo, which has no number on it at all.
 
@@ -322,6 +325,216 @@
     return root;
   }
 
+  /* ── the spring scale (WS12, AI-426) ──
+     Left: the whole scale, small, hung with a hook at the foot, the part that is magnified boxed. Right: that part,
+     magnified (20 px to the 0.2 N mark), the pointer (the lower edge of the red slider) at its middle. A real spring
+     scale has its zero at the TOP and the slider moves DOWN as the pull grows, so the numbers get bigger going down. */
+  var SPR = { TL: 92, TR: 108, TUBE_T: 112, TUBE_B: 520, ZERO_T: 150, FULL_T: 480, TOP: 70, BOT: 560,
+    GL: 400, GR: 460, TICK_X: 470, SHORT: 26, LONG: 64, FL: 270, FR: 690 };
+
+  function drawSpring(parent, id, value, opts) {
+    var M = global.BenchModel, I = M.inst(id), T = SPR, px = M.PX_PER_DIV, pre = opts.prefix || 'lb';
+    var g = M.valueToGeometry(id, value), cy = (T.TOP + T.BOT) / 2;
+    function y(v) { return cy + (M.valueToGeometry(id, v).pos - g.pos); }          /* bigger pull, lower down */
+    function ty(v) { return T.ZERO_T + (v - I.min) / (I.max - I.min) * (T.FULL_T - T.ZERO_T); }
+    var root = el('g', { 'class': 'lb-spring', 'data-instrument': id }, parent);
+
+    /* the whole scale, small */
+    var th = el('g', { 'class': 'lb-thumb' }, root);
+    el('text', { x: (T.TL + T.TR) / 2, y: 92, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'capacity' }, th, I.unit);
+    el('rect', { x: T.TL - 6, y: T.TUBE_T, width: T.TR - T.TL + 12, height: T.TUBE_B - T.TUBE_T, rx: 8, 'class': 'lb-glass' }, th);
+    el('rect', { x: T.TL - 6, y: T.TUBE_T, width: T.TR - T.TL + 12, height: r2(ty(value) - T.TUBE_T), 'class': 'lb-coil' }, th);
+    el('rect', { x: T.TL - 6, y: r2(ty(value) - 5), width: T.TR - T.TL + 12, height: 10, 'class': 'lb-slider' }, th);
+    el('rect', { x: T.TL - 6, y: T.TUBE_T, width: T.TR - T.TL + 12, height: T.TUBE_B - T.TUBE_T, rx: 8, 'class': 'lb-glass-line' }, th);
+    el('rect', { x: T.TL + 6, y: T.TUBE_B, width: 4, height: 14, 'class': 'lb-metal' }, th);
+    el('circle', { cx: (T.TL + T.TR) / 2, cy: T.TUBE_B + 28, r: 14, 'class': 'lb-ring' }, th);
+    for (var tv = I.min; tv <= I.max + 1e-9; tv += I.label) {
+      el('line', { x1: T.TR + 6, y1: r2(ty(tv)), x2: T.TR + 22, y2: r2(ty(tv)), 'class': 'lb-tick' }, th);
+    }
+    var vA = value - (cy - T.TOP) / px * I.division, vB = value + (T.BOT - cy) / px * I.division;
+    var bTop = Math.max(T.TUBE_T - 4, ty(Math.max(vA, I.min - 0.6))), bBot = Math.min(T.TUBE_B + 4, ty(Math.min(vB, I.max + 0.6)));
+    el('rect', { x: T.TL - 14, y: r2(bTop), width: T.TR - T.TL + 44, height: r2(Math.max(6, bBot - bTop)), 'class': 'lb-zoombox' }, th);
+    el('line', { x1: T.TR + 30, y1: r2(bTop), x2: T.FL, y2: T.TOP, 'class': 'lb-zoomline' }, th);
+    el('line', { x1: T.TR + 30, y1: r2(bBot), x2: T.FL, y2: T.BOT, 'class': 'lb-zoomline' }, th);
+
+    /* the magnified view */
+    var clipId = pre + '-sprclip';
+    var cp = el('clipPath', { id: clipId }, el('defs', {}, root));
+    el('rect', { x: T.FL, y: T.TOP, width: T.FR - T.FL, height: T.BOT - T.TOP }, cp);
+    el('text', { x: (T.FL + T.FR) / 2, y: T.TOP - 18, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'magnified' }, root, 'Magnified (' + I.unit + ')');
+    var mag = el('g', { 'clip-path': 'url(#' + clipId + ')' }, root);
+    el('rect', { x: T.GL, y: T.TOP - 10, width: T.GR - T.GL, height: T.BOT - T.TOP + 20, 'class': 'lb-glass' }, mag);
+    /* the spring above the slider: a zig-zag, and the slider, whose lower edge is the pointer */
+    var pts = [], zy, k0 = 0;
+    for (zy = T.TOP - 10; zy < cy - 18; zy += 18, k0++) pts.push((T.GL + (k0 % 2 ? 46 : 14)) + ',' + r2(zy));
+    pts.push((T.GL + 30) + ',' + r2(cy - 18));
+    el('polyline', { points: pts.join(' '), 'class': 'lb-springline' }, mag);
+    el('rect', { x: T.GL, y: r2(cy - 18), width: T.GR - T.GL, height: 18, 'class': 'lb-slider', 'data-part': 'slider' }, mag);
+    el('line', { x1: T.GL, y1: r2(cy), x2: T.GR, y2: r2(cy), 'class': 'lb-pointer', 'data-part': 'pointer' }, mag);
+    el('rect', { x: T.GL, y: T.TOP - 10, width: T.GR - T.GL, height: T.BOT - T.TOP + 20, 'class': 'lb-glass-line' }, mag);
+    var first = Math.ceil((vA - I.division) / I.division), last = Math.floor((vB + I.division) / I.division);
+    for (var k = first; k <= last; k++) {
+      var v = Number((k * I.division).toFixed(4));
+      if (v < I.min - 1e-9 || v > I.max + 1e-9) continue;
+      var yy = y(v), isLabel = onStep(v, I.label), len = isLabel ? T.LONG : T.SHORT;
+      el('line', { x1: T.TICK_X, y1: r2(yy), x2: T.TICK_X + len, y2: r2(yy), 'class': 'lb-tick' + (isLabel ? ' lb-tick-long' : '') }, mag);
+      if (isLabel && yy > T.TOP + 28 && yy < T.BOT - 26) {
+        el('text', { x: T.TICK_X + T.LONG + 12, y: r2(yy + 11), 'class': 'lb-num', 'data-part': 'scale' }, root, numText(v));
+      }
+    }
+    el('rect', { x: T.FL, y: T.TOP, width: T.FR - T.FL, height: T.BOT - T.TOP, 'class': 'lb-frame' }, root);
+    if (opts.guides) el('line', { x1: T.GL, y1: r2(cy), x2: T.FR, y2: r2(cy), 'class': 'lb-guide', 'data-part': 'guide' }, root);
+    return root;
+  }
+
+  /* ── the stopwatch ──
+     An analogue dial, one turn of the hand = 30 s (12 degrees a second), marks every 0.2 s, long every 5 s and
+     numbered, mid every 1 s; the top is 30 (and 0). Beside it a digital face to 0.01 s, which is blank ("--.--") until
+     opts.digital is true: the page turns it on at Reveal, so the face never gives the reading away. */
+  var SW = { CX: 290, CY: 300, R: 240, LCD_X: 570, LCD_Y: 222, LCD_W: 310, LCD_H: 130 };
+  function polar(r, deg) { var a = deg * Math.PI / 180; return { x: SW.CX + r * Math.sin(a), y: SW.CY - r * Math.cos(a) }; }
+
+  function drawStopwatch(parent, id, value, opts) {
+    var M = global.BenchModel, I = M.inst(id), D = SW, g = M.valueToGeometry(id, value);
+    var root = el('g', { 'class': 'lb-stopwatch', 'data-instrument': id }, parent);
+    el('text', { x: 20, y: 44, 'class': 'lb-cap', 'data-part': 'unit' }, root, 'Dial (s)');
+    el('circle', { cx: D.CX, cy: D.CY, r: D.R + 8, 'class': 'lb-dialrim' }, root);
+    el('circle', { cx: D.CX, cy: D.CY, r: D.R, 'class': 'lb-dialface' }, root);
+    if (opts.guides) {
+      var e = polar(D.R - 6, g.angle), s0 = polar(D.R - 6, 0);
+      el('path', { d: 'M' + D.CX + ' ' + D.CY + ' L' + r2(s0.x) + ' ' + r2(s0.y) + ' A' + (D.R - 6) + ' ' + (D.R - 6) + ' 0 ' + (g.angle > 180 ? 1 : 0) + ' 1 ' + r2(e.x) + ' ' + r2(e.y) + ' Z',
+        'class': 'lb-wedge', 'data-part': 'guide' }, root);
+    }
+    var n, divs = Math.round((I.max - I.min) / I.division);                /* 150 marks */
+    for (n = 0; n < divs; n++) {
+      var ang = n * 360 / divs, five = n % 25 === 0, one = n % 5 === 0;
+      var a = polar(D.R - 4, ang), b = polar(D.R - 4 - (five ? 36 : one ? 24 : 12), ang);
+      el('line', { x1: r2(a.x), y1: r2(a.y), x2: r2(b.x), y2: r2(b.y), 'class': 'lb-tick' + (five ? ' lb-tick-long' : one ? '' : ' lb-tick-fine') }, root);
+      if (five) {
+        var tp = polar(D.R - 4 - 36 - 28, ang);
+        el('text', { x: r2(tp.x), y: r2(tp.y + 11), 'text-anchor': 'middle', 'class': 'lb-num', 'data-part': 'scale' }, root, String(n === 0 ? I.max : Math.round(n * I.division)));
+      }
+    }
+    /* the hand: from a short tail through the hub to the marks */
+    var tip = polar(D.R - 8, g.angle), tail = polar(-34, g.angle);
+    el('line', { x1: r2(tail.x), y1: r2(tail.y), x2: r2(tip.x), y2: r2(tip.y), 'class': 'lb-hand', 'data-part': 'hand' }, root);
+    el('circle', { cx: D.CX, cy: D.CY, r: 12, 'class': 'lb-hub' }, root);
+    /* the digital face */
+    el('text', { x: D.LCD_X + D.LCD_W / 2, y: D.LCD_Y - 18, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'digital-cap' }, root, 'Digital (s)');
+    el('rect', { x: D.LCD_X, y: D.LCD_Y, width: D.LCD_W, height: D.LCD_H, rx: 10, 'class': 'lb-lcd' }, root);
+    el('text', { x: D.LCD_X + D.LCD_W / 2, y: D.LCD_Y + 90, 'text-anchor': 'middle', 'class': 'lb-lcd-text', 'data-part': 'digital' }, root,
+      opts.digital ? (Math.round(value * 100) / 100).toFixed(2) : '--.--');
+    return root;
+  }
+
+  /* ── the beaker beside a cylinder, the same water in both ──
+     The beaker has five marks, 50 mL apart (and is only good to about 5 mL); the 100 mL cylinder beside it has a mark
+     every 1 mL, a long one every 10 mL and a number every 20 mL (30 px numbers 40 px apart would touch). Both are drawn whole, over the same 400 px of height, so the two surfaces line up on the page the way
+     a teacher sets them side by side. */
+  var BKR = { BASE: 520, BL: 120, BR: 360, TOPY: 96, CL: 560, CR: 680, TICK_NUM_X: 372, CYL_NUM_X: 692 };
+
+  function drawBeaker(parent, id, value, opts) {
+    var M = global.BenchModel, B = BKR, g = M.valueToGeometry(id, value), I = M.inst(id);
+    var root = el('g', { 'class': 'lb-beaker', 'data-instrument': id }, parent);
+    /* the beaker */
+    var bk = el('g', { 'class': 'lb-beakerside', 'data-part': 'beaker' }, root);
+    el('rect', { x: B.BL, y: B.TOPY, width: B.BR - B.BL, height: B.BASE - B.TOPY, 'class': 'lb-glass' }, bk);
+    el('rect', { x: B.BL, y: r2(B.BASE - g.level), width: B.BR - B.BL, height: r2(g.level), 'class': 'lb-liquid', 'data-part': 'beaker-liquid' }, bk);
+    el('line', { x1: B.BL, y1: r2(B.BASE - g.level), x2: B.BR, y2: r2(B.BASE - g.level), 'class': 'lb-surface', 'data-part': 'beaker-surface' }, bk);
+    for (var m = I.label; m <= I.max + 1e-9; m += I.label) {
+      var ym = B.BASE - m / I.max * M.BEAKER_H;
+      el('line', { x1: B.BR - 56, y1: r2(ym), x2: B.BR, y2: r2(ym), 'class': 'lb-tick lb-tick-long' }, bk);
+      el('text', { x: B.TICK_NUM_X, y: r2(ym + 11), 'class': 'lb-num', 'data-part': 'scale' }, bk, String(m));
+    }
+    el('path', { d: 'M' + (B.BL - 14) + ' ' + (B.TOPY - 6) + ' L' + B.BL + ' ' + B.TOPY + ' V' + B.BASE + ' H' + B.BR + ' V' + B.TOPY + ' L' + (B.BR + 14) + ' ' + (B.TOPY - 6), 'class': 'lb-glass-line' }, bk);
+    el('rect', { x: B.BL - 12, y: B.BASE, width: B.BR - B.BL + 24, height: 14, rx: 4, 'class': 'lb-glass-edge' }, bk);
+    el('text', { x: (B.BL + B.BR) / 2, y: 574, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'beaker-caption' }, bk, 'Beaker (' + I.unit + ')');
+    /* the cylinder, the same water */
+    var cl = el('g', { 'class': 'lb-cylside', 'data-part': 'cylinder' }, root);
+    var yb = B.BASE - g.cyl, climb = 6;
+    el('rect', { x: B.CL, y: B.TOPY, width: B.CR - B.CL, height: B.BASE - B.TOPY, 'class': 'lb-glass' }, cl);
+    var curve = 'M' + B.CL + ' ' + r2(yb - climb) + ' C' + (B.CL + 4) + ' ' + r2(yb - 1) + ' ' + (B.CL + 24) + ' ' + r2(yb) + ' ' + (B.CL + 40) + ' ' + r2(yb) +
+      ' H' + (B.CR - 40) + ' C' + (B.CR - 24) + ' ' + r2(yb) + ' ' + (B.CR - 4) + ' ' + r2(yb - 1) + ' ' + B.CR + ' ' + r2(yb - climb);
+    el('path', { d: curve + ' V' + B.BASE + ' H' + B.CL + ' Z', 'class': 'lb-liquid', 'data-part': 'cyl-liquid' }, cl);
+    el('path', { d: curve, 'class': 'lb-surface', 'data-part': 'cyl-surface' }, cl);
+    for (var c = 1; c <= M.BEAKER_CYL_MAX; c++) {
+      var yc = B.BASE - c / M.BEAKER_CYL_MAX * M.BEAKER_H, ten = c % 10 === 0, five = c % 5 === 0;
+      el('line', { x1: B.CR - (ten ? 44 : five ? 28 : 14), y1: r2(yc), x2: B.CR, y2: r2(yc), 'class': 'lb-tick' + (ten ? ' lb-tick-long' : ' lb-tick-fine') }, cl);
+      if (c % 20 === 0) el('text', { x: B.CYL_NUM_X, y: r2(yc + 11), 'class': 'lb-num', 'data-part': 'cyl-scale' }, cl, String(c));
+    }
+    el('path', { d: 'M' + B.CL + ' ' + B.TOPY + ' V' + B.BASE + ' H' + B.CR + ' V' + B.TOPY, 'class': 'lb-glass-line' }, cl);
+    el('rect', { x: B.CL - 12, y: B.BASE, width: B.CR - B.CL + 24, height: 14, rx: 4, 'class': 'lb-glass-edge' }, cl);
+    el('text', { x: (B.CL + B.CR) / 2, y: 574, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'cyl-caption' }, cl, 'Cylinder (' + I.unit + ')');
+    if (opts.guides) el('line', { x1: B.BL - 20, y1: r2(B.BASE - g.level), x2: B.CR + 20, y2: r2(B.BASE - g.level), 'class': 'lb-guide', 'data-part': 'guide' }, root);
+    return root;
+  }
+
+  /* ── the displacement pair: a 50 mL cylinder before, and after a stone goes in ──
+     Both whole (8 px to the mL, a mark every 1 mL), so both levels are read on one picture; the stone's size is
+     drawn to scale with the volume it displaces. The reading is the volume of the stone: after minus before. */
+  var DSP = { BASE: 510, TOPY: 90, W: 110, CX: [215, 635] };
+
+  function drawDisplacement(parent, id, value, opts) {
+    var M = global.BenchModel, I = M.inst(id), D = DSP, g = M.valueToGeometry(id, value, { before: opts.before || 0 });
+    var root = el('g', { 'class': 'lb-displace', 'data-instrument': id }, parent);
+    var lv = [g.b1, g.b2], names = ['Before', 'Stone in'];
+    [0, 1].forEach(function (k) {
+      var cx = D.CX[k], l = cx - D.W / 2, r = cx + D.W / 2, yb = D.BASE - lv[k], climb = 8;
+      var grp = el('g', { 'class': 'lb-dtube', 'data-part': k ? 'after' : 'before' }, root);
+      el('text', { x: cx, y: 56, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'tube-caption' }, grp, names[k]);
+      el('rect', { x: l, y: D.TOPY, width: D.W, height: D.BASE - D.TOPY, 'class': 'lb-glass' }, grp);
+      var curve = 'M' + l + ' ' + r2(yb - climb) + ' C' + (l + 5) + ' ' + r2(yb - 1) + ' ' + (l + 24) + ' ' + r2(yb) + ' ' + (l + 40) + ' ' + r2(yb) +
+        ' H' + (r - 40) + ' C' + (r - 24) + ' ' + r2(yb) + ' ' + (r - 5) + ' ' + r2(yb - 1) + ' ' + r + ' ' + r2(yb - climb);
+      el('path', { d: curve + ' V' + D.BASE + ' H' + l + ' Z', 'class': 'lb-liquid', 'data-part': 'liquid' }, grp);
+      if (k) {
+        /* the stone, to scale: its volume is (b2 - b1) / 8 mL, which is that many 8 px layers of the tube's width */
+        var vol = (g.b2 - g.b1) / M.DISP_PX_PER_ML, ry = 880 * vol / (Math.PI * 44);
+        el('ellipse', { cx: cx, cy: r2(D.BASE - ry - 2), rx: 44, ry: r2(ry), 'class': 'lb-stone', 'data-part': 'stone' }, grp);
+      }
+      el('path', { d: curve, 'class': 'lb-surface', 'data-part': 'surface' }, grp);
+      for (var v = 1; v <= I.max; v++) {
+        var yy = D.BASE - v * M.DISP_PX_PER_ML, ten = v % 10 === 0, five = v % 5 === 0;
+        el('line', { x1: r - (ten ? 46 : five ? 30 : 16), y1: r2(yy), x2: r, y2: r2(yy), 'class': 'lb-tick' + (ten ? ' lb-tick-long' : five ? '' : ' lb-tick-fine') }, grp);
+        if (ten) el('text', { x: r + 12, y: r2(yy + 11), 'class': 'lb-num', 'data-part': 'scale' }, grp, String(v));
+      }
+      el('path', { d: 'M' + l + ' ' + D.TOPY + ' V' + D.BASE + ' H' + r + ' V' + D.TOPY, 'class': 'lb-glass-line' }, grp);
+      el('rect', { x: l - 12, y: D.BASE, width: D.W + 24, height: 14, rx: 4, 'class': 'lb-glass-edge' }, grp);
+      el('text', { x: cx, y: 566, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'unit' }, grp, I.unit);
+      if (opts.guides) el('line', { x1: l - 16, y1: r2(yb), x2: r + 6, y2: r2(yb), 'class': 'lb-guide', 'data-part': 'guide' }, grp);
+    });
+    return root;
+  }
+
+  /* ── the pH strip ──
+     A test strip with one coloured pad, and the printed scale: fourteen colour swatches with the number under each
+     (colour is never the only cue). The pad is the colour of the true pH. */
+  var PHD = { X0: 44, SW_T: 290, SW_H: 100, NUM_Y: 448, WORD_Y: 526, STRIP_X: 60, STRIP_Y: 100, STRIP_W: 780, STRIP_H: 84, PAD_X: 84, PAD_S: 64 };
+
+  function drawPh(parent, id, value, opts) {
+    var M = global.BenchModel, I = M.inst(id), P = PHD, g = M.valueToGeometry(id, value), pitch = M.PH_PITCH;
+    var root = el('g', { 'class': 'lb-ph', 'data-instrument': id }, parent);
+    var swatch = Math.round(g.x / pitch);                                   /* 0..13, from the geometry */
+    el('text', { x: P.STRIP_X, y: 76, 'class': 'lb-cap', 'data-part': 'strip-caption' }, root, 'Test strip');
+    el('rect', { x: P.STRIP_X, y: P.STRIP_Y, width: P.STRIP_W, height: P.STRIP_H, rx: 6, 'class': 'lb-strip' }, root);
+    el('rect', { x: P.PAD_X, y: P.STRIP_Y + (P.STRIP_H - P.PAD_S) / 2, width: P.PAD_S, height: P.PAD_S, 'class': 'lb-pad', 'data-part': 'pad',
+      fill: M.PH_COLORS[swatch], 'data-swatch': swatch }, root);
+    el('text', { x: 450, y: 586, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'scale-caption' }, root, 'Printed scale (' + I.unit + ')');
+    for (var n = 0; n < 14; n++) {
+      var x = P.X0 + n * pitch;
+      el('rect', { x: x, y: P.SW_T, width: pitch, height: P.SW_H, 'class': 'lb-swatch', fill: M.PH_COLORS[n], 'data-part': 'swatch', 'data-n': n + 1 }, root);
+      el('text', { x: r2(x + pitch / 2), y: P.NUM_Y, 'text-anchor': 'middle', 'class': 'lb-num', 'data-part': 'scale' }, root, String(n + 1));
+    }
+    el('text', { x: P.X0, y: P.WORD_Y, 'class': 'lb-cap', 'data-part': 'word' }, root, 'acid');
+    el('text', { x: r2(P.X0 + 6 * pitch + pitch / 2), y: P.WORD_Y, 'text-anchor': 'middle', 'class': 'lb-cap', 'data-part': 'word' }, root, 'neutral');
+    el('text', { x: P.X0 + 14 * pitch, y: P.WORD_Y, 'text-anchor': 'end', 'class': 'lb-cap', 'data-part': 'word' }, root, 'base');
+    if (opts.guides) {
+      var cxs = P.X0 + swatch * pitch + pitch / 2;
+      el('line', { x1: P.PAD_X + P.PAD_S / 2, y1: P.STRIP_Y + P.STRIP_H, x2: r2(cxs), y2: P.SW_T - 4, 'class': 'lb-guide', 'data-part': 'guide' }, root);
+      el('rect', { x: r2(P.X0 + swatch * pitch - 3), y: P.SW_T - 3, width: pitch + 6, height: P.SW_H + 6, 'class': 'lb-guide lb-guide-box', 'data-part': 'guide-box' }, root);
+    }
+    return root;
+  }
+
   /* ── the eye-level demo (part 3, AI-293) ──
      A side view of a graduated cylinder, the scale printed on the near glass (on the right, towards the eyes),
      and three eyes beside it: above the surface, level with it and below it. Each line of sight runs from the
@@ -374,8 +587,13 @@
     if (kind === 'cylinder') return drawCylinder(parent, id, value, opts);
     if (kind === 'ruler') return drawRuler(parent, id, value, opts);
     if (kind === 'balance') return drawBalance(parent, id, value, opts);
+    if (kind === 'spring') return drawSpring(parent, id, value, opts);
+    if (kind === 'stopwatch') return drawStopwatch(parent, id, value, opts);
+    if (kind === 'beaker') return drawBeaker(parent, id, value, opts);
+    if (kind === 'displacement') return drawDisplacement(parent, id, value, opts);
+    if (kind === 'ph') return drawPh(parent, id, value, opts);
     return drawThermometer(parent, id, value, opts);
   }
 
-  global.BenchDraw = { drawInstrument: drawInstrument, drawEyeDemo: drawEyeDemo, riderX: riderX, CYL: CYL, RUL: RUL, BAL: BAL, THM: THM, EYE: EYE };
+  global.BenchDraw = { drawInstrument: drawInstrument, drawEyeDemo: drawEyeDemo, riderX: riderX, CYL: CYL, RUL: RUL, BAL: BAL, THM: THM, EYE: EYE, SPR: SPR, SW: SW, BKR: BKR, DSP: DSP, PHD: PHD };
 })(typeof window !== 'undefined' ? window : globalThis);

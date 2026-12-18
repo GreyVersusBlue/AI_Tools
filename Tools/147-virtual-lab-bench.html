@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Virtual Lab Bench</title>
-<meta name="description" content="A graduated cylinder, triple-beam balance, thermometer or ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta name="description" content="A graduated cylinder, triple-beam balance, thermometer, ruler, spring scale, stopwatch, beaker, displacement pair or pH strip on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/147-virtual-lab-bench.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/147-virtual-lab-bench.html">
 <meta property="og:title" content="Virtual Lab Bench — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A graduated cylinder, triple-beam balance, thermometer or ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta property="og:description" content="A graduated cylinder, triple-beam balance, thermometer, ruler, spring scale, stopwatch, beaker, displacement pair or pH strip on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Virtual Lab Bench — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A graduated cylinder, triple-beam balance, thermometer or ruler on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
+<meta name="twitter:description" content="A graduated cylinder, triple-beam balance, thermometer, ruler, spring scale, stopwatch, beaker, displacement pair or pH strip on the projector, set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value, the accepted range and a tip on technique.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M11 4 V28 H21 V4' fill='none' stroke='%231b1f24' stroke-width='2'/%3E%3Cpath d='M11 15 Q16 19 21 15 V28 H11 Z' fill='%236ea6e8'/%3E%3Cpath d='M12 9 H15 M12 13 H17 M12 21 H15 M12 25 H17' stroke='%231b1f24' stroke-width='1.5'/%3E%3C/svg%3E">
 <!-- 147 Virtual Lab Bench (improvement list S19, AI-245, 2026-12-07). A teacher-run projector page on the simulation
@@ -36,6 +36,12 @@
      side view of a cylinder with an eye above, level with and below the surface (no number on it); and part 2's
      verifier carry-overs (the beams' numbers in the regular weight, the side column under the stage below 1100 px
      so stage text stays 24 px and up, the thermometer's tip says to read level with the top of the column).
+
+     WS12 (AI-426, 2026-12-18) adds five instruments: a spring scale (0 to 10 N, a mark every 0.2 N, the zero at the top),
+     a stopwatch (a 30 s analogue dial and a digital face to 0.01 s that stays blank until Reveal), a beaker beside a
+     cylinder holding the same water ("which reading do you trust?"), a displacement pair (a cylinder before and after a
+     stone; the volume is the difference) and a pH strip against a printed scale of 1 to 14. Reveal, Worked out, the
+     worksheet and its key include them; the four old instruments' numbers and every old ?sim= link are unchanged.
 
      Every number comes from ONE place, Tools/lab-bench/lb-model.js (BenchModel), pure and held by
      Tools/lab-bench/test/lb-model.test.mjs: the scales, the rule (read to the smallest mark, estimate half a mark;
@@ -82,10 +88,10 @@
      the light ones and black ink whatever the theme, on its white paper */
   #svg, .lb-sheet-svg { --lb-liquid: #9cc7ef; --lb-surface: #1f5fa8; --lb-glass: #eef4f8; --lb-glass-edge: #b9c6d0; --lb-wood: #f3dfa8;
     --lb-object: #c0392b; --lb-guide: #6a2c91; --lb-metal: #8a949e; --lb-sample: #c9a46b; --lb-beam: #f4f6f8; --lb-rider: #e8b931;
-    --lb-alcohol: #c0392b; }
+    --lb-alcohol: #c0392b; --lb-slider: #c0392b; --lb-stone: #8e8e93; --lb-lcd: #d5e6c8; --lb-lcd-ink: #111; --lb-strip: #f5efe0; --lb-dial: #fbfbf6; }
   [data-theme="dark"] #svg { --lb-liquid: #2a5f8f; --lb-surface: #9cc7ef; --lb-glass: #1e2833; --lb-glass-edge: #55606b; --lb-wood: #5a4a24;
     --lb-object: #ef7a6c; --lb-guide: #c08ae6; --lb-metal: #6b7580; --lb-sample: #8a6d3e; --lb-beam: #2a323b; --lb-rider: #a07c12;
-    --lb-alcohol: #ef7a6c; }
+    --lb-alcohol: #ef7a6c; --lb-slider: #ef7a6c; --lb-stone: #6f6f75; --lb-lcd: #26382a; --lb-lcd-ink: #cfe9c0; --lb-strip: #3b372c; --lb-dial: #2a323b; }
   .lb-sheet-svg { --ink: #000; --muted: #555; }
   #svg text, .lb-sheet-svg text { fill: var(--ink); }
   .lb-sheet-svg text { font-family: system-ui, sans-serif; }
@@ -116,6 +122,23 @@
   .lb-rider-line { stroke: var(--ink); stroke-width: 2.5; }
   .lb-rider-line-big { stroke-width: 3.5; }
   .lb-alcohol { fill: var(--lb-alcohol); }
+  /* WS12: the spring scale, the stopwatch, the beaker, the displacement pair and the pH strip */
+  .lb-slider { fill: var(--lb-slider); stroke: var(--ink); stroke-width: 2; }
+  .lb-coil { fill: var(--lb-glass); stroke: none; }
+  .lb-springline { fill: none; stroke: var(--lb-metal); stroke-width: 4; stroke-linejoin: round; }
+  .lb-pointer { stroke: var(--ink); stroke-width: 3.5; }
+  .lb-ring { fill: none; stroke: var(--lb-metal); stroke-width: 5; }
+  .lb-dialrim { fill: var(--lb-metal); }
+  .lb-dialface { fill: var(--lb-dial); stroke: var(--ink); stroke-width: 2; }
+  .lb-hand { stroke: var(--lb-object); stroke-width: 5; stroke-linecap: round; }
+  .lb-hub { fill: var(--ink); }
+  .lb-wedge { fill: var(--lb-guide); fill-opacity: 0.18; stroke: none; }
+  .lb-lcd { fill: var(--lb-lcd); stroke: var(--ink); stroke-width: 3; }
+  #svg .lb-lcd-text, .lb-sheet-svg .lb-lcd-text { fill: var(--lb-lcd-ink); font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 72px; font-weight: 700; }
+  .lb-stone { fill: var(--lb-stone); stroke: var(--ink); stroke-width: 2.5; }
+  .lb-strip { fill: var(--lb-strip); stroke: var(--ink); stroke-width: 1.5; }
+  .lb-pad, .lb-swatch { stroke: var(--ink); stroke-width: 1.5; }
+  .lb-guide-box { fill: none; stroke-width: 5; stroke-dasharray: none; }
   /* "Set the riders yourself": a clear box over each rider takes the pointer and the keys */
   .lb-handle { fill: transparent; stroke: none; }
   .lb-handle:focus-visible, .lb-handle.sim-dragging { stroke: var(--lb-guide); stroke-width: 3; stroke-dasharray: 6 4; }
@@ -147,6 +170,7 @@
   .lb-ws-item .lb-ws-q { font-weight: 700; margin: 0 0 0.03in; }
   .lb-print .lb-sheet-svg { display: block; width: 3.2in; max-width: 100%; height: auto; margin: 0 auto; border: 1pt solid #000; }
   .lb-ws-ans { margin: 0.06in 0 0; font-size: 12pt; }
+  .lb-ws-ans-2 { margin: 0.03in 0 0; font-size: 12pt; }
   .lb-key-after { break-before: page; }
   .lb-key-table { width: 100%; border-collapse: collapse; font-size: 10pt; }
   .lb-key-table th, .lb-key-table td { border: 1pt solid #000; padding: 0.03in 0.05in; text-align: left; vertical-align: top; }
@@ -183,6 +207,11 @@
         <option value="thermo">Thermometer</option>
         <option value="rulerZero">Ruler from zero</option>
         <option value="rulerOff">Ruler not from zero</option>
+        <option value="spring">Spring scale</option>
+        <option value="stopwatch">Stopwatch</option>
+        <option value="beaker">Beaker and cylinder: which do you trust?</option>
+        <option value="displace">Volume of a stone (displacement)</option>
+        <option value="ph">pH strip</option>
         <option value="practice">Practice: read it together</option>
       </select>
     </label>
@@ -214,6 +243,11 @@
           <label><input type="checkbox" value="balance"> Balance</label>
           <label><input type="checkbox" value="thermo"> Thermometer</label>
           <label><input type="checkbox" value="ruler" checked> Ruler</label>
+          <label><input type="checkbox" value="spring"> Spring scale</label>
+          <label><input type="checkbox" value="stopwatch"> Stopwatch</label>
+          <label><input type="checkbox" value="beaker"> Beaker and cylinder</label>
+          <label><input type="checkbox" value="displace"> Stone in a cylinder</label>
+          <label><input type="checkbox" value="ph"> pH strip</label>
         </fieldset>
         <p class="lb-row"><label for="wsSeed">Sheet number <input type="number" id="wsSeed" min="1" max="999999" step="1" value="1"></label>
           <button type="button" class="sim-btn" id="wsNew">New sheet number</button></p>
@@ -254,7 +288,7 @@
   pic.setAttribute('class', 'lb-pic');
 
   var S = {
-    kind: 'cylinder',       /* 'cylinder' | 'balance' | 'thermo' | 'ruler' */
+    kind: 'cylinder',       /* 'cylinder' | 'balance' | 'thermo' | 'ruler' | 'spring' | 'stopwatch' | 'beaker' | 'displace' | 'ph' */
     size: 'cyl100',
     rulerStart: 'zero',     /* 'zero' | 'off' */
     no: 1,                  /* the reading's number, its seed */
@@ -298,6 +332,7 @@
       return rd.r500 + ' g + ' + rd.r100 + ' g + ' + M.fmt('balance', rd.front) + ' g = ' + r.text;
     }
     if (r.instrument === 'ruler' && r.start > 0) return M.fmt('ruler', r.end) + ' cm − ' + M.fmt('ruler', r.start) + ' cm = ' + r.text;
+    if (r.instrument === 'displace') return M.fmt('displace', r.after) + ' mL − ' + M.fmt('displace', r.before) + ' mL = ' + r.text;
     return '';
   }
 
@@ -313,7 +348,7 @@
       BenchDraw.drawEyeDemo(pic);
       svg.setAttribute('aria-label', EYE_NAME + (S.revealed ? ' Revealed: ' + r.text + ', accepted ' + r.rangeText + '.' : ''));
     } else {
-      BenchDraw.drawInstrument(pic, r.instrument, r.value, { start: r.start, riders: r.riders, guides: S.guides, prefix: 'stage' });
+      BenchDraw.drawInstrument(pic, r.instrument, r.value, { start: r.start, before: r.before, riders: r.riders, guides: S.guides, prefix: 'stage', digital: S.revealed });
       svg.setAttribute('aria-label', pictureName(r));
     }
     syncHandles();
@@ -399,7 +434,9 @@
   var panel = window.panel = SimKit.controls($('ctl'), [
     { type: 'choice', id: 'kind', label: 'Instrument', value: 'cylinder',
       options: [{ value: 'cylinder', label: 'Graduated cylinder' }, { value: 'balance', label: 'Triple-beam balance' },
-        { value: 'thermo', label: 'Thermometer' }, { value: 'ruler', label: 'Ruler' }] },
+        { value: 'thermo', label: 'Thermometer' }, { value: 'ruler', label: 'Ruler' }, { value: 'spring', label: 'Spring scale' },
+        { value: 'stopwatch', label: 'Stopwatch' }, { value: 'beaker', label: 'Beaker and cylinder' },
+        { value: 'displace', label: 'Stone in a cylinder' }, { value: 'ph', label: 'pH strip' }] },
     { type: 'choice', id: 'size', label: 'Size', value: 'cyl100',
       options: M.CYLINDERS.map(function (id) { return { value: id, label: M.inst(id).max + ' mL' }; }) },
     { type: 'choice', id: 'rulerStart', label: 'Object starts at', value: 'zero',
@@ -435,7 +472,7 @@
     tip.hidden = !S.revealed;
     tip.textContent = S.revealed ? M.tip(r.instrument) : '';
   }
-  function refresh() { render(); showReadouts(); showPanel(); }
+  function refresh() { render(); showReadouts(); showPanel(); showRule(); }
 
   /* ── changing what is shown ── */
   function sayShown() {
@@ -497,7 +534,12 @@
       balance: function () { S.kind = 'balance'; },
       thermo: function () { S.kind = 'thermo'; },
       rulerZero: function () { S.kind = 'ruler'; S.rulerStart = 'zero'; },
-      rulerOff: function () { S.kind = 'ruler'; S.rulerStart = 'off'; }
+      rulerOff: function () { S.kind = 'ruler'; S.rulerStart = 'off'; },
+      spring: function () { S.kind = 'spring'; },
+      stopwatch: function () { S.kind = 'stopwatch'; },
+      beaker: function () { S.kind = 'beaker'; },
+      displace: function () { S.kind = 'displace'; },
+      ph: function () { S.kind = 'ph'; }
     };
     if (id === 'practice') show(function () { S.practice = 0; S.setRiders = false; syncToPractice(); });
     else if (P[id]) show(function () { S.practice = null; S.no = 1; S.setRiders = false; P[id](); });
@@ -557,7 +599,7 @@
     hotkeys: { n: newReading, r: reveal, g: function () { setGuides(!S.guides); }, e: function () { if (S.kind === 'cylinder') setEye(!S.eye); } }
   });
 
-  $('rule').textContent = M.RULE + ' The accepted range is the true value plus or minus half the smallest division.';
+  function showRule() { $('rule').textContent = M.ruleFor(current().instrument); }
 
   /* ── the worksheet (part 3): its settings are the form, and a ?sim= link; nothing is stored ── */
   var wsCount = $('wsCount'), wsSeed = $('wsSeed'), wsKinds = $('wsKinds');
@@ -595,12 +637,14 @@
     p.setAttribute('class', 'lb-sheet-svg');
     p.setAttribute('role', 'img');
     p.setAttribute('aria-label', name);
-    BenchDraw.drawInstrument(p, id, value, { start: o.start, riders: o.riders, guides: !!o.guides, prefix: prefix });
+    BenchDraw.drawInstrument(p, id, value, { start: o.start, before: o.before, riders: o.riders, guides: !!o.guides, prefix: prefix });
     return p;
   }
   function itemName(r) {
     var i = M.inst(r.instrument);
     if (i.kind === 'ruler') return i.name + (r.start === 0 ? ', from the 0 mark' : ', not from zero');
+    if (i.kind === 'displacement') return i.name + ': the stone\'s volume';
+    if (i.kind === 'beaker') return i.name + ': read the beaker';
     return i.name;
   }
   /* the key's shorter name, so that a row of the key is one line and 20 of them fit a page under any font */
@@ -608,7 +652,8 @@
     var i = M.inst(r.instrument);
     if (i.kind === 'cylinder') return i.max + ' mL cylinder';
     if (i.kind === 'ruler') return r.start === 0 ? 'Ruler from 0' : 'Ruler not from 0';
-    return i.kind === 'balance' ? 'Balance' : 'Thermometer';
+    var K = { balance: 'Balance', thermometer: 'Thermometer', spring: 'Spring scale', stopwatch: 'Stopwatch', beaker: 'Beaker and cylinder', displacement: 'Stone in a cylinder', ph: 'pH strip' };
+    return K[i.kind];
   }
   function inPairs(list, rowCls, make) {
     var out = [];
@@ -636,8 +681,13 @@
     inPairs(sh.items, 'lb-ws-row', function (r, k) {
       var item = h('div', 'lb-ws-item');
       item.appendChild(h('p', 'lb-ws-q', (k + 1) + '. ' + itemName(r)));
-      item.appendChild(paperPicture(r.instrument, r.value, { start: r.start }, 'ws' + (k + 1), 'Item ' + (k + 1) + ': ' + itemName(r)));
-      item.appendChild(h('p', 'lb-ws-ans', 'Reading: ____________ ' + M.inst(r.instrument).unit));
+      item.appendChild(paperPicture(r.instrument, r.value, { start: r.start, before: r.before }, 'ws' + (k + 1), 'Item ' + (k + 1) + ': ' + itemName(r)));
+      var ik = M.inst(r.instrument).kind;
+      if (ik === 'displacement') {
+        item.appendChild(h('p', 'lb-ws-ans', 'Level before: ________ mL'));
+        item.appendChild(h('p', 'lb-ws-ans-2', 'Level after: ________ mL'));
+        item.appendChild(h('p', 'lb-ws-ans-2', 'Volume of the stone: ________ mL'));
+      } else item.appendChild(h('p', 'lb-ws-ans', 'Reading: ____________ ' + M.inst(r.instrument).unit));
       return item;
     }).forEach(function (row) { root.appendChild(row); });
     return root;
@@ -648,6 +698,9 @@
     var root = h('div', 'lb-print lb-key' + (after ? ' lb-key-after' : ''));
     root.appendChild(h('h1', '', 'Answer key: sheet ' + st.seed));
     root.appendChild(h('p', '', 'The best answer is the true value. Any reading in the accepted range counts as right: the true value plus or minus half the smallest division.'));
+    if (st.instruments.indexOf('beaker') >= 0) root.appendChild(h('p', '', 'Beaker: the marks are only good to about 5 mL, so the accepted range is the true value plus or minus 5 mL; the cylinder beside it is the one to trust.'));
+    if (st.instruments.indexOf('displace') >= 0) root.appendChild(h('p', '', 'Stone in a cylinder: the answer is the volume of the stone, the level after less the level before.'));
+    if (st.instruments.indexOf('ph') >= 0) root.appendChild(h('p', '', 'pH strip: only the whole number under the matching colour counts.'));
     var t = h('table', 'lb-key-table'), hr = h('tr'), tb = h('tbody'), th = h('thead');
     ['Item', 'Instrument', 'Reading', 'Accepted range', 'Worked out'].forEach(function (c) { var x = h('th', '', c); x.setAttribute('scope', 'col'); hr.appendChild(x); });
     th.appendChild(hr);
@@ -706,7 +759,7 @@
   /* ── share: the instrument, the reading's number and the worksheet ride in ?sim=; never the reading itself,
      never whether it was revealed; nothing is stored on this device ── */
   var shareNote = $('shareNote');
-  var KINDS = ['cylinder', 'balance', 'thermo', 'ruler'];
+  var KINDS = ['cylinder', 'balance', 'thermo', 'ruler', 'spring', 'stopwatch', 'beaker', 'displace', 'ph'];
   function wholeIn(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? Math.floor(v) : null; }
   var link = window.simState = SimKit.state({
     tool: 'virtual-lab-bench',
