@@ -9,6 +9,12 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-431 follow-up (selector line code): 135 Shades of meaning, content trimmed after a verifier read (`CACHE_VERSION` v976, one above main's v975; no decision numbers)
+
+**What changed (cc-shades.js and its count pins only).** A verifier read all the ladders and rows and called some arguable; each was fixed and an Opus reader re-read only the changed items, and what it doubted was dropped. Ladders dropped: the cleanliness ladder (tidy mixes neat with clean), the importance ladder (notable, important, crucial, vital: no clean mild rung), like-love-adore-idolize (idolize is hero-worship, not a stronger like) and cautious-wary-suspicious-distrustful (order and note disputable). Ladders fixed: the wind ladder lost its gale/storm tie (Beaufort order stands), the voice ladder keeps only the shout/yell tie so scream is last, sorrow-despondent-anguished lost its tie. Connotation trios dropped: gaze/glare/look, music/racket/sound, lively/rowdy/busy; activist became campaigner and the reformer line now says "tries to make things better". Left: 36 ladders (10, 7 and 9 for grades 6, 7, 8, five per band) and 57 connotation rows (14 per tone for grades 6-8, 3 and 2 for the bands). Ladder and row ids were renumbered (nothing stores them). Pins in `cc-shades.test.mjs`, the readme row and BACKLOG counts follow.
+
+---
+
 ## AI-430 follow-up (selector line code): 118 Landmark cases, three wordings from the Opus verifier (`CACHE_VERSION` v975, one above main's v974; no decision numbers)
 
 **What changed (cc-data.js CASES only).** Hazelwood's scenario now says the principal "takes out two pages, including two articles he objects to" (the pulled pages held other articles too); Plessy's ruling says the rule was "overturned in 1954" without naming Brown (Brown's card can sit in the same match set); Dred Scott's ruling says the 13th and 14th Amendments "overturned" it, not "overruled". Names, years, clauses and votes were confirmed right by the verifier; Yoder's vote string is unchanged.
