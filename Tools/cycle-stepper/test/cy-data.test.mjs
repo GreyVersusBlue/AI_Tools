@@ -207,7 +207,7 @@ function check(D) {
   ok(flow('households', 'factor').join() === 'Labor, land, capital' && flow('factor', 'firms').join() === 'Resources', 'circular flow: households give resources to the factor market, which passes them to firms');
   ok(flow('firms', 'product').join() === 'Goods and services' && flow('product', 'households').join() === 'Goods and services', 'circular flow: goods and services go from firms through the product market to households');
   ok(flow('households', 'product').join() === 'Consumer spending' && flow('product', 'firms').join() === 'Sales revenue', 'circular flow: consumer spending goes through the product market to firms as sales revenue');
-  ok(flow('firms', 'factor').join() === 'Wages, rent, interest, profit' && flow('factor', 'households').join() === 'Income', 'circular flow: wages, rent and profit go through the factor market to households as income');
+  ok(flow('firms', 'factor').join() === 'Factor payments' && flow('factor', 'households').join() === 'Income', 'circular flow: wages, rent and profit go through the factor market to households as income');
   ok(flow('households', 'government').join() === 'Taxes' && flow('firms', 'government').join() === 'Taxes', 'circular flow: households and firms pay taxes to the government');
   ok(flow('government', 'product').join() === 'Purchases, transfers' && flow('government', 'households').join() === 'Purchases, transfers', 'circular flow: the government buys in the product market and makes transfers to households (one step, two arrowheads)');
   ok(cf.nodes.filter(n => n.id === 'households' || n.id === 'firms').every(n => !cf.edges.some(e => e.from === n.id && [e.to].concat(e.also || []).some(t => t === (n.id === 'households' ? 'firms' : 'households')))),

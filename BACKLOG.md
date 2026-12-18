@@ -14964,7 +14964,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/095-cycle-stepper.html`, support in `Tools/cycle-stepper/`.*
 
-- Wishlist WH21 (not built): social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.
+- ~~Wishlist WH21: social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.~~ *(shipped v969: a Social studies group in the Show menu with the three cycles, five new icons; HISTORY.md AI-428)*
 
 
 ### 096 — Civilization Comparison Chart

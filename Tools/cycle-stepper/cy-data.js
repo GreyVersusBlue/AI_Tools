@@ -339,7 +339,7 @@
         { id: 'government', label: 'Government', icon: 'capitol', x: 450, y: 300, w: 290 }
       ],
       edges: [
-        { id: 'labor', from: 'households', to: 'factor', label: 'Labor, land, capital', via: [130, 120], lx: 95, ly: 190,
+        { id: 'labor', from: 'households', to: 'factor', label: 'Labor, land, capital', via: [130, 120], lx: 112, ly: 190,
           driver: 'Households’ need for income',
           caption: 'Labor, land, capital: households own the resources firms need. In the factor market they sell the use of their work, land, and money or equipment (capital). Owners also supply the risk-taking that earns profit.' },
         { id: 'resources', from: 'factor', to: 'firms', label: 'Resources', via: [130, 480], lx: 105, ly: 440,
@@ -357,9 +357,9 @@
         { id: 'revenue', from: 'product', to: 'firms', label: 'Sales revenue', via: [610, 420], lx: 590, ly: 482,
           driver: 'Firms selling what they have made',
           caption: 'Sales revenue: the money that households spend becomes the firms’ sales revenue, the money firms receive from selling their goods and services.' },
-        { id: 'payments', from: 'firms', to: 'factor', label: 'Wages, rent, interest, profit', via: [290, 420], lx: 290, ly: 475,
+        { id: 'payments', from: 'firms', to: 'factor', label: 'Factor payments', via: [290, 420], lx: 290, ly: 468,
           driver: 'Firms paying for the resources they use',
-          caption: 'Wages, rent, interest, profit: firms pay for resources: wages for labor, rent for land, interest for capital. What is left after all costs is profit, for the owners.' },
+          caption: 'Factor payments: firms pay for resources: wages for labor, rent for land, interest for capital. What is left after all costs is profit, for the owners.' },
         { id: 'income', from: 'factor', to: 'households', label: 'Income', via: [225, 175], lx: 250, ly: 110,
           driver: 'Households selling the use of their resources',
           caption: 'Income: the payments pass through the factor market to households as wages, rent, interest and profit. Households then spend it, and the ring starts again.' },
@@ -399,7 +399,7 @@
           caption: 'Turning down: spending falls, for reasons such as costly borrowing, lower confidence or a surprise like a disaster. Firms sell less, make less and hire fewer workers.' },
         { id: 'bottoming-out', from: 'contraction', to: 'trough', label: 'Bottoming out', via: [740, 490], lx: 690, ly: 450,
           driver: 'Less spending, less production, fewer jobs',
-          caption: 'Bottoming out: in a contraction, output falls and unemployment rises. A big drop across the economy lasting more than a few months is a recession. The trough is the lowest point.' },
+          caption: 'Bottoming out: output falls and unemployment rises. A drop across the economy lasting over a few months is a recession. The trough is the lowest point.' },
         { id: 'recovery', from: 'trough', to: 'expansion', label: 'Recovery', via: [160, 490], lx: 215, ly: 450,
           driver: 'Spending and hiring starting to rise again',
           caption: 'Recovery: after the trough, spending and hiring begin to rise again and output grows. A new expansion begins. Some recoveries take months and others take years.' }

@@ -52,6 +52,7 @@
 <link rel="stylesheet" href="../_shared/sim-kit.css">
 <style>
   [hidden] { display: none !important; }
+  #preset { max-width: 17rem; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
   .app-header { margin-bottom: 0.6rem; }
@@ -400,7 +401,7 @@
     CycleData.CYCLES.forEach(function (c) {
       if ((c.group === 'social') !== g[1]) return;
       var o = document.createElement('option');
-      o.value = c.id; o.textContent = c.kinds ? c.short : c.title;
+      o.value = c.id; o.textContent = c.kinds || c.group === 'social' ? c.short : c.title;
       og.appendChild(o);
     });
     $('preset').insertBefore(og, firstView);
