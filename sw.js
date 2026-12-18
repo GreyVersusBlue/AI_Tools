@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v978';
+const CACHE_VERSION = 'v979';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -316,10 +316,6 @@ const PRECACHE_URLS = [
   "Tools/classroom-timer/ct-store.js",
   "Tools/classroom-timer/mirror.html",
   "Tools/052-cognates-false-friends-builder.html",
-  "Tools/daily-editing-warmup-generator/deg-bank.js",
-  "Tools/daily-editing-warmup-generator/deg-import.js",
-  "Tools/daily-editing-warmup-generator/deg-rotation.js",
-  "Tools/daily-editing-warmup-generator/deg-paragraphs.js",
   "Tools/cognates-false-friends-builder/cffb-starters.js",
   "Tools/cognates-false-friends-builder/cffb-worksheets.js",
   "Tools/088-braille-reading-trainer.html",
@@ -338,7 +334,6 @@ const PRECACHE_URLS = [
   "Tools/current-events-discussion-guide-generator/cedg-readability.js",
   "Tools/current-events-discussion-guide-generator/cedg-qsets.js",
   "Tools/current-events-discussion-guide-generator/cedg-claims.js",
-  "Tools/055-daily-editing-warmup-generator.html",
   "Tools/056-dbq-source-packet-builder.html",
   "Tools/dbq-source-packet-builder/dbq-image.js",
   "Tools/dbq-source-packet-builder/dbq-psa-pull.js",
@@ -957,6 +952,13 @@ const OPEN_ONCE = {
     "Tools/civics-role-card-generator/crcg-run.js",
     "Tools/civics-role-card-generator/crcg-store.js",
     "Tools/civics-role-card-generator/crcg-templates.js"
+  ],
+  "Tools/055-daily-editing-warmup-generator.html": [
+    "Tools/055-daily-editing-warmup-generator.html",
+    "Tools/daily-editing-warmup-generator/deg-bank.js",
+    "Tools/daily-editing-warmup-generator/deg-import.js",
+    "Tools/daily-editing-warmup-generator/deg-paragraphs.js",
+    "Tools/daily-editing-warmup-generator/deg-rotation.js"
   ],
   "Tools/042-certificate-award-maker.html": [
     "Tools/042-certificate-award-maker.html",

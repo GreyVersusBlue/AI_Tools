@@ -9,6 +9,20 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-434 (selector line code): 055 Daily Editing and 131 Sentence Combining, high-school conventions (wishlist 2026-12-13 WE08; `CACHE_VERSION` v979, one above main's v978; no decision numbers)
+
+**055.** `deg-bank.js` gained four types (`modifiers` Misplaced & Dangling Modifiers, `parallel`, `who-whom`, `dashes` Dashes & Colons; keys are never renamed) and 72 appended rows, b159 to b230: twelve per new type (four at grade 8, four at 9, four at 11) and six band rows (three at 9, three at 11) for each of punctuation, pronoun-case, semicolons and commas. The Grade menu is now `GradeBands.menu()`: "Grades 6–8" (value '', the default) shows exactly the 159 rows it always showed plus the 16 new grade 8 rows; "Grades 9–10", "Grades 11–12" and "All grades 6–12" show the bands. A saved setting or link carrying '' or 6/7/8 means what it did; the setting may now also be 9, 11 or 'all'. `DegParagraphs.forGrade('all')` is all 24 paragraphs (there are none for the bands). A row's tag reads "Grades 9–10" through `GradeBands.label`. Deliberate test edits: the default list in `smoke-rotation.mjs` is the grades 6 to 8 rows (N is no longer the bank size, and the "full cycle" seed is the 6 to 8 ids, not b0 to bN), the Grade menu's labels, and `smoke-entities.mjs` picks All grades before it walks the bank.
+
+**131.** `sc-data.js` gained `PHRASE_TARGETS` (appositive, verbal = introductory participial or infinitive phrase, parallel structure), which `target(key)` also finds, and 30 COMBINE rows c40 to c69 (ten per phrase target: three at grade 8, four at 9, three at 11). TARGETS, the Name the type tab, `checkMarked` and a teacher's own "sentence to name" stay on the four types. The Combine tab's Target menu is two groups, "Sentence types" and "Phrases" (first choice "All targets"); Add a combining set offers the phrase targets; the worksheet says "Write one sentence with an appositive"; the Grade menu is `GradeBands.menu()` as on 055 (the bank tab counts all 70 sets). Name the type with a band chosen says it has grades 6 to 8 only.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
+**Content check.** An Opus second model read all 72 rows and all 30 sets: 8 findings, all applied: b201 and b205 (a hyphen in a number range is style-dependent) were replaced by two dash rows, three whys corrected (b170, b198, b181), the verbal rule now says the word after the comma is the one the phrase describes (a past participle receives the action), c46's photosynthesis wording and c48's "formally ended the war with Germany". The two replacement rows were not re-read by the second model.
+
+**Tests.** `bank-logic` (231 rows, labels, 12/4/4/4 per new type, bands), `sc-data` (70 rows, phrase shapes), `paragraphs-logic`, `smoke-rotation` (band lists, the stored grade, All, and every band sentence inside the card at three sizes and 360 px), `smoke-combining` (Appositive, bands, worksheet, all 70 sets at three sizes and 360 px), `smoke-entities`, `smoke-import`, `smoke-paragraph` and both `smoke-remote` suites green.
+
+---
+
 ## AI-433 follow-up (selector line code): 050 court templates, four fixes from a second verifier read (`CACHE_VERSION` v978, one above main's v977; no decision numbers)
 
 `crcg-templates.js` only: T.L.O. now has New Jersey, the petitioner, argue first and the student second (roles and agenda order swapped); Brown's last cue quote has its comma ("in the field of public education, the doctrine of 'separate but equal' has no place"); Brown's Law Clerk adds that the South Carolina and Virginia federal courts ordered the Black schools improved but kept them separate, and that the families in Kansas, South Carolina and Virginia appealed directly (Delaware point kept); the T.L.O. first cue now begins "Before this period, run the Mock Trial". Holdings still only in the last cue, agendas still 45 minutes. `smoke-simulation-kit.mjs` pins the order, the comma, the clerk text and the cue.
@@ -39,6 +53,8 @@ Tests: `smoke-simulation-kit.mjs` (15 built-in plus Blank, the four new template
 
 **What shipped.** (a) 069 PE Warm-Up Circuit: an Exercise library (`Tools/pe-warmup-circuit-generator/pwc-library.js`, `window.PwcLibrary`): 55 exercises for grades 6-8 (warm-up 15 dynamic, basketball 10, volleyball 10, soccer 10, cool-down 10 static stretches with 20 / 25 / 30 second holds), each with a cue carrying one or two safety cues and three amounts (Beginner / Standard / Advanced, up to 30 characters each). A card with a category menu, tick boxes and "Add to circuit" (ticks survive a category change; a lone blank row gives way). A station gains an optional `tiers` (written only once an amount is typed, dropped when all three are blank, so a circuit saved before loads and saves back byte for byte); three boxes on each station row, "B x / S y / A z" under the duration on the preview and the printed card, copied by Duplicate, and carried by share links (three strings, each clipped to 30; a non-list arrives as none). (b) 021: four templates, Basketball, Soccer, Badminton and Dance skills circuits (6, 6, 5, 5 stations, activity and equipment on each, none scored); the five older templates are untouched. (c) 060: a "Fill from PE Stations" card. `fsat-import.js` (`window.FsatImport`, pure) lists the units in 021's key `pe-tournament-stations` that have a scored station; Preview shows what would happen; Write (and only Write) turns each scored station into an event (seconds or time: a time event, any other unit: a count event; an existing event of the same name is matched and keeps its type, else one is added) and puts the scores into the class on screen, in the test (Pre or Post) the grid is on, for names already on the roster (case and spacing ignored, the roster's spelling written). A score that would be replaced asks `confirm()` first, and Cancel writes nothing. Names not on the roster and values that are not numbers are listed and skipped. 060's saved shape is unchanged and 021's key is only ever read. Registry: 060 `reads` gains `pe-tournament-stations`. `sw.js`: `pwc-library.js` and `fsat-import.js` in `PRECACHE_URLS`.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** An Opus subagent read all 55 exercises and the 22 template stations. It found nothing unsafe and made 19 wording points, all applied: landing cues on both lay-ups, the pivot cue no longer contradicts itself, the figure-eight is a ball wrap, the approach steps name right- and left-handers, leg swings hold a wall only, lunge, squat and carioca wording, safety cues on four volleyball and soccer cards, "each side" on the amounts of every one-sided stretch, the walk in the cool-down swapped for a kneeling hip flexor stretch (so all ten are static), the badminton short serve goes diagonally, and the underhand clear and two dance cards reworded.
 
 **Tests.** `test:circuit-library` (55 entries, counts per category, three tiers each, unique ids, tier length, safety wording, holds), `test:circuit-library-smoke` (port 10510: add three, tiers print, the preview counts the cards, amounts editable, share round trip, markup is text, four viewport sizes, 360 px, axe), `test:pe-stations` extended (nine templates, the old five unchanged, the four load), `test:fitness-import` (pure), `test:fitness-from-021` (port 10511: nothing is written without Write, preview, Cancel, OK, post-test, another class, empty roster, no 021 data, layout, axe). The layout assertions also pass under the DejaVu-only font configuration CI uses.
@@ -48,6 +64,8 @@ Tests: `smoke-simulation-kit.mjs` (15 built-in plus Blank, the four new template
 ## AI-431 (selector line code): 135 Context Clues, "Shades of meaning" tab (wishlist 2026-12-13 WE17, whole row; `CACHE_VERSION` v973, one above main's v972; no decision numbers)
 
 **What shipped.** A third-position tab. Word ladders: 40 sets of 4 to 6 related words (30 for grades 6-8, five each for the two bands) arrive scrambled; the teacher drags them into order (pointer, the arrow keys on a word, or up/down buttons), and Check marks each word (check or cross plus a dashed border, not colour alone) and shows the shipped order and a note. A ladder may list `ties`: a tied pair counts in either order. Connotation sort: rounds of six words from 66 rows (threes: positive, negative, neutral naming nearly the same thing), placed by click then column button, keys 1 2 3, or drag; Check marks each and lists why. The Grade menu applies, fullscreen works, nothing is stored but the mode in `ccp_settings_v1`. The Worksheet tab gets a "Worksheet of" menu: N ladders scrambled the same way every print, a table of words to sort in scrambled order, and a key. No CcData row, clue id or storage key changed; the phone remote still refuses the new tab.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** An Opus reader checked every ladder (blind order first) and every connotation row. Round 1: 15 ladders got ties added or a word changed (s12 now starts with minor, s17 is like, love, adore, idolize), one was replaced (peckish is British), and ten connotation trios were dropped as arguable (simple/dull/plain, modest/timid/quiet, determined/stubborn/persistent, bargain/cheap/inexpensive, assertive/bossy/firm, meticulous/picky/particular, forceful/aggressive/assertive, discerning/cynical/skeptical, frank/blunt/direct, visionary/impractical/idealistic); replacements were written and a second Opus pass dropped four of them (feast/scraps/food, team/gang/group, legend/rumor/story, poised/aloof/reserved). Left: 40 ladders and 66 connotation rows, 17 per tone for grades 6-8 where the spec said 20: fewer is the price of dropping what a teacher could dispute.
 
@@ -59,6 +77,8 @@ Tests: `smoke-simulation-kit.mjs` (15 built-in plus Blank, the four new template
 
 **What shipped.** A fifth projector mode, "Landmark Supreme Court cases", with a "Which activity" menu: Match (20 cases dealt into five sets of four, each case matched to one of four lettered rulings, reveal shows the letters and years) and Which case? (a situation told without the name; reveal gives the case, year, vote, the question the Court answered, the ruling and the article or amendment it turns on). Print: 20 case cards 8 to a page (name and year on the front; question, ruling, vote and clause on the back, backs mirrored for two-sided printing, 6 pages), and a matching sheet (five sets) with an answer key (2 pages). `cc_settings_v1` is now `{ scope, mode, seed, works, cases }`; a key saved without `cases` loads as match. Data: `CcData.CASES` in `cc-data.js` (20 records, list in year order, 1803 to 1989; Marbury, McCulloch, Gibbons, Dred Scott, Plessy, Schenck, Korematsu, Brown, Mapp, Engel, Gideon, Miranda, Tinker, NYT v. US, Yoder, US v. Nixon, T.L.O., Bethel, Hazelwood, Texas v. Johnson). The spec's list order was not by year (Hazelwood 1988 and Texas v. Johnson 1989 sit before Bethel 1986 and T.L.O. 1985 there); the data is in year order, which the "years increasing" check requires. Pure helpers `caseSets`, `caseRun`, `caseByYear`, `clauseRefs` in `cc-logic.js`. Match sets are four, not six, so every ruling is 24 px or more.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** An Opus subagent read all 20 cases (names, years, votes, questions, rulings, scenarios, clauses, neutrality). It confirmed every name, year and holding and made these fixes, all applied: vote strings now say when justices did not take part (Marbury 4-0, Gibbons 6-0, Plessy 7-1, Engel 6-1, Nixon 8-0, Hazelwood 5-3 with one vacant seat); Yoder's vote is given as "Majority (two justices did not take part)" because sources differ on whether Douglas's partial dissent makes it 6-1 or 7-0 (UNSURE, softened); Plessy's ruling now says separate facilities were allowed if equal (not "if called equal"); Korematsu's scenario no longer mentions a camp (the Court decided the exclusion order only) and its ruling says the 2018 Court called it wrong the day it was decided (not "overruled"); Engel's board is a local school board; Miranda's ruling lists all three warnings; Tinker's standard is "substantial disruption"; T.L.O.'s ruling adds "or probable cause"; Marbury's man is appointed, Bethel's speech nominated a classmate, Hazelwood's principal pulled two pages, Schenck's law was about the draft, Johnson's law was about desecrating a flag. Not changed on the checker's optional list: Mapp's clause stays "Fourth Amendment" (the case applied it to the states through the Fourteenth).
 
 **Tests.** `cc-data.test.mjs` (WH11 section: 20 cases, unique ids, years strictly increasing 1803 to 1989, every clause only articles and amendments that exist, vote shape, no politics cases, the overturned three say so, the deal); `smoke-constitution-cards.mjs` (both parts step and reveal in seeded order, a key without `cases` loads as match, print page counts 6 and 2, previews, text fit and 24 px at 1280x720, 1920x1080, 1024x768 and 360 wide, axe); `smoke-preview-adopters` 118 entry gains two button pairs. The three old key-shape assertions gained `cases: 'match'`. Both suites also pass under DejaVu fonts.
@@ -66,6 +86,8 @@ Tests: `smoke-simulation-kit.mjs` (15 built-in plus Blank, the four new template
 ## AI-428 (selector line code): 095 Cycle Stepper, three social studies cycles (wishlist 2026-12-13 WH21, whole row; `CACHE_VERSION` v970, one above local main's v969; no decision numbers)
 
 `Tools/cycle-stepper/cy-data.js` gains `circular-flow` (households, firms, product market, factor market, government; 11 arrows: resources, goods and services both ways, consumer spending, sales revenue, factor payments (wages, rent, interest, profit), income, taxes from households and from firms, and one government step with two arrowheads for purchases and transfers), `business-cycle` (expansion, peak, contraction, trough, one way round; the growth-trend point is in its note) and `dynastic-cycle` (six stages from a new dynasty claiming the Mandate to overthrow; the note says it is the traditional Chinese explanation, not a law of history). Each says `group: 'social'`; the page's Show menu is now a Science optgroup (the seven science cycles, unchanged) and a Social studies optgroup, then Show all and Fast and slow carbon. Five new icons (house, factory, coins, capitol, crown). The three are drawn big (28-unit text), with a prediction each. Standards: D2.Eco.3.6-8, D2.Eco.11.6-8, D2.His.14.6-8 (confirmed from the C3 text by the Opus reader). The page's CSS: in fullscreen the Cycle and life choices take smaller buttons so ten names do not wrap and the readouts stay on screen. Water, carbon and rock are byte-identical (frozen hash still passes). No storage key or share param changed.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** An Opus reader checked 27 items and made 11 findings, all applied: both economics standards changed to better-fitting indicators; the caption now includes interest (the label became Factor payments); capital is equipment or money for firms to use, with owners' risk-taking behind profit; a repeated sentence in goods-bought; a recession described as a large, months-long drop, as the NBER does; floods no longer read as caused by the government; steps 2 and 3 keep the "traditional" framing; roads and canals no longer "grow"; rebellion may be by an invading people; a weak distractor ("a law of history") replaced. Dates: only the Zhou overthrow of the Shang, about 1046 BCE.
 
@@ -78,6 +100,8 @@ Tests: `smoke-simulation-kit.mjs` (15 built-in plus Blank, the four new template
 ## AI-429 (selector line code): 118 Constitution Cards, "How the Constitution works" mode (wishlist 2026-12-13 WH10, whole row; `CACHE_VERSION` v969, one above local main's v968; no decision numbers)
 
 **What shipped.** A fourth projector mode with four parts chosen by a "Which part" menu: the seven articles (number, reveal title and plain words), the checks (a three-branches board, one arrow lit per step, earlier arrows remembered, 15 checks on six arrows), Which branch? (15 situations) and Delegated, reserved or concurrent? (15 situations). Print: the articles as cut-apart cards (1 page), a blank board with six lettered arrows, a bank of the 15 checks and its key (2 pages), and two sort sheets with keys (4 pages). `cc_settings_v1` is now `{ scope, mode, seed, works }`; a key saved without `works` loads as articles. Data in `cc-data.js` (ARTICLES, BRANCHES, CHECKS, BRANCH_SCENARIOS, POWER_KINDS, POWER_SCENARIOS); the 27 amendments, 24 scenarios and the question-bank set are unchanged.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** An Opus subagent read all 58 items against the Constitution's text; it found seven problems (Article V wording, the Chief Justice check replaced by "judges serve during good behavior", "before they take office" dropped, two wrong `why` lines, the schools situation reworded, the highways `why`), all fixed.
 
@@ -357,6 +381,8 @@ page (l × w × h, one layer, layers, cubes in all, cubes you can see, hidden); 
 **Where it stood, confirmed.** AI-396 and AI-400 as described: Volume was a disabled tab saying "Coming soon", `iso` was not in gl-core, no sheet generator; 012's iso grid was not reused (its projection is for a paper grid). Differed: the spec's "6 seeded prisms
 with sizes in a sensible range" had no numbers; l, w 2 to 5 and h 2 or 3 were chosen so six different volumes exist and a cube edge prints 0.25 inch or more on a 3.4 by 2.2 inch cell (the suite checks 3,000 seeds).
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** An Opus read of the math, the drawing and every sentence found: the left face's corners listed in the opposite turn from the other two (invisible when filled; fixed and pinned: every face is wound the same
 way), the Hidden cubes line saying "l × w × h" while only some layers were on (now "l × w × layers on"), "1 hidden ... count" / "1 are hidden" / "1 cubes" / "all 1 cube" slips (fixed). Content pack: `Tools/geoboard-lab/gl-core.js` (the seeded sheet generator; 6 boxes per sheet, 1,000,000 sheets, no fixed text bank).
 
@@ -393,6 +419,8 @@ the sizes written beside edges, dropped rather than overlapping when a net is cr
 pieces at its + and = signs, so Pick's line and the rest never break inside a term; "later parts" wording became "coming soon".
 
 **Where things stood** (spec): confirmed: AI-396's part 1 as described, Nets and Volume disabled; the stage-formula gap was real. Differed: the spec's "NETS face lists with 2D placement" became `netLayout` plus `netAreas`.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** An Opus read of every area, formula, validity rule and layout found the math right and these faults, all fixed: the cylinder's print page gave cut-and-fold instructions its disconnected pieces cannot follow, "as wide as a circle is long round" (now the distance around, the circumference),
 a key line claiming faces are grouped by area (they are grouped by place and shape), the triangular pyramid's formula and its substitution written in different shapes, and side c written both √8 and 2√2.
@@ -483,6 +511,8 @@ Decisions A1-A16 took their defaults (Devon, 2026-12-13); A7: flat nets and 2D i
 **Where things stood** (spec "Where things stand"): confirmed: no geoboard, net or volume tool existed; 138's page was the model (board SVG, labels placed by
 measured boxes, print kit). The spec's "rectangles and right triangles" was widened to "and triangles": a slanted trapezoid
 cut with both sides slanted gives triangles with a vertical or horizontal base, and an isosceles roof is one triangle (area ½ × base × height).
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** An Opus read of the math and wording (60,000+ decompositions sampled, 150,000 random bands against its own simple-polygon
 checker, all examples by hand) found the geometry right and these faults, all fixed: triangle pieces with a right angle were labelled
@@ -656,6 +686,8 @@ taken from main's file). A pack 2 set would need its own self-naming and ambigui
 row runs from about 1428 (the empire, the Triple Alliance), not 1325 (Tenochtitlan's founding), to match the Inca row,
 which starts at its empire too.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Sonnet) checked all 56 items (48 cells, 8 date lines) for facts, length, neutrality and
 the BCE/CE rule. It flagged two; both fixed: the Aztec start date (above) and Kalidasa, whose Gupta-era dating is
 traditional ("the poems and plays traditionally credited to Kalidasa"). I also softened the Inca road figure ("tens of
@@ -718,6 +750,8 @@ no title field, so the pack's title is a line under "Key", not a replacement for
 content check, to say what a teacher would otherwise trip on: life expectancy ("Palestine's figure was 76.7 for 2022 and
 65.2 for 2023") and urban share (each country's own rule; Nepal counts its many new municipalities as urban).
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Sonnet) checked every value: statehood, electoral votes and both Census packs clean. It
 flagged Palestine 65.2, Kuwait 83.2, Nepal 67% urban and Pakistan/India internet use. Each was read back from the WDI
 files: all are the published figures (Palestine 2022 76.7, 2023 65.2; Kuwait 2023 83.2; Nepal 66.8 since 2020; Pakistan
@@ -762,6 +796,8 @@ read them. (3) The 052-to-040 handoff (`_shared/handoffs.js`) still sends cognat
 another worker's in this batch, so partials do not go to Flashcards yet (left in BACKLOG). (4) `smoke-worksheets.mjs`
 counted the eleven-entry Spanish starter; it now seeds that list as saved work, and none of its assertions changed.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Sonnet) read all 400 entries for real word, meaning, category and school fit, and found
 3 problems. All three are fixed: Spanish *aplicación* named a meaning the English word has, so it was not a partial and was
 replaced by *clase* (also "kind/type"); a French restaurant bill is *l'addition*, so *note* is now "bill (at a hotel)"; and
@@ -799,6 +835,8 @@ sort matches the grade" line, not an empty menu that changes under the teacher. 
 spec's (`conflict`, `appeal`, `characterization`, `claim-type`); no column key repeats one of the first three sorts', so the
 bank test's per-answer rules (first person says I, and so on) still apply only where they did.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Sonnet) sorted all 114 cards blind, then compared with the key: all 114 matched. I
 took its suggestions: the one fact that could not be checked (an invented library count) became "The Amazon River
 carries more water to the sea than any other river"; the mill-strike card no longer names "the owners" as people; two
@@ -833,6 +871,8 @@ literal word in the pages has a definition, no duplicates, 10-120 characters, ne
 `test:sim-words-smoke` (port 10100: the three pages send six words each, 040 saves a list with the right count and leaves the
 teacher's own list alone, a real new tab, layout at four sizes incl. 360 px, axe both themes), and a nine-entry section in
 `handoffs.test.mjs`. `sim-vocab.js` is in `PRECACHE_URLS` and `SHELL_URLS`; `SimVocab` in `SITE_GLOBALS`.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** An Opus subagent read all 53 definitions: three must-fix (full moon and new moon said "between", the
 misconception that every new moon is a solar eclipse; amplitude said "crest", wrong for sound waves) and seven optional
@@ -910,6 +950,8 @@ px in a 302 px select (`smoke-starters.mjs`'s measured check, nine failures), wh
 outside this row, so the names follow the existing packs' pattern instead: "Academic words, 9–10", "Academic words,
 11–12", "Word roots, high school"; the description line still says "Grades 9–10." and so on. (5) The eleven packs of parts 1 to 3 are now pinned by a second SHA-256 (v919's), beside the nine of parts 1 and 2.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Sonnet) read all 105 cards against the rules, the band and the etymology of every
 root's example word (monarchy, orthodox, diagnosis, jury, concede, translucent, novice and the rest): 0 must-fix. I
 took four of its optional suggestions (attribute's definition reworded; postulate's example in the plain past; mort's
@@ -975,6 +1017,8 @@ repeats a word on two cards. (3) The definition of a confusable card takes each 
 fourteen**: this row is WE10's part 1; `tier2-9-10`, `tier2-11-12` and `roots-hs` are a later row's, and their ids
 are reserved in the file's header. (5) The nine earlier packs are pinned by a SHA-256 of their JSON in
 `starters-logic.test.mjs`, so "existing packs unchanged" is a check, not a promise.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** A second model (Sonnet) read all 100 cards against the rules: 0 breaking a rule, 7 called
 debatable. I took four of its suggestions (iambic pentameter's definition, and an example that shows the meter rather
@@ -1286,6 +1330,8 @@ AI-351's verifier found two spelling errors in `bt-core.js`. (1) `con` and `dis`
 
 **Content** (`Tools/cycle-stepper/cy-data.js`; water, carbon and rock untouched, frozen SHA still green). Cell cycle: the interphase node reads "Interphase (G1, S, G2)" and the step into interphase says the cell grows (G1), copies its DNA (S) and gets ready to divide (G2); cytokinesis has its own `dividing` icon; the last arrow is "Divides" (a short name that fits beside its arrow under both fonts). Grasshopper: the nymph has wing buds that grow with each molt (hatching, molting and the prediction agree). Pollination: sperm cells from the pollen fertilize egg cells in the ovules, which grow into seeds inside a fruit. Nitrogen: **call made:** the old "Soil bacteria" box and the single "Ammonium and nitrates" box became "Ammonium in soil" and "Nitrates in soil", so Nitrification is a real arrow from ammonium to nitrates (it used to start at the fixing bacteria); fixation goes air to ammonium with lightning's nitrates as its `also`; bacteria are named in the captions and drivers. Six nodes, eight processes, as before. Labels of Nitrification, Denitrification, Root uptake and the cell cycle and plant-ring arrows were moved beside their own arrows; the unused `microbe` icon was deleted; the life choice reads Butterfly / Grasshopper / Flowering plant.
 **Fit.** Page view at 1280x720 ran 11 to 40 px past the bottom on carbon, nitrogen, mitosis and the life rings (3-line captions at the kit's 480 px floor): caption padding, size and the note were tightened; in fullscreen the side column ran 89 px past on the life rings: the life choice is two columns and choice and toggle rows are 34-36 px there. `smoke-cycle-stepper.mjs` now walks every cycle, Show all and every step at 1280x720 and 1024x768 in the page, checks the side column and that the projector does not scroll, and that each process name is within 42 units of its own arrow; `smoke-sims-fit.mjs` does the same page-view sweep for 095. Both pass under DejaVu too.
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** An Opus reader checked the nitrogen cycle, the cell cycle, the grasshopper and plant rings (about 40 items); no scientific errors; applied: the nitrogen question says "a form plants can use", the uptake caption no longer claims an ammonium arrow, death-and-waste for plants says "leaves and other parts". Not applied (left as is): its optional relabel of pollination, a germination oxygen note, and the MS-LS3-1 background tag.
 **Not verified.** Nothing printed or projected; the interphase node's two lines are small in the page view (28-unit text at a 620 px stage).
 
@@ -1363,6 +1409,8 @@ when printed" badge. Both pass under the default fonts and under DejaVu Sans; th
 
 **Calls made.** (1) The spec lists Sunlight as a node of the oxygen cycle but also asks every cycle to be strongly connected; the Sun has no arrow into it, so it is not a node: light is the `driver` of photosynthesis. (2) The cell cycle's arrows are the events between stages (Chromosomes form, Line up, Pull apart, New nuclei, Cell divides, Grow and copy), so the word bank never repeats a stage name. (3) New cycles are `big: true`: 28 units of the 900 by 600 picture, which is 24 px or more on the projector (fullscreen; measured 26.0 px at 1280x720, 29.7 at 1024x768); in fullscreen their caption is 24 px too and the toggles' hint lines are hidden so the readouts stay on screen (the life choice still pushes them below 720 px: they scroll). Non-fullscreen text is smaller, as it always was. (4) "Prints one page each": each sheet is one page, the key is a second, as for the old three.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** An Opus reader checked 105 items (31 captions, 31 drivers, 31 labels, 6 notes, 6 questions; also node names, choices, answers, explanations) and found one error (a butterfly caterpillar does not make a case around itself; the chrysalis is the pupa's own skin) and nine smaller ones (carbon dioxide missing from plant growth, fertilization missing from pollination, chromosomes present all through interphase, "identical cells", "most easily", wording); all were applied.
 
 **Tests.** `cy-data.test.mjs` (every cycle strongly connected, order uses each edge once, rings, icons, predictions point at real steps, 23 mutants) and `smoke-cycle-stepper.mjs` (345 checks: every new cycle walked, asked, printed, shared; no word under 24 px, outside its box or over another word at 1280x720, 1024x768 and 1920x1080; no sideways scroll at 360 px), both also under DejaVu. One deliberate edit to an old assertion: the shared-link refusal probe used `nitrogen`, now valid, so it is `phosphorus`; the state object compared in the carbon test gained `kind`.
@@ -1392,6 +1440,8 @@ the reason for seven templates and a custom one; print presets Note home; no ros
 
 **Shipped.** `ss-model.js` gains `g` on each planet row (NASA Planetary Fact Sheet: Mercury 3.70, Venus 8.87, Earth 9.81, Mars 3.71, Jupiter 24.79, Saturn 10.44, Uranus 8.87, Neptune 11.15: the equatorial no-spin set for all four giants), `MOON_G` 1.62, `EARTH_G` 9.81 and `weight(m, g)`, `scaleKg(m, g)` (weight over 9.81), `jump(h0, g) = h0 * 9.81 / g`. The page has a "Gravity" section under the stage: a mass box (1-200 kg, opens at 50), a table of gravity, weight in newtons, what a scale shows and how high a 0.5 m Earth jump goes, for the eight planets and the Moon, with the highlighted planet's row marked "(highlighted)", and the spec's note about mass and radius and cloud tops. A tick box adds the table to the walk sheet as a second table (off by default). `npm run test:solar-scale` (values, formulas, five new mutants) and `npm run test:solar-scale-smoke` (Jupiter's row after changing the mass, highlight, clamp, nothing stored, not in the link, print on and off, no sideways scroll at 360 px, text inside its box at 1920x1080, 1280x720, 1024x768 and 360 px) pass under both font sets.
 **Calls.** The table sits outside the projected stage (it is read at the desk, and is not fullscreen), at 1.05 rem body text, so the 24 px stage rule does not apply to it; said here as the spec allows. The mass is a typed number: not stored, not in the share link, no registry key. Gas-giant values are at the 1 bar level (cloud tops), as the note says.
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Opus) read the nine values, the three formulas and the note: it found Uranus typed 8.69 (the with-spin figure) against the other giants' no-spin figures, fixed to 8.87; asked for "1 bar level" and for the jump to be stated as a same-take-off-speed simplification, both in the note. Pack: `Tools/solar-system-scale/ss-model.js` (9 values).
 **Not verified.** No sheet printed on paper; the second table's page count was not added to `smoke-preview-adopters.mjs` (another row's file).
 
@@ -5141,6 +5191,8 @@ controls, presets, share link and print (part 3) are in BACKLOG.md's 139 section
 - *Numbers a teacher types* may be rationals (the form, x = a, y = b, dx, dy); a click and a drag give whole numbers. The mirror line must lie on the board (−10 to 10); a translation may be −20 to 20, and an image vertex off the board is listed and named in the readout, its label hidden.
 - *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t012`, as 122 and 125 do. No print yet, so no preview-adopter entry.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** The shipped text is the rule and sentence for each transformation (`ruleText`, `words`), the readout lines, the hints and the README/home-page text. A second model (Sonnet) recomputed all 14 rows of the core test's table (image, rule, sentence), the chained case, the area and perimeter, `format`'s decimals, and read every visible sentence and the README text: no errors. Its three wording points were taken: the README says the orientation is "kept or reversed" (it is one line, not before → after); a polygon of area 0 gets no orientation line; a perimeter that is a rounded figure says "(to 2 decimals)" (an exact one, a 3 × 3 square's 12.00, does not). Not done: a self-crossing polygon's shoelace area is not the area it encloses, and the page does not warn.
 
 **Tests.** `test:transformations-board-core` (pure, 64 checks: rationals, parse and format both ways for every n/d in −45..45 × 1..40, the spec triangle under all six reflections (two values each for x = a and y = b, one with a quarter so the image has halves) and three translations with rule and sentence, reflect y-axis then translate (1, 0), area 9/2, perimeter 10.24, orientation; 16 mutants each caught by the spec table; 3,000 random polygons with rational vertices: squared sides and area kept exactly, a reflection reverses orientation and a translation keeps it, a reflection twice and a translation undone are the identity). `test:transformations-board` (port 9181, moved above AI-231's 9180; 258 checks: see its header; includes the Operator's text-inside-its-container sweep over all seven transformations, coordinates on and off, at 1280x720, 1920x1080 and 1024x768, run under the default fonts and under the DejaVu-only fontconfig).
@@ -5860,6 +5912,8 @@ Dakota"), New Mexico and Texas were added as partly inside, and Louisiana is sol
 shaded as well as the 13 states, with Alabama, Mississippi and Minnesota hatched as only partly inside. On the Roman map,
 Egypt is solid, and Trajan's Armenia and Mesopotamia (given up in 117–118) are not shaded.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Sonnet) read every shaded state and country, coordinate, date, caption and note, from
 its own knowledge (it fetched nothing). It found three problems, all fixed: Louisiana should be solid, Egypt should be
 solid, and the Indus Valley civilization reached northwest India and Afghanistan, which the note now says (with
@@ -6043,6 +6097,8 @@ and even without the grade it overflowed under DejaVu, so (2) that pack is named
 grade-banded (the spec bands only roots and Tier-2). (4) Origin tags on affixes only where the origin is Latin or Greek;
 Old English and mixed ones (`un-`, `mis-`, `over-`, `under-`, `mid-`, `tri-`, `-ful`, `-less`, `-ness`, `-er`, `-est`,
 `-ly`, `-y`) carry none.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** A second model (Sonnet) read all 100 items against the spec's rules and found 3 problems, all fixed:
 `counterclaim`'s definition called it "a reason" (now "a point made for the opposite side of an argument"),
@@ -6316,6 +6372,8 @@ with its key.
 - *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t012`. Preview-adopter entry uses `wiring` and `calls: 2` (two pairs of buttons with ids of their own).
 - *No reflex angles, no scoring, no student mode* (spec).
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** Pack: the generated angles and the sheet and key wording (no data file; the strings are in the page and `pa-core.js`'s `classify`). I checked every generated class and angle by hand for sheet 4242 (90 right, 150 obtuse, 70 acute, 20 acute, 165 obtuse, 105 obtuse, 130 obtuse, 110 obtuse) and a second model (Opus) checked the same items and the wording of the instructions and key; its findings are in the commit.
 
 **Tests.** `test:protractor-angle-maker-core` (pure, thousands of checks: the spec's cases, 5,000 random angles and orientations measured back by points and by directions, protractor readings, same seed same sheet, layout inside the printable area with no overlap on Letter and A4 for 150 seeds), `test:protractor-angle-maker` (port 9012: first visit stores nothing, Reveal equals the angle read back off the rays for every kind, protractor drag/turn/keys, Angle Maker by keys and pointer with both snaps, sheet SVG width and height equal the kit's printable area in inches, the scale bar 1 in, 2.5 in rays within 0.001 in, the same in CSS px under print media within 1 px, the key, seeds and lock, options persisted, preview, 360 px, axe in light and dark in all three modes), `test:preview-adopters --only 125` (the preview's page count is Chromium's PDF count for 4+4, 6+6 and 8+8).
@@ -6356,6 +6414,8 @@ with its key.
 - *All present marks only the unmarked and skips a student Class Roster Hub flags absent today*, rather than clearing a flag set elsewhere.
 - *Lunch options are fixed at hot, cold, bag* (the spec's `lunchOptions` field was not stored); *no reason and no note are kept.*
 - *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t006`; no new art.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** No sentences, facts or problems are shipped (no content pack), so no second-model check applied.
 
@@ -6401,6 +6461,8 @@ with its key.
 - *Dividers only between two unit parts*; a fixed amount has no divider. A tape holds 24 units, four tapes, eight parts.
 - *Not in 087's `FRAME_TOOLS`, not in `index-rows.json` `tasks`* (Operator). Icon reuses `t012`; no new art.
 - *The spec's optional blank sheet is built* (three bordered boxes with the problem text).
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** A second model (Opus) checked all six examples and their worked steps by hand: every number was right; it flagged wording in `steps()` (chained equals signs, "Marbles is", "each", "12 = 52"), which was rewritten and re-tested. The percent example's steps do not say one unit is 5% (the problem text does); left as is.
 
@@ -7050,6 +7112,8 @@ for a later row; `rng.js`'s header names them.
 
 **What the spec got wrong.** Its size bound ("at most 4 categories and 3 items, weight at most 17, so it prints at the compact size") does not fit a half sheet: measured in Chromium, a half sheet is 478 px and four categories of three lines came to 534 px; research, poem and summary (weight 14) were 489 px, so four copies printed on four pages, not two. Each new template is held to nine lines in all (467 px), which the pure suite asserts and `smoke-saves.mjs` checks in Chromium's PDF under the default fonts and DejaVu Sans. The stars-and-wish sheet was 481 px at first; its writing lines went from 1.35rem to 1.2rem (460 px).
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Opus) checked the six templates and the sheet's printed strings (91 items) and passed them with fixes, all taken: the spec's own COPS line "Words I was unsure of have been checked" is the author's check, which a peer cannot mark, so the Spelling lines became "Every word is spelled correctly" and "Sound-alike words (their, there, they’re) are used correctly"; Research's last category became "Source List"; and seven lines in analysis, poem, summary and CER were reworded or moved to fit their category. To undo any wording: `pfc-templates.js`, whose header says where COPS differs from the spec.
 
 **Tests.** New: `npm run test:peer-checklist-saves` (`smoke-saves.mjs`, port 8915, 87 checks: saves across reload, Duplicate, Rename, Delete, the migration once with the old key untouched, a link saved beside, all ten templates two to a page and never tight, stars-and-wish for one, blank and a roster set, the rubric read with 003's keys byte-compared, typed text as text) and `npm run test:peer-checklist-templates` (pure, 423 checks). `smoke-preview-adopters.mjs --only 070` has three stars-and-wish states (471 green); `smoke-print.mjs` and `smoke-roster-sheets.mjs` pass unchanged (their seeds of the old key now go through the migration); `smoke-share-rollout.mjs` 1582 green.
@@ -7203,6 +7267,8 @@ said "Share" would mislead. (4) The share link carries the kinds of the sheet la
 makes the sheet the sender sees. (5) Copy is unchanged: it does not add the equation. (6) `.controls input { width: 100% }` also stretched the checkboxes, so "Lock seed" sat
 wrapped in a narrow column far from its box (before this change too); checkboxes in `.controls` are `width: auto` now, a layout-only
 fix that changes no text a golden reads.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** Opus read 10 generated problems of every kind (150 items: story, equation in both stages, key working) and found
 every equation correct. It flagged the shipped `rem-last-group` story calling a too-big group "small"; that would change old
@@ -7574,6 +7640,8 @@ other desk broke a harder rule or was taken", which is `explain()`'s existing wo
 - *Icon:* `t074` (074 Science Safety Label Maker's flask) reused; nothing was rendered.
 - *Not in `smoke-preview-adopters.mjs`*, for 095's and 102's reason; the page's own suite holds the preview (2 pages) to Chromium's PDF.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Opus) checked 36 items: the 16 starters (formulas, names, word equations, answers in lowest terms atom by atom) and 20 strings (the predictions, banner, sheet text, preset announcements, status and hint lines). No errors; five wording changes, all taken: rust's words now say iron(III) oxide is "the main part of rust; real rusting also needs water"; the chlorate starter says "(when heated)"; the key note reads "Balancing is bookkeeping: a balanced equation shows atoms are conserved, not that the reaction happens"; the subscript prediction says coefficients count "each molecule (or atom)", since Na, Mg, Fe, Al and Zn are atoms; the acid-and-base preset says the two "react to form the products" (was "gives"); and the banner says "total mass".
 
 **Tests.** `npm run test:equation-balancer` (pure Node): the spec's cases (Ca(OH)2, Al2(SO4)3, C6H12O6; `h2o` at 0 and `H2O)` at 3 with positions; all 16 answers exact; balanced at each answer and not at all ones for the 15; `balance(['H2','O2'],['H2O'])`; two reactions in one line null), the equation reader and its refusals, counts and words; 12 mutants killed, the spec's two first (only the first element after a bracket counted; the multiplier after `)` ignored). `npm run test:equation-balancer-smoke` (port 8827, 138 checks): the layout whole on 1920 by 1080, text at least 18 px, 2-1-2 flipping the status, the stepper's limits and keys, the hint and its toggle, every starter loading and balancing at its answer with the equation fitting across the picture, a bad typed formula refused with its place and the old equation kept, the link round trip (a starter, a typed line clamped, a bad line refused), the three predictions veiling the rows, the worksheet's eight lines, boxes, inventory and key, 2 pages in the preview and the PDF, a PNG snapshot, reduced motion, axe clean in both themes and with a question up, nothing stored and nothing offsite. It also passes under a DejaVu-only fontconfig (CI's fonts).
@@ -7680,6 +7748,8 @@ an entry per tool plus a way to name the kit's Preview button, but that was not 
 - *Percent-change (c)*: the strings have no dollar sign, so the first two lines are left to the evaluator (4, 10) and the third is typed "30", not "$4 / $10 / $30".
 - *One commit*, not the spec's split after three categories: all six were done in one sitting.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Sonnet) recomputed all 30 strings' answers and read every note: 30 OK, 0 errors. Three of its four wording suggestions were applied (the better-buy note, which said the bigger package is not automatically better on an example where it is; the discount note now says to treat 40 as a price; "crosses zero" became "the right side is negative"). Every answer was also recomputed by hand, and the suite recomputes each evaluator-read one with its own evaluator.
 
 **Tests.** `npm run test:number-talks-grade68` (port 8822, 448 checks): the data file alone (6 x 5, shapes, no entity, every answer against the suite's own table), then the page: 15 categories with the old nine first in order, five draws per new category giving its five distinct strings, each answer row's exact text, the spec's four spot checks, "All categories" drawing old and new, a custom prompt unchanged, axe. Turning `answerFor`'s typed branch off failed 26 checks. `test:number-talks` and `test:number-talks-sketch` unchanged and green.
@@ -7726,6 +7796,8 @@ Two commits: 010 first (steps 1, 2, 4 and the projector stretch), then 087's `?p
 - *Icon:* `t072` (072's) reused; a new icon is a Blender render.
 - *Not added to 087's `FRAME_TOOLS`* (the Operator).
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** A second model (Opus) read all 60 traits, the five STEAL questions and the sample (two invented characters of 072's made-up Marrow Cove: 10 STEAL entries, 7 trait picks, 4 summaries, 5 tracker rows). Thirteen changes, all taken: `careless` and `talkative` had meanings that used their own root ("take care", "talk"); `reliable` was too close to `responsible` and became `friendly`; `intense` read as a mood and became `trusting` (mixed); `spiteful`'s "resentment" became "to get even"; `stubborn`'s "a mind" became "their mind"; `mysterious` reworded; in the sample, Odessa "asks before she acts" while alone, her Thoughts row held an action, "rain coat", Mr. Pell's traits (now hardworking, stubborn, patient, proud), a tracker note that described the situation rather than Odessa, and lantern/lamp used loosely. Its borderline list (kept): compassionate/considerate, the reckless/impulsive/daring/courageous cluster, stubborn as negative, impulsive and sensitive as mixed, `lazy`. No teacher has read the list.
 
 **Tests.** `npm run test:characterization-traits` (pure Node, 37: 60 traits, 20 per tone, no word twice, one lower-case word, a meaning of at most eight words without the word or its stem, no word from a list of feelings or looks, the spec's three examples, the record's limits and `normalize`, `toggleTrait`, the sample's traits all in the bank, 11 mutants of the bank caught). `npm run test:characterization` (port 8821, 50: first visit, sample load and clear, STEAL, traits and tracker surviving a reload in `chz:` keys only, six characters and no seventh, the tab keys, Present one character and its steps, the three prints, both blanks one portrait Letter page in Chromium's PDF, Ctrl+P, a share link round trip with a markup name kept as text, a junk link refused, axe clean light and dark and on Present). `smoke-preview-adopters.mjs` has a 105 entry (blank 1, filled one per character, tracker 1 page with twelve rows, in Chromium's PDF too).
@@ -7742,6 +7814,8 @@ Two commits: 010 first (steps 1, 2, 4 and the projector stretch), then 087's `?p
 - *Tab order is DOM order, outside in*, so the cytoplasm's fill is a non-interactive background layer under every part (otherwise it would cover the membrane).
 - *The plant cell is drawn mirrored* so its nucleus sits beside the label column; label slots are given by a deterministic swap search that removes leader crossings, then shortens them.
 - *Colour is never the only clue*: each part has its own shape and outline (solid, dashed, dotted, striped, hatched); selection is a thick ring with the rest faded; the Compare mark is dashed.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** Opus read all 27 items (organelle names, jobs, "if this stopped" lines, flags, notes, prompts, legend, key note) at grade 6-8: no errors of fact, 6 changes, all applied: the cell wall's consequence (now "could burst if it took in too much water", not "the plant could not hold itself up", which overstated the wall's share), the lysosome's "found in" wording, cytoplasm's consequence, "Sorts and packages" for the Golgi, the chloroplast question no longer says "only in plant cells", and "control center" (US spelling).
 
@@ -7778,6 +7852,8 @@ Three pages that had no fullscreen at all now mount `_shared/stage.js` (unchange
 - *Storage key (Common #6):* none. A sim writes no localStorage (`SimKit.state`); the registry row has `keys: []` and `share: { param: 'sim' }`.
 - *Icon:* `t059` (059 Experiment Design Planner's) reused; a new icon is a Blender render.
 - *Not in `smoke-preview-adopters.mjs`*, for 095's reason (that suite needs a `mountPrint` mode); the page's own suite holds the preview's count (1) to Chromium's PDF.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** A second model (Opus) read the model file and the page in full (50 items: every constant and function, the drawing geometry, every label, caption, readout line, preset, prediction and the printed sheet). The maths, the geometry, the projections and the sky view's mirroring were right (38 passes). Six problems, all fixed: (1) the third prediction's marked answer ("It depends on the tilt") contradicted its own explanation, and the tilt never changes; it is now "Is there a solar eclipse every month?" with the answer "Only in some months", replacing the spec's wording; (2) the node slider said the orbit crosses the Earth-Sun *line*, which is true only at 0; it says *plane*; (3) "passes 5.1 degrees below Earth's shadow" overstated the miss (the shadow has a width), now "below the centre of Earth's shadow, so it misses the shadow", and the solar line says "below the Sun as seen from Earth"; (4) the tilt preset's announcement said the node line was "across" the Sun's line, now "at right angles to"; (5) "270° from the Sun" for third quarter is wrong in the sky (it is 90° away there), so the slider, the readout, the Moon's spoken value and the sheet say "round the orbit from the Sun"; (6) "This does not happen" after a flat-orbit eclipse could read as "eclipses do not happen", so it now says not every month, only a few times a year. Nits taken: the eclipsing Moon now covers the Sun (it left an annular ring under a corona); the readout is an "Angle above or below the Earth-Sun plane"; the fixed line says "how much of that half we see changes" (spec: "we see part of that half", which is false at full); the first explanation names the sunset geometry; "days or nights I look"; "node" in the word box; "Day 0"; "a day every second". Not taken: the lunar preset stays at the spec's node 170 (a partial umbral eclipse drawn wholly red; fine at grade 6-8), and "Next eclipse chance" keeps the spec's name (its hint says it moves the node, not time); no "rough" tag on the rise and set times beyond "about".
 
@@ -7877,6 +7953,8 @@ Source B in `Tools/source-corroboration-matrix/scm-example.js` is titled a compo
 - *The icon reuses `t028`* (Primary Source Analysis Worksheet), the nearest existing drawing. A new icon needs a Blender render.
 - *Reveal after a vote is final.* A second key press does not change what the class said.
 
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
+
 **Content check.** Sonnet read all 34 items: 0 errors and 6 nits, all taken. p09's reason now says "recorded years later". p10 is "a coin minted during the reign of the emperor Augustus", because Augustan coins were also minted outside Rome. s09 says "more than two thousand years later". s10 says "a copy made later". s15's atlas year is now 1700, since in 1612 there was little more than Jamestown. d01's reason now says what the answer turns on. Confirmed dates: Join, or Die (Franklin, Pennsylvania Gazette, 9 May 1754), Brown (17 May 1954), Treaty of Paris (3 September 1783), Gettysburg (19 November 1863), Smith's map (1612), and Pearl Harbor (7 December 1941; the card is the 8 December front page). Undated items ("a 2004 biography", "a 2015 documentary") are made-up examples of their kind. No social studies teacher has read the bank.
 
 **Tests.** `npm run test:primary-secondary-bank` (pure: shape, 15/15/4, select, order, seeds, the named dates) and `npm run test:primary-secondary` (port 8807). The browser suite covers a full keyboard pass, depends, topics, the seed and reload, nothing stored but the key, the print order and keys, and Chromium's PDF. The cards print as 4 pages (30 or 34 sources) or 2 (one topic), and the sort sheet as 2. It also covers preview, Ctrl+P, fullscreen, and axe in light and dark. 094 also has an entry in `smoke-preview-adopters.mjs`. Nothing was printed on paper or cut, and no projector was used.
@@ -7898,6 +7976,8 @@ Source B in `Tools/source-corroboration-matrix/scm-example.js` is titled a compo
 - *Blank labels* number the stores top to bottom, then left to right, and letter the processes in walk order; the word bank is alphabetical so its order gives nothing away, and the readouts and the SVG's title say nothing while it is on.
 - *Always opens paused*, on step 1 of the water cycle; `?autoplay=1` starts it except under reduced motion (copied from the fixture, so the suite can see the policy).
 - *Not in `smoke-preview-adopters.mjs`.* That suite checks the page's source for a direct `PrintKit.preview(` call and a `secondary` button in front of the print button; a page on `SimKit.mountPrint` has neither, and fitting it in means changing the suite's logic, not adding an entry. The page's own smoke suite holds the preview's count (2) to Chromium's PDF for the water sheet and the PDF to 2 pages for all three. The next sim page will meet the same thing; a `mountPrint` mode in that suite is the fix.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** Opus read all 69 items (every title, note, store, process label, arrow direction, driver, caption and pace; the three prompts; the frames, the key and the on-screen strings): nothing factually wrong, and six changes, all made: the third frame and its key (above); "sedimentary rock ... can melt, without becoming metamorphic rock first" overstated a rare path (now "carried deep enough, or that touches hot magma"); the burning sentence (above); transpiration now says what the Sun does; "in their wastes" and precipitation's "droplets or ice crystals" for wording; and fossil fuel formation says "other living things", not "tiny sea life", to match its arrow from decomposers and soil.
 
@@ -7967,6 +8047,8 @@ Source B in `Tools/source-corroboration-matrix/scm-example.js` is titled a compo
 - *The stage is held to the window's height* (`100vh` less 12.5 rem), so 900 by 600 is whole on a projector, and an open prediction goes to the top of the side column. Neither is in the spec; both came from looking at the 1920 by 1080 screenshot.
 - *The fixture autoplays only with `?autoplay=1`*, so "opens paused under reduced motion" is a real difference the suite can see, and every other check starts from rest.
 - *The kit is about 101 KB with its header, 70 KB without comments.* The 40 KB target went in part (b); the suite prints both.
+
+**Offline.** 055 crossed 200,000 bytes with its files, so it moved from PRECACHE_URLS to OPEN_ONCE (the way 050 did).
 
 **Content check.** The fixture's facts and wording (16 items: five periods, two prediction questions with answers and explanations, the sheet's goal, columns and word box, the announcements) were read by Opus. The numbers were right. Four things were changed: "one swing" now says "there and back" on the readout, the sheet and the explanation; the sheet's table got a "Bob mass (kg)" column, since the goal and the first prediction are about mass; "1 degree" is singular; "meters", not "metres".
 

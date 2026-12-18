@@ -13246,6 +13246,7 @@ this gets without a server" version of this tool.
 #### Major Features
 
 - **Done (AI-407, 2026-12-17, v948; wishlist 2026-12-13 WE16 part 1).** A "Phone remote" panel under the card on the Projector display tab: a closed `<details>` that starts nothing until it is opened, then pairs a phone (the generic `Tools/remote/remote.html`) through the new `_shared/projector-remote.js` (`ProjectorRemote.attach`, on `Remote.host`). Next, Back, Reveal and Shuffle press the tab's own buttons; the phone shows the sentence and its fix, the board draws the fix only on Reveal. Not drawn on stage; it does nothing on the other tabs. HISTORY has the detail. 130 and 131 are built (AI-410, v951), 132 and 133 too (AI-411, v952), and 135 and 136 (AI-412, v953): WE16 is complete.
+- **Done (AI-434, 2026-12-18, v979; wishlist 2026-12-13 WE08).** High-school conventions: four new error types (Misplaced & Dangling Modifiers, Parallel Structure, Who / Whom, Dashes & Colons), 72 rows b159 to b230 at grades 8, 9–10 and 11–12, and the Grade menu through `GradeBands` ("Grades 6–8" is the default). HISTORY has the detail.
 - **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
 - **Done (AI-224, 2026-12-06, v763; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
@@ -15268,6 +15269,7 @@ settings and the `?combining=` share link: see HISTORY. Part 2 shipped the same 
 styled (solid underline and filled tag for an independent clause, dashed for a dependent one, on the stage and in the
 printed key) and the add form's optional marking, checked by `ScData.checkMarked()`. E18 is whole.*
 
+- **Built — phrase targets and grades 9–12** (AI-434, v979; wishlist WE08): Appositive, Participial / verbal phrase and Parallel structure on the Combine tab (30 sets, c40 to c69), the Grade menu through `GradeBands`. HISTORY has the detail.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — Phone remote on both stage tabs** (AI-410, v951; wishlist 2026-12-13 WE16 part 2): a closed "Phone remote"
   panel under the stage on Combine these and Name the type (`_shared/projector-remote.js`); the phone's Next, Back,

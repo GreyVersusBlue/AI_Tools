@@ -47,10 +47,13 @@ await page.goto(PAGE, { waitUntil: 'networkidle' });
 await settle(page, 300);
 
 /* ── 1. projector: step through every built-in sentence ──────────────────── */
+// The Grade menu opens on Grades 6–8 (WE08); "All grades 6–12" is the whole bank, band rows included.
+await page.selectOption('#gradeFilter', 'all');
+await settle(page, 150);
 const total = await page.evaluate(() => document.getElementById('displayNum').textContent);
 const n = Number((/of (\d+)/.exec(total) || [])[1]);
 const bankSize = await page.evaluate(() => window.DegBank.ROWS.length);
-ok(bankSize >= 159 && n === bankSize, `the projector shows every built-in sentence in deg-bank.js (${total}; the bank has ${bankSize})`);
+ok(bankSize >= 231 && n === bankSize, `the projector shows every built-in sentence in deg-bank.js (${total}; the bank has ${bankSize})`);
 
 const shown = [];
 for (let i = 0; i < n; i++) {
