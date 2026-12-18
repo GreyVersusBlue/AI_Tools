@@ -1183,8 +1183,9 @@
       title: 'Transformations Board',
       file: 'Tools/138-transformations-board.html',
       category: 'math',
-      /* Coordinates beside the vertices, decimals or fractions, and the open panel (reflect, translate,
-         rotate or dilate). The polygon, the chain of moves and the center are never stored. A teacher's own
+      /* Coordinates beside the vertices, decimals or fractions, the open panel (reflect, translate,
+         rotate or dilate) and, only while it is on, `similar` (the "Similar challenges" box, WM14). The
+         polygon, the chain of moves, the center and the challenge are never stored. A teacher's own
          choices; no student data. */
       keys: [
         { k: 'transb_settings_v1' },

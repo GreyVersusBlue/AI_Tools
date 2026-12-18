@@ -1557,14 +1557,19 @@ const TOOLS = [
     // 138 (AI-260): landscape Letter, one page: the board, the steps and rules, the area and perimeter, the table.
     // The polygon is never stored, so `after` presses Example triangle and applies the moves; before that Print,
     // Preview and Snapshot are off.
-    n: '138', file: '138-transformations-board.html', piece: '.tb-print', paper: [LETTER[1], LETTER[0]],
-    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' board', label: 'Preview board' }],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    n: '138', file: '138-transformations-board.html', piece: '.tb-print', calls: 2, paper: [LETTER[1], LETTER[0]],
+    // WM14: Preview student sheet is the second button: the figure on a blank plane, and with steps a key page after it.
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: ' board', label: 'Preview board' },
+      { preview: 'sheetPreviewBtn', print: 'sheetPrintBtn', what: ' student sheet', label: 'Preview student sheet' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.sheetPreviewBtn, onClose: function \(\) \{ built = false; \}, onPrint: function \(\) \{ printSheet\(\); \} \}\)/],
     store: () => [],
-    off: { off: true, buttons: ['previewBtn'] },
+    off: { off: true, buttons: ['previewBtn', 'sheetPreviewBtn'] },
     after: async (page, s) => {
       await page.waitForSelector('body[data-ready="yes"]');
-      await page.click('#exampleBtn');
+      if (s.challenge) { await page.fill('#chSeed', String(s.challenge)); await page.click('#chStart'); } else await page.click('#exampleBtn');
       if (s.coords) await page.check('#optCoords');
       for (const m of s.moves) {
         await page.check(m.deg ? '#panelRotate' : '#panelDilate');
@@ -1575,8 +1580,10 @@ const TOOLS = [
       }
     },
     states: [
-      { name: 'the example triangle rotated 90° about (1, 1)', moves: [{ deg: 90, c: ['1', '1'] }], pages: [1] },
-      { name: 'a six-step chain, coordinates on', coords: true, moves: [{ k: '2' }, { deg: 90, chain: true }, { k: '1/2', c: ['1', '1'], chain: true }, { deg: 180, chain: true }, { k: '3', chain: true }, { deg: 270, c: ['-2', '3'], chain: true }], pages: [1] },
+      { name: 'the example triangle rotated 90° about (1, 1)', moves: [{ deg: 90, c: ['1', '1'] }], pages: [1, 2] },
+      { name: 'a six-step chain, coordinates on', coords: true, moves: [{ k: '2' }, { deg: 90, chain: true }, { k: '1/2', c: ['1', '1'], chain: true }, { deg: 180, chain: true }, { k: '3', chain: true }, { deg: 270, c: ['-2', '3'], chain: true }], pages: [1, 2] },
+      { name: 'the example triangle with no move: a sheet and no key', moves: [], pages: [1, 1] },
+      { name: 'a Map A onto B challenge (seed 1234): the sheet with the target and its key', challenge: 1234, moves: [], pages: [1, 2] },
     ],
   },
   {

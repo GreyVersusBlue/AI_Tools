@@ -92,6 +92,14 @@ function suite(src, stationsSrc) {
   eq(B.cleanRecord('x'), null, 'T: a string is not a record');
   eq(B.cleanRecord({ v: 1, teams: [{ name: 'a', marks: { x: { at: 'soon' }, y: { at: 5, extra: 1 } }, hintsUsed: { x: 1 } }, null, { name: 'no marks' }] }).teams,
     [{ name: 'a', code: '', marks: { y: { at: 5 } }, attempts: {}, hintsUsed: {}, penaltyMs: 0 }], 'T: a stored record keeps only well-formed marks and drops what else it carried');
+  eq([B.cleanLimit(45), B.cleanLimit(0), B.cleanLimit(999), B.cleanLimit(2.6), B.cleanLimit('9'), B.cleanLimit(NaN), B.cleanLimit(null)], [45, 1, 180, 3, null, null, null], 'L: the time limit is whole minutes from 1 to 180, or null');
+  eq('limitMin' in B.toRecord([], null, null), false, 'L: no limit given, none in the record (old records are unchanged)');
+  eq(B.toRecord([], 1000, 9, null, 30).limitMin, 30, 'L: the limit rides in the record next to raceStartAt');
+  eq(B.cleanRecord(JSON.parse(JSON.stringify(B.toRecord([], 1000, 9, null, 30)))).limitMin, 30, 'L: and survives JSON');
+  eq('limitMin' in B.cleanRecord({ v: 1, teams: [], limitMin: 'soon' }), false, 'L: a stored limit that is not a number is dropped');
+  eq(B.cleanRecord({ v: 1, teams: [], limitMin: 4000 }).limitMin, 180, 'L: a stored limit is clamped');
+  eq([B.remainingMs(10, 1000, 1000), B.remainingMs(10, 1000, 61000), B.remainingMs(10, 1000, 700000), B.remainingMs(10, null, 5), B.remainingMs(null, 0, 60000)],
+    [600000, 540000, 0, null, 2640000], 'L: time left is limit minus time since Start, never below zero, null before Start, 45 when no limit');
   const rooms = { Alpha: { stations: [{ id: 'zzzz' }] }, Beta: { stations: [{ id: 'aaaa' }, { id: 'bbbb' }] }, Gamma: { stations: [{ id: 'aaaa' }] }, Delta: { stations: [{ id: 'aaaa' }, { id: 'bbbb' }] } };
   eq(B.roomFor(rooms, rec), 'Beta', 'T: the room that holds most of the record\'s stations (a tie goes to the first)');
   eq(B.roomFor({ Alpha: rooms.Alpha }, rec), null, 'T: no room holds any: none');

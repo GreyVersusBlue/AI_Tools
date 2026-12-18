@@ -92,7 +92,7 @@
       `base` (review M7) is the record kept before this page was opened, or null. Its teams stay, in its order; a
       device the teacher paired as one of them (`kept`, the team's place in `base.teams`) adds its solves to that
       sheet, the first solve of a station kept, and gives it its typed name when it has one; the rest follow. */
-  function toRecord(devices, clockStart, at, base) {
+  function toRecord(devices, clockStart, at, base, limitMin) {
     var mine = devices.filter(function (d) { return d.marks && Object.keys(d.marks).length; });
     var used = {};
     function sheet(name, marks) { return { name: name, code: '', marks: marks, attempts: {}, hintsUsed: {}, penaltyMs: 0 }; }
@@ -105,7 +105,27 @@
       return sheet(typed || t.name, copy(copy({}, t.marks), d.marks));
     });
     mine.forEach(function (d) { if (!used[d.id]) teams.push(sheet(nameOf(d), copy({}, d.marks))); });
-    return { v: 1, at: typeof at === 'number' ? at : null, raceStartAt: typeof clockStart === 'number' ? clockStart : null, teams: teams };
+    var rec = { v: 1, at: typeof at === 'number' ? at : null, raceStartAt: typeof clockStart === 'number' ? clockStart : null, teams: teams };
+    var lim = cleanLimit(limitMin);
+    if (lim !== null) rec.limitMin = lim;   // WG13: the escape clock's time limit rides in the record, next to raceStartAt
+    return rec;
+  }
+
+  /** The time limit of the escape clock, in whole minutes (WG13): 1 to 180, default 45 on the page.
+      A number is clamped and rounded; anything else is null (the page then uses its default). */
+  var DEFAULT_LIMIT_MIN = 45;
+  function cleanLimit(v) {
+    if (typeof v !== 'number' || !isFinite(v)) return null;
+    return Math.min(180, Math.max(1, Math.round(v)));
+  }
+
+  /** Milliseconds left on the escape clock: limit minus time since the teacher's Start, never below zero;
+      null before the clock is started. */
+  function remainingMs(limitMin, clockStart, now) {
+    var lim = cleanLimit(limitMin);
+    if (lim === null) lim = DEFAULT_LIMIT_MIN;
+    if (typeof clockStart !== 'number' || typeof now !== 'number') return null;
+    return Math.max(0, lim * 60000 - Math.max(0, now - clockStart));
   }
 
   /** The roster a reloaded monitor starts with (Path 18 P3 leftover): one disconnected row for each team in the
@@ -160,8 +180,11 @@
       });
       teams.push({ name: typeof t.name === 'string' ? t.name.slice(0, 80) : '', code: '', marks: marks, attempts: {}, hintsUsed: {}, penaltyMs: 0 });
     });
-    return { v: 1, at: typeof raw.at === 'number' ? raw.at : null,
+    var out = { v: 1, at: typeof raw.at === 'number' ? raw.at : null,
       raceStartAt: typeof raw.raceStartAt === 'number' && isFinite(raw.raceStartAt) ? raw.raceStartAt : null, teams: teams };
+    var lim = cleanLimit(raw.limitMin);
+    if (lim !== null) out.limitMin = lim;
+    return out;
   }
 
   /** Which saved room a record belongs to: the one that holds the most of its station ids, ties to the first.
@@ -187,5 +210,5 @@
 
   global.ErBoard = { passed: passed, applyMessage: applyMessage, leaderboard: leaderboard, formatElapsed: formatElapsed, nameOf: nameOf,
     toRecord: toRecord, restoreDevices: restoreDevices, cleanRecord: cleanRecord, roomFor: roomFor,
-    readMessage: readMessage, carries: carries, CARRY_MS: CARRY_MS, rejoinChoices: rejoinChoices };
+    readMessage: readMessage, cleanLimit: cleanLimit, remainingMs: remainingMs, DEFAULT_LIMIT_MIN: DEFAULT_LIMIT_MIN, carries: carries, CARRY_MS: CARRY_MS, rejoinChoices: rejoinChoices };
 })(typeof window !== 'undefined' ? window : this);
