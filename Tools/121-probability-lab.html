@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Probability Lab</title>
-<meta name="description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta name="description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. A Sampling tab fills a hidden bag of marbles, takes samples from it and drops each sample's percent red on a dot plot so the class can estimate the whole bag before the reveal. Print the results or a blank tally sheet.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/121-probability-lab.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/121-probability-lab.html">
 <meta property="og:title" content="Probability Lab — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta property="og:description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. A Sampling tab fills a hidden bag of marbles, takes samples from it and drops each sample's percent red on a dot plot so the class can estimate the whole bag before the reveal. Print the results or a blank tally sheet.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Probability Lab — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta name="twitter:description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. A Sampling tab fills a hidden bag of marbles, takes samples from it and drops each sample's percent red on a dot plot so the class can estimate the whole bag before the reveal. Print the results or a blank tally sheet.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='20' cy='20' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%231f3a5f'/%3E%3C/svg%3E">
 <!-- 121 Probability Lab (M17, AI-191, 2026-12-05).
@@ -49,6 +49,13 @@
      plab_settings_v1: cFirst, cSecond, cWithout and cEvent (cell numbers). Print: the tree, grid and event, or
      a blank tree and grid.
 
+     WM08. "Sampling" tab (pl-sample.js ProbSample is the model, probability-lab/pl-sample-ui.js the page): a hidden bag
+     of 100-10,000 marbles (percent red picked by the computer or typed into a masked box), samples of 5-100 taken
+     without putting back, each sample's percent red a dot on a 0-100 dot plot (bins of 1 point), the median and mean
+     of the dots as the class's estimate, then Reveal. The percent is never stored or put in a link: plab_sampling_v1
+     holds only the bag size and the sample size. Print: a recording sheet (10 samples, blank axis, my estimate) or a
+     teacher copy with this run's dots.
+
      WM06. "Custom spinner" (2-8 sections, parts 1-12, drawn to size) and "Bag of marbles" (2-6
      colours, counts 0-100, 100 marbles at most). A label is the teacher's text and only ever
      reaches the page through textContent. "Put it back" off (bag, card draw): the run owns a deck
@@ -70,6 +77,7 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="probability-lab/pl-core.js"></script>
+<script src="probability-lab/pl-sample.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -93,7 +101,7 @@
   label.radio { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .95rem; margin-bottom: .25rem; padding: .15rem 0; }
   label.radio input { width: 1.1rem; height: 1.1rem; }
   .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
-  input[type="number"], input[type="text"], select {
+  input[type="number"], input[type="text"], input[type="password"], select {
     width: 100%; font-family: inherit; font-size: .95rem; color: var(--ink);
     background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
     padding: .45rem .55rem; margin-bottom: .7rem;
@@ -208,6 +216,22 @@
   #stageArea.is-fullscreen .pl-runs button { font-size: clamp(18px, 1.5vw, 30px); }
   #stageArea.is-fullscreen table.pl-table { font-size: clamp(15px, 1.2vw, 24px); }
 
+  /* WM08: the Sampling tab */
+  .pl-tabs { display: flex; gap: .5rem; margin: 0 0 1rem; flex-wrap: wrap; }
+  .pl-tabs button { font-size: 1.05rem; padding: .55rem 1.3rem; }
+  .sm-plot { border: 1px solid var(--line); border-radius: 8px; background: var(--card); margin-top: .7rem; overflow: hidden; }
+  .sm-svg { display: block; width: 100%; height: auto; color: var(--ink); }
+  .sm-txt { fill: currentColor; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .sm-axis { stroke: currentColor; stroke-width: 1.5; }
+  .sm-dot { fill: var(--accent); stroke: var(--card); stroke-width: 1; }
+  .sm-mark { stroke: #b86e00; stroke-width: 3; stroke-dasharray: 8 5; }
+  .sm-marktxt { font-weight: 700; }
+  .sm-revealed { font-weight: 700; margin-top: .2rem; }
+  #smPlot { min-height: 200px; }
+  #smStage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 2.5vw; overflow: auto; }
+  #smStage.is-fullscreen .pl-n, #smStage.is-fullscreen .pl-sentence, #smStage.is-fullscreen .pl-last, #smStage.is-fullscreen .pl-runs button { font-size: clamp(24px, 1.9vw, 38px); }
+  #smStage .pl-n, #smStage .pl-sentence { overflow-wrap: anywhere; }
+
   /* ---- paper (only in #printArea, black on white) ---- */
   #printArea .pl-sheet { color: #000; font-family: Arial, sans-serif; font-size: 11pt; }
   #printArea h1 { font-size: 18pt; margin: 0 0 .1in; }
@@ -220,6 +244,14 @@
   #printArea .pl-tally td { padding-top: .13in; padding-bottom: .13in; }
   #printArea .pl-tally td.tallybox { width: 3.4in; border-left: 1px solid #555; border-right: 1px solid #555; }
   #printArea .pl-tally td.countbox { width: .8in; }
+  #printArea .sm-rec td, #printArea .sm-rec th { padding-top: .075in; padding-bottom: .075in; }
+  #printArea .sm-printplot { margin: .1in 0; border: 1px solid #000; background: #fff; }
+  #printArea .sm-svg { color: #000; }
+  #printArea .sm-dot { fill: #000; stroke: #fff; }
+  #printArea .sm-mark { stroke: #000; }
+  #printArea .sm-gap { margin-top: .15in; }
+  #printArea .sm-list { overflow-wrap: anywhere; }
+  #printArea .pl-evline span.wide { display: inline-block; min-width: 4.4in; border-bottom: 1px solid #000; }
 </style>
 </head>
 <body>
@@ -232,6 +264,12 @@
     </div>
   </div>
 
+  <div class="pl-tabs" role="tablist" aria-label="What to do">
+    <button type="button" role="tab" id="tabRun" aria-selected="true" aria-controls="runPanel">Run trials</button>
+    <button type="button" role="tab" id="tabSample" class="secondary" aria-selected="false" aria-controls="samplePanel" tabindex="-1">Sampling</button>
+  </div>
+
+  <div id="runPanel" role="tabpanel" aria-labelledby="tabRun">
   <div class="layout">
     <div>
       <div class="card">
@@ -375,6 +413,74 @@
         </div>
       </div>
     </div>
+  </div>
+  </div>
+
+  <div id="samplePanel" role="tabpanel" aria-labelledby="tabSample" hidden>
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>The hidden bag</h2>
+        <label for="smSize">Marbles in the bag (100 to 10,000)</label>
+        <input type="number" id="smSize" min="100" max="10000" step="1" inputmode="numeric">
+        <fieldset>
+          <legend>Percent red</legend>
+          <label class="radio" for="smPickAuto"><input type="radio" name="smPick" id="smPickAuto" checked> The computer chooses</label>
+          <label class="radio" for="smPickSet"><input type="radio" name="smPick" id="smPickSet"> I will set it</label>
+        </fieldset>
+        <div id="smPctWrap" hidden>
+          <label for="smPct">Percent red, 0 to 100 (what you type is hidden)</label>
+          <input type="password" id="smPct" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </div>
+        <label class="check" for="smSeeded"><input type="checkbox" id="smSeeded"> Repeatable (seed)</label>
+        <label for="smSeed">Seed</label>
+        <input type="number" id="smSeed" min="0" max="999999999" step="1" inputmode="numeric">
+        <div class="btnrow"><button type="button" id="smNew">Fill a new bag</button></div>
+        <p class="hint">The percent stays hidden until Reveal. It is never saved, so a reload fills a new bag. A new bag clears the dots. Seeded, the same seed fills the same bag and, clicking the same way, gives the same samples.</p>
+        <p class="status" id="smStatus" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h2>Samples</h2>
+        <label for="smN">Marbles in each sample (5 to 100)</label>
+        <input type="number" id="smN" min="5" max="100" step="1" inputmode="numeric">
+        <p class="hint">In each sample the marbles are taken without putting any back. Then all of them go back before the next sample. A new sample size clears the dots.</p>
+      </div>
+
+      <div class="card">
+        <h2>Print</h2>
+        <label for="smPrintWhat">What to print</label>
+        <select id="smPrintWhat">
+          <option value="students">Recording sheet (students)</option>
+          <option value="teacher">Teacher copy (this run&rsquo;s dots)</option>
+        </select>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="smPreview">Preview pages</button>
+          <button type="button" id="smPrint">Print</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div id="smStage" class="pl-stage" aria-label="The sampling">
+        <p class="pl-n" id="smBag"></p>
+        <div class="pl-runs" role="group" aria-label="Take samples">
+          <button type="button" id="smTake1">Take a sample</button>
+          <button type="button" id="smTake10">Take 10 samples</button>
+          <button type="button" class="secondary" id="smClear">Clear the dots</button>
+          <button type="button" class="secondary" id="smReveal">Reveal</button>
+        </div>
+        <p class="pl-last" id="smLast"></p>
+        <div class="sm-plot" id="smPlot"></div>
+        <p class="pl-sentence" id="smEstimate" aria-live="polite"></p>
+        <p class="pl-sentence sm-revealed" id="smRevealed" aria-live="polite"></p>
+        <div class="stage-bar">
+          <button type="button" class="secondary" id="smStageBtn">Present fullscreen</button>
+          <span class="keys">Space: take a sample &middot; F: fullscreen</span>
+        </div>
+      </div>
+    </div>
+  </div>
   </div>
 </div>
 
@@ -996,7 +1102,7 @@
     if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     var t = e.target, tag = t && t.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A' || (t && t.isContentEditable)) return;
-    if (document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]') || document.getElementById('runPanel').hidden) return;
     e.preventDefault();
     runTrials(1);
   });
@@ -1170,7 +1276,8 @@
 
   Stage.mount(els.stageArea, {
     button: els.stageBtn,
-    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' }
+    labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return !document.getElementById('runPanel').hidden; }
   });
 
   /* the chart is drawn at its box, so a new box (a resized window, full screen) draws it again */
@@ -1280,6 +1387,7 @@
   document.body.setAttribute('data-ready', 'yes');
 })();
 </script>
+<script src="probability-lab/pl-sample-ui.js"></script>
 <script src="../_shared/sw-register.js" defer></script>
 </body>
 </html>
