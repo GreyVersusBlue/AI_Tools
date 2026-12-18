@@ -388,7 +388,7 @@
 
   /* Built-in rows the teacher has not hidden, then the teacher's own. A teacher's row has no
      grade, so it is in every grade's list. The Grade menu is GradeBands.menu() (WE08): '' is "Grades 6–8",
-     which is every row there was before the 9–10 and 11–12 bands, so a saved '' shows what it always did. */
+     the default list: the rows the page had plus the new grade 8 phrase sets, so a saved '' still means grades 6 to 8. */
   function rows(kind) {
     var built = (kind === 'combine' ? D.COMBINE : D.TYPES).filter(function (r) { return hidden.indexOf(r.id) === -1; });
     return built.concat(custom[kind].map(function (r) { return Object.assign({ mine: true }, r); }));

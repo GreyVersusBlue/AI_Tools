@@ -9,6 +9,12 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-434 follow-up (selector line code): editorial tweaks from an Opus verifier read of the 72 + 30 WE08 items (`CACHE_VERSION` v980, one above main's v979; no decision numbers)
+
+`deg-bank.js`: b166 recast so the phrase sits beside "deer" (the verifier called the old sentence-final "while driving" arguable), b167 "the study used methods that…", b168 "Priya produced a draft that at last satisfied…", b170 why ("the description, not the dumping"), b197 and b200 whys ("A dash opened the interruption, so a dash must close it."), b212 quotes "political language is designed to make lies sound truthful" as Orwell wrote it, b201 is now a summing-up dash after a list (spaced hyphen to dash) and b205 a typed double hyphen to a dash, replacing the two rows a colon or a hyphen could defend (the 12/4/4/4 split and every count are unchanged: 231 rows, 175 in the default Grades 6–8 list). `sc-data.js`: c48 names "the First World War", c57 "the first section". Three comments that said "every row there was before" now say the default list is grades 6 to 8 and includes the new grade 8 rows. A second Opus read of the changed rows dropped nothing further after these edits.
+
+---
+
 ## AI-434 (selector line code): 055 Daily Editing and 131 Sentence Combining, high-school conventions (wishlist 2026-12-13 WE08; `CACHE_VERSION` v979, one above main's v978; no decision numbers)
 
 **055.** `deg-bank.js` gained four types (`modifiers` Misplaced & Dangling Modifiers, `parallel`, `who-whom`, `dashes` Dashes & Colons; keys are never renamed) and 72 appended rows, b159 to b230: twelve per new type (four at grade 8, four at 9, four at 11) and six band rows (three at 9, three at 11) for each of punctuation, pronoun-case, semicolons and commas. The Grade menu is now `GradeBands.menu()`: "Grades 6–8" (value '', the default) shows exactly the 159 rows it always showed plus the 16 new grade 8 rows; "Grades 9–10", "Grades 11–12" and "All grades 6–12" show the bands. A saved setting or link carrying '' or 6/7/8 means what it did; the setting may now also be 9, 11 or 'all'. `DegParagraphs.forGrade('all')` is all 24 paragraphs (there are none for the bands). A row's tag reads "Grades 9–10" through `GradeBands.label`. Deliberate test edits: the default list in `smoke-rotation.mjs` is the grades 6 to 8 rows (N is no longer the bank size, and the "full cycle" seed is the 6 to 8 ids, not b0 to bN), the Grade menu's labels, and `smoke-entities.mjs` picks All grades before it walks the bank.

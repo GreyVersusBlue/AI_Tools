@@ -16,7 +16,7 @@
 // grade for every row from b24 on.
 // WE08 (AI-434): b159 to b230 are 72 rows; each of the four new types has twelve (four at grade 8, four at 9, four at
 // 11) and punctuation, pronoun-case, semicolons and commas have six band rows each (three at 9, three at 11); b0 to b158 are
-// unchanged, so every default (Grades 6–8) list is what it was.
+// unchanged; the default Grades 6–8 list is those 159 rows plus the 16 new grade 8 rows (175).
 // Exits 1 on any failure.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';

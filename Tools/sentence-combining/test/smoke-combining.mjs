@@ -27,8 +27,7 @@
 // in the sheet clips; and axe finds nothing serious in each tab, light and dark, revealed and in
 // fullscreen. Nothing was printed on paper.
 //
-// WE08 (AI-434): the Grade menu is GradeBands.menu(): it opens on "Grades 6–8", which is every row the page had before the bands
-// plus the grade 8 phrase sets, and offers Grades 9–10, Grades 11–12 and All grades 6–12; the Combine tab's Target menu has a
+// WE08 (AI-434): the Grade menu is GradeBands.menu(): it opens on "Grades 6–8", the rows the page had plus the grade 8 phrase sets, and offers Grades 9–10, Grades 11–12 and All grades 6–12; the Combine tab's Target menu has a
 // "Phrases" group (Appositive, Participial / verbal phrase, Parallel structure), the Name the type tab keeps its four; picking
 // Appositive shows c40 first with its own task line and rule, the band choices narrow it to 4 and 3, All shows 10; the saved grade
 // may be 9, 11 or all; the worksheet says "Write one sentence with an appositive"; every one of the 70 sets, revealed, lies inside the
