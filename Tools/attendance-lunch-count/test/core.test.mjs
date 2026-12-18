@@ -177,5 +177,57 @@ const D = '2026-12-02';
   eq(A.nextWeekday('nope'), null, 'nextWeekday: a bad date gives null');
 }
 
+/* ---------- WG05: patterns and studentSummary ---------- */
+{
+  const s = sec(5);
+  /* 12 weekdays marked, Mon 2026-11-30 to Tue 2026-12-15 (weekends never marked) */
+  const days = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15'];
+  days.forEach(d => { for (let i = 0; i < 5; i++) A.setMark(s, d, 's' + i, 'P'); });
+  eq(A.patternWindow(s, '2026-12-15', 10), days.slice(2), 'patternWindow: the last 10 marked days, oldest first');
+  eq(A.patternWindow(s, '2026-12-15', 10).some(d => A.weekday(d) === 0 || A.weekday(d) === 6), false, 'patternWindow: no weekend in it when none was marked');
+  eq(A.patternWindow(s, '2026-12-12', 3), ['2026-12-09', '2026-12-10', '2026-12-11'], 'patternWindow: a Saturday today looks back to the Friday');
+  eq(A.patternWindow(s, '2026-12-01', 10), ['2026-11-30', '2026-12-01'], 'patternWindow: fewer than 10 marked days gives what there is');
+  eq(A.patternWindow(s, 'junk', 10), [], 'patternWindow: a bad date gives []');
+  eq(A.patterns(s, '2026-12-15'), [], 'patterns: everyone present gives []');
+  /* s0: 3 Absent, one outside the window (12-01 is the 11th day back: not in the last 10) */
+  A.setMark(s, '2026-12-01', 's0', 'A'); A.setMark(s, '2026-12-02', 's0', 'A'); A.setMark(s, '2026-12-03', 's0', 'A');
+  eq(A.patterns(s, '2026-12-15').map(r => r.id), [], 'patterns: 3 absences with one before the window is only 2 in it');
+  A.setMark(s, '2026-12-04', 's0', 'A');
+  let r = A.patterns(s, '2026-12-15');
+  eq(plain(r), [{ id: 's0', name: 'Student 0', a: 3, e: 0, t: 0, dates: ['2026-12-02', '2026-12-03', '2026-12-04'] }], 'patterns: 3 absences inside the window is listed with its dates');
+  /* window edge: a window of 10 on 12-11 ends at 12-11 (the later days are not counted) */
+  eq(A.patterns(s, '2026-12-02').length, 0, 'patterns: only the days up to today count (2 absences by 12-02)');
+  /* E counts as an absence, and the split is kept */
+  A.setMark(s, '2026-12-08', 's1', 'A'); A.setMark(s, '2026-12-09', 's1', 'E'); A.setMark(s, '2026-12-10', 's1', 'E');
+  r = A.patterns(s, '2026-12-15');
+  eq(r.map(x => [x.id, x.a, x.e, x.t]), [['s0', 3, 0, 0], ['s1', 1, 2, 0]], 'patterns: E counts as an absence and a and e are kept apart; ties sort by name');
+  A.setMark(s, '2026-12-11', 's1', 'T');
+  eq(A.patterns(s, '2026-12-15')[0].id, 's1', 'patterns: busiest first (3 absences + a tardy beats 3 absences)');
+  /* 3 tardies flag alone; 2 absences + 2 tardies do not */
+  ['2026-12-07', '2026-12-08', '2026-12-14'].forEach(d => A.setMark(s, d, 's2', 'T'));
+  A.setMark(s, '2026-12-07', 's3', 'A'); A.setMark(s, '2026-12-08', 's3', 'E'); A.setMark(s, '2026-12-09', 's3', 'T'); A.setMark(s, '2026-12-10', 's3', 'T');
+  r = A.patterns(s, '2026-12-15');
+  ok(r.some(x => x.id === 's2' && x.t === 3 && x.a + x.e === 0), 'patterns: 3 tardies alone are listed');
+  ok(!r.some(x => x.id === 's3'), 'patterns: 2 absences and 2 tardies are not');
+  eq(A.patterns(s, '2026-12-15', { days: 10, absences: 2, tardies: 9 }).some(x => x.id === 's3'), true, 'patterns: the thresholds are options');
+  eq(A.patterns(s, '2026-12-15', { days: 3 }).length, 0, 'patterns: a 3-day window needs 3 absences in those 3 days');
+  /* a day with only lunch marks is not a day attendance was taken */
+  const L = sec(1); A.setMark(L, '2026-12-01', 's0', 'P'); A.setLunch(L, '2026-12-02', 's0', 'hot');
+  eq(A.patternWindow(L, '2026-12-05', 10), ['2026-12-01'], 'patternWindow: a lunch-only day is not a day attendance was taken');
+  eq(A.patterns(null, '2026-12-15'), [], 'patterns: no section gives []');
+  /* studentSummary */
+  const u = A.studentSummary(s, 's1', '2026-11-30', '2026-12-15');
+  eq(plain(u), { a: 1, e: 2, t: 1, p: 8, taken: 12, dates: { A: ['2026-12-08'], E: ['2026-12-09', '2026-12-10'], T: ['2026-12-11'] } }, 'studentSummary: counts and dated lists');
+  eq(A.studentSummary(s, 's1', '2026-12-09', '2026-12-09').e, 1, 'studentSummary: both ends are inclusive');
+  eq(A.studentSummary(s, 's1', '2026-12-09', '2026-12-09').taken, 1, 'studentSummary: taken counts the days in range');
+  eq(A.studentSummary(s, 'nobody', '2026-11-30', '2026-12-15').taken, 0, 'studentSummary: an unknown student gives zeros');
+  eq(A.studentSummary(s, 's1', 'junk', '2026-12-15').taken, 0, 'studentSummary: a bad date gives zeros');
+  eq(A.studentSummary(s, 's1', '2026-12-15', '2026-11-30').taken, 0, 'studentSummary: from after to gives zeros');
+  /* an unmarked student on a day others were marked is neither present nor absent */
+  const V = sec(2); A.setMark(V, '2026-12-01', 's0', 'P');
+  eq(plain(A.studentSummary(V, 's1', '2026-12-01', '2026-12-01')), { a: 0, e: 0, t: 0, p: 0, taken: 1, dates: { A: [], E: [], T: [] } }, 'studentSummary: unmarked on a taken day counts only as taken');
+  ok(!JSON.stringify(A.patterns(s, '2026-12-15')).match(/reason|note/i), 'patterns: no reason or note anywhere');
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

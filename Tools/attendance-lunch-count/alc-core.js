@@ -178,6 +178,61 @@
     return out;
   }
 
+  /* ---- WG05: patterns and one student's summary ------------------------ */
+  function markedDates(section) {
+    var out = [];
+    if (!section || !isObj(section.days)) return out;
+    Object.keys(section.days).forEach(function (iso) {
+      var d = section.days[iso];
+      if (validIso(iso) && isObj(d) && isObj(d.a) && Object.keys(d.a).length) out.push(iso);
+    });
+    return out.sort();
+  }
+  /* The last `days` dates on or before `todayIso` that have any attendance mark in the section, oldest first.
+     Those are the days attendance was taken, so no calendar of school days is needed. */
+  function patternWindow(section, todayIso, days) {
+    var n = days === undefined ? 10 : days;
+    if (!validIso(todayIso) || !(n > 0)) return [];
+    var all = markedDates(section).filter(function (d) { return d <= todayIso; });
+    return all.slice(Math.max(0, all.length - n));
+  }
+  /* Students with `absences` or more absences (A and E together) or `tardies` or more tardies in that window:
+     [{ id, name, a, e, t, dates: [iso] }], a = Absent, e = Excused, t = Tardy, dates = every absent, excused or
+     tardy date in the window, oldest first. Busiest first (a + e + t), then by name. No reason is ever kept. */
+  function patterns(section, todayIso, opts) {
+    var o = opts || {};
+    var minA = o.absences === undefined ? 3 : o.absences, minT = o.tardies === undefined ? 3 : o.tardies;
+    var win = patternWindow(section, todayIso, o.days);
+    var out = [];
+    (section && Array.isArray(section.students) ? section.students : []).forEach(function (s) {
+      var a = 0, e = 0, t = 0, dates = [];
+      win.forEach(function (d) {
+        var m = markOf(section, d, s.id);
+        if (m === 'A') a++; else if (m === 'E') e++; else if (m === 'T') t++;
+        if (m === 'A' || m === 'E' || m === 'T') dates.push(d);
+      });
+      if (a + e >= minA || t >= minT) out.push({ id: s.id, name: s.name, a: a, e: e, t: t, dates: dates });
+    });
+    out.sort(function (x, y) {
+      return (y.a + y.e + y.t) - (x.a + x.e + x.t) || x.name.localeCompare(y.name) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+    });
+    return out;
+  }
+  /* One student between two dates, inclusive: counts of Absent, Excused, Tardy and Present marks, the dated
+     lists of the first three, and `taken`, the days in the range with any mark in the section. */
+  function studentSummary(section, sid, from, to) {
+    var out = { a: 0, e: 0, t: 0, p: 0, taken: 0, dates: { A: [], E: [], T: [] } };
+    if (!validIso(from) || !validIso(to) || !hasStudent(section, sid)) return out;
+    markedDates(section).forEach(function (d) {
+      if (d < from || d > to) return;
+      out.taken++;
+      var m = markOf(section, d, sid);
+      if (m === 'P') out.p++;
+      else if (m === 'A' || m === 'E' || m === 'T') { out[m.toLowerCase()]++; out.dates[m].push(d); }
+    });
+    return out;
+  }
+
   function week(section, mondayIso) {
     var days = weekDays(mondayIso);
     var rows = (section && section.students || []).map(function (s) {
@@ -283,7 +338,7 @@
     validIso: validIso, addDays: addDays, weekday: weekday, isWeekday: isWeekday, mondayOf: mondayOf, nextWeekday: nextWeekday, weekDays: weekDays,
     blank: blank, blankSection: blankSection, clean: clean, cleanName: cleanName,
     nextMark: nextMark, markOf: markOf, lunchOf: lunchOf, setMark: setMark, setLunch: setLunch, markAllPresent: markAllPresent,
-    totals: totals, summaryLine: summaryLine, makeupList: makeupList, week: week, weekCsvRows: weekCsvRows,
+    totals: totals, summaryLine: summaryLine, makeupList: makeupList, patternWindow: patternWindow, patterns: patterns, studentSummary: studentSummary, week: week, weekCsvRows: weekCsvRows,
     syncStudents: syncStudents, prune: prune
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

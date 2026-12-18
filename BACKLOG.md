@@ -15175,7 +15175,6 @@ v722): see HISTORY.*
 
 *`Tools/123-attendance-lunch-count.html`, support in `Tools/attendance-lunch-count/`.*
 
-- Wishlist WG05 (not built): attendance patterns (3+ absences in 10 school days, repeated tardies), a "Log a contact" button writing a 068 entry, a per-student summary print.
 - Wishlist WG02 (not built, lives in 107 and 123): "While you were out" make-up slips for each student marked absent.
 
 
