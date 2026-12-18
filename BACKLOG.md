@@ -15332,9 +15332,15 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 y = b, translation, the rule, area and perimeter), the SVG plane (−10 to 10, 28 px a unit at 1280x720), drawing by click,
 drag, keys and the Add point form, the image with primed labels, the vertex table and the readout. Part 2 shipped 2026-12-09
 (AI-260, v803): rotation and dilation about the origin or a picked center, chains of up to six steps with one rule, Print
-board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print student sheet" was not built.*
+board and Snapshot: see HISTORY. M19 is complete. The optional "Print student sheet" and the "Map A onto B" challenge
+shipped with wishlist WM14 (AI-419): see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — the "Map A onto B" challenge and the student sheet** (wishlist WM14, AI-419, v959): seeded challenges from ten
+  figures with one to three hidden moves (a dilation with "Similar challenges"), a dashed teal target, a vertex-by-vertex
+  banner, Reveal, and Print student sheet with an answer key. See HISTORY.
+- **Not verified — the student sheet on paper** (preview, Chromium's PDF and print-media layout only; nothing printed), and no
+  maths teacher has read the banner and sheet wording. Dilation factors in a challenge are 2, 3 and 1/2 only, by design.
 
 
 ### 137 — Equation Balance

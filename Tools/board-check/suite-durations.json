@@ -784,6 +784,8 @@
     "Tools/protractor-angle-maker/test/smoke-protractor.mjs": 14,
     "Tools/transformations-board/test/tb-core.test.mjs": 8,
     "Tools/transformations-board/test/smoke-transformations-board.mjs": 56,
+    "Tools/transformations-board/test/tb-challenge.test.mjs": 3,
+    "Tools/transformations-board/test/smoke-transformations-board-challenge.mjs": 40,
     "Tools/climograph-pyramid-builder/test/cpb-charts.test.mjs": 1,
     "Tools/climograph-pyramid-builder/test/smoke-climograph.mjs": 19,
     "Tools/attendance-lunch-count/test/core.test.mjs": 1,

@@ -459,6 +459,8 @@
     "test:geoboard-volume": "node Tools/geoboard-lab/test/smoke-geoboard-volume.mjs",
     "test:transformations-board-core": "node Tools/transformations-board/test/tb-core.test.mjs",
     "test:transformations-board": "node Tools/transformations-board/test/smoke-transformations-board.mjs",
+    "test:transformations-board-challenge-core": "node Tools/transformations-board/test/tb-challenge.test.mjs",
+    "test:transformations-board-challenge": "node Tools/transformations-board/test/smoke-transformations-board-challenge.mjs",
     "test:climograph": "node Tools/climograph-pyramid-builder/test/cpb-charts.test.mjs",
     "test:climograph-smoke": "node Tools/climograph-pyramid-builder/test/smoke-climograph.mjs",
     "test:attendance-core": "node Tools/attendance-lunch-count/test/core.test.mjs",
