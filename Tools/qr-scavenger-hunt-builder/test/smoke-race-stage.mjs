@@ -12,7 +12,7 @@
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 import * as F from '../../stations/test/_fixtures.mjs';
 
-const PORT = 10360;
+const PORT = 10370;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/018-qr-scavenger-hunt-builder.html';
 const KEY = 'qr-scavenger-hunt-sets';

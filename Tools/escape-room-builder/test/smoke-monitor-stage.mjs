@@ -12,7 +12,7 @@
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 
-const PORT = 10361;
+const PORT = 10371;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/escape-room-builder/monitor.html';
 const KEY = 'escape-room-builder:monitor-record';
