@@ -126,6 +126,19 @@
   .ecm-muted { color: var(--muted); font-size: 0.88rem; }
   .ecm-check { display: flex; gap: 0.45rem; align-items: center; margin: 0.4rem 0; }
 
+  /* Paths to 270 (WH13, AI-425): the counts are the loud part, 1.6rem = 25.6px */
+  .ecm-paths h2 { margin-bottom: 0.2rem; }
+  .ecm-paths-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.7rem; padding: 0.3rem 0; border-top: 1px solid var(--line); }
+  .ecm-paths-row:first-of-type { border-top: 0; }
+  .ecm-paths-row .who { font-weight: 600; overflow-wrap: anywhere; min-width: 0; flex: 1 1 9rem; }
+  .ecm-paths-row .cnt { font-size: 1.6rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; flex: 0 1 auto; margin-left: auto; }
+  .ecm-paths-row .pct { flex: 1 0 100%; font-size: 0.9rem; color: var(--muted); }
+  .ecm-paths-list { margin: 0.5rem 0 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+  .ecm-paths-list b { display: block; }
+  .ecm-paths-list .units { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; margin-top: 0.2rem; }
+  .ecm-paths-list .u { border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.05rem 0.4rem; background: var(--card-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ecm-paths-list .u .v { font-weight: 400; }
+
   /* the mock election */
   .ecm-mock-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 0.6rem; }
   .ecm-mock-wrap { max-height: min(28rem, 42vh); overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -220,6 +233,17 @@
         <p class="ecm-note" id="yearNote" hidden></p>
       </aside>
 
+      <section class="ecm-panel ecm-paths" id="paths" aria-labelledby="pathsHead" hidden>
+        <h2 id="pathsHead">Paths to 270</h2>
+        <p class="ecm-muted" id="pathsHint" hidden>Lock some states first: give out at least 16 places (click the map), then this counts every way the rest could go.</p>
+        <div id="pathsBody">
+          <p class="ecm-muted" id="pathsIntro"></p>
+          <div id="pathsRows"></div>
+          <div id="pathsLists"></div>
+          <p class="ecm-muted">No polls or odds: every way the open places could go counts once. Each Maine and Nebraska district counts as its own place.</p>
+        </div>
+      </section>
+
       <div class="ecm-panel">
         <section class="ecm-strip" id="strip" aria-labelledby="stripHead">
           <h2 id="stripHead">Small and split: tap these instead of the map</h2>
@@ -257,7 +281,7 @@
 <script src="../_shared/store.js"></script>
 <script type="module">
 import { STATES, STRIP, TOTAL } from './electoral-college-map/ecm-data.js';
-import { units, nextOwner, tally, verdict, resultAssignment, findResult, mockAssignment, cleanState, cleanCount, idForName } from './electoral-college-map/ecm-logic.js';
+import { units, nextOwner, tally, pathsTo270, percentOf, PATHS_MAX_OPEN, verdict, resultAssignment, findResult, mockAssignment, cleanState, cleanCount, idForName } from './electoral-college-map/ecm-logic.js';
 import { loadBounds, loadStates, buildMap, stateAt, VIEW_W, VIEW_H } from './electoral-college-map/ecm-map.js';
 
 const KEY = 'ecm_state_v1';
@@ -441,6 +465,70 @@ function render() {
       '. The winner is shown as Candidate A every year.' + (r.note ? ' ' + r.note : '');
   }
   renderMockResults();
+  renderPaths();
+}
+
+/* ── Paths to 270 (WH13, AI-425) ───────────────────────────────────────── */
+function renderPaths() {
+  const panel = $('paths');
+  const p = pathsTo270(state.assign, state.apportionment);
+  const tooMany = p.open > PATHS_MAX_OPEN;
+  panel.hidden = p.open === 0;
+  $('pathsHint').hidden = !tooMany;
+  $('pathsBody').hidden = tooMany;
+  if (p.open === 0 || tooMany) return;
+  const byId = unitById();
+  const fmt = n => n.toLocaleString('en-US');
+  const rows = [];
+  const row = (who, n, withPct) => {
+    const r = document.createElement('div'); r.className = 'ecm-paths-row';
+    const w = document.createElement('span'); w.className = 'who'; w.textContent = who;
+    const c = document.createElement('span'); c.className = 'cnt'; c.textContent = fmt(n);
+    r.append(w, c);
+    if (withPct) { const pc = document.createElement('span'); pc.className = 'pct'; pc.textContent = percentOf(n, p.total) + '% of the ways'; r.appendChild(pc); }
+    rows.push(r);
+  };
+  row(nameOf('A') + ' wins', p.A.wins, true);
+  row(nameOf('B') + ' wins', p.B.wins, true);
+  if (p.tie > 0n) row('269 to 269 tie', p.tie, true);
+  if (p.neither > 0n) row(p.locked.C >= 270 ? nameOf('C') + ' already has 270 or more' : 'No one reaches 270', p.neither, true);
+  $('pathsRows').replaceChildren(...rows);
+  $('pathsIntro').textContent = p.open + (p.open === 1 ? ' place is' : ' places are') + ' open (' + p.openVotes + (p.openVotes === 1 ? ' vote' : ' votes') + '): ' +
+    fmt(p.total) + (p.total === 1n ? ' way' : ' ways') + ' it could go.';
+  const sideList = (side, head, ids, empty) => {
+    const d = document.createElement('p'); d.className = 'ecm-paths-list';
+    const b = document.createElement('b'); b.textContent = head;
+    d.appendChild(b);
+    if (!ids.length) { d.appendChild(document.createTextNode(empty)); return d; }
+    const wrap = document.createElement('span'); wrap.className = 'units';
+    for (const id of ids) {
+      const u = byId[id];
+      const t = document.createElement('span'); t.className = 'u';
+      t.title = u.label;
+      t.append(u.abbr + ' ');
+      const v = document.createElement('span'); v.className = 'v'; v.textContent = String(u.votes);
+      t.appendChild(v);
+      wrap.appendChild(t);
+    }
+    d.appendChild(wrap);
+    return d;
+  };
+  const lists = [];
+  for (const side of ['A', 'B']) {
+    const s = p[side];
+    const n = nameOf(side);
+    if (s.status === 'already') {
+      const d = document.createElement('p'); d.className = 'ecm-paths-list'; d.textContent = n + ' already has 270 or more.';
+      lists.push(d);
+    } else if (s.status === 'cannot') {
+      const d = document.createElement('p'); d.className = 'ecm-paths-list'; d.textContent = n + ' cannot reach 270 any more, even with every open place.';
+      lists.push(d);
+    } else {
+      lists.push(sideList(side, n + ' must win (in every winning path)', s.must, 'No single open place is a must-win.'));
+      lists.push(sideList(side, 'Fewest open places that give ' + n + ' 270 (' + s.fewest.length + ')', s.fewest, ''));
+    }
+  }
+  $('pathsLists').replaceChildren(...lists);
 }
 
 /* ── the toolbar ───────────────────────────────────────────────────────── */

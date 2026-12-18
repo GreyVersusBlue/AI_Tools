@@ -103,6 +103,14 @@ ok(/^Nothing to add up/.test(await readout()), 'pattern blocks and fraction tile
 await clear();
 eq(await readout(), 'Nothing on the board.', 'Clear board empties the readout');
 
+await add('alg-posxy', 2); await add('alg-negy2'); await add('alg-posy', 3); await add('alg-posx2'); await add('alg-neg1');
+eq(await readout(), `x² + 2xy ${M} y² + 3y ${M} 1`, 'WM10: y, y² and xy tiles read in the order x², xy, y², x, y, 1');
+await clear();
+await add('alg-negxy'); await add('alg-negy', 2); await add('alg-negx');
+eq(await readout(), `${M}xy ${M} x ${M} 2y`, 'WM10: negative xy and y tiles read with their signs');
+eq((await types()).length, 4, 'and nothing is cancelled');
+await clear();
+
 console.log('2. the discs');
 await add('ctr-pos'); await add('ctr-neg');
 const discs = await page.$$eval('#board .piece', ps => ps.map(p => ({ role: p.getAttribute('role'), name: p.getAttribute('aria-label'),

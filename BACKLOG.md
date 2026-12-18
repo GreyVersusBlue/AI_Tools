@@ -14750,6 +14750,11 @@ every year the same unit comes around.
   box draws a line and "=" down the middle and reads "left = right", with a teacher's Show solution ("x = 2") for
   a x + b = c. The mat is `mat: true` in a board only while on. Nothing cancels or pairs (151-1). The small Chance
   pane of M13 was left to M17 Probability Lab (the ranked list's default). `smoke-readout.mjs`.
+- **Done 2026-12-18 (AI-423, v964, wishlist WM10). Algebra-tile factor frame and y, y², xy tiles**: six new CSS
+  tiles (±y, ±y², ±xy; y is 70 px long where x is 100) and a six-term readout (x², xy, y², x, y, 1); the **Factor
+  frame** box draws a top and a left bar and the area inside: tiles on both bars and **Fill** lay the product
+  ("(x + 2)(x + 3) = x² + 5x + 6"), tiles built inside read back as factors or "not a rectangle yet". Positive tiles
+  only, nothing cancels (151-1). `frame: true` in a board only while on; `smoke-factor-frame.mjs`.
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each
@@ -15107,7 +15112,6 @@ list G28, v673): see HISTORY.*
 
 *`Tools/115-electoral-college-map.html`, support in `Tools/electoral-college-map/`.*
 
-- Wishlist WH13 (not built): "Paths to 270": lock decided states and count the combinations of the rest that reach 270.
 - Wishlist WH14 (not built): a House apportionment lab (Huntington-Hill, change the House size, compare 2010 with 2020).
 - Wishlist WH15 (not built): a tile-grid view, one equal square per state, so small Northeast states can be clicked on the projector.
 - Decided against (wishlist A15 default): electoral maps for 2000-2008, which would need 1990 and 2000 apportionments.
@@ -15161,7 +15165,7 @@ compare matrix, flow chart; their worked examples made to fit the projector, AI-
 v722): see HISTORY.*
 
 - **Built — wishlist WM06 (AI-420, v961): "Custom spinner" (2-8 sections, parts 1-12), "Bag of marbles" (2-6 colours, up to 100) and a "Put it back" switch on the bag and the card draw.**
-- **Built — wishlist WM08 (AI-424, v964): a "Sampling" tab: a hidden bag (100-10,000 marbles, percent red chosen or typed masked), samples of 5-100 without putting back, a dot plot of the sample percents, median and mean as the estimate, Reveal, a student recording sheet and a teacher copy.**
+- **Built — wishlist WM08 (AI-424, v966): a "Sampling" tab: a hidden bag (100-10,000 marbles, percent red chosen or typed masked), samples of 5-100 without putting back, a dot plot of the sample percents, median and mean as the estimate, Reveal, a student recording sheet and a teacher copy.**
 - **Built — wishlist WM07 (AI-422, v963): "Two stages (tree and grid)": coin, die, spinner, custom spinner or bag for each stage (two draws from one bag with or without putting back), the tree diagram (up to 24 leaves) and the sample-space grid, an event marked by clicking cells or leaves or picked from a ready-made list, and the event's observed % beside its exact fraction; print is the tree, grid and event, or a blank tree and grid. No three-stage experiments; the old Two dice device is unchanged.**
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 

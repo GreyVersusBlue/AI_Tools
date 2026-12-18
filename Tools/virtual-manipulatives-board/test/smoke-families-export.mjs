@@ -3,7 +3,8 @@
 //   node Tools/virtual-manipulatives-board/test/smoke-families-export.mjs   (or: npm run test:manipulatives-families; port 8662)
 //
 // What this pins:
-//   - the palette and every piece the page makes are byte for byte what the hand-written page made (less
+//   - the palette and every piece the page makes are byte for byte what the hand-written page made (plus WM10's six
+//     y, y² and xy tiles, appended to golden-pieces.json) (less
 //     M13's Integer Counters group, whose two buttons and discs are checked on their own)
 //     (test/golden-pieces.json, recorded from the page BEFORE the families became a table); a die is
 //     compared with its face made a placeholder, since it rolls
@@ -77,14 +78,14 @@ for (const t of types) {
   eq(norm(got.label), norm(GOLDEN.pieces[t].label), `${t}: and has the same name`);
   ok(t === 'die' ? /^die-[1-6]$/.test(got.type) : got.type === t, `${t}: and its own type`);
 }
-eq(types.length, 24, 'twenty-four buttons, as before');
+eq(types.length, 30, 'thirty buttons: the twenty-four there were, and WM10\'s y, y² and xy tiles (positive and negative) appended after them');
 for (const [t, sign, name] of [['ctr-pos', '+', 'Integer counter, positive one'], ['ctr-neg', '\u2212', 'Integer counter, negative one']]) {
   await page.click('#clearBoardBtn');
   await page.click(`[data-add="${t}"]`);
   const got = await page.$eval('#board .piece', e => ({ type: e.getAttribute('data-piece-type'), label: e.getAttribute('aria-label'), disc: e.querySelector('[data-disc]') && e.querySelector('[data-disc]').textContent }));
   eq([got.type, got.label, got.disc], [t, name, sign], `${t}: a disc of its own type, with its name and its sign`);
 }
-eq(await page.$$eval('#palette button', bs => bs.length), 26, 'twenty-six buttons with the two counters');
+eq(await page.$$eval('#palette button', bs => bs.length), 32, 'thirty-two buttons with the two counters');
 
 console.log('2. export');
 await page.click('#clearBoardBtn');

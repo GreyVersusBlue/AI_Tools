@@ -368,6 +368,7 @@
     "Tools/virtual-manipulatives-board/test/smoke-rendered-pieces.mjs": 9,
     "Tools/virtual-manipulatives-board/test/smoke-families-export.mjs": 10,
     "Tools/virtual-manipulatives-board/test/smoke-readout.mjs": 20,
+    "Tools/virtual-manipulatives-board/test/smoke-factor-frame.mjs": 60,
     "Tools/art-portfolio-label-maker/test/smoke-reference-sheet.mjs": 5,
     "Tools/art-portfolio-label-maker/test/smoke-bulk-photos.mjs": 6,
     "Tools/book-tasting-menu-generator/test/smoke-import.mjs": 3,
