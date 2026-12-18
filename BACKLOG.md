@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 149) | `a11y.css` 147 · `sw-register.js` 147 · `a11y.js` 146 · `ink-paper.css` 138 · `base.css` 132 · `print-area.css` 89 · `qr-draw.js` 85 · `print-kit.css` 83 · `print-kit.js` 83 · `state-link.js` 82 · `share.js` 81 · `stage.js` 80 · `store.js` 60 · `roster.js` 38 · `chart-svg.js` 32 · `export.js` 24 · `media-db.js` 20 · `sim-kit.css` 20 · `sim-kit.js` 20 · `tool-registry.js` 16 · `grouping.js` 14 · `school-day.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `handoffs.js` 11 · `qr-scan.js` 10 · `countdown.js` 8 · `paste-table.js` 8 (+2 via a module) · `student-flags.js` 8 · `webrtc-pair.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `levels.js` 5 · `rng.js` 5 · `theme.css` 5 · `seating-read.js` 4 · `book-titles.js` 3 · `remote-channel.js` 3 · `restore-kit.js` 3 · `rotation.js` 3 · `safety-symbols.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `remote.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-details.js` 1 (+1 via a module) · `geo-project.js` 0 (+5 via a module) |
+| Shared-file adoption (of 150) | `a11y.css` 148 · `sw-register.js` 148 · `a11y.js` 147 · `ink-paper.css` 139 · `base.css` 133 · `qr-draw.js` 93 · `print-area.css` 92 · `state-link.js` 89 · `share.js` 88 · `print-kit.css` 87 · `print-kit.js` 87 · `stage.js` 84 · `store.js` 65 · `roster.js` 38 · `chart-svg.js` 32 · `tool-registry.js` 30 · `handoffs.js` 25 · `export.js` 24 · `media-db.js` 20 · `sim-kit.css` 20 · `sim-kit.js` 20 · `school-day.js` 15 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `qr-scan.js` 10 · `remote-channel.js` 10 · `countdown.js` 9 · `sim-vocab.js` 9 · `book-titles.js` 8 · `paste-table.js` 8 (+2 via a module) · `student-flags.js` 8 · `projector-remote.js` 7 · `rng.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `grade-bands.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+5 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -10486,7 +10486,7 @@ reclassified here.
   team moving.
 - **Location hint per station** ("outside the library") printed on the answer
   key, so the teacher can find their own stations again. *(not verified: a per-station Note prints on the answer key; whether it serves as a location hint is unclear)*
-- **Timer visible on the projector** for the return-to-class moment.
+- ~~**Timer visible on the projector** for the return-to-class moment.~~ **Shipped** (v957: Live Run's "Project race" shows the race timer and the ranking full screen; WG13, see HISTORY.md)
 - ~~**Undo on "Clear all progress"** (P11) — it wipes a live run.~~ **Shipped** (an Undo clear button; version not located; see HISTORY.md)
 
 #### Major Features
@@ -10548,6 +10548,7 @@ printed debrief for every team at the end.
   a safe assumption.
 - ~~**Station numbering that survives reordering**, so a reprint doesn't
   invalidate the codes already taped to the wall.~~ **Shipped** (v378-v379, station ids on disk; see HISTORY.md)
+- **Shipped (v957, WG13) — Projector clock and a time limit** on the teacher monitor: a "Time limit (minutes)" box (45 by default, 1 to 180, kept in the monitor's record beside the clock start) and "Project escape clock", a big countdown with one progress bar a team. It shows "Time!" at zero and makes no sound; student devices (`lock.html`) are unchanged. See HISTORY.md.
 
 #### Major Features
 
