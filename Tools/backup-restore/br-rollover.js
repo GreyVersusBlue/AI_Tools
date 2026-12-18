@@ -1007,9 +1007,27 @@
       return keeps(r, 'jobs', jobs);
     } },
 
-    /* 060 Fitness Tracker: the events stay; the roster and results go.
-       roster must stay an array, or load() throws the whole save away. */
+    /* 060 Fitness Tracker: the events (and any bands on them) stay; the roster and
+       the results go. v2 (WG19) keeps one sheet per class under `classes`, each with a
+       roster, events, results (the pre-test) and post (the post-test); a v1 sheet is
+       { roster, events, results } and is reduced as it always was. A roster must stay
+       an array, or the page throws the whole save away. */
     { key: 'fsat_tracker_v1', tool: '060', kind: 'reduce', reduce: function (v) {
+      if (isObj(v) && isObj(v.classes)) {
+        var r2 = result(shallow(v)), n2 = 0, res2 = 0, ev2 = 0, sample2 = [];
+        r2.value.classes = {};
+        Object.keys(v.classes).forEach(function (k) {
+          var c = v.classes[k];
+          if (!isObj(c)) { r2.value.classes[k] = c; return; }
+          var q = shallow(c);
+          n2 += size(c.roster); sample2 = sample2.concat(arr(c.roster));
+          res2 += size(c.results) + size(c.post); ev2 += size(c.events);
+          q.roster = []; q.results = {}; q.post = {};
+          r2.value.classes[k] = q;
+        });
+        took(r2, 'names', n2, sample2); took(r2, 'results', res2);
+        return keeps(r2, 'events', ev2);
+      }
       if (!isObj(v) || !Array.isArray(v.roster)) return UNREADABLE;
       var r = result(shallow(v));
       took(r, 'names', v.roster.length, v.roster); took(r, 'results', size(v.results));

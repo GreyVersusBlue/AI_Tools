@@ -222,6 +222,8 @@
     "Tools/duty-roster-builder/test/smoke-rotation.mjs",
     "Tools/fitness-skill-assessment-tracker/test/smoke-sort.mjs",
     "Tools/fitness-skill-assessment-tracker/test/smoke-report-cards.mjs",
+    "Tools/fitness-skill-assessment-tracker/test/core.test.mjs",
+    "Tools/fitness-skill-assessment-tracker/test/smoke-classes-growth.mjs",
     "Tools/formula-sheet-builder/test/smoke-allowed.mjs",
     "Tools/formula-sheet-builder/test/smoke-diagrams.mjs",
     "Tools/formula-sheet-builder/test/smoke-math.mjs",

@@ -31,6 +31,8 @@
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/export.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="fitness-skill-assessment-tracker/fsat-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -90,6 +92,20 @@
   .card-pick { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: .5rem; }
   .card-pick select { flex: 1 1 14rem; max-width: 24rem; margin: 0; }
 
+  .event-block { margin-bottom: .45rem; }
+  .bands-box { margin: .25rem 0 .4rem .6rem; font-size: .84rem; }
+  .bands-box summary { cursor: pointer; font-weight: 600; font-size: .8rem; }
+  .bands-box .hint { margin: .3rem 0 .4rem; }
+  .band-row { display: grid; grid-template-columns: 1fr minmax(5rem, 9rem); gap: .5rem; margin-bottom: .3rem; max-width: 26rem; }
+  .band-row input { margin: 0; }
+  .band-tag { display: block; font-size: .72rem; font-weight: 700; color: var(--ink); min-height: 1em; }
+  .growth-cell { font-weight: 600; white-space: nowrap; }
+  .phase-set { border: 0; margin: 0 0 .5rem; padding: 0; display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: center; }
+  .phase-set legend { font-weight: 600; font-size: .82rem; padding: 0; margin-right: .6rem; float: left; }
+  .phase-set label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-size: .9rem; }
+  .phase-set input { margin: 0; width: auto; }
+  #chartWrap svg { width: 100%; height: auto; max-height: 420px; max-width: 640px; display: block; }
+  #classNote { margin: .3rem 0 0; min-height: 1.2em; }
   .print-title { font-size: 1.4rem; margin: 0 0 .1rem; }
   .print-sub { color: #555; font-size: .82rem; margin: 0 0 1rem; }
   table.print-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
@@ -123,6 +139,23 @@
     </div>
   </div>
 
+  <div class="card" id="classCard">
+    <h2>Class</h2>
+    <p class="hint">One sheet per class period: each class keeps its own students, test events and results. Nothing is shared between them, and nothing leaves this browser.</p>
+    <div class="card-pick">
+      <label for="classSelect" style="margin:0;">Class</label>
+      <select id="classSelect"></select>
+      <button type="button" class="danger small" id="deleteClassBtn">Delete this class</button>
+    </div>
+    <div class="card-pick">
+      <label for="className" style="margin:0;">Class name</label>
+      <input type="text" id="className" maxlength="60" placeholder="Period 3" style="flex:1 1 12rem;max-width:20rem;margin:0;">
+      <button type="button" class="secondary" id="addClassBtn">Add class</button>
+      <button type="button" class="secondary" id="renameClassBtn">Rename this class</button>
+    </div>
+    <p class="hint" id="classNote" role="status" aria-live="polite"></p>
+  </div>
+
   <div class="card">
     <h2>Students</h2>
     <label for="rosterHubSelect">Load from a saved roster</label>
@@ -138,18 +171,35 @@
 
   <div class="card">
     <h2>Test events</h2>
-    <p class="hint">Add one event per test date/attempt (e.g. "Mile Run &mdash; Fall", "Push-ups &mdash; Spring Retest").</p>
+    <p class="hint">Add one event per test (e.g. "Mile Run", "Push-ups"). Enter a pre-test and later a post-test for each event under Results, and open an event&rsquo;s Bands to name the levels you report (for example Developing, Meets, Exceeds).</p>
     <div id="eventsWrap"></div>
     <button class="secondary small" id="addEventBtn">+ Add test event</button>
   </div>
 
   <div class="card">
     <h2>Results</h2>
+    <fieldset class="phase-set"><legend>Test</legend>
+      <label for="phasePre"><input type="radio" name="phase" id="phasePre" checked> Pre-test</label>
+      <label for="phasePost"><input type="radio" name="phase" id="phasePost"> Post-test</label>
+    </fieldset>
+    <p class="hint" id="phaseNote" role="status" aria-live="polite">Entering and showing the pre-test.</p>
     <p class="hint">Click an event heading to rank the class by it &mdash; best first, then again to flip it. Whatever is on screen is what prints and exports.</p>
     <p class="sort-note" id="sortNote" aria-live="polite" style="display:none;"></p>
     <div style="overflow-x:auto;">
       <table class="grid-table" id="resultsTable"></table>
     </div>
+  </div>
+
+  <div class="card" id="chartCard">
+    <h2>Class chart</h2>
+    <p class="hint">How many students are in each band (or each fifth of the range, if the event has no bands). Pre-test and post-test side by side once there are post-test results. Counts only, no names.</p>
+    <div class="card-pick">
+      <label for="chartEvent" style="margin:0;">Event</label>
+      <select id="chartEvent"></select>
+      <button type="button" class="secondary" id="chartDownloadBtn">Download PNG</button>
+    </div>
+    <div id="chartWrap"></div>
+    <p class="hint" id="chartNote" role="status" aria-live="polite"></p>
   </div>
 
   <div class="card" id="reportCardsCard">
@@ -171,13 +221,20 @@
 (function () {
   'use strict';
   var STORE_KEY = 'fsat_tracker_v1';
+  var F = FsatCore;
 
   var els = {};
-  ['rosterHubSelect', 'rosterHubLoadBtn', 'rosterInput', 'saveRosterBtn', 'eventsWrap', 'addEventBtn', 'resultsTable', 'printBtn', 'exportCsvBtn', 'sortNote', 'cardStudent', 'printCardBtn', 'printAllCardsBtn', 'cardNote'].forEach(function (id) {
+  ['rosterHubSelect', 'rosterHubLoadBtn', 'rosterInput', 'saveRosterBtn', 'eventsWrap', 'addEventBtn', 'resultsTable', 'printBtn', 'exportCsvBtn', 'sortNote', 'cardStudent', 'printCardBtn', 'printAllCardsBtn', 'cardNote',
+    'classSelect', 'className', 'addClassBtn', 'renameClassBtn', 'deleteClassBtn', 'classNote', 'phasePre', 'phasePost', 'phaseNote',
+    'chartEvent', 'chartWrap', 'chartDownloadBtn', 'chartNote'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
-  var state = { roster: [], events: [], results: {} };
+  /* doc is the whole saved document (every class); state is the class on screen.
+     Every function below reads and writes state, so one class never sees another's data. */
+  var doc = null;
+  var state = null;
+  var phase = 'pre';   // which test the grid is entering and showing; a view, not saved
 
   function uid() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function escapeHtml(s) {
@@ -188,76 +245,209 @@
   function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
 
   function load() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      if (saved && Array.isArray(saved.roster)) state = saved;
-    } catch (e) { /* ignore */ }
-    if (!state.events || !state.events.length) {
-      state.events = [
-        { id: uid(), name: 'Mile Run', type: 'time' },
-        { id: uid(), name: 'Push-ups', type: 'count' },
-        { id: uid(), name: 'Sit-ups', type: 'count' }
-      ];
-    }
-    if (!state.results) state.results = {};
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { /* ignore */ }
+    doc = F.migrate(saved, uid);
+    state = doc.classes[doc.current];
   }
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(doc)); } catch (e) { /* storage full/blocked */ }
   }
 
-  function resultKey(name, eventId) { return name + '|' + eventId; }
+  function resultKey(name, eventId) { return F.resultKey(name, eventId); }
+  /** The map the grid is entering and showing: the pre-test results or the post-test. */
+  function bucket(which) { return (which || phase) === 'post' ? state.post : state.results; }
+  function rawOf(name, eventId, which) { return bucket(which)[resultKey(name, eventId)]; }
+  function phaseName(which) { return (which || phase) === 'post' ? 'Post-test' : 'Pre-test'; }
 
-  function parseTimeToSeconds(str) {
-    if (str == null) return null;
-    str = String(str).trim();
-    if (!str) return null;
-    var mmss = str.match(/^(\d+):([0-5]?\d(?:\.\d+)?)$/);
-    if (mmss) return parseInt(mmss[1], 10) * 60 + parseFloat(mmss[2]);
-    var n = parseFloat(str);
-    return isNaN(n) ? null : n;
-  }
-  function formatSecondsAsTime(totalSeconds) {
-    var rounded = Math.round(totalSeconds * 10) / 10;
-    var m = Math.floor(rounded / 60);
-    var s = Math.round((rounded - m * 60) * 10) / 10;
-    if (s >= 60) { m += 1; s = Math.round((s - 60) * 10) / 10; }
-    return m + ':' + (s < 10 ? '0' : '') + s;
-  }
+  var parseTimeToSeconds = F.parseTime;
+  var formatSecondsAsTime = F.formatTime;
 
+  /** An event has a post-test column's worth of data once any rostered student has a post result. */
+  function hasPost(ev) {
+    return state.roster.some(function (n) { var v = state.post[resultKey(n, ev.id)]; return v != null && String(v).trim() !== ''; });
+  }
+  function hasGrowth(ev) { return F.growthRows(state, ev.id).length > 0; }
+  function bandText(ev, raw) {
+    var b = F.bandOf(ev, raw);
+    return b === null ? '' : (b || 'Below ' + ev.bands[0].label);
+  }
+  function cutoffText(ev, band) { return ev.type === 'time' ? F.formatTime(band.min) : String(band.min); }
+
+  /* ---------- classes ---------- */
+  function setClassNote(text, isErr) {
+    els.classNote.textContent = text || '';
+    els.classNote.style.color = isErr ? 'var(--err)' : '';
+  }
+  function renderClassBar() {
+    var names = Object.keys(doc.classes);
+    els.classSelect.textContent = '';
+    names.forEach(function (n) {
+      var o = document.createElement('option'); o.value = n; o.textContent = n; els.classSelect.appendChild(o);
+    });
+    els.classSelect.value = doc.current;
+    els.deleteClassBtn.disabled = names.length < 2;
+    els.addClassBtn.disabled = names.length >= F.MAX_CLASSES;
+  }
+  function switchClass(name) {
+    if (!doc.classes[name]) return;
+    doc.current = name; state = doc.classes[name];
+    save();
+    sortBy = null; sortDir = 1;
+    els.rosterInput.value = state.roster.join('\n');
+    refreshAll();
+  }
+  function typedClassName() { return els.className.value.replace(/\s+/g, ' ').trim().slice(0, F.MAX_NAME); }
+  els.classSelect.addEventListener('change', function () { setClassNote(''); switchClass(els.classSelect.value); });
+  els.addClassBtn.addEventListener('click', function () {
+    var name = typedClassName();
+    if (!name) { setClassNote('Type a name for the new class first (for example, Period 3).', true); els.className.focus(); return; }
+    if (doc.classes[name]) { setClassNote('There is already a class called ' + name + '.', true); return; }
+    doc.classes[name] = F.newClass(uid);
+    els.className.value = '';
+    setClassNote('Added ' + name + '. It starts with no students and the three built-in events.');
+    switchClass(name);
+  });
+  els.renameClassBtn.addEventListener('click', function () {
+    var name = typedClassName();
+    if (!name) { setClassNote('Type the new name first.', true); els.className.focus(); return; }
+    if (name === doc.current) { setClassNote('That is already its name.', true); return; }
+    if (doc.classes[name]) { setClassNote('There is already a class called ' + name + '.', true); return; }
+    var next = {};
+    Object.keys(doc.classes).forEach(function (k) { next[k === doc.current ? name : k] = doc.classes[k]; });
+    doc.classes = next; doc.current = name; state = doc.classes[name];
+    els.className.value = '';
+    save(); renderClassBar(); renderResultsTable();
+    setClassNote('Renamed to ' + name + '.');
+  });
+  els.deleteClassBtn.addEventListener('click', function () {
+    var names = Object.keys(doc.classes);
+    if (names.length < 2) return;
+    if (!window.confirm('Delete the class "' + doc.current + '" with its roster, its events and every result? This cannot be undone.')) return;
+    var gone = doc.current;
+    delete doc.classes[gone];
+    setClassNote('Deleted ' + gone + '.');
+    switchClass(Object.keys(doc.classes)[0]);
+  });
+
+  /* ---------- the pre / post toggle ---------- */
+  function setPhase(p) {
+    phase = p;
+    els.phasePre.checked = p === 'pre'; els.phasePost.checked = p === 'post';
+    els.phaseNote.textContent = p === 'post'
+      ? 'Entering and showing the post-test. A Growth column appears for an event once a student has both.'
+      : 'Entering and showing the pre-test.';
+    renderResultsTable();
+  }
+  els.phasePre.addEventListener('change', function () { if (els.phasePre.checked) setPhase('pre'); });
+  els.phasePost.addEventListener('change', function () { if (els.phasePost.checked) setPhase('post'); });
+
+  /* ---------- events and their bands ---------- */
+  var openBands = {};   // event id -> the Bands box is open (a view, not saved)
+
+  function bandRowsHtml(ev) {
+    var rows = '';
+    for (var i = 0; i < F.MAX_BANDS; i++) {
+      var b = (ev.bands || [])[i];
+      rows += '<div class="band-row"><input type="text" maxlength="' + F.MAX_LABEL + '" data-band-label="' + ev.id + '" placeholder="Label ' + (i + 1) + '" aria-label="Band ' + (i + 1) + ' label for ' + escapeAttr(ev.name) + '" value="' + escapeAttr(b ? b.label : '') + '">' +
+        '<input type="text" inputmode="' + (ev.type === 'time' ? 'text' : 'decimal') + '" data-band-cut="' + ev.id + '" placeholder="' + (ev.type === 'time' ? 'mm:ss' : 'score') + '" aria-label="Band ' + (i + 1) + ' cut-off for ' + escapeAttr(ev.name) + '" value="' + escapeAttr(b ? cutoffText(ev, b) : '') + '"></div>';
+    }
+    return rows;
+  }
   function renderEvents() {
     els.eventsWrap.innerHTML = state.events.map(function (ev) {
-      return '<div class="event-row" data-id="' + ev.id + '">' +
-        '<input type="text" data-ename="' + ev.id + '" value="' + escapeAttr(ev.name) + '" placeholder="Event name">' +
+      var cutHint = ev.type === 'time'
+        ? 'Cut-off = the slowest time that still earns the band (mm:ss). List the lowest band first.'
+        : 'Cut-off = the lowest score that earns the band. List the lowest band first.';
+      return '<div class="event-block" data-id="' + ev.id + '"><div class="event-row" data-id="' + ev.id + '">' +
+        '<input type="text" data-ename="' + ev.id + '" value="' + escapeAttr(ev.name) + '" placeholder="Event name" aria-label="Event name">' +
         '<select data-etype="' + ev.id + '" aria-label="Scoring type for ' + escapeAttr(ev.name) + '"><option value="count"' + (ev.type === 'count' ? ' selected' : '') + '>Count (higher = better)</option>' +
         '<option value="time"' + (ev.type === 'time' ? ' selected' : '') + '>Time (e.g. mm:ss)</option></select>' +
-        '<button type="button" class="danger small" data-del-event="' + ev.id + '">&times;</button></div>';
+        '<button type="button" class="danger small" data-del-event="' + ev.id + '" aria-label="Delete event ' + escapeAttr(ev.name) + '">&times;</button></div>' +
+        '<details class="bands-box" data-bands-box="' + ev.id + '"' + (openBands[ev.id] ? ' open' : '') + '>' +
+        '<summary>Bands' + (ev.bands && ev.bands.length ? ' (' + ev.bands.length + ')' : '') + '</summary>' +
+        '<p class="hint">' + cutHint + ' Up to ' + F.MAX_BANDS + ' bands. Bands are a classroom guide you set, not a medical or district standard.</p>' +
+        bandRowsHtml(ev) +
+        '<div class="btnrow"><button type="button" class="secondary small" data-band-example="' + ev.id + '">Load example bands</button>' +
+        '<button type="button" class="secondary small" data-band-clear="' + ev.id + '">Clear bands</button></div>' +
+        '<p class="hint" role="status" data-band-note="' + ev.id + '"></p></details></div>';
     }).join('');
   }
+  function eventNameCharts() { renderChartPicker(); renderChart(); }
   els.eventsWrap.addEventListener('input', function (ev) {
     var nameId = ev.target.getAttribute('data-ename');
     if (nameId) {
-      var e = state.events.find(function (x) { return x.id === nameId; });
+      var e = F.eventOf(state, nameId);
       if (e) e.name = ev.target.value;
-      save(); renderResultsTable();
+      save(); renderResultsTable(); eventNameCharts();
+      return;
+    }
+    var bandId = ev.target.getAttribute('data-band-label') || ev.target.getAttribute('data-band-cut');
+    if (bandId) {
+      var be = F.eventOf(state, bandId);
+      if (!be) return;
+      var box = ev.target.closest('.bands-box');
+      var labels = box.querySelectorAll('[data-band-label]'), cuts = box.querySelectorAll('[data-band-cut]');
+      var rows = [];
+      for (var i = 0; i < labels.length; i++) rows.push({ label: labels[i].value, min: cuts[i].value });
+      var cleaned = F.cleanBands(be.type, rows);
+      if (cleaned.length) be.bands = cleaned; else delete be.bands;
+      box.querySelector('summary').textContent = 'Bands' + (cleaned.length ? ' (' + cleaned.length + ')' : '');
+      save(); renderResultsTable(); eventNameCharts();
     }
   });
+  els.eventsWrap.addEventListener('toggle', function (ev) {
+    var id = ev.target.getAttribute && ev.target.getAttribute('data-bands-box');
+    if (id) openBands[id] = ev.target.open;
+  }, true);
   els.eventsWrap.addEventListener('change', function (ev) {
     var typeId = ev.target.getAttribute('data-etype');
     if (typeId) {
-      var e = state.events.find(function (x) { return x.id === typeId; });
-      if (e) e.type = ev.target.value;
-      save(); renderResultsTable();
+      var e = F.eventOf(state, typeId);
+      if (e) {
+        var had = e.bands && e.bands.length;
+        e.type = ev.target.value;
+        delete e.bands;   /* a cut-off means something else for the other kind: start the bands again */
+        save(); renderEvents(); renderResultsTable(); eventNameCharts();
+        if (had) {
+          var note = els.eventsWrap.querySelector('[data-band-note="' + typeId + '"]');
+          if (note) note.textContent = 'The scoring type changed, so this event’s bands were cleared.';
+        }
+      }
     }
   });
   els.eventsWrap.addEventListener('click', function (ev) {
-    var id = ev.target.getAttribute('data-del-event');
-    if (!id) return;
-    state.events = state.events.filter(function (e) { return e.id !== id; });
-    save(); renderEvents(); renderResultsTable();
+    var t = ev.target;
+    var id = t.getAttribute('data-del-event');
+    if (id) {
+      state.events = state.events.filter(function (e) { return e.id !== id; });
+      save(); renderEvents(); renderResultsTable(); eventNameCharts();
+      return;
+    }
+    var exId = t.getAttribute('data-band-example'), clId = t.getAttribute('data-band-clear');
+    if (exId || clId) {
+      var e = F.eventOf(state, exId || clId);
+      if (!e) return;
+      openBands[e.id] = true;
+      var msg;
+      if (clId) { delete e.bands; msg = 'Bands cleared.'; }
+      else {
+        var ex = F.exampleFor(e.name);
+        if (!ex) msg = 'No example for “' + e.name + '”. Examples exist for Mile run, PACER, Push-ups, Curl-ups and Sit-and-reach.';
+        else if (ex.type !== e.type) msg = 'The ' + ex.key + ' example is a ' + (ex.type === 'time' ? 'Time' : 'Count') + ' event: change the scoring type first.';
+        else {
+          e.bands = F.cleanBands(e.type, ex.bands);
+          msg = 'Example bands loaded (' + ex.unit + '). Example only: set your district’s own cut-offs.';
+        }
+      }
+      save(); renderEvents(); renderResultsTable(); eventNameCharts();
+      var n = els.eventsWrap.querySelector('[data-band-note="' + e.id + '"]');
+      if (n) n.textContent = msg;
+    }
   });
   els.addEventBtn.addEventListener('click', function () {
     state.events.push({ id: uid(), name: 'New event', type: 'count' });
-    save(); renderEvents(); renderResultsTable();
+    save(); renderEvents(); renderResultsTable(); eventNameCharts();
   });
 
   /* "Load from a saved roster" — _shared/roster.js's picker, the site's one
@@ -279,11 +469,13 @@
     var seen = {}; var unique = [];
     names.forEach(function (n) { if (!seen[n]) { seen[n] = true; unique.push(n); } });
     state.roster = unique;
-    save(); renderResultsTable();
+    save(); renderResultsTable(); renderChart();
   });
 
-  function computeStats(eventId, type) {
-    var raw = state.roster.map(function (name) { return state.results[resultKey(name, eventId)]; });
+  /** Class average and range of one event in one test (the grid's phase unless told). */
+  function computeStats(eventId, type, which) {
+    var map = bucket(which);
+    var raw = state.roster.map(function (name) { return map[resultKey(name, eventId)]; });
     if (type === 'count') {
       var values = raw.map(function (v) { return v && !isNaN(parseFloat(v)) ? parseFloat(v) : null; }).filter(function (v) { return v !== null; });
       if (!values.length) return { avg: '—', min: '—', max: '—', n: 0 };
@@ -308,6 +500,12 @@
     }
     return null;
   }
+  function growthAverageText(ev) {
+    var rows = F.growthRows(state, ev.id);
+    if (!rows.length) return '—';
+    var avg = rows.reduce(function (a, r) { return a + r.total; }, 0) / rows.length;
+    return 'avg ' + F.formatGrowth(ev.type, Math.round(avg * 10) / 10);
+  }
 
   /* ── Ranking the class by one event ─────────────────────────────────────
      "Who are the outliers" is the question a PE teacher asks of this grid,
@@ -328,21 +526,17 @@
      Sorting is a view. It is deliberately not persisted — a teacher who
      reopens this tool wants their roster, not whatever they were ranking by
      last Thursday — but the print and the CSV do follow it, because "print
-     the mile-run ranking" is the reason to sort in the first place. */
+     the mile-run ranking" is the reason to sort in the first place. It ranks
+     the test the grid is showing (pre or post). */
   var NAME_SORT = '__name';
   var sortBy = null;      // null = the order the roster was typed in
   var sortDir = 1;        // 1 = best first / A-Z, -1 = flipped
 
-  function eventById(id) {
-    return state.events.filter(function (e) { return e.id === id; })[0] || null;
-  }
+  function eventById(id) { return F.eventOf(state, id); }
 
   /** A comparable number for one student's result, or null if there isn't one. */
   function sortValue(name, ev) {
-    var raw = state.results[resultKey(name, ev.id)];
-    if (ev.type === 'time') return parseTimeToSeconds(raw);
-    var n = (raw === undefined || raw === null || String(raw).trim() === '') ? NaN : parseFloat(raw);
-    return isNaN(n) ? null : n;
+    return F.numberOf(ev.type, rawOf(name, ev.id));
   }
 
   function orderedRoster() {
@@ -398,9 +592,30 @@
     renderResultsTable();
   });
 
-  function buildStatsRowHtml() {
-    return '<tr><td>Class average / range</td>' + state.events.map(function (ev) {
-      var stats = computeStats(ev.id, ev.type);
+  /* What the grid and the print show for one event: the value column for the test on screen, and a
+     Growth column once any student has both tests. */
+  function shownColumns() {
+    var cols = [];
+    state.events.forEach(function (ev) {
+      cols.push({ kind: 'value', ev: ev });
+      if (hasGrowth(ev)) cols.push({ kind: 'growth', ev: ev });
+    });
+    return cols;
+  }
+  function growthTextFor(name, ev) {
+    var k = resultKey(name, ev.id);
+    return F.formatGrowth(ev.type, F.growth(ev.type, state.results[k], state.post[k]));
+  }
+  function valueWithBand(ev, raw) {
+    var v = String(raw == null ? '' : raw);
+    var b = v ? bandText(ev, v) : '';
+    return b ? v + ' (' + b + ')' : v;
+  }
+
+  function buildStatsRowHtml(cols) {
+    return '<tr><td>Class average / range</td>' + (cols || shownColumns()).map(function (c) {
+      if (c.kind === 'growth') return '<td>' + escapeHtml(growthAverageText(c.ev)) + '</td>';
+      var stats = computeStats(c.ev.id, c.ev.type);
       if (!stats) return '<td>&mdash;</td>';
       return '<td>avg ' + stats.avg + '<br>(' + stats.min + '&ndash;' + stats.max + ')</td>';
     }).join('') + '</tr>';
@@ -416,19 +631,25 @@
       var on = sortBy === key;
       return '<th data-sort-by="' + escapeAttr(key) + '"' + (on ? ' class="sorted-on"' : '') +
         ' title="Click to rank the class by this" role="button" tabindex="0">' + escapeHtml(label) +
-        '<span class="arrow">' + (on ? (sortDir === 1 ? '\u2193' : '\u2191') : '') + '</span></th>';
+        '<span class="arrow">' + (on ? (sortDir === 1 ? '↓' : '↑') : '') + '</span></th>';
     }
-    var head = '<tr>' + th(NAME_SORT, 'Student') +
-      state.events.map(function (ev) { return th(ev.id, ev.name); }).join('') + '</tr>';
+    var cols = shownColumns();
+    gridSignature = columnSignature();
+    var head = '<tr>' + th(NAME_SORT, 'Student') + cols.map(function (c) {
+      return c.kind === 'growth' ? '<th>' + escapeHtml(c.ev.name) + ' growth</th>' : th(c.ev.id, c.ev.name);
+    }).join('') + '</tr>';
     var rows = orderedRoster().map(function (name) {
-      var cells = state.events.map(function (ev) {
-        var key = resultKey(name, ev.id);
-        var val = state.results[key] || '';
-        return '<td><input type="text" data-student="' + escapeAttr(name) + '" data-event="' + ev.id + '" value="' + escapeAttr(val) + '" placeholder="' + (ev.type === 'time' ? 'mm:ss' : '#') + '"></td>';
+      var cells = cols.map(function (c) {
+        var ev = c.ev;
+        if (c.kind === 'growth') return '<td class="growth-cell">' + escapeHtml(growthTextFor(name, ev)) + '</td>';
+        var val = rawOf(name, ev.id) || '';
+        var band = val ? bandText(ev, val) : '';
+        return '<td><input type="text" data-student="' + escapeAttr(name) + '" data-event="' + ev.id + '" value="' + escapeAttr(val) + '" placeholder="' + (ev.type === 'time' ? 'mm:ss' : '#') + '" aria-label="' + escapeAttr(ev.name + ', ' + name + ', ' + phaseName().toLowerCase()) + '">' +
+          '<span class="band-tag" data-band-tag="' + escapeAttr(name) + '|' + ev.id + '">' + escapeHtml(band) + '</span></td>';
       }).join('');
       return '<tr data-student-row="' + escapeAttr(name) + '"><td>' + escapeHtml(name) + '</td>' + cells + '</tr>';
     }).join('');
-    els.resultsTable.innerHTML = '<thead>' + head + '</thead><tbody>' + rows + '</tbody><tfoot>' + buildStatsRowHtml() + '</tfoot>';
+    els.resultsTable.innerHTML = '<thead>' + head + '</thead><tbody>' + rows + '</tbody><tfoot>' + buildStatsRowHtml(cols) + '</tfoot>';
     renderSortNote();
     renderCardPicker();
   }
@@ -450,10 +671,45 @@
     var student = ev.target.getAttribute('data-student');
     var eventId = ev.target.getAttribute('data-event');
     if (!student || !eventId) return;
-    state.results[resultKey(student, eventId)] = ev.target.value;
+    bucket()[resultKey(student, eventId)] = ev.target.value;
     save();
+    /* Typing must not rebuild the table (it would drop focus), so the band beside the box is
+       refreshed in place; a Growth column that appears or disappears is drawn when the box is left. */
+    var e = eventById(eventId);
+    var tag = ev.target.parentNode.querySelector('.band-tag');
+    if (tag && e) tag.textContent = ev.target.value ? bandText(e, ev.target.value) : '';
     refreshStatsRow();
+    renderChart();
   });
+  els.resultsTable.addEventListener('change', function (ev) {
+    var student = ev.target.getAttribute && ev.target.getAttribute('data-student');
+    if (!student) return;
+    if (columnSignature() !== gridSignature) {
+      /* a Growth column appeared or went: draw the grid again and put the cursor back */
+      var eventId = ev.target.getAttribute('data-event');
+      renderResultsTable();
+      var inputs = els.resultsTable.querySelectorAll('input[data-event="' + eventId + '"]');
+      for (var i = 0; i < inputs.length; i++) {
+        if (inputs[i].getAttribute('data-student') === student) { inputs[i].focus(); break; }
+      }
+    } else {
+      refreshGrowthCells();   /* the Growth cells of this row follow what was typed */
+    }
+  });
+  var gridSignature = '';
+  function columnSignature() {
+    return shownColumns().map(function (c) { return c.kind + ':' + c.ev.id; }).join(',');
+  }
+  function refreshGrowthCells() {
+    els.resultsTable.querySelectorAll('tbody tr').forEach(function (tr) {
+      var name = tr.getAttribute('data-student-row');
+      var tds = tr.children, cols = shownColumns();
+      for (var i = 0; i < cols.length; i++) {
+        if (cols[i].kind === 'growth' && tds[i + 1]) tds[i + 1].textContent = growthTextFor(name, cols[i].ev);
+      }
+    });
+    refreshStatsRow();
+  }
 
   /* A result typed as a plain number ("-3" on sit and reach) goes into the
      file as a number, so ExportKit's formula guard leaves its minus alone;
@@ -465,31 +721,60 @@
 
   els.exportCsvBtn.addEventListener('click', function () {
     if (!state.roster.length) { alert('Save a roster first.'); return; }
-    var header = ['Student'].concat(state.events.map(function (ev) { return ev.name; }));
-    var rows = [header];
+    /* The file carries both tests: an event with post-test results gets "(pre)", "(post)" and
+       "(growth)" columns, and an event with bands gets a "(band)" column for the newest result. A
+       sheet with neither is the same table it always was. */
+    var cols = [];
+    state.events.forEach(function (ev) {
+      var post = hasPost(ev);
+      cols.push({ h: post ? ev.name + ' (pre)' : ev.name, get: function (n) { return csvValue(state.results[resultKey(n, ev.id)]); } });
+      if (post) {
+        cols.push({ h: ev.name + ' (post)', get: function (n) { return csvValue(state.post[resultKey(n, ev.id)]); } });
+        cols.push({ h: ev.name + ' (growth)', get: function (n) {
+          var g = F.growth(ev.type, state.results[resultKey(n, ev.id)], state.post[resultKey(n, ev.id)]);
+          return g === null ? '' : ev.type === 'time' ? F.formatGrowth('time', g) : g;
+        } });
+      }
+      if (ev.bands && ev.bands.length) {
+        cols.push({ h: ev.name + ' (band)', get: function (n) { return bandText(ev, F.latestRaw(state, n, ev.id)); } });
+      }
+    });
+    var rows = [['Student'].concat(cols.map(function (c) { return c.h; }))];
     orderedRoster().forEach(function (name) {
-      rows.push([name].concat(state.events.map(function (ev) { return csvValue(state.results[resultKey(name, ev.id)]); })));
+      rows.push([name].concat(cols.map(function (c) { return c.get(name); })));
     });
     ExportKit.download(ExportKit.toCsv(rows), 'fitness-assessment-results.csv', 'text/csv;charset=utf-8');
   });
 
   els.printBtn.addEventListener('click', function () {
     if (!state.roster.length) { alert('Save a roster first.'); return; }
-    var head = '<tr><th>Student</th>' + state.events.map(function (ev) { return '<th>' + escapeHtml(ev.name) + '</th>'; }).join('') + '</tr>';
+    var cols = shownColumns();
+    var head = '<tr><th>Student</th>' + cols.map(function (c) {
+      return '<th>' + escapeHtml(c.ev.name) + (c.kind === 'growth' ? ' growth' : '') + '</th>';
+    }).join('') + '</tr>';
     var rows = orderedRoster().map(function (name) {
-      var cells = state.events.map(function (ev) {
-        return '<td>' + escapeHtml(state.results[resultKey(name, ev.id)] || '') + '</td>';
+      var cells = cols.map(function (c) {
+        if (c.kind === 'growth') return '<td>' + escapeHtml(growthTextFor(name, c.ev)) + '</td>';
+        return '<td>' + escapeHtml(valueWithBand(c.ev, rawOf(name, c.ev.id))) + '</td>';
       }).join('');
       return '<tr><td>' + escapeHtml(name) + '</td>' + cells + '</tr>';
     }).join('');
     var order = sortDescription();
+    var anyBands = state.events.some(function (e) { return e.bands && e.bands.length; });
+    var multi = Object.keys(doc.classes).length > 1;
+    var subParts = [];
+    if (multi) subParts.push(escapeHtml(doc.current));
+    if (hasAnyPost()) subParts.push(phaseName());
+    if (order) subParts.push(escapeHtml(order));
+    subParts.push('Printed ' + new Date().toLocaleDateString());
     var printArea = document.getElementById('printArea');
     printArea.innerHTML = '<h1 class="print-title">Fitness &amp; Skill Assessment Report</h1>' +
-      '<p class="print-sub">' + (order ? escapeHtml(order) + ' &middot; ' : '') +
-      'Printed ' + new Date().toLocaleDateString() + '</p>' +
-      '<table class="print-table"><thead>' + head + '</thead><tbody>' + rows + buildStatsRowHtml() + '</tbody></table>';
+      '<p class="print-sub">' + subParts.join(' &middot; ') + '</p>' +
+      '<table class="print-table"><thead>' + head + '</thead><tbody>' + rows + buildStatsRowHtml(cols) + '</tbody></table>' +
+      (anyBands ? '<p class="print-sub" style="margin-top:.6rem;">Bands are classroom guides set by the teacher, not medical or district standards.</p>' : '');
     window.print();
   });
+  function hasAnyPost() { return state.events.some(hasPost); }
 
   /* ── Report cards ───────────────────────────────────────────────────────
      One page per student for handing back or sending home, built from what the
@@ -508,7 +793,9 @@
 
      A "date" here is the event: this tool has no date field, a test is named
      for its attempt ("Mile Run — Fall"), and every event prints, in the order
-     the events are listed, whether the student has a result for it or not. */
+     the events are listed, whether the student has a result for it or not.
+     Once the class has post-test results the card also shows each student's
+     post-test and growth, and a band beside a result where the event has bands. */
   function renderCardPicker() {
     var keep = els.cardStudent.value;
     var names = orderedRoster();
@@ -526,20 +813,31 @@
   }
 
   function cardClassAverage(ev) {
-    var stats = computeStats(ev.id, ev.type);
+    var stats = computeStats(ev.id, ev.type, 'pre');
     if (!stats || !stats.n) return { text: 'No results yet', none: true };
     if (stats.n < 2) return { text: 'Not enough results to compare yet', none: true };
-    return { text: stats.avg + ' (' + stats.n + ' students)', none: false };
+    var text = stats.avg + ' (' + stats.n + ' students)';
+    var post = computeStats(ev.id, ev.type, 'post');
+    if (post && post.n >= 2) text += '; post-test ' + post.avg + ' (' + post.n + ' students)';
+    return { text: text, none: false };
   }
 
   function buildCardHtml(name) {
-    var scored = 0;
+    var scored = 0, withPost = hasAnyPost();
     var rows = state.events.map(function (ev) {
       var mine = String(state.results[resultKey(name, ev.id)] || '').trim();
+      var mineShown = mine ? valueWithBand(ev, mine) : '';
+      var postRaw = String(state.post[resultKey(name, ev.id)] || '').trim();
       if (mine) scored++;
       var avg = cardClassAverage(ev);
+      var extra = '';
+      if (withPost) {
+        var g = F.formatGrowth(ev.type, F.growth(ev.type, mine, postRaw));
+        extra = (postRaw ? '<td>' + escapeHtml(valueWithBand(ev, postRaw)) + '</td>' : '<td class="rc-none">No result</td>') +
+          (g ? '<td>' + escapeHtml(g) + '</td>' : '<td class="rc-none">&mdash;</td>');
+      }
       return '<tr><td>' + escapeHtml(ev.name || '(unnamed event)') + '</td>' +
-        (mine ? '<td>' + escapeHtml(mine) + '</td>' : '<td class="rc-none">No result</td>') +
+        (mine ? '<td>' + escapeHtml(mineShown) + '</td>' : '<td class="rc-none">No result</td>') + extra +
         '<td' + (avg.none ? ' class="rc-none"' : '') + '>' + escapeHtml(avg.text) + '</td></tr>';
     }).join('');
     var body;
@@ -547,8 +845,12 @@
       body = '<p class="rc-note">There are no test events yet.</p>';
     } else {
       body = '<table class="print-table rc-table"><thead><tr><th scope="col">Event</th>' +
-        '<th scope="col">Result</th><th scope="col">Class average</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-        (scored ? '' : '<p class="rc-note">No results have been recorded for this student yet.</p>');
+        '<th scope="col">' + (withPost ? 'Pre-test' : 'Result') + '</th>' +
+        (withPost ? '<th scope="col">Post-test</th><th scope="col">Growth</th>' : '') +
+        '<th scope="col">Class average</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        (scored ? '' : '<p class="rc-note">No results have been recorded for this student yet.</p>') +
+        (state.events.some(function (e) { return e.bands && e.bands.length; })
+          ? '<p class="rc-note">Bands are classroom guides set by the teacher, not medical or district standards.</p>' : '');
     }
     return '<section class="rc-page"><h1 class="print-title">Fitness &amp; Skill Assessment Report Card</h1>' +
       '<h2 class="rc-student">' + escapeHtml(name) + '</h2>' +
@@ -572,11 +874,57 @@
     printCards(orderedRoster());
   });
 
+  /* ── Class chart ────────────────────────────────────────────────────────
+     How many students sit in each band (or, with no bands, in each fifth of the range) for one
+     event, pre-test and post-test side by side. Counts only: the chart carries no names, so it can
+     go on the projector or into a slide. The numbers are printed above each bar and the two tests
+     are told apart by their legend and their position, never by colour alone. */
+  var lastChart = null;
+  function renderChartPicker() {
+    var keep = els.chartEvent.value;
+    els.chartEvent.textContent = '';
+    state.events.forEach(function (ev) {
+      var o = document.createElement('option'); o.value = ev.id; o.textContent = ev.name || '(unnamed event)'; els.chartEvent.appendChild(o);
+    });
+    if (state.events.some(function (e) { return e.id === keep; })) els.chartEvent.value = keep;
+    els.chartEvent.disabled = !state.events.length;
+  }
+  function renderChart() {
+    lastChart = null;
+    els.chartWrap.textContent = '';
+    els.chartDownloadBtn.disabled = true;
+    var ev = F.eventOf(state, els.chartEvent.value);
+    if (!ev) { els.chartNote.textContent = 'Add a test event to see its chart.'; return; }
+    var d = F.distribution(state, ev.id);
+    if (!d.categories.length) { els.chartNote.textContent = 'Enter some results for ' + (ev.name || 'this event') + ' to see the class chart.'; return; }
+    var series = [{ label: 'Pre-test (' + d.nPre + ' students)', color: '#4a6fa5', values: d.pre }];
+    if (d.nPost) series.push({ label: 'Post-test (' + d.nPost + ' students)', color: '#e08a1e', values: d.post });
+    var svg = ChartSvg.bar({ categories: d.categories, series: series },
+      { W: 640, H: 400, title: (ev.name || 'Event') + ': students per ' + (ev.bands && ev.bands.length ? 'band' : 'range'), yLabel: 'Students', showValues: true, idPrefix: 'fsat' });
+    lastChart = { svg: svg, name: ev.name || 'event' };
+    els.chartWrap.innerHTML = svg;
+    els.chartDownloadBtn.disabled = false;
+    els.chartNote.textContent = d.nPost ? 'Pre-test and post-test side by side. No names.' : 'Pre-test only so far. Switch to Post-test above to add the second set. No names.';
+  }
+  els.chartEvent.addEventListener('change', renderChart);
+  els.chartDownloadBtn.addEventListener('click', function () {
+    if (!lastChart) return;
+    var base = 'fitness-' + lastChart.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    ChartSvg.downloadPng(lastChart.svg, base.length > 8 ? base : 'fitness-chart', 640, 400);
+  });
+
+  function refreshAll() {
+    renderClassBar();
+    renderEvents();
+    renderResultsTable();
+    renderChartPicker();
+    renderChart();
+  }
+
   /* ---------- boot ---------- */
   load();
   els.rosterInput.value = state.roster.join('\n');
-  renderEvents();
-  renderResultsTable();
+  refreshAll();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

@@ -214,7 +214,12 @@ console.log('Fitness Tracker — report cards');
   eq(await page.evaluate(k => localStorage.getItem(k), STORE_KEY), before, 'after all that, the saved state is byte-for-byte what was loaded: no new field');
   await page.fill(`input[data-student="Ilse Marchetti"][data-event="${EV.push}"]`, '19');
   await settle(page, 200);
-  same(Object.keys(await page.evaluate(k => JSON.parse(localStorage.getItem(k)), STORE_KEY)), ['roster', 'events', 'results'], 'and editing a result afterwards saves the same three fields and no more');
+  /* WG19: the first edit writes the v2 shape (one class, "My class") with the old results as its pre-test. */
+  const after = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), STORE_KEY);
+  same(Object.keys(after), ['v', 'current', 'classes'], 'and editing a result afterwards saves the v2 document: version, current class, classes');
+  same(Object.keys(after.classes), ['My class'], 'the old sheet is one class, My class');
+  same(Object.keys(after.classes['My class']), ['roster', 'events', 'results', 'post'], 'with its roster, events, results (the pre-test) and an empty post-test');
+  eq(after.classes['My class'].results['Ilse Marchetti|' + EV.push], '19', 'the edit landed in the pre-test results');
   eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs.slice(0, 3)));
   eq(page.__blocked.length, 0, 'nothing tried to leave the site');
   await page.context().close();

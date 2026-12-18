@@ -172,6 +172,8 @@
     "test:duty-roster": "node Tools/duty-roster-builder/test/smoke-rotation.mjs",
     "test:fitness": "node Tools/fitness-skill-assessment-tracker/test/smoke-sort.mjs",
     "test:fitness-report-cards": "node Tools/fitness-skill-assessment-tracker/test/smoke-report-cards.mjs",
+    "test:fitness-core": "node Tools/fitness-skill-assessment-tracker/test/core.test.mjs",
+    "test:fitness-classes": "node Tools/fitness-skill-assessment-tracker/test/smoke-classes-growth.mjs",
     "test:formula-sheet": "node Tools/formula-sheet-builder/test/smoke-allowed.mjs",
     "test:formula-sheet-diagrams": "node Tools/formula-sheet-builder/test/smoke-diagrams.mjs",
     "test:formula-sheet-math": "node Tools/formula-sheet-builder/test/smoke-math.mjs",
