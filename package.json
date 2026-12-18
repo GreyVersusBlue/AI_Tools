@@ -442,6 +442,7 @@
     "test:economy-sim": "node Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "test:economy-sim-smoke": "node Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "test:context-clues-data": "node Tools/context-clues-practice/test/cc-data.test.mjs",
+    "test:context-clues-shades": "node Tools/context-clues-practice/test/cc-shades.test.mjs",
     "test:context-clues": "node Tools/context-clues-practice/test/smoke-clues.mjs",
     "test:clues-remote": "node Tools/context-clues-practice/test/smoke-remote.mjs",
     "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",

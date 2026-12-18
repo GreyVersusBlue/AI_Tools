@@ -10721,7 +10721,7 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
-- **Done (v973, AI-432, wishlist WG18) — four sport templates:** Basketball, Soccer, Badminton and Dance
+- **Done (v974, AI-432, wishlist WG18) — four sport templates:** Basketball, Soccer, Badminton and Dance
   skills circuits (grades 6-8; 6, 6, 5 and 5 stations, each with an activity and an equipment list, none scored).
   The five older templates are unchanged. 060's "Fill from PE Stations" reads a unit's scored stations (read only).
 - **Skipped — deferred, Round 4.** **One rotation engine for the whole site** (P7). Station rotation is also
@@ -13554,7 +13554,7 @@ scientific-method workflow.
   improved" stats work for time events too, not just counts — the single
   biggest functionality gap since two of the three default events (Mile
   Run) are time-based and get no stats today.~~ **Shipped** (`parseTimeToSeconds`, a "Time (e.g. mm:ss)" event type; shipped, version not located, see HISTORY.md).
-- **Done (v973, AI-432, wishlist WG18) — Fill from PE Stations:** a card that reads a 021 unit (read only) and, on a
+- **Done (v974, AI-432, wishlist WG18) — Fill from PE Stations:** a card that reads a 021 unit (read only) and, on a
   Write button after a preview, turns its scored stations into events (seconds or time: a time event; else a count; matched
   by name) and puts the scores into the class on screen, pre or post, for names already on the roster; asks before
   replacing a score; lists names not on the roster and values that are not numbers. `fsat-import.js`; suites
@@ -14079,7 +14079,7 @@ change?").
   remote control from a phone as 021 has.
 - ~~**Difficulty tiers per station** (e.g. beginner/standard/advanced rep
   counts for the same exercise) so one circuit card set serves a mixed-
-  ability class without printing three separate circuits.~~ **Done (v973, AI-432, wishlist WG18) —** an optional
+  ability class without printing three separate circuits.~~ **Done (v974, AI-432, wishlist WG18) —** an optional
   `tiers` (three strings of up to 30) on a station, three small boxes on each station row, a "B x / S y / A z" line on
   the preview and printed card, and it rides share links. With it an **Exercise library** (`pwc-library.js`, 55
   exercises for grades 6-8: warm-up 15, basketball 10, volleyball 10, soccer 10, cool-down 10) with tick boxes and
@@ -15327,6 +15327,10 @@ the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's
   (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own buttons on Which clue helped?,
   and the phone shows the sentence with its clue type, clue words and meaning; the board shows them only on Reveal. Refused on
   the other tabs. HISTORY has the detail.
+- **Built — Shades of meaning tab** (AI-431, v973; wishlist 2026-12-13 WE17, whole row): `cc-shades.js` (40 ladders, 66 connotation
+  rows, second-model checked, doubtful items dropped), ladders by drag or arrow keys, a connotation sort, and a worksheet kind with
+  key. Not built: the spec's 20 connotation rows per tone for grades 6-8 (17 shipped; the checker dropped the rest as arguable and
+  they were not replaced), and more band connotation rows than 3 and 2 per tone.
 
 ### 136 — Reading Sorts
 
