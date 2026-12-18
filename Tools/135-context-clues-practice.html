@@ -66,6 +66,7 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/grade-bands.js"></script>
 <script src="context-clues-practice/cc-data.js"></script>
+<script src="context-clues-practice/cc-shades.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -166,6 +167,48 @@
   .form-row label { display: block; margin-bottom: .15rem; }
   .err { color: var(--err); }
 
+  /* ---- shades of meaning (WE17): word ladders and the connotation sort ---- */
+  #stage.is-fullscreen #shadesView { flex: 1 1 100%; }
+  .sh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sh-end { font-size: max(24px, .72em); color: var(--muted); font-weight: 600; margin: .1em 0; }
+  .sh-rungs { list-style: none; margin: .1em 0; padding: 0; display: flex; flex-direction: column; gap: .18em; max-width: 22em; }
+  .sh-rung { display: flex; align-items: center; gap: .35em; border: 3px solid var(--line-strong); border-radius: 10px; background: var(--card-2); padding: .02em .35em; min-width: 0; }
+  .sh-rung.is-drag { box-shadow: 0 4px 14px rgba(0,0,0,.3); background: var(--info-bg); }
+  .sh-rung.is-ok { border-style: solid; border-color: var(--ink); }
+  .sh-rung.is-no { border-style: dashed; border-color: var(--ink); }
+  .sh-n { min-width: 1.1em; font-weight: 700; color: var(--muted); }
+  .sh-word, .sh-chip, .sh-colhead { font-family: inherit; font-size: 1em; font-weight: 700; background: transparent; color: var(--ink); border: 0; border-radius: 6px; padding: .05em .25em; line-height: 1.25; }
+  .sh-word { flex: 1 1 auto; text-align: left; cursor: grab; touch-action: none; min-width: 0; overflow-wrap: anywhere; }
+  .sh-word:hover, .sh-chip:hover { background: var(--info-bg); color: var(--ink); border-color: transparent; }
+  .sh-move { font-size: max(24px, .8em); padding: 0 .4em; line-height: 1.2; }
+  .sh-mark { font-weight: 800; white-space: nowrap; }
+  .sh-order { margin: 0; overflow-wrap: anywhere; }
+  .sh-pool { display: flex; flex-wrap: wrap; gap: .25em .4em; margin: .2em 0; min-height: 1.5em; padding: .15em; border: 3px dashed var(--line-strong); border-radius: 10px; }
+  .sh-pool.is-empty { border-style: solid; border-color: var(--line); }
+  .sh-chip { border: 3px solid var(--line-strong); background: var(--card-2); border-radius: 999px; padding: 0 .6em; cursor: grab; touch-action: none; }
+  .sh-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .sh-chip.is-drag { position: relative; z-index: 5; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+  .sh-chip.is-ok { border-color: var(--ink); }
+  .sh-chip.is-no { border-style: dashed; border-color: var(--ink); }
+  .sh-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4em; margin: .2em 0; }
+  .sh-col { border: 3px solid var(--line-strong); border-radius: 10px; padding: .1em .25em .2em; min-width: 0; min-height: 3em; background: var(--card); }
+  .sh-col.is-over, .sh-pool.is-over { background: var(--info-bg); }
+  .sh-colhead { display: block; width: 100%; text-align: center; font-size: max(24px, .8em); cursor: pointer; border-bottom: 2px solid var(--line-strong); border-radius: 0; margin: 0 0 .15em; }
+  .sh-colhead:hover { background: var(--info-bg); color: var(--ink); }
+  .sh-colwords { display: flex; flex-wrap: wrap; gap: .2em .3em; margin: 0; padding: 0; list-style: none; min-height: 1.4em; }
+  .sh-whys { margin: .1em 0 0; padding: 0; list-style: none; }
+  .sh-whys li { margin: 0; }
+  .sh-whys b { margin-right: .3em; }
+  .cc-ladder-note { margin: .1em 0 0; }
+  #printArea .sh-p-words { display: flex; flex-wrap: wrap; gap: .06in .12in; margin: .04in 0 .05in; }
+  #printArea .sh-p-words span { border: 1px solid #000; border-radius: .12in; padding: .02in .12in; }
+  #printArea table.sh-p-table { border-collapse: collapse; width: 100%; }
+  #printArea table.sh-p-table th, #printArea table.sh-p-table td { border: 1px solid #000; padding: .04in .1in; text-align: center; height: .3in; }
+  #printArea table.sh-p-table th:first-child, #printArea table.sh-p-table td:first-child { text-align: left; width: 45%; }
+  #printArea ol.sh-p-key { columns: 2; column-gap: .3in; margin: 0; padding-left: .3in; }
+  #printArea ol.sh-p-key > li { margin: 0 0 .08in; break-inside: avoid; }
+  #printArea .sh-p-sub { margin: .1in 0 .05in; font-weight: 700; }
+
   /* ---- paper: #printArea, black on white ---- */
   #printArea .cc-sheet { color: #000; font-family: Arial, sans-serif; font-size: 12pt; }
   #printArea h2 { font-size: 18pt; margin: 0 0 .08in; }
@@ -195,12 +238,13 @@
   <div class="tabs" role="group" aria-label="Tabs">
     <button type="button" class="secondary" id="tab-clue" data-tab="clue" aria-pressed="true">Which clue helped?</button>
     <button type="button" class="secondary" id="tab-build" data-tab="build" aria-pressed="false">Word builder</button>
+    <button type="button" class="secondary" id="tab-shades" data-tab="shades" aria-pressed="false">Shades of meaning</button>
     <button type="button" class="secondary" id="tab-sheet" data-tab="sheet" aria-pressed="false">Worksheet</button>
     <button type="button" class="secondary" id="tab-bank" data-tab="bank" aria-pressed="false">Bank</button>
   </div>
 
   <div class="bar" id="filterBar">
-    <div class="field">
+    <div class="field" id="typeField">
       <label for="typeSelect">Clue type</label>
       <select id="typeSelect"></select>
     </div>
@@ -225,7 +269,16 @@
         <div id="builtOut" class="cc-built" aria-live="polite"></div>
         <p class="cc-hubnote" id="hubNote"></p>
       </div>
+      <div id="shadesView" class="cc-big" hidden></div>
       <div class="stage-bar">
+        <span id="shadesBar" class="stage-group" hidden>
+          <button type="button" class="secondary" id="shModeLadder" aria-pressed="true">Word ladders</button>
+          <button type="button" class="secondary" id="shModeSort" aria-pressed="false">Connotation sort</button>
+          <button type="button" class="secondary" id="shPrev">&larr; Previous</button>
+          <button type="button" id="shCheck" aria-pressed="false">Check</button>
+          <button type="button" class="secondary" id="shNext">Next &rarr;</button>
+          <button type="button" class="secondary" id="shAgain">Start over</button>
+        </span>
         <span id="clueBar" class="stage-group">
           <button type="button" class="secondary" id="prevBtn">&larr; Previous</button>
           <button type="button" id="revealBtn" aria-pressed="false">Reveal</button>
@@ -246,8 +299,19 @@
     <h2>Worksheet</h2>
     <div class="bar">
       <div class="field">
-        <label for="sheetCount">Items</label>
+        <label for="sheetKind">Worksheet of</label>
+        <select id="sheetKind">
+          <option value="clues">Which clue helped?</option>
+          <option value="shades">Shades of meaning</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sheetCount" id="sheetCountLabel">Items</label>
         <input type="number" id="sheetCount" min="1" max="20" value="6">
+      </div>
+      <div class="field" id="sheetWordsField" hidden>
+        <label for="sheetWords">Words to sort</label>
+        <input type="number" id="sheetWords" min="3" max="24" value="12">
       </div>
       <div class="field">
         <input type="checkbox" id="sheetMix">
@@ -267,7 +331,7 @@
       <button type="button" id="printBtn">Print worksheet and key</button>
     </div>
     <ol class="sheet-list" id="sheetList"></ol>
-    <p class="status">The worksheet takes the Clue type and Grade filters above. Nothing has been printed on paper by this site’s tests.</p>
+    <p class="status" id="sheetFoot">The worksheet takes the Clue type and Grade filters above. Nothing has been printed on paper by this site’s tests.</p>
   </section>
 
   <section id="panel-bank" hidden>
@@ -301,13 +365,14 @@
   var CUSTOM_KEY = 'ccp_custom_v1';
   var HIDDEN_KEY = 'ccp_hidden_v1';
   var SETTINGS_KEY = 'ccp_settings_v1';
-  var TABS = ['clue', 'build', 'sheet', 'bank'];
+  var TABS = ['clue', 'build', 'shades', 'sheet', 'bank'];
   var els = {};
   ['filterBar', 'typeSelect', 'gradeSelect', 'shuffleBtn', 'panel-stage', 'panel-sheet', 'panel-bank', 'stage', 'view',
    'buildView', 'prefixSelect', 'rootSelect', 'suffixSelect', 'builtOut', 'hubNote', 'clueBar', 'buildBar', 'checkedBtn',
    'clearBtn', 'prevBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'keysNote', 'sheetCount', 'sheetMix', 'paperSelect',
    'sheetNote', 'previewBtn', 'printBtn', 'sheetList', 'newSentence', 'newTarget', 'newMeaning', 'newType', 'newClue',
-   'newWhy', 'addBtn', 'addMsg', 'bankCount', 'bankList', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'newWhy', 'addBtn', 'addMsg', 'bankCount', 'bankList', 'printArea', 'typeField', 'shadesView', 'shadesBar', 'shModeLadder',
+   'shModeSort', 'shPrev', 'shCheck', 'shNext', 'shAgain', 'sheetKind', 'sheetWords', 'sheetWordsField', 'sheetCountLabel', 'sheetFoot'].forEach(function (id) { els[id] = document.getElementById(id); });
   var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -358,6 +423,7 @@
   var order = [], idx = 0, revealed = false;
   var pick = { prefix: '', root: '', suffix: '' };
   var comboAt = -1;
+  var shMode = 'ladder';
 
   function loadSettings() {
     var s = read(SETTINGS_KEY, {});
@@ -368,11 +434,15 @@
     var n = parseInt(s.sheetCount, 10); if (n >= 1 && n <= 20) els.sheetCount.value = String(n);
     els.sheetMix.checked = !!s.sheetMix;
     if (s.paper === 'letter' || s.paper === 'a4') els.paperSelect.value = s.paper;
+    if (s.shades === 'ladder' || s.shades === 'sort') shMode = s.shades;
+    if (s.sheetKind === 'clues' || s.sheetKind === 'shades') els.sheetKind.value = s.sheetKind;
+    var nw = parseInt(s.sheetWords, 10); if (nw >= 3 && nw <= 24) els.sheetWords.value = String(nw);
     if (s.pick && typeof s.pick === 'object') ['prefix', 'root', 'suffix'].forEach(function (k) { if (typeof s.pick[k] === 'string') pick[k] = s.pick[k]; });
   }
   function saveSettings() {
     write(SETTINGS_KEY, { tab: tab, type: typeFilter, grade: grade, sheetCount: els.sheetCount.value,
-      sheetMix: els.sheetMix.checked, paper: els.paperSelect.value, pick: pick });
+      sheetMix: els.sheetMix.checked, paper: els.paperSelect.value, pick: pick, shades: shMode,
+      sheetKind: els.sheetKind.value, sheetWords: els.sheetWords.value });
   }
 
   /* Built-in rows the teacher has not hidden, then the teacher's own (no grade: in every grade). */
@@ -388,6 +458,7 @@
     order = [];
     for (var i = 0; i < filtered().length; i++) order.push(i);
     idx = 0; revealed = false;
+    shadesReset();
   }
   function shuffleArr(a) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -560,6 +631,235 @@
   }
   els.checkedBtn.addEventListener('click', nextChecked);
 
+  /* ---------- Shades of meaning (WE17): word ladders and the connotation sort ----------
+     The words are Tools/context-clues-practice/cc-shades.js (CcShades). Nothing here is stored but
+     the mode, in ccp_settings_v1; what the class does with the words is never recorded. */
+  var shLadders = [], shAt = 0, shArr = [], shChecked = false;
+  var snRounds = [], snAt = 0, snPool = [], snPlace = {}, snChecked = false, snSel = '';
+  var shNote = '';
+  function shRows() { return CcShades.LADDERS.filter(function (l) { return GradeBands.matches(l.grade, grade); }); }
+  function snRowsAll() { return CcShades.CONNOTATION.filter(function (r) { return GradeBands.matches(r.grade, grade); }); }
+  function seedNow() { return Math.floor(Math.random() * 4294967295) + 1; }
+  function shScramble() {
+    var l = shLadders[shAt];
+    shArr = l ? CcShades.scramble(l, seedNow()) : [];
+    shChecked = false; shNote = '';
+  }
+  function snDeal() {
+    var rd = snRounds[snAt] || [];
+    snPlace = {}; snChecked = false; snSel = '';
+    snPool = rd.map(function (r) { return r.word; });
+    shuffleArr(snPool);
+    /* a round whose pool is in the answer's order (+, -, 0, +, -, 0) would give it away: turn it until it is not */
+    var tries = 0;
+    function patterned() { return rd.length > 2 && snPool.every(function (w, i) { return w === rd[i].word; }) && tries++ < 4; }
+    while (patterned()) shuffleArr(snPool);
+  }
+  function shadesReset() {
+    shLadders = shRows(); shAt = 0;
+    snRounds = CcShades.rounds(snRowsAll(), 6); snAt = 0;
+    shScramble(); snDeal();
+  }
+  function stepShades(dir) {
+    if (shMode === 'ladder') { if (shLadders.length < 2) return; shAt = (shAt + dir + shLadders.length) % shLadders.length; shScramble(); }
+    else { if (snRounds.length < 2) return; snAt = (snAt + dir + snRounds.length) % snRounds.length; snDeal(); }
+    drawShades();
+  }
+  function toggleCheck() {
+    if (shMode === 'ladder') { if (!shLadders.length) return; shChecked = !shChecked; }
+    else { if (!snRounds.length) return; snChecked = !snChecked; }
+    drawShades();
+  }
+  function shFocus(sel) { var n = els.shadesView.querySelector(sel); if (n) n.focus(); }
+  function sel1(word) { return '[data-word="' + String(word).replace(/["\\]/g, '\\$&') + '"]'; }
+
+  function drawShades() {
+    clear(els.shadesView);
+    els.shModeLadder.setAttribute('aria-pressed', String(shMode === 'ladder'));
+    els.shModeSort.setAttribute('aria-pressed', String(shMode === 'sort'));
+    var checked = shMode === 'ladder' ? shChecked : snChecked;
+    els.shCheck.setAttribute('aria-pressed', String(checked));
+    els.shCheck.textContent = checked ? 'Hide check' : 'Check';
+    var n = shMode === 'ladder' ? shLadders.length : snRounds.length;
+    els.shPrev.disabled = els.shNext.disabled = n < 2;
+    els.shCheck.disabled = els.shAgain.disabled = !n;
+    els.keysNote.textContent = tab !== 'shades' ? els.keysNote.textContent
+      : shMode === 'ladder' ? 'Keys: ↑ ↓ move a word, ← → ladder, C check, F' : 'Keys: 1 2 3 place a word, ← → round, C check, F';
+    if (!n) {
+      var e = el('div', 'cc-big'); e.appendChild(el('p', 'cc-empty', 'Nothing matches this grade.')); els.shadesView.appendChild(e); return;
+    }
+    els.shadesView.appendChild(shMode === 'ladder' ? drawLadder() : drawSort());
+  }
+
+  /* ----- the ladder ----- */
+  function drawLadder() {
+    var l = shLadders[shAt], box = el('div', 'cc-ladder'), ok = shChecked ? CcShades.inPlace(l, shArr) : [];
+    box.dataset.id = l.id;
+    box.appendChild(el('p', 'cc-count', 'Ladder ' + (shAt + 1) + ' of ' + shLadders.length + ' · ' + GradeBands.label(l.grade)));
+    box.appendChild(el('p', 'cc-ask', 'Put the words in order, from the mildest to the strongest.'));
+    box.appendChild(el('p', 'sh-end', '▲ Mildest'));
+    var ol = el('ol', 'sh-rungs');
+    shArr.forEach(function (w, i) {
+      var li = el('li', 'sh-rung' + (shChecked ? (ok[i] ? ' is-ok' : ' is-no') : '')); li.dataset.word = w;
+      li.appendChild(el('span', 'sh-n', String(i + 1)));
+      var b = el('button', 'sh-word', w); b.type = 'button'; b.dataset.word = w;
+      b.setAttribute('aria-label', w + ', place ' + (i + 1) + ' of ' + shArr.length + '. Up and down arrows move it.');
+      b.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); moveWord(i, ev.key === 'ArrowUp' ? -1 : 1); }
+      });
+      b.addEventListener('pointerdown', function (ev) { dragRung(li, ev); });
+      li.appendChild(b);
+      [['▲', -1, 'up'], ['▼', 1, 'down']].forEach(function (m) {
+        var mb = el('button', 'secondary sh-move', m[0]); mb.type = 'button';
+        mb.setAttribute('aria-label', 'Move ' + w + ' ' + m[2]);
+        mb.disabled = (m[1] < 0 && i === 0) || (m[1] > 0 && i === shArr.length - 1);
+        mb.addEventListener('click', function () { moveWord(i, m[1]); });
+        li.appendChild(mb);
+      });
+      if (shChecked) li.appendChild(el('span', 'sh-mark', ok[i] ? '✓' : '✗'));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    box.appendChild(el('p', 'sh-end', '▼ Strongest'));
+    if (shChecked) {
+      var a = el('div', 'cc-answer');
+      var right = ok.every(Boolean);
+      a.appendChild(line('sh-verdict', right ? 'In order.' : 'Not yet:', right ? ' every word is in its place.' : ' ' + ok.filter(Boolean).length + ' of ' + ok.length + ' words are in their place.'));
+      var o = line('sh-order', 'Mildest to strongest:', ' ' + l.words.join(' → '));
+      o.className = 'sh-order'; a.appendChild(o);
+      var tn = (l.ties || []).map(function (p) { return p[0] + ' and ' + p[1]; });
+      a.appendChild(line('cc-ladder-note', 'Note:', ' ' + l.note + (tn.length ? ' Either order is right for ' + tn.join('; ') + '.' : '')));
+      box.appendChild(a);
+    }
+    var live = el('p', 'sh-sr', shNote); live.setAttribute('aria-live', 'polite'); live.id = 'shLive';
+    box.appendChild(live);
+    return box;
+  }
+  function moveWord(i, d) {
+    var j = i + d;
+    if (j < 0 || j >= shArr.length) return;
+    var w = shArr[i]; shArr.splice(i, 1); shArr.splice(j, 0, w);
+    shChecked = false;
+    shNote = w + ' moved to place ' + (j + 1) + ' of ' + shArr.length + '.';
+    drawShades();
+    shFocus('.sh-word' + sel1(w));
+  }
+  /* pointer drag: the rung follows the pointer by taking the place of the rung under it; listeners sit on window,
+     so a re-parented rung cannot lose the pointer */
+  function dragRung(li, ev) {
+    if (ev.button) return;
+    var ol = li.parentNode, y0 = ev.clientY, moved = false, w = li.dataset.word;
+    function mv(e) {
+      if (!moved && Math.abs(e.clientY - y0) < 6) return;
+      if (!moved) { moved = true; li.classList.add('is-drag'); }
+      var sibs = Array.prototype.filter.call(ol.children, function (x) { return x !== li; }), before = null, k;
+      for (k = 0; k < sibs.length; k++) { var r = sibs[k].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { before = sibs[k]; break; } }
+      if (before !== li.nextSibling) ol.insertBefore(li, before);
+    }
+    function up() {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (!moved) return;
+      shArr = Array.prototype.map.call(ol.children, function (x) { return x.dataset.word; });
+      shChecked = false; shNote = w + ' moved to place ' + (shArr.indexOf(w) + 1) + ' of ' + shArr.length + '.';
+      drawShades(); shFocus('.sh-word' + sel1(w));
+    }
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+
+  /* ----- the connotation sort ----- */
+  function snRow(word) { var rd = snRounds[snAt] || []; for (var i = 0; i < rd.length; i++) if (rd[i].word === word) return rd[i]; return null; }
+  function placeWord(word, tone) {
+    if (!word) return;
+    if (tone) snPlace[word] = tone; else delete snPlace[word];
+    snChecked = false; snSel = '';
+    drawShades();
+    shFocus('.sh-chip' + sel1(word));
+  }
+  function chip(word) {
+    var r = snRow(word), b = el('button', 'sh-chip', word); b.type = 'button'; b.dataset.word = word;
+    b.setAttribute('aria-pressed', String(snSel === word));
+    var tone = snPlace[word];
+    b.setAttribute('aria-label', word + (tone ? ', in ' + tone : ', not placed') + '. Press 1, 2 or 3 to place it.');
+    if (snChecked && tone) {
+      var good = r && r.tone === tone;
+      b.classList.add(good ? 'is-ok' : 'is-no');
+      b.appendChild(document.createTextNode(' ')); b.appendChild(el('span', 'sh-mark', good ? '✓' : '✗'));
+    }
+    b.addEventListener('click', function () {
+      if (b.__dragged) { b.__dragged = false; return; }
+      snSel = snSel === word ? '' : word; drawShades(); shFocus('.sh-chip' + sel1(word));
+    });
+    b.addEventListener('keydown', function (ev) {
+      var k = { '1': 'positive', '2': 'negative', '3': 'neutral' }[ev.key];
+      if (k) { ev.preventDefault(); placeWord(word, k); }
+      else if (ev.key === '0' || ev.key === 'Backspace') { ev.preventDefault(); placeWord(word, ''); }
+    });
+    b.addEventListener('pointerdown', function (ev) { dragChip(b, word, ev); });
+    return b;
+  }
+  function drawSort() {
+    var rd = snRounds[snAt], box = el('div', 'cc-sort');
+    box.dataset.round = String(snAt);
+    box.appendChild(el('p', 'cc-count', 'Round ' + (snAt + 1) + ' of ' + snRounds.length + ' · ' + rd.length + ' words'));
+    box.appendChild(el('p', 'cc-ask', 'Which feeling does each word carry?'));
+    var unplaced = snPool.filter(function (w) { return !snPlace[w]; });
+    var pool = el('div', 'sh-pool' + (unplaced.length ? '' : ' is-empty')); pool.dataset.drop = '';
+    pool.setAttribute('role', 'group'); pool.setAttribute('aria-label', 'Words not placed yet');
+    pool.addEventListener('click', function (e) { if (e.target === pool && snSel && snPlace[snSel]) placeWord(snSel, ''); });
+    unplaced.forEach(function (w) { pool.appendChild(chip(w)); });
+    box.appendChild(pool);
+    var cols = el('div', 'sh-cols');
+    CcShades.TONES.forEach(function (t) {
+      var c = el('section', 'sh-col'); c.dataset.drop = t.key; c.setAttribute('aria-label', t.name);
+      var h = el('button', 'sh-colhead', t.name + ' ' + t.sign); h.type = 'button';
+      h.setAttribute('aria-label', 'Put the chosen word under ' + t.name.toLowerCase());
+      h.addEventListener('click', function () { if (snSel) placeWord(snSel, t.key); });
+      c.appendChild(h);
+      var ul = el('ul', 'sh-colwords');
+      snPool.filter(function (w) { return snPlace[w] === t.key; }).forEach(function (w) { var li = el('li'); li.appendChild(chip(w)); ul.appendChild(li); });
+      c.appendChild(ul);
+      cols.appendChild(c);
+    });
+    box.appendChild(cols);
+    if (snChecked) {
+      var a = el('div', 'cc-answer');
+      var right = rd.filter(function (r) { return snPlace[r.word] === r.tone; }).length;
+      a.appendChild(line('sh-verdict', right + ' of ' + rd.length + ' in the right place.', ''));
+      var ul2 = el('ul', 'sh-whys');
+      rd.forEach(function (r) {
+        var li = el('li'); li.appendChild(el('b', '', r.word + ' (' + r.tone + '):')); li.appendChild(document.createTextNode(r.why)); ul2.appendChild(li);
+      });
+      a.appendChild(ul2); box.appendChild(a);
+    }
+    return box;
+  }
+  function dragChip(b, word, ev) {
+    if (ev.button) return;
+    var x0 = ev.clientX, y0 = ev.clientY, moved = false;
+    function mv(e) {
+      var dx = e.clientX - x0, dy = e.clientY - y0;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return;
+      moved = true; b.classList.add('is-drag'); b.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      var t = document.elementFromPoint(e.clientX, e.clientY), z = t && t.closest ? t.closest('[data-drop]') : null;
+      Array.prototype.forEach.call(els.shadesView.querySelectorAll('[data-drop]'), function (n) { n.classList.toggle('is-over', n === z); });
+    }
+    function up(e) {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (!moved) return;
+      var t = document.elementFromPoint(e.clientX, e.clientY), z = t && t.closest ? t.closest('[data-drop]') : null;
+      b.__dragged = true; setTimeout(function () { b.__dragged = false; }, 0);
+      if (z) placeWord(word, z.dataset.drop); else drawShades();
+    }
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+  function setShMode(m) { shMode = m; saveSettings(); drawShades(); }
+  els.shModeLadder.addEventListener('click', function () { setShMode('ladder'); });
+  els.shModeSort.addEventListener('click', function () { setShMode('sort'); });
+  els.shPrev.addEventListener('click', function () { stepShades(-1); });
+  els.shNext.addEventListener('click', function () { stepShades(1); });
+  els.shCheck.addEventListener('click', toggleCheck);
+  els.shAgain.addEventListener('click', function () { if (shMode === 'ladder') shScramble(); else snDeal(); drawShades(); });
+
   /* ---------- tabs ---------- */
   function fillSelects() {
     var a = el('option', '', 'All five types'); a.value = ''; els.typeSelect.appendChild(a);
@@ -570,11 +870,13 @@
   }
   function draw() {
     tabBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tab === tab)); });
-    var onStage = tab === 'clue' || tab === 'build';
+    var onStage = tab === 'clue' || tab === 'build' || tab === 'shades';
     els['panel-stage'].hidden = !onStage;
     els.view.hidden = els.clueBar.hidden = tab !== 'clue';
     els.buildView.hidden = els.buildBar.hidden = tab !== 'build';
+    els.shadesView.hidden = els.shadesBar.hidden = tab !== 'shades';
     els.keysNote.textContent = tab === 'build' ? 'Keys: F' : 'Keys: ← → R F';
+    els.typeField.hidden = tab === 'shades' || (tab === 'sheet' && els.sheetKind.value === 'shades');
     els['panel-sheet'].hidden = tab !== 'sheet';
     els['panel-bank'].hidden = tab !== 'bank';
     els.filterBar.hidden = tab === 'bank' || tab === 'build';
@@ -584,6 +886,7 @@
     if (tab === 'clue') drawStage();
     else phoneChanged();
     if (tab === 'build') drawBuild();
+    if (tab === 'shades') drawShades();
     if (tab === 'sheet') drawSheetList();
     if (tab === 'bank') drawBank();
   }
@@ -642,11 +945,12 @@
   Stage.mount(els.stage, {
     button: els.stageBtn,
     labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
-    enabled: function () { return tab === 'clue' || tab === 'build'; },
+    enabled: function () { return tab === 'clue' || tab === 'build' || tab === 'shades'; },
     hotkeys: {
-      ArrowLeft: function () { if (tab === 'clue') step(-1); },
-      ArrowRight: function () { if (tab === 'clue') step(1); },
-      r: function () { if (tab === 'clue') toggleReveal(); }
+      ArrowLeft: function () { if (tab === 'clue') step(-1); else if (tab === 'shades') stepShades(-1); },
+      ArrowRight: function () { if (tab === 'clue') step(1); else if (tab === 'shades') stepShades(1); },
+      r: function () { if (tab === 'clue') toggleReveal(); },
+      c: function () { if (tab === 'shades') toggleCheck(); }
     }
   });
 
@@ -660,7 +964,55 @@
   }
   function clueText(r) { var c = C.clueRange(r); return c ? r.sentence.slice(c[0], c[1]) : r.clue; }
   function keyText(r) { return targetWord(r) + ': ' + r.meaning + '. ' + C.type(r.clueType).name + ' clue: “' + clueText(r) + '”'; }
+  function isShadesSheet() { return els.sheetKind.value === 'shades'; }
+  /* The shades worksheet: N ladders (scrambled the same way every time, so a reprint matches its key), then a
+     table of M words to sort by feeling, then the key. The words of the table are scrambled so that the order of
+     the rows does not give the answers away. */
+  var shChosen = [], snChosen = [];
+  function shSheetItems() {
+    var list = shRows();
+    if (els.sheetMix.checked) shuffleArr(list);
+    var n = Math.max(1, Math.min(20, parseInt(els.sheetCount.value, 10) || 6));
+    shChosen = list.slice(0, n).map(function (l) { return { l: l, words: CcShades.scramble(l, 7919 * (parseInt(l.id.slice(1), 10) + 1)) }; });
+    var m = Math.max(3, Math.min(24, parseInt(els.sheetWords.value, 10) || 12));
+    var rows = snRowsAll();
+    if (els.sheetMix.checked) { var rr = CcShades.rounds(rows, 3); shuffleArr(rr); rows = [].concat.apply([], rr); }
+    var pick = rows.slice(0, m), k = 0;
+    pick = pick.map(function (r) { return { r: r, o: (Math.imul(k++ + 1, 2654435761) >>> 0) % 9973 }; });
+    pick.sort(function (a, b) { return a.o - b.o; });
+    snChosen = pick.map(function (x) { return x.r; });
+  }
+  function ladderKey(l) {
+    var tn = (l.ties || []).map(function (p) { return p[0] + ' and ' + p[1]; });
+    return l.words.join(' → ') + (tn.length ? ' (either order: ' + tn.join('; ') + ')' : '');
+  }
+  function drawShadesSheetList() {
+    shSheetItems();
+    clear(els.sheetList);
+    shChosen.forEach(function (x) {
+      var li = el('li', '', 'Ladder: ' + x.words.join(', ')); li.dataset.id = x.l.id;
+      li.appendChild(el('span', 'key', 'Key: ' + ladderKey(x.l)));
+      els.sheetList.appendChild(li);
+    });
+    if (snChosen.length) {
+      var li2 = el('li', '', 'Feeling table: ' + snChosen.map(function (r) { return r.word; }).join(', ')); li2.dataset.id = 'table';
+      li2.appendChild(el('span', 'key', 'Key: ' + snChosen.map(function (r) { return r.word + ' ' + r.tone; }).join('; ')));
+      els.sheetList.appendChild(li2);
+    }
+    els.sheetNote.textContent = shChosen.length ? shChosen.length + ' ladder' + (shChosen.length === 1 ? '' : 's') + ' and a table of ' + snChosen.length + ' words on the worksheet, and the key after it.' : 'Nothing matches this grade.';
+    els.previewBtn.disabled = els.printBtn.disabled = !shChosen.length;
+  }
+  function updateSheetKind() {
+    var sh = isShadesSheet();
+    els.sheetWordsField.hidden = !sh;
+    els.sheetCountLabel.textContent = sh ? 'Ladders' : 'Items';
+    els.sheetFoot.textContent = sh ? 'The worksheet takes the Grade filter above. Nothing has been printed on paper by this site’s tests.'
+      : 'The worksheet takes the Clue type and Grade filters above. Nothing has been printed on paper by this site’s tests.';
+    els.typeField.hidden = tab === 'shades' || (tab === 'sheet' && sh);
+  }
   function drawSheetList() {
+    updateSheetKind();
+    if (isShadesSheet()) { chosen = []; drawShadesSheetList(); return; }
     chosen = sheetItems();
     clear(els.sheetList);
     chosen.forEach(function (r) {
@@ -676,12 +1028,73 @@
   });
   els.sheetMix.addEventListener('change', function () { saveSettings(); drawSheetList(); });
   els.paperSelect.addEventListener('change', saveSettings);
+  els.sheetKind.addEventListener('change', function () { saveSettings(); drawSheetList(); });
+  els.sheetWords.addEventListener('input', function () { saveSettings(); drawSheetList(); });
+  els.sheetWords.addEventListener('change', function () { saveSettings(); drawSheetList(); });
 
   var built = false;
   function blankLine(label) {
     var d = el('div', 'cc-line'); d.appendChild(el('span', '', label)); d.appendChild(el('span', 'cc-blank')); return d;
   }
+  function sheetPage(cls, title, withName) {
+    var page = el('div', 'cc-sheet pk-page ' + cls);
+    page.appendChild(el('h2', '', title));
+    if (withName) { var nd = el('div', 'cc-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd); }
+    return page;
+  }
+  function buildShadesSheet() {
+    drawSheetList();
+    if (!shChosen.length) return false;
+    PrintKit.setPage({ paper: els.paperSelect.value, orientation: 'portrait', margin: '0.6in' });
+    clear(els.printArea);
+    var i, page, ol;
+    for (i = 0; i < shChosen.length; i += 3) {
+      page = sheetPage('cc-sheet-items sh-sheet-ladders', 'Shades of meaning: put the words in order', i === 0);
+      if (i === 0) page.appendChild(el('p', 'cc-direct', 'These words name the same idea, but some are stronger than others. Write them in order from the mildest to the strongest.'));
+      ol = el('ol', 'cc-items'); ol.start = i + 1;
+      shChosen.slice(i, i + 3).forEach(function (x) {
+        var li = el('li'); li.dataset.id = x.l.id;
+        var w = el('div', 'sh-p-words'); x.words.forEach(function (t) { w.appendChild(el('span', '', t)); });
+        li.appendChild(w);
+        var ln = el('div', 'cc-line'); ln.appendChild(el('span', '', 'mildest'));
+        x.words.forEach(function () { ln.appendChild(el('span', 'cc-blank')); });
+        ln.appendChild(el('span', '', 'strongest'));
+        li.appendChild(ln);
+        ol.appendChild(li);
+      });
+      page.appendChild(ol); els.printArea.appendChild(page);
+    }
+    if (snChosen.length) {
+      page = sheetPage('cc-sheet-items sh-sheet-table', 'Shades of meaning: positive, negative or neutral?', false);
+      page.appendChild(el('p', 'cc-direct', 'Each word carries a feeling beyond what it names. Mark one box for each word.'));
+      var tb = el('table', 'sh-p-table'), hr = el('tr');
+      ['Word', 'Positive +', 'Negative −', 'Neutral 0'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+      var th = el('thead'); th.appendChild(hr); tb.appendChild(th);
+      var bd = el('tbody');
+      snChosen.forEach(function (r) {
+        var tr = el('tr'); tr.dataset.id = r.id; tr.appendChild(el('td', '', r.word));
+        for (var k = 0; k < 3; k++) tr.appendChild(el('td', '', '○'));
+        bd.appendChild(tr);
+      });
+      tb.appendChild(bd); page.appendChild(tb); els.printArea.appendChild(page);
+    }
+    var key = sheetPage('cc-sheet-key sh-sheet-key', 'Answer key: shades of meaning', false);
+    key.appendChild(el('p', 'sh-p-sub', 'Ladders, mildest to strongest'));
+    var ko = el('ol', 'sh-p-key');
+    shChosen.forEach(function (x) { var li = el('li', '', ladderKey(x.l)); li.dataset.id = x.l.id; ko.appendChild(li); });
+    key.appendChild(ko);
+    if (snChosen.length) {
+      key.appendChild(el('p', 'sh-p-sub', 'Positive, negative or neutral'));
+      var kt = el('ol', 'sh-p-key');
+      snChosen.forEach(function (r) { var li = el('li', '', r.word + ': ' + r.tone); li.dataset.id = r.id; kt.appendChild(li); });
+      key.appendChild(kt);
+    }
+    els.printArea.appendChild(key);
+    built = true;
+    return true;
+  }
   function buildSheet() {
+    if (isShadesSheet()) return buildShadesSheet();
     if (!chosen.length) drawSheetList();
     if (!chosen.length) return false;
     PrintKit.setPage({ paper: els.paperSelect.value, orientation: 'portrait', margin: '0.6in' });
@@ -772,6 +1185,7 @@
   loadSettings();
   readHub();
   fillSelects();
+  updateSheetKind();
   grade = GradeBands.menu(els.gradeSelect, BUILT.map(function (r) { return r.grade; }), grade);
   fillMenus();
   resetOrder();
