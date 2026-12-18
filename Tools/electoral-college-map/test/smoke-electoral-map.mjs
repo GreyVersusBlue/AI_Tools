@@ -224,6 +224,123 @@ try {
     await pg.close();
   }
 
+  /* ── WH13, AI-425: Paths to 270 ── */
+  const seedPaths = async (pg, openIds, extra) => {
+    await pg.evaluate(async ([ids, ex]) => {
+      const L = await import('./electoral-college-map/ecm-logic.js');
+      const base = L.resultAssignment(L.findResult(2024));
+      const assign = {};
+      for (const id of Object.keys(base)) if (!ids.includes(id)) assign[id] = base[id];
+      localStorage.setItem('ecm_state_v1', JSON.stringify({ v: 1, data: Object.assign({ apportionment: '2020', assign, names: {}, counts: {} }, ex) }));
+    }, [openIds, extra || {}]);
+    await pg.reload();
+    await pg.waitForSelector('#states path');
+    await settle(pg, 150);
+  };
+  const paths = pg => pg.evaluate(() => ({
+    hidden: document.getElementById('paths').hidden,
+    hint: !document.getElementById('pathsHint').hidden,
+    body: !document.getElementById('pathsBody').hidden,
+    rows: [...document.querySelectorAll('#pathsRows .ecm-paths-row')].map(r => [r.querySelector('.who').textContent, r.querySelector('.cnt').textContent, (r.querySelector('.pct') || {}).textContent || '']),
+    lists: [...document.querySelectorAll('#pathsLists .ecm-paths-list')].map(l => l.textContent),
+    intro: document.getElementById('pathsIntro').textContent,
+  }));
+  {
+    const pg = await prepPage(browser, BASE, { width: 1920, height: 1080 });
+    await pg.goto(URL_PAGE);
+    await pg.waitForSelector('#states path');
+    let d = await paths(pg);
+    eq([d.hidden, d.hint, d.body], [false, true, false], 'Paths: with all 56 places open the panel only says to lock some states first');
+    ok(/Lock some states first/.test(await pg.textContent('#pathsHint')), 'Paths: the hint says what to do');
+    // reopen Pennsylvania, Michigan and Wisconsin on the 2024 map: Candidate A holds 268, B 226, 44 open
+    await seedPaths(pg, ['PA', 'MI', 'WI']);
+    d = await paths(pg);
+    eq(d.rows, [['Candidate A wins', '7', '87.5% of the ways'], ['Candidate B wins', '1', '12.5% of the ways']], 'Paths: 268 to 226 with PA, MI, WI open: A wins 7 of 8 ways, B wins 1');
+    ok(/3 places are open \(44 votes\): 8 ways/.test(d.intro), 'Paths: the intro counts the open places and the ways: ' + d.intro);
+    ok(/Candidate A must win/.test(d.lists[0]) && /No single open place is a must-win/.test(d.lists[0]), 'Paths: A has no must-win place');
+    ok(/Fewest open places that give Candidate A 270 \(1\)/.test(d.lists[1]) && /WI 10/.test(d.lists[1]), 'Paths: A needs one place, Wisconsin (10), the smallest that is enough');
+    ok(/Candidate B must win/.test(d.lists[2]) && /MI 15/.test(d.lists[2]) && /PA 19/.test(d.lists[2]) && /WI 10/.test(d.lists[2]), 'Paths: B must win all three');
+    ok(/Fewest open places that give Candidate B 270 \(3\)/.test(d.lists[3]), 'Paths: B needs all three');
+    // a click on the map updates the panel at once: Pennsylvania to A puts A over 270
+    const pt = await pg.evaluate(() => {
+      const svg = document.getElementById('map'); const t = document.querySelector('#labels text[data-id="PA"]');
+      const p = svg.createSVGPoint(); p.x = +t.getAttribute('x'); p.y = +t.getAttribute('y') - 6;
+      const s = p.matrixTransform(svg.getScreenCTM()); return { x: s.x, y: s.y };
+    });
+    await pg.mouse.click(pt.x, pt.y);
+    d = await paths(pg);
+    ok(/Candidate A already has 270 or more/.test(d.lists[0]), 'Paths: a click on Pennsylvania updates the panel (A already has 270): ' + d.lists.join(' | '));
+    eq(d.rows[0], ['Candidate A wins', '4', '100.0% of the ways'], 'Paths: two places left open, all four ways win for A');
+    // typed names reach the panel; the third candidate holding votes removes the tie row, and a tie row shows when 269-269 is possible
+    await pg.fill('#nameA', 'Ada');
+    ok((await paths(pg)).rows[0][0] === 'Ada wins', 'Paths: a typed name reaches the panel');
+    // 269-269 reachable: NM (5) and HI (4) open, A at 260 and B at 269 less the open votes: some way ends 269-269
+    await pg.evaluate(async () => {
+      const L = await import('./electoral-college-map/ecm-logic.js');
+      const us = L.units('2020'); const openIds = ['NM', 'HI'];     // 5 and 4
+      const assign = {}; let a = 0;
+      for (const u of us) { if (openIds.includes(u.id)) continue; if (a + u.votes <= 260) { assign[u.id] = 'A'; a += u.votes; } else assign[u.id] = 'B'; }
+      localStorage.setItem('ecm_state_v1', JSON.stringify({ v: 1, data: { apportionment: '2020', assign, names: {}, counts: {} } }));
+    });
+    await pg.reload();
+    await pg.waitForSelector('#states path');
+    d = await paths(pg);
+    const tieRow = d.rows.find(r => /269 to 269/.test(r[0]));
+    ok(!!tieRow, 'Paths: a 269-269 way shows its own row: ' + JSON.stringify(d.rows));
+    // every place given out: the panel goes away
+    await pg.evaluate(async () => {
+      const L = await import('./electoral-college-map/ecm-logic.js');
+      localStorage.setItem('ecm_state_v1', JSON.stringify({ v: 1, data: { apportionment: '2020', assign: L.resultAssignment(L.findResult(2024)), names: {}, counts: {} } }));
+    });
+    await pg.reload();
+    await pg.waitForSelector('#states path');
+    eq((await paths(pg)).hidden, true, 'Paths: nothing open, no panel');
+    eq(pg.__errs, [], 'Paths: no errors');
+    await pg.close();
+  }
+  // text stays inside the panel at every size: 40 open places (the biggest numbers) with a long name, and 3 open places
+  for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [360, 740]]) {
+    for (const [label, openIds, ex] of [
+      ['40 open', null, { names: { A: 'A candidate with a very long name indeed', B: 'Another extremely long candidate name here' }, third: true }],
+      ['3 open', ['PA', 'MI', 'WI'], {}],
+    ]) {
+      const pg = await prepPage(browser, BASE, { width: w, height: h });
+      await pg.goto(URL_PAGE);
+      await pg.waitForSelector('#states path');
+      const ids = openIds || (await pg.evaluate(async () => {
+        const L = await import('./electoral-college-map/ecm-logic.js');
+        return L.units('2020').map(u => u.id).filter((id, i) => i < 40);
+      }));
+      await seedPaths(pg, ids, ex);
+      const m = await pg.evaluate(() => {
+        const panel = document.getElementById('paths'); const pr = panel.getBoundingClientRect();
+        const bad = [];
+        for (const el of panel.querySelectorAll('*')) {
+          if (!el.getClientRects().length) continue;
+          const r = el.getBoundingClientRect();
+          if (r.right > pr.right + 0.5 || r.left < pr.left - 0.5) bad.push(el.className + ' ' + Math.round(r.left) + '-' + Math.round(r.right) + ' in ' + Math.round(pr.left) + '-' + Math.round(pr.right));
+          if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') bad.push('scrolls: ' + el.className);
+        }
+        // siblings in the count rows must not overlap
+        for (const r of panel.querySelectorAll('.ecm-paths-row')) {
+          const w = r.querySelector('.who').getBoundingClientRect(), c = r.querySelector('.cnt').getBoundingClientRect();
+          if (w.right > c.left + 0.5 && w.bottom > c.top + 1 && w.top < c.bottom - 1) bad.push('row overlap ' + r.textContent);
+        }
+        const cnt = document.querySelector('#pathsRows .cnt');
+        return { bad, shown: !panel.hidden && !document.getElementById('pathsBody').hidden, fs: cnt ? parseFloat(getComputedStyle(cnt).fontSize) : 0,
+          doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, biggest: cnt ? cnt.textContent : '' };
+      });
+      const tag = `Paths ${label} at ${w}x${h}`;
+      ok(m.shown, tag + ': the panel is showing');
+      eq(m.bad, [], tag + ': every text element stays inside the panel');
+      ok(m.doc <= 0, tag + ': the page does not scroll sideways (' + m.doc + 'px)');
+      ok(m.fs >= 24, tag + ': counts are at least 24 px (' + m.fs + ')');
+      if (label === '40 open') ok(/^[\d,]+$/.test(m.biggest) && m.biggest.length > 6, tag + ': a big count is formatted with commas (' + m.biggest + ')');
+      eq(pg.__errs, [], tag + ': no errors');
+      await pg.close();
+    }
+  }
+
   /* ── a phone: the strip chips are finger-sized ── */
   const ph = await prepPage(browser, BASE, { width: 390, height: 844, mobile: true });
   await ph.goto(URL_PAGE);

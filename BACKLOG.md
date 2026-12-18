@@ -15112,7 +15112,6 @@ list G28, v673): see HISTORY.*
 
 *`Tools/115-electoral-college-map.html`, support in `Tools/electoral-college-map/`.*
 
-- Wishlist WH13 (not built): "Paths to 270": lock decided states and count the combinations of the rest that reach 270.
 - Wishlist WH14 (not built): a House apportionment lab (Huntington-Hill, change the House size, compare 2010 with 2020).
 - Wishlist WH15 (not built): a tile-grid view, one equal square per state, so small Northeast states can be clicked on the projector.
 - Decided against (wishlist A15 default): electoral maps for 2000-2008, which would need 1990 and 2000 apportionments.

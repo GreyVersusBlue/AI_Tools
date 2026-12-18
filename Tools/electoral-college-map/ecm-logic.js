@@ -66,6 +66,78 @@ export function tally(assign, key) {
   return t;
 }
 
+/** More open units than this and the count means nothing (WH13, AI-425): the panel asks for more places to be locked first. */
+export const PATHS_MAX_OPEN = 40;
+
+/**
+ * "Paths to 270" (WH13, AI-425). Every way the open units (no owner yet) could be split between A and B,
+ * each way counted once: no polls, no odds. Each Maine and Nebraska district is its own unit. Counts are
+ * BigInt (2 to the 56th at most). Subset sums come from one pass of a knapsack count over 0..open votes.
+ *   wins   how many splits end with 270 or more for that side
+ *   tie    splits that end 269-269 (only possible while C holds nothing)
+ *   neither  splits where no side has 270 and it is not a tie (a third candidate's locked votes)
+ *   status 'already' (locked votes alone reach 270), 'possible', or 'cannot' (even every open unit is not enough)
+ *   must   open units the side needs in every winning split (empty when 'already' or 'cannot')
+ *   fewest the fewest open units that reach 270 for that side:
+ *          largest first until one unit covers the rest, then the smallest unit that does; that is a minimum-count pick
+ * Open units come back as ids; `openUnits` lists them in unit order.
+ */
+export function pathsTo270(assign, key) {
+  const all = units(key);
+  const locked = { A: 0, B: 0, C: 0 };
+  const open = [];
+  for (const u of all) {
+    const side = assign && assign[u.id];
+    if (side === 'A' || side === 'B' || side === 'C') locked[side] += u.votes;
+    else open.push(u);
+  }
+  const openVotes = open.reduce((n, u) => n + u.votes, 0);
+  const ways = new Array(openVotes + 1).fill(0n);
+  ways[0] = 1n;
+  for (const u of open) for (let s = openVotes; s >= u.votes; s--) ways[s] += ways[s - u.votes];
+  let a = 0n, b = 0n, tie = 0n, neither = 0n;
+  for (let s = 0; s <= openVotes; s++) {
+    const at = locked.A + s, bt = locked.B + openVotes - s;
+    if (at >= TO_WIN) a += ways[s];
+    else if (bt >= TO_WIN) b += ways[s];
+    else if (at === 269 && bt === 269) tie += ways[s];
+    else neither += ways[s];
+  }
+  const side = (who, wins) => {
+    const have = locked[who];
+    const status = have >= TO_WIN ? 'already' : (have + openVotes >= TO_WIN ? 'possible' : 'cannot');
+    const must = [], fewest = [];
+    if (status === 'possible') {
+      for (const u of open) if (have + openVotes - u.votes < TO_WIN) must.push(u.id);
+      // largest first until one unit covers what is still missing, then the smallest unit that does
+      let missing = TO_WIN - have;
+      const left = open.map((u, i) => ({ u, i }));
+      while (missing > 0 && left.length) {
+        const cover = left.filter(x => x.u.votes >= missing).sort((x, y) => x.u.votes - y.u.votes || x.i - y.i)[0];
+        const pick = cover || left.slice().sort((x, y) => y.u.votes - x.u.votes || x.i - y.i)[0];
+        fewest.push(pick.u.id);
+        missing -= pick.u.votes;
+        left.splice(left.indexOf(pick), 1);
+      }
+      const rank = new Map(open.map((u, i) => [u.id, i]));
+      fewest.sort((x, y) => rank.get(x) - rank.get(y));
+    }
+    return { wins, status, must, fewest };
+  };
+  return {
+    open: open.length, openVotes, openUnits: open.map(u => u.id), locked,
+    total: 1n << BigInt(open.length),
+    A: side('A', a), B: side('B', b), tie, neither,
+  };
+}
+
+/** A BigInt share as a percent with one decimal: 3n of 4n is "75.0". Exact (integer arithmetic). */
+export function percentOf(part, whole) {
+  if (whole <= 0n) return '0.0';
+  const tenths = (part * 1000n) / whole;
+  return (Number(tenths) / 10).toFixed(1);
+}
+
 /**
  * What the line under the tally says: someone has 270, a 269-269 tie, or (every vote given
  * out, three candidates) no one has a majority. `kind` is '' when the race is still open.
