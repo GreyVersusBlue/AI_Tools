@@ -859,6 +859,7 @@
     "Tools/economy-classroom-sim/test/ecs-engine.test.mjs",
     "Tools/economy-classroom-sim/test/smoke-economy.mjs",
     "Tools/context-clues-practice/test/cc-data.test.mjs",
+    "Tools/context-clues-practice/test/cc-shades.test.mjs",
     "Tools/context-clues-practice/test/smoke-clues.mjs",
     "Tools/context-clues-practice/test/smoke-remote.mjs",
     "Tools/electoral-college-map/test/ecm-logic.test.mjs",

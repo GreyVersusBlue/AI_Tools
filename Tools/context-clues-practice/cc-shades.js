@@ -13,7 +13,7 @@
    CONNOTATION: { id, grade, word, tone, why }. tone is 'positive', 'negative' or 'neutral', the
    feeling the word carries beyond what it names; `why` says what the word suggests. The rows come in
    threes (positive, negative, neutral) that name nearly the same thing, so a round of six holds two
-   such groups. 17 rows of each tone for grades 6-8 (the second-model check dropped nine trios as arguable, and they were not replaced), then 3 of each tone for grades 9-10 and 2 for grades 11-12.
+   such groups. 17 rows of each tone for grades 6-8 (the second-model check dropped the arguable trios and the replacements it also dropped were not replaced again), then 3 of each tone for grades 9-10 and 2 for grades 11-12.
 
    Both lists are APPEND ONLY: never reorder, delete or insert a row. Every row was checked by a
    second model for correctness, and the order of every ladder was read blind (AI-431). */
