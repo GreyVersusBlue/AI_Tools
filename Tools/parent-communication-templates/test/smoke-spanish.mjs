@@ -55,6 +55,7 @@ const overflows = page => page.evaluate(() => {
 const page = await fresh();
 eq(await page.inputValue('#langSelect'), 'en', 'English by default');
 eq(await page.isHidden('#layoutField'), true, 'layout choice hidden for one language');
+eq(await page.isHidden('#editHint'), true, 'the keep-Spanish-current hint is hidden for English');
 await fill(page);
 const enPreview = await page.textContent('#previewBox');
 ok(enPreview.includes('Subject: A quick note about Ada Okonkwo'), 'English preview as before');
@@ -75,6 +76,7 @@ eq(await pages(page), 1, 'Spanish only: 1 page');
 /* both, facing */
 await page.selectOption('#langSelect', 'en+es');
 eq(await page.isVisible('#layoutField'), true, 'layout choice shows for both languages');
+ok((await page.textContent('#editHint')).includes('update the Spanish version too') && await page.isVisible('#editHint'), 'the hint shows once Spanish is chosen');
 eq(await page.inputValue('#langLayout'), 'facing', 'facing by default');
 t = await page.textContent('#previewBox');
 ok(t.includes('Subject:') && t.includes('Asunto:'), 'both languages in the preview');

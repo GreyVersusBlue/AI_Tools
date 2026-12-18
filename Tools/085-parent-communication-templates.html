@@ -109,7 +109,8 @@
   .langrow { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: flex-end; margin: .2rem 0 .3rem; }
   .langrow .field { min-width: 11rem; }
   #layoutField[hidden] { display: none !important; }
-  #langHint { overflow-wrap: anywhere; }
+  #langHint, #editHint { overflow-wrap: anywhere; }
+  #editHint[hidden] { display: none !important; }
   .preview .pcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem 1.2rem; }
   .preview .pcol { min-width: 0; overflow-wrap: anywhere; }
   .preview .pdiv { border: 0; border-top: 1px solid var(--line-strong); margin: .8rem 0; }
@@ -184,6 +185,7 @@
           <div class="field" id="layoutField" hidden><label for="langLayout">Both languages print</label>
             <select id="langLayout"><option value="facing">On facing pages (English, then Spanish)</option><option value="column">Side by side on one page</option></select></div>
         </div>
+        <p class="hint" id="editHint" hidden>If you edit the English text, update the Spanish version too (or check it before sending).</p>
         <p class="hint" id="langHint">Copy, email and print use the language chosen here. Blanks you type (such as what a student did well) are not translated: type them in the family&rsquo;s language for the Spanish copy.</p>
 
         <h2 style="margin-top:1rem">Preview</h2>
@@ -290,7 +292,7 @@
   var els = {};
   ['catBar','templateList','subjInput','bodyInput','saveCustomBtn','blanksWrap','batchToggle','batchWrap',
    'importSelect','batchStatus','previewBox','shareNote','copyBtn','emailBtn','printOneBtn','printBatchBtn','printArea',
-   'langSelect','langLayout','layoutField','langHint','esSubjInput','esBodyInput','previewBtn',
+   'langSelect','langLayout','layoutField','langHint','editHint','esSubjInput','esBodyInput','previewBtn',
    'logRow','logWhy','logMethod','logInitials','logContactBtn','logMsg']
     .forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -495,6 +497,7 @@
       : blocks.join('<hr class="pdiv">');
     var lang = langChoice();
     els.layoutField.hidden = lang !== 'en+es';
+    els.editHint.hidden = lang === 'en';
     els.langSelect.value = lang;
     els.langLayout.value = layoutChoice();
     var noEs = lang !== 'en' && !hasEs();
