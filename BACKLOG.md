@@ -10721,6 +10721,9 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
+- **Done (v973, AI-432, wishlist WG18) — four sport templates:** Basketball, Soccer, Badminton and Dance
+  skills circuits (grades 6-8; 6, 6, 5 and 5 stations, each with an activity and an equipment list, none scored).
+  The five older templates are unchanged. 060's "Fill from PE Stations" reads a unit's scored stations (read only).
 - **Skipped — deferred, Round 4.** **One rotation engine for the whole site** (P7). Station rotation is also
   Classroom Timer's Round-Robin mode, and also what a gallery walk and a lab
   station rotation need. Four tools want this; one has it.
@@ -13551,6 +13554,11 @@ scientific-method workflow.
   improved" stats work for time events too, not just counts — the single
   biggest functionality gap since two of the three default events (Mile
   Run) are time-based and get no stats today.~~ **Shipped** (`parseTimeToSeconds`, a "Time (e.g. mm:ss)" event type; shipped, version not located, see HISTORY.md).
+- **Done (v973, AI-432, wishlist WG18) — Fill from PE Stations:** a card that reads a 021 unit (read only) and, on a
+  Write button after a preview, turns its scored stations into events (seconds or time: a time event; else a count; matched
+  by name) and puts the scores into the class on screen, pre or post, for names already on the roster; asks before
+  replacing a score; lists names not on the roster and values that are not numbers. `fsat-import.js`; suites
+  `test:fitness-import`, `test:fitness-from-021`. Not verified: a real 021 unit typed by hand on a device.
 - **Per-student trend across two dates**: if the same event name is
   reused across a Fall and Spring entry, show a simple improved/declined
   indicator per student — turns "a snapshot" into "a year of progress."
@@ -14069,9 +14077,14 @@ change?").
   Left: the beep has not been heard on a speaker; times are one pair for the whole
   circuit (no per-station times, so "10 reps" stations run the same clock); no
   remote control from a phone as 021 has.
-- **Difficulty tiers per station** (e.g. beginner/standard/advanced rep
+- ~~**Difficulty tiers per station** (e.g. beginner/standard/advanced rep
   counts for the same exercise) so one circuit card set serves a mixed-
-  ability class without printing three separate circuits.
+  ability class without printing three separate circuits.~~ **Done (v973, AI-432, wishlist WG18) —** an optional
+  `tiers` (three strings of up to 30) on a station, three small boxes on each station row, a "B x / S y / A z" line on
+  the preview and printed card, and it rides share links. With it an **Exercise library** (`pwc-library.js`, 55
+  exercises for grades 6-8: warm-up 15, basketball 10, volleyball 10, soccer 10, cool-down 10) with tick boxes and
+  "Add to circuit". Suites `test:circuit-library`, `test:circuit-library-smoke`. Not done: the projector view does not
+  show the tiers; the library has no search.
 - **A roster-linked station rotation chart**: given a class roster and a
   station count, auto-generate which student/group starts at which
   station and in what order they rotate — turns this from "signage only"

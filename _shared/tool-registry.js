@@ -2631,9 +2631,12 @@
         { k: 'fsat_tracker_v1', student: true, rollover: 'reduce' },
       ],
       /* Path 3 P3 wired this tool's "Load from a saved roster" control to
-         _shared/roster.js; it reads np_rosters and never writes it. */
+         _shared/roster.js; it reads np_rosters and never writes it. "Fill from PE
+         Stations" (WG18) reads 021's key, read only and only on the Write button;
+         060 never writes pe-tournament-stations. */
       reads: [
         'np_rosters',
+        'pe-tournament-stations',
       ],
     },
     {

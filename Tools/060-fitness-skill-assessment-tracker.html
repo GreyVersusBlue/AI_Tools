@@ -33,6 +33,7 @@
 <script src="../_shared/export.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="fitness-skill-assessment-tracker/fsat-core.js"></script>
+<script src="fitness-skill-assessment-tracker/fsat-import.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -105,6 +106,11 @@
   .phase-set label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-size: .9rem; }
   .phase-set input { margin: 0; width: auto; }
   #chartWrap svg { width: 100%; height: auto; max-height: 420px; max-width: 640px; display: block; }
+  .from-preview { font-size: .86rem; margin: .2rem 0 .4rem; }
+  .from-preview p { margin: .2rem 0; overflow-wrap: anywhere; }
+  .from-preview ul { margin: .2rem 0 .4rem 1.2rem; padding: 0; }
+  .from-preview li { overflow-wrap: anywhere; }
+  #fromNote { min-height: 1.2em; }
   #classNote { margin: .3rem 0 0; min-height: 1.2em; }
   .print-title { font-size: 1.4rem; margin: 0 0 .1rem; }
   .print-sub { color: #555; font-size: .82rem; margin: 0 0 1rem; }
@@ -176,6 +182,19 @@
     <button class="secondary small" id="addEventBtn">+ Add test event</button>
   </div>
 
+  <div class="card" id="fromCard">
+    <h2>Fill from PE Stations</h2>
+    <p class="hint">Reads a unit saved in PE Tournament &amp; Station Rotation on this device and, only when you press Write, puts its scored stations here as events with the students&rsquo; scores. It only fills students already on this class&rsquo;s roster, and it never changes the PE Stations unit. Nothing is written until you press Write, and you see exactly what will be written first.</p>
+    <div class="card-pick">
+      <label for="fromUnit" style="margin:0;">PE Stations unit</label>
+      <select id="fromUnit"></select>
+      <button type="button" class="secondary" id="fromPreviewBtn" disabled>Preview</button>
+      <button type="button" id="fromApplyBtn" disabled>Write scores</button>
+    </div>
+    <div id="fromPreview" class="from-preview" aria-live="polite"></div>
+    <p class="hint" id="fromNote" role="status" aria-live="polite"></p>
+  </div>
+
   <div class="card">
     <h2>Results</h2>
     <fieldset class="phase-set"><legend>Test</legend>
@@ -226,7 +245,8 @@
   var els = {};
   ['rosterHubSelect', 'rosterHubLoadBtn', 'rosterInput', 'saveRosterBtn', 'eventsWrap', 'addEventBtn', 'resultsTable', 'printBtn', 'exportCsvBtn', 'sortNote', 'cardStudent', 'printCardBtn', 'printAllCardsBtn', 'cardNote',
     'classSelect', 'className', 'addClassBtn', 'renameClassBtn', 'deleteClassBtn', 'classNote', 'phasePre', 'phasePost', 'phaseNote',
-    'chartEvent', 'chartWrap', 'chartDownloadBtn', 'chartNote'].forEach(function (id) {
+    'chartEvent', 'chartWrap', 'chartDownloadBtn', 'chartNote',
+    'fromUnit', 'fromPreviewBtn', 'fromApplyBtn', 'fromPreview', 'fromNote'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -337,6 +357,7 @@
     els.phaseNote.textContent = p === 'post'
       ? 'Entering and showing the post-test. A Growth column appears for an event once a student has both.'
       : 'Entering and showing the pre-test.';
+    fromClear();
     renderResultsTable();
   }
   els.phasePre.addEventListener('change', function () { if (els.phasePre.checked) setPhase('pre'); });
@@ -915,11 +936,99 @@
 
   function refreshAll() {
     renderClassBar();
+    renderFromUnits(); fromClear();
     renderEvents();
     renderResultsTable();
     renderChartPicker();
     renderChart();
   }
+
+  /* ---------- Fill from PE Stations ----------
+     fitness-skill-assessment-tracker/fsat-import.js does the arithmetic. This
+     part reads 021's key (read only; it is never written from here), shows the
+     plan and, on the Write button alone, applies it to the class on screen
+     and to the test (Pre or Post) the grid is showing. Selecting a unit and
+     pressing Preview write nothing. */
+  function fromRaw() {
+    try { return localStorage.getItem(FsatImport.UNIT_KEY); } catch (e) { return null; }
+  }
+  function fromNote(text) { els.fromNote.textContent = text || ''; }
+  function fromClear() {
+    els.fromPreview.textContent = '';
+    els.fromApplyBtn.disabled = true;
+  }
+  function renderFromUnits() {
+    var keep = els.fromUnit.value;
+    var list = FsatImport.units(fromRaw());
+    els.fromUnit.textContent = '';
+    var first = document.createElement('option');
+    first.value = ''; first.textContent = list.length ? 'Choose a unit…' : 'No unit with scored stations found';
+    els.fromUnit.appendChild(first);
+    list.forEach(function (u) {
+      var o = document.createElement('option');
+      o.value = u.name;
+      o.textContent = u.name + ' (' + u.stations + ' scored station' + (u.stations === 1 ? '' : 's') + ', ' + u.scores + ' score' + (u.scores === 1 ? '' : 's') + ')';
+      els.fromUnit.appendChild(o);
+    });
+    if (keep && list.some(function (u) { return u.name === keep; })) els.fromUnit.value = keep;
+    els.fromPreviewBtn.disabled = !els.fromUnit.value;
+    if (!list.length) fromNote('Save a unit with at least one scored station in PE Tournament & Station Rotation first, on this same device.');
+  }
+  function fromPlan() {
+    var unit = FsatImport.unitOf(fromRaw(), els.fromUnit.value);
+    return unit ? FsatImport.plan(unit, state, F, phase) : null;
+  }
+  function fromLine(parent, tagName, text) {
+    var el = document.createElement(tagName); el.textContent = text; parent.appendChild(el); return el;
+  }
+  function renderFromPreview(p) {
+    var box = els.fromPreview;
+    box.textContent = '';
+    fromLine(box, 'p', 'Into class “' + doc.current + '”, ' + phaseName() + '.');
+    if (p.noRoster) fromLine(box, 'p', 'This class has no students yet. Save a roster above first; no score can be written.');
+    var added = p.events.filter(function (e) { return e.isNew; });
+    var matched = p.events.filter(function (e) { return !e.isNew; });
+    fromLine(box, 'p', 'Events: ' + matched.length + ' already here, ' + added.length + ' to add.');
+    if (p.events.length) {
+      var ul = fromLine(box, 'ul', '');
+      p.events.forEach(function (e) { fromLine(ul, 'li', e.name + ' (' + (e.type === 'time' ? 'time' : 'count') + ', ' + (e.isNew ? 'new event' : 'existing event') + ')'); });
+    }
+    fromLine(box, 'p', 'Scores to write: ' + p.writes.length + (p.replaces ? ', of which ' + p.replaces + (p.replaces === 1 ? ' replaces' : ' replace') + ' a different score already entered' : '') + (p.same ? '. ' + p.same + ' already match and stay as they are' : '') + '.');
+    if (p.writes.length) {
+      var wl = fromLine(box, 'ul', '');
+      p.writes.slice(0, 12).forEach(function (w) { fromLine(wl, 'li', w.student + ': ' + w.event + ' = ' + w.value + (w.replaces !== null ? ' (replaces ' + w.replaces + ')' : '')); });
+      if (p.writes.length > 12) fromLine(wl, 'li', '… and ' + (p.writes.length - 12) + ' more');
+    }
+    if (p.unmatched.length) fromLine(box, 'p', 'Not on this class’s roster, so skipped: ' + p.unmatched.join(', ') + '.');
+    if (p.unreadable.length) fromLine(box, 'p', 'Not a readable number, so skipped: ' + p.unreadable.map(function (u) { return u.student + ' (' + u.event + ': ' + u.value + ')'; }).join(', ') + '.');
+    if (p.skippedStations.length) fromLine(box, 'p', 'Two stations share a name; only the first is used: ' + p.skippedStations.join(', ') + '.');
+    els.fromApplyBtn.disabled = !(p.writes.length || added.length);
+  }
+  els.fromUnit.addEventListener('pointerdown', function () { /* refreshed on open; the saved list may have changed in another tab */ renderFromUnits(); });
+  els.fromUnit.addEventListener('change', function () {
+    fromNote(''); fromClear();
+    els.fromPreviewBtn.disabled = !els.fromUnit.value;
+  });
+  els.fromPreviewBtn.addEventListener('click', function () {
+    var p = fromPlan();
+    if (!p) { fromNote('That unit is no longer saved. Choose another.'); renderFromUnits(); fromClear(); return; }
+    fromNote('');
+    renderFromPreview(p);
+  });
+  els.fromApplyBtn.addEventListener('click', function () {
+    var p = fromPlan();
+    if (!p) { fromNote('That unit is no longer saved. Nothing was written.'); renderFromUnits(); fromClear(); return; }
+    if (!p.writes.length && !p.events.some(function (e) { return e.isNew; })) { fromNote('Nothing to write.'); return; }
+    if (p.replaces && !confirm(p.replaces + ' score' + (p.replaces === 1 ? ' is' : 's are') + ' already entered here and would be replaced by the PE Stations score. Replace ' + (p.replaces === 1 ? 'it' : 'them') + '? Choose Cancel to leave everything unchanged.')) {
+      fromNote('Cancelled. Nothing was written.');
+      return;
+    }
+    var r = FsatImport.apply(state, p, F, uid);
+    save();
+    refreshAll();
+    fromClear();
+    fromNote('Wrote ' + r.written + ' score' + (r.written === 1 ? '' : 's') + ' to the ' + phaseName().toLowerCase() + ' and added ' + r.eventsAdded + ' event' + (r.eventsAdded === 1 ? '' : 's') + '.');
+  });
 
   /* ---------- boot ---------- */
   load();
