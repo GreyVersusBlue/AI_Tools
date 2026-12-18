@@ -2612,6 +2612,7 @@
       ],
       reads: [
         'acw_worksheet_v1',
+        'apl_portfolios_v1',
       ],
     },
     {
@@ -2680,6 +2681,8 @@
       ],
       reads: [
         'apl_portfolio_v1',
+        'np_rosters',
+        'crh_students_v1',
       ],
     },
     {

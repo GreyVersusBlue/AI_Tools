@@ -30,10 +30,15 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="art-critique-worksheet-generator/acw-rubric.js"></script>
+<script src="art-critique-worksheet-generator/acw-words.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -82,7 +87,6 @@
   .step-points { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
   .step-points label { margin: 0; }
   .step-points input { width: 4.5rem; margin: 0; }
-  #printArea { display: none; }
   .half-sheet .hs-step h4.hs-scored { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
   .half-sheet .hs-score { font-weight: 400; font-size: .78rem; color: var(--ink); white-space: nowrap; }
   .half-sheet .hs-score .hs-dot { display: inline-block; min-width: 1.15rem; height: 1.15rem; line-height: 1.05rem; text-align: center; border: 1px solid #555; border-radius: 50%; margin-left: .15rem; font-size: .72rem; }
@@ -95,10 +99,42 @@
   .half-sheet .hs-step .prompt { font-size: .84rem; margin: 0 0 .15rem; }
   .half-sheet .hs-line { border-bottom: 1px solid var(--line-strong); display: block; height: 1rem; }
 
+  .half-sheet .hs-stems { font-size: .68rem; color: var(--ink); margin: 0 0 .2rem; line-height: 1.3; }
+  .half-sheet .hs-bank { border: 1px solid #555; border-radius: 4px; padding: .3rem .5rem; margin: 0 0 .5rem; font-size: .66rem; line-height: 1.3; page-break-inside: avoid; }
+  .half-sheet .hs-bank h4 { margin: 0 0 .15rem; font-size: .76rem; }
+  .half-sheet .hs-bank .hs-cols { columns: 2; column-gap: 1rem; }
+  .half-sheet .hs-bank .hs-term { break-inside: avoid; margin: 0; }
+
+  /* Project critique: one artwork on the projector, one step at a time. The stage text is 24 px or more. */
+  .pc-source { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 1rem; align-items: end; }
+  .pc-source input[type="file"] { width: 100%; margin-bottom: .6rem; }
+  #critiqueStage { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-rows: auto 1fr auto; min-height: 26rem; overflow: hidden; }
+  #critiqueStage .cs-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .6rem .8rem; border-bottom: 1px solid var(--line); }
+  #critiqueStage .cs-steps { display: flex; flex-wrap: wrap; gap: .5rem; }
+  #critiqueStage .cs-bar button { font-size: 1.5rem; padding: .25rem .9rem; }
+  #critiqueStage .cs-steps button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  #critiqueStage .cs-steps button[aria-pressed="false"] { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  #critiqueStage .cs-main { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: .8rem; min-height: 0; }
+  #critiqueStage .cs-art { display: flex; align-items: center; justify-content: center; background: var(--card-2); border-radius: 6px; min-height: 0; min-width: 0; overflow: hidden; }
+  #critiqueStage .cs-art img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  #critiqueStage .cs-art .cs-empty { font-size: 1.5rem; color: var(--muted); padding: 1rem; text-align: center; }
+  #critiqueStage .cs-text { min-width: 0; overflow-y: auto; font-size: 1.5rem; line-height: 1.3; }
+  #critiqueStage .cs-label { font-size: 2rem; font-weight: 700; color: var(--accent); margin: 0 0 .2rem; }
+  #critiqueStage .cs-prompt { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+  #critiqueStage .cs-stems { margin: 0; padding-left: 1.4rem; overflow-wrap: anywhere; }
+  #critiqueStage .cs-stems li { margin-bottom: .2rem; }
+  #critiqueStage .cs-bank { border-top: 1px solid var(--line); padding: .5rem .8rem; }
+  #critiqueStage .cs-chips { display: flex; flex-wrap: wrap; gap: .3rem .4rem; }
+  #critiqueStage .cs-chip { font-size: 1.5rem; font-weight: 600; padding: 0 .6rem; border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); }
+  #critiqueStage .cs-chip.is-principle { border-style: dashed; }
+  #critiqueStage .cs-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  #critiqueStage .cs-def { font-size: 1.5rem; line-height: 1.3; margin: .3rem 0 0; min-height: 1.3em; overflow-wrap: anywhere; }
+  #critiqueStage.is-fullscreen .cs-text, #critiqueStage.is-fullscreen .cs-chip, #critiqueStage.is-fullscreen .cs-def, #critiqueStage.is-fullscreen .cs-bar button { font-size: clamp(1.5rem, 1.9vw, 2.4rem); }
+  #critiqueStage.is-fullscreen .cs-label { font-size: clamp(2rem, 2.6vw, 3.2rem); }
+  #critiqueStage.is-fullscreen { border: 0; border-radius: 0; width: 100vw; height: 100vh; overflow: auto; }
+  @media (max-width: 700px) { #critiqueStage .cs-main { grid-template-columns: 1fr; } #critiqueStage .cs-art { min-height: 12rem; } }
+
   @media print {
-    body * { visibility: hidden; }
-    #printArea, #printArea * { visibility: visible; }
-    #printArea { display: block; position: absolute; top: 0; left: 0; width: 100%; padding: 0; margin: 0; }
     .half-sheet { border: none; min-height: 47vh; page-break-inside: avoid; border-bottom: 1px dashed #999; }
     .half-sheet:nth-child(2n) { page-break-after: always; border-bottom: none; }
   }
@@ -113,6 +149,7 @@
       <p class="sub">A describe &rarr; analyze &rarr; interpret &rarr; judge critique worksheet for artwork or a gallery walk.</p>
     </div>
     <div class="btnrow">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
       <button class="secondary" id="printBtn">Print worksheets</button>
     </div>
   </div>
@@ -166,6 +203,46 @@
     <p class="hint" id="rubricTotal" role="status" hidden></p>
   </div>
   <div id="stepsWrap"></div>
+  <div class="card" id="bankCard">
+    <strong>Word bank and stems</strong>
+    <label class="check-row" for="bankWords"><input type="checkbox" id="bankWords"> Print word bank</label>
+    <label class="check-row" for="bankStems" style="margin-top:.35rem;"><input type="checkbox" id="bankStems"> Print stems</label>
+    <p class="hint">The word bank is a box of the seven elements and nine principles of art with describing words. Stems are five sentence starters under each step&rsquo;s prompt. Either one makes each sheet longer, so fewer than two may fit on a page.</p>
+  </div>
+
+  <div class="card" id="projectCard">
+    <strong>Project critique</strong>
+    <p class="hint">Walk the class through Describe, Analyze, Interpret and Judge with one artwork on the screen. The picture stays on this device and is not saved. The artist&rsquo;s name is never shown.</p>
+    <div class="pc-source">
+      <div>
+        <label for="pcFile">Choose a picture of the artwork</label>
+        <input type="file" id="pcFile" accept="image/*">
+      </div>
+      <div>
+        <label for="pcPortfolio">Or a photo from an art portfolio</label>
+        <select id="pcPortfolio"></select>
+      </div>
+      <div>
+        <label for="pcEntry">Photo</label>
+        <select id="pcEntry"></select>
+      </div>
+    </div>
+    <p class="hint">On the stage: keys 1 to 4 or the arrow keys change the step, F toggles fullscreen, Esc leaves it.</p>
+    <div id="critiqueStage" aria-label="Project critique">
+      <div class="cs-bar">
+        <div class="cs-steps" id="csSteps" role="group" aria-label="Critique step"></div>
+        <button type="button" class="secondary" id="pcFullBtn">Fullscreen</button>
+      </div>
+      <div class="cs-main">
+        <div class="cs-art" id="csArt"></div>
+        <div class="cs-text" id="csText" aria-live="polite"></div>
+      </div>
+      <div class="cs-bank">
+        <div class="cs-chips" id="csChips" role="group" aria-label="Word bank"></div>
+        <p class="cs-def" id="csDef" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="printArea"></div>
@@ -205,7 +282,8 @@
   var els = {};
   ['activityName', 'copyCount', 'stepsWrap', 'printBtn', 'printArea',
    'worksheetSwitch', 'worksheetName', 'newWorksheetBtn', 'duplicateWorksheetBtn', 'deleteWorksheetBtn',
-   'modeSwitch', 'shareBtn', 'shareNote', 'rubricOn', 'rubricOpts', 'rubricPoints', 'rubricCircle', 'rubricTotal'
+   'modeSwitch', 'previewBtn', 'shareBtn', 'shareNote', 'rubricOn', 'rubricOpts', 'rubricPoints', 'rubricCircle', 'rubricTotal',
+   'bankWords', 'bankStems', 'pcFile', 'pcPortfolio', 'pcEntry', 'pcFullBtn', 'critiqueStage', 'csSteps', 'csArt', 'csText', 'csChips', 'csDef'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var state = { name: 'New Worksheet', activityName: '', copyCount: 10, mode: DEFAULT_MODE, steps: [] };
@@ -326,6 +404,7 @@
     els.modeSwitch.value = state.mode || DEFAULT_MODE;
     renderWorksheetSwitch();
     renderRubric();
+    renderBank();
     renderSteps();
   }
 
@@ -382,6 +461,7 @@
           : '') +
         '</div>';
     }).join('');
+    renderStage();
   }
 
   function findStep(key) { return state.steps.find(function (s) { return s.key === key; }); }
@@ -402,7 +482,7 @@
     if (promptKey) {
       var step = findStep(promptKey);
       if (step) step.prompt = ev.target.value;
-      save();
+      save(); renderStage();
     } else if (subId) {
       var block = ev.target.closest('.step-block');
       var key = block.getAttribute('data-step-key');
@@ -504,24 +584,215 @@
         ? '<h4 class="hs-scored"><span>' + (i + 1) + '. ' + escapeHtml(step.label) + '</span>' + scoreHtml + '</h4>'
         : '<h4>' + (i + 1) + '. ' + escapeHtml(step.label) + '</h4>';
       return '<div class="hs-step">' + heading +
-        '<p class="prompt">' + escapeHtml(step.prompt) + '</p><span class="hs-line"></span>' + subs + '</div>';
+        '<p class="prompt">' + escapeHtml(step.prompt) + '</p>' + stemsHtml(step) + '<span class="hs-line"></span>' + subs + '</div>';
     }).join('');
     return '<div class="half-sheet"><h2>' + title + '</h2>' +
       '<div class="names">' + namesLine + '</div>' +
-      steps + totalHtml() + '</div>';
+      bankHtml() + steps + totalHtml() + '</div>';
   }
+
+  /* WG21: the word bank box and the stems under each prompt. Both are empty strings while the
+     boxes are unticked, so the sheet is exactly what it was before they existed. */
+  function bankHtml() {
+    var b = AcwWords.cleanBank(state.bank);
+    if (!b || !b.words) return '';
+    return '<div class="hs-bank"><h4>Word bank: elements and principles of art</h4><div class="hs-cols">' +
+      AcwWords.terms().map(function (t) {
+        return '<p class="hs-term"><strong>' + escapeHtml(t.term) + '</strong>: ' + escapeHtml(t.words.join(', ')) + '</p>';
+      }).join('') + '</div></div>';
+  }
+  function stemsHtml(step) {
+    var b = AcwWords.cleanBank(state.bank);
+    if (!b || !b.stems) return '';
+    var stems = AcwWords.stemsFor(state.mode || DEFAULT_MODE, step.key);
+    if (!stems.length) return '';
+    return '<p class="hs-stems"><em>Sentence starters:</em> ' + stems.map(escapeHtml).join(' &bull; ') + '</p>';
+  }
+
+  function renderBank() {
+    var b = AcwWords.cleanBank(state.bank) || { words: false, stems: false };
+    els.bankWords.checked = b.words;
+    els.bankStems.checked = b.stems;
+  }
+  function onBankChange() {
+    var b = { words: els.bankWords.checked, stems: els.bankStems.checked };
+    if (b.words || b.stems) state.bank = b; else delete state.bank;
+    save();
+  }
+  els.bankWords.addEventListener('change', onBankChange);
+  els.bankStems.addEventListener('change', onBankChange);
+
+  /* ---------- Project critique: the stage ----------
+     One artwork, one step at a time. The picture comes from a file picked now (an object URL, never
+     stored and revoked when replaced) or, read-only, from a photo in one of 048's portfolios
+     (apl_portfolios_v1). Nothing here shows or reads an artist's name: only the photo and, in the
+     picker the teacher uses, the entry's title. Every string reaches the page through textContent. */
+  var APL_KEY = 'apl_portfolios_v1';
+  var pc = { step: 0, term: '', url: '', objectUrl: '' };
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function renderStage() {
+    var steps = state.steps || [];
+    if (pc.step >= steps.length) pc.step = 0;
+    els.csSteps.textContent = '';
+    steps.forEach(function (step, i) {
+      var b = el('button', 'secondary', (i + 1) + ' ' + step.label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', i === pc.step ? 'true' : 'false');
+      b.addEventListener('click', function () { setStep(i); });
+      els.csSteps.appendChild(b);
+    });
+    els.csText.textContent = '';
+    var cur = steps[pc.step];
+    if (cur) {
+      els.csText.appendChild(el('p', 'cs-label', (pc.step + 1) + '. ' + cur.label));
+      els.csText.appendChild(el('p', 'cs-prompt', cur.prompt));
+      var stems = AcwWords.stemsFor(state.mode || DEFAULT_MODE, cur.key);
+      if (stems.length) {
+        var ul = el('ul', 'cs-stems');
+        stems.forEach(function (t) { ul.appendChild(el('li', '', t)); });
+        els.csText.appendChild(ul);
+      }
+    }
+    els.csChips.textContent = '';
+    AcwWords.terms().forEach(function (t) {
+      var c = el('button', 'cs-chip secondary' + (t.group === 'principle' ? ' is-principle' : ''), t.term);
+      c.type = 'button';
+      c.setAttribute('aria-pressed', pc.term === t.term ? 'true' : 'false');
+      c.addEventListener('click', function () { pc.term = pc.term === t.term ? '' : t.term; renderStage(); });
+      els.csChips.appendChild(c);
+    });
+    var shown = AcwWords.terms().filter(function (t) { return t.term === pc.term; })[0];
+    els.csDef.textContent = shown ? shown.term + ': ' + shown.kid + ' Words: ' + shown.words.join(', ') + '.' : 'Pick a word for its meaning.';
+    renderArt();
+  }
+
+  function renderArt() {
+    var host = els.csArt;
+    if (host.getAttribute('data-src') === pc.url && host.firstChild) return;
+    host.setAttribute('data-src', pc.url);
+    host.textContent = '';
+    if (!pc.url) { host.appendChild(el('p', 'cs-empty', 'Choose a picture of the artwork to start.')); return; }
+    var img = document.createElement('img');
+    img.alt = 'The artwork being critiqued';
+    img.src = pc.url;
+    host.appendChild(img);
+  }
+
+  function setStep(i) {
+    var n = (state.steps || []).length;
+    if (!n) return;
+    pc.step = ((i % n) + n) % n;
+    renderStage();
+  }
+
+  function setArt(url, objectUrl) {
+    if (pc.objectUrl && pc.objectUrl !== objectUrl) { try { URL.revokeObjectURL(pc.objectUrl); } catch (e) { /* already gone */ } }
+    pc.objectUrl = objectUrl || '';
+    pc.url = url || '';
+    renderArt();
+  }
+
+  els.pcFile.addEventListener('change', function () {
+    var f = els.pcFile.files && els.pcFile.files[0];
+    if (!f || !/^image\//.test(f.type || '')) return;
+    els.pcPortfolio.value = '';
+    fillEntries();
+    var u = URL.createObjectURL(f);
+    setArt(u, u);
+  });
+
+  /* 048's library, read-only: portfolios with at least one photo, and per portfolio the entries that have one. */
+  function readPortfolios() {
+    var out = [];
+    try {
+      var saved = JSON.parse(localStorage.getItem(APL_KEY) || 'null');
+      if (saved && Array.isArray(saved.list)) {
+        saved.list.forEach(function (p) {
+          var entries = (Array.isArray(p && p.entries) ? p.entries : []).filter(function (e) { return e && typeof e.image === 'string' && e.image; });
+          if (entries.length) out.push({ id: String(p.id), name: String(p.name || 'Portfolio'), entries: entries });
+        });
+      }
+    } catch (e) { /* no portfolios, or unreadable: the file picker still works */ }
+    return out;
+  }
+  var portfolios = [];
+  function fillPortfolios() {
+    portfolios = readPortfolios();
+    els.pcPortfolio.textContent = '';
+    var none = el('option', '', portfolios.length ? '(none)' : 'No saved photos found');
+    none.value = '';
+    els.pcPortfolio.appendChild(none);
+    portfolios.forEach(function (p) {
+      var o = el('option', '', p.name);
+      o.value = p.id;
+      els.pcPortfolio.appendChild(o);
+    });
+    els.pcPortfolio.disabled = !portfolios.length;
+    fillEntries();
+  }
+  function fillEntries() {
+    var p = portfolios.filter(function (x) { return x.id === els.pcPortfolio.value; })[0];
+    els.pcEntry.textContent = '';
+    var none = el('option', '', p ? 'Choose a photo' : '(choose a portfolio first)');
+    none.value = '';
+    els.pcEntry.appendChild(none);
+    if (p) {
+      p.entries.forEach(function (e, i) {
+        var o = el('option', '', String(e.title || '').trim() || 'Photo ' + (i + 1));
+        o.value = String(i);
+        els.pcEntry.appendChild(o);
+      });
+    }
+    els.pcEntry.disabled = !p;
+  }
+  els.pcPortfolio.addEventListener('change', function () { fillEntries(); if (!els.pcPortfolio.value) setArt('', ''); });
+  els.pcEntry.addEventListener('change', function () {
+    var p = portfolios.filter(function (x) { return x.id === els.pcPortfolio.value; })[0];
+    var e = p && p.entries[parseInt(els.pcEntry.value, 10)];
+    if (!e) return;
+    els.pcFile.value = '';
+    setArt(e.image, '');
+  });
+  fillPortfolios();
+
+  Stage.mount(els.critiqueStage, {
+    button: els.pcFullBtn,
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeysWhenActive: true,
+    hotkeys: {
+      '1': function () { setStep(0); }, '2': function () { setStep(1); },
+      '3': function () { setStep(2); }, '4': function () { setStep(3); },
+      ArrowRight: function () { setStep(pc.step + 1); }, ArrowLeft: function () { setStep(pc.step - 1); }
+    }
+  });
 
   function totalHtml() {
     var line = CritiqueRubric.totalLine(state.steps, state.rubric);
     return line ? '<div class="hs-total">' + line.label + ': ' + line.blank + ' ' + line.of + '</div>' : '';
   }
 
-  els.printBtn.addEventListener('click', function () {
+  function buildSheets() {
     var count = Math.max(1, Math.min(60, state.copyCount || 10));
     var html = '';
     for (var i = 0; i < count; i++) html += halfSheetHtml();
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
     els.printArea.innerHTML = html;
+  }
+
+  els.printBtn.addEventListener('click', function () {
+    buildSheets();
     window.print();
+  });
+  els.previewBtn.addEventListener('click', function () {
+    buildSheets();
+    PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { els.printBtn.click(); } });
   });
 
   /* ---------- share a worksheet: _shared/share.js (Path 6 P3) ----------
@@ -551,7 +822,7 @@
     title: 'Share this worksheet',
     noun: 'this worksheet',
     filename: function () { return state.name || 'art critique worksheet'; },
-    note: 'The four steps, every prompt and follow-up question, the activity name, the copy count and the teacher score (points per step) travel. Opening the link saves this worksheet on the receiving device as a new saved worksheet; nothing already saved there is changed.',
+    note: 'The four steps, every prompt and follow-up question, the activity name, the copy count, the teacher score (points per step) and the word bank and stems choices travel. Opening the link saves this worksheet on the receiving device as a new saved worksheet; nothing already saved there is changed.',
     successMessage: 'Link copied. Opening it anywhere saves this worksheet there alongside whatever is already saved.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
@@ -585,6 +856,8 @@
     };
     var rubric = CritiqueRubric.clean(obj.rubric);
     if (rubric) w.rubric = rubric;
+    var bank = AcwWords.cleanBank(obj.bank);
+    if (bank) w.bank = bank;
     return w;
   }
 

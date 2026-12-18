@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v960';
+const CACHE_VERSION = 'v961';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -284,8 +284,10 @@ const PRECACHE_URLS = [
   "Tools/044-Sub%20Plan%20Builder.html",
   "Tools/047-art-critique-worksheet-generator.html",
   "Tools/art-critique-worksheet-generator/acw-rubric.js",
+  "Tools/art-critique-worksheet-generator/acw-words.js",
   "Tools/048-art-portfolio-label-maker.html",
   "Tools/art-portfolio-label-maker/apl-photos.js",
+  "Tools/art-portfolio-label-maker/apl-studio.js",
   "Tools/008-behavior-points-tracker.html",
   "Tools/behavior-points-tracker/seating-layout.js",
   "Tools/behavior-points-tracker/teams.js",

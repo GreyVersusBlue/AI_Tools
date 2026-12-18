@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-420 (selector line code): 121 Probability Lab, teacher-made spinner and bag, draws without replacement (wishlist 2026-12-13 WM06, whole row; `CACHE_VERSION` v960, one above local main's v959; no decision numbers)
+## AI-420 (selector line code): 121 Probability Lab, teacher-made spinner and bag, draws without replacement (wishlist 2026-12-13 WM06, whole row; `CACHE_VERSION` v961, one above local main's v960; no decision numbers)
 
 **What shipped.** `pl-core.js` gains device kinds `wspinner` (2-8 sections, a label of 1-20 characters and 1-12 parts each; chance = parts over all parts) and `bag` (2-6 colours, 0-100 marbles each, 100 at most, at least two colours present), `replace` on `bag` and `cards`, `ProbLab.deck(device)` and `draw/run(device, ..., rng, deck)`. Put back (the default) takes the old path with the same `rng()` calls, so the seeded runs of the five old devices are unchanged (pinned against counts taken from v959). Not put back: each draw removes one item from the deck at a random place and the next draw after it empties refills it first (`refilled: true`). The page has the two editors (add, remove, clamp put back in the box and said), the wheel drawn to size with names along each sector, the bag drawn as counted marbles (drawn-out ones hollow), a legend, "Left in the bag/deck: n of N" and a "Bag/Deck refilled" note, and the print sheets name the device and its fractions. `plab_settings_v1` gains `sections`, `colours`, `bagBack`, `cardsBack` (registry comment updated; no new key, no share param).
 
@@ -20,6 +20,15 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `pl-core.test.mjs`: seeded counts of the old devices, exact BigInt rational checks (every colour sequence of three draws from R3 G2 B1 has its hypergeometric probability, reds average 3/2, each place in the line is 1/2), 3:1 spinner within 1 point over 100,000, full cycles of a bag of 10 and a 52-card deck, refill flags, clamps. `smoke-probability-lab.mjs`: both editors, table and chances, wheel angles, landing, seeded runs, reload restore, print pages, text-in-container at 360, 1024x768, 1280x720, 1920x1080, axe. Not verified: nothing was printed on paper.
 
 ---
+## AI-418 (selector line code): 047 Art Critique word bank, stems and Project critique; 048 Art Portfolio Labels roster fill, Medium/Size, Placard and Table tent, slideshow (wishlist 2026-12-13 WG21, whole row; `CACHE_VERSION` v960, one above local main's v959; no decision numbers)
+
+**What shipped.** 047: `acw-words.js` (`AcwWords`: 7 elements, 9 principles, 40 stems), a "Word bank and stems" card (`state.bank = { words, stems }`, absent when both are off, so an unticked sheet prints byte-for-byte as before), a "Project critique" stage (`#critiqueStage`, `Stage.mount`; picture from a picked file as an object URL that is never stored, or read-only from a 048 portfolio; artist never shown), and Preview pages. Its print rules now use `print-area.css`, which also removes the blank trailing pages the old `visibility:hidden` approach produced. 048: `apl-studio.js` (`PortfolioStudio`), "Add entries from a saved roster", Medium and Size (60 characters, '' on old entries, shared in links), a Layout select (Labels as before, Placard four to a page with optional QR, Table tent one per page with the top half upside down) with Preview pages, and a gallery slideshow (title and medium only, 5/10/20 s auto-advance, arrows).
+
+**Where it stood, confirmed.** As the spec says: no word bank, stems, stage, roster, medium/size, layouts or slideshow; entry shape `{id,title,artist,description,image}`. Differences: the existing 047 print had no print-area.css, so it printed a trailing blank page.
+
+**Content.** `Tools/art-critique-worksheet-generator/acw-words.js` (16 terms, 83 describing words, 40 stems) was checked by a second model (Opus); it asked for four wording changes (line, form, two Judge stems), all applied.
+
+**Tests.** `test:critique-word-bank` (82 checks, port 10375), `test:art-portfolio-studio` (91, port 10376), entries for 047 and 048 in `test:preview-adopters`; smoke-rubric, reference-sheet, bulk-photos, a11y --only 047/048, share-rollout, rollover, dark-rollout green; both new suites also green under DejaVu. Not verified: a real printer or projector. `check:adoption -- --check` was already out of date on main; the BACKLOG header row was not rewritten.
 
 ## AI-419 (selector line code): 138 Transformations Board, the "Map A onto B" challenge and the student sheet (wishlist 2026-12-13 WM14, whole row; `CACHE_VERSION` v959, one above local main's v958; no decision numbers)
 

@@ -61,6 +61,8 @@
 //   Tools/063-grammar-mad-libs-generator.html
 //   Tools/013-lab-safety-contract-tracker.html
 //   Tools/005-Seating Chart Generator.html   (AI-368: the name tents, into #tentPrint)
+//   Tools/047-art-critique-worksheet-generator.html   (AI-418: half sheets, with the word bank and the stems)
+//   Tools/048-art-portfolio-label-maker.html   (AI-418: placards and table tents)
 //   Tools/088-braille-reading-trainer.html   (AI-351: four printables, a Preview button in front of each)
 //   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
@@ -436,6 +438,15 @@ const ALC_123 = n => ({ v: 1, current: 'Period 1', sections: { 'Period 1': { ros
   students: Array.from({ length: n }, (_, i) => ({ id: 'a' + i, name: 'Student ' + String(i + 1).padStart(2, '0') + ' Surname' })),
   days: { '2026-12-01': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, i % 7 === 0 ? 'A' : i % 5 === 0 ? 'T' : 'P'])), l: {} },
           '2026-12-02': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, 'P'])), l: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, ['hot', 'cold', 'bag'][i % 3]])) } } } } });
+// 047 (AI-418): a worksheet of four steps; `bank` is the word bank / stems choice, `copies` the number to print
+const ACW_047 = s => ({ name: 'Crit', activityName: 'Portrait Walk', copyCount: s.copies || 2, mode: s.mode || 'other', ...(s.bank ? { bank: s.bank } : {}),
+  steps: [['describe', 'Describe', 'What do you see? List the colors, shapes, materials, and subject matter.'], ['analyze', 'Analyze', 'How is the artwork organized?'],
+    ['interpret', 'Interpret', 'What do you think the artist is trying to say?'], ['judge', 'Judge', 'Do you think this artwork is successful? Why or why not?']]
+    .map(([key, label, prompt]) => ({ key, label, prompt, subs: (s.subs === 0 ? [] : [{ id: key + '1', text: 'A follow-up question for ' + label + '?' }]) })) });
+// 048 (AI-418): a portfolio of `n` made-up pieces; every third has a statement past 300 characters when `long`
+const APL_048 = s => ({ currentId: 'p1', list: [{ id: 'p1', name: 'Show', title: 'Rm 214 — Spring 2026', labelsPerPage: '6', ecLevel: 'Q', layout: s.layout, placardQr: !!s.qr,
+  entries: Array.from({ length: s.n }, (_, i) => ({ id: 'e' + i, title: 'Made-up piece ' + (i + 1), artist: 'Student ' + (i + 1) + ' Invented', medium: 'Charcoal on paper', size: '9 x 12 in', image: '',
+    description: s.long && i % 3 === 0 ? 'Charcoal on newsprint, left side unfinished on purpose so the eye moves there first. '.repeat(6) : 'A made-up statement about piece ' + (i + 1) + '.' })) }] });
 const TOOLS = [
   {
     // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
@@ -1891,6 +1902,43 @@ const TOOLS = [
       { name: 'eight students, two to a page', n: 8, per: 2, pages: 4 },
     ],
   },
+  {
+    // 047 + 048 (AI-418, WG21). 047: portrait Letter; each worksheet is a half sheet, two to a page, and the word bank and the stems
+    // (Print word bank / Print stems) make a sheet longer. 048: its Placard (four to a page) and Table tent (one to a page, the top half
+    // upside down) layouts, built into the kit area inside #printArea and cleared again on closing (`clears`); its Labels layout has no
+    // preview and keeps its own print block, which smoke-reference-sheet.mjs holds.
+    n: '047', file: '047-art-critique-worksheet-generator.html', printBlock: true, piece: '.half-sheet', paper: LETTER,
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ els\.printBtn\.click\(\); \} \}\)/],
+    tagRe: b => new RegExp(`<button type="button" class="secondary" id="${b.preview}">([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
+    store: s => [['acw_worksheets_list_v1', JSON.stringify(['Crit'])], ['acw_worksheet_current_v1', 'Crit'], ['acw_worksheet_data_v1:Crit', JSON.stringify(ACW_047(s))]],
+    states: [
+      // short worksheets (no follow-up lines): two half sheets share a page; the word bank or the stems make a sheet longer than half a page
+      { name: 'two copies', copies: 2, subs: 0, pages: 1 },
+      { name: 'five copies', copies: 5, subs: 0, pages: 3 },
+      { name: 'ten copies', copies: 10, subs: 0, pages: 5 },
+      { name: 'two copies, word bank and stems', copies: 2, subs: 0, bank: { words: true, stems: true }, pages: 2 },
+      { name: 'three copies, stems', copies: 3, subs: 0, bank: { words: false, stems: true }, pages: 3 },
+      { name: 'four copies, reflecting on my own work, stems and bank', copies: 4, mode: 'self', bank: { words: true, stems: true }, pages: 4 },
+      { name: 'three copies, follow-up lines (a full page each)', copies: 3, pages: 3 },
+    ],
+  },
+  {
+    n: '048', file: '048-art-portfolio-label-maker.html', printBlock: true, clears: true, areaId: 'printArea', piece: '.apl-placard, .apl-tent', paper: LETTER,
+    wiring: [/PrintKit\.preview\(\{\s*area: els\.printArea, trigger: els\.previewBtn,/],
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '', rest: true }],
+    tagRe: b => new RegExp(`<button id="${b.preview}" class="secondary" disabled type="button">([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
+    store: s => [['apl_portfolios_v1', JSON.stringify(APL_048(s))]],
+    rest: () => document.getElementById('kitArea').children.length + '|' + document.getElementById('printArea').className,
+    off: { layout: 'placard', n: 0, buttons: ['previewBtn'] },
+    states: [
+      { name: 'twelve placards', layout: 'placard', n: 12, pages: 3 },
+      { name: 'five placards', layout: 'placard', n: 5, pages: 2 },
+      { name: 'four placards, QR codes', layout: 'placard', n: 4, qr: true, pages: 1 },
+      { name: 'twelve placards, QR codes and long statements', layout: 'placard', n: 12, qr: true, long: true, pages: 3 },
+      { name: 'one table tent', layout: 'tent', n: 1, pages: 1 },
+      { name: 'twelve table tents', layout: 'tent', n: 12, pages: 12 },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1965,7 +2013,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149 and 150 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149 and 150 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();
