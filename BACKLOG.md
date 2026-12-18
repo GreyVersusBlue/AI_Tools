@@ -15539,7 +15539,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
   the page count, the layout and the round trip in Chromium only.
 - **Left as built, a design call if it matters:** above 1.5 A the dots move no faster (300 px a second), and the key says
   so. (Under reduced motion a voltmeter's label now carries its current, 0.000 A, since AI-310, v852.)
-- **Built, wishlist WS21 (AI-427, v967):** the I-V graph (`CircuitSolver.sweep`, `ivData`, a dashed real-bulb reference) and moving a placed part (`CircuitBoard.movePart`, `SimKit.drag` on each part). See HISTORY.
+- **Built, wishlist WS21 (AI-427, v968):** the I-V graph (`CircuitSolver.sweep`, `ivData`, a dashed real-bulb reference) and moving a placed part (`CircuitBoard.movePart`, `SimKit.drag` on each part). See HISTORY.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 122 — Tape Diagram Builder

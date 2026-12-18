@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-427 (selector line code): 149 Circuit Builder, I-V graph and moving a placed part (wishlist 2026-12-13 WS21, whole row; `CACHE_VERSION` v967, one above local main's v966; no decision numbers)
+## AI-427 (selector line code): 149 Circuit Builder, I-V graph and moving a placed part (wishlist 2026-12-13 WS21, whole row; `CACHE_VERSION` v968, one above local main's v967; no decision numbers)
 
 **What shipped.** (1) An "I-V graph" box in the side column: pick a resistor or bulb (and optionally a second part), press Sweep; `CircuitSolver.sweep` runs the board's first battery from 0 to 6 V in 0.25 V steps on a COPY of the net (the board and its battery are never changed), and `SimKit.plot` draws the current through the part against the voltage across it, at 24 px type, with a dashed "Real bulb (model)" reference, R(V) = 10 (0.3 + 0.7 sqrt(V / 4.5)) ohm (0.45 A at 4.5 V; the board's own bulb stays an ohmic 10 ohm, no solver number changed). The slope is said to be 1 / R. The graph redraws when the board or the choices change and is veiled by an open prediction. (2) A placed part can be dragged (pointer, ghost edge, red when refused) or moved with the arrow keys (Shift five dots); pure `CircuitBoard.movePart` keeps direction, value and name, refuses a spot where `b` would be off the board or the edge is taken; Escape cancels; one Undo step per move; a drag does not flip a switch.
 
