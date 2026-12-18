@@ -223,7 +223,7 @@ const V1 = {
   ok(/Bands are a classroom guide/.test(await page.textContent('details[data-bands-box="em"]')), 'the box says bands are a classroom guide, not a standard');
   await type(page, 'Amaia Etxeberria', 'em', '9:00');
   eq(await page.$eval('[data-band-tag="Amaia Etxeberria|em"]', e => e.textContent), 'Exceeds', 'typing a result shows its band at once');
-  await type(page, 'Amaia Etxeberria', 'em', '20:00');
+  await type(page, 'Amaia Etxeberria', 'em', '35:00');
   ok(/^Below/.test(await page.$eval('[data-band-tag="Amaia Etxeberria|em"]', e => e.textContent)), 'slower than every cut-off says Below, in words');
 
   /* a typed band set on a count event, edited by hand */
