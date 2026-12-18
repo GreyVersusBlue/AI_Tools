@@ -326,6 +326,79 @@
     return out;
   }
 
+  /* ── the I-V sweep (wishlist WS21) ───────────────────────────────────────────────────────────────────────── */
+
+  /* THE REAL FILAMENT BULB, a stated model and a REFERENCE ONLY: the board's own bulb stays an ohmic 10 ohm lamp.
+     A real filament's resistance rises as it heats, so below its rating a real bulb's resistance is under 10 ohm
+     and above it over 10 ohm: its I-V line bends instead of running straight. R(V) = 10 * (0.3 + 0.7 * sqrt(V / 4.5)) ohm: 10 ohm at the rated 4.5 V (0.45 A there,
+     as on the board) and 3 ohm when cold. */
+  function realBulbR(v) { return BULB_R * (0.3 + 0.7 * Math.sqrt(Math.abs(v) / BULB_RATED_V)); }
+  function realBulbI(v) { var a = Math.abs(v); return a === 0 ? 0 : a / realBulbR(a); }
+
+  var SWEEP_FROM = 0, SWEEP_TO = 6, SWEEP_STEP = 0.25;
+
+  /* sweep(net, ids, opts): the board's FIRST battery is set to each of 0, 0.25 ... 6 V (opts.from, to, step) on a
+     COPY of the net and solved; for each id the voltage across it and the current through it (both made positive)
+     are kept. The board's own net is never changed. A bulb that blows on the way (one not already blown) ends the
+     sweep before that step: `stopped` = { volts, blown: [ids] }.
+       -> { ok: true, battery: id, points: [{ battery: V, vals: { id: { V, I } } }], stopped: null | {...} }
+        | { ok: false, reason: 'no-battery', points: [], stopped: null } */
+  function sweep(net, ids, opts) {
+    var o = opts || {}, from = o.from === undefined ? SWEEP_FROM : o.from, to = o.to === undefined ? SWEEP_TO : o.to;
+    var step = o.step > 0 ? o.step : SWEEP_STEP;
+    var copy = JSON.parse(JSON.stringify({ parts: (net && net.parts) || [], wires: (net && net.wires) || [] }));
+    var bat = null, before = {};
+    copy.parts.forEach(function (p) {
+      if (!bat && p.type === 'battery') bat = p;
+      if (p.type === 'bulb' && p.value && p.value.blown) before[p.id] = true;
+    });
+    if (!bat) return { ok: false, reason: 'no-battery', points: [], stopped: null };
+    var points = [], stopped = null, n = Math.round((to - from) / step);
+    for (var k = 0; k <= n; k++) {
+      var v = from + k * step;
+      bat.value = bat.value || {};
+      bat.value.V = v;
+      var sol = solve(copy);
+      var fresh = sol.blown.filter(function (id) { return !before[id]; });
+      if (fresh.length) { stopped = { volts: v, blown: fresh }; break; }
+      var vals = {};
+      (ids || []).forEach(function (id) {
+        if (sol.partV[id] === undefined) return;
+        vals[id] = { V: Math.abs(sol.partV[id]), I: Math.abs(sol.partI[id]) };
+      });
+      points.push({ battery: v, vals: vals });
+    }
+    return { ok: true, battery: bat.id, points: points, stopped: stopped };
+  }
+
+  /* ivData(sw, id, id2): what the plot draws. The x axis is the voltage ACROSS the first part (so its line has the
+     slope 1 / R whatever else is in the circuit; alone on the battery that is the battery's voltage). Series `a`
+     is its current. `b` is the second part's current, read at the same voltages by straight-line interpolation of
+     its own sweep (null outside the voltages it saw). `ref` is the real-bulb reference at the same voltages.
+       -> { records: [{ t, vals: { a, b, ref } }], slope: I / V at the last point with V > 0, or null } */
+  function ivData(sw, id, id2) {
+    var pts = sw.points.filter(function (p) { return p.vals[id]; }), second = id2 ? sw.points.filter(function (p) { return p.vals[id2]; }) : [];
+    function at(x) {
+      if (!second.length) return null;
+      for (var i = 0; i < second.length; i++) {
+        var q = second[i].vals[id2];
+        if (Math.abs(q.V - x) < 1e-12) return q.I;
+        if (i && second[i - 1].vals[id2].V < x && x < q.V) {
+          var r = second[i - 1].vals[id2];
+          return r.I + (q.I - r.I) * (x - r.V) / (q.V - r.V);
+        }
+      }
+      return null;
+    }
+    var slope = null;
+    var records = pts.map(function (p) {
+      var a = p.vals[id];
+      if (a.V > 0) slope = a.I / a.V;
+      return { t: a.V, vals: { a: a.I, b: at(a.V), ref: realBulbI(a.V) } };
+    });
+    return { records: records, slope: slope };
+  }
+
   function fmt(x, decimals) {
     if (typeof x !== 'number' || !isFinite(x)) return '—';
     var d = decimals === undefined ? 2 : decimals;
@@ -339,6 +412,7 @@
     BULB_R: BULB_R, BULB_RATED_V: BULB_RATED_V, BULB_RATED_P: BULB_RATED_P, BULB_BLOW_V: BULB_BLOW_V,
     VOLTMETER_R: VOLTMETER_R, R_INTERNAL: R_INTERNAL, GMIN: GMIN, SHORT_OHM: SHORT_OHM, OPEN_A: OPEN_A,
     BATTERY_VOLTS: BATTERY_VOLTS, RESISTOR_OHMS: RESISTOR_OHMS, TYPES: TYPES,
-    solve: solve, glow: glow, summary: summary, fmt: fmt, linsolve: linsolve, flows: flows
+    solve: solve, glow: glow, summary: summary, fmt: fmt, linsolve: linsolve, flows: flows,
+    realBulbR: realBulbR, realBulbI: realBulbI, sweep: sweep, ivData: ivData, SWEEP_TO: SWEEP_TO, SWEEP_STEP: SWEEP_STEP
   };
 })(typeof window !== 'undefined' ? window : globalThis);
