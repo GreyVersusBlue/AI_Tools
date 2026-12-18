@@ -9,6 +9,18 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-421 (selector line code): 038 Data Chart Builder, two-way tables, stem-and-leaf plot and correlation r (wishlist 2026-12-13 WM09, whole row; `CACHE_VERSION` v961 on the branch, moved above local main at the merge; no decision numbers)
+
+**What shipped.** `dcb-stats.js`: `twoWay`, `relFreq` (largest-remainder percents in integer tenths, every set adds to exactly 100.0), `largestRowDiff`, `stemLeaf`, `stemLeafBack`, `pearson` (refuses n < 3 and zero spread), `describeR` (|r| >= 0.7 strong, >= 0.4 moderate, else weak; prints a third decimal when two would cross a threshold). `dcb-charts.js`: `segmentedBars` (100% bars, grows taller so each bar holds 24-unit type) and `stemPlot` (monospace, one or back to back). Page: radios `type-twoway` and `type-stem` appended to `CHART_TYPES`; row/column pickers and a Counts / Row / Column / Whole percents choice; the table, its prompt and the largest row-percent difference ride in `#freq-wrap` (so print, the stage and the chart sheet reuse the histogram's side-by-side layout); a back-to-back option and a leaf unit; a `#corr-line` under a linear trendline only (outside the hidden `.hint` so it shows on the stage and on paper). Settings gain `twoWayBy` and `stemBack` only once chosen; the share link gains `twoRow`, `twoCol`, `twoBy`, `stemBack`, `stemUnit`, validated on arrival; no new storage key or share param. PNG export reads the chart's own viewBox now.
+
+**Decisions.** r is not drawn into the chart SVG (that is shared `chart-svg.js` and its parity suites). 038's own files passed 200,000 bytes, so the page and its folder moved from `PRECACHE_URLS` to `OPEN_ONCE`. Two-way tables are limited to 6 x 6 categories (type stays 24 units). Ties in the largest row-percent difference go to the first column.
+
+**Where it stood, confirmed.** As the spec says (seven chart types, R-squared only, no two-way or stem). Difference: the spec's tests go in `dcb-stats.test.mjs`; they are in a new `dcb-twoway-stem.test.mjs` so that file's sandbox and mutants stay as they were.
+
+**Content.** Prompt, captions, notes, key and r wording checked by a second model (Sonnet): "percentage points", the refusal sentences, the category-limit message and the rounding note were reworded.
+
+**Tests.** `test:chart-twoway-core` (exact BigInt r squared, textbook sets, random tables and round trips, 10 broken copies), `test:chart-twoway` (port 10410, 122 checks, also green under DejaVu).
+
 ## AI-418 (selector line code): 047 Art Critique word bank, stems and Project critique; 048 Art Portfolio Labels roster fill, Medium/Size, Placard and Table tent, slideshow (wishlist 2026-12-13 WG21, whole row; `CACHE_VERSION` v960, one above local main's v959; no decision numbers)
 
 **What shipped.** 047: `acw-words.js` (`AcwWords`: 7 elements, 9 principles, 40 stems), a "Word bank and stems" card (`state.bank = { words, stems }`, absent when both are off, so an unticked sheet prints byte-for-byte as before), a "Project critique" stage (`#critiqueStage`, `Stage.mount`; picture from a picked file as an object URL that is never stored, or read-only from a 048 portfolio; artist never shown), and Preview pages. Its print rules now use `print-area.css`, which also removes the blank trailing pages the old `visibility:hidden` approach produced. 048: `apl-studio.js` (`PortfolioStudio`), "Add entries from a saved roster", Medium and Size (60 characters, '' on old entries, shared in links), a Layout select (Labels as before, Placard four to a page with optional QR, Table tent one per page with the top half upside down) with Preview pages, and a gallery slideshow (title and medium only, 5/10/20 s auto-advance, arrows).

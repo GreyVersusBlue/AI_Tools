@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v960';
+const CACHE_VERSION = 'v961';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -343,11 +343,6 @@ const PRECACHE_URLS = [
   "Tools/current-events-discussion-guide-generator/cedg-qsets.js",
   "Tools/current-events-discussion-guide-generator/cedg-claims.js",
   "Tools/055-daily-editing-warmup-generator.html",
-  "Tools/038-data-chart-builder.html",
-  "Tools/data-chart-builder/dcb-fit.js",
-  "Tools/data-chart-builder/dcb-stats.js",
-  "Tools/data-chart-builder/dcb-charts.js",
-  "Tools/data-chart-builder/dcb-lab.js",
   "Tools/056-dbq-source-packet-builder.html",
   "Tools/dbq-source-packet-builder/dbq-image.js",
   "Tools/dbq-source-packet-builder/dbq-psa-pull.js",
@@ -941,6 +936,11 @@ const OPEN_ONCE = {
     "_shared/vendor/jspdf/jspdf.umd.min.js"
   ],
   "Tools/038-data-chart-builder.html": [
+    "Tools/038-data-chart-builder.html",
+    "Tools/data-chart-builder/dcb-charts.js",
+    "Tools/data-chart-builder/dcb-fit.js",
+    "Tools/data-chart-builder/dcb-lab.js",
+    "Tools/data-chart-builder/dcb-stats.js",
     "_shared/vendor/xlsx/xlsx.full.min.js"
   ],
   "Tools/040-vocab-flashcard-generator.html": [

@@ -11938,7 +11938,7 @@ list — locally, privately, with no gradebook integration required.
 - **Skipped — deferred.** **Two-variable analysis.** Scatter with trendline exists; correlation
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
-  attempted this round.)* *(partly shipped: v420 five least-squares fits with R-squared shipped (dcb-fit.js); left: correlation coefficient, residuals and linearity prompts (not verified))*
+  attempted this round.)* *(partly shipped: v420 five least-squares fits with R-squared shipped (dcb-fit.js); v961+ (AI-421, WM09): Pearson r with a strength word beside R-squared under a linear trendline, two-way tables and stem-and-leaf shipped; left: residuals and linearity prompts)*
 - **Partly done (AI-207, S22, v745).** **Templates by subject.** The lab template is done: two lab
   tables (Ramp, Dissolving; invented) load through sample bars into the lab-data mode (trials →
   each condition's mean, error bars of 1 SD or half the range, a summary table, a one-at-a-time
