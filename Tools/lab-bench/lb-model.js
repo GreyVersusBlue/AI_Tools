@@ -24,6 +24,18 @@
      thermo  thermometer (a red alcohol column, never mercury), -20 to 110 C, marks every 1 C
      ruler   30 cm, marks every 1 mm (0.1 cm); the object starts at 0 or off zero, and the
              reading is end minus start
+   Five more (WS12, AI-426), none of which changes the seven above:
+     spring       spring scale, 0-10 N, marks every 0.2 N, zero at the TOP and the pointer moving down
+                  (as on a real one); like the others it is read to half a mark (0.1 N)
+     stopwatch    a 30 s analogue dial, marks every 0.2 s, one turn of the hand = 30 s (angle = 12 degrees
+                  per second); its digital face shows the same time to 0.01 s, and only after Reveal
+     beaker       a 250 mL beaker (marks every 50 mL, good only to plus or minus 5 mL) beside a 100 mL
+                  cylinder holding the SAME water: "which reading do you trust?"; the true value is a whole
+                  number of 5 mL and the accepted range is plus or minus 5 mL, stated
+     displace     two 50 mL cylinders, before and after a stone goes in; the answer is the stone's volume,
+                  after minus before; both levels sit on a mark or a half mark
+     ph           a pH strip against a printed scale of fourteen colours, a number under each; whole
+                  numbers 1 to 14 only, and the accepted range is that one number
 
    GEOMETRY is what the drawing is made from, in drawing units (px of the 900x600 stage before
    any scaling): valueToGeometry gives it, geometryToValue reads it back, and the suite holds
@@ -38,6 +50,15 @@
 
   var PX_PER_DIV = 20;      /* drawing px between two smallest marks, magnified */
   var MENISCUS = 18;        /* how far the curve climbs the glass, in px */
+  var BEAKER_H = 400;       /* drawing px from the 0 level to the 250 mL mark of the beaker; the cylinder beside it
+                               is 100 mL over the same 400 px */
+  var BEAKER_CYL_MAX = 100;
+  var DISP_PX_PER_ML = 8;   /* the two 50 mL cylinders of the displacement pair: 400 px for 50 mL, whole cylinder in view */
+  var PH_PITCH = 58;        /* drawing px between two colours on the pH scale */
+  /* the universal-indicator series, pH 1 to 14: red, orange, yellow, green, blue, violet (each swatch is also printed
+     with its number, so colour is never the only cue) */
+  var PH_COLORS = ['#c8102e', '#e8392a', '#f77f1c', '#ffa52e', '#ffd21f', '#c5d92d', '#5db84a',
+    '#2aa57f', '#2b8cc4', '#2350c8', '#5a3fb8', '#8e3cc8', '#c13fa8', '#4a1763'];
 
   var INSTRUMENTS = {
     cyl10: { id: 'cyl10', kind: 'cylinder', min: 0, max: 10, division: 0.1, unit: 'mL', unitWord: 'millilitre',
@@ -53,7 +74,19 @@
     thermo: { id: 'thermo', kind: 'thermometer', min: -20, max: 110, division: 1, unit: '°C', unitWord: 'degree Celsius',
       label: 10, mid: 5, name: 'Thermometer', aria: 'Thermometer, degrees Celsius' },
     ruler: { id: 'ruler', kind: 'ruler', min: 0, max: 30, division: 0.1, unit: 'cm', unitWord: 'centimetre',
-      label: 1, mid: 0.5, name: '30 cm ruler', aria: 'Ruler, 30 centimetre' }
+      label: 1, mid: 0.5, name: '30 cm ruler', aria: 'Ruler, 30 centimetre' },
+    /* WS12: `step` is the grain a generated true value has and `tol` the half-width of the accepted range; both default
+       to half the smallest division (the rule above), and the beaker and the pH strip say otherwise */
+    spring: { id: 'spring', kind: 'spring', min: 0, max: 10, division: 0.2, unit: 'N', unitWord: 'newton',
+      label: 1, mid: 1, name: 'Spring scale, 0 to 10 N', aria: 'Spring scale, 0 to 10 newton' },
+    stopwatch: { id: 'stopwatch', kind: 'stopwatch', min: 0, max: 30, division: 0.2, unit: 's', unitWord: 'second',
+      label: 5, mid: 1, name: 'Stopwatch, 30 s dial', aria: 'Stopwatch with a 30 second dial and a digital face' },
+    beaker: { id: 'beaker', kind: 'beaker', min: 0, max: 250, division: 50, step: 5, tol: 5, unit: 'mL', unitWord: 'millilitre',
+      label: 50, name: 'Beaker beside a cylinder', aria: 'Beaker beside a graduated cylinder holding the same water' },
+    displace: { id: 'displace', kind: 'displacement', min: 0, max: 50, division: 1, unit: 'mL', unitWord: 'millilitre',
+      label: 10, mid: 5, name: 'Stone in a cylinder (displacement)', aria: 'Two 50 millilitre graduated cylinders, before and after a stone is put in' },
+    ph: { id: 'ph', kind: 'ph', min: 1, max: 14, division: 1, step: 1, tol: 0, unit: 'pH', unitFirst: true, unitWord: 'pH',
+      name: 'pH test strip', aria: 'pH test strip beside a printed scale from 1 to 14' }
   };
   var CYLINDERS = ['cyl10', 'cyl25', 'cyl50', 'cyl100'];
 
@@ -61,7 +94,12 @@
     cylinder: 'Put your eye level with the liquid\'s surface, then read the bottom of the curved surface (the meniscus), not where it climbs the glass.',
     balance: 'Zero the balance first. Then move the largest rider first: the 100 g notches on the back beam, then the 10 g notches on the middle beam, then slide the front rider until the pointer rests at zero. Add the three riders.',
     thermometer: 'Keep the bulb in the liquid without touching the container, and wait for the liquid in the tube to stop moving. Then read with your eye level with the top of the column.',
-    ruler: 'Start the object at the 0 mark, or subtract the starting mark from the ending mark. Keep your eye straight above the mark to avoid parallax.'
+    ruler: 'Start the object at the 0 mark, or subtract the starting mark from the ending mark. Keep your eye straight above the mark to avoid parallax.',
+    spring: 'Hold the scale straight up and down and let the pointer stop moving. Read with your eye level with the bottom edge of the red marker (the pointer). The zero is at the top, so the numbers get bigger going down.',
+    stopwatch: 'The hand goes once round the dial in 30 seconds and each small mark is 0.2 s. Read the last mark the hand has passed; if the hand is halfway to the next mark, add half a mark (0.1 s). The digital face shows the time to 0.01 s.',
+    beaker: 'A beaker\'s marks are rough, 50 mL apart and good to about plus or minus 5 mL. To measure a volume you can trust, pour it into a graduated cylinder and read that.',
+    displacement: 'Read the water level before and after, each at the bottom of the curve. The stone pushes aside its own volume of water, so the volume of the stone is the level after minus the level before. Make sure the stone is completely under the water.',
+    ph: 'Match the colour of the strip to the nearest colour on the printed scale and read the number under it. Below 7 is acidic, 7 is neutral and above 7 is basic.'
   };
   var RULE = 'Read to the smallest mark, then estimate one more digit: if the reading is halfway between two marks, add half a mark.';
 
@@ -75,8 +113,12 @@
     var s = String(step), d = s.indexOf('.');
     return d < 0 ? 0 : s.length - d - 1;
   }
-  /* places a value is written to: those of half a division */
-  function places(id) { return placesOf(inst(id).division / 2); }
+  /* the grain of a generated true value, and the half-width of the accepted range: half a division unless an
+     instrument says otherwise (the beaker, the pH strip) */
+  function stepOf(i) { return i.step !== undefined ? i.step : i.division / 2; }
+  function tolOf(i) { return i.tol !== undefined ? i.tol : i.division / 2; }
+  /* places a value is written to: those of half a division (of the step, for the beaker and the pH strip) */
+  function places(id) { return placesOf(stepOf(inst(id))); }
   function tidy(v, d) { return Number((+v).toFixed(d)); }
   function half(id) { return tidy(inst(id).division / 2, places(id) + 1); }
 
@@ -84,23 +126,40 @@
     var s = tidy(v, places(id)).toFixed(places(id));
     return s === '-0' || /^-0\.0*$/.test(s) ? s.slice(1) : s;
   }
-  function fmtUnit(id, v) { return fmt(id, v) + ' ' + inst(id).unit; }
+  /* "62.5 mL"; the pH strip is "pH 7" */
+  function fmtUnit(id, v) { var i = inst(id); return i.unitFirst ? i.unit + ' ' + fmt(id, v) : fmt(id, v) + ' ' + i.unit; }
 
   /* the accepted range: the true value plus or minus half the smallest division */
   function accepted(id, v) {
-    var h = inst(id).division / 2, d = places(id);
+    var h = tolOf(inst(id)), d = places(id);
     return { lo: tidy(v - h, d), hi: tidy(v + h, d) };
   }
   function rangeText(id, v) {
     var r = accepted(id, v);
-    return fmt(id, r.lo) + ' to ' + fmt(id, r.hi) + ' ' + inst(id).unit;
+    if (r.lo === r.hi) return fmtUnit(id, v) + ' only';              /* the pH strip: one whole number counts */
+    var i = inst(id);
+    return i.unitFirst ? i.unit + ' ' + fmt(id, r.lo) + ' to ' + fmt(id, r.hi) : fmt(id, r.lo) + ' to ' + fmt(id, r.hi) + ' ' + i.unit;
   }
   /* is a value someone read inside the accepted range (ends included)? */
   function inRange(id, v, read) {
     var r = accepted(id, v), x = tidy(read, places(id) + 2);
     return x >= r.lo - 1e-9 && x <= r.hi + 1e-9;
   }
-  function divisionText(id) { var i = inst(id); return String(i.division) + ' ' + i.unit + (id === 'ruler' ? ' (1 mm)' : ''); }
+  function divisionText(id) {
+    var i = inst(id);
+    if (id === 'ph') return 'Whole numbers, 1 to 14';
+    return String(i.division) + ' ' + i.unit + (id === 'ruler' ? ' (1 mm)' : '');
+  }
+  /* the line under the stage that says what counts as right; the first is the one every instrument had before WS12 */
+  var RULE_TAIL = ' The accepted range is the true value plus or minus half the smallest division.';
+  function ruleFor(id) {
+    var k = inst(id).kind;
+    if (k === 'beaker') return 'The beaker\'s marks are 50 mL apart and only good to about plus or minus 5 mL: read it, then read the cylinder beside it, which holds the same water. The accepted range for the beaker is the true value plus or minus 5 mL.';
+    if (k === 'displacement') return 'Read the water level before the stone goes in and after, each to the smallest mark (half a mark if it is halfway), and subtract: after minus before is the stone\'s volume.' + RULE_TAIL;
+    if (k === 'ph') return 'Match the colour of the strip to the printed scale and read the whole number under it. This printed scale shows only whole numbers, so write the whole number under the colour that matches best.';
+    if (k === 'spring' || k === 'stopwatch') return 'Read to the smallest mark; if the pointer is halfway between two marks, add half a mark (0.1).' + RULE_TAIL;
+    return RULE + RULE_TAIL;
+  }
 
   /* ── the balance: three riders ── */
   /* riders { r500, r100, front } in grams: r500 a whole number of 100 g (0..500), r100 of 10 g
@@ -128,6 +187,11 @@
       return { bottom: b, top: b + MENISCUS };
     }
     if (i.kind === 'thermometer') return { top: (v - i.min) / i.division * PX_PER_DIV };
+    if (i.kind === 'spring') return { pos: (v - i.min) / i.division * PX_PER_DIV };           /* px BELOW the 0 mark */
+    if (i.kind === 'stopwatch') return { angle: (v - i.min) / (i.max - i.min) * 360 };        /* degrees clockwise from the top */
+    if (i.kind === 'beaker') return { level: (v - i.min) / (i.max - i.min) * BEAKER_H, cyl: v / BEAKER_CYL_MAX * BEAKER_H };
+    if (i.kind === 'displacement') { var b0 = opts.before || 0; return { b1: b0 * DISP_PX_PER_ML, b2: (b0 + v) * DISP_PX_PER_ML }; }
+    if (i.kind === 'ph') return { x: (v - i.min) * PH_PITCH };                               /* left edge of the matching swatch */
     if (i.kind === 'ruler') {
       var s = opts.start || 0;
       return { x0: s / i.division * PX_PER_DIV, x1: (s + v) / i.division * PX_PER_DIV };
@@ -138,6 +202,11 @@
     var i = inst(id);
     if (i.kind === 'cylinder') return i.min + g.bottom / PX_PER_DIV * i.division;
     if (i.kind === 'thermometer') return i.min + g.top / PX_PER_DIV * i.division;
+    if (i.kind === 'spring') return i.min + g.pos / PX_PER_DIV * i.division;
+    if (i.kind === 'stopwatch') return i.min + g.angle / 360 * (i.max - i.min);
+    if (i.kind === 'beaker') return i.min + g.level / BEAKER_H * (i.max - i.min);
+    if (i.kind === 'displacement') return (g.b2 - g.b1) / DISP_PX_PER_ML;
+    if (i.kind === 'ph') return i.min + g.x / PH_PITCH;
     if (i.kind === 'ruler') return (g.x1 - g.x0) / PX_PER_DIV * i.division;
     return readBalance(g);
   }
@@ -157,7 +226,7 @@
     opts = opts || {};
     var startMode = i.kind === 'ruler' ? (opts.rulerStart === 'off' ? 'off' : 'zero') : '';
     var rand = rngFor('lb|' + id + '|' + startMode + '|' + String(seed));
-    var h = i.division / 2, d = places(id), out = { instrument: id, seed: seed };
+    var h = stepOf(i), d = places(id), out = { instrument: id, seed: seed };
     var v;
     if (i.kind === 'cylinder') {
       /* between 15% and 90% full, so the surface and two numbered marks are always in view */
@@ -165,6 +234,19 @@
       v = tidy(pick(rand, lo, hi) * h, d);
     } else if (i.kind === 'thermometer') {
       v = tidy(pick(rand, Math.ceil(-15 / h), Math.floor(100 / h)) * h, d);
+    } else if (i.kind === 'spring') {
+      v = tidy(pick(rand, 6, 94) * 0.1, 1);                        /* 0.6 to 9.4 N */
+    } else if (i.kind === 'stopwatch') {
+      v = tidy(pick(rand, 10, 290) * 0.1, 1);                      /* 1.0 to 29.0 s */
+    } else if (i.kind === 'beaker') {
+      v = pick(rand, 4, 19) * 5;                                   /* 20 to 95 mL: inside the 100 mL cylinder beside it */
+    } else if (i.kind === 'displacement') {
+      out.before = tidy(pick(rand, 30, 60) * 0.5, 1);              /* 15.0 to 30.0 mL, on a mark or a half mark */
+      var vol = pick(rand, 6, Math.round((45 - out.before) / 0.5 > 30 ? 30 : (45 - out.before) / 0.5));   /* 3.0 mL up to 15.0 mL, both levels at most 45 */
+      v = tidy(vol * 0.5, 1);
+      out.after = tidy(out.before + v, 1);
+    } else if (i.kind === 'ph') {
+      v = pick(rand, 1, 14);
     } else if (i.kind === 'balance') {
       var r = { r500: pick(rand, 0, 5) * 100, r100: pick(rand, 0, 9) * 10, front: tidy(pick(rand, 0, 199) * 0.05, 2) };
       out.riders = r;
@@ -177,7 +259,7 @@
       v = readRuler(out.start, out.end);
     }
     out.value = v;
-    out.geometry = valueToGeometry(id, v, { start: out.start });
+    out.geometry = valueToGeometry(id, v, { start: out.start, before: out.before });
     out.range = accepted(id, v);
     out.text = fmtUnit(id, v);
     out.rangeText = rangeText(id, v);
@@ -223,7 +305,7 @@
   /* ── the worksheet's settings (part 3, AI-293): what the page's form and a ?sim= link may set ──
      count 6..20 (whole), the instruments a subset of SHEET_CHOICES in that order (none ticked: the 100 mL
      cylinder), the seed a whole number 1..999999. Anything else is put back inside those limits. */
-  var SHEET_CHOICES = ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler'];
+  var SHEET_CHOICES = ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler', 'spring', 'stopwatch', 'beaker', 'displace', 'ph'];
   var SEED_MAX = 999999;
   function sheetSettings(o) {
     o = o || {};
@@ -272,6 +354,11 @@
   global.BenchModel = {
     PX_PER_DIV: PX_PER_DIV,
     MENISCUS: MENISCUS,
+    BEAKER_H: BEAKER_H,
+    BEAKER_CYL_MAX: BEAKER_CYL_MAX,
+    DISP_PX_PER_ML: DISP_PX_PER_ML,
+    PH_PITCH: PH_PITCH,
+    PH_COLORS: PH_COLORS,
     INSTRUMENTS: INSTRUMENTS,
     CYLINDERS: CYLINDERS,
     TIPS: TIPS,
@@ -286,6 +373,7 @@
     rangeText: rangeText,
     inRange: inRange,
     divisionText: divisionText,
+    ruleFor: ruleFor,
     readBalance: readBalance,
     ridersFor: ridersFor,
     readRuler: readRuler,

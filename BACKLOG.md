@@ -15506,7 +15506,8 @@ part 2 2026-12-10 (AI-276, v815: the triple-beam balance with "Set the riders yo
 part 3 2026-12-11 (AI-293, v835: the worksheet generator with its key on a page of its own, the key alone and the "How to
 read" card, all through the print kit with Preview; the ?sim= share link; the eye-level demo; part 2's verifier
 carry-overs). See HISTORY. `npm run test:lab-bench`, `npm run test:lab-bench-draw`, `npm run test:lab-bench-smoke`,
-`npm run test:lab-bench-sheet`.*
+`npm run test:lab-bench-sheet`. WS12 (AI-426, v967) added a spring scale, a stopwatch, a beaker beside a cylinder, a
+displacement pair and a pH strip (`npm run test:lab-bench-more`); the instrument list is twelve.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
