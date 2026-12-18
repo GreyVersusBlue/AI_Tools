@@ -2642,14 +2642,18 @@
       writes: [
         'crh_flags_v1',
         'mwt_v1',
+        'pcl_entries_v1',   // WG05: "Log a contact" in the Week view's Patterns box, on the teacher's click only
       ],
       /* WG02: "While you were out" slips read the day's plan from 107 and 119; the optional tick adds one
-         "Make-up: <date>" assignment and a Missing mark per absent student to 124's document. */
+         "Make-up: <date>" assignment and a Missing mark per absent student to 124's document.
+         WG05: Log a contact reads 068's roster (only names on it are logged) and its entries (to add one once). */
       reads: [
         'crh_students_v1',
         'np_rosters',
         'daily-agenda',
         'lesson-week-grid',
+        'pcl_roster_v1',
+        'pcl_entries_v1',
       ],
     },
     {

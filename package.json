@@ -460,6 +460,7 @@
     "test:attendance-core": "node Tools/attendance-lunch-count/test/core.test.mjs",
     "test:attendance": "node Tools/attendance-lunch-count/test/smoke-attendance.mjs",
     "test:attendance-makeup": "node Tools/attendance-lunch-count/test/smoke-makeup.mjs",
+    "test:attendance-patterns": "node Tools/attendance-lunch-count/test/smoke-patterns.mjs",
     "test:today-plan": "node Tools/attendance-lunch-count/test/today-plan.test.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",

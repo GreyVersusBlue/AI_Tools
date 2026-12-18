@@ -48,6 +48,13 @@
 
      Printing is the kit's, through print-area.css: #printArea.pk-paper is a direct child of <body>
      and holds .alc-page.pk-page sheets (32 students to a page, header repeated) or one half sheet.
+     WG05 (2026-12-18): the Week view gains a Patterns box (AttendanceCore.patterns): students with 3 or more absences
+     (Absent and Excused together, the split shown) or 3 or more tardies in the last 10 days attendance was taken.
+     Each has a method choice and a "Log a contact" button that appends ONE Attendance entry to 068's pcl_entries_v1
+     through _shared/contact-log.js (ContactLog), only on that click, only for a name already on 068's roster
+     (pcl_roster_v1), and a second press the same day adds nothing. The entry says only the counts and dates, never a
+     reason (none is kept). The Print tab gains "One student's absence and tardy summary" (AttendanceCore.studentSummary).
+
      All typed text goes in with textContent. Nothing leaves the browser. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
@@ -55,6 +62,7 @@
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/student-flags.js"></script>
 <script src="../_shared/export.js"></script>
+<script src="../_shared/contact-log.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="attendance-lunch-count/alc-core.js"></script>
 <script src="../_shared/today-plan.js"></script>
@@ -156,6 +164,18 @@
   .empty { padding: 2rem 1rem; text-align: center; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: 10px; }
   .key { color: var(--muted); font-size: .85rem; margin: .5rem 0 0; }
 
+  /* WG05: the Patterns box under the week table */
+  #patternsBox { margin-top: 1rem; }
+  #patternsBox h2 { margin: 0 0 .3rem; }
+  .pats { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .6rem; }
+  .pat { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; padding: .6rem .8rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card-2); }
+  .pat .pw { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+  .pat .pw b { font-size: 1.02rem; }
+  .pat .pw span { display: block; color: var(--muted); font-size: .88rem; }
+  .pat .pm { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; min-width: 0; }
+  .pat .pm label { margin: 0; }
+  .pat .pm select { max-width: 100%; }
+
   /* ---- paper (only in #printArea, black on white) ---- */
   #printArea .alc-page { color: #000; font-family: Arial, sans-serif; font-size: 10.5pt; }
   #printArea .alc-page h2 { font-size: 15pt; margin: 0 0 .06in; }
@@ -183,6 +203,15 @@
   #printArea .mu-slip li { break-inside: avoid; overflow-wrap: anywhere; }
   #printArea .mu-slip .mu-blank { border-bottom: 1px solid #000; height: .26in; }
   #printArea .mu-slip .mu-due { margin-top: .12in; font-weight: 700; }
+  /* WG05: one student's summary, one portrait page */
+  #printArea .ss-page h2 { margin: 0 0 .04in; }
+  #printArea .ss-page .ss-class { margin: 0 0 .1in; }
+  #printArea .ss-counts { display: flex; flex-wrap: wrap; gap: .12in; margin: .1in 0 .16in; }
+  #printArea .ss-counts div { border: 2px solid #000; border-radius: 6px; padding: .05in .16in; text-align: center; min-width: .95in; }
+  #printArea .ss-counts b { display: block; font-size: 18pt; }
+  #printArea .ss-page h3 { font-size: 11pt; margin: .12in 0 .03in; border-bottom: 1px solid #000; }
+  #printArea .ss-dates { margin: 0; font-size: 10pt; line-height: 1.6; overflow-wrap: anywhere; }
+  #printArea .ss-dates span { display: inline-block; white-space: nowrap; margin-right: .16in; }
 </style>
 </head>
 <body>
@@ -247,6 +276,12 @@
     </div>
     <div class="scroller"><table class="week" id="weekTable"></table></div>
     <p class="key">P present &middot; A absent &middot; T tardy &middot; E excused. A blank cell was never marked.</p>
+    <div class="card" id="patternsBox" hidden>
+      <h2>Patterns</h2>
+      <p class="hint" id="patternsHint"></p>
+      <ul class="pats" id="patternList" aria-label="Students with a pattern"></ul>
+      <p class="status" id="patternStatus" role="status" aria-live="polite"></p>
+    </div>
   </div>
 
   <div id="viewPrint" hidden>
@@ -257,7 +292,13 @@
         <label class="check" for="modeWeek"><input type="radio" name="mode" id="modeWeek" value="week" checked> The weekly attendance sheet (the week of the day chosen above)</label>
         <label class="check" for="modeLunch"><input type="radio" name="mode" id="modeLunch" value="lunch"> Today's lunch count (half a sheet, with totals)</label>
         <label class="check" for="modeMakeup"><input type="radio" name="mode" id="modeMakeup" value="makeup"> Make-up slips for the day chosen above (a half sheet for each student marked Absent or Excused)</label>
+        <label class="check" for="modeStudent"><input type="radio" name="mode" id="modeStudent" value="student"> One student's absence and tardy summary (one page, the days this tool keeps)</label>
       </fieldset>
+      <div id="studentOpts" hidden>
+        <label for="summaryStudent">Student</label>
+        <select id="summaryStudent"></select>
+        <p class="hint">The page gives the counts and the dates, never a reason: none is kept.</p>
+      </div>
       <div id="makeupOpts" hidden>
         <label for="makeupDue">Due back on</label>
         <input type="date" id="makeupDue">
@@ -294,7 +335,7 @@
   ['sectionSelect', 'rosterSelect', 'addSectionBtn', 'syncBtn', 'removeSectionBtn', 'dateInput', 'prevDayBtn', 'todayBtn',
    'nextDayBtn', 'status', 'tabToday', 'tabWeek', 'tabPrint', 'viewToday', 'viewWeek', 'viewPrint', 'totals',
    'allPresentBtn', 'flagHint', 'tiles', 'noClass', 'prevWeekBtn', 'weekLabel', 'nextWeekBtn', 'weekTable',
-   'modeWeek', 'modeLunch', 'modeMakeup', 'makeupOpts', 'makeupDue', 'makeupMwt', 'makeupStatus', 'paperSelect', 'previewBtn', 'printBtn', 'csvBtn', 'printArea'].forEach(function (id) {
+   'modeWeek', 'modeLunch', 'modeMakeup', 'modeStudent', 'studentOpts', 'summaryStudent', 'patternsBox', 'patternsHint', 'patternList', 'patternStatus', 'makeupOpts', 'makeupDue', 'makeupMwt', 'makeupStatus', 'paperSelect', 'previewBtn', 'printBtn', 'csvBtn', 'printArea'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -465,6 +506,77 @@
     tf.appendChild(fr); els.weekTable.appendChild(tf);
   }
 
+  /* ---------- WG05: patterns and "Log a contact" ---------- */
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function shortDate(d) { return MONTHS[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10)); }
+  function longDate(d) { return shortDate(d) + ', ' + d.slice(0, 4); }
+  function dowDate(d) { return DOWS[C.weekday(d)] + ' ' + shortDate(d); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function countsText(r) {
+    var parts = [];
+    if (r.a + r.e) parts.push(plural(r.a + r.e, 'absence', 'absences') + (r.e ? ' (' + r.a + ' absent, ' + r.e + ' excused)' : ''));
+    if (r.t) parts.push(plural(r.t, 'tardy', 'tardies'));
+    return parts.join(', ');
+  }
+  function outcomeText(r, n) {
+    var parts = [];
+    if (r.a + r.e) parts.push(plural(r.a + r.e, 'absence', 'absences') + (r.e ? ' (' + r.e + ' excused)' : ''));
+    if (r.t) parts.push(plural(r.t, 'tardy', 'tardies'));
+    return parts.join(', ') + ' in the last ' + plural(n, 'day', 'days') + ' taken (' + r.dates.map(shortDate).join(', ') + ')';
+  }
+  function patternCtx(s) {
+    var win = C.patternWindow(s, localToday(), 10);
+    return { win: win, list: C.patterns(s, localToday(), { days: 10, absences: 3, tardies: 3 }) };
+  }
+  function drawPatterns() {
+    var s = sec();
+    els.patternsBox.hidden = !s;
+    clear(els.patternList);
+    if (!s) return;
+    var cx = patternCtx(s);
+    var span = cx.win.length ? ' (' + shortDate(cx.win[0]) + (cx.win.length > 1 ? ' to ' + shortDate(cx.win[cx.win.length - 1]) : '') + ')' : '';
+    els.patternsHint.textContent = !cx.win.length ? 'No attendance has been taken yet, so there is nothing to look at.'
+      : 'Students with 3 or more absences (Absent and Excused together, split shown) or 3 or more tardies in the last '
+        + plural(cx.win.length, 'day', 'days') + ' attendance was taken' + span + '. Nothing is logged unless you press Log a contact.';
+    if (cx.win.length && !cx.list.length) els.patternList.appendChild(el('li', 'sub', 'No one has 3 or more absences or tardies in those days.'));
+    cx.list.forEach(function (r) {
+      var li = el('li', 'pat'), w = el('div', 'pw');
+      w.appendChild(el('b', '', r.name));
+      w.appendChild(el('span', '', countsText(r) + ': ' + r.dates.map(shortDate).join(', ')));
+      li.appendChild(w);
+      var m = el('div', 'pm'), sel = el('select');
+      sel.setAttribute('aria-label', 'How you got in touch with ' + r.name);
+      ContactLog.METHODS.forEach(function (x) { sel.appendChild(new Option(x, x)); });
+      sel.value = 'Phone call';
+      var b = el('button', 'secondary', 'Log a contact');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Log a contact for ' + r.name + ' in the Parent Contact Log');
+      b.addEventListener('click', function () { logContact(r, sel.value, cx.win.length); });
+      m.appendChild(sel); m.appendChild(b); li.appendChild(m);
+      els.patternList.appendChild(li);
+    });
+  }
+  /* Only on the button. A name must already be on 068's roster; a second press the same day adds nothing. */
+  function logContact(r, method, nDays) {
+    var today = localToday();
+    var plan = ContactLog.plan(ContactLog.readEntries(localStorage), ContactLog.readRoster(localStorage),
+      [{ key: ContactLog.normKey(r.name), name: r.name, date: today, method: method, reason: 'Attendance', initials: '', outcome: outcomeText(r, nDays) }],
+      { prefix: 'att' });
+    var msg, bad = false;
+    if (plan.noRoster) { msg = 'The Parent Contact Log has no roster on this device yet, so nothing was logged. Add ' + r.name + ' there first.'; bad = true; }
+    else if (plan.notOnRoster.length) { msg = r.name + ' is not on the Parent Contact Log\u2019s roster, so nothing was logged. Add the name there first, spelled the same way.'; bad = true; }
+    else if (plan.already) msg = 'Already logged today for ' + r.name + ', so it was not added again.';
+    else {
+      var res = ContactLog.append(localStorage, plan.add);
+      if (!res.ok) { msg = res.error; bad = true; }
+      else msg = 'Logged an Attendance contact for ' + r.name + ' in the Parent Contact Log (' + method + ', ' + shortDate(today) + ').';
+    }
+    els.patternStatus.textContent = msg;
+    els.patternStatus.setAttribute('data-bad', bad ? 'yes' : 'no');
+    say(msg);
+  }
+
   function drawView() {
     els.viewToday.hidden = view !== 'today'; els.viewWeek.hidden = view !== 'week'; els.viewPrint.hidden = view !== 'print';
     els.tabToday.setAttribute('aria-pressed', String(view === 'today'));
@@ -472,8 +584,8 @@
     els.tabPrint.setAttribute('aria-pressed', String(view === 'print'));
     els.dateInput.value = iso;
     if (view === 'today') drawToday();
-    if (view === 'week') drawWeek();
-    drawMakeupStatus();
+    if (view === 'week') { drawWeek(); drawPatterns(); }
+    drawMakeupStatus(); drawStudentOpts();
     var has = !!sec();
     els.printBtn.disabled = !has; els.previewBtn.disabled = !has; els.csvBtn.disabled = !has;
   }
@@ -699,11 +811,54 @@
   }
   function normName(n) { return String(n || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
 
+  /* ---------- WG05: one student's absence and tardy summary ---------- */
+  function drawStudentOpts() {
+    var s = sec();
+    els.studentOpts.hidden = printMode !== 'student';
+    if (printMode !== 'student') return;
+    var keep = els.summaryStudent.value;
+    clear(els.summaryStudent);
+    if (!s) return;
+    s.students.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
+      .forEach(function (st) { els.summaryStudent.appendChild(new Option(st.name, st.id)); });
+    if (keep && s.students.some(function (x) { return x.id === keep; })) els.summaryStudent.value = keep;
+  }
+  function studentPage(s) {
+    var st = s.students.filter(function (x) { return x.id === els.summaryStudent.value; })[0];
+    if (!st) { say('Pick a student first.'); return null; }
+    var to = localToday(), from = C.addDays(to, -KEEP_DAYS);
+    var u = C.studentSummary(s, st.id, from, to);
+    var page = el('div', 'alc-page pk-page ss-page');
+    page.appendChild(el('h2', '', 'Absence and tardy summary: ' + st.name));
+    page.appendChild(el('p', 'ss-class', (s.rosterName || doc.current || '') + '. ' + longDate(from) + ' to ' + longDate(to)
+      + '. Counts the ' + plural(u.taken, 'day', 'days') + ' attendance was taken.'));
+    var big = el('div', 'ss-counts');
+    [['Present', u.p], ['Absent', u.a], ['Excused', u.e], ['Tardy', u.t]].forEach(function (p) {
+      var d = el('div'); d.appendChild(el('b', '', String(p[1]))); d.appendChild(document.createTextNode(p[0])); big.appendChild(d);
+    });
+    page.appendChild(big);
+    [['A', 'Absent'], ['E', 'Excused'], ['T', 'Tardy']].forEach(function (k) {
+      var list = u.dates[k[0]];
+      page.appendChild(el('h3', '', k[1] + ' (' + list.length + ')'));
+      var p = el('p', 'ss-dates');
+      if (!list.length) p.textContent = 'None.';
+      list.forEach(function (d) { p.appendChild(el('span', '', dowDate(d))); });
+      page.appendChild(p);
+    });
+    page.appendChild(el('p', 'ss-class', 'No reason is kept for any absence. This page carries a name: file it, do not post it.'));
+    return page;
+  }
+
   function buildSheet() {
     var s = sec(); if (!s) return false;
     PrintKit.setPage({ paper: paper, orientation: 'portrait', margin: '0.5in' });
     clear(els.printArea);
     if (printMode === 'makeup') { if (!buildMakeup(s)) return false; built = true; return true; }
+    if (printMode === 'student') {
+      var sp = studentPage(s);
+      if (!sp) return false;
+      els.printArea.appendChild(sp); built = true; return true;
+    }
     (printMode === 'lunch' ? lunchPage(s) : weekPages(s)).forEach(function (p) { els.printArea.appendChild(p); });
     built = true;
     return true;
@@ -722,7 +877,8 @@
   });
   window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
   window.addEventListener('afterprint', function () { built = false; });
-  [els.modeWeek, els.modeLunch, els.modeMakeup].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { printMode = r.value; built = false; drawMakeupStatus(); } }); });
+  [els.modeWeek, els.modeLunch, els.modeMakeup, els.modeStudent].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { printMode = r.value; built = false; drawMakeupStatus(); drawStudentOpts(); } }); });
+  els.summaryStudent.addEventListener('change', function () { built = false; });
   els.makeupDue.addEventListener('change', function () { DUE_AUTO = false; built = false; });
   els.makeupMwt.addEventListener('change', function () { built = false; });
   els.paperSelect.addEventListener('change', function () { paper = els.paperSelect.value; built = false; });
