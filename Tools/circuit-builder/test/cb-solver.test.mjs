@@ -460,6 +460,112 @@ function check({ C, P }) {
     at = part.a === at ? part.b : part.a;
   }
   ok(at === loop.parts[0].b && seen.size === loop.wires.length, 'one bulb: the wires make one loop from + to -');
+
+  // ── the I-V sweep (WS21): every plotted point against Ohm's and Kirchhoff's laws worked by hand ──
+  {
+    // a loop on the grid: battery (1,1)-(2,1) + on the left, the load parts in a row on row 3, wires round the loop
+    const N = (c, r) => r * 18 + c;
+    const loopOf = (V, loads, extra) => {
+      const parts = [{ id: 'B', type: 'battery', a: N(1, 1), b: N(2, 1), value: { V } }].concat(loads);
+      return { parts, wires: [[N(1, 1), N(1, 2)], [N(2, 1), N(2, 2)]].concat(extra || []) };
+    };
+    const SW = (net, ids, o) => C.sweep(net, ids, o);
+    const close = (x, want, tol, label) => ok(near(x, want, tol), `${label}: got ${x}, by hand ${want}`);
+    // (1) one 20 ohm resistor straight across the battery: I = V / 20 at all 25 steps, to 1e-9; 0 to 6 V in 0.25 V
+    let net = { parts: [{ id: 'B', type: 'battery', a: 0, b: 1, value: { V: 9 } }, { id: 'R', type: 'resistor', a: 18, b: 19, value: { R: 20 } }], wires: [[0, 18], [1, 19]] };
+    let sw = SW(net, ['R']);
+    ok(sw.ok && sw.points.length === 25 && !sw.stopped && sw.battery === 'B', `sweep: 25 points from 0 to 6 V in 0.25 V steps (${sw.points.length})`);
+    sw.points.forEach((p, k) => {
+      const V = k * 0.25;
+      close(p.battery, V, 0, `step ${k}: battery volts`);
+      close(p.vals.R.V, V, 1e-9, `step ${k}: the volts across the 20 ohm resistor`);
+      close(p.vals.R.I, V / 20, 1e-9, `step ${k}: I = V / 20`);
+    });
+    ok(net.parts[0].value.V === 9 && JSON.stringify(net).includes('"V":9'), 'sweep: the board’s own battery is not changed (still 9 V)');
+    // (2) the reference bulb: 0.45 A at 4.5 V, by hand elsewhere
+    close(C.realBulbI(4.5), 0.45, 1e-12, 'real-bulb reference at its rated 4.5 V');
+    close(C.realBulbR(4.5), 10, 1e-12, 'its resistance at 4.5 V');
+    close(C.realBulbR(0), 3, 1e-12, 'cold resistance 3 ohm');
+    close(C.realBulbI(1.125), 1.125 / 6.5, 1e-12, 'at 1.125 V: sqrt(0.25) = 0.5, R = 10 x 0.65 = 6.5 ohm');
+    close(C.realBulbI(18), 18 / 17, 1e-12, 'at 18 V: sqrt(4) = 2, R = 17 ohm');
+    ok(C.realBulbI(0) === 0 && C.realBulbI(2) > 2 / 10 && C.realBulbI(6) < 6 / 10, 'it bends: above V/10 while cold (2 V), below it past the rating (6 V)');
+    // (3) series 30 + 20 ohm: I = V / 50, V1 = 30 I, V2 = 20 I, and Kirchhoff on the answer
+    net = loopOf(3, [{ id: 'R1', type: 'resistor', a: N(1, 3), b: N(2, 3), value: { R: 30 } }, { id: 'R2', type: 'resistor', a: N(2, 3), b: N(3, 3), value: { R: 20 } }]);
+    net.wires = [[N(1, 1), N(1, 2)], [N(1, 2), N(1, 3)], [N(2, 1), N(3, 1)], [N(3, 1), N(3, 2)], [N(3, 2), N(3, 3)]];
+    sw = SW(net, ['R1', 'R2']);
+    sw.points.forEach((p, k) => {
+      const V = k * 0.25, I = V / 50;
+      close(p.vals.R1.I, I, 1e-9, `series step ${k}: R1 current V/50`); close(p.vals.R2.I, I, 1e-9, `series step ${k}: R2 current V/50`);
+      close(p.vals.R1.V, 30 * I, 1e-9, `series step ${k}: R1 volts 30 I`); close(p.vals.R2.V, 20 * I, 1e-9, `series step ${k}: R2 volts 20 I`);
+    });
+    // (4) the data the plot draws: x is the volts across R1, so the slope is 1/20 whatever is in series with it
+    let data = C.ivData(sw, 'R1', 'R2');
+    close(data.slope, 1 / 30, 1e-9, 'ivData: slope of a 30 ohm resistor is 1/R = 0.0333 A per V, with 20 ohm in series');
+    data.records.forEach((r, k) => {
+      const I = k * 0.25 / 50;
+      close(r.t, 30 * I, 1e-9, `ivData ${k}: x is the volts across R1`);
+      close(r.vals.a, r.t / 30, 1e-9, `ivData ${k}: a = x / 30`);
+      close(r.vals.ref, C.realBulbI(r.t), 1e-12, `ivData ${k}: the reference at the same volts`);
+      const v2max = 20 * (6 / 50);
+      if (r.t <= v2max + 1e-12) close(r.vals.b, r.t / 20, 1e-9, `ivData ${k}: R2 at the same volts is x / 20`);
+      else ok(r.vals.b === null, `ivData ${k}: R2 never reached ${r.t} V (${r.vals.b})`);
+    });
+    ok(data.records[0].t === 0 && data.records[0].vals.a === 0 && data.records[0].vals.ref === 0, 'ivData: the line starts at the origin');
+    // (5) parallel 20 || 5, then R0 = 10 in series with that: mixed, by hand
+    net = { parts: [{ id: 'B', type: 'battery', a: N(0, 0), b: N(1, 0), value: { V: 3 } },
+      { id: 'R0', type: 'resistor', a: N(0, 1), b: N(0, 2), value: { R: 10 } },
+      { id: 'RA', type: 'resistor', a: N(1, 3), b: N(2, 3), value: { R: 20 } },
+      { id: 'RB', type: 'resistor', a: N(1, 4), b: N(2, 4), value: { R: 5 } }],
+    wires: [[N(0, 0), N(0, 1)], [N(0, 2), N(1, 2)], [N(1, 2), N(1, 3)], [N(1, 3), N(1, 4)], [N(2, 3), N(2, 4)], [N(2, 3), N(2, 2)], [N(2, 2), N(2, 1)], [N(2, 1), N(1, 1)], [N(1, 1), N(1, 0)]] };
+    sw = SW(net, ['R0', 'RA', 'RB']);
+    ok(sw.ok && sw.points.length === 25, 'mixed: swept');
+    sw.points.forEach((p, k) => {
+      const V = k * 0.25, Req = 10 + 1 / (1 / 20 + 1 / 5), I = V / Req, Vp = I * (1 / (1 / 20 + 1 / 5));
+      close(p.vals.R0.I, I, 1e-9, `mixed step ${k}: V / (10 + 4)`); close(p.vals.RA.V, Vp, 1e-9, `mixed step ${k}: V across the pair`);
+      close(p.vals.RA.I, Vp / 20, 1e-9, `mixed step ${k}: the 20 ohm`); close(p.vals.RB.I, Vp / 5, 1e-9, `mixed step ${k}: the 5 ohm`);
+      close(p.vals.RA.I + p.vals.RB.I, p.vals.R0.I, 1e-9, `mixed step ${k}: Kirchhoff, the branches add to the whole`);
+    });
+    // (6) open switch: no current, all of the battery across it; closed: none across it, V / 20 through
+    net = loopOf(3, [{ id: 'S', type: 'switch', a: N(1, 3), b: N(2, 3), value: { closed: false } }, { id: 'R', type: 'resistor', a: N(2, 3), b: N(3, 3), value: { R: 20 } }], []);
+    net.wires = [[N(1, 1), N(1, 2)], [N(1, 2), N(1, 3)], [N(2, 1), N(3, 1)], [N(3, 1), N(3, 2)], [N(3, 2), N(3, 3)]];
+    sw = SW(net, ['S', 'R']);
+    sw.points.forEach((p, k) => { close(p.vals.S.I, 0, 1e-9, `open switch ${k}: no current`); close(p.vals.R.I, 0, 1e-8, `open switch ${k}: the resistor carries none`); });
+    close(sw.points[24].vals.S.V, 6, 1e-6, 'an open switch has the whole 6 V across it');
+    net.parts[1].value.closed = true;
+    sw = SW(net, ['S', 'R']);
+    sw.points.forEach((p, k) => { close(p.vals.S.V, 0, 1e-9, `closed switch ${k}: 0 V across it`); close(p.vals.S.I, k * 0.25 / 20, 1e-9, `closed switch ${k}: V / 20 through it`); });
+    data = C.ivData(sw, 'S');
+    ok(data.slope === null && data.records.every(r => r.t === 0 && r.vals.b === null), 'ivData: a part with no voltage across it has no slope and one x');
+    // (7) very large and very small resistances, against I = V / R to a part in a million
+    [1e9, 1e6, 1e-3, 0.01].forEach(R => {
+      const n = { parts: [{ id: 'B', type: 'battery', a: 0, b: 1, value: { V: 3 } }, { id: 'R', type: 'resistor', a: 18, b: 19, value: { R } }], wires: [[0, 18], [1, 19]] };
+      const s = SW(n, ['R']);
+      s.points.forEach((p, k) => close(p.vals.R.I, k * 0.25 / R, Math.max(1e-12, 1e-6 * k * 0.25 / R), `R = ${R}: step ${k}`));
+    });
+    // (8) an ohmic bulb, and the sweep stopping where it blows: 6.75 V is the last safe step, 7 V is not
+    const bulbNet = { parts: [{ id: 'B', type: 'battery', a: 0, b: 1, value: { V: 3 } }, { id: 'L', type: 'bulb', a: 18, b: 19, value: {} }], wires: [[0, 18], [1, 19]] };
+    sw = SW(bulbNet, ['L']);
+    ok(!sw.stopped && sw.points.length === 25, 'a bulb to 6 V: nothing blows, 25 points');
+    sw.points.forEach((p, k) => close(p.vals.L.I, k * 0.25 / 10, 1e-9, `the board’s bulb is 10 ohm: step ${k}`));
+    sw = SW(bulbNet, ['L'], { to: 9 });
+    ok(sw.stopped && sw.stopped.volts === 7 && JSON.stringify(sw.stopped.blown) === '["L"]' && sw.points.length === 28 && sw.points[27].battery === 6.75, `the sweep stops before the bulb blows: last point ${sw.points[sw.points.length - 1].battery} V, stopped at ${sw.stopped && sw.stopped.volts} V`);
+    // a bulb that is already blown is not a new blow: its flat line is drawn
+    bulbNet.parts[1].value.blown = true;
+    sw = SW(bulbNet, ['L'], { to: 9 });
+    ok(!sw.stopped && sw.points.length === 37 && sw.points.every(p => p.vals.L.I === 0), 'an already blown bulb carries nothing and does not end the sweep');
+    // (9) no battery; a missing id; the first battery only
+    eq0(SW({ parts: [{ id: 'R', type: 'resistor', a: 0, b: 1, value: { R: 10 } }], wires: [] }, ['R']), { ok: false, reason: 'no-battery', points: [], stopped: null }, 'no battery: said so');
+    sw = SW(net, ['nobody', 'R']);
+    ok(sw.points.every(p => !p.vals.nobody && p.vals.R), 'an id that is not on the board is left out');
+    // two batteries in series with a 30 ohm resistor: only the first is swept, the second stays 4.5 V, so I = (V + 4.5) / 30
+    net = { parts: [{ id: 'B', type: 'battery', a: 0, b: 1, value: { V: 3 } }, { id: 'B2', type: 'battery', a: 1, b: 2, value: { V: 4.5 } }, { id: 'R', type: 'resistor', a: 100, b: 101, value: { R: 30 } }],
+      wires: [[0, 100], [2, 101]] };
+    sw = SW(net, ['R']);
+    ok(sw.ok && sw.battery === 'B', 'the first battery is the one swept');
+    sw.points.forEach((p, k) => close(p.vals.R.I, (k * 0.25 + 4.5) / 30, 1e-9, `second battery fixed at 4.5 V: step ${k}`));
+    ok(net.parts[1].value.V === 4.5 && net.parts[0].value.V === 3, 'and neither battery on the board was changed');
+    function eq0(a, b, m) { ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)})`); }
+  }
   return bad;
 }
 
@@ -503,6 +609,17 @@ const MUTANTS = [
   ['fmt without the nudge', sub('Math.round(Math.abs(x) * k * (1 + 4e-9) + 1e-9) / k', 'Math.round(Math.abs(x) * k) / k')],
   ['fmt rounding a half down', sub('Math.round(Math.abs(x) * k * (1 + 4e-9) + 1e-9) / k', 'Math.floor(Math.abs(x) * k + 0.4999) / k')],
   ['equivalent resistance from the load power', sub('out.voltage / out.current : null', 'out.power / out.current : null')],
+  ['sweep: the reference bulb is 4 ohm cold', sub('BULB_R * (0.3 + 0.7 *', 'BULB_R * (0.4 + 0.7 *')],
+  ['sweep: the reference bulb is ohmic', sub('Math.sqrt(Math.abs(v) / BULB_RATED_V)', '(Math.abs(v) / BULB_RATED_V)')],
+  ['sweep: steps of 0.5 V', sub('SWEEP_STEP = 0.25;', 'SWEEP_STEP = 0.5;')],
+  ['sweep: it changes the board’s own battery', sub('var copy = JSON.parse(JSON.stringify({ parts: (net && net.parts) || [], wires: (net && net.wires) || [] }));', 'var copy = net;')],
+  ['sweep: it never stops at a blown bulb', sub('if (fresh.length) { stopped', 'if (false) { stopped')],
+  ['sweep: it keeps the step where the bulb blew', sub('stopped = { volts: v, blown: fresh }; break; }', 'stopped = { volts: v, blown: fresh }; }')],
+  ['sweep: an already blown bulb ends it', sub('if (p.type === \'bulb\' && p.value && p.value.blown) before[p.id] = true;', '')],
+  ['sweep: the x axis is the battery', sub('return { t: a.V, vals', 'return { t: p.battery, vals')],
+  ['sweep: the slope upside down', sub('slope = a.I / a.V;', 'slope = a.V / a.I;')],
+  ['sweep: the second part’s line not interpolated', sub('return r.I + (q.I - r.I) * (x - r.V) / (q.V - r.V);', 'return q.I;')],
+  ['sweep: the second part drawn past its voltages', sub('        if (Math.abs(q.V - x) < 1e-12) return q.I;', '        if (Math.abs(q.V - x) < 1e-12) return q.I;\n        if (i === second.length - 1) return q.I;')],
   ['floating never named', sub('floating.push(p.id);', 'void 0;')]
 ];
 for (const [name, fn] of MUTANTS) {

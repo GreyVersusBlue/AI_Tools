@@ -174,6 +174,8 @@
   .cb-tile[aria-pressed="true"] text { fill: #2a2522; stroke: #ffd43b; }
   .cb-tile[aria-pressed="true"] .cb-wire, .cb-tile[aria-pressed="true"] .cb-joint { stroke: #2a2522; fill: #2a2522; }
   #ghost { opacity: 0.75; }
+  .cb-ghost-edge.is-refused { stroke: #c92a2a; opacity: 0.6; }
+  .cb-part.is-lifted { opacity: 0.35; }
   .cb-ghost-edge { stroke: var(--accent-2); stroke-width: 10; stroke-linecap: round; opacity: 0.45; }
 
   /* the readouts are read from the back of the room: 24 px and up */
@@ -200,6 +202,14 @@
   .cb-rules p { margin: 0 0 0.5rem; font-size: 1.15rem; }
   #panel .share-note { font-size: 1.1rem; margin: 0; }
   .cb-arrowkey .cb-flow { stroke-width: 1; }
+
+  /* the I-V graph: drawn at the width the column gives it, at 24 px, so the canvas is shown at its own size */
+  #ivBox .cb-pick { margin: 0.4rem 0; }
+  #ivBox .cb-tools { margin: 0.5rem 0; }
+  #ivBox p { margin: 0 0 0.5rem; }
+  #ivWrap { margin: 0.5rem 0; }
+  #ivPlot { display: block; width: 100%; height: auto; color: var(--ink); }
+  #ivRead p { font-size: 1.15rem; margin: 0 0 0.5rem; }
 
   /* the printed sheet (the print kit puts it on white paper in black, from either theme) */
   .cb-sheet-row { display: flex; gap: 0.2in; align-items: flex-start; margin-bottom: 0.14in; }
@@ -268,6 +278,23 @@
         <svg viewBox="0 0 56 20" aria-hidden="true" focusable="false"><line x1="3" y1="10" x2="53" y2="10" class="cb-wire"/><circle cx="12" cy="10" r="5" class="cb-flow"/><polygon points="43,10 27,18 31,10 27,2" class="cb-arrow"/></svg>
         <span id="arrowKey"></span>
       </p>
+      <section class="cb-rules" id="ivBox" aria-labelledby="ivTitle">
+        <h2 id="ivTitle">I-V graph</h2>
+        <p id="ivSay"></p>
+        <div class="cb-pick">
+          <label for="ivPart">Part to sweep</label>
+          <select id="ivPart"></select>
+        </div>
+        <div class="cb-pick">
+          <label for="ivPart2">Compare with</label>
+          <select id="ivPart2"></select>
+        </div>
+        <div class="cb-tools">
+          <button type="button" class="sim-btn" id="ivSweep">Sweep 0 to 6 V</button>
+        </div>
+        <div id="ivWrap" hidden><canvas id="ivPlot"></canvas></div>
+        <div id="ivRead" aria-live="polite"></div>
+      </section>
       <section class="cb-rules" aria-labelledby="buildTitle">
         <h2 id="buildTitle">Building</h2>
         <ul id="howto"></ul>
@@ -323,10 +350,13 @@
     'Press Wire, then drag from dot to dot to lay wire. Press Wire again to stop. Parts and wires are joined where they meet at a dot.',
     'Click a part to choose it. Rotate (R) turns it clockwise about the end it was placed from (a battery’s + end): a quarter turn, or further if that way is taken. Delete removes it. Clicking a switch chooses it and also opens or closes it.',
     'Click a piece of wire to choose it, then Delete.',
+    'Move a part by dragging it along the board, or Tab to it and press an arrow key (one dot at a time; Shift moves five). It keeps its direction and its value, and wire stays where it is, so if an end of the part lands on a dot that has wire or another part’s end, they are joined, and moving a part can open or close a circuit. A move that would leave the board or land on a part or wire is refused. Escape while dragging cancels; Undo takes a move back.',
     'Keyboard: Tab to the board and move its cursor with the arrow keys. Enter places the chosen tray part at the cursor. Press W to turn Wire on, then the arrow keys lay wire from the cursor; W again stops. Delete removes the part with an end at the cursor, or else the wire that meets there.',
     'A bulb with more than 6.75 V across it blows, and stays blown. Replace bulbs puts new ones in; lower the battery voltage first, or they blow again.',
     'Undo takes back the last change. A circuit you build is lost when the page closes: Share makes a link or a file that opens it again.'
   ];
+  var IV_SAY = 'Choose a resistor or a bulb on the board and press Sweep: the first battery runs from 0 to 6 V in steps of 0.25 V (any other battery stays as it is), and the graph shows the current through the part against the voltage across it. Your board and its battery are not changed.';
+  var IV_REF = 'Dashed curve: a real filament bulb, a model and not the bulb on this board. Its resistance climbs as the filament heats, R = 10 × (0.3 + 0.7 × √(V ÷ 4.5)) Ω, so its line bends (V = I × R still holds at every point; R is what changes). It carries 0.45 A at 4.5 V, as the board’s bulb does. The board’s own bulb stays a fixed 10 Ω.';
   var ARROW_KEY = 'Dots on the wires move the way conventional current flows: from the battery’s + terminal round to −, faster where the current is larger (up to 1.5 A; above that they move no faster). When the dots are paused, an arrow on each piece of wire that carries current shows the same direction.';
   var SHEET_SAY = 'One page for each student: a blank board of dots to draw a circuit on, the parts and their symbols, a table for predictions and measurements, and two sentences to complete.';
   var MODEL = 'The model: the battery is ideal (it keeps its voltage whatever current it supplies). Every bulb is 10 Ω and rated 4.50 V (2.025 W at full brightness); more than 6.75 V across a bulb blows it. A real bulb’s resistance rises as its filament heats; here it stays fixed. Wires, a closed switch and the ammeter have no resistance; the voltmeter has a resistance of 10 MΩ. A bulb is drawn at a brightness of the square root of (its power ÷ 2.025 W), so a bulb on a quarter of full power is drawn half as bright, and none is drawn brighter than full.';
@@ -622,6 +652,7 @@
         el('line', { x1: 0, y1: 7, x2: 0, y2: 7.2, 'class': 'cb-warn-mark' }, t0);
       }
       partEls[p.id] = g;
+      attachMove(p.id, g);
     });
     /* the labels, each on the first side where it touches nothing */
     S.net.parts.forEach(function (p) {
@@ -799,6 +830,7 @@
     $('replace').disabled = !S.sol.blown.length;
     svg.setAttribute('aria-label', describe());
     if (boardDrag) boardDrag.setValueText(cursorText());
+    ivUpdate();
   }
   function state() {
     var blown = S.sol.blown.length ? blownText() + '. ' : '';
@@ -862,7 +894,7 @@
     }
   }
   function partOf(ev) { var g = ev.target.closest ? ev.target.closest('[data-part]') : null; return g ? g.getAttribute('data-part') : null; }
-  gParts.addEventListener('click', function (ev) { var id = partOf(ev); if (id) act(id); });
+  gParts.addEventListener('click', function (ev) { if (noClick) { noClick = false; return; } var id = partOf(ev); if (id) act(id); });
   gParts.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     var id = partOf(ev);
@@ -1030,6 +1062,71 @@
     });
   });
 
+  /* ── moving a placed part: a SimKit.drag on each part's group (a pointer, or the arrow keys on the focused part) ──
+     The drag's handle is the part's `a` terminal. While the pointer is down nothing is redrawn: a ghost shows where
+     it would land (red when that is refused); the move is made on the drop, as one Undo step, by CircuitBoard.movePart. */
+  var noClick = false;
+  function refusal(why) {
+    return why === 'off' ? 'Not moved: the part would hang off the board.' : 'Not moved: that place is taken by another part or a piece of wire.';
+  }
+  function commitMove(id, target, quiet) {
+    var p = part(id);
+    if (!p) return false;
+    var before = snapshot(), res = B.movePart(S.net, id, target);
+    if (!res.ok) { say(refusal(res.reason)); return false; }
+    if (!res.moved) { if (!quiet) say(p.name + ' stays at ' + B.where(p.a) + '.'); return false; }
+    pushUndo(before); own();
+    S.selected = id; S.wire = null; S.cursor = target; S.cursorOn = true;
+    refresh(true);
+    say(p.name + ' moved: ' + ends(p) + '. ' + state());
+    return true;
+  }
+  function moveGhost(id, target) {
+    clear(gGhost);
+    var p = part(id);
+    if (!p || target === null) return;
+    var test = JSON.parse(JSON.stringify(S.net)), res = B.movePart(test, id, target);
+    var q = res.ok ? res.part : null, b = B.step(target, B.dirOf(p.a, p.b));
+    if (b === null) { el('circle', { cx: X(target), cy: Y(target), r: 14, 'class': 'cb-ghost-edge is-refused', fill: 'none' }, gGhost); return; }
+    el('line', { x1: X(target), y1: Y(target), x2: X(b), y2: Y(b), 'class': 'cb-ghost-edge' + (res.ok ? '' : ' is-refused') }, gGhost);
+    if (q) {
+      var ang = Math.atan2(Y(b) - Y(target), X(b) - X(target)) * 180 / Math.PI;
+      var g = el('g', { transform: 'translate(' + (X(target) + X(b)) / 2 + ' ' + (Y(target) + Y(b)) / 2 + ') rotate(' + ang + ')' }, gGhost);
+      drawPart({ type: p.type, value: p.value }, g, ang, 0);
+    }
+  }
+  function attachMove(id, g) {
+    var drag = null, lifted = false;
+    drag = SimKit.drag(g, {
+      position: function () { var q = part(id); return q ? { x: X(q.a), y: Y(q.a) } : { x: HALF, y: HALF }; },
+      bounds: { minX: HALF, maxX: W - HALF, minY: HALF, maxY: BOARD_H - HALF },
+      snap: { x: STEP, y: STEP, originX: HALF, originY: HALF },
+      keyboardStep: STEP, keyboardBig: STEP * 5,
+      onStart: function () { lifted = false; },
+      onMove: function (p) {
+        var q = part(id);
+        if (!q) return;
+        var target = nodeAt(p.x, p.y);
+        if (!lifted && target === q.a && Math.abs(p.dx) < STEP / 2 && Math.abs(p.dy) < STEP / 2) return;
+        lifted = true; g.classList.add('is-lifted');
+        moveGhost(id, target);
+      },
+      onEnd: function (p) {
+        clear(gGhost); g.classList.remove('is-lifted');
+        if (!lifted) return;
+        noClick = true; setTimeout(function () { noClick = false; }, 0);   /* the click that ends a drag comes in the same task as the drop */
+        commitMove(id, nodeAt(p.x, p.y));
+      },
+      onCancel: function () {
+        clear(gGhost); g.classList.remove('is-lifted');
+        if (lifted) say('Move cancelled.');
+        lifted = false;
+      },
+      onNudge: function (dx, dy, ev, p) { commitMove(id, nodeAt(p.x, p.y)); }
+    });
+    return drag;
+  }
+
   /* ── wire, rotate, delete, clear ── */
   function setWiring(on, byKey) {
     S.wiring = !!on; S.cursorOn = true;
@@ -1160,6 +1257,94 @@
   /* reduced motion turned on or off while the page is open: the labels carry the current, or stop carrying it */
   SimKit.motion.onChange(function () { refresh(); });
 
+  /* ── the I-V graph: C.sweep runs the first battery from 0 to 6 V on a copy of the board; C.ivData is what is drawn ── */
+  var ivPart = $('ivPart'), ivPart2 = $('ivPart2'), ivWrap = $('ivWrap'), ivCanvas = $('ivPlot'), ivRead = $('ivRead');
+  var IV = { sig: '', ran: false, key: '', sel: null, data: null, texts: [], names: null };
+  var IV_FONT = 24;
+  $('ivSay').textContent = IV_SAY;
+  function ivChoices() { return S.net.parts.filter(function (p) { return p.type === 'resistor' || p.type === 'bulb'; }); }
+  function ivLabel(p) { return p.name + ' (' + (p.type === 'resistor' ? ohms(p.value.R) : isBlown(p) ? 'blown' : ohms(C.BULB_R)) + ')'; }
+  function ivFill(select, list, none, keep) {
+    while (select.firstChild) select.removeChild(select.firstChild);
+    if (none) { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Nothing'; select.appendChild(o0); }
+    list.forEach(function (p) { var o = document.createElement('option'); o.value = p.id; o.textContent = ivLabel(p); select.appendChild(o); });
+    select.value = keep && list.some(function (p) { return p.id === keep; }) ? keep : none ? '' : list.length ? list[0].id : '';
+  }
+  function ivSync() {
+    var list = ivChoices(), sig = list.map(function (p) { return p.id + ivLabel(p); }).join('|');
+    if (sig !== IV.sig) {
+      IV.sig = sig;
+      var k1 = ivPart.value, k2 = ivPart2.value;
+      ivFill(ivPart, list, false, k1); ivFill(ivPart2, list, true, k2);
+    }
+    /* clicking a resistor or a bulb on the board chooses it for the graph */
+    var sel = S.selected && part(S.selected);
+    if (sel && IV.sel !== sel.id && list.some(function (p) { return p.id === sel.id; })) { ivPart.value = sel.id; }
+    IV.sel = sel ? sel.id : null;
+    var hasBattery = S.net.parts.some(function (p) { return p.type === 'battery'; });
+    $('ivSweep').disabled = !list.length || !hasBattery;
+    ivPart.disabled = !list.length; ivPart2.disabled = !list.length;
+  }
+  function ivSlopeText(p, slope) {
+    if (slope === null) return p.name + ': there is no voltage across it at any battery setting, so there is no line to draw.';
+    if (slope < 1e-9) return p.name + ': no current flows through it (the circuit is open), so its line lies flat along 0 A.';
+    var per = C.fmt(slope, 3) + ' A per V';
+    if (p.type === 'resistor') return p.name + ' (' + ohms(p.value.R) + '): a straight line. Its slope is ' + per + ', which is 1 ÷ R = 1 ÷ ' + ohms(p.value.R) + '.';
+    return p.name + (isBlown(p) ? ' is blown, so no current flows.' : ': on this board a bulb is a fixed ' + ohms(C.BULB_R) + ', so its line is straight too. Its slope is ' + per + ', which is 1 ÷ ' + ohms(C.BULB_R) + '.');
+  }
+  function ivRun(announce) {
+    var p1 = ivPart.value && part(ivPart.value), p2 = ivPart2.value && ivPart2.value !== ivPart.value ? part(ivPart2.value) : null;
+    if (!p1) { IV.ran = false; IV.data = null; ivWrap.hidden = true; ivRead.textContent = ''; return; }
+    var ids = p2 ? [p1.id, p2.id] : [p1.id], sw = C.sweep(S.net, ids);
+    IV.ran = true;
+    IV.key = ivKey();
+    var texts = [];
+    if (!sw.ok) {
+      IV.data = null; ivWrap.hidden = true;
+      texts.push('There is no battery on the board, so there is nothing to sweep. Place a battery and wire the circuit.');
+    } else {
+      IV.data = C.ivData(sw, p1.id, p2 ? p2.id : null);
+      IV.names = [p1.name, p2 ? p2.name : null];
+      var top = sw.points.length ? sw.points[sw.points.length - 1].battery : 0;
+      var reach = IV.data.records.length ? IV.data.records[IV.data.records.length - 1].t : 0;
+      texts.push(ivSlopeText(p1, IV.data.slope));
+      if (p2) texts.push(ivSlopeText(p2, C.ivData(sw, p2.id).slope) + (IV.data.records.some(function (r) { return r.vals.b === null; }) ? ' It is drawn only where it was measured.' : ''));
+      texts.push('A steeper line means more current for each volt, which means a smaller resistance.');
+      if (sw.stopped) texts.push('The sweep stopped at ' + volts(top) + ' of battery: above that, more than 6.75 V would be across a bulb and it would blow.');
+      else texts.push('The battery ran from 0 to ' + C.fmt(top, top === Math.round(top) ? 0 : 2) + ' V in steps of 0.25 V; ' + p1.name + ' reached ' + volts(reach) + '.');
+      texts.push(IV_REF);
+      ivDraw();
+    }
+    IV.texts = texts;
+    while (ivRead.firstChild) ivRead.removeChild(ivRead.firstChild);
+    texts.forEach(function (t) { var n = document.createElement('p'); n.textContent = t; ivRead.appendChild(n); });
+    if (announce) say('I-V graph. ' + texts.slice(0, texts.length - 1).join(' '));
+  }
+  function ivDraw() {
+    if (!IV.data) return;
+    ivWrap.hidden = false;
+    var w = Math.max(300, Math.floor(ivWrap.clientWidth)), h = Math.round(Math.max(320, w * 1.05));
+    var style = getComputedStyle(document.documentElement);
+    var series = [{ key: 'a', label: IV.names[0] }, { key: 'ref', label: 'Real bulb (model)', color: '#e8590c', dash: [10, 6] }];
+    if (IV.names[1]) series.push({ key: 'b', label: IV.names[1], color: style.getPropertyValue('--accent-2').trim() || '#2e6b8f', dash: [2, 5] });
+    ivCanvas.setAttribute('aria-label', 'Graph of current in amperes against voltage in volts for ' + IV.names[0] + (IV.names[1] ? ' and ' + IV.names[1] : '') + ', with a dashed reference curve for a real filament bulb.');
+    var graph = SimKit.plot(ivCanvas, { series: series, xLabel: 'Voltage (V)', yLabel: 'Current (A)', w: w, h: h, font: IV_FONT, legendRows: true, window: 0 });
+    graph.draw(IV.data.records);
+    IV.series = series.map(function (s) { return s.label; });
+    IV.w = w;
+  }
+  /* the board, the two choices: the graph is drawn again when any of them changes, and only then */
+  function ivKey() { return JSON.stringify([S.net.parts, S.net.wires, ivPart.value, ivPart2.value]); }
+  function ivUpdate() {
+    ivSync();
+    if (IV.ran && ivKey() !== IV.key) ivRun(false);
+  }
+  $('ivSweep').addEventListener('click', function () { ivRun(true); });
+  ivPart.addEventListener('change', function () { if (IV.ran) ivRun(true); });
+  ivPart2.addEventListener('change', function () { if (IV.ran) ivRun(true); });
+  window.addEventListener('resize', function () { if (IV.ran) ivDraw(); });
+  new MutationObserver(function () { if (IV.ran) ivDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
   /* ── predict: three questions, each with a board that shows the answer once it is revealed ── */
   function show(net, preset) {
     pushUndo();
@@ -1197,7 +1382,7 @@
         answer: 'same',
         explain: 'The same: 0.300 A. Current is the rate at which charge flows, and all the charge that goes into the bulb comes out of it again. What the bulb takes from the circuit is energy, which it gives out as light and heat.' }
     ],
-    hide: [svg, outs.el, $('what'), $('bannerNote'), $('hiddenNote')],
+    hide: [svg, outs.el, $('what'), $('bannerNote'), $('hiddenNote'), $('ivBox')],
     announcer: announcer,
     onShow: function (p) {
       if (p.id === 'brighter') show(P.get('parallel'), 'parallel');
@@ -1343,7 +1528,7 @@
   window.cb = { state: S, load: function (id) { load(id, true); }, reset: reset, act: act,
     refresh: refresh, describe: describe, labels: function () { return labelEls; }, undo: undo, rotate: rotate, del: del,
     setWiring: setWiring, placeAt: placeAt, undoDepth: function () { return undoStack.length; },
-    replaceBulbs: replaceBulbs, buildSheet: buildSheet, flow: function () { return flow; },
+    replaceBulbs: replaceBulbs, buildSheet: buildSheet, iv: function () { return IV; }, moveTo: commitMove, flow: function () { return flow; },
     setCursor: function (n) { S.cursor = n; S.cursorOn = true; refresh(); } };
 
   load(DEFAULT, true);

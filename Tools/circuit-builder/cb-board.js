@@ -25,6 +25,12 @@
      removeAt(net, point)              what Delete takes at a point: a part with a terminal there (one whose `a` is
                                        there first), or else every piece of wire that ends there.
                                        -> { kind: 'part', part } | { kind: 'wire', count } | null
+     movePart(net, id, at)             move a part so its `a` terminal is on point `at`, `b` one step on in the SAME
+                                       direction it lay; nothing else changes (a wire stays where it is: the part
+                                       is joined to whatever it lands on). Refused, and nothing changed, when `b`
+                                       would be off the board or the edge is taken by another part or a wire. A
+                                       part dropped where it is stays. A preset's label side is dropped.
+                                       -> { ok: true, part, moved: true | false } | { ok: false, reason: 'missing' | 'off' | 'taken' }
      setValue(net, id, value)          a battery's volts or a resistor's ohms, from the choices only. -> true | false
    and the questions:
      at(net, point)                    -> { part: the part Delete or Rotate would take there or null, wires: [index] }
@@ -179,6 +185,18 @@
     return out;
   }
 
+  function movePart(net, id, at) {
+    var part = find(net, id);
+    if (!part) return { ok: false, reason: 'missing' };
+    if (!onBoard(at)) return { ok: false, reason: 'off' };
+    var b = step(at, dirOf(part.a, part.b));
+    if (b === null) return { ok: false, reason: 'off' };
+    if (occupant(net, at, b, id)) return { ok: false, reason: 'taken' };
+    if (part.a === at) return { ok: true, part: part, moved: false };
+    part.a = at; part.b = b;
+    delete part.label;   /* a preset's label side was chosen for where the part lay */
+    return { ok: true, part: part, moved: true };
+  }
   function removePart(net, id) {
     for (var i = 0; i < net.parts.length; i++) if (net.parts[i].id === id) return net.parts.splice(i, 1)[0];
     return null;
@@ -315,7 +333,7 @@
     BATTERY_VOLTS: BATTERY_VOLTS, RESISTOR_OHMS: RESISTOR_OHMS,
     col: col, row: row, node: node, onBoard: onBoard, adjacent: adjacent, step: step, dirOf: dirOf, where: where,
     occupant: occupant, find: find, newId: newId, nameFor: nameFor,
-    place: place, rotate: rotate, addWire: addWire, walk: walk, lay: lay,
+    place: place, rotate: rotate, movePart: movePart, addWire: addWire, walk: walk, lay: lay,
     removePart: removePart, removeWire: removeWire, at: at, removeAt: removeAt, setValue: setValue, isEmpty: isEmpty,
     clean: clean, pack: pack, unpack: unpack, sameLayout: sameLayout, PACK_MAX: PACK_MAX
   };

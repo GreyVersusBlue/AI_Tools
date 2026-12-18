@@ -850,6 +850,7 @@
     "Tools/circuit-builder/test/cb-board.test.mjs",
     "Tools/circuit-builder/test/smoke-circuit-build.mjs",
     "Tools/circuit-builder/test/smoke-circuit-lesson.mjs",
+    "Tools/circuit-builder/test/smoke-circuit-iv.mjs",
     "Tools/citation-generator/test/format.test.mjs",
     "Tools/citation-generator/test/smoke-cite-page.mjs",
     "Tools/citation-generator/test/smoke-evidence.mjs",
