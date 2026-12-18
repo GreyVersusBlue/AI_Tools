@@ -11938,7 +11938,7 @@ list — locally, privately, with no gradebook integration required.
 - **Skipped — deferred.** **Two-variable analysis.** Scatter with trendline exists; correlation
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
-  attempted this round.)* *(partly shipped: v420 five least-squares fits with R-squared shipped (dcb-fit.js); left: correlation coefficient, residuals and linearity prompts (not verified))*
+  attempted this round.)* *(partly shipped: v420 five least-squares fits with R-squared shipped (dcb-fit.js); v962 (AI-421, WM09): Pearson r with a strength word beside R-squared under a linear trendline, two-way tables and stem-and-leaf shipped; left: residuals and linearity prompts)*
 - **Partly done (AI-207, S22, v745).** **Templates by subject.** The lab template is done: two lab
   tables (Ramp, Dissolving; invented) load through sample bars into the lab-data mode (trials →
   each condition's mean, error bars of 1 SD or half the range, a summary table, a one-at-a-time
@@ -15161,7 +15161,7 @@ compare matrix, flow chart; their worked examples made to fit the projector, AI-
 v722): see HISTORY.*
 
 - **Built — wishlist WM06 (AI-420, v961): "Custom spinner" (2-8 sections, parts 1-12), "Bag of marbles" (2-6 colours, up to 100) and a "Put it back" switch on the bag and the card draw.** Wishlist WM08 (sampling mode) is not built.
-- **Built — wishlist WM07 (AI-422, v962): "Two stages (tree and grid)": coin, die, spinner, custom spinner or bag for each stage (two draws from one bag with or without putting back), the tree diagram (up to 24 leaves) and the sample-space grid, an event marked by clicking cells or leaves or picked from a ready-made list, and the event's observed % beside its exact fraction; print is the tree, grid and event, or a blank tree and grid. No three-stage experiments; the old Two dice device is unchanged.**
+- **Built — wishlist WM07 (AI-422, v963): "Two stages (tree and grid)": coin, die, spinner, custom spinner or bag for each stage (two draws from one bag with or without putting back), the tree diagram (up to 24 leaves) and the sample-space grid, an event marked by clicking cells or leaves or picked from a ready-made list, and the event's observed % beside its exact fraction; print is the tree, grid and event, or a blank tree and grid. No three-stage experiments; the old Two dice device is unchanged.**
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 122 — Tape Diagram Builder

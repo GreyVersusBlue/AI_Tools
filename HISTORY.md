@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-422 (selector line code): 121 Probability Lab, Two stages with tree diagram and sample-space grid (wishlist 2026-12-13 WM07, whole row; `CACHE_VERSION` v962, one above local main's v961)
+## AI-422 (selector line code): 121 Probability Lab, Two stages with tree diagram and sample-space grid (wishlist 2026-12-13 WM07, whole row; `CACHE_VERSION` v963, one above local main's v962)
 
 **What shipped.** `pl-core.js` gains the device kind `compound` { first, second, without? } (each stage a coin, die, equal or custom spinner or bag, 12 outcomes at most; `without` only for two bag stages, the second then being the same bag one marble short) and `pairs`, `tree`, `eventProb`, `events`, `eventSummary`, `frac`. Every pair is counted over ONE denominator (product of the stage totals, or N(N-1) without put-back), `eventProb` sums numerators and reduces (`{ num, den, sum, of }`: 6/36 = 1/6 is shown as sum/of = num/den), `events` lists ready-made events for the pairing (First/Second is X, Sum is N, Both the same, Both even/odd, X and an even/odd number, Both X, At least one X, Two different colours), and a trial is two `rng()` calls. The page has a "Two stages (tree and grid)" radio, two stage pickers, a "do not put the first marble back" box when both stages are bags, an Event card (ready-made list, Clear), the tree (left to right, branch probabilities, conditional on the second stage, leaf chance; up to 24 leaves, else "Too many branches: see the grid"), the grid (counts in each cell for up to 36 cells, no numbers when a cell is too narrow for 11 px text, with a note), click or Space/Enter on a cell or leaf to mark it (the keyboard stays on it), and a one-row table: event, count, observed %, exact chance, exact %, difference. Print: the tree, grid, event line and table, or (the blank tally option) an empty tree and grid with boxes to fill. `plab_settings_v1` gains `cFirst`, `cSecond`, `cWithout`, `cEvent` (cell numbers; no result is stored). Registry comment, BACKLOG 121 line and `CACHE_VERSION` updated; no new file besides the suite, no precache change.
 
@@ -26,6 +26,18 @@ to add a to-do to this file, it belongs there instead.
 **Not verified.** Nothing printed on paper; the tree's branch labels crowd a little when a node has six or more branches (readable, not overlapping their boxes); on the page (not full screen) the tree and grid text is 12-18 px, 24 px or more only on the stage at 1280x720; a 12 x 12 pairing has no numbers in its cells.
 
 ---
+
+## AI-421 (selector line code): 038 Data Chart Builder, two-way tables, stem-and-leaf plot and correlation r (wishlist 2026-12-13 WM09, whole row; `CACHE_VERSION` v962, one above local main's v961; no decision numbers)
+
+**What shipped.** `dcb-stats.js`: `twoWay`, `relFreq` (largest-remainder percents in integer tenths, every set adds to exactly 100.0), `largestRowDiff`, `stemLeaf`, `stemLeafBack`, `pearson` (refuses n < 3 and zero spread), `describeR` (|r| >= 0.7 strong, >= 0.4 moderate, else weak; prints a third decimal when two would cross a threshold). `dcb-charts.js`: `segmentedBars` (100% bars, grows taller so each bar holds 24-unit type) and `stemPlot` (monospace, one or back to back). Page: radios `type-twoway` and `type-stem` appended to `CHART_TYPES`; row/column pickers and a Counts / Row / Column / Whole percents choice; the table, its prompt and the largest row-percent difference ride in `#freq-wrap` (so print, the stage and the chart sheet reuse the histogram's side-by-side layout); a back-to-back option and a leaf unit; a `#corr-line` under a linear trendline only (outside the hidden `.hint` so it shows on the stage and on paper). Settings gain `twoWayBy` and `stemBack` only once chosen; the share link gains `twoRow`, `twoCol`, `twoBy`, `stemBack`, `stemUnit`, validated on arrival; no new storage key or share param. PNG export reads the chart's own viewBox now.
+
+**Decisions.** r is not drawn into the chart SVG (that is shared `chart-svg.js` and its parity suites). 038's own files passed 200,000 bytes, so the page and its folder moved from `PRECACHE_URLS` to `OPEN_ONCE`. Two-way tables are limited to 6 x 6 categories (type stays 24 units). Ties in the largest row-percent difference go to the first column.
+
+**Where it stood, confirmed.** As the spec says (seven chart types, R-squared only, no two-way or stem). Difference: the spec's tests go in `dcb-stats.test.mjs`; they are in a new `dcb-twoway-stem.test.mjs` so that file's sandbox and mutants stay as they were.
+
+**Content.** Prompt, captions, notes, key and r wording checked by a second model (Sonnet): "percentage points", the refusal sentences, the category-limit message and the rounding note were reworded.
+
+**Tests.** `test:chart-twoway-core` (exact BigInt r squared, textbook sets, random tables and round trips, 10 broken copies), `test:chart-twoway` (port 10410, 122 checks, also green under DejaVu).
 
 ## AI-420 (selector line code): 121 Probability Lab, teacher-made spinner and bag, draws without replacement (wishlist 2026-12-13 WM06, whole row; `CACHE_VERSION` v961, one above local main's v960; no decision numbers)
 

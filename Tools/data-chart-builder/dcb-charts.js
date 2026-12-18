@@ -4,6 +4,9 @@
      DcbCharts.histogramBins(built, o)   built: { bins: [{ lo, hi, count }], n, label, color }
      DcbCharts.dotPlot(built, o)         built: { stacks: [{ value, count }], dots, decimals, label, color }
      DcbCharts.DOT_LIMITS                { distinct: 25, dots: 80 }
+     DcbCharts.segmentedBars(built, o)   a 100% segmented bar chart (two-way tables, WM09)
+     DcbCharts.stemPlot(built, o)        a stem-and-leaf plot in a monospace layout, one or back to back (WM09)
+     DcbCharts.TWOWAY_LIMITS             { rows: 6, cols: 6 }
 
    o: { W, H, title, showValues, idPrefix } (the page's chartOpts() passes more; the rest is ignored).
 
@@ -193,5 +196,128 @@
     return parts.join('');
   }
 
-  global.DcbCharts = { histogramBins: histogramBins, dotPlot: dotPlot, DOT_LIMITS: DOT_LIMITS, FONT_SIZES: FS };
+  /* ── WM09: two-way tables and stem-and-leaf plots ─────────────────────────────────────────────────────
+     Sized for the projector at 24 units: on the stage the chart is drawn at about its own size or larger
+     (the stage column is 600 px or more wide for a 640-unit viewBox), so these labels land at 22 px or
+     more in the stage's side-by-side layout and the smoke measures them. */
+  var FS2 = { title: 26, label: 24, value: 24, legend: 24 };
+  var TWOWAY_LIMITS = { rows: 6, cols: 6 };
+  function cut(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function pct(x) { return (Math.round(x * 10) / 10) + '%'; }
+
+  /* built: { bars: [{ label, n, values: [percent per segment] }], segments: [{ label, color }], axisLabel }.
+     Every bar runs from 0 to 100 percent, so bars of different sizes compare. */
+  function segmentedBars(built, o) {
+    var c = opts(o), W = c.W, H = c.H;
+    var bars = built.bars, segs = built.segments;
+    var longest = bars.reduce(function (a, b) { return Math.max(a, Math.min(12, String(b.label).length)); }, 1);
+    var pad = { top: c.title ? 50 : 22, right: 44, bottom: 74, left: Math.min(236, Math.max(70, longest * FS2.label * 0.7 + 22)) };
+    /* The legend flows in lines under the title. */
+    var lines = [[]], lx = pad.left, maxX = W - pad.right;
+    segs.forEach(function (sg, i) {
+      var label = cut(sg.label, 14), w = 26 + textW(label, FS2.legend) + 18;
+      if (lines[lines.length - 1].length && lx + w > maxX) { lines.push([]); lx = pad.left; }
+      lines[lines.length - 1].push({ i: i, label: label, x: lx, w: w });
+      lx += w;
+    });
+    var legendH = lines.length * 32 + 6;
+    var top = pad.top + legendH;
+    /* Each bar gets at least 42 units, so a value (24 units of type) always fits inside its bar; the page
+       draws the viewBox by its own size, so a taller chart simply scales. */
+    H = c.H = Math.max(H, Math.ceil(top + bars.length * 42 + pad.bottom));
+    var plotW = W - pad.left - pad.right, plotH = H - top - pad.bottom;
+    var band = plotH / bars.length, bh = Math.min(band - 8, 70);
+    var parts = [];
+    var desc = (built.axisLabel || 'Percent') + ', one bar each for ' + bars.map(function (b) { return b.label; }).join(', ') + ': ' +
+      bars.map(function (b) { return b.label + ' (' + b.n + '): ' + segs.map(function (sg, j) { return sg.label + ' ' + pct(b.values[j]); }).join(', '); }).join('; ') + '.';
+    parts.push(open(c, 'Segmented bar chart', desc));
+    lines.forEach(function (ln, li) {
+      ln.forEach(function (it) {
+        var y = pad.top + li * 32;
+        parts.push('<rect x="' + it.x + '" y="' + (y + 3) + '" width="22" height="22" fill="' + segs[it.i].color + '" stroke="' + INK + '" stroke-width="1.2"/>');
+        parts.push('<text class="legend" x="' + (it.x + 30) + '" y="' + (y + 22) + '" font-size="' + FS2.legend + '" fill="' + INK + '">' + esc(it.label) + '</text>');
+      });
+    });
+    var toX = function (v) { return pad.left + v / 100 * plotW; };
+    [0, 25, 50, 75, 100].forEach(function (t) {
+      var x = toX(t);
+      parts.push('<line x1="' + x.toFixed(1) + '" y1="' + top + '" x2="' + x.toFixed(1) + '" y2="' + (top + plotH) + '" stroke="' + GRID + '" stroke-width="1"/>');
+      parts.push('<text class="tick" x="' + x.toFixed(1) + '" y="' + (top + plotH + 28) + '" text-anchor="middle" font-size="' + FS2.label + '" fill="' + MUTED + '">' + t + '%</text>');
+    });
+    bars.forEach(function (b, i) {
+      var y = top + i * band + (band - bh) / 2, acc = 0;
+      parts.push('<text class="bar-label" x="' + (pad.left - 10) + '" y="' + (y + bh / 2 + 8).toFixed(1) + '" text-anchor="end" font-size="' + FS2.label + '" font-weight="600" fill="' + INK + '">' + esc(cut(b.label, 12)) + '</text>');
+      b.values.forEach(function (v, j) {
+        if (!(v > 0)) return;
+        var x = toX(acc), w = v / 100 * plotW;
+        parts.push('<rect class="seg" data-seg="' + j + '" data-pct="' + v + '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + bh.toFixed(2) + '" fill="' + segs[j].color + '" stroke="' + INK + '" stroke-width="1.2"/>');
+        var label = pct(v);
+        if (c.showValues && w >= textW(label, FS2.value) + 10 && bh >= FS2.value + 4) {
+          parts.push('<text class="seg-value" x="' + (x + w / 2).toFixed(1) + '" y="' + (y + bh / 2 + 8).toFixed(1) + '" text-anchor="middle" font-size="' + FS2.value + '" font-weight="600" fill="' + textOn(segs[j].color) + '">' + esc(label) + '</text>');
+        }
+        acc += v;
+      });
+    });
+    parts.push('<line x1="' + pad.left + '" y1="' + (top + plotH) + '" x2="' + (W - pad.right) + '" y2="' + (top + plotH) + '" stroke="' + AXIS + '" stroke-width="1.5"/>');
+    parts.push('<line x1="' + pad.left + '" y1="' + top + '" x2="' + pad.left + '" y2="' + (top + plotH) + '" stroke="' + AXIS + '" stroke-width="1.5"/>');
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  /* built: one column { rows: [{ stem, neg, leaves: [] }], key, n, label, unit, rounded }, or back to back
+     { back: true, rows: [{ stem, neg, leavesA, leavesB }], labelA, labelB, nA, nB, key, unit, rounded }.
+     Leaves are digits in a monospace face; every row is one line, empty stems included. */
+  function stemPlot(built, o) {
+    var c = opts(o);
+    var back = !!built.back, FSZ = 26, CW = FSZ * 0.6, LH = 36;
+    var rows = built.rows;
+    var stemChars = rows.reduce(function (a, r) { return Math.max(a, String(r.stem).length); }, 1);
+    var leafStr = function (l) { return l.join(' '); };
+    var lenA = back ? rows.reduce(function (a, r) { return Math.max(a, leafStr(r.leavesA).length); }, 0) : 0;
+    var lenB = rows.reduce(function (a, r) { return Math.max(a, leafStr(back ? r.leavesB : r.leaves).length); }, 0);
+    var pad = 28;
+    var bodyW = (back ? lenA * CW + 22 : 0) + stemChars * CW + 44 + lenB * CW;
+    var keyLines = [built.key ? 'Key: ' + built.key : '', back ? ('n = ' + built.nA + ' and ' + built.nB) : ('n = ' + built.n)];
+    if (built.rounded) keyLines.push('Values are rounded to the leaf unit (' + num(built.unit) + ').');
+    keyLines = keyLines.filter(Boolean);
+    var keyW = keyLines.reduce(function (a, k) { return Math.max(a, k.length * FSZ * 0.58); }, 0);
+    var headLines = back ? 1 : 0;
+    var W = Math.max(c.W, Math.ceil(Math.max(bodyW, keyW) + pad * 2));
+    var titleH = c.title ? 44 : 14;
+    var H = Math.max(c.H, Math.ceil(titleH + headLines * LH + rows.length * LH + 16 + keyLines.length * LH + 20));
+    var desc = (back ? 'Back-to-back stem-and-leaf plot' : 'Stem-and-leaf plot') + ' of ' + (back ? built.nA + ' and ' + built.nB + ' values' : built.n + ' value' + (built.n === 1 ? '' : 's')) +
+      ', ' + rows.length + ' stem' + (rows.length === 1 ? '' : 's') + '. Key: ' + built.key + '. ' +
+      rows.map(function (r) {
+        return 'Stem ' + r.stem + ': ' + (back ? (r.leavesA.length ? r.leavesA.join(' ') : 'no leaves') + ' on the left, ' + (r.leavesB.length ? r.leavesB.join(' ') : 'no leaves') + ' on the right' : (r.leaves.length ? 'leaves ' + r.leaves.join(' ') : 'no leaves')) + '.';
+      }).join(' ') + (back ? ' Left: ' + (built.labelA || 'first column') + '. Right: ' + (built.labelB || 'second column') + '.' : (built.label ? ' Values: ' + built.label + '.' : ''));
+    var c2 = { W: W, H: H, title: c.title, idPrefix: c.idPrefix };
+    var parts = [open(c2, 'Stem-and-leaf plot', desc)];
+    var mono = 'JetBrains Mono, Fira Mono, DejaVu Sans Mono, monospace';
+    var x0 = (W - bodyW) / 2;
+    var stemX = x0 + (back ? lenA * CW + 22 : 0);
+    var y = titleH + (headLines ? LH : 0);
+    if (back) {
+      parts.push('<text class="side-label" x="' + (stemX - 10) + '" y="' + (titleH + 24) + '" text-anchor="end" font-size="' + FS2.label + '" font-weight="700" fill="' + INK + '">' + esc(cut(built.labelA || 'First', 16)) + '</text>');
+      parts.push('<text class="side-label" x="' + (stemX + stemChars * CW + 54) + '" y="' + (titleH + 24) + '" text-anchor="start" font-size="' + FS2.label + '" font-weight="700" fill="' + INK + '">' + esc(cut(built.labelB || 'Second', 16)) + '</text>');
+    }
+    var barX = stemX + stemChars * CW + 22;
+    parts.push('<line x1="' + barX.toFixed(1) + '" y1="' + (y - 4) + '" x2="' + barX.toFixed(1) + '" y2="' + (y + rows.length * LH - 2) + '" stroke="' + INK + '" stroke-width="2"/>');
+    rows.forEach(function (r, i) {
+      var ty = y + i * LH + 26;
+      parts.push('<text class="stem" x="' + (stemX + stemChars * CW).toFixed(1) + '" y="' + ty + '" text-anchor="end" font-family="' + mono + '" font-size="' + FSZ + '" font-weight="700" fill="' + INK + '" xml:space="preserve">' + esc(r.stem) + '</text>');
+      if (back && r.leavesA.length) {
+        parts.push('<text class="leaves leaves-a" x="' + (stemX - 22 + 10).toFixed(1) + '" y="' + ty + '" text-anchor="end" font-family="' + mono + '" font-size="' + FSZ + '" fill="' + INK + '" xml:space="preserve">' + esc(leafStr(r.leavesA.slice().reverse())) + '</text>');
+      }
+      var rl = back ? r.leavesB : r.leaves;
+      if (rl.length) parts.push('<text class="leaves" x="' + (barX + 12).toFixed(1) + '" y="' + ty + '" font-family="' + mono + '" font-size="' + FSZ + '" fill="' + INK + '" xml:space="preserve">' + esc(leafStr(rl)) + '</text>');
+    });
+    var ky = y + rows.length * LH + 18;
+    keyLines.forEach(function (k, i) {
+      parts.push('<text class="key" x="' + (W / 2).toFixed(1) + '" y="' + (ky + i * LH + 24) + '" text-anchor="middle" font-size="' + FS2.label + '"' + (i === 0 ? ' font-weight="700"' : '') + ' fill="' + (i === 0 ? INK : MUTED) + '">' + esc(k) + '</text>');
+    });
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  global.DcbCharts = { histogramBins: histogramBins, dotPlot: dotPlot, DOT_LIMITS: DOT_LIMITS, FONT_SIZES: FS, segmentedBars: segmentedBars, stemPlot: stemPlot, TWOWAY_LIMITS: TWOWAY_LIMITS, FONT_SIZES_WM09: FS2 };
 })(typeof window !== 'undefined' ? window : this);
