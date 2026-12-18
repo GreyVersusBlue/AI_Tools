@@ -1498,6 +1498,8 @@
          (cEvent, cell numbers). Teacher-typed labels, no student data. The results of a run are never stored. */
       keys: [
         { k: 'plab_settings_v1' },
+        /* WM08 Sampling tab: the bag size and the sample size only. The hidden percent and every result stay in memory. */
+        { k: 'plab_sampling_v1' },
       ],
     },
     {
