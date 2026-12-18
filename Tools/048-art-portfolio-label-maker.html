@@ -30,10 +30,16 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/roster.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
 <script src="art-portfolio-label-maker/apl-photos.js"></script>
+<script src="art-portfolio-label-maker/apl-studio.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -130,6 +136,46 @@
 
   footer.note { color: var(--muted); font-size: .82rem; margin-top: 2rem; }
 
+  .studio-box { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: .9rem; margin-top: .6rem; }
+  .studio-box .row-pick { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .studio-box .row-pick select { flex: 1 1 12rem; width: auto; margin: 0; }
+  .check-row { display: flex; gap: .5rem; align-items: center; font-size: .85rem; margin: .35rem 0; }
+  .check-row input { width: auto; margin: 0; }
+  .entry-fields .row2 input { margin-bottom: .4rem; }
+
+  /* Gallery slideshow: one photo at a time, caption = title and medium only. Stage text is 24 px or more. */
+  #slideStage { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; margin-top: .6rem; display: flex; flex-direction: column; overflow: hidden; }
+  #slideStage .sl-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem .8rem; border-bottom: 1px solid var(--line); }
+  #slideStage .sl-bar button, #slideStage .sl-bar select, #slideStage .sl-bar label { font-size: 1.5rem; }
+  #slideStage .sl-bar button { padding: .15rem .8rem; }
+  #slideStage .sl-bar label { display: inline-flex; align-items: center; gap: .4rem; margin: 0; font-weight: 600; }
+  #slideStage .sl-bar select { width: auto; margin: 0; padding: .1rem .4rem; }
+  #slideStage .sl-count { margin-left: auto; font-size: 1.5rem; color: var(--muted); }
+  #slideStage .sl-view { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; padding: .6rem .8rem; min-height: 14rem; }
+  #slideStage .sl-img { max-width: 100%; max-height: min(80vh, 26rem); object-fit: contain; display: block; }
+  #slideStage .sl-caption { font-size: 1.5rem; font-weight: 600; text-align: center; margin: 0; overflow-wrap: anywhere; max-width: 100%; }
+  #slideStage .sl-empty { font-size: 1.5rem; color: var(--muted); text-align: center; margin: 0; padding: 1rem; }
+  #slideStage.is-fullscreen { border: 0; border-radius: 0; margin: 0; width: 100vw; height: 100vh; }
+  #slideStage.is-fullscreen .sl-view { flex: 1; min-height: 0; }
+  #slideStage.is-fullscreen .sl-img { max-height: 80vh; }
+  #slideStage.is-fullscreen .sl-caption, #slideStage.is-fullscreen .sl-bar button, #slideStage.is-fullscreen .sl-bar label, #slideStage.is-fullscreen .sl-bar select, #slideStage.is-fullscreen .sl-count { font-size: clamp(1.5rem, 1.9vw, 2.4rem); }
+
+  /* Placards and table tents (printed through the print kit). */
+  .apl-placard, .apl-tent { color: #000; background: #fff; }
+  .apl-placard { display: flex; flex-direction: column; gap: .08in; padding: .22in .22in .2in; border: 1px solid #999; text-align: left; }
+  .apl-placard .pl-title { font-size: 18pt; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  .apl-placard .pl-artist { font-size: 13pt; overflow-wrap: anywhere; }
+  .apl-placard .pl-meta { font-size: 10pt; color: #333; overflow-wrap: anywhere; }
+  .apl-placard .pl-text { font-size: 10pt; line-height: 1.35; overflow-wrap: anywhere; }
+  .apl-placard .pl-qr { width: 1in; height: 1in; align-self: flex-end; margin-top: auto; }
+  .apl-tent { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .15in; padding: .4in .5in; min-height: 4.8in; }
+  .apl-tent .tn-title { font-size: 34pt; font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
+  .apl-tent .tn-artist { font-size: 22pt; overflow-wrap: anywhere; }
+  .apl-tent .tn-meta { font-size: 15pt; color: #333; overflow-wrap: anywhere; }
+  .apl-tent.tent-top { transform: rotate(180deg); border-top: 1.5px dashed #888; }
+  .print-only .kit-area { display: none; }
+
+
   .print-only { display: none; }
   .ref-sheet { display: table; }
   @media print {
@@ -140,6 +186,10 @@
        browser sees, so neither can leak a stray page into the other's print. */
     .print-only.mode-labels .ref-sheet { display: none; }
     .print-only.mode-sheet .print-label-grid { display: none; }
+    /* The print-kit layouts (placard, table tent) are a third document in the same area. */
+    .print-only.mode-kit .ref-sheet, .print-only.mode-kit .print-label-grid, .print-only.mode-kit #printHeaderTitle { display: none; }
+    .print-only.mode-labels .kit-area, .print-only.mode-sheet .kit-area { display: none; }
+    .print-only.mode-kit .kit-area { display: block; }
     .ref-sheet { width: 100%; border-collapse: collapse; font-size: .78rem; }
     .ref-sheet th, .ref-sheet td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
     .ref-sheet th { background: #eee; font-size: .74rem; text-transform: uppercase; letter-spacing: .03em; }
@@ -211,6 +261,17 @@
           <button class="secondary" id="addRowBtn" type="button">+ Add entry</button>
         </div>
 
+        <div class="studio-box" id="rosterBox">
+          <div class="card-title"><span>Add entries from a saved roster</span></div>
+          <p class="hint">One new entry for each student on the roster who is not already an artist here. The title is left blank for you to fill in.</p>
+          <div class="row-pick">
+            <label for="rosterSelect" class="sr-only" style="position:absolute;left:-9999px;">Saved roster</label>
+            <select id="rosterSelect"></select>
+            <button class="secondary" id="rosterAddBtn" type="button" disabled>Add these students</button>
+          </div>
+          <p class="hint" id="rosterDone" role="status" hidden></p>
+        </div>
+
         <div class="bulk-box">
           <div class="card-title"><span>Add photos in bulk</span></div>
           <p class="hint">Choose many photos at once, or a whole folder. Each is shrunk on this device to fit a label (nothing is uploaded), then matched to an entry by its file name &mdash; <em>ava-r.jpg</em> for the artist Ava R. You see the matches and can change any before they are added.</p>
@@ -251,6 +312,19 @@
         <div class="card-title"><span>Print layout</span></div>
         <div class="row2">
           <div>
+            <label for="layoutSelect">Layout</label>
+            <select id="layoutSelect">
+              <option value="labels">Labels (QR tags)</option>
+              <option value="placard">Placard (museum card, 4 to a page)</option>
+              <option value="tent">Table tent (folded, one per page)</option>
+            </select>
+          </div>
+          <div id="placardQrWrap">
+            <label class="check-row" for="placardQr" style="margin-top:1.5rem;"><input type="checkbox" id="placardQr"> QR code on each placard</label>
+          </div>
+        </div>
+        <div class="row2">
+          <div id="lppWrap">
             <label for="labelsPerPage">Labels per printed page</label>
             <select id="labelsPerPage">
               <option value="2">2 &mdash; large</option>
@@ -269,12 +343,36 @@
           </div>
         </div>
         <div class="btn-row">
+          <button id="previewBtn" class="secondary" disabled type="button">Preview pages</button>
           <button id="printBtn" disabled type="button">Print labels</button>
           <button id="printSheetBtn" class="secondary" disabled type="button">Print class reference sheet</button>
         </div>
+        <div class="hint" id="layoutHint" style="margin-top:.5rem;"></div>
         <div class="hint" style="margin-top:.5rem;">The reference sheet is one compact list of every piece &mdash; title,
           artist, and the full statement &mdash; for your own records and for gallery signage. No photos or codes on it,
           so it stays short and cheap to print.</div>
+      </div>
+
+      <div class="card" id="slideCard">
+        <div class="card-title"><span>Gallery slideshow</span></div>
+        <p class="hint">Shows each entry that has a photo, one at a time, for the projector. The caption is the title and medium only: the artist is never shown, so keep student names out of the Title box.</p>
+        <div id="slideStage" aria-label="Gallery slideshow">
+          <div class="sl-bar">
+            <button type="button" class="secondary" id="slPrev">&larr; Back</button>
+            <button type="button" class="secondary" id="slNext">Next &rarr;</button>
+            <label for="slAuto">Auto-advance
+              <select id="slAuto">
+                <option value="0">Off</option>
+                <option value="5">5 s</option>
+                <option value="10">10 s</option>
+                <option value="20">20 s</option>
+              </select>
+            </label>
+            <button type="button" class="secondary" id="slFullBtn">Fullscreen</button>
+            <span class="sl-count" id="slCount" role="status"></span>
+          </div>
+          <div class="sl-view" id="slView" aria-live="polite"></div>
+        </div>
       </div>
     </div>
 
@@ -292,6 +390,7 @@
 <div class="print-only" id="printArea">
   <h2 id="printHeaderTitle" style="font-size:1.2rem;margin:0 0 10px;"></h2>
   <div class="print-label-grid" id="printLabelGrid"></div>
+  <div class="kit-area" id="kitArea"></div>
   <table class="ref-sheet" id="printRefSheet"></table>
 </div>
 
@@ -307,6 +406,8 @@
    'printArea', 'printHeaderTitle', 'printLabelGrid', 'printRefSheet',
    'portfolioSelect', 'newPortfolioBtn', 'dupPortfolioBtn', 'renamePortfolioBtn', 'deletePortfolioBtn',
    'shareBtn', 'shareNote',
+   'rosterSelect', 'rosterAddBtn', 'rosterDone', 'layoutSelect', 'placardQr', 'placardQrWrap', 'lppWrap', 'layoutHint', 'previewBtn', 'kitArea',
+   'slideStage', 'slPrev', 'slNext', 'slAuto', 'slFullBtn', 'slCount', 'slView',
    'bulkFilesBtn', 'bulkFolderBtn', 'bulkPlan', 'bulkDone', 'bulkSummary', 'bulkRows', 'bulkOrder', 'bulkReplace', 'bulkNew', 'bulkApplyBtn', 'bulkCancelBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -321,17 +422,26 @@
   }
   function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
 
+  function blankEntry() { return { id: uid(), title: '', artist: '', description: '', image: '', medium: '', size: '' }; }
+
   function newPortfolio(name) {
-    return { id: uid(), name: name || 'Untitled Portfolio', title: '', entries: [{ id: uid(), title: '', artist: '', description: '', image: '' }], labelsPerPage: '6', ecLevel: 'Q' };
+    return { id: uid(), name: name || 'Untitled Portfolio', title: '', entries: [blankEntry()], labelsPerPage: '6', ecLevel: 'Q', layout: 'labels', placardQr: false };
   }
 
   function normalize(p) {
-    if (!p.entries || !p.entries.length) p.entries = [{ id: uid(), title: '', artist: '', description: '', image: '' }];
+    if (!p.entries || !p.entries.length) p.entries = [blankEntry()];
     /* Entries predate the artist field — every existing one gets an empty
        string rather than staying undefined, so nothing downstream has to
        guard for its absence and a saved portfolio prints exactly as before
        until the teacher fills it in. */
-    p.entries.forEach(function (e) { if (typeof e.artist !== 'string') e.artist = ''; });
+    p.entries.forEach(function (e) {
+      if (typeof e.artist !== 'string') e.artist = '';
+      /* Medium and Size came later (WG21): '' on every entry saved before, so nothing downstream guards for undefined. */
+      e.medium = PortfolioStudio.cleanField(e.medium);
+      e.size = PortfolioStudio.cleanField(e.size);
+    });
+    p.layout = PortfolioStudio.cleanLayout(p.layout);
+    p.placardQr = p.placardQr === true;
     if (!p.labelsPerPage) p.labelsPerPage = '6';
     if (!p.ecLevel) p.ecLevel = 'Q';
     if (!p.title) p.title = '';
@@ -390,6 +500,7 @@
     els.portfolioTitle.value = state.title;
     els.labelsPerPage.value = state.labelsPerPage;
     els.ecLevel.value = state.ecLevel;
+    syncLayout();
     renderRows();
     render();
   }
@@ -434,7 +545,7 @@
   function clearMsg() { els.msg.textContent = ''; els.msg.className = ''; }
 
   function ensureAtLeastOneRow() {
-    if (!state.entries.length) state.entries.push({ id: uid(), title: '', artist: '', description: '', image: '' });
+    if (!state.entries.length) state.entries.push(blankEntry());
   }
 
   var CHAR_WARN_AT = 220;
@@ -462,6 +573,10 @@
           '<input type="text" data-title="' + e.id + '" value="' + escapeAttr(e.title) + '" placeholder="e.g. Self-Portrait">' +
           '<div class="field-label">Artist</div>' +
           '<input type="text" data-artist="' + e.id + '" value="' + escapeAttr(e.artist || '') + '" placeholder="e.g. Ava R.">' +
+          '<div class="row2"><div><div class="field-label">Medium</div>' +
+            '<input type="text" maxlength="60" data-medium="' + e.id + '" value="' + escapeAttr(e.medium || '') + '" placeholder="e.g. Charcoal on paper"></div>' +
+          '<div><div class="field-label">Size</div>' +
+            '<input type="text" maxlength="60" data-size="' + e.id + '" value="' + escapeAttr(e.size || '') + '" placeholder="e.g. 9 x 12 in"></div></div>' +
           '<div class="field-label">Artist statement / description (goes in the QR code)</div>' +
           '<textarea data-desc="' + e.id + '" placeholder="What is this piece, and what should a viewer know about it?">' + escapeHtml(e.description) + '</textarea>' +
           countHtml +
@@ -477,7 +592,13 @@
     var titleId = ev.target.getAttribute('data-title');
     var artistId = ev.target.getAttribute('data-artist');
     var descId = ev.target.getAttribute('data-desc');
-    if (titleId) {
+    var mediumId = ev.target.getAttribute('data-medium');
+    var sizeId = ev.target.getAttribute('data-size');
+    if (mediumId || sizeId) {
+      var eMS = state.entries.find(function (x) { return x.id === (mediumId || sizeId); });
+      if (eMS) { if (mediumId) eMS.medium = PortfolioStudio.cleanField(ev.target.value); else eMS.size = PortfolioStudio.cleanField(ev.target.value); }
+      save(); scheduleRender();
+    } else if (titleId) {
       var e1 = state.entries.find(function (x) { return x.id === titleId; });
       if (e1) e1.title = ev.target.value;
       save(); scheduleRender();
@@ -708,7 +829,7 @@
       if (els.bulkNew.checked) {
         var fresh = state.entries.find(blank);
         if (fresh) { fresh.title = PortfolioPhotos.titleFromName(bulk.items[i].name); fresh.image = bulk.items[i].image; }
-        else state.entries.push({ id: uid(), title: PortfolioPhotos.titleFromName(bulk.items[i].name), artist: '', description: '', image: bulk.items[i].image });
+        else { var made1 = blankEntry(); made1.title = PortfolioPhotos.titleFromName(bulk.items[i].name); made1.image = bulk.items[i].image; state.entries.push(made1); }
         made++;
       }
     });
@@ -726,9 +847,11 @@
   });
 
   els.addRowBtn.addEventListener('click', function () {
-    state.entries.push({ id: uid(), title: '', artist: '', description: '', image: '' });
+    state.entries.push(blankEntry());
     save(); renderRows(); scheduleRender();
   });
+
+  function withFields(fields) { var e = blankEntry(); Object.keys(fields).forEach(function (k) { e[k] = fields[k]; }); return e; }
 
   els.toggleImportBtn.addEventListener('click', function () {
     els.importBox.classList.toggle('open');
@@ -747,13 +870,13 @@
       if (line.indexOf('\t') !== -1) {
         var cells = line.split('\t');
         return cells.length >= 3
-          ? { id: uid(), title: cells[0].trim(), artist: cells[1].trim(), description: cells.slice(2).join('\t').trim(), image: '' }
-          : { id: uid(), title: cells[0].trim(), artist: '', description: (cells[1] || '').trim(), image: '' };
+          ? withFields({ title: cells[0].trim(), artist: cells[1].trim(), description: cells.slice(2).join('\t').trim() })
+          : withFields({ title: cells[0].trim(), description: (cells[1] || '').trim() });
       }
       var idx = line.indexOf(',');
       var title = idx === -1 ? line.trim() : line.slice(0, idx).trim();
       var description = idx === -1 ? '' : line.slice(idx + 1).trim();
-      return { id: uid(), title: title, artist: '', description: description, image: '' };
+      return withFields({ title: title, description: description });
     });
     if (state.entries.length === 1 && !state.entries[0].title && !state.entries[0].description && !state.entries[0].image) state.entries = [];
     state.entries = state.entries.concat(added);
@@ -773,6 +896,155 @@
   els.ecLevel.addEventListener('change', function () {
     state.ecLevel = els.ecLevel.value;
     save(); scheduleRender();
+  });
+
+
+  /* ---------- the studio pack (WG21): roster fill, layouts, slideshow ----------
+     apl-studio.js decides what goes on a placard, a table tent and a slide; this file draws them.
+     Every string reaches the page through textContent. A saved roster is read, never written
+     (np_rosters and crh_students_v1, through roster.js). */
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  var rosterPicker = Roster.mountRosterPicker(els.rosterSelect, {
+    placeholder: 'Choose a saved roster…', emptyLabel: 'No saved rosters yet',
+    onChange: function (name, names) { els.rosterAddBtn.disabled = !names.length; els.rosterDone.hidden = true; }
+  });
+  els.rosterAddBtn.addEventListener('click', function () {
+    var names = rosterPicker.getNames();
+    if (!names.length) return;
+    var r = PortfolioStudio.addFromRoster(state.entries, names, function (n) { var e = blankEntry(); e.artist = n; return e; });
+    state.entries = r.entries;
+    save(); renderRows(); scheduleRender();
+    els.rosterDone.textContent = r.added
+      ? 'Added ' + r.added + (r.added === 1 ? ' student' : ' students') + (r.skipped ? '; ' + r.skipped + ' already had an entry.' : '.')
+      : 'Everyone on that roster already has an entry.';
+    els.rosterDone.hidden = false;
+  });
+
+  var LAYOUT_TEXT = {
+    labels: { print: 'Print labels', hint: '' },
+    placard: { print: 'Print placards', hint: 'Placards are museum cards, four to a letter page: title, artist, medium, size, the year when the portfolio name has one, and the first 300 characters of the statement.' },
+    tent: { print: 'Print table tents', hint: 'Table tents are one per letter page: fold across the middle and the same card reads from both sides. The top half is printed upside down on purpose.' }
+  };
+  function syncLayout() {
+    var l = PortfolioStudio.cleanLayout(state.layout);
+    els.layoutSelect.value = l;
+    els.placardQr.checked = state.placardQr === true;
+    els.placardQrWrap.hidden = l !== 'placard';
+    els.lppWrap.hidden = l !== 'labels';
+    els.previewBtn.hidden = l === 'labels';
+    els.printBtn.textContent = LAYOUT_TEXT[l].print;
+    els.layoutHint.textContent = LAYOUT_TEXT[l].hint;
+    els.layoutHint.hidden = !LAYOUT_TEXT[l].hint;
+  }
+  els.layoutSelect.addEventListener('change', function () {
+    state.layout = PortfolioStudio.cleanLayout(els.layoutSelect.value);
+    save(); syncLayout(); render();
+  });
+  els.placardQr.addEventListener('change', function () { state.placardQr = els.placardQr.checked; save(); });
+
+  function kitEntries() {
+    return state.entries.filter(function (e) { return e.title || e.artist || e.description || e.image || e.medium || e.size; });
+  }
+  function metaLine(d) { return [d.medium, d.size, d.year].filter(Boolean).join(' · '); }
+
+  function placardCard(e) {
+    var d = PortfolioStudio.placard(e, state.title);
+    var c = el('div', 'apl-placard');
+    c.appendChild(el('div', 'pl-title', d.title));
+    if (d.artist) c.appendChild(el('div', 'pl-artist', d.artist));
+    if (metaLine(d)) c.appendChild(el('div', 'pl-meta', metaLine(d)));
+    if (d.statement) c.appendChild(el('div', 'pl-text', d.statement));
+    if (state.placardQr && d.qrText) {
+      var cv = document.createElement('canvas');
+      cv.className = 'pl-qr';
+      c.appendChild(cv);
+      try { drawQR(cv, buildQR(d.qrText, els.ecLevel.value), 300); } catch (err) { cv.remove(); }
+    }
+    return c;
+  }
+  function tentCard(item) {
+    var d = PortfolioStudio.placard(item.entry, state.title);
+    var c = el('div', 'apl-tent' + (item.half === 'top' ? ' tent-top' : ''));
+    c.appendChild(el('div', 'tn-title', d.title));
+    if (d.artist) c.appendChild(el('div', 'tn-artist', d.artist));
+    if (metaLine(d)) c.appendChild(el('div', 'tn-meta', metaLine(d)));
+    return c;
+  }
+
+  /* Builds the placards or tents into the kit area; returns false when there is nothing to print. */
+  function buildKit() {
+    var list = kitEntries();
+    if (!list.length) return false;
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    if (state.layout === 'tent') PrintKit.renderCards(els.kitArea, PortfolioStudio.tentSheets(list), { cols: 1, perPage: 2 }, tentCard);
+    else PrintKit.renderCards(els.kitArea, list, '2x2', placardCard);
+    return true;
+  }
+  /* Put back by `afterprint`, not by the line after print(): a browser that prints the area while the dialog is
+     open must still find it showing, and the kit's cards are then cleared so Ctrl+P at rest prints nothing of them. */
+  function restKit() { els.printArea.className = 'print-only'; els.kitArea.textContent = ''; }
+  function printKit() {
+    if (!buildKit()) return;
+    els.printArea.className = 'print-only mode-kit active';
+    window.addEventListener('afterprint', restKit, { once: true });
+    window.print();
+  }
+  els.previewBtn.addEventListener('click', function () {
+    if (!buildKit()) return;
+    els.printArea.className = 'print-only mode-kit active';
+    PrintKit.preview({
+      area: els.printArea, trigger: els.previewBtn,
+      title: state.layout === 'tent' ? 'Table tents' : 'Placards',
+      onClose: restKit,
+      onPrint: function () { els.printBtn.click(); }
+    });
+  });
+
+  /* Gallery slideshow: the entries that have a photo, one at a time. The caption is the title and the
+     medium; the artist is never put on this view. */
+  var sl = { i: 0, timer: 0 };
+  function renderSlides() {
+    var list = PortfolioStudio.slides(state.entries);
+    if (sl.i >= list.length) sl.i = 0;
+    var cur = list[sl.i];
+    var key = cur ? cur.id + '|' + cur.image.length + '|' + PortfolioStudio.caption(cur) : '';
+    els.slCount.textContent = list.length ? (sl.i + 1) + ' of ' + list.length : '';
+    els.slPrev.disabled = els.slNext.disabled = list.length < 2;
+    if (els.slView.getAttribute('data-key') === key && els.slView.firstChild) return;
+    els.slView.setAttribute('data-key', key);
+    els.slView.textContent = '';
+    if (!cur) { els.slView.appendChild(el('p', 'sl-empty', 'No entry has a photo yet. Add photos to entries to show them here.')); return; }
+    var img = document.createElement('img');
+    img.className = 'sl-img';
+    img.alt = PortfolioStudio.caption(cur);
+    img.src = cur.image;
+    els.slView.appendChild(img);
+    els.slView.appendChild(el('p', 'sl-caption', PortfolioStudio.caption(cur)));
+  }
+  function slideGo(by) {
+    var n = PortfolioStudio.slides(state.entries).length;
+    sl.i = PortfolioStudio.step(sl.i, n, by);
+    renderSlides();
+    slideTimer();
+  }
+  function slideTimer() {
+    clearInterval(sl.timer); sl.timer = 0;
+    var secs = PortfolioStudio.cleanInterval(els.slAuto.value);
+    if (secs) sl.timer = setInterval(function () { if (PortfolioStudio.slides(state.entries).length > 1) slideGo(1); }, secs * 1000);
+  }
+  els.slPrev.addEventListener('click', function () { slideGo(-1); });
+  els.slNext.addEventListener('click', function () { slideGo(1); });
+  els.slAuto.addEventListener('change', slideTimer);
+  Stage.mount(els.slideStage, {
+    button: els.slFullBtn, labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeysWhenActive: true,
+    hotkeys: { ArrowRight: function () { slideGo(1); }, ArrowLeft: function () { slideGo(-1); } }
   });
 
   function buildQR(text, ecLevel) {
@@ -803,9 +1075,9 @@
   function validEntries() {
     return state.entries
       .map(function (e, i) {
-        return { idx: i, id: e.id, title: (e.title || '').trim() || ('Entry ' + (i + 1)), artist: (e.artist || '').trim(), description: (e.description || '').trim(), image: e.image || '' };
+        return { idx: i, id: e.id, title: (e.title || '').trim() || ('Entry ' + (i + 1)), artist: (e.artist || '').trim(), description: (e.description || '').trim(), image: e.image || '', medium: (e.medium || '').trim(), size: (e.size || '').trim() };
       })
-      .filter(function (e) { return e.title || e.artist || e.description || e.image; });
+      .filter(function (e) { return e.title || e.artist || e.description || e.image || e.medium || e.size; });
   }
 
   var renderTimer = null;
@@ -818,7 +1090,9 @@
       els.previewGrid.innerHTML = '<p class="empty-hint">Add at least one entry to see a label preview.</p>';
       els.previewNote.textContent = 'Live preview.';
       els.printBtn.disabled = true;
+      els.previewBtn.disabled = true;
       els.printSheetBtn.disabled = true;
+      renderSlides();
       return;
     }
     var ecLevel = els.ecLevel.value;
@@ -855,12 +1129,17 @@
     }
     els.previewNote.textContent = valid.length + ' label' + (valid.length === 1 ? '' : 's') + ' ready.';
     els.printBtn.disabled = false;
+    els.previewBtn.disabled = false;
     els.printSheetBtn.disabled = false;
+    /* A placard or tent is made only from an entry with something in it; a bare starter row has nothing to print. */
+    if (state.layout !== 'labels' && !kitEntries().length) { els.printBtn.disabled = true; els.previewBtn.disabled = true; }
+    renderSlides();
   }
 
   els.printBtn.addEventListener('click', function () {
     var valid = validEntries();
     if (!valid.length) return;
+    if (state.layout === 'placard' || state.layout === 'tent') { printKit(); return; }
     var ecLevel = els.ecLevel.value;
     els.printHeaderTitle.textContent = state.title.trim() || 'Student Art Portfolio Labels';
     els.printLabelGrid.className = 'print-label-grid pp-' + (state.labelsPerPage || '6');
@@ -963,8 +1242,9 @@
       return {
         name: state.name, title: state.title,
         labelsPerPage: state.labelsPerPage, ecLevel: state.ecLevel,
+        layout: state.layout, placardQr: state.placardQr === true,
         entries: state.entries.map(function (e) {
-          return { title: e.title, artist: e.artist || '', description: e.description, image: e.image || '' };
+          return { title: e.title, artist: e.artist || '', medium: e.medium || '', size: e.size || '', description: e.description, image: e.image || '' };
         })
       };
     },
@@ -973,7 +1253,7 @@
     title: 'Share this portfolio',
     noun: 'this portfolio',
     filename: function () { return state.name || 'art portfolio'; },
-    note: 'Every entry travels — piece title, artist name and the artist statement that goes in the QR code — with the print layout. It lands as a new portfolio beside whatever the other teacher already has.',
+    note: 'Every entry travels — piece title, artist name, medium, size and the artist statement that goes in the QR code — with the print layout. It lands as a new portfolio beside whatever the other teacher already has.',
     successMessage: 'Link copied. Opening it on another device files this portfolio beside their own, entries and all.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
@@ -993,11 +1273,15 @@
       title: typeof obj.title === 'string' ? obj.title : '',
       labelsPerPage: String(obj.labelsPerPage || '6'),
       ecLevel: String(obj.ecLevel || 'Q'),
+      layout: PortfolioStudio.cleanLayout(obj.layout),
+      placardQr: obj.placardQr === true,
       entries: obj.entries.map(function (e) {
         return {
           id: uid(),
           title: String(e && e.title || ''),
           artist: String(e && e.artist || ''),
+          medium: PortfolioStudio.cleanField(e && e.medium),
+          size: PortfolioStudio.cleanField(e && e.size),
           description: String(e && e.description || ''),
           image: typeof (e && e.image) === 'string' ? e.image : ''
         };
@@ -1037,6 +1321,7 @@
   els.portfolioTitle.value = state.title;
   els.labelsPerPage.value = state.labelsPerPage;
   els.ecLevel.value = state.ecLevel;
+  syncLayout();
   renderRows();
   render();
 })();

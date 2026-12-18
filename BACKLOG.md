@@ -12727,6 +12727,8 @@ work, and don't promote one without Devon saying so.
 
 *`Tools/047-art-critique-worksheet-generator.html`.*
 
+*Done 2026-12-18 (AI-418, WG21, v958): word bank (7 elements, 9 principles) and sentence stems printable on the half sheet; "Project critique" stage (Describe, Analyze, Interpret, Judge, one artwork on screen, no artist name); Preview pages. See HISTORY.md.*
+
 #### Major Features
 
 - **QR code integration with Gallery Walk QR Codes** — the backlog
@@ -12777,13 +12779,11 @@ one click away, every year.
 
 *`Tools/048-art-portfolio-label-maker.html`.*
 
+*Done 2026-12-18 (AI-418, WG21, v958): roster fill, Medium and Size, Placard and Table tent layouts with Preview pages, projected gallery slideshow. See HISTORY.md.*
+
 #### Quick Wins
 
-- **CSV import including a photo column** isn't feasible without file
-  paths, but a **bulk "add these students" from a saved roster** (like
-  Gallery Walk QR Codes' roster-hub dropdown) would let a teacher
-  populate all the titles at once before adding photos and statements one
-  at a time.
+- ~~**CSV import including a photo column** isn't feasible without file paths, but a **bulk "add these students" from a saved roster**~~ — the roster half shipped 2026-12-18 (AI-418); a CSV photo column is still not feasible.
 
 #### Major Features
 
