@@ -841,6 +841,7 @@
     "Tools/lab-bench/test/lb-draw.test.mjs",
     "Tools/lab-bench/test/smoke-lab-bench.mjs",
     "Tools/lab-bench/test/smoke-lab-bench-sheet.mjs",
+    "Tools/lab-bench/test/smoke-lab-bench-more.mjs",
     "Tools/ray-box/test/rb-model.test.mjs",
     "Tools/ray-box/test/rb-shapes.test.mjs",
     "Tools/ray-box/test/smoke-ray-box.mjs",

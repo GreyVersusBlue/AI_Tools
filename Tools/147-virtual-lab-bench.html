@@ -697,7 +697,7 @@
     var sh = M.sheet(st.seed, { count: st.count, instruments: st.instruments });
     var root = h('div', 'lb-print lb-key' + (after ? ' lb-key-after' : ''));
     root.appendChild(h('h1', '', 'Answer key: sheet ' + st.seed));
-    root.appendChild(h('p', '', 'The best answer is the true value. Any reading in the accepted range counts as right: the true value plus or minus half the smallest division.'));
+    root.appendChild(h('p', '', 'The best answer is the true value. Any reading in the accepted range counts as right: the true value plus or minus half the smallest division, unless the note for that instrument says otherwise.'));
     if (st.instruments.indexOf('beaker') >= 0) root.appendChild(h('p', '', 'Beaker: the marks are only good to about 5 mL, so the accepted range is the true value plus or minus 5 mL; the cylinder beside it is the one to trust.'));
     if (st.instruments.indexOf('displace') >= 0) root.appendChild(h('p', '', 'Stone in a cylinder: the answer is the volume of the stone, the level after less the level before.'));
     if (st.instruments.indexOf('ph') >= 0) root.appendChild(h('p', '', 'pH strip: only the whole number under the matching colour counts.'));

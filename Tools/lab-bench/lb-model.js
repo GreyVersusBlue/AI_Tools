@@ -57,8 +57,8 @@
   var PH_PITCH = 58;        /* drawing px between two colours on the pH scale */
   /* the universal-indicator series, pH 1 to 14: red, orange, yellow, green, blue, violet (each swatch is also printed
      with its number, so colour is never the only cue) */
-  var PH_COLORS = ['#d7191c', '#e8412a', '#f26b21', '#f7941d', '#f9c20c', '#c5d92d', '#5db84a',
-    '#2aa57f', '#2b8cc4', '#2f55b3', '#4f46c9', '#7b3fc4', '#a23fbf', '#4a1763'];
+  var PH_COLORS = ['#c8102e', '#e8392a', '#f77f1c', '#ffa52e', '#ffd21f', '#c5d92d', '#5db84a',
+    '#2aa57f', '#2b8cc4', '#2350c8', '#5a3fb8', '#8e3cc8', '#c13fa8', '#4a1763'];
 
   var INSTRUMENTS = {
     cyl10: { id: 'cyl10', kind: 'cylinder', min: 0, max: 10, division: 0.1, unit: 'mL', unitWord: 'millilitre',
@@ -95,11 +95,11 @@
     balance: 'Zero the balance first. Then move the largest rider first: the 100 g notches on the back beam, then the 10 g notches on the middle beam, then slide the front rider until the pointer rests at zero. Add the three riders.',
     thermometer: 'Keep the bulb in the liquid without touching the container, and wait for the liquid in the tube to stop moving. Then read with your eye level with the top of the column.',
     ruler: 'Start the object at the 0 mark, or subtract the starting mark from the ending mark. Keep your eye straight above the mark to avoid parallax.',
-    spring: 'Hold the scale straight up and down and let the pointer stop moving. Read with your eye level with the pointer. The zero is at the top, so the numbers get bigger going down.',
-    stopwatch: 'The hand goes once round the dial in 30 seconds and each small mark is 0.2 s. Read the last mark the hand has passed, then estimate half a mark. The digital face shows the time to 0.01 s.',
+    spring: 'Hold the scale straight up and down and let the pointer stop moving. Read with your eye level with the bottom edge of the red marker (the pointer). The zero is at the top, so the numbers get bigger going down.',
+    stopwatch: 'The hand goes once round the dial in 30 seconds and each small mark is 0.2 s. Read the last mark the hand has passed; if the hand is halfway to the next mark, add half a mark (0.1 s). The digital face shows the time to 0.01 s.',
     beaker: 'A beaker\'s marks are rough, 50 mL apart and good to about plus or minus 5 mL. To measure a volume you can trust, pour it into a graduated cylinder and read that.',
-    displacement: 'Read the water level before and after, each at the bottom of the curve. The stone pushes aside its own volume of water, so the volume of the stone is the level after minus the level before.',
-    ph: 'Match the colour of the strip to the nearest colour on the printed scale and read the number under it. Below 7 is an acid, 7 is neutral and above 7 is a base.'
+    displacement: 'Read the water level before and after, each at the bottom of the curve. The stone pushes aside its own volume of water, so the volume of the stone is the level after minus the level before. Make sure the stone is completely under the water.',
+    ph: 'Match the colour of the strip to the nearest colour on the printed scale and read the number under it. Below 7 is acidic, 7 is neutral and above 7 is basic.'
   };
   var RULE = 'Read to the smallest mark, then estimate one more digit: if the reading is halfway between two marks, add half a mark.';
 
@@ -156,7 +156,8 @@
     var k = inst(id).kind;
     if (k === 'beaker') return 'The beaker\'s marks are 50 mL apart and only good to about plus or minus 5 mL: read it, then read the cylinder beside it, which holds the same water. The accepted range for the beaker is the true value plus or minus 5 mL.';
     if (k === 'displacement') return 'Read the water level before the stone goes in and after, each to the smallest mark (half a mark if it is halfway), and subtract: after minus before is the stone\'s volume.' + RULE_TAIL;
-    if (k === 'ph') return 'Match the colour of the strip to the printed scale and read the whole number under it. Only whole numbers exist on this scale, so only that number counts.';
+    if (k === 'ph') return 'Match the colour of the strip to the printed scale and read the whole number under it. This printed scale shows only whole numbers, so write the whole number under the colour that matches best.';
+    if (k === 'spring' || k === 'stopwatch') return 'Read to the smallest mark; if the pointer is halfway between two marks, add half a mark (0.1).' + RULE_TAIL;
     return RULE + RULE_TAIL;
   }
 

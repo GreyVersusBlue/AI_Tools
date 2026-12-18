@@ -274,7 +274,7 @@ function check(M) {
   ok(/30 seconds/.test(M.tip('stopwatch')) && /0\.2 s/.test(M.tip('stopwatch')) && /0\.01 s/.test(M.tip('stopwatch')), 'stopwatch tip: 30 s a turn, 0.2 s a mark, the digital face to 0.01 s');
   ok(/plus or minus 5 mL/.test(M.tip('beaker')) && /graduated cylinder/.test(M.tip('beaker')), 'beaker tip: only good to 5 mL; use the cylinder for a volume');
   ok(/after minus the level before/.test(M.tip('displace')) && /bottom of the curve/.test(M.tip('displace')), 'displacement tip: after minus before, read the bottom of the curve');
-  ok(/7 is neutral/.test(M.tip('ph')) && /Below 7 is an acid/.test(M.tip('ph')) && /above 7 is a base/.test(M.tip('ph')), 'pH tip: below 7 acid, 7 neutral, above 7 base');
+  ok(/7 is neutral/.test(M.tip('ph')) && /Below 7 is acidic/.test(M.tip('ph')) && /above 7 is basic/.test(M.tip('ph')), 'pH tip: below 7 acid, 7 neutral, above 7 base');
   ok(M.ruleFor('cyl100') === M.RULE + ' The accepted range is the true value plus or minus half the smallest division.', 'the rule line for the old instruments is the text it always was');
   ok(/plus or minus 5 mL/.test(M.ruleFor('beaker')) && /whole numbers/i.test(M.ruleFor('ph')) && /after minus before/.test(M.ruleFor('displace')), 'the rule line for the beaker, the pH strip and the displacement pair says what counts');
   eq(five.map(id => M.inst(id).aria).filter(t => /\d/.test(t.replace(/\b(0 to 10 newton|30 second|1 to 14|50 millilitre)\b/g, ''))), [], 'the five names a screen reader hears carry no reading');
@@ -331,7 +331,7 @@ const MUTANTS = [
   ['displacement answer is the after level, not the difference', s => s.replace("return (g.b2 - g.b1) / DISP_PX_PER_ML;", "return g.b2 / DISP_PX_PER_ML;")],
   ['displacement levels off the marks', s => s.replace("out.before = tidy(pick(rand, 30, 60) * 0.5, 1);", "out.before = tidy(pick(rand, 30, 60) * 0.5 + 0.3, 1);")],
   ['pH allows half numbers', s => s.replace("division: 1, step: 1, tol: 0, unit: 'pH'", "division: 1, step: 1, tol: 0.5, unit: 'pH'")],
-  ['pH colours in the wrong order (violet to red)', s => s.replace("'#d7191c', '#e8412a'", "'#e8412a', '#d7191c'")],
+  ['pH colours in the wrong order (violet to red)', s => s.replace("'#c8102e', '#e8392a'", "'#e8392a', '#c8102e'")],
   ['a sheet that is not seeded', s => s.replace("randomReading(id, 'sheet:' + seed + ':' + (k + 1), o)", "randomReading(id, 'sheet:' + seed + ':' + (k + 1) + ':' + items.length * 0 + Date.now(), o)")]
 ];
 let mutantsCaught = 0;
