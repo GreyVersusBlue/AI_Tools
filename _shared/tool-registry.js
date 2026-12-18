@@ -1197,7 +1197,9 @@
       file: 'Tools/129-climograph-pyramid-builder.html',
       category: 'social-studies',
       /* What is on the page (the pasted table, the options, the blank-sheet scales) and the datasets a
-         teacher names and saves. Places and populations; no student data. */
+         teacher names and saves. Places and populations; no student data. WH20 (AI-437) added two optional
+         fields inside cpb_current_v1: pyr.stage (0 to 5, the demographic-transition stage the teacher chose)
+         and compare { on, a, b } (the two-pyramid view and which two); a state without them loads as before. */
       keys: [
         { k: 'cpb_current_v1' },
         { k: 'cpb_sets_v1' },

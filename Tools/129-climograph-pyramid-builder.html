@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Climograph &amp; Population Pyramid Builder</title>
-<meta name="description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Sample cities and countries with their sources, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
+<meta name="description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Nine sample climates and five pyramids with their sources, a step-by-step Köppen classifier, a two-pyramid compare, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/129-climograph-pyramid-builder.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/129-climograph-pyramid-builder.html">
 <meta property="og:title" content="Climograph &amp; Population Pyramid Builder — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Sample cities and countries with their sources, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
+<meta property="og:description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Nine sample climates and five pyramids with their sources, a step-by-step Köppen classifier, a two-pyramid compare, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Climograph &amp; Population Pyramid Builder — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Sample cities and countries with their sources, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
+<meta name="twitter:description" content="Paste 12 months of temperature and precipitation for a climograph, or ages by sex for a population pyramid, the two charts the Data Chart Builder lacks. Nine sample climates and five pyramids with their sources, a step-by-step Köppen classifier, a two-pyramid compare, PNG and SVG downloads, and a blank sheet with axes and gridlines to print for students to plot.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='20' cy='20' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%231f3a5f'/%3E%3C/svg%3E">
 <!-- 129 Climograph & Population Pyramid Builder (H18, AI-200, 2026-12-06).
 
@@ -34,11 +34,18 @@
      they are shown, so 17 px type is 17 px on screen), cpb-samples.js (CpbSamples: the sample cities and
      countries, each number copied from its published table, the source printed on the chart).
 
-     NOTHING IS COMPUTED ABOUT A PLACE. No climate zone, no "development stage": the optional dry-month
-     shading is a number the teacher sets (60 mm is the cut-off the Koppen tropical rule uses), and the
-     pyramid's shape caption is one of three phrases the teacher picks.
+     WH20 (AI-437, 2026-12-18): "Classify this climate" walks the 12 months to a Koppen-Geiger code one step
+     per click (cpb-koppen.js, CpbKoppen: pure, standard thresholds, 0 C between C and D, summer April to
+     September in the north and October to March in the south; B is tested first). Four more climographs
+     (Hilo, Sacramento, Minneapolis, Utqiagvik, NOAA 1991-2020 normals), India 2020 and a stage-1 MODEL
+     pyramid (drawn from a stated rule, called a model on the chart), and a Compare view: two pyramids as
+     percent of each one's own total on one scale (CpbCharts.pyramidPair).
+     STILL NOT COMPUTED about a pyramid: its "stage" and its shape caption are the teacher's choice (the
+     samples set the stage said in the notes with "about": countries move between stages). The optional
+     dry-month shading is a number the teacher sets (60 mm is the cut-off the Koppen tropical rule uses).
 
-     STORED on this device: cpb_current_v1 (what is on the page) and cpb_sets_v1 (named datasets the
+     STORED on this device: cpb_current_v1 (what is on the page; WH20 adds the optional fields pyr.stage and
+     compare {on, a, b}, both ignored when absent) and cpb_sets_v1 (named datasets the
      teacher saves). Places and populations, never a student. PRINTING is the kit's, through
      print-area.css: #printArea.pk-paper (a direct child of <body>), one .pk-page; Preview pages opens
      PrintKit.preview; Ctrl+P builds the sheet on beforeprint. -->
@@ -51,6 +58,7 @@
 <script src="climograph-pyramid-builder/cpb-parse.js"></script>
 <script src="climograph-pyramid-builder/cpb-charts.js"></script>
 <script src="climograph-pyramid-builder/cpb-samples.js"></script>
+<script src="climograph-pyramid-builder/cpb-koppen.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -106,6 +114,18 @@
   .cpb-table th, .cpb-table td { padding: .25rem .4rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
   .cpb-table th:first-child, .cpb-table td:first-child { text-align: left; }
   .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+  .kp { margin-top: .9rem; border: 2px solid var(--line-strong); border-radius: 10px; padding: .9rem 1.1rem; background: var(--card-2); }
+  .kp-h { margin: 0 0 .4rem; font-size: 1.5rem; line-height: 1.3; }
+  ol.kp-list { margin: 0 0 .6rem; padding-left: 2.2rem; font-size: 24px; line-height: 1.4; }
+  ol.kp-list li { margin: 0 0 .7rem; padding-left: .2rem; overflow-wrap: anywhere; }
+  .kp-test { font-weight: 700; display: block; }
+  .kp-value { display: block; }
+  .kp-result { display: block; font-weight: 600; color: var(--accent); }
+  .kp-final { margin: .3rem 0 .7rem; font-size: 28px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .kp-notes { margin: .6rem 0 0; font-size: 24px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+  .kp-btns { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .kp-btns button { font-size: 24px; padding: .45rem 1rem; }
+  .cpb-stagenote { margin: .7rem 0 0; font-size: 24px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
   #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 2.5vw; overflow: auto; }
   #stageArea.is-fullscreen .cpb-tablewrap { display: none; }
 
@@ -115,6 +135,7 @@
   #printArea .cpb-namedate { display: flex; gap: .4in; margin: 0 0 .15in; }
   #printArea .cpb-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
   #printArea .cpb-chart { border: 0; background: #fff; max-width: 7.4in; margin: .1in 0; overflow: visible; }
+  #printArea .cpb-chart.wide { max-width: 9.8in; }
   #printArea p { margin: 0 0 .08in; }
 </style>
 </head>
@@ -195,8 +216,27 @@
           <option value="steady">Steady</option>
           <option value="shrinking">Shrinking</option>
         </select>
+        <label for="pStage">Demographic transition stage (your choice, not worked out)</label>
+        <select id="pStage">
+          <option value="0">None</option>
+          <option value="1">About stage 1: high birth rate, high death rate</option>
+          <option value="2">About stage 2: death rate falling, birth rate still high</option>
+          <option value="3">About stage 3: birth rate falling</option>
+          <option value="4">About stage 4: low birth rate, low death rate</option>
+          <option value="5">About stage 5: very low birth rate, older population</option>
+        </select>
         <label for="pSource">Source line (printed under the chart)</label>
         <input type="text" id="pSource" maxlength="240" autocomplete="off">
+        <div id="cmpWrap">
+          <label class="check" for="cmpOn"><input type="checkbox" id="cmpOn"> Compare two pyramids on one scale</label>
+          <div id="cmpBox" hidden>
+            <div class="two">
+              <div><label for="cmpA">First</label><select id="cmpA"></select></div>
+              <div><label for="cmpB">Second</label><select id="cmpB"></select></div>
+            </div>
+            <p class="hint">Each is drawn as a percent of its own population, on one axis, so the shapes can be compared. “Box” is what is pasted above.</p>
+          </div>
+        </div>
       </div>
 
       <div class="card" id="blankCOpts" hidden>
@@ -250,8 +290,22 @@
     <div>
       <div id="stageArea" class="cpb-stage" aria-label="The chart">
         <div class="cpb-chart" id="chart"></div>
+        <p class="cpb-stagenote" id="stageNote" hidden></p>
+        <div class="kp" id="kpBox" hidden role="region" aria-label="Köppen classification, step by step">
+          <h2 class="kp-h" id="kpHead">Classify this climate</h2>
+          <ol class="kp-list" id="kpList" aria-live="polite"></ol>
+          <p class="kp-final" id="kpFinal" hidden></p>
+          <div class="kp-btns">
+            <button type="button" id="kpNext">Next step</button>
+            <button type="button" class="secondary" id="kpAll">Show all steps</button>
+            <button type="button" class="secondary" id="kpReset">Start over</button>
+            <button type="button" class="secondary" id="kpClose">Close</button>
+          </div>
+          <p class="kp-notes" id="kpNotes"></p>
+        </div>
         <div class="cpb-tablewrap" id="tableWrap" tabindex="0" role="region" aria-label="The data as a table"></div>
         <div class="stage-bar">
+          <button type="button" id="kpBtn" hidden>Classify this climate</button>
           <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
           <span class="keys" style="color:var(--muted);font-size:.85rem">F: fullscreen</span>
         </div>
@@ -267,12 +321,13 @@
   'use strict';
   var KEY_CUR = 'cpb_current_v1';
   var KEY_SETS = 'cpb_sets_v1';
-  var P = CpbParse, C = CpbCharts, S = CpbSamples;
+  var P = CpbParse, C = CpbCharts, S = CpbSamples, KG = CpbKoppen;
   var els = {};
   ['sampleSelect', 'sampleBtn', 'undoBtn', 'dataText', 'dataHead', 'dataLabel', 'dataHint', 'problemBox', 'climOpts', 'pyrOpts', 'blankCOpts', 'blankPOpts',
    'blankMode', 'sampleBox', 'cTitle', 'cTempUnit', 'cPrecipUnit', 'cSouth', 'cDry', 'cSource', 'pTitle', 'pLeft', 'pRight', 'pType', 'pShow', 'pShowBox',
    'pShape', 'pSource', 'bLo', 'bHi', 'bPrecip', 'bAxis', 'setName', 'saveBtn', 'setSelect', 'loadBtn', 'delBtn', 'setStatus', 'pngBtn', 'svgBtn',
-   'copyBtn', 'exportRow', 'previewBtn', 'printBtn', 'chart', 'tableWrap', 'stageArea', 'stageBtn', 'printArea'
+   'copyBtn', 'exportRow', 'previewBtn', 'printBtn', 'chart', 'tableWrap', 'stageArea', 'stageBtn', 'printArea',
+   'pStage', 'cmpWrap', 'cmpOn', 'cmpBox', 'cmpA', 'cmpB', 'stageNote', 'kpBtn', 'kpBox', 'kpHead', 'kpList', 'kpFinal', 'kpNext', 'kpAll', 'kpReset', 'kpClose', 'kpNotes'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -288,12 +343,14 @@
     kind: 'climograph', blank: false,
     texts: { climograph: '', pyramid: '' },
     clim: { title: '', tempUnit: 'C', precipUnit: 'mm', south: false, dry: '', source: '' },
-    pyr: { title: '', left: 'Male', right: 'Female', type: 'counts', show: 'percent', shape: '', source: '' },
+    pyr: { title: '', left: 'Male', right: 'Female', type: 'counts', show: 'percent', shape: '', source: '', stage: 0 },
+    compare: { on: false, a: 'nigeria', b: 'japan' },
     blankC: { lo: 0, hi: 40, precip: 100 }, blankP: { axis: 5 }
   };
   function copyDefaults() { return JSON.parse(JSON.stringify(DEFAULTS)); }
   function str(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
   function numOr(v, d) { v = Number(v); return isFinite(v) ? v : d; }
+  function cmpId(v, d) { return v === 'box' || (typeof v === 'string' && S.pyramid(v)) ? v : d; }
   function clean(raw) {
     var s = copyDefaults();
     if (!raw || typeof raw !== 'object') return s;
@@ -305,7 +362,10 @@
       dry: c.dry === '' || c.dry == null || !isFinite(Number(c.dry)) || Number(c.dry) < 0 ? '' : String(Number(c.dry)), source: str(c.source, 240) };
     var p = raw.pyr || {};
     s.pyr = { title: str(p.title, 80), left: str(p.left, 24) || 'Male', right: str(p.right, 24) || 'Female', type: p.type === 'percent' ? 'percent' : 'counts',
-      show: p.show === 'counts' ? 'counts' : 'percent', shape: ['growing quickly', 'steady', 'shrinking'].indexOf(p.shape) >= 0 ? p.shape : '', source: str(p.source, 240) };
+      show: p.show === 'counts' ? 'counts' : 'percent', shape: ['growing quickly', 'steady', 'shrinking'].indexOf(p.shape) >= 0 ? p.shape : '', source: str(p.source, 240),
+      stage: [1, 2, 3, 4, 5].indexOf(Number(p.stage)) >= 0 ? Number(p.stage) : 0 };
+    var cm = raw.compare || {};
+    s.compare = { on: cm.on === true, a: cmpId(cm.a, 'nigeria'), b: cmpId(cm.b, 'japan') };
     var bc = raw.blankC || {};
     s.blankC = { lo: numOr(bc.lo, 0), hi: numOr(bc.hi, 40), precip: Math.max(0, numOr(bc.precip, 100)) };
     s.blankP = { axis: Math.max(0, numOr((raw.blankP || {}).axis, 5)) };
@@ -323,7 +383,8 @@
     els.cTitle.value = st.clim.title; els.cTempUnit.value = st.clim.tempUnit; els.cPrecipUnit.value = st.clim.precipUnit;
     els.cSouth.checked = st.clim.south; els.cDry.value = st.clim.dry; els.cSource.value = st.clim.source;
     els.pTitle.value = st.pyr.title; els.pLeft.value = st.pyr.left; els.pRight.value = st.pyr.right; els.pType.value = st.pyr.type;
-    els.pShow.value = st.pyr.show; els.pShape.value = st.pyr.shape; els.pSource.value = st.pyr.source;
+    els.pShow.value = st.pyr.show; els.pShape.value = st.pyr.shape; els.pSource.value = st.pyr.source; els.pStage.value = String(st.pyr.stage);
+    els.cmpOn.checked = st.compare.on; fillCompare(); els.cmpA.value = st.compare.a; els.cmpB.value = st.compare.b;
     els.bLo.value = st.blankC.lo; els.bHi.value = st.blankC.hi; els.bPrecip.value = st.blankC.precip; els.bAxis.value = st.blankP.axis;
     layoutForm();
   }
@@ -338,13 +399,15 @@
     els.dataHint.textContent = HINT[st.kind];
     els.pShowBox.hidden = st.pyr.type === 'percent';
     els.undoBtn.hidden = !undoText;
+    els.cmpWrap.hidden = st.blank; els.cmpBox.hidden = !st.compare.on;
   }
   function readForm() {
     st.kind = (document.querySelector('input[name="kind"]:checked') || {}).value === 'pyramid' ? 'pyramid' : 'climograph';
     st.blank = els.blankMode.checked;
     st.texts[st.kind] = els.dataText.value.slice(0, 4000);
     st.clim = { title: els.cTitle.value.slice(0, 80), tempUnit: els.cTempUnit.value, precipUnit: els.cPrecipUnit.value, south: els.cSouth.checked, dry: els.cDry.value.trim(), source: els.cSource.value.slice(0, 240) };
-    st.pyr = { title: els.pTitle.value.slice(0, 80), left: els.pLeft.value.slice(0, 24) || 'Male', right: els.pRight.value.slice(0, 24) || 'Female', type: els.pType.value, show: els.pShow.value, shape: els.pShape.value, source: els.pSource.value.slice(0, 240) };
+    st.pyr = { title: els.pTitle.value.slice(0, 80), left: els.pLeft.value.slice(0, 24) || 'Male', right: els.pRight.value.slice(0, 24) || 'Female', type: els.pType.value, show: els.pShow.value, shape: els.pShape.value, source: els.pSource.value.slice(0, 240), stage: Number(els.pStage.value) };
+    st.compare = { on: els.cmpOn.checked, a: els.cmpA.value, b: els.cmpB.value };
     st.blankC = { lo: numOr(els.bLo.value, 0), hi: numOr(els.bHi.value, 40), precip: Math.max(0, numOr(els.bPrecip.value, 100)) };
     st.blankP = { axis: Math.max(0, numOr(els.bAxis.value, 5)) };
     st = clean(st);
@@ -364,9 +427,29 @@
     return measureCtx.measureText(text).width * 1.04;
   }
 
+  var STAGE_SHORT = ['', 'high birth rate, high death rate', 'death rate falling, birth rate still high', 'birth rate falling', 'low birth rate, low death rate', 'very low birth rate, older population'];
+  /* the line under a pyramid's title: the stage (about; or "model") and the teacher's shape phrase, both chosen, never worked out */
+  function pyrCaption(stage, ignored, shape) {
+    var parts = [];
+    if (stage) parts.push('About stage ' + stage + ': ' + STAGE_SHORT[stage]);
+    if (shape) parts.push('Shape of this pyramid: ' + shape);
+    return parts.join('. ');
+  }
+  function stageOfId(id) { return id === 'box' ? st.pyr.stage : ((S.pyramid(id) || {}).stage || 0); }
+  function fillCompare() {
+    [els.cmpA, els.cmpB].forEach(function (sel) {
+      var keep = sel.value;
+      clear(sel);
+      var o = el('option', '', 'Box (what is pasted above)'); o.value = 'box'; sel.appendChild(o);
+      S.PYRAMIDS.forEach(function (p) { var q = el('option', '', p.name); q.value = p.id; sel.appendChild(q); });
+      if (keep) sel.value = keep;
+    });
+  }
+
   function build(forPrint) {
     var W = forPrint ? 720 : chartBox();
     var fs = forPrint ? 14 : Math.max(17, Math.round(W / 46));
+    if (!forPrint && st.kind === 'pyramid' && st.compare.on && !st.blank && W >= 960) fs = Math.max(17, Math.round(W / 2 / 46));   // each of the two is half as wide
     var out = { ok: false, problems: [], errors: [] };
     if (st.kind === 'climograph') {
       var c = st.clim;
@@ -383,16 +466,33 @@
       out.name = 'climograph' + (c.title ? '-' + slug(c.title) : '');
     } else {
       var y = st.pyr;
-      var po = { W: W, fontSize: fs, title: y.title, labels: [y.left, y.right], valueType: y.type, show: y.show, caption: y.shape ? 'Shape of this pyramid: ' + y.shape : '', source: y.source, idPrefix: forPrint ? 'cpbp' : 'cpb', measure: measure };
+      var idp = forPrint ? 'cpbp' : 'cpb';
+      var po = { W: W, fontSize: fs, title: y.title, labels: [y.left, y.right], valueType: y.type, show: y.show, caption: pyrCaption(y.stage, false, y.shape), source: y.source, idPrefix: idp, measure: measure };
       if (st.blank) {
         po.axisMax = st.blankP.axis;
         out.svg = C.pyramid(null, po); out.ok = true; out.blank = true;
+      } else if (st.compare.on) {
+        var items = [], bad = false;
+        [st.compare.a, st.compare.b].forEach(function (id) {
+          if (id === 'box') {
+            var qb = P.pyramid(st.texts.pyramid);
+            if (!qb.ok) { bad = true; out.problems = out.problems.concat(['“Box” (the pasted table) is not readable yet: ' + (qb.problems[0] || (qb.errors[0] ? 'line ' + qb.errors[0].line + ': ' + qb.errors[0].why : 'paste it above'))]); return; }
+            items.push({ rows: qb.rows, title: y.title || 'Pasted pyramid', labels: [y.left, y.right], valueType: y.type, caption: pyrCaption(y.stage, false, y.shape), source: y.source });
+          } else {
+            var sp = S.pyramid(id), qs = P.pyramid(S.pyramidText(sp));
+            items.push({ rows: qs.rows, title: sp.name, labels: sp.labels, valueType: 'counts', caption: pyrCaption(sp.stage, sp.model, ''), source: sp.source });
+          }
+        });
+        if (!bad) {
+          out.svg = C.pyramidPair(items, { W: forPrint ? 1000 : W, fontSize: forPrint ? 14 : fs, idPrefix: idp, measure: measure });
+          out.ok = true; out.compare = true; out.stages = [stageOfId(st.compare.a), stageOfId(st.compare.b)];
+        }
       } else {
         var q = P.pyramid(st.texts.pyramid);
         out.problems = q.problems; out.errors = q.errors;
         if (q.ok) { out.svg = C.pyramid(q.rows, po); out.ok = true; out.rows = q.rows; out.reversed = q.reversed; }
       }
-      out.name = 'population-pyramid' + (y.title ? '-' + slug(y.title) : '');
+      out.name = (out.compare ? 'population-pyramids-compared' : 'population-pyramid' + (y.title ? '-' + slug(y.title) : ''));
     }
     return out;
   }
@@ -450,7 +550,7 @@
     if (out.ok) {
       els.chart.innerHTML = out.svg;   // every typed string went through CpbCharts' esc()
       var sz = C.size(out.svg); out.w = sz.w; out.h = sz.h;
-      if (!out.blank) els.tableWrap.appendChild(dataTable(out));
+      if (!out.blank && !out.compare) els.tableWrap.appendChild(dataTable(out));
     } else {
       clear(els.chart);
       var empty = el('p', 'cpb-empty', st.texts[st.kind].trim() ? 'The chart appears when every line can be read (see the messages on the left).' : 'Paste data or load a sample, and the chart appears here.');
@@ -458,12 +558,59 @@
       els.chart.appendChild(empty);
     }
     ['pngBtn', 'svgBtn', 'copyBtn', 'printBtn', 'previewBtn'].forEach(function (id) { els[id].disabled = !out.ok; });
+    stageNote(out);
+    kpRefresh(out);
     built = false;
   }
 
+  /* the note under a pyramid that carries a stage */
+  var STAGE_NOTE = 'Stages are \u201Cabout\u201D: countries move between stages, and no country fits one exactly.';
+  function stageNote(out) {
+    var show = false;
+    if (st.kind === 'pyramid' && !st.blank && out.ok) show = out.compare ? out.stages.some(Boolean) : st.pyr.stage > 0;
+    els.stageNote.hidden = !show; els.stageNote.textContent = show ? STAGE_NOTE : '';
+  }
+
+  /* ---------- Koppen: one step per click ---------- */
+  var kp = { sig: '', shown: 0, result: null };
+  function kpInput(out) {
+    if (st.kind !== 'climograph' || st.blank || !out.ok || !out.rows) return null;
+    return { temp: out.rows.map(function (r) { return r.temp; }), precip: out.rows.map(function (r) { return r.precip; }),
+      tempUnit: st.clim.tempUnit, precipUnit: st.clim.precipUnit, hemisphere: st.clim.south ? 'south' : 'north' };
+  }
+  function kpRefresh(out) {
+    var inp = kpInput(out);
+    els.kpBtn.hidden = !inp;
+    var sig = inp ? JSON.stringify(inp) : '';
+    if (sig !== kp.sig) { kp.sig = sig; kp.shown = 0; kp.result = inp ? KG.classify(inp) : null; els.kpBox.hidden = true; }
+  }
+  function kpRender() {
+    var r = kp.result;
+    clear(els.kpList);
+    if (!r || !r.ok) { els.kpBox.hidden = true; return; }
+    els.kpBox.hidden = false;
+    els.kpHead.textContent = 'Classify this climate' + (st.clim.title ? ': ' + st.clim.title : '');
+    r.steps.slice(0, kp.shown).forEach(function (stp) {
+      var li = el('li');
+      li.appendChild(el('span', 'kp-test', stp.test)); li.appendChild(el('span', 'kp-value', stp.value)); li.appendChild(el('span', 'kp-result', stp.result));
+      els.kpList.appendChild(li);
+    });
+    var done = kp.shown >= r.steps.length;
+    els.kpFinal.hidden = !done;
+    els.kpFinal.textContent = done ? 'Köppen code: ' + r.code + ', ' + r.name + ' (group ' + r.group + ', ' + r.groupName + ')' : '';
+    els.kpNext.disabled = done; els.kpAll.disabled = done;
+    els.kpNotes.textContent = kp.shown ? r.notes.join(' ') : '';
+  }
+  els.kpBtn.addEventListener('click', function () { if (!kp.result || !kp.result.ok) return; kp.shown = Math.max(kp.shown, 1); kpRender(); els.kpNext.focus(); });
+  els.kpNext.addEventListener('click', function () { if (kp.result && kp.shown < kp.result.steps.length) kp.shown++; kpRender(); if (els.kpNext.disabled) els.kpReset.focus(); });
+  els.kpAll.addEventListener('click', function () { if (kp.result && kp.result.ok) kp.shown = kp.result.steps.length; kpRender(); els.kpReset.focus(); });
+  els.kpReset.addEventListener('click', function () { kp.shown = 1; kpRender(); els.kpNext.focus(); });
+  els.kpClose.addEventListener('click', function () { kp.shown = 0; els.kpBox.hidden = true; els.kpBtn.focus(); });
+
   /* ---------- events ---------- */
   function changed() { readForm(); save(); layoutForm(); draw(); }
-  ['dataText', 'cTitle', 'cTempUnit', 'cPrecipUnit', 'cSouth', 'cDry', 'cSource', 'pTitle', 'pLeft', 'pRight', 'pType', 'pShow', 'pShape', 'pSource', 'bLo', 'bHi', 'bPrecip', 'bAxis', 'blankMode']
+  els.dataText.addEventListener('input', function () { els.pStage.value = '0'; });   // typed numbers are not the sample's stage
+  ['dataText', 'cTitle', 'cTempUnit', 'cPrecipUnit', 'cSouth', 'cDry', 'cSource', 'pTitle', 'pLeft', 'pRight', 'pType', 'pShow', 'pShape', 'pSource', 'pStage', 'cmpOn', 'cmpA', 'cmpB', 'bLo', 'bHi', 'bPrecip', 'bAxis', 'blankMode']
     .forEach(function (id) { els[id].addEventListener('input', changed); els[id].addEventListener('change', changed); });
   Array.prototype.forEach.call(document.querySelectorAll('input[name="kind"]'), function (r) {
     r.addEventListener('change', function () { readForm(); st.kind = r.value; save(); toForm(); fillSamples(); draw(); });
@@ -486,7 +633,7 @@
     } else {
       var p = S.pyramid(id);
       st.texts.pyramid = S.pyramidText(p);
-      st.pyr = { title: p.name, left: p.labels[0], right: p.labels[1], type: 'counts', show: 'percent', shape: '', source: p.source };
+      st.pyr = { title: p.name, left: p.labels[0], right: p.labels[1], type: 'counts', show: 'percent', shape: '', source: p.source, stage: p.stage || 0 };
     }
     save(); toForm(); els.undoBtn.hidden = false; draw();
   });
@@ -535,7 +682,8 @@
   els.pngBtn.addEventListener('click', function () { if (model && model.ok) ChartSvg.downloadPng(model.svg, model.name, model.w, model.h); });
   els.copyBtn.addEventListener('click', function () { if (model && model.ok) ChartSvg.copyImage(model.svg, model.name, model.w, model.h, els.exportRow); });
 
-  Stage.mount(els.stageArea, { button: els.stageBtn, labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' } });
+  Stage.mount(els.stageArea, { button: els.stageBtn, labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    onChange: function () { setTimeout(function () { var w = chartBox(); if (w !== lastW) { lastW = w; draw(); } }, 160); } });   // the chart is redrawn at the new width (a fallback stage fires no resize)
   var resizeTimer = 0, lastW = chartBox();
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
@@ -547,16 +695,17 @@
   function buildSheet() {
     var out = build(true);
     if (!out.ok) return false;
-    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    PrintKit.setPage({ paper: 'letter', orientation: out.compare ? 'landscape' : 'portrait', margin: '0.5in' });
     clear(els.printArea);
     var sheet = el('div', 'cpb-sheet pk-page');
     var c = st.kind === 'climograph';
-    sheet.appendChild(el('h1', '', c ? 'Climograph' : 'Population pyramid'));
+    sheet.appendChild(el('h1', '', c ? 'Climograph' : out.compare ? 'Two population pyramids, one scale' : 'Population pyramid'));
     var nd = el('div', 'cpb-namedate'); nd.appendChild(el('span', '', 'Name:')); nd.appendChild(el('span', '', 'Date:')); sheet.appendChild(nd);
     if (out.blank) sheet.appendChild(el('p', '', c
       ? 'Plot each month’s temperature as a dot on the left scale and join the dots with a line. Draw each month’s precipitation as a bar on the right scale. Write the place in the title.'
       : 'Draw a bar to the left for the ' + st.pyr.left + ' and to the right for the ' + st.pyr.right + ' in each age group, on the same scale. Write the place and the year in the title.'));
-    var ch = el('div', 'cpb-chart'); ch.innerHTML = out.svg; sheet.appendChild(ch);
+    var ch = el('div', 'cpb-chart' + (out.compare ? ' wide' : '')); ch.innerHTML = out.svg; sheet.appendChild(ch);
+    if (out.compare ? out.stages.some(Boolean) : (!c && !out.blank && st.pyr.stage > 0)) sheet.appendChild(el('p', '', STAGE_NOTE));
     els.printArea.appendChild(sheet);
     built = true; return true;
   }

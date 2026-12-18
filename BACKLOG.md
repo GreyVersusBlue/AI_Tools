@@ -15241,7 +15241,10 @@ v722): see HISTORY.*
 
 *`Tools/129-climograph-pyramid-builder.html`, support in `Tools/climograph-pyramid-builder/`.*
 
-- Wishlist WH20 (not built): a Koppen classifier with samples for each main group, and demographic-transition pyramids for stages 1 to 4 with a two-pyramid view.
+- **Built — Koppen classifier, nine climates, demographic-transition pyramids and Compare** (wishlist WH20, AI-437, v985):
+  `cpb-koppen.js` ("Classify this climate", one step per click, the standard 30 codes), Hilo, Sacramento, Minneapolis and
+  Utqiaġvik added to the five, India 2020 and a stage-1 model, a stage choice (stages 1 to 5, said "about") and a
+  Compare view on one scale. HISTORY has the tables used and what was not verified.
 
 
 ### 130 — Text Structure Toolkit
@@ -15623,7 +15626,10 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 
 *`Tools/129-climograph-pyramid-builder.html`, support in `Tools/climograph-pyramid-builder/`.*
 
-- Wishlist WH20 (not built): a Koppen classifier with samples for each main group, and demographic-transition pyramids for stages 1 to 4 with a two-pyramid view.
+- **Built — Koppen classifier, nine climates, demographic-transition pyramids and Compare** (wishlist WH20, AI-437, v985):
+  `cpb-koppen.js` ("Classify this climate", one step per click, the standard 30 codes), Hilo, Sacramento, Minneapolis and
+  Utqiaġvik added to the five, India 2020 and a stage-1 model, a stage choice (stages 1 to 5, said "about") and a
+  Compare view on one scale. HISTORY has the tables used and what was not verified.
 
 
 ### 130 — Text Structure Toolkit

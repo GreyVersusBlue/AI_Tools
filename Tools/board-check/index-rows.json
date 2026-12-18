@@ -2678,11 +2678,11 @@
      "href": "Tools/129-climograph-pyramid-builder.html",
      "tool": "climograph-pyramid-builder",
      "added": "2026-12-06",
-     "tags": "social studies geography climate climograph temperature precipitation population pyramid age sex demographics chart blank projector printable",
+     "tags": "social studies geography climate climograph koppen classification temperature precipitation population pyramid age sex demographics demographic transition compare chart blank projector printable",
      "filterTags": "charts printable projector social-studies",
      "per": "129",
      "name": "Climograph &amp; Population Pyramid Builder",
-     "pitch": "Paste a year of weather or ages by sex and get a climograph or population pyramid, or print a blank one for students to plot.",
+     "pitch": "Paste a year of weather or ages by sex and get a climograph or population pyramid, classify the climate step by step, compare two pyramids, or print a blank one for students to plot.",
      "comment": "Plots the rain so students can argue about the weather.",
      "chips": [
       "charts",
@@ -2692,7 +2692,7 @@
      "grade": "A",
      "gradeTitle": "Comment: plots the rain so students can argue about the weather.",
      "icon": "t038",
-     "readme": "Paste 12 months of temperature and precipitation and get a climograph: precipitation as hatched bars on the right axis, temperature as a line with dots on the left, the months as J F M A M J J A S O N D (from July for the Southern Hemisphere), in °C or °F and mm or in, with optional shading of the months under a dry-month cut-off you set. Paste ages by sex and get a population pyramid: mirrored bars on one scale with the age groups between them, as percent of the whole population or as counts, and a shape caption you choose (growing quickly, steady or shrinking), never worked out for you. Sample cities (Phoenix, Seattle, Miami, Mumbai, Sydney) and countries (United States, Japan, Nigeria) load in one click, each with its published source printed on the chart. A line the tool cannot read is named by its line number. Download as PNG or SVG, copy the image, save named datasets, or print a blank climograph or pyramid with axes, scales you choose and gridlines for students to plot, through the print kit with a preview. Stores only what is on the page and the datasets you save. Works offline."
+     "readme": "Paste 12 months of temperature and precipitation and get a climograph: precipitation as hatched bars on the right axis, temperature as a line with dots on the left, the months as J F M A M J J A S O N D (from July for the Southern Hemisphere), in °C or °F and mm or in, with optional shading of the months under a dry-month cut-off you set. Paste ages by sex and get a population pyramid: mirrored bars on one scale with the age groups between them, as percent of the whole population or as counts, and a shape caption you choose (growing quickly, steady or shrinking), never worked out for you. Sample climates (Phoenix, Seattle, Miami, Mumbai, Sydney, Hilo, Sacramento, Minneapolis, Utqiaġvik, covering every main Köppen group from A to E) and pyramids (United States, Japan, Nigeria, India and a stage 1 model that is said to be a model, not a country) load in one click, each with its published source printed on the chart. Classify this climate walks the 12 months to a Köppen code one step per click, on the projector, with the rule and the numbers at every step (summer is April to September, or October to March in the south, and 0 °C separates temperate from continental). A pyramid can carry a demographic-transition stage you choose (stages 1 to 5, said as \"about\" because countries move between stages), and Compare puts two pyramids side by side as a percent of each one's own population on one axis. A line the tool cannot read is named by its line number. Download as PNG or SVG, copy the image, save named datasets, or print a blank climograph or pyramid with axes, scales you choose and gridlines for students to plot, through the print kit with a preview. Stores only what is on the page and the datasets you save. Works offline."
     },
     {
      "href": "Tools/134-economy-classroom-sim.html",

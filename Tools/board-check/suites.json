@@ -898,6 +898,7 @@
     "Tools/transformations-board/test/tb-challenge.test.mjs",
     "Tools/transformations-board/test/smoke-transformations-board-challenge.mjs",
     "Tools/climograph-pyramid-builder/test/cpb-charts.test.mjs",
+    "Tools/climograph-pyramid-builder/test/koppen.test.mjs",
     "Tools/climograph-pyramid-builder/test/smoke-climograph.mjs",
     "Tools/attendance-lunch-count/test/core.test.mjs",
     "Tools/attendance-lunch-count/test/smoke-attendance.mjs",
