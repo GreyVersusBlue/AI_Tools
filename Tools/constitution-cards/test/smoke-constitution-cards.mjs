@@ -13,6 +13,14 @@
 // Ctrl+P with no button pressed prints the cards; fullscreen keeps the buttons inside the stage; and axe
 // finds nothing serious in each mode, light and dark. print() is stubbed; nothing was printed on paper.
 //
+// WH10 (AI-429), How the Constitution works: each of its four parts steps and reveals (the seven articles,
+// the checks board with one arrow lit per step, Which branch?, Delegated/reserved/concurrent), a key saved
+// before WH10 (no works field) still loads, the new key is scope, mode, seed and works, the three new print
+// sheets (articles 1 page, branches board 2, sort sheets 4), no text spills out of its box or the board at
+// 1280x720, 1920x1080, 1024x768 and 360 wide, stage text is 24px or more at 1280x720, the page never scrolls
+// sideways at 360, and axe finds nothing in each part, light and dark. Run it a second time with
+// FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf for the CI fonts.
+//
 // Port 8968. Exits 1 on any failure.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -74,7 +82,7 @@ try {
     const st = await stored(page);
     eq(Object.keys(st), [KEY], 'a first visit stores only cc_settings_v1');
     const s = JSON.parse(st[KEY]);
-    eq(Object.keys(s).sort(), ['mode', 'scope', 'seed'], 'the key holds scope, mode and seed only');
+    eq(Object.keys(s).sort(), ['mode', 'scope', 'seed', 'works'], 'the key holds scope, mode, seed and the works part only');
     ok(s.seed >= 1000 && s.seed <= 9999 && s.scope === 'all' && s.mode === 'which', 'a four-digit seed, all 27, Which amendment?');
     eq(await page.$eval('#seedInput', e => e.value), String(s.seed), 'the shuffle number is shown');
     ok((await txt(page, '#summary')).startsWith('27 amendments, 24 situations, 5 match sets'), 'the summary counts 27, 24 and 5');
@@ -169,7 +177,7 @@ try {
     await page.fill('#seedInput', '777');
     await page.press('#seedInput', 'Tab');
     await settle(page, 50);
-    eq(JSON.parse((await stored(page))[KEY]), { scope: 'all', mode: 'words', seed: 777 }, 'a typed shuffle number is stored');
+    eq(JSON.parse((await stored(page))[KEY]), { scope: 'all', mode: 'words', seed: 777, works: 'articles' }, 'a typed shuffle number is stored');
     await page.fill('#seedInput', '0');
     await page.press('#seedInput', 'Tab');
     await settle(page, 50);
@@ -215,7 +223,7 @@ try {
     await page.emulateMedia({ media: 'print' });
     eq(await page.$$eval('#printArea .cc-card:not(.blank)', n => n.filter(c => c.scrollHeight > c.clientHeight + 1).map(c => c.textContent.slice(0, 40))), [],
       `${ps.scope}: no card's text runs past its edge in print`);
-    await page.emulateMedia({ media: 'screen' });
+    await page.emulateMedia({ media: null });
     eq(await pdfOf(page), ps.cards, `${ps.scope}: Chromium's PDF of the cards is ${ps.cards} pages`);
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 
@@ -260,10 +268,189 @@ try {
     await p2.close();
   }
 
+  // ---- How the Constitution works (WH10) ----
+  {
+    // a key saved before WH10 has no works field and still loads
+    const old = await open({ settings: { scope: 'bor', mode: 'words', seed: 321 } });
+    eq([await old.$eval('#scopeSelect', e => e.value), await old.$eval('#modeWords', e => e.checked), await old.$eval('#seedInput', e => e.value)],
+      ['bor', true, '321'], 'WH10: a key saved without works still loads');
+    ok(await isHidden(old, '#worksPane') && await isHidden(old, '#checksPane') && await isHidden(old, '#worksPick'), 'WH10: and shows none of the new panes');
+    await old.close();
+
+    const settings = { scope: 'all', mode: 'works', seed: 4821, works: 'articles' };
+    const page = await open({ settings });
+    ok(await page.$eval('#modeWorks', e => e.checked), 'WH10: the mode is chosen from the stored key');
+    eq(await page.$eval('#worksSelect', e => e.value), 'articles', 'WH10: the part is chosen from the stored key');
+    // articles
+    eq(await txt(page, '#countLine'), 'Article 1 of 7', 'WH10: articles count');
+    const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+    for (let i = 0; i < 7; i++) {
+      const a = D.ARTICLES[i];
+      eq(await txt(page, '#worksText'), 'Article ' + ROM[i], `WH10: article ${i + 1} card`);
+      ok(await isHidden(page, '#worksReveal'), `WH10: article ${i + 1} plain words hidden until reveal`);
+      await key(page, ' ');
+      eq([await txt(page, '#worksAnswer'), await txt(page, '#worksWhy')], ['Article ' + ROM[i] + ': ' + a.title, a.plain], `WH10: article ${i + 1} revealed`);
+      await key(page, ' ');
+    }
+    eq(await txt(page, '#countLine'), 'Finished: 7 of 7', 'WH10: the articles end');
+    await key(page, ' ');
+    eq(await txt(page, '#countLine'), 'Article 1 of 7', 'WH10: and start again');
+
+    // checks: one arrow lit per step, earlier ones remembered
+    await page.selectOption('#worksSelect', 'checks');
+    await settle(page, 50);
+    eq(JSON.parse((await stored(page))[KEY]), { scope: 'all', mode: 'works', seed: 4821, works: 'checks' }, 'WH10: the part is stored');
+    ok(await page.$eval('#revealBtn', b => b.disabled), 'WH10: checks need no reveal');
+    for (let i = 0; i < D.CHECKS.length; i++) {
+      const c = D.CHECKS[i];
+      eq(await txt(page, '#checkText'), c.text, `WH10: check ${i + 1} text`);
+      eq(await page.$$eval('#boardBox line[data-lit]', n => n.map(x => x.dataset.lane)), [L.laneOf(c)], `WH10: check ${i + 1} lights exactly its arrow`);
+      eq(await page.$$eval('#boardBox .bd-box.on', n => n.length), 1, `WH10: check ${i + 1} marks the branch acting`);
+      eq(await page.$eval('#boardBox g[data-branch="' + c.from + '"] rect', r => r.classList.contains('on')), true, `WH10: check ${i + 1}: the acting branch is marked`);
+      eq(await page.$$eval('#boardBox line.seen', n => n.length) <= 5, true, `WH10: check ${i + 1}: remembered arrows are not lit`);
+      await key(page, ' ');
+    }
+    eq(await txt(page, '#countLine'), 'Finished: 15 of 15', 'WH10: the checks end');
+    await key(page, 'ArrowLeft');
+    ok((await txt(page, '#countLine')).startsWith('Check 15'), 'WH10: back goes to the last check');
+
+    // the two sorts, a full pass by keys, in the seeded order
+    for (const part of ['branch', 'powers']) {
+      await page.selectOption('#worksSelect', part);
+      await settle(page, 50);
+      const run = L.worksRun({ works: part, seed: 4821 }, Grouping.rng);
+      eq(await txt(page, '#countLine'), 'Situation 1 of 15', `WH10: ${part} count`);
+      for (let i = 0; i < run.length; i++) {
+        const sc = run[i];
+        eq(await txt(page, '#worksText'), sc.text, `WH10: ${part} ${i + 1} is the run's`);
+        ok(await isHidden(page, '#worksReveal'), `WH10: ${part} ${i + 1}: answer hidden`);
+        await key(page, ' ');
+        const want = part === 'branch' ? L.branch(sc.answer).name + ' (' + L.branch(sc.answer).who + ')' : L.powerKind(sc.answer).name + ' power';
+        eq([await txt(page, '#worksAnswer'), await txt(page, '#worksWhy')], [want, sc.why], `WH10: ${part} ${i + 1} reveals`);
+        await key(page, ' ');
+      }
+      eq(await txt(page, '#countLine'), 'Finished: 15 of 15', `WH10: ${part} ends`);
+    }
+    eq(JSON.parse((await stored(page))[KEY]).works, 'powers', 'WH10: a pass changes only the stored part');
+    await mode(page, 'which');
+    ok(await isHidden(page, '#worksPane') && await isHidden(page, '#worksPick'), 'WH10: leaving the mode hides it');
+    await page.close();
+  }
+
+  // ---- WH10 print ----
+  {
+    const page = await open({ settings: { scope: 'all', mode: 'works', seed: 4821, works: 'articles' } });
+    await page.click('#printArticlesBtn');
+    await settle(page, 100);
+    eq(await page.$$eval('#printArea .cc-tcard .t', n => n.map(x => x.textContent)), D.ARTICLES.map(a => 'Article ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][a.n - 1] + ': ' + a.title), 'WH10 print: seven article cards');
+    eq(await pdfOf(page), 1, 'WH10 print: the articles fit one page');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+    await page.click('#printBoardBtn');
+    await settle(page, 100);
+    const ck = L.order(D.CHECKS, Grouping.rng(4821));
+    eq(await page.$$eval('#printArea .bank2 div', n => n.length), 15, 'WH10 print: the bank lists 15 checks');
+    eq(await page.$$eval('#printArea .cc-board .bd-letter', n => n.map(x => x.textContent)), ['A', 'B', 'C', 'D', 'E', 'F'], 'WH10 print: six lettered arrows');
+    eq(await page.$$eval('#printArea .cc-board line[data-lit]', n => n.length), 0, 'WH10 print: the board is blank');
+    eq(await page.$$eval('#printArea .cc-sheet:last-child tbody tr', rs => rs.map(r => r.cells[2].textContent)), ck.map(c => c.text), 'WH10 print: the key lists the checks in the bank\'s order');
+    eq(await page.$$eval('#printArea .cc-sheet:last-child tbody tr', rs => rs.map(r => r.cells[1].textContent.split(':')[0])), ck.map(c => L.laneOf(c)), 'WH10 print: and each one\'s arrow letter');
+    eq(await pdfOf(page), 2, 'WH10 print: the board sheet and its key are 2 pages');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+    await page.click('#printSortsBtn');
+    await settle(page, 100);
+    const br = L.worksRun({ works: 'branch', seed: 4821 }, Grouping.rng), pw = L.worksRun({ works: 'powers', seed: 4821 }, Grouping.rng);
+    const sheets = await page.$$eval('#printArea .cc-sheet', ns => ns.map(n => [...n.querySelectorAll('tbody tr')].map(r => r.cells[1].textContent + '|' + r.cells[2].textContent)));
+    eq(sheets.length, 4, 'WH10 print: four pages, two sheets and two keys');
+    eq(sheets[0].map(x => x.split('|')[0]), br.map(x => x.text), 'WH10 print: the branch sheet lists the run in order');
+    eq(sheets[2].map(x => x.split('|')[0]), pw.map(x => x.text), 'WH10 print: the powers sheet lists the run in order');
+    eq(sheets[1].map(x => x.split('|')[0]), br.map(x => L.branch(x.answer).name.replace(' Branch', '')), 'WH10 print: the branch key');
+    eq(sheets[3].map(x => x.split('|')[0]), pw.map(x => L.powerKind(x.answer).name), 'WH10 print: the powers key');
+    eq(await pdfOf(page), 4, 'WH10 print: the sort sheets are 4 pages');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    for (const b of ['previewArticlesBtn', 'previewBoardBtn', 'previewSortsBtn']) {
+      await page.click('#' + b);
+      await page.waitForSelector('dialog.pk-preview[open]', { timeout: 10000 });
+      ok(true, 'WH10: ' + b + ' opens the preview dialog');
+      await page.keyboard.press('Escape');
+      await settle(page, 200);
+    }
+    eq(await page.evaluate(() => window.__printCalls), 3, 'WH10: the previews open no print dialog');
+    await page.close();
+  }
+
+  // ---- WH10 fit: every item, every part, three sizes (and 360 wide) ----
+  const FIT = async (page, tag) => {
+    const bad = await page.evaluate(() => {
+      const out = [];
+      const stage = document.getElementById('stageArea').getBoundingClientRect();
+      const inside = (n, box, what) => {
+        const r = n.getBoundingClientRect();
+        if (!r.width) return;
+        if (r.left < box.left - 1 || r.right > box.right + 1) out.push(what + ' sideways ' + n.textContent.slice(0, 30));
+      };
+      for (const id of ['worksKick', 'worksText', 'worksKey', 'worksAnswer', 'worksWhy', 'checkWho', 'checkText', 'countLine', 'scopeLine']) {
+        const n = document.getElementById(id);
+        if (!n || n.closest('[hidden]')) continue;
+        inside(n, stage, id);
+        if (n.scrollWidth > n.clientWidth + 1) out.push(id + ' scrolls');
+      }
+      const svg = document.querySelector('#boardBox svg');
+      if (svg && !svg.closest('[hidden]')) {
+        document.querySelectorAll('#boardBox g[data-branch]').forEach(g => {
+          const rect = g.querySelector('rect').getBoundingClientRect();
+          g.querySelectorAll('text').forEach(t => {
+            const r = t.getBoundingClientRect();
+            if (r.left < rect.left || r.right > rect.right || r.top < rect.top || r.bottom > rect.bottom) out.push('box text outside its box: ' + t.textContent);
+          });
+        });
+      }
+      if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page scrolls sideways');
+      return out;
+    });
+    eq(bad, [], 'WH10 fit: ' + tag);
+  };
+  for (const vp of [[1280, 720], [1920, 1080], [1024, 768], [360, 740]]) {
+    for (const part of ['articles', 'checks', 'branch', 'powers']) {
+      const page = await prepPage(browser, BASE, { width: vp[0], height: vp[1] });
+      await page.addInitScript(([pre]) => { if (!sessionStorage.getItem('cc-seeded')) { localStorage.setItem('cc_settings_v1', pre); sessionStorage.setItem('cc-seeded', '1'); } },
+        [JSON.stringify({ scope: 'all', mode: 'works', seed: 4821, works: part })]);
+      await page.goto(URL, { waitUntil: 'load' });
+      await settle(page, 200);
+      const n = part === 'articles' ? 7 : 15;
+      for (let i = 0; i < n; i++) {
+        await key(page, ' ');   // reveal (or step, for the checks)
+        await FIT(page, `${part} ${i + 1} at ${vp[0]}x${vp[1]}`);
+        if (part !== 'checks') await key(page, ' ');
+      }
+      if (vp[0] === 1280) {
+        await page.evaluate(() => { document.getElementById('backBtn').click(); });
+        const small = await page.evaluate(() => {
+          const out = [];
+          for (const id of ['worksKick', 'worksText', 'worksKey', 'worksAnswer', 'worksWhy', 'checkWho', 'checkText', 'countLine', 'scopeLine']) {
+            const e = document.getElementById(id);
+            if (!e || e.closest('[hidden]') || !e.textContent.trim()) continue;
+            const px = parseFloat(getComputedStyle(e).fontSize);
+            if (px < 23.99) out.push(id + ' ' + px);
+          }
+          document.querySelectorAll('#boardBox text').forEach(t => {
+            const svg = t.ownerSVGElement, scale = svg.getBoundingClientRect().width / 760;
+            const px = parseFloat(getComputedStyle(t).fontSize) * scale;
+            if (px < 23.99) out.push('board text ' + t.textContent + ' ' + px.toFixed(1));
+          });
+          return out;
+        });
+        eq(small, [], `WH10: stage text is 24px or more at 1280x720 (${part})`);
+      }
+      await page.close();
+    }
+  }
+
   // ---- axe, each mode revealed, light and dark ----
   for (const dark of [false, true]) {
-    for (const m of ['which', 'match', 'words']) {
-      const page = await open({ dark, settings: { scope: 'all', mode: m, seed: 4821 } });
+    for (const m of ['which', 'match', 'words', 'works:articles', 'works:checks', 'works:branch', 'works:powers']) {
+      const w = m.startsWith('works:') ? m.slice(6) : undefined;
+      const page = await open({ dark, settings: { scope: 'all', mode: w ? 'works' : m, seed: 4821, works: w } });
       await key(page, ' ');
       const v = await a11yScan(page);
       eq(v.map(x => x.id + ' ' + x.nodes.join(',')), [], `axe: nothing serious (${m}, ${dark ? 'dark' : 'light'})`);

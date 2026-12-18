@@ -1863,7 +1863,10 @@
       file: 'Tools/118-constitution-cards.html',
       category: 'social-studies',
       /* Settings only: the scope (Bill of Rights, rights and voting, all 27),
-         the projector mode and the shuffle number. The amendments and
+         the projector mode (which, match, words or works), the shuffle number
+         and, since WH10 (AI-429), the part of "How the Constitution works"
+         (articles, checks, branch or powers; a value saved without it loads
+         as articles). The amendments and
          scenarios are a fixed file (cc-data.js) and what the class says is
          never asked for or stored. */
       keys: [
