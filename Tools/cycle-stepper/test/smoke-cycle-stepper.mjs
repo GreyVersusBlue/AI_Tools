@@ -19,6 +19,11 @@
 // new cycle is at least 24 px as drawn, inside its box and the picture, and under no other word. Run it
 // again under FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf (what CI renders with):
 // the widths differ and the same checks must hold. At 360 px wide no cycle scrolls the page sideways.
+//
+// WH21 (AI-428) adds the circular flow of the economy, the business cycle and the dynastic cycle (a Social studies
+// group in the Show menu): each goes through every check above (walked, predicted, blank-labelled, printed on two
+// pages, shared, 24 px on the projector at three sizes, whole in the page at 1280x720 and 1024x768, no sideways
+// scroll at 360 px wide).
 
 /* global CycleData -- 095's data file (Tools/cycle-stepper/cy-data.js), read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
@@ -67,7 +72,8 @@ try {
 
   /* ── Next walks every step of every cycle, and the caption changes each time ── */
   const ALL = [['water', '', 8], ['carbon', '', 14], ['rock', '', 10], ['nitrogen', '', 8], ['oxygen', '', 5], ['mitosis', '', 6],
-    ['life', 'butterfly', 4], ['life', 'grasshopper', 3], ['life', 'plant', 5]];
+    ['life', 'butterfly', 4], ['life', 'grasshopper', 3], ['life', 'plant', 5],
+    ['circular-flow', '', 11], ['business-cycle', '', 4], ['dynastic-cycle', '', 6]];
   const choose = async (cycle, kind) => {
     await page.check(`[data-sim-control="cycle"] input[value="${cycle}"]`);
     if (kind) await page.check(`[data-sim-control="lifeKind"] input[value="${kind}"]`);
@@ -163,9 +169,12 @@ try {
   /* ── the choice of cycles is built from the data; the life choice shows only for life; every node has an icon ── */
   await page.selectOption('#preset', 'water');
   eq(await page.evaluate(() => [...document.querySelectorAll('#preset option')].map(o => o.value)),
-    ['water', 'carbon', 'rock', 'nitrogen', 'oxygen', 'mitosis', 'life', 'all', 'pace'], 'the Show menu lists every cycle, then Show all and Fast and slow carbon');
+    ['water', 'carbon', 'rock', 'nitrogen', 'oxygen', 'mitosis', 'life', 'circular-flow', 'business-cycle', 'dynastic-cycle', 'all', 'pace'], 'the Show menu lists every cycle, then Show all and Fast and slow carbon');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#preset > optgroup')].map(g => [g.label, [...g.querySelectorAll('option')].map(o => o.value).join()])),
+    [['Science', 'water,carbon,rock,nitrogen,oxygen,mitosis,life'], ['Social studies', 'circular-flow,business-cycle,dynastic-cycle']], 'the cycles are in a Science group and a Social studies group (WH21)');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#preset > option')].map(o => o.value)), ['all', 'pace'], 'and the two views stay after them');
   eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="cycle"] input')].map(i => i.value)),
-    ['water', 'carbon', 'rock', 'nitrogen', 'oxygen', 'mitosis', 'life'], 'the Cycle choice lists the same seven');
+    ['water', 'carbon', 'rock', 'nitrogen', 'oxygen', 'mitosis', 'life', 'circular-flow', 'business-cycle', 'dynastic-cycle'], 'the Cycle choice lists the same ten');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="lifeKind"]').hidden), true, 'the life-cycle choice is hidden for the water cycle');
   await page.selectOption('#preset', 'life');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="lifeKind"]').hidden), false, 'and shown for life cycles');
@@ -298,7 +307,8 @@ try {
   await page.emulateMedia({ media: 'screen' });
   for (const [cycle, kind, nodes, titleWant] of [['carbon', '', 7, 'Carbon cycle'], ['rock', '', 5, 'Rock cycle'], ['nitrogen', '', 6, 'Nitrogen cycle'],
     ['oxygen', '', 4, 'Photosynthesis and respiration'], ['mitosis', '', 6, 'Cell cycle'], ['life', 'butterfly', 4, 'Life cycle of a butterfly'],
-    ['life', 'grasshopper', 3, 'Life cycle of a grasshopper'], ['life', 'plant', 5, 'Life cycle of a flowering plant']]) {
+    ['life', 'grasshopper', 3, 'Life cycle of a grasshopper'], ['life', 'plant', 5, 'Life cycle of a flowering plant'],
+    ['circular-flow', '', 5, 'Circular flow of the economy'], ['business-cycle', '', 4, 'Business cycle'], ['dynastic-cycle', '', 6, 'Dynastic cycle']]) {
     await page.selectOption('#preset', cycle);
     if (kind) await page.check(`[data-sim-control="lifeKind"] input[value="${kind}"]`);
     await page.evaluate(() => window.sheet.render());
@@ -384,7 +394,7 @@ try {
 
   /* ── on the projector: every word of a new cycle is 24 px or more, inside its box and the picture, under no other word ── */
   const BIG = await page.evaluate(() => CycleData.all().filter(c => c.big).map(c => [c.id, c.kind || '', c.order.length]));
-  eq(BIG.length, 6, 'six drawings are big: nitrogen, oxygen, the cell cycle and three life rings');
+  eq(BIG.length, 9, 'nine drawings are big: nitrogen, oxygen, the cell cycle, three life rings and the three social studies cycles');
   for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
     const fp = await prepPage(browser, BASE, { width: w, height: h });
     await fp.goto(URL_PAGE);

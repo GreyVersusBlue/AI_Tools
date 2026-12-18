@@ -91,7 +91,7 @@
   /* the kit holds a 900 by 600 stage to the window's height; this one has a caption under it too */
   .sim-stage { background: var(--card); width: min(100%, max(480px, calc((100vh - 19rem) * 1.5))); }
   .sim-app.is-fullscreen .sim-stage { width: min(100%, calc((100vh - 8rem) * 1.5)); }
-  /* seven cycles: their choice runs in two columns, so the readouts stay on screen on a projector */
+  /* ten cycles: their choice runs in two columns, so the readouts stay on screen on a projector */
   #side [data-sim-control="cycle"] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.4rem; }
   #side [data-sim-control="cycle"] > .sim-choice-option { font-size: 1rem; }
   /* on the projector the toggles' hint lines go, so the readouts below them stay on the screen */
@@ -103,6 +103,12 @@
   .sim-app.is-fullscreen #side [data-sim-control="cycle"] > .sim-choice-option,
   .sim-app.is-fullscreen #side [data-sim-control="lifeKind"] > .sim-choice-option,
   .sim-app.is-fullscreen #side .sim-toggle-label { min-height: 34px; }
+  /* ten cycles: on the projector their two choices take smaller buttons, so no name wraps and the readouts stay on the screen */
+  .sim-app.is-fullscreen #side [data-sim-control="cycle"] > .sim-choice-option,
+  .sim-app.is-fullscreen #side [data-sim-control="lifeKind"] > .sim-choice-option { font-size: 0.95rem; gap: 0.35rem; min-height: 28px; }
+  .sim-app.is-fullscreen #side .sim-choice { padding-bottom: 0.45rem; }
+  .sim-app.is-fullscreen #side [data-sim-control="cycle"] .sim-radio,
+  .sim-app.is-fullscreen #side [data-sim-control="lifeKind"] .sim-radio { width: 20px; height: 20px; }
   /* the two long readouts take a line of their own and wrap */
   #side [data-sim-readout="route"] > dd, #side [data-sim-readout="driver"] > dd { flex-basis: 100%; font-size: 1.15rem; white-space: normal; }
 
@@ -129,7 +135,7 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Cycle Stepper</h1>
-    <p class="sub">The water, carbon, rock, nitrogen, oxygen–carbon, cell and life cycles, one process at a time.</p>
+    <p class="sub">Science cycles and social studies cycles, one process at a time.</p>
   </div>
 </header>
 <main>
@@ -385,11 +391,19 @@
       hint: 'Numbers and letters in place of every name, with a word bank.' }
   ], { legend: 'Diagram' });
 
-  /* the Show menu: every cycle by its title, then the two views */
-  CycleData.CYCLES.slice().reverse().forEach(function (c) {
-    var o = document.createElement('option');
-    o.value = c.id; o.textContent = c.kinds ? c.short : c.title;
-    $('preset').insertBefore(o, $('preset').firstChild);
+  /* the Show menu: every cycle by its title, in a Science group and a Social studies group (a cycle says
+     `group: 'social'`; the rest are science), then the two views */
+  var firstView = $('preset').firstElementChild;
+  [['Science', false], ['Social studies', true]].forEach(function (g) {
+    var og = document.createElement('optgroup');
+    og.label = g[0];
+    CycleData.CYCLES.forEach(function (c) {
+      if ((c.group === 'social') !== g[1]) return;
+      var o = document.createElement('option');
+      o.value = c.id; o.textContent = c.kinds ? c.short : c.title;
+      og.appendChild(o);
+    });
+    $('preset').insertBefore(og, firstView);
   });
   /* the second choice is only there for the life cycles */
   function showKind() { panel.control('lifeKind').hidden = state.cycle !== 'life'; }
