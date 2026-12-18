@@ -237,13 +237,13 @@
     { id: 'ck6', from: 'legislative', to: 'executive', text: 'The government can spend money only when Congress agrees to it. This is the power of the purse.' },
     { id: 'ck7', from: 'legislative', to: 'executive', text: 'Only Congress can declare war, even though the President is commander in chief of the armed forces.' },
     { id: 'ck8', from: 'executive', to: 'judicial', text: 'The President nominates the judges of the Supreme Court and the other federal courts.' },
-    { id: 'ck9', from: 'executive', to: 'judicial', text: 'The President can pardon a person convicted of a federal crime.' },
+    { id: 'ck9', from: 'executive', to: 'judicial', text: 'The President can pardon a person accused of or convicted of a federal crime.' },
     { id: 'ck10', from: 'legislative', to: 'judicial', text: 'The Senate must confirm the President’s choices for federal judges.' },
     { id: 'ck11', from: 'legislative', to: 'judicial', text: 'The House can impeach a federal judge, and the Senate can remove the judge by a two-thirds vote.' },
     { id: 'ck12', from: 'legislative', to: 'judicial', text: 'Congress creates the lower federal courts and decides how many there are.' },
     { id: 'ck13', from: 'judicial', to: 'legislative', text: 'The courts can rule that a law passed by Congress goes against the Constitution. This is called judicial review.' },
     { id: 'ck14', from: 'judicial', to: 'executive', text: 'The courts can rule that something the President or a federal agency did goes against the Constitution or the law.' },
-    { id: 'ck15', from: 'judicial', to: 'executive', text: 'Federal judges serve during good behavior, so a President cannot fire a judge over a ruling he or she does not like.' }
+    { id: 'ck15', from: 'judicial', to: 'legislative', text: 'The Chief Justice presides over the Senate trial when a President is impeached.' }
   ];
 
   var BRANCH_SCENARIOS = [
@@ -271,7 +271,7 @@
       why: 'Article I gives the House the sole power of impeachment. Impeachment is the first step toward removing an official.' },
     { id: 'wb12', answer: 'executive', text: 'The President and the President’s team meet with leaders from another country to work out a treaty.',
       why: 'Article II lets the President make treaties, with the Senate’s approval.' },
-    { id: 'wb13', answer: 'judicial', text: 'A federal court settles an argument between two states.',
+    { id: 'wb13', answer: 'judicial', text: 'The Supreme Court settles an argument between two states.',
       why: 'Article III gives the Supreme Court the power to hear cases between states.' },
     { id: 'wb14', answer: 'legislative', text: 'Congress sets up a new lower federal court.',
       why: 'Article III lets Congress create courts below the Supreme Court.' },
