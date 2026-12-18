@@ -14902,7 +14902,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/087-class-screen.html`, support in `Tools/class-screen/`.*
 
 - Not built — alignment guides (Path 22 P11, above): the grid snap shipped, guides did not.
-- Wishlist WG11 (not built): a stations widget (group to station grid, a rotate button and timer, driven by `_shared/rotation.js`; groups from 002's 002 to 087 handoff or typed).
 
 
 ### 088 — Braille Reading Trainer

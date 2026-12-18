@@ -38,7 +38,7 @@
   'use strict';
 
   var TYPES = ['text', 'timer', 'stopwatch', 'clock', 'youtube', 'traffic', 'names', 'dice',
-               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar', 'poll', 'coin', 'until'];
+               'symbols', 'noise', 'draw', 'image', 'qr', 'groups', 'agenda', 'pie', 'sequence', 'bell', 'score', 'wheel', 'frame', 'jar', 'poll', 'coin', 'until', 'stations'];
 
   /* Default size of a new widget, as a fraction of the board. */
   var DEFAULT_SIZE = {
@@ -66,7 +66,8 @@
     jar:       { w: 0.28, h: 0.46 },
     poll:      { w: 0.40, h: 0.44 },
     coin:      { w: 0.22, h: 0.30 },
-    until:     { w: 0.26, h: 0.28 }
+    until:     { w: 0.26, h: 0.28 },
+    stations:  { w: 0.56, h: 0.50 }
   };
 
   var MIN_W = 0.08, MIN_H = 0.08;
@@ -510,6 +511,8 @@
       case 'poll': return { q: '', opts: [{ t: 'Agree', n: 0 }, { t: 'Disagree', n: 0 }] };
       case 'coin': return { side: 'heads', heads: 0, tails: 0 };
       case 'until': return { label: 'Days until…', date: '' };
+      case 'stations': return { stations: ['Station 1', 'Station 2', 'Station 3', 'Station 4'], groups: [], source: 'typed', minutes: 5, seconds: 0,
+        rotation: { count: 0, running: false, paused: false, endAt: null, remainingMs: null } };
       case 'wheel': return { items: ['Choice 1', 'Choice 2', 'Choice 3', 'Choice 4'] };
       case 'score': return { teams: [1, 2, 3, 4].map(function (n) { return { name: 'Team ' + n, score: 0 }; }) };
       case 'sequence': return { steps: DEFAULT_STEPS.map(function (x) { return { label: x.label, sec: x.sec }; }), i: 0, endsAt: 0, remaining: DEFAULT_STEPS[0].sec };
@@ -688,6 +691,46 @@
     return out;
   }
 
+  /* Stations (WG11): 2 to 8 station names, up to 8 group LABELS (never member
+     names), a rotation length and the rotation clock _shared/rotation.js drives.
+     The clock is made consistent here (running needs an endAt, paused needs the
+     time left, never both); whether a running clock has expired is the page's
+     question, asked once at load, which restores it paused and never rings. */
+  var MIN_STATIONS = 2, MAX_STATIONS = 8, MAX_STATION_LABEL = 30, MAX_STATION_GROUPS = 8, MAX_ROTATION_MIN = 120;
+  function labelList(list, max) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (x) {
+      if (out.length >= max || typeof x !== 'string') return;
+      out.push(x.trim().slice(0, MAX_STATION_LABEL).trim());
+    });
+    return out;
+  }
+  function normalizeStations(d, dd) {
+    var names = labelList(d.stations, MAX_STATIONS).map(function (n, i) { return n || 'Station ' + (i + 1); });
+    if (names.length < MIN_STATIONS) names = dd.stations.slice();
+    var groups = labelList(d.groups, MAX_STATION_GROUPS).filter(function (g) { return g; });
+    var minutes = Math.round(num(d.minutes, 0, MAX_ROTATION_MIN, dd.minutes));
+    var seconds = Math.round(num(d.seconds, 0, 59, dd.seconds));
+    if (!minutes && !seconds) { minutes = dd.minutes; seconds = dd.seconds; }
+    var r = isObj(d.rotation) ? d.rotation : {};
+    var total = (minutes * 60 + seconds) * 1000;
+    var rot = {
+      count: Math.round(num(r.count, 0, 1e6, 0)),
+      running: bool(r.running, false),
+      paused: bool(r.paused, false),
+      endAt: typeof r.endAt === 'number' && isFinite(r.endAt) && r.endAt > 0 ? Math.min(r.endAt, 8.64e15) : null,
+      remainingMs: typeof r.remainingMs === 'number' && isFinite(r.remainingMs) && r.remainingMs >= 0 ? Math.min(r.remainingMs, total) : null
+    };
+    if (rot.running && rot.endAt === null) rot.running = false;
+    if (rot.running) { rot.paused = false; rot.remainingMs = null; }
+    else {
+      rot.endAt = null;
+      if (rot.paused && rot.remainingMs === null) rot.paused = false;
+      if (!rot.paused) rot.remainingMs = null;
+    }
+    return { stations: names, groups: groups, source: d.source === 'screen' ? 'screen' : 'typed', minutes: minutes, seconds: seconds, rotation: rot };
+  }
+
   function normalizeData(type, d) {
     d = isObj(d) ? d : {};
     var dd = defaultData(type);
@@ -782,6 +825,7 @@
         return { side: d.side === 'tails' ? 'tails' : 'heads', heads: tally(d.heads), tails: tally(d.tails) };
       case 'until':
         return { label: str(d.label, MAX_UNTIL_LABEL, dd.label), date: isIsoDate(d.date) ? d.date : '' };
+      case 'stations': return normalizeStations(d, dd);
       case 'sequence': {
         var steps = normalizeSteps(d.steps);
         var at = Math.min(steps.length - 1, Math.max(0, Math.round(num(d.i, 0, MAX_STEPS, 0))));
@@ -1276,6 +1320,11 @@
     pollShares: pollShares,
     MAX_TALLY: MAX_TALLY,
     MAX_UNTIL_LABEL: MAX_UNTIL_LABEL,
+    MIN_STATIONS: MIN_STATIONS,
+    MAX_STATIONS: MAX_STATIONS,
+    MAX_ROTATION_MIN: MAX_ROTATION_MIN,
+    MAX_STATION_LABEL: MAX_STATION_LABEL,
+    MAX_STATION_GROUPS: MAX_STATION_GROUPS,
     MAX_SCHOOL_SPAN: MAX_SCHOOL_SPAN,
     isIsoDate: isIsoDate,
     daysBetween: daysBetween,
