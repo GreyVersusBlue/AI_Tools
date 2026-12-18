@@ -15,13 +15,21 @@
                                          { pairs: [amendment] by number, meanings:
                                          [{ letter, a }] in a shuffled order }
      CcLogic.cardOrder(s)                the printed cards: the scope's amendments, by number
-     CcLogic.clean(raw)                  stored settings made safe: { scope, mode, seed, works }
+     CcLogic.clean(raw)                  stored settings made safe: { scope, mode, seed, works, cases }
                                          (mode 'works' is How the Constitution works; works is
                                          its part: articles, checks, branch or powers; settings
                                          saved before WH10 have no works and load as 'articles')
      CcLogic.worksRun(s, rngOf)          the items of the part s.works: the seven articles, the
                                          checks in bank order, or the branch / power situations
                                          shuffled by rngOf(s.seed)
+     CcLogic.caseRun(s, rngOf)           the 20 landmark cases shuffled by rngOf(s.seed) (Which case?)
+     CcLogic.caseSets(s, rngOf)          the cases dealt into five sets of four, same shape as
+                                         matchSets: { pairs: [case] in year order, meanings:
+                                         [{ letter, c }] shuffled } (WH11, AI-430; mode 'cases',
+                                         its part s.cases is 'match' or 'which', default 'match')
+     CcLogic.caseByYear()                the cases in year order (the list's own order)
+     CcLogic.clauseRefs(text)            the articles and amendments a case's clause names,
+                                         { articles: ['III'], amendments: [1, 14] }
      CcLogic.LANES / CcLogic.laneOf(c)   the six arrows of the board, A to F, and the letter of
                                          the arrow a check sits on
      CcLogic.branch(id), powerKind(id)   the BRANCHES / POWER_KINDS record, or null
@@ -33,7 +41,9 @@
 (function (global) {
   'use strict';
   var D = global.CcData;
-  var MODES = ['which', 'match', 'words', 'works'];
+  var MODES = ['which', 'match', 'words', 'works', 'cases'];
+  var CASE_PARTS = ['match', 'which'];
+  var CASE_SET_MAX = 4;
   var WORKS = ['articles', 'checks', 'branch', 'powers'];
   /* the six arrows of the three-branches board, in a fixed order the printed key uses */
   var LANES = [
@@ -113,6 +123,32 @@
     if (part === 'checks') return D.CHECKS.slice();
     return order(part === 'branch' ? D.BRANCH_SCENARIOS : D.POWER_SCENARIOS, rngOf(s.seed));
   }
+  function caseRun(s, rngOf) {
+    s = s || {};
+    return order(D.CASES, rngOf(s.seed));
+  }
+  function caseSets(s, rngOf) {
+    s = s || {};
+    var rng = rngOf(s.seed);
+    return chunks(order(D.CASES, rng), CASE_SET_MAX).map(function (group) {
+      var pairs = group.slice().sort(function (x, y) { return x.year - y.year; });
+      var meanings = order(pairs, rng).map(function (c, i) { return { letter: LETTERS.charAt(i), c: c }; });
+      return { pairs: pairs, meanings: meanings };
+    });
+  }
+  function caseByYear() { return D.CASES.slice(); }
+  var ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  var ORD_WORDS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth', 'Thirteenth', 'Fourteenth', 'Fifteenth'];
+  function clauseRefs(text) {
+    var out = { articles: [], amendments: [] }, m, re = /Article ([IVX]+)/g;
+    while ((m = re.exec(String(text))) !== null) if (ROMANS.indexOf(m[1]) >= 0) out.articles.push(m[1]);
+    var re2 = /([A-Z][a-z]+) Amendment/g;
+    while ((m = re2.exec(String(text))) !== null) {
+      var n = ORD_WORDS.indexOf(m[1]) + 1;
+      if (n) out.amendments.push(n);
+    }
+    return out;
+  }
   function cleanSeed(n) { n = Math.floor(Number(n)); return isFinite(n) && n >= 1 && n <= 9999 ? n : 0; }
   function clean(raw) {
     var r = raw && typeof raw === 'object' ? raw : {};
@@ -120,7 +156,8 @@
       scope: D.SCOPES.some(function (x) { return x.id === r.scope; }) ? r.scope : 'all',
       mode: MODES.indexOf(r.mode) >= 0 ? r.mode : 'which',
       seed: cleanSeed(r.seed),
-      works: WORKS.indexOf(r.works) >= 0 ? r.works : 'articles'
+      works: WORKS.indexOf(r.works) >= 0 ? r.works : 'articles',
+      cases: CASE_PARTS.indexOf(r.cases) >= 0 ? r.cases : 'match'
     };
   }
   function ordinal(n) {
@@ -130,9 +167,10 @@
   }
 
   global.CcLogic = {
-    MODES: MODES, WORKS: WORKS, LANES: LANES, LETTERS: LETTERS, SET_MAX: SET_MAX,
+    MODES: MODES, WORKS: WORKS, CASE_PARTS: CASE_PARTS, CASE_SET_MAX: CASE_SET_MAX, LANES: LANES, LETTERS: LETTERS, SET_MAX: SET_MAX,
     scope: scope, byN: byN, amendmentsIn: amendmentsIn, scenariosIn: scenariosIn,
     order: order, chunks: chunks, scenarioRun: scenarioRun, matchSets: matchSets,
-    cardOrder: cardOrder, clean: clean, worksRun: worksRun, laneOf: laneOf, branch: branch, powerKind: powerKind, cleanSeed: cleanSeed, ordinal: ordinal
+    cardOrder: cardOrder, clean: clean, worksRun: worksRun, laneOf: laneOf, branch: branch, powerKind: powerKind, cleanSeed: cleanSeed, ordinal: ordinal,
+    caseRun: caseRun, caseSets: caseSets, caseByYear: caseByYear, clauseRefs: clauseRefs
   };
 })(typeof window !== 'undefined' ? window : globalThis);
