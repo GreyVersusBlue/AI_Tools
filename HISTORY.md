@@ -9,6 +9,18 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-420 (selector line code): 121 Probability Lab, teacher-made spinner and bag, draws without replacement (wishlist 2026-12-13 WM06, whole row; `CACHE_VERSION` v960, one above local main's v959; no decision numbers)
+
+**What shipped.** `pl-core.js` gains device kinds `wspinner` (2-8 sections, a label of 1-20 characters and 1-12 parts each; chance = parts over all parts) and `bag` (2-6 colours, 0-100 marbles each, 100 at most, at least two colours present), `replace` on `bag` and `cards`, `ProbLab.deck(device)` and `draw/run(device, ..., rng, deck)`. Put back (the default) takes the old path with the same `rng()` calls, so the seeded runs of the five old devices are unchanged (pinned against counts taken from v959). Not put back: each draw removes one item from the deck at a random place and the next draw after it empties refills it first (`refilled: true`). The page has the two editors (add, remove, clamp put back in the box and said), the wheel drawn to size with names along each sector, the bag drawn as counted marbles (drawn-out ones hollow), a legend, "Left in the bag/deck: n of N" and a "Bag/Deck refilled" note, and the print sheets name the device and its fractions. `plab_settings_v1` gains `sections`, `colours`, `bagBack`, `cardsBack` (registry comment updated; no new key, no share param).
+
+**Where it stood, confirmed.** As the spec says (five devices, `devices()`/`normalize()`/`outcomes()`, cards one `rng() * 52`, BACKLOG "Not built"). Differences: none that changed the build.
+
+**Deliberate edits of old pins.** The device list is now seven radios (the arrow wrap goes to the bag, not the cards), and the pinned saved-settings key list has the four new keys at its end.
+
+**Tests.** `pl-core.test.mjs`: seeded counts of the old devices, exact BigInt rational checks (every colour sequence of three draws from R3 G2 B1 has its hypergeometric probability, reds average 3/2, each place in the line is 1/2), 3:1 spinner within 1 point over 100,000, full cycles of a bag of 10 and a 52-card deck, refill flags, clamps. `smoke-probability-lab.mjs`: both editors, table and chances, wheel angles, landing, seeded runs, reload restore, print pages, text-in-container at 360, 1024x768, 1280x720, 1920x1080, axe. Not verified: nothing was printed on paper.
+
+---
+
 ## AI-419 (selector line code): 138 Transformations Board, the "Map A onto B" challenge and the student sheet (wishlist 2026-12-13 WM14, whole row; `CACHE_VERSION` v959, one above local main's v958; no decision numbers)
 
 **What shipped.** `tb-core.js` gains `FIGURES` (ten labelled figures), `challenge(seed, { similar })` (mulberry32; one to three hidden moves, exactly one dilation by 2, 3 or 1/2 when similar; every stage whole numbers on the board; target never equal to the figure), `matches`, `kindOf`, `relation` (by the sides) and `check`. The page: Challenge, New challenge, Reveal, End challenge, a typed challenge number, the "Similar challenges" box (saved as `similar: true` in `transb_settings_v1` only while on, so older saved settings are the same bytes), the target dashed in teal with starred letters, a banner after every step ("Not yet" naming the vertices off target, or "The figure ABC is congruent/similar to the target A*B*C*"), and Print student sheet / Preview student sheet (figure and dashed target on a blank plane, steps as text or blank lines, a table of blanks, a second page with the key). Editing the polygon ends the challenge. The label placer gained three longer gaps for crowded boards.

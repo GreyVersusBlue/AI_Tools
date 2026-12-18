@@ -1492,7 +1492,9 @@
       file: 'Tools/121-probability-lab.html',
       category: 'math',
       /* Settings only: the device and its option, whether a seeded run is on and its seed,
-         and what to print. The results of a run are never stored. */
+         what to print, and (WM06) the custom spinner's sections (label, parts), the bag's
+         colours (label, count) and the two Put it back switches. Teacher-typed labels, no
+         student data. The results of a run are never stored. */
       keys: [
         { k: 'plab_settings_v1' },
       ],

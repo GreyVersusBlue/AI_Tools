@@ -7,10 +7,14 @@
      ProbLab.outcomes(device)        [{ label, noun, num, den }]: exact theoretical probabilities as
                                      integer ratios (spinner 1/n, die 1/s, coin 1/2, two dice
                                      count/36, cards count/52); the numerators sum to the denominator
-     ProbLab.draw(device, rng)       one trial: { index, detail } (detail is what the page shows:
-                                     the sector, the face, the two dice, the card)
+     ProbLab.draw(device, rng, deck) one trial: { index, detail } (detail is what the page shows:
+                                     the sector, the face, the two dice, the card); WM06: with a deck
+                                     (a bag or cards NOT put back) it also has { refilled, left }
+     ProbLab.deck(device)            WM06: the array a no-put-back run draws from (card numbers 0-51, or
+                                     one colour index per marble); null when the device puts things back
+     ProbLab.WSPINNER_DEFAULT, BAG_DEFAULT   the sections / colours a new custom device starts with
      ProbLab.trial(device, rng)      the outcome index of one trial
-     ProbLab.run(device, n, rng)     counts per outcome after n trials (n whole, 0 or more)
+     ProbLab.run(device, n, rng, deck)  counts per outcome after n trials (n whole, 0 or more)
      ProbLab.add(counts, more)       counts added outcome by outcome (trials accumulate)
      ProbLab.summary(counts, outs)   { n, rows: [{ label, noun, count, observed, expected, diff }] },
                                      each a percent to one decimal (observed is null at n = 0);
@@ -23,7 +27,15 @@
 
    A card is drawn WITH replacement from a full 52-card deck: card c (0-51) is rank c % 13
    (A, 2-10, J, Q, K) of suit floor(c / 13) (hearts, diamonds, clubs, spades). The two dice
-   are two independent fair d6 and the outcome is their sum. */
+   are two independent fair d6 and the outcome is their sum.
+
+   WM06 adds two devices. 'wspinner' { sections: [{ label, parts }] } is a custom spinner: 2-8 sections,
+   a section's chance is its parts over all parts (parts 1-12). 'bag' { colours: [{ label, count }],
+   replace } is a bag of marbles: 2-6 colours, counts 0-100, 100 marbles at most, at least two colours
+   present. 'cards' gains replace (true unless exactly false). Put back (replace) draws are one rng() each,
+   exactly as before; the five old devices' seeded runs do not change. NOT put back: the run owns a deck
+   (ProbLab.deck), each draw takes one item out at a random place, and when the deck is empty the next draw
+   refills it first and says so (refilled: true). */
 (function (root) {
   'use strict';
 
@@ -43,8 +55,61 @@
       { kind: 'die', name: 'One die', option: { key: 'sides', label: 'Sides', values: DIE_SIDES.slice(), def: 6 } },
       { kind: 'coin', name: 'Coin' },
       { kind: 'twodice', name: 'Two dice (sum)' },
-      { kind: 'cards', name: 'Card draw', option: { key: 'by', label: 'Look at', values: CARD_BY.slice(), def: 'suit' } }
+      { kind: 'cards', name: 'Card draw', option: { key: 'by', label: 'Look at', values: CARD_BY.slice(), def: 'suit' } },
+      { kind: 'wspinner', name: 'Custom spinner' },
+      { kind: 'bag', name: 'Bag of marbles' }
     ];
+  }
+
+  var WSPINNER_DEFAULT = [{ label: 'Red', parts: 3 }, { label: 'Blue', parts: 1 }];
+  var BAG_DEFAULT = [{ label: 'Red', count: 6 }, { label: 'Blue', count: 4 }];
+  var WS_MAX = 8, BAG_MAX = 6, LABEL_MAX = 20, BAG_TOTAL_MAX = 100;
+
+  function cloneRows(rows) { return rows.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; return o; }); }
+
+  /* labels: trimmed text of 1-20 characters, a blank one named for its place, a repeat made different */
+  function cleanLabels(rows, noun) {
+    var seen = {};
+    rows.forEach(function (r, i) {
+      var base = String(r.label === undefined || r.label === null ? '' : r.label).replace(/\s+/g, ' ').trim().slice(0, LABEL_MAX).trim();
+      if (!base) base = noun + ' ' + (i + 1);
+      var name = base, n = 2;
+      while (seen[name.toLowerCase()]) {
+        var tail = ' ' + n++;
+        name = base.slice(0, LABEL_MAX - tail.length).trim() + tail;
+      }
+      seen[name.toLowerCase()] = true;
+      r.label = name;
+    });
+    return rows;
+  }
+
+  function normSections(raw) {
+    if (!Array.isArray(raw) || raw.length < 2) return cloneRows(WSPINNER_DEFAULT);
+    var rows = raw.slice(0, WS_MAX).map(function (r) {
+      r = r && typeof r === 'object' ? r : {};
+      return { label: r.label, parts: wholeIn(r.parts, 1, 12, 1) };
+    });
+    return cleanLabels(rows, 'Section');
+  }
+
+  function normColours(raw) {
+    if (!Array.isArray(raw) || raw.length < 2) return cloneRows(BAG_DEFAULT);
+    var rows = raw.slice(0, BAG_MAX).map(function (r) {
+      r = r && typeof r === 'object' ? r : {};
+      return { label: r.label, count: wholeIn(r.count, 0, BAG_TOTAL_MAX, 0) };
+    });
+    cleanLabels(rows, 'Colour');
+    var present = rows.filter(function (r) { return r.count > 0; }).length;
+    for (var i = 0; i < rows.length && present < 2; i++) if (rows[i].count === 0) { rows[i].count = 1; present++; }
+    var total = rows.reduce(function (a, r) { return a + r.count; }, 0);
+    while (total > BAG_TOTAL_MAX) {                       // take from the biggest pile, never emptying one
+      var big = 0;
+      rows.forEach(function (r, j) { if (r.count > rows[big].count) big = j; });
+      var cut = Math.min(total - BAG_TOTAL_MAX, rows[big].count - 1);
+      rows[big].count -= cut; total -= cut;
+    }
+    return rows;
   }
 
   function wholeIn(v, min, max, def) {
@@ -55,10 +120,16 @@
 
   function normalize(d) {
     d = d && typeof d === 'object' ? d : {};
-    var kind = ['spinner', 'die', 'coin', 'twodice', 'cards'].indexOf(d.kind) >= 0 ? d.kind : 'coin';
+    var kind = ['spinner', 'die', 'coin', 'twodice', 'cards', 'wspinner', 'bag'].indexOf(d.kind) >= 0 ? d.kind : 'coin';
+    if (kind === 'wspinner') return { kind: kind, sections: normSections(d.sections) };
+    if (kind === 'bag') return { kind: kind, colours: normColours(d.colours), replace: d.replace !== false };
     if (kind === 'spinner') return { kind: kind, sectors: wholeIn(d.sectors, 2, 12, 4) };
     if (kind === 'die') return { kind: kind, sides: DIE_SIDES.indexOf(Number(d.sides)) >= 0 ? Number(d.sides) : 6 };
-    if (kind === 'cards') return { kind: kind, by: CARD_BY.indexOf(d.by) >= 0 ? d.by : 'suit' };
+    if (kind === 'cards') {
+      var c = { kind: kind, by: CARD_BY.indexOf(d.by) >= 0 ? d.by : 'suit' };
+      if (d.replace === false) c.replace = false;        // only the new setting is written: the old shape is unchanged
+      return c;
+    }
     return { kind: kind };
   }
 
@@ -68,6 +139,12 @@
       for (i = 1; i <= d.sectors; i++) out.push({ label: String(i), noun: 'of spins landing on ' + i, num: 1, den: d.sectors });
     } else if (d.kind === 'die') {
       for (i = 1; i <= d.sides; i++) out.push({ label: String(i), noun: 'of rolls landing on ' + i, num: 1, den: d.sides });
+    } else if (d.kind === 'wspinner') {
+      var wt = d.sections.reduce(function (a, x) { return a + x.parts; }, 0);
+      d.sections.forEach(function (x) { out.push({ label: x.label, noun: 'of spins landing on ' + x.label, num: x.parts, den: wt }); });
+    } else if (d.kind === 'bag') {
+      var bt = d.colours.reduce(function (a, x) { return a + x.count; }, 0);
+      d.colours.forEach(function (x) { out.push({ label: x.label, noun: 'of draws that were ' + x.label, num: x.count, den: bt }); });
     } else if (d.kind === 'coin') {
       out.push({ label: 'Heads', noun: 'heads', num: 1, den: 2 }, { label: 'Tails', noun: 'tails', num: 1, den: 2 });
     } else if (d.kind === 'twodice') {
@@ -84,8 +161,55 @@
 
   function face(rng, sides) { return Math.floor(rng() * sides) + 1; }
 
-  function draw(device, rng) {
+  /* the card as the page shows it, and the outcome it counts for */
+  function cardResult(d, card) {
+    var rank = card % 13, suit = Math.floor(card / 13);
+    var idx = d.by === 'suit' ? suit : d.by === 'colour' ? (CARD_SUITS[suit].red ? 0 : 1) : (rank >= 10 ? 0 : 1);
+    return { index: idx, detail: { rank: CARD_RANKS[rank], suit: CARD_SUITS[suit].name, symbol: CARD_SUITS[suit].symbol, red: CARD_SUITS[suit].red } };
+  }
+
+  /* one pick from whole weights, by one rng() call: x = floor(rng() * total), then walk the piles */
+  function weighted(weights, rng) {
+    var total = weights.reduce(function (a, b) { return a + b; }, 0);
+    var x = Math.min(total - 1, Math.floor(rng() * total)), i = 0;
+    while (x >= weights[i]) { x -= weights[i]; i++; }
+    return i;
+  }
+
+  function fillDeck(d, deck) {
+    deck.length = 0;
+    var i, j;
+    if (d.kind === 'cards') for (i = 0; i < 52; i++) deck.push(i);
+    else d.colours.forEach(function (c, ci) { for (j = 0; j < c.count; j++) deck.push(ci); });
+    return deck;
+  }
+
+  /* the deck a run without put-back draws from; null for a device that always puts back */
+  function deck(device) {
     var d = normalize(device);
+    if ((d.kind !== 'cards' && d.kind !== 'bag') || d.replace !== false) return null;
+    return fillDeck(d, []);
+  }
+
+  function draw(device, rng, dk) {
+    var d = normalize(device);
+    if (d.kind === 'wspinner') {
+      var wi = weighted(d.sections.map(function (x) { return x.parts; }), rng);
+      return { index: wi, detail: { sector: wi + 1, label: d.sections[wi].label } };
+    }
+    if ((d.kind === 'cards' || d.kind === 'bag') && d.replace === false) {
+      if (!Array.isArray(dk)) throw new Error('A draw without replacement needs its deck (ProbLab.deck)');
+      var refilled = false;
+      if (!dk.length) { fillDeck(d, dk); refilled = true; }
+      var item = dk.splice(Math.floor(rng() * dk.length), 1)[0];
+      var res = d.kind === 'cards' ? cardResult(d, item) : { index: item, detail: { label: d.colours[item].label } };
+      res.refilled = refilled; res.left = dk.length;
+      return res;
+    }
+    if (d.kind === 'bag') {
+      var bi = weighted(d.colours.map(function (x) { return x.count; }), rng);
+      return { index: bi, detail: { label: d.colours[bi].label } };
+    }
     if (d.kind === 'spinner') { var s = face(rng, d.sectors); return { index: s - 1, detail: { sector: s } }; }
     if (d.kind === 'die') { var f = face(rng, d.sides); return { index: f - 1, detail: { face: f } }; }
     if (d.kind === 'coin') { var c = Math.floor(rng() * 2); return { index: c, detail: { side: c ? 'Tails' : 'Heads' } }; }
@@ -93,17 +217,16 @@
       var a = face(rng, 6), b = face(rng, 6);
       return { index: a + b - 2, detail: { dice: [a, b], sum: a + b } };
     }
-    var card = Math.floor(rng() * 52), rank = card % 13, suit = Math.floor(card / 13);
-    var idx = d.by === 'suit' ? suit : d.by === 'colour' ? (CARD_SUITS[suit].red ? 0 : 1) : (rank >= 10 ? 0 : 1);
-    return { index: idx, detail: { rank: CARD_RANKS[rank], suit: CARD_SUITS[suit].name, symbol: CARD_SUITS[suit].symbol, red: CARD_SUITS[suit].red } };
+    return cardResult(d, Math.floor(rng() * 52));
   }
 
-  function trial(device, rng) { return draw(device, rng).index; }
+  function trial(device, rng, dk) { return draw(device, rng, dk).index; }
 
-  function run(device, n, rng) {
+  function run(device, n, rng, dk) {
     var counts = outcomes(device).map(function () { return 0; });
     var k = Math.max(0, Math.floor(Number(n) || 0));
-    for (var i = 0; i < k; i++) counts[draw(device, rng).index]++;
+    if (!Array.isArray(dk)) dk = deck(device);
+    for (var i = 0; i < k; i++) counts[draw(device, rng, dk).index]++;
     return counts;
   }
 
@@ -151,12 +274,13 @@
     var d = normalize(device);
     var lead = 'After ' + fmtInt(sum.n) + ' trial' + (sum.n === 1 ? '' : 's') + ': ';
     var body = fmtPct(r.observed) + '% ' + r.noun + ' against ' + fmtPct(r.expected) + '% expected';
-    if (d.kind === 'spinner' || d.kind === 'die') body += ' (the furthest from expected, ' + fmtPct(Math.abs(r.diff)) + ' percentage point' + (Math.abs(r.diff) === 1 ? '' : 's') + ' away)';
+    if (d.kind === 'spinner' || d.kind === 'die' || d.kind === 'wspinner' || d.kind === 'bag') body += ' (the furthest from expected, ' + fmtPct(Math.abs(r.diff)) + ' percentage point' + (Math.abs(r.diff) === 1 ? '' : 's') + ' away)';
     return lead + body + '.';
   }
 
   root.ProbLab = {
     devices: devices, normalize: normalize, outcomes: outcomes, draw: draw, trial: trial, run: run, add: add,
+    deck: deck, WSPINNER_DEFAULT: WSPINNER_DEFAULT, BAG_DEFAULT: BAG_DEFAULT,
     summary: summary, sentence: sentence, pct: pct, fmtPct: fmtPct, fmtInt: fmtInt,
     CARD_RANKS: CARD_RANKS, CARD_SUITS: CARD_SUITS, DIE_SIDES: DIE_SIDES
   };

@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Probability Lab</title>
-<meta name="description" content="Run a spinner, a die, a coin, two dice or a card draw for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta name="description" content="Run a spinner, a die, a coin, two dice, a card draw, or a spinner or bag of marbles you make yourself, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/121-probability-lab.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/121-probability-lab.html">
 <meta property="og:title" content="Probability Lab — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Run a spinner, a die, a coin, two dice or a card draw for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta property="og:description" content="Run a spinner, a die, a coin, two dice, a card draw, or a spinner or bag of marbles you make yourself, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Probability Lab — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Run a spinner, a die, a coin, two dice or a card draw for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta name="twitter:description" content="Run a spinner, a die, a coin, two dice, a card draw, or a spinner or bag of marbles you make yourself, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='20' cy='20' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%231f3a5f'/%3E%3C/svg%3E">
 <!-- 121 Probability Lab (M17, AI-191, 2026-12-05).
@@ -37,7 +37,15 @@
      (030's wheel is the one place a spin must never be chance at play time; this is not it.)
 
      STORED. Settings only, plab_settings_v1: the device and its option, the seed and whether
-     it is on, what to print. Results are never stored. A first visit writes nothing.
+     it is on, what to print, and (WM06) the custom spinner's sections (label, parts), the bag's
+     colours (label, count) and the two "Put it back" switches. Results are never stored. A first
+     visit writes nothing.
+
+     WM06. "Custom spinner" (2-8 sections, parts 1-12, drawn to size) and "Bag of marbles" (2-6
+     colours, counts 0-100, 100 marbles at most). A label is the teacher's text and only ever
+     reaches the page through textContent. "Put it back" off (bag, card draw): the run owns a deck
+     (ProbLab.deck), each draw takes one out, and the next draw after it empties refills it and
+     says so. The Chance column is always for a full bag or deck.
 
      THE ANIMATION. One trial turns the spinner (a CSS transition) or pops the die, coin or
      card in under a second; prefers-reduced-motion turns every one of them off. Larger runs
@@ -77,7 +85,7 @@
   label.radio { display: flex; align-items: center; gap: .45rem; font-weight: 400; font-size: .95rem; margin-bottom: .25rem; padding: .15rem 0; }
   label.radio input { width: 1.1rem; height: 1.1rem; }
   .hint { color: var(--muted); font-size: .82rem; margin: -.15rem 0 .7rem; }
-  input[type="number"], select {
+  input[type="number"], input[type="text"], select {
     width: 100%; font-family: inherit; font-size: .95rem; color: var(--ink);
     background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
     padding: .45rem .55rem; margin-bottom: .7rem;
@@ -96,18 +104,30 @@
   .status { font-size: .85rem; color: var(--err); margin: 0 0 .4rem; min-height: 1.2em; }
   .seedrow { display: flex; gap: .5rem; align-items: center; }
   .seedrow input { margin-bottom: 0; }
+  .editrow { display: flex; gap: .4rem; align-items: center; margin-bottom: .4rem; }
+  .editrow input { margin: 0; min-width: 0; }
+  .editrow input[type="text"] { flex: 1 1 6rem; }
+  .editrow input[type="number"] { flex: 0 0 4.6rem; width: 4.6rem; }
+  .editrow button { flex: 0 0 auto; padding: .4rem .65rem; line-height: 1; }
+  .editrow .sw { flex: 0 0 1rem; width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid var(--line-strong); }
+  .addrow { margin: .2rem 0 .7rem; }
 
   /* ---- the stage: the part that goes on the projector ---- */
   .pl-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; }
   .pl-top { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: center; }
   @media (max-width: 640px) { .pl-top { grid-template-columns: 1fr; justify-items: center; } }
   .pl-pic { width: 190px; text-align: center; }
+  .pl-pic.wide { width: auto; min-width: 190px; max-width: 360px; }
   .pl-pic svg { width: 190px; height: 190px; display: block; }
   .pl-last { font-size: 1rem; font-weight: 600; margin: .2rem 0 0; min-height: 1.5em; }
   .pl-controls { min-width: 0; }
+  .pl-legend { list-style: none; margin: .5rem 0 0; padding: 0; text-align: left; font-size: .95rem; max-width: 100%; }
+  .pl-legend li { display: flex; gap: .45rem; align-items: baseline; margin: 0 0 .15rem; overflow-wrap: anywhere; }
+  .pl-legend .sw { flex: 0 0 .9em; width: .9em; height: .9em; border-radius: 50%; border: 1px solid #222; align-self: center; }
+  .pl-note { font-size: 1.05rem; font-weight: 600; margin: 0 0 .3rem; min-height: 1.4em; }
   .pl-runs { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; }
   .pl-runs button { font-size: 1.05rem; padding: .6rem 1.1rem; }
-  .pl-runn { display: flex; gap: .4rem; align-items: center; margin-bottom: .6rem; }
+  .pl-runn { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; }
   .pl-runn input { width: 6.5rem; margin: 0; }
   .pl-runn label { margin: 0; font-weight: 600; }
   .pl-n { font-size: 1.15rem; font-weight: 700; margin: 0 0 .3rem; }
@@ -121,6 +141,7 @@
   .pl-table caption { text-align: left; font-weight: 700; padding: 0 0 .3rem; }
   .pl-table th, .pl-table td { padding: .28rem .22rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
   .pl-table th:first-child, .pl-table td:first-child { text-align: left; }
+  .pl-table tbody th { white-space: normal; overflow-wrap: anywhere; max-width: 9rem; }
   .pl-table thead th { border-bottom: 2px solid var(--line-strong); font-size: .75rem; white-space: normal; line-height: 1.15; vertical-align: bottom; }
   .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
   .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
@@ -136,7 +157,9 @@
   #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 2.5vw; overflow: auto; }
   #stageArea.is-fullscreen .pl-pic, #stageArea.is-fullscreen .pl-pic svg { width: clamp(190px, 18vw, 330px); }
   #stageArea.is-fullscreen .pl-pic svg { height: auto; aspect-ratio: 1; }
-  #stageArea.is-fullscreen .pl-n, #stageArea.is-fullscreen .pl-sentence { font-size: clamp(20px, 1.9vw, 38px); }
+  #stageArea.is-fullscreen .pl-n, #stageArea.is-fullscreen .pl-sentence, #stageArea.is-fullscreen .pl-note { font-size: clamp(20px, 1.9vw, 38px); }
+  #stageArea.is-fullscreen .pl-pic.wide { max-width: 45vw; }
+  #stageArea.is-fullscreen .pl-legend { font-size: clamp(20px, 1.9vw, 38px); }
   #stageArea.is-fullscreen .pl-last { font-size: clamp(18px, 1.5vw, 30px); }
   #stageArea.is-fullscreen .pl-runs button { font-size: clamp(18px, 1.5vw, 30px); }
   #stageArea.is-fullscreen table.pl-table { font-size: clamp(15px, 1.2vw, 24px); }
@@ -161,7 +184,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Probability Lab</h1>
-      <p class="sub">Pick a spinner, die, coin, two dice or a card draw. Run it a few times, then a thousand, and set what happened beside what the probabilities predict.</p>
+      <p class="sub">Pick a spinner, die, coin, two dice or a card draw, or make your own spinner or bag of marbles. Run it a few times, then a thousand, and set what happened beside what the probabilities predict.</p>
     </div>
   </div>
 
@@ -193,7 +216,26 @@
             <option value="colour">Colour (red or black)</option>
             <option value="face">Face card or not (J, Q, K)</option>
           </select>
-          <p class="hint">A full 52-card deck. The card is put back each time.</p>
+          <label class="check" for="cardsBack"><input type="checkbox" id="cardsBack"> Put it back</label>
+          <p class="hint" id="cardsHint">A full 52-card deck.</p>
+        </div>
+        <div id="optWS" hidden>
+          <fieldset>
+            <legend>Sections (2 to 8): a name and its size in whole parts</legend>
+            <div id="wsRows"></div>
+            <div class="addrow"><button type="button" class="secondary" id="wsAdd">Add a section</button></div>
+          </fieldset>
+          <p class="hint" id="wsTotal"></p>
+        </div>
+        <div id="optBag" hidden>
+          <fieldset>
+            <legend>Colours (2 to 6): a name and how many marbles</legend>
+            <div id="bagRows"></div>
+            <div class="addrow"><button type="button" class="secondary" id="bagAdd">Add a colour</button></div>
+          </fieldset>
+          <p class="hint" id="bagTotal"></p>
+          <label class="check" for="bagBack"><input type="checkbox" id="bagBack"> Put it back</label>
+          <p class="hint" id="bagHint"></p>
         </div>
         <p class="status" id="deviceStatus" role="status"></p>
       </div>
@@ -223,9 +265,10 @@
     <div>
       <div id="stageArea" class="pl-stage" aria-label="The experiment">
         <div class="pl-top">
-          <div class="pl-pic">
+          <div class="pl-pic" id="picBox">
             <div id="pic"></div>
             <p class="pl-last" id="lastResult"></p>
+            <ul class="pl-legend" id="legend" aria-label="What each part of the device is" hidden></ul>
           </div>
           <div class="pl-controls">
             <div class="pl-runs" role="group" aria-label="Run trials">
@@ -242,6 +285,8 @@
             </div>
             <p class="status" id="runStatus" role="status"></p>
             <p class="pl-n" id="nLine"></p>
+            <p class="pl-n" id="deckLine" hidden></p>
+            <p class="pl-note" id="refillNote" role="status"></p>
             <p class="pl-sentence" id="sentence" aria-live="polite"></p>
           </div>
         </div>
@@ -272,7 +317,8 @@
   var els = {};
   ['deviceList', 'optSpinner', 'optDie', 'optCards', 'sectorsInput', 'sidesSelect', 'bySelect', 'deviceStatus', 'seeded', 'seedInput',
    'printWhat', 'previewBtn', 'printBtn', 'stageArea', 'pic', 'lastResult', 'runN', 'runNBtn', 'resetBtn', 'runStatus', 'nLine',
-   'sentence', 'chart', 'tableWrap', 'stageBtn', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'sentence', 'chart', 'tableWrap', 'stageBtn', 'printArea', 'optWS', 'optBag', 'wsRows', 'wsAdd', 'wsTotal', 'bagRows', 'bagAdd', 'bagTotal',
+   'bagBack', 'bagHint', 'cardsBack', 'cardsHint', 'picBox', 'legend', 'deckLine', 'refillNote'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
@@ -285,12 +331,17 @@
 
   /* ---------- settings: the device, its option, the seed, what to print. Never results. ---------- */
   var DEFAULTS = { kind: 'coin', sectors: 4, sides: 6, by: 'suit', seeded: false, seed: 1, printWhat: 'results' };
+  var MARBLES = ['#d9534f', '#3b82c4', '#f0ad4e', '#4cae4c', '#8e5bb5', '#8c8c8c'];
   function loadSettings() {
     var s = {}, raw = null;
     try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
     raw = raw && typeof raw === 'object' ? raw : {};
     var d = P.normalize({ kind: raw.kind, sectors: raw.sectors, sides: raw.sides, by: raw.by });
     s.kind = d.kind;
+    s.sections = P.normalize({ kind: 'wspinner', sections: raw.sections }).sections;
+    s.colours = P.normalize({ kind: 'bag', colours: raw.colours }).colours;
+    s.bagBack = raw.bagBack !== false;
+    s.cardsBack = raw.cardsBack !== false;
     s.sectors = d.sectors || DEFAULTS.sectors;
     s.sides = d.sides || DEFAULTS.sides;
     s.by = d.by || DEFAULTS.by;
@@ -298,17 +349,23 @@
     var sd = Math.floor(Number(raw.seed));
     s.seed = isFinite(sd) && sd >= 0 && sd <= 999999999 ? sd : DEFAULTS.seed;
     s.printWhat = raw.printWhat === 'tally' ? 'tally' : 'results';
-    return s;
+    var order = ['kind', 'sectors', 'sides', 'by', 'seeded', 'seed', 'printWhat', 'sections', 'colours', 'bagBack', 'cardsBack'], o = {};
+    order.forEach(function (k) { o[k] = s[k]; });
+    return o;
   }
   var settings = loadSettings();
   function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* storage full or blocked */ } }
-  function deviceOf(s) { return P.normalize({ kind: s.kind, sectors: s.sectors, sides: s.sides, by: s.by }); }
+  function deviceOf(s) {
+    return P.normalize({ kind: s.kind, sectors: s.sectors, sides: s.sides, by: s.by, sections: s.sections, colours: s.colours,
+      replace: s.kind === 'bag' ? s.bagBack : s.cardsBack });
+  }
 
   /* ---------- the run: one device, counts that add up until Reset ---------- */
-  var device, outs, counts, rng, yMax, last, rotation = 0;
+  var device, outs, counts, rng, yMax, last, rotation = 0, deck = null;
   function newRun() {
     device = deviceOf(settings);
     outs = P.outcomes(device);
+    deck = P.deck(device);              // null when the device puts things back
     counts = outs.map(function () { return 0; });
     rng = settings.seeded ? Rng.make(settings.seed) : Math.random;
     yMax = 0; last = null;
@@ -319,7 +376,14 @@
     if (d.kind === 'die') return 'One d' + d.sides;
     if (d.kind === 'coin') return 'Coin';
     if (d.kind === 'twodice') return 'Two dice, added together';
-    return 'Card draw: ' + (d.by === 'face' ? 'face card or not' : d.by) + ' (a full 52-card deck, the card put back each time)';
+    if (d.kind === 'wspinner') {
+      return 'Custom spinner with ' + d.sections.length + ' sections (' + d.sections.map(function (x) { return x.label + ' ' + x.parts; }).join(', ') + ')';
+    }
+    if (d.kind === 'bag') {
+      var nb = d.colours.reduce(function (a, x) { return a + x.count; }, 0);
+      return 'Bag of ' + nb + ' marbles (' + d.colours.map(function (x) { return x.label + ' ' + x.count; }).join(', ') + '), ' + (d.replace ? 'put back each time' : 'not put back');
+    }
+    return 'Card draw: ' + (d.by === 'face' ? 'face card or not' : d.by) + ' (a full 52-card deck, ' + (d.replace === false ? 'each card kept out until the deck is empty' : 'the card put back each time') + ')';
   }
 
   /* ---------- the picture of the device ---------- */
@@ -331,7 +395,45 @@
     clear(els.pic);
     var s = svg('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': deviceTitle(device) });
     var d = device;
-    if (d.kind === 'spinner') {
+    if (d.kind === 'wspinner') {
+      var wR = 88, wcx = 100, wcy = 106, wwheel = svg('g', { id: 'wheel' }), wden = outs[0].den, wacc = 0;
+      wwheel.style.transformOrigin = wcx + 'px ' + wcy + 'px';
+      wwheel.style.transformBox = 'view-box';
+      outs.forEach(function (o, i) {
+        var f0 = wacc / wden, f1 = (wacc + o.num) / wden; wacc += o.num;
+        var b0 = (f0 * 360 - 90) * Math.PI / 180, b1 = (f1 * 360 - 90) * Math.PI / 180;
+        var wx0 = wcx + wR * Math.cos(b0), wy0 = wcy + wR * Math.sin(b0), wx1 = wcx + wR * Math.cos(b1), wy1 = wcy + wR * Math.sin(b1);
+        wwheel.appendChild(svg('path', { d: 'M' + wcx + ' ' + wcy + ' L' + wx0.toFixed(2) + ' ' + wy0.toFixed(2) + ' A' + wR + ' ' + wR + ' 0 ' + (f1 - f0 > 0.5 ? 1 : 0) + ' 1 ' + wx1.toFixed(2) + ' ' + wy1.toFixed(2) + ' Z',
+          fill: PASTELS[i % PASTELS.length], stroke: '#222', 'stroke-width': 2 }));
+        // the name runs along the sector's middle line, outward from the hub; a sector too thin for the type has none (the legend names it)
+        var mid = (f0 + f1) / 2 * 360, size = o.label.length > 9 ? 11 : 14, arc = (f1 - f0) * 2 * Math.PI * wR * 0.6;
+        if (arc >= size * 1.15) {
+          var tl = Math.min(wR * 0.68, o.label.length * size * 0.6);
+          var t = svg('text', { x: wcx + wR - 8, y: wcy + size * 0.35, 'text-anchor': 'end', 'font-size': size, 'font-weight': 700, fill: '#16222e',
+            transform: 'rotate(' + (mid - 90).toFixed(2) + ' ' + wcx + ' ' + wcy + ')', textLength: tl.toFixed(1), lengthAdjust: 'spacingAndGlyphs' }, o.label);
+          wwheel.appendChild(t);
+        }
+      });
+      wwheel.style.transform = 'rotate(' + rotation + 'deg)';
+      s.appendChild(wwheel);
+      s.appendChild(svg('circle', { cx: wcx, cy: wcy, r: 6, fill: '#222' }));
+      s.appendChild(svg('path', { d: 'M100 4 L92 22 L108 22 Z', fill: 'currentColor', stroke: 'currentColor' }));
+    } else if (d.kind === 'bag') {
+      var bg = svg('g', { id: 'faceB' }), total = outs[0].den, cols = Math.max(3, Math.ceil(Math.sqrt(total))), rows = Math.ceil(total / cols);
+      var cell = Math.min(180 / cols, 180 / rows), mr = cell * 0.4;
+      bg.appendChild(svg('rect', { x: 6, y: 6, width: 188, height: 188, rx: 22, fill: '#efe3cf', stroke: '#222', 'stroke-width': 3 }));
+      var left = outs.map(function (o) { return o.num; });
+      if (deck) { left = outs.map(function () { return 0; }); deck.forEach(function (ci) { left[ci]++; }); }
+      var k = 0, ox = 100 - cols * cell / 2, oy = 100 - rows * cell / 2;
+      outs.forEach(function (o, ci) {
+        for (var m = 0; m < o.num; m++, k++) {
+          var inBag = m < left[ci], mx = ox + (k % cols + 0.5) * cell, my = oy + (Math.floor(k / cols) + 0.5) * cell;
+          bg.appendChild(svg('circle', inBag ? { cx: mx.toFixed(1), cy: my.toFixed(1), r: mr.toFixed(1), fill: MARBLES[ci % MARBLES.length], stroke: '#222', 'stroke-width': 1.5 }
+            : { cx: mx.toFixed(1), cy: my.toFixed(1), r: mr.toFixed(1), fill: 'none', stroke: '#8a7f6e', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }));
+        }
+      });
+      s.appendChild(bg);
+    } else if (d.kind === 'spinner') {
       var n = d.sectors, R = 88, cx = 100, cy = 106, wheel = svg('g', { id: 'wheel' });
       wheel.style.transformOrigin = cx + 'px ' + cy + 'px';
       wheel.style.transformBox = 'view-box';
@@ -382,6 +484,8 @@
     if (!last) return '';
     var d = device, t = last.detail;
     if (d.kind === 'spinner') return 'Landed on ' + t.sector;
+    if (d.kind === 'wspinner') return 'Landed on ' + t.label;
+    if (d.kind === 'bag') return 'Drew ' + t.label;
     if (d.kind === 'die') return 'Rolled a ' + t.face;
     if (d.kind === 'coin') return t.side;
     if (d.kind === 'twodice') return t.dice[0] + ' + ' + t.dice[1] + ' = ' + t.sum;
@@ -390,10 +494,12 @@
 
   /* the one-trial animation; a run of more than one just shows where it ended */
   function showLast(animate) {
-    if (device.kind === 'spinner') {
+    if (device.kind === 'spinner' || device.kind === 'wspinner') {
       var wheel = document.getElementById('wheel');
       if (last && wheel) {
-        var n = device.sectors, center = (last.detail.sector - 0.5) * 360 / n;
+        var center;
+        if (device.kind === 'spinner') center = (last.detail.sector - 0.5) * 360 / device.sectors;
+        else { var before = 0; for (var si = 0; si < last.index; si++) before += outs[si].num; center = (before + outs[last.index].num / 2) / outs[0].den * 360; }
         var delta = (((-center - rotation) % 360) + 360) % 360;
         var target = rotation + (animate ? 720 : 0) + delta;
         if (!animate) wheel.classList.add('instant');
@@ -466,16 +572,53 @@
     els.chart.innerHTML = chartSvg(sum, 'plc', chartBox(false));   // ChartSvg escapes every label; none is typed text
     clear(els.tableWrap); els.tableWrap.appendChild(resultsTable(sum));
     els.nLine.textContent = 'Trials so far: ' + P.fmtInt(sum.n);
+    drawDeckLine();
+    drawLegend();
     els.sentence.textContent = P.sentence(sum, device);
+  }
+
+  /* ---------- the legend and the deck line (WM06) ---------- */
+  function deckNoun() { return device.kind === 'bag' ? { thing: 'bag', item: 'marbles' } : { thing: 'deck', item: 'cards' }; }
+  function drawLegend() {
+    clear(els.legend);
+    var custom = device.kind === 'wspinner' || device.kind === 'bag';
+    els.legend.hidden = !custom;
+    els.picBox.classList.toggle('wide', custom);
+    if (!custom) return;
+    var left = null;
+    if (deck && device.kind === 'bag') { left = outs.map(function () { return 0; }); deck.forEach(function (ci) { left[ci]++; }); }
+    outs.forEach(function (o, i) {
+      var li = el('li');
+      var sw = el('span', 'sw'); sw.style.background = device.kind === 'bag' ? MARBLES[i % MARBLES.length] : PASTELS[i % PASTELS.length]; sw.setAttribute('aria-hidden', 'true');
+      li.appendChild(sw);
+      var txt = device.kind === 'bag'
+        ? o.label + ': ' + o.num + (o.num === 1 ? ' marble' : ' marbles') + (left ? ' (' + left[i] + ' left)' : '')
+        : o.label + ': ' + o.num + (o.num === 1 ? ' part' : ' parts') + ' of ' + o.den;
+      li.appendChild(el('span', '', txt));
+      els.legend.appendChild(li);
+    });
+  }
+  function drawDeckLine() {
+    if (!deck) { els.deckLine.hidden = true; return; }
+    var nn = deckNoun(), total = device.kind === 'bag' ? outs[0].den : 52;
+    els.deckLine.hidden = false;
+    els.deckLine.textContent = 'Left in the ' + nn.thing + ': ' + deck.length + ' of ' + total + (deck.length === 0 ? ' (it refills on the next draw)' : '');
   }
 
   /* ---------- running ---------- */
   function runTrials(n) {
-    var animate = n === 1;
+    var animate = n === 1, refills = 0;
     for (var i = 0; i < n; i++) {
-      var t = P.draw(device, rng);
+      var t = P.draw(device, rng, deck);
       counts[t.index]++;
+      if (t.refilled) refills++;
       last = t;
+    }
+    if (deck) {
+      var nn = deckNoun(), all = device.kind === 'bag' ? outs[0].den : 52;
+      els.refillNote.textContent = refills === 0 ? '' : refills === 1
+        ? (nn.thing === 'bag' ? 'Bag' : 'Deck') + ' refilled: all ' + all + ' ' + nn.item + ' back in.'
+        : (nn.thing === 'bag' ? 'Bag' : 'Deck') + ' refilled ' + refills + ' times in this run.';
     }
     els.runStatus.textContent = '';
     showLast(animate);
@@ -486,6 +629,7 @@
     drawPicture();
     els.lastResult.textContent = '';
     els.runStatus.textContent = '';
+    els.refillNote.textContent = '';
     draw();
   }
   function runN() {
@@ -531,7 +675,89 @@
     els.optSpinner.hidden = settings.kind !== 'spinner';
     els.optDie.hidden = settings.kind !== 'die';
     els.optCards.hidden = settings.kind !== 'cards';
+    els.optWS.hidden = settings.kind !== 'wspinner';
+    els.optBag.hidden = settings.kind !== 'bag';
   }
+
+  /* ---------- the custom spinner's and the bag's rows (WM06) ---------- */
+  var EDIT = {
+    ws:  { box: 'wsRows',  add: 'wsAdd',  key: 'sections', field: 'parts', kind: 'wspinner', noun: 'Section', min: 1, max: 12, rows: 8, def: 1 },
+    bag: { box: 'bagRows', add: 'bagAdd', key: 'colours',  field: 'count', kind: 'bag',      noun: 'Colour',  min: 0, max: 100, rows: 6, def: 1 }
+  };
+  function totalsText() {
+    var ps = settings.sections.reduce(function (a, r) { return a + r.parts; }, 0);
+    els.wsTotal.textContent = 'Parts in all: ' + ps + '. A section\u2019s chance is its parts out of ' + ps + '.';
+    var nb = settings.colours.reduce(function (a, r) { return a + r.count; }, 0);
+    els.bagTotal.textContent = 'Marbles in the bag: ' + nb + ' (at most 100).';
+    els.bagHint.textContent = settings.bagBack ? 'Each draw goes back in, so the chances never change.' : 'A marble drawn stays out. When the bag is empty it is refilled before the next draw.';
+    els.cardsHint.textContent = settings.cardsBack ? 'A full 52-card deck. The card is put back each time.' : 'A full 52-card deck. A card drawn stays out. When all 52 are gone the deck is shuffled back together before the next draw.';
+  }
+  function renderRows(cfg) {
+    var box = els[cfg.box], rows = settings[cfg.key];
+    clear(box);
+    rows.forEach(function (r, i) {
+      var row = el('div', 'editrow');
+      var sw = el('span', 'sw'); sw.style.background = cfg.kind === 'bag' ? MARBLES[i % MARBLES.length] : PASTELS[i % PASTELS.length]; sw.setAttribute('aria-hidden', 'true');
+      var name = document.createElement('input');
+      name.type = 'text'; name.maxLength = 20; name.value = r.label; name.setAttribute('aria-label', cfg.noun + ' ' + (i + 1) + ' name');
+      var num = document.createElement('input');
+      num.type = 'number'; num.min = cfg.min; num.max = cfg.max; num.step = 1; num.inputMode = 'numeric'; num.value = r[cfg.field];
+      num.setAttribute('aria-label', cfg.noun + ' ' + (i + 1) + (cfg.field === 'parts' ? ' parts' : ' marbles'));
+      var del = el('button', 'secondary', '\u00d7');
+      del.type = 'button'; del.setAttribute('aria-label', 'Remove ' + cfg.noun.toLowerCase() + ' ' + r.label); del.disabled = rows.length <= 2;
+      name.addEventListener('change', function () { syncRows(cfg); });
+      num.addEventListener('change', function () { syncRows(cfg); });
+      del.addEventListener('click', function () {
+        settings[cfg.key].splice(i, 1);
+        afterEdit(cfg, true);
+      });
+      row.appendChild(sw); row.appendChild(name); row.appendChild(num); row.appendChild(del);
+      box.appendChild(row);
+    });
+    els[cfg.add].disabled = rows.length >= cfg.rows;
+  }
+  function afterEdit(cfg, rebuild) {
+    var o = {}; o.kind = cfg.kind; o[cfg.key] = settings[cfg.key];
+    var norm = P.normalize(o)[cfg.key];
+    settings[cfg.key] = norm;
+    saveSettings(); totalsText();
+    if (rebuild) renderRows(cfg);
+    reset();
+  }
+  /* read what is typed, let the model clamp it, and put any correction back in the same boxes (no rebuild: focus stays) */
+  function syncRows(cfg) {
+    var rowEls = els[cfg.box].querySelectorAll('.editrow'), raw = [];
+    Array.prototype.forEach.call(rowEls, function (row) {
+      var ins = row.querySelectorAll('input'), o = { label: ins[0].value };
+      o[cfg.field] = ins[1].value === '' ? NaN : Number(ins[1].value);
+      raw.push(o);
+    });
+    var o2 = { kind: cfg.kind }; o2[cfg.key] = raw;
+    var norm = P.normalize(o2)[cfg.key], changed = false;
+    Array.prototype.forEach.call(rowEls, function (row, i) {
+      var ins = row.querySelectorAll('input');
+      if (ins[0].value !== norm[i].label) { ins[0].value = norm[i].label; if (raw[i].label.trim() !== '') changed = true; }
+      if (Number(ins[1].value) !== norm[i][cfg.field] || ins[1].value === '') { ins[1].value = norm[i][cfg.field]; changed = true; }
+      var del = row.querySelector('button'); del.setAttribute('aria-label', 'Remove ' + cfg.noun.toLowerCase() + ' ' + norm[i].label);
+    });
+    els.deviceStatus.textContent = changed
+      ? (cfg.kind === 'bag' ? 'A colour has 0 to 100 marbles, two colours need some, and the bag holds 100 at most; names must differ.' : 'A section has 1 to 12 parts and a different name from the others.')
+      : '';
+    settings[cfg.key] = norm; saveSettings(); totalsText(); reset();
+  }
+  Object.keys(EDIT).forEach(function (k) {
+    var cfg = EDIT[k];
+    els[cfg.add].addEventListener('click', function () {
+      if (settings[cfg.key].length >= cfg.rows) return;
+      var o = { label: '' }; o[cfg.field] = cfg.def;
+      settings[cfg.key].push(o);
+      afterEdit(cfg, true);
+      var inputs = els[cfg.box].querySelectorAll('input[type="text"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    });
+  });
+  els.bagBack.addEventListener('change', function () { settings.bagBack = els.bagBack.checked; saveSettings(); totalsText(); reset(); });
+  els.cardsBack.addEventListener('change', function () { settings.cardsBack = els.cardsBack.checked; saveSettings(); totalsText(); reset(); });
   els.sectorsInput.addEventListener('change', function () {
     var v = Math.round(Number(els.sectorsInput.value));
     if (!isFinite(v) || v < 2 || v > 12) {
@@ -573,6 +799,7 @@
     var tally = settings.printWhat === 'tally';
     sheet.appendChild(el('h1', '', tally ? 'Probability Lab: tally sheet' : 'Probability Lab: results'));
     sheet.appendChild(el('p', 'pl-meta', 'Device: ' + deviceTitle(device)));
+    if (deck) sheet.appendChild(el('p', 'pl-meta', 'Drawn without putting back: the chances below are for the first draw from a full ' + deckNoun().thing + '.'));
     if (tally) {
       var nd = el('div', 'pl-namedate');
       nd.appendChild(el('span', '', 'Name:')); nd.appendChild(el('span', '', 'Date:'));
@@ -621,6 +848,9 @@
   els.seeded.checked = settings.seeded;
   els.seedInput.value = settings.seed;
   els.printWhat.value = settings.printWhat;
+  els.bagBack.checked = settings.bagBack;
+  els.cardsBack.checked = settings.cardsBack;
+  renderRows(EDIT.ws); renderRows(EDIT.bag); totalsText();
   showOptions();
   reset();
   document.body.setAttribute('data-ready', 'yes');
