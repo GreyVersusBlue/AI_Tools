@@ -11938,7 +11938,7 @@ list — locally, privately, with no gradebook integration required.
 - **Skipped — deferred.** **Two-variable analysis.** Scatter with trendline exists; correlation
   coefficient, residuals, and "is this linear?" prompts would make it a real
   data-literacy tool for a middle school science or math class. *(Not
-  attempted this round.)* *(partly shipped: v420 five least-squares fits with R-squared shipped (dcb-fit.js); v961+ (AI-421, WM09): Pearson r with a strength word beside R-squared under a linear trendline, two-way tables and stem-and-leaf shipped; left: residuals and linearity prompts)*
+  attempted this round.)* *(partly shipped: v420 five least-squares fits with R-squared shipped (dcb-fit.js); v962 (AI-421, WM09): Pearson r with a strength word beside R-squared under a linear trendline, two-way tables and stem-and-leaf shipped; left: residuals and linearity prompts)*
 - **Partly done (AI-207, S22, v745).** **Templates by subject.** The lab template is done: two lab
   tables (Ramp, Dissolving; invented) load through sample bars into the lab-data mode (trials →
   each condition's mean, error bars of 1 SD or half the range, a summary table, a one-at-a-time
@@ -15160,8 +15160,7 @@ compare matrix, flow chart; their worked examples made to fit the projector, AI-
 *`Tools/121-probability-lab.html`, support in `Tools/probability-lab/`. Shipped 2026-12-05 (AI-191, improvement list M17,
 v722): see HISTORY.*
 
-- **Not built — cards without replacement.** The spec's optional step 6 (a card is not put back, with a reshuffle note at
-  52 draws). The draw is `ProbLab.draw`'s one `rng()` times 52; without replacement needs a deck that lives in the run.
+- **Built — wishlist WM06 (AI-420, v961): "Custom spinner" (2-8 sections, parts 1-12), "Bag of marbles" (2-6 colours, up to 100) and a "Put it back" switch on the bag and the card draw.** Wishlist WM07 (compound events, tree and grid) and WM08 (sampling mode) are not built.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 122 — Tape Diagram Builder

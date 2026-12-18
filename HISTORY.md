@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-421 (selector line code): 038 Data Chart Builder, two-way tables, stem-and-leaf plot and correlation r (wishlist 2026-12-13 WM09, whole row; `CACHE_VERSION` v961 on the branch, moved above local main at the merge; no decision numbers)
+## AI-421 (selector line code): 038 Data Chart Builder, two-way tables, stem-and-leaf plot and correlation r (wishlist 2026-12-13 WM09, whole row; `CACHE_VERSION` v962, one above local main's v961; no decision numbers)
 
 **What shipped.** `dcb-stats.js`: `twoWay`, `relFreq` (largest-remainder percents in integer tenths, every set adds to exactly 100.0), `largestRowDiff`, `stemLeaf`, `stemLeafBack`, `pearson` (refuses n < 3 and zero spread), `describeR` (|r| >= 0.7 strong, >= 0.4 moderate, else weak; prints a third decimal when two would cross a threshold). `dcb-charts.js`: `segmentedBars` (100% bars, grows taller so each bar holds 24-unit type) and `stemPlot` (monospace, one or back to back). Page: radios `type-twoway` and `type-stem` appended to `CHART_TYPES`; row/column pickers and a Counts / Row / Column / Whole percents choice; the table, its prompt and the largest row-percent difference ride in `#freq-wrap` (so print, the stage and the chart sheet reuse the histogram's side-by-side layout); a back-to-back option and a leaf unit; a `#corr-line` under a linear trendline only (outside the hidden `.hint` so it shows on the stage and on paper). Settings gain `twoWayBy` and `stemBack` only once chosen; the share link gains `twoRow`, `twoCol`, `twoBy`, `stemBack`, `stemUnit`, validated on arrival; no new storage key or share param. PNG export reads the chart's own viewBox now.
 
@@ -20,6 +20,18 @@ to add a to-do to this file, it belongs there instead.
 **Content.** Prompt, captions, notes, key and r wording checked by a second model (Sonnet): "percentage points", the refusal sentences, the category-limit message and the rounding note were reworded.
 
 **Tests.** `test:chart-twoway-core` (exact BigInt r squared, textbook sets, random tables and round trips, 10 broken copies), `test:chart-twoway` (port 10410, 122 checks, also green under DejaVu).
+
+## AI-420 (selector line code): 121 Probability Lab, teacher-made spinner and bag, draws without replacement (wishlist 2026-12-13 WM06, whole row; `CACHE_VERSION` v961, one above local main's v960; no decision numbers)
+
+**What shipped.** `pl-core.js` gains device kinds `wspinner` (2-8 sections, a label of 1-20 characters and 1-12 parts each; chance = parts over all parts) and `bag` (2-6 colours, 0-100 marbles each, 100 at most, at least two colours present), `replace` on `bag` and `cards`, `ProbLab.deck(device)` and `draw/run(device, ..., rng, deck)`. Put back (the default) takes the old path with the same `rng()` calls, so the seeded runs of the five old devices are unchanged (pinned against counts taken from v959). Not put back: each draw removes one item from the deck at a random place and the next draw after it empties refills it first (`refilled: true`). The page has the two editors (add, remove, clamp put back in the box and said), the wheel drawn to size with names along each sector, the bag drawn as counted marbles (drawn-out ones hollow), a legend, "Left in the bag/deck: n of N" and a "Bag/Deck refilled" note, and the print sheets name the device and its fractions. `plab_settings_v1` gains `sections`, `colours`, `bagBack`, `cardsBack` (registry comment updated; no new key, no share param).
+
+**Where it stood, confirmed.** As the spec says (five devices, `devices()`/`normalize()`/`outcomes()`, cards one `rng() * 52`, BACKLOG "Not built"). Differences: none that changed the build.
+
+**Deliberate edits of old pins.** The device list is now seven radios (the arrow wrap goes to the bag, not the cards), and the pinned saved-settings key list has the four new keys at its end.
+
+**Tests.** `pl-core.test.mjs`: seeded counts of the old devices, exact BigInt rational checks (every colour sequence of three draws from R3 G2 B1 has its hypergeometric probability, reds average 3/2, each place in the line is 1/2), 3:1 spinner within 1 point over 100,000, full cycles of a bag of 10 and a 52-card deck, refill flags, clamps. `smoke-probability-lab.mjs`: both editors, table and chances, wheel angles, landing, seeded runs, reload restore, print pages, text-in-container at 360, 1024x768, 1280x720, 1920x1080, axe. Not verified: nothing was printed on paper.
+
+---
 
 ## AI-418 (selector line code): 047 Art Critique word bank, stems and Project critique; 048 Art Portfolio Labels roster fill, Medium/Size, Placard and Table tent, slideshow (wishlist 2026-12-13 WG21, whole row; `CACHE_VERSION` v960, one above local main's v959; no decision numbers)
 

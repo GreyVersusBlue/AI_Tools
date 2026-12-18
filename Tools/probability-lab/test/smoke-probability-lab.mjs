@@ -75,7 +75,7 @@ const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, p
   eq(await labels(page), ['Heads', 'Tails'], 'a coin has heads and tails');
   eq(await page.textContent('#sentence'), 'No trials yet. Press a Run button.', 'no trials yet');
   eq(await page.textContent('#nLine'), 'Trials so far: 0', 'n is 0');
-  eq(await page.$$eval('#deviceList input[type="radio"]', n => n.length), 5, 'five devices as one radio group');
+  eq(await page.$$eval('#deviceList input[type="radio"]', n => n.length), 7, 'seven devices (WM06 added the custom spinner and the bag after the five) as one radio group');
   eq(await stored(page), {}, 'looking at it still stores nothing');
 
   // ---- the coin: Run 100 twice, Reset ---------------------------------------------------
@@ -195,7 +195,7 @@ const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, p
   await page.keyboard.press('ArrowDown'); await settle(page, 30);
   eq(await page.$eval('#deviceList input:checked', n => n.value), 'die', 'ArrowDown moves from the spinner to the die');
   await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await settle(page, 30);
-  ok(await page.$eval('#deviceList input:checked', n => n.value) === 'cards', 'and ArrowUp wraps back round to the cards');
+  ok(await page.$eval('#deviceList input:checked', n => n.value) === 'bag', 'and ArrowUp wraps back round to the last device, the bag (the cards were last before WM06)');
 
   eq(page.__errs, [], 'no page errors across the devices');
   await page.close();
@@ -239,7 +239,7 @@ const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, p
   eq(Object.keys(st), ['plab_settings_v1'], 'only plab_settings_v1 is stored');
   const saved = JSON.parse(st.plab_settings_v1);
   eq([saved.kind, saved.sides], ['die', 8], 'the device and its option');
-  eq(Object.keys(saved), ['kind', 'sectors', 'sides', 'by', 'seeded', 'seed', 'printWhat'], 'the settings are those fields and no count or result');
+  eq(Object.keys(saved), ['kind', 'sectors', 'sides', 'by', 'seeded', 'seed', 'printWhat', 'sections', 'colours', 'bagBack', 'cardsBack'], 'the settings are those fields (the last four are WM06\'s) and no count or result');
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 80);
   eq(await page.$eval('#deviceList input:checked', n => n.value), 'die', 'the device comes back');
   eq(await page.inputValue('#sidesSelect'), '8', 'and its sides');
@@ -363,6 +363,297 @@ for (const motion of ['no-preference', 'reduce']) {
   await p2.close();
   await page.close();
 }
+
+// ---- WM06: the custom spinner, the bag of marbles, and draws without putting back ---------------------------------
+const rowsOf = (page, box) => page.$$eval(`#${box} .editrow`, rs => rs.map(r => { const i = r.querySelectorAll('input'); return [i[0].value, Number(i[1].value)]; }));
+const setRow = async (page, box, i, label, n) => {
+  const r = (await page.$$(`#${box} .editrow`))[i];
+  const ins = await r.$$('input');
+  if (label !== null) { await ins[0].fill(label); await ins[0].dispatchEvent('change'); }
+  if (n !== null) { await ins[1].fill(String(n)); await ins[1].dispatchEvent('change'); }
+  await settle(page, 30);
+};
+// each wheel sector's angle in degrees, from its path "M cx cy L x0 y0 A R R 0 f 1 x1 y1 Z"
+const sectorAngles = page => page.$$eval('#wheel path', ps => ps.map(p => {
+  const m = p.getAttribute('d').match(/M([\d.-]+) ([\d.-]+) L([\d.-]+) ([\d.-]+) A[\d.-]+ [\d.-]+ 0 [01] 1 ([\d.-]+) ([\d.-]+) Z/).slice(1).map(Number);
+  const a0 = Math.atan2(m[3] - m[1], m[2] - m[0]), a1 = Math.atan2(m[5] - m[1], m[4] - m[0]);
+  return (((a1 - a0) * 180 / Math.PI) % 360 + 360) % 360;
+}));
+const SPIN3 = { kind: 'wspinner', sections: [{ label: 'Red', parts: 3 }, { label: 'Blue', parts: 1 }, { label: 'Green', parts: 4 }] };
+{
+  const page = await open();
+  await pick(page, 'wspinner');
+  eq(await labels(page), ['Red', 'Blue'], 'custom spinner: it opens as Red 3, Blue 1');
+  eq(await cells(page, 0), ['3/4', '1/4'], 'custom spinner: the chances 3/4 and 1/4');
+  eq(await cells(page, 1), ['75.0', '25.0'], 'custom spinner: expected 75.0 and 25.0');
+  eq(await rowsOf(page, 'wsRows'), [['Red', 3], ['Blue', 1]], 'the editor shows the two sections');
+  ok(await page.$eval('#optWS', n => !n.hidden) && await page.$eval('#optBag', n => n.hidden), 'only the spinner editor is open');
+  eq(await page.$eval('#wsRows .editrow button', b => b.disabled), true, 'a spinner cannot go below two sections');
+  await page.click('#wsAdd'); await settle(page, 30);
+  eq(await rowsOf(page, 'wsRows'), [['Red', 3], ['Blue', 1], ['Section 3', 1]], 'Add a section: a third, named for its place');
+  eq(await page.evaluate(() => document.activeElement.value), 'Section 3', 'and its name box has the focus');
+  await setRow(page, 'wsRows', 2, 'Green', 4);
+  eq(await labels(page), ['Red', 'Blue', 'Green'], 'the table follows the editor');
+  eq(await cells(page, 0), ['3/8', '1/8', '4/8'], '3, 1 and 4 parts: 3/8, 1/8, 4/8');
+  eq(await cells(page, 1), ['37.5', '12.5', '50.0'], 'expected 37.5, 12.5, 50.0');
+  const ang = await sectorAngles(page);
+  ok(ang.every((a, i) => Math.abs(a - [135, 45, 180][i]) < 0.3), `the wheel is drawn to size: ${ang.map(a => a.toFixed(1)).join(', ')} degrees for 3:1:4`);
+  eq(await page.$$eval('#wheel text', t => t.map(x => x.textContent)), ['Red', 'Blue', 'Green'], 'each section carries its name');
+  eq(await page.$$eval('#legend li', l => l.map(x => x.textContent)), ['Red: 3 parts of 8', 'Blue: 1 part of 8', 'Green: 4 parts of 8'], 'and the legend names the parts');
+  // a clamp is put back in the box and said
+  await setRow(page, 'wsRows', 1, null, 99);
+  eq((await rowsOf(page, 'wsRows'))[1], ['Blue', 12], 'parts above 12 are put back to 12');
+  ok((await page.textContent('#deviceStatus')).includes('1 to 12'), 'and the page says why');
+  await setRow(page, 'wsRows', 1, 'red', 1);
+  eq((await rowsOf(page, 'wsRows'))[1], ['red 2', 1], 'a repeated name (any case) is made different');
+  await setRow(page, 'wsRows', 1, 'Blue', 1);
+  // a name is text, never markup
+  await setRow(page, 'wsRows', 0, '<b>x</b><img src=x onerror=alert(1)>', null);
+  eq(await page.$eval('#wsRows .editrow input', i => i.value), '<b>x</b><img src=x o', 'a name is cut at 20 characters and stays text');
+  eq(await page.$$eval('#stageArea b, #stageArea img, #optWS b, #optWS img, #legend b, #legend img', n => n.length), 0, 'no tag from a name reaches the page');
+  await setRow(page, 'wsRows', 0, 'Red', null);
+  // Add up to 8, then no more
+  for (let i = 0; i < 6; i++) { if (!(await page.$eval('#wsAdd', b => b.disabled))) await page.click('#wsAdd'); }
+  await settle(page, 30);
+  eq((await rowsOf(page, 'wsRows')).length, 8, 'at most 8 sections');
+  eq(await page.$eval('#wsAdd', b => b.disabled), true, 'and Add is then off');
+  // remove back to three
+  for (let i = 0; i < 5; i++) { await page.click('#wsRows .editrow:last-child button'); await settle(page, 20); }
+  eq((await rowsOf(page, 'wsRows')).length, 3, 'Remove takes a section out');
+
+  // runs: 100 trials add up; seeded = the model's run
+  await page.click('[data-run="100"]'); await settle(page, 30);
+  eq(sum(await counts(page)), 100, 'custom spinner: 100 trials');
+  ok(/^Landed on (Red|Blue|Green)$/.test(await page.textContent('#lastResult')), 'the last result names the section');
+  ok(/^After 100 trials: \d+(\.\d)?% of spins landing on (Red|Blue|Green) against (37\.5|12\.5|50)% expected \(the furthest/.test(await page.textContent('#sentence')), 'the sentence: ' + await page.textContent('#sentence'));
+  const dev = P.normalize({ kind: 'wspinner', sections: await page.evaluate(() => JSON.parse(localStorage.plab_settings_v1).sections) });
+  await page.check('#seeded'); await page.fill('#seedInput', '77'); await page.dispatchEvent('#seedInput', 'change'); await settle(page, 30);
+  await page.click('[data-run="1000"]'); await settle(page, 30);
+  eq(await counts(page), P.run(dev, 1000, Rng.make(77)), 'a seeded custom-spinner run is the model\'s run');
+  await page.uncheck('#seeded');
+  // every spin ends with the section under the pointer
+  await page.click('#resetBtn');
+  let landed = true;
+  for (let i = 0; i < 12; i++) {
+    await page.click('[data-run="1"]'); await settle(page, 20);
+    const name = (await page.textContent('#lastResult')).replace('Landed on ', '');
+    const a = await page.$eval('#wheel', w => Number(/rotate\(([-\d.]+)deg\)/.exec(w.style.transform)[1]));
+    const k = dev.sections.findIndex(x => x.label === name);
+    const before = dev.sections.slice(0, k).reduce((q, x) => q + x.parts, 0), total = dev.sections.reduce((q, x) => q + x.parts, 0);
+    const at = ((((before + dev.sections[k].parts / 2) / total * 360 + a) % 360) + 360) % 360;
+    if (!(at < 0.01 || at > 359.99)) { landed = false; console.log(`  ${name}: angle ${a}, lands at ${at}`); }
+  }
+  ok(landed, 'the section it landed on is under the pointer after every spin');
+  // stored, and back after a reload
+  const saved = JSON.parse((await stored(page)).plab_settings_v1);
+  eq(saved.sections, dev.sections, 'the sections are stored in plab_settings_v1 (labels and parts)');
+  eq(saved.kind, 'wspinner', 'with the device');
+  await page.reload({ waitUntil: 'load' }); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 80);
+  eq(await page.$eval('#deviceList input:checked', n => n.value), 'wspinner', 'a reloaded page restores the device');
+  eq(await labels(page), ['Red', 'Blue', 'Green'], 'and its section names');
+  eq(await cells(page, 0), ['3/8', '1/8', '4/8'], 'and its sizes');
+  eq(await rowsOf(page, 'wsRows'), [['Red', 3], ['Blue', 1], ['Green', 4]], 'and the editor rows');
+  eq(page.__errs, [], 'no page errors on the custom spinner');
+  eq(page.__blocked, [], 'nothing fetched from off the site');
+  await page.close();
+}
+// a damaged save of the new fields falls back to the defaults, not an error
+{
+  const page = await open({ settings: { kind: 'bag', colours: 'nope', sections: [1], bagBack: 'x', cardsBack: 0 } });
+  eq(await labels(page), ['Red', 'Blue'], 'a damaged bag save opens as Red 6, Blue 4');
+  eq(await cells(page, 0), ['6/10', '4/10'], 'with its chances');
+  eq(await page.$eval('#bagBack', n => n.checked), true, 'and Put it back on');
+  eq(page.__errs, [], 'no page error');
+  await page.close();
+}
+{
+  const page = await open();
+  await pick(page, 'bag');
+  eq(await labels(page), ['Red', 'Blue'], 'bag: it opens as Red 6, Blue 4');
+  eq(await cells(page, 1), ['60.0', '40.0'], 'bag: expected 60.0 and 40.0');
+  eq(await page.$eval('#bagBack', n => n.checked), true, 'Put it back is on by default');
+  eq(await page.$eval('#deckLine', n => n.hidden), true, 'and with it on there is no bag count line');
+  // make Red 4, Green 3, Gold 2, Blue 1
+  await setRow(page, 'bagRows', 0, null, 4); await setRow(page, 'bagRows', 1, 'Blue', 1);
+  await page.click('#bagAdd'); await page.click('#bagAdd'); await settle(page, 30);
+  await setRow(page, 'bagRows', 2, 'Green', 3); await setRow(page, 'bagRows', 3, 'Gold', 2);
+  eq(await rowsOf(page, 'bagRows'), [['Red', 4], ['Blue', 1], ['Green', 3], ['Gold', 2]], 'the bag editor holds four colours');
+  eq(await labels(page), ['Red', 'Blue', 'Green', 'Gold'], 'the table has them');
+  eq(await cells(page, 0), ['4/10', '1/10', '3/10', '2/10'], 'chances over 10');
+  eq(await cells(page, 1), ['40.0', '10.0', '30.0', '20.0'], 'expected 40, 10, 30, 20');
+  eq(await page.$$eval('#faceB circle', c => c.length), 10, 'the bag is drawn as 10 marbles');
+  eq(await page.$$eval('#faceB circle[stroke-dasharray]', c => c.length), 0, 'none of them drawn out');
+  eq(await page.textContent('#bagTotal'), 'Marbles in the bag: 10 (at most 100).', 'the total is shown');
+  // clamps
+  await setRow(page, 'bagRows', 0, null, 400);
+  eq((await rowsOf(page, 'bagRows'))[0][1], 94, 'a count over 100 is capped, and the bag holds 100 at most (94 + 1 + 3 + 2 = 100)');
+  await setRow(page, 'bagRows', 0, null, 4);
+  await setRow(page, 'bagRows', 1, null, 0); await setRow(page, 'bagRows', 2, null, 0); await setRow(page, 'bagRows', 3, null, 0);
+  ok((await rowsOf(page, 'bagRows')).filter(r => r[1] > 0).length >= 2, 'a bag keeps at least two colours with marbles');
+  await setRow(page, 'bagRows', 0, null, 4); await setRow(page, 'bagRows', 1, null, 1); await setRow(page, 'bagRows', 2, null, 3); await setRow(page, 'bagRows', 3, null, 2);
+  eq(await cells(page, 0), ['4/10', '1/10', '3/10', '2/10'], 'rebuilt: Red 4, Blue 1, Green 3, Gold 2');
+  // put back (default): 100 draws can repeat and the counts add to 100
+  await page.click('[data-run="100"]'); await settle(page, 30);
+  eq(sum(await counts(page)), 100, 'put back: 100 draws');
+  ok(/^Drew (Red|Blue|Green|Gold)$/.test(await page.textContent('#lastResult')), 'the last draw names the colour');
+  // not put back
+  await page.uncheck('#bagBack'); await settle(page, 30);
+  eq(await counts(page), [0, 0, 0, 0], 'turning Put it back off starts over');
+  eq(await page.textContent('#deckLine'), 'Left in the bag: 10 of 10', 'the bag count line: 10 of 10');
+  eq(await page.textContent('#bagHint'), 'A marble drawn stays out. When the bag is empty it is refilled before the next draw.', 'and the hint says what happens');
+  await page.fill('#runN', '10'); await page.click('#runNBtn'); await settle(page, 30);
+  eq(await counts(page), [4, 1, 3, 2], 'ten draws without putting back take every marble exactly once: 4, 1, 3, 2');
+  eq(await page.textContent('#deckLine'), 'Left in the bag: 0 of 10 (it refills on the next draw)', 'the bag is then empty');
+  eq(await page.textContent('#refillNote'), '', 'and no refill is reported yet');
+  eq(await page.$$eval('#faceB circle[stroke-dasharray]', c => c.length), 10, 'all ten marbles are shown as drawn out');
+  eq(await page.$$eval('#legend li', l => l.map(x => x.textContent)), ['Red: 4 marbles (0 left)', 'Blue: 1 marble (0 left)', 'Green: 3 marbles (0 left)', 'Gold: 2 marbles (0 left)'], 'the legend counts what is left');
+  await page.click('[data-run="1"]'); await settle(page, 30);
+  eq(await page.textContent('#refillNote'), 'Bag refilled: all 10 marbles back in.', 'the next draw refills it and says so');
+  eq(await page.textContent('#deckLine'), 'Left in the bag: 9 of 10', 'and 9 are left');
+  await page.click('[data-run="100"]'); await settle(page, 30);
+  eq(sum(await counts(page)), 111, '111 draws counted');
+  eq(await page.textContent('#refillNote'), 'Bag refilled 10 times in this run.', '100 more draws from 9 left refill it 10 times');
+  const c111 = await counts(page);
+  eq(c111.map((x, i) => x - [4, 1, 3, 2][i] * 11).map(x => x >= -2 && x <= 2), [true, true, true, true], 'and after 111 draws every colour is within 2 of 11 bags\' worth (the last bag is part used)');
+  // a seeded run is the model's run, deck and all
+  await page.click('#resetBtn');
+  await page.check('#seeded'); await page.fill('#seedInput', '5'); await page.dispatchEvent('#seedInput', 'change'); await settle(page, 30);
+  await page.click('[data-run="100"]'); await page.click('[data-run="10"]'); await settle(page, 30);
+  const bagDev = P.normalize({ kind: 'bag', replace: false, colours: await page.evaluate(() => JSON.parse(localStorage.plab_settings_v1).colours) });
+  eq(await counts(page), P.run(bagDev, 110, Rng.make(5)), 'a seeded bag run without put-back is the model\'s run');
+  await page.uncheck('#seeded');
+  // the stored settings and a reload
+  const saved = JSON.parse((await stored(page)).plab_settings_v1);
+  eq([saved.kind, saved.bagBack, saved.colours], ['bag', false, [{ label: 'Red', count: 4 }, { label: 'Blue', count: 1 }, { label: 'Green', count: 3 }, { label: 'Gold', count: 2 }]], 'the bag (labels and counts) and the switch are stored');
+  await page.reload({ waitUntil: 'load' }); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 80);
+  eq(await page.$eval('#deviceList input:checked', n => n.value), 'bag', 'a reloaded page restores the bag');
+  eq(await cells(page, 0), ['4/10', '1/10', '3/10', '2/10'], 'its chances');
+  eq(await page.$eval('#bagBack', n => n.checked), false, 'and Put it back off');
+  eq(await page.textContent('#deckLine'), 'Left in the bag: 10 of 10', 'with a full bag (the draws are not stored)');
+  eq(page.__errs, [], 'no page errors on the bag');
+  await page.close();
+}
+{
+  // cards: with put-back the old path is byte-identical; without it 52 draws are the whole deck
+  const page = await open({ settings: { kind: 'cards', by: 'suit', seeded: true, seed: 121 } });
+  await page.click('[data-run="1000"]'); await settle(page, 30);
+  eq(await counts(page), [251, 238, 259, 252], 'cards put back: the seeded run is the one from before WM06');
+  eq(await page.$eval('#deckLine', n => n.hidden), true, 'with no deck line');
+  await page.uncheck('#cardsBack'); await settle(page, 30);
+  eq(await page.textContent('#deckLine'), 'Left in the deck: 52 of 52', 'not put back: a full deck');
+  eq(await page.textContent('#cardsHint'), 'A full 52-card deck. A card drawn stays out. When all 52 are gone the deck is shuffled back together before the next draw.', 'the hint says so');
+  await page.fill('#runN', '52'); await page.click('#runNBtn'); await settle(page, 30);
+  eq(await counts(page), [13, 13, 13, 13], '52 draws without putting back: 13 of each suit exactly');
+  eq(await page.textContent('#deckLine'), 'Left in the deck: 0 of 52 (it refills on the next draw)', 'the deck is empty');
+  await page.click('[data-run="1"]'); await settle(page, 30);
+  eq(await page.textContent('#refillNote'), 'Deck refilled: all 52 cards back in.', 'then it is refilled, with a note');
+  const st = JSON.parse((await stored(page)).plab_settings_v1);
+  eq(st.cardsBack, false, 'the switch is stored');
+  eq(page.__errs, [], 'no page errors on the cards');
+  await page.close();
+}
+{
+  // the sheets carry the device and its fractions
+  const page = await open({ settings: { kind: 'bag', bagBack: false, colours: [{ label: 'Red', count: 4 }, { label: 'Blue', count: 1 }, { label: 'Green', count: 3 }, { label: 'Gold', count: 2 }], printWhat: 'results' } });
+  await page.fill('#runN', '10'); await page.click('#runNBtn'); await settle(page, 30);
+  await page.click('#printBtn'); await settle(page, 50);
+  const t = await page.textContent('#printArea');
+  ok(t.includes('Bag of 10 marbles (Red 4, Blue 1, Green 3, Gold 2), not put back'), 'the results sheet names the bag and its counts');
+  ok(t.includes('4/10') && t.includes('3/10') && t.includes('Drawn without putting back'), 'with the fractions and the note that they are for a full bag');
+  await page.emulateMedia({ media: 'print' });
+  eq(await pdfOf(page), 1, 'the bag results sheet is one page');
+  await page.emulateMedia({ media: 'screen' });
+  await page.selectOption('#printWhat', 'tally'); await settle(page, 30);
+  await page.click('#printBtn'); await settle(page, 50);
+  const tt = await page.textContent('#printArea');
+  ok(tt.includes('4/10 ≈ 40%') === false && tt.includes('4/10 = 40%') && tt.includes('Gold'), 'the tally sheet lists each colour with its fraction');
+  await page.emulateMedia({ media: 'print' });
+  eq(await pdfOf(page), 1, 'the bag tally sheet is one page');
+  await page.emulateMedia({ media: 'screen' });
+  await page.close();
+  const p2 = await open({ settings: { kind: 'wspinner', sections: SPIN3.sections, printWhat: 'tally' } });
+  await p2.click('#printBtn'); await settle(p2, 50);
+  const t2 = await p2.textContent('#printArea');
+  ok(t2.includes('Custom spinner with 3 sections (Red 3, Blue 1, Green 4)') && t2.includes('3/8 = 37.5%') && t2.includes('1/8 = 12.5%'), 'the custom spinner tally sheet: the device, the sizes and the fractions');
+  await p2.emulateMedia({ media: 'print' });
+  eq(await pdfOf(p2), 1, 'one page');
+  await p2.close();
+}
+// text inside its container, at the sizes of the room, with the longest names the editors allow
+const LONG = ['Strawberry Shortcake', 'Blueberry Cheesecake', 'Chocolate Fudge Sundae', 'Vanilla Bean Ice Cream', 'Peppermint Candy Cane', 'Lemon Meringue Pie', 'Pumpkin Spice Latte', 'Caramel Apple Crumble']
+  .map((l, i) => ({ label: l.slice(0, 20), parts: [12, 1, 7, 3, 12, 5, 1, 12][i], count: [30, 5, 10, 15, 20, 10, 5, 5][i] }));
+const CASES = [
+  { name: 'custom spinner, 8 long names', settings: { kind: 'wspinner', sections: LONG.map(x => ({ label: x.label, parts: x.parts })) } },
+  { name: 'bag, 6 long names, not put back', settings: { kind: 'bag', bagBack: false, colours: LONG.slice(0, 6).map(x => ({ label: x.label, count: x.count })) } },
+  { name: 'bag of 100', settings: { kind: 'bag', colours: [{ label: 'Red', count: 50 }, { label: 'Blue', count: 50 }] } },
+];
+for (const [w, h] of [[360, 740], [1024, 768], [1280, 720], [1920, 1080]]) {
+  for (const c of CASES) {
+    const page = await open({ width: w, height: h, settings: c.settings });
+    await page.click('[data-run="10"]'); await page.click('[data-run="1"]'); await settle(page, 60);
+    const tag = `${w}x${h} ${c.name}`;
+    const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    ok(o.sw <= o.cw, `${tag}: no sideways scroll (${o.sw} in ${o.cw})`);
+    // every editor row's controls sit inside the row and the card
+    const rowBad = await page.$$eval('.editrow:not([hidden])', rs => rs.filter(r => r.offsetParent).flatMap(r => {
+      const rr = r.getBoundingClientRect(), card = r.closest('.card').getBoundingClientRect();
+      return [...r.children].filter(n => { const b = n.getBoundingClientRect(); return b.left < rr.left - 0.5 || b.right > rr.right + 0.5 || b.right > card.right + 0.5; }).map(n => n.tagName);
+    }));
+    eq(rowBad, [], `${tag}: every editor control is inside its row and card`);
+    // the legend and the picture are inside the stage, off the controls
+    const lay = await page.evaluate(() => {
+      const box = n => n.getBoundingClientRect(), st = box(document.getElementById('stageArea'));
+      const items = [...document.querySelectorAll('#legend li, #legend li span, #deckLine:not([hidden]), #refillNote, #lastResult, #pic svg')].filter(n => n.offsetParent || n.tagName === 'svg');
+      const out = items.filter(n => { const b = box(n); return b.width && (b.left < st.left - 0.5 || b.right > st.right + 0.5); }).map(n => n.id || n.textContent.slice(0, 20));
+      const legend = document.getElementById('legend'), ctrl = document.querySelector('.pl-controls');
+      const l = box(legend), k = box(ctrl);
+      const overlap = !legend.hidden && l.width && l.left < k.right - 0.5 && l.right > k.left + 0.5 && l.top < k.bottom - 0.5 && l.bottom > k.top + 0.5;
+      const clipped = [...document.querySelectorAll('#legend li, #deckLine, #refillNote, .pl-sentence, .pl-n')].filter(n => n.offsetParent && n.scrollWidth > n.clientWidth + 1).map(n => n.id || n.className);
+      return { out, overlap, clipped };
+    });
+    eq(lay.out, [], `${tag}: legend, counts and picture stay inside the stage`);
+    eq(lay.overlap, false, `${tag}: the legend does not overlap the run controls`);
+    eq(lay.clipped, [], `${tag}: no line of text is wider than its box`);
+    // every name drawn on the wheel is inside the picture
+    if (c.settings.kind === 'wspinner') {
+      const bad = await page.$eval('#pic svg', svg => { const r = svg.getBoundingClientRect(); return [...svg.querySelectorAll('#wheel text')].filter(t => { const b = t.getBoundingClientRect(); return b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1; }).map(t => t.textContent); });
+      eq(bad, [], `${tag}: each name on the wheel is inside the picture`);
+    }
+    // the results table and chart still fit
+    const tb = await page.$eval('#tableWrap', n => n.scrollWidth <= n.clientWidth + 1);
+    if (w >= 1024) ok(tb, `${tag}: the results table fits its box`);
+    if (w === 1280 || w === 1920) {
+      await page.keyboard.press('f'); await settle(page, 200);
+      const f = await page.evaluate(() => {
+        const px = n => parseFloat(getComputedStyle(n).fontSize);
+        const sel = ['#legend li:not([hidden])', '#nLine', '#deckLine:not([hidden])', '#sentence', '#refillNote'];
+        return sel.map(s => { const n = document.querySelector(s); return n && n.offsetParent ? [s, px(n)] : null; }).filter(Boolean);
+      });
+      if (w === 1280) ok(f.every(([, p]) => p >= 24), `${tag} fullscreen: stage text is 24+ px (${f.map(([s, p]) => s.split(':')[0] + ' ' + p.toFixed(1)).join(', ')})`);
+      const lay2 = await page.evaluate(() => {
+        const st = document.getElementById('stageArea').getBoundingClientRect();
+        return [...document.querySelectorAll('#legend li, #deckLine:not([hidden]), #refillNote, #sentence, #nLine')].filter(n => n.offsetParent && n.getBoundingClientRect().right > st.right + 0.5).map(n => n.id || n.textContent.slice(0, 20));
+      });
+      eq(lay2, [], `${tag} fullscreen: nothing runs out of the stage`);
+      const ov = await page.evaluate(() => { const l = document.getElementById('legend').getBoundingClientRect(), k = document.querySelector('.pl-controls').getBoundingClientRect(); return l.width > 0 && l.left < k.right - 0.5 && l.right > k.left + 0.5 && l.top < k.bottom - 0.5 && l.bottom > k.top + 0.5; });
+      eq(ov, false, `${tag} fullscreen: the legend does not overlap the run controls`);
+      await page.keyboard.press('f'); await settle(page, 150);
+    }
+    eq(page.__errs, [], `${tag}: no page errors`);
+    await page.close();
+  }
+}
+{
+  for (const dark of [false, true]) {
+    for (const settings of [{ kind: 'wspinner', sections: SPIN3.sections }, { kind: 'bag', bagBack: false }]) {
+      const page = await open({ dark, settings });
+      await page.click('[data-run="10"]'); await settle(page, 50);
+      eq((await a11yScan(page)).map(x => x.id), [], `axe: nothing serious on ${settings.kind} (${dark ? 'dark' : 'light'})`);
+      await page.close();
+    }
+  }
+}
+
 
 // ---- layout: a phone, the projector sizes ---------------------------------------------------------
 {
