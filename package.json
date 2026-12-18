@@ -449,6 +449,7 @@
     "test:clues-remote": "node Tools/context-clues-practice/test/smoke-remote.mjs",
     "test:electoral-map": "node Tools/electoral-college-map/test/ecm-logic.test.mjs",
     "test:electoral-map-smoke": "node Tools/electoral-college-map/test/smoke-electoral-map.mjs",
+    "test:electoral-tiles": "node Tools/electoral-college-map/test/smoke-electoral-tiles.mjs",
     "test:coord-battleship": "node Tools/coordinates-battleship/test/cb-logic.test.mjs",
     "test:coord-battleship-smoke": "node Tools/coordinates-battleship/test/smoke-coord-battleship.mjs",
     "test:coord-battleship-games": "node Tools/coordinates-battleship/test/smoke-coord-battleship-games.mjs",

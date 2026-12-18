@@ -9,6 +9,16 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-438 (selector line code): 115 Electoral College Map, tile-grid view (wishlist WH15; `CACHE_VERSION` v986, one above main's v985; no decision numbers)
+
+**What shipped.** A Map / Tiles toggle beside the toolbar. Tiles swaps the outline map for a 12 by 8 grid of equal squares (51 places, plus 5 small tiles for ME-1, ME-2, NE-1..3), each with its abbreviation and electoral votes (from `units()`, never typed again); the small-and-split strip hides in tile view. A tile click runs the same `cycle()` as a map click, so the tally, the verdict and Paths to 270 (WH13) follow in both views. Tiles are `role="button"` groups in row-by-row order, Enter or Space cycles, owner colours and hatch patterns as on the map. `TILES`, `DISTRICT_TILES` (layout data, not geography) in `ecm-data.js`; `buildTiles()` and `tileAt()` in `ecm-map.js`; `view` ('map' or 'tiles', default map) in `cleanState` and in the existing `ecm_state_v1` (no new key; registry comment updated). The three hatch patterns moved to a zero-size shared SVG so they still paint while the map is hidden. At 1100 px and under the tile view stacks the side column below the grid so tiles stay finger-sized.
+**Not built (decided).** EV-sized squares (wishlist default: not now).
+**Layout check.** A second model read the adjacency only (no real border placed 3 or more cells apart; nothing odd); it used Sonnet, since Devon's 12-17 rule asks for Sonnet unless Opus is truly needed.
+**Tests.** `ecm-logic.test.mjs` +tiles (51 + 5, unique cells, every unit in 2020 and 2010 has a tile, no overlaps, random click sequences tally alike, `view` defaults); new `smoke-electoral-tiles.mjs` (`npm run test:electoral-tiles`, port 10570): toggle, tile clicks versus map clicks, keyboard, reload, old record, labels at least 24 px at 1280, tiles at least 44 px, labels inside tiles at 1920, 1280, 1024, 360 px no sideways scroll, axe both themes. Edited assertion: `smoke-electoral-map.mjs` pinned the stored record's six fields; it now pins seven (`view`).
+**Not verified.** No real touch device.
+
+---
+
 ## AI-437 (selector line code): 129 Climograph & Population Pyramid Builder, Koppen classifier, nine climates, demographic transition and Compare (wishlist WH20; `CACHE_VERSION` v985, one above main's v984; no decision numbers)
 
 **Classifier.** New pure `cpb-koppen.js` (`CpbKoppen.classify`, 30 codes): the Peel, Finlayson and McMahon (2007) rules in degrees C and mm, B tested first (so a hot dry place is a desert, not tropical), the dry limit 20 x MAT plus 0, 280 or 140 by the 70% rule, Af at 60 mm, Am against 100 minus MAP/25, C and D split at 0 C (the older 3 C line is not used, and the page says so), s then w then f, a/b/c/d by 22 C, four months at 10 C and minus 38 C; summer is April to September in the north and October to March in the south. Fahrenheit and inches are converted and rounded to six places first, so 64.4 F is exactly 18 C. The page's **Classify this climate** button walks the steps one per click (Next step, Show all steps, Start over, Close) at 24 px, under the chart and inside the fullscreen stage; the walk closes when the data changes and ends on "Koppen code: Am, tropical monsoon (group A, tropical)". Aw and As are one code (Aw), as in Peel et al.

@@ -169,7 +169,7 @@ try {
   ok(/Tied, left unassigned: California/.test(await page.textContent('#mockMsg')), 'the tie is named');
   const s = await stored();
   eq(s.counts, { TX: { A: 12, B: 9 }, CA: { A: 5, B: 5 }, 'NE-2': { B: 3 } }, 'counts are stored, nothing else about the class');
-  eq(Object.keys(s).sort(), ['apportionment', 'assign', 'counts', 'names', 'third', 'year'], 'the stored record has only its six fields');
+  eq(Object.keys(s).sort(), ['apportionment', 'assign', 'counts', 'names', 'third', 'view', 'year'], 'the stored record has only its seven fields (WH15 added view)');
   ok(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'gvb-a11y-prefs')).then(k => k.join() === 'ecm_state_v1'), 'one key is stored');
 
   /* ── axe, both themes; nothing offsite ── */

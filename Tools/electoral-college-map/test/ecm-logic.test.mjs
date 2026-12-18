@@ -248,6 +248,69 @@ eq(L.percentOf(2n ** 55n, 2n ** 56n), '50.0', 'percent: half of 2^56, exact');
 eq(L.percentOf(0n, 0n), '0.0', 'percent: nothing to share');
 eq(L.PATHS_MAX_OPEN, 40, 'the panel gives up above 40 open units');
 
+
+/* WH15 (AI-438): the tile-grid view */
+{
+  const M = await import('../ecm-map.js');
+  eq(D.TILES.length, 51, 'tiles: one for each of the 50 states and DC');
+  eq(D.DISTRICT_TILES.map(t => t.abbr), ['ME-1', 'ME-2', 'NE-1', 'NE-2', 'NE-3'], 'tiles: the five district tiles');
+  eq([D.TILE_COLS, D.TILE_ROWS], [12, 8], 'tiles: a 12 by 8 grid');
+  for (const t of D.TILES) ok(Number.isInteger(t.col) && Number.isInteger(t.row) && t.col >= 0 && t.col < 12 && t.row >= 0 && t.row < 8, 'tile ' + t.abbr + ' sits on the grid');
+  eq(new Set(D.TILES.map(t => t.col + ',' + t.row)).size, 51, 'tiles: unique cells');
+  eq(new Set(D.TILES.map(t => t.abbr)).size, 51, 'tiles: unique abbreviations');
+  eq(D.TILES.map(t => t.abbr).sort(), D.STATES.map(s => s.abbr).sort(), 'tiles: exactly the abbreviations STATES holds');
+  const rects = M.buildTiles();
+  eq(rects.length, 56, 'tiles: 56 rectangles');
+  for (const key of Object.keys(D.APPORTIONMENTS)) {
+    const ids = new Set(rects.map(r => r.id));
+    for (const u of L.units(key)) ok(ids.has(u.id), key + ': unit ' + u.id + ' has a tile');
+    eq(rects.length, L.units(key).length, key + ': as many tiles as units');
+  }
+  for (let i = 0; i < rects.length; i++) {
+    const a = rects[i];
+    ok(a.w >= 46 && a.h >= 44 && a.x >= 0 && a.y >= 0 && a.x + a.w <= M.TILE_W && a.y + a.h <= M.TILE_H, 'tile ' + a.id + ' is sized and inside the picture');
+    for (let j = i + 1; j < rects.length; j++) {
+      const b = rects[j];
+      ok(!(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h), 'tiles ' + a.id + ' and ' + b.id + ' do not overlap');
+    }
+    eq(M.tileAt(rects, a.x + a.w / 2, a.y + a.h / 2), a.id, 'tileAt finds ' + a.id + ' at its centre');
+  }
+  eq(M.tileAt(rects, -5, -5), null, 'tileAt: outside is nothing');
+  eq(M.tileAt(rects, 5 * 70 + 35, 35), null, 'tileAt: an empty cell is nothing');
+  const mid = r => r.y + r.h / 2;
+  let sorted = true;
+  for (let i = 1; i < rects.length; i++) if (mid(rects[i]) < mid(rects[i - 1]) - 40) sorted = false;
+  ok(sorted, 'tiles: listed row by row');
+  const at = abbr => D.TILES.find(t => t.abbr === abbr);
+  ok(at('ME').row === 0 && at('ME').col === 11, 'Maine is top right');
+  ok(at('AK').row === 0 && at('AK').col === 0, 'Alaska is top left');
+  ok(at('HI').row === 7 && at('HI').col === 0, 'Hawaii is bottom left');
+  // a tile click and a map click run one cycle: random click sequences tally the same either way
+  let seed = 20261218;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (const key of ['2020', '2010']) {
+    const ids = L.units(key).map(u => u.id);
+    for (let trial = 0; trial < 40; trial++) {
+      const third = rnd() < 0.5;
+      const viaMap = {}, viaTiles = {};
+      for (let i = 0; i < 120; i++) {
+        const id = ids[Math.floor(rnd() * ids.length)];
+        const r = rects.find(x => x.id === id);
+        const hit = M.tileAt(rects, r.x + r.w * (0.1 + 0.8 * rnd()), r.y + r.h * (0.1 + 0.8 * rnd()));
+        ok(hit === id, 'a click inside the tile of ' + id + ' hits ' + id);
+        for (const [as, target] of [[viaMap, id], [viaTiles, hit]]) {
+          const nx = L.nextOwner(as[target] || '', third);
+          if (nx) as[target] = nx; else delete as[target];
+        }
+      }
+      eq(L.tally(viaTiles, key), L.tally(viaMap, key), key + ' trial ' + trial + ': tile clicks tally like map clicks');
+    }
+  }
+  eq(L.cleanState({}).view, 'map', 'an old record without a view loads as the map');
+  eq(L.cleanState({ view: 'tiles' }).view, 'tiles', 'view tiles is kept');
+  eq(L.cleanState({ view: 'cartogram' }).view, 'map', 'an unknown view is the map');
+}
+
 if (bad.length) {
   console.error('FAIL ecm-logic: ' + bad.length + ' of ' + n);
   for (const b of bad) console.error('  - ' + b);

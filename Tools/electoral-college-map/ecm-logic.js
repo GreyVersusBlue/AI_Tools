@@ -233,7 +233,8 @@ export function cleanState(raw) {
     }
   }
   const year = findResult(r.year) ? Number(r.year) : 0;
-  return { apportionment: key, third, names, assign, counts, year };
+  const view = r.view === 'tiles' ? 'tiles' : 'map';
+  return { apportionment: key, third, names, assign, counts, year, view };
 }
 
 export { TOTAL, TO_WIN };

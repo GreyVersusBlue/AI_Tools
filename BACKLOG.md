@@ -15131,7 +15131,7 @@ list G28, v673): see HISTORY.*
 *`Tools/115-electoral-college-map.html`, support in `Tools/electoral-college-map/`.*
 
 - Wishlist WH14 (not built): a House apportionment lab (Huntington-Hill, change the House size, compare 2010 with 2020).
-- Wishlist WH15 (not built): a tile-grid view, one equal square per state, so small Northeast states can be clicked on the projector.
+- **Built — wishlist WH15 (AI-438, v986): a Map / Tiles toggle; one equal square per state and DC plus five small district tiles, same clicks and tally as the map. EV-sized squares deferred. See HISTORY.**
 - Decided against (wishlist A15 default): electoral maps for 2000-2008, which would need 1990 and 2000 apportionments.
 
 
