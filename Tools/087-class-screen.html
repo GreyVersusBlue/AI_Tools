@@ -37,6 +37,7 @@
 <script src="../_shared/remote.js"></script>
 <script src="class-screen/cs-remote.js"></script>
 <script src="../_shared/countdown.js"></script>
+<script src="../_shared/rotation.js"></script>
 <script src="../_shared/grouping.js"></script>
 <script src="../_shared/school-day.js"></script>
 <script src="../_shared/state-link.js"></script>
@@ -277,6 +278,30 @@
   .until-school { margin: 0; color: var(--muted); font-weight: 700; font-size: clamp(.75rem, min(6cqw, 9cqh), 1.5rem); }
   .until-foot input[type="text"] { width: 10em; max-width: 100%; }
   body.present .until-foot { display: none; }
+
+  /* stations (WG11): station names across the top, the group at each below, a big clock. Labels only. */
+  .stn-wrap { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; gap: .3rem; overflow: hidden; }
+  .stn-top { flex: none; display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 .9rem; }
+  .stn-clock { font-family: Consolas, "Courier New", monospace; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; font-size: clamp(1.4rem, min(11cqw, 20cqh), 5rem); }
+  .stn-round { font-weight: 700; color: var(--muted); font-size: clamp(.8rem, min(4cqw, 8cqh), 1.6rem); }
+  .stn-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(var(--stn-cols, 4), minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: .35rem; }
+  .stn-cell { min-width: 0; display: flex; flex-direction: column; gap: .25rem; padding: .3rem; border: 2px solid var(--line-strong); border-radius: 8px; background: var(--card-2); }
+  .stn-name { margin: 0; font-weight: 700; text-align: center; line-height: 1.15; overflow-wrap: anywhere; font-size: clamp(.9rem, min(4.2cqw, 8cqh), 2.2rem); }
+  .stn-groups { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: .25rem; }
+  .stn-group { text-align: center; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; padding: .2rem .3rem; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-size: clamp(.9rem, min(4cqw, 8cqh), 2rem); }
+  .stn-none { text-align: center; color: var(--muted); font-weight: 700; font-size: clamp(.9rem, min(4cqw, 8cqh), 2rem); }
+  .stn-foot { flex-direction: column; align-items: stretch; gap: .3rem; }
+  .stn-row { display: flex; gap: .3rem; flex-wrap: wrap; align-items: center; justify-content: center; }
+  .stn-foot input[type="number"] { width: 3.6em; font-size: .78rem; padding: .2rem .3rem; }
+  .stn-foot textarea { width: 100%; font: inherit; font-size: .78rem; resize: vertical; }
+  .stn-edit summary { cursor: pointer; font-size: .78rem; font-weight: 600; text-align: center; }
+  .stn-edit .stn-lists { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .3rem; }
+  .stn-edit .stn-lists label { flex: 1 1 8rem; display: flex; flex-direction: column; align-items: stretch; font-size: .78rem; }
+  body.present .stn-foot { display: none; }
+  body.present .stn-name, body.projector .stn-name { font-size: max(24px, clamp(.9rem, min(4.2cqw, 8cqh), 2.2rem)); }
+  body.present .stn-group, body.projector .stn-group, body.present .stn-none, body.projector .stn-none { font-size: max(24px, clamp(.9rem, min(4cqw, 8cqh), 2rem)); }
+  body.present .stn-round, body.projector .stn-round { font-size: max(24px, clamp(.8rem, min(4cqw, 8cqh), 1.6rem)); }
+  body.projector .stn-foot input[type="number"], body.projector .stn-foot textarea, body.projector .stn-edit summary { font-size: 1rem; }
 
   /* bell countdown */
   .big.bell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; }
@@ -1629,6 +1654,149 @@
       return {
         tick: function () { render(false); },
         snap: function () { return { label: d.label, date: d.date, days: last.days, school: last.school }; }
+      };
+    }
+  };
+
+  /* Stations (WG11): station names across the top, the group at each below,
+     and a countdown that moves every group to the next station. The clock and
+     the who-stands-where arithmetic are _shared/rotation.js's (021 and 017 use
+     them too). Groups are LABELS only, never member names: "Use the groups on
+     this screen" copies the labels of the first Group maker that holds groups
+     sent from 002 (blank labels become "Group N"). A clock that was running
+     when the page closed comes back paused, with its time left, and never
+     rings on load; switching screens inside one visit keeps it running. */
+  var stationsSeen = {};
+  TYPES.stations = {
+    title: 'Stations', icon: ['M3 5h7v6H3z', 'M14 5h7v6h-7z', 'M3 14h7v6H3z', 'M17 14l3 3-3 3', 'M20 17h-6'],
+    build: function (ctx) {
+      var d = ctx.data, r = d.rotation;
+      function totalMs() { return (d.minutes * 60 + d.seconds) * 1000; }
+      if (!stationsSeen[ctx.id]) {
+        if (r.running) { Rotation.pause(r, Date.now()); if (!r.remainingMs) r.remainingMs = totalMs(); ctx.save(); }
+        stationsSeen[ctx.id] = true;
+      }
+      if (r.paused && !r.remainingMs) r.remainingMs = totalMs();
+
+      var clock = el('div', { className: 'stn-clock' });
+      var round = el('div', { className: 'stn-round' });
+      var grid = el('div', { className: 'stn-grid', role: 'group', 'aria-label': 'Who is at which station' });
+      var live = el('p', { className: 'sr-only', role: 'status' });
+      ctx.body.appendChild(el('div', { className: 'stn-wrap' }, [el('div', { className: 'stn-top' }, [clock, round]), grid]));
+      ctx.body.appendChild(live);
+
+      var startBtn = el('button', { type: 'button', className: 'primary' });
+      var rotateBtn = el('button', { type: 'button', text: 'Rotate now' });
+      var resetBtn = el('button', { type: 'button', text: 'Reset' });
+      var minIn = el('input', { type: 'number', id: ctx.id + '-sm', min: '0', max: String(Core.MAX_ROTATION_MIN), 'aria-label': 'Minutes per rotation' });
+      var secIn = el('input', { type: 'number', id: ctx.id + '-ss', min: '0', max: '59', 'aria-label': 'Seconds per rotation' });
+      var stIn = el('textarea', { id: ctx.id + '-st', rows: '4', 'aria-label': 'Stations, one per line' });
+      var grIn = el('textarea', { id: ctx.id + '-sg', rows: '4', 'aria-label': 'Group labels, one per line' });
+      var useBtn = el('button', { type: 'button', text: 'Use the groups on this screen' });
+      var msg = el('p', { className: 'note', role: 'status' });
+      minIn.value = String(d.minutes); secIn.value = String(d.seconds);
+      var edit = el('details', { className: 'stn-edit' }, [
+        el('summary', { text: 'Stations and groups' }),
+        el('div', { className: 'stn-lists' }, [
+          el('label', { for: ctx.id + '-st' }, ['Stations (one per line)', stIn]),
+          el('label', { for: ctx.id + '-sg' }, ['Groups (one label per line)', grIn])
+        ]),
+        el('div', { className: 'stn-row' }, [useBtn]),
+        msg
+      ]);
+      ctx.body.appendChild(el('div', { className: 'w-foot stn-foot' }, [
+        el('div', { className: 'stn-row' }, [startBtn, rotateBtn, resetBtn,
+          el('label', { for: ctx.id + '-sm' }, ['Min', minIn]), el('label', { for: ctx.id + '-ss' }, ['Sec', secIn])]),
+        edit
+      ]));
+      function fillLists() { stIn.value = d.stations.join('\n'); grIn.value = d.groups.join('\n'); }
+
+      var drawnKey = '', shown = '';
+      function drawGrid() {
+        var n = d.stations.length;
+        var who = Rotation.computeAssignment(d.groups, n, r.count);
+        var key = JSON.stringify([d.stations, d.groups, r.count]);
+        if (key === drawnKey) return;
+        drawnKey = key;
+        grid.style.setProperty('--stn-cols', String(n <= 4 ? n : n <= 6 ? 3 : 4));
+        grid.textContent = '';
+        d.stations.forEach(function (name, i) {
+          var inner = who[i].length
+            ? who[i].map(function (g) { return el('div', { className: 'stn-group', text: g }); })
+            : [el('div', { className: 'stn-none', text: '—', 'aria-label': 'nobody' })];
+          grid.appendChild(el('div', { className: 'stn-cell' }, [el('h3', { className: 'stn-name', text: name }), el('div', { className: 'stn-groups' }, inner)]));
+        });
+      }
+      function render() {
+        drawGrid();
+        var ms = Rotation.remaining(r, Date.now(), totalMs());
+        var t = Core.formatClock(Math.max(0, ms));
+        if (t !== shown) { shown = t; clock.textContent = t; }
+        round.textContent = 'Rotation ' + (r.count + 1) + (r.paused ? ' · paused' : '');
+        startBtn.textContent = r.running ? 'Pause' : r.paused ? 'Resume' : 'Start';
+      }
+      function changed(text) { ctx.save(); render(); if (text) live.textContent = text; }
+      function rotated() { return 'Rotated. Rotation ' + (r.count + 1) + '.'; }
+
+      startBtn.addEventListener('click', function () {
+        unlockAudio();
+        var now = Date.now();
+        if (r.running) Rotation.pause(r, now);
+        else if (r.paused) Rotation.resume(r, now, totalMs());
+        else Rotation.start(r, now, totalMs());
+        changed('');
+      });
+      rotateBtn.addEventListener('click', function () { Rotation.rotateNow(r, Date.now(), totalMs()); changed(rotated()); });
+      resetBtn.addEventListener('click', function () { Rotation.reset(r); changed('Reset to rotation 1.'); });
+      function setLength() {
+        var m = Math.round(Math.min(Core.MAX_ROTATION_MIN, Math.max(0, +minIn.value || 0)));
+        var sec = Math.round(Math.min(59, Math.max(0, +secIn.value || 0)));
+        if (!m && !sec) { m = d.minutes; sec = d.seconds; }
+        d.minutes = m; d.seconds = sec;
+        minIn.value = String(m); secIn.value = String(sec);
+        changed('');
+      }
+      minIn.addEventListener('change', setLength);
+      secIn.addEventListener('change', setLength);
+      function lines(text, max) {
+        return text.split('\n').map(function (x) { return x.trim().slice(0, Core.MAX_STATION_LABEL).trim(); }).filter(Boolean).slice(0, max);
+      }
+      stIn.addEventListener('input', function () {
+        var list = lines(stIn.value, Core.MAX_STATIONS);
+        if (list.length < Core.MIN_STATIONS) { msg.textContent = 'Stations need at least ' + Core.MIN_STATIONS + ' lines.'; return; }
+        msg.textContent = '';
+        d.stations = list; changed('');
+      });
+      grIn.addEventListener('input', function () {
+        d.groups = lines(grIn.value, Core.MAX_STATION_GROUPS); d.source = 'typed'; msg.textContent = ''; changed('');
+      });
+      stIn.addEventListener('change', fillLists);
+      grIn.addEventListener('change', fillLists);
+      useBtn.addEventListener('click', function () {
+        var src = null;
+        currentScreen().widgets.forEach(function (w) { if (!src && w.type === 'groups') src = w; });
+        var fixed = src && src.data && src.data.fixed;
+        if (!fixed || !fixed.length) {
+          msg.textContent = 'No groups on this screen yet. Send groups from the Group Generator, or type labels above.';
+          return;
+        }
+        d.groups = fixed.map(function (g, i) { return Core.fixedLabel(g, i).slice(0, Core.MAX_STATION_LABEL); }).slice(0, Core.MAX_STATION_GROUPS);
+        d.source = 'screen';
+        fillLists();
+        msg.textContent = fixed.length > d.groups.length
+          ? 'Used the first ' + d.groups.length + ' of ' + fixed.length + ' groups.'
+          : 'Used ' + d.groups.length + (d.groups.length === 1 ? ' group' : ' groups') + ' from this screen.';
+        changed('');
+      });
+
+      fillLists();
+      render();
+      return {
+        tick: function () {
+          if (r.running && Rotation.tick(r, Date.now(), totalMs(), d.stations.length)) {
+            beep(); changed(rotated());
+          } else render();
+        }
       };
     }
   };

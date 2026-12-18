@@ -585,6 +585,45 @@ for (const bad of [null, 'pick', [], { cmd: 5 }, { cmd: 'eval' }, { cmd: '__prot
   eq(Object.keys(coin({ side: 'tails', extra: '<img src=x onerror=alert(1)>', names: ['Ana'] })).sort(), ['heads', 'side', 'tails'], 'only the three fields are kept');
 }
 
+// ── stations (WG11) ──────────────────────────────────────────────────
+{
+  const stn = (data) => C.normalizeWidget({ type: 'stations', x: 0, y: 0, w: 0.56, h: 0.5, data }).data;
+  ok(C.TYPES.includes('stations'), 'stations is a widget type');
+  eq(C.DEFAULT_SIZE.stations, { w: 0.56, h: 0.5 }, 'its default size');
+  eq(C.defaultData('stations'), { stations: ['Station 1', 'Station 2', 'Station 3', 'Station 4'], groups: [], source: 'typed', minutes: 5, seconds: 0, rotation: { count: 0, running: false, paused: false, endAt: null, remainingMs: null } }, 'a new one: four stations, no groups, 5:00, count 0');
+  eq(stn({}), C.defaultData('stations'), 'an empty record normalizes to the default');
+  eq(stn(C.defaultData('stations')), C.defaultData('stations'), 'the default is stable');
+  eq(stn({ stations: ['Only one'] }).stations, C.defaultData('stations').stations, 'fewer than two stations: the default four');
+  eq(stn({ stations: ['A', 'B'] }).stations, ['A', 'B'], 'two stations are kept');
+  eq(stn({ stations: Array.from({ length: 12 }, (_, i) => 'S' + i) }).stations.length, 8, 'at most eight stations');
+  eq(stn({ stations: ['  A  ', '', 'x'.repeat(80)] }).stations, ['A', 'Station 2', 'x'.repeat(30)], 'trimmed; a blank is "Station N"; 30 characters each');
+  eq(stn({ stations: ['A', 7, null, 'B'] }).stations, ['A', 'B'], 'non-strings are dropped');
+  eq(stn({ groups: ['Red', ' ', 'Blue', 'y'.repeat(60), 3] }).groups, ['Red', 'Blue', 'y'.repeat(30)], 'groups are labels: blanks and junk dropped, 30 characters');
+  eq(stn({ groups: Array.from({ length: 20 }, (_, i) => 'G' + i) }).groups.length, 8, 'at most eight groups');
+  eq(stn({ groups: [{ label: 'Red', members: ['Ana'] }] }).groups, [], 'a group record with members is not a label and is dropped');
+  eq([stn({ source: 'screen' }).source, stn({ source: 'x' }).source], ['screen', 'typed'], 'source is screen or typed');
+  eq([stn({ minutes: 3, seconds: 30 }).minutes, stn({ minutes: 3, seconds: 30 }).seconds], [3, 30], 'a rotation length is kept');
+  eq([stn({ minutes: 999, seconds: 99 }).minutes, stn({ minutes: 999, seconds: 99 }).seconds], [120, 59], 'clamped to 120 minutes and 59 seconds');
+  eq([stn({ minutes: 0, seconds: 0 }).minutes, stn({ minutes: 0, seconds: 0 }).seconds], [5, 0], 'a zero length is the default 5:00');
+  eq([stn({ minutes: 0, seconds: 45 }).minutes, stn({ minutes: 0, seconds: 45 }).seconds], [0, 45], '0:45 is allowed');
+  eq(stn({ minutes: 'x', seconds: NaN }).minutes, 5, 'junk numbers fall back');
+  const rot = (r, extra) => stn(Object.assign({ minutes: 5, seconds: 0, rotation: r }, extra)).rotation;
+  eq(rot({ count: 2.6 }).count, 3, 'count is rounded');
+  eq(rot({ count: -4 }).count, 0, 'a negative count is 0');
+  eq(rot({ count: 'x' }).count, 0, 'a junk count is 0');
+  eq(rot({ count: 1, running: true, endAt: 5000 }), { count: 1, running: true, paused: false, endAt: 5000, remainingMs: null }, 'a running clock keeps its endAt');
+  eq(rot({ running: true }), { count: 0, running: false, paused: false, endAt: null, remainingMs: null }, 'running with no endAt is stopped');
+  eq(rot({ running: true, endAt: 'x' }).running, false, 'running with a junk endAt is stopped');
+  eq(rot({ running: true, paused: true, endAt: 5000, remainingMs: 100 }), { count: 0, running: true, paused: false, endAt: 5000, remainingMs: null }, 'running and paused together: running wins');
+  eq(rot({ paused: true, remainingMs: 90000 }), { count: 0, running: false, paused: true, endAt: null, remainingMs: 90000 }, 'a paused clock keeps its time left');
+  eq(rot({ paused: true, remainingMs: 9e9 }).remainingMs, 300000, 'time left is capped at one rotation');
+  eq(rot({ paused: true }).paused, false, 'paused with no time left is stopped');
+  eq(rot({ paused: true, remainingMs: -5 }).paused, false, 'a negative time left is dropped');
+  eq(rot({ endAt: 9999, remainingMs: 5 }), { count: 0, running: false, paused: false, endAt: null, remainingMs: null }, 'stray endAt / remainingMs on a stopped clock are cleared');
+  eq(rot('junk'), C.defaultData('stations').rotation, 'a junk rotation is the default');
+  eq(Object.keys(stn({ extra: '<img src=x onerror=alert(1)>', members: ['Ana'] })).sort(), ['groups', 'minutes', 'rotation', 'seconds', 'source', 'stations'], 'only the six fields are kept');
+}
+
 // ── days until (G07) ─────────────────────────────────────────────────
 {
   const until = (data) => C.normalizeWidget({ type: 'until', x: 0, y: 0, w: 0.26, h: 0.28, data }).data;
