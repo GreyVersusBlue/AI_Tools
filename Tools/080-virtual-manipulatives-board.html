@@ -86,6 +86,24 @@
     font-size: 5rem; font-weight: 700; line-height: 1; color: var(--muted);
     background: var(--card); padding: 0 .2em; pointer-events: none; z-index: -1;
   }
+  /* The factor frame (WM10): a top bar and a left bar for the two factors, and
+     the area inside them. Drawn by CSS like the mat, under the pieces and out of
+     the way of a drag. The bars are 130px (five grid cells) so they and the grid
+     agree; a piece is on a bar or inside by its centre (FRAME_BAR in the script). */
+  #board.frame::before {
+    content: "Top factor"; position: absolute; top: 0; left: 130px; right: 0; height: 130px;
+    background: rgba(31, 53, 80, .06); border-bottom: 3px solid var(--line-strong); border-left: 3px solid var(--line-strong);
+    box-sizing: border-box; padding: .15rem .5rem; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--muted);
+    display: flex; justify-content: flex-end; align-items: flex-start;   /* the label sits in the far corner, away from where tiles go */
+    pointer-events: none; z-index: -1;
+  }
+  #board.frame::after {
+    content: "Left factor"; position: absolute; top: 130px; left: 0; bottom: 0; width: 130px;
+    background: rgba(31, 53, 80, .06); border-right: 3px solid var(--line-strong);
+    box-sizing: border-box; padding: .15rem .5rem; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--muted);
+    display: flex; align-items: flex-end;
+    pointer-events: none; z-index: -1;
+  }
   /* What is on the board, in words; refreshed after every change. */
   #readout { margin: .6rem 0 0; font-size: 1.3rem; font-weight: 600; min-height: 1.6em; }
   #readout .solution { margin-left: 1.5em; color: var(--accent-2); }
@@ -126,6 +144,19 @@
   .algebra-tile { display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem; }
   .algebra-tile.pos { color: var(--ink); }
   .algebra-tile.neg { color: var(--status-ink); }
+  /* The y, y² and xy tiles (WM10) are CSS rectangles, not atlas art: the atlas
+     is a Blender render and these are new. y is 70px long where x is 100, so the
+     two are told apart by length as well as colour; every tile says what it is
+     in text, so colour is never the only signal, and the fills are fixed (the
+     board is a light sheet in both themes) like the atlas's. */
+  .alg-css { box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem;
+    border: 2px solid rgba(0, 0, 0, .4); border-radius: 3px; }
+  .alg-css.pos { color: var(--ink); }
+  .alg-css.neg { color: var(--status-ink); }
+  .alg-css.fill-y.pos { background: #ecd58a; }
+  .alg-css.fill-y.neg { background: #7a5a12; }
+  .alg-css.fill-xy.pos { background: #b9c8e8; }
+  .alg-css.fill-xy.neg { background: #36507f; }
   /* Integer counters (M13) are CSS discs, not atlas art. The sign is text on
      the disc, so colour is never the only signal; the board is a .paper-sheet,
      light in both themes, so these fills are fixed like the atlas's. */
@@ -234,6 +265,8 @@
       <label class="snap-row" for="snapToggle"><input type="checkbox" id="snapToggle"> Snap to grid</label>
       <button class="action secondary" id="alignPiecesBtn" style="display:none;" title="Move every piece already on the board onto the grid">Align pieces</button>
       <label class="snap-row" for="matToggle"><input type="checkbox" id="matToggle"> Equation mat</label>
+      <label class="snap-row" for="frameToggle"><input type="checkbox" id="frameToggle"> Factor frame</label>
+      <button type="button" class="action secondary" id="fillFrameBtn" hidden title="Put the product's tiles inside the frame, from the tiles on the two bars">Fill</button>
       <button type="button" class="action secondary" id="showSolutionBtn" hidden title="Solve the equation on the mat for x">Show solution</button>
       <button type="button" class="action secondary" id="blocksFullscreenBtn" title="Fullscreen (F): the palette and the board on the whole screen">Fullscreen</button>
     </div>
@@ -364,7 +397,8 @@
      a board can hold, so a new family is a row here plus its cells in CELLS (and
      the atlas), not a new function. A family's `pieces` are single-cell pieces
      ({ type, label (button, HTML), name (screen reader), cell, cls?, text? }, where
-     `cls` and `text` make the cell an algebra tile that carries its sign); the
+     `cls` and `text` make the cell an algebra tile that carries its sign; a `size` [w, h]
+     in place of `cell` makes it a CSS rectangle, the y, y² and xy tiles); the
      families whose pieces are made rather than listed say how in `kind`:
      'fraction' (a whole of n segments, one shaded; `denominators` are the buttons,
      any n in FRACTION_WORDS loads), 'die' (a face from 1 to `faces`, rolled),
@@ -383,7 +417,14 @@
       { type: 'alg-posx', label: '+x', name: 'Algebra tile, positive x', cell: 'alg-posx', cls: 'algebra-tile pos', text: '+x' },
       { type: 'alg-negx', label: '&minus;x', name: 'Algebra tile, negative x', cell: 'alg-negx', cls: 'algebra-tile neg', text: '&minus;x' },
       { type: 'alg-posx2', label: '+x&sup2;', name: 'Algebra tile, positive x squared', cell: 'alg-posx2', cls: 'algebra-tile pos', text: '+x&sup2;' },
-      { type: 'alg-negx2', label: '&minus;x&sup2;', name: 'Algebra tile, negative x squared', cell: 'alg-negx2', cls: 'algebra-tile neg', text: '&minus;x&sup2;' }
+      { type: 'alg-negx2', label: '&minus;x&sup2;', name: 'Algebra tile, negative x squared', cell: 'alg-negx2', cls: 'algebra-tile neg', text: '&minus;x&sup2;' },
+      /* WM10: a tile with `size` [w, h] and no `cell` is drawn by CSS (.alg-css), not from the atlas. */
+      { type: 'alg-posy', label: '+y', name: 'Algebra tile, positive y', size: [30, 70], cls: 'alg-css fill-y pos', text: '+y' },
+      { type: 'alg-negy', label: '&minus;y', name: 'Algebra tile, negative y', size: [30, 70], cls: 'alg-css fill-y neg', text: '&minus;y' },
+      { type: 'alg-posy2', label: '+y&sup2;', name: 'Algebra tile, positive y squared', size: [70, 70], cls: 'alg-css fill-y pos', text: '+y&sup2;' },
+      { type: 'alg-negy2', label: '&minus;y&sup2;', name: 'Algebra tile, negative y squared', size: [70, 70], cls: 'alg-css fill-y neg', text: '&minus;y&sup2;' },
+      { type: 'alg-posxy', label: '+xy', name: 'Algebra tile, positive x y', size: [70, 100], cls: 'alg-css fill-xy pos', text: '+xy' },
+      { type: 'alg-negxy', label: '&minus;xy', name: 'Algebra tile, negative x y', size: [70, 100], cls: 'alg-css fill-xy neg', text: '&minus;xy' }
     ] },
     { id: 'counters', label: 'Integer Counters', kind: 'counter', pieces: [
       { type: 'ctr-pos', label: '+1 counter', name: 'Integer counter, positive one', disc: 'pos', text: '+' },
@@ -455,7 +496,12 @@
     return piece;
   }
 
-  function addSingle(spec) { return addPieceEl(cellHtml(spec.cell, spec.cls, spec.text), spec.type, spec.name); }
+  function addSingle(spec) {
+    if (spec.size) {
+      return addPieceEl('<div class="' + spec.cls + '" data-tile="' + spec.type + '" style="width:' + spec.size[0] + 'px;height:' + spec.size[1] + 'px;">' + spec.text + '</div>', spec.type, spec.name);
+    }
+    return addPieceEl(cellHtml(spec.cell, spec.cls, spec.text), spec.type, spec.name);
+  }
   function addCounter(spec) {
     return addPieceEl('<div class="counter-disc ' + spec.disc + '" data-disc="' + spec.disc + '">' + spec.text + '</div>', spec.type, spec.name);
   }
@@ -552,10 +598,17 @@
      is "left = right". "Show solution" is the teacher's: it adds x = … for an
      equation in x alone, and any change hides it again. */
   var MINUS = '−';
+  /* Six terms, in the order the readout writes them: x², xy, y², x, y, 1 (WM10). */
+  var TERM_NAMES = ['x²', 'xy', 'y²', 'x', 'y', ''];
   var VALUE = {
-    'alg-posx2': [1, 0, 0], 'alg-negx2': [-1, 0, 0], 'alg-posx': [0, 1, 0], 'alg-negx': [0, -1, 0],
-    'alg-pos1': [0, 0, 1], 'alg-neg1': [0, 0, -1], 'ctr-pos': [0, 0, 1], 'ctr-neg': [0, 0, -1],
-    'unit': [0, 0, 1], 'ten': [0, 0, 10], 'hundred': [0, 0, 100]
+    'alg-posx2': [1, 0, 0, 0, 0, 0], 'alg-negx2': [-1, 0, 0, 0, 0, 0],
+    'alg-posxy': [0, 1, 0, 0, 0, 0], 'alg-negxy': [0, -1, 0, 0, 0, 0],
+    'alg-posy2': [0, 0, 1, 0, 0, 0], 'alg-negy2': [0, 0, -1, 0, 0, 0],
+    'alg-posx': [0, 0, 0, 1, 0, 0], 'alg-negx': [0, 0, 0, -1, 0, 0],
+    'alg-posy': [0, 0, 0, 0, 1, 0], 'alg-negy': [0, 0, 0, 0, -1, 0],
+    'alg-pos1': [0, 0, 0, 0, 0, 1], 'alg-neg1': [0, 0, 0, 0, 0, -1],
+    'ctr-pos': [0, 0, 0, 0, 0, 1], 'ctr-neg': [0, 0, 0, 0, 0, -1],
+    'unit': [0, 0, 0, 0, 0, 1], 'ten': [0, 0, 0, 0, 0, 10], 'hundred': [0, 0, 0, 0, 0, 100]
   };
   var matEl = document.getElementById('matToggle');
   var solveBtn = document.getElementById('showSolutionBtn');
@@ -564,25 +617,25 @@
 
   function matOn() { return matEl.checked; }
 
-  /** Sums a list of piece types: { terms: [x², x, 1], counted, pos, neg, onlyCounters }. */
+  /** Sums a list of piece types: { terms: [x², xy, y², x, y, 1], counted, pos, neg, onlyCounters }. */
   function sumTypes(types) {
-    var t = [0, 0, 0], counted = 0, pos = 0, neg = 0, other = 0;
+    var t = [0, 0, 0, 0, 0, 0], counted = 0, pos = 0, neg = 0, other = 0;
     types.forEach(function (type) {
       var v = VALUE[type];
       if (!v) return;
       counted++;
-      t[0] += v[0]; t[1] += v[1]; t[2] += v[2];
+      for (var i = 0; i < 6; i++) t[i] += v[i];
       if (type === 'ctr-pos') pos++; else if (type === 'ctr-neg') neg++; else other++;
     });
     return { terms: t, counted: counted, pos: pos, neg: neg, onlyCounters: counted > 0 && other === 0 };
   }
-  /** a x² + b x + c in the board's own wording: "2x − 3", "−x", "0". */
+  /** The six terms in the board's own wording: "2x − 3", "−x", "x² + xy + 2y", "0". */
   function exprText(t) {
     var out = '';
-    [[t[0], 'x²'], [t[1], 'x'], [t[2], '']].forEach(function (p) {
-      var n = p[0];
+    TERM_NAMES.forEach(function (name, i) {
+      var n = t[i];
       if (!n) return;
-      var abs = Math.abs(n), body = p[1] ? (abs === 1 ? '' : abs) + p[1] : String(abs);
+      var abs = Math.abs(n), body = name ? (abs === 1 ? '' : abs) + name : String(abs);
       if (!out) out = (n < 0 ? MINUS : '') + body;
       else out += (n < 0 ? ' ' + MINUS + ' ' : ' + ') + body;
     });
@@ -592,8 +645,8 @@
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var r = a % b; a = b; b = r; } return a; }
   /** x for left = right when that is a x + b = c with a ≠ 0, as "x = 2" or "x = −3/2"; else null. */
   function solveText(left, right) {
-    var sq = left[0] - right[0], a = left[1] - right[1], c = right[2] - left[2];
-    if (sq !== 0 || a === 0) return null;
+    var sq = left[0] - right[0], a = left[3] - right[3], c = right[5] - left[5];
+    if (sq !== 0 || a === 0 || left[1] !== right[1] || left[2] !== right[2] || left[4] !== right[4]) return null;
     if (a < 0) { a = -a; c = -c; }
     var g = gcd(c, a) || 1, num = c / g, den = a / g;
     return 'x = ' + (num < 0 ? MINUS : '') + Math.abs(num) + (den === 1 ? '' : '/' + den);
@@ -607,7 +660,150 @@
       return { type: p.getAttribute('data-piece-type'), side: centre < mid ? 'left' : 'right' };
     });
   }
+
+  /* ---------- the factor frame (WM10) ----------
+     An area model: the top bar and the left bar are the two factors (x, y and +1
+     tiles), the inside is the product. A piece is on the top bar, the left bar or
+     inside by its centre against FRAME_BAR; a piece in the corner, or a piece that
+     is not an algebra tile, is not counted. Multiply: tiles on both bars, "Fill"
+     lays the product inside. Factor: build the area inside, and when the tiles
+     can make a rectangle the readout gives its sides. Only positive tiles, so no
+     product ever needs a cancellation (Devon, 2026-11-03: no zero pairs).
+     "Can make a rectangle" is about the count of each tile, not where the tiles
+     lie, and the search (positive whole coefficients: x and y at most 3, the
+     number at most 12) takes the factor pair with the fewest tiles (a plain number such as 2 only when no pair of
+     variable factors does), the bigger x
+     coefficient first (then the smaller y, then the smaller number). */
+  var FRAME_BAR = 130;
+  var FRAME_MAX_TILES = 80;
+  var frameEl = document.getElementById('frameToggle');
+  var fillBtn = document.getElementById('fillFrameBtn');
+  function frameOn() { return frameEl.checked; }
+
+  /** Multiplies two factors a x + b y + c, each [a, b, c], into the six terms. */
+  function multiplyFactors(f, g) {
+    return [f[0] * g[0], f[0] * g[1] + f[1] * g[0], f[1] * g[1], f[0] * g[2] + f[2] * g[0], f[1] * g[2] + f[2] * g[1], f[2] * g[2]];
+  }
+  function factorText(f) { return '(' + exprText([0, 0, 0, f[0], f[1], f[2]]) + ')'; }
+  function sameTerms(a, b) { return a.every(function (n, i) { return n === b[i]; }); }
+  /** Every factor a x + b y + c the search tries, with its tile count. */
+  var FACTOR_CANDIDATES = (function () {
+    var out = [];
+    for (var a = 0; a <= 3; a++) for (var b = 0; b <= 3; b++) for (var c = 0; c <= 12; c++) {
+      if (a + b > 0) out.push({ f: [a, b, c], tiles: a + b + c });
+    }
+    return out;
+  })();
+  function factorOrder(f, g) {   // the factor with more x first, then the smaller y, then the smaller number
+    return (g[0] - f[0]) || (f[1] - g[1]) || (f[2] - g[2]);
+  }
+  /** The two sides of a rectangle of exactly these tiles, [f, g], or null. Positive terms only. */
+  function findFactors(terms) {
+    if (terms.some(function (n) { return n < 0; }) || !terms.some(function (n) { return n > 0; })) return null;
+    var best = null;
+    FACTOR_CANDIDATES.forEach(function (p) {
+      FACTOR_CANDIDATES.forEach(function (q) {
+        if (!sameTerms(multiplyFactors(p.f, q.f), terms) || factorOrder(p.f, q.f) > 0) return;
+        var cost = p.tiles + q.tiles;
+        if (!best || cost < best.cost) best = { cost: cost, pair: [p.f, q.f] };
+      });
+    });
+    if (!best) {   // a common number: 2x + 2 is a 2-by-(x + 1) rectangle, so try a plain number as one side
+      FACTOR_CANDIDATES.forEach(function (q) {
+        for (var n = 2; n <= 12; n++) {
+          if (!sameTerms(multiplyFactors([0, 0, n], q.f), terms)) continue;
+          var cost = n + q.tiles;
+          if (!best || cost < best.cost) best = { cost: cost, pair: [[0, 0, n], q.f] };
+        }
+      });
+    }
+    return best && best.pair;
+  }
+
+  /** Where the frame's pieces are: { top, left, inside } as lists of piece types, plus any negative or other ones. */
+  function framePieces() {
+    var out = { top: [], left: [], inside: [], negative: false, squareOnBar: false };
+    Array.prototype.forEach.call(board.querySelectorAll('.piece'), function (p) {
+      var type = p.getAttribute('data-piece-type');
+      if (type.indexOf('alg-') !== 0) return;
+      var cx = (parseFloat(p.style.left) || 0) + p.offsetWidth / 2, cy = (parseFloat(p.style.top) || 0) + p.offsetHeight / 2;
+      var region = cy < FRAME_BAR ? (cx < FRAME_BAR ? null : 'top') : (cx < FRAME_BAR ? 'left' : 'inside');
+      if (!region) return;
+      if (VALUE[type].some(function (n) { return n < 0; })) out.negative = true;
+      if (region !== 'inside' && VALUE[type].some(function (n, i) { return n && i < 3; })) out.squareOnBar = true;
+      out[region].push(type);
+    });
+    return out;
+  }
+  function barFactor(types) {
+    var t = sumTypes(types).terms;
+    return [t[3], t[4], t[5]];
+  }
+  function frameModel() {
+    var fp = framePieces();
+    if (fp.negative) return { text: 'The factor frame uses positive tiles.', solution: null };
+    if (fp.squareOnBar) return { text: 'A bar shows one side length, so it takes x, y and 1 tiles.', solution: null };
+    var hasTop = fp.top.length > 0, hasLeft = fp.left.length > 0, hasIn = fp.inside.length > 0;
+    var inside = sumTypes(fp.inside).terms;
+    if (hasTop && hasLeft) {
+      var f = barFactor(fp.top), g = barFactor(fp.left), prod = multiplyFactors(f, g);
+      var head = factorText(f) + factorText(g) + ' = ' + exprText(prod);
+      if (!hasIn) return { text: head + '. Fill puts these tiles inside.', solution: null };
+      if (sameTerms(prod, inside)) return { text: head, solution: null };
+      return { text: head + ', but the tiles inside make ' + exprText(inside), solution: null };
+    }
+    if (hasIn) {
+      var pair = findFactors(inside);
+      if (pair) return { text: exprText(inside) + ' = ' + factorText(pair[0]) + factorText(pair[1]), solution: null };
+      return { text: exprText(inside) + ': not a rectangle yet', solution: null };
+    }
+    if (hasTop || hasLeft) return { text: 'Put tiles on both bars, then press Fill.', solution: null };
+    return { text: 'Put x, y or 1 tiles on the top and left bars, then press Fill. Or build the area inside and find its sides.', solution: null };
+  }
+
+  var FILL_ORDER = [['alg-posx2', 0], ['alg-posxy', 1], ['alg-posy2', 2], ['alg-posx', 3], ['alg-posy', 4], ['alg-pos1', 5]];
+  /** Lays the product's tiles inside the frame on the 26px grid, replacing what is there. Returns a message or ''. */
+  function fillFrame() {
+    var fp = framePieces();
+    if (fp.negative) return 'The factor frame uses positive tiles.';
+    if (fp.squareOnBar) return 'A bar shows one side length, so it takes x, y and 1 tiles.';
+    if (!fp.top.length || !fp.left.length) return 'Put tiles on both bars, then press Fill.';
+    var prod = multiplyFactors(barFactor(fp.top), barFactor(fp.left)), list = [], total = 0;
+    FILL_ORDER.forEach(function (row) { for (var i = 0; i < prod[row[1]]; i++) list.push(row[0]); total += prod[row[1]]; });
+    if (total > FRAME_MAX_TILES) return 'That product has too many tiles to fit inside the frame.';
+    var W = board.clientWidth, H = board.clientHeight, x0 = FRAME_BAR + GRID, y0 = FRAME_BAR + GRID;
+    var step = function (n) { return Math.ceil((n + 4) / GRID) * GRID; };
+    var x = x0, y = y0, rowH = 0, spots = [];
+    for (var i = 0; i < list.length; i++) {
+      var sz = SINGLE[list[i]].cell ? [CELLS[SINGLE[list[i]].cell][2], CELLS[SINGLE[list[i]].cell][3]] : SINGLE[list[i]].size;
+      if (x > x0 && x + sz[0] > W - GRID / 2) { x = x0; y += rowH; rowH = 0; }
+      if (y + sz[1] > H) return 'That product has too many tiles to fit inside the frame: make the board bigger (Fullscreen).';
+      spots.push([x, y]);
+      x += step(sz[0]); rowH = Math.max(rowH, step(sz[1]));
+    }
+    restoring = true;
+    try {
+      Array.prototype.forEach.call(board.querySelectorAll('.piece'), function (p) {
+        var type = p.getAttribute('data-piece-type');
+        var cx = (parseFloat(p.style.left) || 0) + p.offsetWidth / 2, cy = (parseFloat(p.style.top) || 0) + p.offsetHeight / 2;
+        if (type.indexOf('alg-') === 0 && cx >= FRAME_BAR && cy >= FRAME_BAR) p.remove();
+      });
+      list.forEach(function (type, k) {
+        var el = addByType(type);
+        el.style.left = spots[k][0] + 'px';
+        el.style.top = spots[k][1] + 'px';
+      });
+    } finally { restoring = false; }
+    touch();
+    return '';
+  }
+  fillBtn.addEventListener('click', function () {
+    var msg = fillFrame();
+    if (msg) { readoutText.textContent = msg; }
+  });
+
   function readoutModel() {
+    if (frameOn()) return frameModel();
     var list = boardPieces();
     if (!list.length) return { text: 'Nothing on the board.', solution: null };
     var types = function (side) { return list.filter(function (p) { return !side || p.side === side; }).map(function (p) { return p.type; }); };
@@ -626,6 +822,7 @@
     readoutSolution.hidden = true;
     readoutSolution.textContent = '';
     solveBtn.hidden = !matOn();
+    fillBtn.hidden = !frameOn();
   }
   solveBtn.addEventListener('click', function () {
     var m = readoutModel();
@@ -634,7 +831,16 @@
   });
 
   function applyMatUi() { board.classList.toggle('mat', matOn()); }
-  matEl.addEventListener('change', function () { applyMatUi(); touch(); });
+  function applyFrameUi() { board.classList.toggle('frame', frameOn()); }
+  /* The mat and the frame each take over the board and the readout, so only one is on at a time. */
+  matEl.addEventListener('change', function () {
+    if (matOn() && frameOn()) { frameEl.checked = false; applyFrameUi(); }
+    applyMatUi(); touch();
+  });
+  frameEl.addEventListener('change', function () {
+    if (frameOn() && matOn()) { matEl.checked = false; applyMatUi(); }
+    applyFrameUi(); touch();
+  });
 
   /* The mat's line is the board's middle, and the board is wider on stage
      (and after a window resize). A piece on the right keeps its distance from
@@ -790,6 +996,7 @@
     var r = nlRange();
     var out = { pieces: pieces, line: { min: r.min, max: r.max, markers: markers.slice() } };
     if (matOn()) out.mat = true;   // only when on, so a board saved before M13 reads the same
+    if (frameOn()) out.frame = true;   // likewise for the factor frame (WM10)
     return out;
   }
 
@@ -811,7 +1018,9 @@
       if (typeof line.max === 'number') nlMax.value = line.max;
       markers = Array.isArray(line.markers) ? line.markers.filter(function (v) { return typeof v === 'number'; }) : [];
       matEl.checked = st.mat === true;
+      frameEl.checked = st.frame === true && !matEl.checked;
       applyMatUi();
+      applyFrameUi();
       buildTicks();
       renderMarkers();
     } finally {
@@ -983,6 +1192,7 @@
     var lo = Math.round(Number(line.min)), hi = Math.round(Number(line.max));
     if (isFinite(lo) && isFinite(hi) && lo >= -1000 && hi <= 1000 && hi > lo) { out.line.min = lo; out.line.max = hi; }
     if (st.mat === true) out.mat = true;
+    else if (st.frame === true) out.frame = true;
     (Array.isArray(line.markers) ? line.markers : []).forEach(function (v) {
       if (typeof v === 'number' && isFinite(v) && out.line.markers.length < MAX_MARKERS) out.line.markers.push(Math.round(v)); else dropped++;
     });
@@ -1078,6 +1288,33 @@
     ctx.stroke();
     drawLabel(ctx, rect, el);
   }
+  /** A y, y² or xy tile: its fill, its outline and its label. */
+  function drawTile(ctx, rect, el) {
+    var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    var x = r.left - rect.left, y = r.top - rect.top;
+    ctx.fillStyle = cs.backgroundColor;
+    ctx.fillRect(x, y, r.width, r.height);
+    ctx.strokeStyle = 'rgba(0, 0, 0, .4)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, r.width - 2, r.height - 2);
+    drawLabel(ctx, rect, el);
+  }
+  /** The factor frame's two bars, drawn first like the mat. */
+  function drawFrame(ctx, w, h) {
+    ctx.fillStyle = 'rgba(31, 53, 80, .06)';
+    ctx.fillRect(FRAME_BAR, 0, w - FRAME_BAR, FRAME_BAR);
+    ctx.fillRect(0, FRAME_BAR, FRAME_BAR, h - FRAME_BAR);
+    ctx.fillStyle = '#8c897f';
+    ctx.fillRect(FRAME_BAR, FRAME_BAR - 3, w - FRAME_BAR, 3);
+    ctx.fillRect(FRAME_BAR, 0, 3, FRAME_BAR);
+    ctx.fillRect(FRAME_BAR - 3, FRAME_BAR, 3, h - FRAME_BAR);
+    ctx.font = '700 24px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = '#6b6a63';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Top factor', FRAME_BAR + 8, 4);
+    ctx.fillText('Left factor', 8, FRAME_BAR + 4);
+  }
   /** The mat's line and "=", drawn first so the pieces lie over them as on screen. */
   function drawMat(ctx, w, h) {
     ctx.fillStyle = '#8c897f';
@@ -1095,7 +1332,8 @@
   function snapshotEl(containerEl, previewLabel) {
     var rect = containerEl.getBoundingClientRect();
     var withMat = containerEl === board && matOn();
-    var strip = withMat ? READOUT_STRIP : 0;   // the readout, written under the board
+    var withFrame = containerEl === board && frameOn();
+    var strip = withMat || withFrame ? READOUT_STRIP : 0;   // the readout, written under the board
     var canvas = document.createElement('canvas');
     canvas.width = Math.round(rect.width * SNAP_SCALE); canvas.height = Math.round((rect.height + strip) * SNAP_SCALE);
     canvas.style.width = rect.width + 'px';
@@ -1104,6 +1342,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, rect.width, rect.height + strip);
     if (withMat) drawMat(ctx, rect.width, rect.height);
+    if (withFrame) drawFrame(ctx, rect.width, rect.height);
     Array.prototype.forEach.call(containerEl.children, function (child) {
       if (child.classList.contains('piece')) {
         Array.prototype.forEach.call(child.querySelectorAll('[data-cell]'), function (el) {
@@ -1112,6 +1351,7 @@
           if (text && text.textContent) drawLabel(ctx, rect, text);
         });
         Array.prototype.forEach.call(child.querySelectorAll('[data-disc]'), function (el) { drawDisc(ctx, rect, el); });
+        Array.prototype.forEach.call(child.querySelectorAll('[data-tile]'), function (el) { drawTile(ctx, rect, el); });
       } else if (child.classList.contains('nl-marker')) {
         var mRect = child.getBoundingClientRect();
         var mx = mRect.left - rect.left, my = mRect.top - rect.top;
@@ -1127,7 +1367,7 @@
     });
     ctx.strokeStyle = '#999';
     ctx.strokeRect(0, 0, rect.width, rect.height);
-    if (withMat) {
+    if (withMat || withFrame) {
       ctx.fillStyle = '#1f2430';  // --ink-light: the board is a light sheet in both themes
       ctx.font = '600 24px Georgia, "Times New Roman", serif';
       ctx.textAlign = 'left';

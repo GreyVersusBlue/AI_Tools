@@ -536,6 +536,7 @@
     "test:manipulatives": "node Tools/virtual-manipulatives-board/test/smoke-boards.mjs && node Tools/virtual-manipulatives-board/test/smoke-snap-grid.mjs && node Tools/virtual-manipulatives-board/test/smoke-rendered-pieces.mjs && node Tools/virtual-manipulatives-board/test/smoke-readout.mjs",
     "test:manipulatives-families": "node Tools/virtual-manipulatives-board/test/smoke-families-export.mjs",
     "test:manipulatives-readout": "node Tools/virtual-manipulatives-board/test/smoke-readout.mjs",
+    "test:manipulatives-frame": "node Tools/virtual-manipulatives-board/test/smoke-factor-frame.mjs",
     "test:picture-prompt": "node Tools/picture-prompt-generator/test/smoke-prompt-sets.mjs",
     "test:picture-prompt-store": "node Tools/picture-prompt-generator/test/smoke-picture-store.mjs",
     "test:picture-prompt-starters": "node Tools/picture-prompt-generator/test/smoke-starter-pictures.mjs",

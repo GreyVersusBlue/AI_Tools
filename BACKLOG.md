@@ -14750,6 +14750,11 @@ every year the same unit comes around.
   box draws a line and "=" down the middle and reads "left = right", with a teacher's Show solution ("x = 2") for
   a x + b = c. The mat is `mat: true` in a board only while on. Nothing cancels or pairs (151-1). The small Chance
   pane of M13 was left to M17 Probability Lab (the ranked list's default). `smoke-readout.mjs`.
+- **Done 2026-12-18 (AI-423, v963, wishlist WM10). Algebra-tile factor frame and y, y², xy tiles**: six new CSS
+  tiles (±y, ±y², ±xy; y is 70 px long where x is 100) and a six-term readout (x², xy, y², x, y, 1); the **Factor
+  frame** box draws a top and a left bar and the area inside: tiles on both bars and **Fill** lay the product
+  ("(x + 2)(x + 3) = x² + 5x + 6"), tiles built inside read back as factors or "not a rectangle yet". Positive tiles
+  only, nothing cancels (151-1). `frame: true` in a board only while on; `smoke-factor-frame.mjs`.
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each

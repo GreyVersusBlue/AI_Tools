@@ -1,5 +1,5 @@
 {
- "palette": "<span class=\"group-label\">Base-Ten</span> <button data-add=\"unit\">+1</button> <button data-add=\"ten\">+10</button> <button data-add=\"hundred\">+100</button> <span class=\"divider\"></span> <span class=\"group-label\">Fraction Tiles</span> <button data-add-fraction=\"2\">½</button> <button data-add-fraction=\"3\">⅓</button> <button data-add-fraction=\"4\">¼</button> <button data-add-fraction=\"5\">1/5</button> <button data-add-fraction=\"6\">⅙</button> <button data-add-fraction=\"8\">⅛</button> <button data-add-fraction=\"10\">1/10</button> <button data-add-fraction=\"12\">1/12</button> <span class=\"divider\"></span> <span class=\"group-label\">Algebra Tiles</span> <button data-add=\"alg-pos1\">+1</button> <button data-add=\"alg-neg1\">−1</button> <button data-add=\"alg-posx\">+x</button> <button data-add=\"alg-negx\">−x</button> <button data-add=\"alg-posx2\">+x²</button> <button data-add=\"alg-negx2\">−x²</button> <span class=\"divider\"></span> <span class=\"group-label\">Pattern Blocks</span> <button data-add=\"pb-hex\">Hexagon</button> <button data-add=\"pb-trapezoid\">Trapezoid</button> <button data-add=\"pb-rhombus\">Rhombus</button> <button data-add=\"pb-thin\">Thin rhombus</button> <button data-add=\"pb-square\">Square</button> <button data-add=\"pb-triangle\">Triangle</button> <span class=\"divider\"></span> <span class=\"group-label\">Dice</span> <button data-add=\"die\">Roll a die</button>",
+ "palette": "<span class=\"group-label\">Base-Ten</span> <button data-add=\"unit\">+1</button> <button data-add=\"ten\">+10</button> <button data-add=\"hundred\">+100</button> <span class=\"divider\"></span> <span class=\"group-label\">Fraction Tiles</span> <button data-add-fraction=\"2\">½</button> <button data-add-fraction=\"3\">⅓</button> <button data-add-fraction=\"4\">¼</button> <button data-add-fraction=\"5\">1/5</button> <button data-add-fraction=\"6\">⅙</button> <button data-add-fraction=\"8\">⅛</button> <button data-add-fraction=\"10\">1/10</button> <button data-add-fraction=\"12\">1/12</button> <span class=\"divider\"></span> <span class=\"group-label\">Algebra Tiles</span> <button data-add=\"alg-pos1\">+1</button> <button data-add=\"alg-neg1\">−1</button> <button data-add=\"alg-posx\">+x</button> <button data-add=\"alg-negx\">−x</button> <button data-add=\"alg-posx2\">+x²</button> <button data-add=\"alg-negx2\">−x²</button> <button data-add=\"alg-posy\">+y</button> <button data-add=\"alg-negy\">−y</button> <button data-add=\"alg-posy2\">+y²</button> <button data-add=\"alg-negy2\">−y²</button> <button data-add=\"alg-posxy\">+xy</button> <button data-add=\"alg-negxy\">−xy</button> <span class=\"divider\"></span> <span class=\"group-label\">Pattern Blocks</span> <button data-add=\"pb-hex\">Hexagon</button> <button data-add=\"pb-trapezoid\">Trapezoid</button> <button data-add=\"pb-rhombus\">Rhombus</button> <button data-add=\"pb-thin\">Thin rhombus</button> <button data-add=\"pb-square\">Square</button> <button data-add=\"pb-triangle\">Triangle</button> <span class=\"divider\"></span> <span class=\"group-label\">Dice</span> <button data-add=\"die\">Roll a die</button>",
  "buttons": [
   [
    "unit",
@@ -120,6 +120,36 @@
    "die",
    null,
    "Roll a die"
+  ],
+  [
+   "alg-posy",
+   null,
+   "+y"
+  ],
+  [
+   "alg-negy",
+   null,
+   "−y"
+  ],
+  [
+   "alg-posy2",
+   null,
+   "+y²"
+  ],
+  [
+   "alg-negy2",
+   null,
+   "−y²"
+  ],
+  [
+   "alg-posxy",
+   null,
+   "+xy"
+  ],
+  [
+   "alg-negxy",
+   null,
+   "−xy"
   ]
  ],
  "pieces": {
@@ -242,6 +272,36 @@
    "html": "<div class=\"piece\" data-piece-type=\"die-3\" role=\"img\" aria-label=\"Die showing 3\" style=\"left: 16px; top: 16px;\"><div class=\"piece-art \" data-cell=\"die-3\" style=\"width:52px;height:52px;background-position:-388px -190px;\"></div><span class=\"dup\" title=\"Duplicate\">❐</span><span class=\"del\" title=\"Delete\">×</span><span class=\"roll\" title=\"Roll\">⚄</span></div>",
    "label": "Die showing 3",
    "type": "die-3"
+  },
+  "alg-posy": {
+   "html": "<div class=\"piece\" data-piece-type=\"alg-posy\" role=\"img\" aria-label=\"Algebra tile, positive y\" style=\"left: 16px; top: 16px;\"><div class=\"alg-css fill-y pos\" data-tile=\"alg-posy\" style=\"width:30px;height:70px;\">+y</div><span class=\"dup\" title=\"Duplicate\">❐</span><span class=\"del\" title=\"Delete\">×</span></div>",
+   "label": "Algebra tile, positive y",
+   "type": "alg-posy"
+  },
+  "alg-negy": {
+   "html": "<div class=\"piece\" data-piece-type=\"alg-negy\" role=\"img\" aria-label=\"Algebra tile, negative y\" style=\"left: 16px; top: 16px;\"><div class=\"alg-css fill-y neg\" data-tile=\"alg-negy\" style=\"width:30px;height:70px;\">−y</div><span class=\"dup\" title=\"Duplicate\">❐</span><span class=\"del\" title=\"Delete\">×</span></div>",
+   "label": "Algebra tile, negative y",
+   "type": "alg-negy"
+  },
+  "alg-posy2": {
+   "html": "<div class=\"piece\" data-piece-type=\"alg-posy2\" role=\"img\" aria-label=\"Algebra tile, positive y squared\" style=\"left: 16px; top: 16px;\"><div class=\"alg-css fill-y pos\" data-tile=\"alg-posy2\" style=\"width:70px;height:70px;\">+y²</div><span class=\"dup\" title=\"Duplicate\">❐</span><span class=\"del\" title=\"Delete\">×</span></div>",
+   "label": "Algebra tile, positive y squared",
+   "type": "alg-posy2"
+  },
+  "alg-negy2": {
+   "html": "<div class=\"piece\" data-piece-type=\"alg-negy2\" role=\"img\" aria-label=\"Algebra tile, negative y squared\" style=\"left: 16px; top: 16px;\"><div class=\"alg-css fill-y neg\" data-tile=\"alg-negy2\" style=\"width:70px;height:70px;\">−y²</div><span class=\"dup\" title=\"Duplicate\">❐</span><span class=\"del\" title=\"Delete\">×</span></div>",
+   "label": "Algebra tile, negative y squared",
+   "type": "alg-negy2"
+  },
+  "alg-posxy": {
+   "html": "<div class=\"piece\" data-piece-type=\"alg-posxy\" role=\"img\" aria-label=\"Algebra tile, positive x y\" style=\"left: 16px; top: 16px;\"><div class=\"alg-css fill-xy pos\" data-tile=\"alg-posxy\" style=\"width:70px;height:100px;\">+xy</div><span class=\"dup\" title=\"Duplicate\">❐</span><span class=\"del\" title=\"Delete\">×</span></div>",
+   "label": "Algebra tile, positive x y",
+   "type": "alg-posxy"
+  },
+  "alg-negxy": {
+   "html": "<div class=\"piece\" data-piece-type=\"alg-negxy\" role=\"img\" aria-label=\"Algebra tile, negative x y\" style=\"left: 16px; top: 16px;\"><div class=\"alg-css fill-xy neg\" data-tile=\"alg-negxy\" style=\"width:70px;height:100px;\">−xy</div><span class=\"dup\" title=\"Duplicate\">❐</span><span class=\"del\" title=\"Delete\">×</span></div>",
+   "label": "Algebra tile, negative x y",
+   "type": "alg-negxy"
   }
  }
 }
