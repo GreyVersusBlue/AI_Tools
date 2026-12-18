@@ -151,6 +151,7 @@
     <button type="button" class="sim-btn" id="reset">Reset</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="words">Flashcards</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -174,11 +175,14 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="plate-boundaries/pb-model.js"></script>
 <script>
 (function () {
@@ -844,6 +848,20 @@
   });
   link.mountShare($('share'));
 
+  /* ── words: the word box to 040 as flashcards, each word with its definition (WS22) ── */
+  var SIM_WORDS = ['trench', 'volcanic arc', 'island arc', 'mountains', 'mid-ocean ridge', 'rift valley', 'sinking plate', 'new crust', 'earthquakes', 'offset'];
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'plate-boundaries',
+    title: 'Plate Boundaries',
+    announcer: announcer,
+    words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
   /* ── print: blank cross-sections to label, a table, and a distance calculation ── */
   function circled(parent, x, y, ch) {
     el('circle', { cx: x, cy: y, r: 11, fill: '#fff', stroke: '#000', 'stroke-width': 1.5 }, parent);
@@ -923,7 +941,7 @@
           cols: ['Boundary', 'Rate (cm a year)', 'Rate × 10 (km per million years)', 'In 10 million years (km)'],
           rows: rows }
       ],
-      vocab: ['trench', 'volcanic arc', 'island arc', 'mountains', 'mid-ocean ridge', 'rift valley', 'sinking plate', 'new crust', 'earthquakes', 'offset']
+      vocab: SIM_WORDS
     });
     sheet.insertBefore(blanks(), sheet.querySelector('.sim-sheet-prompt'));
     return sheet;

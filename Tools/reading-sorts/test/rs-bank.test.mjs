@@ -13,7 +13,12 @@
 // list it is given (so a hidden card, left out by the page, is never dealt); check() counts right,
 // wrong and unplaced; clean() and merge() take only a real sort and column, trim, mint ids and skip
 // a repeat. The words themselves were sorted blind by a second model (HISTORY.md), not here.
+// WE07 (AI-389): seven sorts; conflict 30 (6 per column), appeal 30 (10), characterization 24 (12),
+// claim-type 30 (10); grades per column 6/7/8/9/11 as the bank's header says, every grade one
+// GradeBands knows; 1 to 3 sentences a card; an opinion gives no reason and a judgment gives one;
+// the first 104 rows are byte-for-byte what they were (a SHA-256 of their JSON), so no id moved.
 import { load } from './_load.mjs';
+import crypto from 'node:crypto';
 
 let passed = 0, failed = 0;
 const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
@@ -25,20 +30,25 @@ const ROWS = B.rows();
 const sentences = t => (t.match(/[.!?]["”’]?(\s|$)/g) || []).length;
 
 console.log('the bank');
-eq(B.ORDER, ['theme', 'pov', 'purpose'], 'three sorts in order');
+eq(B.ORDER, ['theme', 'pov', 'purpose', 'conflict', 'appeal', 'characterization', 'claim-type'], 'seven sorts in order, the first three first');
 eq(B.ORDER.map(k => B.sort(k).columns.map(c => c.key)),
-  [['topic', 'plot', 'theme'], ['first', 'second', 'third-limited', 'third-omniscient'], ['persuade', 'inform', 'entertain']], 'the spec\'s columns');
-eq(B.ORDER.map(k => B.rows(k).length), [30, 32, 42], 'counts 30, 32, 42');
+  [['topic', 'plot', 'theme'], ['first', 'second', 'third-limited', 'third-omniscient'], ['persuade', 'inform', 'entertain'],
+    ['self', 'character', 'society', 'nature', 'technology'], ['ethos', 'pathos', 'logos'], ['direct', 'indirect'], ['fact', 'opinion', 'judgment']], 'the spec\'s columns');
+eq(B.ORDER.map(k => B.rows(k).length), [30, 32, 42, 30, 30, 24, 30], 'counts 30, 32, 42, 30, 30, 24, 30');
+eq(ROWS.slice(0, 104).map(r => r.sort), Array(30).fill('theme').concat(Array(32).fill('pov'), Array(42).fill('purpose')), 'the first three sorts are still r0 to r103');
+eq(crypto.createHash('sha256').update(JSON.stringify(ROWS.slice(0, 104))).digest('hex'), '3174e63eca4e67db1ad17c215d5d1c6086ece8ea5ae5def062499d4ff04a8bde', 'r0 to r103 are unchanged, word for word');
 eq(ROWS.map(r => r.id), ROWS.map((_, i) => 'r' + i), 'ids are r + index');
-const per = { theme: 10, pov: 8, purpose: 14 };
-const spread = { theme: [4, 4, 2], pov: [3, 3, 2], purpose: [5, 5, 4] };
+const per = { theme: 10, pov: 8, purpose: 14, conflict: 6, appeal: 10, characterization: 12, 'claim-type': 10 };
+const spread = { theme: [4, 4, 2, 0, 0], pov: [3, 3, 2, 0, 0], purpose: [5, 5, 4, 0, 0],
+  conflict: [2, 1, 1, 1, 1], appeal: [2, 2, 2, 2, 2], characterization: [3, 3, 2, 2, 2], 'claim-type': [2, 2, 2, 2, 2] };
 for (const k of B.ORDER) for (const c of B.sort(k).columns) {
   const list = ROWS.filter(r => r.sort === k && r.answer === c.key);
   eq(list.length, per[k], `${k}/${c.key}: ${per[k]} cards`);
-  eq([6, 7, 8].map(g => list.filter(r => r.grade === g).length), spread[k], `${k}/${c.key}: grades 6, 7, 8 spread 3:3:2`);
+  eq([6, 7, 8, 9, 11].map(g => list.filter(r => r.grade === g).length), spread[k], `${k}/${c.key}: grades 6, 7, 8, 9-10, 11-12 spread ${spread[k].join('/')}`);
   ok(c.name && c.hint, `${k}/${c.key}: a name and a hint for the mat`);
 }
 ok(ROWS.every(r => B.column(r.sort, r.answer)), 'every answer is a column of its sort');
+ok(ROWS.every(r => [6, 7, 8, 9, 11].includes(r.grade)), 'every grade is 6, 7, 8, 9 (grades 9-10) or 11 (grades 11-12), as grade-bands.js reads them');
 ok(ROWS.every(r => typeof r.why === 'string' && r.why.length > 10 && /\.$/.test(r.why)), 'every card has a why, a full sentence');
 eq(new Set(ROWS.map(r => r.text.toLowerCase())).size, ROWS.length, 'no text twice');
 ok(ROWS.every(r => r.text === r.text.trim() && !/\s{2}/.test(r.text) && !/[<>]/.test(r.text)), 'no stray spaces or markup');
@@ -49,6 +59,9 @@ for (const r of ROWS) {
   if (r.sort === 'theme' && r.answer === 'theme') ok(!/\s[A-Z]/.test(r.text), `${r.id}: a theme names no one: ${r.text}`);
   if (r.sort === 'pov') ok(n >= 1 && n <= 3, `${r.id}: 1 to 3 sentences (${n})`);
   if (r.sort === 'purpose') ok(n >= 2 && n <= 3, `${r.id}: 2 or 3 sentences (${n})`);
+  if (['conflict', 'appeal', 'characterization', 'claim-type'].includes(r.sort)) ok(n >= 1 && n <= 3 && r.text.length <= 200, `${r.id}: 1 to 3 sentences, 200 characters at most (${n}, ${r.text.length})`);
+  if (r.answer === 'opinion') ok(!/\b(because|since|so)\b|:/.test(r.text), `${r.id}: an opinion gives no reason: ${r.text}`);
+  if (r.answer === 'judgment') ok(/\b(because|since)\b|:/.test(r.text), `${r.id}: a reasoned judgment gives its reason: ${r.text}`);
   if (r.answer === 'first') ok(/\b(I|my|we|us)\b/i.test(r.text) && !/\byou(r)?\b/i.test(r.text), `${r.id}: first person says I/we and not you`);
   if (r.answer === 'second') ok(/\byou\b/i.test(r.text) && !/\b(I|my|we)\b/.test(r.text), `${r.id}: second person says you and not I`);
   if (r.answer === 'third-limited' || r.answer === 'third-omniscient') ok(!/\b(I|my|we|you)\b/i.test(r.text.replace(/“[^”]*”/g, '')), `${r.id}: third person has no I, we or you`);

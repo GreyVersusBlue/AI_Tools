@@ -348,6 +348,11 @@
         /* WG03: today's plan for the Do Now panel, read only, through TodayPlan (107 first, then 119's week plan). */
         'daily-agenda',
         'lesson-week-grid',
+        /* WG04: the "Needs attention" panel reads these for counts only (never a name), through StudentSnapshot. */
+        'crh_flags_v1',
+        'mwt_v1',
+        'pcl_entries_v1',
+        'hall-pass-log-sections',
       ],
     },
     {
@@ -422,6 +427,10 @@
       ],
       reads: [
         'np_rosters',
+      ],
+      writes: [
+        'gvb-class-text', // WE13: the class text, written only by its editor in _shared/class-text.js (owned by 072)
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
       ],
     },
     {
@@ -1138,8 +1147,9 @@
       title: 'Equation Balance',
       file: 'Tools/137-equation-balance.html',
       category: 'math',
-      /* The kind of equation New equation makes. The equation and the steps
-         are never stored. */
+      /* The kind of equation New equation makes: one-step, two-step,
+         both-sides, inequality or distribute (the last two AI-393). The
+         equation and the steps are never stored. */
       keys: [
         { k: 'eqbal_settings_v1' },
       ],
@@ -1468,6 +1478,10 @@
       prefixes: [
         { p: 'go_data_v1:' },
       ],
+      writes: [
+        'gvb-class-text', // WE13: the class text, written only by its editor in _shared/class-text.js (owned by 072)
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
+      ],
     },
     {
       slug: 'probability-lab',
@@ -1490,12 +1504,19 @@
         { k: 'pdb_current_v1' },
         { k: 'pdb_diagram_v1', legacy: true },
         { k: 'pdb_list_v1' },
+        /* WE13: the class text (_shared/class-text.js), { title, author, chapters, characters } with
+           the book's characters, never a student. OWNED here; 105 and the later adopters declare it.
+           Not student data, so the year-end rollover keeps it. */
+        { k: 'gvb-class-text' },
       ],
       prefixes: [
         { p: 'pdb_data_v1:' },
       ],
       reads: [
         'pdb_diagram_v1',
+      ],
+      writes: [
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
       ],
     },
     {
@@ -1571,6 +1592,7 @@
       title: 'Scientific Method / Experiment Design Planner',
       file: 'Tools/059-experiment-design-planner.html',
       category: 'science',
+      share: { param: 'plan' },
       keys: [
         { k: 'edp_planner_v1' },
       ],
@@ -1877,7 +1899,10 @@
       file: 'Tools/096-civilization-comparison-chart.html',
       category: 'social-studies',
       /* The teacher's choices only: which civilizations, which view, which
-         category and which print. The chart's content is built in. */
+         category and which print. The chart's content is built in: fifteen
+         civilizations since pack 2 (WH22, AI-392), the same key and shape, so
+         a pick stored before it loads unchanged. "Make trading cards" sends to
+         064 by the declared handoff (_shared/handoffs.js), not by storage. */
       keys: [
         { k: 'ccc:settings' },
       ],
@@ -2195,6 +2220,10 @@
       prefixes: [
         { p: 'chz:data:' },
       ],
+      writes: [
+        'gvb-class-text', // WE13: the class text, written only by its editor in _shared/class-text.js (owned by 072)
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
+      ],
     },
     {
       slug: 'cer-paragraph-builder',
@@ -2211,6 +2240,10 @@
       ],
       prefixes: [
         { p: 'cer:data:' },
+      ],
+      writes: [
+        'gvb-class-text', // WE13: the class text, written only by its editor in _shared/class-text.js (owned by 072)
+        'gvb-book-titles', // WE13: class-text.js adds the class's title and author to the shared list (owned by 027)
       ],
     },
     {
@@ -2494,6 +2527,16 @@
       /* Nothing (a sim writes no localStorage). The board, the chosen part and the two toggles are in memory only;
          the ?circuit= link (SimKit.state) and its downloaded file carry the board, the preset's id and the toggles. */
       share: { param: 'circuit' },
+      keys: [],
+    },
+    {
+      slug: 'geoboard-lab',
+      title: 'Geoboard & Area/Volume Lab',
+      file: 'Tools/150-geoboard-lab.html',
+      category: 'math',
+      /* Nothing (default, Devon 2026-12-13): the bands, the board size and the Count it, Decompose and Count pegs
+         switches are in memory only, so a first visit and every later one open on an empty board. The Volume tab's box sizes, layers on and sheet number
+         are in memory too (AI-403). No share link. */
       keys: [],
     },
     {

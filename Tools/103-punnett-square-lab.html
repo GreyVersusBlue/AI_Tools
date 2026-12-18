@@ -114,6 +114,7 @@
   #side [data-sim-readout] > dd { white-space: normal; }
   #side [data-sim-readout="genoRatio"] > dd, #side [data-sim-readout="phenoRatio"] > dd,
   #side [data-sim-readout="observed"] > dd { flex-basis: 100%; }
+  .words-row { margin: 0; display: flex; }
   .pn-note { margin: 0; font-size: 0.95rem; color: var(--muted); }
 
   /* the SVGs the snapshot and the print are made from: laid out, off screen */
@@ -190,6 +191,7 @@
       </div>
     </div>
     <div id="side" class="sim-side">
+      <p class="words-row"><button type="button" class="sim-btn" id="words">Flashcards</button></p>
       <div id="outHolder"></div>
       <div id="setHolder"></div>
       <div id="parentHolder"></div>
@@ -206,12 +208,15 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/grouping.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="punnett/pn-model.js"></script>
 <script>
 (function () {
@@ -801,6 +806,22 @@
   });
   link.mountShare($('share'));
 
+  /* ── words: the word box to 040 as flashcards, each word with its definition (WS22) ── */
+  var SIM_WORDS = ['genotype', 'phenotype', 'allele', 'dominant', 'recessive', 'gamete'];
+  /* the seventh word is on the page, and the sheet, only for the snapdragon cross */
+  function simWords() { return SIM_WORDS.concat(state.set === 'snap' ? ['incomplete dominance'] : []); }
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'punnett-square',
+    title: 'Punnett Square Lab',
+    announcer: live,
+    words: function () { return simWords(); },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
   /* ── print: a blank grid with the gametes on its edges, a prediction, a coin-flip tally ── */
   function buildSheet() {
     var c = cross(), order = M.phenotypeOrder(state.set), traits = M.traitsOf(state.set), tg = target();
@@ -829,7 +850,7 @@
         { caption: 'Expected and our results', cols: ['Phenotype', 'Expected fraction', 'Expected of 20', 'Our count of 20'],
           rows: order.map(function (ph) { return [word(ph), '', '', '']; }) }
       ],
-      vocab: ['genotype', 'phenotype', 'allele', 'dominant', 'recessive', 'gamete'].concat(state.set === 'snap' ? ['incomplete dominance'] : [])
+      vocab: simWords()
     });
     sheet.classList.add('pn-sheet');
     var strip = sheet.querySelectorAll('.sim-sheet-data')[0];

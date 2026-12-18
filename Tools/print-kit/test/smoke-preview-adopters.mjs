@@ -102,6 +102,7 @@
 //   Tools/147-virtual-lab-bench.html
 //   Tools/148-light-and-mirrors.html
 //   Tools/149-circuit-builder.html
+//   Tools/150-geoboard-lab.html
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -889,6 +890,9 @@ const TOOLS = [
       { name: 'a first visit', set: null, pages: [1, 1, 1] },
       { name: 'grade 8, 8 words a line', set: { id: 'g8-debate', grade: '8', perLine: 8, seconds: 60 }, pages: [1, 1, 1] },
       { name: 'grade 7, 12 words a line', set: { id: 'g7-substitute', grade: 'all', perLine: 12, seconds: 60 }, pages: [1, 1, 1] },
+      // WE09 (AI-386): the longest band passage, 346 words at 8 a line, is the closed-up teacher copy and still one page
+      { name: 'grades 9-10, the longest passage, 8 words a line', set: { id: 'g9-ice-line', grade: '9', perLine: 8, seconds: 60 }, pages: [1, 1, 1] },
+      { name: 'grades 11-12, 8 words a line', set: { id: 'g11-workshop', grade: '11', perLine: 8, seconds: 60 }, pages: [1, 1, 1] },
       // a pasted passage of 600 words runs on: its count is the PDF's, not pinned
       { name: 'a pasted passage of 600 words', paste: true, text: Array.from({ length: 60 }, (_, i) => `Made-up sentence number ${i + 1} has exactly ten words in it.`).join(' '), pages: [null, null, 1] },
     ],
@@ -1678,6 +1682,24 @@ const TOOLS = [
     ],
   },
   {
+    // 150 (AI-396, WM04 part 1): portrait Letter; the board as shown with a table of its bands (one page), four blank
+    // 11 by 11 dot grids (one page), or both. Nothing is stored, so `after` loads an example and picks the page's "Print" choice.
+    // AI-403 adds the Volume tab's second button: the count-the-cubes sheet (six boxes, the sheet page) and its key page, two pages by default.
+    n: '150', file: '150-geoboard-lab.html', paper: LETTER,
+    buttons: [
+      { preview: 'preview', print: 'print', what: ' geoboard', tab: '#tabGeo', piece: '.gl-pboard svg, .gl-grid' },
+      { preview: 'volPreview', print: 'volPrint', what: ' count the cubes', tab: '#tabVol', piece: '.gl-vcell, .gl-print tbody tr' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(\); \} \}\)/, /previewIt\(\$\('preview'\)\)/],
+    store: () => [],
+    after: async (page, s) => { await page.selectOption('#exampleSel', s.example); await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'two bands, the board and the grids', example: 'two', what: 'both', pages: [2, 2] },
+      { name: 'a slanted band, the board alone', example: 'parallelogram', what: 'board', pages: [1, 2] },
+      { name: 'the blank grids alone', example: 'tri345', what: 'blank', pages: [1, 2] },
+    ],
+  },
+  {
     // 102 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
     // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
     n: '102', file: '102-moon-phases.html', kit: true, piece: KIT_PIECE, paper: LETTER,
@@ -1936,7 +1958,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148 and 149 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149 and 150 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

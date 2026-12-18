@@ -9,6 +9,654 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-412 (selector line code): phone remote, part 4 (the last): the Phone remote panel on 135 Context Clues Practice and 136 Reading Sorts (wishlist 2026-12-13 WE16; `CACHE_VERSION` v953, one above local main's v952; no decision numbers)
+
+**What shipped.** One `ProjectorRemote.attach()` on each page, as AI-407 did 055, AI-410 130 and 131 and AI-411 132 and 133 (`_shared/projector-remote.js` and the shared remote files are unchanged; each page now loads qrcode, qr-draw (136 already did), webrtc-pair.js, remote-channel.js, remote.js and projector-remote.js, all already precached). A closed "Phone remote" `<details>` sits directly under the projector stage (a `div#phoneRemote` next to `#stage`, not inside it: never drawn on the projector, and the phone still steps the board while the stage is fullscreen); nothing starts until the teacher opens it. Each command is a press of the page's own button (`phonePress`: a disabled or hidden button is a refusal, so the phone says "did not do"). **135:** all four commands (Next, Back, Reveal, Shuffle), driven only on Which clue helped? with a sentence showing (`enabled`); refused on the Word builder, Worksheet and Bank. The phone's item is "Sentence n of N: the sentence", its answer the clue type, the clue words, the target word's meaning and the why; `shown` follows the page's Reveal toggle; the board marks the clue and shows the meaning only after Reveal, as before. **136:** the page steps by rounds of cards, not by single items, and has no Back, so the pad is Next (the page's Next round: refused until the round is checked and while no further round is left), Reveal (the page's own Check: the board then marks each placed card Right or Wrong) and Shuffle (Deal new cards); on any sort tab with cards, refused on Print and Bank. The phone's item is the sort, the round ("round 1 of 2" on a screen that fits fewer than the whole deal), the card count and how many are placed; its answer lists every card of the round under the column it belongs in (first words of each card, cut to the adapter's 190 characters); `shown` is "Showing the answer" once the round is checked.
+
+**Where it stood, confirmed.** Neither page loaded any remote script. 135 has `prevBtn`, `revealBtn` (a Reveal / Hide toggle), `nextBtn` and `shuffleBtn` (hidden off the clue tab); 136 has `checkBtn`, `nextBtn` (hidden unless a deal runs to more than one round, disabled until Check), `resetBtn` and `dealBtn`. Differed from the spec's four-command pad: 136 has no Back and no item stepping, so it gets the three commands it really has, and Reset stays a board button. No new content: every sentence, card and answer the phone shows is existing data in `cc-data.js` and `rs-bank.js`, so no second-model content check applied.
+
+**Tests.** `test:clues-remote` (`Tools/context-clues-practice/test/smoke-remote.mjs`, port 10310, 77 checks) and `test:sorts-remote` (`Tools/reading-sorts/test/smoke-remote.mjs`, port 10311, 77 to 83 checks, the extra six when the screen needs a second round), each two Chromium pages paired for real (the page and `remote.html`): closed on arrival and nothing started, pairing code decodes, pad and labels, the answer in the phone's state and not on the board before it is due, the steps, double tap, the board's own change reaching the phone, the refusals above, on stage, New code greying the pad, axe light and dark with the panel open, layout at 1280x720, 1920x1080, 1024x768 and 360 px, nothing leaves the site; run under default fonts and both DejaVu configurations. Not verified: a real phone camera on a real classroom network; Safari. WE16 is complete (055, 130, 131, 132, 133, 135, 136).
+
+## AI-411 (selector line code): phone remote, part 3: the Phone remote panel on 132 Mentor Sentence of the Day and 133 Figurative Language Lab (wishlist 2026-12-13 WE16; `CACHE_VERSION` v952, one above local main's v951; no decision numbers)
+
+**What shipped.** One `ProjectorRemote.attach()` on each page, as AI-407 did 055 and AI-410 did 130 and 131 (`_shared/projector-remote.js` and the shared remote files are unchanged); each page now loads webrtc-pair.js, remote-channel.js, remote.js and projector-remote.js (all already precached; both already loaded qrcode and qr-draw). A closed "Phone remote" `<details>` sits directly under the projector stage (a `div#phoneRemote` next to `#stage`, not inside it: never drawn on the projector, and the phone still steps the board while the stage is fullscreen); nothing starts until the teacher opens it. **132:** the page has no Reveal and no Shuffle, so the pad is Next and Back only, and each is the page's own `forward()` / `back()` (what Space and the arrows do): Notice, Label, Imitate, and in Browse on to the next sentence (Back from step 1 goes to the previous sentence's step 3, as the left arrow does). A press that would move nothing is refused, so the phone says "did not do": Next at the last step of Today, Back at the first, Next or Back with no sentence chosen or at the end of a one-sentence Browse, and anything on the Bank and Print tabs. The phone's item is "Sentence n of N, step k of 3 (Notice): the sentence" with the questions on Notice and the frame on Imitate; its answer is the labels ("part = what it is") and the why, cut at the adapter's 190 characters, labels first; "shown" says "Showing the answer" only while the board is on step 2 Label (the only step on which the board draws the labels). **133:** all four commands, each a press of the page's own button (`phonePress`: a disabled or hidden button is a refusal); driven on Name it with a sentence showing (`enabled`), refused on Sort, Worksheet and Bank. The phone's item is "Sentence n of N: the sentence", its answer the device's name, definition, how to spot it and the row's why; `shown` follows the page's Reveal toggle; the board marks the device and shows the definition only after Reveal, as before.
+
+**Where it stood, confirmed.** Neither page loaded any remote script. 132 has the three step buttons plus Previous / Next that act only in Browse, `forward()` / `back()`, and no reveal or shuffle (Use today's sentence draws the next unused sentence, which is not a shuffle, so it is not on the phone); 133 has `prevBtn`, `revealBtn`, `nextBtn` and, in the filter bar, `shuffleBtn` (hidden off Name it). Differed from the spec: its four-command pad does not fit 132, which gets two. No new content: every sentence, label and device text the phone shows is existing data in `ms-bank.js` and `fll-bank.js`.
+
+**Tests.** `test:mentor-remote` (`Tools/mentor-sentence/test/smoke-remote.mjs`, port 10300, 85 checks) and `test:figurative-remote` (`Tools/figurative-language-lab/test/smoke-remote.mjs`, port 10301, 77 checks), each two Chromium pages paired for real (the page and `remote.html`): closed on arrival and nothing started or stored, pairing code decodes, pad and labels, the answer in the phone's state and not on the board before it is due, the steps, double tap, the board's own click reaching the phone, the refusals above, on stage, New code greying the pad, axe light and dark with the panel open, layout at 1280x720, 1920x1080, 1024x768 and 360 px, nothing leaves the site; run under default fonts and both DejaVu configurations. Not verified: a real phone camera on a real classroom network; Safari.
+
+## AI-410 (selector line code): phone remote, part 2: the Phone remote panel on 130 Text Structure Toolkit and 131 Sentence Combining & Types (wishlist 2026-12-13 WE16; `CACHE_VERSION` v951, one above local main's v950; no decision numbers)
+
+**What shipped.** One `ProjectorRemote.attach()` on each page, exactly as AI-407 did 055 (`_shared/projector-remote.js` and the shared remote files are unchanged); each page now loads qrcode, qr-draw, webrtc-pair.js, remote-channel.js, remote.js and projector-remote.js (all already precached). A closed "Phone remote" `<details>` sits directly under the projector stage (a `div#phoneRemote` next to `#stage`, not inside it: never drawn on the projector, and the phone still steps the board while the stage is fullscreen); nothing starts until the teacher opens it. The phone's pad is Next, Back, Reveal, Shuffle, and each press is the page's own button (`phonePress(btn)`: a disabled button is a refusal, so Next with one passage left says "did not do"). **130:** driven only on the "Which structure?" view with a passage showing (`enabled`); on Posters and Organizers the presses are refused. The phone's item is "Passage n of N: title. text", its answer the structure's name and the why; `shown` follows the page's own reveal toggle; the stage marks the structure and the signal words only on Reveal, as before. **131:** driven on both stage tabs, Combine these and Name the type (the panel lives in the stage panel, so the Worksheet and Bank tabs do not have it). Combine these: the phone's item is the target and the short sentences, its answer the model sentences and the punctuation rule; Name the type: the sentence, and the type with its why. The page's Hint is not on the phone: the adapter has no hint command and was not changed; Hint stays a board button, and the phone's item never carries hint text.
+
+**Where it stood, confirmed.** Neither page loaded any remote script; both already loaded qrcode and qr-draw (131) or neither (130, added). 130 has the stage buttons `prevBtn`, `revealBtn`, `nextBtn`, `shuffleBtn` and an item-stepping reveal view with a filtered passage list; 131 the same four plus `hintBtn`, with `tab` deciding whether the stage is shown. The wishlist's `Remote.host` count of "four tools" differs, as AI-407's entry already noted. No new content: every sentence and passage the phone shows is existing data in `tst-data.js` and `sc-data.js`.
+
+**Tests.** `test:structure-remote` (`Tools/text-structure-toolkit/test/smoke-remote.mjs`, port 10290, 76 checks) and `test:combining-remote` (`Tools/sentence-combining/test/smoke-remote.mjs`, port 10291, 84 checks), each two Chromium pages paired for real (the page and `remote.html`): closed on arrival and nothing started, pairing code decodes, pad and labels, the answer in the phone's state and not on the board before Reveal, Next, Back, double tap, Reveal and its toggle, Shuffle, the board's own click reaching the phone, the other view or tab refused, on stage, New code greying the pad, axe light and dark with the panel open, layout at 1280x720, 1920x1080, 1024x768 and 360 px, nothing leaves the site; run under default fonts and both DejaVu configurations. `test:text-structure`, `test:sentence-combining`, their data suites, `test:projector-remote`, `test:editing-remote`, `test:remote`, `test:remote-pair` and `test:a11y -- --only 130` and `131` stay green. Not verified: a real phone camera on a real classroom network; Safari.
+
+## AI-408 (selector line code): "Current class text", part B: the "Use class text" bar on 084, 111 and 120 (wishlist 2026-12-13 WE13; `CACHE_VERSION` v950, one above local main's v949; no decision numbers)
+
+**What shipped.** The bar from part A (`ClassText.mountEditor`, "Use class text" and "Edit class text...", status line, editor dialog) on three more pages, with the same rules: Use fills EMPTY fields only; a field that holds text is replaced only after one confirm that names the field, what it holds and what it would become (Cancel keeps it); with no class text Use opens the editor and the save then fills; `?usetext=1` fills once and is taken out of the address. `_shared/class-text.js` is not changed.
+**084 Socratic Seminar Prep.** Fills Text / source (`sourceInput`) with "Title by Author" (just the title when no author is set). The field saves on `change`, so the fill sends `change`.
+**111 CER / Argument Paragraph Builder.** The question box (`f-question`, `doc.question`) opens with **"In <title>, "** (a trailing comma and space, for the teacher to finish: "In Esperanza Rising, why does ..."). A question that already holds text is offered the same opening in front of it, after a confirm that shows the result; the first word is lower-cased only when it is a plain question word (Why, How, Should, Does ...), so a name is never lowered. A question that already contains the title (any case) is left alone and asks nothing; one that would pass the 400 letters the paragraph keeps is left alone too, so typed words are never cut. The box saves on `input`.
+**120 Graphic Organizer Maker.** Fills "Title on the sheet" (`titleInput`) with the class title, cut to the field's 120 letters (a 150-letter title fills 120 and is then no conflict). The title saves on `input`.
+**Bookkeeping.** Registry: 084, 111 and 120 declare `gvb-class-text` and `gvb-book-titles` in `writes`, as 105 does (072 still owns the key); `works-with.html` re-rendered from the registry; 084, 111 and 120 now load `store.js` (084 already did), `book-titles.js` and `class-text.js`, all precached since part A. BACKLOG: 084's and 111's WE13 lines removed (120 had none); 027's links and WE02 (part C) stay.
+
+**Where it stood, confirmed.** `class-text.js` and 072/105 as AI-405 left them (v947 on main); 084 `sourceInput` (saved on `change` into `socsem:data:<name>.sourceTitle`), 111 `question` (`cer-model.js`, `f-question`, 400 letters, saved on `input`), 120 `titleInput` (maxlength 120, saved on `input`). Differed: 111 loaded no `store.js` (loaded now); 084 saves on `change`, not `input`, so a test that only fills the field must blur it.
+
+**Nothing already stored changes.** `smoke-class-text.mjs` seeds realistic old data (a 084 seminar with a roster, order, groups and tallies plus a second seminar; a 111 paragraph and a 120 Venn sheet plus a second sheet), opens the page with a class text set, presses Use, cancels, then agrees, comparing the stored records each time: opening and Cancel change nothing; after OK only `sourceTitle` (084), `question` (111) or `title` (120) differs; the other saved items and the lists are byte-equal.
+
+**Tests.** `test:class-text` (73 checks, 19 of 19 mutants caught; the registry assertions now name 105, 084, 111 and 120 as writers). `test:class-text-smoke` (port 10260, now five pages: the generic checks run on each: fills, confirm both ways, `?usetext=1` once, no class text opens the editor, the editor by keyboard, axe light and dark with the dialog open, layout at 1280x720, 1920x1080, 1024x768 and 360 px; 352 checks, under the default fonts and both DejaVu configs).
+Not verified: a real touch device; the dialog in Safari.
+
+## AI-409 (selector line code): 010 "Needs attention" panel and `_shared/student-snapshot.js` (wishlist 2026-12-13 WG04 part a; `CACHE_VERSION` v949, one above local main's v948; no decision numbers)
+
+**What the teacher sees.** A new 010 panel, "Needs attention", last on the board for every layout (an old saved layout keeps its order and gets the panel appended, on). Up to four counts, each a link to the tool that holds the detail: "N absent today" (006), "N with 2+ missing" (124), "N follow-ups due" (068), "N passes ran over today" (001). A zero reads "None"; all zero reads "Nothing needs attention." Counts only: no student name, no class name, nothing on the phone remote, no key written, not in the Home layout, and hidden in projector mode (stricter than "no names", the default for the wishlist's open question). It redraws on the page's 20-second tick, on a `storage` event for the four keys, and after a hall-pass sign-in made on 010.
+
+**Where it stood, confirmed.** `PANELS`, `DEFAULT_PANELS`, `HOME_PANELS`, `body.projector`, `hallPassOutNow()`/`findOvertime()` and the hall-pass log row shape (`outMs`, `durationMin`, `destId`; destinations carry `overtimeMin`) were as the spec said (line numbers had moved); `StudentFlags.counts` exists; no 010 code read `mwt_v1` or `pcl_entries_v1`. Differed: `_shared/student-snapshot.js` did not exist (created here, with `attention` only, `root.StudentSnapshot` extended in place so WG01 can add readers); and WG09 has in fact landed in 068 (`followUp`/`followDone`, `ContactCore.dueFollowUps`), so the follow-ups row is not waiting on code: it stays hidden only while no `pcl_entries_v1` entry carries a valid `followUp` date, and that is what `followUpsDue === null` means.
+
+**Built.** `StudentSnapshot.attention(ctx)` is pure (`ctx = { read(key), today, now, StudentFlags }`): `absentToday` from `StudentFlags.counts(crh_flags_v1, today).absent`; `missing2plus` per 124 section, students with two or more `M` cells (a cell for a student or assignment the section no longer lists is not counted; `mwt_v1` is read from the Store envelope or the bare document); `followUpsDue` null until some entry has a `followUp` date, else those with `followUp <= today` and not `followDone`; `passesOver` over every hall-pass section, today's log rows with `durationMin >= overtimeMin` plus passes still out whose minutes out (rounded, as 010's own Hall Pass panel does) have reached it, a destination with no overtime never over. 010 reads the four keys with `localStorage.getItem` and `JSON.parse` (no `Store.get`, so nothing can migrate or write). Registry: 010 `reads` gains `crh_flags_v1`, `mwt_v1`, `pcl_entries_v1`, `hall-pass-log-sections`; `works-with.html` regenerated. `sw.js`: `_shared/student-snapshot.js` in `PRECACHE_URLS` and `SHELL_URLS`; `eslint.config.js`: `StudentSnapshot`.
+
+**Tests.** `test:snapshot-readers` (`Tools/class-roster-hub/test/snapshot-readers.test.mjs`, 22 checks, 16 mutants all caught: no keys, junk keys, a throwing reader, exact seeded counts, the day, the thresholds, L/E and unlisted rows, null versus zero, the four keys only, numbers only). `test:command-center-attention` (`Tools/command-center/test/smoke-attention.mjs`, 47 checks: counts, words, links, None, the hidden follow-ups row, projector, an old layout, Home layout, no name in the panel or the remote state, no key written, a storage event, the panel inside its card at 1280x720, 1920x1080, 1024x768 and 360 px). `smoke-home-strip.mjs` expected the nine default panels and the three left off by the Home layout; it now names `attention` in both (a deliberate edit).
+
+**Left.** Nothing for part a. WG01 can add readers to `student-snapshot.js`. The 124 count is per section: a student in two sections with one `M` each is not counted. Not verified: a real teacher's data (every name in the tests is invented).
+
+## AI-407 (selector line code): phone remote, part 1: `_shared/projector-remote.js` and the Phone remote panel on 055 (wishlist 2026-12-13 WE16; `CACHE_VERSION` v948, one above local main's v947; no decision numbers)
+
+**What shipped.** `_shared/projector-remote.js` (`ProjectorRemote.attach({ title, next, back, reveal, shuffle, current, enabled, mount })`), a thin adapter on the declared-command API of `_shared/remote.js` (`Remote.host`, `mountPairing`, `steps()`; AI-319), paired with the existing generic phone page `Tools/remote/remote.html`: no new phone page. It builds a command for each function it is given (Next, Back, Reveal, Shuffle, in that order), a state `{ item, answer }` (+ `shown` when `current()` says whether the board is revealed; strings cut to 190 characters, an ellipsis), a step key from `current().key` (else the item's text), and a closed `<details>` named "Phone remote" in `mount`. Nothing is started until the teacher opens it the first time: no pairing code is made, no connection tried, so the tool is as it was until then. A dropped link is Remote's new code, never a silent revival, and the panel says so. 055 loads webrtc-pair.js, remote-channel.js, remote.js and projector-remote.js after qrcode and qr-draw, and calls `attach()` once with its own buttons (`prevBtn`, `revealBtn`, `nextBtn`, `shuffleBtn`): a phone press does what a click does (including marking the sentence seen). The mount is a `div` under the card inside the Projector display tab, so no other tab has it, and it is not drawn on stage (the phone still steps the board there). With the board on another tab the commands are refused ("The board did not do: Next"); the paragraph tab is not driven (its fix is longer than a state string may carry). The answer goes to the phone only: it is the sentence's fix (and its why), and the board draws the fix only on Reveal, which is the tab's own toggle.
+
+**Where it stood, confirmed.** `Remote.host`, `mountPairing`, `steps()` and the generic `Tools/remote/remote.html` exist; no tool page in this tree uses the declared `Remote.host({ commands })` itself: 004 and 010 use raw mode with `Remote.steps()`, 021 and 087 use `Remote.steps()`/`follow()` in their own vocabularies (the spec said four tools use the declared API; they share the step, not the pad), so the generic page and the fixture-host toy board were its only declared-API consumers before this. 055 loaded none of the remote scripts; it already loaded qrcode and qr-draw. Differed: the spec's "state view `{ item, answer, step }`": the step is Remote's own stamp, not a state field.
+
+**Tests.** `test:projector-remote` (`Tools/remote/test/projector-remote.test.mjs`, 52 checks, 19 mutants all caught: the command list and labels, the state and its cut, the answer never inside the item, a press for the step it is on runs once and is acked, a second press for the same step and a press made against an item the board has left are refused as stale, a throwing or false function is "not done", an id nobody declared is dropped, the panel starts nothing while closed, a drop asks for a new code and sends nothing to it). `test:editing-remote` (`Tools/daily-editing-warmup-generator/test/smoke-remote.mjs`, port 10270, 77 checks, two Chromium pages paired for real: 055 and `remote.html`; Next, Back, double tap, Reveal, Shuffle, a click at the board followed by the phone, another tab, on stage, New code greys the pad, axe light and dark with the panel open, layout at 1280x720, 1920x1080, 1024x768 and 360 px, run under default fonts and both DejaVu configs). Not verified: a real phone camera on a real classroom network; Safari.
+
+## AI-406 (selector line code): question bank, social studies seed set 4 of 4, World History (wishlist 2026-12-13 WH01; `CACHE_VERSION` v947, one above local main's v946; no decision numbers)
+
+**What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040, after US History: "World History (built in, 60 questions, read-only)". Units: Ancient river valleys 8, Greece and Rome 8, Classical Asia (China, India) 8, Islamic world and Africa (Mali, Ghana, Songhai) 8, Medieval Europe and Byzantium 6, Americas (Maya, Aztec, Inca) 6, Renaissance, Reformation, Exploration 8, Revolutions to today 8; 48 tagged "Grades 6-8", 12 "Grades 9-12" (decision A1). WH01 is complete: four sets, 240 questions.
+
+**Where it stood, confirmed.** As AI-404 left it: `LANDED` with the Civics, Economics and US History rows, `qb-ss-us-history.js` right after `qb-ss-economics.js` on the five pages, the option lists at eight sets, `CACHE_VERSION` v944 (v945 on local main after AI-405).
+
+**Built.** `Tools/question-bank/qb-ss-world-history.js` (`wh01`..`wh60`, `window.SsBankWorldHistory`, same shape as the other three), its tag after `qb-ss-us-history.js` on 030, 018, 019, 020 and 040, precached (not SHELL, not OPEN_ONCE). Content rules kept: answers fit only their own prompt; a script compared every prompt with every answer across the four sets and 062's bi200-bi259, both directions, and the prompts were reworded where one named another row's answer (the Roman consuls row no longer says "Republic", bi219's answer; feudalism says "military duty", not "service", ec02's; Martin Luther is no longer an answer, since us55 names Martin Luther King Jr., so the row asks for the Protestant Reformation; Mandela's row no longer says "president", bi210's); Magna Carta and Locke stay with Civics, and the world wars and the Cold War are asked only from outside the United States (Franz Ferdinand, the Holocaust, the United Nations); religions are described as their followers hold them; dates are exact or "about"; no living officeholder is named. 096's GRAPES clues (not one of the four sets) still name Athens, Sparta, Hammurabi and a few others that are answers here; they are a different set, so a board never mixes them. **Second-model check:** a fresh Opus subagent read all 60 rows against the spec's rules, the other three sets and 062's bi200-bi259. Five must-fixes, all taken: wh52 Council of Trent named the Reformation (wh48's answer), now "restated Catholic teachings and set out reforms within the Church"; wh19 Great Wall named the Qin (wh18's answer), now "the late 200s BCE"; wh11 "Athenian" philosopher pointed to wh09, now "Greek"; wh55 Toussaint Louverture "led the Haitian Revolution against French rule", now "became the chief leader of the Haitian Revolution until French forces seized him in 1802"; wh16 Edict of Milan "made Christianity legal", now "granted Christians freedom of worship", and Constantine "traditionally called the first Christian Roman emperor". Optional ones taken: wh04 "about 282 laws", wh08 "earliest known large body of Chinese writing", wh22 "According to Buddhist tradition", wh38 Constantinople "capital of the Roman and then Byzantine emperors from 330 CE", wh48 "usually dated from 1517", wh54 "mid-to-late 1700s". Not taken: wh05 (papyrus, hieratic; acceptable as written), wh25 (kept "the prophet of Islam", a standard neutral title). Not confirmed by it without a lookup: which Arab writer called Ghana "the land of gold" (al-Fazari is usually cited; the row names no writer), and whether France's holiday marks 1789 or the 1790 Fête de la Fédération (the row now says only that the event "is remembered each year" on that day). **Second fresh Opus check** of the final file (all 60 rows, plus us15 and us32 below, give-aways across all four sets both ways): no must-fixes; optional ones taken: wh05 hieroglyphs "carve on temples and tombs" (papyrus was mostly hieratic), wh07 "in what is now Pakistan and northwest India" (not "along the Indus River", which half-named its answer), wh18 "whose tomb is guarded by" the terracotta army, wh19 "the northern border of the Chinese empire", wh25 "whom Muslims regard as the prophet of Islam", wh52 "what is now northern Italy", wh53 as above, wh57 "by Nazi Germany and its allies and collaborators" (the USHMM's definition), us32 below.
+
+**US History give-aways (Operator, from AI-404's verifier; ids kept).** us15 Valley Forge and us32 Gettysburg named "Pennsylvania", us05's answer: us15 now "At which camp did George Washington's Continental Army spend the hard winter of 1777-1778", us32 now "Which three-day battle, July 1-3, 1863, ended Confederate General Robert E. Lee's second invasion of the North?". The old assertion messages in `smoke-academic.mjs` and `smoke-bank.mjs` that said "the two built-in sets" / "the two seed sets" now say "the built-in sets" (messages only; the lists they check are unchanged). A script run over all four sets both ways finds no other real give-away between sets; within the older sets it lists a few generic hits (e.g. cv08's prompt names James Madison, cv06's answer; ec58 names the business cycle, ec56's answer; Senate and House in Civics prompts), left for the Operator, since those sets were verified as they stand.
+
+**Tests.** `test:ss-sets` has the World History row in `LANDED` (122 checks). `smoke-seed-sets.mjs` lists nine sets, filters World History by unit and band (the Americas at Grades 9-12 is the chinampas row), and holds the note; `smoke-academic.mjs` (020, two lists) and `smoke-bank.mjs` (040) option lists grew by the label.
+
+**Not verified.** No teacher has read the set on a projector.
+
+## AI-405 (selector line code): "Current class text", part A: `_shared/class-text.js` and the "Use class text" bar on 072 and 105 (wishlist 2026-12-13 WE13; `CACHE_VERSION` v945, one above local main's v944; no decision numbers)
+
+**What shipped.** `_shared/class-text.js` (`ClassText`): one record `{ title, author, chapters[<=60], characters[<=20] }` in `gvb-class-text` (Store envelope, version 1; strings trimmed, space-collapsed and capped, blank lines dropped, a repeated character kept
+once). `get()` always returns a clean record, `set()` stores one (an empty record removes the key) and hands `{ title, author }` to `BookTitles.add()`, so the class's book is also offered in 027, 033 and 049; `book-titles.js` is not changed. `ClassText.mountEditor(el, { plan })` builds
+a bar, "Use class text" and "Edit class text…" with a status line, and a native `<dialog>` editor (focus in the first field, Tab wraps inside, Enter saves, Esc closes and gives focus back, Clear asks first, counts shown against the 60 and 20 caps, "no student names" beside the characters).
+**Rules for an adopter.** Use class text fills EMPTY fields only; a field that holds different text is replaced only after one confirm that names each field, what it holds and what it would become (Cancel keeps it; an empty field is filled either way). `?usetext=1` (the link 027
+will carry, part C) fills empty fields once and asks nothing: the parameter is taken out of the address as it is read, so a reload does not fill again. With no class text set, Use opens the editor and the save then fills. 072 fills Story title and Author. 105 fills the book and puts each
+character on a tab: the first tab with no name, then new tabs while there is room (six at most; the status says how many did not fit); a name already on a tab (any case) is skipped, and a tab's STEAL chart and traits are never touched. Nothing student-facing; nothing leaves the browser.
+**Bookkeeping.** Registry: `gvb-class-text` owned by 072 (not student data; the rollover keeps it by default, pinned by the suite), 105 declares it in `writes`; both declare `gvb-book-titles` in `writes`. `class-text.js` in PRECACHE_URLS and SHELL_URLS, `ClassText` in `SITE_GLOBALS`; 072 and 105 now load
+`store.js`, `book-titles.js` and `class-text.js`. 105's BACKLOG line is struck; the 084, 111 and 120 lines (part B) and 027's links (part C) stay.
+
+**Where it stood, confirmed.** `_shared/book-titles.js` (`gvb-book-titles`, titles only) read by 027, 033, 049; 072 `storyTitle`/`storyAuthor`; 105 `titleInput` and the character tabs (six at most, `ChzModel.MAX_CHARACTERS`); no class-text module or key. Differed: 072 and 105 did not load `store.js`; 105
+allows six characters while the record holds twenty, so the fill stops at six; 072 also has a free-text Characters box, left alone (the spec names only the title and author).
+
+**Tests.** `test:class-text` (72 checks, 19 mutants all caught: clean caps and dedupe, round trip, junk on disk left alone, `BookTitles.add` called once with title and author only, `use()` confirm rules, the rollover keeps the key and plans nothing for it, 072 owns it and 105 writes it).
+`test:class-text-smoke` (port 10260, 138 checks on 072 and 105: the fills, the confirm both ways, six-tab limit and skip, `?usetext=1` once, the editor by keyboard, axe light and dark with the dialog open, layout at 1280x720, 1920x1080, 1024x768 and 360 px, under the default fonts and both DejaVu configs).
+Not verified: a real touch device; the dialog in Safari.
+
+## AI-404 (selector line code): question bank, social studies seed set 3 of 4, US History, and four Economics rewordings (wishlist 2026-12-13 WH01; `CACHE_VERSION` v944, one above local main's v943; no decision numbers)
+
+**What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040, after Economics: "US History (built in, 60 questions, read-only)". Units: Colonial America 8, Revolution and Founding 10, Early Republic and Expansion 8, Civil War and Reconstruction 8, Industry, Immigration and Progressives 8, World Wars and Depression 8, Cold War and Civil Rights 10; 48 tagged "Grades 6-8", 12 "Grades 9-12" (decision A1).
+
+**Where it stood, confirmed.** As AI-402 left it: `LANDED` with the Civics and Economics rows, `qb-ss-economics.js` right after `qb-ss-civics.js` on the five pages, both sets' `source` "the social studies question pack (AI_Tools)", the option lists at seven sets, `CACHE_VERSION` v942.
+
+**Built.** `Tools/question-bank/qb-ss-us-history.js` (`us01`..`us60`, `window.SsBankUsHistory`, same shape as the other two), its tag after `qb-ss-economics.js` on 030, 018, 019, 020 and 040, precached (not SHELL, not OPEN_ONCE). Content rules kept: answers fit only their own prompt; nothing repeats 062's bi200-bi259 or a Civics row in substance: founding documents, amendments and court cases stay with Civics, so this set asks about the events around them (Shays' Rebellion, the Emancipation Proclamation, the Civil Rights and Voting Rights Acts), and the Declaration's author and year (bi214, bi215) are not asked; slavery, the Trail of Tears, Japanese American incarceration and the civil rights movement are stated plainly, without graphic detail; dates are exact; no living officeholder is named. **Economics rewordings** (AI-402's verifier; ids kept): ec21 checking account no longer names a debit card (ec28's answer), now "rather than for saving"; ec28 debit card now says "bank account" (it named ec21's answer, "checking account"); ec15/ec16 price floor and ceiling now "a minimum (maximum) price set by law, below (above) which a good or service may not be sold"; ec17 oligopoly example dated: "cell phone service in the United States in the 2020s". **Second-model check:** a fresh Opus subagent read all 60 US History rows and ec15, ec16, ec17, ec21, ec28 against the spec's rules, the Civics rows and 062's bi200-bi259. Two must-fixes, both taken: us56 said the Civil Rights Act's sex ground covered public places (Title II covers race, color, religion and national origin; sex is Title VII, jobs), now "discrimination in jobs based on ... sex or national origin, and ended segregation in public places"; and the ec28 give-away above. Optional ones taken: us31 "Which document issued by President Lincoln" (not "order", which is Civics cv18's answer), us45 the crash "helped bring on" the Depression, us37 the 1869 railroad "first linked the railroads of the East with California", us23 shortened, ec15/ec16 "good or service". Not confirmed by it without a lookup: the Lusitania's American dead (sources give 123 to 128; 128 is the usual figure) and King Philip's War's end year (1676 in New England; fighting in Maine went on to 1678).
+
+**Tests.** `test:ss-sets` has the US History row in `LANDED` (96 checks). `smoke-seed-sets.mjs` lists eight sets, filters US History by unit and band (Colonial America at Grades 9-12 is the Great Awakening row), and holds the note; `smoke-academic.mjs` (020, two lists) and `smoke-bank.mjs` (040) option lists grew by the label.
+
+**Not verified.** No teacher has read the set on a projector. World History is left (BACKLOG 030).
+
+## AI-403 (selector line code): 150 Geoboard & Area/Volume Lab part 3: the Volume tab, and three small fixes from AI-400's verifier (wishlist 2026-12-13 WM04, `CACHE_VERSION` v943, one above local main's v942; no decision numbers)
+
+**What shipped.** `gl-core.js`: `iso(x, y, z)` (x to the lower right, y to the lower left, z up; page y down), `cubes`, `volumeInfo` (sizes 1 to 10, layers on; the count is made by listing the cubes, and the
+cubes you can see and the hidden ones are worked out beside it), `isoFaces` (only the faces a viewer can see, which cannot overlap, so no painter's order), `isoBounds`, `fitScale`, and `sheet(seed)`
+(six boxes, l and w 2 to 5, h 2 or 3, six different volumes, so a cube edge prints at least a quarter inch). The page: a working Volume tab (arrow keys cycle the three tabs): the box in SVG with layers alternating
+blue and green, l, w and h written on its edges, a dashed outline of the layers still to come, Add a layer / Take a layer off / Show all layers, and on the stage at 24 px or more (fullscreen too) the layer line
+("2 layers on: 2 × 12 = 24 cubes"), the volume line ("V = 3 × 4 × 2 = 24 cubic units") and a Hidden cubes line ("You can see 18 of the 24 cubes. The 6 hidden behind them count too: the count is l × w × h,
+not just the cubes you see"; with only some layers on it says l × w × layers on). Print: a count-the-cubes sheet of six boxes with a blank for each answer, no sizes, the sheet number printed on it, and an answer key
+page (l × w × h, one layer, layers, cubes in all, cubes you can see, hidden); a sheet number from 0 to 999999 (the first is picked at random and shown; New sheet picks another); the same number prints the same sheet.
+**Fixes from AI-400's verifier.** The round "Aa" button no longer covers the "F: fullscreen" hint (the hint sits beside the Present button, not at the far right); in the Nets panel "square units" stays with its sum
+(it was a loose text node that wrapped onto its own line); the blank line before AI-397's heading is back. Nothing is stored; no 3D library, no CDN (Devon A7).
+
+**Where it stood, confirmed.** AI-396 and AI-400 as described: Volume was a disabled tab saying "Coming soon", `iso` was not in gl-core, no sheet generator; 012's iso grid was not reused (its projection is for a paper grid). Differed: the spec's "6 seeded prisms
+with sizes in a sensible range" had no numbers; l, w 2 to 5 and h 2 or 3 were chosen so six different volumes exist and a cube edge prints 0.25 inch or more on a 3.4 by 2.2 inch cell (the suite checks 3,000 seeds).
+
+**Content check.** An Opus read of the math, the drawing and every sentence found: the left face's corners listed in the opposite turn from the other two (invisible when filled; fixed and pinned: every face is wound the same
+way), the Hidden cubes line saying "l × w × h" while only some layers were on (now "l × w × layers on"), "1 hidden ... count" / "1 are hidden" / "1 cubes" / "all 1 cube" slips (fixed). Content pack: `Tools/geoboard-lab/gl-core.js` (the seeded sheet generator; 6 boxes per sheet, 1,000,000 sheets, no fixed text bank).
+
+**Tests.** `test:geoboard-core` (iso pins 6 points; for every size 1 to 10 the count is l × w × h and the layers on give l × w × s; visible cubes found independently; the faces drawn are the visible ones, never overlap and tile the outline, all wound the same way; the sheet repeats for the same seed, differs across seeds, 3,000 seeds in range with six different volumes and a quarter-inch cube; 9 more mutants caught);
+`test:geoboard-volume` (new, port 10250: 3 × 4 × 2 says 24 and the count read back off the drawing agrees, layer stepping 24, 12, 24, refusals, hidden line, text inside its container at 1280x720, 1920x1080, 1024x768 over 11 size sets, 24 px, the Aa button off the hint on Volume and Nets, 360 px, fullscreen, axe in light and dark, print previews of 2, 1 and 1 pages equal to Chromium's PDF, the key read back against the drawings, the same sheet number the same sheet, run under the default, DejaVu and CI font files);
+`test:geoboard-lab` and `test:geoboard-nets` updated (Volume is open); the preview-adopters row for 150 now has the Volume button too (210 checks).
+Not verified: nothing printed on paper; no Windows or touch device.
+
+
+**Fix after verification (v946, one above local main's v945).** Three things: the Nets panel's "square units" is now glued to its number only when the line is short (a long sum such as "≈ 2638.94" may break before its unit), because gluing it always made the cylinder panel overflow under the DejaVu and CI fonts (the suite is now run under all three font setups); the Volume tab no longer shows the six counts in the sheet-number note (a projected screen gave away the key; the answers are only on the printed key page); the key table's headers keep each phrase together ("One layer", "(l × w)" never split).
+
+## AI-402 (selector line code): question bank, social studies seed set 2 of 4, Economics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v942, one above local main's v941; no decision numbers)
+
+**What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040, after Civics: "Economics (built in, 60 questions, read-only)". Units: Scarcity and choice 8, Markets and prices 10, Money and banking 8, Personal finance 10, Government and the economy 8, Trade 8, Measuring the economy 8; 48 tagged "Grades 6-8", 12 "Grades 9-12" (decision A1). The set note on 030 (and 040, and the stations chooser) now reads "These come with the social studies question pack (AI_Tools) and ..." instead of "These come with Social studies question pack (AI_Tools) and ..." (the verifier's note on AI-399): both sets' `source` is now lower case with "the", since every page reads it inside that sentence; the spec's wording had a capital, `ss-sets.test.mjs` holds the new one.
+
+**Where it stood, confirmed.** As AI-399 left it: `LANDED` with the Civics row, `qb-ss-civics.js` right after `pss-bank.js` on the five pages, `asPinned()` already taking any `ss-*` option out (so `ss-econ` needed no change there), 062's economics rows bi230-bi259 as the spec lists them.
+
+**Built.** `Tools/question-bank/qb-ss-economics.js` (`ec01`..`ec60`, `window.SsBankEconomics`, same shape as Civics), its tag after `qb-ss-civics.js` on 030, 018, 019, 020 and 040, precached (not SHELL, not OPEN_ONCE). Content rules kept: answers are terms that fit only their own prompt (the minimum wage is not asked, since it is also a price floor); nothing repeats 062's bi230-bi259 (scarcity, opportunity cost, the law of demand, inflation, GDP, tariff, monopoly, profit, budget, interest, credit, comparative advantage...) in substance: the neighbours are distinct terms (trade-off, law of supply, deflation, oligopoly, absolute advantage, compound interest, credit score, monetary policy); taxes, deficits, debt and protectionism are defined, never judged; no changing rate, limit or threshold is a number (the FDIC row says "up to a limit"); personal finance names no product or company. **Second-model check:** a fresh Opus subagent read all 60 rows against the spec's rules, 062's bi200-bi259 and the Civics rows. No factual error; one must-fix taken (ec13 market economy said buyers and sellers "mostly" decide, which also fits ec38's mixed economy: now "with little or no government control") and five optional ones taken (ec17 oligopoly example from jet makers, a near duopoly, to cell phone service; ec08 "(frontier)"; ec45 quota "legal maximum amount"; ec34 mortgage worded for 12-14 year olds; ec39 Social Security "paid for mainly by" a payroll tax). Not confirmed by it: the farm-price example of a price floor (milk marketing orders) and building permits as a leading indicator, both standard textbook items.
+
+**Tests.** `test:ss-sets` has the Economics row in `LANDED` (70 checks). `smoke-seed-sets.mjs` lists seven sets, filters Economics by unit and band, and holds the note's sentence; `smoke-academic.mjs` (020) and `smoke-bank.mjs` (040) option lists grew by the label.
+
+**Not verified.** No teacher has read the set on a projector. US History and World History are left (BACKLOG 030).
+
+## AI-400 (selector line code): 150 Geoboard & Area/Volume Lab part 2: the Nets tab, and the Count it / Decompose formulas on the stage (wishlist 2026-12-13 WM04, `CACHE_VERSION` v941, one above local main's v940; no decision numbers)
+
+**What shipped.** `gl-core.js`: `NETS`/`NET_ORDER` (rectangular prism, cube, right triangular prism, square pyramid, regular triangular pyramid, cylinder), `netAreas(kind, dims)`
+(every face's exact area as a whole part plus an exact coefficient of π or a root, the faces added, the textbook formula worked out separately and compared), `netLayout`
+(the flat net in net units, corners named) and `foldCheck` (each directed edge once and its reverse once, equal lengths, V − E + F = 2). Sizes are whole numbers 1 to 20; pyramids take the base
+edge and the **slant height** (the height of a side face; refused when too short for the base); the triangular prism takes legs a, b (the long side is worked out, exact as a root when not whole) and
+its length; π is always written exactly beside its decimal ("48π ≈ 150.80"). The page: a working Nets tab (arrow keys move between tabs; Volume says "Coming soon"), the net in SVG (solid cut lines, dashed folds, each face labelled with its exact area,
+the sizes written beside edges, dropped rather than overlapping when a net is crammed), a stage panel (faces grouped: "2 × (6 × 4) = 48", "Add the faces", the formula with the sizes in), fullscreen, and print: the net at cut-out size
+(1 inch, 3/4 inch, 1/2 inch, 1 cm or 1/4 inch per unit, else scaled and said so) with a face-area table, the formula and a key. Fix from AI-396's verification: Count it's and Decompose's formulas
+("rectangle 6 × 2 = 12", "12 + 8 = 20", "3 + 3 = 6 square units") are now on the stage beside the board at 24 px or more (in fullscreen too) instead of 1550 px down the Results panel; every formula is cut into nowrap
+pieces at its + and = signs, so Pick's line and the rest never break inside a term; "later parts" wording became "coming soon".
+
+**Where things stood** (spec): confirmed: AI-396's part 1 as described, Nets and Volume disabled; the stage-formula gap was real. Differed: the spec's "NETS face lists with 2D placement" became `netLayout` plus `netAreas`.
+
+**Content check.** An Opus read of every area, formula, validity rule and layout found the math right and these faults, all fixed: the cylinder's print page gave cut-and-fold instructions its disconnected pieces cannot follow, "as wide as a circle is long round" (now the distance around, the circumference),
+a key line claiming faces are grouped by area (they are grouped by place and shape), the triangular pyramid's formula and its substitution written in different shapes, and side c written both √8 and 2√2.
+
+**Tests.** `test:geoboard-core` (nets: faces sum exactly to the formula and to an independent float formula on 25 to 40 size sets per solid, each face's area equals its drawn shape's, folds close, no overlaps, fold count F − 1, cylinder geometry, no rounded decimals, refusals; 8 more mutants caught);
+`test:geoboard-nets` (new, port 10230: labels, sums read back off the page, sizes, refusals, text inside its container at 1280x720, 1920x1080 and 1024x768 over 23 size sets, 24 px, the panel on screen at 720p, 360 px, fullscreen, axe, print previews of 1 page equal to Chromium's PDF with the scale checked in inches);
+`test:geoboard-lab` extended (formulas on the stage inside the 720p window, Pick's line). Content pack: `Tools/geoboard-lab/gl-core.js` (6 solids). Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-400/`.
+Not verified: nothing printed on paper; no Windows or touch device. Part 3 (Volume) is left.
+
+## AI-397 fix 2 (selector line code): two more incoherent "Plan an experiment" pairs (re-verifier findings, `CACHE_VERSION` v939, one above local main's v938; no decision numbers)
+
+**114:** with Same medium on, the wave speed is held and listed as held, so it is no longer also offered as a measure (amplitude now gives the
+period and the relative energy there; off, still speed, period, energy). **126:** in the density column a plain water layer stays plain
+(`columnDensity`), so the salt amount changes what is measured only with a salt-water layer there (or with water in a single tank): the
+dialog offers Salt, and the controlled list carries its line, only then. Only the filters changed (`when()`/`dvs`), no wording, so no new
+second-model read. **Left as is (noted):** 114 with Same medium off, Frequency against Period holds the wavelength, so the speed changes
+with it; the period answer (T = 1/f) is right either way and no clean extra line was found. `test:plan-from-sim` (320) pins all three.
+
+## AI-401 (selector line code): 093 Source Corroboration Matrix, three more worked examples and an example menu (wishlist 2026-12-13 WH23, the 093 part; `CACHE_VERSION` v938, one above local main's v937; no decision numbers)
+
+**What the teacher sees.** The single "Load the Boston Massacre example" button is now a "Worked example" menu and a Load example button. Four examples, each loaded as its own matrix beside what is saved (never over it), each with a teacher key of sample judgments: Boston Massacre, 1770 (unchanged, still first and chosen); Lexington Green, 1775 ("Who fired first on Lexington Green?", five sources: Captain Parker's deposition, Lt. John Barker's diary, Major Pitcairn's report to Gage, the Doolittle/Earl engraving, the 1825 veterans' statements collected by Elias Phinney); Gulf of Tonkin, 1964 (five: Johnson's address of Aug 4, the Tonkin Gulf Resolution, Captain Herrick's cables, the NSA historical study by Robert Hanyok released 2005, General Giap's 1995 answer to McNamara); the Alamo, 1836 (four: Travis's letter of Feb 24, Santa Anna's report of Mar 6, Susanna Dickinson's later statements, Onderdonk's 1903 painting). The key hint reads "A teacher key comes with each worked example". Page description, index row (pitch, tags, readme) and README row name the four examples.
+
+**Where it stood, confirmed.** As the spec said: one example in `scm-example.js` (`ScmExample.doc()`, five rows with `{ purpose, pov, reliability, why, adds, agrees }`), one `exampleBtn` on the page. Differed only in line numbers (the button was at 167, the handler at 413-418).
+
+**Built.** `scm-example.js`: `ScmExample.list()` (`[{key, label}]`, `boston`, `lexington`, `tonkin`, `alamo`) and `doc(key)`; `doc()` with no key is the Boston example byte for byte (its JSON's SHA-256 is pinned in the test from before the change); an unknown key gives null. The page: `#exampleSelect` (filled from `list()`) beside `#exampleBtn` (id kept, so older suites still press it), in an `.exgroup` that wraps at phone width. Every description is paraphrase in original wording (no long quotations; the only new quotation is Travis's "Victory or Death", 1836); modern works (the NSA study, the 1995 meeting) are described and attributed, never quoted; historiography is stated neutrally (the NSA study "concluded that no attack took place on August 4"; how Crockett died "is still debated"); no source is called biased.
+
+**How each source description was checked.** Written from the primary texts as I know them (Parker's deposition, Barker's diary, Pitcairn's report, Travis's letter, Herrick's cables, the Resolution's text and votes, Johnson's address), then every row, intro and key of the three new examples was read by a fresh Opus subagent against the spec's rules (no web search; it worked from the published texts it knows and listed what it could not confirm). It found no serious error and six small ones, all fixed: Parker's "unless attacked" is now "unless the regulars insulted or bothered them" (his words: "insult or molest us"); Pitcairn's note no longer ties his horse's wound to the shots from the wall ("from some quarter or other") and says the colonists had jumped over the wall and fired four or five shots; the Doolittle/Earl visit to the green is hedged "are said to have" (tradition, thinly documented) and the print dated December 1775; the NSA study is dated "about 2001, released 2005"; the Alamo letter's agrees cell now matches the others (agrees with D; cannot speak to B and C); Dickinson's statements span "the rest of her life" (1836 to about 1881), not "forty years". It could not confirm whether Barker was in the advance light companies or Santa Anna's exact wording about the defenders' deaths (the substance is standard). Content pack: `Tools/source-corroboration-matrix/scm-example.js`, 14 new rows (Lexington 5, Tonkin 5, Alamo 4), three intros. **Fix, same day (verifier, `CACHE_VERSION` v940):** Barker's note asserted he "marched with the advance companies", which the checker could not confirm; it now says only that he was with the British column sent to Concord. The file's header comment no longer says "five sources each" (the Alamo has four).
+
+**Tests.** `test:source-matrix-model` (80): the four keys in order, `doc()` pinned, every example 4-5 rows with complete keys that survive `normalize()`, agrees cells naming only other rows that exist, no quotation over eight words in an intro, note or key, no "biased", no em dash. `test:source-matrix` (106): each example loads through the menu and Load beside the others, its key shows and prints one tick per row, its filled-in student sheet is one landscape PDF page; the menu and Load side by side with the longest label fitting at 1280x720 and 1024x768; inside the card and no sideways scroll at 360 px; also run green under DejaVu and the CI font set (`FONTCONFIG_FILE`). `test:a11y -- --only 093`, `test:preview-adopters -- --only 093`, `test:theme` green.
+
+**Not verified.** No teacher has used the new examples with a class. The 056 packets of WH23 are left (BACKLOG 056 has no note yet; the wishlist row says two sessions).
+
+## AI-399 (selector line code): question bank, social studies seed set 1 of 4, Civics (wishlist 2026-12-13 WH01; `CACHE_VERSION` v937, one above local main's v936; no decision numbers)
+
+**What the teacher sees.** One more read-only set in the "Questions from" chooser of 030, 018, 019, 020 and 040: "Civics (built in, 60 questions, read-only)", from "Social studies question pack (AI_Tools)". Units: Founding documents 8, Three branches and checks 10, Federalism and powers 8, Bill of Rights and amendments 10, Landmark cases 8, Elections and parties 8, Citizenship and state and local 8. Each question has one tag, "Grades 6-8" (48) or "Grades 9-12" (12), so 030's Tag filter narrows by band (decision A1). Nothing is stored; a board, hunt, escape room, bracket or flashcard list is made from it as from any seed set.
+
+**Where it stood, confirmed.** `registerSet` and `normalize` as the spec said; `Tools/question-bank/` held only tests. Differed: the four pages load five seed files now (WH02 added `cc-data.js`, `ccc-data.js`, `pss-bank.js` after `gbq-bank.js`), so the new tag goes after `pss-bank.js` (still after `gbq-bank.js`), which keeps the chooser's existing order; and 040 loads the same seed files and its smoke holds its chooser equal to 030's, so 040 got the tag too, as WH02 did. 007 still loads none.
+
+**Built.** `Tools/question-bank/qb-ss-civics.js`: rows `[id, unit, band, prompt, answer]` (`cv01`..`cv60`, ids never reused), `window.SsBankCivics` (`SET_ID`, `UNITS`, `BANDS`, `rows()`, `questions()`, `registered`), guarded `registerSet`. No choices. Precached (not SHELL, not OPEN_ONCE). Content: every row read by a second model (Opus, fresh, with the spec's rules and 062's bi200-bi259); it found no factual error and asked for 2 fixes, both taken (cv49 "two-party system" gave its answer away, now "national convention"; cv54 Selective Service reworded to name the agency, so it holds whether or not registration becomes automatic), and 6 optional ones taken (cv05 "Great (Connecticut) Compromise", cv07 and cv23 further from 062's "We the People" and "supreme law", cv19 "enumerated or expressed", cv36 "(38 of 50)", cv50 "third (minor) party").
+
+**Tests.** New `ss-sets.test.mjs` (`test:ss-sets`, pure Node): a `LANDED` table that the next three sets add a row to (a `qb-ss-*.js` with no row fails), and for each set registration, 55-65 questions, dropped 0, units at the spec's sizes, one grade tag each, 75-85% "Grades 6-8", no choices, short answers, no normalized prompt or answer repeated within or across sets or against 062's bi200-bi259, the no-module case, the five pages' script order and sw.js. `smoke-seed-sets.mjs` lists six sets, filters Civics by unit and band and plays a board from it with nothing written to the bank. `smoke-academic.mjs` (020) and `smoke-bank.mjs` (040) option lists grew by the label; `_old-game.mjs`'s `asPinned()` takes any `ss-*` option out, so the frozen 030 hashes still hold.
+
+**Not verified.** No teacher has read the set on a projector. Economics, US History and World History are left (BACKLOG 030).
+
+## AI-397 fix (selector line code): "Plan an experiment" offers only coherent pairs (verifier findings on WS19 part 2, `CACHE_VERSION` v936, one above local main's v935; no decision numbers)
+
+**What changed.** `SimKit.mountPlan` takes two optional keys on a change, both backwards compatible (140 sets neither: everything is
+offered, as before): `when()` (offered only while true) and `dvs` (ids of the measures that make sense with it, or a function
+returning them); the dialog's two lists are rebuilt whenever it opens or the change is picked. **114:** the relative energy (worked out
+from the amplitude alone, "at the same frequency") is offered only with the amplitude; wave speed (real speed is set by the medium; the
+sim works it out as f x lambda) is offered only with the amplitude (where "no effect" is the right answer), never as the result of
+changing the frequency or the wavelength; the frequency gives the period (T = 1/f in any medium) and, with Same medium on, the
+wavelength; the wavelength is offered as the change only with Same medium on (at a held frequency a new wavelength means a different
+medium), giving the frequency or the period; the controlled line now reads "Frequency and wavelength start at A Hz and B m (in one
+medium, changing one changes the other)" so it fits an amplitude plan too; the earlier "relative energy is compared..." line is gone.
+**126:** the salt amount is offered only where the salt slider shows (water in a single tank, a water or salt-water layer in a column).
+An Opus read of the changed wording found the two 114 problems above and nothing in 126. **Left as is (noted):** 144 with the default
+friction 0.00 held, the "thermal energy made" measure is always 0; a teacher picks a friction first, or changes the friction.
+
+**Tests.** `test:plan-from-sim` (317) now also holds what the dialog offers: 126 with oil and with water; 114 with one medium on and
+off, for amplitude, frequency and wavelength, and the question for a pair. `handoffs.test`, `test:share`, the sim smokes and sims-fit as
+before (see the audit notes).
+
+## AI-398 (selector line code): 092 Fluency Timing Sheet, Time a reading (wishlist 2026-12-13 WE11, parts A and B; `CACHE_VERSION` v934; no decision numbers)
+
+- **Part A.** A second tab, "Time a reading". The passage is one button per word (one tab stop; arrows, Home, End move; Space or Enter marks). Start runs a 30, 60, 90 or 120 s clock on `_shared/countdown.js` (no change to it; the length is the existing `seconds` in `ft_settings_v1`); a click marks an error, again clears it; at the bell, or on Stop early (seconds = what ran), the next click names the last word read; "Set the stop / Move the stop" does the same any time. `FtCore.fromMarks(words, errorIdx, lastIdx, seconds)` gives attempted, errors, WCPM, accuracy; errors after the stop are not counted. The numbers also fill the existing Score a reading boxes. Bell sound is off by default.
+- **Part B.** `ft-prosody.js` (`FtProsody`): phrasing, smoothness, pace, expression, four levels each, one line per level, ticked as radios, never added up and no verdict. "Print marked copy" (+ Preview) through PrintKit: errors struck, `]` after the stop, the numbers, the sixteen lines with the ticked ones marked; one page for all twenty passages (checked under DejaVu too).
+- **Privacy (A10).** Marks, stop, ticks and numbers are in memory only; no new storage key and no parameter; a reload and New reading show none (tested for localStorage, sessionStorage, IndexedDB, the address).
+- **Content check.** The 20 prosody items (16 levels + 4 questions) were read by an Opus subagent: 9 changed (phrasing 2; smoothness question and 1-3; pace 1-4 rewritten so a reader who races is covered; expression 4 smoothed).
+- **Fix, same day (verifier, 12-16; `CACHE_VERSION` v935).** (1) A timed reading used to leave its seconds in `ft_settings_v1`: `calc()` saved any new value of the Seconds box, and an early stop at 3 s filled it. Now only typing in the Seconds box saves; a timed reading fills the box without saving, and New reading puts the saved seconds back; `smoke-timing.mjs` pins `ft_settings_v1` byte for byte through an early-stop reading, typing in the other boxes, a reload and New reading. (2) Under the CI font conf the sticky clock left the screen at 1280x720 because the grid ended with the passage; the prosody and print cards now sit in the passage's column, so the grid (and the sticky panel) runs the whole page.
+- **Tests.** `ft-core.test.mjs` covers `fromMarks` (no errors, all errors, errors after the stop, a repeated mark, bad stops) and the scale, with four more mutants; `smoke-fluency.mjs` times a reading on a pinned clock (3 errors, stop at word 120, WCPM 117, reload clean); new `smoke-timing.mjs` (`npm run test:fluency-timing`, port 10210): keys, prosody, privacy, marked copy, layout at 1024x768, 1280x720, 1920x1080 and 360 px (words 24 px or more), axe. Not verified: a real printer; the bell sound on a real speaker.
+
+## AI-396 (selector line code): new tool 150 Geoboard & Area/Volume Lab, part 1: `gl-core.js` and the Geoboard tab (wishlist 2026-12-13 WM04, `CACHE_VERSION` v933, one above local main's v932 (AI-397's); built as v932; no decision numbers)
+
+**What shipped.** `Tools/150-geoboard-lab.html` with `Tools/geoboard-lab/gl-core.js` (`GeoLab`, pure, whole-number arithmetic): `area2`
+(twice the shoelace area), `pick` (pegs on the band B and inside I counted peg by peg, area = I + B/2 − 1), `perimeter` ("2√2 + 2√10",
+whole part first, like roots combined), `simple` and `canAdd` (a self-crossing, touching, repeated-peg or doubling-back band is refused,
+with the reason), `decompose` (a band cut by vertical or horizontal lines through its pegs into rectangles and triangles when every piece has
+whole-number sides, preferring all rectangles and right triangles, then fewer pieces; else, for a convex band, its box less right-triangle
+and trapezoid pieces at the corners; a concave slanted band says it cannot), and `countCells` (the exact part of each unit square a band
+covers, in whole numbers at scale 2520). The page: an 11 by 11 board (5, 7, 9 too), up to six bands each its own colour (dashed in print), 12 corners at most; Count it
+(whole squares solid, half squares hatched, other parts dotted, each with its area), Decompose (numbered pieces with formulas), Count pegs (ringed on
+the band, filled inside); nine examples; keyboard (arrows, Enter, C, Backspace, Escape, Delete, [ and ]); fullscreen; print "This
+board" (the board as shown and a table), "Blank dot grids" (four 11 by 11) or both; Nets and Volume are disabled tabs (parts 2 and 3). Board
+text is drawn 30 to 44 units so it stays at least 24 px on screen. Nothing is stored; registry row `geoboard-lab` (category math, no keys).
+Decisions A1-A16 took their defaults (Devon, 2026-12-13); A7: flat nets and 2D isometric only.
+
+**Where things stood** (spec "Where things stand"): confirmed: no geoboard, net or volume tool existed; 138's page was the model (board SVG, labels placed by
+measured boxes, print kit). The spec's "rectangles and right triangles" was widened to "and triangles": a slanted trapezoid
+cut with both sides slanted gives triangles with a vertical or horizontal base, and an isosceles roof is one triangle (area ½ × base × height).
+
+**Content check.** An Opus read of the math and wording (60,000+ decompositions sampled, 150,000 random bands against its own simple-polygon
+checker, all examples by hand) found the geometry right and these faults, all fixed: triangle pieces with a right angle were labelled
+"not right" (now decided from the shape), the Count it sentence mixed counts with areas (every term now carries its area: "3 whole squares (3
+square units) + …"), "1 square units", a note that said the height is "straight across", "up" printed for a side that goes down, the B wording (now
+"the band touches: its corners and any pegs along its sides"), the slanted-side note shown only with a root, and the parallelogram split into
+two odd triangles (now a rectangle and two right triangles).
+
+**Tests.** `npm run test:geoboard-core` (`gl-core.test.mjs`: shoelace = Pick on 2,000 random simple lattice bands, 11 perimeter texts, `simple` against an
+independent checker on 3,000 chains, `decompose` and `countCells` exact cell by cell, 11 mutants all caught); `npm run test:geoboard-lab` (port 10190, 833
+assertions, passing under the default fonts and DejaVu: pegs clicked into the 3-4-5 triangle (6 and 12) and an L (5 and 12), several bands, the refusal, Count it,
+Decompose, Count pegs, the keyboard, size, every example, text inside its container at 1280x720, 1920x1080 and 1024x768 on both board sizes with every
+Show combination, labels at least 24 px at 1280x720, 1024x768 and fullscreen, 360 px without sideways scroll, axe in light and dark, print previews of 2, 1
+and 1 pages equal to Chromium's PDF); `smoke-preview-adopters.mjs --only 150` (106); `test:a11y -- --only 150`. Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-396/`.
+Not verified: nothing printed on paper; no Windows or touch device.
+
+## AI-397 (selector line code): "Plan an experiment" on 126, 144 and 114, and 059 refuses an arrival over data it cannot read (wishlist 2026-12-13 WS19 part 2, `CACHE_VERSION` v932, one above local main's v931; no decision numbers)
+
+**What shipped.** The button (`SimKit.mountPlan`, the `SIM_TO_PLAN` list in `_shared/handoffs.js` now four slugs) on the three other sims. 126
+(side panel, beside Drop, Reset and Next object: in the toolbar it added a row at 1920 and 1024 wide, which the Flashcards smoke forbids): change the mass, the volume or the salt (salt only counts where there is water: no salt line otherwise);
+measure sink/float/hover, how much of a floater is under the surface, the apparent mass of a sinker; fixed lines: the object (a named
+material says to use Custom to change its mass or volume), the liquid or column, and "let go just above the liquid, measured once it has
+stopped". 144 (side panel): change the starting height (above the lowest point), friction, skater mass or the place; measure the speed,
+the kinetic energy or the thermal energy made, each at the lowest point, or the greatest height after passing it; fixed lines: the track,
+"let go from rest", where height is measured from. 114 (toolbar): change amplitude, frequency or wavelength; measure speed, period or
+relative energy; fixed lines: wave type, "relative energy is compared between waves of the same frequency", and, with Same medium on,
+that the speed stays put and the frequency and wavelength move together (so neither is listed as held). An Opus read of the
+wording (3 findings) changed three things: the Custom note on 126, the energy-comparison line on 114, and 144's last measure
+no longer says "far side" (a ramp onto a flat has none). Known limit: the dialog lists every choice, so a teacher can still pair, say,
+frequency with relative energy; the plan then says energy is compared at one frequency (kit not changed: shared code).
+**The 059 guard.** A `?plan=` arrival saves with no keystroke; if `edp_planner_v1` holds data `Store.get` cannot read (it returns its
+default and leaves the data on disk), the arrival used to replace it. 059 now notes at load that something was on disk but nothing was
+readable, and refuses the arrival with a message, changing nothing (the link is still cleared). Nothing on disk, or a readable store,
+works as before.
+
+**Tests.** `npm run test:plan-from-sim` (port 10180) now covers all four sims: the button, the dialog options, three or more picks each
+(question, payload exactly, controlled lines at current values, no number in the question or variables), 059 showing the question and
+both variables, a changed setup changing the lines, Escape/Cancel, layout at four sizes, axe, no storage; and the guard (unparseable text
+and readable JSON with no plan: stored bytes unchanged, message, nothing added; fails with the guard removed). `handoffs.test` lists the
+four entries and the three pages' script order and mounts. Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-397/`.
+
+## AI-395 (selector line code): "Plan an experiment" from a sim: 059 receives `?plan=`, `SimKit.mountPlan`, and the button on 140 (wishlist 2026-12-13 WS19 part 1, `CACHE_VERSION` v931, one above local main's v930 (AI-394's); no decision numbers)
+
+**What shipped.** 059 Experiment Design Planner can now receive: it loads `share.js`, its registry row declares `share: { param: 'plan' }`,
+and `Share.receive` (checked by `isPlausiblePlan`: a version 1 or none, a non-blank question, a list or no list of controlled
+lines) saves the arrival as a NEW plan "From <sim title>" ("(2)", "(3)" on a name already used), made current, with the title,
+question, the two variables and up to 12 controlled lines (clipped 200/300/120/120/120; the plan name 100). No stored plan is
+changed or migrated beyond what any first edit already did (`edp_planner_v1` v2 is unchanged, `test:rollover-tools` green). One
+deliberate choice: a plan the page made itself, never stored and never typed in (a first visit's blank "My plan"), is not kept
+beside the arrival, so a first-time teacher does not get an empty plan in the list; anything stored is never touched. A link that cannot be read, or has
+no question, says so in the plan message and changes nothing. `SimKit.mountPlan(button, { tool, title, ivs, dvs, fixed, announcer,
+onMessage })` is a native `<dialog>` with two selects (what to change, what to measure), the question shown as it will be sent, and
+Send; the other `ivs` go in as controlled lines at their values now ("Mass: 3.5 kg"), then the page's `fixed` lines; nothing else
+travels (no readout, no run). `_shared/handoffs.js`: one list, `SIM_TO_PLAN`, one entry per sim `{ from, to:
+'scientific-method-planner', sheet: false, label: 'Plan an experiment from this sim' }`; part 1 lists only `forces-and-motion`
+(126, 144 and 114 are part 2: add their slug and a button). 140: a "Plan an experiment" button in the side panel beside Flashcards; change:
+mass, push force, friction coefficient; measure: acceleration, velocity after a set time, distance in a set time; controlled lines
+also say the cart starts at rest, the push is held for the whole run and the push is over 1.25 times the friction force (a Sonnet
+read of the wording found velocity and distance untestable without a set time and a steady push, and that a push under the start
+threshold gives a null result; all three are now in the plan and the questions).
+
+**Tests.** `npm run test:plan-from-sim` (port 10180, 90 assertions, passing under the default fonts and DejaVu): the button; the dialog
+(names, options, focus, Escape, Cancel); the payload exactly; the controlled lines follow the sliders; 059 on a fresh browser, beside
+stored v2 plans (byte for byte unchanged), beside a v1 bare plan, a second arrival "(2)", a junk link, an empty question, clipping,
+editing the new plan changes only it, a refresh adds nothing, a real new tab; layout at 1280x720, 1920x1080, 1024x768 and 360x740
+(the dialog inside the window, every text inside its box, none overlapping, no sideways scroll on 140 or 059); axe with the dialog open,
+light and dark. A section in `handoffs.test.mjs` (the one entry, the payload, 059's own `isPlausiblePlan` cut from its page, the script
+order). Screenshots: `~/projects/AI_Tools-IMPROVEMENT-SHOTS/AI-395/`. Not verified: nothing printed (nothing here prints).
+`check:adoption` was already out of date on main (18 rows); the BACKLOG header row was not rewritten.
+
+## AI-394 (selector line code): "Flashcards" on 095, 102, 103, 104, 127, 142 (wishlist 2026-12-13 WS22 part 2, `CACHE_VERSION` v930; no decision numbers)
+
+**What shipped.** The other six sims with a word box now have the part-1 button (`SimKit.mountWords` -> `Handoffs.open` ->
+040, saved there as its own list "<sim title> words (shared)"). `handoffs.js` already held all nine entries and
+`sim-vocab.js` already held the 102/103/127/142 definitions (AI-388), so neither changed. 102, 127 and 142 give
+`vocab:` and the button one shared `SIM_WORDS` list; 103 keeps its seventh word (incomplete dominance, snapdragon only)
+in a `simWords()` both use. 104 passes each part's `job` from `ce-data.js` for the cell(s) on show (animal, plant, or
+both under Compare). 095 passes `CycleData.wordEntries(cycle)`, new in `cy-data.js`: the page's own word bank (stops and
+process names, alphabetical) with a process's arrow caption (minus its "Name: " lead) as the definition, a name used by
+several arrows (Respiration, Melting...) adding the other arrows' routes, and a stop described by its arrows in and out
+("One stop in the water cycle. Arrow in: ...; ..."). Each page loads `tool-registry.js`, `handoffs.js` (before
+`share.js`) and `sim-vocab.js`.
+
+**Where the button sits.** In the toolbar before Share on 095, 102, 104 and 127; in the side column on 103 (first row)
+and 142 (under "Start from"), because under DejaVu (what CI renders) the toolbar of 103 wrapped to another row at 1920 and
+1024, and 142's at 1024. All nine are on screen at 1280x720 without scrolling (the smoke now asserts it, and that the
+button overlaps no other control). On 095 the toolbar is already two rows at 1024 under DejaVu and the button makes it
+three: the stage, sized to what is left, goes from 698x555 to 598x512 (about 14% narrower, 8% shorter), nothing spilling;
+the smoke holds that one case to those bounds (one row added, 85% of the width, 90% of the height), and smoke-cycle-stepper
+still has every word at 24 px or more at 1280x720 with the button in place. (The first version of this entry said the
+width stayed and the smoke compared it wrongly; corrected after the Operator's check.) A side-column button on 095 pushed
+the life-ring page past 720 px, so it stayed in the toolbar. The `handoffs.test` message no longer says "in its toolbar".
+
+**Not done / limits.** The stop definitions on 095 only describe the arrows (an Opus check called them too thin for
+the cell-cycle phases, the rock types and life stages); a real one-sentence definition per stop is a content task for
+later. The check also suggested rewording a dozen existing 095 captions (Respiration, Melting, Weathering and erosion,
+Pollination, Growth...) that read as one case only: those are AI-118's frozen data and were not touched.
+
+**Checks.** `test:cycle-stepper` (new wordEntries block: 100 words in nine cycles), `test:sim-vocab`, `test:share`
+handoffs.test (nine pages), `test:sim-words-smoke` (nine pages: payload, 040 saves the list, layout at four sizes, axe,
+under DejaVu and the default fonts) and each page's own smoke, all under DejaVu. Not verified: a real phone.
+
+## AI-393 (selector line code): 137 Equation Balance: inequalities and a distributive kind (wishlist 2026-12-13 WM13, `CACHE_VERSION` v929; built as v926, AI-390 to AI-392 took v926 to v928 first; no decision numbers)
+
+**What shipped.** `eb-core.js` takes two optional fields, absent on every equation of the old kinds: `rel` on the
+equation (`<`, `≤`, `>`, `≥`; `=` when absent) and `group` on a side (`{ k, a, b }`, the side being k(ax + b) plus its
+own terms). `parse` reads `<`, `>`, `<=`, `>=`, `≤`, `≥` (one sign; "2 < x < 5" is refused as a compound inequality) and
+one `k(ax ± b)` per side, k a number, `(1/2)`, a sign or nothing. `apply` of mul or div by a negative to both sides flips
+`rel` and returns `flipped: true`; op `distribute` multiplies a group out, and every other op on a side with a group is
+refused with "Distribute first". New: `solutionSet`, `testValue`, `holds`, `flat`, `distributeText`, `groupText`. Kinds
+"Inequality" (ax + b rel c or ax rel c, a ±2-6, negative about half the time) and "Distributive" (k(ax + b) [+ d] = c)
+are appended to `KINDS`, so the old kinds' order and their seeds are unchanged: `eb-core.test.mjs` hashes seeds 1-2,000
+of each old kind against what they drew before. The page: an inequality is drawn with x weighing `testValue` (the whole
+number nearest the boundary strictly inside the set), so the beam stays tipped toward the heavier side at every step and
+a lean line says which; a flipped step is marked "(> flips to <)" and the rule card shows "Multiplying or dividing by a
+negative number flips the inequality. (> became <)"; when solved, a number line (open or filled circle, a ray, 13 ticks
+centred on the boundary, the fraction over the circle) is drawn under the scale and the check substitutes the test value.
+A side with brackets shows a Distribute button, its pans hold the multiplied-out weights, and the step reads "Distribute:
+2(x + 3) becomes 2x + 6". The printed steps carry each flip note and "Solution: x < −3, every number less than −3."
+
+**Calls I made.** (1) **The test value is never the boundary**, even for ≤ and ≥: at the boundary the sides are equal and
+the beam would hang level, which is what an inequality must not show. The Sonnet content check read the spec's "a value
+from the ray" as "nearest, boundary included" and flagged it; kept, and said in the module header. (2) **"Do it to one
+side only" is off for an inequality**: the beam is already tipped, so the demonstration says nothing. (3) **An
+inequality with no boundary** (2x + 1 < 2x + 3) is drawn level with its words, as the equations with no single answer
+are. (4) **Distribute rewrites both groups at once** when both sides have one ("... and ..."); the engine can do one side.
+(5) One existing assertion changed on purpose: `smoke-equation-balance.mjs`'s kinds list now has five entries.
+
+**Checks.** `test:equation-balance-core` (237 checks, 25 mutants, 10 new), `test:equation-balance`, `-demo` and the new
+`test:equation-balance-wm13` (port 10160: the spec's examples on the page, 12 generated of each new kind solved with the
+buttons, layout at 1280×720, 1920×1080 and 1024×768 with 24 px at 1280×720, 360 px, axe light and dark), each under the
+default fonts and DejaVu; `test:a11y --only 137`, `test:theme`, `test:brand`, the 137 entry of `test:preview-adopters`,
+`test:registry`. A second model (Sonnet) recomputed 36 generated and example items: no arithmetic errors; two wording
+changes taken ("so the solutions stay the same" on the sheet, ", and like terms are combined" when a distribute step also
+folds in the side's own terms).
+
+**Not verified.** Nothing printed on paper; no maths teacher has read the rule card or the lean line ("With x = −4, a
+number that makes it true, the left side is heavier"), which a class may read as the scale having a hidden x value;
+the PNG snapshot does not include the number line.
+
+## AI-392 (selector line code): 096 Civilization Comparison Chart: pack 2 and "Make trading cards" (wishlist 2026-12-13 WH22, `CACHE_VERSION` v928; built as v926, AI-390 and AI-391 took v926 and v927 first; no decision numbers)
+
+**What shipped.** (a) Eight classical and medieval civilizations in `Tools/civilization-comparison-chart/ccc-data.js`
+(Han China, Maurya and Gupta India, the Byzantine Empire, the Abbasid Caliphate, the Mali Empire, the Aztec Empire, the
+Inca Empire, feudal Japan; 48 new cells, one sentence of 14 to 28 words each), every record now tagged `era` ('ancient'
+for the seven, 'classical-medieval' for the eight) and a `CccData.ERAS` list. `ccc-model.js` has `DEFAULT_CIVS` (the seven
+ancient keys): `defaults()` and `normalize()`'s fallback use it, so a first visit and every stored `ccc:settings` look as
+they did; `MAX` stays 7, `toggle()` refuses an eighth (the page says "Up to 7 civilizations fit on the chart"), and a
+hand-made stored pick of more than seven keeps the first seven. The picker is two fieldsets with legends, "Ancient" and
+"Classical and medieval"; "All seven" became "The seven ancient". A print with any pack 2 civilization on it is headed
+"Comparing civilizations: GRAPES"; an all-ancient pick keeps "Comparing ancient civilizations". (b) A declared handoff in
+`_shared/handoffs.js`, 096 to 064 (`sheet: false`), and a "Make trading cards" button: the civilizations on the chart
+open in 064 as its own `?deck=` link, saved there as a new deck "Civilizations from 096" (" (shared)" the second time).
+096 now loads `state-link.js`, `tool-registry.js` and `handoffs.js`, and has a line (0 sinks) in the inline-sinks baseline.
+The category ("one at a time") view, the projector view, now sets every word at 24 px or more at 1280x720 (title 32 px,
+the prompt, card names, dates, cells and Reveal buttons 24 px; cards at least 19rem wide); it was 18 px.
+
+**Calls I made.** (1) **The card shape.** The spec's payload (`rarity`/`stars` at the top of a card, stats as `[label,
+value]` pairs) is 064's sample-deck shape, not what `?deck=` reads: `HtcmStore.repairCard()` would have given every stat
+an empty label and every card common rarity. The transform sends 064's share shape (`stats: [{ label, value }]`,
+`meta: { rarity: 'epic', stars: 0, ... }`), so 064 is unchanged. (2) **Two facts, not three, on the reference card.**
+Measured in 064's print: the spec's three cells (geography, achievements, politics, up to 84 words) overflow the back of
+a standard 2.5 x 3.5 in card for 13 of the 15 civilizations and a 3.5 x 5 in reference back for Maurya and Gupta. Two
+(geography, achievements) fit every standard back under the local fonts but overflow 7 under DejaVu Sans (CI's font). So
+the deck arrives with `settings: { size: 'reference', theme: 'classic' }` (064 keeps size per deck) and two facts, which
+fit all fifteen at that size under both fonts. Politics stays on the chart. A teacher can switch the deck to the standard
+size in 064; some backs then overflow. (3) **The question bank set stays seven.** `ccc-data.js` also registers the
+read-only seed set "096", which 018, 019, 020, 030 and 040 load; `bankCells()` now reads only the ancient records, so the
+set's 30 questions are byte-for-byte what they were (a SHA-256 of `bankQuestions()` is pinned in `ccc-model.test.mjs`,
+taken from main's file). A pack 2 set would need its own self-naming and ambiguity pass; not done. (4) **Dates.** The Aztec
+row runs from about 1428 (the empire, the Triple Alliance), not 1325 (Tenochtitlan's founding), to match the Inca row,
+which starts at its empire too.
+
+**Content check.** A second model (Sonnet) checked all 56 items (48 cells, 8 date lines) for facts, length, neutrality and
+the BCE/CE rule. It flagged two; both fixed: the Aztec start date (above) and Kalidasa, whose Gupta-era dating is
+traditional ("the poems and plays traditionally credited to Kalidasa"). I also softened the Inca road figure ("tens of
+thousands of kilometers", since estimates run 30,000 to 40,000). Pack: `Tools/civilization-comparison-chart/ccc-data.js`,
+8 civilizations x 6 cells. The original 42 cells are unchanged (a SHA-256 over the seven records is pinned).
+
+**Tests.** `ccc-model.test.mjs`: fifteen in order with their eras, 90 cells and every wording rule, the defaults are the
+seven, settings stored before pack 2 load as stored, an eighth refused, `groups()`, `allAncient()`, the two hashes.
+`handoffs.test.mjs`: the entry, 064's `?deck=` off the registry and 064's source, the payload, links under 7,500 for
+seven, and 064's own `repairDoc()` keeping every field. New `smoke-pack2.mjs` (`npm run test:civ-chart-pack2`, port 10150):
+the grouped picker, the eighth refused, the print heading, a pre-pack-2 setting; four new civilizations through Make
+trading cards into 064 (a 4-card deck under the new name, at the reference size, a second send a second deck); every one of
+the fifteen cards fits its face in 064's print at the reference size; every text element inside its card at 1024x768,
+1280x720 and 1920x1080 in every view (the category view revealed for all six categories); 24 px in the projector view at
+1280x720; no sideways scroll at 360 px. Green under the default fonts and under DejaVu only.
+
+**Not verified.** No card or chart was printed on paper. The standard-size overflow is measured, not fixed. Projector
+legibility was judged from headless screenshots only.
+
+---
+
+## AI-391 (selector line code): 046 Blank Map Generator: built-in choropleth data packs (wishlist 2026-12-13 WH08, `CACHE_VERSION` v927; built as v926, AI-390 took it first)
+
+**What shipped.** `Tools/blank-map-generator/bmg-datapacks.js` (pure ES module, in 046's `OPEN_ONCE` list): `DATA_PACKS`,
+nine packs `{ key, label, dataset, preset, source, asOf, unit, text, note? }` in the paste box's own "Name, value" shape,
+every name spelled as the vendored Natural Earth data spells it, so every row matches; plus `findPack` and `packTitle`
+("<label> (<source>, <asOf>)"). In 046's Shade by data panel, a **Data pack** menu next to the two example buttons: choosing
+a pack fills the box, moves the base-map picker to the pack's preset when the chosen map has a different dataset (as the
+example does), and a line under the report names the pack, its source, unit and note, and the places on this map it has no
+figure for. After "Shade the map" the key shows the pack's title under "Key" (`.legend-source`, set as text), and the PNG
+key draws it, wrapped to the key's width. The project keeps `choropleth.pack` (the pack the box holds) and
+`choropleth.legendPack` (the pack the drawn shading came from, so loading a pack without re-shading never relabels the old
+map); both optional, under the existing workspace key, normalised in `bmg-store.js`; `check:registry` unchanged. Typing in
+the box makes it the teacher's data: the menu goes back to "Choose" and the next shading credits nothing. The two examples
+are unchanged.
+
+**Sources, one per pack (all read from Huginn on 2026-12-16; values copied and rounded, never estimated).**
+- US people per square mile (51 rows, 50 states and DC): Census Bureau 2020 Census population density table
+  (`population-density-data-table.xlsx`, www2.census.gov apportionment folder), per square mile of land, as published.
+- US median age (51 rows): ACS 2025 1-year, table B01002 (`acsdt1y2025-b01002.dat`, the Census summary file; the Census
+  API now wants a key, the file does not).
+- US electoral votes (51 rows, 538): built at load from 115's `ecm-data.js` `APPORTIONMENTS['2020']` and `STATES`,
+  imported, never typed (`ecm-data.js` is already precached, so 046 offline still has it).
+- US year of statehood (50 rows): admission years; the original 13 by the year each ratified the Constitution (a note
+  says so). Typed, then checked by the second model and pinned at eleven anchors in the test.
+- World (World Bank WDI API, `api.worldbank.org/v2`, one year per pack): population 2023 (SP.POP.TOTL, 170 rows, to the
+  thousand), GDP per person 2024 current US$ (NY.GDP.PCAP.CD, 163 rows, to $10), life expectancy at birth 2023
+  (SP.DYN.LE00.IN, 170 rows, one decimal), urban share 2024 (SP.URB.TOTL.IN.ZS, 170 rows, whole %), internet use 2024
+  (IT.NET.USER.ZS, 154 rows, whole %). WDI has no Taiwan; Antarctica, Fr. S. Antarctic Lands, Falkland Is., W. Sahara,
+  N. Cyprus and Somaliland have no WDI country either; those, and any country with no figure for the pack's year, are left
+  out and named on the panel.
+
+**Calls I made.** (1) All five world packs come from WDI, which carries the UN WPP, UN WUP and ITU series the spec names,
+so the five share one fetch and one country mapping; the source line says "<agency>, via World Bank WDI". (2) GDP per
+person uses 2024, not 2025: 2025 had five fewer countries. Internet use is 2024 (154 countries; 2025 had 10).
+Population and life expectancy are 2023, as the spec says. (3) The US packs use `usa-50` as their preset but keep a US map
+that is already chosen (`usa-48` names Alaska and Hawaii too, so nothing is unmatched; they are just off the crop).
+Puerto Rico is left out of the US packs ("US states"), and named on the panel with the other territories. (4) The legend has
+no title field, so the pack's title is a line under "Key", not a replacement for it. (5) Two notes were added after the
+content check, to say what a teacher would otherwise trip on: life expectancy ("Palestine's figure was 76.7 for 2022 and
+65.2 for 2023") and urban share (each country's own rule; Nepal counts its many new municipalities as urban).
+
+**Content check.** A second model (Sonnet) checked every value: statehood, electoral votes and both Census packs clean. It
+flagged Palestine 65.2, Kuwait 83.2, Nepal 67% urban and Pakistan/India internet use. Each was read back from the WDI
+files: all are the published figures (Palestine 2022 76.7, 2023 65.2; Kuwait 2023 83.2; Nepal 66.8 since 2020; Pakistan
+2024 57.3, its first year; India 2024 64.9), so no value changed, and the two notes above were added.
+
+**Tests.** `datapacks.test.mjs` (`npm run test:blank-map-datapacks`, pure): nine packs, US then world; each parses with
+`buildChoropleth` on its dataset with nothing unmatched, unreadable or doubled; at least 150 world rows and all 50 states;
+ranges (life expectancy 45-90, percentages 0-100, median age 25-55, statehood 1787-1959); electoral votes equal
+`ecm-data.js` state by state and total 538; eleven statehood anchors; eleven mutants. `smoke-datapacks.mjs` (`npm run
+test:blank-map-datapacks-smoke`, port 10140): the menu, each pack loaded and shaded with its source in the key, the
+report matching every row, the editing and example paths, panel and key text inside their boxes at 1024x768, 1280x720
+and 1920x1080, and no sideways scroll at 360 px (the menu's long labels did scroll it by 25 px before the menu was let
+shrink). Green under the default fonts and under DejaVu only.
+
+**Not verified.** No printed sheet (the PNG export's key was looked at: the source line wraps inside it). The world
+values are WDI's as of its 2026-11 update, and WDI revises them.
+
+---
+
+## AI-390 (selector line code): 052 Cognates & False Friends: partial cognates and full starter lists (wishlist 2026-12-13 WG16 parts a+b, `CACHE_VERSION` v926)
+
+**What shipped.** 052's inline `TEMPLATES` moved to `Tools/cognates-false-friends-builder/cffb-starters.js`
+(`window.CffbStarters`: `KEYS`, `get(key)`, `all()`), and each of the five starter lists grew from five or six examples to
+**50 true cognates, 20 false friends and 10 partial cognates**, for grades 6-8. The examples the page shipped before are
+still the first rows, in their old order. The five packs, named for Devon's skim: **Spanish (80), French (80), German (80),
+Italian (80), Portuguese (80)**, 400 entries. A **partial cognate** (it shares one meaning with the English word, and has
+another the English word does not) is an optional `partials: [{ id, target, english, note }]` on the list. 052 has a third
+card, "Partial cognates", built from nodes, not markup, so `check:inline-sinks` stays at 3. The reference sheet prints a third
+table, "Partial Cognates", only when there are partials. The bulk box takes a last field `partial` (or `p`). The share link
+carries the partials. `cffb-worksheets.js` puts the partials after the false friends: on a matching or fill-in sheet with the
+meaning they share, and on the trap sheet as their own answer in a new box, "Partly", whose key gives the other meaning.
+
+**Old lists and links are unchanged.** A list with no `partials` (every list saved or shared before this) is read, saved,
+shared and printed without the field. The page adds it only when a partial is added. A trap sheet without partials has no
+"Partly" box, and every worksheet is byte-for-byte the one it was, because a list with no partials hands the seeded shuffle the
+same items. `smoke-partials.mjs` opens a pre-WG16 link and checks the stored keys are still `lang, cognates, falseFriends`.
+
+**Calls I made.** (1) Spec says the state is `[[word, english]]` arrays; it is objects with ids (`{ id, target, english }`),
+so partials follow the objects. The starter file keeps the spec's arrays. (2) The labels went from "Spanish examples" to
+"Spanish starter list", with a line saying the lists were drafted and checked by two AI models and no language teacher has
+read them. (3) The 052-to-040 handoff (`_shared/handoffs.js`) still sends cognates and false friends only. That file was
+another worker's in this batch, so partials do not go to Flashcards yet (left in BACKLOG). (4) `smoke-worksheets.mjs`
+counted the eleven-entry Spanish starter; it now seeds that list as saved work, and none of its assertions changed.
+
+**Content check.** A second model (Sonnet) read all 400 entries for real word, meaning, category and school fit, and found
+3 problems. All three are fixed: Spanish *aplicación* named a meaning the English word has, so it was not a partial and was
+replaced by *clase* (also "kind/type"); a French restaurant bill is *l'addition*, so *note* is now "bill (at a hotel)"; and
+French *car* also means "coach/bus", now in its note. It found no problem in German, Italian or Portuguese.
+
+**Tests.** New `starters.test.mjs` (`npm run test:cognates-starters`, pure): 50/20/10 per language, no word twice across the
+three lists, every field filled, every false-friend note starts `Actually means "…"`, the old examples first, and each list
+makes all three worksheets. New `smoke-partials.mjs` (`npm run test:cognates-partials`, port 10137): load each language,
+edit/add/move/delete/bulk-paste a partial, the third table, the Partly box and key, an old link and a new one, a hostile link
+stays text, the partial card's texts inside their boxes at 1024x768, 1280x720 and 1920x1080, no sideways scroll at 360 px,
+and axe. It passes under the default fonts and under DejaVu. `worksheets-logic.test.mjs` gained the partial cases (61 checks).
+
+**Not verified.** Nothing here has been printed on paper. No language teacher has read the lists, which is decision A3's
+default. 053's packs (WG16 parts c and d) are not started.
+
+---
+
+## AI-389 (selector line code): 136 Reading Sorts: four new sorts (wishlist 2026-12-13 WE07, `CACHE_VERSION` v925; built as v922, AI-386 to AI-388 took v922 to v924 first)
+
+**What shipped.** Four sorts appended to `Tools/reading-sorts/rs-bank.js` on the same mechanics, 114 original cards
+(r104 to r217; r0 to r103 are untouched, pinned by a SHA-256 in `rs-bank.test.mjs`): **Conflict type** (30: character vs.
+self, character, society, nature, technology, 6 each), **Rhetorical appeal** (30: ethos, pathos, logos, 10 each; no real
+person, brand or product), **Characterization** (24: direct, indirect, 12 each) and **Fact, opinion or reasoned
+judgment** (30, 10 each). 136's sort tabs are now built from `RsBank.ORDER` (they were three hard-coded buttons), and its
+Grade menu is `GradeBands.menu()` as on 130: "Grades 6–8" is the default and is exactly what the old "All grades" ('')
+showed, so a saved setting keeps its view; 6, 7, 8, 9–10, 11–12 and "All grades 6–12" follow. The bank's tag says
+"grades 9–10" for a band card. Description, pitch, readme and the home `tasks` line name the seven sorts.
+
+**Calls I made.** (1) **Grade spread.** The spec asks for "6/7/8 as 3:3:2 plus 2 band-9 and 2 band-11 per column"
+alongside per-column counts of 6, 10 and 12; those do not add up for six. I kept the spec's counts and spread every
+column of 10 as 2/2/2 + 2 + 2, the 12-card columns 3/3/2 + 2 + 2, and a conflict column of 6 as 2/1/1 + 1 + 1. So the
+default Grades 6–8 view has 20 conflict cards, 18 appeal, 16 characterization and 18 claim cards, enough for every
+round of 8. (2) **The three old sorts stay 6–8 only**: a 9–10 or 11–12 choice on them shows the page's "No card of this
+sort matches the grade" line, not an empty menu that changes under the teacher. (3) **Keys**: the sort keys are the
+spec's (`conflict`, `appeal`, `characterization`, `claim-type`); no column key repeats one of the first three sorts', so the
+bank test's per-answer rules (first person says I, and so on) still apply only where they did.
+
+**Content check.** A second model (Sonnet) sorted all 114 cards blind, then compared with the key: all 114 matched. I
+took its suggestions: the one fact that could not be checked (an invented library count) became "The Amazon River
+carries more water to the sea than any other river"; the mill-strike card no longer names "the owners" as people; two
+indirect cards' why lines no longer hedge on the trait; the thinnest reasoned judgment gives three reasons. It noted two
+grade 9 and 11 cards that touch on a death (a crash, a texting driver); they stay, at those grades, and a teacher can hide
+either.
+
+**Tests.** `rs-bank.test.mjs`: seven sorts and their columns, counts per column, the grade spread per column, every
+grade one GradeBands knows, 1 to 3 sentences and 200 characters a new card, an opinion gives no reason and a judgment
+gives one, no text twice. `smoke-sorts.mjs`: the tabs come from ORDER, the Grade menu is GradeBands' with Grades 6–8 the
+default and only 6–8 dealt by default, a band deals only its rows, the layout pass now deals all 218 cards in every grade
+at 1280x720, 1920x1080 and 1024x768, in the page and in fullscreen (the five-column conflict sort included), the
+adaptive deal and the print checks run for all seven sorts (printing under All grades 6–12), 360 px has no sideways
+scroll on any tab. Green under the default fonts and under DejaVu only.
+
+**Not verified.** Nothing was printed on paper. Projector legibility was judged from headless screenshots only.
+
+---
+
+## AI-388 (selector line code): sims send their word box to 040 as flashcards: `SimVocab`, nine handoffs entries, `SimKit.mountWords`, and the button on 126, 140 and 114 (wishlist 2026-12-13 WS22 part 1, `CACHE_VERSION` v924; built as v922, AI-386 took v922 and AI-387 v923 first)
+
+**What shipped.** `_shared/sim-vocab.js` (`SimVocab`: `slugs`, `list`, `define`, `entries`; pure data, 53 definitions of at most
+120 characters for the seven sims whose word box is literal: 102, 103, 114, 126, 127, 140, 142). `_shared/handoffs.js`: nine
+entries `{ from: <sim>, to: 'vocab-flashcard-generator', sheet: false, label: 'Make flashcards from these words' }` (095, 102,
+103, 104, 114, 126, 127, 140, 142), one transform: `{ title, words: [{ term, definition }] }` becomes 040's own `?deck=`
+payload `{ name: '<title> words', words: 'term: definition' lines via wordLine }`, a word with no definition as `term: `, at most
+60 words. `SimKit.mountWords(button, { tool, title, words(), announcer, onMessage })` (next to `mountData`; one button, no menu;
+hidden when the page has no entry; a word may be `{ term, definition }` for a page with its own definitions). The button
+("Flashcards", `#words`, aria-label "Make flashcards from these words") is on 126 and 114 in the toolbar and on 140 in the side panel beside Preview pages (a full toolbar wrapped under DejaVu at 1280x720 and shrank the stage; found by the verifier, `smoke-sim-words` now holds toolbar height and stage size with the button hidden and shown); 126 also loads `tool-registry.js` and `handoffs.js` now. 040's storage is not
+touched: 040 receives through its existing `?deck=` receiver and saves the list as its own. Tests: `test:sim-vocab` (pure: every
+literal word in the pages has a definition, no duplicates, 10-120 characters, never contains its own term),
+`test:sim-words-smoke` (port 10100: the three pages send six words each, 040 saves a list with the right count and leaves the
+teacher's own list alone, a real new tab, layout at four sizes incl. 360 px, axe both themes), and a nine-entry section in
+`handoffs.test.mjs`. `sim-vocab.js` is in `PRECACHE_URLS` and `SHELL_URLS`; `SimVocab` in `SITE_GLOBALS`.
+
+**Content check.** An Opus subagent read all 53 definitions: three must-fix (full moon and new moon said "between", the
+misconception that every new moon is a solar eclipse; amplitude said "crest", wrong for sound waves) and seven optional
+(quarters, compression and rarefaction as longitudinal, solstice as two days, tilt, friction incl. static); all ten applied.
+
+**Calls I made.** 095 and 104 have no list in `SimVocab`: their words come from `cy-data.js` captions and `ce-data.js` jobs, so
+their pages pass those as `{ term, definition }` to `mountWords` in part 2 (the entries for them exist now, so `test:share` sees
+nine). A page keeps its words in one `SIM_WORDS` constant that feeds both the sheet's word box and the button.
+
+**Not verified.** Part 2 (the other six pages) is not built. Nobody has read a saved list in 040 on a real classroom device.
+
+## AI-387 (selector line code): 003 Rubric Builder: four more starter rubrics and comments for the old two (wishlist 2026-12-13 WG14 part b; `CACHE_VERSION` v923; no decision numbers)
+
+- **What shipped.** Four starters in `Tools/rubric-builder/rb-templates.js`, all levels Exceeds 4 / Meets 3 /
+  Approaching 2 / Beginning 1, grades 6-8, six comments per criterion (two praise, two next step, two reteach):
+  `group-project` (General: Contribution, Collaboration, Quality of product, Time management), `art-critique` (Arts:
+  Feldman's Describe, Analyze, Interpret, Judge with reasons, plus Art vocabulary), `pe-skill-performance` (PE: Skill
+  technique (cues), Application in game play, Effort and participation, Sportsmanship and safety) and `wl-speaking`
+  (World language, novice: Comprehensibility, Vocabulary range, Grammar accuracy, Fluency, Pronunciation; English
+  only, no target-language text, which the test holds as ASCII-only). The 4-Point Standard and the Check System got
+  six comments per criterion too (36), their keys, labels, levels, criteria and cells untouched. With part a the
+  eight starters are 39 criteria, 156 descriptors and 234 comments; 270 comments in all. Every picker group now has a
+  template. The hint under the picker says every starter but Blank fills the banks.
+- **Part a fixes from its verifier (ML-85).** `cer` Scientific vocabulary's Approaching and Beginning no longer
+  overlap; lab-report Conventions' two reteach comments, oral-presentation Organization's and Delivery's, and
+  argumentative-essay Conventions' now reteach instead of repeating a next step. Stale "v918" comments fixed.
+- **Second-model check.** A Sonnet subagent read 266 items (the four new templates' 72 descriptors and 108 comments, the
+  old two's 36 comments, and the five rewritten part a criteria whole, 50) against the spec's rules. It found 6 must-fix, all slot fit: four backfill
+  reteach comments that were next steps (Mechanics x2, Following Directions, Preparedness), a Check System Effort
+  reteach repeating its next step, and part a's oral-presentation Delivery reteach 2 (note cards), which the ML-85 note
+  had missed. All fixed, and eight of its optional wording points taken (art Analyze said "Describe", "follow your
+  pace", "a lab report always has", two group-project reteach comments that were next steps, and others).
+- **Found and fixed on the way: the criterion header at desktop.** Under DejaVu at 1024-1920 the header (420 px) held a
+  9rem name, the weight with its "(33.3% of grade)" share (208 px) and the arrows (98 px): 466 px, so the arrows
+  wrapped alone onto a second row. Putting all three on one row would leave a long name ("Mechanics (Grammar &
+  Spelling)") about 98 px, so the name now takes the whole first row and the weight and arrows share the second, at
+  every width; `test:rubric-starters` holds that shape at 1280x720, 1920x1080 and 1024x768 for all ten templates.
+- **Tests.** `test:rubric-templates` (154): the eight starters' keys, groups, levels, criteria and six comments, no
+  comment repeated within a template, the original cells pinned, 270 comments, `grouped()` with all seven groups.
+  `test:rubric-starters` (195, port 10064): the seven optgroups, the 4-Point Standard loads its own comments, six
+  chips on every criterion of all ten templates, chips and picks inside their blocks, the header shape, 360 px with no
+  sideways scroll; green under both fonts.
+- **Not done / not verified.** No teacher of art, PE or a world language has read their rubric; nothing was printed.
+  WG14 is done.
+
+## AI-386 (selector line code): 092 Fluency Timing Sheet, grades 9–10 and 11–12 (wishlist 2026-12-13 WE09 part 092, the last part; `CACHE_VERSION` v922; no decision numbers)
+
+- **Eight original passages, appended** (`ft-passages.js`; the twelve grade 6–8 records, ids and order unchanged and now pinned by id in `ft-core.test.mjs`): four per band, two narrative and two informational each. Grades 9–10 (`grade: 9`): g9-second-draft "The Second Draft" (294 words), g9-ocean-map "Mapping the Ocean Floor" (288), g9-ice-line "Reading the Ice" (346), g9-aquifer "The Water Beneath Our Feet" (272). Grades 11–12 (`grade: 11`): g11-interpreter "The Interpreter" (313), g11-bridges "When Bridges Move" (299), g11-workshop "Inventory" (340), g11-sources "How Historians Weigh a Source" (294). `grades()` returns `[6, 7, 8, 9, 11]`. The test's word rule is by band: 150 to 250 for 6–8, 250 to 350 for the bands.
+- **The Grade menu is `GradeBands.menu()`** (130's pattern): Grades 6–8 (`''`) is the default. **One difference from 130/132/135, and a call made here:** 092's menu used to default to `'all'`, which then meant grades 6–8, so every `ft_settings_v1` a teacher already has holds `'all'`. Read as the new "All grades 6–12" it would have put the 9–12 passages into those teachers' default list, which the spec forbids. So a stored `'all'` is read as `''`, and the new "All grades 6–12" is stored as `'6-12'` (same key, same four fields). Reverse by dropping the two-line mapping in `load()`/`save()`. The teacher copy's meta and the mixed list's prefix name a grade with `GradeBands.label()` ("Grades 11–12", "Gr 9–10:").
+- **Printing.** A 250–350-word passage at 8 words a line is 32 to 44 lines and ran the teacher copy onto a second page. Past 28 lines (every grade 6–8 passage is 28 or fewer at 8 a line, so their sheets are unchanged) the teacher copy closes up (`ft-dense`, 10.5pt), past 38 further (`ft-denser`, 10pt); a synthetic 350-word passage at 8 a line fits one page. The large-type student copy steps from 15pt to 13.5pt past 250 words (`ft-long`): at 15pt "Inventory" was two pages under DejaVu only.
+- **Second-model check (Sonnet), all 8.** Found: "Reading the Ice" too easy for 9–10 (FK 5.9), and as written the uncle walked the boy out onto two-inch ice, below the four-inch rule the passage had just taught, with a "drilled" hole and only a chisel bar (now the chisel breaks through, they steer wide and mark the spot; sentences lengthened; FK 7.8); "Inventory" too easy for 11–12 (FK 7.7, now 8.7, sentences rewritten); "The Interpreter"'s last line claimed a satisfaction the narrator had not shown at eleven (rewritten); "When Bridges Move" called the Millennium Footbridge a failure (now "episodes"). All fixed. Facts it confirmed: Tharp/Heezen, echo sounding, about a quarter of the sea floor mapped in detail (will date), aquifer recharge and subsidence, Tacoma Narrows (July/November 7 1940, about 40 mph, no person died, a dog lost, flutter not simple resonance), Millennium Footbridge (June 2000, closed after two days, dampers, reopened 2002).
+- **Tests.** `test:fluency-core` (20 passages, 4 per grade/band, 2 + 2 kinds, ids pinned, word range by band; 9/9 mutants); `test:fluency-sheet` (the menu's values and words; 6–8 default; each grade and band lists its four; band 11 shows a row with the band named and FtCore's counts; "All grades 6–12" lists twenty and survives a reload stored as `'6-12'`; a stored `'all'`, `''`, and `''` with a band passage saved all open on grades 6–8; every passage at 8 and 12 a line inside its card at 1024x768, 1280x720 and 1920x1080; 360 px no sideways scroll; every one of the twenty a one-page teacher copy at 8, 10 and 12 and a one-page student copy), under the default fonts, DejaVu and the CI font config.
+- **Not verified.** Nothing printed on paper or timed with a student; the content was checked by a second model from its own knowledge, not against sources.
+
 ## AI-385 (selector line code): 040's high-school Academic words and Greek and Latin roots starter packs (wishlist 2026-12-13 WE10 part 2, v921)
 
 **What shipped.** Three packs appended to `Tools/vocab-flashcard-generator/vfg-starters.js`, which finishes WE10: 040's

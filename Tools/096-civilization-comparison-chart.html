@@ -5,38 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Civilization Comparison Chart</title>
-<meta name="description" content="Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.">
+<meta name="description" content="Compare fifteen civilizations, seven ancient and eight classical and medieval, across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, print three to seven on landscape pages, and make them into trading cards.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/096-civilization-comparison-chart.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/096-civilization-comparison-chart.html">
 <meta property="og:title" content="Civilization Comparison Chart — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.">
+<meta property="og:description" content="Compare fifteen civilizations, seven ancient and eight classical and medieval, across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, print three to seven on landscape pages, and make them into trading cards.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Civilization Comparison Chart — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Compare seven ancient civilizations across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, and print three to seven civilizations on landscape pages, blank or filled.">
+<meta name="twitter:description" content="Compare fifteen civilizations, seven ancient and eight classical and medieval, across the six GRAPES categories: geography, religion, achievements, politics, economics and social structure. Show the filled chart, a blank one for students, or one category at a time on the projector, print three to seven on landscape pages, and make them into trading cards.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M4 7h24v18H4zM4 13h24M4 19h24M10 7v18M16 7v18M22 7v18' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
 <!-- 096 Civilization Comparison Chart (H21, AI-119, 2026-12-03).
 
      The six GRAPES categories (geography, religion, achievements, politics,
-     economics, social structure) down the side, seven ancient civilizations
-     across. The 42 cells are Tools/civilization-comparison-chart/ccc-data.js
-     (a second model checked every date, place and claim); the settings, the
-     page split and the word count are ccc-model.js. This page wires them to
-     the screen and to paper.
+     economics, social structure) down the side, the chosen civilizations
+     across. The 90 cells are Tools/civilization-comparison-chart/ccc-data.js:
+     seven ancient civilizations and, since pack 2 (WH22, AI-392), eight
+     classical and medieval ones, picked from a list grouped by era (a second
+     model checked every date, place and claim); the settings, the page split
+     and the word count are ccc-model.js. This page wires them to the screen,
+     to paper and to 064.
+
+     "Make trading cards" (WH22) sends the civilizations on the chart to 064
+     Historical Trading Card Maker through the declared handoff in
+     _shared/handoffs.js (no sheet row: this button calls Handoffs.open()), as
+     064's ?deck= link: a card each, its dates and two of its cells. 064
+     saves it as a new deck. Only the built-in text travels.
 
      Three views: the filled key (a table in a region that scrolls from the
      keyboard), the blank chart students fill in, and one category at a time
      for the projector, one civilization revealed per click. The teacher picks
-     three to seven civilizations; the pick, the view and the print choice are
-     the one stored key, ccc:settings. Nothing about a student is stored and
-     nothing a teacher types reaches the page: every cell goes in through
-     textContent, and there is no markup sink in this file. No share link.
+     three to seven civilizations (a first visit shows the seven ancient ones);
+     the pick, the view and the print choice are the one stored key,
+     ccc:settings. Nothing about a student is stored and nothing a teacher
+     types reaches the page: every cell goes in through textContent, and there
+     is no markup sink in this file. The page sends a link and reads none.
 
      Prints go through the kit into #printArea (a direct child of <body>,
      print-area.css on paper, `pk-paper` for a white sheet in either theme),
@@ -47,6 +56,9 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="civilization-comparison-chart/ccc-data.js"></script>
 <script src="civilization-comparison-chart/ccc-model.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -85,6 +97,8 @@
   .status-note.error { color: var(--err); }
   fieldset.choice { border: 0; padding: 0; margin: 0 0 .6rem; }
   fieldset.choice legend { font-weight: 700; font-size: .9rem; padding: 0; margin-bottom: .35rem; }
+  fieldset.era { border: 0; padding: 0; margin: 0 0 .5rem; min-width: 0; }
+  fieldset.era legend { font-weight: 600; font-size: .84rem; color: var(--muted); padding: 0; margin-bottom: .2rem; }
   label.check, label.radio { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; font-size: .92rem; margin: 0 1.1rem .3rem 0; }
   .controls { display: grid; grid-template-columns: 3fr 2fr; gap: .6rem 1.6rem; }
   @media (max-width: 900px) { .controls { grid-template-columns: 1fr; } }
@@ -103,14 +117,15 @@
 
   /* ---- one category at a time ---- */
   .cat-head { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
-  .cat-title { font-size: 1.6rem; margin: 0; }
-  .cat-title .prompt { display: block; font-size: 1rem; font-weight: 400; color: var(--muted); }
-  .cat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .8rem; list-style: none; padding: 0; margin: 0; }
-  .cat-card { border: 1px solid var(--line-strong); border-radius: 10px; padding: .8rem 1rem; background: var(--card); min-height: 11rem; display: flex; flex-direction: column; gap: .5rem; }
-  .cat-card h3 { margin: 0; font-size: 1.15rem; }
-  .cat-card h3 .dates { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
-  .cat-card .cell { margin: 0; font-size: 1.15rem; line-height: 1.4; }
-  .cat-card button { align-self: flex-start; }
+  /* The projector view: every word on it is at least 24 px (1.5rem) at 1280x720 (WH22). */
+  #categoryCard .cat-title { font-size: 2rem; margin: 0; }
+  .cat-title .prompt { display: block; font-size: 1.5rem; font-weight: 400; color: var(--muted); }
+  .cat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: .8rem; list-style: none; padding: 0; margin: 0; }
+  .cat-card { border: 1px solid var(--line-strong); border-radius: 10px; padding: .8rem 1rem; background: var(--card); min-height: 11rem; display: flex; flex-direction: column; gap: .5rem; min-width: 0; overflow-wrap: break-word; }
+  .cat-card h3 { margin: 0; font-size: 1.5rem; line-height: 1.25; }
+  .cat-card h3 .dates { display: block; font-size: 1.5rem; font-weight: 400; color: var(--muted); }
+  .cat-card .cell { margin: 0; font-size: 1.5rem; line-height: 1.35; }
+  .cat-card button { align-self: flex-start; font-size: 1.5rem; max-width: 100%; white-space: normal; text-align: left; }
 
   /* ---- the printed chart (on paper, or in the preview) ---- */
   .ccc-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
@@ -132,7 +147,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Civilization Comparison Chart</h1>
-      <p class="sub">Seven ancient civilizations side by side across GRAPES: geography, religion, achievements, politics, economics and social structure. Show the filled key, a blank chart for students, or one category at a time, and print the civilizations you are teaching.</p>
+      <p class="sub">Ancient, classical and medieval civilizations side by side across GRAPES: geography, religion, achievements, politics, economics and social structure. Show the filled key, a blank chart for students, or one category at a time, print the civilizations you are teaching, and make them into trading cards.</p>
     </div>
   </div>
 
@@ -141,7 +156,11 @@
       <fieldset class="choice" id="civPick">
         <legend>Civilizations (pick 3 to 7)</legend>
         <div id="civBoxes"></div>
-        <div class="btnrow"><button type="button" class="secondary" id="allBtn">All seven</button></div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="allBtn">The seven ancient</button>
+          <button type="button" class="secondary" id="cardsBtn">Make trading cards</button>
+        </div>
+        <p class="hint" id="cardsHint">Make trading cards opens the civilizations on the chart in Historical Trading Card Maker as a new deck: a card each, with its dates on the front and its geography and achievements on the back, at the large 3.5 by 5 inch card size.</p>
       </fieldset>
       <fieldset class="choice">
         <legend>View</legend>
@@ -198,7 +217,7 @@
   var KEY = 'ccc:settings';
   var D = CccData, M = CccModel;
   var els = {};
-  ['civBoxes', 'allBtn', 'viewFilled', 'viewBlank', 'viewCategory', 'note', 'tableCard', 'chartScroll',
+  ['civBoxes', 'allBtn', 'cardsBtn', 'viewFilled', 'viewBlank', 'viewCategory', 'note', 'tableCard', 'chartScroll',
    'categoryCard', 'catSelect', 'revealBtn', 'hideBtn', 'catTitle', 'catCards', 'catNote',
    'printBlankRadio', 'printFilledRadio', 'previewBtn', 'printBtn', 'printHint', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -225,19 +244,39 @@
 
   /* ---------- the pick ---------- */
   var boxes = {};
-  D.CIVILIZATIONS.forEach(function (c) {
-    var lab = el('label', 'check');
-    var cb = el('input'); cb.type = 'checkbox'; cb.id = 'civ-' + c.key; cb.value = c.key;
-    cb.addEventListener('change', function () {
-      var next = M.toggle(st.civs, c.key, cb.checked);
-      if (!next) { cb.checked = !cb.checked; setNote('Keep at least ' + M.MIN + ' civilizations on the chart.', true); return; }
-      st.civs = next; save(); setNote(''); render();
+  M.groups().forEach(function (g) {
+    var set = el('fieldset', 'era');
+    set.appendChild(el('legend', '', g.label));
+    g.civs.forEach(function (c) {
+      var lab = el('label', 'check');
+      var cb = el('input'); cb.type = 'checkbox'; cb.id = 'civ-' + c.key; cb.value = c.key;
+      cb.addEventListener('change', function () {
+        var next = M.toggle(st.civs, c.key, cb.checked);
+        if (!next) {
+          cb.checked = !cb.checked;
+          setNote(cb.checked ? 'Keep at least ' + M.MIN + ' civilizations on the chart.'
+            : 'Up to ' + M.MAX + ' civilizations fit on the chart. Untick one first.', true);
+          return;
+        }
+        st.civs = next; save(); setNote(''); render();
+      });
+      boxes[c.key] = cb;
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(c.name));
+      set.appendChild(lab);
     });
-    boxes[c.key] = cb;
-    lab.appendChild(cb); lab.appendChild(document.createTextNode(c.name));
-    els.civBoxes.appendChild(lab);
+    els.civBoxes.appendChild(set);
   });
-  els.allBtn.addEventListener('click', function () { st.civs = M.ALL.slice(); save(); setNote(''); render(); });
+  els.allBtn.addEventListener('click', function () { st.civs = M.DEFAULT_CIVS.slice(); save(); setNote(''); render(); });
+
+  /* ---------- Make trading cards: the declared handoff to 064 (WH22) ---------- */
+  var CARDS = Handoffs.from('civilization-comparison-chart')[0];
+  els.cardsBtn.addEventListener('click', function () {
+    var civs = picked().map(function (c) {
+      return { name: c.name, dates: c.dates, geography: c.cells.geography, achievements: c.cells.achievements };
+    });
+    var r = Handoffs.open(CARDS, { civs: civs });
+    setNote(r.message, !r.ok);
+  });
 
   /* ---------- the screen table (filled or blank) ---------- */
   function headCell(tag, c, datesCls) {
@@ -355,7 +394,7 @@
 
   function sheet(civs, filled, n, of) {
     var box = el('div', 'ccc-sheet');
-    box.appendChild(el('h3', '', 'Comparing ancient civilizations: GRAPES' + (filled ? ' (key)' : '') + (of > 1 ? ', page ' + n + ' of ' + of : '')));
+    box.appendChild(el('h3', '', 'Comparing ' + (M.allAncient(st.civs) ? 'ancient ' : '') + 'civilizations: GRAPES' + (filled ? ' (key)' : '') + (of > 1 ? ', page ' + n + ' of ' + of : '')));
     box.appendChild(el('p', 'ccc-meta', filled
       ? 'Geography, Religion, Achievements, Politics, Economics, Social structure. Dates marked "about" are estimates.'
       : 'Name ______________________________   Date ____________   Fill in each box with one or two facts in your own words.'));

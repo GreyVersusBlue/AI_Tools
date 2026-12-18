@@ -227,7 +227,7 @@ try {
     eq(await page.evaluate(() => JSON.parse(localStorage.getItem('eqbal_settings_v1'))), { kind: 'one-step' }, 'holding the kind, never an equation or a step');
     await page.reload({ waitUntil: 'load' }); await settle(page, 150);
     eq(await page.$eval('#kindSel', s => s.value), 'one-step', 'a reload keeps the kind');
-    eq(await page.$$eval('#kindSel option', o => o.map(x => x.value)), ['one-step', 'two-step', 'both-sides'], 'the kinds offered are one-step, two-step and x on both sides (AI-259)');
+    eq(await page.$$eval('#kindSel option', o => o.map(x => x.value)), ['one-step', 'two-step', 'both-sides', 'inequality', 'distribute'], 'the kinds offered are one-step, two-step, x on both sides (AI-259), then inequality and distributive (AI-393)');
     eq(page.__errs, [], 'no page errors');
     eq(page.__blocked, [], 'no offsite requests');
     await page.context().close();

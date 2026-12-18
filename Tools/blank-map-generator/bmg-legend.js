@@ -211,7 +211,7 @@ export function createLegendPanel(panelEl, {
     labels, labelLegendText, labelSwatchSvg: labelSwatch,
     regions, regionLegendText, swatchSvg,
     lines, lineLegendText, lineSwatchSvg: lineSwatch,
-    choroRows, choroLegendText, choroSwatchSvg: choroSwatch,
+    choroRows, choroLegendText, choroSwatchSvg: choroSwatch, choroTitle = "",
     order,
   } = {}) {
     const groups = [];
@@ -289,6 +289,14 @@ export function createLegendPanel(panelEl, {
     });
 
     panelEl.innerHTML = `<div class="legend-title" data-no-pan>Key</div>`;
+    // A built-in data pack (bmg-datapacks.js) names what the bands measure and where the
+    // numbers came from, under the title. Set as text: it can arrive in a shared project.
+    if (choroTitle && choro.length) {
+      const source = document.createElement("div");
+      source.className = "legend-source";
+      source.textContent = choroTitle;
+      panelEl.appendChild(source);
+    }
     applyOrder(items, order).forEach(({ row, key }) => {
       makeRowDraggable(row, key);
       panelEl.appendChild(row);

@@ -63,6 +63,10 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -240,6 +244,7 @@
         <span class="keys" id="keysHint">Keys: Space → ← 1 2 3 F</span>
       </div>
     </div>
+    <div id="phoneRemote"></div>
     <div class="card teacher">
       <p class="why" id="whyNote"></p>
       <p class="status" id="cycleNote"></p>
@@ -472,6 +477,10 @@
 
   var shown = null;   // the row on the stage, or null
   function drawStage() {
+    drawBoard();
+    phoneChanged();
+  }
+  function drawBoard() {
     clear(els.view);
     var list = filtered();
     var isT = tab === 'today';
@@ -523,7 +532,34 @@
     els.filterBar.hidden = tab === 'bank';
     els.craftSelect.value = craft;
     els.gradeSelect.value = grade;
-    if (onStage) drawStage(); else if (tab === 'bank') drawBank(); else drawPrint();
+    if (onStage) drawStage(); else { if (tab === 'bank') drawBank(); else drawPrint(); phoneChanged(); }
+  }
+
+  /* The phone remote (WE16, _shared/projector-remote.js): a closed <details> under the stage on the
+     two stage tabs; nothing is started until the teacher opens it. This page steps Notice, Label,
+     Imitate and, in Browse, on to the next sentence; it has no Reveal and no Shuffle, so the phone has
+     only Next and Back, and they are the page's own forward() and back() (the Space and arrow keys).
+     The phone gets the sentence at the step on the board, and the labels and the why as its answer; the
+     board draws the labels only at step 2 Label, as before. Where the key does nothing (the last step
+     in Today, the first step of the first sentence in Today, a stage with no sentence, the Bank and Print
+     tabs) the press is refused and the phone says so. */
+  var phone = null;
+  function phoneChanged() { if (phone) phone.push(); }
+  function phoneCurrent() {
+    if (!(tab === 'today' || tab === 'browse') || !shown) return { item: 'Nothing to step: open Today’s sentence with a sentence chosen, or Browse with a match.', answer: '', key: 'none', revealed: false };
+    var r = shown;
+    var item = (tab === 'today' ? 'Today’s sentence' : 'Sentence ' + (bIdx + 1) + ' of ' + filtered().length) + ', step ' + (step + 1) + ' of 3 (' + STEPS[step] + '): ' + r.sentence;
+    if (step === 0) item += ' Ask: ' + r.notice.join(' / ');
+    if (step === 2) item += ' Frame: ' + r.imitate;
+    var answer = r.label.map(function (l) { return l.part + ' = ' + l.as; }).join('; ') + '. Why: ' + (r.why || 'no note');
+    return { item: item, answer: answer, key: r.id + ':' + step, revealed: step === 1 };
+  }
+  /* A press that would not move the board (the last step in Today, the first in Today, one sentence
+     in Browse and a step at its end) is refused, as a press on a disabled button is. */
+  function phoneMoves(dir) {
+    if (!shown) return false;
+    if (dir > 0) return step < 2 || (tab === 'browse' && filtered().length > 1);
+    return step > 0 || (tab === 'browse' && filtered().length > 1);
   }
 
   function goStep(n) { if (!shown) return; step = Math.max(0, Math.min(2, n)); drawStage(); }
@@ -553,6 +589,15 @@
   els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; bIdx = 0; step = 0; saveSettings(); draw(); });
   tabBtns.forEach(function (b) {
     b.addEventListener('click', function () { tab = b.dataset.tab; step = 0; saveSettings(); draw(); });
+  });
+
+  phone = ProjectorRemote.attach({
+    title: 'Mentor Sentence',
+    mount: document.getElementById('phoneRemote'),
+    next: function () { if (!phoneMoves(1)) return false; forward(); return true; },
+    back: function () { if (!phoneMoves(-1)) return false; back(); return true; },
+    enabled: function () { return tab === 'today' || tab === 'browse'; },
+    current: phoneCurrent
   });
 
   Stage.mount(els.stage, {

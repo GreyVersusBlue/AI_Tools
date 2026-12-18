@@ -56,6 +56,12 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/word-list.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/grade-bands.js"></script>
@@ -233,6 +239,7 @@
         <span class="keys" id="keysNote">Keys: ← → R F</span>
       </div>
     </div>
+    <div id="phoneRemote"></div>
   </section>
 
   <section id="panel-sheet" class="card" hidden>
@@ -432,6 +439,10 @@
     return box;
   }
   function drawStage() {
+    drawBoard();
+    phoneChanged();
+  }
+  function drawBoard() {
     clear(els.view);
     var list = filtered();
     els.revealBtn.setAttribute('aria-pressed', String(revealed));
@@ -444,6 +455,26 @@
     }
     els.view.appendChild(drawCard(list[order[idx]], idx, list.length));
   }
+  /* The phone remote (WE16, _shared/projector-remote.js): a closed <details> under the stage; nothing is
+     started until the teacher opens it. It presses this page's own buttons, so a phone press does what a
+     click does. Only Which clue helped? has sentences to step and an answer to reveal; on the Word builder,
+     the Worksheet and the Bank the buttons refuse. The phone gets the sentence with its meaning, clue type
+     and clue words; the board shows them only after Reveal, as before. */
+  var phone = null;
+  function phoneChanged() { if (phone) phone.push(); }
+  function phoneCurrent() {
+    var list = tab === 'clue' ? filtered() : [];
+    if (!list.length || !order.length) return { item: 'Nothing to step: open Which clue helped? with a sentence that matches.', answer: '', key: 'none', revealed: false };
+    var r = list[order[idx]], ty = C.type(r.clueType), c = C.clueRange(r);
+    return {
+      item: 'Sentence ' + (idx + 1) + ' of ' + list.length + ': ' + r.sentence,
+      answer: ty.name + ' clue' + (c ? ' \u201c' + r.sentence.slice(c[0], c[1]) + '\u201d' : '') + '. ' + targetWord(r) + ' = ' + r.meaning + (r.why ? '. ' + r.why : ''),
+      key: r.id,
+      revealed: revealed
+    };
+  }
+  function phonePress(btn) { if (btn.disabled || btn.hidden || btn.closest('[hidden]')) return false; btn.click(); return true; }
+
   function step(dir) {
     if (order.length < 2) return;
     idx = (idx + dir + order.length) % order.length; revealed = false; drawStage();
@@ -551,6 +582,7 @@
     els.typeSelect.value = typeFilter;
     els.gradeSelect.value = grade;
     if (tab === 'clue') drawStage();
+    else phoneChanged();
     if (tab === 'build') drawBuild();
     if (tab === 'sheet') drawSheetList();
     if (tab === 'bank') drawBank();
@@ -563,6 +595,17 @@
   els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; saveSettings(); resetOrder(); draw(); });
   tabBtns.forEach(function (b) {
     b.addEventListener('click', function () { tab = b.dataset.tab; saveSettings(); resetOrder(); draw(); });
+  });
+
+  phone = ProjectorRemote.attach({
+    title: 'Context Clues',
+    mount: document.getElementById('phoneRemote'),
+    next: function () { return phonePress(els.nextBtn); },
+    back: function () { return phonePress(els.prevBtn); },
+    reveal: function () { return phonePress(els.revealBtn); },
+    shuffle: function () { return phonePress(els.shuffleBtn); },
+    enabled: function () { return tab === 'clue' && filtered().length > 0; },
+    current: phoneCurrent
   });
 
   /* ---------- fit the stage text to the screen ----------

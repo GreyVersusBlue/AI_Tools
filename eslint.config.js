@@ -50,14 +50,17 @@ const SITE_GLOBALS = {
   SeatingRead: 'readonly',
   WebRTCPair: 'readonly',
   Remote: 'readonly', // _shared/remote.js (G05): the phone remote on top of remote-channel.js
+  ProjectorRemote: 'readonly', // _shared/projector-remote.js (WE16): Next/Back/Reveal/Shuffle phone remote for projector tools
   StudentDetails: 'readonly',
   StudentFlags: 'readonly',
+  StudentSnapshot: 'readonly',
   TodayPlan: 'readonly',
   SampleData: 'readonly',
   UndoStack: 'readonly',
   SchoolDay: 'readonly',
   BinderStale: 'readonly',
   BookTitles: 'readonly',
+  ClassText: 'readonly',
   ToolRegistry: 'readonly',
   ThemeToggle: 'readonly',
   Countdown: 'readonly',
@@ -77,6 +80,7 @@ const SITE_GLOBALS = {
   RestoreKit: 'readonly',
   BrCrypto: 'readonly',
   SimKit: 'readonly',
+  SimVocab: 'readonly',
   GradeBands: 'readonly', // _shared/grade-bands.js (WE09): the Grade menu choices, 6–8 default, bands 9 and 11
   // _shared/vendor/
   jspdf: 'readonly',

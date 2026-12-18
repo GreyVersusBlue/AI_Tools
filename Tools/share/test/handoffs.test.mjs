@@ -495,6 +495,56 @@ console.log('\nhandoffs — an experiment plan to a lab report template');
   ok(!/secret|drained/.test(mj), 'the words of the measure and the variable stay on the plan');
 }
 
+/* ── WS19 part 1: a sim to a new plan in 059 (the entry list, the receiver's registry row) ───────── */
+console.log('\nhandoffs — a simulation to a new plan in 059');
+{
+  const win = make();
+  const H = win.Handoffs;
+  const plans = H.all.filter(h => h.to === 'scientific-method-planner');
+  eq(plans.map(h => h.from), ['forces-and-motion', 'density-buoyancy', 'energy-skate-ramp', 'wave-explorer'], 'four sims send to 059: 140 (part 1) and 126, 144 and 114 (part 2)');
+  plans.forEach(h => eq([h.sheet, h.label, h.to], [false, 'Plan an experiment from this sim', 'scientific-method-planner'], h.from + ': one entry, no share-sheet row'));
+  const e = plans[0];
+  eq([e.sheet, e.label], [false, 'Plan an experiment from this sim'], 'no share-sheet row (the sim\'s own button sends it), the button\'s wording');
+  ok(/your other plans are not changed/i.test(e.sent), 'the sentence says no other plan changes: ' + e.sent);
+  eq(win.ToolRegistry.bySlug('scientific-method-planner').share, { param: 'plan' }, '059 reads ?plan=, off its registry row');
+  const state = { title: ' Forces & Motion ', planTitle: 'Forces & Motion: mass and acceleration', question: 'How does the mass of the cart affect the acceleration of the cart?',
+    varIndependent: 'Mass (kg)', varDependent: 'Acceleration (m/s²)', controlled: ['Push force: 10.0 N', '', 'Friction coefficient: 0.10', null] };
+  eq(e.transform(state), { v: 1, from: 'forces-and-motion', name: 'Forces & Motion', title: 'Forces & Motion: mass and acceleration',
+    question: 'How does the mass of the cart affect the acceleration of the cart?', varIndependent: 'Mass (kg)', varDependent: 'Acceleration (m/s²)',
+    controlled: ['Push force: 10.0 N', 'Friction coefficient: 0.10'] }, 'the payload is 059\'s own: names and settings, blank rows dropped');
+  const long = 'x'.repeat(400);
+  const c = e.transform({ title: long, planTitle: long, question: long, varIndependent: long, varDependent: long, controlled: Array.from({ length: 20 }, () => long), readout: 5, velocity: 3.2 });
+  eq([c.name.length, c.title.length, c.question.length, c.varIndependent.length, c.varDependent.length, c.controlled.length, c.controlled[0].length], [100, 200, 300, 120, 120, 12, 120],
+    'every text is clipped (100/200/300/120/120) and at most 12 controlled');
+  eq(Object.keys(c).sort(), ['controlled', 'from', 'name', 'question', 'title', 'v', 'varDependent', 'varIndependent'], 'nothing else travels: no readout, no run');
+  eq(e.transform({}), { v: 1, from: 'forces-and-motion', name: '', title: '', question: '', varIndependent: '', varDependent: '', controlled: [] }, 'an empty state sends an empty, well-formed payload (059 refuses it: no question)');
+  const built = H.url(e, state, { base: 'https://aspermylessonplan.com/Tools/140-forces-and-motion.html' });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/059-experiment-design-planner.html', 'plan'], 'to 059\'s ?plan=');
+  /* 059's own receiver check, cut from its page, accepts what 140 sends and refuses a bare or empty one. */
+  const src059 = read('Tools/059-experiment-design-planner.html');
+  const m = src059.match(/function isPlausiblePlan\(p\) \{[\s\S]*?\n\s{2}\}\n/);
+  ok(m, '059 has isPlausiblePlan()');
+  const plausible = vm.runInNewContext('(' + m[0].replace(/^function isPlausiblePlan/, 'function') + ')');
+  ok(plausible(win.StateLink.decodeState(u.searchParams.get('plan'))), '059\'s own isPlausiblePlan accepts the link');
+  ok(!plausible(e.transform({})) && !plausible(null) && !plausible([]) && !plausible({ question: 5 }), 'and refuses an empty question, null, an array and a non-string question');
+  ok(/<script src="\.\.\/_shared\/state-link\.js"><\/script>\s*<script src="\.\.\/_shared\/share\.js"><\/script>/.test(src059), '059 loads share.js after state-link.js');
+  ok(/Share\.receive\(\{\s*param: SHARE_PARAM/.test(src059) && /var SHARE_PARAM = 'plan'/.test(src059), '059 receives through Share.receive on ?plan=');
+  const src140 = read('Tools/140-forces-and-motion.html');
+  const at = n => src140.indexOf('<script src="../_shared/' + n + '"></script>');
+  ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('sim-kit.js') > at('handoffs.js'), '140 loads tool-registry.js, handoffs.js, then the kit');
+  ok(/SimKit\.mountPlan\(\$\('plan'\), \{\s*tool: 'forces-and-motion'/.test(src140), '140 mounts the plan button under its own slug');
+  /* part 2: the other three sims load what Handoffs.open() needs, then the kit, and mount the button under their own slug */
+  const PLAN_PAGES = { 'density-buoyancy': '126-density-buoyancy', 'energy-skate-ramp': '144-energy-skate-ramp', 'wave-explorer': '114-wave-explorer' };
+  Object.keys(PLAN_PAGES).forEach(slug => {
+    const src = read('Tools/' + PLAN_PAGES[slug] + '.html');
+    const at2 = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+    ok(at2('tool-registry.js') !== -1 && at2('handoffs.js') > at2('tool-registry.js') && at2('sim-kit.js') > at2('handoffs.js'), slug + ' loads tool-registry.js, handoffs.js, then the kit');
+    ok(new RegExp("SimKit\\.mountPlan\\(\\$\\('plan'\\), \\{\\s*tool: '" + slug + "'").test(src), slug + ' mounts the plan button under its own slug');
+    ok(/<button[^>]*id="plan"[^>]*>Plan an experiment<\/button>/.test(src), slug + ' has the Plan an experiment button');
+  });
+}
+
 /* ── 082 -> 111: citations as the evidence's sources (WE20) ─────────────── */
 console.log('\nhandoffs — citations to the CER builder');
 {
@@ -617,6 +667,98 @@ console.log('\nhandoffs — a simulation run to the Data Chart Builder');
     ok(new RegExp("SimKit\\.mountData\\(\\$\\('data'\\), \\{\\s*tool: '" + e2.from + "'").test(src), PAGES[e2.from].slice(0, 3) + ' mounts the Data menu under its own slug');
     ok(/<button type="button" class="sim-btn" id="data">Data<\/button>/.test(src), PAGES[e2.from].slice(0, 3) + ' has the Data button in its toolbar');
   }
+}
+
+/* WS22 part 1: a sim's word box -> 040. Nine entries (one per sim with a word box), the payload 040's own. */
+{
+  const win = make();
+  const H = win.Handoffs;
+  const words = H.all.filter(h => h.to === 'vocab-flashcard-generator' && h.label === 'Make flashcards from these words');
+  eq(words.map(h => h.from), ['cycle-stepper', 'moon-phases', 'punnett-square', 'cell-explorer', 'wave-explorer', 'density-buoyancy', 'plate-boundaries', 'forces-and-motion', 'seasons-and-tilt'],
+    'nine sims send their word box to 040: 095, 102, 103, 104, 114, 126, 127, 140 and 142');
+  for (const e of words) {
+    ok(win.ToolRegistry.bySlug(e.from), e.from + ' is a registry slug');
+    eq([e.sheet, e.maxLink], [false, undefined], e.from + ': no share-sheet row (the sim\'s own button sends it), no bound');
+  }
+  const e = words[0];
+  eq(win.ToolRegistry.bySlug('vocab-flashcard-generator').share.param, 'deck', '040 reads ?deck=, off its registry row');
+  const p = e.transform({ title: ' Density and Buoyancy ', words: [
+    { term: 'density', definition: 'How much mass is in each unit of volume.' },
+    { term: 'ratio: mass', definition: ' x ' },
+    { term: 'displace', definition: '' },
+    { term: '   ', definition: 'dropped' },
+    { definition: 'no term' }] });
+  eq(p, { name: 'Density and Buoyancy words', words: 'density: How much mass is in each unit of volume.\nratio\uff1a mass: x\ndisplace: ' },
+    'the list is named "<title> words", one "term: definition" line a word, a colon in a term softened, a word with no definition as "term: ", blank terms dropped');
+  eq(e.transform({ words: [{ term: 'a', definition: 'b' }] }).name, 'Simulation words', 'no title: a plain name');
+  eq(e.transform({}), { name: 'Simulation words', words: '' }, 'an empty state sends no words');
+  eq(e.transform({ words: Array.from({ length: 90 }, (_, i) => ({ term: 'w' + i, definition: 'd' })) }).words.split('\n').length, 60, 'at most sixty words');
+  const built = H.url(e, { title: 'Wave Explorer', words: [{ term: 'medium', definition: 'what a wave travels through' }] }, { base: 'https://aspermylessonplan.com/Tools/114-wave-explorer.html' });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/040-vocab-flashcard-generator.html', 'deck'], 'to 040\'s ?deck=');
+  eq(win.StateLink.decodeState(u.searchParams.get('deck')), { name: 'Wave Explorer words', words: 'medium: what a wave travels through' }, 'and the list arrives exactly as sent: only a name and the words');
+  /* All nine pages (126, 140, 114 in part 1; the other six in part 2) load what Handoffs.open() needs, then the vocab, and mount the button under their own slug. */
+  const PAGES = { 'density-buoyancy': '126-density-buoyancy', 'forces-and-motion': '140-forces-and-motion', 'wave-explorer': '114-wave-explorer',
+    'cycle-stepper': '095-cycle-stepper', 'moon-phases': '102-moon-phases', 'punnett-square': '103-punnett-square-lab', 'cell-explorer': '104-cell-explorer',
+    'plate-boundaries': '127-plate-boundaries', 'seasons-and-tilt': '142-seasons-and-tilt' };
+  eq(Object.keys(PAGES).filter(slug => !win.Handoffs.all.some(h => h.from === slug && h.to === 'vocab-flashcard-generator')), [], 'every one of the nine pages has its entry to 040');
+  for (const slug of Object.keys(PAGES)) {
+    const src = read('Tools/' + PAGES[slug] + '.html');
+    const at = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+    ok(at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('sim-kit.js') > at('handoffs.js') && at('sim-vocab.js') > at('sim-kit.js'),
+      PAGES[slug].slice(0, 3) + ' loads tool-registry.js, handoffs.js, the kit, then sim-vocab.js');
+    ok(new RegExp("SimKit\\.mountWords\\(\\$\\('words'\\), \\{\\s*tool: '" + slug + "'").test(src), PAGES[slug].slice(0, 3) + ' mounts the flashcards button under its own slug');
+    ok(/<button type="button" class="sim-btn" id="words">Flashcards<\/button>/.test(src), PAGES[slug].slice(0, 3) + ' has the Flashcards button (id=words), in the toolbar or the side panel');
+  }
+}
+
+/* ── 096 -> 064: civilizations as a trading-card deck (WH22) ───────────── */
+console.log('\nhandoffs — civilizations to the Trading Card Maker');
+{
+  const win = make();
+  const H = win.Handoffs;
+  const e = H.all.filter(h => h.from === 'civilization-comparison-chart' && h.to === 'historical-trading-card-maker');
+  eq(e.length, 1, '096 -> 064 is declared once');
+  eq([e[0].sheet, e[0].label], [false, 'Make trading cards'], 'with no sheet row (096 has no share sheet; its own button sends)');
+  eq(win.ToolRegistry.bySlug('historical-trading-card-maker').share.param, 'deck', '064\'s registry parameter is ?deck=');
+  ok(/SHARE_PARAM\s*=\s*'deck'/.test(read('Tools/064-historical-trading-card-maker.html')), 'and 064\'s own source reads ?deck=');
+  /* The real cells, off 096's data file. */
+  const dctx = vm.createContext({}); dctx.window = dctx;
+  vm.runInContext(read('Tools/civilization-comparison-chart/ccc-data.js'), dctx, { filename: 'ccc-data.js' });
+  const civs = dctx.CccData.CIVILIZATIONS.filter(c => ['han', 'mali', 'aztec', 'inca'].includes(c.key))
+    .map(c => ({ name: c.name, dates: c.dates, geography: c.cells.geography, achievements: c.cells.achievements }));
+  const base = 'https://aspermylessonplan.com/Tools/096-civilization-comparison-chart.html';
+  const built = H.url(e[0], { civs }, { base });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/064-historical-trading-card-maker.html', 'deck'], '064\'s page and parameter come off the registry');
+  const got = win.StateLink.decodeState(u.searchParams.get('deck'));
+  eq([got.v, got.name, got.cards.length], [1, 'Civilizations from 096', 4], 'a v1 deck named "Civilizations from 096", one card per civilization');
+  eq(got.cards[0], { name: 'Han China', image: null, stats: [{ label: 'Dates', value: civs[0].dates }],
+    facts: [civs[0].geography, civs[0].achievements], meta: { rarity: 'epic', setName: '', cardNo: 0, setSize: 0, stars: 0 }, theme: null },
+    'a card: the dates as its one stat, geography and achievements as its facts (no politics: three overflow a standard card), epic, no stars, no photo');
+  eq(got.settings, { size: 'reference', theme: 'classic' }, 'the deck opens at 064\'s reference size (the size every card\'s back fits), classic theme');
+  eq(Object.keys(got).sort(), ['cards', 'name', 'settings', 'v'], 'nothing else travels: no other cell');
+  ok(u.href.length < 7000, 'four civilizations make a link well under 7,000 characters (' + u.href.length + ')');
+  const all = dctx.CccData.CIVILIZATIONS.map(c => ({ name: c.name, dates: c.dates, geography: c.cells.geography, achievements: c.cells.achievements }));
+  eq(e[0].transform({ civs: all }).cards.length, 7, 'at most seven cards, the chart\'s own limit');
+  ok(H.url(e[0], { civs: all.slice(0, 7) }, { base }).url.length < 7500, 'seven civilizations still make a link under 7,500 characters');
+  eq(e[0].transform({ civs: [{ name: '  ' }, null, { name: 'X', dates: '', geography: '', achievements: 'a' }] }).cards.map(c => [c.name, c.stats.length, c.facts]),
+    [['X', 0, ['a']]], 'a blank name or a missing record is dropped, and an empty stat or fact is not sent');
+  eq(e[0].transform({}).cards, [], 'an empty state sends no cards');
+  /* 064's own reader keeps every field: run its HtcmStore.repairDoc() over the arrival. */
+  const sctx = vm.createContext({ localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, Date, Math });
+  sctx.window = sctx;
+  vm.runInContext(read('Tools/historical-trading-card-maker/htcm-store.js'), sctx, { filename: 'htcm-store.js' });
+  const doc = sctx.HtcmStore.repairDoc({ cards: got.cards, settings: got.settings });
+  eq(doc.settings, { size: 'reference', theme: 'classic' }, '064\'s repairDoc() keeps the reference size');
+  eq(doc.cards.map(c => [c.name, c.stats, c.facts.length, c.meta.rarity, c.meta.stars, c.theme]),
+    got.cards.map(c => [c.name, [{ label: 'Dates', value: c.stats[0].value }], 2, 'epic', 0, null]),
+    '064\'s repairDoc() keeps each card\'s name, Dates stat, two facts, rarity and stars');
+  const src = read('Tools/096-civilization-comparison-chart.html');
+  const at = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+  ok(at('state-link.js') !== -1 && at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('handoffs.js') > at('state-link.js'),
+    '096 loads state-link.js and tool-registry.js, then handoffs.js');
+  ok(/Handoffs\.from\('civilization-comparison-chart'\)/.test(src), '096 sends under its own slug');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

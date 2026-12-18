@@ -134,6 +134,7 @@
     <button type="button" class="sim-btn" id="faster" aria-label="Faster">+</button>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="words">Flashcards</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -157,11 +158,14 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="moon-phases/mp-model.js"></script>
 <script>
 (function () {
@@ -560,6 +564,20 @@
   });
   link.mountShare($('share'));
 
+  /* ── words: the word box to 040 as flashcards, each word with its definition (WS22) ── */
+  var SIM_WORDS = ['new moon', 'waxing', 'crescent', 'first quarter', 'gibbous', 'full moon', 'waning', 'third quarter', 'orbit', 'node', 'eclipse'];
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'moon-phases',
+    title: 'Moon Phases & Eclipses',
+    announcer: live,
+    words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
   /* ── print: the observation sheet ── */
   var CIRCLE_DAYS = [0, 45, 90, 135, 180, 225, 270, 315];
   function buildSheet() {
@@ -577,7 +595,7 @@
         cols: ['Day of the cycle', 'Phase', 'Rises at about', 'Sets at about'],
         rows: [[M.dayOfCycle(e).toFixed(1), M.phaseName(e), M.clockOf(M.moonrise(e)), M.clockOf(M.moonset(e))], [], [], []]
       }],
-      vocab: ['new moon', 'waxing', 'crescent', 'first quarter', 'gibbous', 'full moon', 'waning', 'third quarter', 'orbit', 'node', 'eclipse']
+      vocab: SIM_WORDS
     });
     var box = document.createElement('section');
     box.className = 'mp-circles';

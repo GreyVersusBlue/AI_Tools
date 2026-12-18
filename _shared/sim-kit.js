@@ -36,6 +36,8 @@
        SimKit.recorder({ max, minDt })  the last samples of a run, for a plot
        SimKit.table(source, cols)       a run's numbers as a table (pure), WS01
        SimKit.mountData(button, opts)   "Data": open them in 038, or copy them
+       SimKit.mountWords(button, opts)  "Flashcards": the word box to 040 (WS22)
+       SimKit.mountPlan(button, opts)   "Plan an experiment": a new plan in 059 (WS19)
        SimKit.fitCanvas(canvas, w, h)   a canvas drawn in logical units
        SimKit.plot(canvas, opts)        up to three series against time
        SimKit.plotRange(data, keys, window)   the axes those samples need (pure)
@@ -272,6 +274,47 @@
    page); it follows the loop's events and the gate's panel by itself, and
    d.update() is for a change neither sees. Escape, a press elsewhere or
    focus leaving put the menu away. Built with textContent; nothing stored.
+
+   ── mountWords (WS22) ───────────────────────────────────────────────────
+       var w = SimKit.mountWords(button, {
+         tool:  the sim's slug (its Handoffs entry to 040 is looked up by it),
+         title: the sim's name, which names the list ("<title> words"),
+         words: () => ['density', 'mass', ...]   // the word box as the page shows it now;
+                // a word may be { term, definition } when the page has its own definition
+         announcer, onMessage(text, isError)
+       });
+       w.send(); w.words(); w.update(); w.destroy()
+   One button, no menu: it opens Vocabulary Flashcards (040) in a new tab with
+   the word box, each word with its short definition from SimVocab (a word
+   with none goes as "term: " and 040 shows it blank). Handoffs.open() does
+   the sending, so 040 saves the arrival as a list of its own and the sim
+   writes nothing there. Needs tool-registry.js, handoffs.js and sim-vocab.js
+   loaded; without the first two, or an entry for the tool, the button is
+   hidden. Said through the announcer and onMessage. Nothing stored.
+
+   ── mountPlan (WS19) ────────────────────────────────────────────────────
+       var p = SimKit.mountPlan(button, {
+         tool:  the sim's slug (its Handoffs entry to 059 is looked up by it),
+         title: the sim's name, which names the plan ("From <title>"),
+         ivs: [{ id, label, name, units, get() }],  // what a teacher can change: the sliders. label reads inside
+                // the question ("the push force"); name is the variable ("Push force", defaults to label);
+                // get() is the value as the page shows it now ("10.0")
+         dvs: [{ id, label, name, units }],   // what can be measured: the readouts
+         fixed: () => ['Surface: smooth']     // optional: more settings, already written, for the controlled list
+         // optional on a change: when() offers it only while true (a salt amount needs water); dvs: ['id', ...] or a
+         // function returning them lists only the measures that make sense with it. The lists are refreshed whenever
+         // the dialog opens or the change is picked; neither given (140), everything is offered.
+         announcer, onMessage(text, isError)
+       });
+       p.open(); p.close(); p.send(ivId, dvId); p.state(ivId, dvId); p.destroy()
+   The button opens a small dialog with two selects (what to change, what to measure) and Send. Send opens
+   the Experiment Design Planner (059) in a new tab with a new plan: the question "How does <change> affect
+   <measure>?", the two variables with their units, and every other change-able setting as a controlled
+   variable with its value now ("Mass: 2.0 kg"). No readout and no run travels, only names and settings.
+   Handoffs.open() does the sending; 059 saves the arrival as a plan of its own and the sim writes nothing.
+   Needs tool-registry.js and handoffs.js loaded; without them, or an entry for the tool, the button is
+   hidden. Said through the announcer and onMessage. The dialog is a native <dialog>: Escape closes it
+   and focus returns to the button. Built with textContent; nothing stored.
 
    ── fitCanvas, plot ─────────────────────────────────────────────────────
        var fit = SimKit.fitCanvas(canvas, 900, 600);   // { ctx, w, h, dpr }
@@ -2129,6 +2172,242 @@
     };
   }
 
+  /* ── mountWords: "Make flashcards" -> 040 with the sim's word box (WS22) ── */
+
+  var WORDS_TOOL = 'vocab-flashcard-generator';
+
+  function mountWords(button, opts) {
+    var o = opts || {};
+    if (!button || !button.parentNode) throw new Error('SimKit.mountWords needs a button that is in the page');
+    var H = global.Handoffs;
+    var entry = H && typeof H.from === 'function'
+      ? H.from(o.tool).filter(function (h) { return h.to === WORDS_TOOL; })[0] || null : null;
+    var cleanup = [];
+    button.setAttribute('data-sim-part', 'words');
+    if (entry && !button.hasAttribute('aria-label')) button.setAttribute('aria-label', entry.label);
+    if (!entry) button.hidden = true;
+
+    function note(text, isError) {
+      if (o.announcer && typeof o.announcer.announce === 'function') o.announcer.announce(text, isError ? { assertive: true } : undefined);
+      if (typeof o.onMessage === 'function') o.onMessage(text, !!isError);
+    }
+    /* The word box as the page shows it now, each word with its definition. */
+    function words() {
+      var list = typeof o.words === 'function' ? o.words() : [];
+      var V = global.SimVocab;
+      if (V && typeof V.entries === 'function') return V.entries(o.tool, list);
+      return (Array.isArray(list) ? list : []).map(function (w) {
+        return { term: String(w && typeof w === 'object' ? w.term : w), definition: w && w.definition ? String(w.definition) : '' };
+      });
+    }
+    function send() {
+      if (!entry) return null;
+      var list = words();
+      if (!list.length) { note('There are no words to send.', true); return null; }
+      var r = global.Handoffs.open(entry, { title: o.title, words: list });
+      note(r.ok ? r.message + ' ' + list.length + ' words went with it.' : r.message, !r.ok);
+      r.count = list.length;
+      return r;
+    }
+    function onClick() { send(); }
+    button.addEventListener('click', onClick);
+    cleanup.push(function () { button.removeEventListener('click', onClick); });
+
+    return {
+      button: button,
+      entry: entry,
+      words: words,
+      send: send,
+      update: function () {},
+      destroy: function () {
+        cleanup.forEach(function (off) { off(); });
+        cleanup = [];
+      }
+    };
+  }
+
+  /* ── mountPlan: "Plan an experiment" -> 059 with a question from the sim (WS19) ── */
+
+  var PLAN_TOOL = 'scientific-method-planner';
+  var planCount = 0;
+
+  function upperFirst(t) { t = String(t == null ? '' : t); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function withUnits(label, units) { return units ? label + ' (' + units + ')' : label; }
+
+  function mountPlan(button, opts) {
+    var o = opts || {};
+    if (!button || !button.parentNode) throw new Error('SimKit.mountPlan needs a button that is in the page');
+    planCount += 1;
+    var H = global.Handoffs;
+    var entry = H && typeof H.from === 'function'
+      ? H.from(o.tool).filter(function (h) { return h.to === PLAN_TOOL; })[0] || null : null;
+    var ivs = (Array.isArray(o.ivs) ? o.ivs : []).filter(function (v) { return v && v.id != null && v.label; });
+    var dvs = (Array.isArray(o.dvs) ? o.dvs : []).filter(function (v) { return v && v.id != null && v.label; });
+    var cleanup = [];
+    button.setAttribute('data-sim-part', 'plan');
+    if (entry && !button.hasAttribute('aria-label')) button.setAttribute('aria-label', entry.label);
+    if (!entry || !ivs.length || !dvs.length) button.hidden = true;
+
+    function note(text, isError) {
+      if (o.announcer && typeof o.announcer.announce === 'function') o.announcer.announce(text, isError ? { assertive: true } : undefined);
+      if (typeof o.onMessage === 'function') o.onMessage(text, !!isError);
+    }
+    function nm(v) { return String(v.name || v.label); }
+    function byId(list, id) {
+      for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+      return null;
+    }
+    /* The state the handoff takes, for a chosen change and measure: pure but for reading the page's values. */
+    function planState(ivId, dvId) {
+      var iv = byId(ivs, ivId) || ivs[0], dv = byId(dvs, dvId) || dvs[0];
+      if (!iv || !dv) return null;
+      var controlled = [];
+      ivs.forEach(function (v) {
+        if (v === iv) return;
+        var value = typeof v.get === 'function' ? v.get() : '';
+        if (value === undefined || value === null || value === '') return;
+        controlled.push(upperFirst(nm(v)) + ': ' + value + (v.units ? ' ' + v.units : ''));
+      });
+      var extra = typeof o.fixed === 'function' ? o.fixed() : [];
+      (Array.isArray(extra) ? extra : []).forEach(function (t) { if (t) controlled.push(String(t)); });
+      return {
+        title: o.title,
+        planTitle: (o.title ? o.title + ': ' : '') + nm(iv).toLowerCase() + ' and ' + nm(dv).toLowerCase(),
+        question: 'How does ' + iv.label + ' affect ' + dv.label + '?',
+        varIndependent: withUnits(upperFirst(nm(iv)), iv.units),
+        varDependent: withUnits(upperFirst(nm(dv)), dv.units),
+        controlled: controlled
+      };
+    }
+
+    var dlg = make('dialog', 'sim-plan');
+    dlg.id = 'simPlan' + planCount;
+    var headId = dlg.id + 'Head';
+    dlg.setAttribute('aria-labelledby', headId);
+    dlg.setAttribute('data-sim-part', 'plan-dialog');
+    var head = make('h2', 'sim-plan-head', 'Plan an experiment');
+    head.id = headId;
+    var intro = make('p', 'sim-plan-intro', 'Choose what to change and what to measure. The Experiment Design Planner opens in a new tab with a new plan; the other settings go in as the things to keep the same.');
+    var ivId = dlg.id + 'Iv', dvId = dlg.id + 'Dv';
+    function field(id, labelText, list) {
+      var wrapF = make('p', 'sim-plan-field');
+      var lab = make('label', null, labelText);
+      lab.setAttribute('for', id);
+      var sel = make('select', 'sim-plan-select');
+      sel.id = id;
+      /* (Re)builds the options, keeping the chosen one when it is still offered. */
+      function fill(items) {
+        var keep = sel.value;
+        while (sel.firstChild) sel.removeChild(sel.firstChild);
+        items.forEach(function (v) {
+          var op = make('option', null, withUnits(upperFirst(nm(v)), v.units));
+          op.value = String(v.id);
+          sel.appendChild(op);
+        });
+        if (keep && byId(items, keep)) sel.value = keep;
+      }
+      fill(list);
+      wrapF.appendChild(lab);
+      wrapF.appendChild(sel);
+      return { wrap: wrapF, sel: sel, fill: fill };
+    }
+    /* Which changes and measures are offered. A change may carry `when()` (offered only while true) and `dvs` (the ids of
+       the measures that make sense with it, or a function returning them); neither given, everything is offered, as in 140. */
+    function offeredIvs() {
+      var list = ivs.filter(function (v) { return typeof v.when !== 'function' || !!v.when(); });
+      return list.length ? list : ivs;
+    }
+    function offeredDvs(ivIdNow) {
+      var iv = byId(ivs, ivIdNow);
+      var ids = iv && (typeof iv.dvs === 'function' ? iv.dvs() : iv.dvs);
+      if (!Array.isArray(ids)) return dvs;
+      var list = dvs.filter(function (d) { return ids.map(String).indexOf(String(d.id)) >= 0; });
+      return list.length ? list : dvs;
+    }
+    var ivField = field(ivId, 'What will you change?', offeredIvs());
+    var dvField = field(dvId, 'What will you measure?', offeredDvs(ivs[0] && offeredIvs()[0].id));
+    var preview = make('p', 'sim-plan-question');
+    preview.setAttribute('data-sim-part', 'plan-question');
+    var row = make('div', 'sim-plan-actions');
+    var sendBtn = make('button', 'sim-btn', 'Send to the planner');
+    sendBtn.type = 'button';
+    sendBtn.setAttribute('data-sim-part', 'plan-send');
+    var cancelBtn = make('button', 'sim-btn', 'Cancel');
+    cancelBtn.type = 'button';
+    cancelBtn.setAttribute('data-sim-part', 'plan-cancel');
+    row.appendChild(sendBtn);
+    row.appendChild(cancelBtn);
+    [head, intro, ivField.wrap, dvField.wrap, preview, row].forEach(function (n) { dlg.appendChild(n); });
+    doc.body.appendChild(dlg);
+
+    /* The lists follow the page's present settings: refreshed whenever the dialog opens or the change is picked. */
+    function refill() {
+      ivField.fill(offeredIvs());
+      dvField.fill(offeredDvs(ivField.sel.value));
+    }
+    function showQuestion() {
+      refill();
+      var st = planState(ivField.sel.value, dvField.sel.value);
+      preview.textContent = st ? st.question : '';
+      return st;
+    }
+    function isOpen() { return !!dlg.open || dlg.hasAttribute('open'); }
+    function close(refocus) {
+      if (isOpen()) {
+        if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+      }
+      if (refocus && !button.hidden) button.focus();
+    }
+    function open() {
+      if (!entry || !ivs.length || !dvs.length) return false;
+      showQuestion();
+      if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
+      ivField.sel.focus();
+      return true;
+    }
+    function send(iv, dv) {
+      if (!entry) return null;
+      var st = planState(iv === undefined ? ivField.sel.value : iv, dv === undefined ? dvField.sel.value : dv);
+      if (!st) { note('There is nothing to plan yet.', true); return null; }
+      var r = global.Handoffs.open(entry, st);
+      note(r.ok ? r.message : r.message, !r.ok);
+      if (r.ok) close(true);
+      r.state = st;
+      return r;
+    }
+    function listen(node, type, fn) {
+      node.addEventListener(type, fn);
+      cleanup.push(function () { node.removeEventListener(type, fn); });
+    }
+    listen(button, 'click', function () { open(); });
+    listen(ivField.sel, 'change', showQuestion);
+    listen(dvField.sel, 'change', function () { var st = planState(ivField.sel.value, dvField.sel.value); preview.textContent = st ? st.question : ''; });
+    listen(sendBtn, 'click', function () { send(); });
+    listen(cancelBtn, 'click', function () { close(true); });
+    /* A press on the dimmed page behind the box (the dialog's own backdrop is the dialog element). */
+    listen(dlg, 'click', function (e) { if (e.target === dlg) close(true); });
+    /* Escape closes a native dialog by itself; the page's own keys must not also see it. */
+    listen(dlg, 'keydown', function (e) { if (e.key === 'Escape') e.stopPropagation(); });
+    listen(dlg, 'close', function () { if (!button.hidden && doc.activeElement === doc.body) button.focus(); });
+
+    return {
+      button: button,
+      dialog: dlg,
+      entry: entry,
+      open: open,
+      close: function () { close(false); },
+      send: send,
+      state: planState,
+      update: showQuestion,
+      destroy: function () {
+        close(false);
+        cleanup.forEach(function (off) { off(); });
+        cleanup = [];
+        if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
+      }
+    };
+  }
+
   /* ── fitCanvas ───────────────────────────────────────────────────── */
 
   function fitCanvas(canvas, w, h) {
@@ -2734,6 +3013,8 @@
     recorder: recorder,
     table: table,
     mountData: mountData,
+    mountWords: mountWords,
+    mountPlan: mountPlan,
     fitCanvas: fitCanvas,
     plotRange: plotRange,
     plot: plot,

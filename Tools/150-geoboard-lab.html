@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Geoboard & Area/Volume Lab</title>
+<meta name="description" content="A geoboard for the projector: click pegs to stretch rubber bands into polygons, each with its area (by Pick's theorem) and exact perimeter, then Count it or Decompose it into rectangles and triangles. The Nets tab draws prisms, pyramids and a cylinder flat with every face's area. The Volume tab builds a box from unit cubes, layer by layer, and prints a count-the-cubes sheet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/150-geoboard-lab.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/150-geoboard-lab.html">
+<meta property="og:title" content="Geoboard &amp; Area/Volume Lab — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A geoboard for the projector: click pegs to stretch rubber bands into polygons, each with its area (by Pick's theorem) and exact perimeter, then Count it or Decompose it into rectangles and triangles. The Nets tab draws prisms, pyramids and a cylinder flat with every face's area. The Volume tab builds a box from unit cubes, layer by layer, and prints a count-the-cubes sheet.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Geoboard &amp; Area/Volume Lab — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A geoboard for the projector: click pegs to stretch rubber bands into polygons, each with its area (by Pick's theorem) and exact perimeter, then Count it or Decompose it into rectangles and triangles. The Nets tab draws prisms, pyramids and a cylinder flat with every face's area. The Volume tab builds a box from unit cubes, layer by layer, and prints a count-the-cubes sheet.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 24 L25 24 L7 9 Z' fill='%231f5fbf' fill-opacity='.25' stroke='%231f5fbf' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cg fill='%2316202e'%3E%3Ccircle cx='7' cy='9' r='1.8'/%3E%3Ccircle cx='16' cy='9' r='1.8'/%3E%3Ccircle cx='25' cy='9' r='1.8'/%3E%3Ccircle cx='16' cy='24' r='1.8'/%3E%3Ccircle cx='7' cy='24' r='1.8'/%3E%3Ccircle cx='25' cy='24' r='1.8'/%3E%3C/g%3E%3C/svg%3E">
+<!-- 150 Geoboard & Area/Volume Lab (wishlist WM04). PART 1 (AI-396, 2026-12-16): the Geoboard tab. PART 2 (AI-400, 2026-12-17):
+     the Nets tab (below) and the Decompose and Count it formulas on the stage. PART 3 (AI-403, 2026-12-17): the Volume tab (below).
+
+     Tools/geoboard-lab/gl-core.js (GeoLab, pure) holds every number: the shoelace area, Pick's theorem (pegs counted
+     one by one), the perimeter as a whole number plus roots (6 + 2√2), the self-crossing check, decompose and Count it.
+     A PEG is [x, y] (y UP); a BAND is an array of pegs, closed by its last side. Nothing here does arithmetic of its own.
+
+     THE BOARD is one inline SVG (viewBox 720 by 720) on a .paper-sheet (light in both themes), 5, 7, 9 or 11 pegs
+     a side (11 by default), redrawn from state on every change. Click a peg to start a band, click more pegs to stretch
+     it, click the FIRST peg again (or Close band, C or Enter on it) to finish: a side that would cross or touch the band
+     is refused and the page says why. Up to six bands, each its own colour; up to 12 corners. The svg is the one
+     focusable element: arrow keys move a ring over the pegs, Enter or Space puts a peg there, Backspace takes the last
+     one back, Escape drops the open band, Delete drops the selected band, [ and ] pick another band, C closes.
+     The cursor and the hit area are never printed.
+
+     COUNT IT shades what the selected band covers, square by square, with exact fractions: whole squares solid, half
+     squares hatched, any other part of a square dotted (a slanted side often cuts a square exactly in half, and other slopes cut it in other parts). DECOMPOSE splits
+     the band into numbered rectangles and triangles with their formulas: by vertical (or horizontal) cuts through its
+     pegs when every piece has whole-number sizes; else, for a convex band, its bounding rectangle minus the right
+     triangles and trapezoid pieces at its corners (shown hatched and subtracted). A concave band that slants across
+     several cuts says it cannot. COUNT PEGS rings the pegs on the band and fills the pegs inside, which are the B and I of
+     Pick's theorem, A = I + B/2 − 1.
+
+     Labels: a corner letter beside each corner of the selected band, a number on each piece; each is placed where its
+     measured box (getBBox) touches no other label and no corner, trying the side away from the middle first. Board
+     text is 30 units, at least 24 px at 1280 by 720 and 1024 by 768.
+
+     Print (print kit, portrait Letter): "This board" is one page (the board as shown and a table of the bands);
+     "Blank dot grids" one page of four grids to fill; "Both" (default) the two. Print, Preview pages, and Ctrl+P.
+
+     THE FORMULAS ARE ON THE STAGE (AI-400): beside the board (under it on a narrow window), at 24 px or more, in fullscreen too:
+     Count it's "3 whole squares = 3 ... 3 + 3 = 6 square units" and Decompose's numbered "rectangle 6 × 2 = 12 ... 12 + 8 = 20".
+     Every formula is cut into nowrap pieces at its + and = signs, so a line breaks between terms and never inside one.
+
+     THE NETS TAB: pick a solid (rectangular prism, cube, triangular prism, square pyramid, triangular pyramid, cylinder), type its
+     sizes (whole numbers 1 to 20; a pyramid takes its base and its SLANT HEIGHT, the height of a side face, which is what
+     the net shows), and the net is drawn flat in SVG: solid lines are cuts, dashed lines are folds, each face carries its exact
+     area (48π, never 150.8), the lengths are marked, and beside it the faces are grouped (top and bottom, 2 × (6 × 4) = 48),
+     added up, and set against the surface-area formula with the numbers in. All the arithmetic is gl-core's netAreas and
+     netLayout (the suite proves each net folds into its solid and its faces add to the formula). Print: the net at cut-out size
+     (as large as fits: 1 unit = 1 inch, 3/4 inch, 1 cm, 1/2 inch or 1/4 inch, else scaled and said so), then the face-area table
+     and key. No folding animation and no 3D (Devon A7).
+
+     THE VOLUME TAB: type a length, width and height (whole numbers 1 to 10) and the box is built of unit cubes in a 2D isometric
+     drawing (gl-core's iso, isoFaces; no 3D, Devon A7): top faces lightest, the side facing right darkest, the side facing left in
+     between; layers alternate blue and green so they can be counted. Add a layer / Take a layer off / Show all layers step through the
+     layers, and the running count (layers on x cubes in one layer) sits beside the formula V = l x w x h with the sizes in. A drawn
+     box hides its inside cubes, so the page says, in 24 px text, how many cubes you can see and that the hidden ones count too: the
+     count is l x w x h, never "the cubes you can see". Print: a "count the cubes" sheet of six boxes from a seed (the sheet number
+     is printed on it; the same number prints the same sheet) with a blank for each answer, and an answer key page.
+
+     Nothing is stored (Devon, 2026-12-13: default nothing), nothing leaves the browser, no student data. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="geoboard-lab/gl-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1880px; margin: 0 auto; }
+  .layout {
+    display: grid; gap: 1.2rem; align-items: start;
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+    grid-template-areas: "side board";
+  }
+  .area-side { grid-area: side; min-width: 0; }
+  .area-board { grid-area: board; min-width: 0; }
+  @media (max-width: 899px) {
+    .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "side"; }
+  }
+
+  .tabs { display: flex; gap: .8rem; flex-wrap: wrap; margin: 0 0 1rem; align-items: center; }
+  .tablist { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .tabs button { background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 7px 7px 0 0; padding: .45rem 1rem; font-weight: 600; font-size: .95rem; }
+  .tabs button[aria-selected="true"] { background: var(--card-2); border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+  .nw { white-space: nowrap; }
+
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .85rem; margin: -.15rem 0 .7rem; }
+  select {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .45rem .55rem; margin-bottom: .6rem;
+  }
+  button {
+    font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .9rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; }
+  button[aria-pressed="true"] { background: var(--card-2); color: var(--ink); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .status { font-size: .95rem; color: var(--ink); margin: .2rem 0 0; min-height: 1.4em; overflow-wrap: anywhere; }
+  .status.err { color: var(--err); }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* ---- the board: a sheet of paper, light in either theme ---- */
+  .gl-stage { background: var(--card); border-radius: 10px; }
+  .gl-rule { font-size: 1.5rem; font-weight: 700; margin: 0 0 .5rem; min-height: 1.4em; color: var(--ink); overflow-wrap: anywhere; line-height: 1.3; }
+  .gl-stagegrid { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-start; }
+  .gl-sheet { padding: .4rem; border-radius: 8px; border: 1px solid var(--line-strong); flex: 0 1 calc(var(--glb, 600px) + 1.2rem); min-width: 0; }
+  .gl-formulas { flex: 1 1 260px; min-width: 0; font-size: 1.5rem; line-height: 1.3; }
+  .gl-formulas p { margin: 0 0 .25rem; }
+  .gl-formulas .words { font-weight: 700; margin-top: .35rem; }
+  .gl-formulas .words:first-child { margin-top: 0; }
+  .gl-formulas .note { font-size: 1.1rem; color: var(--muted); }
+  .gl-formulas ul { margin: 0 0 .3rem; padding: 0; list-style: none; }
+  .gl-formulas li { margin: 0 0 .3rem; }
+  .gl-formulas .pnum { min-width: 2.1rem; height: 2.1rem; line-height: 2.1rem; font-size: 1.5rem; }
+  .gl-formulas .total { font-weight: 700; }
+  .gl-svg {
+    display: block; width: 100%; height: auto; margin: 0 auto;
+    max-width: var(--glb, 600px);
+    touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair;
+  }
+  .gl-svg:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: .3rem; }
+  .gl-stage { --glb: max(600px, calc(100vh - 140px)); }
+  #stageArea.is-fullscreen, #netStage.is-fullscreen, #volStage.is-fullscreen { min-height: 100vh; border-radius: 0; padding: 1.5vh 2vw; overflow: auto; --glb: calc(100vh - 220px); }
+  #stageArea.is-fullscreen .gl-rule, #netStage.is-fullscreen .gl-rule, #volStage.is-fullscreen .gl-rule { font-size: clamp(28px, 2.6vw, 52px); text-align: center; }
+  .is-fullscreen .gl-formulas { font-size: clamp(24px, 1.9vw, 40px); }
+
+  /* a short window (a 720p projector): trim the chrome so the whole board shows without scrolling */
+  @media (min-width: 900px) and (max-height: 840px) {
+    body { padding-top: 10px; }
+    .app-header { margin-bottom: .3rem; }
+    .app-header .sub { display: none; }
+    .tabs { margin-bottom: .5rem; }
+    .gl-rule { font-size: 1.5rem; margin-bottom: .15rem; line-height: 1.15; min-height: 1.15em; }
+    .app-header h1 { margin-top: 0; margin-bottom: .2rem; }
+    .tabs { margin-bottom: .3rem; }
+    .gl-stage { --glb: max(420px, calc(100vh - 215px)); }
+    .gl-formulas { line-height: 1.12; }
+    .gl-formulas p { margin-bottom: 0; }
+    .gl-formulas .words { margin-top: .1rem; }
+    .gl-formulas ul { margin-bottom: 0; }
+    .gl-formulas li { line-height: 1.1; }
+    .gl-formulas li { margin-bottom: 0; }
+    .gl-formulas .pnum { min-width: 1.9rem; height: auto; line-height: 1.25; padding: 0 .25rem; margin-right: .25rem; }
+    .gl-netpanel .grp { margin-bottom: .15rem; }
+    .gl-netpanel .words:first-child { display: none; }
+    #boardCard { padding-top: .7rem; padding-bottom: .7rem; }
+    .stage-bar { margin-top: .4rem; }
+  }
+
+  /* ---- results: projector-size text ---- */
+  .readout { font-size: 1.5rem; line-height: 1.35; margin: 0 0 .8rem; }
+  .readout p { margin: 0 0 .35rem; overflow-wrap: anywhere; }
+  .readout .words { font-weight: 700; }
+  .readout .note { font-size: 1.1rem; color: var(--muted); }
+  .readout .formula { font-variant-numeric: tabular-nums; }
+  .readout ul { margin: 0 0 .5rem; padding-left: 0; list-style: none; }
+  .readout li { margin: 0 0 .25rem; overflow-wrap: anywhere; }
+  .swatch { display: inline-block; width: 1.5rem; height: 0; border-top: 5px solid; vertical-align: middle; margin-right: .35rem; }
+  .pnum { display: inline-block; min-width: 1.7rem; height: 1.7rem; line-height: 1.7rem; border-radius: 50%; border: 2px solid #16202e; background: #fff; color: #16202e; text-align: center; font-size: 1.05rem; font-weight: 700; margin-right: .35rem; padding: 0 .15rem; }
+  table.bt { border-collapse: collapse; font-size: 1.5rem; width: 100%; margin-bottom: .8rem; }
+  table.bt th, table.bt td { padding: .2rem .3rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  table.bt th { font-size: 1rem; color: var(--muted); font-weight: 600; }
+  table.bt button { width: 100%; text-align: left; font-size: 1.1rem; padding: .3rem .5rem; }
+  /* ---- the Nets tab ---- */
+  .nin { display: flex; align-items: center; gap: .6rem; margin: 0 0 .5rem; }
+  .nin label { margin: 0; flex: 1 1 auto; }
+  .nin input { width: 5.5rem; font-family: inherit; font-size: 1.1rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .35rem .5rem; }
+  .nin input[aria-invalid="true"] { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
+  .nhint { color: var(--muted); font-size: .85rem; margin: -.3rem 0 .6rem; }
+  .gl-netsheet { flex: 1 1 400px; max-width: 1100px; }
+  .gl-netsvg { max-width: none; cursor: default; touch-action: auto; }
+  .gl-netpanel { flex: 0 1 310px; }
+  .gl-netpanel .grp { margin: 0 0 .45rem; }
+  .gl-netpanel .grp .gname { font-weight: 700; margin: 0; }
+  .gl-netpanel .grp .gline { margin: 0; }
+  .gl-volpanel { flex: 0 1 340px; }
+  .gl-volpanel .grp { margin: 0 0 .45rem; }
+  .nin input[type="number"] { flex: 0 0 5.5rem; }
+  #volSeed { width: 8rem; flex: 0 0 8rem; }
+  .results-sheet { padding: .7rem .5rem; border-radius: 8px; border: 1px solid var(--line-strong); overflow-x: auto; }
+
+  /* ---- print: portrait Letter, a page of the board and a page of blank grids ---- */
+  .gl-print { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .gl-print h1 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 6pt; }
+  .gl-print .gl-pboard svg { display: block; width: 5.8in; height: 5.8in; margin: 0 auto 8pt; }
+  .gl-print p { font-size: 11pt; margin: 0 0 4pt; overflow-wrap: anywhere; }
+  .gl-print table { border-collapse: collapse; width: 100%; font-size: 11pt; margin: 4pt 0 8pt; }
+  .gl-print th, .gl-print td { border: .8pt solid #000; padding: 3pt 6pt; text-align: left; overflow-wrap: anywhere; }
+  .gl-print .gl-who { display: flex; gap: 24pt; margin: 0 0 8pt; font-size: 11pt; }
+  .gl-print .gl-blank { display: inline-block; border-bottom: .8pt solid #000; min-width: 2in; }
+  .gl-print .gl-grids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12pt 18pt; }
+  .gl-print .gl-grid { break-inside: avoid; page-break-inside: avoid; }
+  .gl-print .gl-grid svg { display: block; width: 3.4in; height: 3.4in; margin: 0 auto 3pt; }
+  .gl-print .gl-grid p { text-align: center; }
+  .gl-print .gl-pnet svg { display: block; margin: 0 auto 6pt; max-width: 100%; }
+  .gl-print .gl-key { font-size: 10pt; margin: 4pt 0 0; }
+  .gl-print .gl-vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .2in; }
+  .gl-print .gl-vcell { break-inside: avoid; page-break-inside: avoid; border: .8pt solid #000; padding: 4pt 6pt 6pt; margin: 0 0 8pt; }
+  .gl-print .gl-vcell svg { display: block; margin: 0 auto; }
+  .gl-print .gl-vcell p { margin: 2pt 0 0; }
+  .gl-print .gl-vnum { font-weight: 700; }
+  .gl-print .gl-vans { display: flex; align-items: baseline; gap: 6pt; font-size: 12pt; }
+  .gl-print .gl-vbox { display: inline-block; width: 1in; border-bottom: .8pt solid #000; height: 14pt; }
+  .gl-print table.gl-vkey { table-layout: fixed; }
+  .gl-print table.gl-vkey th { white-space: normal; }
+  .gl-print table.gl-vkey th, .gl-print table.gl-vkey td { overflow-wrap: normal; word-break: normal; padding: 3pt 4pt; }
+  .gl-print table.gl-vkey th:nth-child(1) { width: 8%; } .gl-print table.gl-vkey th:nth-child(2) { width: 24%; } .gl-print table.gl-vkey th:nth-child(3) { width: 17%; }
+  .gl-print table.gl-vkey th:nth-child(4) { width: 12%; } .gl-print table.gl-vkey th:nth-child(5) { width: 13%; } .gl-print table.gl-vkey th:nth-child(6) { width: 14%; } .gl-print table.gl-vkey th:nth-child(7) { width: 12%; }
+  .gl-print td.gl-num, .gl-print th.gl-num { text-align: right; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Geoboard &amp; Area/Volume Lab</h1>
+      <p class="sub">Click the pegs to stretch a rubber band into a shape. Each band shows its area (found with Pick&rsquo;s theorem, so a slanted shape is exact) and its exact perimeter; Count it shades the squares, and Decompose splits the shape into rectangles and triangles.</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tablist" role="tablist" aria-label="Parts of the lab">
+      <button type="button" role="tab" id="tabGeo" aria-selected="true" aria-controls="panelGeo">Geoboard</button>
+      <button type="button" role="tab" id="tabNets" aria-selected="false" aria-controls="panelNets" tabindex="-1">Nets</button>
+      <button type="button" role="tab" id="tabVol" aria-selected="false" aria-controls="panelVol" tabindex="-1">Volume</button>
+    </div>
+  </div>
+
+  <div class="layout" id="panelGeo" role="tabpanel" aria-labelledby="tabGeo">
+    <div class="area-side">
+      <div class="card">
+        <h2>Bands</h2>
+        <p class="hint">Click a peg to start a band, then more pegs to stretch it. Click the first peg again (or press Close band) to finish. Keys: arrows move the ring, Enter puts a peg, C closes, Backspace takes a peg back, Delete drops the band.</p>
+        <div class="btnrow">
+          <button type="button" id="closeBtn">Close band</button>
+          <button type="button" id="undoBtn" class="secondary">Undo</button>
+          <button type="button" id="deleteBtn" class="secondary">Delete band</button>
+          <button type="button" id="clearBtn" class="secondary">Clear board</button>
+        </div>
+        <label for="exampleSel">Example</label>
+        <select id="exampleSel"><option value="">Choose a shape&hellip;</option></select>
+        <label for="sizeSel">Board size</label>
+        <select id="sizeSel">
+          <option value="5">5 by 5 pegs</option>
+          <option value="7">7 by 7 pegs</option>
+          <option value="9">9 by 9 pegs</option>
+          <option value="11" selected>11 by 11 pegs</option>
+        </select>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
+        <h2>Show on the board</h2>
+        <div class="btnrow">
+          <button type="button" id="countBtn" class="secondary" aria-pressed="false">Count it</button>
+          <button type="button" id="decompBtn" class="secondary" aria-pressed="false">Decompose</button>
+          <button type="button" id="pegsBtn" class="secondary" aria-pressed="false">Count pegs</button>
+        </div>
+        <p class="hint">Count it shades whole, half and part squares. Decompose draws rectangles and triangles with their formulas. Count pegs rings the pegs on the band and fills the pegs inside (Pick&rsquo;s B and I). All three work on the selected band.</p>
+      </div>
+
+      <div class="card" id="resultsCard">
+        <h2>Results</h2>
+        <div class="results-sheet paper-sheet">
+          <table class="bt" id="btable" hidden>
+            <caption class="sr-only">The bands on the board</caption>
+            <thead><tr><th scope="col">Band</th><th scope="col">Area</th><th scope="col">Perimeter</th></tr></thead>
+            <tbody id="bbody"></tbody>
+          </table>
+          <div class="readout" id="readout"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Print</h2>
+        <label for="printWhat">Print</label>
+        <select id="printWhat">
+          <option value="both" selected>This board and blank dot grids (2 pages)</option>
+          <option value="board">This board (1 page)</option>
+          <option value="blank">Blank dot grids (1 page)</option>
+        </select>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="preview">Preview pages</button>
+          <button type="button" id="print">Print</button>
+        </div>
+        <p class="hint">The board page shows the bands as they are now, with a table of their areas and perimeters; the grid page has four blank boards to draw on.</p>
+      </div>
+    </div>
+
+    <div class="area-board">
+      <div class="card" id="boardCard">
+        <h2 class="sr-only">Board</h2>
+        <div id="stageArea" class="gl-stage">
+          <p class="gl-rule" id="stageRule"></p>
+          <div class="gl-stagegrid">
+            <div class="gl-sheet paper-sheet">
+              <svg id="svg" class="gl-svg" viewBox="0 0 720 720" role="group" tabindex="0" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div class="gl-formulas" id="stageFormulas" hidden></div>
+          </div>
+          <div class="stage-bar">
+            <button type="button" id="stageBtn" class="secondary">Present fullscreen</button>
+            <span class="keys">F: fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout" id="panelNets" role="tabpanel" aria-labelledby="tabNets" hidden>
+    <div class="area-side">
+      <div class="card">
+        <h2>Solid</h2>
+        <label for="netKind">Choose a solid</label>
+        <select id="netKind"></select>
+        <div id="netInputs"></div>
+        <p class="nhint" id="netHint"></p>
+        <div class="btnrow"><button type="button" class="secondary" id="netReset">Back to the example sizes</button></div>
+        <p class="status" id="netStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h2>Print</h2>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="netPreview">Preview pages</button>
+          <button type="button" id="netPrint">Print</button>
+        </div>
+        <p class="hint">One page: the net at cut-out size (solid lines are cuts, dashed lines are folds), then a table of every face&rsquo;s area and the total.</p>
+      </div>
+    </div>
+    <div class="area-board">
+      <div class="card" id="netCard">
+        <h2 class="sr-only">Net</h2>
+        <div id="netStage" class="gl-stage">
+          <p class="gl-rule" id="netRule"></p>
+          <div class="gl-stagegrid">
+            <div class="gl-sheet gl-netsheet paper-sheet">
+              <svg id="netSvg" class="gl-svg gl-netsvg" viewBox="0 0 1000 700" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div class="gl-formulas gl-netpanel" id="netPanel"></div>
+          </div>
+          <div class="stage-bar">
+            <button type="button" id="netStageBtn" class="secondary">Present fullscreen</button>
+            <span class="keys">F: fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="layout" id="panelVol" role="tabpanel" aria-labelledby="tabVol" hidden>
+    <div class="area-side">
+      <div class="card">
+        <h2>Box of cubes</h2>
+        <div id="volInputs">
+          <div class="nin"><label for="volIn_l">Length l (cubes)</label><input type="number" id="volIn_l" min="1" max="10" step="1" inputmode="numeric" value="3"></div>
+          <div class="nin"><label for="volIn_w">Width w (cubes)</label><input type="number" id="volIn_w" min="1" max="10" step="1" inputmode="numeric" value="4"></div>
+          <div class="nin"><label for="volIn_h">Height h (cubes)</label><input type="number" id="volIn_h" min="1" max="10" step="1" inputmode="numeric" value="2"></div>
+        </div>
+        <p class="nhint">Each size is a whole number from 1 to 10. The box is solid: every place inside it holds a cube, seen or not.</p>
+        <p class="status" id="volStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <h2>Build it layer by layer</h2>
+        <div class="btnrow">
+          <button type="button" id="volAdd">Add a layer</button>
+          <button type="button" class="secondary" id="volSub">Take a layer off</button>
+          <button type="button" class="secondary" id="volAll">Show all layers</button>
+        </div>
+        <p class="hint">Layers are counted from the bottom and alternate blue and green. The count beside the picture is the layers on, times the cubes in one layer.</p>
+      </div>
+      <div class="card">
+        <h2>Count the cubes sheet</h2>
+        <label for="volSeed">Sheet number (the same number prints the same sheet)</label>
+        <div class="nin"><input type="number" id="volSeed" min="0" max="999999" step="1" inputmode="numeric" value="1" aria-describedby="volSeedNote"><button type="button" class="secondary" id="volNew">New sheet</button></div>
+        <p class="nhint" id="volSeedNote"></p>
+        <label for="volPrintWhat">Print</label>
+        <select id="volPrintWhat">
+          <option value="both" selected>The sheet and its answer key (2 pages)</option>
+          <option value="sheet">The sheet for students (1 page)</option>
+          <option value="key">The answer key (1 page)</option>
+        </select>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="volPreview">Preview pages</button>
+          <button type="button" id="volPrint">Print</button>
+        </div>
+        <p class="hint">Six boxes of cubes to count, a blank for each answer, and a key with each box&rsquo;s length, width and height. Some cubes are hidden behind others; the sheet says so.</p>
+      </div>
+    </div>
+    <div class="area-board">
+      <div class="card" id="volCard">
+        <h2 class="sr-only">Box of cubes</h2>
+        <div id="volStage" class="gl-stage">
+          <p class="gl-rule" id="volRule"></p>
+          <div class="gl-stagegrid">
+            <div class="gl-sheet gl-netsheet paper-sheet">
+              <svg id="volSvg" class="gl-svg gl-netsvg" viewBox="0 0 1000 700" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div class="gl-formulas gl-volpanel" id="volPanel"></div>
+          </div>
+          <div class="stage-bar">
+            <button type="button" id="volStageBtn" class="secondary">Present fullscreen</button>
+            <span class="keys">F: fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+</div>
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var G = GeoLab;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var VB = 720, MARGIN = 60, SIDE = 600;
+  var INK = '#16202e', MID = '#6b7480', BOARD = '#fbfcfe', FONT = 'Segoe UI, system-ui, Arial, sans-serif';
+  var FS_MIN = 30, FS_MAX = 44, FS = FS_MIN;       /* board text, in board units: 30, more when the board is drawn small so it stays 24 px or more */
+  function fitFont() {
+    var w = svg.getBoundingClientRect().width, scale = w > 0 ? w / VB : 1;
+    FS = Math.max(FS_MIN, Math.min(FS_MAX, Math.ceil(25 / scale)));
+  }
+  var COLORS = [
+    { name: 'blue', hex: '#1f5fbf', dash: '' },
+    { name: 'orange', hex: '#c2410c', dash: '16 8' },
+    { name: 'green', hex: '#15803d', dash: '3 9' },
+    { name: 'purple', hex: '#7e22ce', dash: '24 8 4 8' },
+    { name: 'brown', hex: '#8a4b0f', dash: '34 10' },
+    { name: 'pink', hex: '#be185d', dash: '9 6' }
+  ];
+  var TINTS = ['#cfe3ff', '#ffd9bd', '#cdeed6', '#e6d3fa', '#fde6a1', '#fbcfe3'];
+  var LETTERS = 'ABCDEFGHIJKL';
+  var EXAMPLES = [
+    { id: 'tri345', label: '3-4-5 right triangle', bands: [[[0, 0], [4, 0], [0, 3]]] },
+    { id: 'rect', label: 'Rectangle, 4 by 3', bands: [[[0, 0], [4, 0], [4, 3], [0, 3]]] },
+    { id: 'lshape', label: 'L shape', bands: [[[1, 1], [5, 1], [5, 3], [3, 3], [3, 6], [1, 6]]] },
+    { id: 'tshape', label: 'T shape', bands: [[[1, 7], [7, 7], [7, 5], [5, 5], [5, 1], [3, 1], [3, 5], [1, 5]]] },
+    { id: 'parallelogram', label: 'Slanted parallelogram', bands: [[[1, 1], [5, 1], [7, 4], [3, 4]]] },
+    { id: 'house', label: 'House', bands: [[[1, 1], [5, 1], [5, 4], [3, 6], [1, 4]]] },
+    { id: 'slanted', label: 'Slanted triangle (no flat side)', bands: [[[1, 1], [4, 2], [2, 4]]] },
+    { id: 'tilted', label: 'Tilted square', bands: [[[3, 1], [6, 3], [4, 6], [1, 4]]] },
+    { id: 'two', label: 'Two bands: a rectangle and a triangle', bands: [[[1, 1], [4, 1], [4, 3], [1, 3]], [[6, 1], [9, 1], [6, 5]]] }
+  ];
+
+  var state = { n: 11, bands: [], sel: -1, open: -1, show: { count: false, decomp: false, pegs: false }, cursor: null, nextColour: 0 };
+  var history = [];
+  var els = {};
+  ['svg', 'stageRule', 'stageArea', 'stageBtn', 'stageFormulas', 'status', 'live', 'readout', 'btable', 'bbody', 'closeBtn', 'undoBtn', 'deleteBtn', 'clearBtn',
+    'exampleSel', 'sizeSel', 'countBtn', 'decompBtn', 'pegsBtn', 'printWhat', 'preview', 'print', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+  function $(id) { return els[id] || document.getElementById(id); }
+  var svg = els.svg;
+
+  function S(tag, attrs, parent, text) {
+    var e = document.createElementNS(SVGNS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text !== undefined && text !== null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  /* a formula as nowrap pieces cut at its + − = ≈ signs: a line breaks between terms, never inside one; textContent is unchanged */
+  function brk(parent, str) {
+    str.split(/ (?=[=≈+−] )/).forEach(function (tok, i) {
+      if (i) parent.appendChild(document.createTextNode(' '));
+      parent.appendChild(h('span', 'nw', tok));
+    });
+    return parent;
+  }
+  /* brk(), then a unit word: the unit stays on the line of the last term when both are short; when the last term is long
+     (= 2638.94) a line may break between the number and its unit, rather than push a long nowrap piece past the panel */
+  function brkUnit(parent, str, unit) {
+    var toks = str.split(/ (?=[=≈+−] )/), last = toks.pop();
+    brk(parent, toks.join(' '));
+    if (toks.length) parent.appendChild(document.createTextNode(' '));
+    if ((last + ' ' + unit).length <= 18) parent.appendChild(h('span', 'nw', last + ' ' + unit));
+    else { parent.appendChild(h('span', 'nw', last)); parent.appendChild(document.createTextNode(' ')); parent.appendChild(h('span', 'nw', unit)); }
+    return parent;
+  }
+  function say(msg, isErr) {
+    els.status.textContent = msg; els.status.classList.toggle('err', !!isErr);
+    els.live.textContent = ''; setTimeout(function () { els.live.textContent = msg; }, 20);
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
+  function unit() { return SIDE / (state.n - 1); }
+  function px(x) { return MARGIN + x * unit(); }
+  function py(y) { return MARGIN + SIDE - y * unit(); }
+
+  /* ---------- what each band says ---------- */
+  function areaWords(a2) { return G.fmtArea(a2) + (a2 === 2 ? ' square unit' : ' square units'); }
+  function perimWords(p) { return p.text + (p.text === '1' ? ' unit' : ' units'); }
+  function perimFull(p) {
+    var irr = Object.keys(p.radicals).length > 0;
+    return irr ? p.text + ' ≈ ' + (Math.round(p.value * 100) / 100).toFixed(2) + ' units' : perimWords(p);
+  }
+  function isClosed(b) { return b && b.closed; }
+  function info(b) {
+    if (b._info && b._key === b.pts.join(';')) return b._info;
+    var a2 = G.area2(b.pts), pk = G.pick(b.pts), pr = G.perimeter(b.pts);
+    b._key = b.pts.join(';'); b._info = { a2: a2, pick: pk, perim: pr };
+    return b._info;
+  }
+  function bandName(i) { return 'Band ' + (i + 1); }
+  function bandColour(b) { return COLORS[b.c % COLORS.length]; }
+  function selectedBand() { return state.bands[state.open >= 0 ? state.open : state.sel] || null; }
+
+  /* ---------- history ---------- */
+  function snapshot() { return JSON.stringify({ n: state.n, bands: state.bands.map(function (b) { return { pts: b.pts, closed: b.closed, c: b.c }; }), sel: state.sel, open: state.open }); }
+  function remember() { history.push(snapshot()); if (history.length > 60) history.shift(); }
+  function restore(s) {
+    var o = JSON.parse(s);
+    state.n = o.n; state.bands = o.bands; state.sel = o.sel; state.open = o.open;
+    els.sizeSel.value = String(state.n);
+  }
+
+  /* ---------- editing ---------- */
+  function lowestColour() {
+    for (var c = 0; c < COLORS.length; c++) if (!state.bands.some(function (b) { return b.c === c; })) return c;
+    return 0;
+  }
+  function addPeg(x, y) {
+    var p = [x, y], open = state.open >= 0 ? state.bands[state.open] : null;
+    state.cursor = p;
+    if (!open) {
+      if (state.bands.length >= G.MAX_BANDS) { say('Six bands at most. Delete one first.', true); render(); return; }
+      remember();
+      state.bands.push({ pts: [p], closed: false, c: lowestColour() });
+      state.open = state.bands.length - 1; state.sel = state.open;
+      say(bandName(state.open) + ' started at peg ' + x + ', ' + y + '. Click more pegs.');
+      render(); return;
+    }
+    var first = open.pts[0];
+    if (open.pts.length >= 3 && first[0] === x && first[1] === y) { closeBand(); return; }
+    var last = open.pts[open.pts.length - 1];
+    if (last[0] === x && last[1] === y) { say('That peg is already the last corner.', true); render(); return; }
+    if (open.pts.length >= G.MAX_CORNERS) { say('A band has at most ' + G.MAX_CORNERS + ' corners. Close it.', true); render(); return; }
+    var ok = G.canAdd(open.pts, p);
+    if (!ok.ok) { say(ok.text + ' Pick another peg.', true); render(); return; }
+    remember();
+    open.pts.push(p);
+    say('Corner ' + LETTERS[open.pts.length - 1] + ' at peg ' + x + ', ' + y + '.' + (open.pts.length >= 3 ? ' Click the first peg to close the band.' : ''));
+    render();
+  }
+  function closeBand() {
+    var open = state.open >= 0 ? state.bands[state.open] : null;
+    if (!open) { say('No band is being stretched.', true); return; }
+    if (open.pts.length < 3) { say('A band needs at least three pegs.', true); return; }
+    var s = G.simple(open.pts);
+    if (!s.ok) { say(s.text + ' Undo a peg or pick another.', true); render(); return; }
+    remember();
+    open.closed = true; state.sel = state.open; state.open = -1;
+    var i = info(open);
+    say(bandName(state.sel) + ': area ' + areaWords(i.a2) + ', perimeter ' + perimFull(i.perim) + '.');
+    render();
+  }
+  function undo() {
+    if (!history.length) { say('Nothing to undo.', true); return; }
+    restore(history.pop());
+    say('Undone.'); render();
+  }
+  function deleteBand() {
+    var i = state.open >= 0 ? state.open : state.sel;
+    if (i < 0 || !state.bands[i]) { say('No band to delete.', true); return; }
+    remember();
+    state.bands.splice(i, 1);
+    state.open = -1;
+    state.sel = Math.min(i, state.bands.length - 1);
+    say('Band deleted.'); render();
+  }
+  function clearAll() {
+    if (!state.bands.length) { say('The board is already clear.'); return; }
+    remember();
+    state.bands = []; state.sel = -1; state.open = -1;
+    say('Board cleared.'); render();
+  }
+  function selectBand(i) {
+    if (i < 0 || i >= state.bands.length || !state.bands[i].closed) return;
+    state.sel = i; render();
+    var inf = info(state.bands[i]);
+    say(bandName(i) + ': area ' + areaWords(inf.a2) + ', perimeter ' + perimFull(inf.perim) + '.');
+  }
+  function setSize(n) {
+    var keep = state.bands.filter(function (b) { return b.pts.every(function (p) { return p[0] < n && p[1] < n; }); });
+    var dropped = state.bands.length - keep.length;
+    remember();
+    state.n = n; state.bands = keep; state.open = -1;
+    state.sel = Math.min(state.sel, keep.length - 1);
+    if (state.cursor && (state.cursor[0] >= n || state.cursor[1] >= n)) state.cursor = [0, 0];
+    say('Board ' + n + ' by ' + n + ' pegs.' + (dropped ? ' ' + plural(dropped, 'band') + ' did not fit and ' + (dropped === 1 ? 'was' : 'were') + ' removed.' : ''));
+    render();
+  }
+  function loadExample(id) {
+    var ex = EXAMPLES.filter(function (e) { return e.id === id; })[0];
+    if (!ex) return;
+    remember();
+    state.bands = ex.bands.map(function (pts, i) { return { pts: pts.map(function (p) { return [p[0], p[1]]; }), closed: true, c: i }; });
+    state.sel = 0; state.open = -1;
+    var need = 0;
+    state.bands.forEach(function (b) { b.pts.forEach(function (p) { need = Math.max(need, p[0] + 1, p[1] + 1); }); });
+    if (state.n < need) { state.n = need <= 5 ? 5 : need <= 7 ? 7 : need <= 9 ? 9 : 11; els.sizeSel.value = String(state.n); }
+    say(ex.label + '.'); render();
+  }
+
+  /* ---------- the board ---------- */
+  function defs(parent, sfx) {
+    var d = S('defs', null, parent);
+    var p1 = S('pattern', { id: 'glHalf' + sfx, width: 12, height: 12, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, d);
+    S('line', { x1: 0, y1: 0, x2: 0, y2: 12, stroke: INK, 'stroke-width': 3 }, p1);
+    var p2 = S('pattern', { id: 'glPart' + sfx, width: 10, height: 10, patternUnits: 'userSpaceOnUse' }, d);
+    S('circle', { cx: 5, cy: 5, r: 2, fill: INK }, p2);
+    var p3 = S('pattern', { id: 'glBox' + sfx, width: 14, height: 14, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(-45)' }, d);
+    S('line', { x1: 0, y1: 0, x2: 0, y2: 14, stroke: '#7b8492', 'stroke-width': 3 }, p3);
+  }
+  function ptsAttr(poly) { return poly.map(function (p) { return px(p[0]) + ',' + py(p[1]); }).join(' '); }
+  function centroid(pts) {
+    var x = 0, y = 0;
+    pts.forEach(function (p) { x += p[0]; y += p[1]; });
+    return [x / pts.length, y / pts.length];
+  }
+  function piecePts(p) { return p.kind === 'rect' ? [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]] : p.pts; }
+  var placed = [];
+  function boxesOverlap(a, b, pad) { return !(a.x + a.width + pad <= b.x || b.x + b.width + pad <= a.x || a.y + a.height + pad <= b.y || b.y + b.height + pad <= a.y); }
+  /* put a text where its measured box hits no other label and no corner; `spots` are tried in order */
+  function placeText(parent, str, spots, attrs, avoidPts) {
+    var t = S('text', Object.assign({ 'font-size': FS, 'font-family': FONT, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central', stroke: '#fff', 'stroke-width': 7, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, attrs || {}), parent, str);
+    var best = null, bestScore = Infinity;
+    for (var i = 0; i < spots.length; i++) {
+      t.setAttribute('x', spots[i][0]); t.setAttribute('y', spots[i][1]);
+      var bb = t.getBBox(), score = 0;
+      if (bb.x < 4 || bb.y < 4 || bb.x + bb.width > VB - 4 || bb.y + bb.height > VB - 4) score += 1000;
+      placed.forEach(function (o) { if (boxesOverlap(bb, o, 3)) score += 100; });
+      (avoidPts || []).forEach(function (c) { if (c[0] > bb.x - 10 && c[0] < bb.x + bb.width + 10 && c[1] > bb.y - 10 && c[1] < bb.y + bb.height + 10) score += 60; });
+      score += i * 0.01;
+      if (score < bestScore) { bestScore = score; best = i; }
+      if (score < 1) break;
+    }
+    t.setAttribute('x', spots[best][0]); t.setAttribute('y', spots[best][1]);
+    var fin = t.getBBox();
+    placed.push({ x: fin.x, y: fin.y, width: fin.width, height: fin.height });
+    return t;
+  }
+
+  function drawBoard(root, opts) {
+    opts = opts || {};
+    var sfx = opts.suffix || '';
+    while (root.firstChild) root.removeChild(root.firstChild);
+    placed = [];
+    if (!opts.print) fitFont();
+    var n = state.n, u = unit();
+    defs(root, sfx);
+    S('rect', { x: 0, y: 0, width: VB, height: VB, fill: BOARD }, root);
+    var shadeG = S('g', { 'class': 'gl-shade' }, root);
+    var pegG = S('g', { 'class': 'gl-pegs' }, root);
+    var bandG = S('g', { 'class': 'gl-bands' }, root);
+    var markG = S('g', { 'class': 'gl-marks' }, root);
+    var textG = S('g', { 'class': 'gl-texts' }, root);
+    var x, y;
+    for (x = 0; x < n; x++) for (y = 0; y < n; y++) S('circle', { 'class': 'gl-peg', 'data-x': x, 'data-y': y, cx: px(x), cy: py(y), r: 7, fill: MID }, pegG);
+
+    var sb = selectedBand(), sbIdx = state.open >= 0 ? state.open : state.sel;
+    var closedSel = sb && sb.closed ? sb : null, cinfo = closedSel ? info(closedSel) : null, col = closedSel ? bandColour(closedSel) : null;
+    var avoid = [];
+    state.bands.forEach(function (b) { b.pts.forEach(function (p) { avoid.push([px(p[0]), py(p[1])]); }); });
+
+    /* Count it: every square the band covers */
+    if (closedSel && state.show.count) {
+      G.countCells(closedSel.pts).cells.forEach(function (c) {
+        if (c.kind === 'full') S('rect', { x: px(c.x), y: py(c.y + 1), width: u, height: u, fill: col.hex, 'fill-opacity': 0.4, stroke: col.hex, 'stroke-opacity': 0.5, 'stroke-width': 1.5 }, shadeG);
+        else {
+          var poly = c.pts.map(function (p) { return px(p[0]) + ',' + py(p[1]); }).join(' ');
+          S('polygon', { points: poly, fill: col.hex, 'fill-opacity': 0.25 }, shadeG);
+          S('polygon', { points: poly, fill: 'url(#' + (c.kind === 'half' ? 'glHalf' : 'glPart') + sfx + ')', 'fill-opacity': 0.55, stroke: col.hex, 'stroke-opacity': 0.5, 'stroke-width': 1.5 }, shadeG);
+        }
+      });
+    }
+    /* Decompose: numbered pieces */
+    var dec = null;
+    if (closedSel && state.show.decomp) {
+      dec = G.decompose(closedSel.pts);
+      if (dec.ok) {
+        dec.pieces.forEach(function (p, i) {
+          var enclose = dec.mode === 'enclose';
+          if (enclose && i === 0) {
+            S('polygon', { points: ptsAttr(piecePts(p)), fill: 'none', stroke: '#7b8492', 'stroke-width': 4, 'stroke-dasharray': '12 8' }, shadeG);
+          } else if (enclose) {
+            S('polygon', { points: ptsAttr(piecePts(p)), fill: 'url(#glBox' + sfx + ')', stroke: '#7b8492', 'stroke-width': 3, 'stroke-dasharray': '10 6', 'fill-opacity': 0.9 }, shadeG);
+          } else {
+            S('polygon', { points: ptsAttr(piecePts(p)), fill: TINTS[i % TINTS.length], 'fill-opacity': 0.9, stroke: INK, 'stroke-width': 3, 'stroke-dasharray': '10 6' }, shadeG);
+          }
+        });
+      }
+    }
+    /* bands */
+    state.bands.forEach(function (b, i) {
+      var c = bandColour(b), selected = i === sbIdx, width = selected ? 9 : 6;
+      var common = { stroke: c.hex, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'class': 'gl-band', 'data-band': i };
+      if (opts.print && c.dash) common['stroke-dasharray'] = c.dash;
+      if (b.closed) S('polygon', Object.assign({ points: ptsAttr(b.pts), fill: c.hex, 'fill-opacity': state.show.count || state.show.decomp ? 0.04 : 0.1 }, common), bandG);
+      else {
+        S('polyline', Object.assign({ points: ptsAttr(b.pts), fill: 'none' }, common), bandG);
+        if (b.pts.length >= 3) S('line', { x1: px(b.pts[b.pts.length - 1][0]), y1: py(b.pts[b.pts.length - 1][1]), x2: px(b.pts[0][0]), y2: py(b.pts[0][1]), stroke: c.hex, 'stroke-width': 3, 'stroke-dasharray': '4 10', 'stroke-linecap': 'round', opacity: 0.7 }, bandG);
+      }
+      b.pts.forEach(function (p, k) {
+        S('circle', { cx: px(p[0]), cy: py(p[1]), r: k === 0 && !b.closed ? 13 : 9, fill: k === 0 && !b.closed ? '#fff' : c.hex, stroke: c.hex, 'stroke-width': 4 }, markG);
+      });
+    });
+    /* Count pegs: the pegs Pick's theorem counts */
+    if (closedSel && state.show.pegs) {
+      cinfo.pick.pegsOn.forEach(function (p) { S('circle', { 'class': 'gl-peg-on', cx: px(p[0]), cy: py(p[1]), r: 15, fill: 'none', stroke: INK, 'stroke-width': 4 }, markG); });
+      cinfo.pick.pegsInside.forEach(function (p) { S('circle', { 'class': 'gl-peg-in', cx: px(p[0]), cy: py(p[1]), r: 12, fill: col.hex, stroke: '#fff', 'stroke-width': 3 }, markG); });
+    }
+    /* letters on the corners of the selected band */
+    if (sb) {
+      var mid = centroid(sb.pts);
+      sb.pts.forEach(function (p, k) {
+        var cx = px(p[0]), cy = py(p[1]), dx = cx - px(mid[0]), dy = cy - py(mid[1]), len = Math.hypot(dx, dy) || 1, spots = [], r;
+        var base = Math.atan2(dy / len, dx / len);
+        [34, 46, 60].forEach(function (R) { [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI].forEach(function (da) { r = base + da; spots.push([cx + R * Math.cos(r), cy + R * Math.sin(r)]); }); });
+        placeText(textG, LETTERS[k], spots, { 'class': 'gl-letter' }, avoid);
+      });
+    }
+    /* the numbers on the pieces */
+    if (dec && dec.ok) {
+      dec.pieces.forEach(function (p, i) {
+        var pts = piecePts(p), c = centroid(p.kind === 'rect' ? [pts[0], pts[2]] : pts), cx = px(c[0]), cy = py(c[1]);
+        var spots = [[cx, cy], [cx + 26, cy], [cx - 26, cy], [cx, cy + 26], [cx, cy - 26], [cx + 26, cy + 26], [cx - 26, cy - 26], [cx + 26, cy - 26], [cx - 26, cy + 26]];
+        var label = dec.mode === 'enclose' && i === 0 ? 'box' : String(dec.mode === 'enclose' ? i : i + 1);
+        if (dec.mode === 'enclose' && i === 0) {   /* the box's name goes outside it, above its top edge */
+          var bx = (px(p.x0) + px(p.x1)) / 2, ty = py(p.y1), by = py(p.y0);
+          spots = [[bx, ty - 26], [bx, by + 26], [px(p.x1) + 40, (ty + by) / 2], [px(p.x0) - 40, (ty + by) / 2], [cx, cy]];
+        }
+        placeText(textG, label, spots, { 'class': 'gl-piece' }, avoid);
+      });
+    }
+    if (!opts.print) {
+      var cur = S('circle', { 'class': 'gl-cursor', cx: -100, cy: -100, r: 19, fill: 'none', stroke: '#b45309', 'stroke-width': 5 }, root);
+      if (state.cursor) { cur.setAttribute('cx', px(state.cursor[0])); cur.setAttribute('cy', py(state.cursor[1])); }
+      if (!state.cursor || !state.cursorOn) cur.setAttribute('visibility', 'hidden');
+    }
+  }
+
+  /* ---------- the words ---------- */
+  function ruleText() {
+    var open = state.open >= 0 ? state.bands[state.open] : null, sel = state.bands[state.sel];
+    if (open) return bandName(state.open) + ': ' + plural(open.pts.length, 'peg') + ' so far.' + (open.pts.length >= 3 ? ' Click the first peg to close it.' : ' Click more pegs.');
+    if (sel && sel.closed) { var i = info(sel); return bandName(state.sel) + ' (' + bandColour(sel).name + '): area ' + areaWords(i.a2) + ', perimeter ' + perimFull(i.perim); }
+    return 'Click pegs to stretch a band.';
+  }
+  function fracText(f) {
+    var g = G.gcd(f.n, f.d) || 1; f = { n: f.n / g, d: f.d / g };
+    if (f.d === 1) return String(f.n);
+    var dec = f.n / f.d, s = String(Math.round(dec * 1e6) / 1e6);
+    return /^\d+\.\d{1,3}$/.test(s) && Math.abs(dec - parseFloat(s)) < 1e-9 ? s : f.n + '/' + f.d;
+  }
+  function sideLine(pr, k) {
+    var s = pr.sides[k], dx = Math.abs(s.to[0] - s.from[0]), dy = Math.abs(s.to[1] - s.from[1]);
+    var name = LETTERS[k] + LETTERS[(k + 1) % pr.sides.length];
+    return name + ' = ' + s.text + (dx && dy ? ' (' + dx + ' across, ' + dy + (s.to[1] > s.from[1] ? ' up)' : ' down)') : '');
+  }
+  function buildReadout() {
+    var box = els.readout, sel = state.bands[state.sel];
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var closedAny = state.bands.some(isClosed);
+    els.btable.hidden = !closedAny;
+    while (els.bbody.firstChild) els.bbody.removeChild(els.bbody.firstChild);
+    state.bands.forEach(function (b, i) {
+      if (!b.closed) return;
+      var inf = info(b), tr = h('tr'), td = h('td'), btn = h('button', 'secondary');
+      btn.type = 'button'; btn.setAttribute('aria-pressed', i === state.sel ? 'true' : 'false');
+      var sw = h('span', 'swatch'); sw.style.borderTopColor = bandColour(b).hex; sw.setAttribute('aria-hidden', 'true');
+      btn.appendChild(sw); btn.appendChild(document.createTextNode(bandName(i)));
+      btn.setAttribute('aria-label', bandName(i) + ', ' + bandColour(b).name + ': select');
+      btn.addEventListener('click', function () { selectBand(i); });
+      td.appendChild(btn); tr.appendChild(td);
+      tr.appendChild(h('td', '', G.fmtArea(inf.a2)));
+      tr.appendChild(h('td', '', inf.perim.text));
+      els.bbody.appendChild(tr);
+    });
+    if (!sel || !sel.closed) {
+      box.appendChild(h('p', 'note', state.open >= 0 ? 'Finish the band to see its area and perimeter.' : 'Nothing yet. Click pegs on the board, or pick an example.'));
+      return;
+    }
+    var inf = info(sel), pk = inf.pick, pr = inf.perim;
+    box.appendChild(h('p', 'words', bandName(state.sel) + ' (' + bandColour(sel).name + ')'));
+    box.appendChild(h('p', 'words', 'Area = ' + areaWords(inf.a2)));
+    var pp = G.pickText(pk).split(' = '), pickP = h('p', 'formula', 'Pick’s theorem: ');
+    pickP.appendChild(h('span', 'nw', pp[0] + ' = ' + pp[1])); pickP.appendChild(document.createTextNode(' '));
+    pickP.appendChild(h('span', 'nw', '= ' + pp[2] + ' = ' + pp[3]));
+    box.appendChild(pickP);
+    box.appendChild(h('p', 'note', 'I = ' + plural(pk.I, 'peg') + ' inside the band; B = ' + plural(pk.B, 'peg') + ' the band touches (its corners and any pegs along its sides).'));
+    box.appendChild(h('p', 'words', 'Perimeter = ' + perimFull(pr)));
+    var ul = h('ul');
+    pr.sides.forEach(function (s, k) { ul.appendChild(h('li', '', sideLine(pr, k))); });
+    box.appendChild(ul);
+    if (pr.sides.some(function (sd) { return sd.from[0] !== sd.to[0] && sd.from[1] !== sd.to[1]; })) box.appendChild(h('p', 'note', 'A slanted side is the long side of a right triangle: its length is the square root of (across² + up²).'));
+    if (state.show.pegs) box.appendChild(h('p', 'note', 'Ringed pegs are on the band (B), filled pegs are inside it (I).'));
+    /* the notes that explain the pieces stay here; the formulas themselves are on the stage (buildStageFormulas) */
+    if (state.show.count && G.countCells(sel.pts).half) box.appendChild(h('p', 'note', 'Two half squares make one whole square.'));
+    if (state.show.decomp) {
+      var dec = G.decompose(sel.pts);
+      if (dec.ok) {
+        if (dec.mode === 'enclose') box.appendChild(h('p', 'note', 'Cutting this shape up would give pieces with sides that are not whole numbers, so a box is drawn around it and the hatched corner pieces are taken away.'));
+        if (dec.pieces.some(function (p) { return p.kind === 'tri' && !p.right; })) box.appendChild(h('p', 'note', 'For a triangle with a slanted side: area = ½ × base × height. The base is the side along a grid line; the height is the distance from that line to the opposite corner, measured at a right angle to the base.'));
+      }
+    }
+  }
+
+  /* Count it and Decompose, as numbers, on the stage beside the board (24 px or more; under the board in a narrow window) */
+  function buildStageFormulas() {
+    var box = els.stageFormulas, sel = state.bands[state.sel];
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var on = !!(sel && sel.closed && (state.show.count || state.show.decomp));
+    box.hidden = !on;
+    if (!on) return;
+    var inf = info(sel);
+    if (state.show.count) {
+      var cc = G.countCells(sel.pts);
+      var other = cc.cells.filter(function (c) { return c.kind === 'other'; });
+      var partN = 0, partD = 1;
+      other.forEach(function (c) { partN = partN * c.d + c.n * partD; partD *= c.d; var g = G.gcd(partN, partD) || 1; partN /= g; partD /= g; });
+      var rows = [];
+      if (cc.full || (!cc.half && !cc.other)) rows.push([plural(cc.full, 'whole square'), fracText({ n: cc.full, d: 1 })]);
+      if (cc.half) rows.push([plural(cc.half, 'half square'), fracText({ n: cc.half, d: 2 })]);
+      if (cc.other) rows.push([plural(cc.other, 'part square'), fracText({ n: partN, d: partD })]);
+      box.appendChild(h('p', 'words', 'Count it'));
+      if (rows.length === 1) {
+        var one = h('p', 'words formula total'); brk(one, rows[0][0] + ' = ' + areaWords(inf.a2)); box.appendChild(one);
+      } else {
+        var ul = h('ul');
+        rows.forEach(function (r) { var li = h('li', 'formula'); brk(li, r[0] + ' = ' + r[1]); ul.appendChild(li); });
+        box.appendChild(ul);
+        var tot = h('p', 'words formula total');
+        brk(tot, rows.map(function (r) { return r[1]; }).join(' + ') + ' = ' + areaWords(inf.a2));
+        box.appendChild(tot);
+      }
+    }
+    if (state.show.decomp) {
+      var dec = G.decompose(sel.pts);
+      box.appendChild(h('p', 'words', 'Decompose'));
+      if (!dec.ok) box.appendChild(h('p', 'note', dec.reason));
+      else {
+        var ul2 = h('ul'), terms = [];
+        dec.pieces.forEach(function (p, i) {
+          var li = h('li', 'formula'), tag = dec.mode === 'enclose' && i === 0 ? 'box' : String(dec.mode === 'enclose' ? i : i + 1);
+          li.appendChild(h('span', 'pnum', tag));
+          var name = p.kind === 'rect' ? (p.w === p.h ? 'square' : 'rectangle') : (p.right ? 'right triangle' : 'triangle');
+          li.appendChild(h('span', '', p.sign < 0 ? 'take away' : name));
+          li.appendChild(document.createTextNode(' '));
+          brk(li, p.formula);
+          ul2.appendChild(li);
+          terms.push(G.fmtArea(p.a2));
+        });
+        box.appendChild(ul2);
+        var eq = terms.map(function (t, i) { return (i ? (dec.pieces[i].sign < 0 ? '− ' : '+ ') : '') + t; }).join(' ');
+        if (dec.pieces.length > 1) { var ep = h('p', 'words formula total'); brk(ep, eq + ' = ' + G.fmtArea(dec.total2)); box.appendChild(ep); }
+      }
+    }
+  }
+
+  function boardLabel() {
+    var n = state.n, parts = ['Geoboard, ' + n + ' by ' + n + ' pegs.'];
+    state.bands.forEach(function (b, i) {
+      if (b.closed) { var inf = info(b); parts.push(bandName(i) + ' ' + bandColour(b).name + ', area ' + areaWords(inf.a2) + '.'); }
+      else parts.push(bandName(i) + ' open with ' + plural(b.pts.length, 'peg') + '.');
+    });
+    parts.push('Arrow keys move the ring, Enter puts a peg.');
+    return parts.join(' ');
+  }
+  var tab = 'geo';
+  function render() {
+    if (tab !== 'geo') return;
+    drawBoard(svg);
+    els.stageRule.textContent = ruleText();
+    svg.setAttribute('aria-label', boardLabel());
+    buildReadout();
+    buildStageFormulas();
+    var open = state.open >= 0 ? state.bands[state.open] : null;
+    els.closeBtn.disabled = !(open && open.pts.length >= 3);
+    els.undoBtn.disabled = !history.length;
+    els.deleteBtn.disabled = !(state.open >= 0 || (state.sel >= 0 && state.bands[state.sel]));
+    els.clearBtn.disabled = !state.bands.length;
+    var hasSel = !!(state.bands[state.sel] && state.bands[state.sel].closed);
+    [['countBtn', 'count'], ['decompBtn', 'decomp'], ['pegsBtn', 'pegs']].forEach(function (r) {
+      els[r[0]].setAttribute('aria-pressed', state.show[r[1]] ? 'true' : 'false');
+      els[r[0]].disabled = !hasSel;
+    });
+  }
+
+  /* ---------- the pointer and the keyboard ---------- */
+  function pegAt(ev) {
+    var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    var m = svg.getScreenCTM(); if (!m) return null;
+    var q = pt.matrixTransform(m.inverse()), u = unit();
+    var gx = (q.x - MARGIN) / u, gy = (MARGIN + SIDE - q.y) / u;
+    if (gx < -0.6 || gy < -0.6 || gx > state.n - 0.4 || gy > state.n - 0.4) return null;
+    return [Math.max(0, Math.min(state.n - 1, Math.round(gx))), Math.max(0, Math.min(state.n - 1, Math.round(gy)))];
+  }
+  function moveCursorTo(p) {
+    state.cursor = p; state.cursorOn = true;
+    var c = svg.querySelector('.gl-cursor');
+    if (c) { c.setAttribute('cx', px(p[0])); c.setAttribute('cy', py(p[1])); c.removeAttribute('visibility'); }
+  }
+  svg.addEventListener('click', function (ev) {
+    var p = pegAt(ev);
+    if (!p) return;
+    state.cursorOn = true;
+    addPeg(p[0], p[1]);
+  });
+  svg.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse') { var p = pegAt(ev); if (p) moveCursorTo(p); } });
+  svg.addEventListener('pointerleave', function () { if (!svg.matches(':focus-visible')) { state.cursorOn = false; var c = svg.querySelector('.gl-cursor'); if (c) c.setAttribute('visibility', 'hidden'); } });
+  svg.addEventListener('focus', function () { if (!state.cursor) state.cursor = [0, 0]; moveCursorTo(state.cursor); });
+  svg.addEventListener('blur', function () { state.cursorOn = false; var c = svg.querySelector('.gl-cursor'); if (c) c.setAttribute('visibility', 'hidden'); });
+  svg.addEventListener('keydown', function (ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    var c = state.cursor || [0, 0], k = ev.key, d = null;
+    if (k === 'ArrowRight') d = [1, 0]; else if (k === 'ArrowLeft') d = [-1, 0]; else if (k === 'ArrowUp') d = [0, 1]; else if (k === 'ArrowDown') d = [0, -1];
+    if (d) {
+      ev.preventDefault();
+      var step = ev.shiftKey ? 3 : 1;
+      moveCursorTo([Math.max(0, Math.min(state.n - 1, c[0] + d[0] * step)), Math.max(0, Math.min(state.n - 1, c[1] + d[1] * step))]);
+      var q = state.cursor; els.live.textContent = ''; setTimeout(function () { els.live.textContent = 'Peg ' + q[0] + ', ' + q[1]; }, 20);
+    } else if (k === 'Enter' || k === ' ') { ev.preventDefault(); addPeg(c[0], c[1]); }
+    else if (k === 'Backspace') { ev.preventDefault(); undo(); }
+    else if (k === 'Delete') { ev.preventDefault(); deleteBand(); }
+    else if (k === 'Escape') { if (state.open >= 0) { ev.preventDefault(); deleteBand(); } }
+    else if (k === 'c' || k === 'C') { ev.preventDefault(); closeBand(); }
+    else if (k === '[' || k === ']') {
+      ev.preventDefault();
+      var list = state.bands.map(function (b, i) { return b.closed ? i : -1; }).filter(function (i) { return i >= 0; });
+      if (list.length) { var at = list.indexOf(state.sel), nxt = list[(at + (k === ']' ? 1 : list.length - 1) + (at < 0 ? 1 : 0)) % list.length]; selectBand(nxt); }
+    }
+  });
+  els.closeBtn.addEventListener('click', closeBand);
+  els.undoBtn.addEventListener('click', undo);
+  els.deleteBtn.addEventListener('click', deleteBand);
+  els.clearBtn.addEventListener('click', clearAll);
+  els.sizeSel.addEventListener('change', function () { setSize(parseInt(els.sizeSel.value, 10)); });
+  els.exampleSel.addEventListener('change', function () { if (els.exampleSel.value) { loadExample(els.exampleSel.value); els.exampleSel.value = ''; } });
+  [['countBtn', 'count'], ['decompBtn', 'decomp'], ['pegsBtn', 'pegs']].forEach(function (r) {
+    els[r[0]].addEventListener('click', function () { state.show[r[1]] = !state.show[r[1]]; render(); });
+  });
+  EXAMPLES.forEach(function (ex) { var o = h('option', '', ex.label); o.value = ex.id; els.exampleSel.appendChild(o); });
+
+  /* ---------- the projector ---------- */
+  var stageGeo = Stage.mount(els.stageArea, {
+    button: els.stageBtn, labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return tab === 'geo'; },
+    onChange: function () { setTimeout(render, 60); }
+  });
+
+  /* ================= the Nets tab (part 2) ================= */
+  var NV = { W: 1000 };                                  /* the screen net's view box is 1000 wide; its height follows the window */
+  var NSYM = { sl: 'ℓ' };
+  var NOTES = {
+    prism: 'The six faces come in three equal pairs.',
+    cube: 'All six faces are the same square.',
+    triprism: 'The triangle has a right angle where legs a and b meet; the long side c = √(a² + b²) is worked out for you. The prism is as long as L.',
+    sqpyr: 'ℓ, the slant height, is the height of one side face measured along the face, not straight up through the pyramid.',
+    tripyr: 'The base is an equilateral triangle. ℓ, the slant height, is the height of one side face measured along the face.',
+    cyl: 'The curved side unrolls into a rectangle as wide as the distance around a circle (2πr). The circles touch it at one point here; on paper they are separate pieces taped on.'
+  };
+  var nstate = { kind: 'prism', dims: {}, a: null, lay: null, err: null };
+  G.NET_ORDER.forEach(function (k) { nstate.dims[k] = Object.assign({}, G.NETS[k].def); });
+  var nel = {};
+  ['netSvg', 'netRule', 'netPanel', 'netKind', 'netInputs', 'netHint', 'netReset', 'netStatus', 'netStage', 'netStageBtn', 'netPreview', 'netPrint',
+    'panelGeo', 'panelNets', 'tabGeo', 'tabNets'].forEach(function (id) { nel[id] = document.getElementById(id); });
+  function dimsText(kind, d) { return G.NETS[kind].inputs.map(function (i) { return (NSYM[i.id] || i.id) + ' = ' + d[i.id]; }).join(', '); }
+
+  /* the labels on a net: where each goes, as a pure function of the layout, the scale and the text size (so the screen and the
+     printed net share it). Each text's box is estimated a little wide; a text goes at the first spot where it hits no other text. */
+  function netPlan(lay, o) {
+    var k = o.k, fs = o.fs, M = o.M, boxes = [], items = [];
+    function X(x) { return M + x * k; }
+    function Y(y) { return M + y * k; }
+    function tw(str) { return str.length * fs * 0.64; }
+    function boxAt(cx, cy, w, rot) { var bw = rot ? fs * 1.4 : w, bh = rot ? w : fs * 1.4; return { x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2 }; }
+    function hit(a, b) { return a.x0 < b.x1 + 3 && b.x0 < a.x1 + 3 && a.y0 < b.y1 + 3 && b.y0 < a.y1 + 3; }
+    function cost(b) {
+      var c = 0;
+      if (b.x0 < 3 || b.y0 < 3 || b.x1 > o.W - 3 || b.y1 > o.H - 3) c += 1000;
+      boxes.forEach(function (q) { if (hit(b, q)) c += 100; });
+      return c;
+    }
+    /* a length mark that finds no free spot (a net of 1-unit faces) is left off: the headline already gives every size */
+    function put(text, spots, rot, cls, optional) {
+      var best = null, bc = Infinity, w = tw(text);
+      for (var i = 0; i < spots.length; i++) {
+        var b = boxAt(spots[i][0], spots[i][1], w, rot), c = cost(b) + (spots[i][2] || 0) + i * 0.001;
+        if (c < bc) { bc = c; best = { sp: spots[i], b: b }; }
+        if (c < 1) break;
+      }
+      if (optional && bc >= 100) return false;
+      boxes.push(best.b);
+      items.push({ text: text, x: best.sp[0], y: best.sp[1], rot: rot, cls: cls });
+      return true;
+    }
+    function inPoly(pts, x, y) {
+      var ins = false;
+      for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        if ((pts[i][1] > y) !== (pts[j][1] > y) && x < (pts[j][0] - pts[i][0]) * (y - pts[i][1]) / (pts[j][1] - pts[i][1]) + pts[i][0]) ins = !ins;
+      }
+      return ins;
+    }
+    var cens = lay.faces.map(function (f) {
+      if (f.shape === 'circle') return [X(f.cx), Y(f.cy)];
+      var sx = 0, sy = 0; f.pts.forEach(function (p) { sx += X(p[0]); sy += Y(p[1]); });
+      return [sx / f.pts.length, sy / f.pts.length];
+    });
+    /* face areas first: the middle of the face, then rings round it, preferring a spot that is inside the face */
+    lay.faces.forEach(function (f, i) {
+      var c = cens[i], spots = [], text = o.print ? f.short + ' ' + f.label : f.label;
+      function inside(x, y) { return f.shape === 'circle' ? Math.hypot(x - X(f.cx), y - Y(f.cy)) < f.r * k : inPoly(f.pts.map(function (p) { return [X(p[0]), Y(p[1])]; }), x, y); }
+      [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5].forEach(function (R) {
+        for (var a = 0; a < (R ? 12 : 1); a++) {
+          var x = c[0] + R * fs * Math.cos(a * Math.PI / 6), y = c[1] + R * fs * Math.sin(a * Math.PI / 6);
+          spots.push([x, y, inside(x, y) ? 0 : 5]);
+        }
+      });
+      put(text, spots, 0, 'gl-nlabel');
+    });
+    /* then the lengths, beside their edges (outside the net, or inside for an edge that has a face on both sides) */
+    var lines = [];
+    lay.marks.forEach(function (n) {
+      var ax = X(n.a[0]), ay = Y(n.a[1]), bx = X(n.b[0]), by = Y(n.b[1]), vert = Math.abs(bx - ax) < 1e-6, w = tw(n.text), spots = [], c = cens[n.face];
+      if (n.alt) {
+        [0.5, 0.35, 0.65, 0.2, 0.8].forEach(function (t) {
+          var x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
+          if (vert) { spots.push([x + w / 2 + fs * 0.4, y]); spots.push([x - w / 2 - fs * 0.4, y]); } else { spots.push([x, y - fs * 0.8]); spots.push([x, y + fs * 0.8]); }
+        });
+        if (!vert) spots.unshift([bx + w / 2 + fs * 0.4, by]);
+        if (put(n.text, spots, 0, 'gl-ndim', true)) lines.push([ax, ay, bx, by]);
+        return;
+      }
+      var nx = vert ? 1 : 0, ny = vert ? 0 : 1, mx = (ax + bx) / 2, my = (ay + by) / 2;
+      if ((mx - c[0]) * nx + (my - c[1]) * ny < 0) { nx = -nx; ny = -ny; }
+      if (n.inside) { nx = -nx; ny = -ny; }
+      /* the side the mark belongs on first, then the other side; near the edge first, along it from the middle outwards */
+      [1, -1].forEach(function (side) {
+        [1, 1.8, 2.8, 3.8].forEach(function (mult) {
+          [0.5, 0.35, 0.65, 0.2, 0.8, 0.08, 0.92].forEach(function (t) {
+            spots.push([ax + (bx - ax) * t + side * nx * fs * 0.85 * mult, ay + (by - ay) * t + side * ny * fs * 0.85 * mult, side < 0 ? 2 : 0]);
+          });
+        });
+      });
+      put(n.text, spots, vert ? 1 : 0, 'gl-ndim', true);
+    });
+    return { items: items, lines: lines };
+  }
+
+  /* draw a net: o = { k: svg units per net unit, fs, M (the margin), W, H (the view box), sw (line width), print, sfx } */
+  function drawNet(root, lay, o) {
+    while (root.firstChild) root.removeChild(root.firstChild);
+    var k = o.k, M = o.M, plan = netPlan(lay, o);
+    function X(x) { return M + x * k; }
+    function Y(y) { return M + y * k; }
+    if (!o.print) S('rect', { x: 0, y: 0, width: o.W, height: o.H, fill: BOARD }, root);
+    var groups = [], fillG = S('g', { 'class': 'gl-nfaces' }, root), edgeG = S('g', { 'class': 'gl-nedges' }, root), noteG = S('g', { 'class': 'gl-nnotes' }, root), textG = S('g', { 'class': 'gl-ntexts' }, root);
+    function same(p, q) { return Math.abs(p[0] - q[0]) < 1e-7 && Math.abs(p[1] - q[1]) < 1e-7; }
+    function isFold(p, q) { return lay.folds.some(function (f) { return (same(f[0], p) && same(f[1], q)) || (same(f[0], q) && same(f[1], p)); }); }
+    lay.faces.forEach(function (f) {
+      if (groups.indexOf(f.group) < 0) groups.push(f.group);
+      var fill = o.print ? '#fff' : TINTS[groups.indexOf(f.group) % TINTS.length];
+      if (f.shape === 'circle') {
+        S('circle', { 'class': 'gl-nface', 'data-face': f.id, cx: X(f.cx), cy: Y(f.cy), r: f.r * k, fill: fill, stroke: INK, 'stroke-width': o.sw }, fillG);
+        return;
+      }
+      S('polygon', { 'class': 'gl-nface', 'data-face': f.id, points: f.pts.map(function (p) { return X(p[0]) + ',' + Y(p[1]); }).join(' '), fill: fill }, fillG);
+      f.pts.forEach(function (p, i) {
+        var q = f.pts[(i + 1) % f.pts.length], fold = isFold(p, q);
+        S('line', { 'class': fold ? 'gl-fold' : 'gl-cut', x1: X(p[0]), y1: Y(p[1]), x2: X(q[0]), y2: Y(q[1]), stroke: fold ? '#4a5568' : INK, 'stroke-width': o.sw, 'stroke-linecap': 'round',
+          'stroke-dasharray': fold ? (o.sw * 3.2) + ' ' + (o.sw * 2.4) : 'none' }, edgeG);
+      });
+    });
+    plan.lines.forEach(function (l) { S('line', { x1: l[0], y1: l[1], x2: l[2], y2: l[3], stroke: '#24408e', 'stroke-width': o.sw * 0.8, 'stroke-dasharray': (o.sw * 1.6) + ' ' + (o.sw * 1.6) }, noteG); });
+    plan.items.forEach(function (it) {
+      var t = S('text', { 'class': it.cls, x: it.x, y: it.y, 'font-size': o.fs, 'font-family': FONT, 'font-weight': it.cls === 'gl-nlabel' ? 700 : 600, fill: it.cls === 'gl-nlabel' ? INK : '#24408e',
+        'text-anchor': 'middle', 'dominant-baseline': 'central', stroke: '#fff', 'stroke-width': o.fs * 0.2, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, textG, it.text);
+      if (it.rot) t.setAttribute('transform', 'rotate(-90 ' + it.x + ' ' + it.y + ')');
+    });
+  }
+  /* the view box is as tall as the window allows (so the net uses the room there is), 1000 wide; the text size keeps 25 px or more */
+  function netScreenParams() {
+    var w = nel.netSvg.getBoundingClientRect().width || 480, scale = w / NV.W;
+    var availH = Math.max(340, Math.min(window.innerHeight - (nel.netStage.classList.contains('is-fullscreen') ? 200 : 250), 900));
+    var H = Math.max(600, Math.min(1500, Math.round(NV.W * availH / w)));
+    nel.netSvg.setAttribute('viewBox', '0 0 ' + NV.W + ' ' + H);
+    var fs = Math.max(30, Math.min(90, Math.ceil(25 / scale))), M = Math.ceil(fs * 1.55) + 8;
+    var lay = nstate.lay, k = Math.min((NV.W - 2 * M) / lay.width, (H - 2 * M) / lay.height);
+    return { k: k, fs: fs, M: M, W: NV.W, H: H, sw: 4 };
+  }
+  function eachGroupRow(a, cb) {
+    a.groups.forEach(function (g) {
+      var expr = g.formula.split(' = ')[0];
+      cb(g, g.count > 1 ? g.count + ' ' + TIMES_CH + ' (' + expr + ') = ' + g.subtotalShow : expr + ' = ' + g.show);
+    });
+  }
+  var TIMES_CH = '×';
+  function buildNetPanel(a) {
+    var box = nel.netPanel;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!a) return;
+    box.appendChild(h('p', 'words', 'Faces'));
+    eachGroupRow(a, function (g, line) {
+      var d = h('div', 'grp'); d.appendChild(h('p', 'gname', g.name));
+      var p = h('p', 'gline formula'); brk(p, line); d.appendChild(p); box.appendChild(d);
+    });
+    box.appendChild(h('p', 'words', 'Add the faces'));
+    var s = h('p', 'formula total'); brkUnit(s, a.sumText, 'square units'); box.appendChild(s);
+    box.appendChild(h('p', 'words', 'Formula'));
+    var f1 = h('p', 'formula'); brk(f1, a.formula); box.appendChild(f1);
+    var f2 = h('p', 'formula total'); brk(f2, a.substituted + ' = ' + a.result); box.appendChild(f2);
+    a.notes.forEach(function (t) { box.appendChild(h('p', 'note', t)); });
+  }
+  function netRule() {
+    if (nstate.err) return 'Check the sizes: ' + nstate.err;
+    var a = nstate.a;
+    return a.name + ' (' + dimsText(nstate.kind, a.dims) + '): surface area ' + a.totalShow + ' square units';
+  }
+  function netLabel() {
+    var a = nstate.a;
+    return 'Net of a ' + a.name.toLowerCase() + ', ' + dimsText(nstate.kind, a.dims) + '. Face areas: ' + a.faces.map(function (f) { return f.show; }).join(', ') + '. Surface area ' + a.totalShow + ' square units.';
+  }
+  function netRender() {
+    if (tab !== 'nets') return;
+    var svgN = nel.netSvg;
+    nel.netRule.textContent = netRule();
+    if (nstate.err || !nstate.a) {
+      while (svgN.firstChild) svgN.removeChild(svgN.firstChild);
+      svgN.setAttribute('aria-label', 'No net: the sizes need fixing.');
+      buildNetPanel(null);
+      nel.netStatus.textContent = nstate.err || ''; nel.netStatus.classList.toggle('err', !!nstate.err);
+      return;
+    }
+    nel.netStatus.textContent = ''; nel.netStatus.classList.remove('err');
+    drawNet(svgN, nstate.lay, netScreenParams());
+    svgN.setAttribute('aria-label', netLabel());
+    buildNetPanel(nstate.a);
+  }
+  function buildNetInputs() {
+    var box = nel.netInputs, kind = nstate.kind, def = G.NETS[kind];
+    while (box.firstChild) box.removeChild(box.firstChild);
+    def.inputs.forEach(function (inp) {
+      var row = h('div', 'nin'), lab = h('label', '', inp.label), input = h('input');
+      lab.setAttribute('for', 'netIn_' + inp.id);
+      input.type = 'number'; input.id = 'netIn_' + inp.id; input.min = '1'; input.max = String(G.MAXDIM); input.step = '1'; input.setAttribute('inputmode', 'numeric');
+      input.value = String(nstate.dims[kind][inp.id]);
+      input.addEventListener('input', netChanged);
+      row.appendChild(lab); row.appendChild(input); box.appendChild(row);
+      if (inp.hint) box.appendChild(h('p', 'nhint', inp.hint + '.'));
+    });
+    nel.netHint.textContent = NOTES[kind];
+  }
+  function netChanged() {
+    var kind = nstate.kind, d = {};
+    G.NETS[kind].inputs.forEach(function (inp) { var el = document.getElementById('netIn_' + inp.id); d[inp.id] = el.value.trim() === '' ? '' : Number(el.value); });
+    var a = G.netAreas(kind, d);
+    G.NETS[kind].inputs.forEach(function (inp) {
+      var v = d[inp.id], bad = !(typeof v === 'number' && Math.floor(v) === v && v >= 1 && v <= G.MAXDIM);
+      if (!bad && !a.ok && inp.id === 'sl') bad = true;
+      document.getElementById('netIn_' + inp.id).setAttribute('aria-invalid', bad ? 'true' : 'false');
+    });
+    if (a.ok) { nstate.dims[kind] = a.dims; nstate.a = a; nstate.lay = G.netLayout(kind, d); nstate.err = null; } else { nstate.err = a.reason; nstate.a = null; nstate.lay = null; }
+    netRender();
+  }
+  function setKind(kind) {
+    nstate.kind = kind; nel.netKind.value = kind;
+    buildNetInputs(); netChanged();
+  }
+  G.NET_ORDER.forEach(function (k) { var o = h('option', '', G.NETS[k].name); o.value = k; nel.netKind.appendChild(o); });
+  nel.netKind.addEventListener('change', function () { setKind(nel.netKind.value); });
+  nel.netReset.addEventListener('click', function () { nstate.dims[nstate.kind] = Object.assign({}, G.NETS[nstate.kind].def); buildNetInputs(); netChanged(); });
+
+  /* ================= the Volume tab (part 3) ================= */
+  var vel = {};
+  ['volSvg', 'volRule', 'volPanel', 'volStatus', 'volStage', 'volStageBtn', 'volAdd', 'volSub', 'volAll', 'volSeed', 'volNew', 'volSeedNote', 'volPrintWhat', 'volPreview', 'volPrint',
+    'volIn_l', 'volIn_w', 'volIn_h', 'panelVol', 'tabVol'].forEach(function (id) { vel[id] = document.getElementById(id); });
+  var vstate = { l: 3, w: 4, h: 2, shown: 2, info: null, err: null, seed: 1 };
+  vstate.info = G.volumeInfo(vstate.l, vstate.w, vstate.h);
+  vstate.seed = Math.floor(Math.random() * (G.SEED_MAX + 1));   /* the page, not gl-core, may use Math.random: only to pick a first sheet number, which is then shown */
+  var SHADE = {
+    even: { top: '#cfe3ff', left: '#8fb8f0', right: '#5f93d6' },
+    odd: { top: '#d2f0dc', left: '#92d1a8', right: '#5fae7e' },
+    print: { top: '#ffffff', left: '#e2e2e2', right: '#b9b9b9' }
+  };
+  function cubesWords(n) { return n + (n === 1 ? ' cube' : ' cubes'); }
+  function volRuleText() {
+    if (vstate.err) return 'Check the sizes: ' + vstate.err;
+    var i = vstate.info, t = i.l + ' ' + TIMES_CH + ' ' + i.w + ' ' + TIMES_CH + ' ' + i.h;
+    if (i.shown < i.h) return 'Box ' + t + ', ' + i.shown + ' of ' + i.h + ' layers on: ' + cubesWords(i.count) + ' so far, ' + i.total + ' in all';
+    return 'Box ' + t + ': ' + cubesWords(i.count) + ' (volume ' + i.total + (i.total === 1 ? ' cubic unit)' : ' cubic units)');
+  }
+  function volLabel() {
+    var i = vstate.info;
+    return 'Isometric drawing of a box built from unit cubes, ' + i.l + ' long, ' + i.w + ' wide, ' + i.h + ' high. ' + i.shown + (i.shown === 1 ? ' layer' : ' layers') + ' on, ' + cubesWords(i.layerCount) + ' in a layer: ' +
+      cubesWords(i.count) + (i.shown < i.h ? ' so far, ' + i.total + ' in all' : '') + '. ' + i.visible + ' can be seen' + (i.hidden ? '; ' + (i.hidden === 1 ? '1 is hidden behind them and still counts.' : i.hidden + ' are hidden behind them and still count.') : '; none is hidden.');
+  }
+  /* the box in the svg: (ox, oy) is where the iso origin lands, k the size of a cube edge; o.print draws plain grey with no sizes and no ghost */
+  function drawVolume(root, info, o) {
+    while (root.firstChild) root.removeChild(root.firstChild);
+    var k = o.k, ox = o.ox, oy = o.oy, sw = o.sw;
+    function pt(p) { return (ox + p[0] * k).toFixed(2) + ',' + (oy + p[1] * k).toFixed(2); }
+    function P(x, y, z) { return pt(G.iso(x, y, z)); }
+    if (!o.print) S('rect', { x: 0, y: 0, width: o.W, height: o.H, fill: BOARD }, root);
+    var l = info.l, w = info.w, h = info.h, sh = info.shown;
+    if (!o.print && sh < h) {
+      S('polygon', { 'class': 'gl-vghost', points: [P(0, 0, h), P(l, 0, h), P(l, 0, 0), P(l, w, 0), P(0, w, 0), P(0, w, h)].join(' '), fill: 'none', stroke: MID, 'stroke-width': sw * 0.8, 'stroke-dasharray': (sw * 3) + ' ' + (sw * 2.5), 'stroke-linejoin': 'round' }, root);
+    }
+    var g = S('g', { 'class': 'gl-vcubes' }, root);
+    G.isoFaces(l, w, h, sh).forEach(function (f) {
+      var pal = o.print ? SHADE.print : (f.k % 2 ? SHADE.odd : SHADE.even);
+      S('polygon', { 'class': 'gl-vface gl-v' + f.kind, 'data-layer': f.k + 1, points: f.pts.map(pt).join(' '), fill: pal[f.kind], stroke: INK, 'stroke-width': sw, 'stroke-linejoin': 'round' }, g);
+    });
+    /* the outline of the shown box, a little heavier than the cube edges */
+    S('polygon', { 'class': 'gl-voutline', points: [P(0, 0, sh), P(l, 0, sh), P(l, 0, 0), P(l, w, 0), P(0, w, 0), P(0, w, sh)].join(' '), fill: 'none', stroke: INK, 'stroke-width': sw * 2, 'stroke-linejoin': 'round' }, root);
+    if (o.print) return [];
+    var texts = [], fs = o.fs;
+    function lab(str, x, y, anchor) {
+      var t = S('text', { 'class': 'gl-vdim', x: x.toFixed(1), y: y.toFixed(1), 'font-size': fs, 'font-family': FONT, 'font-weight': 700, fill: '#24408e', 'text-anchor': anchor, 'dominant-baseline': 'central',
+        stroke: '#fff', 'stroke-width': fs * 0.2, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, root, str);
+      texts.push(t); return t;
+    }
+    var a = G.iso(0, w, 0), b = G.iso(l, w, 0), c = G.iso(l, 0, 0), d = G.iso(0, w, h);
+    var off = fs * 0.62;
+    lab('l = ' + l, ox + ((a[0] + b[0]) / 2) * k - 0.5 * off, oy + ((a[1] + b[1]) / 2) * k + 0.866 * off, 'end');
+    lab('w = ' + w, ox + ((b[0] + c[0]) / 2) * k + 0.5 * off, oy + ((b[1] + c[1]) / 2) * k + 0.866 * off, 'start');
+    lab('h = ' + h, ox + a[0] * k - off * 0.6, oy + ((a[1] + d[1]) / 2) * k, 'end');
+    return texts;
+  }
+  function volScreenParams() {
+    var w = vel.volSvg.getBoundingClientRect().width || 480, scale = w / NV.W;
+    var availH = Math.max(340, Math.min(window.innerHeight - (vel.volStage.classList.contains('is-fullscreen') ? 200 : 250), 900));
+    var H = Math.max(600, Math.min(1500, Math.round(NV.W * availH / w)));
+    vel.volSvg.setAttribute('viewBox', '0 0 ' + NV.W + ' ' + H);
+    var fs = Math.max(30, Math.min(90, Math.ceil(25 / scale))), M = Math.ceil(fs * 1.3) + 8;
+    return { W: NV.W, H: H, fs: fs, M: M };
+  }
+  function volRender() {
+    if (tab !== 'vol') return;
+    vel.volRule.textContent = volRuleText();
+    var svgV = vel.volSvg;
+    if (vstate.err) {
+      while (svgV.firstChild) svgV.removeChild(svgV.firstChild);
+      svgV.setAttribute('aria-label', 'No box: the sizes need fixing.');
+      buildVolPanel(null);
+      vel.volStatus.textContent = vstate.err; vel.volStatus.classList.add('err');
+      [vel.volAdd, vel.volSub, vel.volAll].forEach(function (b) { b.disabled = true; });
+      return;
+    }
+    vel.volStatus.classList.remove('err');
+    var i = vstate.info, p = volScreenParams(), bnd = G.isoBounds(i.l, i.w, i.h);
+    var k = Math.min((p.W - 2 * p.M) / bnd.width, (p.H - 2 * p.M) / bnd.height), tries = 0, texts;
+    /* draw, measure the three size labels, and shrink the box a little until they are all inside the picture and apart */
+    for (;;) {
+      var ox = p.W / 2 - ((bnd.minX + bnd.maxX) / 2) * k, oy = p.H / 2 - ((bnd.minY + bnd.maxY) / 2) * k;
+      texts = drawVolume(svgV, i, { k: k, ox: ox, oy: oy, W: p.W, H: p.H, fs: p.fs, sw: Math.max(1.5, Math.min(4, k * 0.06)) });
+      var sr = svgV.getBoundingClientRect(), sc = sr.width / p.W, bad = false, nudge = 0;
+      /* a tall thin box puts the h label beside the l label: slide h up its edge a little at a time before giving up on the size */
+      for (;;) {
+        var boxes = texts.map(function (t) { return t.getBoundingClientRect(); }), clash = false;
+        bad = false;
+        boxes.forEach(function (r, n) {
+          if (r.left < sr.left + 2 * sc || r.right > sr.right - 2 * sc || r.top < sr.top + 2 * sc || r.bottom > sr.bottom - 2 * sc) bad = true;
+          for (var m = n + 1; m < boxes.length; m++) { var q = boxes[m]; if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) { bad = true; if (n === 0 && m === 2) clash = true; } }
+        });
+        if (!bad || !clash || nudge++ > 8) break;
+        texts[2].setAttribute('y', (parseFloat(texts[2].getAttribute('y')) - p.fs * 0.5).toFixed(1));
+      }
+      if (!bad || tries++ > 40 || sr.width === 0) break;
+      k *= 0.95;
+    }
+    svgV.setAttribute('aria-label', volLabel());
+    buildVolPanel(i);
+    var full = i.shown === i.h;
+    vel.volAdd.disabled = full; vel.volSub.disabled = i.shown === 1; vel.volAll.disabled = full;
+    vel.volStatus.textContent = '';
+  }
+  function buildVolPanel(i) {
+    var box = vel.volPanel;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!i) return;
+    var x = TIMES_CH;
+    box.appendChild(h('p', 'words', i.shown < i.h ? 'Building layer by layer' : 'Count the layers'));
+    var p1 = h('p', 'formula'); brk(p1, 'One layer: l ' + x + ' w = ' + i.l + ' ' + x + ' ' + i.w + ' = ' + i.layerCount + (i.layerCount === 1 ? ' cube' : ' cubes')); box.appendChild(p1);
+    var p2 = h('p', 'formula total'); p2.appendChild(h('span', 'nw', i.shown + (i.shown === 1 ? ' layer on:' : ' layers on:'))); p2.appendChild(document.createTextNode(' ')); brk(p2, i.shown + ' ' + x + ' ' + i.layerCount + ' = ' + i.count + (i.count === 1 ? ' cube' : ' cubes')); box.appendChild(p2);
+    box.appendChild(h('p', 'words', 'Volume of the whole box'));
+    var f1 = h('p', 'formula'); brk(f1, 'V = l ' + x + ' w ' + x + ' h'); box.appendChild(f1);
+    var f2 = h('p', 'formula total'); brk(f2, 'V = ' + i.l + ' ' + x + ' ' + i.w + ' ' + x + ' ' + i.h + ' = ' + i.total + (i.total === 1 ? ' cubic unit' : ' cubic units')); box.appendChild(f2);
+    box.appendChild(h('p', 'words', 'Hidden cubes'));
+    var hl = h('p', 'hidden-line');
+    if (i.hidden === 0) hl.appendChild(document.createTextNode((i.count === 1 ? 'You can see the 1 cube. Every cube counts.' : 'You can see all ' + i.count + ' cubes. Every cube counts.')));
+    else {
+      hl.appendChild(document.createTextNode('You can see ' + i.visible + ' of the ' + i.count + ' cubes. The ' + i.hidden + ' hidden behind them ' + (i.hidden === 1 ? 'counts' : 'count') + ' too: the count is '));
+      hl.appendChild(h('span', 'nw', i.shown < i.h ? 'l ' + x + ' w ' + x + ' layers on' : 'l ' + x + ' w ' + x + ' h')); hl.appendChild(document.createTextNode(', not just the cubes you see.'));
+    }
+    box.appendChild(hl);
+  }
+  function volChanged() {
+    var d = {};
+    ['l', 'w', 'h'].forEach(function (id) { var v = vel['volIn_' + id].value.trim(); d[id] = v === '' ? NaN : Number(v); });
+    var info = G.volumeInfo(d.l, d.w, d.h);
+    ['l', 'w', 'h'].forEach(function (id) { vel['volIn_' + id].setAttribute('aria-invalid', G.volumeInfo(d[id], 1, 1).ok ? 'false' : 'true'); });
+    if (info.ok) { vstate.l = d.l; vstate.w = d.w; vstate.h = d.h; vstate.shown = d.h; vstate.info = info; vstate.err = null; } else { vstate.err = info.reason; vstate.info = null; }
+    volRender();
+  }
+  function volLayers(to) {
+    var i = vstate.info; if (!i) return;
+    var s = Math.max(1, Math.min(i.h, to));
+    vstate.shown = s; vstate.info = G.volumeInfo(i.l, i.w, i.h, s);
+    volRender();
+    var n = vstate.info, msg = n.shown + (n.shown === 1 ? ' layer' : ' layers') + ' on: ' + cubesWords(n.count) + (n.shown < n.h ? ' of ' + n.total + '.' : ' in all.');
+    vel.volStatus.textContent = msg; vel.volStatus.classList.remove('err'); vel.live.textContent = ''; setTimeout(function () { vel.live.textContent = msg; }, 20);
+  }
+  vel.live = document.getElementById('live');
+  ['l', 'w', 'h'].forEach(function (id) { vel['volIn_' + id].addEventListener('input', volChanged); });
+  vel.volAdd.addEventListener('click', function () { volLayers(vstate.info.shown + 1); });
+  vel.volSub.addEventListener('click', function () { volLayers(vstate.info.shown - 1); });
+  vel.volAll.addEventListener('click', function () { volLayers(vstate.info.h); });
+  function seedChanged() {
+    var v = vel.volSeed.value.trim(), n = v === '' ? NaN : Number(v), sh = G.sheet(n);
+    vel.volSeed.setAttribute('aria-invalid', sh.ok ? 'false' : 'true');
+    vel.volSeedNote.classList.toggle('err', !sh.ok);
+    if (sh.ok) { vstate.seed = n; vel.volSeedNote.textContent = 'Sheet ' + n + ': ' + sh.prisms.length + ' boxes. The answers are on the key page when you print, not on the screen.'; }
+    else vel.volSeedNote.textContent = sh.reason;
+    vel.volPreview.disabled = vel.volPrint.disabled = !sh.ok;
+    return sh.ok;
+  }
+  vel.volSeed.value = String(vstate.seed);
+  vel.volSeed.addEventListener('input', seedChanged);
+  vel.volNew.addEventListener('click', function () {
+    var n = Math.floor(Math.random() * (G.SEED_MAX + 1));
+    vel.volSeed.value = String(n); seedChanged();
+  });
+  seedChanged();
+
+  /* ---------- the tabs ---------- */
+  var stageNet = Stage.mount(nel.netStage, {
+    button: nel.netStageBtn, labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return tab === 'nets'; },
+    onChange: function () { setTimeout(netRender, 60); }
+  });
+  var stageVol = Stage.mount(vel.volStage, {
+    button: vel.volStageBtn, labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
+    enabled: function () { return tab === 'vol'; },
+    onChange: function () { setTimeout(volRender, 60); }
+  });
+  var TABS = [['geo', 'tabGeo', 'panelGeo'], ['nets', 'tabNets', 'panelNets'], ['vol', 'tabVol', 'panelVol']];
+  function elOf(id) { return nel[id] || vel[id] || document.getElementById(id); }
+  function showTab(which) {
+    if (which === tab) return;
+    stageGeo.exit(); stageNet.exit(); stageVol.exit();
+    tab = which;
+    TABS.forEach(function (t) {
+      var on = t[0] === which;
+      elOf(t[2]).hidden = !on;
+      elOf(t[1]).setAttribute('aria-selected', on ? 'true' : 'false'); elOf(t[1]).tabIndex = on ? 0 : -1;
+    });
+    if (which === 'geo') render(); else if (which === 'nets') netRender(); else volRender();
+  }
+  TABS.forEach(function (t, n) {
+    var b = elOf(t[1]);
+    b.addEventListener('click', function () { showTab(t[0]); });
+    b.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      ev.preventDefault();
+      var to = TABS[(n + (ev.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+      showTab(to[0]); elOf(to[1]).focus();
+    });
+  });
+  if (window.ResizeObserver) {
+    var nLast = 0, nQueued = false;
+    new ResizeObserver(function () {
+      if (tab !== 'nets') return;
+      var w = Math.round(nel.netSvg.getBoundingClientRect().width);
+      if (w === nLast || nQueued) return;
+      nLast = w; nQueued = true;
+      requestAnimationFrame(function () { nQueued = false; netRender(); });
+    }).observe(nel.netSvg);
+    var vLast = 0, vQueued = false;
+    new ResizeObserver(function () {
+      if (tab !== 'vol') return;
+      var w = Math.round(vel.volSvg.getBoundingClientRect().width);
+      if (w === vLast || vQueued) return;
+      vLast = w; vQueued = true;
+      requestAnimationFrame(function () { vQueued = false; volRender(); });
+    }).observe(vel.volSvg);
+  }
+
+  /* ---------- the net, printed: cut-out size, a table of every face, a key ---------- */
+  var CAND = [[1, '1 unit = 1 inch'], [0.75, '1 unit = 3/4 inch'], [0.5, '1 unit = 1/2 inch'], [0.393701, '1 unit = 1 centimetre'], [0.25, '1 unit = 1/4 inch']];
+  function printScale(lay) {
+    var padIn = 0.6, maxW = 7.45, maxH = 5.2;
+    for (var i = 0; i < CAND.length; i++) if (lay.width * CAND[i][0] + padIn <= maxW && lay.height * CAND[i][0] + padIn <= maxH) return { u: CAND[i][0], text: CAND[i][1] + ' (full size: cut it out and fold it)' };
+    var u = Math.floor(Math.min((maxW - padIn) / lay.width, (maxH - padIn) / lay.height) * 100) / 100;
+    return { u: u, text: '1 unit = ' + u.toFixed(2) + ' inch (smaller than full size, to fit the page)' };
+  }
+  function netPage() {
+    var pg = h('section', 'pk-page gl-print'), a = nstate.a, lay = nstate.lay;
+    if (!a) { pg.appendChild(h('h1', '', 'Net')); pg.appendChild(h('p', '', 'The sizes need fixing first: ' + (nstate.err || '') )); return pg; }
+    pg.appendChild(h('h1', '', 'Net of a ' + a.name.toLowerCase() + ': ' + dimsText(nstate.kind, a.dims)));
+    var sc = printScale(lay), k = 40, u = sc.u, fs = Math.ceil((11 / 72) * k / u), M = Math.ceil(fs * 1.6) + 4;
+    pg.appendChild(h('p', '', (nstate.kind === 'cyl' ? 'Cut out the rectangle and the two circles; roll the rectangle into a tube and tape a circle on each end.' : 'Cut along the solid lines. Fold along the dashed lines.') + ' Printed at ' + sc.text + '.'));
+    var o = { k: k, fs: fs, M: M, W: Math.ceil(lay.width * k + 2 * M), H: Math.ceil(lay.height * k + 2 * M), sw: (1.2 / 72) * k / u, print: true };
+    var svgP = S('svg', { viewBox: '0 0 ' + o.W + ' ' + o.H, xmlns: SVGNS, role: 'img', 'aria-label': netLabel(), width: (o.W * u / k).toFixed(3) + 'in', height: (o.H * u / k).toFixed(3) + 'in' });
+    drawNet(svgP, lay, o);
+    var box = h('div', 'gl-pnet'); box.appendChild(svgP); pg.appendChild(box);
+    var t = h('table'), head = h('tr');
+    ['Faces', 'How many', 'Area of one face', 'Together'].forEach(function (w, i) { var th = h('th', i ? 'gl-num' : '', w); th.scope = 'col'; head.appendChild(th); });
+    var thead = h('thead'); thead.appendChild(head); t.appendChild(thead);
+    var tb = h('tbody');
+    a.groups.forEach(function (g) {
+      var tr = h('tr'), expr = g.formula.split(' = ')[0];
+      tr.appendChild(h('td', '', g.name));
+      tr.appendChild(h('td', 'gl-num', String(g.count)));
+      tr.appendChild(h('td', 'gl-num', expr + ' = ' + g.show));
+      tr.appendChild(h('td', 'gl-num', g.subtotalShow));
+      tb.appendChild(tr);
+    });
+    var tot = h('tr'); tot.appendChild(h('td', '', 'Surface area (all the faces added)'));
+    tot.appendChild(h('td', 'gl-num', String(a.faces.length))); tot.appendChild(h('td', 'gl-num', '')); tot.appendChild(h('td', 'gl-num', a.totalShow));
+    tb.appendChild(tot); t.appendChild(tb); pg.appendChild(t);
+    pg.appendChild(h('p', '', 'Formula: ' + a.formula + '.  With the sizes: ' + a.substituted + ' = ' + a.result + ' square units.'));
+    pg.appendChild(h('p', 'gl-key', 'Key: a solid line is a cut and a dashed line is a fold (the cylinder\'s pieces are cut apart). Each number on a net is the area of that face in square units; faces that match (the same size and shape, in the same place) are listed together in the table.' + (G.NETS[nstate.kind].inputs.some(function (i) { return i.id === 'sl'; }) ? ' ℓ is the slant height, the height of a side face.' : '')));
+    return pg;
+  }
+
+
+  /* ---------- print: the board as shown, and blank grids ---------- */
+  function boardCopy() {
+    var copy = S('svg', { viewBox: '0 0 ' + VB + ' ' + VB, xmlns: SVGNS, role: 'img', 'aria-label': boardLabel().replace(' Arrow keys move the ring, Enter puts a peg.', '') });
+    /* the labels were measured on the screen board; a hidden print area cannot be measured, so the copy is the screen board's nodes */
+    var clone = svg.cloneNode(true);
+    ['id', 'class', 'role', 'aria-label', 'tabindex'].forEach(function (a) { clone.removeAttribute(a); });
+    clone.querySelectorAll('.gl-cursor').forEach(function (n) { n.parentNode.removeChild(n); });
+    clone.querySelectorAll('[id]').forEach(function (n) { n.setAttribute('id', n.getAttribute('id') + 'Print'); });
+    clone.querySelectorAll('[fill^="url(#"]').forEach(function (n) { n.setAttribute('fill', n.getAttribute('fill').replace(')', 'Print)')); });
+    clone.querySelectorAll('.gl-band').forEach(function (n) {
+      var b = state.bands[parseInt(n.getAttribute('data-band'), 10)];
+      if (b && bandColour(b).dash) n.setAttribute('stroke-dasharray', bandColour(b).dash);
+    });
+    while (clone.firstChild) copy.appendChild(clone.firstChild);
+    return copy;
+  }
+  function boardPage() {
+    var pg = h('section', 'pk-page gl-print');
+    pg.appendChild(h('h1', '', 'Geoboard: area and perimeter'));
+    var box = h('div', 'gl-pboard'); box.appendChild(boardCopy()); pg.appendChild(box);
+    var closed = state.bands.map(function (b, i) { return [b, i]; }).filter(function (r) { return r[0].closed; });
+    if (closed.length) {
+      var t = h('table'), head = h('tr');
+      ['Band', 'Area (square units)', 'Perimeter (units)', 'Pegs: inside I, on the band B'].forEach(function (w) { var th = h('th', '', w); th.scope = 'col'; head.appendChild(th); });
+      var thead = h('thead'); thead.appendChild(head); t.appendChild(thead);
+      var tb = h('tbody');
+      closed.forEach(function (r) {
+        var inf = info(r[0]), tr = h('tr');
+        tr.appendChild(h('td', '', bandName(r[1]) + ' (' + bandColour(r[0]).name + ')'));
+        tr.appendChild(h('td', '', G.fmtArea(inf.a2)));
+        var irr = Object.keys(inf.perim.radicals).length;
+        tr.appendChild(h('td', '', inf.perim.text + (irr ? ' ≈ ' + (Math.round(inf.perim.value * 100) / 100).toFixed(2) : '')));
+        tr.appendChild(h('td', '', 'I = ' + inf.pick.I + ', B = ' + inf.pick.B));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb); pg.appendChild(t);
+      pg.appendChild(h('p', '', 'Pick’s theorem: area = I + B/2 − 1.'));
+    } else pg.appendChild(h('p', '', 'No bands on the board.'));
+    return pg;
+  }
+  function blankGrid() {
+    var n = state.n, W = 400, m = 30, step = (W - 2 * m) / (n - 1);
+    var g = S('svg', { viewBox: '0 0 ' + W + ' ' + W, role: 'img', 'aria-label': 'A blank geoboard of ' + n + ' by ' + n + ' dots', xmlns: SVGNS });
+    S('rect', { x: 1, y: 1, width: W - 2, height: W - 2, fill: '#fff', stroke: '#000', 'stroke-width': 1.5 }, g);
+    for (var x = 0; x < n; x++) for (var y = 0; y < n; y++) S('circle', { cx: m + x * step, cy: m + y * step, r: 4.5, fill: '#000' }, g);
+    return g;
+  }
+  function blankPage() {
+    var pg = h('section', 'pk-page gl-print');
+    pg.appendChild(h('h1', '', 'Geoboard: blank dot grids'));
+    var who = h('p', 'gl-who');
+    ['Name', 'Date'].forEach(function (w) { var sp = h('span', '', w + ' '); sp.appendChild(h('span', 'gl-blank')); who.appendChild(sp); });
+    pg.appendChild(who);
+    var grids = h('div', 'gl-grids');
+    for (var k = 0; k < 4; k++) {
+      var box = h('div', 'gl-grid');
+      box.appendChild(blankGrid());
+      var p = h('p', '', 'Area '); p.appendChild(h('span', 'gl-blank')); p.appendChild(document.createTextNode('  Perimeter ')); p.appendChild(h('span', 'gl-blank'));
+      box.appendChild(p);
+      grids.appendChild(box);
+    }
+    pg.appendChild(grids);
+    return pg;
+  }
+
+  /* ---------- the count-the-cubes sheet and its key ---------- */
+  var VCELL = { w: 3.4, h: 2.2 };     /* the drawing's box on paper, inches; gl-core's sheet() keeps every box at least a quarter inch a cube here */
+  function volCell(q, n) {
+    var cell = h('div', 'gl-vcell'), k100 = G.fitScale(q.l, q.w, q.h, VCELL.w * 0.96, VCELL.h * 0.94) * 100;
+    var W = VCELL.w * 100, H = VCELL.h * 100, bnd = G.isoBounds(q.l, q.w, q.h);
+    var svgP = S('svg', { viewBox: '0 0 ' + W + ' ' + H, xmlns: SVGNS, role: 'img', width: VCELL.w + 'in', height: VCELL.h + 'in',
+      'aria-label': 'A box of unit cubes to count, drawn in isometric view' });
+    var info = G.volumeInfo(q.l, q.w, q.h);
+    drawVolume(svgP, info, { k: k100, ox: W / 2 - ((bnd.minX + bnd.maxX) / 2) * k100, oy: H / 2 - ((bnd.minY + bnd.maxY) / 2) * k100, W: W, H: H, sw: 1.1, print: true });
+    cell.appendChild(svgP);
+    var ans = h('p', 'gl-vans'); ans.appendChild(h('span', 'gl-vnum', n + '.')); ans.appendChild(document.createTextNode(' Cubes: ')); ans.appendChild(h('span', 'gl-vbox')); cell.appendChild(ans);
+    return cell;
+  }
+  function volSheetPage(sh) {
+    var pg = h('section', 'pk-page gl-print');
+    pg.appendChild(h('h1', '', 'Count the cubes'));
+    var who = h('p', 'gl-who');
+    ['Name', 'Date'].forEach(function (w) { var sp = h('span', '', w + ' '); sp.appendChild(h('span', 'gl-blank')); who.appendChild(sp); });
+    pg.appendChild(who);
+    pg.appendChild(h('p', '', 'Each picture is a solid box built of unit cubes, with no gaps inside. Some cubes are hidden behind the ones you can see, and they count too. Write how many cubes are in each box.'));
+    var grid = h('div', 'gl-vgrid');
+    sh.prisms.forEach(function (q, n) { grid.appendChild(volCell(q, n + 1)); });
+    pg.appendChild(grid);
+    pg.appendChild(h('p', 'gl-key', 'Sheet number ' + sh.seed + ': the same number prints the same sheet and the same key.'));
+    return pg;
+  }
+  function volKeyPage(sh) {
+    var pg = h('section', 'pk-page gl-print');
+    pg.appendChild(h('h1', '', 'Count the cubes: answer key'));
+    pg.appendChild(h('p', '', 'Sheet number ' + sh.seed + '. The number of cubes in a box is length × width × height, whether or not every cube can be seen.'));
+    var t = h('table', 'gl-vkey'), head = h('tr');
+    /* each header is cut into nowrap pieces so a formula such as (l × w) is never split over two lines */
+    [['Box'], ['Length ×', 'width ×', 'height'], ['One layer', '(l × w)'], ['Layers', '(h)'], ['Cubes in all'], ['Cubes you can see'], ['Hidden cubes']].forEach(function (ws, i) {
+      var th = h('th', i > 1 ? 'gl-num' : ''); th.scope = 'col';
+      ws.forEach(function (w, n) { if (n) th.appendChild(document.createTextNode(' ')); th.appendChild(h('span', 'nw', w)); });
+      head.appendChild(th);
+    });
+    var thead = h('thead'); thead.appendChild(head); t.appendChild(thead);
+    var tb = h('tbody');
+    sh.prisms.forEach(function (q, n) {
+      var info = G.volumeInfo(q.l, q.w, q.h), tr = h('tr');
+      tr.appendChild(h('td', '', String(n + 1)));
+      tr.appendChild(h('td', '', q.text));
+      [info.layerCount, q.h, info.total, info.visible, info.hidden].forEach(function (v) { tr.appendChild(h('td', 'gl-num', String(v))); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); pg.appendChild(t);
+    pg.appendChild(h('p', 'gl-key', 'Count one layer (length × width), then multiply by the number of layers (height). Every box is solid, so the cubes you cannot see are counted too: you can see only the cubes on the top and the two front sides.'));
+    return pg;
+  }
+  function volPages() {
+    var sh = G.sheet(vel.volSeed.value.trim() === '' ? NaN : Number(vel.volSeed.value)), what = vel.volPrintWhat.value, out = [];
+    if (!sh.ok) { var pg = h('section', 'pk-page gl-print'); pg.appendChild(h('h1', '', 'Count the cubes')); pg.appendChild(h('p', '', sh.reason)); return [pg]; }
+    if (what !== 'key') out.push(volSheetPage(sh));
+    if (what !== 'sheet') out.push(volKeyPage(sh));
+    return out;
+  }
+  function buildSheet() {
+    var what = els.printWhat.value, root = h('div', 'gl-sheet-root');
+    if (tab === 'nets') { root.appendChild(netPage()); return root; }
+    if (tab === 'vol') { volPages().forEach(function (pg) { root.appendChild(pg); }); return root; }
+    if (what !== 'blank') root.appendChild(boardPage());
+    if (what !== 'board') root.appendChild(blankPage());
+    return root;
+  }
+  /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses neither,
+     gets the sheet on beforeprint */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function buildPrint() {
+    built = true;
+    var area = $('printArea');
+    while (area.firstChild) area.removeChild(area.firstChild);
+    area.appendChild(buildSheet());
+    return true;
+  }
+  function printIt() { if (buildPrint()) window.print(); }
+  $('print').addEventListener('click', printIt);
+  function previewIt(trigger) { if (buildPrint()) PrintKit.preview({ trigger: trigger, onPrint: function () { printIt(); } }); }
+  $('preview').addEventListener('click', function () { previewIt($('preview')); });
+  nel.netPrint.addEventListener('click', printIt);
+  vel.volPrint.addEventListener('click', printIt);
+  vel.volPreview.addEventListener('click', function () { previewIt(vel.volPreview); });
+  nel.netPreview.addEventListener('click', function () { previewIt(nel.netPreview); });
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* the labels keep 24 px on screen: draw again when the board's size changes */
+  if (window.ResizeObserver) {
+    var lastW = 0, queued = false;
+    new ResizeObserver(function () {
+      if (tab !== 'geo') return;
+      var w = Math.round(svg.getBoundingClientRect().width);
+      if (w === lastW || queued) return;
+      lastW = w; queued = true;
+      requestAnimationFrame(function () { queued = false; render(); });
+    }).observe(svg);
+  }
+
+  /* ---------- go ---------- */
+  setKind('prism');
+  render();
+  say('Click a peg to start a band.');
+  els.status.textContent = '';
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

@@ -9389,14 +9389,6 @@ every tool on the site that forms groups, using the same memory.
   not-applicable until that tool's storage model changes, not because it was
   skipped. **Left, and Devon's: a hand-off to 036 waits on his
   persistence question (should 036 ever remember scores? default: no).**
-- **Starter rubrics with comment banks** (wishlist 2026-12-13 WG14). **Part a
-  done (AI-384, v920):** the picker is grouped by subject, a template may carry
-  `group` and per-criterion `comments`, loading copies them (max 12) into each
-  criterion's comment bank, and `cer`, `lab-report`, `argumentative-essay` and
-  `oral-presentation` ship (`test:rubric-templates`, `test:rubric-starters`).
-  **Left (part b):** `group-project`, `art-critique`, `pe-skill-performance`,
-  `wl-speaking` (English descriptors only) and six comments per criterion for
-  `four-point-standard` and `check-system`; spec in the 12-13 wishlist, general.md.
 - **Standards alignment.** Tag criteria to standards, and report by standard
   rather than by assignment — the shape standards-based grading needs.
   **Skipped this round** — a larger schema decision; recorded as an Open
@@ -9871,6 +9863,11 @@ before it does it — all with nothing ever leaving the machine.
 - ~~**Remote control from a phone** (P9). Start the timer, call the next
   student, sign someone back in — while walking the room, with the projector
   showing the result.~~ **Shipped** (shipped, original version not located; phone remote with timer start/pause, call next student, hall-pass sign-in, next period and start-of-day, on Remote.host with auto re-offer v827; see HISTORY.md)
+- **Done (AI-409, WG04 part a, v949) —** **"Needs attention" panel.** Counts only, each a link: absent today (006),
+  students with 2+ missing (124), passes that ran over today (001), and family follow-ups due (068, drawn only once a
+  contact-log entry has a follow-up date). A zero reads "None"; all zero reads "Nothing needs attention." Read through
+  `StudentSnapshot.attention()` (`_shared/student-snapshot.js`); never a name, nothing on the phone remote, no key
+  written, off the Home layout, hidden in projector mode.
 - **Done (AI-129, G13, v658) —** **Do Now / agenda strip.** The clock strip names the running Classroom
   Timer agenda segment and its time left ("Do Now · 04:10 left"), read-only from `ct_running_v1`, larger in
   projector mode, empty with no run.
@@ -11309,6 +11306,12 @@ browser.
 
 #### Quick Wins
 
+- **Done — 2026-12-17 (AI-399, v937; AI-402, v942; AI-404, v944; AI-406, v947). Social studies seed sets (wishlist
+  WH01).** All four sets shipped: "Civics" (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`), "Economics"
+  (`qb-ss-economics.js`, `ss-econ`), "US History" (`qb-ss-us-history.js`, `ss-us`) and "World History"
+  (`qb-ss-world-history.js`, `ss-world`), 60 questions each in the spec's units, tagged "Grades 6-8" / "Grades 9-12",
+  listed on 030, 018, 019, 020 and 040 and held by `test:ss-sets` and `test:seed-sets`. WH01 is complete.
+
 - **Done — 2026-10-07 (AI-31-030, v293). Projector styling.** A "Projector view" button in the board toolbar (and
   the **P** key) turns on a presentation of the play screen only: off by default, remembered across visits under
   `gvb-review-board:projector` in `localStorage` (written only while on; not in a board, an export or any link; the
@@ -12642,6 +12645,9 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
+- **Done —** **Built-in choropleth data packs** (wishlist WH08, AI-391, v927): a Data pack menu in Shade by data with
+  nine packs (US density, median age, electoral votes, statehood; world population, GDP per person, life expectancy,
+  urban share, internet use), `bmg-datapacks.js`; the key names the pack's source and year (`HISTORY.md` has the sources).
 
 #### Moonshot / North Star
 
@@ -13046,11 +13052,10 @@ unit all year," in every language a program teaches.
 
 - **JSON export/import**, for sharing a built list between language
   teachers on the same team or across levels of the same language. (partly shipped: the share sheet's "Download file" writes the list as .json and a share link imports it, `Share.mount`/`Share.receive`, v172; left: no Open-a-file button reads a downloaded file back, the page never calls `Share.receiveFile`)
-- **Partial cognates category**: real linguistics distinguishes "false
-  friends" (mean something totally different) from "partial cognates"
-  (share some but not all meanings) — a third category would be more
-  linguistically complete for an advanced class, though it adds
-  complexity the current true/false binary avoids.
+- **Done (WG16 parts a+b, AI-390, v926).** Partial cognates: a third list, printed, shared, bulk-pasted and on every
+  worksheet ("Partly" on the trap sheet). The starter lists are now 50 cognates, 20 false friends and 10 partials per
+  language (`cognates-false-friends-builder/cffb-starters.js`). Left: the 052 → 040 handoff in `_shared/handoffs.js`
+  still sends cognates and false friends only, and no language teacher has read the lists.
 - **Difficulty/frequency tagging** so a teacher can filter to "the 10 most
   common false friends" for a quick warm-up versus the full reference list
   for study.
@@ -13231,6 +13236,7 @@ this gets without a server" version of this tool.
 
 #### Major Features
 
+- **Done (AI-407, 2026-12-17, v948; wishlist 2026-12-13 WE16 part 1).** A "Phone remote" panel under the card on the Projector display tab: a closed `<details>` that starts nothing until it is opened, then pairs a phone (the generic `Tools/remote/remote.html`) through the new `_shared/projector-remote.js` (`ProjectorRemote.attach`, on `Remote.host`). Next, Back, Reveal and Shuffle press the tab's own buttons; the phone shows the sentence and its fix, the board draws the fix only on Reveal. Not drawn on stage; it does nothing on the other tabs. HISTORY has the detail. 130 and 131 are built (AI-410, v951), 132 and 133 too (AI-411, v952), and 135 and 136 (AI-412, v953): WE16 is complete.
 - **Done (AI-94, 2026-12-03, v618).** The 24 built-in pairs proofread: `b20` is a real run-on with a real fix, and a Pronouns error type holds `b4`. HISTORY has the detail.
 - **Done (rank 87, 2026-11-01, v511).** Import a whole custom bank from a pasted list: an "Add many sentences at once" card on the Sentence bank tab (`daily-editing-warmup-generator/deg-import.js`), tab or `|` between the broken and the fixed sentence, an optional third cell for the error type, a preview before anything is stored. Left out on purpose: a file chooser (paste only), and the 500-sentence cap is a guess.
 - **Done (AI-224, 2026-12-06, v763; improvement list row 117, E01 part A).** Grade tiers and a "why" per correction: the built-ins moved to
@@ -13479,6 +13485,7 @@ Ideas Backlog's "rotating" framing.
 
 #### Major Features
 
+- **Built — it receives a plan from a sim** (AI-395, v931, wishlist WS19 part 1): `?plan=` through `Share.receive` saves a new plan "From <sim title>" (never over a stored one); 140 sends it through `SimKit.mountPlan`. 126, 144 and 114 send it too (AI-397, v932), and an arrival over stored data the page cannot read is refused, nothing changed.
 - **Done (rank 90, 2026-11-01, v512).** The hand-off to Lab Report Template Builder: a "Start a lab report from this plan" button (`_shared/handoffs.js`, 059 → 065, `?template=`). Carries the title, question (objective), hypothesis, materials and procedure; the variables do not travel (065 has no field for them). Original text follows.
 - ~~**Direct hand-off to Lab Report Template Builder**: export this plan's
   question/hypothesis/materials/procedure and pre-fill a new Lab Report
@@ -14872,7 +14879,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/084-socratic-seminar-prep-organizer.html`, support in `Tools/socratic-seminar-prep-organizer/`.*
 
-- Wishlist WE13 (not built): a "current class text" setting (`gvb-class-text`, kept at rollover per decision A11) would prefill 084's text field, shared with 027, 072, 105, 111, 120.
+- No open idea.
 
 
 ### 085 — Parent Communication Template Generator
@@ -14930,15 +14937,17 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/092-fluency-timing-sheet.html`, support in `Tools/fluency-timing-sheet/`.*
 
-- Wishlist WE11 (not built): live timing on the teacher's device (60 s clock, click a word to mark an error, WCPM and accuracy fill in, a 4-level prosody scale, print the marked copy); nothing stored per student (decision A10).
-- Wishlist WE09 (not built): grade 9-10 and 11-12 bands for the fluency passages (decision A1: extra grade choices, 6-8 stays the default).
+- **Built — Time a reading** (wishlist WE11, AI-398, v934): a second tab with the passage as word buttons, a 30/60/90/120 s clock (`_shared/countdown.js`), error marks, the stop, `FtCore.fromMarks`, the four-level prosody scale (`ft-prosody.js`) and the marked copy through PrintKit; nothing stored (decision A10). See HISTORY.
+- **Built — grades 9–10 and 11–12** (wishlist WE09 part 092, AI-386, v922): eight more original passages (four per band, 272 to 346
+  words, second-model checked), twenty in all; the Grade menu is `GradeBands.menu()`, Grades 6–8 stays the default (a stored
+  pre-WE09 `'all'` reads as grades 6–8). See HISTORY.
 
 
 ### 093 — Source Corroboration Matrix
 
 *`Tools/093-source-corroboration-matrix.html`, support in `Tools/source-corroboration-matrix/`.*
 
-- Wishlist WH23 (not built): three more corroboration examples, Lexington ("who fired first?"), the Gulf of Tonkin and the Alamo (decision A14: a model may draft public-domain excerpts).
+- **Built — worked-example menu** (wishlist WH23, 093 part, AI-401, v938): Lexington Green, the Gulf of Tonkin and the Alamo beside the Boston Massacre, each with a teacher key, picked from a menu; facts read by a second model. See HISTORY.
 
 
 ### 094 — Primary vs Secondary Source Sort
@@ -14958,7 +14967,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/096-civilization-comparison-chart.html`, support in `Tools/civilization-comparison-chart/`.*
 
-- Wishlist WH22 (not built): a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.
+- ~~Wishlist WH22: a second civilizations pack (Han China, Maurya/Gupta India, Byzantium, the Abbasid Caliphate, Mali, the Aztec, the Inca, feudal Japan) and a "Make trading cards" handoff to 064.~~ *(shipped v928: eight classical and medieval civilizations in a picker grouped by era, the seven ancient still the default; Make trading cards to 064 at its reference size with two facts a card; HISTORY.md AI-392)*
 
 
 ### 097 — Class Jobs Chart
@@ -15022,7 +15031,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/105-characterization-organizer.html`, support in `Tools/characterization-organizer/`.*
 
-- Wishlist WE13 (not built): the "current class text" setting would prefill 105's character names (decision A11).
+- No open idea.
 
 
 ### 106 — Chemical Equation Balancer
@@ -15068,7 +15077,6 @@ list G28, v673): see HISTORY.*
 
 *`Tools/111-cer-argument-builder.html`.*
 
-- Wishlist WE13 (not built): the "current class text" setting would prefill 111's question.
 - Wishlist WE20 (111 path built, AI-348, v883): 082 sends up to three ticked citations' in-text forms to 111's evidence `source` fields (`_shared/handoffs.js`, entry `citation-generator` -> `cer-paragraph-builder`). Left: the second entry, to the Essay Planner, waits for WE03.
 
 
@@ -15087,6 +15095,8 @@ list G28, v673): see HISTORY.*
 
 
 ### 114 — Wave Explorer
+
+- **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Beside Flashcards; change amplitude, frequency or wavelength, measure speed, period or relative energy; a new plan in 059.
 
 *`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
 
@@ -15186,6 +15196,8 @@ v722): see HISTORY.*
 
 ### 126 — Density & Buoyancy
 
+- **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Side panel, beside Next object; change mass, volume or salt, measure sink/float, share under the surface or apparent mass; a new plan in 059.
+
 *`Tools/126-density-buoyancy.html`, support in `Tools/density-buoyancy/`.*
 
 - No open idea.
@@ -15221,7 +15233,11 @@ checked by a second model, and the passage worksheet with its key): see HISTORY.
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — grades 9–10 and 11–12** (wishlist WE09 parts A + 130, AI-381, v915): `_shared/grade-bands.js` (`GradeBands`) and
   twenty more passages (p30-p49, two per structure per band, second-model checked), fifty in all; Grades 6–8 stays the
-  default. WE09's 132 and 135 parts are built (AI-382, v918); its 092 part is still open and uses the same module.
+  default. WE09's 132 and 135 parts are built (AI-382, v918), and its 092 part (AI-386, v922): WE09 is done.
+- **Built — Phone remote on the passage view** (AI-410, v951; wishlist 2026-12-13 WE16 part 2): a closed "Phone remote"
+  panel under the stage (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own
+  buttons, and the phone shows the passage and its structure with the why; the stage shows the structure only on Reveal.
+  Refused on the poster and organizer views. HISTORY has the detail.
 
 ### 131 — Sentence Combining & Types
 
@@ -15233,6 +15249,10 @@ styled (solid underline and filled tag for an independent clause, dashed for a d
 printed key) and the add form's optional marking, checked by `ScData.checkMarked()`. E18 is whole.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — Phone remote on both stage tabs** (AI-410, v951; wishlist 2026-12-13 WE16 part 2): a closed "Phone remote"
+  panel under the stage on Combine these and Name the type (`_shared/projector-remote.js`); the phone's Next, Back,
+  Reveal and Shuffle press the page's own buttons, and the phone shows the set or sentence with its answer; the stage
+  shows the answer only on Reveal. The page's Hint stays on the board (the adapter has no hint command). HISTORY has the detail.
 
 ### 132 — Mentor Sentence of the Day
 
@@ -15248,6 +15268,11 @@ which stores nothing): see HISTORY. E22 is built whole.*
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 132, AI-382, v918): twenty more sentences (m80-m99, one per craft
   per band, second-model checked), 100 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the
   default, so Today's pool and a saved setting are the 80 they were.
+- **Built — Phone remote** (AI-411, v952; wishlist 2026-12-13 WE16 part 3): a closed "Phone remote" panel under the stage on
+  Today's sentence and Browse (`_shared/projector-remote.js`). The page has no Reveal and no Shuffle, so the phone has Next
+  and Back only: the page's own Space / arrow steps (Notice, Label, Imitate, and in Browse on to the next sentence). The phone
+  shows the sentence at the board's step, the labels and the why as its answer; the board draws labels only at step 2.
+  HISTORY has the detail.
 
 ### 133 — Figurative Language Lab
 
@@ -15259,6 +15284,10 @@ sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 ship
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
+- **Built — Phone remote on Name it** (AI-411, v952; wishlist 2026-12-13 WE16 part 3): a closed "Phone remote" panel under
+  the stage (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own buttons, and
+  the phone shows the sentence and its device with the definition, how to spot it and the why; the stage marks the device
+  only on Reveal. Refused on Sort. HISTORY has the detail.
 
 ### 134 — Budget / Economy Classroom Simulation
 
@@ -15278,6 +15307,10 @@ the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's
   wanted (it would need a registry `share` line, a handoffs receiver check and an `inline-sinks` baseline line).
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 135, AI-382, v918): twenty more clue rows (k40-k59, two per type
   per band, second-model checked), 60 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the default.
+- **Built — Phone remote** (AI-412, v953; wishlist 2026-12-13 WE16 part 4): a closed "Phone remote" panel under the stage
+  (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own buttons on Which clue helped?,
+  and the phone shows the sentence with its clue type, clue words and meaning; the board shows them only on Reveal. Refused on
+  the other tabs. HISTORY has the detail.
 
 ### 136 — Reading Sorts
 
@@ -15288,6 +15321,11 @@ the cut-apart cards, sort mat and key through the print kit, Bank with Hide and 
 `?sorts=` share link: see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
+- **Built — four more sorts** (AI-389, v925, wishlist 2026-12-13 WE07): conflict type, rhetorical appeal, characterization, and fact / opinion / reasoned judgment, 114 cards (r104 to r217) with grades 9–10 and 11–12 rows; tabs from `ORDER`; Grade menu through `GradeBands`: see HISTORY.
+- **Built — Phone remote** (AI-412, v953; wishlist 2026-12-13 WE16 part 4): a closed "Phone remote" panel under the stage
+  (`_shared/projector-remote.js`). The page steps by rounds and has no Back, so the phone has Next (the next round, once the
+  round is checked), Reveal (the page's own Check) and Shuffle (Deal new cards); the phone shows each card's column, the board
+  only Check's marks. Refused on Print and Bank. HISTORY has the detail.
 
 ### 138 — Transformations Board
 
@@ -15309,6 +15347,11 @@ board and Snapshot: see HISTORY. M19 is complete; the spec's optional "Print stu
 print kit, the PNG snapshot): see HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — inequalities and the distributive kind** (wishlist WM13, AI-393, v929): kinds "Inequality" and "Distributive"
+  appended; the beam held tipped at a test value, the flip on a negative multiplier or divisor with its rule card, the
+  number line when solved, and a Distribute step for one `k(ax + b)` per side. See HISTORY.
+- **Not verified — the number line and the flip note on paper**, and no maths teacher has read the wording of the rule
+  card or the lean line. No compound inequalities and no absolute value, by design (the spec's "Do not").
 
 ### 139 — States of Matter
 
@@ -15350,6 +15393,7 @@ sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
+- **Built — the Plan an experiment button (wishlist WS19 part 1, AI-395, v931).** `SimKit.mountPlan`: pick what to change (mass, push force, friction coefficient) and what to measure (acceleration, velocity after a set time, distance in a set time); 059 opens in a new tab with a new plan "From Forces & Motion". 126, 144 and 114 are part 2.
 - **Built — the Data button (wishlist WS01 part a, AI-373, v909).** `SimKit.mountData`: "Open in Data Chart Builder" (time against position, velocity and acceleration as a scatter in 038, at most 200 rows) and "Copy as table"; "Run the sim first" under two samples, disabled while a question is up. `npm run test:fm-data-smoke`.
 
 ### 142 — Seasons & Tilt
@@ -15377,6 +15421,8 @@ family highlight and key, the nine presets, the worksheet through `SimKit.mountP
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 144 — Energy Skate Ramp
+
+- **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Side panel; change start height, friction, mass or place, measure at the lowest point; a new plan in 059.
 
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), all
 three parts shipped: part 1 2026-12-07 (AI-238, v777), part 2 2026-12-10 (AI-266, v808), part 3 2026-12-11 (AI-287, v831:
@@ -15486,6 +15532,18 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 - **Not built, and not in the spec: moving a placed part.** A part is deleted and placed again; Rotate turns it
   about the end it was placed from. Dragging a placed part would be one more `SimKit.drag` per part.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+
+### 150 — Geoboard & Area/Volume Lab
+
+*`Tools/150-geoboard-lab.html`, support in `Tools/geoboard-lab/`. Wishlist 2026-12-13 WM04, all three parts shipped; part 1 shipped 2026-12-16
+(AI-396, v933): `gl-core.js` (`GeoLab`: area2, boundary, pick, perimeter as "6 + 2√2", simple, canAdd, decompose, countCells) and
+the Geoboard tab (clicked pegs make bands, Count it, Decompose, Count pegs, nine examples, print of the board and blank grids):
+see HISTORY. Part 2 shipped 2026-12-17 (AI-400, v941): the Nets tab (`NETS`, `netAreas`, `netLayout`, `foldCheck`; six solids, exact areas,
+print at cut-out size) and the Count it / Decompose formulas on the stage: see HISTORY. Nothing is stored.*
+
+- **Part 3 — Volume tab.** Shipped 2026-12-17 (AI-403, v943): `iso`, `volumeInfo`, `isoFaces`, `sheet(seed)`; the box in isometric view, layer stepping, the formula and the hidden-cubes line on the stage, a count-the-cubes sheet with a key: see HISTORY. WM04 is done.
+- **Not built — 087's `FRAME_TOOLS` entry and the home page's `tasks`.** Left for the next G11 batch, as for 140-149.
+- **Known limit.** Decompose refuses a concave band that slants across several cuts (it says so; Count it and Pick still work).
 
 ## Deferred notes moved from index.html (AI-75)
 

@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Equation Balance</title>
-<meta name="description" content="A hanging scale for solving one-step, two-step and x-on-both-sides equations on the projector. Load or type an equation, press Subtract, Divide and the rest with an amount or an x term, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. Do it to one side only and the beam tips. Print the steps or save a picture. Exact fractions, never decimals.">
+<meta name="description" content="A hanging scale for solving one-step, two-step, x-on-both-sides and distributive equations and inequalities on the projector. Load or type one, press Subtract, Divide and the rest with an amount or an x term, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. An inequality keeps the beam tipped, flips its sign with a rule card when you multiply or divide by a negative, and ends on a number line. Print the steps or save a picture. Exact fractions, never decimals.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/137-equation-balance.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/137-equation-balance.html">
 <meta property="og:title" content="Equation Balance — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A hanging scale for solving one-step, two-step and x-on-both-sides equations on the projector. Load or type an equation, press Subtract, Divide and the rest with an amount or an x term, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. Do it to one side only and the beam tips. Print the steps or save a picture. Exact fractions, never decimals.">
+<meta property="og:description" content="A hanging scale for solving one-step, two-step, x-on-both-sides and distributive equations and inequalities on the projector. Load or type one, press Subtract, Divide and the rest with an amount or an x term, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. An inequality keeps the beam tipped, flips its sign with a rule card when you multiply or divide by a negative, and ends on a number line. Print the steps or save a picture. Exact fractions, never decimals.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Equation Balance — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A hanging scale for solving one-step, two-step and x-on-both-sides equations on the projector. Load or type an equation, press Subtract, Divide and the rest with an amount or an x term, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. Do it to one side only and the beam tips. Print the steps or save a picture. Exact fractions, never decimals.">
+<meta name="twitter:description" content="A hanging scale for solving one-step, two-step, x-on-both-sides and distributive equations and inequalities on the projector. Load or type one, press Subtract, Divide and the rest with an amount or an x term, and the scale stays level while the equation and a numbered step list update, ending at x = 4 with a check by substitution. An inequality keeps the beam tipped, flips its sign with a rule card when you multiply or divide by a negative, and ends on a number line. Print the steps or save a picture. Exact fractions, never decimals.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 5v22M6 9h20M6 9l-3 8h6zM26 9l-3 8h6zM11 27h10' fill='none' stroke='%231f3550' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 137 Equation Balance (improvement list M18 part 1, AI-231, 2026-12-06).
@@ -62,8 +62,24 @@
      print kit (#printArea, a direct child of <body>, print-area.css, pk-paper),
      with "Preview the steps" in front of it; Ctrl+P builds the same.
 
+     Wishlist WM13 (AI-393, 2026-12-16): two kinds appended to the list,
+     "Inequality" and "Distributive". An inequality (typed with <, >, <=, >=, ≤
+     or ≥, or made) is drawn with x weighing a whole number that makes it true
+     (EqBalance.testValue), so the beam stays tipped toward the heavier side at
+     every step and the lean line says which; multiplying or dividing both
+     sides by a negative flips the sign, marks the step and shows the rule card
+     ("Multiplying or dividing by a negative number flips the inequality"); at
+     x < 4 a number line (open or filled circle and a ray) is drawn under the
+     scale and the check tests the same whole number. "Do it to one side only"
+     is off for an inequality. A distributive equation, 2(x + 3) = 14, shows a
+     Distribute button: every other operation on a side with brackets is
+     refused with "Distribute first", and the Distribute step rewrites the side
+     ("Distribute: 2(x + 3) becomes 2x + 6") without moving the scale, whose
+     pans always hold the multiplied-out side. The printed steps carry the flip
+     notes and the solution set.
+
      Stored: the one key eqbal_settings_v1 (the kind of equation New equation
-     makes). The equation and the steps are never stored. Nothing about a
+     makes: one-step, two-step, both-sides, inequality or distribute). The equation and the steps are never stored. Nothing about a
      student; nothing typed reaches markup. No share link. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
@@ -177,6 +193,22 @@
   .state.unbalanced { color: var(--err); }
   ol.steps li.pending { color: var(--err); }
   ol.steps li.pending .res { text-decoration: underline wavy; text-underline-offset: .2em; }
+  ol.steps .flip { font-weight: 700; color: var(--err); }
+  .rule-card { font-size: 1.5rem; margin: .3rem auto .4rem; max-width: 40em; padding: .45rem .8rem; border: 2px solid var(--err);
+    border-radius: 8px; background: var(--card-2); text-align: center; overflow-wrap: anywhere; }
+  .rule-card strong { color: var(--err); }
+  .rule-card .rule-flip { white-space: nowrap; font-weight: 700; }
+  .numline { display: block; width: 100%; height: auto; margin: .2rem auto 0; }
+  .numline .axis, .numline .tick { stroke: var(--ink); stroke-width: 3; fill: none; }
+  .numline .axis-head { fill: var(--ink); }
+  .numline .ray { stroke: var(--accent); stroke-width: 12; stroke-linecap: round; fill: none; }
+  .numline .ray-head { fill: var(--accent); }
+  .numline .dot { stroke: var(--accent); stroke-width: 6; }
+  .numline .dot.open { fill: var(--card); }
+  .numline .dot.closed { fill: var(--accent); }
+  .numline text { font-family: "Segoe UI", system-ui, Arial, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+  .numline .at { font-weight: 700; }
+  #distRow button { font-size: 1.1em; }
 
   /* ---- the printed steps (inside #printArea; print-area.css shows only it on paper) ---- */
   .eb-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
@@ -189,6 +221,7 @@
   .eb-sheet .eb-res { font-weight: 700; }
   .eb-sheet .eb-check { font-size: 16pt; font-weight: 700; margin: 6pt 0 0; break-inside: avoid; }
   .eb-sheet .eb-open { font-size: 13pt; margin: 6pt 0 0; }
+  .eb-sheet .eb-flip { display: block; font-size: 12pt; font-style: italic; }
 </style>
 </head>
 <body>
@@ -207,10 +240,17 @@
       <p class="state" id="stateLine"></p>
       <p class="lean" id="leanLine" hidden></p>
       <div class="btnrow same-row" id="sameRow" hidden><button type="button" id="sameBtn">Do the same to the other side</button></div>
+      <p class="rule-card" id="ruleCard" hidden><strong>Rule:</strong> <span id="ruleText"></span> <span class="rule-flip" id="ruleFlip"></span></p>
       <svg class="scale" id="scale" viewBox="0 0 1100 540" role="img" aria-labelledby="scaleLabel" xmlns="http://www.w3.org/2000/svg">
         <title id="scaleLabel">A balance scale</title>
         <g id="scaleArt"></g>
       </svg>
+      <div id="numLineBox" hidden>
+        <svg class="numline" id="numLine" viewBox="0 0 1100 170" role="img" aria-labelledby="numLineLabel" xmlns="http://www.w3.org/2000/svg">
+          <title id="numLineLabel">A number line</title>
+          <g id="numLineArt"></g>
+        </svg>
+      </div>
       <h2 class="steps-h" id="stepsHead">Steps</h2>
       <p class="start-line" id="startLine"></p>
       <ol class="steps" id="steps" aria-labelledby="stepsHead"></ol>
@@ -222,7 +262,7 @@
       <h2><label for="eqInput">Type an equation</label></h2>
       <input type="text" id="eqInput" autocomplete="off" spellcheck="false" placeholder="2x + 3 = 11">
       <div class="btnrow"><button type="button" id="loadBtn">Load</button></div>
-      <p class="hint">Type x ÷ 4 as x/4 and 3x ÷ 4 as 3x/4; a minus sign can be - or −. x may be on both sides: 5x − 4 = 3x + 8.</p>
+      <p class="hint">Type x ÷ 4 as x/4 and 3x ÷ 4 as 3x/4; a minus sign can be - or −. x may be on both sides: 5x − 4 = 3x + 8. An inequality: 2x + 3 &lt; 11, with &lt;= for ≤. Brackets: 2(x + 3) = 14.</p>
       <p class="note" id="loadNote" role="status"></p>
 
       <h2>Or make one</h2>
@@ -238,6 +278,7 @@
       </div>
 
       <h2 id="opsHead">Do it to both sides</h2>
+      <div class="btnrow" id="distRow" hidden><button type="button" id="distBtn">Distribute</button></div>
       <div class="field"><label for="amountInput">Amount</label><input type="text" id="amountInput" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="3"><span class="xsuffix" id="xSuffix" aria-hidden="true" hidden>x</span></div>
       <div class="check"><input type="checkbox" id="xToggle"><label for="xToggle">x terms (3 means 3x)</label></div>
       <div class="btnrow ops" id="opsRow">
@@ -281,6 +322,7 @@
   var MIN_TILT = 4;                               // a tipped beam is drawn at 4° at least, so it can be seen
   var els = {};
   ['eqBig', 'stateLine', 'leanLine', 'sameRow', 'sameBtn', 'scale', 'scaleLabel', 'scaleArt', 'startLine', 'steps', 'checkLine', 'live',
+   'ruleCard', 'ruleText', 'ruleFlip', 'numLineBox', 'numLine', 'numLineLabel', 'numLineArt', 'distRow', 'distBtn',
    'eqInput', 'loadBtn', 'loadNote', 'kindSel', 'newBtn', 'seedInput', 'seedGoBtn', 'opsHead', 'amountInput', 'xSuffix', 'xToggle', 'opsRow',
    'oneSide', 'sideRow', 'opNote', 'undoBtn', 'resetBtn', 'snapshotBtn', 'previewBtn', 'printBtn', 'snapNote', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -316,7 +358,8 @@
   var start = null;      // the equation as loaded
   var answer = null;     // its exact solution, the hidden weight of x (0 when there is none)
   var unique = true;     // false for no solution or every number: then nothing can tip the beam
-  var steps = [];        // [{ op, n, text, eq }]
+  var ineq = false;      // an inequality: x weighs answer, a whole number that makes it true, so the beam stays tipped
+  var steps = [];        // [{ op, n, text, eq, flip }]: flip is "> became <" when the step turned the sign
   var pending = null;    // a one-sided step waiting for the other side: { op, n, side, text, base, eq, heavier, why }
   var lastAngle = 0;     // the beam's drawn angle last time, so the new one turns from it
 
@@ -331,6 +374,7 @@
   /* What a side holds, as rows of items, bottom row first. */
   function itemsFor(sd) {
     var rows = [];
+    sd = E.flat(sd);                          // brackets weigh what they hold: 2(x + 3) is two x and six 1s
     var a = sd.a, b = sd.b;
     if (!E.isZero(a)) {
       var negX = a.n < 0, ax = negX ? E.neg(a) : a;
@@ -485,6 +529,7 @@
   /* ---------- the words ---------- */
   function sentence(sd) {
     var parts = [];
+    sd = E.flat(sd);
     var a = sd.a, b = sd.b;
     if (!E.isZero(a)) parts.push(a.d === 1 && Math.abs(a.n) <= 8 ? (Math.abs(a.n) === 1 ? (a.n < 0 ? 'one negative x balloon' : 'one x block') : Math.abs(a.n) + (a.n < 0 ? ' negative x balloons' : ' x blocks')) : E.xTerm(a));
     if (!E.isZero(b)) parts.push(b.d === 1 && Math.abs(b.n) <= 12 ? (Math.abs(b.n) === 1 ? (b.n < 0 ? 'one negative 1 balloon' : 'one unit weight') : Math.abs(b.n) + (b.n < 0 ? ' negative 1 balloons' : ' unit weights')) : E.fmt(b));
@@ -501,19 +546,57 @@
   }
   /* The words for an equation with no single answer, once x has gone from it, and before. */
   function noAnswerWords(e, sol) {
-    var noX = E.isZero(e.l.a) && E.isZero(e.r.a);
+    var noX = E.isZero(e.l.a) && E.isZero(e.r.a) && !e.l.group && !e.r.group;
+    if (E.isIneq(e)) {
+      if (sol === 'no solution') return { state: 'Drawn level, but no number for x makes this true', check: noX ? 'No solution: ' + E.describe(e) + ' is never true, whatever x is.' : '' };
+      return { state: 'Drawn level: every number for x makes this true', check: noX ? 'Every number is a solution: ' + E.describe(e) + ' is true whatever x is.' : '' };
+    }
     if (sol === 'no solution') {
       return { state: 'Drawn level, but no number for x makes the two sides equal', check: noX ? 'No solution: ' + E.describe(e) + ' is never true, whatever x is.' : '' };
     }
     return { state: 'Every number for x makes the two sides equal', check: noX ? 'Every number is a solution: ' + E.describe(e) + ' is true whatever x is.' : '' };
   }
-  function stepItem(text, eqn, cls, tail) {
+  /* ---------- inequalities: the solution set in words, and on a number line ---------- */
+  var REL_WORDS = { '<': 'less than', '≤': 'less than or equal to', '>': 'greater than', '≥': 'greater than or equal to' };
+  function setText(set) { return 'x ' + set.rel + ' ' + E.fmt(set.at); }
+  function setWords(set) { return 'every number ' + REL_WORDS[set.rel] + ' ' + E.fmt(set.at); }
+  function flipWords(from, to) { return 'Multiplying or dividing by a negative number flips the inequality: ' + from + ' became ' + to + '.'; }
+  var RULE = 'Multiplying or dividing by a negative number flips the inequality.';
+  function drawNumberLine(set) {
+    var g = els.numLineArt;
+    g.textContent = '';
+    var at = Number(set.at.n) / Number(set.at.d);           // a float only to place the circle
+    var mid = Math.round(at), lo = mid - 6, hi = mid + 6;
+    var X0 = 80, X1 = 1020, Y = 78;
+    function xOf(v) { return X0 + (v - lo) * (X1 - X0) / (hi - lo); }
+    var left = set.rel === '<' || set.rel === '≤', closed = set.rel === '≤' || set.rel === '≥';
+    g.appendChild(sv('line', { class: 'axis', x1: 34, y1: Y, x2: 1066, y2: Y }));
+    // the axis's own arrowhead only at the end the ray does not reach: the ray's head marks the other
+    if (!left) g.appendChild(sv('path', { class: 'axis-head', d: 'M20 ' + Y + ' l 20 -11 v 22 z' }));
+    if (left) g.appendChild(sv('path', { class: 'axis-head', d: 'M1080 ' + Y + ' l -20 -11 v 22 z' }));
+    for (var v = lo; v <= hi; v++) {
+      g.appendChild(sv('line', { class: 'tick', x1: xOf(v), y1: Y - 14, x2: xOf(v), y2: Y + 14 }));
+      g.appendChild(sv('text', { class: 'tick-label', x: xOf(v), y: Y + 50, 'font-size': 36 }, v < 0 ? E.MINUS + (-v) : String(v)));
+    }
+    var bx = xOf(at), end = left ? 46 : 1054;
+    g.appendChild(sv('line', { class: 'ray', x1: bx, y1: Y, x2: end + (left ? 22 : -22), y2: Y }));
+    g.appendChild(sv('path', { class: 'ray-head', d: left ? 'M' + (end - 12) + ' ' + Y + ' l 36 -20 v 40 z' : 'M' + (end + 12) + ' ' + Y + ' l -36 -20 v 40 z' }));
+    g.appendChild(sv('circle', { class: 'dot ' + (closed ? 'closed' : 'open'), cx: bx, cy: Y, r: 15 }));
+    if (set.at.d !== 1) g.appendChild(sv('text', { class: 'at', x: bx, y: 34, 'font-size': 36 }, E.fmt(set.at)));
+    els.numLine.setAttribute('data-rel', set.rel);
+    els.numLine.setAttribute('data-at', E.fmt(set.at));
+    els.numLineLabel.textContent = 'A number line for ' + setText(set) + ': ' + (closed ? 'a filled' : 'an open') + ' circle at ' + E.fmt(set.at) +
+      ' and a ray to the ' + (left ? 'left' : 'right') + ', ' + setWords(set) + '.';
+  }
+
+  function stepItem(text, eqn, cls, tail, flip) {
     var li = el('li', cls);
     li.appendChild(document.createTextNode(text + ' '));
     li.appendChild(el('span', 'arrow', '→'));
     li.appendChild(document.createTextNode(' '));
     li.appendChild(el('span', 'res', E.describe(eqn)));
     if (tail) li.appendChild(document.createTextNode(tail));
+    if (flip) { li.appendChild(document.createTextNode(' ')); li.appendChild(el('span', 'flip', '(' + flip[0] + ' flips to ' + flip[1] + ')')); }
     return li;
   }
   function readouts(e, deg) {
@@ -529,6 +612,11 @@
       var w = noAnswerWords(e, E.solution(start));
       state = w.state;
       checkText = w.check;
+    } else if (ineq) {
+      var set = E.solutionSet(start);
+      state = solvedNow ? 'Solved: ' + setText(set) : 'Inequality: the scale stays tipped';
+      lean = 'With x = ' + E.fmt(answer) + ', a number that makes it true, the ' + (deg < 0 ? 'left' : 'right') + ' side is heavier.';
+      if (solvedNow) checkText = 'Check x = ' + E.fmt(answer) + ': ' + E.check(start, answer).text;
     } else {
       state = solvedNow ? 'Solved: the scale is level' : 'Balanced: the scale is level';
       var check = solvedNow ? E.check(start, E.valueOf(e)) : null;
@@ -536,32 +624,47 @@
     }
     els.stateLine.textContent = state;
     els.stateLine.classList.toggle('unbalanced', !!pending);
-    els.leanLine.hidden = !lean;
-    els.leanLine.textContent = lean;
     els.leanLine.setAttribute('data-why', pending && pending.why ? pending.why : '');
     els.sameRow.hidden = !pending;
+    // the rule card follows the last step: shown while that step is the one that flipped the sign
+    var last = !pending && steps.length ? steps[steps.length - 1] : null;
+    var rule = last && last.flip ? flipWords(last.flip[0], last.flip[1]) : '';
+    els.ruleCard.hidden = !rule;
+    els.ruleText.textContent = rule ? RULE : '';
+    els.ruleFlip.textContent = rule ? '(' + last.flip[0] + ' became ' + last.flip[1] + ')' : '';
+    // brackets wait for Distribute: say so under the state line
+    var cur = settled();
+    if (!pending && (cur.l.group || cur.r.group)) lean = (lean ? lean + ' ' : '') + 'Press Distribute to multiply out the brackets first.';
+    els.leanLine.hidden = !lean;
+    els.leanLine.textContent = lean;
+    var showLine = ineq && unique && solvedNow;
+    els.numLineBox.hidden = !showLine;   // an <svg> has no hidden property: its box carries it
+    if (showLine) drawNumberLine(E.solutionSet(start));
     els.scaleLabel.textContent = 'A balance scale, ' + (level ? (unique ? 'level' : 'drawn level') : 'tipped: the ' + (deg < 0 ? 'left' : 'right') + ' pan is lower') +
       '. The left pan holds ' + sentence(e.l) + '; the right pan holds ' + sentence(e.r) + '.';
     els.startLine.textContent = 'Start: ' + E.describe(start);
     els.steps.textContent = '';
-    steps.forEach(function (s) { els.steps.appendChild(stepItem(s.text, s.eq)); });
+    steps.forEach(function (s) { els.steps.appendChild(stepItem(s.text, s.eq, '', '', s.flip)); });
     if (pending) els.steps.appendChild(stepItem(pending.text, pending.eq, 'pending', pending.heavier ? ' (unbalanced)' : ' (one side only)'));
     els.checkLine.hidden = !checkText;
     els.checkLine.textContent = checkText;
     els.undoBtn.disabled = !steps.length && !pending;
     els.resetBtn.disabled = !steps.length && !pending;
-    els.oneSide.disabled = !unique;
-    if (!unique && els.oneSide.checked) { els.oneSide.checked = false; }
+    els.oneSide.disabled = !unique || ineq;
+    if ((!unique || ineq) && els.oneSide.checked) { els.oneSide.checked = false; }
     syncOps();
     var say;
     if (pending) say = text + '. ' + state + '. ' + lean;
     else if (!unique) say = text + '. ' + state + '.' + (checkText ? ' ' + checkText : '');
-    else say = text + '. ' + (solvedNow ? 'Solved. ' + (checkText ? checkText.replace('✓', 'true') + '.' : '') : 'Balanced.');
+    else if (ineq) say = text + '. ' + (rule ? rule + ' ' : '') + state + '. ' + lean + (solvedNow ? ' The solution is ' + setWords(E.solutionSet(start)) + '. ' + checkText.replace('✓', 'true') + '.' : '');
+    else say = text + '. ' + (solvedNow ? 'Solved. ' + (checkText ? checkText.replace('✓', 'true') + '.' : '') : 'Balanced.' + (lean ? ' ' + lean : ''));
     els.live.textContent = say;
   }
   /* The operation row follows the switches: x terms take Add and Subtract only; a one-sided step waits. */
   function syncOps() {
     var xs = els.xToggle.checked, one = els.oneSide.checked;
+    var cur = settled();
+    els.distRow.hidden = !(cur && (cur.l.group || cur.r.group)) || !!pending;
     els.xSuffix.hidden = !xs;
     els.sideRow.hidden = !one;
     els.opsHead.textContent = one ? 'Do it to the ' + SIDE_WORD[els.sideRow.querySelector('input[name="side"]:checked').value] + ' side only' : 'Do it to both sides';
@@ -574,9 +677,10 @@
   /* ---------- loading ---------- */
   function load(eq, note) {
     start = eq;
-    var s = E.solution(eq);
+    ineq = E.isIneq(eq);
+    var s = ineq ? E.solutionSet(eq) : E.solution(eq);
     unique = typeof s === 'object';
-    answer = unique ? s : E.rat(0);
+    answer = !unique ? E.rat(0) : ineq ? E.testValue(s) : s;
     steps = [];
     pending = null;
     els.opNote.textContent = '';
@@ -639,7 +743,9 @@
       if (!r.eq) { opBad(r.error); return; }
       n = E.toRat(amt);
       text = E.opText(op, n);
-      steps.push({ op: op, n: n, text: text, eq: r.eq });
+      steps.push({ op: op, n: n, text: text, eq: r.eq, flip: r.flipped ? [E.relOf(current()), E.relOf(r.eq)] : null });
+      var fl = steps[steps.length - 1].flip;
+      if (fl) text += ', and the sign flips: ' + fl[0] + ' becomes ' + fl[1];
     }
     els.opNote.classList.remove('bad');
     els.opNote.textContent = text + '.';
@@ -657,6 +763,19 @@
     els.opNote.textContent = 'Did the same to the ' + SIDE_WORD[OTHER[p.side]] + ' side: ' + E.opText(p.op, p.n) + '.';
     render();
     els.opsRow.querySelector('button[data-op="add"]').focus();
+  });
+  /* Distribute: the brackets are multiplied out; the scale does not move. */
+  els.distBtn.addEventListener('click', function () {
+    if (pending) return;
+    var e = settled();
+    var r = E.apply(e, 'distribute', null, 'both');
+    if (!r.eq) { opBad(r.error); return; }
+    var text = E.distributeText(e, 'both');
+    steps.push({ op: 'distribute', n: null, text: text, eq: r.eq, flip: null });
+    els.opNote.classList.remove('bad');
+    els.opNote.textContent = text + '.';
+    render();
+    els.amountInput.focus();
   });
   els.xToggle.addEventListener('change', function () { els.opNote.classList.remove('bad'); els.opNote.textContent = ''; syncOps(); });
   els.oneSide.addEventListener('change', function () { els.opNote.classList.remove('bad'); els.opNote.textContent = ''; syncOps(); });
@@ -756,12 +875,14 @@
   function stepsSheet() {
     var box = el('div', 'eb-sheet');
     box.appendChild(el('h3', '', 'Solving ' + E.describe(start)));
-    box.appendChild(el('p', 'eb-sub', 'Each step is done to both sides, so the two sides stay equal.'));
+    box.appendChild(el('p', 'eb-sub', ineq ? 'Each step is done to both sides, so the solutions stay the same. Multiplying or dividing both sides by a negative number flips the sign.'
+      : 'Each step is done to both sides, so the two sides stay equal.'));
     box.appendChild(el('p', 'eb-start', 'Start: ' + E.describe(start)));
     var ol = el('ol');
     steps.forEach(function (s) {
       var li = el('li');
       li.appendChild(el('span', 'eb-op', s.text));
+      if (s.flip) li.appendChild(el('span', 'eb-flip', flipWords(s.flip[0], s.flip[1])));
       li.appendChild(el('span', 'eb-res', E.describe(s.eq)));
       ol.appendChild(li);
     });
@@ -769,7 +890,11 @@
     var last = settled();
     var nw = !unique ? noAnswerWords(last, E.solution(start)) : null;
     var words = nw ? (nw.check || nw.state.replace(/^Drawn level, but n/, 'N') + '.') : '';
-    if (unique && E.solved(last)) box.appendChild(el('p', 'eb-check', 'Check: ' + E.check(start, E.valueOf(last)).text));
+    if (unique && ineq && E.solved(last)) {
+      var set = E.solutionSet(start);
+      box.appendChild(el('p', 'eb-check', 'Solution: ' + setText(set) + ', ' + setWords(set) + '.'));
+      box.appendChild(el('p', 'eb-check', 'Check x = ' + E.fmt(answer) + ': ' + E.check(start, answer).text));
+    } else if (unique && E.solved(last)) box.appendChild(el('p', 'eb-check', 'Check: ' + E.check(start, E.valueOf(last)).text));
     else if (words) box.appendChild(el('p', 'eb-check', words));
     else box.appendChild(el('p', 'eb-open', steps.length ? 'Not solved yet: x is not alone on one side.' : 'No steps yet.'));
     return box;

@@ -35,7 +35,8 @@
      the dots are an SVG, as 102's picture is, so the marked dot is a real focusable handle
      (SimKit.drag, role="slider") and both themes reach it through CSS.
 
-     Kit pieces used: loop, controls, readouts, announcer, predict (three questions), recorder and
+     Kit pieces used: loop, controls, readouts, announcer, predict (three questions), mountPlan (the Plan an experiment button:
+     a new plan in 059, WS19), recorder and
      plot, drag (the marked dot), mountStage, snapshot (the stage: the dots and the graph), state
      (?sim= carries the five settings and the marked dot; NOTHING IS STORED ON THIS DEVICE, and the
      tone never travels in a link), observationSheet and mountPrint, and table and mountData (the Data button: the marked
@@ -112,6 +113,8 @@
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
     <button type="button" class="sim-btn" id="data">Data</button>
+    <button type="button" class="sim-btn" id="words">Flashcards</button>
+    <button type="button" class="sim-btn" id="plan">Plan an experiment</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -141,6 +144,7 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="wave-explorer/we-model.js"></script>
 <script src="wave-explorer/we-audio.js"></script>
 <script>
@@ -585,6 +589,65 @@
   });
   link.mountShare($('share'));
 
+  /* ── words: the word box to 040 as flashcards, each word with its definition from SimVocab (WS22) ── */
+  var SIM_WORDS = ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction'];
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'wave-explorer',
+    title: 'Wave Explorer',
+    announcer: announcer,
+    words: function () { return SIM_WORDS; },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
+  /* ── plan: "Plan an experiment" -> 059 with a question from this wave (WS19) ──
+     What to change is one of the three sliders, what to measure is a readout; the sliders not chosen go to the plan
+     as controlled lines with their values now. In one medium (the toggle on) the frequency and the wavelength move
+     together, so neither is listed as held: a line says so, and the wavelength is offered as the change only then. In one
+     medium the speed is held and listed as held, so it is not also offered as a measure. Only names and settings travel, no readout. */
+  window.simPlan = SimKit.mountPlan($('plan'), {
+    tool: 'wave-explorer',
+    title: 'Wave Explorer',
+    announcer: announcer,
+    ivs: [
+      /* Only coherent pairs are offered. Wave speed in a real medium is set by the medium, and this sim works it out as
+         f x lambda, so it is offered only with the amplitude (which does not change it), never as the result of changing
+         the frequency or the wavelength. The relative energy is worked out at one frequency from the amplitude alone,
+         so it is offered only with the amplitude. In one medium (the toggle on) the speed is held and the frequency and
+         the wavelength are each other's measure; with the toggle off, the frequency has only the period (the other way to say it) and the wavelength
+         is not offered (a new wavelength at a held frequency would be a different medium). */
+      { id: 'A', label: 'the amplitude of the wave', name: 'Amplitude', units: 'units', dvs: function () { return state.linked ? ['T', 'E'] : ['v', 'T', 'E']; }, get: function () { return state.A.toFixed(1); } },
+      { id: 'f', label: 'the frequency of the wave', name: 'Frequency', units: 'Hz', get: function () { return state.linked ? '' : two(state.f); },
+        dvs: function () { return state.linked ? ['lambdaOut', 'T'] : ['T']; } },
+      { id: 'lambda', label: 'the wavelength of the wave', name: 'Wavelength', units: 'm', get: function () { return state.linked ? '' : state.lambda.toFixed(1); },
+        /* with the frequency held, a new wavelength means a new speed, which is a different medium: offered only in one */
+        when: function () { return state.linked; }, dvs: ['fOut', 'T'] }
+    ],
+    dvs: [
+      { id: 'v', label: 'the speed of the wave', name: 'Wave speed', units: 'm/s' },
+      { id: 'T', label: 'the period of the wave', name: 'Period', units: 's' },
+      { id: 'lambdaOut', label: 'the wavelength of the wave', name: 'Wavelength', units: 'm' },
+      { id: 'fOut', label: 'the frequency of the wave', name: 'Frequency', units: 'Hz' },
+      { id: 'E', label: 'the relative energy of the wave (at the same frequency)', name: 'Relative energy', units: '' }
+    ],
+    fixed: function () {
+      var lines = ['Wave type: ' + (isLong() ? 'longitudinal' : 'transverse')];
+      if (state.linked) {
+        lines.push('Same medium: the wave speed stays at ' + two(state.v) + ' m/s');
+        lines.push('Frequency and wavelength start at ' + two(state.f) + ' Hz and ' + state.lambda.toFixed(1) + ' m (in one medium, changing one changes the other)');
+      }
+      return lines;
+    },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
   /* ── print: the observation sheet ── */
   function gridSketch() {
     var box = document.createElement('section');
@@ -625,7 +688,7 @@
           cols: ['', 'Transverse', 'Longitudinal'],
           rows: [['How the medium moves', '', ''], ['An example', '', '']] }
       ],
-      vocab: ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction']
+      vocab: SIM_WORDS
     });
     sheet.insertBefore(gridSketch(), sheet.querySelector('.sim-sheet-prompt'));
     return sheet;

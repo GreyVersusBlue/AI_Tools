@@ -60,7 +60,7 @@
 
      Kit pieces used: loop, drag (the skater, the h = 0 line and a drawn track's points), controls, readouts,
      announcer, predict (three questions), recorder, plot, table and mountData (the Data button: the run's energies to 038 or the
-     clipboard, WS01), snapshot, state, observationSheet, mountPrint and
+     clipboard, WS01), mountPlan (the Plan an experiment button: a new plan in 059, WS19), snapshot, state, observationSheet, mountPrint and
      mountStage. Nothing is stored on this device (the setup travels in a ?sim= link or a file); the page opens
      paused on the half-pipe on Earth, the skater at rest 5 m up the left wall, unless a link says otherwise. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -195,7 +195,8 @@
       <p class="er-say" id="presetSay" hidden></p>
       <div id="ctl"></div>
       <div id="outs"></div>
-      <p class="er-actions"><button type="button" class="sim-btn" id="preview">Preview pages</button>
+      <p class="er-actions"><button type="button" class="sim-btn" id="plan">Plan an experiment</button>
+      <button type="button" class="sim-btn" id="preview">Preview pages</button>
       <button type="button" class="sim-btn" id="print">Print observation sheet</button></p>
       <p class="er-note-side" id="note">A sliding skater, not a rolling ball, on Earth (g = 9.81 m/s²), with no friction and no air resistance.</p>
       <p class="er-note-side">Where h = 0 goes is a choice. Drag the dashed h = 0 line down and every potential energy goes up by the same amount, while the motion does not change. It can go down to 2 m under the track's lowest point but never above it, so no energy here is ever negative.</p>
@@ -906,6 +907,38 @@
         title: 'Energy skate ramp: ' + F(run.m, 0) + ' kg, ' + tr + ' on ' + M.PLACES[S.place].name + ', friction ' + F(run.mu, 2),
         yLabel: 'Energy (J)'
       };
+    },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
+
+  /* ── plan: "Plan an experiment" -> 059 with a question from this ramp (WS19) ──
+     What to change is the height the skater starts from, the friction, the skater's mass or the place (its gravity);
+     what to measure is a reading taken at a named moment (the lowest point of the track, or the far side's highest
+     point), so every question can be tested. The ones not chosen go to the plan as controlled lines with their values
+     now. Only names and settings travel, no readout. */
+  window.simPlan = SimKit.mountPlan($('plan'), {
+    tool: 'energy-skate-ramp',
+    title: 'Energy Skate Ramp',
+    announcer: announcer,
+    ivs: [
+      { id: 'start', label: 'the height the skater starts from', name: 'Starting height', units: 'm', get: function () { return F(T.y(S.startX) - T.lowest.y, 1); } },
+      { id: 'mu', label: 'the friction on the track', name: 'Friction coefficient', units: '', get: function () { return F(run.mu, 2); } },
+      { id: 'mass', label: 'the mass of the skater', name: 'Skater mass', units: 'kg', get: function () { return F(run.m, 0); } },
+      { id: 'place', label: 'the place (which sets the strength of gravity)', name: 'Place', units: '', get: function () { return placeWords().replace(/, at its cloud tops.*\)$/, ')'); } }
+    ],
+    dvs: [
+      { id: 'speed', label: 'the speed of the skater at the lowest point of the track', name: 'Speed at the lowest point', units: 'm/s' },
+      { id: 'ke', label: 'the kinetic energy of the skater at the lowest point of the track', name: 'Kinetic energy at the lowest point', units: 'J' },
+      { id: 'eth', label: 'the thermal energy made by the time the skater first reaches the lowest point', name: 'Thermal energy made', units: 'J' },
+      { id: 'rise', label: 'the greatest height the skater reaches after passing the lowest point of the track', name: 'Greatest height after the lowest point', units: 'm' }
+    ],
+    fixed: function () {
+      return ['Track: ' + (TRACK_WORDS[trackId] || 'a drawn track'), 'The skater is let go from rest',
+        'Height is measured from the lowest point of the track'];
     },
     onMessage: function (text, isError) {
       note.textContent = text || '';

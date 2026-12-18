@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Source Corroboration Matrix</title>
-<meta name="description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.">
+<meta name="description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with four worked examples (the Boston Massacre, Lexington Green, the Gulf of Tonkin and the Alamo) and their teacher keys.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/093-source-corroboration-matrix.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/093-source-corroboration-matrix.html">
 <meta property="og:title" content="Source Corroboration Matrix — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.">
+<meta property="og:description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with four worked examples (the Boston Massacre, Lexington Green, the Gulf of Tonkin and the Alamo) and their teacher keys.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Source Corroboration Matrix — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with a worked Boston Massacre example and its teacher key.">
+<meta name="twitter:description" content="Print a landscape grid with a row for each of up to six sources and columns for who made it, its purpose, its point of view, how reliable it is, what it adds and which sources it agrees with. Print it blank or with the sources filled in, at three levels, with four worked examples (the Boston Massacre, Lexington Green, the Gulf of Tonkin and the Alamo) and their teacher keys.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 7h22v18H5zM5 13h22M5 19h22M12 7v18M20 7v18' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
 <!-- 093 Source Corroboration Matrix (H22, AI-116, 2026-12-03).
@@ -93,6 +93,9 @@
   .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
   .toprow .grow { flex: 1 1 13rem; }
   .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .exgroup { flex: 1 1 27rem; min-width: 0; }
+  .exgroup select { flex: 1 1 auto; width: auto; min-width: 0; max-width: 100%; }
+  .exgroup button { flex: none; }
   .two { display: grid; grid-template-columns: 2fr 1fr; gap: .8rem; margin-bottom: .7rem; }
   @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
   .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; }
@@ -162,9 +165,15 @@
         <label for="projSwitch">Saved matrices</label>
         <select id="projSwitch"></select>
       </div>
+      <div class="exgroup">
+        <label for="exampleSelect">Worked example</label>
+        <div class="btnrow">
+          <select id="exampleSelect"></select>
+          <button type="button" class="secondary" id="exampleBtn">Load example</button>
+        </div>
+      </div>
       <div class="btnrow">
         <button type="button" class="secondary" id="newBtn">New matrix</button>
-        <button type="button" class="secondary" id="exampleBtn">Load the Boston Massacre example</button>
         <button type="button" class="secondary" id="shareBtn">Share matrix…</button>
         <button type="button" class="danger" id="delBtn">Delete</button>
       </div>
@@ -243,7 +252,7 @@
   ];
 
   var els = {};
-  ['projName', 'projSwitch', 'newBtn', 'exampleBtn', 'shareBtn', 'delBtn', 'note', 'titleInput', 'levelSelect',
+  ['projName', 'projSwitch', 'newBtn', 'exampleSelect', 'exampleBtn', 'shareBtn', 'delBtn', 'note', 'titleInput', 'levelSelect',
    'introInput', 'levelHint', 'countHint', 'srcList', 'addBtn', 'fillSources', 'fillBlank', 'previewSheetBtn',
    'printSheetBtn', 'previewKeyBtn', 'printKeyBtn', 'keyHint', 'keyCard', 'keyWrap', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -348,7 +357,7 @@
     els.keyCard.hidden = !has;
     els.previewKeyBtn.disabled = els.printKeyBtn.disabled = !has;
     els.keyHint.textContent = has ? 'The teacher key prints the same grid with the sample judgments filled in.'
-      : 'A teacher key comes with the Boston Massacre example; a matrix you build has none.';
+      : 'A teacher key comes with each worked example; a matrix you build has none.';
     els.keyWrap.textContent = '';
     if (!has) return;
     var t = el('table', 'keytable');
@@ -410,10 +419,15 @@
     if (!name || !name.trim()) return;
     doc = M.blankDoc(uniqueName(name.trim())); saveDoc(); refreshAll();
   });
-  /* The example is always added as a new matrix beside what is here; it never
-     replaces a matrix the teacher built. */
+  /* The worked examples (Boston Massacre first) fill the menu. An example is
+     always added as a new matrix beside what is here; it never replaces a
+     matrix the teacher built. */
+  ScmExample.list().forEach(function (e) {
+    var o = el('option', '', e.label); o.value = e.key; els.exampleSelect.appendChild(o);
+  });
   els.exampleBtn.addEventListener('click', function () {
-    var ex = ScmExample.doc();
+    var ex = ScmExample.doc(els.exampleSelect.value);
+    if (!ex) return;
     doc = M.normalize(ex, uniqueName(ex.name)); saveDoc(); refreshAll();
     setNote('Loaded the example as "' + doc.name + '". Nothing already saved here was changed.');
   });

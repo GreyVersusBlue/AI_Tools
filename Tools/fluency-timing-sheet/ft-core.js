@@ -28,6 +28,19 @@
                                  above the words read, seconds outside 1 to 300,
                                  a stopping point past the passage's end.
 
+     FtCore.fromMarks(words, errorIdx, lastIdx, seconds)
+                                 the numbers from a live reading (WE11): `words`
+                                 is the passage's word list (or its text),
+                                 `errorIdx` the 0-based words the teacher
+                                 clicked as errors, `lastIdx` the 0-based last
+                                 word read when time was up. attempted is
+                                 lastIdx + 1; an error after the last word read
+                                 (or outside the passage, or clicked twice) is
+                                 not counted. { attempted, errors, wcpm,
+                                 accuracy } through clean/wcpm/accuracy above,
+                                 or null when there is no stop or the seconds
+                                 are refused.
+
    There is no norms table and no "meets benchmark" verdict, on purpose (the
    spec's "Do not"): the teacher decides their own target. */
 (function (root) {
@@ -106,8 +119,22 @@
       ' is ' + accuracy(attempted, errors) + ' percent.';
   }
 
+  function fromMarks(wordList, errorIdx, lastIdx, seconds) {
+    var list = Array.isArray(wordList) ? wordList : words(wordList);
+    var last = typeof lastIdx === 'number' ? lastIdx : NaN;
+    if (!isWhole(last) || last < 0 || last >= list.length) return null;
+    var seen = {}, errors = 0;
+    (errorIdx || []).forEach(function (i) {
+      if (isWhole(i) && i >= 0 && i <= last && !seen[i]) { seen[i] = true; errors++; }
+    });
+    var attempted = last + 1;
+    var c = clean(attempted, errors, seconds, list.length);
+    if (!c.ok) return null;
+    return { attempted: attempted, errors: errors, wcpm: wcpm(attempted, errors, seconds), accuracy: accuracy(attempted, errors) };
+  }
+
   root.FtCore = {
-    words: words, count: count, lines: lines, wcpm: wcpm, accuracy: accuracy, explain: explain, clean: clean,
+    words: words, count: count, lines: lines, wcpm: wcpm, accuracy: accuracy, explain: explain, clean: clean, fromMarks: fromMarks,
     perLineOf: perLineOf, MIN_SECONDS: MIN_SECONDS, MAX_SECONDS: MAX_SECONDS, DEFAULT_PER_LINE: DEFAULT_PER_LINE
   };
 })(typeof window !== 'undefined' ? window : globalThis);

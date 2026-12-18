@@ -74,6 +74,7 @@
     padding: 24px 20px 100px; line-height: 1.45;
   }
   .wrap { max-width: 1180px; margin: 0 auto; }
+  .class-text-row { margin: 0 0 .9rem; }
   .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
   label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
   .hint { color: var(--muted); font-size: .8rem; margin: -.1rem 0 .6rem; font-weight: 400; }
@@ -239,6 +240,7 @@
   </div>
 
   <div class="card" id="bookCard">
+    <div id="classTextBar" class="class-text-row"></div>
     <label for="titleInput">Book or story</label>
     <input type="text" id="titleInput" placeholder="The book the class is reading">
   </div>
@@ -336,6 +338,9 @@
 
 <div id="printArea" class="pk-paper"></div>
 
+<script src="../_shared/store.js"></script>
+<script src="../_shared/book-titles.js"></script>
+<script src="../_shared/class-text.js"></script>
 <script src="../_shared/sample-data.js"></script>
 <script>
 (function () {
@@ -859,6 +864,44 @@
     refreshAll();
   }
   init();
+
+  /* ---------- class text (WE13, _shared/class-text.js) ----------
+     "Use class text" fills the book title when it is empty and puts each of the class's characters on a tab: into
+     the first tab with no name, else onto a new tab while there is room (six at most). A name already on a tab is
+     skipped, so nothing typed is renamed and nothing is lost. Only the title can be replaced, and only after a
+     confirm. The tabs' STEAL charts are never touched. */
+  var classText = window.ClassText && ClassText.mountEditor(document.getElementById('classTextBar'), {
+    plan: function (rec) {
+      var plan = { fills: [], overwrites: [] };
+      if (rec.title) {
+        var have = doc.title.trim();
+        var setTitle = function () { doc.title = rec.title; saveDoc(); refreshAll(); };
+        if (!have) plan.fills.push({ label: 'Book or story', run: setTitle });
+        else if (have !== rec.title) plan.overwrites.push({ label: 'Book or story', current: have, next: rec.title, run: setTitle });
+      }
+      var present = {};
+      doc.characters.forEach(function (c) { if (c.name.trim()) present[c.name.trim().toLowerCase()] = true; });
+      var room = doc.characters.filter(function (c) { return !c.name.trim(); }).length + (M.MAX_CHARACTERS - doc.characters.length);
+      var names = rec.characters.filter(function (n) { return !present[n.toLowerCase()]; });
+      var fit = names.slice(0, Math.max(0, room));
+      if (fit.length) {
+        plan.fills.push({
+          label: 'character tabs (' + fit.join(', ') + ')' + (names.length > fit.length ? '; ' + (names.length - fit.length) + ' more did not fit, six at most' : ''),
+          run: function () {
+            fit.forEach(function (n) {
+              var blank = null;
+              for (var i = 0; i < doc.characters.length; i++) if (!doc.characters[i].name.trim()) { blank = doc.characters[i]; break; }
+              if (!blank) { blank = M.blankCharacter(''); doc.characters.push(blank); }
+              blank.name = n;
+            });
+            saveDoc(); refreshAll();
+          }
+        });
+      }
+      return plan;
+    }
+  });
+  if (classText) classText.arrive();
 
   /* ---------- sample (P15, _shared/sample-data.js) ----------
      An invented character from an invented story. It fills the organizer on

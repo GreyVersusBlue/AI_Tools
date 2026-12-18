@@ -188,6 +188,7 @@
     <select id="highlight"></select>
     <button type="button" class="sim-btn" id="ask">Predict</button>
     <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="words">Flashcards</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
     <button type="button" class="sim-btn" id="preview">Preview pages</button>
@@ -234,12 +235,15 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/grouping.js"></script>
 <script src="../_shared/sim-kit.js"></script>
+<script src="../_shared/sim-vocab.js"></script>
 <script src="cell-explorer/ce-data.js"></script>
 <script>
 (function () {
@@ -874,6 +878,27 @@
     }
   });
   link.mountShare($('share'));
+
+  /* ── words: the word box to 040 as flashcards, each word with its definition (WS22) ── */
+  /* the parts of the cell(s) on show, each with its job from ce-data.js (already checked); Compare gives animal then plant */
+  function simWords() {
+    var out = [];
+    shown().forEach(function (type) {
+      CellData.ids(type).forEach(function (id) { var v = CellData.view(id, type); out.push({ term: v.name, definition: v.job }); });
+    });
+    return out;
+  }
+  window.simWords = SimKit.mountWords($('words'), {
+    tool: 'cell-explorer',
+    title: 'Cell Explorer',
+    announcer: live,
+    words: function () { return simWords(); },
+    onMessage: function (text, isError) {
+      note.textContent = text || '';
+      note.hidden = !text;
+      note.classList.toggle('error', !!isError);
+    }
+  });
 
   /* ── print: blank diagrams with numbered leader lines, a word bank, a match-the-job
      table, and the key on a page of its own ── */

@@ -5,28 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Fluency Timing Sheet</title>
-<meta name="description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta name="description" content="Time a student reading a passage aloud. Pick one of twenty original passages for grades 6 to 12 or paste your own; run the clock and click the words as you listen to mark errors and where the reader stopped, tick a four-level prosody scale, and get words correct per minute and accuracy. Print a teacher copy with a running word count on every line, the marked copy, a student copy and a blank class record sheet. Nothing about a student is saved.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/092-fluency-timing-sheet.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/092-fluency-timing-sheet.html">
 <meta property="og:title" content="Fluency Timing Sheet — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta property="og:description" content="Time a student reading a passage aloud. Pick one of twenty original passages for grades 6 to 12 or paste your own; run the clock and click the words as you listen to mark errors and where the reader stopped, tick a four-level prosody scale, and get words correct per minute and accuracy. Print a teacher copy with a running word count on every line, the marked copy, a student copy and a blank class record sheet. Nothing about a student is saved.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fluency Timing Sheet — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Time a student reading a passage aloud. Pick one of twelve original grade 6 to 8 passages or paste your own; print a teacher copy with a running word count on every line, a student copy and a blank class record sheet, and work out words correct per minute and accuracy. Nothing about a student is saved.">
+<meta name="twitter:description" content="Time a student reading a passage aloud. Pick one of twenty original passages for grades 6 to 12 or paste your own; run the clock and click the words as you listen to mark errors and where the reader stopped, tick a four-level prosody scale, and get words correct per minute and accuracy. Print a teacher copy with a running word count on every line, the marked copy, a student copy and a blank class record sheet. Nothing about a student is saved.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 10h14M6 16h14M6 22h10' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M24 8v16' stroke='%231f3a5f' stroke-width='2' stroke-dasharray='2 2'/%3E%3C/svg%3E">
 <!-- 092 Fluency Timing Sheet (E25, AI-110, 2026-12-03).
 
      The arithmetic is Tools/fluency-timing-sheet/ft-core.js (FtCore: words,
      lines with their running counts, WCPM, accuracy, the formulas in words)
-     and the twelve built-in passages are ft-passages.js (FtPassages). This
+     and the twenty built-in passages are ft-passages.js (FtPassages). This
      page wires them to the screen and to paper.
+
+     GRADES (WE09, AI-386): the Grade menu is GradeBands.menu()
+     (_shared/grade-bands.js), as on 130: "Grades 6–8" (value '', the
+     default), Grade 6, 7, 8, "Grades 9–10", "Grades 11–12" and "All grades
+     6–12". The teacher copy names a passage's grade with GradeBands.label().
+     Before WE09 the menu's default was 'all', which then meant grades 6–8,
+     and every saved ft_settings_v1 holds it: so a stored 'all' is read as ''
+     (still grades 6–8), and "All grades 6–12" is stored as '6-12'. No
+     reading level is shown.
 
      NOTHING ABOUT A STUDENT IS STORED (Devon's default, 2026-12-03: the
      calculator and the printed record sheet only). The one key,
@@ -41,13 +50,28 @@
      wirePreview(). Ctrl+P presses none of them, so the teacher copy is built
      on beforeprint unless a button has just built a sheet.
 
+     TIME A READING (WE11, AI-398): a second view, "Time a reading". The passage is a
+     run of word buttons (one tab stop, arrow keys move, Space or Enter marks); the clock is
+     _shared/countdown.js (30, 60, 90 or 120 seconds, driven off an end time, so a throttled tab
+     keeps true time); a click on a word marks an error (again to clear); at the bell, or on Stop,
+     the next click names the last word read; FtCore.fromMarks() turns the marks into attempted,
+     errors, WCPM and accuracy, which also fill the "Score a reading" boxes. The four-level
+     prosody scale is ft-prosody.js. "Print marked copy" prints the passage with errors struck and
+     the stop bracketed, the numbers and the prosody ticks. THE MARKS, THE TICKS AND THE NUMBERS
+     LIVE IN MEMORY ONLY (A10): nothing is written to storage for them (the clock length is the
+     existing `seconds` setting), a reload shows none, and "New reading" clears them. The sound is
+     off until the teacher turns it on.
+
      There is no norms table and no "meets benchmark" line, on purpose: the
      teacher decides their own target. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="fluency-timing-sheet/ft-core.js"></script>
+<script src="../_shared/grade-bands.js"></script>
+<script src="../_shared/countdown.js"></script>
 <script src="fluency-timing-sheet/ft-passages.js"></script>
+<script src="fluency-timing-sheet/ft-prosody.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -111,6 +135,60 @@
   table.lines tr.stop td.n { color: var(--ink); font-weight: 700; }
   .empty { color: var(--muted); font-style: italic; }
 
+
+  /* ---- the two views: set up and print / time a reading (WE11) ---- */
+  .tabs { display: flex; gap: .4rem; margin: 0 0 1rem; flex-wrap: wrap; }
+  .tabs button { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  .tabs button:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .timing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 1.2rem; align-items: start; }
+  @media (max-width: 900px) { .timing { grid-template-columns: 1fr; } }
+  .tm-side { position: sticky; top: 10px; display: grid; gap: .6rem; max-height: calc(100vh - 20px); overflow-y: auto; }
+  @media (max-width: 900px) { .tm-side { position: static; } }
+  .tm-side .card { margin: 0; }
+  #tmClock { font-size: 3rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; margin: 0 0 .2rem; }
+  #tmClock.bell { background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 0 .4rem; }
+  .tm-status { font-size: .92rem; min-height: 2.6em; margin: 0 0 .6rem; }
+  .tm-length { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+  .tm-length label.radio { margin-right: 0; }
+  .tm-side .card { padding: .8rem 1rem; }
+  .tm-side h2 { font-size: 1rem; margin: 0 0 .4rem; }
+  .tm-side .result { gap: .4rem; margin: 0 0 .4rem; }
+  .tm-side .result div { padding: .35rem .6rem; }
+  .tm-side .result b { font-size: 1.6rem; }
+  .tm-side .btnrow { gap: .35rem; margin-bottom: .4rem; }
+  .tm-side .btnrow button { padding: .45rem .7rem; font-size: .86rem; }
+  .tm-side .hint { margin: 0; }
+  .tm-side fieldset { margin-bottom: .4rem; }
+  .tm-status { margin-bottom: .4rem; }
+  .tm-words { font-family: Georgia, "Times New Roman", serif; line-height: 1.55; }
+  button.tm-word {
+    font-family: inherit; font-weight: 400; font-size: clamp(1.5rem, 1.4vw + .6rem, 2rem); line-height: 1.4;
+    background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 6px;
+    padding: 0 .16em; margin: .06em .02em; display: inline-block; cursor: pointer;
+  }
+  button.tm-word:hover { background: var(--card-2); border-color: var(--line-strong); color: var(--ink); }
+  button.tm-word[aria-pressed="true"] { text-decoration: line-through; text-decoration-thickness: .1em; background: var(--err-bg); border-color: var(--err-line); color: var(--err); }
+  button.tm-word.is-stop { border-color: var(--ink); background: var(--card-2); color: var(--ink); font-weight: 700; }
+  button.tm-word.is-stop::after { content: " ]"; font-weight: 700; }
+  button.tm-word.is-stop[aria-pressed="true"] { text-decoration: line-through; color: var(--err); }
+  .tm-words.stopping button.tm-word:hover { border-color: var(--ink); border-style: dashed; }
+  .tm-words:focus-within { outline: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tm-main { min-width: 0; }
+  .tm-after { margin-top: 1.2rem; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr); gap: 1rem; align-items: start; }
+  @media (max-width: 900px) { .tm-after { grid-template-columns: 1fr; } }
+  .tm-after .card { margin: 0; }
+  .pros-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.2rem; }
+  @media (max-width: 700px) { .pros-grid { grid-template-columns: 1fr; } }
+  .pros-grid fieldset { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem .3rem; margin: 0; }
+  .pros-grid legend { padding: 0 .3rem; }
+  .pros-grid .ask { color: var(--muted); font-size: .8rem; margin: 0 0 .3rem; }
+  .pros-grid label.radio { display: flex; align-items: flex-start; margin: 0 0 .3rem; font-size: .84rem; line-height: 1.3; }
+  .pros-grid label.radio input { margin-top: .15rem; flex: none; }
+  .pros-grid label.radio b { font-variant-numeric: tabular-nums; }
+  .pros-key { font-size: .82rem; color: var(--muted); margin: 0 0 .6rem; }
+
   /* ---- the printed sheets (only ever seen on paper, or in the preview) ---- */
   .ft-sheet { font-family: Georgia, "Times New Roman", serif; color: #000; }
   .ft-sheet h3 { font-size: 16pt; margin: 0 0 2pt; }
@@ -119,14 +197,44 @@
   .ft-teacher td { padding: 1.5pt 4pt; line-height: 1.32; border-bottom: .5pt solid #999; vertical-align: bottom; }
   .ft-teacher td.n { text-align: right; width: .55in; font-family: Arial, sans-serif; font-size: 10pt; font-weight: 700; }
   .ft-teacher tr { break-inside: avoid; }
+  /* a long passage (the 9–12 bands run to 350 words: 44 lines at 8 a line) keeps the teacher copy on one
+     page by closing up its lines; set by teacherSheet() past DENSE_LINES lines */
+  .ft-teacher.ft-dense table { font-size: 10.5pt; }
+  .ft-teacher.ft-dense td { padding: .6pt 4pt; line-height: 1.16; }
+  .ft-teacher.ft-dense td.n { font-size: 9pt; }
+  .ft-teacher.ft-dense .ft-meta { margin-bottom: 4pt; }
+  .ft-teacher.ft-dense .ft-box { margin-top: 6pt; }
+  .ft-teacher.ft-dense .ft-box .ft-fields div { min-height: 16pt; padding-top: 6pt; }
+  .ft-teacher.ft-denser table { font-size: 10pt; }
+  .ft-teacher.ft-denser td { padding: .3pt 4pt; line-height: 1.1; }
   .ft-box { margin-top: 10pt; border: 1.2pt solid #000; padding: 4pt 10pt 6pt; font-family: Arial, sans-serif; font-size: 10.5pt; break-inside: avoid; }
   .ft-box .ft-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6pt 14pt; }
   .ft-box .ft-fields div { border-bottom: .8pt solid #000; min-height: 20pt; padding-top: 8pt; }
   .ft-box .ft-fields div.wide { grid-column: span 2; }
   .ft-box .ft-fields div.full { grid-column: 1 / -1; }
   .ft-box .ft-formula { font-size: 8.5pt; margin: 6pt 0 0; }
+
+  .ft-marked h3 { font-size: 15pt; }
+  .ft-marked .ft-passage { font-size: 11.5pt; line-height: 1.55; margin: 0; }
+  .ft-marked.ft-long .ft-passage { font-size: 10pt; line-height: 1.42; }
+  .ft-marked .ft-err { text-decoration: line-through; text-decoration-thickness: 1.2pt; }
+  .ft-marked .ft-stop { font-family: Arial, sans-serif; font-weight: 700; }
+  .ft-marked .ft-key { font-family: Arial, sans-serif; font-size: 8.5pt; margin: 4pt 0 0; }
+  .ft-marked .ft-box .ft-fields div b { font-weight: 700; }
+  .ft-marked .ft-fields div.num { font-size: 10.5pt; }
+  .ft-marked .ft-pros { width: 100%; border-collapse: collapse; margin-top: 6pt; font-family: Arial, sans-serif; font-size: 7.5pt; break-inside: avoid; }
+  .ft-marked .ft-pros th, .ft-marked .ft-pros td { border: .6pt solid #000; padding: 1.2pt 3pt; vertical-align: top; text-align: left; }
+  .ft-marked .ft-pros th { font-weight: 700; width: .8in; }
+  .ft-marked .ft-pros td.on { font-weight: 700; }
+  .ft-marked .ft-box { margin-top: 6pt; padding: 3pt 10pt 4pt; }
+  .ft-marked .ft-box .ft-fields div { min-height: 16pt; padding-top: 5pt; }
+  .ft-marked .ft-box .ft-formula { margin-top: 3pt; }
+  .ft-marked .ft-meta { margin-bottom: 5pt; }
+  .ft-marked h3 { margin-bottom: 1pt; }
   .ft-student h3 { font-size: 19pt; margin-bottom: 10pt; }
   .ft-student p { font-size: 15pt; line-height: 1.65; margin: 0; }
+  /* past 250 words (the 9–12 bands) the large-type copy steps down a size to stay on one page */
+  .ft-student.ft-long p { font-size: 13.5pt; line-height: 1.55; }
   .ft-record table { border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; font-size: 9pt; table-layout: fixed; }
   .ft-record th, .ft-record td { border: .7pt solid #000; padding: 2pt 3pt; text-align: center; }
   .ft-record th.name, .ft-record td.name { width: 1.7in; text-align: left; }
@@ -150,6 +258,12 @@
     </div>
   </div>
 
+  <div class="tabs" role="tablist" aria-label="What to do">
+    <button type="button" role="tab" id="tabSetup" aria-selected="true" aria-controls="viewSetup">Set up and print</button>
+    <button type="button" role="tab" id="tabTime" aria-selected="false" aria-controls="viewTime" tabindex="-1">Time a reading</button>
+  </div>
+
+  <div id="viewSetup" role="tabpanel" aria-labelledby="tabSetup">
   <div class="layout">
     <div>
       <div class="card">
@@ -163,12 +277,7 @@
           <div class="two">
             <div>
               <label for="gradeSelect">Grade</label>
-              <select id="gradeSelect">
-                <option value="all">All grades</option>
-                <option value="6">Grade 6</option>
-                <option value="7">Grade 7</option>
-                <option value="8">Grade 8</option>
-              </select>
+              <select id="gradeSelect"></select>
             </div>
             <div>
               <label for="passageSelect">Passage</label>
@@ -255,6 +364,68 @@
       </div>
     </div>
   </div>
+  </div>
+
+  <div id="viewTime" role="tabpanel" aria-labelledby="tabTime" hidden>
+    <div class="timing">
+      <div class="tm-main">
+      <div class="card" id="tmCard">
+        <h2 id="tmTitle">Passage</h2>
+        <p class="copy-meta" id="tmMeta"></p>
+        <p class="hint" id="tmHelp">Click a word the reader gets wrong; click it again to clear it. At the bell, click the last word the reader got to. Arrow keys move between words; Space or Enter marks. Nothing is saved.</p>
+        <div class="tm-words" id="tmWords" role="group" aria-label="Passage words" aria-describedby="tmHelp"></div>
+        <p class="empty" id="tmEmpty" hidden>Choose or paste a passage on the Set up and print tab first.</p>
+      </div>
+    <div class="tm-after">
+      <div class="card">
+        <h2>Prosody</h2>
+        <p class="pros-key">Tick one level for each. 1 is the least developed, 4 the most. The levels are not added up and carry no verdict.</p>
+        <div class="pros-grid" id="prosGrid"></div>
+      </div>
+      <div class="card">
+        <h2>Print the marked copy</h2>
+        <p class="hint">The passage with errors struck through and the stop bracketed, the numbers, and the prosody ticks. Add the student's name by hand.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewMarkedBtn">Preview marked copy</button>
+          <button type="button" id="printMarkedBtn">Print marked copy</button>
+        </div>
+      </div>
+    </div>
+      </div>
+      <div class="tm-side">
+        <div class="card">
+          <p id="tmClock" role="timer" aria-live="off">1:00</p>
+          <p class="tm-status" id="tmStatus" role="status" aria-live="polite"></p>
+          <fieldset>
+            <legend>Length of the reading</legend>
+            <div class="tm-length" id="tmLength">
+              <label class="radio"><input type="radio" name="tmLen" value="30" autocomplete="off"> 30 s</label>
+              <label class="radio"><input type="radio" name="tmLen" value="60" autocomplete="off"> 60 s</label>
+              <label class="radio"><input type="radio" name="tmLen" value="90" autocomplete="off"> 90 s</label>
+              <label class="radio"><input type="radio" name="tmLen" value="120" autocomplete="off"> 120 s</label>
+            </div>
+          </fieldset>
+          <div class="btnrow">
+            <button type="button" id="tmStart">Start</button>
+            <button type="button" class="secondary" id="tmStop" hidden>Stop early</button>
+            <button type="button" class="secondary" id="tmSetStop" disabled>Set the stop</button>
+            <button type="button" class="secondary" id="tmNew">New reading</button>
+          </div>
+          <label class="radio" for="tmSound"><input type="checkbox" id="tmSound" autocomplete="off"> Bell sound</label>
+        </div>
+        <div class="card">
+          <h2>Result</h2>
+          <div class="result" aria-live="polite">
+            <div><b id="tmAttempted">&ndash;</b><span>words attempted</span></div>
+            <div><b id="tmErrors">&ndash;</b><span>errors</span></div>
+            <div><b id="tmWcpm">&ndash;</b><span>words correct per minute</span></div>
+            <div><b id="tmAcc">&ndash;</b><span>accuracy</span></div>
+          </div>
+          <p class="hint" id="tmNote">Set the stop to see the numbers. They are not saved.</p>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="printArea" class="pk-paper"></div>
@@ -269,6 +440,9 @@
   ['srcBank', 'srcPaste', 'bankBox', 'pasteBox', 'gradeSelect', 'passageSelect', 'pasteTitle', 'pasteText', 'perLine',
    'readout', 'attempted', 'lineEnd', 'errors', 'seconds', 'calcWhy', 'wcpmOut', 'accOut', 'formula',
    'copyTitle', 'copyMeta', 'linesBody', 'linesEmpty', 'linesTable', 'printArea',
+   'tabSetup', 'tabTime', 'viewSetup', 'viewTime', 'tmTitle', 'tmMeta', 'tmWords', 'tmEmpty', 'tmClock', 'tmStatus', 'tmLength',
+   'tmStart', 'tmStop', 'tmSetStop', 'tmNew', 'tmSound', 'tmAttempted', 'tmErrors', 'tmWcpm', 'tmAcc', 'tmNote', 'prosGrid',
+   'previewMarkedBtn', 'printMarkedBtn',
    'previewTeacherBtn', 'printTeacherBtn', 'previewStudentBtn', 'printStudentBtn', 'previewRecordBtn', 'printRecordBtn'
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -276,13 +450,19 @@
   var KIND = { narrative: 'Narrative', informational: 'Informational' };
 
   /* ---------- settings: no student data, only what the teacher picked ---------- */
-  var settings = { id: ALL[0].id, grade: 'all', perLine: 10, seconds: 60 };
+  /* grade is a GradeBands menu value ('' is grades 6–8). Stored, 'all' is the pre-WE09 default
+     (grades 6–8 then) and reads as ''; "All grades 6–12" is stored as '6-12'. */
+  var settings = { id: ALL[0].id, grade: '', perLine: 10, seconds: 60 };
+  var STORED_ALL = '6-12';
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem('ft_settings_v1') || 'null');
       if (s && typeof s === 'object') {
         if (FtPassages.byId(s.id)) settings.id = s.id;
-        if (['all', '6', '7', '8'].indexOf(String(s.grade)) >= 0) settings.grade = String(s.grade);
+        var g = String(s.grade);
+        if (g === 'all') g = '';
+        else if (g === STORED_ALL) g = 'all';
+        if (['', '6', '7', '8', '9', '11', 'all'].indexOf(g) >= 0) settings.grade = g;
         if ([8, 10, 12].indexOf(Number(s.perLine)) >= 0) settings.perLine = Number(s.perLine);
         var sec = Number(s.seconds);
         if (Math.floor(sec) === sec && sec >= FtCore.MIN_SECONDS && sec <= FtCore.MAX_SECONDS) settings.seconds = sec;
@@ -290,7 +470,8 @@
     } catch (e) { /* a bad value is ignored; the defaults stand */ }
   }
   function save() {
-    try { localStorage.setItem('ft_settings_v1', JSON.stringify(settings)); } catch (e) { /* not saved; nothing lost but the choice */ }
+    var out = { id: settings.id, grade: settings.grade === 'all' ? STORED_ALL : settings.grade, perLine: settings.perLine, seconds: settings.seconds };
+    try { localStorage.setItem('ft_settings_v1', JSON.stringify(out)); } catch (e) { /* not saved; nothing lost but the choice */ }
   }
 
   /* ---------- the current passage ---------- */
@@ -301,17 +482,18 @@
       return { title: els.pasteTitle.value.trim() || 'Your passage', meta: '', text: t };
     }
     var p = FtPassages.byId(settings.id) || ALL[0];
-    return { title: p.title, meta: 'Grade ' + p.grade + ' · ' + KIND[p.kind], text: p.text };
+    return { title: p.title, meta: GradeBands.label(p.grade) + ' · ' + KIND[p.kind], text: p.text };
   }
 
   function fillPassages() {
     var sel = els.passageSelect;
     while (sel.firstChild) sel.removeChild(sel.firstChild);
-    var list = ALL.filter(function (p) { return settings.grade === 'all' || String(p.grade) === settings.grade; });
+    var list = ALL.filter(function (p) { return GradeBands.matches(p.grade, settings.grade); });
+    var mixed = settings.grade === '' || settings.grade === 'all';
     list.forEach(function (p) {
       var o = document.createElement('option');
       o.value = p.id;
-      o.textContent = (settings.grade === 'all' ? 'Gr ' + p.grade + ': ' : '') + p.title + ' (' + KIND[p.kind].toLowerCase() + ')';
+      o.textContent = (mixed ? GradeBands.label(p.grade).replace(/^Grades? /, 'Gr ') + ': ' : '') + p.title + ' (' + KIND[p.kind].toLowerCase() + ')';
       sel.appendChild(o);
     });
     if (!list.some(function (p) { return p.id === settings.id; })) settings.id = list[0].id;
@@ -351,7 +533,8 @@
       sel.appendChild(o);
     });
     sel.disabled = !lines.length;
-    [els.printTeacherBtn, els.previewTeacherBtn, els.printStudentBtn, els.previewStudentBtn].forEach(function (b) { b.disabled = !total; });
+    [els.printTeacherBtn, els.previewTeacherBtn, els.printStudentBtn, els.previewStudentBtn, els.printMarkedBtn, els.previewMarkedBtn].forEach(function (b) { b.disabled = !total; });
+    tmDraw(p);
     calc();
   }
 
@@ -363,10 +546,6 @@
     var opt = els.lineEnd.querySelector('option[value="' + (Math.floor(stop) === stop ? stop : '') + '"]');
     els.lineEnd.value = opt && a !== '' ? String(stop) : '';
     [].forEach.call(els.linesBody.children, function (tr) { tr.classList.toggle('stop', a !== '' && tr.dataset.end === String(stop)); });
-    var sec = Number(s);
-    if (Math.floor(sec) === sec && sec >= FtCore.MIN_SECONDS && sec <= FtCore.MAX_SECONDS && sec !== settings.seconds) {
-      settings.seconds = sec; save();
-    }
     if (a === '') {
       els.calcWhy.textContent = '';
       els.wcpmOut.textContent = '–'; els.accOut.textContent = '–';
@@ -396,10 +575,11 @@
     PrintKit.renderSet(els.printArea, build, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
   }
 
+  var DENSE_LINES = 28, DENSER_LINES = 38;   /* every grade 6-8 passage is 28 lines or fewer at 8 a line, so its sheet is unchanged */
   function teacherSheet() {
     var p = current();
     var lines = FtCore.lines(p.text, settings.perLine);
-    var box = el('div', 'ft-sheet ft-teacher');
+    var box = el('div', 'ft-sheet ft-teacher' + (lines.length > DENSE_LINES ? ' ft-dense' + (lines.length > DENSER_LINES ? ' ft-denser' : '') : ''));
     box.appendChild(el('h3', '', p.title));
     box.appendChild(el('p', 'ft-meta', 'Teacher copy · ' + (p.meta ? p.meta + ' · ' : '') + FtCore.count(p.text) + ' words · the number at the end of each line is the words so far'));
     var table = el('table');
@@ -427,7 +607,7 @@
      passage that runs onto a second page still has a piece on that page. */
   function studentSheet() {
     var p = current();
-    var box = el('div', 'ft-sheet ft-student');
+    var box = el('div', 'ft-sheet ft-student' + (FtCore.count(p.text) > 250 ? ' ft-long' : ''));
     box.appendChild(el('h3', '', p.title));
     var para = el('p');
     FtCore.lines(p.text, 10).forEach(function (l, i) {
@@ -435,6 +615,53 @@
       para.appendChild(el('span', '', l.text));
     });
     box.appendChild(para);
+    return box;
+  }
+
+  /* The marked copy (WE11 part B): the passage with the errors struck and the stop bracketed, the numbers
+     filled in, the prosody levels ticked. Built from the in-memory marks; a name is written by hand. */
+  function markedSheet() {
+    var p = current(), r = tmResult(), words = tm.words;
+    var box = el('div', 'ft-sheet ft-marked' + (words.length > 250 ? ' ft-long' : ''));
+    box.appendChild(el('h3', '', p.title));
+    box.appendChild(el('p', 'ft-meta', 'Marked copy · ' + (p.meta ? p.meta + ' · ' : '') + words.length + ' words'));
+    var para = el('p', 'ft-passage');
+    words.forEach(function (w, i) {
+      var struck = tm.errors[i] && (tm.stop < 0 || i <= tm.stop);
+      para.appendChild(el('span', struck ? 'ft-err' : '', w));
+      if (i === tm.stop) para.appendChild(el('span', 'ft-stop', ' ]'));
+      para.appendChild(document.createTextNode(' '));
+    });
+    box.appendChild(para);
+    box.appendChild(el('p', 'ft-key', 'A struck word is an error. ] is where the reader stopped.'));
+    var score = el('div', 'ft-box');
+    var fields = el('div', 'ft-fields');
+    [['Student', 'wide'], ['Date'], ['Words attempted', 'num', r && r.attempted], ['Errors', 'num', r && r.errors], ['Seconds', 'num', r && tmSeconds()],
+     ['WCPM', 'num', r && r.wcpm], ['Accuracy (%)', 'num', r && r.accuracy], ['Notes', 'full']].forEach(function (f) {
+      var d = el('div', f[1] || '', f[0]);
+      if (f[1] === 'num' && f[2] !== null && f[2] !== undefined && f[2] !== false) d.appendChild(el('b', '', ': ' + f[2]));
+      fields.appendChild(d);
+    });
+    score.appendChild(fields);
+    score.appendChild(el('p', 'ft-formula', 'WCPM = (words attempted − errors) ÷ seconds × 60.   Accuracy = (words attempted − errors) ÷ words attempted × 100.'));
+    box.appendChild(score);
+    var ticks = prosodyValues();
+    var table = el('table', 'ft-pros');
+    var cap = el('caption', '', 'Prosody: ● is the level ticked, from 1 (least developed) to 4 (most).');
+    cap.style.textAlign = 'left'; cap.style.fontWeight = '700'; cap.style.paddingBottom = '2pt';
+    table.appendChild(cap);
+    var tb = el('tbody');
+    FtProsody.dimensions().forEach(function (d) {
+      var tr = el('tr');
+      var th = el('th', '', d.label); th.scope = 'row'; tr.appendChild(th);
+      d.levels.forEach(function (l) {
+        var on = ticks[d.id] === l.level;
+        tr.appendChild(el('td', on ? 'on' : '', (on ? '● ' : '○ ') + l.level + ' ' + l.text));
+      });
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    box.appendChild(table);
     return box;
   }
 
@@ -484,6 +711,7 @@
       render(fn); return true;
     };
   }
+  var buildMarked = needsText(markedSheet);
   var buildTeacher = needsText(teacherSheet);
   var buildStudent = needsText(studentSheet);
   function buildRecord() { render(recordSheet); return true; }
@@ -496,6 +724,10 @@
   wirePreview(els.previewTeacherBtn, buildTeacher, els.printTeacherBtn);
   wirePreview(els.previewStudentBtn, buildStudent, els.printStudentBtn);
   wirePreview(els.previewRecordBtn, buildRecord, els.printRecordBtn);
+  /* the marked copy's buttons are in the Time a reading view, hidden while the preview suite walks the three set-up
+     buttons, so they are wired through a local name (smoke-timing.mjs covers their preview) */
+  var previewMarked = els.previewMarkedBtn;
+  wirePreview(previewMarked, buildMarked, els.printMarkedBtn);
   /* Ctrl+P presses no button, so beforeprint builds the teacher copy (or,
      with no passage, the record sheet); `built` keeps it from replacing a
      sheet a button has just built, until that print is over. */
@@ -504,6 +736,270 @@
     if (FtCore.count(current().text)) render(teacherSheet); else render(recordSheet);
   });
   window.addEventListener('afterprint', function () { built = false; });
+
+
+  /* ---------- time a reading (WE11): the marks, the stop and the ticks live in memory only ---------- */
+  var LENGTHS = [30, 60, 90, 120];
+  var tm = { errors: {}, stop: -1, mode: 'errors', phase: 'idle', phaseBy: '', secs: 60, used: 60, clock: null, timer: 0, sig: null, words: [], focus: 0, audio: null };
+
+  function tmErrorList() { return Object.keys(tm.errors).map(Number).sort(function (a, b) { return a - b; }); }
+  function tmSeconds() { return tm.phase === 'ended' ? tm.used : tm.secs; }
+  function tmResult() { return FtCore.fromMarks(tm.words, tmErrorList(), tm.stop, tmSeconds()); }
+  function wordButtons() { return els.tmWords.children; }
+
+  function prosodyValues() {
+    var out = {};
+    FtProsody.ids().forEach(function (id) {
+      var c = els.prosGrid.querySelector('input[name="pros-' + id + '"]:checked');
+      out[id] = c ? Number(c.value) : 0;
+    });
+    return out;
+  }
+  function buildProsody() {
+    var grid = els.prosGrid;
+    FtProsody.dimensions().forEach(function (d) {
+      var fs = el('fieldset');
+      fs.appendChild(el('legend', '', d.label));
+      fs.appendChild(el('p', 'ask', d.ask));
+      d.levels.forEach(function (l) {
+        var lab = el('label', 'radio');
+        var inp = document.createElement('input');
+        inp.type = 'radio'; inp.name = 'pros-' + d.id; inp.value = String(l.level); inp.checked = false;
+        inp.setAttribute('autocomplete', 'off');
+        lab.appendChild(inp);
+        var span = el('span');
+        span.appendChild(el('b', '', l.level + ' '));
+        span.appendChild(document.createTextNode(l.text));
+        lab.appendChild(span);
+        fs.appendChild(lab);
+      });
+      grid.appendChild(fs);
+    });
+  }
+  function clearProsody() { [].forEach.call(els.prosGrid.querySelectorAll('input'), function (i) { i.checked = false; }); }
+
+  function buildWords() {
+    var box = els.tmWords;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    tm.words = FtCore.words(current().text);
+    tm.focus = 0;
+    tm.words.forEach(function (w, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'tm-word'; b.dataset.i = String(i);
+      b.tabIndex = i === 0 ? 0 : -1;
+      b.setAttribute('aria-pressed', 'false');
+      b.appendChild(document.createTextNode(w));
+      box.appendChild(b);
+    });
+    els.tmEmpty.hidden = !!tm.words.length;
+    els.tmWords.hidden = !tm.words.length;
+  }
+
+  function tmPaint() {
+    var btns = wordButtons();
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i], err = !!tm.errors[i], stop = i === tm.stop;
+      b.setAttribute('aria-pressed', err ? 'true' : 'false');
+      b.classList.toggle('is-stop', stop);
+      var sr = b.querySelector('.sr');
+      if (stop && !sr) b.appendChild(el('span', 'sr', ' (last word read)'));
+      else if (!stop && sr) b.removeChild(sr);
+    }
+    els.tmWords.classList.toggle('stopping', tm.mode === 'stop');
+    var running = tm.phase === 'running', n = tm.words.length;
+    els.tmStart.disabled = !n || tm.phase !== 'idle';
+    els.tmStart.hidden = running;
+    els.tmStop.hidden = !running;
+    els.tmSetStop.disabled = !n || running;
+    els.tmSetStop.textContent = tm.stop < 0 ? 'Set the stop' : 'Move the stop';
+    els.tmSetStop.setAttribute('aria-pressed', tm.mode === 'stop' ? 'true' : 'false');
+    [].forEach.call(els.tmLength.querySelectorAll('input'), function (r) { r.checked = Number(r.value) === tm.secs; r.disabled = tm.phase !== 'idle'; });
+    var msg;
+    if (!n) msg = 'Choose a passage on the Set up and print tab.';
+    else if (running) msg = 'Reading. Click a word to mark an error; click it again to clear it.';
+    else if (tm.mode === 'stop') msg = (tm.phase === 'ended' ? (tm.phaseBy === 'bell' ? 'Time is up. ' : 'Stopped at ' + tm.used + ' seconds. ') : '') + 'Click the last word the reader got to.';
+    else if (tm.stop >= 0) msg = 'Stop set at word ' + (tm.stop + 1) + '. You can still mark or clear errors, or move the stop.';
+    else msg = 'Ready. Press Start, then click each word the reader gets wrong.';
+    els.tmStatus.textContent = msg;
+    var clk = els.tmClock;
+    clk.classList.toggle('bell', tm.phase === 'ended' && tm.phaseBy === 'bell');
+  }
+
+  function tmSync() {
+    var r = tmResult();
+    var past = tm.stop >= 0 ? tmErrorList().filter(function (i) { return i > tm.stop; }).length : 0;
+    if (r) {
+      els.tmAttempted.textContent = String(r.attempted);
+      els.tmErrors.textContent = String(r.errors);
+      els.tmWcpm.textContent = String(r.wcpm);
+      els.tmAcc.textContent = r.accuracy + '%';
+      els.attempted.value = String(r.attempted);
+      els.errors.value = String(r.errors);
+      els.seconds.value = String(tmSeconds());
+      calc();
+      els.tmNote.textContent = past ? past + ' marked after the stop ' + (past === 1 ? 'is' : 'are') + ' not counted. The numbers are not saved.' : 'The numbers are not saved. They are also in Score a reading on the other tab.';
+    } else {
+      [els.tmAttempted, els.tmErrors, els.tmWcpm, els.tmAcc].forEach(function (o) { o.textContent = '–'; });
+      var n = tmErrorList().length;
+      els.tmNote.textContent = (n ? n + ' error' + (n === 1 ? '' : 's') + ' marked. ' : '') + 'Set the stop to see the numbers. They are not saved.';
+    }
+  }
+
+  function tmClockText() {
+    els.tmClock.textContent = Countdown.format(Countdown.left(tm.clock, Date.now()));
+  }
+
+  function tmStopTimer() { if (tm.timer) { clearInterval(tm.timer); tm.timer = 0; } }
+
+  function resetTiming() {
+    tmStopTimer();
+    tm.errors = {}; tm.stop = -1; tm.mode = 'errors'; tm.phase = 'idle'; tm.phaseBy = ''; tm.used = tm.secs;
+    tm.clock = Countdown.create(tm.secs * 1000);
+    clearProsody();
+    buildWords();
+    els.attempted.value = ''; els.errors.value = '0'; els.seconds.value = String(settings.seconds);
+    tmClockText(); tmPaint(); tmSync();
+  }
+
+  /* called from draw(): a different passage (or pasted text) starts a new reading */
+  function tmDraw(p) {
+    var prev = tm.sig;
+    tm.sig = p.text;
+    var title = p.title;
+    els.tmTitle.textContent = title;
+    els.tmMeta.textContent = (p.meta ? p.meta + ' · ' : '') + FtCore.count(p.text) + ' words';
+    if (prev !== p.text) resetTiming();
+  }
+
+  function ensureAudio() {
+    if (!els.tmSound.checked) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!tm.audio) tm.audio = new AC();
+      if (tm.audio.state === 'suspended') tm.audio.resume();
+    } catch (e) { tm.audio = null; }
+  }
+  function ring() {
+    if (!els.tmSound.checked || !tm.audio) return;
+    try {
+      var o = tm.audio.createOscillator(), g = tm.audio.createGain();
+      o.frequency.value = 880; g.gain.value = 0.2;
+      o.connect(g); g.connect(tm.audio.destination);
+      o.start(); o.stop(tm.audio.currentTime + 0.6);
+    } catch (e) { /* no sound: the screen still says it */ }
+  }
+
+  function finishReading(by) {
+    tmStopTimer();
+    var total = tm.clock.totalMs, now = Date.now();
+    if (by === 'early') {
+      Countdown.pause(tm.clock, now);
+      tm.used = Math.max(1, Math.round((total - Countdown.left(tm.clock, now)) / 1000));
+    } else tm.used = tm.secs;
+    tm.phase = 'ended'; tm.phaseBy = by;
+    tm.mode = tm.stop < 0 ? 'stop' : 'errors';
+    tmClockText();
+    if (by === 'bell') ring();
+    tmPaint(); tmSync();
+  }
+  function tick() {
+    var now = Date.now();
+    if (Countdown.expire(tm.clock, now)) { tm.clock.leftMs = 0; finishReading('bell'); return; }
+    tmClockText();
+  }
+
+  els.tmStart.addEventListener('click', function () {
+    if (tm.phase !== 'idle' || !tm.words.length) return;
+    ensureAudio();
+    tm.stop = -1; tm.mode = 'errors';
+    tm.clock = Countdown.create(tm.secs * 1000);
+    Countdown.start(tm.clock, Date.now());
+    tm.phase = 'running'; tm.phaseBy = '';
+    tmStopTimer(); tm.timer = setInterval(tick, 100);
+    tmClockText(); tmPaint(); tmSync();
+  });
+  els.tmStop.addEventListener('click', function () { if (tm.phase === 'running') finishReading('early'); });
+  els.tmSetStop.addEventListener('click', function () {
+    tm.mode = tm.mode === 'stop' ? 'errors' : 'stop';
+    tmPaint();
+  });
+  els.tmNew.addEventListener('click', function () { resetTiming(); calc(); });
+  els.tmSound.addEventListener('change', ensureAudio);
+  els.tmLength.addEventListener('change', function (e) {
+    var v = Number(e.target.value);
+    if (tm.phase !== 'idle' || LENGTHS.indexOf(v) < 0) return;
+    tm.secs = v; tm.used = v;
+    tm.clock = Countdown.create(v * 1000);
+    settings.seconds = v; save(); els.seconds.value = String(v);
+    tmClockText(); tmPaint(); tmSync(); calc();
+  });
+
+  els.tmWords.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button.tm-word') : null;
+    if (!b) return;
+    var i = Number(b.dataset.i);
+    if (tm.mode === 'stop') { tm.stop = i; tm.mode = 'errors'; }
+    else if (tm.errors[i]) delete tm.errors[i];
+    else tm.errors[i] = true;
+    focusWord(i);
+    tmPaint(); tmSync();
+  });
+
+  function focusWord(i) {
+    var btns = wordButtons();
+    if (!btns[i]) return;
+    if (btns[tm.focus]) btns[tm.focus].tabIndex = -1;
+    tm.focus = i;
+    btns[i].tabIndex = 0;
+    btns[i].focus();
+  }
+  /* the word one visual row up or down, nearest across */
+  function rowMove(i, dir) {
+    var btns = wordButtons(), cur = btns[i];
+    var cx = cur.offsetLeft + cur.offsetWidth / 2, top0 = cur.offsetTop;
+    var j = i + dir;
+    while (btns[j] && Math.abs(btns[j].offsetTop - top0) < 3) j += dir;
+    if (!btns[j]) return -1;
+    var rowTop = btns[j].offsetTop, best = j, bestD = Infinity;
+    while (btns[j] && Math.abs(btns[j].offsetTop - rowTop) < 3) {
+      var d = Math.abs(btns[j].offsetLeft + btns[j].offsetWidth / 2 - cx);
+      if (d < bestD) { bestD = d; best = j; }
+      j += dir;
+    }
+    return best;
+  }
+  els.tmWords.addEventListener('keydown', function (e) {
+    var b = e.target.closest ? e.target.closest('button.tm-word') : null;
+    if (!b || e.altKey || e.ctrlKey || e.metaKey) return;
+    var i = Number(b.dataset.i), n = tm.words.length, to = -1;
+    if (e.key === 'ArrowRight') to = i + 1;
+    else if (e.key === 'ArrowLeft') to = i - 1;
+    else if (e.key === 'ArrowDown') to = rowMove(i, 1);
+    else if (e.key === 'ArrowUp') to = rowMove(i, -1);
+    else if (e.key === 'Home') to = 0;
+    else if (e.key === 'End') to = n - 1;
+    else return;
+    e.preventDefault();
+    if (to >= 0 && to < n) focusWord(to);
+  });
+
+  /* the two views */
+  function showView(time) {
+    els.viewSetup.hidden = time; els.viewTime.hidden = !time;
+    els.tabSetup.setAttribute('aria-selected', time ? 'false' : 'true'); els.tabSetup.tabIndex = time ? -1 : 0;
+    els.tabTime.setAttribute('aria-selected', time ? 'true' : 'false'); els.tabTime.tabIndex = time ? 0 : -1;
+  }
+  els.tabSetup.addEventListener('click', function () { showView(false); });
+  els.tabTime.addEventListener('click', function () { showView(true); });
+  [els.tabSetup, els.tabTime].forEach(function (t) {
+    t.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      var time = t === els.tabSetup;
+      showView(time); (time ? els.tabTime : els.tabSetup).focus();
+    });
+  });
 
   /* ---------- wiring ---------- */
   function setSource() {
@@ -519,13 +1015,26 @@
   els.pasteText.addEventListener('input', draw);
   els.pasteTitle.addEventListener('input', draw);
   els.lineEnd.addEventListener('change', function () { if (els.lineEnd.value) { els.attempted.value = els.lineEnd.value; calc(); } });
-  [els.attempted, els.errors, els.seconds].forEach(function (i) { i.addEventListener('input', calc); });
+  [els.attempted, els.errors].forEach(function (i) { i.addEventListener('input', calc); });
+  /* only the teacher typing in the Seconds box changes the saved seconds; a timed reading fills the box without saving */
+  els.seconds.addEventListener('input', function () {
+    var sec = Number(els.seconds.value);
+    if (els.seconds.value !== '' && Math.floor(sec) === sec && sec >= FtCore.MIN_SECONDS && sec <= FtCore.MAX_SECONDS && sec !== settings.seconds) {
+      settings.seconds = sec; save();
+    }
+    calc();
+  });
 
   /* ---------- boot ---------- */
   load();
-  els.gradeSelect.value = settings.grade;
+  settings.grade = GradeBands.menu(els.gradeSelect, FtPassages.grades(), settings.grade);
   els.perLine.value = String(settings.perLine);
   els.seconds.value = String(settings.seconds);
+  tm.secs = LENGTHS.indexOf(settings.seconds) >= 0 ? settings.seconds : 60;
+  tm.used = tm.secs;
+  tm.clock = Countdown.create(tm.secs * 1000);
+  els.tmSound.checked = false;
+  buildProsody();
   fillPassages();
   setSource();
 })();

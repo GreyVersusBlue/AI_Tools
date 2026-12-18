@@ -690,6 +690,47 @@
         }).filter(Boolean).slice(0, 3).map(function (src) { return { text: '', source: src }; });
         return { v: 1, from: 'citation-generator', name: 'Evidence from citations', claim: '', evidence: evidence.length ? evidence : [{ text: '', source: '' }] };
       }
+    },
+    {
+      from: 'civilization-comparison-chart',
+      to: 'historical-trading-card-maker',
+      label: 'Make trading cards',
+      note: 'one card for each civilization on the chart',
+      /* WH22 (AI-392, 2026-12-16). No sheet row: 096 has no share sheet; its "Make trading cards"
+         button calls Handoffs.open() itself. 096's state for this entry is { civs: [{ name, dates,
+         geography, achievements }] }: the civilizations on the chart, in chart order, each with two
+         of its built-in GRAPES cells (3 to 7 of them; the transform keeps 7 at most). The result is
+         064's own share payload ({ v, name, cards }, the shape its Share button sends and
+         HtcmStore.repairCard() reads; the spec's [label, value] stat pairs and top-level rarity are
+         the sample-deck shape, which repairCard() would have emptied): a card per civilization, its
+         dates as the one stat, the geography and achievements cells as the facts on the back, epic
+         rarity, no stars, no photo and the deck's theme; and the deck's settings, 064's reference
+         size (3.5 x 5 in, four to a page) on the classic theme. Two cells, not the spec's three
+         with politics, and the reference size, not the standard 2.5 x 3.5 in: measured (AI-392),
+         three cells of up to 28 words overflow a standard back for 13 of the 15 and a reference
+         back for one, and two overflow a standard back for 7 of the 15 under DejaVu Sans (CI's
+         font). Two on a reference card fit all fifteen under both fonts (test:civ-chart-pack2).
+         A teacher can still pick the smaller size in 064; its own badge says when stats clip.
+         064 saves the arrival as a new deck, "Civilizations from 096" (with " (shared)" added when
+         that name is taken), and never over one. Nothing about a student exists in 096 to travel. */
+      sheet: false,
+      sent: 'Opened these civilizations in the Trading Card Maker in a new tab. They are saved there as a new deck; editing it does not change this chart.',
+      transform: function (state) {
+        var cards = (Array.isArray(state && state.civs) ? state.civs : []).slice(0, 7).map(function (c) {
+          var name = clip(c && c.name, 100);
+          if (!name) return null;
+          var dates = clip(c.dates, 100);
+          return {
+            name: name,
+            image: null,
+            stats: dates ? [{ label: 'Dates', value: dates }] : [],
+            facts: [c.geography, c.achievements].map(function (f) { return clip(f, 400); }).filter(Boolean),
+            meta: { rarity: 'epic', setName: '', cardNo: 0, setSize: 0, stars: 0 },
+            theme: null
+          };
+        }).filter(Boolean);
+        return { v: 1, name: 'Civilizations from 096', settings: { size: 'reference', theme: 'classic' }, cards: cards };
+      }
     }
   ];
 
@@ -741,6 +782,72 @@
         return 'This run makes a link of ' + built.url.length.toLocaleString('en-US') +
           ' characters even with fewer rows, and a link longer than about 7,500 characters may not open. Nothing was sent. ' +
           'Use Copy as table and paste it into Data Table \u2192 Chart Builder instead.';
+      }
+    });
+  });
+
+  /* WS22 (2026-12-15): a simulation's word box -> 040 Vocabulary Flashcards. One entry per sim with a word
+     box (095, 102, 103, 104, 114, 126, 127, 140, 142), written once. A sim calls SimKit.mountWords(), which
+     sends { title, words: [{ term, definition }] }: the page's current word box, each word with a short
+     definition from SimVocab (or the page's own, for 095 and 104, whose words come from their data files).
+     The transform is 040's own share payload, { name, words }: the list named "<sim title> words" and one
+     "term: definition" line a word (wordLine), a word with no definition as "term: " so 040 shows it blank.
+     Nothing else travels: no setup, no prediction, nothing about a student (a sim has none). 040 saves the
+     arrival as its own list and never over one of the teacher's; this file writes nothing there. Part 1
+     wires 126, 140 and 114; the other six pages get their button in part 2. */
+  var SIM_TO_WORDS = ['cycle-stepper', 'moon-phases', 'punnett-square', 'cell-explorer', 'wave-explorer',
+    'density-buoyancy', 'plate-boundaries', 'forces-and-motion', 'seasons-and-tilt'];
+  SIM_TO_WORDS.forEach(function (slug) {
+    HANDOFFS.push({
+      from: slug,
+      to: 'vocab-flashcard-generator',
+      sheet: false,
+      label: 'Make flashcards from these words',
+      note: 'every word with a short definition',
+      sent: 'Opened these words in Vocabulary Flashcards in a new tab. They are saved there as their own word list; editing it does not change this sim.',
+      transform: function (state) {
+        var words = (Array.isArray(state && state.words) ? state.words : []).slice(0, 60).map(function (w) {
+          var term = clip(w && w.term, 100);
+          return term ? wordLine(term, clip(w && w.definition, 300)) : '';
+        }).filter(Boolean);
+        var title = clip(state && state.title, 150);
+        return { name: title ? title + ' words' : 'Simulation words', words: words.join('\n') };
+      }
+    });
+  });
+
+  /* WS19 (2026-12-16): a simulation -> 059 Experiment Design Planner, "Plan an experiment from this sim". One
+     entry per sim, written once. A sim calls SimKit.mountPlan(), whose dialog asks what to change and what to
+     measure, and sends { title, question, varIndependent, varDependent, controlled }: the sim's title, the
+     question "How does <change> affect <measure>?", the two variables' names with their units, and the sim's
+     other settings as written ("Push force: 10.0 N") for the controlled variables. The transform is 059's own
+     ?plan= payload, { v: 1, from, name, title, question, varIndependent, varDependent, controlled }: every text
+     clipped (title 200, question 300, the rest 120), at most 12 controlled. Nothing else travels: no readout, no
+     run, no prediction, nothing about a student (a sim has none). 059 saves the arrival as a new plan "From
+     <sim title>" and never over a stored one; this file writes nothing there. Part 1 wired 140; part 2 (AI-397)
+     added 126, 144 and 114 by adding their slugs to this list and a button on each page. */
+  var SIM_TO_PLAN = ['forces-and-motion', 'density-buoyancy', 'energy-skate-ramp', 'wave-explorer'];
+  SIM_TO_PLAN.forEach(function (slug) {
+    HANDOFFS.push({
+      from: slug,
+      to: 'scientific-method-planner',
+      sheet: false,
+      label: 'Plan an experiment from this sim',
+      note: 'a question, the two variables and the other settings',
+      sent: 'Opened a new plan in the Experiment Design Planner in a new tab, with the question, the two variables and the other settings filled in. It saves there as its own plan; your other plans are not changed.',
+      transform: function (state) {
+        var controlled = (Array.isArray(state && state.controlled) ? state.controlled : [])
+          .map(function (t) { return clip(t, 120); }).filter(Boolean).slice(0, 12);
+        return {
+          v: 1,
+          from: slug,
+          name: clip(state && state.title, 100),
+          title: clip(state && state.planTitle, 200),
+          question: clip(state && state.question, 300),
+          varIndependent: clip(state && state.varIndependent, 120),
+          varDependent: clip(state && state.varDependent, 120),
+          controlled: controlled
+        };
       }
     });
   });

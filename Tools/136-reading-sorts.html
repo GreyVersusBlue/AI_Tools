@@ -4,28 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
-<title>Reading Sorts: Theme, Point of View, Author’s Purpose</title>
-<meta name="description" content="Three projector sorts from a bank of 104 original cards: topic, plot summary or theme; first, second, third limited or third omniscient point of view; and persuade, inform or entertain. Press a card, then its column, and Check marks each one. Cut-apart cards, a sort mat and a key print.">
+<title>Reading Sorts: Theme, Point of View, Purpose, Conflict, Appeals, Characterization, Claims</title>
+<meta name="description" content="Seven projector sorts from a bank of 218 original cards: topic, plot or theme; point of view; author’s purpose; conflict type; ethos, pathos or logos; direct or indirect characterization; and fact, opinion or reasoned judgment. Press a card, then its column, and Check marks each one. Cut-apart cards, a sort mat and a key print.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/136-reading-sorts.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/136-reading-sorts.html">
 <meta property="og:title" content="Reading Sorts — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Three projector sorts from a bank of 104 original cards: topic, plot summary or theme; first, second, third limited or third omniscient point of view; and persuade, inform or entertain. Press a card, then its column, and Check marks each one. Cut-apart cards, a sort mat and a key print.">
+<meta property="og:description" content="Seven projector sorts from a bank of 218 original cards: topic, plot or theme; point of view; author’s purpose; conflict type; ethos, pathos or logos; direct or indirect characterization; and fact, opinion or reasoned judgment. Press a card, then its column, and Check marks each one. Cut-apart cards, a sort mat and a key print.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Reading Sorts — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Three projector sorts from a bank of 104 original cards: topic, plot summary or theme; first, second, third limited or third omniscient point of view; and persuade, inform or entertain. Press a card, then its column, and Check marks each one. Cut-apart cards, a sort mat and a key print.">
+<meta name="twitter:description" content="Seven projector sorts from a bank of 218 original cards: topic, plot or theme; point of view; author’s purpose; conflict type; ethos, pathos or logos; direct or indirect characterization; and fact, opinion or reasoned judgment. Press a card, then its column, and Check marks each one. Cut-apart cards, a sort mat and a key print.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='4' y='6' width='7' height='20' rx='1.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Crect x='12.5' y='6' width='7' height='20' rx='1.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Crect x='21' y='6' width='7' height='20' rx='1.5' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cpath d='M14 12h4' stroke='%23c0392b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- 136 Reading Sorts (improvement list E23, AI-221, 2026-12-06).
 
      The cards are Tools/reading-sorts/rs-bank.js (RsBank: SORTS, ORDER, ROWS, sort(), column(),
-     rows()): 30 topic / plot / theme, 32 point of view, 42 author's purpose. The page adds no card
-     of its own. Rows have ids 'r' + index, append only.
+     rows()): 30 topic / plot / theme, 32 point of view, 42 author's purpose, and since WE07
+     (AI-389) 30 conflict type, 30 rhetorical appeal, 24 characterization and 30 fact / opinion /
+     reasoned judgment. The page adds no card of its own. Rows have ids 'r' + index, append only.
+     The sort tabs are built from RsBank.ORDER, so a sort added to the bank gets its tab.
+     GRADES: the Grade menu is GradeBands.menu() (_shared/grade-bands.js), as 130 does: '' is
+     "Grades 6-8" and the default (what '' "All grades" always showed), then 6, 7, 8, 9-10, 11-12
+     and "All grades 6-12"; a teacher's own card is in every grade.
 
      THE SORT TABS ("Topic, plot or theme", "Point of view", "Author's purpose"): the sort's
      columns (3, or 4 for point of view) and a round of 6, 7 or 8 cards that RsSort.deal() draws
@@ -54,9 +59,14 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/grade-bands.js"></script>
 <script src="reading-sorts/rs-bank.js"></script>
 <script src="reading-sorts/rs-sort.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -182,16 +192,13 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Reading Sorts</h1>
-      <p class="sub">Topic, plot or theme; point of view; author’s purpose. Project a round of cards, press a card and then its column, and Check. Cut-apart cards, a sort mat and a key print.</p>
+      <p class="sub">Topic, plot or theme; point of view; author’s purpose; conflict type; rhetorical appeals; characterization; fact, opinion or judgment. Project a round of cards, press a card and then its column, and Check. Cut-apart cards, a sort mat and a key print.</p>
     </div>
     <button type="button" class="secondary" id="shareBtn">Share your cards…</button>
   </div>
   <p id="shareNote" class="share-note" hidden aria-live="polite"></p>
 
   <div class="tabs" role="group" aria-label="Tabs">
-    <button type="button" class="secondary" id="tab-theme" data-tab="theme" aria-pressed="true">Topic, plot or theme</button>
-    <button type="button" class="secondary" id="tab-pov" data-tab="pov" aria-pressed="false">Point of view</button>
-    <button type="button" class="secondary" id="tab-purpose" data-tab="purpose" aria-pressed="false">Author’s purpose</button>
     <button type="button" class="secondary" id="tab-print" data-tab="print" aria-pressed="false">Print</button>
     <button type="button" class="secondary" id="tab-bank" data-tab="bank" aria-pressed="false">Bank</button>
   </div>
@@ -203,12 +210,7 @@
     </div>
     <div class="field" id="gradeField">
       <label for="gradeSelect">Grade</label>
-      <select id="gradeSelect">
-        <option value="">All grades</option>
-        <option value="6">Grade 6</option>
-        <option value="7">Grade 7</option>
-        <option value="8">Grade 8</option>
-      </select>
+      <select id="gradeSelect"></select>
     </div>
     <div class="field" id="countField">
       <label for="countSelect">Cards</label>
@@ -234,6 +236,7 @@
         <span class="keys">Keys: C F</span>
       </div>
     </div>
+    <div id="phoneRemote"></div>
   </section>
 
   <section id="panel-print" class="card" hidden>
@@ -291,7 +294,17 @@
   var HIDDEN_KEY = 'rs_hidden_v1';
   var SETTINGS_KEY = 'rs_settings_v1';
   var SHARE_PARAM = 'sorts';
-  var TABS = ['theme', 'pov', 'purpose', 'print', 'bank'];
+  var TABS = B.ORDER.concat(['print', 'bank']);
+  /* the sort tabs, one per sort in ORDER, in front of Print and Bank */
+  (function () {
+    var printTab = document.getElementById('tab-print');
+    B.ORDER.forEach(function (k) {
+      var t = document.createElement('button');
+      t.type = 'button'; t.className = 'secondary'; t.id = 'tab-' + k; t.dataset.tab = k;
+      t.setAttribute('aria-pressed', String(k === B.ORDER[0])); t.textContent = B.sort(k).name;
+      printTab.parentNode.insertBefore(t, printTab);
+    });
+  })();
   var els = {};
   ['shareBtn', 'shareNote', 'filterBar', 'sortField', 'sortSelect', 'gradeField', 'gradeSelect', 'countField', 'countSelect',
    'panel-stage', 'panel-print', 'panel-bank', 'stage', 'sortView', 'checkBtn', 'nextBtn', 'resetBtn', 'dealBtn', 'stageBtn',
@@ -339,7 +352,7 @@
     if (B.sort(s.sort)) sortKey = s.sort;
     if (TABS.indexOf(s.tab) !== -1) tab = s.tab;
     if (B.sort(tab)) sortKey = tab;
-    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    if (typeof s.grade === 'string' && GradeBands.OPTIONS.some(function (o) { return o.value === s.grade; })) grade = s.grade;
     var n = parseInt(s.count, 10); if (n >= 6 && n <= 8) perRound = n;
     if (s.paper === 'letter' || s.paper === 'a4') els.paperSelect.value = s.paper;
     if (typeof s.cards === 'boolean') els.pCards.checked = s.cards;
@@ -357,11 +370,12 @@
     return BUILT.filter(function (r) { return hidden.indexOf(r.id) === -1; })
       .concat(custom.map(function (r) { return Object.assign({ mine: true }, r); }));
   }
-  function byGrade(r) { return !grade || r.mine || String(r.grade) === grade; }
+  function byGrade(r) { return r.mine || GradeBands.matches(r.grade, grade); }
   function pool(k) { return rows().filter(function (r) { return r.sort === k && byGrade(r); }); }
 
   function fillSelects() {
     B.ORDER.forEach(function (k) { var o = el('option', '', B.sort(k).name); o.value = k; els.sortSelect.appendChild(o); });
+    grade = GradeBands.menu(els.gradeSelect, BUILT.map(function (r) { return r.grade; }), grade);
   }
   function fillAnswers() {
     clear(els.newAnswer);
@@ -381,6 +395,7 @@
     els.gradeSelect.value = grade;
     els.countSelect.value = String(perRound);
     if (onStage) { if (stale()) deal(); else drawSort(); }
+    else phoneChanged();
     if (tab === 'print') drawPrintNote();
     if (tab === 'bank') { fillAnswers(); drawBank(); }
   }
@@ -505,6 +520,10 @@
     drawSort(); focusAfter(target);
   }
   function drawSort() {
+    drawBoard();
+    phoneChanged();
+  }
+  function drawBoard() {
     var R = round();
     var srt = B.sort(sortKey);
     var vis = windowOf(R);
@@ -562,6 +581,36 @@
     els.sortView.appendChild(cols);
     if (R.msg) els.sortView.appendChild(el('p', 'rs-msg', R.msg));
   }
+  /* The phone remote (WE16, _shared/projector-remote.js): a closed <details> under the stage; nothing is
+     started until the teacher opens it. This page steps by rounds of cards, not by single items, and it
+     has no Back, so the phone has Next (the next round, once this one is checked and more are left),
+     Reveal (Check: the board then marks each card Right or Wrong) and Shuffle (Deal new cards), each a
+     press of the page's own button, so a disabled or hidden button is a refusal. The phone's answer is
+     the column every card of this round belongs in; the board shows it only as Check's marks. */
+  var phone = null;
+  function phoneChanged() { if (phone) phone.push(); }
+  function phoneCurrent() {
+    var R = round(), srt = B.sort(sortKey), vis = B.sort(tab) ? windowOf(R) : [];
+    if (!vis.length) return { item: 'Nothing to step: open a sort that has cards for this grade.', answer: '', key: 'none', revealed: false };
+    var toGo = R.cards.length - R.done - vis.length;
+    var multi = R.cards.length > vis.length;
+    var placed = vis.filter(function (c) { return R.placed[c.id]; }).length;
+    var item = srt.name + (multi ? ', round ' + R.round + ' of ' + (R.round + (toGo > 0 ? Math.ceil(toGo / R.size) : 0)) : '') +
+      ': ' + vis.length + ' cards, ' + placed + ' placed' + (R.checked ? ', checked' : '') + '.';
+    var answer = '';
+    for (var words = 4; words >= 1; words--) {
+      answer = srt.columns.map(function (col) {
+        var mine = vis.filter(function (c) { return c.answer === col.key; }).map(function (c) {
+          var w = c.text.split(/\s+/);
+          return w.slice(0, words).join(' ') + (w.length > words ? '\u2026' : '');
+        });
+        return col.name + ': ' + (mine.length ? mine.join(', ') : 'none');
+      }).join(' | ');
+      if (answer.length <= 190) break;
+    }
+    return { item: item, answer: answer, key: sortKey + '|' + R.cards.length + '|' + R.done + '|' + (R.cards[0] ? R.cards[0].id : ''), revealed: !!R.checked };
+  }
+  function phonePress(btn) { if (btn.disabled || btn.hidden || btn.closest('[hidden]')) return false; btn.click(); return true; }
   function checkSort() {
     var R = round();
     if (!R.cards.length) return;
@@ -573,6 +622,15 @@
   els.nextBtn.addEventListener('click', nextRound);
   els.resetBtn.addEventListener('click', function () { var R = round(); R.placed = {}; R.selected = null; R.checked = null; R.msg = ''; R.done = 0; R.round = 1; R.score = {}; fitRound(); });
   els.dealBtn.addEventListener('click', deal);
+  phone = ProjectorRemote.attach({
+    title: 'Reading Sorts',
+    mount: document.getElementById('phoneRemote'),
+    next: function () { return phonePress(els.nextBtn); },
+    reveal: function () { return phonePress(els.checkBtn); },
+    shuffle: function () { return phonePress(els.dealBtn); },
+    enabled: function () { return !!B.sort(tab) && round().cards.length > 0; },
+    current: phoneCurrent
+  });
 
   /* ---------- print: cut-apart cards, a sort mat, a key ---------- */
   function printList() { return S.mix(pool(sortKey), keysOf(sortKey)); }
@@ -588,7 +646,7 @@
         (none ? '' : B.sort(sortKey).title + ': ' + what.join(', ') + '.');
     els.previewBtn.disabled = els.printBtn.disabled = none;
   }
-  function gradeLabel() { return grade ? 'Grade ' + grade : 'All grades'; }
+  function gradeLabel() { return GradeBands.label(grade); }
   var built = false;
   function buildSheet() {
     var list = printList();
@@ -657,7 +715,7 @@
     var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
     if (isHidden) row.classList.add('is-hidden');
     var t = el('span', 'btext');
-    t.appendChild(el('span', 'tag', '[' + colName(r.sort, r.answer) + (isMine ? ', yours' : ', grade ' + r.grade) + ']'));
+    t.appendChild(el('span', 'tag', '[' + colName(r.sort, r.answer) + (isMine ? ', yours' : ', ' + GradeBands.label(r.grade).toLowerCase()) + ']'));
     t.appendChild(document.createTextNode(r.text));
     if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
     row.appendChild(t);

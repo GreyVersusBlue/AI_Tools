@@ -28,6 +28,7 @@
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/state-link.js"></script>
+<script src="../_shared/share.js"></script>
 <!-- Start a lab report from this plan: handoffs.js declares the handoff, tool-registry.js is where it finds
      Lab Report Template Builder's page and the parameter that page reads. -->
 <script src="../_shared/tool-registry.js"></script>
@@ -303,9 +304,16 @@
     return null;
   }
 
-  var doc, state;
+  var doc, state, wasStored = false, unreadable = false;
+  /** True when something is on disk under the key (Store.get cannot say: it returns its default for both
+      "nothing there" and "there but unreadable", and leaves the unreadable data where it is). */
+  function somethingOnDisk() {
+    try { return !Store.isBlocked() && window.localStorage.getItem(STORE_KEY) !== null; } catch (e) { return false; }
+  }
   function load() {
     doc = normalizeDoc(Store.get(STORE_KEY, { version: DOC_VERSION, migrate: migrateDoc, 'default': null }));
+    wasStored = !!doc;
+    unreadable = !doc && somethingOnDisk();
     if (!doc) { var p = blankPlan(FIRST_NAME); doc = { current: p.id, list: [p] }; }
     state = currentPlan();
   }
@@ -653,6 +661,67 @@
   load();
   renderPlanSelect();
   renderAll();
+
+  /* ---------- "Plan an experiment" from a simulation (WS19): ?plan= ----------
+     A sim's button (SimKit.mountPlan, _shared/handoffs.js) opens this page with
+     { v: 1, from, name, title, question, varIndependent, varDependent, controlled: [text] }.
+     The arrival is saved as a NEW plan named "From <sim title>" ("(2)", "(3)" on a name already
+     used) and made the current one; no stored plan is changed, and the readouts of the run never
+     travel (only the names of what to change and measure, and the other settings as written). */
+  var SHARE_PARAM = 'plan';
+  function isPlausiblePlan(p) {
+    return !!p && typeof p === 'object' && !Array.isArray(p) && (p.v === undefined || p.v === 1) &&
+      typeof p.question === 'string' && !!p.question.trim() &&
+      (p.controlled === undefined || Array.isArray(p.controlled));
+  }
+  function clipText(v, n) { return String(typeof v === 'string' ? v : '').trim().slice(0, n); }
+  function uniquePlanName(base) {
+    var taken = {};
+    doc.list.forEach(function (p) { taken[p.name.toLowerCase()] = true; });
+    if (!taken[base.toLowerCase()]) return base;
+    for (var n = 2; n < 1000; n++) if (!taken[(base + ' (' + n + ')').toLowerCase()]) return base + ' (' + n + ')';
+    return base + ' (' + uid() + ')';
+  }
+  /** The plan an arrival makes: a blank plan with the arrival's fields. Pure but for the ids. */
+  function planFromArrival(p) {
+    var sim = clipText(p.name, 100) || 'a simulation';
+    var made = blankPlan(uniquePlanName('From ' + sim));
+    made.title = clipText(p.title, 200);
+    made.question = clipText(p.question, 300);
+    made.varIndependent = clipText(p.varIndependent, 120);
+    made.varDependent = clipText(p.varDependent, 120);
+    var controlled = (p.controlled || []).filter(function (t) { return typeof t === 'string'; })
+      .map(function (t) { return clipText(t, 120); }).filter(Boolean).slice(0, 12);
+    if (controlled.length) made.controlled = controlled.map(function (t) { return { id: uid(), text: t }; });
+    return made;
+  }
+  /* A plan that was never stored and was never typed in is the page's own blank; the arrival replaces it
+     in the list rather than sitting beside an empty "My plan". Anything stored is never touched. */
+  function receivePlan() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: isPlausiblePlan,
+      onError: function (message) { say(message); },
+      onState: function (arrival) {
+        /* Stored data this page cannot read is still on disk (Store.get leaves it). An arrival saves without a
+           keystroke, so it must not be the thing that overwrites it: refuse, change nothing. */
+        if (unreadable) {
+          say('Nothing was added. This browser holds saved plans for this tool that the page could not read, and a new plan would replace them. Nothing was changed; your saved data is still there. Ask for help recovering it before you send the plan again.');
+          return false;
+        }
+        var made = planFromArrival(arrival);
+        if (!wasStored && doc.list.length === 1 && planIsEmpty() && !state.varIndependent.trim() && !state.varDependent.trim() &&
+            state.controlled.every(function (x) { return !x.text.trim(); })) doc.list = [];
+        wasStored = true;
+        doc.list.push(made);
+        doc.current = made.id;
+        save(); showCurrent();
+        say('Opened from a simulation and saved here as a new plan, “' + made.name + '”. Your other plans were not changed. Fill in the hypothesis, materials and steps.');
+        return true;
+      }
+    });
+  }
+  receivePlan();
 
   /* ---------- sample (P15, _shared/sample-data.js) ----------
      Made-up and about sugar and water. This page saves as you go, so a loaded

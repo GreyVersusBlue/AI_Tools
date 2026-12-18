@@ -41,6 +41,7 @@
      the receiver's page and parameter. -->
 <script src="../_shared/tool-registry.js"></script>
 <script src="../_shared/handoffs.js"></script>
+<script src="cognates-false-friends-builder/cffb-starters.js"></script>
 <script src="cognates-false-friends-builder/cffb-worksheets.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -93,6 +94,10 @@
 
   .row3 { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; align-items: center; margin-bottom: .3rem; }
   .row3.ff { grid-template-columns: 1fr 1fr 1.4fr auto; }
+  /* Below a tablet the three-input rows stack, the buttons on their own line, so nothing scrolls sideways. */
+  @media (max-width: 600px) {
+    .row3.ff { grid-template-columns: 1fr; padding-bottom: .4rem; border-bottom: 1px solid var(--line); margin-bottom: .5rem; }
+  }
   .row3 input { margin-bottom: 0; }
   .row3 .row-actions { display: flex; gap: .3rem; }
 
@@ -144,13 +149,14 @@
     <input type="text" id="langName" placeholder="e.g. Spanish">
     <label for="templateSelect">Load starter examples</label>
     <select id="templateSelect">
-      <option value="spanish">Spanish examples</option>
-      <option value="french">French examples</option>
-      <option value="german">German examples</option>
-      <option value="italian">Italian examples</option>
-      <option value="portuguese">Portuguese examples</option>
+      <option value="spanish">Spanish starter list</option>
+      <option value="french">French starter list</option>
+      <option value="german">German starter list</option>
+      <option value="italian">Italian starter list</option>
+      <option value="portuguese">Portuguese starter list</option>
       <option value="blank">Blank</option>
     </select>
+    <p class="hint">Each starter list has 50 true cognates, 20 false friends and 10 partial cognates for grades 6&ndash;8. They were drafted and checked by two AI models; no language teacher has read them yet.</p>
     <button class="secondary" id="loadTemplateBtn">Load (replaces current lists)</button>
   </div>
 
@@ -159,7 +165,8 @@
     <p class="hint">One entry per line, fields separated by tabs, pipes, or commas (a spreadsheet paste works).
       <b>Two fields</b> &mdash; <code>word | English</code> &mdash; adds a true cognate.
       <b>Three fields</b> &mdash; <code>word | looks like | actually means</code> &mdash; adds a false friend.
-      Or name the type yourself as a last field: <code>cognate</code> or <code>false</code>.
+      Or name the type yourself as a last field: <code>cognate</code>, <code>false</code> or <code>partial</code>
+      (<code>word | English it shares | what else it means | partial</code>).
       Entries are added to the lists below without replacing anything.</p>
     <textarea id="bulkInput" placeholder="animal | animal&#10;hospital | hospital&#10;embarazada | embarrassed | Actually means &quot;pregnant.&quot;"></textarea>
     <button type="button" class="secondary" id="bulkImportBtn">Add to lists</button>
@@ -174,7 +181,7 @@
 
   <div class="card" id="worksheetCard">
     <h2>Practice worksheets</h2>
-    <p class="hint">Turns the lists below into a worksheet for students, with an answer key. Each variant letter shuffles the same words differently, so neighbours do not share an order. Rows with a blank word or meaning are left out.</p>
+    <p class="hint">Turns the lists below into a worksheet for students, with an answer key. Partial cognates are on every kind; on the trap sheet they get their own box, &ldquo;Partly&rdquo;. Each variant letter shuffles the same words differently, so neighbours do not share an order. Rows with a blank word or meaning are left out.</p>
     <div class="ws-row">
       <div><label for="wsKind">Worksheet</label>
         <select id="wsKind">
@@ -203,6 +210,12 @@
     <div id="falseFriendsWrap"></div>
     <button type="button" class="secondary small" id="addFalseFriendBtn">+ Add false friend</button>
   </div>
+
+  <div class="card">
+    <h2>Partial cognates (share one meaning, but have another)</h2>
+    <div id="partialsWrap"></div>
+    <button type="button" class="secondary small" id="addPartialBtn">+ Add partial cognate</button>
+  </div>
 </div>
 
 <div id="printArea"></div>
@@ -212,68 +225,11 @@
   'use strict';
   var STORE_KEY = 'cffb_list_v1';
 
-  var TEMPLATES = {
-    spanish: {
-      lang: 'Spanish',
-      cognates: [['actor', 'actor'], ['hospital', 'hospital'], ['animal', 'animal'], ['color', 'color'], ['familia', 'family'], ['música', 'music']],
-      falseFriends: [
-        ['embarazada', 'embarrassed', 'Actually means "pregnant."'],
-        ['librería', 'library', 'Actually means "bookstore" (library is "biblioteca").'],
-        ['éxito', 'exit', 'Actually means "success" (exit is "salida").'],
-        ['sopa', 'soap', 'Actually means "soup" (soap is "jabón").'],
-        ['realizar', 'realize', 'Actually means "to carry out/accomplish" (to realize is "darse cuenta").']
-      ]
-    },
-    french: {
-      lang: 'French',
-      cognates: [['animal', 'animal'], ['important', 'important'], ['nation', 'nation'], ['musique', 'music'], ['télévision', 'television']],
-      falseFriends: [
-        ['attendre', 'attend', 'Actually means "to wait for" (to attend is "assister à").'],
-        ['librairie', 'library', 'Actually means "bookstore" (library is "bibliothèque").'],
-        ['pain', 'pain', 'Actually means "bread" (pain is "douleur").'],
-        ['coin', 'coin', 'Actually means "corner" (coin is "pièce de monnaie").'],
-        ['sensible', 'sensible', 'Actually means "sensitive" (sensible is "raisonnable").']
-      ]
-    },
-    german: {
-      lang: 'German',
-      cognates: [['Hotel', 'hotel'], ['Radio', 'radio'], ['Musik', 'music'], ['Familie', 'family'], ['Kaffee', 'coffee'], ['Universität', 'university']],
-      falseFriends: [
-        ['bekommen', 'become', 'Actually means "to get/receive" (to become is "werden").'],
-        ['Gift', 'gift', 'Actually means "poison" (gift is "Geschenk").'],
-        ['Rat', 'rat', 'Actually means "advice" (rat the animal is "Ratte").'],
-        ['also', 'also', 'Actually means "so/therefore" (also is "auch").'],
-        ['aktuell', 'actual', 'Actually means "current/up-to-date" (actual is "tatsächlich").']
-      ]
-    },
-    italian: {
-      lang: 'Italian',
-      cognates: [['animale', 'animal'], ['importante', 'important'], ['musica', 'music'], ['nazione', 'nation'], ['televisione', 'television']],
-      falseFriends: [
-        ['parenti', 'parents', 'Actually means "relatives" (parents is "genitori").'],
-        ['libreria', 'library', 'Actually means "bookstore" (library is "biblioteca").'],
-        ['camera', 'camera', 'Actually means "room" (camera the device is "macchina fotografica").'],
-        ['fattoria', 'factory', 'Actually means "farm" (factory is "fabbrica").'],
-        ['magazzino', 'magazine', 'Actually means "warehouse/store" (magazine is "rivista").']
-      ]
-    },
-    portuguese: {
-      lang: 'Portuguese',
-      cognates: [['animal', 'animal'], ['importante', 'important'], ['música', 'music'], ['nação', 'nation'], ['televisão', 'television']],
-      falseFriends: [
-        ['pretender', 'pretend', 'Actually means "to intend" (to pretend is "fingir").'],
-        ['livraria', 'library', 'Actually means "bookstore" (library is "biblioteca").'],
-        ['puxar', 'push', 'Actually means "to pull" (to push is "empurrar").'],
-        ['esquisito', 'exquisite', 'Actually means "weird/strange" (exquisite is "requintado").'],
-        ['novela', 'novel', 'Actually means "soap opera" (novel is "romance").']
-      ]
-    },
-    blank: { lang: '', cognates: [['', '']], falseFriends: [['', '', '']] }
-  };
+  /* The starter lists live in cognates-false-friends-builder/cffb-starters.js (WG16). */
 
   var els = {};
   ['langName', 'templateSelect', 'loadTemplateBtn', 'cognatesWrap', 'addCognateBtn',
-   'falseFriendsWrap', 'addFalseFriendBtn', 'printBtn', 'printArea',
+   'falseFriendsWrap', 'addFalseFriendBtn', 'partialsWrap', 'addPartialBtn', 'printBtn', 'printArea',
    'bulkInput', 'bulkImportBtn', 'bulkNote', 'wordListRow', 'wordListSelect', 'wordListFillBtn',
    'shareBtn', 'shareNote', 'wsKind', 'wsVariant', 'wsPrintBtn', 'wsKeyBtn', 'wsNote'].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -288,11 +244,16 @@
   function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
 
   function fromTemplate(key) {
-    var t = TEMPLATES[key];
+    var t = CffbStarters.get(key) || CffbStarters.get('blank');
     state.lang = t.lang;
     state.cognates = t.cognates.map(function (c) { return { id: uid(), target: c[0], english: c[1] }; });
     state.falseFriends = t.falseFriends.map(function (f) { return { id: uid(), target: f[0], looksLike: f[1], actual: f[2] }; });
+    state.partials = t.partials.map(function (p) { return { id: uid(), target: p[0], english: p[1], note: p[2] }; });
   }
+  /* Partial cognates (WG16) are optional on the state: a list saved or shared before they
+     existed has no `partials`, and it is read, saved and shared without one until a partial is added. */
+  function partials() { return Array.isArray(state.partials) ? state.partials : []; }
+  function entryCount() { return state.cognates.length + state.falseFriends.length + partials().length; }
 
   /** True when there was a saved list here — which is what tells an arriving
       share link whether it is about to replace somebody's work or an untouched
@@ -303,7 +264,7 @@
       var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved && Array.isArray(saved.cognates)) { state = saved; had = true; }
     } catch (e) { /* ignore */ }
-    if (!state.cognates.length && !state.falseFriends.length) fromTemplate('spanish');
+    if (!entryCount()) fromTemplate('spanish');
     return had;
   }
   function save() {
@@ -332,6 +293,45 @@
         '<button type="button" class="secondary small" data-move-ff-down="' + f.id + '"' + (i === state.falseFriends.length - 1 ? ' disabled' : '') + '>&darr;</button>' +
         '<button type="button" class="danger small" data-del-ff="' + f.id + '">&times;</button></span></div>';
     }).join('');
+  }
+
+  /* Built from nodes, not markup: the page takes share-link input (check:inline-sinks). */
+  function renderPartials() {
+    var list = partials();
+    var rows = list.map(function (p, i) {
+      var row = document.createElement('div');
+      row.className = 'row3 ff';
+      row.setAttribute('data-id', p.id);
+      [['target', 'Target-language word', 'Partial cognate ' + (i + 1) + ': word'],
+       ['english', 'English meaning it shares', 'Partial cognate ' + (i + 1) + ': English meaning it shares'],
+       ['note', 'What else it means', 'Partial cognate ' + (i + 1) + ': what else it means']].forEach(function (f) {
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.setAttribute('data-pfield', f[0]);
+        inp.setAttribute('data-id', p.id);
+        inp.value = p[f[0]] == null ? '' : String(p[f[0]]);
+        inp.placeholder = f[1];
+        inp.setAttribute('aria-label', f[2]);
+        row.appendChild(inp);
+      });
+      var acts = document.createElement('span');
+      acts.className = 'row-actions';
+      [['data-move-partial-up', 'secondary small', '↑', 'Move up', i === 0],
+       ['data-move-partial-down', 'secondary small', '↓', 'Move down', i === list.length - 1],
+       ['data-del-partial', 'danger small', '×', 'Delete', false]].forEach(function (b) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = b[1];
+        btn.setAttribute(b[0], p.id);
+        btn.textContent = b[2];
+        btn.setAttribute('aria-label', b[3] + ' partial cognate ' + (i + 1));
+        btn.disabled = b[4];
+        acts.appendChild(btn);
+      });
+      row.appendChild(acts);
+      return row;
+    });
+    els.partialsWrap.replaceChildren.apply(els.partialsWrap, rows);
   }
 
   function moveInArray(arr, id, dir) {
@@ -397,6 +397,32 @@
     save(); renderFalseFriends();
   });
 
+  els.partialsWrap.addEventListener('input', function (ev) {
+    var field = ev.target.getAttribute('data-pfield'); var id = ev.target.getAttribute('data-id');
+    if (!field || !id) return;
+    var p = partials().find(function (x) { return x.id === id; });
+    if (p) p[field] = ev.target.value;
+    save();
+  });
+  els.partialsWrap.addEventListener('click', function (ev) {
+    var id = ev.target.getAttribute('data-del-partial');
+    var upId = ev.target.getAttribute('data-move-partial-up');
+    var downId = ev.target.getAttribute('data-move-partial-down');
+    if (id) state.partials = partials().filter(function (p) { return p.id !== id; });
+    else if (upId) moveInArray(partials(), upId, -1);
+    else if (downId) moveInArray(partials(), downId, 1);
+    else return;
+    save(); renderPartials();
+  });
+  function addPartial(target, english, note) {
+    if (!Array.isArray(state.partials)) state.partials = [];
+    state.partials.push({ id: uid(), target: target, english: english, note: note });
+  }
+  els.addPartialBtn.addEventListener('click', function () {
+    addPartial('', '', '');
+    save(); renderPartials();
+  });
+
   /* ---------- bulk paste import ---------- */
   /* Tolerant line parsing (P13): tab first (spreadsheet paste), then pipe,
      then comma; extra fields beyond three fold back into the last one so a
@@ -413,12 +439,14 @@
     var last = parts[parts.length - 1].toLowerCase();
     if (last === 'cognate' || last === 'true' || last === 'true cognate' || last === 'c') { type = 'cognate'; parts.pop(); }
     else if (last === 'false' || last === 'false friend' || last === 'ff' || last === 'f') { type = 'false'; parts.pop(); }
+    else if (last === 'partial' || last === 'partial cognate' || last === 'p') { type = 'partial'; parts.pop(); }
     if (parts.length < 2 || !parts[0]) return null;
 
     if (parts.length > 3) parts = [parts[0], parts[1], parts.slice(2).join(sep === '\t' ? ' ' : sep + ' ')];
     if (!type) type = parts.length >= 3 ? 'false' : 'cognate';
 
     if (type === 'cognate') return { type: 'cognate', target: parts[0], english: parts[1] };
+    if (type === 'partial') return { type: 'partial', target: parts[0], english: parts[1], note: parts[2] || '' };
     return { type: 'false', target: parts[0], looksLike: parts[1], actual: parts[2] || '' };
   }
 
@@ -430,13 +458,16 @@
       els.bulkNote.style.display = '';
       return;
     }
-    var addedCognates = 0, addedFF = 0, skipped = [];
+    var addedCognates = 0, addedFF = 0, addedP = 0, skipped = [];
     lines.forEach(function (line) {
       var parsed = parseBulkLine(line);
       if (!parsed) { skipped.push(line); return; }
       if (parsed.type === 'cognate') {
         state.cognates.push({ id: uid(), target: parsed.target, english: parsed.english });
         addedCognates++;
+      } else if (parsed.type === 'partial') {
+        addPartial(parsed.target, parsed.english, parsed.note);
+        addedP++;
       } else {
         state.falseFriends.push({ id: uid(), target: parsed.target, looksLike: parsed.looksLike, actual: parsed.actual });
         addedFF++;
@@ -445,18 +476,20 @@
     save();
     renderCognates();
     renderFalseFriends();
-    if (addedCognates || addedFF) els.bulkInput.value = '';
+    renderPartials();
+    if (addedCognates || addedFF || addedP) els.bulkInput.value = '';
     var msg = 'Added ' + addedCognates + ' cognate' + (addedCognates === 1 ? '' : 's') +
-      ' and ' + addedFF + ' false friend' + (addedFF === 1 ? '' : 's') + '.';
+      ' and ' + addedFF + ' false friend' + (addedFF === 1 ? '' : 's') +
+      (addedP ? ' and ' + addedP + ' partial cognate' + (addedP === 1 ? '' : 's') : '') + '.';
     if (skipped.length) msg += ' Skipped ' + skipped.length + ' line' + (skipped.length === 1 ? '' : 's') +
       ' with fewer than two fields: ' + skipped.slice(0, 3).map(function (s) { return '“' + s.slice(0, 40) + '”'; }).join(', ') + (skipped.length > 3 ? ', …' : '');
     els.bulkNote.textContent = msg;
-    els.bulkNote.className = 'bulk-note' + (addedCognates || addedFF ? '' : ' error');
+    els.bulkNote.className = 'bulk-note' + (addedCognates || addedFF || addedP ? '' : ' error');
     els.bulkNote.style.display = '';
   });
 
   els.loadTemplateBtn.addEventListener('click', function () {
-    if ((state.cognates.length || state.falseFriends.length) && !confirm('Replace the current lists with this template?')) return;
+    if (entryCount() && !confirm('Replace the current lists with this template?')) return;
     fromTemplate(els.templateSelect.value);
     save(); renderAll();
   });
@@ -466,6 +499,7 @@
     els.langName.value = state.lang;
     renderCognates();
     renderFalseFriends();
+    renderPartials();
   }
 
   els.printBtn.addEventListener('click', function () {
@@ -476,9 +510,15 @@
     var ffRows = state.falseFriends.filter(function (f) { return f.target.trim(); }).map(function (f) {
       return '<tr><td class="false-friend-text">' + escapeHtml(f.target) + '</td><td>' + escapeHtml(f.looksLike) + '</td><td>' + escapeHtml(f.actual) + '</td></tr>';
     }).join('') || '<tr><td colspan="3">&mdash;</td></tr>';
+    /* A list with no partial cognates prints exactly the two tables it did before WG16. */
+    var pRows = partials().filter(function (p) { return String(p.target || '').trim(); }).map(function (p) {
+      return '<tr><td class="cognate-text">' + escapeHtml(p.target) + '</td><td>' + escapeHtml(p.english) + '</td><td>' + escapeHtml(p.note) + '</td></tr>';
+    }).join('');
+    var pSection = pRows ? '<div class="print-section"><h2>Partial Cognates</h2><table class="ref-table"><thead><tr><th>' + escapeHtml(lang) +
+      '</th><th>Shares the Meaning</th><th>Also Means</th></tr></thead><tbody>' + pRows + '</tbody></table></div>' : '';
     els.printArea.innerHTML = '<h1 class="print-title">Cognates &amp; False Friends</h1><p class="print-lang">' + escapeHtml(lang) + '</p>' +
       '<div class="print-section"><h2>True Cognates</h2><table class="ref-table"><thead><tr><th>' + escapeHtml(lang) + '</th><th>English</th></tr></thead><tbody>' + cognateRows + '</tbody></table></div>' +
-      '<div class="print-section"><h2>False Friends</h2><table class="ref-table"><thead><tr><th>' + escapeHtml(lang) + '</th><th>Looks Like</th><th>Actually Means</th></tr></thead><tbody>' + ffRows + '</tbody></table></div>';
+      '<div class="print-section"><h2>False Friends</h2><table class="ref-table"><thead><tr><th>' + escapeHtml(lang) + '</th><th>Looks Like</th><th>Actually Means</th></tr></thead><tbody>' + ffRows + '</tbody></table></div>' + pSection;
     window.print();
   });
 
@@ -529,20 +569,20 @@
     title: 'Share this reference list',
     noun: 'this list',
     filename: function () { return (state.lang || 'cognates') + ' reference list'; },
-    note: 'The whole list travels — the language, every cognate pair and every false friend. Opening it replaces the list on the receiving device, which is asked first.',
+    note: 'The whole list travels — the language, every cognate pair, every false friend and every partial cognate. Opening it replaces the list on the receiving device, which is asked first.',
     successMessage: 'Link copied. Opening it on another device offers this whole list — cognates and false friends — in place of whatever is there.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
 
   function isPlausibleList(obj) {
     return !!obj && typeof obj === 'object' &&
-      (Array.isArray(obj.cognates) || Array.isArray(obj.falseFriends));
+      (Array.isArray(obj.cognates) || Array.isArray(obj.falseFriends) || Array.isArray(obj.partials));
   }
 
   /** Normalises an arrival: ids are this device's to hand out, and a payload
       that came from an older or hand-edited file may be missing them. */
   function normalizeList(obj) {
-    return {
+    var out = {
       lang: typeof obj.lang === 'string' ? obj.lang : '',
       cognates: (Array.isArray(obj.cognates) ? obj.cognates : []).map(function (c) {
         return { id: uid(), target: String(c && c.target || ''), english: String(c && c.english || '') };
@@ -552,6 +592,15 @@
                  actual: String(f && f.actual || '') };
       })
     };
+    /* Only a list that carried partial cognates gets the field, so a link made before WG16
+       opens as exactly the list it was. */
+    if (Array.isArray(obj.partials)) {
+      out.partials = obj.partials.map(function (p) {
+        return { id: uid(), target: String(p && p.target || ''), english: String(p && p.english || ''),
+                 note: String(p && p.note || '') };
+      });
+    }
+    return out;
   }
 
   function importSharedList(hadSaved) {
@@ -561,7 +610,7 @@
       onError: function (message) { setShareNote(message, true); },
       onState: function (decoded) {
         var incoming = normalizeList(decoded);
-        var count = incoming.cognates.length + incoming.falseFriends.length;
+        var count = incoming.cognates.length + incoming.falseFriends.length + (incoming.partials ? incoming.partials.length : 0);
         if (hadSaved && !confirm('Replace the list saved here with the shared one (' + count + ' entries)?')) {
           setShareNote('Kept the list already on this device. The shared one was not loaded.');
           return false;

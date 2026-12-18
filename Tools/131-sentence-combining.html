@@ -53,6 +53,10 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -224,6 +228,7 @@
         <span class="keys" id="keysHint">Keys: ← → H R F</span>
       </div>
     </div>
+    <div id="phoneRemote"></div>
   </section>
 
   <section id="panel-sheet" class="card" hidden>
@@ -455,6 +460,10 @@
   }
 
   function drawStage() {
+    drawBoard();
+    phoneChanged();
+  }
+  function drawBoard() {
     clear(els.view);
     var list = filtered(tab);
     var isC = tab === 'combine';
@@ -497,7 +506,33 @@
     if (onStage) drawStage();
     if (tab === 'sheet') drawSheetList();
     if (tab === 'bank') drawBank();
+    if (!onStage) phoneChanged();
   }
+
+  /* The phone remote (WE16, _shared/projector-remote.js): a closed <details> under the stage on the two
+     stage tabs; nothing is started until the teacher opens it. It presses this page's own buttons, so a
+     phone press does what a click does. The phone gets the set (or sentence) and its answer; the board
+     shows the answer only after Reveal, as before. Hint is not on the phone (the adapter has no hint
+     command). On the Worksheet and Bank tabs the buttons refuse. */
+  var phone = null;
+  function phoneChanged() { if (phone) phone.push(); }
+  function phoneCurrent() {
+    var onStage = tab === 'combine' || tab === 'types';
+    var list = onStage ? filtered(tab) : [];
+    if (!list.length || !order.length) return { item: 'Nothing to step: open Combine these or Name the type with a row that matches.', answer: '', key: 'none', revealed: false };
+    var r = list[order[idx]], t, item, answer;
+    if (tab === 'combine') {
+      t = D.target(r.target);
+      item = 'Set ' + (idx + 1) + ' of ' + list.length + ': combine into a ' + t.name.toLowerCase() + ' sentence: ' + r.parts.join(' / ');
+      answer = r.models.join(' / ') + ' Rule: ' + t.rule;
+    } else {
+      t = D.target(r.type);
+      item = 'Sentence ' + (idx + 1) + ' of ' + list.length + ': ' + r.sentence;
+      answer = t.name + '. ' + (r.why || t.definition);
+    }
+    return { item: item, answer: answer, key: r.id, revealed: revealed };
+  }
+  function phonePress(btn) { if (btn.disabled) return false; btn.click(); return true; }
 
   function step(d) {
     if (order.length < 2) return;
@@ -737,6 +772,16 @@
   importShared();
   resetOrder();
   draw();
+  phone = ProjectorRemote.attach({
+    title: 'Sentence Combining',
+    mount: document.getElementById('phoneRemote'),
+    next: function () { return phonePress(els.nextBtn); },
+    back: function () { return phonePress(els.prevBtn); },
+    reveal: function () { return phonePress(els.revealBtn); },
+    shuffle: function () { return phonePress(els.shuffleBtn); },
+    enabled: function () { return (tab === 'combine' || tab === 'types') && filtered(tab).length > 0; },
+    current: phoneCurrent
+  });
   document.body.dataset.ready = 'yes';
 })();
 </script>
