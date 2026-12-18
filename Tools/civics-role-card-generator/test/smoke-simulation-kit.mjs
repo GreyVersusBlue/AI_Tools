@@ -222,7 +222,7 @@ ok(cc.packets >= 5, 'every Convention role ships a private case file');
    (FONTCONFIG_FILE), which is the only font CI has. */
 const optionKeys = await tmpl.evaluate(() =>
   Array.from(document.querySelectorAll('#templateSelect option')).map(o => o.value));
-eq(optionKeys.filter(k => k !== 'blank').length, 11, 'eleven built-in templates in the menu, plus Blank');
+eq(optionKeys.filter(k => k !== 'blank').length, 15, 'fifteen built-in templates in the menu, plus Blank (16 entries)');
 eq(optionKeys[optionKeys.length - 1], 'blank', 'Blank / Custom stays last in the menu');
 
 const H09 = [
@@ -234,6 +234,14 @@ const H09 = [
   { key: 'city_council', seats: 15, slips: 5, minutes: 47, packets: 15, opts: 'Yea / Nay / Abstain', named: true },
   { key: 'roman_senate', seats: 14, slips: 9, minutes: 45, packets: 14, opts: 'Aye / Nay', named: true },
   { key: 'trade_negotiation', seats: 15, slips: 9, minutes: 48, packets: 15, opts: 'Accept / Reject', named: true },
+  // WH12 (2026-12-18): three more Supreme Court cases and a confirmation hearing.
+  { key: 'supreme_court_tlo', seats: 16, slips: 9, minutes: 45, packets: 16,
+    opts: 'Yes, it was unreasonable / No, it was reasonable', named: true },
+  { key: 'supreme_court_brown', seats: 16, slips: 9, minutes: 45, packets: 16,
+    opts: 'Yes, it violates it / No, it does not', named: true },
+  { key: 'supreme_court_miranda', seats: 16, slips: 9, minutes: 45, packets: 16,
+    opts: 'Yes, it can be used / No, it cannot be used', named: true },
+  { key: 'senate_confirmation', seats: 15, slips: 11, minutes: 45, packets: 15, opts: 'Recommend / Do not recommend', named: true },
 ];
 
 /** Every text line inside each printed container, measured with a Range, must
@@ -326,6 +334,47 @@ ok(/7 to 2 for the students/.test(tinker.agenda[5].cue) && /schoolhouse gate/.te
 ok(tinker.roles.every(r => !/schoolhouse gate|7 to 2/.test(r.caseFile)),
    'and in no case file, so the room decides before it hears the real answer');
 eq(tinker.roles.filter(r => r.ballot).reduce((a, r) => a + r.copies, 0), 9, 'nine Justices vote, as on the real Court');
+
+/* WH12: each holding appears only in the last cue, never in a case file. */
+const WH12_HOLD = {
+  supreme_court_tlo: [/6 to 3 for New Jersey/, /January 15, 1985/],
+  supreme_court_brown: [/9 to 0 for the families/, /inherently unequal/],
+  supreme_court_miranda: [/5 to 4 for Miranda/, /right to remain silent/],
+};
+for (const [key, res] of Object.entries(WH12_HOLD)) {
+  await tmpl.selectOption('#templateSelect', key);
+  await tmpl.click('#loadTemplateBtn');
+  await settle(tmpl);
+  const d = await readDoc(tmpl);
+  ok(res.every(re => re.test(d.agenda[5].cue)), `${key}: the holding is revealed in the last agenda cue`);
+  ok(res.every(re => d.roles.every(r => !re.test(r.caseFile))), `${key}: and in no case file`);
+  eq(d.roles.filter(r => r.ballot).reduce((a, r) => a + r.copies, 0), 9, `${key}: nine Justices vote`);
+  ok(d.agenda.slice(0, 5).every(p => !/to 0|to 3|to 4|real one/.test(p.cue)), `${key}: no result before the last phase`);
+}
+await tmpl.selectOption('#templateSelect', 'supreme_court_tlo');
+await tmpl.click('#loadTemplateBtn');
+await settle(tmpl);
+ok(/Mock Trial/.test((await readDoc(tmpl)).agenda[0].cue), 'the T.L.O. teacher note points to Mock Trial as the warm-up');
+
+await tmpl.selectOption('#templateSelect', 'senate_confirmation');
+await tmpl.click('#loadTemplateBtn');
+await settle(tmpl);
+const hear = await readDoc(tmpl);
+eq(hear.roles.filter(r => r.ballot).reduce((a, r) => a + r.copies, 0) % 2, 1, 'the committee has an odd number of voting members, so no tie');
+ok(hear.roles.some(r => r.role === 'Purple Senator') && hear.roles.some(r => r.role === 'Orange Senator'), 'two made-up parties, Purple and Orange');
+ok(hear.roles.every(r => !/Republican|Democrat|GOP/i.test(r.caseFile + r.position)), 'no real party is named');
+eq(hear.roles.filter(r => /Witness|Rater|Colleague/.test(r.role)).reduce((a, r) => a + r.copies, 0), 2, 'two witnesses');
+
+/* 360 px: no sideways scroll with any WH12 template loaded (run under DejaVu too). */
+for (const key of ['supreme_court_tlo', 'supreme_court_brown', 'supreme_court_miranda', 'senate_confirmation']) {
+  await tmpl.selectOption('#templateSelect', key);
+  await tmpl.click('#loadTemplateBtn');
+  await settle(tmpl);
+  await tmpl.setViewportSize({ width: 360, height: 740 });
+  const sw = await tmpl.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
+  ok(sw.s <= sw.c, `${key} at 360 px: the page does not scroll sideways (${sw.s} vs ${sw.c})`);
+  await tmpl.setViewportSize({ width: 1280, height: 1200 });
+}
 
 await tmpl.selectOption('#templateSelect', 'roman_senate');
 await tmpl.click('#loadTemplateBtn');

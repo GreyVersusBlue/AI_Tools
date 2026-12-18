@@ -12925,6 +12925,10 @@ response slip gives the activity a measurable outcome.
   Eleven templates (Tinker, Bill, Election; City Council, Roman Senate, Trade Negotiation added in part 2) and a Run it
   projector view (phase, cue, `Countdown` per phase, a tally of the ballot's choices with Undo, nothing stored).
   `test:civics-kit`, `test:civics-run` (`HISTORY.md`).
+- ~~**Three court templates and a confirmation hearing (wishlist WH12)**~~ - **done 2026-12-18 (AI-433, v977).**
+  Four more simulations, fifteen plus Blank in the menu: Supreme Court cases New Jersey v. T.L.O., Brown v. Board of Education
+  and Miranda v. Arizona (Tinker's shape: 16 seats, 9 votes, 45 minutes, holding only in the last cue) and a made-up Senate
+  Confirmation Hearing (15 seats, 11 committee votes). `test:civics-kit`, `test:civics-case-files` (`HISTORY.md`).
 
 #### Moonshot / North Star
 

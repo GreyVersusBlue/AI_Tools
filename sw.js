@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v976';
+const CACHE_VERSION = 'v977';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -303,10 +303,6 @@ const PRECACHE_URLS = [
   "Tools/082-citation-generator.html",
   "Tools/citation-generator/cg-format.js",
   "Tools/citation-generator/cg-printables.js",
-  "Tools/050-civics-role-card-generator.html",
-  "Tools/civics-role-card-generator/crcg-store.js",
-  "Tools/civics-role-card-generator/crcg-templates.js",
-  "Tools/civics-role-card-generator/crcg-run.js",
   "Tools/006-class-roster-hub.html",
   "Tools/051-classroom-label-maker.html",
   "Tools/classroom-label-maker/speak.html",
@@ -955,6 +951,12 @@ const OPEN_ONCE = {
     "Tools/vocab-flashcard-generator/vfg-starters.js",
     "Tools/vocab-flashcard-generator/vfg-store.js",
     "Tools/vocab-flashcard-generator/vfg-study.js"
+  ],
+  "Tools/050-civics-role-card-generator.html": [
+    "Tools/050-civics-role-card-generator.html",
+    "Tools/civics-role-card-generator/crcg-run.js",
+    "Tools/civics-role-card-generator/crcg-store.js",
+    "Tools/civics-role-card-generator/crcg-templates.js"
   ],
   "Tools/042-certificate-award-maker.html": [
     "Tools/042-certificate-award-maker.html",

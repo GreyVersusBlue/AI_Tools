@@ -53,6 +53,21 @@
 
   var TRADE_BASICS = 'Aurelia, Brightmoor and Cardona are made-up countries. Four key words. A tariff is a tax a country charges on goods brought in from another country. A quota is a limit on how much of a good may be brought in. Comparative advantage means a country can make something at a lower opportunity cost than another country: it gives up less to make it. A trade-off is giving up one thing to get another. In one month a worker in Aurelia can grow 10 tons of grain or build 1 machine, and a worker in Brightmoor can grow 4 tons of grain or build 2 machines. So each machine costs Aurelia 10 tons of grain it could have grown, and costs Brightmoor only 2 tons. Aurelia has the comparative advantage in grain and Brightmoor in machines, and both can end up with more if each makes what it gives up least to make, and they trade.';
 
+  /* Shared openings for the WH12 templates (2026-12-18). Same pattern as
+     Tinker: every role starts from the same facts, the holding stays out of
+     every case file and appears only in the last agenda cue. Facts follow the
+     opinions: New Jersey v. T.L.O., 469 U.S. 325 (1985); Brown v. Board of
+     Education of Topeka, 347 U.S. 483 (1954); Miranda v. Arizona, 384 U.S. 436
+     (1966). Plain and non-graphic on purpose. */
+  var TLO_FACTS = "Case file: New Jersey v. T.L.O. In March 1980, a teacher at Piscataway High School in New Jersey found two students smoking in a restroom, which broke a school rule. She took them to the principal's office, where they met with the assistant vice principal. One of them, a 14-year-old freshman called T.L.O. in court papers (her initials), said she did not smoke at all. The assistant vice principal opened her purse and found a pack of cigarettes. He also saw cigarette rolling papers and searched further. He found other items that made him believe she had been selling drugs to other students, and the police were called. The state brought a case against her in juvenile court. She asked the judge to throw out what the search found, because the Fourth Amendment forbids \"unreasonable searches and seizures.\" The case reached the Supreme Court as New Jersey v. T.L.O.";
+
+  var BROWN_FACTS = "Case file: Brown v. Board of Education of Topeka. In the early 1950s, South Carolina, Virginia and Delaware required separate public schools for Black children and for white children, and Kansas let cities such as Topeka separate their elementary schools. In Topeka, Kansas, Oliver Brown's daughter Linda, a third grader, had to travel much farther to a school for Black children than she would have to a school for white children near her home. Oliver Brown and other parents tried to enroll their children in the nearer schools and were turned away because of their race. They sued the Topeka Board of Education. Families in the other three states brought similar suits, and the Supreme Court heard the four cases together under the name Brown v. Board of Education.";
+
+  var MIRANDA_FACTS = "Case file: Miranda v. Arizona. In March 1963, police in Phoenix, Arizona arrested Ernesto Miranda at his home and took him to the police station in connection with a serious crime. A witness identified him there. Two officers then questioned him in a closed room for about two hours. He was not told that he could stay silent or that he could have a lawyer with him. At the end he signed a written statement admitting the crime. The statement was used as evidence at his trial, and he was convicted. His lawyer argued that the statement should not have been allowed. The Arizona Supreme Court upheld the conviction. The Supreme Court heard his case together with three others in which people were questioned by police while in custody.";
+
+  /* The made-up hearing. Nothing here is a real person, court, case or party. */
+  var HEARING_FACTS = "Case file: a confirmation hearing in a made-up country that works like the United States. The President has nominated Judge Morgan Ellery, 52, to fill an open seat on the Court of Appeals for the Third Lakes Circuit, a made-up federal court. In the United States, Article II of the Constitution says the President \"shall nominate, and by and with the Advice and Consent of the Senate, shall appoint\" federal judges. This made-up country does the same. The Senate Judiciary Committee holds a hearing and votes on whether to recommend the nominee, and then the full Senate votes. Purple and Orange are made-up parties. Neither is a real party, and neither has a position on anything in real life. Judge Ellery's record: 12 years as a trial judge, after 6 years in private law practice. In those 12 years Judge Ellery wrote about 300 opinions, and higher courts reversed 9 of them. In Hale v. Tamarack Water Authority (a made-up case), Judge Ellery ruled against the Tamarack city water authority and ordered it to repay customers $2 million. In a made-up speech in 2019, Judge Ellery said, \"A judge should follow the written law even when the result is one the judge dislikes.\" Two concerns have been raised: cases in Judge Ellery's courtroom wait an average of 11 months for a ruling, against 7 months for the district as a whole, and some lawyers say Judge Ellery can be sharp with those who come to court unprepared.";
+
   var DEFAULT_LEVELS =['4 Strong', '3 Solid', '2 Developing', '1 Beginning'];
 
   /* The three reflection prompts every template ships. They are the same
@@ -64,6 +79,47 @@
       'What was the strongest argument you heard from someone else? What made it strong?',
       'If we ran this again tomorrow, what would you argue differently?'
     ];
+  }
+
+  /* One Supreme Court simulation in the shape of Tinker's (WH12): the same
+     six roles, copies, agenda times and five-point rubric, with the case's
+     own facts, question, counsel and holding supplied by `o`. */
+  function courtTemplate(o) {
+    var a = o.sideA, b = o.sideB;
+    return {
+      label: o.label,
+      title: o.title,
+      roles: [
+        { role: 'Chief Justice', position: 'Presides over the Court. Votes like every other Justice.', copies: 1, points: ['Read the question presented before argument begins', 'Keep each side to its time and call on Justices with questions', 'Lead the conference: you speak first, then each Justice in turn'], caseFile: o.facts + " You preside. Open the session by reading the question presented aloud: " + o.question + " Keep each side to its time. In conference you speak first, then each Justice speaks once before anyone speaks twice, and only the Justices are in the room. Your vote counts once, the same as every other Justice.", ballot: true },
+        { role: 'Associate Justice', position: "One of the Court's nine. Hears both sides, then votes.", copies: 8, points: ['Write one question for each side before argument begins', 'Interrupt counsel with a question, as real Justices do', 'In conference, name the one fact or rule that decides it for you'], caseFile: o.facts + " You are one of the nine Justices. You decide the case from the facts above, the Constitution, and what counsel argue in the room. " + o.textRule + " Write one question for each side before argument starts, and ask it.", ballot: true },
+        { role: a.role, position: a.position, copies: 2, points: a.points, caseFile: o.facts + a.file },
+        { role: b.role, position: b.position, copies: 2, points: b.points, caseFile: o.facts + b.file },
+        { role: 'Law Clerk', position: 'Neutral. Briefs the Justices on both sides before argument.', copies: 2, points: ["Summarize each side's best argument in two sentences", 'Explain how the lower courts ruled', 'Answer factual questions without saying which side should win'], caseFile: o.facts + " You are a law clerk. Real clerks help the Justices prepare, but they do not decide the case and they do not sit in conference. Before argument, give the Justices a short, fair briefing: each side's best argument in two sentences, and what the lower courts did. " + o.clerkLower + " If a Justice asks what you think, say it is the Court's decision to make." },
+        { role: 'Court Reporter', position: 'Neutral. Keeps the record and reads back the vote.', copies: 1, points: ['Write down the main point each counsel makes', "Record each Justice's question in a few words", 'Count the votes and read the result back to the Court'], caseFile: 'You keep the record of the argument. Write down the main point each counsel makes and, in a few words, every question a Justice asks. When the Justices have voted, collect the vote cards, count them out loud, and read back the result as a number, such as "five to four." You do not argue and you do not vote.' }
+      ],
+      agenda: [
+        { name: 'The Court is called to order', minutes: 3, cue: o.cues[0] },
+        { name: 'Law clerks brief the Justices', minutes: 6, cue: o.cues[1] },
+        { name: 'Argument for ' + o.sideAName, minutes: 8, cue: o.cues[2] },
+        { name: 'Argument for ' + o.sideBName, minutes: 8, cue: o.cues[3] },
+        { name: 'Conference', minutes: 10, cue: 'Only the Justices talk. The Chief Justice speaks first, then each Justice once. Vote cards are filled in and collected.' },
+        { name: 'Decision, and what really happened', minutes: 10, cue: o.decision }
+      ],
+      ballot: {
+        title: "Justice's Vote",
+        question: o.ballot.question,
+        instructions: 'Circle one, then write the one fact or rule that decided it for you.',
+        options: o.ballot.options,
+        names: true
+      },
+      rubric: [
+        { name: 'Knows the facts of the case', top: 'States what happened and what each side did without reading the case file.' },
+        { name: 'Uses the rule', top: 'Connects the argument to ' + o.amendment + ' or to a test a court could apply.' },
+        { name: 'Answers the question asked', top: "Responds to a Justice's actual question instead of repeating the opening." },
+        { name: 'Represents the side, not the self', top: 'Argues the assigned side even when it differs from their own opinion.' },
+        { name: 'Civil tone', top: 'Disagrees with the argument and never with the person making it.' }
+      ]
+    };
   }
 
   var TEMPLATES = {
@@ -462,6 +518,102 @@
         { name: 'Knows the bottom line', top: 'Never agrees to a number past the delegation\'s bottom line, and can explain why.' },
         { name: 'Prepared evidence', top: 'Backs a demand with a fact from the case file, such as a tariff rate or the jobs at stake.' },
         { name: 'Negotiates toward a deal', top: 'Offers something in return instead of only making demands.' },
+        { name: 'Civil tone', top: 'Disagrees with the argument and never with the person making it.' }
+      ]
+    },
+
+    /* Three more Supreme Court simulations (WH12, 2026-12-18), built from one
+       shape that copies Tinker's: Chief Justice 1, Associate Justice 8, two
+       counsel, two Law Clerks and a Court Reporter (16 seats, 9 votes, 45
+       minutes). Real decided cases, roles by job only: no student plays a
+       real person, and each holding is revealed only in the last cue. */
+    supreme_court_tlo: courtTemplate({
+      label: 'Supreme Court Case: New Jersey v. T.L.O.',
+      title: 'Supreme Court: New Jersey v. T.L.O.',
+      facts: TLO_FACTS,
+      question: "did the assistant vice principal's search of the student's purse violate the Fourth Amendment?",
+      textRule: "The Fourth Amendment says, in part, \"The right of the people to be secure in their persons, houses, papers, and effects, against unreasonable searches and seizures, shall not be violated.\" Through the Fourteenth Amendment, it limits state and local governments too. Your job is to decide whether it applies to a public school official at all and, if it does, what makes a school search reasonable.",
+      sideA: { role: 'Counsel for the Student', position: "Argues the search of the purse was unreasonable.", points: ['Open with the question and your answer in one sentence', 'Explain why school officials are government officials who must follow the Fourth Amendment', 'Show the search went past what the teacher had seen'],
+        file: " You represent the student. Your case: a public school official works for the government, so the Fourth Amendment limits what he may search. A student does not give up all privacy at the schoolhouse door, and a purse holds private things. The teacher saw two students smoking, but the student said she did not smoke, and a pack of cigarettes in a purse does not show who smoked in the restroom. Be ready for a Justice to ask: how is a school supposed to enforce its rules if it needs a warrant for every bag?" },
+      sideB: { role: 'Counsel for New Jersey', position: "Argues the search was reasonable and the evidence may be used.", points: ['Open with the question and your answer in one sentence', 'Explain why schools need to act quickly without a warrant', 'Point to the teacher\'s report as the reason for the search'],
+        file: " You represent the State of New Jersey. Your case: school officials are responsible for the safety and order of hundreds of students, and they cannot wait for a warrant each time a rule is broken. A teacher reported that the student was smoking, and the report gave the assistant vice principal a good reason to look for cigarettes. A school search should be judged by whether it was reasonable, not by the stricter rules used for police. Be ready for a Justice to ask: where does a school's power to search end, and who decides?" },
+      clerkLower: "The juvenile court ruled that the search was reasonable and that the student had broken the law. A state appeals court agreed that the search was lawful. The New Jersey Supreme Court disagreed, said the search violated the Fourth Amendment, and threw out what it found.",
+      cues: ['Chief Justice reads the question presented aloud. Counsel sit at their tables; Justices sit in a row at the front. If your class has not run the Mock Trial about locker #214, use that simulation as the warm-up before this one.', 'Two sentences per side, then how the lower courts ruled. Clerks do not say who should win.', 'Counsel speak to the Justices, not the room. Justices may interrupt with questions at any time.', 'Same rules. Ask the Justices to save their strongest question for this side too.'],
+      sideAName: 'the student', sideBName: 'New Jersey',
+      decision: "Announce the room's result. Then reveal the real one: on January 15, 1985 the Court ruled 6 to 3 for New Jersey. The Fourth Amendment applies to public school officials, but they need no warrant or probable cause. A search is reasonable if there are reasonable grounds to suspect it will turn up evidence of a broken law or school rule, and the search is not excessive for the student's age and the rule broken. The purse search met that test.",
+      ballot: { question: "Did the search of the student's purse violate the Fourth Amendment?", options: ['Yes, it was unreasonable', 'No, it was reasonable'] },
+      amendment: 'the words of the Fourth Amendment'
+    }),
+
+    supreme_court_brown: courtTemplate({
+      label: 'Supreme Court Case: Brown v. Board of Education',
+      title: 'Supreme Court: Brown v. Board of Education of Topeka',
+      facts: BROWN_FACTS,
+      question: "does a state violate the Fourteenth Amendment's guarantee of equal protection when it runs separate public schools for Black and white students?",
+      textRule: "The Fourteenth Amendment says, in part, that no state shall \"deny to any person within its jurisdiction the equal protection of the laws.\" Your job is to decide whether a state may keep separate public schools by race if the buildings, buses, courses and teachers are about equal, or whether the separation itself is the problem.",
+      sideA: { role: 'Counsel for the Families', position: "Argues separate public schools by race are not equal under the law.", points: ['Open with the question and your answer in one sentence', 'Argue that being kept apart by race harms a child even if the buildings match', 'Tie your argument to the words \"equal protection of the laws\"'],
+        file: " You represent the families, as a lawyer, not as any real person. Your case: the Fourteenth Amendment promises every person the equal protection of the laws, and public education is one of the most important things a state provides. Sending children to different schools because of their race tells them that they are not equal, and that harms them whether or not the buildings, buses and books match. Be ready for a Justice to ask: if the schools were truly equal in every way you can measure, what is the harm?" },
+      sideB: { role: 'Counsel for the Boards of Education', position: "Argues separate schools that are equal meet the rule of Plessy v. Ferguson.", points: ['Open with the question and your answer in one sentence', 'Explain the rule from the earlier case, Plessy v. Ferguson (1896)', 'Argue that changing a rule this old is a job for the states and elected lawmakers'],
+        file: " You represent the school boards, as a lawyer, not as any real person. You are asked to argue the rule from Plessy v. Ferguson, not to say that separation is good. Your case: in 1896 the Court decided in Plessy v. Ferguson that separate facilities for the races were allowed if they were equal. States have long run their own schools. A federal court in Kansas found that the Black and white schools in Topeka were about equal in buildings, transportation, courses and teachers. If the rule is to change, your side says, the states and elected lawmakers should change it. Be ready for a Justice to ask: can a school ever be called equal if children are placed in it because of their race?" },
+      clerkLower: "In Kansas, a federal trial court found the schools for Black and white children about equal in buildings, buses, courses and teachers, and ruled for the Board of Education, relying on Plessy v. Ferguson. It also found that segregation harmed Black children, but said Plessy bound it. In Delaware, the state courts ordered the children admitted to the white schools, and the school board appealed. The families appealed directly to the Supreme Court.",
+      cues: ['Chief Justice reads the question presented aloud. Counsel sit at their tables; Justices sit in a row at the front. Remind the room that counsel argue an assigned side and are not stating their own beliefs.', 'Two sentences per side, then how the lower courts ruled. Clerks do not say who should win.', 'Counsel speak to the Justices, not the room. Justices may interrupt with questions at any time.', 'Same rules. Ask the Justices to save their strongest question for this side too.'],
+      sideAName: 'the families', sideBName: 'the boards of education',
+      decision: "Announce the room's result. Then reveal the real one: on May 17, 1954 the Court ruled 9 to 0 for the families. Chief Justice Warren wrote that education, where a state provides it, is a right that must be made available to all on equal terms, and that \"in the field of public education the doctrine of 'separate but equal' has no place. Separate educational facilities are inherently unequal.\" Segregated public schools denied the families the equal protection of the laws. A year later the Court told the lower courts to see that schools ended segregation \"with all deliberate speed.\"",
+      ballot: { question: "Does a state's use of separate public schools for Black and white students violate the Fourteenth Amendment's equal protection guarantee?", options: ['Yes, it violates it', 'No, it does not'] },
+      amendment: 'the words of the Fourteenth Amendment'
+    }),
+
+    supreme_court_miranda: courtTemplate({
+      label: 'Supreme Court Case: Miranda v. Arizona',
+      title: 'Supreme Court: Miranda v. Arizona',
+      facts: MIRANDA_FACTS,
+      question: "can a statement made during police questioning in custody be used at trial if the person was never told of the right to stay silent and the right to a lawyer?",
+      textRule: "The Fifth Amendment says, in part, that no person \"shall be compelled in any criminal case to be a witness against himself.\" The Sixth Amendment gives a person accused of a crime the right to the assistance of a lawyer. Through the Fourteenth Amendment, both limit state governments too. Your job is to decide what these words require of police before they question a person who is in custody.",
+      sideA: { role: 'Counsel for Miranda', position: "Argues the statement should not have been used at trial.", points: ['Open with the question and your answer in one sentence', 'Explain why questioning in a closed room can pressure a person to speak', 'Point out that he was never told he could stay silent or have a lawyer'],
+        file: " You represent Ernesto Miranda. Your case: the Fifth Amendment says no one can be forced to be a witness against himself. Police questioning in a closed room, with no lawyer and no one else present, puts heavy pressure on a person to talk. Miranda was never told that he could stay silent or that he could have a lawyer, so he could not choose to use those rights. A statement given that way should not be used against him. Be ready for a Justice to ask: nobody hit or threatened him, so what was forced?" },
+      sideB: { role: 'Counsel for Arizona', position: "Argues the statement was freely given and may be used.", points: ['Open with the question and your answer in one sentence', 'Explain why police need to question people to solve crimes', 'Point to the line Miranda signed saying he knew his rights'],
+        file: " You represent the State of Arizona. Your case: questioning people is one of the main ways police solve serious crimes, and the Constitution has never required police to give a list of warnings first. Nobody threatened or hurt Miranda. He talked for two hours and then signed a written statement, and the paper he signed said he made it voluntarily and with full knowledge of his legal rights. The question for a court is whether the statement was freely given, and your side says this one was. Be ready for a Justice to ask: if he did not know he could stay silent, how was it a free choice?" },
+      clerkLower: "At trial the judge allowed the signed statement as evidence, and the jury convicted Miranda. The Arizona Supreme Court upheld the conviction, finding that he had not asked for a lawyer and that his statement was voluntary.",
+      cues: ['Chief Justice reads the question presented aloud. Counsel sit at their tables; Justices sit in a row at the front. Say that the facts say only "a serious crime" and the class does not need the details.', 'Two sentences per side, then how the lower courts ruled. Clerks do not say who should win.', 'Counsel speak to the Justices, not the room. Justices may interrupt with questions at any time.', 'Same rules. Ask the Justices to save their strongest question for this side too.'],
+      sideAName: 'Miranda', sideBName: 'Arizona',
+      decision: "Announce the room's result. Then reveal the real one: on June 13, 1966 the Court ruled 5 to 4 for Miranda. Chief Justice Warren wrote that before police question a person in custody, they must warn the person that he has the right to remain silent, that anything he says can be used against him in court, that he has the right to a lawyer, and that a lawyer will be provided if he cannot afford one. Unless the person is warned and knowingly gives up those rights, what he says cannot be used as evidence against him. Four Justices dissented.",
+      ballot: { question: "Can a statement made during police questioning in custody be used at trial if the person was not first told of the right to remain silent and the right to a lawyer?", options: ['Yes, it can be used', 'No, it cannot be used'] },
+      amendment: 'the words of the Fifth and Sixth Amendments'
+    }),
+
+    senate_confirmation: {
+      label: 'Senate Confirmation Hearing',
+      title: 'Senate Confirmation Hearing: Judge Morgan Ellery, Third Lakes Circuit',
+      roles: [
+        { role: 'Committee Chair', position: 'Runs the hearing. Votes like every other member.', copies: 1, points: ['Open the hearing and swear in the Nominee and each witness', 'Give every Senator a turn, and keep each turn to one question and one follow-up', 'Call for the committee vote when the questions are finished'], caseFile: HEARING_FACTS + " You are a Purple Senator and you chair the Judiciary Committee, so you run the room. Open the hearing by reading the nomination aloud. Swear in the Nominee, who promises to tell the truth. Call on each Senator in turn, and keep every turn short so everyone gets one. Ask your question first, then the Ranking Member, then alternate between Purple and Orange Senators. When the questions and the witnesses are done, call for the vote. Your vote counts once, the same as every other member. Being the Chair does not tell you how to vote.", ballot: true },
+        { role: 'Ranking Member', position: "The senior Orange Senator on the committee. Votes like everyone else.", copies: 1, points: ['Give a one-minute opening statement', 'Ask the Nominee one question about the record', 'Vote on whether to recommend the Nominee'], caseFile: HEARING_FACTS + " You are the Ranking Member: the most senior committee member from the Orange Party, which is not the Chair's party. You speak right after the Chair and you help the Chair keep the hearing fair. Read the record carefully and ask one question that a thoughtful person on either side would want answered. Your party label does not tell you how to vote. Decide from what you hear.", ballot: true },
+        { role: 'Purple Senator', position: 'A member of the committee from the Purple Party. One vote.', copies: 5, points: ['Write one question for the Nominee before the hearing starts', 'Ask a follow-up if the first answer does not answer the question', 'Vote on whether to recommend the Nominee'], caseFile: HEARING_FACTS + " You are a Senator on the Judiciary Committee from the Purple Party. Purple is made up and has no position on this nominee. Your job is to find out whether this person would be a fair judge. Write one question about the record, such as the reversed opinions, the slow rulings, or the 2019 speech. Real nominees usually decline to promise how they would rule in a future case, so ask about how they think, not how they would decide a case that has not been brought.", ballot: true },
+        { role: 'Orange Senator', position: 'A member of the committee from the Orange Party. One vote.', copies: 4, points: ['Write one question for the Nominee before the hearing starts', 'Ask a follow-up if the first answer does not answer the question', 'Vote on whether to recommend the Nominee'], caseFile: HEARING_FACTS + " You are a Senator on the Judiciary Committee from the Orange Party. Orange is made up and has no position on this nominee. Your job is to find out whether this person would be a fair judge. Write one question about the record, such as the Tamarack decision, the 11-month wait for rulings, or the sharpness some lawyers describe. Real nominees usually decline to promise how they would rule in a future case, so ask about how they think, not how they would decide a case that has not been brought.", ballot: true },
+        { role: 'Nominee', position: 'Judge Morgan Ellery, the nominee. Answers questions. Does not vote.', copies: 1, points: ['Give a two-minute opening statement about your background', 'Answer each Senator\'s question honestly and in your own words', 'Explain what you would say to someone who disagrees with a ruling of yours'], caseFile: HEARING_FACTS + " You are Judge Morgan Ellery, a made-up person. Tell the committee about your 12 years as a trial judge and your 6 years in practice. Be honest about the two concerns: you can say why some cases waited, and what you would do to rule faster, and you can say you hold yourself to a high standard and believe lawyers must be prepared. Real nominees usually decline to promise how they would rule in a future case, because a judge must hear both sides first. You may say so politely and then explain how you would approach it. You do not vote.", ballot: false },
+        { role: 'Bar Association Rater', position: 'Witness. Reports how a lawyers\' group rated the Nominee.', copies: 1, points: ['Tell the committee how the group rated the Nominee and why', 'Describe who the group talked to and what they said', 'Answer one question from a Senator'], caseFile: HEARING_FACTS + " You are a witness from the Lakes Bar Association, a made-up group of lawyers. Your committee interviewed 60 lawyers and judges who know Judge Ellery's work. You rate nominees as Well Qualified, Qualified or Not Qualified. You rated Judge Ellery Well Qualified. People praised Judge Ellery's knowledge of the law, fairness to both sides and careful written opinions. Some said rulings come slowly and that Judge Ellery can be impatient with unprepared lawyers. Tell the committee what you found. You do not vote.", ballot: false },
+        { role: 'Former Colleague', position: 'Witness. Served beside the Nominee as a trial judge.', copies: 1, points: ['Tell the committee how you know the Nominee', 'Give one story that shows how the Nominee works', 'Answer one question from a Senator'], caseFile: HEARING_FACTS + " You are a witness who served as a trial judge down the hall from Judge Ellery for six years. You speak for yourself, not for any group. In your experience Judge Ellery reads every filing before court, treats both sides the same, and changes a ruling when shown a mistake. You also saw the sharp side: once Judge Ellery stopped a hearing when a lawyer had not read a key document. You think the slow rulings come from writing every opinion in full. Tell the committee what you saw. You do not vote.", ballot: false },
+        { role: 'Committee Clerk', position: 'Neutral. Keeps the record and counts the vote.', copies: 1, points: ['Write down each question and the main point of each answer', 'Call the roll for the committee vote', 'Count the votes and read the result back to the committee'], caseFile: "You keep the record of the hearing. Write down each Senator's question in a few words and the main point of each answer. When the Chair calls for the vote, call each committee member's name in turn, collect the vote cards, count them out loud, and read the result back as a number, such as \"seven to four.\" The committee has 11 voting members, so a majority is 6. You do not question the Nominee and you do not vote.", ballot: false }
+      ],
+      agenda: [
+        { name: 'The Chair opens the hearing', minutes: 4, cue: 'Chair reads the nomination aloud and swears in the Nominee. The Ranking Member gives a one-minute opening. Say aloud that Purple and Orange are made-up parties.' },
+        { name: "The Nominee's opening statement", minutes: 5, cue: 'Two minutes from the Nominee about their background and record. Senators write down the question they plan to ask.' },
+        { name: 'Senators question the Nominee', minutes: 12, cue: 'Each Senator asks one question and one follow-up, about one minute each. The Nominee may politely decline to say how they would rule in a future case, as real nominees do.' },
+        { name: 'The witness panel', minutes: 8, cue: 'The Bar Association Rater speaks first, then the Former Colleague, about two minutes each. Senators may ask each witness one question.' },
+        { name: 'Committee discussion and vote', minutes: 10, cue: 'Senators speak one at a time and name the fact that moved them. Then everyone fills in a vote card. The Clerk calls the roll, counts the cards aloud and reads the result.' },
+        { name: 'What happens next, in the real Senate', minutes: 6, cue: 'In the real Senate, the committee votes at a later meeting, not on the day of the hearing, and any member may ask to hold the vote over for one week. If the committee reports a nominee, the full Senate may then vote, and a majority of the Senators voting must say yes. After that, the President signs the nominee\'s commission. Ask: which answer or witness moved you the most?' }
+      ],
+      ballot: {
+        title: 'Committee Vote',
+        question: 'Should the committee recommend Judge Morgan Ellery to the full Senate?',
+        instructions: 'Write your name, circle one, and give one reason from the hearing. A majority of the 11 members decides. Purple and Orange are made-up parties, and your party label does not tell you how to vote.',
+        options: ['Recommend', 'Do not recommend'],
+        names: true
+      },
+      rubric: [
+        { name: 'Knows the record', top: "States facts from the Nominee's record without reading the case file." },
+        { name: 'Asks a real question', top: 'Asks something the record raises and follows up when the answer dodges the question.' },
+        { name: 'Listens to the answer', top: 'Uses what the Nominee or a witness said in the vote and in the discussion.' },
+        { name: 'Represents the role, not the self', top: 'Plays the assigned part fairly even when it differs from their own opinion.' },
         { name: 'Civil tone', top: 'Disagrees with the argument and never with the person making it.' }
       ]
     },
