@@ -15327,9 +15327,9 @@ the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's
   (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own buttons on Which clue helped?,
   and the phone shows the sentence with its clue type, clue words and meaning; the board shows them only on Reveal. Refused on
   the other tabs. HISTORY has the detail.
-- **Built — Shades of meaning tab** (AI-431, v973; wishlist 2026-12-13 WE17, whole row): `cc-shades.js` (40 ladders, 66 connotation
+- **Built — Shades of meaning tab** (AI-431, v973, content trimmed in the next version; wishlist 2026-12-13 WE17, whole row): `cc-shades.js` (36 ladders, 57 connotation
   rows, second-model checked, doubtful items dropped), ladders by drag or arrow keys, a connotation sort, and a worksheet kind with
-  key. Not built: the spec's 20 connotation rows per tone for grades 6-8 (17 shipped; the checker dropped the rest as arguable and
+  key. Not built: the spec's 20 connotation rows per tone for grades 6-8 (14 shipped; the checkers dropped the rest as arguable and
   they were not replaced), and more band connotation rows than 3 and 2 per tone.
 
 ### 136 — Reading Sorts

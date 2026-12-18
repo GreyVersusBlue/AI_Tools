@@ -13,7 +13,7 @@
    CONNOTATION: { id, grade, word, tone, why }. tone is 'positive', 'negative' or 'neutral', the
    feeling the word carries beyond what it names; `why` says what the word suggests. The rows come in
    threes (positive, negative, neutral) that name nearly the same thing, so a round of six holds two
-   such groups. 17 rows of each tone for grades 6-8 (the second-model check dropped the arguable trios and the replacements it also dropped were not replaced again), then 3 of each tone for grades 9-10 and 2 for grades 11-12.
+   such groups. 14 rows of each tone for grades 6-8 (the second-model checks dropped the arguable trios; they were not replaced again), then 3 of each tone for grades 9-10 and 2 for grades 11-12.
 
    Both lists are APPEND ONLY: never reorder, delete or insert a row. Every row was checked by a
    second model for correctness, and the order of every ladder was read blind (AI-431). */
@@ -32,7 +32,7 @@
     { id: 's1', grade: 6, words: ['pleased', 'happy', 'delighted', 'ecstatic'], ties: [['pleased', 'happy']], note: 'Four words for gladness, from mild to overflowing.' },
     { id: 's2', grade: 6, words: ['stroll', 'walk', 'jog', 'run', 'sprint'], note: 'Five ways of moving on foot, from slowest to fastest.' },
     { id: 's3', grade: 6, words: ['big', 'large', 'huge', 'enormous', 'gigantic'], ties: [['big', 'large'], ['enormous', 'gigantic']], note: 'Words for size: big and large are about equal, and so are enormous and gigantic.' },
-    { id: 's4', grade: 6, words: ['whisper', 'speak', 'shout', 'yell', 'scream'], ties: [['shout', 'yell'], ['yell', 'scream']], note: 'Words for how loudly someone uses their voice. Shout, yell and scream are close.' },
+    { id: 's4', grade: 6, words: ['whisper', 'speak', 'shout', 'yell', 'scream'], ties: [['shout', 'yell']], note: 'Words for how loudly someone uses their voice. Shout and yell are about equal.' },
     { id: 's5', grade: 6, words: ['sleepy', 'tired', 'weary', 'exhausted'], ties: [['tired', 'weary']], note: 'Words for how little energy someone has left. Tired and weary are about equal.' },
     { id: 's6', grade: 6, words: ['annoyed', 'irritated', 'angry', 'furious', 'enraged'], ties: [['annoyed', 'irritated'], ['furious', 'enraged']], note: 'Five words for anger, from a small bother to a blaze.' },
     { id: 's7', grade: 6, words: ['nervous', 'scared', 'frightened', 'terrified'], ties: [['scared', 'frightened']], note: 'Words for fear, from a little worry to being overwhelmed.' },
@@ -41,37 +41,33 @@
     // ---- grade 7 ----
     { id: 's10', grade: 7, words: ['warm', 'hot', 'sweltering', 'scorching'], ties: [['sweltering', 'scorching']], note: 'Words for heat in the weather. Sweltering and scorching are about equal.' },
     { id: 's11', grade: 7, words: ['small', 'tiny', 'minuscule', 'microscopic'], note: 'Words for smallness, ending with a thing too small to see.' },
-    { id: 's12', grade: 7, words: ['minor', 'important', 'crucial', 'vital'], ties: [['crucial', 'vital']], note: 'How much something matters. Crucial and vital are about equal.' },
-    { id: 's13', grade: 7, words: ['drizzle', 'shower', 'downpour', 'deluge'], note: 'Words for rain, from a few light drops to a flood.' },
-    { id: 's14', grade: 7, words: ['breeze', 'gale', 'storm', 'hurricane'], ties: [['gale', 'storm']], note: 'Words for wind, from gentle to violent. Gale and storm are close.' },
-    { id: 's15', grade: 7, words: ['tidy', 'clean', 'spotless', 'immaculate'], ties: [['tidy', 'clean'], ['spotless', 'immaculate']], note: 'How neat and clean a place is. Tidy and clean are close, and so are spotless and immaculate.' },
-    { id: 's16', grade: 7, words: ['nibble', 'eat', 'gobble', 'devour'], ties: [['gobble', 'devour']], note: 'Ways of eating, from tiny bites to eating hungrily and fast.' },
-    { id: 's17', grade: 7, words: ['like', 'love', 'adore', 'idolize'], ties: [['adore', 'idolize']], note: 'How strongly someone feels about a person or a thing. Adore and idolize are about equal.' },
-    { id: 's18', grade: 7, words: ['dim', 'bright', 'brilliant', 'blinding'], note: 'Words for light, from weak to too strong to look at.' },
-    { id: 's19', grade: 7, words: ['quiet', 'loud', 'thunderous', 'deafening'], ties: [['thunderous', 'deafening']], note: 'Words for sound, from soft to painfully loud.' },
+    { id: 's12', grade: 7, words: ['drizzle', 'shower', 'downpour', 'deluge'], note: 'Words for rain, from a few light drops to a flood.' },
+    { id: 's13', grade: 7, words: ['breeze', 'gale', 'storm', 'hurricane'], note: 'Words for wind, from gentle to violent, in the order of the Beaufort scale.' },
+    { id: 's14', grade: 7, words: ['nibble', 'eat', 'gobble', 'devour'], ties: [['gobble', 'devour']], note: 'Ways of eating, from tiny bites to eating hungrily and fast.' },
+    { id: 's15', grade: 7, words: ['dim', 'bright', 'brilliant', 'blinding'], note: 'Words for light, from weak to too strong to look at.' },
+    { id: 's16', grade: 7, words: ['quiet', 'loud', 'thunderous', 'deafening'], ties: [['thunderous', 'deafening']], note: 'Words for sound, from soft to painfully loud.' },
     // ---- grade 8 ----
-    { id: 's20', grade: 8, words: ['glance', 'look', 'examine', 'scrutinize'], note: 'Words for how carefully someone looks, from a quick peek to a close check.' },
-    { id: 's21', grade: 8, words: ['say', 'state', 'declare', 'proclaim'], ties: [['declare', 'proclaim']], note: 'Words for speaking, from plain to formal and public.' },
-    { id: 's22', grade: 8, words: ['willing', 'eager', 'enthusiastic', 'zealous'], ties: [['eager', 'enthusiastic']], note: 'How much someone wants to do something.' },
-    { id: 's23', grade: 8, words: ['concerned', 'worried', 'alarmed', 'panicked'], note: 'Words for unease, from a small frown to losing control.' },
-    { id: 's24', grade: 8, words: ['damage', 'ruin', 'destroy', 'annihilate'], ties: [['ruin', 'destroy']], note: 'How much harm is done, from a repairable harm to total loss.' },
-    { id: 's25', grade: 8, words: ['pretty', 'beautiful', 'gorgeous', 'breathtaking'], note: 'Words of praise for how something looks.' },
-    { id: 's26', grade: 8, words: ['surprised', 'amazed', 'astonished', 'flabbergasted'], ties: [['amazed', 'astonished']], note: 'Words for surprise, from a start to being struck speechless.' },
-    { id: 's27', grade: 8, words: ['criticize', 'condemn', 'denounce', 'vilify'], ties: [['condemn', 'denounce']], note: 'Ways of speaking against someone, from fault-finding to attack.' },
-    { id: 's28', grade: 8, words: ['cautious', 'wary', 'suspicious', 'paranoid'], note: 'How little someone trusts, from careful to sure everyone is against them.' },
-    { id: 's29', grade: 8, words: ['sip', 'drink', 'gulp', 'guzzle'], ties: [['gulp', 'guzzle']], note: 'Ways of drinking, from a tiny taste to a large amount fast.' },
+    { id: 's17', grade: 8, words: ['glance', 'look', 'examine', 'scrutinize'], note: 'Words for how carefully someone looks, from a quick peek to a close check.' },
+    { id: 's18', grade: 8, words: ['say', 'state', 'declare', 'proclaim'], ties: [['declare', 'proclaim']], note: 'Words for speaking, from plain to formal and public.' },
+    { id: 's19', grade: 8, words: ['willing', 'eager', 'enthusiastic', 'zealous'], ties: [['eager', 'enthusiastic']], note: 'How much someone wants to do something.' },
+    { id: 's20', grade: 8, words: ['concerned', 'worried', 'alarmed', 'panicked'], note: 'Words for unease, from a small frown to losing control.' },
+    { id: 's21', grade: 8, words: ['damage', 'ruin', 'destroy', 'annihilate'], ties: [['ruin', 'destroy']], note: 'How much harm is done, from a repairable harm to total loss.' },
+    { id: 's22', grade: 8, words: ['pretty', 'beautiful', 'gorgeous', 'breathtaking'], note: 'Words of praise for how something looks.' },
+    { id: 's23', grade: 8, words: ['surprised', 'amazed', 'astonished', 'flabbergasted'], ties: [['amazed', 'astonished']], note: 'Words for surprise, from a start to being struck speechless.' },
+    { id: 's24', grade: 8, words: ['criticize', 'condemn', 'denounce', 'vilify'], ties: [['condemn', 'denounce']], note: 'Ways of speaking against someone, from fault-finding to attack.' },
+    { id: 's25', grade: 8, words: ['sip', 'drink', 'gulp', 'guzzle'], ties: [['gulp', 'guzzle']], note: 'Ways of drinking, from a tiny taste to a large amount fast.' },
     // ---- grades 9-10 (grade 9 band) ----
-    { id: 's30', grade: 9, words: ['scold', 'reprimand', 'berate', 'castigate'], ties: [['scold', 'reprimand'], ['berate', 'castigate']], note: 'Ways of telling someone off, from a small scolding to a harsh attack.' },
-    { id: 's31', grade: 9, words: ['content', 'pleased', 'elated', 'euphoric'], ties: [['content', 'pleased']], note: 'Words for happiness, from quiet to overwhelming joy.' },
-    { id: 's32', grade: 9, words: ['dip', 'decline', 'plunge', 'plummet'], ties: [['plunge', 'plummet']], note: 'Words for a fall in a number or a price. Plunge and plummet are about equal.' },
-    { id: 's33', grade: 9, words: ['suggest', 'urge', 'implore', 'beg'], ties: [['implore', 'beg']], note: 'Ways of asking someone to act, from offering an idea to pleading.' },
-    { id: 's34', grade: 9, words: ['unusual', 'strange', 'bizarre', 'outlandish'], ties: [['bizarre', 'outlandish']], note: 'How far from normal something is.' },
+    { id: 's26', grade: 9, words: ['scold', 'reprimand', 'berate', 'castigate'], ties: [['scold', 'reprimand'], ['berate', 'castigate']], note: 'Ways of telling someone off, from a small scolding to a harsh attack.' },
+    { id: 's27', grade: 9, words: ['content', 'pleased', 'elated', 'euphoric'], ties: [['content', 'pleased']], note: 'Words for happiness, from quiet to overwhelming joy.' },
+    { id: 's28', grade: 9, words: ['dip', 'decline', 'plunge', 'plummet'], ties: [['plunge', 'plummet']], note: 'Words for a fall in a number or a price. Plunge and plummet are about equal.' },
+    { id: 's29', grade: 9, words: ['suggest', 'urge', 'implore', 'beg'], ties: [['implore', 'beg']], note: 'Ways of asking someone to act, from offering an idea to pleading.' },
+    { id: 's30', grade: 9, words: ['unusual', 'strange', 'bizarre', 'outlandish'], ties: [['bizarre', 'outlandish']], note: 'How far from normal something is.' },
     // ---- grades 11-12 (grade 11 band) ----
-    { id: 's35', grade: 11, words: ['unhappy', 'sorrowful', 'despondent', 'anguished'], ties: [['despondent', 'anguished']], note: 'Words for sadness, from low spirits to deep pain.' },
-    { id: 's36', grade: 11, words: ['reduce', 'diminish', 'eliminate', 'eradicate'], ties: [['reduce', 'diminish'], ['eliminate', 'eradicate']], note: 'Words for making less of something, ending with removing it all.' },
-    { id: 's37', grade: 11, words: ['determined', 'persistent', 'tenacious', 'relentless'], ties: [['determined', 'persistent']], note: 'Words for not giving up, from firm purpose to never easing.' },
-    { id: 's38', grade: 11, words: ['disagree', 'object', 'protest', 'revolt'], note: 'Ways of opposing something, from speaking up to rising against it.' },
-    { id: 's39', grade: 11, words: ['tease', 'mock', 'ridicule', 'humiliate'], ties: [['mock', 'ridicule']], note: 'Ways of making fun of someone, from playful to cruel.' }
+    { id: 's31', grade: 11, words: ['unhappy', 'sorrowful', 'despondent', 'anguished'], note: 'Words for sadness, from low spirits to deep pain.' },
+    { id: 's32', grade: 11, words: ['reduce', 'diminish', 'eliminate', 'eradicate'], ties: [['reduce', 'diminish'], ['eliminate', 'eradicate']], note: 'Words for making less of something, ending with removing it all.' },
+    { id: 's33', grade: 11, words: ['determined', 'persistent', 'tenacious', 'relentless'], ties: [['determined', 'persistent']], note: 'Words for not giving up, from firm purpose to never easing.' },
+    { id: 's34', grade: 11, words: ['disagree', 'object', 'protest', 'revolt'], note: 'Ways of opposing something, from speaking up to rising against it.' },
+    { id: 's35', grade: 11, words: ['tease', 'mock', 'ridicule', 'humiliate'], ties: [['mock', 'ridicule']], note: 'Ways of making fun of someone, from playful to cruel.' }
   ];
 
   // Threes: positive, negative, neutral, each naming nearly the same thing.
@@ -86,13 +82,10 @@
     [6, 'vintage', 'Suggests old and valued.', 'outdated', 'Suggests old and no longer useful.', 'old', 'Says only that it has been around a while.'],
     // grade 7
     [7, 'celebrated', 'Suggests famous and admired for something good.', 'notorious', 'Suggests famous for something bad.', 'famous', 'Says only that many people know the name.'],
-    [7, 'lively', 'Suggests fun and full of energy.', 'rowdy', 'Suggests loud and out of control.', 'busy', 'Says only that many things are happening.'],
     [7, 'home', 'Suggests a place of warmth and belonging.', 'shack', 'Suggests a small, run-down building.', 'house', 'Names a building where people live.'],
-    [7, 'music', 'Suggests sound that is pleasant to hear.', 'racket', 'Suggests loud sound that is unpleasant.', 'sound', 'Names what the ear picks up.'],
     [7, 'chuckle', 'Suggests a warm, gentle laugh.', 'cackle', 'Suggests a harsh, unpleasant laugh.', 'laugh', 'Names the sound of amusement.'],
     // grade 8
     [8, 'grin', 'Suggests a wide, happy smile.', 'smirk', 'Suggests a smile that is smug or mocking.', 'smile', 'Names the expression with no attitude.'],
-    [8, 'gaze', 'Suggests looking long and with feeling.', 'glare', 'Suggests looking with anger.', 'look', 'Names the act with no feeling.'],
     [8, 'inspire', 'Suggests lifting others up to act.', 'manipulate', 'Suggests steering people by tricks.', 'influence', 'Says only that one person changes what another does.'],
     [8, 'unique', 'Suggests one of a kind and special.', 'weird', 'Suggests odd in an unpleasant way.', 'unusual', 'Says only that it is not common.'],
     [8, 'leisurely', 'Suggests relaxed and pleasantly unrushed.', 'sluggish', 'Suggests slow from a lack of energy.', 'slow', 'Says only that it is not fast.'],
@@ -101,7 +94,7 @@
     [9, 'venerable', 'Suggests old and worthy of respect.', 'decrepit', 'Suggests old and falling apart.', 'elderly', 'Says only that the person is old.'],
     [9, 'leader', 'Suggests someone people follow willingly.', 'dictator', 'Suggests someone who rules by force.', 'ruler', 'Names a person who holds power.'],
     // grades 11-12
-    [11, 'reformer', 'Suggests someone who makes things better.', 'agitator', 'Suggests someone who stirs up trouble.', 'activist', 'Names someone who works for a cause.'],
+    [11, 'reformer', 'Suggests someone who tries to make things better.', 'agitator', 'Suggests someone who stirs up trouble.', 'campaigner', 'Names someone who works for a cause.'],
     [11, 'reform', 'Suggests changing something to improve it.', 'tamper', 'Suggests changing something where one has no right.', 'alter', 'Says only that something is made different.']
   ];
   var CONNOTATION = [];

@@ -2,7 +2,7 @@
 //
 //   node Tools/context-clues-practice/test/cc-shades.test.mjs   (npm run test:context-clues-shades)
 //
-// Pins: 40 ladders with unique ids, 4 to 6 distinct words each, ties that name two neighbours, ten
+// Pins: 36 ladders with unique ids, 4 to 6 distinct words each, ties that name two neighbours, ten
 // each for grades 6, 7 and 8 and five each for the two bands; the connotation rows in threes
 // (positive, negative, neutral) with unique ids, unique words, a sentence for each why, and the
 // counts per tone; ranks(), inPlace() and isSolved() (a tied pair may be in either order, anything
@@ -20,10 +20,10 @@ const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 eq(S.TONES.map(t => t.key), ['positive', 'negative', 'neutral'], 'three tones');
-eq(S.LADDERS.length, 40, '40 ladders');
-eq(new Set(S.LADDERS.map(l => l.id)).size, 40, 'ladder ids are unique');
+eq(S.LADDERS.length, 36, '36 ladders');
+eq(new Set(S.LADDERS.map(l => l.id)).size, 36, 'ladder ids are unique');
 eq(S.LADDERS.map(l => l.id), S.LADDERS.map((l, i) => 's' + i), 'ladder ids are s0, s1, ... in order');
-for (const g of [6, 7, 8]) eq(S.LADDERS.filter(l => l.grade === g).length, 10, `grade ${g}: ten ladders`);
+eq([6, 7, 8].map(g => S.LADDERS.filter(l => l.grade === g).length), [10, 7, 9], 'grades 6, 7, 8: ten, seven and nine ladders');
 for (const g of [9, 11]) eq(S.LADDERS.filter(l => l.grade === g).length, 5, `grade ${g} band: five ladders`);
 for (const l of S.LADDERS) {
   eq(S.checkLadder(l), '', `${l.id}: a valid ladder`);
@@ -32,7 +32,7 @@ for (const l of S.LADDERS) {
 }
 const allWords = S.LADDERS.flatMap(l => l.words);
 ok(allWords.length > 0, 'there are words');
-ok(S.ladders().length === 40 && S.ladders() !== S.LADDERS, 'ladders() returns a copy');
+ok(S.ladders().length === 36 && S.ladders() !== S.LADDERS, 'ladders() returns a copy');
 
 const C = S.CONNOTATION;
 eq(C.length % 3, 0, 'the connotation rows come in threes');
@@ -49,8 +49,8 @@ for (const r of C) {
   ok([6, 7, 8, 9, 11].includes(r.grade), `${r.id}: a grade or band`);
 }
 for (const t of ['positive', 'negative', 'neutral']) {
-  eq(C.filter(r => r.tone === t && r.grade <= 8).length, 17, `${t}: seventeen rows for grades 6-8`);
-  eq(C.filter(r => r.tone === t).length, 22, `${t}: twenty-two rows in all`);
+  eq(C.filter(r => r.tone === t && r.grade <= 8).length, 14, `${t}: fourteen rows for grades 6-8`);
+  eq(C.filter(r => r.tone === t).length, 19, `${t}: nineteen rows in all`);
 }
 
 // ranks / inPlace / isSolved
