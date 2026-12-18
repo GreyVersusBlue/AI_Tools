@@ -32,8 +32,8 @@ ALL.push({ kind: 'coin' }, { kind: 'twodice' });
 for (const by of ['suit', 'colour', 'face']) ALL.push({ kind: 'cards', by });
 const name = d => JSON.stringify(d);
 
-// WM06 added two devices after the five (a deliberate edit of the old "five devices" pin)
-eq(P.devices().map(d => d.kind), ['spinner', 'die', 'coin', 'twodice', 'cards', 'wspinner', 'bag'], 'five devices, then the custom spinner and the bag, in order');
+// WM06 added two devices after the five, WM07 a third (deliberate edits of the old device-list pin)
+eq(P.devices().map(d => d.kind), ['spinner', 'die', 'coin', 'twodice', 'cards', 'wspinner', 'bag', 'compound'], 'five devices, the custom spinner, the bag, then Two stages, in order');
 
 // 1. numerators sum to the denominator; every outcome has the same denominator
 for (const d of ALL) {
@@ -190,7 +190,7 @@ const fstr = x => `${x.n}/${x.d}`;
   eq(b.map(x => [x.label, x.num, x.den]), [['Red', 6, 10], ['Green', 3, 10], ['Gold', 1, 10]], 'bag 6/3/1: over 10');
   const z = P.outcomes({ kind: 'bag', colours: [{ label: 'A', count: 5 }, { label: 'B', count: 0 }, { label: 'C', count: 5 }] });
   eq(z.map(x => x.num), [5, 0, 5], 'a colour with no marbles has chance 0/10');
-  ok(P.devices().length === 7, 'seven devices');
+  ok(P.devices().length === 8, 'eight devices');
 }
 
 // 9c. the weighted spinner: 3:1 over 100,000 seeded trials is within 1 point of 75%
@@ -336,6 +336,117 @@ const fstr = x => `${x.n}/${x.d}`;
   eq(P.normalize({ kind: 'cards', by: 'face', replace: false }), { kind: 'cards', by: 'face', replace: false }, 'cards not put back keep the flag');
   const once = P.normalize({ kind: 'bag', colours: [{ label: 'A', count: 400 }, { label: 'A', count: 0 }], replace: false });
   eq(P.normalize(once), once, 'normalizing twice changes nothing');
+}
+
+// 10. WM07: two stages (compound). Every probability is checked with BigInt rationals and by an independent enumeration.
+{
+  const same = (x, n, d) => x.n === BigInt(n) && x.d === BigInt(d);
+  const die = n => ({ kind: 'die', sides: n }), coin = { kind: 'coin' };
+  const bag = (cols, without) => ({ kind: 'bag', colours: cols.map(([label, count]) => ({ label, count })), replace: true });
+  const total = (device, cells) => {                     // the exact probability of a cell list, as a BigInt rational, from pairs()
+    let t = frac(0, 1);
+    for (const c of cells) { const p = P.pairs(device)[c]; t = fadd(t, frac(p.num, p.den)); }
+    return t;
+  };
+  // 10a. coin then die: 12 pairs, each exactly 1/12; the list sums to 1
+  const cd = { kind: 'compound', first: coin, second: die(6) };
+  const ps = P.pairs(cd);
+  eq(ps.length, 12, 'coin then die gives 12 pairs');
+  ok(ps.every(p => same(frac(p.num, p.den), 1, 12)), 'each pair is exactly 1/12');
+  ok(same(total(cd, ps.map((_, i) => i)), 1, 1), 'the coin-then-die pairs sum to exactly 1');
+  eq(P.outcomes(cd).length, 12, 'outcomes() lists the 12 pairs');
+  eq(P.outcomes(cd)[0].label, 'Heads, 1', 'a pair is labelled by its two outcomes');
+  // "heads and an even number" is 3 cells and 1/4
+  const ev = P.events(cd).find(e => e.name.toLowerCase() === 'heads and an even number');
+  ok(!!ev, 'a ready-made "Heads and an even number"');
+  eq(ev.cells, [1, 3, 5], 'it is the three cells (heads with 2, 4, 6)');
+  eq(P.eventProb(cd, ev.cells), { num: 1, den: 4, sum: 3, of: 12 }, 'its exact probability is 3/12 = 1/4');
+  // 10b. two from a bag of 3 red 2 blue without replacement: P(both red) = 3/10
+  const wo = { kind: 'compound', first: bag([['Red', 3], ['Blue', 2]]), second: bag([['Red', 3], ['Blue', 2]]), without: true };
+  ok(P.normalize(wo).without === true, 'without is kept for two bag stages');
+  const pw = P.pairs(wo);
+  eq(pw.map(p => p.num), [6, 6, 6, 2], 'RR 3*2, RB 3*2, BR 2*3, BB 2*1 over 5*4');
+  eq(pw[0].den, 20, 'over 20');
+  eq(P.eventProb(wo, [0]), { num: 3, den: 10, sum: 6, of: 20 }, 'P(both red) = 6/20 = 3/10');
+  ok(same(total(wo, [0, 1, 2, 3]), 1, 1), 'the without-replacement pairs sum to exactly 1');
+  const bothEv = P.events(wo).find(e => e.name === 'Both Red');
+  eq(bothEv.cells, [0], 'a ready-made "Both Red"');
+  eq(P.eventProb(wo, P.events(wo).find(e => e.name === 'Two different colours').cells), { num: 3, den: 5, sum: 12, of: 20 }, 'P(different colours) = 12/20 = 3/5');
+  eq(P.eventProb(wo, P.events(wo).find(e => e.name === 'At least one Blue').cells).num, 7, 'P(at least one blue) = 14/20 = 7/10 (numerator 7)');
+  // with replacement the same bag: both red = 9/25
+  const wi = { kind: 'compound', first: bag([['Red', 3], ['Blue', 2]]), second: bag([['Red', 3], ['Blue', 2]]) };
+  eq(P.eventProb(wi, [0]), { num: 9, den: 25, sum: 9, of: 25 }, 'put back: P(both red) = 9/25');
+  // a single marble of a colour cannot be drawn twice
+  const one = { kind: 'compound', first: bag([['R', 1], ['B', 4]]), second: bag([['R', 1], ['B', 4]]), without: true };
+  eq(P.pairs(one)[0].num, 0, 'one red marble: red twice is impossible (0)');
+  eq(P.normalize({ kind: 'compound', first: coin, second: die(6), without: true }).without, undefined, 'without needs two bag stages');
+  // 10c. independent enumeration: every ordered pair of distinct marbles, counted directly
+  {
+    const cols = [['A', 2], ['B', 3], ['C', 1]], marbles = [];
+    cols.forEach(([l, c], i) => { for (let k = 0; k < c; k++) marbles.push(i); });
+    const cnt = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < marbles.length; i++) for (let j = 0; j < marbles.length; j++) if (i !== j) cnt[marbles[i]][marbles[j]]++;
+    const dev = { kind: 'compound', first: bag(cols), second: bag(cols), without: true };
+    const pp = P.pairs(dev), N = BigInt(marbles.length) * (BigInt(marbles.length) - 1n);
+    ok(pp.every(p => frac(p.num, p.den).n * N === BigInt(cnt[p.a][p.b]) * frac(p.num, p.den).d), 'pairs() equal a direct count of ordered distinct marbles');
+    ok(same(total(dev, pp.map((_, i) => i)), 1, 1), 'and sum to exactly 1');
+  }
+  // 10d. every pairing in the page sums to 1 exactly, and the tree agrees with the pairs (P(a) * P(b|a))
+  const stages = [coin, die(4), die(6), die(12), { kind: 'spinner', sectors: 5 }, { kind: 'wspinner', sections: [{ label: 'X', parts: 3 }, { label: 'Y', parts: 5 }, { label: 'Z', parts: 1 }] }, bag([['R', 7], ['G', 2], ['B', 1]])];
+  let checked = 0;
+  for (const f of stages) for (const g of stages) for (const wout of [false, true]) {
+    const dv = { kind: 'compound', first: f, second: g, without: wout };
+    const pr = P.pairs(dv), nr = P.normalize(dv);
+    ok(same(total(dv, pr.map((_, i) => i)), 1, 1), 'pairs sum to 1: ' + name(nr));
+    const tr = P.tree(dv);
+    let okTree = true;
+    for (const t of tr) {
+      let kidSum = frac(0, 1);
+      for (const kd of t.kids) {
+        kidSum = fadd(kidSum, frac(kd.num, kd.den));
+        const prod = fmul(frac(t.num, t.den), frac(kd.num, kd.den)), p = pr[kd.cell];
+        if (!(prod.n === frac(p.num, p.den).n && prod.d === frac(p.num, p.den).d)) okTree = false;
+      }
+      if (!same(kidSum, 1, 1)) okTree = false;
+    }
+    ok(okTree, 'tree branches multiply to the pairs and each stage-2 set sums to 1: ' + name(nr));
+    checked++;
+  }
+  ok(checked === 98, 'all 98 pairings checked');
+  // 10e. numeric pairings: two dice, sum is 7 = 6/36 = 1/6, and it agrees with the old twodice device
+  const dd = { kind: 'compound', first: die(6), second: die(6) };
+  const s7 = P.events(dd).find(e => e.name === 'Sum is 7');
+  eq(s7.cells.length, 6, 'sum is 7: six cells');
+  eq(P.eventProb(dd, s7.cells), { num: 1, den: 6, sum: 6, of: 36 }, '6/36 = 1/6');
+  for (let sm = 2; sm <= 12; sm++) {
+    const e = P.events(dd).find(x => x.name === 'Sum is ' + sm), old = P.outcomes({ kind: 'twodice' })[sm - 2];
+    ok(P.eventProb(dd, e.cells).sum === old.num && P.eventProb(dd, e.cells).of === old.den, 'two dice sum ' + sm + ' matches the twodice device');
+  }
+  ok(P.outcomes({ kind: 'twodice' }).length === 11, 'the existing twodice device is untouched');
+  // 10f. runs: pair counts, deterministic by seed, and the event frequency lands near the exact value
+  const r1 = P.run(cd, 1000, Rng.make(7)), r2 = P.run(cd, 1000, Rng.make(7)), r3 = P.run(cd, 1000, Rng.make(8));
+  eq(r1, r2, 'the same seed gives the same compound run');
+  ok(JSON.stringify(r1) !== JSON.stringify(r3), 'a different seed gives a different one');
+  eq(r1.length, 12, 'one count per pair');
+  eq(r1.reduce((a, b) => a + b, 0), 1000, 'all 1,000 counted');
+  const es = P.eventSummary(P.run(cd, 60000, Rng.make(5)), cd, ev.cells);
+  ok(Math.abs(es.observed - 25) < 1, 'heads and even over 60,000 seeded trials is within 1 point of 25% (' + es.observed + ')');
+  eq(es.expected, 25, 'the exact side reads 25');
+  const rw = P.run(wo, 60000, Rng.make(5)), rwe = P.eventSummary(rw, wo, [0]);
+  ok(Math.abs(rwe.observed - 30) < 1, 'both red without replacement over 60,000 trials is within 1 point of 30% (' + rwe.observed + ')');
+  eq(rw[3] > 0 && rw.reduce((a, b) => a + b, 0) === 60000, true, 'every without-replacement trial is a possible pair');
+  eq(P.eventSummary([0, 0, 0, 0], wo, [0]).observed, null, 'no trials: observed is null');
+  // 10g. normalize
+  eq(P.normalize({ kind: 'compound', first: { kind: 'twodice' }, second: { kind: 'cards' } }), { kind: 'compound', first: { kind: 'coin' }, second: { kind: 'coin' } }, 'a stage that is not a simple device becomes a coin');
+  eq(P.normalize({ kind: 'compound' }), { kind: 'compound', first: { kind: 'coin' }, second: { kind: 'coin' } }, 'no stages: coin and coin');
+  const nn = P.normalize({ kind: 'compound', first: die(6), second: { kind: 'spinner', sectors: 99 } });
+  eq(nn.second.sectors, 12, 'a stage option is clamped');
+  eq(P.normalize(nn), nn, 'normalizing twice changes nothing');
+  eq(P.eventProb(cd, [99, -1, 'x']), { num: 0, den: 1, sum: 0, of: 12 }, 'cells outside the grid count for nothing');
+  eq(P.eventProb(cd, [1, 1, 1]).sum, 1, 'a repeated cell counts once');
+  ok(P.pairs({ kind: 'coin' }).length === 0, 'pairs of a simple device is empty');
+  // old devices unchanged: seeded runs are pinned elsewhere in this file; spot check one here
+  eq(P.run({ kind: 'coin' }, 10, Rng.make(3)).reduce((a, b) => a + b, 0), 10, 'a coin still runs');
 }
 
 console.log(`pl-core: ${passed} passed, ${failed} failed`);

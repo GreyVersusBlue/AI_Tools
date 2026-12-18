@@ -9,7 +9,7 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
-## AI-423 (selector line code): 080 Virtual Manipulatives, algebra-tile factor frame and y, y², xy tiles (wishlist 2026-12-13 WM10, whole row; `CACHE_VERSION` v963, one above local main's v962; no decision numbers)
+## AI-423 (selector line code): 080 Virtual Manipulatives, algebra-tile factor frame and y, y², xy tiles (wishlist 2026-12-13 WM10, whole row; `CACHE_VERSION` v964, one above local main's v963; no decision numbers)
 
 **What shipped.** Six tiles appended to the Algebra family (`alg-posy/negy/posy2/negy2/posxy/negxy`), drawn by CSS (`.alg-css`, `data-tile`) because the atlas is a Blender render: y 30x70, y² 70x70, xy 70x100 against x 30x100, with fixed fills and their sign as text. `VALUE` and the readout now carry six terms in the order x², xy, y², x, y, 1. A "Factor frame" box (exclusive with the Equation mat) draws a 130 px top bar and left bar; a piece is on a bar or inside by its centre. Fill lays the product's tiles inside on the 26 px grid (replacing the inside, at most 80 tiles, else it says so). Factor search: positive coefficients, x and y at most 3, number at most 12, fewest tiles, bigger x first; a plain number as one side (2x + 2 = (2)(x + 1)) only when no variable pair works. A negative tile says "The factor frame uses positive tiles."; no zero pairs. The snapshot draws the new tiles and the frame. `frame: true` is saved, exported and imported only while on; storage keys unchanged.
 
@@ -20,6 +20,24 @@ to add a to-do to this file, it belongs there instead.
 **Content.** Readout sentences checked by a second model (Sonnet); wording changed (Fill hint, bar message, "the tiles inside make"), and the common-number case added because "not a rectangle" was misleading for 2x + 2.
 
 **Tests.** `test:manipulatives-frame` (port 10420, 185 checks, also green under DejaVu; answers checked against an independent polynomial expansion over generated pairs, zero terms, y, repeats and non-rectangles), `smoke-readout.mjs` extended. Not run: the full dark rollout (080's own dark axe is in the new suite).
+
+## AI-422 (selector line code): 121 Probability Lab, Two stages with tree diagram and sample-space grid (wishlist 2026-12-13 WM07, whole row; `CACHE_VERSION` v963, one above local main's v962)
+
+**What shipped.** `pl-core.js` gains the device kind `compound` { first, second, without? } (each stage a coin, die, equal or custom spinner or bag, 12 outcomes at most; `without` only for two bag stages, the second then being the same bag one marble short) and `pairs`, `tree`, `eventProb`, `events`, `eventSummary`, `frac`. Every pair is counted over ONE denominator (product of the stage totals, or N(N-1) without put-back), `eventProb` sums numerators and reduces (`{ num, den, sum, of }`: 6/36 = 1/6 is shown as sum/of = num/den), `events` lists ready-made events for the pairing (First/Second is X, Sum is N, Both the same, Both even/odd, X and an even/odd number, Both X, At least one X, Two different colours), and a trial is two `rng()` calls. The page has a "Two stages (tree and grid)" radio, two stage pickers, a "do not put the first marble back" box when both stages are bags, an Event card (ready-made list, Clear), the tree (left to right, branch probabilities, conditional on the second stage, leaf chance; up to 24 leaves, else "Too many branches: see the grid"), the grid (counts in each cell for up to 36 cells, no numbers when a cell is too narrow for 11 px text, with a note), click or Space/Enter on a cell or leaf to mark it (the keyboard stays on it), and a one-row table: event, count, observed %, exact chance, exact %, difference. Print: the tree, grid, event line and table, or (the blank tally option) an empty tree and grid with boxes to fill. `plab_settings_v1` gains `cFirst`, `cSecond`, `cWithout`, `cEvent` (cell numbers; no result is stored). Registry comment, BACKLOG 121 line and `CACHE_VERSION` updated; no new file besides the suite, no precache change.
+
+**Where it stood, confirmed.** As the spec says: only Two dice (sum) was compound (outcomes counted the sums), no tree anywhere, `pl-core.js` after WM06 had the bag. Differences: the spec's "pairs" with conditional second-stage probabilities became pairs over one common denominator plus a separate `tree()` for the conditional ones; the stage pickers share the custom spinner's and the bag's editors (one custom spinner, one bag) rather than having their own.
+
+**Deliberate edits of old pins.** The device list is now eight radios (`pl-core.test.mjs` and `smoke-probability-lab.mjs`).
+
+**Tests.** `pl-core.test.mjs`: coin then die is 12 pairs of exactly 1/12; "Heads and an even number" is cells 1, 3, 5 and 1/4; 3 red 2 blue without replacement gives P(both red) = 3/10 (6/20), pairs 6, 6, 6, 2 over 20; a direct count of ordered distinct marbles (R2 B3 C1) agrees with `pairs`; all 98 stage pairings (7 stage kinds squared, with and without) sum to exactly 1 in BigInt rationals and the tree branches multiply to the pairs; every "Sum is N" of d6 + d6 equals the old twodice device; seeded runs are deterministic; 60,000-trial runs land within a point. New browser suite `smoke-compound.mjs` (`npm run test:probability-lab-compound`, port 10410): the spec's example (12 leaves, 12 cells, 3 lit, exact 3/12 = 1/4, 1,000 trials), storage and reload, click and keyboard marking, a seeded run counts what the model counts, the bag with and without put-back (30/90 = 1/3 against 36/100 = 9/25), 144 cells, print, six pairings at three sizes (every text inside its leaf, cell, node and picture, measured with getBBox), 24 px on the stage at 1280x720, 360 px, axe light and dark. Run under both font sets.
+
+**A bug found on the way.** At 360 px a long last-result line (two 20-letter labels, "Second, Colour") made the page scroll sideways, intermittently (it depends on what was drawn); `.pl-last` now wraps anywhere. It affected the custom spinner and bag too.
+
+**Content.** The ready-made event lists of five pairings (59 events) were written out and checked by hand by a second model (Sonnet): none wrong.
+
+**Not verified.** Nothing printed on paper; the tree's branch labels crowd a little when a node has six or more branches (readable, not overlapping their boxes); on the page (not full screen) the tree and grid text is 12-18 px, 24 px or more only on the stage at 1280x720; a 12 x 12 pairing has no numbers in its cells.
+
+---
 
 ## AI-421 (selector line code): 038 Data Chart Builder, two-way tables, stem-and-leaf plot and correlation r (wishlist 2026-12-13 WM09, whole row; `CACHE_VERSION` v962, one above local main's v961; no decision numbers)
 

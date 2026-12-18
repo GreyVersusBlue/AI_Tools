@@ -14750,7 +14750,7 @@ every year the same unit comes around.
   box draws a line and "=" down the middle and reads "left = right", with a teacher's Show solution ("x = 2") for
   a x + b = c. The mat is `mat: true` in a board only while on. Nothing cancels or pairs (151-1). The small Chance
   pane of M13 was left to M17 Probability Lab (the ranked list's default). `smoke-readout.mjs`.
-- **Done 2026-12-18 (AI-423, v963, wishlist WM10). Algebra-tile factor frame and y, y², xy tiles**: six new CSS
+- **Done 2026-12-18 (AI-423, v964, wishlist WM10). Algebra-tile factor frame and y, y², xy tiles**: six new CSS
   tiles (±y, ±y², ±xy; y is 70 px long where x is 100) and a six-term readout (x², xy, y², x, y, 1); the **Factor
   frame** box draws a top and a left bar and the area inside: tiles on both bars and **Fill** lay the product
   ("(x + 2)(x + 3) = x² + 5x + 6"), tiles built inside read back as factors or "not a rectangle yet". Positive tiles
@@ -15165,7 +15165,8 @@ compare matrix, flow chart; their worked examples made to fit the projector, AI-
 *`Tools/121-probability-lab.html`, support in `Tools/probability-lab/`. Shipped 2026-12-05 (AI-191, improvement list M17,
 v722): see HISTORY.*
 
-- **Built — wishlist WM06 (AI-420, v961): "Custom spinner" (2-8 sections, parts 1-12), "Bag of marbles" (2-6 colours, up to 100) and a "Put it back" switch on the bag and the card draw.** Wishlist WM07 (compound events, tree and grid) and WM08 (sampling mode) are not built.
+- **Built — wishlist WM06 (AI-420, v961): "Custom spinner" (2-8 sections, parts 1-12), "Bag of marbles" (2-6 colours, up to 100) and a "Put it back" switch on the bag and the card draw.** Wishlist WM08 (sampling mode) is not built.
+- **Built — wishlist WM07 (AI-422, v963): "Two stages (tree and grid)": coin, die, spinner, custom spinner or bag for each stage (two draws from one bag with or without putting back), the tree diagram (up to 24 leaves) and the sample-space grid, an event marked by clicking cells or leaves or picked from a ready-made list, and the event's observed % beside its exact fraction; print is the tree, grid and event, or a blank tree and grid. No three-stage experiments; the old Two dice device is unchanged.**
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 122 — Tape Diagram Builder

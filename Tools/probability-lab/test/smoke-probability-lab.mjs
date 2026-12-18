@@ -75,7 +75,7 @@ const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, p
   eq(await labels(page), ['Heads', 'Tails'], 'a coin has heads and tails');
   eq(await page.textContent('#sentence'), 'No trials yet. Press a Run button.', 'no trials yet');
   eq(await page.textContent('#nLine'), 'Trials so far: 0', 'n is 0');
-  eq(await page.$$eval('#deviceList input[type="radio"]', n => n.length), 7, 'seven devices (WM06 added the custom spinner and the bag after the five) as one radio group');
+  eq(await page.$$eval('#deviceList input[type="radio"]', n => n.length), 8, 'eight devices (WM06 added the custom spinner and the bag after the five, WM07 Two stages) as one radio group');
   eq(await stored(page), {}, 'looking at it still stores nothing');
 
   // ---- the coin: Run 100 twice, Reset ---------------------------------------------------
@@ -195,7 +195,7 @@ const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, p
   await page.keyboard.press('ArrowDown'); await settle(page, 30);
   eq(await page.$eval('#deviceList input:checked', n => n.value), 'die', 'ArrowDown moves from the spinner to the die');
   await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await settle(page, 30);
-  ok(await page.$eval('#deviceList input:checked', n => n.value) === 'bag', 'and ArrowUp wraps back round to the last device, the bag (the cards were last before WM06)');
+  ok(await page.$eval('#deviceList input:checked', n => n.value) === 'compound', 'and ArrowUp wraps back round to the last device, Two stages (the bag, then the cards, were last before)');
 
   eq(page.__errs, [], 'no page errors across the devices');
   await page.close();
@@ -239,7 +239,7 @@ const pdfOf = async page => pdfPages(await page.pdf({ preferCSSPageSize: true, p
   eq(Object.keys(st), ['plab_settings_v1'], 'only plab_settings_v1 is stored');
   const saved = JSON.parse(st.plab_settings_v1);
   eq([saved.kind, saved.sides], ['die', 8], 'the device and its option');
-  eq(Object.keys(saved), ['kind', 'sectors', 'sides', 'by', 'seeded', 'seed', 'printWhat', 'sections', 'colours', 'bagBack', 'cardsBack'], 'the settings are those fields (the last four are WM06\'s) and no count or result');
+  eq(Object.keys(saved), ['kind', 'sectors', 'sides', 'by', 'seeded', 'seed', 'printWhat', 'sections', 'colours', 'bagBack', 'cardsBack', 'cFirst', 'cSecond', 'cWithout', 'cEvent'], 'the settings are those fields (WM06\'s four, then WM07\'s four) and no count or result');
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 80);
   eq(await page.$eval('#deviceList input:checked', n => n.value), 'die', 'the device comes back');
   eq(await page.inputValue('#sidesSelect'), '8', 'and its sides');
