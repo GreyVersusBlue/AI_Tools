@@ -8,6 +8,11 @@
 // icons for every node and a prediction that points at a real step; the cell cycle and the life rings
 // go one way round (every stage has one arrow in and one out); water, carbon and rock are byte-for-byte
 // what they were (a frozen hash).
+// WH21 (AI-428) adds three social studies cycles after them: the circular flow of the economy, the business cycle
+// and the dynastic cycle (the Mandate of Heaven). Each is a cycle of its own with a `group: 'social'` (the page's
+// Social studies menu group; the seven science cycles have none), drawn big, with no pace, a prediction that points
+// at a real step, and the shape its subject has: a five-node ring with two markets and a government, four phases that
+// go one way round, and six dynastic stages that go one way round. Their stores' icons are the five new ones or old ones.
 // Then each rule is run against a deliberately broken copy of the file, which must fail it.
 //   node Tools/cycle-stepper/test/cy-data.test.mjs   (npm run test:cycle-stepper)
 // Pure Node, no browser, no port. Exits 1 on any failure.
@@ -48,7 +53,7 @@ function check(D) {
   const ok = (c, m) => { if (!c) bad.push(m); };
   const cyc = id => D.get(id);
 
-  ok(D.ids().join() === 'water,carbon,rock,nitrogen,oxygen,mitosis,life', 'seven cycles: water, carbon, rock, nitrogen, oxygen, mitosis, life (never reordered)');
+  ok(D.ids().join() === 'water,carbon,rock,nitrogen,oxygen,mitosis,life,circular-flow,business-cycle,dynastic-cycle', 'ten cycles: water, carbon, rock, nitrogen, oxygen, mitosis, life, circular-flow, business-cycle, dynastic-cycle (never reordered)');
   ok(new Set(D.ids()).size === D.ids().length, 'cycle ids unique');
 
   for (const c of D.all()) {
@@ -191,13 +196,45 @@ function check(D) {
   const pol = D.edge(D.get('life', 'plant'), 'pollination').caption + D.PROMPTS['life-plant'].explain;
   ok(/[Ss]perm/.test(pol) && /ovules/.test(pol) && !/pollen fertilizes/.test(pol), 'life: pollination says sperm from the pollen fertilize egg cells in the ovules');
 
+  // WH21: the three social studies cycles, each as its spec describes it
+  const SOCIAL = ['circular-flow', 'business-cycle', 'dynastic-cycle'];
+  ok(D.CYCLES.filter(c => c.group === 'social').map(c => c.id).join() === SOCIAL.join() && D.CYCLES.filter(c => !c.group).length === 7,
+    'the three social studies cycles say group "social"; the seven science cycles say nothing');
+  const cf = cyc('circular-flow');
+  ok(cf.nodes.map(n => n.id).sort().join() === 'factor,firms,government,households,product', 'circular flow: households, firms, product market, factor market, government');
+  ok(cf.edges.length >= 10 && cf.edges.length <= 12, 'circular flow: about 10 arrows, got ' + cf.edges.length);
+  const flow = (a, b) => cf.edges.filter(e => e.from === a && [e.to].concat(e.also || []).includes(b)).map(e => e.label);
+  ok(flow('households', 'factor').join() === 'Labor, land, capital' && flow('factor', 'firms').join() === 'Resources', 'circular flow: households give resources to the factor market, which passes them to firms');
+  ok(flow('firms', 'product').join() === 'Goods and services' && flow('product', 'households').join() === 'Goods and services', 'circular flow: goods and services go from firms through the product market to households');
+  ok(flow('households', 'product').join() === 'Consumer spending' && flow('product', 'firms').join() === 'Sales revenue', 'circular flow: consumer spending goes through the product market to firms as sales revenue');
+  ok(flow('firms', 'factor').join() === 'Factor payments' && flow('factor', 'households').join() === 'Income', 'circular flow: wages, rent and profit go through the factor market to households as income');
+  ok(flow('households', 'government').join() === 'Taxes' && flow('firms', 'government').join() === 'Taxes', 'circular flow: households and firms pay taxes to the government');
+  ok(flow('government', 'product').join() === 'Purchases, transfers' && flow('government', 'households').join() === 'Purchases, transfers', 'circular flow: the government buys in the product market and makes transfers to households (one step, two arrowheads)');
+  ok(cf.nodes.filter(n => n.id === 'households' || n.id === 'firms').every(n => !cf.edges.some(e => e.from === n.id && [e.to].concat(e.also || []).some(t => t === (n.id === 'households' ? 'firms' : 'households')))),
+    'circular flow: households and firms never trade directly: every flow between them goes through a market');
+  const bc = cyc('business-cycle');
+  ok(bc.nodes.map(n => n.label).join() === 'Expansion,Peak,Contraction,Trough', 'business cycle: expansion, peak, contraction, trough');
+  ok(bc.order.map(id => D.edge(bc, id).from + '>' + D.edge(bc, id).to).join() === 'expansion>peak,peak>contraction,contraction>trough,trough>expansion', 'business cycle: the four phases go one way round');
+  ok(/grow/.test(bc.note) && /peak/.test(bc.note), 'business cycle: its note says the economy tends to grow over many years, so peaks are often higher');
+  const dc = cyc('dynastic-cycle');
+  ok(dc.nodes.map(n => n.label).join() === 'New dynasty claims the Mandate,Peace and prosperity,Decline and corruption,Disasters and revolts,Mandate seen as lost,Overthrow', 'dynastic cycle: the six stages');
+  ok(dc.order.map(id => D.edge(dc, id).from).join() === 'claim,peace,decline,disasters,lost,overthrow' && D.edge(dc, dc.order[5]).to === 'claim', 'dynastic cycle: the six stages go one way round and the last leads to a new dynasty');
+  ok(/traditional/.test(dc.note) && /not a law of history/.test(dc.note), 'dynastic cycle: its note says it is the traditional explanation, not a law of history');
+  ok(/^D2\.(Eco|His)\.\d+\.6-8$/.test(dc.standard) && /^D2\.Eco\.\d+\.6-8$/.test(cf.standard) && /^D2\.Eco\.\d+\.6-8$/.test(bc.standard), 'the three name a C3 Framework indicator (D2.Eco.* or D2.His.*)');
+  for (const id of SOCIAL) {
+    const c = cyc(id), text = JSON.stringify(c.edges.map(e => [e.label, e.caption, e.driver])) + c.note;
+    ok(!/\u2014|\u2013/.test(text), `${id}: no dash characters in its words`);
+    ok(c.edges.every(e => e.pace === undefined) && c.big === true && c.nodes.every(n => n.w > 0), `${id}: drawn big, with no pace`);
+    ok(c.edges.every(e => e.driver.length <= 80), `${id}: every driver fits the readout`);
+  }
+
   // a ring: every stage has one arrow in and one out; no new cycle is a matter cycle (no pace)
-  for (const c of [mit, ...kinds.map(k => D.get('life', k))]) {
+  for (const c of [mit, bc, dc, ...kinds.map(k => D.get('life', k))]) {
     for (const n of c.nodes) {
       ok(c.edges.filter(e => e.from === n.id).length === 1 && c.edges.filter(e => e.to === n.id).length === 1, `${c.id}${c.kind ? ':' + c.kind : ''}/${n.id}: one arrow in, one arrow out`);
     }
   }
-  for (const c of D.all().filter(c => ['nitrogen', 'oxygen', 'mitosis', 'life'].includes(c.id))) {
+  for (const c of D.all().filter(c => ['nitrogen', 'oxygen', 'mitosis', 'life', 'circular-flow', 'business-cycle', 'dynastic-cycle'].includes(c.id))) {
     ok(c.edges.every(e => e.pace === undefined), `${c.id}: no pace (only the carbon cycle has one)`);
     ok(c.big === true, `${c.id}: drawn big (28 px text)`);
     ok(c.nodes.every(n => n.w > 0), `${c.id}: every node has its own width`);
@@ -247,6 +284,15 @@ const MUTANTS = [
   ['an icon that does not exist', s => s.replace("icon: 'dividing', x", "icon: 'bacillus', x")],
   ['water data touched', s => s.replace("note: 'Driven by the Sun’s energy and gravity.'", "note: 'Driven by the Sun’s energy.'")],
   ['an entity in a caption', s => s.replace("Eating: animals get nitrogen by eating plants", "Eating: animals get nitrogen &amp; by eating plants")],
+  ['circular flow: households and firms trade directly', s => s.replace("{ id: 'goods-bought', from: 'product', to: 'households'", "{ id: 'goods-bought', from: 'firms', to: 'households'")],
+  ['circular flow: no taxes from firms', s => s.replace("{ id: 'taxes-firms', from: 'firms', to: 'government'", "{ id: 'taxes-firms', from: 'firms', to: 'product'")],
+  ['circular flow: transfers lose their second arrowhead', s => s.replace("to: 'product', also: ['households'], label: 'Purchases, transfers'", "to: 'product', label: 'Purchases, transfers'")],
+  ['business cycle: the loop skips the trough', s => s.replace("{ id: 'bottoming-out', from: 'contraction', to: 'trough'", "{ id: 'bottoming-out', from: 'contraction', to: 'expansion'")],
+  ['business cycle: no growth-trend note', s => s.replace("tends to grow over time, so peaks are often higher. ", "")],
+  ['dynastic cycle: sold as a law of history', s => s.replace(", not a law of history.", ".")],
+  ['dynastic cycle: no way to a new dynasty', s => s.replace("{ id: 'new-claim', from: 'overthrow', to: 'claim'", "{ id: 'new-claim', from: 'overthrow', to: 'overthrow2'")],
+  ['a social studies cycle with no group', s => s.replace("group: 'social',\n      title: 'The business cycle'", "title: 'The business cycle'")],
+  ['an em dash in a caption', s => s.replace("Recovery: after the trough, spending", "Recovery: after the trough \u2014 spending")],
   ['route() dropping the also-targets', s => s.replace('[e.to].concat(e.also || []).map', '[e.to].map')],
 ];
 for (const [name, fn] of MUTANTS) {

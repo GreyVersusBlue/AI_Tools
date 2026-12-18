@@ -14964,7 +14964,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/095-cycle-stepper.html`, support in `Tools/cycle-stepper/`.*
 
-- Wishlist WH21 (not built): social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.
+- ~~Wishlist WH21: social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.~~ *(shipped v970: a Social studies group in the Show menu with the three cycles, five new icons; HISTORY.md AI-428)*
 
 
 ### 096 — Civilization Comparison Chart
@@ -15136,7 +15136,7 @@ list G28, v673): see HISTORY.*
 *`Tools/118-constitution-cards.html`, support in `Tools/constitution-cards/`.*
 
 - **Built — wishlist WH10 (AI-429, v969): a fourth mode, "How the Constitution works": the seven articles, a three-branches board that lights one check arrow per step, and two 15-situation sorts (which branch; delegated, reserved or concurrent), with print for the articles, the board (bank of checks, key) and the sort sheets. See HISTORY.**
-- **Built — wishlist WH11 (AI-430, v970): a fifth mode, "Landmark Supreme Court cases": 20 cases (1803 to 1989) with the question, ruling, year, vote and clause; Match (five sets of four) and Which case? (situation, reveal); print of 8-to-a-page case cards and a matching sheet with a key. See HISTORY.**
+- **Built — wishlist WH11 (AI-430, v971): a fifth mode, "Landmark Supreme Court cases": 20 cases (1803 to 1989) with the question, ruling, year, vote and clause; Match (five sets of four) and Which case? (situation, reveal); print of 8-to-a-page case cards and a matching sheet with a key. See HISTORY.**
 
 
 ### 119 — Lesson Plan Week Grid
