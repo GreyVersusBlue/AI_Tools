@@ -116,9 +116,9 @@ for (const sc of ['bor', 'rights', 'all']) {
 eq(CcLogic.cardOrder({ scope: 'bor' }).map(a => a.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'cards print in number order');
 
 // ---- settings ----
-eq(CcLogic.clean(null), { scope: 'all', mode: 'which', seed: 0 }, 'clean(null)');
-eq(CcLogic.clean({ scope: 'bor', mode: 'match', seed: 42 }), { scope: 'bor', mode: 'match', seed: 42 }, 'clean keeps good values');
-eq(CcLogic.clean({ scope: '<x>', mode: 'play', seed: 99999, extra: 1 }), { scope: 'all', mode: 'which', seed: 0 }, 'clean drops bad values and extras');
+eq(CcLogic.clean(null), { scope: 'all', mode: 'which', seed: 0, works: 'articles' }, 'clean(null)');
+eq(CcLogic.clean({ scope: 'bor', mode: 'match', seed: 42 }), { scope: 'bor', mode: 'match', seed: 42, works: 'articles' }, 'clean keeps good values (settings saved before WH10 have no works and load as articles)');
+eq(CcLogic.clean({ scope: '<x>', mode: 'play', seed: 99999, extra: 1 }), { scope: 'all', mode: 'which', seed: 0, works: 'articles' }, 'clean drops bad values and extras');
 eq(CcLogic.clean({ seed: '12.7' }).seed, 12, 'a seed is a whole number');
 eq([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 27].map(CcLogic.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '27th'], 'ordinals');
 
@@ -160,6 +160,65 @@ function bareCtx(files) {
   let threw = false;
   try { bareCtx(FILES); } catch (e) { threw = true; }
   ok(!threw, '118: with no QuestionBank loaded the file throws nothing');
+}
+
+// ---- How the Constitution works (WH10, AI-429) ----
+{
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  const AR = CcData.ARTICLES;
+  eq(AR.length, 7, 'WH10: seven articles');
+  eq(AR.map(a => a.n), [1, 2, 3, 4, 5, 6, 7], 'WH10: articles in order I to VII');
+  ok(AR.every(a => a.title && a.plain && a.plain.length > 40 && a.plain.length < 260), 'WH10: each article has a title and one or two sentences');
+  ok(AR.every(a => (a.plain.match(/[.!?](\s|$)/g) || []).length <= 2), 'WH10: each article is at most two sentences');
+  eq(ROMAN.length, AR.length, 'WH10: roman numerals cover the articles');
+
+  const BR = CcData.BRANCHES.map(b => b.id);
+  eq(BR, ['legislative', 'executive', 'judicial'], 'WH10: three branches');
+  const CK = CcData.CHECKS;
+  ok(CK.length >= 12 && CK.length <= 16, 'WH10: about 14 checks (got ' + CK.length + ')');
+  ok(CK.every(c => BR.includes(c.from) && BR.includes(c.to) && c.from !== c.to), 'WH10: every check goes from one branch to a different branch');
+  ok(CK.every(c => c.text && /[.]$/.test(c.text)), 'WH10: every check is a sentence');
+  eq(new Set(CK.map(c => c.id)).size, CK.length, 'WH10: check ids unique');
+  eq(new Set(CK.map(c => c.text)).size, CK.length, 'WH10: no two checks alike');
+  ok(CK.every(c => CcLogic.laneOf(c) !== ''), 'WH10: every check sits on one of the six arrows');
+  eq(CcLogic.LANES.length, 6, 'WH10: six arrows');
+  eq(new Set(CcLogic.LANES.map(l => l.from + '>' + l.to)).size, 6, 'WH10: six different arrows');
+  ok(CcLogic.LANES.every(l => CK.some(c => c.from === l.from && c.to === l.to)), 'WH10: every arrow has at least one check');
+  for (const w of ['veto', 'two-thirds', 'impeach', 'Senate must', 'treaty', 'judicial review', 'pardon', 'purse', 'declare war']) {
+    ok(CK.some(c => c.text.includes(w)), 'WH10: a check names ' + w);
+  }
+
+  const BS = CcData.BRANCH_SCENARIOS, PS = CcData.POWER_SCENARIOS;
+  eq([BS.length, PS.length], [15, 15], 'WH10: 15 branch and 15 power situations');
+  eq(new Set([].concat(BS, PS).map(x => x.id)).size, 30, 'WH10: situation ids unique');
+  ok(BS.every(x => BR.includes(x.answer) && x.text && x.why), 'WH10: every branch answer is a branch');
+  const PK = CcData.POWER_KINDS.map(k => k.id);
+  eq(PK, ['delegated', 'reserved', 'concurrent'], 'WH10: three kinds of power');
+  ok(PS.every(x => PK.includes(x.answer) && x.text && x.why), 'WH10: every power answer is a kind');
+  for (const b of BR) ok(BS.filter(x => x.answer === b).length === 5, 'WH10: five situations answer ' + b);
+  for (const k of PK) ok(PS.filter(x => x.answer === k).length === 5, 'WH10: five situations answer ' + k);
+  eq(new Set(BS.concat(PS).map(x => x.text)).size, 30, 'WH10: no two situations alike');
+  ok(!JSON.stringify(CcData).match(/—/), 'WH10: no em dash in the data');
+
+  // the run: articles and checks in bank order, the sorts shuffled by the seed and the same on every call
+  eq(CcLogic.worksRun({ works: 'articles' }, Grouping.rng).map(a => a.n), [1, 2, 3, 4, 5, 6, 7], 'WH10: worksRun articles');
+  eq(CcLogic.worksRun({ works: 'checks' }, Grouping.rng).map(c => c.id), CK.map(c => c.id), 'WH10: worksRun checks in bank order');
+  const r1 = CcLogic.worksRun({ works: 'branch', seed: 4821 }, Grouping.rng).map(x => x.id);
+  const r2 = CcLogic.worksRun({ works: 'branch', seed: 4821 }, Grouping.rng).map(x => x.id);
+  const r3 = CcLogic.worksRun({ works: 'branch', seed: 4822 }, Grouping.rng).map(x => x.id);
+  eq(r1, r2, 'WH10: the same seed gives the same branch run');
+  ok(JSON.stringify(r1) !== JSON.stringify(r3), 'WH10: another seed gives another');
+  eq([...r1].sort(), BS.map(x => x.id).sort(), 'WH10: the run is every situation once');
+  eq(CcLogic.worksRun({ works: 'powers', seed: 9 }, Grouping.rng).length, 15, 'WH10: powers run has 15');
+  eq(CcLogic.worksRun({ works: 'bogus' }, Grouping.rng).length, 7, 'WH10: an unknown part falls back to articles');
+
+  // settings: the new mode and part load, old and bad values do not
+  eq(CcLogic.clean({ scope: 'all', mode: 'works', seed: 5, works: 'checks' }), { scope: 'all', mode: 'works', seed: 5, works: 'checks' }, 'WH10: works mode and part load');
+  eq(CcLogic.clean({ mode: 'works', works: 'nope' }).works, 'articles', 'WH10: a bad part becomes articles');
+  eq(CcLogic.clean({ scope: 'bor', mode: 'words', seed: 12 }), { scope: 'bor', mode: 'words', seed: 12, works: 'articles' }, 'WH10: an old stored value without works still loads');
+
+  // untouched: 27 amendments, 24 scenarios, bank set
+  eq([CcData.AMENDMENTS.length, CcData.SCENARIOS.length, CcData.TEXTS.length], [27, 24, 3], 'WH10: the amendments, scenarios and texts are as they were');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -15,7 +15,16 @@
                                          { pairs: [amendment] by number, meanings:
                                          [{ letter, a }] in a shuffled order }
      CcLogic.cardOrder(s)                the printed cards: the scope's amendments, by number
-     CcLogic.clean(raw)                  stored settings made safe: { scope, mode, seed }
+     CcLogic.clean(raw)                  stored settings made safe: { scope, mode, seed, works }
+                                         (mode 'works' is How the Constitution works; works is
+                                         its part: articles, checks, branch or powers; settings
+                                         saved before WH10 have no works and load as 'articles')
+     CcLogic.worksRun(s, rngOf)          the items of the part s.works: the seven articles, the
+                                         checks in bank order, or the branch / power situations
+                                         shuffled by rngOf(s.seed)
+     CcLogic.LANES / CcLogic.laneOf(c)   the six arrows of the board, A to F, and the letter of
+                                         the arrow a check sits on
+     CcLogic.branch(id), powerKind(id)   the BRANCHES / POWER_KINDS record, or null
      CcLogic.byN(n)                      the amendment numbered n, or null
      CcLogic.ordinal(n)                  '1st', '2nd', '3rd', '4th', ... '21st', '22nd'
 
@@ -24,7 +33,17 @@
 (function (global) {
   'use strict';
   var D = global.CcData;
-  var MODES = ['which', 'match', 'words'];
+  var MODES = ['which', 'match', 'words', 'works'];
+  var WORKS = ['articles', 'checks', 'branch', 'powers'];
+  /* the six arrows of the three-branches board, in a fixed order the printed key uses */
+  var LANES = [
+    { id: 'A', from: 'legislative', to: 'executive' },
+    { id: 'B', from: 'executive', to: 'legislative' },
+    { id: 'C', from: 'legislative', to: 'judicial' },
+    { id: 'D', from: 'judicial', to: 'legislative' },
+    { id: 'E', from: 'executive', to: 'judicial' },
+    { id: 'F', from: 'judicial', to: 'executive' }
+  ];
   var LETTERS = 'ABCDEF';
   var SET_MAX = 6;
 
@@ -77,13 +96,31 @@
     });
   }
   function cardOrder(s) { return amendmentsIn((s || {}).scope); }
+  function find(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function branch(id) { return find(D.BRANCHES, id); }
+  function powerKind(id) { return find(D.POWER_KINDS, id); }
+  function laneOf(c) {
+    for (var i = 0; i < LANES.length; i++) if (LANES[i].from === c.from && LANES[i].to === c.to) return LANES[i].id;
+    return '';
+  }
+  function worksRun(s, rngOf) {
+    s = s || {};
+    var part = WORKS.indexOf(s.works) >= 0 ? s.works : 'articles';
+    if (part === 'articles') return D.ARTICLES.slice();
+    if (part === 'checks') return D.CHECKS.slice();
+    return order(part === 'branch' ? D.BRANCH_SCENARIOS : D.POWER_SCENARIOS, rngOf(s.seed));
+  }
   function cleanSeed(n) { n = Math.floor(Number(n)); return isFinite(n) && n >= 1 && n <= 9999 ? n : 0; }
   function clean(raw) {
     var r = raw && typeof raw === 'object' ? raw : {};
     return {
       scope: D.SCOPES.some(function (x) { return x.id === r.scope; }) ? r.scope : 'all',
       mode: MODES.indexOf(r.mode) >= 0 ? r.mode : 'which',
-      seed: cleanSeed(r.seed)
+      seed: cleanSeed(r.seed),
+      works: WORKS.indexOf(r.works) >= 0 ? r.works : 'articles'
     };
   }
   function ordinal(n) {
@@ -93,9 +130,9 @@
   }
 
   global.CcLogic = {
-    MODES: MODES, LETTERS: LETTERS, SET_MAX: SET_MAX,
+    MODES: MODES, WORKS: WORKS, LANES: LANES, LETTERS: LETTERS, SET_MAX: SET_MAX,
     scope: scope, byN: byN, amendmentsIn: amendmentsIn, scenariosIn: scenariosIn,
     order: order, chunks: chunks, scenarioRun: scenarioRun, matchSets: matchSets,
-    cardOrder: cardOrder, clean: clean, cleanSeed: cleanSeed, ordinal: ordinal
+    cardOrder: cardOrder, clean: clean, worksRun: worksRun, laneOf: laneOf, branch: branch, powerKind: powerKind, cleanSeed: cleanSeed, ordinal: ordinal
   };
 })(typeof window !== 'undefined' ? window : globalThis);
