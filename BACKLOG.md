@@ -12319,7 +12319,8 @@ work, and don't promote one without Devon saying so.
   "Awards this year" card counts them per student, with "Who has no award yet" against a saved roster and a
   CSV. Left: "perfect attendance, Q1–Q4" as a computed award (there is no attendance source to read).
 - **Shipped in part (v671, G22).** **Data-driven batch generation.** "Fill from a threshold" fills the batch
-  box from 008's points or 033's minutes over a date range. Left: a positive behavior *trend*, and
+  box from 008's points or 033's minutes over a date range; since v957 (WG19) also from 060's
+  "improved by at least N" and "reached a band". Left: a positive behavior *trend*, and
   "finished the novel study" (no tool records it yet).
 - **Partly done (v506).** **A real template system.** The five designs are data
   (`Tools/certificate-award-maker/cam-templates.js`: font key, ink, paper, title look and
@@ -13558,13 +13559,11 @@ scientific-method workflow.
 
 #### Major Features
 
-- **Standards/benchmark bands per event** (e.g. Presidential Fitness
-  thresholds) so a result cell shows pass/fail or a percentile alongside
-  the raw number, not just the raw number.
-- **Multiple saved rosters/classes**, matching the multi-save convention
-  used by most builder tools in this round — one flat roster per browser
-  right now, so a PE teacher with 6 class periods can't keep them
-  separate.
+- ~~**Standards/benchmark bands per event**~~ — shipped (v957, WG19): up to four teacher-set
+  bands per event with an example set for five tests, shown as text beside a result. Left: a
+  percentile, and district tables (the examples are classroom guides, not standards).
+- ~~**Multiple saved rosters/classes**~~ — shipped (v957, WG19): one sheet per class period,
+  Pre/Post tests with a Growth column, and a class chart. `fsat_tracker_v1` is now `{ v: 2, current, classes }`.
 - **Retest workflow**: duplicate an existing event as "<name> — Retest"
   in one click, pre-filling nothing but keeping the same type, instead of
   manually adding and renaming a new event every time.

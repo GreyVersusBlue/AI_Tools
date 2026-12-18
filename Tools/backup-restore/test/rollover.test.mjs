@@ -245,6 +245,14 @@ for (const [key, [fixture, checks]] of Object.entries(FIX)) {
     !Object.keys(FIX).concat(Object.keys(RAW)).some(k => RO.ruleFor(k) === r)).map(r => r.key || r.prefix + '*');
   eq(tested, ['gvb-certificate-maker:last'], 'fixtures: every reducing rule has one (the legacy certificate key shares the preset\'s reducer)');
 }
+/* 060's v1 sheet (before WG19's classes) is still reduced as it always was. */
+{
+  const key = 'fsat_tracker_v1';
+  const old = J({ roster: ['Avery Stone'], events: [{ id: 'e', name: 'Shuttle run', type: 'time' }], results: { 'Avery Stone|e': '9.1' } });
+  const r = RO.reduceKey(RO.ruleFor(key), key, old, CTX);
+  const a = r.after && JSON.parse(r.after);
+  ok(r.action === 'write' && a && a.events[0].name === 'Shuttle run' && J(a.roster) === '[]' && J(a.results) === '{}' && !('classes' in a), `${key}: a v1 sheet keeps its events and empties its roster and results`);
+}
 /* A kind E key with no student in it is not touched or shown. */
 eq(RO.reduceKey(RO.ruleFor('np_prompts'), 'np_prompts', J(['Pair and share']), CTX).action, 'keep', 'ask: a key naming nobody is kept and not shown');
 eq(RO.reduceKey(RO.ruleFor('np_prompts'), 'np_prompts', J(['Avery Stone first']), { ...CTX, choices: { np_prompts: 'keep' } }).action, 'choose', 'ask: Keep chosen is kept and still listed');

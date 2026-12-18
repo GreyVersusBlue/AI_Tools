@@ -899,11 +899,13 @@
         { p: 'gvb-certificate-maker:data:', rollover: 'reduce' },
       ],
       /* G22: "Fill from a threshold" reads 008's points and 033's reading
-         minutes; it never writes either. */
+         minutes; it never writes either. WG19 adds 060's `fsat_tracker_v1`
+         (growth and benchmark bands), read the same way through FsatCore. */
       reads: [
         'np_rosters',
         'behavior-points-tracker-sections',
         'sslt_sections_v1',
+        'fsat_tracker_v1',
       ],
     },
     {
