@@ -1493,8 +1493,9 @@
       category: 'math',
       /* Settings only: the device and its option, whether a seeded run is on and its seed,
          what to print, and (WM06) the custom spinner's sections (label, parts), the bag's
-         colours (label, count) and the two Put it back switches. Teacher-typed labels, no
-         student data. The results of a run are never stored. */
+         colours (label, count) and the two Put it back switches, and (WM07) the Two stages
+         pairing (cFirst and cSecond: kind and size), cWithout and the marked event's cells
+         (cEvent, cell numbers). Teacher-typed labels, no student data. The results of a run are never stored. */
       keys: [
         { k: 'plab_settings_v1' },
       ],

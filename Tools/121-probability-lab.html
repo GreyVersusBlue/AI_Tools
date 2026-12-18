@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Probability Lab</title>
-<meta name="description" content="Run a spinner, a die, a coin, two dice, a card draw, or a spinner or bag of marbles you make yourself, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta name="description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/121-probability-lab.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/121-probability-lab.html">
 <meta property="og:title" content="Probability Lab — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Run a spinner, a die, a coin, two dice, a card draw, or a spinner or bag of marbles you make yourself, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta property="og:description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Probability Lab — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Run a spinner, a die, a coin, two dice, a card draw, or a spinner or bag of marbles you make yourself, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
+<meta name="twitter:description" content="Run a spinner, a die, a coin, two dice, a card draw, a spinner or bag of marbles you make yourself, or two stages with a tree diagram and sample-space grid, for 1 to 1,000 trials and compare what happened with what the probabilities predict: observed and expected percentages as bars and a table, with a sentence for the board. Print the results or a blank tally sheet.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='20' cy='20' r='2' fill='%231f3a5f'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%231f3a5f'/%3E%3C/svg%3E">
 <!-- 121 Probability Lab (M17, AI-191, 2026-12-05).
@@ -40,6 +40,14 @@
      it is on, what to print, and (WM06) the custom spinner's sections (label, parts), the bag's
      colours (label, count) and the two "Put it back" switches. Results are never stored. A first
      visit writes nothing.
+
+     WM07. "Two stages": a coin, die, equal or custom spinner or bag of marbles for each stage (two draws from the
+     one bag, with or without putting the first back). ProbLab.pairs/tree/events/eventProb do the arithmetic
+     (every pair over one denominator, the second stage conditional when nothing is put back); the page draws the
+     tree (up to 24 leaves, else a note) and the grid at the size of their boxes, a click or Space on a cell or
+     leaf marks it, and the table sets the event's observed percent beside its exact fraction. Stored in
+     plab_settings_v1: cFirst, cSecond, cWithout and cEvent (cell numbers). Print: the tree, grid and event, or
+     a blank tree and grid.
 
      WM06. "Custom spinner" (2-8 sections, parts 1-12, drawn to size) and "Bag of marbles" (2-6
      colours, counts 0-100, 100 marbles at most). A label is the teacher's text and only ever
@@ -153,6 +161,42 @@
   @media (prefers-reduced-motion: no-preference) { .pl-pic .pop { animation: pl-pop .55s ease-out; transform-origin: 50% 50%; transform-box: fill-box; } }
   @media (prefers-reduced-motion: reduce) { #wheel { transition: none; } }
 
+  .pl-body.cmp { grid-template-columns: minmax(0, 1fr); }
+  .pl-body.cmp table.pl-table { font-size: .95rem; }
+  #stageArea.is-fullscreen .pl-body.cmp table.pl-table { font-size: clamp(20px, 1.9vw, 30px); }
+  /* WM07: two stages. The tree and the grid are drawn at the size of their boxes, so a font-size is a real size on screen. */
+  .pl-cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: .9rem; }
+  @media (max-width: 1100px) { .pl-cmp { grid-template-columns: minmax(0, 1fr); } }
+  .pl-cmp-pane { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: .4rem .5rem .5rem; background: var(--card); }
+  .pl-cmp-pane h3 { margin: 0 0 .25rem; font-size: 1rem; }
+  .pl-cmp-pane svg, #printArea .pl-cmp-pane svg { width: 100%; height: auto; display: block; }
+  .pl-cmp-note { margin: .3rem 0; font-size: 1rem; }
+  .cmp-svg { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--ink); }
+  .cmp-svg text { fill: currentColor; }
+  .cmp-svg .edge { stroke: currentColor; stroke-width: 1.5; fill: none; opacity: .6; }
+  .cmp-svg .edge.on { stroke-width: 4; opacity: 1; stroke: #b86e00; }
+  .cmp-svg .halo { stroke: var(--card); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
+  .cmp-svg .cell rect.bg { fill: var(--card-2); stroke: currentColor; stroke-width: 1; }
+  .cmp-svg .cell.zero rect.bg { fill: none; stroke-dasharray: 3 3; opacity: .55; }
+  .cmp-svg .cell { cursor: pointer; }
+  .cmp-svg .cell.lit rect.bg { fill: #ffe08a; stroke: #b86e00; stroke-width: 3; }
+  .cmp-svg .cell.lit text { fill: #16222e; font-weight: 700; }
+  .cmp-svg .cell:focus { outline: none; }
+  .cmp-svg .cell:focus-visible rect.bg { stroke: var(--accent); stroke-width: 4; }
+  .cmp-svg .hdr { font-weight: 700; }
+  .cmp-svg .box { fill: none; stroke: currentColor; stroke-width: 1.5; }
+  .cmp-svg .rule { stroke: currentColor; stroke-width: 1.2; }
+  #printArea .cmp-svg .cell.lit rect.bg { fill: #ddd; stroke: #000; }
+  #printArea .cmp-svg .edge.on { stroke: #000; }
+  #printArea .cmp-svg .cell.lit text { fill: #000; }
+  #printArea .cmp-svg .halo { stroke: #fff; }
+  #printArea .cmp-svg .cell rect.bg { fill: #fff; stroke: #000; }
+  #printArea .pl-cmp-pane { border: 0; padding: 0; background: #fff; margin: .1in 0; }
+  #printArea .cmp-svg { color: #000; }
+  #printArea .pl-evline { margin: .06in 0; }
+  #printArea .pl-evline span { display: inline-block; min-width: 1.4in; border-bottom: 1px solid #000; }
+  #stageArea.is-fullscreen .pl-cmp-pane h3 { font-size: clamp(18px, 1.6vw, 30px); }
+
   /* the projector: the type grows with the screen */
   #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 2.5vw; overflow: auto; }
   #stageArea.is-fullscreen .pl-pic, #stageArea.is-fullscreen .pl-pic svg { width: clamp(190px, 18vw, 330px); }
@@ -184,7 +228,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Probability Lab</h1>
-      <p class="sub">Pick a spinner, die, coin, two dice or a card draw, or make your own spinner or bag of marbles. Run it a few times, then a thousand, and set what happened beside what the probabilities predict.</p>
+      <p class="sub">Pick a spinner, die, coin, two dice or a card draw, make your own spinner or bag of marbles, or chain two stages into a tree and a grid. Run it a few times, then a thousand, and set what happened beside what the probabilities predict.</p>
     </div>
   </div>
 
@@ -234,10 +278,36 @@
             <div class="addrow"><button type="button" class="secondary" id="bagAdd">Add a colour</button></div>
           </fieldset>
           <p class="hint" id="bagTotal"></p>
-          <label class="check" for="bagBack"><input type="checkbox" id="bagBack"> Put it back</label>
-          <p class="hint" id="bagHint"></p>
+          <div id="bagBackWrap">
+            <label class="check" for="bagBack"><input type="checkbox" id="bagBack"> Put it back</label>
+            <p class="hint" id="bagHint"></p>
+          </div>
+        </div>
+        <div id="optCmp" hidden>
+          <fieldset>
+            <legend>First stage</legend>
+            <select id="cmpK1" aria-label="First stage"></select>
+            <select id="cmpN1" aria-label="First stage size" hidden></select>
+          </fieldset>
+          <fieldset>
+            <legend>Second stage</legend>
+            <select id="cmpK2" aria-label="Second stage"></select>
+            <select id="cmpN2" aria-label="Second stage size" hidden></select>
+          </fieldset>
+          <div id="cmpWithoutWrap" hidden>
+            <label class="check" for="cmpWithout"><input type="checkbox" id="cmpWithout"> Do not put the first marble back</label>
+          </div>
+          <p class="hint" id="cmpHint"></p>
         </div>
         <p class="status" id="deviceStatus" role="status"></p>
+      </div>
+
+      <div class="card" id="cmpEventCard" hidden>
+        <h2>Event</h2>
+        <label for="cmpPreset">Ready-made event</label>
+        <select id="cmpPreset" aria-label="Ready-made event"></select>
+        <div class="btnrow"><button type="button" class="secondary" id="cmpClear">Clear the event</button></div>
+        <p class="hint" id="cmpEventText">Click cells in the grid or leaves in the tree to mark your own.</p>
       </div>
 
       <div class="card">
@@ -255,6 +325,7 @@
           <option value="results">The results (chart and table)</option>
           <option value="tally">A blank tally sheet</option>
         </select>
+        <p class="hint">With Two stages: the results sheet is the tree, grid and event; the blank sheet is an empty tree and grid for students to fill in.</p>
         <div class="btnrow">
           <button type="button" class="secondary" id="previewBtn">Preview pages</button>
           <button type="button" id="printBtn">Print</button>
@@ -290,7 +361,11 @@
             <p class="pl-sentence" id="sentence" aria-live="polite"></p>
           </div>
         </div>
-        <div class="pl-body">
+        <div class="pl-cmp" id="cmpWrap" hidden>
+          <div class="pl-cmp-pane" id="treeBox"></div>
+          <div class="pl-cmp-pane" id="gridBox"></div>
+        </div>
+        <div class="pl-body" id="plBody">
           <div class="pl-chart" id="chart"></div>
           <div class="pl-tablewrap" id="tableWrap" tabindex="0" role="region" aria-label="Results table"></div>
         </div>
@@ -318,7 +393,9 @@
   ['deviceList', 'optSpinner', 'optDie', 'optCards', 'sectorsInput', 'sidesSelect', 'bySelect', 'deviceStatus', 'seeded', 'seedInput',
    'printWhat', 'previewBtn', 'printBtn', 'stageArea', 'pic', 'lastResult', 'runN', 'runNBtn', 'resetBtn', 'runStatus', 'nLine',
    'sentence', 'chart', 'tableWrap', 'stageBtn', 'printArea', 'optWS', 'optBag', 'wsRows', 'wsAdd', 'wsTotal', 'bagRows', 'bagAdd', 'bagTotal',
-   'bagBack', 'bagHint', 'cardsBack', 'cardsHint', 'picBox', 'legend', 'deckLine', 'refillNote'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'bagBack', 'bagHint', 'cardsBack', 'cardsHint', 'picBox', 'legend', 'deckLine', 'refillNote',
+   'optCmp', 'cmpK1', 'cmpN1', 'cmpK2', 'cmpN2', 'cmpWithout', 'cmpWithoutWrap', 'cmpHint', 'cmpEventCard', 'cmpPreset', 'cmpClear', 'cmpEventText',
+   'cmpWrap', 'treeBox', 'gridBox', 'bagBackWrap', 'plBody'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
@@ -332,6 +409,16 @@
   /* ---------- settings: the device, its option, the seed, what to print. Never results. ---------- */
   var DEFAULTS = { kind: 'coin', sectors: 4, sides: 6, by: 'suit', seeded: false, seed: 1, printWhat: 'results' };
   var MARBLES = ['#d9534f', '#3b82c4', '#f0ad4e', '#4cae4c', '#8e5bb5', '#8c8c8c'];
+  var STAGE_KINDS = ['coin', 'die', 'spinner', 'wspinner', 'bag'];
+  var STAGE_NAMES = { coin: 'Coin', die: 'Die', spinner: 'Equal spinner', wspinner: 'Custom spinner', bag: 'Bag of marbles' };
+  function loadStage(r, def) {
+    r = r && typeof r === 'object' ? r : {};
+    var k = STAGE_KINDS.indexOf(r.kind) >= 0 ? r.kind : def, n = Math.round(Number(r.n));
+    if (k === 'die') n = P.DIE_SIDES.indexOf(n) >= 0 ? n : 6;
+    else if (k === 'spinner') n = isFinite(n) ? Math.min(12, Math.max(2, n)) : 4;
+    else n = 0;
+    return { kind: k, n: n };
+  }
   function loadSettings() {
     var s = {}, raw = null;
     try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
@@ -349,13 +436,26 @@
     var sd = Math.floor(Number(raw.seed));
     s.seed = isFinite(sd) && sd >= 0 && sd <= 999999999 ? sd : DEFAULTS.seed;
     s.printWhat = raw.printWhat === 'tally' ? 'tally' : 'results';
-    var order = ['kind', 'sectors', 'sides', 'by', 'seeded', 'seed', 'printWhat', 'sections', 'colours', 'bagBack', 'cardsBack'], o = {};
+    s.cFirst = loadStage(raw.cFirst, 'coin'); s.cSecond = loadStage(raw.cSecond, 'die');
+    s.cWithout = raw.cWithout === true;
+    s.cEvent = [];
+    if (Array.isArray(raw.cEvent)) raw.cEvent.slice(0, 144).forEach(function (c) { c = Math.floor(Number(c)); if (c >= 0 && c < 144 && s.cEvent.indexOf(c) < 0) s.cEvent.push(c); });
+    s.cEvent.sort(function (a, b) { return a - b; });
+    var order = ['kind', 'sectors', 'sides', 'by', 'seeded', 'seed', 'printWhat', 'sections', 'colours', 'bagBack', 'cardsBack', 'cFirst', 'cSecond', 'cWithout', 'cEvent'], o = {};
     order.forEach(function (k) { o[k] = s[k]; });
     return o;
   }
   var settings = loadSettings();
   function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* storage full or blocked */ } }
+  function stageDev(st) {
+    if (st.kind === 'die') return { kind: 'die', sides: st.n };
+    if (st.kind === 'spinner') return { kind: 'spinner', sectors: st.n };
+    if (st.kind === 'wspinner') return { kind: 'wspinner', sections: settings.sections };
+    if (st.kind === 'bag') return { kind: 'bag', colours: settings.colours };
+    return { kind: 'coin' };
+  }
   function deviceOf(s) {
+    if (s.kind === 'compound') return P.normalize({ kind: 'compound', first: stageDev(s.cFirst), second: stageDev(s.cSecond), without: s.cWithout });
     return P.normalize({ kind: s.kind, sectors: s.sectors, sides: s.sides, by: s.by, sections: s.sections, colours: s.colours,
       replace: s.kind === 'bag' ? s.bagBack : s.cardsBack });
   }
@@ -371,6 +471,13 @@
     yMax = 0; last = null;
   }
 
+  function stageTitle(d) {
+    if (d.kind === 'coin') return 'a coin';
+    if (d.kind === 'die') return 'a d' + d.sides;
+    if (d.kind === 'spinner') return 'a spinner with ' + d.sectors + ' equal sections';
+    if (d.kind === 'wspinner') return 'the custom spinner (' + d.sections.map(function (x) { return x.label + ' ' + x.parts; }).join(', ') + ')';
+    return 'a marble from the bag (' + d.colours.map(function (x) { return x.label + ' ' + x.count; }).join(', ') + ')';
+  }
   function deviceTitle(d) {
     if (d.kind === 'spinner') return 'Spinner with ' + d.sectors + ' equal sections';
     if (d.kind === 'die') return 'One d' + d.sides;
@@ -382,6 +489,10 @@
     if (d.kind === 'bag') {
       var nb = d.colours.reduce(function (a, x) { return a + x.count; }, 0);
       return 'Bag of ' + nb + ' marbles (' + d.colours.map(function (x) { return x.label + ' ' + x.count; }).join(', ') + '), ' + (d.replace ? 'put back each time' : 'not put back');
+    }
+    if (d.kind === 'compound') {
+      if (d.without) return 'Two draws from a bag of ' + P.outcomes(d.first).reduce(function (a, x) { return a + x.num; }, 0) + ' marbles (' + d.first.colours.map(function (x) { return x.label + ' ' + x.count; }).join(', ') + '), the first not put back';
+      return 'Two stages: ' + stageTitle(d.first) + ', then ' + stageTitle(d.second);
     }
     return 'Card draw: ' + (d.by === 'face' ? 'face card or not' : d.by) + ' (a full 52-card deck, ' + (d.replace === false ? 'each card kept out until the deck is empty' : 'the card put back each time') + ')';
   }
@@ -395,7 +506,19 @@
     clear(els.pic);
     var s = svg('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': deviceTitle(device) });
     var d = device;
-    if (d.kind === 'wspinner') {
+    if (d.kind === 'compound') {
+      var gc = svg('g', { id: 'faceT' });
+      [[8, 'First', last && last.detail.first], [106, 'Second', last && last.detail.second]].forEach(function (c) {
+        gc.appendChild(svg('rect', { x: c[0], y: 50, width: 86, height: 86, rx: 14, fill: '#fff', stroke: '#222', 'stroke-width': 3 }));
+        var txt = c[2] === null || c[2] === undefined || c[2] === false ? '?' : String(c[2]);
+        var fz = Math.max(11, Math.min(40, 78 / Math.max(1, txt.length) * 1.5));
+        var ta = { x: c[0] + 43, y: 100 + fz * 0.15, 'text-anchor': 'middle', 'font-size': fz, 'font-weight': 700, fill: '#111' };
+        if (txt.length * fz * 0.62 > 76) { ta.textLength = 76; ta.lengthAdjust = 'spacingAndGlyphs'; }
+        gc.appendChild(svg('text', ta, txt));
+        gc.appendChild(svg('text', { x: c[0] + 43, y: 160, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: 'currentColor' }, c[1]));
+      });
+      s.appendChild(gc);
+    } else if (d.kind === 'wspinner') {
       var wR = 88, wcx = 100, wcy = 106, wwheel = svg('g', { id: 'wheel' }), wden = outs[0].den, wacc = 0;
       wwheel.style.transformOrigin = wcx + 'px ' + wcy + 'px';
       wwheel.style.transformBox = 'view-box';
@@ -484,6 +607,7 @@
     if (!last) return '';
     var d = device, t = last.detail;
     if (d.kind === 'spinner') return 'Landed on ' + t.sector;
+    if (d.kind === 'compound') return t.first + ', ' + t.second;
     if (d.kind === 'wspinner') return 'Landed on ' + t.label;
     if (d.kind === 'bag') return 'Drew ' + t.label;
     if (d.kind === 'die') return 'Rolled a ' + t.face;
@@ -568,6 +692,9 @@
     return t;
   }
   function draw() {
+    var isCmp = device.kind === 'compound';
+    els.cmpWrap.hidden = !isCmp; els.chart.hidden = isCmp; els.plBody.classList.toggle('cmp', isCmp);
+    if (isCmp) { drawCompound(); return; }
     var sum = P.summary(counts, outs);
     els.chart.innerHTML = chartSvg(sum, 'plc', chartBox(false));   // ChartSvg escapes every label; none is typed text
     clear(els.tableWrap); els.tableWrap.appendChild(resultsTable(sum));
@@ -575,6 +702,221 @@
     drawDeckLine();
     drawLegend();
     els.sentence.textContent = P.sentence(sum, device);
+  }
+
+
+  /* ---------- WM07: two stages: the tree, the grid and the event ---------- */
+  var measureCtx = null, FONT = '"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif';
+  function textW(t, size, bold) {
+    try {
+      if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+      measureCtx.font = (bold ? '700 ' : '400 ') + size + 'px ' + FONT;
+      var w = measureCtx.measureText(t).width;
+      if (w > 0) return w;
+    } catch (e) { /* no canvas */ }
+    return t.length * size * 0.62;
+  }
+  /* a text node that never runs past maxW: the size shrinks (never below minSize, 11 px by default), then the text is cut with an
+     ellipsis and the whole of it goes in a <title>. Measured with the same font (canvas), 3 % wider to be safe. */
+  function fitText(parent, str, x, y, size, maxW, attrs, bold, minSize) {
+    var fz = size, min = minSize || 11, shown = str;
+    while (fz > min && textW(str, fz, bold) * 1.03 > maxW) fz -= 0.5;
+    if (textW(str, fz, bold) * 1.03 > maxW) {
+      while (shown.length > 1 && textW(shown + '\u2026', fz, bold) * 1.03 > maxW) shown = shown.slice(0, -1);
+      shown = shown.replace(/\s+$/, '') + '\u2026';
+    }
+    var a = { x: x.toFixed(1), y: y.toFixed(1), 'font-size': fz };
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) a[k] = attrs[k];
+    var t = svg('text', a, shown);
+    if (shown !== str) t.appendChild(svg('title', {}, str));
+    parent.appendChild(t);
+    return t;
+  }
+  function fracText(num, den) { var r = P.frac(num, den); return r.den === 1 ? String(r.num) : r.num + '/' + r.den; }
+  var TREE_MAX = 24;
+  function litSet() { var o = {}; cmpCells().forEach(function (c) { o[c] = true; }); return o; }
+  function cmpCells() {
+    var n = P.pairs(device).length;
+    return settings.cEvent.filter(function (c) { return c < n; });
+  }
+  function cellLabel(c) { return outs[c].label; }
+  function toggleCell(c, from) {
+    var cur = cmpCells(), i = cur.indexOf(c), box = from && from.closest ? from.closest('.pl-cmp-pane') : null, wasKey = from && document.activeElement === from;
+    if (i >= 0) cur.splice(i, 1); else cur.push(c);
+    cur.sort(function (a, b) { return a - b; });
+    setEvent(cur, '');
+    if (wasKey && box) {                                  // the pictures are redrawn: put the keyboard back on the same cell
+      var again = document.getElementById(box.id) && document.getElementById(box.id).querySelector('[data-cell="' + c + '"]');
+      if (again) again.focus();
+    }
+  }
+  function setEvent(cells, name) {
+    settings.cEvent = cells; eventName = name; saveSettings(); draw();
+  }
+  var eventName = '';
+  function eventLabel() {
+    var cells = cmpCells();
+    if (!cells.length) return '';
+    if (eventName) return eventName;
+    var ev = P.events(device).filter(function (e) { return e.cells.join() === cells.join(); })[0];
+    return ev ? ev.name : 'your marked event (' + cells.length + (cells.length === 1 ? ' cell)' : ' cells)');
+  }
+  function bindCell(g, c, label) {
+    g.setAttribute('tabindex', '0'); g.setAttribute('role', 'checkbox'); g.setAttribute('data-cell', String(c));
+    g.setAttribute('aria-checked', litSet()[c] ? 'true' : 'false'); g.setAttribute('aria-label', label);
+    g.addEventListener('click', function () { toggleCell(c, g); });
+    g.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleCell(c, g); } });
+  }
+
+  /* the tree, left to right: the root, the first stage (each with its probability on the branch), the second stage with the
+     CONDITIONAL probability on each branch and the pair's chance at the leaf. opts.blank leaves the numbers for students. */
+  function treeSvg(w, opts) {
+    var T = P.tree(device).filter(function (t) { return t.num > 0; }), lit = opts.blank ? {} : litSet(), blank = !!opts.blank;
+    var nLeaf = 0; T.forEach(function (t) { t.kids = t.kids.filter(function (k) { return k.num > 0; }); nLeaf += t.kids.length; });
+    var fs = Math.max(12, Math.min(opts.maxFont || 26, w / 20)), pitch = Math.round(fs * 1.55);
+    var h = nLeaf * pitch + 12, svgEl = svg('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, role: opts.interactive ? 'group' : 'img', 'class': 'cmp-svg',
+      'aria-label': 'Tree diagram: ' + deviceTitle(device) });
+    var xr = 8, xn = Math.round(w * 0.2), xl = Math.round(w * 0.54), y = 6 + pitch / 2, rootY = 0, nodeYs = [];
+    var edges = svg('g', {}), nodes = svg('g', {}), labels = svg('g', {}), leaves = svg('g', {});
+    var firstNum = T.reduce(function (a, t) { return a + t.num; }, 0);
+    T.forEach(function (t, ti) {
+      var y0 = y, kidYs = [];
+      t.kids.forEach(function (k) {
+        var yk = y, c = k.cell, on = !!lit[c];
+        var g = svg('g', { 'class': 'cell' + (on ? ' lit' : '') });
+        g.appendChild(svg('rect', { 'class': 'bg', x: xl - 4, y: yk - pitch / 2 + 2, width: w - xl - 2, height: pitch - 4, rx: 6 }));
+        var lab = outs[c].label + (blank ? '' : ' = ' + fracText(P.pairs(device)[c].num, P.pairs(device)[c].den));
+        fitText(g, lab, xl + 2, yk + fs * 0.35, fs, w - xl - 10, {}, true);
+        if (opts.interactive) bindCell(g, c, outs[c].label + ', chance ' + fracText(P.pairs(device)[c].num, P.pairs(device)[c].den));
+        leaves.appendChild(g);
+        kidYs.push({ y: yk, on: on, k: k }); y += pitch;
+      });
+      var yn = (y0 + y - pitch) / 2; nodeYs.push(yn);
+      var nlab = t.label, nw = Math.min(w * 0.2, textW(nlab, fs, true) + 8);
+      var anyOn = kidYs.some(function (q) { return q.on; });
+      var ng = svg('g', { 'class': 'node' });
+      ng.appendChild(svg('rect', { x: xn - 2, y: (yn - pitch / 2 + 3).toFixed(1), width: nw.toFixed(1), height: pitch - 6, rx: 6, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 }));
+      fitText(ng, nlab, xn + 2, yn + fs * 0.35, fs, nw - 6, { 'font-weight': 700 }, true);
+      nodes.appendChild(ng);
+      var xe = xn - 2 + nw;
+      kidYs.forEach(function (q) {
+        edges.appendChild(svg('path', { 'class': 'edge' + (q.on ? ' on' : ''), d: 'M' + xe.toFixed(1) + ' ' + yn.toFixed(1) + ' L' + (xl - 5) + ' ' + q.y.toFixed(1) }));
+        var mx = xe + (xl - 5 - xe) * 0.58, my = yn + (q.y - yn) * 0.58;
+        if (blank) labels.appendChild(svg('rect', { 'class': 'box', x: (mx - 17).toFixed(1), y: (my - fs * 0.6).toFixed(1), width: 34, height: (fs * 1.2).toFixed(1), rx: 3, fill: '#fff' }));
+        else {
+          var tx = fracText(q.k.num, q.k.den);
+          fitText(labels, tx, mx, my + fs * 0.32, fs * 0.9, (xl - 5 - xe) * 0.7, { 'text-anchor': 'middle', 'class': 'halo' }, false);
+          fitText(labels, tx, mx, my + fs * 0.32, fs * 0.9, (xl - 5 - xe) * 0.7, { 'text-anchor': 'middle' }, false);
+        }
+      });
+      edges.appendChild(svg('path', { 'class': 'edge' + (anyOn ? ' on' : ''), d: 'M' + xr + ' 0 L' + (xn - 3) + ' ' + yn.toFixed(1), 'data-from': 'root', 'data-y': yn.toFixed(1) }));
+    });
+    rootY = (nodeYs[0] + nodeYs[nodeYs.length - 1]) / 2;
+    // the root branches start at the root point
+    Array.prototype.forEach.call(edges.querySelectorAll('path[data-from="root"]'), function (pth, i) {
+      var yn = Number(pth.getAttribute('data-y'));
+      pth.setAttribute('d', 'M' + xr + ' ' + rootY.toFixed(1) + ' L' + (xn - 3) + ' ' + yn.toFixed(1));
+      var mx = (xr + xn - 3) / 2 + 2, my = (rootY + yn) / 2;
+      if (blank) labels.appendChild(svg('rect', { 'class': 'box', x: (mx - 17).toFixed(1), y: (my - fs * 0.6 - fs * 0.5).toFixed(1), width: 34, height: (fs * 1.2).toFixed(1), rx: 3, fill: '#fff' }));
+      else {
+        var tx = fracText(T[i].num, firstNum);
+        fitText(labels, tx, mx, my - fs * 0.25, fs * 0.9, xn - xr - 6, { 'text-anchor': 'middle', 'class': 'halo' }, false);
+        fitText(labels, tx, mx, my - fs * 0.25, fs * 0.9, xn - xr - 6, { 'text-anchor': 'middle' }, false);
+      }
+    });
+    nodes.appendChild(svg('circle', { cx: xr, cy: rootY.toFixed(1), r: 4, fill: 'currentColor' }));
+    [edges, nodes, labels, leaves].forEach(function (g) { svgEl.appendChild(g); });
+    return svgEl;
+  }
+
+  /* the sample-space grid: first stage down the side, second across the top, one cell per pair */
+  function gridSvg(w, opts) {
+    var nA = outs.length ? P.tree(device).length : 0, nB = nA ? P.tree(device)[0].kids.length : 0;
+    var lit = opts.blank ? {} : litSet(), blank = !!opts.blank, fs = Math.max(12, Math.min(opts.maxFont || 26, w / 20));
+    var A = P.tree(device), pr = P.pairs(device);
+    var rowW = 0, colH = fs * 1.7;
+    A.forEach(function (t) { rowW = Math.max(rowW, textW(t.label, fs, true)); });
+    rowW = Math.min(rowW + 12, w * 0.24);
+    var s = Math.min(opts.maxCell || 72, Math.floor((w - rowW - 4) / nB)), h = Math.ceil(colH + nA * s + 6);
+    var widest = 0;
+    pr.forEach(function (q) { widest = Math.max(widest, textW(q.num === 0 ? '0' : fracText(q.num, q.den), 11, true) * 1.03); });
+    var tiny = !blank && widest > s - 8;                // a cell too narrow for its number at 11 px shows none: the note under the grid says why
+    var showCount = !blank && !tiny && !opts.noCounts && nA * nB <= 36 && counts.some(function (c) { return c > 0; });
+    var svgEl = svg('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, role: opts.interactive ? 'group' : 'img', 'class': 'cmp-svg', 'aria-label': 'Sample-space grid: ' + deviceTitle(device) });
+    if (tiny) svgEl.setAttribute('data-tiny', '1');
+    var firstK = A[0].kids;
+    firstK.forEach(function (k, b) { fitText(svgEl, k.label, rowW + b * s + s / 2, colH - 6, fs, s - 4, { 'text-anchor': 'middle', 'class': 'hdr' }, true); });
+    A.forEach(function (t, a) {
+      fitText(svgEl, t.label, rowW - 6, colH + a * s + s / 2 + fs * 0.35, fs, rowW - 8, { 'text-anchor': 'end', 'class': 'hdr' }, true);
+      t.kids.forEach(function (k, b) {
+        var c = a * nB + b, on = !!lit[c], zero = pr[c].num === 0;
+        var g = svg('g', { 'class': 'cell' + (on ? ' lit' : '') + (zero ? ' zero' : '') });
+        g.appendChild(svg('rect', { 'class': 'bg', x: rowW + b * s + 1.5, y: colH + a * s + 1.5, width: s - 3, height: s - 3, rx: 4 }));
+        if (!blank && !tiny) {
+          var txt = zero ? '0' : fracText(pr[c].num, pr[c].den);
+          fitText(g, txt, rowW + b * s + s / 2, colH + a * s + s / 2 + (showCount ? -fs * 0.05 : fs * 0.3), Math.min(fs, s * 0.42), s - 8, { 'text-anchor': 'middle' }, true);
+          if (showCount) fitText(g, '×' + counts[c], rowW + b * s + s / 2, colH + a * s + s / 2 + Math.min(fs, s * 0.42) * 0.95, Math.min(fs, s * 0.34), s - 8, { 'text-anchor': 'middle', opacity: 0.8 }, true);
+        }
+        if (opts.interactive) bindCell(g, c, outs[c].label + ', chance ' + (zero ? '0' : fracText(pr[c].num, pr[c].den)) + (counts[c] ? ', ' + counts[c] + ' so far' : ''));
+        svgEl.appendChild(g);
+      });
+    });
+    return svgEl;
+  }
+
+  function tinyNote() {
+    var pr = P.pairs(device), same = pr.every(function (q) { return q.num === pr[0].num; });
+    return same ? 'Every cell is ' + fracText(pr[0].num, pr[0].den) + ' (too small to write in each).' : 'Cells are too small to write their chances in: the table lists them.';
+  }
+  function pane(title, node) {
+    var d = el('div'); d.appendChild(el('h3', '', title)); d.appendChild(node); return d;
+  }
+  function drawCompound() {
+    var sum = P.summary(counts, outs), cells = cmpCells(), es = P.eventSummary(counts, device, cells);
+    var aN = P.tree(device).length, bN = aN ? P.tree(device)[0].kids.length : 0, name = eventLabel();
+    clear(els.treeBox); clear(els.gridBox);
+    var tw = Math.max(260, Math.round(els.treeBox.clientWidth || 440) - 14), gw = Math.max(260, Math.round(els.gridBox.clientWidth || 440) - 14);
+    if (aN * bN <= TREE_MAX) els.treeBox.appendChild(pane('Tree diagram', treeSvg(tw, { interactive: true })));
+    else { els.treeBox.appendChild(el('h3', '', 'Tree diagram')); els.treeBox.appendChild(el('p', 'pl-cmp-note', 'Too many branches (' + aN * bN + ' leaves; the tree shows up to ' + TREE_MAX + '): see the grid.')); }
+    var gsvg = gridSvg(gw, { interactive: true });
+    els.gridBox.appendChild(pane('Sample-space grid (click a cell to mark it)', gsvg));
+    if (gsvg.getAttribute('data-tiny')) els.gridBox.appendChild(el('p', 'pl-cmp-note', tinyNote()));
+    clear(els.tableWrap); els.tableWrap.appendChild(cmpTable(es, name));
+    els.nLine.textContent = 'Trials so far: ' + P.fmtInt(sum.n);
+    drawDeckLine(); drawLegend();
+    els.sentence.textContent = cmpSentence(es, name);
+    els.cmpEventText.textContent = cells.length ? 'Marked: ' + name + ', ' + cells.length + (cells.length === 1 ? ' cell, ' : ' cells, ') + 'exact chance ' + eventFrac(es.prob) + '.' : 'Click cells in the grid or leaves in the tree to mark your own.';
+    var key = cells.join(',');
+    var ev = P.events(device).filter(function (e) { return e.cells.join(',') === key; })[0];
+    els.cmpPreset.value = ev ? ev.id : '';
+  }
+  function eventFrac(pb) {
+    var raw = pb.sum + '/' + pb.of, red = pb.num + '/' + pb.den;
+    return (raw === red ? raw : raw + ' = ' + red) + ' = ' + P.fmtPct(P.pct(pb.sum, pb.of)) + '%';
+  }
+  function cmpSentence(es, name) {
+    if (!es.n) return 'No trials yet. Press a Run button.';
+    if (!name) return 'After ' + P.fmtInt(es.n) + ' trial' + (es.n === 1 ? '' : 's') + '. Mark an event to compare it with its exact chance.';
+    return 'After ' + P.fmtInt(es.n) + ' trial' + (es.n === 1 ? '' : 's') + ': ' + P.fmtPct(es.observed) + '% were “' + name + '” against ' + P.fmtPct(es.expected) + '% expected (' + es.prob.num + '/' + es.prob.den + ').';
+  }
+  function cmpTable(es, name) {
+    var t = el('table', 'pl-table');
+    t.appendChild(el('caption', '', 'The event against its exact chance'));
+    var head = t.createTHead().insertRow();
+    ['Event', 'Count', 'Observed %', 'Exact chance', 'Exact %', 'Difference'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; head.appendChild(th); });
+    var tr = t.createTBody().insertRow();
+    if (!name) {
+      var td = el('td', '', 'No event marked yet: click cells in the grid or pick a ready-made event.'); td.colSpan = 6; td.style.textAlign = 'left'; td.style.whiteSpace = 'normal'; tr.appendChild(td);
+      return t;
+    }
+    var th = el('th', '', name); th.scope = 'row'; th.style.fontWeight = '600'; tr.appendChild(th);
+    var pb = es.prob, raw = pb.sum + '/' + pb.of, red = pb.num + '/' + pb.den;
+    tr.appendChild(el('td', 'cnt', P.fmtInt(es.count)));
+    tr.appendChild(el('td', 'obs', one(es.observed)));
+    tr.appendChild(el('td', 'frac', raw === red ? raw : raw + ' = ' + red));
+    tr.appendChild(el('td', 'exp', one(es.expected)));
+    tr.appendChild(el('td', 'diff', es.observed === null ? '–' : signed(Math.round((es.observed - es.expected) * 10) / 10)));
+    return t;
   }
 
   /* ---------- the legend and the deck line (WM06) ---------- */
@@ -630,6 +972,7 @@
     els.lastResult.textContent = '';
     els.runStatus.textContent = '';
     els.refillNote.textContent = '';
+    if (device.kind === 'compound') fillPresets();
     draw();
   }
   function runN() {
@@ -665,7 +1008,7 @@
       var lab = el('label', 'radio');
       var inp = document.createElement('input');
       inp.type = 'radio'; inp.name = 'device'; inp.value = d.kind; inp.checked = settings.kind === d.kind;
-      inp.addEventListener('change', function () { if (inp.checked) { settings.kind = d.kind; saveSettings(); showOptions(); reset(); } });
+      inp.addEventListener('change', function () { if (inp.checked) { settings.kind = d.kind; saveSettings(); fillStageSelects(); showOptions(); reset(); } });
       lab.appendChild(inp);
       lab.appendChild(document.createTextNode(' ' + d.name));
       els.deviceList.appendChild(lab);
@@ -675,9 +1018,54 @@
     els.optSpinner.hidden = settings.kind !== 'spinner';
     els.optDie.hidden = settings.kind !== 'die';
     els.optCards.hidden = settings.kind !== 'cards';
-    els.optWS.hidden = settings.kind !== 'wspinner';
-    els.optBag.hidden = settings.kind !== 'bag';
+    var cmp = settings.kind === 'compound', st = [settings.cFirst.kind, settings.cSecond.kind];
+    els.optWS.hidden = !(settings.kind === 'wspinner' || (cmp && st.indexOf('wspinner') >= 0));
+    els.optBag.hidden = !(settings.kind === 'bag' || (cmp && st.indexOf('bag') >= 0));
+    els.bagBackWrap.hidden = cmp;
+    els.optCmp.hidden = !cmp;
+    els.cmpEventCard.hidden = !cmp;
   }
+
+  /* ---------- the two-stage pickers and the event (WM07) ---------- */
+  function fillStageSelects() {
+    [['cmpK1', 'cmpN1', 'cFirst'], ['cmpK2', 'cmpN2', 'cSecond']].forEach(function (ids) {
+      var ks = els[ids[0]], ns = els[ids[1]], st = settings[ids[2]];
+      if (!ks.options.length) STAGE_KINDS.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = STAGE_NAMES[k]; ks.appendChild(o); });
+      ks.value = st.kind;
+      clear(ns);
+      var vals = st.kind === 'die' ? P.DIE_SIDES : st.kind === 'spinner' ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [];
+      vals.forEach(function (v) { var o = document.createElement('option'); o.value = String(v); o.textContent = st.kind === 'die' ? 'd' + v : v + ' sections'; ns.appendChild(o); });
+      ns.hidden = !vals.length; if (vals.length) ns.value = String(st.n);
+    });
+    var bothBag = settings.cFirst.kind === 'bag' && settings.cSecond.kind === 'bag';
+    els.cmpWithoutWrap.hidden = !bothBag;
+    els.cmpWithout.checked = bothBag && settings.cWithout;
+    els.cmpHint.textContent = bothBag
+      ? (settings.cWithout ? 'Two draws from the same bag; the first marble stays out, so the second draw has one fewer.' : 'Two draws from the same bag; the first marble goes back before the second.')
+      : 'Each stage is one coin flip, die roll, spin or marble. The custom spinner and the bag use the editors below.';
+  }
+  function fillPresets() {
+    clear(els.cmpPreset);
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '(your own marked cells)'; els.cmpPreset.appendChild(o0);
+    P.events(device).forEach(function (e) { var o = document.createElement('option'); o.value = e.id; o.textContent = e.name; els.cmpPreset.appendChild(o); });
+  }
+  function pairingChanged() {                       // a different pairing means different cells: the event starts over
+    settings.cEvent = []; eventName = '';
+    if (settings.cWithout && !(settings.cFirst.kind === 'bag' && settings.cSecond.kind === 'bag')) settings.cWithout = false;
+    saveSettings(); fillStageSelects(); showOptions();
+  }
+  [['cmpK1', 'cmpN1', 'cFirst'], ['cmpK2', 'cmpN2', 'cSecond']].forEach(function (ids) {
+    els[ids[0]].addEventListener('change', function () { settings[ids[2]] = loadStage({ kind: els[ids[0]].value }, 'coin'); pairingChanged(); reset(); });
+    els[ids[1]].addEventListener('change', function () { settings[ids[2]] = loadStage({ kind: settings[ids[2]].kind, n: els[ids[1]].value }, 'coin'); pairingChanged(); reset(); });
+  });
+  els.cmpWithout.addEventListener('change', function () { settings.cWithout = els.cmpWithout.checked; pairingChanged(); reset(); });
+  els.cmpPreset.addEventListener('change', function () {
+    var id = els.cmpPreset.value;
+    if (!id) return;
+    var ev = P.events(device).filter(function (e) { return e.id === id; })[0];
+    if (ev) setEvent(ev.cells.slice(), ev.name);
+  });
+  els.cmpClear.addEventListener('click', function () { setEvent([], ''); });
 
   /* ---------- the custom spinner's and the bag's rows (WM06) ---------- */
   var EDIT = {
@@ -720,6 +1108,7 @@
     var o = {}; o.kind = cfg.kind; o[cfg.key] = settings[cfg.key];
     var norm = P.normalize(o)[cfg.key];
     settings[cfg.key] = norm;
+    if (settings.kind === 'compound') { settings.cEvent = []; eventName = ''; }
     saveSettings(); totalsText();
     if (rebuild) renderRows(cfg);
     reset();
@@ -743,7 +1132,9 @@
     els.deviceStatus.textContent = changed
       ? (cfg.kind === 'bag' ? 'A colour has 0 to 100 marbles, two colours need some, and the bag holds 100 at most; names must differ.' : 'A section has 1 to 12 parts and a different name from the others.')
       : '';
-    settings[cfg.key] = norm; saveSettings(); totalsText(); reset();
+    settings[cfg.key] = norm;
+    if (settings.kind === 'compound') { settings.cEvent = []; eventName = ''; }
+    saveSettings(); totalsText(); reset();
   }
   Object.keys(EDIT).forEach(function (k) {
     var cfg = EDIT[k];
@@ -797,6 +1188,7 @@
     var sheet = el('div', 'pl-sheet pk-page');
     var sum = P.summary(counts, outs);
     var tally = settings.printWhat === 'tally';
+    if (device.kind === 'compound') return buildCompoundSheet(sheet, tally);
     sheet.appendChild(el('h1', '', tally ? 'Probability Lab: tally sheet' : 'Probability Lab: results'));
     sheet.appendChild(el('p', 'pl-meta', 'Device: ' + deviceTitle(device)));
     if (deck) sheet.appendChild(el('p', 'pl-meta', 'Drawn without putting back: the chances below are for the first draw from a full ' + deckNoun().thing + '.'));
@@ -832,6 +1224,37 @@
     built = true;
     return true;
   }
+  function buildCompoundSheet(sheet, blank) {
+    var es = P.eventSummary(counts, device, cmpCells()), name = eventLabel(), aN = P.tree(device).length, bN = aN ? P.tree(device)[0].kids.length : 0;
+    sheet.appendChild(el('h1', '', blank ? 'Probability Lab: tree and grid (fill in)' : 'Probability Lab: tree and grid'));
+    sheet.appendChild(el('p', 'pl-meta', 'Experiment: ' + deviceTitle(device)));
+    if (blank) {
+      var nd = el('div', 'pl-namedate');
+      nd.appendChild(el('span', '', 'Name:')); nd.appendChild(el('span', '', 'Date:'));
+      sheet.appendChild(nd);
+      sheet.appendChild(el('p', 'pl-meta', 'Write the probability on each branch of the tree and in each cell of the grid. Shade the cells of the event, then add their probabilities.'));
+    } else {
+      sheet.appendChild(el('p', 'pl-meta', 'Trials: ' + P.fmtInt(es.n) + (settings.seeded ? '   Seed: ' + settings.seed : '')));
+      sheet.appendChild(el('p', 'pl-meta', cmpSentence(es, name)));
+    }
+    var chartOpts = { blank: blank, maxFont: 14, maxCell: 54, noCounts: true };
+    if (aN * bN <= TREE_MAX) { var tp = el('div', 'pl-cmp-pane'); tp.appendChild(el('h3', '', 'Tree diagram')); tp.appendChild(treeSvg(600, chartOpts)); sheet.appendChild(tp); }
+    else sheet.appendChild(el('p', 'pl-meta', 'Too many branches for a tree (' + aN * bN + ' leaves): use the grid.'));
+    var gp = el('div', 'pl-cmp-pane'), gs = gridSvg(600, chartOpts); gp.appendChild(el('h3', '', 'Sample-space grid')); gp.appendChild(gs); sheet.appendChild(gp);
+    if (gs.getAttribute('data-tiny')) sheet.appendChild(el('p', 'pl-meta', tinyNote()));
+    var ev = el('p', 'pl-evline');
+    if (blank) {
+      ev.appendChild(document.createTextNode('Event: ')); ev.appendChild(el('span', '', ' '));
+      ev.appendChild(document.createTextNode('   P(event) = ')); ev.appendChild(el('span', '', ' '));
+    } else if (name) {
+      ev.textContent = 'Event: ' + name + '. Exact probability: ' + eventFrac(es.prob) + '.';
+    } else ev.textContent = 'No event marked.';
+    sheet.appendChild(ev);
+    if (!blank && name) sheet.appendChild(cmpTable(es, name));
+    els.printArea.appendChild(sheet);
+    built = true;
+    return true;
+  }
   function printSheet() { if (buildSheet()) window.print(); }
   els.printBtn.addEventListener('click', printSheet);
   els.previewBtn.addEventListener('click', function () {
@@ -851,6 +1274,7 @@
   els.bagBack.checked = settings.bagBack;
   els.cardsBack.checked = settings.cardsBack;
   renderRows(EDIT.ws); renderRows(EDIT.bag); totalsText();
+  fillStageSelects();
   showOptions();
   reset();
   document.body.setAttribute('data-ready', 'yes');

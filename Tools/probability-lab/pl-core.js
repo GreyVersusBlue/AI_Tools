@@ -57,7 +57,8 @@
       { kind: 'twodice', name: 'Two dice (sum)' },
       { kind: 'cards', name: 'Card draw', option: { key: 'by', label: 'Look at', values: CARD_BY.slice(), def: 'suit' } },
       { kind: 'wspinner', name: 'Custom spinner' },
-      { kind: 'bag', name: 'Bag of marbles' }
+      { kind: 'bag', name: 'Bag of marbles' },
+      { kind: 'compound', name: 'Two stages (tree and grid)' }
     ];
   }
 
@@ -118,9 +119,24 @@
     return Math.min(max, Math.max(min, n));
   }
 
+  var STAGE_KINDS = ['coin', 'die', 'spinner', 'wspinner', 'bag'];
+  function normStage(s) {
+    s = s && typeof s === 'object' ? s : {};
+    var n = normalize(STAGE_KINDS.indexOf(s.kind) >= 0 ? s : { kind: 'coin' });
+    if (n.kind === 'bag') n.replace = true;           // a stage is one draw; whether the second keeps the first out is the compound's `without`
+    return n;
+  }
+
   function normalize(d) {
     d = d && typeof d === 'object' ? d : {};
-    var kind = ['spinner', 'die', 'coin', 'twodice', 'cards', 'wspinner', 'bag'].indexOf(d.kind) >= 0 ? d.kind : 'coin';
+    var kind = ['spinner', 'die', 'coin', 'twodice', 'cards', 'wspinner', 'bag', 'compound'].indexOf(d.kind) >= 0 ? d.kind : 'coin';
+    if (kind === 'compound') {
+      var f = normStage(d.first), sc = normStage(d.second), without = d.without === true && f.kind === 'bag' && sc.kind === 'bag';
+      if (without) sc = normStage(f);                  // the same bag, one marble out
+      var cd = { kind: kind, first: f, second: sc };
+      if (without) cd.without = true;                  // written only when on
+      return cd;
+    }
     if (kind === 'wspinner') return { kind: kind, sections: normSections(d.sections) };
     if (kind === 'bag') return { kind: kind, colours: normColours(d.colours), replace: d.replace !== false };
     if (kind === 'spinner') return { kind: kind, sectors: wholeIn(d.sectors, 2, 12, 4) };
@@ -135,6 +151,14 @@
 
   function outcomes(device) {
     var d = normalize(device), out = [], i;
+    if (d.kind === 'compound') {
+      var ps = pairs(d), oa = outcomes(d.first), ob = outcomes(d.second);
+      ps.forEach(function (p) {
+        var lab = oa[p.a].label + ', ' + ob[p.b].label;
+        out.push({ label: lab, noun: 'of trials that were ' + lab, num: p.num, den: p.den });
+      });
+      return out;
+    }
     if (d.kind === 'spinner') {
       for (i = 1; i <= d.sectors; i++) out.push({ label: String(i), noun: 'of spins landing on ' + i, num: 1, den: d.sectors });
     } else if (d.kind === 'die') {
@@ -157,6 +181,112 @@
       out.push({ label: 'Face card', noun: 'face cards (J, Q, K)', num: 12, den: 52 }, { label: 'Other card', noun: 'other cards', num: 40, den: 52 });
     }
     return out;
+  }
+
+  /* ---- WM07: two stages. A cell is a pair (a, b), numbered a * (second stage's outcomes) + b, and every pair is
+     counted over ONE denominator: with put-back the product of the stages' totals; drawing twice from a bag
+     without replacement N * (N - 1), the second factor having one marble fewer of the first's colour. */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function frac(num, den) { var g = gcd(num, den) || 1; return { num: num / g, den: den / g }; }
+  function weightsOf(stage) { return outcomes(stage).map(function (o) { return o.num; }); }
+  function sumOf(w) { return w.reduce(function (a, b) { return a + b; }, 0); }
+
+  function pairs(device) {
+    var d = normalize(device);
+    if (d.kind !== 'compound') return [];
+    var A = weightsOf(d.first), B = weightsOf(d.second), ta = sumOf(A), tb = sumOf(B), out = [], a, b;
+    var den = d.without ? ta * (ta - 1) : ta * tb;
+    for (a = 0; a < A.length; a++) for (b = 0; b < B.length; b++) {
+      var second = d.without ? Math.max(0, B[b] - (a === b ? 1 : 0)) : B[b];
+      out.push({ a: a, b: b, num: A[a] * second, den: den });
+    }
+    return out;
+  }
+
+  /* the tree: each first-stage outcome with its probability and, under it, the second stage's CONDITIONAL
+     probabilities (one marble fewer when drawing without replacement); `cell` is the pair's index */
+  function tree(device) {
+    var d = normalize(device);
+    if (d.kind !== 'compound') return [];
+    var oa = outcomes(d.first), ob = outcomes(d.second), A = oa.map(function (o) { return o.num; }), B = ob.map(function (o) { return o.num; });
+    var ta = sumOf(A), tb = sumOf(B);
+    return oa.map(function (o, a) {
+      return {
+        label: o.label, num: o.num, den: o.den,
+        kids: ob.map(function (q, b) {
+          var cnt = d.without ? Math.max(0, B[b] - (a === b ? 1 : 0)) : B[b];
+          return { label: q.label, num: cnt, den: d.without ? ta - 1 : tb, cell: a * ob.length + b };
+        })
+      };
+    });
+  }
+
+  /* an event is a list of cells; its exact probability: { num, den } reduced, and sum / of as added up (6 of 36) */
+  function eventProb(device, cells) {
+    var ps = pairs(device), seen = {}, sum = 0, of = ps.length ? ps[0].den : 1;
+    (cells || []).forEach(function (c) {
+      c = Math.floor(Number(c));
+      if (!seen[c] && c >= 0 && c < ps.length) { seen[c] = true; sum += ps[c].num; }
+    });
+    var r = frac(sum, of);
+    return { num: r.num, den: r.den, sum: sum, of: of };
+  }
+
+  function isNumeric(stage) { return stage.kind === 'die' || stage.kind === 'spinner'; }
+
+  /* ready-made events for a pairing: [{ id, name, cells }] */
+  function events(device) {
+    var d = normalize(device), out = [];
+    if (d.kind !== 'compound') return out;
+    var oa = outcomes(d.first), ob = outcomes(d.second), nb = ob.length, a, b;
+    function add(id, name, test) {
+      var cells = [];
+      for (var x = 0; x < oa.length; x++) for (var y = 0; y < nb; y++) if (test(x, y)) cells.push(x * nb + y);
+      if (cells.length && cells.length < oa.length * nb) out.push({ id: id, name: name, cells: cells });
+    }
+    var na = isNumeric(d.first), nn = isNumeric(d.second);
+    var both = d.first.kind === 'bag' && d.second.kind === 'bag';
+    for (a = 0; a < oa.length; a++) (function (x) { add('first:' + x, 'First is ' + oa[x].label, function (i) { return i === x; }); })(a);
+    for (b = 0; b < nb; b++) (function (y) { add('second:' + y, 'Second is ' + ob[y].label, function (i, j) { return j === y; }); })(b);
+    if (!na && nn) {
+      add('even2', 'The number is even', function (i, j) { return Number(ob[j].label) % 2 === 0; });
+      for (a = 0; a < oa.length; a++) (function (x) {
+        add('even2:' + x, oa[x].label + ' and an even number', function (i, j) { return i === x && Number(ob[j].label) % 2 === 0; });
+        add('odd2:' + x, oa[x].label + ' and an odd number', function (i, j) { return i === x && Number(ob[j].label) % 2 === 1; });
+      })(a);
+    }
+    if (na && !nn) {
+      for (b = 0; b < nb; b++) (function (y) {
+        add('even1:' + y, 'An even number and ' + ob[y].label, function (i, j) { return j === y && Number(oa[i].label) % 2 === 0; });
+        add('odd1:' + y, 'An odd number and ' + ob[y].label, function (i, j) { return j === y && Number(oa[i].label) % 2 === 1; });
+      })(b);
+    }
+    if (na && nn) {
+      var lo = 2, hi = oa.length + nb;
+      for (var sm = lo; sm <= hi; sm++) (function (S) { add('sum:' + S, 'Sum is ' + S, function (i, j) { return Number(oa[i].label) + Number(ob[j].label) === S; }); })(sm);
+      add('same', 'Both the same', function (i, j) { return oa[i].label === ob[j].label; });
+      add('botheven', 'Both even', function (i, j) { return Number(oa[i].label) % 2 === 0 && Number(ob[j].label) % 2 === 0; });
+      add('bothodd', 'Both odd', function (i, j) { return Number(oa[i].label) % 2 === 1 && Number(ob[j].label) % 2 === 1; });
+    }
+    if (both) {
+      for (a = 0; a < oa.length; a++) (function (x) {
+        add('both:' + x, 'Both ' + oa[x].label, function (i, j) { return i === x && j === x; });
+        add('atleast:' + x, 'At least one ' + oa[x].label, function (i, j) { return i === x || j === x; });
+      })(a);
+      add('same', 'Both the same colour', function (i, j) { return i === j; });
+      add('diff', 'Two different colours', function (i, j) { return i !== j; });
+    } else if (!na && !nn) {
+      add('same', 'Both the same', function (i, j) { return oa[i].label === ob[j].label; });
+    }
+    return out;
+  }
+
+  /* what the page shows of an event after a run: counts are per pair */
+  function eventSummary(counts, device, cells) {
+    var n = counts.reduce(function (a, b) { return a + b; }, 0), seen = {}, c = 0;
+    (cells || []).forEach(function (x) { x = Math.floor(Number(x)); if (!seen[x] && x >= 0 && x < counts.length) { seen[x] = true; c += counts[x]; } });
+    var ex = eventProb(device, cells);
+    return { n: n, count: c, observed: n ? round1(100 * c / n) : null, expected: round1(100 * ex.sum / ex.of), prob: ex };
   }
 
   function face(rng, sides) { return Math.floor(rng() * sides) + 1; }
@@ -193,6 +323,12 @@
 
   function draw(device, rng, dk) {
     var d = normalize(device);
+    if (d.kind === 'compound') {                       // two rng() calls: the first stage, then the second (one marble fewer if not put back)
+      var A = weightsOf(d.first), B = weightsOf(d.second), ca = weighted(A, rng);
+      if (d.without) { B = B.slice(); B[ca]--; }
+      var cb = weighted(B, rng), oa = outcomes(d.first), ob = outcomes(d.second);
+      return { index: ca * ob.length + cb, a: ca, b: cb, detail: { first: oa[ca].label, second: ob[cb].label } };
+    }
     if (d.kind === 'wspinner') {
       var wi = weighted(d.sections.map(function (x) { return x.parts; }), rng);
       return { index: wi, detail: { sector: wi + 1, label: d.sections[wi].label } };
@@ -280,7 +416,8 @@
 
   root.ProbLab = {
     devices: devices, normalize: normalize, outcomes: outcomes, draw: draw, trial: trial, run: run, add: add,
-    deck: deck, WSPINNER_DEFAULT: WSPINNER_DEFAULT, BAG_DEFAULT: BAG_DEFAULT,
+    deck: deck, pairs: pairs, tree: tree, eventProb: eventProb, events: events, eventSummary: eventSummary, frac: frac,
+    WSPINNER_DEFAULT: WSPINNER_DEFAULT, BAG_DEFAULT: BAG_DEFAULT,
     summary: summary, sentence: sentence, pct: pct, fmtPct: fmtPct, fmtInt: fmtInt,
     CARD_RANKS: CARD_RANKS, CARD_SUITS: CARD_SUITS, DIE_SIDES: DIE_SIDES
   };
