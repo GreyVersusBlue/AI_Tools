@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v982';
+const CACHE_VERSION = 'v983';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -443,6 +443,7 @@ const PRECACHE_URLS = [
   "Tools/number-talks-board/nt-wodb.js",
   "Tools/number-talks-board/nt-estimate.js",
   "Tools/085-parent-communication-templates.html",
+  "Tools/parent-communication-templates/pct-es.js",
   "Tools/068-parent-contact-log.html",
   "Tools/parent-contact-log/pcl-core.js",
   "Tools/021-pe-tournament-stations.html",

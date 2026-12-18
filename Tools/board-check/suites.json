@@ -302,6 +302,8 @@
     "Tools/parent-contact-log/test/smoke-followups.mjs",
     "Tools/parent-communication-templates/test/contact-log.test.mjs",
     "Tools/parent-communication-templates/test/smoke-log-contact.mjs",
+    "Tools/parent-communication-templates/test/pct-es.test.mjs",
+    "Tools/parent-communication-templates/test/smoke-spanish.mjs",
     "Tools/rubric-builder/test/smoke-peer-form.mjs",
     "Tools/rubric-builder/test/smoke-project.mjs",
     "Tools/rubric-builder/test/smoke-share.mjs",
