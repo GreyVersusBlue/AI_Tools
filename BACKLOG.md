@@ -15310,6 +15310,10 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
   the stage (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own buttons, and
   the phone shows the sentence and its device with the definition, how to spot it and the why; the stage marks the device
   only on Reveal. Refused on Sort. HISTORY has the detail.
+- **Built — high-school devices, a rhetoric set and grades 9-10 / 11-12** (wishlist WE06, AI-435, v981): 25 devices and 340
+  rows (`fll-bank.js`: 15 new devices, 220 new rows, ids b120-b339 appended; Opus-checked), a Device set menu (Figurative
+  language, Rhetorical devices, All devices) and the Grade menu from `GradeBands`; Sort, the worksheet list and the posters
+  follow the set (21 / 4 / 25 posters). Not built: nothing left from the spec.
 
 ### 134 — Budget / Economy Classroom Simulation
 
@@ -15687,6 +15691,10 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
   the stage (`_shared/projector-remote.js`); the phone's Next, Back, Reveal and Shuffle press the page's own buttons, and
   the phone shows the sentence and its device with the definition, how to spot it and the why; the stage marks the device
   only on Reveal. Refused on Sort. HISTORY has the detail.
+- **Built — high-school devices, a rhetoric set and grades 9-10 / 11-12** (wishlist WE06, AI-435, v981): 25 devices and 340
+  rows (`fll-bank.js`: 15 new devices, 220 new rows, ids b120-b339 appended; Opus-checked), a Device set menu (Figurative
+  language, Rhetorical devices, All devices) and the Grade menu from `GradeBands`; Sort, the worksheet list and the posters
+  follow the set (21 / 4 / 25 posters). Not built: nothing left from the spec.
 
 ### 134 — Budget / Economy Classroom Simulation
 

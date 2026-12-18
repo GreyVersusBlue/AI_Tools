@@ -1661,11 +1661,11 @@
      "href": "Tools/133-figurative-language-lab.html",
      "tool": "figurative-language-lab",
      "added": "2026-12-06",
-     "tags": "ela figurative language simile metaphor personification hyperbole idiom alliteration onomatopoeia oxymoron understatement imagery device projector worksheet key",
+     "tags": "ela figurative language simile metaphor personification hyperbole idiom alliteration onomatopoeia oxymoron understatement imagery irony symbolism allusion rhetoric anaphora antithesis device projector worksheet key",
      "filterTags": "reading projector printable ela",
      "per": "133",
      "name": "Figurative Language Lab",
-     "pitch": "120 sentences across ten devices: project one, ask which device, reveal it with how to spot it and why. Sort cards into columns. Worksheet, key and ten posters print.",
+     "pitch": "340 sentences across 25 devices for grades 6 to 12, figurative and rhetorical: project one, ask which device, reveal it with how to spot it and why. Sort cards into columns. Worksheet, key and posters print.",
      "comment": "Not literally a lab.",
      "chips": [
       "reading",
@@ -1674,7 +1674,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: not literally a lab.",
-     "readme": "Ten figurative language devices, from simile and metaphor to understatement and imagery. \"Name it\" projects one of 120 original sentences (twelve per device, four each for grades 6, 7 and 8, checked by a second model); Reveal shows the device, its definition, how to spot it and why. Filter by device and grade; hide any sentence, add your own, share your own by link. \"Sort\" deals 6 to 8 sentence cards into 3 or 4 device columns you choose: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong. A worksheet with an answer key and ten device posters print, each with a preview."
+     "readme": "25 devices in two sets: figurative language (simile and metaphor to irony, symbolism, allusion and euphemism) and rhetorical devices (anaphora, rhetorical question, parallelism, antithesis). \"Name it\" projects one of 340 original sentences (grades 6 to 8 by default, plus grades 9–10 and 11–12; checked by a second model); Reveal shows the device, its definition, how to spot it and why. Filter by device and grade; hide any sentence, add your own, share your own by link. \"Sort\" deals 6 to 8 sentence cards into 3 or 4 device columns you choose: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong. A worksheet with an answer key and a poster for each device in the set print, each with a preview."
     },
     {
      "href": "Tools/135-context-clues-practice.html",

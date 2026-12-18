@@ -1059,7 +1059,7 @@ const TOOLS = [
   {
     // 133 (AI-206): the worksheet (the ten devices, then the sentences; a long one runs on) and its answer key, each a
     // .pk-page, built by Print on the Worksheet tab; the stored settings open that tab and set the filters and the length.
-    // AI-216: the second button, the ten device posters (one .fll-poster page each, whatever the filters say)
+    // AI-216: the second button, the device posters (one .fll-poster page each, whatever the Device and Grade filters say; WE06: one per device in the Device set, 21 by default)
     n: '133', file: '133-figurative-language-lab.html', piece: '.fll-sheet', paper: LETTER, calls: 2,
     buttons: [
       { preview: 'previewBtn', print: 'printBtn', what: ' worksheet', label: 'Preview pages', tab: '#tab-sheet' },
@@ -1071,10 +1071,10 @@ const TOOLS = [
     ],
     store: s => s.settings ? [['fll_settings_v1', JSON.stringify(s.settings)]] : [],
     states: [
-      { name: 'a first visit (eight sentences)', settings: null, pages: [2, 10] },
+      { name: 'a first visit (eight sentences)', settings: null, pages: [2, 21] },
       // twenty in the mixed order (AI-216) run to 3 pages in Noto Sans and 4 in DejaVu Sans, the PDF agreeing; not pinned
-      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [null, 10] },
-      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2, 10] },
+      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [null, 21] },
+      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2, 21] },
     ],
   },
   {

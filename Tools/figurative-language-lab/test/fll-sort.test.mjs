@@ -27,8 +27,10 @@ const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const rng = seed => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 
-const ROWS = B.rows();
-const KEYS = B.DEVICES.map(d => d.key);
+// The pins below are the original bank (rows b0 to b119, the first ten devices); WE06's rows are checked at the end.
+const ALL = B.rows();
+const ROWS = ALL.slice(0, 120);
+const KEYS = B.DEVICES.slice(0, 10).map(d => d.key);
 
 // ---- mix ----
 function mixProps(mix, label) {
@@ -118,6 +120,27 @@ ok(dealProps((list, devs, n) => list.filter(x => devs.includes(x.device)).slice(
   const noBuilt = [{ id: 'm1', device: 'simile', mine: true, sentence: 'x' }];
   eq(S.examples(noBuilt, 'simile', 2).map(r => r.id), ['m1'], 'examples: the teacher\'s own row tops up last');
   eq(S.examples([], 'simile', 2), [], 'examples: nothing to show');
+}
+
+// ---- WE06: the 25 devices and the grade 9 and 11 rows ----
+{
+  const ALLKEYS = B.DEVICES.map(d => d.key);
+  const rhet = B.devices('rhetoric').map(d => d.key);
+  const m = S.mix(ALL.filter(r => rhet.includes(r.device)), rhet);
+  eq(m.slice(0, 4).map(r => r.device), rhet, 'mix: the first four of the rhetoric set are its four devices');
+  eq(m.length, 48, 'mix: forty-eight rhetoric rows');
+  eq(S.mix(ALL, ALLKEYS).slice(0, 25).map(r => r.device), ALLKEYS, 'mix: the first 25 are the 25 devices in order');
+  for (const k of ALLKEYS) {
+    const ex = S.examples(ALL, k, 2);
+    const lowest = Math.min(...ALL.filter(r => r.device === k).map(r => r.grade));
+    eq(ex.map(r => r.grade), [lowest, lowest], `examples: ${k} gets its two lowest-grade rows`);
+    eq(ex.map(r => r.id), ALL.filter(r => r.device === k && r.grade === lowest).slice(0, 2).map(r => r.id), `examples: ${k}, the first two in bank order`);
+  }
+  const hid = ALL.filter(r => r.device === 'pun' && r.grade === 8).slice(0, 3).map(r => r.id);
+  eq(S.examples(ALL.filter(r => !hid.includes(r.id)), 'pun', 2).map(r => r.grade), [8, 9], 'examples: with three grade-8 puns hidden, a band 9 row tops up');
+  const deck = S.deal(ALL.filter(r => rhet.includes(r.device)), rhet.slice(0, 3), 6, rng(7));
+  ok(deck.length === 6 && deck.every(r => rhet.slice(0, 3).includes(r.device)), 'deal: a rhetoric round draws only the chosen rhetoric devices');
+  eq(new Set(deck.map(r => r.device)).size, 3, 'deal: every chosen rhetoric device has a card');
 }
 
 console.log(`\nfll-sort: ${passed} passed, ${failed} failed`);
