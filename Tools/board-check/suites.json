@@ -33,6 +33,7 @@
     "Tools/certificate-award-maker/test/smoke-seals.mjs",
     "Tools/certificate-award-maker/test/smoke-templates.mjs",
     "Tools/certificate-award-maker/test/awards-core.test.mjs",
+    "Tools/certificate-award-maker/test/smoke-fitness-source.mjs",
     "Tools/certificate-award-maker/test/smoke-awards.mjs",
     "Tools/art-critique-worksheet-generator/test/smoke-rubric.mjs",
     "Tools/timeline-builder/test/smoke-photos.mjs",

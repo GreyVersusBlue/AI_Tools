@@ -897,14 +897,14 @@
     if (!ev) { els.chartNote.textContent = 'Add a test event to see its chart.'; return; }
     var d = F.distribution(state, ev.id);
     if (!d.categories.length) { els.chartNote.textContent = 'Enter some results for ' + (ev.name || 'this event') + ' to see the class chart.'; return; }
-    var series = [{ label: 'Pre-test (' + d.nPre + ' students)', color: '#4a6fa5', values: d.pre }];
-    if (d.nPost) series.push({ label: 'Post-test (' + d.nPost + ' students)', color: '#e08a1e', values: d.post });
+    var series = [{ label: 'Pre-test', color: '#4a6fa5', values: d.pre }];
+    if (d.nPost) series.push({ label: 'Post-test', color: '#e08a1e', values: d.post });
     var svg = ChartSvg.bar({ categories: d.categories, series: series },
       { W: 640, H: 400, title: (ev.name || 'Event') + ': students per ' + (ev.bands && ev.bands.length ? 'band' : 'range'), yLabel: 'Students', showValues: true, idPrefix: 'fsat' });
     lastChart = { svg: svg, name: ev.name || 'event' };
     els.chartWrap.innerHTML = svg;
     els.chartDownloadBtn.disabled = false;
-    els.chartNote.textContent = d.nPost ? 'Pre-test and post-test side by side. No names.' : 'Pre-test only so far. Switch to Post-test above to add the second set. No names.';
+    els.chartNote.textContent = d.nPost ? 'Pre-test (' + d.nPre + ' students) and post-test (' + d.nPost + ' students) side by side. No names.' : 'Pre-test only so far. Switch to Post-test above to add the second set. No names.';
   }
   els.chartEvent.addEventListener('change', renderChart);
   els.chartDownloadBtn.addEventListener('click', function () {

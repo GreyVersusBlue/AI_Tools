@@ -121,15 +121,15 @@
      grades 6-8, written for this tool: they are not copied from FitnessGram's Healthy Fitness Zone
      tables or any district's scale. The page labels them "example, set your district's". */
   var EXAMPLES = [
-    { key: 'Mile run', type: 'time', match: /\bmile\b/, unit: 'time to run one mile, at or under',
-      bands: [{ label: 'Developing', min: 900 }, { label: 'Meets', min: 720 }, { label: 'Exceeds', min: 570 }] },
-    { key: 'PACER', type: 'count', match: /\bpacer\b/, unit: 'laps completed, at least',
+    { key: 'Mile run', type: 'time', match: /^(?!.*\b(half|1\/2|walk)\b).*\bmile\b/, unit: 'time to run one mile, at or under',
+      bands: [{ label: 'Developing', min: 1800 }, { label: 'Meets', min: 720 }, { label: 'Exceeds', min: 570 }] },
+    { key: 'PACER', type: 'count', match: /\bpacer\b/, unit: '20 m laps completed, at least',
       bands: [{ label: 'Developing', min: 0 }, { label: 'Meets', min: 20 }, { label: 'Exceeds', min: 40 }] },
     { key: 'Push-ups', type: 'count', match: /\bpush[\s-]*ups?\b/, unit: 'push-ups, at least',
       bands: [{ label: 'Developing', min: 0 }, { label: 'Meets', min: 10 }, { label: 'Exceeds', min: 20 }] },
     { key: 'Curl-ups', type: 'count', match: /\bcurl[\s-]*ups?\b/, unit: 'curl-ups, at least',
-      bands: [{ label: 'Developing', min: 0 }, { label: 'Meets', min: 18 }, { label: 'Exceeds', min: 30 }] },
-    { key: 'Sit-and-reach', type: 'count', match: /\bsit[\s-]*(and|&|n)?[\s-]*reach\b/, unit: 'reach in cm, 0 = toes, at least',
+      bands: [{ label: 'Developing', min: 0 }, { label: 'Meets', min: 15 }, { label: 'Exceeds', min: 30 }] },
+    { key: 'Sit-and-reach', type: 'count', match: /^(?!.*\bback[\s-]*saver\b).*\bsit[\s-]*(and|&|n)?[\s-]*reach\b/, unit: 'reach in cm, 0 = toes, short of the toes is negative, at least',
       bands: [{ label: 'Developing', min: -30 }, { label: 'Meets', min: 0 }, { label: 'Exceeds', min: 8 }] }
   ];
   /** The example set whose test name appears in an event's name, or null. */

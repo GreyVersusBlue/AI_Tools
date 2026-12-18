@@ -43,6 +43,7 @@
 <script src="certificate-award-maker/cam-awards.js"></script>
 <script src="../_shared/export.js"></script>
 <script src="behavior-points-tracker/term.js"></script>
+<script src="fitness-skill-assessment-tracker/fsat-core.js"></script>
 <script src="certificate-award-maker/cam-templates.js"></script>
 <script src="certificate-award-maker/cam-borders.js"></script>
 <script src="../_shared/media-db.js"></script>
@@ -517,23 +518,38 @@
     <div class="card" id="thresholdCard">
       <h2>Fill from a threshold</h2>
       <p class="hint">Fills the batch box with the students whose Behavior &amp; Points Tracker points or Silent
-        Reading Log Tracker minutes reach a number you choose. It reads those tools&rsquo; data in this browser and
+        Reading Log Tracker minutes reach a number you choose, or whose Fitness &amp; Skill Assessment Tracker
+        results improved or reached a band. It reads those tools&rsquo; data in this browser and
         changes nothing in them. Points are the net points of archived days: today&rsquo;s count once you press
         &ldquo;Archive Day &amp; Reset&rdquo; there.</p>
       <label for="thSource">Source</label>
       <select id="thSource">
         <option value="points">Behavior &amp; Points Tracker: net points (archived days)</option>
         <option value="reading">Silent Reading Log Tracker: minutes read</option>
+        <option value="fitness-growth">Fitness Tracker: improved by at least</option>
+        <option value="fitness-band">Fitness Tracker: reached a band</option>
       </select>
       <label for="thSection">Class</label>
       <select id="thSection"></select>
-      <div class="field-pair">
+      <div id="thFitness" hidden>
+        <label for="thEvent">Test event</label>
+        <select id="thEvent"></select>
+        <div id="thBandWrap" hidden>
+          <label for="thBand">Band reached (this one or better)</label>
+          <select id="thBand"></select>
+          <p class="hint">Uses each student&rsquo;s newest result: the post-test if there is one, otherwise the pre-test. Bands are the teacher&rsquo;s own classroom guides.</p>
+        </div>
+      </div>
+      <div class="field-pair" id="thDates">
         <div><label for="thFrom">From</label><input type="date" id="thFrom"></div>
         <div><label for="thTo">To</label><input type="date" id="thTo"></div>
       </div>
-      <p class="hint">Leave both dates empty to count everything saved.</p>
-      <label for="thMin">At least</label>
-      <input type="number" id="thMin" min="0" step="1" value="25">
+      <p class="hint" id="thDatesHint">Leave both dates empty to count everything saved.</p>
+      <div id="thMinWrap">
+        <label for="thMin" id="thMinLabel">At least</label>
+        <input type="number" id="thMin" min="0" step="1" value="25">
+        <p class="hint" id="thMinHint" hidden></p>
+      </div>
       <label for="thReason">Reason on each line</label>
       <input type="text" id="thReason" maxlength="200">
       <button type="button" id="thFill">Fill the batch box</button>
@@ -1540,12 +1556,14 @@
     if (ev.key === 'np_rosters' && awardsRosterPicker) { awardsRosterPicker.refresh(); renderAwards(); }
   });
 
-  /* ---------- Fill from a threshold (G22, step 4) ----------
-     Reads 008's and 033's keys and never writes them (both are in this tool's
-     registry `reads`). 008's points are summed by its own BPTerm.summarize
-     (term.js); 033's minutes by CamAwards.readingTotals. */
+  /* ---------- Fill from a threshold (G22, step 4; WG19 adds the fitness sources) ----------
+     Reads 008's, 033's and 060's keys and never writes them (all three are in this
+     tool's registry `reads`). 008's points are summed by its own BPTerm.summarize
+     (term.js); 033's minutes by CamAwards.readingTotals; 060's growth and bands by
+     FsatCore (fsat-core.js), which also migrates a v1 sheet in memory only. */
   var th = {};
-  ['thSource', 'thSection', 'thFrom', 'thTo', 'thMin', 'thReason', 'thFill', 'thMsg'].forEach(function (id) { th[id] = document.getElementById(id); });
+  ['thSource', 'thSection', 'thFrom', 'thTo', 'thMin', 'thReason', 'thFill', 'thMsg',
+    'thFitness', 'thEvent', 'thBandWrap', 'thBand', 'thDates', 'thDatesHint', 'thMinWrap', 'thMinLabel', 'thMinHint'].forEach(function (id) { th[id] = document.getElementById(id); });
   var thReasonTyped = false;
 
   function readJson(key) {
@@ -1556,14 +1574,58 @@
     return store && store.sets && typeof store.sets === 'object' ? store.sets : {};
   }
   function readingSections() { return readJson('sslt_sections_v1') || {}; }
-  function thSourceData() { return th.thSource.value === 'reading' ? readingSections() : pointsSets(); }
+  function fitnessClasses() {
+    var raw = readJson('fsat_tracker_v1');
+    if (!raw) return {};
+    try { return FsatCore.migrate(raw).classes; } catch (e) { return {}; }
+  }
+  function thKind() { var v = th.thSource.value; return v === 'fitness-growth' || v === 'fitness-band' ? 'fitness' : v; }
+  function thSourceData() {
+    var k = thKind();
+    return k === 'reading' ? readingSections() : k === 'fitness' ? fitnessClasses() : pointsSets();
+  }
   function thMin() { var n = Number(th.thMin.value); return th.thMin.value.trim() !== '' && isFinite(n) ? n : NaN; }
+  function thFitnessClass() { return fitnessClasses()[th.thSection.value] || null; }
+  function thFitnessEvent() { var c = thFitnessClass(); return c ? FsatCore.eventOf(c, th.thEvent.value) : null; }
   function thDefaultReason() {
     var m = thMin(), shown = isFinite(m) ? String(m) : 'N';
-    if (th.thSource.value === 'reading') return 'for reading at least ' + shown + (m === 1 ? ' minute' : ' minutes');
+    var src = th.thSource.value;
+    if (src === 'fitness-growth' || src === 'fitness-band') {
+      var ev = thFitnessEvent(), evName = ev && ev.name ? ev.name : 'the test';
+      if (src === 'fitness-band') return 'for reaching ' + (th.thBand.value || 'the band') + ' in ' + evName;
+      return 'for improving ' + shown + (ev && ev.type === 'time' ? (m === 1 ? ' second' : ' seconds') : '') + ' in ' + evName;
+    }
+    if (src === 'reading') return 'for reading at least ' + shown + (m === 1 ? ' minute' : ' minutes');
     return 'for earning at least ' + shown + (m === 1 ? ' behavior point' : ' behavior points');
   }
+  /* The Test event and Band lists follow the class and the source. */
+  function thRefreshFitness() {
+    var cls = thFitnessClass();
+    var src = th.thSource.value;
+    var events = cls ? cls.events.filter(function (e) { return src === 'fitness-growth' || (e.bands && e.bands.length); }) : [];
+    var keepEv = th.thEvent.value, keepBand = th.thBand.value;
+    th.thEvent.textContent = '';
+    events.forEach(function (e) {
+      var o = document.createElement('option'); o.value = e.id; o.textContent = e.name || '(unnamed event)'; th.thEvent.appendChild(o);
+    });
+    if (events.some(function (e) { return e.id === keepEv; })) th.thEvent.value = keepEv;
+    th.thEvent.disabled = !events.length;
+    th.thBand.textContent = '';
+    var ev = thFitnessEvent();
+    if (src === 'fitness-band' && ev && ev.bands) {
+      ev.bands.forEach(function (b) {
+        var o = document.createElement('option'); o.value = b.label; o.textContent = b.label; th.thBand.appendChild(o);
+      });
+      if (ev.bands.some(function (b) { return b.label === keepBand; })) th.thBand.value = keepBand;
+    }
+    th.thBand.disabled = !th.thBand.options.length;
+    th.thMinHint.textContent = ev && ev.type === 'time' && src === 'fitness-growth'
+      ? 'This is a time event: type the number of seconds faster (30 is half a minute).' : '';
+    th.thMinHint.hidden = !th.thMinHint.textContent;
+    return events.length;
+  }
   function thRefresh() {
+    var kind = thKind(), src = th.thSource.value;
     var data = thSourceData();
     var names = Object.keys(data).sort(function (a, b) { return a.localeCompare(b); });
     var keep = th.thSection.value;
@@ -1571,28 +1633,66 @@
     names.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; th.thSection.appendChild(o); });
     if (names.indexOf(keep) !== -1) th.thSection.value = keep;
     th.thSection.disabled = !names.length;
-    th.thFill.disabled = !names.length;
-    th.thMsg.textContent = names.length ? '' : th.thSource.value === 'reading'
-      ? 'No Silent Reading Log Tracker data in this browser yet.'
-      : 'No Behavior & Points Tracker data in this browser yet.';
+    /* what each source needs on screen */
+    var fit = kind === 'fitness';
+    th.thFitness.hidden = !fit;
+    th.thBandWrap.hidden = src !== 'fitness-band';
+    th.thDates.hidden = fit; th.thDatesHint.hidden = fit;
+    th.thMinWrap.hidden = src === 'fitness-band';
+    th.thMinLabel.textContent = src === 'fitness-growth' ? 'Improved by at least' : 'At least';
+    var haveEvents = fit ? thRefreshFitness() : 0;
+    th.thFill.disabled = !names.length || (fit && !haveEvents);
+    th.thMsg.textContent = !names.length
+      ? (kind === 'reading' ? 'No Silent Reading Log Tracker data in this browser yet.'
+        : fit ? 'No Fitness & Skill Assessment Tracker data in this browser yet.'
+        : 'No Behavior & Points Tracker data in this browser yet.')
+      : fit && !haveEvents
+        ? (src === 'fitness-band' ? 'This class has no event with bands yet. Add bands to an event in the Fitness Tracker.' : 'This class has no test events yet.')
+        : '';
     if (!thReasonTyped) th.thReason.value = thDefaultReason();
   }
+  function thRefreshDefaultReason() { if (!thReasonTyped) th.thReason.value = thDefaultReason(); }
   th.thSource.addEventListener('change', thRefresh);
-  th.thMin.addEventListener('input', function () { if (!thReasonTyped) th.thReason.value = thDefaultReason(); });
+  th.thSection.addEventListener('change', function () { if (thKind() === 'fitness') thRefresh(); });
+  th.thEvent.addEventListener('change', function () { thRefreshFitness(); thRefreshDefaultReason(); });
+  th.thBand.addEventListener('change', thRefreshDefaultReason);
+  th.thMin.addEventListener('input', thRefreshDefaultReason);
   th.thReason.addEventListener('input', function () { thReasonTyped = th.thReason.value.trim() !== ''; });
 
   th.thFill.addEventListener('click', function () {
-    var min = thMin(), sec = th.thSection.value;
+    var min = thMin(), sec = th.thSection.value, src = th.thSource.value;
     if (!sec) return;
-    if (!isFinite(min)) { th.thMsg.textContent = 'Type a number in \u201cAt least\u201d.'; return; }
+    if (src === 'fitness-band') {
+      var bcls = thFitnessClass(), bev = thFitnessEvent();
+      if (!bcls || !bev || !th.thBand.value) { th.thMsg.textContent = 'Pick a test event and a band.'; return; }
+      var reached = FsatCore.reachedBand(bcls, bev.id, th.thBand.value);
+      if (!reached.length) { th.thMsg.textContent = 'No student in ' + sec + ' has reached ' + th.thBand.value + ' in ' + bev.name + '.'; return; }
+      if (!fillBatchBox(CamAwards.batchLines(reached, th.thReason.value))) { th.thMsg.textContent = 'Left the batch box as it was.'; return; }
+      th.thMsg.textContent = 'Filled the batch box with ' + reached.length + (reached.length === 1 ? ' student' : ' students') + ' from ' + sec + '.';
+      return;
+    }
+    if (!isFinite(min)) { th.thMsg.textContent = 'Type a number in \u201c' + th.thMinLabel.textContent + '\u201d.'; return; }
+    if (src === 'fitness-growth') {
+      var gcls = thFitnessClass(), gev = thFitnessEvent();
+      if (!gcls || !gev) { th.thMsg.textContent = 'Pick a test event.'; return; }
+      var grown = FsatCore.atLeastGrowth(gcls, gev.id, min);
+      if (!grown.length) {
+        th.thMsg.textContent = 'No student in ' + sec + ' improved by ' + min + (gev.type === 'time' ? ' seconds' : '') + ' or more in ' + gev.name +
+          (FsatCore.growthRows(gcls, gev.id).length ? '.' : ' (no student has both a pre-test and a post-test yet).');
+        return;
+      }
+      if (!fillBatchBox(CamAwards.batchLines(grown, th.thReason.value))) { th.thMsg.textContent = 'Left the batch box as it was.'; return; }
+      th.thMsg.textContent = 'Filled the batch box with ' + grown.length + (grown.length === 1 ? ' student' : ' students') + ' from ' + sec + '.';
+      return;
+    }
     var from = th.thFrom.value, to = th.thTo.value;
     if (from && to && from > to) { th.thMsg.textContent = '\u201cFrom\u201d is after \u201cTo\u201d.'; return; }
-    var totals = th.thSource.value === 'reading'
+    var totals = src === 'reading'
       ? CamAwards.readingTotals(readingSections()[sec], from, to)
       : CamAwards.pointsTotals(BPTerm.summarize(pointsSets(), { from: from, to: to, sections: [sec] }));
     var over = CamAwards.atLeast(totals, min);
     if (!over.length) {
-      th.thMsg.textContent = 'No student in ' + sec + ' has ' + min + (th.thSource.value === 'reading' ? ' minutes' : ' points') + ' or more' +
+      th.thMsg.textContent = 'No student in ' + sec + ' has ' + min + (src === 'reading' ? ' minutes' : ' points') + ' or more' +
         (from || to ? ' between those dates.' : '.');
       return;
     }
@@ -1600,7 +1700,7 @@
     th.thMsg.textContent = 'Filled the batch box with ' + over.length + (over.length === 1 ? ' student' : ' students') + ' from ' + sec + '.';
   });
   window.addEventListener('storage', function (ev) {
-    if (ev.key === 'behavior-points-tracker-sections' || ev.key === 'sslt_sections_v1' || ev.key === null) thRefresh();
+    if (ev.key === 'behavior-points-tracker-sections' || ev.key === 'sslt_sections_v1' || ev.key === 'fsat_tracker_v1' || ev.key === null) thRefresh();
   });
   thRefresh();
 
