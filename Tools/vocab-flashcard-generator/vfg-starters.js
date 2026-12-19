@@ -10,13 +10,20 @@
    later edit to a pack here changes nothing a teacher already added, and a
    second Add of the same pack joins the list by term, so nothing duplicates.
 
-   A PACK  { id, name, description, grade, note?, words: [word] }
+   A PACK  { id, name, description, grade, lang?, note?, words: [word] }
      id     stable and never reused: E19 (Context Clues & Word Parts) is to read
             040's lists, and part 2 of E03 adds packs beside these. The ids in
             use: 'argument', 'informational', 'affixes' (part 1, AI-204) and
             'roots-6', 'roots-7', 'roots-8', 'tier2-6', 'tier2-7', 'tier2-8'
             (part 2, AI-214), 'literary-terms', 'confusables' (part 3, AI-383),
-            'tier2-9-10', 'tier2-11-12', 'roots-hs' (part 4, AI-385).
+            'tier2-9-10', 'tier2-11-12', 'roots-hs' (part 4, AI-385), and the seven Spanish decks
+            'es-classroom', 'es-greetings', 'es-numbers', 'es-calendar-weather', 'es-family', 'es-food',
+            'es-school-subjects' (WG15 parts a and b, AI-440).
+     lang   optional: 'es' on a world-language deck. asList() hands it to the Word Lists review, which gives it
+            to the list it makes (WordList.applyImport keeps it); an English pack has none. A word of such a
+            pack also has `gender` ('m' | 'f' | '' for a phrase), the one place a word has a key beyond the
+            five below; the tags are 'spanish' and the deck's topic, and the part of speech may also be
+            'interjection' or 'phrase'.
      name   the list's name once added (the Word Lists card shows it).
      grade  '6–8' or '6–12', or one grade ('6') for a pack banded by grade,
             or a high-school band ('9–10', '11–12', '9–12').
@@ -607,6 +614,208 @@
     rh('viv', 'latin', 'to live', 'Rain helped revive the wilted garden.')
   ];
 
+  /* WG15 parts (a) and (b) (AI-440, wishlist 2026-12-13): the seven Spanish starter decks, 175 words, grades
+     6 to 8, novice. A pack here carries `lang: 'es'` (the Word Lists review gives it to the list it makes, and
+     WordList.applyImport keeps it), and each word also has a `gender` ('m' or 'f' for a noun, '' for a phrase),
+     which the "Gender on cards" setting shows. A card is a bare singular noun with no article (the article is
+     what Gender on cards adds), the English meaning is the `definition`, and the `example` is a short original
+     sentence holding the term. Spanish only; French and German decks and the label maker's packs are later rows.
+     A noun that does not take its article by the ending alone is handled by genderArticle() below
+     (el agua, el aula, las matemáticas). Latin-American-acceptable classroom Spanish where the two differ
+     (computadora, jugo, papa, borrador). Model-drafted, second-model checked; no native speaker has read it. */
+  function ws(topic, term, partOfSpeech, gender, definition, example) {
+    return { term: term, definition: definition, example: example, partOfSpeech: partOfSpeech, gender: gender, tags: ['spanish', topic] };
+  }
+  var esClassroom = [
+    ws('classroom', 'libro', 'noun', 'm', 'book', 'Abre tu libro en la página diez.'),
+    ws('classroom', 'cuaderno', 'noun', 'm', 'notebook', 'Escribo la tarea en mi cuaderno.'),
+    ws('classroom', 'lápiz', 'noun', 'm', 'pencil', 'Necesito un lápiz para el examen.'),
+    ws('classroom', 'bolígrafo', 'noun', 'm', 'pen', 'Firma la hoja con un bolígrafo azul.'),
+    ws('classroom', 'borrador', 'noun', 'm', 'eraser', 'Usa el borrador para corregir el error.'),
+    ws('classroom', 'regla', 'noun', 'f', 'ruler', 'Mide la línea con una regla.'),
+    ws('classroom', 'mochila', 'noun', 'f', 'backpack', 'Mi mochila está debajo de la silla.'),
+    ws('classroom', 'escritorio', 'noun', 'm', 'desk', 'La profesora tiene muchos libros en el escritorio.'),
+    ws('classroom', 'silla', 'noun', 'f', 'chair', 'Siéntate en la silla, por favor.'),
+    ws('classroom', 'mesa', 'noun', 'f', 'table', 'Ponemos los libros sobre la mesa.'),
+    ws('classroom', 'pizarra', 'noun', 'f', 'board (for writing on in class)', 'La profesora escribe la fecha en la pizarra.'),
+    ws('classroom', 'pared', 'noun', 'f', 'wall', 'Hay un mapa en la pared.'),
+    ws('classroom', 'puerta', 'noun', 'f', 'door', 'Cierra la puerta, por favor.'),
+    ws('classroom', 'ventana', 'noun', 'f', 'window', 'La ventana está abierta porque hace calor.'),
+    ws('classroom', 'reloj', 'noun', 'm', 'clock or watch', 'El reloj marca las ocho de la mañana.'),
+    ws('classroom', 'computadora', 'noun', 'f', 'computer', 'Uso la computadora para escribir mi ensayo.'),
+    ws('classroom', 'papel', 'noun', 'm', 'paper', 'Dibujo con lápiz en el papel.'),
+    ws('classroom', 'hoja', 'noun', 'f', 'sheet of paper', 'Escribe tu nombre en la hoja.'),
+    ws('classroom', 'carpeta', 'noun', 'f', 'folder', 'Guardo mis tareas en una carpeta azul.'),
+    ws('classroom', 'marcador', 'noun', 'm', 'marker', 'Dibujo el mapa con un marcador rojo.'),
+    ws('classroom', 'tiza', 'noun', 'f', 'chalk', 'La profesora escribe con tiza blanca.'),
+    ws('classroom', 'pegamento', 'noun', 'm', 'glue', 'Uso pegamento para pegar la foto.'),
+    ws('classroom', 'calculadora', 'noun', 'f', 'calculator', 'No puedo usar la calculadora en el examen.'),
+    ws('classroom', 'mapa', 'noun', 'm', 'map', 'El mapa muestra todos los países de América del Sur.'),
+    ws('classroom', 'bandera', 'noun', 'f', 'flag', 'La bandera está al lado de la puerta.'),
+    ws('classroom', 'diccionario', 'noun', 'm', 'dictionary', 'Busco la palabra en el diccionario.'),
+    ws('classroom', 'estante', 'noun', 'm', 'shelf', 'Los libros están en el estante.'),
+    ws('classroom', 'sacapuntas', 'noun', 'm', 'pencil sharpener', 'Mi lápiz no tiene punta; necesito el sacapuntas.'),
+    ws('classroom', 'aula', 'noun', 'f', 'classroom', 'El aula está limpia y ordenada.'),
+    ws('classroom', 'pupitre', 'noun', 'm', 'student desk', 'Cada estudiante tiene su propio pupitre.')
+  ];
+  var esGreetings = [
+    ws('greetings', 'hola', 'interjection', '', 'hello', 'Hola, ¿cómo te llamas?'),
+    ws('greetings', 'adiós', 'interjection', '', 'goodbye', 'Adiós, nos vemos mañana.'),
+    ws('greetings', 'buenos días', 'phrase', '', 'good morning', 'Buenos días, profesora.'),
+    ws('greetings', 'buenas tardes', 'phrase', '', 'good afternoon', 'Buenas tardes, ¿cómo están todos?'),
+    ws('greetings', 'buenas noches', 'phrase', '', 'good evening; good night', 'Buenas noches, que descanses.'),
+    ws('greetings', 'hasta luego', 'phrase', '', 'see you later', 'Hasta luego, nos vemos después del almuerzo.'),
+    ws('greetings', 'hasta mañana', 'phrase', '', 'see you tomorrow', 'Hasta mañana, clase.'),
+    ws('greetings', 'nos vemos', 'phrase', '', 'see you around', 'Nos vemos el lunes en la escuela.'),
+    ws('greetings', 'por favor', 'phrase', '', 'please', 'Pásame el libro, por favor.'),
+    ws('greetings', 'gracias', 'interjection', '', 'thank you', 'Gracias por ayudarme con la tarea.'),
+    ws('greetings', 'muchas gracias', 'phrase', '', 'thank you very much', 'Muchas gracias por el regalo.'),
+    ws('greetings', 'de nada', 'phrase', '', 'you are welcome', 'De nada, fue un placer.'),
+    ws('greetings', 'perdón', 'interjection', '', 'excuse me; sorry', 'Perdón, no escuché la pregunta.'),
+    ws('greetings', 'con permiso', 'phrase', '', 'excuse me (to get past someone)', 'Con permiso, necesito pasar.'),
+    ws('greetings', 'lo siento', 'phrase', '', 'I am sorry', 'Lo siento, llegué tarde a clase.'),
+    ws('greetings', 'mucho gusto', 'phrase', '', 'nice to meet you', 'Mucho gusto, me llamo Ana.'),
+    ws('greetings', '¿cómo estás?', 'phrase', '', 'how are you?', '¿Cómo estás? Yo estoy muy bien.'),
+    ws('greetings', 'bien', 'adverb', '', 'well; fine', 'Estoy bien, gracias.'),
+    ws('greetings', 'mal', 'adverb', '', 'badly; not well', 'Hoy me siento mal porque tengo dolor de cabeza.'),
+    ws('greetings', 'así así', 'phrase', '', 'so-so', 'Hoy estoy así así, un poco cansado.')
+  ];
+  var esNumbers = [
+    ws('numbers', 'cero', 'noun', 'm', 'zero', 'La temperatura de hoy es de cero grados.'),
+    ws('numbers', 'uno', 'noun', 'm', 'one', 'Uno más uno son dos.'),
+    ws('numbers', 'dos', 'noun', 'm', 'two', 'Hay dos ventanas en el aula.'),
+    ws('numbers', 'tres', 'noun', 'm', 'three', 'Mi clase de arte empieza a las tres.'),
+    ws('numbers', 'cuatro', 'noun', 'm', 'four', 'Cuatro estudiantes llegaron temprano.'),
+    ws('numbers', 'cinco', 'noun', 'm', 'five', 'Compré cinco lápices nuevos.'),
+    ws('numbers', 'seis', 'noun', 'm', 'six', 'Mi hermano tiene seis años.'),
+    ws('numbers', 'siete', 'noun', 'm', 'seven', 'La semana tiene siete días.'),
+    ws('numbers', 'ocho', 'noun', 'm', 'eight', 'Dormimos ocho horas por la noche.'),
+    ws('numbers', 'nueve', 'noun', 'm', 'nine', 'Son las nueve de la mañana.'),
+    ws('numbers', 'diez', 'noun', 'm', 'ten', 'Cuento hasta diez muy rápido.'),
+    ws('numbers', 'once', 'noun', 'm', 'eleven', 'Hay once jugadores en un equipo de fútbol.'),
+    ws('numbers', 'doce', 'noun', 'm', 'twelve', 'Un año tiene doce meses.'),
+    ws('numbers', 'trece', 'noun', 'm', 'thirteen', 'Mi primo cumple trece años mañana.'),
+    ws('numbers', 'catorce', 'noun', 'm', 'fourteen', 'Hay catorce niños en el club de lectura.'),
+    ws('numbers', 'quince', 'noun', 'm', 'fifteen', 'Tengo quince minutos para terminar el examen.'),
+    ws('numbers', 'dieciséis', 'noun', 'm', 'sixteen', 'Hay dieciséis sillas en el aula.'),
+    ws('numbers', 'diecisiete', 'noun', 'm', 'seventeen', 'Mi hermana mayor cumple diecisiete años en mayo.'),
+    ws('numbers', 'dieciocho', 'noun', 'm', 'eighteen', 'Hay dieciocho libros en el estante.'),
+    ws('numbers', 'diecinueve', 'noun', 'm', 'nineteen', 'Hay diecinueve estudiantes en el club de ajedrez.'),
+    ws('numbers', 'veinte', 'noun', 'm', 'twenty', 'Mi clase tiene veinte estudiantes.'),
+    ws('numbers', 'veintiuno', 'noun', 'm', 'twenty-one', 'Diez más once son veintiuno.'),
+    ws('numbers', 'treinta', 'noun', 'm', 'thirty', 'Abril tiene treinta días.'),
+    ws('numbers', 'cuarenta', 'noun', 'm', 'forty', 'La clase dura cuarenta minutos.'),
+    ws('numbers', 'cincuenta', 'noun', 'm', 'fifty', 'El libro tiene cincuenta páginas.'),
+    ws('numbers', 'sesenta', 'noun', 'm', 'sixty', 'Una hora tiene sesenta minutos.'),
+    ws('numbers', 'setenta', 'noun', 'm', 'seventy', 'Mi abuela tiene setenta años.'),
+    ws('numbers', 'ochenta', 'noun', 'm', 'eighty', 'Mi abuelo tiene ochenta años.'),
+    ws('numbers', 'noventa', 'noun', 'm', 'ninety', 'Saqué noventa puntos en el examen.'),
+    ws('numbers', 'cien', 'noun', 'm', 'one hundred', 'Un siglo tiene cien años.'),
+    ws('numbers', 'mil', 'noun', 'm', 'one thousand', 'Hay mil libros en la biblioteca de la escuela.')
+  ];
+  var esCalendar = [
+    ws('calendar-weather', 'lunes', 'noun', 'm', 'Monday', 'Los lunes tenemos clase de música.'),
+    ws('calendar-weather', 'martes', 'noun', 'm', 'Tuesday', 'Mi equipo juega el martes por la tarde.'),
+    ws('calendar-weather', 'miércoles', 'noun', 'm', 'Wednesday', 'El miércoles voy a la biblioteca.'),
+    ws('calendar-weather', 'jueves', 'noun', 'm', 'Thursday', 'Los jueves hay club de ajedrez.'),
+    ws('calendar-weather', 'viernes', 'noun', 'm', 'Friday', 'El viernes no hay tarea.'),
+    ws('calendar-weather', 'sábado', 'noun', 'm', 'Saturday', 'El sábado visito a mis abuelos.'),
+    ws('calendar-weather', 'domingo', 'noun', 'm', 'Sunday', 'El domingo descanso con mi familia.'),
+    ws('calendar-weather', 'enero', 'noun', 'm', 'January', 'Mi cumpleaños es en enero.'),
+    ws('calendar-weather', 'febrero', 'noun', 'm', 'February', 'Febrero es el mes más corto del año.'),
+    ws('calendar-weather', 'marzo', 'noun', 'm', 'March', 'Mi examen de ciencias es en marzo.'),
+    ws('calendar-weather', 'abril', 'noun', 'm', 'April', 'Mi hermano nació en abril.'),
+    ws('calendar-weather', 'mayo', 'noun', 'm', 'May', 'Mi prima nació en mayo.'),
+    ws('calendar-weather', 'junio', 'noun', 'm', 'June', 'En mi escuela, el año escolar termina en junio.'),
+    ws('calendar-weather', 'julio', 'noun', 'm', 'July', 'En julio visitamos a mis tíos.'),
+    ws('calendar-weather', 'agosto', 'noun', 'm', 'August', 'En mi escuela, el año escolar empieza en agosto.'),
+    ws('calendar-weather', 'septiembre', 'noun', 'm', 'September', 'Septiembre es el noveno mes del año.'),
+    ws('calendar-weather', 'octubre', 'noun', 'm', 'October', 'Octubre es el décimo mes del año.'),
+    ws('calendar-weather', 'noviembre', 'noun', 'm', 'November', 'Mi examen de historia es en noviembre.'),
+    ws('calendar-weather', 'diciembre', 'noun', 'm', 'December', 'Diciembre es el último mes del año.'),
+    ws('calendar-weather', 'sol', 'noun', 'm', 'sun', 'Hoy hay sol y el cielo está azul.'),
+    ws('calendar-weather', 'lluvia', 'noun', 'f', 'rain', 'La lluvia cae sobre el patio de la escuela.'),
+    ws('calendar-weather', 'viento', 'noun', 'm', 'wind', 'El viento mueve las hojas de los árboles.'),
+    ws('calendar-weather', 'nube', 'noun', 'f', 'cloud', 'Hay una nube grande en el cielo.'),
+    ws('calendar-weather', 'nieve', 'noun', 'f', 'snow', 'Los niños juegan en la nieve.'),
+    ws('calendar-weather', 'tormenta', 'noun', 'f', 'storm', 'Hay una tormenta con truenos esta noche.'),
+    ws('calendar-weather', 'calor', 'noun', 'm', 'heat; hot weather', 'Hace mucho calor en verano.'),
+    ws('calendar-weather', 'frío', 'noun', 'm', 'cold', 'Hace frío, así que llevo un abrigo.'),
+    ws('calendar-weather', 'niebla', 'noun', 'f', 'fog', 'Hay niebla y no veo el edificio.'),
+    ws('calendar-weather', 'tiempo', 'noun', 'm', 'weather (also: time)', '¿Qué tiempo hace hoy?')
+  ];
+  var esFamily = [
+    ws('family', 'familia', 'noun', 'f', 'family', 'Mi familia es grande y muy divertida.'),
+    ws('family', 'madre', 'noun', 'f', 'mother', 'Mi madre trabaja en un hospital.'),
+    ws('family', 'padre', 'noun', 'm', 'father', 'Mi padre cocina los domingos.'),
+    ws('family', 'mamá', 'noun', 'f', 'mom', 'Mi mamá me ayuda con la tarea.'),
+    ws('family', 'papá', 'noun', 'm', 'dad', 'Mi papá lee el periódico por la mañana.'),
+    ws('family', 'hermano', 'noun', 'm', 'brother', 'Mi hermano juega al fútbol.'),
+    ws('family', 'hermana', 'noun', 'f', 'sister', 'Mi hermana mayor estudia música.'),
+    ws('family', 'abuelo', 'noun', 'm', 'grandfather', 'Mi abuelo cuenta historias muy graciosas.'),
+    ws('family', 'abuela', 'noun', 'f', 'grandmother', 'Mi abuela prepara una sopa deliciosa.'),
+    ws('family', 'tío', 'noun', 'm', 'uncle', 'Mi tío vive en otra ciudad.'),
+    ws('family', 'tía', 'noun', 'f', 'aunt', 'Mi tía es maestra de ciencias.'),
+    ws('family', 'primo', 'noun', 'm', 'cousin (male)', 'Mi primo es muy alto.'),
+    ws('family', 'prima', 'noun', 'f', 'cousin (female)', 'Mi prima tiene un perro pequeño.'),
+    ws('family', 'hijo', 'noun', 'm', 'son', 'El hijo de mi vecina va a mi escuela.'),
+    ws('family', 'hija', 'noun', 'f', 'daughter', 'La hija de mi tía es mi prima.'),
+    ws('family', 'sobrino', 'noun', 'm', 'nephew', 'Mi sobrino tiene cinco años y le gustan los dinosaurios.'),
+    ws('family', 'sobrina', 'noun', 'f', 'niece', 'Mi sobrina tiene siete años y va a la escuela primaria.'),
+    ws('family', 'nieto', 'noun', 'm', 'grandson', 'Mi abuela quiere mucho a su nieto.'),
+    ws('family', 'nieta', 'noun', 'f', 'granddaughter', 'La nieta de mi vecina es mi amiga.'),
+    ws('family', 'bebé', 'noun', 'm', 'baby', 'El bebé duerme en su cuna.')
+  ];
+  var esFood = [
+    ws('food', 'agua', 'noun', 'f', 'water', 'Bebo un vaso de agua después de correr.'),
+    ws('food', 'leche', 'noun', 'f', 'milk', 'Tomo leche con el cereal.'),
+    ws('food', 'jugo', 'noun', 'm', 'juice', 'Mi jugo favorito es el de naranja.'),
+    ws('food', 'pan', 'noun', 'm', 'bread', 'Compramos pan fresco en la panadería.'),
+    ws('food', 'queso', 'noun', 'm', 'cheese', 'Me gusta el sándwich de queso.'),
+    ws('food', 'huevo', 'noun', 'm', 'egg', 'Mi papá fríe un huevo para el desayuno.'),
+    ws('food', 'carne', 'noun', 'f', 'meat', 'La carne está en el refrigerador.'),
+    ws('food', 'pollo', 'noun', 'm', 'chicken (as food)', 'Hoy almorzamos pollo con arroz.'),
+    ws('food', 'pescado', 'noun', 'm', 'fish (as food)', 'El pescado se cocina en el horno.'),
+    ws('food', 'arroz', 'noun', 'm', 'rice', 'El arroz es parte de muchas comidas.'),
+    ws('food', 'sopa', 'noun', 'f', 'soup', 'La sopa de verduras está caliente.'),
+    ws('food', 'ensalada', 'noun', 'f', 'salad', 'Preparo una ensalada con tomate y lechuga.'),
+    ws('food', 'fruta', 'noun', 'f', 'fruit', 'Como fruta todos los días.'),
+    ws('food', 'manzana', 'noun', 'f', 'apple', 'Una manzana roja está sobre la mesa.'),
+    ws('food', 'naranja', 'noun', 'f', 'orange (the fruit)', 'Exprimo una naranja para el jugo.'),
+    ws('food', 'uva', 'noun', 'f', 'grape', 'Esta uva verde es muy dulce.'),
+    ws('food', 'fresa', 'noun', 'f', 'strawberry', 'La fresa es roja y dulce.'),
+    ws('food', 'sandía', 'noun', 'f', 'watermelon', 'La sandía es perfecta en verano.'),
+    ws('food', 'verdura', 'noun', 'f', 'vegetable', 'Debemos comer verdura en cada comida.'),
+    ws('food', 'zanahoria', 'noun', 'f', 'carrot', 'El conejo come una zanahoria.'),
+    ws('food', 'tomate', 'noun', 'm', 'tomato', 'Corto un tomate para la ensalada.'),
+    ws('food', 'papa', 'noun', 'f', 'potato', 'La papa se cultiva en los Andes.'),
+    ws('food', 'galleta', 'noun', 'f', 'cookie', 'Quiero una galleta con leche.'),
+    ws('food', 'helado', 'noun', 'm', 'ice cream', 'Mi helado favorito es el de chocolate.'),
+    ws('food', 'desayuno', 'noun', 'm', 'breakfast', 'El desayuno es la primera comida del día.'),
+    ws('food', 'almuerzo', 'noun', 'm', 'lunch', 'Comemos el almuerzo en la cafetería.'),
+    ws('food', 'cena', 'noun', 'f', 'dinner', 'La cena está lista a las siete.'),
+    ws('food', 'mantequilla', 'noun', 'f', 'butter', 'Pongo mantequilla en el pan.'),
+    ws('food', 'sal', 'noun', 'f', 'salt', 'La sopa necesita un poco de sal.'),
+    ws('food', 'hamburguesa', 'noun', 'f', 'hamburger', 'Pido una hamburguesa sin cebolla.')
+  ];
+  var esSubjects = [
+    ws('school-subjects', 'matemáticas', 'noun', 'f', 'math', 'Mi clase de matemáticas es a las nueve.'),
+    ws('school-subjects', 'ciencias', 'noun', 'f', 'science', 'En ciencias estudiamos las plantas.'),
+    ws('school-subjects', 'historia', 'noun', 'f', 'history', 'En historia leemos sobre las civilizaciones antiguas.'),
+    ws('school-subjects', 'geografía', 'noun', 'f', 'geography', 'En geografía aprendemos los nombres de los países.'),
+    ws('school-subjects', 'inglés', 'noun', 'm', 'English (the language or the class)', 'Mi clase de inglés es muy divertida.'),
+    ws('school-subjects', 'español', 'noun', 'm', 'Spanish (the language or the class)', 'Hablo español con mi abuela.'),
+    ws('school-subjects', 'arte', 'noun', 'm', 'art', 'En arte pintamos un paisaje.'),
+    ws('school-subjects', 'música', 'noun', 'f', 'music', 'En música aprendemos a tocar la flauta.'),
+    ws('school-subjects', 'tecnología', 'noun', 'f', 'technology', 'En tecnología aprendemos a programar.'),
+    ws('school-subjects', 'lectura', 'noun', 'f', 'reading', 'En lectura comentamos un cuento corto.'),
+    ws('school-subjects', 'escritura', 'noun', 'f', 'writing', 'En escritura practicamos cómo escribir un ensayo.'),
+    ws('school-subjects', 'educación física', 'noun', 'f', 'physical education', 'En educación física corremos en el patio.'),
+    ws('school-subjects', 'geometría', 'noun', 'f', 'geometry', 'En geometría medimos los ángulos.'),
+    ws('school-subjects', 'biología', 'noun', 'f', 'biology', 'En biología estudiamos las células.'),
+    ws('school-subjects', 'química', 'noun', 'f', 'chemistry', 'En química hacemos experimentos con colores.')
+  ];
+
   var ROOT_NOTE = 'A root card\'s sentence holds a word built on the root, so Fill in the blank leaves most of them out.';
 
   var packs = [
@@ -643,8 +852,85 @@
       description: '40 harder Tier-2 words used in every class (corroborate, paradigm, empirical, conversely), each with a sentence.' },
     { id: 'roots-hs', name: 'Word roots, high school', grade: '9–12', words: rootsHs,
       description: '25 Greek and Latin roots in high-school reading (arch, dox, gnos, luc), each with its meaning, its language and a word built on it.',
-      note: ROOT_NOTE }
+      note: ROOT_NOTE },
+    { id: 'es-classroom', name: 'Spanish: Classroom objects', grade: '6–8', lang: 'es', words: esClassroom,
+      description: '30 classroom objects in Spanish (libro, mochila, pizarra, aula), each with its English meaning, its gender and a short sentence. Model-drafted, second-model checked.' },
+    { id: 'es-greetings', name: 'Spanish: Greetings and courtesy', grade: '6–8', lang: 'es', words: esGreetings,
+      description: '20 greetings and polite phrases in Spanish (hola, buenos días, por favor, de nada), each with its English meaning and a short sentence. Model-drafted, second-model checked.' },
+    { id: 'es-numbers', name: 'Spanish: Numbers', grade: '6–8', lang: 'es', words: esNumbers,
+      description: '31 numbers in Spanish: 0 to 20, 21, then 30 to 100 by tens, and 1,000 (cero, quince, cuarenta, cien, mil), each with a short sentence. Model-drafted, second-model checked.' },
+    { id: 'es-calendar-weather', name: 'Spanish: Calendar and weather', grade: '6–8', lang: 'es', words: esCalendar,
+      description: '29 words in Spanish: the 7 days, the 12 months and 10 weather words (lunes, marzo, lluvia, frío), each with a short sentence. Model-drafted, second-model checked.' },
+    { id: 'es-family', name: 'Spanish: Family', grade: '6–8', lang: 'es', words: esFamily,
+      description: '20 family words in Spanish (madre, abuelo, primo, sobrina), each with its English meaning, its gender and a short sentence. Model-drafted, second-model checked.' },
+    { id: 'es-food', name: 'Spanish: Food', grade: '6–8', lang: 'es', words: esFood,
+      description: '30 foods and meals in Spanish (pan, manzana, sopa, desayuno), each with its English meaning, its gender and a short sentence. Model-drafted, second-model checked.' },
+    { id: 'es-school-subjects', name: 'Spanish: School subjects', grade: '6–8', lang: 'es', words: esSubjects,
+      description: '15 school subjects in Spanish (matemáticas, historia, música, educación física), each with its English meaning, its gender and a short sentence. Model-drafted, second-model checked.' }
   ];
+
+
+  /* ---- gender on cards (WG15 part a) ----
+     genderCode(g)  a word's gender as 'm', 'f' or 'n', or '' when it has none. The Word Lists store keeps
+                    gender as free text, so 'masc', 'fem', 'el', 'la', 'der', 'die', 'das' are read too.
+     genderArticle(lang, gender, term)  the term as the "Article" setting prints it: the article in front
+                    (es el/la; de der/die/das; fr le/la; it il/lo/la), and for an elision (fr and it l' before
+                    a vowel or a mute h) the term with "(m)" or "(f)" after it, since l' does not tell the
+                    gender. Any other language, a gender with no article in that language (es or fr "n") and
+                    a word with no gender show the term with "(m)", "(f)" or "(n)" after it, or the bare term. A term that
+                    already begins with an article of the language is returned as it is. Spanish: a feminine noun
+                    that begins with a stressed a takes el (el agua, el aula) and is marked "(f)"; a plural-only
+                    noun takes las (las matemáticas, las ciencias). Pure; no DOM. */
+  var G_WORD = { m: 'm', masc: 'm', masculine: 'm', el: 'm', le: 'm', der: 'm', il: 'm', lo: 'm',
+    f: 'f', fem: 'f', feminine: 'f', la: 'f', die: 'f', n: 'n', neut: 'n', neuter: 'n', das: 'n' };
+  function genderCode(g) {
+    var k = String(g == null ? '' : g).trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(G_WORD, k) ? G_WORD[k] : '';
+  }
+  var ARTICLES = {
+    es: ['el', 'la', 'los', 'las', 'un', 'una'],
+    de: ['der', 'die', 'das', 'ein', 'eine'],
+    fr: ['le', 'la', 'les', 'un', 'une'],
+    it: ['il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'una', 'uno']
+  };
+  var ES_STRESSED_A = ['agua', 'aula', 'águila', 'arma', 'alma', 'área', 'ave', 'hada', 'hambre', 'hacha', 'ala', 'ancla', 'arpa'];
+  var ES_PLURAL = ['matemáticas', 'ciencias'];
+  var FR_ASPIRATED_H = ['haricot', 'héros', 'hibou', 'hockey', 'honte', 'hasard', 'hamburger', 'huit', 'hérisson', 'hanche', 'hauteur', 'hangar', 'hamster'];
+  function startsWithVowelFr(t) {
+    var c = t.charAt(0).toLowerCase();
+    if ('aeiouyàâäéèêëîïôöùûüœ'.indexOf(c) !== -1) return true;
+    return c === 'h' && FR_ASPIRATED_H.indexOf(t.toLowerCase()) === -1;
+  }
+  function genderArticle(lang, gender, term) {
+    var t = String(term == null ? '' : term), g = genderCode(gender);
+    if (!g || !t) return t;
+    var lg = String(lang == null ? '' : lang).trim().toLowerCase().slice(0, 2), mark = t + ' (' + g + ')';
+    var first = t.toLowerCase().split(/\s+/)[0];
+    var arts = ARTICLES[lg];
+    if (arts && (arts.indexOf(first) !== -1 || /^l['’]/i.test(t) && (lg === 'fr' || lg === 'it'))) return t;
+    var lower = t.toLowerCase();
+    if (lg === 'es') {
+      if (g === 'm') return 'el ' + t;
+      if (g === 'f') {
+        if (ES_PLURAL.indexOf(lower) !== -1) return 'las ' + t;
+        if (ES_STRESSED_A.indexOf(lower) !== -1) return 'el ' + t + ' (f)';
+        return 'la ' + t;
+      }
+      return mark;
+    }
+    if (lg === 'de') return (g === 'm' ? 'der ' : g === 'f' ? 'die ' : 'das ') + t;
+    if (lg === 'fr') {
+      if (g === 'n') return mark;
+      return startsWithVowelFr(t) ? "l'" + t + ' (' + g + ')' : (g === 'm' ? 'le ' : 'la ') + t;
+    }
+    if (lg === 'it') {
+      if (g === 'n') return mark;
+      if (/^[aeiouàèéìòù]/i.test(t) || /^h/i.test(t)) return "l'" + t + ' (' + g + ')';
+      if (g === 'f') return 'la ' + t;
+      return /^(s[^aeiouàèéìòù\s]|z|gn|ps|x|y)/i.test(t) ? 'lo ' + t : 'il ' + t;
+    }
+    return mark;
+  }
 
   function get(id) {
     for (var i = 0; i < packs.length; i++) if (packs[i].id === id) return packs[i];
@@ -654,8 +940,11 @@
   /* A pack as the Word Lists review takes it: a fresh copy, so nothing the hub does reaches this file. */
   function asList(id) {
     var p = get(id);
-    return p ? { name: p.name, words: JSON.parse(JSON.stringify(p.words)) } : null;
+    if (!p) return null;
+    var l = { name: p.name, words: JSON.parse(JSON.stringify(p.words)) };
+    if (p.lang) l.lang = p.lang;
+    return l;
   }
 
-  root.VfgStarters = { packs: packs, get: get, asList: asList };
+  root.VfgStarters = { packs: packs, get: get, asList: asList, genderArticle: genderArticle, genderCode: genderCode };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -40,10 +40,14 @@ ok(WL && typeof WL.normalizeWord === 'function', 'WordList.normalizeWord is reac
    the confusables, its part 2 (AI-385) the two high-school Tier-2 packs and the high-school roots. */
 const WANT = { argument: 30, informational: 30, affixes: 40,
   'roots-6': 20, 'roots-7': 20, 'roots-8': 20, 'tier2-6': 40, 'tier2-7': 40, 'tier2-8': 40,
-  'literary-terms': 60, confusables: 40, 'tier2-9-10': 40, 'tier2-11-12': 40, 'roots-hs': 25 };
-eq(V.packs.map((p) => p.id), Object.keys(WANT), 'the pack ids, in order (fourteen)');
+  'literary-terms': 60, confusables: 40, 'tier2-9-10': 40, 'tier2-11-12': 40, 'roots-hs': 25,
+  'es-classroom': 30, 'es-greetings': 20, 'es-numbers': 31, 'es-calendar-weather': 29, 'es-family': 20, 'es-food': 30, 'es-school-subjects': 15 };
+eq(V.packs.map((p) => p.id), Object.keys(WANT), 'the pack ids, in order (fourteen English, then the seven Spanish decks of WG15 parts a and b)');
 for (const p of V.packs) eq(p.words.length, WANT[p.id], `pack ${p.id} count`);
-eq(V.packs.reduce((n, p) => n + p.words.length, 0), 485, '485 words: 100 in part 1, 180 in part 2, 100 in part 3, 105 in part 4');
+eq(V.packs.reduce((n, p) => n + p.words.length, 0), 660, '660 words: 485 English (100, 180, 100, 105) and 175 Spanish');
+eq(V.packs.slice(14).reduce((n, p) => n + p.words.length, 0), 175, 'the seven Spanish decks hold 175 words');
+eq(crypto.createHash('sha256').update(JSON.stringify(V.packs.slice(0, 14))).digest('hex'),
+  crypto.createHash('sha256').update(JSON.stringify(V.packs.filter((p) => !p.lang))).digest('hex'), 'the fourteen English packs are the packs with no lang (and they come first)');
 eq(crypto.createHash('sha256').update(JSON.stringify(V.packs.slice(0, 9))).digest('hex'),
   'a205c64e8e6836c2a1f028b8f17886ed642ce848ef0aa3e0031161212a83fca8', 'the nine earlier packs are exactly as they shipped (ids, names, words)');
 eq(crypto.createHash('sha256').update(JSON.stringify(V.packs.slice(0, 11))).digest('hex'),
@@ -64,11 +68,12 @@ for (const p of V.packs) {
 ok(V.get('nope') === null && V.asList('nope') === null, 'an unknown id is null');
 
 /* ---- every word ---- */
-const POS = new Set(['noun', 'verb', 'adjective', 'adverb', 'prefix', 'suffix', 'root']);
-const TAGS = new Set(['greek', 'latin', 'prefix', 'suffix', 'tier2', 'argument', 'informational', 'literary', 'confusable', 'grade:6', 'grade:7', 'grade:8', 'grade:9-10', 'grade:11-12', 'grade:9-12']);
+const POS = new Set(['noun', 'verb', 'adjective', 'adverb', 'prefix', 'suffix', 'root', 'interjection', 'phrase']);
+const TAGS = new Set(['greek', 'latin', 'prefix', 'suffix', 'tier2', 'argument', 'informational', 'literary', 'confusable', 'grade:6', 'grade:7', 'grade:8', 'grade:9-10', 'grade:11-12', 'grade:9-12', 'spanish', 'classroom', 'greetings', 'numbers', 'calendar-weather', 'family', 'food', 'school-subjects']);
 const PACK_TAG = { argument: 'argument', informational: 'informational', 'literary-terms': 'literary' };
 const ORD = ['first: ', '; second: ', '; third: '];
 const KEYS = ['term', 'definition', 'example', 'partOfSpeech', 'tags'];
+const ES_TOPIC = { 'es-classroom': 'classroom', 'es-greetings': 'greetings', 'es-numbers': 'numbers', 'es-calendar-weather': 'calendar-weather', 'es-family': 'family', 'es-food': 'food', 'es-school-subjects': 'school-subjects' };
 const isAffix = (w) => w.partOfSpeech === 'prefix' || w.partOfSpeech === 'suffix';
 const isRoot = (w) => w.partOfSpeech === 'root';
 /* the tags a word in each banded pack must carry, exactly */
@@ -83,11 +88,12 @@ for (const p of V.packs) {
   for (const w of p.words) {
     words++;
     const at = `${p.id}/${w.term}`;
-    eq(Object.keys(w).sort(), KEYS.slice().sort(), `${at}: exactly the WordList fields less id`);
+    const wantKeys = p.lang ? KEYS.concat('gender') : KEYS;
+    eq(Object.keys(w).sort(), wantKeys.slice().sort(), `${at}: exactly the WordList fields less id${p.lang ? ' (a world-language word also has gender)' : ''}`);
     ok(!('id' in w), `${at}: no id`);
     const n = WL.normalizeWord(w);
     ok(n && n.id === '', `${at}: normalizeWord takes it and gives no id`);
-    for (const k of KEYS) eq(n[k], w[k], `${at}: normalizeWord leaves ${k} as written`);
+    for (const k of wantKeys) eq(n[k], w[k], `${at}: normalizeWord leaves ${k} as written`);
     if (p.id === 'confusables') eq(w.partOfSpeech, '', `${at}: a confusable card has no part of speech (its halves differ)`);
     else ok(POS.has(w.partOfSpeech), `${at}: part of speech ${w.partOfSpeech}`);
     ok(w.tags.length > 0 && w.tags.every((t) => TAGS.has(t)), `${at}: tags from the fixed set (${w.tags})`);
@@ -97,12 +103,23 @@ for (const p of V.packs) {
     ok(dw >= 1 && dw <= 15, `${at}: definition is ${dw} words (at most 15)`);
     ok(w.definition === w.definition.trim() && !/\.$/.test(w.definition), `${at}: definition trimmed, no closing full stop`);
     if (w.partOfSpeech === 'verb') ok(/^to /.test(w.definition), `${at}: a verb's definition starts "to"`);
-    ok(/^[A-Z].*[.?!]$/.test(w.example), `${at}: the example is a sentence`);
+    ok((p.lang ? /^[¿¡A-ZÁÉÍÓÚÑ].*[.?!]$/ : /^[A-Z].*[.?!]$/).test(w.example), `${at}: the example is a sentence`);
     const lc = w.term.toLowerCase();
     ok(!seen.has(lc), `${at}: term is not repeated in the pack`);
     seen.add(lc);
     const band = banded(p.id);
-    if (p.id === 'confusables') {
+    if (p.lang) {
+      eq(p.lang, 'es', `${at}: a Spanish deck says lang es`);
+      eq(w.tags, ['spanish', ES_TOPIC[p.id]], `${at}: tagged spanish and its topic`);
+      eq(p.grade, '6–8', `${at}: deck grade`);
+      if (w.partOfSpeech === 'noun') ok(w.gender === 'm' || w.gender === 'f', `${at}: a noun has a gender (${w.gender})`);
+      else eq(w.gender, '', `${at}: a phrase has no gender`);
+      ok(!wholeWord(w.definition, w.term), `${at}: the definition (English) does not use the term`);
+      const b = S.blankOut(w.example, w.term);
+      ok(b && b.answer.toLowerCase() === w.term, `${at}: the example holds the term (case aside), so Fill in the blank finds it`);
+      ok(/^[\p{Ll}¿]/u.test(w.term) && !/\s{2}|^\s|\s$/.test(w.term), `${at}: a lower-case term, single spaces`);
+      if (b) inCloze++;
+    } else if (p.id === 'confusables') {
       const halves = w.term.split(' / ');
       ok(halves.length === 2 || halves.length === 3, `${at}: a pair or a trio, joined by " / "`);
       ok(halves.every((h) => /^[a-z]+(?:'[a-z]+)?(?: [a-z]+)?$/.test(h)), `${at}: each half is a plain lower-case word`);
@@ -146,10 +163,10 @@ for (const p of V.packs) {
     }
   }
 }
-eq(words, 485, 'every word was read');
+eq(words, 660, 'every word was read');
 eq(halvesSeen.size, 83, 'the 40 confusable cards hold 83 words: 37 pairs and 3 trios');
 eq(rootsInCloze, ['graph'], 'of the roots, only graph is a whole word in its sentence (the file\'s header says so)');
-eq(inCloze, 60 + 200 + 1 + 60, 'the 260 argument, informational and Tier-2 words and the 60 literary terms all work in Fill in the blank, and graph');
+eq(inCloze, 60 + 200 + 1 + 60 + 175, 'the 260 argument, informational and Tier-2 words, the 60 literary terms and all 175 Spanish words work in Fill in the blank, and graph');
 
 /* ---- across packs ---- */
 const allTerms = (pre) => V.packs.filter((p) => p.id.startsWith(pre)).flatMap((p) => p.words.map((w) => w.term.toLowerCase()));
@@ -172,9 +189,41 @@ for (const p of V.packs) {
   const l = V.asList(p.id);
   eq(l.name, p.name, `asList(${p.id}) is named for the pack`);
   eq(l.words, p.words, `asList(${p.id}) holds the pack's words`);
+  eq(l.lang, p.lang, `asList(${p.id}) hands over the pack's lang (${p.lang || 'none'})`);
+  ok(p.lang ? Object.keys(l).includes('lang') : !('lang' in l), `asList(${p.id}) has a lang key only when the pack has one`);
   l.words[0].term = 'changed'; l.words[0].tags.push('x');
   ok(p.words[0].term !== 'changed' && !p.words[0].tags.includes('x'), `asList(${p.id}) is a copy`);
 }
+
+/* ---- the Spanish decks: pinned counts per topic, genders and what the Word Lists store keeps ---- */
+const es = V.packs.filter((p) => p.lang);
+eq(es.length, 7, 'seven Spanish decks');
+eq(es.map((p) => p.name), ['Spanish: Classroom objects', 'Spanish: Greetings and courtesy', 'Spanish: Numbers', 'Spanish: Calendar and weather', 'Spanish: Family', 'Spanish: Food', 'Spanish: School subjects'], 'deck names');
+for (const p of es) ok(p.description.endsWith('Model-drafted, second-model checked.'), `${p.id}: the description ends "Model-drafted, second-model checked."`);
+eq(V.get('es-calendar-weather').words.filter((w) => /^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)$/.test(w.term)).length, 7, '7 days');
+eq(V.get('es-calendar-weather').words.slice(7, 19).map((w) => w.term).length, 12, '12 months');
+eq(V.get('es-numbers').words.slice(0, 21).map((w) => w.term).slice(0, 3), ['cero', 'uno', 'dos'], 'numbers start at cero');
+const esTerms = es.flatMap((p) => p.words.map((w) => w.term));
+eq(new Set(esTerms).size, 175, 'no Spanish term is on two decks');
+// (What Add stores, the list's lang and each word's gender, needs the page's storage: smoke-starters.mjs checks it.)
+
+/* ---- gender on cards: genderCode and genderArticle ---- */
+const GA = V.genderArticle, GC = V.genderCode;
+eq(['m', 'F', 'masc', 'fem', 'el', 'la', 'der', 'die', 'das', 'neuter', '', 'x', null].map(GC), ['m', 'f', 'm', 'f', 'm', 'f', 'm', 'f', 'n', 'n', '', '', ''], 'genderCode reads m/f/n and the free text Word Lists keeps');
+eq([GA('es', 'm', 'libro'), GA('es', 'f', 'mesa')], ['el libro', 'la mesa'], 'es: el, la');
+eq([GA('es', 'f', 'agua'), GA('es', 'f', 'aula')], ['el agua (f)', 'el aula (f)'], 'es: a feminine noun with a stressed a takes el and says (f)');
+eq(GA('es', 'f', 'matemáticas'), 'las matemáticas', 'es: matemáticas is plural-only');
+eq([GA('de', 'm', 'Tisch'), GA('de', 'f', 'Lampe'), GA('de', 'n', 'Haus')], ['der Tisch', 'die Lampe', 'das Haus'], 'de: der, die, das');
+eq([GA('fr', 'm', 'livre'), GA('fr', 'f', 'table')], ['le livre', 'la table'], 'fr: le, la');
+eq([GA('fr', 'm', 'ami'), GA('fr', 'f', 'école'), GA('fr', 'f', 'heure')], ["l'ami (m)", "l'école (f)", "l'heure (f)"], "fr: l' before a vowel or a mute h, with (m) or (f)");
+eq(GA('fr', 'm', 'haricot'), 'le haricot', 'fr: an aspirated h takes le');
+eq([GA('it', 'm', 'libro'), GA('it', 'm', 'zaino'), GA('it', 'f', 'scuola'), GA('it', 'm', 'amico'), GA('it', 'f', 'amica')], ['il libro', 'lo zaino', 'la scuola', "l'amico (m)", "l'amica (f)"], 'it: il, lo, la, l\'');
+eq([GA('xx', 'm', 'foo'), GA('', 'f', 'bar'), GA('pt-BR', 'n', 'baz')], ['foo (m)', 'bar (f)', 'baz (n)'], 'an unknown language shows (m), (f) or (n)');
+eq([GA('es', '', 'hola'), GA('es', 'x', 'hola'), GA('es', 'm', '')], ['hola', 'hola', ''], 'no gender: the term as it is');
+eq([GA('es', 'm', 'el libro'), GA('fr', 'f', "l'école"), GA('de', 'm', 'der Tisch')], ['el libro', "l'école", 'der Tisch'], 'a term that already has its article is left alone');
+eq(GA('es-MX', 'm', 'libro'), 'el libro', 'a region tag reads as its language');
+eq(GA('es', 'n', 'cosa'), 'cosa (n)', 'es has no neuter: (n)');
+eq(es.every((p) => p.words.every((w) => !w.gender || GA('es', w.gender, w.term).length > w.term.length)), true, 'every Spanish noun gets something in front of it or after it');
 
 /* ---- the cloze sheet: the affix pack is left out word for word, the others are whole ---- */
 const cl = S.cloze(V.get('affixes').words, {});

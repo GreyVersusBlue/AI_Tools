@@ -12159,6 +12159,10 @@ work, and don't promote one without Devon saying so.
   each, tags `tier2`, `grade:9-10` / `grade:11-12`) and "Word roots, high school" (25, `grade:9-12`,
   `ROOT_NOTE`). The packs of each earlier part are pinned by a SHA-256 in `starters-logic.test.mjs`; a later pack is
   appended with a new id and a pin of the packs before it.
+- **World-language starter decks and gender on cards, wishlist 2026-12-13 WG15: parts a and b done (v988, AI-440); split: c, d left.**
+  A "Gender on cards" setting (Off, Article, Colour; Off is the default) and seven Spanish decks (175 words, `lang: 'es'`,
+  each word with a `gender`). Left: (c) the French and German decks, 14 packs, 350 words (`genderArticle` already covers
+  fr, de and it); (d) 051 Label Maker's "Classroom objects" packs in its 10 languages and its `lang`/`dir` on label text.
 - ~~**Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word

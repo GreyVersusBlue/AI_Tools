@@ -625,6 +625,7 @@
     "Tools/vocab-flashcard-generator/test/smoke-bank.mjs",
     "Tools/vocab-flashcard-generator/test/starters-logic.test.mjs",
     "Tools/vocab-flashcard-generator/test/smoke-starters.mjs",
+    "Tools/vocab-flashcard-generator/test/smoke-gender.mjs",
     "Tools/bracket-tournament-generator/test/smoke-academic-core.mjs",
     "Tools/bracket-tournament-generator/test/smoke-academic.mjs",
     "Tools/bracket-tournament-generator/test/smoke-teams-core.mjs",
