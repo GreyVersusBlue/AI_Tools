@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Figurative Language Lab</title>
-<meta name="description" content="120 original sentences across ten figurative language devices, from simile and metaphor to understatement and imagery. Project one, ask which device it is, then reveal the device, how to spot it and why. Sort cards into device columns. A worksheet with an answer key and ten device posters print.">
+<meta name="description" content="340 original sentences across 25 devices for grades 6 to 12, from simile and metaphor to irony, symbolism and allusion, plus a rhetorical set: anaphora, rhetorical question, parallelism and antithesis. Project one, ask which device it is, then reveal the device, how to spot it and why. Sort cards into device columns. A worksheet with an answer key and a poster for each device print.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/133-figurative-language-lab.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/133-figurative-language-lab.html">
 <meta property="og:title" content="Figurative Language Lab — AsPerMyLessonPlan.com">
-<meta property="og:description" content="120 original sentences across ten figurative language devices, from simile and metaphor to understatement and imagery. Project one, ask which device it is, then reveal the device, how to spot it and why. Sort cards into device columns. A worksheet with an answer key and ten device posters print.">
+<meta property="og:description" content="340 original sentences across 25 devices for grades 6 to 12, from simile and metaphor to irony, symbolism and allusion, plus a rhetorical set: anaphora, rhetorical question, parallelism and antithesis. Project one, ask which device it is, then reveal the device, how to spot it and why. Sort cards into device columns. A worksheet with an answer key and a poster for each device print.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Figurative Language Lab — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="120 original sentences across ten figurative language devices, from simile and metaphor to understatement and imagery. Project one, ask which device it is, then reveal the device, how to spot it and why. Sort cards into device columns. A worksheet with an answer key and ten device posters print.">
+<meta name="twitter:description" content="340 original sentences across 25 devices for grades 6 to 12, from simile and metaphor to irony, symbolism and allusion, plus a rhetorical set: anaphora, rhetorical question, parallelism and antithesis. Project one, ask which device it is, then reveal the device, how to spot it and why. Sort cards into device columns. A worksheet with an answer key and a poster for each device print.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 9h20v12H14l-5 4v-4H6z' fill='none' stroke='%231f3a5f' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M11 15h10' stroke='%23c0392b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- 133 Figurative Language Lab (improvement list E15, part 1: AI-206, 2026-12-06).
@@ -50,8 +50,16 @@
      ORDER: with no device chosen, Name it and the worksheet run in FllSort.mix() order (one of
      each device in turn), so the first eight are not eight similes (AI-216).
 
+     WE06 (AI-435, 2026-12-18): 25 devices and 340 rows. A "Device set" menu (Figurative language,
+     Rhetorical devices, All devices) limits the Device menu, the choices shown on a sentence, the
+     Sort columns, the worksheet's device list and the posters to that set; the default is the
+     figurative set, and a saved setting without a set reads as it. The Grade menu is
+     GradeBands.menu() (_shared/grade-bands.js): "Grades 6-8" is the default and what '' has always
+     meant here, then one grade, "Grades 9-10", "Grades 11-12" and "All grades 6-12". A poster's two
+     examples are the device's lowest-grade rows (grade 6 first, as before).
+
      STORAGE: fll_custom_v1 (the teacher's own rows, { id, sentence, device, why }),
-     fll_hidden_v1 (built-in ids), fll_settings_v1 (tab, filters, sheet), written only when the
+     fll_hidden_v1 (built-in ids), fll_settings_v1 (tab, set, filters, sheet), written only when the
      teacher changes something. The share link (?figurative=) carries the teacher's own rows
      only, as 055's does, and an arrival only adds. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -66,6 +74,7 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/grade-bands.js"></script>
 <script src="figurative-language-lab/fll-bank.js"></script>
 <script src="figurative-language-lab/fll-sort.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -181,7 +190,7 @@
   #printArea .fll-namedate { display: flex; gap: .4in; margin: 0 0 .12in; }
   #printArea .fll-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
   #printArea .fll-direct { margin: 0 0 .1in; }
-  #printArea .fll-devlist { margin: 0 0 .16in; padding: .06in .1in; border: 1px solid #000; display: flex; flex-wrap: wrap; gap: .04in .26in; }
+  #printArea .fll-devlist { margin: 0 0 .12in; padding: .05in .1in; border: 1px solid #000; display: flex; flex-wrap: wrap; gap: .02in .18in; font-size: 10.5pt; line-height: 1.25; }
   #printArea ol.fll-items { margin: 0; padding-left: .3in; }
   #printArea ol.fll-items > li { margin: 0 0 .16in; break-inside: avoid; }
   #printArea .fll-p-sentence { margin: 0 0 .05in; }
@@ -207,7 +216,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Figurative Language Lab</h1>
-      <p class="sub">Project a sentence, ask which of ten devices it uses, then reveal the device, how to spot it and why. Sort cards into device columns. A worksheet with an answer key and ten device posters print.</p>
+      <p class="sub">Project a sentence, ask which device it uses, then reveal the device, how to spot it and why. Choose figurative or rhetorical devices and grades 6 to 12. Sort cards into device columns. A worksheet with an answer key and a poster for each device print.</p>
     </div>
     <button type="button" class="secondary" id="shareBtn">Share your sentences…</button>
   </div>
@@ -221,18 +230,17 @@
   </div>
 
   <div class="bar" id="filterBar">
+    <div class="field" id="setField">
+      <label for="setSelect">Device set</label>
+      <select id="setSelect"></select>
+    </div>
     <div class="field" id="deviceField">
       <label for="deviceSelect">Device</label>
       <select id="deviceSelect"></select>
     </div>
     <div class="field">
       <label for="gradeSelect">Grade</label>
-      <select id="gradeSelect">
-        <option value="">All grades</option>
-        <option value="6">Grade 6</option>
-        <option value="7">Grade 7</option>
-        <option value="8">Grade 8</option>
-      </select>
+      <select id="gradeSelect"></select>
     </div>
     <button type="button" class="secondary" id="shuffleBtn">Shuffle</button>
   </div>
@@ -303,11 +311,11 @@
     <ol class="sheet-list" id="sheetList"></ol>
     <p class="status">The worksheet takes the Device and Grade filters above. Nothing has been printed on paper by this site’s tests.</p>
     <h2>Device posters</h2>
-    <p class="status">Ten pages, one per device: its name large, the definition, how to spot it and two grade 6 examples from the bank (a hidden sentence is never used). The filters do not change them.</p>
+    <p class="status" id="posterInfo">One page per device in the Device set: its name large, the definition, how to spot it and two examples from the bank (a hidden sentence is never used). The Device and Grade filters do not change them.</p>
     <p class="status" id="posterNote" aria-live="polite"></p>
     <div class="bar">
       <button type="button" class="secondary" id="posterPreviewBtn">Preview posters</button>
-      <button type="button" id="posterPrintBtn">Print the ten posters</button>
+      <button type="button" id="posterPrintBtn">Print the posters</button>
     </div>
   </section>
 
@@ -337,17 +345,18 @@
   var B = FllBank;
   var S = FllSort;
   var KEYS = B.DEVICES.map(function (d) { return d.key; });
+  var SET_CHOICES = B.SETS.concat([{ key: 'all', label: 'All devices' }]);
   var BUILT = B.rows();
   var CUSTOM_KEY = 'fll_custom_v1';
   var HIDDEN_KEY = 'fll_hidden_v1';
   var SETTINGS_KEY = 'fll_settings_v1';
   var SHARE_PARAM = 'figurative';
   var els = {};
-  ['shareBtn', 'shareNote', 'filterBar', 'deviceSelect', 'gradeSelect', 'shuffleBtn', 'panel-stage', 'panel-sheet', 'panel-bank',
+  ['shareBtn', 'shareNote', 'filterBar', 'setSelect', 'setField', 'deviceSelect', 'gradeSelect', 'shuffleBtn', 'panel-stage', 'panel-sheet', 'panel-bank',
    'stage', 'view', 'prevBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'sheetCount', 'sheetMix', 'paperSelect', 'sheetNote',
    'previewBtn', 'printBtn', 'sheetList', 'newSentence', 'newDevice', 'newWhy', 'addBtn', 'addMsg', 'bankCount', 'bankList',
    'printArea', 'deviceField', 'sortSetup', 'sortDevices', 'sortCount', 'sortView', 'nameBar', 'sortBar', 'checkBtn', 'resetBtn',
-   'dealBtn', 'keysNote', 'sheetNextBtn', 'posterNote', 'posterPreviewBtn', 'posterPrintBtn'].forEach(function (id) { els[id] = document.getElementById(id); });
+   'dealBtn', 'keysNote', 'sheetNextBtn', 'posterNote', 'posterInfo', 'posterPreviewBtn', 'posterPrintBtn'].forEach(function (id) { els[id] = document.getElementById(id); });
   var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -381,6 +390,7 @@
   var tab = 'name';
   var devFilter = '';
   var grade = '';
+  var devSet = 'figurative';
   var order = [], idx = 0, revealed = false;
   var sortDevs = KEYS.slice(0, 4), sortN = 8;
   var cards = [], placed = {}, selected = null, checked = null, sortMsg = '';
@@ -389,8 +399,10 @@
     var s = read(SETTINGS_KEY, {});
     if (!s || typeof s !== 'object') return;
     if (['name', 'sort', 'sheet', 'bank'].indexOf(s.tab) !== -1) tab = s.tab;
+    if (SET_CHOICES.some(function (c) { return c.key === s.set; })) devSet = s.set;
     if (s.device === '' || B.device(s.device)) devFilter = s.device;
-    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    if (['', '6', '7', '8', '9', '11', 'all'].indexOf(s.grade) !== -1) grade = s.grade;
+    if (devFilter && !inSet(B.device(devFilter))) devFilter = '';
     var n = parseInt(s.sheetCount, 10); if (n >= 1 && n <= 20) els.sheetCount.value = String(n);
     els.sheetMix.checked = !!s.sheetMix;
     if (s.paper === 'letter' || s.paper === 'a4') els.paperSelect.value = s.paper;
@@ -401,9 +413,15 @@
     var sn = parseInt(s.sortCount, 10); if (sn >= 6 && sn <= 8) sortN = sn;
   }
   function saveSettings() {
-    write(SETTINGS_KEY, { tab: tab, device: devFilter, grade: grade, sheetCount: els.sheetCount.value,
+    write(SETTINGS_KEY, { tab: tab, set: devSet, device: devFilter, grade: grade, sheetCount: els.sheetCount.value,
       sheetMix: els.sheetMix.checked, paper: els.paperSelect.value, sortDevices: sortDevs, sortCount: String(sortN) });
   }
+
+  /* The devices of the chosen Device set, in teaching order. A device outside the set is not in the Device
+     menu, the choices, the Sort columns, the worksheet's list or the posters, and its rows are not dealt. */
+  function inSet(d) { return !!d && (devSet === 'all' || d.set === devSet); }
+  function setDevices() { return B.DEVICES.filter(inSet); }
+  function setKeys() { return setDevices().map(function (d) { return d.key; }); }
 
   /* Built-in rows the teacher has not hidden, then the teacher's own. A teacher's row has no
      grade, so it is in every grade's list. Every mode reads this one list. */
@@ -411,12 +429,13 @@
     return BUILT.filter(function (r) { return hidden.indexOf(r.id) === -1; })
       .concat(custom.map(function (r) { return Object.assign({ mine: true }, r); }));
   }
-  function byGrade(r) { return !grade || r.mine || String(r.grade) === grade; }
+  function byGrade(r) { return r.mine || GradeBands.matches(r.grade, grade); }
+  function bySet(r) { return inSet(B.device(r.device)); }
   /* With no device chosen the list is in round-robin device order (FllSort.mix), so Name it and the
      default worksheet move from device to device instead of running through twelve similes first. */
   function filtered() {
-    var list = rows().filter(function (r) { return (!devFilter || r.device === devFilter) && byGrade(r); });
-    return devFilter ? list : S.mix(list, KEYS);
+    var list = rows().filter(function (r) { return (!devFilter || r.device === devFilter) && bySet(r) && byGrade(r); });
+    return devFilter ? list : S.mix(list, setKeys());
   }
   function resetOrder() {
     order = [];
@@ -432,11 +451,11 @@
   function drawCard(r, n, total) {
     var d = B.device(r.device);
     var box = el('div', 'fll-big fll-card'); box.dataset.id = r.id;
-    box.appendChild(el('p', 'fll-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    box.appendChild(el('p', 'fll-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · ' + GradeBands.label(r.grade))));
     box.appendChild(el('p', 'fll-sentence', r.sentence));
     box.appendChild(el('p', 'fll-ask', 'Which device is it?'));
     var ch = el('ul', 'fll-choices');
-    B.DEVICES.forEach(function (x) { ch.appendChild(el('li', revealed && x.key === d.key ? 'is-answer' : '', x.name)); });
+    (inSet(d) ? setDevices() : B.DEVICES.filter(function (x) { return x.set === d.set; })).forEach(function (x) { ch.appendChild(el('li', revealed && x.key === d.key ? 'is-answer' : '', x.name)); });
     box.appendChild(ch);
     if (revealed) {
       var a = el('div', 'fll-answer');
@@ -467,11 +486,33 @@
   }
 
   function fillSelects() {
-    var a = el('option', '', 'All ten devices'); a.value = ''; els.deviceSelect.appendChild(a);
-    B.DEVICES.forEach(function (d) {
-      var o = el('option', '', d.name); o.value = d.key; els.deviceSelect.appendChild(o);
-      var o2 = el('option', '', d.name); o2.value = d.key; els.newDevice.appendChild(o2);
-    });
+    SET_CHOICES.forEach(function (c) { var o = el('option', '', c.label); o.value = c.key; els.setSelect.appendChild(o); });
+    B.DEVICES.forEach(function (d) { var o2 = el('option', '', d.name); o2.value = d.key; els.newDevice.appendChild(o2); });
+    fillDeviceSelect();
+    var present = BUILT.map(function (r) { return r.grade; });
+    grade = GradeBands.menu(els.gradeSelect, present, grade);
+  }
+  /* The Device menu lists the devices of the chosen set; "All devices" in a set names the set's count. */
+  function fillDeviceSelect() {
+    clear(els.deviceSelect);
+    var ds = setDevices();
+    var a = el('option', '', 'All ' + ds.length + ' devices'); a.value = ''; els.deviceSelect.appendChild(a);
+    ds.forEach(function (d) { var o = el('option', '', d.name); o.value = d.key; els.deviceSelect.appendChild(o); });
+    els.deviceSelect.value = devFilter;
+  }
+  function fitSortDevs() {
+    var keys = setKeys();
+    var kept = sortDevs.filter(function (k) { return keys.indexOf(k) !== -1; });
+    sortDevs = kept.length >= 3 ? kept : keys.slice(0, 4);
+  }
+  /* A new Device set: the device filter and the Sort columns keep only what is in the set (Sort falls back to
+     the set's first four when fewer than three remain), and everything redraws. */
+  function setChanged() {
+    if (devFilter && setKeys().indexOf(devFilter) === -1) devFilter = '';
+    fitSortDevs();
+    fillDeviceSelect(); rebuildSortSetup();
+    cards = []; placed = {}; selected = null; checked = null;
+    saveSettings(); resetOrder(); draw();
   }
 
   function draw() {
@@ -481,6 +522,7 @@
     els.view.hidden = els.nameBar.hidden = tab !== 'name';
     els.sortView.hidden = els.sortBar.hidden = els.sortSetup.hidden = tab !== 'sort';
     els.deviceField.hidden = tab === 'sort';
+    els.setSelect.value = devSet;
     els.keysNote.textContent = tab === 'sort' ? 'Keys: C F' : 'Keys: ← → R F';
     els['panel-sheet'].hidden = tab !== 'sheet';
     els['panel-bank'].hidden = tab !== 'bank';
@@ -525,6 +567,7 @@
   els.nextBtn.addEventListener('click', function () { step(1); });
   els.revealBtn.addEventListener('click', toggleReveal);
   els.shuffleBtn.addEventListener('click', function () { shuffleArr(order); idx = 0; revealed = false; drawStage(); });
+  els.setSelect.addEventListener('change', function () { devSet = els.setSelect.value; setChanged(); });
   els.deviceSelect.addEventListener('change', function () { devFilter = els.deviceSelect.value; saveSettings(); resetOrder(); draw(); });
   els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; saveSettings(); resetOrder(); cards = []; draw(); });
   tabBtns.forEach(function (b) {
@@ -558,7 +601,7 @@
      The cards come from rows() under the grade filter, so a hidden row is never dealt. A card is a
      button: press it to select it, then press a column's button (or "Cards to sort") to put it
      there. Check marks each card Right or Wrong in words and by its border; a move clears the marks. */
-  function sortPool() { return rows().filter(byGrade); }
+  function sortPool() { return rows().filter(function (r) { return bySet(r) && byGrade(r); }); }
   function sortStale() {
     if (!cards.length) return true;
     var have = {}; sortPool().forEach(function (r) { have[r.id] = true; });
@@ -655,13 +698,15 @@
     els.sortCount.value = String(sortN);
   }
   function fillSortSetup() {
-    B.DEVICES.forEach(function (d) {
+    clear(els.sortDevices);
+    els.sortDevices.appendChild(el('legend', '', 'Columns: choose 3 or 4 devices'));
+    setDevices().forEach(function (d) {
       var lab = el('label'); var box = el('input'); box.type = 'checkbox'; box.value = d.key; box.id = 'sortDev-' + d.key;
       lab.htmlFor = box.id;
       lab.appendChild(box); lab.appendChild(document.createTextNode(d.name));
       els.sortDevices.appendChild(lab);
       box.addEventListener('change', function () {
-        var next = KEYS.filter(function (k) { return k === d.key ? box.checked : sortDevs.indexOf(k) !== -1; });
+        var next = setKeys().filter(function (k) { return k === d.key ? box.checked : sortDevs.indexOf(k) !== -1; });
         sortDevs = next;
         drawSortSetup();
         if (sortDevs.length >= 3) { saveSettings(); dealCards(); }
@@ -670,13 +715,14 @@
     });
     drawSortSetup();
   }
+  function rebuildSortSetup() { fillSortSetup(); }
   els.sortCount.addEventListener('change', function () { sortN = parseInt(els.sortCount.value, 10) || 8; saveSettings(); dealCards(); });
 
   /* ---------- worksheet ---------- */
   var chosen = [];
-  var sheetRot = Math.floor(Date.now() / 864e5) % 10;
+  var sheetRot = Math.floor(Date.now() / 864e5);
   els.sheetNextBtn.addEventListener('click', function () {
-    sheetRot = (sheetRot + Math.max(1, Math.min(20, parseInt(els.sheetCount.value, 10) || 8))) % 10;
+    sheetRot += Math.max(1, Math.min(20, parseInt(els.sheetCount.value, 10) || 8));
     drawSheetList();
   });
   function sheetItems() {
@@ -684,8 +730,8 @@
     if (els.sheetMix.checked) shuffleArr(list);
     else if (!devFilter && list.length > 1) {
       /* in device order a short worksheet would always be the same first eight devices: start it
-         round the ten, from a place that changes each day and with Next devices */
-      var k = sheetRot % Math.min(KEYS.length, list.length);
+         round the set's devices, from a place that changes each day and with Next devices */
+      var k = sheetRot % Math.min(setKeys().length, list.length);
       list = list.slice(k).concat(list.slice(0, k));
     }
     var n = Math.max(1, Math.min(20, parseInt(els.sheetCount.value, 10) || 8));
@@ -706,12 +752,15 @@
   }
   /* a poster takes two grade 6 examples; when those are hidden it falls back, and the note says so */
   function drawPosterNote() {
-    var list = rows(), off = [];
-    B.DEVICES.forEach(function (d) {
-      var ex = S.examples(list, d.key, 2);
-      if (ex.some(function (r) { return r.mine || String(r.grade) !== '6'; })) off.push(d.name);
+    var list = rows(), all = B.rows(), off = [];
+    setDevices().forEach(function (d) {
+      var grades = function (a) { return a.map(function (r) { return r.mine ? 'own' : r.grade; }).join(); };
+      if (grades(S.examples(list, d.key, 2)) !== grades(S.examples(all, d.key, 2))) off.push(d.name);
     });
-    els.posterNote.textContent = off.length ? 'Grade 6 examples are hidden or too few for ' + off.join(', ') + ': those posters use a grade 7-8 or your own sentence instead.' : '';
+    var n = setDevices().length;
+    els.posterInfo.textContent = (n === 1 ? 'One page' : n + ' pages') + ', one per device in the Device set: its name large, the definition, how to spot it and its two lowest-grade examples from the bank (a hidden sentence is never used). The Device and Grade filters do not change them.';
+    els.posterPrintBtn.textContent = 'Print the ' + n + ' posters';
+    els.posterNote.textContent = off.length ? 'The two lowest-grade examples are hidden or too few for ' + off.join(', ') + ': those posters use a higher grade or your own sentence instead.' : '';
   }
   ['change', 'input'].forEach(function (ev) {
     els.sheetCount.addEventListener(ev, function () { saveSettings(); drawSheetList(); });
@@ -729,7 +778,7 @@
     page.appendChild(el('h2', '', 'Figurative language: name the device'));
     var nd = el('div', 'fll-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd);
     page.appendChild(el('p', 'fll-direct', 'Write the device each sentence uses, then copy the words that show it. Choose from:'));
-    var dl = el('div', 'fll-devlist'); B.DEVICES.forEach(function (d) { dl.appendChild(el('span', '', d.name)); }); page.appendChild(dl);
+    var dl = el('div', 'fll-devlist'); setDevices().forEach(function (d) { dl.appendChild(el('span', '', d.name)); }); page.appendChild(dl);
     var ol = el('ol', 'fll-items');
     chosen.forEach(function (r) {
       var li = el('li'); li.dataset.id = r.id;
@@ -762,12 +811,12 @@
     if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
   });
 
-  /* ---------- the ten posters ---------- */
+  /* ---------- the posters: one page per device in the Device set ---------- */
   function buildPosters() {
     PrintKit.setPage({ paper: els.paperSelect.value, orientation: 'portrait', margin: '0.6in' });
     clear(els.printArea);
     var list = rows();
-    B.DEVICES.forEach(function (d) {
+    setDevices().forEach(function (d) {
       var page = el('div', 'fll-poster pk-page'); page.dataset.device = d.key;
       page.appendChild(el('h2', 'fll-poster-name', d.name));
       page.appendChild(el('p', 'fll-poster-def', d.definition));
@@ -799,7 +848,7 @@
     var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
     if (isHidden) row.classList.add('is-hidden');
     var t = el('span', 'btext');
-    t.appendChild(el('span', 'tag', '[' + B.device(r.device).name + (isMine ? ', yours' : ', grade ' + r.grade) + ']'));
+    t.appendChild(el('span', 'tag', '[' + B.device(r.device).name + (isMine ? ', yours' : ', ' + GradeBands.label(r.grade).toLowerCase()) + ']'));
     t.appendChild(document.createTextNode(r.sentence));
     if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
     row.appendChild(t);
@@ -878,6 +927,7 @@
   loadCustom();
   loadHidden();
   loadSettings();
+  fitSortDevs();
   fillSelects();
   fillSortSetup();
   importShared();

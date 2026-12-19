@@ -137,6 +137,59 @@ function check({ B, C, P }) {
   ok(preset.parts[1].label === undefined && preset.parts[2].label === 'below', 'a turned preset part gives up its label side; the others keep theirs');
   eq(legal(B, preset), [], 'a preset with a part turned is still a legal board');
 
+  /* moving a placed part (WS21): `a` goes to the point asked for, `b` one step on the same way; refused spots change nothing */
+  net = empty();
+  const mv = B.place(net, 'resistor', N(5, 5), 0, { R: 20 }).part;   /* a (5,5), b (6,5): pointing right */
+  const keepWire = [N(4, 5), N(5, 5)];
+  B.addWire(net, keepWire[0], keepWire[1]);
+  eq([B.movePart(net, mv.id, N(8, 3)).ok, mv.a, mv.b, mv.value, mv.name, mv.id], [true, N(8, 3), N(9, 3), { R: 20 }, 'Resistor', mv.id], 'movePart: a on the new point, b one step right, value, name and id kept');
+  eq(net.wires, [keepWire], 'and a wire stays where it was (the part is joined to whatever it lands on)');
+  eq(B.movePart(net, mv.id, N(8, 3)), { ok: true, part: mv, moved: false }, 'dropped where it is: nothing moved');
+  eq([B.movePart(net, mv.id, N(9, 3)).ok, mv.a, mv.b], [true, N(9, 3), N(10, 3)], 'onto the edge it half covers (one step along): allowed, it does not collide with itself');
+  const down = B.place(net, 'bulb', N(2, 2), 1).part;   /* pointing down */
+  eq([B.movePart(net, down.id, N(12, 6)).ok, down.a, down.b], [true, N(12, 6), N(12, 7)], 'a part pointing down keeps pointing down');
+  const left = B.place(net, 'battery', N(10, 8), 2).part;
+  eq([B.movePart(net, left.id, N(0, 0)), left.a, left.b], [{ ok: false, reason: 'off' }, N(10, 8), N(9, 8)], 'b would be off the board (a battery pointing left at column 1): refused, unchanged');
+  eq([B.movePart(net, mv.id, N(17, 5)), mv.a], [{ ok: false, reason: 'off' }, N(9, 3)], 'right at the right edge, pointing right: refused');
+  eq([B.movePart(net, mv.id, 999), B.movePart(net, mv.id, -1), B.movePart(net, mv.id, 3.5)].map(x => x.reason), ['off', 'off', 'off'], 'a point off the board or not a whole number: refused');
+  B.addWire(net, N(12, 2), N(13, 2));
+  eq([B.movePart(net, mv.id, N(12, 2)), mv.a], [{ ok: false, reason: 'taken' }, N(9, 3)], 'onto an edge with a wire: refused, unchanged');
+  eq([B.movePart(net, mv.id, N(9, 8)), mv.a], [{ ok: false, reason: 'taken' }, N(9, 3)], 'onto the very edge another part lies on: refused');
+  eq([B.movePart(net, mv.id, N(12, 6)).ok, mv.a, mv.b], [true, N(12, 6), N(13, 6)], 'but across the end of a part (sharing a point, not the edge): allowed');
+  B.movePart(net, mv.id, N(9, 3));
+  eq(B.movePart(net, 'nobody', 0), { ok: false, reason: 'missing' }, 'no such part');
+  const presetMove = P.get('series');
+  B.movePart(presetMove, 'A', N(2, 8));
+  ok(presetMove.parts[1].label === undefined && presetMove.parts[2].label === 'below', 'a moved preset part gives up its label side; the others keep theirs');
+  eq(legal(B, presetMove), [], 'a preset with a part moved is still a legal board');
+  /* 200 random moves keep every board legal, and the solver answers each */
+  {
+    const rnd = rng(77);
+    const bd = P.get('mix');
+    for (let t = 0; t < 200; t++) {
+      const part = bd.parts[Math.floor(rnd() * bd.parts.length)], to = Math.floor(rnd() * 180);
+      const was = JSON.stringify(bd), res = B.movePart(bd, part.id, to);
+      if (!res.ok && JSON.stringify(bd) !== was) { bad.push(`random move ${t}: refused but changed the board`); break; }
+      const l = legal(B, bd);
+      if (l.length) { bad.push(`random move ${t}: ${l[0]}`); break; }
+      if (!Object.values(C.solve(bd).partI).every(Number.isFinite)) { bad.push(`random move ${t}: the solver gave NaN`); break; }
+    }
+  }
+  /* the moved part is wired by its new place: a lone bulb moved onto a wired loop lights, moved off it goes dark */
+  {
+    const loop = { parts: [], wires: [] };
+    B.place(loop, 'battery', N(1, 1), 0, { V: 3 });      /* + (1,1), - (2,1) */
+    const bl = B.place(loop, 'bulb', N(6, 6), 0).part;                    /* away from the loop */
+    [[N(1, 1), N(1, 2)], [N(1, 2), N(2, 2)], [N(2, 2), N(3, 2)], [N(3, 2), N(3, 1)], [N(3, 1), N(2, 1)]].forEach(w => B.addWire(loop, w[0], w[1]));
+    ok(Math.abs(C.solve(loop).partI[bl.id]) < 1e-9, 'a bulb away from the loop carries nothing');
+    B.movePart(loop, bl.id, N(2, 2));   /* a (2,2) b (3,2): lies on the wire edge (2,2)-(3,2) */
+    eq(B.movePart(loop, bl.id, N(2, 2)).reason, 'taken', 'the wire edge it would cover is taken');
+    ok(Math.abs(C.solve(loop).partI[bl.id]) < 1e-9, 'refused, so still dark');
+    B.removeWire(loop, N(2, 2), N(3, 2));
+    eq(B.movePart(loop, bl.id, N(2, 2)).moved, true, 'with that wire taken out the bulb fits in the gap');
+    ok(Math.abs(C.solve(loop).partI[bl.id] - 0.3) < 1e-6, 'and the loop (3 V on 10 ohm) carries 0.30 A through it');
+  }
+
   /* wires */
   net = empty();
   eq([B.addWire(net, 0, 1), B.addWire(net, 1, 0), net.wires], [{ ok: true, added: true }, { ok: true, added: false }, [[0, 1]]], 'a wire is laid once, whichever way it is asked for');
@@ -304,6 +357,13 @@ const MUTANTS = [
   ['Rotate turns anticlockwise', sub('var d = (now + k) % 4, b = step(part.a, d);', 'var d = (now + 4 - k) % 4, b = step(part.a, d);')],
   ['Rotate turns onto a taken edge', sub('if (b === null || occupant(net, part.a, b, id)) continue;', 'if (b === null) continue;')],
   ['Rotate keeps a preset’s label side', sub('delete part.label;', '')],
+  ['a part may move onto a taken edge', sub("if (occupant(net, at, b, id)) return { ok: false, reason: 'taken' };", '')],
+  ['a part may move off the board', sub("if (b === null) return { ok: false, reason: 'off' };\n    if (occupant", 'if (occupant')],
+  ['a move turns the part to point right', sub('var b = step(at, dirOf(part.a, part.b));', 'var b = step(at, 0);')],
+  ['a move collides with the part itself', sub('if (occupant(net, at, b, id))', 'if (occupant(net, at, b))')],
+  ['a refused move still moves the part', sub("if (occupant(net, at, b, id)) return { ok: false, reason: 'taken' };", "if (occupant(net, at, b, id)) { part.a = at; part.b = b; return { ok: false, reason: 'taken' }; }")],
+  ['a move keeps a preset’s label side', sub('part.a = at; part.b = b;\n    delete part.label;', 'part.a = at; part.b = b;')],
+  ['a move takes the wires with it', sub('part.a = at; part.b = b;\n    delete part.label;', 'net.wires = net.wires.filter(function (w) { return w[0] !== part.a && w[1] !== part.a; }); part.a = at; part.b = b;\n    delete part.label;')],
   ['41 parts', sub('if (net.parts.length >= MAX_PARTS)', 'if (net.parts.length > MAX_PARTS)')],
   ['121 wires', sub('if (net.wires.length >= MAX_WIRES)', 'if (net.wires.length > MAX_WIRES)')],
   ['a wire laid twice', sub("if (o && o.kind === 'wire') return { ok: true, added: false };", '')],

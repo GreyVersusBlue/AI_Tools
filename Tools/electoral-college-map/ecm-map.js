@@ -14,6 +14,7 @@
 // module's `buildRegionIndex` / `hitTestRegion`, one index per frame, so what is hit is exactly
 // what was drawn.
 
+import { TILES, DISTRICT_TILES, DISTRICT_TILE_H, TILE_COLS, TILE_ROWS } from './ecm-data.js';
 import { traceFeature, buildRegionIndex, hitTestRegion, largestRing } from '../../_shared/geo-project.js';
 
 const DATA_URL = new URL('../blank-map-generator/data/us-states-10m.json', import.meta.url);
@@ -126,5 +127,34 @@ export function stateAt(fr, x, y) {
     if (hit) return hit.name;
     if (f.key !== 'main') return null;
   }
+  return null;
+}
+
+/* ── the tile grid (WH15, AI-438) ──────────────────────────────────────────
+   Every unit is a square on a 12 by 8 grid, TILE_CELL map units to a cell with TILE_GAP between squares;
+   the districts are smaller. Pure: nothing here reads the map data. */
+export const TILE_CELL = 70;
+export const TILE_GAP = 4;
+export const TILE_W = TILE_COLS * TILE_CELL;
+export const TILE_H = TILE_ROWS * TILE_CELL;
+
+/** Every tile as { id, x, y, w, h, district }, in reading order (row by row, left to right): the keyboard order. */
+export function buildTiles() {
+  const size = TILE_CELL - TILE_GAP;
+  const rects = [];
+  for (const t of TILES) {
+    rects.push({ id: t.abbr, x: t.col * TILE_CELL + TILE_GAP / 2, y: t.row * TILE_CELL + TILE_GAP / 2, w: size, h: size, district: false, row: t.row, col: t.col });
+  }
+  for (const t of DISTRICT_TILES) {
+    rects.push({ id: t.abbr, x: t.col * TILE_CELL + TILE_GAP / 2, y: Math.round(t.row * TILE_CELL) + TILE_GAP / 2, w: size,
+      h: Math.round(DISTRICT_TILE_H * TILE_CELL) - TILE_GAP / 2, district: true, row: t.row, col: t.col });
+  }
+  rects.sort((a, b) => Math.floor(a.row) - Math.floor(b.row) || a.col - b.col || a.row - b.row);
+  return rects.map(({ row, col, ...r }) => r);
+}
+
+/** The unit id under (x, y) in tile-grid map units, or null. */
+export function tileAt(rects, x, y) {
+  for (const r of rects) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
   return null;
 }

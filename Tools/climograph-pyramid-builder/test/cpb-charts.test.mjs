@@ -143,7 +143,7 @@ svg = C.pyramid(null, { W: 760, axisMax: 10, labels: ['Left', 'Right'] });
 ok((svg.match(/fill="#1f4e79"/g) || []).length === 1 && (svg.match(/url\(#cpbpr\)/g) || []).length === 1 && />10%<\/text>/.test(svg) && />80\+<\/text>/.test(svg) && />0-4<\/text>/.test(svg), 'blank pyramid: the 17 age groups, the scale to 10%, no bars (the legend swatches only)');
 
 // ---------- the samples ----------
-eq(S.CLIMOGRAPHS.length, 5, 'five sample climographs'); eq(S.PYRAMIDS.length, 3, 'three sample pyramids');
+eq(S.CLIMOGRAPHS.length, 9, 'nine sample climographs (five and WH20\'s four)'); eq(S.PYRAMIDS.length, 5, 'five sample pyramids (three, India and the stage-1 model)');
 S.CLIMOGRAPHS.forEach(s => {
   const r = P.climate(S.climateText(s));
   ok(r.ok && r.rows.length === 12, `${s.id}: its pasted text reads back as 12 months`);
@@ -156,6 +156,59 @@ eq(us.male.length, 17, 'US: 17 age groups');
 S.PYRAMIDS.forEach(s => { const r = P.pyramid(S.pyramidText(s)); ok(r.ok && r.rows.length === 17 && !r.reversed, `${s.id}: reads back as 17 groups`); });
 eq(S.climograph('phoenix').temp[6], 95.5, 'Phoenix July 95.5 F'); eq(S.climograph('sydney').temp[6], 13.4, 'Sydney July (17.9 + 8.9) / 2 = 13.4');
 eq(S.climograph('sydney').hemisphere, 'south', 'Sydney is Southern');
+
+// ---------- WH20: the added samples ----------
+eq(S.CLIMOGRAPHS.map(c => c.id).slice(5), ['hilo', 'sacramento', 'minneapolis', 'utqiagvik'], 'the four added climographs');
+S.CLIMOGRAPHS.slice(5).forEach(s => {
+  ok(s.temp.length === 12 && s.precip.length === 12 && s.tempUnit === 'F' && s.precipUnit === 'in' && /USW000\d{5}/.test(s.source), `${s.id}: 12 months, NOAA station in the source`);
+});
+eq(S.climograph('hilo').precip[10], 14.39, 'Hilo November 14.39 in (NCEI MLY-PRCP-NORMAL)'); eq(S.climograph('utqiagvik').temp[6], 41.7, 'Utqiagvik July 41.7 F');
+eq(S.climograph('sacramento').precip[6], 0, 'Sacramento July 0.00 in'); eq(S.climograph('minneapolis').temp[0], 16.2, 'Minneapolis January 16.2 F');
+const ind = S.pyramid('india');
+eq(ind.male.length, 17, 'India: 17 age groups'); eq(ind.female.length, 17, 'and 17 female');
+const indTotal = ind.male.reduce((a, b) => a + b, 0) + ind.female.reduce((a, b) => a + b, 0);
+ok(indTotal > 1.38e9 && indTotal < 1.42e9, 'India 2020 totals about 1.4 billion (' + indTotal + ')');
+ok(ind.male[0] === 61733760 && ind.female[16] === 8034245, 'India 0-4 male and 80+ female as read from WPP 2024');
+const mod = S.pyramid('model-1');
+eq(mod.male.slice(0, 4), [100000, 80000, 64000, 51200], 'model: each group is 80% of the one below');
+eq(mod.male, mod.female, 'model: the same for both sexes'); ok(mod.model === true && /not a country/.test(mod.name), 'model: said to be a model, not a country');
+for (let k = 1; k < 16; k++) ok(Math.abs(mod.male[k] / mod.male[k - 1] - 0.8) < 0.001, `model: group ${k} is 0.8 of group ${k - 1}`);
+eq(mod.male[16], Math.round(100000 * 0.8 ** 16), "model: 80+ is the rule's 80-84 value alone");
+eq(S.PYRAMIDS.map(p => p.stage), [4, 5, 2, 3, 1], 'stages: US 4, Japan 5, Nigeria 2, India 3, model 1');
+ok(/^About stage 2/.test(S.stageNote(S.pyramid('nigeria'))) && /move between stages/.test(S.stageNote(S.pyramid('nigeria'))), 'a country stage is said with "About" and "countries move between stages"');
+ok(/not a country/.test(S.stageNote(mod)), 'the model is called a model');
+
+// ---------- WH20: two pyramids on one scale ----------
+{
+  const rows = id => P.pyramid(S.pyramidText(S.pyramid(id))).rows;
+  const it = (id, t) => ({ rows: rows(id), title: t, labels: ['Male', 'Female'], valueType: 'counts', caption: 'About stage', source: 'src' });
+  const sideSvg = C.pyramidPair([it('nigeria', 'Nigeria'), it('japan', 'Japan')], { W: 1000, fontSize: 17 });
+  const stackSvg = C.pyramidPair([it('nigeria', 'Nigeria'), it('japan', 'Japan')], { W: 600, fontSize: 17 });
+  const one = (svg) => (svg.match(/<svg /g) || []).length;
+  eq(one(sideSvg), 3, 'side by side: the outer SVG and two nested ones'); eq(one(stackSvg), 3, 'stacked: the same');
+  const sz = C.size(sideSvg), sz2 = C.size(stackSvg);
+  eq(sz.w, 1000, 'side by side at 1000 is 1000 wide'); ok(sz2.w === 600 && sz2.h > sz.h, 'stacked is as wide as asked and taller');
+  const xs = [...sideSvg.matchAll(/<svg x="(\d+)" y="(\d+)"/g)].map(m => [+m[1], +m[2]]);
+  eq(xs, [[0, 0], [500, 0]], 'side by side: the second pyramid starts at the middle');
+  const ys = [...stackSvg.matchAll(/<svg x="(\d+)" y="(\d+)"/g)].map(m => +m[2]);
+  ok(ys[0] === 0 && ys[1] > 400, 'stacked: the second pyramid starts below the first');
+  // one scale: the same tick labels on both, and Nigeria's 0-4 bar is the same share of the axis as Japan's would be at that percent
+  const ticks = [...sideSvg.matchAll(/>(\d+(?:\.\d+)?)%<\/text>/g)].map(m => m[1]);
+  const half = ticks.length / 2;
+  eq(ticks.slice(0, half), ticks.slice(half), 'both pyramids carry the same tick labels');
+  const np = rows('nigeria'), jp = rows('japan');
+  const tot = r => r.reduce((a, x) => a + x.left + x.right, 0);
+  const peak = Math.max(...np.flatMap(r => [r.left / tot(np), r.right / tot(np)]), ...jp.flatMap(r => [r.left / tot(jp), r.right / tot(jp)])) * 100;
+  const axis = CS.niceMax(peak);
+  eq(Number(ticks[half - 1]), axis, `the axis ends at niceMax of the biggest bar of either pyramid (${peak.toFixed(2)}% -> ${axis}%)`);
+  const Ln = C.pyramidLayout(np, { W: 500, fontSize: 17, valueType: 'counts', show: 'percent', sharedMax: axis });
+  const Lj = C.pyramidLayout(jp, { W: 500, fontSize: 17, valueType: 'counts', show: 'percent', sharedMax: axis });
+  eq(Ln.axisMax, Lj.axisMax, 'sharedMax gives both the same axis');
+  near(Ln.bars[0].left.w / Ln.hw * axis, np[0].left / tot(np) * 100, "Nigeria's 0-4 male bar is its percent of the shared axis");
+  near(Lj.bars[16].right.w / Lj.hw * axis, jp[16].right / tot(jp) * 100, "Japan's 80+ female bar is its percent of the same axis");
+  ok(/viewBox="0 0 1000 \d+"/.test(sideSvg) && /role="img"/.test(sideSvg) && (sideSvg.match(/role="img"/g) || []).length === 1, 'one role=img (the outer one)');
+  ok(/one scale/.test(sideSvg.match(/<title[^>]*>([^<]*)</)[1]), 'the outer title says one scale');
+}
 
 // ---------- text is measured, not guessed ----------
 {

@@ -346,6 +346,80 @@ try {
   await page.click('#reset');
   eq([await page.inputValue('#circuit'), await page.evaluate(() => window.panel.values()), await page.evaluate(() => [window.cb.state.wiring, window.cb.state.chosen])], ['series', { volts: '3', ohms: '10', numbers: false, schematic: false }, [false, 'bulb']], 'Reset: the series pair, the choices and the tray as they opened');
 
+  /* ── moving a placed part (WS21): by pointer, and by the arrow keys on the focused part ── */
+  const partAt = id => page.evaluate(id => { const q = window.cb.state.net.parts.find(x => x.id === id); return [q.a, q.b]; }, id);
+  const midOf = async (a, b) => { const c = n => [n % 18, Math.floor(n / 18)]; const [ac, ar] = c(a), [bc, br] = c(b); return at(25 + 50 * (ac + bc) / 2, 25 + 50 * (ar + br) / 2); };
+  const dragPart = async (id, toA, opts = {}) => {
+    const [a, b] = await partAt(id), from = await midOf(a, b), dc = (b % 18) - (a % 18), dr = Math.floor(b / 18) - Math.floor(a / 18);
+    const to = await at(25 + 50 * ((toA % 18) + dc / 2), 25 + 50 * (Math.floor(toA / 18) + dr / 2));
+    await page.mouse.move(from[0], from[1]);
+    await page.mouse.down();
+    await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 5 });
+    await page.mouse.move(to[0], to[1], { steps: 5 });
+    if (opts.escape) { await page.keyboard.press('Escape'); }
+    if (opts.peek) opts.peek = await page.evaluate(() => ({ ghost: document.querySelectorAll('#ghost .cb-ghost-edge').length, refused: document.querySelectorAll('#ghost .is-refused').length, lifted: document.querySelectorAll('.cb-part.is-lifted').length }));
+    await page.mouse.up();
+  };
+  /* a fresh page, so the Undo stack (60 deep) has room to count in; a lone resistor with a piece of wire at its left end, and an open switch, on an empty board */
+  await page.reload();
+  await settle(page, 300);
+  await page.selectOption('#circuit', 'empty');
+  await page.evaluate(() => { const N = (c, r) => r * 18 + c, c = window.cb; c.state.ohms = 20; c.placeAt('resistor', N(5, 5), 0); c.placeAt('switch', N(5, 8), 0); window.CircuitBoard.addWire(c.state.net, N(4, 5), N(5, 5)); c.refresh(); });
+  const MOVE0 = await net();
+  eq(MOVE0, { parts: [['resistor', 'Resistor', N(5, 5), N(6, 5)], ['switch', 'Switch', N(5, 8), N(6, 8)]], wires: 1 }, 'a resistor with a wire at its left end, and an open switch');
+  const depth0 = await page.evaluate(() => window.cb.undoDepth());
+  const peek = { peek: true };
+  await dragPart('p1', N(8, 3), peek);
+  eq([peek.peek.lifted, peek.peek.ghost], [1, 1], 'while the pointer is down the part is dimmed and one ghost edge shows where it would land');
+  eq([await partAt('p1'), (await net()).wires, await page.evaluate(() => window.cb.undoDepth())], [[N(8, 3), N(9, 3)], 1, depth0 + 1], 'dragged to column 9, row 4: a on the dot below the pointer, b one step right, the wire still where it was, one Undo step');
+  eq(await last(), 'Resistor moved: from column 9, row 4 to column 10, row 4. No battery on the board, so no current.', 'and the move is announced with its columns and rows');
+  eq(await page.evaluate(() => window.cb.state.selected), 'p1', 'the moved part is the chosen one (a drop is not a click on it)');
+  await page.click('#undo');
+  eq([await partAt('p1'), await page.evaluate(() => window.cb.undoDepth())], [[N(5, 5), N(6, 5)], depth0], 'Undo puts it back');
+  /* a drag of a switch moves it and does not flip it */
+  await dragPart('p2', N(10, 8));
+  eq([await partAt('p2'), await page.evaluate(() => window.cb.state.net.parts[1].value.closed)], [[N(10, 8), N(11, 8)], false], 'dragging a switch moves it and does not close it');
+  await page.click('[data-part="p2"]');
+  eq(await page.evaluate(() => window.cb.state.net.parts[1].value.closed), true, 'a plain click on it still closes it');
+  /* Escape cancels */
+  const before = JSON.stringify(await net());
+  await dragPart('p1', N(10, 2), { escape: true });
+  eq([JSON.stringify(await net()), await last()], [before, 'Move cancelled.'], 'Escape during a drag cancels it: nothing moved, said so');
+  ok(await page.evaluate(() => !document.querySelector('.cb-part.is-lifted') && !document.querySelector('#ghost *')), 'and the ghost and the dimming are gone');
+  /* refused places: off the board, onto a taken edge */
+  const depth1 = await page.evaluate(() => window.cb.undoDepth());
+  await dragPart('p1', N(17, 5));
+  eq([await partAt('p1'), await last(), await page.evaluate(() => window.cb.undoDepth())], [[N(5, 5), N(6, 5)], 'Not moved: the part would hang off the board.', depth1], 'dropped at the last column, b would be off the board: refused, said, no Undo step');
+  await dragPart('p1', N(10, 8));
+  eq([await partAt('p1'), await last()], [[N(5, 5), N(6, 5)], 'Not moved: that place is taken by another part or a piece of wire.'], 'dropped on the switch’s edge: refused and said');
+  const refusedPeek = { peek: true };
+  await dragPart('p1', N(10, 8), refusedPeek);
+  ok(refusedPeek.peek.refused === 1, 'and the ghost shows red while the drop would be refused');
+  /* by keyboard */
+  ok(await tabTo({ part: 'p1' }), 'Tab reaches the resistor');
+  await page.keyboard.press('ArrowRight');
+  eq([await partAt('p1'), await page.evaluate(() => document.activeElement.getAttribute('data-part'))], [[N(6, 5), N(7, 5)], 'p1'], 'ArrowRight moves the focused part one dot right, and the keyboard stays on it');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+  eq(await partAt('p1'), [N(6, 7), N(7, 7)], 'ArrowDown twice: two rows down');
+  await page.keyboard.press('Shift+ArrowLeft');
+  eq(await partAt('p1'), [N(1, 7), N(2, 7)], 'Shift+ArrowLeft: five dots left');
+  await page.keyboard.press('ArrowLeft');
+  eq(await partAt('p1'), [N(0, 7), N(1, 7)], 'ArrowLeft once more: to the left edge');
+  await page.keyboard.press('ArrowLeft');
+  eq([await partAt('p1'), await last()], [[N(0, 7), N(1, 7)], 'Resistor stays at column 1, row 8.'], 'and no further: it does not leave the board');
+  eq(await page.evaluate(() => window.cb.undoDepth()), depth1 + 5, 'each key press that moved it is one Undo step');
+  await page.keyboard.press('Control+z');
+  eq(await partAt('p1'), [N(1, 7), N(2, 7)], 'Ctrl+Z takes the last key move back');
+  /* a part is joined to what it lands on: the series pair with Bulb B moved off its wires and back */
+  await page.click('#reset');
+  const SER = await net();
+  const bulbB = await partAt('B');
+  await dragPart('B', bulbB[0] + 18 * 3);
+  eq([await banner(), (await read(['current']))[0]], ['open', '0.000 A'], 'Bulb B dragged three rows down, off its wires: the loop is open, no current');
+  await dragPart('B', bulbB[0]);
+  eq([await net(), await banner(), (await read(CIRCUIT))], [SER, '', ['0.150 A', '0.450 W', '20 Ω']], 'and dragged back onto its wires: the same board, 0.150 A, 0.450 W, 20 ohm again');
+  eq(page.__errs, [], 'no page errors while parts were moved');
+
   /* ── the layout holds, for every board built here ── */
   const BOARDS = {
     'series pair': () => { window.cb.load('series'); const n = window.cb.state.net; n.parts.forEach(p => { delete p.label; }); },

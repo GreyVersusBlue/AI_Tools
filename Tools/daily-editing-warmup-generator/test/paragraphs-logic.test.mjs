@@ -58,6 +58,8 @@ for (const g of [6, 7, 8]) eq(LIST.filter(p => p.grade === g).length, 8, `eight 
 eq(LIST.map(p => p.grade), [...Array(8).fill(6), ...Array(8).fill(7), ...Array(8).fill(8)], 'grades 6, 7, 8 in blocks of eight');
 eq(DP.forGrade('7').length, 8, 'forGrade("7") is eight');
 eq(DP.forGrade('').length, 24, 'forGrade("") is all 24');
+eq(DP.forGrade('all').length, 24, 'forGrade("all") is all 24 (the Grade menu’s All grades 6–12)');
+eq(DP.forGrade('9').length + DP.forGrade('11').length, 0, 'the 9–10 and 11–12 bands have no paragraphs yet');
 eq(DP.get('p5').title, 'A rainy day', 'get() finds a paragraph by id');
 eq(DP.get('nope'), null, 'get() of nothing is null');
 

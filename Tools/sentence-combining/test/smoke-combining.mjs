@@ -27,6 +27,11 @@
 // in the sheet clips; and axe finds nothing serious in each tab, light and dark, revealed and in
 // fullscreen. Nothing was printed on paper.
 //
+// WE08 (AI-434): the Grade menu is GradeBands.menu(): it opens on "Grades 6–8", the rows the page had plus the grade 8 phrase sets, and offers Grades 9–10, Grades 11–12 and All grades 6–12; the Combine tab's Target menu has a
+// "Phrases" group (Appositive, Participial / verbal phrase, Parallel structure), the Name the type tab keeps its four; picking
+// Appositive shows c40 first with its own task line and rule, the band choices narrow it to 4 and 3, All shows 10; the saved grade
+// may be 9, 11 or all; the worksheet says "Write one sentence with an appositive"; every one of the 70 sets, revealed, lies inside the
+// stage at the three projector sizes and at 360 px (no sideways scroll), and every set is 24px or more at 1280x720.
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9080. Exits 1 on any failure.
 import fs from 'node:fs';
@@ -46,7 +51,7 @@ const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ||
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/sentence-combining/sc-data.js'), 'utf8'), ctx);
 const D = ctx.ScData;
-const T = k => D.TARGETS.find(t => t.key === k);
+const T = k => D.target(k);
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -140,11 +145,18 @@ try {
     const page = await open();
     eq(await stored(page), [], 'a visit stores nothing');
     eq(await page.getAttribute('#tab-combine', 'aria-pressed'), 'true', 'Combine these is the first tab');
-    for (let i = 0; i < D.COMBINE.length; i++) {
-      const r = D.COMBINE[i];
+    // the default Grade is "Grades 6–8" (WE08): the rows of grades 6 to 8, which include grade 8's phrase sets
+    const DEF = D.COMBINE.filter(r => r.grade <= 8);
+    eq(await page.$$eval('#gradeSelect option', ns => ns.map(n => n.textContent)), ['Grades 6–8', 'Grade 6', 'Grade 7', 'Grade 8', 'Grades 9–10', 'Grades 11–12', 'All grades 6–12'], 'the Grade menu is the GradeBands menu');
+    eq(await page.inputValue('#gradeSelect'), '', 'and opens on Grades 6–8');
+    eq(await page.$$eval('#typeSelect optgroup', ns => ns.map(n => [n.label, [...n.querySelectorAll('option')].map(o => o.textContent)])),
+      [['Sentence types', ['Simple', 'Compound', 'Complex', 'Compound-complex']], ['Phrases', ['Appositive', 'Participial / verbal phrase', 'Parallel structure']]], 'the Target menu has the four types, then the three phrase targets');
+    eq(await page.$eval('#typeSelect option', n => n.textContent), 'All targets', 'and its first choice is All targets');
+    for (let i = 0; i < DEF.length; i++) {
+      const r = DEF[i];
       eq(await shownId(page), r.id, `set ${i + 1} is ${r.id}, in data order`);
       eq(await texts(page, '#view .sc-parts li'), r.parts, `${r.id}: its parts are shown`);
-      ok((await page.textContent('#view .sc-task')).includes(T(r.target).name.toLowerCase() + ' sentence'), `${r.id}: the task names the target`);
+      ok(T(r.target).task ? (await page.textContent('#view .sc-task')) === T(r.target).task : (await page.textContent('#view .sc-task')).includes(T(r.target).name.toLowerCase() + ' sentence'), `${r.id}: the task names the target`);
       ok(!(await page.$('#view .sc-hint')) && !(await page.$('#view .sc-answer')), `${r.id}: no hint and no answer before asked`);
       if (i % 7 === 0) {
         await page.click('#hintBtn');
@@ -172,6 +184,58 @@ try {
     eq(await shownId(page), 'c16', 'compound, grade 8 starts at c16');
     ok((await page.textContent('#view .sc-count')).startsWith('Set 1 of 4'), 'compound, grade 8: 4 sets');
     eq(await getLS(page, 'sc_settings_v1').then(s => [s.combine, s.grade]), ['compound', '8'], 'the filters are stored when changed');
+    await page.close();
+  }
+
+  // ---- WE08: the phrase targets and the grade bands ---------------------------------
+  {
+    const page = await open();
+    await page.selectOption('#typeSelect', 'appositive');
+    eq(await shownId(page), 'c40', 'Appositive starts at c40');
+    eq(await page.textContent('#view .sc-count'), 'Set 1 of 3 · Grade 8', 'under Grades 6–8 Appositive has its 3 grade 8 sets');
+    eq(await page.textContent('#view .sc-task'), T('appositive').task, 'its task line says what to build');
+    await page.click('#hintBtn');
+    eq(await page.textContent('#view .sc-hint'), 'Hint:' + D.COMBINE[0 + 40].hint, 'Hint shows the clue');
+    await page.click('#revealBtn');
+    eq(await texts(page, '#view .sc-models li'), D.COMBINE[40].models, 'Reveal shows the model');
+    eq(await page.textContent('#view .sc-rule'), 'Rule: ' + T('appositive').rule, 'and the appositive rule');
+    for (const [g, n, label, first] of [['9', 4, 'Grades 9–10', 'c43'], ['11', 3, 'Grades 11–12', 'c47'], ['all', 10, null, 'c40']]) {
+      await page.selectOption('#gradeSelect', g);
+      eq(await shownId(page), first, `Appositive, ${g}: starts at ${first}`);
+      const c = await page.textContent('#view .sc-count');
+      ok(c.startsWith(`Set 1 of ${n}`) && (!label || c.endsWith(label)), `Appositive, ${g}: ${n} sets (${c})`);
+    }
+    eq(await getLS(page, 'sc_settings_v1').then(s => [s.combine, s.grade]), ['appositive', 'all'], 'the phrase target and "all" are stored');
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 100);
+    eq([await page.inputValue('#typeSelect'), await page.inputValue('#gradeSelect')], ['appositive', 'all'], 'and come back on reload');
+    for (const [key, ids] of [['verbal', 10], ['parallel', 10]]) {
+      await page.selectOption('#typeSelect', key);
+      ok((await page.textContent('#view .sc-count')).startsWith('Set 1 of ' + ids), `${key} under All grades: ${ids} sets`);
+      eq(await page.textContent('#view .sc-task'), T(key).task, `${key}: its task line`);
+    }
+    await page.selectOption('#typeSelect', '');
+    ok((await page.textContent('#view .sc-count')).startsWith('Set 1 of 70'), 'All targets under All grades is all 70 sets');
+    // the Name the type tab keeps the four and has no band rows
+    await page.click('#tab-types');
+    eq(await page.$eval('#typeSelect option', n => n.textContent), 'All four types', 'Name the type still says All four types');
+    eq(await page.$$eval('#typeSelect option', ns => ns.map(n => n.value)), ['', 'simple', 'compound', 'complex', 'compound-complex'], 'with the four types and no phrase target');
+    eq(await page.$$eval('#typeSelect optgroup', ns => ns.length), 0, 'and no groups');
+    await page.selectOption('#gradeSelect', '9');
+    ok((await page.textContent('#view .sc-empty')).includes('grades 6–8 only'), 'a band with no sentences to name says so');
+    await page.selectOption('#gradeSelect', '');
+    // the add form offers the phrase targets for a combining set only
+    await page.click('#tab-bank');
+    eq(await page.$$eval('#newTarget option', ns => ns.map(n => n.value)), ['simple', 'compound', 'complex', 'compound-complex', 'appositive', 'verbal', 'parallel'], 'Add a combining set offers the phrase targets');
+    eq(await page.$$eval('#newType option', ns => ns.map(n => n.value)), ['simple', 'compound', 'complex', 'compound-complex'], 'Add a sentence to name keeps the four');
+    // the worksheet
+    await page.click('#tab-sheet');
+    await page.selectOption('#sheetKind', 'combine');
+    await page.selectOption('#typeSelect', 'appositive');
+    await page.selectOption('#gradeSelect', '9');
+    await page.click('#printBtn');
+    eq(await page.$$eval('#printArea .sc-items > li', ns => ns.map(n => n.dataset.id)), ['c43', 'c44', 'c45', 'c46'], 'the worksheet takes the target and the grade: the four grade 9 appositive sets');
+    ok((await page.textContent('#printArea .sc-items > li .sc-p-task')).startsWith('Write one sentence with an appositive (try: '), 'its task line says what to write');
+    eq(await page.$$eval('#printArea .sc-key > li', ns => ns.map(n => n.textContent)), D.COMBINE.slice(43, 47).map(r => r.models.join('  or  ')), 'and the key is the models');
     await page.close();
   }
 
@@ -211,11 +275,11 @@ try {
   {
     const page = await open();
     await page.click('#tab-bank');
-    eq(await page.textContent('#combineCount'), '40', '40 sets in use');
+    eq(await page.textContent('#combineCount'), '70', '70 sets in use (the bank lists every set, whatever the Grade menu says)');
     eq(await page.textContent('#typeCount'), '48', '48 sentences in use');
     await page.click('#combineBank [data-id="c0"] button');
     eq(await getLS(page, 'sc_hidden_v1'), ['c0'], 'Hide stores the id');
-    eq(await page.textContent('#combineCount'), '39', 'and the count drops');
+    eq(await page.textContent('#combineCount'), '69', 'and the count drops');
     ok(await page.$eval('#combineBank [data-id="c0"]', n => n.classList.contains('is-hidden') && /\(hidden\)/.test(n.textContent)), 'the row says hidden');
     await page.click('#tab-combine');
     eq(await shownId(page), 'c1', 'a hidden set is out of the routine');
@@ -265,7 +329,7 @@ try {
     await page.click('#typeBank .bank-row:last-child button');
     const c = await getLS(page, 'sc_custom_v1');
     eq([c.combine.length, c.combine[0].parts, c.combine[0].models, c.types.length, c.types[0].type], [1, ['The kettle boiled.', 'I made tea.'], ['The kettle boiled, so I made tea.'], 1, 'compound'], 'own rows are stored');
-    eq(await page.textContent('#combineCount'), '40', 'the count includes the own set');
+    eq(await page.textContent('#combineCount'), '70', 'the count includes the own set');
     await page.click('#tab-combine');
     await page.selectOption('#typeSelect', 'compound');
     await page.selectOption('#gradeSelect', '7');
@@ -315,6 +379,7 @@ try {
   // ---- legibility and layout ----------------------------------------------------
   for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
     const page = await open({ width: w, height: h });
+    await page.selectOption('#gradeSelect', 'all');   // every set, the high-school bands too (WE08)
     const at = `${w}x${h}`;
     const minFont = sel => page.$$eval(sel, ns => Math.min(...ns.map(n => parseFloat(getComputedStyle(n).fontSize))));
     for (const fs_ of [false, true]) {
@@ -421,6 +486,18 @@ try {
       const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
       ok(w[0] <= w[1], `360 px: the ${t} tab has no sideways scroll (scrollWidth ${w[0]}, clientWidth ${w[1]})`);
     }
+    // WE08: all 70 sets, revealed, at 360 px: the page never scrolls sideways and no text line leaves the stage or overlaps
+    await page.click('#tab-combine'); await page.selectOption('#gradeSelect', 'all'); await settle(page, 100);
+    const bad360 = [];
+    for (let i = 0; i < D.COMBINE.length; i++) {
+      await page.keyboard.press('r');
+      const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      if (w[0] > w[1]) bad360.push(D.COMBINE[i].id + ': scrolls sideways ' + w);
+      const b = await layout(page, '#view', '#stage');
+      if (b.length) bad360.push(D.COMBINE[i].id + ': ' + b[0]);
+      await page.keyboard.press('ArrowRight');
+    }
+    eq(bad360.slice(0, 3), [], '360 px: all 70 sets, revealed, have no sideways scroll and every text line lies inside the stage');
     await page.close();
   }
 

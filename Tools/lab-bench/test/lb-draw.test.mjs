@@ -71,10 +71,76 @@ function vScale(root, bad, tag) {
 function readPicture(M, D, r) {
   const bad = [], tag = r.instrument + ' ' + r.text;
   const root = new El('svg');
-  D.drawInstrument(root, r.instrument, r.value, { start: r.start, riders: r.byHand ? r.riders : undefined, prefix: 't' });
+  D.drawInstrument(root, r.instrument, r.value, { start: r.start, before: r.before, riders: r.byHand ? r.riders : undefined, prefix: 't', digital: true });
   const kind = M.inst(r.instrument).kind;
   let value = NaN, extra = {};
-  if (kind === 'cylinder' || kind === 'thermometer') {
+  if (kind === 'spring') {
+    /* zero at the TOP: the pointer line's y against two numbered long marks, the numbers growing downward */
+    const marks = vScale(root, bad, tag);
+    if (marks.length < 2) return { bad: bad.concat(tag + ': fewer than two numbered marks'), value };
+    const a = marks[0], b = marks[marks.length - 1];
+    if (!(b.y > a.y && b.v > a.v)) bad.push(tag + ': the spring scale\'s numbers do not grow downward');
+    const yp = num(root.part('pointer')[0].getAttribute('y1'));
+    value = a.v + (yp - a.y) * (b.v - a.v) / (b.y - a.y);
+    extra.unitCap = root.part('capacity')[0].textContent;
+  } else if (kind === 'stopwatch') {
+    const hub = root.find(n => n.name === 'circle' && n.hasClass('lb-hub'))[0], cx = num(hub.getAttribute('cx')), cy = num(hub.getAttribute('cy'));
+    const ang = (x, y) => ((Math.atan2(x - cx, -(y - cy)) * 180 / Math.PI) + 360) % 360;
+    const lab = root.part('scale').map(t => ({ v: num(t.textContent), a: ang(num(t.getAttribute('x')), num(t.getAttribute('y')) - 11) }));
+    const l5 = lab.filter(x => x.v === 5)[0], l25 = lab.filter(x => x.v === 25)[0];
+    if (!l5 || !l25 || lab.length !== 6) { bad.push(tag + ': the dial is not numbered 5, 10, ..., 30'); return { bad, value }; }
+    const perSec = (l25.a - l5.a) / 20;                                        /* degrees a second, from the numbers */
+    if (Math.abs(perSec - 12) > 0.05) bad.push(tag + ': the dial turns ' + perSec + ' degrees a second, not 12');
+    if (lab.filter(x => x.v === 30)[0].a > 0.05 && lab.filter(x => x.v === 30)[0].a < 359.95) bad.push(tag + ': the 30 is not at the top');
+    const hand = root.part('hand')[0];
+    const ha = ang(num(hand.getAttribute('x2')), num(hand.getAttribute('y2')));
+    value = 5 + (ha - l5.a) / perSec;
+    const ticks = root.find(n => n.name === 'line' && n.hasClass('lb-tick'));
+    extra.ticks = ticks.length;
+    extra.longs = ticks.filter(n => n.hasClass('lb-tick-long')).length;
+    if (ticks.length !== 150 || extra.longs !== 6) bad.push(tag + ': ' + ticks.length + ' marks, ' + extra.longs + ' long (want 150 and 6)');
+    extra.digital = root.part('digital')[0].textContent;
+    const blank = new El('svg'); D.drawInstrument(blank, r.instrument, r.value, { prefix: 't' });
+    extra.digitalBlank = blank.part('digital')[0].textContent;
+  } else if (kind === 'beaker') {
+    const bk = root.part('beaker')[0], cl = root.part('cylinder')[0];
+    const interp = (grp, scalePart, surfY) => {
+      const longs = grp.find(n => n.name === 'line' && n.hasClass('lb-tick-long')).map(l => num(l.getAttribute('y1')));
+      const m = grp.part(scalePart).map(t => { const y = num(t.getAttribute('y')) - 11; if (!longs.some(l => Math.abs(l - y) < 0.02)) bad.push(tag + ': ' + t.textContent + ' has no long mark'); return { v: num(t.textContent), y }; });
+      const a = m[0], b = m[m.length - 1];
+      return a.v + (surfY - a.y) * (b.v - a.v) / (b.y - a.y);
+    };
+    const yBeaker = num(bk.part('beaker-surface')[0].getAttribute('y1'));
+    const yCyl = Number(cl.part('cyl-surface')[0].getAttribute('d').match(/(-?[\d.]+) H/)[1]);
+    extra.beaker = interp(bk, 'scale', yBeaker);
+    extra.cyl = interp(cl, 'cyl-scale', yCyl);
+    value = extra.cyl;
+    extra.beakerNums = bk.part('scale').map(t => num(t.textContent));
+    extra.cylNums = cl.part('cyl-scale').map(t => num(t.textContent));
+  } else if (kind === 'displacement') {
+    const lv = {};
+    for (const k of ['before', 'after']) {
+      const grp = root.part(k)[0];
+      const longs = grp.find(n => n.name === 'line' && n.hasClass('lb-tick-long')).map(l => num(l.getAttribute('y1')));
+      const m = grp.part('scale').map(t => { const y = num(t.getAttribute('y')) - 11; if (!longs.some(l => Math.abs(l - y) < 0.02)) bad.push(tag + ': ' + t.textContent + ' has no long mark'); return { v: num(t.textContent), y }; });
+      const a = m[0], b = m[m.length - 1], yS = Number(grp.part('surface')[0].getAttribute('d').match(/(-?[\d.]+) H/)[1]);
+      lv[k] = a.v + (yS - a.y) * (b.v - a.v) / (b.y - a.y);
+    }
+    extra.before = lv.before; extra.after = lv.after;
+    value = lv.after - lv.before;
+    extra.stoneInAfterOnly = root.part('before')[0].find(n => n.hasClass('lb-stone')).length === 0 && root.part('after')[0].find(n => n.hasClass('lb-stone')).length === 1;
+  } else if (kind === 'ph') {
+    const pad = root.part('pad')[0], sw = root.part('swatch');
+    const fills = sw.map(x => x.getAttribute('fill'));
+    if (new Set(fills).size !== 14) bad.push(tag + ': the fourteen swatches are not fourteen different colours');
+    const hit = sw.filter(x => x.getAttribute('fill') === pad.getAttribute('fill'));
+    if (hit.length !== 1) { bad.push(tag + ': the pad matches ' + hit.length + ' swatches'); return { bad, value }; }
+    const cxs = num(hit[0].getAttribute('x')) + num(hit[0].getAttribute('width')) / 2;
+    const under = root.part('scale').filter(t => Math.abs(num(t.getAttribute('x')) - cxs) < 0.02);
+    if (under.length !== 1) { bad.push(tag + ': ' + under.length + ' numbers under the matching swatch'); return { bad, value }; }
+    value = num(under[0].textContent);
+    extra.numbers = root.part('scale').map(t => num(t.textContent));
+  } else if (kind === 'cylinder' || kind === 'thermometer') {
     const marks = vScale(root, bad, tag);
     if (marks.length < 2) return { bad: bad.concat(tag + ': fewer than two numbered marks'), value };
     const a = marks[0], b = marks[marks.length - 1], perUnit = (a.y - b.y) / (b.v - a.v);
@@ -151,19 +217,36 @@ function check(M, D) {
   }
   const counts = {};
   for (const r of readings) {
-    const I = M.inst(r.instrument), tag = r.instrument + ' ' + r.text, h = I.division / 2;
+    const I = M.inst(r.instrument), tag = r.instrument + ' ' + r.text, h = I.step !== undefined ? I.step : I.division / 2, tol = I.tol !== undefined ? I.tol : I.division / 2;
     counts[r.instrument] = (counts[r.instrument] || 0) + 1;
     const got = readPicture(M, D, r);
     got.bad.forEach(b => bad.push(b));
     /* the picture reads as the stated answer */
-    const stated = parseFloat(r.text);
+    const stated = parseFloat(r.text.replace(/^pH /, ''));
     if (!(Math.abs(got.value - stated) <= I.division / 100)) bad.push(tag + ': the picture reads ' + got.value);
     if (stated !== r.value) bad.push(tag + ': the text is not the value ' + r.value);
     /* the estimated digit: written to the places of half a division, on a whole half division */
-    const dec = (r.text.split(' ')[0].split('.')[1] || '').length;
+    const dec = (r.text.replace(/^pH /, '').split(' ')[0].split('.')[1] || '').length;
     if (dec !== M.places(r.instrument)) bad.push(tag + ': written to ' + dec + ' places, want ' + M.places(r.instrument));
     if (Math.abs(Math.round(r.value / h) - r.value / h) > 1e-9) bad.push(tag + ': not a whole number of half divisions');
-    if (Math.abs(r.range.lo - (r.value - h)) > 1e-9 || Math.abs(r.range.hi - (r.value + h)) > 1e-9) bad.push(tag + ': range ' + JSON.stringify(r.range));
+    if (Math.abs(r.range.lo - (r.value - tol)) > 1e-9 || Math.abs(r.range.hi - (r.value + tol)) > 1e-9) bad.push(tag + ': range ' + JSON.stringify(r.range));
+    /* WS12 */
+    if (I.kind === 'spring' && got.extra.unitCap !== 'N') bad.push(tag + ': the spring scale is not captioned N');
+    if (I.kind === 'stopwatch') {
+      if (got.extra.digital !== r.value.toFixed(2)) bad.push(tag + ': the digital face reads ' + got.extra.digital + ' after Reveal');
+      if (got.extra.digitalBlank !== '--.--') bad.push(tag + ': the digital face is not blank before Reveal: ' + got.extra.digitalBlank);
+    }
+    if (I.kind === 'beaker') {
+      if (Math.abs(got.extra.beaker - r.value) > 1e-6 || Math.abs(got.extra.cyl - r.value) > 1e-6) bad.push(tag + ': the beaker reads ' + got.extra.beaker + ' and the cylinder ' + got.extra.cyl + ': not the same water');
+      if (JSON.stringify(got.extra.beakerNums) !== '[50,100,150,200,250]') bad.push(tag + ': the beaker is numbered ' + got.extra.beakerNums);
+      if (JSON.stringify(got.extra.cylNums) !== JSON.stringify([20, 40, 60, 80, 100])) bad.push(tag + ': the cylinder is numbered ' + got.extra.cylNums);
+    }
+    if (I.kind === 'displacement') {
+      if (Math.abs(got.extra.before - r.before) > 1e-6 || Math.abs(got.extra.after - r.after) > 1e-6) bad.push(tag + ': levels read ' + got.extra.before + ' and ' + got.extra.after + ', want ' + r.before + ' and ' + r.after);
+      if (Math.abs(got.extra.before * 2 - Math.round(got.extra.before * 2)) > 1e-6 || Math.abs(got.extra.after * 2 - Math.round(got.extra.after * 2)) > 1e-6) bad.push(tag + ': a level is not on a mark or a half mark');
+      if (!got.extra.stoneInAfterOnly) bad.push(tag + ': the stone is not in the second cylinder alone');
+    }
+    if (I.kind === 'ph' && (JSON.stringify(got.extra.numbers) !== JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) || !Number.isInteger(got.value))) bad.push(tag + ': the pH scale or the reading is not the whole numbers 1 to 14');
     if (I.kind === 'cylinder' && !(got.extra.top > r.value + h)) bad.push(tag + ': the top of the curve does not read higher than the value');
     if (I.kind === 'ruler' && (Math.abs(got.extra.ends[0] - r.start) > I.division / 100 || Math.abs(got.extra.ends[1] - r.end) > I.division / 100)) bad.push(tag + ': ends read ' + got.extra.ends);
     if (I.kind === 'balance') {
@@ -236,7 +319,20 @@ const MUTANTS = [
   ['eye demo: lines of sight to the top of the curve at the glass', s => s.replace("el('line', { x1: E.EX, y1: e.y, x2: E.MX, y2: E.MY,", "el('line', { x1: E.EX, y1: e.y, x2: E.NEAR, y2: E.MY - E.CLIMB,")],
   ['eye demo: the labels of the eye above and below swapped', s => s.replace("label: 'Above: too high', ly: 90 }", "label: 'Below: too low', ly: 90 }")],
   ['eye demo: the meniscus bottom marked off the curve', s => s.replace("el('circle', { cx: E.MX, cy: E.MY, r: 6,", "el('circle', { cx: E.MX, cy: E.MY - 12, r: 6,")],
-  ['the ruler object drawn from the wrong start', s => s.replace('var xs = g.x0 * cmPerGeo, xe = g.x1 * cmPerGeo;', 'var xs = (g.x0 + 10) * cmPerGeo, xe = g.x1 * cmPerGeo;')]
+  ['the ruler object drawn from the wrong start', s => s.replace('var xs = g.x0 * cmPerGeo, xe = g.x1 * cmPerGeo;', 'var xs = (g.x0 + 10) * cmPerGeo, xe = g.x1 * cmPerGeo;')],
+  /* WS12 */
+  ['spring scale pointer drawn a mark high', s => s.replace("el('line', { x1: T.GL, y1: r2(cy), x2: T.GR, y2: r2(cy), 'class': 'lb-pointer'", "el('line', { x1: T.GL, y1: r2(cy - 20), x2: T.GR, y2: r2(cy - 20), 'class': 'lb-pointer'")],
+  ['spring scale numbers growing upward (a thermometer scale)', s => s.replace('return cy + (M.valueToGeometry(id, v).pos - g.pos);', 'return cy - (M.valueToGeometry(id, v).pos - g.pos);')],
+  ['stopwatch hand a second fast', s => s.replace('var tip = polar(D.R - 8, g.angle), tail = polar(-34, g.angle);', 'var tip = polar(D.R - 8, g.angle + 12), tail = polar(-34, g.angle + 12);')],
+  ['stopwatch dial numbered 0 to 25 instead of to 30 at the top', s => s.replace('String(n === 0 ? I.max : Math.round(n * I.division))', 'String(Math.round(n * I.division))')],
+  ['stopwatch digital face shows the reading before Reveal', s => s.replace("opts.digital ? (Math.round(value * 100) / 100).toFixed(2) : '--.--'", "(Math.round(value * 100) / 100).toFixed(2)")],
+  ['stopwatch digital face off by a tenth', s => s.replace('(Math.round(value * 100) / 100).toFixed(2)', '(Math.round(value * 100) / 100 + 0.1).toFixed(2)')],
+  ['beaker: the cylinder holds different water', s => s.replace("var yb = B.BASE - g.cyl, climb = 6;", "var yb = B.BASE - g.cyl - 12, climb = 6;")],
+  ['beaker numbered every 25 mL', s => s.replace("for (var m = I.label; m <= I.max + 1e-9; m += I.label) {", "for (var m = 25; m <= I.max + 1e-9; m += 25) {")],
+  ['displacement: the second level drawn from the first', s => s.replace("var lv = [g.b1, g.b2]", "var lv = [g.b1, g.b1]")],
+  ['displacement: the levels drawn a mark off', s => s.replace("var lv = [g.b1, g.b2]", "var lv = [g.b1, g.b2 + 8]")],
+  ['pH: the pad one colour off', s => s.replace("fill: M.PH_COLORS[swatch], 'data-swatch': swatch }", "fill: M.PH_COLORS[Math.min(13, swatch + 1)], 'data-swatch': swatch }")],
+  ['pH: two swatches the same colour', s => s.replace("'class': 'lb-swatch', fill: M.PH_COLORS[n],", "'class': 'lb-swatch', fill: M.PH_COLORS[n === 13 ? 12 : n],")]
 ];
 let caught = 0;
 for (const [name, fn] of MUTANTS) {

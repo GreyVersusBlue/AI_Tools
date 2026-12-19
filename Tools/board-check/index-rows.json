@@ -1249,7 +1249,7 @@
      "grade": "A",
      "gradeTitle": "Comment: flips the coin a thousand times so nobody has to.",
      "icon": "t080",
-     "readme": "A spinner (2 to 12 equal sections), one die (d4, d6, d8 or d12), a coin, two dice added together, or a card draw by suit, colour or face card (the card put back each time). Run 1, 10, 100 or 1,000 trials, or any number from 1 to 1,000; trials add up until Reset. Bars set the observed percent beside the expected percent (the expected bars hatched), with a table of each outcome's chance as a fraction, count, observed and expected percent and the difference, and a sentence for the board. A repeatable-run seed gives the same run again. Prints the results or a blank tally sheet through the print kit with a preview. Stores only the device and the seed, never the results. Works offline."
+     "readme": "A spinner (2 to 12 equal sections), one die (d4, d6, d8 or d12), a coin, two dice added together, or a card draw by suit, colour or face card (the card put back each time). Run 1, 10, 100 or 1,000 trials, or any number from 1 to 1,000; trials add up until Reset. Bars set the observed percent beside the expected percent (the expected bars hatched), with a table of each outcome's chance as a fraction, count, observed and expected percent and the difference, and a sentence for the board. A repeatable-run seed gives the same run again. A Sampling tab fills a hidden bag of marbles (100 to 10,000), takes samples of 5 to 100 and drops each sample's percent red on a dot plot, so the class can estimate the whole bag before the teacher reveals it; it prints a recording sheet or a teacher copy. Prints the results or a blank tally sheet through the print kit with a preview. Stores only the device and the seed (and the sampling sizes), never the results or the hidden percent. Works offline."
     },
     {
      "d": null,
@@ -1636,7 +1636,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: short sentences, and then a long one.",
-     "readme": "Simple, compound, complex and compound-complex sentences. \"Combine these\" projects two or three short sentences and a target type; Reveal shows model answers, the punctuation rule and why. \"Name the type\" projects a sentence; Reveal shows its type with the clauses marked independent or dependent. 40 sets and 48 sentences, original and checked by a second model; hide any, add your own, share your own by link. A worksheet with an answer key prints for either, with a preview."
+     "readme": "Simple, compound, complex and compound-complex sentences. \"Combine these\" projects two or three short sentences and a target type; Reveal shows model answers, the punctuation rule and why. \"Name the type\" projects a sentence; Reveal shows its type with the clauses marked independent or dependent. 70 sets (40 for the four types, 30 for appositives, participial phrases and parallel structure, grades 6 to 12) and 48 sentences, original and checked by a second model; hide any, add your own, share your own by link. A worksheet with an answer key prints for either, with a preview."
     },
     {
      "href": "Tools/132-mentor-sentence.html",
@@ -1661,11 +1661,11 @@
      "href": "Tools/133-figurative-language-lab.html",
      "tool": "figurative-language-lab",
      "added": "2026-12-06",
-     "tags": "ela figurative language simile metaphor personification hyperbole idiom alliteration onomatopoeia oxymoron understatement imagery device projector worksheet key",
+     "tags": "ela figurative language simile metaphor personification hyperbole idiom alliteration onomatopoeia oxymoron understatement imagery irony symbolism allusion rhetoric anaphora antithesis device projector worksheet key",
      "filterTags": "reading projector printable ela",
      "per": "133",
      "name": "Figurative Language Lab",
-     "pitch": "120 sentences across ten devices: project one, ask which device, reveal it with how to spot it and why. Sort cards into columns. Worksheet, key and ten posters print.",
+     "pitch": "340 sentences across 25 devices for grades 6 to 12, figurative and rhetorical: project one, ask which device, reveal it with how to spot it and why. Sort cards into columns. Worksheet, key and posters print.",
      "comment": "Not literally a lab.",
      "chips": [
       "reading",
@@ -1674,7 +1674,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: not literally a lab.",
-     "readme": "Ten figurative language devices, from simile and metaphor to understatement and imagery. \"Name it\" projects one of 120 original sentences (twelve per device, four each for grades 6, 7 and 8, checked by a second model); Reveal shows the device, its definition, how to spot it and why. Filter by device and grade; hide any sentence, add your own, share your own by link. \"Sort\" deals 6 to 8 sentence cards into 3 or 4 device columns you choose: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong. A worksheet with an answer key and ten device posters print, each with a preview."
+     "readme": "25 devices in two sets: figurative language (simile and metaphor to irony, symbolism, allusion and euphemism) and rhetorical devices (anaphora, rhetorical question, parallelism, antithesis). \"Name it\" projects one of 340 original sentences (grades 6 to 8 by default, plus grades 9–10 and 11–12; checked by a second model); Reveal shows the device, its definition, how to spot it and why. Filter by device and grade; hide any sentence, add your own, share your own by link. \"Sort\" deals 6 to 8 sentence cards into 3 or 4 device columns you choose: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong. A worksheet with an answer key and a poster for each device in the set print, each with a preview."
     },
     {
      "href": "Tools/135-context-clues-practice.html",
@@ -1684,7 +1684,7 @@
      "filterTags": "reading projector printable ela",
      "per": "135",
      "name": "Context Clues & Word Parts Practice",
-     "pitch": "60 sentences across five context clue types: project one, ask which clue helped, reveal the meaning, clue words and type. Build words from a prefix, root and suffix. Worksheet and key print.",
+     "pitch": "60 sentences across five context clue types: project one, ask which clue helped, reveal the meaning, clue words and type. Build words from a prefix, root and suffix. Put related words in order from mild to strong and sort them by feeling. Worksheets and keys print.",
      "comment": "The clue was in the sentence all along.",
      "chips": [
       "reading",
@@ -1693,7 +1693,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the clue was in the sentence all along.",
-     "readme": "Five context clue types: definition, synonym, antonym, example and inference. \"Which clue helped?\" projects one of 60 original sentences (twelve per type, checked by a second model: eight for grades 6 to 8 and two each for the grades 9–10 and 11–12 bands, with Grades 6–8 the default) with its target word marked; Reveal gives the meaning, marks the clue words in the sentence and names the clue type, how to spot it and why. Filter by clue type and grade; hide any sentence and add your own. The word builder joins a prefix, a root or base word and a suffix: 60 checked words show the word, each part's meaning, the word's meaning and the spelling rule, and any other pick says it is not checked against a dictionary. Its menus add the prefixes, suffixes and roots in your Vocabulary Flashcards word lists. A worksheet with an answer key prints, with a preview."
+     "readme": "Five context clue types: definition, synonym, antonym, example and inference. \"Which clue helped?\" projects one of 60 original sentences (twelve per type, checked by a second model: eight for grades 6 to 8 and two each for the grades 9–10 and 11–12 bands, with Grades 6–8 the default) with its target word marked; Reveal gives the meaning, marks the clue words in the sentence and names the clue type, how to spot it and why. Filter by clue type and grade; hide any sentence and add your own. The word builder joins a prefix, a root or base word and a suffix: 60 checked words show the word, each part's meaning, the word's meaning and the spelling rule, and any other pick says it is not checked against a dictionary. Its menus add the prefixes, suffixes and roots in your Vocabulary Flashcards word lists. A Shades of meaning tab shows 36 ladders of 4 to 6 related words (cool, chilly, cold, freezing) to drag into order from mild to strong, with Check showing the shipped order (a tied pair counts either way), and a connotation sort of 57 words under positive, negative or neutral with the reason for each; both were checked by a second model and anything doubtful was dropped. Worksheets with answer keys print, with a preview, for the clue sentences or for the ladders and the feeling table."
     },
     {
      "href": "Tools/136-reading-sorts.html",
@@ -2280,7 +2280,7 @@
      "filterTags": "projector science",
      "per": "147",
      "name": "Virtual Lab Bench",
-     "pitch": "A graduated cylinder, triple-beam balance, thermometer or ruler on the projector set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value and the range that counts.",
+     "pitch": "A graduated cylinder, triple-beam balance, thermometer, ruler, spring scale, stopwatch, beaker, displacement pair or pH strip on the projector set to a hidden reading: the class reads it to the smallest mark plus one estimated digit, then Reveal shows the true value and the range that counts.",
      "comment": "Read the bottom of the curve.",
      "chips": [
       "projector",
@@ -2288,7 +2288,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: read the bottom of the curve.",
-     "readme": "A measuring instrument on the projector, set to a hidden reading for the class to read. A graduated cylinder (10, 25, 50 or 100 mL), drawn whole and magnified, with the meniscus curving up the glass;; a triple-beam balance with its three riders (100 g notches, 10 g notches and a front beam in 0.1 g, magnified), or riders the teacher sets by dragging or by key, one notch at a time; a thermometer with a red alcohol column, drawn whole and magnified; or a 30 cm ruler with the object on it and each end magnified, the object starting at the 0 mark or not (so the reading needs a subtraction). The class reads to the smallest mark and estimates one more digit; Reveal shows the true value, the accepted range (the value plus or minus half the smallest division, for example \"62.0 to 63.0 mL\"), the smallest division, the working (the riders added, or the end less the start) and a tip on technique. Before Reveal the reading is in no text and no screen-reader label. New reading (Reading #1, #2 and so on, the same on every machine), guide lines, presets, a practice run of six readings, three questions for the class (the meniscus, which rider first, eye level), a PNG snapshot and fullscreen. On the simulation kit; nothing is stored. A printable worksheet is still to come."
+     "readme": "A measuring instrument on the projector, set to a hidden reading for the class to read. A graduated cylinder (10, 25, 50 or 100 mL), drawn whole and magnified, with the meniscus curving up the glass;; a triple-beam balance with its three riders (100 g notches, 10 g notches and a front beam in 0.1 g, magnified), or riders the teacher sets by dragging or by key, one notch at a time; a thermometer with a red alcohol column, drawn whole and magnified;; a 30 cm ruler with the object on it and each end magnified, the object starting at the 0 mark or not (so the reading needs a subtraction); a spring scale (0 to 10 N, a mark every 0.2 N, zero at the top); a stopwatch with a 30 s analogue dial and a digital face to 0.01 s that stays blank until Reveal; a beaker with marks 50 mL apart beside a cylinder holding the same water (which reading do you trust?); a cylinder before and after a stone goes in, the volume being the difference; or a pH strip against a printed scale of 1 to 14 with a number under each colour. The class reads to the smallest mark and estimates one more digit; Reveal shows the true value, the accepted range (the value plus or minus half the smallest division, for example \"62.0 to 63.0 mL\"; plus or minus 5 mL for the beaker; the one whole number for pH), the smallest division, the working (the riders added, the end less the start, or the level after less the level before) and a tip on technique. Before Reveal the reading is in no text and no screen-reader label. New reading (Reading #1, #2 and so on, the same on every machine), guide lines, presets, a practice run of six readings, three questions for the class (the meniscus, which rider first, eye level), a PNG snapshot and fullscreen. A printable worksheet of 6 to 20 items from any of the twelve instruments, its answer key on a page of its own, and a one-page \"How to read\" card; a share link carries the instrument and the worksheet's settings, never the reading. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/148-light-and-mirrors.html",
@@ -2662,7 +2662,7 @@
      "filterTags": "projector printable cards social-studies",
      "per": "118",
      "name": "Constitution &amp; Amendments Cards",
-     "pitch": "The 27 amendments in plain words: match numbers to meanings or sort 24 situations by amendment on the projector, then reveal. Prints cut-apart cards, a scenario sheet with its key, and the founding words.",
+     "pitch": "The 27 amendments in plain words: match numbers to meanings or sort 24 situations by amendment on the projector, then reveal. Also how the Constitution works: the seven articles, the checks between the branches, and branch and power sorts, and 20 landmark Supreme Court cases to match or name. Prints cards, sheets with keys and the founding words.",
      "comment": "Plead the Fifth on the homework.",
      "chips": [
       "projector",
@@ -2672,17 +2672,17 @@
      "grade": "A",
      "gradeTitle": "Comment: plead the fifth on the homework.",
      "icon": "t050",
-     "readme": "The 27 amendments as cards, each with its ratification year and one plain-language sentence (the Second Amendment shown in its own words), scoped to the Bill of Rights, rights and voting, or all 27. On the projector: Which amendment? (24 situations, one at a time, reveal the amendment and why), Match (up to six numbers and six lettered meanings, reveal), and the Preamble and the First and Second Amendments in their own words. Prints two-sided cut-apart cards (number on the front, meaning on the back, 28 to a page), a scenario sheet with a key, and the founding words, through the print kit with previews. Stores only the scope, the mode and the shuffle number."
+     "readme": "The 27 amendments as cards, each with its ratification year and one plain-language sentence (the Second Amendment shown in its own words), scoped to the Bill of Rights, rights and voting, or all 27. On the projector: Which amendment? (24 situations, one at a time, reveal the amendment and why), Match (up to six numbers and six lettered meanings, reveal), and the Preamble and the First and Second Amendments in their own words. A fourth mode, How the Constitution works, has the seven articles in plain words (reveal), a three-branches board that lights one check arrow per step, and two 15-situation sorts (which branch; delegated, reserved or concurrent power). A fifth mode, Landmark cases, has 20 Supreme Court cases (1803 to 1989) with the question, ruling, year, vote and clause: match each case to its ruling in sets of four, or name the case from a situation and reveal. Prints two-sided cut-apart cards (number on the front, meaning on the back, 28 to a page), a scenario sheet with a key, the founding words, the seven articles as cards, a blank branches board with a bank of checks and its key, the two sort sheets with keys, and the 20 case cards (8 to a page) with a matching sheet and key, through the print kit with previews. Stores only the scope, the mode, the shuffle number and the parts of How the Constitution works and Landmark cases."
     },
     {
      "href": "Tools/129-climograph-pyramid-builder.html",
      "tool": "climograph-pyramid-builder",
      "added": "2026-12-06",
-     "tags": "social studies geography climate climograph temperature precipitation population pyramid age sex demographics chart blank projector printable",
+     "tags": "social studies geography climate climograph koppen classification temperature precipitation population pyramid age sex demographics demographic transition compare chart blank projector printable",
      "filterTags": "charts printable projector social-studies",
      "per": "129",
      "name": "Climograph &amp; Population Pyramid Builder",
-     "pitch": "Paste a year of weather or ages by sex and get a climograph or population pyramid, or print a blank one for students to plot.",
+     "pitch": "Paste a year of weather or ages by sex and get a climograph or population pyramid, classify the climate step by step, compare two pyramids, or print a blank one for students to plot.",
      "comment": "Plots the rain so students can argue about the weather.",
      "chips": [
       "charts",
@@ -2692,7 +2692,7 @@
      "grade": "A",
      "gradeTitle": "Comment: plots the rain so students can argue about the weather.",
      "icon": "t038",
-     "readme": "Paste 12 months of temperature and precipitation and get a climograph: precipitation as hatched bars on the right axis, temperature as a line with dots on the left, the months as J F M A M J J A S O N D (from July for the Southern Hemisphere), in °C or °F and mm or in, with optional shading of the months under a dry-month cut-off you set. Paste ages by sex and get a population pyramid: mirrored bars on one scale with the age groups between them, as percent of the whole population or as counts, and a shape caption you choose (growing quickly, steady or shrinking), never worked out for you. Sample cities (Phoenix, Seattle, Miami, Mumbai, Sydney) and countries (United States, Japan, Nigeria) load in one click, each with its published source printed on the chart. A line the tool cannot read is named by its line number. Download as PNG or SVG, copy the image, save named datasets, or print a blank climograph or pyramid with axes, scales you choose and gridlines for students to plot, through the print kit with a preview. Stores only what is on the page and the datasets you save. Works offline."
+     "readme": "Paste 12 months of temperature and precipitation and get a climograph: precipitation as hatched bars on the right axis, temperature as a line with dots on the left, the months as J F M A M J J A S O N D (from July for the Southern Hemisphere), in °C or °F and mm or in, with optional shading of the months under a dry-month cut-off you set. Paste ages by sex and get a population pyramid: mirrored bars on one scale with the age groups between them, as percent of the whole population or as counts, and a shape caption you choose (growing quickly, steady or shrinking), never worked out for you. Sample climates (Phoenix, Seattle, Miami, Mumbai, Sydney, Hilo, Sacramento, Minneapolis, Utqiaġvik, covering every main Köppen group from A to E) and pyramids (United States, Japan, Nigeria, India and a stage 1 model that is said to be a model, not a country) load in one click, each with its published source printed on the chart. Classify this climate walks the 12 months to a Köppen code one step per click, on the projector, with the rule and the numbers at every step (summer is April to September, or October to March in the south, and 0 °C separates temperate from continental). A pyramid can carry a demographic-transition stage you choose (stages 1 to 5, said as \"about\" because countries move between stages), and Compare puts two pyramids side by side as a percent of each one's own population on one axis. A line the tool cannot read is named by its line number. Download as PNG or SVG, copy the image, save named datasets, or print a blank climograph or pyramid with axes, scales you choose and gridlines for students to plot, through the print kit with a preview. Stores only what is on the page and the datasets you save. Works offline."
     },
     {
      "href": "Tools/134-economy-classroom-sim.html",

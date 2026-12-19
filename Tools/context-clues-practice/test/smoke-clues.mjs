@@ -37,6 +37,9 @@
 // every band row revealed does not scroll sideways; a band row is tagged with its band in the Bank.
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
+// Shades of meaning (WE17, AI-431): the ladder is solved by arrow keys, a tied pair counts either way, a drag
+// works, Check shows the shipped order, the connotation sort places by click, key and drag; layout of every
+// ladder and round at three sizes in page and fullscreen; the shades worksheet and key on paper.
 // Port 9157. Exits 1 on any failure.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,6 +58,7 @@ const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ||
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/context-clues-practice/cc-data.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/vocab-flashcard-generator/vfg-starters.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/context-clues-practice/cc-shades.js'), 'utf8'), ctx);
 const C = ctx.CcData;
 const V = ctx.VfgStarters;
 const ROWS = C.rows();
@@ -485,6 +489,183 @@ try {
     await page.close();
   }
 
+  // ---- Shades of meaning (WE17, AI-431) ------------------------------------------
+  {
+    const SH = ctx.CcShades;
+    const LAD = SH.LADDERS.filter(l => l.grade <= 8);
+    const CON = SH.CONNOTATION.filter(r => r.grade <= 8);
+    const page = await open();
+    eq(await page.$$eval('[data-tab]', ns => ns.map(n => n.textContent)), ['Which clue helped?', 'Word builder', 'Shades of meaning', 'Worksheet', 'Bank'], 'the Shades of meaning tab sits third');
+    await page.click('#tab-shades');
+    eq(await stored(page), ['ccp_settings_v1'], 'opening the tab stores only the settings');
+    eq(await page.isHidden('#typeField'), true, 'the clue type filter is hidden on this tab');
+    const rungs = () => texts(page, '.sh-rung .sh-word');
+    const solveByKeys = async words => {
+      for (let i = 0; i < words.length; i++) {
+        const cur = await rungs(); const j = cur.indexOf(words[i]);
+        await page.focus(`.sh-word[data-word="${words[i]}"]`);
+        for (let k = 0; k < j - i; k++) await page.keyboard.press('ArrowUp');
+      }
+    };
+    eq(await page.textContent('#shadesView .cc-count'), `Ladder 1 of ${LAD.length} · Grade 6`, 'ladder 1 is counted');
+    const l0 = LAD[0];
+    const start = await rungs();
+    eq([...start].sort(), [...l0.words].sort(), 'the first ladder shows exactly its words');
+    ok(!SH.isSolved(l0, start), 'and not in the shipped order');
+    ok(!(await page.$('.sh-rung.is-ok, .sh-rung.is-no, .cc-answer')), 'no check marks and no answer before Check');
+    await solveByKeys(l0.words);
+    eq(await rungs(), l0.words, 'the arrow keys move words into the shipped order');
+    await page.keyboard.press('c');
+    eq(await page.$$eval('.sh-rung.is-ok', ns => ns.length), l0.words.length, 'Check marks every word in place');
+    eq(await page.textContent('#shadesView .sh-verdict'), 'In order. every word is in its place.', 'the verdict');
+    eq(await page.textContent('#shadesView .sh-order'), 'Mildest to strongest: ' + l0.words.join(' → '), 'Check shows the shipped order');
+    await page.focus(`.sh-word[data-word="${l0.words[0]}"]`); await page.keyboard.press('ArrowDown');
+    ok(!(await page.$('.cc-answer')), 'moving a word clears the check');
+    await page.keyboard.press('c');
+    eq(await page.$$eval('.sh-rung.is-no', ns => ns.length), 2, 'two swapped words are marked wrong');
+    ok(await page.$eval('.sh-rung.is-no', n => getComputedStyle(n).borderStyle.includes('dashed')), 'a wrong word is dashed, not colour alone');
+    await page.keyboard.press('c');
+    // a tied pair in either order
+    const TIE = LAD.findIndex(l => l.id === 's3');
+    for (let i = 0; i < TIE; i++) await page.click('#shNext');
+    const l3 = LAD[TIE];
+    const swapped = l3.words.slice(); [swapped[3], swapped[4]] = [swapped[4], swapped[3]];
+    await solveByKeys(swapped);
+    await page.keyboard.press('c');
+    eq(await page.$$eval('.sh-rung.is-ok', ns => ns.length), l3.words.length, 'a tied pair (enormous, gigantic) in the other order is right');
+    ok((await page.textContent('#shadesView .cc-ladder-note')).includes('Either order is right for big and large; enormous and gigantic.'), 'the note names the ties');
+    // pointer drag: first rung to the bottom
+    await page.keyboard.press('c');
+    const before = await rungs();
+    const a = await (await page.$('.sh-rung:first-child .sh-word')).boundingBox();
+    const z = await (await page.$('.sh-rung:last-child')).boundingBox();
+    await page.mouse.move(a.x + 20, a.y + a.height / 2); await page.mouse.down();
+    await page.mouse.move(a.x + 20, z.y + z.height * 0.9, { steps: 8 }); await page.mouse.up();
+    eq(await rungs(), [...before.slice(1), before[0]], 'dragging the first rung below the last moves it there');
+    // the grade menu and modes
+    await page.selectOption('#gradeSelect', '9');
+    eq(await page.textContent('#shadesView .cc-count'), 'Ladder 1 of 5 · Grades 9–10', 'the Grade menu narrows to the band');
+    await page.selectOption('#gradeSelect', '');
+    // the connotation sort
+    await page.click('#shModeSort');
+    eq(await page.textContent('#shadesView .cc-count'), `Round 1 of ${Math.ceil(CON.length / 6)} · 6 words`, 'round 1 is counted');
+    const round = CON.slice(0, 6);
+    eq((await texts(page, '.sh-pool .sh-chip')).sort(), round.map(r => r.word).sort(), 'the round holds its six words');
+    ok(!(await texts(page, '.sh-pool .sh-chip')).every((w, i) => w === round[i].word), 'the pool is not in the answer order');
+    await page.click(`.sh-chip[data-word="${round[0].word}"]`);
+    eq(await page.getAttribute(`.sh-chip[data-word="${round[0].word}"]`, 'aria-pressed'), 'true', 'a click chooses a word');
+    await page.click('.sh-col[data-drop="negative"] .sh-colhead');
+    eq(await texts(page, '.sh-col[data-drop="negative"] .sh-chip'), [round[0].word], 'a column button places the chosen word');
+    await page.focus(`.sh-chip[data-word="${round[1].word}"]`); await page.keyboard.press('3');
+    eq(await texts(page, '.sh-col[data-drop="neutral"] .sh-chip'), [round[1].word], 'the key 3 places a word under neutral');
+    await page.keyboard.press('Backspace');
+    ok(!(await page.$('.sh-col .sh-chip[data-word="' + round[1].word + '"]')), 'Backspace takes it back to the pool');
+    const dst = await (await page.$('.sh-col[data-drop="positive"]')).boundingBox();
+    const chipBox = await (await page.$(`.sh-chip[data-word="${round[2].word}"]`)).boundingBox();
+    await page.mouse.move(chipBox.x + 10, chipBox.y + chipBox.height / 2); await page.mouse.down();
+    await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 8 }); await page.mouse.up();
+    eq(await texts(page, '.sh-col[data-drop="positive"] .sh-chip'), [round[2].word], 'dragging a chip onto a column places it');
+    for (const r of round) { await page.focus(`.sh-chip[data-word="${r.word}"]`); await page.keyboard.press({ positive: '1', negative: '2', neutral: '3' }[r.tone]); }
+    await page.keyboard.press('c');
+    eq(await page.$$eval('.sh-chip.is-ok', ns => ns.length), 6, 'six words in the right column are all marked');
+    eq(await page.textContent('#shadesView .sh-verdict'), '6 of 6 in the right place.', 'the verdict');
+    eq(await page.$$eval('.sh-whys li', ns => ns.length), 6, 'each word shows its why');
+    await page.focus(`.sh-chip[data-word="${round[0].word}"]`); await page.keyboard.press('3'); await page.keyboard.press('c');
+    eq(await page.$$eval('.sh-chip.is-no', ns => ns.length), 1, 'a word in the wrong column is marked wrong');
+    const st = await getLS(page, 'ccp_settings_v1');
+    eq(st.shades, 'sort', 'the mode is in ccp_settings_v1');
+    eq((await stored(page)), ['ccp_settings_v1'], 'nothing else is stored, and no answer');
+    await page.close();
+  }
+  // layout of every ladder and every round: page and fullscreen, three sizes, text 24px or more
+  {
+    const SH = ctx.CcShades;
+    const page = await open({ width: 1280, height: 720 });
+    await page.click('#tab-shades');
+    await page.selectOption('#gradeSelect', 'all');
+    const bad = [], small = [];
+    const sizes = [[1280, 720], [1920, 1080], [1024, 768]];
+    for (const [w, h] of sizes) {
+      await page.setViewportSize({ width: w, height: h });
+      for (const full of [false, true]) {
+        if (full) { await page.click('#stageBtn'); await settle(page, 150); }
+        await page.click('#shModeLadder');
+        for (let i = 0; i < SH.LADDERS.length; i++) {
+          await page.click('#shCheck');
+          const b = await layout(page, '#shadesView', '#stage', '.sh-word, .sh-move, .sh-mark');
+          if (b.length) bad.push(`${w}x${h}${full ? ' full' : ''} ladder ${i}: ${b[0]}`);
+          if (w === 1280 && h === 720) {
+            const sm = await page.$$eval('#shadesView .sh-rung *, #shadesView .cc-answer, #shadesView .cc-count, #shadesView .cc-ask', ns => ns.filter(n => n.childElementCount === 0 && n.textContent.trim() && parseFloat(getComputedStyle(n).fontSize) < 23.9).map(n => n.textContent.slice(0, 20)));
+            if (sm.length) small.push(`ladder ${i}: ${sm[0]}`);
+          }
+          await page.click('#shCheck'); await page.click('#shNext');
+        }
+        await page.click('#shModeSort');
+        const rounds = Math.ceil(SH.CONNOTATION.length / 6);
+        for (let i = 0; i < rounds; i++) {
+          // worst case for height: all six words under one column, checked
+          for (const wd of await texts(page, '.sh-pool .sh-chip')) { await page.focus(`.sh-chip[data-word="${wd}"]`); await page.keyboard.press('1'); }
+          await page.click('#shCheck');
+          const b = await layout(page, '#shadesView', '#stage', '.sh-chip, .sh-colhead');
+          if (b.length) bad.push(`${w}x${h}${full ? ' full' : ''} round ${i}: ${b[0]}`);
+          if (w === 1280 && h === 720) {
+            const sm = await page.$$eval('#shadesView .sh-chip, #shadesView .sh-colhead, #shadesView .cc-answer, #shadesView .cc-count, #shadesView .cc-ask', ns => ns.filter(n => parseFloat(getComputedStyle(n).fontSize) < 23.9).map(n => n.textContent.slice(0, 20)));
+            if (sm.length) small.push(`round ${i}: ${sm[0]}`);
+          }
+          await page.click('#shCheck'); await page.click('#shNext');
+        }
+        if (full) { await page.click('#stageBtn'); await settle(page, 150); }
+      }
+    }
+    eq(bad.slice(0, 3), [], 'every ladder and every round, checked, lies inside the stage and nothing overlaps (page and fullscreen, 1280x720, 1920x1080, 1024x768)');
+    eq(small.slice(0, 3), [], 'at 1280x720 every line on the stage is 24px or more');
+    await page.close();
+  }
+  // the shades worksheet
+  {
+    const SH = ctx.CcShades;
+    const LAD = SH.LADDERS.filter(l => l.grade <= 8);
+    const page = await open();
+    await page.click('#tab-sheet');
+    await page.selectOption('#sheetKind', 'shades');
+    eq(await page.isHidden('#typeField'), true, 'the clue type filter is hidden for the shades worksheet');
+    eq(await page.textContent('label[for="sheetCount"]'), 'Ladders', 'Items becomes Ladders');
+    ok(await page.isVisible('#sheetWords'), 'a words-to-sort box shows');
+    await page.fill('#sheetCount', '4'); await page.fill('#sheetWords', '12');
+    await page.click('#printBtn');
+    eq(await page.$$eval('#printArea .sh-sheet-ladders li', ns => ns.map(n => n.dataset.id)), LAD.slice(0, 4).map(l => l.id), 'four ladders on the worksheet, in order');
+    eq(await page.$$eval('#printArea .sh-sheet-ladders .sh-p-words', ns => ns.map(n => [...n.children].map(c => c.textContent).join('|'))).then(a => a.every((t, i) => !SH.isSolved(LAD[i], t.split('|')))), true, 'every ladder is printed scrambled');
+    eq(await page.$$eval('#printArea .sh-sheet-table tbody tr', ns => ns.length), 12, 'the table has twelve words');
+    eq(await page.$$eval('#printArea .sh-sheet-key .sh-p-key:first-of-type li', ns => ns.map(n => n.dataset.id)), LAD.slice(0, 4).map(l => l.id), 'the key lists the same ladders');
+    const tbl = await page.$$eval('#printArea .sh-sheet-table tbody tr', ns => ns.map(n => n.dataset.id));
+    eq(await page.$$eval('#printArea .sh-sheet-key .sh-p-key:last-of-type li', ns => ns.map(n => n.dataset.id)), tbl, 'and the table words, in the table order, with their tones');
+    ok(tbl.join() !== [...tbl].sort((x, y) => parseInt(x.slice(1)) - parseInt(y.slice(1))).join(), 'the table is not in data order');
+    const first = await page.$$eval('#printArea .sh-p-words', ns => ns[0].textContent);
+    await page.click('#printBtn');
+    eq(await page.$$eval('#printArea .sh-p-words', ns => ns[0].textContent), first, 'printing again gives the same scramble');
+    // the biggest sheet fits its pages
+    await page.fill('#sheetCount', '20'); await page.fill('#sheetWords', '24');
+    await page.click('#printBtn');
+    await page.emulateMedia({ media: 'print' });
+    eq(await page.$$eval('#printArea *', ns => ns.filter(n => ['hidden', 'clip'].includes(getComputedStyle(n).overflowY)).length), 0, 'nothing on the shades sheet clips');
+    const pages = await page.$$eval('#printArea > .pk-page', ns => ns.length);
+    eq(pages, 9, 'twenty ladders (7 pages of 3), the table and the key');
+    const bad = [];
+    for (let i = 1; i <= pages; i++) { const b = await layout(page, `#printArea > .pk-page:nth-child(${i})`, `#printArea > .pk-page:nth-child(${i})`, '.sh-p-words span, .cc-line span'); if (b.length) bad.push(`page ${i}: ${b[0]}`); }
+    eq(bad.slice(0, 3), [], 'on paper every text line of the shades worksheet and key lies inside its page and none overlap');
+    await page.emulateMedia({ media: null });
+    const s = await getLS(page, 'ccp_settings_v1');
+    eq([s.tab, s.sheetKind, s.sheetCount, s.sheetWords], ['sheet', 'shades', '20', '24'], 'the kind and counts are stored in ccp_settings_v1');
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
+    eq(await page.inputValue('#sheetKind'), 'shades', 'and come back on reload');
+    // Preview prints nothing
+    const before = await page.evaluate(() => window.__printCalls);
+    await page.click('#previewBtn'); await page.waitForSelector('dialog[open]');
+    eq(await page.evaluate(() => window.__printCalls), before, 'Preview opens the kit’s dialog and does not print');
+    await page.keyboard.press('Escape');
+    await page.close();
+  }
+
   // ---- axe ----------------------------------------------------------------------
   for (const dark of [false, true]) {
     const page = await open({ dark });
@@ -496,6 +677,9 @@ try {
     await page.click('#tab-build'); await scan('builder');
     await pick(page, 'un', 'happy', 'ness'); await scan('builder, a checked word');
     await pick(page, 'un', 'kind', 'able'); await scan('builder, unchecked');
+    await page.click('#tab-shades'); await scan('shades, ladder');
+    await page.click('#shCheck'); await scan('shades, ladder checked');
+    await page.click('#shModeSort'); await scan('shades, sort');
     await page.click('#tab-sheet'); await scan('worksheet');
     await page.click('#tab-bank'); await scan('bank');
     await page.close();
@@ -503,10 +687,22 @@ try {
   // ---- AI-299: 360 px (DejaVu in CI): no sideways scroll on any tab
   {
     const page = await open({ width: 360, height: 740 });
-    for (const t of ['clue', 'build', 'sheet', 'bank']) {
+    for (const t of ['clue', 'build', 'shades', 'sheet', 'bank']) {
       await page.click('#tab-' + t);
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `360 px: the ${t} tab does not scroll sideways`);
     }
+    await page.click('#tab-shades');
+    for (const mode of ['#shModeLadder', '#shModeSort']) {
+      await page.click(mode);
+      for (let i = 0; i < 6; i++) {
+        await page.click('#shCheck');
+        ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `360 px: shades ${mode} item ${i}, checked, does not scroll sideways`);
+        await page.click('#shCheck'); await page.click('#shNext');
+      }
+    }
+    await page.click('#tab-sheet');
+    await page.selectOption('#sheetKind', 'shades');
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '360 px: the shades worksheet tab does not scroll sideways');
     await page.click('#tab-clue');
     for (const g of ['9', '11']) {
       await page.selectOption('#gradeSelect', g);

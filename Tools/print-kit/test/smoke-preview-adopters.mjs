@@ -61,6 +61,8 @@
 //   Tools/063-grammar-mad-libs-generator.html
 //   Tools/013-lab-safety-contract-tracker.html
 //   Tools/005-Seating Chart Generator.html   (AI-368: the name tents, into #tentPrint)
+//   Tools/047-art-critique-worksheet-generator.html   (AI-418: half sheets, with the word bank and the stems)
+//   Tools/048-art-portfolio-label-maker.html   (AI-418: placards and table tents)
 //   Tools/088-braille-reading-trainer.html   (AI-351: four printables, a Preview button in front of each)
 //   Tools/082-citation-generator.html
 //   Tools/119-lesson-plan-week-grid.html
@@ -436,6 +438,15 @@ const ALC_123 = n => ({ v: 1, current: 'Period 1', sections: { 'Period 1': { ros
   students: Array.from({ length: n }, (_, i) => ({ id: 'a' + i, name: 'Student ' + String(i + 1).padStart(2, '0') + ' Surname' })),
   days: { '2026-12-01': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, i % 7 === 0 ? 'A' : i % 5 === 0 ? 'T' : 'P'])), l: {} },
           '2026-12-02': { a: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, 'P'])), l: Object.fromEntries(Array.from({ length: n }, (_, i) => ['a' + i, ['hot', 'cold', 'bag'][i % 3]])) } } } } });
+// 047 (AI-418): a worksheet of four steps; `bank` is the word bank / stems choice, `copies` the number to print
+const ACW_047 = s => ({ name: 'Crit', activityName: 'Portrait Walk', copyCount: s.copies || 2, mode: s.mode || 'other', ...(s.bank ? { bank: s.bank } : {}),
+  steps: [['describe', 'Describe', 'What do you see? List the colors, shapes, materials, and subject matter.'], ['analyze', 'Analyze', 'How is the artwork organized?'],
+    ['interpret', 'Interpret', 'What do you think the artist is trying to say?'], ['judge', 'Judge', 'Do you think this artwork is successful? Why or why not?']]
+    .map(([key, label, prompt]) => ({ key, label, prompt, subs: (s.subs === 0 ? [] : [{ id: key + '1', text: 'A follow-up question for ' + label + '?' }]) })) });
+// 048 (AI-418): a portfolio of `n` made-up pieces; every third has a statement past 300 characters when `long`
+const APL_048 = s => ({ currentId: 'p1', list: [{ id: 'p1', name: 'Show', title: 'Rm 214 — Spring 2026', labelsPerPage: '6', ecLevel: 'Q', layout: s.layout, placardQr: !!s.qr,
+  entries: Array.from({ length: s.n }, (_, i) => ({ id: 'e' + i, title: 'Made-up piece ' + (i + 1), artist: 'Student ' + (i + 1) + ' Invented', medium: 'Charcoal on paper', size: '9 x 12 in', image: '',
+    description: s.long && i % 3 === 0 ? 'Charcoal on newsprint, left side unfinished on purpose so the eye moves there first. '.repeat(6) : 'A made-up statement about piece ' + (i + 1) + '.' })) }] });
 const TOOLS = [
   {
     // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
@@ -962,19 +973,24 @@ const TOOLS = [
     ],
   },
   {
-    // 118 (AI-180): the cards (PrintKit.renderCards { cols: 4, perPage: 28 }: a page of fronts, then the backs with each row mirrored),
-    // the scenario sheet (a table and the key) and the founding words, each built by its own Print button, a Preview button in front of each
-    n: '118', file: '118-constitution-cards.html', piece: '.cc-card, .cc-sheet tr, .cc-tcard', paper: LETTER, several: true,
+    // 118 (AI-180, AI-429): the cards (PrintKit.renderCards { cols: 4, perPage: 28 }: a page of fronts, then the backs with each row mirrored),
+    // the scenario sheet (a table and the key), the founding words, the seven articles, the branches board (a sheet and its key) and the sort sheets (two sheets, two keys), each built by its own Print button, a Preview button in front of each
+    n: '118', file: '118-constitution-cards.html', piece: '.cc-card, .cc-sheet tr, .cc-tcard, .cc-sheet .bank2 div, .caseset', paper: LETTER, several: true,
     buttons: [
       { preview: 'previewCardsBtn', print: 'printCardsBtn', what: ' cards', label: 'Preview cards' },
       { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' scenario sheet', label: 'Preview scenario sheet' },
       { preview: 'previewWordsBtn', print: 'printWordsBtn', what: ' words', label: 'Preview the words' },
+      { preview: 'previewCaseCardsBtn', print: 'printCaseCardsBtn', what: ' case cards', label: 'Preview the case cards' },
+      { preview: 'previewCaseSheetBtn', print: 'printCaseSheetBtn', what: ' matching sheet', label: 'Preview the matching sheet' },
+      { preview: 'previewArticlesBtn', print: 'printArticlesBtn', what: ' articles', label: 'Preview the articles' },
+      { preview: 'previewBoardBtn', print: 'printBoardBtn', what: ' branches board', label: 'Preview the branches board' },
+      { preview: 'previewSortsBtn', print: 'printSortsBtn', what: ' sort sheets', label: 'Preview the sort sheets' },
     ],
     store: s => [['cc_settings_v1', JSON.stringify(s.set)]],
     states: [
-      { name: 'all 27', set: { scope: 'all', mode: 'which', seed: 4821 }, pages: [2, 2, 1] },
-      { name: 'rights and voting', set: { scope: 'rights', mode: 'which', seed: 4821 }, pages: [2, 2, 1] },
-      { name: 'the Bill of Rights', set: { scope: 'bor', mode: 'which', seed: 99 }, pages: [2, 2, 1] },
+      { name: 'all 27', set: { scope: 'all', mode: 'which', seed: 4821 }, pages: [2, 2, 1, 6, 2, 1, 2, 4] },
+      { name: 'rights and voting', set: { scope: 'rights', mode: 'which', seed: 4821 }, pages: [2, 2, 1, 6, 2, 1, 2, 4] },
+      { name: 'the Bill of Rights', set: { scope: 'bor', mode: 'which', seed: 99 }, pages: [2, 2, 1, 6, 2, 1, 2, 4] },
     ],
   },
   {
@@ -1043,7 +1059,7 @@ const TOOLS = [
   {
     // 133 (AI-206): the worksheet (the ten devices, then the sentences; a long one runs on) and its answer key, each a
     // .pk-page, built by Print on the Worksheet tab; the stored settings open that tab and set the filters and the length.
-    // AI-216: the second button, the ten device posters (one .fll-poster page each, whatever the filters say)
+    // AI-216: the second button, the device posters (one .fll-poster page each, whatever the Device and Grade filters say; WE06: one per device in the Device set, 21 by default)
     n: '133', file: '133-figurative-language-lab.html', piece: '.fll-sheet', paper: LETTER, calls: 2,
     buttons: [
       { preview: 'previewBtn', print: 'printBtn', what: ' worksheet', label: 'Preview pages', tab: '#tab-sheet' },
@@ -1055,10 +1071,10 @@ const TOOLS = [
     ],
     store: s => s.settings ? [['fll_settings_v1', JSON.stringify(s.settings)]] : [],
     states: [
-      { name: 'a first visit (eight sentences)', settings: null, pages: [2, 10] },
+      { name: 'a first visit (eight sentences)', settings: null, pages: [2, 21] },
       // twenty in the mixed order (AI-216) run to 3 pages in Noto Sans and 4 in DejaVu Sans, the PDF agreeing; not pinned
-      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [null, 10] },
-      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2, 10] },
+      { name: 'twenty sentences', settings: { tab: 'sheet', sheetCount: '20' }, pages: [null, 21] },
+      { name: 'the four grade-8 idioms', settings: { tab: 'sheet', device: 'idiom', grade: '8', sheetCount: '8' }, pages: [2, 21] },
     ],
   },
   {
@@ -1546,14 +1562,19 @@ const TOOLS = [
     // 138 (AI-260): landscape Letter, one page: the board, the steps and rules, the area and perimeter, the table.
     // The polygon is never stored, so `after` presses Example triangle and applies the moves; before that Print,
     // Preview and Snapshot are off.
-    n: '138', file: '138-transformations-board.html', piece: '.tb-print', paper: [LETTER[1], LETTER[0]],
-    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' board', label: 'Preview board' }],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    n: '138', file: '138-transformations-board.html', piece: '.tb-print', calls: 2, paper: [LETTER[1], LETTER[0]],
+    // WM14: Preview student sheet is the second button: the figure on a blank plane, and with steps a key page after it.
+    buttons: [
+      { preview: 'previewBtn', print: 'printBtn', what: ' board', label: 'Preview board' },
+      { preview: 'sheetPreviewBtn', print: 'sheetPrintBtn', what: ' student sheet', label: 'Preview student sheet' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.sheetPreviewBtn, onClose: function \(\) \{ built = false; \}, onPrint: function \(\) \{ printSheet\(\); \} \}\)/],
     store: () => [],
-    off: { off: true, buttons: ['previewBtn'] },
+    off: { off: true, buttons: ['previewBtn', 'sheetPreviewBtn'] },
     after: async (page, s) => {
       await page.waitForSelector('body[data-ready="yes"]');
-      await page.click('#exampleBtn');
+      if (s.challenge) { await page.fill('#chSeed', String(s.challenge)); await page.click('#chStart'); } else await page.click('#exampleBtn');
       if (s.coords) await page.check('#optCoords');
       for (const m of s.moves) {
         await page.check(m.deg ? '#panelRotate' : '#panelDilate');
@@ -1564,8 +1585,10 @@ const TOOLS = [
       }
     },
     states: [
-      { name: 'the example triangle rotated 90° about (1, 1)', moves: [{ deg: 90, c: ['1', '1'] }], pages: [1] },
-      { name: 'a six-step chain, coordinates on', coords: true, moves: [{ k: '2' }, { deg: 90, chain: true }, { k: '1/2', c: ['1', '1'], chain: true }, { deg: 180, chain: true }, { k: '3', chain: true }, { deg: 270, c: ['-2', '3'], chain: true }], pages: [1] },
+      { name: 'the example triangle rotated 90° about (1, 1)', moves: [{ deg: 90, c: ['1', '1'] }], pages: [1, 2] },
+      { name: 'a six-step chain, coordinates on', coords: true, moves: [{ k: '2' }, { deg: 90, chain: true }, { k: '1/2', c: ['1', '1'], chain: true }, { deg: 180, chain: true }, { k: '3', chain: true }, { deg: 270, c: ['-2', '3'], chain: true }], pages: [1, 2] },
+      { name: 'the example triangle with no move: a sheet and no key', moves: [], pages: [1, 1] },
+      { name: 'a Map A onto B challenge (seed 1234): the sheet with the target and its key', challenge: 1234, moves: [], pages: [1, 2] },
     ],
   },
   {
@@ -1884,6 +1907,43 @@ const TOOLS = [
       { name: 'eight students, two to a page', n: 8, per: 2, pages: 4 },
     ],
   },
+  {
+    // 047 + 048 (AI-418, WG21). 047: portrait Letter; each worksheet is a half sheet, two to a page, and the word bank and the stems
+    // (Print word bank / Print stems) make a sheet longer. 048: its Placard (four to a page) and Table tent (one to a page, the top half
+    // upside down) layouts, built into the kit area inside #printArea and cleared again on closing (`clears`); its Labels layout has no
+    // preview and keeps its own print block, which smoke-reference-sheet.mjs holds.
+    n: '047', file: '047-art-critique-worksheet-generator.html', printBlock: true, piece: '.half-sheet', paper: LETTER,
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ els\.printBtn\.click\(\); \} \}\)/],
+    tagRe: b => new RegExp(`<button type="button" class="secondary" id="${b.preview}">([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
+    store: s => [['acw_worksheets_list_v1', JSON.stringify(['Crit'])], ['acw_worksheet_current_v1', 'Crit'], ['acw_worksheet_data_v1:Crit', JSON.stringify(ACW_047(s))]],
+    states: [
+      // short worksheets (no follow-up lines): two half sheets share a page; the word bank or the stems make a sheet longer than half a page
+      { name: 'two copies', copies: 2, subs: 0, pages: 1 },
+      { name: 'five copies', copies: 5, subs: 0, pages: 3 },
+      { name: 'ten copies', copies: 10, subs: 0, pages: 5 },
+      { name: 'two copies, word bank and stems', copies: 2, subs: 0, bank: { words: true, stems: true }, pages: 2 },
+      { name: 'three copies, stems', copies: 3, subs: 0, bank: { words: false, stems: true }, pages: 3 },
+      { name: 'four copies, reflecting on my own work, stems and bank', copies: 4, mode: 'self', bank: { words: true, stems: true }, pages: 4 },
+      { name: 'three copies, follow-up lines (a full page each)', copies: 3, pages: 3 },
+    ],
+  },
+  {
+    n: '048', file: '048-art-portfolio-label-maker.html', printBlock: true, clears: true, areaId: 'printArea', piece: '.apl-placard, .apl-tent', paper: LETTER,
+    wiring: [/PrintKit\.preview\(\{\s*area: els\.printArea, trigger: els\.previewBtn,/],
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '', rest: true }],
+    tagRe: b => new RegExp(`<button id="${b.preview}" class="secondary" disabled type="button">([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
+    store: s => [['apl_portfolios_v1', JSON.stringify(APL_048(s))]],
+    rest: () => document.getElementById('kitArea').children.length + '|' + document.getElementById('printArea').className,
+    off: { layout: 'placard', n: 0, buttons: ['previewBtn'] },
+    states: [
+      { name: 'twelve placards', layout: 'placard', n: 12, pages: 3 },
+      { name: 'five placards', layout: 'placard', n: 5, pages: 2 },
+      { name: 'four placards, QR codes', layout: 'placard', n: 4, qr: true, pages: 1 },
+      { name: 'twelve placards, QR codes and long statements', layout: 'placard', n: 12, qr: true, long: true, pages: 3 },
+      { name: 'one table tent', layout: 'tent', n: 1, pages: 1 },
+      { name: 'twelve table tents', layout: 'tent', n: 12, pages: 12 },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -1958,7 +2018,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149 and 150 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149 and 150 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

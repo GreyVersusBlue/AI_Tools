@@ -48,6 +48,10 @@
    (a reflection reverses it, a translation keeps it); sideSquares(poly) the exact squared side
    lengths; perimeter(poly) a float, which the page shows to 2 decimals.
 
+   CHALLENGE (WM14): FIGURES, challenge(seed, { similar }) → { seed, similar, name, figure, ops (hidden),
+   target }, matches(poly, target) (labelled vertices equal, exact), kindOf(ops) ('congruent' | 'similar'),
+   relation(figure, target) by the sides, check(ops, ch) → { image, hits, landed, relation, kind }.
+
    Exports (global `TransBoard`): rat, R, isRat, isTooBig, parse, format, speak, add, sub, neg, mul, eq, cmp,
    toNumber, isInteger, pt, ptEq, AXES, reflect, translate, rotate, dilate, apply, applyAll, stages,
    compose, affine, chainAffine, applyAffine, ruleText, words, validOp, similarity, chainScale,
@@ -395,6 +399,116 @@
     }
   }
 
+  /* ---------- the "Map A onto B" challenge (wishlist WM14) ---------- */
+  /* A fixed list of figures, every vertex a whole number inside the board. challenge(seed, { similar }) picks one
+     and a hidden chain of one to three moves from a seeded generator (mulberry32, so the same seed is the same
+     challenge on every machine) and keeps only chains whose every stage has whole-number vertices on the board
+     and whose image is not the figure itself. With { similar: true } exactly one of the moves is a dilation
+     (2, 3 or 1/2); without it there is none. The target is the figure's image, vertex for vertex. */
+  var FIGURES = [
+    { name: 'triangle', pts: [[1, 1], [4, 1], [1, 3]] },
+    { name: 'triangle', pts: [[-2, 1], [2, 1], [0, 4]] },
+    { name: 'triangle', pts: [[0, 0], [4, 1], [1, 3]] },
+    { name: 'triangle', pts: [[-1, -2], [3, -1], [0, 2]] },
+    { name: 'trapezoid', pts: [[1, 1], [5, 1], [4, 3], [2, 3]] },
+    { name: 'parallelogram', pts: [[0, 0], [3, 0], [4, 2], [1, 2]] },
+    { name: 'quadrilateral', pts: [[0, 0], [2, -1], [4, 1], [1, 2]] },
+    { name: 'L-shape', pts: [[0, 0], [3, 0], [3, 1], [1, 1], [1, 3], [0, 3]] },
+    /* every vertex the same kind of odd or even, so a dilation by 1/2 can land on whole numbers */
+    { name: 'triangle', pts: [[1, 1], [5, 1], [3, 5]] },
+    { name: 'rectangle', pts: [[0, 0], [4, 0], [4, 2], [0, 2]] }
+  ];
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function figurePoly(f) { return f.pts.map(function (q) { return pt(q[0], q[1]); }); }
+  function onGrid(poly) {
+    return poly.every(function (p) { return isInteger(p.x) && isInteger(p.y) && Math.abs(p.x.n) <= LIMIT && Math.abs(p.y.n) <= LIMIT; });
+  }
+  function samePoly(a, b) {
+    return a.length === b.length && a.every(function (p, i) { return ptEq(p, b[i]); });
+  }
+  /* the labelled vertices of poly are exactly those of target: A on A′, B on B′ (a shape that lands in the right
+     place with its letters in the wrong order does not match) */
+  function matches(poly, target) { return !!poly && !!target && samePoly(poly, target); }
+  function kindOf(ops) {
+    return ops.some(function (op) { return op.kind === 'dilate' && Math.abs(op.k.n) !== op.k.d; }) ? 'similar' : 'congruent';
+  }
+  /* the figure and the target by their sides, whatever moves were used: 'congruent' (every side the same),
+     'similar' (every side in one ratio) or null */
+  function relation(fig, target) {
+    var a = sideSquares(fig), b = sideSquares(target), i, same = true, ratio = null, prop = true;
+    if (a.length !== b.length) return null;
+    for (i = 0; i < a.length; i++) {
+      if (!eq(a[i], b[i])) same = false;
+      var q = a[i].n === 0 ? null : mul(b[i], rat(a[i].d, a[i].n));
+      if (!q) { prop = false; break; }
+      if (ratio === null) ratio = q; else if (!eq(ratio, q)) prop = false;
+    }
+    return same ? 'congruent' : prop ? 'similar' : null;
+  }
+  function randomOp(rng, dilate) {
+    function int(lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
+    function nonzero(lo, hi) { var v = 0; while (v === 0) v = int(lo, hi); return v; }
+    function centre() { return rng() < 0.55 ? pt(0, 0) : pt(int(-4, 4), int(-4, 4)); }
+    if (dilate) {
+      var ks = [rat(2), rat(3), rat(1, 2)];
+      return { kind: 'dilate', k: ks[int(0, 2)], centre: centre() };
+    }
+    var r = rng();
+    if (r < 0.34) {
+      var ax = ['x', 'y', 'y=x', 'y=-x', 'x=a', 'y=b'][int(0, 5)];
+      var op = { kind: 'reflect', axis: ax };
+      if (ax === 'x=a' || ax === 'y=b') op.value = rat(nonzero(-4, 4));
+      return op;
+    }
+    if (r < 0.67) {
+      var dx = int(-8, 8), dy = int(-8, 8);
+      if (dx === 0 && dy === 0) dx = 3;
+      return { kind: 'translate', dx: rat(dx), dy: rat(dy) };
+    }
+    var deg = [90, 180, 270][int(0, 2)];
+    return { kind: 'rotate', deg: deg, dir: deg === 180 || rng() < 0.5 ? 'ccw' : 'cw', centre: centre() };
+  }
+  function challenge(seed, opts) {
+    var similar = !!(opts && opts.similar);
+    var s = Math.floor(Number(seed));
+    if (!isFinite(s)) s = 1;
+    s = s >>> 0;
+    var rng = mulberry32(s);
+    var figure = FIGURES[Math.floor(rng() * FIGURES.length)];
+    var fig = figurePoly(figure);
+    for (var tries = 0; tries < 400; tries++) {
+      var n = 1 + Math.floor(rng() * 3);
+      if (similar && n < 2 && rng() < 0.5) n = 2;
+      var dil = similar ? Math.floor(rng() * n) : -1;
+      var ops = [];
+      for (var i = 0; i < n; i++) ops.push(randomOp(rng, i === dil));
+      if (!stages(ops, fig).every(onGrid)) continue;
+      var target = compose(ops, fig);
+      if (samePoly(target, fig)) continue;
+      return { seed: s, similar: similar, name: figure.name, figure: fig, ops: ops, target: target };
+    }
+    /* never reached in practice (the tests walk thousands of seeds both ways); a plain move keeps the contract */
+    var fb = similar ? [{ kind: 'dilate', k: rat(2), centre: pt(0, 0) }] : [{ kind: 'translate', dx: rat(2), dy: rat(1) }];
+    return { seed: s, similar: similar, name: figure.name, figure: fig, ops: fb, target: compose(fb, fig) };
+  }
+  /* how a student's chain stands against a challenge: the image, which vertices are on their targets, and, when all
+     are, what the figure and the target are to each other */
+  function check(ops, ch) {
+    var img = compose(ops, ch.figure);
+    var hits = img.map(function (p, i) { return ptEq(p, ch.target[i]); });
+    var all = hits.every(Boolean);
+    return { image: img, hits: hits, landed: all, relation: all ? relation(ch.figure, ch.target) : null, kind: all ? kindOf(ops) : null };
+  }
+
   /* ---------- names ---------- */
   function label(i) { return LETTERS.charAt(i); }
   /* A′, A″, A‴, A⁗, then A′′′′′ …: the image after that many steps */
@@ -414,6 +528,7 @@
     stages: stages, compose: compose, affine: affine, chainAffine: chainAffine, applyAffine: applyAffine,
     ruleText: ruleText, words: words, similarity: similarity, chainScale: chainScale, keepsOrientation: keepsOrientation,
     area: area, signedArea2: signedArea2, sideSquares: sideSquares, perimeter: perimeter, orientation: orientation, fits: fits,
-    label: label, primed: primed, pointText: pointText
+    label: label, primed: primed, pointText: pointText,
+    FIGURES: FIGURES, challenge: challenge, matches: matches, kindOf: kindOf, relation: relation, check: check
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -122,6 +122,17 @@
   .freq-table thead th { background: var(--surface2); font-weight: 600; }
   .freq-table tfoot td { font-weight: 700; }
   .freq-table.blank td.cell-blank { min-width: 5.5rem; }
+  /* WM09: the two-way table, its prompt and the correlation line */
+  .twoway-table th, .twoway-table td { text-align: right; }
+  .twoway-table th:first-child, .twoway-table td:first-child { text-align: left; }
+  .twoway-table thead th { vertical-align: bottom; }
+  .twoway-table tbody th { font-weight: 600; background: var(--surface2); }
+  .twoway-table .corner { font-weight: 400; font-size: 0.85em; color: var(--text-dim); }
+  .twoway-prompt { margin-top: 0.7rem; font-size: 1rem; color: var(--text); }
+  .twoway-prompt strong { display: block; margin-bottom: 0.25rem; }
+  .twoway-prompt .twoway-diff, .twoway-prompt .twoway-skip { margin-top: 0.3rem; }
+  .twoway-prompt .twoway-skip { font-size: 0.85em; color: var(--text-dim); }
+  .corr-line { margin-top: 0.7rem; font-size: 1.05rem; font-weight: 600; color: var(--text); text-align: center; }
   .freq-table.blank td.tally { min-width: 8rem; }
   .freq-note { font-size: 0.8rem; color: var(--text-dim); margin-top: 0.3rem; }
   .stats-method { font-size: 0.76rem; color: var(--text-dim); margin-top: 0.5rem; line-height: 1.45; }
@@ -210,6 +221,12 @@
     .freq-table th, .freq-table td { border-color: #16222e; padding: 1px 8px; }
     .freq-table caption, .freq-table thead th { color: #16222e; background: none; }
     .freq-table tr { break-inside: avoid; }
+    /* a stem plot is drawn full width: hold its height so it, the key and the strip are one landscape page */
+    body:not(.printing) #previewCard.has-stem #chart-stage svg { max-height: 4.3in; }
+    .twoway-table th, .twoway-table td { text-align: right; }
+    .twoway-table th:first-child, .twoway-table td:first-child { text-align: left; }
+    .twoway-table tbody th, .twoway-table .corner { background: none; color: #16222e; }
+    .twoway-prompt, .corr-line { color: #16222e; font-size: 10pt; }
     @page { size: letter landscape; margin: 0.4in; }
   }
   /* On stage (_shared/stage.js, G06): the preview card fills the projector
@@ -244,6 +261,14 @@
   #previewCard.is-fullscreen.has-freq > #freq-wrap { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; margin-top: 0; align-self: stretch; }
   #previewCard.is-fullscreen.has-freq > .stats-grid { grid-row: 3; margin-top: 0.8rem; }
   #previewCard.is-fullscreen .freq-table { font-size: 1.15rem; }
+  /* WM09 on the stage: the two-way table and its prompt at 24 px or more, beside the chart like the histogram's table */
+  #previewCard.is-fullscreen.has-twoway .twoway-table { font-size: 1.5rem; }
+  #previewCard.is-fullscreen.has-twoway .twoway-table caption { font-size: 1.5rem; }
+  #previewCard.is-fullscreen.has-twoway .twoway-table .corner { font-size: 1em; }
+  #previewCard.is-fullscreen.has-twoway .twoway-table th, #previewCard.is-fullscreen.has-twoway .twoway-table td { padding: 0.2rem 0.5rem; }
+  #previewCard.is-fullscreen .twoway-prompt { font-size: 1.5rem; }
+  #previewCard.is-fullscreen .twoway-prompt .twoway-skip { font-size: 1.5rem; }
+  #previewCard.is-fullscreen .corr-line { font-size: 1.5rem; margin-top: 0.6rem; flex: none; }
   /* Lab data on the stage: the summary table under the chart (beside it, a wide table squeezed the
      chart under 16 px on a 1280 x 720 projector); while
      presenting one condition at a time the table is hidden (it would give the rest away), and the
@@ -422,6 +447,32 @@
         <label for="type-hist">Histogram</label>
         <input type="radio" name="chart-type" id="type-dot" value="dot">
         <label for="type-dot">Dot plot</label>
+        <input type="radio" name="chart-type" id="type-twoway" value="twoway">
+        <label for="type-twoway">Two-way table</label>
+        <input type="radio" name="chart-type" id="type-stem" value="stem">
+        <label for="type-stem">Stem-and-leaf</label>
+      </div>
+      <div class="control-group" id="twoway-group" hidden>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <div style="flex:1;min-width:8rem;"><label for="tw-row-col">Row variable</label><select id="tw-row-col"></select></div>
+          <div style="flex:1;min-width:8rem;"><label for="tw-col-col">Column variable</label><select id="tw-col-col"></select></div>
+        </div>
+        <fieldset class="lab-set">
+          <legend>Show in the table</legend>
+          <label class="radio-line"><input type="radio" name="tw-by" id="tw-by-count" value="count" checked> Counts</label>
+          <label class="radio-line"><input type="radio" name="tw-by" id="tw-by-row" value="row"> Row percents</label>
+          <label class="radio-line"><input type="radio" name="tw-by" id="tw-by-col" value="col"> Column percents</label>
+          <label class="radio-line"><input type="radio" name="tw-by" id="tw-by-total" value="total"> Percents of the whole</label>
+        </fieldset>
+        <p class="hint" id="tw-note" role="status">Each row of your data is one observation; the two columns are the categories to cross. The bars compare rows (or columns, in column percents), each out of 100%.</p>
+      </div>
+      <div class="control-group" id="stem-group" hidden>
+        <div class="option-row">
+          <input type="checkbox" id="stem-back">
+          <label class="option-label" for="stem-back">Back-to-back (the first two ticked columns)</label>
+        </div>
+        <div><label for="stem-unit">Leaf unit</label><input type="number" id="stem-unit" step="any" min="0" placeholder="Automatic"></div>
+        <p class="hint" id="stem-note" role="status"></p>
       </div>
       <div class="control-group" id="hist-group" hidden>
         <fieldset class="bin-set">
@@ -509,6 +560,7 @@
         <p class="empty-hint">Paste a data table on the left to get started.</p>
       </div>
       <div id="chart-announce" class="sr-only" role="status" aria-live="polite"></div>
+      <p class="corr-line" id="corr-line" role="status" hidden></p>
       <div id="freq-wrap" hidden></div>
       <div id="lab-wrap" hidden></div>
       <div class="stats-grid" id="stats-grid" style="display:none;"></div>
@@ -610,7 +662,7 @@
    'btn-load-dataset', 'btn-delete-dataset', 'btn-undo-delete-dataset', 'grayscale-mode', 'show-error-bars', 'error-bars-config',
    'btn-print-worksheet', 'print-area', 'shareBtn', 'shareNote', 'labReportBtn',
    'sheet-add', 'sheet-msg', 'sheet-list', 'sheet-per', 'sheet-preview', 'sheet-print', 'sheet-clear', 'chartSheet',
-   'hist-group', 'bin-width', 'bin-start', 'bin-note', 'show-freq', 'freq-blank', 'freq-wrap', 'first-col-note', 'stats-method',
+   'hist-group', 'bin-width', 'bin-start', 'bin-note', 'show-freq', 'freq-blank', 'freq-wrap', 'first-col-note', 'stats-method', 'twoway-group', 'tw-row-col', 'tw-col-col', 'tw-note', 'stem-group', 'stem-back', 'stem-unit', 'stem-note', 'corr-line',
    'lab-card', 'lab-on', 'lab-controls', 'lab-label-col', 'lab-trial-list', 'lab-spread-range', 'lab-sd-pop', 'lab-problems', 'lab-wrap',
    'presentBtn', 'reveal-bar', 'reveal-back', 'reveal-next', 'reveal-all', 'reveal-caption'
   ].forEach(function (id) { els[toCamel(id)] = document.getElementById(id); });
@@ -635,6 +687,8 @@
       if (s.stdevMode === 'sample') els.stdevSample.checked = true;
       if (s.freqTable === true) els.showFreq.checked = true;
       if (s.freqBlank === true) els.freqBlank.checked = true;
+      if (s.twoWayBy) { var tb = document.getElementById('tw-by-' + s.twoWayBy); if (tb) tb.checked = true; }
+      if (s.stemBack === true) els.stemBack.checked = true;
     } catch (e) { /* ignore */ }
   }
   function saveSettings() {
@@ -650,6 +704,9 @@
       /* The same for the histogram's table: written only once ticked (M16). */
       if (els.showFreq.checked) s.freqTable = true;
       if (els.freqBlank.checked) s.freqBlank = true;
+      /* WM09: the same, written only once chosen. */
+      if (twBy() !== 'count') s.twoWayBy = twBy();
+      if (els.stemBack.checked) s.stemBack = true;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
     } catch (e) { /* ignore */ }
   }
@@ -818,12 +875,21 @@
     els.categoryCol.innerHTML = catOpts;
     els.scatterXCol.innerHTML = catOpts;
     els.scatterYCol.innerHTML = catOpts;
+    [els.twRowCol, els.twColCol].forEach(function (sel) {
+      sel.textContent = '';
+      t.headers.forEach(function (h, i) { var o = document.createElement('option'); o.value = String(i); o.textContent = h; sel.appendChild(o); });
+    });
 
     // Default category column to the first non-numeric column, if any.
     var firstNonNumeric = t.headers.findIndex(function (_, i) { return numericCols.indexOf(i) === -1; });
     els.categoryCol.value = firstNonNumeric !== -1 ? firstNonNumeric : 0;
     if (numericCols.length) els.scatterXCol.value = numericCols[0];
     if (numericCols.length > 1) els.scatterYCol.value = numericCols[1];
+    /* Two-way: the first two columns that are not numbers (else the first two columns). */
+    var words = t.headers.map(function (_, i) { return i; }).filter(function (i) { return numericCols.indexOf(i) === -1; });
+    var twPick = words.length >= 2 ? words : t.headers.map(function (_, i) { return i; });
+    els.twRowCol.value = twPick[0];
+    els.twColCol.value = twPick.length > 1 ? twPick[1] : twPick[0];
     extraYs = [];
     renderExtraYs();
 
@@ -1054,6 +1120,12 @@
   });
   els.sortValues.addEventListener('change', scheduleRender);
   els.binWidth.addEventListener('input', scheduleRender);
+  [els.twRowCol, els.twColCol].forEach(function (el) { el.addEventListener('change', scheduleRender); });
+  document.querySelectorAll('input[name="tw-by"]').forEach(function (r) {
+    r.addEventListener('change', function () { saveSettings(); scheduleRender(); });
+  });
+  els.stemBack.addEventListener('change', function () { saveSettings(); syncChartTypeUI(); scheduleRender(); });
+  els.stemUnit.addEventListener('input', scheduleRender);
   els.binStart.addEventListener('input', scheduleRender);
   [els.showFreq, els.freqBlank].forEach(function (cb) {
     cb.addEventListener('change', function () { saveSettings(); scheduleRender(); });
@@ -1069,14 +1141,17 @@
     var isScatter = type === 'scatter';
     var isPie = type === 'pie';
     var isBox = type === 'box';
-    var isOne = type === 'hist' || type === 'dot';   // one column of values, no categories (M16)
-    document.getElementById('category-col-group').style.display = (isScatter || isBox || isOne) ? 'none' : 'block';
-    document.getElementById('value-cols-group').style.display = isScatter ? 'none' : 'block';
+    var isTwo = type === 'twoway', isStem = type === 'stem';   // WM09
+    var isOne = type === 'hist' || type === 'dot' || isStem;   // one column of values, no categories (M16)
+    document.getElementById('category-col-group').style.display = (isScatter || isBox || isOne || isTwo) ? 'none' : 'block';
+    document.getElementById('value-cols-group').style.display = (isScatter || isTwo) ? 'none' : 'block';
     els.scatterColsGroup.style.display = isScatter ? 'block' : 'none';
-    els.sortRow.style.display = (isScatter || isPie || isBox || isOne) ? 'none' : 'flex';
-    els.yAxisLabelGroup.style.display = (isPie || isOne) ? 'none' : 'block';
+    els.sortRow.style.display = (isScatter || isPie || isBox || isOne || isTwo) ? 'none' : 'flex';
+    els.yAxisLabelGroup.style.display = (isPie || isOne || isTwo) ? 'none' : 'block';
     els.histGroup.hidden = type !== 'hist';
-    els.firstColNote.hidden = !isOne;
+    els.twowayGroup.hidden = !isTwo;
+    els.stemGroup.hidden = !isStem;
+    els.firstColNote.hidden = !isOne || (isStem && els.stemBack.checked);
     els.notesCard.style.display = (isScatter || type === 'bar' || type === 'line') ? 'block' : 'none';
     /* Lab data (S22) draws the means of the trial columns: the category and value columns, the sort,
        the "± value column" error bars and the annotations belong to the ordinary chart, so they step
@@ -1191,6 +1266,7 @@
     if (!table) return;
     var type = getChartType();
     els.fitNote.textContent = ''; els.logNote.textContent = '';
+    els.corrLine.hidden = true; els.corrLine.textContent = '';
     lastFreq = null;
     try {
       var svg, statsSourceValues, statsLabel, labShown = null;
@@ -1226,6 +1302,18 @@
         }
         statsSourceValues = one.values;
         statsLabel = one.label;
+      } else if (type === 'twoway') {
+        var tw = buildTwoWay();
+        if (tw.error) { renderEmpty(tw.error); disableDownloads(); return; }
+        svg = DcbCharts.segmentedBars(tw.chart, chartOpts());
+        lastFreq = tw.freq;
+        statsSourceValues = null;   /* counts of categories: the numeric strip does not apply */
+      } else if (type === 'stem') {
+        var st = buildStem();
+        if (st.error) { renderEmpty(st.error); disableDownloads(); return; }
+        svg = DcbCharts.stemPlot(st.chart, chartOpts());
+        statsSourceValues = st.values;
+        statsLabel = st.label;
       } else if (type === 'box') {
         var built3 = buildBoxData();
         if (!built3) { renderEmpty('Pick at least one value column.'); disableDownloads(); return; }
@@ -1255,11 +1343,13 @@
         if (fitsList) {
           els.fitNote.textContent = sc.series.map(function (se, i) { return se.label + ': ' + (fitsList[i].label || fitsList[i].desc); }).join('. ') + '. ' + (fitsList[0].note || '');
         } else els.fitNote.textContent = !els.showTrendline.checked ? '' : fitObj ? fitObj.label + '. ' + fitObj.note : 'Not enough usable points for a ' + model + ' fit.';
+        if (els.showTrendline.checked && model === 'linear') showCorrelation(sc);
         statsSourceValues = sc.points.map(function (p) { return p.y; });
         statsLabel = sc.yLabel;
       }
       els.chartStage.innerHTML = svg;
       lastSvgString = svg;
+      document.getElementById('previewCard').classList.toggle('has-stem', type === 'stem');
       renderLabTable(labShown);
       renderFreq();
       announceChart();
@@ -1339,6 +1429,138 @@
     return out;
   }
 
+  /* Pearson's r beside R² under a LINEAR trendline only (WM09). R² here is r squared, which is what the
+     linear fit's R² is; the line is its own element so it stays on the projector stage and on paper. */
+  function corrText(label, points) {
+    var p = DcbStats.pearson(points);
+    if (!p.ok) return (label ? label + ': ' : '') + 'r is not shown: ' + p.why + '.';
+    return (label ? label + ': ' : '') + DcbStats.describeR(p.r).text + ' (R\u00b2 = ' + round2(p.r2) + ')';
+  }
+  function showCorrelation(sc) {
+    var text = sc.series
+      ? sc.series.map(function (se) { return corrText(se.label, se.points); }).join('. ')
+      : corrText('', sc.points);
+    els.corrLine.textContent = text;
+    els.corrLine.hidden = false;
+  }
+
+  /* ── Two-way table (WM09): two category columns, counts, percents, and 100% bars ── */
+  function twBy() { var r = document.querySelector('input[name="tw-by"]:checked'); return r ? r.value : 'count'; }
+  function buildTwoWay() {
+    var a = parseInt(els.twRowCol.value, 10), b = parseInt(els.twColCol.value, 10);
+    if (a === b) return { error: 'Pick two different columns: one for the rows and one for the columns.' };
+    var t = DcbStats.twoWay(table.rows, a, b);
+    if (!t.total) return { error: 'No row has a value in both of those columns.' };
+    var L = DcbCharts.TWOWAY_LIMITS;
+    if (t.rowsLabels.length > L.rows || t.colLabels.length > L.cols) {
+      return { error: 'A two-way table suits up to ' + L.rows + ' rows and ' + L.cols + ' columns of categories. The rows column has ' + t.rowsLabels.length + ' different values and the columns column has ' + t.colLabels.length + '; pick columns with fewer categories.' };
+    }
+    var by = twBy();
+    var byCol = by === 'col';
+    var rf = DcbStats.relFreq(t, byCol ? 'col' : 'row');
+    var barLabels = byCol ? t.colLabels : t.rowsLabels, segLabels = byCol ? t.rowsLabels : t.colLabels;
+    var chart = {
+      bars: barLabels.map(function (label, i) {
+        return {
+          label: label,
+          n: byCol ? t.colTotals[i] : t.rowTotals[i],
+          values: byCol ? rf.cells.map(function (r) { return r[i]; }) : rf.cells[i]
+        };
+      }),
+      segments: segLabels.map(function (label, i) { return { label: label, color: paletteColor(i) }; }),
+      axisLabel: byCol ? 'Percent of each column' : 'Percent of each row'
+    };
+    return { chart: chart, freq: { kind: 'twoway', t: t, by: by, rowName: table.headers[a], colName: table.headers[b] } };
+  }
+
+  var TW_CAPTIONS = { count: 'counts', row: 'row percents', col: 'column percents', total: 'percents of the whole' };
+  /* The table, then the prompt and the largest row-percent difference. All text through textContent. */
+  function twoWayNode(freq) {
+    var t = freq.t, by = freq.by;
+    var rf = by === 'count' ? null : DcbStats.relFreq(t, by);
+    var box = document.createElement('div');
+    box.className = 'twoway';
+    var tb = box.appendChild(document.createElement('table'));
+    tb.className = 'freq-table twoway-table';
+    var cap = tb.appendChild(document.createElement('caption'));
+    cap.textContent = 'Two-way table, ' + TW_CAPTIONS[by] + ': ' + freq.rowName + ' (rows) by ' + freq.colName + ' (columns)';
+    var cell = function (tr, tag, text, scope, cls) {
+      var el = document.createElement(tag);
+      el.textContent = text;
+      if (scope) el.scope = scope;
+      if (cls) el.className = cls;
+      tr.appendChild(el);
+      return el;
+    };
+    var show = function (v) { return by === 'count' ? String(v) : v.toFixed(1) + '%'; };
+    var hr = tb.appendChild(document.createElement('thead')).appendChild(document.createElement('tr'));
+    cell(hr, 'th', freq.rowName, 'col', 'corner');
+    t.colLabels.forEach(function (l) { cell(hr, 'th', l, 'col'); });
+    cell(hr, 'th', 'Total', 'col');
+    var body = tb.appendChild(document.createElement('tbody'));
+    t.rowsLabels.forEach(function (l, i) {
+      var tr = body.appendChild(document.createElement('tr'));
+      cell(tr, 'th', l, 'row');
+      t.colLabels.forEach(function (_, j) { cell(tr, 'td', show(rf ? rf.cells[i][j] : t.counts[i][j])); });
+      cell(tr, 'td', show(rf ? rf.rowTotals[i] : t.rowTotals[i]));
+    });
+    var fr = tb.appendChild(document.createElement('tfoot')).appendChild(document.createElement('tr'));
+    cell(fr, 'th', 'Total', 'row');
+    t.colLabels.forEach(function (_, j) { cell(fr, 'td', show(rf ? rf.colTotals[j] : t.colTotals[j])); });
+    cell(fr, 'td', show(rf ? rf.total : t.total));
+    var pr = box.appendChild(document.createElement('div'));
+    pr.className = 'twoway-prompt';
+    pr.appendChild(document.createElement('strong')).textContent = 'Do the rows\u2019 percents differ? Is there an association?';
+    var d = DcbStats.largestRowDiff(t);
+    var line = pr.appendChild(document.createElement('div'));
+    line.className = 'twoway-diff';
+    line.textContent = d
+      ? 'Largest difference in row percents: ' + d.diff.toFixed(1) + ' percentage points, in the ' + t.colLabels[d.col] + ' column (' + t.rowsLabels[d.rowHi] + ': ' + d.hi.toFixed(1) + '%, ' + t.rowsLabels[d.rowLo] + ': ' + d.lo.toFixed(1) + '%).'
+      : 'There is only one row, so there are no row percents to compare.';
+    if (by !== 'count') {
+      var rn = pr.appendChild(document.createElement('div'));
+      rn.className = 'twoway-skip';
+      rn.textContent = 'Percents are rounded to one decimal, so a cell can differ from the exact value by less than 0.1 and each set adds to 100.0.' + (by === 'col' ? '' : ' The bars show each row\u2019s percents.');
+    }
+    if (t.skipped) {
+      var sk = pr.appendChild(document.createElement('div'));
+      sk.className = 'twoway-skip';
+      sk.textContent = t.skipped + ' row' + (t.skipped === 1 ? ' was' : 's were') + ' left out because a cell was blank.';
+    }
+    return box;
+  }
+
+  /* ── Stem-and-leaf (WM09): one column, or two back to back ── */
+  function colNumbers(c) { return table.rows.map(function (r) { return r[c]; }).filter(isNumeric).map(toNumber); }
+  function buildStem() {
+    var cols = getCheckedValueCols();
+    var u = binInput(els.stemUnit), bad = '';
+    if (els.stemUnit.value.trim() !== '' && !(u > 0)) { bad = 'The leaf unit has to be a number above 0. '; u = null; }
+    var back = els.stemBack.checked, r, chart, values = null, label = '';
+    var run = function (fn) {
+      var out = fn(u);
+      if (out.error && u !== null) { bad = out.error + ' Drawn with the automatic unit. '; out = fn(null); }
+      return out;
+    };
+    if (back) {
+      if (cols.length < 2) return { error: 'Back-to-back needs two ticked columns. Tick a second value column.' };
+      var va = colNumbers(cols[0]), vb = colNumbers(cols[1]);
+      r = run(function (un) { return DcbStats.stemLeafBack(va, vb, un); });
+      if (r.error) return { error: 'Tick two columns that have a number in them.' };
+      chart = { back: true, rows: r.rows, labelA: table.headers[cols[0]], labelB: table.headers[cols[1]], nA: r.nA, nB: r.nB, key: r.key, unit: r.unit, rounded: r.rounded };
+    } else {
+      var one = buildOneColumn();
+      if (!one) return { error: 'Pick a value column with at least one number.' };
+      r = run(function (un) { return DcbStats.stemLeaf(one.values, un); });
+      if (r.error) return { error: r.error };
+      chart = { rows: r.rows, key: r.key, n: r.n, label: one.label, unit: r.unit, rounded: r.rounded };
+      values = one.values; label = one.label;
+    }
+    els.stemNote.textContent = bad + 'Leaf unit ' + DcbStats.fmt(r.unit) + (u === null || bad ? ' (automatic)' : '') + ': ' + r.rows.length + ' stem' + (r.rows.length === 1 ? '' : 's') +
+      (r.rounded ? '; values with more digits are rounded to the leaf unit' : '') + '.';
+    return { chart: chart, values: values, label: label };
+  }
+
   // Exclusive median-of-halves quartiles (the "Moore & McCabe" / TI-84 1-Var
   // Stats method), moved verbatim to data-chart-builder/dcb-stats.js (M16) so the
   // box plot and the stats strip read one copy.
@@ -1374,6 +1596,7 @@
 
   /* The frequency table under the histogram, built from nodes (the column name is the teacher's text). */
   function freqTableNode(freq) {
+    if (freq.kind === 'twoway') return twoWayNode(freq);
     var t = document.createElement('table');
     t.className = 'freq-table' + (freq.blank ? ' blank' : '');
     var cap = document.createElement('caption');
@@ -1414,8 +1637,8 @@
     while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
     if (lastFreq) {
       wrap.appendChild(freqTableNode(lastFreq));
-      var sum = lastFreq.table.rows.reduce(function (a, r) { return a + r.rel; }, 0);
-      if (!lastFreq.blank && Math.abs(sum - 100) > 0.05) {
+      var sum = lastFreq.kind === 'twoway' ? 100 : lastFreq.table.rows.reduce(function (a, r) { return a + r.rel; }, 0);
+      if (lastFreq.kind !== 'twoway' && !lastFreq.blank && Math.abs(sum - 100) > 0.05) {
         var note = document.createElement('p');
         note.className = 'freq-note';
         note.textContent = 'The percents are rounded, so the rows add to ' + (Math.round(sum * 10) / 10) + ', not exactly 100.';
@@ -1424,6 +1647,7 @@
     }
     wrap.hidden = !lastFreq;
     document.getElementById('previewCard').classList.toggle('has-freq', !!lastFreq);
+    document.getElementById('previewCard').classList.toggle('has-twoway', !!lastFreq && lastFreq.kind === 'twoway');
   }
 
   function buildBoxData() {
@@ -1691,7 +1915,9 @@
 
   els.btnPng.addEventListener('click', function () {
     if (!lastSvgString) return;
-    ChartSvg.toPngBlob(lastSvgString, W, H,
+    /* A chart that sized itself (two-way bars, a long stem plot) says so in its viewBox. */
+    var vb = /viewBox="0 0 (\d+) (\d+)"/.exec(lastSvgString);
+    ChartSvg.toPngBlob(lastSvgString, vb ? Number(vb[1]) : W, vb ? Number(vb[2]) : H,
       function (blob) { ChartSvg.downloadBlob(blob, currentFilename('png')); },
       function () { showMsg('Could not render a PNG — try downloading the SVG instead.'); });
   });
@@ -1877,7 +2103,7 @@
      ask, and it does not save the data into the library: that stays the
      teacher's choice, one click away, with the name already filled in. */
   var SHARE_PARAM = 'chart';
-  var CHART_TYPES = ['bar', 'line', 'pie', 'scatter', 'box', 'hist', 'dot'];
+  var CHART_TYPES = ['bar', 'line', 'pie', 'scatter', 'box', 'hist', 'dot', 'twoway', 'stem'];
 
   function setShareNote(text, isError) {
     els.shareNote.textContent = text || '';
@@ -1917,6 +2143,12 @@
         binStart: binInput(els.binStart) === null ? undefined : binInput(els.binStart),
         freqTable: els.showFreq.checked || undefined,
         freqBlank: els.freqBlank.checked || undefined,
+        /* WM09: written only when they matter, so every older chart's link is as it was. */
+        twoRow: getChartType() === 'twoway' ? (parseInt(els.twRowCol.value, 10) || 0) : undefined,
+        twoCol: getChartType() === 'twoway' ? (parseInt(els.twColCol.value, 10) || 0) : undefined,
+        twoBy: getChartType() === 'twoway' && twBy() !== 'count' ? twBy() : undefined,
+        stemBack: getChartType() === 'stem' && els.stemBack.checked ? true : undefined,
+        stemUnit: getChartType() === 'stem' && binInput(els.stemUnit) > 0 ? binInput(els.stemUnit) : undefined,
         /* Lab data (S22), only while it is on, so every other link is as it was. */
         lab: labActive() ? { labelCol: labLabelCol(), trials: labTrials.slice(), spread: labSpread() === 'halfRange' ? 'halfRange' : undefined, sd: labSd() === 'population' ? 'population' : undefined } : undefined
       };
@@ -1972,6 +2204,9 @@
         els.binStart.value = typeof c.binStart === 'number' && isFinite(c.binStart) ? String(c.binStart) : '';
         els.showFreq.checked = c.freqTable === true;
         els.freqBlank.checked = c.freqBlank === true;
+        (document.getElementById('tw-by-' + c.twoBy) || document.getElementById('tw-by-count')).checked = true;
+        els.stemBack.checked = c.stemBack === true;
+        els.stemUnit.value = typeof c.stemUnit === 'number' && isFinite(c.stemUnit) && c.stemUnit > 0 ? String(c.stemUnit) : '';
         els.yAxisLabel.value = String(c.yLabel == null ? '' : c.yLabel).slice(0, 60);
         handleParse();
         if (!table) { setShareNote('That link carried no rows this page could chart.', true); return false; }
@@ -1982,6 +2217,8 @@
         if (inRange(c.categoryCol)) els.categoryCol.value = c.categoryCol;
         if (inRange(c.scatterX)) els.scatterXCol.value = c.scatterX;
         if (inRange(c.scatterY)) els.scatterYCol.value = c.scatterY;
+        if (inRange(c.twoRow)) els.twRowCol.value = c.twoRow;
+        if (inRange(c.twoCol)) els.twColCol.value = c.twoCol;
         extraYs = Array.isArray(c.scatterYs) ? c.scatterYs.filter(function (n, i, a) { return inRange(n) && numericCols.indexOf(n) !== -1 && a.indexOf(n) === i; }).slice(0, 6) : [];
         renderExtraYs();
         notes = ChartSvg.cleanNotes(c.notes);

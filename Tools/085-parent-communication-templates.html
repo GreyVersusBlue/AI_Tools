@@ -31,10 +31,13 @@
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/contact-log.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="parent-communication-templates/pct-es.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -98,13 +101,28 @@
   #printArea .letter { font-family: Georgia, "Times New Roman", serif; color: #111; padding: .6in .7in; page-break-after: always; white-space: pre-wrap; }
   #printArea .letter .subj { font-weight: bold; font-size: 12.5pt; margin-bottom: 1em; }
   #printArea .letter .body { font-size: 12pt; }
+  #printArea .letter.cols { display: grid; grid-template-columns: 1fr 1fr; gap: .3in; padding: .5in .5in; align-items: start; }
+  #printArea .letter.cols .col + .col { border-left: 1px solid #999; padding-left: .3in; }
+  #printArea .letter.cols .subj { font-size: 11pt; }
+  #printArea .letter.cols .body { font-size: 10.5pt; }
+  #printArea .letter .subj, #printArea .letter .body { overflow-wrap: anywhere; }
+  .langrow { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: flex-end; margin: .2rem 0 .3rem; }
+  .langrow .field { min-width: 11rem; }
+  #layoutField[hidden] { display: none !important; }
+  #langHint, #editHint { overflow-wrap: anywhere; }
+  #editHint[hidden] { display: none !important; }
+  .preview .pcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem 1.2rem; }
+  .preview .pcol { min-width: 0; overflow-wrap: anywhere; }
+  .preview .pdiv { border: 0; border-top: 1px solid var(--line-strong); margin: .8rem 0; }
+  details.es { margin-top: .8rem; }
+  details.es summary { cursor: pointer; font-weight: 600; font-size: .85rem; }
   #logRow { margin-top: .8rem; padding: .7rem .8rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card-2); }
   #logRow[hidden] { display: none !important; }
   #logRow .logfields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem .9rem; align-items: end; margin-bottom: .6rem; }
   #logRow .logwhy { font-size: .8rem; color: var(--muted); margin: 0 0 .5rem; overflow-wrap: anywhere; }
   #logMsg { font-size: .82rem; margin: .5rem 0 0; overflow-wrap: anywhere; }
   .btnrow button { max-width: 100%; }
-  @media print { @page { margin: 0.6in; } }
+  .btnrow button, .preview, .hint { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -131,6 +149,13 @@
         </div>
         <label for="bodyInput">Body &mdash; edit freely, including the bracketed prompts</label>
         <textarea id="bodyInput" rows="12"></textarea>
+        <details class="es" id="esDetails">
+          <summary>Spanish version (optional)</summary>
+          <p class="hint" style="margin-top:.5rem">Every built-in template comes with a Spanish version you can edit here. A custom template without one prints in English only.</p>
+          <label for="esSubjInput" lang="es">Asunto</label><input type="text" id="esSubjInput" lang="es">
+          <label for="esBodyInput" lang="es" style="margin-top:.5rem">Cuerpo del mensaje</label>
+          <textarea id="esBodyInput" rows="12" lang="es"></textarea>
+        </details>
         <div class="btnrow" style="margin-top:.6rem">
           <button type="button" class="secondary" id="saveCustomBtn">Save as custom template</button>
         </div>
@@ -153,12 +178,23 @@
           <p class="hint" id="batchStatus">No roster loaded.</p>
         </div>
 
+        <h2 style="margin-top:1rem">Language</h2>
+        <div class="langrow">
+          <div class="field"><label for="langSelect">Language of the letter</label>
+            <select id="langSelect"><option value="en">English</option><option value="es">Spanish (Espa&ntilde;ol)</option><option value="en+es">English and Spanish</option></select></div>
+          <div class="field" id="layoutField" hidden><label for="langLayout">Both languages print</label>
+            <select id="langLayout"><option value="facing">On facing pages (English, then Spanish)</option><option value="column">Side by side on one page</option></select></div>
+        </div>
+        <p class="hint" id="editHint" hidden>If you edit the English text, update the Spanish version too (or check it before sending).</p>
+        <p class="hint" id="langHint">Copy, email and print use the language chosen here. Blanks you type (such as what a student did well) are not translated: type them in the family&rsquo;s language for the Spanish copy.</p>
+
         <h2 style="margin-top:1rem">Preview</h2>
         <div class="preview" id="previewBox"></div>
         <p class="status-note" id="shareNote"></p>
         <div class="btnrow" style="margin-top:.8rem">
           <button type="button" class="secondary" id="copyBtn">Copy</button>
           <button type="button" class="secondary" id="emailBtn">Compose email</button>
+          <button type="button" class="secondary" id="previewBtn">Preview pages</button>
           <button type="button" class="primary" id="printOneBtn">Print letter</button>
           <button type="button" class="primary" id="printBatchBtn" hidden>Print all for roster</button>
         </div>
@@ -256,6 +292,7 @@
   var els = {};
   ['catBar','templateList','subjInput','bodyInput','saveCustomBtn','blanksWrap','batchToggle','batchWrap',
    'importSelect','batchStatus','previewBox','shareNote','copyBtn','emailBtn','printOneBtn','printBatchBtn','printArea',
+   'langSelect','langLayout','layoutField','langHint','editHint','esSubjInput','esBodyInput','previewBtn',
    'logRow','logWhy','logMethod','logInitials','logContactBtn','logMsg']
     .forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -264,6 +301,7 @@
   var current = null; // { id, category, title, subject, body }
   var values = {};
   var batchNames = [];
+  var ES = (window.PctTranslations && window.PctTranslations.es) || { label: 'Espa\u00f1ol', ui: { subject: 'Asunto', divider: '--------' }, templates: {} };
 
   function loadCustom() {
     try { customTemplates = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]'); } catch (e) { customTemplates = []; }
@@ -388,7 +426,10 @@
   function selectTemplate(id) {
     var t = allTemplates().filter(function (x) { return x.id === id; })[0];
     if (!t) return;
+    var es = t.es || ES.templates[t.id] || null;
     current = { id: t.id, category: t.category, title: t.title, subject: t.subject, body: t.body };
+    els.esSubjInput.value = es ? es.subject || '' : '';
+    els.esBodyInput.value = es ? es.body || '' : '';
     if (els.logRow) { els.logRow.hidden = true; lastSent = null; }
     els.subjInput.value = current.subject;
     els.bodyInput.value = current.body;
@@ -398,7 +439,7 @@
   }
 
   function usedFieldsInText() {
-    var text = (els.subjInput.value || '') + '\n' + (els.bodyInput.value || '');
+    var text = (els.subjInput.value || '') + '\n' + (els.bodyInput.value || '') + '\n' + (els.esSubjInput.value || '') + '\n' + (els.esBodyInput.value || '');
     return KNOWN_FIELDS.filter(function (f) { return text.indexOf('[' + f + ']') > -1; });
   }
 
@@ -429,10 +470,40 @@
     });
   }
 
+  function hasEs() { return !!((els.esBodyInput.value || '').trim()); }
+  function langChoice() { return values._lang === 'es' || values._lang === 'en+es' ? values._lang : 'en'; }
+  function layoutChoice() { return values._layout === 'column' ? 'column' : 'facing'; }
+
+  /* The letters one send is made of, for the language chosen: [English], [Spanish]
+     or [English, Spanish]. A template with no Spanish text is English only. */
+  function letterParts(vals) {
+    var lang = langChoice();
+    var en = { lang: 'en', label: 'Subject', subj: mergeText(els.subjInput.value || '', vals), body: mergeText(els.bodyInput.value || '', vals) };
+    if (lang === 'en' || !hasEs()) return [en];
+    var es = { lang: 'es', label: ES.ui.subject, subj: mergeText(els.esSubjInput.value || '', vals), body: mergeText(els.esBodyInput.value || '', vals) };
+    return lang === 'es' ? [es] : [en, es];
+  }
+  function plainText(parts) {
+    return parts.map(function (p) { return p.label + ': ' + p.subj + '\n\n' + p.body; }).join('\n\n' + ES.ui.divider + '\n\n');
+  }
+
   function renderPreview() {
-    var subj = mergeText(els.subjInput.value || '', values);
-    var body = mergeText(els.bodyInput.value || '', values);
-    els.previewBox.innerHTML = '<div class="psubj">Subject: ' + esc(subj) + '</div><div>' + esc(body) + '</div>';
+    var parts = letterParts(values);
+    var blocks = parts.map(function (p) {
+      return '<div class="pcol" lang="' + p.lang + '"><div class="psubj">' + esc(p.label) + ': ' + esc(p.subj) + '</div><div>' + esc(p.body) + '</div></div>';
+    });
+    els.previewBox.innerHTML = parts.length === 2 && layoutChoice() === 'column'
+      ? '<div class="pcols">' + blocks.join('') + '</div>'
+      : blocks.join('<hr class="pdiv">');
+    var lang = langChoice();
+    els.layoutField.hidden = lang !== 'en+es';
+    els.editHint.hidden = lang === 'en';
+    els.langSelect.value = lang;
+    els.langLayout.value = layoutChoice();
+    var noEs = lang !== 'en' && !hasEs();
+    els.langHint.textContent = noEs
+      ? 'This template has no Spanish version, so it prints in English only. Add one under "Spanish version (optional)", or pick a built-in template.'
+      : 'Copy, email and print use the language chosen here. Blanks you type (such as what a student did well) are not translated: type them in the family\u2019s language for the Spanish copy.';
   }
 
   els.templateList.addEventListener('click', function (e) {
@@ -458,6 +529,10 @@
     renderTemplateList();
   });
 
+  els.langSelect.addEventListener('change', function () { values._lang = els.langSelect.value; saveValues(); renderPreview(); });
+  els.langLayout.addEventListener('change', function () { values._layout = els.langLayout.value; saveValues(); renderPreview(); });
+  els.esSubjInput.addEventListener('input', function () { renderBlanks(); renderPreview(); });
+  els.esBodyInput.addEventListener('input', function () { renderBlanks(); renderPreview(); });
   els.subjInput.addEventListener('input', function () { renderBlanks(); renderPreview(); });
   els.bodyInput.addEventListener('input', function () { renderBlanks(); renderPreview(); });
 
@@ -466,7 +541,9 @@
     if (!title) return;
     var cat = (current && current.category) || 'logistics';
     var id = 'custom_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    customTemplates.push({ id: id, category: cat, title: title.trim(), subject: els.subjInput.value, body: els.bodyInput.value });
+    var rec = { id: id, category: cat, title: title.trim(), subject: els.subjInput.value, body: els.bodyInput.value };
+    if ((els.esSubjInput.value || '').trim() || (els.esBodyInput.value || '').trim()) rec.es = { subject: els.esSubjInput.value, body: els.esBodyInput.value };
+    customTemplates.push(rec);
     saveCustom();
     activeCat = 'all';
     renderCatBar();
@@ -510,43 +587,55 @@
   }
 
   els.copyBtn.addEventListener('click', function () {
-    var subj = mergeText(els.subjInput.value || '', values);
-    var body = mergeText(els.bodyInput.value || '', values);
-    copyText('Subject: ' + subj + '\n\n' + body, function () {
+    copyText(plainText(letterParts(values)), function () {
       setNote('Copied.', false);
       offerLog('one', 'Email', studentNames());
     }, function () { offerLog('one', 'Email', studentNames()); });
   });
 
   els.emailBtn.addEventListener('click', function () {
-    var subj = mergeText(els.subjInput.value || '', values);
-    var body = mergeText(els.bodyInput.value || '', values);
+    var parts = letterParts(values);
+    var subj = parts.map(function (p) { return p.subj; }).join(' / ');
+    var body = parts.map(function (p) { return p.body; }).join('\n\n' + ES.ui.divider + '\n\n');
     window.location.href = 'mailto:?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
     offerLog('one', 'Email', studentNames());
   });
 
-  els.printOneBtn.addEventListener('click', function () {
-    var subj = mergeText(els.subjInput.value || '', values);
-    var body = mergeText(els.bodyInput.value || '', values);
-    els.printArea.innerHTML = '<div class="letter"><div class="subj">Subject: ' + esc(subj) + '</div><div class="body">' + esc(body) + '</div></div>';
-    window.print();
-    offerLog('one', 'Note home', studentNames());
-  });
-
-  els.printBatchBtn.addEventListener('click', function () {
-    if (!batchNames.length) { setNote('Load a roster first.', true); return; }
+  /* One student's letters as paper. Facing pages: one .letter per language, each
+     ending its page. Side by side: one .letter holding both languages in two columns. */
+  function lettersHtml(vals) {
+    var parts = letterParts(vals);
+    function one(p) { return '<div class="subj">' + esc(p.label) + ': ' + esc(p.subj) + '</div><div class="body">' + esc(p.body) + '</div>'; }
+    if (parts.length === 2 && layoutChoice() === 'column') {
+      return '<div class="letter cols">' + parts.map(function (p) { return '<div class="col" lang="' + p.lang + '">' + one(p) + '</div>'; }).join('') + '</div>';
+    }
+    return parts.map(function (p) { return '<div class="letter" lang="' + p.lang + '">' + one(p) + '</div>'; }).join('');
+  }
+  function buildPrintArea() {
+    if (!els.batchToggle.checked) { els.printArea.innerHTML = lettersHtml(values); return true; }
+    if (!batchNames.length) { setNote('Load a roster first.', true); return false; }
     var html = '';
     batchNames.forEach(function (name) {
       var vals = {};
       for (var k in values) { if (Object.prototype.hasOwnProperty.call(values, k)) vals[k] = values[k]; }
       vals.Student = name;
-      var subj = mergeText(els.subjInput.value || '', vals);
-      var body = mergeText(els.bodyInput.value || '', vals);
-      html += '<div class="letter"><div class="subj">Subject: ' + esc(subj) + '</div><div class="body">' + esc(body) + '</div></div>';
+      html += lettersHtml(vals);
     });
     els.printArea.innerHTML = html;
+    return true;
+  }
+  function printNow() {
+    if (!buildPrintArea()) return;
     window.print();
-    offerLog('batch', 'Note home', batchNames.slice());
+    if (els.batchToggle.checked) offerLog('batch', 'Note home', batchNames.slice());
+    else offerLog('one', 'Note home', studentNames());
+  }
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.6in' });
+  els.printOneBtn.addEventListener('click', printNow);
+  els.printBatchBtn.addEventListener('click', printNow);
+  els.previewBtn.addEventListener('click', function () {
+    if (!buildPrintArea()) return;
+    PrintKit.preview({ trigger: els.previewBtn, onPrint: printNow });
   });
 
   function init() {

@@ -61,6 +61,37 @@ export const STRIP = Object.freeze(['DC', 'RI', 'DE', 'CT', 'NJ', 'MD', 'MA', 'V
   'ME', 'ME-1', 'ME-2', 'NE', 'NE-1', 'NE-2', 'NE-3']);
 
 /*
+ * Tile-grid view (WH15, AI-438). LAYOUT, not geography: [abbr, column, row] on a 12 by 8 grid, a
+ * standard tile cartogram (Maine top right, Alaska top left, Hawaii bottom left, neighbours roughly
+ * next to each other). One equal tile per state and DC, listed row by row (that is the keyboard
+ * order). The abbreviations are the same ones STATES holds; electoral votes are never typed here
+ * (they come from APPORTIONMENTS through units()). A second model read the adjacency sense only.
+ */
+export const TILE_COLS = 12;
+export const TILE_ROWS = 8;
+export const TILES = Object.freeze([
+  ['AK', 0, 0], ['ME', 11, 0],
+  ['WI', 5, 1], ['MI', 6, 1], ['NY', 9, 1], ['VT', 10, 1], ['NH', 11, 1],
+  ['WA', 0, 2], ['ID', 1, 2], ['MT', 2, 2], ['ND', 3, 2], ['MN', 4, 2], ['IL', 5, 2], ['IN', 6, 2], ['OH', 7, 2],
+  ['PA', 8, 2], ['NJ', 9, 2], ['CT', 10, 2], ['MA', 11, 2],
+  ['OR', 0, 3], ['NV', 1, 3], ['WY', 2, 3], ['SD', 3, 3], ['IA', 4, 3], ['MO', 5, 3], ['KY', 6, 3], ['WV', 7, 3],
+  ['MD', 8, 3], ['DC', 9, 3], ['DE', 10, 3], ['RI', 11, 3],
+  ['CA', 0, 4], ['UT', 1, 4], ['CO', 2, 4], ['NE', 3, 4], ['KS', 4, 4], ['AR', 5, 4], ['TN', 6, 4], ['VA', 7, 4],
+  ['NC', 8, 4], ['SC', 9, 4],
+  ['AZ', 1, 5], ['NM', 2, 5], ['OK', 4, 5], ['LA', 5, 5], ['MS', 6, 5], ['AL', 7, 5], ['GA', 8, 5],
+  ['TX', 4, 6], ['FL', 8, 6],
+  ['HI', 0, 7],
+].map(([abbr, col, row]) => Object.freeze({ abbr, col, row })));
+
+/* The Maine and Nebraska districts: smaller tiles (full width, DISTRICT_TILE_H of a cell tall (0.68: 46 map units at a 70 cell); the row
+   can be fractional) beside their state's tile: Maine's two to its left, Nebraska's three stacked below it. */
+export const DISTRICT_TILE_H = 0.68;
+export const DISTRICT_TILES = Object.freeze([
+  ['ME-1', 9, 0.16], ['ME-2', 10, 0.16],
+  ['NE-1', 3, 5], ['NE-2', 3, 5.7], ['NE-3', 3, 6.4],
+].map(([abbr, col, row]) => Object.freeze({ abbr, col, row })));
+
+/*
  * Past results as won on election night: `a` is the winner, `b` the runner-up, `aWins` the
  * units the winner carried (every other unit went to the runner-up). The winner is listed first
  * every year, whoever it was; the page says so. "ME" is Maine's statewide unit only; a district

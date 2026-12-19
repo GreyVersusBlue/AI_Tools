@@ -49,11 +49,18 @@ function check(M) {
     const i = M.inst(id);
     eq([i.min, i.max, i.division, i.unit], [lo, hi, div, unit], `${id}: range ${lo} to ${hi} ${unit}, smallest mark ${div}`);
   }
-  eq(Object.keys(M.INSTRUMENTS).sort(), Object.keys(SCALES).sort(), 'the seven instruments and no others');
+  // WS12 (AI-426): five more, the seven above unchanged
+  const NEWSC = { spring: [0, 10, 0.2, 'N'], stopwatch: [0, 30, 0.2, 's'], beaker: [0, 250, 50, 'mL'], displace: [0, 50, 1, 'mL'], ph: [1, 14, 1, 'pH'] };
+  for (const [id, [lo, hi, div, unit]] of Object.entries(NEWSC)) {
+    const i = M.inst(id);
+    eq([i.min, i.max, i.division, i.unit], [lo, hi, div, unit], `${id}: range ${lo} to ${hi} ${unit}, smallest mark ${div}`);
+  }
+  eq(Object.keys(M.INSTRUMENTS), [...Object.keys(SCALES), ...Object.keys(NEWSC)], 'the seven instruments, then the five of WS12, and no others (the seven first, in their old order)');
+  const SEVEN = Object.keys(SCALES);
   eq(M.CYLINDERS, ['cyl10', 'cyl25', 'cyl50', 'cyl100'], 'four cylinder sizes');
-  eq(Object.keys(M.INSTRUMENTS).map(id => [id, M.places(id)]), [['cyl10', 2], ['cyl25', 2], ['cyl50', 1], ['cyl100', 1], ['balance', 2], ['thermo', 1], ['ruler', 2]],
+  eq(SEVEN.map(id => [id, M.places(id)]), [['cyl10', 2], ['cyl25', 2], ['cyl50', 1], ['cyl100', 1], ['balance', 2], ['thermo', 1], ['ruler', 2]],
     'each value is written to the places of half a division (one digit past the smallest mark)');
-  eq(Object.keys(M.INSTRUMENTS).map(id => M.half(id)), [0.05, 0.25, 0.5, 0.5, 0.05, 0.5, 0.05], 'half a division of each');
+  eq(SEVEN.map(id => M.half(id)), [0.05, 0.25, 0.5, 0.5, 0.05, 0.5, 0.05], 'half a division of each');
   eq([M.inst('cyl100').aria, M.inst('cyl10').aria, M.inst('ruler').aria], ['Graduated cylinder, 100 millilitre', 'Graduated cylinder, 10 millilitre', 'Ruler, 30 centimetre'],
     'the names a screen reader hears carry no reading');
 
@@ -90,13 +97,13 @@ function check(M) {
 
   // 3. round trip, 200 seeded values per instrument, every value a whole number of half divisions, inside its scale
   for (const id of Object.keys(M.INSTRUMENTS)) {
-    const i = M.inst(id), h = i.division / 2;
+    const i = M.inst(id), h = i.step !== undefined ? i.step : i.division / 2;
     const modes = id === 'ruler' ? ['zero', 'off'] : [undefined];
     for (const mode of modes) {
       const fails = [];
       for (let s = 1; s <= 200; s++) {
         const r = M.randomReading(id, s, { rulerStart: mode });
-        const back = M.geometryToValue(id, M.valueToGeometry(id, r.value, { start: r.start }));
+        const back = M.geometryToValue(id, M.valueToGeometry(id, r.value, { start: r.start, before: r.before }));
         if (!near(back, r.value)) fails.push(`seed ${s}: ${r.value} came back ${back}`);
         if (!near(Math.round(r.value / h) * h, r.value)) fails.push(`seed ${s}: ${r.value} is not a whole number of halves`);
         if (r.value < i.min || r.value > i.max) fails.push(`seed ${s}: ${r.value} is off the scale`);
@@ -164,9 +171,9 @@ function check(M) {
   ok(/eye level with the top of the column/.test(M.tip('thermo')), 'thermometer tip: read with the eye level with the top of the column (part 2\'s verifier)');
 
   // 8. part 3 (AI-293): the worksheet's settings, put back inside their limits
-  eq(M.SHEET_CHOICES, ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler'], 'the worksheet offers the seven instruments');
+  eq(M.SHEET_CHOICES, ['cyl10', 'cyl25', 'cyl50', 'cyl100', 'balance', 'thermo', 'ruler', 'spring', 'stopwatch', 'beaker', 'displace', 'ph'], 'the worksheet offers the seven instruments and the five of WS12 (the old seven first, so an old ?sim= link means what it did)');
   eq(M.sheetSettings({ count: 10, seed: 42, instruments: ['ruler', 'cyl10'] }), { count: 10, instruments: ['cyl10', 'ruler'], seed: 42 }, 'settings in range are kept (instruments in the menu\'s order)');
-  eq(M.sheetSettings({ count: '25', seed: '0', instruments: ['beaker'] }), { count: 20, instruments: ['cyl100'], seed: 1 }, 'too many items, seed 0, no instrument known: 20, seed 1, the 100 mL cylinder');
+  eq(M.sheetSettings({ count: '25', seed: '0', instruments: ['nonesuch'] }), { count: 20, instruments: ['cyl100'], seed: 1 }, 'too many items, seed 0, no instrument known: 20, seed 1, the 100 mL cylinder');
   eq(M.sheetSettings({ count: 2.4, seed: 1e9, instruments: 'cyl10' }), { count: 6, instruments: ['cyl100'], seed: M.SEED_MAX }, 'too few items, a huge seed, a string for the list');
   eq(M.sheetSettings({ count: 'x', seed: 'y' }), { count: 10, instruments: ['cyl100'], seed: 1 }, 'nonsense: the defaults');
   eq(M.sheetSettings({ count: 7.6, seed: 12.9, instruments: M.SHEET_CHOICES }).count + ':' + M.sheetSettings({ seed: 12.9 }).seed, '8:12', 'whole numbers: the count rounded, the seed floored');
@@ -200,8 +207,77 @@ function check(M) {
   ok(rx.start === 2 && rx.steps[2].includes(M.fmt('ruler', rx.start + rx.value) + ' cm − ' + M.fmt('ruler', rx.start) + ' cm = ' + M.fmtUnit('ruler', rx.value)), 'the ruler example starts off zero and subtracts: ' + rx.steps[2]);
   ok(/eye/.test(M.HOW_TO[0].steps.join(' ')) && /meniscus/.test(M.HOW_TO[0].steps.join(' ')) && /top of the column/.test(M.HOW_TO[2].steps.join(' ')), 'the card says eye level and the meniscus for the cylinder, the top of the column for the thermometer');
   ok(/0 mark/.test(M.tip('ruler')) && /subtract/.test(M.tip('ruler')) && /parallax/.test(M.tip('ruler')), 'ruler tip: the 0 mark or subtract; parallax');
-  threw = false; try { M.inst('beaker'); } catch (e) { threw = true; }
+  threw = false; try { M.inst('nonesuch'); } catch (e) { threw = true; }
   ok(threw, 'an unknown instrument is refused');
+
+  // 10. WS12 (AI-426): the five new instruments, each checked by a computation that does not go through the model's own functions
+  /* the spring scale: 10 N in marks of 0.2 N is 50 marks, 20 drawing px each: 100 px a newton, zero at the top */
+  eq([M.inst('spring').max / M.inst('spring').division, M.valueToGeometry('spring', 3.4).pos, M.valueToGeometry('spring', 0).pos, M.valueToGeometry('spring', 10).pos], [50, 340, 0, 1000], 'spring scale: 50 marks of 0.2 N, 100 px a newton from the zero at the top');
+  eq([M.fmtUnit('spring', 3.4), M.rangeText('spring', 3.4), M.divisionText('spring')], ['3.4 N', '3.3 to 3.5 N', '0.2 N'], 'spring scale: written to 0.1 N, accepted plus or minus half a mark (0.1 N)');
+  ok(near(M.geometryToValue('spring', { pos: 170 }), 1.7), 'spring scale: 170 px below the zero is 1.7 N');
+  /* the stopwatch: one turn is 30 s, so 12 degrees a second: 7.5 s is a quarter turn, 15 s a half, 12.5 s 150 degrees */
+  eq([7.5, 15, 22.5, 12.5].map(v => M.valueToGeometry('stopwatch', v).angle).concat(Math.round(M.valueToGeometry('stopwatch', 0.2).angle * 1e9) / 1e9), [90, 180, 270, 150, 2.4], 'stopwatch: 12 degrees a second (7.5 s a quarter turn, 15 s a half, 0.2 s one mark of 2.4 degrees)');
+  ok(near(M.geometryToValue('stopwatch', { angle: 150 }), 12.5) && near(M.geometryToValue('stopwatch', { angle: 360 }), 30), 'stopwatch: 150 degrees is 12.5 s, a whole turn 30 s');
+  eq([M.fmtUnit('stopwatch', 12.3), M.rangeText('stopwatch', 12.3), M.divisionText('stopwatch'), 360 / (M.inst('stopwatch').max / M.inst('stopwatch').division)], ['12.3 s', '12.2 to 12.4 s', '0.2 s', 2.4], 'stopwatch: 150 marks of 0.2 s, 2.4 degrees apart, written to 0.1 s');
+  /* the beaker: 250 mL over 400 px (1.6 px a mL); the cylinder beside it is 100 mL over the same 400 px (4 px a mL): the same water */
+  eq([60, 95, 20].map(v => [M.valueToGeometry('beaker', v).level, M.valueToGeometry('beaker', v).cyl]), [[96, 240], [152, 380], [32, 80]], 'beaker: 1.6 px a mL on the beaker, 4 px a mL on the 100 mL cylinder holding the same water');
+  eq([M.fmtUnit('beaker', 60), M.rangeText('beaker', 60), M.divisionText('beaker')], ['60 mL', '55 to 65 mL', '50 mL'], 'beaker: marks 50 mL apart, accepted plus or minus 5 mL, written to the whole mL');
+  eq(M.accepted('beaker', 60), { lo: 55, hi: 65 }, 'beaker: the accepted range is the stated 5 mL either side');
+  /* the displacement pair: 8 px a mL on a 50 mL cylinder; 22.5 mL before, a stone of 7.5 mL, 30.0 mL after */
+  const dg = M.valueToGeometry('displace', 7.5, { before: 22.5 });
+  eq([dg.b1, dg.b2, 30.0 - 22.5, M.geometryToValue('displace', dg)], [180, 240, 7.5, 7.5], 'displacement: 22.5 mL then 30.0 mL, a stone of 7.5 mL (8 px a mL)');
+  eq([M.fmtUnit('displace', 7.5), M.rangeText('displace', 7.5)], ['7.5 mL', '7.0 to 8.0 mL'], 'displacement: written to 0.5 mL, accepted plus or minus half a mark');
+  /* the pH strip: whole numbers, one colour each, the series red to violet by hue */
+  eq([M.fmtUnit('ph', 7), M.rangeText('ph', 7), M.accepted('ph', 7), M.divisionText('ph')], ['pH 7', 'pH 7 only', { lo: 7, hi: 7 }, 'Whole numbers, 1 to 14'], 'pH: a whole number, nothing between two numbers is accepted');
+  ok(M.inRange('ph', 7, 7) && !M.inRange('ph', 7, 6.5) && !M.inRange('ph', 7, 7.5) && !M.inRange('ph', 7, 8), 'pH: only the number itself is in range');
+  ok(M.PH_COLORS.length === 14 && new Set(M.PH_COLORS).size === 14 && M.PH_COLORS.every(c => /^#[0-9a-f]{6}$/.test(c)), 'pH: fourteen different colours');
+  const hue = hex => {
+    const [r, g, b] = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hh *= 60; return hh < 0 ? hh + 360 : hh;
+  };
+  const hues = M.PH_COLORS.map(hue).map((x, k) => k === 0 && x > 345 ? x - 360 : x);          /* red wraps: 359 is -1 */
+  ok(hues.slice(0, 13).every((x, k) => k === 0 || x > hues[k - 1]), 'pH 1 to 13: the colours run red, orange, yellow, green, blue, violet, in order of hue: ' + hues.map(Math.round));
+  const lum = hex => [1, 3, 5].reduce((a, k, j) => a + parseInt(hex.slice(k, k + 2), 16) * [0.2126, 0.7152, 0.0722][j], 0);
+  ok(lum(M.PH_COLORS[13]) < lum(M.PH_COLORS[12]), 'pH 14 is the darkest purple');
+  ok(hues[0] < 15, 'pH 1 is red: hue ' + Math.round(hues[0]));
+  ok(hues[4] > 40 && hues[4] < 55, 'pH 5 is yellow: hue ' + Math.round(hues[4]));
+  ok(hues[6] > 90 && hues[6] < 130, 'pH 7 (neutral) is green: hue ' + Math.round(hues[6]));
+  ok(hues[9] > 210 && hues[9] < 235, 'pH 10 is blue: hue ' + Math.round(hues[9]));
+  ok(hues[13] > 270 && hues[13] < 310, 'pH 14 is violet or purple: hue ' + Math.round(hues[13]));
+  const dist = (a, b) => Math.hypot(...[1, 3, 5].map(k => parseInt(a.slice(k, k + 2), 16) - parseInt(b.slice(k, k + 2), 16)));
+  ok(M.PH_COLORS.every((c, k) => k === 0 || dist(c, M.PH_COLORS[k - 1]) > 35), 'pH: neighbouring colours are far enough apart to tell on a projector');
+  /* every generated reading of the five: the grain, the range and the answer, by independent integer arithmetic */
+  const probs = [];
+  for (let sd = 1; sd <= 400; sd++) {
+    const sp = M.randomReading('spring', sd), sw = M.randomReading('stopwatch', sd), bk = M.randomReading('beaker', sd), dp = M.randomReading('displace', sd), pp = M.randomReading('ph', sd);
+    if (Math.round(sp.value * 10) % 1 !== 0 || sp.value < 0.6 - 1e-9 || sp.value > 9.4 + 1e-9) probs.push('spring ' + sp.value);
+    if (Math.abs(sw.value * 10 - Math.round(sw.value * 10)) > 1e-9 || sw.value < 1 || sw.value > 29 + 1e-9) probs.push('stopwatch ' + sw.value);
+    if (!near(M.valueToGeometry('stopwatch', sw.value).angle, sw.value * 12)) probs.push('stopwatch angle ' + sw.value);
+    if (bk.value % 5 !== 0 || bk.value < 20 || bk.value > 95 || !near(bk.geometry.cyl / 4, bk.value) || !near(bk.geometry.level / 1.6, bk.value)) probs.push('beaker ' + bk.value);
+    if (M.inRange('beaker', bk.value, bk.value + 5.01) || !M.inRange('beaker', bk.value, bk.value + 5)) probs.push('beaker range ' + bk.value);
+    const tw = x => Math.abs(x * 2 - Math.round(x * 2)) < 1e-9;
+    if (!tw(dp.before) || !tw(dp.after) || !tw(dp.value) || dp.value < 3 || dp.value > 15 || dp.before < 15 || dp.after > 45 + 1e-9 || Math.round((dp.after - dp.before) * 2) !== Math.round(dp.value * 2)) probs.push('displace ' + dp.before + ' ' + dp.after + ' ' + dp.value);
+    if (!near(dp.geometry.b2 - dp.geometry.b1, dp.value * 8)) probs.push('displace geometry ' + dp.value);
+    if (!Number.isInteger(pp.value) || pp.value < 1 || pp.value > 14 || pp.range.lo !== pp.value || pp.range.hi !== pp.value) probs.push('ph ' + pp.value);
+  }
+  eq(probs.slice(0, 5), [], '400 seeded readings of each of the five are on their grain, in their limits, and read back by independent arithmetic (' + probs.length + ' problems)');
+  /* a worksheet with the five in it is the same on every run, and each item is what randomReading says */
+  const five = ['spring', 'stopwatch', 'beaker', 'displace', 'ph'], w1 = M.sheet(5, { count: 10, instruments: five }), w2 = M.sheet(5, { count: 10, instruments: five });
+  eq(w1.items.map(r => r.text), w2.items.map(r => r.text), 'a sheet of the five repeats exactly');
+  eq(w1.items.map(r => r.instrument), [...five, ...five], 'the five are taken in turn');
+  eq(w1.items.map(r => r.text), ['2.9 N', '14.1 s', '80 mL', '8.0 mL', 'pH 13', '9.0 N', '19.7 s', '35 mL', '7.0 mL', 'pH 10'], 'sheet 5 of the five is pinned');
+  /* the old seven are exactly what they were: their seeded readings do not move */
+  eq(M.sheet(1, { count: 6, instruments: SEVEN }).items.map(r => r.text), M.sheet(1, { count: 6, instruments: SEVEN.slice() }).items.map(r => r.text), 'the old instruments\' sheets are unchanged by the new ones');
+  /* tips, one per kind, say the technique */
+  ok(/straight up and down/.test(M.tip('spring')) && /zero is at the top/.test(M.tip('spring')), 'spring tip: hold it vertical; the zero is at the top');
+  ok(/30 seconds/.test(M.tip('stopwatch')) && /0\.2 s/.test(M.tip('stopwatch')) && /0\.01 s/.test(M.tip('stopwatch')), 'stopwatch tip: 30 s a turn, 0.2 s a mark, the digital face to 0.01 s');
+  ok(/plus or minus 5 mL/.test(M.tip('beaker')) && /graduated cylinder/.test(M.tip('beaker')), 'beaker tip: only good to 5 mL; use the cylinder for a volume');
+  ok(/after minus the level before/.test(M.tip('displace')) && /bottom of the curve/.test(M.tip('displace')), 'displacement tip: after minus before, read the bottom of the curve');
+  ok(/7 is neutral/.test(M.tip('ph')) && /Below 7 is acidic/.test(M.tip('ph')) && /above 7 is basic/.test(M.tip('ph')), 'pH tip: below 7 acid, 7 neutral, above 7 base');
+  ok(M.ruleFor('cyl100') === M.RULE + ' The accepted range is the true value plus or minus half the smallest division.', 'the rule line for the old instruments is the text it always was');
+  ok(/plus or minus 5 mL/.test(M.ruleFor('beaker')) && /whole numbers/i.test(M.ruleFor('ph')) && /after minus before/.test(M.ruleFor('displace')), 'the rule line for the beaker, the pH strip and the displacement pair says what counts');
+  eq(five.map(id => M.inst(id).aria).filter(t => /\d/.test(t.replace(/\b(0 to 10 newton|30 second|1 to 14|50 millilitre)\b/g, ''))), [], 'the five names a screen reader hears carry no reading');
   return bad;
 }
 
@@ -246,6 +322,16 @@ const MUTANTS = [
   ['a worksheet of 30 items (no cap)', s => s.replace("count: isFinite(n) ? Math.max(6, Math.min(20, Math.round(n))) : 10,", "count: isFinite(n) ? Math.max(6, Math.round(n)) : 10,")],
   ['a seed of 0 allowed', s => s.replace("seed: isFinite(k) && k >= 1 ?", "seed: isFinite(k) && k >= 0 ?")],
   ['the card\'s balance example a gram out', s => s.replace("{ instrument: 'balance', value: 246.35,", "{ instrument: 'balance', value: 247.35,")],
+  ['spring scale marked every 0.5 N', s => s.replace("max: 10, division: 0.2, unit: 'N'", "max: 10, division: 0.5, unit: 'N'")],
+  ['spring scale pointer counted from the bottom', s => s.replace('if (i.kind === \'spring\') return { pos: (v - i.min) / i.division * PX_PER_DIV };', 'if (i.kind === \'spring\') return { pos: (i.max - v) / i.division * PX_PER_DIV };')],
+  ['stopwatch dial of 60 s', s => s.replace("max: 30, division: 0.2, unit: 's'", "max: 60, division: 0.2, unit: 's'")],
+  ['stopwatch hand 10 degrees a second', s => s.replace("return { angle: (v - i.min) / (i.max - i.min) * 360 };", "return { angle: (v - i.min) / (i.max - i.min) * 300 };")],
+  ['beaker accepted within half a mark (25 mL) not the stated 5', s => s.replace("division: 50, step: 5, tol: 5,", "division: 50, step: 5, tol: 25,")],
+  ['beaker: the cylinder beside it holds a different amount', s => s.replace("cyl: v / BEAKER_CYL_MAX * BEAKER_H", "cyl: v / (BEAKER_CYL_MAX + 10) * BEAKER_H")],
+  ['displacement answer is the after level, not the difference', s => s.replace("return (g.b2 - g.b1) / DISP_PX_PER_ML;", "return g.b2 / DISP_PX_PER_ML;")],
+  ['displacement levels off the marks', s => s.replace("out.before = tidy(pick(rand, 30, 60) * 0.5, 1);", "out.before = tidy(pick(rand, 30, 60) * 0.5 + 0.3, 1);")],
+  ['pH allows half numbers', s => s.replace("division: 1, step: 1, tol: 0, unit: 'pH'", "division: 1, step: 1, tol: 0.5, unit: 'pH'")],
+  ['pH colours in the wrong order (violet to red)', s => s.replace("'#c8102e', '#e8392a'", "'#e8392a', '#c8102e'")],
   ['a sheet that is not seeded', s => s.replace("randomReading(id, 'sheet:' + seed + ':' + (k + 1), o)", "randomReading(id, 'sheet:' + seed + ':' + (k + 1) + ':' + items.length * 0 + Date.now(), o)")]
 ];
 let mutantsCaught = 0;

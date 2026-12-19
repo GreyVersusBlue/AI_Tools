@@ -109,7 +109,35 @@ await page.dispatchEvent('#projectName', 'change');
 await settle(page);
 eq((await savedNames()).join(','), 'Badminton,New Unit,Volleyball', 'a non-colliding rename is unchanged behaviour');
 
-/* ── 6. no console noise ────────────────────────────────────────────────── */
+/* ── 6. the shipped templates: the original five are as they were, the four sport ones load ── */
+await stubDialogs('Templates', true);
+const options = await page.evaluate(() => Array.from(document.querySelectorAll('#templateSelect option')).map(o => o.value).filter(Boolean));
+eq(options.join(','), 'fitness-circuit,volleyball,striking-fielding,cooperative,fitness-testing,basketball,soccer,badminton,dance', 'nine templates, the five original ones first and in their old order');
+const want = { 'fitness-circuit': 8, 'volleyball': 6, 'striking-fielding': 4, 'cooperative': 4, 'fitness-testing': 5, basketball: 6, soccer: 6, badminton: 5, dance: 5 };
+const first = { basketball: 'Dribbling', soccer: 'Dribbling', badminton: 'Grip & Ready Position', dance: 'Warm-Up Rhythm' };
+await page.evaluate(() => { window.prompt = () => 'Templates'; });
+await page.click('#newProjectBtn');
+await settle(page);
+for (const id of options) {
+  await page.selectOption('#templateSelect', id);
+  await page.click('#loadTemplateBtn');
+  await settle(page, 100);
+  const stations = await page.evaluate((k) => { const raw = JSON.parse(localStorage.getItem(k)); return raw.projects[raw.current].stations; }, KEY);
+  eq(stations.length, want[id], `${id}: ${want[id]} stations load`);
+  if (first[id]) {
+    eq(stations[0].name, first[id], `${id}: starts with ${first[id]}`);
+    ok(stations.every(x => x.name && x.activity.length > 30 && x.equipment), `${id}: every station has an activity and an equipment list`);
+    ok(stations[stations.length - 1].isRest && stations.filter(x => x.isRest).length === 1, `${id}: one rest station, last`);
+    ok(stations.every(x => !x.scored), `${id}: nothing is scored`);
+  }
+}
+eq(await page.evaluate(() => Array.from(document.querySelectorAll('#stationsList .st-name')).length), 5, 'the last template loaded (dance) shows its five stations in the editor');
+await page.setViewportSize({ width: 360, height: 740 });
+await settle(page, 200);
+ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '360 px: the page does not scroll sideways with a template loaded');
+await page.setViewportSize({ width: 1280, height: 900 });
+
+/* ── 7. no console noise ────────────────────────────────────────────────── */
 eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs));
 eq(page.__blocked.length, 0, 'nothing tried to leave the site: ' + JSON.stringify(page.__blocked));
 
