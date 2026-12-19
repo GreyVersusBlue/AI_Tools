@@ -23,7 +23,8 @@
             to the list it makes (WordList.applyImport keeps it); an English pack has none. A word of such a
             pack also has `gender` ('m' | 'f' | '' for a phrase), the one place a word has a key beyond the
             five below; the tags are 'spanish' and the deck's topic, and the part of speech may also be
-            'interjection' or 'phrase'.
+            'interjection', 'phrase' or 'number'. A number (partOfSpeech 'number') and a month name have no
+            gender here (''), so Article mode never prints "el uno" or "el mil", and months take no article.
      name   the list's name once added (the Word Lists card shows it).
      grade  '6–8' or '6–12', or one grade ('6') for a pack banded by grade,
             or a high-school band ('9–10', '11–12', '9–12').
@@ -681,37 +682,37 @@
     ws('greetings', 'así así', 'phrase', '', 'so-so', 'Hoy estoy así así, un poco cansado.')
   ];
   var esNumbers = [
-    ws('numbers', 'cero', 'noun', 'm', 'zero', 'La temperatura de hoy es de cero grados.'),
-    ws('numbers', 'uno', 'noun', 'm', 'one', 'Uno más uno son dos.'),
-    ws('numbers', 'dos', 'noun', 'm', 'two', 'Hay dos ventanas en el aula.'),
-    ws('numbers', 'tres', 'noun', 'm', 'three', 'Mi clase de arte empieza a las tres.'),
-    ws('numbers', 'cuatro', 'noun', 'm', 'four', 'Cuatro estudiantes llegaron temprano.'),
-    ws('numbers', 'cinco', 'noun', 'm', 'five', 'Compré cinco lápices nuevos.'),
-    ws('numbers', 'seis', 'noun', 'm', 'six', 'Mi hermano tiene seis años.'),
-    ws('numbers', 'siete', 'noun', 'm', 'seven', 'La semana tiene siete días.'),
-    ws('numbers', 'ocho', 'noun', 'm', 'eight', 'Dormimos ocho horas por la noche.'),
-    ws('numbers', 'nueve', 'noun', 'm', 'nine', 'Son las nueve de la mañana.'),
-    ws('numbers', 'diez', 'noun', 'm', 'ten', 'Cuento hasta diez muy rápido.'),
-    ws('numbers', 'once', 'noun', 'm', 'eleven', 'Hay once jugadores en un equipo de fútbol.'),
-    ws('numbers', 'doce', 'noun', 'm', 'twelve', 'Un año tiene doce meses.'),
-    ws('numbers', 'trece', 'noun', 'm', 'thirteen', 'Mi primo cumple trece años mañana.'),
-    ws('numbers', 'catorce', 'noun', 'm', 'fourteen', 'Hay catorce niños en el club de lectura.'),
-    ws('numbers', 'quince', 'noun', 'm', 'fifteen', 'Tengo quince minutos para terminar el examen.'),
-    ws('numbers', 'dieciséis', 'noun', 'm', 'sixteen', 'Hay dieciséis sillas en el aula.'),
-    ws('numbers', 'diecisiete', 'noun', 'm', 'seventeen', 'Mi hermana mayor cumple diecisiete años en mayo.'),
-    ws('numbers', 'dieciocho', 'noun', 'm', 'eighteen', 'Hay dieciocho libros en el estante.'),
-    ws('numbers', 'diecinueve', 'noun', 'm', 'nineteen', 'Hay diecinueve estudiantes en el club de ajedrez.'),
-    ws('numbers', 'veinte', 'noun', 'm', 'twenty', 'Mi clase tiene veinte estudiantes.'),
-    ws('numbers', 'veintiuno', 'noun', 'm', 'twenty-one', 'Diez más once son veintiuno.'),
-    ws('numbers', 'treinta', 'noun', 'm', 'thirty', 'Abril tiene treinta días.'),
-    ws('numbers', 'cuarenta', 'noun', 'm', 'forty', 'La clase dura cuarenta minutos.'),
-    ws('numbers', 'cincuenta', 'noun', 'm', 'fifty', 'El libro tiene cincuenta páginas.'),
-    ws('numbers', 'sesenta', 'noun', 'm', 'sixty', 'Una hora tiene sesenta minutos.'),
-    ws('numbers', 'setenta', 'noun', 'm', 'seventy', 'Mi abuela tiene setenta años.'),
-    ws('numbers', 'ochenta', 'noun', 'm', 'eighty', 'Mi abuelo tiene ochenta años.'),
-    ws('numbers', 'noventa', 'noun', 'm', 'ninety', 'Saqué noventa puntos en el examen.'),
-    ws('numbers', 'cien', 'noun', 'm', 'one hundred', 'Un siglo tiene cien años.'),
-    ws('numbers', 'mil', 'noun', 'm', 'one thousand', 'Hay mil libros en la biblioteca de la escuela.')
+    ws('numbers', 'cero', 'number', '', 'zero', 'La temperatura de hoy es de cero grados.'),
+    ws('numbers', 'uno', 'number', '', 'one', 'Uno más uno son dos.'),
+    ws('numbers', 'dos', 'number', '', 'two', 'Hay dos ventanas en el aula.'),
+    ws('numbers', 'tres', 'number', '', 'three', 'Mi clase de arte empieza a las tres.'),
+    ws('numbers', 'cuatro', 'number', '', 'four', 'Cuatro estudiantes llegaron temprano.'),
+    ws('numbers', 'cinco', 'number', '', 'five', 'Compré cinco lápices nuevos.'),
+    ws('numbers', 'seis', 'number', '', 'six', 'Mi hermano tiene seis años.'),
+    ws('numbers', 'siete', 'number', '', 'seven', 'La semana tiene siete días.'),
+    ws('numbers', 'ocho', 'number', '', 'eight', 'Dormimos ocho horas por la noche.'),
+    ws('numbers', 'nueve', 'number', '', 'nine', 'Son las nueve de la mañana.'),
+    ws('numbers', 'diez', 'number', '', 'ten', 'Cuento hasta diez muy rápido.'),
+    ws('numbers', 'once', 'number', '', 'eleven', 'Hay once jugadores en un equipo de fútbol.'),
+    ws('numbers', 'doce', 'number', '', 'twelve', 'Un año tiene doce meses.'),
+    ws('numbers', 'trece', 'number', '', 'thirteen', 'Mi primo cumple trece años mañana.'),
+    ws('numbers', 'catorce', 'number', '', 'fourteen', 'Hay catorce niños en el club de lectura.'),
+    ws('numbers', 'quince', 'number', '', 'fifteen', 'Tengo quince minutos para terminar el examen.'),
+    ws('numbers', 'dieciséis', 'number', '', 'sixteen', 'Hay dieciséis sillas en el aula.'),
+    ws('numbers', 'diecisiete', 'number', '', 'seventeen', 'Mi hermana mayor cumple diecisiete años en mayo.'),
+    ws('numbers', 'dieciocho', 'number', '', 'eighteen', 'Hay dieciocho libros en el estante.'),
+    ws('numbers', 'diecinueve', 'number', '', 'nineteen', 'Hay diecinueve estudiantes en el club de ajedrez.'),
+    ws('numbers', 'veinte', 'number', '', 'twenty', 'Mi clase tiene veinte estudiantes.'),
+    ws('numbers', 'veintiuno', 'number', '', 'twenty-one', 'Diez más once son veintiuno.'),
+    ws('numbers', 'treinta', 'number', '', 'thirty', 'Abril tiene treinta días.'),
+    ws('numbers', 'cuarenta', 'number', '', 'forty', 'La clase dura cuarenta minutos.'),
+    ws('numbers', 'cincuenta', 'number', '', 'fifty', 'El libro tiene cincuenta páginas.'),
+    ws('numbers', 'sesenta', 'number', '', 'sixty', 'Una hora tiene sesenta minutos.'),
+    ws('numbers', 'setenta', 'number', '', 'seventy', 'Mi abuela tiene setenta años.'),
+    ws('numbers', 'ochenta', 'number', '', 'eighty', 'Mi abuelo tiene ochenta años.'),
+    ws('numbers', 'noventa', 'number', '', 'ninety', 'Saqué noventa puntos en el examen.'),
+    ws('numbers', 'cien', 'number', '', 'one hundred', 'Un siglo tiene cien años.'),
+    ws('numbers', 'mil', 'number', '', 'one thousand', 'Hay mil libros en la biblioteca de la escuela.')
   ];
   var esCalendar = [
     ws('calendar-weather', 'lunes', 'noun', 'm', 'Monday', 'Los lunes tenemos clase de música.'),
@@ -721,18 +722,18 @@
     ws('calendar-weather', 'viernes', 'noun', 'm', 'Friday', 'El viernes no hay tarea.'),
     ws('calendar-weather', 'sábado', 'noun', 'm', 'Saturday', 'El sábado visito a mis abuelos.'),
     ws('calendar-weather', 'domingo', 'noun', 'm', 'Sunday', 'El domingo descanso con mi familia.'),
-    ws('calendar-weather', 'enero', 'noun', 'm', 'January', 'Mi cumpleaños es en enero.'),
-    ws('calendar-weather', 'febrero', 'noun', 'm', 'February', 'Febrero es el mes más corto del año.'),
-    ws('calendar-weather', 'marzo', 'noun', 'm', 'March', 'Mi examen de ciencias es en marzo.'),
-    ws('calendar-weather', 'abril', 'noun', 'm', 'April', 'Mi hermano nació en abril.'),
-    ws('calendar-weather', 'mayo', 'noun', 'm', 'May', 'Mi prima nació en mayo.'),
-    ws('calendar-weather', 'junio', 'noun', 'm', 'June', 'En mi escuela, el año escolar termina en junio.'),
-    ws('calendar-weather', 'julio', 'noun', 'm', 'July', 'En julio visitamos a mis tíos.'),
-    ws('calendar-weather', 'agosto', 'noun', 'm', 'August', 'En mi escuela, el año escolar empieza en agosto.'),
-    ws('calendar-weather', 'septiembre', 'noun', 'm', 'September', 'Septiembre es el noveno mes del año.'),
-    ws('calendar-weather', 'octubre', 'noun', 'm', 'October', 'Octubre es el décimo mes del año.'),
-    ws('calendar-weather', 'noviembre', 'noun', 'm', 'November', 'Mi examen de historia es en noviembre.'),
-    ws('calendar-weather', 'diciembre', 'noun', 'm', 'December', 'Diciembre es el último mes del año.'),
+    ws('calendar-weather', 'enero', 'noun', '', 'January', 'Mi cumpleaños es en enero.'),
+    ws('calendar-weather', 'febrero', 'noun', '', 'February', 'Febrero es el mes más corto del año.'),
+    ws('calendar-weather', 'marzo', 'noun', '', 'March', 'Mi examen de ciencias es en marzo.'),
+    ws('calendar-weather', 'abril', 'noun', '', 'April', 'Mi hermano nació en abril.'),
+    ws('calendar-weather', 'mayo', 'noun', '', 'May', 'Mi prima nació en mayo.'),
+    ws('calendar-weather', 'junio', 'noun', '', 'June', 'En mi escuela, el año escolar termina en junio.'),
+    ws('calendar-weather', 'julio', 'noun', '', 'July', 'En julio visitamos a mis tíos.'),
+    ws('calendar-weather', 'agosto', 'noun', '', 'August', 'En mi escuela, el año escolar empieza en agosto.'),
+    ws('calendar-weather', 'septiembre', 'noun', '', 'September', 'Septiembre es el noveno mes del año.'),
+    ws('calendar-weather', 'octubre', 'noun', '', 'October', 'Octubre es el décimo mes del año.'),
+    ws('calendar-weather', 'noviembre', 'noun', '', 'November', 'Mi examen de historia es en noviembre.'),
+    ws('calendar-weather', 'diciembre', 'noun', '', 'December', 'Diciembre es el último mes del año.'),
     ws('calendar-weather', 'sol', 'noun', 'm', 'sun', 'Hoy hay sol y el cielo está azul.'),
     ws('calendar-weather', 'lluvia', 'noun', 'f', 'rain', 'La lluvia cae sobre el patio de la escuela.'),
     ws('calendar-weather', 'viento', 'noun', 'm', 'wind', 'El viento mueve las hojas de los árboles.'),
@@ -785,7 +786,7 @@
     ws('food', 'uva', 'noun', 'f', 'grape', 'Esta uva verde es muy dulce.'),
     ws('food', 'fresa', 'noun', 'f', 'strawberry', 'La fresa es roja y dulce.'),
     ws('food', 'sandía', 'noun', 'f', 'watermelon', 'La sandía es perfecta en verano.'),
-    ws('food', 'verdura', 'noun', 'f', 'vegetable', 'Debemos comer verdura en cada comida.'),
+    ws('food', 'verdura', 'noun', 'f', 'vegetable', 'Debemos comer verduras todos los días.'),
     ws('food', 'zanahoria', 'noun', 'f', 'carrot', 'El conejo come una zanahoria.'),
     ws('food', 'tomate', 'noun', 'm', 'tomato', 'Corto un tomate para la ensalada.'),
     ws('food', 'papa', 'noun', 'f', 'potato', 'La papa se cultiva en los Andes.'),
@@ -864,7 +865,8 @@
     { id: 'es-family', name: 'Spanish: Family', grade: '6–8', lang: 'es', words: esFamily,
       description: '20 family words in Spanish (madre, abuelo, primo, sobrina), each with its English meaning, its gender and a short sentence. Model-drafted, second-model checked.' },
     { id: 'es-food', name: 'Spanish: Food', grade: '6–8', lang: 'es', words: esFood,
-      description: '30 foods and meals in Spanish (pan, manzana, sopa, desayuno), each with its English meaning, its gender and a short sentence. Model-drafted, second-model checked.' },
+      description: '30 foods and meals in Spanish (pan, manzana, sopa, desayuno), each with its English meaning, its gender and a short sentence. Model-drafted, second-model checked.',
+      note: 'The sentence for verdura uses the plural (verduras), so Fill in the blank leaves that one card out.' },
     { id: 'es-school-subjects', name: 'Spanish: School subjects', grade: '6–8', lang: 'es', words: esSubjects,
       description: '15 school subjects in Spanish (matemáticas, historia, música, educación física), each with its English meaning, its gender and a short sentence. Model-drafted, second-model checked.' }
   ];
@@ -895,10 +897,12 @@
   };
   var ES_STRESSED_A = ['agua', 'aula', 'águila', 'arma', 'alma', 'área', 'ave', 'hada', 'hambre', 'hacha', 'ala', 'ancla', 'arpa'];
   var ES_PLURAL = ['matemáticas', 'ciencias'];
-  var FR_ASPIRATED_H = ['haricot', 'héros', 'hibou', 'hockey', 'honte', 'hasard', 'hamburger', 'huit', 'hérisson', 'hanche', 'hauteur', 'hangar', 'hamster'];
+  var FR_ASPIRATED_H = ['haricot', 'héros', 'hibou', 'hockey', 'honte', 'hasard', 'hamburger', 'huit', 'hérisson', 'hanche', 'hauteur', 'hangar', 'hamster',
+    'haine', 'hache', 'haut', 'hall', 'héron', 'hareng', 'hamac', 'harpe', 'homard', 'housse'];
   function startsWithVowelFr(t) {
     var c = t.charAt(0).toLowerCase();
-    if ('aeiouyàâäéèêëîïôöùûüœ'.indexOf(c) !== -1) return true;
+    if (c === 'y') return false; // le yaourt, le yoga: an initial y before a vowel is not elided
+    if ('aeiouàâäéèêëîïôöùûüœ'.indexOf(c) !== -1) return true;
     return c === 'h' && FR_ASPIRATED_H.indexOf(t.toLowerCase()) === -1;
   }
   function genderArticle(lang, gender, term) {
@@ -927,7 +931,7 @@
       if (g === 'n') return mark;
       if (/^[aeiouàèéìòù]/i.test(t) || /^h/i.test(t)) return "l'" + t + ' (' + g + ')';
       if (g === 'f') return 'la ' + t;
-      return /^(s[^aeiouàèéìòù\s]|z|gn|ps|x|y)/i.test(t) ? 'lo ' + t : 'il ' + t;
+      return /^(s[^aeiouàèéìòù\s]|z|gn|pn|ps|x|y)/i.test(t) ? 'lo ' + t : 'il ' + t;
     }
     return mark;
   }

@@ -68,11 +68,12 @@ for (const p of V.packs) {
 ok(V.get('nope') === null && V.asList('nope') === null, 'an unknown id is null');
 
 /* ---- every word ---- */
-const POS = new Set(['noun', 'verb', 'adjective', 'adverb', 'prefix', 'suffix', 'root', 'interjection', 'phrase']);
+const POS = new Set(['noun', 'verb', 'adjective', 'adverb', 'prefix', 'suffix', 'root', 'interjection', 'phrase', 'number']);
 const TAGS = new Set(['greek', 'latin', 'prefix', 'suffix', 'tier2', 'argument', 'informational', 'literary', 'confusable', 'grade:6', 'grade:7', 'grade:8', 'grade:9-10', 'grade:11-12', 'grade:9-12', 'spanish', 'classroom', 'greetings', 'numbers', 'calendar-weather', 'family', 'food', 'school-subjects']);
 const PACK_TAG = { argument: 'argument', informational: 'informational', 'literary-terms': 'literary' };
 const ORD = ['first: ', '; second: ', '; third: '];
 const KEYS = ['term', 'definition', 'example', 'partOfSpeech', 'tags'];
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const ES_TOPIC = { 'es-classroom': 'classroom', 'es-greetings': 'greetings', 'es-numbers': 'numbers', 'es-calendar-weather': 'calendar-weather', 'es-family': 'family', 'es-food': 'food', 'es-school-subjects': 'school-subjects' };
 const isAffix = (w) => w.partOfSpeech === 'prefix' || w.partOfSpeech === 'suffix';
 const isRoot = (w) => w.partOfSpeech === 'root';
@@ -112,11 +113,14 @@ for (const p of V.packs) {
       eq(p.lang, 'es', `${at}: a Spanish deck says lang es`);
       eq(w.tags, ['spanish', ES_TOPIC[p.id]], `${at}: tagged spanish and its topic`);
       eq(p.grade, '6–8', `${at}: deck grade`);
-      if (w.partOfSpeech === 'noun') ok(w.gender === 'm' || w.gender === 'f', `${at}: a noun has a gender (${w.gender})`);
-      else eq(w.gender, '', `${at}: a phrase has no gender`);
+      const isMonth = p.id === 'es-calendar-weather' && MONTHS.includes(w.term);
+      if (w.partOfSpeech === 'noun' && !isMonth) ok(w.gender === 'm' || w.gender === 'f', `${at}: a noun has a gender (${w.gender})`);
+      else eq(w.gender, '', `${at}: a phrase, a number or a month has no gender (no article is printed)`);
+      if (p.id === 'es-numbers') eq(w.partOfSpeech, 'number', `${at}: a number's part of speech is number`);
       ok(!wholeWord(w.definition, w.term), `${at}: the definition (English) does not use the term`);
       const b = S.blankOut(w.example, w.term);
-      ok(b && b.answer.toLowerCase() === w.term, `${at}: the example holds the term (case aside), so Fill in the blank finds it`);
+      if (w.term === 'verdura') ok(!b && /verduras/.test(w.example), `${at}: the one example that holds the plural, so Fill in the blank leaves it out (the pack's note says so)`);
+      else ok(b && b.answer.toLowerCase() === w.term, `${at}: the example holds the term (case aside), so Fill in the blank finds it`);
       ok(/^[\p{Ll}¿]/u.test(w.term) && !/\s{2}|^\s|\s$/.test(w.term), `${at}: a lower-case term, single spaces`);
       if (b) inCloze++;
     } else if (p.id === 'confusables') {
@@ -166,7 +170,7 @@ for (const p of V.packs) {
 eq(words, 660, 'every word was read');
 eq(halvesSeen.size, 83, 'the 40 confusable cards hold 83 words: 37 pairs and 3 trios');
 eq(rootsInCloze, ['graph'], 'of the roots, only graph is a whole word in its sentence (the file\'s header says so)');
-eq(inCloze, 60 + 200 + 1 + 60 + 175, 'the 260 argument, informational and Tier-2 words, the 60 literary terms and all 175 Spanish words work in Fill in the blank, and graph');
+eq(inCloze, 60 + 200 + 1 + 60 + 174, 'the 260 argument, informational and Tier-2 words, the 60 literary terms and 174 of the 175 Spanish words work in Fill in the blank, and graph');
 
 /* ---- across packs ---- */
 const allTerms = (pre) => V.packs.filter((p) => p.id.startsWith(pre)).flatMap((p) => p.words.map((w) => w.term.toLowerCase()));
@@ -207,6 +211,9 @@ const esTerms = es.flatMap((p) => p.words.map((w) => w.term));
 eq(new Set(esTerms).size, 175, 'no Spanish term is on two decks');
 // (What Add stores, the list's lang and each word's gender, needs the page's storage: smoke-starters.mjs checks it.)
 
+eq(es.flatMap((p) => p.words).filter((w) => w.gender === 'm' || w.gender === 'f').length, 175 - 31 - 12 - 20, 'Spanish words with a gender: 175 less 31 numbers, 12 months and 20 greeting phrases');
+eq(V.get('es-food').words.find((w) => w.term === 'verdura').example, 'Debemos comer verduras todos los días.', 'verdura: the example says verduras todos los días');
+
 /* ---- gender on cards: genderCode and genderArticle ---- */
 const GA = V.genderArticle, GC = V.genderCode;
 eq(['m', 'F', 'masc', 'fem', 'el', 'la', 'der', 'die', 'das', 'neuter', '', 'x', null].map(GC), ['m', 'f', 'm', 'f', 'm', 'f', 'm', 'f', 'n', 'n', '', '', ''], 'genderCode reads m/f/n and the free text Word Lists keeps');
@@ -217,6 +224,12 @@ eq([GA('de', 'm', 'Tisch'), GA('de', 'f', 'Lampe'), GA('de', 'n', 'Haus')], ['de
 eq([GA('fr', 'm', 'livre'), GA('fr', 'f', 'table')], ['le livre', 'la table'], 'fr: le, la');
 eq([GA('fr', 'm', 'ami'), GA('fr', 'f', 'école'), GA('fr', 'f', 'heure')], ["l'ami (m)", "l'école (f)", "l'heure (f)"], "fr: l' before a vowel or a mute h, with (m) or (f)");
 eq(GA('fr', 'm', 'haricot'), 'le haricot', 'fr: an aspirated h takes le');
+eq(['haine', 'hache', 'haut', 'hall', 'héron', 'hibou', 'héros', 'hasard', 'honte', 'hareng', 'hamac', 'harpe', 'hanche', 'homard', 'housse'].map((t) => GA('fr', 'm', t)),
+  ['haine', 'hache', 'haut', 'hall', 'héron', 'hibou', 'héros', 'hasard', 'honte', 'hareng', 'hamac', 'harpe', 'hanche', 'homard', 'housse'].map((t) => 'le ' + t), 'fr: the aspirated h words take le/la, not l\'');
+eq([GA('fr', 'f', 'haine'), GA('fr', 'f', 'harpe')], ['la haine', 'la harpe'], 'fr: and la for a feminine');
+eq([GA('fr', 'f', 'heure'), GA('fr', 'm', 'hôtel')], ["l'heure (f)", "l'hôtel (m)"], 'fr: a mute h still elides');
+eq([GA('fr', 'm', 'yaourt'), GA('fr', 'm', 'yoga')], ['le yaourt', 'le yoga'], 'fr: an initial y is not elided');
+eq(GA('it', 'm', 'pneumatico'), 'lo pneumatico', 'it: pn- takes lo');
 eq([GA('it', 'm', 'libro'), GA('it', 'm', 'zaino'), GA('it', 'f', 'scuola'), GA('it', 'm', 'amico'), GA('it', 'f', 'amica')], ['il libro', 'lo zaino', 'la scuola', "l'amico (m)", "l'amica (f)"], 'it: il, lo, la, l\'');
 eq([GA('xx', 'm', 'foo'), GA('', 'f', 'bar'), GA('pt-BR', 'n', 'baz')], ['foo (m)', 'bar (f)', 'baz (n)'], 'an unknown language shows (m), (f) or (n)');
 eq([GA('es', '', 'hola'), GA('es', 'x', 'hola'), GA('es', 'm', '')], ['hola', 'hola', ''], 'no gender: the term as it is');
