@@ -322,6 +322,127 @@
         { id: 'plant', label: 'Flowering plant' }
       ],
       nodes: [], edges: [], order: []
+    },
+    {
+      id: 'circular-flow',
+      short: 'Circular flow',
+      group: 'social',
+      title: 'The circular flow of the economy',
+      standard: 'D2.Eco.3.6-8',
+      note: 'A model: money flows one way round, and goods, services and resources flow the other.',
+      big: true,
+      nodes: [
+        { id: 'households', label: 'Households', icon: 'house', x: 450, y: 55, w: 270 },
+        { id: 'factor', label: 'Factor market', icon: 'layers', x: 125, y: 300, w: 230, h: 92 },
+        { id: 'product', label: 'Product market', icon: 'coins', x: 775, y: 300, w: 230, h: 92 },
+        { id: 'firms', label: 'Firms', icon: 'factory', x: 450, y: 545, w: 230 },
+        { id: 'government', label: 'Government', icon: 'capitol', x: 450, y: 300, w: 290 }
+      ],
+      edges: [
+        { id: 'labor', from: 'households', to: 'factor', label: 'Labor, land, capital', via: [130, 120], lx: 112, ly: 190,
+          driver: 'Households’ need for income',
+          caption: 'Labor, land, capital: households own the resources firms need. In the factor market they sell the use of their work, land, and money or equipment (capital). Owners also supply the risk-taking that earns profit.' },
+        { id: 'resources', from: 'factor', to: 'firms', label: 'Resources', via: [130, 480], lx: 105, ly: 440,
+          driver: 'Firms’ need for resources to make things',
+          caption: 'Resources: firms hire workers and buy or rent land and capital in the factor market. They combine these resources to produce goods and services.' },
+        { id: 'goods-sold', from: 'firms', to: 'product', label: 'Goods and services', via: [770, 480], lx: 790, ly: 440,
+          driver: 'Firms’ search for profit',
+          caption: 'Goods and services: firms offer what they have made for sale in the product market. Goods are things; services are work done for others.' },
+        { id: 'goods-bought', from: 'product', to: 'households', label: 'Goods and services', via: [780, 110], lx: 805, ly: 70,
+          driver: 'Households’ wants and needs',
+          caption: 'Goods and services: households receive the goods and services they bought in the product market, such as food, clothing and haircuts.' },
+        { id: 'spending', from: 'households', to: 'product', label: 'Consumer spending', via: [640, 175], lx: 665, ly: 140,
+          driver: 'Households’ wants and needs',
+          caption: 'Consumer spending: households pay money for the goods and services they buy in the product market. Households spend part of their income and may save the rest.' },
+        { id: 'revenue', from: 'product', to: 'firms', label: 'Sales revenue', via: [610, 420], lx: 590, ly: 482,
+          driver: 'Firms selling what they have made',
+          caption: 'Sales revenue: the money that households spend becomes the firms’ sales revenue, the money firms receive from selling their goods and services.' },
+        { id: 'payments', from: 'firms', to: 'factor', label: 'Factor payments', via: [290, 420], lx: 290, ly: 468,
+          driver: 'Firms paying for the resources they use',
+          caption: 'Factor payments: firms pay for resources: wages for labor, rent for land, interest for capital. What is left after all costs is profit, for the owners.' },
+        { id: 'income', from: 'factor', to: 'households', label: 'Income', via: [225, 175], lx: 250, ly: 110,
+          driver: 'Households selling the use of their resources',
+          caption: 'Income: the payments pass through the factor market to households as wages, rent, interest and profit. Households then spend it, and the ring starts again.' },
+        { id: 'taxes-households', from: 'households', to: 'government', label: 'Taxes', via: [385, 180], lx: 330, ly: 208,
+          driver: 'Laws that set taxes',
+          caption: 'Taxes: households pay taxes, such as income taxes and sales taxes, to the government.' },
+        { id: 'taxes-firms', from: 'firms', to: 'government', label: 'Taxes', via: [385, 420], lx: 330, ly: 395,
+          driver: 'Laws that set taxes',
+          caption: 'Taxes: firms pay taxes, such as taxes on their profit and on their property, to the government.' },
+        { id: 'gov-spending', from: 'government', to: 'product', also: ['households'], label: 'Purchases, transfers', alsoVia: [[565, 190]], lx: 495, ly: 212,
+          driver: 'Decisions by elected officials on how to use tax money',
+          caption: 'Purchases, transfers: the government uses tax money to buy goods and services, such as road repairs, and to pay transfers to households, such as unemployment benefits.' }
+      ],
+      order: ['labor', 'resources', 'goods-sold', 'goods-bought', 'spending', 'revenue', 'payments', 'income',
+        'taxes-households', 'taxes-firms', 'gov-spending']
+    },
+    {
+      id: 'business-cycle',
+      short: 'Business cycle',
+      group: 'social',
+      title: 'The business cycle',
+      standard: 'D2.Eco.11.6-8',
+      note: 'The economy tends to grow over time, so peaks are often higher. Cycles vary in length and size.',
+      big: true,
+      nodes: [
+        { id: 'expansion', label: 'Expansion', icon: 'plant', x: 140, y: 300, w: 270, h: 92 },
+        { id: 'peak', label: 'Peak', icon: 'mountain', x: 450, y: 70, w: 250 },
+        { id: 'contraction', label: 'Contraction', icon: 'sediment', x: 760, y: 300, w: 270 },
+        { id: 'trough', label: 'Trough', icon: 'wave', x: 450, y: 530, w: 250 }
+      ],
+      edges: [
+        { id: 'rising', from: 'expansion', to: 'peak', label: 'Growth tops out', via: [160, 110], lx: 215, ly: 150,
+          driver: 'Rising spending and hiring',
+          caption: 'Growth tops out: in an expansion, spending, output and hiring rise. The economy reaches a peak, its highest point before a downturn, when output stops rising.' },
+        { id: 'turning-down', from: 'peak', to: 'contraction', label: 'Turning down', via: [740, 110], lx: 695, ly: 150,
+          driver: 'Falling spending and confidence',
+          caption: 'Turning down: spending falls, for reasons such as costly borrowing, lower confidence or a surprise like a disaster. Firms sell less, make less and hire fewer workers.' },
+        { id: 'bottoming-out', from: 'contraction', to: 'trough', label: 'Bottoming out', via: [740, 490], lx: 690, ly: 450,
+          driver: 'Less spending, less production, fewer jobs',
+          caption: 'Bottoming out: output falls and unemployment rises. A drop across the economy lasting over a few months is a recession. The trough is the lowest point.' },
+        { id: 'recovery', from: 'trough', to: 'expansion', label: 'Recovery', via: [160, 490], lx: 215, ly: 450,
+          driver: 'Spending and hiring starting to rise again',
+          caption: 'Recovery: after the trough, spending and hiring begin to rise again and output grows. A new expansion begins. Some recoveries take months and others take years.' }
+      ],
+      order: ['rising', 'turning-down', 'bottoming-out', 'recovery']
+    },
+    {
+      id: 'dynastic-cycle',
+      short: 'Dynastic cycle',
+      group: 'social',
+      title: 'The dynastic cycle',
+      standard: 'D2.His.14.6-8',
+      note: 'The traditional Chinese explanation for dynasties rising and falling, not a law of history.',
+      big: true,
+      nodes: [
+        { id: 'claim', label: 'New dynasty claims the Mandate', icon: 'crown', x: 450, y: 62, w: 400, h: 92 },
+        { id: 'peace', label: 'Peace and prosperity', icon: 'plant', x: 745, y: 225, w: 280, h: 92 },
+        { id: 'decline', label: 'Decline and corruption', icon: 'coins', x: 745, y: 385, w: 280, h: 92 },
+        { id: 'disasters', label: 'Disasters and revolts', icon: 'flame', x: 450, y: 540, w: 300, h: 92 },
+        { id: 'lost', label: 'Mandate seen as lost', icon: 'cloud', x: 155, y: 385, w: 280, h: 92 },
+        { id: 'overthrow', label: 'Overthrow', icon: 'apart', x: 155, y: 225, w: 250 }
+      ],
+      edges: [
+        { id: 'strong-rule', from: 'claim', to: 'peace', label: 'Strong rule', via: [690, 105], lx: 790, ly: 118,
+          driver: 'A ruler and officials who govern well',
+          caption: 'Strong rule: in the traditional account, the new ruler governs well. Order returns, taxes are fair, farming and trade grow, and the government builds roads and canals.' },
+        { id: 'weakening', from: 'peace', to: 'decline', label: 'Rulers weaken', lx: 615, ly: 305,
+          driver: 'Weak rulers and officials who put themselves first',
+          caption: 'Rulers weaken: in this account, later rulers care more about luxury than ruling. Officials take bribes, powerful families avoid taxes, and the government loses money.' },
+        { id: 'hardship', from: 'decline', to: 'disasters', label: 'Hardship grows', via: [700, 505], lx: 770, ly: 520,
+          driver: 'Natural disasters and the failure to respond',
+          caption: 'Hardship grows: floods, droughts or famines hit farmers hard, and the weakened government fails to help. Heavy taxes and hunger push many people to join rebellions.' },
+        { id: 'faith', from: 'disasters', to: 'lost', label: 'People lose faith', via: [200, 505], lx: 125, ly: 520,
+          driver: 'The belief that Heaven judges rulers',
+          caption: 'People lose faith: traditionally, disasters and revolts were taken as signs that Heaven was withdrawing its approval. People said the ruler had lost the Mandate of Heaven.' },
+        { id: 'rebellion', from: 'lost', to: 'overthrow', label: 'Rebellion wins', lx: 240, ly: 303,
+          driver: 'A strong rebel leader or army',
+          caption: 'Rebellion wins: a rebel leader, a rival general or an invading people defeats the last ruler, and the dynasty ends.' },
+        { id: 'new-claim', from: 'overthrow', to: 'claim', label: 'New ruler claims it', via: [115, 110], lx: 95, ly: 60,
+          driver: 'The winner’s claim that Heaven approves',
+          caption: 'New ruler claims it: the winner says Heaven has chosen him and starts a new dynasty. The Zhou first used this idea after overthrowing the Shang (about 1046 BCE).' }
+      ],
+      order: ['strong-rule', 'weakening', 'hardship', 'faith', 'rebellion', 'new-claim']
     }
   ];
 
@@ -404,7 +525,7 @@
     }
   };
   /* CYCLES.life stands in for the first ring (the page's default); get('life', kind) gives the others. */
-  Object.assign(CYCLES[CYCLES.length - 1], {
+  Object.assign(byId(CYCLES, 'life'), {
     title: LIFE.butterfly.title, note: LIFE.butterfly.note, nodes: LIFE.butterfly.nodes,
     edges: LIFE.butterfly.edges, order: LIFE.butterfly.order, kind: 'butterfly'
   });
@@ -470,6 +591,25 @@
         { id: 'dispersal', label: 'Seed dispersal' }],
       answer: 'pollination', step: 'pollination',
       explain: 'Pollination: pollen is carried to the flower by wind or by animals. Once sperm cells from the pollen fertilize the egg cells in the ovules, the ovules can grow into seeds.'
+    },
+    'circular-flow': {
+      id: 'circular-flow', cycle: 'circular-flow', question: 'Households spend money in the product market. What is that money to the firms that sell the goods?',
+      choices: [{ id: 'revenue', label: 'Sales revenue' }, { id: 'income', label: 'Household income' }, { id: 'taxes', label: 'Taxes' }],
+      answer: 'revenue', step: 'revenue',
+      explain: 'Sales revenue: the money households spend is what firms receive from selling. Firms then use it to pay for resources.'
+    },
+    'business-cycle': {
+      id: 'business-cycle', cycle: 'business-cycle', question: 'The economy has just reached a peak. What phase comes next?',
+      choices: [{ id: 'expansion', label: 'Expansion' }, { id: 'contraction', label: 'Contraction' }, { id: 'trough', label: 'Trough' }],
+      answer: 'contraction', step: 'turning-down',
+      explain: 'A contraction. After a peak, spending, output and hiring fall. The trough, the lowest point, comes later.'
+    },
+    'dynastic-cycle': {
+      id: 'dynastic-cycle', cycle: 'dynastic-cycle', question: 'Floods and famines strike and farmers rebel. In the traditional Chinese view, what did people take this to mean?',
+      choices: [{ id: 'lost', label: 'The ruler had lost the Mandate of Heaven' }, { id: 'won', label: 'The ruler had just won the Mandate of Heaven' },
+        { id: 'pleased', label: 'Heaven was pleased with the ruler' }],
+      answer: 'lost', step: 'faith',
+      explain: 'In the traditional view, disasters and revolts were signs that Heaven was withdrawing its approval, so people said the ruler had lost the Mandate of Heaven.'
     }
   };
 
@@ -501,7 +641,12 @@
     flower: 'M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 10c-1-3-1-5 0-7 1 2 1 4 0 7M14 12c3-1 5-1 7 0-2 1-4 1-7 0M12 14c1 3 1 5 0 7-1-2-1-4 0-7M10 12c-3 1-5 1-7 0 2-1 4-1 7 0',
     seed: 'M12 4c4 2 6 7 4 12-1 3-3 4-4 4s-3-1-4-4c-2-5 0-10 4-12zM12 9v8',
     butterfly: 'M12 6v13M12 12C8 5 3 6 3 10s4 5 9 2M12 12c4-7 9-6 9-2s-4 5-9 2M12 12c-5 1-6 5-4 7s4-2 4-7M12 12c5 1 6 5 4 7s-4-2-4-7',
-    hopper: 'M4 16h11l3-6 2 1M7 16l-3 4M11 16l1 4M15 16l3 4M18 10l-1-4'
+    hopper: 'M4 16h11l3-6 2 1M7 16l-3 4M11 16l1 4M15 16l3 4M18 10l-1-4',
+    house: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
+    factory: 'M3 20V10l6 4v-4l6 4V5h4v15zM8 17h1M13 17h1',
+    coins: 'M5 6a7 3 0 1 0 14 0 7 3 0 1 0-14 0M5 6v6a7 3 0 0 0 14 0V6M5 12v6a7 3 0 0 0 14 0v-6',
+    capitol: 'M3 9l9-6 9 6H3zM6 9v9M10 9v9M14 9v9M18 9v9M3 20h18',
+    crown: 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5zM5 19h14'
   };
 
   function byId(list, id) {

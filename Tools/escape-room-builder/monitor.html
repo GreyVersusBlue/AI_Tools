@@ -21,6 +21,8 @@
 <script src="../../_shared/stations.js"></script>
 <script src="../../_shared/print-kit.js"></script>
 <script src="../../_shared/stations-debrief.js"></script>
+<script src="../../_shared/countdown.js"></script>
+<script src="../../_shared/stage.js"></script>
 <script src="er-board.js"></script>
 <script src="../../_shared/vendor/jsqr/jsqr.js"></script>
 <link rel="stylesheet" href="../../_shared/ink-paper.css">
@@ -87,6 +89,36 @@
   .clock-readout { font-variant-numeric: tabular-nums; font-weight: 700; align-self: center; }
   .roster input.team-name { width: 100%; min-width: 7rem; font: inherit; padding: .3rem .4rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
   .status-line { font-size: .82rem; color: var(--muted); margin-top: .5rem; }
+
+  .table-scroll { overflow-x: auto; }   /* a wide roster scrolls inside its card, not the page (360 px) */
+  .limit-row { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; font-size: .9rem; }
+  .limit-row input { width: 5rem; font: inherit; padding: .3rem .4rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
+  [hidden] { display: none !important; }
+  /* Project escape clock (WG13): a dark board like 017's and 018's; an id-level rule so stage.js's fallback
+     paper background (injected after this sheet) does not win. Never a code, an answer or a hint on it. */
+  #escapeStage { background: #12151b; color: #f4f3ee; flex-direction: column; align-items: center; padding: 2.5vh 3vw; overflow: auto; }
+  #escapeStage:not([hidden]) { display: flex; }
+  #escapeStage.is-fullscreen { background: #12151b; color: #f4f3ee; }
+  #escapeStage .es-head { text-align: center; flex: 0 0 auto; width: 100%; }
+  #escapeStage .es-title { font-size: 1.5rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9fb6cf; }
+  #escapeStage .es-clock { font-family: Consolas, "DejaVu Sans Mono", monospace; font-weight: 700; line-height: 1; font-size: clamp(4rem, 14vw, 12rem); }
+  #escapeStage .es-clock.low { color: #f0b35a; }
+  #escapeStage .es-clock.out { color: #ff8c7a; }
+  #escapeStage .es-state { font-size: 1.5rem; color: #a7a9b2; margin-top: .3rem; }
+  #escapeStage .es-list { list-style: none; margin: 2vh 0 0; padding: 0; width: 100%; max-width: 110rem; flex: 1 1 auto; }
+  #escapeStage .es-row { display: grid; grid-template-columns: minmax(8rem, 22rem) minmax(6rem, 1fr) minmax(7rem, auto); gap: .5rem 1.2rem; align-items: center; font-size: 1.5rem; line-height: 1.25; padding: .3rem .9rem; margin: 0 0 .4rem; border: 2px solid #33404f; border-radius: 12px; }
+  #escapeStage .es-row.finished { border-color: #7fd6a4; }
+  #escapeStage .es-name { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+  #escapeStage .es-track { display: block; height: 1.4rem; background: #263140; border-radius: 999px; overflow: hidden; border: 1px solid #4a5a70; }
+  #escapeStage .es-fill { display: block; height: 100%; background: #7fb2e8; }
+  #escapeStage .es-row.finished .es-fill { background: #7fd6a4; }
+  #escapeStage .es-count { font-weight: 700; text-align: right; white-space: nowrap; }
+  #escapeStage .es-empty { font-size: 1.5rem; color: #a7a9b2; }
+  #escapeStage .es-exit { margin-top: 1rem; font-size: 1.5rem; padding: .6rem 1.4rem; flex: 0 0 auto; }
+  @media (max-width: 700px) {
+    #escapeStage .es-row { grid-template-columns: minmax(0, 1fr) auto; }
+    #escapeStage .es-track { grid-column: 1 / 3; grid-row: 2; }
+  }
 </style>
 </head>
 <body>
@@ -97,10 +129,10 @@
 
   <div class="card">
     <div class="card-title">Connected Devices</div>
-    <table class="roster" id="rosterTable" style="display:none;">
+    <div class="table-scroll"><table class="roster" id="rosterTable" style="display:none;">
       <thead><tr><th>Team</th><th>Progress</th><th>Score</th><th>Status</th></tr></thead>
       <tbody id="rosterBody"></tbody>
-    </table>
+    </table></div>
     <p class="empty-hint" id="rosterEmpty">No devices connected yet. Add one below for each team.</p>
   </div>
 
@@ -109,11 +141,16 @@
     <div class="btn-row">
       <button id="clockBtn" type="button">Start the clock</button>
       <span class="clock-readout" id="clockReadout" aria-live="off"></span>
+      <button class="secondary" id="projectClockBtn" type="button">Project escape clock</button>
     </div>
-    <table class="roster" id="boardTable" style="display:none;">
+    <div class="limit-row">
+      <label for="limitMin">Time limit (minutes)</label>
+      <input type="number" id="limitMin" min="1" max="180" step="1" value="45" inputmode="numeric">
+    </div>
+    <div class="table-scroll"><table class="roster" id="boardTable" style="display:none;">
       <thead><tr><th>#</th><th>Team</th><th>Progress</th><th>Score</th><th>Time</th></tr></thead>
       <tbody id="boardBody"></tbody>
-    </table>
+    </table></div>
     <p class="empty-hint" id="boardEmpty">The leaderboard fills in as devices connect. Teams are ranked by stations reached, then by who got there first; score is shown beside it.</p>
   </div>
 
@@ -168,6 +205,16 @@
   </footer>
 </div>
 
+<section id="escapeStage" hidden aria-label="Escape clock for the projector">
+  <div class="es-head">
+    <div class="es-title">Escape the room</div>
+    <div class="es-clock" id="esClock" role="timer">45:00</div>
+    <div class="es-state" id="esState">Ready</div>
+  </div>
+  <ul class="es-list" id="esList"></ul>
+  <button class="es-exit" id="esExit" type="button">Exit projector</button>
+</section>
+
 <div id="printArea" class="pk-paper">
   <div class="sd-grid" id="printDebriefGrid"></div>
 </div>
@@ -178,7 +225,7 @@
 
   var els = {};
   ['rosterTable', 'rosterBody', 'rosterEmpty', 'addDeviceBtn', 'pairingBox', 'offerQr', 'offerText',
-   'clockBtn', 'clockReadout', 'recordLine', 'clearRecordBtn', 'debriefRoom', 'previewDebriefBtn', 'printDebriefBtn', 'debriefNote', 'printDebriefGrid', 'boardTable', 'boardBody', 'boardEmpty', 'copyOfferBtn', 'scanAnswerBtn', 'scanVideo', 'answerInput', 'connectDeviceBtn', 'cancelPairingBtn', 'pairingStatus', 'rejoinRow', 'rejoinSelect'
+   'clockBtn', 'clockReadout', 'recordLine', 'clearRecordBtn', 'debriefRoom', 'previewDebriefBtn', 'printDebriefBtn', 'debriefNote', 'printDebriefGrid', 'boardTable', 'boardBody', 'boardEmpty', 'copyOfferBtn', 'scanAnswerBtn', 'scanVideo', 'answerInput', 'connectDeviceBtn', 'cancelPairingBtn', 'pairingStatus', 'rejoinRow', 'rejoinSelect', 'limitMin', 'projectClockBtn', 'escapeStage', 'esClock', 'esState', 'esList', 'esExit'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var devices = []; // { id, pc, channel, station, total, done, connected }
@@ -202,8 +249,10 @@
   var base = window.ErBoard.carries(kept, Date.now()) ? kept : null;
   // The start the record keeps: the last Start pressed, which Reset (it only stops the readout) does not erase.
   var recordStart = base ? base.raceStartAt : null;
+  // The escape clock's time limit (WG13), minutes: it rides in the record next to raceStartAt, so a reload keeps it.
+  var limitMin = base && typeof base.limitMin === 'number' ? base.limitMin : window.ErBoard.DEFAULT_LIMIT_MIN;
   function saveRecord() {
-    var rec = window.ErBoard.toRecord(devices, recordStart, Date.now(), base);
+    var rec = window.ErBoard.toRecord(devices, recordStart, Date.now(), base, limitMin);
     if (!rec.teams.length) return;   // nothing solved yet: leave what is kept alone
     kept = rec;
     Store.set(RECORD_KEY, rec, { version: 1 });
@@ -269,6 +318,7 @@
 
   function renderBoard() {
     var rows = window.ErBoard.leaderboard(devices, clockStart);
+    renderStageBars(rows);
     els.boardTable.style.display = rows.length ? '' : 'none';
     els.boardEmpty.style.display = rows.length ? 'none' : '';
     els.boardBody.innerHTML = rows.map(function (r, i) {
@@ -281,7 +331,73 @@
   function renderClock() {
     els.clockBtn.textContent = clockStart == null ? 'Start the clock' : 'Reset the clock';
     els.clockReadout.textContent = clockStart == null ? '' : window.ErBoard.formatElapsed(Date.now() - clockStart);
+    renderStageClock();
   }
+
+  // ── Project escape clock (WG13): a big countdown and one bar a team, from the same ErBoard rows as the
+  // leaderboard. Team names are what the devices sent; no code, answer or hint is on it. No sound at zero. ──
+  var stageOpen = false;
+  function renderStageClock() {
+    var left = window.ErBoard.remainingMs(limitMin, clockStart, Date.now());
+    var out = left !== null && left <= 0;
+    els.esClock.textContent = left === null ? window.Countdown.format(limitMin * 60000) : out ? 'Time!' : window.Countdown.format(left);
+    els.esClock.classList.toggle('out', out);
+    els.esClock.classList.toggle('low', left !== null && !out && left <= 60000);
+    els.esState.textContent = left === null ? 'Ready: ' + limitMin + ' minute' + (limitMin === 1 ? '' : 's') : out ? 'The time limit has passed' : 'Time left';
+  }
+  function renderStageBars(rows) {
+    els.esList.textContent = '';
+    if (!rows.length) {
+      var li0 = document.createElement('li'); li0.className = 'es-empty'; li0.textContent = 'Teams appear here as devices connect.';
+      els.esList.appendChild(li0); return;
+    }
+    rows.forEach(function (r) {
+      var li = document.createElement('li'); li.className = 'es-row' + (r.finished ? ' finished' : '');
+      var nm = document.createElement('span'); nm.className = 'es-name'; nm.textContent = r.name;
+      var track = document.createElement('span'); track.className = 'es-track';
+      var fill = document.createElement('span'); fill.className = 'es-fill';
+      var pct = r.total > 0 ? Math.min(100, Math.round((r.finished ? r.total : r.passed) / r.total * 100)) : 0;
+      fill.style.width = pct + '%';
+      track.setAttribute('role', 'progressbar'); track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', '100');
+      track.setAttribute('aria-valuenow', String(pct)); track.setAttribute('aria-label', 'Progress for ' + r.name);
+      track.appendChild(fill);
+      var ct = document.createElement('span'); ct.className = 'es-count';
+      ct.textContent = r.total > 0 ? (r.finished ? 'Finished' : r.passed + ' of ' + r.total) : (r.passed ? r.passed + ' passed' : 'Not started');
+      li.appendChild(nm); li.appendChild(track); li.appendChild(ct); els.esList.appendChild(li);
+    });
+  }
+  function setStage(on) {
+    stageOpen = !!on;
+    els.escapeStage.hidden = !stageOpen;   // a display:none element cannot be fullscreened: un-hide, then enter
+    els.projectClockBtn.setAttribute('aria-expanded', stageOpen ? 'true' : 'false');
+    if (stageOpen) { renderClock(); renderBoard(); els.esExit.focus(); } else els.projectClockBtn.focus();
+  }
+  var escapeStage = Stage.mount(els.escapeStage, {
+    exitButton: els.esExit,
+    fullscreenKey: false,
+    hotkeys: { f: function () { toggleStage(); } },
+    onChange: function (on) { if (!on && stageOpen) setStage(false); }
+  });
+  function toggleStage() {
+    if (escapeStage.isActive()) return escapeStage.exit();
+    setStage(true);
+    return escapeStage.enter();
+  }
+  els.projectClockBtn.addEventListener('click', toggleStage);
+  function applyLimit(raw, final) {
+    var n = raw === '' ? NaN : Number(raw);
+    if (!isFinite(n)) { if (final) els.limitMin.value = limitMin; return; }
+    var v = window.ErBoard.cleanLimit(n);
+    if (!final && (n < 1 || n > 180 || n !== Math.round(n))) return;   // typing: wait for a usable number
+    limitMin = v;
+    if (final) els.limitMin.value = v;
+    if (kept && kept.teams.length && kept.limitMin !== v) { kept = Object.assign({}, kept, { limitMin: v }); Store.set(RECORD_KEY, kept, { version: 1 }); }
+    saveRecord();
+    renderStageClock();
+  }
+  els.limitMin.addEventListener('input', function () { applyLimit(els.limitMin.value, false); });
+  els.limitMin.addEventListener('change', function () { applyLimit(els.limitMin.value, true); });
+  els.limitMin.value = limitMin;
   els.clockBtn.addEventListener('click', function () {
     clockStart = clockStart == null ? Date.now() : null;
     if (clockStart != null) recordStart = clockStart;

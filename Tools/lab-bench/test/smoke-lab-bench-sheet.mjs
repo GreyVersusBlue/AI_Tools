@@ -224,7 +224,7 @@ try {
   eq(await sp.textContent('[data-sim-readout="value"] [data-sim-part="value"]'), 'Hidden until Reveal', 'and the readouts still say Hidden until Reveal');
   ok(/^Opened a shared setup: Reading #3, and worksheet sheet 4242 \(6 items\)\./.test(await sp.textContent('#shareNote')), 'it says so: ' + await sp.textContent('#shareNote'));
   eq(await sp.evaluate(() => { window.lb.build('sheet'); return document.getElementById('printArea').innerHTML; }), sheetA, 'and builds the same worksheet');
-  await sp.goto(BASE + await linkFor({ schema: 1, values: { i: 'beaker', z: 'cyl7', o: 'sideways', n: -5, p: 99, g: 'yes', e: 1, c: 900, k: -1, w: 'cyl10,nope' } }));
+  await sp.goto(BASE + await linkFor({ schema: 1, values: { i: 'sundial', z: 'cyl7', o: 'sideways', n: -5, p: 99, g: 'yes', e: 1, c: 900, k: -1, w: 'cyl10,nope' } }));
   await settle(sp, 300);
   eq(await sp.evaluate(() => { const S = window.lb.state; return [S.kind, S.size, S.rulerStart, S.no, S.practice, S.guides, S.eye, window.lb.readSheetForm()]; }),
     ['cylinder', 'cyl100', 'zero', 1, null, false, false, { count: 20, instruments: ['cyl10'], seed: 1 }], 'a junk link opens clamped: the 100 mL cylinder, Reading #1, 20 items, sheet 1, only the known instrument');

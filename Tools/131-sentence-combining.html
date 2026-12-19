@@ -23,8 +23,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 11h9M5 21h9M18 16h9' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M14 11l4 5-4 5' fill='none' stroke='%23c0392b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 131 Sentence Combining & Types (improvement list E18, part 1: AI-203, 2026-12-06).
 
-     The words are Tools/sentence-combining/sc-data.js (ScData: TARGETS, COMBINE, TYPES, and
+     The words are Tools/sentence-combining/sc-data.js (ScData: TARGETS, PHRASE_TARGETS, COMBINE, TYPES, and
      clauses(), the one reader of a `marked` string). The page adds no sentence of its own.
+
+     HIGH SCHOOL (WE08, AI-434): the Combine tab's Target menu adds a "Phrases" group (appositive, participial /
+     verbal phrase, parallel structure); the Name the type tab keeps its four. The Grade menu is GradeBands.menu()
+     (_shared/grade-bands.js): "Grades 6–8" is '' and the default, then Grade 6, 7, 8, "Grades 9–10", "Grades 11–12"
+     and "All grades 6–12". The saved grade may be '9', '11' or 'all' as well as the old values.
 
      FOUR TABS:
        - "Combine these": two or three short sentences and a target type. Hint (H) shows the
@@ -60,6 +65,7 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/grade-bands.js"></script>
 <script src="sentence-combining/sc-data.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -206,12 +212,7 @@
     </div>
     <div class="field">
       <label for="gradeSelect">Grade</label>
-      <select id="gradeSelect">
-        <option value="">All grades</option>
-        <option value="6">Grade 6</option>
-        <option value="7">Grade 7</option>
-        <option value="8">Grade 8</option>
-      </select>
+      <select id="gradeSelect"></select>
     </div>
     <button type="button" class="secondary" id="shuffleBtn">Shuffle</button>
   </div>
@@ -324,6 +325,9 @@
   function known(map, key) { return Object.prototype.hasOwnProperty.call(map, key); }
   function lines(text) { return String(text || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
   var TYPE_KEYS = {}; D.TARGETS.forEach(function (t) { TYPE_KEYS[t.key] = true; });
+  /* What a combining set may aim at: the four sentence types and the three phrase targets (WE08). The Name the type
+     tab, its choices and a teacher's own "sentence to name" stay on the four. */
+  var COMBINE_KEYS = {}; D.TARGETS.concat(D.PHRASE_TARGETS).forEach(function (t) { COMBINE_KEYS[t.key] = true; });
 
   /* ---------- storage ---------- */
   function read(key, fallback) {
@@ -334,7 +338,7 @@
   var custom = { combine: [], types: [] };
   var hidden = [];
   function cleanCombine(r) {
-    if (!r || typeof r !== 'object' || !known(TYPE_KEYS, r.target)) return null;
+    if (!r || typeof r !== 'object' || !known(COMBINE_KEYS, r.target)) return null;
     var parts = (Array.isArray(r.parts) ? r.parts : []).map(function (s) { return String(s == null ? '' : s).trim(); }).filter(Boolean).slice(0, 3);
     var models = (Array.isArray(r.models) ? r.models : []).map(function (s) { return String(s == null ? '' : s).trim(); }).filter(Boolean).slice(0, 3);
     if (parts.length < 2 || !models.length) return null;
@@ -369,9 +373,9 @@
     var s = read(SETTINGS_KEY, {});
     if (!s || typeof s !== 'object') return;
     if (['combine', 'types', 'sheet', 'bank'].indexOf(s.tab) !== -1) tab = s.tab;
-    if (s.combine === '' || known(TYPE_KEYS, s.combine)) filt.combine = s.combine;
+    if (s.combine === '' || known(COMBINE_KEYS, s.combine)) filt.combine = s.combine;
     if (s.types === '' || known(TYPE_KEYS, s.types)) filt.types = s.types;
-    if (['', '6', '7', '8'].indexOf(s.grade) !== -1) grade = s.grade;
+    if (['', '6', '7', '8', '9', '11', 'all'].indexOf(s.grade) !== -1) grade = s.grade;
     if (s.sheetKind === 'combine' || s.sheetKind === 'types') els.sheetKind.value = s.sheetKind;
     var n = parseInt(s.sheetCount, 10); if (n >= 1 && n <= 20) els.sheetCount.value = String(n);
     els.sheetMix.checked = !!s.sheetMix;
@@ -383,7 +387,8 @@
   }
 
   /* Built-in rows the teacher has not hidden, then the teacher's own. A teacher's row has no
-     grade, so it is in every grade's list. */
+     grade, so it is in every grade's list. The Grade menu is GradeBands.menu() (WE08): '' is "Grades 6–8",
+     the default list: the rows the page had plus the new grade 8 phrase sets, so a saved '' still means grades 6 to 8. */
   function rows(kind) {
     var built = (kind === 'combine' ? D.COMBINE : D.TYPES).filter(function (r) { return hidden.indexOf(r.id) === -1; });
     return built.concat(custom[kind].map(function (r) { return Object.assign({ mine: true }, r); }));
@@ -392,7 +397,7 @@
     var f = filt[kind];
     return rows(kind).filter(function (r) {
       var t = kind === 'combine' ? r.target : r.type;
-      return (!f || t === f) && (!grade || r.mine || String(r.grade) === grade);
+      return (!f || t === f) && (r.mine || GradeBands.matches(r.grade, grade));
     });
   }
   function resetOrder() {
@@ -423,8 +428,8 @@
   function drawCombine(r, n, total) {
     var t = D.target(r.target);
     var box = el('div', 'sc-big sc-combine'); box.dataset.id = r.id;
-    box.appendChild(el('p', 'sc-count', 'Set ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
-    box.appendChild(el('p', 'sc-task', 'Combine these into a ' + t.name.toLowerCase() + ' sentence.'));
+    box.appendChild(el('p', 'sc-count', 'Set ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · ' + GradeBands.label(r.grade))));
+    box.appendChild(el('p', 'sc-task', t.task || 'Combine these into a ' + t.name.toLowerCase() + ' sentence.'));
     var ol = el('ol', 'sc-parts'); r.parts.forEach(function (p) { ol.appendChild(el('li', '', p)); }); box.appendChild(ol);
     if ((hinted || revealed) && r.hint) {
       var h = el('p', 'sc-hint'); h.appendChild(el('b', '', 'Hint:')); h.appendChild(document.createTextNode(r.hint)); box.appendChild(h);
@@ -442,7 +447,7 @@
   function drawType(r, n, total) {
     var t = D.target(r.type);
     var box = el('div', 'sc-big sc-type'); box.dataset.id = r.id;
-    box.appendChild(el('p', 'sc-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · Grade ' + r.grade)));
+    box.appendChild(el('p', 'sc-count', 'Sentence ' + (n + 1) + ' of ' + total + (r.mine ? ' · Your own' : ' · ' + GradeBands.label(r.grade))));
     box.appendChild(el('p', 'sc-sentence', r.sentence));
     box.appendChild(el('p', 'sc-ask', 'Which type is it?'));
     var ch = el('ul', 'sc-choices');
@@ -475,20 +480,33 @@
     els.prevBtn.disabled = els.nextBtn.disabled = list.length < 2;
     els.revealBtn.disabled = els.hintBtn.disabled = !list.length;
     if (!list.length) {
-      var e = el('div', 'sc-big'); e.appendChild(el('p', 'sc-empty', 'Nothing matches this filter and grade, or every match is hidden.'));
+      var e = el('div', 'sc-big');
+      e.appendChild(el('p', 'sc-empty', tab === 'types' && (grade === '9' || grade === '11')
+        ? 'The Name the type tab has sentences for grades 6–8 only. Choose Grades 6–8 or All grades 6–12.'
+        : 'Nothing matches this filter and grade, or every match is hidden.'));
       els.view.appendChild(e); return;
     }
     var r = list[order[idx]];
     els.view.appendChild(isC ? drawCombine(r, idx, list.length) : drawType(r, idx, list.length));
   }
 
+  /* The Combine tab's targets: the four sentence types, then the three phrase targets (WE08), as two groups. */
+  function targetOptions(select) {
+    [['Sentence types', D.TARGETS], ['Phrases', D.PHRASE_TARGETS]].forEach(function (g) {
+      var og = el('optgroup'); og.label = g[0];
+      g[1].forEach(function (t) { var o = el('option', '', t.name); o.value = t.key; og.appendChild(o); });
+      select.appendChild(og);
+    });
+  }
   function fillTypeSelect() {
     clear(els.typeSelect);
     var isC = tab === 'combine' || (tab === 'sheet' && els.sheetKind.value === 'combine');
     var key = isC ? 'combine' : 'types';
     els.typeLabel.textContent = isC ? 'Target' : 'Type';
-    var a = el('option', '', 'All four types'); a.value = ''; els.typeSelect.appendChild(a);
-    D.TARGETS.forEach(function (t) { var o = el('option', '', t.name); o.value = t.key; els.typeSelect.appendChild(o); });
+    var a = el('option', '', isC ? 'All targets' : 'All four types'); a.value = ''; els.typeSelect.appendChild(a);
+    if (isC) {
+      targetOptions(els.typeSelect);
+    } else D.TARGETS.forEach(function (t) { var o = el('option', '', t.name); o.value = t.key; els.typeSelect.appendChild(o); });
     els.typeSelect.value = filt[key];
     els.gradeSelect.value = grade;
   }
@@ -612,13 +630,14 @@
     page.appendChild(el('h2', '', kind === 'combine' ? 'Combine these' : 'Name the type'));
     var nd = el('div', 'sc-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd);
     page.appendChild(el('p', 'sc-direct', kind === 'combine'
-      ? 'Combine the short sentences into one sentence of the type named. Punctuate it correctly.'
+      ? 'Combine the short sentences into one sentence that does what is named. Punctuate it correctly.'
       : 'Circle the type of each sentence: simple, compound, complex or compound-complex.'));
     var ol = el('ol', 'sc-items');
     chosen.forEach(function (r) {
       var li = el('li'); li.dataset.id = r.id;
       if (kind === 'combine') {
-        li.appendChild(el('div', 'sc-p-task', 'Write one ' + D.target(r.target).name.toLowerCase() + ' sentence' + (r.hint ? ' (try: ' + r.hint + ')' : '') + '.'));
+        var tg = D.target(r.target);
+        li.appendChild(el('div', 'sc-p-task', (tg.write || 'Write one ' + tg.name.toLowerCase() + ' sentence') + (r.hint ? ' (try: ' + r.hint + ')' : '') + '.'));
         var ul = el('ul', 'sc-p-parts'); r.parts.forEach(function (p) { ul.appendChild(el('li', '', p)); }); li.appendChild(ul);
         li.appendChild(el('div', 'sc-line')); li.appendChild(el('div', 'sc-line'));
       } else {
@@ -657,16 +676,15 @@
 
   /* ---------- bank ---------- */
   function fillAddSelects() {
-    [els.newTarget, els.newType].forEach(function (s) {
-      D.TARGETS.forEach(function (t) { var o = el('option', '', t.name); o.value = t.key; s.appendChild(o); });
-    });
+    targetOptions(els.newTarget);
+    D.TARGETS.forEach(function (t) { var o = el('option', '', t.name); o.value = t.key; els.newType.appendChild(o); });
   }
   function bankRow(kind, r, isMine) {
     var row = el('div', 'bank-row'); row.dataset.id = r.id;
     var isHidden = !isMine && hidden.indexOf(r.id) !== -1;
     if (isHidden) row.classList.add('is-hidden');
     var t = el('span', 'btext');
-    t.appendChild(el('span', 'tag', '[' + D.target(kind === 'combine' ? r.target : r.type).name + (isMine ? ', yours' : ', grade ' + r.grade) + ']'));
+    t.appendChild(el('span', 'tag', '[' + D.target(kind === 'combine' ? r.target : r.type).name + (isMine ? ', yours' : ', ' + GradeBands.label(r.grade).toLowerCase()) + ']'));
     t.appendChild(document.createTextNode(kind === 'combine' ? r.parts.join(' ') + ' → ' + r.models[0] : r.sentence));
     if (isHidden) t.appendChild(document.createTextNode(' (hidden)'));
     row.appendChild(t);
@@ -768,6 +786,7 @@
   loadCustom();
   loadHidden();
   loadSettings();
+  grade = GradeBands.menu(els.gradeSelect, D.COMBINE.concat(D.TYPES).map(function (r) { return r.grade; }), grade);
   fillAddSelects();
   importShared();
   resetOrder();

@@ -38,6 +38,7 @@
 <script src="../_shared/paste-table.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/list-sentence.js"></script>
+<script src="../_shared/grade-bands.js"></script>
 <script src="daily-editing-warmup-generator/deg-bank.js"></script>
 <script src="daily-editing-warmup-generator/deg-import.js"></script>
 <script src="daily-editing-warmup-generator/deg-rotation.js"></script>
@@ -318,12 +319,7 @@
       </div>
       <div style="min-width:9rem;">
         <label for="gradeFilter">Grade</label>
-        <select id="gradeFilter">
-          <option value="">All grades</option>
-          <option value="6">Grade 6</option>
-          <option value="7">Grade 7</option>
-          <option value="8">Grade 8</option>
-        </select>
+        <select id="gradeFilter"></select>
       </div>
     </div>
   </div>
@@ -576,6 +572,7 @@
       select.appendChild(opt);
     });
   }
+  GradeBands.menu(els.gradeFilter, BUILTIN.map(function (b) { return b.grade; }), '');
   fillCats(els.categoryFilter, 'All error types');
   fillCats(els.newCategory, null, 'other');
   fillCats(els.bulkCategory, null, 'other');
@@ -619,10 +616,11 @@
   function allSentences() {
     return allSentencesIncludingHidden().filter(function (item) { return item.custom || hiddenIds.indexOf(item.id) === -1; });
   }
-  /* The Grade menu narrows the built-ins only: a teacher's own sentences have no grade and always show. */
+  /* The Grade menu (GradeBands.menu, WE08) narrows the built-ins only: a teacher's own sentences have no grade and
+     always show. '' is "Grades 6–8", the default list: the 159 sentences the page had plus the 16 new grade 8 ones (175), so a
+     saved setting or a link that carries '' still means grades 6 to 8; 'all' shows the 9–10 and 11–12 bands as well. */
   function gradeOk(item) {
-    var g = els.gradeFilter.value;
-    return !g || item.custom || String(item.grade) === g;
+    return item.custom || GradeBands.matches(item.grade, els.gradeFilter.value);
   }
   function filteredSentences() {
     var cat = els.categoryFilter.value;
@@ -635,7 +633,7 @@
     if (s && typeof s === 'object') {
       if (typeof s.category === 'string') els.categoryFilter.value = s.category;
       if (s.sheetCount != null) els.sheetCount.value = s.sheetCount;
-      if (s.grade === 6 || s.grade === 7 || s.grade === 8) els.gradeFilter.value = String(s.grade);
+      if (s.grade === 'all' || [6, 7, 8, 9, 11].indexOf(s.grade) !== -1) els.gradeFilter.value = String(s.grade);
       if (s.keyWhy === false) els.keyWhy.checked = false;
     }
     applyKeyWhy();
@@ -644,7 +642,7 @@
      teacher who never touches either stores what the page stored before E01. */
   function saveSettings() {
     var s = { category: els.categoryFilter.value, sheetCount: els.sheetCount.value };
-    if (els.gradeFilter.value) s.grade = Number(els.gradeFilter.value);
+    if (els.gradeFilter.value) s.grade = els.gradeFilter.value === 'all' ? 'all' : Number(els.gradeFilter.value);
     if (!els.keyWhy.checked) s.keyWhy = false;
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* storage full/blocked */ }
   }
@@ -881,7 +879,7 @@
     }
     if (pgIdx >= list.length) pgIdx = 0;
     var p = list[pgIdx];
-    els.pgNum.textContent = 'Paragraph ' + (pgIdx + 1) + ' of ' + list.length + ' · Grade ' + p.grade + ' · ' + pgErrorWord(p.errors.length) + (pgRevealed ? ' fixed' : ' to find');
+    els.pgNum.textContent = 'Paragraph ' + (pgIdx + 1) + ' of ' + list.length + ' · ' + GradeBands.label(p.grade) + ' · ' + pgErrorWord(p.errors.length) + (pgRevealed ? ' fixed' : ' to find');
     pgFill(els.pgText, pgRevealed ? p.fixed : p.broken);
     els.pgText.classList.toggle('is-fixed', pgRevealed);
     cols.classList.toggle('revealed', pgRevealed);
@@ -930,7 +928,7 @@
     box.appendChild(page);
     var key = node('div', 'sheet-page');
     key.appendChild(node('h2', 'sheet-title', 'Answer Key'));
-    key.appendChild(node('p', 'sheet-sub', 'Grade ' + p.grade + ' · ' + p.title));
+    key.appendChild(node('p', 'sheet-sub', GradeBands.label(p.grade) + ' · ' + p.title));
     var fixed = node('p', 'pg-print-fixed');
     pgFill(fixed, p.fixed);
     key.appendChild(fixed);
@@ -957,7 +955,8 @@
   fillCats(els.weekFocus2, 'None');
   function weekFocus() {
     var a = els.weekFocus1.value, b = els.weekFocus2.value;
-    var g = els.gradeFilter.value ? ', grade ' + els.gradeFilter.value : '';
+    var gl = els.gradeFilter.value ? GradeBands.label(els.gradeFilter.value) : '';
+    var g = gl ? ', ' + gl.charAt(0).toLowerCase() + gl.slice(1) : '';
     if (!a) return { cats: null, label: 'All error types' + g };
     var cats = [a];
     if (b && b !== a) cats.push(b);
@@ -1007,7 +1006,7 @@
     var pool = allSentences().filter(function (it) { return (!focus.cats || focus.cats.indexOf(it.category) !== -1) && gradeOk(it); });
     if (pool.length < DAYS.length) {
       week = null; renderWeek();
-      weekMessage('That focus has ' + pool.length + ' sentence' + (pool.length === 1 ? '' : 's') + ' and a week needs five. Choose a second error type' + (els.gradeFilter.value ? ' or All grades' : '') + ', or add sentences in the Sentence bank.', true);
+      weekMessage('That focus has ' + pool.length + ' sentence' + (pool.length === 1 ? '' : 's') + ' and a week needs five. Choose a second error type' + (els.gradeFilter.value !== 'all' ? ' or All grades 6–12' : '') + ', or add sentences in the Sentence bank.', true);
       return;
     }
     var picked = DegRotation.pick(idsOf(pool), rot, DAYS.length, Math.random, listKey(focus.cats, els.gradeFilter.value));
@@ -1136,7 +1135,7 @@
           '<button type="button" class="danger small" data-del="' + item.id + '">Delete</button></div>';
       }
       var hidden = hiddenIds.indexOf(item.id) !== -1;
-      return '<div class="bank-row"' + (hidden ? ' style="opacity:.5;"' : '') + '><span class="btext"><b>[' + escapeHtml(CAT_LABELS[item.category] || item.category) + ' · Grade ' + item.grade + ']</b> <span class="broken-txt">' + escapeHtml(item.broken) +
+      return '<div class="bank-row"' + (hidden ? ' style="opacity:.5;"' : '') + '><span class="btext"><b>[' + escapeHtml(CAT_LABELS[item.category] || item.category) + ' · ' + GradeBands.label(item.grade) + ']</b> <span class="broken-txt">' + escapeHtml(item.broken) +
         '</span><span class="arrow">&rarr;</span><span class="fixed-txt">' + escapeHtml(item.fixed) + '</span>' +
         (item.why ? '<span class="bwhy">' + escapeHtml(item.why) + '</span>' : '') +
         (hidden ? ' <span class="hint" style="display:inline;margin:0;">(hidden)</span>' : '') + '</span>' +

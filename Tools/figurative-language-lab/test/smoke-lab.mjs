@@ -26,13 +26,20 @@
 // says the count, and leaves an unplaced card unmarked; a move clears the marks; Reset and Deal;
 // the device boxes (3 or 4, a fifth disabled, two leave the board empty) and the card count are
 // stored and come back; a hidden row is never dealt and the grade filter holds. Layout: at
-// 1280x720, 1920x1080 and 1024x768, in the page and in fullscreen, every one of the 120 sentences
+// 1280x720, 1920x1080 and 1024x768, in the page and in fullscreen, every one of the 340 sentences
 // is dealt (deals repeat until each pool is covered) and measured in the tray, selected, and placed
 // and checked: every text line inside the stage, none overlapping, no card or column button
 // overlapping another, and at 1280x720 all of it 24px or more. Posters: ten pages in teaching
 // order, each the name, definition, how to spot it and the first two grade-6 rows of the device
 // (a hidden one skipped), ten PDF pages, nothing clipping, every line inside its page and none
 // overlapping; their Preview prints nothing. Nothing was printed on paper.
+// WE06 (AI-435): 25 devices, 340 rows. The page opens on the Figurative set and Grades 6-8 (164 rows,
+// 21 devices); the Device set menu (Figurative, Rhetorical, All) limits the Device menu, the choices, the
+// Sort columns, the worksheet list and the posters; the Grade menu is GradeBands (6-8, one grade, 9-10,
+// 11-12, all); every row is measured on the Name it stage and the Sort board at three screens, in four
+// views (Figurative at 6-8, 9-10 and 11-12, Rhetorical at all grades); the rhetoric Sort board has its
+// four columns and fits 1280x720 and 1024x768; posters: 21 by default, 4 for Rhetorical and 25 for All, each
+// two lowest-grade rows, 25 PDF pages with nothing clipping; at 360px no tab scrolls sideways under DejaVu.
 //
 // Run it also with FONTCONFIG_FILE pointing at a DejaVu-only config: GitHub CI has only DejaVu.
 // Port 9100. Exits 1 on any failure.
@@ -55,16 +62,22 @@ const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/figurative-language-lab/fll-bank.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/figurative-language-lab/fll-sort.js'), 'utf8'), ctx);
 const B = ctx.FllBank;
-const ROWS = B.rows();
-const KEYS = B.DEVICES.map(d => d.key);
-const MIXED = ctx.FllSort.mix(ROWS, KEYS);
+const ALL = B.rows();
+const KEYS = B.devices('figurative').map(d => d.key);          // the default Device set, in teaching order
+const RHET = B.devices('rhetoric').map(d => d.key);
+const inView = (r, set, grade) => (set === 'all' || B.device(r.device).set === set) && (grade === 'all' || (grade === '' ? r.grade <= 8 : String(r.grade) === grade));
+const viewRows = (set, grade) => ALL.filter(r => inView(r, set, grade));
+const ROWS = viewRows('figurative', '');                         // what the page shows on a first visit
+const mixedOf = (set, grade) => ctx.FllSort.mix(viewRows(set, grade), set === 'rhetoric' ? RHET : set === 'all' ? B.DEVICES.map(d => d.key) : KEYS);
+const MIXED = mixedOf('figurative', '');
 // AI-303: the default worksheet starts round the ten devices from a place that changes each day
 // AI-309: the page's clock is pinned, so the rotation (a day count mod 10) never changes between the page and this suite across UTC midnight
 const FIXED = new Date('2026-12-07T12:00:00Z');
-const ROT = Math.floor(FIXED.getTime() / 864e5) % 10;
+const ROT = Math.floor(FIXED.getTime() / 864e5) % Math.min(KEYS.length, MIXED.length);
 const ROTATED = MIXED.slice(ROT).concat(MIXED.slice(0, ROT));
 const D = k => B.DEVICES.find(d => d.key === k);
-const NAMES = B.DEVICES.map(d => d.name);
+const NAMES = B.devices('figurative').map(d => d.name);
+const GRADE_LABELS = ['Grades 6–8', 'Grade 6', 'Grade 7', 'Grade 8', 'Grades 9–10', 'Grades 11–12', 'All grades 6–12'];
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -149,6 +162,9 @@ const PLACE_ALL = `(function (leave) {
     document.querySelector('#sortView .fll-colbtn[data-device="' + to + '"]').click();
   });
 })`;
+/* choose a Device set and a grade, then leave the select so the page's hotkeys (R, arrows, F, C) work again */
+const pick = (page, sel, v) => page.evaluate(([s, v]) => { const n = document.querySelector(s); n.value = v; n.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);   // the filter bar is behind the stage in fullscreen
+const choose = async (page, set, gr) => { await pick(page, '#setSelect', set); await pick(page, '#gradeSelect', gr); await page.evaluate(() => document.activeElement && document.activeElement.blur()); };
 const layout = (page, root, box, labels, scrolls) => page.evaluate(`${LAYOUT}(${JSON.stringify(root)}, ${JSON.stringify(box)}, ${JSON.stringify(labels || null)}, ${!!scrolls})`);
 
 try {
@@ -157,14 +173,19 @@ try {
     const page = await open();
     eq(await stored(page), [], 'a visit stores nothing');
     eq(await page.getAttribute('#tab-name', 'aria-pressed'), 'true', 'Name it is the first tab');
-    eq(await page.$$eval('#deviceSelect option', ns => ns.map(n => n.textContent)), ['All ten devices', ...NAMES], 'the device filter lists the ten');
-    eq(MIXED.slice(0, 10).map(r => r.device), KEYS, 'the default order starts with one sentence of each device');
+    eq(await page.$$eval('#setSelect option', ns => ns.map(n => n.textContent)), ['Figurative language', 'Rhetorical devices', 'All devices'], 'the Device set menu');
+    eq(await page.inputValue('#setSelect'), 'figurative', 'the Figurative set is the default');
+    eq(await page.$$eval('#gradeSelect option', ns => ns.map(n => n.textContent)), GRADE_LABELS, 'the Grade menu is GradeBands: 6-8 first, one grade, 9-10, 11-12, all');
+    eq(await page.inputValue('#gradeSelect'), '', 'Grades 6-8 is the default');
+    eq(await page.$$eval('#deviceSelect option', ns => ns.map(n => n.textContent)), ['All 21 devices', ...NAMES], 'the device filter lists the 21 of the set');
+    eq(MIXED.length, 164, 'the default view is 164 sentences (120 + 11 new devices of four grade-8 rows)');
+    eq(MIXED.slice(0, 21).map(r => r.device), KEYS, 'the default order starts with one sentence of each device');
     for (let i = 0; i < MIXED.length; i++) {
       const r = MIXED[i];
       eq(await shownId(page), r.id, `sentence ${i + 1} is ${r.id}, in mixed order`);
       eq(await page.textContent('#view .fll-sentence'), r.sentence, `${r.id}: shown as written`);
-      eq(await page.textContent('#view .fll-count'), `Sentence ${i + 1} of 120 · Grade ${r.grade}`, `${r.id}: the count and grade`);
-      eq(await texts(page, '#view .fll-choices li'), NAMES, `${r.id}: the ten devices to choose from`);
+      eq(await page.textContent('#view .fll-count'), `Sentence ${i + 1} of ${MIXED.length} · Grade ${r.grade}`, `${r.id}: the count and grade`);
+      eq(await texts(page, '#view .fll-choices li'), NAMES, `${r.id}: the 21 devices of the set to choose from`);
       ok(!(await page.$('#view .fll-answer')) && !(await page.$('#view .is-answer')), `${r.id}: no answer before Reveal`);
       if (i % 2) await page.keyboard.press('r'); else await page.click('#revealBtn');
       eq(await texts(page, '#view .fll-choices li.is-answer'), [D(r.device).name], `${r.id}: exactly its device is marked`);
@@ -180,11 +201,11 @@ try {
     await page.keyboard.press('ArrowLeft'); eq(await shownId(page), 'b0', '← steps back');
     await page.keyboard.press('r'); ok(!!(await page.$('#view .fll-answer')), 'R reveals');
     await page.keyboard.press('r'); ok(!(await page.$('#view .fll-answer')), 'R again hides');
-    await page.click('#prevBtn'); eq(await shownId(page), MIXED[119].id, 'Previous wraps to the last');
+    await page.click('#prevBtn'); eq(await shownId(page), MIXED[MIXED.length - 1].id, 'Previous wraps to the last');
     // filters
     await page.selectOption('#deviceSelect', 'idiom');
     const idioms = ROWS.filter(r => r.device === 'idiom');
-    eq(await page.textContent('#view .fll-count'), 'Sentence 1 of 12 · Grade 6', 'idiom: twelve sentences');
+    eq(await page.textContent('#view .fll-count'), 'Sentence 1 of 12 · Grade 6', 'idiom: twelve sentences at grades 6-8');
     eq(await shownId(page), idioms[0].id, 'idiom starts at the first idiom row');
     await page.selectOption('#gradeSelect', '8');
     eq(await shownId(page), idioms.find(r => r.grade === 8).id, 'idiom, grade 8 starts at the first grade-8 idiom');
@@ -198,19 +219,62 @@ try {
     await page.close();
   }
 
+  // ---- the Device set and the high-school grades (WE06) --------------------------
+  {
+    const page = await open();
+    await page.selectOption('#setSelect', 'rhetoric');
+    eq(await page.$$eval('#deviceSelect option', ns => ns.map(n => n.textContent)), ['All 4 devices', ...B.devices('rhetoric').map(d => d.name)], 'Rhetorical: the Device menu lists the four');
+    const r8 = viewRows('rhetoric', '');
+    eq(await page.textContent('#view .fll-count'), `Sentence 1 of ${r8.length} · Grade 8`, 'Rhetorical at grades 6-8: the sixteen grade-8 rows');
+    eq(await texts(page, '#view .fll-choices li'), B.devices('rhetoric').map(d => d.name), 'and the four devices to choose from');
+    eq(await shownId(page), ctx.FllSort.mix(r8, RHET)[0].id, 'starting with anaphora');
+    await page.selectOption('#gradeSelect', '11');
+    eq(await page.textContent('#view .fll-count'), 'Sentence 1 of 16 · Grades 11–12', 'Rhetorical at 11-12: sixteen rows, the band named');
+    await page.click('#revealBtn');
+    const r = ctx.FllSort.mix(viewRows('rhetoric', '11'), RHET)[0];
+    eq([await page.textContent('#view .fll-answer > strong'), await page.textContent('#view .fll-why')], [D(r.device).name, 'Why:' + r.why], 'Reveal names the rhetorical device and the why');
+    await page.selectOption('#gradeSelect', 'all');
+    eq((await page.textContent('#view .fll-count')).split(' · ')[0], 'Sentence 1 of 48', 'All grades 6-12: forty-eight rhetorical rows');
+    eq(await getLS(page, 'fll_settings_v1').then(x => [x.set, x.grade]), ['rhetoric', 'all'], 'the set and the grade are stored');
+    await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
+    eq([await page.inputValue('#setSelect'), await page.inputValue('#gradeSelect'), await page.inputValue('#deviceSelect')], ['rhetoric', 'all', ''], 'and come back on reload');
+    await page.selectOption('#setSelect', 'all');
+    eq(await page.$$eval('#deviceSelect option', ns => ns.length), 26, 'All devices: the Device menu lists 25 and the all entry');
+    eq((await page.textContent('#view .fll-count')).split(' · ')[0], 'Sentence 1 of 340', 'All devices, all grades: 340 sentences');
+    eq((await texts(page, '#view .fll-choices li')).length, 25, 'and 25 devices to choose from');
+    await page.selectOption('#deviceSelect', 'euphemism');
+    await page.selectOption('#setSelect', 'rhetoric');
+    eq(await page.inputValue('#deviceSelect'), '', 'a device outside the new set is dropped from the filter');
+    await page.selectOption('#setSelect', 'figurative');
+    await page.selectOption('#deviceSelect', 'symbolism');
+    await page.selectOption('#gradeSelect', '9');
+    eq(await page.textContent('#view .fll-count'), 'Sentence 1 of 4 · Grades 9–10', 'a new device at grades 9-10: four sentences');
+    await page.close();
+    // a teacher's settings from before WE06: no set, grade '' (which meant every grade of a 6-8 bank)
+    const old = await open({ store: [['fll_settings_v1', JSON.stringify({ tab: 'name', device: 'idiom', grade: '', sheetCount: '8', sheetMix: false, paper: 'letter', sortDevices: ['simile', 'metaphor', 'idiom'], sortCount: '8' })]] });
+    eq([await old.inputValue('#setSelect'), await old.inputValue('#gradeSelect'), await old.inputValue('#deviceSelect')], ['figurative', '', 'idiom'], 'old settings open on the Figurative set and Grades 6-8, with their device');
+    eq(await old.textContent('#view .fll-count'), 'Sentence 1 of 12 · Grade 6', 'and show the same twelve idioms');
+    await old.close();
+    // a saved set that the page does not know, and a saved device outside the saved set
+    const junk = await open({ store: [['fll_settings_v1', JSON.stringify({ set: 'nope', device: 'anaphora', grade: '12' })]] });
+    eq([await junk.inputValue('#setSelect'), await junk.inputValue('#gradeSelect'), await junk.inputValue('#deviceSelect')], ['figurative', '', ''], 'an unknown set, grade or out-of-set device falls back');
+    await junk.close();
+  }
+
   // ---- bank: hide, own rows, share ---------------------------------------------
   {
     const page = await open();
     await page.click('#tab-bank');
-    eq(await page.textContent('#bankCount'), '120', '120 sentences in use');
-    eq(await page.$$eval('#bankList .bank-row', ns => ns.length), 120, 'every built-in row is listed');
+    eq(await page.textContent('#bankCount'), '340', '340 sentences in use');
+    eq(await page.$$eval('#bankList .bank-row', ns => ns.length), 340, 'every built-in row is listed');
+    eq(await page.$eval('#bankList [data-id="b120"] .tag', n => n.textContent), '[Simile, grades 9–10]', 'a band row names its band in the bank');
     await page.click('#bankList [data-id="b0"] button');
     eq(await getLS(page, 'fll_hidden_v1'), ['b0'], 'Hide stores the id');
-    eq(await page.textContent('#bankCount'), '119', 'and the count drops');
+    eq(await page.textContent('#bankCount'), '339', 'and the count drops');
     ok(await page.$eval('#bankList [data-id="b0"]', n => n.classList.contains('is-hidden') && /\(hidden\)/.test(n.textContent)), 'the row says hidden');
     await page.click('#tab-name');
     eq(await shownId(page), 'b1', 'a hidden row is out of Name it');
-    eq(await page.textContent('#view .fll-count'), 'Sentence 1 of 119 · Grade 6', 'and out of the count');
+    eq(await page.textContent('#view .fll-count'), `Sentence 1 of ${MIXED.length - 1} · Grade 6`, 'and out of the count');
     await page.click('#tab-sheet');
     ok(!(await page.$('#sheetList [data-id="b0"]')), 'and out of the worksheet');
     await page.click('#printBtn');
@@ -228,7 +292,7 @@ try {
     await page.click('#addBtn');
     const c = await getLS(page, 'fll_custom_v1');
     eq([c.length, c[0].sentence, c[0].device, c[0].why], [1, 'The printer coughed out one last page before it died.', 'personification', 'The printer coughs and dies like a person.'], 'an own row is stored');
-    eq(await page.textContent('#bankCount'), '120', 'the count includes the own row');
+    eq(await page.textContent('#bankCount'), '340', 'the count includes the own row (339 in use + 1)');
     await page.click('#tab-name');
     await page.selectOption('#deviceSelect', 'personification');
     await page.selectOption('#gradeSelect', '7');
@@ -266,14 +330,21 @@ try {
     for (const fs_ of [false, true]) {
       const where = `${at}${fs_ ? ' fullscreen' : ''}`;
       if (fs_) { await page.keyboard.press('f'); await settle(page, 200); ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), `${where}: F puts the stage on the projector`); }
-      let bad = [], small = Infinity;
-      for (let i = 0; i < MIXED.length; i++) {
-        await page.keyboard.press('r');
-        small = Math.min(small, await minFont('#view .fll-sentence, #view .fll-count, #view .fll-choices li, #view .fll-answer, #view .fll-answer *'));
-        const b = await layout(page, '#view', '#stage', '.fll-choices li');
-        if (b.length) bad.push(MIXED[i].id + ': ' + b[0]);
-        await page.keyboard.press('ArrowRight');
+      let bad = [], small = Infinity, measured = new Set();
+      // every row of the bank, in four views: Figurative at 6-8, 9-10 and 11-12, then Rhetorical at every grade
+      for (const [set, gr] of [['figurative', ''], ['figurative', '9'], ['figurative', '11'], ['rhetoric', 'all']]) {
+        await choose(page, set, gr);
+        const list = mixedOf(set, gr);
+        for (let i = 0; i < list.length; i++) {
+          await page.keyboard.press('r');
+          small = Math.min(small, await minFont('#view .fll-sentence, #view .fll-count, #view .fll-choices li, #view .fll-answer, #view .fll-answer *'));
+          const b = await layout(page, '#view', '#stage', '.fll-choices li');
+          if (b.length) bad.push(list[i].id + ': ' + b[0]);
+          if (await shownId(page) === list[i].id) measured.add(list[i].id); else bad.push(list[i].id + ': not the sentence on the stage');
+          await page.keyboard.press('ArrowRight');
+        }
       }
+      eq(measured.size, 340, `${where}: every one of the 340 sentences was measured on the stage`);
       if (w === 1280) ok(small >= 24, `${where}: the sentence, the chips and every line of the reveal are 24px or more (${small}px)`);
       eq(bad.slice(0, 3), [], `${where}: every text line of every revealed row lies inside the stage, no lines overlap, no chips overlap`);
       if (fs_) {
@@ -281,6 +352,7 @@ try {
         ok(fit, `${where}: the revealed stage fits the screen without scrolling`);
         await page.keyboard.press('f'); await settle(page, 200);
       }
+      await choose(page, 'figurative', '');
     }
     await page.close();
   }
@@ -288,11 +360,15 @@ try {
   // ---- 360px --------------------------------------------------------------------
   {
     const page = await open({ width: 360, height: 740 });
-    for (const t of ['name', 'sort', 'sheet', 'bank']) {
-      await page.click('#tab-' + t);
-      if (t === 'name') await page.click('#revealBtn');
-      if (t === 'sort') { await page.evaluate(PLACE_ALL); await page.click('#checkBtn'); }
-      ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `360px, ${t}: no sideways scroll`);
+    for (const [set, grade] of [['figurative', ''], ['all', 'all']]) {
+      await page.click('#tab-name'); await page.selectOption('#setSelect', set); await page.selectOption('#gradeSelect', grade);
+      for (const t of ['name', 'sort', 'sheet', 'bank']) {
+        await page.click('#tab-' + t);
+        if (t === 'name') await page.click('#revealBtn');
+        if (t === 'sort') { await page.evaluate(PLACE_ALL); await page.click('#checkBtn'); }
+        const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        ok(w[0] <= w[1], `360px, ${set}/${grade}, ${t}: the page does not scroll sideways (${w[0]} <= ${w[1]})`);
+      }
     }
     await page.close();
   }
@@ -314,20 +390,20 @@ try {
     eq(new Set(ROTATED.slice(0, 8).map(r => r.device)).size, 8, 'which are eight different devices, not eight similes');
     {
       // AI-303: Next devices walks the start round the ten, so every device reaches a default worksheet
-      const dev = id => ROWS[Number(id.slice(1))].device;
+      const dev = id => ALL[Number(id.slice(1))].device;
       const seen = new Set((await ids('#sheetList li')).map(dev));
       for (let i = 0; i < 4; i++) {
         await page.click('#sheetNextBtn');
         for (const id of await ids('#sheetList li')) seen.add(dev(id));
       }
-      eq([...seen].sort(), KEYS.slice().sort(), 'every one of the ten devices reaches the default worksheet within a few Next devices');
-      await page.click('#sheetNextBtn');   // eight at a time, five clicks round the ten: back where it began
-      eq(await ids('#sheetList li'), ROTATED.slice(0, 8).map(r => r.id), 'and five clicks of eight come back to the start');
+      eq([...seen].sort(), KEYS.slice().sort(), 'every one of the 21 devices reaches the default worksheet within a few Next devices');
+      for (let i = 0; i < 17; i++) await page.click('#sheetNextBtn');   // eight at a time, 21 clicks round the 21 devices: back where it began
+      eq(await ids('#sheetList li'), ROTATED.slice(0, 8).map(r => r.id), 'and 21 clicks of eight come back to the start');
     }
     await page.click('#printBtn');
     eq(await page.evaluate(() => window.__printCalls), 1, 'Print prints once');
     eq(await page.$$eval('#printArea > .pk-page', ns => ns.length), 2, 'a worksheet page and a key page');
-    eq(await texts(page, '#printArea .fll-devlist span'), NAMES, 'the worksheet lists the ten devices at the top');
+    eq(await texts(page, '#printArea .fll-devlist span'), NAMES, 'the worksheet lists the 21 devices of the set at the top');
     eq(await ids('#printArea .fll-items > li'), ROTATED.slice(0, 8).map(r => r.id), 'the worksheet carries the eight sentences');
     eq(await texts(page, '#printArea .fll-p-sentence'), ROTATED.slice(0, 8).map(r => r.sentence), 'as written');
     ok(!(await page.$eval('#printArea .fll-items', (n, names) => names.some(x => n.textContent.includes(x + ':')), NAMES)), 'no answer on the worksheet');
@@ -350,7 +426,7 @@ try {
     eq(await ids('#sheetList li'), w, 'and the list on screen is the sheet printed');
     await page.selectOption('#deviceSelect', 'idiom');
     await page.click('#printBtn');
-    eq((await ids('#printArea .fll-key > li')).sort(), ROWS.filter(r => r.device === 'idiom').map(r => r.id).sort(), 'the device filter narrows the sheet (twelve idioms)');
+    eq((await ids('#printArea .fll-key > li')).sort(), ROWS.filter(r => r.device === 'idiom').map(r => r.id).sort(), 'the device filter narrows the sheet (twelve idioms at grades 6-8)');
     await page.selectOption('#paperSelect', 'a4');
     await page.click('#printBtn');
     ok((await page.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join(' '))).includes('size: A4 portrait'), 'A4 is the page setPage() wrote');
@@ -372,7 +448,7 @@ try {
   {
     const page = await open();
     const dealt = () => page.$$eval('#sortView .fll-sortcard', ns => ns.map(n => n.dataset.id));
-    const devOf = id => ROWS.find(r => r.id === id).device;
+    const devOf = id => ALL.find(r => r.id === id).device;
     const colOf = (id) => page.$eval(`#sortView .fll-sortcard[data-id="${id}"]`, n => { const c = n.closest('.fll-col'); return c ? c.dataset.device : 'tray'; });
     const countText = () => page.textContent('#sortView .fll-sortcount');
     await page.click('#tab-sort');
@@ -380,7 +456,7 @@ try {
     ok(await page.isVisible('#sortView') && !(await page.isVisible('#view')) && !(await page.isVisible('#revealBtn')), 'Sort is on the stage in place of Name it');
     eq(await page.$$eval('#sortDevices input:checked', ns => ns.map(n => n.value)), KEYS.slice(0, 4), 'the default columns: the first four devices');
     eq(await page.$$eval('#sortView .fll-colbtn', ns => ns.map(n => n.textContent)), NAMES.slice(0, 4), 'one column button for each');
-    ok(await page.$$eval('#sortDevices input', ns => ns.filter(n => n.disabled).length === 6), 'with four ticked, the other six boxes are off');
+    ok(await page.$$eval('#sortDevices input', ns => ns.filter(n => n.disabled).length === 17), 'with four ticked, the other 17 boxes are off');
     let ids = await dealt();
     eq(ids.length, 8, 'eight cards');
     eq(new Set(ids).size, 8, 'no card twice');
@@ -459,7 +535,7 @@ try {
     eq((await dealt()).length, 6, 'six cards');
     eq(await getLS(page, 'fll_settings_v1').then(x => [x.sortDevices, x.sortCount]), [['simile', 'personification', 'idiom', 'oxymoron'], '6'], 'the columns and the card count are stored');
     await page.selectOption('#gradeSelect', '7');
-    ok((await dealt()).every(id => ROWS.find(r => r.id === id).grade === 7), 'the grade filter holds');
+    ok((await dealt()).every(id => ALL.find(r => r.id === id).grade === 7), 'the grade filter holds');
     await page.reload(); await page.waitForSelector('body[data-ready="yes"]');
     eq([await page.$$eval('#sortDevices input:checked', ns => ns.map(n => n.value)), await page.inputValue('#sortCount'), (await dealt()).length], [['simile', 'personification', 'idiom', 'oxymoron'], '6', 6], 'they come back on reload, on the Sort tab');
     // hidden rows are never dealt
@@ -483,16 +559,19 @@ try {
       if (fs_) { await page.keyboard.press('f'); await settle(page, 200); ok(await page.$eval('#stage', n => n.classList.contains('is-fullscreen')), `${where}: F puts the board on the projector`); }
       const seen = new Set(), bad = [];
       let small = Infinity;
-      const sets = [KEYS.slice(0, 4), KEYS.slice(4, 8), [KEYS[8], KEYS[9], KEYS[0], KEYS[1]]];
-      for (const set of sets) {
+      // every device in a board of four columns (the 21 figurative devices in six boards, the four rhetorical in one), at every grade it has rows in
+      const boards = [['figurative', KEYS.slice(0, 4)], ['figurative', KEYS.slice(4, 8)], ['figurative', KEYS.slice(8, 12)], ['figurative', KEYS.slice(12, 16)], ['figurative', KEYS.slice(16, 20)],
+        ['figurative', [KEYS[20], KEYS[0], KEYS[1], KEYS[2]]], ['rhetoric', RHET]];
+      for (const [dset, set] of boards) {
+        await pick(page, '#setSelect', dset);
         await page.evaluate(set => {
           const boxes = [...document.querySelectorAll('#sortDevices input')];
           boxes.filter(b => b.checked && !set.includes(b.value)).forEach(b => b.click());
           boxes.filter(b => !b.checked && set.includes(b.value)).forEach(b => b.click());
         }, set);
-        for (const g of ['6', '7', '8']) {
-          await page.selectOption('#gradeSelect', g);
-          const pool = ROWS.filter(r => set.includes(r.device) && String(r.grade) === g).map(r => r.id);
+        for (const g of ['6', '7', '8', '9', '11']) {
+          await pick(page, '#gradeSelect', g);
+          const pool = ALL.filter(r => set.includes(r.device) && String(r.grade) === g).map(r => r.id);
           for (let d = 0; d < 40 && pool.some(id => !seen.has(id)); d++) {
             if (d) await page.click('#dealBtn');
             (await page.$$eval('#sortView .fll-sortcard', ns => ns.map(n => n.dataset.id))).forEach(id => seen.add(id));
@@ -506,7 +585,7 @@ try {
           }
         }
       }
-      eq(ROWS.filter(r => !seen.has(r.id)).map(r => r.id), [], `${where}: every one of the 120 sentences was dealt and measured`);
+      eq(ALL.filter(r => !seen.has(r.id)).map(r => r.id), [], `${where}: every one of the 340 sentences was dealt and measured`);
       if (w === 1280) ok(small >= 24, `${where}: every card, mark, button and count is 24px or more (${small}px)`);
       eq(bad.slice(0, 3), [], `${where}: every text line lies inside the stage${fs_ ? ' (which may scroll up and down, never sideways)' : ''}, none overlap, no card or button overlaps another`);
       if (fs_) ok(await page.evaluate(() => { const b = document.querySelector('#sortBar').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= 0; }), `${where}: Check, Reset and Deal stay on the screen while the board scrolls`);
@@ -515,43 +594,58 @@ try {
     await page.close();
   }
 
-  // ---- the ten posters ----------------------------------------------------------
+  // ---- the posters: one page per device in the Device set ------------------------
   {
     const page = await open({ store: [['fll_hidden_v1', JSON.stringify(['b0'])]] });
     await page.click('#tab-sheet');
-    eq(await page.textContent('#posterNote'), '', 'with all grade 6 examples in place the poster note is empty');
+    const lowest = (key, hidden) => { const rs = ALL.filter(r => r.device === key && !hidden.includes(r.id)); const g = Math.min(...rs.map(r => r.grade)); return rs.filter(r => r.grade === g).slice(0, 2); };
+    eq(await page.textContent('#posterNote'), '', 'with the two lowest-grade examples in place (b0 hidden, b1 and b2 stand in) the poster note is empty');
+    eq(await page.textContent('#posterPrintBtn'), 'Print the 21 posters', 'the button counts the set');
     await page.evaluate(() => { localStorage.setItem('fll_hidden_v1', JSON.stringify(FllBank.rows().filter(r => r.device === 'simile' && r.grade === 6).map(r => r.id))); });
     await page.reload(); await page.waitForSelector('body[data-ready="yes"]'); await page.click('#tab-sheet');
-    ok(/Grade 6 examples are hidden or too few for Simile/.test(await page.textContent('#posterNote')), 'hiding the grade 6 similes puts a note on the Worksheet tab: ' + await page.textContent('#posterNote'));
+    ok(/examples are hidden or too few for Simile/.test(await page.textContent('#posterNote')), 'hiding the grade 6 similes puts a note on the Worksheet tab: ' + await page.textContent('#posterNote'));
     await page.evaluate(() => { localStorage.setItem('fll_hidden_v1', JSON.stringify(['b0'])); });
     await page.reload(); await page.waitForSelector('body[data-ready="yes"]'); await page.click('#tab-sheet');
-    await page.click('#posterPrintBtn');
-    eq(await page.evaluate(() => window.__printCalls), 1, 'Print the ten posters prints once');
-    eq(await page.$$eval('#printArea > .pk-page.fll-poster', ns => ns.map(n => n.dataset.device)), KEYS, 'ten poster pages, in teaching order');
-    for (const d of B.DEVICES) {
-      const p = await page.$eval(`#printArea .fll-poster[data-device="${d.key}"]`, n => ({
-        name: n.querySelector('.fll-poster-name').textContent, def: n.querySelector('.fll-poster-def').textContent,
-        heads: [...n.querySelectorAll('h3')].map(x => x.textContent), spot: n.querySelector('.fll-poster-spot').textContent,
-        ex: [...n.querySelectorAll('.fll-poster-ex li')].map(x => [x.dataset.id, x.textContent]) }));
-      const g6 = ROWS.filter(r => r.device === d.key && r.grade === 6 && r.id !== 'b0').slice(0, 2);
-      eq([p.name, p.def, p.spot, p.heads], [d.name, d.definition, d.spot, ['How to spot it', 'Examples']], `${d.key} poster: the name, the definition and how to spot it`);
-      eq(p.ex, g6.map(r => [r.id, r.sentence]), `${d.key} poster: two grade-6 examples from the bank${d.key === 'simile' ? ', the hidden b0 skipped' : ''}`);
+    // the three sets: 21, 4 and 25 pages, each device's two lowest-grade rows
+    for (const [set, devs] of [['figurative', KEYS], ['rhetoric', RHET], ['all', B.DEVICES.map(d => d.key)]]) {
+      await page.selectOption('#setSelect', set);
+      eq(await page.textContent('#posterPrintBtn'), `Print the ${devs.length} posters`, `${set}: the button counts the set`);
+      await page.evaluate(() => { window.__printCalls = 0; });
+      await page.click('#posterPrintBtn');
+      eq(await page.evaluate(() => window.__printCalls), 1, `${set}: Print the posters prints once`);
+      eq(await page.$$eval('#printArea > .pk-page.fll-poster', ns => ns.map(n => n.dataset.device)), devs, `${set}: ${devs.length} poster pages, in teaching order`);
+      for (const key of devs) {
+        const d = B.device(key);
+        const p = await page.$eval(`#printArea .fll-poster[data-device="${key}"]`, n => ({
+          name: n.querySelector('.fll-poster-name').textContent, def: n.querySelector('.fll-poster-def').textContent,
+          heads: [...n.querySelectorAll('h3')].map(x => x.textContent), spot: n.querySelector('.fll-poster-spot').textContent,
+          ex: [...n.querySelectorAll('.fll-poster-ex li')].map(x => [x.dataset.id, x.textContent]) }));
+        const low = lowest(key, ['b0']);
+        eq([p.name, p.def, p.spot, p.heads], [d.name, d.definition, d.spot, ['How to spot it', 'Examples']], `${key} poster: the name, the definition and how to spot it`);
+        eq(p.ex, low.map(r => [r.id, r.sentence]), `${key} poster: its two lowest-grade examples (grade ${low[0].grade})${key === 'simile' ? ', the hidden b0 skipped' : ''}`);
+      }
+      eq(pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false })), devs.length, `${set}: ${devs.length} PDF pages, one poster each`);
+      await page.emulateMedia({ media: 'print' });
+      eq(await page.$$eval('#printArea *', ns => ns.filter(n => ['hidden', 'clip'].includes(getComputedStyle(n).overflowY)).length), 0, `${set}: nothing on a poster clips`);
+      const bad = [];
+      for (let i = 1; i <= devs.length; i++) { const b = await layout(page, `#printArea > .pk-page:nth-child(${i})`, `#printArea > .pk-page:nth-child(${i})`); if (b.length) bad.push(devs[i - 1] + ': ' + b[0]); }
+      eq(bad.slice(0, 3), [], `${set}: on paper every text line of every poster lies inside its page and none overlap`);
+      await page.emulateMedia({ media: null });
     }
-    eq(pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 10, 'ten PDF pages, one poster each');
-    await page.emulateMedia({ media: 'print' });
-    eq(await page.$$eval('#printArea *', ns => ns.filter(n => ['hidden', 'clip'].includes(getComputedStyle(n).overflowY)).length), 0, 'nothing on a poster clips');
-    const bad = [];
-    for (let i = 1; i <= 10; i++) { const b = await layout(page, `#printArea > .pk-page:nth-child(${i})`, `#printArea > .pk-page:nth-child(${i})`); if (b.length) bad.push(KEYS[i - 1] + ': ' + b[0]); }
-    eq(bad.slice(0, 3), [], 'on paper every text line of every poster lies inside its page and none overlap');
-    await page.emulateMedia({ media: null });
+    await page.selectOption('#setSelect', 'all');
     await page.selectOption('#paperSelect', 'a4');
     await page.click('#posterPrintBtn');
-    eq(pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 10, 'on A4 too, ten pages');
+    eq(pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 25, 'on A4 too, 25 pages');
     const before = await page.evaluate(() => window.__printCalls);
     await page.click('#posterPreviewBtn');
     await page.waitForSelector('dialog[open]');
     eq(await page.evaluate(() => window.__printCalls), before, 'Preview posters opens the kit’s dialog and does not print');
     await page.keyboard.press('Escape');
+    // the worksheet's device list and the key follow the set too
+    await page.selectOption('#setSelect', 'rhetoric'); await page.selectOption('#gradeSelect', 'all');
+    await page.click('#printBtn');
+    eq(await texts(page, '#printArea .fll-devlist span'), B.devices('rhetoric').map(d => d.name), 'a Rhetorical worksheet lists its four devices');
+    eq((await page.$$eval('#printArea .fll-items > li', ns => ns.map(n => n.dataset.id))).every(id => RHET.includes(ALL[Number(id.slice(1))].device)), true, 'and carries only rhetorical sentences');
     await page.close();
   }
 

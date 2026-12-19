@@ -899,11 +899,13 @@
         { p: 'gvb-certificate-maker:data:', rollover: 'reduce' },
       ],
       /* G22: "Fill from a threshold" reads 008's points and 033's reading
-         minutes; it never writes either. */
+         minutes; it never writes either. WG19 adds 060's `fsat_tracker_v1`
+         (growth and benchmark bands), read the same way through FsatCore. */
       reads: [
         'np_rosters',
         'behavior-points-tracker-sections',
         'sslt_sections_v1',
+        'fsat_tracker_v1',
       ],
     },
     {
@@ -1181,8 +1183,9 @@
       title: 'Transformations Board',
       file: 'Tools/138-transformations-board.html',
       category: 'math',
-      /* Coordinates beside the vertices, decimals or fractions, and the open panel (reflect, translate,
-         rotate or dilate). The polygon, the chain of moves and the center are never stored. A teacher's own
+      /* Coordinates beside the vertices, decimals or fractions, the open panel (reflect, translate,
+         rotate or dilate) and, only while it is on, `similar` (the "Similar challenges" box, WM14). The
+         polygon, the chain of moves, the center and the challenge are never stored. A teacher's own
          choices; no student data. */
       keys: [
         { k: 'transb_settings_v1' },
@@ -1194,7 +1197,9 @@
       file: 'Tools/129-climograph-pyramid-builder.html',
       category: 'social-studies',
       /* What is on the page (the pasted table, the options, the blank-sheet scales) and the datasets a
-         teacher names and saves. Places and populations; no student data. */
+         teacher names and saves. Places and populations; no student data. WH20 (AI-437) added two optional
+         fields inside cpb_current_v1: pyr.stage (0 to 5, the demographic-transition stage the teacher chose)
+         and compare { on, a, b } (the two-pyramid view and which two); a state without them loads as before. */
       keys: [
         { k: 'cpb_current_v1' },
         { k: 'cpb_sets_v1' },
@@ -1489,9 +1494,14 @@
       file: 'Tools/121-probability-lab.html',
       category: 'math',
       /* Settings only: the device and its option, whether a seeded run is on and its seed,
-         and what to print. The results of a run are never stored. */
+         what to print, and (WM06) the custom spinner's sections (label, parts), the bag's
+         colours (label, count) and the two Put it back switches, and (WM07) the Two stages
+         pairing (cFirst and cSecond: kind and size), cWithout and the marked event's cells
+         (cEvent, cell numbers). Teacher-typed labels, no student data. The results of a run are never stored. */
       keys: [
         { k: 'plab_settings_v1' },
+        /* WM08 Sampling tab: the bag size and the sample size only. The hidden percent and every result stay in memory. */
+        { k: 'plab_sampling_v1' },
       ],
     },
     {
@@ -1816,8 +1826,9 @@
       file: 'Tools/115-electoral-college-map.html',
       category: 'social-studies',
       /* One record: the shading, the candidate names the teacher typed, the
-         census, the third-candidate switch and the class mock election's
-         per-state vote COUNTS. No student name is ever asked for. */
+         census, the third-candidate switch, the view (map or tiles, WH15)
+         and the class mock election's per-state vote COUNTS. No student
+         name is ever asked for. */
       keys: [
         { k: 'ecm_state_v1' },
       ],
@@ -1855,7 +1866,11 @@
       file: 'Tools/118-constitution-cards.html',
       category: 'social-studies',
       /* Settings only: the scope (Bill of Rights, rights and voting, all 27),
-         the projector mode and the shuffle number. The amendments and
+         the projector mode (which, match, words or works), the shuffle number
+         and, since WH10 (AI-429), the part of "How the Constitution works"
+         (articles, checks, branch or powers; a value saved without it loads
+         as articles) and, since WH11 (AI-430), the part of "Landmark cases"
+         (match or which; a value saved without it loads as match). The amendments and
          scenarios are a fixed file (cc-data.js) and what the class says is
          never asked for or stored. */
       keys: [
@@ -2607,6 +2622,7 @@
       ],
       reads: [
         'acw_worksheet_v1',
+        'apl_portfolios_v1',
       ],
     },
     {
@@ -2618,9 +2634,12 @@
         { k: 'fsat_tracker_v1', student: true, rollover: 'reduce' },
       ],
       /* Path 3 P3 wired this tool's "Load from a saved roster" control to
-         _shared/roster.js; it reads np_rosters and never writes it. */
+         _shared/roster.js; it reads np_rosters and never writes it. "Fill from PE
+         Stations" (WG18) reads 021's key, read only and only on the Write button;
+         060 never writes pe-tournament-stations. */
       reads: [
         'np_rosters',
+        'pe-tournament-stations',
       ],
     },
     {
@@ -2642,14 +2661,18 @@
       writes: [
         'crh_flags_v1',
         'mwt_v1',
+        'pcl_entries_v1',   // WG05: "Log a contact" in the Week view's Patterns box, on the teacher's click only
       ],
       /* WG02: "While you were out" slips read the day's plan from 107 and 119; the optional tick adds one
-         "Make-up: <date>" assignment and a Missing mark per absent student to 124's document. */
+         "Make-up: <date>" assignment and a Missing mark per absent student to 124's document.
+         WG05: Log a contact reads 068's roster (only names on it are logged) and its entries (to add one once). */
       reads: [
         'crh_students_v1',
         'np_rosters',
         'daily-agenda',
         'lesson-week-grid',
+        'pcl_roster_v1',
+        'pcl_entries_v1',
       ],
     },
     {
@@ -2671,6 +2694,8 @@
       ],
       reads: [
         'apl_portfolio_v1',
+        'np_rosters',
+        'crh_students_v1',
       ],
     },
     {

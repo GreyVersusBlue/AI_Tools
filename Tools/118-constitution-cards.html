@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Constitution &amp; Amendments Cards</title>
-<meta name="description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or print cut-apart cards with the meaning on the back, a scenario sheet with its key, and the Preamble and the First and Second Amendments in their own words.">
+<meta name="description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or step through how the Constitution works (the seven articles, the checks between the three branches, and sorts by branch and by delegated, reserved or concurrent power). Prints cut-apart cards, scenario and sort sheets with keys, a blank branches board, and the founding words.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/118-constitution-cards.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/118-constitution-cards.html">
 <meta property="og:title" content="Constitution &amp; Amendments Cards — AsPerMyLessonPlan.com">
-<meta property="og:description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or print cut-apart cards with the meaning on the back, a scenario sheet with its key, and the Preamble and the First and Second Amendments in their own words.">
+<meta property="og:description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or step through how the Constitution works (the seven articles, the checks between the three branches, and sorts by branch and by delegated, reserved or concurrent power). Prints cut-apart cards, scenario and sort sheets with keys, a blank branches board, and the founding words.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Constitution &amp; Amendments Cards — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or print cut-apart cards with the meaning on the back, a scenario sheet with its key, and the Preamble and the First and Second Amendments in their own words.">
+<meta name="twitter:description" content="The 27 amendments as cards: match each number to its plain-language meaning on the projector, sort 24 situations by which amendment they turn on with a reveal and a reason, or step through how the Constitution works (the seven articles, the checks between the three branches, and sorts by branch and by delegated, reserved or concurrent power). Prints cut-apart cards, scenario and sort sheets with keys, a blank branches board, and the founding words.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='7' y='5' width='18' height='22' rx='2' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Cpath d='M11 11h10M11 15h10M11 19h6' stroke='%231f3a5f' stroke-width='1.6'/%3E%3C/svg%3E">
 <!-- 118 Constitution & Amendments Cards (H19, AI-180, 2026-12-05).
@@ -38,10 +38,25 @@
      and a projector run with the same number are in the same order.
 
      The projector view is #stageArea, made fullscreen by Stage.mount; its own
-     buttons are inside it. Three modes: Which amendment? (one scenario, reveal
+     buttons are inside it. Four modes (the fourth, How the Constitution works,
+     is WH10, AI-429: its part is chosen by #worksSelect and stored as settings.works,
+     and the key cc_settings_v1 is now scope, mode, seed and works; a key saved
+     without works loads as articles): Which amendment? (one scenario, reveal
      the number and why), Match (up to six numbers and six lettered meanings,
      reveal which goes with which), The words (a founding text, reveal where
-     it is from).
+     it is from). How the Constitution works has four parts: the seven articles (the number, reveal the title and the plain
+     words), the checks (a three-branches board, one arrow lit per step, the earlier ones remembered), Which branch?
+     (15 situations, reveal) and Delegated, reserved or concurrent? (15 situations, reveal). Its paper is the
+     articles as cut-apart cards, a blank board with six lettered arrows, a bank of the 15 checks and its key,
+     and the two sort sheets with a key each.
+
+     A fifth mode, Landmark cases (WH11, AI-430), is 20 Supreme Court cases (CcData.CASES), 1803 to 1989, each
+     with the question the Court answered, its ruling in one sentence, the year, the vote and the article or
+     amendment. Its part is chosen by #casesSelect and stored as settings.cases ('match' or 'which'; a key saved
+     without it loads as match): Match (four cases and four lettered rulings, five sets, reveal) or Which case?
+     (a situation told without the name, reveal the case, year, vote, question and ruling). Its paper is the 20
+     cases as cut-apart cards, 8 to a page (case and year on the front, question, ruling, vote and clause on the
+     back, mirrored for two-sided printing), and a matching sheet with its key.
 
      Printing is the kit's. The cards are PrintKit.renderCards with a grid of
      this tool's own (4 across, 28 to a page): a page of fronts (the number and
@@ -145,6 +160,56 @@
   #stageArea.is-fullscreen .cc-mean { font-size: clamp(1.1rem, 1.75vw, 1.75rem); grid-template-columns: 2.6em 1fr auto; }
   #stageArea.is-fullscreen .cc-mean .letter { font-size: 1.15em; }
 
+  /* ---- How the Constitution works (WH10): text on the stage is 24px or more at 1280x720 ---- */
+  #stageArea.works .cc-top, #stageArea.cases .cc-top { font-size: 1.5rem; }
+  .cc-kick { font-size: 1.5rem; color: var(--muted); margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .cc-bigtext { font-size: 1.7rem; line-height: 1.3; font-weight: 600; margin: .2rem 0; overflow-wrap: anywhere; }
+  .cc-keyline { font-size: 1.5rem; line-height: 1.35; color: var(--muted); margin: .3rem 0; }
+  .cc-bigwhy { font-size: 1.5rem; line-height: 1.35; margin: 0 0 .3rem; }
+  .cc-board { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; }
+  .bd-box { fill: var(--card-2); stroke: var(--line-strong); stroke-width: 3; }
+  .bd-box.on { stroke: var(--accent); stroke-width: 7; }
+  .bd-name { fill: var(--ink); font-size: 28px; font-weight: 700; font-family: inherit; }
+  .bd-who { fill: var(--ink); font-size: 24px; font-family: inherit; }
+  .bd-line { stroke: var(--line-strong); stroke-width: 3; fill: none; }
+  .bd-line.seen { stroke: var(--muted); stroke-width: 4; }
+  .bd-line.lit { stroke: var(--accent); stroke-width: 8; }
+  .bd-head { fill: var(--line-strong); }
+  .bd-head.seen { fill: var(--muted); }
+  .bd-head.lit { fill: var(--accent); }
+  .bd-dot { fill: #fff; stroke: #000; stroke-width: 2; }
+  .bd-letter { fill: #000; font-size: 18px; font-weight: 700; font-family: Arial, sans-serif; text-anchor: middle; dominant-baseline: central; }
+  #stageArea.is-fullscreen .cc-kick { font-size: clamp(1.5rem, 2.2vw, 2.2rem); }
+  #stageArea.is-fullscreen .cc-bigtext { font-size: clamp(2rem, 3.6vw, 3.6rem); }
+  #stageArea.is-fullscreen .cc-keyline { font-size: clamp(1.5rem, 2vw, 2rem); }
+  #stageArea.is-fullscreen .cc-bigwhy { font-size: clamp(1.5rem, 2.4vw, 2.4rem); }
+  #stageArea.is-fullscreen .cc-board { max-width: min(1000px, 88vw, 140vh); }
+  #stageArea.is-fullscreen.works .cc-top, #stageArea.is-fullscreen.cases .cc-top { font-size: clamp(1.5rem, 1.8vw, 1.8rem); }
+
+  /* ---- Landmark cases (WH11): every line on the stage is 24px or more at 1280x720 ---- */
+  #stageArea.cases .cc-q { font-size: 1.5rem; }
+  #stageArea.cases .cc-match { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); }
+  #stageArea.cases .cc-num { font-size: 1.5rem; line-height: 1.25; }
+  #stageArea.cases .cc-num span { white-space: normal; overflow-wrap: anywhere; }
+  #stageArea.cases .cc-num span.got { white-space: nowrap; flex: none; }
+  #stageArea.cases .cc-mean { font-size: 1.5rem; line-height: 1.25; grid-template-columns: 1.6em minmax(0, 1fr) auto; }
+  #stageArea.cases .cc-mean .letter { font-size: 1em; }
+  #stageArea.cases .cc-mean span { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 700px) {
+    #stageArea.cases .cc-match { grid-template-columns: minmax(0, 1fr); }
+    #stageArea.cases .cc-mean { grid-template-columns: 1.4em minmax(0, 1fr); }
+    #stageArea.cases .cc-mean .got { grid-column: 2; max-width: none; }
+  }
+  #stageArea.cases .cc-mean .got { white-space: normal; max-width: 7em; font-size: 1.5rem; }
+  #stageArea.cases .cc-bigtext { font-size: 1.6rem; }
+  #stageArea.cases .cc-bigwhy { white-space: pre-line; }
+  #stageArea.cases .cc-answer { font-size: 1.6rem; }
+  #stageArea.is-fullscreen.cases .cc-q, #stageArea.is-fullscreen.cases .cc-kick { font-size: clamp(1.5rem, 2vw, 2rem); }
+  #stageArea.is-fullscreen.cases .cc-num, #stageArea.is-fullscreen.cases .cc-mean, #stageArea.is-fullscreen.cases .cc-mean .got { font-size: clamp(1.5rem, 1.9vw, 1.9rem); }
+  #stageArea.is-fullscreen.cases .cc-bigtext { font-size: clamp(1.6rem, 2.6vw, 2.6rem); }
+  #stageArea.is-fullscreen.cases .cc-bigwhy { font-size: clamp(1.5rem, 2vw, 2rem); }
+  #stageArea.is-fullscreen.cases .cc-answer { font-size: clamp(1.6rem, 2.4vw, 2.4rem); }
+
   /* ---- paper (only ever seen in #printArea, black on white) ---- */
   .cc-cards { --pk-gap: 0in; }
   .cc-card { height: 1.4in; border: 1px dashed #444; padding: .08in .1in; color: #000; display: flex; flex-direction: column; font-family: Arial, sans-serif; }
@@ -176,6 +241,35 @@
   .cc-tcard .t { font-size: 12pt; font-weight: 700; margin: 0 0 .08in; }
   .cc-tcard .w { font-family: Georgia, "Times New Roman", serif; font-size: 13pt; line-height: 1.45; margin: 0; }
   .cc-tcard .y { font-size: 8.5pt; margin: .08in 0 0; color: #333; }
+  .cc-acards .cc-tcard { padding: .1in .22in; }
+  .cc-tcard .p { font-size: 11.5pt; line-height: 1.35; margin: 0; }
+  .cc-sheet .bd-box { fill: #fff; stroke: #000; stroke-width: 3; }
+  .cc-sheet .bd-name, .cc-sheet .bd-who { fill: #000; }
+  .cc-sheet .bd-line { stroke: #000; stroke-width: 3; }
+  .cc-sheet .bd-head { fill: #000; }
+  .cc-sheet .cc-board { max-width: 100%; margin: 0 0 .3rem; }
+  .cc-sheet .bank2 { font-size: 9.5pt; line-height: 1.25; margin: 0 0 .4rem; column-count: 2; column-gap: 1.2rem; padding: 4pt 6pt; border: 1px solid #000; }
+  .cc-sheet .bank2 div { break-inside: avoid; margin-bottom: 3pt; }
+  .cc-sheet .bank2 b { display: inline-block; min-width: 1.6em; }
+  .cc-sheet .def { font-size: 9.5pt; margin: 0 0 .4rem; padding: 4pt 6pt; border: 1px solid #000; }
+  .cc-sheet .def div { margin-bottom: 2pt; }
+  .cc-sheet .six { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; font-size: 10pt; margin: 0 0 .3rem; }
+  .cc-sheet .six span { flex: 0 0 30%; border-bottom: 1px solid #000; padding-bottom: 2pt; }
+  .cc-sheet td.box.wide { width: 9em; }
+  .cc-cards.cc-case-cards { --pk-gap: 0in; }
+  .cc-card.case { height: 2.4in; padding: .12in .15in; }
+  .cc-card.case.front { text-align: center; }
+  .cc-card.case .cname { font-size: 15pt; font-weight: 700; line-height: 1.15; }
+  .cc-card.case .cyear { font-size: 22pt; font-weight: 700; margin-top: .1in; }
+  .cc-card.case .cq { font-size: 8.5pt; font-weight: 700; line-height: 1.2; margin-bottom: .05in; }
+  .cc-card.case .cr { font-size: 9pt; line-height: 1.22; }
+  .cc-card.case .foot { font-size: 7.5pt; }
+  .cc-sheet .caseset { margin: 0 0 .25rem; }
+  .cc-sheet .caseset td, .cc-sheet .caseset th { font-size: 7.5pt; line-height: 1.12; padding: 1pt 3pt; }
+  .cc-sheet .caseset h4 { margin: 0 0 .1rem; font-size: 9.5pt; }
+  .cc-sheet td.cl { width: 1.6em; text-align: center; font-weight: 700; }
+  .cc-sheet td.cn { width: 26%; font-weight: 700; }
+  .cc-sheet .caseset td.box { width: 4.5em; }
 </style>
 </head>
 <body>
@@ -184,7 +278,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Constitution &amp; Amendments Cards</h1>
-      <p class="sub">The 27 amendments in plain words. Match numbers to meanings or sort situations by amendment on the projector, then reveal. Or print cut-apart cards, a scenario sheet with its key, and the founding words.</p>
+      <p class="sub">The 27 amendments in plain words. Match numbers to meanings or sort situations by amendment on the projector, then reveal. Or see how the Constitution works: the articles, the checks between the branches and sorts by branch and by power. Or take 20 landmark Supreme Court cases: match each case to its ruling, or name the case from the situation. Print cut-apart cards, sheets with keys and the founding words.</p>
     </div>
   </div>
 
@@ -199,7 +293,17 @@
           <label class="radio" for="modeWhich"><input type="radio" name="mode" id="modeWhich" value="which"> Which amendment? (situations)</label>
           <label class="radio" for="modeMatch"><input type="radio" name="mode" id="modeMatch" value="match"> Match numbers to meanings</label>
           <label class="radio" for="modeWords"><input type="radio" name="mode" id="modeWords" value="words"> The founding words</label>
+          <label class="radio" for="modeWorks"><input type="radio" name="mode" id="modeWorks" value="works"> How the Constitution works</label>
+          <label class="radio" for="modeCases"><input type="radio" name="mode" id="modeCases" value="cases"> Landmark Supreme Court cases</label>
         </fieldset>
+        <div id="casesPick" hidden>
+          <label for="casesSelect">Which activity</label>
+          <select id="casesSelect"></select>
+        </div>
+        <div id="worksPick" hidden>
+          <label for="worksSelect">Which part</label>
+          <select id="worksSelect"></select>
+        </div>
         <label for="seedInput">Shuffle number</label>
         <div class="seed-row">
           <input type="number" id="seedInput" min="1" max="9999" step="1" inputmode="numeric">
@@ -226,6 +330,36 @@
         </div>
         <p class="hint">The scenario sheet has a numbered list to fill in, the amendments to choose from, and the key on a second page.</p>
       </div>
+
+      <div class="card">
+        <h2>Print: landmark cases</h2>
+        <p class="hint">The 20 cases as cut-apart cards, 8 to a page (the case and year on the front, the question, the ruling, the vote and the clause on the back), and a matching sheet with a key. The sheet follows the shuffle number.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewCaseCardsBtn">Preview the case cards</button>
+          <button type="button" class="secondary" id="printCaseCardsBtn">Print the case cards</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewCaseSheetBtn">Preview the matching sheet</button>
+          <button type="button" class="secondary" id="printCaseSheetBtn">Print the matching sheet</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Print: how it works</h2>
+        <p class="hint">The seven articles as cut-apart cards, a blank three-branches board with a bank of checks and its key, and two sort sheets (which branch, and delegated, reserved or concurrent) each with a key.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewArticlesBtn">Preview the articles</button>
+          <button type="button" class="secondary" id="printArticlesBtn">Print the articles</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewBoardBtn">Preview the branches board</button>
+          <button type="button" class="secondary" id="printBoardBtn">Print the branches board</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewSortsBtn">Preview the sort sheets</button>
+          <button type="button" class="secondary" id="printSortsBtn">Print the sort sheets</button>
+        </div>
+      </div>
     </div>
 
     <div>
@@ -248,7 +382,7 @@
           </div>
 
           <div id="matchPane" hidden>
-            <p class="cc-q">Match each amendment to its meaning</p>
+            <p class="cc-q" id="matchQ">Match each amendment to its meaning</p>
             <div class="cc-match">
               <ol id="matchNums" aria-label="Amendments"></ol>
               <ol id="matchMeans" aria-label="Meanings"></ol>
@@ -262,6 +396,22 @@
               <p class="cc-answer" id="wordsAnswer"></p>
               <p class="cc-plain" id="wordsPlain"></p>
             </div>
+          </div>
+
+          <div id="worksPane" hidden>
+            <p class="cc-kick" id="worksKick"></p>
+            <p class="cc-bigtext" id="worksText"></p>
+            <p class="cc-keyline" id="worksKey"></p>
+            <div id="worksReveal" class="cc-reveal" hidden>
+              <p class="cc-answer" id="worksAnswer"></p>
+              <p class="cc-bigwhy" id="worksWhy"></p>
+            </div>
+          </div>
+
+          <div id="checksPane" hidden>
+            <p class="cc-kick" id="checkWho"></p>
+            <div id="boardBox"></div>
+            <p class="cc-bigtext" id="checkText"></p>
           </div>
 
           <p class="sr-only" id="announce" aria-live="polite"></p>
@@ -292,10 +442,13 @@
    'previewCardsBtn', 'printCardsBtn', 'previewSheetBtn', 'printSheetBtn', 'previewWordsBtn', 'printWordsBtn',
    'stageArea', 'countLine', 'scopeLine', 'whichPane', 'scenarioText', 'whichReveal', 'whichAnswer', 'whichWhy',
    'whichPlain', 'matchPane', 'matchNums', 'matchMeans', 'wordsPane', 'wordsText', 'wordsReveal', 'wordsAnswer',
-   'wordsPlain', 'announce', 'backBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'printArea'].forEach(function (id) {
+   'wordsPlain', 'modeWorks', 'worksPick', 'worksSelect', 'worksPane', 'worksKick', 'worksText', 'worksKey',
+   'worksReveal', 'worksAnswer', 'worksWhy', 'checksPane', 'checkWho', 'boardBox', 'checkText',
+   'modeCases', 'casesPick', 'casesSelect', 'matchQ', 'previewCaseCardsBtn', 'printCaseCardsBtn', 'previewCaseSheetBtn', 'printCaseSheetBtn',
+   'previewArticlesBtn', 'printArticlesBtn', 'previewBoardBtn', 'printBoardBtn', 'previewSortsBtn', 'printSortsBtn', 'announce', 'backBtn', 'revealBtn', 'nextBtn', 'stageBtn', 'printArea'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
-  var modeRadios = [els.modeWhich, els.modeMatch, els.modeWords];
+  var modeRadios = [els.modeWhich, els.modeMatch, els.modeWords, els.modeWorks, els.modeCases];
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
@@ -311,20 +464,30 @@
     if (!settings.seed) { settings.seed = freshSeed(); save(); }
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ scope: settings.scope, mode: settings.mode, seed: settings.seed })); } catch (e) { /* storage full or blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ scope: settings.scope, mode: settings.mode, seed: settings.seed, works: settings.works, cases: settings.cases })); } catch (e) { /* storage full or blocked */ }
   }
   function scopeLabel() { return L.scope(settings.scope).label; }
 
   /* ---------- the projector (never stored) ---------- */
-  var runs = { which: [], match: [], words: D.TEXTS };
-  var at = { which: 0, match: 0, words: 0 };
-  var shown = { which: {}, match: {}, words: {} };
+  var KEYS = ['which', 'match', 'words', 'works:articles', 'works:checks', 'works:branch', 'works:powers', 'cases:match', 'cases:which'];
+  var CASES_LABEL = { match: 'Match each case to its ruling', which: 'Which case?' };
+  var WORKS_LABEL = { articles: 'Articles I to VII', checks: 'The checks between the branches',
+    branch: 'Which branch?', powers: 'Delegated, reserved or concurrent?' };
+  var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  var runs = {}, at = {}, shown = {};
+  function vk() { return settings.mode === 'works' ? 'works:' + settings.works : settings.mode === 'cases' ? 'cases:' + settings.cases : settings.mode; }
+  function resetPlace() {
+    KEYS.forEach(function (k) { at[k] = 0; shown[k] = {}; });
+  }
 
   function restart() {
     runs.which = L.scenarioRun(settings, Grouping.rng);
     runs.match = L.matchSets(settings, Grouping.rng);
-    at = { which: 0, match: 0, words: 0 };
-    shown = { which: {}, match: {}, words: {} };
+    runs.words = D.TEXTS;
+    L.WORKS.forEach(function (w) { runs['works:' + w] = L.worksRun({ works: w, seed: settings.seed }, Grouping.rng); });
+    runs['cases:match'] = L.caseSets(settings, Grouping.rng);
+    runs['cases:which'] = L.caseRun(settings, Grouping.rng);
+    resetPlace();
     drawSummary();
     draw();
   }
@@ -337,19 +500,32 @@
       ' match sets · shuffle ' + settings.seed));
   }
 
-  function list() { return runs[settings.mode]; }
-  function isOpen() { return !!shown[settings.mode][at[settings.mode]]; }
+  function list() { return runs[vk()]; }
+  function isOpen() { var k = vk(); return k === 'works:checks' || !!shown[k][at[k]]; }
 
   function draw() {
-    var mode = settings.mode;
-    var items = list(), i = at[mode];
+    var mode = settings.mode, k = vk();
+    var items = list(), i = at[k];
     var done = i >= items.length;
+    var onWorks = mode === 'works', part = settings.works;
+    var onCases = mode === 'cases', cpart = settings.cases;
     els.whichPane.hidden = mode !== 'which';
-    els.matchPane.hidden = mode !== 'match';
+    els.matchPane.hidden = !(mode === 'match' || (onCases && cpart === 'match'));
     els.wordsPane.hidden = mode !== 'words';
-    els.scopeLine.textContent = mode === 'words' ? 'The Constitution and the Bill of Rights' : scopeLabel() + ' · shuffle ' + settings.seed;
+    els.worksPane.hidden = !((onWorks && part !== 'checks') || (onCases && cpart === 'which'));
+    els.checksPane.hidden = !(onWorks && part === 'checks');
+    els.worksPick.hidden = !onWorks;
+    els.casesPick.hidden = !onCases;
+    els.stageArea.classList.toggle('works', onWorks);
+    els.stageArea.classList.toggle('cases', onCases);
+    els.matchQ.textContent = onCases ? 'Match each case to its ruling' : 'Match each amendment to its meaning';
+    els.scopeLine.textContent = onCases ? 'Landmark Supreme Court cases · ' + CASES_LABEL[cpart] + (cpart === 'which' ? ' · shuffle ' + settings.seed : ' · shuffle ' + settings.seed)
+      : mode === 'words' ? 'The Constitution and the Bill of Rights'
+      : onWorks ? 'How the Constitution works · ' + WORKS_LABEL[part] + (part === 'branch' || part === 'powers' ? ' · shuffle ' + settings.seed : '')
+      : scopeLabel() + ' · shuffle ' + settings.seed;
     els.backBtn.disabled = i === 0;
-    var noun = mode === 'which' ? 'Situation' : mode === 'match' ? 'Set' : 'Text';
+    var noun = onCases ? (cpart === 'match' ? 'Set' : 'Situation') : mode === 'which' ? 'Situation' : mode === 'match' ? 'Set' : mode === 'words' ? 'Text'
+      : part === 'articles' ? 'Article' : part === 'checks' ? 'Check' : 'Situation';
     if (done) {
       els.countLine.textContent = 'Finished: ' + items.length + ' of ' + items.length;
       els.revealBtn.disabled = true;
@@ -361,19 +537,32 @@
     els.countLine.textContent = noun + ' ' + (i + 1) + ' of ' + items.length;
     var open = isOpen();
     els.revealBtn.disabled = open;
-    if (mode === 'which') drawWhich(items[i], open);
+    if (onCases) { if (cpart === 'match') drawCaseMatch(items[i], open); else drawCaseWhich(items[i], open); }
+    else if (mode === 'which') drawWhich(items[i], open);
     else if (mode === 'match') drawMatch(items[i], open);
-    else drawWords(items[i], open);
+    else if (mode === 'words') drawWords(items[i], open);
+    else if (part === 'checks') drawCheck(items[i], i);
+    else drawWorks(items[i], open);
   }
 
   function drawDone(mode, n) {
-    var msg = mode === 'which' ? 'That’s all ' + n + ' situations.' : mode === 'match' ? 'That’s all ' + n + ' sets.' : 'That’s all three texts.';
+    var what = mode === 'cases' ? (settings.cases === 'match' ? 'sets' : 'situations') : mode === 'which' ? 'situations' : mode === 'match' ? 'sets' : mode === 'words' ? 'texts'
+      : settings.works === 'articles' ? 'articles' : settings.works === 'checks' ? 'checks' : 'situations';
+    var msg = mode === 'words' ? 'That’s all three texts.' : 'That’s all ' + n + ' ' + what + '.';
     msg += ' Press Next to start again.';
     if (mode === 'which') { els.scenarioText.textContent = msg; els.whichReveal.hidden = true; }
-    else if (mode === 'match') {
+    else if (mode === 'match' || (mode === 'cases' && settings.cases === 'match')) {
       clear(els.matchNums); clear(els.matchMeans);
       els.matchMeans.appendChild(el('li', 'cc-text', msg));
-    } else { els.wordsText.textContent = msg; els.wordsReveal.hidden = true; }
+    } else if (mode === 'words') { els.wordsText.textContent = msg; els.wordsReveal.hidden = true; }
+    else if (settings.works === 'checks') {
+      els.checkWho.textContent = '';
+      drawBoard(els.boardBox, { seen: laneIds() });
+      els.checkText.textContent = msg;
+    } else {
+      els.worksKick.textContent = '';
+      els.worksText.textContent = msg; els.worksKey.hidden = true; els.worksReveal.hidden = true;
+    }
   }
 
   function drawWhich(sc, open) {
@@ -406,6 +595,37 @@
     });
   }
 
+  /* ---- Landmark cases ---- */
+  function caseLine(c) { return c.name + ' (' + c.year + ')'; }
+  function drawCaseMatch(set, open) {
+    clear(els.matchNums); clear(els.matchMeans);
+    var letterOf = {};
+    set.meanings.forEach(function (m) { letterOf[m.c.id] = m.letter; });
+    set.pairs.forEach(function (c) {
+      var li = el('li', 'cc-num');
+      li.appendChild(el('span', '', c.name));
+      if (open) li.appendChild(el('span', 'got', '= ' + letterOf[c.id]));
+      els.matchNums.appendChild(li);
+    });
+    set.meanings.forEach(function (m) {
+      var li = el('li', 'cc-mean');
+      li.appendChild(el('span', 'letter', m.letter));
+      li.appendChild(el('span', 'text', m.c.ruling));
+      li.appendChild(el('span', 'got', open ? String(m.c.year) : ''));
+      els.matchMeans.appendChild(li);
+    });
+  }
+  function drawCaseWhich(c, open) {
+    els.worksKick.textContent = 'Which landmark case?';
+    els.worksText.textContent = c.scenario;
+    els.worksKey.hidden = true;
+    els.worksReveal.hidden = !open;
+    if (open) {
+      els.worksAnswer.textContent = caseLine(c) + ' · vote ' + c.vote;
+      els.worksWhy.textContent = 'The question: ' + c.question + '\nThe ruling: ' + c.ruling + '\nIt turns on: ' + c.clause + '.';
+    }
+  }
+
   function drawWords(t, open) {
     els.wordsText.textContent = '“' + t.words + '”';
     els.wordsReveal.hidden = !open;
@@ -416,26 +636,127 @@
     }
   }
 
+  /* ---- How the Constitution works ---- */
+  var SVG = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, text) {
+    var n = document.createElementNS(SVG, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  /* the board: three boxes and six lanes (the arrows). Coordinates are in a 760 by 350 box. */
+  var BOXES = {
+    legislative: { x: 270, y: 8, name: 'Legislative', who: 'Congress' },
+    executive: { x: 20, y: 262, name: 'Executive', who: 'President' },
+    judicial: { x: 510, y: 262, name: 'Judicial', who: 'Courts' }
+  };
+  var LANE_XY = {
+    A: [300, 96, 130, 260], B: [200, 260, 345, 96], C: [470, 96, 640, 260],
+    D: [570, 260, 425, 96], E: [252, 290, 508, 290], F: [508, 326, 252, 326]
+  };
+  function laneIds() { return L.LANES.slice(0, 6).map(function (l) { return l.id; }); }
+  /* opts: lit (a lane id), seen (lane ids), litBox (a branch id), letters (print: a letter on each arrow) */
+  function drawBoard(host, opts) {
+    opts = opts || {};
+    var seen = opts.seen || [];
+    clear(host);
+    var svg = sv('svg', { viewBox: '0 0 760 350', 'class': 'cc-board', role: 'img',
+      'aria-label': opts.letters ? 'Blank board: Legislative, Executive and Judicial boxes with six lettered arrows between them'
+        : 'Three boxes, Legislative, Executive and Judicial, with arrows for the checks between them' });
+    var defs = sv('defs');
+    ['', 'seen', 'lit'].forEach(function (c) {
+      var m = sv('marker', { id: 'bdHead' + (opts.letters ? 'P' : '') + c, viewBox: '0 0 10 10', refX: '9', refY: '5',
+        markerWidth: '20', markerHeight: '20', markerUnits: 'userSpaceOnUse', orient: 'auto' });
+      m.appendChild(sv('path', { d: 'M0 0 L10 5 L0 10 z', 'class': 'bd-head' + (c ? ' ' + c : '') }));
+      defs.appendChild(m);
+    });
+    svg.appendChild(defs);
+    L.LANES.forEach(function (ln) {
+      var xy = LANE_XY[ln.id];
+      var st = opts.lit === ln.id ? 'lit' : seen.indexOf(ln.id) >= 0 ? 'seen' : '';
+      var line = sv('line', { x1: xy[0], y1: xy[1], x2: xy[2], y2: xy[3], 'class': 'bd-line' + (st ? ' ' + st : ''),
+        'marker-end': 'url(#bdHead' + (opts.letters ? 'P' : '') + st + ')' });
+      line.setAttribute('data-lane', ln.id);
+      if (st === 'lit') line.setAttribute('data-lit', '1');
+      svg.appendChild(line);
+    });
+    Object.keys(BOXES).forEach(function (id) {
+      var b = BOXES[id];
+      var g = sv('g', { 'data-branch': id });
+      g.appendChild(sv('rect', { x: b.x, y: b.y, width: 230, height: 86, rx: 10, 'class': 'bd-box' + (opts.litBox === id ? ' on' : '') }));
+      g.appendChild(sv('text', { x: b.x + 115, y: b.y + 38, 'text-anchor': 'middle', 'class': 'bd-name' }, b.name));
+      g.appendChild(sv('text', { x: b.x + 115, y: b.y + 70, 'text-anchor': 'middle', 'class': 'bd-who' }, b.who));
+      svg.appendChild(g);
+    });
+    if (opts.letters) {
+      L.LANES.forEach(function (ln) {
+        var xy = LANE_XY[ln.id];
+        var cx = (xy[0] + xy[2]) / 2, cy = (xy[1] + xy[3]) / 2;
+        svg.appendChild(sv('circle', { cx: cx, cy: cy, r: 15, 'class': 'bd-dot' }));
+        svg.appendChild(sv('text', { x: cx, y: cy + 1, 'class': 'bd-letter' }, ln.id));
+      });
+    }
+    host.appendChild(svg);
+    return svg;
+  }
+
+  function drawCheck(c, i) {
+    var seen = [];
+    runs['works:checks'].slice(0, i).forEach(function (p) { var id = L.laneOf(p); if (id && seen.indexOf(id) < 0) seen.push(id); });
+    var lane = L.laneOf(c);
+    drawBoard(els.boardBox, { lit: lane, seen: seen, litBox: c.from });
+    els.checkWho.textContent = L.branch(c.from).name + ' checks the ' + L.branch(c.to).name;
+    els.checkText.textContent = c.text;
+    els.announce.textContent = els.checkWho.textContent + '. ' + c.text;
+  }
+
+  var BRANCH_KEY = 'Legislative: makes the laws. Executive: carries them out. Judicial: decides what they mean in a case.';
+  function powerKey() {
+    return D.POWER_KINDS.map(function (k) { return k.name + ': ' + k.means; }).join('. ') + '.';
+  }
+  function drawWorks(item, open) {
+    var part = settings.works;
+    els.worksKey.hidden = part === 'articles';
+    els.worksReveal.hidden = !open;
+    if (part === 'articles') {
+      els.worksKick.textContent = 'What does this article do?';
+      els.worksText.textContent = 'Article ' + ROMAN[item.n];
+      if (open) { els.worksAnswer.textContent = 'Article ' + ROMAN[item.n] + ': ' + item.title; els.worksWhy.textContent = item.plain; }
+    } else if (part === 'branch') {
+      els.worksKick.textContent = 'Which branch?';
+      els.worksText.textContent = item.text;
+      els.worksKey.textContent = BRANCH_KEY;
+      if (open) { var b = L.branch(item.answer); els.worksAnswer.textContent = b.name + ' (' + b.who + ')'; els.worksWhy.textContent = item.why; }
+    } else {
+      els.worksKick.textContent = 'Delegated, reserved or concurrent?';
+      els.worksText.textContent = item.text;
+      els.worksKey.textContent = powerKey();
+      if (open) { els.worksAnswer.textContent = L.powerKind(item.answer).name + ' power'; els.worksWhy.textContent = item.why; }
+    }
+  }
+
   function reveal() {
-    var mode = settings.mode, i = at[mode], item = list()[i];
-    if (!item || shown[mode][i]) return;
-    shown[mode][i] = true;
+    var mode = settings.mode, k = vk(), i = at[k], item = list()[i];
+    if (!item || isOpen()) return;
+    shown[k][i] = true;
     draw();
     var say;
-    if (mode === 'which') say = els.whichAnswer.textContent + '. ' + els.whichWhy.textContent;
+    if (mode === 'cases' && settings.cases === 'match') say = item.meanings.map(function (m) { return m.letter + ' is ' + m.c.name; }).join('. ') + '.';
+    else if (mode === 'which') say = els.whichAnswer.textContent + '. ' + els.whichWhy.textContent;
     else if (mode === 'match') say = item.meanings.map(function (m) { return m.letter + ' is the ' + label(m.a); }).join('. ') + '.';
-    else say = els.wordsAnswer.textContent;
+    else if (mode === 'words') say = els.wordsAnswer.textContent;
+    else say = els.worksAnswer.textContent + '. ' + els.worksWhy.textContent;
     els.announce.textContent = say;
   }
   function next() {
-    var mode = settings.mode;
-    if (at[mode] >= list().length) { at[mode] = 0; shown[mode] = {}; draw(); return; }
-    at[mode]++;
+    var k = vk();
+    if (at[k] >= list().length) { at[k] = 0; shown[k] = {}; draw(); return; }
+    at[k]++;
     draw();
   }
-  function back() { var mode = settings.mode; if (at[mode] > 0) { at[mode]--; draw(); } }
+  function back() { var k = vk(); if (at[k] > 0) { at[k]--; draw(); } }
   function spaceKey() {
-    if (at[settings.mode] < list().length && !isOpen()) reveal(); else next();
+    if (at[vk()] < list().length && !isOpen()) reveal(); else next();
   }
 
   els.revealBtn.addEventListener('click', reveal);
@@ -563,6 +884,226 @@
     return true;
   }
 
+  /* ---- Landmark cases: the paper ---- */
+  var CASE_COLS = 2, CASE_PER = 8;
+  function caseFront(c) {
+    var d = el('div', 'cc-card case front');
+    d.appendChild(el('div', 'cname', c.name));
+    d.appendChild(el('div', 'cyear', String(c.year)));
+    return d;
+  }
+  function caseBack(c) {
+    var d = el('div', 'cc-card case back');
+    d.appendChild(el('div', 'cq', c.question));
+    d.appendChild(el('div', 'cr', c.ruling));
+    d.appendChild(el('div', 'foot', c.name + ' · ' + c.year + ' · vote ' + c.vote + ' · ' + c.clause));
+    return d;
+  }
+  function buildCaseCards() {
+    var items = [];
+    ExportKit.paginate(L.caseByYear(), CASE_PER).forEach(function (page) {
+      var padded = page.slice();
+      while (padded.length < CASE_PER) padded.push(null);
+      padded.forEach(function (c) { items.push({ c: c, back: false }); });
+      ExportKit.mirrorPageRows(padded, CASE_COLS).forEach(function (c) { items.push({ c: c, back: true }); });
+    });
+    built = true;
+    PrintKit.renderCards(els.printArea, items, { cols: CASE_COLS, perPage: CASE_PER }, function (it) {
+      if (!it.c) {
+        var b = el('div', 'cc-card case blank');
+        b.setAttribute('aria-hidden', 'true');
+        return b;
+      }
+      return it.back ? caseBack(it.c) : caseFront(it.c);
+    });
+    Array.prototype.forEach.call(els.printArea.querySelectorAll('.pk-cards'), function (g, i) {
+      g.classList.add('cc-cards', 'cc-case-cards', i % 2 ? 'cc-backs' : 'cc-fronts');
+    });
+    return true;
+  }
+  function buildCaseSheet() {
+    built = true;
+    clear(els.printArea);
+    var sets = L.caseSets(settings, Grouping.rng);
+    var box = el('div', 'cc-sheet pk-page');
+    box.appendChild(el('h3', '', 'Landmark Supreme Court cases: match each case to its ruling'));
+    box.appendChild(lines2());
+    box.appendChild(el('p', 'meta', 'In each set, write the letter of the ruling that goes with each case. Shuffle ' + settings.seed + '.'));
+    sets.forEach(function (set, si) {
+      var wrap = el('div', 'caseset pk-keep');
+      wrap.appendChild(el('h4', '', 'Set ' + (si + 1)));
+      var table = el('table');
+      var thead = el('thead'), hr = el('tr');
+      ['Case', 'Your letter', 'Letter', 'Ruling'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+      thead.appendChild(hr); table.appendChild(thead);
+      var tb = el('tbody');
+      set.pairs.forEach(function (c, i) {
+        var tr = el('tr', 'pk-keep');
+        tr.appendChild(el('td', 'cn', c.name));
+        tr.appendChild(el('td', 'box', ''));
+        tr.appendChild(el('td', 'cl', set.meanings[i].letter));
+        tr.appendChild(el('td', '', set.meanings[i].c.ruling));
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb);
+      wrap.appendChild(table);
+      box.appendChild(wrap);
+    });
+    els.printArea.appendChild(box);
+
+    var key = el('div', 'cc-sheet pk-page');
+    key.appendChild(el('h3', '', 'Answer key: landmark cases'));
+    key.appendChild(el('p', 'meta', 'Shuffle ' + settings.seed));
+    var kt = el('table');
+    var kh = el('thead'), khr = el('tr');
+    ['Set', 'Case', 'Letter', 'Year and vote', 'It turns on'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; khr.appendChild(th); });
+    kh.appendChild(khr); kt.appendChild(kh);
+    var kb = el('tbody');
+    sets.forEach(function (set, si) {
+      var letterOf = {};
+      set.meanings.forEach(function (m) { letterOf[m.c.id] = m.letter; });
+      set.pairs.forEach(function (c) {
+        var tr = el('tr', 'pk-keep');
+        tr.appendChild(el('td', 'n', String(si + 1)));
+        tr.appendChild(el('td', 'ans', c.name));
+        tr.appendChild(el('td', 'cl', letterOf[c.id]));
+        tr.appendChild(el('td', '', c.year + ', ' + c.vote));
+        tr.appendChild(el('td', '', c.clause));
+        kb.appendChild(tr);
+      });
+    });
+    kt.appendChild(kb);
+    key.appendChild(kt);
+    els.printArea.appendChild(key);
+    return true;
+  }
+
+  /* ---- How the Constitution works: the paper ---- */
+  function lines2() {
+    var lines = el('div', 'lines');
+    lines.appendChild(el('span', '', 'Name'));
+    lines.appendChild(el('span', '', 'Date'));
+    return lines;
+  }
+  function buildArticles() {
+    built = true;
+    clear(els.printArea);
+    var box = el('div', 'cc-texts cc-acards pk-page');
+    box.appendChild(el('h3', '', 'The seven articles of the Constitution'));
+    D.ARTICLES.forEach(function (a) {
+      var c = el('div', 'cc-tcard pk-keep');
+      c.appendChild(el('p', 't', 'Article ' + ROMAN[a.n] + ': ' + a.title));
+      c.appendChild(el('p', 'p', a.plain));
+      box.appendChild(c);
+    });
+    els.printArea.appendChild(box);
+    return true;
+  }
+
+  function buildBoardSheet() {
+    built = true;
+    clear(els.printArea);
+    var run = L.order(D.CHECKS, Grouping.rng(settings.seed));
+    var box = el('div', 'cc-sheet pk-page');
+    box.appendChild(el('h3', '', 'The three branches and their checks'));
+    box.appendChild(lines2());
+    box.appendChild(el('p', 'meta', 'Each arrow shows one branch checking another. Write the number of each check on the arrow it belongs to. Some arrows have more than one check. Shuffle ' + settings.seed + '.'));
+    var host = el('div');
+    drawBoard(host, { letters: true });
+    box.appendChild(host);
+    var bank = el('div', 'bank2');
+    run.forEach(function (c, i) {
+      var row = el('div');
+      row.appendChild(el('b', '', (i + 1) + '.'));
+      row.appendChild(document.createTextNode(' ' + c.text));
+      bank.appendChild(row);
+    });
+    box.appendChild(bank);
+    var six = el('div', 'six');
+    L.LANES.forEach(function (ln) { six.appendChild(el('span', '', 'Arrow ' + ln.id + ':')); });
+    box.appendChild(six);
+    els.printArea.appendChild(box);
+
+    var key = el('div', 'cc-sheet pk-page');
+    key.appendChild(el('h3', '', 'Answer key: the three branches'));
+    key.appendChild(el('p', 'meta', 'Shuffle ' + settings.seed));
+    var kt = el('table');
+    var kh = el('thead'), khr = el('tr');
+    ['#', 'Arrow', 'Check'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; khr.appendChild(th); });
+    kh.appendChild(khr); kt.appendChild(kh);
+    var kb = el('tbody');
+    run.forEach(function (c, i) {
+      var tr = el('tr', 'pk-keep');
+      tr.appendChild(el('td', 'n', String(i + 1)));
+      tr.appendChild(el('td', 'ans', L.laneOf(c) + ': ' + L.branch(c.from).name.replace(' Branch', '') + ' to ' + L.branch(c.to).name.replace(' Branch', '')));
+      tr.appendChild(el('td', '', c.text));
+      kb.appendChild(tr);
+    });
+    kt.appendChild(kb);
+    key.appendChild(kt);
+    els.printArea.appendChild(key);
+    return true;
+  }
+
+  function sortSheet(title, how, defs, run, answerText, wide) {
+    var box = el('div', 'cc-sheet pk-page');
+    box.appendChild(el('h3', '', title));
+    box.appendChild(lines2());
+    box.appendChild(el('p', 'meta', how + ' Shuffle ' + settings.seed + '.'));
+    var d = el('div', 'def');
+    defs.forEach(function (t) { d.appendChild(el('div', '', t)); });
+    box.appendChild(d);
+    var table = el('table');
+    var thead = el('thead'), hr = el('tr');
+    ['#', 'Situation', 'Answer'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tb = el('tbody');
+    run.forEach(function (sc, i) {
+      var tr = el('tr', 'pk-keep');
+      tr.appendChild(el('td', 'n', String(i + 1)));
+      tr.appendChild(el('td', '', sc.text));
+      tr.appendChild(el('td', 'box' + (wide ? ' wide' : ''), ''));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    box.appendChild(table);
+
+    var key = el('div', 'cc-sheet pk-page');
+    key.appendChild(el('h3', '', 'Answer key: ' + title));
+    key.appendChild(el('p', 'meta', 'Shuffle ' + settings.seed));
+    var kt = el('table');
+    var kh = el('thead'), khr = el('tr');
+    ['#', 'Answer', 'Why'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; khr.appendChild(th); });
+    kh.appendChild(khr); kt.appendChild(kh);
+    var kb = el('tbody');
+    run.forEach(function (sc, i) {
+      var tr = el('tr', 'pk-keep');
+      tr.appendChild(el('td', 'n', String(i + 1)));
+      tr.appendChild(el('td', 'ans', answerText(sc)));
+      tr.appendChild(el('td', '', sc.why));
+      kb.appendChild(tr);
+    });
+    kt.appendChild(kb);
+    key.appendChild(kt);
+    return [box, key];
+  }
+
+  function buildSorts() {
+    built = true;
+    clear(els.printArea);
+    var branchRun = L.worksRun({ works: 'branch', seed: settings.seed }, Grouping.rng);
+    var powerRun = L.worksRun({ works: 'powers', seed: settings.seed }, Grouping.rng);
+    sortSheet('Which branch?', 'Write Legislative, Executive or Judicial for each situation.',
+      D.BRANCHES.map(function (b) { return b.name.replace(' Branch', '') + ' (' + b.who + '): ' + b.does + '.'; }),
+      branchRun, function (sc) { return L.branch(sc.answer).name.replace(' Branch', ''); }, false)
+      .forEach(function (n) { els.printArea.appendChild(n); });
+    sortSheet('Delegated, reserved or concurrent?', 'Write Delegated, Reserved or Concurrent for each power.',
+      D.POWER_KINDS.map(function (k) { return k.name + ': ' + k.means + '.'; }),
+      powerRun, function (sc) { return L.powerKind(sc.answer).name; }, true)
+      .forEach(function (n) { els.printArea.appendChild(n); });
+    return true;
+  }
+
   function wirePreview(previewBtn, build, printBtn) {
     printBtn.addEventListener('click', function () { if (build()) window.print(); });
     previewBtn.addEventListener('click', function () {
@@ -572,10 +1113,31 @@
   wirePreview(els.previewCardsBtn, buildCards, els.printCardsBtn);
   wirePreview(els.previewSheetBtn, buildSheet, els.printSheetBtn);
   wirePreview(els.previewWordsBtn, buildWords, els.printWordsBtn);
+  wirePreview(els.previewCaseCardsBtn, buildCaseCards, els.printCaseCardsBtn);
+  wirePreview(els.previewCaseSheetBtn, buildCaseSheet, els.printCaseSheetBtn);
+  wirePreview(els.previewArticlesBtn, buildArticles, els.printArticlesBtn);
+  wirePreview(els.previewBoardBtn, buildBoardSheet, els.printBoardBtn);
+  wirePreview(els.previewSortsBtn, buildSorts, els.printSortsBtn);
   window.addEventListener('beforeprint', function () { if (!built) buildCards(); });
   window.addEventListener('afterprint', function () { built = false; });
 
   /* ---------- wiring ---------- */
+  function fillWorks() {
+    clear(els.worksSelect);
+    L.WORKS.forEach(function (w) { var o = el('option', '', WORKS_LABEL[w]); o.value = w; els.worksSelect.appendChild(o); });
+  }
+  els.worksSelect.addEventListener('change', function () {
+    settings.works = L.clean({ works: els.worksSelect.value }).works;
+    save(); draw();
+  });
+  function fillCases() {
+    clear(els.casesSelect);
+    L.CASE_PARTS.forEach(function (c) { var o = el('option', '', CASES_LABEL[c]); o.value = c; els.casesSelect.appendChild(o); });
+  }
+  els.casesSelect.addEventListener('change', function () {
+    settings.cases = L.clean({ cases: els.casesSelect.value }).cases;
+    save(); draw();
+  });
   function fillScopes() {
     clear(els.scopeSelect);
     D.SCOPES.forEach(function (s) { var o = el('option', '', s.label); o.value = s.id; els.scopeSelect.appendChild(o); });
@@ -602,6 +1164,10 @@
   /* ---------- boot ---------- */
   load();
   fillScopes();
+  fillWorks();
+  fillCases();
+  els.worksSelect.value = settings.works;
+  els.casesSelect.value = settings.cases;
   els.scopeSelect.value = settings.scope;
   modeRadios.forEach(function (r) { r.checked = r.value === settings.mode; });
   els.seedInput.value = String(settings.seed);

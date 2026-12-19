@@ -260,7 +260,7 @@ try {
     ['Triple-beam balance', [true, true, false]], 'Instrument: Triple-beam balance; only "Set the riders yourself" shows');
   await page.click('[data-sim-control="kind"] input[value="thermo"]');
   eq([await label(), await page.evaluate(() => document.querySelector('[data-sim-control="setRiders"]').hidden)], ['Thermometer, degrees Celsius', true], 'Instrument: Thermometer');
-  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="kind"] input')].map(i => i.value)), ['cylinder', 'balance', 'thermo', 'ruler'], 'four instruments');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="kind"] input')].map(i => i.value)), ['cylinder', 'balance', 'thermo', 'ruler', 'spring', 'stopwatch', 'beaker', 'displace', 'ph'], 'the four old instruments in their old order, then the five of WS12 (AI-426: a deliberate edit of this pin)');
   await page.selectOption('#preset', 'balance');
   eq([await readout('reading'), await label(), await page.evaluate(() => window.lb.current().instrument)], ['Reading #1', 'Triple-beam balance', 'balance'], 'preset "Triple-beam balance"');
   eq(await page.evaluate(() => document.querySelector('[data-sim-readout="work"]').hidden), false, 'the balance has a Worked out row');

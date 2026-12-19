@@ -18,6 +18,12 @@
 // before its marker; a simple model has no comma before and/or unless it is a series of three; a
 // compound-complex model has a ", <conjunction> " and a marker; the hint's words appear in the
 // first model; most content words of the parts reach the models. clauses() refuses malformed input.
+// WE08 (AI-434): PHRASE_TARGETS (appositive, verbal, parallel) are a second list that target() also finds; TARGETS
+// stays the four types. COMBINE is 70 rows: c0-c39 as before, then c40-c69, ten per phrase target, three at grade 8, four at
+// 9 and three at 11, each the same record shape; every model keeps the parts' content words (a word is kept when the model has a
+// word that shares its first four letters, so opened and opening count); an appositive model has a comma pair or a comma
+// before a closing appositive; a verbal model OPENS with its phrase (an -ing, -ed or to word) and a comma follows; a parallel model
+// has a series (commas and a final and) or a both/and or not only/but also pair. No phrase row appears in TYPES.
 // No HTML entity text. Exits 1 on any failure.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -47,14 +53,14 @@ const CONJ = D.CONJUNCTIONS;
 const noEntity = s => !/&[a-z#0-9]+;/i.test(s);
 
 // ---- COMBINE ------------------------------------------------------------------
-eq(D.COMBINE.length, 40, 'COMBINE has 40 rows');
+eq(D.COMBINE.length, 70, 'COMBINE has 70 rows (40 sentence-type sets, 30 phrase sets)');
 D.COMBINE.forEach((r, i) => eq(r.id, 'c' + i, `combine row ${i} has id c${i}`));
 for (const k of KEYS) {
   const rs = D.COMBINE.filter(r => r.target === k);
   eq(rs.length, 10, `${k}: 10 combining sets`);
   eq([6, 7, 8].map(g => rs.filter(r => r.grade === g).length), [3, 3, 4], `${k}: grades spread 3/3/4`);
 }
-for (const r of D.COMBINE) {
+for (const r of D.COMBINE.filter(r => KEYS.includes(r.target))) {
   const id = r.id;
   eq(Object.keys(r).sort(), ['grade', 'hint', 'id', 'models', 'parts', 'target', 'why'], `${id}: the record's shape`);
   ok(KEYS.includes(r.target), `${id}: a known target`);
@@ -90,6 +96,59 @@ for (const r of D.COMBINE) {
       ok(conjJoin && hasMarker(m), `${id}: a compound-complex model has a comma-and-conjunction join and a marker ("${m}")`);
       if (startsMarker(m)) ok((m.match(/,/g) || []).length === 2, `${id}: the opening dependent clause takes a comma, and so does the conjunction ("${m}")`);
       else ok((m.match(/,/g) || []).length === 1, `${id}: no comma before the following dependent clause, one before the conjunction ("${m}")`);
+    }
+  }
+}
+
+// ---- WE08: the phrase targets ----------------------------------------------------
+const PKEYS = ['appositive', 'verbal', 'parallel'];
+eq(D.PHRASE_TARGETS.map(t => t.key), PKEYS, 'three phrase targets, appositive, verbal, parallel');
+eq(D.TARGETS.map(t => t.key), KEYS, 'TARGETS is still the four types, so the Name the type tab and checkMarked are untouched');
+for (const t of D.PHRASE_TARGETS) {
+  for (const f of ['name', 'definition', 'rule', 'task', 'write']) ok(typeof t[f] === 'string' && t[f].length > 3, `${t.key} has a ${f}`);
+  eq(D.target(t.key), t, `target('${t.key}') finds the phrase target`);
+  ok(noEntity(t.definition + t.rule + t.task + t.write), `${t.key}: no entity text`);
+}
+eq(D.PHRASE_TARGETS.map(t => t.name), ['Appositive', 'Participial / verbal phrase', 'Parallel structure'], 'the names a teacher sees');
+ok(/^Combine these into one sentence/.test(D.target('appositive').task) && /^Write one sentence/.test(D.target('appositive').write), 'the task and write lines read as sentences');
+ok(D.checkMarked('We ran home.', 'appositive', '[We ran home]ind.') !== '', 'checkMarked still refuses a phrase target as a type');
+ok(D.TYPES.every(r => KEYS.includes(r.type)), 'no TYPES row uses a phrase target');
+{
+  const prefix = w => w.slice(0, 4);
+  const STOP = new Set(['that', 'this', 'with', 'were', 'have', 'been', 'from', 'they', 'their', 'there', 'then', 'than', 'would', 'could', 'should', 'does', 'will', 'also']);
+  for (const k of PKEYS) {
+    const rs = D.COMBINE.filter(r => r.target === k);
+    eq(rs.length, 10, `${k}: 10 combining sets`);
+    eq([8, 9, 11].map(g => rs.filter(r => r.grade === g).length), [3, 4, 3], `${k}: three at grade 8, four at 9, three at 11`);
+    eq(rs.map(r => r.id), Array.from({ length: 10 }, (_, i) => 'c' + (40 + PKEYS.indexOf(k) * 10 + i)), `${k}: its ids are consecutive in teaching order`);
+    for (const r of rs) {
+      const id = r.id;
+      eq(Object.keys(r).sort(), ['grade', 'hint', 'id', 'models', 'parts', 'target', 'why'], `${id}: the record's shape`);
+      ok(r.parts.length >= 2 && r.parts.length <= 3, `${id}: 2 or 3 parts`);
+      ok(r.models.length >= 1 && r.models.length <= 3, `${id}: 1 to 3 models`);
+      for (const p of r.parts) ok(/^[A-Z][^]*\.$/.test(p) && !p.includes(','), `${id}: part "${p}" is a short sentence with a capital, a period and no comma`);
+      for (const s of [...r.parts, ...r.models, r.hint, r.why]) ok(noEntity(s) && !/['"]/.test(s), `${id}: no entity text and no straight quote in "${s}"`);
+      ok(r.hint.length > 3 && r.why.length > 40, `${id}: has a hint and a why`);
+      const partWords = [...new Set(words(r.parts.join(' ')).filter(w => w.length > 3 && !STOP.has(w)))];
+      for (const m of r.models) {
+        ok(/^[A-Z]/.test(m) && /\.$/.test(m) && !/\.\s/.test(m.replace(/\b(Mr|Mrs|Ms|Dr)\./g, 'X')), `${id}: "${m}" is one sentence, capital to period`);
+        const mp = new Set(words(m).map(prefix));
+        const missing = partWords.filter(w => !mp.has(prefix(w)) && !['was', 'were', 'wanted', 'hoped'].includes(w));
+        eq(missing, [], `${id}: "${m}" keeps every content word of the parts`);
+        if (k === 'appositive') {
+          ok(/, [^,]+, [a-z]/.test(m) || /, [^,]+\.$/.test(m), `${id}: an appositive model has a comma pair, or a comma before a closing appositive ("${m}")`);
+          ok(!/, (and|but|so|or|yet|for|nor) /.test(m), `${id}: no clause join in an appositive model`);
+        } else if (k === 'verbal') {
+          const first = (m.split(',')[0].match(/^[A-Za-z]+/) || [''])[0].toLowerCase();
+          ok(m.includes(', ') && (/(ing|ed)$/.test(first) || first === 'to'), `${id}: a verbal model opens with its phrase and a comma follows ("${m}")`);
+          ok(!/^(When|While|After|Before|Because|Although|If|Since)\b/.test(m), `${id}: and the phrase is not a clause with its own subject`);
+        } else {
+          const series = /, [^,]+, and [^,]+\.$/.test(m) || /, [^,]+, and [^,]+, and /.test(m);
+          const pair = /\bboth\b.+\band\b|\bnot only\b.+\bbut also\b/.test(m);
+          ok(series || pair, `${id}: a parallel model is a series with a final and, or a both/and or not only/but also pair ("${m}")`);
+          if (pair) ok(!m.includes(','), `${id}: a pair takes no comma ("${m}")`);
+        }
+      }
     }
   }
 }

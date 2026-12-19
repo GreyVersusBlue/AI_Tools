@@ -126,6 +126,19 @@
   .ecm-muted { color: var(--muted); font-size: 0.88rem; }
   .ecm-check { display: flex; gap: 0.45rem; align-items: center; margin: 0.4rem 0; }
 
+  /* Paths to 270 (WH13, AI-425): the counts are the loud part, 1.6rem = 25.6px */
+  .ecm-paths h2 { margin-bottom: 0.2rem; }
+  .ecm-paths-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.7rem; padding: 0.3rem 0; border-top: 1px solid var(--line); }
+  .ecm-paths-row:first-of-type { border-top: 0; }
+  .ecm-paths-row .who { font-weight: 600; overflow-wrap: anywhere; min-width: 0; flex: 1 1 9rem; }
+  .ecm-paths-row .cnt { font-size: 1.6rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; flex: 0 1 auto; margin-left: auto; }
+  .ecm-paths-row .pct { flex: 1 0 100%; font-size: 0.9rem; color: var(--muted); }
+  .ecm-paths-list { margin: 0.5rem 0 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+  .ecm-paths-list b { display: block; }
+  .ecm-paths-list .units { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; margin-top: 0.2rem; }
+  .ecm-paths-list .u { border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.05rem 0.4rem; background: var(--card-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ecm-paths-list .u .v { font-weight: 400; }
+
   /* the mock election */
   .ecm-mock-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 0.6rem; }
   .ecm-mock-wrap { max-height: min(28rem, 42vh); overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -139,6 +152,22 @@
   .ecm-table th { overflow-wrap: anywhere; }
   .ecm-table .res { display: block; font-weight: 400; font-size: 0.85rem; }
   .ecm-table .res:empty { display: none; }
+  /* tile-grid view (WH15, AI-438): 840 map units wide, so 24-unit labels are 24 px near 1280 wide */
+  .ecm-views { display: inline-flex; gap: 0.3rem; margin-left: auto; }
+  .ecm-views .ecm-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  #tiles { display: block; width: 100%; max-width: 1080px; margin: 0 auto; height: auto; touch-action: manipulation; }
+  #tiles .tile { cursor: pointer; }
+  #tiles .tile rect { stroke: var(--ecm-edge); stroke-width: 1; }
+  #tiles .tile.open rect { fill: var(--ecm-open); stroke: var(--line-strong); }
+  #tiles .tile.A rect { fill: url(#hatchA); }
+  #tiles .tile.B rect { fill: url(#hatchB); }
+  #tiles .tile.C rect { fill: url(#hatchC); }
+  #tiles .tile:focus { outline: none; }
+  #tiles .tile:focus-visible rect { stroke: var(--accent-2); stroke-width: 5; }
+  #tiles text { font-size: 24px; font-weight: 700; fill: var(--ink); text-anchor: middle; pointer-events: none;
+    paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
+  #tiles text.ev, #tiles text.dist { font-weight: 400; }
+  @media (max-width: 1100px) { .ecm-layout.tiles { grid-template-columns: 1fr; } }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
@@ -167,9 +196,25 @@
       <option value="2010">the 2010 census (2012 to 2020)</option>
     </select>
     <button type="button" class="ecm-btn" id="clearMap">Clear the map</button>
+    <span class="ecm-views" role="group" aria-label="How to draw the places">
+      <button type="button" class="ecm-btn" id="viewMap" aria-pressed="true">Map</button>
+      <button type="button" class="ecm-btn" id="viewTiles" aria-pressed="false">Tiles</button>
+    </span>
   </div>
 
-  <div class="ecm-layout">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <pattern id="hatchA" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+    <rect width="8" height="8" class="fillA"/><path d="M0 0V8" class="hatch"/>
+  </pattern>
+  <pattern id="hatchB" patternUnits="userSpaceOnUse" width="8" height="8">
+    <rect width="8" height="8" class="fillB"/><circle cx="4" cy="4" r="1.6" class="hatch-dot"/>
+  </pattern>
+  <pattern id="hatchC" patternUnits="userSpaceOnUse" width="8" height="8">
+    <rect width="8" height="8" class="fillC"/><path d="M0 4H8" class="hatch"/>
+  </pattern>
+</defs></svg>
+
+  <div class="ecm-layout" id="layout">
     <div class="ecm-main">
       <section class="ecm-tally" aria-labelledby="tallyHead">
         <h2 id="tallyHead" class="sr-only">The tally</h2>
@@ -191,21 +236,14 @@
         <svg id="map" viewBox="0 0 1040 468" role="img" aria-labelledby="mapLabel">
           <title id="mapLabel">Map of the United States: each state is shaded and hatched by the candidate it is given to</title>
           <defs id="defs">
-            <pattern id="hatchA" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
-              <rect width="8" height="8" class="fillA"/><path d="M0 0V8" class="hatch"/>
-            </pattern>
-            <pattern id="hatchB" patternUnits="userSpaceOnUse" width="8" height="8">
-              <rect width="8" height="8" class="fillB"/><circle cx="4" cy="4" r="1.6" class="hatch-dot"/>
-            </pattern>
-            <pattern id="hatchC" patternUnits="userSpaceOnUse" width="8" height="8">
-              <rect width="8" height="8" class="fillC"/><path d="M0 4H8" class="hatch"/>
-            </pattern>
           </defs>
           <g id="states"></g>
           <g id="labels"></g>
         </svg>
+        <svg id="tiles" viewBox="0 0 840 560" role="group" aria-label="Tile grid: one square for each state and DC, shaded and hatched by the candidate it is given to" hidden></svg>
         <p class="ecm-loading" id="mapLoading">Drawing the map…</p>
-        <p class="ecm-mapnote">Alaska and Hawaii are drawn in boxes at the bottom left, not to the same scale. Territories cast no electoral votes and are not drawn.</p>
+        <p class="ecm-mapnote" id="mapNote">Alaska and Hawaii are drawn in boxes at the bottom left, not to the same scale. Territories cast no electoral votes and are not drawn.</p>
+        <p class="ecm-mapnote" id="tilesNote" hidden>Every state and DC is the same size here, so the tile is not the state's size. Maine and Nebraska show their 2 statewide votes; each district is its own small tile worth 1 vote. Territories cast no electoral votes.</p>
       </div>
     </div>
 
@@ -219,6 +257,17 @@
         <p class="ecm-muted">Each candidate has a colour and a pattern too: lines, dots, or (the third) stripes across.</p>
         <p class="ecm-note" id="yearNote" hidden></p>
       </aside>
+
+      <section class="ecm-panel ecm-paths" id="paths" aria-labelledby="pathsHead" hidden>
+        <h2 id="pathsHead">Paths to 270</h2>
+        <p class="ecm-muted" id="pathsHint" hidden>Lock some states first: give out at least 16 places (click the map), then this counts every way the rest could go.</p>
+        <div id="pathsBody">
+          <p class="ecm-muted" id="pathsIntro"></p>
+          <div id="pathsRows"></div>
+          <div id="pathsLists"></div>
+          <p class="ecm-muted">No polls or odds: every way the open places could go counts once. Each Maine and Nebraska district counts as its own place.</p>
+        </div>
+      </section>
 
       <div class="ecm-panel">
         <section class="ecm-strip" id="strip" aria-labelledby="stripHead">
@@ -257,8 +306,8 @@
 <script src="../_shared/store.js"></script>
 <script type="module">
 import { STATES, STRIP, TOTAL } from './electoral-college-map/ecm-data.js';
-import { units, nextOwner, tally, verdict, resultAssignment, findResult, mockAssignment, cleanState, cleanCount, idForName } from './electoral-college-map/ecm-logic.js';
-import { loadBounds, loadStates, buildMap, stateAt, VIEW_W, VIEW_H } from './electoral-college-map/ecm-map.js';
+import { units, nextOwner, tally, pathsTo270, percentOf, PATHS_MAX_OPEN, verdict, resultAssignment, findResult, mockAssignment, cleanState, cleanCount, idForName } from './electoral-college-map/ecm-logic.js';
+import { loadBounds, loadStates, buildMap, stateAt, buildTiles, tileAt, TILE_W, TILE_H, VIEW_W, VIEW_H } from './electoral-college-map/ecm-map.js';
 
 const KEY = 'ecm_state_v1';
 const $ = id => document.getElementById(id);
@@ -343,6 +392,67 @@ $('map').addEventListener('click', ev => {
   if (id) cycle(id);
 });
 
+/* ── the tile grid (WH15, AI-438): the same cycle, one equal square per place ─────────── */
+const tileRects = buildTiles();
+
+function drawTiles() {
+  const svg = $('tiles');
+  svg.setAttribute('viewBox', '0 0 ' + TILE_W + ' ' + TILE_H);
+  const byId = unitById();
+  svg.replaceChildren(...tileRects.map(r => {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'tile open');
+    g.setAttribute('role', 'button');
+    g.setAttribute('tabindex', '0');
+    g.dataset.id = r.id;
+    const rc = document.createElementNS(NS, 'rect');
+    for (const [k, v] of [['x', r.x], ['y', r.y], ['width', r.w], ['height', r.h], ['rx', 6]]) rc.setAttribute(k, v);
+    g.appendChild(rc);
+    const t1 = document.createElementNS(NS, 'text');
+    t1.setAttribute('x', r.x + r.w / 2);
+    if (r.district) {
+      t1.setAttribute('y', r.y + r.h / 2 + 8);
+      t1.setAttribute('class', 'dist');   /* regular weight: "ME-1" at 24 px must fit a 66-unit tile in DejaVu too */
+      t1.textContent = r.id;
+      g.appendChild(t1);
+    } else {
+      t1.setAttribute('y', r.y + 27);
+      t1.textContent = r.id;
+      const t2 = document.createElementNS(NS, 'text');
+      t2.setAttribute('class', 'ev');
+      t2.setAttribute('x', r.x + r.w / 2); t2.setAttribute('y', r.y + 56);
+      t2.textContent = String(byId[r.id].votes);
+      g.append(t1, t2);
+    }
+    g.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); cycle(r.id); $('tiles').querySelector('[data-id="' + r.id + '"]').focus(); }
+    });
+    return g;
+  }));
+}
+
+function tilePoint(ev) {
+  const svg = $('tiles');
+  const pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const m = svg.getScreenCTM();
+  return m ? pt.matrixTransform(m.inverse()) : null;
+}
+
+$('tiles').addEventListener('click', ev => {
+  const p = tilePoint(ev);
+  const id = p && tileAt(tileRects, p.x, p.y);
+  if (id) { cycle(id); const g = $('tiles').querySelector('[data-id="' + id + '"]'); if (g && ev.detail === 0) g.focus(); }
+});
+
+function setView(v) {
+  state.view = v === 'tiles' ? 'tiles' : 'map';
+  save();
+  render();
+}
+$('viewMap').addEventListener('click', () => setView('map'));
+$('viewTiles').addEventListener('click', () => setView('tiles'));
+
 /* ── changing who has what ─────────────────────────────────────────────── */
 function cycle(id) {
   const next = nextOwner(state.assign[id] || '', state.third);
@@ -404,6 +514,25 @@ function render() {
   vEl.textContent = v.text;
   vEl.className = 'ecm-verdict' + (v.kind ? ' ' + v.kind : '');
 
+  const tiles = state.view === 'tiles';
+  $('layout').classList.toggle('tiles', tiles);
+  $('tiles').toggleAttribute('hidden', !tiles);   /* SVG elements have no .hidden property */
+  $('map').toggleAttribute('hidden', tiles);
+  $('mapNote').hidden = tiles;
+  $('tilesNote').hidden = !tiles;
+  $('strip').hidden = tiles;
+  $('mapLoading').hidden = tiles || !!mapFrames;
+  $('viewMap').setAttribute('aria-pressed', String(!tiles));
+  $('viewTiles').setAttribute('aria-pressed', String(tiles));
+  if (tiles) {
+    document.querySelectorAll('#tiles .tile').forEach(g => {
+      const u = byId[g.dataset.id];
+      const side = state.assign[u.id] || '';
+      g.classList.remove('A', 'B', 'C', 'open');
+      g.classList.add(side || 'open');
+      g.setAttribute('aria-label', u.label + ', ' + u.votes + (u.votes === 1 ? ' vote' : ' votes') + ': ' + ownerText(side) + '. Press to change.');
+    });
+  }
   // the map: ME and NE take their statewide colour, and say so when a district differs
   document.querySelectorAll('#states .st').forEach(p => {
     const side = state.assign[p.dataset.id] || '';
@@ -441,6 +570,70 @@ function render() {
       '. The winner is shown as Candidate A every year.' + (r.note ? ' ' + r.note : '');
   }
   renderMockResults();
+  renderPaths();
+}
+
+/* ── Paths to 270 (WH13, AI-425) ───────────────────────────────────────── */
+function renderPaths() {
+  const panel = $('paths');
+  const p = pathsTo270(state.assign, state.apportionment);
+  const tooMany = p.open > PATHS_MAX_OPEN;
+  panel.hidden = p.open === 0;
+  $('pathsHint').hidden = !tooMany;
+  $('pathsBody').hidden = tooMany;
+  if (p.open === 0 || tooMany) return;
+  const byId = unitById();
+  const fmt = n => n.toLocaleString('en-US');
+  const rows = [];
+  const row = (who, n, withPct) => {
+    const r = document.createElement('div'); r.className = 'ecm-paths-row';
+    const w = document.createElement('span'); w.className = 'who'; w.textContent = who;
+    const c = document.createElement('span'); c.className = 'cnt'; c.textContent = fmt(n);
+    r.append(w, c);
+    if (withPct) { const pc = document.createElement('span'); pc.className = 'pct'; pc.textContent = percentOf(n, p.total) + '% of the ways'; r.appendChild(pc); }
+    rows.push(r);
+  };
+  row(nameOf('A') + ' wins', p.A.wins, true);
+  row(nameOf('B') + ' wins', p.B.wins, true);
+  if (p.tie > 0n) row('269 to 269 tie', p.tie, true);
+  if (p.neither > 0n) row(p.locked.C >= 270 ? nameOf('C') + ' already has 270 or more' : 'No one reaches 270', p.neither, true);
+  $('pathsRows').replaceChildren(...rows);
+  $('pathsIntro').textContent = p.open + (p.open === 1 ? ' place is' : ' places are') + ' open (' + p.openVotes + (p.openVotes === 1 ? ' vote' : ' votes') + '): ' +
+    fmt(p.total) + (p.total === 1n ? ' way' : ' ways') + ' it could go.';
+  const sideList = (side, head, ids, empty) => {
+    const d = document.createElement('p'); d.className = 'ecm-paths-list';
+    const b = document.createElement('b'); b.textContent = head;
+    d.appendChild(b);
+    if (!ids.length) { d.appendChild(document.createTextNode(empty)); return d; }
+    const wrap = document.createElement('span'); wrap.className = 'units';
+    for (const id of ids) {
+      const u = byId[id];
+      const t = document.createElement('span'); t.className = 'u';
+      t.title = u.label;
+      t.append(u.abbr + ' ');
+      const v = document.createElement('span'); v.className = 'v'; v.textContent = String(u.votes);
+      t.appendChild(v);
+      wrap.appendChild(t);
+    }
+    d.appendChild(wrap);
+    return d;
+  };
+  const lists = [];
+  for (const side of ['A', 'B']) {
+    const s = p[side];
+    const n = nameOf(side);
+    if (s.status === 'already') {
+      const d = document.createElement('p'); d.className = 'ecm-paths-list'; d.textContent = n + ' already has 270 or more.';
+      lists.push(d);
+    } else if (s.status === 'cannot') {
+      const d = document.createElement('p'); d.className = 'ecm-paths-list'; d.textContent = n + ' cannot reach 270 any more, even with every open place.';
+      lists.push(d);
+    } else {
+      lists.push(sideList(side, n + ' must win (in every winning path)', s.must, 'No single open place is a must-win.'));
+      lists.push(sideList(side, 'Fewest open places that give ' + n + ' 270 (' + s.fewest.length + ')', s.fewest, ''));
+    }
+  }
+  $('pathsLists').replaceChildren(...lists);
 }
 
 /* ── the toolbar ───────────────────────────────────────────────────────── */
@@ -572,6 +765,7 @@ $('clearMock').addEventListener('click', () => {
 });
 
 buildButtons();
+drawTiles();
 render();
 drawMap();
 </script>

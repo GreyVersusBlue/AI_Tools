@@ -27,7 +27,14 @@
                       tempLo, tempHi, precipMax  (the blank sheet's scales), measure }
    pyramid rows     [{ age, left, right }] youngest first
    pyramid opts     { W, fontSize, title, labels: [left, right], valueType: 'counts'|'percent',
-                      show: 'percent'|'counts', caption, source, idPrefix, axisMax (the blank sheet's scale), measure } */
+                      show: 'percent'|'counts', caption, source, idPrefix, axisMax (the blank sheet's scale),
+                      sharedMax (a data chart's scale, set instead of the one worked out from its own bars),
+                      minTopH (least height above the plot, so two pyramids' plots line up), measure }
+
+   CpbCharts.pyramidPair(items, opts)       two pyramids as percent of each one's own total on ONE scale, in one SVG:
+                      side by side when opts.W >= 960, else one above the other. items [{ rows, title, labels, valueType,
+                      caption, source }], opts { W, fontSize, measure, idPrefix }. The scale is the nicest maximum of the
+                      biggest bar of either pyramid, so a bar of the same length is the same share in both. */
 (function (root) {
   'use strict';
 
@@ -329,7 +336,7 @@
     }) : null;
     var maxV = 0;
     if (vals) vals.forEach(function (v) { maxV = Math.max(maxV, v.left, v.right); });
-    var axisMax = blank ? (Number.isFinite(opts.axisMax) && opts.axisMax > 0 ? opts.axisMax : 5) : CS.niceMax(maxV);
+    var axisMax = blank ? (Number.isFinite(opts.axisMax) && opts.axisMax > 0 ? opts.axisMax : 5) : (Number.isFinite(opts.sharedMax) && opts.sharedMax > 0 ? opts.sharedMax : CS.niceMax(maxV));
     var title = opts.title || '';
     var M = measurer(opts);
     var lineH = Math.round(fs * 1.5);
@@ -349,7 +356,7 @@
     var sideMax = Math.max(40, W / 2 - padX - ageLabW / 2 - 12 - sw);
     var legendLabels = [fit(M, labels[0], fs, 400, sideMax), fit(M, labels[1], fs, 400, sideMax)];
     var legendH = Math.round(fs * 1.7);
-    var padTop = titleH + capH + legendH + 8;
+    var padTop = Math.max(titleH + capH + legendH + 8, Math.round(opts.minTopH || 0));
     var hw = (W - 2 * padX - gw) / 2;
     var n = ages.length;
     var rowH = Math.max(fs * 1.25, Math.min(34, (W * 0.5) / n));
@@ -402,7 +409,7 @@
     o += '<defs>' + CS.hatchPattern(id + 'r', RIGHT_BASE, 'rgba(31,36,48,.45)') + '</defs>';
     L.titleLines.forEach(function (t, k) { o += textEl(W / 2, Math.round(fs * 1.7) - 4 + k * L.lineH, t, fs + 2, { anchor: 'middle', weight: 700 }); });
     L.capLines.forEach(function (t, k) { o += textEl(W / 2, L.titleH + (k + 1) * L.lineH - 6, t, fs, { anchor: 'middle', fill: MUTED }); });
-    var ly = L.titleH + L.capH + Math.round(fs * 1.2);
+    var ly = L.padTop - L.legendH - 8 + Math.round(fs * 1.2);
     o += legendItem(L.padX, ly, fs, 'left', L.legendLabels[0], id);
     var rlabW = fs * 1.5 + 6 + measurer(opts)(L.legendLabels[1], fs, 400);
     o += legendItem(W - L.padX - rlabW, ly, fs, 'right', L.legendLabels[1], id);
@@ -436,7 +443,47 @@
     return o + '</svg>';
   }
 
+  /* two pyramids on one scale (percent of each one's own total), one SVG */
+  function pyramidPair(items, opts) {
+    opts = opts || {};
+    var W = Math.max(360, Math.round(opts.W || 1000)), fs = opts.fontSize || 17;
+    var side = W >= 960, half = side ? Math.floor(W / 2) : Math.max(480, W);   // a pyramid is never drawn under 480 wide
+    var prefix = opts.idPrefix || 'cpb';
+    function one(it, k, extra) {
+      var o = { W: half, fontSize: fs, title: it.title, labels: it.labels, valueType: it.valueType === 'percent' ? 'percent' : 'counts', show: 'percent',
+        caption: it.caption || '', source: it.source || '', idPrefix: prefix + 'ab'.charAt(k), measure: opts.measure };
+      for (var key in extra) o[key] = extra[key];
+      return o;
+    }
+    var first = items.map(function (it, k) { return pyramidLayout(it.rows, one(it, k, {})); });
+    var peak = 0;
+    first.forEach(function (L) { L.vals.forEach(function (v) { peak = Math.max(peak, v.left, v.right); }); });
+    var shared = CS.niceMax(peak);
+    var tops = items.map(function (it, k) { return pyramidLayout(it.rows, one(it, k, { sharedMax: shared })).padTop; });
+    var extra = { sharedMax: shared, minTopH: Math.max.apply(null, tops) };
+    var svgs = items.map(function (it, k) { return pyramid(it.rows, one(it, k, extra)); });
+    var sizes = svgs.map(size);
+    var gap = side ? 0 : 12;
+    var outW = side ? half * 2 : half;
+    var outH = side ? Math.max(sizes[0].h, sizes[1].h) : sizes[0].h + gap + sizes[1].h;
+    var id = prefix + 'pp';
+    var title = (items[0].title || 'Population pyramid') + ' and ' + (items[1].title || 'population pyramid') + ', on one scale';
+    var desc = 'Two population pyramids drawn on one scale, each bar as a percent of its own population, from 0 to ' + trim(shared) + ' percent on each side. ' +
+      'First: ' + (items[0].title || 'pyramid') + '. Second: ' + (items[1].title || 'pyramid') + '. ' + (side ? 'Side by side.' : 'One above the other.');
+    var o = header(outW, outH, id, title, desc);
+    svgs.forEach(function (sv, k) {
+      var x = side ? k * half : 0, y = side ? 0 : (k ? sizes[0].h + gap : 0);
+      // the inner chart becomes a nested <svg> at its place; its own title and desc go (the outer one names both)
+      var inner = sv.replace(/^<svg [^>]*>/, '<svg x="' + x + '" y="' + y + '" width="' + sizes[k].w + '" height="' + sizes[k].h + '" viewBox="0 0 ' + sizes[k].w + ' ' + sizes[k].h + '" font-family="' + FONT + '">')
+        .replace(/<title id="[^"]*">[^<]*<\/title><desc id="[^"]*">[^<]*<\/desc>/, '');
+      o += inner;
+    });
+    if (side) o += '<line x1="' + half + '" y1="8" x2="' + half + '" y2="' + (outH - 8) + '" stroke="' + GRID + '" stroke-width="1"/>';
+    return o + '</svg>';
+  }
+
   root.CpbCharts = {
+    pyramidPair: pyramidPair,
     tempAxis: tempAxis, size: size, compact: compact, FONT: FONT, DEFAULT_AGES: DEFAULT_AGES,
     climographLayout: climographLayout, climograph: climograph,
     pyramidLayout: pyramidLayout, pyramid: pyramid

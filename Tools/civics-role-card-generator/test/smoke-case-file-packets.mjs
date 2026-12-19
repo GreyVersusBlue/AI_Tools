@@ -213,6 +213,21 @@ const twice = await fresh.evaluate(() => ({
 eq(twice.list.join(','), 'My simulation,My simulation 2,My simulation 3', 'the same link opened twice files a second copy rather than overwriting');
 eq(twice.second.roles[0].role, 'Town Mayor', 'and the first copy is still exactly where it was');
 
+/* ── 6c. the four WH12 templates print one case file per seat that has one ─ */
+const wh12 = await prepPage(browser, BASE, { width: 1280, height: 1000 });
+wh12.on('dialog', d => d.accept());
+await wh12.goto(URL_PAGE, { waitUntil: 'networkidle' });
+for (const [key, packetCount] of [['supreme_court_tlo', 16], ['supreme_court_brown', 16], ['supreme_court_miranda', 16], ['senate_confirmation', 15]]) {
+  await wh12.selectOption('#templateSelect', key);
+  await wh12.click('#loadTemplateBtn');
+  await settle(wh12);
+  const out = await printedOutput(wh12);
+  eq(out.packets.length, packetCount, `${key}: ${packetCount} case-file packets print`);
+  ok(out.packets.every(p => p.body.length > 150), `${key}: every packet has real text`);
+  ok(out.packets.every(p => !/\u2014/.test(p.body)), `${key}: no em dash in a packet`);
+}
+eq(wh12.__errs.length, 0, 'no console errors loading the WH12 templates: ' + JSON.stringify(wh12.__errs));
+
 /* ── 7. no console noise anywhere in the run ─────────────────────────────── */
 for (const [label, p] of [['main', page], ['fresh-import', fresh]]) {
   eq(p.__errs.length, 0, `no page/console errors on the ${label} page: ` + JSON.stringify(p.__errs));

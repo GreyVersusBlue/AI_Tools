@@ -126,6 +126,8 @@
   .group-edit-row { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin-bottom: .6rem; background: var(--card); }
   .group-edit-row input[type="text"] { margin-bottom: .4rem; font-weight: 700; }
   .group-edit-row .members { font-size: .78rem; color: var(--muted); }
+  .group-edit-row .ct-links { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .9rem; margin-top: .35rem; font-size: .85rem; }
+  .group-edit-row .ct-links a { display: inline-block; padding: .2rem 0; min-height: 24px; overflow-wrap: anywhere; }
 
   button {
     font-family: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
@@ -1280,6 +1282,10 @@
       return '<div class="group-edit-row">' +
         '<input type="text" aria-label="Group ' + (i + 1) + ' name" data-group-label="' + g.id + '" value="' + escapeHtml(g.label).replace(/"/g, '&quot;') + '">' +
         '<div class="members">' + g.members.map(escapeHtml).join(', ') + '</div>' +
+        /* The class text (set once on 072 or 105) fills the book and characters there: ?usetext=1 is honoured once. */
+        '<div class="ct-links"><span class="members">With the class text:</span>' +
+        '<a href="072-plot-diagram-builder.html?usetext=1" target="_blank" rel="noopener" aria-label="Open in 072 Plot Diagram Builder with the class text (new tab)">Open in 072</a>' +
+        '<a href="105-characterization-organizer.html?usetext=1" target="_blank" rel="noopener" aria-label="Open in 105 Characterization Organizer with the class text (new tab)">Open in 105</a></div>' +
         '</div>';
     }).join('');
   }

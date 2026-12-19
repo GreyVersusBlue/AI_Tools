@@ -297,7 +297,7 @@ const measure = (pg, minPx) => pg.evaluate(min => {
 }, minPx);
 
 const keys = await free.evaluate(() => Array.from(document.querySelectorAll('#templateSelect option')).map(o => o.value));
-eq(keys.length, 12, 'eleven templates and Blank to run');
+eq(keys.length, 16, 'fifteen templates and Blank to run');
 let checked = 0;
 const allBad = [];
 for (const key of keys) {

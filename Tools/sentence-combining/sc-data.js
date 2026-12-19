@@ -1,6 +1,6 @@
 /* Sentence Combining & Types (131): the four sentence types and the two banks, as data.
 
-   Publishes window.ScData = { TARGETS, COMBINE, TYPES, target(key), clauses(marked),
+   Publishes window.ScData = { TARGETS, PHRASE_TARGETS, COMBINE, TYPES, target(key), clauses(marked),
    plain(marked), checkMarked(sentence, type, marked), SHAPES, MARKERS, CONJUNCTIONS }. A plain script that needs nothing; sc-data.test.mjs
    runs it in a vm.
 
@@ -13,6 +13,15 @@
    COMBINE: { id, target, grade (6, 7 or 8), parts (2 or 3 short sentences on one topic),
    models (1 to 3 fully punctuated sentences of the target type, built from the parts), hint
    (the joining word or words), why (names the rule) }. Ten per target, grades 3/3/4.
+
+   PHRASE_TARGETS (WE08, AI-434, high-school conventions): three more things to combine INTO, used by the
+   Combine tab's target menu only: { key, name, definition, rule, task, write } like a TARGETS entry, plus the
+   two lines the page says for it ('Combine these into ...', 'Write one sentence ...'). They are NOT sentence
+   types: the Name the type tab, its four choices, SHAPES and checkMarked stay on the four above, and
+   target(key) finds either kind. A phrase row's `hint` is a clue to the move, not a word of the model.
+   COMBINE rows c40 to c69 are theirs: ten each (appositive c40 to c49, verbal c50 to c59, parallel c60 to c69),
+   three at grade 8, four at grade 9 (grades 9–10) and three at grade 11 (grades 11–12) of
+   _shared/grade-bands.js. The verbal rows all open with the phrase, so one comma rule covers them.
 
    TYPES: { id, sentence, type, grade, marked, why }. Twelve per type, four per grade. `marked`
    is the sentence with every clause in brackets, `[...]ind` for an independent clause and
@@ -49,6 +58,30 @@
       key: 'compound-complex', name: 'Compound-complex',
       definition: 'Two or more independent clauses and one or more dependent clauses.',
       rule: 'Use both rules: a comma before the coordinating conjunction between the independent clauses, and a comma after a dependent clause that comes first.'
+    }
+  ];
+
+  var PHRASE_TARGETS = [
+    {
+      key: 'appositive', name: 'Appositive',
+      definition: 'A noun or noun phrase placed beside another noun to rename or explain it.',
+      rule: 'Set off a nonessential appositive with commas: one before it, and one after it unless it ends the sentence.',
+      task: 'Combine these into one sentence with an appositive.',
+      write: 'Write one sentence with an appositive'
+    },
+    {
+      key: 'verbal', name: 'Participial / verbal phrase',
+      definition: 'A phrase built on a verb form, a participle such as an -ing or -ed form, or an infinitive with to, that has no subject of its own.',
+      rule: 'Put a comma after an introductory verbal phrase, and make the word right after the comma the one the phrase describes.',
+      task: 'Combine these into one sentence that opens with a participial or verbal phrase.',
+      write: 'Write one sentence that opens with a participial or verbal phrase'
+    },
+    {
+      key: 'parallel', name: 'Parallel structure',
+      definition: 'Matching words, phrases or clauses joined by and, or, or but, or by a pair such as not only and but also, each in the same grammatical form.',
+      rule: 'Give every item in a pair or a series the same form, and put commas between three or more items.',
+      task: 'Combine these into one sentence with parallel structure.',
+      write: 'Write one sentence with parallel structure'
     }
   ];
 
@@ -185,7 +218,101 @@
       why: 'A comma goes before but, which joins two independent clauses. The because clause follows its clause, so no comma comes before it.' },
     { id: 'c39', target: 'compound-complex', grade: 8, parts: ['The volcano had not erupted in years.', 'Scientists kept watching it.', 'Small earthquakes continued under it.'],
       models: ['The volcano had not erupted in years, but scientists kept watching it because small earthquakes continued under it.'], hint: 'but, because',
-      why: 'But joins the two independent clauses, so it takes a comma before it. The because clause comes last and takes no comma.' }
+      why: 'But joins the two independent clauses, so it takes a comma before it. The because clause comes last and takes no comma.' },
+    /* ---- WE08 (AI-434): phrase targets. Ten each: three at grade 8, four at 9 (grades 9–10), three at 11 (grades 11–12) ---- */
+    /* appositive */
+    { id: 'c40', target: 'appositive', grade: 8, parts: ['Ms. Rivera coaches our debate team.', 'Ms. Rivera is a retired lawyer.'],
+      models: ['Ms. Rivera, a retired lawyer, coaches our debate team.'], hint: 'make the second sentence a renaming phrase',
+      why: 'A retired lawyer renames Ms. Rivera, so it is an appositive, set off by a pair of commas.' },
+    { id: 'c41', target: 'appositive', grade: 8, parts: ['We hiked Mount Whitney last summer.', 'Mount Whitney is the tallest peak in California.'],
+      models: ['Last summer we hiked Mount Whitney, the tallest peak in California.'], hint: 'put the second sentence after the mountain’s name',
+      why: 'The tallest peak in California renames Mount Whitney. It ends the sentence, so one comma comes before it.' },
+    { id: 'c42', target: 'appositive', grade: 8, parts: ['The Nile flows through Egypt.', 'The Nile is the longest river in Africa.'],
+      models: ['The Nile, the longest river in Africa, flows through Egypt.'], hint: 'make the second sentence a renaming phrase',
+      why: 'The longest river in Africa renames the Nile in the middle of the sentence, so it takes a comma before and after.' },
+    { id: 'c43', target: 'appositive', grade: 9, parts: ['Dr. Okafor will speak at our assembly.', 'Dr. Okafor is a marine biologist from the state university.'],
+      models: ['Dr. Okafor, a marine biologist from the state university, will speak at our assembly.'], hint: 'rename Dr. Okafor with the second sentence',
+      why: 'A marine biologist from the state university renames Dr. Okafor, so a pair of commas sets it off.' },
+    { id: 'c44', target: 'appositive', grade: 9, parts: ['The Great Depression devastated millions of families.', 'The Great Depression was a severe economic downturn of the 1930s.'],
+      models: ['The Great Depression, a severe economic downturn of the 1930s, devastated millions of families.'], hint: 'rename the subject, then give its verb',
+      why: 'The appositive comes between the subject and its verb, so commas go on both sides of it.' },
+    { id: 'c45', target: 'appositive', grade: 9, parts: ['The committee praised Elena’s essay.', 'Elena’s essay was a thoughtful analysis of immigration.'],
+      models: ['The committee praised Elena’s essay, a thoughtful analysis of immigration.'], hint: 'put the second sentence after the noun it renames',
+      why: 'A thoughtful analysis of immigration renames the essay and ends the sentence, so one comma comes before it.' },
+    { id: 'c46', target: 'appositive', grade: 9, parts: ['Photosynthesis allows plants to store energy.', 'Photosynthesis is the process that uses sunlight to make sugar.'],
+      models: ['Photosynthesis, the process that uses sunlight to make sugar, allows plants to store energy.'], hint: 'explain the subject with the second sentence',
+      why: 'The process that uses sunlight to make sugar explains photosynthesis, so it is set off by a pair of commas.' },
+    { id: 'c47', target: 'appositive', grade: 11, parts: ['Virginia Woolf wrote A Room of One’s Own.', 'Virginia Woolf was a leading modernist novelist.'],
+      models: ['Virginia Woolf, a leading modernist novelist, wrote A Room of One’s Own.'], hint: 'rename the subject, then give its verb',
+      why: 'A leading modernist novelist renames Virginia Woolf and is nonessential, so a pair of commas sets it off.' },
+    { id: 'c48', target: 'appositive', grade: 11, parts: ['The Treaty of Versailles formally ended the First World War with Germany.', 'The Treaty of Versailles was a settlement that many historians blame for later unrest.'],
+      models: ['The Treaty of Versailles, a settlement that many historians blame for later unrest, formally ended the First World War with Germany.'], hint: 'explain the subject with the second sentence',
+      why: 'The settlement phrase renames the treaty. It sits between the subject and the verb, so it takes a pair of commas.' },
+    { id: 'c49', target: 'appositive', grade: 11, parts: ['The city council approved the plan.', 'The plan was a compromise between developers and residents.'],
+      models: ['The city council approved the plan, a compromise between developers and residents.'], hint: 'put the second sentence after the noun it renames',
+      why: 'A compromise between developers and residents renames the plan and ends the sentence, so one comma comes before it.' },
+    /* verbal */
+    { id: 'c50', target: 'verbal', grade: 8, parts: ['Maya opened the door slowly.', 'Maya peeked inside the dark room.'],
+      models: ['Opening the door slowly, Maya peeked inside the dark room.'], hint: 'turn the first verb into an -ing word',
+      why: 'Opening the door slowly is a participial phrase that describes Maya, so a comma follows it and Maya comes right after.' },
+    { id: 'c51', target: 'verbal', grade: 8, parts: ['The team hoped to win the title.', 'The team practiced every morning before school.'],
+      models: ['Hoping to win the title, the team practiced every morning before school.'], hint: 'turn hoped into hoping',
+      why: 'Hoping to win the title describes the team, so the team must come right after the comma that ends the phrase.' },
+    { id: 'c52', target: 'verbal', grade: 8, parts: ['The dog heard thunder.', 'The dog hid under the bed.'],
+      models: ['Hearing thunder, the dog hid under the bed.'], hint: 'turn the first verb into an -ing word',
+      why: 'Hearing thunder is a participial phrase that describes the dog. A comma follows it, and the dog comes next.' },
+    { id: 'c53', target: 'verbal', grade: 9, parts: ['The chef tasted the sauce.', 'The chef added a pinch of salt.'],
+      models: ['Having tasted the sauce, the chef added a pinch of salt.'], hint: 'start with having and the first verb',
+      why: 'Having tasted the sauce shows the action came first. It describes the chef, so a comma follows it and the chef comes next.' },
+    { id: 'c54', target: 'verbal', grade: 9, parts: ['The old bridge was weakened by decades of floods.', 'The old bridge finally collapsed last spring.'],
+      models: ['Weakened by decades of floods, the old bridge finally collapsed last spring.'], hint: 'start with the past participle',
+      why: 'Weakened by decades of floods is a participial phrase that describes the bridge, so a comma follows it and the bridge comes next.' },
+    { id: 'c55', target: 'verbal', grade: 9, parts: ['The class raised money for the animal shelter.', 'The class held a car wash.'],
+      models: ['To raise money for the animal shelter, the class held a car wash.'], hint: 'start with to and the first verb',
+      why: 'To raise money for the animal shelter is an infinitive phrase that gives the purpose. A comma follows it, and the class comes next.' },
+    { id: 'c56', target: 'verbal', grade: 9, parts: ['Elena wanted to improve her essay.', 'Elena asked her teacher for feedback.'],
+      models: ['Wanting to improve her essay, Elena asked her teacher for feedback.'], hint: 'turn wanted into wanting',
+      why: 'Wanting to improve her essay describes Elena, so a comma follows the phrase and Elena comes right after it.' },
+    { id: 'c57', target: 'verbal', grade: 11, parts: ['The senator reviewed the budget carefully.', 'The senator found three errors in the first section.'],
+      models: ['Reviewing the budget carefully, the senator found three errors in the first section.'], hint: 'turn the first verb into an -ing word',
+      why: 'Reviewing the budget carefully describes the senator, so a comma follows the phrase and the senator comes next.' },
+    { id: 'c58', target: 'verbal', grade: 11, parts: ['The explorers confronted a harsh winter.', 'The explorers built a shelter of stone and driftwood.'],
+      models: ['Confronting a harsh winter, the explorers built a shelter of stone and driftwood.'], hint: 'turn the first verb into an -ing word',
+      why: 'Confronting a harsh winter describes the explorers, so a comma follows it and the explorers come next.' },
+    { id: 'c59', target: 'verbal', grade: 11, parts: ['The author revised the ending twice.', 'The author submitted the manuscript to her editor.'],
+      models: ['Having revised the ending twice, the author submitted the manuscript to her editor.'], hint: 'start with having and the first verb',
+      why: 'Having revised the ending twice describes the author, so a comma follows the phrase and the author comes next.' },
+    /* parallel */
+    { id: 'c60', target: 'parallel', grade: 8, parts: ['Maria likes hiking.', 'Maria likes swimming.', 'Maria likes biking.'],
+      models: ['Maria likes hiking, swimming, and biking.'], hint: 'keep likes once, then list three -ing words',
+      why: 'Hiking, swimming, and biking are all -ing words, so the series is parallel. Commas separate three items.' },
+    { id: 'c61', target: 'parallel', grade: 8, parts: ['The new gym is large.', 'The new gym is bright.', 'The new gym is clean.'],
+      models: ['The new gym is large, bright, and clean.'], hint: 'keep is once, then list three describing words',
+      why: 'Large, bright, and clean are all adjectives, so the series is parallel. Commas separate three items.' },
+    { id: 'c62', target: 'parallel', grade: 8, parts: ['Our coach wants us to stretch before practice.', 'Our coach wants us to drink water.', 'Our coach wants us to sleep eight hours.'],
+      models: ['Our coach wants us to stretch before practice, drink water, and sleep eight hours.'], hint: 'say wants us to once, then list three verbs',
+      why: 'Stretch, drink, and sleep are all verbs that follow to, so the series is parallel. Commas separate three items.' },
+    { id: 'c63', target: 'parallel', grade: 9, parts: ['Leo is a talented writer.', 'Leo is a gifted musician.'],
+      models: ['Leo is both a talented writer and a gifted musician.'], hint: 'use both and and',
+      why: 'Both and and join two matching noun phrases, a talented writer and a gifted musician. A pair needs no comma.' },
+    { id: 'c64', target: 'parallel', grade: 9, parts: ['The mayor promised to lower taxes.', 'The mayor promised to repair roads.', 'The mayor promised to hire more teachers.'],
+      models: ['The mayor promised to lower taxes, repair roads, and hire more teachers.'], hint: 'say promised to once, then list three verbs',
+      why: 'Lower, repair, and hire are all verbs that follow to, so the series is parallel. Commas separate three items.' },
+    { id: 'c65', target: 'parallel', grade: 9, parts: ['The experiment was fast.', 'The experiment was inexpensive.'],
+      models: ['The experiment was not only fast but also inexpensive.'], hint: 'use not only and but also',
+      why: 'Not only and but also join two matching adjectives, fast and inexpensive. A pair needs no comma.' },
+    { id: 'c66', target: 'parallel', grade: 9, parts: ['Winning a debate requires research.', 'Winning a debate requires practice.', 'Winning a debate requires confidence.'],
+      models: ['Winning a debate requires research, practice, and confidence.'], hint: 'say requires once, then list three nouns',
+      why: 'Research, practice, and confidence are all nouns, so the series is parallel. Commas separate three items.' },
+    { id: 'c67', target: 'parallel', grade: 11, parts: ['The report explained why the bridge failed.', 'The report explained how engineers missed the warning signs.', 'The report explained what the city should do next.'],
+      models: ['The report explained why the bridge failed, how engineers missed the warning signs, and what the city should do next.'], hint: 'say explained once, then list three clauses',
+      why: 'Why, how, and what each begin a clause that answers explained, so the series is parallel. Commas separate three items.' },
+    { id: 'c68', target: 'parallel', grade: 11, parts: ['The author researched the era thoroughly.', 'The author interviewed survivors.'],
+      models: ['The author not only researched the era thoroughly but also interviewed survivors.'], hint: 'use not only and but also before the verbs',
+      why: 'Not only and but also join two matching verb phrases, so the pair is parallel. Put the correlative words right before the verbs.' },
+    { id: 'c69', target: 'parallel', grade: 11, parts: ['A good leader listens carefully.', 'A good leader decides quickly.', 'A good leader accepts responsibility.'],
+      models: ['A good leader listens carefully, decides quickly, and accepts responsibility.'], hint: 'say a good leader once, then list three verbs',
+      why: 'Listens, decides, and accepts are all verbs with the same subject, so the series is parallel. Commas separate three items.' }
   ];
 
   var TYPES = [
@@ -344,6 +471,7 @@
 
   function target(key) {
     for (var i = 0; i < TARGETS.length; i++) if (TARGETS[i].key === key) return TARGETS[i];
+    for (var j = 0; j < PHRASE_TARGETS.length; j++) if (PHRASE_TARGETS[j].key === key) return PHRASE_TARGETS[j];
     return null;
   }
 
@@ -401,6 +529,6 @@
     return '';
   }
 
-  global.ScData = { TARGETS: TARGETS, COMBINE: COMBINE, TYPES: TYPES, MARKERS: MARKERS, CONJUNCTIONS: CONJUNCTIONS,
+  global.ScData = { TARGETS: TARGETS, PHRASE_TARGETS: PHRASE_TARGETS, COMBINE: COMBINE, TYPES: TYPES, MARKERS: MARKERS, CONJUNCTIONS: CONJUNCTIONS,
     SHAPES: SHAPES, target: target, clauses: clauses, plain: plain, checkMarked: checkMarked };
 })(typeof window !== 'undefined' ? window : globalThis);

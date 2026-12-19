@@ -519,9 +519,10 @@
     return null;
   }
 
-  /** The paragraphs for a grade; grade '' or null is all of them. */
+  /** The paragraphs for a grade; grade '', 'all' or null is all of them (the paragraphs are all grades 6 to 8, so
+      the 9–10 and 11–12 bands of the Grade menu match none). */
   function forGrade(grade) {
-    if (grade === '' || grade == null) return LIST.slice();
+    if (grade === '' || grade === 'all' || grade == null) return LIST.slice();
     return LIST.filter(function (p) { return p.grade === Number(grade); });
   }
 

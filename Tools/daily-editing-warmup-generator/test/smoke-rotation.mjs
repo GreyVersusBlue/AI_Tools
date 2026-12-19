@@ -32,7 +32,9 @@ import { fileURLToPath } from 'node:url';
 // (24 rows until E01 part B, AI-252). b0 to b23 are fixed, so the rows named below never move.
 const bankCtx = { globalThis: null }; bankCtx.globalThis = bankCtx; vm.createContext(bankCtx);
 vm.runInContext(readFileSync(fileURLToPath(new globalThis.URL('../deg-bank.js', import.meta.url)), 'utf8'), bankCtx);
-const ROWS = bankCtx.DegBank.ROWS, N = ROWS.length;
+// The default Grade menu value is '' = "Grades 6–8" (GradeBands, WE08), so the default list is the rows of grades 6 to 8:
+// N. The 9–10 and 11–12 band rows (b159 on) show under their own Grade choice or "All grades 6–12".
+const ROWS = bankCtx.DegBank.ROWS, N = ROWS.filter(r => r[3] <= 8).length, NALL = ROWS.length;
 const count = f => ROWS.filter(f).length;
 const RUNONS = count(r => r[2] === 'run-ons'), G6 = count(r => r[3] === 6), G8 = count(r => r[3] === 8);
 const G6SV = count(r => r[3] === 6 && r[2] === 'subject-verb');
@@ -195,7 +197,7 @@ try {
   }
   {
     // a stored cycle that was all seen begins the next one, and a filter's wrap leaves the other marks alone
-    const all = Array.from({ length: N }, (_, i) => 'b' + i);
+    const all = ROWS.map((r, i) => r[3] <= 8 ? 'b' + i : null).filter(Boolean);   // the Grades 6–8 list: not b0 to bN-1, grade 8 rows follow b158
     const page = await open({ store: [['deg_seen_v1', JSON.stringify({ ids: all, cycles: 4 })]] });
     eq(await rot(page), `Seen 0 of ${N} · cycle 6`, 'a stored full cycle 5 reads as cycle 6, nothing seen');
     eq(await num(page), `Sentence 1 of ${N}`, 'and the projector begins it in the old order');
@@ -345,14 +347,15 @@ try {
     const page = await open();
     const cats = await page.$$eval('#categoryFilter option', ns => ns.map(n => n.value));
     eq(cats, ['', 'capitalization', 'punctuation', 'homophones', 'subject-verb', 'run-ons', 'pronouns', 'commas', 'dialogue',
-      'pronoun-case', 'verb-tense', 'fragments', 'semicolons', 'mixed', 'other'], 'the Error type menu is built from the labels, with the seven new types');
+      'pronoun-case', 'verb-tense', 'fragments', 'semicolons', 'mixed', 'modifiers', 'parallel', 'who-whom', 'dashes', 'other'], 'the Error type menu is built from the labels, with the seven new types and WE08’s four');
     for (const sel of ['#newCategory', '#bulkCategory', '#weekFocus1', '#weekFocus2']) {
       const v = await page.$$eval(sel + ' option', ns => ns.map(n => n.value).filter(Boolean));
       eq(v, cats.filter(Boolean), `${sel} lists the same types`);
     }
     eq(await page.inputValue('#newCategory'), 'other', 'Add a sentence still defaults to Other');
     eq(await page.inputValue('#bulkCategory'), 'other', 'and so does the bulk default');
-    eq(await page.$$eval('#gradeFilter option', ns => ns.map(n => n.textContent)), ['All grades', 'Grade 6', 'Grade 7', 'Grade 8'], 'a Grade menu: All, 6, 7, 8');
+    eq(await page.$$eval('#gradeFilter option', ns => ns.map(n => n.textContent)), ['Grades 6–8', 'Grade 6', 'Grade 7', 'Grade 8', 'Grades 9–10', 'Grades 11–12', 'All grades 6–12'], 'a Grade menu from GradeBands: 6–8 (the default), 6, 7, 8, the two bands, All');
+    eq(await page.inputValue('#gradeFilter'), '', 'and it opens on Grades 6–8, as it always did');
     // the why on Reveal
     ok(!(await page.isVisible('#displayCat')), 'the error type is hidden until Reveal (AI-299)');
     ok(!(await page.isVisible('#displayWhy')), 'the why is hidden until Reveal');
@@ -382,7 +385,24 @@ try {
     eq(await shown(page), 'No sentences match this error type and grade.', 'a type with no sentences in a grade says so (grade 8 Other)');
     await page.selectOption('#categoryFilter', '');
     await page.selectOption('#gradeFilter', '');
-    ok(!('grade' in JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1')))), 'All grades stores no grade');
+    ok(!('grade' in JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1')))), 'Grades 6–8 stores no grade');
+    // WE08: the 9–10 and 11–12 bands, and All
+    await page.selectOption('#gradeFilter', '9');
+    const B9 = count(r => r[3] === 9), B11 = count(r => r[3] === 11);
+    eq(await num(page), `Sentence 1 of ${B9}`, `Grades 9–10 shows its ${B9}`);
+    eq(JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1'))).grade, 9, 'band 9 is stored as the number 9');
+    await page.selectOption('#gradeFilter', '11');
+    eq(await num(page), `Sentence 1 of ${B11}`, `Grades 11–12 shows its ${B11}`);
+    await page.selectOption('#gradeFilter', 'all');
+    ok((await num(page)).endsWith(` of ${NALL}`), `All grades 6–12 shows all ${NALL}: ${await num(page)}`);
+    eq(JSON.parse(await page.evaluate(() => localStorage.getItem('deg_settings_v1'))).grade, 'all', 'All is stored as all');
+    await page.reload(); await settle(page, 250);
+    eq(await page.inputValue('#gradeFilter'), 'all', 'and the choice survives a reload');
+    await page.selectOption('#categoryFilter', 'who-whom');
+    eq(await num(page), 'Sentence 1 of 12', 'Who / Whom has twelve rows across the bands');
+    await page.selectOption('#gradeFilter', '');
+    eq(await num(page), 'Sentence 1 of 4', 'and four of them are Grades 6–8 (grade 8)');
+    await page.selectOption('#categoryFilter', '');
     // a teacher's sentence has no grade and always shows; its why is optional
     await page.click('[data-stage="bank"]');
     await page.fill('#newBroken', 'me and her walked home');
@@ -520,6 +540,47 @@ try {
     eq(bad.slice(0, 3), [], `360 px: all ${N} sentences, shown and revealed, lie inside the card and the page does not scroll sideways`);
     ok(lines > N * 6, `360 px: the check saw text lines (${lines})`);
     await page.close();
+  }
+  // WE08: the two high-school bands. Every band sentence (grades 9–10 and 11–12), shown and revealed, in the page and in
+  // fullscreen at the three projector sizes, and at 360 px: every line of text and every button lies inside the card, no two
+  // lines overlap, and the page does not scroll sideways. The band is chosen the way a teacher chooses it, in the saved settings.
+  for (const band of [9, 11]) {
+    const store = [['deg_settings_v1', JSON.stringify({ grade: band })]];
+    const NB = count(r => r[3] === band);
+    for (const [w, h] of [...SIZES, [360, 800]]) {
+      for (const full of (w === 360 ? [false] : [false, true])) {
+        const page = await open({ width: w, height: h, store });
+        if (full) { await page.click('#fullscreenBtn'); await settle(page, 250); }
+        const where = `band ${band} at ${w}x${h}${full ? ' fullscreen' : ''}`;
+        const n = Number((/of (\d+)/.exec(await num(page)) || [])[1]);
+        eq(n, NB, `${where}: the list is the ${NB} band sentences`);
+        let bad = [], lines = 0;
+        for (let i = 0; i < n; i++) {
+          for (const revealed of [false, true]) {
+            if (revealed) await page.click('#revealBtn');
+            const r = await layout(page, '.display-card', '.display-card', true);
+            bad = bad.concat(r.bad.map(b => `[${i}${revealed ? ' revealed' : ''}] ${b}`)); lines += r.count;
+            if (w === 360) {
+              const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+              if (sw[0] > sw[1]) bad.push(`[${i}] the page scrolls sideways: ${sw[0]} > ${sw[1]}`);
+            }
+            if (full) {
+              const rv = await layout(page, '.display-card', '#stage-display', true);
+              bad = bad.concat(rv.bad.map(b => `[${i}${revealed ? ' revealed' : ''} viewport] ${b}`));
+            }
+            if (revealed) await page.click('#revealBtn');
+          }
+          await next(page);
+        }
+        eq(bad.slice(0, 3), [], `${where}: all ${n} sentences, shown and revealed, lie inside the card, no overlap`);
+        ok(lines > n * 6, `${where}: the check saw text lines (${lines})`);
+        if (full && w === 1280) {
+          const px = await page.$eval('#displayBroken', nn => parseFloat(getComputedStyle(nn).fontSize));
+          ok(px >= 24, `${where}: the sentence is 24 px or more on stage (${px}px)`);
+        }
+        await page.close();
+      }
+    }
   }
   // AI-230: the longest teacher sentence anyone is likely to type (a paragraph's worth with a long why):
   // on stage the card never grows past the screen, so the Prev / Reveal / Next row stays on it, and

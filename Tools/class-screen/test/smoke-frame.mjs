@@ -4,7 +4,7 @@
 //
 // A "Site tool" widget shows one of cs-core's FRAME_TOOLS (024 Number Talks and
 // 080 Virtual Manipulatives first, seventeen since G11) in a same-origin frame.
-// Every row is checked here: its file exists, is precached (never open-once),
+// Every row is checked here: its file exists, is precached or (a heavy tool) open-once,
 // and its page loads in the board's frame with no console error and no serious
 // axe violation inside the frame, takes one click, and comes back after a reload. The list is fixed: the widget saves an id and the address
 // is built from the list, so no stored value, file or link can point the frame
@@ -66,8 +66,11 @@ const FRAME_TOOLS = coreCtx.window.ClassScreenCore.FRAME_TOOLS.map((t) => ({ id:
   eq(FRAME_TOOLS.filter((t) => ['004', '007', '010'].includes(t.id)).map((t) => t.id), [], 'not 004, 007 or 010, which are Class Screen widgets already');
   FRAME_TOOLS.forEach((t) => {
     ok(t.file.startsWith(t.id + '-') && fs.existsSync(path.join(SITE, 'Tools', t.file)), `${t.id}: ${t.file} exists in Tools/`);
-    ok(precached.has('Tools/' + t.file), `${t.id}: precached, so its frame works offline`);
-    ok(!onceText.includes('"Tools/' + t.file + '"'), `${t.id}: not an open-once page`);
+    // A heavy tool (over the 200 KB line, check:precache) is open-once, not precached (AI-439, Devon 12-13
+    // "defaults"): the frame's own navigation warms it, and the widget shows its "not saved for offline use"
+    // note until then (the offline step below). So each row is precached, or open-once and listed by its own key.
+    const once = onceText.includes('"Tools/' + t.file + '"');
+    ok(precached.has('Tools/' + t.file) || (once && new RegExp('"Tools/' + t.file.replace(/\./g, '\\.') + '"\\s*:').test(sw)), `${t.id}: precached, or open-once and saved by its first open, so its frame works offline`);
     ok(t.title && t.title.length <= 40, `${t.id}: a short title (${t.title})`);
   });
 }
