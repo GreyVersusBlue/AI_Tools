@@ -208,6 +208,41 @@ for (const [w, h] of SIZES) {
     }
   }
 }
+/* ---- the French and German decks (WG15 part c): Article and Colour on the page, text inside its card, 360 px ---- */
+const WORLD = [
+  ['fr-classroom', 'French: Classroom objects', 'fr', ['le livre', 'le cahier', 'le crayon', 'le stylo', 'la gomme', 'la règle', 'le sac à dos', 'le bureau'], 'mmmmffmm'],
+  ['de-classroom', 'German: Classroom objects', 'de', ['das Buch', 'das Heft', 'der Bleistift', 'der Kugelschreiber', 'der Radiergummi', 'das Lineal', 'der Rucksack', 'der Schreibtisch'], 'nnmmmnmm'],
+  ['fr-food', 'French: Food', 'fr', ["l'eau (f)", 'le lait', 'le jus', 'le pain', 'le fromage', "l'œuf (m)", 'la viande', 'le poulet'], 'fmmmmmfm'],
+  ['de-school-subjects', 'German: School subjects', 'de', ['die Mathematik', 'die Physik', 'die Geschichte', 'die Erdkunde', 'das Englisch', 'das Deutsch', 'die Kunst', 'die Musik'], 'ffffnnff']
+];
+for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 1024, height: 768 }]) {
+  const wp = await openPage(size);
+  await wp.evaluate(GEOM);
+  for (const [id, name, lang, art, letters] of WORLD) {
+    await addPack(wp, id); await openList(wp, name);
+    eq(await wp.evaluate((n) => WordList.getLang(n), name), lang, `${id}: the list has lang ${lang}`);
+    await setGender(wp, 'article');
+    eq((await terms(wp)).slice(0, 8), art, `${id} at ${size.width}: Article puts the right article in front`);
+    let g = await wp.evaluate(() => window.__geom.cards(document.getElementById('previewArea'), '.flash-card'));
+    eq(g.out, [], `${id} at ${size.width}, Article: every text is inside its card, none overlaps (${g.n} cards)`);
+    await setGender(wp, 'colour');
+    eq(await wp.$$eval('#previewArea .flash-card:not(.blank) .gletter', (e) => e.map((x) => x.textContent).join('')), letters, `${id} at ${size.width}: Colour shows the letter of each card`);
+    g = await wp.evaluate(() => window.__geom.cards(document.getElementById('previewArea'), '.flash-card'));
+    eq(g.out, [], `${id} at ${size.width}, Colour: every text is inside its card, none overlaps`);
+    await setGender(wp, 'off');
+  }
+  await wp.close();
+}
+page = await openPage({ width: 360, height: 740 });
+for (const [id, name] of WORLD) {
+  await addPack(page, id); await openList(page, name);
+  for (const gm of ['off', 'article', 'colour']) {
+    await setGender(page, gm);
+    const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    ok(sw[0] <= sw[1], `360 px wide, ${id}, Gender ${gm}: the page does not scroll sideways (${sw[0]} <= ${sw[1]})`);
+  }
+}
+await page.close();
 // the longest article form on the grid page: the widest terms of the deck
 page = await openPage({ width: 360, height: 740 });
 await addPack(page, 'es-school-subjects');
@@ -231,6 +266,17 @@ if (SHOTS) {
   await sp.selectOption('#flashLayout', 'fold'); await settle(sp, 250);
   await shot(sp, SHOTS + '/gender-colour-fold-1920x1080.png');
   await sp.close();
+  for (const [size, tag] of [[{ width: 1920, height: 1080 }, '1920x1080'], [{ width: 1280, height: 720 }, '1280x720']]) {
+    const wp = await openPage(size);
+    await addPack(wp, 'fr-food'); await openList(wp, 'French: Food');
+    await setGender(wp, 'article'); await shot(wp, SHOTS + '/french-food-article-' + tag + '.png');
+    await addPack(wp, 'de-classroom'); await openList(wp, 'German: Classroom objects');
+    await setGender(wp, 'colour'); await shot(wp, SHOTS + '/german-classroom-colour-' + tag + '.png');
+    await wp.selectOption('#starterPack', 'de-school-subjects'); await settle(wp, 150);
+    await wp.evaluate(() => document.getElementById('starterCard').scrollIntoView({ block: 'start' })); await settle(wp, 150);
+    await wp.screenshot({ path: SHOTS + '/starter-menu-german-' + tag + '.png' });
+    await wp.close();
+  }
 }
 
 ok(errors.length === 0, 'no page errors ' + errors.slice(0, 2).join('; '));
