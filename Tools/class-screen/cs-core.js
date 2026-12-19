@@ -86,8 +86,8 @@
      frame's address is built only from a row of it: the saved widget holds an
      `id`, never a URL, so nothing a teacher, a file or an older build writes can
      point the frame anywhere else. Each file is relative to Tools/, same origin.
-     In id order. A row is a precached projector tool (never an OPEN_ONCE page,
-     never 004, 007 or 010) that smoke-frame.mjs loads in the frame with no
+     In id order. A row is a projector tool, precached or (a heavy tool, 055) an
+     OPEN_ONCE page that the frame's first open saves (never 004, 007 or 010) that smoke-frame.mjs loads in the frame with no
      error and no axe violation (G11, v664); a new projector tool adds its own
      row in its own change and passes that loop. */
   var FRAME_TOOLS = [

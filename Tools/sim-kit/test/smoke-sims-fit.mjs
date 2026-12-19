@@ -97,7 +97,8 @@ try {
             worstAll = Math.max(worstAll, s2.bottom - s2.ih); drawn++;
           }
         }
-        ok(list.length === 9 && worstAll <= 0.5, `095 at ${w}x${h}: all ${list.length} cycles, Show all and every step keep the stage on screen (${drawn} views, worst ${worstAll.toFixed(1)} px past)`);
+        /* 12 views-lists: water, carbon, rock, nitrogen, photosynthesis, cell, three life rings (9, AI-349) and circular flow, business cycle, dynastic cycle (AI-428); the layout was already fine, the count was the stale pin (AI-439) */
+        ok(list.length === 12 && worstAll <= 0.5, `095 at ${w}x${h}: all ${list.length} cycles, Show all and every step keep the stage on screen (${drawn} views, worst ${worstAll.toFixed(1)} px past)`);
       }
       if (w === 1024 && (id === '095' || id === '127' || id === '143')) {
         /* fullscreen: #simApp is the whole window and scrolls; the stage still ends in it */

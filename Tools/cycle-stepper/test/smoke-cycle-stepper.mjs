@@ -47,6 +47,12 @@ try {
   await page.goto(URL_PAGE);
   await settle(page, 300);
 
+  /* the toolbar is one row at 1920x1080 even with 040's Flashcards button in it (AI-439: three cycles made it wrap; smoke-sim-words holds the same) */
+  const bar = await page.evaluate(() => { const b = document.getElementById('bar'); return { h: Math.round(b.getBoundingClientRect().height), n: [...b.children].filter(e => e.getClientRects().length).length };
+  });
+  ok(bar.h <= 50, `the toolbar is one row at 1920x1080 (${bar.n} controls, ${bar.h} px high)`);
+  eq(await page.evaluate(() => [document.getElementById('preview').getAttribute('aria-label'), document.getElementById('preset').getAttribute('aria-label')]), ['Preview pages', 'Show'], 'the shortened Preview button and the label-less Show menu keep their names');
+
   const readout = id => page.textContent(`[data-sim-readout="${id}"] [data-sim-part="value"]`);
   const caption = () => page.textContent('#caption');
   const current = () => page.evaluate(() => [...document.querySelectorAll('#svg .cy-edge.is-current')].map(g => g.getAttribute('data-edge')));

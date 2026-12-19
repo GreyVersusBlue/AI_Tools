@@ -53,6 +53,8 @@
 <style>
   [hidden] { display: none !important; }
   #preset { max-width: 17rem; }
+  /* One toolbar row at 1920x1080 with 040's Flashcards button in it, under the DejaVu fonts CI renders with (AI-439): the menu
+     names its own choices, so it carries the name "Show" in aria-label and has no drawn label, and two buttons have shorter words. */
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
   .app-header { margin-bottom: 0.6rem; }
@@ -141,8 +143,7 @@
 </header>
 <main>
   <div class="toolbar sim-toolbar" id="bar">
-    <label for="preset">Show</label>
-    <select id="preset">
+    <select id="preset" aria-label="Show">
       <option value="all">Show all (this cycle)</option>
       <option value="pace">Fast and slow carbon</option>
     </select>
@@ -158,8 +159,8 @@
     <button type="button" class="sim-btn" id="words">Flashcards</button>
     <button type="button" class="sim-btn" id="share">Share</button>
     <button type="button" class="sim-btn" id="full">Fullscreen</button>
-    <button type="button" class="sim-btn" id="preview">Preview pages</button>
-    <button type="button" class="sim-btn" id="print">Print blank-label sheet</button>
+    <button type="button" class="sim-btn" id="preview" aria-label="Preview pages">Preview</button>
+    <button type="button" class="sim-btn" id="print">Print blank sheet</button>
   </div>
   <p class="share-note" id="shareNote" hidden></p>
   <div id="simApp" class="sim-app">
