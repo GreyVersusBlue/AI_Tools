@@ -49,7 +49,11 @@
       } },
     { id: 'membrane', name: 'Cell membrane', animal: true, plant: true,
       job: 'Controls what enters and leaves the cell.',
-      stopped: 'The cell could not keep what it needs inside or keep harmful things out.' },
+      stopped: 'The cell could not keep what it needs inside or keep harmful things out.',
+      by: {
+        rbc: { note: 'It is flexible enough to bend as the cell squeezes through the smallest blood vessels.' },
+        muscle: { note: 'The ends of heart muscle cells touch the next cells, so the signal to contract passes along from cell to cell.' }
+      } },
     { id: 'capsule', name: 'Capsule', animal: false, plant: false,
       job: 'A slimy outer layer on some bacteria that protects the cell and helps it stick to surfaces.',
       stopped: 'The cell would be less protected from drying out and from being attacked.',
@@ -77,6 +81,42 @@
       job: 'A small ring of extra DNA that can carry useful genes, such as a gene that helps the cell survive an antibiotic.',
       stopped: 'The cell would lose its extra genes, so it might lose a helpful trait such as antibiotic resistance.',
       note: 'Many bacteria have plasmids, but not all do. Plasmids can be passed from one bacterium to another.' },
+    { id: 'dendrites', name: 'Dendrites', animal: false, plant: false,
+      job: 'Branching fibres that receive signals from other cells.',
+      stopped: 'The neuron could not receive messages from other cells.',
+      note: 'Many branches give the cell a large surface for picking up signals from many other cells.' },
+    { id: 'axon', name: 'Axon', animal: false, plant: false,
+      job: 'A long, thin fibre that carries signals away from the cell body.',
+      stopped: 'Signals could not travel along the cell to the cells it sends them to.',
+      note: 'It is long and thin so one cell can carry a signal a long way, sometimes from the spinal cord to the toes.' },
+    { id: 'axonterm', name: 'Axon terminals', animal: false, plant: false,
+      job: 'Tiny branching ends that pass the signal on to the next cell.',
+      stopped: 'The signal could not be passed on to the next cell.',
+      note: 'Several small ends let one neuron pass its signal to more than one cell.' },
+    { id: 'biconcave', name: 'Biconcave shape', animal: false, plant: false,
+      job: 'A flat disc with a dip on both sides, thin in the middle.',
+      stopped: 'If it were a round ball, oxygen would pass in and out more slowly and it would squeeze through vessels less easily.',
+      note: 'The dip gives a lot of surface for oxygen to pass through, and a flexible disc can bend through the smallest blood vessels.' },
+    { id: 'hemoglobin', name: 'Hemoglobin', animal: false, plant: false,
+      job: 'A protein that picks up oxygen and carries it around the body; it also makes the cell red.',
+      stopped: 'The cell could carry much less oxygen, so the body’s cells would get less.',
+      note: 'A mature red blood cell in a person has no nucleus, which leaves more room for hemoglobin.' },
+    { id: 'roothair', name: 'Root hair', animal: false, plant: false,
+      job: 'A long, thin tube that grows out of the cell into the soil.',
+      stopped: 'The cell would take in much less water and fewer minerals from the soil.',
+      note: 'It is long and thin so it can reach between soil particles and give the root much more surface for taking in water.' },
+    { id: 'stoma', name: 'Stoma (pore)', animal: false, plant: false,
+      job: 'A tiny opening between two guard cells that lets gases and water vapor pass.',
+      stopped: 'The leaf could not take in carbon dioxide for photosynthesis or let water vapor out.',
+      note: 'The guard cells open the stoma in daylight and close it when the plant needs to save water.' },
+    { id: 'guardwall', name: 'Thick inner wall', animal: false, plant: false,
+      job: 'The part of each guard cell’s wall next to the pore; it is thicker than the rest.',
+      stopped: 'If the wall were even all round, the cells would not bend apart to open the pore.',
+      note: 'When the cells fill with water they swell and bend apart, which opens the pore. The uneven wall makes them bend.' },
+    { id: 'myofibrils', name: 'Myofibrils', animal: false, plant: false,
+      job: 'Bundles of protein threads that slide past each other to make the cell shorten (contract).',
+      stopped: 'The cell could not shorten, so the muscle could not pull.',
+      note: 'They are lined up in stripes, which is why this muscle looks striped under a microscope.' },
     { id: 'cytoplasm', name: 'Cytoplasm', animal: true, plant: true,
       job: 'The jelly-like fluid that holds the organelles; most of the cell’s activities happen here.',
       stopped: 'Organelles could not stay in place, and most of the cell’s chemical work could not happen.',
@@ -86,12 +126,18 @@
       } },
     { id: 'chloroplast', name: 'Chloroplast', animal: false, plant: true,
       job: 'Captures light energy to make sugar (photosynthesis).',
-      stopped: 'The cell could not make its own sugar, so the plant would run out of food.' },
+      stopped: 'The cell could not make its own sugar, so the plant would run out of food.',
+      by: {
+        guard: { note: 'Other cells in a leaf’s outer skin have few or no chloroplasts, but guard cells have plenty.',
+          stopped: 'The guard cell would make less of its own sugar and energy, so it might not open the pore as well.' }
+      } },
     { id: 'mitochondrion', name: 'Mitochondrion', animal: true, plant: true,
       job: 'Releases usable energy from sugar (cellular respiration).',
       stopped: 'The cell would run short of usable energy, and most of its work would slow down or stop.',
       note: 'Plant cells have mitochondria too: they make sugar in chloroplasts and release its energy here.',
       by: {
+        roothair: { note: 'Root hair cells have many mitochondria: taking in minerals from the soil uses a lot of energy.' },
+        muscle: { note: 'Muscle cells have many mitochondria because contracting uses a lot of energy.' },
         yeast: { note: 'With oxygen, yeast releases energy from sugar here. Without oxygen, it ferments sugar in the cytoplasm, making carbon dioxide gas (which makes bread rise) and alcohol.',
           stopped: 'The cell would get much less energy from its sugar. It could still live by fermenting, but it would grow more slowly.' }
       } },
@@ -102,6 +148,9 @@
       plantJob: 'Stores water and keeps the cell firm.',
       plantStopped: 'The cell would lose water and go limp, and the plant would wilt.',
       by: {
+        roothair: { name: 'Large vacuole', job: 'A large sac of water and dissolved minerals that keeps the cell firm.',
+          stopped: 'The cell would store less water and would not stay firm.',
+          note: 'Most of the water the hair takes in moves on to the rest of the plant; some is held here.' },
         yeast: { job: 'A large sac that stores nutrients and waste and breaks down worn-out parts.',
           stopped: 'Food and waste would have less room to be stored, and worn-out parts would build up.' }
       } },
@@ -125,7 +174,15 @@
       job: 'Holds the DNA and directs the cell’s activities.',
       stopped: 'The cell would lose its instructions: it could not direct its work or divide.',
       by: {
-        yeast: { note: 'Yeast is a eukaryote, like animal and plant cells: its DNA is inside a nucleus.' }
+        yeast: { note: 'Yeast is a eukaryote, like animal and plant cells: its DNA is inside a nucleus.' },
+        roothair: { note: 'Like other plant cells, a root hair cell has a nucleus that directs its work.',
+          stopped: 'The cell would lose its instructions and could not make the proteins it needs to keep working.' },
+        neuron: { note: 'The nucleus sits in the cell body, the rounded part the fibres grow from.',
+          stopped: 'The cell would lose its instructions and could not make the proteins it needs to keep working.' },
+        guard: { note: 'Each of the two guard cells has its own nucleus.',
+          stopped: 'The cell would lose its instructions and could not make the proteins it needs to keep working.' },
+        muscle: { note: 'Heart muscle cells usually have one or two nuclei. Many muscle cells in other muscles have more.',
+          stopped: 'The cell would lose its instructions and could not make the proteins it needs to keep working.' }
       } }
   ];
 
@@ -139,8 +196,41 @@
       parts: ['flagellum', 'pili', 'capsule', 'wall', 'membrane', 'cytoplasm', 'nucleoid', 'plasmid', 'ribosomes'] },
     { id: 'yeast', name: 'Yeast cell', title: 'A yeast cell', plural: 'yeast cells', kind: 'eukaryote', drawing: 'yeast',
       about: 'Yeast is a single-celled fungus. It is a eukaryote, so its DNA is inside a nucleus.',
-      parts: ['bud', 'wall', 'budscar', 'membrane', 'cytoplasm', 'mitochondrion', 'vacuole', 'golgi', 'ribosomes', 'er', 'nucleus'] }
+      parts: ['bud', 'wall', 'budscar', 'membrane', 'cytoplasm', 'mitochondrion', 'vacuole', 'golgi', 'ribosomes', 'er', 'nucleus'] },
+    /* the specialised cells: a few features each, a "why this shape" line (`shape`) and the levels of organisation
+       the cell belongs to, tissue to organism (`levels`; `organism` picks the icon) */
+    { id: 'neuron', name: 'Neuron', title: 'A neuron', plural: 'neurons', kind: 'eukaryote', drawing: 'neuron', special: true,
+      about: 'A neuron (nerve cell) carries signals around the body.',
+      shape: 'Its shape: long and branched, so it can gather signals from many cells and carry them a long way.',
+      parts: ['dendrites', 'axon', 'axonterm', 'nucleus'],
+      levels: { organism: 'animal', tissue: 'Nervous tissue', organ: 'Brain', system: 'Nervous system', body: 'A person' } },
+    { id: 'rbc', name: 'Red blood cell', title: 'A red blood cell', plural: 'red blood cells', kind: 'eukaryote', drawing: 'rbc', special: true,
+      about: 'A red blood cell carries oxygen. A mature red blood cell in a person has no nucleus.',
+      shape: 'Its shape: a thin, bendy disc, so oxygen passes in and out quickly and it can squeeze through tiny vessels.',
+      parts: ['membrane', 'biconcave', 'hemoglobin'],
+      levels: { organism: 'animal', tissue: 'Blood (a fluid tissue)', organ: 'Heart and blood vessels (blood flows through them)', system: 'Circulatory system', body: 'A person' } },
+    { id: 'roothair', name: 'Root hair cell', title: 'A root hair cell', plural: 'root hair cells', kind: 'eukaryote', drawing: 'roothair', special: true,
+      about: 'A root hair cell takes in water and minerals from the soil.',
+      shape: 'Its shape: a long, thin hair, so it reaches between soil particles and gives the root more surface.',
+      parts: ['roothair', 'mitochondrion', 'vacuole', 'nucleus'],
+      levels: { organism: 'plant', tissue: 'Root skin (epidermis)', organ: 'Root', system: 'Root system', body: 'A plant' } },
+    { id: 'guard', name: 'Guard cells', title: 'A pair of guard cells', plural: 'guard cells', kind: 'eukaryote', drawing: 'guard', special: true,
+      about: 'Two guard cells open and close a pore (stoma) in a leaf’s skin.',
+      shape: 'Their shape: two bean-shaped cells that bend apart when full of water, opening the pore between them.',
+      parts: ['stoma', 'guardwall', 'chloroplast', 'nucleus'],
+      levels: { organism: 'plant', tissue: 'Leaf skin (epidermis)', organ: 'Leaf', system: 'Shoot system', body: 'A plant' } },
+    { id: 'muscle', name: 'Heart muscle cell', title: 'A heart muscle cell', plural: 'heart muscle cells', kind: 'eukaryote', drawing: 'muscle', special: true,
+      about: 'A heart muscle cell shortens (contracts) to help pump blood.',
+      shape: 'Its shape: a short, striped, block-like cell packed with fibres and joined end to end, so the heart squeezes as one.',
+      parts: ['membrane', 'myofibrils', 'mitochondrion', 'nucleus'],
+      levels: { organism: 'animal', tissue: 'Heart muscle tissue', organ: 'Heart', system: 'Circulatory system', body: 'A person' } }
   ];
+  /* The specialised cells, with their features and the levels chain (cell, tissue, organ, organ system, organism). */
+  var SPECIAL = CELLS.filter(function (c) { return c.special; }).map(function (c) {
+    return { id: c.id, name: c.name, shape: c.shape,
+      features: c.parts.map(function (id) { return { id: id, name: view(id, c.id).name, why: view(id, c.id).note || view(id, c.id).job }; }),
+      levels: [c.levels.tissue, c.levels.organ, c.levels.system, c.levels.body] };
+  });
 
   /* Tab order, outside in: the order ORGANELLES is written in. */
   var ORDER = ORGANELLES.map(function (o) { return o.id; });
@@ -176,7 +266,12 @@
       choices: [{ id: 'animal', label: 'Animal cell' }, { id: 'plant', label: 'Plant cell' },
         { id: 'yeast', label: 'Yeast cell' }, { id: 'bacterium', label: 'Bacterium' }],
       answer: 'bacterium',
-      explain: 'A bacterium is a prokaryote. It has DNA, but the DNA sits in a region called the nucleoid, not inside a nucleus. Animal, plant and yeast cells are eukaryotes: their DNA is kept inside a nucleus.' }
+      explain: 'A bacterium is a prokaryote. It has DNA, but the DNA sits in a region called the nucleoid, not inside a nucleus. Animal, plant and yeast cells are eukaryotes: their DNA is kept inside a nucleus.' },
+    { id: 'roothair', question: 'Why is a root hair cell long and thin?',
+      choices: [{ id: 'surface', label: 'To give the root more surface for taking in water' }, { id: 'light', label: 'To catch more sunlight' },
+        { id: 'sugar', label: 'To make sugar for the plant' }, { id: 'signals', label: 'To carry signals to the brain' }],
+      answer: 'surface',
+      explain: 'The long, thin hair reaches between soil particles and gives the root much more surface for taking in water and minerals. Root cells are underground, so they do not catch light or make sugar.' }
   ];
 
   function get(id) {
@@ -219,7 +314,9 @@
   }
   /* "Found in": animal and plant keep their words; another cell lists every cell that has the part. */
   function foundIn(o, type) {
-    if (type === 'bacterium' || type === 'yeast') {
+    var tc = cell(type);
+    if (tc && tc.special && (o.animal || o.plant)) type = o.animal ? 'animal' : 'plant';
+    if (type !== 'animal' && type !== 'plant') {
       var names = CELLS.filter(function (c) { return partsOf(c).indexOf(o.id) >= 0; }).map(function (c) { return c.plural; });
       var text = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
       return text.charAt(0).toUpperCase() + text.slice(1);
@@ -251,6 +348,7 @@
     ORDER: ORDER,
     TYPES: TYPES,
     CELLS: CELLS,
+    SPECIAL: SPECIAL,
     CELL_IDS: CELL_IDS,
     cell: cell,
     compareIds: compareIds,

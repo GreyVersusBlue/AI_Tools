@@ -85,7 +85,7 @@ function check(D) {
   ok(same(sorted(D.DIFFERENCES), ['chloroplast', 'vacuole', 'wall']), 'Compare marks cell wall, chloroplast, large vacuole');
 
   /* Predict prompts: three, each answer one of its own choices. */
-  ok(D.PROMPTS.length === 4, 'four predict prompts');
+  ok(D.PROMPTS.length === 5, 'five predict prompts');
   for (const p of D.PROMPTS) ok(p.choices.some(c => c.id === p.answer), `prompt ${p.id}: the answer is a choice`);
   ok(D.PROMPTS[0].answer === 'chloroplast' && D.PROMPTS[1].answer === 'nucleus' && D.PROMPTS[2].answer === 'yes', 'answers: chloroplast, nucleus, yes');
   ok(D.PROMPTS[3].id === 'nonucleus' && D.PROMPTS[3].answer === 'bacterium', 'the fourth asks which cell has no nucleus: the bacterium');
@@ -112,6 +112,33 @@ function check(D) {
     ok(D.countLine(type) === `This cell shows ${D.ids(type).length} of the parts.`, `${type}: the count line`);
     for (const seed of [1, 2, 3]) ok(same(sorted(D.quizOrder(type, seed)), sorted(D.ids(type))), `${type}/${seed}: quiz order is a permutation`);
   }
+  /* WS13 part 2: the five specialised cells. */
+  const SPEC = { neuron: 4, rbc: 3, roothair: 4, guard: 4, muscle: 4 };
+  ok(same(D.SPECIAL.map(c => c.id), Object.keys(SPEC)), 'SPECIAL lists neuron, red blood cell, root hair, guard cells, muscle cell');
+  for (const [type, n] of Object.entries(SPEC)) {
+    const rec = D.cell(type);
+    ok(D.ids(type).length === n && n >= 3 && n <= 4, `${type}: 3 or 4 labelled features (${D.ids(type).length})`);
+    ok(rec.special === true && rec.kind === 'eukaryote' && /^(Its|Their) shape: /.test(rec.shape) && rec.shape.length < 130, `${type}: a "why this shape" line`);
+    ok(rec.levels && [rec.levels.tissue, rec.levels.organ, rec.levels.system, rec.levels.body].every(x => typeof x === 'string' && x.length > 0) && ['animal', 'plant'].includes(rec.levels.organism), `${type}: a level chain tissue, organ, system, organism`);
+    const sp = D.SPECIAL.find(c => c.id === type);
+    ok(sp.features.length === n && sp.features.every(f => f.name && f.why) && sp.levels.length === 4, `${type}: SPECIAL has its features and four levels`);
+    for (const id of D.ids(type)) {
+      const o = D.get(id), v = D.view(id, type);
+      ok(!!o, `${type}/${id}: the part exists`);
+      ok(v.job.length > 0 && v.job.length < 120 && /^[A-Z].*\.$/.test(v.job), `${type}/${id}: a job under 120 characters`);
+      ok(v.stopped.length > 0 && v.stopped.length < 120 && /^[A-Z].*\.$/.test(v.stopped), `${type}/${id}: an "if this stopped" line under 120 characters`);
+      ok(v.foundIn.length > 0, `${type}/${id}: says where it is found`);
+      ok(v.note.length > 0, `${type}/${id}: a why line`);
+    }
+    for (const seed of [1, 2]) ok(same(sorted(D.quizOrder(type, seed)), sorted(D.ids(type))), `${type}/${seed}: quiz order is a permutation`);
+  }
+  ok(D.cell('rbc').levels.organism === 'animal' && D.cell('roothair').levels.organism === 'plant' && D.cell('guard').levels.organism === 'plant', 'animal cells end in a person, plant cells in a plant');
+  ok(D.cell('muscle').levels.organ === 'Heart' && D.cell('muscle').levels.system === 'Circulatory system', 'muscle cell, then muscle tissue, the heart, the circulatory system');
+  ok(!D.ids('rbc').includes('nucleus') && /no nucleus/.test(D.cell('rbc').about) && /person/.test(D.cell('rbc').about), 'the red blood cell says a mature one in a person has no nucleus, and draws none');
+  ok(D.ids('guard').includes('chloroplast') && !D.ids('roothair').includes('chloroplast'), 'guard cells have chloroplasts; root hair cells do not');
+  ok(/long|thin/.test(D.get('roothair').note) && /surface/.test(D.get('roothair').note), 'the root hair note says long and thin for surface');
+  ok(D.PROMPTS.length === 5 && D.PROMPTS[4].id === 'roothair' && D.PROMPTS[4].answer === 'surface', 'the fifth question: why a root hair cell is long, answered surface');
+  ok(D.view('nucleus', 'neuron').foundIn === 'Animal cells and plant cells' && D.view('dendrites', 'neuron').foundIn === 'Neurons', 'found-in for the specialised cells');
   for (const id of ['capsule', 'flagellum', 'pili', 'bud', 'budscar', 'nucleoid', 'plasmid']) {
     const o = D.get(id);
     ok(o && o.animal === false && o.plant === false, `${id}: a new part, in neither the animal nor the plant cell`);
@@ -174,6 +201,11 @@ const MUTANTS = [
   ['bacteria said to have no DNA', s => s.replace('Bacteria do have DNA,', 'Bacteria have no DNA,')],
   ['bacterium kind wrong', s => s.replace("kind: 'prokaryote'", "kind: 'eukaryote'")],
   ['no-nucleus answer wrong', s => s.replace("answer: 'bacterium',", "answer: 'yeast',")],
+  ['red blood cell given a nucleus', s => s.replace("parts: ['membrane', 'biconcave', 'hemoglobin']", "parts: ['membrane', 'nucleus', 'hemoglobin']")],
+  ['a special cell with no levels', s => s.replace("system: 'Nervous system', ", "")],
+  ['root hair answer wrong', s => s.replace("answer: 'surface',", "answer: 'light',")],
+  ['guard cells lose their chloroplasts', s => s.replace("parts: ['stoma', 'guardwall', 'chloroplast', 'nucleus']", "parts: ['stoma', 'guardwall', 'nucleus']")],
+  ['a feature with no why', s => s.replace("note: 'Many branches give the cell a large surface for picking up signals from many other cells.'", "note: ''")],
   ['Tab order not outside in', s => s.replace("ORGANELLES.map(function (o) { return o.id; });", "ORGANELLES.map(function (o) { return o.id; }).reverse();")]
 ];
 for (const [name, mutate] of MUTANTS) {

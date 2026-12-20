@@ -15056,7 +15056,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/104-cell-explorer.html`, support in `Tools/cell-explorer/`.*
 
-- Wishlist WS13 part 1 shipped (AI-447: bacterium, yeast). Left: specialised cells (neuron, red blood cell, root hair, guard cells, muscle cell) and the levels-of-organisation strip.
+- Wishlist WS13 shipped (AI-447, bacterium, yeast, five specialised cells, Levels strip). Not built: the Levels strip is not in fullscreen; Compare "plant vs bacterium" (spec: only if cheap).
 
 
 ### 105 — Characterization Organizer

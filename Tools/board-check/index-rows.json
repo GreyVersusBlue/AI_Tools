@@ -2127,11 +2127,11 @@
      "href": "Tools/104-cell-explorer.html",
      "tool": "cell-explorer",
      "added": "2026-12-04",
-     "tags": "science biology cell cells organelle animal cell plant cell nucleus mitochondria chloroplast cell wall membrane cytoplasm ribosome vacuole golgi lysosome endoplasmic reticulum bacterium bacteria prokaryote eukaryote yeast fungus nucleoid plasmid diagram quiz projector printable",
+     "tags": "science biology cell cells organelle animal cell plant cell nucleus mitochondria chloroplast cell wall membrane cytoplasm ribosome vacuole golgi lysosome endoplasmic reticulum bacterium bacteria prokaryote eukaryote yeast fungus nucleoid plasmid neuron red blood cell root hair guard cells muscle cell tissue organ organ system levels of organization diagram quiz projector printable",
      "filterTags": "projector printable science",
      "per": "104",
      "name": "Cell Explorer",
-     "pitch": "A large drawing of an animal, plant, bacterium or yeast cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a quiz you run, compare the animal and plant cells side by side, and print blank diagrams with a key.",
+     "pitch": "A large drawing of an animal, plant, bacterium, yeast or specialised cell (neuron, red blood, root hair, guard, heart muscle) for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a quiz you run, compare the animal and plant cells side by side, and print blank diagrams with a key.",
      "comment": "The powerhouse is only one of eleven.",
      "chips": [
       "projector",
@@ -2141,7 +2141,7 @@
      "grade": "A",
      "gradeTitle": "Comment: the powerhouse is only one of eleven.",
      "icon": "t057",
-     "readme": "A flat, original drawing of an animal cell (9 parts), a plant cell (10), a bacterium (9: capsule, wall, flagellum, pili, nucleoid, plasmid and more) or a yeast cell (11, with a bud and a bud scar) in which every part is a button: click it, or Tab to it from the outside in and press Enter, for a card with its name, its job, an “if this stopped” line and where it is found; Left and Right step through the parts and a Highlight menu picks one by name. Each part has a shape and an outline of its own, so colour is never the only clue. Labels on leader lines (on or off); a quiz mode that hides them and highlights one part at a time in a seeded order, with Show name and Show job and no score; Compare draws the animal and plant cells side by side and marks the cell wall, chloroplasts and large central vacuole; four predict questions, a PNG snapshot and a share link. Prints a blank diagram with numbered lines, a word box, a match-the-job table and an answer key page. On the simulation kit; nothing is stored."
+     "readme": "A flat, original drawing of an animal cell (9 parts), a plant cell (10), a bacterium (9: capsule, wall, flagellum, pili, nucleoid, plasmid and more) a yeast cell (11, with a bud and a bud scar) or one of five specialised cells (neuron, red blood cell, root hair cell, guard cells, heart muscle cell, each with its features, a why-this-shape line and a Levels strip from cell to tissue, organ, organ system and organism) in which every part is a button: click it, or Tab to it from the outside in and press Enter, for a card with its name, its job, an “if this stopped” line and where it is found; Left and Right step through the parts and a Highlight menu picks one by name. Each part has a shape and an outline of its own, so colour is never the only clue. Labels on leader lines (on or off); a quiz mode that hides them and highlights one part at a time in a seeded order, with Show name and Show job and no score; Compare draws the animal and plant cells side by side and marks the cell wall, chloroplasts and large central vacuole; five predict questions, a PNG snapshot and a share link. Prints a blank diagram with numbered lines, a word box, a match-the-job table and an answer key page. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/106-chemical-equation-balancer.html",

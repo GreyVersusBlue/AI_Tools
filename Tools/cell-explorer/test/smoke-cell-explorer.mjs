@@ -36,6 +36,9 @@ const ok = (cond, label) => {
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 
+/* WS13: the cells added after animal and plant (AI-447): part 1 bacterium and yeast, part 2 the five specialised cells */
+const NEW = ['bacterium', 'yeast', 'neuron', 'rbc', 'roothair', 'guard', 'muscle'];
+
 const server = await serve(PORT);
 const browser = await launch();
 try {
@@ -53,7 +56,7 @@ try {
   const st = await page.evaluate(() => document.getElementById('stage').getBoundingClientRect().bottom);
   ok(st <= 1080, 'the drawing and its caption are whole on a 1920 by 1080 screen (bottom ' + Math.round(st) + ')');
   ok(await page.evaluate(() => [...document.querySelectorAll('#svg text')].every(t => parseFloat(getComputedStyle(t).fontSize) >= 18)), 'drawing text is at least 18 logical px');
-  for (const type of ['bacterium', 'yeast']) {
+  for (const type of NEW) {
     await page.evaluate(t => window.ce.setType(t, 'quiet'), type);
     ok(await page.evaluate(() => [...document.querySelectorAll('#svg text')].every(t => parseFloat(getComputedStyle(t).fontSize) >= 18)), `${type}: drawing text is at least 18 logical px`);
   }
@@ -89,7 +92,7 @@ try {
   ok(/mitochondria too/.test(await page.textContent('#cardNote')), 'the mitochondrion note: plant cells have them too');
 
   /* ── keyboard only: Tab visits every part outside in, Enter selects, Left and Right move ── */
-  for (const type of ['animal', 'plant', 'bacterium', 'yeast']) {
+  for (const type of ['animal', 'plant', ...NEW]) {
     await page.evaluate(t => window.ce.setType(t, 'quiet'), type);
     await page.evaluate(() => { document.getElementById('full').focus(); });
     const want = await page.evaluate(t => CellData.ids(t), type);
@@ -126,6 +129,7 @@ try {
 
   /* ── WS13: the bacterium and the yeast cell ── */
   const tap = async (type, id) => {
+    await settle(page, 60);
     /* a real click on a point of the part that the part itself answers (the hit test, not a guess) */
     const pt = await page.evaluate(([t, i]) => {
       const g = document.querySelector(`#svg .ce-part[data-part="${i}"][data-cell="${t}"]`);
@@ -133,8 +137,8 @@ try {
         const m = n.getScreenCTM();
         const bb = n.getBBox();
         const spots = n.tagName === 'path'
-          ? Array.from({ length: 24 }, (_, k) => n.getPointAtLength(n.getTotalLength() * (k + 0.5) / 24))
-              .concat(Array.from({ length: 49 }, (_, k) => ({ x: bb.x + bb.width * (Math.floor(k / 7) + 0.5) / 7, y: bb.y + bb.height * ((k % 7) + 0.5) / 7 })))
+          ? Array.from({ length: 49 }, (_, k) => ({ x: bb.x + bb.width * (Math.floor(k / 7) + 0.5) / 7, y: bb.y + bb.height * ((k % 7) + 0.5) / 7 }))
+              .concat(Array.from({ length: 24 }, (_, k) => n.getPointAtLength(n.getTotalLength() * (k + 0.5) / 24)))
           : [{ x: +n.getAttribute('cx'), y: +n.getAttribute('cy') }];
         for (const sp of spots) {
           const x = m.a * sp.x + m.c * sp.y + m.e, y = m.b * sp.x + m.d * sp.y + m.f;
@@ -149,7 +153,7 @@ try {
     await page.mouse.click(pt.x, pt.y);
     return true;
   };
-  for (const type of ['bacterium', 'yeast']) {
+  for (const type of NEW) {
     await page.evaluate(t => window.ce.setType(t, 'quiet'), type);
     const want = await page.evaluate(t => CellData.ids(t), type);
     eq((await labels()).sort(), [...want].sort(), `${type}: every part has a label`);
@@ -167,9 +171,9 @@ try {
       eq(await readout('found'), v.foundIn, `${type}/${id}: the found-in readout`);
       ok(v.note ? (await page.textContent('#cardNote')) === v.note : await page.isHidden('#cardNote'), `${type}/${id}: the note is shown only when there is one`);
     }
-    ok(/DNA/.test(await page.evaluate(([i, t]) => CellData.view(i, t).job, [type === 'bacterium' ? 'nucleoid' : 'nucleus', type])), `${type}: the DNA part says DNA`);
+    if (type === 'bacterium' || type === 'yeast') ok(/DNA/.test(await page.evaluate(([i, t]) => CellData.view(i, t).job, [type === 'bacterium' ? 'nucleoid' : 'nucleus', type])), `${type}: the DNA part says DNA`);
     eq(await readout('count'), `This cell shows ${want.length} of the parts.`, `${type}: the count readout`);
-    ok(/prokaryote|eukaryote/.test(await page.textContent('#caption')), `${type}: the caption says what kind of cell it is`);
+    ok((await page.textContent('#caption')).includes(await page.evaluate(t => CellData.cell(t).about, type)), `${type}: the caption says what kind of cell it is`);
     await page.evaluate(() => window.ce.select(CellData.ids(window.ce.state.type)[0], null, 'quiet'));
     await page.selectOption('#highlight', want[want.length - 1]);
     eq(await cardName(), (await page.evaluate(([i, t]) => CellData.view(i, t).name, [want[want.length - 1], type])), `${type}: Highlight selects by name`);
@@ -200,10 +204,16 @@ try {
   await page.click('.sim-predict-actions button >> text=Reveal');
   ok(/Bacterium/.test(await page.textContent('.sim-predict-answer')) && /nucleoid/.test(await page.textContent('.sim-predict-explain')), 'its answer is the bacterium, with the nucleoid in the explanation');
   await page.click('.sim-predict-actions button >> text=Close');
+  await page.click('#ask');
+  ok(/root hair cell long and thin/.test(await page.textContent('.sim-predict-q')), 'the Predict button goes on to the root hair question');
+  await page.click('.sim-predict-choice[data-sim-choice="surface"]');
+  await page.click('.sim-predict-actions button >> text=Reveal');
+  ok(/more surface/.test(await page.textContent('.sim-predict-answer')) && /surface/.test(await page.textContent('.sim-predict-explain')), 'its answer is more surface for taking in water');
+  await page.click('.sim-predict-actions button >> text=Close');
 
   /* ── every label inside the drawing and clear of the next; the card and the page whole; at three screens ── */
   const fit = async label => {
-    for (const type of ['animal', 'plant', 'bacterium', 'yeast']) {
+    for (const type of ['animal', 'plant', ...NEW]) {
       await page.evaluate(t => { window.ce.setType(t, 'quiet'); window.ce.setQuiz(false, 'quiet'); window.ce.state.labels = true; }, type);
       await settle(page, 30);
       const r = await page.evaluate(() => {
@@ -217,6 +227,35 @@ try {
         return { bad, n: t.length };
       });
       eq(r.bad, [], `${label} ${type}: every label inside the drawing, none touching the next`);
+      const lv = await page.evaluate(() => {
+        const box = document.getElementById('levels');
+        if (box.hidden) return { hidden: true };
+        const li = [...document.querySelectorAll('#levelsList li')];
+        const b = box.getBoundingClientRect(), bad = [];
+        if (b.right > document.documentElement.clientWidth + 0.5) bad.push('strip wider than the window');
+        for (const n of li) {
+          const r = n.getBoundingClientRect();
+          for (const t of n.querySelectorAll('.ce-lv-name, .ce-lv-eg')) {
+            const tr = t.getBoundingClientRect();
+            if (tr.left < r.left - 0.5 || tr.right > r.right + 0.5 || t.scrollWidth > t.clientWidth + 1) bad.push('text outside its level: ' + t.textContent);
+            if (parseFloat(getComputedStyle(t).fontSize) < 24) bad.push('level text under 24 px: ' + t.textContent);
+          }
+          if (r.left < b.left - 0.5 || r.right > b.right + 0.5) bad.push('level outside the strip');
+        }
+        for (let i = 1; i < li.length; i++) {
+          const a = li[i - 1].getBoundingClientRect(), c = li[i].getBoundingClientRect();
+          if (a.top < c.bottom - 1 && c.top < a.bottom - 1 && a.right > c.left + 0.5 && c.right > a.left + 0.5) bad.push('levels overlap');
+        }
+        return { hidden: false, n: li.length, names: li.map(n => n.querySelector('.ce-lv-name').textContent), egs: li.map(n => n.querySelector('.ce-lv-eg').textContent), note: !document.getElementById('levelsNote').hidden, bad };
+      });
+      const rec = await page.evaluate(t => CellData.cell(t), type);
+      if (rec.special) {
+        eq(lv.bad, [], `${label} ${type}: the Levels strip holds its text`);
+        eq(lv.names, ['Cell', 'Tissue', 'Organ', 'Organ system', 'Organism'], `${label} ${type}: five levels, zooming out`);
+        eq(lv.egs, [rec.name, rec.levels.tissue, rec.levels.organ, rec.levels.system, rec.levels.body], `${label} ${type}: the levels are the data's chain`);
+      } else if (type === 'bacterium' || type === 'yeast') {
+        eq([lv.hidden, lv.n, lv.note], [false, 0, true], `${label} ${type}: the strip says it is one cell and one organism`);
+      } else eq(lv.hidden, true, `${label} ${type}: no Levels strip`);
       /* the card, whatever part is chosen, keeps its words inside it, and the page does not scroll sideways */
       for (const id of await page.evaluate(t => CellData.ids(t), type)) {
         await page.evaluate(([i, t]) => window.ce.select(i, t, 'quiet'), [id, type]);
@@ -287,7 +326,7 @@ try {
   eq((await labels()).length, 9, 'Quiz off brings the labels back');
 
   /* ── predict veils the labels, the card and the readouts ── */
-  await page.click('#ask');
+  await page.evaluate(() => { window.gate.show('chloroplast'); });
   await settle(page, 50);
   ok(await page.evaluate(() => ['labels', 'card'].every(id => document.getElementById(id).classList.contains('sim-veiled'))), 'a question veils the labels and the card');
   await page.click('.sim-predict-choice >> text=Chloroplast');
@@ -297,7 +336,7 @@ try {
   await page.click('.sim-predict-actions button >> text=Close');
 
   /* ── print: numbered blanks equal to the cell's count; the key on a page of its own ── */
-  for (const [type, n] of [['animal', 9], ['plant', 10], ['bacterium', 9], ['yeast', 11]]) {
+  for (const [type, n] of [['animal', 9], ['plant', 10], ['bacterium', 9], ['yeast', 11], ['neuron', 4], ['rbc', 3], ['roothair', 4], ['guard', 4], ['muscle', 4]]) {
     await page.evaluate(t => window.ce.setType(t, 'quiet'), type);
     await page.evaluate(() => window.sheet.render());
     const sh = await page.evaluate(() => {
@@ -341,8 +380,8 @@ try {
   await page.evaluate(() => { window.ce.setType('animal', 'quiet'); window.ce.select('nucleus', 'animal', 'quiet'); });
   const scanLight = await a11yScan(page);
   eq(scanLight.map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (light)');
-  for (const type of ['bacterium', 'yeast']) {
-    await page.evaluate(t => { window.ce.setType(t, 'quiet'); window.ce.select(CellData.ids(t)[3], t, 'quiet'); }, type);
+  for (const type of NEW) {
+    await page.evaluate(t => { window.ce.setType(t, 'quiet'); window.ce.select(CellData.ids(t)[1], t, 'quiet'); }, type);
     eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], `axe is clean (${type})`);
   }
   await page.evaluate(() => window.ce.setType('animal', 'quiet'));
@@ -394,7 +433,7 @@ try {
   const np = await prepPage(browser, BASE, { width: 360, height: 740 });
   await np.goto(URL_PAGE);
   await settle(np, 300);
-  for (const type of ['animal', 'plant', 'compare', 'bacterium', 'yeast']) {
+  for (const type of ['animal', 'plant', 'compare', ...NEW]) {
     await np.evaluate(t => window.ce.setType(t, 'quiet'), type);
     await settle(np, 50);
     for (const id of type === 'compare' ? [''] : await np.evaluate(t => CellData.ids(t), type)) {
