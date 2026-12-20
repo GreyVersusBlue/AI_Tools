@@ -14840,7 +14840,10 @@ instead of just displaying icons that represent it.
   unit rates, Percent, Proportions and scale (part 1), Area and volume, Mean, and
   Fractions and decimals (part 2), `Tools/word-problem-warmup-generator/wp-topics.js`,
   each problem with its working in the key and on the projector. What it does not
-  do: "Mixed topics", one sheet drawing from several topics, is not built.)*
+  do: grades 3&ndash;5 have no topics.)*
+- *(Shipped, v997 and v998, wishlist WM18: a "Mixed topics" choice (one sheet going
+  round the band's topics from a seed-chosen start) and a "Grades 9&ndash;12 (Algebra 1)"
+  band with five topics, `Tools/word-problem-warmup-generator/wp-hs.js`.)*
 - **Custom template editor** — let a teacher add their own sentence pattern
   with `{a}`/`{b}`/`{name}`/`{item}` placeholders, so class-specific context
   (a current novel's characters, a science unit's vocabulary) can replace

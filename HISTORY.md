@@ -8,6 +8,18 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-445 (selector line code, in-process): 081 Word Problems, Mixed topics and a grades 9-12 band (wishlist WM18; `CACHE_VERSION` v998 (v997 for part 1), one above main's v996; no decision numbers)
+
+**What shipped.** Part 1: Topic gains "Mixed topics" (grades 6-8), one sheet going round the six topics from a start the seed picks (`WpTopics.mixedOrder`, one extra draw taken only on a mixed sheet). Part 2: a "Grades 9-12 (Algebra 1)" band with `wp-hs.js` (`WpHigh`): Linear models, Comparing two plans, Distance, rate and time, Consecutive integers, Growth and decay, 4 kinds each (20), every answer built from the answer up and exact; compound interest is the one rounded answer (nearest cent, said in the question and the key, draws where rounding each year would differ or a half-cent tie are never made). Grades 9-12 has no whole-number operations; Mixed topics works there too. Settings and links carry `gradeBand: 'high'` and `topic` (a 9-12 topic or `mixed`); a high link with no topic is refused with a note; old settings and links load unchanged.
+
+**Decisions.** The 3-5 and 6-8 whole-number and topic sheets for a seed are unchanged (goldens in `smoke-two-step.mjs` and `smoke-topics.mjs` pass; the one edited assertion is the Topic list, which now ends in Mixed topics). Helper content check by a second model (Opus) on 240 sampled problems and the code: its fixes (a/an before dollar amounts, 1n/1d, believable chase/round-trip/pool/town/car ranges, rounding wording) are in.
+
+**Tests.** `smoke-hs-core.mjs` (5,000 draws per kind, answers re-derived from `nums`, BigInt interest), `smoke-hs.mjs` (port 10595, both fonts: every band/topic/Mixed, links, axe, every kind at 1280x720, 1920x1080, 1024x768 and 360 wide).
+
+**Not verified.** Nothing printed on paper; `test:theme` dark rollout and `test:brand` not run (parallel-mode rule).
+
+---
+
 ## AI-444 (selector line code, in-process): new tool 152 Right-Triangle Trig & Unit Circle (wishlist WM03; `CACHE_VERSION` v996, one above main's v995; no decision numbers)
 
 **What shipped.** `Tools/152-trig-explorer.html` with `Tools/trig-explorer/` (`tr-core.js` pure `TrigLab`, two suites), on the sim kit, three tabs. Triangle: right angle at C, corners A and B draggable (or steppers) for legs 1 to 8, a x1 to x5 scale, reference angle A or B (opposite and adjacent swap), sin, cos and tan as the sides' ratio, reduced, and a 4-place decimal, a non-whole hypotenuse printed as a root. Unit circle: the 16 special angles with exact (cos, sin) typed in `SPECIAL`, a snapping or free point, the sine wave beside it, a table of the 16. Worksheet: seeded find-a-side and find-an-angle problems (up to 12, 6 a page, each triangle drawn) and a key with the working. Not on 087's FRAME_TOOLS. No BACKLOG row existed for WM03; the BACKLOG header adoption row was not rewritten.

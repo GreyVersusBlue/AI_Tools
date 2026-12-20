@@ -1118,6 +1118,9 @@
       file: 'Tools/081-word-problem-warmup-generator.html',
       category: 'math',
       share: { param: 'warmup' },
+      /* wpwg_settings_v1: seed, gradeBand ('elementary', 'middle' or 'high'),
+         ops, problemCount, lockSeed, and only when not the default: mode, kinds,
+         eqFirst and topic (a 6-8 topic, a 9-12 topic, or 'mixed'). No student data. */
       keys: [
         { k: 'wpwg_settings_v1' },
       ],
