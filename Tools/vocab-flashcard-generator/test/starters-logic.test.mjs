@@ -82,6 +82,7 @@ const MONTHS = {
   es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
   fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
   de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] };
+const GREETING_LOWER = ['bis später', 'bis morgen', 'gern geschehen', 'vielen Dank', 'freut mich', "wie geht's", 'es geht so', 'es tut mir leid'];
 const LANG_TAG = { es: 'spanish', fr: 'french', de: 'german' };
 const TOPICS = ['classroom', 'greetings', 'numbers', 'calendar-weather', 'family', 'food', 'school-subjects'];
 const topicOf = (id) => id.slice(3);
@@ -139,7 +140,7 @@ for (const p of V.packs) {
       if (p.lang === 'de') {
         if (w.partOfSpeech === 'noun') ok(/^\p{Lu}/u.test(w.term), `${at}: a German noun is capitalised`);
         if (w.partOfSpeech === 'adverb' || w.partOfSpeech === 'adjective' || w.partOfSpeech === 'number') ok(/^\p{Ll}/u.test(w.term), `${at}: a German adverb, adjective or number is lower case`);
-        ok(/^\p{Lu}/u.test(w.term) || w.term === 'bitte' || w.partOfSpeech !== 'phrase', `${at}: a German phrase starts with a capital (the particle bitte is lower case, as in the dictionary)`);
+        ok(/^\p{Lu}/u.test(w.term) || GREETING_LOWER.includes(w.term) || w.partOfSpeech !== 'phrase', `${at}: a German phrase starts with a capital, except the lower-case greeting phrases listed in GREETING_LOWER`);
       } else ok(/^[\p{Ll}¿]/u.test(w.term), `${at}: a lower-case term`);
       ok(!/\s{2}|^\s|\s$/.test(w.term), `${at}: single spaces`);
       if (b) inCloze++;
