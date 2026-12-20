@@ -1348,6 +1348,25 @@
      "grade": "A",
      "gradeTitle": "Comment: pick a peg, any peg.",
      "readme": "A projector geoboard, 11 by 11 pegs (5, 7 or 9 a side too): click pegs to stretch a rubber band, click the first peg again to close it, up to six bands each in its own colour, and a side that would cross the band is refused with the reason. Each band shows its area by Pick's theorem (I pegs inside, B pegs on the band, A = I + B/2 − 1, so a slanted shape is exact) and its perimeter exact, with a square root where a side is slanted (6 + 2√2) and the across and up of every side. Count it shades whole, half and part squares; Decompose splits the shape into numbered rectangles and triangles with their formulas (a slanted convex shape is boxed in and its corner pieces taken away); Count pegs rings the pegs on the band and fills the pegs inside. Nine example shapes, arrow keys and Enter to place a peg, fullscreen, and a print page of the board with a table of the bands plus a page of four blank dot grids. The Nets tab draws a rectangular prism, cube, triangular prism, square or triangular pyramid or cylinder flat (solid lines cut, dashed lines fold) with every face labelled by its exact area (48π, never a rounded decimal), the faces grouped and added to the surface-area formula with the sizes put in, and a print page at cut-out size with a face-area table; Count it and Decompose write their formulas on the stage beside the board. The Volume tab builds a box from unit cubes in an isometric drawing, layer by layer (3 × 4 × 2 counts 24), with V = l × w × h worked beside the running count and a line saying how many cubes are hidden behind the ones you can see (they count too); it prints a count-the-cubes sheet of six boxes from a sheet number (the same number prints the same sheet) with an answer key. Nothing is stored."
+    },
+    {
+     "href": "Tools/152-trig-explorer.html",
+     "tool": "trig-explorer",
+     "added": "2026-12-19",
+     "tags": "math trigonometry right triangle sine cosine tangent SOH CAH TOA opposite adjacent hypotenuse unit circle radians special angles sine wave inverse trig worksheet answer key projector",
+     "filterTags": "projector math printable",
+     "per": "152",
+     "name": "Right-Triangle Trig & Unit Circle",
+     "pitch": "A projector right triangle you can drag and scale, with sin, cos and tan as ratios and decimals; a unit circle with the 16 special angles and a sine wave; and a seeded find-the-side, find-the-angle worksheet with a key.",
+     "comment": "Opposite, adjacent, and always the hypotenuse.",
+     "chips": [
+      "projector",
+      "math",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: opposite, adjacent, and always the hypotenuse.",
+     "readme": "A projector right triangle with the right angle at C and two draggable corners (or steppers) setting the legs from 1 to 8, and a scale slider from x1 to x5. Pick angle A or angle B as the reference: the sides are labelled opposite, adjacent and hypotenuse in words as well as colour and dash, and the labels swap when you choose the other angle. sin, cos and tan read out both as a ratio of the sides (6/10, reduced to 3/5) and as a decimal to four places; a hypotenuse that is not a whole number is a root (2√2, never a long decimal), and scaling the triangle changes the sides but never the ratios. The Unit circle tab draws the circle with the 16 special angles (0, 30, 45, 60, 90 and on round to 330 degrees) marked, a draggable point that snaps to them (a switch gives free movement), the angle in degrees and radians, the point's exact coordinates (at 150 degrees, (−√3/2, 1/2)) typed from the standard table and never computed floats, tan with \"undefined\" at 90 and 270, a table of all 16, and the sine wave drawn out beside the circle as the angle grows from 0 to 360 degrees. The Worksheet tab makes a seeded sheet of up to 12 find-a-side problems (sin, cos or tan, answer to one decimal) and find-an-angle problems (an inverse function, to the nearest degree), each with its triangle drawn and labelled, one at a time on the stage with its answer on request, and prints the sheet (6 problems a page) and a key with the working. Text on the stage is 24 px or more, the keys move the points, and the setup travels in a share link or a file. Nothing is stored."
     }
    ]
   },
@@ -3251,7 +3270,8 @@
   "ray-box",
   "circuit-builder",
   "geoboard-lab",
-  "time-zone-explorer"
+  "time-zone-explorer",
+  "trig-explorer"
  ],
  "tasks": [
   {

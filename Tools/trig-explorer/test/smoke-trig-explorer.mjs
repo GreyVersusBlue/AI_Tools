@@ -1,8 +1,9 @@
+/* global tr, TrigLab -- read inside page.evaluate() */
 // smoke-trig-explorer.mjs — the page of 152 Right-Triangle Trig & Unit Circle (wishlist WM03, AI-444), in Chromium.
 //
 //   node Tools/trig-explorer/test/smoke-trig-explorer.mjs   (npm run test:trig-explorer)
 //
-// PART (a), THE TRIANGLE AND THE WORKSHEET. Every expectation is worked out in this file with Math.*, never read back from the model.
+// PART (a), THE TRIANGLE AND THE WORKSHEET; PART (b), THE UNIT CIRCLE AND ITS WAVE (below). Every expectation is worked out in this file with Math.*, never read back from the model.
 // Pins: a first visit stores nothing; the opening 6-8-10 triangle shows opposite 6, adjacent 8, hypotenuse 10 and sin 6/10 = 3/5 =
 // 0.6000; DRAGGING corner A along the bottom (real mouse events) changes the leg AC, and the readouts equal Math.hypot / Math.atan2 for the
 // new triangle (a root hypotenuse is printed as a root: "√61"); dragging B changes the leg BC; the keys move a handle one leg at a time (Home
@@ -63,7 +64,6 @@ const handleAt = (page, id) => page.evaluate(id => { const r = document.getEleme
 
 // ---- independent expectations: written here with Math.* ----
 const r4 = x => (Math.round(x * 1e4) / 1e4).toFixed(4);
-const gcd = (a, b) => b ? gcd(b, a % b) : a;
 function rootText(n) { let k = 1, m = n; for (let f = 2; f * f <= m; f++) while (m % (f * f) === 0) { m /= f * f; k *= f; } return m === 1 ? String(k) : (k === 1 ? '' : k) + '√' + m; }
 function expectFor(a0, b0, k, ref) {
   const a = a0 * k, b = b0 * k, opp = ref === 'A' ? a : b, adj = ref === 'A' ? b : a, hyp = Math.hypot(a, b);
@@ -129,7 +129,7 @@ async function checkReadouts(page, a0, b0, k, ref, label) {
 {
   const page = await open();
   await page.focus('#handleA'); await page.keyboard.press('ArrowRight'); await settle(page, 40);
-  eq((await shape(page)).b, 9 > 8 ? 8 : 9, 'Right on corner A from 8 stays at the end, 8');
+  eq((await shape(page)).b, 8, 'Right on corner A from 8 stays at the end, 8');
   await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
   eq((await shape(page)).b, 6, 'Left twice makes the leg AC 6');
   await page.keyboard.press('Home'); eq((await shape(page)).b, 1, 'Home on A: the shortest leg');
@@ -213,7 +213,7 @@ const layoutOf = page => page.evaluate(() => {
     if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) out.overlap.push(vis[i].textContent + ' / ' + vis[j].textContent);
   }
   /* no side of the triangle through a label: sample every drawn line and arc */
-  const geoms = [...svg.querySelectorAll('line.tr-side, line.tr-pl, path.tr-arcline, path.tr-pl')].filter(e => e.getBoundingClientRect().width + e.getBoundingClientRect().height > 0);
+  const geoms = [...svg.querySelectorAll('line.tr-side, line.tr-pl, path.tr-arcline, path.tr-pl, .tr-circ, .tr-axis, .tr-radius, .tr-cosseg, .tr-sinseg, .tr-link, .tr-wave, .tr-wave-rest')].filter(e => e.getBoundingClientRect().width + e.getBoundingClientRect().height > 0);
   geoms.forEach(g => {
     const len = g.getTotalLength(), m = g.getScreenCTM();
     for (let s = 0; s <= 120; s++) {
@@ -246,6 +246,108 @@ for (const [w, h, small] of [[1280, 720, true], [1024, 768, true], [1920, 1080, 
   await page.close();
 }
 
+
+// ================= the unit circle and its wave =================
+const SPECIAL_EXPECT = [
+  [0, '0', '1', '0'], [30, 'π/6', '√3/2', '1/2'], [45, 'π/4', '√2/2', '√2/2'], [60, 'π/3', '1/2', '√3/2'], [90, 'π/2', '0', '1'],
+  [120, '2π/3', MINUS + '1/2', '√3/2'], [135, '3π/4', MINUS + '√2/2', '√2/2'], [150, '5π/6', MINUS + '√3/2', '1/2'], [180, 'π', MINUS + '1', '0'],
+  [210, '7π/6', MINUS + '√3/2', MINUS + '1/2'], [225, '5π/4', MINUS + '√2/2', MINUS + '√2/2'], [240, '4π/3', MINUS + '1/2', MINUS + '√3/2'],
+  [270, '3π/2', '0', MINUS + '1'], [300, '5π/3', '1/2', MINUS + '√3/2'], [315, '7π/4', '√2/2', MINUS + '√2/2'], [330, '11π/6', '√3/2', MINUS + '1/2'],
+];   // typed here from the unit circle, independently of tr-core.js
+const numOf = t => { const m = /^(−?)(?:(\d+)|√(\d+))(?:\/(\d+))?$/.exec(t); return (m[1] ? -1 : 1) * (m[2] !== undefined ? +m[2] : Math.sqrt(+m[3])) / (m[4] ? +m[4] : 1); };
+const cOut = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#cOuts [data-sim-readout]')].map(r => [r.getAttribute('data-sim-readout'), r.querySelector('dd').textContent])));
+const waveEnd = page => page.evaluate(() => { const pl = document.querySelector('#svg polyline.tr-wave'); if (!pl) { const c = document.querySelector('#svg circle.tr-wdot'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; } const pts = pl.getAttribute('points').trim().split(' ').map(p => p.split(',').map(Number)); return pts[pts.length - 1]; });
+{
+  const page = await open();
+  await page.click('#tab-circle'); await settle(page, 150);
+  eq(await page.getAttribute('#tab-circle', 'aria-selected'), 'true', 'the Unit circle tab opens');
+  eq(await page.evaluate(() => [document.getElementById('triPanel').hidden, document.getElementById('circPanel').hidden]), [true, false], 'only the circle controls show');
+  eq(await page.evaluate(() => window.tr.state.circ), { deg: 30, snap: true }, 'opens at 30 degrees, snapping on');
+  let o = await cOut(page);
+  eq([o.angle, o.cos.split(' ')[0], o.sin.split(' ')[0], o.tan.split(' ')[0]], ['30° = π/6', '√3/2', '1/2', '√3/3'], 'at 30 degrees: exact cos, sin, tan');
+  eq((await page.evaluate(() => document.querySelectorAll('#svg circle.tr-dot').length)), 16, 'the 16 special angles are marked on the circle');
+  eq(await page.evaluate(() => document.querySelectorAll('#spTable tbody tr').length), 16, 'and listed in the table');
+  // the table: each row's text equals the exact values typed in this file
+  const rows = await page.evaluate(() => [...document.querySelectorAll('#spTable tbody tr')].map(tr => [tr.children[0].textContent, tr.children[1].textContent, tr.children[2].textContent]));
+  eq(rows, SPECIAL_EXPECT.map(e => [e[0] + '°', e[1], `(${e[2]}, ${e[3]})`]), 'the table of 16: degrees, radians and exact (cos, sin)');
+  // every special angle, by its table button: the stage and the readouts say the exact values, and the wave ends at the point's height
+  for (const [deg, rad, cs, sn] of SPECIAL_EXPECT) {
+    await page.click(`#spTable tr[data-deg="${deg}"] button`); await settle(page, 30);
+    o = await cOut(page);
+    const lab = await labels(page), th = deg * Math.PI / 180;
+    eq(lab.coord, `(${cs}, ${sn})`, `${deg}°: the point's label on the stage`);
+    eq([o.angle, o.cos.split(' ≈')[0], o.sin.split(' ≈')[0]], [`${deg}° = ${rad}`, cs, sn], `${deg}°: the readouts`);
+    ok(Math.abs(numOf(cs) - Math.cos(th)) < 1e-12 && Math.abs(numOf(sn) - Math.sin(th)) < 1e-12, `${deg}°: the exact values equal Math.cos and Math.sin`);
+    const [, wy] = await waveEnd(page), g = await page.evaluate(() => window.tr.circ);
+    ok(Math.abs(wy - (g.UCY - g.UR * Math.sin(th))) < 0.2, `${deg}°: the wave ends at the point's height (${wy})`);
+    const pt = await page.evaluate(() => { const c = document.querySelector('#svg circle.tr-wdot'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; });
+    ok(Math.abs(pt[1] - wy) < 0.2, `${deg}°: and so does the dot on the wave`);
+    const sel = await page.evaluate(() => document.querySelectorAll('#svg circle.tr-dot.tr-on').length);
+    eq(sel, 1, `${deg}°: one dot is lit`);
+    if (deg === 90 || deg === 270) eq(o.tan, 'undefined', `${deg}°: tan is undefined`);
+  }
+  // 150 degrees: (−√3/2, 1/2), the spec's pin
+  await page.click('#spTable tr[data-deg="150"] button'); await settle(page, 30);
+  eq((await labels(page)).coord, '(−√3/2, 1/2)', 'at 150° the point reads (−√3/2, 1/2)');
+  eq((await cOut(page)).tan, '−√3/3 ≈ −0.5774', 'and tan is −√3/3');
+  // dragging the point with the mouse to the 225 degree spot (and a little beside it: it snaps)
+  await page.evaluate(() => window.scrollTo(0, 0)); await settle(page, 40);
+  const g = await page.evaluate(() => window.tr.circ);
+  const hp = await handleAt(page, 'handleP'), tgt = await toScreen(page, g.UCX + g.UR * Math.cos(Math.PI * 1.27), g.UCY - g.UR * Math.sin(Math.PI * 1.27));
+  await page.mouse.move(hp.x, hp.y); await page.mouse.down(); await page.mouse.move((hp.x + tgt.x) / 2, (hp.y + tgt.y) / 2 + 10, { steps: 4 }); await page.mouse.move(tgt.x, tgt.y, { steps: 5 }); await page.mouse.up(); await settle(page, 60);
+  eq(await page.evaluate(() => window.tr.state.circ), { deg: 225, snap: true }, 'dragging the point to about 228 degrees snaps it to 225');
+  eq((await labels(page)).coord, `(${MINUS}√2/2, ${MINUS}√2/2)`, 'and the label reads (−√2/2, −√2/2)');
+  // the keys: Right goes to the next special angle (counter-clockwise), Left back; Home, End
+  await page.focus('#handleP'); await page.keyboard.press('ArrowRight'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 240, 'Right: 225 to 240');
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 210, 'Left twice: 210');
+  await page.keyboard.press('Home'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 0, 'Home: 0');
+  await page.keyboard.press('ArrowLeft'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 330, 'Left from 0 wraps to 330');
+  await page.keyboard.press('End'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 330, 'End: 330');
+  await page.keyboard.press('ArrowRight'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 0, 'Right from 330 wraps to 0');
+  // the stepper and the slider
+  await page.click('[data-sim-control="special"] [data-sim-part="plus"]'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 30, 'the stepper goes to the next special angle');
+  // free movement: snapping off, decimals to 4 places worked out here
+  await page.uncheck('[data-sim-control="snap"] input'); await settle(page, 40);
+  eq(await page.evaluate(() => window.tr.state.circ.snap), false, 'snapping off');
+  await page.evaluate(() => window.cPanel.set('deg', 217)); await settle(page, 60);
+  o = await cOut(page);
+  const t217 = 217 * Math.PI / 180, sgn = x => (x < 0 ? MINUS : '') + Math.abs(Math.round(x * 1e4) / 1e4).toFixed(4);
+  eq([o.cos, o.sin, o.tan], [sgn(Math.cos(t217)), sgn(Math.sin(t217)), sgn(Math.tan(t217))], '217°, free: the values are decimals (never printed as exact)');
+  ok(!/√/.test(o.cos + o.sin + o.tan), 'with no radicals');
+  eq((await labels(page)).coord, `(${sgn(Math.cos(t217))}, ${sgn(Math.sin(t217))})`, 'and the stage says the same');
+  await page.keyboard.press('Escape');
+  await page.focus('#handleP'); await page.keyboard.press('ArrowRight'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 218, 'free: Right moves one degree');
+  await page.keyboard.press('Shift+ArrowRight'); eq((await page.evaluate(() => window.tr.state.circ)).deg, 233, 'free: Shift moves 15');
+  // switching snapping back on lands on a special angle
+  await page.check('[data-sim-control="snap"] input'); await settle(page, 40);
+  ok([210, 225, 240].includes(await page.evaluate(() => window.tr.state.circ.deg)), 'snapping on again moves to the nearest special angle');
+  eq(await stored(page), {}, 'the circle stores nothing');
+  await page.close();
+}
+// tab keys: Right moves to the next tab, Home to the first
+{
+  const page = await open();
+  await page.focus('#tab-triangle'); await page.keyboard.press('ArrowRight'); await settle(page, 40);
+  eq(await page.evaluate(() => window.tr.state.tab), 'circle', 'Right on the tabs: Unit circle');
+  await page.keyboard.press('ArrowRight'); eq(await page.evaluate(() => window.tr.state.tab), 'worksheet', 'and the Worksheet');
+  await page.keyboard.press('ArrowRight'); eq(await page.evaluate(() => window.tr.state.tab), 'triangle', 'and round to the Triangle');
+  await page.keyboard.press('End'); eq(await page.evaluate(() => window.tr.state.tab), 'worksheet', 'End: the last tab');
+  await page.close();
+}
+// text inside its container, every special angle and some free ones, three window sizes
+for (const [w, h, small] of [[1280, 720, true], [1024, 768, true], [1920, 1080, false]]) {
+  const page = await open({ width: w, height: h });
+  await page.click('#tab-circle'); await settle(page, 100);
+  for (const [deg] of SPECIAL_EXPECT) { await page.evaluate(d => window.tr.setCirc({ deg: d }, true), deg); await checkTri(page, `${w}x${h} circle ${deg}°`, small); }
+  await page.evaluate(() => window.tr.setCirc({ snap: false }, true));
+  for (const deg of [1, 17, 89, 91, 179, 181, 217, 269, 271, 359]) { await page.evaluate(d => window.tr.setCirc({ deg: d }, true), deg); await checkTri(page, `${w}x${h} circle free ${deg}°`, small); }
+  if (small) {
+    const px = await page.evaluate(() => [...document.querySelectorAll('#cOuts .sim-readout dt, #cOuts .sim-readout dd, #spTable td, #spTable tbody button')].map(e => parseFloat(getComputedStyle(e).fontSize)));
+    ok(px.length > 0 && px.every(v => v >= 24), `${w}x${h}: the circle's readouts and table cells are at least 24 px (${[...new Set(px)].join(', ')})`);
+  }
+  await page.close();
+}
+
 // ================= share (?sim=) =================
 {
   const page = await open();
@@ -256,6 +358,14 @@ for (const [w, h, small] of [[1280, 720, true], [1024, 768, true], [1920, 1080, 
   const sh = await open({ url: URL_PAGE + '?sim=' + await enc(sent) });
   eq(await sh.evaluate(() => ({ tab: tr.state.tab, shape: tr.state.shape, ws: tr.state.ws })), { tab: 'worksheet', shape: { a: 5, b: 3, scale: 4, ref: 'B' }, ws: { seed: 77, count: 6, kind: 'angle', index: 3, showAnswer: true } }, 'a shared setup round-trips (tab, triangle, sheet)');
   await sh.close();
+  await page.evaluate(() => { window.tr.state.tab = 'circle'; window.tr.setCirc({ snap: false }, true); window.tr.setCirc({ deg: 217 }, true); });
+  const sentC = await page.evaluate(() => window.simState.payload());
+  const shC = await open({ url: URL_PAGE + '?sim=' + await enc(sentC) });
+  eq(await shC.evaluate(() => ({ tab: tr.state.tab, circ: tr.state.circ })), { tab: 'circle', circ: { deg: 217, snap: false } }, 'a shared circle round-trips (tab, free angle, snapping off)');
+  await shC.close();
+  const shS = await open({ url: URL_PAGE + '?sim=' + await enc({ schema: 1, values: { tab: 'circle', deg: 152, snap: true } }) });
+  eq(await shS.evaluate(() => tr.state.circ), { deg: 150, snap: true }, 'a snapping link with 152 degrees opens at the special angle 150');
+  await shS.close();
   const junk = await open({ url: URL_PAGE + '?sim=' + await enc({ schema: 1, values: { tab: 'nope', a: 999, b: -4, scale: 77, ref: 'Q', seed: 1e9, count: 99, kind: 'x', index: 500, ans: 'yes' } }) });
   eq(await junk.evaluate(() => ({ tab: tr.state.tab, shape: tr.state.shape, ws: tr.state.ws })), { tab: 'triangle', shape: { a: 8, b: 1, scale: 5, ref: 'A' }, ws: { seed: 9999, count: 12, kind: 'mix', index: 12, showAnswer: false } }, 'junk is clamped to the ranges');
   await junk.close();
@@ -272,7 +382,7 @@ const FNV = { sin: Math.sin, cos: Math.cos, tan: Math.tan };
 const PAIR = { sin: ['opp', 'hyp'], cos: ['adj', 'hyp'], tan: ['opp', 'adj'] };
 function derive(p) {
   if (p.kind === 'side') {
-    const [num, den] = PAIR[p.fn], f = FNV[p.fn](DEG(p.angle));
+    const den = PAIR[p.fn][1], f = FNV[p.fn](DEG(p.angle));
     return p.known.role === den ? p.known.value * f : p.known.value / f;
   }
   const r = p.sides[0].value / p.sides[1].value;
@@ -418,7 +528,7 @@ async function sheetOf(page, what) {
 }
 
 // ================= 360 px, axe =================
-for (const tab of ['triangle', 'worksheet']) {
+for (const tab of ['triangle', 'circle', 'worksheet']) {
   const page = await open({ width: 360, height: 740 });
   await page.evaluate(t => window.tr.setTab(t, true), tab);
   await settle(page, 80);
@@ -426,7 +536,7 @@ for (const tab of ['triangle', 'worksheet']) {
   ok(m.sw <= m.iw, `360 px, ${tab}: no sideways scroll (${m.sw} <= ${m.iw})`);
   await page.close();
 }
-for (const dark of [false, true]) for (const tab of ['triangle', 'worksheet']) {
+for (const dark of [false, true]) for (const tab of ['triangle', 'circle', 'worksheet']) {
   const page = await open({ dark });
   await page.evaluate(t => window.tr.setTab(t, true), tab);
   await settle(page, 80);

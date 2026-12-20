@@ -142,7 +142,7 @@
     var den = m[4] !== undefined ? Number(m[4]) : 1;
     return (m[1] ? -1 : 1) * num / den;
   }
-  /* the special angle nearest to deg (ties to the lower one), for snapping a dragged point */
+  /* the special angle nearest to deg (ties to whichever comes first in the list), for snapping a dragged point */
   function nearestSpecial(deg) {
     var d = normDeg(deg), best = SPECIAL[0], bd = 1e9;
     for (var i = 0; i < SPECIAL.length; i++) {
@@ -217,7 +217,7 @@
     throw new Error('no angle problem');
   }
   function sideWorking(p) {
-    var f = p.fn, deg = p.angle, pair = PAIR[f], x = 'x';
+    var f = p.fn, deg = p.angle, pair = PAIR[f];
     var rel = f + ' ' + deg + '° = ' + pair[0] + '/' + pair[1];
     var knownIsDen = p.known.role === pair[1];
     var eq = knownIsDen ? f + ' ' + deg + '° = x/' + p.known.value : f + ' ' + deg + '° = ' + p.known.value + '/x';

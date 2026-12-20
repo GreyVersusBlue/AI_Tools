@@ -2555,6 +2555,17 @@
       keys: [],
     },
     {
+      slug: 'trig-explorer',
+      title: 'Right-Triangle Trig & Unit Circle',
+      file: 'Tools/152-trig-explorer.html',
+      category: 'math',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The tab, the triangle's two legs, scale and reference angle,
+         the unit circle's angle and snapping, and the worksheet's sheet number, size, kinds and problem shown travel in a
+         ?sim= link or a file (AI-444). */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'time-zone-explorer',
       title: 'Time Zone Explorer',
       file: 'Tools/151-time-zone-explorer.html',

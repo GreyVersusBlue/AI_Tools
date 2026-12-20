@@ -88,13 +88,37 @@
   /* a worksheet problem on the stage (the same drawing as on paper, 300 by 200) */
   #svg .tr-ps text { font-size: 15px; font-weight: 600; }
   #svg .tr-ps text.tr-theta { font-size: 15px; }
+  /* the unit circle and its wave */
+  #svg { --tr-sin: #1f5fa8; --tr-cos: #b4531a; }
+  [data-theme="dark"] #svg { --tr-sin: #6ea6e8; --tr-cos: #f0965a; }
+  #svg text.tr-sin { fill: var(--tr-sin); }
+  #svg text.tr-cos { fill: var(--tr-cos); }
+  #svg text.tr-tick { font-weight: 600; fill: var(--muted); }
+  .tr-circ { fill: none; stroke: var(--ink); stroke-width: 3; }
+  .tr-axis { stroke: var(--muted); stroke-width: 2; }
+  .tr-dot { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; cursor: pointer; }
+  .tr-dot.tr-on { fill: var(--ink); }
+  .tr-radius { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+  .tr-cosseg { stroke: var(--tr-cos); stroke-width: 6; stroke-dasharray: 22 9; stroke-linecap: round; }
+  .tr-sinseg { stroke: var(--tr-sin); stroke-width: 6; stroke-linecap: round; }
+  .tr-link { stroke: var(--tr-sin); stroke-width: 2.5; stroke-dasharray: 3 7; stroke-linecap: round; }
+  .tr-wave { fill: none; stroke: var(--tr-sin); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .tr-wave-rest { fill: none; stroke: var(--muted); stroke-width: 3; stroke-dasharray: 2 8; stroke-linecap: round; }
+  .tr-wdot { fill: var(--tr-sin); stroke: var(--card); stroke-width: 3; }
+  .tr-handle.tr-circle .tr-knob { fill: var(--tr-arc); }
+  .tr-table { width: 100%; border-collapse: collapse; font-size: 1.5rem; }
+  .tr-table caption { text-align: left; font-size: 1.5rem; font-weight: 700; padding: 0.3rem 0; }
+  .tr-table thead th { font-size: 1.1rem; color: var(--muted); }
+  .tr-table th, .tr-table td { border-bottom: 1px solid var(--line); padding: 0.15rem 0.35rem; text-align: left; overflow-wrap: anywhere; }
+  .tr-table button { font: inherit; font-weight: 700; padding: 0.1rem 0.4rem; border: 2px solid var(--ink); border-radius: 6px; background: var(--card); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .tr-table tr.tr-cur td, .tr-table tr.tr-cur th { background: var(--line); }
   .tr-pl { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
   #svg .tr-ps .tr-pl { stroke-width: 1.8; }
 
   /* the readouts are read from the back of the room: 24 px and up */
-  #outs .sim-readouts, #outs .sim-readout > .sim-label, #wsOuts .sim-readouts, #wsOuts .sim-readout > .sim-label { font-size: 1.5rem; }
-  #outs .sim-readout > .sim-value, #wsOuts .sim-readout > .sim-value { font-size: 1.6rem; }
-  #outs [data-sim-part="value"], #wsOuts [data-sim-part="value"] { white-space: normal; text-align: right; }
+  #outs .sim-readouts, #outs .sim-readout > .sim-label, #wsOuts .sim-readouts, #wsOuts .sim-readout > .sim-label, #cOuts .sim-readouts, #cOuts .sim-readout > .sim-label { font-size: 1.5rem; }
+  #outs .sim-readout > .sim-value, #wsOuts .sim-readout > .sim-value, #cOuts .sim-readout > .sim-value { font-size: 1.6rem; }
+  #outs [data-sim-part="value"], #wsOuts [data-sim-part="value"], #cOuts [data-sim-part="value"] { white-space: normal; text-align: right; }
   .tr-note-side { margin: 0; font-size: 1.1rem; color: var(--muted); }
   #bar { gap: 0.35rem; }
   .tr-printbox { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
@@ -152,6 +176,14 @@
         <p class="tr-note-side">The right angle is at C. Drag a round handle (or focus it and press the arrow keys) to change a leg by one; the scale multiplies both legs, so the sides grow and the ratios stay.</p>
         <p class="tr-note-side">Opposite is across from the reference angle, adjacent is the leg that touches it, and the hypotenuse is across from the right angle. Choose the other angle and opposite and adjacent swap.</p>
       </div>
+      <div id="circPanel" hidden>
+        <div id="cOuts"></div>
+        <div id="cCtl"></div>
+        <table class="tr-table" id="spTable"><caption>The 16 special angles</caption>
+          <thead><tr><th scope="col">Angle</th><th scope="col">Radians</th><th scope="col">(cos, sin)</th></tr></thead>
+          <tbody></tbody></table>
+        <p class="tr-note-side">Drag the round point round the circle: it snaps to the 16 special angles, whose values are exact. Turn snapping off to move it freely; then the values are decimals to four places. The sine wave on the right is the height of the point, drawn as the angle grows from 0 to 360 degrees.</p>
+      </div>
       <div id="wsPanel" hidden>
         <div id="wsOuts"></div>
         <div id="wsCtl"></div>
@@ -196,13 +228,15 @@
   /* the triangle's drawing: C is the right angle, bottom left; PPU0 pixels (of the 900 by 600 picture) for one unit of a leg */
   var CX = 200, CY = 520, PPU0 = 56, HANDLE_R = 17;
   var DEFAULT_SHAPE = { a: 6, b: 8, scale: 1, ref: 'A' };
+  var CIRC_DEFAULT = { deg: 30, snap: true };
   var WS_DEFAULT = { seed: 2026, count: 8, kind: 'mix', index: 1, showAnswer: false };
   var TABS = [
     { id: 'triangle', label: 'Triangle' },
+    { id: 'circle', label: 'Unit circle' },
     { id: 'worksheet', label: 'Worksheet' }
   ];
 
-  var S = { tab: 'triangle', shape: T.normalizeShape(DEFAULT_SHAPE), ws: JSON.parse(JSON.stringify(WS_DEFAULT)) };
+  var S = { tab: 'triangle', shape: T.normalizeShape(DEFAULT_SHAPE), circ: { deg: CIRC_DEFAULT.deg, snap: CIRC_DEFAULT.snap }, ws: JSON.parse(JSON.stringify(WS_DEFAULT)) };
 
   function el(name, attrs, parent, text) {
     var n = document.createElementNS(NS, name);
@@ -217,7 +251,7 @@
   function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
   /* ── the groups of the picture ── */
-  var gTri = el('g', { id: 'tri' }, svg), gProb = el('g', { id: 'prob', 'class': 'tr-ps' }, svg), gHandles = el('g', { id: 'handles' }, svg);
+  var gTri = el('g', { id: 'tri' }, svg), gCirc = el('g', { id: 'circ' }, svg), gProb = el('g', { id: 'prob', 'class': 'tr-ps' }, svg), gHandles = el('g', { id: 'handles' }, svg);
 
   /* handles */
   function handle(id, label, arrows) {
@@ -299,9 +333,9 @@
     el('path', { d: 'M' + r1(V.x + d1.x * R) + ' ' + r1(V.y + d1.y * R) + ' A' + r1(R) + ' ' + r1(R) + ' 0 0 ' + sweep + ' ' + r1(V.x + d2.x * R) + ' ' + r1(V.y + d2.y * R), 'class': 'tr-arcline' }, gTri);
 
     /* vertex letters first, then the sides, then the angle */
-    place('C', 'tr-vx', [{ x: C.x - 28, y: C.y + 12, anchor: 'end' }, { x: C.x - 28, y: C.y + 44, anchor: 'end' }], 'C', gTri, false, C);
-    place('A', 'tr-vx', [{ x: A.x + 32, y: A.y + 12, anchor: 'start' }, { x: A.x + 32, y: A.y + 44, anchor: 'start' }], 'A', gTri, false, A);
-    place('B', 'tr-vx', [{ x: B.x, y: B.y - 30, anchor: 'middle' }, { x: B.x - 34, y: B.y - 20, anchor: 'end' }], 'B', gTri, false, B);
+    place('C', 'tr-vx', [{ x: C.x - 28, y: C.y + 12, anchor: 'end' }, { x: C.x - 28, y: C.y + 44, anchor: 'end' }], 'C', gTri, true, C);
+    place('A', 'tr-vx', [{ x: A.x + 32, y: A.y + 12, anchor: 'start' }, { x: A.x + 32, y: A.y + 44, anchor: 'start' }], 'A', gTri, true, A);
+    place('B', 'tr-vx', [{ x: B.x, y: B.y - 30, anchor: 'middle' }, { x: B.x - 34, y: B.y - 20, anchor: 'end' }], 'B', gTri, true, B);
     var word = { opp: 'opposite', adj: 'adjacent', hyp: 'hypotenuse' };
     var val = { opp: String(v.opp), adj: String(v.adj), hyp: v.hypText };
     var roleOf = { BC: roleBC, AC: roleAC, AB: 'hyp' };
@@ -431,6 +465,195 @@
 
   window.tr = {};   /* filled at the end, for the suite */
 
+  /* ── the unit circle and its wave (part b) ── */
+  var UCX = 230, UCY = 300, UR = 150, WX0 = 560, WX1 = 870, WK = (WX1 - WX0) / 360;
+  var hP = handle('handleP', 'The point on the circle: drag it round, or press the arrow keys to move it to the next angle', 'M0 -12 A12 12 0 0 1 12 0 L7 -1 M0 12 A12 12 0 0 1 -12 0 L-7 1');
+  hP.classList.add('tr-circle');
+  function circPt(deg) { var q = T.pointAt(deg); return { x: UCX + UR * q.x, y: UCY - UR * q.y }; }
+  function circValues() {
+    var d = S.circ.deg, sp = T.exactAt(d), q = T.pointAt(d);
+    return {
+      deg: d, special: !!sp, sp: sp,
+      degText: d + '°', radText: sp ? sp.rad : T.radText(d),
+      cos: sp ? sp.cos : T.signed4(q.x), sin: sp ? sp.sin : T.signed4(q.y), tan: sp ? sp.tan : T.tanValueText(d),
+      cosNum: q.x, sinNum: q.y
+    };
+  }
+  function approxOf(v, which) { return v.special ? ' ≈ ' + T.signed4(which === 'cos' ? v.cosNum : v.sinNum) : ''; }
+  function fixedText(text, x, y, anchor, cls) {
+    var t = el('text', { x: x, y: y, 'text-anchor': anchor, 'class': cls }, gCirc, text);
+    placed.push(boxOf(t, 4));
+  }
+  function drawCircle() {
+    var v = circValues(), d = v.deg, P = circPt(d), O = { x: UCX, y: UCY };
+    clear(gCirc); placed = []; dropped = []; lines = [];
+    var segs = [[UCX - UR - 24, UCY, UCX + UR + 24, UCY], [UCX, UCY - UR - 24, UCX, UCY + UR + 24]];
+    el('line', { x1: segs[0][0], y1: UCY, x2: segs[0][2], y2: UCY, 'class': 'tr-axis' }, gCirc);
+    el('line', { x1: UCX, y1: segs[1][1], x2: UCX, y2: segs[1][3], 'class': 'tr-axis' }, gCirc);
+    el('circle', { cx: UCX, cy: UCY, r: UR, 'class': 'tr-circ' }, gCirc);
+    /* the 16 special angles as dots on the circle: click one to go there */
+    T.SPECIAL.forEach(function (e) {
+      var q = circPt(e.deg), c = el('circle', { cx: r1(q.x), cy: r1(q.y), r: 7, 'class': 'tr-dot' + (e.deg === d ? ' tr-on' : ''), 'data-deg': e.deg, 'aria-hidden': 'true' }, gCirc);
+      c.addEventListener('click', function () { setCirc({ deg: e.deg }); });
+    });
+    /* the wave: the whole curve faint, the part drawn so far strong */
+    el('line', { x1: WX0, y1: UCY, x2: WX1 + 8, y2: UCY, 'class': 'tr-axis' }, gCirc);
+    el('line', { x1: WX0, y1: UCY - UR - 24, x2: WX0, y2: UCY + UR + 24, 'class': 'tr-axis' }, gCirc);
+    var rest = [], done = [];
+    for (var a = 0; a <= 360; a += 3) {
+      var pt = r1(WX0 + a * WK) + ',' + r1(UCY - UR * T.pointAt(a).y);
+      if (a >= d) rest.push(pt);
+      if (a <= d) done.push(pt);
+    }
+    if (d % 3) { var e2 = r1(WX0 + d * WK) + ',' + r1(UCY - UR * T.pointAt(d).y); done.push(e2); rest.unshift(e2); }
+    if (rest.length > 1) el('polyline', { points: rest.join(' '), 'class': 'tr-wave-rest' }, gCirc);
+    if (done.length > 1) el('polyline', { points: done.join(' '), 'class': 'tr-wave' }, gCirc);
+    /* ticks every 90 degrees, numbers at 0, 180 and 360 (four numbers 77 px apart do not fit at 28 px) */
+    [0, 90, 180, 270, 360].forEach(function (a) {
+      el('line', { x1: WX0 + a * WK, y1: UCY - 7, x2: WX0 + a * WK, y2: UCY + 7, 'class': 'tr-axis' }, gCirc);
+      if (a % 180 === 0) fixedText(a + '°', WX0 + a * WK, 510, a === 0 ? 'start' : a === 360 ? 'end' : 'middle', 'tr-tick');
+    });
+    /* the 1 and the -1 sit inside the plot, clear of the dotted line that runs across at those heights */
+    fixedText('1', WX0 + 10, UCY - UR - 12, 'start', 'tr-tick');
+    fixedText(MINUS + '1', WX0 + 10, UCY + UR + 26, 'start', 'tr-tick');
+    fixedText('height = sin θ', WX0 + 14, UCY - UR - 62, 'start', 'tr-sin');
+    var W = { x: WX0 + d * WK, y: UCY - UR * v.sinNum };
+    el('line', { x1: r1(P.x), y1: r1(P.y), x2: r1(W.x), y2: r1(W.y), 'class': 'tr-link' }, gCirc);
+    el('circle', { cx: r1(W.x), cy: r1(W.y), r: 8, 'class': 'tr-wdot' }, gCirc);
+    /* the angle's arc, the radius, and the legs of the reference triangle */
+    var Q = { x: P.x, y: UCY };
+    if (d > 0) {
+      var ar = 38, a1 = { x: UCX + ar, y: UCY }, a2 = { x: UCX + ar * Math.cos(T.toRad(d)), y: UCY - ar * Math.sin(T.toRad(d)) };
+      el('path', { d: 'M' + a1.x + ' ' + a1.y + ' A' + ar + ' ' + ar + ' 0 ' + (d > 180 ? 1 : 0) + ' 0 ' + r1(a2.x) + ' ' + r1(a2.y), 'class': 'tr-arcline' }, gCirc);
+    }
+    var cosLen = Math.abs(Q.x - UCX), sinLen = Math.abs(P.y - UCY);
+    if (cosLen > 0.5) el('line', { x1: UCX, y1: UCY, x2: r1(Q.x), y2: UCY, 'class': 'tr-cosseg' }, gCirc);
+    if (sinLen > 0.5) el('line', { x1: r1(Q.x), y1: UCY, x2: r1(Q.x), y2: r1(P.y), 'class': 'tr-sinseg' }, gCirc);
+    el('line', { x1: UCX, y1: UCY, x2: r1(P.x), y2: r1(P.y), 'class': 'tr-radius' }, gCirc);
+    /* the obstacles for the labels: the handle, the wave's dot, every line */
+    placed.push({ l: P.x - HANDLE_R - 10, t: P.y - HANDLE_R - 10, r: P.x + HANDLE_R + 10, b: P.y + HANDLE_R + 10 });
+    placed.push({ l: W.x - 18, t: W.y - 18, r: W.x + 18, b: W.y + 18 });
+    lines = segs.concat([[UCX, UCY, P.x, P.y], [Q.x, UCY, Q.x, P.y], [P.x, P.y, W.x, W.y], [WX0, UCY, WX1, UCY], [WX0, UCY - UR - 24, WX0, UCY + UR + 24]]);
+    for (var a4 = 0; a4 < d; a4 += 10) {
+      var b0 = T.toRad(a4), b1 = T.toRad(Math.min(d, a4 + 10));
+      lines.push([UCX + 38 * Math.cos(b0), UCY - 38 * Math.sin(b0), UCX + 38 * Math.cos(b1), UCY - 38 * Math.sin(b1)]);
+    }
+    for (var a3 = 0; a3 < 360; a3 += 6) {
+      var u0 = circPt(a3), u1 = circPt(a3 + 6);
+      lines.push([u0.x, u0.y, u1.x, u1.y]);
+      lines.push([WX0 + a3 * WK, UCY - UR * T.pointAt(a3).y, WX0 + (a3 + 6) * WK, UCY - UR * T.pointAt(a3 + 6).y]);
+    }
+    /* the labels: the point's coordinates beside it (outside the circle), the angle inside */
+    var rad = Math.atan2(UCY - P.y, P.x - UCX), ux = Math.cos(rad), uy = -Math.sin(rad), spots = [];
+    [38, 64, 96, 130].forEach(function (off) {
+      var x = P.x + ux * off, y = P.y + uy * off + 10;
+      spots.push({ x: x, y: y, anchor: ux > 0.4 ? 'start' : ux < -0.4 ? 'end' : 'middle' }, { x: x, y: y, anchor: 'start' }, { x: x, y: y, anchor: 'end' }, { x: x, y: y, anchor: 'middle' });
+    });
+    place('(' + v.cos + ', ' + v.sin + ')', 'tr-hyp', spots, 'coord', gCirc, true, P);
+    var angs = [];
+    [78, 100, 56].forEach(function (rr) {
+      for (var k = 0; k < 12; k++) {
+        var ang = T.toRad(d / 2 + 180 + k * 30);
+        angs.push({ x: UCX + rr * Math.cos(ang), y: UCY - rr * Math.sin(ang) + 10, anchor: 'middle' });
+      }
+    });
+    place(v.degText, 'tr-arc', angs, 'angle', gCirc, true, O);
+    if (cosLen > 60) place('cos', 'tr-cos', [{ x: (UCX + Q.x) / 2, y: UCY + (d > 90 && d < 270 || d > 270 ? 34 : 34), anchor: 'middle' }, { x: (UCX + Q.x) / 2, y: UCY - 14, anchor: 'middle' }, { x: (UCX + Q.x) / 2, y: UCY + 66, anchor: 'middle' }], 'cosL', gCirc, true, { x: (UCX + Q.x) / 2, y: UCY + 30 });
+    if (sinLen > 60) place('sin', 'tr-sin', [{ x: Q.x + (P.x >= UCX ? 14 : -14), y: (UCY + P.y) / 2 + 10, anchor: P.x >= UCX ? 'start' : 'end' }, { x: Q.x + (P.x >= UCX ? -14 : 14), y: (UCY + P.y) / 2 + 10, anchor: P.x >= UCX ? 'end' : 'start' }], 'sinL', gCirc, true, { x: Q.x, y: (UCY + P.y) / 2 });
+    /* cos and sin are optional names; the coordinates and the angle are not */
+    var opt = dropped.filter(function (k) { return k === 'cosL' || k === 'sinL'; });
+    dropped = dropped.filter(function (k) { return opt.indexOf(k) < 0; });
+  }
+  function placeCircleHandle() {
+    var P = circPt(S.circ.deg);
+    hP.setAttribute('transform', 'translate(' + r1(P.x) + ' ' + r1(P.y) + ')');
+  }
+  var cOuts = window.cOuts = SimKit.readouts($('cOuts'), [
+    { id: 'angle', label: 'Angle' },
+    { id: 'cos', label: 'cos θ  (across)' },
+    { id: 'sin', label: 'sin θ  (up)' },
+    { id: 'tan', label: 'tan θ = sin ÷ cos' }
+  ]);
+  var cPanel = window.cPanel = SimKit.controls($('cCtl'), [
+    { type: 'toggle', id: 'snap', label: 'Snap to the 16 special angles', value: true },
+    { type: 'stepper', id: 'special', label: 'Special angle', min: 0, max: 15, step: 1, value: 1, format: function (i) { return T.SPECIAL[i].deg + '°'; } },
+    { type: 'slider', id: 'deg', label: 'Angle', min: 0, max: 359, step: 1, value: CIRC_DEFAULT.deg, format: function (v) { return v + '°'; }, ticks: [0, 90, 180, 270] }
+  ], { legend: 'The point' });
+  function specialIndex(d) { for (var i = 0; i < T.SPECIAL.length; i++) if (T.SPECIAL[i].deg === d) return i; return T.SPECIAL.indexOf(T.nearestSpecial(d)); }
+  /* a table of the 16: a button for each angle, its radians and its exact (cos, sin) */
+  (function () {
+    var tb = $('spTable').querySelector('tbody');
+    T.SPECIAL.forEach(function (e) {
+      var tr = h('tr'); tr.setAttribute('data-deg', e.deg);
+      var th = h('th'); th.scope = 'row';
+      var b = h('button', '', e.deg + '°'); b.type = 'button'; b.setAttribute('aria-label', 'Go to ' + e.deg + ' degrees');
+      b.addEventListener('click', function () { setCirc({ deg: e.deg }); });
+      th.appendChild(b); tr.appendChild(th);
+      tr.appendChild(h('td', '', e.rad));
+      tr.appendChild(h('td', '', '(' + e.cos + ', ' + e.sin + ')'));
+      tb.appendChild(tr);
+    });
+  })();
+  function showCircle() {
+    var v = circValues();
+    cOuts.setText('angle', v.degText + ' = ' + (v.special ? v.radText : v.radText + ' rad'));
+    cOuts.setText('cos', v.cos + approxOf(v, 'cos'));
+    cOuts.setText('sin', v.sin + approxOf(v, 'sin'));
+    cOuts.setText('tan', v.tan + (v.special && v.tan !== 'undefined' ? ' ≈ ' + T.tanValueText(v.deg) : ''));
+    cPanel.set('snap', S.circ.snap, { silent: true });
+    cPanel.set('deg', S.circ.deg % 360, { silent: true });
+    cPanel.set('special', specialIndex(S.circ.deg), { silent: true });
+    cPanel.disable('special', !S.circ.snap, 'Snapping is off: use the Angle slider, or switch it on.');
+    $('spTable').querySelectorAll('tbody tr').forEach(function (tr) { tr.classList.toggle('tr-cur', Number(tr.getAttribute('data-deg')) === S.circ.deg); });
+  }
+  function circWords() {
+    var v = circValues();
+    return 'Angle ' + v.degText + (v.special ? ', ' + v.radText + ' radians' : '') + '. The point is at (' + v.cos + ', ' + v.sin + '). cosine ' + v.cos + ', sine ' + v.sin + ', tangent ' + v.tan + '.';
+  }
+  function setCirc(patch, quiet) {
+    var was = JSON.stringify(S.circ);
+    var snap = patch.snap !== undefined ? !!patch.snap : S.circ.snap, deg = patch.deg !== undefined ? patch.deg : S.circ.deg;
+    deg = Math.round(T.normDeg(deg));
+    if (deg >= 360) deg = 0;
+    if (patch.snap === true && patch.deg === undefined) deg = T.nearestSpecial(deg).deg;
+    if (snap && patch.deg !== undefined && !T.exactAt(deg)) deg = T.nearestSpecial(deg).deg;
+    S.circ = { deg: deg, snap: snap };
+    refresh();
+    if (!quiet && JSON.stringify(S.circ) !== was) announcer.announce(circWords(), { throttleMs: 0 });
+  }
+  cPanel.onChange(function (id, val) {
+    if (id === 'snap') setCirc({ snap: !!val });
+    else if (id === 'deg') setCirc({ deg: val });
+    else if (id === 'special') setCirc({ deg: T.SPECIAL[Math.round(val)].deg });
+  });
+  var dragP = window.dragP = (function () {
+    var before = null;
+    return SimKit.drag(hP, {
+      coords: 'svg',
+      position: function () { var P = circPt(S.circ.deg); return { x: P.x, y: P.y }; },
+      onStart: function () { before = JSON.stringify(S.circ); },
+      onMove: function (p) {
+        var deg = T.toDeg(Math.atan2(UCY - p.y, p.x - UCX));
+        if (S.circ.snap) deg = T.nearestSpecial(deg).deg;
+        deg = Math.round(T.normDeg(deg)); if (deg >= 360) deg = 0;
+        if (deg !== S.circ.deg) { S.circ = { deg: deg, snap: S.circ.snap }; refresh(); }
+      },
+      onEnd: function () { if (before !== null && before !== JSON.stringify(S.circ)) announcer.announce(circWords(), { throttleMs: 0 }); before = null; },
+      onCancel: function () { if (before !== null) { S.circ = JSON.parse(before); before = null; refresh(); } },
+      onNudge: function (dx, dy, ev) {
+        var k = ev && ev.key, dir = (dx > 0 || dy < 0) ? 1 : (dx < 0 || dy > 0) ? -1 : 0;
+        if (k === 'Home') { setCirc({ deg: 0 }); return; }
+        if (k === 'End') { setCirc({ deg: S.circ.snap ? 330 : 359 }); return; }
+        if (!dir) return;
+        var big = (ev && ev.shiftKey) || k === 'PageUp' || k === 'PageDown';
+        if (S.circ.snap) {
+          var i = specialIndex(S.circ.deg);
+          setCirc({ deg: T.SPECIAL[(i + dir * (big ? 4 : 1) + 16 * 8) % 16].deg });
+        } else setCirc({ deg: S.circ.deg + dir * (big ? 15 : 1) });
+      }
+    });
+  })();
+
   /* ── a worksheet problem's triangle: 300 by 200, the angle drawn at its true size, the right angle at the bottom left or right ── */
   function problemAngle(p) { return p.kind === 'side' ? p.angle : p.unrounded; }
   function sideLabel(p, role) {
@@ -440,7 +663,7 @@
   }
   function drawProblem(g, p) {
     var t = T.toRad(problemAngle(p)), r = p.atTop ? 1 / Math.tan(t) : Math.tan(t);   /* leg up over leg across */
-    var W = 190, H = 104, w, h;
+    var W = 172, H = 104, w, h;
     if (r >= H / W) { h = H; w = H / r; } else { w = W; h = W * r; }
     var x0 = (300 - w) / 2, x1 = x0 + w, yb = 152, yt = yb - h;
     var C = { x: p.flip ? x1 : x0, y: yb }, P = { x: p.flip ? x0 : x1, y: yb }, Q = { x: C.x, y: yt };
@@ -546,7 +769,7 @@
       var pg = h('section', 'pk-page tr-sheetpage');
       pg.appendChild(h('h1', '', 'Right-triangle trig: sheet ' + sh.seed + (sh.problems.length > 6 ? ', page ' + (at / 6 + 1) : '')));
       who(pg);
-      pg.appendChild(h('p', 'tr-calc', 'Set your calculator to degrees. The triangles are not drawn to scale in their sides.'));
+      pg.appendChild(h('p', 'tr-calc', 'Set your calculator to degrees. Side lengths are not drawn to scale.'));
       var grid = h('div', 'tr-grid');
       sh.problems.slice(at, at + 6).forEach(function (p) {
         var box = h('div', 'tr-prob');
@@ -619,6 +842,7 @@
     tabsEl.appendChild(b);
   });
   var SUBS = {
+    circle: 'Drag the point round the circle: its height is the sine, drawn out as the wave on the right as the angle grows.',
     triangle: 'Drag corner A along the bottom or corner B up the side, or use the steppers. The ratios stay put when the triangle is scaled.',
     worksheet: 'A seeded sheet of find-the-side and find-the-angle problems, one on the stage at a time. Print the sheet and its key.'
   };
@@ -640,8 +864,12 @@
     $('sub').textContent = SUBS[S.tab];
     $('triPanel').hidden = S.tab !== 'triangle';
     $('wsPanel').hidden = S.tab !== 'worksheet';
+    $('circPanel').hidden = S.tab !== 'circle';
     gTri.style.display = S.tab === 'triangle' ? '' : 'none';
-    gHandles.style.display = S.tab === 'triangle' ? '' : 'none';
+    gCirc.style.display = S.tab === 'circle' ? '' : 'none';
+    gHandles.style.display = S.tab === 'worksheet' ? 'none' : '';
+    [hA, hB].forEach(function (n) { n.style.display = S.tab === 'triangle' ? '' : 'none'; });
+    hP.style.display = S.tab === 'circle' ? '' : 'none';
     gProb.style.display = S.tab === 'worksheet' ? '' : 'none';
     svg.setAttribute('viewBox', S.tab === 'worksheet' ? '0 0 300 200' : '0 0 900 600');
     if (S.tab === 'triangle') {
@@ -650,6 +878,10 @@
       svg.setAttribute('aria-label', 'A right triangle. ' + d);
       dragA.setValueText('Leg AC is ' + S.shape.b + ' units before scaling. ' + d);
       dragB.setValueText('Leg BC is ' + S.shape.a + ' units before scaling. ' + d);
+    } else if (S.tab === 'circle') {
+      drawCircle(); placeCircleHandle(); showCircle();
+      svg.setAttribute('aria-label', 'The unit circle and the sine wave. ' + circWords());
+      dragP.setValueText(circWords());
     } else if (S.tab === 'worksheet') {
       showWs(); drawWs();
     }
@@ -657,15 +889,18 @@
   function reset() {
     S.shape = T.normalizeShape(DEFAULT_SHAPE);
     S.ws = JSON.parse(JSON.stringify(WS_DEFAULT));
+    S.circ = { deg: CIRC_DEFAULT.deg, snap: CIRC_DEFAULT.snap };
     refresh();
-    announcer.announce('Back to the start. ' + (S.tab === 'triangle' ? describe() : currentProblem().sentence), { throttleMs: 0 });
+    announcer.announce('Back to the start. ' + tabWords(), { throttleMs: 0 });
   }
   $('reset').addEventListener('click', reset);
 
+  function tabWords() { return S.tab === 'triangle' ? describe() : S.tab === 'circle' ? circWords() : currentProblem().sentence; }
+
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
-    var name = S.tab === 'triangle' ? 'right-triangle-' + S.shape.a * S.shape.scale + '-' + S.shape.b * S.shape.scale : 'trig-problem-' + S.ws.seed + '-' + S.ws.index;
-    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: S.tab === 'triangle' ? describe() : currentProblem().sentence, announcer: announcer })
+    var name = S.tab === 'triangle' ? 'right-triangle-' + S.shape.a * S.shape.scale + '-' + S.shape.b * S.shape.scale : S.tab === 'circle' ? 'unit-circle-' + S.circ.deg : 'trig-problem-' + S.ws.seed + '-' + S.ws.index;
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: tabWords(), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
@@ -679,7 +914,7 @@
   var link = window.simState = SimKit.state({
     tool: 'trig-explorer',
     get: function () {
-      return { tab: S.tab, a: S.shape.a, b: S.shape.b, scale: S.shape.scale, ref: S.shape.ref,
+      return { tab: S.tab, deg: S.circ.deg, snap: S.circ.snap, a: S.shape.a, b: S.shape.b, scale: S.shape.scale, ref: S.shape.ref,
         seed: S.ws.seed, count: S.ws.count, kind: S.ws.kind, index: S.ws.index, ans: S.ws.showAnswer };
     },
     validate: function (v) {
@@ -688,19 +923,21 @@
       var count = int(v.count, 2, 12, WS_DEFAULT.count);
       return {
         tab: TABS.some(function (t) { return t.id === v.tab; }) ? v.tab : 'triangle', shape: shape,
+        circ: { deg: typeof v.deg === 'number' && isFinite(v.deg) ? int(v.deg, 0, 359, 30) : 30, snap: v.snap !== false },
         ws: { seed: int(v.seed, 1, 9999, WS_DEFAULT.seed), count: count, kind: v.kind === 'side' || v.kind === 'angle' ? v.kind : 'mix',
           index: int(v.index, 1, count, 1), showAnswer: v.ans === true }
       };
     },
     set: function (c) {
-      S.tab = c.tab; S.shape = c.shape; S.ws = c.ws;
+      S.tab = c.tab; S.shape = c.shape; S.ws = c.ws; S.circ = c.circ;
+      if (S.circ.snap && !T.exactAt(S.circ.deg)) S.circ.deg = T.nearestSpecial(S.circ.deg).deg;
       refresh();
-      announcer.announce('Opened a shared setup. ' + (S.tab === 'triangle' ? describe() : currentProblem().sentence), { throttleMs: 0 });
+      announcer.announce('Opened a shared setup. ' + tabWords(), { throttleMs: 0 });
     },
     title: 'Share this setup',
     noun: 'this setup',
     filename: 'right-triangle-trig',
-    note: 'The triangle (legs, scale, reference angle), and the worksheet’s sheet number, size and kinds travel in the link.',
+    note: 'The triangle (legs, scale, reference angle), and the unit circle’s angle and snapping, and the worksheet’s sheet number, size and kinds travel in the link.',
     onMessage: say
   });
   link.mountShare(shareBtn);
@@ -711,7 +948,7 @@
   });
 
   /* for the suite */
-  window.tr = { state: S, refresh: refresh, setShape: setShape, setTab: setTab, describe: describe, reset: reset, geom: geom, ppu: ppu,
+  window.tr = { state: S, refresh: refresh, setShape: setShape, setCirc: setCirc, circValues: circValues, circPt: circPt, circ: { UCX: UCX, UCY: UCY, UR: UR }, setTab: setTab, describe: describe, reset: reset, geom: geom, ppu: ppu,
     sheet: sheet, problemSvg: problemSvg, buildSheet: buildSheet, buildPrint: buildPrint, dropped: function () { return dropped.slice(); } };
 
   window.__ready = true;

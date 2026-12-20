@@ -897,6 +897,8 @@
     "Tools/geoboard-lab/test/smoke-geoboard-volume.mjs",
     "Tools/time-zone-explorer/test/tze-model.test.mjs",
     "Tools/time-zone-explorer/test/smoke-tze.mjs",
+    "Tools/trig-explorer/test/tr-core.test.mjs",
+    "Tools/trig-explorer/test/smoke-trig-explorer.mjs",
     "Tools/transformations-board/test/tb-core.test.mjs",
     "Tools/transformations-board/test/smoke-transformations-board.mjs",
     "Tools/transformations-board/test/tb-challenge.test.mjs",

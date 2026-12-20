@@ -473,6 +473,8 @@
     "test:geoboard-lab": "node Tools/geoboard-lab/test/smoke-geoboard-lab.mjs",
     "test:tze-model": "node Tools/time-zone-explorer/test/tze-model.test.mjs",
     "test:tze": "node Tools/time-zone-explorer/test/smoke-tze.mjs",
+    "test:tr-core": "node Tools/trig-explorer/test/tr-core.test.mjs",
+    "test:trig-explorer": "node Tools/trig-explorer/test/smoke-trig-explorer.mjs",
     "test:geoboard-nets": "node Tools/geoboard-lab/test/smoke-geoboard-nets.mjs",
     "test:geoboard-volume": "node Tools/geoboard-lab/test/smoke-geoboard-volume.mjs",
     "test:transformations-board-core": "node Tools/transformations-board/test/tb-core.test.mjs",

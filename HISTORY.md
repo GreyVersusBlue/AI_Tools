@@ -8,6 +8,16 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-444 (selector line code, in-process): new tool 152 Right-Triangle Trig & Unit Circle (wishlist WM03; `CACHE_VERSION` v996, one above main's v995; no decision numbers)
+
+**What shipped.** `Tools/152-trig-explorer.html` with `Tools/trig-explorer/` (`tr-core.js` pure `TrigLab`, two suites), on the sim kit, three tabs. Triangle: right angle at C, corners A and B draggable (or steppers) for legs 1 to 8, a x1 to x5 scale, reference angle A or B (opposite and adjacent swap), sin, cos and tan as the sides' ratio, reduced, and a 4-place decimal, a non-whole hypotenuse printed as a root. Unit circle: the 16 special angles with exact (cos, sin) typed in `SPECIAL`, a snapping or free point, the sine wave beside it, a table of the 16. Worksheet: seeded find-a-side and find-an-angle problems (up to 12, 6 a page, each triangle drawn) and a key with the working. Not on 087's FRAME_TOOLS. No BACKLOG row existed for WM03; the BACKLOG header adoption row was not rewritten.
+
+**Decisions.** Nothing is stored (`keys: []`, `share: { param: 'sim' }`). Answers within 0.05 of a rounding tie are thrown away, so a calculator agrees. Labels are placed by measuring (as in 145). Nothing animates, so reduced motion is a still frame by construction.
+
+**Tests.** `tr-core.test.mjs` (168: all 16 exact strings against Math.cos/sin to 1e-12, 1,000 random triangles unchanged under scaling, 400 seeds x 12 problems re-derived), `smoke-trig-explorer.mjs` (545, port 10594, both fonts: real drag, keys, scaling, every special angle, text inside its container at three sizes, 432 worksheet drawings, print, 360 px, axe). One Opus pass re-derived 10,800 problems and 1,600 ratio pairs: no error found; its wording notes were applied.
+
+---
+
 ## AI-443 (selector line code, in-process): new tool 151 Time Zone Explorer (wishlist WH09; `CACHE_VERSION` v994, one above main's v993; no decision numbers)
 
 **What shipped.** `Tools/151-time-zone-explorer.html` with `Tools/time-zone-explorer/` (`tze-model.js` pure, `tze-map.js`, two suites). A projector world map cut into the 25 nominal bands (UTC-12 and +12 are the two halves of the 24th), a clock over each band (UTC plus k hours, drawn in two staggered rows so each box fits), the dashed midnight line, the date line at both edges, bands tinted by date against home, and up to eight numbered city pins (home is "H") with cards giving each city's real time, weekday, UTC offset, daylight time and date against home. Day and time are read in the home city; Now, -1 hour and +1 hour; changing home in a custom time keeps the same reading. A time a city skips (clocks spring forward) is moved an hour on and said so. Worksheet ("When it is 9:00 a.m. on Tuesday, January 13, 2026, in New York...") and key through the print kit, key worked out with Intl for the date on the page. Key `tze_settings_v1` `{ home, time, cities }`, written on the first change.

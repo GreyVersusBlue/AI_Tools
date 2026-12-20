@@ -105,6 +105,7 @@
 //   Tools/148-light-and-mirrors.html
 //   Tools/149-circuit-builder.html
 //   Tools/151-time-zone-explorer.html   (AI-443: the worksheet and its key)
+//   Tools/152-trig-explorer.html   (AI-444: the worksheet and its key, on the Worksheet tab)
 //   Tools/150-geoboard-lab.html
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
@@ -1738,6 +1739,21 @@ const TOOLS = [
     ],
   },
   {
+    // 152 (AI-444, WM03): portrait Letter; the seeded trig worksheet (6 problems a page, each with its triangle drawn) and its key.
+    // The Print box is on the Worksheet tab, so `after` opens that tab first, then picks the page's "Print" choice. Nothing is
+    // stored. The opening sheet has 8 problems: two worksheet pages and one key page.
+    n: '152', file: '152-trig-explorer.html', piece: '.tr-prob, .tr-keyl li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.click('#tab-worksheet'); if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'the worksheet and its key', pages: [3] },
+      { name: 'the worksheet alone', what: 'sheet', pages: [2] },
+      { name: 'the key alone', what: 'key', pages: [1] },
+    ],
+  },
+  {
     // 102 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
     // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
     n: '102', file: '102-moon-phases.html', kit: true, piece: KIT_PIECE, paper: LETTER,
@@ -2033,7 +2049,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150 and 151 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151 and 152 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();
