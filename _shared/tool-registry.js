@@ -1090,7 +1090,7 @@
       category: 'math',
       keys: [
         { k: 'gvb-number-talks:myBank', rollover: 'ask' },
-        { k: 'gvb-number-talks:settings' },
+        { k: 'gvb-number-talks:settings' },   // WM24: wodbBand ('alg1' or 'geo') is the only new field, absent at grades 6-8
         { k: 'gvb-number-talks:strategyLibrary', student: true },   // this year's strategies, each under a "Student name" (2026-09-23 audit)
         { k: 'gvb-number-talks:stringHistory' },
       ],

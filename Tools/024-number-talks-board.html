@@ -421,6 +421,14 @@
         <label for="routineWodb"><input type="radio" name="routine" id="routineWodb" value="wodb"> Which one doesn&rsquo;t belong?</label>
         <label for="routineEstimate"><input type="radio" name="routine" id="routineEstimate" value="estimate"> Estimation</label>
       </fieldset>
+      <div id="wodbBandRow">
+        <label for="wodbBandSelect">Level</label>
+        <select id="wodbBandSelect">
+          <option value="68">Grades 6&ndash;8</option>
+          <option value="alg1">Algebra 1</option>
+          <option value="geo">Geometry</option>
+        </select>
+      </div>
       <div id="estSizeRow">
         <label for="estSizeSelect">Picture size</label>
         <select id="estSizeSelect">
@@ -806,7 +814,7 @@
    'dotRevealRow', 'dotFlashBtn', 'dotRevealKeepBtn', 'dotHideBtn',
    'dotCountModeSelect', 'dotExactRow', 'dotExactInput', 'dotLayoutSelect', 'dotDurationSelect', 'newDotImageBtn',
    'dotCountKeyRow', 'dotCountKeyText', 'toggleDotCountBtn',
-   'modeRoutinesBtn', 'routinesSection', 'routineWodb', 'routineEstimate', 'estSizeRow', 'estSizeSelect', 'estExactRow', 'estExactInput', 'wodbHint', 'estHint',
+   'modeRoutinesBtn', 'routinesSection', 'routineWodb', 'wodbBandRow', 'wodbBandSelect', 'routineEstimate', 'estSizeRow', 'estSizeSelect', 'estExactRow', 'estExactInput', 'wodbHint', 'estHint',
    'estimateRow', 'estLowInput', 'estRightInput', 'estHighInput', 'wodbRow', 'wodbRevealBtn', 'wodbShuffleBtn', 'wodbNextBtn', 'estRow', 'estRevealBtn', 'estNextBtn',
    'timerRow', 'timerLabel', 'timerTime', 'timerStartBtn', 'autoTalkBox', 'timerStatus'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -831,6 +839,7 @@
       // before this option existed reads as the teacher copy it always was.
       if (saved.recordAnswers === false) settings.recordAnswers = false;
       if (saved.autoTalk === true) settings.autoTalk = true; // present only when on
+      if (saved.wodbBand === 'alg1' || saved.wodbBand === 'geo') settings.wodbBand = saved.wodbBand; // absent means grades 6-8
     } catch (e) { /* ignore corrupt storage */ }
   }
   function saveSettings() {
@@ -1620,6 +1629,7 @@
      The sets are number-talks-board/nt-wodb.js, the picture nt-estimate.js. */
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
+  function currentBand() { return settings.wodbBand === 'alg1' || settings.wodbBand === 'geo' ? settings.wodbBand : '68'; }
   function currentRoutine() { return settings.routine === 'estimate' ? 'estimate' : 'wodb'; }
 
   function make(tag, className, text) {
@@ -1630,7 +1640,7 @@
   }
 
   function nextWodbSet() {
-    var i = NtWodb.nextIndex(wodb ? wodb.set : -1, Math.random);
+    var i = NtWodb.nextIndex(wodb ? wodb.set : -1, Math.random, currentBand());
     wodb = { set: i, order: [0, 1, 2, 3], shown: [] };
     renderRoutineStage();
   }
@@ -1727,10 +1737,22 @@
     var isEstimate = currentRoutine() === 'estimate';
     els.routineWodb.checked = !isEstimate;
     els.routineEstimate.checked = isEstimate;
+    els.wodbBandRow.style.display = isEstimate ? 'none' : '';
+    els.wodbBandSelect.value = currentBand();
     els.estSizeRow.style.display = isEstimate ? '' : 'none';
     els.estExactRow.style.display = isEstimate && els.estSizeSelect.value === 'exact' ? '' : 'none';
     els.wodbHint.style.display = isEstimate ? 'none' : '';
     els.estHint.style.display = isEstimate ? '' : 'none';
+  }
+
+  /* The level changes which sets Next set draws from. The set on the stage
+     may belong to another level, so it is put away until the next draw. */
+  function setBand(value) {
+    if (value === 'alg1' || value === 'geo') settings.wodbBand = value; else delete settings.wodbBand;
+    saveSettings();
+    wodb = null;
+    renderRoutineControls();
+    renderRoutineStage();
   }
 
   function setRoutine(value) {
@@ -2206,6 +2228,7 @@
   els.modeDotsBtn.addEventListener('click', function () { setMode('dots'); });
   els.modeRoutinesBtn.addEventListener('click', function () { setMode('routines'); });
   els.routineWodb.addEventListener('change', function () { setRoutine('wodb'); });
+  els.wodbBandSelect.addEventListener('change', function () { setBand(els.wodbBandSelect.value); });
   els.routineEstimate.addEventListener('change', function () { setRoutine('estimate'); });
   els.estSizeSelect.addEventListener('change', renderRoutineControls);
   els.wodbRevealBtn.addEventListener('click', revealReason);

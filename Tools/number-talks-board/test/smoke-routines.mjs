@@ -5,7 +5,7 @@
 // The tab and its two routines, the reason-by-reason reveal, the dot picture
 // and its hidden count, the stage keys, and that none of it is stored beyond
 // the two settings. The turn-and-talk timer (cut B) on an injected clock, its
-// keys, autoTalk, and the stage's inks under a light school accent. Then every one of the twelve sets with all four reasons up,
+// keys, autoTalk, and the stage's inks under a light school accent. Then every set with all four reasons up,
 // and the largest and smallest pictures, are measured at 1280x720, 1920x1080
 // and 1024x768, on the page and on stage: text at least 24px, inside its card,
 // no overlaps, no word broken, nothing off the screen. Run it a second time
@@ -132,7 +132,7 @@ const blur = page => page.evaluate(() => document.activeElement.blur());
   const settings = JSON.parse(s['gvb-number-talks:settings']);
   eq(settings.mode, 'routines', 'the tab is remembered');
   eq(settings.routine, 'estimate', 'and the routine');
-  eq(Object.keys(settings).sort().join(), 'category,dotCountMode,dotDuration,dotLayout,mode,recordAnswers,routine', 'nothing else is added to the settings');
+  eq(Object.keys(settings).sort().join(), 'category,dotCountMode,dotDuration,dotLayout,mode,recordAnswers,routine', 'nothing else is added to the settings (no level while it is grades 6-8)');
   eq(await page.$$eval('#historyList li', l => l.length), 0, 'nothing in the session list');
   await page.evaluate(() => { window.print = () => {}; });
   await page.click('#printSessionBtn');
@@ -413,7 +413,8 @@ for (const [width, height] of SIZES) {
     await page.click('#modeRoutinesBtn');
     if (onStage) { await page.click('#fullscreenBtn'); await settle(page, 300); }
     const problems = [];
-    for (let k = 0; k < 12; k++) {
+    const total = await page.evaluate(() => NtWodb.SETS.length);
+    for (let k = 0; k < total; k++) {
       await page.evaluate(i => { NtWodb.nextIndex = () => i; }, k);
       await page.click('#wodbNextBtn');
       for (let n = 0; n <= 4; n++) {
@@ -423,7 +424,7 @@ for (const [width, height] of SIZES) {
         if (shots && onStage && k === 5 && n === 4 && width === 1280) await page.screenshot({ path: `${shots}/wodb-all-reasons-shapes-${width}x${height}.png` });
       }
     }
-    ok(!problems.length, `${where}: all twelve sets fit` + (problems.length ? ' — ' + problems.slice(0, 6).join('; ') : ''));
+    ok(!problems.length, `${where}: all ${total} sets fit` + (problems.length ? ' — ' + problems.slice(0, 6).join('; ') : ''));
     if (onStage) { await page.click('#exitFullscreenBtn'); await settle(page, 300); }
     await page.check('#routineEstimate');
     await page.selectOption('#estSizeSelect', 'exact');
@@ -490,19 +491,72 @@ for (const [width, height] of SIZES) {
   await page.close();
 }
 
+/* ── 5b. the Level choice: Grades 6-8, Algebra 1, Geometry ─────────── */
+{
+  const { page, errors } = await open(1280, 900);
+  await page.click('#modeRoutinesBtn');
+  eq(await page.$$eval('#wodbBandSelect option', o => o.map(x => x.value + ':' + x.textContent).join('|')), '68:Grades 6–8|alg1:Algebra 1|geo:Geometry', 'the Level choice lists three levels');
+  eq(await page.inputValue('#wodbBandSelect'), '68', 'Grades 6-8 is the default');
+  const bandOf = f => page.evaluate(f => { const s = NtWodb.SETS.find(x => x.items.join('|') === f); return NtWodb.bandOf(s); }, f);
+  const drawn = async (n) => { const seen = new Set(); for (let i = 0; i < n; i++) { await page.click('#wodbNextBtn'); seen.add((await items(page)).slice().sort().join('|')); } return [...seen]; };
+  for (const band of ['68', 'alg1', 'geo']) {
+    if (band !== '68') await page.selectOption('#wodbBandSelect', band);
+    const sets = await drawn(60);
+    const bands = new Set();
+    for (const f of sets) bands.add(await page.evaluate(f => NtWodb.bandOf(NtWodb.SETS.find(x => x.items.slice().sort().join('|') === f)), f));
+    eq([...bands].join(), band, `${band}: Next set draws only from that level`);
+    ok(sets.length >= 6, `${band}: and reaches ${sets.length} different sets`);
+  }
+  /* changing the level puts the set away */
+  await page.selectOption('#wodbBandSelect', 'alg1');
+  eq(await page.$$eval('#stage .wodb-card', c => c.length), 0, 'a new level clears the board until Next set');
+  ok(await page.isDisabled('#wodbRevealBtn'), 'and there is nothing to reveal');
+  await page.click('#wodbNextBtn');
+  eq(await bandOf((await items(page)).join('|')), 'alg1', 'Next set then draws an Algebra 1 set');
+  /* saved, and absent again at grades 6-8 */
+  let saved = JSON.parse((await stored(page))['gvb-number-talks:settings']);
+  eq(saved.wodbBand, 'alg1', 'the level is saved in the settings');
+  await page.reload({ waitUntil: 'networkidle' });
+  await settle(page, 300);
+  await page.click('#modeRoutinesBtn');
+  eq(await page.inputValue('#wodbBandSelect'), 'alg1', 'and kept after a reload');
+  await page.click('#wodbNextBtn');
+  eq(await bandOf((await items(page)).join('|')), 'alg1', 'still drawing Algebra 1');
+  await page.check('#routineEstimate');
+  ok(!(await shown(page, 'wodbBandRow')), 'Estimation does not show the level');
+  await page.check('#routineWodb');
+  await page.selectOption('#wodbBandSelect', '68');
+  saved = JSON.parse((await stored(page))['gvb-number-talks:settings']);
+  ok(!('wodbBand' in saved), 'back at Grades 6-8 the field is gone, so the saved settings are as before');
+  /* an old or odd saved level reads as grades 6-8 */
+  for (const junk of [undefined, 'calc', 7]) {
+    const fresh = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    await fresh.addInitScript(j => localStorage.setItem('gvb-number-talks:settings', JSON.stringify(j === undefined ? { mode: 'routines' } : { mode: 'routines', wodbBand: j })), junk);
+    await fresh.goto(URL_PAGE, { waitUntil: 'networkidle' });
+    await settle(fresh, 300);
+    eq(await fresh.inputValue('#wodbBandSelect'), '68', `a saved level of ${JSON.stringify(junk)} reads as Grades 6-8`);
+    await fresh.close();
+  }
+  const axe = await a11yScan(page);
+  eq(axe.length, 0, 'axe: nothing serious with the Level choice ' + JSON.stringify(axe.map(v => v.id)));
+  eq(errors.join(' / '), '', 'no page errors');
+  await page.close();
+}
+
 /* ── 6. a phone: no sideways scroll ───────────────────────────────────── */
 {
   const { page } = await open(360, 740);
   await page.click('#modeRoutinesBtn');
   const wide = () => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   const problems = [];
-  for (let k = 0; k < 12; k++) {
+  const total = await page.evaluate(() => NtWodb.SETS.length);
+  for (let k = 0; k < total; k++) {
     await page.evaluate(i => { NtWodb.nextIndex = () => i; }, k);
     await page.click('#wodbNextBtn');
     for (let n = 0; n < 4; n++) await page.click('#wodbRevealBtn');
     for (const b of await page.evaluate(measure, false)) problems.push(`set ${k + 1}: ${b}`);
   }
-  ok(!problems.length, '360px: all twelve sets and the timer fit, nothing scrolls sideways' + (problems.length ? ' — ' + problems.slice(0, 6).join('; ') : ''));
+  ok(!problems.length, `360px: all ${total} sets and the timer fit, nothing scrolls sideways` + (problems.length ? ' — ' + problems.slice(0, 6).join('; ') : ''));
   for (const mode of ['#modeStringsBtn', '#modeDotsBtn', '#modeRoutinesBtn']) {
     await page.click(mode);
     const [w, c] = await wide();
