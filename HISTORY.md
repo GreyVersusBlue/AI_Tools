@@ -8,6 +8,19 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-447 (selector line code, in-process): 104 Cell Explorer, bacterium and yeast cell (wishlist WS13 part 1; `CACHE_VERSION` v1002, one above main's v1001; no decision numbers)
+
+**What shipped.** The cell choice gains Bacterium (9 parts: flagellum, pili, capsule, cell wall, membrane, cytoplasm, nucleoid, plasmid, ribosomes; a prokaryote, no nucleus) and Yeast cell (11 parts: bud, wall, bud scar, membrane, cytoplasm, mitochondrion, vacuole, Golgi, ribosomes, ER, nucleus; a fungus and a eukaryote). `ce-data.js` gains `CELLS` (id, name, kind, parts, about), seven new parts, `by` per-cell wording overrides (the bacterial and yeast walls are not cellulose; bacteria have ribosomes too; the yeast vacuole and mitochondrion words), `cell()`, `compareIds()`, `CELL_IDS`, and a fourth predict question ("Which of these cells is a prokaryote, with no nucleus at all?"). The page looks drawings up by cell (`SHAPES`, `MIRROR`, `outline`) instead of `type === 'plant'`; Show and the quiz presets list the new cells; a share link may name them (`?sim=` only; no new key). Animal and plant keep their parts (9 and 10), drawings and words; Compare stays animal against plant. Printed sheets for the new cells use a smaller picture so the sheet stays one page.
+
+**Deliberate test edits.** `ce-data.test.mjs`: Compare's shared list now comes from `compareIds()` (ORDER also holds the new parts) and the predict list is four, not three. Everything else pinned on animal and plant is unchanged.
+
+**Content check.** One Opus pass read every new entry, override and the predict question and both drawings; its fixes were applied (fermentation happens in the cytoplasm, a yeast without mitochondria can still ferment, the bud stops growth, the nucleoid note's reasoning, "a gene that helps the cell survive an antibiotic", peptidoglycan named, the question reworded to prokaryote, the yeast vacuole kept inside the membrane).
+
+**Tests.** `ce-data.test.mjs` (23 mutants), `smoke-cell-explorer.mjs` (431, both fonts: every new part tapped with a real click, Tab outside in, quiz, print two pages, links clamped, labels inside the drawing and clear of each other and the card whole at 1920x1080, 1280x720 and 1024x768, no sideways scroll at 360 px, axe).
+
+**Not verified.** Text on the drawing is 20 logical px (about 15 px on screen in the windowed stage at 1280x720), as before; the 24 px projected-text rule is not met by this page's labels (unchanged from the existing cells). Nothing printed on paper.
+
+
 ## AI-446 (selector line code, in-process): 024 Number Talks, WODB Level choice, 12 Algebra 1 / Geometry text sets and 12 picture sets (wishlist WM24; `CACHE_VERSION` v1000, one above main's v999; no decision numbers)
 
 **What shipped.** In "Which One? & Estimation", a Level choice (Grades 6-8 default, Algebra 1, Geometry) filters Next set. The level is saved as `wodbBand` in `gvb-number-talks:settings` only when it is `alg1` or `geo` (so saved settings are as before at 6-8; an old or odd value reads as 6-8); changing it puts the set on the stage away. `nt-wodb.js` appends sets 13-36 (the first twelve keep their order and text): 6 Algebra 1 and 6 Geometry text sets, then 12 picture sets (3 each of polygons, graphs, number lines, tape diagrams; 21 / 8 / 7 sets in 6-8 / Algebra 1 / Geometry). A picture set carries `pics` (drawing specs) that the new pure-`shapes()` module `nt-wodb-draw.js` draws into an SVG with the card's text as `aria-label`; `items` stay text. Written with `textContent` and DOM calls only.

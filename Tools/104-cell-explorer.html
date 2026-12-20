@@ -4,21 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
-<title>Cell Explorer: Animal and Plant Cells</title>
-<meta name="description" content="A large drawing of an animal or plant cell for the projector: click an organelle for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the two cells side by side, and print blank diagrams with a word bank and an answer key.">
+<title>Cell Explorer: Animal, Plant, Bacterium and Yeast Cells</title>
+<meta name="description" content="A large drawing of an animal, plant, bacterium or yeast cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/104-cell-explorer.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/104-cell-explorer.html">
-<meta property="og:title" content="Cell Explorer: Animal and Plant Cells — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A large drawing of an animal or plant cell for the projector: click an organelle for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the two cells side by side, and print blank diagrams with a word bank and an answer key.">
+<meta property="og:title" content="Cell Explorer: Animal, Plant, Bacterium and Yeast Cells — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A large drawing of an animal, plant, bacterium or yeast cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Cell Explorer: Animal and Plant Cells — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A large drawing of an animal or plant cell for the projector: click an organelle for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the two cells side by side, and print blank diagrams with a word bank and an answer key.">
+<meta name="twitter:title" content="Cell Explorer: Animal, Plant, Bacterium and Yeast Cells — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A large drawing of an animal, plant, bacterium or yeast cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 4C8 4 4 10 4.5 17 5 25 11 28.5 17 28 24 27.5 28 22 27.5 15 27 8 22 4 16 4z' fill='none' stroke='%231f3a5f' stroke-width='2.2'/%3E%3Ccircle cx='17' cy='15' r='5' fill='%231f3a5f'/%3E%3C/svg%3E">
 <!-- 104 Cell Explorer (improvement list S15, AI-127, 2026-12-04). A teacher-driven
@@ -69,6 +69,11 @@
     --ce-ribo: #3b2f29;
     --ce-wall: #cfe5b6; --ce-wall-line: #3f6f22;
     --ce-chloro: #a8d78f; --ce-chloro-line: #2b6326;
+    --ce-capsule: #e3e8f6; --ce-capsule-line: #34478a;
+    --ce-flag-line: #b34a14; --ce-pili-line: #8a2a6a;
+    --ce-nucleoid: #e8def4; --ce-nucleoid-line: #5b3a86;
+    --ce-plasmid: #d3efdb; --ce-plasmid-line: #176b43;
+    --ce-bud: #eef0d2; --ce-scar: #e4efd2;
     background: var(--card);
     width: min(100%, max(480px, calc((100vh - 17rem) * 1.5)));
   }
@@ -106,6 +111,15 @@
   [data-part="ribosomes"] .ce-sh { fill: var(--ce-ribo); stroke: var(--ce-ribo); stroke-width: 1; }
   [data-part="chloroplast"] .ce-sh { fill: var(--ce-chloro); stroke: var(--ce-chloro-line); }
   [data-part="chloroplast"] .ce-ln { stroke: var(--ce-chloro-line); stroke-width: 3.5; }
+  [data-part="capsule"] .ce-sh { fill: var(--ce-capsule); stroke: var(--ce-capsule-line); stroke-width: 3; stroke-dasharray: 3 5; fill-rule: evenodd; }
+  [data-part="flagellum"] .ce-sh { fill: none; stroke: var(--ce-flag-line); stroke-width: 6; stroke-linecap: round; }
+  [data-part="pili"] .ce-sh { fill: none; stroke: var(--ce-pili-line); stroke-width: 3.5; stroke-linecap: round; }
+  [data-part="nucleoid"] .ce-sh { fill: var(--ce-nucleoid); stroke: var(--ce-nucleoid-line); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }
+  [data-part="nucleoid"] .ce-ln { stroke: var(--ce-nucleoid-line); }
+  [data-part="plasmid"] .ce-sh { fill: var(--ce-plasmid); stroke: var(--ce-plasmid-line); fill-rule: evenodd; }
+  [data-part="bud"] .ce-sh { fill: var(--ce-bud); stroke: var(--ce-wall-line); stroke-width: 4; }
+  [data-part="budscar"] .ce-sh { fill: var(--ce-scar); stroke: var(--ce-wall-line); fill-rule: evenodd; }
+  [data-part] .ce-bg-fill { pointer-events: none; }
   #ce-hatch path { stroke: var(--ce-wall-line); stroke-width: 1.6; }
 
   /* selected: a thick ring in the accent colour, everything else faded */
@@ -113,6 +127,7 @@
   .ce-part.is-sel .ce-sh { stroke: var(--accent); stroke-width: 7; stroke-dasharray: none; }
   .ce-part.is-sel[data-part="membrane"] .ce-sh { stroke-width: 11; }
   .ce-part.is-sel[data-part="ribosomes"] .ce-sh { stroke-width: 5; }
+  .ce-part.is-sel[data-part="pili"] .ce-sh, .ce-part.is-sel[data-part="flagellum"] .ce-sh { stroke-width: 8; }
   .ce-part.is-sel[data-part="cytoplasm"] .ce-sh { stroke: var(--accent); stroke-width: 8; stroke-dasharray: 3 9; }
   /* keyboard focus: a dotted ring in ink, so it reads apart from a selection */
   .ce-part:focus-visible .ce-sh { stroke: var(--ink); stroke-width: 5; stroke-dasharray: 2 5; }
@@ -164,6 +179,10 @@
   .ce-key .sim-sheet-table { font-size: 10.5pt; margin-bottom: 0.18in; }
   .ce-key .sim-sheet-table th, .ce-key .sim-sheet-table td { padding: 0.03in 0.06in; }
   .ce-sheet .sim-sheet-data td:first-child { width: 72%; }
+  /* the bacterium and the yeast cell have longer job lines and more rows: a smaller picture keeps the sheet on one page */
+  .ce-sheet-tight .sim-sheet-picture:only-child { flex-basis: 5.0in; }
+  .ce-sheet-tight .sim-sheet-data { font-size: 9pt; }
+  .ce-sheet-tight .sim-sheet-data td { height: 0.17in; padding: 0.02in 0.08in; }
 </style>
 </head>
 <body>
@@ -171,7 +190,7 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Cell Explorer</h1>
-    <p class="sub">Animal and plant cells: click a part for its name and its job.</p>
+    <p class="sub">Animal, plant, bacterium and yeast cells: click a part for its name and its job.</p>
   </div>
 </header>
 <main>
@@ -180,9 +199,13 @@
     <select id="preset">
       <option value="animal">Animal cell</option>
       <option value="plant">Plant cell</option>
+      <option value="bacterium">Bacterium</option>
+      <option value="yeast">Yeast cell</option>
       <option value="compare">Compare</option>
       <option value="quiz-animal">Quiz: animal</option>
       <option value="quiz-plant">Quiz: plant</option>
+      <option value="quiz-bacterium">Quiz: bacterium</option>
+      <option value="quiz-yeast">Quiz: yeast cell</option>
     </select>
     <label for="highlight">Highlight</label>
     <select id="highlight"></select>
@@ -255,7 +278,7 @@
   /* the setup (what a link carries) */
   var state = { type: 'animal', labels: true, quiz: false, sel: '', selSide: 'animal', seed: 1, qi: -1, shownName: false, shownJob: false };
   function shown() { return state.type === 'compare' ? ['animal', 'plant'] : [state.type]; }
-  function quizType() { return state.type === 'plant' ? 'plant' : 'animal'; }
+  function quizType() { return state.type === 'compare' ? 'animal' : state.type; }
   function quizList() { return CellData.quizOrder(quizType(), state.seed); }
   function quizTarget() { return state.quiz && state.qi >= 0 ? quizList()[state.qi] : ''; }
 
@@ -294,6 +317,15 @@
      Every part is drawn by a function of (group, paper) and has an anchor, the
      point its leader line starts from. */
   var ANIMAL_OUTLINE = [[280, 12], [420, 40], [530, 130], [548, 280], [500, 420], [400, 500], [250, 510], [110, 470], [28, 360], [18, 210], [80, 80], [180, 22]];
+  /* WS13: the bacterium is a rod. Capsule R0, wall between R1 and R2, membrane and cytoplasm at R2. */
+  var RODS = { r0: [120, 130, 420, 240, 120], r1: [142, 152, 376, 196, 98], r2: [156, 166, 348, 168, 84] };
+  function rod(k) { var a = RODS[k]; return roundRect(a[0], a[1], a[2], a[3], a[4]); }
+  function ellipsePath(cx, cy, rx, ry) {
+    return 'M' + (cx - rx) + ' ' + cy + 'A' + rx + ' ' + ry + ' 0 1 0 ' + (cx + rx) + ' ' + cy + 'A' + rx + ' ' + ry + ' 0 1 0 ' + (cx - rx) + ' ' + cy + 'Z';
+  }
+  var YEAST = { cx: 250, cy: 305, ox: 200, oy: 170, ix: 186, iy: 156 };
+  /* Drawn mirrored, so the parts that matter sit next to the names (the yeast cell's bud already sits on that side). */
+  var MIRROR = { plant: true, bacterium: true };
   var SHAPES = {
     animal: {
       cytoplasm: { anchor: [300, 492], draw: function (g) { el('path', { d: outline('animal'), 'class': 'ce-sh' }, g); } },
@@ -351,6 +383,61 @@
       } },
       er: { anchor: [115, 190], draw: function (g) { er(g, 100, 105, 0.62, -15, 80); } },
       nucleus: { anchor: [62, 112], draw: function (g) { nucleus(g, 100, 105, 55); } }
+    },
+    bacterium: {
+      flagellum: { anchor: [66, 252], draw: function (g) {
+        var d = 'M152 250C112 222 96 282 66 252S28 222 8 258';
+        el('path', { d: d, 'class': 'ce-sh' }, g);
+        el('path', { d: d, 'class': 'ce-hit-line' }, g);
+      } },
+      pili: { anchor: [250, 100], draw: function (g) {
+        [[250, 160, 100], [300, 160, 100], [350, 160, 100], [400, 160, 100], [260, 340, 400], [320, 340, 400], [380, 340, 400]].forEach(function (p) {
+          var d = 'M' + p[0] + ' ' + p[1] + 'V' + p[2];
+          el('path', { d: d, 'class': 'ce-sh' }, g);
+          el('path', { d: d, 'class': 'ce-hit-line' }, g);
+        });
+      } },
+      capsule: { anchor: [146, 304], draw: function (g) { el('path', { d: rod('r0') + ' ' + rod('r1'), 'class': 'ce-sh' }, g); } },
+      wall: { anchor: [166, 198], draw: function (g) { el('path', { d: rod('r1') + ' ' + rod('r2'), 'class': 'ce-sh' }, g); } },
+      membrane: { anchor: [157, 236], draw: function (g) {
+        el('path', { d: rod('r2'), 'class': 'ce-sh' }, g);
+        el('path', { d: rod('r2'), 'class': 'ce-hit-line' }, g);
+      } },
+      cytoplasm: { anchor: [255, 322], draw: function (g) { el('path', { d: outline('bacterium'), 'class': 'ce-sh' }, g); } },
+      nucleoid: { anchor: [275, 255], draw: function (g) {
+        el('path', { d: smooth([[260, 225], [320, 208], [385, 222], [408, 255], [385, 288], [320, 300], [262, 285], [245, 255]]), 'class': 'ce-sh' }, g);
+        el('path', { d: 'M268 245C290 215 320 275 345 235S390 265 372 285', 'class': 'ce-ln' }, g);
+        el('path', { d: 'M275 270C300 290 330 250 360 272S392 250 384 238', 'class': 'ce-ln' }, g);
+        el('path', { d: 'M290 232C310 222 335 240 352 226', 'class': 'ce-ln' }, g);
+      } },
+      plasmid: { anchor: [200, 215], draw: function (g) {
+        [[460, 212], [200, 215]].forEach(function (c) { el('path', { d: ellipsePath(c[0], c[1], 14, 14) + ' ' + ellipsePath(c[0], c[1], 6.5, 6.5), 'class': 'ce-sh' }, g); });
+      } },
+      ribosomes: { anchor: [185, 262], draw: function (g) {
+        [[185, 262], [220, 308], [300, 185], [355, 190], [430, 190], [470, 262], [440, 308], [330, 318], [255, 200]].forEach(function (p) { ribosome(g, p[0], p[1]); });
+      } }
+    },
+    yeast: {
+      bud: { anchor: [508, 160], draw: function (g) { el('ellipse', { cx: 440, cy: 160, rx: 70, ry: 58, 'class': 'ce-sh' }, g); } },
+      wall: { anchor: [441, 330], draw: function (g) {
+        el('path', { d: ellipsePath(YEAST.cx, YEAST.cy, YEAST.ox, YEAST.oy) + ' ' + ellipsePath(YEAST.cx, YEAST.cy, YEAST.ix, YEAST.iy), 'class': 'ce-sh' }, g);
+        el('path', { d: outline('yeast'), 'class': 'ce-bg-fill' }, g);
+      } },
+      budscar: { anchor: [403, 404], draw: function (g) { el('path', { d: ellipsePath(403, 404, 14, 14) + ' ' + ellipsePath(403, 404, 6, 6), 'class': 'ce-sh' }, g); } },
+      membrane: { anchor: [426, 255], draw: function (g) {
+        el('path', { d: outline('yeast'), 'class': 'ce-sh' }, g);
+        el('path', { d: outline('yeast'), 'class': 'ce-hit-line' }, g);
+      } },
+      cytoplasm: { anchor: [320, 285], draw: function (g) { el('path', { d: outline('yeast'), 'class': 'ce-sh' }, g); } },
+      mitochondrion: { anchor: [385, 310], draw: function (g) { mito(g, 385, 310, -30); mito(g, 160, 395, 15); } },
+      vacuole: { anchor: [320, 402], draw: function (g) { el('ellipse', { cx: 300, cy: 398, rx: 60, ry: 42, 'class': 'ce-sh' }, g); } },
+      golgi: { anchor: [340, 230], draw: function (g) { golgi(g, 340, 225, 0.8); } },
+      ribosomes: { anchor: [300, 185], draw: function (g) {
+        [[300, 185], [245, 200], [120, 260], [100, 340], [250, 335], [395, 370], [415, 270], [200, 440]].forEach(function (p) { ribosome(g, p[0], p[1]); });
+        erArcs(190, 290, 0.62, -60, 55).outer.forEach(function (p) { ribosome(g, p[0], p[1], true); });
+      } },
+      er: { anchor: [272, 290], draw: function (g) { er(g, 190, 290, 0.62, -60, 55); } },
+      nucleus: { anchor: [215, 280], draw: function (g) { nucleus(g, 190, 290, 52); } }
     }
   };
   function mito(g, cx, cy, deg) {
@@ -419,17 +506,21 @@
      so the parts can sit in the DOM in Tab order (outside in: the cytoplasm comes after
      the membrane) without the cytoplasm's fill covering the membrane. */
   function outline(type) {
+    if (type === 'bacterium') return rod('r2');
+    if (type === 'yeast') return ellipsePath(YEAST.cx, YEAST.cy, YEAST.ix, YEAST.iy);
     return type === 'plant' ? roundRect(22, 22, 516, 476, 16) : smooth(ANIMAL_OUTLINE);
   }
   var CYTO_DOTS = {
     animal: [[70, 260], [130, 400], [460, 240], [300, 490], [420, 90], [60, 170], [520, 330], [240, 380], [470, 470], [160, 490], [390, 260], [210, 60], [350, 50], [100, 440]],
-    plant: [[205, 495], [60, 220], [500, 140], [260, 50], [480, 490], [120, 440], [440, 60], [60, 160], [500, 270]]
+    plant: [[205, 495], [60, 220], [500, 140], [260, 50], [480, 490], [120, 440], [440, 60], [60, 160], [500, 270]],
+    bacterium: [[185, 285], [215, 210], [330, 322], [395, 322], [470, 235], [480, 300], [270, 196], [410, 212], [200, 320], [455, 270]],
+    yeast: [[110, 250], [95, 350], [160, 270], [290, 250], [390, 300], [250, 400], [180, 440], [380, 440], [300, 165], [90, 300]]
   };
   /* Draw one cell into `into`: its background, then its parts in Tab order. */
   function drawCell(into, type, opts) {
     var P = opts.place;
     /* The plant cell is drawn mirrored, so its nucleus sits next to the names. */
-    var tf = type === 'plant' ? 'translate(' + f(P.x + 560 * P.s) + ' ' + P.y + ') scale(' + f3(-P.s) + ' ' + f3(P.s) + ')'
+    var tf = MIRROR[type] ? 'translate(' + f(P.x + 560 * P.s) + ' ' + P.y + ') scale(' + f3(-P.s) + ' ' + f3(P.s) + ')'
       : 'translate(' + P.x + ' ' + P.y + ') scale(' + f3(P.s) + ')';
     var g = el('g', { 'class': 'ce-cell', 'data-cell': type, transform: tf }, into);
     var bg = el('g', { 'class': 'ce-bg' }, g);
@@ -450,7 +541,7 @@
   }
   /* A point in a cell's own box, in the viewBox (the plant cell is mirrored). */
   function at(type, place, x, y) {
-    return { x: place.x + (type === 'plant' ? 560 - x : x) * place.s, y: place.y + y * place.s };
+    return { x: place.x + (MIRROR[type] ? 560 - x : x) * place.s, y: place.y + y * place.s };
   }
   function f3(n) { return (Math.round(n * 1000) / 1000).toString(); }
 
@@ -539,8 +630,9 @@
       var part = n.closest('[data-part]').getAttribute('data-part');
       n.style.fill = part === 'ribosomes' ? '#000' : (n.classList.contains('ce-tube') ? 'none' : '#fff');
       n.style.stroke = '#000'; n.style.strokeWidth = part === 'membrane' ? '4' : part === 'er' ? '' : '2';
-      n.style.strokeDasharray = part === 'vacuole' ? '12 6' : part === 'lysosome' ? '4 3' : 'none';
-      if (part === 'wall') { n.style.fillRule = 'evenodd'; n.style.fill = '#fff'; }
+      n.style.strokeDasharray = part === 'vacuole' ? '12 6' : part === 'lysosome' ? '4 3' : part === 'capsule' ? '3 5' : part === 'nucleoid' ? '2 5' : 'none';
+      if (part === 'wall' || part === 'capsule' || part === 'plasmid' || part === 'budscar') { n.style.fillRule = 'evenodd'; n.style.fill = '#fff'; }
+      if (part === 'flagellum' || part === 'pili') { n.style.fill = 'none'; n.style.strokeWidth = part === 'pili' ? '3' : '4'; n.style.strokeLinecap = 'round'; }
       if (part === 'er') { n.style.stroke = '#000'; n.style.strokeWidth = n.getAttribute('data-w') + 'px'; }
     });
     [].forEach.call(root.querySelectorAll('.ce-ln'), function (n) {
@@ -559,7 +651,8 @@
 
   var panel = window.panel = SimKit.controls(side, [
     { type: 'choice', id: 'type', label: 'Cell type', value: 'animal',
-      options: [{ value: 'animal', label: 'Animal' }, { value: 'plant', label: 'Plant' }, { value: 'compare', label: 'Compare' }] },
+      options: [{ value: 'animal', label: 'Animal' }, { value: 'plant', label: 'Plant' }, { value: 'bacterium', label: 'Bacterium' },
+        { value: 'yeast', label: 'Yeast' }, { value: 'compare', label: 'Compare' }] },
     { type: 'toggle', id: 'labels', label: 'Labels', value: true, hint: 'The name of every part, on a leader line.' },
     { type: 'toggle', id: 'quiz', label: 'Quiz mode', value: false, hint: 'Hides the labels; you reveal one part at a time.' }
   ], { legend: 'Cell' });
@@ -611,12 +704,13 @@
     });
     svg.classList.toggle('has-quiz', !!target);
 
-    var titleWords = state.type === 'compare' ? 'An animal cell and a plant cell, side by side' : (state.type === 'plant' ? 'A plant cell' : 'An animal cell');
+    var titleWords = state.type === 'compare' ? 'An animal cell and a plant cell, side by side' : CellData.cell(state.type).title;
     $('svgTitle').textContent = titleWords + (state.quiz ? ' (quiz)' : state.sel ? ', ' + CellData.view(state.sel, state.selSide).name + ' selected' : '');
 
     /* caption */
     var cap = $('caption');
-    cap.textContent = CellData.NOTES.scale + ' ' + CellData.NOTES.shape;
+    var about = state.type === 'compare' ? '' : CellData.cell(state.type).about;
+    cap.textContent = (about ? about + ' ' : '') + CellData.NOTES.scale + ' ' + CellData.NOTES.shape;
 
     fillCard(target);
     fillQuiz(target);
@@ -692,14 +786,14 @@
   }
   function fillHighlight() {
     var sel = $('highlight');
-    var ids = state.type === 'compare' ? CellData.ORDER.slice() : CellData.ids(state.type);
+    var ids = state.type === 'compare' ? CellData.compareIds() : CellData.ids(state.type);
     while (sel.firstChild) sel.removeChild(sel.firstChild);
     var none = document.createElement('option'); none.value = ''; none.textContent = state.quiz ? '(quiz: names hidden)' : 'Choose a part';
     sel.appendChild(none);
     if (!state.quiz) ids.forEach(function (id) {
       var o = document.createElement('option');
       o.value = id;
-      o.textContent = CellData.view(id, state.type === 'plant' ? 'plant' : 'animal').name + (id === 'vacuole' && state.type === 'compare' ? ' (large in the plant cell)' : '');
+      o.textContent = CellData.view(id, state.type === 'compare' ? 'animal' : state.type).name + (id === 'vacuole' && state.type === 'compare' ? ' (large in the plant cell)' : '');
       sel.appendChild(o);
     });
     sel.value = state.quiz ? '' : state.sel;
@@ -801,7 +895,7 @@
     panel.setValues({ type: type, quiz: state.quiz }, { silent: true });
     update(how === 'quiet' ? '' : type === 'compare'
       ? 'Compare: an animal cell and a plant cell. Marked: cell wall, chloroplasts and the large central vacuole.'
-      : (type === 'plant' ? 'A plant cell. ' : 'An animal cell. ') + CellData.countLine(type));
+      : CellData.cell(type).title + '. ' + CellData.countLine(type));
   }
 
   panel.onChange(function (id, v) {
@@ -816,7 +910,7 @@
 
   $('preset').addEventListener('change', function () {
     var v = this.value;
-    if (v === 'quiz-animal' || v === 'quiz-plant') { state.type = v === 'quiz-plant' ? 'plant' : 'animal'; state.sel = ''; panel.set('type', state.type, { silent: true }); setQuiz(true); }
+    if (v.indexOf('quiz-') === 0) { state.type = v.slice(5); state.sel = ''; panel.set('type', state.type, { silent: true }); setQuiz(true); }
     else { if (state.quiz) { state.quiz = false; panel.set('quiz', false, { silent: true }); } setType(v); }
   });
   function syncPreset() {
@@ -855,14 +949,14 @@
       update('Opened a shared cell: ' + (c.type === 'compare' ? 'animal and plant' : c.type) + '.');
     },
     validate: function (v) {
-      var type = ['animal', 'plant', 'compare'].indexOf(v.type) >= 0 ? v.type : null;
+      var type = CellData.CELL_IDS.concat(['compare']).indexOf(v.type) >= 0 ? v.type : null;
       if (!type) return null;
       var sideType = v.side === 'plant' ? 'plant' : 'animal';
       if (type !== 'compare') sideType = type;
       var sel = typeof v.sel === 'string' && CellData.ids(sideType).indexOf(v.sel) >= 0 ? v.sel : '';
       var seed = typeof v.seed === 'number' && isFinite(v.seed) ? Math.max(0, Math.min(999999, Math.round(v.seed))) : 1;
       var quiz = v.quiz === true && type !== 'compare';
-      var n = CellData.ids(type === 'plant' ? 'plant' : 'animal').length;
+      var n = CellData.ids(type === 'compare' ? 'animal' : type).length;
       var qi = quiz && typeof v.qi === 'number' && isFinite(v.qi) ? Math.max(-1, Math.min(n - 1, Math.round(v.qi))) : -1;
       return { type: type, labels: v.labels !== false, quiz: quiz, sel: quiz ? '' : sel, side: sideType, seed: seed, qi: qi,
         name: qi >= 0 && v.name === true, job: qi >= 0 && v.job === true };
@@ -924,15 +1018,16 @@
       var items = paperCell(type);
       var jobs = items.map(function (it) { return CellData.view(it.id, type).job; }).sort(function (a, b) { return a.localeCompare(b); });
       var sheet = SimKit.observationSheet({
-        title: (type === 'plant' ? 'Plant cell' : 'Animal cell') + ': label the parts',
+        title: CellData.cell(type).name + ': label the parts',
         learningGoal: 'Name each numbered part (use the word box), then write each job’s part number.',
         picture: printSvg,
-        pictureAlt: 'A blank ' + type + ' cell diagram with ' + items.length + ' numbered parts',
+        pictureAlt: 'A blank ' + (type === 'animal' || type === 'plant' ? type + ' cell' : CellData.cell(type).name.toLowerCase()) + ' diagram with ' + items.length + ' numbered parts',
         prompts: [],
         tables: [{ caption: 'Match the job to the part', cols: ['Job', 'Number'], rows: jobs.map(function (j) { return [j, '']; }) }],
         vocab: names(type).slice().sort(function (a, b) { return a.localeCompare(b); })
       });
       sheet.classList.add('ce-sheet');
+      if (type !== 'animal' && type !== 'plant') sheet.classList.add('ce-sheet-tight');
       sheet.setAttribute('data-cell', type);
       wrap.appendChild(sheet);
       keys.push({ type: type, items: items });
@@ -947,11 +1042,14 @@
     h.textContent = 'Answer key';
     key.appendChild(h);
     keys.forEach(function (k) {
-      key.appendChild(table((k.type === 'plant' ? 'Plant cell' : 'Animal cell'), ['Number', 'Part', 'Job'],
+      key.appendChild(table(CellData.cell(k.type).name, ['Number', 'Part', 'Job'],
         k.items.map(function (it, i) { var v = CellData.view(it.id, k.type); return [String(i + 1), v.name, v.job]; })));
     });
     var p = document.createElement('p');
-    p.textContent = CellData.NOTES.scale + ' ' + CellData.NOTES.shape + ' Plant cells have mitochondria too. Lysosomes are drawn only in the animal cell; plant cells do much of that job in the vacuole.';
+    var extra = [];
+    if (keys.some(function (k) { return k.type === 'animal' || k.type === 'plant'; })) extra.push('Plant cells have mitochondria too. Lysosomes are drawn only in the animal cell; plant cells do much of that job in the vacuole.');
+    keys.forEach(function (k) { var c = CellData.cell(k.type); if (c.about) extra.push(c.about); });
+    p.textContent = [CellData.NOTES.scale + ' ' + CellData.NOTES.shape].concat(extra).join(' ');
     key.appendChild(p);
     return key;
   }
