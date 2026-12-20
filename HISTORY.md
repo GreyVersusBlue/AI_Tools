@@ -7,6 +7,19 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 **Nothing open lives here.** Open work is in `BACKLOG.md`. If you find yourself wanting
 to add a to-do to this file, it belongs there instead.
 
+
+## AI-442 (selector line code, in-process): 046 Blank Map Generator, historical starters pack 2 (wishlist WH07; `CACHE_VERSION` v992, one above main's v991; no decision numbers)
+
+**What shipped.** Four starters appended to `STARTER_PROJECTS` in `Tools/blank-map-generator/bmg-starters.js` (nothing reordered; now 12): "US statehood, 1787 to 1959" (`usa-50`, 12 slices 1790 to 1959, "year: N states", key top right), "The Union and the Confederacy, 1861" (`usa-48`, February: 7 seceded, June: 11; Union solid blue, Confederacy gold, the four border slave states hatched blue; Kansas and West Virginia with the Union, territories unshaded), "African independence, 1950 to 2011" (`africa`, slices 1950, 1960, 1970, 1980, 1990, 2011; Libya (24 Dec 1951) is in 1960, Somaliland shaded with Somalia, W. Sahara never; the note names Cabo Verde, Comoros, Mauritius, Sao Tome and Principe and Seychelles as absent from the data) and "Growth of the European Union, 1957 to 2020" (`europe`, nine slices; Germany from 1957, Cyprus but not N. Cyprus, Malta absent, the UK unshaded and labelled "UK left in 2020"). Cumulative: blue is what was in at the slice before, gold what came since; blue and gold were chosen to stay apart in greyscale and carry no verdict. All four open widescreen and say they are today's borders. No map data added. The 046 sample card now says "nine from history".
+
+**Decisions.** The spec said "11 starters"; there were already 8, so there are 12. Gold captions had to be short: the key's caption box holds about 126 px under DejaVu, so "Admitted 1801 to 1820" became "Joined 1801–20" and Africa's are "New, 1951–60" (the first slice "Independent 1950", blue "Earlier countries"). Maine and West Virginia are blue from the first US slice (as the spec said) and never gold; the note says why. In February 1861 Virginia, Arkansas, North Carolina and Tennessee are with the Union (they had not yet left). The two 1861 slices share a year, so "years increasing" is checked strictly for the other three and as equal for that one.
+
+**Dates checked.** `starters.test.mjs` holds each slice's blue and gold groups to year tables written in the test itself (admission, independence, EU accession years), the state counts in the slice names, the 50 states in 1959, the Confederacy's 7 and 11, plus 23 new mutants (42 in all). One Opus pass read every list and note; it found no wrong date. Applied from it: the EU note no longer says the EEC was renamed (Maastricht built the Union on it), Egypt's 1922 line says British troops stayed until 1956, Zimbabwe's 1965 declaration is mentioned, and the code comment on West Virginia. Left out on purpose: Somaliland's unrecognised claim since 1991.
+
+**Tests.** `smoke-starters.mjs` (12 buttons, every slice's region count and key rows, the 1959 slice's fifty states, the 360 px check for each new starter and the button row), `smoke-starters-layout.mjs` (the four added to the historical list, 29 slices at three sizes, screen and paper, under both fonts; a slice counts as filled when it has shaded regions).
+
+**Not verified.** Nothing printed on paper; the time-slice print of these was not looked at beyond the layout suite.
+
 ---
 
 ## AI-441 (selector line code, in-process): 040 Flashcards, the seven French and seven German starter decks (wishlist WG15 part c; `CACHE_VERSION` v990, one above main's v989; no decision numbers)

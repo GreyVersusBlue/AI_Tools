@@ -12654,6 +12654,9 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
+- **Done —** **Historical starters pack 2** (wishlist WH07, AI-442, v992): four dated starters on today's borders, US statehood
+  1790 to 1959 (12 slices), the Union and the Confederacy (Feb and June 1861), African independence (1950 to 2011) and EU
+  growth (1957 to 2020), `bmg-starters.js`; dates held by `starters.test.mjs` (`HISTORY.md` has the checks).
 - **Done —** **Built-in choropleth data packs** (wishlist WH08, AI-391, v927): a Data pack menu in Shade by data with
   nine packs (US density, median age, electoral votes, statehood; world population, GDP per person, life expectancy,
   urban share, internet use), `bmg-datapacks.js`; the key names the pack's source and year (`HISTORY.md` has the sources).
