@@ -471,6 +471,8 @@
     "test:protractor-angle-maker": "node Tools/protractor-angle-maker/test/smoke-protractor.mjs",
     "test:geoboard-core": "node Tools/geoboard-lab/test/gl-core.test.mjs",
     "test:geoboard-lab": "node Tools/geoboard-lab/test/smoke-geoboard-lab.mjs",
+    "test:tze-model": "node Tools/time-zone-explorer/test/tze-model.test.mjs",
+    "test:tze": "node Tools/time-zone-explorer/test/smoke-tze.mjs",
     "test:geoboard-nets": "node Tools/geoboard-lab/test/smoke-geoboard-nets.mjs",
     "test:geoboard-volume": "node Tools/geoboard-lab/test/smoke-geoboard-volume.mjs",
     "test:transformations-board-core": "node Tools/transformations-board/test/tb-core.test.mjs",

@@ -2555,6 +2555,17 @@
       keys: [],
     },
     {
+      slug: 'time-zone-explorer',
+      title: 'Time Zone Explorer',
+      file: 'Tools/151-time-zone-explorer.html',
+      category: 'social-studies',
+      /* The home city, the time the teacher picked (day and time as read in the home city, or null for Now) and the pinned
+         cities, by name. A teacher's own choices; no student data. No share link. */
+      keys: [
+        { k: 'tze_settings_v1' },
+      ],
+    },
+    {
       slug: 'economy-classroom-sim',
       title: 'Budget / Economy Classroom Simulation',
       file: 'Tools/134-economy-classroom-sim.html',

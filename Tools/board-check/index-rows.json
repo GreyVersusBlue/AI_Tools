@@ -2533,6 +2533,25 @@
      "readme": "A map of the lower 48 United States, Europe or Africa with a scale bar in miles or kilometers, a compass and six cities lettered A to F, and up to twelve questions: how far it is from one city to another, which two cities are about a given distance apart, which of two cities is closer to a third, and in what direction one city is from another (eight points). Every answer is what a ruler and the printed bar give, and only pairs within 10% of the true distance along the globe are asked about; the map says its scale is accurate along its middle. Prints the worksheet and the key (about N, accept a 10% range either side) one page each, or shows one question at a time on the projector with a reveal. Worksheets are saved by name on this device. Works offline once opened."
     },
     {
+     "href": "Tools/151-time-zone-explorer.html",
+     "tool": "time-zone-explorer",
+     "added": "2026-12-19",
+     "tags": "social studies geography time zones world map date line UTC offset clocks daylight saving longitude bands cities worksheet answer key projector",
+     "filterTags": "maps projector printable social-studies",
+     "per": "151",
+     "name": "Time Zone Explorer",
+     "pitch": "A projector world map with a clock over each time-zone band and eight pinned cities showing their real time and date: pick a home city and a time, watch every clock move and the date line, and print a worksheet with a key.",
+     "comment": "It's tomorrow somewhere. Right there.",
+     "chips": [
+      "maps",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: it's tomorrow somewhere. Right there.",
+     "readme": "A projector world map cut into the 24 time-zone bands, with a clock above each band and up to eight pinned cities showing their real local time, weekday and UTC offset. Pick a home city and a time (\"9:00 a.m. Tuesday here\", or Now) and every clock moves; the dashed midnight line and the date line are marked and the bands that are already the next day are shaded, so the date line stops being a mystery. The cities' times come from the browser's own time-zone rules for the day you pick, so daylight saving, half-hour zones (India, Iran, Newfoundland) and Nepal's quarter-hour are right, and Kiritimati can be shown a day ahead of Honolulu at the same clock reading. Prints a \"When it is 9:00 a.m. here...\" worksheet (time and day for each pinned city, with two thinking questions) and an answer key worked out for the same date. Uses the built-in world outline: no new map data, nothing leaves the browser."
+    },
+    {
      "d": "1380ms",
      "href": "Tools/062-geography-bee-quiz-generator.html",
      "tool": "geography-bee-quiz-generator",
@@ -3231,7 +3250,8 @@
   "virtual-lab-bench",
   "ray-box",
   "circuit-builder",
-  "geoboard-lab"
+  "geoboard-lab",
+  "time-zone-explorer"
  ],
  "tasks": [
   {

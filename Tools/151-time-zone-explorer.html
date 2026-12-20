@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Time Zone Explorer</title>
+<meta name="description" content="A projector world map of the 24 time-zone bands with a clock above each one and 8 pinned cities showing their real local time and date. Pick a home city and a time, and every clock moves; the date line and the side that is already tomorrow are marked. Prints a When-it's-9-a.m.-here worksheet with a key.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/151-time-zone-explorer.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/151-time-zone-explorer.html">
+<meta property="og:title" content="Time Zone Explorer — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A projector world map of the 24 time-zone bands with a clock above each one and 8 pinned cities showing their real local time and date. Pick a home city and a time, and every clock moves; the date line and the side that is already tomorrow are marked. Prints a When-it's-9-a.m.-here worksheet with a key.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Time Zone Explorer — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A projector world map of the 24 time-zone bands with a clock above each one and 8 pinned cities showing their real local time and date. Pick a home city and a time, and every clock moves; the date line and the side that is already tomorrow are marked. Prints a When-it's-9-a.m.-here worksheet with a key.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%231f5fbf' fill-opacity='.2' stroke='%231f5fbf' stroke-width='2.5'/%3E%3Cpath d='M16 9 V16 L21 19' fill='none' stroke='%231f5fbf' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 151 Time Zone Explorer (wishlist WH09, AI-443, 2026-12-19).
+
+     Tools/time-zone-explorer/tze-model.js (pure) holds every number: Intl.DateTimeFormat with an IANA zone gives each
+     city's real local time, date, weekday and offset for the chosen instant (so daylight saving is the browser's own, for
+     the date picked); a band's clock is UTC plus k hours. There is NO offset table, no zone outline and no network time.
+     Tools/time-zone-explorer/tze-map.js draws 046's world-land-110m.json through _shared/geo-project.js (plate carree).
+
+     THE MAP is one inline SVG (viewBox 1200 wide) on a .paper-sheet (light in both themes): 25 vertical bands (UTC-12 and
+     UTC+12 are half bands that together make the 24th), alternating light stripes, a clock above each band (band label,
+     time, a.m./p.m., weekday) staggered in two rows so each fits, the dashed midnight line (the band edge where the date
+     changes), the date line at both edges, and the bands tinted by their date against the home city's (blue a day behind,
+     amber a day ahead). Pinned cities (8 at most, teacher's choice) are numbered pins at their true position, nudged
+     apart when they would touch (a small dot keeps the true spot); home is the "H" pin. Beside the map the same cities
+     are cards: name, real local time and day, UTC offset, daylight time, and the date against home.
+
+     The teacher picks a home city and a time (day and time READ IN THE HOME CITY): Now keeps the clocks running; any
+     other time is custom. Changing the home city in custom mode keeps the same wall reading ("9:00 a.m. here") in the new
+     city. A time a place skips when its clocks spring forward is moved an hour on and said so.
+
+     WORKSHEET (print kit, portrait Letter): "When it is 9:00 a.m. Tuesday in New York ..." with the pinned cities (other than
+     home), a blank time and day for each, and two thinking questions; page two is the key, every answer computed with Intl
+     for the date on the page. Print, Preview pages, Ctrl+P.
+
+     Saved: tze_settings_v1 { home, time, cities } on the first change (a first visit stores nothing); nothing is
+     student data; nothing leaves the browser. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1880px; margin: 0 auto; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .3rem; }
+  select, input[type="date"], input[type="time"] {
+    font-family: inherit; font-size: 1rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .55rem; max-width: 100%;
+  }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .9rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button:disabled, button:disabled:hover { opacity: .45; cursor: default; }
+  button[aria-pressed="true"] { background: var(--card-2); color: var(--ink); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .status { font-size: .95rem; margin: .5rem 0 0; min-height: 1.4em; overflow-wrap: anywhere; }
+  .status.err { color: var(--err); }
+
+  /* ---- the stage: controls, headline, map, cards ---- */
+  .tz-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem 1rem; }
+  .tz-controls { display: flex; flex-wrap: wrap; gap: .7rem 1rem; align-items: flex-end; margin: 0 0 .8rem; }
+  .tz-controls .field { min-width: 0; }
+  .tz-controls .field select { min-width: 12rem; }
+  .tz-controls .btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .tz-rule { font-size: 1.7rem; font-weight: 700; line-height: 1.25; margin: 0 0 .15rem; overflow-wrap: anywhere; }
+  .tz-sub { font-size: 1.5rem; line-height: 1.3; margin: 0 0 .6rem; color: var(--ink); overflow-wrap: anywhere; }
+  .tz-sheet { border: 1px solid var(--line-strong); border-radius: 8px; padding: .3rem; }
+  .tz-svg { display: block; width: 100%; height: auto; }
+  .tz-svg text { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; fill: #1d2733; }
+  .tz-svg .lbl { font-size: var(--tz-font, 24px); }
+  .tz-svg .b { font-weight: 700; }
+  .tz-svg .soft { fill: #3d4756; }
+  .tz-svg .box { stroke: #8b8576; stroke-width: 1.5; }
+  .tz-svg .r-1 { fill: #dce9f8; } .tz-svg .r0 { fill: #f3f0e6; } .tz-svg .r1 { fill: #fbe0bd; }
+  .tz-svg .tint-1 { fill: #3f7fcb; opacity: .2; } .tz-svg .tint1 { fill: #e08a1e; opacity: .26; }
+  .tz-svg .stripe-a { fill: #f6f3e9; } .tz-svg .stripe-b { fill: #e9e4d3; }
+  .tz-svg .land { fill: #c3d1b0; stroke: #7d8f69; stroke-width: .8; fill-rule: evenodd; }
+  .tz-svg .edge { stroke: #b2ab94; stroke-width: 1; }
+  .tz-svg .stem { stroke: #8c97a6; stroke-width: 1.5; }
+  .tz-svg .dline { stroke: #1d2733; stroke-width: 4; }
+  .tz-svg .midline { stroke: #7a1f1f; stroke-width: 4; stroke-dasharray: 12 8; }
+  .tz-svg .midtxt { fill: #7a1f1f; }
+  .tz-svg .dot { fill: #1d2733; stroke: #fff; stroke-width: 1.5; }
+  .tz-svg .leader { stroke: #1d2733; stroke-width: 1.5; }
+  .tz-svg .pin { fill: #1f5fbf; stroke: #fff; stroke-width: 2; }
+  .tz-svg .pin-home { fill: #b45309; stroke: #fff; stroke-width: 2; }
+  .tz-svg text.pin-n { fill: #fff; font-weight: 700; text-anchor: middle; }
+  .tz-svg .swatch { stroke: #8b8576; stroke-width: 1.5; }
+  .tz-cards { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+  .tz-card { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem; font-size: 1.5rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+  .tz-card .nm { font-weight: 700; margin: 0; display: flex; gap: .5rem; align-items: center; }
+  .tz-card .nm .badge { flex: 0 0 auto; min-width: 2.1rem; height: 2.1rem; line-height: 2.1rem; text-align: center; border-radius: 50%; background: #1f5fbf; color: #fff; font-size: 1.5rem; }
+  .tz-card.home .nm .badge { background: #b45309; }
+  .tz-card p { margin: .1rem 0 0; }
+  .tz-card .rel { color: var(--muted); }
+  .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
+  .stage-bar .keys { color: var(--muted); font-size: .85rem; }
+  @media (max-width: 1100px) {
+    body { padding-left: 8px; padding-right: 8px; }
+    .tz-stage { padding: .6rem .5rem .8rem; }
+    .tz-sheet { padding: 0; }
+  }
+  #stage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 1.5vh 2vw; overflow: auto; }
+
+  /* ---- below the stage ---- */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; margin: 1rem 0 0; }
+  .panel h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+  .panel p { margin: 0 0 .6rem; }
+  .pins-list { display: grid; gap: .25rem 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); margin: .5rem 0 0; padding: 0; border: 0; }
+  .pins-list label { display: flex; gap: .45rem; align-items: baseline; font-weight: 400; font-size: .95rem; margin: 0; }
+  .pins-list .ctry { color: var(--muted); font-size: .85rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: flex-end; }
+  details > summary { cursor: pointer; font-weight: 600; }
+  .notes h3 { font-size: 1rem; margin: .8rem 0 .2rem; }
+  .notes p { margin: 0 0 .4rem; max-width: 70rem; }
+  .nw { white-space: nowrap; }
+
+  /* ---- print: portrait Letter, the worksheet and its key ---- */
+  .tz-print { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .tz-print h1 { font-family: Georgia, "Times New Roman", serif; font-size: 18pt; margin: 0 0 8pt; overflow-wrap: anywhere; }
+  .tz-print p { font-size: 12pt; margin: 0 0 6pt; overflow-wrap: anywhere; }
+  .tz-print .tz-who { display: flex; gap: 24pt; margin: 0 0 10pt; font-size: 12pt; }
+  .tz-print .tz-blank { display: inline-block; border-bottom: .8pt solid #000; min-width: 2.2in; }
+  .tz-print table { border-collapse: collapse; width: 100%; font-size: 12pt; margin: 6pt 0 12pt; table-layout: fixed; }
+  .tz-print th, .tz-print td { border: .8pt solid #000; padding: 5pt 7pt; text-align: left; overflow-wrap: anywhere; vertical-align: middle; }
+  .tz-print table.tz-ws td { height: .55in; }
+  .tz-print table.tz-ws th:nth-child(1) { width: 34%; } .tz-print table.tz-ws th:nth-child(2) { width: 34%; } .tz-print table.tz-ws th:nth-child(3) { width: 32%; }
+  .tz-print table.tz-keyt th:nth-child(1) { width: 20%; } .tz-print table.tz-keyt th:nth-child(2) { width: 17%; } .tz-print table.tz-keyt th:nth-child(3) { width: 21%; } .tz-print table.tz-keyt th:nth-child(4) { width: 18%; } .tz-print table.tz-keyt th:nth-child(5) { width: 24%; }
+  .tz-print .tz-line { display: block; border-bottom: .8pt solid #000; height: 22pt; margin: 0 0 4pt; }
+  .tz-print .tz-small { font-size: 10pt; }
+  .tz-print .tz-q { margin: 10pt 0 4pt; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Time Zone Explorer</h1>
+      <p class="sub">Pick a home city and a time. Every band&rsquo;s clock moves, the pinned cities show their real time and date, and the shading shows which bands are on a different date from home, on either side of the dashed midnight line.</p>
+    </div>
+  </div>
+
+  <div id="stage" class="tz-stage">
+    <div class="tz-controls">
+      <div class="field">
+        <label for="homeSel">Home city (&ldquo;here&rdquo;)</label>
+        <select id="homeSel"></select>
+      </div>
+      <div class="field">
+        <label for="dateIn">Day here</label>
+        <input type="date" id="dateIn">
+      </div>
+      <div class="field">
+        <label for="timeIn">Time here</label>
+        <input type="time" id="timeIn">
+      </div>
+      <div class="btns">
+        <button type="button" id="nowBtn" aria-pressed="true">Now</button>
+        <button type="button" class="secondary" id="minusBtn">&minus;1 hour</button>
+        <button type="button" class="secondary" id="plusBtn">+1 hour</button>
+        <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+      </div>
+    </div>
+    <p class="tz-rule" id="rule"></p>
+    <p class="tz-sub" id="dateNote"></p>
+    <div class="tz-sheet paper-sheet" id="sheet">
+      <svg id="svg" class="tz-svg" viewBox="0 0 1200 690" role="img" aria-label="World map cut into 24 time-zone bands, each with its clock" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <ul class="tz-cards" id="cards" aria-label="Pinned cities"></ul>
+    <p class="status" id="status"></p>
+  </div>
+
+  <div class="panel">
+    <details id="pinsBox">
+      <summary id="pinsSummary">Pinned cities</summary>
+      <p class="hint" id="pinsHint" style="margin:.4rem 0 0;color:var(--muted);font-size:.9rem"></p>
+      <fieldset class="pins-list" id="pinsList"><legend class="sr-only">Cities to pin on the map</legend></fieldset>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2>Worksheet: &ldquo;When it&rsquo;s this time here&hellip;&rdquo;</h2>
+    <p id="wsNote">The worksheet asks the time and day in each pinned city (home left out) at the moment shown above, and page two is the key.</p>
+    <div class="btnrow">
+      <div>
+        <label for="printWhat">Print</label>
+        <select id="printWhat">
+          <option value="both">Worksheet and key</option>
+          <option value="sheet">Worksheet only</option>
+          <option value="key">Key only</option>
+        </select>
+      </div>
+      <button type="button" class="secondary" id="preview">Preview pages</button>
+      <button type="button" id="print">Print</button>
+    </div>
+  </div>
+
+  <div class="panel notes">
+    <h2>What to know</h2>
+    <h3>The bands are the idea</h3>
+    <p>Earth turns 15&deg; of longitude every hour, so each 15&deg;-wide band&rsquo;s clock is one hour apart from its neighbours&rsquo;. Each band&rsquo;s clock is simply UTC (the world&rsquo;s reference clock, kept at 0&deg; longitude through Greenwich, with no daylight saving) plus or minus its hours. Real time zones follow borders and the choices of countries, so many cities are not on the band their longitude puts them in: look at the pins.</p>
+    <h3>The date line</h3>
+    <p>The International Date Line runs close to 180&deg; (it bends around countries and island groups). Travelling east across it the date goes back one day; travelling west it jumps ahead one day. UTC&minus;12 and UTC+12 sit either side of it with the same time of day and dates a day apart. The dashed line is where midnight is right now: the date changes there too, and it moves west as the hours pass.</p>
+    <h3>Daylight saving</h3>
+    <p>Your browser knows each place&rsquo;s clock rules for the day you pick, so New York is UTC&minus;5 in January and UTC&minus;4 in July. Many places do not change their clocks (Phoenix, Honolulu, Tokyo, Dubai), and south of the equator summer comes during the northern winter, so Sydney is on daylight time in January.</p>
+    <h3>Half-hour and quarter-hour zones</h3>
+    <p>A few places set their clocks a half hour or a quarter hour off the rest: India is UTC+5:30, Iran UTC+3:30, Newfoundland UTC&minus;3:30 in winter, Adelaide UTC+9:30 (UTC+10:30 in its summer, December to March) and Nepal UTC+5:45. Kiritimati (Kiribati) is UTC+14, the clock furthest ahead on Earth and the first place to start each new day, although its longitude is in band &minus;10.</p>
+  </div>
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+</div>
+<div id="printArea" class="pk-paper"></div>
+
+<script type="module">
+import { CITIES, MAX_PINS, cityByName, localParts, offsetMinutes, isDaylight, formatOffset, zonedToInstant,
+  bandParts, bandLabel, bandSpan, dayDiff, clock12, timeText, dateText, relationText, worksheetRows, spreadPins,
+  normalizeSettings } from './time-zone-explorer/tze-model.js';
+import { mapHeight, toXY, landPath, loadLand } from './time-zone-explorer/tze-map.js';
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = text; return n; };
+const clear = n => { while (n.firstChild) n.removeChild(n.firstChild); };
+const pad = n => String(n).padStart(2, '0');
+
+// ---- the SVG frame ----
+// The drawing is laid out in real pixels at the width the sheet has (never less than MIN_W, below which it scales down),
+// so the clock text keeps its size at any window: 24 px up to a 1300 px sheet, a little larger on a wide projector.
+// 25 bands (UTC-12 and +12 are halves); a clock box is two bands wide and the boxes alternate between two rows.
+const MIN_W = 900;
+function layoutFor(W) {
+  const band = (W + 2) / 26;
+  const font = Math.max(24, Math.min(32, Math.round(W / 56)));
+  const LINE = Math.round(font * 1.1);
+  const boxW = Math.floor(2 * band - 4);
+  const mapX = boxW / 2 + 1, mapW = 24 * band;
+  const rowB = 4 * LINE + 4;
+  const mapTop = 8 * LINE + 14;
+  return { W, band, font, LINE, boxW, mapX, mapW, mapH: mapHeight(mapW), rowB, mapTop, unit: mapW / 360, r: Math.round(font * 0.75) };
+}
+
+// ---- state ----
+const KEY = 'tze_settings_v1';
+let settings = normalizeSettings(Store.get(KEY, { default: null, version: 1 }));
+let mode = settings.time ? 'custom' : 'now';
+let instant = new Date();
+let geo = null;
+const landCache = {};
+function landFor(L) { const k = Math.round(L.mapW * 10); if (!landCache[k]) landCache[k] = landPath(geo, L.mapW); return landCache[k]; }
+let sheetW = 0;
+function sheetWidth() { const sh = $('sheet'); const cs = getComputedStyle(sh); return Math.max(MIN_W, Math.floor(sh.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight))); }
+
+function homeCity() { return cityByName(settings.home); }
+function save() { Store.set(KEY, { home: settings.home, time: mode === 'custom' ? wallOf(instant) : null, cities: settings.cities.slice() }, { version: 1 }); }
+function wallOf(date) { const p = localParts(date, homeCity().zone); return { d: p.year + '-' + pad(p.month) + '-' + pad(p.day), t: pad(p.hour) + ':' + pad(p.minute) }; }
+function instantFromWall(w, zone) {
+  const [y, m, d] = w.d.split('-').map(Number), [h, mi] = w.t.split(':').map(Number);
+  return zonedToInstant({ year: y, month: m, day: d, hour: h, minute: mi }, zone);
+}
+if (settings.time) instant = instantFromWall(settings.time, homeCity().zone).date;
+
+const els = { status: $('status'), live: $('live') };
+function say(msg, isErr) { els.status.textContent = msg; els.status.classList.toggle('err', !!isErr); }
+function announce(msg) { els.live.textContent = ''; setTimeout(() => { els.live.textContent = msg; }, 30); }
+
+// ---- the SVG helpers ----
+function S(tag, attrs, parent, text) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+function render() {
+  const home = homeCity();
+  const hp = localParts(instant, home.zone);
+  const off = offsetMinutes(instant, home.zone);
+  const dst = isDaylight(instant, home.zone);
+
+  // headline
+  $('rule').textContent = 'It is ' + timeText(hp) + ' ' + hp.weekday + ', ' + dateText(hp).split(', ')[1] + ' in ' + home.name + ' (' + formatOffset(off) + (dst ? ', daylight time' : '') + ').';
+
+  // bands: clocks and dates against home
+  const bands = [];
+  for (let k = -12; k <= 12; k++) { const p = bandParts(instant, k); bands.push({ k, p, rel: dayDiff(p, hp) }); }
+  const mid = bands.find(b => b.k >= -11 && b.p.hour === 0);          // the band whose west edge is where the new day starts
+  const left = bands[0].p, right = bands[24].p;
+  $('dateNote').textContent = 'Dashed line = midnight. Left of it the date is ' + (mid ? bandParts(instant, mid.k - 1).weekday : left.weekday) + ', right of it ' + (mid ? mid.p.weekday : right.weekday) + '.';
+
+  // the map
+  const svg = $('svg');
+  sheetW = sheetWidth();
+  const L = layoutFor(sheetW);
+  const { font, LINE, boxW, mapX, mapW, mapH, mapTop, rowB, r } = L;
+  const lonToX = lon => mapX + (lon + 180) * L.unit;
+  clear(svg);
+  svg.style.setProperty('--tz-font', font + 'px');
+  const defs = S('defs', {}, svg);
+  const cp = S('clipPath', { id: 'mapClip' }, defs);
+  S('rect', { x: mapX, y: mapTop, width: mapW, height: mapH }, cp);
+  const gStripes = S('g', {}, svg), gLand = S('g', { 'clip-path': 'url(#mapClip)' }, svg), gTint = S('g', {}, svg), gEdges = S('g', {}, svg);
+  const gClocks = S('g', {}, svg), gPins = S('g', {}, svg), gLabels = S('g', {}, svg);
+
+  for (const b of bands) {
+    const sp = bandSpan(b.k), x0 = lonToX(sp.west), x1 = lonToX(sp.east);
+    S('rect', { x: x0, y: mapTop, width: x1 - x0, height: mapH, class: b.k % 2 === 0 ? 'stripe-a' : 'stripe-b' }, gStripes);
+    if (b.rel !== 0) S('rect', { x: x0, y: mapTop, width: x1 - x0, height: mapH, class: 'tint' + b.rel }, gTint);
+    if (b.k > -12) S('line', { x1: x0, x2: x0, y1: mapTop, y2: mapTop + mapH, class: 'edge' }, gEdges);
+  }
+  if (geo) S('path', { d: landFor(L), class: 'land', transform: 'translate(' + mapX + ' ' + mapTop + ')' }, gLand);
+
+  // the clocks above the bands, staggered in two rows
+  for (const b of bands) {
+    const cx = lonToX(15 * b.k), top = b.k % 2 === 0 ? 0 : rowB, c = clock12(b.p);
+    S('line', { x1: cx, x2: cx, y1: top + LINE * 4, y2: mapTop, class: 'stem' }, gClocks);
+    S('rect', { x: cx - boxW / 2, y: top, width: boxW, height: LINE * 4 + 2, rx: 6, class: 'box r' + b.rel }, gClocks);
+    const t = (row, txt, cls) => S('text', { x: cx, y: top + LINE * row - Math.round(LINE * 0.18), 'text-anchor': 'middle', class: 'lbl ' + (cls || '') }, gClocks, txt);
+    t(1, bandLabel(b.k), 'b soft');
+    t(2, c.clock);
+    t(3, c.ampm);
+    t(4, b.p.weekday.slice(0, 3), 'b');
+  }
+
+  // the date line at both edges, the midnight line, the legend
+  const bottom = mapTop + mapH, rowH = font + 8;
+  for (const x of [mapX, mapX + mapW]) S('line', { x1: x, x2: x, y1: mapTop - 4, y2: bottom + 4, class: 'dline' }, gEdges);
+  S('text', { x: 4, y: bottom + rowH, class: 'lbl b' }, gLabels, 'Date line');
+  S('text', { x: sheetW - 4, y: bottom + rowH, 'text-anchor': 'end', class: 'lbl b' }, gLabels, 'Date line');
+  if (mid) {
+    const mx = lonToX(bandSpan(mid.k).west);
+    S('line', { x1: mx, x2: mx, y1: mapTop - 4, y2: bottom + 4, class: 'midline' }, gEdges);
+    const tx = S('text', { x: mx, y: bottom + 2 * rowH, 'text-anchor': 'middle', class: 'lbl b midtxt' }, gLabels, 'Midnight');
+    const bb = tx.getBBox();
+    const shift = Math.max(0, 2 - bb.x) - Math.max(0, bb.x + bb.width - (sheetW - 2));
+    if (shift) tx.setAttribute('x', mx + shift);
+  }
+  const present = [...new Set(bands.map(b => b.rel))].sort((a, b) => a - b);
+  present.forEach((rel, i) => {
+    const x = 4 + i * Math.floor(sheetW / 3), y = bottom + 3 * rowH;
+    S('rect', { x, y: y - font + 4, width: Math.round(font * 1.25), height: font - 2, rx: 4, class: 'swatch r' + rel }, gLabels);
+    const wd = bands.find(b => b.rel === rel).p.weekday;
+    S('text', { x: x + Math.round(font * 1.25) + 10, y, class: 'lbl' }, gLabels, wd + (rel === 0 ? ' (home’s day)' : rel < 0 ? ' (a day behind)' : ' (a day ahead)'));
+  });
+
+  // pins
+  const pinned = settings.cities.filter(n => n !== home.name).map(n => cityByName(n)).filter(Boolean);
+  const pts = pinned.map(c => { const p = toXY(c.lon, c.lat, mapW); return { id: c.name, x: mapX + p.x, y: mapTop + p.y }; });
+  const hpPt = toXY(home.lon, home.lat, mapW);
+  pts.push({ id: home.name, x: mapX + hpPt.x, y: mapTop + hpPt.y });
+  const placed = spreadPins(pts, 2 * r + 2, { left: r + 2, right: sheetW - r - 2, top: mapTop + r + 1, bottom: mapTop + mapH - r - 1 });
+  const byId = Object.fromEntries(placed.map(p => [p.id, p]));
+  const order = pinned.map(c => c.name).concat([home.name]);
+  order.forEach((name, i) => {
+    const p = byId[name], isHome = name === home.name;
+    if (p.moved) S('line', { x1: p.x, y1: p.y, x2: p.px, y2: p.py, class: 'leader' }, gPins);
+    S('circle', { cx: p.x, cy: p.y, r: 5, class: 'dot' }, gPins);
+    S('circle', { cx: p.px, cy: p.py, r, class: isHome ? 'pin-home' : 'pin' }, gPins);
+    S('text', { x: p.px, y: p.py + Math.round(font * 0.33), class: 'lbl pin-n' }, gPins, isHome ? 'H' : String(i + 1));
+  });
+  svg.setAttribute('viewBox', '0 0 ' + sheetW + ' ' + (bottom + 3 * rowH + 10));
+  svg.setAttribute('aria-label', 'World map cut into 24 time-zone bands, each with its clock. It is ' + timeText(hp) + ' ' + hp.weekday + ' in ' + home.name + '.');
+
+  // cards
+  const cards = $('cards');
+  clear(cards);
+  const mk = (c, num, isHome) => {
+    const p = localParts(instant, c.zone), o = offsetMinutes(instant, c.zone), diff = dayDiff(p, hp);
+    const li = el('li', 'tz-card' + (isHome ? ' home' : ''));
+    const nm = el('p', 'nm'); nm.appendChild(el('span', 'badge', num)); nm.appendChild(el('span', '', c.name + (isHome ? ' (home)' : ''))); li.appendChild(nm);
+    li.appendChild(el('p', '', timeText(p) + ' ' + p.weekday));
+    li.appendChild(el('p', 'rel', formatOffset(o) + (isDaylight(instant, c.zone) ? ', daylight time' : '') + (isHome ? '' : ', ' + relationText(diff))));
+    return li;
+  };
+  cards.appendChild(mk(home, 'H', true));
+  pinned.forEach((c, i) => cards.appendChild(mk(c, String(i + 1), false)));
+
+  // inputs follow the home clock (not while one is being typed in)
+  const w = wallOf(instant);
+  if (document.activeElement !== $('dateIn')) $('dateIn').value = w.d;
+  if (document.activeElement !== $('timeIn')) $('timeIn').value = w.t;
+  $('nowBtn').setAttribute('aria-pressed', mode === 'now' ? 'true' : 'false');
+  $('homeSel').value = home.name;
+  renderPinsSummary();
+  document.body.setAttribute('data-minute', String(Math.floor(instant.getTime() / 60000)));
+}
+
+// ---- pinned-city chooser ----
+function buildPins() {
+  const box = $('pinsList');
+  for (const c of CITIES) {
+    const lab = el('label');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = c.name; cb.id = 'pin-' + c.name.replace(/[^A-Za-z]/g, '');
+    cb.addEventListener('change', () => {
+      const set = settings.cities.filter(n => n !== c.name);
+      if (cb.checked) set.push(c.name);
+      if (set.length > MAX_PINS) { cb.checked = false; say('Eight cities is the most that fit: untick one first.', true); return; }
+      settings.cities = CITIES.map(x => x.name).filter(n => set.includes(n));
+      say(''); save(); render(); syncPins();
+    });
+    lab.appendChild(cb);
+    lab.appendChild(el('span', '', c.name));
+    lab.appendChild(el('span', 'ctry', c.country));
+    box.appendChild(lab);
+  }
+}
+function syncPins() {
+  const full = settings.cities.length >= MAX_PINS;
+  for (const cb of $('pinsList').querySelectorAll('input')) {
+    cb.checked = settings.cities.includes(cb.value);
+    cb.disabled = full && !cb.checked;
+  }
+}
+function renderPinsSummary() {
+  $('pinsSummary').textContent = 'Pinned cities: ' + settings.cities.length + ' of ' + MAX_PINS + ' (change)';
+  $('pinsHint').textContent = settings.cities.length >= MAX_PINS ? 'Eight pinned: untick one to pick another.' : 'Tick up to ' + MAX_PINS + '. Pins are numbered on the map in the order of the cards.';
+}
+
+// ---- controls ----
+function fillHome() {
+  const sel = $('homeSel');
+  for (const c of CITIES) { const o = el('option', '', c.name + ', ' + c.country); o.value = c.name; sel.appendChild(o); }
+}
+function setInstant(date, custom) {
+  instant = date; mode = custom ? 'custom' : 'now';
+  render(); save();
+}
+function applyInputs() {
+  const d = $('dateIn').value, t = $('timeIn').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}$/.test(t)) return;
+  const r = instantFromWall({ d, t }, homeCity().zone);
+  if (!r.exact) {
+    say('That time never happens in ' + homeCity().name + ' (the clocks skip an hour that night), so the clocks show an hour later.', true);
+    $('dateIn').blur(); $('timeIn').blur();
+  } else say('');
+  setInstant(r.date, true);
+}
+$('dateIn').addEventListener('change', applyInputs);
+$('timeIn').addEventListener('change', applyInputs);
+$('nowBtn').addEventListener('click', () => { say(''); setInstant(new Date(), false); announce('Clocks follow the real time now.'); });
+$('minusBtn').addEventListener('click', () => { say(''); setInstant(new Date(instant.getTime() - 3600000), true); });
+$('plusBtn').addEventListener('click', () => { say(''); setInstant(new Date(instant.getTime() + 3600000), true); });
+$('homeSel').addEventListener('change', () => {
+  const next = cityByName($('homeSel').value);
+  if (!next) return;
+  const wall = wallOf(instant), keep = mode === 'custom';
+  settings.home = next.name;
+  say('');
+  if (keep) { const r = instantFromWall(wall, next.zone); instant = r.date; if (!r.exact) say('That time never happens in ' + next.name + ', so the clocks show an hour later.', true); }
+  save(); render();
+  announce('Home is now ' + next.name + '.');
+});
+setInterval(() => { if (mode === 'now') { const n = new Date(); if (Math.floor(n.getTime() / 60000) !== Math.floor(instant.getTime() / 60000)) { instant = n; render(); } } }, 5000);
+
+Stage.mount($('stage'), { button: $('stageBtn'), labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' } });
+
+// ---- the worksheet (print kit) ----
+function cityPage(title, build) { const pg = el('section', 'pk-page tz-print'); pg.appendChild(el('h1', '', title)); build(pg); return pg; }
+function headLine() {
+  const home = homeCity(), hp = localParts(instant, home.zone);
+  return 'When it is ' + timeText(hp) + ' on ' + dateText(hp) + ', ' + hp.year + ', in ' + home.name + '…';
+}
+function sheetPage(rows) {
+  const home = homeCity(), hp = localParts(instant, home.zone);
+  return cityPage(headLine(), pg => {
+    const who = el('p', 'tz-who');
+    for (const w of ['Name', 'Date']) { const sp = el('span', '', w + ' '); sp.appendChild(el('span', 'tz-blank')); who.appendChild(sp); }
+    pg.appendChild(who);
+    pg.appendChild(el('p', '', 'Use the pinned cities on the map and their cards, not just the band clocks: a city\u2019s real clock can differ from its band. For each city below, write the time and the day of the week there at the same moment that it is ' + timeText(hp) + ' ' + hp.weekday + ' in ' + home.name + '. Watch for half-hour zones and daylight time, and cross the date line carefully.'));
+    const t = el('table', 'tz-ws'), hd = el('tr');
+    for (const h of ['City', 'Time there', 'Day there']) { const th = el('th', '', h); th.scope = 'col'; hd.appendChild(th); }
+    const thead = el('thead'); thead.appendChild(hd); t.appendChild(thead);
+    const tb = el('tbody');
+    for (const r of rows) { const tr = el('tr'); const td = el('td'); td.appendChild(el('strong', '', r.name)); td.appendChild(document.createTextNode(', ' + r.country)); tr.appendChild(td); tr.appendChild(el('td')); tr.appendChild(el('td')); tb.appendChild(tr); }
+    t.appendChild(tb); pg.appendChild(t);
+    pg.appendChild(el('p', 'tz-q', 'Think about it'));
+    pg.appendChild(el('p', '', '1. Which of these cities are on a different day than ' + home.name + '? Why?'));
+    pg.appendChild(el('span', 'tz-line')); pg.appendChild(el('span', 'tz-line'));
+    pg.appendChild(el('p', '', '2. In your own words, why is it a different day in some places at the same moment?'));
+    pg.appendChild(el('span', 'tz-line')); pg.appendChild(el('span', 'tz-line'));
+  });
+}
+function keyPage(rows) {
+  const home = homeCity(), hp = localParts(instant, home.zone);
+  return cityPage('Answer key: ' + headLine(), pg => {
+    const t = el('table', 'tz-keyt'), hd = el('tr');
+    for (const h of ['City', 'Time there', 'Day there', 'Clock', 'Date against ' + home.name]) { const th = el('th', '', h); th.scope = 'col'; hd.appendChild(th); }
+    const thead = el('thead'); thead.appendChild(hd); t.appendChild(thead);
+    const tb = el('tbody');
+    for (const r of rows) {
+      const tr = el('tr');
+      tr.appendChild(el('td', '', r.name));
+      tr.appendChild(el('td', '', r.time));
+      tr.appendChild(el('td', '', r.day));
+      tr.appendChild(el('td', '', r.offsetText + (r.daylight ? ' (daylight time)' : '')));
+      tr.appendChild(el('td', '', r.relation));
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb); pg.appendChild(t);
+    const diff = rows.filter(r => r.diff !== 0);
+    pg.appendChild(el('p', '', '1. ' + (diff.length ? 'On a different day than ' + home.name + ' (' + hp.weekday + '): ' + diff.map(r => r.name + ' (' + r.day + ')').join(', ') + '.' : 'None of these cities is on a different day than ' + home.name + ' at this moment.') + ' A city is on a different day when the time difference carries it across midnight.'));
+    pg.appendChild(el('p', '', '2. Because Earth turns, it is always midnight somewhere. Between that midnight line and the date line to its east, the new day has already started; west of the midnight line it is still the day before. So at almost every moment two dates are in use on Earth at once, and two places can be on different days at the same moment.'));
+    pg.appendChild(el('p', 'tz-small', 'Every answer was worked out by the browser from the real time-zone rules for ' + dateText(hp) + ', ' + hp.year + ', daylight saving included. Different days of the year can give different answers.'));
+  });
+}
+function buildSheet() {
+  const what = $('printWhat').value, root = el('div', 'tz-sheet-root');
+  const rows = worksheetRows(instant, settings.home, settings.cities);
+  if (!rows.length) {
+    root.appendChild(cityPage('Time zone worksheet', pg => pg.appendChild(el('p', '', 'Pin at least one city other than ' + settings.home + ' first, then print again.'))));
+    return root;
+  }
+  if (what !== 'key') root.appendChild(sheetPage(rows));
+  if (what !== 'sheet') root.appendChild(keyPage(rows));
+  return root;
+}
+PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+let built = false;
+function buildPrint() { built = true; const area = $('printArea'); clear(area); area.appendChild(buildSheet()); return true; }
+function printIt() { if (buildPrint()) window.print(); }
+$('print').addEventListener('click', printIt);
+$('preview').addEventListener('click', () => { if (buildPrint()) PrintKit.preview({ trigger: $('preview'), onPrint: printIt }); });
+window.addEventListener('beforeprint', () => { if (!built) buildPrint(); });
+window.addEventListener('afterprint', () => { built = false; });
+
+// the drawing is laid out in pixels, so it is drawn again when the sheet changes width
+if (window.ResizeObserver) {
+  new ResizeObserver(() => { if (sheetWidth() !== sheetW) render(); }).observe($('sheet'));
+}
+
+// ---- go ----
+fillHome();
+buildPins();
+syncPins();
+render();
+document.body.setAttribute('data-ready', 'yes');
+loadLand().then(g => { geo = g; render(); document.body.setAttribute('data-land', 'yes'); })
+  .catch(err => { say('The land outline could not be loaded (' + String(err && err.message || err) + '), but the bands, clocks and cities still work.', true); document.body.setAttribute('data-land', 'failed'); });
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
