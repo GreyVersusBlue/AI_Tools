@@ -289,7 +289,7 @@ for (const [n, set] of picSets.entries()) {
       ok(pts.every((_, v) => near(interior(pts, v), 90, 0.005) === right.includes(v)), `${where}: right-angle marks are exactly the right angles`);
       const ar = spec.arrows || [];
       ok(ar.every(a => ar.every(b => (a[1] === b[1]) === parallelSides(pts, a[0], b[0]))), `${where}: arrow marks match parallel sides`);
-      if (n === 1) ok(pts.every((_, a) => pts.every((__, b) => a >= b || !parallelSides(pts, a, b) || (ar.some(x => x[0] === a) && ar.some(y => y[0] === b && y[1] === ar.find(x => x[0] === a)[1])))), `${where}: every parallel pair is marked`);
+      if (n === 1 && right.length !== 4) ok(pts.every((_, a) => pts.every((__, b) => a >= b || !parallelSides(pts, a, b) || (ar.some(x => x[0] === a) && ar.some(y => y[0] === b && y[1] === ar.find(x => x[0] === a)[1])))), `${where}: every parallel pair is marked`);
     }
     if (spec.kind === 'tape') {
       ok(spec.rows.every(r => r.parts.every(u => Number.isInteger(u) && u > 0)) && (spec.total === undefined || Number(spec.total) === total(spec.rows[0])), `${where}: whole units, and the label is the total`);

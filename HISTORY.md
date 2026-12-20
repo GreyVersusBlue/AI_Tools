@@ -16,6 +16,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Tests.** `smoke-estimate-core.mjs` (350: a predicate per reason for all 36 sets, computed from the item text or from the drawing spec; mutation checked), `smoke-routines.mjs` (177: every set at 1280x720, 1920x1080 and 1024x768 on the page and on stage, both fonts, drawing text >= 24 px, 360 px no sideways scroll, the Level choice, saved field absent at 6-8), `smoke-stage-fit.mjs` (322). Content: two Opus reads (text sets; picture sets with coordinates); fixes taken: the set 15 standard-form reason (now "negative slope (-2/5)"), SSA ("does not always prove"), the rhombus redrawn so it does not read as a square, arrows no longer sit on the tick marks and all point one way.
 
+**Verifier fix pass (v1001).** The regular-pentagon reason now reads "The only five-sided shape with all sides equal"; the x >= 4 ray "starts to the right of 3"; the rectangle card lost its parallel arrows (its right-angle marks already show parallel sides; the suite's every-parallel-pair-marked check skips a card with four right angles).
+
 **Not verified.** Nothing printed or projected in a real room; `test:theme` dark rollout and `test:brand` not run (parallel-mode rule).
 
 ---
