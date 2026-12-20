@@ -20,6 +20,10 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-443 fix pass (verifier notes; `CACHE_VERSION` v995, one above v994; no decision numbers)
+
+Text only on 151: Adelaide's daylight time is "October to April" (it said December to March); UTC is "the world's reference clock, which matches the time at 0° longitude through Greenwich"; the key's answer says at every moment at least two dates are in use, and for about two hours a day three.
+
 ## AI-442 (selector line code, in-process): 046 Blank Map Generator, historical starters pack 2 (wishlist WH07; `CACHE_VERSION` v992, one above main's v991; no decision numbers)
 
 **What shipped.** Four starters appended to `STARTER_PROJECTS` in `Tools/blank-map-generator/bmg-starters.js` (nothing reordered; now 12): "US statehood, 1787 to 1959" (`usa-50`, 12 slices 1790 to 1959, "year: N states", key top right), "The Union and the Confederacy, 1861" (`usa-48`, February: 7 seceded, June: 11; Union solid blue, Confederacy gold, the four border slave states hatched blue; Kansas and West Virginia with the Union, territories unshaded), "African independence, 1950 to 2011" (`africa`, slices 1950, 1960, 1970, 1980, 1990, 2011; Libya (24 Dec 1951) is in 1960, Somaliland shaded with Somalia, W. Sahara never; the note names Cabo Verde, Comoros, Mauritius, Sao Tome and Principe and Seychelles as absent from the data) and "Growth of the European Union, 1957 to 2020" (`europe`, nine slices; Germany from 1957, Cyprus but not N. Cyprus, Malta absent, the UK unshaded and labelled "UK left in 2020"). Cumulative: blue is what was in at the slice before, gold what came since; blue and gold were chosen to stay apart in greyscale and carry no verdict. All four open widescreen and say they are today's borders. No map data added. The 046 sample card now says "nine from history".

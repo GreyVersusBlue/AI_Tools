@@ -227,13 +227,13 @@
   <div class="panel notes">
     <h2>What to know</h2>
     <h3>The bands are the idea</h3>
-    <p>Earth turns 15&deg; of longitude every hour, so each 15&deg;-wide band&rsquo;s clock is one hour apart from its neighbours&rsquo;. Each band&rsquo;s clock is simply UTC (the world&rsquo;s reference clock, kept at 0&deg; longitude through Greenwich, with no daylight saving) plus or minus its hours. Real time zones follow borders and the choices of countries, so many cities are not on the band their longitude puts them in: look at the pins.</p>
+    <p>Earth turns 15&deg; of longitude every hour, so each 15&deg;-wide band&rsquo;s clock is one hour apart from its neighbours&rsquo;. Each band&rsquo;s clock is simply UTC (the world&rsquo;s reference clock, which matches the time at 0&deg; longitude through Greenwich) plus or minus its hours. Real time zones follow borders and the choices of countries, so many cities are not on the band their longitude puts them in: look at the pins.</p>
     <h3>The date line</h3>
     <p>The International Date Line runs close to 180&deg; (it bends around countries and island groups). Travelling east across it the date goes back one day; travelling west it jumps ahead one day. UTC&minus;12 and UTC+12 sit either side of it with the same time of day and dates a day apart. The dashed line is where midnight is right now: the date changes there too, and it moves west as the hours pass.</p>
     <h3>Daylight saving</h3>
     <p>Your browser knows each place&rsquo;s clock rules for the day you pick, so New York is UTC&minus;5 in January and UTC&minus;4 in July. Many places do not change their clocks (Phoenix, Honolulu, Tokyo, Dubai), and south of the equator summer comes during the northern winter, so Sydney is on daylight time in January.</p>
     <h3>Half-hour and quarter-hour zones</h3>
-    <p>A few places set their clocks a half hour or a quarter hour off the rest: India is UTC+5:30, Iran UTC+3:30, Newfoundland UTC&minus;3:30 in winter, Adelaide UTC+9:30 (UTC+10:30 in its summer, December to March) and Nepal UTC+5:45. Kiritimati (Kiribati) is UTC+14, the clock furthest ahead on Earth and the first place to start each new day, although its longitude is in band &minus;10.</p>
+    <p>A few places set their clocks a half hour or a quarter hour off the rest: India is UTC+5:30, Iran UTC+3:30, Newfoundland UTC&minus;3:30 in winter, Adelaide UTC+9:30 (UTC+10:30 on daylight time, October to April) and Nepal UTC+5:45. Kiritimati (Kiribati) is UTC+14, the clock furthest ahead on Earth and the first place to start each new day, although its longitude is in band &minus;10.</p>
   </div>
   <div id="live" class="sr-only" role="status" aria-live="polite"></div>
 </div>
@@ -527,7 +527,7 @@ function keyPage(rows) {
     t.appendChild(tb); pg.appendChild(t);
     const diff = rows.filter(r => r.diff !== 0);
     pg.appendChild(el('p', '', '1. ' + (diff.length ? 'On a different day than ' + home.name + ' (' + hp.weekday + '): ' + diff.map(r => r.name + ' (' + r.day + ')').join(', ') + '.' : 'None of these cities is on a different day than ' + home.name + ' at this moment.') + ' A city is on a different day when the time difference carries it across midnight.'));
-    pg.appendChild(el('p', '', '2. Because Earth turns, it is always midnight somewhere. Between that midnight line and the date line to its east, the new day has already started; west of the midnight line it is still the day before. So at almost every moment two dates are in use on Earth at once, and two places can be on different days at the same moment.'));
+    pg.appendChild(el('p', '', '2. Because Earth turns, it is always midnight somewhere. Between that midnight line and the date line to its east, the new day has already started; west of the midnight line it is still the day before. At every moment at least two dates are in use on Earth, and for about two hours a day there are three. So two places can be on different days at the same moment.'));
     pg.appendChild(el('p', 'tz-small', 'Every answer was worked out by the browser from the real time-zone rules for ' + dateText(hp) + ', ' + hp.year + ', daylight saving included. Different days of the year can give different answers.'));
   });
 }
