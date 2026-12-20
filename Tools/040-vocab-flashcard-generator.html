@@ -193,6 +193,20 @@
   .flash-card .pos { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; margin-bottom: .15rem; }
   .flash-card .def { font-size: .82rem; color: var(--muted); margin-top: .3rem; overflow-wrap: break-word; }
   .flash-card .example { font-style: italic; color: var(--muted); margin-top: .2rem; overflow-wrap: break-word; }
+  /* The Spanish deck names are the longest in the list ("Spanish: Greetings and courtesy (20 words)"): a smaller face keeps the chosen name inside the select under the DejaVu fonts. */
+  #starterPack { font-size: .8rem; }
+  /* Gender on cards (WG15): a stripe along the top edge and the letter m, f or n under the word, never the colour alone.
+     Token colours from ink-paper (a card is a paper-sheet, so these are the light tokens). The stripe is out of the flow,
+     so a card's text keeps its place; print-color-adjust keeps it on paper. */
+  .flash-card.gcol, .fold-card.gcol { position: relative; }
+  .gstripe { position: absolute; left: 0; right: 0; top: 0; height: .06in; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .gcol-m .gstripe { background: var(--accent-2); }
+  .gcol-f .gstripe { background: var(--err); }
+  .gcol-n .gstripe { background: var(--muted); }
+  .gletter { font-size: .7rem; font-weight: 700; line-height: 1; margin-top: .1rem; }
+  .gcol-m .gletter { color: var(--accent-2); }
+  .gcol-f .gletter { color: var(--err); }
+  .gcol-n .gletter { color: var(--muted); }
   /* A picture on a card: its size is set in script from the card's share of the page. */
   .card-pic { display: block; max-width: 100%; object-fit: contain; margin: 0 auto .08in; min-height: 0; flex-shrink: 1; }
   .pic-list { list-style: none; margin: 0 0 .6rem; padding: 0; max-height: 16rem; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
@@ -471,6 +485,13 @@
             <option value="duplex">Double-sided (front page, then back page mirrored)</option>
             <option value="fold">Single-sided fold-over (no duplex printer needed)</option>
           </select>
+          <label for="genderMode">Gender on cards</label>
+          <select id="genderMode">
+            <option value="off">Off</option>
+            <option value="article">Article (el, la, der, die, das&hellip;)</option>
+            <option value="colour">Colour stripe and the letter m, f or n</option>
+          </select>
+          <p class="hint" id="genderHint" style="margin:.3rem 0 0;">Shows each word&rsquo;s gender from the Gender column in Word Lists on the front of the card. A word with no gender is left as it is.</p>
           <button type="button" class="secondary" id="previewAlignTestBtn" style="margin-top:.5rem;">Preview alignment test page</button>
           <button type="button" class="secondary" id="alignTestBtn" style="margin-top:.5rem;">Print alignment test page</button>
           <p class="hint" id="alignTestHint" style="margin:.3rem 0 0;">Prints one numbered front page and one numbered back page — no
@@ -785,7 +806,7 @@
    'reviewShowBtn','reviewGotBtn','reviewMissBtn','reviewEnd','reviewSummary','reviewNone','reviewMissedList','reviewAgainBtn','reviewAllBtn',
    'reviewPreviewBtn','reviewPrintBtn','reviewListBtn','reviewStatus','frayerFill','frayerPerPage','clozeBank','srPart','srDay','srDayWrap','srPerDay','srSteps','srStart',
    'quizLang','quizLangNote','wallPart','unitAll','unitAllBtn','unitRows','unitNames','unitRetire',
-   'flashCols','flashRows','cardSizePreset','flashLayout','wallPerPage','wallShowDef',
+   'flashCols','flashRows','cardSizePreset','flashLayout','genderMode','wallPerPage','wallShowDef',
    'sortOrder','shuffleOrder','showGuides','bingoCount','bingoField',
    'printBtn','previewBtn','alignTestBtn','previewAlignTestBtn','alignTestHint','previewArea','previewNote','printNote','sheetView','printArea',
    'shareBtn','shareNote',
@@ -798,7 +819,7 @@
 
   // state: { name, words: "raw textarea text", mode, flashCols, flashRows, wallPerPage, wallShowDef,
   //   sortOrder: 'none'|'az'|'za', shuffle, showGuides, cardSizePreset: 'grid'|'3x5'|'4x6', flashLayout: 'duplex'|'fold',
-  //   bingoCount, bingoField: 'term'|'definition' }
+  //   bingoCount, bingoField: 'term'|'definition', genderMode?: 'article'|'colour' (a field only when set; off is the default) }
   // mode: 'flashcards'|'wordwall'|'quiz'|'wordsearch'|'crossword'|'bingo'|'matching' — the last four are the "more
   // printables" formats built from the same parsed word list by VfgPrintables (vfg-printables.js), a pure-logic
   // sibling of VocabLayout with its own Node test suite (test/printables-logic.test.mjs).
@@ -855,6 +876,9 @@
     state.showGuides = els.showGuides.checked;
     state.bingoCount = Math.max(1, Math.min(12, parseInt(els.bingoCount.value, 10) || 4));
     state.bingoField = els.bingoField.value === 'definition' ? 'definition' : 'term';
+    /* Gender on cards: a field only when it is on, so a list that never used it is stored exactly as before. */
+    if (els.genderMode.value === 'article' || els.genderMode.value === 'colour') state.genderMode = els.genderMode.value;
+    else delete state.genderMode;
     /* The study printables' settings live in one `study` field, which the record only gets once a
        setting differs from its default (like the play modes' fields on 030's board): a list nobody
        used them on is stored exactly as before. */
@@ -899,7 +923,33 @@
     var items = VocabLayout.parseWordList(state.words);
     items = VocabLayout.sortItems(items, state.sortOrder || 'none');
     if (state.shuffle) items = VocabLayout.shuffleItems(items);
-    return items;
+    return withGender(items);
+  }
+
+  /* Gender on cards: the gender and the language come from the list's record in Word Lists (the page's own
+     word text has no gender column). With the setting off the items are returned as they are, so an old deck
+     is built exactly as it was. */
+  function withGender(items) {
+    if (!(state.genderMode === 'article' || state.genderMode === 'colour') || !window.VfgStarters) return items;
+    var hl = hubDo(function () { return WordList.get(state.name); });
+    var lang = hubDo(function () { return WordList.getLang(state.name); }) || '';
+    var by = {};
+    if (hl) hl.words.forEach(function (w) { var k = w.term.toLowerCase(); if (!by[k] && w.gender) by[k] = w.gender; });
+    return items.map(function (it) {
+      var g = VfgStarters.genderCode(by[it.term.toLowerCase()]);
+      if (!g) return it;
+      var c = Object.assign({}, it);
+      c.gender = g;
+      c.shown = state.genderMode === 'article' ? VfgStarters.genderArticle(lang, g, it.term) : it.term;
+      return c;
+    });
+  }
+  /* The word on the front of a card, with its gender marking when there is one. */
+  function termShown(item) { return item.shown || item.term; }
+  function genderMarks(card, item) {
+    if (state.genderMode !== 'colour' || !item.gender) return;
+    card.classList.add('gcol', 'gcol-' + item.gender);
+    card.insertBefore(el('div', 'gstripe'), card.firstChild);
   }
 
   // Fixed-size cards can't grow to fit long text, so shrink the font instead of letting it clip —
@@ -999,8 +1049,10 @@
     var card = el('div', guideClass('flash-card'));
     var pic = picEl(item.term, flashPicIn(state.flashCols * state.flashRows));
     if (pic) card.appendChild(pic);
-    card.appendChild(el('div', 'term', item.term));
+    card.appendChild(el('div', 'term', termShown(item)));
+    if (state.genderMode === 'colour' && item.gender) card.appendChild(el('div', 'gletter', item.gender));
     if (item.pronunciation) card.appendChild(el('div', 'pron', item.pronunciation));
+    genderMarks(card, item);
     return card;
   }
   function defCard(item) {
@@ -1054,12 +1106,14 @@
     var card = el('div', guideClass('fold-card'));
     var top = el('div', 'fold-half fold-term');
     var foldPic = picEl(item.term, Math.max(0.4, flashPicIn(perPage) / 2));
-    if (foldPic) {
+    var gLetter = state.genderMode === 'colour' && item.gender;
+    if (foldPic || gLetter) {
       var topText = el('div', 'fold-term-text');
-      topText.appendChild(foldPic);
-      topText.appendChild(el('div', 'term', item.term));
+      if (foldPic) topText.appendChild(foldPic);
+      topText.appendChild(el('div', 'term', termShown(item)));
+      if (gLetter) topText.appendChild(el('div', 'gletter', item.gender));
       top.appendChild(topText);
-    } else top.appendChild(el('div', 'term', item.term));
+    } else top.appendChild(el('div', 'term', termShown(item)));
     if (item.pronunciation) top.appendChild(el('div', 'pron', item.pronunciation));
     var inner = el('div', 'fold-def-inner');
     if (item.partOfSpeech) inner.appendChild(el('div', 'pos', item.partOfSpeech));
@@ -1070,6 +1124,7 @@
     card.appendChild(top);
     card.appendChild(el('div', 'fold-line'));
     card.appendChild(bottom);
+    genderMarks(card, item);
     return card;
   }
 
@@ -2217,6 +2272,7 @@
     els.showGuides.checked = state.showGuides !== false;
     els.bingoCount.value = state.bingoCount || 4;
     els.bingoField.value = state.bingoField === 'definition' ? 'definition' : 'term';
+    els.genderMode.value = state.genderMode === 'article' || state.genderMode === 'colour' ? state.genderMode : 'off';
     var st = studyClean(state.study);
     els.frayerFill.value = st.frayerFill; els.frayerPerPage.value = String(st.frayerPerPage); els.clozeBank.checked = st.clozeBank;
     els.srStart.value = st.srStart; els.srPerDay.value = st.srPerDay; els.srSteps.value = st.srSteps;
@@ -2308,6 +2364,7 @@
   els.wallPerPage.addEventListener('change', renderPreview);
   els.wallShowDef.addEventListener('change', renderPreview);
   els.sortOrder.addEventListener('change', renderPreview);
+  els.genderMode.addEventListener('change', renderPreview);
   els.shuffleOrder.addEventListener('change', renderPreview);
   els.showGuides.addEventListener('change', renderPreview);
   els.bingoCount.addEventListener('input', function () { currentPreviewIndex = 0; renderPreview(); });
@@ -2383,6 +2440,7 @@
       bingoCount: Math.max(1, Math.min(12, parseInt(parsed.bingoCount, 10) || 4)),
       bingoField: parsed.bingoField === 'definition' ? 'definition' : 'term'
     };
+    if (parsed.genderMode === 'article' || parsed.genderMode === 'colour') out.genderMode = parsed.genderMode;
     if (parsed.study && typeof parsed.study === 'object') out.study = studyClean(parsed.study);
     return out;
   }
@@ -2417,7 +2475,7 @@
     readFormIntoState();
     save();
     if (!VocabLayout.parseWordList(state.words).length) return null;
-    return {
+    var payload = {
       v: 1,
       name: state.name,
       words: state.words,
@@ -2434,6 +2492,8 @@
       bingoCount: state.bingoCount,
       bingoField: state.bingoField
     };
+    if (state.genderMode) payload.genderMode = state.genderMode;
+    return payload;
   }
 
   Share.mount(els.shareBtn, {

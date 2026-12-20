@@ -12159,6 +12159,10 @@ work, and don't promote one without Devon saying so.
   each, tags `tier2`, `grade:9-10` / `grade:11-12`) and "Word roots, high school" (25, `grade:9-12`,
   `ROOT_NOTE`). The packs of each earlier part are pinned by a SHA-256 in `starters-logic.test.mjs`; a later pack is
   appended with a new id and a pin of the packs before it.
+- **World-language starter decks and gender on cards, wishlist 2026-12-13 WG15: parts a, b and c done (v988 AI-440, v990 AI-441); split: d left.**
+  A "Gender on cards" setting (Off, Article, Colour; Off is the default) and the Spanish, French and German decks (175 words
+  each, `lang` 'es', 'fr', 'de', each word with a `gender`). Left: (d) 051 Label Maker's "Classroom objects" packs in its
+  10 languages and its `lang`/`dir` on label text.
 - ~~**Partially done — 2026-08-13.** **More printable formats from the same
   list**: a word search, a crossword, a matching worksheet, a bingo card set
   **(shipped this round — see Status)**, plus a Frayer model page per word
@@ -12650,6 +12654,9 @@ where. New quick wins surfaced by future rounds go here.
 - **Done —** **Historical starter projects** (H03, AI-208, v749): Louisiana Purchase (1783 and 1803 slices), Roman
   Empire, Silk Road and River Valley Civilizations, shaded on today's borders from the data already shipped
   (`bmg-starters.js`; `HISTORY.md` has the calls).
+- **Done —** **Historical starters pack 2** (wishlist WH07, AI-442, v992): four dated starters on today's borders, US statehood
+  1790 to 1959 (12 slices), the Union and the Confederacy (Feb and June 1861), African independence (1950 to 2011) and EU
+  growth (1957 to 2020), `bmg-starters.js`; dates held by `starters.test.mjs` (`HISTORY.md` has the checks).
 - **Done —** **Built-in choropleth data packs** (wishlist WH08, AI-391, v927): a Data pack menu in Shade by data with
   nine packs (US density, median age, electoral votes, statehood; world population, GDP per person, life expectancy,
   urban share, internet use), `bmg-datapacks.js`; the key names the pack's source and year (`HISTORY.md` has the sources).

@@ -3,6 +3,7 @@
 //
 //   node Tools/blank-map-generator/test/smoke-starters-layout.mjs   (npm run test:blank-map-starters-layout)
 //
+// WH07 (AI-442): the four time lines carry no labels but the UK's, so a slice counts as filled when it has shaded regions.
 // For every historical starter, every time slice it has, and three window sizes (1920×1080, 1280×720, 1024×768):
 //
 //   On screen (the map preview is what a projector shows):
@@ -28,7 +29,8 @@ const PORT = 9124;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/046-blank-map-generator.html';
 const SIZES = [[1920, 1080], [1280, 720], [1024, 768]];
-const HISTORICAL = { 3: 'Louisiana Purchase', 4: 'Roman Empire', 5: 'Silk Road', 6: 'Silk Road (route close-up)', 7: 'River Valley Civilizations' };
+const HISTORICAL = { 3: 'Louisiana Purchase', 4: 'Roman Empire', 5: 'Silk Road', 6: 'Silk Road (route close-up)', 7: 'River Valley Civilizations',
+  8: 'US statehood, 1787 to 1959', 9: 'The Union and the Confederacy, 1861', 10: 'African independence, 1950 to 2011', 11: 'Growth of the European Union, 1957 to 2020' };
 
 let passed = 0, failed = 0;
 const fails = [];
@@ -74,7 +76,7 @@ function measureScreen() {
     }
   });
   const routeMid = routeYs.length ? (Math.min(...routeYs) + Math.max(...routeYs)) / 2 : null;
-  return { items: items.length, captions: captions.length, overlaps, outside, clipped, lineHits: lineHits.slice(0, 3), lines: routeYs.length,
+  return { items: items.length, shaded: document.querySelectorAll('#regionSvg [fill]').length, captions: captions.length, overlaps, outside, clipped, lineHits: lineHits.slice(0, 3), lines: routeYs.length,
     routeMidFrac: routeMid === null ? null : (routeMid - vp.top) / (vp.bottom - vp.top),
     keyCorner: key ? { right: vp.right - key.r, top: key.t - vp.top, left: key.l - vp.left } : null };
 }
@@ -124,7 +126,7 @@ for (const [w, h] of SIZES) {
       await page.mouse.move(2, 2);
 
       const scr = await page.evaluate(measureScreen);
-      ok(scr.items > 0, `${where}: something placed on the map (${scr.items})`);
+      ok(scr.items > 0 || scr.shaded > 0, `${where}: something placed on the map (${scr.items} labels or markers, ${scr.shaded} shaded regions)`);
       ok(!scr.overlaps.length, `${where}: on screen, no two labels or markers overlap, none under the key: ${JSON.stringify(scr.overlaps)}`);
       ok(!scr.outside.length, `${where}: on screen, everything is inside the map's frame: ${JSON.stringify(scr.outside)}`);
       ok(scr.captions > 0 && !scr.clipped.length, `${where}: every key caption is whole in its box: ${JSON.stringify(scr.clipped)}`);

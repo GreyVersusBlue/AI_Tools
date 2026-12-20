@@ -131,8 +131,11 @@ let page = await openPage({ width: 1360, height: 980 });
 const PACKS = await page.evaluate(() => VfgStarters.packs.map((p) => ({ id: p.id, name: p.name, n: p.words.length, grade: p.grade, note: p.note || '' })));
 eq(PACKS.map((p) => [p.id, p.n]), [['argument', 30], ['informational', 30], ['affixes', 40],
   ['roots-6', 20], ['roots-7', 20], ['roots-8', 20], ['tier2-6', 40], ['tier2-7', 40], ['tier2-8', 40],
-  ['literary-terms', 60], ['confusables', 40], ['tier2-9-10', 40], ['tier2-11-12', 40], ['roots-hs', 25]],
-  'the fourteen packs (three from part 1, six from part 2, two from part 3, three from part 4) and their counts');
+  ['literary-terms', 60], ['confusables', 40], ['tier2-9-10', 40], ['tier2-11-12', 40], ['roots-hs', 25],
+  ['es-classroom', 30], ['es-greetings', 20], ['es-numbers', 31], ['es-calendar-weather', 29], ['es-family', 20], ['es-food', 30], ['es-school-subjects', 15],
+  ['fr-classroom', 30], ['fr-greetings', 20], ['fr-numbers', 31], ['fr-calendar-weather', 29], ['fr-family', 20], ['fr-food', 30], ['fr-school-subjects', 15],
+  ['de-classroom', 30], ['de-greetings', 20], ['de-numbers', 31], ['de-calendar-weather', 29], ['de-family', 20], ['de-food', 30], ['de-school-subjects', 15]],
+  'the thirty-five packs (fourteen English: three from part 1, six from part 2, two from part 3, three from part 4; then the seven Spanish, seven French and seven German decks of WG15) and their counts');
 ok(await page.isVisible('#starterCard'), 'the Starter word lists card shows');
 ok(await page.evaluate(() => document.getElementById('hubCard').compareDocumentPosition(document.getElementById('starterCard')) & Node.DOCUMENT_POSITION_FOLLOWING), 'it sits below the Word Lists card');
 eq(await page.$$eval('#starterPack option', (o) => o.map((x) => x.textContent)), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the select names each pack with its count');
@@ -176,9 +179,13 @@ for (const p of PACKS) {
   const src = await page.evaluate((id) => VfgStarters.get(id).words, p.id);
   eq(l.words.map((w) => [w.term, w.definition, w.example, w.partOfSpeech, w.tags]), src.map((w) => [w.term, w.definition, w.example, w.partOfSpeech, w.tags]), `${p.id}: every word as the pack has it, tags included`);
   ok(l.words.every((w) => typeof w.id === 'string' && w.id), `${p.id}: every word was given an id on import`);
+  if (/^(es|fr|de)-/.test(p.id)) {
+    eq(await page.evaluate((n) => WordList.getLang(n), p.name), p.id.slice(0, 2), `${p.id}: the list made by Add has lang ${p.id.slice(0, 2)}`);
+    eq(l.words.map((w) => w.gender), src.map((w) => w.gender), `${p.id}: every word kept its gender`);
+  } else eq(await page.evaluate((n) => WordList.getLang(n), p.name), '', `${p.id}: an English pack's list has no lang`);
   eq(new Set(l.words.map((w) => w.id)).size, p.n, `${p.id}: the ids are distinct`);
 }
-eq(await page.$$eval('#hubList .hub-name', (l) => l.map((x) => x.textContent).filter((t) => !/^New List/.test(t))), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the Word Lists card lists the fourteen new lists');
+eq(await page.$$eval('#hubList .hub-name', (l) => l.map((x) => x.textContent).filter((t) => !/^New List/.test(t))), PACKS.map((p) => `${p.name} (${p.n} words)`), 'the Word Lists card lists the thirty-five new lists');
 const litStored = JSON.parse(await wordLists(page)).data.lists.find((l) => l.name === 'Literary terms');
 ok(litStored && litStored.words.some((w) => w.term === 'foreshadowing' && w.tags.includes('literary')), 'a literary term reached gvb-word-lists, tagged literary');
 const confStored = JSON.parse(await wordLists(page)).data.lists.find((l) => l.name === 'Commonly confused words');

@@ -1,4 +1,4 @@
-// bmg-starters.js — the Blank Map Generator's starter projects (P15; four historical ones since H03). Pure data.
+// bmg-starters.js — the Blank Map Generator's starter projects (P15; four historical ones since H03, four more time-slice ones since WH07). Pure data.
 //
 // Each starter is built by the page driving its own controls (buildStarter() in 046): pick the base map, press the
 // Base Map button's path, place a label set, then shade countries or states by name through the same function
@@ -40,6 +40,120 @@ const PART_1783 = ['Alabama', 'Mississippi', 'Minnesota'];
 // the river were claimed under it but held by Spain, as West Florida, until 1810.
 const PURCHASE_WHOLE = ['Arkansas', 'Missouri', 'Iowa', 'Oklahoma', 'Kansas', 'Nebraska', 'South Dakota', 'Louisiana'];
 const PURCHASE_PART = ['North Dakota', 'Minnesota', 'Montana', 'Wyoming', 'Colorado', 'New Mexico', 'Texas'];
+
+// WH07 (AI-442): four more dated starters. Each is a cumulative time line on TODAY'S borders: a slice shows what is
+// already in one colour (blue) and what changed since the last slice in a second (gold), a pair that stays apart in
+// greyscale, and neither colour means a verdict. The lists below are the only place a date is written.
+const OLD = { color: 'blue', pattern: 'solid' };
+const NEW = { color: 'gold', pattern: 'solid' };
+
+// US statehood: states admitted in each stretch of years, by the end of the slice's year. Maine (1820) and West
+// Virginia (1863) are in THIRTEEN already, so they are not listed again.
+const US_ADMITTED = [
+  [1800, 'Joined 1791–1800', ['Vermont', 'Kentucky', 'Tennessee']],
+  [1820, 'Joined 1801–20', ['Ohio', 'Louisiana', 'Indiana', 'Mississippi', 'Illinois', 'Alabama']],
+  [1840, 'Joined 1821–40', ['Missouri', 'Arkansas', 'Michigan']],
+  [1850, 'Joined 1841–50', ['Florida', 'Texas', 'Iowa', 'Wisconsin', 'California']],
+  [1860, 'Joined 1851–60', ['Minnesota', 'Oregon']],
+  [1870, 'Joined 1861–70', ['Kansas', 'Nevada', 'Nebraska']],
+  [1880, 'Joined 1871–80', ['Colorado']],
+  [1890, 'Joined 1881–90', ['North Dakota', 'South Dakota', 'Montana', 'Washington', 'Idaho', 'Wyoming']],
+  [1900, 'Joined 1891–1900', ['Utah']],
+  [1912, 'Joined 1901–12', ['Oklahoma', 'New Mexico', 'Arizona']],
+  [1959, 'Joined 1913–59', ['Alaska', 'Hawaii']],
+];
+// The count in each slice's name: states in the Union at the end of that year.
+const US_COUNTS = { 1790: 13, 1800: 16, 1820: 23, 1840: 26, 1850: 31, 1860: 33, 1870: 37, 1880: 38, 1890: 44, 1900: 45, 1912: 48, 1959: 50 };
+function usStatehoodSlices() {
+  const slices = [{
+    name: '1790: 13 states', year: 1790,
+    shade: [{ names: THIRTEEN, ...OLD, caption: 'The 13 states' }],
+  }];
+  let have = [...THIRTEEN];
+  for (const [year, caption, names] of US_ADMITTED) {
+    slices.push({
+      name: `${year}: ${US_COUNTS[year]} states`, year,
+      shade: [{ names: have, ...OLD, caption: 'Earlier states' }, { names, ...NEW, caption }],
+    });
+    have = [...have, ...names];
+  }
+  return slices;
+}
+
+const CONFEDERACY_FEB = ['South Carolina', 'Mississippi', 'Florida', 'Alabama', 'Georgia', 'Louisiana', 'Texas'];
+const CONFEDERACY_JUN = [...CONFEDERACY_FEB, 'Virginia', 'Arkansas', 'North Carolina', 'Tennessee'];
+const BORDER_SLAVE = ['Delaware', 'Maryland', 'Kentucky', 'Missouri'];
+// The 19 free states of 1861 (Kansas, January 1861, among them), and West Virginia (a slave-holding part of Virginia
+// in 1861, shaded with the Union, see the note). Nevada, Nebraska, Colorado and the other territories are unshaded.
+const UNION_NORTH = ['Maine', 'New Hampshire', 'Vermont', 'Massachusetts', 'Rhode Island', 'Connecticut', 'New York',
+  'New Jersey', 'Pennsylvania', 'Ohio', 'Indiana', 'Illinois', 'Michigan', 'Wisconsin', 'Minnesota', 'Iowa', 'Kansas',
+  'California', 'Oregon', 'West Virginia'];
+const UPPER_SOUTH = ['Virginia', 'Arkansas', 'North Carolina', 'Tennessee'];
+
+// African independence: the countries of the 110m data that were independent by the end of each slice's year, in
+// today's borders. Somaliland is a feature of the data and is shaded with Somalia (it was independent for five days
+// in June 1960, then joined it). W. Sahara is disputed and never shaded.
+const AFRICA_BY_1950 = ['Egypt', 'Ethiopia', 'Liberia', 'South Africa'];
+const AFRICA_NEW = [
+  [1960, 'New, 1951–60', ['Libya', 'Sudan', 'Morocco', 'Tunisia', 'Ghana', 'Guinea', 'Cameroon', 'Togo', 'Madagascar',
+    'Dem. Rep. Congo', 'Somalia', 'Somaliland', 'Benin', 'Niger', 'Burkina Faso', 'Côte d\'Ivoire', 'Chad', 'Central African Rep.',
+    'Congo', 'Gabon', 'Senegal', 'Mali', 'Nigeria', 'Mauritania']],
+  [1970, 'New, 1961–70', ['Sierra Leone', 'Tanzania', 'Algeria', 'Burundi', 'Rwanda', 'Uganda', 'Kenya', 'Malawi', 'Zambia',
+    'Gambia', 'Botswana', 'Lesotho', 'Eq. Guinea', 'eSwatini']],
+  [1980, 'New, 1971–80', ['Guinea-Bissau', 'Mozambique', 'Angola', 'Djibouti', 'Zimbabwe']],
+  [1990, 'New, 1981–90', ['Namibia']],
+  [2011, 'New, 1991–2011', ['Eritrea', 'S. Sudan']],
+];
+function africaSlices() {
+  const slices = [{
+    name: '1950: four independent countries', year: 1950,
+    shade: [{ names: AFRICA_BY_1950, ...OLD, caption: 'Independent 1950' }],
+  }];
+  let have = [...AFRICA_BY_1950];
+  for (const [year, caption, names] of AFRICA_NEW) {
+    slices.push({
+      name: `${year}: independent by year end`, year,
+      shade: [{ names: have, ...OLD, caption: 'Earlier countries' }, { names, ...NEW, caption }],
+    });
+    have = [...have, ...names];
+  }
+  return slices;
+}
+
+// European Union: the members of each year in the 110m data. Malta (2004) is not in it; Cyprus is shaded, N. Cyprus is not.
+const EU_SIX = ['Belgium', 'France', 'Germany', 'Italy', 'Luxembourg', 'Netherlands'];
+const EU_JOINED = [
+  [1973, 'Joined 1973', ['Denmark', 'Ireland', 'United Kingdom']],
+  [1981, 'Joined 1981', ['Greece']],
+  [1986, 'Joined 1986', ['Spain', 'Portugal']],
+  [1995, 'Joined 1995', ['Austria', 'Finland', 'Sweden']],
+  [2004, 'Joined 2004', ['Cyprus', 'Czechia', 'Estonia', 'Hungary', 'Latvia', 'Lithuania', 'Poland', 'Slovakia', 'Slovenia']],
+  [2007, 'Joined 2007', ['Bulgaria', 'Romania']],
+  [2013, 'Joined 2013', ['Croatia']],
+];
+const EU_NAMES = { 1973: 'nine members', 1981: 'ten members', 1986: 'twelve members', 1995: 'fifteen members',
+  2004: 'twenty-five members', 2007: 'twenty-seven members', 2013: 'twenty-eight members' };
+function euSlices() {
+  const slices = [{
+    name: '1957: Treaty of Rome, six members', year: 1957,
+    shade: [{ names: EU_SIX, ...OLD, caption: 'The six founders' }],
+  }];
+  let have = [...EU_SIX];
+  for (const [year, caption, names] of EU_JOINED) {
+    slices.push({
+      name: `${year}: ${EU_NAMES[year]}`, year,
+      shade: [{ names: have, ...OLD, caption: 'Already members' }, { names, ...NEW, caption }],
+    });
+    have = [...have, ...names];
+  }
+  // 2020: the United Kingdom left on 31 January; it stays unshaded and a label says why.
+  slices.push({
+    name: '2020: the United Kingdom leaves, twenty-seven members', year: 2020,
+    shade: [{ names: have.filter(n => n !== 'United Kingdom'), ...OLD, caption: 'Members' }],
+    labels: [['UK left in 2020', 54.0, -2.5]],
+  });
+  return slices;
+}
 
 const MISSISSIPPI_LABEL = ['Mississippi River', 33.0, -91.1];
 
@@ -190,5 +304,54 @@ export const STARTER_PROJECTS = [
       ['Indus Valley, about 2600 BCE', 27.33, 68.14],
       ['Shang China, about 1600 BCE', 34.9, 113.65],
     ],
+  },
+  {
+    name: 'US statehood, 1787 to 1959',
+    page: 'widescreen',
+    preset: 'usa-50', style: 'land', borders: true, keyCorner: 'top-right',
+    blurb: 'Twelve time slices from 1790 to 1959 on today’s state borders: the states already in the Union in blue, the states admitted since the last slice in gold.',
+    note: 'Today’s state borders, not the borders of the time, and each slice shows the states in the Union at the end of its year. Blue is every state already admitted at the previous slice; gold is the states that joined since, with the years in the key. The 1790 slice is the 13 original states, which ratified the Constitution between December 1787 and May 1790, and Vermont followed in 1791. Kentucky (part of Virginia until 1792) and Tennessee are shown when they were admitted, not when settlers arrived. Maine and West Virginia are blue from the start: Maine was part of Massachusetts until it became a state in 1820, and West Virginia part of Virginia until 1863, so they are shaded with the states they came from and never appear in gold. The District of Columbia and the territories are unshaded. Alaska and Hawaii are shown at their true places.',
+    slices: usStatehoodSlices(),
+  },
+  {
+    name: 'The Union and the Confederacy, 1861',
+    page: 'widescreen',
+    preset: 'usa-48', style: 'land', borders: true,
+    blurb: 'Two time slices, February and June 1861, on today’s state borders: the Union, the seceded Confederacy, and the four border slave states that stayed in the Union.',
+    note: 'Today’s state borders, not the borders of the time. February 1861: seven states had left the Union, South Carolina first, on 20 December 1860, and Texas on 1 February, and they formed the Confederate States. Virginia, Arkansas, North Carolina and Tennessee had not left yet, so they are still blue; they left between April and June, which makes eleven by the June slice. Delaware, Maryland, Kentucky and Missouri were slave states that stayed in the Union and are hatched. Kansas became a state in January 1861 and is with the Union. West Virginia’s counties broke from Virginia and it became a state in 1863; it is shaded with the Union here. The territories, and the District of Columbia, are unshaded.',
+    slices: [
+      {
+        name: 'February 1861: seven states have left', year: 1861,
+        shade: [
+          { names: [...UNION_NORTH, ...UPPER_SOUTH], ...OLD, caption: 'Union' },
+          { names: CONFEDERACY_FEB, ...NEW, caption: 'Confederacy (7)' },
+          { names: BORDER_SLAVE, color: 'blue', pattern: 'hatch', caption: 'Border slave states' },
+        ],
+      },
+      {
+        name: 'June 1861: eleven states have left', year: 1861,
+        shade: [
+          { names: UNION_NORTH, ...OLD, caption: 'Union' },
+          { names: CONFEDERACY_JUN, ...NEW, caption: 'Confederacy (11)' },
+          { names: BORDER_SLAVE, color: 'blue', pattern: 'hatch', caption: 'Border slave states' },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'African independence, 1950 to 2011',
+    page: 'widescreen',
+    preset: 'africa', style: 'land', borders: true, keyCorner: 'top-right',
+    blurb: 'Six time slices from 1950 to 2011 on today’s borders: the countries already independent in blue, the ones that became independent since the last slice in gold.',
+    note: 'Today’s borders, not the borders of the time, and each slice shows the countries independent by the end of its year: blue for those already independent at the slice before, gold (“New”, with the years) for those that became independent since. The 1950 slice has the four that were: Egypt (independent from 1922, though British troops stayed until 1956), Ethiopia, Liberia and South Africa (a self-governing Union from 1910). Libya became independent on 24 December 1951, so it is in the 1960 slice; in 1960 alone, 17 countries became independent. Somaliland is a feature of this map’s data and is shaded with Somalia, which it joined in 1960. Sudan is shaded from 1956 without South Sudan, which was part of it until 2011. Western Sahara is disputed and its status is undecided, so it is never shaded. Five countries are too small for this map’s data and are not shown: Cabo Verde, Comoros, Mauritius, São Tomé and Príncipe, and Seychelles. Dates are those of independence, or of recognition where they differ; Guinea-Bissau declared its independence in 1973 and Portugal recognised it in 1974. Zimbabwe is shown in 1980, when it was recognised; Rhodesia’s white-minority government had declared independence in 1965, and no country recognised it.',
+    slices: africaSlices(),
+  },
+  {
+    name: 'Growth of the European Union, 1957 to 2020',
+    page: 'widescreen',
+    preset: 'europe', style: 'land', borders: true,
+    blurb: 'Nine time slices from 1957 to 2020 on today’s borders: the members already in blue, the countries that joined since the last slice in gold, and the United Kingdom leaving in 2020.',
+    note: 'Today’s borders, not the borders of the time. The Treaty of Rome of 1957 started the European Economic Community, which began work in 1958; the Maastricht Treaty built the European Union on it in 1993. Germany is shaded from 1957, though only West Germany was a member until the two Germanys united in 1990. Cyprus is shaded; the northern part of the island, N. Cyprus on this map, is not (EU law is suspended there). Malta, which joined in 2004, is too small for this map’s data and is not shown. Greenland, part of Denmark, was in the Community from 1973 until it left in 1985; it is left unshaded. The United Kingdom joined in 1973 and left on 31 January 2020; in the 2020 slice it is unshaded and labelled.',
+    slices: euSlices(),
   },
 ];

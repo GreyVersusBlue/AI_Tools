@@ -8,7 +8,8 @@
 // already ship offline: a built-in vector base map plus a built-in label set.
 // Since H03 (AI-208) there are four historical ones too, which shade today's
 // countries or states by name, place labels and numbered cities, draw a route
-// and (Louisiana Purchase) carry two time slices; section 7 builds each.
+// and (Louisiana Purchase) carry two time slices; section 7 builds each. Since WH07 (AI-442) four more carry dated
+// slices (US statehood, the Union and the Confederacy 1861, African independence, EU growth); section 7c walks them.
 //
 // Two properties matter and both are easy to get wrong:
 //
@@ -67,12 +68,13 @@ await settle(page, 800);
 eq(await page.isVisible('#starterCard'), true, 'a first run is offered starter projects');
 const starters = await page.evaluate(() =>
   Array.from(document.querySelectorAll('#starterRow [data-starter]')).map(b => b.textContent.trim()));
-eq(starters.length, 8, 'eight of them (the three P15 maps, H03\'s four historical ones and AI-318\'s Silk Road close-up)');
+eq(starters.length, 12, 'twelve of them (the three P15 maps, H03\'s four historical ones, AI-318\'s Silk Road close-up and WH07\'s four time lines)');
 ok(starters.some(s => /Europe/.test(s)), 'a Europe map: ' + JSON.stringify(starters));
 ok(starters.some(s => /United States/.test(s)), 'a United States map');
 ok(starters.some(s => /World/.test(s)), 'a world physical map');
-eq(JSON.stringify(starters.slice(3)), JSON.stringify(['Louisiana Purchase', 'Roman Empire', 'Silk Road', 'Silk Road (route close-up)', 'River Valley Civilizations']),
-   'the five historical starters, after the three original ones');
+eq(JSON.stringify(starters.slice(3)), JSON.stringify(['Louisiana Purchase', 'Roman Empire', 'Silk Road', 'Silk Road (route close-up)', 'River Valley Civilizations',
+  'US statehood, 1787 to 1959', 'The Union and the Confederacy, 1861', 'African independence, 1950 to 2011', 'Growth of the European Union, 1957 to 2020']),
+   'the nine historical starters, after the three original ones');
 
 const before = await workspace();
 const projectsBefore = before ? before.projects.length : 0;
@@ -147,6 +149,16 @@ const HISTORICAL = [
   { i: 5, name: 'Silk Road', preset: 'silk-road', regions: 0, labels: 0, lines: 1, numbered: 7, keyRows: 8 },
   { i: 6, name: 'Silk Road (route close-up)', preset: 'silk-road-route', regions: 0, labels: 7, lines: 1, keyRows: 1, keyRight: true },
   { i: 7, name: 'River Valley Civilizations', preset: 'asia', regions: 4, labels: 4, keyRows: 4 },
+  // WH07: the four time lines. `counts` is the number of shaded regions in each slice, in order; the first is what it opens on.
+  { i: 8, name: 'US statehood, 1787 to 1959', preset: 'usa-50', regions: 15, labels: 0, keyRows: 1, keyRight: true,
+    slices: ['1790', '1800', '1820', '1840', '1850', '1860', '1870', '1880', '1890', '1900', '1912', '1959'],
+    counts: [15, 18, 24, 27, 32, 34, 37, 38, 44, 45, 48, 50], rows: [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] },
+  { i: 9, name: 'The Union and the Confederacy, 1861', preset: 'usa-48', regions: 35, labels: 0, keyRows: 3,
+    slices: ['1861', '1861'], counts: [35, 35], rows: [3, 3] },
+  { i: 10, name: 'African independence, 1950 to 2011', preset: 'africa', regions: 4, labels: 0, keyRows: 1, keyRight: true,
+    slices: ['1950', '1960', '1970', '1980', '1990', '2011'], counts: [4, 28, 42, 47, 48, 50], rows: [1, 2, 2, 2, 2, 2] },
+  { i: 11, name: 'Growth of the European Union, 1957 to 2020', preset: 'europe', regions: 6, labels: 0, keyRows: 1,
+    slices: ['1957', '1973', '1981', '1986', '1995', '2004', '2007', '2013', '2020'], counts: [6, 9, 10, 12, 15, 24, 26, 27, 26], rows: [1, 2, 2, 2, 2, 2, 2, 2, 1] },
 ];
 for (const h of HISTORICAL) {
   const blockedBefore = page.__blocked.length;
@@ -170,7 +182,7 @@ for (const h of HISTORICAL) {
   // AI-318: the close-up's key opens top right; every other starter's where a new project's does
   if (h.keyRight) ok(p.data.legendPos.y === 12 && p.data.legendPos.x > 600, `${h.name}: the key opens in the top-right corner (${JSON.stringify(p.data.legendPos)})`);
   else eq(JSON.stringify(p.data.legendPos), JSON.stringify({ x: 12, y: 12 }), `${h.name}: the key opens top left, as before`);
-  if (h.keyRight) ok(/closer map/.test(st) && /63° N/.test(st), `${h.name}: the note says how it differs from Silk Road`);
+  if (h.name === 'Silk Road (route close-up)') ok(/closer map/.test(st) && /63° N/.test(st), `${h.name}: the note says how it differs from Silk Road`);
   if (h.numbered) {
     const nums = p.data.markers.filter(m => m.style === 'number');
     eq(nums.length, h.numbered, `${h.name}: numbered cities`);
@@ -181,9 +193,26 @@ for (const h of HISTORICAL) {
      `${h.name}: the key's rows are captioned, each short enough to read whole: ` + JSON.stringify(captions));
   ok(await page.evaluate(() => document.querySelectorAll('#regionSvg [fill]').length > 0 || document.querySelectorAll('#lineSvg polyline').length > 0),
      `${h.name}: the shading or route is drawn on the map`);
-  if (h.slices) {
+  if (h.slices && h.counts) {
+    // WH07: walk every slice forward: shaded regions, key rows and (the last US slice) the fifty states exactly.
     const list = p.data.slices && p.data.slices.list;
-    eq(list && list.map(s => String(s.year)).join(), h.slices.join(), `${h.name}: two time slices, 1783 and 1803`);
+    eq(list && list.map(x => String(x.year)).join(), h.slices.join(), `${h.name}: its dated slices, in order`);
+    eq(p.data.slices.active, list[0].id, `${h.name}: opens on the first slice`);
+    for (let k = 0; k < h.slices.length; k++) {
+      if (k) { await page.click('#btnSliceNext'); await settle(page, 300); }
+      const pk = await activeProject();
+      eq(pk.data.regions.length, h.counts[k], `${h.name}: slice ${k + 1} (${h.slices[k]}) shades ${h.counts[k]} regions`);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('#legendPanel input')].map(i => i.value).filter(Boolean));
+      eq(rows.length, h.rows[k], `${h.name}: slice ${k + 1} key rows ${JSON.stringify(rows)}`);
+      if (h.name.startsWith('US statehood') && k === h.slices.length - 1) {
+        eq(new Set(pk.data.regions.map(r => r.name)).size, 50, `${h.name}: the 1959 slice shades fifty different states`);
+        ok(!pk.data.regions.some(r => r.name === 'District of Columbia' || r.name === 'Puerto Rico'), `${h.name}: no territory or district shaded`);
+      }
+    }
+    for (let k = 1; k < h.slices.length; k++) { await page.click('#btnSlicePrev'); await settle(page, 150); }
+  } else if (h.slices) {
+    const list = p.data.slices && p.data.slices.list;
+    eq(list && list.map(s => String(s.year)).join(), h.slices.join(), `${h.name}: its dated slices, in order`);
     eq(p.data.slices.active, list[0].id, `${h.name}: opens on the first slice`);
     await page.click('#btnSliceNext');
     await settle(page, 400);
@@ -199,16 +228,20 @@ for (const h of HISTORICAL) {
   eq(page.__blocked.length, blockedBefore, `${h.name}: built with no offsite request: ` + JSON.stringify(page.__blocked.slice(blockedBefore, blockedBefore + 3)));
 }
 
-/* ── 7b. AI-318: at 360 px wide, with the Silk Road close-up open, the page does not scroll sideways ── */
+/* ── 7b. AI-318, WH07: at 360 px wide, with the Silk Road close-up and each time line open (and the twelve-button row showing), the page does not scroll sideways ── */
 {
   const narrow = await prepPage(browser, BASE, { width: 360, height: 740 });
   await narrow.goto(URL_PAGE, { waitUntil: 'networkidle' });
   await settle(narrow, 600);
-  await narrow.click('#starterRow [data-starter="6"]');
-  await narrow.waitForFunction(() => /Opened|Couldn/.test(document.getElementById('starterStatus').textContent), null, { timeout: 60000 });
-  await settle(narrow, 500);
-  const over = await narrow.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  ok(over <= 0, `at 360 px, with the Silk Road close-up open, the page does not scroll sideways (${over})`);
+  const overRow = await narrow.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(overRow <= 0, `at 360 px, with twelve starter buttons, the page does not scroll sideways (${overRow})`);
+  for (const [i, what] of [[6, 'the Silk Road close-up'], [8, 'US statehood'], [9, 'the Union and the Confederacy'], [10, 'African independence'], [11, 'the EU growth']]) {
+    await narrow.click(`#starterRow [data-starter="${i}"]`);
+    await narrow.waitForFunction(() => /Opened|Couldn/.test(document.getElementById('starterStatus').textContent), null, { timeout: 60000 });
+    await settle(narrow, 500);
+    const over = await narrow.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(over <= 0, `at 360 px, with ${what} open, the page does not scroll sideways (${over})`);
+  }
   await narrow.close();
 }
 
