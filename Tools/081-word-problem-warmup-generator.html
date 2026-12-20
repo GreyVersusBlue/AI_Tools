@@ -366,13 +366,35 @@
      for draw. Any other topic comes from wp-topics.js, is grades 6-8 only like
      two-step, and is saved and shared only when it is not `arithmetic`, so a
      teacher who never touches it saves and shares exactly what they did. */
-  WpTopics.TOPICS.forEach(function (t) {
-    var o = document.createElement('option');
-    o.value = t.id; o.textContent = t.label;
-    els.topic.appendChild(o);
-  });
   var TOPIC_CTX = { names: NAMES, items: ITEMS };
-  function currentTopic() { return WpTopics.effectiveTopic(els.gradeBand.value, els.topic.value); }
+  var MIXED = 'mixed';
+  /* WM18: "Mixed topics" draws one sheet round-robin from the band's own topics,
+     starting where the seed says. It is offered wherever a band has topics. */
+  function bandTopics(band) { return band === 'middle' ? WpTopics.TOPICS : []; }
+  function bandTopicIds(band) { return bandTopics(band).map(function (t) { return t.id; }); }
+  function topicValid(band, id) {
+    return id === MIXED ? bandTopicIds(band).length > 0 : bandTopicIds(band).indexOf(id) >= 0;
+  }
+  /* The select's list for a band: whole-number operations, the band's topics,
+     then Mixed topics. Grades 3-5 show the grades 6-8 list, greyed out. */
+  function fillTopicSelect(band, keep) {
+    var list = bandTopics(band === 'elementary' ? 'middle' : band);
+    els.topic.textContent = '';
+    [{ id: 'arithmetic', label: 'Whole-number operations' }].concat(list, [{ id: MIXED, label: 'Mixed topics' }])
+      .forEach(function (t) {
+        var o = document.createElement('option');
+        o.value = t.id; o.textContent = t.label;
+        els.topic.appendChild(o);
+      });
+    els.topic.value = (keep === 'arithmetic' || topicValid(band === 'elementary' ? 'middle' : band, keep)) ? keep : 'arithmetic';
+  }
+  /* The topic a sheet really uses: 'arithmetic' for grades 3-5 or an unknown topic. */
+  function currentTopic() {
+    var band = els.gradeBand.value, t = els.topic.value;
+    return band === 'middle' && t === MIXED ? MIXED : WpTopics.effectiveTopic(band, t);
+  }
+  function onTopicNow() { return els.gradeBand.value === 'middle' && (WpTopics.isTopic(els.topic.value) || els.topic.value === MIXED); }
+  fillTopicSelect('middle', 'arithmetic');
 
   function selectedOps() {
     return Array.prototype.slice.call(document.querySelectorAll('[data-op]'))
@@ -392,7 +414,7 @@
       }
       if (saved.problemCount) els.problemCount.value = saved.problemCount;
       els.stepMode.value = (saved.mode === 'two' || saved.mode === 'mixed') ? saved.mode : 'one';
-      els.topic.value = WpTopics.isTopic(saved.topic) ? saved.topic : 'arithmetic';
+      fillTopicSelect(els.gradeBand.value, topicValid('middle', saved.topic) ? saved.topic : 'arithmetic');
       els.lockSeed.checked = !!saved.lockSeed;
       els.eqFirst.checked = saved.eqFirst === true;
       setKinds(saved.kinds);
@@ -414,7 +436,7 @@
     if (els.eqFirst.checked) settings.eqFirst = true; else delete settings.eqFirst;
     var kinds = selectedKinds();
     if (kinds) settings.kinds = kinds; else delete settings.kinds;
-    if (WpTopics.isTopic(els.topic.value)) settings.topic = els.topic.value; else delete settings.topic;
+    if (WpTopics.isTopic(els.topic.value) || els.topic.value === MIXED) settings.topic = els.topic.value; else delete settings.topic;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* storage full/blocked */ }
   }
 
@@ -437,9 +459,12 @@
     saveSettings(ops, band, count);
     var rng = makeRng(settings.seed);
     var allowed = selectedKinds();
+    /* WM18: a mixed sheet takes one draw first, to pick where the round starts. */
+    var order = topic === MIXED ? WpTopics.mixedOrder(bandTopicIds(band), rng, count) : null;
     problems = [];
     for (var i = 0; i < count; i++) {
       /* M05: a topic sheet draws only from wp-topics.js. */
+      if (topic === MIXED) { problems.push(WpTopics.make(order[i], rng, TOPIC_CTX)); continue; }
       if (topic !== 'arithmetic') { problems.push(WpTopics.make(topic, rng, TOPIC_CTX)); continue; }
       /* One-step takes exactly the draws it always did, so an old seed makes
          the old sheet; a mixed sheet takes one more draw per problem first. */
@@ -508,13 +533,13 @@
     var elementary = els.gradeBand.value !== 'middle';
     /* M05: a topic other than whole-number operations sets Problem type and the
        operation boxes aside, the way two-step sets the boxes aside. */
-    var onTopic = !elementary && WpTopics.isTopic(els.topic.value);
+    var onTopic = !elementary && onTopicNow();
     els.topic.disabled = elementary;
     els.stepMode.disabled = elementary || onTopic;
     document.querySelectorAll('[data-op]').forEach(function (cb) { cb.disabled = onTopic; });
     var mode = els.stepMode.value;
     els.stepHint.textContent = elementary
-      ? (WpTopics.isTopic(els.topic.value)
+      ? (els.topic.value !== 'arithmetic'
         ? 'Topics and two-step problems are for grades 6\u20138; this band makes one-step whole-number problems.'
         : 'Two-step problems are for grades 6\u20138; this band makes one-step problems.')
       : onTopic ? 'Topic problems make their own numbers; Problem type, the operation boxes and \u201cShow the equation\u201d apply to whole-number operations (a topic\u2019s key already shows its working).'
@@ -660,7 +685,7 @@
   function isPlausibleWarmup(obj) {
     if (!obj || typeof obj !== 'object' || typeof obj.seed !== 'number') return false;
     /* M05: a topic sheet needs no operation boxes, but only grades 6-8 make one. */
-    if (WpTopics.isTopic(obj.topic) && obj.gradeBand === 'middle' && (obj.ops === undefined || Array.isArray(obj.ops))) return true;
+    if (topicValid(obj.gradeBand, obj.topic) && obj.gradeBand === 'middle' && (obj.ops === undefined || Array.isArray(obj.ops))) return true;
     if (!Array.isArray(obj.ops)) return false;
     var known = Array.prototype.slice.call(document.querySelectorAll('[data-op]'))
       .map(function (cb) { return cb.getAttribute('data-op'); });
@@ -682,7 +707,7 @@
         });
         /* M05: a link without a topic is whole-number operations, whatever this
            device saved, so an older link makes the sheet it always made. */
-        els.topic.value = WpTopics.isTopic(decoded.topic) ? decoded.topic : 'arithmetic';
+        fillTopicSelect(els.gradeBand.value, topicValid(els.gradeBand.value, decoded.topic) ? decoded.topic : 'arithmetic');
         /* A link with no mode is an old one-step link: set one-step, so this
            device's own Problem type cannot change what the link makes. */
         els.stepMode.value = (decoded.mode === 'two' || decoded.mode === 'mixed') ? decoded.mode : 'one';

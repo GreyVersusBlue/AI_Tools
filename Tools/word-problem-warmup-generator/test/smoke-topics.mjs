@@ -105,7 +105,7 @@ console.log('\nA. the Topic control');
 {
   const p = await open();
   const r = await read(p);
-  same(r.topics, [['arithmetic', 'Whole-number operations'], ...T.TOPICS.map(t => [t.id, t.label])], 'Topic lists whole-number operations, then the module\'s topics');
+  same(r.topics, [['arithmetic', 'Whole-number operations'], ...T.TOPICS.map(t => [t.id, t.label]), ['mixed', 'Mixed topics']], 'Topic lists whole-number operations, the module\'s topics, then Mixed topics (WM18)');
   eq(r.topic, 'arithmetic', 'and starts on whole-number operations');
   eq(r.topicDisabled, false, 'enabled in grades 6-8');
   same(r.opsDisabled, [false, false, false, false], 'the operation boxes are live');

@@ -258,6 +258,8 @@
     "test:word-problem-two-step": "node Tools/word-problem-warmup-generator/test/smoke-two-step.mjs",
     "test:word-problem-topics-core": "node Tools/word-problem-warmup-generator/test/smoke-topics-core.mjs",
     "test:word-problem-topics": "node Tools/word-problem-warmup-generator/test/smoke-topics.mjs",
+    "test:word-problem-hs-core": "node Tools/word-problem-warmup-generator/test/smoke-hs-core.mjs",
+    "test:word-problem-hs": "node Tools/word-problem-warmup-generator/test/smoke-hs.mjs",
     "test:parent-log": "node Tools/parent-contact-log/test/smoke-reasons.mjs",
     "test:parent-log-packet": "node Tools/parent-contact-log/test/smoke-packet.mjs",
     "test:parent-log-core": "node Tools/parent-contact-log/test/pcl-core.test.mjs",
