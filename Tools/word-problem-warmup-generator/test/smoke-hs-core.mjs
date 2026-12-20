@@ -128,8 +128,10 @@ const DERIVE = {
     return { value: d, answer: (A ? nm[0] : nm[1]) + ' is cheaper by ' + dollars(d) }; },
   'plans-savings'(p) { const [a, pp, b, q] = p.nums, x = (a - b) / (q - pp); ok(isInt(x) && x >= 3, `${p.kind}: whole weeks (${x})`); return { value: x, answer: x + ' weeks' }; },
   'drt-meet'(p) { const [D, r1, r2] = p.nums, t = D / (r1 + r2); ok(isInt(t) && t >= 2, `${p.kind}: whole hours (${t})`); return { value: t, answer: t + ' hours' }; },
-  'drt-chase'(p) { const [r1, h, r2] = p.nums, t = r1 * h / (r2 - r1); ok(isInt(t) && t >= 2 && t <= 6 && r2 <= 70 && r2 > r1, `${p.kind}: whole hours to catch up (${t})`); ok(r1 * (h + t) === r2 * t, `${p.kind}: same distance when the car catches up`); return { value: t, answer: t + ' hours' }; },
-  'drt-round'(p) { const [r1, r2, T] = p.nums, D = T * r1 * r2 / (r1 + r2); ok(D / r1 + D / r2 <= 8 && r1 >= 40 && r2 >= 40 && isInt(D) && D % r1 === 0 && D % r2 === 0, `${p.kind}: a distance both speeds divide (${D})`); ok(D / r1 + D / r2 === T, `${p.kind}: the two legs add to the time`); return { value: D, answer: D + ' miles' }; },
+  'drt-chase'(p) { const one = /an hour later/.test(p.text); const [r1, h, r2] = one ? [p.nums[0], 1, p.nums[1]] : p.nums, t = r1 * h / (r2 - r1);
+    ok(isInt(t) && t >= 2 && t <= 6 && r2 <= 75 && r2 - r1 >= 5 && r2 - r1 <= 30 && r1 >= 30 && r1 <= 60 && r1 % 5 === 0 && h >= 1 && h <= 3, `${p.kind}: whole hours to catch up, in range (${r1}, ${h}, ${r2}, ${t})`);
+    ok(r1 * (h + t) === r2 * t, `${p.kind}: same distance when the second driver catches up`); ok(!/\b1 hours/.test(p.text), `${p.kind}: no "1 hours"`); return { value: t, answer: t + ' hours' }; },
+  'drt-round'(p) { const [r1, r2, T] = p.nums, D = T * r1 * r2 / (r1 + r2); ok(D / r1 + D / r2 <= 8 && r1 >= 30 && r2 >= 30 && r1 <= 70 && r2 <= 70 && r1 % 5 === 0 && r2 % 5 === 0 && D >= 60 && D <= 300 && D % 10 === 0 && isInt(D) && D % r1 === 0 && D % r2 === 0, `${p.kind}: a distance both speeds divide (${D})`); ok(D / r1 + D / r2 === T, `${p.kind}: the two legs add to the time`); return { value: D, answer: D + ' miles' }; },
   'drt-apart'(p) { const [r1, t, D] = p.nums, r2 = D / t - r1; ok(isInt(r2) && r2 >= 30, `${p.kind}: whole second speed (${r2})`); return { value: r2, answer: r2.toLocaleString('en-US') + ' miles per hour' }; },
   'consec-pages'(p) { const [S] = p.nums, n = (S - 1) / 2; ok(isInt(n) && n % 2 === 0, `${p.kind}: the left page is even (${n})`); return { value: n, answer: 'page ' + n }; },
   'consec-three'(p) { const [S] = p.nums, n = (S - 3) / 3; ok(isInt(n), `${p.kind}: whole (${n})`); return { value: n + 2, answer: 'locker ' + (n + 2) }; },
@@ -185,6 +187,24 @@ eq(Object.keys(counts).length, 20, 'twenty kinds in all');
   let tie = 0;
   for (let seed = 1; seed <= 3000; seed++) { const p = H.make('growth', makeRng(seed), CTX); if (p.kind === 'growth-compare' && compoundBig(p.nums[0], p.nums[1], p.nums[2]) === null) tie++; }
   eq(tie, 0, 'and no growth-compare draw sits on one');
+}
+
+console.log('\nD0. variety on a drt sheet');
+{
+  /* a sheet of six distance-rate-time problems should rarely repeat itself word for word */
+  let dup = 0; const N = 2000;
+  for (let seed = 1; seed <= N; seed++) {
+    const rng = makeRng(seed * 104729);
+    const texts = Array.from({ length: 6 }, () => H.make('drt', rng, CTX).text);
+    if (new Set(texts).size < 6) dup++;
+  }
+  ok(dup / N < 0.05, `over ${N} six-problem drt sheets, ${(100 * dup / N).toFixed(2)}% hold two identical problems (limit 5%)`);
+  /* and each of the two kinds that were thin has real variety */
+  for (const kind of ['drt-chase', 'drt-round']) {
+    const seen = new Set();
+    for (let seed = 1; seed <= 6000; seed++) { const p = H.make('drt', makeRng(seed), CTX); if (p.kind === kind) seen.add(p.text); }
+    ok(seen.size >= 300, `${kind}: ${seen.size} different problems in 6,000 draws (at least 300)`);
+  }
 }
 
 console.log('\nD. determinism and the rng');

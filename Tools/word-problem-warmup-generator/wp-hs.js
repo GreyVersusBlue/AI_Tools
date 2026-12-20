@@ -119,24 +119,34 @@
      whole combination with t from 2 to 6 and the car at most 70 is listed once, here, so a draw is
      a single pick. */
   var CHASES = (function () {
-    var out = [], r1s = [45, 50, 55, 60], ds = [10, 15, 20, 25, 30], hs = [2, 3];
-    r1s.forEach(function (r1) { hs.forEach(function (h) { ds.forEach(function (d) {
+    var out = [];
+    for (var r1 = 30; r1 <= 60; r1 += 5) for (var h = 1; h <= 3; h++) for (var d = 5; d <= 30; d += 5) {
       var t = r1 * h / d;
-      if (t === Math.floor(t) && t >= 2 && t <= 6 && r1 + d <= 70) out.push({ r1: r1, h: h, d: d, t: t });
-    }); }); });
+      if (t === Math.floor(t) && t >= 2 && t <= 6 && r1 + d <= 75) out.push({ r1: r1, h: h, d: d, t: t });
+    }
     return out;
   })();
-  /* A round trip of D miles whose two speeds both divide D: the driving time is
-     a whole number of hours. Speeds are the divisors of D from 40 to 65, and the driving is at most 8 hours. */
+  /* The head start in words: "an hour" (not "1 hours"), else the number. */
+  function later(h) { return h === 1 ? 'an hour' : h + ' hours'; }
+  var CHASE_CTX = [
+    function (x, r2) { return 'A truck leaves a depot and drives down a highway at ' + x.r1 + ' miles per hour. A car leaves the same depot ' + later(x.h) + ' later and follows at ' + r2 + ' miles per hour. How many hours after the car leaves does it catch the truck?'; },
+    function (x, r2) { return 'A delivery van leaves a warehouse and heads north on a highway at ' + x.r1 + ' miles per hour. A sedan leaves the same warehouse ' + later(x.h) + ' later and follows the same road at ' + r2 + ' miles per hour. How many hours after the sedan leaves does it catch the van?'; },
+    function (x, r2) { return x.name + ' leaves the city and drives toward the coast at ' + x.r1 + ' miles per hour. ' + x.name2 + ' leaves the same city ' + later(x.h) + ' later, takes the same road and drives at ' + r2 + ' miles per hour. How many hours after ' + x.name2 + ' leaves does ' + x.name2 + ' catch up to ' + x.name + '?'; },
+    function (x, r2) { return 'A bus leaves a station and drives along a highway at ' + x.r1 + ' miles per hour. ' + x.name + ' leaves the same station ' + later(x.h) + ' later in a car and drives at ' + r2 + ' miles per hour. How many hours after ' + x.name + ' leaves does the car catch the bus?'; }
+  ];
+  /* A round trip of D miles (60 to 300 in tens) at two speeds (30 to 70 in
+     fives) that both divide D, so each leg is a whole number of hours, and the
+     driving is at most 8 hours in all. */
   var ROUNDS = (function () {
     var out = [];
-    [60, 90, 120, 180, 240].forEach(function (D) {
+    for (var D = 60; D <= 300; D += 10) {
       var sp = [];
-      for (var s = 40; s <= 65; s++) if (D % s === 0) sp.push(s);
+      for (var s = 30; s <= 70; s += 5) if (D % s === 0) sp.push(s);
       sp.forEach(function (r1) { sp.forEach(function (r2) { if (r1 !== r2 && D / r1 + D / r2 <= 8) out.push({ D: D, r1: r1, r2: r2 }); }); });
-    });
+    }
     return out;
   })();
+  var PLACES = ['a lake', 'the beach', 'a campground', 'a state park', 'the mountains', 'a ski resort'];
 
   /* ---------- consecutive integers ---------- */
   /* ---------- growth and decay ---------- */
@@ -311,19 +321,22 @@
             work: x.D + ' ÷ (' + x.r1 + ' + ' + x.r2 + ') = ' + x.D + ' ÷ ' + (x.r1 + x.r2) + ' = ' + x.t, nums: [x.D, x.r1, x.r2] };
         } },
       { id: 'drt-chase', label: 'Catching up after a head start',
-        draw: function (rng) { return pick(rng, CHASES); },
+        draw: function (rng, name, item, ctx) {
+          var c = pick(rng, CHASES), f = randInt(rng, 0, CHASE_CTX.length - 1);
+          return { f: f, name: name, name2: otherName(rng, ctx.names, name), r1: c.r1, h: c.h, d: c.d, t: c.t };
+        },
         build: function (x) {
-          var r2 = x.r1 + x.d;
-          return { text: 'A truck leaves a depot and drives down a highway at ' + x.r1 + ' miles per hour. A car leaves the same depot ' + x.h + ' hours later and follows at ' + r2 + ' miles per hour. How many hours after the car leaves does it catch the truck?',
+          var r2 = x.r1 + x.d, f = CHASE_CTX[x.f || 0];
+          return { text: f({ r1: x.r1, h: x.h, name: x.name || 'Maya', name2: x.name2 || 'Ethan' }, r2),
             answer: x.t + ' hours', value: x.t,
-            work: 'The truck is ' + x.r1 + ' × ' + x.h + ' = ' + (x.r1 * x.h) + ' miles ahead, and the car gains ' + r2 + ' − ' + x.r1 + ' = ' + x.d + ' miles each hour, so ' + (x.r1 * x.h) + ' ÷ ' + x.d + ' = ' + x.t,
-            nums: [x.r1, x.h, r2] };
+            work: 'The first driver is ' + x.r1 + ' × ' + x.h + ' = ' + (x.r1 * x.h) + ' miles ahead, and the second gains ' + r2 + ' − ' + x.r1 + ' = ' + x.d + ' miles each hour, so ' + (x.r1 * x.h) + ' ÷ ' + x.d + ' = ' + x.t,
+            nums: x.h === 1 ? [x.r1, r2] : [x.r1, x.h, r2] };
         } },
       { id: 'drt-round', label: 'A round trip at two speeds',
-        draw: function (rng, name) { var c = pick(rng, ROUNDS); return { name: name, D: c.D, r1: c.r1, r2: c.r2 }; },
+        draw: function (rng, name) { var c = pick(rng, ROUNDS); return { name: name, place: pick(rng, PLACES), D: c.D, r1: c.r1, r2: c.r2 }; },
         build: function (x) {
           var L = lcm(x.r1, x.r2), a = L / x.r1, b = L / x.r2, T = x.D / x.r1 + x.D / x.r2;
-          return { text: x.name + ' drives from home to a lake at ' + x.r1 + ' miles per hour and drives back the same way at ' + x.r2 + ' miles per hour. The driving takes ' + T + ' hours in all. How many miles is it from home to the lake?',
+          return { text: x.name + ' drives from home to ' + (x.place || 'a lake') + ' at ' + x.r1 + ' miles per hour and drives back the same way at ' + x.r2 + ' miles per hour. The driving takes ' + T + ' hours in all. How many miles is it from home to ' + (x.place ? x.place.replace(/^a /, 'the ') : 'the lake') + '?',
             answer: x.D + ' miles', value: x.D,
             work: 'd ÷ ' + x.r1 + ' + d ÷ ' + x.r2 + ' = ' + T + '. Multiply by ' + L + ': ' + co(a) + 'd + ' + co(b) + 'd = ' + (T * L) + ', so ' + (a + b) + 'd = ' + (T * L) + ' and d = ' + x.D + ' miles',
             nums: [x.r1, x.r2, T] };

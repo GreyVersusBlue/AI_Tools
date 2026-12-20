@@ -8,6 +8,12 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-445 fix pass (verifier notes; `CACHE_VERSION` v999, one above v998; no decision numbers)
+
+`drt-chase` and `drt-round` in `wp-hs.js` had almost no variety (2 chases, 2 round trips with the speeds swapped; 35% of six-problem drt sheets repeated a problem). They now draw from generated tables: chases (truck 30-60 mph in fives, head start 1-3 hours, car 5-30 mph faster and at most 75, catch-up a whole 2-6 hours, four wordings with names from the page's lists) and round trips (60-300 miles in tens, speeds 30-70 in fives, both legs whole hours, at most 8 hours, six destinations). Every answer stays exact. A one-hour head start reads "an hour later" and is not in `nums`. `smoke-hs-core.mjs` gains a variety check: over 2,000 six-problem drt sheets, under 5% hold two identical problems (now 0.85%; the old module fails it at 34.8%) and each of the two kinds makes at least 300 different problems in 6,000 draws. The 3-5 and 6-8 sheets are untouched.
+
+---
+
 ## AI-445 (selector line code, in-process): 081 Word Problems, Mixed topics and a grades 9-12 band (wishlist WM18; `CACHE_VERSION` v998 (v997 for part 1), one above main's v996; no decision numbers)
 
 **What shipped.** Part 1: Topic gains "Mixed topics" (grades 6-8), one sheet going round the six topics from a start the seed picks (`WpTopics.mixedOrder`, one extra draw taken only on a mixed sheet). Part 2: a "Grades 9-12 (Algebra 1)" band with `wp-hs.js` (`WpHigh`): Linear models, Comparing two plans, Distance, rate and time, Consecutive integers, Growth and decay, 4 kinds each (20), every answer built from the answer up and exact; compound interest is the one rounded answer (nearest cent, said in the question and the key, draws where rounding each year would differ or a half-cent tie are never made). Grades 9-12 has no whole-number operations; Mixed topics works there too. Settings and links carry `gradeBand: 'high'` and `topic` (a 9-12 topic or `mixed`); a high link with no topic is refused with a note; old settings and links load unchanged.
