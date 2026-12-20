@@ -10917,7 +10917,7 @@ work, and don't promote one without Devon saying so.
   (port 8822). "Generate strings from a strategy" below is still open.
 - **Which One Doesn't Belong and Estimation (improvement list M10, math.md)** — **part A done
   2026-12-07 (v782, AI-241), the turn-and-talk timer 2026-12-10 (v814, AI-272)**: see
-  `HISTORY.md`. **Left:** step 5, a "Stack fractions" checkbox on the stage, after G04's
+  `HISTORY.md`. **WM24 done 2026-12-20 (v1000, AI-446):** a Level choice (Grades 6-8 / Algebra 1 / Geometry), 12 Algebra 1 and Geometry text sets and 12 picture sets (`nt-wodb-draw.js`). **Left:** step 5, a "Stack fractions" checkbox on the stage, after G04's
   `_shared/math-notation.js` lands.
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.

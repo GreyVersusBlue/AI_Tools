@@ -441,6 +441,7 @@ const PRECACHE_URLS = [
   "Tools/number-talks-board/sketch.js",
   "Tools/number-talks-board/nt-grade68.js",
   "Tools/number-talks-board/nt-wodb.js",
+  "Tools/number-talks-board/nt-wodb-draw.js",
   "Tools/number-talks-board/nt-estimate.js",
   "Tools/085-parent-communication-templates.html",
   "Tools/parent-communication-templates/pct-es.js",

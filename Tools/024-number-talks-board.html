@@ -316,6 +316,20 @@
     font-size: 1.5rem; line-height: 1.3; color: var(--stage-ink);
     border: 1px solid var(--stage-muted); border-radius: 6px; padding: .3rem .6rem;
   }
+  .wodb-pic { display: block; width: 100%; color: var(--stage-ink); }
+  .wodb-pic-poly, .wodb-pic-graph { height: clamp(7rem, 22vh, 11rem); }
+  .wodb-pic .grid { stroke: var(--stage-muted); stroke-width: .35; opacity: .55; }
+  .wodb-pic .axis { stroke: currentColor; stroke-width: .8; fill: none; }
+  .wodb-pic-numline .axis, .wodb-pic-tape .axis { stroke-width: 1.2; }
+  .wodb-pic .shape { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+  .wodb-pic .mark { fill: none; stroke: currentColor; stroke-width: 2; }
+  .wodb-pic .curve { fill: none; stroke: currentColor; stroke-width: 2; }
+  .wodb-pic-numline .curve { stroke-width: 3; }
+  .wodb-pic .fill { fill: currentColor; }
+  .wodb-pic .open { fill: var(--stage-bg); stroke: currentColor; stroke-width: 2.2; }
+  .wodb-pic .frame { fill: none; stroke: currentColor; stroke-width: 1.3; }
+  .wodb-pic .soft { fill: currentColor; fill-opacity: .4; stroke: currentColor; stroke-width: 1.3; }
+  .wodb-pic text { fill: currentColor; font-family: Consolas, "Courier New", monospace; font-weight: 800; }
   .est-picture { display: block; width: min(100%, 30rem); aspect-ratio: 1 / 1; }
   .est-picture circle { fill: var(--stage-ink); }
   .stage .est-answer { margin: 0; font-size: 2.4rem; font-weight: 800; line-height: 1.2; }
@@ -328,6 +342,8 @@
   #stageArea.is-fullscreen .wodb-grid { max-width: none; }
   #stageArea.is-fullscreen .wodb-item { font-size: clamp(2rem, 5vw, 5rem); }
   #stageArea.is-fullscreen .wodb-card { min-height: min(24vh, 16rem); }
+  #stageArea.is-fullscreen .wodb-pic-poly, #stageArea.is-fullscreen .wodb-pic-graph { height: min(17vh, 14rem); }
+  #stageArea.is-fullscreen .wodb-pic-numline, #stageArea.is-fullscreen .wodb-pic-tape { max-height: min(17vh, 14rem); }
   #stageArea.is-fullscreen .est-picture { flex: 1 1 0; min-height: 12rem; width: 100%; aspect-ratio: auto; }
   #stageArea.is-fullscreen .estimate-row { color: #f4f6fa; margin: 0; }
   #stageArea.is-fullscreen .routine-row { margin: 0; }
@@ -645,6 +661,7 @@
 <script src="number-talks-board/sketch.js"></script>
 <script src="number-talks-board/nt-grade68.js"></script>
 <script src="number-talks-board/nt-wodb.js"></script>
+<script src="number-talks-board/nt-wodb-draw.js"></script>
 <script src="number-talks-board/nt-estimate.js"></script>
 <script>
 (function () {
@@ -1687,7 +1704,12 @@
     var grid = make('div', 'wodb-grid');
     wodb.order.forEach(function (i) {
       var card = make('div', 'wodb-card');
-      card.appendChild(make('div', 'wodb-item', set.items[i]));
+      if (set.pics) {
+        card.className += ' wodb-card-pic';
+        card.appendChild(NtWodbDraw.draw(document, set.pics[i], set.items[i]));
+      } else {
+        card.appendChild(make('div', 'wodb-item', set.items[i]));
+      }
       if (wodb.shown.indexOf(i) !== -1) card.appendChild(make('div', 'wodb-reason', set.reasons[i]));
       grid.appendChild(card);
     });

@@ -8,6 +8,18 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-446 (selector line code, in-process): 024 Number Talks, WODB Level choice, 12 Algebra 1 / Geometry text sets and 12 picture sets (wishlist WM24; `CACHE_VERSION` v1000, one above main's v999; no decision numbers)
+
+**What shipped.** In "Which One? & Estimation", a Level choice (Grades 6-8 default, Algebra 1, Geometry) filters Next set. The level is saved as `wodbBand` in `gvb-number-talks:settings` only when it is `alg1` or `geo` (so saved settings are as before at 6-8; an old or odd value reads as 6-8); changing it puts the set on the stage away. `nt-wodb.js` appends sets 13-36 (the first twelve keep their order and text): 6 Algebra 1 and 6 Geometry text sets, then 12 picture sets (3 each of polygons, graphs, number lines, tape diagrams; 21 / 8 / 7 sets in 6-8 / Algebra 1 / Geometry). A picture set carries `pics` (drawing specs) that the new pure-`shapes()` module `nt-wodb-draw.js` draws into an SVG with the card's text as `aria-label`; `items` stay text. Written with `textContent` and DOM calls only.
+
+**Decisions.** Reasons are worded "need not / must" where a definition is disputed (kite, parallelogram, SSA), and "exactly" where inclusive definitions differ. Picture marks must tell the truth: the suite checks tick marks, right-angle marks and parallel arrows against the coordinates. Picture-card reasons were kept short so two lines fit a stage card under DejaVu.
+
+**Tests.** `smoke-estimate-core.mjs` (350: a predicate per reason for all 36 sets, computed from the item text or from the drawing spec; mutation checked), `smoke-routines.mjs` (177: every set at 1280x720, 1920x1080 and 1024x768 on the page and on stage, both fonts, drawing text >= 24 px, 360 px no sideways scroll, the Level choice, saved field absent at 6-8), `smoke-stage-fit.mjs` (322). Content: two Opus reads (text sets; picture sets with coordinates); fixes taken: the set 15 standard-form reason (now "negative slope (-2/5)"), SSA ("does not always prove"), the rhombus redrawn so it does not read as a square, arrows no longer sit on the tick marks and all point one way.
+
+**Not verified.** Nothing printed or projected in a real room; `test:theme` dark rollout and `test:brand` not run (parallel-mode rule).
+
+---
+
 ## AI-445 fix pass (verifier notes; `CACHE_VERSION` v999, one above v998; no decision numbers)
 
 `drt-chase` and `drt-round` in `wp-hs.js` had almost no variety (2 chases, 2 round trips with the speeds swapped; 35% of six-problem drt sheets repeated a problem). They now draw from generated tables: chases (truck 30-60 mph in fives, head start 1-3 hours, car 5-30 mph faster and at most 75, catch-up a whole 2-6 hours, four wordings with names from the page's lists) and round trips (60-300 miles in tens, speeds 30-70 in fives, both legs whole hours, at most 8 hours, six destinations). Every answer stays exact. A one-hour head start reads "an hour later" and is not in `nums`. `smoke-hs-core.mjs` gains a variety check: over 2,000 six-problem drt sheets, under 5% hold two identical problems (now 0.85%; the old module fails it at 34.8%) and each of the two kinds makes at least 300 different problems in 6,000 draws. The 3-5 and 6-8 sheets are untouched.

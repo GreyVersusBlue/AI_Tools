@@ -91,6 +91,7 @@ for (const [from, to, what] of [
 
 /* ── the sets ────────────────────────────────────────────────────────── */
 const { NtWodb: W } = load('nt-wodb.js');
+const { NtWodbDraw: D } = load('nt-wodb-draw.js');
 
 const num = s => Number(s.replace('−', '-'));
 const isSquare = n => Number.isInteger(Math.sqrt(n));
@@ -176,6 +177,29 @@ const solids = {
   cone:     { polyhedron: false, circularBases: 1, vertices: 1, flat: 1 },
   sphere:   { polyhedron: false, circularBases: 0, vertices: 0, flat: 0 },
 };
+/* ── picture sets (WM24): every fact is read from the drawing spec ── */
+const picOf = n => s => W.SETS[n].pics[W.SETS[n].items.indexOf(s)];
+const sideLens = pts => pts.map((p, i) => Math.hypot(pts[(i + 1) % pts.length][0] - p[0], pts[(i + 1) % pts.length][1] - p[1]));
+const near = (a, b, tol = 0.01) => Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b), 1e-9);
+const turn = (pts, i) => { const n = pts.length, a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); };
+/* interior angle at vertex i, in degrees (a reflex vertex reads over 180) */
+const interior = (pts, i) => {
+  const n = pts.length, p = pts[i], a = pts[(i + 1) % n], b = pts[(i + n - 1) % n];
+  const deg = Math.acos(((a[0] - p[0]) * (b[0] - p[0]) + (a[1] - p[1]) * (b[1] - p[1])) / (Math.hypot(a[0] - p[0], a[1] - p[1]) * Math.hypot(b[0] - p[0], b[1] - p[1]))) * 180 / Math.PI;
+  const area = pts.reduce((t, q, k) => t + (q[0] * pts[(k + 1) % n][1] - pts[(k + 1) % n][0] * q[1]), 0);
+  return turn(pts, i) * area < 0 ? 360 - deg : deg;
+};
+const parallelSides = (pts, i, j) => {
+  const d = k => [pts[(k + 1) % pts.length][0] - pts[k][0], pts[(k + 1) % pts.length][1] - pts[k][1]];
+  const [u, v] = [d(i), d(j)];
+  return Math.abs(u[0] * v[1] - u[1] * v[0]) / (Math.hypot(...u) * Math.hypot(...v)) < 0.01;
+};
+const parallelPairs = pts => { let c = 0; for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (parallelSides(pts, i, j)) c++; return c; };
+const rightCount = pts => pts.filter((_, i) => near(interior(pts, i), 90, 0.005)).length;
+const allEqualSides = pts => sideLens(pts).every(l => near(l, sideLens(pts)[0]));
+const equalPairsMax = pts => { const l = sideLens(pts); return Math.max(...l.map(a => l.filter(b => near(a, b)).length)); };
+const yAt = (g, x) => g.fn === 'line' ? g.m * x + g.b : g.a * (x - g.h) ** 2 + g.k;
+const total = row => row.parts.reduce((a, b) => a + b, 0);
 const measures = {
   perimeter:     { addsSides: true,  units: 'length', circleOnly: false },
   area:          { addsSides: false, units: 'square', circleOnly: false },
@@ -211,10 +235,25 @@ const TRUE_FOR = [
   [s => motions[s].flips, s => motions[s].param === 'angle', s => !motions[s].fixed, s => motions[s].resizes],
   [s => solids[s].polyhedron, s => solids[s].circularBases === 2, s => solids[s].vertices === 1, s => solids[s].flat === 0],
   [s => !s.includes('A'), s => s.includes('SAS'), s => s.split('A').length - 1 === 2, s => s === 'SSA'],
+  /* 25-36: pictures */
+  ...[
+    [p => rightCount(p.points) >= 1, p => allEqualSides(p.points), p => equalPairsMax(p.points) === 2, p => p.points.some((_, i) => interior(p.points, i) > 90 + 0.5)],
+    [p => rightCount(p.points) === 4, p => p.points.length === 4 && allEqualSides(p.points), p => parallelPairs(p.points) === 0, p => parallelPairs(p.points) === 1],
+    [p => p.points.length === 5 && allEqualSides(p.points), p => p.points.length === 6, p => p.points.some((_, i) => interior(p.points, i) > 180), p => p.points.length === 4],
+    [p => p.m > 1, p => p.m < 0, p => p.m === 0, p => yAt(p, 0) === 0],
+    [p => p.h === 0 && p.k === 0, p => p.a < 0, p => p.h > 0 && p.k < 0, p => -p.k / p.a < 0],
+    [p => p.fn === 'line' && p.b < 0, p => p.fn === 'line' && p.m < 0, p => yAt(p, 0) === 0, p => p.fn !== 'line'],
+    [p => p.points[0].at < 0, p => p.points[0].at === 0, p => !Number.isInteger(p.points[0].at), p => Math.abs(p.points[0].at) > 3],
+    [p => p.ray.dir < 0, p => p.ray.open, p => p.ray.from < 0, p => p.ray.from > 3],
+    [p => p.points[0].at === -p.points[1].at, p => p.points.every(q => q.at < 0), p => p.points.some(q => q.at === 0), p => Math.abs(p.points[0].at - p.points[1].at) === 1],
+    [p => p.rows[0].shade / total(p.rows[0]) > 0.5, p => p.rows[0].shade * 2 === total(p.rows[0]), p => p.rows[0].parts.length === 3, p => p.rows[0].shade === 2],
+    [p => total(p.rows[0]) === total(p.rows[1]), p => Math.max(...p.rows.map(total)) === 3 * Math.min(...p.rows.map(total)), p => p.rows.map(total).reduce((a, b) => a + b) === 5, p => p.rows.map(total).includes(5)],
+    [p => p.rows[0].parts.length === 2 && Math.abs(p.rows[0].parts[0] - p.rows[0].parts[1]) === 2, p => p.rows[0].parts.length === 2 && p.rows[0].parts[0] === p.rows[0].parts[1], p => p.rows[0].parts.length === 3, p => Math.max(...p.rows[0].parts) === 7],
+  ].map((preds, k) => preds.map(is => (s) => is(picOf(24 + k)(s)))),
 ];
 
 ok(W.SETS.length === TRUE_FOR.length, `${W.SETS.length} sets, each with predicates`);
-ok(W.SETS.length >= 24, 'the first twelve sets are kept and the new ones come after');
+ok(W.SETS.length === 36, 'twelve kept, twelve text sets, twelve picture sets');
 W.SETS.forEach((set, n) => {
   const strings = a => Array.isArray(a) && a.length === 4 && new Set(a).size === 4 && a.every(s => typeof s === 'string' && s.trim() && !/&\w+;/.test(s));
   if (!ok(strings(set.items) && strings(set.reasons), `set ${n + 1}: four different items and four different reasons`)) return;
@@ -233,6 +272,30 @@ ok(W.SETS[15].items.map(exponent).join() === '5,5,6,5', 'set 16: three simplify 
 ok(W.SETS[16].items.map(s => quad(s).join(' ')).join() === '1 6 9,1 0 -9,1 5 6,1 -5 6', 'set 17: the expansions');
 ok(W.SETS[19].items.every(s => valid3(sides(s))), 'set 20: all four are triangles');
 ok(W.SETS[20].items.every(s => angles(s).reduce((a, v) => a + v, 0) === 180), 'set 21: all four angle sums are 180');
+/* picture sets: shape of the spec, the marks tell the truth, nothing leaves the box */
+const picSets = W.SETS.slice(24);
+ok(picSets.length === 12 && ['poly', 'graph', 'numline', 'tape'].every(kind => picSets.filter(x => x.pics[0].kind === kind).length === 3), 'twelve picture sets, three of each kind');
+ok(picSets.every(x => x.pics.length === 4 && x.pics.every(p => p.kind === x.pics[0].kind) && x.items.every(t => /^[A-Za-z]/.test(t))), 'four drawings of one kind per set, each with alt text');
+for (const [n, set] of picSets.entries()) {
+  for (const [i, spec] of set.pics.entries()) {
+    const where = `picture set ${25 + n} card ${i + 1}`;
+    const sh = D.shapes(spec);
+    ok(sh.items.length > 0 && JSON.stringify(sh).indexOf('NaN') === -1 && !/null|Infinity/.test(JSON.stringify(sh)), `${where}: draws without a bad number`);
+    if (spec.kind === 'poly') {
+      const pts = spec.points, L = sideLens(pts), ticks = spec.ticks || [], right = spec.right || [];
+      ok(pts.every(q => q[0] >= 8 && q[0] <= 92 && q[1] >= 8 && q[1] <= 92), `${where}: inside the box`);
+      ok(L.every((a, x) => L.every((b, y) => !(ticks[x] > 0 && ticks[y] > 0) || (ticks[x] === ticks[y]) === near(a, b))), `${where}: sides with equal tick marks are equal, others are not`);
+      ok(L.every((a, x) => !(L.some((b, y) => y !== x && near(a, b))) || ticks[x] > 0), `${where}: every equal side is ticked`);
+      ok(pts.every((_, v) => near(interior(pts, v), 90, 0.005) === right.includes(v)), `${where}: right-angle marks are exactly the right angles`);
+      const ar = spec.arrows || [];
+      ok(ar.every(a => ar.every(b => (a[1] === b[1]) === parallelSides(pts, a[0], b[0]))), `${where}: arrow marks match parallel sides`);
+      if (n === 1) ok(pts.every((_, a) => pts.every((__, b) => a >= b || !parallelSides(pts, a, b) || (ar.some(x => x[0] === a) && ar.some(y => y[0] === b && y[1] === ar.find(x => x[0] === a)[1])))), `${where}: every parallel pair is marked`);
+    }
+    if (spec.kind === 'tape') {
+      ok(spec.rows.every(r => r.parts.every(u => Number.isInteger(u) && u > 0)) && (spec.total === undefined || Number(spec.total) === total(spec.rows[0])), `${where}: whole units, and the label is the total`);
+    }
+  }
+}
 ok(W.SETS[8].items.every(s => list(s).reduce((a, v) => a + v, 0) === 15), 'set 9: all four lists have mean 5');
 ok(['2(x + 3)', 'x + x + 6', '2x + 6'].every(s => [0, 1, 7].every(x => at(s, x) === 2 * x + 6)), 'set 4: the other three are equivalent');
 
@@ -252,7 +315,7 @@ for (const band of [undefined, '68', 'alg1', 'geo', 'nonsense']) {
   ok(seen.size === want.length && want.length >= 6, `and reaches all ${want.length} sets of the level`);
 }
 ok(W.nextIndex(0, rand, 'alg1') >= 12, 'a set from another level as the last one does not matter');
-ok(W.BANDS.map(b => b.key).join() === '68,alg1,geo' && W.indexesFor('alg1').length === 6 && W.indexesFor('geo').length === 6, 'three levels, six sets each of Algebra 1 and Geometry');
+ok(W.BANDS.map(b => b.key).join() === '68,alg1,geo' && W.indexesFor('68').length === 21 && W.indexesFor('alg1').length === 8 && W.indexesFor('geo').length === 7, 'three levels: 21, 8 and 7 sets');
 let stuck = 0;
 for (let i = 0; i < 500; i++) {
   const before = [0, 1, 2, 3];

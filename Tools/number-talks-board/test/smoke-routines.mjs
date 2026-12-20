@@ -44,7 +44,7 @@ async function open(width, height) {
   return { page, errors };
 }
 const shown = (page, id) => page.evaluate(i => document.getElementById(i).offsetParent !== null, id);
-const items = page => page.$$eval('#stage .wodb-item', els => els.map(e => e.textContent));
+const items = page => page.$$eval('#stage .wodb-card', cards => cards.map(c => c.querySelector('.wodb-item')?.textContent ?? c.querySelector('.wodb-pic').getAttribute('aria-label')));
 const reasons = page => page.$$eval('#stage .wodb-card', els => els.map(c => c.querySelector('.wodb-reason')?.textContent || ''));
 const circles = page => page.$$eval('#stage .est-picture circle', els => els.length);
 const stored = page => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('gvb-number-talks')).map(k => [k, localStorage.getItem(k)])));
@@ -385,6 +385,15 @@ function measure(onStage) {
     pairs([...card.children]);
     for (const c of card.children) if (!inside(box(c), box(card))) bad.push('a card child leaves its card');
     if (!inside(box(card), box(stage))) bad.push('a card leaves the stage');
+  }
+  /* picture cards: drawing text is 24px or more as projected, every drawing stays in its card and is big enough to read */
+  for (const pic of stage.querySelectorAll('.wodb-pic')) {
+    const pb = box(pic), k = pic.getScreenCTM().a;
+    if (pb.height < (innerWidth >= 1000 ? 80 : 40)) bad.push(`a drawing is only ${Math.round(pb.width)}x${Math.round(pb.height)}px`);
+    for (const t of pic.querySelectorAll('text')) {
+      if (innerWidth >= 1000 && parseFloat(t.getAttribute('font-size')) * k < 24) bad.push(`drawing text "${t.textContent}" is ${(parseFloat(t.getAttribute('font-size')) * k).toFixed(1)}px`);
+      if (!inside(box(t), pb)) bad.push(`drawing text "${t.textContent}" leaves its drawing`);
+    }
   }
   const svg = stage.querySelector('.est-picture');
   if (svg) {
