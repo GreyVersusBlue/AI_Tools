@@ -20,6 +20,10 @@ to add a to-do to this file, it belongs there instead.
 
 **Not verified.** Nothing printed on paper; the time-slice print of these was not looked at beyond the layout suite.
 
+## AI-442 fix pass (verifier notes; `CACHE_VERSION` v993, one above v992; no decision numbers)
+
+Notes only, no shading or caption changed: the EU note says Greenland (Denmark, in the Community 1973 to 1985) is left unshaded and that EU law is suspended in N. Cyprus; the US statehood note says Kentucky (Virginia until 1792) and Tennessee are shown when admitted.
+
 ---
 
 ## AI-441 (selector line code, in-process): 040 Flashcards, the seven French and seven German starter decks (wishlist WG15 part c; `CACHE_VERSION` v990, one above main's v989; no decision numbers)
