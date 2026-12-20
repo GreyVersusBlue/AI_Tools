@@ -36,7 +36,7 @@ const ok = (cond, label) => {
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 
-/* WS13: the cells added after animal and plant (AI-447): part 1 bacterium and yeast, part 2 the five specialised cells */
+/* WS13: the cells added after animal and plant (AI-447): part 1 bacterium and yeast, part 2 the five specialized cells */
 const NEW = ['bacterium', 'yeast', 'neuron', 'rbc', 'roothair', 'guard', 'muscle'];
 
 const server = await serve(PORT);
@@ -173,7 +173,8 @@ try {
     }
     if (type === 'bacterium' || type === 'yeast') ok(/DNA/.test(await page.evaluate(([i, t]) => CellData.view(i, t).job, [type === 'bacterium' ? 'nucleoid' : 'nucleus', type])), `${type}: the DNA part says DNA`);
     eq(await readout('count'), `This cell shows ${want.length} of the parts.`, `${type}: the count readout`);
-    ok((await page.textContent('#caption')).includes(await page.evaluate(t => CellData.cell(t).about, type)), `${type}: the caption says what kind of cell it is`);
+    eq(await page.textContent('#caption'), await page.evaluate(() => CellData.NOTES.scale + ' ' + CellData.NOTES.shape), `${type}: the caption is the same two notes as animal and plant (the drawing is as large)`);
+    eq(await page.textContent('#levelsAbout'), await page.evaluate(t => { const c = CellData.cell(t); return c.about + (c.shape ? ' ' + c.shape : ''); }, type), `${type}: the About box says what kind of cell it is`);
     await page.evaluate(() => window.ce.select(CellData.ids(window.ce.state.type)[0], null, 'quiet'));
     await page.selectOption('#highlight', want[want.length - 1]);
     eq(await cardName(), (await page.evaluate(([i, t]) => CellData.view(i, t).name, [want[want.length - 1], type])), `${type}: Highlight selects by name`);

@@ -112,7 +112,7 @@ function check(D) {
     ok(D.countLine(type) === `This cell shows ${D.ids(type).length} of the parts.`, `${type}: the count line`);
     for (const seed of [1, 2, 3]) ok(same(sorted(D.quizOrder(type, seed)), sorted(D.ids(type))), `${type}/${seed}: quiz order is a permutation`);
   }
-  /* WS13 part 2: the five specialised cells. */
+  /* WS13 part 2: the five specialized cells. */
   const SPEC = { neuron: 4, rbc: 3, roothair: 4, guard: 4, muscle: 4 };
   ok(same(D.SPECIAL.map(c => c.id), Object.keys(SPEC)), 'SPECIAL lists neuron, red blood cell, root hair, guard cells, muscle cell');
   for (const [type, n] of Object.entries(SPEC)) {
@@ -138,7 +138,7 @@ function check(D) {
   ok(D.ids('guard').includes('chloroplast') && !D.ids('roothair').includes('chloroplast'), 'guard cells have chloroplasts; root hair cells do not');
   ok(/long|thin/.test(D.get('roothair').note) && /surface/.test(D.get('roothair').note), 'the root hair note says long and thin for surface');
   ok(D.PROMPTS.length === 5 && D.PROMPTS[4].id === 'roothair' && D.PROMPTS[4].answer === 'surface', 'the fifth question: why a root hair cell is long, answered surface');
-  ok(D.view('nucleus', 'neuron').foundIn === 'Animal cells and plant cells' && D.view('dendrites', 'neuron').foundIn === 'Neurons', 'found-in for the specialised cells');
+  ok(D.view('nucleus', 'neuron').foundIn === 'Animal cells and plant cells' && D.view('dendrites', 'neuron').foundIn === 'Neurons', 'found-in for the specialized cells');
   for (const id of ['capsule', 'flagellum', 'pili', 'bud', 'budscar', 'nucleoid', 'plasmid']) {
     const o = D.get(id);
     ok(o && o.animal === false && o.plant === false, `${id}: a new part, in neither the animal nor the plant cell`);

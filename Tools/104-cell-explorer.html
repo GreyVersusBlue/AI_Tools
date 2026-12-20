@@ -4,21 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
-<title>Cell Explorer: Animal, Plant, Bacterium and Yeast Cells</title>
-<meta name="description" content="A large drawing of an animal, plant, bacterium or yeast cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
+<title>Cell Explorer: Animal, Plant, Bacterium, Yeast and Specialized Cells</title>
+<meta name="description" content="A large drawing of an animal, plant, bacterium, yeast or specialized cell (neuron, red blood, root hair, guard, heart muscle) for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/104-cell-explorer.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/104-cell-explorer.html">
-<meta property="og:title" content="Cell Explorer: Animal, Plant, Bacterium and Yeast Cells — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A large drawing of an animal, plant, bacterium or yeast cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
+<meta property="og:title" content="Cell Explorer: Animal, Plant, Bacterium, Yeast and Specialized Cells — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A large drawing of an animal, plant, bacterium, yeast or specialized cell (neuron, red blood, root hair, guard, heart muscle) for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Cell Explorer: Animal, Plant, Bacterium and Yeast Cells — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A large drawing of an animal, plant, bacterium or yeast cell for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
+<meta name="twitter:title" content="Cell Explorer: Animal, Plant, Bacterium, Yeast and Specialized Cells — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A large drawing of an animal, plant, bacterium, yeast or specialized cell (neuron, red blood, root hair, guard, heart muscle) for the projector: click a part for its name, its job and what would happen if it stopped, hide the labels for a teacher-run quiz, compare the animal and plant cells side by side, and print blank diagrams with a word bank and an answer key.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M16 4C8 4 4 10 4.5 17 5 25 11 28.5 17 28 24 27.5 28 22 27.5 15 27 8 22 4 16 4z' fill='none' stroke='%231f3a5f' stroke-width='2.2'/%3E%3Ccircle cx='17' cy='15' r='5' fill='%231f3a5f'/%3E%3C/svg%3E">
 <!-- 104 Cell Explorer (improvement list S15, AI-127, 2026-12-04). A teacher-driven
@@ -124,7 +124,7 @@
   [data-part="bud"] .ce-sh { fill: var(--ce-bud); stroke: var(--ce-wall-line); stroke-width: 4; }
   [data-part="budscar"] .ce-sh { fill: var(--ce-scar); stroke: var(--ce-wall-line); fill-rule: evenodd; }
   [data-part] .ce-bg-fill { pointer-events: none; }
-  /* the specialised cells: the outline is the cell's own (no membrane part for most of them) */
+  /* the specialized cells: the outline is the cell's own (no membrane part for most of them) */
   .ce-cell[data-special] .ce-bg-fill { stroke: var(--ce-membrane); stroke-width: 4; stroke-linejoin: round; }
   .ce-cell[data-cell="rbc"] .ce-bg-fill { fill: var(--ce-rbc); }
   .ce-cell[data-cell="guard"] .ce-bg-fill { fill: var(--ce-guard); }
@@ -191,7 +191,7 @@
   .ce-quiz p { flex-basis: 100%; margin: 0; font-size: 1.05rem; }
 
   /* the copy the print is made from: laid out (so its paint can be read) but off screen */
-  /* levels of organisation: five icons under the stage; text 24 px */
+  /* levels of organization: five icons under the stage; text 24 px */
   .ce-levels { margin-top: 1rem; padding: 0.8rem 1rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); }
   .ce-levels h2 { margin: 0 0 0.6rem; font-size: 1.3rem; }
   .ce-levels ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.8rem; }
@@ -202,6 +202,7 @@
   .ce-levels .ce-lv-name { font-size: 1.5rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
   .ce-levels .ce-lv-eg { font-size: 1.5rem; line-height: 1.25; overflow-wrap: anywhere; }
   .ce-levels p { margin: 0; font-size: 1.5rem; line-height: 1.3; }
+  .ce-levels .ce-about { margin-bottom: 0.7rem; }
   @media (max-width: 600px) {
     .ce-levels li { flex-basis: 100%; flex-direction: row; text-align: left; gap: 0.8rem; }
     .ce-levels li + li::before { display: none; }
@@ -230,7 +231,7 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Cell Explorer</h1>
-    <p class="sub">Animal, plant, bacterium and yeast cells: click a part for its name and its job.</p>
+    <p class="sub">Animal, plant, bacterium, yeast and specialized cells: click a part for its name and its job.</p>
   </div>
 </header>
 <main>
@@ -241,7 +242,7 @@
       <option value="plant">Plant cell</option>
       <option value="bacterium">Bacterium</option>
       <option value="yeast">Yeast cell</option>
-      <optgroup label="Specialised cells">
+      <optgroup label="Specialized cells">
         <option value="neuron">Neuron</option>
         <option value="rbc">Red blood cell</option>
         <option value="roothair">Root hair cell</option>
@@ -253,7 +254,7 @@
       <option value="quiz-plant">Quiz: plant</option>
       <option value="quiz-bacterium">Quiz: bacterium</option>
       <option value="quiz-yeast">Quiz: yeast cell</option>
-      <optgroup label="Quiz: specialised cells">
+      <optgroup label="Quiz: specialized cells">
         <option value="quiz-neuron">Quiz: neuron</option>
         <option value="quiz-rbc">Quiz: red blood cell</option>
         <option value="quiz-roothair">Quiz: root hair cell</option>
@@ -263,8 +264,8 @@
     </select>
     <label for="highlight">Highlight</label>
     <select id="highlight"></select>
-    <select id="special" aria-label="Specialised cell">
-      <option value="">Specialised cell...</option>
+    <select id="special" aria-label="Specialized cell">
+      <option value="">Specialized cell...</option>
       <option value="neuron">Neuron</option>
       <option value="rbc">Red blood cell</option>
       <option value="roothair">Root hair cell</option>
@@ -313,7 +314,8 @@
     </div>
   </div>
   <section class="ce-levels" id="levels" aria-labelledby="levelsHead" hidden>
-    <h2 id="levelsHead">Zoom out: levels of organisation</h2>
+    <h2 id="levelsHead">About this cell</h2>
+    <p id="levelsAbout" class="ce-about"></p>
     <ol id="levelsList"></ol>
     <p id="levelsNote" hidden></p>
   </section>
@@ -535,7 +537,7 @@
       nucleus: { anchor: [225, 130], draw: function (g) { nucleus(g, 225, 130, 40); } }
     },
     guard: {
-      stoma: { anchor: [340, 260], draw: function (g) { el('path', { d: 'M340 92C308 160 308 360 340 428C372 360 372 160 340 92Z', 'class': 'ce-sh' }, g); } },
+      stoma: { anchor: [340, 118], draw: function (g) { el('path', { d: 'M340 92C308 160 308 360 340 428C372 360 372 160 340 92Z', 'class': 'ce-sh' }, g); } },
       guardwall: { anchor: [318, 191], draw: function (g) {
         ['M338 100C318 170 312 220 313 260C312 300 318 350 338 420', 'M342 100C362 170 368 220 367 260C368 300 362 350 342 420'].forEach(function (d) {
           el('path', { d: d, 'class': 'ce-sh ce-open' }, g);
@@ -658,7 +660,7 @@
     if (type === 'rbc') return ellipsePath(280, 260, 180, 180);
     if (type === 'roothair') return roundRect(150, 50, 300, 200, 40);
     if (type === 'guard') return smooth(GUARD_L) + ' ' + smooth(GUARD_L.map(function (p) { return [680 - p[0], p[1]]; }));
-    if (type === 'muscle') return roundRect(60, 130, 430, 260, 50);
+    if (type === 'muscle') return 'M110 130H380V80A30 30 0 0 1 440 80V130A50 50 0 0 1 490 180V340A50 50 0 0 1 440 390H110A50 50 0 0 1 60 340V180A50 50 0 0 1 110 130Z';
     return type === 'plant' ? roundRect(22, 22, 516, 476, 16) : smooth(ANIMAL_OUTLINE);
   }
   var CYTO_DOTS = {
@@ -809,7 +811,7 @@
   var panel = window.panel = SimKit.controls(side, [
     { type: 'choice', id: 'type', label: 'Cell type', value: 'animal',
       options: [{ value: 'animal', label: 'Animal' }, { value: 'plant', label: 'Plant' }, { value: 'bacterium', label: 'Bacterium' },
-        { value: 'yeast', label: 'Yeast' }, { value: 'special', label: 'Specialised' }, { value: 'compare', label: 'Compare' }] },
+        { value: 'yeast', label: 'Yeast' }, { value: 'special', label: 'Specialized' }, { value: 'compare', label: 'Compare' }] },
     { type: 'toggle', id: 'labels', label: 'Labels', value: true, hint: 'The name of every part, on a leader line.' },
     { type: 'toggle', id: 'quiz', label: 'Quiz mode', value: false, hint: 'Hides the labels; you reveal one part at a time.' }
   ], { legend: 'Cell' });
@@ -866,9 +868,7 @@
 
     /* caption */
     var cap = $('caption');
-    var about = state.type === 'compare' ? '' : CellData.cell(state.type).about;
-    var shape = state.type === 'compare' ? '' : CellData.cell(state.type).shape;
-    cap.textContent = (about ? about + ' ' : '') + (shape ? shape + ' ' : '') + CellData.NOTES.scale + ' ' + CellData.NOTES.shape;
+    cap.textContent = CellData.NOTES.scale + ' ' + CellData.NOTES.shape;
 
     fillLevels();
     fillCard(target);
@@ -883,7 +883,7 @@
     if (announce) live.announce(announce);
   }
 
-  /* ── levels of organisation: cell, tissue, organ, organ system, organism ── */
+  /* ── levels of organization: cell, tissue, organ, organ system, organism ── */
   function html(tag, cls, parent, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -906,7 +906,10 @@
     while (list.firstChild) list.removeChild(list.firstChild);
     var c = state.type === 'compare' ? null : CellData.cell(state.type);
     var uni = c && (c.id === 'bacterium' || c.id === 'yeast');
-    box.hidden = !(c && (c.special || uni));
+    var aboutText = c && c.about ? c.about + (c.shape ? ' ' + c.shape : '') : '';
+    box.hidden = !aboutText;
+    $('levelsAbout').textContent = aboutText;
+    $('levelsHead').textContent = c && c.special ? 'About this cell and its levels of organization' : 'About this cell';
     list.hidden = !(c && c.special);
     note.hidden = !uni;
     note.textContent = uni ? (c.id === 'bacterium' ? 'A bacterium is one cell and one whole organism: it has no tissues, organs or organ systems.'

@@ -52,7 +52,7 @@
       stopped: 'The cell could not keep what it needs inside or keep harmful things out.',
       by: {
         rbc: { note: 'It is flexible enough to bend as the cell squeezes through the smallest blood vessels.' },
-        muscle: { note: 'The ends of heart muscle cells touch the next cells, so the signal to contract passes along from cell to cell.' }
+        muscle: { note: 'The ends of heart muscle cells are joined by special connections called intercalated discs, so the signal to contract passes from cell to cell.' }
       } },
     { id: 'capsule', name: 'Capsule', animal: false, plant: false,
       job: 'A slimy outer layer on some bacteria that protects the cell and helps it stick to surfaces.',
@@ -82,7 +82,7 @@
       stopped: 'The cell would lose its extra genes, so it might lose a helpful trait such as antibiotic resistance.',
       note: 'Many bacteria have plasmids, but not all do. Plasmids can be passed from one bacterium to another.' },
     { id: 'dendrites', name: 'Dendrites', animal: false, plant: false,
-      job: 'Branching fibres that receive signals from other cells.',
+      job: 'Branching fibers that receive signals from other cells.',
       stopped: 'The neuron could not receive messages from other cells.',
       note: 'Many branches give the cell a large surface for picking up signals from many other cells.' },
     { id: 'axon', name: 'Axon', animal: false, plant: false,
@@ -128,7 +128,7 @@
       job: 'Captures light energy to make sugar (photosynthesis).',
       stopped: 'The cell could not make its own sugar, so the plant would run out of food.',
       by: {
-        guard: { note: 'Other cells in a leaf’s outer skin have few or no chloroplasts, but guard cells have plenty.',
+        guard: { note: 'Other cells in a leaf’s outer skin have few or no chloroplasts, but guard cells have them.',
           stopped: 'The guard cell would make less of its own sugar and energy, so it might not open the pore as well.' }
       } },
     { id: 'mitochondrion', name: 'Mitochondrion', animal: true, plant: true,
@@ -177,7 +177,7 @@
         yeast: { note: 'Yeast is a eukaryote, like animal and plant cells: its DNA is inside a nucleus.' },
         roothair: { note: 'Like other plant cells, a root hair cell has a nucleus that directs its work.',
           stopped: 'The cell would lose its instructions and could not make the proteins it needs to keep working.' },
-        neuron: { note: 'The nucleus sits in the cell body, the rounded part the fibres grow from.',
+        neuron: { note: 'The nucleus sits in the cell body, the rounded part the fibers grow from.',
           stopped: 'The cell would lose its instructions and could not make the proteins it needs to keep working.' },
         guard: { note: 'Each of the two guard cells has its own nucleus.',
           stopped: 'The cell would lose its instructions and could not make the proteins it needs to keep working.' },
@@ -197,7 +197,7 @@
     { id: 'yeast', name: 'Yeast cell', title: 'A yeast cell', plural: 'yeast cells', kind: 'eukaryote', drawing: 'yeast',
       about: 'Yeast is a single-celled fungus. It is a eukaryote, so its DNA is inside a nucleus.',
       parts: ['bud', 'wall', 'budscar', 'membrane', 'cytoplasm', 'mitochondrion', 'vacuole', 'golgi', 'ribosomes', 'er', 'nucleus'] },
-    /* the specialised cells: a few features each, a "why this shape" line (`shape`) and the levels of organisation
+    /* the specialized cells: a few features each, a "why this shape" line (`shape`) and the levels of organisation
        the cell belongs to, tissue to organism (`levels`; `organism` picks the icon) */
     { id: 'neuron', name: 'Neuron', title: 'A neuron', plural: 'neurons', kind: 'eukaryote', drawing: 'neuron', special: true,
       about: 'A neuron (nerve cell) carries signals around the body.',
@@ -221,11 +221,11 @@
       levels: { organism: 'plant', tissue: 'Leaf skin (epidermis)', organ: 'Leaf', system: 'Shoot system', body: 'A plant' } },
     { id: 'muscle', name: 'Heart muscle cell', title: 'A heart muscle cell', plural: 'heart muscle cells', kind: 'eukaryote', drawing: 'muscle', special: true,
       about: 'A heart muscle cell shortens (contracts) to help pump blood.',
-      shape: 'Its shape: a short, striped, block-like cell packed with fibres and joined end to end, so the heart squeezes as one.',
+      shape: 'Its shape: a short, striped cell that branches and joins end to end with its neighbors, so the heart squeezes as one.',
       parts: ['membrane', 'myofibrils', 'mitochondrion', 'nucleus'],
       levels: { organism: 'animal', tissue: 'Heart muscle tissue', organ: 'Heart', system: 'Circulatory system', body: 'A person' } }
   ];
-  /* The specialised cells, with their features and the levels chain (cell, tissue, organ, organ system, organism). */
+  /* The specialized cells, with their features and the levels chain (cell, tissue, organ, organ system, organism). */
   var SPECIAL = CELLS.filter(function (c) { return c.special; }).map(function (c) {
     return { id: c.id, name: c.name, shape: c.shape,
       features: c.parts.map(function (id) { return { id: id, name: view(id, c.id).name, why: view(id, c.id).note || view(id, c.id).job }; }),
