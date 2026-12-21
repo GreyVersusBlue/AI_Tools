@@ -5,7 +5,11 @@
 //   node Tools/timeline-builder/test/starters.test.mjs        (npm run test:timeline-starters)
 //
 // What is held:
-//   - the starter count is ten: five ancient and medieval (AI-225) and five modern (AI-255);
+//   - the starter count is STARTER_COUNT: five ancient and medieval (AI-225), five modern (AI-255) and, from
+//     tlb-starters-2.js (AI-450), the six US timelines of pack 2 (the six world timelines are session 2, which
+//     only raises STARTER_COUNT to 22 and adds its keys to PACK2_KEYS);
+//   - the ten original starters keep their order and keys, register() appends and never replaces, and
+//     tlb-starters-2.js without tlb-starters.js does nothing;
 //   - the American Revolution example is unchanged: build() hashes to what it was before the menu, the
 //     menu lists it first and buildKey() of its key is the same timeline;
 //   - each starter: 10 to 12 events, one track, linear scale, named eras, at most five categories; every
@@ -28,7 +32,11 @@ let passed = 0, failed = 0;
 const ok = (c, label) => { if (c) passed++; else { failed++; console.log('  FAIL ' + label); } };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
-const COUNTS = [10];
+const STARTER_COUNT = 16;   // session 2 of WH04 raises this to 22
+const ORIGINAL_KEYS = ['ancientEgypt', 'ancientGreece', 'ancientRome', 'middleAges', 'ageOfExploration',
+  'ageOfRevolutions', 'usCivilWar', 'industrialRevolution', 'civilRights', 'worldWars'];
+const PACK2_KEYS = ['colonialAmerica', 'earlyRepublic', 'westwardExpansion', 'progressiveWWI',
+  'depressionNewDeal', 'coldWar'];
 // sha256 of JSON.stringify(TimelineExample.build()) from main before H05 (8eb694c0).
 const EXAMPLE_SHA = '3ab0834ac73c8e21ddda11fb8442198c60c6a056d73d9d49928522ba931617cd';
 
@@ -48,7 +56,10 @@ const sha = crypto.createHash('sha256').update(JSON.stringify(bare.TimelineExamp
 eq(sha, EXAMPLE_SHA, 'the American Revolution example is byte-for-byte what it was');
 eq(bare.TimelineExample.list().map(s => s.key), ['americanRevolution'], 'without tlb-starters.js the menu is the example alone');
 
-const ctx = load(['tlb-example.js', 'tlb-starters.js']);
+const lone = load(['tlb-example.js', 'tlb-starters-2.js']);
+eq(lone.TimelineExample.list().map(s => s.key), ['americanRevolution'], 'tlb-starters-2.js without tlb-starters.js adds nothing');
+
+const ctx = load(['tlb-example.js', 'tlb-starters.js', 'tlb-starters-2.js']);
 const TE = ctx.TimelineExample;
 const menu = TE.list();
 eq(menu[0].key, TE.EXAMPLE_KEY, 'the example is first in the menu, so the menu opens on it');
@@ -56,7 +67,15 @@ eq(JSON.stringify(TE.buildKey(TE.EXAMPLE_KEY)), JSON.stringify(TE.build()), 'bui
 eq(TE.buildKey('noSuchStarter'), null, 'an unknown key gives null');
 
 const starters = menu.slice(1);
-ok(COUNTS.includes(starters.length), `starter count is one of ${COUNTS.join(' or ')} (got ${starters.length})`);
+eq(starters.length, STARTER_COUNT, 'starter count');
+eq(starters.slice(0, 10).map(s => s.key), ORIGINAL_KEYS, 'the ten original starters keep their order and keys');
+eq(starters.slice(10, 10 + PACK2_KEYS.length).map(s => s.key), PACK2_KEYS, 'pack 2 follows them in order');
+// register() appends new keys and skips a key already listed, so a second load cannot replace a starter.
+const reg = ctx.TimelineStarters;
+eq(reg.register([{ key: 'ancientEgypt', title: 'X', blurb: 'x', build: () => ({}) }]), 0, 'register skips a key already in the list');
+eq(reg.register(null), 0, 'register(null) adds nothing');
+eq(reg.list().length, STARTER_COUNT, 'the list is the same length after those calls');
+eq(reg.build('ancientEgypt').name, 'Ancient Egypt', 'a skipped key still builds the original');
 eq(new Set(menu.map(s => s.key)).size, menu.length, 'menu keys are unique');
 eq(new Set(menu.map(s => s.title)).size, menu.length, 'menu titles are unique');
 menu.forEach(s => ok(typeof s.blurb === 'string' && s.blurb.length > 0 && s.blurb.length <= 120, `${s.key}: has a short blurb`));
@@ -100,6 +119,12 @@ for (const s of starters) {
     ok(sentences(e.description) <= 2, `${E} description at most two sentences`);
     const dd = e.displayDate;
     ok(dd === null || (typeof dd === 'string' && dd.trim().length > 0), `${E} displayDate is null or text`);
+    // A CE displayDate names the event's own year (or its decade, "1730s"), and a range names its end year too.
+    if (dd && e.yearStart > 0) {
+      const y = String(e.yearStart), decade = String(Math.floor(e.yearStart / 10) * 10) + 's';
+      ok(dd.includes(y) || dd.includes(decade), `${E} displayDate "${dd}" names the year ${y}`);
+      if (e.yearEnd !== null) ok(dd.includes(String(e.yearEnd)), `${E} displayDate "${dd}" names the end year ${e.yearEnd}`);
+    }
     if (dd && /BCE/.test(dd)) {
       ok(e.yearStart < 0 && (e.yearEnd === null || e.yearEnd < 0), `${E} a BCE date never has a positive year`);
     }
