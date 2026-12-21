@@ -109,6 +109,7 @@
 //   Tools/150-geoboard-lab.html
 //   Tools/153-conference-scheduler.html   (AI-452: the schedule and the reminder slips)
 //   Tools/154-classroom-library.html   (AI-453: the copy labels, the overdue slips and the year-end list)
+//   Tools/155-performance-program.html   (AI-454: the folded program, the stage list and the rehearsal schedule)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -452,6 +453,14 @@ const APL_048 = s => ({ currentId: 'p1', list: [{ id: 'p1', name: 'Show', title:
   entries: Array.from({ length: s.n }, (_, i) => ({ id: 'e' + i, title: 'Made-up piece ' + (i + 1), artist: 'Student ' + (i + 1) + ' Invented', medium: 'Charcoal on paper', size: '9 x 12 in', image: '',
     description: s.long && i % 3 === 0 ? 'Charcoal on newsprint, left side unfinished on purpose so the eye moves there first. '.repeat(6) : 'A made-up statement about piece ' + (i + 1) + '.' })) }] });
 // 153: a conference evening of 12 fifteen-minute slots from 4:00 PM, the first `n` booked (made-up names)
+// 155: a concert with n pieces (n <= 3 is four panels, one sheet printed on both sides; 14 pieces with long lines are eight panels), a
+// band of made-up students, three rehearsals.
+const PP_155 = n => ({
+  title: 'Spring Concert', kind: 'concert', date: '2027-03-08', time: '19:00', venue: 'The gym', director: 'Ms. Reed', firstNames: false, cover: { subtitle: '', note: '' },
+  items: Array.from({ length: n }, (_, i) => ({ id: 'i' + (i + 1), title: 'Piece number ' + (i + 1), by: 'Some Composer', arr: n > 3 ? 'An Arranger' : '', group: n > 3 ? 'Concert Band' : '', performers: [], soloists: [], setChange: 'Chairs out', needs: { chairs: 10, stands: 5, mics: 0 } })),
+  sections: [{ name: 'Band', roster: '', members: ['Student Number01', 'Student Number02', 'Student Number03'] }],
+  rehearsals: [{ date: '2027-03-02', time: '15:30', place: 'Band room', note: '' }, { date: '2027-03-06', time: '10:00', place: 'The gym', note: '' }], thanks: 'Thank you.',
+});
 const CSCH_153 = n => ({
   title: 'Spring conferences', date: '2027-03-02', start: '16:00', end: '19:00', minutes: 15, breakEvery: 0, breakMinutes: 0, room: '12', roster: '',
   slots: Array.from({ length: 12 }, (_, i) => {
@@ -2001,6 +2010,24 @@ const TOOLS = [
     ],
   },
   {
+    // 155 (AI-454, WG28): three sheets, each with its own Preview and Print: the folded program (landscape Letter, a side to a page,
+    // two half-page panels on it: four panels are two pages, eight are four), the stage list and the rehearsal schedule (portrait).
+    n: '155', file: '155-performance-program.html', piece: '.pp-panel', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewProg', print: 'printProg', what: ' program', label: 'Preview program', piece: '.pp-panel', paper: [LETTER[1], LETTER[0]] },
+      { preview: 'previewStage', print: 'printStage', what: ' stage list', label: 'Preview stage list', piece: '.pp-table tbody tr' },
+      { preview: 'previewReh', print: 'printReh', what: ' rehearsal schedule', label: 'Preview rehearsal schedule', piece: '.pp-table tbody tr' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, title: TITLES\[what\], onPrint: function \(\) \{ printIt\(what\); \} \}\)/],
+    store: s => [['performance-program', JSON.stringify({ v: 1, data: { v: 1, current: 'e1', events: { e1: PP_155(s.n) } } })]],
+    states: [
+      { name: 'three pieces', n: 3, only: 'previewProg', pages: 2 },
+      { name: 'fourteen pieces', n: 14, only: 'previewProg', pages: 4 },
+      { name: 'three pieces', n: 3, only: 'previewStage', pages: 1 },
+      { name: 'three pieces', n: 3, only: 'previewReh', pages: 1 },
+    ],
+  },
+  {
     // 153 (AI-452, WG26): two sheets, each with its own Preview and Print pair, built into #printArea by the button: the one-page
     // schedule (a table, 12 rows for 12 slots) and the reminder slips (2x3 cards, six to a page, one per booked family). Portrait Letter.
     // The evening is fed in as the stored `conference-scheduler` envelope; nothing else is stored.
@@ -2113,7 +2140,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152 and 154 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154 and 155 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

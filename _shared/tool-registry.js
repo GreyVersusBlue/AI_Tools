@@ -1068,6 +1068,25 @@
       ],
     },
     {
+      slug: 'performance-program',
+      title: 'Concert & Performance Program Builder',
+      file: 'Tools/155-performance-program.html',
+      category: 'arts-pe',
+      /* WG28 (AI-454): the teacher's own concert, play, art show or assembly, on this device. One key, a Store envelope of
+         { v:1, current, events:{ id:{ title, kind, date, time, venue, director, firstNames, cover, items:[{ title, by, arr, group,
+         performers, soloists, setChange, needs }], sections:[{ name, roster, members }], rehearsals, thanks } } }. Performers, soloists
+         and section members are student names, so student data; the rollover keeps the events and pieces and empties every performer
+         name. It reads the roster and its sidecar (and 032's calendar, for the countdown's school days) and writes none. No share link. */
+      keys: [
+        { k: 'performance-program', student: true, rollover: 'reduce' },
+      ],
+      reads: [
+        'np_rosters',
+        'crh_students_v1',
+        'scv_calendar_v1',
+      ],
+    },
+    {
       slug: 'citation-generator',
       title: 'Citation Generator',
       file: 'Tools/082-citation-generator.html',

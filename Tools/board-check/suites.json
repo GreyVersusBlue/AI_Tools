@@ -908,6 +908,8 @@
     "Tools/classroom-library/test/core.test.mjs",
     "Tools/classroom-library/test/read.test.mjs",
     "Tools/classroom-library/test/smoke-classroom-library.mjs",
+    "Tools/performance-program/test/core.test.mjs",
+    "Tools/performance-program/test/smoke-performance-program.mjs",
     "Tools/transformations-board/test/tb-core.test.mjs",
     "Tools/transformations-board/test/smoke-transformations-board.mjs",
     "Tools/transformations-board/test/tb-challenge.test.mjs",

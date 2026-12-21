@@ -288,7 +288,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: nobody has to wonder who still has Hatchet.",
-     "readme": "Your classroom books and loanable equipment, on this device only. Add a book (title, author, genre) or a piece of equipment with its copies; each copy gets its own code. Pick a class, a student and an item, and check a copy out with a due date (14 days for a book, 1 for equipment, both yours to change); check it back in and see how late it was. Out now lists what is out, soonest due first; Overdue counts the days late and prints one slip for each student with something overdue; Year-end prints who still has what, class by class. Print copy labels with a QR code, 30 to a sheet, and scan or type a label to open that copy. A book\u2019s title is added to the shared book list the SSR Log, Novel Study and Book Tasting Menu use, and the SSR Log\u2019s bulk entry starts a student with no book logged yet on the book they have checked out. Equipment you already labelled in the QR Code Generator can be brought in with its codes. Teacher screen only: no student devices, no share link, nothing leaves the browser."
+     "readme": "Your classroom books and loanable equipment, on this device only. Add a book (title, author, genre) or a piece of equipment with its copies; each copy gets its own code. Pick a class, a student and an item, and check a copy out with a due date (14 days for a book, 1 for equipment, both yours to change); check it back in and see how late it was. Out now lists what is out, soonest due first; Overdue counts the days late and prints one slip for each student with something overdue; Year-end prints who still has what, class by class. Print copy labels with a QR code, 30 to a sheet, and scan or type a label to open that copy. A book’s title is added to the shared book list the SSR Log, Novel Study and Book Tasting Menu use, and the SSR Log’s bulk entry starts a student with no book logged yet on the book they have checked out. Equipment you already labelled in the QR Code Generator can be brought in with its codes. Teacher screen only: no student devices, no share link, nothing leaves the browser."
     }
    ]
   },
@@ -2984,7 +2984,7 @@
    "open": false,
    "d": "700ms",
    "title": "Arts &amp; PE",
-   "statedCount": 7,
+   "statedCount": 8,
    "rows": [
     {
      "d": "1584ms",
@@ -3125,6 +3125,25 @@
      "gradeTitle": "Comment: station 4 is just a water break in disguise.",
      "icon": "t069",
      "readme": "A default 8-station calisthenics circuit (or build from scratch), each with an emoji, duration/reps, and instructions, printed as large station cards."
+    },
+    {
+     "href": "Tools/155-performance-program.html",
+     "tool": "performance-program",
+     "added": "2026-12-21",
+     "tags": "concert performance program play art show assembly recital band choir cast order of performance folded booklet stage list rehearsal countdown now next roster sections",
+     "filterTags": "printable projector roster art",
+     "per": "155",
+     "name": "Concert &amp; Performance Program Builder",
+     "pitch": "List the pieces for a concert, play, art show or assembly, pull performers by section from a roster, and print a folded program, a stage list for the crew and a rehearsal schedule, with a countdown to project.",
+     "comment": "The program is done before the tuning starts.",
+     "chips": [
+      "printable",
+      "projector",
+      "roster"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the program is done before the tuning starts.",
+     "readme": "The printed program for a concert, play, art show or assembly, on this device only. Set the title, date, venue and director, list the pieces in order (composer, arranger, ensemble, soloists), and make sections such as Band, Choir or Cast from a saved roster or by typing names. The program prints on letter paper, two half-page panels to a side, as a folded booklet: four panels are one sheet printed on both sides (flip on the short edge), eight are two sheets, chosen by how much there is; print names in full or first names only. A stage list for the crew gives the running order with set changes and the chairs, stands and mics each piece needs, and a rehearsal schedule prints on its own. On screen, a countdown shows the days to go, the next rehearsal and the rehearsals left, and a Now / Next view steps through the night by piece title; no student name is ever projected. Teacher screen only: no share link, nothing leaves the browser."
     }
    ]
   },
@@ -3311,7 +3330,8 @@
   "time-zone-explorer",
   "trig-explorer",
   "conference-scheduler",
-  "classroom-library"
+  "classroom-library",
+  "performance-program"
  ],
  "tasks": [
   {

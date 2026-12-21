@@ -1076,6 +1076,43 @@
       return keeps(r, 'copies marked lost (still out)', lost);
     } },
 
+    /* 155 Concert & Performance Program Builder: a Store envelope ({ v, data: { v, current, events } }), kept as one. Each event
+       stays with its title, kind, date, venue, cover, thanks, rehearsals and pieces (title, composer, arranger, ensemble, set
+       change, needs), and its sections stay as names. What goes is every performer: each piece's performers and soloists, each
+       section's members and the roster the section was ticked from, whether ticked from a roster or typed by hand. */
+    { key: 'performance-program', tool: '155', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data) || !isObj(v.data.events)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, sample = [], n = 0, pieces = 0;
+      function count(list) { arr(list).forEach(function (x) { if (typeof x === 'string' && x) { names++; sample.push(x); } }); }
+      r.value.data = shallow(v.data);
+      r.value.data.events = {};
+      Object.keys(v.data.events).forEach(function (k) {
+        var e = v.data.events[k];
+        if (!isObj(e)) { r.value.data.events[k] = e; return; }
+        var q = shallow(e);
+        q.items = arr(e.items).map(function (it) {
+          if (!isObj(it)) return it;
+          var t = shallow(it);
+          count(it.performers); count(it.soloists);
+          t.performers = []; t.soloists = [];
+          pieces++;
+          return t;
+        });
+        q.sections = arr(e.sections).map(function (s) {
+          if (!isObj(s)) return s;
+          var t = shallow(s);
+          count(s.members);
+          t.members = []; t.roster = '';
+          return t;
+        });
+        r.value.data.events[k] = q;
+        n++;
+      });
+      took(r, 'names', names, sample);
+      keeps(r, 'events', n);
+      return keeps(r, 'pieces', pieces);
+    } },
+
     /* 060 Fitness Tracker: the events (and any bands on them) stay; the roster and
        the results go. v2 (WG19) keeps one sheet per class under `classes`, each with a
        roster, events, results (the pre-test) and post (the post-test); a v1 sheet is

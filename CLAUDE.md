@@ -796,3 +796,6 @@ files must be added there too.
   `Tools/154-classroom-library.html` is the teacher's own shelf of books and loanable equipment: teacher screen only, no share link, no
   student-facing checkout; the one key `classroom-library` is student data (loans name students), read by 033 only through
   `classroom-library/cl-read.js` (never written there), and the page adds titles to `gvb-book-titles` but never deletes from it.
+  `Tools/155-performance-program.html` is the teacher's own concert, play, art show or assembly program: teacher screen only, no share link,
+  no image, and no student name on any projected view; the one key `performance-program` is student data (performers and section members),
+  reduced at the rollover to the events and pieces. The folded program's panel order is `ExportKit.booklet`'s.

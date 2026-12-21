@@ -479,6 +479,8 @@
     "test:tr-core": "node Tools/trig-explorer/test/tr-core.test.mjs",
     "test:trig-explorer": "node Tools/trig-explorer/test/smoke-trig-explorer.mjs",
     "test:csch-core": "node Tools/conference-scheduler/test/core.test.mjs",
+    "test:pp-core": "node Tools/performance-program/test/core.test.mjs",
+    "test:performance-program": "node Tools/performance-program/test/smoke-performance-program.mjs",
     "test:conference-scheduler": "node Tools/conference-scheduler/test/smoke-conference-scheduler.mjs",
     "test:cl-core": "node Tools/classroom-library/test/core.test.mjs",
     "test:cl-read": "node Tools/classroom-library/test/read.test.mjs",
