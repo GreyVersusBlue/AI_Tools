@@ -20,6 +20,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Tests.** `sim-kit.test.mjs` adds clamping, the reserved-key strip, the round trip, damaged links, the sheet and 15 mutants (all caught); `smoke-sim-kit.mjs` adds a question in the form, shares it, opens the link in a fresh page, sees it asked and printed (one page), and checks the form's text stays inside the panel at 1280x720, 1920x1080, 1024x768 and 360 px (no sideways scroll); `smoke-fm-lesson.mjs` (140) does the same on a real sim.
 
+**Fix pass (verifier notes).** `cleanText` also removes bidi and zero-width format characters (U+200B-200F, U+202A-202E, U+2066-2069, U+FEFF), so a right-to-left override cannot reach `gate.custom()` or the sheet; a link carrying a valid question to a page with no gate now gets one `onMessage` note ("This sim has no Predict panel...") instead of a silent drop. Two more mutants (17 WS18 in all), all caught.
+
 **Not verified.** Nothing printed on paper; 141 Food Web has a Predict panel but no `?sim=` link, so there the question works and prints but cannot travel. Only 140 and the fixture page were driven with a question in a browser; the other sims share the same kit code.
 
 
