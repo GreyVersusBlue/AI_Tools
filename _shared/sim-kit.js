@@ -1729,7 +1729,7 @@
       form.appendChild(wrap);
       return input;
     }
-    var qInput = field('textarea', 'Your question', CUSTOM_MAX.question, 2);
+    var qInput = field('textarea', 'Your question', CUSTOM_MAX.question, 3);
     qInput.setAttribute('data-sim-part', 'custom-question');
     var legend = make('p', 'sim-predict-legend', 'Two to four choices. Tick the right one.');
     form.appendChild(legend);
@@ -3187,6 +3187,7 @@
     var before = after ? kids[kids.indexOf(after) + 1] : vocab;
     if (before && typeof sheet.insertBefore === 'function') sheet.insertBefore(block, before);
     else sheet.appendChild(block);
+    if (!hasClassName(sheet, 'sim-sheet-tight')) sheet.className = String(sheet.className || '') + ' sim-sheet-tight';
   }
 
   function observationSheet(spec) {
@@ -3241,7 +3242,7 @@
       root.appendChild(block);
     });
     var mine = s.custom ? cleanCustom({ question: s.custom.question, choices: s.custom.choices, answer: 0 }) : null;
-    if (mine) root.appendChild(customBlock(mine));
+    if (mine) { root.appendChild(customBlock(mine)); root.className += ' sim-sheet-tight'; }
     (s.tables || []).forEach(function (t) {
       if (!t) return;
       var table = make('table', 'sim-sheet-table sim-sheet-data');

@@ -15442,6 +15442,7 @@ sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
+- **Built — the teacher's own predict question (wishlist WS18, AI-448, v1004), in the shared sim kit, so every sim with a Predict panel has it.** "Add a question" in the panel: a question, two to four choices, the ticked right one and an optional why; asked like the built-in ones; it rides in `?sim=` under reserved `_q` keys (no page's `validate()` changes) and prints on the observation sheet as a circled-choice item. 141 has no `?sim=`, so there it works and prints but cannot travel. See HISTORY.
 - **Built — the Plan an experiment button (wishlist WS19 part 1, AI-395, v931).** `SimKit.mountPlan`: pick what to change (mass, push force, friction coefficient) and what to measure (acceleration, velocity after a set time, distance in a set time); 059 opens in a new tab with a new plan "From Forces & Motion". 126, 144 and 114 are part 2.
 - **Built — the Data button (wishlist WS01 part a, AI-373, v909).** `SimKit.mountData`: "Open in Data Chart Builder" (time against position, velocity and acceleration as a scatter in 038, at most 200 rows) and "Copy as table"; "Run the sim first" under two samples, disabled while a question is up. `npm run test:fm-data-smoke`.
 
@@ -15822,6 +15823,7 @@ sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
+- **Built — the teacher's own predict question (wishlist WS18, AI-448, v1004), in the shared sim kit, so every sim with a Predict panel has it.** "Add a question" in the panel: a question, two to four choices, the ticked right one and an optional why; asked like the built-in ones; it rides in `?sim=` under reserved `_q` keys (no page's `validate()` changes) and prints on the observation sheet as a circled-choice item. 141 has no `?sim=`, so there it works and prints but cannot travel. See HISTORY.
 - **Built — the Plan an experiment button (wishlist WS19 part 1, AI-395, v931).** `SimKit.mountPlan`: pick what to change (mass, push force, friction coefficient) and what to measure (acceleration, velocity after a set time, distance in a set time); 059 opens in a new tab with a new plan "From Forces & Motion". 126, 144 and 114 are part 2.
 - **Built — the Data button (wishlist WS01 part a, AI-373, v909).** `SimKit.mountData`: "Open in Data Chart Builder" (time against position, velocity and acceleration as a scatter in 038, at most 200 rows) and "Copy as table"; "Run the sim first" under two samples, disabled while a question is up. `npm run test:fm-data-smoke`.
 

@@ -574,6 +574,13 @@ fieldset.sim-controls,
   min-height: 0.3in;
   border-bottom: 1px solid currentColor;
 }
+/* With a teacher's question on the sheet there is more to fit on the page: a size down in type (10.5 pt) and in ruled lines. A very long question can still
+   run to a second page; the question is kept whole (break-inside: avoid). */
+.sim-sheet-tight { font-size: 10.5pt; }
+.sim-sheet-tight .sim-sheet-h { font-size: 10.5pt; }
+.sim-sheet-tight .sim-sheet-line { min-height: 0.22in; }
+.sim-sheet-tight .sim-sheet-prompt,
+.sim-sheet-tight .sim-sheet-custom { margin-bottom: 0.1in; }
 .sim-sheet-vocab {
   padding: 0.08in 0.12in;
   border: 1px solid currentColor;

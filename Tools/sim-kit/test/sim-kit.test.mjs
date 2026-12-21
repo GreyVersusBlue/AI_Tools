@@ -1167,6 +1167,7 @@ function check(mutate) {
       ok(blk.all(cls2('sim-sheet-line')).length === 2, 'and two ruled lines');
       const all = []; (function walk(n) { all.push(n.textContent); n.children.forEach(walk); })(sh2);
       ok(!all.some(t => /SECRET WHY/.test(t)), 'the why is never printed');
+      ok(cls2('sim-sheet-tight')(sh2) && !cls2('sim-sheet-tight')(S.observationSheet({})), 'a sheet with the question is a size smaller so a full one stays on its page');
       ok(sh2.children.indexOf(blk) === sh2.children.findIndex(cls2('sim-sheet-prompt')) + 1, 'it follows the prompts');
       ok(!S.observationSheet({}).find(cls2('sim-sheet-custom')) && !S.observationSheet({ custom: { question: 'Q', choices: ['a'] } }).find(cls2('sim-sheet-custom')), 'no custom, or a bad one, no block');
       // mountPrint adds it itself

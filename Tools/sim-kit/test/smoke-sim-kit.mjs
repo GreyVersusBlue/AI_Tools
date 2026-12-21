@@ -459,6 +459,7 @@ try {
     }
     return { bad, side: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
   });
+  eq((await a11yScan(tp)).map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean with the form open and filled in');
   for (const [vw, vh] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740]]) {
     await tp.setViewportSize({ width: vw, height: vh });
     await settle(tp, 150);
@@ -507,10 +508,8 @@ try {
   eq([paper && paper.q, paper && paper.c, paper && paper.lines], ['Teacher\'s question: ' + AT.q, ['A' + AT.a, 'B' + AT.b, 'C' + AT.c, '(circle one)'], 2], 'the sheet has "Teacher\'s question: ...", the choices lettered, (circle one) and two ruled lines');
   ok(paper && !paper.all.includes('Newton'), 'the why is not on the student\'s sheet');
   await fp.emulateMedia({ media: 'print' });
-  /* the fixture's sheet has 52 px to spare and the question takes about 120: a sheet as full as this one goes to a second page, with the
-     question kept whole (break-inside: avoid) rather than cut; a sheet with room stays one page (140's lesson smoke checks a real one) */
-  const withIt = pdfPageCount(await fp.pdf({ format: 'Letter' }));
-  ok(withIt >= 1 && withIt <= 2, 'Chromium prints the sheet with it on one page, or two when the sheet was already full (got ' + withIt + ')');
+  /* the question makes the sheet a size smaller (sim-sheet-tight) so a sheet that was one page stays one page */
+  eq(pdfPageCount(await fp.pdf({ format: 'Letter' })), 1, 'Chromium still prints the sheet on one page with it');
   eq(await fp.evaluate(() => getComputedStyle(document.querySelector('#printArea .sim-sheet-custom')).breakInside), 'avoid', 'and never cuts the question across a page');
   await fp.emulateMedia({ media: 'screen' });
   eq(fp.__errs, [], 'no page or console errors opening it'); eq(fp.__blocked, [], 'no offsite request there');
