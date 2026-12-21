@@ -1161,10 +1161,10 @@ function check(mutate) {
       const cls2 = c => n => n.className.split(/\s+/).includes(c);
       const sh2 = S.observationSheet({ prompts: ['Why'], custom: { question: 'Which?', choices: ['one', 'two', 'three'], answer: 1, explain: 'SECRET WHY' }, tables: [{ cols: ['A'], rows: 1 }], lines: 1 });
       const blk = sh2.find(cls2('sim-sheet-custom'));
-      ok(blk && blk.children[0].textContent === 'Teacher\'s question' && blk.children[1].textContent === 'Which?', 'the sheet has the Teacher\'s question with its question');
+      ok(blk && blk.children[0].children.map(c => c.textContent).join('') === 'Teacher\'s question: Which?', 'the sheet has "Teacher\'s question: " and the question');
       const lis = blk.find(n => n.tagName === 'ul').children;
-      ok(lis.map(l => l.children[0].textContent + ' ' + l.children[1].textContent).join('|') === 'A one|B two|C three', 'its choices lettered A to C');
-      ok(blk.all(cls2('sim-sheet-line')).length === 2 && blk.all(n => n.textContent === 'Circle one.').length === 1, 'two ruled lines and "Circle one."');
+      ok(lis.slice(0, 3).map(l => l.children[0].textContent + ' ' + l.children[1].textContent).join('|') === 'A one|B two|C three' && lis[3].textContent === '(circle one)' && lis.length === 4, 'its choices lettered A to C, then (circle one)');
+      ok(blk.all(cls2('sim-sheet-line')).length === 2, 'and two ruled lines');
       const all = []; (function walk(n) { all.push(n.textContent); n.children.forEach(walk); })(sh2);
       ok(!all.some(t => /SECRET WHY/.test(t)), 'the why is never printed');
       ok(sh2.children.indexOf(blk) === sh2.children.findIndex(cls2('sim-sheet-prompt')) + 1, 'it follows the prompts');

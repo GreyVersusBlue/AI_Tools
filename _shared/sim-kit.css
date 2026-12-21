@@ -558,7 +558,7 @@ fieldset.sim-controls,
 .sim-sheet-h { margin: 0; font-size: 12pt; }
 /* The teacher's own question (WS18): the choices in a row (they wrap), the letter to circle. */
 .sim-sheet-custom { margin: 0 0 0.14in; break-inside: avoid; }
-.sim-sheet-q { margin: 0.04in 0; font-weight: 600; }
+.sim-sheet-q { margin: 0 0 0.04in; }
 .sim-sheet-choices {
   display: flex;
   flex-wrap: wrap;
@@ -569,7 +569,7 @@ fieldset.sim-controls,
 }
 .sim-sheet-choices li { display: flex; gap: 0.08in; }
 .sim-sheet-letter { font-weight: 700; }
-.sim-sheet-circle { margin: 0; font-style: italic; }
+.sim-sheet-circle { font-style: italic; }
 .sim-sheet-line {
   min-height: 0.3in;
   border-bottom: 1px solid currentColor;

@@ -404,7 +404,7 @@
          lines:   n more ruled lines, under "Notes"
          vocab:   [words] for the word box
          custom:  { question, choices: [..], answer? }   the teacher's own question (WS18): printed as
-                  "Teacher's question", the choices lettered A to D, "Circle one." and 2 ruled lines;
+                  "Teacher's question: ...", the choices lettered A to D, "(circle one)" and 2 ruled lines;
                   the answer and the why are never printed. mountPrint adds it by itself.
        });
    A name and date line come first. The picture is ready the moment the
@@ -3156,8 +3156,10 @@
      and two ruled lines. The right answer and the why stay off the paper. */
   function customBlock(c) {
     var block = make('div', 'sim-sheet-custom');
-    block.appendChild(make('h2', 'sim-sheet-h', 'Teacher\'s question'));
-    block.appendChild(make('p', 'sim-sheet-q', c.question));
+    var q = make('p', 'sim-sheet-q');
+    q.appendChild(make('strong', '', 'Teacher\'s question: '));
+    q.appendChild(make('span', '', c.question));
+    block.appendChild(q);
     var list = make('ul', 'sim-sheet-choices');
     c.choices.forEach(function (t, i) {
       var li = make('li');
@@ -3165,8 +3167,8 @@
       li.appendChild(make('span', 'sim-sheet-choice-text', t));
       list.appendChild(li);
     });
+    list.appendChild(make('li', 'sim-sheet-circle', '(circle one)'));
     block.appendChild(list);
-    block.appendChild(make('p', 'sim-sheet-circle', 'Circle one.'));
     ruled(block, 2);
     return block;
   }

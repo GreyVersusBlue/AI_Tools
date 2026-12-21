@@ -423,6 +423,109 @@ try {
   eq(sp.__errs, [], 'no page or console errors on the shared-setup page');
   eq(sp.__blocked, [], 'no offsite request there');
 
+  /* ══ WS18: the teacher's own question: add it, share it, open it, ask it, print it ══ */
+  const tp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  await tp.goto(URL_PAGE);
+  await settle(tp);
+  const part = n => `.sim-predict [data-sim-part="${n}"]`;
+  const AT = { q: 'Which pulls harder on the bob?', a: 'The Earth', b: 'The bob', c: 'The same', why: 'Newton\'s third law: the pulls are equal and opposite.' };
+  await tp.click('#ask');
+  ok(await tp.isVisible(part('custom-add')) && !(await tp.isVisible(part('custom-form'))), 'the panel has Add a question, and its form is shut');
+  /* a bad form says so, and saves nothing */
+  await tp.click(part('custom-add'));
+  ok(await tp.isVisible(part('custom-form')), 'Add a question opens the form');
+  await tp.click(part('custom-save'));
+  ok(/Type your question/.test(await tp.textContent(part('custom-error'))) && await tp.evaluate(() => window.gate.custom() === null), 'saving it empty says what is missing and saves nothing');
+  await tp.fill(part('custom-question'), AT.q);
+  const choices = tp.locator(part('custom-choice'));
+  await choices.nth(0).fill(AT.a); await choices.nth(1).fill(AT.b); await choices.nth(2).fill(AT.c);
+  await tp.locator(part('custom-right')).nth(2).check();
+  await tp.fill(part('custom-why'), AT.why);
+  /* the text stays inside its container: every field and line of the form, at three sizes and at 360 px */
+  const fits = () => tp.evaluate(() => {
+    const root = document.querySelector('.sim-predict').getBoundingClientRect();
+    const bad = [];
+    const kids = [...document.querySelectorAll('.sim-predict *')].filter(n => n.offsetParent !== null);
+    kids.forEach(n => {
+      const r = n.getBoundingClientRect();
+      if (r.width && (r.left < root.left - 0.5 || r.right > root.right + 0.5)) bad.push('outside:' + n.tagName + '.' + n.className);
+      if (n.matches('label, p, button, span') && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow !== 'visible') bad.push('clipped:' + n.textContent.slice(0, 20));
+      if (n.matches('p, label, legend') && n.scrollWidth > n.clientWidth + 1) bad.push('wide:' + n.textContent.slice(0, 20));
+    });
+    const form = [...document.querySelector('.sim-predict-form').children];
+    for (let i = 1; i < form.length; i++) {
+      const a = form[i - 1].getBoundingClientRect(), b = form[i].getBoundingClientRect();
+      if (!form[i].hidden && !form[i - 1].hidden && a.bottom > b.top + 1) bad.push('overlap:' + i);
+    }
+    return { bad, side: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
+  });
+  for (const [vw, vh] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740]]) {
+    await tp.setViewportSize({ width: vw, height: vh });
+    await settle(tp, 150);
+    const f = await fits();
+    eq(f.bad, [], `the form's text stays in its panel at ${vw} by ${vh}`);
+    ok(f.side, `the page does not scroll sideways with the form open at ${vw} px`);
+  }
+  await tp.setViewportSize({ width: 1280, height: 720 });
+  await settle(tp, 150);
+  await tp.click(part('custom-save'));
+  eq(await tp.evaluate(() => window.gate.custom()), { question: AT.q, choices: [AT.a, AT.b, AT.c], answer: 2, explain: AT.why }, 'Save question keeps what was typed');
+  eq(await tp.textContent(part('question')), AT.q, 'and the question is asked at once');
+  eq(await tp.locator(part('choice')).allTextContents(), [AT.a, AT.b, AT.c], 'with its choices');
+  eq(await tp.evaluate(() => Object.keys(localStorage).concat(Object.keys(sessionStorage))), [], 'adding a question stores nothing on the device');
+  await tp.locator(part('choice')).nth(2).click();
+  await tp.click(part('reveal'));
+  ok(/Answer: The same/.test(await tp.textContent(part('answer'))) && await tp.textContent(part('explain')) === AT.why, 'Reveal shows the ticked answer and the why');
+  /* the link */
+  const url = await tp.evaluate(() => Share.buildLink({ getState: window.simState.payload, param: window.simState.param }).url);
+  ok(/[?&]sim=/.test(url), 'Share makes a ?sim= link: ' + url.length + ' characters');
+  const wire = await tp.evaluate(u => StateLink.decodeState(new URL(u).searchParams.get('sim')), url);
+  eq(Object.keys(wire.values).sort(), ['_q', '_q1', '_q2', '_q3', '_qa', '_qe', 'angle', 'length', 'mass'], 'the link carries the question under the reserved keys');
+  /* a fresh page opens it */
+  const fp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  await fp.goto(url);
+  await settle(fp);
+  eq(await fp.evaluate(() => window.gate.custom()), { question: AT.q, choices: [AT.a, AT.b, AT.c], answer: 2, explain: AT.why }, 'a fresh page opens the link with the same question');
+  eq(await fp.evaluate(() => window.panel.values()), { length: 1, mass: 0.5, angle: 10 }, 'and the setup as it was');
+  for (let i = 0; i < 4; i++) {
+    if (await fp.evaluate(() => window.gate.open === 'custom')) break;
+    if (await fp.evaluate(() => window.gate.open !== null && !window.gate.revealed)) await fp.click(part('reveal'));
+    await fp.click('#ask');
+  }
+  eq(await fp.evaluate(() => window.gate.open), 'custom', 'Ask the next question reaches it after the built-in ones');
+  eq(await fp.textContent(part('question')), AT.q, 'it is asked: the question on screen');
+  ok(await fp.evaluate(() => document.querySelector('.sim-veiled') !== null), 'and the sim is veiled for it, as for the built-in questions');
+  await fp.locator(part('choice')).nth(0).click();
+  await fp.click(part('reveal'));
+  ok(/Answer: The same/.test(await fp.textContent(part('answer'))), 'Reveal answers it');
+  /* the sheet: on screen it is built; on paper it is one page with the circled-choice item */
+  await fp.evaluate(() => window.sheet.render());
+  const paper = await fp.evaluate(() => {
+    const b = document.querySelector('#printArea .sim-sheet-custom');
+    return b && { h: 'x', q: b.querySelector('.sim-sheet-q').textContent, c: [...b.querySelectorAll('.sim-sheet-choices li')].map(l => l.textContent), circle: b.querySelector('.sim-sheet-circle').textContent, lines: b.querySelectorAll('.sim-sheet-line').length, all: document.getElementById('printArea').textContent };
+  });
+  eq([paper && paper.q, paper && paper.c, paper && paper.lines], ['Teacher\'s question: ' + AT.q, ['A' + AT.a, 'B' + AT.b, 'C' + AT.c, '(circle one)'], 2], 'the sheet has "Teacher\'s question: ...", the choices lettered, (circle one) and two ruled lines');
+  ok(paper && !paper.all.includes('Newton'), 'the why is not on the student\'s sheet');
+  await fp.emulateMedia({ media: 'print' });
+  /* the fixture's sheet has 52 px to spare and the question takes about 120: a sheet as full as this one goes to a second page, with the
+     question kept whole (break-inside: avoid) rather than cut; a sheet with room stays one page (140's lesson smoke checks a real one) */
+  const withIt = pdfPageCount(await fp.pdf({ format: 'Letter' }));
+  ok(withIt >= 1 && withIt <= 2, 'Chromium prints the sheet with it on one page, or two when the sheet was already full (got ' + withIt + ')');
+  eq(await fp.evaluate(() => getComputedStyle(document.querySelector('#printArea .sim-sheet-custom')).breakInside), 'avoid', 'and never cuts the question across a page');
+  await fp.emulateMedia({ media: 'screen' });
+  eq(fp.__errs, [], 'no page or console errors opening it'); eq(fp.__blocked, [], 'no offsite request there');
+  /* a damaged question in a link: the rest opens, the question is left out and the page says so */
+  const badUrl = URL_PAGE + '?sim=' + await tp.evaluate(() => StateLink.encodeState({ schema: 1, values: { length: 1.5, mass: 1.2, angle: -20, _q: 'Q?', _q1: 'a', _q2: 'b', _qa: 9 } }));
+  await fp.goto(badUrl);
+  await settle(fp);
+  eq(await fp.evaluate(() => [window.panel.values(), window.gate.custom()]), [{ length: 1.5, mass: 1.2, angle: -20 }, null], 'a link with a question out of range opens its setup without it');
+  ok(/teacher's question/.test(await fp.textContent('#shareNote')), 'and says that the question was left out');
+  /* Remove my question */
+  await tp.click(part('custom-remove'));
+  eq(await tp.evaluate(() => [window.gate.custom(), 'custom' in window.simState.payload().values || '_q' in window.simState.payload().values]), [null, false], 'Remove my question takes it from the gate and from the link');
+  eq(tp.__errs, [], 'no page or console errors adding one'); eq(tp.__blocked, [], 'no offsite request');
+  await fp.close(); await tp.close();
+
   /* ══ reduced motion: the page opens paused, whatever asked for a run ══ */
   const ap = await prepPage(browser, BASE, { width: 1280, height: 720 });
   await ap.goto(URL_PAGE + '?autoplay=1');
