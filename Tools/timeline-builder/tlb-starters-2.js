@@ -1,9 +1,11 @@
-/* Timeline Builder — starter pack 2, part 1: the six US timelines (wishlist WH04, AI-450).
+/* Timeline Builder — starter pack 2: six US timelines (AI-450) and six world timelines (AI-451) (wishlist WH04).
 
-   Adds six finished timelines to the Starter menu through
+   Adds twelve finished timelines to the Starter menu through
    TimelineStarters.register(), after the ten in tlb-starters.js (which keep
-   their order and keys). Load this file right after tlb-starters.js. Part 2
-   (the six world timelines) will register from this same file.
+   their order and keys). Load this file right after tlb-starters.js. Part 1 is
+   the six US timelines; part 2 (AI-451, below them) is the six world ones:
+   Islamic Golden Age, West African Kingdoms, Mesoamerica and the Andes,
+   Imperial China, Renaissance and Reformation, Decolonization.
 
    Every content rule in tlb-starters.js's header holds here: conventional
    dates, "about" or "traditional date" in displayDate where a date is not
@@ -18,6 +20,14 @@
    Vietnam and the Moon, are named in their descriptions instead. Events whose
    places sit close to another pin carry none (Point Comfort
    beside Jamestown, Salem beside Boston).
+
+   The world six keep one region each as well: the Islamic world (Medina to
+   Córdoba), the Sahel, Mesoamerica and Peru, China, Europe and Africa.
+   Places near another pin carry none (Teotihuacan beside Tenochtitlan,
+   Machu Picchu beside Cuzco, Worms beside Mainz, Xianyang beside Chang’an),
+   and the Asian events of the decolonization timeline (India and Pakistan,
+   Indonesia, Bandung) carry none, since a pin there would stretch its Africa
+   map across the Indian Ocean.
 
    Plain global script. Needs window.TimelineStarters (tlb-starters.js) first;
    without it the file does nothing, so the menu is the ten it was. */
@@ -311,5 +321,284 @@
     { key: 'progressiveWWI', title: 'Progressive Era and World War I', blurb: 'Tenement reform to the 19th Amendment, 1890 to 1920.', build: progressiveWWI },
     { key: 'depressionNewDeal', title: 'Depression and New Deal', blurb: 'The 1929 crash to Pearl Harbor, 1929 to 1941.', build: depressionNewDeal },
     { key: 'coldWar', title: 'Cold War', blurb: 'The Truman Doctrine to the end of the Soviet Union, 1947 to 1991.', build: coldWar }
+  ]);
+
+  /* ── Part 2 (AI-451): the six world timelines ─────────────────────────── */
+
+  function islamicGoldenAge() {
+    return timeline('Islamic Golden Age', 'The Islamic Golden Age: When and Where', [
+      ['Rise of Islam', 622, 750, SAND],
+      ['Abbasid golden age', 750, 1000, SAGE],
+      ['Later Abbasid years', 1000, 1258, LILAC]
+    ], [
+      ev(1, 622, null, 'The Hijra to Medina', 'Religion', '622',
+        'Muhammad and his followers moved from Mecca to Medina, where he became the leader of a growing community. Year 1 of the Islamic calendar counts from this move.',
+        at('Medina, Saudi Arabia', 24.47, 39.61)),
+      ev(2, 661, null, 'Umayyad caliphate begins', 'Rulers and cities', '661',
+        'Muawiya became caliph and made Damascus his capital. The Umayyads ruled an empire that would reach from Spain to Central Asia.',
+        at('Damascus, Syria', 33.51, 36.29)),
+      ev(3, 711, null, 'Muslim armies enter Spain', 'War', '711',
+        'An army led by Tariq ibn Ziyad crossed from North Africa into Spain. Within a few years most of the Iberian Peninsula was under Muslim rule and was called al-Andalus.',
+        null),
+      ev(4, 750, null, 'Abbasids take power', 'Rulers and cities', '750',
+        'The Abbasid family overthrew the Umayyads and took over the caliphate. They moved the center of power east, closer to Iraq and Persia.',
+        null),
+      ev(5, 762, null, 'Baghdad founded', 'Rulers and cities', '762',
+        'Caliph al-Mansur founded Baghdad as the Abbasid capital. Its place on the Tigris River helped it grow into one of the largest cities in the world.',
+        at('Baghdad, Iraq', 33.31, 44.36)),
+      ev(6, 820, null, 'Al-Khwarizmi writes on algebra', 'Learning', 'about 820',
+        'Al-Khwarizmi, a scholar in Baghdad, wrote a book on solving equations. The word algebra comes from al-jabr in its title, and algorithm comes from his name.',
+        at('Baghdad, Iraq', 33.31, 44.36)),
+      ev(7, 830, null, 'House of Wisdom', 'Learning', 'about 830',
+        'Under Caliph al-Mamun, scholars in Baghdad gathered books and translated Greek, Persian and Indian works into Arabic. Their work added new ideas in math, medicine and astronomy.',
+        at('Baghdad, Iraq', 33.31, 44.36)),
+      ev(8, 929, null, 'Caliphate of Córdoba', 'Rulers and cities', '929',
+        'Abd al-Rahman III declared himself caliph and ruled Muslim Spain from Córdoba. Its libraries and schools drew scholars from many lands.',
+        at('Córdoba, Spain', 37.88, -4.78)),
+      ev(9, 970, null, 'Al-Azhar founded in Cairo', 'Learning', 'about 970',
+        'The Fatimid rulers of Egypt built the al-Azhar mosque in their new capital, Cairo. It grew into a school, and it is still a center of learning today.',
+        at('Cairo, Egypt', 30.04, 31.24)),
+      ev(10, 1011, 1021, 'Ibn al-Haytham’s Book of Optics', 'Learning', '1011 to 1021',
+        'In Cairo, Ibn al-Haytham wrote the Book of Optics. He used experiments to show that we see when light from objects enters the eye.',
+        at('Cairo, Egypt', 30.04, 31.24)),
+      ev(11, 1025, null, 'Ibn Sina’s Canon of Medicine', 'Learning', 'about 1025',
+        'The Persian physician Ibn Sina, called Avicenna in Europe, finished The Canon of Medicine. European medical schools used it for hundreds of years.',
+        null),
+      ev(12, 1258, null, 'Mongols capture Baghdad', 'War', 'February 1258',
+        'A Mongol army led by Hulagu took Baghdad after a siege and ended Abbasid rule there. The city was badly damaged, and many of its books were lost.',
+        at('Baghdad, Iraq', 33.31, 44.36))
+    ]);
+  }
+
+  function westAfricanKingdoms() {
+    return timeline('West African Kingdoms', 'West African Kingdoms: When and Where', [
+      ['Ghana', 300, 1100, SAND],
+      ['Mali', 1235, 1430, SAGE],
+      ['Songhai', 1464, 1591, LILAC]
+    ], [
+      ev(1, 300, null, 'Kingdom of Ghana begins', 'Kingdoms', 'about 300 (traditional date)',
+        'The kingdom of Ghana, also called Wagadu, grew rich on the gold and salt trade. It lay in what is now Mauritania and Mali, far north of the modern country of Ghana.',
+        at('Koumbi Saleh, Mauritania', 15.77, -7.97)),
+      ev(2, 1068, null, 'Al-Bakri describes Ghana', 'Trade and travel', '1068',
+        'The geographer al-Bakri, writing in Spain, described Ghana’s capital and its king, who taxed the gold and salt that merchants brought in.',
+        at('Koumbi Saleh, Mauritania', 15.77, -7.97)),
+      ev(3, 1100, null, 'Ghana’s power fades', 'Kingdoms', 'about 1100',
+        'Ghana lost power as trade routes shifted and rivals grew stronger. Historians still debate the causes.',
+        null),
+      ev(4, 1235, null, 'Sundiata founds Mali', 'Kingdoms', 'about 1235',
+        'Oral histories tell how Sundiata Keita won the Battle of Kirina and founded the Mali Empire. Griots, West African storytellers, still tell his story.',
+        null),
+      ev(5, 1324, null, 'Mansa Musa’s pilgrimage', 'Trade and travel', '1324',
+        'Mansa Musa of Mali traveled to Mecca with a huge caravan. He gave away so much gold along the way, especially in Cairo, that its value dropped there for years.',
+        null),
+      ev(6, 1327, null, 'Djinguereber Mosque built', 'Culture and learning', 'about 1327',
+        'Back from Mecca, Mansa Musa brought builders and scholars to Timbuktu. The Djinguereber Mosque, begun there about 1327, has been rebuilt many times and is still in use.',
+        at('Timbuktu, Mali', 16.77, -3.00)),
+      ev(7, 1352, 1353, 'Ibn Battuta visits Mali', 'Trade and travel', '1352 to 1353',
+        'Ibn Battuta, a traveler from Morocco, stayed in Mali for about eight months. He praised its safe roads and respect for justice, and he criticized some customs.',
+        null),
+      ev(8, 1468, null, 'Songhai takes Timbuktu', 'Kingdoms', '1468',
+        'Sunni Ali, ruler of Songhai, captured Timbuktu from the Tuareg and built Songhai into a growing empire. He later took the trading city of Djenné.',
+        at('Timbuktu, Mali', 16.77, -3.00)),
+      ev(9, 1493, null, 'Askia Muhammad takes power', 'Kingdoms', '1493',
+        'Askia Muhammad seized the Songhai throne and ruled from Gao. He organized the empire into provinces and supported scholars and schools.',
+        at('Gao, Mali', 16.27, -0.05)),
+      ev(10, 1510, null, 'Leo Africanus visits Timbuktu', 'Culture and learning', 'about 1510',
+        'The traveler Leo Africanus, born in Spain and raised in Morocco, wrote about Timbuktu’s judges, scholars and book trade. Books, he said, earned merchants more profit than any other goods.',
+        at('Timbuktu, Mali', 16.77, -3.00)),
+      ev(11, 1591, null, 'Battle of Tondibi', 'War', 'March 1591',
+        'A Moroccan army with guns and cannon defeated the Songhai army at Tondibi, near Gao. Songhai broke apart into smaller states afterward.',
+        null)
+    ]);
+  }
+
+  function mesoamericaAndes() {
+    return timeline('Mesoamerica and the Andes', 'Mesoamerica and the Andes: When and Where', [
+      ['Early civilizations', -1200, 200, SAND],
+      ['Classic period', 250, 900, SAGE],
+      ['Aztec and Inca', 1300, 1533, LILAC]
+    ], [
+      ev(1, -1200, null, 'Olmec civilization', 'Mesoamerica', 'about 1200 BCE',
+        'The Olmec built the first large towns and ceremonial centers in Mesoamerica, on the Gulf Coast of Mexico. They carved giant stone heads, and later peoples borrowed many of their ideas.',
+        at('San Lorenzo, Mexico', 17.73, -94.75)),
+      ev(2, -900, null, 'Chavín temple center', 'The Andes', 'about 900 BCE',
+        'The Chavín people built a ceremonial center in the Andes mountains of Peru, with stone temples and carvings. Its art and religion spread across the region.',
+        at('Chavín de Huántar, Peru', -9.59, -77.18)),
+      ev(3, 250, null, 'Classic Maya cities', 'Mesoamerica', 'about 250',
+        'In the Maya Classic period, city-states such as Tikal built tall pyramids, carved hieroglyph texts and tracked time with a detailed calendar.',
+        at('Tikal, Guatemala', 17.22, -89.62)),
+      ev(4, 450, null, 'Teotihuacan', 'Mesoamerica', 'about 450',
+        'Teotihuacan, near today’s Mexico City, was one of the largest cities in the world, with perhaps 100,000 people. Its Pyramid of the Sun still towers over the site.',
+        null),
+      ev(5, 900, null, 'Southern Maya decline', 'Mesoamerica', 'about 900',
+        'Many Maya cities in the southern lowlands, including Tikal, slowly emptied. Drought, war and strain on the land likely played a part, but Maya people stayed and still live there today.',
+        at('Tikal, Guatemala', 17.22, -89.62)),
+      ev(6, 1325, null, 'Tenochtitlan founded', 'Mesoamerica', '1325 (traditional date)',
+        'By tradition, the Mexica, called Aztecs today, built their capital on an island in Lake Texcoco. It grew into one of the largest cities in the world.',
+        at('Tenochtitlan (Mexico City), Mexico', 19.43, -99.13)),
+      ev(7, 1428, null, 'Triple Alliance forms', 'Mesoamerica', '1428',
+        'Tenochtitlan, Texcoco and Tlacopan joined to form the Triple Alliance. It became the Aztec Empire, which collected tribute from cities across central Mexico.',
+        at('Tenochtitlan (Mexico City), Mexico', 19.43, -99.13)),
+      ev(8, 1438, null, 'Inca expansion begins', 'The Andes', 'about 1438',
+        'Pachacuti became ruler of the Inca at Cuzco and began to grow a small kingdom into a large empire. The Inca called it Tawantinsuyu, “the four parts together.”',
+        at('Cuzco, Peru', -13.52, -71.97)),
+      ev(9, 1450, null, 'Machu Picchu built', 'The Andes', 'about 1450',
+        'The Inca built Machu Picchu, a mountain estate for their ruler, in the Andes near Cuzco. Its stone walls, fitted together without mortar, have lasted for centuries.',
+        null),
+      ev(10, 1519, null, 'Cortés in Tenochtitlan', 'Spanish arrival', 'November 8, 1519',
+        'Hernán Cortés and about 400 Spanish soldiers, with many Indigenous allies, entered Tenochtitlan. The ruler Moctezuma II received them as guests.',
+        at('Tenochtitlan (Mexico City), Mexico', 19.43, -99.13)),
+      ev(11, 1521, null, 'Tenochtitlan falls', 'Spanish arrival', 'August 13, 1521',
+        'After a siege of about three months, Tenochtitlan fell to Cortés and his Indigenous allies. Smallpox, brought by Europeans, had already killed many people in the city.',
+        at('Tenochtitlan (Mexico City), Mexico', 19.43, -99.13)),
+      ev(12, 1533, null, 'Spanish enter Cuzco', 'Spanish arrival', 'November 1533',
+        'Spanish forces under Francisco Pizarro entered Cuzco, the Inca capital, a year after capturing the emperor Atahualpa. Spain took control, but Inca rulers held out at Vilcabamba until 1572.',
+        at('Cuzco, Peru', -13.52, -71.97))
+    ]);
+  }
+
+  function imperialChina() {
+    return timeline('Imperial China', 'Imperial China: When and Where', [
+      ['Qin and Han', -221, 220, SAND],
+      ['Tang and Song', 618, 1279, SAGE],
+      ['Yuan and Ming', 1279, 1644, LILAC],
+      ['Qing', 1644, 1912, SAND]
+    ], [
+      ev(1, -221, null, 'Qin unifies China', 'Dynasties', '221 BCE',
+        'King Zheng of Qin conquered the last rival states and called himself Qin Shi Huang, the First Emperor. He set one system of writing, money and measures across the empire.',
+        null),
+      ev(2, -202, null, 'Han dynasty begins', 'Dynasties', '202 BCE',
+        'Liu Bang, a rebel leader of humble birth, founded the Han dynasty with its capital at Chang’an. Han rulers later used Confucian teaching to train officials, and the dynasty lasted about 400 years.',
+        at('Chang’an (Xi’an), China', 34.27, 108.93)),
+      ev(3, 105, null, 'Cai Lun and paper', 'Inventions', '105 (traditional date)',
+        'The court official Cai Lun reported a new way of making paper from bark, rags and old fishing nets. Paper had been used earlier, but his method made it cheaper and better.',
+        at('Luoyang, China', 34.62, 112.45)),
+      ev(4, 618, null, 'Tang dynasty begins', 'Dynasties', '618',
+        'Li Yuan took the throne and founded the Tang dynasty, with its capital at Chang’an. Under the Tang, China had a large empire, busy trade along the Silk Road and a golden age of poetry.',
+        at('Chang’an (Xi’an), China', 34.27, 108.93)),
+      ev(5, 960, null, 'Song dynasty begins', 'Dynasties', '960',
+        'Zhao Kuangyin, a general, became emperor and founded the Song dynasty with its capital at Kaifeng. Song China had growing cities, a large trade economy and many inventions.',
+        at('Kaifeng, China', 34.80, 114.31)),
+      ev(6, 1040, null, 'Movable type invented', 'Inventions', 'about 1040',
+        'Bi Sheng carved characters on separate clay pieces that could be arranged to print a page and then used again. Movable type came about 400 years before Gutenberg’s press in Europe.',
+        null),
+      ev(7, 1271, null, 'Yuan dynasty begins', 'Dynasties', '1271',
+        'Kublai Khan, a Mongol ruler, named his empire Yuan and ruled from Dadu, today’s Beijing. By 1279 his armies had conquered all of China.',
+        at('Beijing, China', 39.90, 116.41)),
+      ev(8, 1368, null, 'Ming dynasty begins', 'Dynasties', '1368',
+        'Zhu Yuanzhang, a rebel leader from a poor family, drove the Mongols out and became the Hongwu Emperor of the Ming dynasty. His capital was Nanjing.',
+        at('Nanjing, China', 32.06, 118.80)),
+      ev(9, 1405, 1433, 'Zheng He’s voyages', 'Exploration', '1405 to 1433',
+        'Admiral Zheng He led seven voyages of the Ming treasure fleet to Southeast Asia, India, Arabia and East Africa. His largest ships were huge, though historians debate just how big they were.',
+        null),
+      ev(10, 1644, null, 'Qing dynasty takes Beijing', 'Dynasties', '1644',
+        'After rebels took Beijing and the last Ming emperor died, Manchu forces from the northeast entered the city. Their Qing dynasty, founded in 1636, began to rule China and was its last imperial dynasty.',
+        at('Beijing, China', 39.90, 116.41)),
+      ev(11, 1839, 1842, 'First Opium War', 'Foreign pressure', '1839 to 1842',
+        'Britain and China fought a war after China tried to stop the opium trade. China lost and signed the Treaty of Nanjing, which gave Britain Hong Kong and opened more ports to trade.',
+        at('Nanjing, China', 32.06, 118.80)),
+      ev(12, 1912, null, 'Last emperor steps down', 'Dynasties', 'February 12, 1912',
+        'The child emperor Puyi gave up the throne, ending more than 2,000 years of imperial rule. The Republic of China, declared on January 1, 1912, now governed the country.',
+        at('Beijing, China', 39.90, 116.41))
+    ]);
+  }
+
+  function renaissanceReformation() {
+    return timeline('Renaissance and Reformation', 'The Renaissance and Reformation: When and Where', [
+      ['Renaissance begins', 1400, 1517, SAND],
+      ['Reformation', 1517, 1555, SAGE],
+      ['Wars of religion', 1555, 1648, LILAC]
+    ], [
+      ev(1, 1400, null, 'Renaissance begins in Florence', 'Art and ideas', 'about 1400',
+        'Wealthy Florentine families such as the Medici paid for art, buildings and scholarship. Scholars and artists took a new interest in the learning of ancient Greece and Rome.',
+        at('Florence, Italy', 43.77, 11.25)),
+      ev(2, 1450, null, 'Gutenberg’s printing press', 'Printing and science', 'about 1450',
+        'Johannes Gutenberg printed books with movable metal type and a press in Mainz. Books became cheaper, and ideas spread faster across Europe.',
+        at('Mainz, Germany', 49.98, 8.27)),
+      ev(3, 1453, null, 'Constantinople falls', 'War and politics', 'May 29, 1453',
+        'Ottoman forces led by Sultan Mehmed II captured Constantinople, ending the Byzantine Empire. Some Greek scholars moved to Italy, bringing old manuscripts with them.',
+        null),
+      ev(4, 1495, 1498, 'Leonardo paints The Last Supper', 'Art and ideas', '1495 to 1498',
+        'Leonardo da Vinci painted The Last Supper on a monastery wall in Milan. He used perspective and careful study of people to make the scene feel real.',
+        at('Milan, Italy', 45.46, 9.19)),
+      ev(5, 1508, 1512, 'Sistine Chapel ceiling', 'Art and ideas', '1508 to 1512',
+        'Michelangelo painted the ceiling of the Sistine Chapel in Rome for Pope Julius II. Its scenes from the Book of Genesis are among the most famous paintings in the world.',
+        at('Vatican City', 41.90, 12.45)),
+      ev(6, 1517, null, 'Ninety-Five Theses', 'Religion', 'October 31, 1517',
+        'Martin Luther, a monk and professor, criticized the Church’s sale of indulgences in his Ninety-Five Theses. Tradition says he posted them on a church door in Wittenberg.',
+        at('Wittenberg, Germany', 51.87, 12.65)),
+      ev(7, 1521, null, 'Luther at the Diet of Worms', 'Religion', 'April 1521',
+        'Luther refused to take back his writings before Emperor Charles V and the princes of the empire. He was declared an outlaw but was sheltered by a friendly prince.',
+        null),
+      ev(8, 1534, null, 'Act of Supremacy', 'Religion', 'November 1534',
+        'Parliament made King Henry VIII the head of the Church of England, ending the pope’s authority there. Henry had wanted to end his marriage, which the pope would not allow.',
+        at('London, England', 51.51, -0.13)),
+      ev(9, 1543, null, 'Copernicus publishes his book', 'Printing and science', '1543',
+        'Nicolaus Copernicus published a book arguing that Earth and the other planets circle the Sun. Most scholars at the time believed that the Sun and planets moved around Earth.',
+        null),
+      ev(10, 1545, null, 'Council of Trent opens', 'Religion', 'December 13, 1545',
+        'Catholic bishops and church leaders met at Trent, on and off for almost 20 years, to answer the Protestant challenge. They reaffirmed Catholic teachings and reformed some church practices.',
+        at('Trent, Italy', 46.07, 11.12)),
+      ev(11, 1618, null, 'Thirty Years’ War begins', 'War and politics', 'May 23, 1618',
+        'Protestant nobles threw two royal officials and their secretary from a castle window in Prague, protesting Catholic Habsburg rule. The revolt that followed began the Thirty Years’ War.',
+        at('Prague, Czech Republic', 50.08, 14.44)),
+      ev(12, 1648, null, 'Peace of Westphalia', 'War and politics', 'October 24, 1648',
+        'Treaties signed in Münster and Osnabrück ended the Thirty Years’ War, in which millions had died, many from hunger and disease. They are often seen as the start of a Europe of independent states.',
+        at('Münster, Germany', 51.96, 7.63))
+    ]);
+  }
+
+  function decolonization() {
+    return timeline('Decolonization', 'Decolonization: When and Where', [
+      ['Asia', 1947, 1955, SAND],
+      ['Wave across Africa', 1956, 1968, SAGE],
+      ['Southern Africa', 1974, 1994, LILAC]
+    ], [
+      ev(1, 1947, null, 'India and Pakistan become independent', 'Asia', 'August 14 to 15, 1947',
+        'Britain ended its rule in South Asia and created two new countries, India and Pakistan. Millions of people moved across the new borders, and many died in the violence and hardship that followed.',
+        null),
+      ev(2, 1949, null, 'Indonesia is recognized', 'Asia', 'December 27, 1949',
+        'After four years of fighting and talks, the Netherlands recognized Indonesia as an independent country. Indonesia had declared its independence in 1945.',
+        null),
+      ev(3, 1955, null, 'Bandung Conference', 'Working together', 'April 1955',
+        'Leaders of 29 Asian and African countries met in Bandung, Indonesia. They called for an end to colonial rule and for the countries to work together.',
+        null),
+      ev(4, 1957, null, 'Ghana becomes independent', 'Africa', 'March 6, 1957',
+        'Under Kwame Nkrumah, the Gold Coast became Ghana. It is often called the first colony in sub-Saharan Africa to win independence from European rule after World War II.',
+        at('Accra, Ghana', 5.56, -0.20)),
+      ev(5, 1960, null, 'Year of Africa', 'Africa', '1960',
+        'In 1960, seventeen African colonies became independent countries, most of them from France. They included Nigeria, Senegal and the former Belgian Congo.',
+        null),
+      ev(6, 1962, null, 'Algeria becomes independent', 'Africa', 'July 5, 1962',
+        'After nearly eight years of war, France agreed to Algerian independence, and Algerians voted for it. Many people on both sides died, and most of the French settlers left Algeria.',
+        at('Algiers, Algeria', 36.75, 3.06)),
+      ev(7, 1963, null, 'Organization of African Unity', 'Working together', 'May 25, 1963',
+        'Leaders of thirty-two independent African countries founded the Organization of African Unity. They agreed to work together and to support countries still under colonial rule.',
+        at('Addis Ababa, Ethiopia', 9.03, 38.74)),
+      ev(8, 1963, null, 'Kenya becomes independent', 'Africa', 'December 12, 1963',
+        'Kenya became independent from Britain after years of protest and the Mau Mau uprising. Jomo Kenyatta became its first prime minister.',
+        at('Nairobi, Kenya', -1.29, 36.82)),
+      ev(9, 1975, null, 'Angola and Mozambique become independent', 'Southern Africa', '1975',
+        'After a revolution in Portugal in 1974, its colonies Angola and Mozambique became independent in 1975. Both countries then faced long civil wars.',
+        null),
+      ev(10, 1980, null, 'Zimbabwe becomes independent', 'Southern Africa', 'April 18, 1980',
+        'After years of fighting and talks, the country once called Rhodesia became independent as Zimbabwe. A white minority had ruled it.',
+        at('Harare, Zimbabwe', -17.83, 31.05)),
+      ev(11, 1990, null, 'Namibia becomes independent', 'Southern Africa', 'March 21, 1990',
+        'Namibia, which South Africa had ruled since World War I, became independent after years of struggle and a United Nations plan. It was one of the last colonies in Africa.',
+        at('Windhoek, Namibia', -22.57, 17.08)),
+      ev(12, 1994, null, 'South Africa’s first all-race election', 'Southern Africa', 'April 27, 1994',
+        'In the first election open to adults of every race, South Africans chose a new government, marking the end of apartheid, the system of laws that kept people apart by race. Nelson Mandela became president.',
+        at('Pretoria, South Africa', -25.75, 28.19))
+    ]);
+  }
+
+  starters.register([
+    { key: 'islamicGoldenAge', title: 'Islamic Golden Age', blurb: 'The Hijra to the fall of Baghdad, 622 to 1258.', build: islamicGoldenAge },
+    { key: 'westAfricanKingdoms', title: 'West African Kingdoms', blurb: 'Ghana, Mali and Songhai, about 300 to 1591.', build: westAfricanKingdoms },
+    { key: 'mesoamericaAndes', title: 'Mesoamerica and the Andes', blurb: 'The Olmec to Spanish Cuzco, about 1200 BCE to 1533.', build: mesoamericaAndes },
+    { key: 'imperialChina', title: 'Imperial China', blurb: 'The Qin to the last emperor, 221 BCE to 1912.', build: imperialChina },
+    { key: 'renaissanceReformation', title: 'Renaissance and Reformation', blurb: 'Florence to the Peace of Westphalia, about 1400 to 1648.', build: renaissanceReformation },
+    { key: 'decolonization', title: 'Decolonization', blurb: 'India in 1947 to South Africa in 1994.', build: decolonization }
   ]);
 })(window);

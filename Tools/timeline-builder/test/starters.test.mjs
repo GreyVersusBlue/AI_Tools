@@ -6,8 +6,7 @@
 //
 // What is held:
 //   - the starter count is STARTER_COUNT: five ancient and medieval (AI-225), five modern (AI-255) and, from
-//     tlb-starters-2.js (AI-450), the six US timelines of pack 2 (the six world timelines are session 2, which
-//     only raises STARTER_COUNT to 22 and adds its keys to PACK2_KEYS);
+//     tlb-starters-2.js (AI-450), the six US timelines of pack 2 and (AI-451) its six world timelines, 22 in all;
 //   - the ten original starters keep their order and keys, register() appends and never replaces, and
 //     tlb-starters-2.js without tlb-starters.js does nothing;
 //   - the American Revolution example is unchanged: build() hashes to what it was before the menu, the
@@ -32,11 +31,13 @@ let passed = 0, failed = 0;
 const ok = (c, label) => { if (c) passed++; else { failed++; console.log('  FAIL ' + label); } };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
-const STARTER_COUNT = 16;   // session 2 of WH04 raises this to 22
+const STARTER_COUNT = 22;
 const ORIGINAL_KEYS = ['ancientEgypt', 'ancientGreece', 'ancientRome', 'middleAges', 'ageOfExploration',
   'ageOfRevolutions', 'usCivilWar', 'industrialRevolution', 'civilRights', 'worldWars'];
 const PACK2_KEYS = ['colonialAmerica', 'earlyRepublic', 'westwardExpansion', 'progressiveWWI',
-  'depressionNewDeal', 'coldWar'];
+  'depressionNewDeal', 'coldWar',
+  'islamicGoldenAge', 'westAfricanKingdoms', 'mesoamericaAndes', 'imperialChina', 'renaissanceReformation',
+  'decolonization'];
 // sha256 of JSON.stringify(TimelineExample.build()) from main before H05 (8eb694c0).
 const EXAMPLE_SHA = '3ab0834ac73c8e21ddda11fb8442198c60c6a056d73d9d49928522ba931617cd';
 
