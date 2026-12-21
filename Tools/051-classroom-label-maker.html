@@ -86,8 +86,8 @@
   table.word-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
   table.word-table th, table.word-table td { border: 1px solid var(--line); padding: .4rem .5rem; text-align: left; }
   table.word-table th { background: var(--card-2); font-size: .74rem; color: var(--muted); }
-  /* on a phone the table scrolls inside its card instead of widening the page */
-  @media (max-width: 480px) { table.word-table { display: block; overflow-x: auto; } }
+  /* on a phone the table scrolls inside its wrapper instead of widening the page; it stays a table */
+  .word-table-wrap { overflow-x: auto; }
   table.word-table a.test-link { font-size: .78rem; color: var(--accent-2); }
 
   .file-warning { display: none; background: var(--err-bg); border: 1px solid var(--err-line); color: var(--err); border-radius: 8px; padding: .8rem 1rem; margin-bottom: 1rem; font-size: .86rem; font-weight: 600; }
@@ -104,6 +104,7 @@
   .label-card { border: 1.5px dashed #333; border-radius: 6px; padding: .15in; display: flex; align-items: center; gap: .12in; min-height: 1.4in; }
   .label-card canvas { width: .9in; height: .9in; flex-shrink: 0; }
   .label-card .ltext .target { font-weight: 700; font-size: 1.1rem; }
+  .label-card .ltext .target:lang(ja), .label-card .ltext .target:lang(zh) { line-break: strict; }
   .label-card .ltext .english { font-size: .78rem; color: #555; }
   .ref-sheet table { width: 100%; border-collapse: collapse; font-size: .95rem; }
   .ref-sheet th, .ref-sheet td { border: 1px solid #999; padding: .4rem .6rem; text-align: left; }
@@ -177,7 +178,7 @@
 
   <div class="card">
     <h2>Words (<span id="wordCount">0</span>)</h2>
-    <table class="word-table" id="wordTable"></table>
+    <div class="word-table-wrap"><table class="word-table" id="wordTable"></table></div>
     <p class="hint" id="sayNote" style="margin:.6rem 0 0;"></p>
     <p class="hint" id="recStatus" role="status" aria-live="polite" style="margin:.2rem 0 0;"></p>
   </div>
@@ -421,7 +422,7 @@
         var cell = cells[i];
         if (!cell) return;
         cell.textContent = '';
-        if (canSay) cell.appendChild(sayBtn('Hear', 'Hear ' + w.target, function () { Speak.say(w.target, tag); }));
+        if (canSay) cell.appendChild(sayBtn('Hear', 'Hear ' + w.target, function () { Speak.say(speechText(w.target, tag), tag); }));
         if (!canRec) return;
         var mine = have[ClmPron.key(tag, w.target)];
         var rec = recording && recording.word === w.target;
@@ -487,9 +488,17 @@
     }
   }
 
+  /* What is spoken: for zh-CN and ja-JP a trailing reading in parentheses (pinyin or hiragana, as
+     in the Classroom objects pack) is left out. Speech only: the word, its label and its saved
+     recording key are untouched. */
+  var READING_RE = /\s*\((?:[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü ]+|[ぁ-ゖー]+)\)$/;
+  function speechText(target, lang) {
+    return (lang === 'zh-CN' || lang === 'ja-JP') ? String(target).replace(READING_RE, '') : target;
+  }
+
   function speakUrl(target, lang) {
     var base = new URL('classroom-label-maker/speak.html', location.href);
-    base.searchParams.set('text', target);
+    base.searchParams.set('text', speechText(target, lang));
     base.searchParams.set('lang', lang);
     return base.href;
   }

@@ -83,6 +83,21 @@ await page.click('#packBtn');
 eq(asked, 1, 'an empty box is filled without asking');
 eq((await page.inputValue('#wordInput')).split('\n').length, 30, 'empty box filled');
 
+// speech text: a trailing reading is dropped for zh/ja only; the table and label keep it
+async function spoken(lang, line) {
+  await page.selectOption('#langSelect', lang);
+  await page.fill('#wordInput', line);
+  await page.click('#saveWordsBtn');
+  await settle(page, 100);
+  const href = await page.getAttribute('#wordTable a.test-link', 'href');
+  return [new URL(href).searchParams.get('text'), await page.textContent('#wordTable td:first-child')];
+}
+eq(await spoken('zh-CN', '书桌 (shūzhuō): desk'), ['书桌', '书桌 (shūzhuō)'], 'zh speech drops the pinyin, the table keeps it');
+eq(await spoken('ja-JP', '机 (つくえ): desk'), ['机', '机 (つくえ)'], 'ja speech drops the reading');
+eq(await spoken('ja-JP', 'ボールペン: pen'), ['ボールペン', 'ボールペン'], 'ja kana word unchanged');
+eq(await spoken('es-ES', 'la mesa (grande): the big table'), ['la mesa (grande)', 'la mesa (grande)'], 'es speech keeps a parenthetical');
+eq(await spoken('zh-CN', '你好 (hello): hi'), ['你好', '你好 (hello)'], 'zh: Latin letters in parentheses after a word are a reading shape and are dropped');
+
 // layout: every label's text stays inside its card, 3 sizes
 for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
   await page.setViewportSize({ width: w, height: h });

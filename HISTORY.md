@@ -20,7 +20,9 @@ to add a to-do to this file, it belongs there instead.
 
 **Tests.** New `Tools/classroom-label-maker/test/smoke-packs.mjs` (`test:label-packs`, port 10599): counts, same English, script shape per language, each language fills 30 lines and 30 labels, lang/dir on labels and reference sheet, ask-before-replace, text inside its box at 1280x720, 1920x1080 and 1024x768, no sideways scroll at 360 px; run under Noto and DejaVu.
 
-**Not verified.** Nothing printed on paper; no native speaker; the QR on a zh or ja label still speaks the whole target text, reading in parentheses included (unchanged behaviour; stripping it is a follow-up).
+**Not verified.** Nothing printed on paper; no native speaker.
+
+**Fix pass (verifier notes).** ja ペン became ボールペン, ar قلم حبر became قلم جاف, ar سلة المهملات / رف الكتب became سلة مهملات / رف كتب (no article, like the rest), fr le pupitre became le bureau, ja リュックサック became リュック, ru мусорное ведро became мусорная корзина. Japanese and Chinese label words take `line-break: strict` so ー never starts a line. The word table stays a table, inside a `.word-table-wrap` that scrolls at 360 px. **Speech:** for zh-CN and ja-JP lists a trailing reading in parentheses (pinyin letters or hiragana) is left out of the QR link's text and of Hear's `Speak.say`; the word, the label, the table and the recording key keep it. This also changes the QR/speech text of typed zh/ja words of that shape. Tested, and broken once (the strip disabled: 3 failures).
 
 
 ## AI-448 (selector line code, in-process): the teacher's own predict question in the shared sim kit (wishlist WS18, both parts; `CACHE_VERSION` v1004; no decision numbers)
