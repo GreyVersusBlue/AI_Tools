@@ -1038,6 +1038,44 @@
       return keeps(r, 'time slots', slots);
     } },
 
+    /* 154 Classroom Library & Checkout: a Store envelope ({ v, data: { v, seq, items, loans, settings } }), kept as one. The
+       books and equipment stay with every copy, its code and its note, and so do the loan lengths and the id counter (a label
+       already stuck in a book keeps working). What goes is who has what: every loan, with its student's name and roster id. A copy
+       that was still out at the year end is marked lost, with a note saying so, rather than put back on the shelf as if it had
+       come home; the year-end list prints before this (it is the page's own button). */
+    { key: 'classroom-library', tool: '154', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data) || !Array.isArray(v.data.items)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, sample = [], copies = 0, lost = 0;
+      var open = {};
+      arr(v.data.loans).forEach(function (l) {
+        if (!isObj(l)) return;
+        var nm = isObj(l.borrower) && typeof l.borrower.name === 'string' ? l.borrower.name : '';
+        if (nm) { names++; sample.push(nm); }
+        if (!l.back) open[String(l.itemId) + '#' + String(l.copy)] = 1;
+      });
+      r.value.data = shallow(v.data);
+      r.value.data.loans = [];
+      r.value.data.items = arr(v.data.items).map(function (it) {
+        if (!isObj(it)) return it;
+        var q = shallow(it);
+        q.copies = arr(it.copies).map(function (c) {
+          if (!isObj(c)) return c;
+          var t = shallow(c);
+          copies++;
+          if (open[String(it.id) + '#' + String(c.n)] || c.status === 'out') {
+            t.status = 'lost'; lost++;
+            if (!String(t.note || '').trim()) t.note = 'Not returned at the year end';
+          }
+          return t;
+        });
+        return q;
+      });
+      took(r, 'names', names, sample);
+      keeps(r, 'items', v.data.items.length);
+      keeps(r, 'copies', copies);
+      return keeps(r, 'copies marked lost (still out)', lost);
+    } },
+
     /* 060 Fitness Tracker: the events (and any bands on them) stay; the roster and
        the results go. v2 (WG19) keeps one sheet per class under `classes`, each with a
        roster, events, results (the pre-test) and post (the post-test); a v1 sheet is

@@ -28,7 +28,6 @@
 //
 // Port 10612. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -57,7 +56,6 @@ const RECORDS = { version: 1, rosters: {
 const TITLES = JSON.stringify({ v: 1, data: [{ title: 'Hatchet', author: 'Gary Paulsen', genre: 'Adventure' }, { title: 'Wonder', author: 'R. J. Palacio', genre: 'Realistic fiction' }] });
 const TODAY = '2027-02-03';
 
-const copy = (n, status = 'in', code = '') => ({ n, code: code || undefined, status, note: '' });
 const mkItem = (id, kind, title, copies, extra = {}) => ({ id, kind, title, author: kind === 'book' ? (extra.author || '') : '', genre: kind === 'book' ? (extra.genre || '') : '', copies: Array.from({ length: copies }, (_, i) => ({ n: i + 1, code: `CL-${id}-${i + 1}`, status: 'in', note: '' })) });
 const mkLoan = (id, itemId, c, who, out, due, back = '') => ({ id, itemId, copy: c, borrower: who, out, due, back });
 const AVERY = { rid: 'a1', name: 'Avery Stone', roster: 'Period 3' }, BLAKE = { rid: 'a2', name: 'Blake Rivers', roster: 'Period 3' }, CASEY = { rid: 'a3', name: 'Casey Lin', roster: 'Period 3' };
@@ -194,7 +192,6 @@ const loanTexts = (page, sel) => page.evaluate(sel => [...document.querySelector
 // 2. check out and in
 // =====================================================================================================================
 {
-  const l = basicLib();
   const fresh = { items: [mkItem('i1', 'book', 'Hatchet', 2, { author: 'Gary Paulsen', genre: 'Adventure' }), mkItem('i3', 'equipment', 'Chromebook charger', 3)], loans: [] };
   const page = await open({ store: lib(fresh), today: '2027-01-04' });
   await tab(page, 'Desk');

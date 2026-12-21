@@ -189,7 +189,7 @@ must(C.checkOut(back, { itemId: hatchet, copy: 1, borrower: CASEY, today: '2027-
   eq(C.byBorrower(typed, T).length, 1, 'two typed names that differ only in case and spaces are one student');
   // the lines
   const e = C.overdue(d, '2027-01-25');
-  eq(e.length, 5, 'five loans are late on Jan 25 except the equipment due Jan 5: 5 here');
+  eq(e.length, 5, 'all five loans are late on Jan 25, the equipment due Jan 5 included');
   const slip = C.overdueSlip(C.byBorrower(d, T, C.overdue(d, '2027-01-25')).filter(x => x.borrower.name === 'Avery Stone')[0], '2027-01-25');
   eq(slip.lines, ['“Hatchet” (copy 1) was due Mon, Jan 18, 2027 (7 days late)', '“Holes” (copy 1) was due Mon, Jan 18, 2027 (7 days late)'], 'a slip line: the book in quotes, its copy number (Holes has two copies by now), the date and the days late');
   eq(C.lateText(1) + '|' + C.lateText(2), '1 day late|2 days late', 'one day, two days');

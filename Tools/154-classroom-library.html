@@ -215,7 +215,7 @@
     <div class="layout2">
       <section class="card" aria-labelledby="labH">
         <h2 id="labH">Copy labels</h2>
-        <p class="hint">One label for every copy that is on the shelf or out, 30 to a sheet of address labels (1 by 2&#8319;&frasl;&#8328; inch). Each holds a QR code with the copy&rsquo;s code, so scanning it opens that copy here.</p>
+        <p class="hint">One label for every copy that is on the shelf or out, 30 to a sheet of address labels (1 by 2&#8309;&frasl;&#8328; inch). Each holds a QR code with the copy&rsquo;s code, so scanning it opens that copy here.</p>
         <p class="count" id="labCount"></p>
         <div class="btnrow">
           <button type="button" class="secondary" id="previewLabels">Preview labels</button>
@@ -223,7 +223,7 @@
         </div>
       </section>
       <section class="card" aria-labelledby="setH">
-        <h2 id="setH">Loan length and other equipment</h2>
+        <h2 id="setH">Loan lengths and importing equipment</h2>
         <div class="row">
           <div class="f"><label for="bookDays">A book is due after (days)</label><input type="number" id="bookDays" min="1" max="365" step="1"></div>
           <div class="f"><label for="equipDays">Equipment is due after (days)</label><input type="number" id="equipDays" min="1" max="365" step="1"></div>
@@ -249,7 +249,7 @@
           </div>
         </div>
       </form>
-      <p class="hint" style="margin:.5rem 0 0">A USB barcode scanner types the code and presses Enter, so it works in this box.</p>
+      <p class="hint" style="margin:.5rem 0 0">A USB scanner that reads QR codes types the code and presses Enter, so it works in this box.</p>
       <div class="scanbox" id="scanBox" hidden>
         <video id="scanVideo" playsinline muted aria-label="Camera view for scanning a label"></video>
         <button type="button" class="secondary" id="scanStop">Stop the camera</button>
@@ -675,7 +675,7 @@
     put(r.doc);
     els.typedName.value = ''; els.studentSel.value = ''; dueTouched = false; els.copySel.value = '';
     renderAll();
-    say(item.title + (item.copies.length > 1 ? ' (copy ' + r.loan.copy + ')' : '') + ' is out to ' + b.name + ', due ' + C.dateText(r.loan.due) + '.');
+    say(item.title + (C.multi(item) ? ' (copy ' + r.loan.copy + ')' : '') + ' is out to ' + b.name + ', due ' + C.dateText(r.loan.due) + '.');
   });
   function checkInLoan(id, lost) {
     var e = C.outNow(doc, today()).filter(function (x) { return x.loan.id === id; })[0];
@@ -683,13 +683,13 @@
     var r = lost ? C.markLost(doc, { loanId: id, today: today() }) : C.checkIn(doc, { loanId: id, today: today() });
     if (!r.ok) { say(WHY[r.error] || 'That could not be checked in.', true); return; }
     withFocus(function () { put(r.doc); renderAll(); });
-    var what = C.short(e.item.title, 60) + (e.item.copies.length > 1 ? ' (copy ' + e.loan.copy + ')' : '');
+    var what = C.short(e.item.title, 60) + (C.multi(e.item) ? ' (copy ' + e.loan.copy + ')' : '');
     say(lost ? what + ' from ' + e.loan.borrower.name + ' is marked lost.' : what + ' is back from ' + e.loan.borrower.name + (r.daysLate ? ', ' + C.lateText(r.daysLate) + '.' : ', on time.'));
   }
   els.inBtn.addEventListener('click', function () { if (!els.loanSel.value) { say('Choose the copy that is coming back.', true); els.loanSel.focus(); return; } checkInLoan(els.loanSel.value, false); });
   els.lostBtn.addEventListener('click', function () {
     if (!els.loanSel.value) { say('Choose the copy that never came back.', true); els.loanSel.focus(); return; }
-    if (!window.confirm('Mark this copy lost? The loan is closed today and the copy comes off the shelf.')) return;
+    if (!window.confirm('Mark this copy lost? The loan is closed today and the copy is marked lost.')) return;
     checkInLoan(els.loanSel.value, true);
   });
 
@@ -700,7 +700,7 @@
     if (!hit) { els.found.hidden = false; els.found.appendChild(h('p', '', 'No copy in this library has the code \u201c' + C.short(code, 40) + '\u201d.')); say('That code is not in this library.', true); return; }
     var item = hit.item, c = hit.copy, loan = C.openLoan(doc, item.id, c.n);
     els.found.hidden = false;
-    els.found.appendChild(h('p', '', item.title + (item.copies.length > 1 ? ', copy ' + c.n : '') + (item.author ? ' by ' + item.author : '')));
+    els.found.appendChild(h('p', '', item.title + (C.multi(item) ? ', copy ' + c.n : '') + (item.author ? ' by ' + item.author : '')));
     els.found.appendChild(h('p', '', copyStatusText(item, c) + '.'));
     var br = h('div', 'btnrow');
     if (loan) {
@@ -709,7 +709,7 @@
       inb.addEventListener('click', function () { checkInLoan(loan.id, false); showFound(code); });
       br.appendChild(inb);
     } else if (c.status === 'in') {
-      var outb = h('button', '', 'Set up a check out');
+      var outb = h('button', '', 'Set up a checkout');
       outb.type = 'button'; outb.id = 'foundOut';
       outb.addEventListener('click', function () {
         els.itemFind.value = ''; renderItemChoices();
@@ -760,7 +760,7 @@
   function loanRow(e, withLate) {
     var li = h('li', 'loan' + (e.daysLate > 0 ? ' is-late' : ''));
     var what = h('span', 'what', e.item.title);
-    what.appendChild(h('small', '', (e.item.kind === 'equipment' ? 'Equipment' : 'Book') + (e.item.copies.length > 1 ? ', copy ' + e.loan.copy : '')));
+    what.appendChild(h('small', '', (e.item.kind === 'equipment' ? 'Equipment' : 'Book') + (C.multi(e.item) ? ', copy ' + e.loan.copy : '')));
     li.appendChild(what);
     var who = h('span', 'who', e.loan.borrower.name);
     who.appendChild(h('small', '', e.loan.borrower.roster || 'No class'));
@@ -770,7 +770,7 @@
     li.appendChild(when);
     var b = h('button', 'secondary small', 'Check in');
     b.type = 'button'; b.setAttribute('data-loan', e.loan.id); b.setAttribute('data-fk', 'ci:' + e.loan.id);
-    b.setAttribute('aria-label', 'Check in ' + C.short(e.item.title, 50) + (e.item.copies.length > 1 ? ' copy ' + e.loan.copy : '') + ' from ' + e.loan.borrower.name);
+    b.setAttribute('aria-label', 'Check in ' + C.short(e.item.title, 50) + (C.multi(e.item) ? ' copy ' + e.loan.copy : '') + ' from ' + e.loan.borrower.name);
     li.appendChild(b);
     return li;
   }
@@ -779,7 +779,7 @@
     els.outCount.textContent = list.length ? plural(list.length, 'copy') + ' out' + (late ? ', ' + late + ' overdue' : '') + '. Soonest due first.' : 'Nothing is out.';
     els.outList.textContent = '';
     list.forEach(function (e) { els.outList.appendChild(loanRow(e)); });
-    if (!list.length) els.outList.appendChild(h('li', 'none', 'Every copy is on the shelf.'));
+    if (!list.length) els.outList.appendChild(h('li', 'none', 'No copy is out.'));
   }
   function renderLate() {
     var list = C.overdue(doc, today()), who = C.byBorrower(doc, today(), list).length;
@@ -893,7 +893,7 @@
           var tr = h('tr');
           tr.appendChild(h('td', 'cl-nm', i ? '' : b.borrower.name));
           tr.appendChild(h('td', '', e.item.title));
-          tr.appendChild(h('td', '', e.item.copies.length > 1 ? String(e.loan.copy) : ''));
+          tr.appendChild(h('td', '', C.multi(e.item) ? String(e.loan.copy) : ''));
           tr.appendChild(h('td', '', C.dateText(e.loan.due)));
           body.appendChild(tr);
         });

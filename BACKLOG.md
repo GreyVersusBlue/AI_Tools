@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 153) | `a11y.css` 151 · `sw-register.js` 151 · `a11y.js` 150 · `ink-paper.css` 142 · `base.css` 136 · `print-area.css` 96 · `qr-draw.js` 94 · `print-kit.css` 93 · `print-kit.js` 93 · `state-link.js` 90 · `share.js` 89 · `stage.js` 88 · `store.js` 68 · `roster.js` 40 · `chart-svg.js` 34 · `tool-registry.js` 30 · `handoffs.js` 25 · `export.js` 24 · `sim-kit.css` 21 · `sim-kit.js` 21 · `media-db.js` 20 · `school-day.js` 15 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `qr-scan.js` 10 · `remote-channel.js` 10 · `countdown.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `book-titles.js` 8 · `grade-bands.js` 8 · `rng.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 154) | `a11y.css` 152 · `sw-register.js` 152 · `a11y.js` 151 · `ink-paper.css` 143 · `base.css` 137 · `print-area.css` 97 · `qr-draw.js` 95 · `print-kit.css` 94 · `print-kit.js` 94 · `state-link.js` 90 · `share.js` 89 · `stage.js` 88 · `store.js` 69 · `roster.js` 41 · `chart-svg.js` 34 · `tool-registry.js` 30 · `handoffs.js` 25 · `export.js` 24 · `sim-kit.css` 21 · `sim-kit.js` 21 · `media-db.js` 20 · `school-day.js` 15 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `qr-scan.js` 10 · `remote-channel.js` 10 · `book-titles.js` 9 · `countdown.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `rng.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -11579,10 +11579,10 @@ it is read by twenty.
   their page. Not built: a pace-over-time comparison with an earlier period, "what to try
   next" suggestions from the genre data, a take-home version without the note box
   layout, and a preview (the page prints through its own `#printArea`, not the print kit).
-- **Classroom library inventory.** Which books exist, who has which one
+- ~~**Classroom library inventory.** Which books exist, who has which one
   checked out, what's missing — the natural sibling problem, and one every
   classroom library has (QR codes on books; the site already has both a
-  generator and a scanner, P7).
+  generator and a scanner, P7).~~ Own tool, A4: built as 154 Classroom Library & Checkout (AI-453); 033's bulk entry reads the loan.
 
 #### Moonshot / North Star
 
@@ -11612,7 +11612,7 @@ work, and don't promote one without Devon saying so.
 
 #### Open Questions
 
-- Should classroom library inventory be part of this tool or its own?
+- ~~Should classroom library inventory be part of this tool or its own?~~ Its own tool, A4 (Devon, 2026-12-13, "go with the defaults"): 154.
 
 #### Platform themes that matter here
 
@@ -15582,6 +15582,14 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
   so. (Under reduced motion a voltmeter's label now carries its current, 0.000 A, since AI-310, v852.)
 - **Built, wishlist WS21 (AI-427, v968):** the I-V graph (`CircuitSolver.sweep`, `ivData`, a dashed real-bulb reference) and moving a placed part (`CircuitBoard.movePart`, `SimKit.drag` on each part). See HISTORY.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+
+### 154 — Classroom Library & Checkout
+
+*`Tools/154-classroom-library.html`, support in `Tools/classroom-library/` (`cl-core.js`, `cl-read.js`). Wishlist WG27, steps 1 to 7 built (AI-453, v1011). See HISTORY.*
+
+- **Not verified: the camera scan on a phone, the labels on real 30-up address-label stock, the QR at 3 px a module on a cheap printer.** The suites decode the printed QR with jsQR in Chromium and hold the page counts in Chromium's PDF.
+- **Left as built, a design call if it matters:** at the year rollover a copy that was still out becomes lost (note "Not returned at the year end"), not back on the shelf.
+- Not built: a student-facing checkout (no student devices), a projector view, a share link; none are planned.
 
 ### 122 — Tape Diagram Builder
 

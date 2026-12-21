@@ -1043,6 +1043,31 @@
       ],
     },
     {
+      slug: 'classroom-library',
+      title: 'Classroom Library & Checkout',
+      file: 'Tools/154-classroom-library.html',
+      category: 'classroom-mgmt',
+      /* WG27 (AI-453): the teacher's classroom books and loanable equipment, on this device. One key, a Store envelope of
+         { v:1, seq, items:[{ id, kind, title, author, genre, copies:[{ n, code, status, note }] }],
+           loans:[{ id, itemId, copy, borrower:{ rid, name, roster }, out, due, back }], settings }.
+         A loan names a student, so the key is student data; the rollover keeps the items and copies and drops the loans.
+         It reads the roster and its sidecar (a student is followed by the crh id) and 016's equipment list (one click, read
+         once, never written). A saved book's title goes to the shared book list, whose owner stays 027. 033 reads this key
+         through classroom-library/cl-read.js and never writes it. No share link: it would carry student names. */
+      keys: [
+        { k: 'classroom-library', student: true, rollover: 'reduce' },
+      ],
+      reads: [
+        'np_rosters',
+        'crh_students_v1',
+        'gvb-book-titles',
+        'qr-code-generator-inventory',
+      ],
+      writes: [
+        'gvb-book-titles', // a saved book's title, author and genre, through _shared/book-titles.js (owned by 027); never a delete
+      ],
+    },
+    {
       slug: 'citation-generator',
       title: 'Citation Generator',
       file: 'Tools/082-citation-generator.html',
@@ -1379,6 +1404,7 @@
       reads: [
         'crh_students_v1',
         'np_rosters',
+        'classroom-library', // WG27: the title of a student's open book loan, through classroom-library/cl-read.js; never written
       ],
     },
     {

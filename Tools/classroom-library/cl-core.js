@@ -18,7 +18,7 @@
 
    EVERY MUTATOR RETURNS { ok, doc, ... } with a NEW doc, or { ok: false, error } and nothing changed: nothing here edits what it
    was handed. Errors are short codes the page turns into words: 'item', 'copy', 'unavailable', 'borrower', 'date', 'open-loan',
-   'title', 'kind', 'status', 'full'.
+   'title', 'status', 'full'.
 
    THE CODE. codeFor(itemId, n) is "CL-<itemId>-<n>", the text a label's QR holds. It is unique across the whole library because an
    item id is. A copy keeps whatever `code` it was given (an imported QR Code Generator code keeps its own, so the stickers already
@@ -384,9 +384,10 @@
     return t.length <= max ? t : t.slice(0, Math.max(1, max - 1)).replace(/\s+$/, '') + '\u2026';
   }
   /* what an item is called on a line: a book in quotes, equipment as it is, with the copy number when there is more than one */
-  function itemLabel(e) {
-    var multi = e.item.copies.filter(function (c) { return c.status !== 'retired'; }).length > 1;
-    return (e.item.kind === 'book' ? '“' + e.item.title + '”' : e.item.title) + (multi ? ' (copy ' + e.loan.copy + ')' : '');
+  function multi(item) { return item.copies.filter(function (c) { return c.status !== 'retired'; }).length > 1; }
+  function itemLabel(e, max) {
+    var t = max ? short(e.item.title, max) : e.item.title;
+    return (e.item.kind === 'book' ? '“' + t + '”' : t) + (multi(e.item) ? ' (copy ' + e.loan.copy + ')' : '');
   }
   /* One line of an overdue slip: "“Hatchet” (copy 2) was due Tue, Mar 2, 2027 (5 days late)" */
   function slipLine(e, today) {
@@ -482,6 +483,6 @@
     defaultDays: defaultDays, availableCopy: availableCopy,
     checkOut: checkOut, checkIn: checkIn, markLost: markLost, trim: trim,
     outNow: outNow, overdue: overdue, byBorrower: byBorrower, yearEnd: yearEnd, classesOut: classesOut,
-    itemLabel: itemLabel, slipLine: slipLine, overdueSlip: overdueSlip, followNames: followNames, importInventory: importInventory
+    itemLabel: itemLabel, multi: multi, slipLine: slipLine, overdueSlip: overdueSlip, followNames: followNames, importInventory: importInventory
   };
 })(typeof window !== 'undefined' ? window : globalThis);

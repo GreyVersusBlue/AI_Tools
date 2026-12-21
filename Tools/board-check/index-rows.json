@@ -270,6 +270,25 @@
      "gradeTitle": "Comment: twenty-four here, two absent, eleven hot.",
      "icon": "t006",
      "readme": "A tap tile for every student in a saved class: Present, Absent, Tardy, Excused, then blank, each shown as a letter and a word, with hot, cold and bag buttons for lunch. The bar at the top reads \"24 here, 2 absent; hot 11, cold 8, bag 5\" and counts what is not marked yet. Any day can be filled in afterwards. Marking a student Absent or Excused for today sets Class Roster Hub's absent-today flag, so Name Picker, Group Generator, Lab Group & Role Randomizer and Command Center skip them; a back-dated change never touches it. A Week view shows Monday to Friday by student with counts; print the weekly sheet (a preview first) or today's lunch count as half a sheet, or save the week as CSV. Stores the marks, letters only and no reasons, on this device as student data. Works offline."
+    },
+    {
+     "href": "Tools/154-classroom-library.html",
+     "tool": "classroom-library",
+     "added": "2026-12-21",
+     "tags": "classroom library checkout books equipment copies check out check in due date overdue who has it borrow loan labels qr scan year end roster",
+     "filterTags": "tracker printable roster",
+     "per": "154",
+     "name": "Classroom Library &amp; Checkout",
+     "pitch": "Add your books and loanable gear with their copies, check a copy out to a student with a due date, see who has what and what is overdue, and print copy labels with a QR code.",
+     "comment": "Nobody has to wonder who still has Hatchet.",
+     "chips": [
+      "tracker",
+      "printable",
+      "roster"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: nobody has to wonder who still has Hatchet.",
+     "readme": "Your classroom books and loanable equipment, on this device only. Add a book (title, author, genre) or a piece of equipment with its copies; each copy gets its own code. Pick a class, a student and an item, and check a copy out with a due date (14 days for a book, 1 for equipment, both yours to change); check it back in and see how late it was. Out now lists what is out, soonest due first; Overdue counts the days late and prints one slip for each student with something overdue; Year-end prints who still has what, class by class. Print copy labels with a QR code, 30 to a sheet, and scan or type a label to open that copy. A book\u2019s title is added to the shared book list the SSR Log, Novel Study and Book Tasting Menu use, and the SSR Log\u2019s bulk entry starts a student with no book logged yet on the book they have checked out. Equipment you already labelled in the QR Code Generator can be brought in with its codes. Teacher screen only: no student devices, no share link, nothing leaves the browser."
     }
    ]
   },
@@ -3291,7 +3310,8 @@
   "geoboard-lab",
   "time-zone-explorer",
   "trig-explorer",
-  "conference-scheduler"
+  "conference-scheduler",
+  "classroom-library"
  ],
  "tasks": [
   {

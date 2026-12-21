@@ -108,6 +108,7 @@
 //   Tools/152-trig-explorer.html   (AI-444: the worksheet and its key, on the Worksheet tab)
 //   Tools/150-geoboard-lab.html
 //   Tools/153-conference-scheduler.html   (AI-452: the schedule and the reminder slips)
+//   Tools/154-classroom-library.html   (AI-453: the copy labels, the overdue slips and the year-end list)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -459,6 +460,19 @@ const CSCH_153 = n => ({
       guardian: booked ? 'Guardian Number' + (i + 1) : '', lang: 'en', status: booked ? 'booked' : 'open', note: '' };
   }),
 });
+
+// 154: a library of `copies` copies of one book on the shelf, plus `students` copies of another each out to its own student, overdue,
+// the students spread over `classes` classes (made-up names). Labels = copies + students; slips = students; sheets = classes.
+const CL_154 = s => {
+  const book = (id, title, n, status) => ({ id, kind: 'book', title, author: '', genre: '', copies: Array.from({ length: n }, (_, i) => ({ n: i + 1, code: `CL-${id}-${i + 1}`, status, note: '' })) });
+  const items = [], loans = [];
+  if (s.copies) items.push(book('i1', 'Ream of copy paper', s.copies, 'in'));
+  if (s.students) {
+    items.push(book('i2', 'Class set novel', s.students, 'out'));
+    for (let i = 0; i < s.students; i++) loans.push({ id: 'l' + (i + 1), itemId: 'i2', copy: i + 1, borrower: { rid: '', name: 'Student Number' + String(i + 1).padStart(2, '0'), roster: 'Class ' + (1 + (i % s.classes)) }, out: '2026-01-01', due: '2026-01-15', back: '' });
+  }
+  return { v: 1, data: { v: 1, seq: 100, items, loans, settings: { bookDays: 14, equipmentDays: 1 } } };
+};
 
 const TOOLS = [
   {
@@ -2004,6 +2018,27 @@ const TOOLS = [
       { name: 'six families', n: 6, pages: [1, 1] },
     ],
   },
+  {
+    // 154 (AI-453, WG27): three sheets, each with its own Preview and Print pair, built into #printArea by the button, on three tabs:
+    // the copy labels (30 to a sheet of address labels, a QR canvas on each), the overdue slips (2x3 cards, six to a page, one per
+    // student) and the year-end list (one sheet per class). Portrait Letter. The library is fed in as the stored `classroom-library`
+    // envelope; nothing else is stored. The loans are overdue by months (due Jan 2026) and stay so for the rest of 2026 and after, so the slips do not depend on the day the suite runs.
+    n: '154', file: '154-classroom-library.html', piece: '#printArea .cl-label', paper: LETTER,
+    buttons: [
+      { preview: 'previewLabels', print: 'printLabels', what: ' labels', label: 'Preview labels', piece: '.cl-label', tab: '#tabCatalog' },
+      { preview: 'previewSlips', print: 'printSlips', what: ' overdue slips', label: 'Preview slips', piece: '.cl-slip', tab: '#tabLate' },
+      { preview: 'previewYear', print: 'printYear', what: ' year-end list', label: 'Preview list', piece: '.cl-sheet', tab: '#tabYear' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(what\); \} \}\)/],
+    store: s => [['classroom-library', JSON.stringify(CL_154(s))]],
+    off: { copies: 0, students: 0, classes: 1, buttons: ['previewLabels', 'previewSlips', 'previewYear'] },
+    states: [
+      { name: '31 labels, seven students, two classes', copies: 24, students: 7, classes: 2, pages: [2, 2, 2] },
+      { name: '30 labels, six students, one class', copies: 24, students: 6, classes: 1, pages: [1, 1, 1] },
+      { name: 'one copy, one student', copies: 1, students: 1, classes: 1, pages: [1, 1, 1] },
+      { name: '61 labels, eleven students, two classes', copies: 50, students: 11, classes: 2, pages: [3, 2, 2] },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -2078,7 +2113,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151 and 152 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152 and 154 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();
