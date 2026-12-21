@@ -8,6 +8,21 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-449 (selector line code, in-process): 051 Label Maker, "Classroom objects" packs in ten languages and lang/dir on label text (wishlist WG15 part d; `CACHE_VERSION` v1005; no decision numbers)
+
+**What shipped.** `Tools/classroom-label-maker/clm-packs.js` (`window.ClmPacks.classroom['es-ES' ...]`, 30 `[target, English]` pairs in each of es-ES, fr-FR, de-DE, it-IT, pt-BR, zh-CN, ja-JP, ko-KR, ar-SA, ru-RU = 300 entries, the same 30 objects in the same order: desk to stapler). A "Classroom objects" button under the word box fills it for the selected language, asking first if the box has words (Cancel keeps them); the teacher still presses Save list, as with the saved-word-list add. Label text, the word table and the reference sheet now carry `lang` = the list's language, and `dir="rtl"` for ar-SA; the English text carries `lang="en"`. No new storage key; with the button unused nothing stored or printed changes except those attributes.
+
+**Scripts.** zh-CN simplified characters with tone-marked pinyin in parentheses; ja-JP the label word (kanji where normal) with the hiragana reading in parentheses, and a word wholly in kana has no parentheses (it is its own reading); ko-KR Hangul only; ar-SA Modern Standard Arabic, no short-vowel marks; ru-RU Cyrillic, no stress marks. es-ES uses neutral US-classroom words (computadora, piso, engrapadora, basurero).
+
+**Second-model check.** One Opus subagent read all 300 entries for meaning, the word a label would use, script, diacritics and the lang/dir plan: one change (zh-CN pen 钢笔, a fountain pen, became 圆珠笔 (yuánzhūbǐ)); the rest passed, with regional variants noted and kept (la pizarra, el estante, le pupitre, la cucitrice, 탁자, قلم حبر, حاسوب, мусорное ведро, лампа). Model-drafted; no native speaker has read them.
+
+**Also fixed.** At 360 px the word table (with its Hear/Record buttons) widened the whole page once any word was saved (368 px); on a narrow screen the table now scrolls inside its card.
+
+**Tests.** New `Tools/classroom-label-maker/test/smoke-packs.mjs` (`test:label-packs`, port 10599): counts, same English, script shape per language, each language fills 30 lines and 30 labels, lang/dir on labels and reference sheet, ask-before-replace, text inside its box at 1280x720, 1920x1080 and 1024x768, no sideways scroll at 360 px; run under Noto and DejaVu.
+
+**Not verified.** Nothing printed on paper; no native speaker; the QR on a zh or ja label still speaks the whole target text, reading in parentheses included (unchanged behaviour; stripping it is a follow-up).
+
+
 ## AI-448 (selector line code, in-process): the teacher's own predict question in the shared sim kit (wishlist WS18, both parts; `CACHE_VERSION` v1004; no decision numbers)
 
 **What shipped.** In the Predict panel of every sim that has one (20 pages), "Add a question" opens a form built by the kit (textContent only): the question (160 characters), two to four choices (60 each), a radio to tick the right one and an optional "Why" (240). Saving asks it at once, like the built-in ones (veil, the teacher's tap for the class, Reveal with the answer and the why). One at a time: a new one replaces the old; "Change my question" and "Remove my question" are in the panel. `SimKit.predict` gains `gate.addCustom({ question, choices, answer: index, explain })`, `gate.custom()` and `gate.removeCustom()`; the prompt has the id `custom` and joins the end of the list, so `next()` reaches it after the page's own. No page's built-in prompts, `validate()`, `onShow` or `onReveal` changed.
