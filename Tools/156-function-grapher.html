@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Function Families Grapher</title>
+<meta name="description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, roots, intercepts, asymptote, domain and range are marked, with a table of values and a point to drag along the curve. Nothing is stored.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/156-function-grapher.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/156-function-grapher.html">
+<meta property="og:title" content="Function Families Grapher — AsPerMyLessonPlan.com">
+<meta property="og:description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, roots, intercepts, asymptote, domain and range are marked, with a table of values and a point to drag along the curve. Nothing is stored.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Function Families Grapher — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, roots, intercepts, asymptote, domain and range are marked, with a table of values and a point to drag along the curve. Nothing is stored.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<!-- 156 Function Families Grapher (wishlist WM01, AI-455, 2026-12-21). A teacher-run projector page on the simulation kit
+     (_shared/sim-kit.js; its header is the reference). Every number and every equation comes from ONE place,
+     Tools/function-grapher/fg-core.js (FuncGrapher), pure and held by Tools/function-grapher/test/fg-core.test.mjs.
+
+     THE STAGE is one 900 by 600 picture: the equation across the top, the plane (−10 to 10 both ways, 27 to a unit) on
+     the left, and on the right a key naming each mark on the plane with its coordinates. The words are in the key and
+     not beside the marks, so no slider setting can put one label over another. The curve is cut exactly where it leaves
+     the plane (sample() with the plane's own limit), so it needs no clip.
+
+     THE TRACE POINT moves in x only, in halves, so every polynomial value it reads is exact. Where the curve is off the
+     plane the handle waits at the top or bottom edge and the key says so; the reading is still the true value.
+
+     Nothing is stored on this device (a sim writes no localStorage). The setup travels in a ?sim= link or a file. No
+     typed equations: that waits for a shared expression parser. The match-my-graph challenge and the printed sheet are
+     session 2 (BACKLOG.md, 156). -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+
+  /* the picture's own colours, scoped to the picture. Colour is never the only signal: the parent is dashed, and each
+     mark has a shape of its own that the key repeats beside its name. The stage is a .paper-sheet, white in both themes,
+     so there is one set of colours. */
+  #svg { --fg-graph: #1f5fa8; --fg-mark: #b4531a; --fg-trace: #6a2c91; }
+  #svg text { font-size: 28px; font-weight: 600; fill: var(--ink); }
+  #svg text.fg-eq { font-size: 38px; font-weight: 700; fill: var(--fg-graph); }
+  #svg tspan.fg-sup { font-size: 0.75em; }
+  #svg text.fg-tick { fill: var(--muted); paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  .fg-frame { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+  .fg-grid { stroke: var(--line); stroke-width: 1; }
+  .fg-axis { stroke: var(--ink); stroke-width: 2.5; }
+  .fg-parent { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-dasharray: 10 8; stroke-linejoin: round; }
+  .fg-graph { fill: none; stroke: var(--fg-graph); stroke-width: 6; stroke-linejoin: round; }
+  .fg-guide { stroke: var(--fg-mark); stroke-width: 3; stroke-dasharray: 3 7; stroke-linecap: round; }
+  .fg-mark { fill: var(--fg-mark); stroke: var(--card); stroke-width: 2.5; }
+  .fg-open { fill: var(--card); stroke: var(--fg-mark); stroke-width: 5; }
+  .fg-trace .fg-hit { fill: transparent; stroke: none; }
+  .fg-trace .fg-knob, .fg-knobkey { fill: var(--fg-trace); stroke: var(--card); stroke-width: 3; }
+  .fg-trace .fg-arrow { fill: var(--card); }
+  .fg-trace:focus { outline: none; }
+  .fg-trace:focus-visible .fg-hit { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 6 4; }
+
+  /* the side column: what the room reads is 24 px and up */
+  .fg-family { display: flex; flex-direction: column; gap: 0.3rem; }
+  .fg-family label { font-size: 1.1rem; font-weight: 700; }
+  .fg-family select, .fg-first input { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 0.3rem 0.5rem; border: 2px solid var(--line-strong); border-radius: 8px;
+    background: var(--card); color: var(--ink); font: inherit; font-size: 1.2rem; }
+  .fg-family select { width: 100%; }
+  #ctl .sim-value { font-size: 1.5rem; font-weight: 700; }
+  .fg-eqline { margin: 0; font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
+  .fg-eqline sup { font-size: 0.8em; line-height: 0; }
+  #outs .sim-readouts, #outs .sim-readout > .sim-label, #outs .sim-readout > .sim-value { font-size: 1.5rem; }
+  #outs [data-sim-part="value"] { white-space: normal; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+  .fg-table { width: 100%; border-collapse: collapse; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .fg-table caption { text-align: left; font-weight: 700; padding: 0.3rem 0; }
+  .fg-table th, .fg-table td { border-bottom: 1px solid var(--line); padding: 0.2rem 0.4rem; text-align: right; }
+  .fg-table tbody th { font-weight: 600; }
+  .fg-first { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .fg-first label { font-size: 1.1rem; font-weight: 600; }
+  .fg-first input { width: 6.5rem; }
+  .fg-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
+  #bar { gap: 0.35rem; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Function Families Grapher</h1>
+    <p class="sub">Pick a family, then move the graph with a, h and k. The dashed curve is the parent.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="toParent">Back to the parent</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A coordinate plane"></svg>
+    </div>
+    <div id="panel" class="sim-side">
+      <div class="fg-family">
+        <label for="family">Function family</label>
+        <select id="family"></select>
+      </div>
+      <div id="ctl"></div>
+      <p class="fg-eqline" id="eq"></p>
+      <div id="outs"></div>
+      <table class="fg-table" id="table"><caption>Table of values</caption>
+        <thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead>
+        <tbody></tbody></table>
+      <div class="fg-first">
+        <label for="first">First x</label>
+        <input type="number" id="first" min="-13" max="7" step="0.5">
+        <button type="button" class="sim-btn" id="centre">Center on h</button>
+      </div>
+      <p class="fg-note">Drag the round point along the curve, or focus it and press the arrow keys. A value marked ≈ is rounded; every other value is exact.</p>
+    </div>
+  </div>
+</main>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="function-grapher/fg-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var F = FuncGrapher;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg');
+
+  /* the plane: −10 to 10 both ways, U pixels (of the 900 by 600 picture) to a unit, its top left corner at PX, PY */
+  var PX = 18, PY = 44, U = 27, SIDE = 20 * U, KX = 591, KT = 622;
+  function X(x) { return PX + (x + 10) * U; }
+  function Y(y) { return PY + (10 - y) * U; }
+  function r2(v) { return String(Math.round(v * 100) / 100); }
+
+  var DEFAULT = { family: 'quadratic', a: 1, h: 1, k: -4 }, DEFAULT_X = 4;
+  /* start: the table's first x, or null to keep it centered on h */
+  var S = { p: F.normalize(DEFAULT), x: DEFAULT_X, points: true, start: null };
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function onPlane(x, y) { return Math.abs(x) <= 10 && Math.abs(y) <= 10; }
+
+  /* ── the plane, drawn once ── */
+  var gPlane = el('g', { id: 'plane' }, svg);
+  (function () {
+    for (var i = -10; i <= 10; i++) {
+      el('line', { x1: X(i), y1: PY, x2: X(i), y2: PY + SIDE, 'class': i === 0 ? 'fg-axis' : 'fg-grid' }, gPlane);
+      el('line', { x1: PX, y1: Y(i), x2: PX + SIDE, y2: Y(i), 'class': i === 0 ? 'fg-axis' : 'fg-grid' }, gPlane);
+    }
+    el('rect', { x: PX, y: PY, width: SIDE, height: SIDE, 'class': 'fg-frame' }, gPlane);
+  })();
+  /* the numbers go under the curves: their halo over a curve would read as a gap in it */
+  var gTicks = el('g', { id: 'ticks' }, svg), gCurves = el('g', { id: 'curves' }, svg), gMarks = el('g', { id: 'marks' }, svg), gKey = el('g', { id: 'key' }, svg);
+  (function () {
+    var M = F.MINUS;
+    [[-10, 'start', 5], [-5, 'middle', 0], [5, 'middle', 0], [10, 'end', -5]].forEach(function (t) {
+      el('text', { x: X(t[0]) + t[2], y: Y(0) + 30, 'text-anchor': t[1], 'class': 'fg-tick' }, gTicks, (t[0] < 0 ? M : '') + Math.abs(t[0]));
+    });
+    [[10, 26], [5, 10], [-5, 10], [-10, -7]].forEach(function (t) {
+      el('text', { x: X(0) - 9, y: Y(t[0]) + t[1], 'text-anchor': 'end', 'class': 'fg-tick' }, gTicks, (t[0] < 0 ? M : '') + Math.abs(t[0]));
+    });
+    el('text', { x: X(10) - 7, y: Y(0) - 10, 'text-anchor': 'end', 'class': 'fg-tick' }, gTicks, 'x');
+    el('text', { x: X(0) + 10, y: Y(10) + 24, 'text-anchor': 'start', 'class': 'fg-tick' }, gTicks, 'y');
+  })();
+  var graphEl = null;
+  function curve(p, cls) {
+    var pieces = F.sample(p, -10, 10, 400, 10);
+    var d = pieces.map(function (q) { return 'M' + q.map(function (pt) { return r2(X(pt.x)) + ' ' + r2(Y(pt.y)); }).join('L'); }).join('');
+    if (!d) return null;
+    return el('path', { d: d, 'class': cls }, gCurves);
+  }
+
+  /* ── the marks, each a shape of its own ── */
+  var SHAPES = {
+    vertex: function (x, y, g) { el('path', { d: 'M' + x + ' ' + (y - 13) + 'l13 13l-13 13l-13 -13Z', 'class': 'fg-mark' }, g); },
+    root: function (x, y, g) { el('circle', { cx: x, cy: y, r: 8, 'class': 'fg-open' }, g); },
+    yInt: function (x, y, g) { el('rect', { x: x - 8, y: y - 8, width: 16, height: 16, 'class': 'fg-open' }, g); },
+    axis: function (x, y, g) { el('line', { x1: x, y1: y - 13, x2: x, y2: y + 13, 'class': 'fg-guide' }, g); },
+    asymptote: function (x, y, g) { el('line', { x1: x - 18, y1: y, x2: x + 18, y2: y, 'class': 'fg-guide' }, g); },
+    parent: function (x, y, g) { el('line', { x1: x - 18, y1: y, x2: x + 18, y2: y, 'class': 'fg-parent' }, g); },
+    trace: function (x, y, g) { el('circle', { cx: x, cy: y, r: 12, 'class': 'fg-knobkey' }, g); }
+  };
+  function mark(kind, x, y) { if (onPlane(x, y)) SHAPES[kind](X(x), Y(y), gMarks); }
+
+  /* an equation as SVG text, an exponent raised and a size down */
+  function eqText(parts, attrs, parent, before) {
+    var t = el('text', attrs, parent), size = parseFloat(getComputedStyle(t).fontSize) || 28, up = 0;
+    if (before) el('tspan', {}, t, before);
+    parts.forEach(function (q) {
+      var s = el('tspan', q.sup ? { 'class': 'fg-sup' } : {}, t, q.t), want = q.sup ? size * 0.33 : 0;
+      if (want !== up) s.setAttribute('dy', r2(up - want));
+      up = want;
+    });
+    return t;
+  }
+
+  /* ── the key: lines down the right side, none beside another ── */
+  var keyY = 0;
+  function keyLine(text, shape, gap) {
+    keyY += 36 + (gap || 0);
+    if (shape) SHAPES[shape](KX, keyY - 10, gKey);
+    if (typeof text === 'string') el('text', { x: KT, y: keyY }, gKey, text);
+    else eqText(text, { x: KT, y: keyY }, gKey, 'parent: ');
+  }
+  function eqOrApprox(name, t) { return t.charAt(0) === '≈' ? name + ' ' + t : name + ' = ' + t; }
+
+  function drawMarks(f) {
+    if (f.axis && Math.abs(f.axis.x) <= 10) el('line', { x1: X(f.axis.x), y1: PY, x2: X(f.axis.x), y2: PY + SIDE, 'class': 'fg-guide' }, gMarks);
+    if (f.asymptote && Math.abs(f.asymptote.y) <= 10) el('line', { x1: PX, y1: Y(f.asymptote.y), x2: PX + SIDE, y2: Y(f.asymptote.y), 'class': 'fg-guide' }, gMarks);
+    var at = f.vertex || f.endpoint || f.inflection;
+    if (at) mark('vertex', at.x, at.y);
+    if (f.roots) f.roots.values.forEach(function (x) { mark('root', x, 0); });
+    if (f.yInt) mark('yInt', 0, f.yInt.y);
+  }
+  function drawKey(f, y) {
+    clear(gKey); keyY = 38;
+    keyLine(F.equationParts(F.parentOf(S.p.family)), 'parent');
+    keyLine('x = ' + F.valueText(S.x), 'trace', 8);
+    keyLine(eqOrApprox('y', F.valueText(y)));
+    if (Math.abs(y) > 10) keyLine('off the grid');
+    if (!graphEl) keyLine('graph off grid', '', 8);
+    if (!S.points) return;
+    if (f.slope) keyLine('slope ' + f.slope.text, '', 8);
+    [['vertex', 'vertex'], ['endpoint', 'endpoint'], ['inflection', 'inflection pt.']].forEach(function (r) {
+      if (f[r[0]]) { keyLine(r[1], 'vertex', 8); keyLine(f[r[0]].text); }
+    });
+    if (f.axis) keyLine('axis ' + f.axis.text, 'axis', 8);
+    if (f.asymptote) { keyLine('asymptote', 'asymptote', 8); keyLine(f.asymptote.text); }
+    if (f.roots) {
+      if (f.roots.kind === 'none') keyLine('no real roots', '', 8);
+      else {
+        keyLine(f.roots.kind === 'double' ? 'double root' : 'roots', 'root', 8);
+        f.roots.texts.forEach(function (t) { keyLine(eqOrApprox('x', t)); });
+      }
+    }
+    if (f.yInt) { keyLine('y-intercept', 'yInt', 8); keyLine(f.yInt.text); }
+    else keyLine('no y-intercept', '', 8);
+  }
+
+  /* ── the trace point ── */
+  var traceEl = el('g', { 'class': 'fg-trace sim-drag', id: 'trace' }, svg);
+  el('circle', { r: 26, 'class': 'fg-hit' }, traceEl);
+  el('circle', { r: 15, 'class': 'fg-knob' }, traceEl);
+  el('path', { d: 'M-11 0 L-4 -6 V6 Z M11 0 L4 -6 V6 Z', 'class': 'fg-arrow' }, traceEl);
+  function minX() { return S.p.family === 'sqrt' ? Math.max(-10, S.p.h) : -10; }
+  function holdX() { S.x = Math.max(minX(), Math.min(10, S.x)); }
+  function traceAt() { var y = F.evaluate(S.p, S.x); return { x: X(S.x), y: Y(Math.max(-10, Math.min(10, y))) }; }
+  var drag = SimKit.drag(traceEl, {
+    axis: 'x',
+    label: 'Point on the graph: drag it, or press Left or Right, to read x and y',
+    position: traceAt,
+    bounds: function () { return { minX: X(minX()), maxX: X(10) }; },
+    snap: { x: U / 2, originX: PX },
+    keyboardStep: U / 2, keyboardBig: U * 2,
+    onMove: function (p) { S.x = Math.round((p.x - PX) / U * 2) / 2 - 10; refresh(); }
+  });
+
+  /* ── the side column ── */
+  var announcer = SimKit.announcer();
+  F.FAMILIES.forEach(function (f) { var o = document.createElement('option'); o.value = f.id; o.textContent = f.label; $('family').appendChild(o); });
+  $('family').addEventListener('change', function () {
+    S.p = F.normalize({ family: $('family').value, a: S.p.a, h: S.p.h, k: S.p.k });
+    refresh();
+    announcer.announce(F.family(S.p.family).label + '. ' + describe(), { throttleMs: 0 });
+  });
+  var panel = SimKit.controls($('ctl'), [
+    { type: 'slider', id: 'a', label: 'a', min: -F.A_MAX, max: F.A_MAX, step: F.A_STEP, value: S.p.a, format: F.plain, hint: 'Stretches or shrinks the graph; below 0 it flips. Never 0.' },
+    { type: 'slider', id: 'h', label: 'h', min: -F.HK_MAX, max: F.HK_MAX, step: F.HK_STEP, value: S.p.h, format: F.plain, hint: 'Moves the graph left and right' },
+    { type: 'slider', id: 'k', label: 'k', min: -F.HK_MAX, max: F.HK_MAX, step: F.HK_STEP, value: S.p.k, format: F.plain, hint: 'Moves the graph up and down' },
+    { type: 'toggle', id: 'points', label: 'Show key points', value: true }
+  ]);
+  panel.onChange(function (id, v) {
+    if (id === 'points') S.points = !!v;
+    else {
+      /* a skips 0: the slider steps from 0.25 straight to −0.25 and back */
+      if (id === 'a' && v === 0) v = S.p.a > 0 ? -F.A_STEP : F.A_STEP;
+      var q = { family: S.p.family, a: S.p.a, h: S.p.h, k: S.p.k }; q[id] = v;
+      S.p = F.normalize(q);
+    }
+    refresh();
+  });
+  var OUTS = [['form', 'Slope-intercept'], ['standard', 'Standard form'], ['factored', 'Factored form'], ['vertex', 'Vertex'], ['endpoint', 'Endpoint'], ['inflection', 'Inflection point'],
+    ['axis', 'Axis of symmetry'], ['asymptote', 'Asymptote'], ['roots', 'Roots'], ['yInt', 'y-intercept'], ['domain', 'Domain'], ['range', 'Range']];
+  var outs = SimKit.readouts($('outs'), OUTS.map(function (o) { return { id: o[0], label: o[1] }; }));
+  function showOuts(f) {
+    var q = F.standard(S.p), l = F.slopeIntercept(S.p), t = {};
+    if (l) t.form = l.text;
+    if (q) {
+      t.standard = q.text;
+      t.factored = F.factored(S.p) || (f.roots.kind === 'none' ? 'none: no real roots' : 'none: the roots are irrational');
+      t.roots = f.roots.kind === 'none' ? 'none' : f.roots.texts.join(' and ') + (f.roots.kind === 'double' ? ' (double)' : '');
+    }
+    ['vertex', 'endpoint', 'inflection', 'axis', 'asymptote'].forEach(function (k) { if (f[k]) t[k] = f[k].text; });
+    t.yInt = f.yInt ? f.yInt.text : 'none'; t.domain = f.domain; t.range = f.range;
+    OUTS.forEach(function (o) {
+      var row = $('outs').querySelector('[data-sim-readout="' + o[0] + '"]'), has = t[o[0]] !== undefined;
+      row.hidden = !has;
+      if (has) outs.setText(o[0], t[o[0]]);
+    });
+    $('outs').hidden = !S.points;
+  }
+  function showEquation() {
+    var box = $('eq');
+    clear(box);
+    F.equationParts(S.p).forEach(function (q) {
+      var n = q.sup ? document.createElement('sup') : document.createTextNode(q.t);
+      if (q.sup) n.textContent = q.t;
+      box.appendChild(n);
+    });
+  }
+  function showTable() {
+    var body = $('table').tBodies[0], rows = F.table(S.p, S.start === null ? undefined : S.start);
+    clear(body);
+    rows.forEach(function (r) {
+      var tr = body.insertRow(), th = document.createElement('th');
+      th.scope = 'row'; th.textContent = r.xText;
+      tr.appendChild(th);
+      tr.insertCell().textContent = r.yText;
+    });
+    $('first').value = String(rows[0].x);
+    $('centre').disabled = S.start === null;
+  }
+  $('first').addEventListener('change', function () {
+    var v = parseFloat($('first').value);
+    S.start = isFinite(v) ? F.tableStart(v) : null;
+    showTable();
+    announcer.announce(S.start === null ? 'Table centered on h.' : 'Table from x = ' + F.plain(S.start) + '.', { throttleMs: 0 });
+  });
+  $('centre').addEventListener('click', function () {
+    S.start = null; showTable(); $('first').focus();
+    announcer.announce('Table centered on h.', { throttleMs: 0 });
+  });
+
+  /* ── one refresh for everything ── */
+  function traceWords() { return 'Point ' + F.pointText(S.x, F.evaluate(S.p, S.x)); }
+  function describe() {
+    return 'Graph of ' + F.equationText(S.p) + '. ' + traceWords() + '.' + (graphEl ? '' : ' The graph is off the grid.');
+  }
+  function refresh() {
+    holdX();
+    var f = F.features(S.p), y = F.evaluate(S.p, S.x), at = traceAt();
+    clear(gCurves); clear(gMarks);
+    curve(F.parentOf(S.p.family), 'fg-parent');
+    graphEl = curve(S.p, 'fg-graph');
+    if (S.points) drawMarks(f);
+    drawKey(f, y);
+    eqText(F.equationParts(S.p), { x: PX - 4, y: 35, 'class': 'fg-eq' }, gKey);
+    traceEl.setAttribute('transform', 'translate(' + r2(at.x) + ' ' + r2(at.y) + ')');
+    drag.setValueText(traceWords());
+    svg.setAttribute('aria-label', 'A coordinate plane from −10 to 10. ' + describe());
+    $('family').value = S.p.family;
+    panel.setValues({ a: S.p.a, h: S.p.h, k: S.p.k, points: S.points }, { silent: true });
+    showEquation(); showOuts(f); showTable();
+  }
+  function reset() {
+    S.p = F.normalize(DEFAULT); S.x = DEFAULT_X; S.points = true; S.start = null;
+    refresh();
+    announcer.announce('Back to the start. ' + describe(), { throttleMs: 0 });
+  }
+  $('reset').addEventListener('click', reset);
+  $('toParent').addEventListener('click', function () {
+    S.p = F.parentOf(S.p.family);
+    refresh();
+    announcer.announce('The parent. ' + describe(), { throttleMs: 0 });
+  });
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    SimKit.snapshot.save($('stage'), { filename: S.p.family + '-graph', width: 900, caption: F.equationText(S.p), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var shareNote = $('shareNote');
+  function say(text, isError) {
+    shareNote.textContent = text || '';
+    shareNote.hidden = !text;
+    shareNote.classList.toggle('error', !!isError);
+  }
+  var link = window.simState = SimKit.state({
+    tool: 'function-grapher',
+    get: function () {
+      var o = { family: S.p.family, a: S.p.a, h: S.p.h, k: S.p.k, x: S.x, points: S.points };
+      if (S.start !== null) o.start = S.start;
+      return o;
+    },
+    validate: function (v) {
+      if (typeof v.family !== 'string') return null;
+      var x = typeof v.x === 'number' && isFinite(v.x) ? Math.round(Math.max(-10, Math.min(10, v.x)) * 2) / 2 : 0;
+      return { p: F.normalize(v), x: x === 0 ? 0 : x, points: v.points !== false, start: typeof v.start === 'number' && isFinite(v.start) ? F.tableStart(v.start) : null };
+    },
+    set: function (c) {
+      S.p = c.p; S.x = c.x; S.points = c.points; S.start = c.start;
+      refresh();
+      announcer.announce('Opened a shared graph. ' + describe(), { throttleMs: 0 });
+    },
+    title: 'Share this graph',
+    noun: 'this graph',
+    filename: 'function-graph',
+    note: 'The family, a, h and k, the point on the curve and the table’s first x travel in the link.',
+    onMessage: say
+  });
+  link.mountShare($('share'));
+
+  window.mounted = SimKit.mountStage($('simApp'), { fullscreenButton: $('full'), hotkeys: { r: reset } });
+
+  /* for the suite */
+  window.fg = { state: S, refresh: refresh, set: function (o) { S.p = F.normalize(o); if (typeof o.x === 'number') S.x = o.x; refresh(); }, X: X, Y: Y, describe: describe };
+
+  refresh();
+  window.__ready = true;
+  link.receive();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
