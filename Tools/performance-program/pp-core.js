@@ -298,11 +298,12 @@
     var solo = item.soloists.length ? 'Soloist: ' + item.soloists.map(shorten).join(', ') : '';
     return Math.max(1, lines(item.title, TITLE_CHARS)) * 1.15 + lines(detail, DETAIL_CHARS) + lines(item.group, DETAIL_CHARS) + lines(solo, DETAIL_CHARS) + 0.7;
   }
-  /** The height of `members` set in two columns, in lines of body text. */
+  /** The height of `members` set in two columns, filled down the left one first (the page's grid does exactly this), in lines of body
+      text: row r holds member r and member r + rows, and a row is as tall as the longer of the two. */
   function columnsCost(members) {
-    var cost = 0;
-    for (var i = 0; i < members.length; i += 2) {
-      var a = members[i].length, b = i + 1 < members.length ? members[i + 1].length : 0;
+    var rows = Math.ceil(members.length / 2), cost = 0;
+    for (var r = 0; r < rows; r++) {
+      var a = members[r].length, b = r + rows < members.length ? members[r + rows].length : 0;
       cost += Math.max(1, Math.ceil(Math.max(a, b) / NAME_CHARS));
     }
     return cost;
