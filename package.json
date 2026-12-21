@@ -478,6 +478,8 @@
     "test:tze": "node Tools/time-zone-explorer/test/smoke-tze.mjs",
     "test:tr-core": "node Tools/trig-explorer/test/tr-core.test.mjs",
     "test:trig-explorer": "node Tools/trig-explorer/test/smoke-trig-explorer.mjs",
+    "test:fg-core": "node Tools/function-grapher/test/fg-core.test.mjs",
+    "test:function-grapher": "node Tools/function-grapher/test/smoke-function-grapher.mjs",
     "test:csch-core": "node Tools/conference-scheduler/test/core.test.mjs",
     "test:pp-core": "node Tools/performance-program/test/core.test.mjs",
     "test:performance-program": "node Tools/performance-program/test/smoke-performance-program.mjs",

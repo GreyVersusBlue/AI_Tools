@@ -2633,6 +2633,16 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'function-grapher',
+      title: 'Function Families Grapher',
+      file: 'Tools/156-function-grapher.html',
+      category: 'math',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The family, a, h and k, the trace point, the key-points switch
+         and the table's first x travel in a ?sim= link or a file (AI-455). */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'time-zone-explorer',
       title: 'Time Zone Explorer',
       file: 'Tools/151-time-zone-explorer.html',

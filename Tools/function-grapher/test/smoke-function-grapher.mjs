@@ -1,4 +1,3 @@
-/* global StateLink -- read inside page.evaluate() */
 // smoke-function-grapher.mjs — the page of 156 Function Families Grapher (wishlist WM01, AI-455), in Chromium.
 //
 //   node Tools/function-grapher/test/smoke-function-grapher.mjs   (npm run test:function-grapher)

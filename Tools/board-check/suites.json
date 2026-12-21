@@ -903,6 +903,8 @@
     "Tools/time-zone-explorer/test/smoke-tze.mjs",
     "Tools/trig-explorer/test/tr-core.test.mjs",
     "Tools/trig-explorer/test/smoke-trig-explorer.mjs",
+    "Tools/function-grapher/test/fg-core.test.mjs",
+    "Tools/function-grapher/test/smoke-function-grapher.mjs",
     "Tools/conference-scheduler/test/core.test.mjs",
     "Tools/conference-scheduler/test/smoke-conference-scheduler.mjs",
     "Tools/classroom-library/test/core.test.mjs",
