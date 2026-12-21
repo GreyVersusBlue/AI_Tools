@@ -42,6 +42,7 @@
 <script src="../_shared/media-db.js"></script>
 <script src="../_shared/speak.js"></script>
 <script src="classroom-label-maker/clm-pron.js"></script>
+<script src="classroom-label-maker/clm-packs.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
@@ -85,6 +86,8 @@
   table.word-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
   table.word-table th, table.word-table td { border: 1px solid var(--line); padding: .4rem .5rem; text-align: left; }
   table.word-table th { background: var(--card-2); font-size: .74rem; color: var(--muted); }
+  /* on a phone the table scrolls inside its wrapper instead of widening the page; it stays a table */
+  .word-table-wrap { overflow-x: auto; }
   table.word-table a.test-link { font-size: .78rem; color: var(--accent-2); }
 
   .file-warning { display: none; background: var(--err-bg); border: 1px solid var(--err-line); color: var(--err); border-radius: 8px; padding: .8rem 1rem; margin-bottom: 1rem; font-size: .86rem; font-weight: 600; }
@@ -101,6 +104,7 @@
   .label-card { border: 1.5px dashed #333; border-radius: 6px; padding: .15in; display: flex; align-items: center; gap: .12in; min-height: 1.4in; }
   .label-card canvas { width: .9in; height: .9in; flex-shrink: 0; }
   .label-card .ltext .target { font-weight: 700; font-size: 1.1rem; }
+  .label-card .ltext .target:lang(ja), .label-card .ltext .target:lang(zh) { line-break: strict; }
   .label-card .ltext .english { font-size: .78rem; color: #555; }
   .ref-sheet table { width: 100%; border-collapse: collapse; font-size: .95rem; }
   .ref-sheet th, .ref-sheet td { border: 1px solid #999; padding: .4rem .6rem; text-align: left; }
@@ -161,6 +165,8 @@
     <label for="wordInput">Vocabulary, one per line: target word: English</label>
     <textarea id="wordInput" placeholder="la mesa: the table&#10;la silla: the chair&#10;la ventana: the window"></textarea>
     <button class="secondary" id="saveWordsBtn">Save list</button>
+    <button type="button" class="secondary" id="packBtn">Classroom objects</button>
+    <p class="hint" id="packNote" role="status" style="margin-top:.5rem;">&ldquo;Classroom objects&rdquo; fills the box with 30 common classroom objects in the language chosen above. Press Save list to keep them. Model-drafted, second-model checked; no native speaker has read them.</p>
     <div id="wordListRow" hidden style="margin-top:.8rem;">
       <label for="wordListSelect">Add words from a saved word list</label>
       <p class="hint">The word lists saved in this browser, including the Vocabulary Flashcard Generator&rsquo;s. The word goes in as the target word and its definition as the English. Press Save list to keep them.</p>
@@ -172,7 +178,7 @@
 
   <div class="card">
     <h2>Words (<span id="wordCount">0</span>)</h2>
-    <table class="word-table" id="wordTable"></table>
+    <div class="word-table-wrap"><table class="word-table" id="wordTable"></table></div>
     <p class="hint" id="sayNote" style="margin:.6rem 0 0;"></p>
     <p class="hint" id="recStatus" role="status" aria-live="polite" style="margin:.2rem 0 0;"></p>
   </div>
@@ -196,7 +202,7 @@
   ['langSelect', 'wordInput', 'saveWordsBtn', 'wordCount', 'wordTable', 'printBtn', 'previewBtn', 'printArea', 'fileWarning',
    'listSwitch', 'listName', 'newListBtn', 'duplicateListBtn', 'deleteListBtn',
    'wordListRow', 'wordListSelect', 'wordListAddBtn', 'wordListNote', 'sayNote', 'recStatus',
-   'shareBtn', 'shareNote'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'packBtn', 'packNote'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -206,6 +212,13 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+  /* The language of the label words: lang on the text so a browser picks the right glyphs (zh vs ja)
+     and a screen reader the right voice; Arabic runs right to left. */
+  function markLang(el, lang) {
+    if (lang) el.setAttribute('lang', lang);
+    if (/^ar(-|$)/i.test(lang || '')) el.setAttribute('dir', 'rtl');
+    return el;
   }
   function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
 
@@ -356,13 +369,23 @@
     renderTable();
   });
 
+  els.packBtn.addEventListener('click', function () {
+    var lang = els.langSelect.value;
+    var text = window.ClmPacks ? ClmPacks.text('classroom', lang) : '';
+    if (!text) { els.packNote.textContent = 'There is no classroom-objects pack for this language.'; return; }
+    if (els.wordInput.value.trim() && !confirm('Replace the words in the box with the 30 classroom objects? Words you have typed that are not saved will be lost.')) return;
+    els.wordInput.value = text;
+    els.packNote.textContent = 'Put 30 classroom objects in the box. Press Save list to keep them.';
+  });
+
   function renderTable() {
     var words = state.words;
     els.wordCount.textContent = words.length;
     var lang = els.langSelect.value;
     var head = '<tr><th>Target word</th><th>English</th><th>Pronunciation</th><th>Say it</th></tr>';
     var rows = words.map(function (w) {
-      return '<tr><td>' + escapeHtml(w.target) + '</td><td>' + escapeHtml(w.english) + '</td>' +
+      var tdAttr = ' lang="' + escapeAttr(lang) + '"' + (/^ar(-|$)/i.test(lang) ? ' dir="rtl"' : '');
+      return '<tr><td' + tdAttr + '>' + escapeHtml(w.target) + '</td><td>' + escapeHtml(w.english) + '</td>' +
         '<td><a class="test-link" target="_blank" rel="noopener" href="' + escapeHtml(speakUrl(w.target, lang)) + '">Test &#9658;</a></td><td class="say"></td></tr>';
     }).join('');
     els.wordTable.innerHTML = head + rows;
@@ -399,7 +422,7 @@
         var cell = cells[i];
         if (!cell) return;
         cell.textContent = '';
-        if (canSay) cell.appendChild(sayBtn('Hear', 'Hear ' + w.target, function () { Speak.say(w.target, tag); }));
+        if (canSay) cell.appendChild(sayBtn('Hear', 'Hear ' + w.target, function () { Speak.say(speechText(w.target, tag), tag); }));
         if (!canRec) return;
         var mine = have[ClmPron.key(tag, w.target)];
         var rec = recording && recording.word === w.target;
@@ -465,9 +488,17 @@
     }
   }
 
+  /* What is spoken: for zh-CN and ja-JP a trailing reading in parentheses (pinyin or hiragana, as
+     in the Classroom objects pack) is left out. Speech only: the word, its label and its saved
+     recording key are untouched. */
+  var READING_RE = /\s*\((?:[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü ]+|[ぁ-ゖー]+)\)$/;
+  function speechText(target, lang) {
+    return (lang === 'zh-CN' || lang === 'ja-JP') ? String(target).replace(READING_RE, '') : target;
+  }
+
   function speakUrl(target, lang) {
     var base = new URL('classroom-label-maker/speak.html', location.href);
-    base.searchParams.set('text', target);
+    base.searchParams.set('text', speechText(target, lang));
     base.searchParams.set('lang', lang);
     return base.href;
   }
@@ -487,8 +518,9 @@
     drawQR(canvas, buildQR(speakUrl(w.target, state.lang)), 200);
     card.appendChild(canvas);
     var text = node('div', 'ltext');
-    text.appendChild(node('div', 'target', w.target));
-    text.appendChild(node('div', 'english', w.english));
+    text.appendChild(markLang(node('div', 'target', w.target), state.lang));
+    var en = node('div', 'english', w.english); en.setAttribute('lang', 'en');
+    text.appendChild(en);
     card.appendChild(text);
     return card;
   }
@@ -505,8 +537,8 @@
     var body = table.createTBody();
     words.forEach(function (w) {
       var row = body.insertRow();
-      row.insertCell().textContent = w.target;
-      row.insertCell().textContent = w.english;
+      var tc = row.insertCell(); tc.textContent = w.target; markLang(tc, state.lang);
+      var ec = row.insertCell(); ec.textContent = w.english; ec.setAttribute('lang', 'en');
     });
     sheet.appendChild(table);
     return sheet;

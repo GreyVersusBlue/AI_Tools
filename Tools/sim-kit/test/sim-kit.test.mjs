@@ -52,6 +52,7 @@ function fakeDom() {
     removeAttribute(k) { delete this.attrs[k]; }
     appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
     removeChild(c) { this.children = this.children.filter(x => x !== c); c.parentNode = null; return c; }
+    insertBefore(c, ref) { const i = ref ? this.children.indexOf(ref) : -1; c.parentNode = this; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; }
     addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
     removeEventListener(t, fn) { this.listeners[t] = (this.listeners[t] || []).filter(f => f !== fn); }
     fire(t, ev = {}) {
@@ -1006,6 +1007,200 @@ function check(mutate) {
     try { S.mountPrint(printBtn, previewBtn, () => null); } catch (e) { threw = e.message; }
     env.ctx.PrintKit = savedKit;
     ok(/print-kit\.js/.test(threw), 'without print-kit.js it says what is missing');
+
+    /* WS18: the teacher's own question ----------------------------------- */
+    {
+      const host = doc.createElement('div');
+      const veilMe = doc.createElement('div');
+      const heard = [], shownIds = [], revs = [];
+      const g = S.predict(host, {
+        prompts: [{ id: 'a', question: 'First?', choices: [{ id: 'A', label: 'Yes' }, { id: 'B', label: 'No' }], answer: 'A' }, { id: 'b', question: 'Second?' }],
+        hide: [veilMe], announcer: { announce: t => heard.push(t) }, onShow: p => shownIds.push(p.id), onReveal: r => revs.push(r)
+      });
+      const q = (name) => g.el.find(n => n.attrs['data-sim-part'] === name);
+      const qAll = (name) => g.el.all(n => n.attrs['data-sim-part'] === name);
+      ok(g.custom() === null && qAll('custom-form').length === 1 && q('custom-form').hidden === true && q('custom-remove').hidden === true && q('custom-add').textContent === 'Add a question', 'a gate starts with no teacher question, the form shut and nothing to remove');
+      const good = { question: 'Which falls first?', choices: ['The heavy ball', 'The light ball', 'Neither', 'Both together'], answer: 3, explain: 'Gravity pulls them alike.' };
+      const made = g.addCustom(good);
+      ok(made && made.question === good.question && made.answer === 3 && made.choices.length === 4 && made.explain === good.explain, 'addCustom gives back the clean copy');
+      good.choices[0] = 'changed'; made.choices[1] = 'tampered';
+      ok(g.custom().choices[0] === 'The heavy ball' && g.custom().choices[1] === 'The light ball', 'the kit keeps its own copy (in and out)');
+      ok(q('custom-add').textContent === 'Change my question' && q('custom-remove').hidden === false, 'with one in, the button says Change and Remove shows');
+      g.show('a'); g.choose('A'); g.reveal();
+      ok(g.next().id === 'b' && g.next().id === 'custom' && g.open === 'custom', 'next() reaches the teacher question after the built-in ones');
+      ok(q('question').textContent === 'Which falls first?' && qAll('choice').map(b => b.textContent).join() === 'The heavy ball,The light ball,Neither,Both together' && veilMe.classList.contains('sim-veiled'), 'it is asked like the others: the question, the choices, the veil');
+      ok(shownIds.join() === 'a,b,custom', 'onShow is called for it, with id custom');
+      g.choose('B');
+      const rv = g.reveal();
+      ok(rv.prompt === 'custom' && rv.chosen === 'B' && rv.answer === 'D' && rv.correct === false, 'the answer is the ticked choice: ' + JSON.stringify(rv));
+      ok(q('answer').textContent === 'Answer: Both together' && q('explain').textContent === 'Gravity pulls them alike.' && !veilMe.classList.contains('sim-veiled'), 'the answer and the why are shown at the reveal, and the veil comes off');
+      g.show('custom'); g.choose('D');
+      ok(g.reveal().correct === true, 'the ticked choice marks a right answer right');
+      ok(g.addCustom({ question: 'x', choices: ['only one'], answer: 0 }) === null && g.custom().question === 'Which falls first?', 'a question that fails leaves the one already there alone');
+      const two = g.addCustom({ question: '  Two\u0007 \n lines?  ', choices: ['Yes\t', ' No '], answer: 1 });
+      ok(two.question === 'Two lines?' && two.choices.join('|') === 'Yes|No' && two.explain === '', 'control characters and line breaks are taken out, and edges trimmed: ' + JSON.stringify(two));
+      ok(g.show('custom') && g.open === 'custom', 'a new teacher question replaces the old: still one');
+      ok(q('question').textContent === 'Two lines?', 'and it is the new one that is asked');
+      const bidi = g.addCustom({ question: 'Ab\u202eba\u200b?', choices: ['x\u2066y\ufeff', 'z\u200f'], answer: 0 });
+      ok(bidi.question === 'Abba?' && bidi.choices.join() === 'xy,z', 'bidi and zero-width format characters are taken out: ' + JSON.stringify(bidi));
+      g.addCustom({ question: 'Two?', choices: ['Yes', 'No'], answer: 1 });
+      g.close(); g.next(); g.next(); g.next();
+      ok(g.open === 'custom', 'one teacher question in the list, not two');
+      const bad = (m, x) => ok(g.addCustom(x) === null, 'addCustom refuses ' + m);
+      const base = { question: 'Q?', choices: ['a', 'b'], answer: 0 };
+      bad('no question', { ...base, question: '   ' }); bad('a question of 161 characters', { ...base, question: 'q'.repeat(161) });
+      bad('a non-string question', { ...base, question: 12 }); bad('one choice', { ...base, choices: ['a'] }); bad('five choices', { ...base, choices: ['a', 'b', 'c', 'd', 'e'] });
+      bad('a blank choice', { ...base, choices: ['a', ' '] }); bad('a choice of 61 characters', { ...base, choices: ['a', 'b'.repeat(61)] });
+      bad('an answer past the last choice', { ...base, answer: 2 }); bad('a negative answer', { ...base, answer: -1 });
+      bad('a fractional answer', { ...base, answer: 0.5 }); bad('a letter for the answer', { ...base, answer: 'A' }); bad('an explanation of 241 characters', { ...base, explain: 'e'.repeat(241) });
+      bad('choices that are not a list', { ...base, choices: 'ab' }); bad('nothing', null);
+      ok(g.addCustom({ question: 'q'.repeat(160), choices: ['c'.repeat(60), 'd'], answer: 0, explain: 'e'.repeat(240) }) !== null, 'the limits themselves (160, 60, 240) are allowed');
+      // the form
+      g.show('custom');
+      ok(g.removeCustom() === true && g.custom() === null && g.removeCustom() === false, 'removeCustom takes it away (and says whether there was one)');
+      ok(g.open === null && q('custom-remove').hidden === true && g.show('custom') === null, 'taking it away while it is asked closes the panel, and it is no longer a question');
+      g.show('a');
+      q('custom-add').fire('click');
+      ok(q('custom-form').hidden === false && q('custom-add').attrs['aria-expanded'] === 'true' && q('custom-question').focused === 1, 'Add a question opens the form and puts focus in the question');
+      const fq = q('custom-question'), fcs = qAll('custom-choice'), frs = qAll('custom-right'), fwhy = q('custom-why');
+      ok(fq.attrs.maxlength === '160' && fcs.map(c => c.attrs.maxlength).join() === '60,60,60,60' && fwhy.attrs.maxlength === '240' && frs.length === 4 && frs.every(r => r.type === 'radio'), 'the fields are held to the limits, and the right answer is a radio');
+      const submit = () => q('custom-form').fire('submit');
+      const err = () => (q('custom-error').hidden ? '' : q('custom-error').textContent);
+      submit(); ok(/Type your question/.test(err()) && g.custom() === null, 'saving an empty form says what is missing');
+      fq.value = 'What colour is the sky?'; fcs[0].value = 'Blue'; submit();
+      ok(/at least two/.test(err()), 'one choice is not enough');
+      fcs[1].value = 'Green'; submit();
+      ok(/Tick the right/.test(err()) && g.custom() === null, 'and a form with no tick is not saved');
+      frs[3].checked = true; submit();
+      ok(/no text/.test(err()), 'a tick on an empty choice is not saved');
+      frs[3].checked = false; frs[1].checked = true; fcs[3].value = 'Red'; fwhy.value = ' Rayleigh   scattering. ';
+      submit();
+      const gotQ = g.custom();
+      ok(gotQ && gotQ.question === 'What colour is the sky?' && gotQ.choices.join() === 'Blue,Green,Red' && gotQ.answer === 1 && gotQ.explain === 'Rayleigh scattering.', 'a good form saves a question (a blank row is skipped): ' + JSON.stringify(gotQ));
+      ok(q('custom-form').hidden === true && g.open === 'custom' && q('question').textContent === 'What colour is the sky?' && heard.includes('Your question was added.'), 'the form shuts and the question is asked at once');
+      q('custom-add').fire('click');
+      ok(fq.value === 'What colour is the sky?' && fcs[1].value === 'Green' && frs[1].checked === true && frs[0].checked === false && fwhy.value === 'Rayleigh scattering.', 'Change my question opens the form with what is there');
+      q('custom-cancel').fire('click');
+      ok(q('custom-form').hidden === true && g.custom().answer === 1, 'Cancel leaves it as it was');
+      q('custom-remove').fire('click');
+      ok(g.custom() === null && g.open === null, 'Remove my question removes it');
+      // it is held in memory only, and never as markup
+      g.destroy();
+      ok(host.children.length === 0, 'destroy() takes the panel, form and all, away');
+    }
+    {
+      // state: the question rides in ?sim=, under reserved keys the page never sees
+      const sHost = doc.createElement('div');
+      const gA = S.predict(sHost, { prompts: [{ id: 'a', question: 'A?' }] });
+      const seen = [], sets = [], msgs = [];
+      const pageGet = () => ({ length: 1, on: true, _q: 'page owns this?' });
+      const pageValidate = v => { seen.push(Object.keys(v).join()); return typeof v.length === 'number' ? { length: S.clamp(v.length, 0.25, 2), on: v.on !== false } : null; };
+      const link = S.state({ tool: 't', gate: gA, get: pageGet, set: v => sets.push(v), validate: pageValidate, onMessage: (t, e) => msgs.push([t, e]) });
+      ok(JSON.stringify(link.payload()) === '{"schema":1,"values":{"length":1,"on":true,"_q":"page owns this?"}}', 'with no teacher question the payload is the page\'s own and nothing more');
+      gA.addCustom({ question: 'Why?', choices: ['Because', 'Just so', 'Unknown'], answer: 2, explain: 'It is.' });
+      const pl = link.payload();
+      ok(JSON.stringify(pl.values) === '{"length":1,"on":true,"_q":"Why?","_qa":3,"_q1":"Because","_q2":"Just so","_q3":"Unknown","_qe":"It is."}', 'with one the payload adds _q, _q1.._q3, _qa (1-based) and _qe: ' + JSON.stringify(pl.values));
+      gA.addCustom({ question: 'Two?', choices: ['p', 'q'], answer: 0 });
+      ok(!('_qe' in link.payload().values) && link.payload().values._qa === 1, 'no why, no _qe');
+      gA.addCustom({ question: 'Why?', choices: ['Because', 'Just so', 'Unknown'], answer: 2, explain: 'It is.' });
+      // the round trip: into a fresh page, through the same kit
+      const gB = S.predict(doc.createElement('div'), { prompts: [{ id: 'a', question: 'A?' }] });
+      const linkB = S.state({ gate: gB, get: pageGet, set: v => sets.push(v), validate: pageValidate, onMessage: (t, e) => msgs.push([t, e]) });
+      share.incoming = JSON.parse(JSON.stringify(pl));
+      ok(linkB.receive() === true && JSON.stringify(gB.custom()) === JSON.stringify(gA.custom()), 'a link carries the question to a fresh page, and it is the same question: ' + JSON.stringify(gB.custom()));
+      ok(seen.every(k => k === 'length,on'), 'the page\'s validate() never sees a reserved key (it saw: ' + seen.join(' | ') + ')');
+      ok(gB.next().id === 'a' && gB.next().id === 'custom', 'and it is asked after the page\'s own');
+      // a hand-made or damaged link
+      const keys = (over, drop = []) => { const v = { ...pl.values, ...over }; drop.forEach(k => delete v[k]); return { schema: 1, values: v }; };
+      const tryLink = (name, p, expectNote = true) => {
+        const g2 = S.predict(doc.createElement('div'), { prompts: [] });
+        const l2 = S.state({ gate: g2, get: pageGet, set: v => sets.push(v), validate: pageValidate, onMessage: (t, e) => msgs.push([t, e]) });
+        const before = msgs.length, setsBefore = sets.length;
+        share.incoming = p;
+        const applied = l2.receive();
+        ok(applied === true && sets.length === setsBefore + 1, name + ': the rest of the link still opens');
+        ok(g2.custom() === null, name + ': the whole question is dropped');
+        ok(expectNote ? (msgs.length === before + 1 && /teacher's question/.test(msgs[msgs.length - 1][0]) && msgs[msgs.length - 1][1] === false) : msgs.length === before, name + ': ' + (expectNote ? 'and onMessage says so' : 'no note'));
+      };
+      tryLink('_qa past the last choice', keys({ _qa: 4 }));
+      tryLink('_qa of 0', keys({ _qa: 0 }));
+      tryLink('_qa a string', keys({ _qa: '2' }));
+      tryLink('_qa fractional', keys({ _qa: 1.5 }));
+      tryLink('a question of 161', keys({ _q: 'q'.repeat(161) }));
+      tryLink('no question', keys({}, ['_q']));
+      tryLink('an empty question', keys({ _q: '  ' }));
+      tryLink('a choice of 61', keys({ _q2: 'c'.repeat(61) }));
+      tryLink('a why of 241', keys({ _qe: 'e'.repeat(241) }));
+      tryLink('a boolean choice', keys({ _q1: true }));
+      tryLink('one choice only', { schema: 1, values: { length: 1, _q: 'Q', _q1: 'only', _qa: 1 } });
+      tryLink('_q4 with no _q3', keys({ _q4: 'late' }, ['_q3']));
+      tryLink('no _qa', keys({}, ['_qa']));
+      // limits are allowed, control characters are taken out
+      const g3 = S.predict(doc.createElement('div'), { prompts: [] });
+      const l3 = S.state({ gate: g3, get: pageGet, set() {}, validate: pageValidate });
+      share.incoming = { schema: 1, values: { length: 1, _q: 'q'.repeat(160), _q1: 'c'.repeat(60), _q2: 'Two\u0000\nlines', _qa: 2, _qe: 'e'.repeat(240) } };
+      ok(l3.receive() && g3.custom() && g3.custom().question.length === 160 && g3.custom().choices[1] === 'Two lines' && g3.custom().answer === 1, 'the limits open, and control characters come out on the way in');
+      // check() stays pure and the old shapes are as they were
+      const g4 = S.predict(doc.createElement('div'), { prompts: [] });
+      const l4 = S.state({ gate: g4, get: pageGet, set: v => sets.push(v), validate: pageValidate });
+      ok(JSON.stringify(l4.check(pl)) === '{"length":1,"on":true}' && g4.custom() === null, 'check() hands back what validate() clamped and puts nothing in the gate');
+      ok(l4.apply(pl) === true && g4.custom() && g4.custom().answer === 2, 'apply() (the file door) opens the question too');
+      ok(l4.apply({ schema: 1, values: { on: true, _q: 'x' } }) === false, 'a link validate() refuses opens nothing, question or not');
+      // a page with no gate, or told none
+      const msgs5 = [];
+      const noGate = S.state({ gate: null, get: pageGet, set() {}, validate: pageValidate, onMessage: (x, e) => msgs5.push([x, e]) });
+      share.incoming = JSON.parse(JSON.stringify(pl));
+      ok(noGate.receive() === true && msgs5.length === 1 && /no Predict panel/.test(msgs5[0][0]) && msgs5[0][1] === false, 'a valid question in a link to a page with no gate is said to be left out, not dropped silently');
+      const plain = S.state({ gate: null, get: pageGet, set() {}, validate: pageValidate });
+      ok(JSON.stringify(plain.payload()) === '{"schema":1,"values":{"length":1,"on":true,"_q":"page owns this?"}}', 'gate: null is the old payload');
+      share.incoming = JSON.parse(JSON.stringify(pl));
+      ok(plain.receive() === true, 'a link with a question still opens on a page with no gate (the question is left out)');
+      // the default: the last gate made
+      const gLast = S.predict(doc.createElement('div'), { prompts: [] });
+      gLast.addCustom({ question: 'Default?', choices: ['y', 'n'], answer: 0 });
+      const dflt = S.state({ get: () => ({ length: 1 }), set() {}, validate: pageValidate });
+      ok(dflt.payload().values._q === 'Default?', 'with no gate named it is the last one made: no page has to change');
+      gLast.destroy();
+      ok(!('_q' in dflt.payload().values), 'a destroyed gate is not the default any more');
+    }
+    {
+      // the sheet
+      const cls2 = c => n => n.className.split(/\s+/).includes(c);
+      const sh2 = S.observationSheet({ prompts: ['Why'], custom: { question: 'Which?', choices: ['one', 'two', 'three'], answer: 1, explain: 'SECRET WHY' }, tables: [{ cols: ['A'], rows: 1 }], lines: 1 });
+      const blk = sh2.find(cls2('sim-sheet-custom'));
+      ok(blk && blk.children[0].children.map(c => c.textContent).join('') === 'Teacher\'s question: Which?', 'the sheet has "Teacher\'s question: " and the question');
+      const lis = blk.find(n => n.tagName === 'ul').children;
+      ok(lis.slice(0, 3).map(l => l.children[0].textContent + ' ' + l.children[1].textContent).join('|') === 'A one|B two|C three' && lis[3].textContent === '(circle one)' && lis.length === 4, 'its choices lettered A to C, then (circle one)');
+      ok(blk.all(cls2('sim-sheet-line')).length === 2, 'and two ruled lines');
+      const all = []; (function walk(n) { all.push(n.textContent); n.children.forEach(walk); })(sh2);
+      ok(!all.some(t => /SECRET WHY/.test(t)), 'the why is never printed');
+      ok(cls2('sim-sheet-tight')(sh2) && !cls2('sim-sheet-tight')(S.observationSheet({})), 'a sheet with the question is a size smaller so a full one stays on its page');
+      ok(sh2.children.indexOf(blk) === sh2.children.findIndex(cls2('sim-sheet-prompt')) + 1, 'it follows the prompts');
+      ok(!S.observationSheet({}).find(cls2('sim-sheet-custom')) && !S.observationSheet({ custom: { question: 'Q', choices: ['a'] } }).find(cls2('sim-sheet-custom')), 'no custom, or a bad one, no block');
+      // mountPrint adds it itself
+      const area2 = doc.createElement('div'); area2.id = 'printArea';
+      const gP = S.predict(doc.createElement('div'), { prompts: [] });
+      let sheetFor = null;
+      const mpA = S.mountPrint(null, null, () => { sheetFor = S.observationSheet({ prompts: ['A', 'B'], vocab: ['w'] }); return sheetFor; }, { gate: gP });
+      mpA.render();
+      ok(!area2.find(cls2('sim-sheet-custom')), 'no teacher question, no block on the sheet');
+      gP.addCustom({ question: 'On paper?', choices: ['yes', 'no'], answer: 0 });
+      mpA.render();
+      const kids = area2.children[0].children;
+      const ci = kids.findIndex(cls2('sim-sheet-custom'));
+      ok(ci > 0 && cls2('sim-sheet-prompt')(kids[ci - 1]) && cls2('sim-sheet-vocab')(kids[ci + 1]), 'mountPrint puts the question in after the prompts and before the word box');
+      const mpB = S.mountPrint(null, null, () => S.observationSheet({ custom: gP.custom() }), { gate: gP });
+      mpB.render();
+      ok(area2.children[0].all(cls2('sim-sheet-custom')).length === 1, 'a sheet that already has it is not given a second');
+      const mpC = S.mountPrint(null, null, () => S.observationSheet({}), { gate: null });
+      mpC.render();
+      ok(!area2.find(cls2('sim-sheet-custom')), 'gate: null puts nothing in');
+      const mpD = S.mountPrint(null, null, () => S.observationSheet({}));
+      mpD.render();
+      ok(area2.find(cls2('sim-sheet-custom')) !== null, 'with no gate named it is the last one made');
+      [mpA, mpB, mpC, mpD].forEach(m => m.destroy());
+      area2.id = '';
+    }
     }
   } catch (e) {
     bad.push('threw: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));
@@ -1121,7 +1316,24 @@ const MUTANTS = [
   ['mountPrint: sheets pile up in #printArea', s => s.replace('while (area.firstChild) area.removeChild(area.firstChild);', '')],
   ['mountPrint: Preview prints', s => s.replace("return PK.preview({ trigger: previewBtn, onPrint: print });", "print(); return PK.preview({ trigger: previewBtn, onPrint: print });")],
   ['mountPrint: the page is never set', s => s.replace("PK.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });", '')],
-  ['mountPrint: destroy leaves beforeprint on', s => s.replace("if (global.removeEventListener) global.removeEventListener('beforeprint', onBeforePrint);", '')]
+  ['mountPrint: destroy leaves beforeprint on', s => s.replace("if (global.removeEventListener) global.removeEventListener('beforeprint', onBeforePrint);", '')],
+  ['WS18: the reserved keys reach the page\'s validate()', s => s.replace('var clean = o.validate(split.rest);', 'var clean = o.validate(plainValues(p.values));')],
+  ['WS18: bidi characters are kept', s => s.replace("v.replace(/[\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]+/g, '').", 'v.')],
+  ['WS18: no note when the page has no gate', s => s.replace("else note('This sim has no Predict panel", "else (function () {})('This sim has no Predict panel")],
+  ['WS18: control characters are kept', s => s.replace('.replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]+/g, \' \')', '')],
+  ['WS18: a question of any length', s => s.replace('if (!q || q.length > CUSTOM_MAX.question) return null;', 'if (!q) return null;')],
+  ['WS18: a choice of any length', s => s.replace('if (!t || t.length > CUSTOM_MAX.choice) return null;', 'if (!t) return null;')],
+  ['WS18: an answer anywhere', s => s.replace('c.answer < 0 || c.answer >= choices.length) return null;', 'c.answer < 0) return null;')],
+  ['WS18: a new question does not replace the old', s => s.replace('      removeCustom();\n      var prompt = {', '      var prompt = {')],
+  ['WS18: the ticked choice is not the answer', s => s.replace('answer: LETTERS[data.answer],', "answer: LETTERS[0],")],
+  ['WS18: a choice after a gap is accepted', s => s.replace('if (gap) { bad = true; break; }', '')],
+  ['WS18: a bad question is dropped without a word', s => s.replace("note('The teacher\\'s question in this link was not valid", "(function () {})('The teacher\\'s question in this link was not valid")],
+  ['WS18: the question is not put in the link', s => s.replace('Object.keys(mine).forEach(function (k) { values[k] = mine[k]; });', '')],
+  ['WS18: the right answer sent 0-based', s => s.replace('_qa: c.answer + 1', '_qa: c.answer')],
+  ['WS18: the question never reaches the gate', s => s.replace('if (g && typeof g.addCustom === \'function\') g.addCustom(split.custom);', '')],
+  ['WS18: the sheet leaves the question off', s => s.replace('if (c) addCustomTo(sheet, c);', '')],
+  ['WS18: the sheet prints the why', s => s.replace("block.appendChild(make('p', 'sim-sheet-circle', 'Circle one.'));", "block.appendChild(make('p', 'sim-sheet-circle', 'Circle one. ' + (c.explain || '')));")],
+  ['WS18: the form saves with no tick', s => s.replace("if (!ticked) return fail('Tick the right choice.');", '')]
 ];
 
 let failed = 0;

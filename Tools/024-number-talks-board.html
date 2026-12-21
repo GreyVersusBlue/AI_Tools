@@ -316,6 +316,20 @@
     font-size: 1.5rem; line-height: 1.3; color: var(--stage-ink);
     border: 1px solid var(--stage-muted); border-radius: 6px; padding: .3rem .6rem;
   }
+  .wodb-pic { display: block; width: 100%; color: var(--stage-ink); }
+  .wodb-pic-poly, .wodb-pic-graph { height: clamp(7rem, 22vh, 11rem); }
+  .wodb-pic .grid { stroke: var(--stage-muted); stroke-width: .35; opacity: .55; }
+  .wodb-pic .axis { stroke: currentColor; stroke-width: .8; fill: none; }
+  .wodb-pic-numline .axis, .wodb-pic-tape .axis { stroke-width: 1.2; }
+  .wodb-pic .shape { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+  .wodb-pic .mark { fill: none; stroke: currentColor; stroke-width: 2; }
+  .wodb-pic .curve { fill: none; stroke: currentColor; stroke-width: 2; }
+  .wodb-pic-numline .curve { stroke-width: 3; }
+  .wodb-pic .fill { fill: currentColor; }
+  .wodb-pic .open { fill: var(--stage-bg); stroke: currentColor; stroke-width: 2.2; }
+  .wodb-pic .frame { fill: none; stroke: currentColor; stroke-width: 1.3; }
+  .wodb-pic .soft { fill: currentColor; fill-opacity: .4; stroke: currentColor; stroke-width: 1.3; }
+  .wodb-pic text { fill: currentColor; font-family: Consolas, "Courier New", monospace; font-weight: 800; }
   .est-picture { display: block; width: min(100%, 30rem); aspect-ratio: 1 / 1; }
   .est-picture circle { fill: var(--stage-ink); }
   .stage .est-answer { margin: 0; font-size: 2.4rem; font-weight: 800; line-height: 1.2; }
@@ -328,6 +342,8 @@
   #stageArea.is-fullscreen .wodb-grid { max-width: none; }
   #stageArea.is-fullscreen .wodb-item { font-size: clamp(2rem, 5vw, 5rem); }
   #stageArea.is-fullscreen .wodb-card { min-height: min(24vh, 16rem); }
+  #stageArea.is-fullscreen .wodb-pic-poly, #stageArea.is-fullscreen .wodb-pic-graph { height: min(17vh, 14rem); }
+  #stageArea.is-fullscreen .wodb-pic-numline, #stageArea.is-fullscreen .wodb-pic-tape { max-height: min(17vh, 14rem); }
   #stageArea.is-fullscreen .est-picture { flex: 1 1 0; min-height: 12rem; width: 100%; aspect-ratio: auto; }
   #stageArea.is-fullscreen .estimate-row { color: #f4f6fa; margin: 0; }
   #stageArea.is-fullscreen .routine-row { margin: 0; }
@@ -421,6 +437,14 @@
         <label for="routineWodb"><input type="radio" name="routine" id="routineWodb" value="wodb"> Which one doesn&rsquo;t belong?</label>
         <label for="routineEstimate"><input type="radio" name="routine" id="routineEstimate" value="estimate"> Estimation</label>
       </fieldset>
+      <div id="wodbBandRow">
+        <label for="wodbBandSelect">Level</label>
+        <select id="wodbBandSelect">
+          <option value="68">Grades 6&ndash;8</option>
+          <option value="alg1">Algebra 1</option>
+          <option value="geo">Geometry</option>
+        </select>
+      </div>
       <div id="estSizeRow">
         <label for="estSizeSelect">Picture size</label>
         <select id="estSizeSelect">
@@ -637,6 +661,7 @@
 <script src="number-talks-board/sketch.js"></script>
 <script src="number-talks-board/nt-grade68.js"></script>
 <script src="number-talks-board/nt-wodb.js"></script>
+<script src="number-talks-board/nt-wodb-draw.js"></script>
 <script src="number-talks-board/nt-estimate.js"></script>
 <script>
 (function () {
@@ -806,7 +831,7 @@
    'dotRevealRow', 'dotFlashBtn', 'dotRevealKeepBtn', 'dotHideBtn',
    'dotCountModeSelect', 'dotExactRow', 'dotExactInput', 'dotLayoutSelect', 'dotDurationSelect', 'newDotImageBtn',
    'dotCountKeyRow', 'dotCountKeyText', 'toggleDotCountBtn',
-   'modeRoutinesBtn', 'routinesSection', 'routineWodb', 'routineEstimate', 'estSizeRow', 'estSizeSelect', 'estExactRow', 'estExactInput', 'wodbHint', 'estHint',
+   'modeRoutinesBtn', 'routinesSection', 'routineWodb', 'wodbBandRow', 'wodbBandSelect', 'routineEstimate', 'estSizeRow', 'estSizeSelect', 'estExactRow', 'estExactInput', 'wodbHint', 'estHint',
    'estimateRow', 'estLowInput', 'estRightInput', 'estHighInput', 'wodbRow', 'wodbRevealBtn', 'wodbShuffleBtn', 'wodbNextBtn', 'estRow', 'estRevealBtn', 'estNextBtn',
    'timerRow', 'timerLabel', 'timerTime', 'timerStartBtn', 'autoTalkBox', 'timerStatus'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -831,6 +856,7 @@
       // before this option existed reads as the teacher copy it always was.
       if (saved.recordAnswers === false) settings.recordAnswers = false;
       if (saved.autoTalk === true) settings.autoTalk = true; // present only when on
+      if (saved.wodbBand === 'alg1' || saved.wodbBand === 'geo') settings.wodbBand = saved.wodbBand; // absent means grades 6-8
     } catch (e) { /* ignore corrupt storage */ }
   }
   function saveSettings() {
@@ -1620,6 +1646,7 @@
      The sets are number-talks-board/nt-wodb.js, the picture nt-estimate.js. */
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
+  function currentBand() { return settings.wodbBand === 'alg1' || settings.wodbBand === 'geo' ? settings.wodbBand : '68'; }
   function currentRoutine() { return settings.routine === 'estimate' ? 'estimate' : 'wodb'; }
 
   function make(tag, className, text) {
@@ -1630,7 +1657,7 @@
   }
 
   function nextWodbSet() {
-    var i = NtWodb.nextIndex(wodb ? wodb.set : -1, Math.random);
+    var i = NtWodb.nextIndex(wodb ? wodb.set : -1, Math.random, currentBand());
     wodb = { set: i, order: [0, 1, 2, 3], shown: [] };
     renderRoutineStage();
   }
@@ -1677,7 +1704,12 @@
     var grid = make('div', 'wodb-grid');
     wodb.order.forEach(function (i) {
       var card = make('div', 'wodb-card');
-      card.appendChild(make('div', 'wodb-item', set.items[i]));
+      if (set.pics) {
+        card.className += ' wodb-card-pic';
+        card.appendChild(NtWodbDraw.draw(document, set.pics[i], set.items[i]));
+      } else {
+        card.appendChild(make('div', 'wodb-item', set.items[i]));
+      }
       if (wodb.shown.indexOf(i) !== -1) card.appendChild(make('div', 'wodb-reason', set.reasons[i]));
       grid.appendChild(card);
     });
@@ -1727,10 +1759,22 @@
     var isEstimate = currentRoutine() === 'estimate';
     els.routineWodb.checked = !isEstimate;
     els.routineEstimate.checked = isEstimate;
+    els.wodbBandRow.style.display = isEstimate ? 'none' : '';
+    els.wodbBandSelect.value = currentBand();
     els.estSizeRow.style.display = isEstimate ? '' : 'none';
     els.estExactRow.style.display = isEstimate && els.estSizeSelect.value === 'exact' ? '' : 'none';
     els.wodbHint.style.display = isEstimate ? 'none' : '';
     els.estHint.style.display = isEstimate ? '' : 'none';
+  }
+
+  /* The level changes which sets Next set draws from. The set on the stage
+     may belong to another level, so it is put away until the next draw. */
+  function setBand(value) {
+    if (value === 'alg1' || value === 'geo') settings.wodbBand = value; else delete settings.wodbBand;
+    saveSettings();
+    wodb = null;
+    renderRoutineControls();
+    renderRoutineStage();
   }
 
   function setRoutine(value) {
@@ -2206,6 +2250,7 @@
   els.modeDotsBtn.addEventListener('click', function () { setMode('dots'); });
   els.modeRoutinesBtn.addEventListener('click', function () { setMode('routines'); });
   els.routineWodb.addEventListener('change', function () { setRoutine('wodb'); });
+  els.wodbBandSelect.addEventListener('change', function () { setBand(els.wodbBandSelect.value); });
   els.routineEstimate.addEventListener('change', function () { setRoutine('estimate'); });
   els.estSizeSelect.addEventListener('change', renderRoutineControls);
   els.wodbRevealBtn.addEventListener('click', revealReason);

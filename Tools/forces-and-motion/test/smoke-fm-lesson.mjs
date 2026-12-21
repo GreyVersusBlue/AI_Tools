@@ -217,6 +217,87 @@ try {
   eq(sp.__errs, [], 'no page or console errors on the shared page');
   await sp.close();
 
+  /* ── WS18: the teacher's own question: add it, share it, open it in a fresh page, see it asked and printed ── */
+  {
+    const AT = { q: 'The cart is pushed with twice the force. What happens to its acceleration?', a: 'It doubles', b: 'It halves', c: 'It stays the same', why: 'a = F / m, so twice the force gives twice the acceleration.' };
+    const part = n => `.sim-predict [data-sim-part="${n}"]`;
+    await page.evaluate(() => { window.gate.close(); });
+    await preset('smooth');
+    await page.click('#ask');
+    await page.click(part('custom-add'));
+    await page.fill(part('custom-question'), AT.q);
+    const cs = page.locator(part('custom-choice'));
+    await cs.nth(0).fill(AT.a); await cs.nth(1).fill(AT.b); await cs.nth(2).fill(AT.c);
+    await page.locator(part('custom-right')).nth(0).check();
+    await page.fill(part('custom-why'), AT.why);
+    const inside = () => page.evaluate(() => {
+      const root = document.querySelector('.sim-predict').getBoundingClientRect();
+      const bad = [];
+      [...document.querySelectorAll('.sim-predict *')].filter(n => n.offsetParent !== null).forEach(n => {
+        const r = n.getBoundingClientRect();
+        if (r.width && (r.left < root.left - 0.5 || r.right > root.right + 0.5)) bad.push('outside:' + n.tagName + '.' + n.className);
+        if (n.matches('p, label, legend, button') && n.scrollWidth > n.clientWidth + 1) bad.push('wide:' + n.textContent.slice(0, 24));
+      });
+      const form = [...document.querySelector('.sim-predict-form').children].filter(n => !n.hidden);
+      for (let i = 1; i < form.length; i++) if (form[i - 1].getBoundingClientRect().bottom > form[i].getBoundingClientRect().top + 1) bad.push('overlap:' + i);
+      return { bad, side: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
+    });
+    for (const [vw, vh] of [[1280, 720], [1920, 1080], [1024, 768], [360, 740]]) {
+      await page.setViewportSize({ width: vw, height: vh });
+      await settle(page, 150);
+      const r = await inside();
+      eq(r.bad, [], `the question form's text is inside the panel at ${vw} by ${vh}`);
+      ok(r.side, `the page does not scroll sideways with the form open at ${vw} px`);
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await settle(page, 150);
+    await page.click(part('custom-save'));
+    eq(await page.textContent(part('question')), AT.q, 'Save question asks it at once');
+    await page.locator(part('choice')).nth(0).click();
+    await page.click(part('reveal'));
+    eq([await page.textContent(part('answer')), await page.textContent(part('explain'))], ['Answer: ' + AT.a, AT.why], 'its Reveal shows the ticked answer and the why');
+    await page.evaluate(() => window.loop.pause('user'));
+    const link = await page.evaluate(() => location.pathname + '?sim=' + StateLink.encodeState(window.simState.payload()));
+    const wire = await page.evaluate(() => window.simState.payload().values);
+    eq([wire._q, wire._q1, wire._q2, wire._q3, wire._qa, wire._qe], [AT.q, AT.a, AT.b, AT.c, 1, AT.why], 'the link carries the question next to the cart\'s own setup');
+    eq(['m', 'F', 'mu', 'pushing', 'accel'].every(k => k in wire), true, 'and the cart\'s own keys are still there');
+    const fp = await prepPage(browser, BASE, { width: 1920, height: 1080 });
+    await fp.goto(BASE + link);
+    await settle(fp, 300);
+    eq(await fp.evaluate(() => window.gate.custom()), { question: AT.q, choices: [AT.a, AT.b, AT.c], answer: 0, explain: AT.why }, 'a fresh page opens the link with the same question');
+    eq(await fp.evaluate(() => window.fm.params()), await page.evaluate(() => window.fm.params()), 'and the same cart');
+    for (let i = 0; i < 5; i++) {
+      if (await fp.evaluate(() => window.gate.open === 'custom')) break;
+      if (await fp.evaluate(() => window.gate.open !== null && !window.gate.revealed)) await fp.click(part('reveal'));
+      await fp.click('#ask');
+    }
+    eq(await fp.textContent(part('question')), AT.q, 'Ask a question reaches it after the three built-in ones, and it is on screen');
+    ok(await fp.evaluate(() => document.querySelector('.sim-veiled') !== null), 'the picture, graphs and readouts are veiled for it');
+    await fp.click(part('reveal'));
+    ok(/Answer: It doubles/.test(await fp.textContent(part('answer'))), 'and Reveal answers it');
+    await fp.click('#preview');
+    await fp.waitForFunction(() => /^Page 1 of \d+$/.test(document.querySelector('.pk-preview-status')?.textContent || ''), null, { timeout: 8000 });
+    const pages = await fp.textContent('.pk-preview-status');
+    eq(pages, 'Page 1 of 1', 'the print preview with the question is still one page');
+    const onSheet = await fp.evaluate(() => {
+      const b = document.querySelector('#printArea .sim-sheet-custom');
+      return b && { q: b.querySelector('.sim-sheet-q').textContent, c: [...b.querySelectorAll('.sim-sheet-choices li')].map(l => l.textContent), lines: b.querySelectorAll('.sim-sheet-line').length, all: document.getElementById('printArea').textContent };
+    });
+    eq(onSheet && [onSheet.q, onSheet.c, onSheet.lines], ['Teacher\'s question: ' + AT.q, ['A' + AT.a, 'B' + AT.b, 'C' + AT.c, '(circle one)'], 2], 'the sheet prints it as a circled-choice item with two ruled lines');
+    ok(onSheet && !onSheet.all.includes('twice the acceleration'), 'the why is not on the sheet');
+    await fp.click('.pk-preview-close');
+    await fp.emulateMedia({ media: 'print' });
+    const withQ = pdfPageCount(await fp.pdf({ format: 'Letter' }));
+    eq(withQ, 1, 'Chromium prints the sheet with the question on one page');
+    await fp.emulateMedia({ media: 'screen' });
+    eq(await fp.evaluate(() => Object.keys(localStorage).concat(Object.keys(sessionStorage))), [], 'the page that opened the link stored nothing');
+    eq(fp.__errs, [], 'no page or console errors on the page that opened it');
+    await fp.close();
+    await page.click(part('custom-remove'));
+    eq(await page.evaluate(() => [window.gate.custom(), '_q' in window.simState.payload().values]), [null, false], 'Remove my question puts the link back to the cart alone');
+    await page.evaluate(() => window.gate.close());
+  }
+
   /* ── print: one page for every preset, light and dark ── */
   const sheetOf = () => page.evaluate(() => {
     const a = document.getElementById('printArea');

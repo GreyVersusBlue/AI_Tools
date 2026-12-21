@@ -604,7 +604,19 @@
     return finish(topic, k, k.build(inputs));
   }
 
+  /* "Mixed topics": which topic each problem of a sheet comes from. The first
+     draw picks where in the band's list the sheet starts, then the list goes
+     round and round, so a sheet of six covers six topics once each and a
+     sheet of three still differs by seed. One draw, taken before any problem's
+     own draws, and only on a mixed sheet, so no other sheet moves. */
+  function mixedOrder(ids, rng, count) {
+    var start = randInt(rng, 0, ids.length - 1), out = [];
+    for (var i = 0; i < count; i++) out.push(ids[(start + i) % ids.length]);
+    return out;
+  }
+
   global.WpTopics = {
+    mixedOrder: mixedOrder,
     TOPICS: TOPICS.map(function (t) { return { id: t.id, label: t.label }; }),
     KINDS: Object.keys(KINDS).reduce(function (o, t) {
       o[t] = KINDS[t].map(function (k) { return { id: k.id, label: k.label }; });

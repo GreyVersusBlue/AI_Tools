@@ -8,6 +8,89 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-449 (selector line code, in-process): 051 Label Maker, "Classroom objects" packs in ten languages and lang/dir on label text (wishlist WG15 part d; `CACHE_VERSION` v1005; no decision numbers)
+
+**What shipped.** `Tools/classroom-label-maker/clm-packs.js` (`window.ClmPacks.classroom['es-ES' ...]`, 30 `[target, English]` pairs in each of es-ES, fr-FR, de-DE, it-IT, pt-BR, zh-CN, ja-JP, ko-KR, ar-SA, ru-RU = 300 entries, the same 30 objects in the same order: desk to stapler). A "Classroom objects" button under the word box fills it for the selected language, asking first if the box has words (Cancel keeps them); the teacher still presses Save list, as with the saved-word-list add. Label text, the word table and the reference sheet now carry `lang` = the list's language, and `dir="rtl"` for ar-SA; the English text carries `lang="en"`. No new storage key; with the button unused nothing stored or printed changes except those attributes.
+
+**Scripts.** zh-CN simplified characters with tone-marked pinyin in parentheses; ja-JP the label word (kanji where normal) with the hiragana reading in parentheses, and a word wholly in kana has no parentheses (it is its own reading); ko-KR Hangul only; ar-SA Modern Standard Arabic, no short-vowel marks; ru-RU Cyrillic, no stress marks. es-ES uses neutral US-classroom words (computadora, piso, engrapadora, basurero).
+
+**Second-model check.** One Opus subagent read all 300 entries for meaning, the word a label would use, script, diacritics and the lang/dir plan: one change (zh-CN pen 钢笔, a fountain pen, became 圆珠笔 (yuánzhūbǐ)); the rest passed, with regional variants noted and kept (la pizarra, el estante, le pupitre, la cucitrice, 탁자, قلم حبر, حاسوب, мусорное ведро, лампа). Model-drafted; no native speaker has read them.
+
+**Also fixed.** At 360 px the word table (with its Hear/Record buttons) widened the whole page once any word was saved (368 px); on a narrow screen the table now scrolls inside its card.
+
+**Tests.** New `Tools/classroom-label-maker/test/smoke-packs.mjs` (`test:label-packs`, port 10599): counts, same English, script shape per language, each language fills 30 lines and 30 labels, lang/dir on labels and reference sheet, ask-before-replace, text inside its box at 1280x720, 1920x1080 and 1024x768, no sideways scroll at 360 px; run under Noto and DejaVu.
+
+**Not verified.** Nothing printed on paper; no native speaker.
+
+**Fix pass (verifier notes).** ja ペン became ボールペン, ar قلم حبر became قلم جاف, ar سلة المهملات / رف الكتب became سلة مهملات / رف كتب (no article, like the rest), fr le pupitre became le bureau, ja リュックサック became リュック, ru мусорное ведро became мусорная корзина. Japanese and Chinese label words take `line-break: strict` so ー never starts a line. The word table stays a table, inside a `.word-table-wrap` that scrolls at 360 px. **Speech:** for zh-CN and ja-JP lists a trailing reading in parentheses (pinyin letters or hiragana) is left out of the QR link's text and of Hear's `Speak.say`; the word, the label, the table and the recording key keep it. This also changes the QR/speech text of typed zh/ja words of that shape. Tested, and broken once (the strip disabled: 3 failures).
+
+
+## AI-448 (selector line code, in-process): the teacher's own predict question in the shared sim kit (wishlist WS18, both parts; `CACHE_VERSION` v1004; no decision numbers)
+
+**What shipped.** In the Predict panel of every sim that has one (20 pages), "Add a question" opens a form built by the kit (textContent only): the question (160 characters), two to four choices (60 each), a radio to tick the right one and an optional "Why" (240). Saving asks it at once, like the built-in ones (veil, the teacher's tap for the class, Reveal with the answer and the why). One at a time: a new one replaces the old; "Change my question" and "Remove my question" are in the panel. `SimKit.predict` gains `gate.addCustom({ question, choices, answer: index, explain })`, `gate.custom()` and `gate.removeCustom()`; the prompt has the id `custom` and joins the end of the list, so `next()` reaches it after the page's own. No page's built-in prompts, `validate()`, `onShow` or `onReveal` changed.
+
+**The link.** `SimKit.state` writes the reserved keys `_q`, `_q1`..`_q4`, `_qa` (1 to 4) and `_qe` into `values` and takes them off before the page's `validate()` sees anything; on receive they go to `gate.addCustom`. A link with any of them wrong (a type, a length, `_qa` past the last choice, a choice after a gap) drops the whole question, opens the rest and `onMessage` says so. Control characters are taken out both ways. A link with no such keys, and a page with no gate, are byte for byte as before. The gate is the page's (`gate:` option) or the last one made, so no page had to change (140 included).
+
+**The sheet.** `observationSheet({ custom })` and `mountPrint` (reading the same gate) add "Teacher's question: ...", the choices lettered, "(circle one)" and two ruled lines after the prompts. The answer and the why are never printed. The sheet takes class `sim-sheet-tight` (10.5 pt, 0.22 in lines) so a sheet that was one page stays one page (140's does; a very long question can still run to a second page, and it is kept whole).
+
+**Nothing stored.** No localStorage or sessionStorage (the kit's own source check still passes and the smokes read both), no markup string (`check:inline-sinks` unchanged), nothing leaves the browser.
+
+**Tests.** `sim-kit.test.mjs` adds clamping, the reserved-key strip, the round trip, damaged links, the sheet and 15 mutants (all caught); `smoke-sim-kit.mjs` adds a question in the form, shares it, opens the link in a fresh page, sees it asked and printed (one page), and checks the form's text stays inside the panel at 1280x720, 1920x1080, 1024x768 and 360 px (no sideways scroll); `smoke-fm-lesson.mjs` (140) does the same on a real sim.
+
+**Fix pass (verifier notes).** `cleanText` also removes bidi and zero-width format characters (U+200B-200F, U+202A-202E, U+2066-2069, U+FEFF), so a right-to-left override cannot reach `gate.custom()` or the sheet; a link carrying a valid question to a page with no gate now gets one `onMessage` note ("This sim has no Predict panel...") instead of a silent drop. Two more mutants (17 WS18 in all), all caught.
+
+**Not verified.** Nothing printed on paper; 141 Food Web has a Predict panel but no `?sim=` link, so there the question works and prints but cannot travel. Only 140 and the fixture page were driven with a question in a browser; the other sims share the same kit code.
+
+
+## AI-447 (selector line code, in-process): 104 Cell Explorer, bacterium, yeast cell, five specialised cells and a Levels strip (wishlist WS13, parts 1 and 2; `CACHE_VERSION` v1002, one above main's v1001; no decision numbers)
+
+**What shipped.** The cell choice gains Bacterium (9 parts: flagellum, pili, capsule, cell wall, membrane, cytoplasm, nucleoid, plasmid, ribosomes; a prokaryote, no nucleus) and Yeast cell (11 parts: bud, wall, bud scar, membrane, cytoplasm, mitochondrion, vacuole, Golgi, ribosomes, ER, nucleus; a fungus and a eukaryote). `ce-data.js` gains `CELLS` (id, name, kind, parts, about), seven new parts, `by` per-cell wording overrides (the bacterial and yeast walls are not cellulose; bacteria have ribosomes too; the yeast vacuole and mitochondrion words), `cell()`, `compareIds()`, `CELL_IDS`, and two predict questions ("Which of these cells is a prokaryote, with no nucleus at all?"). The page looks drawings up by cell (`SHAPES`, `MIRROR`, `outline`) instead of `type === 'plant'`; Show and the quiz presets list the new cells; a share link may name them (`?sim=` only; no new key). Animal and plant keep their parts (9 and 10), drawings and words; Compare stays animal against plant. Printed sheets for the new cells use a smaller picture so the sheet stays one page.
+
+**Part 2.** Five specialised cells: Neuron (dendrites, axon, axon terminals, nucleus), Red blood cell (membrane, biconcave shape, hemoglobin; no nucleus drawn), Root hair cell (root hair, mitochondrion, large vacuole, nucleus), Guard cells (stoma, thick inner wall, chloroplast, nucleus) and Heart muscle cell (membrane, myofibrils, mitochondrion, nucleus), each with a "why this shape" line (`shape`) and a levels chain; `SPECIAL` lists them. The cell choice gains "Specialised" and a Specialised cell menu (the Show menu lists them too, with quiz presets). Under the stage a Levels strip draws five icons with captions (cell, tissue, organ, organ system, organism; 24 px text, one column at 360 px); for the bacterium and yeast it says one cell is the whole organism; it is hidden for animal, plant and Compare. Not in fullscreen (it sits under the stage). The printed key adds the shape line and the zoom-out chain. A fifth predict question asks why a root hair cell is long and thin.
+
+**Fix pass (v1003).** Verifier notes: the heart muscle cell is drawn with a branch and its shape line says it branches; the intercalated-discs and guard-chloroplast notes reworded; the `about` and `shape` lines moved from the drawing's caption into an "About this cell" box under the stage (so every cell's drawing is as large as animal and plant; the animal, plant and Compare SVG and caption are byte-identical, md5 checked against the previous commit); US spelling in the new text ("specialized", "fibers", "organization"); page title and description name the specialized cells; the stoma's leader no longer crosses the right nucleus. smoke-cell-explorer 817 in both fonts.
+
+**Deliberate test edits.** `ce-data.test.mjs`: Compare's shared list now comes from `compareIds()` (ORDER also holds the new parts) and the predict list is five, not three. Everything else pinned on animal and plant is unchanged.
+
+**Content check.** One Opus pass read every new entry, override and the predict question and both drawings; its fixes were applied (fermentation happens in the cytoplasm, a yeast without mitochondria can still ferment, the bud stops growth, the nucleoid note's reasoning, "a gene that helps the cell survive an antibiotic", peptidoglycan named, the question reworded to prokaryote, the yeast vacuole kept inside the membrane). A second Opus pass on part 2 (fixes: blood is not a part of the heart, so the chain says blood flows through the heart and vessels; guard-cell chloroplasts do not feed the plant; the nucleus line no longer says these cells divide; the root hair vacuole keeps the cell firm rather than storing everything; shape lines no longer say thick; four mitochondria in the muscle cell).
+
+**Tests.** `ce-data.test.mjs` (23 mutants), `smoke-cell-explorer.mjs` (810, both fonts: every new part of every new cell tapped with a real click, Tab outside in, quiz, print two pages, links clamped, labels inside the drawing and clear of each other and the card whole at 1920x1080, 1280x720 and 1024x768, no sideways scroll at 360 px, axe).
+
+**Not verified.** Text on the drawing is 20 logical px (about 15 px on screen in the windowed stage at 1280x720), as before; the 24 px projected-text rule is not met by this page's labels (unchanged from the existing cells). Nothing printed on paper.
+
+
+## AI-446 (selector line code, in-process): 024 Number Talks, WODB Level choice, 12 Algebra 1 / Geometry text sets and 12 picture sets (wishlist WM24; `CACHE_VERSION` v1000, one above main's v999; no decision numbers)
+
+**What shipped.** In "Which One? & Estimation", a Level choice (Grades 6-8 default, Algebra 1, Geometry) filters Next set. The level is saved as `wodbBand` in `gvb-number-talks:settings` only when it is `alg1` or `geo` (so saved settings are as before at 6-8; an old or odd value reads as 6-8); changing it puts the set on the stage away. `nt-wodb.js` appends sets 13-36 (the first twelve keep their order and text): 6 Algebra 1 and 6 Geometry text sets, then 12 picture sets (3 each of polygons, graphs, number lines, tape diagrams; 21 / 8 / 7 sets in 6-8 / Algebra 1 / Geometry). A picture set carries `pics` (drawing specs) that the new pure-`shapes()` module `nt-wodb-draw.js` draws into an SVG with the card's text as `aria-label`; `items` stay text. Written with `textContent` and DOM calls only.
+
+**Decisions.** Reasons are worded "need not / must" where a definition is disputed (kite, parallelogram, SSA), and "exactly" where inclusive definitions differ. Picture marks must tell the truth: the suite checks tick marks, right-angle marks and parallel arrows against the coordinates. Picture-card reasons were kept short so two lines fit a stage card under DejaVu.
+
+**Tests.** `smoke-estimate-core.mjs` (350: a predicate per reason for all 36 sets, computed from the item text or from the drawing spec; mutation checked), `smoke-routines.mjs` (177: every set at 1280x720, 1920x1080 and 1024x768 on the page and on stage, both fonts, drawing text >= 24 px, 360 px no sideways scroll, the Level choice, saved field absent at 6-8), `smoke-stage-fit.mjs` (322). Content: two Opus reads (text sets; picture sets with coordinates); fixes taken: the set 15 standard-form reason (now "negative slope (-2/5)"), SSA ("does not always prove"), the rhombus redrawn so it does not read as a square, arrows no longer sit on the tick marks and all point one way.
+
+**Verifier fix pass (v1001).** The regular-pentagon reason now reads "The only five-sided shape with all sides equal"; the x >= 4 ray "starts to the right of 3"; the rectangle card lost its parallel arrows (its right-angle marks already show parallel sides; the suite's every-parallel-pair-marked check skips a card with four right angles).
+
+**Not verified.** Nothing printed or projected in a real room; `test:theme` dark rollout and `test:brand` not run (parallel-mode rule).
+
+---
+
+## AI-445 fix pass (verifier notes; `CACHE_VERSION` v999, one above v998; no decision numbers)
+
+`drt-chase` and `drt-round` in `wp-hs.js` had almost no variety (2 chases, 2 round trips with the speeds swapped; 35% of six-problem drt sheets repeated a problem). They now draw from generated tables: chases (truck 30-60 mph in fives, head start 1-3 hours, car 5-30 mph faster and at most 75, catch-up a whole 2-6 hours, four wordings with names from the page's lists) and round trips (60-300 miles in tens, speeds 30-70 in fives, both legs whole hours, at most 8 hours, six destinations). Every answer stays exact. A one-hour head start reads "an hour later" and is not in `nums`. `smoke-hs-core.mjs` gains a variety check: over 2,000 six-problem drt sheets, under 5% hold two identical problems (now 0.85%; the old module fails it at 34.8%) and each of the two kinds makes at least 300 different problems in 6,000 draws. The 3-5 and 6-8 sheets are untouched.
+
+---
+
+## AI-445 (selector line code, in-process): 081 Word Problems, Mixed topics and a grades 9-12 band (wishlist WM18; `CACHE_VERSION` v998 (v997 for part 1), one above main's v996; no decision numbers)
+
+**What shipped.** Part 1: Topic gains "Mixed topics" (grades 6-8), one sheet going round the six topics from a start the seed picks (`WpTopics.mixedOrder`, one extra draw taken only on a mixed sheet). Part 2: a "Grades 9-12 (Algebra 1)" band with `wp-hs.js` (`WpHigh`): Linear models, Comparing two plans, Distance, rate and time, Consecutive integers, Growth and decay, 4 kinds each (20), every answer built from the answer up and exact; compound interest is the one rounded answer (nearest cent, said in the question and the key, draws where rounding each year would differ or a half-cent tie are never made). Grades 9-12 has no whole-number operations; Mixed topics works there too. Settings and links carry `gradeBand: 'high'` and `topic` (a 9-12 topic or `mixed`); a high link with no topic is refused with a note; old settings and links load unchanged.
+
+**Decisions.** The 3-5 and 6-8 whole-number and topic sheets for a seed are unchanged (goldens in `smoke-two-step.mjs` and `smoke-topics.mjs` pass; the one edited assertion is the Topic list, which now ends in Mixed topics). Helper content check by a second model (Opus) on 240 sampled problems and the code: its fixes (a/an before dollar amounts, 1n/1d, believable chase/round-trip/pool/town/car ranges, rounding wording) are in.
+
+**Tests.** `smoke-hs-core.mjs` (5,000 draws per kind, answers re-derived from `nums`, BigInt interest), `smoke-hs.mjs` (port 10595, both fonts: every band/topic/Mixed, links, axe, every kind at 1280x720, 1920x1080, 1024x768 and 360 wide).
+
+**Not verified.** Nothing printed on paper; `test:theme` dark rollout and `test:brand` not run (parallel-mode rule).
+
+---
+
 ## AI-444 (selector line code, in-process): new tool 152 Right-Triangle Trig & Unit Circle (wishlist WM03; `CACHE_VERSION` v996, one above main's v995; no decision numbers)
 
 **What shipped.** `Tools/152-trig-explorer.html` with `Tools/trig-explorer/` (`tr-core.js` pure `TrigLab`, two suites), on the sim kit, three tabs. Triangle: right angle at C, corners A and B draggable (or steppers) for legs 1 to 8, a x1 to x5 scale, reference angle A or B (opposite and adjacent swap), sin, cos and tan as the sides' ratio, reduced, and a 4-place decimal, a non-whole hypotenuse printed as a root. Unit circle: the 16 special angles with exact (cos, sin) typed in `SPECIAL`, a snapping or free point, the sine wave beside it, a table of the 16. Worksheet: seeded find-a-side and find-an-angle problems (up to 12, 6 a page, each triangle drawn) and a key with the working. Not on 087's FRAME_TOOLS. No BACKLOG row existed for WM03; the BACKLOG header adoption row was not rewritten.

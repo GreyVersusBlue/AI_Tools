@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 150) | `a11y.css` 148 · `sw-register.js` 148 · `a11y.js` 147 · `ink-paper.css` 139 · `base.css` 133 · `qr-draw.js` 93 · `print-area.css` 92 · `state-link.js` 89 · `share.js` 88 · `print-kit.css` 87 · `print-kit.js` 87 · `stage.js` 84 · `store.js` 65 · `roster.js` 38 · `chart-svg.js` 33 · `tool-registry.js` 30 · `handoffs.js` 25 · `export.js` 24 · `media-db.js` 20 · `sim-kit.css` 20 · `sim-kit.js` 20 · `school-day.js` 15 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `qr-scan.js` 10 · `remote-channel.js` 10 · `countdown.js` 9 · `sim-vocab.js` 9 · `book-titles.js` 8 · `paste-table.js` 8 (+2 via a module) · `student-flags.js` 8 · `projector-remote.js` 7 · `rng.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `grade-bands.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+5 via a module) |
+| Shared-file adoption (of 152) | `a11y.css` 150 · `sw-register.js` 150 · `a11y.js` 149 · `ink-paper.css` 141 · `base.css` 135 · `print-area.css` 95 · `qr-draw.js` 94 · `print-kit.css` 92 · `print-kit.js` 92 · `state-link.js` 90 · `share.js` 89 · `stage.js` 88 · `store.js` 67 · `roster.js` 39 · `chart-svg.js` 34 · `tool-registry.js` 30 · `handoffs.js` 25 · `export.js` 24 · `sim-kit.css` 21 · `sim-kit.js` 21 · `media-db.js` 20 · `school-day.js` 15 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `qr-scan.js` 10 · `remote-channel.js` 10 · `countdown.js` 9 · `sim-vocab.js` 9 · `book-titles.js` 8 · `grade-bands.js` 8 · `paste-table.js` 8 (+2 via a module) · `rng.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -10917,7 +10917,7 @@ work, and don't promote one without Devon saying so.
   (port 8822). "Generate strings from a strategy" below is still open.
 - **Which One Doesn't Belong and Estimation (improvement list M10, math.md)** — **part A done
   2026-12-07 (v782, AI-241), the turn-and-talk timer 2026-12-10 (v814, AI-272)**: see
-  `HISTORY.md`. **Left:** step 5, a "Stack fractions" checkbox on the stage, after G04's
+  `HISTORY.md`. **WM24 done 2026-12-20 (v1000, AI-446):** a Level choice (Grades 6-8 / Algebra 1 / Geometry), 12 Algebra 1 and Geometry text sets and 12 picture sets (`nt-wodb-draw.js`). **Left:** step 5, a "Stack fractions" checkbox on the stage, after G04's
   `_shared/math-notation.js` lands.
 - **A "wait time" pause** between reveal and discussion, since the routine
   depends on silent think time.
@@ -14840,7 +14840,10 @@ instead of just displaying icons that represent it.
   unit rates, Percent, Proportions and scale (part 1), Area and volume, Mean, and
   Fractions and decimals (part 2), `Tools/word-problem-warmup-generator/wp-topics.js`,
   each problem with its working in the key and on the projector. What it does not
-  do: "Mixed topics", one sheet drawing from several topics, is not built.)*
+  do: grades 3&ndash;5 have no topics.)*
+- *(Shipped, v997 and v998, wishlist WM18: a "Mixed topics" choice (one sheet going
+  round the band's topics from a seed-chosen start) and a "Grades 9&ndash;12 (Algebra 1)"
+  band with five topics, `Tools/word-problem-warmup-generator/wp-hs.js`.)*
 - **Custom template editor** — let a teacher add their own sentence pattern
   with `{a}`/`{b}`/`{name}`/`{item}` placeholders, so class-specific context
   (a current novel's characters, a science unit's vocabulary) can replace
@@ -15053,7 +15056,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/104-cell-explorer.html`, support in `Tools/cell-explorer/`.*
 
-- Wishlist WS13 (not built): more cells (bacterium, yeast/fungus, neuron, red blood cell, root hair, guard cells) and a levels-of-organisation strip.
+- Wishlist WS13 shipped (AI-447, bacterium, yeast, five specialised cells, Levels strip). Not built: the Levels strip is not in fullscreen; Compare "plant vs bacterium" (spec: only if cheap).
 
 
 ### 105 — Characterization Organizer
@@ -15439,6 +15442,7 @@ sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
+- **Built — the teacher's own predict question (wishlist WS18, AI-448, v1004), in the shared sim kit, so every sim with a Predict panel has it.** "Add a question" in the panel: a question, two to four choices, the ticked right one and an optional why; asked like the built-in ones; it rides in `?sim=` under reserved `_q` keys (no page's `validate()` changes) and prints on the observation sheet as a circled-choice item. 141 has no `?sim=`, so there it works and prints but cannot travel. See HISTORY.
 - **Built — the Plan an experiment button (wishlist WS19 part 1, AI-395, v931).** `SimKit.mountPlan`: pick what to change (mass, push force, friction coefficient) and what to measure (acceleration, velocity after a set time, distance in a set time); 059 opens in a new tab with a new plan "From Forces & Motion". 126, 144 and 114 are part 2.
 - **Built — the Data button (wishlist WS01 part a, AI-373, v909).** `SimKit.mountData`: "Open in Data Chart Builder" (time against position, velocity and acceleration as a scatter in 038, at most 200 rows) and "Copy as table"; "Run the sim first" under two samples, disabled while a question is up. `npm run test:fm-data-smoke`.
 
@@ -15819,6 +15823,7 @@ sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
+- **Built — the teacher's own predict question (wishlist WS18, AI-448, v1004), in the shared sim kit, so every sim with a Predict panel has it.** "Add a question" in the panel: a question, two to four choices, the ticked right one and an optional why; asked like the built-in ones; it rides in `?sim=` under reserved `_q` keys (no page's `validate()` changes) and prints on the observation sheet as a circled-choice item. 141 has no `?sim=`, so there it works and prints but cannot travel. See HISTORY.
 - **Built — the Plan an experiment button (wishlist WS19 part 1, AI-395, v931).** `SimKit.mountPlan`: pick what to change (mass, push force, friction coefficient) and what to measure (acceleration, velocity after a set time, distance in a set time); 059 opens in a new tab with a new plan "From Forces & Motion". 126, 144 and 114 are part 2.
 - **Built — the Data button (wishlist WS01 part a, AI-373, v909).** `SimKit.mountData`: "Open in Data Chart Builder" (time against position, velocity and acceleration as a scatter in 038, at most 200 rows) and "Copy as table"; "Run the sim first" under two samples, disabled while a question is up. `npm run test:fm-data-smoke`.
 

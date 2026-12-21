@@ -280,6 +280,38 @@ fieldset.sim-controls,
 .sim-predict-chosen { color: var(--muted); }
 .sim-predict-answer { font-weight: 700; }
 
+/* The teacher's own question (WS18): a form in the panel, built by the kit. */
+.sim-predict-custom,
+.sim-predict-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.sim-predict-custom { padding-top: 0.5rem; border-top: 1px solid var(--line-strong); }
+.sim-predict-field { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.sim-predict-form label,
+.sim-predict-legend { font-size: 1rem; font-weight: 600; }
+.sim-predict-form input[type="text"],
+.sim-predict-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.sim-predict-form textarea { resize: vertical; }
+.sim-predict-choice-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.sim-predict-choice-row input[type="radio"] { flex: none; width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--accent); }
+.sim-predict-letter { flex: none; width: 1.2rem; font-weight: 700; }
+.sim-predict-choice-row input[type="text"] { flex: 1 1 0; }
+.sim-predict-error { color: var(--ink); font-weight: 700; padding: 0.4rem 0.5rem; border: 2px solid var(--ink); border-radius: 6px; }
+
 /* What a prediction must not give away. It keeps its room, so nothing on the
    page moves when the answer comes back. */
 .sim-veiled { visibility: hidden !important; }
@@ -524,10 +556,31 @@ fieldset.sim-controls,
 }
 .sim-sheet-prompt { margin: 0 0 0.14in; break-inside: avoid; }
 .sim-sheet-h { margin: 0; font-size: 12pt; }
+/* The teacher's own question (WS18): the choices in a row (they wrap), the letter to circle. */
+.sim-sheet-custom { margin: 0 0 0.14in; break-inside: avoid; }
+.sim-sheet-q { margin: 0 0 0.04in; }
+.sim-sheet-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.04in 0.35in;
+  margin: 0 0 0.04in;
+  padding: 0;
+  list-style: none;
+}
+.sim-sheet-choices li { display: flex; gap: 0.08in; }
+.sim-sheet-letter { font-weight: 700; }
+.sim-sheet-circle { font-style: italic; }
 .sim-sheet-line {
   min-height: 0.3in;
   border-bottom: 1px solid currentColor;
 }
+/* With a teacher's question on the sheet there is more to fit on the page: a size down in type (10.5 pt) and in ruled lines. A very long question can still
+   run to a second page; the question is kept whole (break-inside: avoid). */
+.sim-sheet-tight { font-size: 10.5pt; }
+.sim-sheet-tight .sim-sheet-h { font-size: 10.5pt; }
+.sim-sheet-tight .sim-sheet-line { min-height: 0.22in; }
+.sim-sheet-tight .sim-sheet-prompt,
+.sim-sheet-tight .sim-sheet-custom { margin-bottom: 0.1in; }
 .sim-sheet-vocab {
   padding: 0.08in 0.12in;
   border: 1px solid currentColor;

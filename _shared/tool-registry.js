@@ -1090,7 +1090,7 @@
       category: 'math',
       keys: [
         { k: 'gvb-number-talks:myBank', rollover: 'ask' },
-        { k: 'gvb-number-talks:settings' },
+        { k: 'gvb-number-talks:settings' },   // WM24: wodbBand ('alg1' or 'geo') is the only new field, absent at grades 6-8
         { k: 'gvb-number-talks:strategyLibrary', student: true },   // this year's strategies, each under a "Student name" (2026-09-23 audit)
         { k: 'gvb-number-talks:stringHistory' },
       ],
@@ -1118,6 +1118,9 @@
       file: 'Tools/081-word-problem-warmup-generator.html',
       category: 'math',
       share: { param: 'warmup' },
+      /* wpwg_settings_v1: seed, gradeBand ('elementary', 'middle' or 'high'),
+         ops, problemCount, lockSeed, and only when not the default: mode, kinds,
+         eqFirst and topic (a 6-8 topic, a 9-12 topic, or 'mixed'). No student data. */
       keys: [
         { k: 'wpwg_settings_v1' },
       ],

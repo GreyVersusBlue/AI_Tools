@@ -209,6 +209,7 @@
        });
        gate.show(id); gate.next(); gate.choose(choiceId | null); gate.reveal();
        gate.close(); gate.history(); gate.open; gate.revealed; gate.destroy(); gate.el
+       gate.addCustom({ question, choices: ['..', '..'], answer: 0, explain }); gate.custom(); gate.removeCustom()
    `show` puts the question up and veils the `hide` targets (class
    `sim-veiled`, `aria-hidden="true"`; what aria-hidden was is put back).
    `choose` records what the TEACHER taps for the class ("Class chose: B",
@@ -219,6 +220,19 @@
    round again from the first. `close` before a reveal records nothing.
    `history()` is in memory only. It is not a student-response tool: no
    student types anything and nothing is stored.
+   THE TEACHER'S OWN QUESTION (WS18). Every gate's panel carries "Add a question": a question
+   (up to 160 characters), two to four choices (up to 60 each), the ticked right one and an
+   optional "why" (up to 240). `addCustom` is the same thing in code: `answer` is the INDEX of
+   the right choice (0 is the first), the question and the choices must have text, and what
+   it returns is the clean copy, or null when something is out of range (control characters
+   are taken out first). One teacher question at a time: a new one replaces the old. It has
+   the id `custom`, joins the end of the prompts (so next() reaches it after the built-in
+   ones), is veiled, chosen and revealed like any other, and is answered by the ticked choice.
+   `custom()` gives a copy of it ({ question, choices, answer, explain }) or null;
+   `removeCustom()` takes it away. It lives in memory only and writes nothing to the device.
+   It travels in the sim's ?sim= link and prints on the observation sheet (see state and
+   observationSheet below). A page's own prompts, onShow and onReveal are not changed, but
+   they are called for it too, with prompt.id === 'custom'.
 
    ── mountStage ──────────────────────────────────────────────────────────
        var m = SimKit.mountStage(appEl, { fullscreenButton, loop, gate, hotkeys, onChange });
@@ -358,6 +372,7 @@
                        back the clean object, or null to refuse
          set(clean):   apply it
          shareButton, title, noun, filename, note, successMessage,
+         gate:         the page's SimKit.predict gate (default: the last one made; null: none)
          onMessage(text, isError)
        });
        link.mountShare(button);   // the one share sheet (share.js)
@@ -368,6 +383,14 @@
    is told through onMessage. Anything in `values` that is not a finite
    number, a string or a boolean never reaches validate(). A SIM WRITES NO
    localStorage: the link and the downloaded file are the persistence.
+   THE TEACHER'S QUESTION (WS18) rides in the same `values`, under reserved keys the kit adds
+   on the way out and takes off before validate(), so no page's get() or validate() changes:
+   `_q` (the question, up to 160), `_q1` to `_q4` (the choices, up to 60 each, in order),
+   `_qa` (the right one, 1 to 4) and `_qe` (the why, up to 240). On the way in a link with any
+   of them is read as a whole: if one is the wrong type, out of range or missing (a choice
+   after a gap, `_qa` past the last choice), the question is left out, the rest of the link
+   opens and onMessage says so; otherwise it is handed to gate.addCustom(). A page of the
+   old kind, with no gate or no such keys, is unchanged, byte for byte.
 
    ── observationSheet, mountPrint ────────────────────────────────────────
        var el = SimKit.observationSheet({
@@ -380,18 +403,23 @@
          tables:  [{ caption, cols: [..], rows: n blank rows | [[..]] }]
          lines:   n more ruled lines, under "Notes"
          vocab:   [words] for the word box
+         custom:  { question, choices: [..], answer? }   the teacher's own question (WS18): printed as
+                  "Teacher's question: ...", the choices lettered A to D, "(circle one)" and 2 ruled lines;
+                  the answer and the why are never printed. mountPrint adds it by itself.
        });
    A name and date line come first. The picture is ready the moment the
    sheet is in the page, because Ctrl+P does not wait: an <svg> goes in as a
    copy with its paint written on each node and its ids renamed, a <canvas>
    as an <img> of its pixels.
-       var p = SimKit.mountPrint(printBtn, previewBtn, build);
+       var p = SimKit.mountPrint(printBtn, previewBtn, build, { gate });
        p.render(); p.print(); p.preview(); p.destroy(); p.area
    `build()` returns the sheet (call observationSheet in it). The page is
    set to letter, portrait, half-inch margins; Print builds the sheet into
    `#printArea` and prints; Preview builds it and opens PrintKit.preview;
    and `beforeprint` builds it for a Ctrl+P that pressed neither. The page
-   needs `<div id="printArea" class="pk-paper">` as a direct child of <body>.
+   needs `<div id="printArea" class="pk-paper">` as a direct child of <body>. `gate` (default: the last
+   SimKit.predict gate made; null: none) is where the teacher's question is read from: when it holds one
+   and the sheet `build()` gave has none, mountPrint puts it in after the prompts.
 
    ── the page ────────────────────────────────────────────────────────────
        .app-header (base.css)
@@ -1489,6 +1517,70 @@
 
   var NO_CHOICE = 'No choice recorded';
 
+  /* ── the teacher's own question (WS18) ───────────────────────────── */
+
+  var CUSTOM_ID = 'custom';
+  var CUSTOM_MAX = { question: 160, choice: 60, explain: 240 };
+  var LETTERS = ['A', 'B', 'C', 'D'];
+  var RESERVED_KEYS = ['_q', '_q1', '_q2', '_q3', '_q4', '_qa', '_qe'];
+  var lastGate = null;      // the gate made last: where state and mountPrint look when a page names none
+
+  /* One line of plain text: control characters and line breaks become spaces, runs of spaces one. */
+  function cleanText(v) {
+    if (typeof v !== 'string') return null;
+    return v.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]+/g, '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  }
+  /* A teacher question as the kit holds it, or null when anything is out of range. */
+  function cleanCustom(c) {
+    if (!c || typeof c !== 'object' || !Array.isArray(c.choices)) return null;
+    var q = cleanText(c.question);
+    if (!q || q.length > CUSTOM_MAX.question) return null;
+    if (c.choices.length < 2 || c.choices.length > LETTERS.length) return null;
+    var choices = [];
+    for (var i = 0; i < c.choices.length; i++) {
+      var t = cleanText(c.choices[i]);
+      if (!t || t.length > CUSTOM_MAX.choice) return null;
+      choices.push(t);
+    }
+    if (typeof c.answer !== 'number' || c.answer !== Math.floor(c.answer) || c.answer < 0 || c.answer >= choices.length) return null;
+    var why = c.explain === undefined || c.explain === null ? '' : cleanText(c.explain);
+    if (why === null || why.length > CUSTOM_MAX.explain) return null;
+    return { question: q, choices: choices, answer: c.answer, explain: why };
+  }
+  /* The reserved keys of a link's values, read as one question: { rest, found, custom }.
+     `rest` is the values without them (what the page's validate() sees); `custom` is null when
+     none were there or any of them was wrong (found says there were some). */
+  function splitCustom(values) {
+    var rest = {};
+    var has = function (k) { return Object.prototype.hasOwnProperty.call(values, k); };
+    Object.keys(values).forEach(function (k) { if (RESERVED_KEYS.indexOf(k) < 0) rest[k] = values[k]; });
+    var found = RESERVED_KEYS.some(has);
+    if (!found) return { rest: rest, found: false, custom: null };
+    var choices = [];
+    var gap = false;
+    var bad = false;
+    for (var i = 1; i <= LETTERS.length; i++) {
+      if (!has('_q' + i)) { gap = true; continue; }
+      if (gap) { bad = true; break; }
+      choices.push(values['_q' + i]);
+    }
+    var custom = null;
+    if (!bad && has('_q') && has('_qa')) {
+      custom = cleanCustom({
+        question: values._q, choices: choices, answer: typeof values._qa === 'number' ? values._qa - 1 : NaN,
+        explain: has('_qe') ? values._qe : ''
+      });
+    }
+    return { rest: rest, found: true, custom: custom };
+  }
+  /* The reserved keys for a question. */
+  function customValues(c) {
+    var out = { _q: c.question, _qa: c.answer + 1 };
+    c.choices.forEach(function (t, i) { out['_q' + (i + 1)] = t; });
+    if (c.explain) out._qe = c.explain;
+    return out;
+  }
+
   function predict(el, opts) {
     var o = opts || {};
     var prompts = (o.prompts || []).filter(Boolean);
@@ -1569,6 +1661,175 @@
     function find(id) {
       for (var i = 0; i < prompts.length; i++) if (String(prompts[i].id) === String(id)) return i;
       return -1;
+    }
+
+    /* the teacher's own question: one at a time, last in the list, answered by the ticked choice */
+    var mine = null;          // { data, prompt }
+    function custom() {
+      if (!mine) return null;
+      return { question: mine.data.question, choices: mine.data.choices.slice(), answer: mine.data.answer, explain: mine.data.explain };
+    }
+    function removeCustom() {
+      if (!mine) return false;
+      if (current === mine.prompt) close();
+      prompts = prompts.filter(function (p) { return p !== mine.prompt; });
+      mine = null;
+      paintCustom();
+      return true;
+    }
+    function addCustom(c) {
+      var data = cleanCustom(c);
+      if (!data) return null;
+      removeCustom();
+      var prompt = {
+        id: CUSTOM_ID,
+        question: data.question,
+        choices: data.choices.map(function (t, i) { return { id: LETTERS[i], label: t }; }),
+        answer: LETTERS[data.answer],
+        explain: data.explain || undefined
+      };
+      prompts.push(prompt);
+      mine = { data: data, prompt: prompt };
+      paintCustom();
+      return custom();
+    }
+
+    var customRow = make('div', 'sim-predict-custom');
+    customRow.setAttribute('data-sim-part', 'custom');
+    var addBtn = make('button', 'sim-btn', 'Add a question');
+    addBtn.type = 'button';
+    addBtn.setAttribute('data-sim-part', 'custom-add');
+    addBtn.setAttribute('aria-expanded', 'false');
+    var removeBtn = make('button', 'sim-btn', 'Remove my question');
+    removeBtn.type = 'button';
+    removeBtn.setAttribute('data-sim-part', 'custom-remove');
+    removeBtn.hidden = true;
+    var customActions = make('div', 'sim-predict-actions');
+    customActions.appendChild(addBtn);
+    customActions.appendChild(removeBtn);
+    var form = make('form', 'sim-predict-form');
+    form.setAttribute('data-sim-part', 'custom-form');
+    form.setAttribute('novalidate', '');
+    form.setAttribute('aria-label', 'Your own question');
+    form.hidden = true;
+    function field(tagName, label, max, rows) {
+      var id = uid('custom-field');
+      var wrap = make('div', 'sim-predict-field');
+      var lab = make('label', '', label);
+      lab.htmlFor = id;
+      var input = make(tagName);
+      input.id = id;
+      if (tagName === 'input') input.type = 'text';
+      else input.rows = rows || 2;
+      input.maxLength = max;
+      input.setAttribute('maxlength', String(max));
+      input.setAttribute('autocomplete', 'off');
+      wrap.appendChild(lab);
+      wrap.appendChild(input);
+      form.appendChild(wrap);
+      return input;
+    }
+    var qInput = field('textarea', 'Your question', CUSTOM_MAX.question, 3);
+    qInput.setAttribute('data-sim-part', 'custom-question');
+    var legend = make('p', 'sim-predict-legend', 'Two to four choices. Tick the right one.');
+    form.appendChild(legend);
+    var rightName = uid('custom-right');
+    var rows = LETTERS.map(function (letter, i) {
+      var row = make('div', 'sim-predict-choice-row');
+      var tick = make('input');
+      tick.type = 'radio';
+      tick.name = rightName;
+      tick.value = String(i);
+      tick.setAttribute('aria-label', 'Choice ' + letter + ' is the right answer');
+      tick.setAttribute('data-sim-part', 'custom-right');
+      var text = make('input');
+      text.type = 'text';
+      text.maxLength = CUSTOM_MAX.choice;
+      text.setAttribute('maxlength', String(CUSTOM_MAX.choice));
+      text.setAttribute('autocomplete', 'off');
+      text.setAttribute('aria-label', 'Choice ' + letter + (i < 2 ? '' : ' (optional)'));
+      text.setAttribute('data-sim-part', 'custom-choice');
+      row.appendChild(tick);
+      var lt = make('span', 'sim-predict-letter', letter);
+      lt.setAttribute('aria-hidden', 'true');
+      row.appendChild(lt);
+      row.appendChild(text);
+      form.appendChild(row);
+      return { tick: tick, text: text };
+    });
+    var whyInput = field('input', 'Why (optional)', CUSTOM_MAX.explain);
+    whyInput.setAttribute('data-sim-part', 'custom-why');
+    var formError = make('p', 'sim-predict-error');
+    formError.setAttribute('role', 'alert');
+    formError.setAttribute('data-sim-part', 'custom-error');
+    formError.hidden = true;
+    var formActions = make('div', 'sim-predict-actions');
+    var saveBtn = make('button', 'sim-btn', 'Save question');
+    saveBtn.type = 'submit';
+    saveBtn.setAttribute('data-sim-part', 'custom-save');
+    var cancelBtn = make('button', 'sim-btn', 'Cancel');
+    cancelBtn.type = 'button';
+    cancelBtn.setAttribute('data-sim-part', 'custom-cancel');
+    formActions.appendChild(saveBtn);
+    formActions.appendChild(cancelBtn);
+    form.appendChild(formError);
+    form.appendChild(formActions);
+    customRow.appendChild(customActions);
+    customRow.appendChild(form);
+    root.appendChild(customRow);
+
+    function paintCustom() {
+      addBtn.textContent = mine ? 'Change my question' : 'Add a question';
+      removeBtn.hidden = !mine;
+    }
+    function fillForm() {
+      var d = mine ? mine.data : null;
+      qInput.value = d ? d.question : '';
+      rows.forEach(function (r, i) {
+        r.text.value = d && d.choices[i] !== undefined ? d.choices[i] : '';
+        r.tick.checked = !!d && d.answer === i;
+      });
+      whyInput.value = d ? d.explain : '';
+      formError.hidden = true;
+      formError.textContent = '';
+    }
+    function openForm() {
+      fillForm();
+      form.hidden = false;
+      addBtn.setAttribute('aria-expanded', 'true');
+      if (qInput.focus) qInput.focus();
+    }
+    function closeForm(focusBack) {
+      form.hidden = true;
+      addBtn.setAttribute('aria-expanded', 'false');
+      if (focusBack && addBtn.focus) addBtn.focus();
+    }
+    function fail(text) {
+      formError.textContent = text;
+      formError.hidden = false;
+    }
+    function saveForm() {
+      var q = cleanText(qInput.value) || '';
+      if (!q) return fail('Type your question first.');
+      var choices = [];
+      var right = -1;
+      var ticked = false;
+      rows.forEach(function (r, i) {
+        var t = cleanText(r.text.value) || '';
+        if (r.tick.checked) ticked = true;
+        if (!t) return;
+        if (r.tick.checked) right = choices.length;
+        choices.push(t);
+      });
+      if (choices.length < 2) return fail('Give at least two choices.');
+      if (!ticked) return fail('Tick the right choice.');
+      if (right < 0) return fail('The ticked choice has no text.');
+      var made = addCustom({ question: q, choices: choices, answer: right, explain: cleanText(whyInput.value) || '' });
+      if (!made) return fail('That is too long: the question can be ' + CUSTOM_MAX.question + ' characters, a choice ' + CUSTOM_MAX.choice + ' and the why ' + CUSTOM_MAX.explain + '.');
+      closeForm(false);
+      say('Your question was added.');
+      show(CUSTOM_ID);
+      return made;
     }
 
     function show(id) {
@@ -1659,6 +1920,10 @@
 
     listen(revealBtn, 'click', function () { reveal(); });
     listen(closeBtn, 'click', function () { close(); });
+    listen(addBtn, 'click', function () { if (form.hidden) openForm(); else closeForm(true); });
+    listen(cancelBtn, 'click', function () { closeForm(true); });
+    listen(removeBtn, 'click', function () { removeCustom(); closeForm(false); say('Your question was removed.'); });
+    listen(form, 'submit', function (e) { if (e && e.preventDefault) e.preventDefault(); saveForm(); });
 
     var api = {
       el: root,
@@ -1667,6 +1932,9 @@
       choose: choose,
       reveal: reveal,
       close: close,
+      addCustom: addCustom,
+      custom: custom,
+      removeCustom: removeCustom,
       /* In memory only: a reload forgets it, and nothing here is a student's. */
       history: function () {
         return past.map(function (r) { return { prompt: r.prompt, chosen: r.chosen, answer: r.answer, correct: r.correct }; });
@@ -1675,9 +1943,11 @@
         close();
         cleanup.forEach(function (off) { off(); });
         cleanup = [];
+        if (lastGate === api) lastGate = null;
         if (root.parentNode) root.parentNode.removeChild(root);
       }
     };
+    lastGate = api;
     Object.defineProperty(api, 'open', { enumerable: true, get: function () { return current ? current.id : null; } });
     Object.defineProperty(api, 'revealed', { enumerable: true, get: function () { return revealed; } });
     return api;
@@ -2768,30 +3038,58 @@
       return Sh;
     }
     function note(text, isError) { if (typeof o.onMessage === 'function') o.onMessage(text, !!isError); }
+    /* The gate the teacher's question lives in: the page's, else the last one made. */
+    function gateNow() { return o.gate !== undefined ? o.gate : lastGate; }
     function payload() {
-      return { schema: schema, values: plainValues(typeof o.get === 'function' ? o.get() : {}) };
+      var values = plainValues(typeof o.get === 'function' ? o.get() : {});
+      var g = gateNow();
+      var c = g && typeof g.custom === 'function' ? g.custom() : null;
+      if (c) {
+        RESERVED_KEYS.forEach(function (k) { delete values[k]; });
+        var mine = customValues(c);
+        Object.keys(mine).forEach(function (k) { values[k] = mine[k]; });
+      }
+      return { schema: schema, values: values };
     }
-    /* The values a payload may set, each one clamped by the sim's validate();
-       null when it is not this sim's, not this schema, or validate() said no. */
-    function check(p) {
+    /* What a payload holds: { clean, custom }. clean is what the sim's validate() clamped (the
+       reserved keys of the teacher's question are taken off first); null when it is not this
+       sim's, not this schema, or validate() said no. */
+    function inspect(p) {
       if (!p || typeof p !== 'object' || p.schema !== schema) return null;
       if (!p.values || typeof p.values !== 'object' || Array.isArray(p.values)) return null;
       if (typeof o.validate !== 'function') return null;
-      var clean = o.validate(plainValues(p.values));
-      return clean && typeof clean === 'object' ? clean : null;
+      var split = splitCustom(plainValues(p.values));
+      var clean = o.validate(split.rest);
+      return clean && typeof clean === 'object' ? { clean: clean, split: split } : null;
+    }
+    function check(p) {
+      var got = inspect(p);
+      return got ? got.clean : null;
+    }
+    /* After the sim has its setup: the teacher's question into the gate, or a word that it was left out. */
+    function takeCustom(split) {
+      if (!split.found) return;
+      var g = gateNow();
+      if (split.custom) {
+        if (g && typeof g.addCustom === 'function') g.addCustom(split.custom);
+        else note('This sim has no Predict panel, so the teacher\'s question in this link was left out. The rest of the setup is open.', false);
+      } else {
+        note('The teacher\'s question in this link was not valid, so it was left out. The rest of the setup is open.', false);
+      }
     }
     function apply(p) {
-      var clean = check(p);
-      if (clean === null) return false;
-      if (typeof o.set === 'function') o.set(clean);
+      var got = inspect(p);
+      if (got === null) return false;
+      if (typeof o.set === 'function') o.set(got.clean);
+      takeCustom(got.split);
       return true;
     }
     function receiver() {
-      var clean = null;
+      var got = null;
       return {
         param: param,
-        validate: function (p) { clean = check(p); return clean !== null; },
-        onState: function () { if (typeof o.set === 'function') o.set(clean); return true; },
+        validate: function (p) { got = inspect(p); return got !== null; },
+        onState: function () { if (typeof o.set === 'function') o.set(got.clean); takeCustom(got.split); return true; },
         onError: function (message) { note(message, true); }
       };
     }
@@ -2855,6 +3153,44 @@
     return source;   // an element the sim made itself
   }
 
+  /* The teacher's question as a student sees it: the question, the choices lettered, "Circle one."
+     and two ruled lines. The right answer and the why stay off the paper. */
+  function customBlock(c) {
+    var block = make('div', 'sim-sheet-custom');
+    var q = make('p', 'sim-sheet-q');
+    q.appendChild(make('strong', '', 'Teacher\'s question: '));
+    q.appendChild(make('span', '', c.question));
+    block.appendChild(q);
+    var list = make('ul', 'sim-sheet-choices');
+    c.choices.forEach(function (t, i) {
+      var li = make('li');
+      li.appendChild(make('span', 'sim-sheet-letter', LETTERS[i]));
+      li.appendChild(make('span', 'sim-sheet-choice-text', t));
+      list.appendChild(li);
+    });
+    list.appendChild(make('li', 'sim-sheet-circle', '(circle one)'));
+    block.appendChild(list);
+    ruled(block, 2);
+    return block;
+  }
+  function hasClassName(n, c) { return !!n && String(n.className || '').split(/\s+/).indexOf(c) >= 0; }
+  /* A sheet the page built, with the teacher's question put in after its prompts. */
+  function addCustomTo(sheet, c) {
+    var kids = sheet.children ? [].slice.call(sheet.children) : [];
+    for (var i = 0; i < kids.length; i++) if (hasClassName(kids[i], 'sim-sheet-custom')) return;
+    var block = customBlock(c);
+    var after = null;
+    var vocab = null;
+    kids.forEach(function (k) {
+      if (hasClassName(k, 'sim-sheet-prompt')) after = k;
+      if (hasClassName(k, 'sim-sheet-vocab') && !vocab) vocab = k;
+    });
+    var before = after ? kids[kids.indexOf(after) + 1] : vocab;
+    if (before && typeof sheet.insertBefore === 'function') sheet.insertBefore(block, before);
+    else sheet.appendChild(block);
+    if (!hasClassName(sheet, 'sim-sheet-tight')) sheet.className = String(sheet.className || '') + ' sim-sheet-tight';
+  }
+
   function observationSheet(spec) {
     var s = spec || {};
     var root = make('div', 'sim-sheet');
@@ -2906,6 +3242,8 @@
       ruled(block, n);
       root.appendChild(block);
     });
+    var mine = s.custom ? cleanCustom({ question: s.custom.question, choices: s.custom.choices, answer: 0 }) : null;
+    if (mine) { root.appendChild(customBlock(mine)); root.className += ' sim-sheet-tight'; }
     (s.tables || []).forEach(function (t) {
       if (!t) return;
       var table = make('table', 'sim-sheet-table sim-sheet-data');
@@ -2959,11 +3297,15 @@
     var area = o.area || doc.getElementById('printArea');
     if (!area) throw new Error('SimKit.mountPrint needs an element with id="printArea", a direct child of <body>');
     var fresh = false;        // a button built the sheet a moment ago; Ctrl+P did not
+    function gateNow() { return o.gate !== undefined ? o.gate : lastGate; }
     PK.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
 
     function render() {
       while (area.firstChild) area.removeChild(area.firstChild);
       var sheet = build();
+      var g = gateNow();
+      var c = sheet && g && typeof g.custom === 'function' ? g.custom() : null;
+      if (c) addCustomTo(sheet, c);
       if (sheet) area.appendChild(sheet);
       return sheet;
     }
