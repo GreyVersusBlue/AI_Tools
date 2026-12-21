@@ -1528,7 +1528,7 @@
   /* One line of plain text: control characters and line breaks become spaces, runs of spaces one. */
   function cleanText(v) {
     if (typeof v !== 'string') return null;
-    return v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    return v.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]+/g, '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
   }
   /* A teacher question as the kit holds it, or null when anything is out of range. */
   function cleanCustom(c) {
@@ -3072,6 +3072,7 @@
       var g = gateNow();
       if (split.custom) {
         if (g && typeof g.addCustom === 'function') g.addCustom(split.custom);
+        else note('This sim has no Predict panel, so the teacher\'s question in this link was left out. The rest of the setup is open.', false);
       } else {
         note('The teacher\'s question in this link was not valid, so it was left out. The rest of the setup is open.', false);
       }

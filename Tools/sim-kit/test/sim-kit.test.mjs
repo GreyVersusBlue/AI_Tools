@@ -1041,6 +1041,9 @@ function check(mutate) {
       ok(two.question === 'Two lines?' && two.choices.join('|') === 'Yes|No' && two.explain === '', 'control characters and line breaks are taken out, and edges trimmed: ' + JSON.stringify(two));
       ok(g.show('custom') && g.open === 'custom', 'a new teacher question replaces the old: still one');
       ok(q('question').textContent === 'Two lines?', 'and it is the new one that is asked');
+      const bidi = g.addCustom({ question: 'Ab\u202eba\u200b?', choices: ['x\u2066y\ufeff', 'z\u200f'], answer: 0 });
+      ok(bidi.question === 'Abba?' && bidi.choices.join() === 'xy,z', 'bidi and zero-width format characters are taken out: ' + JSON.stringify(bidi));
+      g.addCustom({ question: 'Two?', choices: ['Yes', 'No'], answer: 1 });
       g.close(); g.next(); g.next(); g.next();
       ok(g.open === 'custom', 'one teacher question in the list, not two');
       const bad = (m, x) => ok(g.addCustom(x) === null, 'addCustom refuses ' + m);
@@ -1144,6 +1147,10 @@ function check(mutate) {
       ok(l4.apply(pl) === true && g4.custom() && g4.custom().answer === 2, 'apply() (the file door) opens the question too');
       ok(l4.apply({ schema: 1, values: { on: true, _q: 'x' } }) === false, 'a link validate() refuses opens nothing, question or not');
       // a page with no gate, or told none
+      const msgs5 = [];
+      const noGate = S.state({ gate: null, get: pageGet, set() {}, validate: pageValidate, onMessage: (x, e) => msgs5.push([x, e]) });
+      share.incoming = JSON.parse(JSON.stringify(pl));
+      ok(noGate.receive() === true && msgs5.length === 1 && /no Predict panel/.test(msgs5[0][0]) && msgs5[0][1] === false, 'a valid question in a link to a page with no gate is said to be left out, not dropped silently');
       const plain = S.state({ gate: null, get: pageGet, set() {}, validate: pageValidate });
       ok(JSON.stringify(plain.payload()) === '{"schema":1,"values":{"length":1,"on":true,"_q":"page owns this?"}}', 'gate: null is the old payload');
       share.incoming = JSON.parse(JSON.stringify(pl));
@@ -1311,6 +1318,8 @@ const MUTANTS = [
   ['mountPrint: the page is never set', s => s.replace("PK.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });", '')],
   ['mountPrint: destroy leaves beforeprint on', s => s.replace("if (global.removeEventListener) global.removeEventListener('beforeprint', onBeforePrint);", '')],
   ['WS18: the reserved keys reach the page\'s validate()', s => s.replace('var clean = o.validate(split.rest);', 'var clean = o.validate(plainValues(p.values));')],
+  ['WS18: bidi characters are kept', s => s.replace("v.replace(/[\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]+/g, '').", 'v.')],
+  ['WS18: no note when the page has no gate', s => s.replace("else note('This sim has no Predict panel", "else (function () {})('This sim has no Predict panel")],
   ['WS18: control characters are kept', s => s.replace('.replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]+/g, \' \')', '')],
   ['WS18: a question of any length', s => s.replace('if (!q || q.length > CUSTOM_MAX.question) return null;', 'if (!q) return null;')],
   ['WS18: a choice of any length', s => s.replace('if (!t || t.length > CUSTOM_MAX.choice) return null;', 'if (!t) return null;')],
