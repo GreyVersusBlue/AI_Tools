@@ -378,6 +378,11 @@
   /* the class names that have an open loan, for the year-end picker */
   function classesOut(doc) { return yearEnd(doc, '__all').map(function (c) { return c.roster; }); }
 
+  /* text cut to `max` characters with an ellipsis, so a 200-character title cannot run a label or a slip off its card */
+  function short(text, max) {
+    var t = String(text == null ? '' : text);
+    return t.length <= max ? t : t.slice(0, Math.max(1, max - 1)).replace(/\s+$/, '') + '\u2026';
+  }
   /* what an item is called on a line: a book in quotes, equipment as it is, with the copy number when there is more than one */
   function itemLabel(e) {
     var multi = e.item.copies.filter(function (c) { return c.status !== 'retired'; }).length > 1;
@@ -386,10 +391,10 @@
   /* One line of an overdue slip: "“Hatchet” (copy 2) was due Tue, Mar 2, 2027 (5 days late)" */
   function slipLine(e, today) {
     var late = validDate(today) ? Math.max(0, diffDays(e.loan.due, today)) : 0;
-    return itemLabel(e) + ' was due ' + dateText(e.loan.due) + (late ? ' (' + lateText(late) + ')' : '');
+    return itemLabel(e, SLIP_TITLE) + ' was due ' + dateText(e.loan.due) + (late ? ' (' + lateText(late) + ')' : '');
   }
   var SLIP = { title: 'Classroom library reminder', ask: 'Please bring these back as soon as you can.', more: function (n) { return 'and ' + n + ' more' ; } };
-  var SLIP_LINES = 5;
+  var SLIP_LINES = 5, SLIP_TITLE = 70;
   /* An overdue slip for one student: { name, lines: [...], more } (lines capped so a slip never runs off its card) */
   function overdueSlip(group, today) {
     var lines = group.loans.map(function (e) { return slipLine(e, today); });
@@ -469,7 +474,7 @@
 
   root.ClCore = {
     VERSION: VERSION, MAX_ITEMS: MAX_ITEMS, MAX_COPIES: MAX_COPIES, MAX_TITLE: MAX_TITLE, MAX_FIELD: MAX_FIELD, MAX_NAME: MAX_NAME, MAX_CODE: MAX_CODE,
-    KINDS: KINDS, STATUSES: STATUSES, DEFAULT_SETTINGS: DEFAULT_SETTINGS, PER_LABEL_PAGE: PER_LABEL_PAGE, SLIP: SLIP, SLIP_LINES: SLIP_LINES, NO_CLASS: NO_CLASS,
+    KINDS: KINDS, STATUSES: STATUSES, DEFAULT_SETTINGS: DEFAULT_SETTINGS, PER_LABEL_PAGE: PER_LABEL_PAGE, SLIP: SLIP, SLIP_LINES: SLIP_LINES, SLIP_TITLE: SLIP_TITLE, short: short, NO_CLASS: NO_CLASS,
     normKey: normKey, validDate: validDate, addDays: addDays, diffDays: diffDays, dateText: dateText, lateText: lateText, leftText: leftText,
     codeFor: codeFor, parseCode: parseCode, findCopy: findCopy, labels: labels, labelPages: labelPages,
     emptyDoc: emptyDoc, normalize: normalize, itemOf: itemOf, copyOf: copyOf, openLoan: openLoan, summary: summary,

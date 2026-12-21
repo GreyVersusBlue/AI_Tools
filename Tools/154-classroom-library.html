@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Classroom Library &amp; Checkout</title>
+<meta name="description" content="Keep your classroom library and loanable equipment in one place: add books and gear with their copies, check a copy out to a student with a due date, check it back in, see who has what and what is overdue, and print copy labels with a QR code. Nothing leaves your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/154-classroom-library.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/154-classroom-library.html">
+<meta property="og:title" content="Classroom Library &amp; Checkout — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Keep your classroom library and loanable equipment in one place: add books and gear with their copies, check a copy out to a student with a due date, check it back in, see who has what and what is overdue, and print copy labels with a QR code. Nothing leaves your browser.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Classroom Library &amp; Checkout — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Keep your classroom library and loanable equipment in one place: add books and gear with their copies, check a copy out to a student with a due date, check it back in, see who has what and what is overdue, and print copy labels with a QR code. Nothing leaves your browser.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<!-- 154 Classroom Library & Checkout (wishlist WG27, AI-453, 2026-12-21). THE TEACHER'S OWN SHELF: one teacher, one device, nothing
+     leaves the browser. Teacher screen only: there is no projector view of who has what, no share link (it would carry student
+     names) and no student-facing checkout. Every rule is in Tools/classroom-library/cl-core.js (ClCore), pure and held by
+     test/core.test.mjs.
+
+     CATALOG. Books (title, author, genre, copies) and equipment (name, copies). The title field offers the titles 027, 033 and 049
+     already know (BookTitles.fill) and fills the author and genre from one it knows (BookTitles.find); saving a book adds its
+     title to that list (BookTitles.add; the list is 027's, this page only adds, never deletes). Each copy has its own code; "Print
+     labels" puts the code in a QR on a 30-per-page label sheet.
+     CHECK OUT / IN. Pick a class from the roster, a student, an item and (optionally) a copy; the due date starts at today plus the
+     kind's days (14 for a book, 1 for equipment) and can be changed. A label can be scanned (the camera, loaded only when asked) or
+     typed, which is also what a USB barcode scanner does. OUT NOW and OVERDUE list the open loans; overdue slips print per student.
+     YEAR-END prints "who still has what" per class.
+
+     STORED: one key, `classroom-library` ({ v:1, seq, items, loans, settings }), student data (the loans name students), reduced at
+     the year rollover to the items and copies with the loans dropped. A first visit stores nothing. A student is followed by the
+     roster id, so a rename in the Class Roster Hub shows here. Read-only on `np_rosters`, `crh_students_v1`, 016's inventory (one
+     click, read once). Teacher-typed text reaches the page only through textContent or .value. 033 reads the key through
+     classroom-library/cl-read.js and never writes it. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/book-titles.js"></script>
+<script src="../_shared/roster.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="classroom-library/cl-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--paper); color: var(--ink);
+    margin: 0; padding: 24px 20px 100px; line-height: 1.45; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .84rem; margin: .2rem 0 .6rem; }
+  select, input[type="text"], input[type="date"], input[type="number"], input[type="search"] {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .42rem .55rem; min-width: 0; }
+  button { font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; border-radius: 6px; padding: .5rem .9rem;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); min-height: 40px; }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button.small { padding: .3rem .6rem; min-height: 34px; font-size: .84rem; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: .7rem .9rem; align-items: flex-end; }
+  .row > .f { flex: 1 1 9rem; min-width: 0; }
+  .row > .f.wide { flex: 2 1 14rem; }
+  .row > .f.narrow { flex: 0 1 7rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .92rem; color: var(--ink); min-height: 1.3em; margin: .2rem 0 .8rem; overflow-wrap: anywhere; }
+  .status-note.error { color: var(--err); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-weight: 600; font-size: .84rem; padding: 0; margin-bottom: .3rem; }
+  .kinds { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .kinds label { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; font-size: .92rem; margin: 0; min-height: 34px; }
+
+  .seg { display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 1rem; }
+  .seg button { border-radius: 0; background: var(--card); color: var(--ink); border-color: var(--line-strong); margin-right: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; margin-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); position: relative; }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 700; border: 1px solid currentColor; border-radius: 4px; padding: 0 .3rem; margin-left: .35rem; vertical-align: middle; }
+  .tag.late { color: var(--err); }
+  .count { font-size: .92rem; font-weight: 600; margin: .2rem 0 .6rem; }
+
+  .items, .loans { list-style: none; margin: 0; padding: 0; }
+  .item { padding: .7rem .3rem; border-bottom: 1px solid var(--line); }
+  .item .head { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: baseline; }
+  .item .ttl { font-weight: 700; font-size: 1.02rem; overflow-wrap: anywhere; min-width: 0; flex: 1 1 14rem; }
+  .item .meta { color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
+  .item .acts { display: flex; flex-wrap: wrap; gap: .4rem; margin: .45rem 0 0; }
+  .copies { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .3rem; }
+  .copies li { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; font-size: .88rem; padding: .25rem .4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card-2); }
+  .copies .cn { font-weight: 700; flex: 0 0 5rem; }
+  .copies .cc { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .82rem; color: var(--muted); flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+  .copies .cs { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+  .editor { display: grid; gap: .5rem; margin: .5rem 0 0; }
+  .loan { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; padding: .6rem .3rem; border-bottom: 1px solid var(--line); }
+  .loan .what { flex: 2 1 14rem; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .loan .what small { display: block; font-weight: 400; color: var(--muted); font-size: .84rem; }
+  .loan .who { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+  .loan .who small { display: block; color: var(--muted); font-size: .84rem; }
+  .loan .when { flex: 1 1 11rem; min-width: 0; overflow-wrap: anywhere; }
+  .loan .when small { display: block; color: var(--muted); font-size: .84rem; }
+  .loan.is-late { border-left: 4px solid var(--err); padding-left: .5rem; }
+  .none { color: var(--muted); font-style: italic; padding: .6rem .3rem; }
+  .group { margin: 0 0 1.2rem; }
+  .group h3 { font-size: 1.02rem; margin: .2rem 0 .3rem; overflow-wrap: anywhere; }
+  .found { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--info-bg); padding: .7rem .9rem; margin: .6rem 0 0; }
+  .found p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+  .scanbox { margin: .7rem 0 0; }
+  .scanbox video { width: 100%; max-width: 420px; border-radius: 8px; background: #000; display: block; margin: 0 0 .5rem; }
+  .layout2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+  @media (min-width: 1000px) { .layout2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .layout2 > .card { margin-bottom: 0; }
+
+  /* ---- the printed sheets (on paper, or in the preview): black on white, in points ---- */
+  .cl-label { font-family: Arial, Helvetica, sans-serif; color: #000; display: flex; align-items: center; gap: 0.06in; padding: 0.05in 0.08in; height: 1in; overflow: hidden; border: 0.5pt dashed #777; }
+  .cl-label canvas { flex: 0 0 auto; width: 0.82in; height: 0.82in; }
+  .cl-label .cl-lt { min-width: 0; flex: 1 1 auto; }
+  .cl-label .cl-ttl { font-size: 9pt; font-weight: 700; line-height: 1.12; margin: 0 0 1.5pt; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .cl-label .cl-sub { font-size: 8pt; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+  .cl-label .cl-code { font-family: "Courier New", Courier, monospace; font-size: 7pt; line-height: 1.15; margin: 1pt 0 0; overflow-wrap: anywhere; }
+  .cl-slip { font-family: Arial, Helvetica, sans-serif; color: #000; border: 1pt dashed #000; padding: 12pt 14pt; display: flex; flex-direction: column; gap: 5pt; overflow: hidden; }
+  .cl-slip h2 { font-family: Georgia, "Times New Roman", serif; font-size: 12pt; margin: 0; text-transform: uppercase; letter-spacing: .04em; }
+  .cl-slip .cl-name { font-size: 14pt; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .cl-slip ul { margin: 0; padding-left: 14pt; font-size: 10.5pt; line-height: 1.3; }
+  .cl-slip li { overflow-wrap: anywhere; margin: 0 0 2pt; }
+  .cl-slip .cl-ask { font-size: 10.5pt; margin: 0; }
+  .cl-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .cl-sheet h1 { font-family: Georgia, "Times New Roman", serif; font-size: 20pt; margin: 0 0 3pt; overflow-wrap: anywhere; }
+  .cl-sheet .cl-subh { font-size: 11pt; margin: 0 0 8pt; }
+  .cl-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .cl-table thead { display: table-header-group; }
+  .cl-table tr { break-inside: avoid; }
+  .cl-table th, .cl-table td { border: 0.8pt solid #000; padding: 3pt 5pt; text-align: left; vertical-align: top; font-size: 11pt; overflow-wrap: anywhere; }
+  .cl-table th { font-size: 10pt; background: #fff; border-bottom-width: 1.6pt; }
+  .cl-table td.cl-nm { font-weight: 700; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Classroom Library &amp; Checkout</h1>
+      <p class="sub">Your classroom books and loanable equipment, on this device only. Add them with their copies, check a copy out to a student with a due date, check it back in, and print copy labels and a year-end list of who still has what.</p>
+    </div>
+  </div>
+
+  <p class="status-note" id="note" role="status" aria-live="polite"></p>
+
+  <section class="card" aria-labelledby="todayH">
+    <h2 id="todayH" class="sr">Today</h2>
+    <div class="row">
+      <div class="f"><label for="todayDate">Today&rsquo;s date</label><input type="date" id="todayDate"></div>
+      <div class="f wide"><p class="hint" style="margin:0">Loans, due dates and overdue days all count from this date. It starts as today&rsquo;s date; change it to record something that happened on another day.</p></div>
+    </div>
+  </section>
+
+  <div class="seg" role="group" aria-label="View">
+    <button type="button" id="tabCatalog" aria-pressed="true">Catalog</button>
+    <button type="button" id="tabDesk" aria-pressed="false">Check out / in</button>
+    <button type="button" id="tabOut" aria-pressed="false">Out now</button>
+    <button type="button" id="tabLate" aria-pressed="false">Overdue</button>
+    <button type="button" id="tabYear" aria-pressed="false">Year-end</button>
+  </div>
+
+  <!-- ============ CATALOG ============ -->
+  <div id="viewCatalog">
+    <section class="card" aria-labelledby="addH">
+      <h2 id="addH">Add to the library</h2>
+      <form id="addForm" autocomplete="off" novalidate>
+        <fieldset>
+          <legend>What is it?</legend>
+          <div class="kinds">
+            <label for="kindBook"><input type="radio" name="kind" id="kindBook" value="book" checked> A book</label>
+            <label for="kindEquip"><input type="radio" name="kind" id="kindEquip" value="equipment"> Equipment</label>
+          </div>
+        </fieldset>
+        <div class="row" style="margin-top:.7rem">
+          <div class="f wide"><label for="addTitle" id="addTitleL">Title</label><input type="text" id="addTitle" maxlength="200" list="titleList" autocomplete="off"></div>
+          <div class="f" id="authorBox"><label for="addAuthor">Author</label><input type="text" id="addAuthor" maxlength="120" autocomplete="off"></div>
+          <div class="f" id="genreBox"><label for="addGenre">Genre</label><input type="text" id="addGenre" maxlength="120" autocomplete="off"></div>
+          <div class="f narrow"><label for="addCopies">Copies</label><input type="number" id="addCopies" min="1" max="60" step="1" value="1"></div>
+          <div class="btnrow"><button type="submit" id="addBtn">Add</button></div>
+        </div>
+        <datalist id="titleList"></datalist>
+      </form>
+      <p class="hint" style="margin:.6rem 0 0">A title you already have gains copies instead of a second entry. A book&rsquo;s title is also added to the shared book list that Novel Study, the SSR Log and the Book Tasting Menu offer.</p>
+    </section>
+
+    <section class="card" aria-labelledby="libH">
+      <h2 id="libH">The library</h2>
+      <div class="row">
+        <div class="f wide"><label for="findBox">Find a title, author or genre</label><input type="search" id="findBox" maxlength="80" autocomplete="off"></div>
+        <div class="btnrow"><p class="count" id="libCount" style="margin:0"></p></div>
+      </div>
+      <ul class="items" id="itemList" style="margin-top:.6rem"></ul>
+    </section>
+
+    <div class="layout2">
+      <section class="card" aria-labelledby="labH">
+        <h2 id="labH">Copy labels</h2>
+        <p class="hint">One label for every copy that is on the shelf or out, 30 to a sheet of address labels (1 by 2&#8319;&frasl;&#8328; inch). Each holds a QR code with the copy&rsquo;s code, so scanning it opens that copy here.</p>
+        <p class="count" id="labCount"></p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewLabels">Preview labels</button>
+          <button type="button" id="printLabels">Print labels</button>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="setH">
+        <h2 id="setH">Loan length and other equipment</h2>
+        <div class="row">
+          <div class="f"><label for="bookDays">A book is due after (days)</label><input type="number" id="bookDays" min="1" max="365" step="1"></div>
+          <div class="f"><label for="equipDays">Equipment is due after (days)</label><input type="number" id="equipDays" min="1" max="365" step="1"></div>
+        </div>
+        <div style="margin-top:.9rem">
+          <p class="hint" style="margin-top:0">Already label equipment in the QR Code Generator? Bring those codes in as equipment copies; the stickers you already printed keep working. The page reads that tool&rsquo;s list once and changes nothing there.</p>
+          <button type="button" class="secondary" id="importInv">Import equipment from QR Code Generator</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ CHECK OUT / IN ============ -->
+  <div id="viewDesk" hidden>
+    <section class="card" aria-labelledby="scanH">
+      <h2 id="scanH">Scan or type a label</h2>
+      <form id="scanForm" autocomplete="off">
+        <div class="row">
+          <div class="f wide"><label for="scanText">Code from a copy label</label><input type="text" id="scanText" maxlength="60" autocomplete="off" spellcheck="false"></div>
+          <div class="btnrow">
+            <button type="submit" id="scanFind">Find this copy</button>
+            <button type="button" class="secondary" id="scanCam">Scan with the camera</button>
+          </div>
+        </div>
+      </form>
+      <p class="hint" style="margin:.5rem 0 0">A USB barcode scanner types the code and presses Enter, so it works in this box.</p>
+      <div class="scanbox" id="scanBox" hidden>
+        <video id="scanVideo" playsinline muted aria-label="Camera view for scanning a label"></video>
+        <button type="button" class="secondary" id="scanStop">Stop the camera</button>
+      </div>
+      <div class="found" id="found" hidden></div>
+    </section>
+
+    <div class="layout2">
+      <section class="card" aria-labelledby="outH">
+        <h2 id="outH">Check out</h2>
+        <div class="row">
+          <div class="f wide"><label for="rosterSel">Class</label><select id="rosterSel"></select></div>
+          <div class="f wide"><label for="studentSel">Student</label><select id="studentSel"></select></div>
+        </div>
+        <div style="margin-top:.7rem"><label for="typedName">Or a name that is not on a roster</label><input type="text" id="typedName" maxlength="80" autocomplete="off"></div>
+        <div class="row" style="margin-top:.7rem">
+          <div class="f wide"><label for="itemFind">Find an item</label><input type="search" id="itemFind" maxlength="80" autocomplete="off"></div>
+        </div>
+        <div class="row" style="margin-top:.7rem">
+          <div class="f wide"><label for="itemSel">Item</label><select id="itemSel"></select></div>
+          <div class="f"><label for="copySel">Copy</label><select id="copySel"></select></div>
+          <div class="f"><label for="dueDate">Due</label><input type="date" id="dueDate"></div>
+        </div>
+        <div class="btnrow" style="margin-top:.8rem"><button type="button" id="outBtn">Check out</button></div>
+      </section>
+      <section class="card" aria-labelledby="inH">
+        <h2 id="inH">Check in</h2>
+        <div><label for="loanSel">A copy that is out</label><select id="loanSel"></select></div>
+        <div class="btnrow" style="margin-top:.8rem">
+          <button type="button" id="inBtn">Check in</button>
+          <button type="button" class="danger" id="lostBtn">Never came back (mark lost)</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ OUT NOW ============ -->
+  <section class="card" id="viewOut" aria-labelledby="nowH" hidden>
+    <h2 id="nowH">Out now</h2>
+    <p class="count" id="outCount"></p>
+    <ul class="loans" id="outList"></ul>
+  </section>
+
+  <!-- ============ OVERDUE ============ -->
+  <section class="card" id="viewLate" aria-labelledby="lateH" hidden>
+    <h2 id="lateH">Overdue</h2>
+    <p class="count" id="lateCount"></p>
+    <div class="btnrow" style="margin-bottom:.6rem">
+      <button type="button" class="secondary" id="previewSlips">Preview slips</button>
+      <button type="button" id="printSlips">Print slips</button>
+    </div>
+    <p class="hint">One slip for each student who has something overdue, six to a page. Due today is not late.</p>
+    <ul class="loans" id="lateList"></ul>
+  </section>
+
+  <!-- ============ YEAR-END ============ -->
+  <section class="card" id="viewYear" aria-labelledby="yearH" hidden>
+    <h2 id="yearH">Year-end: who still has what</h2>
+    <div class="row">
+      <div class="f wide"><label for="yearSel">Class</label><select id="yearSel"></select></div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="previewYear">Preview list</button>
+        <button type="button" id="printYear">Print list</button>
+      </div>
+    </div>
+    <p class="hint">Print this before the year rolls over: the roll-over keeps the library and drops the loans, and a copy that was never returned is marked lost.</p>
+    <div id="yearBody"></div>
+  </section>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script>
+(function () {
+  'use strict';
+  var C = window.ClCore;
+  var STORE_KEY = 'classroom-library';
+  var INV_KEY = 'qr-code-generator-inventory';
+  var els = {};
+  ['note', 'todayDate', 'tabCatalog', 'tabDesk', 'tabOut', 'tabLate', 'tabYear', 'viewCatalog', 'viewDesk', 'viewOut', 'viewLate', 'viewYear',
+   'addForm', 'kindBook', 'kindEquip', 'addTitle', 'addTitleL', 'addAuthor', 'addGenre', 'authorBox', 'genreBox', 'addCopies', 'titleList',
+   'findBox', 'libCount', 'itemList', 'labCount', 'previewLabels', 'printLabels', 'bookDays', 'equipDays', 'importInv',
+   'scanForm', 'scanText', 'scanCam', 'scanBox', 'scanVideo', 'scanStop', 'found',
+   'rosterSel', 'studentSel', 'typedName', 'itemFind', 'itemSel', 'copySel', 'dueDate', 'outBtn', 'loanSel', 'inBtn', 'lostBtn',
+   'outCount', 'outList', 'lateCount', 'lateList', 'previewSlips', 'printSlips', 'yearSel', 'previewYear', 'printYear', 'yearBody', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function plural(n, w) { return n + ' ' + (n === 1 ? w : /y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's'); }
+  function say(text, isError) { setNote(text, isError); }
+  function localToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' : '') + d.getDate();
+  }
+  var WHY = {
+    item: 'That item is not in the library.', copy: 'That copy is not there.', unavailable: 'That copy is not on the shelf. Choose another copy or check it in first.',
+    borrower: 'Choose a student, or type a name.', date: 'Check the dates: the due date cannot be before today.', 'open-loan': 'Someone has a copy out. Check it in first.',
+    title: 'Type a title or a name first.', full: 'The library is full for that.', status: 'That cannot be set.'
+  };
+
+  /* ---------- storage ---------- */
+  var doc = C.normalize(Store.get(STORE_KEY, { 'default': null }));
+  var writing = false;
+  function save() {
+    writing = true;
+    try { Store.set(STORE_KEY, doc); } finally { writing = false; }
+  }
+  function today() { return C.validDate(els.todayDate.value) ? els.todayDate.value : localToday(); }
+  function put(next) { doc = next; save(); }
+
+  /* ---------- this visit only ---------- */
+  var view = 'catalog', dueTouched = false, editing = '', shownCap = 60;
+
+  /* ---------- the roster ---------- */
+  function rosterStudents(name) {
+    if (!name) return [];
+    var recs = [];
+    try { recs = Roster.getStudents(name) || []; } catch (e) { recs = []; }
+    if (recs.length) return recs.map(function (r) { return { id: r.id || '', name: r.name }; });
+    var names = [];
+    try { names = Roster.getRoster(name) || []; } catch (e2) { names = []; }
+    return names.map(function (n) { return { id: '', name: n }; });
+  }
+  /* a student renamed in the Class Roster Hub is followed by the roster id */
+  function followRenames() {
+    var index = {}, names = [];
+    try { names = Roster.listRosters() || []; } catch (e) { names = []; }
+    names.forEach(function (rn) { rosterStudents(rn).forEach(function (s) { if (s.id && !index[s.id]) index[s.id] = { name: s.name, roster: rn }; }); });
+    var r = C.followNames(doc, function (rid) { return index[rid] || null; });
+    if (r.changed) { doc = r.doc; save(); }
+    return r.changed;
+  }
+  var picker = Roster.mountRosterPicker(els.rosterSel, {
+    placeholder: 'Choose a class',
+    emptyLabel: 'No saved rosters yet',
+    onChange: function () { renderStudents(); }
+  });
+  Roster.onChange(function () { picker.refresh(); followRenames(); renderStudents(); renderAll(); });
+
+  function renderStudents() {
+    var name = els.rosterSel.value, list = rosterStudents(name);
+    els.studentSel.textContent = '';
+    els.studentSel.appendChild(new Option(list.length ? 'Choose a student' : (name ? 'This roster has no students' : 'Choose a class first'), ''));
+    list.forEach(function (s, i) { els.studentSel.appendChild(new Option(s.name, String(i))); });
+  }
+  function chosenBorrower() {
+    var typed = els.typedName.value.replace(/\s+/g, ' ').trim();
+    if (typed) return { rid: '', name: typed.slice(0, C.MAX_NAME), roster: '' };
+    var list = rosterStudents(els.rosterSel.value), i = els.studentSel.value;
+    if (i === '' || !list[Number(i)]) return null;
+    return { rid: list[Number(i)].id, name: list[Number(i)].name, roster: els.rosterSel.value };
+  }
+
+  /* ---------- focus survives a redraw ---------- */
+  function withFocus(fn) {
+    var a = document.activeElement, key = a && a.getAttribute ? a.getAttribute('data-fk') : null;
+    fn();
+    if (!key) return;
+    var again = document.querySelector('[data-fk="' + key.replace(/["\\]/g, '') + '"]');
+    if (again) again.focus();
+  }
+
+  /* ---------- drawing ---------- */
+  function renderAll() {
+    renderCatalog();
+    renderSettings();
+    renderDesk();
+    renderOut();
+    renderLate();
+    renderYear();
+    renderView();
+  }
+  function renderView() {
+    var tabs = { catalog: 'tabCatalog', desk: 'tabDesk', out: 'tabOut', late: 'tabLate', year: 'tabYear' };
+    var panes = { catalog: 'viewCatalog', desk: 'viewDesk', out: 'viewOut', late: 'viewLate', year: 'viewYear' };
+    Object.keys(tabs).forEach(function (k) {
+      els[tabs[k]].setAttribute('aria-pressed', String(view === k));
+      els[panes[k]].hidden = view !== k;
+    });
+  }
+  function ownTitles() { return doc.items.filter(function (i) { return i.kind === 'book'; }).map(function (i) { return i.title; }); }
+
+  function copyStatusText(item, c) {
+    var l = C.openLoan(doc, item.id, c.n);
+    if (l) return 'Out to ' + l.borrower.name + (l.borrower.roster ? ' (' + l.borrower.roster + ')' : '') + ', due ' + C.dateText(l.due);
+    return c.status === 'in' ? 'On the shelf' : c.status === 'lost' ? 'Lost' : 'Retired';
+  }
+  function matches(item, q) {
+    if (!q) return true;
+    var hay = C.normKey(item.title + ' ' + item.author + ' ' + item.genre + ' ' + (item.kind === 'equipment' ? 'equipment' : 'book'));
+    return C.normKey(q).split(' ').every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function actBtn(text, act, item, n, label) {
+    var b = h('button', 'secondary small', text);
+    b.type = 'button';
+    b.setAttribute('data-act', act); b.setAttribute('data-item', item.id);
+    if (n) b.setAttribute('data-copy', String(n));
+    b.setAttribute('data-fk', act + ':' + item.id + ':' + (n || ''));
+    b.setAttribute('aria-label', label);
+    return b;
+  }
+  function itemRow(item) {
+    var li = h('li', 'item'), s = C.summary(item), head = h('div', 'head');
+    head.appendChild(h('span', 'ttl', item.title));
+    var meta = [item.kind === 'equipment' ? 'Equipment' : 'Book'];
+    if (item.author) meta.push(item.author);
+    if (item.genre) meta.push(item.genre);
+    meta.push(s['in'] + ' of ' + s.total + ' on the shelf' + (s.out ? ', ' + s.out + ' out' : '') + (s.lost ? ', ' + s.lost + ' lost' : ''));
+    head.appendChild(h('span', 'meta', meta.join(' \u00b7 ')));
+    li.appendChild(head);
+    if (editing === item.id) {
+      var ed = h('div', 'editor'), f1 = h('div'), l1 = h('label', '', 'Title'), i1 = h('input');
+      i1.type = 'text'; i1.maxLength = C.MAX_TITLE; i1.value = item.title; i1.id = 'edT'; l1.htmlFor = 'edT';
+      f1.appendChild(l1); f1.appendChild(i1); ed.appendChild(f1);
+      var i2 = h('input'), i3 = h('input');
+      if (item.kind === 'book') {
+        var f2 = h('div'), l2 = h('label', '', 'Author'), f3 = h('div'), l3 = h('label', '', 'Genre');
+        i2.type = 'text'; i2.maxLength = C.MAX_FIELD; i2.value = item.author; i2.id = 'edA'; l2.htmlFor = 'edA';
+        i3.type = 'text'; i3.maxLength = C.MAX_FIELD; i3.value = item.genre; i3.id = 'edG'; l3.htmlFor = 'edG';
+        f2.appendChild(l2); f2.appendChild(i2); f3.appendChild(l3); f3.appendChild(i3); ed.appendChild(f2); ed.appendChild(f3);
+      }
+      var br = h('div', 'btnrow'), sv = h('button', '', 'Save'), cn = h('button', 'secondary', 'Cancel');
+      sv.type = 'button'; cn.type = 'button';
+      sv.addEventListener('click', function () {
+        var r = C.editItem(doc, item.id, { title: i1.value, author: i2.value, genre: i3.value });
+        if (!r.ok) { say(WHY[r.error] || 'That could not be saved.', true); return; }
+        if (item.kind === 'book') BookTitles.add({ title: i1.value, author: i2.value, genre: i3.value });
+        editing = ''; put(r.doc); renderAll(); say('Saved.');
+      });
+      cn.addEventListener('click', function () { editing = ''; renderCatalog(); });
+      br.appendChild(sv); br.appendChild(cn); ed.appendChild(br);
+      li.appendChild(ed);
+    }
+    var acts = h('div', 'acts');
+    var nm = item.title.length > 60 ? item.title.slice(0, 59) + '\u2026' : item.title;
+    acts.appendChild(actBtn('Add a copy', 'addcopy', item, 0, 'Add a copy of ' + nm));
+    if (editing !== item.id) acts.appendChild(actBtn('Edit', 'edit', item, 0, 'Edit ' + nm));
+    var del = actBtn('Delete', 'delete', item, 0, 'Delete ' + nm + ' and its history');
+    del.classList.remove('secondary'); del.classList.add('danger');
+    if (s.out) { del.disabled = true; del.title = 'A copy is out. Check it in first.'; }
+    acts.appendChild(del);
+    li.appendChild(acts);
+    var ul = h('ul', 'copies');
+    item.copies.forEach(function (c) {
+      var cl = h('li');
+      cl.appendChild(h('span', 'cn', 'Copy ' + c.n));
+      cl.appendChild(h('span', 'cc', c.code));
+      cl.appendChild(h('span', 'cs', copyStatusText(item, c)));
+      var open = !!C.openLoan(doc, item.id, c.n);
+      if (!open && c.status === 'in') {
+        cl.appendChild(actBtn('Mark lost', 'lose', item, c.n, 'Mark copy ' + c.n + ' of ' + nm + ' lost'));
+        cl.appendChild(actBtn('Retire', 'retire', item, c.n, 'Retire copy ' + c.n + ' of ' + nm));
+      } else if (!open) {
+        cl.appendChild(actBtn('Back on the shelf', 'restore', item, c.n, 'Put copy ' + c.n + ' of ' + nm + ' back on the shelf'));
+      }
+      ul.appendChild(cl);
+    });
+    li.appendChild(ul);
+    return li;
+  }
+  function renderCatalog() {
+    BookTitles.fill(els.titleList, ownTitles());
+    var q = els.findBox.value, list = doc.items.filter(function (i) { return matches(i, q); });
+    list.sort(function (a, b) { return C.normKey(a.title) < C.normKey(b.title) ? -1 : C.normKey(a.title) > C.normKey(b.title) ? 1 : 0; });
+    var copies = doc.items.reduce(function (n, i) { return n + C.summary(i).total; }, 0);
+    els.libCount.textContent = doc.items.length
+      ? plural(doc.items.length, 'item') + ', ' + plural(copies, 'copy') + (q ? '; ' + list.length + ' match' + (list.length === 1 ? '' : 'es') : '')
+      : 'Nothing here yet.';
+    els.itemList.textContent = '';
+    list.slice(0, shownCap).forEach(function (i) { els.itemList.appendChild(itemRow(i)); });
+    if (list.length > shownCap) {
+      var more = h('li', 'none'), mb = h('button', 'secondary', 'Show more (' + (list.length - shownCap) + ' not shown)');
+      mb.type = 'button';
+      mb.addEventListener('click', function () { shownCap += 60; renderCatalog(); });
+      more.appendChild(mb); els.itemList.appendChild(more);
+    }
+    if (!list.length) els.itemList.appendChild(h('li', 'none', doc.items.length ? 'Nothing matches that.' : 'Add a book or a piece of equipment above.'));
+    var labs = C.labels(doc).length;
+    els.labCount.textContent = labs ? plural(labs, 'label') + ' on ' + plural(C.labelPages(labs), 'sheet') + '.' : 'Nothing to label yet.';
+    els.previewLabels.disabled = els.printLabels.disabled = !labs;
+  }
+  function renderSettings() {
+    if (document.activeElement !== els.bookDays) els.bookDays.value = doc.settings.bookDays;
+    if (document.activeElement !== els.equipDays) els.equipDays.value = doc.settings.equipmentDays;
+  }
+
+  /* ---------- the catalog's actions ---------- */
+  function kind() { return els.kindEquip.checked ? 'equipment' : 'book'; }
+  function setKindUi() {
+    var eq = kind() === 'equipment';
+    els.authorBox.hidden = els.genreBox.hidden = eq;
+    els.addTitleL.textContent = eq ? 'Name' : 'Title';
+    if (eq) els.addTitle.removeAttribute('list'); else els.addTitle.setAttribute('list', 'titleList');
+  }
+  els.kindBook.addEventListener('change', setKindUi);
+  els.kindEquip.addEventListener('change', setKindUi);
+  /* a title the shared book list knows fills the author and genre, only into an empty field */
+  els.addTitle.addEventListener('change', function () {
+    if (kind() !== 'book') return;
+    var known = BookTitles.find(els.addTitle.value);
+    if (!known) return;
+    if (known.author && !els.addAuthor.value.trim()) els.addAuthor.value = known.author;
+    if (known.genre && !els.addGenre.value.trim()) els.addGenre.value = known.genre;
+  });
+  els.addForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    var k = kind(), r = C.addItem(doc, { kind: k, title: els.addTitle.value, author: els.addAuthor.value, genre: els.addGenre.value, copies: els.addCopies.value });
+    if (!r.ok) { say(WHY[r.error] || 'That could not be added.', true); els.addTitle.focus(); return; }
+    var title = C.itemOf(r.doc, r.id).title;
+    if (k === 'book') { var it = C.itemOf(r.doc, r.id); BookTitles.add({ title: it.title, author: it.author, genre: it.genre }); }
+    put(r.doc);
+    els.addTitle.value = ''; els.addAuthor.value = ''; els.addGenre.value = ''; els.addCopies.value = '1';
+    renderAll();
+    say(r.merged ? plural(r.added, 'copy') + ' added to ' + title + '.' : title + ' added with ' + plural(r.added, 'copy') + '.');
+    els.addTitle.focus();
+  });
+  els.findBox.addEventListener('input', function () { shownCap = 60; renderCatalog(); });
+  els.itemList.addEventListener('click', function (evt) {
+    var t = evt.target.closest ? evt.target.closest('button[data-act]') : null;
+    if (!t || t.disabled) return;
+    var act = t.getAttribute('data-act'), id = t.getAttribute('data-item'), n = Number(t.getAttribute('data-copy')) || 0, item = C.itemOf(doc, id), r;
+    if (!item) return;
+    if (act === 'edit') { editing = id; withFocus(renderCatalog); var f = document.getElementById('edT'); if (f) f.focus(); return; }
+    if (act === 'addcopy') { r = C.addCopies(doc, id, 1); if (!r.ok) { say(WHY[r.error], true); return; } say('Copy ' + r.copies[0] + ' of ' + item.title + ' added.'); }
+    else if (act === 'delete') {
+      if (!window.confirm('Delete "' + item.title + '" and its loan history? Its labels will stop working.')) return;
+      r = C.removeItem(doc, id); if (!r.ok) { say(WHY[r.error], true); return; } say(item.title + ' deleted.');
+    }
+    else if (act === 'lose') { r = C.setCopyStatus(doc, id, n, 'lost'); if (!r.ok) { say(WHY[r.error], true); return; } say('Copy ' + n + ' of ' + item.title + ' is marked lost.'); }
+    else if (act === 'retire') { r = C.setCopyStatus(doc, id, n, 'retired'); if (!r.ok) { say(WHY[r.error], true); return; } say('Copy ' + n + ' of ' + item.title + ' is retired.'); }
+    else if (act === 'restore') { r = C.setCopyStatus(doc, id, n, 'in'); if (!r.ok) { say(WHY[r.error], true); return; } say('Copy ' + n + ' of ' + item.title + ' is back on the shelf.'); }
+    else return;
+    withFocus(function () { put(r.doc); renderAll(); });
+  });
+  function setDays() {
+    var r = C.setSettings(doc, { bookDays: els.bookDays.value, equipmentDays: els.equipDays.value });
+    put(r.doc); dueTouched = false; renderAll(); say('Loan lengths saved.');
+  }
+  els.bookDays.addEventListener('change', setDays);
+  els.equipDays.addEventListener('change', setDays);
+  els.importInv.addEventListener('click', function () {
+    var inv = null;
+    try { inv = JSON.parse(localStorage.getItem(INV_KEY) || 'null'); } catch (e) { inv = null; }
+    if (!inv || typeof inv !== 'object' || Array.isArray(inv) || !Object.keys(inv).length) { say('No equipment codes were found in the QR Code Generator on this device.', true); return; }
+    var r = C.importInventory(doc, inv);
+    if (!r.added) { say('Nothing new: ' + plural(r.skipped, 'code') + ' already here or unusable.', true); return; }
+    put(r.doc); renderAll();
+    say(plural(r.added, 'code') + ' brought in as equipment copies' + (r.skipped ? '; ' + r.skipped + ' skipped' : '') + '. Who has each one now was not imported.');
+  });
+
+  /* ---------- check out / in ---------- */
+  function dueFor() {
+    var itemId = els.itemSel.value;
+    return itemId ? C.addDays(today(), C.defaultDays(doc, itemId)) : '';
+  }
+  function renderItemChoices() {
+    var q = els.itemFind.value, keep = els.itemSel.value, books = [], gear = [];
+    doc.items.forEach(function (i) {
+      if (!C.availableCopy(doc, i.id) || !matches(i, q)) return;
+      (i.kind === 'equipment' ? gear : books).push(i);
+    });
+    var byT = function (a, b) { return C.normKey(a.title) < C.normKey(b.title) ? -1 : C.normKey(a.title) > C.normKey(b.title) ? 1 : 0; };
+    els.itemSel.textContent = '';
+    els.itemSel.appendChild(new Option(books.length + gear.length ? 'Choose an item' : (q ? 'Nothing on the shelf matches' : 'Nothing is on the shelf'), ''));
+    [['Books', books], ['Equipment', gear]].forEach(function (g) {
+      if (!g[1].length) return;
+      var og = document.createElement('optgroup');
+      og.label = g[0];
+      g[1].sort(byT).slice(0, 300).forEach(function (i) { og.appendChild(new Option(i.title + ' (' + C.summary(i)['in'] + ' on the shelf)', i.id)); });
+      els.itemSel.appendChild(og);
+    });
+    var has = [].some.call(els.itemSel.options, function (o) { return o.value === keep; });
+    els.itemSel.value = has ? keep : '';
+    renderCopyChoices();
+  }
+  function renderCopyChoices() {
+    var item = C.itemOf(doc, els.itemSel.value), keep = els.copySel.value;
+    els.copySel.textContent = '';
+    els.copySel.appendChild(new Option(item ? 'First one on the shelf' : 'Choose an item first', ''));
+    if (item) item.copies.filter(function (c) { return c.status === 'in'; }).forEach(function (c) { els.copySel.appendChild(new Option('Copy ' + c.n, String(c.n))); });
+    var has = [].some.call(els.copySel.options, function (o) { return o.value === keep; });
+    els.copySel.value = has ? keep : '';
+    if (!dueTouched) els.dueDate.value = dueFor();
+  }
+  function renderLoanChoices() {
+    var keep = els.loanSel.value, list = C.outNow(doc, today());
+    els.loanSel.textContent = '';
+    els.loanSel.appendChild(new Option(list.length ? 'Choose a copy' : 'Nothing is out', ''));
+    list.forEach(function (e) {
+      els.loanSel.appendChild(new Option(C.short(e.item.title, 60) + ', copy ' + e.loan.copy + ': ' + e.loan.borrower.name + ' (due ' + C.dateText(e.loan.due) + ')', e.loan.id));
+    });
+    var has = [].some.call(els.loanSel.options, function (o) { return o.value === keep; });
+    els.loanSel.value = has ? keep : '';
+  }
+  function renderDesk() {
+    renderItemChoices();
+    renderLoanChoices();
+    if (!els.studentSel.options.length) renderStudents();
+  }
+  els.itemFind.addEventListener('input', function () { renderItemChoices(); });
+  els.itemSel.addEventListener('change', function () { dueTouched = false; renderCopyChoices(); });
+  els.copySel.addEventListener('change', function () { });
+  els.dueDate.addEventListener('change', function () { dueTouched = true; });
+  els.todayDate.addEventListener('change', function () {
+    if (!C.validDate(els.todayDate.value)) els.todayDate.value = localToday();
+    dueTouched = false; renderAll();
+  });
+  els.studentSel.addEventListener('change', function () { if (els.studentSel.value !== '') els.typedName.value = ''; });
+  els.outBtn.addEventListener('click', function () {
+    var b = chosenBorrower();
+    if (!els.itemSel.value) { say('Choose an item first.', true); els.itemSel.focus(); return; }
+    if (!b) { say(WHY.borrower, true); els.studentSel.focus(); return; }
+    var r = C.checkOut(doc, { itemId: els.itemSel.value, copy: els.copySel.value, borrower: b, today: today(), due: els.dueDate.value });
+    if (!r.ok) { say(WHY[r.error] || 'That could not be checked out.', true); return; }
+    var item = C.itemOf(r.doc, r.loan.itemId);
+    put(r.doc);
+    els.typedName.value = ''; els.studentSel.value = ''; dueTouched = false; els.copySel.value = '';
+    renderAll();
+    say(item.title + (item.copies.length > 1 ? ' (copy ' + r.loan.copy + ')' : '') + ' is out to ' + b.name + ', due ' + C.dateText(r.loan.due) + '.');
+  });
+  function checkInLoan(id, lost) {
+    var e = C.outNow(doc, today()).filter(function (x) { return x.loan.id === id; })[0];
+    if (!e) { say('That copy is not out.', true); return; }
+    var r = lost ? C.markLost(doc, { loanId: id, today: today() }) : C.checkIn(doc, { loanId: id, today: today() });
+    if (!r.ok) { say(WHY[r.error] || 'That could not be checked in.', true); return; }
+    withFocus(function () { put(r.doc); renderAll(); });
+    var what = C.short(e.item.title, 60) + (e.item.copies.length > 1 ? ' (copy ' + e.loan.copy + ')' : '');
+    say(lost ? what + ' from ' + e.loan.borrower.name + ' is marked lost.' : what + ' is back from ' + e.loan.borrower.name + (r.daysLate ? ', ' + C.lateText(r.daysLate) + '.' : ', on time.'));
+  }
+  els.inBtn.addEventListener('click', function () { if (!els.loanSel.value) { say('Choose the copy that is coming back.', true); els.loanSel.focus(); return; } checkInLoan(els.loanSel.value, false); });
+  els.lostBtn.addEventListener('click', function () {
+    if (!els.loanSel.value) { say('Choose the copy that never came back.', true); els.loanSel.focus(); return; }
+    if (!window.confirm('Mark this copy lost? The loan is closed today and the copy comes off the shelf.')) return;
+    checkInLoan(els.loanSel.value, true);
+  });
+
+  /* ---------- a scanned or typed code ---------- */
+  function showFound(code) {
+    var hit = C.findCopy(doc, code);
+    els.found.textContent = '';
+    if (!hit) { els.found.hidden = false; els.found.appendChild(h('p', '', 'No copy in this library has the code \u201c' + C.short(code, 40) + '\u201d.')); say('That code is not in this library.', true); return; }
+    var item = hit.item, c = hit.copy, loan = C.openLoan(doc, item.id, c.n);
+    els.found.hidden = false;
+    els.found.appendChild(h('p', '', item.title + (item.copies.length > 1 ? ', copy ' + c.n : '') + (item.author ? ' by ' + item.author : '')));
+    els.found.appendChild(h('p', '', copyStatusText(item, c) + '.'));
+    var br = h('div', 'btnrow');
+    if (loan) {
+      var inb = h('button', '', 'Check in');
+      inb.type = 'button'; inb.id = 'foundIn';
+      inb.addEventListener('click', function () { checkInLoan(loan.id, false); showFound(code); });
+      br.appendChild(inb);
+    } else if (c.status === 'in') {
+      var outb = h('button', '', 'Set up a check out');
+      outb.type = 'button'; outb.id = 'foundOut';
+      outb.addEventListener('click', function () {
+        els.itemFind.value = ''; renderItemChoices();
+        els.itemSel.value = item.id; dueTouched = false; renderCopyChoices(); els.copySel.value = String(c.n);
+        say(item.title + ' (copy ' + c.n + ') is chosen. Pick the student, then press Check out.');
+        els.studentSel.focus();
+      });
+      br.appendChild(outb);
+    }
+    if (br.firstChild) els.found.appendChild(br);
+    say('Found ' + C.short(item.title, 60) + ', copy ' + c.n + '.');
+  }
+  els.scanForm.addEventListener('submit', function (evt) {
+    evt.preventDefault();
+    var t = els.scanText.value.trim();
+    if (!t) { say('Type or scan a code first.', true); els.scanText.focus(); return; }
+    showFound(t);
+    els.scanText.value = '';
+  });
+  /* the camera: jsQR and the scan wrapper are loaded only when the button is pressed */
+  var scanner = null;
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src; s.onload = resolve; s.onerror = function () { reject(new Error('load')); };
+      document.head.appendChild(s);
+    });
+  }
+  function stopScan() {
+    if (scanner) { try { scanner.stop(); } catch (e) { /* already stopped */ } scanner = null; }
+    els.scanBox.hidden = true;
+  }
+  els.scanStop.addEventListener('click', function () { stopScan(); say('The camera is off.'); els.scanCam.focus(); });
+  els.scanCam.addEventListener('click', function () {
+    if (scanner) return;
+    els.scanBox.hidden = false;
+    say('Starting the camera\u2026');
+    var libs = window.jsQR ? Promise.resolve() : loadScript('../_shared/vendor/jsqr/jsqr.js');
+    libs.then(function () { return window.QRScan ? null : loadScript('../_shared/qr-scan.js'); }).then(function () {
+      scanner = window.QRScan.scanQRFromCamera(els.scanVideo, {
+        onResult: function (text) { scanner = null; els.scanBox.hidden = true; showFound(text); },
+        onError: function () { scanner = null; els.scanBox.hidden = true; say('The camera could not be opened. Allow camera access, or type the code from the label.', true); }
+      });
+    }).catch(function () { els.scanBox.hidden = true; say('The scanner could not be loaded. Type the code from the label instead.', true); });
+  });
+
+  /* ---------- out now, overdue ---------- */
+  function loanRow(e, withLate) {
+    var li = h('li', 'loan' + (e.daysLate > 0 ? ' is-late' : ''));
+    var what = h('span', 'what', e.item.title);
+    what.appendChild(h('small', '', (e.item.kind === 'equipment' ? 'Equipment' : 'Book') + (e.item.copies.length > 1 ? ', copy ' + e.loan.copy : '')));
+    li.appendChild(what);
+    var who = h('span', 'who', e.loan.borrower.name);
+    who.appendChild(h('small', '', e.loan.borrower.roster || 'No class'));
+    li.appendChild(who);
+    var when = h('span', 'when', 'Due ' + C.dateText(e.loan.due));
+    when.appendChild(h('small', '', e.daysLate > 0 ? C.lateText(e.daysLate) + ' (out ' + C.dateText(e.loan.out) + ')' : C.leftText(e.daysLeft) + ' (out ' + C.dateText(e.loan.out) + ')'));
+    li.appendChild(when);
+    var b = h('button', 'secondary small', 'Check in');
+    b.type = 'button'; b.setAttribute('data-loan', e.loan.id); b.setAttribute('data-fk', 'ci:' + e.loan.id);
+    b.setAttribute('aria-label', 'Check in ' + C.short(e.item.title, 50) + (e.item.copies.length > 1 ? ' copy ' + e.loan.copy : '') + ' from ' + e.loan.borrower.name);
+    li.appendChild(b);
+    return li;
+  }
+  function renderOut() {
+    var list = C.outNow(doc, today()), late = list.filter(function (e) { return e.daysLate > 0; }).length;
+    els.outCount.textContent = list.length ? plural(list.length, 'copy') + ' out' + (late ? ', ' + late + ' overdue' : '') + '. Soonest due first.' : 'Nothing is out.';
+    els.outList.textContent = '';
+    list.forEach(function (e) { els.outList.appendChild(loanRow(e)); });
+    if (!list.length) els.outList.appendChild(h('li', 'none', 'Every copy is on the shelf.'));
+  }
+  function renderLate() {
+    var list = C.overdue(doc, today()), who = C.byBorrower(doc, today(), list).length;
+    els.lateCount.textContent = list.length ? plural(list.length, 'copy') + ' overdue, held by ' + plural(who, 'student') + '. The longest overdue first.' : 'Nothing is overdue.';
+    els.lateList.textContent = '';
+    list.forEach(function (e) { els.lateList.appendChild(loanRow(e)); });
+    if (!list.length) els.lateList.appendChild(h('li', 'none', 'Nothing is overdue today.'));
+    els.previewSlips.disabled = els.printSlips.disabled = !list.length;
+  }
+  function onLoanClick(evt) {
+    var t = evt.target.closest ? evt.target.closest('button[data-loan]') : null;
+    if (t && !t.disabled) checkInLoan(t.getAttribute('data-loan'), false);
+  }
+  els.outList.addEventListener('click', onLoanClick);
+  els.lateList.addEventListener('click', onLoanClick);
+
+  /* ---------- year-end ---------- */
+  function renderYear() {
+    var keep = els.yearSel.value, classes = C.classesOut(doc);
+    els.yearSel.textContent = '';
+    els.yearSel.appendChild(new Option('All classes', '__all'));
+    classes.forEach(function (c) { els.yearSel.appendChild(new Option(c || 'No class (typed names)', c || '__none')); });
+    var has = [].some.call(els.yearSel.options, function (o) { return o.value === keep; });
+    els.yearSel.value = has ? keep : '__all';
+    var pick = yearPick(), groups = C.yearEnd(doc, pick, today());
+    els.yearBody.textContent = '';
+    groups.forEach(function (g) {
+      var box = h('div', 'group');
+      box.appendChild(h('h3', '', (g.roster || 'No class (typed names)') + ' \u2014 ' + plural(g.borrowers.length, 'student')));
+      var ul = h('ul', 'loans');
+      g.borrowers.forEach(function (b) {
+        var li = h('li', 'loan'), nm = h('span', 'who', b.borrower.name), what = h('span', 'what');
+        b.loans.forEach(function (e, i) { what.appendChild(h('span', '', (i ? '; ' : '') + C.itemLabel(e))); });
+        li.appendChild(nm); li.appendChild(what);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      els.yearBody.appendChild(box);
+    });
+    if (!groups.length) els.yearBody.appendChild(h('p', 'none', 'Nothing is out, so there is nothing to list.'));
+    els.previewYear.disabled = els.printYear.disabled = !groups.length;
+  }
+  function yearPick() { var v = els.yearSel.value; return v === '__none' ? '' : (v || '__all'); }
+  els.yearSel.addEventListener('change', renderYear);
+
+  /* ---------- the tabs ---------- */
+  [['tabCatalog', 'catalog'], ['tabDesk', 'desk'], ['tabOut', 'out'], ['tabLate', 'late'], ['tabYear', 'year']].forEach(function (p) {
+    els[p[0]].addEventListener('click', function () {
+      if (view === 'desk' && p[1] !== 'desk') stopScan();
+      view = p[1]; renderAll();
+    });
+  });
+
+  /* ---------- print ---------- */
+  function th(text) { var c = h('th', '', text); c.scope = 'col'; return c; }
+  function buildLabels() {
+    var labs = C.labels(doc);
+    if (!labs.length) return false;
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in 0.19in' });
+    els.printArea.setAttribute('data-print', 'labels');
+    PrintKit.renderCards(els.printArea, labs, '3x10', function (l) {
+      var card = h('div', 'cl-label'), cv = document.createElement('canvas');
+      cv.setAttribute('role', 'img');
+      cv.setAttribute('aria-label', 'QR code ' + l.code);
+      try { window.QrDraw.draw(cv, l.code, { px: 3, dpr: 3, level: 'M' }); } catch (e) { /* the text below still names the copy */ }
+      card.appendChild(cv);
+      var t = h('div', 'cl-lt');
+      t.appendChild(h('p', 'cl-ttl', C.short(l.title, 56)));
+      t.appendChild(h('p', 'cl-sub', (l.kind === 'equipment' ? 'Equipment' : 'Book') + (l.many ? ' \u00b7 copy ' + l.n : '')));
+      t.appendChild(h('p', 'cl-code', l.code));
+      card.appendChild(t);
+      return card;
+    });
+    return true;
+  }
+  function buildSlips() {
+    var groups = C.byBorrower(doc, today(), C.overdue(doc, today()));
+    if (!groups.length) return false;
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    els.printArea.setAttribute('data-print', 'slips');
+    PrintKit.renderCards(els.printArea, groups, '2x3', function (g) {
+      var s = C.overdueSlip(g, today()), card = h('div', 'cl-slip');
+      card.appendChild(h('h2', '', C.SLIP.title));
+      card.appendChild(h('p', 'cl-name', s.name));
+      var ul = h('ul');
+      s.lines.forEach(function (ln) { ul.appendChild(h('li', '', ln)); });
+      if (s.more) ul.appendChild(h('li', '', C.SLIP.more(s.more)));
+      card.appendChild(ul);
+      card.appendChild(h('p', 'cl-ask', C.SLIP.ask));
+      return card;
+    });
+    return true;
+  }
+  function buildYear() {
+    var groups = C.yearEnd(doc, yearPick(), today());
+    if (!groups.length) return false;
+    PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    els.printArea.setAttribute('data-print', 'yearend');
+    groups.forEach(function (g) {
+      var sheet = h('div', 'cl-sheet pk-page');
+      sheet.appendChild(h('h1', '', g.roster || 'No class'));
+      sheet.appendChild(h('p', 'cl-subh', 'Who still has what \u00b7 ' + C.dateText(today()) + ' \u00b7 ' + plural(g.borrowers.length, 'student')));
+      var table = h('table', 'cl-table'), colgroup = h('colgroup'), head = h('thead'), hr = h('tr');
+      ['26%', '44%', '8%', '22%'].forEach(function (w) { var c = h('col'); c.style.width = w; colgroup.appendChild(c); });
+      table.appendChild(colgroup);
+      ['Student', 'Item', 'Copy', 'Due'].forEach(function (t) { hr.appendChild(th(t)); });
+      head.appendChild(hr); table.appendChild(head);
+      var body = h('tbody');
+      g.borrowers.forEach(function (b) {
+        b.loans.forEach(function (e, i) {
+          var tr = h('tr');
+          tr.appendChild(h('td', 'cl-nm', i ? '' : b.borrower.name));
+          tr.appendChild(h('td', '', e.item.title));
+          tr.appendChild(h('td', '', e.item.copies.length > 1 ? String(e.loan.copy) : ''));
+          tr.appendChild(h('td', '', C.dateText(e.loan.due)));
+          body.appendChild(tr);
+        });
+      });
+      table.appendChild(body); sheet.appendChild(table);
+      els.printArea.appendChild(sheet);
+    });
+    return true;
+  }
+  var builders = { labels: buildLabels, slips: buildSlips, yearend: buildYear };
+  function build(what) {
+    while (els.printArea.firstChild) els.printArea.removeChild(els.printArea.firstChild);
+    return builders[what]();
+  }
+  function printIt(what) { if (build(what)) window.print(); }
+  function previewIt(trigger, what) {
+    if (build(what)) PrintKit.preview({ trigger: trigger, onPrint: function () { printIt(what); } });
+  }
+  els.printLabels.addEventListener('click', function () { printIt('labels'); });
+  els.previewLabels.addEventListener('click', function () { previewIt(els.previewLabels, 'labels'); });
+  els.printSlips.addEventListener('click', function () { printIt('slips'); });
+  els.previewSlips.addEventListener('click', function () { previewIt(els.previewSlips, 'slips'); });
+  els.printYear.addEventListener('click', function () { printIt('yearend'); });
+  els.previewYear.addEventListener('click', function () { previewIt(els.previewYear, 'yearend'); });
+  var built = false;
+  window.addEventListener('beforeprint', function () {
+    if (!els.printArea.firstChild) built = build(view === 'late' ? 'slips' : view === 'year' ? 'yearend' : 'labels');
+  });
+  window.addEventListener('afterprint', function () { if (built) { while (els.printArea.firstChild) els.printArea.removeChild(els.printArea.firstChild); built = false; } });
+
+  /* ---------- another tab changed the key, or the shared title list did ---------- */
+  Store.onChange(STORE_KEY, function () {
+    if (writing) return;
+    doc = C.normalize(Store.get(STORE_KEY, { 'default': null }));
+    renderAll();
+  });
+  BookTitles.onChange(function () { BookTitles.fill(els.titleList, ownTitles()); });
+
+  els.todayDate.value = localToday();
+  doc = C.trim(doc, today());
+  followRenames();
+  renderStudents();
+  setKindUi();
+  renderAll();
+  window.__ready = true;
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
