@@ -902,6 +902,8 @@
     "Tools/time-zone-explorer/test/smoke-tze.mjs",
     "Tools/trig-explorer/test/tr-core.test.mjs",
     "Tools/trig-explorer/test/smoke-trig-explorer.mjs",
+    "Tools/conference-scheduler/test/core.test.mjs",
+    "Tools/conference-scheduler/test/smoke-conference-scheduler.mjs",
     "Tools/transformations-board/test/tb-core.test.mjs",
     "Tools/transformations-board/test/smoke-transformations-board.mjs",
     "Tools/transformations-board/test/tb-challenge.test.mjs",

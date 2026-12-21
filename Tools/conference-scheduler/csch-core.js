@@ -38,7 +38,7 @@
   /* The reminder slip's words. English only for now; the Spanish text is a later part and takes WG07's wording, not a
      translation made here. A slot marked 'es' prints the English slip until then. */
   var SLIP = {
-    en: { title: 'Parent-teacher conference', conferenceFor: 'Conference for', on: 'on', at: 'at', room: 'room', guardian: 'For' }
+    en: { title: 'Parent-teacher conference', conferenceFor: 'Conference for', on: 'on', at: 'at', room: 'room', guardian: 'Guardian' }
   };
 
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -171,7 +171,7 @@
     o.minutes = intIn(e.minutes, MIN_MINUTES, MAX_MINUTES, 15);
     o.breakEvery = intIn(e.breakEvery, 0, MAX_BREAK_EVERY, 0);
     o.breakMinutes = intIn(e.breakMinutes, 0, MAX_BREAK_MINUTES, 0);
-    o.room = oneLine(e.room, MAX_ROOM);
+    o.room = oneLine(e.room, MAX_ROOM).replace(/^(room|rm\.?)\s*/i, '').replace(/\.+$/, '').trim();
     o.roster = oneLine(e.roster, MAX_NAME);
     return o;
   }
@@ -192,9 +192,9 @@
     ev.slots.forEach(function (s) {
       if (s.brk) return;
       var target = byTime[s.time];
-      var used = s.status !== 'open' || s.name || s.note;
+      var used = s.status !== 'open' || s.name || s.note, named = !!s.name;
       if (target) { if (used) carry(s, target); }
-      else if (used) dropped.push({ time: s.time, name: s.name });
+      else if (named) dropped.push({ time: s.time, name: s.name });
     });
     out.slots = fresh;
     return { event: out, dropped: dropped };
@@ -317,12 +317,12 @@
 
   /* ---- the slip ---- */
 
-  /* "Conference for Avery Stone on Tuesday, March 2, 2027 at 4:15 PM, room 12." A missing date or room is left out, not blanked. */
+  /* "Conference for Avery Stone on Tuesday, March 2, 2027, at 4:15 PM, room 12." A missing date or room is left out, not blanked. */
   function slipLine(slot, ev, lang) {
     var w = SLIP[lang] || SLIP.en;
     var s = w.conferenceFor + ' ' + slot.name;
     var d = dateText(ev.date);
-    if (d) s += ' ' + w.on + ' ' + d;
+    if (d) s += ' ' + w.on + ' ' + d + ',';
     s += ' ' + w.at + ' ' + timeText(slot.time);
     if (ev.room) s += ', ' + w.room + ' ' + ev.room;
     return s + '.';

@@ -1024,6 +1024,25 @@
       writes: ['pcl_entries_v1'],   // WG06: "Log this in the Parent Contact Log", on the teacher's click
     },
     {
+      slug: 'conference-scheduler',
+      title: 'Conference Scheduler',
+      file: 'Tools/153-conference-scheduler.html',
+      category: 'docs-comm',
+      /* WG26 (AI-452): the teacher's own conference evening, on this device. One key, a Store envelope of
+         { v:1, current, events:{ id:{ title, date, start, end, minutes, breakEvery, breakMinutes, room, roster, slots:[...] } } }.
+         A slot holds a student's name, crh id, guardian and a private note, so it is student data; the rollover keeps
+         each evening's settings and empties the slots' names, guardians and notes. It reads the roster and its sidecar
+         and writes neither. It is NOT conference-signup/ (a Worker): it reads none of that tool's conf-* keys and makes
+         no network call; the .xlsx a staff member exports from it is read in the browser, on the teacher's choosing. No share link. */
+      keys: [
+        { k: 'conference-scheduler', student: true, rollover: 'reduce' },
+      ],
+      reads: [
+        'np_rosters',
+        'crh_students_v1',
+      ],
+    },
+    {
       slug: 'citation-generator',
       title: 'Citation Generator',
       file: 'Tools/082-citation-generator.html',

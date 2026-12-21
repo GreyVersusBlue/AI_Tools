@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Conference Scheduler</title>
-<meta name="description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a one-page schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
+<meta name="description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/153-conference-scheduler.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/153-conference-scheduler.html">
 <meta property="og:title" content="Conference Scheduler — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a one-page schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
+<meta property="og:description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Conference Scheduler — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a one-page schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
+<meta name="twitter:description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <!-- 153 Conference Scheduler (wishlist WG26, AI-452, 2026-12-21). THE TEACHER'S OWN EVENING: one teacher, one device, nothing
      leaves the browser. It is not the school sign-up (conference-signup/, a Worker families book on): this page makes no
@@ -260,7 +260,7 @@
 
     <section class="card" aria-labelledby="printH">
       <h2 id="printH">Print</h2>
-      <p class="hint">The schedule is one page with a blank notes column. The slips are six to a page, one for each family that has a slot.</p>
+      <p class="hint">The schedule is one page for an ordinary evening, with a blank notes column. The slips are six to a page, one for each family that has a slot.</p>
       <div class="btnrow">
         <button type="button" class="secondary" id="previewSched">Preview schedule</button>
         <button type="button" id="printSched">Print schedule</button>
@@ -274,7 +274,8 @@
 <script>
 (function () {
   'use strict';
-  var C = window.CschCore, STORE_KEY = 'conference-scheduler';
+  var C = window.CschCore;
+  var STORE_KEY = 'conference-scheduler';
   var els = {};
   ['note', 'startCard', 'startBtn', 'app', 'evSel', 'fTitle', 'newEv', 'delEv', 'fDate', 'fStart', 'fEnd', 'fMin', 'fEvery', 'fBreak', 'fRoom', 'shape',
    'viewPlan', 'viewNight', 'planView', 'nightView', 'rosterSel', 'famCount', 'famList', 'fillBtn', 'extraName', 'extraBtn', 'slotList',
@@ -628,7 +629,7 @@
     var e = ev(), r = C.configure(e, patch);
     if (r.dropped.length) {
       var who = r.dropped.map(function (d) { return C.timeText(d.time) + ' ' + d.name; }).join(', ');
-      if (!window.confirm('These changes take away ' + plural(r.dropped.length, 'booked slot') + ' (' + who + '). Their bookings would be removed. Go ahead?')) { renderEvent(e); return; }
+      if (!window.confirm('This change removes ' + plural(r.dropped.length, 'booked slot') + ' (' + who + '). Go ahead?')) { renderEvent(e); return; }
     }
     sel = null;
     put(r.event);
@@ -756,7 +757,7 @@
         if (!n) return;
         imp.picks = imp.picks.filter(function (q) { return q !== p; });
         put(n); renderAll(); renderImpPicks();
-        say(f.name + ' is now ' + impTime(s.time) + '.');
+        say(f.name + ' is now in the ' + impTime(s.time) + ' slot' + '.');
       });
       li.appendChild(use);
       els.impList.insertBefore(li, els.impList.firstChild);

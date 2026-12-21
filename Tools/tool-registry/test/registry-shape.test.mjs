@@ -265,7 +265,8 @@ console.log('Tool registry — shape and lookups (Path 4 P2)');
     'cjc_v1' /* 097's class jobs: each class's student names, jobs and 12 weeks, v646 (G27): student data; the rollover keeps the jobs and clears the students, weeks and memory */,
     'gvb-certificate-maker:awards' /* 042's year award log, [{ name, title, reason, iso }], v671 (G22): student names, so student data, deleted at the rollover */,
     'alc_v1' /* 123's attendance and lunch count, per class and day by roster id and name: student data, deleted at the rollover, v724 (G25) */,
-    'mwt_v1' /* 124's missing-work tracker: each class's students and who owes what, v724 (G26): student data, deleted at the rollover */];
+    'mwt_v1' /* 124's missing-work tracker: each class's students and who owes what, v724 (G26): student data, deleted at the rollover */,
+    'conference-scheduler' /* 153's conference evenings: each slot's student, id, guardian and private note, v1010 (WG26): student data; the rollover keeps each evening's settings and times and empties the slots' families and notes */];
 
   /* Keys the old list DID have a chance to cover and did not, which a later
      session has deliberately reclassified. This is a different excuse from the

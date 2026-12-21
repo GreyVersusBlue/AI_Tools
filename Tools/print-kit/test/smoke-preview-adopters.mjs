@@ -107,6 +107,7 @@
 //   Tools/151-time-zone-explorer.html   (AI-443: the worksheet and its key)
 //   Tools/152-trig-explorer.html   (AI-444: the worksheet and its key, on the Worksheet tab)
 //   Tools/150-geoboard-lab.html
+//   Tools/153-conference-scheduler.html   (AI-452: the schedule and the reminder slips)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -449,6 +450,16 @@ const ACW_047 = s => ({ name: 'Crit', activityName: 'Portrait Walk', copyCount: 
 const APL_048 = s => ({ currentId: 'p1', list: [{ id: 'p1', name: 'Show', title: 'Rm 214 — Spring 2026', labelsPerPage: '6', ecLevel: 'Q', layout: s.layout, placardQr: !!s.qr,
   entries: Array.from({ length: s.n }, (_, i) => ({ id: 'e' + i, title: 'Made-up piece ' + (i + 1), artist: 'Student ' + (i + 1) + ' Invented', medium: 'Charcoal on paper', size: '9 x 12 in', image: '',
     description: s.long && i % 3 === 0 ? 'Charcoal on newsprint, left side unfinished on purpose so the eye moves there first. '.repeat(6) : 'A made-up statement about piece ' + (i + 1) + '.' })) }] });
+// 153: a conference evening of 12 fifteen-minute slots from 4:00 PM, the first `n` booked (made-up names)
+const CSCH_153 = n => ({
+  title: 'Spring conferences', date: '2027-03-02', start: '16:00', end: '19:00', minutes: 15, breakEvery: 0, breakMinutes: 0, room: '12', roster: '',
+  slots: Array.from({ length: 12 }, (_, i) => {
+    const m = 16 * 60 + i * 15, booked = i < n;
+    return { time: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), mins: 15, studentId: null, name: booked ? 'Student Number' + String(i + 1).padStart(2, '0') : '',
+      guardian: booked ? 'Guardian Number' + (i + 1) : '', lang: 'en', status: booked ? 'booked' : 'open', note: '' };
+  }),
+});
+
 const TOOLS = [
   {
     // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
@@ -1973,6 +1984,24 @@ const TOOLS = [
       { name: 'twelve placards, QR codes and long statements', layout: 'placard', n: 12, qr: true, long: true, pages: 3 },
       { name: 'one table tent', layout: 'tent', n: 1, pages: 1 },
       { name: 'twelve table tents', layout: 'tent', n: 12, pages: 12 },
+    ],
+  },
+  {
+    // 153 (AI-452, WG26): two sheets, each with its own Preview and Print pair, built into #printArea by the button: the one-page
+    // schedule (a table, 12 rows for 12 slots) and the reminder slips (2x3 cards, six to a page, one per booked family). Portrait Letter.
+    // The evening is fed in as the stored `conference-scheduler` envelope; nothing else is stored.
+    n: '153', file: '153-conference-scheduler.html', piece: '.csch-table tbody tr:not([aria-hidden])', paper: LETTER,
+    buttons: [
+      { preview: 'previewSched', print: 'printSched', what: ' schedule', label: 'Preview schedule', piece: '.csch-table tbody tr:not([aria-hidden])' },
+      { preview: 'previewSlips', print: 'printSlips', what: ' slips', label: 'Preview slips', piece: '.csch-slip' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(what\); \} \}\)/],
+    store: s => [['conference-scheduler', JSON.stringify({ v: 1, data: { v: 1, current: 'e1', events: { e1: CSCH_153(s.n) } } })]],
+    off: { n: 0, buttons: ['previewSlips'] },
+    states: [
+      { name: 'twelve families', n: 12, pages: [1, 2] },
+      { name: 'seven families', n: 7, pages: [1, 2] },
+      { name: 'six families', n: 6, pages: [1, 1] },
     ],
   },
 ].filter(t => !only || t.n === only);

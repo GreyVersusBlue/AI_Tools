@@ -134,7 +134,7 @@ eq(C.shownTimes(ev, 'x')[0], '16:00', 'junk lateness is none');
 eq(JSON.stringify(nt).includes('16:40'), false, 'and nothing stored moved');
 
 // ---- the slip ----
-eq(C.slipLine(ev.slots[1], ev, 'en'), 'Conference for Avery Stone on Tuesday, March 2, 2027 at 4:15 PM, room 12.', 'the slip sentence');
+eq(C.slipLine(ev.slots[1], ev, 'en'), 'Conference for Avery Stone on Tuesday, March 2, 2027, at 4:15 PM, room 12.', 'the slip sentence');
 eq(C.slipLine(ev.slots[1], { ...ev, date: '', room: '' }, 'en'), 'Conference for Avery Stone at 4:15 PM.', 'no date and no room: both left out');
 eq(C.slipLine(ev.slots[1], ev, 'es'), C.slipLine(ev.slots[1], ev, 'en'), 'a Spanish slot prints the English slip until the Spanish text exists');
 eq(Object.keys(C.SLIP), ['en'], 'SLIP has English only');
@@ -224,6 +224,12 @@ eq([cfg3.event.slots.length, cfg3.dropped.map(d => d.time)], [18, ['16:15', '16:
 eq(cfg3.event.slots.filter(s => s.status === 'booked').map(s => s.time + s.name), ['16:00Avery Stone', '16:30Dana Stone', '17:00Eli Park'], '...by name and time');
 eq(JSON.stringify(cfgBase).includes('Spring'), false, 'configure does not change what it was handed');
 eq(C.configure(cfgBase, { minutes: 'x', start: 'nope', title: '' }).event.title, 'Parent-teacher conferences', 'junk settings fall back to the defaults');
+
+// the room is the number only: a typed "Room 12" or "Rm. 4." does not double up on the slip
+eq([C.configure(cfgBase, { room: 'Room 12' }).event.room, C.configure(cfgBase, { room: 'rm. 4.' }).event.room, C.configure(cfgBase, { room: 'B-14' }).event.room], ['12', '4', 'B-14'], 'configure: a leading "Room" or "Rm." and a trailing full stop are dropped from the room');
+// a slot the teacher blocked is dropped silently with the times, and only a named booking is reported
+const blk = C.setBlocked(cfgBase, 11, true);
+eq(C.configure(blk, { end: '18:30' }).dropped, [{ time: '18:45', name: 'Eli Park' }].filter(() => false), 'configure: a blocked slot that goes is not reported as a booking');
 
 // ---- normalize ----
 const fresh = C.emptyDoc();

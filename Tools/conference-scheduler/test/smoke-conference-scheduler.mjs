@@ -164,7 +164,7 @@ async function preview(page, id, piece) {
   const page = await open({ store: { 'conference-scheduler': envelope(evening(4)) } });
   page.__dismiss = true;
   await page.fill('#fStart', '16:30'); await page.dispatchEvent('#fStart', 'change'); await settle(page, 150);
-  ok(page.__dialogs.length === 1 && /take away 2 booked slots/.test(page.__dialogs[0]) && /4:00 PM Avery Stone/.test(page.__dialogs[0]) && /4:15 PM Blake Rivers/.test(page.__dialogs[0]), '2: it asks, naming the two bookings it would remove (' + page.__dialogs[0] + ')');
+  ok(page.__dialogs.length === 1 && /removes 2 booked slots/.test(page.__dialogs[0]) && /4:00 PM Avery Stone/.test(page.__dialogs[0]) && /4:15 PM Blake Rivers/.test(page.__dialogs[0]), '2: it asks, naming the two bookings it would remove (' + page.__dialogs[0] + ')');
   let e = await evOf(page);
   eq([e.start, e.slots.length, e.slots[0].name], ['16:00', 12, 'Avery Stone'], '2: Cancel leaves the evening as it was');
   eq(await page.inputValue('#fStart'), '16:00', '2: and puts the field back');
@@ -272,8 +272,8 @@ async function preview(page, id, piece) {
   ok(TIMES12.every(t => sched.text.includes(t)), '4: and every time');
   const slips = await preview(page, 'previewSlips', '.csch-slip');
   eq([slips.pages, slips.pieces], [2, 12], '4: the slips for 12 booked families are two pages of 12 slips');
-  ok(slips.text.includes('Conference for Avery Stone on Tuesday, March 2, 2027 at 4:00 PM, room 12.') && slips.text.includes('Conference for Leo Cruz on Tuesday, March 2, 2027 at 6:45 PM, room 12.'), '4: the slip says "Conference for <student> on <date> at <time>, room <room>."');
-  ok(slips.text.includes('For: Guardian 1') && slips.text.includes('Parent-teacher conference'), '4: with the guardian and a heading');
+  ok(slips.text.includes('Conference for Avery Stone on Tuesday, March 2, 2027, at 4:00 PM, room 12.') && slips.text.includes('Conference for Leo Cruz on Tuesday, March 2, 2027, at 6:45 PM, room 12.'), '4: the slip says "Conference for <student> on <date> at <time>, room <room>."');
+  ok(slips.text.includes('Guardian: Guardian 1') && slips.text.includes('Parent-teacher conference'), '4: with the guardian and a heading');
   eq(await page.evaluate(() => window.__printCalls), 0, '4: Preview did not print');
   // each slip in the live sheet is a card, six to a page
   eq(await page.evaluate(() => [document.querySelectorAll('#printArea .pk-cards').length, document.querySelectorAll('#printArea .csch-slip').length, document.getElementById('printArea').getAttribute('data-print')]), [2, 12, 'slips'], '4: two pages of cards in the live sheet');

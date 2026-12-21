@@ -879,6 +879,25 @@
      "readme": "Fill in the blanks on ready-made letters — positive notes, missing-work notices, conference requests, and more — then copy, print, or email one, or batch-fill the same letter for a whole roster at once."
     },
     {
+     "href": "Tools/153-conference-scheduler.html",
+     "tool": "conference-scheduler",
+     "added": "2026-12-21",
+     "tags": "general conference scheduler parent teacher conference evening slots schedule breaks roster families guardian reminder slips print night view notes sign-up import",
+     "filterTags": "communication printable tracker",
+     "per": "153",
+     "name": "Conference Scheduler",
+     "pitch": "Set up your own conference evening: slots with breaks, families dropped in from a roster, a schedule and reminder slips to print, and a night view to tick off each meeting with a private note.",
+     "comment": "Twelve families, one evening, nobody double-booked.",
+     "chips": [
+      "communication",
+      "printable",
+      "tracker"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: twelve families, one evening, nobody double-booked.",
+     "readme": "Your own parent-teacher conference evening, kept on this device. Set the date, the start and end, the length of a meeting, a break after every few meetings and the room, and the slots are made for you. Pick a roster, choose a family and press an open slot (or use Fill in order); press a booked slot and then another to move or swap two families; type the guardian and the family's language on each slot, block a slot you cannot take, or add a family that is not on the roster. Import from the school sign-up export reads the .xlsx (or the pasted table) that staff export from the sign-up desk's Export meetings, picks your meetings out by teacher name, puts each in the slot at its time under the roster's spelling and lists the names it could not match for you to pick; confirmation codes are not kept. Prints a schedule, one page for an ordinary evening (time, student, guardian, room and a blank notes column) and reminder slips, six to a page, each reading \"Conference for <student> on <date>, at <time>, room <room>.\" The night view lists the booked meetings with a Done box and a private note each, marks who is next, and a running-late box moves the times still to come on the screen only. Teacher screen only: no projector view, no share link, no network call, and the sign-up's own data is never read."
+    },
+    {
      "d": null,
      "href": "Tools/082-citation-generator.html",
      "tool": "citation-generator",
@@ -3271,7 +3290,8 @@
   "circuit-builder",
   "geoboard-lab",
   "time-zone-explorer",
-  "trig-explorer"
+  "trig-explorer",
+  "conference-scheduler"
  ],
  "tasks": [
   {

@@ -791,3 +791,5 @@ files must be added there too.
   staff browser never shows a stale schedule. Its rules are one pure file, `conference-signup/core.js`,
   run by the Worker, by the page's demo mode and by the tests; change them there and nowhere else.
   `npm run test:conference-signup`. Its README lists what has not been verified.
+  `Tools/153-conference-scheduler.html` is the teacher's own offline conference evening: it makes no network call, never reads
+  `conf-*` and never talks to the Worker; the only thing it takes from the sign-up is the `.xlsx` staff export, read in the browser.

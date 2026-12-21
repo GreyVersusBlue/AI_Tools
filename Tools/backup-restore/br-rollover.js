@@ -1007,6 +1007,37 @@
       return keeps(r, 'jobs', jobs);
     } },
 
+    /* 153 Conference Scheduler: a Store envelope ({ v, data: { v, current, events } }), kept as one. Each evening's settings
+       stay (title, date, times, meeting length, breaks, room, the roster's name) and so do its slots' times and lengths, its
+       breaks and the slots a teacher blocked. What goes is what names a family: every slot's student, id, guardian, language
+       and private note, and a booked or done slot goes back to open. A slot that is not an object is left as it is. */
+    { key: 'conference-scheduler', tool: '153', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data) || !isObj(v.data.events)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, notes = 0, sample = [], n = 0, slots = 0;
+      r.value.data = shallow(v.data);
+      r.value.data.events = {};
+      Object.keys(v.data.events).forEach(function (k) {
+        var e = v.data.events[k];
+        if (!isObj(e)) { r.value.data.events[k] = e; return; }
+        var q = shallow(e);
+        q.slots = arr(e.slots).map(function (s) {
+          if (!isObj(s)) return s;
+          var t = shallow(s);
+          if (typeof s.name === 'string' && s.name) { names++; sample.push(s.name); }
+          if (typeof s.note === 'string' && s.note) notes++;
+          slots++;
+          t.studentId = null; t.name = ''; t.guardian = ''; t.lang = 'en'; t.note = '';
+          if (t.status === 'booked' || t.status === 'done') t.status = 'open';
+          return t;
+        });
+        r.value.data.events[k] = q;
+        n++;
+      });
+      took(r, 'names', names, sample); took(r, 'private notes', notes);
+      keeps(r, 'evenings', n);
+      return keeps(r, 'time slots', slots);
+    } },
+
     /* 060 Fitness Tracker: the events (and any bands on them) stay; the roster and
        the results go. v2 (WG19) keeps one sheet per class under `classes`, each with a
        roster, events, results (the pre-test) and post (the post-test); a v1 sheet is
