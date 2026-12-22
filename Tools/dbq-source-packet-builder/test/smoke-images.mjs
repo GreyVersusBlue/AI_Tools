@@ -300,6 +300,45 @@ ok(after.includes('fresh-orphan'), 'one inside the grace period is left alone (a
 ok(after.includes(fireRef.slice(4)), 'an old record only the library points at survives');
 ok(after.includes(redRef.slice(4)) && after.includes(blueRef.slice(4)), 'and so does every one a packet points at, open or not');
 
+/* ── 7b. the clean-up reads EVERY stored packet and the library as raw text (AI-460) ──
+   A packet stored under dbq:data: but missing from the list, a damaged one, one that is listed and a damaged library all
+   keep their images past the grace period; one image nothing names still goes. */
+const bankBefore = await page.evaluate(() => localStorage.getItem('dbq:bank'));
+const listBefore = await page.evaluate(() => localStorage.getItem('dbq:list'));
+await page.evaluate(() => {
+  const blob = window.MediaDB.dataUrlToBlob('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGO4o6HxHwAFPAIsDsQvxQAAAABJRU5ErkJggg==');
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('gvb-media');
+    req.onsuccess = () => {
+      const t = req.result.transaction('blobs', 'readwrite');
+      ['unl1', 'dmg1', 'lst1', 'bnk1', 'orph1'].forEach(id => t.objectStore('blobs').put({ id: 'dbq/' + id, blob, size: blob.size, type: blob.type, savedAt: Date.now() - 3600e3 }));
+      t.oncomplete = () => { req.result.close(); res(); };
+      t.onerror = () => rej(t.error);
+    };
+  });
+});
+await page.evaluate(() => {
+  const pk = (name, ref) => JSON.stringify({ name, title: name, context: '', essayPrompt: '', level: 'honors', sharedQuestions: [], sources: [{ id: 'z', title: 'Z', text: '', citation: '', type: 'image', image: ref, questions: [] }] });
+  localStorage.setItem('dbq:data:Unlisted', pk('Unlisted', 'idb:unl1'));
+  localStorage.setItem('dbq:data:Damaged', '{{{ "image": "idb:dmg1"');
+  localStorage.setItem('dbq:data:Listed', pk('Listed', 'idb:lst1'));
+  const l = JSON.parse(localStorage.getItem('dbq:list')); l.push('Listed'); localStorage.setItem('dbq:list', JSON.stringify(l));
+  localStorage.setItem('dbq:bank', localStorage.getItem('dbq:bank') + ' {"image": "idb:bnk1"} ');   // a library that does not parse
+});
+await load(page, URL_PAGE);
+const kept = (await records(page)).map(r => r.id);
+ok(kept.includes('unl1'), 'a stored packet the list does not name keeps its image past the grace period');
+ok(kept.includes('dmg1'), 'a damaged packet keeps its image (its references are read as text)');
+ok(kept.includes('lst1'), 'a listed packet keeps its image');
+ok(kept.includes('bnk1'), 'a library that does not parse keeps its images');
+ok(!kept.includes('orph1'), 'an image nothing names still goes');
+eq(await page.evaluate(() => localStorage.getItem('dbq:data:Damaged')), '{{{ "image": "idb:dmg1"', 'and the damaged packet is still stored as it was');
+await page.evaluate(([b, l]) => {
+  ['Unlisted', 'Damaged', 'Listed'].forEach(n => localStorage.removeItem('dbq:data:' + n));
+  if (b === null) localStorage.removeItem('dbq:bank'); else localStorage.setItem('dbq:bank', b);
+  localStorage.setItem('dbq:list', l);
+}, [bankBefore, listBefore]);
+
 /* ── 8. a reference with nothing behind it says so ─────────────────────── */
 await page.evaluate(() => {
   const d = JSON.parse(localStorage.getItem('dbq:data:Canal Days'));

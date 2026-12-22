@@ -8984,9 +8984,9 @@ Cross-tool observations, extraction candidates and small defects, gathered by th
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
 
-- **Not built: the other tools with named saves share the faults AI-458 fixed in 111, 082, 083 and 093** (found by reading, 2026-12-21; not run). `uniqueName()` there checks the saved list only,
-  so a name whose record is stored but missing from a damaged list can be written over: 047:343, 051:244, 054:598, 056:367, 065:531, 069:435, 105:391, 112:364 (048, 049, 070, 072, 080, 087 and 120 were fixed by AI-461, 12-22). Where the fallback is a blank under a fixed name when the first or current save cannot be read (105:618 and 862 "New organizer", 112:537 "New poem"), that blank can land on a real save of that name too.
-  Rename in those tools probably deletes the old record before the new one is saved, as it did in 082, 083, 093, 111 and 157 until AI-458's fix pass (`renameTo`, write first); and a damaged list key is not rebuilt from the records. Model: 157's `nameTaken` / `uniqueName` / `firstReadable` (AI-456, AI-458), tests as in `smoke-cer.mjs` "saved work". Also: the sim stage rule is held by `smoke-sims-dark-stage.mjs` (AI-462 fixed 106, 126, 139 to 145 and 147); its `OPEN` list names the five sims it found with the same fault or a dimmed label that is not yet fixed (095, 102, 127, 146, 148).
+- **Not built: five sims dim in the dark theme.** `smoke-sims-dark-stage.mjs` (AI-462) holds stage text and lines on every sim; its `OPEN` list names the five it found with a dark-theme colour set or a dimmed
+  label not yet fixed: 095, 102, 127, 146, 148 (model: 106 and 152). The saved-work faults of the fifteen named-save tools that stood here are fixed (AI-458, AI-460, AI-461, 2026-12-22; the pattern to copy is 157's
+  `readList` / `nameTaken` / `uniqueName` / `firstReadable` / `renameTo`).
 
 #### Parked — needs a person at a real deployment or a real device
 
