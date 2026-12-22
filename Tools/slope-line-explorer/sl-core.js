@@ -27,6 +27,22 @@
  *
  * Two identical points (kind 'point') make no line: every equation function
  * returns null.
+ *
+ * Two lines, proportional and shading (WM12, AI-466) add:
+ *   relation(l1, l2)             'parallel' | 'perpendicular' | 'same' | 'none'; null if either is not a line
+ *   relationText(l1, l2)         "Parallel (both slopes are 2)", "Perpendicular (m₁ × m₂ = −1)", ...
+ *   intersect(l1, l2)            { kind: 'point', x, y } | { kind: 'parallel' } | { kind: 'same' }, exact
+ *   pointText(x, y)              "(4/3, 11/3)" (reduced fractions, a real minus sign)
+ *   proportional(B)              { kind: 'k', k, text } | { kind: 'origin' } | { kind: 'axis' }: y = kx through (0, 0)
+ *   inequalityText(l, rel)       "y ≥ 2x + 1", "x ≤ 3": rel is one of RELS
+ *   holds(l, p, rel)             does the point p satisfy the inequality? (exact)
+ *   testInfo(l, rel)             the test point, both sides of the test, and the sentence that says which side to shade
+ *   overlap(l1, r1, l2, r2)      { kind: 'region' | 'line' | 'empty', text } for two shadings
+ *   halfPlane(l, rel, lim)       the shaded polygon [[x, y], ...] (floats, for drawing), clipped to the plane
+ *   overlapPolygon(...)          the polygon where both shadings agree
+ *   polygonArea(poly)
+ * normalizeSettings also reads two, prop and shade; each is stored only when true, so a
+ * page with all three off keeps (and writes) exactly the three fields it always had.
  */
 (function (root) {
   'use strict';
@@ -202,6 +218,175 @@
     });
   }
 
+
+  /* ---------- two lines (WM12) ---------- */
+  var SUB = { 1: '₁', 2: '₂' };
+  function isLine(l) { return !!l && (l.kind === 'line' || l.kind === 'vertical'); }
+  /* What two lines are to each other. Vertical lines have no slope, so they are handled first. */
+  function relation(l1, l2) {
+    if (!isLine(l1) || !isLine(l2)) return null;
+    if (l1.kind === 'vertical' && l2.kind === 'vertical') return eq(l1.x, l2.x) ? 'same' : 'parallel';
+    if (l1.kind === 'vertical' || l2.kind === 'vertical') {
+      var other = l1.kind === 'vertical' ? l2 : l1;
+      return isZero(other.slope) ? 'perpendicular' : 'none';
+    }
+    if (eq(l1.slope, l2.slope)) return eq(l1.intercept, l2.intercept) ? 'same' : 'parallel';
+    return eq(mul(l1.slope, l2.slope), rat(-1)) ? 'perpendicular' : 'none';
+  }
+  function relationText(l1, l2) {
+    var r = relation(l1, l2);
+    if (r === null) return null;
+    if (r === 'same') return 'The same line';
+    if (r === 'parallel') {
+      return l1.kind === 'vertical' ? 'Parallel (both lines are vertical)' : 'Parallel (both slopes are ' + fmt(l1.slope) + ')';
+    }
+    if (r === 'perpendicular') {
+      if (l1.kind === 'vertical' || l2.kind === 'vertical') return 'Perpendicular (one line is vertical and the other horizontal, so m' + SUB[1] + ' × m' + SUB[2] + ' does not exist)';
+      return 'Perpendicular (m' + SUB[1] + ' × m' + SUB[2] + ' = ' + MINUS + '1)';
+    }
+    return 'Neither parallel nor perpendicular';
+  }
+  function pointText(x, y) { return '(' + fmt(x) + ', ' + fmt(y) + ')'; }
+  /* Where two lines meet, exactly. */
+  function intersect(l1, l2) {
+    if (!isLine(l1) || !isLine(l2)) return null;
+    var r = relation(l1, l2);
+    if (r === 'same') return { kind: 'same' };
+    if (r === 'parallel') return { kind: 'parallel' };
+    var x, y;
+    if (l1.kind === 'vertical') { x = l1.x; y = add(mul(l2.slope, x), l2.intercept); }
+    else if (l2.kind === 'vertical') { x = l2.x; y = add(mul(l1.slope, x), l1.intercept); }
+    else {
+      x = div(sub(l2.intercept, l1.intercept), sub(l1.slope, l2.slope));
+      y = add(mul(l1.slope, x), l1.intercept);
+    }
+    return { kind: 'point', x: x, y: y, text: pointText(x, y) };
+  }
+  /* Is the intersection on the plane, and if not, which way is it off? */
+  function offPlane(x, y, lim) {
+    lim = lim === undefined ? LIMIT : lim;
+    var out = [];
+    if (x.n > lim * x.d) out.push('x = ' + fmt(x) + ' is right of ' + lim);
+    else if (x.n < -lim * x.d) out.push('x = ' + fmt(x) + ' is left of ' + MINUS + lim);
+    if (y.n > lim * y.d) out.push('y = ' + fmt(y) + ' is above ' + lim);
+    else if (y.n < -lim * y.d) out.push('y = ' + fmt(y) + ' is below ' + MINUS + lim);
+    return out;
+  }
+
+  /* ---------- proportional: y = kx through the origin ---------- */
+  /* B is the second point; A is the origin. */
+  function proportional(b) {
+    var x = toRat(b[0]), y = toRat(b[1]);
+    if (isZero(x) && isZero(y)) return { kind: 'origin' };
+    if (isZero(x)) return { kind: 'axis', y: y };
+    var k = div(y, x);
+    function wrap(v) { var s = num(v); return v.n < 0 ? '(' + s + ')' : s; }
+    return { kind: 'k', k: k, text: 'k = y ÷ x = ' + wrap(y) + ' ÷ ' + wrap(x) + ' = ' + fmt(k) };
+  }
+
+  /* ---------- inequalities and shading ---------- */
+  var RELS = ['≥', '>', '≤', '<'];
+  var REL_WORD = { '≥': 'greater than or equal to', '>': 'greater than', '≤': 'less than or equal to', '<': 'less than' };
+  function normalizeRel(r) { return RELS.indexOf(r) === -1 ? RELS[0] : r; }
+  function isStrict(rel) { return rel === '>' || rel === '<'; }
+  function upSide(rel) { return rel === '≥' || rel === '>'; }   // above a line, right of a vertical one
+
+  function inequalityText(l, rel) {
+    if (!isLine(l)) return null;
+    rel = normalizeRel(rel);
+    if (l.kind === 'vertical') return 'x ' + rel + ' ' + fmt(l.x);
+    var mx = coefTimes(l.slope, 'x');
+    return 'y ' + rel + ' ' + (mx ? mx + plusTerm(l.intercept) : fmt(l.intercept));
+  }
+  /* The boundary's own value at the point: y on a line, x on a vertical one. */
+  function boundaryAt(l, p) { return l.kind === 'vertical' ? l.x : add(mul(l.slope, p[0]), l.intercept); }
+  function holds(l, p, rel) {
+    if (!isLine(l)) return null;
+    rel = normalizeRel(rel);
+    var q = pt(p), have = l.kind === 'vertical' ? q[0] : q[1], want = boundaryAt(l, q);
+    var c = have.n * want.d - want.n * have.d;      // sign of have − want (denominators are positive)
+    if (c === 0) return !isStrict(rel);
+    return upSide(rel) ? c > 0 : c < 0;
+  }
+  var TEST_POINTS = [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [0, 2], [-1, 0], [0, -1], [2, 1], [1, 2], [-1, -1]];
+  function testInfo(l, rel) {
+    if (!isLine(l)) return null;
+    rel = normalizeRel(rel);
+    var p = null;
+    for (var i = 0; i < TEST_POINTS.length && !p; i++) {
+      var q = pt(TEST_POINTS[i]);
+      var d = l.kind === 'vertical' ? sub(q[0], l.x) : sub(q[1], boundaryAt(l, q));
+      if (!isZero(d)) p = TEST_POINTS[i];
+    }
+    var q2 = pt(p), lhs = l.kind === 'vertical' ? q2[0] : q2[1], rhs = boundaryAt(l, q2);
+    var yes = holds(l, p, rel);
+    var name = '(' + fmt(q2[0]) + ', ' + fmt(q2[1]) + ')';
+    return {
+      p: p, lhs: lhs, rhs: rhs, holds: yes,
+      text: 'Test ' + name + ': is ' + fmt(lhs) + ' ' + rel + ' ' + fmt(rhs) + '? ' +
+        (yes ? 'Yes, so shade the side with ' : 'No, so shade the side without ') + name + '.'
+    };
+  }
+  function sideWord(l, rel) {
+    rel = normalizeRel(rel);
+    if (l.kind === 'vertical') return upSide(rel) ? 'right' : 'left';
+    return upSide(rel) ? 'above' : 'below';
+  }
+
+  /* Two shadings. Parallel boundaries decide it by comparing the two offsets; any other pair of
+     lines always overlaps in a wedge (it may lie off the plane). */
+  function overlap(l1, r1, l2, r2) {
+    if (!isLine(l1) || !isLine(l2)) return null;
+    r1 = normalizeRel(r1); r2 = normalizeRel(r2);
+    var rl = relation(l1, l2);
+    if (rl !== 'parallel' && rl !== 'same') return { kind: 'region', text: 'The solution is the part where both shadings overlap.' };
+    var c1 = l1.kind === 'vertical' ? l1.x : l1.intercept, c2 = l2.kind === 'vertical' ? l2.x : l2.intercept;
+    var s1 = upSide(r1), s2 = upSide(r2);
+    var cmp = c1.n * c2.d - c2.n * c1.d;            // sign of c1 − c2
+    if (s1 === s2) return { kind: 'region', text: 'The solution is the half of the plane that both shadings share.' };
+    // opposite directions: the lower one is the "up" side
+    var lowC = s1 ? cmp : -cmp;                      // < 0: the up-boundary is below the down-boundary: a strip
+    if (lowC < 0) return { kind: 'region', text: 'The solution is the strip between the two parallel lines.' };
+    if (lowC > 0) return { kind: 'empty', text: 'No solution: the shadings never overlap.' };
+    // the same boundary: only the line itself, and only if both include it
+    if (!isStrict(r1) && !isStrict(r2)) return { kind: 'line', text: 'The solution is only the line itself.' };
+    return { kind: 'empty', text: 'No solution: the shadings never overlap.' };
+  }
+
+  /* A convex polygon cut by f(x, y) >= 0 (Sutherland-Hodgman). Floats: for drawing only. */
+  function clip(poly, f) {
+    var out = [];
+    for (var i = 0; i < poly.length; i++) {
+      var a = poly[i], b = poly[(i + 1) % poly.length], fa = f(a[0], a[1]), fb = f(b[0], b[1]);
+      if (fa >= 0) out.push(a);
+      if ((fa > 0 && fb < 0) || (fa < 0 && fb > 0)) {
+        var t = fa / (fa - fb);
+        out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+      }
+    }
+    return out;
+  }
+  function inside(l, rel) {
+    var s = upSide(normalizeRel(rel)) ? 1 : -1;
+    if (l.kind === 'vertical') { var vx = l.x.n / l.x.d; return function (x) { return s * (x - vx); }; }
+    var m = l.slope.n / l.slope.d, b = l.intercept.n / l.intercept.d;
+    return function (x, y) { return s * (y - (m * x + b)); };
+  }
+  function planeSquare(lim) { return [[-lim, -lim], [lim, -lim], [lim, lim], [-lim, lim]]; }
+  function halfPlane(l, rel, lim) {
+    if (!isLine(l)) return [];
+    return clip(planeSquare(lim === undefined ? LIMIT : lim), inside(l, rel));
+  }
+  function overlapPolygon(l1, r1, l2, r2, lim) {
+    if (!isLine(l1) || !isLine(l2)) return [];
+    return clip(halfPlane(l1, r1, lim), inside(l2, r2));
+  }
+  function polygonArea(poly) {
+    var a = 0;
+    for (var i = 0; i < poly.length; i++) { var p = poly[i], q = poly[(i + 1) % poly.length]; a += p[0] * q[1] - q[0] * p[1]; }
+    return Math.abs(a) / 2;
+  }
+
   /* ---------- the seeded challenge ---------- */
   /* mulberry32, as 081 and 098 have it (_shared/rng.js has not landed). */
   function makeRng(seed) {
@@ -239,11 +424,16 @@
   }
   function normalizeSettings(s) {
     s = s && typeof s === 'object' ? s : {};
-    return {
+    var out = {
       half: s.half === true,
       form: FORMS.indexOf(s.form) === -1 ? FORMS[0] : s.form,
       start: clampInt(s.start, START.min, START.max, START.dflt)
     };
+    // the three switches of WM12: kept only when on, so a page with them off saves what it always saved
+    if (s.two === true) out.two = true;
+    if (s.prop === true) out.prop = true;
+    if (s.shade === true) out.shade = true;
+    return out;
   }
   /* A point kept on the plane and on the grid: whole units, or halves. */
   function snap(v, half) {
@@ -259,6 +449,10 @@
     line: line, slopeIntercept: slopeIntercept, pointSlope: pointSlope, standard: standard, equation: equation,
     slopeText: slopeText, table: table,
     makeRng: makeRng, normalizeSeed: normalizeSeed, challenge: challenge,
-    normalizeSettings: normalizeSettings, snap: snap
+    normalizeSettings: normalizeSettings, snap: snap,
+    RELS: RELS, REL_WORD: REL_WORD, normalizeRel: normalizeRel, isStrict: isStrict, upSide: upSide, sideWord: sideWord,
+    relation: relation, relationText: relationText, intersect: intersect, pointText: pointText, offPlane: offPlane,
+    proportional: proportional, inequalityText: inequalityText, holds: holds, testInfo: testInfo, overlap: overlap,
+    halfPlane: halfPlane, overlapPolygon: overlapPolygon, polygonArea: polygonArea
   };
 })(typeof window !== 'undefined' ? window : globalThis);
