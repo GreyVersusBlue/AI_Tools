@@ -210,6 +210,11 @@
   var PROMPTS_KEY = 'ppg_prompts_v1';        /* pre-2026-08-12: one flat prompt list */
   var SETS_KEY = 'ppg_prompt_sets_v1';       /* now: named sets, one per language taught */
   var PRINT_COUNT_KEY = 'ppg_print_count_v1';
+
+  /* The pictures this page's stored picture sets name, read as RAW TEXT before anything below can replace a
+     record it cannot read with a fresh one: the boot clean-up keeps these as well as what the page
+     parsed. null (storage cannot be read) makes that clean-up delete nothing. */
+  var bootRefs = window.MediaDB ? MediaDB.refsInStorage(['ppg_*']) : null;
   var STARTER_KEY = 'ppg_starter_pictures_v1'; /* { v, on, pins: { pictureId: { setId: promptId } } } */
 
   /* The starter pictures (Path 21 P4): twelve scenes rendered for this tool,
@@ -1046,7 +1051,12 @@
         if (currentImageIdx !== -1) renderStage(); else renderStageEmpty();
         sayMissingImages();
         updateImageUsage();
-        return PicturePromptImage.gc(refsInUse(null));
+        /* Plus every reference in the RAW TEXT of the stored picture sets (parseable or not); a
+           record that cannot be read must not make its pictures look unused. If storage cannot be
+           read, delete nothing. */
+        var held = MediaDB.refsInStorage(['ppg_*']);
+        if (held === null || bootRefs === null) return 0;
+        return PicturePromptImage.gc(refsInUse(null).concat(held, bootRefs));
       })['catch'](function () { /* reads never block the page */ })
       .then(function () { imagesSettled = true; window.__pictureImagesSettled = true; });
   }
