@@ -702,7 +702,14 @@
       if (!isObj(data) || !Array.isArray(data.screens)) return UNREADABLE;
       var r = result(env ? shallow(v) : null), names = 0, groups = 0, sample = [];
       var out = shallow(data);
-      out.screens = data.screens.map(function (sc) {
+      /* What the page keeps that it cannot read (AI-461): `rescued` is the text of a record it could not read, and the
+         entries of the screens list that are not screens stay in it as they were. Either may hold anything a student
+         typed or a teacher sent, so both go; the page's own test for "not a screen" is isObj. */
+      var unread = 0;
+      if (typeof out.rescued === 'string') { delete out.rescued; unread++; }
+      var shown = data.screens.filter(isObj);
+      unread += data.screens.length - shown.length;
+      out.screens = shown.map(function (sc) {
         if (!isObj(sc) || !Array.isArray(sc.widgets)) return sc;
         var q = shallow(sc);
         q.widgets = sc.widgets.map(function (w) {
@@ -721,7 +728,8 @@
       if (env) r.value.data = out; else r.value = out;
       took(r, 'names sent from the Group Generator', names, sample);
       took(r, 'groups sent from the Group Generator', groups);
-      return keeps(r, 'screens', data.screens.length);
+      took(r, 'pieces of text kept from a record the page could not read', unread);
+      return keeps(r, 'screens', shown.length);
     } },
 
     /* 042 Certificates: the design stays; the student, the batch of names,
@@ -1329,17 +1337,28 @@
        key back. */
     { key: 'apl_portfolios_v1', tool: '048', kind: 'reduce', reduce: function (v) {
       if (!isObj(v) || !Array.isArray(v.list) || !v.list.length) return UNREADABLE;
-      var r = result(shallow(v)), n = 0, sample = [];
-      r.value.list = v.list.map(function (p, i) {
-        if (!isObj(p)) return p;
+      var r = result(shallow(v)), n = 0, sample = [], unread = 0;
+      /* What the page keeps that it cannot open (AI-461): `rescued` is the text of a record it could not read, and a
+         portfolio that is not an object (or whose entries are not a list of objects) stays in the list as it was.
+         Both go; the test is the page's own (isReadablePortfolio). */
+      var readable = function (p) { return isObj(p) && (p.entries === undefined || (Array.isArray(p.entries) && p.entries.every(isObj))); };
+      if (typeof r.value.rescued === 'string') { delete r.value.rescued; unread++; }
+      var good = v.list.filter(readable);
+      unread += v.list.length - good.length;
+      var list = good.map(function (p, i) {
         var q = shallow(p);
         var real = arr(p.entries).filter(function (e) { return isObj(e) && (e.artist || e.title || e.description || e.image); });
         n += real.length; sample = sample.concat(real.map(function (e) { return e.artist; }));
         q.entries = [{ id: 'e-rollover-' + i, title: '', artist: '', description: '', image: '' }];
         return q;
       });
+      // never an empty list: when nothing the page can open was left, the one blank portfolio the page itself starts with
+      if (!list.length) list = [{ id: 'p-rollover', name: 'My Portfolio', title: '', entries: [{ id: 'e-rollover-0', title: '', artist: '', description: '', image: '' }], labelsPerPage: '6', ecLevel: 'Q', layout: 'labels', placardQr: false }];
+      r.value.list = list;
+      if (list.length && !list.some(function (p) { return p.id === r.value.currentId; })) r.value.currentId = list[0].id;
       took(r, 'labels for students’ work', n, sample);
-      return keeps(r, 'portfolios with their settings', v.list.length);
+      took(r, 'pieces of text kept from a record the page could not read', unread);
+      return keeps(r, 'portfolios with their settings', good.length);
     } },
 
     /* ── Kind C: the roster shells. Class names, periods and subjects stay;

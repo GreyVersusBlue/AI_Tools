@@ -424,10 +424,10 @@
   function readList() {
     var raw;
     try { raw = localStorage.getItem(LIST_KEY); } catch (e) { return null; }
-    if (raw == null) return [];
+    if (raw == null) return null;
     try {
       var a = JSON.parse(raw);
-      return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string' && n; }) : null;
+      return Array.isArray(a) && a.length && a.every(function (n) { return typeof n === 'string' && n; }) ? a : null;
     } catch (e) { return null; }
   }
   function storedNames() {
@@ -1135,9 +1135,9 @@
     var type = doc.type;
     currentName = uniqueName('Organizer ' + (names.length + 1));
     doc = C.blank(type);
-    persist();
+    var started = persist();
     drawAll();
-    say('Started ' + currentName + '.');
+    if (started) say('Started ' + currentName + '.');
     els.nameInput.focus();
   });
   els.nameInput.addEventListener('change', function () {
@@ -1145,19 +1145,30 @@
     if (!name || name === currentName) { els.nameInput.value = currentName; return; }
     if (nameTaken(name)) { say('There is already one called ' + name + '.'); els.nameInput.value = currentName; return; }
     var old = currentName;
-    currentName = name;
-    // The new record and the list that holds its name are written FIRST; the old record is deleted only when they are saved.
-    if (!persist()) {
-      currentName = old;
-      els.nameInput.value = old;
-      drawSaved();
-      say('Could not rename: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.');
+    var refused = 'Could not rename: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.';
+    if (!saved) {   // never saved: nothing stored under the old name
+      currentName = name;
+      if (!persist()) { currentName = old; els.nameInput.value = old; drawSaved(); say(refused); return; }
+      drawSaved(); say('Renamed to ' + name + '.');
       return;
     }
-    if (saved && old !== name) {
-      var out = listNames().map(function (n) { return n === old ? name : n; }).filter(function (n, i, all) { return all.indexOf(n) === i; });
-      if (setList(out)) { try { localStorage.removeItem(DATA_PREFIX + old); } catch (e) { /* ignore */ } }
+    // The new record and the list that holds ITS name are written first (one list write); the old record is deleted only
+    // when both are saved, and if either write is refused the new record is taken back out.
+    var names = (readList() || storedNames()).slice();
+    var out = names.map(function (n) { return n === old ? name : n; });
+    if (out.indexOf(name) === -1) out.push(name);
+    out = out.filter(function (n, i, all) { return all.indexOf(n) === i; });
+    var wrote = false;
+    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(doc)); wrote = true; } catch (e) { /* refused */ }
+    if (!wrote || !setList(out)) {
+      if (wrote) { try { localStorage.removeItem(DATA_PREFIX + name); } catch (e) { /* ignore */ } }
+      els.nameInput.value = old;
+      say(refused);
+      return;
     }
+    try { localStorage.removeItem(DATA_PREFIX + old); } catch (e) { /* ignore */ }
+    currentName = name;
+    try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* the record and the list are saved */ }
     drawSaved();
     say('Renamed to ' + name + '.');
   });

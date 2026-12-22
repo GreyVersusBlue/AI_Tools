@@ -92,6 +92,17 @@ try {
   eq(Object.keys(p).sort(), ['currentId', 'list'], 'saved work: a library that reads fine is saved with the same fields as before');
   await pg.context().close();
 
+  // a field of the library record this page does not know stays, as it did before
+  pg = await open(JSON.stringify({ list: [portfolio('a', 'Mine', 'REALMARK')], currentId: 'a', extra: { keep: 'me' } }));
+  await edit(pg);
+  eq((await parsed(pg)).extra, { keep: 'me' }, 'saved work: a field of the library record this page does not know is kept');
+  await pg.context().close();
+  // text kept from an unreadable record that is so big that every save is refused still says so
+  pg = await open('{{{' + '"'.repeat(3400000));
+  await edit(pg);
+  ok(/could not be saved/.test(await msg(pg)), `saved work: when the kept text makes every save fail the page says so (${(await msg(pg)).slice(0, 80)})`);
+  await pg.context().close();
+
   // (5)/(7) a refused save is reported and puts everything back
   for (const [label, act, check] of [
     ['New', async pg => { await pg.click('#newPortfolioBtn'); }, async (pg, before) => eq((await options(pg)), ['Mine'], 'saved work: a refused New adds nothing to the menu')],

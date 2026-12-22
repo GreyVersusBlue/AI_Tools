@@ -97,6 +97,11 @@ try {
   eq(Object.keys(d).sort(), ['current', 'follow', 'screens'], 'saved work: a record that reads fine is saved with the same fields as before');
   await pg.context().close();
 
+  // text kept from an unreadable record that is so big that every save is refused still says so (Store's banner)
+  pg = await open('{{{' + '"'.repeat(3400000));
+  await add(pg);
+  ok(/could not save/.test(await pg.evaluate(() => (document.querySelector('[role=alert]') || {}).textContent || '')), 'saved work: when the kept text makes every save fail the page says so');
+  await pg.context().close();
   // 360 px
   pg = await open(rec([screen('s1', 'M'.repeat(60)), screen('s2', 'B')]), { width: 360, height: 800 });
   const w = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);

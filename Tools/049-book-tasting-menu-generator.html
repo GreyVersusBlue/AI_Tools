@@ -370,10 +370,10 @@
   function readList() {
     var raw;
     try { raw = localStorage.getItem(LIST_KEY); } catch (e) { return null; }
-    if (raw == null) return [];
+    if (raw == null) return null;
     try {
       var a = JSON.parse(raw);
-      return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string' && n; }) : null;
+      return Array.isArray(a) && a.length && a.every(function (n) { return typeof n === 'string' && n; }) ? a : null;
     } catch (e) { return null; }
   }
   function storedNames() {

@@ -469,7 +469,9 @@
         var good = saved.list.filter(isReadablePortfolio);
         parked = saved.list.filter(function (p) { return !isReadablePortfolio(p); });
         if (good.length) {
-          store = { list: good, currentId: saved.currentId };
+          store = {};   // every field the record had stays (a library written by an older page may carry others)
+          Object.keys(saved).forEach(function (k) { if (k !== 'rescued') store[k] = saved[k]; });
+          store.list = good;
           store.list.forEach(normalize);
           if (!store.list.some(function (p) { return p.id === store.currentId; })) store.currentId = store.list[0].id;
           state = store.list.find(function (p) { return p.id === store.currentId; });
@@ -502,11 +504,21 @@
   function save() {
     var out = store;
     if (parked.length || rescued !== null) {
-      out = { list: store.list.concat(parked), currentId: store.currentId };
+      out = {};
+      Object.keys(store).forEach(function (k) { out[k] = store[k]; });
+      out.list = store.list.concat(parked);
       if (rescued !== null) out.rescued = rescued;
     }
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); return true; } catch (e) { return false; /* storage full/blocked */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); } catch (e) {
+      /* storage full/blocked: never silent (a kept record that is itself huge makes every save fail) */
+      saveShown = true;
+      showMsg('This could not be saved: the browser\u2019s storage is full or blocked. What is on screen is not being kept.');
+      return false;
+    }
+    if (saveShown) { saveShown = false; clearMsg(); }
+    return true;
   }
+  var saveShown = false;
 
   function renderPortfolioSelect() {
     els.portfolioSelect.innerHTML = store.list.map(function (p) {

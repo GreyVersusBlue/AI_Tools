@@ -63,6 +63,13 @@ try {
   ok(await real(pg, 'Mine'), 'saved work: Rename to a stored (unlisted) name does not write over it');
   await pg.context().close();
 
+  // New that cannot be saved does not say "Started"
+  pg = await open(seed([{ name: 'A' }, { name: 'Z' }], 'A'), { init: "const _s = Storage.prototype.setItem; window.__full = false; Storage.prototype.setItem = function (k, v) { if (window.__full && k.indexOf('go_') === 0) throw new DOMException('full', 'QuotaExceededError'); return _s.call(this, k, v); };" });
+  await pg.evaluate(() => { window.__full = true; });
+  await pg.click('#newBtn'); await settle(pg, 250);
+  ok(/could not be saved/.test(await note(pg)) && !/^Started/.test(await note(pg)), `saved work: New that cannot be saved says so and not "Started" (${await note(pg)})`);
+  await pg.context().close();
+
   // (3) a first or current menu that cannot be read
   for (const [label, saves, current, list] of [
     ['a damaged current checklist', [{ name: 'Bad', raw: '{{{' }, { name: FIRST }], 'Bad'],
@@ -124,8 +131,35 @@ try {
     await pg.context().close();
   }
 
+  // a list key that is missing, with records stored: the menu is rebuilt, and the other records are not hidden
+  pg = await open([[DATA + 'A', REAL('A')], [DATA + 'B', REAL('B')], [CUR, 'A']]);
+  await addBook(pg, 'EDITED');
+  { const l = await listOf(pg); ok(Array.isArray(l) && l.includes('A') && l.includes('B'), `saved work: a missing list key with records stored is rebuilt from them (got ${JSON.stringify(l)})`); }
+  await pg.context().close();
+  // a first visit (nothing stored) and the state after the last save is deleted are as they were: one blank save, no error
+  pg = await open([]);
+  ok(!pg.__errs.length, 'saved work: a first visit opens without error');
+  await addBook(pg, 'FIRST');
+  eq((await listOf(pg)).length, 1, 'saved work: and a first visit makes exactly one save');
+  await pg.context().close();
+
+  // Rename with each of the first five writes refused in turn: either nothing changed, or it is fully renamed; never half
+  const failNth = "const _s = Storage.prototype.setItem; window.__n = 0; window.__arm = false; Storage.prototype.setItem = function (k, v) { if (window.__arm && ++window.__n === window.__fail) throw new DOMException('full', 'QuotaExceededError'); return _s.call(this, k, v); };";
+  for (let n = 1; n <= 5; n++) {
+    pg = await open(seed([{ name: 'A' }, { name: 'Z' }], 'A'), { answer: 'Renamed', init: failNth });
+    await pg.evaluate(k => { window.__fail = k; window.__arm = true; }, n);
+    await pg.fill('#nameInput', 'Renamed'); await pg.dispatchEvent('#nameInput', 'change'); await settle(pg, 250);
+    const a = await get(pg, DATA + 'A'), r = await get(pg, DATA + 'Renamed'), l = await listOf(pg);
+    const unchanged = a === REAL('A') && r === null && JSON.stringify(l) === '["A","Z"]';
+    const done = a === null && r !== null && JSON.stringify(l) === '["Renamed","Z"]';
+    ok(unchanged || done, `saved work: Rename with write ${n} refused is either not done at all or fully done (A ${a === null ? 'gone' : 'there'}, Renamed ${r === null ? 'absent' : 'there'}, list ${JSON.stringify(l)})`);
+    const said = /could not (be )?renamed?/i.test(await note(pg));
+    ok(unchanged ? said : !said, `saved work: Rename with write ${n} refused says it could not rename exactly when it did not`);
+    await pg.context().close();
+  }
+
   // (6) a junk list key
-  for (const junk of ['{"a":1}', 'null', '"text"', '[1,2', '7']) {
+  for (const junk of ['{"a":1}', 'null', '"text"', '[1,2', '7', '[null]', '[["A"]]', '[1,null,{},"A"]', '[]']) {
     pg = await open([[LIST, junk], [DATA + 'A', REAL('A')], [DATA + 'B', REAL('B')], [CUR, 'A']]);
     ok(!pg.__errs.length, `saved work: a list key holding ${junk} does not stop the page (${pg.__errs[0] || ''})`);
     eq(await cur(pg), 'A', `saved work: with ${junk} as the list, the current menu still opens`);

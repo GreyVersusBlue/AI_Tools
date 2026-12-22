@@ -383,10 +383,10 @@
   function readList() {
     var raw;
     try { raw = localStorage.getItem(LIST_KEY); } catch (e) { return null; }
-    if (raw == null) return [];
+    if (raw == null) return null;
     try {
       var a = JSON.parse(raw);
-      return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string' && n; }) : null;
+      return Array.isArray(a) && a.length && a.every(function (n) { return typeof n === 'string' && n; }) ? a : null;
     } catch (e) { return null; }
   }
   function storedNames() {
@@ -643,12 +643,20 @@
     name = name.trim();
     if (!name || name === currentName) return;
     var finalName = uniqueName(name);
-    // The new record and the list that holds its name are written FIRST; the old record is deleted only when both are saved.
-    if (!persistDiagram(finalName, state)) {
-      setSaveNote('That diagram could not be renamed: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.', true);
+    // The new record and the list that holds its name (ONE list write, the new name in the old one's place) are written
+    // FIRST; the old record is deleted only when both are saved, and if either write is refused the new record is taken back out.
+    var refused = 'That diagram could not be renamed: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.';
+    var names = (readList() || storedNames()).slice();
+    var at = names.indexOf(currentName);
+    if (at === -1) names.push(finalName); else names[at] = finalName;
+    var wrote = false;
+    try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify(state)); wrote = true; } catch (e) { /* refused */ }
+    if (!wrote || !setList(names)) {
+      if (wrote) { try { localStorage.removeItem(DATA_PREFIX + finalName); } catch (e) { /* ignore */ } }
+      setSaveNote(refused, true);
       return;
     }
-    deleteDiagramData(currentName);
+    try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
     currentName = finalName;
     setCurrentName(finalName);
     setSaveNote('');
