@@ -968,14 +968,15 @@
 
   /* Ctrl+P presses no button, so the whole report is built on beforeprint unless a button has just built a packet. */
   var built = false;
+  function buildPrintArea(which) { els.printArea.innerHTML = packetHtml(which); }
   function printPacket(which) {
-    els.printArea.innerHTML = packetHtml(which);
+    buildPrintArea(which);
     built = true;
     window.print();
   }
   window.addEventListener('beforeprint', function () {
     if (built || !state) return;
-    els.printArea.innerHTML = packetHtml('all');
+    buildPrintArea('all');
   });
   window.addEventListener('afterprint', function () { built = false; });
   els.printBtn.addEventListener('click', function () { printPacket('all'); });
