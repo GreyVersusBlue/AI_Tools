@@ -107,7 +107,7 @@
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --sm-mercury: #c0392b; --sm-on: #fff3c4; --sm-grid: var(--line); --sm-particle: #3b6ea8; }
-  [data-theme="dark"] #svg { --sm-mercury: #e0645a; --sm-on: #4a3d12; --sm-particle: #7fb0e6; }
+  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-462) */
   #svg text { font-size: 22px; fill: var(--ink); }
   #svg .sm-title { font-weight: 700; }
   #svg .sm-tick { font-size: 20px; }
