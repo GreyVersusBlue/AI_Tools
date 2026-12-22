@@ -47,7 +47,7 @@ const server = await serve(PORT);
 const browser = await launch();
 const problems = [];
 const requests = [];
-const scratch = fs.mkdtempSync(path.join(process.env.SCRATCH_DIR || os.homedir() + '/.cache/selector-scratch', 'pp-smoke-'));
+const scratch = fs.mkdtempSync(path.join(process.env.SCRATCH_DIR || os.tmpdir(), 'pp-smoke-'));
 
 // ---- the roster, the program, written here ----
 const BAND = ['Avery Stone', 'Blake Rivers', 'Casey Lin', 'Dana Stone', 'Eli Park', 'Fern Ortiz', 'Gus Hall', 'Hana Seo', 'Ivan Petrov', 'Jules Mora', 'Kira Bell', 'Leo Cruz'];
