@@ -83,6 +83,15 @@
     return null;
   }
 
+  /* what the stage says under a lit pair: whether the fact needs the lines to be parallel */
+  var PARALLEL = { 'corresponding': true, 'alternate-interior': true, 'alternate-exterior': true, 'same-side-interior': true, 'vertical': false, 'linear-pair': false };
+  function needsParallel(id) { return PARALLEL[id] === true; }
+  function parallelWords(id) {
+    var k = kindOf(id); if (!k) return '';
+    var low = k.name.toLowerCase(), fact = k.rule === 'equal' ? low + ' are equal' : low + ' add to 180' + DEG;
+    if (id === 'linear-pair') fact = 'a linear pair adds to 180' + DEG;
+    return needsParallel(id) ? 'Parallel lines: ' + fact : 'Parallel or not: ' + fact;
+  }
   /* one pair as words for a stage caption or a readout: "∠3 = ∠5: 135° = 135°" or "∠3 + ∠6 = 180°: 135° + 45° = 180°" */
   function pairWords(id, pair, theta) {
     var m = angles(theta), i = pair[0], j = pair[1];
@@ -206,7 +215,7 @@
     'same-side-interior': 'same-side interior angles', 'vertical': 'vertical angles', 'linear-pair': 'a linear pair' };
 
   function sentenceOf(p) {
-    var ex = p.exprs.map(degText), k = p.kind;
+    var ex = p.exprs.map(function (e) { return degText(e).replace(')' + DEG, ')\u2060' + DEG); }), k = p.kind;   /* a word joiner keeps the degree sign with its bracket at a line end */
     if (kindOf(k)) return 'Two parallel lines are cut by a transversal. The two marked angles are ' + KIND_WORDS[k] + ' and measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';
     if (k === 'complementary') return 'Two complementary angles measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';
     if (k === 'supplementary') return 'Two supplementary angles measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';
@@ -242,7 +251,12 @@
     lines.push(parts.join('; '));
     return lines;
   }
-  function answerOf(p) { return 'x = ' + p.x + '; ' + p.values.map(function (v) { return v + DEG; }).join(' and '); }
+  function answerOf(p) {
+    var v = p.values.map(function (q) { return q + DEG; });
+    if (p.rel === 'exterior') return 'x = ' + p.x + '; remote interior angles ' + v[0] + ' and ' + v[1] + '; exterior angle ' + v[2];
+    if (p.kind === 'triangle') return 'x = ' + p.x + '; angles ' + v[0] + ', ' + v[1] + ' and ' + v[2];
+    return 'x = ' + p.x + '; angles ' + v.join(' and ');
+  }
 
   function makeSheet(opts) {
     opts = opts || {};
@@ -274,7 +288,7 @@
     MINUS: MINUS, DEG: DEG, THETA_MIN: THETA_MIN, THETA_MAX: THETA_MAX, TRI_MIN: TRI_MIN, TRI_MAX: TRI_MAX, ADD_MIN: ADD_MIN, TRI_SUM_MAX: TRI_SUM_MAX,
     PAIRS: PAIRS, KIND_IDS: KIND_IDS, KINDS: KINDS, KIND_WORDS: KIND_WORDS, DRAW_THETAS: DRAW_THETAS,
     normalizeTheta: normalizeTheta, angles: angles, span: span, pairsOf: pairsOf, nameOf: nameOf, ruleOf: ruleOf, ruleWords: ruleWords,
-    relation: relation, pairWords: pairWords,
+    relation: relation, pairWords: pairWords, needsParallel: needsParallel, parallelWords: parallelWords,
     complement: complement, supplement: supplement, normalizeAdd: normalizeAdd, addView: addView,
     normalizeTriangle: normalizeTriangle, triangleView: triangleView, NEXT: NEXT, PREV: PREV,
     exprText: exprText, coefText: coefText, exprAt: exprAt, degText: degText, num: num, equationOf: equationOf, collect: collect,

@@ -106,7 +106,22 @@ const AUDIT = (cfg) => {
       if (tr) { const x = +tr[1], y = +tr[2]; if (x > b.l - 17 && x < b.r + 17 && y > b.t - 17 && y < b.b + 17) bad.push(`the handle is on "${b.s}"`); }
     });
   });
-  return { bad: [...new Set(bad)], small, count: texts.length, dropped: window.ar.dropped() };
+  // every label inside ITS OWN angle (its cone, and for a triangle's corner the triangle too), or joined to it by a leader; corner letters outside every angle at their corner
+  const inCone = (c, x, y) => { const d = Math.atan2(c[1] - y, x - c[0]) * 180 / Math.PI, rel = ((d - c[2]) % 360 + 360) % 360; return Math.hypot(x - c[0], y - c[1]) > 0.5 && rel <= c[3] - c[2] + 1e-6; };
+  const inTri = (t, x, y) => { const sg = (a, b) => (x - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (y - b[1]); const d1 = sg(t[0], t[1]), d2 = sg(t[1], t[2]), d3 = sg(t[2], t[0]); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
+  let leaders = 0;
+  texts.forEach((t, i) => {
+    const b = B[i], co = t.getAttribute('data-cone'), tr = t.getAttribute('data-tri'), av = t.getAttribute('data-avoid');
+    const pts = [[b.l, b.t], [b.r, b.t], [b.l, b.b], [b.r, b.b], [(b.l + b.r) / 2, (b.t + b.b) / 2]];
+    if (co) {
+      const c = co.split(',').map(Number), tri = tr ? tr.split(';').map(q => q.split(',').map(Number)) : null;
+      const inside = pts.every(([x, y]) => inCone(c, x, y) && (!tri || inTri(tri, x, y)));
+      if (t.getAttribute('data-leader')) { leaders++; if (!svg.querySelector(cfg.root + ' line.ar-leader[data-for="' + t.getAttribute('data-label') + '"]')) bad.push(`"${b.s}" is outside its angle and has no leader`); }
+      else if (!inside) bad.push(`"${b.s}" (${t.getAttribute('data-label')}) is not inside its own angle`);
+    }
+    if (av) { const cs = av.split(';').map(q => q.split(',').map(Number)); if (pts.some(([x, y]) => cs.some(c => inCone(c, x, y)))) bad.push(`the corner letter "${b.s}" is inside an angle`); }
+  });
+  return { bad: [...new Set(bad)], small, count: texts.length, dropped: window.ar.dropped(), leaders };
 };
 const audit = page => page.evaluate(AUDIT);
 const auditWs = page => page.evaluate(AUDIT, { root: '#prob', w: 300, h: 200 });
@@ -154,7 +169,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
     near(d.dir, t, 0.06, `the drawn transversal at ${t}`);
     eq([d.onLines.top, d.onLines.bottom], [225, 415], `the crossings are on the lines at ${t}`);
     for (let k = 1; k <= 8; k++) { near(d.sweeps[k], MEASURE(k, t), 0.3, `the arc of angle ${k} at ${t}`); n++; }
-    if (t % 10 === 0) { await page.evaluate(() => ar.setLines({ all: true }, true)); const L = await labels(page); eq(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, L['a' + k]])), Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, MEASURE(k, t) + '°'])), `every label reads its measure at ${t}`); await page.evaluate(() => ar.setLines({ all: false }, true)); }
+    if (t % 10 === 0) { await page.evaluate(() => ar.setLines({ all: true }, true)); const L = await labels(page); eq(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, L['a' + k]])), Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, k + ': ' + MEASURE(k, t) + '°'])), `every label reads its measure at ${t}`); await page.evaluate(() => ar.setLines({ all: false }, true)); }
   }
   console.log(`  (${n} drawn angles read out of their arcs)`);
   await page.close();
@@ -165,7 +180,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   const page = await open();
   await page.check('[data-sim-control="all"] input');
   await page.evaluate(() => window.scrollTo(0, 0));
-  eq((await labels(page)).a2, '60°', 'with all measures on, angle 2 reads its measure');
+  eq((await labels(page)).a2, '2: 60°', 'with all measures on, angle 2 reads its number and its measure');
   const before = await labels(page);
   // the real mouse: from the handle to a point at 115 degrees round the middle of the picture
   const to = await page.evaluate(() => {
@@ -178,7 +193,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   const th = await page.evaluate(() => ar.state.lines.theta);
   near(th, 115, 1, 'dragging the handle to 115 degrees turns the transversal');
   const after = await labels(page);
-  for (let k = 1; k <= 8; k++) ok(after['a' + k] !== undefined && after['a' + k] === MEASURE(k, th) + '°', `label ${k} follows the drag (${after['a' + k]})`);
+  for (let k = 1; k <= 8; k++) ok(after['a' + k] !== undefined && after['a' + k] === k + ': ' + MEASURE(k, th) + '°', `label ${k} follows the drag (${after['a' + k]})`);
   ok([1, 2, 3, 4, 5, 6, 7, 8].every(k => before['a' + k] !== after['a' + k]), 'all eight labels changed with the drag');
   const dr = await page.evaluate(DRAWN_LINES);
   near(dr.dir, th, 0.06, 'the picture follows the drag');
@@ -194,7 +209,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   // the slider
   await page.fill(slider('theta'), '75'); await page.dispatchEvent(slider('theta'), 'input'); await settle(page, 60);
   eq(await page.evaluate(() => ar.state.lines.theta), 75, 'the slider sets the angle');
-  eq((await labels(page)).a1, '105°', 'and the labels follow it');
+  eq((await labels(page)).a1, '1: 105°', 'and the labels follow it');
   // escape during a drag puts it back
   await page.close();
 }
@@ -215,7 +230,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
         eq(await litLabels(page), ['a' + a, 'a' + b].sort(), `lit labels: exactly ${tag}`);
         eq(await doubleArcs(page), { [a]: 2, [b]: 2 }, `a double arc on each: ${tag}`);
         const L = await labels(page);
-        eq([L['a' + a], L['a' + b]], [MEASURE(a, theta) + '°', MEASURE(b, theta) + '°'], `the lit labels read their measures: ${tag}`);
+        eq([L['a' + a], L['a' + b]], [a + ': ' + MEASURE(a, theta) + '°', b + ': ' + MEASURE(b, theta) + '°'], `the lit labels read their measures: ${tag}`);
         const unlit = Object.keys(L).filter(k => !['a' + a, 'a' + b].includes(k));
         ok(unlit.every(k => /^\d$/.test(L[k])), `the other six labels are still numbers: ${tag}`);
         const cap = await caption(page);
@@ -237,7 +252,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   }
   // at 90 everything still reads correctly
   await setLines(page, { theta: 90, kind: 'same-side-interior', which: 1, all: true });
-  { const L = await labels(page); eq(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, L['a' + k]])), Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, '90°'])), 'at 90 every label reads 90'); }
+  { const L = await labels(page); eq(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, L['a' + k]])), Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, k + ': 90°'])), 'at 90 every label reads 90'); }
   eq((await caption(page))[1], '∠3 + ∠6 = 180°: 90° + 90° = 180°', 'at 90 same-side interior still adds to 180');
   await setLines(page, { kind: 'vertical' });
   eq((await caption(page))[1], '∠1 = ∠3: 90° = 90°', 'at 90 vertical angles are still equal');
@@ -262,7 +277,20 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
     eq([L.x, L.y], [x + '°', (180 - x) + '°'], `supplementary labels at ${x}`);
     eq(cap[1], `${x}° + ${180 - x}° = 180°`, `supplementary caption at ${x}`);
   }
+  // the supplementary slider reaches 175, and the keys, the handle and a link agree
+  await setAdd(page, { kind: 'supplementary', x: 70 });
+  await page.evaluate(() => { const i = document.querySelector('[data-sim-control="x"] input'); i.value = '120'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  eq(await page.evaluate(() => [ar.state.add.x, document.querySelector('[data-sim-control="x"] input').max]), [120, '175'], 'the supplementary slider goes past 85 (to 120, max 175)');
+  await page.evaluate(() => { const i = document.querySelector('[data-sim-control="x"] input'); i.value = '175'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  eq(await page.evaluate(() => ar.state.add.x), 175, 'the slider reaches 175');
+  await page.focus('#handleR'); await page.keyboard.press('Home'); await page.keyboard.press('End');
+  eq(await page.evaluate(() => ar.state.add.x), 175, 'End goes to 175 on supplementary');
+  await page.keyboard.press('ArrowLeft'); eq(await page.evaluate(() => ar.state.add.x), 175, '... and the arrow cannot pass it');
+  await page.keyboard.press('ArrowRight'); eq(await page.evaluate(() => ar.state.add.x), 174, '... and Right steps back');
+  await page.evaluate(() => window.simState.apply({ schema: 1, values: { tab: 'add', addKind: 'supplementary', addX: 150 } }));
+  eq(await page.evaluate(() => [ar.state.add.kind, ar.state.add.x]), ['supplementary', 150], 'a link carries supplementary 150');
   await setAdd(page, { kind: 'complementary', x: 35 });
+  eq(await page.evaluate(() => document.querySelector('[data-sim-control="x"] input').max), '85', 'complementary goes back to a max of 85');
   // the ray handle is dragged with the real mouse
   const to = await page.evaluate(() => {
     const m = document.getElementById('svg').getScreenCTM(), h = document.getElementById('handleR').getBoundingClientRect(), V = { x: 200, y: 470 }, r = 60 * Math.PI / 180;
@@ -314,8 +342,8 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
 // ================= text inside its container, 3 sizes =================
 for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   const page = await open({ width: w, height: h });
-  let faults = [], smallest = 1e9, count = 0;
-  const note = (tag, a) => { count++; smallest = Math.min(smallest, a.small); a.bad.forEach(b => faults.push(`${tag}: ${b}`)); if (a.dropped.length) faults.push(`${tag}: dropped ${a.dropped}`); };
+  let faults = [], smallest = 1e9, count = 0, leaderTotal = 0;
+  const note = (tag, a) => { count++; leaderTotal += a.leaders; smallest = Math.min(smallest, a.small); a.bad.forEach(b => faults.push(`${tag}: ${b}`)); if (a.dropped.length) faults.push(`${tag}: dropped ${a.dropped}`); };
   for (let t = 20; t <= 160; t++) {
     await setLines(page, { theta: t, kind: 'none', all: true }); note(`all measures at ${t}`, await audit(page));
     await setLines(page, { theta: t, kind: 'alternate-interior', which: 1 + (t % 2), all: false }); note(`alt interior at ${t}`, await audit(page));
@@ -329,6 +357,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   await setTab(page, 'triangle');
   for (const ex of ['A', 'B', 'C']) for (let A = 20; A <= 140; A += 10) for (let B = 20; B <= Math.min(140, 160 - A); B += 10) { await setTri(page, { A, B, exterior: ex }, 'B'); note(`triangle ${A},${B} ext ${ex}`, await audit(page)); }
   eq(faults.slice(0, 12), [], `${w}x${h}: ${count} pictures: every text inside the picture, no overlap, no line, arc or handle through a label, none dropped`);
+  console.log(`  (${w}x${h}: ${leaderTotal} labels needed a leader line)`);
   if (w !== 1920) ok(smallest >= 24, `${w}x${h}: stage text is 24 px or more on screen (${smallest.toFixed(1)})`);
   // the side column: nothing wider than it, on each tab
   for (const t of ['lines', 'add', 'triangle', 'worksheet']) {
@@ -380,7 +409,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   // print: the sheet and its key, pages counted in the PDF, Ctrl+P after a closed preview prints the CURRENT sheet
   const page = await open();
   await setTab(page, 'worksheet');
-  for (const [what, count, want] of [['all', 8, 3], ['sheet', 8, 2], ['key', 8, 1], ['all', 6, 2], ['all', 12, 3], ['sheet', 12, 2]]) {
+  for (const [what, count, want] of [['all', 8, 3], ['sheet', 8, 2], ['key', 8, 1], ['all', 6, 3], ['all', 12, 4], ['sheet', 12, 3], ['sheet', 7, 2]]) {
     await page.evaluate(([c]) => { ar.state.ws.count = c; ar.refresh(); }, [count]);
     await page.selectOption('#printWhat', what);
     await page.click('#preview'); await settle(page, 200);
@@ -388,6 +417,10 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
     eq(pages, want, `preview ${what} of ${count}: ${want} pages`);
     const keyOk = await page.evaluate(() => { const bad = []; document.querySelectorAll('#printArea .ar-prob').forEach(b => { if (!b.querySelector('svg text.ar-lab')) bad.push('no figure'); }); return bad; });
     eq(keyOk, [], `every printed problem has its figure (${what} ${count})`);
+    if (what === 'sheet') {
+      const per = await page.evaluate(() => [...document.querySelectorAll('.pk-page')].map(pg => pg.querySelectorAll('.ar-prob').length));
+      ok(per.every(n => n >= 2 && n <= 4), `${count} problems on ${per.length} pages, shared out (${per}): none alone on a page`);
+    }
     await page.keyboard.press('Escape'); await settle(page, 150);
   }
   // Ctrl+P: change the sheet after a closed preview, fire beforeprint, the area holds the new sheet

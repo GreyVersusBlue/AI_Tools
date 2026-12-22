@@ -82,6 +82,7 @@
   .ar-chev { fill: none; stroke: var(--ar-line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   .ar-trans { fill: none; stroke: var(--ar-trans); stroke-width: 5; stroke-linecap: round; }
   .ar-dot { fill: var(--ar-line); }
+  .ar-leader { stroke: var(--ar-dim); stroke-width: 2; }
   .ar-arc { fill: none; stroke: var(--ar-dim); stroke-width: 2.5; }
   .ar-arc.ar-lit { stroke: var(--ar-lit); stroke-width: 5; }
   .ar-arc.ar-lit2 { stroke: var(--ar-lit2); stroke-width: 5; }
@@ -110,7 +111,7 @@
   /* a worksheet figure on the stage and on paper: a 300 by 200 picture, text 13 units */
   .ar-ps text { font-size: 13px; font-weight: 600; fill: #1a1a1a; }
   #svg .ar-ps text.ar-lab { font-size: 13px; }
-  #svg .ar-ps text.ar-note { font-size: 11px; font-weight: 500; fill: #555; }
+  #svg .ar-ps text.ar-note { font-size: 12.5px; font-weight: 500; fill: #555; }
   .ar-ps .ar-par, .ar-ps .ar-side { stroke-width: 1.8; }
   .ar-ps .ar-trans, .ar-ps .ar-ray { stroke-width: 2; }
   .ar-ps .ar-arc.ar-lit, .ar-ps .ar-arc.ar-lit2 { stroke-width: 2; }
@@ -126,9 +127,9 @@
   .ar-print .ar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14pt; }
   .ar-print .ar-prob { break-inside: avoid; page-break-inside: avoid; box-sizing: border-box; padding: 3pt 0 7pt; }
   .ar-print .ar-prob .ar-num { font-size: 11pt; font-weight: 700; margin: 0 0 2pt; }
-  .ar-print .ar-prob svg { display: block; width: 100%; max-width: 2.7in; height: auto; color: #000; }
+  .ar-print .ar-prob svg { display: block; width: 100%; max-width: 3.1in; height: auto; color: #000; }
   .ar-print .ar-prob svg text { font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 600; fill: #000; }
-  .ar-print .ar-prob svg text.ar-note { font-size: 10px; font-weight: 400; fill: #000; }
+  .ar-print .ar-prob svg text.ar-note { font-size: 12.5px; font-weight: 400; fill: #000; }
   .ar-print .ar-prob svg .ar-par, .ar-print .ar-prob svg .ar-side, .ar-print .ar-prob svg .ar-trans, .ar-print .ar-prob svg .ar-ray, .ar-print .ar-prob svg .ar-chev, .ar-print .ar-prob svg .ar-rt { stroke: #000; }
   .ar-print .ar-prob svg .ar-arc, .ar-print .ar-prob svg .ar-arc.ar-lit, .ar-print .ar-prob svg .ar-arc.ar-lit2, .ar-print .ar-prob svg .ar-ext { stroke: #000; }
   .ar-print .ar-prob svg .ar-wedge { fill: #000; opacity: 0.1; }
@@ -188,7 +189,7 @@
       </div>
       <div id="triPanel" hidden>
         <div id="triCtl"></div>
-        <p class="ar-note-side">The exterior angle is made by extending a side past a corner. It equals the two remote interior angles, the inside angles at the other two corners.</p>
+        <p class="ar-note-side">The exterior angle is made by extending a side past a corner. Its measure equals the sum of the two remote interior angles, the interior angles at the other two vertices.</p>
       </div>
       <div id="wsPanel" hidden>
         <div id="wsOuts"></div>
@@ -314,21 +315,66 @@
     return true;
   }
   /* the label's baseline is a third of the font size below its centre */
-  function place(text, cls, key, cands, near) {
+  /* a label belongs to ONE angle: reg is { V, from, to, tri } (the cone of that angle at V, and for a triangle's corner only the part
+     inside the triangle) or { avoid: [cones] } (a corner letter, kept out of every angle at its corner). A spot is accepted only when
+     the whole label box is in its region; where none is free (a very thin angle) the label goes to the nearest free spot and a thin
+     leader line joins it to its own angle's arc. */
+  function inCone(c, x, y) {
+    var d = Math.atan2(c.V.y - y, x - c.V.x) * 180 / Math.PI, rel = ((d - c.from) % 360 + 360) % 360;
+    return Math.sqrt((x - c.V.x) * (x - c.V.x) + (y - c.V.y) * (y - c.V.y)) > 0.5 && rel <= (c.to - c.from) + 1e-6;
+  }
+  function inTri(t, x, y) {
+    function sg(a, b) { return (x - b.x) * (a.y - b.y) - (a.x - b.x) * (y - b.y); }
+    var d1 = sg(t[0], t[1]), d2 = sg(t[1], t[2]), d3 = sg(t[2], t[0]);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  }
+  function inReg(reg, x, y) {
+    if (!reg) return true;
+    if (reg.avoid) { for (var i = 0; i < reg.avoid.length; i++) if (inCone(reg.avoid[i], x, y)) return false; return true; }
+    return inCone(reg, x, y) && (!reg.tri || inTri(reg.tri, x, y));
+  }
+  function regOk(reg, b) {
+    return !reg || (inReg(reg, b.l, b.t) && inReg(reg, b.r, b.t) && inReg(reg, b.l, b.b) && inReg(reg, b.r, b.b) && inReg(reg, (b.l + b.r) / 2, (b.t + b.b) / 2));
+  }
+  function place(text, cls, key, cands, near, reg) {
     var t = el('text', { 'class': 'ar-lab ' + cls, 'data-label': key }, L.g, text);
-    function tryAt(c) {
-      t.setAttribute('x', r1(c.x)); t.setAttribute('y', r1(c.y + (L.w < 400 ? 4.5 : 10))); t.setAttribute('text-anchor', 'middle');
+    if (reg && reg.V) t.setAttribute('data-cone', [r1(reg.V.x), r1(reg.V.y), r1(reg.from), r1(reg.to)].join(','));
+    if (reg && reg.tri) t.setAttribute('data-tri', reg.tri.map(function (q) { return r1(q.x) + ',' + r1(q.y); }).join(';'));
+    if (reg && reg.avoid) t.setAttribute('data-avoid', reg.avoid.map(function (c) { return [r1(c.V.x), r1(c.V.y), r1(c.from), r1(c.to)].join(','); }).join(';'));
+    if (near && near.length !== undefined) near = near[0];
+    var dy = L.w < 400 ? 4.5 : 10;
+    function tryAt(c, noReg) {
+      t.setAttribute('x', r1(c.x)); t.setAttribute('y', r1(c.y + dy)); t.setAttribute('text-anchor', 'middle');
       var bx = boxOf(t, 4);
-      if (free(bx)) { L.boxes.push(boxOf(t, 2)); return true; }
+      if (free(bx) && (noReg || regOk(reg, boxOf(t, 0)))) { L.boxes.push(boxOf(t, 2)); return true; }
       return false;
     }
-    for (var i = 0; i < cands.length; i++) if (tryAt(cands[i])) return t;
-    if (near) {
-      var scan = [];
-      var gs = L.w < 400 ? 4 : 12;
-      for (var y = gs * 2; y <= L.h - gs * 2; y += gs) for (var x = gs * 2; x <= L.w - gs * 2; x += gs) scan.push({ x: x, y: y, d: (x - near.x) * (x - near.x) + (y - near.y) * (y - near.y) });
+    var i, m, scan = null;
+    for (i = 0; i < cands.length; i++) if (tryAt(cands[i])) return t;
+    function scanList() {
+      if (scan) return scan;
+      scan = [];
+      var gs = L.w < 400 ? 3 : 8, nx = near ? near.x : L.w / 2, ny = near ? near.y : L.h / 2;
+      for (var y = gs * 2; y <= L.h - gs * 2; y += gs) for (var x = gs * 2; x <= L.w - gs * 2; x += gs) scan.push({ x: x, y: y, d: (x - nx) * (x - nx) + (y - ny) * (y - ny) });
       scan.sort(function (a, b) { return a.d - b.d; });
-      for (var m = 0; m < scan.length; m++) if (tryAt(scan[m])) return t;
+      return scan;
+    }
+    if (near) for (m = 0, scan = scanList(); m < scan.length; m++) if (tryAt(scan[m])) return t;
+    if (near && reg && reg.V) {
+      var mid = (reg.from + reg.to) / 2, an = pt(reg.V, mid, L.r2 + 3);
+      for (m = 0, scan = scanList(); m < scan.length; m++) {
+        t.setAttribute('x', r1(scan[m].x)); t.setAttribute('y', r1(scan[m].y + dy)); t.setAttribute('text-anchor', 'middle');
+        var bb = boxOf(t, 0);
+        if (!free(boxOf(t, 4))) continue;
+        var ex = Math.max(bb.l, Math.min(an.x, bb.r)), ey = Math.max(bb.t, Math.min(an.y, bb.b)), clear_ = true;
+        for (var q = 0; q < L.boxes.length && clear_; q++) if (segHits([an.x, an.y, ex, ey], L.boxes[q])) clear_ = false;
+        if (!clear_) continue;
+        L.boxes.push(boxOf(t, 2));
+        el('line', { x1: r1(an.x), y1: r1(an.y), x2: r1(ex), y2: r1(ey), 'class': 'ar-leader', 'data-for': key }, L.g);
+        t.setAttribute('data-leader', '1');
+        addSeg(an.x, an.y, ex, ey);
+        return t;
+      }
     }
     L.dropped.push(key);
     t.parentNode.removeChild(t);
@@ -397,6 +443,7 @@
     if (pair) {
       textBox(W / 2, 46, R.nameOf(l.kind) + ' (' + R.ruleWords(l.kind) + ')', 'title');
       textBox(W / 2, 90, R.pairWords(l.kind, pair, l.theta), 'cap');
+      textBox(W / 2, 584, R.parallelWords(l.kind), 'cap');
     } else {
       textBox(W / 2, 46, 'Turn the transversal', 'title');
       textBox(W / 2, 90, 'Pick a kind of pair to light two angles', 'cap');
@@ -422,8 +469,8 @@
     for (i = 1; i <= 8; i++) if (lit[i]) order.push(i);
     for (i = 1; i <= 8; i++) if (!lit[i]) order.push(i);
     order.forEach(function (k) {
-      var sp = R.span(k, l.theta), V0 = V[sp.at], text = (l.all || lit[k]) ? m[k] + DEG : String(k);
-      place(text, (lit[k] ? 'ar-lit' : 'ar-ink') + ' ', 'a' + k, along(V0, sp.mid, 58, 420, 5), along(V0, sp.mid, 90, 90));
+      var sp = R.span(k, l.theta), V0 = V[sp.at], text = (l.all || lit[k]) ? k + ': ' + m[k] + DEG : String(k);
+      place(text, (lit[k] ? 'ar-lit' : 'ar-ink') + ' ', 'a' + k, along(V0, sp.mid, 58, 420, 5), along(V0, sp.mid, 90, 90), { V: V0, from: sp.from, to: sp.to });
     });
     return g;
   }
@@ -519,8 +566,8 @@
     else {
       el('line', { x1: V.x, y1: V.y, x2: r1(right.x), y2: r1(right.y), 'class': 'ar-side' }, gDraw); addSeg(V.x, V.y, right.x, right.y);
       el('line', { x1: V.x, y1: V.y, x2: r1(far.x), y2: r1(far.y), 'class': 'ar-side' }, gDraw); addSeg(V.x, V.y, far.x, far.y);
-      el('path', { d: 'M' + (V.x + 26) + ' ' + V.y + ' V' + (V.y - 26) + ' H' + V.x, 'class': 'ar-rt' }, gDraw);
-      addBox({ l: V.x, t: V.y - 30, r: V.x + 30, b: V.y });
+      el('path', { d: 'M' + (V.x + 62) + ' ' + V.y + ' V' + (V.y - 62) + ' H' + V.x, 'class': 'ar-rt' }, gDraw);
+      addBox({ l: V.x + 58, t: V.y - 64, r: V.x + 66, b: V.y }); addBox({ l: V.x, t: V.y - 66, r: V.x + 64, b: V.y - 58 });
     }
     el('line', { x1: V.x, y1: V.y, x2: r1(mid.x), y2: r1(mid.y), 'class': 'ar-ray' }, gDraw); addSeg(V.x, V.y, mid.x, mid.y);
     el('circle', { cx: V.x, cy: V.y, r: 5, 'class': 'ar-dot' }, gDraw);
@@ -530,8 +577,8 @@
     if (!comp) { /* the straight angle needs a little room: arcs of the two angles are drawn at the same radii */ }
     drawAngle(V, 0, v.x, 'ar-lit', 'x');
     drawAngle(V, v.x, end, 'ar-lit2', 'y');
-    place(v.x + DEG, 'ar-lit', 'x', along(V, v.x / 2, 58, 330, 5), along(V, v.x / 2, 90, 90));
-    place(v.y + DEG, 'ar-lit2', 'y', along(V, v.x + v.y / 2, 58, 330, 5), along(V, v.x + v.y / 2, 90, 90));
+    place(v.x + DEG, 'ar-lit', 'x', along(V, v.x / 2, 58, 330, 5), along(V, v.x / 2, 90, 90), { V: V, from: 0, to: v.x });
+    place(v.y + DEG, 'ar-lit2', 'y', along(V, v.x + v.y / 2, 58, 330, 5), along(V, v.x + v.y / 2, 90, 90), { V: V, from: v.x, to: end });
     return v;
   }
   function placeRayHandle() {
@@ -540,7 +587,7 @@
   }
   var addPanel = SimKit.controls($('addCtl'), [
     { type: 'choice', id: 'kind', label: 'Pair', value: 'complementary', options: [{ value: 'complementary', label: 'Complementary (90°)' }, { value: 'supplementary', label: 'Supplementary (180°)' }] },
-    { type: 'slider', id: 'x', label: 'First angle', min: R.ADD_MIN, max: 85, step: 1, value: ADD_DEFAULT.x, format: function (v) { return v + DEG; } }
+    { type: 'slider', id: 'x', label: 'First angle', min: R.ADD_MIN, max: 175, step: 1, value: ADD_DEFAULT.x, format: function (v) { return v + DEG; } }
   ], { legend: 'The angles' });
   function addWords() { var v = R.addView(S.add); return (v.kind === 'complementary' ? 'Complementary' : 'Supplementary') + ' angles: ' + v.x + ' degrees and ' + v.y + ' degrees, which add to ' + v.total + ' degrees.'; }
   function showAdd() {
@@ -651,17 +698,18 @@
     el('path', { d: 'M' + r1(Vx.x) + ' ' + r1(Vx.y) + ' L' + r1(wa.x) + ' ' + r1(wa.y) + ' A' + (ER + 10) + ' ' + (ER + 10) + ' 0 0 0 ' + r1(wb.x) + ' ' + r1(wb.y) + ' Z', 'class': 'ar-wedge ar-lit', 'data-angle': 'ext' }, gDraw);
     addArc(Vx, ef, et, ER); addArc(Vx, ef, et, ER + 10);
     /* the labels: the exterior angle, the two remote interior angles, then the third */
-    place(v.ext + DEG, 'ar-lit', 'ext', along(Vx, ef + es / 2, ER + 40, 360, 5), along(Vx, ef + es / 2, 120, 120));
+    place(v.ext + DEG, 'ar-lit', 'ext', along(Vx, ef + es / 2, ER + 40, 360, 5), along(Vx, ef + es / 2, 120, 120), { V: Vx, from: ef, to: et });
     /* the corners' letters, outside each corner, round the outside of its angle if the first spot is taken */
     VERTS.forEach(function (k) {
       var m = mids[k], V = P[k], c = [];
       [0, 25, -25, 50, -50, 80, -80].forEach(function (dev) { for (var r = 30; r <= 64; r += 6) { var q = pt(V, m.mid + 180 + dev, r); c.push({ x: q.x, y: q.y }); } });
-      place(k, 'ar-ink ar-vtx', 'v' + k, c, pt(V, m.mid + 180, 36));
+      var av = [{ V: V, from: m.from, to: m.to }]; if (k === ex) av.push({ V: V, from: ef, to: et });
+      place(k, 'ar-ink ar-vtx', 'v' + k, c, pt(V, m.mid + 180, 36), { avoid: av });
     });
     var order = v.remote.concat([ex]);
     order.forEach(function (k) {
       var m = mids[k], V = P[k];
-      place(ang[k] + DEG, cls[k] ? 'ar-lit2' : 'ar-ink', 'a' + k, along(V, m.mid, 70, 420, 5), along(V, m.mid, 90, 90));
+      place(ang[k] + DEG, cls[k] ? 'ar-lit2' : 'ar-ink', 'a' + k, along(V, m.mid, 70, 420, 5), along(V, m.mid, 90, 90), { V: V, from: m.from, to: m.to, tri: [P.A, P.B, P.C] });
     });
     return G;
   }
@@ -707,14 +755,22 @@
     return { from: a1, to: a1 + sweep, mid: a1 + sweep / 2 };
   }
   function figLine(g, x1, y1, x2, y2, cls) { el('line', { x1: r1(x1), y1: r1(y1), x2: r1(x2), y2: r1(y2), 'class': cls }, g); addSeg(x1, y1, x2, y2); }
-  function figLabel(text, cls, key, V, mid, near) { return place(text, cls, key, along(V, mid, 22, 150, 3), near || along(V, mid, 40, 40)); }
+  function figLabel(text, cls, key, V, from, to, tri) { var mid = (from + to) / 2; return place(text, cls, key, along(V, mid, 22, 150, 3), along(V, mid, 40, 40), { V: V, from: from, to: to, tri: tri }); }
+  /* the drawing angle for a pair problem: the first marked angle is drawn acute when its value is acute and obtuse when it is obtuse
+     (and the second follows from the kind), chosen from the stock angles by the problem's own seeded pick */
+  function drawThetaFor(p) {
+    var v = p.values, okT = R.DRAW_THETAS.filter(function (t) {
+      return p.pair.every(function (a, n) { var m = R.angles(t)[a]; return (m < 90) === (v[n] < 90); });
+    });
+    return okT.length ? okT[R.DRAW_THETAS.indexOf(p.drawTheta) % okT.length] : p.drawTheta;
+  }
   function drawProblem(g, p) {
     newLabeller(g, 300, 200); L.r1 = 12; L.r2 = 16;
     var ex = p.exprs.map(R.degText), k = p.kind, V, i;
     var note = el('text', { x: 150, y: 195, 'text-anchor': 'middle', 'class': 'ar-note' }, g, 'Not drawn to scale');
     L.boxes.push(boxOf(note, 1));
     if (R.pairsOf(k).length) {
-      var th = p.drawTheta, t = rad(th), hh = 40, P1 = { x: 150 + hh / Math.tan(t), y: 60 }, P2 = { x: 150 - hh / Math.tan(t), y: 140 };
+      var th = drawThetaFor(p), t = rad(th), hh = 40, P1 = { x: 150 + hh / Math.tan(t), y: 60 }, P2 = { x: 150 - hh / Math.tan(t), y: 140 };
       figLine(g, 15, 60, 285, 60, 'ar-par'); figLine(g, 15, 140, 285, 140, 'ar-par');
       [60, 140].forEach(function (y) { el('path', { d: 'M22 ' + (y - 6) + ' L30 ' + y + ' L22 ' + (y + 6), 'class': 'ar-chev' }, g); L.boxes.push({ l: 18, t: y - 9, r: 33, b: y + 9 }); });
       var u = { x: Math.cos(t), y: -Math.sin(t) }, lo = -1e9, hi = 1e9;
@@ -722,37 +778,52 @@
       figLine(g, 150 + lo * u.x, 100 + lo * u.y, 150 + hi * u.x, 100 + hi * u.y, 'ar-trans');
       var Vs = { top: P1, bottom: P2 };
       p.pair.forEach(function (a) { var sp = R.span(a, th); drawAngle(Vs[sp.at], sp.from, sp.to, 'ar-lit', a); });
-      p.pair.forEach(function (a, n) { var sp = R.span(a, th); figLabel(ex[n], 'ar-ink', 'f' + n, Vs[sp.at], sp.mid, along(Vs[sp.at], sp.mid, 30, 30)); });
+      p.pair.forEach(function (a, n) { var sp = R.span(a, th); figLabel(ex[n], 'ar-ink', 'f' + n, Vs[sp.at], sp.from, sp.to); });
     } else if (k === 'complementary') {
       V = { x: 70, y: 150 };
       var r0 = pt(V, 0, 190), r90 = pt(V, 90, 130), rm = pt(V, 36, 165);
       figLine(g, V.x, V.y, r0.x, r0.y, 'ar-side'); figLine(g, V.x, V.y, r90.x, r90.y, 'ar-side'); figLine(g, V.x, V.y, rm.x, rm.y, 'ar-ray');
-      el('path', { d: 'M' + (V.x + 12) + ' ' + V.y + ' V' + (V.y - 12) + ' H' + V.x, 'class': 'ar-rt' }, g); L.boxes.push({ l: V.x, t: V.y - 14, r: V.x + 14, b: V.y });
+      el('path', { d: 'M' + (V.x + 24) + ' ' + V.y + ' V' + (V.y - 24) + ' H' + V.x, 'class': 'ar-rt' }, g); L.boxes.push({ l: V.x + 21, t: V.y - 26, r: V.x + 27, b: V.y }); L.boxes.push({ l: V.x, t: V.y - 27, r: V.x + 26, b: V.y - 21 });
       drawAngle(V, 0, 36, 'ar-lit', 0); drawAngle(V, 36, 90, 'ar-lit2', 1);
-      figLabel(ex[0], 'ar-ink', 'f0', V, 18); figLabel(ex[1], 'ar-ink', 'f1', V, 63);
+      figLabel(ex[0], 'ar-ink', 'f0', V, 0, 36); figLabel(ex[1], 'ar-ink', 'f1', V, 36, 90);
     } else if (k === 'supplementary') {
       V = { x: 150, y: 150 };
-      figLine(g, 20, V.y, 280, V.y, 'ar-side'); var rs = pt(V, 64, 125); figLine(g, V.x, V.y, rs.x, rs.y, 'ar-ray');
-      drawAngle(V, 0, 64, 'ar-lit', 0); drawAngle(V, 64, 180, 'ar-lit2', 1);
-      figLabel(ex[0], 'ar-ink', 'f0', V, 32); figLabel(ex[1], 'ar-ink', 'f1', V, 122);
+      /* the first expression's angle is drawn acute when its value is, obtuse when it is */
+      var d1 = p.values[0] < 90 ? 64 : p.values[0] > 90 ? 116 : 90;
+      figLine(g, 20, V.y, 280, V.y, 'ar-side'); var rs = pt(V, d1, 125); figLine(g, V.x, V.y, rs.x, rs.y, 'ar-ray');
+      drawAngle(V, 0, d1, 'ar-lit', 0); drawAngle(V, d1, 180, 'ar-lit2', 1);
+      figLabel(ex[0], 'ar-ink', 'f0', V, 0, d1); figLabel(ex[1], 'ar-ink', 'f1', V, d1, 180);
     } else {
-      var A0 = { x: 40, y: 165 }, B0 = k === 'exterior' ? { x: 180, y: 165 } : { x: 250, y: 165 }, C0 = k === 'exterior' ? { x: 105, y: 45 } : { x: 120, y: 40 };
-      var Pt = { A: A0, B: B0, C: C0 };
+      /* the drawn angles are acute, right or obtuse as their values are, and in the same order of size; the sizes are not the values */
+      var ang3, val = p.values, Lb = 190;
+      if (k === 'triangle') {
+        var big = Math.max(val[0], val[1], val[2]), pool = big > 90 ? [110, 40, 30] : big === 90 ? [90, 50, 40] : [75, 60, 45];
+        var order = [0, 1, 2].sort(function (x, y) { return val[y] - val[x] || x - y; });
+        ang3 = [0, 0, 0]; order.forEach(function (ix, rank) { ang3[ix] = pool[rank]; });
+      } else {
+        var ext = val[2], ra, rc;
+        if (ext > 90) { ra = 55; rc = 60; } else if (ext < 90) { ra = 25; rc = 30; } else { ra = 40; rc = 50; }
+        ang3 = [ra, 180 - ra - rc, rc];   /* the angles at A, B (interior), C */
+        Lb = 150;
+      }
+      var tA = rad(ang3[0]), tBc = rad(ang3[1]), tC = rad(ang3[2]);
+      var bLen = Lb * Math.sin(tBc) / Math.sin(tC), hgt = bLen * Math.sin(tA), sc = Math.min(1, 125 / hgt);
+      var A0 = { x: 35, y: 168 }, B0 = { x: 35 + Lb * sc, y: 168 }, C0 = { x: 35 + bLen * sc * Math.cos(tA), y: 168 - hgt * sc };
+      var Pt = { A: A0, B: B0, C: C0 }, tri = [A0, B0, C0];
       ['AB', 'BC', 'CA'].forEach(function (sd) { figLine(g, Pt[sd[0]].x, Pt[sd[0]].y, Pt[sd[1]].x, Pt[sd[1]].y, 'ar-side'); });
       var cs = { A: cornerSpan(A0, B0, C0), B: cornerSpan(B0, A0, C0), C: cornerSpan(C0, A0, B0) };
       if (k === 'triangle') {
-        ['A', 'B', 'C'].forEach(function (c, n) { drawAngle(Pt[c], cs[c].from, cs[c].to, 'ar-lit', c); });
-        ['A', 'B', 'C'].forEach(function (c, n) { figLabel(ex[n], 'ar-ink', 'f' + n, Pt[c], cs[c].mid); });
+        ['A', 'B', 'C'].forEach(function (c) { drawAngle(Pt[c], cs[c].from, cs[c].to, 'ar-lit', c); });
+        ['A', 'B', 'C'].forEach(function (c, n) { figLabel(ex[n], 'ar-ink', 'f' + n, Pt[c], cs[c].from, cs[c].to, tri); });
       } else {
         /* the side AB runs on past B: the exterior angle at B, between that extension and BC; the remote angles are A and C */
-        figLine(g, B0.x, B0.y, 285, B0.y, 'ar-ext');
-        var eDir = 0, sDir = cs.B.to;   /* the extension points along 0 degrees; BC leaves B at the far edge of B's own span */
+        figLine(g, B0.x, B0.y, Math.min(290, B0.x + 80), B0.y, 'ar-ext');
         var bc = Math.atan2(B0.y - C0.y, C0.x - B0.x) * 180 / Math.PI;
+        if (bc < 0) bc += 360;
         drawAngle(A0, cs.A.from, cs.A.to, 'ar-lit2', 'A'); drawAngle(C0, cs.C.from, cs.C.to, 'ar-lit2', 'C');
-        drawAngle(B0, eDir, bc, 'ar-lit', 'B');
-        void sDir;
-        figLabel(ex[2], 'ar-ink', 'f2', B0, bc / 2, along(B0, bc / 2, 40, 40));
-        figLabel(ex[0], 'ar-ink', 'f0', A0, cs.A.mid); figLabel(ex[1], 'ar-ink', 'f1', C0, cs.C.mid);
+        drawAngle(B0, 0, bc, 'ar-lit', 'B');
+        figLabel(ex[2], 'ar-ink', 'f2', B0, 0, bc);
+        figLabel(ex[0], 'ar-ink', 'f0', A0, cs.A.from, cs.A.to, tri); figLabel(ex[1], 'ar-ink', 'f1', C0, cs.C.from, cs.C.to, tri);
       }
     }
     figDropped = L.dropped.slice();
@@ -818,7 +889,7 @@
   }
   wsPanel.onChange(wsChange);
 
-  /* print: the worksheet (6 problems a page) and the key (letter, portrait) */
+  /* print: the worksheet (4 problems a page, shared out evenly) and the key (letter, portrait) */
   function who(pg) {
     var w = h('p', 'ar-who');
     ['Name', 'Date'].forEach(function (x) { var sp = h('span', '', x + ' '); sp.appendChild(h('span', 'ar-blank')); w.appendChild(sp); });
@@ -826,13 +897,14 @@
   }
   function sheetPages(sh) {
     var pages = [];
-    for (var at = 0; at < sh.problems.length; at += 6) {
+    var npg = Math.ceil(sh.problems.length / 4), per = Math.ceil(sh.problems.length / npg);
+    for (var at = 0; at < sh.problems.length; at += per) {
       var pg = h('section', 'pk-page ar-sheetpage');
-      pg.appendChild(h('h1', '', 'Angle relationships: sheet ' + sh.seed + (sh.problems.length > 6 ? ', page ' + (at / 6 + 1) : '')));
+      pg.appendChild(h('h1', '', 'Angle relationships: sheet ' + sh.seed + (npg > 1 ? ', page ' + (at / per + 1) : '')));
       who(pg);
-      pg.appendChild(h('p', 'ar-calc', 'Show your work. No figure is drawn to scale, so do not measure with a protractor.'));
+      pg.appendChild(h('p', 'ar-calc', 'Show your work. Figures are not drawn to scale, so do not measure with a protractor.'));
       var grid = h('div', 'ar-grid');
-      sh.problems.slice(at, at + 6).forEach(function (p) {
+      sh.problems.slice(at, at + per).forEach(function (p) {
         var box = h('div', 'ar-prob');
         box.appendChild(h('p', 'ar-num', String(p.n) + '.'));
         box.appendChild(problemSvg(p));

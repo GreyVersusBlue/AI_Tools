@@ -163,7 +163,7 @@ function parse(text) {
       const x = p.x;
       ok(Number.isInteger(x) && x >= 2 && x <= 30, `x whole (${seed}/${p.n})`);
       // read the expressions back out of the printed sentence, not out of p.exprs
-      let printed = [...p.sentence.matchAll(/\(([^()]*x[^()]*)\)°/g)].map(m => parse(m[1]));
+      let printed = [...p.sentence.matchAll(/\(([^()]*x[^()]*)\)\u2060?°/g)].map(m => parse(m[1]));
       if (p.kind === 'exterior' && printed.length === 3) printed = [printed[1], printed[2], printed[0]];   // the sentence names the exterior angle first
       ok(printed.length === p.exprs.length && printed.every(Boolean), `sentence prints ${p.exprs.length} expressions (${seed}/${p.n}): ${p.sentence}`);
       if (printed.length !== p.exprs.length || !printed.every(Boolean)) return;
@@ -174,7 +174,12 @@ function parse(text) {
         ok(vals[i] >= 1 && vals[i] <= 179, `angle ${vals[i]} in 1-179 (${seed}/${p.n})`);
       });
       eq(p.values, vals, `key angles re-derived (${seed}/${p.n})`);
-      ok(p.answerText === 'x = ' + x + '; ' + vals.map(v => v + DEGREE).join(' and '), `answer text (${seed}/${p.n}): ${p.answerText}`);
+      {
+        const d = vals.map(v => v + DEGREE);
+        const want = p.kind === 'exterior' ? `x = ${x}; remote interior angles ${d[0]} and ${d[1]}; exterior angle ${d[2]}` : p.kind === 'triangle' ? `x = ${x}; angles ${d[0]}, ${d[1]} and ${d[2]}` : `x = ${x}; angles ${d.join(' and ')}`;
+        ok(p.answerText === want, `answer text (${seed}/${p.n}): ${p.answerText}`);
+      }
+      ok(!/\)°/.test(p.sentence) && /\)\u2060°/.test(p.sentence), `no line break between an expression and its degree sign (${seed}/${p.n})`);
       // never both expressions the same
       for (let i = 0; i < printed.length; i++) for (let j = i + 1; j < printed.length; j++) ok(!(printed[i].a === printed[j].a && printed[i].b === printed[j].b), `expressions ${i},${j} differ (${seed}/${p.n})`);
       // the relation holds at x, from the printed expressions
@@ -198,6 +203,7 @@ function parse(text) {
   eq([...hadKinds].sort(), [...A.KINDS].sort(), 'every kind appears across the seeds');
   console.log(`  (${n} problems checked)`);
 }
+eq([A.parallelWords('corresponding'), A.parallelWords('same-side-interior'), A.parallelWords('vertical'), A.parallelWords('linear-pair'), A.needsParallel('alternate-exterior'), A.needsParallel('vertical')], ['Parallel lines: corresponding angles are equal', 'Parallel lines: same-side interior angles add to 180°', 'Parallel or not: vertical angles are equal', 'Parallel or not: a linear pair adds to 180°', true, false], 'which facts need parallel lines');
 eq([A.exprText({ a: 3, b: 10 }), A.exprText({ a: 1, b: -5 }), A.exprText({ a: 7, b: 0 }), A.degText({ a: 5, b: -20 })], ['3x + 10', 'x − 5', '7x', '(5x − 20)°'], 'expression text');
 
 console.log(`ar-core: ${passed} passed, ${failed} failed`);
