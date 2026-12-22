@@ -334,6 +334,54 @@ try {
     ok(!(await pg.$eval('#printArea', a => a.textContent)).includes('STALE SHEET'), 'saved work: Ctrl+P after a closed preview builds the current sheet');
     await pg.context().close();
   }
+  // ---- AI-458 fix pass: a junk list key never stops the page, the menu is rebuilt from the records, Rename never loses the old record ----
+  {
+    const T = { note: '#shareNote', file: '083-propaganda-analysis-worksheet-generator.html', p: 'propa:', edit: null, rec: n => (({ name: n, level: 'academic', source: { title: 'REALMARK', creator: '', date: '', origin: '', imageDataUrl: '' } })) };
+    const raw0 = n => JSON.stringify(T.rec(n));
+    const open2 = async (pairs, init) => {
+      const pg = await prepPage(browser, BASE, { width: 1280, height: 900 });
+      const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.__errs = errs;
+      pg.on('dialog', d => d.accept());
+      await pg.addInitScript(([ps, init]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); ps.forEach(([k, v]) => localStorage.setItem(k, v)); } window.print = () => {}; if (init) (0, eval)(init); }, [pairs, init || null]);
+      await pg.goto(`${BASE}/Tools/${T.file}`, { waitUntil: 'load' }); await settle(pg, 200);
+      return pg;
+    };
+    const edit2 = async pg => { if (T.edit) { await pg.fill(T.edit, 'EDITED'); await pg.dispatchEvent(T.edit, 'change'); await settle(pg, 200); } };
+    const listOf = pg => pg.evaluate(p => { try { return JSON.parse(localStorage.getItem(p + 'list')); } catch (e) { return 'unreadable'; } }, T.p);
+    const get2 = (pg, k) => pg.evaluate(k => localStorage.getItem(k), k);
+    for (const junk of ['{"a":1}', 'null', '"text"', '[1,2', '7']) {
+      const pg = await open2([[T.p + 'list', junk], [T.p + 'data:A', raw0('A')], [T.p + 'data:B', raw0('B')], [T.p + 'current', 'A']]);
+      ok(!pg.__errs.length, `fix pass: a list key holding ${junk} does not stop the page (${pg.__errs[0] || ''})`);
+      eq(await pg.$eval('#projName', i => i.value), 'A', `fix pass: with ${junk} as the list, the current save still opens`);
+      await edit2(pg);
+      const l = await listOf(pg);
+      ok(Array.isArray(l) && l.indexOf('A') > -1 && l.indexOf('B') > -1, `fix pass: with ${junk} as the list, the next save rebuilds the menu from the records (got ${JSON.stringify(l)})`);
+      eq(await get2(pg, T.p + 'data:B'), raw0('B'), `fix pass: with ${junk} as the list, a record that was not open is byte-identical`);
+      await pg.context().close();
+    }
+    {
+      const pg = await open2([[T.p + 'list', JSON.stringify(['B', 'A'])], [T.p + 'data:A', raw0('A')], [T.p + 'data:B', raw0('B')], [T.p + 'current', 'A']]);
+      await edit2(pg);
+      eq(await listOf(pg), ['B', 'A'], 'fix pass: a readable list keeps its order');
+      await pg.context().close();
+    }
+    {
+      // storage that refuses a key it has not stored before (full): the old record survives a Rename byte for byte
+      const full = "const _s = Storage.prototype.setItem; window.__full = false; Storage.prototype.setItem = function (k, v) { if (window.__full && this.getItem(k) === null) throw new DOMException('full', 'QuotaExceededError'); return _s.call(this, k, v); };";
+      const pg = await open2([[T.p + 'list', JSON.stringify(['A', 'Z'])], [T.p + 'data:A', raw0('A')], [T.p + 'data:Z', raw0('Z')], [T.p + 'current', 'A']], full);
+      await pg.evaluate(() => { window.__full = true; });
+      await pg.fill('#projName', 'Renamed'); await pg.dispatchEvent('#projName', 'change'); await settle(pg, 200);
+      eq(await get2(pg, T.p + 'data:A'), raw0('A'), 'fix pass: Rename with storage full leaves the old record byte-identical');
+      eq(await get2(pg, T.p + 'data:Renamed'), null, 'fix pass: and writes nothing under the new name');
+      eq(await pg.$eval('#projName', i => i.value), 'A', 'fix pass: and the name is put back in the box');
+      eq(await listOf(pg), ['A', 'Z'], 'fix pass: and the list is as it was');
+      ok(/could not rename/i.test(await pg.evaluate(sel => document.querySelector(sel).textContent, T.note)), 'fix pass: and the page says so');
+      await pg.evaluate(() => { window.__full = false; });
+      await pg.fill('#projName', 'Renamed'); await pg.dispatchEvent('#projName', 'change'); await settle(pg, 200);
+      eq([await get2(pg, T.p + 'data:A'), (await get2(pg, T.p + 'data:Renamed')) !== null, await listOf(pg)], [null, true, ['Z', 'Renamed']], 'fix pass: with room, Rename moves the record (old gone, new there, the old name leaves the list)');
+      await pg.context().close();
+    }
+  }
 } finally {
   await browser.close();
   server.close();

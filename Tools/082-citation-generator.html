@@ -308,9 +308,17 @@
   var doc = null;
   var editingId = null;
 
-  function listNames() {
-    try { return JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); } catch (e) { return []; }
+  /* The names. When the list key cannot be read (damaged, or not an array) they are rebuilt from the records stored under
+     DATA_PREFIX, so the next save does not leave the other saves out of the menu. A readable list keeps its order. */
+  function readList() {
+    try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string'; }) : null; } catch (e) { return null; }
   }
+  function storedNames() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DATA_PREFIX) === 0) out.push(k.slice(DATA_PREFIX.length)); } } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  function listNames() { return readList() || storedNames(); }
   function saveListNames(names) {
     try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); } catch (e) {}
   }
@@ -324,10 +332,12 @@
   function saveDoc(d) {
     try {
       localStorage.setItem(DATA_PREFIX + d.name, JSON.stringify(d));
-      var names = listNames();
-      if (names.indexOf(d.name) === -1) { names.push(d.name); saveListNames(names); }
+      var cur = readList(), names = cur || storedNames(), add = names.indexOf(d.name) === -1;
+      if (add) names.push(d.name);
+      if (!cur || add) localStorage.setItem(LIST_KEY, JSON.stringify(names));
       localStorage.setItem(CURRENT_KEY, d.name);
-    } catch (e) { setNote('Could not save &mdash; your browser storage may be full.', true); }
+      return true;
+    } catch (e) { setNote('Could not save &mdash; your browser storage may be full.', true); return false; }
   }
   function deleteDoc(name) {
     try {
@@ -336,6 +346,19 @@
     } catch (e) {}
   }
 
+  /* Rename writes the record under its new name FIRST and deletes the old one only when that write is confirmed; if
+     storage refuses, the name goes back and the old record is untouched. */
+  function renameTo(n) {
+    var old = doc.name;
+    doc.name = n;
+    if (!saveDoc(doc)) {
+      doc.name = old;
+      try { localStorage.removeItem(DATA_PREFIX + n); var l = readList(); if (l && l.indexOf(n) > -1) localStorage.setItem(LIST_KEY, JSON.stringify(l.filter(function (x) { return x !== n; }))); localStorage.setItem(CURRENT_KEY, old); } catch (e) { /* storage is full: nothing more to undo */ }
+      return false;
+    }
+    deleteDoc(old);
+    return true;
+  }
   function setNote(text, isError) {
     els.shareNote.innerHTML = text;
     els.shareNote.className = 'status-note' + (isError ? ' error' : '');
@@ -612,9 +635,7 @@
     var newName = els.projName.value.trim();
     if (!newName || newName === doc.name) { els.projName.value = doc.name; return; }
     if (nameTaken(newName)) { setNote('A list with that name already exists.', true); els.projName.value = doc.name; return; }
-    deleteDoc(doc.name);
-    doc.name = newName;
-    saveDoc(doc);
+    if (!renameTo(newName)) { els.projName.value = doc.name; setNote('Could not rename: this browser\'s storage may be full. The name was put back and nothing was changed.', true); return; }
     refreshProjSelect();
   });
 
