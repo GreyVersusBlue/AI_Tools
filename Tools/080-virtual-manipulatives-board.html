@@ -965,19 +965,32 @@
   var loadedSnapshot = '';   // serialized state as of the last load/save, for the dirty check
   var restoring = false;     // suppresses autosave while applyState() rebuilds the DOM
 
-  function readBoards() {
+  /* The whole shelf is ONE record, so a record that cannot be read cannot sit beside the boards that replace it: it is
+     kept, as text, inside the record the next save writes (`rescued`), and a board entry this page cannot show (no
+     name) is kept in the list as it was. A shelf that reads fine is written exactly as before. */
+  function readStore() {
     var raw;
-    try { raw = localStorage.getItem(BOARDS_KEY); } catch (e) { return []; }
-    if (!raw) return [];
+    try { raw = localStorage.getItem(BOARDS_KEY); } catch (e) { return { boards: [], parked: [], rescued: null }; }
+    if (!raw) return { boards: [], parked: [], rescued: null };
     var parsed;
-    try { parsed = JSON.parse(raw); } catch (e) { return []; }
-    if (!parsed || !Array.isArray(parsed.boards)) return [];
-    return parsed.boards.filter(function (b) { return b && typeof b.name === 'string'; });
+    try { parsed = JSON.parse(raw); } catch (e) { return { boards: [], parked: [], rescued: raw }; }
+    if (!parsed || !Array.isArray(parsed.boards)) return { boards: [], parked: [], rescued: raw };
+    var shown = function (b) { return b && typeof b.name === 'string'; };
+    return {
+      boards: parsed.boards.filter(shown),
+      parked: parsed.boards.filter(function (b) { return !shown(b); }),
+      rescued: typeof parsed.rescued === 'string' ? parsed.rescued : null
+    };
   }
 
+  function readBoards() { return readStore().boards; }
+
   function writeBoards(boards) {
+    var kept = readStore();
+    var out = { v: 1, boards: kept.parked.length ? boards.concat(kept.parked) : boards };
+    if (kept.rescued !== null) out.rescued = kept.rescued;
     try {
-      localStorage.setItem(BOARDS_KEY, JSON.stringify({ v: 1, boards: boards }));
+      localStorage.setItem(BOARDS_KEY, JSON.stringify(out));
       return true;
     } catch (e) {
       setStatus('Could not save — browser storage is full.');
