@@ -82,8 +82,7 @@
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --er-pe: #3b78c2; --er-ke: #e08a2c; --er-th: #c63b2e; --er-hatch: #1b1f24; --er-ground: #e7e9ee;
     --er-grid: var(--line); --er-skater: #6c3fa0; --er-skin: #f0c8a0; }
-  [data-theme="dark"] #svg { --er-pe: #5d97dd; --er-ke: #f0a24a; --er-th: #e0645a; --er-hatch: #0d0f12;
-    --er-ground: #2c3138; --er-skater: #a77ad8; --er-skin: #d9b08a; }
+  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-462) */
   #svg text { font-size: 28px; fill: var(--ink); }
   #svg .er-tick { font-size: 28px; fill: var(--muted); }
   #svg .er-ref { font-size: 28px; font-weight: 700; }
