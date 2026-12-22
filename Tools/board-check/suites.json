@@ -506,6 +506,7 @@
     "Tools/current-events-discussion-guide-generator/test/smoke-question-sets.mjs",
     "Tools/current-events-discussion-guide-generator/test/smoke-saves.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-source-library.mjs",
+    "Tools/dbq-source-packet-builder/test/smoke-saves.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-images.mjs",
     "Tools/dbq-source-packet-builder/test/psa-pull.test.mjs",
     "Tools/dbq-source-packet-builder/test/smoke-psa-pull.mjs",
