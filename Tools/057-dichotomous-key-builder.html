@@ -406,6 +406,11 @@
   'use strict';
   var STORE_KEY = 'dkb_key_v1';
 
+  /* The pictures this page's stored keys name, read as RAW TEXT before anything below can replace a
+     record it cannot read with a fresh one: the boot clean-up keeps these as well as what the page
+     parsed. null (storage cannot be read) makes that clean-up delete nothing. */
+  var bootRefs = window.MediaDB ? MediaDB.refsInStorage([STORE_KEY]) : null;
+
   var els = {};
   ['keyTitle', 'stepsWrap', 'addStepBtn', 'printBtn', 'printArea', 'warningsCard', 'warningsList', 'includeSpecimens', 'traceWrap',
    'shareBtn', 'shareNote', 'treeWrap', 'treeSummary', 'treeNotes', 'printTreeBtn', 'includeTree', 'shelf', 'shelfNote',
@@ -1443,8 +1448,14 @@
   refreshPictures().then(function () {
     var keep = pictureValues();
     readDisk().list.forEach(function (e) { keep = keep.concat(DkbImage.valuesIn(e)); });
-    return DkbImage.gc(keep);
-  })['catch'](function () { /* no IndexedDB: nothing to tidy */ });
+    /* Plus every reference in the RAW TEXT of the stored library, whether or not it parses or is
+       the shape this page expects: a record that cannot be read must not make its pictures look
+       unused. If storage cannot be read, delete nothing. */
+    var held = MediaDB.refsInStorage([STORE_KEY]);
+    if (held === null || bootRefs === null) return 0;
+    return DkbImage.gc(keep.concat(held, bootRefs));
+  })['catch'](function () { /* no IndexedDB: nothing to tidy */ })
+    .then(function () { window.__dkbPicturesSettled = true; });   // for the suite
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>
