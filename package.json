@@ -34,6 +34,7 @@
     "test:pe-stations": "node Tools/pe-tournament-stations/test/smoke-pe-stations.mjs && node Tools/pe-tournament-stations/test/smoke-pe-remote.mjs && node Tools/pe-tournament-stations/test/smoke-undo.mjs",
     "test:circuit-core": "node Tools/pe-warmup-circuit-generator/test/smoke-circuit-core.mjs",
     "test:circuit-run": "node Tools/pe-warmup-circuit-generator/test/smoke-circuit-run.mjs",
+    "test:circuit-saves": "node Tools/pe-warmup-circuit-generator/test/smoke-saves.mjs",
     "test:circuit-library": "node Tools/pe-warmup-circuit-generator/test/library.test.mjs",
     "test:circuit-library-smoke": "node Tools/pe-warmup-circuit-generator/test/smoke-circuit-library.mjs",
     "test:certificate": "node Tools/certificate-award-maker/test/smoke-stock-inset.mjs",

@@ -28,6 +28,7 @@
     "Tools/pe-tournament-stations/test/smoke-undo.mjs",
     "Tools/pe-warmup-circuit-generator/test/smoke-circuit-core.mjs",
     "Tools/pe-warmup-circuit-generator/test/smoke-circuit-run.mjs",
+    "Tools/pe-warmup-circuit-generator/test/smoke-saves.mjs",
     "Tools/pe-warmup-circuit-generator/test/library.test.mjs",
     "Tools/pe-warmup-circuit-generator/test/smoke-circuit-library.mjs",
     "Tools/certificate-award-maker/test/smoke-stock-inset.mjs",
