@@ -289,7 +289,7 @@
   /* ── labels are placed, never guessed: each is tried at its candidate spots in turn, measured with getBBox, and kept at the
      first spot inside the picture that covers no label, no handle, no caption, no line and no arc. ── */
   var L = null;   /* the labeller of the picture being drawn: { g, boxes, segs, arcs, dropped } */
-  function newLabeller(g, w, h) { L = { g: g, boxes: [], segs: [], arcs: [], dropped: [], w: w || W, h: h || H, r1: ARC1, r2: ARC2 }; return L; }
+  function newLabeller(g, w, h) { L = { g: g, boxes: [], segs: [], arcs: [], leaders: [], dropped: [], w: w || W, h: h || H, r1: ARC1, r2: ARC2 }; return L; }
   function boxOf(t, pad) { var b = t.getBBox(); pad = pad || 0; return { l: b.x - pad, t: b.y - pad, r: b.x + b.width + pad, b: b.y + b.height + pad }; }
   function hits(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
   function inBox(x, y, b) { return x > b.l && x < b.r && y > b.t && y < b.b; }
@@ -336,6 +336,11 @@
   function regOk(reg, b) {
     return !reg || (inReg(reg, b.l, b.t) && inReg(reg, b.r, b.t) && inReg(reg, b.l, b.b) && inReg(reg, b.r, b.b) && inReg(reg, (b.l + b.r) / 2, (b.t + b.b) / 2));
   }
+  function segsCross(a, b) {
+    function o(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); }
+    var p1 = [a[0], a[1]], p2 = [a[2], a[3]], p3 = [b[0], b[1]], p4 = [b[2], b[3]];
+    return o(p1, p2, p3) * o(p1, p2, p4) <= 0 && o(p3, p4, p1) * o(p3, p4, p2) <= 0;
+  }
   function place(text, cls, key, cands, near, reg) {
     var t = el('text', { 'class': 'ar-lab ' + cls, 'data-label': key }, L.g, text);
     if (reg && reg.V) t.setAttribute('data-cone', [r1(reg.V.x), r1(reg.V.y), r1(reg.from), r1(reg.to)].join(','));
@@ -361,19 +366,26 @@
     }
     if (near) for (m = 0, scan = scanList(); m < scan.length; m++) if (tryAt(scan[m])) return t;
     if (near && reg && reg.V) {
-      var mid = (reg.from + reg.to) / 2, an = pt(reg.V, mid, L.r2 + 3);
-      for (var pass = 0; pass < 2; pass++) for (m = 0, scan = scanList(); m < scan.length; m++) {
-        t.setAttribute('x', r1(scan[m].x)); t.setAttribute('y', r1(scan[m].y + dy)); t.setAttribute('text-anchor', 'middle');
-        var bb = boxOf(t, 0);
-        if (!free(boxOf(t, 4))) continue;
-        var ex = Math.max(bb.l, Math.min(an.x, bb.r)), ey = Math.max(bb.t, Math.min(an.y, bb.b)), clear_ = true;
-        for (var q = 0; q < L.boxes.length && clear_ && pass === 0; q++) if (segHits([an.x, an.y, ex, ey], L.boxes[q])) clear_ = false;   /* the second pass takes the nearest free spot even if the leader must pass near a label */
-        if (!clear_) continue;
-        L.boxes.push(boxOf(t, 2));
-        el('line', { x1: r1(an.x), y1: r1(an.y), x2: r1(ex), y2: r1(ey), 'class': 'ar-leader', 'data-for': key }, L.g);
-        t.setAttribute('data-leader', '1');
-        addSeg(an.x, an.y, ex, ey);
-        return t;
+      /* a leader is something no label and no other leader may touch: it is tried from the middle of the arc, then from a point
+         a third of the way along it on either side */
+      var span = reg.to - reg.from, fr = [0.5, 0.3, 0.7, 0.15, 0.85];
+      for (var pass = 0; pass < fr.length; pass++) {
+        var an = pt(reg.V, reg.from + span * fr[pass], L.r2 + 3);
+        for (m = 0, scan = scanList(); m < scan.length; m++) {
+          t.setAttribute('x', r1(scan[m].x)); t.setAttribute('y', r1(scan[m].y + dy)); t.setAttribute('text-anchor', 'middle');
+          var bb = boxOf(t, 0);
+          if (!free(boxOf(t, 4))) continue;
+          var ex = Math.max(bb.l, Math.min(an.x, bb.r)), ey = Math.max(bb.t, Math.min(an.y, bb.b)), seg = [an.x, an.y, ex, ey], clear_ = true, q;
+          for (q = 0; q < L.boxes.length && clear_; q++) if (segHits(seg, L.boxes[q])) clear_ = false;
+          for (q = 0; q < (L.leaders || []).length && clear_; q++) if (segsCross(seg, L.leaders[q])) clear_ = false;
+          if (!clear_) continue;
+          L.boxes.push(boxOf(t, 2));
+          (L.leaders = L.leaders || []).push(seg);
+          el('line', { x1: r1(an.x), y1: r1(an.y), x2: r1(ex), y2: r1(ey), 'class': 'ar-leader', 'data-for': key }, L.g);
+          t.setAttribute('data-leader', '1');
+          addSeg(an.x, an.y, ex, ey);
+          return t;
+        }
       }
     }
     L.dropped.push(key);
@@ -795,20 +807,20 @@
       figLabel(ex[0], 'ar-ink', 'f0', V, 0, d1); figLabel(ex[1], 'ar-ink', 'f1', V, d1, 180);
     } else {
       /* the drawn angles are acute, right or obtuse as their values are, and in the same order of size; the sizes are not the values */
-      var ang3, val = p.values, Lb = 190;
+      var ang3, val = p.values, Lb = 245;
       if (k === 'triangle') {
-        var big = Math.max(val[0], val[1], val[2]), pool = big > 90 ? [110, 40, 30] : big === 90 ? [90, 50, 40] : [75, 60, 45];
+        var big = Math.max(val[0], val[1], val[2]), pool = big > 90 ? [96, 46, 38] : big === 90 ? [90, 48, 42] : [70, 60, 50];
         var order = [0, 1, 2].sort(function (x, y) { return val[y] - val[x] || x - y; });
         ang3 = [0, 0, 0]; order.forEach(function (ix, rank) { ang3[ix] = pool[rank]; });
       } else {
         var ext = val[2], ra, rc;
-        if (ext > 90) { ra = 55; rc = 60; } else if (ext < 90) { ra = 25; rc = 30; } else { ra = 40; rc = 50; }
+        if (ext > 90) { ra = 52; rc = 58; } else if (ext < 90) { ra = 36; rc = 40; } else { ra = 40; rc = 50; }
         ang3 = [ra, 180 - ra - rc, rc];   /* the angles at A, B (interior), C */
-        Lb = 150;
+        Lb = 195;
       }
       var tA = rad(ang3[0]), tBc = rad(ang3[1]), tC = rad(ang3[2]);
-      var bLen = Lb * Math.sin(tBc) / Math.sin(tC), hgt = bLen * Math.sin(tA), sc = Math.min(1, 125 / hgt);
-      var A0 = { x: 35, y: 168 }, B0 = { x: 35 + Lb * sc, y: 168 }, C0 = { x: 35 + bLen * sc * Math.cos(tA), y: 168 - hgt * sc };
+      var bLen = Lb * Math.sin(tBc) / Math.sin(tC), hgt = bLen * Math.sin(tA), sc = Math.min(1, 150 / hgt);
+      var x0 = k === 'exterior' ? 12 : 27, A0 = { x: x0, y: 172 }, B0 = { x: x0 + Lb * sc, y: 172 }, C0 = { x: x0 + bLen * sc * Math.cos(tA), y: 172 - hgt * sc };
       var Pt = { A: A0, B: B0, C: C0 }, tri = [A0, B0, C0];
       ['AB', 'BC', 'CA'].forEach(function (sd) { figLine(g, Pt[sd[0]].x, Pt[sd[0]].y, Pt[sd[1]].x, Pt[sd[1]].y, 'ar-side'); });
       var cs = { A: cornerSpan(A0, B0, C0), B: cornerSpan(B0, A0, C0), C: cornerSpan(C0, A0, B0) };
@@ -817,7 +829,7 @@
         ['A', 'B', 'C'].forEach(function (c, n) { figLabel(ex[n], 'ar-ink', 'f' + n, Pt[c], cs[c].from, cs[c].to, tri); });
       } else {
         /* the side AB runs on past B: the exterior angle at B, between that extension and BC; the remote angles are A and C */
-        figLine(g, B0.x, B0.y, Math.min(290, B0.x + 80), B0.y, 'ar-ext');
+        figLine(g, B0.x, B0.y, Math.min(292, B0.x + 80), B0.y, 'ar-ext');
         var bc = Math.atan2(B0.y - C0.y, C0.x - B0.x) * 180 / Math.PI;
         if (bc < 0) bc += 360;
         drawAngle(A0, cs.A.from, cs.A.to, 'ar-lit2', 'A'); drawAngle(C0, cs.C.from, cs.C.to, 'ar-lit2', 'C');
@@ -840,6 +852,15 @@
     sv.style.width = ''; sv.style.height = '';
     return sv;
   }
+  /* for the suites: a figure drawn and left in the hidden measuring host so its boxes can be read, then taken away */
+  function figAttach(p) {
+    var sv = el('svg', { viewBox: '0 0 300 200', 'class': 'ar-ps' });
+    sv.style.width = '300px'; sv.style.height = '200px';
+    measureHost.appendChild(sv);
+    drawProblem(el('g', {}, sv), p);
+    return sv;
+  }
+  function figDone(sv) { if (sv.parentNode) sv.parentNode.removeChild(sv); }
   var wsOuts = SimKit.readouts($('wsOuts'), [
     { id: 'which', label: 'Problem' },
     { id: 'task', label: 'Task' },
@@ -1088,7 +1109,7 @@
   });
 
   /* for the suite */
-  window.ar = { state: S, refresh: refresh, setLines: setLines, setAdd: setAdd, setTri: setTri, setTab: setTab, sheet: sheet, problemSvg: problemSvg, buildSheet: buildSheet, buildPrint: buildPrint, figDropped: function () { return figDropped.slice(); }, setWs: wsChange, reset: reset, linesGeom: linesGeom,
+  window.ar = { state: S, refresh: refresh, setLines: setLines, setAdd: setAdd, setTri: setTri, setTab: setTab, sheet: sheet, problemSvg: problemSvg, buildSheet: buildSheet, buildPrint: buildPrint, figDropped: function () { return figDropped.slice(); }, figAttach: figAttach, figDone: figDone, setWs: wsChange, reset: reset, linesGeom: linesGeom,
     dropped: function () { return lastDropped.slice(); }, words: tabWords, geom: { MX: MX, MY: MY, LY1: LY1, LY2: LY2 } };
 
   window.__ready = true;

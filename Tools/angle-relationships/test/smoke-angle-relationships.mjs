@@ -74,8 +74,8 @@ const setTab = (page, t) => page.evaluate(t => ar.setTab(t, true), t);
 /* the audit of what is drawn, measured from the page itself (not from the model): returns the list of faults */
 const AUDIT = (cfg) => {
   cfg = cfg || { root: '#draw', w: 900, h: 600 };
-  const svg = document.getElementById('svg'), bad = [];
-  const scale = svg.getScreenCTM().a;
+  const svg = cfg.el || document.getElementById('svg'), bad = [];
+  const scale = cfg.el ? 1 : svg.getScreenCTM().a;
   const texts = [...svg.querySelectorAll(cfg.root + ' text')];
   const box = t => { const b = t.getBBox(); return { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height, s: t.textContent }; };
   const B = texts.map(box);
@@ -110,6 +110,9 @@ const AUDIT = (cfg) => {
   const inCone = (c, x, y) => { const d = Math.atan2(c[1] - y, x - c[0]) * 180 / Math.PI, rel = ((d - c[2]) % 360 + 360) % 360; return Math.hypot(x - c[0], y - c[1]) > 0.5 && rel <= c[3] - c[2] + 1e-6; };
   const inTri = (t, x, y) => { const sg = (a, b) => (x - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (y - b[1]); const d1 = sg(t[0], t[1]), d2 = sg(t[1], t[2]), d3 = sg(t[2], t[0]); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
   let leaders = 0;
+  const lead = [...svg.querySelectorAll(cfg.root + ' line.ar-leader')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
+  const ori = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  for (let i = 0; i < lead.length; i++) for (let j = i + 1; j < lead.length; j++) { const a = lead[i], b = lead[j], p1 = [a[0], a[1]], p2 = [a[2], a[3]], p3 = [b[0], b[1]], p4 = [b[2], b[3]]; if (ori(p1, p2, p3) * ori(p1, p2, p4) < 0 && ori(p3, p4, p1) * ori(p3, p4, p2) < 0) bad.push('two leader lines cross'); }
   texts.forEach((t, i) => {
     const b = B[i], co = t.getAttribute('data-cone'), tr = t.getAttribute('data-tri'), av = t.getAttribute('data-avoid');
     const pts = [[b.l, b.t], [b.r, b.t], [b.l, b.b], [b.r, b.b], [(b.l + b.r) / 2, (b.t + b.b) / 2]];
@@ -121,7 +124,7 @@ const AUDIT = (cfg) => {
     }
     if (av) { const cs = av.split(';').map(q => q.split(',').map(Number)); if (pts.some(([x, y]) => cs.some(c => inCone(c, x, y)))) bad.push(`the corner letter "${b.s}" is inside an angle`); }
   });
-  return { bad: [...new Set(bad)], small, count: texts.length, dropped: window.ar.dropped(), leaders };
+  return { bad: [...new Set(bad)], small, count: texts.length, dropped: cfg.dropped || window.ar.dropped(), leaders };
 };
 const audit = page => page.evaluate(AUDIT);
 const auditWs = page => page.evaluate(AUDIT, { root: '#prob', w: 300, h: 200 });
