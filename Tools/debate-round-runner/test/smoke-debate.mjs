@@ -418,6 +418,93 @@ try {
     await p2.context().close();
   }
 
+  // ---- the verifier's fixes: Ctrl+P after a closed preview, damaged saves, held keys, focus, setup names, a junk rubric ----
+  console.log('  ... the fixes of the verifier pass');
+  {
+    // Ctrl+P after a preview was closed prints what is on the page now
+    const page = await open();
+    await setupPF(page);
+    await page.click('#previewFlowBtn'); await settle(page, 300);
+    await page.keyboard.press('Escape'); await settle(page, 200);
+    await page.fill('#names-0', 'Zed Quill\nBo Chen');
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    const t = await page.evaluate(() => document.querySelector('#printArea').textContent);
+    ok(t.includes('Zed Quill') && !t.includes('Ana Reyes'), 'beforeprint after a closed preview prints the new name, not the old one');
+    await page.selectOption('#fmt', 'ld'); await page.fill('#names-0', 'Mo Park');
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    ok((await page.evaluate(() => document.querySelector('#printArea').textContent)).includes('Mo Park'), 'and after a format change');
+    await page.click('#previewFlowBtn'); await settle(page, 300);
+    await page.click('dialog.pk-preview button:has-text("Print")'); await settle(page, 200);
+    eq(await page.evaluate(() => window.__printCalls), 1, 'the preview\'s own Print still prints once');
+    await page.context().close();
+  }
+  for (const [label, bad] of [['null', 'null'], ['a string', '"x"'], ['a number', '7'], ['an array', '[1]']]) {
+    const page = await open({ store: [['drr:setups', JSON.stringify({ v: 1, data: {} }).replace('{}', '{"bad":' + bad + ',"Good one":{"name":"Good one","formatId":"ld","topic":"T","names":{"Aff":["A"],"Neg":["B"]},"speakers":[],"count":3}}')]] });
+    ok(page.__errs.length === 0, `a ${label} entry in drr:setups: no page error (${page.__errs.join(' | ')})`);
+    eq(await page.$$eval('#setupSwitch option', o => o.map(x => x.value)), ['', 'Good one'], `a ${label} entry in drr:setups is skipped and the good setup is offered`);
+    await page.click('#startBtn'); await settle(page, 200);
+    ok(await active(page), `a ${label} entry in drr:setups: the page still starts a round`);
+    await page.context().close();
+  }
+  {
+    // held keys flip nothing
+    const page = await open({ clock: true });
+    await startRound(page);
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    for (let i = 0; i < 6; i++) await page.keyboard.down(' ');
+    await page.keyboard.up(' ');
+    eq(await text(page, '#goBtn'), 'Pause', 'a held Space starts the clock once and does not flip it back');
+    for (let i = 0; i < 6; i++) await page.keyboard.down('ArrowRight');
+    await page.keyboard.up('ArrowRight');
+    eq(await text(page, '#runCount'), 'Speech 2 of 11', 'a held Right arrow goes to the next speech once');
+    for (let i = 0; i < 6; i++) await page.keyboard.down('ArrowLeft');
+    await page.keyboard.up('ArrowLeft');
+    eq(await text(page, '#runCount'), 'Speech 1 of 11', 'a held Left arrow goes back once');
+    // after Next, Back or Reset the focus is on the Go button: Space starts the clock, it does not press Next again
+    await page.click('#nextBtn');
+    eq(await page.evaluate(() => document.activeElement.id), 'goBtn', 'after Next the focus is on Start');
+    await page.keyboard.press(' '); await page.clock.runFor(3000);
+    eq([await text(page, '#runCount'), await text(page, '#runTime')], ['Speech 2 of 11', '2:57'], 'Space after Next starts the clock and does not move on');
+    await page.click('#backBtn');
+    eq(await page.evaluate(() => document.activeElement.id), 'goBtn', 'after Back the focus is on Start');
+    await page.click('#resetBtn');
+    eq(await page.evaluate(() => document.activeElement.id), 'goBtn', 'after Reset the focus is on Start');
+    await page.context().close();
+  }
+  {
+    // setup names: too long, __proto__, and replacing asks first
+    const page = await open();
+    await setupPF(page);
+    await page.fill('#setupName', 'Period 3');
+    await page.click('#saveSetupBtn');
+    eq(Object.keys(JSON.parse(await ls(page, 'drr:setups')).data), ['Period 3'], 'saved');
+    await page.evaluate(() => { document.querySelector('#setupName').removeAttribute('maxlength'); });
+    await page.fill('#setupName', 'Period 3' + ' x'.repeat(40));
+    await page.click('#saveSetupBtn');
+    ok(/at most 60/.test(await text(page, '#note')), 'a name over 60 characters is refused, not cut');
+    eq(Object.keys(JSON.parse(await ls(page, 'drr:setups')).data), ['Period 3'], 'and nothing was written or replaced');
+    await page.fill('#setupName', '__proto__');
+    await page.click('#saveSetupBtn');
+    ok(/cannot be used/.test(await text(page, '#note')) && !/Saved/.test(await text(page, '#note')), '__proto__ is refused, never "Saved"');
+    eq(Object.keys(JSON.parse(await ls(page, 'drr:setups')).data), ['Period 3'], 'and not written');
+    await page.fill('#names-0', 'New One\nBo'); await page.fill('#setupName', 'Period 3');
+    page.removeAllListeners('dialog'); page.once('dialog', d => d.dismiss());
+    await page.click('#saveSetupBtn');
+    eq(JSON.parse(await ls(page, 'drr:setups')).data['Period 3'].names.Pro[0], 'Ana Reyes', 'replacing a saved setup asks first: Cancel leaves it as it was');
+    page.once('dialog', d => d.accept());
+    await page.click('#saveSetupBtn');
+    eq(JSON.parse(await ls(page, 'drr:setups')).data['Period 3'].names.Pro[0], 'New One', 'and OK replaces it');
+    ok(/year-end rollover/.test(await text(page, '#setupCard')) && /keep student names out of setup names and topics/.test(await text(page, '#setupCard')), 'the hint says setup names and topics survive the rollover');
+    await page.context().close();
+  }
+  {
+    // one junk rubric does not hide the ones after it
+    const page = await open({ store: [['gvb-rubric-builder:list', JSON.stringify(['Junk', 'Odd', 'Debate rubric'])], ['gvb-rubric-builder:data:Junk', '{not json'], ['gvb-rubric-builder:data:Odd', '{"criteria":[null,{"name":5}]}'], ['gvb-rubric-builder:data:Debate rubric', JSON.stringify(RUBRIC)]] });
+    ok((await page.$$eval('#scoring option', o => o.map(x => x.value))).includes('Debate rubric'), 'a junk rubric before it does not hide a good one');
+    ok(page.__errs.length === 0, 'no page error');
+    await page.context().close();
+  }
+
   // ---- the prints ----
   console.log('  ... the prints');
   {

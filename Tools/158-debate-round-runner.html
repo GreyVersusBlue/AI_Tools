@@ -217,7 +217,7 @@
     </div>
     <p class="status-note" id="note" aria-live="polite"></p>
     <h3 style="margin-top:1rem">Saved setups</h3>
-    <p class="hint">A saved setup keeps the format, the topic and the speaker names on this device, under the name you give it. Names you type and do not save are gone when this page closes. At the year-end rollover the names in saved setups are emptied and the formats are kept.</p>
+    <p class="hint">A saved setup keeps the format, the topic and the speaker names on this device, under the name you give it. Names you type and do not save are gone when this page closes. At the year-end rollover the names in saved setups are emptied and the formats, topics and setup names are kept, so keep student names out of setup names and topics.</p>
     <div class="toprow">
       <div class="grow">
         <label for="setupName">Setup name</label>
@@ -342,7 +342,14 @@
     return { formatId: F.byId(s.formatId) ? s.formatId : F.DEFAULT_ID, sound: s.sound === true, scoring: typeof s.scoring === 'string' ? s.scoring : '' };
   })();
   function saveSettings() { writeStore(SETTINGS_KEY, settings); }
-  function setups() { var o = readStore(SETUPS_KEY, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+  function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  /* the saved setups, cleaned: an entry that is not an object (a damaged save) is skipped and never reaches the page */
+  function setups() {
+    var o = readStore(SETUPS_KEY, {}), out = {};
+    if (!isObj(o)) return out;
+    Object.keys(o).forEach(function (k) { if (k !== '__proto__' && isObj(o[k])) out[k] = o[k]; });
+    return out;
+  }
 
   /* ---------- the setup form ---------- */
   function fmtNow() { return F.byId(els.fmt.value) || F.byId(F.DEFAULT_ID); }
@@ -444,14 +451,17 @@
     var all = setups(), names = Object.keys(all).sort(function (a, b) { return a.localeCompare(b); });
     while (els.setupSwitch.firstChild) els.setupSwitch.removeChild(els.setupSwitch.firstChild);
     var none = el('option', '', names.length ? 'Choose a setup' : 'No saved setups yet'); none.value = ''; els.setupSwitch.appendChild(none);
-    names.forEach(function (n) { var o = el('option', '', n + ' (' + (F.byId(all[n].formatId) || { name: '?' }).name + ')'); o.value = n; els.setupSwitch.appendChild(o); });
+    names.forEach(function (n) { var o = el('option', '', n + ' (' + (F.byId(all[n].formatId) || { name: 'unknown format' }).name + ')'); o.value = n; els.setupSwitch.appendChild(o); });
     if (select && all[select]) els.setupSwitch.value = select;
     els.loadSetupBtn.disabled = els.delSetupBtn.disabled = !names.length;
   }
   els.saveSetupBtn.addEventListener('click', function () {
-    var name = els.setupName.value.replace(/\s+/g, ' ').trim().slice(0, 60);
+    var name = els.setupName.value.replace(/\s+/g, ' ').trim();
     if (!name) { setNote('Give the setup a name first.', true); els.setupName.focus(); return; }
+    if (name.length > 60) { setNote('A setup name can be at most 60 characters.', true); els.setupName.focus(); return; }
+    if (name === '__proto__') { setNote('That name cannot be used. Choose another.', true); els.setupName.focus(); return; }
     var all = setups(), had = Object.prototype.hasOwnProperty.call(all, name);
+    if (had && !window.confirm('Replace the saved setup "' + name + '" with what is on the page now?')) return;
     var s = readSetup(); s.name = name;
     all[name] = s;
     var r = writeStore(SETUPS_KEY, all);
@@ -588,8 +598,8 @@
     fullscreenKey: false,
     hotkeysWhenActive: true,
     hotkeys: {
-      ArrowRight: function () { doNext(); },
-      ArrowLeft: function () { doBack(); }
+      ArrowRight: function (e) { if (!e.repeat) doNext(); },
+      ArrowLeft: function (e) { if (!e.repeat) doBack(); }
     },
     onChange: function (active) {
       if (active) { els.goBtn.focus(); return; }
@@ -605,7 +615,8 @@
     if (e.key !== ' ' || !round || !stage.isActive() || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     var a = document.activeElement;
     if (Stage.isTyping(a) || (a && a.tagName === 'BUTTON')) return;
-    e.preventDefault(); doGo();
+    e.preventDefault();
+    if (!e.repeat) doGo();   // a held key flips nothing
   });
 
   function showResume() {
@@ -624,11 +635,11 @@
   function doGo() { ensureAudio(); D.toggleSpeech(round, Date.now()); saveRound(); render(); }
   function doNext() {
     if (!round || !D.next(round, Date.now())) return;
-    saveRound(); render(); announce('Now speaking: ' + D.current(round).who + ', ' + D.current(round).label + ', ' + D.say(round.speech.totalMs));
+    saveRound(); render(); els.goBtn.focus(); announce('Now speaking: ' + D.current(round).who + ', ' + D.current(round).label + ', ' + D.say(round.speech.totalMs));
   }
   function doBack() {
     if (!round || !D.back(round, Date.now())) return;
-    saveRound(); render(); announce('Back to: ' + D.current(round).who + ', ' + D.current(round).label);
+    saveRound(); render(); els.goBtn.focus(); announce('Back to: ' + D.current(round).who + ', ' + D.current(round).label);
   }
   function endRound(ask) {
     if (!round) return;
@@ -644,7 +655,7 @@
   els.goBtn.addEventListener('click', doGo);
   els.nextBtn.addEventListener('click', doNext);
   els.backBtn.addEventListener('click', doBack);
-  els.resetBtn.addEventListener('click', function () { D.resetSpeech(round, Date.now()); saveRound(); render(); });
+  els.resetBtn.addEventListener('click', function () { D.resetSpeech(round, Date.now()); saveRound(); render(); els.goBtn.focus(); });
   els.endBtn.addEventListener('click', function () { endRound(true); });
   els.endBtn1.addEventListener('click', function () { endRound(true); });
   els.resumeBtn.addEventListener('click', function () { round.open = true; openRun(); saveRound(); });
@@ -661,7 +672,7 @@
   });
 
   /* ---------- the prints ---------- */
-  var lastKind = null, built = false;
+  var lastKind = null;
 
   function readRubrics() {
     var out = [];
@@ -670,6 +681,7 @@
       if (!Array.isArray(names)) names = [];
       names.forEach(function (n) {
         if (typeof n !== 'string') return;
+        try {
         var r = JSON.parse(localStorage.getItem(rubricKey(n)) || 'null');
         if (!r || !Array.isArray(r.criteria)) return;
         var crit = r.criteria.map(function (c) { return String(c && c.name || '').replace(/\s+/g, ' ').trim().slice(0, 60); }).filter(Boolean);
@@ -678,6 +690,7 @@
           return l && l.label ? String(l.label).slice(0, 30) + (l.points !== undefined && l.points !== '' ? ' (' + String(l.points).slice(0, 6) + ')' : '') : '';
         }).filter(Boolean);
         out.push({ name: n, criteria: crit, levels: levels });
+        } catch (e) { /* one unreadable rubric is skipped, the ones after it still show */ }
       });
     } catch (e) { /* unreadable rubric data: the default criteria are offered */ }
     return out;
@@ -782,7 +795,7 @@
 
   function render3(kind) {
     var f = fmtNow(), setup = readSetup();
-    lastKind = kind; built = true;
+    lastKind = kind;
     if (kind === 'cards') {
       PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
       PrintKit.renderCards(els.printArea, cardItems(f, setup), { cols: 1, perPage: 2 }, function (s) { return outlineCard(f, setup, s); });
@@ -807,11 +820,10 @@
   wirePrint(els.previewFlowBtn, els.printFlowBtn, 'flow');
   wirePrint(els.previewCardsBtn, els.printCardsBtn, 'cards');
   wirePrint(els.previewScoreBtn, els.printScoreBtn, 'score');
+  // Ctrl+P (or the browser's Print) builds the sheet again from what is on the page now, whatever was previewed before
   window.addEventListener('beforeprint', function () {
-    if (built) return;
     render3(lastKind || (fmtNow().sides.length ? 'flow' : 'cards'));
   });
-  window.addEventListener('afterprint', function () { built = false; });
 
   /* ---------- a reload puts the round back ---------- */
   (function init() {

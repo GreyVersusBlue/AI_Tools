@@ -180,6 +180,7 @@
     var t = Math.max(0, Math.min(n - 1, to));
     stopPrep(round, now);
     round.i = t;
+    round.warned = -1; round.over = -1;   // a speech visited again warns again
     round.speech = CD.create((list(round)[t] ? list(round)[t].seconds : 0) * 1000);
     return round;
   }

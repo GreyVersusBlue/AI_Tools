@@ -29,7 +29,9 @@ to add a to-do to this file, it belongs there instead.
 
 **Content check.** An Opus pass read all 5 formats, 32 timed blocks, labels and blurbs. Fixed: four corners' answering turns now keep agree and disagree alternating through all eight turns; the default "Rebuttal" criterion reads "Organization" for the sideless formats.
 
-**Tests.** `drr-core.test.mjs` (100), `smoke-debate.mjs` (197, Chromium and DejaVu), an entry in `smoke-preview-adopters.mjs`, a rollover fixture and rule. Not verified: a real printer or projector. 087's `FRAME_TOOLS` is not touched (next G11 batch).
+**Verifier fix pass (AI-457).** Ctrl+P rebuilds the sheet from the page on every `beforeprint`, so a closed preview no longer prints stale names. A damaged entry in `drr:setups` (null, string, number, array) is skipped and `__proto__` is refused as a setup name. Held Space and arrow keys act once. After Next, Back or Reset the focus is on Start, so Space starts the clock instead of pressing Next again (a deliberate change of what the keyboard does there; the shipped smoke expectations were not edited, new ones added). A setup name over 60 characters is refused, not cut; replacing a saved setup asks first. A speech visited again warns again. One junk rubric no longer hides the ones after it. The saved-setups hint says setup names and topics survive the rollover. Four corners answer in the pairs reversed (A, D, SA, SD), so round one's last corner does not open round two; the pinned order was updated, totals still 105 s each. Suites now: `drr-core` 103, `smoke-debate` 229. Merged AI-456's 157 (ELA 24, statedCount 11, v1016) and rewrote the BACKLOG adoption header.
+
+**Tests.** `drr-core.test.mjs` (100 at first build), `smoke-debate.mjs` (197 at first build, Chromium and DejaVu), an entry in `smoke-preview-adopters.mjs`, a rollover fixture and rule. Not verified: a real printer or projector. 087's `FRAME_TOOLS` is not touched (next G11 batch).
 
 ---
 

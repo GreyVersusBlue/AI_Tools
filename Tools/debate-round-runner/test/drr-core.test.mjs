@@ -47,7 +47,7 @@ eq(rows('pf').map(r => [r[1], r[2], r[3]]), [
   ['Pro summary', 120, 'Pro'], ['Con summary', 120, 'Con'], ['Grand crossfire: all four', 120, 'Pro+Con'],
   ['Pro final focus', 60, 'Pro'], ['Con final focus', 60, 'Con']], 'public-forum-lite: the order, the times and who is up');
 eq(rows('corners').map(r => [r[1], r[2], r[3]]).slice(0, 2), [['Corners confer', 180, 'Strongly agree+Agree+Disagree+Strongly disagree'], ['States its case', 60, 'Strongly agree']], 'four corners opens with the conference, then the first corner');
-eq(D.speeches('corners', {}).map(s => s.sides.length === 1 ? s.sides[0] : 'all'), ['all', 'Strongly agree', 'Strongly disagree', 'Agree', 'Disagree', 'Strongly agree', 'Strongly disagree', 'Agree', 'Disagree', 'all'], 'four corners: the corners speak in an alternating order, and answer in one');
+eq(D.speeches('corners', {}).map(s => s.sides.length === 1 ? s.sides[0] : 'all'), ['all', 'Strongly agree', 'Strongly disagree', 'Agree', 'Disagree', 'Agree', 'Disagree', 'Strongly agree', 'Strongly disagree', 'all'], 'four corners: the corners speak in an alternating order, and answer in the pairs reversed, so the last corner of round one opens neither');
 eq(D.speeches('corners', {}).map(s => s.seconds), [180, 60, 60, 60, 60, 45, 45, 45, 45, 60], 'four corners: the times');
 eq(D.speeches('impromptu', { count: 2 }).map(s => [s.label, s.seconds, s.who]), [['Think time', 60, 'Speaker 1'], ['Speech', 120, 'Speaker 1'], ['Think time', 60, 'Speaker 2'], ['Speech', 120, 'Speaker 2']], 'impromptu: think then speak, once for every speaker');
 eq(D.speeches('pitch', { speakers: ['Ana', 'Ben', 'Cy'] }).map(s => [s.label, s.seconds, s.who]).slice(0, 4), [['Pitch', 60, 'Ana'], ['Questions from the class', 30, 'Ana'], ['Pitch', 60, 'Ben'], ['Questions from the class', 30, 'Ben']], 'elevator pitch: a pitch and its questions for each speaker in the order typed');
@@ -184,6 +184,15 @@ const mk = (id = 'ld', setup = {}) => D.create({ formatId: id, ...setup }, T);
   eq([D.hasPrep(r), Object.keys(r.prep), D.startPrep(r, 'Agree', T)], [false, [], false], 'four corners has no prep bank and prep does not start');
   ok(D.hasPrep(mk('ld')) && D.hasPrep(mk('pf')) && !D.hasPrep(mk('impromptu')) && !D.hasPrep(mk('pitch')), 'banks in LD and PF-lite only');
   eq(Object.keys(mk('pf').prep), ['Pro', 'Con'], 'PF-lite: a bank for each team');
+}
+
+// a speech visited again warns again
+{
+  const r = mk(); D.startSpeech(r, T);
+  eq(D.tick(r, T + 215 * S).map(e => e.type), ['warn'], 'first visit: the warning');
+  D.next(r, T + 216 * S); D.back(r, T + 217 * S); D.startSpeech(r, T + 218 * S);
+  eq([r.warned, r.over], [-1, -1], 'Back to a speech clears what was announced for it');
+  eq(D.tick(r, T + 218 * S + 215 * S).map(e => e.type), ['warn'], 'and the repeated speech warns again');
 }
 
 // ---- a reload ----
