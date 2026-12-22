@@ -265,6 +265,7 @@
       <button type="button" class="secondary" id="shareBtn">&#128279; Share diagram&hellip;</button>
     </div>
     <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
+    <p id="saveNote" class="share-note" style="display:none;overflow-wrap:anywhere;" role="status" aria-live="polite"></p>
   </div>
 
   <div class="card">
@@ -363,7 +364,7 @@
   ['storyTitle', 'storyAuthor', 'elChar', 'elSetting', 'elConflict', 'elTheme', 'printBtn', 'printArea',
    'diagramSelect', 'newDiagramBtn', 'renameDiagramBtn', 'deleteDiagramBtn',
    'presentBtn', 'presentStage', 'presentContent', 'presentExitBtn',
-   'shareBtn', 'shareNote', 'elPov', 'elMood', 'evidenceRows', 'printExampleBtn', 'printBlankBtn', 'printSelfBtn', 'layoutSelect', 'mountainCard', 'gridCard', 'gridTitle', 'gridEditor'].forEach(function (id) {
+   'shareBtn', 'shareNote', 'saveNote', 'elPov', 'elMood', 'evidenceRows', 'printExampleBtn', 'printBlankBtn', 'printSelfBtn', 'layoutSelect', 'mountainCard', 'gridCard', 'gridTitle', 'gridEditor'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
   var stageEls = document.querySelectorAll('[data-stage]');   // the mountain's five; the grid layouts add their own as they are drawn
@@ -376,13 +377,51 @@
     if (json == null) return fallback;
     try { var v = JSON.parse(json); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
-  function listDiagrams() { return safeParse(localStorage.getItem(LIST_KEY), []); }
-  function setList(names) { try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); } catch (e) { /* storage full/blocked */ } }
-  function loadDiagram(name) { return safeParse(localStorage.getItem(DATA_PREFIX + name), null); }
+  /* The names. When the list key cannot be read (damaged, null, not an array) they are rebuilt from the records stored
+     under DATA_PREFIX, so the next save does not leave the other diagrams out of the menu. A readable list keeps its
+     order. */
+  function readList() {
+    var raw;
+    try { raw = localStorage.getItem(LIST_KEY); } catch (e) { return null; }
+    if (raw == null) return null;
+    try {
+      var a = JSON.parse(raw);
+      return Array.isArray(a) && a.length && a.every(function (n) { return typeof n === 'string' && n; }) ? a : null;
+    } catch (e) { return null; }
+  }
+  function storedNames() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DATA_PREFIX) === 0 && k.length > DATA_PREFIX.length) out.push(k.slice(DATA_PREFIX.length)); } } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  function listDiagrams() { return readList() || storedNames(); }
+  function setList(names) { try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); return true; } catch (e) { return false; /* storage full/blocked */ } }
+  /** One diagram's record, or null when there is none to read (missing, bad JSON, not an object). */
+  function loadDiagram(name) {
+    var d = safeParse(localStorage.getItem(DATA_PREFIX + name), null);
+    return d && typeof d === 'object' && !Array.isArray(d) ? d : null;
+  }
+  function setSaveNote(text, isError) {
+    els.saveNote.textContent = text || '';
+    els.saveNote.style.display = text ? '' : 'none';
+    els.saveNote.classList.toggle('error', !!isError);
+  }
+  var saveFailed = false;
+  /* The record first, then the list: a refused write never lists a diagram with nothing behind it, and a record that
+     was stored under the name is put back if the list cannot be written. True when it is saved. */
   function persistDiagram(name, data) {
-    var names = listDiagrams();
-    if (names.indexOf(name) === -1) { names.push(name); setList(names); }
-    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(data)); } catch (e) { /* storage full/blocked */ }
+    var cur = readList(), names = cur || storedNames(), listed = names.indexOf(name) !== -1, prev = null;
+    try { prev = localStorage.getItem(DATA_PREFIX + name); } catch (e) { /* storage blocked */ }
+    var ok = true;
+    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(data)); } catch (e) { ok = false; }
+    if (ok && (!listed || !cur)) {
+      if (!listed) names.push(name);
+      ok = setList(names);
+      if (!ok) { try { if (prev === null) localStorage.removeItem(DATA_PREFIX + name); else localStorage.setItem(DATA_PREFIX + name, prev); } catch (e) { /* ignore */ } }
+    }
+    if (!ok) { saveFailed = true; setSaveNote('This diagram could not be saved: the browser\u2019s storage is full or blocked.', true); }
+    else if (saveFailed) { saveFailed = false; setSaveNote(''); }
+    return ok;
   }
   function deleteDiagramData(name) {
     setList(listDiagrams().filter(function (n) { return n !== name; }));
@@ -395,9 +434,16 @@
       else localStorage.removeItem(CURRENT_KEY);
     } catch (e) { /* ignore */ }
   }
-  function uniqueName(base, existing) {
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged or stale list must not let a new
+     diagram land on a saved one). */
+  function nameTaken(n) {
+    if (listDiagrams().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
+  function uniqueName(base) {
+    base = String(base || '').trim() || 'My Diagram';
     var name = base, n = 2;
-    while (existing.indexOf(name) !== -1) { name = base + ' (' + n + ')'; n++; }
+    while (nameTaken(name)) { name = base + ' (' + n + ')'; n++; }
     return name;
   }
 
@@ -408,10 +454,9 @@
     var hasContent = legacy.title || legacy.author || legacy.characters || legacy.setting ||
       legacy.conflict || legacy.theme || (legacy.stages && Object.keys(legacy.stages).some(function (k) { return legacy.stages[k]; }));
     if (!hasContent) return;
-    var name = uniqueName((legacy.title && legacy.title.trim()) || 'My First Diagram', []);
+    var name = uniqueName((legacy.title && legacy.title.trim()) || 'My First Diagram');
     if (!legacy.stages) legacy.stages = {};
-    persistDiagram(name, legacy);
-    setCurrentName(name);
+    if (persistDiagram(name, legacy)) setCurrentName(name);
   }
 
   function save() {
@@ -546,32 +591,42 @@
 
   function renderDiagramSelect() {
     var names = listDiagrams();
+    if (currentName && names.indexOf(currentName) === -1) names = names.concat([currentName]);
     els.diagramSelect.innerHTML = names.map(function (n) {
-      return '<option value="' + n.replace(/"/g, '&quot;') + '"' + (n === currentName ? ' selected' : '') + '>' + n + '</option>';
+      return '<option value="' + escapeHtml(n) + '"' + (n === currentName ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
     }).join('');
   }
 
+  /** Opens the diagram stored under `name`; false, with the page left as it was, when it cannot be read. */
   function switchToDiagram(name) {
     var data = loadDiagram(name);
-    if (!data) return;
+    if (!data) return false;
     currentName = name;
     state = data;
-    if (!state.stages) state.stages = {};
+    if (!state.stages || typeof state.stages !== 'object') state.stages = {};
     setCurrentName(name);
     populateFields();
     renderDiagramSelect();
+    return true;
+  }
+  /* The diagram to open when the current one cannot be read: the first saved one that can be; false when none can. */
+  function openFirstReadable(names) {
+    for (var i = 0; i < names.length; i++) if (switchToDiagram(names[i])) return true;
+    return false;
   }
 
   function createNewDiagram(name) {
-    var names = listDiagrams();
-    var finalName = uniqueName(name, names);
+    var finalName = uniqueName(name);
     var fresh = blankState();
-    persistDiagram(finalName, fresh);
-    switchToDiagram(finalName);
+    if (persistDiagram(finalName, fresh)) { switchToDiagram(finalName); return; }
+    // not saved: shown anyway, and the page says it is not saved (the note is already up)
+    currentName = finalName; state = fresh; populateFields(); renderDiagramSelect();
   }
 
   els.diagramSelect.addEventListener('change', function () {
-    switchToDiagram(els.diagramSelect.value);
+    if (switchToDiagram(els.diagramSelect.value)) { setSaveNote(''); return; }
+    setSaveNote('\u201c' + els.diagramSelect.value + '\u201d could not be read, so it was not opened. It is still stored as it was.', true);
+    renderDiagramSelect();
   });
 
   els.newDiagramBtn.addEventListener('click', function () {
@@ -587,12 +642,24 @@
     if (name === null) return;
     name = name.trim();
     if (!name || name === currentName) return;
-    var names = listDiagrams().filter(function (n) { return n !== currentName; });
-    var finalName = uniqueName(name, names);
-    persistDiagram(finalName, state);
-    deleteDiagramData(currentName);
+    var finalName = uniqueName(name);
+    // The new record and the list that holds its name (ONE list write, the new name in the old one's place) are written
+    // FIRST; the old record is deleted only when both are saved, and if either write is refused the new record is taken back out.
+    var refused = 'That diagram could not be renamed: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.';
+    var names = (readList() || storedNames()).slice();
+    var at = names.indexOf(currentName);
+    if (at === -1) names.push(finalName); else names[at] = finalName;
+    var wrote = false;
+    try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify(state)); wrote = true; } catch (e) { /* refused */ }
+    if (!wrote || !setList(names)) {
+      if (wrote) { try { localStorage.removeItem(DATA_PREFIX + finalName); } catch (e) { /* ignore */ } }
+      setSaveNote(refused, true);
+      return;
+    }
+    try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
     currentName = finalName;
     setCurrentName(finalName);
+    setSaveNote('');
     renderDiagramSelect();
   });
 
@@ -600,12 +667,9 @@
     if (!currentName) return;
     if (!confirm('Delete "' + currentName + '"? This can’t be undone.')) return;
     deleteDiagramData(currentName);
-    var remaining = listDiagrams();
-    if (remaining.length) {
-      switchToDiagram(remaining[0]);
-    } else {
-      createNewDiagram('My Diagram');
-    }
+    currentName = null;
+    if (openFirstReadable(listDiagrams())) return;
+    createNewDiagram('My Diagram');   // none left that can be read: a blank under a name no stored diagram has
   });
 
   function escapeHtml(s) {
@@ -876,10 +940,12 @@
       onError: function (message) { setShareNote(message, true); },
       onState: function (decoded) {
         var wanted = String(decoded.name || decoded.title || '').trim() || 'Shared Diagram';
-        var name = uniqueName(wanted, listDiagrams());
-        persistDiagram(name, PdbLayouts.normalizeDiagram(decoded));
-        switchToDiagram(name);
-        setShareNote('Loaded a shared diagram as “' + name + '”. Nothing already saved here was changed.');
+        var name = uniqueName(wanted);
+        var arrived = PdbLayouts.normalizeDiagram(decoded);
+        if (persistDiagram(name, arrived)) switchToDiagram(name);
+        else { currentName = name; state = arrived; if (!state.stages) state.stages = {}; populateFields(); renderDiagramSelect(); }
+        setShareNote(saveFailed ? 'The shared diagram is shown as “' + name + '” but could not be saved: the browser\u2019s storage is full or blocked.'
+          : 'Loaded a shared diagram as “' + name + '”. Nothing already saved here was changed.', saveFailed);
         return true;
       }
     });
@@ -892,13 +958,9 @@
      named diagrams at all. */
   migrateLegacyIfNeeded();
   if (!importSharedDiagram()) {
-    var names = listDiagrams();
     var startName = getCurrentName();
-    if (!startName || names.indexOf(startName) === -1) startName = names[0] || null;
-    if (startName) {
-      switchToDiagram(startName);
-    } else {
-      createNewDiagram('My Diagram');
+    if (!(startName && switchToDiagram(startName)) && !openFirstReadable(listDiagrams())) {
+      createNewDiagram('My Diagram');   // nothing can be read: a blank under a name no stored diagram has
     }
   }
 

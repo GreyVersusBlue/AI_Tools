@@ -488,5 +488,34 @@ for (let k = 1; k <= STEPS + 1; k++) {
   ok(tools.every(t => !t.file || RO.nameTabs([root + t.file], root, tools)[0].title === t.title), 'tabs: every registry page is named by its own title');
 }
 
+/* ── AI-461: text a page kept from a record it could not read goes with the year ── */
+{
+  const red = (key, v) => RO.reduceKey(RO.ruleFor(key), key, J(v), CTX);
+  const said = r => r.removed.filter(x => /could not read/.test(x.what));
+  const scr = (id, name) => ({ id, name, bg: 'dots', widgets: [] });
+  // 087
+  let r = red('cls-screen:state', { v: 1, data: { current: 's1', follow: false, screens: [scr('s1', 'Do Now'), 'Avery Stone wrote this', 7], rescued: '{"screens":[{"teams":["Blake Rivers"]}' } });
+  let a = r.after && JSON.parse(r.after);
+  ok(r.action === 'write' && a.data.screens.length === 1 && a.data.screens[0].name === 'Do Now' && !('rescued' in a.data), '087 rescued: the text of an unreadable record and the entries that are not screens go, the screen stays');
+  eq(said(r).map(x => x.count), [3], '087 rescued: and it says so in plain words, with the count (the text, two entries)');
+  ok(!(r.after || '').includes('Avery') && !(r.after || '').includes('Blake'), '087 rescued: no name is left in it');
+  r = red('cls-screen:state', { v: 1, data: { current: 's1', follow: false, screens: [scr('s1', 'Screen 1')], rescued: '{{{ Casey Lund' } });
+  a = r.after && JSON.parse(r.after);
+  ok(r.action === 'write' && a.data.screens.length === 1 && !('rescued' in a.data), '087 rescued: a record whose only content is the text and the blank screen comes out as the blank screen');
+  eq(red('cls-screen:state', { v: 1, data: { current: 's1', follow: false, screens: [scr('s1', 'Do Now')] } }).action, 'keep', '087 rescued: a board with none of it is left byte for byte');
+  // 048
+  const blankRow = { id: 'e-rollover-0', title: '', artist: '', description: '', image: '' };
+  const port = (id, entries) => ({ id, name: 'Spring show', title: 'Art 1', entries, labelsPerPage: '6' });
+  r = red('apl_portfolios_v1', { list: [port('p', [{ id: 'e', artist: 'Avery Stone', title: 'Vase' }]), 'Blake Rivers', { id: 'x', name: 'Broken', entries: 5 }, { id: 'y', entries: [1] }], currentId: 'p', rescued: '{{{ Casey Lund' });
+  a = r.after && JSON.parse(r.after);
+  ok(r.action === 'write' && a.list.length === 1 && a.list[0].id === 'p' && !('rescued' in a) && a.currentId === 'p', '048 rescued: the text and the portfolios the page cannot open go, the portfolio stays');
+  eq(said(r).map(x => x.count), [4], '048 rescued: and it says so in plain words, with the count (the text, three entries)');
+  ok(!(r.after || '').includes('Avery') && !(r.after || '').includes('Blake') && !(r.after || '').includes('Casey'), '048 rescued: no name is left in it');
+  r = red('apl_portfolios_v1', { list: ['Blake Rivers'], currentId: 'x', rescued: '{{{' });
+  a = r.after && JSON.parse(r.after);
+  ok(r.action === 'write' && a.list.length === 1 && a.list[0].entries.length === 1 && a.list[0].entries[0].artist === '' && a.currentId === a.list[0].id, '048 rescued: with nothing left the library is the one blank portfolio, never an empty list');
+  eq(red('apl_portfolios_v1', { list: [port('p', [blankRow])], currentId: 'p' }).action, 'keep', '048 rescued: a library with none of it and one blank row is left byte for byte');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { fails.forEach(f => console.log('  - ' + f)); process.exit(1); }
