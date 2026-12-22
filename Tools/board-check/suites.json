@@ -912,6 +912,8 @@
     "Tools/classroom-library/test/smoke-classroom-library.mjs",
     "Tools/performance-program/test/core.test.mjs",
     "Tools/performance-program/test/smoke-performance-program.mjs",
+    "Tools/debate-round-runner/test/drr-core.test.mjs",
+    "Tools/debate-round-runner/test/smoke-debate.mjs",
     "Tools/transformations-board/test/tb-core.test.mjs",
     "Tools/transformations-board/test/smoke-transformations-board.mjs",
     "Tools/transformations-board/test/tb-challenge.test.mjs",

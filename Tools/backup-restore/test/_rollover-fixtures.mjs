@@ -154,6 +154,13 @@ export const FIX = {
           [a.data.events.e1.items.every(i => J(i.performers) === '[]' && J(i.soloists) === '[]'), 'every piece\'s performers and soloists empty'],
           [a.data.events.e1.sections.length === 2 && a.data.events.e1.sections[0].name === 'Band' && a.data.events.e1.sections.every(s => J(s.members) === '[]' && s.roster === ''), 'the sections stay by name with no members and no roster'],
           [!J(a).includes('Avery') && !J(a).includes('Blake') && !J(a).includes('Casey') && !J(a).includes('Vera') && !J(a).includes('Hank'), 'no student name left, ticked from a roster or typed by hand']]],
+  'drr:setups': [{ v: 1, data: {
+      'Friday practice round': { name: 'Friday practice round', formatId: 'pf', topic: 'Resolved: homework should be optional.', names: { Pro: ['Avery Stone', 'Blake Rivers'], Con: ['Casey Lund', ''] }, speakers: [], count: 3 },
+      'Pitch day': { name: 'Pitch day', formatId: 'pitch', topic: 'A book I love', names: {}, speakers: ['Avery Stone', 'Casey Lund'], count: 3 } } },
+    a => [[a.v === 1 && Object.keys(a.data).join('|') === 'Friday practice round|Pitch day', 'the Store envelope and both saved setups, by name'],
+          [a.data['Friday practice round'].formatId === 'pf' && a.data['Friday practice round'].topic === 'Resolved: homework should be optional.' && a.data['Pitch day'].formatId === 'pitch' && a.data['Pitch day'].topic === 'A book I love' && a.data['Pitch day'].count === 3, 'the format, the topic and the count stay (setup)'],
+          [J(a.data['Friday practice round'].names) === '{"Pro":["",""],"Con":["",""]}' && J(a.data['Pitch day'].speakers) === '[]', 'every speaker name empty, a side keeping its empty lines'],
+          [!J(a).includes('Avery') && !J(a).includes('Blake') && !J(a).includes('Casey'), 'no student name left']]],
   'classroom-library': [{ v: 1, data: { v: 1, seq: 9, settings: { bookDays: 21, equipmentDays: 2 },
       items: [{ id: 'i1', kind: 'book', title: 'Hatchet (class set)', author: 'Gary Paulsen', genre: 'Adventure', copies: [
           { n: 1, code: 'CL-i1-1', status: 'out', note: '' }, { n: 2, code: 'CL-i1-2', status: 'in', note: 'Spine taped' }, { n: 3, code: 'CL-i1-3', status: 'out', note: 'Water damage' }] },

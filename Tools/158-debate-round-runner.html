@@ -117,8 +117,9 @@
   .run-top { display: flex; align-items: center; gap: 12px; flex: none; flex-wrap: wrap; }
   .run-top .grow { flex: 1 1 12em; font-weight: 700; color: #b9c2cf; min-width: 0; overflow-wrap: anywhere; }
   .run-count { color: #dfe5ee; white-space: nowrap; }
-  .run-topic { flex: 0 1 auto; min-height: 0; max-height: 20vh; overflow: auto; color: #dfe5ee; border-left: 6px solid #5b6a85; padding-left: 12px; overflow-wrap: anywhere; }
+  .run-topic { flex: 0 1 auto; min-height: 0; max-height: 20vh; overflow: hidden; line-height: 30px; color: #dfe5ee; border-left: 6px solid #5b6a85; padding-left: 12px; overflow-wrap: anywhere; }
   .run-topic b { color: #f4f6fa; }
+  .run-topic.scroll { overflow: auto; }
   .run-now { flex: none; text-align: center; min-width: 0; }
   .run-who { font-size: max(32px, 4.6vh); font-weight: 800; line-height: 1.12; overflow-wrap: anywhere; }
   .run-what { color: #b9c2cf; overflow-wrap: anywhere; }
@@ -156,7 +157,7 @@
   .drr-sheet th .sl { font-size: 10pt; }
   .drr-sheet th .ss { font-weight: 400; font-size: 8.5pt; }
   .drr-sheet th.first { background: #e2e2e2; }
-  .drr-sheet.flow td { height: 5.1in; }
+  .drr-sheet.flow td { height: 4in; }
   .drr-sheet.score td { height: .55in; }
   .drr-sheet.score tr { break-inside: avoid; }
   .drr-sheet.score td.who { font-size: 10pt; font-weight: 700; }
@@ -304,8 +305,12 @@
 (function () {
   'use strict';
   var F = window.DrrFormats, D = window.DrrCore;
-  var SETTINGS_KEY = 'drr_settings_v1', SETUPS_KEY = 'drr:setups', ROUND_KEY = 'drr:round';
-  var RUBRIC_LIST = 'gvb-rubric-builder:list', RUBRIC_DATA = 'gvb-rubric-builder:data:';
+  var SETTINGS_KEY = 'drr_settings_v1';
+  var SETUPS_KEY = 'drr:setups';
+  var ROUND_KEY = 'drr:round';
+  var RUBRIC_LIST = 'gvb-rubric-builder:list';   // 003's rubrics, read only
+  var RUBRIC_DATA = 'gvb-rubric-builder:data:';
+  function rubricKey(name) { return RUBRIC_DATA + name; }
   var DEFAULT_CRITERIA = ['Claim', 'Evidence', 'Rebuttal', 'Delivery', 'Time'];
   var MAX_CRITERIA = 8;
   var ids = ['fmt', 'fmtBlurb', 'adapt', 'orderList', 'prepLine', 'topic', 'topicLabel', 'namesBox', 'sound', 'startBtn', 'note',
@@ -529,6 +534,11 @@
       els.runTopic.appendChild(el('b', '', f.topicLabel.replace(/ \(optional\)$/, '') + ': '));
       els.runTopic.appendChild(document.createTextNode(round.topic));
     } else els.runTopic.hidden = true;
+    // a resolution too long for its band scrolls, and then it can be reached by keyboard
+    var over = !els.runTopic.hidden && els.runTopic.scrollHeight > els.runTopic.clientHeight + 4;
+    els.runTopic.classList.toggle('scroll', over);
+    if (over) { els.runTopic.setAttribute('tabindex', '0'); els.runTopic.setAttribute('role', 'region'); els.runTopic.setAttribute('aria-label', 'The topic, scrolls'); }
+    else { els.runTopic.removeAttribute('tabindex'); els.runTopic.removeAttribute('role'); els.runTopic.removeAttribute('aria-label'); }
     els.runWho.textContent = cur ? cur.who : '';
     els.runWhat.textContent = cur ? cur.label + ' · ' + D.fmtTime(total) : '';
     els.runTime.textContent = D.fmtTime(left);
@@ -660,7 +670,7 @@
       if (!Array.isArray(names)) names = [];
       names.forEach(function (n) {
         if (typeof n !== 'string') return;
-        var r = JSON.parse(localStorage.getItem(RUBRIC_DATA + n) || 'null');
+        var r = JSON.parse(localStorage.getItem(rubricKey(n)) || 'null');
         if (!r || !Array.isArray(r.criteria)) return;
         var crit = r.criteria.map(function (c) { return String(c && c.name || '').replace(/\s+/g, ' ').trim().slice(0, 60); }).filter(Boolean);
         if (!crit.length) return;

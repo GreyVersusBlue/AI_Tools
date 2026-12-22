@@ -1113,6 +1113,34 @@
       return keeps(r, 'pieces', pieces);
     } },
 
+    /* 158 Debate & Speech Round Runner: the setups a teacher saved by name are a Store envelope ({ v, data: { name: { name, formatId,
+       topic, names: { side: [speaker...] }, speakers: [...], count } } }). Each setup stays with its name, format, topic and count; what
+       goes is every speaker name, on a side or in a sideless format's list (a side keeps its empty lines, the page pads it to the
+       format's team size). The round in progress, kept so a reload puts it back, holds the same names and nothing worth keeping, so
+       it is deleted. */
+    { key: 'drr:setups', tool: '158', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, sample = [], n = 0;
+      function count(list) { arr(list).forEach(function (x) { if (typeof x === 'string' && x.trim()) { names++; sample.push(x); } }); }
+      r.value.data = {};
+      Object.keys(v.data).forEach(function (k) {
+        var s = v.data[k];
+        if (!isObj(s)) { r.value.data[k] = s; return; }
+        var q = shallow(s);
+        if (isObj(s.names)) {
+          q.names = {};
+          Object.keys(s.names).forEach(function (side) { count(s.names[side]); q.names[side] = arr(s.names[side]).map(function () { return ''; }); });
+        }
+        count(s.speakers);
+        if ('speakers' in s) q.speakers = [];
+        r.value.data[k] = q;
+        n++;
+      });
+      took(r, 'names', names, sample);
+      return keeps(r, 'saved setups', n);
+    } },
+    { key: 'drr:round', tool: '158', kind: 'delete', what: 'the round in progress (its speaker names)' },
+
     /* 060 Fitness Tracker: the events (and any bands on them) stay; the roster and
        the results go. v2 (WG19) keeps one sheet per class under `classes`, each with a
        roster, events, results (the pre-test) and post (the post-test); a v1 sheet is

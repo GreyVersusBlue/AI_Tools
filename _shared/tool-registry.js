@@ -1087,6 +1087,28 @@
       ],
     },
     {
+      slug: 'debate-round-runner',
+      title: 'Debate & Speech Round Runner',
+      file: 'Tools/158-debate-round-runner.html',
+      category: 'ela',
+      /* WE04 (AI-457): drr_settings_v1 is the last format, the bell switch and the last scoring choice. drr:setups holds the setups
+         the teacher saves BY NAME (format, topic, speaker names), so it is student data: the rollover keeps the format and topic and
+         empties every name. drr:round is the round in progress, kept so a reload puts it back; it holds the names too, and the page
+         removes it when the round is ended, so the rollover deletes it. It READS 003's saved rubrics (list and data) for the criteria
+         of the scoring sheet and writes none of them; it never touches 003's scores. No share link. */
+      keys: [
+        { k: 'drr_settings_v1' },
+        { k: 'drr:setups', student: true, rollover: 'reduce' },
+        { k: 'drr:round', student: true, rollover: 'delete' },
+      ],
+      reads: [
+        'gvb-rubric-builder:list', // 003's saved rubric names, read-only
+      ],
+      readPrefixes: [
+        'gvb-rubric-builder:data:', // 003's saved rubrics (levels and criteria), read-only
+      ],
+    },
+    {
       slug: 'citation-generator',
       title: 'Citation Generator',
       file: 'Tools/082-citation-generator.html',

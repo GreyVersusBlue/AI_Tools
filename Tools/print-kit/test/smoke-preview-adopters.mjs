@@ -111,6 +111,7 @@
 //   Tools/154-classroom-library.html   (AI-453: the copy labels, the overdue slips and the year-end list)
 //   Tools/155-performance-program.html   (AI-454: the folded program, the stage list and the rehearsal schedule)
 //   Tools/156-function-grapher.html   (AI-455: the graph sheet and its key)
+//   Tools/158-debate-round-runner.html   (AI-457: the flow sheet, the outline cards and the scoring sheet)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -324,6 +325,7 @@ const inventoryOf = n => Object.fromEntries(Array.from({ length: n }, (_, i) => 
 }]));
 
 const LETTER = ['816px', '1056px'];
+const DRR_LONG = 'Resolved: that the governments of every nation, large and small, ought to guarantee that all of their citizens may study in schools that start no earlier than nine in the morning, whatever the cost, because well-rested teenagers learn better and live healthier lives.';
 // 084: a made-up seminar of n students, every other one in the outer circle
 const SEMINAR_084 = (n, fishbowl) => {
   const pool = ['Aiden Smith', 'Priya Natarajan', 'Bella Cruz', 'Guadalupe Villanueva', 'Marcus Lee', 'Konstantinos Papadimitrakopoulos'];
@@ -2082,6 +2084,39 @@ const TOOLS = [
       { name: '61 labels, eleven students, two classes', copies: 50, students: 11, classes: 2, pages: [3, 2, 2] },
     ],
   },
+  {
+    // 158 (AI-457, WE04): the flow sheet (landscape Letter, one page), the outline cards (portrait Letter, two to a page) and the
+    // teacher scoring sheet (landscape Letter), each with its Preview. A sideless format has no flow sheet, so its states name the
+    // buttons they use.
+    n: '158', file: '158-debate-round-runner.html', piece: '#printArea .drr-card', paper: LETTER, several: true,
+    wiring: [
+      /wirePrint\(els\.previewFlowBtn, els\.printFlowBtn, 'flow'\)/, /wirePrint\(els\.previewCardsBtn, els\.printCardsBtn, 'cards'\)/,
+      /wirePrint\(els\.previewScoreBtn, els\.printScoreBtn, 'score'\)/,
+      /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \} \}\)/,
+    ],
+    buttons: [
+      { preview: 'previewFlowBtn', print: 'printFlowBtn', what: ' flow sheet', label: 'Preview flow sheet', piece: '#printArea .drr-sheet.flow th', paper: ['1056px', '816px'] },
+      { preview: 'previewCardsBtn', print: 'printCardsBtn', what: ' outline cards', label: 'Preview outline cards', piece: '#printArea .drr-card' },
+      { preview: 'previewScoreBtn', print: 'printScoreBtn', what: ' scoring sheet', label: 'Preview scoring sheet', piece: '#printArea .drr-sheet.score tbody tr:not([aria-hidden])', paper: ['1056px', '816px'] },
+    ],
+    store: () => [],
+    after: async (page, s) => {
+      await page.selectOption('#fmt', s.fmt);
+      if (s.topic) await page.fill('#topic', s.topic);
+      for (const [i, v] of (s.names || []).entries()) await page.fill('#names-' + i, v);
+      if (s.speakers) await page.fill('#names-speakers', s.speakers);
+    },
+    states: [
+      { name: 'public-forum-lite, four names', fmt: 'pf', topic: 'Resolved: homework should be optional.', names: ['Ana Reyes\nBo Chen', 'Cy Lund\nDi Stone'], pages: [1, 4, 1] },
+      { name: 'public-forum-lite, no names', fmt: 'pf', pages: [1, 4, 1] },
+      { name: 'public-forum-lite, a long resolution and long names', fmt: 'pf', topic: DRR_LONG, names: ['Bartholomew Montgomery-Featherstonehaugh\nAlexandria Konstantinopoulos-Smythe', 'Maximilian Wolfeschlegelsteinhausenbergerdorff\nCharlotte Dubois-Villeneuve'], pages: [1, 4, 1] },
+      { name: 'Lincoln-Douglas', fmt: 'ld', topic: 'Resolved: a just society values liberty over security.', names: ['Ana Reyes', 'Cy Lund'], pages: [1, 3, 1] },
+      { name: 'four corners', fmt: 'corners', topic: 'Students should wear uniforms.', pages: [1, 4, 1] },
+      { name: 'an impromptu round of fourteen speakers, cards', fmt: 'impromptu', speakers: Array.from({ length: 14 }, (_, i) => 'Speaker name ' + (i + 1)).join('\n'), only: 'previewCardsBtn', pages: 7 },
+      { name: 'an impromptu round of fourteen speakers, scoring', fmt: 'impromptu', speakers: Array.from({ length: 14 }, (_, i) => 'Speaker name ' + (i + 1)).join('\n'), only: 'previewScoreBtn', pages: 2 },
+      { name: 'a pitch round of three speakers, cards', fmt: 'pitch', speakers: 'Eli\nFay\nGus', only: 'previewCardsBtn', pages: 2 },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -2156,7 +2191,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155 and 156 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155, 156 and 158 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

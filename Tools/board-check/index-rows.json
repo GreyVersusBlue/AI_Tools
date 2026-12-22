@@ -1432,7 +1432,7 @@
    "open": false,
    "d": "540ms",
    "title": "English / Language Arts",
-   "statedCount": 9,
+   "statedCount": 10,
    "rows": [
     {
      "d": "1448ms",
@@ -1789,6 +1789,25 @@
      "grade": "A",
      "gradeTitle": "Comment: sorting hat not included.",
      "readme": "Seven sorts from a bank of 218 original cards, sorted blind by a second model: topic, plot summary or theme (30); first person, second person, third person limited or third person omniscient (32 short excerpts); persuade, inform or entertain (42 short passages); character vs. self, character, society, nature or technology (30); ethos, pathos or logos (30); direct or indirect characterization (24); and fact, opinion or reasoned judgment (30). The first three are for grades 6 to 8; the four newer sorts add grades 9–10 and 11–12 cards, with Grades 6–8 the default. Each tab deals a round of 6 to 8 cards: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong in words and by its border, with a count; Reset and Deal again. Filter by grade, hide any card, add your own, share your own by link. For each sort, cut-apart numbered cards, a sort mat and a key print, with a preview."
+    },
+    {
+     "href": "Tools/158-debate-round-runner.html",
+     "tool": "debate-round-runner",
+     "added": "2026-12-21",
+     "tags": "ela debate speech round runner timer countdown prep time lincoln-douglas public forum four corners impromptu elevator pitch flow sheet scoring sheet rubric speaking listening projector printable",
+     "filterTags": "timer projector discussion ela",
+     "per": "158",
+     "name": "Debate &amp; Speech Round Runner",
+     "pitch": "Run a debate or speech round on the projector: pick a format, type the speakers, and see who is speaking and who is next, with a countdown for every speech and a prep bank for each side. Prints a flow sheet, outline cards and a teacher scoring sheet. No winner, no vote.",
+     "comment": "Time. Please finish your thought.",
+     "chips": [
+      "timer",
+      "projector",
+      "discussion"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: time. Please finish your thought.",
+     "readme": "A round timer for class debates and speeches. Five classroom-adapted formats (Lincoln-Douglas, public-forum-lite, four corners, impromptu speech and elevator pitch, none of them an official rule set): type the speakers and the resolution, then run the round at projector size with Now speaking and Next, one countdown for each speech, a warning in the last 30 seconds that is a word and a border as well as a colour, a visible and optional audible time-up, and a prep bank for each side that only draws down while that side's prep runs. A reload puts the round back. Prints a flow sheet, half-sheet speech outline cards and a teacher scoring sheet, with default criteria or a saved Rubric Builder (003) rubric's rows read as they are. No winner is shown and no vote is counted. Setups can be saved by name. Works offline."
     },
     {
      "d": null,
@@ -3351,7 +3370,8 @@
   "conference-scheduler",
   "classroom-library",
   "performance-program",
-  "function-grapher"
+  "function-grapher",
+  "debate-round-runner"
  ],
  "tasks": [
   {
