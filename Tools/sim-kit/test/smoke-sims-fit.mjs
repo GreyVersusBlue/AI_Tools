@@ -11,7 +11,9 @@
 // sideways scroll; at 1920x1080 no sideways scroll; at 360 wide no sideways scroll (a phone
 // scrolls down, so the stage may run on). Then 095's caption, which changes length as the cycle
 // steps, is stepped through every stage and must stay on screen at 1024x768 (the kit's fit
-// follows a stage that grows); and in fullscreen at 1024x768 the stage still ends on screen.
+// follows a stage that grows); and in fullscreen at 1024x768, on every page, the stage still ends on screen, sits above the
+// column rather than over it, and scrolling shows the end of the column (AI-458: the kit's one-column grid let the stage's
+// row collapse to a few pixels in fullscreen, and the picture covered the controls).
 //
 // The kit's own sims (140-146, 148, 149) must still be as wide at 1024x768 as at 1280x720
 // whenever they fit there (the AI-316 gain): the fit only takes width a stage cannot have.
@@ -100,8 +102,10 @@ try {
         /* 12 views-lists: water, carbon, rock, nitrogen, photosynthesis, cell, three life rings (9, AI-349) and circular flow, business cycle, dynastic cycle (AI-428); the layout was already fine, the count was the stale pin (AI-439) */
         ok(list.length === 12 && worstAll <= 0.5, `095 at ${w}x${h}: all ${list.length} cycles, Show all and every step keep the stage on screen (${drawn} views, worst ${worstAll.toFixed(1)} px past)`);
       }
-      if (w === 1024 && (id === '095' || id === '127' || id === '143')) {
-        /* fullscreen: #simApp is the whole window and scrolls; the stage still ends in it */
+      if (w === 1024) {
+        /* fullscreen, on every page (AI-458): #simApp is the whole window and scrolls; the stage still ends in it, the stage
+           sits above the column (not over it: the fixed-height grid had shrunk the stage's row to a few pixels, so the
+           picture covered the controls), and scrolling #simApp to its end shows the end of the column */
         const fsOk = await page.evaluate(async () => {
           const b = document.getElementById('full') || [...document.querySelectorAll('button')].find(x => /full ?screen/i.test(x.textContent));
           if (!b) return 'no button';
@@ -113,6 +117,18 @@ try {
           await settle(page, 200);
           const s = await measure(page);
           ok(s.bottom <= s.ih + 0.5, `${id} fullscreen at 1024x768: the stage ends on screen (bottom ${s.bottom.toFixed(1)})`);
+          const g = await page.evaluate(() => {
+            const app = document.querySelector('.sim-app'), side = app.querySelector('.sim-side'), st = app.querySelector('.sim-stage');
+            const top = { stage: st.getBoundingClientRect(), side: side.getBoundingClientRect() };
+            const beside = top.side.left >= top.stage.right - 0.5;
+            app.scrollTop = app.scrollHeight;
+            const end = side.getBoundingClientRect(), view = app.getBoundingClientRect();
+            const reach = { sideBottom: end.bottom, viewBottom: view.bottom };
+            app.scrollTop = 0;
+            return { beside, stageBottom: top.stage.bottom, sideTop: top.side.top, reach, rows: getComputedStyle(app).gridTemplateRows };
+          });
+          ok(g.beside || g.stageBottom <= g.sideTop + 0.5, `${id} fullscreen at 1024x768: the stage is above the column, not over it (stage bottom ${g.stageBottom.toFixed(1)}, column top ${g.sideTop.toFixed(1)}; rows ${g.rows})`);
+          ok(g.reach.sideBottom <= g.reach.viewBottom + 1, `${id} fullscreen at 1024x768: scrolling shows the end of the controls (${g.reach.sideBottom.toFixed(1)} against ${g.reach.viewBottom.toFixed(1)})`);
         } else ok(false, `${id} fullscreen at 1024x768 did not open (${fsOk})`);
       }
       await page.close();

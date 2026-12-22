@@ -272,10 +272,16 @@ try {
     ok(await real(pg, N80), 'saved work: Rename to a name whose first 80 characters are a saved name does not write over it');
     await pg.context().close();
     // a save that cannot be read is not opened from the menu, and says so
-    pg = await swOpen(seedOf([{ name: 'A' }, { name: 'Bad', raw: '{{{' }], 'A'));
-    await pg.selectOption('#projSwitch', 'Bad'); await settle(pg, 150);
-    eq(await stored(pg, 'Bad'), '{{{', 'saved work: choosing a damaged save leaves it stored');
+    const LONG = 'W'.repeat(80);
+    pg = await swOpen(seedOf([{ name: 'A' }, { name: LONG, raw: '{{{' }], 'A'));
+    await pg.selectOption('#projSwitch', LONG); await settle(pg, 150);
+    eq(await stored(pg, LONG), '{{{', 'saved work: choosing a damaged save leaves it stored');
     eq(await pg.$eval('#projName', i => i.value), 'A', 'saved work: and the page stays on the save that was open');
+    for (const [vw, vh] of [[360, 740], [1024, 768], [1280, 720], [1920, 1080]]) {
+      await pg.setViewportSize({ width: vw, height: vh }); await settle(pg, 150);
+      const sw = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      ok(sw[0] <= sw[1], `saved work: the note naming an 80-character damaged save stays inside the page at ${vw} wide (scrollWidth ${sw[0]}, clientWidth ${sw[1]})`);
+    }
     await pg.context().close();
     // Ctrl+P after a closed preview prints the current sheet, not the one the preview built
     pg = await swOpen(seedOf([{ name: 'Mine' }]));
