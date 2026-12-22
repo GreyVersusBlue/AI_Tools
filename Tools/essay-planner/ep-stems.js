@@ -42,7 +42,7 @@
     { key: 'cause', label: 'Show a cause or result', items: [
       'As a result,', 'Because of this,', 'For this reason,', 'Therefore,', 'Consequently,', 'Thus,', 'That is why', 'Due to this,'] },
     { key: 'example', label: 'Give an example', items: [
-      'For example,', 'For instance,', 'To illustrate,', 'In particular,', 'Specifically,', 'As an example,', 'To give an example,', 'To show this,'] },
+      'For example,', 'For instance,', 'To illustrate,', 'In particular,', 'Specifically,', 'As an example,', 'To give an example,', 'In this case,'] },
     { key: 'sequence', label: 'Put things in order', items: [
       'To begin with,', 'First,', 'Second,', 'Next,', 'Then,', 'After that,', 'Last,', 'Finally,'] },
     { key: 'conclude', label: 'Wrap up', items: [
@@ -52,8 +52,8 @@
   var QUOTE_FRAMES = [
     { key: 'writes', label: 'The author writes', introduce: 'The author writes,', explain: 'This shows that ...',
       example: 'The author writes, "The old dog waited by the gate every evening" (page 12). This shows that the dog is loyal.' },
-    { key: 'according', label: 'According to the text', introduce: 'According to the text,', explain: 'This proves that ...',
-      example: 'According to the text, "the river rose a foot overnight" (page 40). This proves that the storm was serious.' },
+    { key: 'according', label: 'According to the text', introduce: 'According to the text,', explain: 'This suggests that ...',
+      example: 'According to the text, "the river rose a foot overnight" (page 40). This suggests that the storm was serious.' },
     { key: 'passage', label: 'In the passage', introduce: 'In the passage, we read,', explain: 'In other words, ...',
       example: 'In the passage, we read, "Nobody had ever seen the lake so still" (page 8). In other words, the lake was calm that morning.' },
     { key: 'example', label: 'One example', introduce: 'One example comes from the text:', explain: 'This matters because ...',

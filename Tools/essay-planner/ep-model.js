@@ -60,26 +60,32 @@
   function squash(t) { return String(t || '').trim().replace(/\s+/g, ' '); }
   function upperFirst(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 
-  /* After a lead-in the first letter is lowered, unless the first word looks like
-     a name: "I" (and I'm), a word with a capital inside it (NASA, McKay), a title
-     with a full stop (Dr. Lee), a possessive (Maya's class), or a capital word
-     followed by another (New York, Ms Ortiz). Same rule as 111's. */
-  function lowerFirst(t) {
-    var m = /^([A-Za-z][A-Za-z'’-]*)(\.?)(\s+(\S+))?/.exec(t);
+  /* After a lead-in (a transition, a stem, "because") the first letter is lowered ONLY when the first word is an
+     ordinary opener on OPENERS: an article, a pronoun, a conjunction, a preposition, a plain subject such as
+     "students" or "most". Anything else (a name, a place, a title, a word the list does not know) keeps what the
+     teacher typed, so "Atticus defends Tom" and "Romeo acts" are never turned into "atticus" and "romeo". A title that
+     begins with an article ("The Great Gatsby") is kept whole when `keep` (the topic) says it is the topic. */
+  var OPENERS = ('the a an this that these those there here it its he she they them we you his her their our my your ' +
+    'when if although though because since while after before as once unless until whenever wherever where whereas whether but and so yet or nor ' +
+    'in on at by for with without from to of during through over under among between across near despite about against around into onto upon within ' +
+    'what why how who whom whose which students student teens teenagers kids children teachers teacher schools school people parents families adults readers ' +
+    'many most some all every each few several both one two three no not nobody everyone everybody someone something nothing everything anyone ' +
+    'even still also then now today sometimes often never always just only more less other another such being having doing ' +
+    'rest voters scores plastic cooking animals scientists citizens workers players athletes doctors studies books phones rules laws jobs games cars buses lessons summer winter screens social media using ' +
+    'attendance homework recess technology exercise sleep music reading writing class classes lunch grades tests cost costs money time learning education food water health safety').split(' ');
+  function lowerFirst(t, keep) {
+    var m = /^([A-Za-z][A-Za-z'’-]*)(\.?)/.exec(t);
     if (!m) return t;
     var w = m[1];
     if (!/^[A-Z]/.test(w)) return t;
     if (w === 'I' || /^I['’]/.test(w)) return t;
-    if (ALWAYS_CAPITAL.test(w)) return t;
-    if (/[A-Z]/.test(w.slice(1))) return t;
     if (m[2]) return t;
-    if (/['’]s$/.test(w)) return t;
-    if (m[4] && /^[A-Z][a-z]/.test(m[4])) return t;
+    if (OPENERS.indexOf(w.toLowerCase()) === -1) return t;
+    if (keep && isTitle(keep) && t.toLowerCase().indexOf(squash(keep).toLowerCase()) === 0) return t;
     return t.charAt(0).toLowerCase() + t.slice(1);
   }
-
-  /* Days, months and languages keep their capital after a lead-in ("However, English class ..."). */
-  var ALWAYS_CAPITAL = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|June|July|August|September|October|November|December|English|Spanish|French|German|Chinese|Japanese|Latin|American|African|Asian|European|Canadian|Mexican)$/;
+  /* "The Great Gatsby": an article and then a capitalised word. */
+  function isTitle(topic) { return /^(The|A|An)\s+[A-Z]/.test(squash(topic)); }
 
   function blankBody() { return { claim: '', evidence: [{ text: '', source: '' }], explanation: '', transition: '', frame: '' }; }
   function blankDoc(name) {
@@ -148,24 +154,39 @@
   }
   function stripArticle(t) { return t.replace(/^(the|a|an)\s+/i, ''); }
 
-  var SUBJECTS = ['i', 'we', 'you', 'they', 'it', 'students', 'schools', 'people', 'everyone', 'kids', 'teachers', 'parents', 'teens'];
+  var SUBJECTS = ['i', 'we', 'you', 'they', 'it', 'he', 'she', 'students', 'schools', 'people', 'everyone', 'kids', 'teachers', 'parents', 'teens',
+    'all', 'every', 'our', 'the', 'a', 'an', 'most', 'many', 'some', 'each', 'both', 'my', 'your', 'their', 'this', 'these', 'those', 'no', 'one'];
+  /* A position that starts with one of these is a verb phrase ("should be limited"), never a whole sentence, even with a capital. */
+  var VERB_STARTS = ['should', 'must', 'can', 'could', 'would', 'will', 'shall', 'may', 'might', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+    'to', 'has', 'have', 'had', 'do', 'does', 'did', 'need', 'needs', 'ought'];
+  var QUESTION_STARTS = ['should', 'is', 'are', 'do', 'does', 'did', 'can', 'could', 'will', 'would', 'what', 'why', 'how', 'who', 'which', 'when', 'where', 'was', 'were'];
+  /* A topic that is a question ("Should phones be banned?") cannot have a position joined to it. */
+  function topicIsQuestion(topic) {
+    var t = squash(topic);
+    if (/\?$/.test(t)) return true;
+    var w = (/^[A-Za-z']+/.exec(t) || [''])[0].toLowerCase();
+    return QUESTION_STARTS.indexOf(w) > -1 && t.split(' ').length > 1;
+  }
+  function firstWord(t) { return (/^[A-Za-z'’-]+/.exec(t) || [''])[0].toLowerCase(); }
   function claimFrom(topic, position) {
     var T = cleanPiece(topic), P = cleanPiece(position);
     if (!P) return '';
-    if (!T) return upperFirst(P);
-    var whole = /^[A-Z]/.test(P);
-    var fw = (/^[A-Za-z'’-]+/.exec(P) || [''])[0].toLowerCase();
-    if (!whole && fw && (SUBJECTS.indexOf(fw) > -1 || T.toLowerCase().split(/\s+/).indexOf(fw) > -1)) whole = true;
-    if (!whole && stripArticle(P).toLowerCase().indexOf(stripArticle(T).toLowerCase()) === 0) whole = true;
+    var fw = firstWord(P);
+    var verb = VERB_STARTS.indexOf(fw) > -1;
+    if (!T) return verb ? '' : upperFirst(P);
+    var whole = !verb && /^[A-Z]/.test(P);
+    if (!verb && !whole && fw && (SUBJECTS.indexOf(fw) > -1 || T.toLowerCase().split(/\s+/).indexOf(fw) > -1)) whole = true;
+    if (!verb && !whole && stripArticle(P).toLowerCase().indexOf(stripArticle(T).toLowerCase()) === 0) whole = true;
     if (whole) return upperFirst(P);
-    return upperFirst(T) + ' ' + P;
+    if (topicIsQuestion(T)) return '';
+    return upperFirst(T) + ' ' + (verb ? P.charAt(0).toLowerCase() + P.slice(1) : P);
   }
-  function reasonList(reasons, form) {
-    return (Array.isArray(reasons) ? reasons : []).map(function (r) {
-      var t = cleanPiece(r).replace(/^because(?!\s+of\b)\s+/i, '');
-      if (form !== 'because') t = t.replace(/^because of\s+/i, '');
-      return t ? lowerFirst(t) : '';
-    }).filter(Boolean).slice(0, MAX_REASONS);
+  function reasonList(reasons, form, keep) {
+    var raw = (Array.isArray(reasons) ? reasons : []).map(function (r) { return cleanPiece(r).replace(/^because(?!\s+of\b)\s+/i, ''); }).filter(Boolean).slice(0, MAX_REASONS);
+    var ofs = raw.filter(function (t) { return /^because of\s+/i.test(t); }).length;
+    var f = form;
+    if (f === 'because' && raw.length && ofs === raw.length) f = 'because of';
+    return { form: f, list: raw.map(function (t) { return lowerFirst(t.replace(/^because of\s+/i, ''), keep); }) };
   }
   function joinReasons(rs) {
     var semi = rs.some(function (r) { return /[,;]/.test(r); });
@@ -176,12 +197,12 @@
   function thesisFrom(topic, position, reasons, form) {
     var claim = claimFrom(topic, position);
     if (!claim) return '';
-    var f = FORMS.indexOf(form) > -1 ? form : 'because';
-    var rs = reasonList(reasons, f);
+    var r = reasonList(reasons, FORMS.indexOf(form) > -1 ? form : 'because', topic);
+    var rs = r.list;
     if (!rs.length) return claim + '.';
     var tail;
-    if (f === 'list') tail = (rs.length === 1 ? ' for this reason: ' : ' for ' + NUMBER_WORD[rs.length] + ' reasons: ') + joinReasons(rs);
-    else tail = ' ' + f + ' ' + joinReasons(rs);
+    if (r.form === 'list') tail = (rs.length === 1 ? ' for this reason: ' : ' for ' + NUMBER_WORD[rs.length] + ' reasons: ') + joinReasons(rs);
+    else tail = ' ' + r.form + ' ' + joinReasons(rs);
     return claim + tail + '.';
   }
   /* The sentence the outline shows: the hand-written one if there is one. */
@@ -195,11 +216,11 @@
   function endMark(s) { return /[.!?]["'”’)\]]*$/.test(s) ? s : s + '.'; }
 
   /* A lead-in (a transition or a stem without its " ...") and then the writer's text. */
-  function sentence(lead, text, source) {
+  function sentence(lead, text, source, keep) {
     var t = squash(text);
     if (!t) return '';
     var l = squash(str(lead).replace(/\s*\.\.\.\s*$/, ''));
-    var s = l ? l + ' ' + lowerFirst(t) : upperFirst(t);
+    var s = l ? l + ' ' + lowerFirst(t, keep) : upperFirst(t);
     var src = squash(source);
     if (src) {
       var end = /([.!?])$/.exec(s);
@@ -209,10 +230,12 @@
   }
   /* The first piece of evidence in a quote frame: introduce, quote, cite. */
   function quoted(frame, text, source) {
-    var q = squash(text).replace(/^["“”']+/, '').replace(/["“”']+$/, '').replace(/[\s.,;:]+$/, '');
+    var q = squash(text);
+    if (/^["“].*["”][.,;:]?$/.test(q)) q = q.replace(/^["“]/, '').replace(/["”][.,;:]?$/, '');
+    q = q.replace(/[\s.,;:]+$/, '').replace(/["“”]/g, "'");
     if (!q) return '';
     var src = squash(source);
-    var marked = /[!?]$/.test(q);
+    var marked = /[!?]'?$/.test(q);
     if (/\bthat$/.test(frame.introduce)) q = lowerFirst(q);
     var out = frame.introduce + ' "' + (src || marked ? q : q + '.') + '"';
     if (src) out += ' (' + src + ').';
@@ -231,17 +254,17 @@
     add('thesis', 0, 'Thesis', thesisText(d));
     d.bodies.forEach(function (b, bi) {
       var n = bi + 1, tag = 'Body ' + n + ' ';
-      add('claim', n, tag + 'claim', sentence(b.transition, b.claim));
+      add('claim', n, tag + 'claim', sentence(b.transition, b.claim, '', d.topic));
       var fr = S.frame(b.frame);
       var filled = b.evidence.filter(function (e) { return e.text.trim(); });
       filled.forEach(function (e, i) {
-        var s = i === 0 && fr ? quoted(fr, e.text, e.source) : sentence('', e.text, e.source);
+        var s = i === 0 && fr ? quoted(fr, e.text, e.source) : sentence('', e.text, e.source, d.topic);
         add('evidence', n, tag + 'evidence' + (filled.length > 1 ? ' ' + (i + 1) : ''), s);
       });
-      add('explanation', n, tag + 'explanation', sentence(fr && filled.length ? fr.explain : '', b.explanation));
+      add('explanation', n, tag + 'explanation', sentence(fr && filled.length ? fr.explain : '', b.explanation, '', d.topic));
     });
     var c = S.conclusion(d.conclusion.move);
-    add('conclusion', 0, 'Conclusion', sentence(c ? c.stem : '', d.conclusion.text));
+    add('conclusion', 0, 'Conclusion', sentence(c ? c.stem : '', d.conclusion.text, '', d.topic));
     return { parts: parts, text: parts.map(function (p) { return p.sentence; }).join(' ') };
   }
 
@@ -267,7 +290,7 @@
   var SAMPLE = {
     name: 'Sample: a longer recess (made up)',
     topic: 'A longer recess', position: 'would help students at our school', reasonForm: 'because',
-    reasons: ['students need time to move', 'students need time to rest', 'students pay better attention afterward'],
+    reasons: ['students need time to move', 'a break helps them rest', 'they pay better attention afterward'],
     thesis: '',
     hook: { type: 'question', text: 'What would you do with ten more minutes of recess every day?' },
     bodies: [
@@ -287,7 +310,7 @@
   global.EpModel = {
     MIN_BODIES: MIN_BODIES, MAX_BODIES: MAX_BODIES, MAX_EVIDENCE: MAX_EVIDENCE, MAX_REASONS: MAX_REASONS, FORMS: FORMS,
     blankDoc: blankDoc, blankBody: blankBody, normalize: normalize, isEmpty: isEmpty,
-    thesisFrom: thesisFrom, thesisText: thesisText, sentence: sentence, outline: outline,
+    thesisFrom: thesisFrom, topicIsQuestion: topicIsQuestion, thesisText: thesisText, sentence: sentence, outline: outline,
     fromCer: fromCer, addBody: addBody,
     sample: function () { return normalize(JSON.parse(JSON.stringify(SAMPLE)), SAMPLE.name); }
   };

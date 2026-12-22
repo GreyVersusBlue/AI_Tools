@@ -132,10 +132,10 @@ try {
     ok((await page.$eval('#hookExample', p => p.textContent)).includes('Venus'), 'the example follows the type');
     await page.fill('#f-hook', 'A day on Venus is long'); await page.selectOption('#tr-0', 'First,');
     await page.fill('#claim-0', 'Kids like choices.'); await page.fill('#ev-0-0', 'They said so'); await page.fill('#src-0-0', 'the poll');
-    await page.selectOption('#frame-0', 'writes'); await page.fill('#expl-0', 'Choice builds ownership');
+    await page.selectOption('#frame-0', 'writes'); await page.fill('#expl-0', 'The choice builds ownership');
     await page.selectOption('#f-move', 'sowhat'); await page.fill('#f-conclusion', 'Kids learn best when happy');
     await settle(page, 50);
-    eq(await sentences(page), ['A day on Venus is long.', 'My own thesis.', 'First, kids like choices.', 'The author writes, "They said so" (the poll).', 'This shows that choice builds ownership.', 'This matters because kids learn best when happy.'],
+    eq(await sentences(page), ['A day on Venus is long.', 'My own thesis.', 'First, kids like choices.', 'The author writes, "They said so" (the poll).', 'This shows that the choice builds ownership.', 'This matters because kids learn best when happy.'],
       'hook, thesis, transition, quote frame and stems reach the outline');
     // bodies and evidence
     await press(page, 'addBody'); await press(page, 'addBody');
@@ -212,6 +212,11 @@ try {
         return { n: vis.length, over: box.scrollHeight - box.clientHeight, bottom: last.bottom, boxBottom: box.getBoundingClientRect().bottom, texts: vis.map(r => r.textContent) };
       });
       r.texts.forEach(t => seen.add(t));
+      const clash = await page.evaluate(() => [...document.querySelectorAll('#presentContent .prow')].filter(r => !r.hidden).filter(r => {
+        const chip = r.querySelector('.chip'); const rg = document.createRange(); rg.selectNodeContents(chip);
+        return Math.max(chip.getBoundingClientRect().right, rg.getBoundingClientRect().right) > r.querySelector('p').getBoundingClientRect().left + 0.5;
+      }).map(r => r.querySelector('.chip').textContent));
+      if (clash.length) { spill++; console.log('  chip covers its sentence: ' + clash.join(', ')); }
       if (r.over > 1 || r.bottom > r.boxBottom + 1) spill++;
       if (i < n - 1) await page.keyboard.press('ArrowRight');
       await settle(page, 50);
@@ -225,6 +230,21 @@ try {
     eq(await inside(page, '#presentStage'), [], `text stays inside Present at ${w}x${h}`);
     await press(page, 'presentExitBtn');
     ok(!(await page.$eval('#presentStage', s => s.classList.contains('active'))), 'Exit closes it');
+    await page.context().close();
+  }
+  for (const [w, h] of [[1280, 720], [1024, 768]]) {
+    const page = await open({ width: w, height: h });
+    await press(page, SAMPLE_BTN); await press(page, 'presentBtn'); await settle(page, 300);
+    const n = Number((/of (\d+)/.exec(await page.$eval('#presentPage', p => p.textContent)) || [])[1]) || 1;
+    let bad = [];
+    for (let i = 0; i < n; i++) {
+      bad = bad.concat(await page.evaluate(() => [...document.querySelectorAll('#presentContent .prow')].filter(r => !r.hidden).filter(r => {
+        const chip = r.querySelector('.chip'); const rg = document.createRange(); rg.selectNodeContents(chip);
+        return Math.max(chip.getBoundingClientRect().right, rg.getBoundingClientRect().right) > r.querySelector('p').getBoundingClientRect().left + 0.5;
+      }).map(r => r.querySelector('.chip').textContent)));
+      if (i < n - 1) await page.keyboard.press('ArrowRight');
+    }
+    eq(bad, [], `the sample on Present at ${w}x${h}: no label runs into its sentence`);
     await page.context().close();
   }
   {
@@ -249,7 +269,7 @@ try {
     await page.emulateMedia({ media: 'screen' });
     await page.selectOption('#blankBodies', '5'); await press(page, 'printBlankBtn');
     pdf = await pdfOf(page);
-    ok(pdfPages(pdf) >= 2 && pdfPages(pdf) <= 3, 'five bodies: two or three pages (' + pdfPages(pdf) + ')');
+    eq(pdfPages(pdf), 2, 'five bodies: two pages');
     await page.emulateMedia({ media: 'screen' });
     await page.selectOption('#blankBodies', '2'); await page.check('#printRef'); await press(page, 'printBlankBtn');
     ok((await sheetInfo(page)).text.includes('Transitions') && (await sheetInfo(page)).text.includes('Quote frames'), 'the reference page carries the banks');
@@ -291,6 +311,75 @@ try {
     ok(await p3.$eval('#note', n => n.classList.contains('error') && n.textContent.length > 0), 'a junk link is refused with a message');
     eq(await p3.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ep:data:')).length), 0, 'and saves nothing');
     await p3.context().close();
+  }
+
+  // ---- Ctrl+P after a closed preview prints what is on the page now (both orders) ----
+  for (const [btn, kind] of [['previewBlankBtn', 'blank'], ['previewFilledBtn', 'filled']]) {
+    const page = await open({ store: store({ name: 'P', topic: 'first topic', position: 'is fine', hook: { type: 'question', text: 'a hook' }, bodies: [{}, {}], conclusion: {} }) });
+    await press(page, btn);
+    await page.keyboard.press('Escape'); await settle(page, 200);
+    await page.fill('#f-topic', 'CHANGED TOPIC'); await page.fill('#f-hook', 'CHANGED HOOK'); await settle(page, 50);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    const t = await page.$eval('#printArea', a => a.textContent);
+    ok(t.includes('CHANGED HOOK') && !t.includes('a hook.'), `Ctrl+P after closing the ${kind} preview prints the plan as it is now`);
+    await page.context().close();
+  }
+
+  // ---- names: nothing is written over a saved plan ----
+  {
+    const N80 = 'A'.repeat(80);
+    const mine = { name: N80, topic: 'MY OWN WORK', position: 'is mine', bodies: [{}, {}], hook: { type: 'question', text: '' }, conclusion: {} };
+    const page = await open({ store: store(mine) });
+    const link = await page.evaluate(d => StateLink.buildShareUrl('essay', d, { base: location.href.split('?')[0] }), { ...mine, topic: 'ARRIVED' });
+    await page.goto(link, { waitUntil: 'load' }); await settle(page, 200);
+    const nm = await page.$eval('#projName', i => i.value);
+    eq([nm.length <= 80, nm !== N80, nm.endsWith(' (2)')], [true, true, true], 'a shared plan with an 80-character name that is taken lands under a free name of at most 80');
+    eq(await page.evaluate(n => JSON.parse(localStorage.getItem('ep:data:' + n)).topic, N80), 'MY OWN WORK', 'and the saved plan is untouched');
+    await page.context().close();
+    const p2 = await open({ store: store(mine) });
+    p2.removeAllListeners('dialog'); p2.on('dialog', d => d.accept(N80 + 'zz'));
+    await press(p2, 'newBtn');
+    const n2 = await p2.$eval('#projName', i => i.value);
+    eq([n2.length <= 80, n2 !== N80, await p2.evaluate(n => JSON.parse(localStorage.getItem('ep:data:' + n)).topic, N80)], [true, true, 'MY OWN WORK'], 'New plan with a long taken name never lands on the saved plan');
+    await p2.context().close();
+    const p3 = await open({ store: [...store({ ...mine, name: 'Other' }), ['ep:list', JSON.stringify(['Other', N80])], ['ep:data:' + N80, JSON.stringify(mine)]] });
+    await p3.fill('#projName', N80 + 'zz'); await p3.dispatchEvent('#projName', 'change'); await settle(p3, 100);
+    eq([await p3.$eval('#note', n => n.classList.contains('error')), await p3.evaluate(n => JSON.parse(localStorage.getItem('ep:data:' + n)).topic, N80)], [true, 'MY OWN WORK'], 'renaming onto the cut name of a saved plan is refused');
+    await p3.context().close();
+    // nothing readable, and a damaged record named "New plan": the blank plan takes another name
+    const p4 = await open({ store: [['ep:list', JSON.stringify(['Bad', 'New plan'])], ['ep:current', 'Bad'], ['ep:data:Bad', '{"topic":"half'], ['ep:data:New plan', '{"topic":"MY OWN WORK']] });
+    await p4.fill('#f-topic', 'typed');
+    eq([await p4.$eval('#projName', i => i.value), await p4.evaluate(() => localStorage.getItem('ep:data:New plan')), await p4.evaluate(() => localStorage.getItem('ep:data:Bad'))], ['New plan (2)', '{"topic":"MY OWN WORK', '{"topic":"half'], 'with nothing readable, the blank plan does not take the name of a stored one');
+    await p4.context().close();
+    const p5 = await open({ store: [['ep:list', '{oops'], ['ep:data:New plan', JSON.stringify({ ...mine, name: 'New plan' })]] });
+    await p5.fill('#f-topic', 'typed');
+    ok(await p5.evaluate(() => JSON.parse(localStorage.getItem('ep:data:New plan')).topic === 'MY OWN WORK'), 'a damaged list does not let a blank plan take a stored name');
+    await p5.context().close();
+    // choosing a damaged plan says so
+    const p6 = await open({ store: [['ep:list', JSON.stringify(['C', 'Bad'])], ['ep:current', 'C'], ['ep:data:C', JSON.stringify({ ...mine, name: 'C' })], ['ep:data:Bad', '{"topic":"half']] });
+    await p6.selectOption('#projSwitch', 'Bad'); await settle(p6, 100);
+    ok(await p6.$eval('#note', n => n.classList.contains('error') && /could not be read/.test(n.textContent)), 'choosing a damaged plan says it could not be read');
+    eq(await p6.$eval('#projSwitch', s => s.value), 'C', 'and the menu goes back to the open plan');
+    eq(await p6.evaluate(() => localStorage.getItem('ep:data:Bad')), '{"topic":"half', 'the damaged record is kept as it was');
+    await p6.context().close();
+    // the save error clears when saving works again
+    const p7 = await open({ store: store({ ...mine, name: 'Q' }) });
+    await p7.evaluate(() => { const o = Storage.prototype.setItem; window.__o = o; Storage.prototype.setItem = function (k, v) { if (window.__q && String(k).startsWith('ep:')) throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); }; window.__q = true; });
+    await p7.fill('#f-topic', 'unsaved');
+    ok(await p7.$eval('#note', n => n.classList.contains('error')), 'a failed save shows the error');
+    await p7.evaluate(() => { window.__q = false; });
+    await p7.fill('#f-topic', 'saved now');
+    eq(await p7.$eval('#note', n => n.textContent), '', 'the error clears once saving works again');
+    await p7.context().close();
+    // removing a paragraph that holds only a source or a transition asks first
+    const asked = [];
+    const p8 = await open({ store: store({ name: 'R', bodies: [{ transition: 'First,' }, { evidence: [{ text: '', source: 'only a source' }] }, {}], hook: { type: 'question', text: '' }, conclusion: {} }) });
+    p8.removeAllListeners('dialog'); p8.on('dialog', d => { asked.push(d.type()); d.dismiss(); });
+    await press(p8, 'rmBody0'); await press(p8, 'rmBody1');
+    eq([asked.length, await p8.$$eval('.body-card', b => b.length)], [2, 3], 'a transition alone and a source alone are asked about, and dismissing keeps them');
+    await press(p8, 'rmBody2');
+    eq(asked.length, 2, 'a really empty paragraph goes without a question');
+    await p8.context().close();
   }
 
   // ---- 360 px, and text inside its box at three sizes ----

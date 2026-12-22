@@ -1460,6 +1460,7 @@ const TOOLS = [
     // 157 (AI-456, WE03): portrait Letter; the blank organizer (two bodies, one page; five bodies and a reference page, more) and the
     // filled outline, each with its Preview
     n: '157', file: '157-essay-planner.html', piece: '.ep-sheet h3, .ep-sheet .sbox, .ep-sheet .oline', paper: LETTER, several: true,
+    wiring: [/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
     buttons: [
       { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank organizer', label: 'Preview blank organizer' },
       { preview: 'previewFilledBtn', print: 'printFilledBtn', what: ' outline', label: 'Preview outline' },
@@ -1469,7 +1470,7 @@ const TOOLS = [
     states: [
       { name: 'a first visit (nothing written), two bodies', doc: null, bodies: '2', pages: [1, 1] },
       { name: 'the sample, two bodies', doc: EP.sample(), bodies: '2', pages: [1, 1] },
-      { name: 'five long bodies, five blank bodies and the reference page', doc: EP_LONG, bodies: '5', ref: true, pages: [4, 3] },
+      { name: 'five long bodies, five blank bodies and the reference page', doc: EP_LONG, bodies: '5', ref: true, pages: [3, 3] },
     ],
   },
   {

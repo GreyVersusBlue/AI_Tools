@@ -147,6 +147,43 @@ eq(M.thesisText({ thesis: '', topic: 'x', position: 'is fine', reasons: ['it wor
   eq(M.outline(M.normalize({ bodies: [{ transition: 'However,', claim: 'English class needs them' }, {}] })).parts[0].sentence, 'However, English class needs them.', 'a language keeps its capital after a transition');
 }
 
+// ---- the verifier's inputs (AI-456 fix pass) ----
+eq(T('To Kill a Mockingbird', 'shows that empathy matters', ['Atticus defends Tom', 'Scout learns to see', 'Jem grows up']), 'To Kill a Mockingbird shows that empathy matters because Atticus defends Tom, Scout learns to see, and Jem grows up.', 'names keep their capitals after because');
+eq(T('Romeo', 'is to blame', ['When Romeo sees Juliet he forgets', 'He kills Tybalt']), 'Romeo is to blame because when Romeo sees Juliet he forgets and he kills Tybalt.', 'an ordinary opener is lowered even when a name follows');
+eq(T('The American Revolution', 'was justified', ['The British taxed colonists']), 'The American Revolution was justified because the British taxed colonists.', '"The British" opens with an article: lowered');
+eq(T('The Great Gatsby', 'criticizes the Dream', ['The Great Gatsby shows waste']), 'The Great Gatsby criticizes the Dream because The Great Gatsby shows waste.', 'a title that is the topic keeps its capital');
+eq(T('school uniforms', 'should be required', ['because of the cost']), 'School uniforms should be required because of the cost.', 'one "because of" reason uses that form once');
+eq(T('school uniforms', 'should be required', ['because of the cost', 'because of fairness', 'because of safety']), 'School uniforms should be required because of the cost, fairness, and safety.', 'all "because of" reasons share one because of');
+eq(T('school uniforms', 'should be required', ['Because of the cost', 'students feel equal']).includes('because because'), false, 'mixed reasons never double the word');
+eq(T('Homework', 'Should be limited', ['students need rest']), 'Homework should be limited because students need rest.', 'a capitalised verb phrase is joined to its topic');
+eq(T('cell phones', 'all students should keep them in lockers', ['they distract']), 'All students should keep them in lockers because they distract.', '"all students ..." is a whole sentence');
+eq(T('cell phones', 'every school should ban them', ['they distract']), 'Every school should ban them because they distract.', '"every school ..." is a whole sentence');
+eq(T('School uniforms', 'our school should require them', ['they save money']), 'Our school should require them because they save money.', '"our school ..." is a whole sentence');
+eq(T('cell phones', 'the school should ban them', ['they distract']), 'The school should ban them because they distract.', '"the school ..." is a whole sentence');
+eq(T('Should cell phones be banned in class?', 'should be banned in class', ['they distract']), '', 'a question topic with a verb phrase gives no sentence');
+eq(T('Is social media bad for teens?', 'is bad for teens', ['it hurts sleep']), '', 'a question topic gives no sentence (is)');
+eq(T('Should cell phones be banned?', 'yes', ['they distract']), '', 'a question topic with "yes" gives no sentence');
+eq(T('', 'should be longer', ['x']), '', 'a verb phrase with no topic gives no sentence');
+eq(M.topicIsQuestion('Should cell phones be banned?') && M.topicIsQuestion('What courage is') && !M.topicIsQuestion('cell phones') && !M.topicIsQuestion('Is'), true, 'topicIsQuestion');
+eq(T('cell phones in class', 'I think they should be banned', ['they distract']), 'I think they should be banned because they distract.', '"I think ..." is whole');
+// sentences
+const SN = M.sentence;
+eq([SN('First,', 'Romeo acts without thinking.'), SN('However,', 'Atticus treats everyone fairly.'), SN('First,', 'When Romeo meets Juliet, he falls in love.'), SN('In conclusion,', 'Shakespeare warns us.')],
+  ['First, Romeo acts without thinking.', 'However, Atticus treats everyone fairly.', 'First, when Romeo meets Juliet, he falls in love.', 'In conclusion, Shakespeare warns us.'], 'names keep their capitals after a lead-in; an opener before a name is lowered');
+{
+  const q = (frame, text, source) => M.outline(M.normalize({ bodies: [{ frame, evidence: [{ text, source }] }, {}] })).parts[0].sentence;
+  eq(q('writes', '"I can\'t go," said Tom.', 'page 3'), 'The author writes, "\'I can\'t go,\' said Tom" (page 3).', 'inner double quotes become single');
+  eq(q('states', 'Scout asks, "Why?"', 'page 3'), 'The text states that "Scout asks, \'Why?\'" (page 3).', 'a name inside a quotation keeps its capital, an inner quote is single');
+  eq(q('states', 'Romeo loves Juliet.', '1.5'), 'The text states that "Romeo loves Juliet" (1.5).', 'a name after "that" keeps its capital');
+  eq(q('writes', '\u201cHope is the thing\u201d', 'page 3'), 'The author writes, "Hope is the thing" (page 3).', 'a wrapping pair of curly quotes comes off');
+}
+eq(S.QUOTE_FRAMES.find(f => f.key === 'according').explain, 'This suggests that ...', '"This proves that" is now "This suggests that"');
+eq(S.TRANSITIONS.find(p => p.key === 'example').items.includes('In this case,') && !S.TRANSITIONS.find(p => p.key === 'example').items.includes('To show this,'), true, '"To show this," became "In this case,"');
+{
+  const t = M.outline(M.sample()).parts[1].sentence;
+  eq((t.match(/students/g) || []).length <= 3, true, 'the sample thesis does not say "students" four times: ' + t);
+}
+
 // ---- 111 import ----
 {
   const cer = { name: 'x', question: 'Q', claim: 'Schools need gyms.', evidence: [{ text: 'e1', source: 's1' }, { text: 'e2', source: '' }, { text: 'e3', source: 's3' }, { text: 'e4', source: 's4' }],

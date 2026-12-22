@@ -191,10 +191,10 @@
   #presentPage { font-size: 24px; color: #dfe5ee; white-space: nowrap; }
   #presentContent { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; align-content: flex-start; }
   .prow {
-    display: grid; grid-template-columns: minmax(150px, 17%) minmax(0, 1fr); gap: 14px; align-items: start;
+    display: grid; grid-template-columns: minmax(200px, 24%) minmax(0, 1fr); gap: 14px; align-items: start;
     border-left: 8px var(--bstyle) var(--tint); padding: 2px 0 2px 14px; flex: none;
   }
-  .prow .chip { font-size: 24px; text-transform: none; color: #f4f6fa; background: #0c0f16; padding: 0 12px; white-space: normal; justify-self: start; line-height: 1.3; }
+  .prow .chip { font-size: 24px; text-transform: none; color: #f4f6fa; background: #0c0f16; padding: 0 12px; white-space: normal; justify-self: start; max-width: 100%; overflow-wrap: anywhere; line-height: 1.3; }
   .prow p { margin: 0; font-size: max(24px, 2.1vw); line-height: 1.3; overflow-wrap: anywhere; }
   .present-empty { font-size: 28px; color: #b9c2cf; }
 
@@ -214,7 +214,7 @@
   .ep-sheet .shead { display: flex; align-items: baseline; gap: 6pt; font-size: 9pt; flex-wrap: wrap; }
   .ep-sheet .shead i { font-size: 8.5pt; }
   .ep-sheet .small { font-size: 8pt; margin: 1pt 0 0; }
-  .ep-sheet .wline { border-bottom: .7pt solid #000; height: 15pt; }
+  .ep-sheet .wline { border-bottom: .7pt solid #000; height: 14pt; }
   .ep-sheet .srcline { font-size: 8.5pt; margin-top: 3pt; }
   .ep-sheet .oline { grid-template-columns: 78pt minmax(0, 1fr); border-left: 6px var(--bstyle) var(--tint); break-inside: avoid; margin-bottom: 5pt; padding: 2pt 0 2pt 6pt; }
   .ep-sheet .oline p { font-size: 11.5pt; line-height: 1.45; }
@@ -243,7 +243,7 @@
     <div class="toprow">
       <div class="grow">
         <label for="projName">Plan name</label>
-        <input type="text" id="projName">
+        <input type="text" id="projName" maxlength="80">
       </div>
       <div class="grow">
         <label for="projSwitch">Saved plans</label>
@@ -342,13 +342,15 @@
   function loadDoc(name) {
     try { var raw = localStorage.getItem(DATA_PREFIX + name); return raw ? M.normalize(JSON.parse(raw), name) : null; } catch (e) { return null; }
   }
+  var saveFailed = false;
   function saveDoc() {
     try {
       localStorage.setItem(DATA_PREFIX + doc.name, JSON.stringify(doc));
       var names = listNames();
       if (names.indexOf(doc.name) === -1) { names.push(doc.name); localStorage.setItem(LIST_KEY, JSON.stringify(names)); }
       localStorage.setItem(CURRENT_KEY, doc.name);
-    } catch (e) { setNote('Could not save: this browser\'s storage may be full.', true); }
+      if (saveFailed) { saveFailed = false; setNote(''); }
+    } catch (e) { saveFailed = true; setNote('Could not save: this browser\'s storage may be full.', true); }
   }
   function deleteDoc(name) {
     try {
@@ -356,12 +358,30 @@
       localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
     } catch (e) { /* nothing to undo */ }
   }
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged list must not let a new plan
+     land on a saved one). The base is cut to 80 first and shortened so " (2)" fits, so the name that is checked is the
+     name that is saved. */
+  var NAME_MAX = 80;
+  function nameTaken(n) {
+    if (listNames().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
   function uniqueName(base) {
+    base = String(base || '').trim().slice(0, NAME_MAX) || 'New plan';
+    if (!nameTaken(base)) return base;
+    for (var i = 2; i < 10000; i++) {
+      var suffix = ' (' + i + ')';
+      var n = base.slice(0, NAME_MAX - suffix.length) + suffix;
+      if (!nameTaken(n)) return n;
+    }
+    return base;
+  }
+  /* The plan to open when the current one cannot be read: the first saved plan that can be, else a blank one
+     under a name no saved plan has. */
+  function firstReadable() {
     var names = listNames();
-    if (names.indexOf(base) === -1) return base;
-    var i = 2;
-    while (names.indexOf(base + ' (' + i + ')') !== -1) i++;
-    return base + ' (' + i + ')';
+    for (var i = 0; i < names.length; i++) { var d = typeof names[i] === 'string' && loadDoc(names[i]); if (d) return d; }
+    return M.blankDoc(uniqueName('New plan'));
   }
   function setNote(text, isError) {
     els.note.textContent = text || '';
@@ -447,7 +467,11 @@
     var t = M.thesisFrom(doc.topic, doc.position, doc.reasons, doc.reasonForm);
     b.textContent = '';
     b.appendChild(el('b', '', 'Built from the boxes above: '));
-    b.appendChild(document.createTextNode(t || 'Fill in a topic and a position to build a sentence.'));
+    var hint = 'Fill in a topic and a position to build a sentence.';
+    if (!t && doc.position.trim()) hint = M.topicIsQuestion(doc.topic)
+      ? 'The topic reads like a question. Type a noun phrase as the topic (cell phones), or type the position as a whole sentence and leave the topic empty.'
+      : 'Add a topic (a noun phrase) for the position to finish, or type the position as a whole sentence with a capital letter.';
+    b.appendChild(document.createTextNode(t || hint));
     document.getElementById('useBuilt').disabled = !t;
   }
 
@@ -509,7 +533,7 @@
     rm.setAttribute('aria-label', 'Remove body paragraph ' + (i + 1));
     rm.disabled = doc.bodies.length <= M.MIN_BODIES;
     rm.addEventListener('click', function () {
-      var has = b.claim.trim() || b.explanation.trim() || b.evidence.some(function (e) { return e.text.trim(); });
+      var has = b.claim.trim() || b.explanation.trim() || b.transition || b.frame || b.evidence.some(function (e) { return e.text.trim() || e.source.trim(); });
       if (has && !window.confirm('Remove body paragraph ' + (i + 1) + '?')) return;
       doc.bodies.splice(i, 1); changed(); renderBoxes();
       var add = document.getElementById('addBody'); if (add) add.focus();
@@ -708,25 +732,25 @@
 
   els.projSwitch.addEventListener('change', function () {
     var d = loadDoc(els.projSwitch.value);
-    if (!d) return;
+    if (!d) { setNote('"' + els.projSwitch.value + '" could not be read, so it was not opened. It is still stored as it was.', true); refreshSwitch(); return; }
     doc = d; saveDoc(); setNote(''); refreshAll();
   });
   els.newBtn.addEventListener('click', function () {
     var name = window.prompt('Name this plan:', uniqueName('New plan'));
     if (!name || !name.trim()) return;
-    doc = M.blankDoc(uniqueName(name.trim())); saveDoc(); refreshAll();
+    doc = M.blankDoc(uniqueName(name)); saveDoc(); refreshAll();
   });
   els.projName.addEventListener('change', function () {
-    var n = els.projName.value.trim();
+    var n = els.projName.value.trim().slice(0, NAME_MAX);
     if (!n || n === doc.name) { els.projName.value = doc.name; return; }
-    if (listNames().indexOf(n) > -1) { setNote('A plan with that name already exists.', true); els.projName.value = doc.name; return; }
-    deleteDoc(doc.name); doc.name = n.slice(0, 80); saveDoc(); refreshSwitch();
+    if (nameTaken(n)) { setNote('A plan with that name already exists.', true); els.projName.value = doc.name; return; }
+    deleteDoc(doc.name); doc.name = n; els.projName.value = n; saveDoc(); refreshSwitch();
   });
   els.delBtn.addEventListener('click', function () {
     if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
     deleteDoc(doc.name);
     var names = listNames();
-    doc = (names.length && loadDoc(names[0])) || M.blankDoc('New plan');
+    doc = firstReadable();
     saveDoc(); refreshAll();
   });
   els.copyBtn.addEventListener('click', function () {
@@ -917,7 +941,7 @@
   function wirePreview(previewBtn, kind, printBtn) {
     printBtn.addEventListener('click', function () { if (render(kind)) window.print(); });
     previewBtn.addEventListener('click', function () {
-      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); }, onClose: function () { built = false; } });
     });
   }
   wirePreview(els.previewBlankBtn, 'blank', els.printBlankBtn);
@@ -961,7 +985,7 @@
       var last = null;
       try { last = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
       doc = (last && loadDoc(last)) || null;
-      if (!doc) { var names = listNames(); doc = (names.length && loadDoc(names[0])) || M.blankDoc('New plan'); }
+      if (!doc) doc = firstReadable();
     }
     refreshAll();
   }
