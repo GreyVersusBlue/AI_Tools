@@ -155,6 +155,7 @@
     "test:braille-trainer": "node Tools/braille-trainer/test/core.test.mjs && node Tools/braille-trainer/test/smoke-braille-trainer.mjs",
     "test:braille-print": "node Tools/braille-trainer/test/print.test.mjs",
     "test:braille-print-smoke": "node Tools/braille-trainer/test/smoke-print.mjs",
+    "test:label-saves": "node Tools/classroom-label-maker/test/smoke-saves.mjs",
     "test:class-screen": "node Tools/class-screen/test/core.test.mjs && node Tools/class-screen/test/smoke-class-screen.mjs && node Tools/class-screen/test/smoke-widgets.mjs && node Tools/class-screen/test/smoke-periods.mjs && node Tools/class-screen/test/smoke-remote.mjs",
     "test:class-screen-present": "node Tools/class-screen/test/smoke-present.mjs",
     "test:class-screen-shortcuts": "node Tools/class-screen/test/smoke-shortcuts.mjs",

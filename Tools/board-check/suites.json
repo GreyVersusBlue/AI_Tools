@@ -624,6 +624,7 @@
     "Tools/science-safety-label-maker/test/smoke-ghs.mjs",
     "Tools/safety-symbols/test/safety-symbols.test.mjs",
     "Tools/classroom-label-maker/test/smoke-print.mjs",
+    "Tools/classroom-label-maker/test/smoke-saves.mjs",
     "Tools/vocab-flashcard-generator/test/smoke-print.mjs",
     "Tools/vocab-flashcard-generator/test/smoke-imposition.mjs",
     "Tools/vocab-flashcard-generator/test/bank-logic.test.mjs",
