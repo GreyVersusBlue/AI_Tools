@@ -365,10 +365,23 @@
     if (json == null) return fallback;
     try { var v = JSON.parse(json); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
-  function listMenus() {
-    var names = safeParse(localStorage.getItem(LIST_KEY), []);
-    return Array.isArray(names) ? names.filter(function (n) { return typeof n === 'string' && n; }) : [];
+  /* The names. When the list key cannot be read (damaged, null, not an array) they are rebuilt from the records stored
+     under DATA_PREFIX, so the next save does not leave the other menus out of the menu. A readable list keeps its order. */
+  function readList() {
+    var raw;
+    try { raw = localStorage.getItem(LIST_KEY); } catch (e) { return null; }
+    if (raw == null) return [];
+    try {
+      var a = JSON.parse(raw);
+      return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string' && n; }) : null;
+    } catch (e) { return null; }
   }
+  function storedNames() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DATA_PREFIX) === 0 && k.length > DATA_PREFIX.length) out.push(k.slice(DATA_PREFIX.length)); } } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  function listMenus() { return readList() || storedNames(); }
   function setList(names) {
     try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); return true; } catch (e) { return false; }
   }
@@ -387,23 +400,37 @@
       before the name is listed, so a refusal never lists a menu with nothing
       behind it. */
   function writeMenu(name, rec) {
-    var names = listMenus();
+    var cur = readList(), names = cur || storedNames();
     var listed = names.indexOf(name) !== -1;
-    var ok = true;
+    var ok = true, prev = null;
+    try { prev = localStorage.getItem(DATA_PREFIX + name); } catch (e) { /* storage blocked */ }
     try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(rec)); } catch (e) { ok = false; }
-    if (ok && !listed) {
-      names.push(name);
+    if (ok && (!listed || !cur)) {
+      if (!listed) names.push(name);
       ok = setList(names);
-      if (!ok) { try { localStorage.removeItem(DATA_PREFIX + name); } catch (e) { /* ignore */ } }
+      // put back what was there: a record that was already stored under this name is not lost by a failed write
+      if (!ok) { try { if (prev === null) localStorage.removeItem(DATA_PREFIX + name); else localStorage.setItem(DATA_PREFIX + name, prev); } catch (e) { /* ignore */ } }
     }
     if (!ok) setMenuNote('This menu could not be saved: the browser\u2019s storage is full or blocked. Cover images take the most room; delete a menu or a cover to make space.', true);
     return ok;
   }
   function setCurrentName(name) { try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ } }
-  function uniqueName(base, existing) {
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged or stale list must not let a new
+     menu land on a saved one). */
+  function nameTaken(n) {
+    if (listMenus().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
+  function uniqueName(base) {
+    base = String(base || '').trim() || 'New menu';
     var name = base, n = 2;
-    while (existing.indexOf(name) !== -1) { name = base + ' (' + n + ')'; n++; }
+    while (nameTaken(name)) { name = base + ' (' + n + ')'; n++; }
     return name;
+  }
+  /* The menu to open when the current one cannot be read: the first saved menu that can be, else null. */
+  function openFirstReadable(names) {
+    for (var i = 0; i < names.length; i++) if (switchTo(names[i])) return true;
+    return false;
   }
   function setMenuNote(text, isError) {
     els.menuNote.textContent = text || '';
@@ -426,8 +453,10 @@
     if (!empty && localStorage.getItem(MOVED_KEY) === '1') return null;
     var legacy = safeParse(localStorage.getItem(LEGACY_KEY), []);
     if (!Array.isArray(legacy)) legacy = [];
-    setCurrentName(FIRST_NAME);
-    if (!writeMenu(FIRST_NAME, record(legacy))) return legacy;
+    // a record already stored as "My menu" (the list missing it) is not written over: the old stack takes a free name
+    var first = empty ? FIRST_NAME : uniqueName(FIRST_NAME);
+    setCurrentName(first);
+    if (!writeMenu(first, record(legacy))) return { name: first, books: legacy };
     try { localStorage.setItem(MOVED_KEY, '1'); } catch (e) { /* ignore */ }
     return null;
   }
@@ -467,7 +496,7 @@
   function addMenu(base, rec) {
     // A menu that is on screen but not yet saved is saved first, or it stays.
     if (currentName && listMenus().indexOf(currentName) === -1 && !writeMenu(currentName, record(books, savedRotation))) return null;
-    var name = uniqueName(base, listMenus());
+    var name = uniqueName(base);
     if (!writeMenu(name, rec)) return null;
     switchTo(name);
     return name;
@@ -478,15 +507,19 @@
   }
   function load() {
     var unsaved = migrateLegacy();
-    if (unsaved) { show(FIRST_NAME, unsaved); return; }
-    var names = listMenus();
+    if (unsaved) { show(unsaved.name, unsaved.books); return; }
     var want = localStorage.getItem(CURRENT_KEY);
-    if (want && names.indexOf(want) !== -1 && switchTo(want)) return;
-    if (names.length && switchTo(names[0])) return;
-    if (!addMenu(FIRST_NAME, record([]))) show(uniqueName(FIRST_NAME, listMenus()), []);
+    if (want && switchTo(want)) return;
+    if (openFirstReadable(listMenus())) return;
+    // nothing can be read: a blank menu under a name no stored menu has, so a damaged one is never written over
+    if (!addMenu(FIRST_NAME, record([]))) show(uniqueName(FIRST_NAME), []);
   }
 
-  els.menuSelect.addEventListener('change', function () { switchTo(els.menuSelect.value); });
+  els.menuSelect.addEventListener('change', function () {
+    if (switchTo(els.menuSelect.value)) return;
+    setMenuNote('\u201c' + els.menuSelect.value + '\u201d could not be read, so it was not opened. It is still stored as it was.', true);
+    renderMenuSelect();
+  });
   els.newMenuBtn.addEventListener('click', function () {
     var name = askName('Name for the new menu (e.g. Fall tasting):', '');
     if (name === null) return;
@@ -499,29 +532,36 @@
     if (!currentName) return;
     var name = askName('Rename this menu:', currentName);
     if (!name || name === currentName) return;
-    var names = listMenus();
+    var cur = readList(), names = (cur || storedNames()).slice();
     var at = names.indexOf(currentName);
-    var finalName = uniqueName(name, names.filter(function (n) { return n !== currentName; }));
+    var finalName = uniqueName(name);
+    // The new record is written first and the old one is deleted only when the list that holds the new name is saved too.
     try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify(record(books, savedRotation))); } catch (e) {
-      setMenuNote('That menu could not be renamed: the browser\u2019s storage is full or blocked.', true);
+      setMenuNote('That menu could not be renamed: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.', true);
+      return;
+    }
+    names[at === -1 ? names.length : at] = finalName; // keeps its place in the list
+    if (!setList(names)) {
+      try { localStorage.removeItem(DATA_PREFIX + finalName); } catch (e) { /* ignore */ }
+      setMenuNote('That menu could not be renamed: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.', true);
       return;
     }
     try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
-    names[at === -1 ? names.length : at] = finalName; // keeps its place in the list
-    setList(names);
     currentName = finalName;
     setCurrentName(finalName);
+    setMenuNote('');
     renderMenuSelect();
   });
   els.deleteMenuBtn.addEventListener('click', function () {
     if (!currentName) return;
     if (!confirm('Delete the menu \u201c' + currentName + '\u201d? This can\u2019t be undone.')) return;
-    setList(listMenus().filter(function (n) { return n !== currentName; }));
-    try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
+    var gone = currentName;
+    setList(listMenus().filter(function (n) { return n !== gone; }));
+    try { localStorage.removeItem(DATA_PREFIX + gone); } catch (e) { /* ignore */ }
     currentName = null;
-    var remaining = listMenus();
-    if (remaining.length && switchTo(remaining[0])) return;
-    if (!addMenu(FIRST_NAME, record([]))) show(FIRST_NAME, []);
+    if (openFirstReadable(listMenus())) return;
+    // none left that can be read: a blank menu under a name no stored menu has
+    if (!addMenu(FIRST_NAME, record([]))) show(uniqueName(FIRST_NAME), []);
   });
 
   function renderBooks() {
@@ -921,11 +961,22 @@
     }
     return true;
   }
-  function printSheet() { if (buildSheet()) window.print(); }
+  /* #printArea keeps the sheet that was built. Ctrl+P presses no button, so a sheet built earlier and then edited
+     would print as it was: the flag is cleared when the preview closes and after any print, and beforeprint builds the
+     current sheet again, in the mode that was last used, when there is something to print. */
+  var built = false, everBuilt = false;
+  function buildNow() { var r = buildSheet(); if (r) built = everBuilt = true; return r; }
+  function printSheet() { if (buildNow()) window.print(); }
   els.printBtn.addEventListener('click', printSheet);
   els.previewBtn.addEventListener('click', function () {
-    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+    if (buildNow()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet, onClose: function () { built = false; } });
   });
+  window.addEventListener('beforeprint', function () {
+    if (built || !everBuilt) return;
+    if (books.length || printMode === 'slips') { if (buildNow()) return; }
+    els.printArea.textContent = '';
+  });
+  window.addEventListener('afterprint', function () { built = false; });
 
   /* ---------- the projected rotation: Rotation's clock, Stage's screen ----------
      The clock lives in memory only. It keeps running if the screen is closed,
