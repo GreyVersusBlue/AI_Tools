@@ -593,6 +593,7 @@
     "test:verb-poster-send": "node Tools/verb-conjugation-poster-generator/test/smoke-send-to-drill.mjs",
     "test:trading-cards": "node Tools/historical-trading-card-maker/test/smoke-card-size.mjs && node Tools/historical-trading-card-maker/test/smoke-photo.mjs && node Tools/historical-trading-card-maker/test/smoke-share.mjs && node Tools/historical-trading-card-maker/test/smoke-game.mjs",
     "test:lab-report": "node Tools/lab-report-template-builder/test/smoke-typed-columns.mjs",
+    "test:lab-saves": "node Tools/lab-report-template-builder/test/smoke-saves.mjs",
     "test:lab-report-packets": "node Tools/lab-report-template-builder/test/smoke-packet-split.mjs",
     "test:lab-report-s23": "node Tools/lab-report-template-builder/test/smoke-s23.mjs",
     "test:find-the-mistake-import": "node Tools/math-find-the-mistake-generator/test/smoke-bulk-import.mjs",
