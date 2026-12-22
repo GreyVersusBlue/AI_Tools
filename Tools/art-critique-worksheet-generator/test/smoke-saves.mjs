@@ -36,7 +36,7 @@ const server = await serve(PORT);
 const browser = await launch();
 
 const seedOf = (saves, current, listRaw) => {
-  const o = [[T.list, listRaw != null ? listRaw : JSON.stringify(saves.filter(s => !s.unlisted).map(s => s.name))]];
+  const o = listRaw === 'MISSING' ? [] : [[T.list, listRaw != null ? listRaw : JSON.stringify(saves.filter(s => !s.unlisted).map(s => s.name))]];
   saves.forEach(s => o.push([T.data + s.name, s.raw != null ? s.raw : JSON.stringify(T.rec(s.name))]));
   if (current !== null) o.push([T.current, current === undefined ? saves[0].name : current]);
   return o;
@@ -49,7 +49,11 @@ const open = async (pairs, o = {}) => {
     if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); ps.forEach(([k, v]) => localStorage.setItem(k, v)); }
     window.print = () => {};
     const _s = Storage.prototype.setItem; window.__full = !!full;
-    Storage.prototype.setItem = function (k, v) { if (window.__full && this.getItem(k) === null) throw new DOMException('full', 'QuotaExceededError'); return _s.call(this, k, v); };
+    window.__failAll = false; window.__failN = 0; window.__cnt = 0;
+    Storage.prototype.setItem = function (k, v) {
+      if (window.__failAll || (window.__full && this.getItem(k) === null) || (window.__failN && ++window.__cnt === window.__failN)) throw new DOMException('full', 'QuotaExceededError');
+      return _s.call(this, k, v);
+    };
   }, [pairs, !!o.full]);
   await pg.goto(o.url || `${BASE}/Tools/${T.file}`, { waitUntil: 'load' }); await settle(pg, 250);
   return pg;
@@ -164,10 +168,12 @@ try {
   await pg.context().close();
 
   // ---- (6) a list key holding junk ----
-  for (const junk of ['{"a":1}', 'null', '"text"', '[1,2', '7', '[1,"B"]']) {
+  for (const junk of ['{"a":1}', 'null', '"text"', '[1,2', '7', '[1,"B"]', '[null]', '[["A"]]', '[1,null,{},"A"]', '[]', '[""]', 'MISSING']) {
     pg = await open(seedOf([{ name: 'A' }, { name: 'B' }], 'A', junk));
     ok(!pg.__errs.length, `saved work: a list key holding ${junk} does not stop the page (${pg.__errs[0] || ''})`);
     eq(await nameBox(pg), 'A', `saved work: with ${junk} as the list, the current save still opens`);
+    const opts0 = await pg.$$eval(`${T.switchSel} option`, os => os.map(o => o.value));
+    ok(opts0.includes('A') && opts0.includes('B'), `saved work: with ${junk} as the list, the menu shows both saves as soon as the page opens (got ${JSON.stringify(opts0)})`);
     await edit(pg);
     const l = await listOf(pg);
     ok(Array.isArray(l) && l.includes('A') && l.includes('B'), `saved work: with ${junk} as the list, the next save rebuilds the menu from the records (got ${JSON.stringify(l)})`);
@@ -176,6 +182,23 @@ try {
     eq(await stored(pg, 'B'), JSON.stringify(T.rec('B')), `saved work: with ${junk} as the list, a record that was not open is byte-identical`);
     await pg.context().close();
   }
+  for (const junk of ['[null]', '[]', 'MISSING', '{"a":1}']) {
+    pg = await open(seedOf([{ name: 'A' }, { name: 'B' }], 'A', junk), { answer: 'Cee' });
+    await pg.click(T.newBtn); await settle(pg, 250);
+    const l2 = await listOf(pg);
+    ok(Array.isArray(l2) && ['A', 'B', 'Cee'].every(x => l2.includes(x)), `saved work: with ${junk} as the list, New writes the rebuilt list, not only its own name (got ${JSON.stringify(l2)})`);
+    await pg.context().close();
+  }
+  pg = await open([]);
+  ok(!pg.__errs.length, 'saved work: a first visit (nothing stored) opens without an error');
+  await edit(pg);
+  ok(Array.isArray(await listOf(pg)) && (await listOf(pg)).length === 1, 'saved work: and its first save is the only name in the list');
+  await pg.context().close();
+  pg = await open(seedOf([{ name: 'A' }], 'A'));
+  await pg.click(T.delBtn); await settle(pg, 250);
+  ok(!pg.__errs.length && (await stored(pg, 'A')) === null, 'saved work: deleting the only save leaves no record under its name');
+  { const l3 = await listOf(pg); ok(Array.isArray(l3) && l3.length === 1 && l3[0] !== 'A', `saved work: and the blank that opens is the only name in the list (got ${JSON.stringify(l3)})`); }
+  await pg.context().close();
   pg = await open(seedOf([{ name: 'B' }, { name: 'A' }], 'A'));
   await edit(pg);
   eq(await listOf(pg), ['B', 'A'], 'saved work: a readable list keeps its order');
@@ -193,7 +216,50 @@ try {
   ok(/could not rename/i.test(await noteText(pg)), 'saved work: and the page says so');
   await pg.evaluate(() => { window.__full = false; });
   await pg.fill(T.nameSel, 'Renamed'); await pg.dispatchEvent(T.nameSel, 'change'); await settle(pg, 250);
-  eq([await stored(pg, 'A'), (await stored(pg, 'Renamed')) !== null, await listOf(pg)], [null, true, ['Z', 'Renamed']], 'saved work: with room, Rename moves the record (old gone, new there, the old name leaves the list)');
+  eq([await stored(pg, 'A'), (await stored(pg, 'Renamed')) !== null, await listOf(pg)], [null, true, ['Renamed', 'Z']], 'saved work: with room, Rename moves the record (old gone, new there, the new name takes the old name in the list)');
+  await pg.context().close();
+
+  // ---- (5b) fail each setItem of a Rename in turn: whenever it cannot finish, everything is as it was ----
+  for (let k = 1; k <= 5; k++) {
+    pg = await open(seedOf([{ name: 'A' }, { name: 'Z' }], 'A'));
+    const rawBefore = await pg.evaluate(([l, c, d]) => [localStorage.getItem(l), localStorage.getItem(c), localStorage.getItem(d + 'A')], [T.list, T.current, T.data]);
+    await pg.evaluate(n => { window.__cnt = 0; window.__failN = n; }, k);
+    await pg.fill(T.nameSel, 'Renamed'); await pg.dispatchEvent(T.nameSel, 'change'); await settle(pg, 300);
+    await pg.evaluate(() => { window.__failN = 0; });
+    const nt2 = await noteText(pg);
+    const keys = await pg.evaluate(d => Object.keys(localStorage).filter(x => x.indexOf(d) === 0).sort(), T.data);
+    const rawAfter = await pg.evaluate(([l, c]) => [localStorage.getItem(l), localStorage.getItem(c)], [T.list, T.current]);
+    if (/could not rename/i.test(nt2)) {
+      eq(await stored(pg, 'A'), rawBefore[2], `rename write ${k} refused: the old record is byte-identical`);
+      eq(await stored(pg, 'Renamed'), null, `rename write ${k} refused: no second copy`);
+      eq(rawAfter, [rawBefore[0], rawBefore[1]], `rename write ${k} refused: the list and the pointer are as they were`);
+      eq(await nameBox(pg), 'A', `rename write ${k} refused: the name is back in the box`);
+    } else {
+      eq(keys, [T.data + 'Renamed', T.data + 'Z'], `rename write ${k}: finished with one record under the new name and none under the old`);
+      eq(JSON.parse(rawAfter[0]), ['Renamed', 'Z'], `rename write ${k}: the list has the new name in the old name’s place`);
+      eq(rawAfter[1], 'Renamed', `rename write ${k}: the pointer follows`);
+      eq(await nameBox(pg), 'Renamed', `rename write ${k}: the box shows the new name`);
+    }
+    await pg.context().close();
+  }
+  // ---- (5c) a save that fails says so, and no "started / loaded" message replaces it; a later save clears it ----
+  pg = await open(seedOf([{ name: 'A' }, { name: 'B' }], 'A'));
+  await pg.evaluate(() => { window.__failAll = true; });
+  await edit(pg);
+  ok(/could not save/i.test(await noteText(pg)), 'saved work: an edit that cannot be saved says so');
+  await pg.evaluate(() => { window.__failAll = false; });
+  await edit(pg);
+  ok(!/could not save/i.test(await noteText(pg)), 'saved work: and the note goes when a later save works');
+  await pg.evaluate(() => { window.__failAll = true; });
+  await pg.context().close();
+  pg = await open(seedOf([{ name: 'A' }, { name: 'B' }], 'A'), { answer: 'Fresh one' });
+  await pg.evaluate(() => { window.__failAll = true; });
+  await pg.click(T.newBtn); await settle(pg, 300);
+  ok(/could not save/i.test(await noteText(pg)), `saved work: New that cannot be saved says so (note: ${JSON.stringify(await noteText(pg))})`);
+  if (T.dupBtn) {
+    await pg.click(T.dupBtn); await settle(pg, 300);
+    ok(/could not save/i.test(await noteText(pg)), 'saved work: Duplicate that cannot be saved says so');
+  }
   await pg.context().close();
 
   // ---- (7) a link that cannot be saved is not reported as loaded ----

@@ -373,7 +373,7 @@
   /* The names. When the list key cannot be read (damaged, or not an array) they are rebuilt from the records stored under
      DATA_PREFIX, so the next save does not leave the other saves out of the menu. A readable list keeps its order. */
   function readList() {
-    try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string'; }) : null; } catch (e) { return null; }
+    try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) && a.length && a.every(function (n) { return typeof n === 'string' && n; }) ? a : null; } catch (e) { return null; }
   }
   function storedNames() {
     var out = [];
@@ -390,6 +390,8 @@
       return o && typeof o === 'object' && !Array.isArray(o) ? M.normalize(o, name) : null;
     } catch (e) { return null; }
   }
+  /* A failed save is said and the note stays until a save works. */
+  var saveFailed = false;
   function saveDoc() {
     try {
       localStorage.setItem(DATA_PREFIX + doc.name, JSON.stringify(doc));
@@ -397,8 +399,9 @@
       if (add) names.push(doc.name);
       if (!lst || add) localStorage.setItem(LIST_KEY, JSON.stringify(names));
       localStorage.setItem(CURRENT_KEY, doc.name);
+      if (saveFailed) { saveFailed = false; setNote(''); }
       return true;
-    } catch (e) { setNote('Could not save: this browser\'s storage may be full.', true); return false; }
+    } catch (e) { saveFailed = true; setNote('Could not save: this browser\'s storage may be full.', true); return false; }
   }
   function deleteDoc(name) {
     try {
@@ -431,17 +434,29 @@
     for (var i = 0; i < names.length; i++) { var d = typeof names[i] === 'string' && loadDoc(names[i]); if (d) return d; }
     return M.blankDoc(uniqueName('New organizer'));
   }
-  /* Rename writes the record under its new name FIRST and deletes the old one only when that write is confirmed; if
-     storage refuses, the name goes back and the old record is untouched. */
+  /* Rename: the new record, the list (ONE write, the new name in the old one's place) and the pointer are written
+     FIRST; the old record is deleted only when all three are saved. If any write is refused, every key is put back as
+     it was and the old record is untouched. */
   function renameTo(n) {
-    var old = doc.name;
+    var old = doc.name, rawList = null, rawCur = null;
+    try { rawList = localStorage.getItem(LIST_KEY); rawCur = localStorage.getItem(CURRENT_KEY); } catch (e) { return false; }
+    var names = (readList() || storedNames()).slice(), at = names.indexOf(old);
+    if (at === -1) names.push(n); else names[at] = n;
     doc.name = n;
-    if (!saveDoc()) {
+    try {
+      localStorage.setItem(DATA_PREFIX + n, JSON.stringify(doc));
+      localStorage.setItem(LIST_KEY, JSON.stringify(names));
+      localStorage.setItem(CURRENT_KEY, n);
+    } catch (e) {
       doc.name = old;
-      try { localStorage.removeItem(DATA_PREFIX + n); var l = readList(); if (l && l.indexOf(n) > -1) localStorage.setItem(LIST_KEY, JSON.stringify(l.filter(function (x) { return x !== n; }))); localStorage.setItem(CURRENT_KEY, old); } catch (e) { /* storage is full: nothing more to undo */ }
+      try {
+        localStorage.removeItem(DATA_PREFIX + n);
+        if (rawList === null) localStorage.removeItem(LIST_KEY); else localStorage.setItem(LIST_KEY, rawList);
+        if (rawCur === null) localStorage.removeItem(CURRENT_KEY); else localStorage.setItem(CURRENT_KEY, rawCur);
+      } catch (e2) { /* nothing more can be undone */ }
       return false;
     }
-    deleteDoc(old);
+    try { localStorage.removeItem(DATA_PREFIX + old); } catch (e) { /* ignore */ }
     return true;
   }
   function setNote(text, isError) {
@@ -647,7 +662,7 @@
   els.projSwitch.addEventListener('change', function () {
     var d = loadDoc(els.projSwitch.value);
     if (!d) { setNote('"' + els.projSwitch.value + '" could not be read, so it was not opened. It is still stored as it was.', true); refreshSwitch(); return; }
-    doc = d; cur = 0; saveDoc(); setNote(''); refreshAll();
+    doc = d; cur = 0; if (saveDoc()) setNote(''); refreshAll();
   });
   els.newBtn.addEventListener('click', function () {
     var name = window.prompt('Name this organizer:', uniqueName('New organizer'));
