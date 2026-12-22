@@ -282,11 +282,31 @@
     if (guests.length) out.push({ name: 'Guests', members: guests, guest: true });
     return out;
   }
+  /** Every name the program prints, once each (a soloist who is also a section member is one person, told apart by the name key). */
   function allNames(event) {
-    var out = [];
-    performersBySection(event).forEach(function (s) { out = out.concat(s.members); });
-    event.items.forEach(function (it) { out = out.concat(it.soloists); });
+    var out = [], seen = {};
+    function add(n) { var k = nameKey(n); if (!seen[k]) { seen[k] = 1; out.push(n); } }
+    performersBySection(event).forEach(function (s) { s.members.forEach(add); });
+    event.items.forEach(function (it) { it.soloists.forEach(add); });
     return out;
+  }
+  /** After names left the sections: take each of `names` off every piece's performers and soloists, unless the name is still a member of
+      some section. A name typed on a piece by hand that never was in a section is not in `names`, so it stays.
+      { event, dropped: <number of piece lines changed> }, or null when nothing changes. */
+  function dropMissing(event, names) {
+    var still = {};
+    event.sections.forEach(function (s) { s.members.forEach(function (m) { still[nameKey(m)] = 1; }); });
+    var gone = {}, any = false;
+    (names || []).forEach(function (n) { var k = nameKey(n); if (!still[k]) { gone[k] = 1; any = true; } });
+    if (!any) return null;
+    var e = clone(event), dropped = 0;
+    e.items.forEach(function (it) {
+      ['performers', 'soloists'].forEach(function (f) {
+        var keep = it[f].filter(function (n) { return !gone[nameKey(n)]; });
+        if (keep.length !== it[f].length) { dropped += it[f].length - keep.length; it[f] = keep; }
+      });
+    });
+    return dropped ? { event: e, dropped: dropped } : null;
   }
 
   /* ---- the folded program ---- */
@@ -513,7 +533,7 @@
     defaultEvent: defaultEvent, normalizeEvent: normalizeEvent, configure: configure,
     addItem: addItem, updateItem: updateItem, removeItem: removeItem, moveItem: moveItem,
     addSection: addSection, updateSection: updateSection, removeSection: removeSection, toggleMember: toggleMember,
-    performersBySection: performersBySection, itemCost: itemCost, columnsCost: columnsCost,
+    performersBySection: performersBySection, dropMissing: dropMissing, allNames: allNames, itemCost: itemCost, columnsCost: columnsCost,
     panels: panels, panelOrder: panelOrder, printSides: printSides,
     countdown: countdown, rehearsalList: rehearsalList, stageList: stageList, peakNeeds: peakNeeds, needsText: needsText, nowNext: nowNext,
     emptyDoc: emptyDoc, normalize: normalize, addEvent: addEvent, removeEvent: removeEvent

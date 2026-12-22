@@ -81,7 +81,7 @@ async function open(opts = {}) {
   page.on('console', m => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
   page.on('pageerror', e => problems.push('pageerror: ' + e.message));
   page.on('request', r => requests.push({ url: r.url(), type: r.resourceType(), method: r.method() }));
-  await page.addInitScript(([dark, seed, store, today, noFs]) => {
+  await page.addInitScript(([dark, seed, store, today, noFs, quota]) => {
     if (noFs) Element.prototype.requestFullscreen = () => Promise.reject(new Error('refused'));
     if (dark) localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' }));
     window.__printCalls = 0; window.print = () => { window.__printCalls++; };
@@ -101,7 +101,8 @@ async function open(opts = {}) {
       Object.entries(seed).forEach(([k, v]) => localStorage.setItem(k, v));
       Object.entries(store || {}).forEach(([k, v]) => localStorage.setItem(k, v));
     }
-  }, [!!opts.dark, opts.seed === false ? {} : { np_rosters: JSON.stringify(ROSTERS), crh_students_v1: JSON.stringify(RECORDS) }, opts.store || {}, opts.today || TODAY, !!opts.noFs]);
+    if (quota) Storage.prototype.setItem = function () { const e = new Error('full'); e.name = 'QuotaExceededError'; throw e; };
+  }, [!!opts.dark, opts.seed === false ? {} : { np_rosters: JSON.stringify(ROSTERS), crh_students_v1: JSON.stringify(RECORDS) }, opts.store || {}, opts.today || TODAY, !!opts.noFs, !!opts.quota]);
   await page.goto(URL_PAGE, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__ready === true);
   await settle(page, 150);
@@ -303,6 +304,101 @@ async function pdf(page, name) {
   ok(r.sides.every(s => s.panels.every(p => !p.over && p.escaped === 0)), '3: the big program: no text past its panel\'s width');
   const p = await pdf(page, 'big');
   eq(p.pages, r.pages, `3: the big program's real PDF has the preview's ${r.pages} pages`);
+  await page.close();
+}
+
+// =====================================================================================================================
+// 9. THE FIT GUARD: whatever the fields accept, the PDF is two pages to a sheet and no text is cut
+// =====================================================================================================================
+{
+  const lineN = n => Array.from({ length: n }, (_, i) => 'Thanks to helper ' + (i + 1)).join('\n');
+  const W = (c, n) => c.repeat(n);
+  const names250 = Array.from({ length: 250 }, (_, i) => 'Pupil' + String(i).padStart(3, '0') + ' ' + W('Z', 60));
+  const fullItem = i => item('i' + i, 'T' + i + W('W', 78), { by: W('B', 80), arr: W('A', 80), group: W('G', 80), soloists: Array.from({ length: 20 }, (_, k) => 'Solo' + k + W('S', 74)), performers: [], setChange: W('x', 200), needs: { chairs: 999, stands: 999, mics: 999 } });
+  const cases = [
+    ['25 thanks lines', event({ thanks: lineN(25) }), ['Thanks to helper 1', 'Thanks to helper 25']],
+    ['the most thanks lines the field takes (400 one-letter lines)', event({ thanks: Array.from({ length: 400 }, () => 'q').join('\n') }), null, { q: 400 }],
+    ['60 thanks lines of 9 letters', event({ thanks: Array.from({ length: 60 }, (_, i) => 'Thanks #' + String(i).padStart(2, '0')).join('\n') }), ['Thanks #00', 'Thanks #59']],
+    ['a cover with every field at its maximum', event({ title: W('W', 80), director: W('D', 60), venue: W('V', 60), cover: { subtitle: W('S', 100), note: Array.from({ length: 200 }, () => 'n').join('\n') } }), [W('W', 80), W('D', 60), W('V', 60), W('S', 100)], { n: 200 }],
+    ['a cover note of 400 unbroken letters', event({ cover: { subtitle: '', note: W('N', 400) } }), [W('N', 400)]],
+    ['pieces with every field full', event({ items: [fullItem(1), fullItem(2), fullItem(3)] }), [W('B', 80), W('A', 80), W('G', 80)]],
+    ['a section with 250 long names and 80 unbroken-letter pieces', event({ items: Array.from({ length: 80 }, (_, i) => item('i' + (i + 1), 'Piece ' + (i + 1) + ' ' + W('Q', 70))), sections: [{ name: W('H', 40), roster: '', members: names250 }] }), ['Pupil000', 'Pupil249']],
+  ];
+  for (const [name, ev, needles, counts] of cases) {
+    const page = await open({ store: { 'performance-program': envelope(ev) } });
+    const shape = (await page.textContent('#progShape')).replace(/\s+/g, ' ');
+    const m = /This program is (\d+) panels/.exec(shape);
+    const sheets = m ? Number(m[1]) / 4 : 0;
+    const r = await preview(page, 'previewProg');
+    eq(r.pages, 2 * sheets, `9: ${name}: the preview is 2 x ${sheets} sheets of pages`);
+    ok(r.sides.every(x => x.h <= r.area.h + 1) && r.sides.every(x => x.panels.every(q => !q.over && q.escaped === 0)), `9: ${name}: every panel inside its half page`);
+    const p = await pdf(page, 'guard');
+    eq(p.pages, 2 * sheets, `9: ${name}: the real PDF is ${2 * sheets} pages (2 x ${sheets} sheets)`);
+    const all = p.texts ? p.texts.join(' ') : null;
+    if (all) {
+      const flat = all.replace(/\s+/g, '');
+      for (const n of needles || []) ok(flat.includes(n.replace(/\s+/g, '')), `9: ${name}: the PDF holds "${n.slice(0, 24)}"`);
+      if (counts) ok((all.match(new RegExp(Object.keys(counts)[0], 'g')) || []).length >= Object.values(counts)[0], `9: ${name}: at least ${Object.values(counts)[0]} of the letter are printed`);
+    }
+    // the same is in the DOM the printer is given
+    const flatDom = r.text.replace(/\s+/g, '');
+    for (const n of needles || []) ok(flatDom.includes(n.replace(/\s+/g, '')), `9: ${name}: the preview holds "${n.slice(0, 24)}"`);
+    if (name.startsWith('the most thanks')) ok(/run together|smaller than easy|two columns/.test(await page.textContent('#progWarn')), '9: 400 one-letter lines: the page says the thanks print run together or small');
+    if (name.startsWith('25 thanks')) await page.screenshot({ path: path.join(process.env.SHOTS || scratch, '155-fix-thanks25.png') });
+    await page.close();
+  }
+}
+
+// =====================================================================================================================
+// 10. fixes: one person once, unticking comes off the pieces, 250 is said, a failed save is not "saved"
+// =====================================================================================================================
+{
+  const e = event({ items: [item('i1', 'Song', { soloists: ['Avery Stone'] })], sections: [{ name: 'Choir', roster: '', members: ['Avery Stone', 'Blake Rivers'] }] });
+  const page = await open({ store: { 'performance-program': envelope(e) } });
+  await page.check('#firstOnly');
+  const r = await preview(page, 'previewProg');
+  ok(r.text.includes('Avery') && !r.text.includes('Avery S.') && !r.text.includes('Avery Stone'), '10: a soloist who is also a member is one Avery: no last initial');
+  await page.close();
+}
+{
+  const e = event({
+    items: [item('i1', 'Song', { performers: ['AJ Stone', 'Blake Rivers', 'Casey Lin', 'Guest Gil'], soloists: ['Blake Rivers'] }), item('i2', 'Hymn', { performers: ['Blake Rivers', 'Casey Lin'] })],
+    sections: [{ name: 'Band', roster: 'Band 6', members: ['AJ Stone', 'Blake Rivers', 'Casey Lin'] }, { name: 'Chorus', roster: '', members: ['Casey Lin'] }] });
+  const page = await open({ store: { 'performance-program': envelope(e) } });
+  await page.uncheck('#secList .names .check:has-text("Blake Rivers") input');
+  let ev = await evOf(page);
+  eq(ev.items.map(i => i.performers), [['AJ Stone', 'Casey Lin', 'Guest Gil'], ['Casey Lin']], '10: unticking Blake takes him off both pieces');
+  eq(ev.items[0].soloists, [], '10: and off the soloists');
+  ok(/Took Blake Rivers off the pieces too/.test(await page.textContent('#note')), '10: and a status line says so');
+  await page.uncheck('#secList .names .check:has-text("Casey Lin") input');
+  ev = await evOf(page);
+  eq(ev.items.map(i => i.performers), [['AJ Stone', 'Casey Lin', 'Guest Gil'], ['Casey Lin']], '10: Casey is still in Chorus, so she stays on her pieces');
+  await page.click('#secList button:has-text("Clear ticks")');
+  ev = await evOf(page);
+  eq(ev.items[0].performers, ['Casey Lin', 'Guest Gil'], '10: Clear ticks takes the rest of Band off; Casey (Chorus) and the hand-typed guest stay');
+  await page.close();
+}
+{
+  const BIG = Array.from({ length: 260 }, (_, i) => 'Student ' + String(i).padStart(3, '0'));
+  const recs = { version: 1, rosters: { 'Big': { meta: {}, orphans: [], students: BIG.map((name, i) => ({ id: 'b' + i, name })) } } };
+  const e = event({ sections: [{ name: 'All', roster: 'Big', members: [] }] });
+  const page = await prepPage(browser, BASE, { width: 1280, height: 800 });
+  page.on('console', m => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
+  await page.addInitScript(([r, k, ev]) => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('np_rosters', JSON.stringify({ Big: r })); localStorage.setItem('crh_students_v1', k); localStorage.setItem('performance-program', ev); } }, [BIG, JSON.stringify(recs), envelope(e)]);
+  await page.goto(URL_PAGE, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__ready === true);
+  await page.click('#secList button:has-text("Tick everyone")');
+  await settle(page, 150);
+  eq((await evOf(page)).sections[0].members.length, 250, '10: Tick everyone stops at 250 members');
+  ok(/holds up to 250 names, so 10 were left out/.test(await page.textContent('#note')), '10: and says so (10 left out)');
+  await page.close();
+}
+{
+  const page = await open({ quota: true });
+  await page.click('#startBtn'); await settle(page, 150);
+  const n = await page.textContent('#note');
+  ok(!/saved on this device/i.test(n) && /would not keep/.test(n), `10: with storage full the status line does not say it is saved ("${n.slice(0, 60)}")`);
+  eq(await page.getAttribute('#note', 'class'), 'status-note error', '10: and it is an error line');
   await page.close();
 }
 

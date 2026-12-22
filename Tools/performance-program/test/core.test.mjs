@@ -124,6 +124,26 @@ const kinds = p => p.panels.map(x => x.kind);
   delete globalThis.ExportKit;
 }
 
+// ---- one person, once: a soloist who is also a section member ----
+{
+  const e = build([{ title: 'Song', soloists: ['Avery Stone'] }], [{ name: 'Choir', members: ['Avery Stone', 'Blake Rivers'] }]);
+  eq(P.allNames(e), ['Avery Stone', 'Blake Rivers'], 'allNames: a soloist who is also a member counts once');
+  eq(P.panels(e, { firstNames: true }).panels[2].sections[0].members, ['Avery', 'Blake'], 'first names only: no last initial when no one else is called Avery');
+  eq(P.allNames(build([{ title: 'S', soloists: ['avery  stone'] }], [{ name: 'C', members: ['Avery Stone'] }])), ['Avery Stone'], 'the same person in another case is still one');
+}
+// ---- dropMissing: unticked members come off the pieces ----
+{
+  let e = build([{ title: 'A', performers: ['Ann Lee', 'Bo Kim', 'Guest Gil'], soloists: ['Ann Lee'] }, { title: 'B', performers: ['Ann Lee'] }],
+    [{ name: 'Band', members: ['Bo Kim'] }, { name: 'Choir', members: ['Bo Kim'] }]);
+  const r = P.dropMissing(e, ['Ann Lee', 'Bo Kim']);   // Ann was unticked; Bo is still in both sections
+  eq(r.event.items.map(i => i.performers), [['Bo Kim', 'Guest Gil'], []], 'Ann (in no section now) leaves both pieces; Bo (still in Choir) stays; a hand-typed guest never named stays');
+  eq(r.event.items[0].soloists, [], 'and the soloists');
+  eq(r.dropped, 3, 'three lines changed');
+  eq(P.dropMissing(e, ['Bo Kim']), null, 'a name still in a section changes nothing');
+  eq(P.dropMissing(e, []), null, 'nothing to drop');
+  eq(e.items[0].performers.length, 3, 'nothing mutated');
+}
+
 // ---- performersBySection ----
 {
   let e = build([{ title: 'Duet', performers: ['Band Kid', 'Guest Guy'], soloists: ['Visiting Vera', 'band kid'] }], [
