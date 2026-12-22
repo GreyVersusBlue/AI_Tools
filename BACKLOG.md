@@ -8984,10 +8984,11 @@ Cross-tool observations, extraction candidates and small defects, gathered by th
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
 
-- **Not built: the sim kit's fullscreen below 1100 px wide covers the side column with the stage** (found on 156 by AI-455's verifier, 2026-12-21). `.sim-app.is-fullscreen`
-  in `_shared/sim-kit.css` has a fixed height, the one-column rule gives it no row heights, and `.sim-stage` has `overflow: hidden`, so the stage's row collapses (2 px at
-  1024x768) and the picture lies over the controls. 152 has the same fault; every sim page should be checked. 156 has the fix in its own `<style>` (`grid-template-rows:
-  max-content max-content`): move it to the kit, take it out of 156, and hold "the column starts below the stage" for every page in `smoke-sims-fit.mjs`.
+- **Not built: the other tools with named saves share the faults AI-458 fixed in 111, 082, 083 and 093** (found by reading, 2026-12-21; not run). `uniqueName()` there checks the saved list only,
+  so a name whose record is stored but missing from a damaged list can be written over: 047:343, 051:244, 054:598, 056:367, 065:531, 069:435, 105:391, 112:364 (and 048:1231, 049:403, 070:301, 072:398, 080:1064, 087:3291, 120:437 each have their own
+  list-only check). Where the fallback is a blank under a fixed name when the first or current save cannot be read (105:618 and 862 "New organizer", 112:537 "New poem"), that blank can land on a real save of that name too.
+  Rename in those tools probably deletes the old record before the new one is saved, as it did in 082, 083, 093, 111 and 157 until AI-458's fix pass (`renameTo`, write first); and a damaged list key is not rebuilt from the records. Model: 157's `nameTaken` / `uniqueName` / `firstReadable` (AI-456, AI-458), tests as in `smoke-cer.mjs` "saved work". Also: ten other sim pages (106, 126, 139, 140, 141, 142, 143, 144, 145, 147) keep dark-theme colours inside a stage that is a white `.paper-sheet`;
+  152's were 1.9 to 2.6 to 1 on it and 152 is fixed, these were not measured.
 
 #### Parked — needs a person at a real deployment or a real device
 

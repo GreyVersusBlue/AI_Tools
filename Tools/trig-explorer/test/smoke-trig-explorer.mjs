@@ -545,6 +545,25 @@ for (const dark of [false, true]) for (const tab of ['triangle', 'circle', 'work
   await page.close();
 }
 
+// AI-458: the stage is a .paper-sheet, white in the dark theme too, so the picture's colours must read on white there:
+// every colour the picture draws with is at least 4.5 to 1 against the stage's own background, in both themes (the dark
+// theme's light blue, orange, violet and green were 1.9 to 2.6 to 1 on it).
+for (const dark of [false, true]) {
+  const page = await open({ dark });
+  const c = await page.evaluate(() => {
+    const parse = s => (/rgba?\(([^)]+)\)/.exec(s)[1].split(/[ ,\/]+/).filter(Boolean).slice(0, 3).map(Number));
+    const svg = document.getElementById('svg'), probe = document.createElement('span'); document.body.appendChild(probe);
+    const cs = getComputedStyle(svg), out = {};
+    for (const v of ['--tr-opp', '--tr-adj', '--tr-hyp', '--tr-arc', '--tr-sin', '--tr-cos']) { probe.style.color = cs.getPropertyValue(v).trim(); out[v] = parse(getComputedStyle(probe).color); }
+    probe.remove();
+    return { bg: parse(getComputedStyle(document.getElementById('stage')).backgroundColor), colours: out };
+  });
+  const lum = a => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(a[0]) + 0.7152 * f(a[1]) + 0.0722 * f(a[2]); };
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  for (const [name, rgb] of Object.entries(c.colours)) ok(ratio(rgb, c.bg) >= 4.5, `${dark ? 'dark' : 'light'}: ${name} ${rgb.join(',')} on the stage ${c.bg.join(',')} is ${ratio(rgb, c.bg).toFixed(2)} to 1, under 4.5`);
+  await page.close();
+}
+
 eq(problems, [], 'no console errors or page errors');
 console.log(`trig-explorer smoke: ${passed} passed, ${failed} failed`);
 await browser.close();

@@ -64,7 +64,8 @@
   /* the picture's own colours, scoped to the picture (no new :root tokens). Colour is never the only signal: the sides
      are named in words and differ in dash. */
   #svg { --tr-opp: #1f5fa8; --tr-adj: #b4531a; --tr-hyp: #6a2c91; --tr-arc: #2f7d32; }
-  [data-theme="dark"] #svg { --tr-opp: #6ea6e8; --tr-adj: #f0965a; --tr-hyp: #c08ae6; --tr-arc: #7bcf80; }
+  /* no dark-theme colours here: the stage is a .paper-sheet, so it stays white in the dark theme, and the light blue,
+     orange, violet and green that a dark page wants drew at 1.9 to 2.6 to 1 on it (AI-458). These four are 5.2 to 9 to 1. */
   #svg text { font-size: 28px; fill: var(--ink); font-weight: 600; }
   #svg text.tr-opp { fill: var(--tr-opp); }
   #svg text.tr-adj { fill: var(--tr-adj); }
@@ -90,7 +91,6 @@
   #svg .tr-ps text.tr-theta { font-size: 15px; }
   /* the unit circle and its wave */
   #svg { --tr-sin: #1f5fa8; --tr-cos: #b4531a; }
-  [data-theme="dark"] #svg { --tr-sin: #6ea6e8; --tr-cos: #f0965a; }
   #svg text.tr-sin { fill: var(--tr-sin); }
   #svg text.tr-cos { fill: var(--tr-cos); }
   #svg text.tr-tick { font-weight: 600; fill: var(--muted); }

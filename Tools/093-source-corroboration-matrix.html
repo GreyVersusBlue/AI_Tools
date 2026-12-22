@@ -98,7 +98,7 @@
   .exgroup button { flex: none; }
   .two { display: grid; grid-template-columns: 2fr 1fr; gap: .8rem; margin-bottom: .7rem; }
   @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
-  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; overflow-wrap: anywhere; }
   .status-note.error { color: var(--err); }
 
   .src { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .9rem .8rem; margin: 0 0 .7rem; }
@@ -266,17 +266,29 @@
 
   /* ---------- storage: named matrices ---------- */
   var doc = null;
-  function listNames() { try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  /* The names. When the list key cannot be read (damaged, or not an array) they are rebuilt from the records stored under
+     DATA_PREFIX, so the next save does not leave the other saves out of the menu. A readable list keeps its order. */
+  function readList() {
+    try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string'; }) : null; } catch (e) { return null; }
+  }
+  function storedNames() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DATA_PREFIX) === 0) out.push(k.slice(DATA_PREFIX.length)); } } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  function listNames() { return readList() || storedNames(); }
   function loadDoc(name) {
     try { var raw = localStorage.getItem(DATA_PREFIX + name); return raw ? M.normalize(JSON.parse(raw), name) : null; } catch (e) { return null; }
   }
   function saveDoc() {
     try {
       localStorage.setItem(DATA_PREFIX + doc.name, JSON.stringify(doc));
-      var names = listNames();
-      if (names.indexOf(doc.name) === -1) { names.push(doc.name); localStorage.setItem(LIST_KEY, JSON.stringify(names)); }
+      var cur = readList(), names = cur || storedNames(), add = names.indexOf(doc.name) === -1;
+      if (add) names.push(doc.name);
+      if (!cur || add) localStorage.setItem(LIST_KEY, JSON.stringify(names));
       localStorage.setItem(CURRENT_KEY, doc.name);
-    } catch (e) { setNote('Could not save: this browser\'s storage may be full.', true); }
+      return true;
+    } catch (e) { setNote('Could not save: this browser\'s storage may be full.', true); return false; }
   }
   function deleteDoc(name) {
     try {
@@ -284,12 +296,37 @@
       localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
     } catch (e) { /* nothing to undo */ }
   }
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged list must not let a new matrix
+     land on a saved one). */
+  function nameTaken(n) {
+    if (listNames().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
   function uniqueName(base) {
+    base = String(base || '').trim() || 'New matrix';
+    if (!nameTaken(base)) return base;
+    for (var i = 2; i < 10000; i++) { var n = base + ' (' + i + ')'; if (!nameTaken(n)) return n; }
+    return base;
+  }
+  /* The matrix to open when the current one cannot be read: the first saved matrix that can be, else a blank one
+     under a name no saved matrix has. */
+  function firstReadable() {
     var names = listNames();
-    if (names.indexOf(base) === -1) return base;
-    var i = 2;
-    while (names.indexOf(base + ' (' + i + ')') !== -1) i++;
-    return base + ' (' + i + ')';
+    for (var i = 0; i < names.length; i++) { var d = typeof names[i] === 'string' && loadDoc(names[i]); if (d) return d; }
+    return M.blankDoc(uniqueName('New matrix'));
+  }
+  /* Rename writes the record under its new name FIRST and deletes the old one only when that write is confirmed; if
+     storage refuses, the name goes back and the old record is untouched. */
+  function renameTo(n) {
+    var old = doc.name;
+    doc.name = n;
+    if (!saveDoc()) {
+      doc.name = old;
+      try { localStorage.removeItem(DATA_PREFIX + n); var l = readList(); if (l && l.indexOf(n) > -1) localStorage.setItem(LIST_KEY, JSON.stringify(l.filter(function (x) { return x !== n; }))); localStorage.setItem(CURRENT_KEY, old); } catch (e) { /* storage is full: nothing more to undo */ }
+      return false;
+    }
+    deleteDoc(old);
+    return true;
   }
   function setNote(text, isError) {
     els.note.textContent = text || '';
@@ -411,7 +448,7 @@
 
   els.projSwitch.addEventListener('change', function () {
     var d = loadDoc(els.projSwitch.value);
-    if (!d) return;
+    if (!d) { setNote('"' + els.projSwitch.value + '" could not be read, so it was not opened. It is still stored as it was.', true); refreshSwitch(); return; }
     doc = d; saveDoc(); setNote(''); refreshAll();
   });
   els.newBtn.addEventListener('click', function () {
@@ -434,14 +471,14 @@
   els.projName.addEventListener('change', function () {
     var n = els.projName.value.trim();
     if (!n || n === doc.name) { els.projName.value = doc.name; return; }
-    if (listNames().indexOf(n) > -1) { setNote('A matrix with that name already exists.', true); els.projName.value = doc.name; return; }
-    deleteDoc(doc.name); doc.name = n; saveDoc(); refreshSwitch();
+    if (nameTaken(n)) { setNote('A matrix with that name already exists.', true); els.projName.value = doc.name; return; }
+    if (!renameTo(n)) { els.projName.value = doc.name; setNote('Could not rename: this browser\'s storage may be full. The name was put back and nothing was changed.', true); return; }
+    els.projName.value = n; refreshSwitch();
   });
   els.delBtn.addEventListener('click', function () {
     if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
     deleteDoc(doc.name);
-    var names = listNames();
-    doc = (names.length && loadDoc(names[0])) || M.blankDoc('New matrix');
+    doc = firstReadable();
     saveDoc(); refreshAll();
   });
 
@@ -529,7 +566,7 @@
   function wirePreview(previewBtn, build, printBtn) {
     printBtn.addEventListener('click', function () { if (build()) window.print(); });
     previewBtn.addEventListener('click', function () {
-      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); }, onClose: function () { built = false; } });
     });
   }
   wirePreview(els.previewSheetBtn, buildSheet, els.printSheetBtn);
@@ -573,7 +610,7 @@
       var last = null;
       try { last = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
       doc = (last && loadDoc(last)) || null;
-      if (!doc) { var names = listNames(); doc = (names.length && loadDoc(names[0])) || M.blankDoc('New matrix'); }
+      if (!doc) doc = firstReadable();
     }
     refreshAll();
   }

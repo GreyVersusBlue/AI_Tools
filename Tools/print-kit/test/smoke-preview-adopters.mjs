@@ -1517,7 +1517,7 @@ const TOOLS = [
       { preview: 'previewChartBtn', print: 'printChartBtn', what: ' chart', piece: '#printArea tr.cg-row', label: 'Preview chart' },
       { preview: 'previewCheckBtn', print: 'printCheckBtn', what: ' checklist', piece: '#printArea tr.cg-q', label: 'Preview checklist' },
     ],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewListBtn, onPrint: printList \}\)/, /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: print \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewListBtn, onPrint: printList, onClose: function \(\) \{ built = false; \} \}\)/, /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: print, onClose: function \(\) \{ built = false; \} \}\)/],
     store: s => [['citegen:list', JSON.stringify([s.doc.name])], ['citegen:current', s.doc.name], ['citegen:data:' + s.doc.name, JSON.stringify(s.doc)]],
     states: [
       // pages: [list, chart, checklist]
@@ -2255,7 +2255,7 @@ for (const tool of TOOLS) {
     tool.wiring.forEach((re, i) => ok(re.test(src), `${T}: the preview is wired as the page's comment says (${i + 1} of ${tool.wiring.length})`));
   } else if (tool.several) {
     eq((src.match(/wirePreview\(els\.preview\w+, /g) || []).length, buttons.length, `${T}: each Preview button is wired to its own sheet`);
-    ok(/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \} \}\)/.test(src), `${T}: and its Print presses the Print button it stands beside`);
+    ok(/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: and its Print presses the Print button it stands beside`);
   } else {
     ok(/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/.test(src), `${T}: it calls PrintKit.preview(), handing over the button and the tool's own print`);
   }
