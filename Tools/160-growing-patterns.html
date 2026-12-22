@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Growing Patterns and Sequences</title>
+<meta name="description" content="Figures 1, 2 and 3 of a tile pattern on the projector. The class predicts figure 4, then you reveal it, then the table, the rule (add the same, multiply by the same, or neither) and a graph of the points. Ask which figure has 100 tiles. 24 patterns, and a printable worksheet with a key. Nothing is stored.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/160-growing-patterns.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/160-growing-patterns.html">
+<meta property="og:title" content="Growing Patterns and Sequences — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Figures 1, 2 and 3 of a tile pattern on the projector. The class predicts figure 4, then you reveal it, then the table, the rule (add the same, multiply by the same, or neither) and a graph of the points. Ask which figure has 100 tiles. 24 patterns, and a printable worksheet with a key. Nothing is stored.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Growing Patterns and Sequences — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Figures 1, 2 and 3 of a tile pattern on the projector. The class predicts figure 4, then you reveal it, then the table, the rule (add the same, multiply by the same, or neither) and a graph of the points. Ask which figure has 100 tiles. 24 patterns, and a printable worksheet with a key. Nothing is stored.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<!-- 160 Growing Patterns and Sequences (wishlist WM05, AI-463, 2026-12-22). A teacher-run projector page on the simulation kit
+     (_shared/sim-kit.js). The mathematics is Tools/growing-patterns/gp-core.js (GrowCore) and the 24 patterns and how each
+     figure is drawn are gp-patterns.js (GrowPatterns), both pure and held by Tools/growing-patterns/test/gp-core.test.mjs.
+
+     THE STAGE is one 900 by 600 picture of figures 1, 2 and 3 side by side. THE PREDICTION MUST NOT LEAK: what has not been
+     revealed is not on the page at all, not hidden: figure 4 is not drawn, the table, the rule and the graph are not built, and
+     nothing a screen reader reads or a tooltip shows names them. "Reveal next figure" adds figure 4 (then 5 and 6), the three
+     switches add the table, the rule and the graph, and each is announced once as it appears. "Which figure has ... tiles?" works
+     the rule backwards and waits until the rule has been shown.
+
+     EVERY PICTURE SHOWS THE RULE: a solid dark tile is the part that stays the same (an arithmetic pattern's constant part, or the
+     figure before), an outlined light tile is the part that grows. Never colour alone: solid against outlined, dark against light.
+     All figures on a stage share one tile size, so growth is seen. A figure of more than 120 tiles, or one that would need tiles
+     under 10 units across, is not drawn: its count is written in words instead.
+
+     THE WORKSHEET tab makes a seeded sheet (the same number always gives the same sheet): figures 1 to 3 drawn, a blank box for
+     figure 4, a table to fill, the rule, and "which figure has N tiles?"; the key matches by problem number.
+
+     Nothing is stored on this device (a sim writes no localStorage). The setup travels in a ?sim= link or a file. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+
+  .gp-tabs { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; margin-right: 0.6rem; }
+  .gp-tab { font: inherit; font-size: 1.15rem; font-weight: 600; padding: 0.3rem 0.8rem; border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--card); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .gp-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  .gp-tab:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  /* the picture's own colours: the stage is a white .paper-sheet in both themes, so there is ONE fixed set, each at 3:1 or more
+     against white for a graphic and 4.5:1 for text. Colour is never the only signal: a solid tile against an outlined one. */
+  #svg { --gp-k: #1b4f8f; --gp-g-fill: #fbe0b8; --gp-g-line: #8f3a07; --gp-ink: #1a1a1a; --gp-dim: #444; }
+  #svg text { font-size: 28px; font-weight: 600; fill: var(--gp-ink); }
+  #svg text.gp-title { font-size: 32px; font-weight: 700; }
+  #svg text.gp-prompt { fill: var(--gp-dim); font-weight: 600; }
+  #svg text.gp-fig { font-size: 30px; font-weight: 700; }
+  #svg text.gp-words { font-weight: 700; }
+  #svg text.gp-rule { font-weight: 700; }
+  #svg text.gp-ask { font-weight: 700; }
+  #svg text.gp-axis { font-weight: 600; }
+  .gp-k { fill: var(--gp-k); stroke: none; }
+  .gp-g { fill: var(--gp-g-fill); stroke: var(--gp-g-line); }
+  .gp-nodraw { fill: none; stroke: var(--gp-dim); stroke-width: 2.5; stroke-dasharray: 9 6; }
+  .gp-grid { stroke: #cfcfcf; stroke-width: 1.5; }
+  .gp-axisline { stroke: var(--gp-ink); stroke-width: 3; fill: none; }
+  .gp-tick { stroke: var(--gp-ink); stroke-width: 2.5; }
+  .gp-pt { fill: var(--gp-k); stroke: #fff; stroke-width: 3; }
+  .gp-tbl { fill: none; stroke: var(--gp-ink); stroke-width: 2; }
+  .gp-tblhead { fill: #e9edf3; stroke: none; }
+
+  .gp-kind { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.4rem; }
+  .gp-kind label { font-size: 1.1rem; font-weight: 700; }
+  .gp-kind select, .gp-which input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; border: 2px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 1.2rem; }
+  .gp-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
+  .gp-which { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.6rem 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .gp-which h2 { margin: 0; font-size: 1.25rem; }
+  .gp-which label { font-weight: 600; font-size: 1.1rem; }
+  .gp-out { margin: 0.2rem 0 0; font-size: 1.5rem; font-weight: 700; min-height: 2.2rem; overflow-wrap: anywhere; }
+  .gp-out.gp-err { color: var(--danger, #8a1c1c); }
+  .gp-note-side { margin: 0.4rem 0 0; font-size: 1.1rem; color: var(--muted); }
+  #bar { gap: 0.35rem; }
+  .gp-printbox { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .gp-printbox h2 { margin: 0; font-size: 1.25rem; }
+  .gp-printbox label { font-weight: 600; }
+  .gp-printbox select { max-width: 100%; min-width: 0; font: inherit; padding: 0.3rem; }
+  .gp-printbtns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  #wsOuts .sim-readouts, #wsOuts .sim-readout > .sim-label { font-size: 1.5rem; }
+  #wsOuts .sim-readout > .sim-value { font-size: 1.6rem; }
+  #wsOuts [data-sim-part="value"] { white-space: normal; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+
+  /* the printed sheets: black and white, sized in points (paper only; #printArea.pk-paper). A solid tile is black, an outlined one is white. */
+  .gp-print { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .gp-print h1 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 4pt; }
+  .gp-print .gp-who { font-size: 11pt; margin: 0 0 4pt; display: flex; gap: 24pt; }
+  .gp-print .gp-blank { display: inline-block; border-bottom: 0.8pt solid #000; min-width: 1in; }
+  .gp-print .gp-calc { font-size: 10.5pt; margin: 0 0 4pt; font-style: italic; }
+  .gp-print .gp-prob { break-inside: avoid; page-break-inside: avoid; box-sizing: border-box; padding: 5pt 0 7pt; border-top: 0.6pt solid #000; }
+  .gp-print .gp-prob .gp-num { font-size: 11.5pt; font-weight: 700; margin: 0 0 3pt; }
+  .gp-print .gp-figs { display: flex; gap: 8pt; align-items: flex-start; }
+  .gp-print .gp-figbox { text-align: center; font-size: 9.5pt; font-weight: 700; }
+  .gp-print .gp-figbox svg { display: block; width: 1.25in; height: 1.25in; }
+  .gp-print .gp-figbox .gp-empty { border: 1pt dashed #000; box-sizing: border-box; width: 1.25in; height: 1.25in; }
+  .gp-print svg .gp-k { fill: #000; stroke: none; }
+  .gp-print svg .gp-g { fill: #fff; stroke: #000; }
+  .gp-print svg .gp-nodraw { stroke: #000; }
+  .gp-print svg text { font-family: Arial, Helvetica, sans-serif; fill: #000; font-size: 11px; font-weight: 700; }
+  .gp-print p.gp-ask { font-size: 10.5pt; margin: 4pt 0 0; }
+  .gp-print table.gp-tbl2 { border-collapse: collapse; margin: 5pt 0 0; font-size: 10.5pt; }
+  .gp-print table.gp-tbl2 th, .gp-print table.gp-tbl2 td { border: 0.8pt solid #000; padding: 2pt 7pt; text-align: center; min-width: 0.5in; height: 0.24in; }
+  .gp-print table.gp-tbl2 th { font-weight: 700; background: #fff; }
+  .gp-print .gp-keyl { margin: 0; padding: 0; list-style: none; }
+  .gp-print .gp-keyl li { break-inside: avoid; page-break-inside: avoid; font-size: 11pt; margin: 0 0 7pt; padding: 0 0 5pt; border-bottom: 0.5pt solid #000; display: flex; gap: 10pt; align-items: flex-start; }
+  .gp-print .gp-keyl li svg { flex: none; width: 0.95in; height: 0.95in; }
+  .gp-print .gp-keyl li b { font-size: 11.5pt; }
+  .gp-print .gp-keyl li span { display: block; font-size: 10.5pt; margin-top: 1.5pt; }
+  .gp-print sup { font-size: 70%; line-height: 0; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Growing Patterns and Sequences</h1>
+    <p class="sub" id="sub">Figures 1, 2 and 3 of a pattern: the class predicts figure 4, then you reveal it.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <span class="gp-tabs" role="tablist" aria-label="Mode" id="tabs"></span>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A growing pattern"></svg>
+      <div id="srTable" class="sim-sr"></div>
+    </div>
+    <div id="panel" class="sim-side" role="tabpanel" aria-labelledby="tab-explore">
+      <div id="explorePanel">
+        <div class="gp-kind"><label for="patSel">Pattern</label><select id="patSel"></select></div>
+        <div id="expCtl"></div>
+        <section class="gp-which" aria-labelledby="whichH">
+          <h2 id="whichH">Which figure has this many tiles?</h2>
+          <label for="askIn">Number of tiles</label>
+          <input id="askIn" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+          <button type="button" class="sim-btn" id="askBtn">Find the figure</button>
+          <p class="gp-out" id="askOut" role="status"></p>
+          <p class="gp-note-side" id="askNote">Show the rule first: then this works it backwards.</p>
+        </section>
+        <p class="gp-note-side">Count the tiles in figures 1, 2 and 3 and predict figure 4 before you reveal it. Solid tiles stay the same, outlined tiles are the part that grows.</p>
+      </div>
+      <div id="wsPanel" hidden>
+        <div id="wsOuts"></div>
+        <div id="wsCtl"></div>
+        <section class="gp-printbox" aria-labelledby="printH">
+          <h2 id="printH">Print</h2>
+          <label for="printWhat">What to print</label>
+          <select id="printWhat">
+            <option value="all">Worksheet and key</option>
+            <option value="sheet">Worksheet only</option>
+            <option value="key">Key only</option>
+          </select>
+          <div class="gp-printbtns">
+            <button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
+            <button type="button" class="sim-btn" id="print">Print</button>
+          </div>
+        </section>
+        <p class="gp-note-side">The same sheet number always gives the same sheet, so the key can be printed again later. Each sheet mixes arithmetic, geometric and neither-kind patterns.</p>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/rng.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="growing-patterns/gp-patterns.js"></script>
+<script src="growing-patterns/gp-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var C = GrowCore, G = GrowPatterns;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = $('svg');
+  var W = 900, H = 600, MARGIN = 24, MAX_TILES = 120, MIN_CELL = 12, MAX_CELL = 56, LABEL_H = 38, ROW_H = 36;
+  var DEFAULT_ID = 'cap-columns';
+  var EXPLORE_DEFAULT = { id: DEFAULT_ID, shown: 3, table: false, rule: false, graph: false };
+  var WS_DEFAULT = { seed: 2026, count: 6, index: 1, showAnswer: false };
+  var TABS = [{ id: 'explore', label: 'Explorer' }, { id: 'worksheet', label: 'Worksheet' }];
+  var S = { tab: 'explore', ex: JSON.parse(JSON.stringify(EXPLORE_DEFAULT)), ws: JSON.parse(JSON.stringify(WS_DEFAULT)) };
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function h(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function r1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function pat() { return G.byId(S.tab === 'explore' ? S.ex.id : currentProblem().pattern.id); }
+
+  var gMain = el('g', { id: 'draw' }, svg);
+  var meas = el('text', { id: 'meas', x: 0, y: 0, style: 'visibility:hidden' }, svg, '');
+  function width(str, cls) {
+    meas.setAttribute('class', cls || '');
+    meas.textContent = str;
+    return meas.getComputedTextLength();
+  }
+  /* break a sentence into lines no wider than maxW (measured, never guessed) */
+  function wrap(str, maxW, cls) {
+    var words = str.split(' '), lines = [], cur = '';
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (cur && width(t, cls) > maxW) { lines.push(cur); cur = w; } else cur = t;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function text(parent, x, y, str, cls, anchor) {
+    var t = el('text', { x: r1(x), y: r1(y), 'class': cls || '' }, parent, str);
+    if (anchor) t.setAttribute('text-anchor', anchor);
+    return t;
+  }
+  /* a rule written with a real superscript: tokens are { t } and { sup } */
+  function tokenText(parent, x, y, prefix, tokens, cls) {
+    var t = el('text', { x: r1(x), y: r1(y), 'class': cls || '' }, parent);
+    if (prefix) el('tspan', {}, t, prefix);
+    var dropped = false;
+    tokens.forEach(function (k) {
+      if (k.t !== undefined) {
+        var a = el('tspan', {}, t, k.t);
+        if (dropped) { a.setAttribute('dy', '0.4em'); dropped = false; }
+      } else {
+        el('tspan', { dy: '-0.42em', 'font-size': '78%' }, t, k.sup);
+        dropped = true;
+      }
+    });
+    return t;
+  }
+
+  /* ═════════ the numbers on the stage for one setup ═════════
+     m = { p, shown, table, rule, graph, title, prompt, ask, askWords } */
+  function figCount(p, n) { return C.term(p, n); }
+  function drawable(p, n) { return figCount(p, n) <= MAX_TILES; }
+
+  /* where the figures go: cols that gives the biggest common tile with the fewest figures written in words */
+  function planFigures(p, shown, x0, y0, aw, ah) {
+    var info = [], n;
+    for (n = 1; n <= shown; n++) {
+      var cs = drawable(p, n) ? C.cells(p, n) : null;
+      info.push({ n: n, count: figCount(p, n), cells: cs, b: cs ? C.bounds(cs) : null, words: !cs });
+    }
+    var best = null;
+    for (var cols = 1; cols <= shown; cols++) {
+      if (shown % cols !== 0 && shown % cols < cols / 2) continue;   /* no lonely last figure on a row of its own */
+      var rows = Math.ceil(shown / cols), bw = (aw - (cols - 1) * 12) / cols, bh = ah / rows - LABEL_H;
+      if (bh < 20) continue;
+      var words = info.map(function (f) { return f.words; }), s;
+      for (;;) {
+        s = MAX_CELL;
+        info.forEach(function (f, i) { if (!words[i]) s = Math.min(s, (bw - 14) / f.b.w, (bh - 14) / f.b.h); });
+        if (s >= MIN_CELL) break;
+        var big = -1;
+        info.forEach(function (f, i) { if (!words[i] && (big < 0 || f.count > info[big].count)) big = i; });
+        if (big < 0) break;
+        words[big] = true;
+      }
+      var nWords = words.filter(Boolean).length, cand = { cols: cols, rows: rows, bw: bw, bh: bh, s: Math.floor(s * 2) / 2, words: words, nWords: nWords };
+      if (!best || cand.nWords < best.nWords || (cand.nWords === best.nWords && cand.s >= best.s - 0.01)) best = cand;
+    }
+    if (!best) best = { cols: shown, rows: 1, bw: aw / shown, bh: Math.max(20, ah - LABEL_H), s: 0, words: info.map(function () { return true; }), nWords: shown };
+    best.info = info; best.x0 = x0; best.y0 = y0; best.ah = ah;
+    return best;
+  }
+
+  var lastBoxes = [];   /* for the suites: every figure box { n, x, y, w, h, words } */
+  function drawFigures(g, p, plan, ax, ay, aw, ah) {
+    lastBoxes = [];
+    var rowH = ah / plan.rows;
+    plan.info.forEach(function (f, i) {
+      var col = i % plan.cols, row = Math.floor(i / plan.cols);
+      var bx = ax + col * (plan.bw + 12), by = ay + row * rowH, bw = plan.bw, bh = rowH - LABEL_H;
+      var fg = el('g', { 'class': 'gp-figure', 'data-n': f.n, 'data-count': f.count, role: 'img',
+        'aria-label': 'Figure ' + f.n + ': ' + C.tilesWord(f.count) + (plan.words[i] ? ', too many to draw.' : '.') }, g);
+      fg.setAttribute('data-box', [r1(bx), r1(by), r1(bw), r1(bh)].join(','));
+      lastBoxes.push({ n: f.n, x: bx, y: by, w: bw, h: bh, words: plan.words[i] });
+      if (plan.words[i]) {
+        el('rect', { x: r1(bx + 3), y: r1(by + 3), width: r1(bw - 6), height: r1(bh - 6), rx: 8, 'class': 'gp-nodraw' }, fg);
+        var tooMany = f.count > MAX_TILES, lines = wrap(C.tilesWord(f.count) + (tooMany ? ': too many to draw' : ': too small to draw'), bw - 24, 'gp-words');
+        if (lines.length * 34 > bh - 14) lines = wrap(C.tilesWord(f.count), bw - 24, 'gp-words');
+        var ty = by + bh / 2 - (lines.length - 1) * 17 + 9;
+        lines.forEach(function (ln, k) { text(fg, bx + bw / 2, ty + k * 34, ln, 'gp-words', 'middle'); });
+      } else {
+        var s = plan.s, gap = Math.max(2, Math.round(s * 0.1 * 2) / 2), sw = Math.max(2, Math.round(s * 0.09 * 2) / 2);
+        var ox = bx + (bw - f.b.w * s) / 2, oy = by + bh - f.b.h * s - 4;   /* every figure stands on one baseline, so growth is read against it */
+        f.cells.forEach(function (c) {
+          var tile = el('rect', { 'class': c.r === 'k' ? 'gp-k' : 'gp-g', 'data-r': c.r, x: r1(ox + c.x * s + gap / 2), y: r1(oy + c.y * s + gap / 2), width: r1(s - gap), height: r1(s - gap) }, fg);
+          if (c.r === 'g') { tile.setAttribute('stroke-width', sw); tile.setAttribute('x', r1(ox + c.x * s + gap / 2 + sw / 2)); tile.setAttribute('y', r1(oy + c.y * s + gap / 2 + sw / 2)); tile.setAttribute('width', r1(s - gap - sw)); tile.setAttribute('height', r1(s - gap - sw)); }
+        });
+      }
+      text(fg, bx + bw / 2, by + bh + 29, 'Figure ' + f.n, 'gp-fig', 'middle');
+    });
+  }
+
+  function drawLegend(g, y, p, cells) {
+    var hasK = false, hasG = false;
+    cells.forEach(function (c) { if (c.r === 'k') hasK = true; else hasG = true; });
+    var items = [];
+    if (hasK) items.push({ cls: 'gp-k', text: 'stays the same' });
+    if (hasG) items.push({ cls: 'gp-g', text: 'the part that grows' });
+    var total = 0;
+    items.forEach(function (it) { it.w = 30 + 10 + width(it.text, ''); total += it.w; });
+    total += (items.length - 1) * 36;
+    var x = (W - total) / 2;
+    items.forEach(function (it) {
+      var r = el('rect', { 'class': it.cls, x: r1(x + 2), y: r1(y + 3), width: 24, height: 24 }, g);
+      if (it.cls === 'gp-g') { r.setAttribute('stroke-width', 3); r.setAttribute('x', r1(x + 3.5)); r.setAttribute('y', r1(y + 4.5)); r.setAttribute('width', 21); r.setAttribute('height', 21); }
+      text(g, x + 40, y + 26, it.text, '', 'start');
+      x += it.w + 36;
+    });
+  }
+
+  function drawTable(g, p, shown, y) {
+    var rows = C.table(p, 1, shown), cw = (W - 2 * MARGIN - 150) / shown, x0 = MARGIN, labW = 150;
+    var labels = ['Figure', 'Tiles', 'Change'], r, c;
+    el('rect', { x: x0, y: y, width: W - 2 * MARGIN, height: ROW_H, 'class': 'gp-tblhead' }, g);
+    for (r = 0; r < 3; r++) {
+      el('rect', { x: x0, y: y + r * ROW_H, width: W - 2 * MARGIN, height: ROW_H, 'class': 'gp-tbl' }, g);
+      text(g, x0 + 10, y + r * ROW_H + 28, labels[r], 'gp-tl', 'start');
+    }
+    for (c = 0; c < shown; c++) {
+      var cx = x0 + labW + c * cw;
+      for (r = 0; r < 3; r++) el('rect', { x: r1(cx), y: y + r * ROW_H, width: r1(cw), height: ROW_H, 'class': 'gp-tbl' }, g);
+      text(g, cx + cw / 2, y + 28, String(rows[c].n), '', 'middle');
+      text(g, cx + cw / 2, y + ROW_H + 28, C.grp(rows[c].count), 'gp-words', 'middle');
+      if (rows[c].change) text(g, cx + cw / 2, y + 2 * ROW_H + 28, rows[c].change.text, '', 'middle');
+    }
+  }
+
+  /* the rule block: the kind, the way to get the next one, and the rule for figure n */
+  function ruleLines(p, maxW) {
+    var out = [{ str: C.kindShort(p), cls: '' }];
+    wrap(C.recursiveText(p), maxW, 'gp-rule').forEach(function (ln) { out.push({ str: ln, cls: 'gp-rule' }); });
+    out.push({ tokens: C.explicitTokens(p), prefix: 'Tiles in figure n = ', cls: 'gp-rule' });
+    return out;
+  }
+  function drawRule(g, lines, y) {
+    lines.forEach(function (ln, i) {
+      if (ln.tokens) tokenText(g, MARGIN, y + i * 36 + 28, ln.prefix, ln.tokens, ln.cls);
+      else text(g, MARGIN, y + i * 36 + 28, ln.str, ln.cls, 'start');
+    });
+  }
+
+  function drawGraph(g, p, shown, top, bottom) {
+    var pts = [], max = 1, n;
+    for (n = 1; n <= shown; n++) { pts.push({ n: n, v: figCount(p, n) }); max = Math.max(max, figCount(p, n)); }
+    var ys = C.niceScale(max), left = 130, right = W - 40, pt = top + 14, pb = bottom - 84;
+    var xMax = shown + 1;
+    function X(v) { return left + (right - left) * v / xMax; }
+    function Y(v) { return pb - (pb - pt) * v / ys.max; }
+    var i;
+    for (i = 0; i < ys.ticks.length; i++) {
+      var v = ys.ticks[i];
+      el('line', { x1: left, x2: right, y1: r1(Y(v)), y2: r1(Y(v)), 'class': 'gp-grid' }, g);
+      text(g, left - 14, Y(v) + 10, C.grp(v), 'gp-axis', 'end');
+    }
+    for (n = 1; n <= shown; n++) {
+      el('line', { x1: r1(X(n)), x2: r1(X(n)), y1: pb, y2: pb + 10, 'class': 'gp-tick' }, g);
+      text(g, X(n), pb + 38, String(n), 'gp-axis', 'middle');
+    }
+    el('path', { d: 'M' + left + ' ' + pt + ' V' + pb + ' H' + right, 'class': 'gp-axisline' }, g);
+    text(g, (left + right) / 2, pb + 74, 'Figure number', 'gp-axis', 'middle');
+    var yl = text(g, 30, (pt + pb) / 2, 'Number of tiles', 'gp-axis', 'middle');
+    yl.setAttribute('transform', 'rotate(-90 30 ' + r1((pt + pb) / 2) + ')');
+    pts.forEach(function (q) { el('circle', { cx: r1(X(q.n)), cy: r1(Y(q.v)), r: 10, 'class': 'gp-pt', 'data-n': q.n, 'data-v': q.v }, g); });
+    g.setAttribute('role', 'img');
+  }
+
+  var lastLayout = null, gone = [];
+  function drawStage(m) {
+    clear(gMain);
+    var p = m.p, g = el('g', { id: 'stageG' }, gMain), y;
+    var top = 8;
+    if (m.title) { text(g, MARGIN, 40, m.title, 'gp-title', 'start'); top = 52; }
+    var kinds = [];
+    var askLines = m.ask ? wrap('Which figure has ' + C.grp(m.ask) + ' tiles?', W - 2 * MARGIN, 'gp-ask') : [];
+    var ansLines = m.askWords ? wrap(m.askWords, W - 2 * MARGIN, 'gp-ask') : [];
+    var rl = m.rule ? ruleLines(p, W - 2 * MARGIN) : [];
+    var bottom = H - 8, parts = [];
+    var ruleH = rl.length ? rl.length * 36 + 8 : 0, askH = (askLines.length + ansLines.length) * 36 + (askLines.length ? 8 : 0);
+    var tableH = m.table && !m.graph ? 3 * ROW_H + 12 : 0, legendH = 46;
+    if (m.graph) {
+      var gb = bottom - ruleH - askH;
+      var gg = el('g', { id: 'graphG' }, g);
+      drawGraph(gg, p, m.shown, top, gb);
+      gg.setAttribute('aria-label', 'Graph of the number of tiles against the figure number: ' + C.table(p, 1, m.shown).map(function (r) { return 'figure ' + r.n + ' has ' + r.count; }).join(', ') + '.');
+      lastLayout = { view: 'graph' };
+    } else {
+      var promptH = m.prompt ? 40 : 0;
+      if (m.prompt) text(g, MARGIN, top + 30, m.prompt, 'gp-prompt', 'start');
+      var figTop = top + promptH, figBottom = bottom - ruleH - askH - tableH - legendH;
+      var aw = W - 2 * MARGIN, ah = figBottom - figTop;
+      var plan = planFigures(p, m.shown, MARGIN, figTop, aw, ah);
+      var fg = el('g', { id: 'figuresG' }, g);
+      drawFigures(fg, p, plan, MARGIN, figTop, aw, ah);
+      var allCells = [];
+      plan.info.forEach(function (f, i) { if (!plan.words[i]) allCells = allCells.concat(f.cells); });
+      var yy = figBottom;
+      drawLegend(g, yy + 8, p, allCells);
+      yy += legendH;
+      if (m.table) { var tg = el('g', { id: 'tableG' }, g); drawTable(tg, p, m.shown, yy); yy += tableH; }
+      lastLayout = { view: 'figures', cols: plan.cols, rows: plan.rows, s: plan.s, words: plan.words.slice(), figTop: figTop, figBottom: figBottom };
+    }
+    y = bottom - ruleH - askH;
+    if (askLines.length) {
+      askLines.forEach(function (ln, i) { text(g, MARGIN, y + i * 36 + 28, ln, 'gp-ask', 'start'); });
+      ansLines.forEach(function (ln, i) { text(g, MARGIN, y + (askLines.length + i) * 36 + 28 + 8, ln, 'gp-ask', 'start'); });
+      y += askH;
+    }
+    if (rl.length) { var rg = el('g', { id: 'ruleG' }, g); drawRule(rg, rl, y); rg.setAttribute('role', 'group'); rg.setAttribute('aria-label', 'The rule. ' + C.kindWords(p) + ' ' + C.speak(C.recursiveText(p)) + ' Tiles in figure n equals ' + C.speak(C.explicitText(p)) + '.'); }
+    return lastLayout;
+  }
+
+  /* ═════════ the explorer ═════════ */
+  function exModel() {
+    var e = S.ex, p = G.byId(e.id);
+    return { p: p, shown: e.shown, table: e.table, rule: e.rule, graph: e.graph, title: '',
+      prompt: e.shown < 6 ? 'Predict: what will figure ' + (e.shown + 1) + ' look like?' : '' };
+  }
+  function exWords() {
+    var e = S.ex, p = G.byId(e.id), bits = [];
+    for (var n = 1; n <= e.shown; n++) bits.push('Figure ' + n + ' has ' + C.tilesWord(figCount(p, n)) + '.');
+    return bits.join(' ') + (e.shown < 6 ? ' Predict figure ' + (e.shown + 1) + '.' : '');
+  }
+  var announcer = SimKit.announcer(document.body);
+  var expPanel = SimKit.controls($('expCtl'), [
+    { type: 'button', id: 'revealNext', label: 'Reveal next figure', onClick: function () { exChange('revealNext'); } },
+    { type: 'button', id: 'hideLast', label: 'Hide the last figure', onClick: function () { exChange('hideLast'); } },
+    { type: 'toggle', id: 'table', label: 'Show the table', value: false },
+    { type: 'toggle', id: 'rule', label: 'Show the rule', value: false },
+    { type: 'toggle', id: 'graph', label: 'Show the graph', value: false }
+  ], { legend: 'Reveal, in any order' });
+
+  var selEl = $('patSel');
+  G.KINDS.forEach(function (k) {
+    var og = h('optgroup'); og.label = k.label;
+    G.ofKind(k.id).forEach(function (p) { var o = h('option', '', p.name); o.value = p.id; og.appendChild(o); });
+    selEl.appendChild(og);
+  });
+  selEl.addEventListener('change', function () { exChange('pattern', selEl.value); });
+
+  function exChange(id, val) {
+    var e = S.ex, p = G.byId(e.id), say = '';
+    if (id === 'pattern') {
+      if (G.byId(val)) { S.ex = e = { id: val, shown: 3, table: false, rule: false, graph: false }; p = G.byId(val); say = 'New pattern. Figures 1 to 3 are shown. Predict figure 4.'; }
+    } else if (id === 'revealNext') {
+      if (e.shown < 6) { e.shown++; say = 'Figure ' + e.shown + ' is shown: ' + C.tilesWord(figCount(p, e.shown)) + '.' + (e.shown < 6 ? '' : ' That is the last figure.'); }
+    } else if (id === 'hideLast') {
+      if (e.shown > 3) { e.shown--; say = 'Figure ' + (e.shown + 1) + ' is hidden.'; }
+    } else if (id === 'table') {
+      e.table = !!val; say = e.table ? 'Table shown: the number of tiles in figures 1 to ' + e.shown + '.' : 'Table hidden.';
+    } else if (id === 'rule') {
+      e.rule = !!val; say = e.rule ? 'Rule shown. ' + C.kindWords(p) + ' ' + C.speak(C.recursiveText(p)) + ' Tiles in figure n equals ' + C.speak(C.explicitText(p)) + '.' : 'Rule hidden.';
+      if (!e.rule) { $('askOut').textContent = ''; }
+    } else if (id === 'graph') {
+      e.graph = !!val; say = e.graph ? 'Graph shown: one point for each of figures 1 to ' + e.shown + '.' : 'Graph hidden. Back to the figures.';
+    }
+    refresh();
+    if (say) announcer.announce(say, { throttleMs: 0 });
+  }
+  expPanel.onChange(function (id, v) { if (id === 'table' || id === 'rule' || id === 'graph') exChange(id, v); });
+
+  /* which figure: waits for the rule, because the answer is the rule worked backwards */
+  function ask() {
+    var e = S.ex, p = G.byId(e.id), out = $('askOut'), raw = $('askIn').value;
+    var info = C.whichInfo(p, raw);
+    out.classList.toggle('gp-err', !info.ok);
+    out.textContent = C.whichWords(p, raw);
+    announcer.announce(out.textContent, { throttleMs: 0 });
+  }
+  $('askBtn').addEventListener('click', ask);
+  $('askIn').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ask(); } });
+
+  /* a table a screen reader can read, built only once the table is shown (nothing hidden holds the answer) */
+  function srTable(p, shown) {
+    var host = $('srTable');
+    clear(host);
+    if (!shown) return;
+    var t = h('table'), cap = h('caption', '', 'Number of tiles in each figure'), hd = h('tr'), bd = h('tr');
+    t.appendChild(cap);
+    C.table(p, 1, shown).forEach(function (r) {
+      hd.appendChild(h('th', '', 'Figure ' + r.n));
+      bd.appendChild(h('td', '', String(r.count)));
+    });
+    t.appendChild(hd); t.appendChild(bd);
+    host.appendChild(t);
+  }
+
+  /* ═════════ the worksheet ═════════ */
+  var wsOuts = SimKit.readouts($('wsOuts'), [
+    { id: 'which', label: 'Problem' },
+    { id: 'task', label: 'Task' },
+    { id: 'answer', label: 'Answer' }
+  ]);
+  var wsPanel = SimKit.controls($('wsCtl'), [
+    { type: 'stepper', id: 'index', label: 'Show problem', min: 1, max: 8, step: 1, value: 1 },
+    { type: 'toggle', id: 'showAnswer', label: 'Show the answer', value: false },
+    { type: 'group', legend: 'The sheet', controls: [
+      { type: 'stepper', id: 'seed', label: 'Sheet number (seed)', min: 1, max: 9999, step: 1, value: WS_DEFAULT.seed, hint: 'The same number always gives the same sheet.' },
+      { type: 'stepper', id: 'count', label: 'Problems', min: 2, max: 8, step: 1, value: WS_DEFAULT.count },
+      { type: 'button', id: 'nextSheet', label: 'Next sheet', onClick: function () { wsChange('nextSheet'); } }
+    ] }
+  ], { legend: 'The worksheet' });
+  function sheet() { return C.makeSheet({ seed: S.ws.seed, count: S.ws.count }); }
+  function currentProblem() { var sh = sheet(); return sh.problems[clampN(S.ws.index, 1, sh.problems.length) - 1]; }
+  function wsModel() {
+    var q = currentProblem(), sh = S.ws.showAnswer;
+    return { p: q.pattern, shown: sh ? 6 : 3, table: sh, rule: sh, graph: false, title: 'Problem ' + q.n + ' of ' + S.ws.count + '  (sheet ' + S.ws.seed + ')',
+      prompt: sh ? '' : 'On the sheet: draw figure 4 and fill in the table.', ask: q.ask, askWords: sh ? q.answerWords : '' };
+  }
+  function showWs() {
+    var q = currentProblem(), sh = S.ws.showAnswer;
+    wsOuts.setText('which', q.n + ' of ' + S.ws.count + ' (sheet ' + S.ws.seed + ')');
+    wsOuts.setText('task', 'Which figure has ' + C.grp(q.ask) + ' tiles?');
+    wsOuts.setText('answer', sh ? q.answerWords : 'hidden');
+    wsPanel.set('index', q.n, { silent: true });
+    wsPanel.set('showAnswer', sh, { silent: true });
+    wsPanel.set('seed', S.ws.seed, { silent: true });
+    wsPanel.set('count', S.ws.count, { silent: true });
+  }
+  function wsChange(id, val) {
+    if (id === 'index') S.ws.index = Math.round(val);
+    else if (id === 'showAnswer') S.ws.showAnswer = !!val;
+    else if (id === 'seed') { S.ws.seed = Math.round(val); S.ws.index = 1; }
+    else if (id === 'count') { S.ws.count = Math.round(val); S.ws.index = Math.min(S.ws.index, S.ws.count); }
+    else if (id === 'nextSheet') { S.ws.seed = S.ws.seed >= 9999 ? 1 : S.ws.seed + 1; S.ws.index = 1; }
+    refresh();
+    var q = currentProblem();
+    announcer.announce('Problem ' + q.n + '. Which figure has ' + C.grp(q.ask) + ' tiles?' + (S.ws.showAnswer ? ' ' + q.answerWords : ''), { throttleMs: 0 });
+  }
+  wsPanel.onChange(wsChange);
+
+  /* ── print: figures as small black and white pictures ── */
+  var B = 130;
+  function figureSvg(p, n, s) {
+    var cells = C.cells(p, n), b = C.bounds(cells);
+    var sv = el('svg', { viewBox: '0 0 ' + B + ' ' + B, 'class': 'gp-fsvg', role: 'img', 'aria-label': 'Figure ' + n }), gap = Math.max(1.5, s * 0.1), sw = Math.max(1.4, s * 0.08);
+    var ox = (B - b.w * s) / 2, oy = (B - b.h * s) / 2;
+    cells.forEach(function (c) {
+      var t = el('rect', { 'class': c.r === 'k' ? 'gp-k' : 'gp-g', x: r1(ox + c.x * s + gap / 2 + (c.r === 'g' ? sw / 2 : 0)), y: r1(oy + c.y * s + gap / 2 + (c.r === 'g' ? sw / 2 : 0)), width: r1(s - gap - (c.r === 'g' ? sw : 0)), height: r1(s - gap - (c.r === 'g' ? sw : 0)) }, sv);
+      if (c.r === 'g') t.setAttribute('stroke-width', sw);
+    });
+    return sv;
+  }
+  function printCell(p, figs) {   /* the one tile size the figures of a problem share */
+    var s = 26;
+    figs.forEach(function (n) { var b = C.bounds(C.cells(p, n)); s = Math.min(s, (B - 12) / b.w, (B - 12) / b.h); });
+    return Math.floor(s * 2) / 2;
+  }
+  function who(pg) {
+    var w = h('p', 'gp-who');
+    ['Name', 'Date'].forEach(function (x) { var sp = h('span', '', x + ' '); sp.appendChild(h('span', 'gp-blank')); w.appendChild(sp); });
+    pg.appendChild(w);
+  }
+  function addRule(parent, tokens) {
+    tokens.forEach(function (k) { if (k.t !== undefined) parent.appendChild(document.createTextNode(k.t)); else parent.appendChild(h('sup', '', k.sup)); });
+  }
+  var PER_PAGE = 3;
+  function sheetPages(sh) {
+    var pages = [], npg = Math.ceil(sh.problems.length / PER_PAGE), per = Math.ceil(sh.problems.length / npg);
+    for (var at = 0; at < sh.problems.length; at += per) {
+      var pg = h('section', 'pk-page gp-sheetpage');
+      pg.appendChild(h('h1', '', 'Growing patterns: sheet ' + sh.seed + (npg > 1 ? ', page ' + (at / per + 1) : '')));
+      who(pg);
+      pg.appendChild(h('p', 'gp-calc', 'Count the tiles. Draw figure 4 in the dashed box. Fill in the table, write the rule, then answer the question.'));
+      sh.problems.slice(at, at + per).forEach(function (q) {
+        var box = h('div', 'gp-prob'), p = q.pattern, s = printCell(p, [1, 2, 3]);
+        box.appendChild(h('p', 'gp-num', q.n + '.'));
+        var row = h('div', 'gp-figs');
+        [1, 2, 3].forEach(function (n) {
+          var fb = h('div', 'gp-figbox');
+          fb.appendChild(figureSvg(p, n, s));
+          fb.appendChild(document.createTextNode('Figure ' + n));
+          row.appendChild(fb);
+        });
+        var eb = h('div', 'gp-figbox');
+        eb.appendChild(h('div', 'gp-empty'));
+        eb.appendChild(document.createTextNode('Figure 4'));
+        row.appendChild(eb);
+        box.appendChild(row);
+        var tb = h('table', 'gp-tbl2'), r1_ = h('tr'), r2 = h('tr');
+        tb.appendChild(r1_); tb.appendChild(r2);
+        r1_.appendChild(h('th', '', 'Figure')); r2.appendChild(h('th', '', 'Tiles'));
+        for (var n = 1; n <= 6; n++) { r1_.appendChild(h('th', '', String(n))); r2.appendChild(h('td', '', n <= 3 ? C.grp(C.term(p, n)) : '')); }
+        box.appendChild(tb);
+        var a = h('p', 'gp-ask', 'Rule: tiles in figure n =  '); a.appendChild(h('span', 'gp-blank'));
+        box.appendChild(a);
+        var a2 = h('p', 'gp-ask', 'Which figure has ' + C.grp(q.ask) + ' tiles?  '); a2.appendChild(h('span', 'gp-blank'));
+        a2.appendChild(document.createTextNode('  (If no figure does, write none.)'));
+        box.appendChild(a2);
+        pg.appendChild(box);
+      });
+      pages.push(pg);
+    }
+    return pages;
+  }
+  function keyPage(sh) {
+    var pg = h('section', 'pk-page gp-keypage');
+    pg.appendChild(h('h1', '', 'Answer key: sheet ' + sh.seed));
+    var ol = h('ol', 'gp-keyl');
+    sh.problems.forEach(function (q) {
+      var li = h('li'), p = q.pattern;
+      li.appendChild(figureSvg(p, 4, printCell(p, [4])));
+      var d = h('div');
+      d.appendChild(h('b', '', q.n + '. Figure 4 has ' + C.tilesWord(q.fig4) + '.'));
+      d.appendChild(h('span', '', 'Table: ' + [1, 2, 3, 4, 5, 6].map(function (n) { return C.grp(C.term(p, n)); }).join(', ') + '.'));
+      var rs = h('span', '', 'Rule: tiles in figure n = '); addRule(rs, q.tokens); rs.appendChild(document.createTextNode('. ' + q.recursive + ' ' + C.kindShort(p) + '.'));
+      d.appendChild(rs);
+      d.appendChild(h('span', '', 'Which figure has ' + C.grp(q.ask) + ' tiles? ' + q.answerWords));
+      li.appendChild(d);
+      ol.appendChild(li);
+    });
+    pg.appendChild(ol);
+    return pg;
+  }
+  function buildSheet() {
+    var what = $('printWhat').value, root = h('div', 'gp-print'), sh = sheet();
+    root.setAttribute('data-print', what);
+    if (what !== 'key') sheetPages(sh).forEach(function (pg) { root.appendChild(pg); });
+    if (what !== 'sheet') root.appendChild(keyPage(sh));
+    return root;
+  }
+  /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses neither, gets the CURRENT
+     sheet on beforeprint: a closed preview leaves nothing at rest in the print area (onClose), so it is built again */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function buildPrint() {
+    built = true;
+    var area = $('printArea');
+    while (area.firstChild) area.removeChild(area.firstChild);
+    area.appendChild(buildSheet());
+    return true;
+  }
+  function printIt() { if (buildPrint()) window.print(); }
+  $('print').addEventListener('click', printIt);
+  $('preview').addEventListener('click', function () {
+    if (buildPrint()) PrintKit.preview({ trigger: $('preview'), onClose: function () { built = false; }, onPrint: function () { printIt(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (built) return; buildPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ═════════ tabs ═════════ */
+  var tabsEl = $('tabs');
+  TABS.forEach(function (t) {
+    var b = h('button', 'gp-tab', t.label);
+    b.type = 'button'; b.id = 'tab-' + t.id; b.setAttribute('role', 'tab'); b.setAttribute('data-tab', t.id);
+    b.setAttribute('aria-controls', 'panel');
+    b.addEventListener('click', function () { setTab(t.id); });
+    b.addEventListener('keydown', function (ev) {
+      var i = TABS.findIndex(function (x) { return x.id === S.tab; }), j = -1;
+      if (ev.key === 'ArrowRight') j = (i + 1) % TABS.length;
+      else if (ev.key === 'ArrowLeft') j = (i + TABS.length - 1) % TABS.length;
+      else if (ev.key === 'Home') j = 0;
+      else if (ev.key === 'End') j = TABS.length - 1;
+      if (j >= 0) { ev.preventDefault(); setTab(TABS[j].id); $('tab-' + TABS[j].id).focus(); }
+    });
+    tabsEl.appendChild(b);
+  });
+  var SUBS = {
+    explore: 'Figures 1, 2 and 3 of a pattern: the class predicts figure 4, then you reveal it, the table, the rule and the graph.',
+    worksheet: 'A seeded sheet of growing patterns, one on the stage at a time. Print the sheet and its key.'
+  };
+  function setTab(id, quiet) {
+    if (!TABS.some(function (t) { return t.id === id; })) id = 'explore';
+    S.tab = id;
+    refresh();
+    if (!quiet) announcer.announce(TABS.filter(function (t) { return t.id === id; })[0].label + ' tab. ' + tabWords(), { throttleMs: 0 });
+  }
+  function tabWords() { return S.tab === 'explore' ? exWords() : 'Problem ' + currentProblem().n + '. Which figure has ' + C.grp(currentProblem().ask) + ' tiles?'; }
+
+  /* ═════════ one refresh for everything ═════════ */
+  function refresh() {
+    TABS.forEach(function (t) {
+      var b = $('tab-' + t.id), on = t.id === S.tab;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    $('panel').setAttribute('aria-labelledby', 'tab-' + S.tab);
+    $('sub').textContent = SUBS[S.tab];
+    $('explorePanel').hidden = S.tab !== 'explore';
+    $('wsPanel').hidden = S.tab !== 'worksheet';
+    if (S.tab === 'explore') {
+      var e = S.ex, m = exModel();
+      drawStage(m);
+      srTable(m.p, e.table && !e.graph ? e.shown : 0);
+      selEl.value = e.id;
+      expPanel.set('table', e.table, { silent: true });
+      expPanel.set('rule', e.rule, { silent: true });
+      expPanel.set('graph', e.graph, { silent: true });
+      expPanel.disable('revealNext', e.shown >= 6, 'All six figures are shown.');
+      expPanel.disable('hideLast', e.shown <= 3, 'Figures 1 to 3 always stay.');
+      $('askIn').disabled = !e.rule; $('askBtn').disabled = !e.rule;
+      $('askNote').hidden = e.rule;
+      if (!e.rule) { $('askOut').textContent = ''; $('askOut').classList.remove('gp-err'); }
+      svg.setAttribute('aria-label', 'A growing pattern. ' + exWords() + (e.table ? ' The table is shown.' : '') + (e.rule ? ' The rule is shown.' : '') + (e.graph ? ' The graph is shown.' : ''));
+    } else {
+      showWs();
+      drawStage(wsModel());
+      srTable(null, 0);
+      svg.setAttribute('aria-label', 'A growing pattern for problem ' + currentProblem().n + '. ' + (S.ws.showAnswer ? 'The answer is shown.' : 'The answer is hidden.'));
+    }
+  }
+  function reset() {
+    S.ex = JSON.parse(JSON.stringify(EXPLORE_DEFAULT));
+    S.ws = JSON.parse(JSON.stringify(WS_DEFAULT));
+    $('askIn').value = '';
+    refresh();
+    announcer.announce('Back to the start. ' + tabWords(), { throttleMs: 0 });
+  }
+  $('reset').addEventListener('click', reset);
+
+  $('shot').addEventListener('click', function () {
+    var name = S.tab === 'explore' ? 'growing-pattern-' + S.ex.id : 'growing-pattern-problem-' + S.ws.seed + '-' + S.ws.index;
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: S.tab === 'explore' ? 'Growing pattern' : 'Problem ' + S.ws.index, announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device. The reveals do not travel: a shared pattern always opens
+     at figures 1 to 3 with nothing else shown, so a link never gives the prediction away ── */
+  var shareBtn = $('share'), shareNote = $('shareNote');
+  function say(textStr, isError) {
+    shareNote.textContent = textStr || '';
+    shareNote.hidden = !textStr;
+    shareNote.classList.toggle('error', !!isError);
+  }
+  var link = window.simState = SimKit.state({
+    tool: 'growing-patterns',
+    get: function () { return { tab: S.tab, id: S.ex.id, seed: S.ws.seed, count: S.ws.count, index: S.ws.index, ans: S.ws.showAnswer }; },
+    validate: function (v) {
+      var int = function (x, d) { return typeof x === 'number' && isFinite(x) ? Math.round(x) : d; };
+      var count = clampN(int(v.count, WS_DEFAULT.count), 2, 8);
+      return {
+        tab: TABS.some(function (t) { return t.id === v.tab; }) ? v.tab : 'explore',
+        id: typeof v.id === 'string' && G.byId(v.id) ? v.id : DEFAULT_ID,
+        ws: { seed: clampN(int(v.seed, WS_DEFAULT.seed), 1, 9999), count: count, index: clampN(int(v.index, 1), 1, count), showAnswer: v.ans === true }
+      };
+    },
+    set: function (c) {
+      S.tab = c.tab; S.ex = { id: c.id, shown: 3, table: false, rule: false, graph: false }; S.ws = c.ws;
+      refresh();
+      announcer.announce('Opened a shared setup. ' + tabWords(), { throttleMs: 0 });
+    },
+    title: 'Share this setup',
+    noun: 'this setup',
+    filename: 'growing-patterns',
+    note: 'The tab, the pattern, and the worksheet’s sheet number, size and problem travel in the link. What you have revealed does not, so the link opens at figures 1 to 3.',
+    onMessage: say
+  });
+  link.mountShare(shareBtn);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'),
+    hotkeys: { r: reset, n: function () { if (S.tab === 'explore') exChange('revealNext'); } }
+  });
+
+  /* for the suites */
+  window.gp = { state: S, refresh: refresh, setTab: setTab, change: exChange, ws: wsChange, sheet: sheet, buildSheet: buildSheet, buildPrint: buildPrint, figureSvg: figureSvg, printCell: printCell,
+    model: function () { return S.tab === 'explore' ? exModel() : wsModel(); }, draw: drawStage, boxes: function () { return lastBoxes.slice(); }, layout: function () { return lastLayout; },
+    ask: ask, words: tabWords, reset: reset, MAX_TILES: MAX_TILES, MIN_CELL: MIN_CELL };
+
+  window.__ready = true;
+  refresh();
+  link.receive();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

@@ -2698,6 +2698,16 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'growing-patterns',
+      title: 'Growing Patterns and Sequences',
+      file: 'Tools/160-growing-patterns.html',
+      category: 'math',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The tab, the pattern, and the worksheet's sheet number, size and problem
+         travel in a ?sim= link or a file; what the teacher has revealed never does, so a link cannot give the prediction away (AI-463). */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'time-zone-explorer',
       title: 'Time Zone Explorer',
       file: 'Tools/151-time-zone-explorer.html',
