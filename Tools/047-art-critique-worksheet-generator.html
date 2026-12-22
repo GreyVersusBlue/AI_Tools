@@ -322,32 +322,85 @@
   }
 
   /* ---------- named-worksheet store ---------- */
-  function listNames() {
-    try { return JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); } catch (e) { return []; }
+  /* The names. When the list key cannot be read (damaged, not an array) they are rebuilt from the records stored under
+     DATA_PREFIX, so the next save does not leave the other saves out of the menu. A readable list keeps its order. */
+  function readList() {
+    try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string'; }) : null; } catch (e) { return null; }
   }
+  function storedNames() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DATA_PREFIX) === 0) out.push(k.slice(DATA_PREFIX.length)); } } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  function listNames() { return readList() || storedNames(); }
+  /* The record is written first, then the list, then the pointer; any of them can throw when storage is full. */
   function saveNamed(name, data) {
-    var names = listNames();
-    if (names.indexOf(name) === -1) { names.push(name); localStorage.setItem(LIST_KEY, JSON.stringify(names)); }
     localStorage.setItem(DATA_PREFIX + name, JSON.stringify(data));
+    var lst = readList(), names = lst || storedNames(), add = names.indexOf(name) === -1;
+    if (add) names.push(name);
+    if (!lst || add) localStorage.setItem(LIST_KEY, JSON.stringify(names));
     localStorage.setItem(CURRENT_KEY, name);
   }
+  /* A record that parses to an object, under the name it is stored by; null, a number, a string, an array or bad JSON is
+     a damaged record: never opened, never written over. */
   function loadNamed(name) {
-    try { return JSON.parse(localStorage.getItem(DATA_PREFIX + name) || 'null'); } catch (e) { return null; }
+    try {
+      var o = JSON.parse(localStorage.getItem(DATA_PREFIX + name) || 'null');
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+      o.name = name;
+      return o;
+    } catch (e) { return null; }
   }
   function deleteNamed(name) {
-    var names = listNames().filter(function (n) { return n !== name; });
-    localStorage.setItem(LIST_KEY, JSON.stringify(names));
-    localStorage.removeItem(DATA_PREFIX + name);
-    if (localStorage.getItem(CURRENT_KEY) === name) localStorage.removeItem(CURRENT_KEY);
+    try {
+      localStorage.removeItem(DATA_PREFIX + name);
+      localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
+      if (localStorage.getItem(CURRENT_KEY) === name) localStorage.removeItem(CURRENT_KEY);
+    } catch (e) { /* nothing to undo */ }
+  }
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged or stale list must not let a new,
+     copied, imported or renamed worksheet land on a saved one). */
+  function nameTaken(n) {
+    if (listNames().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
   }
   function uniqueName(base) {
-    var names = listNames();
-    if (names.indexOf(base) === -1) return base;
+    base = String(base == null ? '' : base).trim() || 'New Worksheet';
+    if (!nameTaken(base)) return base;
     var i = 2;
-    while (names.indexOf(base + ' (' + i + ')') !== -1) i++;
+    while (nameTaken(base + ' (' + i + ')')) i++;
     return base + ' (' + i + ')';
   }
-
+  /* A failed save is said, not swallowed; the note stays until a save works. */
+  var saveFailed = false;
+  function save() {
+    var good = true;
+    try { saveNamed(state.name, state); } catch (e) { good = false; }
+    if (!good) {
+      saveFailed = true;
+      setShareNote('Could not save \u201c' + state.name + '\u201d: this browser\u2019s storage may be full. Your latest changes are on screen but will be lost when you close the tab.', true);
+    } else if (saveFailed) { saveFailed = false; setShareNote(''); }
+    return good;
+  }
+  /* Rename writes the record under its new name FIRST and deletes the old one only when that write is confirmed; if
+     storage refuses, the name goes back and the old record is untouched. */
+  function renameTo(n) {
+    var old = state.name;
+    state.name = n;
+    if (!save()) {
+      state.name = old;
+      try { localStorage.removeItem(DATA_PREFIX + n); var l = readList(); if (l && l.indexOf(n) > -1) localStorage.setItem(LIST_KEY, JSON.stringify(l.filter(function (x) { return x !== n; }))); localStorage.setItem(CURRENT_KEY, old); } catch (e) { /* storage is full: nothing more to undo */ }
+      return false;
+    }
+    deleteNamed(old);
+    return true;
+  }
+  function unreadableNote(name) {
+    setShareNote('\u201c' + name + '\u201d could not be read, so it was not opened. It is still stored as it was.', true);
+  }
+  function renameFailedNote() {
+    setShareNote('Could not rename: this browser\u2019s storage may be full. The name was put back and nothing was changed.', true);
+  }
   function migrateLegacyIfNeeded() {
     if (listNames().length) return;
     var legacy = null;
@@ -358,26 +411,30 @@
     }
   }
 
+  /* A worksheet that can be opened: it has a list of steps. */
+  function openable(name) {
+    var r = loadNamed(name);
+    return r && Array.isArray(r.steps) ? r : null;
+  }
+  function prepared(r) {
+    if (!r.mode) r.mode = DEFAULT_MODE;
+    if (!r.steps.length) r.steps = defaultSteps(r.mode);
+    return r;
+  }
+  /* The worksheet to open when the current one cannot be read: the first saved worksheet that can be, else a blank one
+     under a name no saved worksheet has. */
+  function firstReadable() {
+    var names = listNames();
+    for (var i = 0; i < names.length; i++) { var r = openable(names[i]); if (r) return prepared(r); }
+    return prepared({ name: uniqueName('New Worksheet'), activityName: '', copyCount: 10, mode: DEFAULT_MODE, steps: [] });
+  }
   function load() {
     migrateLegacyIfNeeded();
-    var currentName = localStorage.getItem(CURRENT_KEY);
-    var loaded = currentName ? loadNamed(currentName) : null;
-    if (!loaded) {
-      var names = listNames();
-      loaded = names.length ? loadNamed(names[0]) : null;
-    }
-    if (loaded && Array.isArray(loaded.steps) && loaded.steps.length) {
-      state = loaded;
-      if (!state.name) state.name = 'My Worksheet';
-    } else {
-      state = { name: uniqueName('New Worksheet'), activityName: '', copyCount: 10, mode: DEFAULT_MODE, steps: [] };
-    }
-    if (!state.mode) state.mode = DEFAULT_MODE;
-    if (!state.steps.length) state.steps = defaultSteps(state.mode);
+    var currentName = null;
+    try { currentName = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
+    var loaded = currentName ? openable(currentName) : null;
+    state = loaded ? prepared(loaded) : firstReadable();
     save();
-  }
-  function save() {
-    try { saveNamed(state.name, state); } catch (e) { /* storage full/blocked */ }
   }
 
   function renderWorksheetSwitch() {
@@ -388,12 +445,10 @@
   }
 
   function switchTo(name) {
-    var loaded = loadNamed(name);
-    if (!loaded) return;
-    state = loaded;
-    if (!state.mode) state.mode = DEFAULT_MODE;
-    if (!state.steps.length) state.steps = defaultSteps(state.mode);
-    localStorage.setItem(CURRENT_KEY, name);
+    var loaded = openable(name);
+    if (!loaded) { unreadableNote(name); renderWorksheetSwitch(); return; }
+    state = prepared(loaded);
+    try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* storage full */ }
     renderAll();
   }
 
@@ -515,10 +570,8 @@
     var oldName = state.name;
     var newName = els.worksheetName.value.trim() || oldName;
     if (newName !== oldName) {
-      deleteNamed(oldName);
-      state.name = uniqueName(newName);
-    }
-    save();
+      if (!renameTo(uniqueName(newName))) { renameFailedNote(); renderWorksheetSwitch(); els.worksheetName.value = state.name; return; }
+    } else save();
     renderWorksheetSwitch();
     els.worksheetName.value = state.name;
   });
@@ -554,14 +607,9 @@
   els.deleteWorksheetBtn.addEventListener('click', function () {
     if (!confirm('Delete "' + state.name + '" completely? This can’t be undone.')) return;
     deleteNamed(state.name);
-    var names = listNames();
-    if (names.length) {
-      switchTo(names[0]);
-    } else {
-      state = { name: 'New Worksheet', activityName: '', copyCount: 10, mode: DEFAULT_MODE, steps: defaultSteps(DEFAULT_MODE) };
-      save();
-      renderAll();
-    }
+    state = firstReadable();
+    save();
+    renderAll();
   });
 
   function halfSheetHtml() {
@@ -786,14 +834,22 @@
     els.printArea.innerHTML = html;
   }
 
+  /* Ctrl+P presses no button, so the sheets are built on beforeprint unless a button has just built them; a closed
+     preview or a finished print clears that, so Ctrl+P never prints a sheet built before the last edit. */
+  var built = false;
   els.printBtn.addEventListener('click', function () {
-    buildSheets();
+    buildSheets(); built = true;
     window.print();
   });
   els.previewBtn.addEventListener('click', function () {
-    buildSheets();
-    PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { els.printBtn.click(); } });
+    buildSheets(); built = true;
+    PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { els.printBtn.click(); }, onClose: function () { built = false; } });
   });
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    buildSheets();
+  });
+  window.addEventListener('afterprint', function () { built = false; });
 
   /* ---------- share a worksheet: _shared/share.js (Path 6 P3) ----------
      This tool keeps a NAMED LIBRARY (a list of names plus a blob per name),
@@ -872,9 +928,8 @@
         var wanted = String(decoded.name || decoded.activityName || '').trim() || 'Shared Worksheet';
         var name = uniqueName(wanted);
         var incoming = normalizeWorksheet(decoded, name);
-        saveNamed(name, incoming);
         state = incoming;
-        setShareNote('Loaded a shared worksheet as “' + name + '”. Nothing already saved here was changed.');
+        if (save()) setShareNote('Loaded a shared worksheet as “' + name + '”. Nothing already saved here was changed.');
         return true;
       }
     });

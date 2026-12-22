@@ -17,9 +17,10 @@ import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 
 const PORT = 10683;
 const BASE = `http://127.0.0.1:${PORT}`;
+const M = n => 'REALMARK-' + n.slice(0, 12);
 const T = {
   file: '112-poetry-toolkit.html', list: 'pt:list', data: 'pt:data:', current: 'pt:current', def: 'New poem', shareFixed: 'Shared poem',
-  rec: n => ({ form: 'haiku', title: 'Poem', lines: ['REALMARK'], analysis: {} }),
+  rec: n => ({ form: 'haiku', title: 'Poem', lines: [M(n)], analysis: {} }),
   nameSel: '#projName', switchSel: '#projSwitch', newBtn: '#newBtn', delBtn: '#delBtn', note: '#note', share: 'poem',
   edit: async pg => { await pg.fill('#titleInput', 'EDITED'); await pg.dispatchEvent('#titleInput', 'input'); },
   preview: { btn: '#previewBlankBtn', area: '#printArea' }
@@ -53,7 +54,7 @@ const open = async (pairs, o = {}) => {
   await pg.goto(o.url || `${BASE}/Tools/${T.file}`, { waitUntil: 'load' }); await settle(pg, 250);
   return pg;
 };
-const real = (pg, name) => pg.evaluate(([k, m]) => (localStorage.getItem(k) || '').includes(m), [T.data + name, 'REALMARK']);
+const real = (pg, name) => pg.evaluate(([k, m]) => (localStorage.getItem(k) || '').includes(m), [T.data + name, M(name)]);
 const stored = (pg, name) => pg.evaluate(k => localStorage.getItem(k), T.data + name);
 const listOf = pg => pg.evaluate(k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return 'unreadable'; } }, T.list);
 const nameBox = pg => pg.$eval(T.nameSel, i => i.value);
