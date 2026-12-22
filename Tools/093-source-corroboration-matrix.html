@@ -284,12 +284,24 @@
       localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
     } catch (e) { /* nothing to undo */ }
   }
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged list must not let a new matrix
+     land on a saved one). */
+  function nameTaken(n) {
+    if (listNames().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
   function uniqueName(base) {
+    base = String(base || '').trim() || 'New matrix';
+    if (!nameTaken(base)) return base;
+    for (var i = 2; i < 10000; i++) { var n = base + ' (' + i + ')'; if (!nameTaken(n)) return n; }
+    return base;
+  }
+  /* The matrix to open when the current one cannot be read: the first saved matrix that can be, else a blank one
+     under a name no saved matrix has. */
+  function firstReadable() {
     var names = listNames();
-    if (names.indexOf(base) === -1) return base;
-    var i = 2;
-    while (names.indexOf(base + ' (' + i + ')') !== -1) i++;
-    return base + ' (' + i + ')';
+    for (var i = 0; i < names.length; i++) { var d = typeof names[i] === 'string' && loadDoc(names[i]); if (d) return d; }
+    return M.blankDoc(uniqueName('New matrix'));
   }
   function setNote(text, isError) {
     els.note.textContent = text || '';
@@ -411,7 +423,7 @@
 
   els.projSwitch.addEventListener('change', function () {
     var d = loadDoc(els.projSwitch.value);
-    if (!d) return;
+    if (!d) { setNote('"' + els.projSwitch.value + '" could not be read, so it was not opened. It is still stored as it was.', true); refreshSwitch(); return; }
     doc = d; saveDoc(); setNote(''); refreshAll();
   });
   els.newBtn.addEventListener('click', function () {
@@ -434,14 +446,13 @@
   els.projName.addEventListener('change', function () {
     var n = els.projName.value.trim();
     if (!n || n === doc.name) { els.projName.value = doc.name; return; }
-    if (listNames().indexOf(n) > -1) { setNote('A matrix with that name already exists.', true); els.projName.value = doc.name; return; }
+    if (nameTaken(n)) { setNote('A matrix with that name already exists.', true); els.projName.value = doc.name; return; }
     deleteDoc(doc.name); doc.name = n; saveDoc(); refreshSwitch();
   });
   els.delBtn.addEventListener('click', function () {
     if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
     deleteDoc(doc.name);
-    var names = listNames();
-    doc = (names.length && loadDoc(names[0])) || M.blankDoc('New matrix');
+    doc = firstReadable();
     saveDoc(); refreshAll();
   });
 
@@ -529,7 +540,7 @@
   function wirePreview(previewBtn, build, printBtn) {
     printBtn.addEventListener('click', function () { if (build()) window.print(); });
     previewBtn.addEventListener('click', function () {
-      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); }, onClose: function () { built = false; } });
     });
   }
   wirePreview(els.previewSheetBtn, buildSheet, els.printSheetBtn);
@@ -573,7 +584,7 @@
       var last = null;
       try { last = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
       doc = (last && loadDoc(last)) || null;
-      if (!doc) { var names = listNames(); doc = (names.length && loadDoc(names[0])) || M.blankDoc('New matrix'); }
+      if (!doc) doc = firstReadable();
     }
     refreshAll();
   }

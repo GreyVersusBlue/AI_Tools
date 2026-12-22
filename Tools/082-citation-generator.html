@@ -317,7 +317,8 @@
   function loadDoc(name) {
     try {
       var raw = localStorage.getItem(DATA_PREFIX + name);
-      return raw ? JSON.parse(raw) : null;
+      var d = raw ? JSON.parse(raw) : null;
+      return d && typeof d === 'object' && !Array.isArray(d) ? d : null;
     } catch (e) { return null; }
   }
   function saveDoc(d) {
@@ -593,13 +594,16 @@
       if (!doc.sources) doc.sources = [];
       try { localStorage.setItem(CURRENT_KEY, doc.name); } catch (e) {}
       refreshAll();
+    } else {
+      setShareNote('\u201c' + name + '\u201d could not be read, so it was not opened. It is still stored as it was.', true);
+      refreshProjSelect();
     }
   });
 
   els.newListBtn.addEventListener('click', function () {
-    var name = window.prompt('Name this citation list:', 'New List');
-    if (!name) return;
-    doc = { name: name.trim(), style: doc.style, sources: [] };
+    var name = window.prompt('Name this citation list:', uniqueName('New List'));
+    if (!name || !name.trim()) return;
+    doc = { name: uniqueName(name), style: doc.style, sources: [] };
     saveDoc(doc);
     refreshAll();
   });
@@ -607,7 +611,7 @@
   els.projName.addEventListener('change', function () {
     var newName = els.projName.value.trim();
     if (!newName || newName === doc.name) { els.projName.value = doc.name; return; }
-    if (listNames().indexOf(newName) > -1) { setNote('A list with that name already exists.', true); els.projName.value = doc.name; return; }
+    if (nameTaken(newName)) { setNote('A list with that name already exists.', true); els.projName.value = doc.name; return; }
     deleteDoc(doc.name);
     doc.name = newName;
     saveDoc(doc);
@@ -617,8 +621,7 @@
   els.delListBtn.addEventListener('click', function () {
     if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
     deleteDoc(doc.name);
-    var names = listNames();
-    doc = (names.length && loadDoc(names[0])) || { name: 'My Citations', style: 'mla', sources: [] };
+    doc = firstReadable();
     saveDoc(doc);
     refreshAll();
   });
@@ -662,7 +665,7 @@
   function printList() { if (buildList()) window.print(); }
   els.printBtn.addEventListener('click', printList);
   els.previewListBtn.addEventListener('click', function () {
-    if (buildList()) PrintKit.preview({ trigger: els.previewListBtn, onPrint: printList });
+    if (buildList()) PrintKit.preview({ trigger: els.previewListBtn, onPrint: printList, onClose: function () { built = false; } });
   });
 
   var P = window.CgPrintables;
@@ -758,7 +761,7 @@
     function print() { if (build()) window.print(); }
     printBtn.addEventListener('click', print);
     previewBtn.addEventListener('click', function () {
-      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: print });
+      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: print, onClose: function () { built = false; } });
     });
   }
   wire(els.previewChartBtn, els.printChartBtn, buildChart);
@@ -797,12 +800,25 @@
 
   /** Suffixes a name until it does not collide with a list already saved
       here, so an arrival never lands on top of one. */
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged list must not let a new list
+     land on a saved one). Used for New, the shared-link arrival, the rename check and the blank that opens when
+     nothing saved can be read. */
+  function nameTaken(n) {
+    if (listNames().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
   function uniqueName(base) {
+    base = String(base || '').trim() || 'My Citations';
+    if (!nameTaken(base)) return base;
+    for (var i = 2; i < 10000; i++) { var n = base + ' (' + i + ')'; if (!nameTaken(n)) return n; }
+    return base;
+  }
+  /* The list to open when the current one cannot be read: the first saved list that can be, else a blank one
+     under a name no saved list has. */
+  function firstReadable() {
     var names = listNames();
-    if (names.indexOf(base) === -1) return base;
-    var i = 2;
-    while (names.indexOf(base + ' (' + i + ')') !== -1) i++;
-    return base + ' (' + i + ')';
+    for (var i = 0; i < names.length; i++) { var d = typeof names[i] === 'string' && loadDoc(names[i]); if (d) return d; }
+    return { name: uniqueName('My Citations'), style: 'mla', sources: [] };
   }
 
   Share.mount(els.shareBtn, {
@@ -865,10 +881,7 @@
       var lastName = null;
       try { lastName = localStorage.getItem(CURRENT_KEY); } catch (e) {}
       doc = (lastName && loadDoc(lastName)) || null;
-      if (!doc) {
-        var names = listNames();
-        doc = (names.length && loadDoc(names[0])) || { name: 'My Citations', style: 'mla', sources: [] };
-      }
+      if (!doc) doc = firstReadable();
       if (!doc.style) doc.style = 'mla';
       if (!doc.sources) doc.sources = [];
       saveDoc(doc);

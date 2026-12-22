@@ -211,6 +211,80 @@ try {
     eq(v.map(x => x.id), [], `nor on Present (${dark ? 'dark' : 'light'})`);
     await page.context().close();
   }
+  // ---- AI-458: saved work is never written over (New, a share link, Rename, a damaged save, Delete) and Ctrl+P after a closed preview ----
+  {
+    const T = { file: '111-cer-argument-builder.html', p: 'cer:', def: 'New paragraph', nu: '#newBtn', del: '#delBtn', share: 'cer', edit: '#f-claim', preview: '#previewBlankBtn',
+      rec: n => (({ name: n, question: 'REALMARK', claim: 'c', evidence: [{ text: '', source: '' }] })) };
+    const N80 = 'N'.repeat(80), N81 = N80 + 'X';
+    const seedOf = (saves, current) => {
+      const o = [[T.p + 'list', JSON.stringify(saves.map(s => s.name))]];
+      saves.forEach(s => o.push([T.p + 'data:' + s.name, s.raw != null ? s.raw : JSON.stringify(T.rec(s.name))]));
+      o.push([T.p + 'current', current || saves[0].name]);
+      return o;
+    };
+    const swOpen = async (pairs, url, answer) => {
+      const pg = await prepPage(browser, BASE, { width: 1280, height: 900 });
+      pg.on('dialog', d => d.accept(answer));
+      await pg.addInitScript(ps => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); ps.forEach(([k, v]) => localStorage.setItem(k, v)); } window.print = () => {}; }, pairs);
+      await pg.goto(url || `${BASE}/Tools/${T.file}`, { waitUntil: 'load' }); await settle(pg, 200);
+      return pg;
+    };
+    const real = (pg, name) => pg.evaluate(k => (localStorage.getItem(k) || '').includes('REALMARK'), T.p + 'data:' + name);
+    const stored = (pg, name) => pg.evaluate(k => localStorage.getItem(k), T.p + 'data:' + name);
+    const edit = async pg => { if (T.edit) { await pg.fill(T.edit, 'EDITED'); await pg.dispatchEvent(T.edit, 'change'); await settle(pg, 200); } };
+    let pg = await swOpen(seedOf([{ name: 'Mine' }]), null, 'Mine');
+    await pg.click(T.nu); await settle(pg, 150);
+    ok(await real(pg, 'Mine'), 'saved work: New typed with a name that is saved does not write over it');
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: N80 }]), null, N80);
+    await pg.click(T.nu); await settle(pg, 150);
+    ok(await real(pg, N80), 'saved work: New typed with an 80-character saved name does not write over it');
+    ok(await pg.evaluate(p => JSON.parse(localStorage.getItem(p + 'list')).length, T.p) === 2, 'saved work: and it is a second save');
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: 'Other' }]));
+    const link = await pg.evaluate(([p, param, n]) => { const d = JSON.parse(localStorage.getItem(p + 'data:Other').replace(/REALMARK/g, 'ARRIVAL')); d.name = n; return StateLink.buildShareUrl(param, d, { base: location.href.split('?')[0] }); }, [T.p, T.share, N80]);
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: N80 }]), link);
+    ok(await real(pg, N80), 'saved work: a share link named like an 80-character saved name does not write over it');
+    ok((await pg.$eval('#projName', i => i.value)) !== N80, 'saved work: the arrival opens under another name');
+    await pg.context().close();
+    for (const [label, saves, current] of [
+      ['a damaged current save', [{ name: 'Bad', raw: '{{{' }, { name: T.def }], 'Bad'],
+      ['a damaged first save and no current one', [{ name: 'Bad', raw: '{{{' }, { name: T.def }], 'Gone'] ]) {
+      pg = await swOpen(seedOf(saves, current));
+      await edit(pg);
+      ok(await real(pg, T.def), `saved work: ${label} does not open a blank over the real "${T.def}"`);
+      eq(await stored(pg, 'Bad'), '{{{', `saved work: ${label} stays stored as it was`);
+      await pg.context().close();
+    }
+    pg = await swOpen(seedOf([{ name: T.def, raw: '{{{' }], T.def));
+    await edit(pg);
+    eq(await stored(pg, T.def), '{{{', 'saved work: a damaged save is not written over by the blank that opens');
+    ok(await pg.evaluate(p => JSON.parse(localStorage.getItem(p + 'list')).length, T.p) === 2, 'saved work: the blank has its own name');
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: 'A' }, { name: 'Bad', raw: '{{{' }, { name: T.def }], 'A'));
+    await pg.click(T.del); await settle(pg, 150);
+    ok(await real(pg, T.def), `saved work: Delete, with a damaged save first, does not open a blank over the real "${T.def}"`);
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: N80 }, { name: 'Z' }], 'Z'));
+    await pg.fill('#projName', N81); await pg.dispatchEvent('#projName', 'change'); await settle(pg, 150);
+    await pg.reload({ waitUntil: 'load' }); await settle(pg, 200); await edit(pg);
+    ok(await real(pg, N80), 'saved work: Rename to a name whose first 80 characters are a saved name does not write over it');
+    await pg.context().close();
+    // a save that cannot be read is not opened from the menu, and says so
+    pg = await swOpen(seedOf([{ name: 'A' }, { name: 'Bad', raw: '{{{' }], 'A'));
+    await pg.selectOption('#projSwitch', 'Bad'); await settle(pg, 150);
+    eq(await stored(pg, 'Bad'), '{{{', 'saved work: choosing a damaged save leaves it stored');
+    eq(await pg.$eval('#projName', i => i.value), 'A', 'saved work: and the page stays on the save that was open');
+    await pg.context().close();
+    // Ctrl+P after a closed preview prints the current sheet, not the one the preview built
+    pg = await swOpen(seedOf([{ name: 'Mine' }]));
+    await pg.click(T.preview); await settle(pg, 300);
+    await pg.keyboard.press('Escape'); await settle(pg, 300);
+    await pg.evaluate(() => { document.getElementById('printArea').textContent = 'STALE SHEET'; window.dispatchEvent(new Event('beforeprint')); });
+    ok(!(await pg.$eval('#printArea', a => a.textContent)).includes('STALE SHEET'), 'saved work: Ctrl+P after a closed preview builds the current sheet');
+    await pg.context().close();
+  }
 } catch (e) {
   failed++; console.log('  FAIL threw: ' + (e && e.stack || e));
 } finally {
