@@ -8,7 +8,7 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
-## AI-455 (selector line code, in-process): new tool 156 Function Families Grapher, all four steps (wishlist WM01; `CACHE_VERSION` v1013, one above main's v1012; no decision numbers)
+## AI-455 (selector line code, in-process): new tool 156 Function Families Grapher, all four steps (wishlist WM01; `CACHE_VERSION` v1014, one above main's v1013; no decision numbers)
 
 **What shipped.** `Tools/156-function-grapher.html` with `Tools/function-grapher/` (`fg-core.js` pure `FuncGrapher`, two suites), on the sim kit. Six families (linear, quadratic, absolute value, square root, cubic, exponential base 2) as y = a·f(x − h) + k, a in quarters from −5 to 5 and never 0, h and k in halves from −10 to 10, the parent dashed behind. The stage is the equation, a −10 to 10 plane, and a key that names each mark with its coordinates. The side column has standard and factored form (or slope-intercept for a line), domain, range and a seven-row table centered on h or from a typed first x. A trace point drags along the curve in halves. "Match my graph" draws a numbered hidden target; the class steers the sliders until its graph lies on it, or Reveal. A printed sheet of 4 or 6 graphs from a sheet number, each with an equation box, and a key.
 

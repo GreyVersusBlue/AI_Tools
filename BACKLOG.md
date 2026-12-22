@@ -15207,7 +15207,7 @@ v722): see HISTORY.*
 
 ### 156 — Function Families Grapher
 
-*`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1013). See HISTORY.*
+*`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1014). See HISTORY.*
 
 - **Not built: typed equations.** They wait for a shared expression parser (`_shared/expr.js`, G04), which does not exist (checked 2026-12-21).
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 156 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file) and a home `tasks` entry.
