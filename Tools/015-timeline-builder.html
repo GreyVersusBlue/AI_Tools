@@ -3799,7 +3799,12 @@
           renderAll();
         }
         sayMissingPhotos();
-        return TimelineImage.gc(everyPhoto().filter(TimelineImage.isRef));
+        /* The keep-list is every reference in the RAW TEXT of every saved timeline (listed or
+           not, parseable or not), plus the open one. A list or record that cannot be read
+           must not make its photos look unused; if storage cannot be read, delete nothing. */
+        var held = MediaDB.refsInStorage(['gvb-timeline:*']);
+        if (held === null) return 0;
+        return TimelineImage.gc(everyPhoto().filter(TimelineImage.isRef).concat(held));
       })['catch'](function () { /* reads never block the page; a failed save says so in save() */ });
   }
 
