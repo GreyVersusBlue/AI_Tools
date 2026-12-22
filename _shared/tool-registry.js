@@ -2688,6 +2688,16 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'angle-relationships',
+      title: 'Angle Relationships Explorer',
+      file: 'Tools/159-angle-relationships.html',
+      category: 'math',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The tab, the transversal's angle, the kind of pair and which pair is
+         lit, the add-up angles and the triangle travel in a ?sim= link or a file (AI-459). */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
       slug: 'time-zone-explorer',
       title: 'Time Zone Explorer',
       file: 'Tools/151-time-zone-explorer.html',

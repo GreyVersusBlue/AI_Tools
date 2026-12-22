@@ -110,11 +110,12 @@ eq(A.nameOf('same-side-interior'), 'Same-side interior angles', 'names');
 {
   eq(A.addView({ kind: 'complementary', x: 35 }), { kind: 'complementary', x: 35, y: 55, total: 90, words: '35° + 55° = 90°' }, 'complementary 35');
   eq(A.addView({ kind: 'supplementary', x: 120 }).y, 60, 'supplementary 120');
-  eq(A.normalizeAdd({ kind: 'complementary', x: 120 }).x, 89, 'complementary x is at most 89');
-  eq(A.normalizeAdd({ kind: 'supplementary', x: 0 }).x, 1, 'supplementary x is at least 1');
+  eq(A.normalizeAdd({ kind: 'complementary', x: 120 }).x, 85, 'complementary x is at most 85');
+  eq(A.normalizeAdd({ kind: 'supplementary', x: 0 }).x, 5, 'supplementary x is at least 5');
+  eq(A.normalizeAdd({ kind: 'supplementary', x: 999 }).x, 175, 'supplementary x is at most 175');
   eq(A.normalizeAdd({ kind: 'x', x: 'z' }), { kind: 'complementary', x: 35 }, 'junk add');
-  for (let x = 1; x <= 89; x++) { const v = A.addView({ kind: 'complementary', x }); ok(v.x + v.y === 90 && v.y >= 1, `complement ${x}`); }
-  for (let x = 1; x <= 179; x++) { const v = A.addView({ kind: 'supplementary', x }); ok(v.x + v.y === 180 && v.y >= 1, `supplement ${x}`); }
+  for (let x = 5; x <= 85; x++) { const v = A.addView({ kind: 'complementary', x }); ok(v.x === x && v.x + v.y === 90 && v.y >= 5, `complement ${x}`); }
+  for (let x = 5; x <= 175; x++) { const v = A.addView({ kind: 'supplementary', x }); ok(v.x === x && v.x + v.y === 180 && v.y >= 5, `supplement ${x}`); }
 }
 {
   for (let a = 20; a <= 140; a++) for (let b = 20; b <= 140; b++) {

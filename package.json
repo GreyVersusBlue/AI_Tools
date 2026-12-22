@@ -480,6 +480,8 @@
     "test:trig-explorer": "node Tools/trig-explorer/test/smoke-trig-explorer.mjs",
     "test:fg-core": "node Tools/function-grapher/test/fg-core.test.mjs",
     "test:function-grapher": "node Tools/function-grapher/test/smoke-function-grapher.mjs",
+    "test:ar-core": "node Tools/angle-relationships/test/ar-core.test.mjs",
+    "test:angle-relationships": "node Tools/angle-relationships/test/smoke-angle-relationships.mjs",
     "test:csch-core": "node Tools/conference-scheduler/test/core.test.mjs",
     "test:pp-core": "node Tools/performance-program/test/core.test.mjs",
     "test:performance-program": "node Tools/performance-program/test/smoke-performance-program.mjs",

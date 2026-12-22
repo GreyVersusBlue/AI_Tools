@@ -91,12 +91,13 @@
   }
 
   /* ── the other two tabs ── */
+  var ADD_MIN = 5;   /* neither angle is under 5 degrees: a thinner wedge cannot be labelled on the stage */
   function complement(x) { return 90 - x; }
   function supplement(x) { return 180 - x; }
   function normalizeAdd(o) {
     o = o || {};
     var kind = o.kind === 'supplementary' ? 'supplementary' : 'complementary';
-    return { kind: kind, x: clampInt(o.x, 1, kind === 'complementary' ? 89 : 179, kind === 'complementary' ? 35 : 70) };
+    return { kind: kind, x: clampInt(o.x, ADD_MIN, (kind === 'complementary' ? 90 : 180) - ADD_MIN, kind === 'complementary' ? 35 : 70) };
   }
   function addView(o) {
     var n = normalizeAdd(o), total = n.kind === 'complementary' ? 90 : 180;
@@ -267,7 +268,7 @@
   }
 
   root.AngleRel = {
-    MINUS: MINUS, DEG: DEG, THETA_MIN: THETA_MIN, THETA_MAX: THETA_MAX, TRI_MIN: TRI_MIN, TRI_MAX: TRI_MAX, TRI_SUM_MAX: TRI_SUM_MAX,
+    MINUS: MINUS, DEG: DEG, THETA_MIN: THETA_MIN, THETA_MAX: THETA_MAX, TRI_MIN: TRI_MIN, TRI_MAX: TRI_MAX, ADD_MIN: ADD_MIN, TRI_SUM_MAX: TRI_SUM_MAX,
     PAIRS: PAIRS, KIND_IDS: KIND_IDS, KINDS: KINDS, KIND_WORDS: KIND_WORDS, DRAW_THETAS: DRAW_THETAS,
     normalizeTheta: normalizeTheta, angles: angles, span: span, pairsOf: pairsOf, nameOf: nameOf, ruleOf: ruleOf, ruleWords: ruleWords,
     relation: relation, pairWords: pairWords,

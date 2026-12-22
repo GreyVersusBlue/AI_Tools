@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Angle Relationships Explorer</title>
+<meta name="description" content="Two parallel lines cut by a transversal you turn to any angle from 20 to 160 degrees. Pick a kind of angle pair (corresponding, alternate interior, alternate exterior, same-side interior, vertical, linear pair) and the two angles light up with their measures and the rule. Two more tabs: complementary and supplementary pairs, and the triangle with its exterior angle. Nothing is stored.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/159-angle-relationships.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/159-angle-relationships.html">
+<meta property="og:title" content="Angle Relationships Explorer — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Two parallel lines cut by a transversal you turn to any angle from 20 to 160 degrees. Pick a kind of angle pair (corresponding, alternate interior, alternate exterior, same-side interior, vertical, linear pair) and the two angles light up with their measures and the rule. Two more tabs: complementary and supplementary pairs, and the triangle with its exterior angle. Nothing is stored.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Angle Relationships Explorer — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Two parallel lines cut by a transversal you turn to any angle from 20 to 160 degrees. Pick a kind of angle pair (corresponding, alternate interior, alternate exterior, same-side interior, vertical, linear pair) and the two angles light up with their measures and the rule. Two more tabs: complementary and supplementary pairs, and the triangle with its exterior angle. Nothing is stored.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<!-- 159 Angle Relationships Explorer (wishlist WM02, AI-459, 2026-12-21). A teacher-run projector page on the simulation kit
+     (_shared/sim-kit.js; its header is the reference). Every number, every pair and every rule comes from ONE place,
+     Tools/angle-relationships/ar-core.js (AngleRel), pure and held by Tools/angle-relationships/test/ar-core.test.mjs.
+
+     THE STAGE is one 900 by 600 picture. PARALLEL LINES: two horizontal lines and a transversal through the middle of the
+     picture, turned by a round handle (or the slider, or the keys) to any whole degree from 20 to 160. The eight angles are
+     numbered as a US textbook numbers them (1 to 4 round the top crossing clockwise from the upper left, 5 to 8 round the
+     bottom one). Picking a kind of pair lights exactly two angles: a filled wedge, a double arc and a label that reads the
+     measure, all in one orange, so colour is never the only cue. The caption names the pair and writes its rule with the numbers.
+     "Show all measures" turns every label from its number to its measure.
+
+     LABELS ARE PLACED, NEVER GUESSED (as in 152): each is tried at spots along its angle's bisector, farther and farther
+     out, measured with getBBox, and kept at the first spot inside the picture that covers no line, no arc, no handle, no caption
+     and no other label. A label with no free spot nearer is put at the nearest free spot on the whole picture; one with none at
+     all is left off the picture and noted in ar.dropped(), which the suite holds empty for every angle from 20 to 160.
+
+     PAIRS THAT ADD UP: complementary (90) and supplementary (180) angles from a ray you turn. TRIANGLE: the angles at A and B
+     (the third follows), the angle sum, and the exterior angle at the vertex you choose, lit with the two remote interior angles.
+
+     Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. The setup
+     travels in a ?sim= link or a file. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .app-header { margin-bottom: 0.6rem; }
+  .app-header .sub, .app-header .back-link { font-size: 1.05rem; }
+  .sim-stage { background: var(--card); }
+  /* one column in fullscreen: without rows of their own height, the stage's row collapses in the fixed-height grid and
+     the picture covers the controls (the kit has no rule for it; BACKLOG.md, sim-kit) */
+  @media (max-width: 1099px) { .sim-app.is-fullscreen { grid-template-rows: max-content max-content; } }
+
+  /* the tabs */
+  .ar-tabs { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; margin-right: 0.6rem; }
+  .ar-tab { font: inherit; font-size: 1.15rem; font-weight: 600; padding: 0.3rem 0.8rem; border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--card); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .ar-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  .ar-tab:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  /* the picture's own colours, scoped to the picture. The stage is a .paper-sheet, white in both themes, so there is one
+     set. Colour is never the only signal: a lit angle has a filled wedge and a double arc as well as its orange. */
+  #svg { --ar-line: #1a1a1a; --ar-trans: #1f5fa8; --ar-lit: #b4531a; --ar-lit2: #1f5fa8; --ar-dim: #555; }
+  #svg text { font-size: 28px; font-weight: 600; fill: #1a1a1a; }
+  #svg text.ar-title { font-size: 30px; font-weight: 700; }
+  #svg text.ar-cap { font-size: 28px; font-weight: 600; }
+  #svg text.ar-lab { paint-order: stroke; stroke: #fff; stroke-width: 6px; stroke-linejoin: round; fill: var(--ar-dim); }
+  #svg text.ar-lab.ar-lit { fill: var(--ar-lit); font-weight: 800; }
+  #svg text.ar-lab.ar-lit2 { fill: var(--ar-lit2); font-weight: 800; }
+  #svg text.ar-lab.ar-ink { fill: #1a1a1a; }
+  #svg text.ar-lab.ar-vtx { font-weight: 800; }
+  .ar-par { fill: none; stroke: var(--ar-line); stroke-width: 4; }
+  .ar-chev { fill: none; stroke: var(--ar-line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .ar-trans { fill: none; stroke: var(--ar-trans); stroke-width: 5; stroke-linecap: round; }
+  .ar-dot { fill: var(--ar-line); }
+  .ar-arc { fill: none; stroke: var(--ar-dim); stroke-width: 2.5; }
+  .ar-arc.ar-lit { stroke: var(--ar-lit); stroke-width: 5; }
+  .ar-arc.ar-lit2 { stroke: var(--ar-lit2); stroke-width: 5; }
+  .ar-wedge { stroke: none; }
+  .ar-wedge.ar-lit { fill: var(--ar-lit); opacity: 0.22; }
+  .ar-wedge.ar-lit2 { fill: var(--ar-lit2); opacity: 0.2; }
+  .ar-rt { fill: none; stroke: var(--ar-line); stroke-width: 3; }
+  .ar-side { fill: none; stroke: var(--ar-line); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .ar-ext { fill: none; stroke: var(--ar-lit); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 14 9; }
+  .ar-ray { fill: none; stroke: var(--ar-trans); stroke-width: 5; stroke-linecap: round; }
+  .ar-handle .ar-knob { fill: var(--ar-trans); stroke: #fff; stroke-width: 3; }
+  .ar-handle .ar-arrow { fill: #fff; }
+  .ar-handle .ar-hit { fill: transparent; stroke: none; }
+  .ar-handle:focus { outline: none; }
+  .ar-handle:focus-visible .ar-hit { stroke: #1a1a1a; stroke-width: 3; stroke-dasharray: 6 4; }
+
+  /* the side column is controls only: what the room reads is on the stage, at 28 px */
+  #ctl .sim-choice { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; }
+  #ctl .sim-choice legend { grid-column: 1 / -1; }
+  .ar-pairrow { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0; }
+  .ar-pairno { align-self: center; font-size: 1.1rem; font-weight: 600; }
+  .ar-note-side { margin: 0.4rem 0 0; font-size: 1.1rem; color: var(--muted); }
+  #bar { gap: 0.35rem; }
+  .ar-printbox { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .ar-printbox h2 { margin: 0; font-size: 1.25rem; }
+  .ar-printbox label { font-weight: 600; }
+  .ar-printbox select { max-width: 100%; min-width: 0; font: inherit; padding: 0.3rem; }
+  .ar-printbtns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <a class="back-link" href="../index.html">&larr; Toolkit</a>
+    <h1>Angle Relationships Explorer</h1>
+    <p class="sub" id="sub">Turn the transversal, then pick a kind of angle pair to see which two angles it lights and what the rule is.</p>
+  </div>
+</header>
+<main>
+  <div class="toolbar sim-toolbar" id="bar">
+    <span class="ar-tabs" role="tablist" aria-label="Mode" id="tabs"></span>
+    <button type="button" class="sim-btn" id="reset">Reset</button>
+    <button type="button" class="sim-btn" id="shot">Snapshot</button>
+    <button type="button" class="sim-btn" id="share">Share</button>
+    <button type="button" class="sim-btn" id="full">Fullscreen</button>
+  </div>
+  <p class="share-note" id="shareNote" hidden></p>
+  <div id="simApp" class="sim-app">
+    <div id="stage" class="sim-stage paper-sheet">
+      <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="Two parallel lines cut by a transversal"></svg>
+    </div>
+    <div id="panel" class="sim-side" role="tabpanel" aria-labelledby="tab-lines">
+      <div id="linesPanel">
+        <div id="ctl"></div>
+        <div class="ar-pairrow">
+          <button type="button" class="sim-btn" id="prevPair">Previous pair</button>
+          <button type="button" class="sim-btn" id="nextPair">Next pair</button>
+          <span class="ar-pairno" id="pairNo"></span>
+        </div>
+        <div id="ctl2"></div>
+        <p class="ar-note-side">Drag the round handle at the end of the transversal to turn it (or focus it and press the arrow keys: Left or Up turns it to a bigger angle). The angles are numbered clockwise from the upper left: 1 to 4 at the top crossing, 5 to 8 at the bottom one.</p>
+      </div>
+      <div id="addPanel" hidden>
+        <div id="addCtl"></div>
+        <p class="ar-note-side">Drag the round handle, or use the slider, to turn the middle ray.</p>
+      </div>
+      <div id="triPanel" hidden>
+        <div id="triCtl"></div>
+        <p class="ar-note-side">The exterior angle is made by extending a side past a corner. It equals the two remote interior angles, the inside angles at the other two corners.</p>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/rng.js"></script>
+<script src="../_shared/sim-kit.js"></script>
+<script src="angle-relationships/ar-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var R = AngleRel;
+  var NS = 'http://www.w3.org/2000/svg';
+  var DEG = R.DEG;
+  var svg = $('svg');
+
+  /* ── the picture ── */
+  var W = 900, H = 600;
+  var LY1 = 225, LY2 = 415, MX = 450, MY = 320, LX0 = 50, LX1 = 850, HANDLE_R = 17;
+  var ARC1 = 36, ARC2 = 45;     /* the radii of a plain arc and of the second arc of a lit one */
+  var LINES_DEFAULT = { theta: 60, kind: 'none', which: 1, all: false };
+  var ADD_DEFAULT = { kind: 'complementary', x: 35 };
+  var TRI_DEFAULT = { A: 50, B: 60, exterior: 'B' };
+  var TABS = [
+    { id: 'lines', label: 'Parallel lines' },
+    { id: 'add', label: 'Pairs that add up' },
+    { id: 'triangle', label: 'Triangle' }
+  ];
+  var KIND_OPTIONS = [{ value: 'none', label: 'None' }, { value: 'corresponding', label: 'Corresponding' }, { value: 'alternate-interior', label: 'Alternate interior' },
+    { value: 'alternate-exterior', label: 'Alternate exterior' }, { value: 'same-side-interior', label: 'Same-side interior' }, { value: 'vertical', label: 'Vertical' },
+    { value: 'linear-pair', label: 'Linear pair' }];
+
+  var S = { tab: 'lines', lines: JSON.parse(JSON.stringify(LINES_DEFAULT)), add: JSON.parse(JSON.stringify(ADD_DEFAULT)), tri: JSON.parse(JSON.stringify(TRI_DEFAULT)) };
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text !== undefined) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function h(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function r1(v) { return (Math.round(v * 10) / 10).toString(); }
+  function rad(d) { return d * Math.PI / 180; }
+  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function pt(V, deg, r) { return { x: V.x + r * Math.cos(rad(deg)), y: V.y - r * Math.sin(rad(deg)) }; }   /* y up: a direction in degrees from the right-pointing line */
+
+  var gDraw = el('g', { id: 'draw' }, svg), gHandles = el('g', { id: 'handles' }, svg);
+
+  function handle(id, label, arrows) {
+    var g = el('g', { 'class': 'ar-handle sim-drag', id: id }, gHandles);
+    el('circle', { r: HANDLE_R + 9, 'class': 'ar-hit' }, g);
+    el('circle', { r: HANDLE_R, 'class': 'ar-knob' }, g);
+    el('path', { d: arrows, 'class': 'ar-arrow' }, g);
+    g.setAttribute('aria-label', label);
+    return g;
+  }
+  /* two curved-looking arrow heads either side of the knob: the handle turns something */
+  var TURN = 'M-12 2 L-4 -6 V-1 H4 V-6 L12 2 L4 10 V5 H-4 V10 Z';
+  var hT = handle('handleT', 'The transversal: drag it, or press the arrow keys, to turn it', TURN);
+  var hR = handle('handleR', 'The middle ray: drag it, or press the arrow keys, to turn it', TURN);
+
+  /* ── labels are placed, never guessed: each is tried at its candidate spots in turn, measured with getBBox, and kept at the
+     first spot inside the picture that covers no label, no handle, no caption, no line and no arc. ── */
+  var L = null;   /* the labeller of the picture being drawn: { g, boxes, segs, arcs, dropped } */
+  function newLabeller(g) { L = { g: g, boxes: [], segs: [], arcs: [], dropped: [] }; return L; }
+  function boxOf(t, pad) { var b = t.getBBox(); pad = pad || 0; return { l: b.x - pad, t: b.y - pad, r: b.x + b.width + pad, b: b.y + b.height + pad }; }
+  function hits(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
+  function inBox(x, y, b) { return x > b.l && x < b.r && y > b.t && y < b.b; }
+  function segHits(s, b) {
+    var len = Math.sqrt((s[2] - s[0]) * (s[2] - s[0]) + (s[3] - s[1]) * (s[3] - s[1])), n = Math.max(2, Math.ceil(len / 3));
+    for (var i = 0; i <= n; i++) if (inBox(s[0] + (s[2] - s[0]) * i / n, s[1] + (s[3] - s[1]) * i / n, b)) return true;
+    return false;
+  }
+  function arcHits(a, b) {
+    for (var d = a.from; d <= a.to + 1e-9; d += 1.5) { var p = pt(a, d, a.r); if (inBox(p.x, p.y, b)) return true; }
+    var q = pt(a, a.to, a.r); return inBox(q.x, q.y, b);
+  }
+  function addBox(b) { L.boxes.push(b); }
+  function addSeg(x1, y1, x2, y2) { L.segs.push([x1, y1, x2, y2]); }
+  function addArc(V, from, to, r) { L.arcs.push({ x: V.x, y: V.y, from: from, to: to, r: r }); }
+  function free(bx) {
+    if (bx.l < 4 || bx.r > W - 4 || bx.t < 4 || bx.b > H - 4) return false;
+    var i;
+    for (i = 0; i < L.boxes.length; i++) if (hits(bx, L.boxes[i])) return false;
+    for (i = 0; i < L.segs.length; i++) if (segHits(L.segs[i], bx)) return false;
+    for (i = 0; i < L.arcs.length; i++) if (arcHits(L.arcs[i], bx)) return false;
+    return true;
+  }
+  /* the label's baseline is a third of the font size below its centre */
+  function place(text, cls, key, cands, near) {
+    var t = el('text', { 'class': 'ar-lab ' + cls, 'data-label': key }, L.g, text);
+    function tryAt(c) {
+      t.setAttribute('x', r1(c.x)); t.setAttribute('y', r1(c.y + 10)); t.setAttribute('text-anchor', 'middle');
+      var bx = boxOf(t, 4);
+      if (free(bx)) { L.boxes.push(boxOf(t, 2)); return true; }
+      return false;
+    }
+    for (var i = 0; i < cands.length; i++) if (tryAt(cands[i])) return t;
+    if (near) {
+      var scan = [];
+      for (var y = 30; y <= 576; y += 12) for (var x = 30; x <= 870; x += 12) scan.push({ x: x, y: y, d: (x - near.x) * (x - near.x) + (y - near.y) * (y - near.y) });
+      scan.sort(function (a, b) { return a.d - b.d; });
+      for (var m = 0; m < scan.length; m++) if (tryAt(scan[m])) return t;
+    }
+    L.dropped.push(key);
+    t.parentNode.removeChild(t);
+    return null;
+  }
+  /* candidate centres along the bisector of an angle at V, from r0 out to r1 */
+  function along(V, mid, r0, r1_, step) {
+    var out = [];
+    for (var r = r0; r <= r1_; r += step || 6) { var p = pt(V, mid, r); out.push({ x: p.x, y: p.y }); }
+    return out;
+  }
+  function textBox(x, y, s, size, anchor) {
+    /* a caption line, drawn and recorded so no label lands on it */
+    var t = el('text', { x: x, y: y, 'text-anchor': anchor || 'middle', 'class': size === 'title' ? 'ar-title' : 'ar-cap' }, L.g, s);
+    L.boxes.push(boxOf(t, 4));
+    return t;
+  }
+
+  /* one angle's marks: the filled wedge, the arc (or two), at V from `from` to `to` degrees, counter-clockwise */
+  function arcPath(V, from, to, r) {
+    var a = pt(V, from, r), b = pt(V, to, r);
+    return 'M' + r1(a.x) + ' ' + r1(a.y) + ' A' + r + ' ' + r + ' 0 ' + ((to - from) > 180 ? 1 : 0) + ' 0 ' + r1(b.x) + ' ' + r1(b.y);
+  }
+  function drawAngle(V, from, to, litCls, key) {
+    var at = { 'data-angle': key === undefined ? '' : key };
+    if (litCls) {
+      var a = pt(V, from, ARC2), b = pt(V, to, ARC2);
+      el('path', { d: 'M' + r1(V.x) + ' ' + r1(V.y) + ' L' + r1(a.x) + ' ' + r1(a.y) + ' A' + ARC2 + ' ' + ARC2 + ' 0 0 0 ' + r1(b.x) + ' ' + r1(b.y) + ' Z', 'class': 'ar-wedge ' + litCls, 'data-angle': at['data-angle'] }, L.g);
+      el('path', { d: arcPath(V, from, to, ARC1), 'class': 'ar-arc ' + litCls, 'data-angle': at['data-angle'] }, L.g);
+      el('path', { d: arcPath(V, from, to, ARC2), 'class': 'ar-arc ' + litCls, 'data-angle': at['data-angle'] }, L.g);
+      addArc(V, from, to, ARC1); addArc(V, from, to, ARC2);
+    } else {
+      el('path', { d: arcPath(V, from, to, ARC1), 'class': 'ar-arc', 'data-angle': at['data-angle'] }, L.g);
+      addArc(V, from, to, ARC1);
+    }
+  }
+
+  /* ═════════ the parallel lines ═════════ */
+  var announcer = window.live = SimKit.announcer(document.body);
+  function linesGeom(theta) {
+    var t = rad(theta), c = Math.cos(t), s = Math.sin(t), hh = (LY2 - LY1) / 2;
+    /* the transversal runs through the middle of the picture; clip it to the part of the picture it may use */
+    var lo = -1e9, hi = 1e9;
+    function slab(p0, d, a, b) { if (Math.abs(d) < 1e-9) return; var t1 = (a - p0) / d, t2 = (b - p0) / d; lo = Math.max(lo, Math.min(t1, t2)); hi = Math.min(hi, Math.max(t1, t2)); }
+    slab(MX, c, 60, 840); slab(MY, -s, 150, 500);
+    return { c: c, s: s, P1: { x: MX + hh / Math.tan(t), y: LY1 }, P2: { x: MX - hh / Math.tan(t), y: LY2 },
+      A: { x: MX + lo * c, y: MY - lo * s }, B: { x: MX + hi * c, y: MY - hi * s }, H: { x: MX + hi * c, y: MY - hi * s } };   /* the handle sits on the transversal's upper end, clear of both lines and of every angle's arcs */
+  }
+  function litSet() {
+    var l = S.lines, out = {};
+    if (l.kind === 'none') return out;
+    var pr = R.pairsOf(l.kind), pair = pr[clampN(l.which, 1, pr.length) - 1];
+    out[pair[0]] = 'ar-lit'; out[pair[1]] = 'ar-lit';
+    return out;
+  }
+  function currentPair() {
+    var l = S.lines;
+    if (l.kind === 'none') return null;
+    var pr = R.pairsOf(l.kind);
+    return pr[clampN(l.which, 1, pr.length) - 1];
+  }
+  function drawLines() {
+    var l = S.lines, g = linesGeom(l.theta), m = R.angles(l.theta), lit = litSet(), pair = currentPair();
+    clear(gDraw); newLabeller(gDraw);
+    /* the caption, top of the picture */
+    if (pair) {
+      textBox(W / 2, 46, R.nameOf(l.kind) + ' (' + R.ruleWords(l.kind) + ')', 'title');
+      textBox(W / 2, 90, R.pairWords(l.kind, pair, l.theta), 'cap');
+    } else {
+      textBox(W / 2, 46, 'Turn the transversal', 'title');
+      textBox(W / 2, 90, 'Pick a kind of pair to light two angles', 'cap');
+    }
+    /* the two lines, with the marks that say they are parallel */
+    [LY1, LY2].forEach(function (y) {
+      el('line', { x1: LX0, y1: y, x2: LX1, y2: y, 'class': 'ar-par' }, gDraw);
+      addSeg(LX0, y, LX1, y);
+      var cx = 96;
+      el('path', { d: 'M' + (cx - 8) + ' ' + (y - 11) + ' L' + (cx + 5) + ' ' + y + ' L' + (cx - 8) + ' ' + (y + 11), 'class': 'ar-chev' }, gDraw);
+    });
+    el('line', { x1: r1(g.A.x), y1: r1(g.A.y), x2: r1(g.B.x), y2: r1(g.B.y), 'class': 'ar-trans' }, gDraw);
+    addSeg(g.A.x, g.A.y, g.B.x, g.B.y);
+    el('circle', { cx: r1(g.P1.x), cy: g.P1.y, r: 5, 'class': 'ar-dot', 'data-vertex': 'top' }, gDraw);
+    el('circle', { cx: r1(g.P2.x), cy: g.P2.y, r: 5, 'class': 'ar-dot', 'data-vertex': 'bottom' }, gDraw);
+    /* the handle is an obstacle too */
+    addBox({ l: g.H.x - HANDLE_R - 10, t: g.H.y - HANDLE_R - 10, r: g.H.x + HANDLE_R + 10, b: g.H.y + HANDLE_R + 10 });
+    /* the chevrons on the lines */
+    [LY1, LY2].forEach(function (y) { addBox({ l: 80, t: y - 14, r: 106, b: y + 14 }); });
+    /* the arcs first (all eight are obstacles), then the labels, the lit ones first so they get the nearest spots */
+    var V = { top: g.P1, bottom: g.P2 }, order = [], i;
+    for (i = 1; i <= 8; i++) { var sp = R.span(i, l.theta); drawAngle(V[sp.at], sp.from, sp.to, lit[i] || null, i); }
+    for (i = 1; i <= 8; i++) if (lit[i]) order.push(i);
+    for (i = 1; i <= 8; i++) if (!lit[i]) order.push(i);
+    order.forEach(function (k) {
+      var sp = R.span(k, l.theta), V0 = V[sp.at], text = (l.all || lit[k]) ? m[k] + DEG : String(k);
+      place(text, (lit[k] ? 'ar-lit' : 'ar-ink') + ' ', 'a' + k, along(V0, sp.mid, 58, 420, 5), along(V0, sp.mid, 90, 90));
+    });
+    return g;
+  }
+  function placeHandle() {
+    var g = linesGeom(S.lines.theta);
+    hT.setAttribute('transform', 'translate(' + r1(g.H.x) + ' ' + r1(g.H.y) + ')');
+  }
+  var panel = SimKit.controls($('ctl'), [
+    { type: 'choice', id: 'kind', label: 'Kind of pair', value: 'none', options: KIND_OPTIONS }
+  ], { legend: 'Angle pair' });
+  var panel2 = SimKit.controls($('ctl2'), [
+    { type: 'toggle', id: 'all', label: 'Show all measures', value: false },
+    { type: 'slider', id: 'theta', label: 'Transversal angle (angle 2)', min: R.THETA_MIN, max: R.THETA_MAX, step: 1, value: LINES_DEFAULT.theta, format: function (v) { return v + DEG; }, ticks: [20, 90, 160] }
+  ], { legend: 'The transversal' });
+  function whichMax() { return S.lines.kind === 'none' ? 1 : R.pairsOf(S.lines.kind).length; }
+  function stepPair(d) { var n = whichMax(); if (n > 1) setLines({ which: ((S.lines.which - 1 + d + n) % n) + 1 }); }
+  function normLines(p) {
+    var l = S.lines;
+    var kind = p.kind !== undefined ? p.kind : l.kind;
+    if (KIND_OPTIONS.every(function (o) { return o.value !== kind; })) kind = 'none';
+    var n = kind === 'none' ? 1 : R.pairsOf(kind).length;
+    var which = p.which !== undefined ? p.which : (p.kind !== undefined && p.kind !== l.kind ? 1 : l.which);
+    S.lines = { theta: R.normalizeTheta(p.theta !== undefined ? p.theta : l.theta), kind: kind, which: clampN(Math.round(which) || 1, 1, n),
+      all: p.all !== undefined ? !!p.all : l.all };
+  }
+  function linesWords() {
+    var l = S.lines, pair = currentPair(), m = R.angles(l.theta);
+    if (!pair) return 'The transversal is at ' + l.theta + ' degrees. Angle 2 and angle 4 measure ' + m[2] + ' degrees; angles 1 and 3 measure ' + m[1] + ' degrees.';
+    return R.nameOf(l.kind) + ': angle ' + pair[0] + ' and angle ' + pair[1] + '. ' + R.pairWords(l.kind, pair, l.theta).replace(/∠/g, 'angle ').replace(/°/g, ' degrees') + '. Rule: ' + (R.ruleOf(l.kind) === 'equal' ? 'they are equal' : 'they add to 180 degrees') + '.';
+  }
+  function showLines() {
+    var l = S.lines, n = whichMax(), off = l.kind === 'none' || n < 2;
+    panel.set('kind', l.kind, { silent: true });
+    panel2.set('theta', l.theta, { silent: true });
+    panel2.set('all', l.all, { silent: true });
+    $('prevPair').disabled = off; $('nextPair').disabled = off;
+    $('prevPair').title = $('nextPair').title = off ? (l.kind === 'none' ? 'Pick a kind of pair first.' : 'This kind has only one pair to show.') : '';
+    $('pairNo').textContent = l.kind === 'none' ? '' : 'Pair ' + l.which + ' of ' + n;
+  }
+  function setLines(patch, quiet) {
+    var was = JSON.stringify(S.lines);
+    normLines(patch);
+    refresh();
+    if (!quiet && JSON.stringify(S.lines) !== was) announcer.announce(linesWords(), { throttleMs: 0 });
+  }
+  panel.onChange(function (id, val) { if (id === 'kind') setLines({ kind: val }); });
+  panel2.onChange(function (id, val) {
+    if (id === 'all') setLines({ all: !!val });
+    else if (id === 'theta') setLines({ theta: val });
+  });
+  $('prevPair').addEventListener('click', function () { stepPair(-1); });
+  $('nextPair').addEventListener('click', function () { stepPair(1); });
+  var dragT = (function () {
+    var before = null;
+    return SimKit.drag(hT, {
+      coords: 'svg',
+      position: function () { var g = linesGeom(S.lines.theta); return { x: g.H.x, y: g.H.y }; },
+      onStart: function () { before = JSON.stringify(S.lines); },
+      onMove: function (p) {
+        var d = Math.atan2(MY - p.y, p.x - MX) * 180 / Math.PI;
+        if (d < 0) d = d > -90 ? R.THETA_MIN : R.THETA_MAX;
+        var th = R.normalizeTheta(d);
+        if (th !== S.lines.theta) { normLines({ theta: th }); refresh(); }
+      },
+      onEnd: function () { if (before !== null && before !== JSON.stringify(S.lines)) announcer.announce(linesWords(), { throttleMs: 0 }); before = null; },
+      onCancel: function () { if (before !== null) { S.lines = JSON.parse(before); before = null; refresh(); } },
+      onNudge: function (dx, dy, ev) {
+        var k = ev && ev.key;
+        if (k === 'Home') { setLines({ theta: R.THETA_MIN }); return; }
+        if (k === 'End') { setLines({ theta: R.THETA_MAX }); return; }
+        var dir = (dx < 0 || dy < 0) ? 1 : (dx > 0 || dy > 0) ? -1 : 0;
+        if (k === 'PageUp') dir = 1; else if (k === 'PageDown') dir = -1;
+        if (!dir) return;
+        var big = (ev && ev.shiftKey) || k === 'PageUp' || k === 'PageDown';
+        setLines({ theta: S.lines.theta + dir * (big ? 10 : 1) });
+      }
+    });
+  })();
+
+  /* ═════════ pairs that add up ═════════ */
+  var AV = { x: 200, y: 470 }, AV_S = { x: 450, y: 450 }, RAY = 330, RAY_END = 285;
+  function addVertex() { return S.add.kind === 'complementary' ? AV : AV_S; }
+  function drawAdd() {
+    var v = R.addView(S.add), V = addVertex(), comp = v.kind === 'complementary';
+    clear(gDraw); newLabeller(gDraw);
+    textBox(W / 2, 46, comp ? 'Complementary angles add to 90' + DEG : 'Supplementary angles add to 180' + DEG, 'title');
+    textBox(W / 2, 90, v.words, 'cap');
+    var end = comp ? 90 : 180;
+    var r = comp ? 340 : 360;
+    /* the fixed rays: the bottom ray, and the far ray (a right angle mark, or the other half of the straight line) */
+    var right = pt(V, 0, r), far = pt(V, end, r), mid = pt(V, v.x, RAY);
+    if (!comp) { var left = pt(V, 180, r); el('line', { x1: r1(left.x), y1: r1(left.y), x2: r1(right.x), y2: r1(right.y), 'class': 'ar-side' }, gDraw); addSeg(left.x, left.y, right.x, right.y); }
+    else {
+      el('line', { x1: V.x, y1: V.y, x2: r1(right.x), y2: r1(right.y), 'class': 'ar-side' }, gDraw); addSeg(V.x, V.y, right.x, right.y);
+      el('line', { x1: V.x, y1: V.y, x2: r1(far.x), y2: r1(far.y), 'class': 'ar-side' }, gDraw); addSeg(V.x, V.y, far.x, far.y);
+      el('path', { d: 'M' + (V.x + 26) + ' ' + V.y + ' V' + (V.y - 26) + ' H' + V.x, 'class': 'ar-rt' }, gDraw);
+      addBox({ l: V.x, t: V.y - 30, r: V.x + 30, b: V.y });
+    }
+    el('line', { x1: V.x, y1: V.y, x2: r1(mid.x), y2: r1(mid.y), 'class': 'ar-ray' }, gDraw); addSeg(V.x, V.y, mid.x, mid.y);
+    el('circle', { cx: V.x, cy: V.y, r: 5, 'class': 'ar-dot' }, gDraw);
+    var H0 = pt(V, v.x, RAY_END);
+    addBox({ l: H0.x - HANDLE_R - 10, t: H0.y - HANDLE_R - 10, r: H0.x + HANDLE_R + 10, b: H0.y + HANDLE_R + 10 });
+    /* the two angles: the first (orange, from the bottom ray) and the second (blue, to the far ray); each a wedge and a double arc */
+    if (!comp) { /* the straight angle needs a little room: arcs of the two angles are drawn at the same radii */ }
+    drawAngle(V, 0, v.x, 'ar-lit', 'x');
+    drawAngle(V, v.x, end, 'ar-lit2', 'y');
+    place(v.x + DEG, 'ar-lit', 'x', along(V, v.x / 2, 58, 330, 5), along(V, v.x / 2, 90, 90));
+    place(v.y + DEG, 'ar-lit2', 'y', along(V, v.x + v.y / 2, 58, 330, 5), along(V, v.x + v.y / 2, 90, 90));
+    return v;
+  }
+  function placeRayHandle() {
+    var V = addVertex(), p = pt(V, S.add.x, RAY_END);
+    hR.setAttribute('transform', 'translate(' + r1(p.x) + ' ' + r1(p.y) + ')');
+  }
+  var addPanel = SimKit.controls($('addCtl'), [
+    { type: 'choice', id: 'kind', label: 'Pair', value: 'complementary', options: [{ value: 'complementary', label: 'Complementary (90°)' }, { value: 'supplementary', label: 'Supplementary (180°)' }] },
+    { type: 'slider', id: 'x', label: 'First angle', min: R.ADD_MIN, max: 85, step: 1, value: ADD_DEFAULT.x, format: function (v) { return v + DEG; } }
+  ], { legend: 'The angles' });
+  function addWords() { var v = R.addView(S.add); return (v.kind === 'complementary' ? 'Complementary' : 'Supplementary') + ' angles: ' + v.x + ' degrees and ' + v.y + ' degrees, which add to ' + v.total + ' degrees.'; }
+  function showAdd() {
+    var v = R.addView(S.add);
+    var inp = addPanel.control('x') && addPanel.control('x').querySelector('input');
+    if (inp) { inp.min = String(R.ADD_MIN); inp.max = String(v.total - R.ADD_MIN); }
+    addPanel.set('kind', v.kind, { silent: true });
+    addPanel.set('x', v.x, { silent: true });
+  }
+  function setAdd(patch, quiet) {
+    var was = JSON.stringify(S.add);
+    var kind = patch.kind !== undefined ? patch.kind : S.add.kind, x = patch.x !== undefined ? patch.x : S.add.x;
+    if (patch.kind !== undefined && patch.kind !== S.add.kind && patch.x === undefined) x = patch.kind === 'complementary' ? ADD_DEFAULT.x : 70;
+    S.add = R.normalizeAdd({ kind: kind, x: x });
+    refresh();
+    if (!quiet && JSON.stringify(S.add) !== was) announcer.announce(addWords(), { throttleMs: 0 });
+  }
+  addPanel.onChange(function (id, val) { if (id === 'kind') setAdd({ kind: val }); else if (id === 'x') setAdd({ x: val }); });
+  var dragR = (function () {
+    var before = null;
+    return SimKit.drag(hR, {
+      coords: 'svg',
+      position: function () { var p = pt(addVertex(), S.add.x, RAY_END); return { x: p.x, y: p.y }; },
+      onStart: function () { before = JSON.stringify(S.add); },
+      onMove: function (p) {
+        var V = addVertex(), d = Math.atan2(V.y - p.y, p.x - V.x) * 180 / Math.PI, total = S.add.kind === 'complementary' ? 90 : 180;
+        if (d < 0) d = d > -90 ? 0 : total;
+        var next = R.normalizeAdd({ kind: S.add.kind, x: d });
+        if (next.x !== S.add.x) { S.add = next; refresh(); }
+      },
+      onEnd: function () { if (before !== null && before !== JSON.stringify(S.add)) announcer.announce(addWords(), { throttleMs: 0 }); before = null; },
+      onCancel: function () { if (before !== null) { S.add = JSON.parse(before); before = null; refresh(); } },
+      onNudge: function (dx, dy, ev) {
+        var k = ev && ev.key;
+        if (k === 'Home') { setAdd({ x: R.ADD_MIN }); return; }
+        if (k === 'End') { setAdd({ x: 999 }); return; }
+        var dir = (dx < 0 || dy < 0) ? 1 : (dx > 0 || dy > 0) ? -1 : 0;
+        if (k === 'PageUp') dir = 1; else if (k === 'PageDown') dir = -1;
+        if (!dir) return;
+        var big = (ev && ev.shiftKey) || k === 'PageUp' || k === 'PageDown';
+        setAdd({ x: S.add.x + dir * (big ? 10 : 1) });
+      }
+    });
+  })();
+
+  /* ═════════ the triangle ═════════ */
+  var VERTS = ['A', 'B', 'C'];
+  function unitv(x, y) { var l = Math.sqrt(x * x + y * y) || 1; return { x: x / l, y: y / l }; }
+  function triGeom(t) {
+    var v = R.triangleView(t), a = rad(v.A), b = rad(v.B), c = rad(v.C);
+    /* base AB = 1; C is at (|AC| cos A, |AC| sin A), with |AC| = sin B / sin C (law of sines) */
+    var AC = Math.sin(b) / Math.sin(c), raw = { A: { x: 0, y: 0 }, B: { x: 1, y: 0 }, C: { x: AC * Math.cos(a), y: AC * Math.sin(a) } };
+    /* the extension beyond the exterior vertex is part of the fit: a unit direction times E / scale */
+    var ex = v.exterior, from = raw[v.extFrom], at = raw[ex], d = unitv(at.x - from.x, at.y - from.y);
+    var E = 120, BOX = { l: 90, r: 810, t: 140, b: 505 };
+    var pts = [raw.A, raw.B, raw.C];
+    var minx = Math.min(raw.A.x, raw.B.x, raw.C.x), maxx = Math.max(raw.A.x, raw.B.x, raw.C.x), maxy = raw.C.y;
+    /* the scale s makes the triangle plus E pixels of extension fit the box: solve by trying the extension at the final scale */
+    var s = Math.min((BOX.r - BOX.l) / (maxx - minx), (BOX.b - BOX.t) / maxy);
+    for (var it = 0; it < 6; it++) {
+      var ext = { x: at.x + d.x * E / s, y: at.y + d.y * E / s };
+      var xs = pts.map(function (p) { return p.x; }).concat([ext.x]), ys = pts.map(function (p) { return p.y; }).concat([ext.y, 0]);
+      var w = Math.max.apply(null, xs) - Math.min.apply(null, xs), hh = Math.max.apply(null, ys) - Math.min.apply(null, ys);
+      s = Math.min((BOX.r - BOX.l) / w, (BOX.b - BOX.t) / hh);
+    }
+    var ext2 = { x: at.x + d.x * E / s, y: at.y + d.y * E / s };
+    var xs2 = pts.map(function (p) { return p.x; }).concat([ext2.x]), ys2 = pts.map(function (p) { return p.y; }).concat([ext2.y, 0]);
+    var x0 = Math.min.apply(null, xs2), x1 = Math.max.apply(null, xs2), y0 = Math.min.apply(null, ys2), y1 = Math.max.apply(null, ys2);
+    var ox = (BOX.l + BOX.r) / 2 - (x0 + x1) / 2 * s, oy = (BOX.t + BOX.b) / 2 + (y0 + y1) / 2 * s;
+    function map(p) { return { x: ox + p.x * s, y: oy - p.y * s }; }
+    return { v: v, P: { A: map(raw.A), B: map(raw.B), C: map(raw.C) }, ext: map(ext2) };
+  }
+  function drawTriangle() {
+    var G = triGeom(S.tri), v = G.v, P = G.P, ex = v.exterior;
+    clear(gDraw); newLabeller(gDraw);
+    textBox(W / 2, 46, 'The angles of a triangle add to 180' + DEG, 'title');
+    textBox(W / 2, 90, v.sumWords, 'cap');
+    var bottom = el('text', { x: W / 2, y: 582, 'text-anchor': 'middle', 'class': 'ar-cap' }, gDraw, 'Exterior angle at ' + ex + ': ' + v.extWords);
+    L.boxes.push(boxOf(bottom, 4));
+    var segs = [['A', 'B'], ['B', 'C'], ['C', 'A']];
+    segs.forEach(function (s) { el('line', { x1: r1(P[s[0]].x), y1: r1(P[s[0]].y), x2: r1(P[s[1]].x), y2: r1(P[s[1]].y), 'class': 'ar-side' }, gDraw); addSeg(P[s[0]].x, P[s[0]].y, P[s[1]].x, P[s[1]].y); });
+    /* the side extended past the exterior vertex, dashed */
+    el('line', { x1: r1(P[ex].x), y1: r1(P[ex].y), x2: r1(G.ext.x), y2: r1(G.ext.y), 'class': 'ar-ext' }, gDraw); addSeg(P[ex].x, P[ex].y, G.ext.x, G.ext.y);
+    var ang = { A: v.A, B: v.B, C: v.C }, mids = {}, cls = {};
+    /* each corner's interior angle: its two sides' directions, math degrees counter-clockwise, the smaller way round */
+    VERTS.forEach(function (k) {
+      var n1 = P[R.NEXT[k]], n2 = P[R.PREV[k]], V = P[k];
+      var a1 = Math.atan2(V.y - n1.y, n1.x - V.x) * 180 / Math.PI, a2 = Math.atan2(V.y - n2.y, n2.x - V.x) * 180 / Math.PI;
+      var sweep = ((a2 - a1) % 360 + 360) % 360;
+      if (sweep > 180) { var t = a1; a1 = a2; a2 = t; sweep = 360 - sweep; }
+      mids[k] = { from: a1, to: a1 + sweep, mid: a1 + sweep / 2 };
+      cls[k] = v.remote.indexOf(k) >= 0 ? 'ar-lit2' : null;
+    });
+    /* the exterior angle: from the extension's direction round to the side that leaves the vertex, the smaller way */
+    var Vx = P[ex], eDir = Math.atan2(Vx.y - G.ext.y, G.ext.x - Vx.x) * 180 / Math.PI, nxt = P[R.NEXT[ex]];
+    var sDir = Math.atan2(Vx.y - nxt.y, nxt.x - Vx.x) * 180 / Math.PI, es = ((sDir - eDir) % 360 + 360) % 360, ef = eDir, et;
+    if (es > 180) { ef = sDir; es = 360 - es; }
+    et = ef + es;
+    VERTS.forEach(function (k) {
+      var V = P[k], m = mids[k];
+      drawAngle(V, m.from, m.to, cls[k], k);
+    });
+    /* the exterior angle, lit in orange, at a radius beyond the interior arcs so the two never overlap */
+    var ER = ARC2 + 14;
+    el('path', { d: arcPath(Vx, ef, et, ER), 'class': 'ar-arc ar-lit', 'data-angle': 'ext' }, gDraw);
+    el('path', { d: arcPath(Vx, ef, et, ER + 10), 'class': 'ar-arc ar-lit', 'data-angle': 'ext' }, gDraw);
+    var wa = pt(Vx, ef, ER + 10), wb = pt(Vx, et, ER + 10);
+    el('path', { d: 'M' + r1(Vx.x) + ' ' + r1(Vx.y) + ' L' + r1(wa.x) + ' ' + r1(wa.y) + ' A' + (ER + 10) + ' ' + (ER + 10) + ' 0 0 0 ' + r1(wb.x) + ' ' + r1(wb.y) + ' Z', 'class': 'ar-wedge ar-lit', 'data-angle': 'ext' }, gDraw);
+    addArc(Vx, ef, et, ER); addArc(Vx, ef, et, ER + 10);
+    /* the labels: the exterior angle, the two remote interior angles, then the third */
+    place(v.ext + DEG, 'ar-lit', 'ext', along(Vx, ef + es / 2, ER + 40, 360, 5), along(Vx, ef + es / 2, 120, 120));
+    /* the corners' letters, outside each corner, round the outside of its angle if the first spot is taken */
+    VERTS.forEach(function (k) {
+      var m = mids[k], V = P[k], c = [];
+      [0, 25, -25, 50, -50, 80, -80].forEach(function (dev) { for (var r = 30; r <= 64; r += 6) { var q = pt(V, m.mid + 180 + dev, r); c.push({ x: q.x, y: q.y }); } });
+      place(k, 'ar-ink ar-vtx', 'v' + k, c, pt(V, m.mid + 180, 36));
+    });
+    var order = v.remote.concat([ex]);
+    order.forEach(function (k) {
+      var m = mids[k], V = P[k];
+      place(ang[k] + DEG, cls[k] ? 'ar-lit2' : 'ar-ink', 'a' + k, along(V, m.mid, 70, 420, 5), along(V, m.mid, 90, 90));
+    });
+    return G;
+  }
+  var triPanel = SimKit.controls($('triCtl'), [
+    { type: 'slider', id: 'A', label: 'Angle A', min: R.TRI_MIN, max: R.TRI_MAX, step: 1, value: TRI_DEFAULT.A, format: function (v) { return v + DEG; } },
+    { type: 'slider', id: 'B', label: 'Angle B', min: R.TRI_MIN, max: R.TRI_MAX, step: 1, value: TRI_DEFAULT.B, format: function (v) { return v + DEG; } },
+    { type: 'choice', id: 'exterior', label: 'Exterior angle at', value: 'B', options: [{ value: 'A', label: 'A' }, { value: 'B', label: 'B' }, { value: 'C', label: 'C' }] }
+  ], { legend: 'The triangle' });
+  function triWords() {
+    var v = R.triangleView(S.tri);
+    return 'A triangle with angles ' + v.A + ', ' + v.B + ' and ' + v.C + ' degrees, which add to 180. The exterior angle at ' + v.exterior + ' is ' + v.ext + ' degrees, the sum of the remote interior angles ' + v.remote.join(' and ') + ': ' + v.extWords.replace(/°/g, ' degrees') + '.';
+  }
+  function showTri() {
+    var v = R.triangleView(S.tri);
+    var ia = triPanel.control('A').querySelector('input'), ib = triPanel.control('B').querySelector('input');
+    if (ia) ia.max = String(Math.min(R.TRI_MAX, R.TRI_SUM_MAX - v.B));
+    if (ib) ib.max = String(Math.min(R.TRI_MAX, R.TRI_SUM_MAX - v.A));
+    triPanel.set('A', v.A, { silent: true });
+    triPanel.set('B', v.B, { silent: true });
+    triPanel.set('exterior', v.exterior, { silent: true });
+  }
+  function setTri(patch, which, quiet) {
+    var was = JSON.stringify(S.tri);
+    S.tri = R.normalizeTriangle({ A: patch.A !== undefined ? patch.A : S.tri.A, B: patch.B !== undefined ? patch.B : S.tri.B, exterior: patch.exterior !== undefined ? patch.exterior : S.tri.exterior }, which || (patch.B !== undefined ? 'B' : 'A'));
+    refresh();
+    if (!quiet && JSON.stringify(S.tri) !== was) announcer.announce(triWords(), { throttleMs: 0 });
+  }
+  triPanel.onChange(function (id, val) { if (id === 'A') setTri({ A: val }, 'A'); else if (id === 'B') setTri({ B: val }, 'B'); else if (id === 'exterior') setTri({ exterior: val }); });
+
+  /* ═════════ tabs ═════════ */
+  var tabsEl = $('tabs');
+  TABS.forEach(function (t) {
+    var b = h('button', 'ar-tab', t.label);
+    b.type = 'button'; b.id = 'tab-' + t.id; b.setAttribute('role', 'tab'); b.setAttribute('data-tab', t.id);
+    b.setAttribute('aria-controls', 'panel');
+    b.addEventListener('click', function () { setTab(t.id); });
+    b.addEventListener('keydown', function (ev) {
+      var i = TABS.findIndex(function (x) { return x.id === S.tab; }), j = -1;
+      if (ev.key === 'ArrowRight') j = (i + 1) % TABS.length;
+      else if (ev.key === 'ArrowLeft') j = (i + TABS.length - 1) % TABS.length;
+      else if (ev.key === 'Home') j = 0;
+      else if (ev.key === 'End') j = TABS.length - 1;
+      if (j >= 0) { ev.preventDefault(); setTab(TABS[j].id); $('tab-' + TABS[j].id).focus(); }
+    });
+    tabsEl.appendChild(b);
+  });
+  var SUBS = {
+    lines: 'Turn the transversal, then pick a kind of angle pair to see which two angles it lights and what the rule is.',
+    add: 'Turn the middle ray: the two angles always add to the total.',
+    triangle: 'Set the angles at A and B: the third is whatever makes 180. The exterior angle is the sum of the two remote interior angles.'
+  };
+  function setTab(id, quiet) {
+    if (!TABS.some(function (t) { return t.id === id; })) id = 'lines';
+    S.tab = id;
+    refresh();
+    if (!quiet) announcer.announce(TABS.filter(function (t) { return t.id === id; })[0].label + ' tab. ' + tabWords(), { throttleMs: 0 });
+  }
+  function tabWords() { return S.tab === 'lines' ? linesWords() : S.tab === 'add' ? addWords() : triWords(); }
+
+  /* ═════════ one refresh for everything ═════════ */
+  var lastDropped = [];
+  function refresh() {
+    TABS.forEach(function (t) {
+      var b = $('tab-' + t.id), on = t.id === S.tab;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    $('panel').setAttribute('aria-labelledby', 'tab-' + S.tab);
+    $('sub').textContent = SUBS[S.tab];
+    $('linesPanel').hidden = S.tab !== 'lines';
+    $('addPanel').hidden = S.tab !== 'add';
+    $('triPanel').hidden = S.tab !== 'triangle';
+    hT.style.display = S.tab === 'lines' ? '' : 'none';
+    hR.style.display = S.tab === 'add' ? '' : 'none';
+    if (S.tab === 'lines') {
+      drawLines(); placeHandle(); showLines();
+      svg.setAttribute('aria-label', 'Two parallel lines cut by a transversal. ' + linesWords());
+      dragT.setValueText('The transversal is at ' + S.lines.theta + ' degrees. ' + linesWords());
+    } else if (S.tab === 'add') {
+      drawAdd(); placeRayHandle(); showAdd();
+      svg.setAttribute('aria-label', 'Two adjacent angles. ' + addWords());
+      dragR.setValueText(addWords());
+    } else {
+      drawTriangle(); showTri();
+      svg.setAttribute('aria-label', 'A triangle with an exterior angle. ' + triWords());
+    }
+    lastDropped = L.dropped.slice();
+  }
+  function reset() {
+    S.lines = JSON.parse(JSON.stringify(LINES_DEFAULT));
+    S.add = JSON.parse(JSON.stringify(ADD_DEFAULT));
+    S.tri = JSON.parse(JSON.stringify(TRI_DEFAULT));
+    refresh();
+    announcer.announce('Back to the start. ' + tabWords(), { throttleMs: 0 });
+  }
+  $('reset').addEventListener('click', reset);
+
+  /* ── snapshot ── */
+  $('shot').addEventListener('click', function () {
+    var name = S.tab === 'lines' ? 'angle-pairs-' + S.lines.theta : S.tab === 'add' ? S.add.kind + '-' + S.add.x : 'triangle-' + S.tri.A + '-' + S.tri.B;
+    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: tabWords(), announcer: announcer })
+      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── share: the setup rides in ?sim=; nothing is stored on this device ── */
+  var shareBtn = $('share'), shareNote = $('shareNote');
+  function say(text, isError) {
+    shareNote.textContent = text || '';
+    shareNote.hidden = !text;
+    shareNote.classList.toggle('error', !!isError);
+  }
+  var link = window.simState = SimKit.state({
+    tool: 'angle-relationships',
+    get: function () {
+      return { tab: S.tab, theta: S.lines.theta, kind: S.lines.kind, which: S.lines.which, all: S.lines.all,
+        addKind: S.add.kind, addX: S.add.x, A: S.tri.A, B: S.tri.B, ext: S.tri.exterior };
+    },
+    validate: function (v) {
+      var int = function (x, d) { return typeof x === 'number' && isFinite(x) ? Math.round(x) : d; };
+      var kind = typeof v.kind === 'string' && KIND_OPTIONS.some(function (o) { return o.value === v.kind; }) ? v.kind : 'none';
+      var n = kind === 'none' ? 1 : R.pairsOf(kind).length;
+      return {
+        tab: TABS.some(function (t) { return t.id === v.tab; }) ? v.tab : 'lines',
+        lines: { theta: R.normalizeTheta(int(v.theta, 60)), kind: kind, which: clampN(int(v.which, 1), 1, n), all: v.all === true },
+        add: R.normalizeAdd({ kind: v.addKind, x: int(v.addX, 35) }),
+        tri: R.normalizeTriangle({ A: int(v.A, 50), B: int(v.B, 60), exterior: v.ext }, 'B')
+      };
+    },
+    set: function (c) {
+      S.tab = c.tab; S.lines = c.lines; S.add = c.add; S.tri = c.tri;
+      refresh();
+      announcer.announce('Opened a shared setup. ' + tabWords(), { throttleMs: 0 });
+    },
+    title: 'Share this setup',
+    noun: 'this setup',
+    filename: 'angle-relationships',
+    note: 'The tab, the transversal’s angle, the kind of pair and which pair is lit, the two add-up angles and the triangle travel in the link.',
+    onMessage: say
+  });
+  link.mountShare(shareBtn);
+
+  window.mounted = SimKit.mountStage($('simApp'), {
+    fullscreenButton: $('full'),
+    hotkeys: { r: reset }
+  });
+
+  /* for the suite */
+  window.ar = { state: S, refresh: refresh, setLines: setLines, setAdd: setAdd, setTri: setTri, setTab: setTab, reset: reset, linesGeom: linesGeom,
+    dropped: function () { return lastDropped.slice(); }, words: tabWords, geom: { MX: MX, MY: MY, LY1: LY1, LY2: LY2 } };
+
+  window.__ready = true;
+  refresh();
+  link.receive();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
