@@ -1099,7 +1099,7 @@
       keys: [
         { k: 'drr_settings_v1' },
         { k: 'drr:setups', student: true, rollover: 'reduce' },
-        { k: 'drr:round', student: true, rollover: 'delete' },
+        { k: 'drr:round', student: true },
       ],
       reads: [
         'gvb-rubric-builder:list', // 003's saved rubric names, read-only

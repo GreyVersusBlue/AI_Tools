@@ -8,6 +8,18 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-457 (selector line code, in-process): new tool 158 Debate & Speech Round Runner (wishlist WE04, parts A and B; `CACHE_VERSION` v1015, one above main's v1014; no decision numbers)
+
+**What shipped.** `Tools/158-debate-round-runner.html` with `Tools/debate-round-runner/` (`drr-formats.js` data, `drr-core.js` pure engine, two suites). Five formats named as classroom adaptations, never official rules: Lincoln-Douglas, public-forum-lite, four corners, impromptu, elevator pitch. A run view on `Stage` with Now speaking, Next, one countdown per speech (all sums are `Countdown`'s), a prep bank for each side (one clock at a time: starting prep pauses the speech, starting the speech stops the prep, Next and Back stop both, a bank is never below 0), a 30-second warning (a third of a speech under 90 s) that is a word and a dashed border as well as amber, a time-up that is a word, a double border and a short flash (none under reduced motion), an optional bell on the page's own Sound switch (off by default). Prints: flow sheet, half-sheet outline cards, teacher scoring sheet with the default criteria or a 003 rubric's criteria (read only, up to 8). No winner, tally or student input anywhere.
+
+**Stored.** `drr_settings_v1` (format, bell, scoring choice), `drr:setups` (named setups with names; student data, rollover keeps format and topic and empties names), `drr:round` (the round in progress so a reload restores it: format, topic, names, place and clocks; student data, removed when the round is ended, deleted at the rollover). Typed but unsaved names are not kept after the page closes. A clock that ran out while closed comes back finished and does not ring.
+
+**Content check.** An Opus pass read all 5 formats, 32 timed blocks, labels and blurbs. Fixed: four corners' answering turns now keep agree and disagree alternating through all eight turns; the default "Rebuttal" criterion reads "Organization" for the sideless formats.
+
+**Tests.** `drr-core.test.mjs` (100), `smoke-debate.mjs` (197, Chromium and DejaVu), an entry in `smoke-preview-adopters.mjs`, a rollover fixture and rule. Not verified: a real printer or projector. 087's `FRAME_TOOLS` is not touched (next G11 batch).
+
+---
+
 ## AI-455 (selector line code, in-process): new tool 156 Function Families Grapher, all four steps (wishlist WM01; `CACHE_VERSION` v1014, one above main's v1013; no decision numbers)
 
 **What shipped.** `Tools/156-function-grapher.html` with `Tools/function-grapher/` (`fg-core.js` pure `FuncGrapher`, two suites), on the sim kit. Six families (linear, quadratic, absolute value, square root, cubic, exponential base 2) as y = a·f(x − h) + k, a in quarters from −5 to 5 and never 0, h and k in halves from −10 to 10, the parent dashed behind. The stage is the equation, a −10 to 10 plane, and a key that names each mark with its coordinates. The side column has standard and factored form (or slope-intercept for a line), domain, range and a seven-row table centered on h or from a typed first x. A trace point drags along the curve in halves. "Match my graph" draws a numbered hidden target; the class steers the sliders until its graph lies on it, or Reveal. A printed sheet of 4 or 6 graphs from a sheet number, each with an equation box, and a key.

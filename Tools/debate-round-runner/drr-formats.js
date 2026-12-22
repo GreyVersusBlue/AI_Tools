@@ -87,10 +87,10 @@
         { side: 'Strongly disagree', label: 'States its case', seconds: 60, kind: 'speech', speaker: 0 },
         { side: 'Agree', label: 'States its case', seconds: 60, kind: 'speech', speaker: 0 },
         { side: 'Disagree', label: 'States its case', seconds: 60, kind: 'speech', speaker: 0 },
-        { side: 'Strongly disagree', label: 'Answers the other view', seconds: 45, kind: 'speech', speaker: 0 },
         { side: 'Strongly agree', label: 'Answers the other view', seconds: 45, kind: 'speech', speaker: 0 },
-        { side: 'Disagree', label: 'Answers the other view', seconds: 45, kind: 'speech', speaker: 0 },
+        { side: 'Strongly disagree', label: 'Answers the other view', seconds: 45, kind: 'speech', speaker: 0 },
         { side: 'Agree', label: 'Answers the other view', seconds: 45, kind: 'speech', speaker: 0 },
+        { side: 'Disagree', label: 'Answers the other view', seconds: 45, kind: 'speech', speaker: 0 },
         { side: 'all', label: 'Move if you were persuaded', seconds: 60, kind: 'move' }
       ]
     },

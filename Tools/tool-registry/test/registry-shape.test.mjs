@@ -268,7 +268,9 @@ console.log('Tool registry — shape and lookups (Path 4 P2)');
     'mwt_v1' /* 124's missing-work tracker: each class's students and who owes what, v724 (G26): student data, deleted at the rollover */,
     'conference-scheduler' /* 153's conference evenings: each slot's student, id, guardian and private note, v1010 (WG26): student data; the rollover keeps each evening's settings and times and empties the slots' families and notes */,
     'performance-program' /* 155's concert programs: each piece's performers and soloists and each section's members, v1012 (WG28): student data; the rollover keeps the events and pieces and empties every performer name */,
-    'classroom-library' /* 154's classroom books and equipment: every loan names a student, v1011 (WG27): student data; the rollover keeps the items and copies and drops the loans */];
+    'classroom-library' /* 154's classroom books and equipment: every loan names a student, v1011 (WG27): student data; the rollover keeps the items and copies and drops the loans */,
+    'drr:setups' /* 158's saved setups, by name: format, topic and each side's speaker names, v1015 (WE04): student data; the rollover keeps the format, topic and count and empties every name */,
+    'drr:round' /* 158's round in progress, kept so a reload puts it back: format, topic, speaker names, place and clocks, v1015 (WE04): student data, deleted at the rollover */];
 
   /* Keys the old list DID have a chance to cover and did not, which a later
      session has deliberately reclassified. This is a different excuse from the

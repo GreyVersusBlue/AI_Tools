@@ -15218,6 +15218,14 @@ v722): see HISTORY.*
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 156 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file) and a home `tasks` entry.
 - **Not verified:** a real projector, a touch screen, a real printer.
 
+### 158 — Debate & Speech Round Runner
+
+*`Tools/158-debate-round-runner.html`, support in `Tools/debate-round-runner/` (`drr-formats.js`, `drr-core.js`). Wishlist WE04, parts A and B built (AI-457, v1015). See HISTORY.*
+
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 158's run view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Not verified:** a real projector, a real printer. WE19's speaking checklists are not linked yet (the spec's "Needs").
+- **Design calls:** the formats' times are shortened classroom versions; public-forum-lite always has Pro speak first; a prep bank has no top-up or override.
+
 ### 122 — Tape Diagram Builder
 
 *`Tools/122-tape-diagram-builder.html`, support in `Tools/tape-diagram-builder/`.*

@@ -47,7 +47,7 @@ eq(rows('pf').map(r => [r[1], r[2], r[3]]), [
   ['Pro summary', 120, 'Pro'], ['Con summary', 120, 'Con'], ['Grand crossfire: all four', 120, 'Pro+Con'],
   ['Pro final focus', 60, 'Pro'], ['Con final focus', 60, 'Con']], 'public-forum-lite: the order, the times and who is up');
 eq(rows('corners').map(r => [r[1], r[2], r[3]]).slice(0, 2), [['Corners confer', 180, 'Strongly agree+Agree+Disagree+Strongly disagree'], ['States its case', 60, 'Strongly agree']], 'four corners opens with the conference, then the first corner');
-eq(D.speeches('corners', {}).map(s => s.sides.length === 1 ? s.sides[0] : 'all'), ['all', 'Strongly agree', 'Strongly disagree', 'Agree', 'Disagree', 'Strongly disagree', 'Strongly agree', 'Disagree', 'Agree', 'all'], 'four corners: the corners speak in an alternating order, and answer in one');
+eq(D.speeches('corners', {}).map(s => s.sides.length === 1 ? s.sides[0] : 'all'), ['all', 'Strongly agree', 'Strongly disagree', 'Agree', 'Disagree', 'Strongly agree', 'Strongly disagree', 'Agree', 'Disagree', 'all'], 'four corners: the corners speak in an alternating order, and answer in one');
 eq(D.speeches('corners', {}).map(s => s.seconds), [180, 60, 60, 60, 60, 45, 45, 45, 45, 60], 'four corners: the times');
 eq(D.speeches('impromptu', { count: 2 }).map(s => [s.label, s.seconds, s.who]), [['Think time', 60, 'Speaker 1'], ['Speech', 120, 'Speaker 1'], ['Think time', 60, 'Speaker 2'], ['Speech', 120, 'Speaker 2']], 'impromptu: think then speak, once for every speaker');
 eq(D.speeches('pitch', { speakers: ['Ana', 'Ben', 'Cy'] }).map(s => [s.label, s.seconds, s.who]).slice(0, 4), [['Pitch', 60, 'Ana'], ['Questions from the class', 30, 'Ana'], ['Pitch', 60, 'Ben'], ['Questions from the class', 30, 'Ben']], 'elevator pitch: a pitch and its questions for each speaker in the order typed');
@@ -66,7 +66,8 @@ for (const id of ['ld', 'pf']) {
   const agree = new Set(['Strongly agree', 'Agree']);
   const cs = F.byId('corners').speeches.filter(s => s.kind === 'speech');
   const first = cs.slice(0, 4).map(s => agree.has(s.side)), second = cs.slice(4).map(s => agree.has(s.side));
-  ok(first.every((v, i) => i === 0 || v !== first[i - 1]) && second.every((v, i) => i === 0 || v !== second[i - 1]), 'four corners: agree-side and disagree-side corners alternate in both rounds');
+  const all8 = first.concat(second);
+  ok(all8.every((v, i) => i === 0 || v !== all8[i - 1]), 'four corners: agree-side and disagree-side corners alternate through all eight turns');
   eq(new Set(cs.slice(0, 4).map(s => s.side)).size, 4, 'every corner states its case once');
   eq(new Set(cs.slice(4).map(s => s.side)).size, 4, 'every corner answers once');
   const t = D.speakingSeconds('corners');
