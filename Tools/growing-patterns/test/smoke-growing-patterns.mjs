@@ -134,7 +134,7 @@ const IDS = await (async () => { const p = await open(); const ids = await p.eva
   eq(await say('2'), ['No figure has 2 tiles: figure 1 already has 4 tiles.', false], 'below figure 1');
   eq((await say('')).slice(0, 1), ['Type a number of tiles first.'], 'blank');
   eq((await say('2.5')).slice(0, 1), ['Tiles come whole, so a figure cannot have a part of a tile. Type a whole number.'], 'decimal');
-  eq((await say('0')).slice(0, 1), ['A figure has at least 1 tile, so 0 is not a count. Type 1 or more.'], 'zero');
+  eq((await say('0')).slice(0, 1), ['No figure has 0 tiles. Type a whole number of 1 or more.'], 'zero');
   eq((await say('-5')).slice(0, 1), ['A figure cannot have a negative number of tiles. Type a whole number of 1 or more.'], 'negative');
   const e = await say('abc'); ok(e[1] && /whole number/.test(e[0]), 'words are refused and shown as an error');
   await page.fill('#askIn', '100'); await page.press('#askIn', 'Enter'); await settle(page, 60);
@@ -316,7 +316,7 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
   ok(st.ask.length === 1 && /^Which figure has [\d,]+ tiles\?$/.test(st.ask[0]) && !st.rule && !st.table, `the question is on the stage with no answer (${st.ask})`);
   await page.click('[data-sim-control="showAnswer"] input'); await settle(page, 100);
   st = await page.evaluate(() => ({ figs: document.querySelectorAll('#svg .gp-figure').length, ask: [...document.querySelectorAll('#svg text.gp-ask')].map(t => t.textContent), rule: !!document.getElementById('ruleG'), table: !!document.getElementById('tableG') }));
-  ok(st.figs === 6 && st.rule && st.table && st.ask.length >= 2, `the answer shows figures 1 to 6, the table, the rule and the answer (${JSON.stringify(st)})`);
+  ok(st.figs === 4 && st.rule && st.table && st.ask.length >= 2, `the answer shows figure 4, the table, the rule and the answer (${JSON.stringify(st)})`);
   // every problem of 40 sheets drawn on the stage, answer hidden and shown: inside the picture
   const bad = await page.evaluate(() => {
     const out = [], svgEl = document.getElementById('svg');

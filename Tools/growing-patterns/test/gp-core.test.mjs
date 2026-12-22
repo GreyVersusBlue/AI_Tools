@@ -158,7 +158,7 @@ eq(C.whichWords(by('blocks-one'), '9007199254740993'), 'No figure has 9,007,199,
 eq(C.whichFigure(by('blocks-one'), '9007199254740992'), 54, '2^53 is figure 54');
 
 // ---- kind refusals ----
-for (const [t, re] of [['', /Type a number/], ['   ', /Type a number/], ['2.5', /whole/], ['.5', /whole/], ['10.', /whole/], ['-4', /negative/], ['−4', /negative/], ['0', /at least 1 tile/], ['00', /at least 1 tile/], ['abc', /whole number/], ['1e3', /whole number/], ['12 tiles', /whole number/], ['9'.repeat(31), /too big/]]) {
+for (const [t, re] of [['', /Type a number/], ['   ', /Type a number/], ['2.5', /whole/], ['.5', /whole/], ['10.', /whole/], ['-4', /negative/], ['−4', /negative/], ['0', /No figure has 0 tiles/], ['00', /No figure has 0 tiles/], ['abc', /whole number/], ['1e3', /whole number/], ['12 tiles', /whole number/], ['9'.repeat(31), /too big/]]) {
   const i = C.whichInfo(by('cap-columns'), t);
   ok(i.ok === false && re.test(i.message), `refuses "${t.slice(0, 12)}" kindly: ${i.message}`);
   eq(C.whichFigure(by('cap-columns'), t), null, `whichFigure of "${t.slice(0, 12)}" is null`);

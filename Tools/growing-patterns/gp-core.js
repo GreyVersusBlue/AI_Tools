@@ -77,7 +77,7 @@
   }
   /* the rule as words a screen reader says */
   function speak(text) {
-    return String(text).replace(/\^\(([^)]*)\)/g, ' to the power $1').replace(/\^2\b/g, ' squared').replace(/\^(\w)/g, ' to the power $1')
+    return String(text).replace(/\^\(([^)]*)\)/g, ' to the power of ($1)').replace(/\^2\b/g, ' squared').replace(/\^(\w)/g, ' to the power of $1').replace(/(\w)\(/g, '$1 times (')
       .replace(new RegExp(DOT, 'g'), 'times').replace(new RegExp(TIMES, 'g'), 'times').replace(new RegExp(DIV, 'g'), 'divided by')
       .replace(new RegExp(MINUS, 'g'), 'minus').replace(/\+/g, 'plus').replace(/\s+/g, ' ').trim();
   }
@@ -99,7 +99,7 @@
     if (!/^\d+$/.test(s)) return { ok: false, message: 'Type a whole number of tiles, such as 100.' };
     if (s.length > MAX_DIGITS) return { ok: false, message: 'That number is too big for this page. Try one with ' + MAX_DIGITS + ' digits or fewer.' };
     var v = BigInt(s);
-    if (v === 0n) return { ok: false, message: 'A figure has at least 1 tile, so 0 is not a count. Type 1 or more.' };
+    if (v === 0n) return { ok: false, message: 'No figure has 0 tiles. Type a whole number of 1 or more.' };
     return { ok: true, value: v };
   }
   function small(b) { return b <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(b) : b; }

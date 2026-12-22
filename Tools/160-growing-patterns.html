@@ -282,11 +282,11 @@
       var cs = drawable(p, n) ? C.cells(p, n) : null;
       info.push({ n: n, count: figCount(p, n), cells: cs, b: cs ? C.bounds(cs) : null, words: !cs });
     }
-    var best = null;
+    var best = null, labW = width('Figure ' + shown, 'gp-fig');
     for (var cols = 1; cols <= shown; cols++) {
       if (shown % cols !== 0 && shown % cols < cols / 2) continue;   /* no lonely last figure on a row of its own */
       var rows = Math.ceil(shown / cols), bw = (aw - (cols - 1) * 12) / cols, bh = ah / rows - LABEL_H;
-      if (bh < 20) continue;
+      if (bh < 20 || bw < labW + 8) continue;   /* the label "Figure 6" must fit its column in either font */
       var words = info.map(function (f) { return f.words; }), s;
       for (;;) {
         s = MAX_CELL;
@@ -300,7 +300,7 @@
       var nWords = words.filter(Boolean).length, cand = { cols: cols, rows: rows, bw: bw, bh: bh, s: Math.floor(s * 2) / 2, words: words, nWords: nWords };
       if (!best || cand.nWords < best.nWords || (cand.nWords === best.nWords && cand.s >= best.s - 0.01)) best = cand;
     }
-    if (!best) best = { cols: shown, rows: 1, bw: aw / shown, bh: Math.max(20, ah - LABEL_H), s: 0, words: info.map(function () { return true; }), nWords: shown };
+    if (!best) best = { cols: Math.min(shown, 3), rows: Math.ceil(shown / Math.min(shown, 3)), bw: (aw - 24) / Math.min(shown, 3), bh: Math.max(20, ah / Math.ceil(shown / Math.min(shown, 3)) - LABEL_H), s: 0, words: info.map(function () { return true; }), nWords: shown };
     best.info = info; best.x0 = x0; best.y0 = y0; best.ah = ah;
     return best;
   }
@@ -386,7 +386,7 @@
   function drawGraph(g, p, shown, top, bottom) {
     var pts = [], max = 1, n;
     for (n = 1; n <= shown; n++) { pts.push({ n: n, v: figCount(p, n) }); max = Math.max(max, figCount(p, n)); }
-    var ys = C.niceScale(max), left = 130, right = W - 40, pt = top + 14, pb = bottom - 84;
+    var ys = C.niceScale(max), left = 150, right = W - 40, pt = top + 14, pb = bottom - 84;
     var xMax = shown + 1;
     function X(v) { return left + (right - left) * v / xMax; }
     function Y(v) { return pb - (pb - pt) * v / ys.max; }
@@ -402,8 +402,8 @@
     }
     el('path', { d: 'M' + left + ' ' + pt + ' V' + pb + ' H' + right, 'class': 'gp-axisline' }, g);
     text(g, (left + right) / 2, pb + 74, 'Figure number', 'gp-axis', 'middle');
-    var yl = text(g, 30, (pt + pb) / 2, 'Number of tiles', 'gp-axis', 'middle');
-    yl.setAttribute('transform', 'rotate(-90 30 ' + r1((pt + pb) / 2) + ')');
+    var yl = text(g, 28, (pt + pb) / 2, 'Number of tiles', 'gp-axis', 'middle');
+    yl.setAttribute('transform', 'rotate(-90 28 ' + r1((pt + pb) / 2) + ')');
     pts.forEach(function (q) { el('circle', { cx: r1(X(q.n)), cy: r1(Y(q.v)), r: 10, 'class': 'gp-pt', 'data-n': q.n, 'data-v': q.v }, g); });
     g.setAttribute('role', 'img');
   }
@@ -440,7 +440,7 @@
       var yy = figBottom;
       drawLegend(g, yy + 8, p, allCells);
       yy += legendH;
-      if (m.table) { var tg = el('g', { id: 'tableG' }, g); drawTable(tg, p, m.shown, yy); yy += tableH; }
+      if (m.table) { var tg = el('g', { id: 'tableG' }, g); drawTable(tg, p, m.tableTo || m.shown, yy); yy += tableH; }
       lastLayout = { view: 'figures', cols: plan.cols, rows: plan.rows, s: plan.s, words: plan.words.slice(), figTop: figTop, figBottom: figBottom };
     }
     y = bottom - ruleH - askH;
@@ -547,7 +547,7 @@
   function currentProblem() { var sh = sheet(); return sh.problems[clampN(S.ws.index, 1, sh.problems.length) - 1]; }
   function wsModel() {
     var q = currentProblem(), sh = S.ws.showAnswer;
-    return { p: q.pattern, shown: sh ? 6 : 3, table: sh, rule: sh, graph: false, title: 'Problem ' + q.n + ' of ' + S.ws.count + '  (sheet ' + S.ws.seed + ')',
+    return { p: q.pattern, shown: sh ? 4 : 3, tableTo: 6, table: sh, rule: sh, graph: false, title: 'Problem ' + q.n + ' of ' + S.ws.count + '  (sheet ' + S.ws.seed + ')',
       prompt: sh ? '' : 'On the sheet: draw figure 4 and fill in the table.', ask: q.ask, askWords: sh ? q.answerWords : '' };
   }
   function showWs() {
@@ -648,7 +648,7 @@
       d.appendChild(h('span', '', 'Table: ' + [1, 2, 3, 4, 5, 6].map(function (n) { return C.grp(C.term(p, n)); }).join(', ') + '.'));
       var rs = h('span', '', 'Rule: tiles in figure n = '); addRule(rs, q.tokens); rs.appendChild(document.createTextNode('. ' + q.recursive + ' ' + C.kindShort(p) + '.'));
       d.appendChild(rs);
-      d.appendChild(h('span', '', 'Which figure has ' + C.grp(q.ask) + ' tiles? ' + q.answerWords));
+      d.appendChild(h('span', '', 'Which figure has ' + C.grp(q.ask) + ' tiles? ' + (q.answerFigure === null ? 'None. ' : '') + q.answerWords));
       li.appendChild(d);
       ol.appendChild(li);
     });
