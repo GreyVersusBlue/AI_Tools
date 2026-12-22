@@ -15228,7 +15228,7 @@ v722): see HISTORY.*
 
 ### 160 — Growing Patterns and Sequences
 
-*`Tools/160-growing-patterns.html`, support in `Tools/growing-patterns/` (`gp-patterns.js`, `gp-core.js`). Wishlist WM05, explorer and worksheet built (AI-463, v1019). See HISTORY.*
+*`Tools/160-growing-patterns.html`, support in `Tools/growing-patterns/` (`gp-patterns.js`, `gp-core.js`). Wishlist WM05, explorer and worksheet built (AI-463, v1020). See HISTORY.*
 
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 160 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
 - **Not built, by the spec:** series sums (WM19 has the formula); any storage beyond the share link.
