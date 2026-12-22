@@ -490,6 +490,11 @@
 
   var STORAGE_KEY = 'escape-room-builder:rooms';
 
+  /* The pictures this page's stored rooms name, read as RAW TEXT before anything below can replace a
+     record it cannot read with a fresh one: the boot clean-up keeps these as well as what the page
+     parsed. null (storage cannot be read) makes that clean-up delete nothing. */
+  var bootRefs = window.MediaDB ? MediaDB.refsInStorage(['escape-room-builder:*']) : null;
+
   Store.configure({ toolName: 'Escape Room Builder' });
 
   var els = {};
@@ -1654,7 +1659,12 @@
         if (moved) saveStore(latest);
         imagesSettled = true;
         if (state) { renderStations(); render(); }
-        return ER.gc(ER.imagesIn(allRooms()).filter(ER.isRef));
+        /* The keep-list is every reference in the RAW TEXT of every stored room (parseable or not)
+           plus the open one; a store that cannot be read must not make its images look unused.
+           If storage cannot be read, delete nothing. */
+        var held = MediaDB.refsInStorage(['escape-room-builder:*']);
+        if (held === null || bootRefs === null) return 0;
+        return ER.gc(ER.imagesIn(allRooms()).filter(ER.isRef).concat(held, bootRefs));
       })
       ['catch'](function () { imagesSettled = true; });
   }
