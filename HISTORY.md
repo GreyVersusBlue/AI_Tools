@@ -18,6 +18,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Not verified.** A real projector, touch screen or printer.
 
+**Verifier fix pass (AI-455, still v1014).** (1) In fullscreen below 1100 px wide the stage lay over the side column (at 1024x768 the grid's first row was 2 px); 156 sets the rows itself, and the kit's own fix is in BACKLOG. (2) Dragging a over 0 flickered between 0.25 and −0.25, because the value written back mid-drag chose the next sign; a drag now keeps the sign it began with until it leaves 0, and a key still steps over 0. (3) "It matches" stayed after the graph moved off; it now says so. (4) "Close, but not yet" on the stage for a near miss: the same family, let go, and both curves inside the band's width of each other all along (`near`); it never says which number is off. The page suite is now 225 checks; the layout and drag checks were seen to fail with the fixes taken out.
+
 ---
 
 ## AI-454 (selector line code, in-process): new tool 155 Concert & Performance Program Builder, all seven steps (wishlist WG28; `CACHE_VERSION` v1012, one above main's v1011; no decision numbers)

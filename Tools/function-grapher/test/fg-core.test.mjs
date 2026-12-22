@@ -210,6 +210,20 @@ for (const f of IDS) {
 }
 ok(pairs === 6 * 168 * 168 && hits > 6 * 168, `matches agrees with the values on ${pairs} pairs (${hits} are one graph)`);
 
+// ---- a near miss: hand cases at half a band of 7.5 / 27 of a unit ----
+const HALF = 7.5 / 27;
+eq([
+  F.near(P('linear', 0.5, 0.5, 0), P('linear', 0.5, 0, 0), HALF),          // 0.25 out up and down, 0.22 across
+  F.near(P('linear', 0.5, 1, 0), P('linear', 0.5, 0, 0), HALF),            // 0.45 across
+  F.near(P('quadratic', 1.75, 0, 0), P('quadratic', 2, 0, 0), HALF),       // widest at the edge: 2.39 against 2.24
+  F.near(P('quadratic', 0.5, 0, 0), P('quadratic', 0.75, 0, 0), HALF),     // 4.47 against 3.65
+  F.near(P('quadratic', 2, 0, 0.5), P('quadratic', 2, 0, 0), HALF),        // the vertex is half a unit out
+  F.near(P('quadratic', 2, 0, 0), P('quadratic', 2, 0, 0), HALF),          // a match is no near miss
+  F.near(P('linear', 2, 1, 3), P('linear', 2, 0, 1), HALF),                // nor is the same graph with other numbers
+  F.near(P('abs', 1, 0, 0), P('quadratic', 1, 0, 0), HALF),                // another family
+  F.near(P('quadratic', 1, 0, 10), P('quadratic', 1, 0, 0), HALF)          // nothing drawn
+], [true, false, true, false, false, false, false, false, false], 'near misses');
+
 // ---- the challenge and the sheet ----
 const fine = p => {
   const n = F.normalize(p), parent = P(p.family, 1, 0, 0);

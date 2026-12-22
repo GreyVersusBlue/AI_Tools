@@ -117,6 +117,22 @@ function onCurve(pieces, f, a, h, k) {
   }
   await page.mouse.up();
   ok(await page.evaluate(() => Math.abs(window.fg.state.p.a) === 0.25), 'a drag to the middle of the track stops beside 0');
+  /* across 0 a pixel at a time, each way: the sign turns once */
+  for (const [from, to] of [[2, -2], [-2, 2]]) {
+    await page.evaluate(a => window.fg.set({ family: 'quadratic', a, h: 1, k: -4 }), from);
+    const bx = await page.locator(slider('a')).boundingBox(), px = v => bx.x + 14 + (bx.width - 28) * (v + 5) / 10, my = bx.y + bx.height / 2;
+    await page.mouse.move(px(from), my); await page.mouse.down();
+    const seen = [];
+    for (let x = px(from); to > from ? x <= px(to) : x >= px(to); x += Math.sign(to - from) / 2) { await page.mouse.move(x, my); seen.push(await page.evaluate(() => window.fg.state.p.a)); }
+    await page.mouse.up();
+    const turns = seen.filter((v, i) => i && Math.sign(v) !== Math.sign(seen[i - 1])).length, back = seen.filter((v, i) => i && (v - seen[i - 1]) * (to - from) < 0).length;
+    ok(turns === 1 && back === 0 && !seen.includes(0) && seen.includes(0.25) && seen.includes(-0.25) && Math.sign(seen[seen.length - 1]) === Math.sign(to), `a dragged from ${from} to ${to}: the sign turns once and a never steps back (${turns} turns, ${back} back, ${seen.length} moves)`);
+  }
+  await page.evaluate(() => window.fg.set({ family: 'quadratic', a: -0.25, h: 1, k: 0 }));
+  await page.focus(slider('a')); await page.keyboard.press('ArrowRight');
+  eq(await page.evaluate(() => window.fg.state.p.a), 0.25, 'after a drag a key still steps over 0, up');
+  await page.keyboard.press('ArrowLeft');
+  eq(await page.evaluate(() => window.fg.state.p.a), -0.25, 'and down');
   eq(await stored(page), [], 'moving the sliders stores nothing');
   await page.click('#toParent');
   eq(await equation(page), 'y = x²', 'Back to the parent');
@@ -266,7 +282,27 @@ function onCurve(pieces, f, a, h, k) {
   eq(await page.evaluate(() => window.fg.state.ch.state), 'run', 'nor does lying on it before letting go');
   await page.mouse.up();
   eq(await page.evaluate(() => window.fg.state.ch.state), 'matched', 'letting go on it does');
+  /* the side column stops saying it matches when the graph moves off, and says it again when it is back */
+  await page.focus(slider('k')); await page.keyboard.press('ArrowRight');
+  ok(!/It matches/.test(await page.innerText('#chSay')) && /moved off the target/.test(await page.innerText('#chSay')), 'moved off after a match: ' + await page.innerText('#chSay'));
+  await page.keyboard.press('ArrowLeft');
+  eq(await page.innerText('#chSay'), 'It matches: ' + C.equationText(T), 'and back on it');
+  /* a near miss: a line of slope 1/2 or -1/2 with h one step off is a quarter unit out, inside the band; two steps are not */
+  let m = 1; while (!(C.challenge(m).family === 'linear' && Math.abs(C.challenge(m).a) === 0.5)) m++;
+  const N = C.challenge(m);
+  await page.evaluate(n => window.fg.start(n), m); await page.selectOption('#family', 'linear');
+  await set(page, { family: 'linear', a: N.a, h: 1, k: N.k });
+  await page.focus(slider('h')); await page.keyboard.press('ArrowLeft');
+  eq([await equation(page), await page.evaluate(() => window.fg.state.ch.state)], ['Close, but not yet', 'run'], 'a near miss says so, on the stage');
+  const said = await page.evaluate(() => [...document.querySelectorAll('[role=status]')].map(x => x.textContent).join(' '));
+  ok(/Close, but not yet\.$/.test(said.trim()), 'and aloud, naming no slider: ' + said);
+  await page.keyboard.press('ArrowRight');
+  eq(await equation(page), 'Match the target graph', 'a step further out and it goes');
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+  eq(await page.evaluate(() => [window.fg.state.ch.state, document.querySelector('#svg text.fg-eq').textContent.startsWith('y = ')]), ['matched', true], 'the last step is a match');
+  eq(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.fg-target')).strokeWidth)), 15, 'the band is as wide as the near miss allows');
   /* Reveal and End */
+  await page.selectOption('#family', 'abs');
   await page.evaluate(n => window.fg.start(n), n);
   const link = URL_PAGE + '?sim=' + await page.evaluate(() => StateLink.encodeState(window.simState.payload()));
   await page.click('#chReveal');
@@ -353,7 +389,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
     let ch = 0;
     for (let seed = 1; seed <= 60; seed++) for (const mode of ['run', 'revealed', 'matched']) {
       window.fg.start(seed); const S = window.fg.state;
-      if (mode !== 'run') { S.ch.state = mode; S.ch.won = S.ch.target; }
+      if (mode !== 'run') { S.ch.state = mode; }
       window.fg.set(mode === 'matched' ? { ...S.ch.target, x: 10 } : { family: 'quadratic', a: -4.75, h: -9.5, k: 9.5, x: 9.5 }); ch++;
       const B = [...document.querySelectorAll('#key text')].map(box);
       B.forEach((b, i) => { if (b.l < 4 || b.r > 896 || b.t < 0 || b.b > 600) bad.push(`target ${seed} ${mode}: "${b.s}" leaves the picture`); for (let j = i + 1; j < B.length; j++) if (b.l < B[j].r && b.r > B[j].l && b.t < B[j].b && b.b > B[j].t) bad.push(`target ${seed} ${mode}: "${b.s}" and "${B[j].s}" overlap`); });
@@ -384,6 +420,22 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   await fs.click('#full'); await settle(fs, 300);
   ok(await fs.evaluate(() => document.getElementById('simApp').classList.contains('is-fullscreen') || !!document.fullscreenElement), 'Fullscreen');
   await fs.close();
+  /* below 1100 px the column goes under the stage, in fullscreen too, and every slider can be scrolled to and held */
+  const f2 = await open({ width: 1024, height: 768 });
+  await f2.click('#full'); await settle(f2, 400);
+  const g = await f2.evaluate(() => {
+    const app = document.getElementById('simApp'), st = document.getElementById('stage').getBoundingClientRect(), pn = document.getElementById('panel').getBoundingClientRect();
+    const hit = ['a', 'h', 'k'].map(id => {
+      const i = document.querySelector(`[data-sim-control="${id}"] input`); i.scrollIntoView({ block: 'center' });
+      const r = i.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === i && r.top >= 0 && r.bottom <= innerHeight;
+    });
+    const scrolled = app.scrollTop; app.scrollTop = 0;
+    return { on: app.classList.contains('is-fullscreen'), stage: [Math.round(st.top), Math.round(st.bottom)], panel: Math.round(pn.top), hit, scrolled };
+  });
+  ok(g.on && g.panel >= g.stage[1] && g.stage[1] <= 768, `fullscreen at 1024x768: the column starts below the stage (stage ${g.stage}, column ${g.panel})`);
+  ok(g.hit.every(Boolean) && g.scrolled > 0, `fullscreen at 1024x768: each slider can be scrolled to and is on top (${g.hit}, scrolled ${g.scrolled})`);
+  await f2.close();
   for (const dark of [false, true]) {
     const p = await open({ dark });
     /* axe does not read SVG shapes: the curve and the marks against the stage behind them */

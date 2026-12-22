@@ -28,6 +28,9 @@
        challenge(seed)         a hidden target { family, a, h, k }: the same seed gives the same one, never a parent
        matches(p, target)      true when the two are the SAME GRAPH. Not the same as equal a, h and k: y = 2(x − 1) + 3
                                is y = 2x + 1, and 2·2^x is 2^(x + 1), and a class that draws the target has matched it
+       near(p, target, half)   true for a near miss: the same family, not a match, and each drawn curve within `half`
+                               units of the other all along it (the page's band is 2 · half wide). It says nothing of
+                               which number is off
        sheet(seed, count)      4 or 6 graphs, each from a different family
    A target is chosen to be read off the grid: h and k are whole numbers from −6 to 6, a is one of a few simple values,
    a line has h = 0 (its h cannot be seen), and an exponential with h ≠ 0 has a = 1 or −1. */
@@ -233,6 +236,24 @@
     if (p.family === 'exp') return p.k === q.k && p.a * q.a > 0 && Math.abs(p.a * Math.pow(2, q.h - p.h) / q.a - 1) < 1e-12;
     return p.a === q.a && p.h === q.h && p.k === q.k;
   }
+  /* the distance from a point to a drawn curve, as pieces of short straight steps */
+  function distance(pt, pieces) {
+    var best = Infinity;
+    pieces.forEach(function (q) {
+      for (var i = 1; i < q.length; i++) {
+        var u = q[i - 1], dx = q[i].x - u.x, dy = q[i].y - u.y;
+        var s = Math.max(0, Math.min(1, ((pt.x - u.x) * dx + (pt.y - u.y) * dy) / (dx * dx + dy * dy)));
+        best = Math.min(best, Math.hypot(pt.x - u.x - s * dx, pt.y - u.y - s * dy));
+      }
+    });
+    return best;
+  }
+  function near(p, q, half) {
+    if (!p || !q || p.family !== q.family || matches(p, q)) return false;
+    var a = sample(p, -10, 10, 300, 10), b = sample(q, -10, 10, 300, 10);
+    function along(from, to) { return from.length > 0 && from.every(function (piece) { return piece.every(function (pt) { return distance(pt, to) <= half; }); }); }
+    return along(a, b) && along(b, a);
+  }
   function target(rng, id) {
     var R = root.Rng, parent = parentOf(id), p;
     do {
@@ -262,6 +283,6 @@
     valueText: valueText, pointText: pointText, plain: plain,
     equationParts: equationParts, partsText: partsText, equationText: equationText, standard: standard, factored: factored, slopeIntercept: slopeIntercept,
     roots: roots, features: features, table: table, tableStart: tableStart,
-    SEED_MAX: SEED_MAX, seedOf: seedOf, matches: matches, challenge: challenge, sheet: sheet
+    SEED_MAX: SEED_MAX, seedOf: seedOf, matches: matches, near: near, challenge: challenge, sheet: sheet
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8993,6 +8993,10 @@ instruction is now "work the next two ranked items", and every row in the table 
 one a session can actually finish. Recorded here so the gap in Stage 1's coverage is not
 forgotten — see the Stage 1 entry in `HISTORY.md`, which says the same thing.
 
+- **Not built: the sim kit's fullscreen below 1100 px wide covers the side column with the stage** (found on 156 by AI-455's verifier, 2026-12-21). `.sim-app.is-fullscreen`
+  in `_shared/sim-kit.css` has a fixed height, the one-column rule gives it no row heights, and `.sim-stage` has `overflow: hidden`, so the stage's row collapses (2 px at
+  1024x768) and the picture lies over the controls. 152 has the same fault; every sim page should be checked. 156 has the fix in its own `<style>` (`grid-template-rows:
+  max-content max-content`): move it to the kit, take it out of 156, and hold "the column starts below the stage" for every page in `smoke-sims-fit.mjs`.
 - **The two-deploy update test.** #161 replaced an unconditional `skipWaiting()` with an
   update bar, so a deploy no longer swaps assets under an open tab. `test:sw-update` drives
   the mechanism against a staging copy, but the real thing — deploy, leave a tab open,

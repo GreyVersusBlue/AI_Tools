@@ -70,7 +70,7 @@
   .fg-axis { stroke: var(--ink); stroke-width: 2.5; }
   .fg-parent { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-dasharray: 10 8; stroke-linejoin: round; }
   .fg-graph { fill: none; stroke: var(--fg-graph); stroke-width: 6; stroke-linejoin: round; }
-  .fg-target { fill: none; stroke: var(--fg-target); stroke-width: 15; stroke-linejoin: round; }
+  .fg-target { fill: none; stroke: var(--fg-target); stroke-width: 15; /* BAND in the script */ stroke-linejoin: round; }
   .fg-guide { stroke: var(--fg-mark); stroke-width: 3; stroke-dasharray: 3 7; stroke-linecap: round; }
   .fg-mark { fill: var(--fg-mark); stroke: var(--card); stroke-width: 2.5; }
   .fg-open { fill: var(--card); stroke: var(--fg-mark); stroke-width: 5; }
@@ -100,6 +100,9 @@
   .fg-first input { width: 6.5rem; }
   .fg-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
   #bar { gap: 0.35rem; }
+  /* one column in fullscreen: without rows of their own height, the stage's row collapses in the fixed-height grid and
+     the picture covers the controls (the kit has no rule for it; BACKLOG.md, sim-kit) */
+  @media (max-width: 1099px) { .sim-app.is-fullscreen { grid-template-rows: max-content max-content; } }
   .fg-box { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
   .fg-box h2 { margin: 0; font-size: 1.25rem; }
   .fg-box label { font-size: 1.1rem; font-weight: 600; }
@@ -237,8 +240,9 @@
 
   var DEFAULT = { family: 'quadratic', a: 1, h: 1, k: -4 }, DEFAULT_X = 4;
   /* start: the table's first x, or null to keep it centered on h */
-  /* ch: the challenge, or null: { seed, target, state: 'run' | 'matched' | 'revealed' } */
+  /* ch: the challenge, or null: { seed, target, state: 'run' | 'matched' | 'revealed', near } */
   var S = { p: F.normalize(DEFAULT), x: DEFAULT_X, points: true, start: null, ch: null, sheet: { seed: 1, count: 6 } };
+  var BAND = 15;   /* the target's width on the stage, as .fg-target draws it: a near miss lies inside it */
   function hiding() { return !!S.ch && S.ch.state === 'run'; }
 
   function el(name, attrs, parent, text) {
@@ -372,6 +376,7 @@
   var announcer = SimKit.announcer();
   F.FAMILIES.forEach(function (f) { var o = document.createElement('option'); o.value = f.id; o.textContent = f.label; $('family').appendChild(o); });
   $('family').addEventListener('change', function () {
+    if (S.ch) S.ch.near = false;
     S.p = F.normalize({ family: $('family').value, a: S.p.a, h: S.p.h, k: S.p.k });
     refresh();
     if (!checkMatch()) announcer.announce(F.family(S.p.family).label + '. ' + describe(), { throttleMs: 0 });
@@ -384,11 +389,17 @@
   ]);
   /* a match counts when the slider is let go (change), not while it passes by (input) */
   $('ctl').addEventListener('change', function () { checkMatch(); });
+  /* the sign of a when a pointer took hold of its slider, or 0 when none holds it */
+  var heldSign = 0;
+  panel.control('a').querySelector('input').addEventListener('pointerdown', function () { heldSign = S.p.a > 0 ? 1 : -1; });
+  ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function () { heldSign = 0; }); });
   panel.onChange(function (id, v) {
     if (id === 'points') S.points = !!v;
     else {
-      /* a skips 0: the slider steps from 0.25 straight to −0.25 and back */
-      if (id === 'a' && v === 0) v = S.p.a > 0 ? -F.A_STEP : F.A_STEP;
+      if (S.ch) S.ch.near = false;
+      /* a skips 0. A key steps from 0.25 straight to −0.25 and back. In a drag, 0 keeps the sign the drag began with, so
+         every pixel over 0 gives one answer and the sign turns once, where the pointer leaves 0 on the other side */
+      if (id === 'a' && v === 0) v = F.A_STEP * (heldSign || (S.p.a > 0 ? -1 : 1));
       var q = { family: S.p.family, a: S.p.a, h: S.p.h, k: S.p.k }; q[id] = v;
       S.p = F.normalize(q);
     }
@@ -467,7 +478,7 @@
     if (S.points && !hiding()) drawMarks(f);
     drawKey(f, y);
     var line = { x: PX - 4, y: 35, 'class': 'fg-eq' };
-    if (hiding()) el('text', line, gKey, 'Match the target graph');
+    if (hiding()) el('text', line, gKey, S.ch.near ? 'Close, but not yet' : 'Match the target graph');
     else if (S.ch && S.ch.state === 'revealed') { line['class'] = 'fg-eq fg-eq-target'; eqText(F.equationParts(S.ch.target), line, gKey, 'target: '); }
     else eqText(F.equationParts(S.p), line, gKey);
     traceEl.setAttribute('transform', 'translate(' + r2(at.x) + ' ' + r2(at.y) + ')');
@@ -490,22 +501,32 @@
     if (!c) return;
     $('chNum').value = String(c.seed);
     if (hiding()) return;
+    if (c.state === 'matched' && !F.matches(S.p, c.target)) { box.textContent = 'Matched, then moved off the target.'; return; }
     var eq = document.createElement('span');
-    putEquation(eq, c.state === 'matched' ? c.won : c.target);
+    putEquation(eq, c.state === 'matched' ? S.p : c.target);
     box.appendChild(document.createTextNode(c.state === 'matched' ? 'It matches: ' : 'The target is '));
     box.appendChild(eq);
   }
   /* the class starts from the parent of the family on show, which is never the target */
   function startTarget(seed) {
     seed = F.seedOf(seed);
-    S.ch = { seed: seed, target: F.challenge(seed), state: 'run', won: null };
+    S.ch = { seed: seed, target: F.challenge(seed), state: 'run', near: false };
     S.p = F.parentOf(S.p.family); S.x = 0;
     refresh();
     announcer.announce('Target ' + seed + ' is drawn. Pick the family, then move a, h and k until your graph is the same one.', { throttleMs: 0 });
   }
   function checkMatch() {
-    if (!hiding() || !F.matches(S.p, S.ch.target)) return false;
-    S.ch.state = 'matched'; S.ch.won = F.normalize(S.p);
+    if (!hiding()) return false;
+    if (!F.matches(S.p, S.ch.target)) {
+      /* the line is on the stage, where the room looks, and moves no slider down */
+      if (S.ch.near !== F.near(S.p, S.ch.target, BAND / 2 / U)) {
+        S.ch.near = !S.ch.near;
+        refresh();
+        if (S.ch.near) announcer.announce('Close, but not yet.', { throttleMs: 0 });
+      }
+      return S.ch.near;
+    }
+    S.ch.state = 'matched'; S.ch.near = false;
     refresh();
     announcer.announce('It matches: ' + F.equationText(S.p) + '.', { throttleMs: 0 });
     return true;
@@ -536,6 +557,7 @@
   $('reset').addEventListener('click', reset);
   $('toParent').addEventListener('click', function () {
     S.p = F.parentOf(S.p.family);
+    if (S.ch) S.ch.near = false;
     refresh();
     announcer.announce('The parent. ' + describe(), { throttleMs: 0 });
   });
@@ -666,7 +688,7 @@
       if (typeof v.family !== 'string') return null;
       var x = typeof v.x === 'number' && isFinite(v.x) ? Math.round(Math.max(-10, Math.min(10, v.x)) * 2) / 2 : 0;
       /* the seed travels, not the answer; a target already matched or revealed opens revealed */
-      var ch = typeof v.target === 'number' && isFinite(v.target) ? { seed: F.seedOf(v.target), target: F.challenge(v.target), state: v.shown === true ? 'revealed' : 'run', won: null } : null;
+      var ch = typeof v.target === 'number' && isFinite(v.target) ? { seed: F.seedOf(v.target), target: F.challenge(v.target), state: v.shown === true ? 'revealed' : 'run', near: false } : null;
       return { ch: ch, sheet: { seed: F.seedOf(v.sheet), count: v.count === 4 ? 4 : 6 }, p: F.normalize(v), x: x === 0 ? 0 : x, points: v.points !== false, start: typeof v.start === 'number' && isFinite(v.start) ? F.tableStart(v.start) : null };
     },
     set: function (c) {
