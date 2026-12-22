@@ -7,7 +7,7 @@
 // dark tile fills on that white sheet: 152 at 1.9 to 2.6 to 1 (AI-458), and 106, 126, 139, 141, 142, 143, 144, 145, 147
 // down to 1.0 to 1 (a dark glass with dark numbers on it, "Solid" in dark ink on a dark yellow) until AI-462.
 //
-// This opens every page with a `sim-app` in the dark theme at 1280x720 and, in its first screen and in up to eight states
+// This opens every page with a `sim-app` in the dark theme at 1280x720 and, in its first screen and in up to ten states
 // that its own controls reach (each select's other options, radios, checkboxes), holds:
 //   1. text: every <text> on the stage is at least 4.5 to 1 against what is really behind it (read off a screenshot taken
 //      with the stage's text hidden), or 3 to 1 when it is 24 px or more as drawn (18.66 px bold), as WCAG 1.4.3 counts it;
@@ -148,15 +148,21 @@ async function measure(page) {
 
 /* the states the page's own controls reach: each select's other options, then radios and checkboxes, at most eight */
 const actions = page => page.evaluate(() => {
-  const app = document.getElementById('simApp') || document.body, list = [];
+  const app = document.querySelector('main') || document.body, list = [];
   const live = e => !e.disabled && !e.closest('[hidden]') && e.offsetParent !== null;
   app.querySelectorAll('select').forEach((s, si) => { if (live(s)) [1, s.options.length - 1].forEach(oi => { if (oi > 0 && oi < s.options.length) list.push(['select', si, oi]); }); });
   app.querySelectorAll('input[type=radio]').forEach((e, i) => { if (live(e) && !e.checked) list.push(['radio', i, 0]); });
   app.querySelectorAll('input[type=checkbox]').forEach((e, i) => { if (live(e)) list.push(['check', i, 0]); });
+  /* a thing on the stage that takes a press (141's species: taking one out is a state of its own) */
+  document.querySelectorAll('.sim-stage g[tabindex], .sim-stage [role=button][tabindex]').forEach((e, i) => { if (i < 2) list.push(['press', i, 0]); });
+  /* then Step, where the page has one: the ripple, the heating curve, the orbit move on */
+  if (document.getElementById('step') && !document.getElementById('step').disabled) list.push(['id', 'step', 0], ['id', 'step', 0]);
   return list;
 });
 const act = (page, [kind, i, o]) => page.evaluate(([kind, i, o]) => {
-  const app = document.getElementById('simApp') || document.body;
+  const app = document.querySelector('main') || document.body;
+  if (kind === 'press') { const e = document.querySelectorAll('.sim-stage g[tabindex], .sim-stage [role=button][tabindex]')[i]; if (!e) return; for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) e.dispatchEvent(new (t.startsWith('pointer') ? PointerEvent : MouseEvent)(t, { bubbles: true })); return; }
+  if (kind === 'id') { const b = document.getElementById(i); if (b && !b.disabled) b.click(); return; }
   if (kind === 'select') { const s = app.querySelectorAll('select')[i]; s.selectedIndex = o; s.dispatchEvent(new Event('change', { bubbles: true })); }
   else { const e = app.querySelectorAll(kind === 'radio' ? 'input[type=radio]' : 'input[type=checkbox]')[i]; e.click(); }
 }, [kind, i, o]);
@@ -169,12 +175,12 @@ try {
     const page = await openPage(browser, file, 'dark');
     const errs = []; page.on('pageerror', e => errs.push(String(e)));
     const dark0 = await paintMap(page);
-    let stages = 0, texts = 0, lines = 0, worstT = 99, worstL = 99;
+    let stages = 0, texts = 0, lines = 0, worstT = 99, worstL = 99, worstTN = 0;
     const check = async label => {
       const r = await measure(page);
       stages++;
       for (const t of r.text) {
-        texts++; worstT = Math.min(worstT, t.cr / t.need);
+        texts++; if (t.cr / t.need < worstT / (worstTN || 1)) { worstT = t.cr; worstTN = t.need; }
         if (PALE_TEXT.includes(id + ' ' + t.cls)) continue;
         ok(held ? t.cr >= t.need : (t.cr >= t.need || (open.push(1), true)), `${id} ${label}: "${t.t}" (${t.cls}) is ${t.cr.toFixed(2)} to 1, needs ${t.need} (${t.px.toFixed(1)} px, ${t.fg} on ${t.bg})`);
       }
@@ -185,7 +191,7 @@ try {
       }
     };
     await check('first screen');
-    const list = (await actions(page)).slice(0, 8);
+    const list = (await actions(page)).slice(0, 10);
     for (let n = 0; n < list.length; n++) {
       await act(page, list[n]); await settle(page, 150);
       await page.keyboard.press('Escape');
@@ -201,7 +207,8 @@ try {
     if (!held && diff.length) open.push(1);
     ok(!held || (dark0.length === light0.length && !diff.length), `${id}: the stage is the same in the dark and light themes (${diff.length} of ${light0.length} elements differ, first: dark ${dark0[diff[0]]} / light ${light0[diff[0]]})`);
     if (!held) console.log(`  open ${id}: not held yet (${open.length} readings or differences below the rules; see OPEN in this file)`);
-    ok(!HELD.includes(id) || texts >= 3, `${id}: read ${stages} stages, ${texts} texts, ${lines} lines (worst text ${worstT.toFixed(2)} of its limit, worst line ${worstL.toFixed(2)})`);
+    ok(!HELD.includes(id) || texts >= 3, `${id}: read ${stages} stages, ${texts} texts, ${lines} lines (worst text ${worstT.toFixed(2)} to 1 against ${worstTN || '-'}, worst line ${worstL.toFixed(2)} to 1 against 3)`);
+    console.log(`  ${id}: ${stages} stages, ${texts} texts (worst ${worstT.toFixed(2)}, limit ${worstTN || '-'}), ${lines} lines (worst ${worstL.toFixed(2)}, limit 3)`);
   }
 } finally {
   await browser.close();
