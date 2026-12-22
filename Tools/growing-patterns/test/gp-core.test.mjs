@@ -254,6 +254,11 @@ for (let seed = 1; seed <= 300; seed++) {
   for (const [k, [n, r]] of Object.entries(byKind)) ok(n / (n + r) > 0.35 && n / (n + r) < 0.65, `kind ${k}: share of none is about even (${(n / (n + r)).toFixed(2)})`);
   ok(near.plusOne / (near.plusOne + near.other + near.below) < 0.5 && near.other > 200, `none is not always a count plus 1 (${JSON.stringify(near)})`);
 }
+// the printed note names solid tiles only when the pattern has some
+for (const p of globalThis.GrowPatterns.PATTERNS) {
+  const solid = C.cells(p, 3).some((c) => c.r === 'k');
+  ok(C.legendSentence(p).includes('Solid tiles') === solid, `${p.id}: the printed note names solid tiles only when there are some`);
+}
 eq(C.makeSheet({ seed: 99999, count: 99 }).problems.length, 8, 'count clamps to 8');
 eq(C.makeSheet({}).problems.length, 4, 'default count 4');
 

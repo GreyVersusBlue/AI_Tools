@@ -193,7 +193,10 @@
   function legendOf(p) {
     return p.dark === 'constant' ? { k: 'the part that stays the same', g: 'the part that grows' } : { k: 'the figure before', g: 'new tiles' };
   }
-  function legendSentence(p) { var l = legendOf(p); return 'Solid tiles: ' + l.k + '. Outlined tiles: ' + l.g + '.'; }
+  function legendSentence(p) {   /* a pattern with no solid tiles at all (Tall columns) is not told about them */
+    var l = legendOf(p), solid = cells(p, 3).some(function (c) { return c.r === 'k'; });
+    return (solid ? 'Solid tiles: ' + l.k + '. ' : '') + 'Outlined tiles: ' + l.g + '.';
+  }
 
   /* ── the printed worksheet: figures 1 to 3 in 1.25 inch boxes (130 units, 104 to the inch), figure 4 in a box 3.2 inches wide ── */
   var PRINT_B = 130, PRINT_FIG4_W = 325, PRINT_FIG4_H = 122, PRINT_MAX_HAND = 40;
