@@ -80,7 +80,7 @@
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --fm-push: var(--accent); --fm-friction: #a3341f; --fm-net: var(--ink); --fm-body: var(--card-2); }
-  [data-theme="dark"] #svg { --fm-friction: #f08a6c; }
+  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-462) */
   /* every scene text 28 logical px: 24 px or more as drawn on a 1280x720 projector (the stage is about 0.87 of 900) */
   #svg text { font-size: 28px; fill: var(--ink); }
   #svg .fm-label, #svg .fm-mass { font-weight: 700; }
