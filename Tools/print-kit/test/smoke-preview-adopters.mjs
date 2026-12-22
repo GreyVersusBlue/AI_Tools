@@ -114,6 +114,7 @@
 //   Tools/157-essay-planner.html   (AI-456: the blank organizer and the filled outline)
 //   Tools/158-debate-round-runner.html   (AI-457: the flow sheet, the outline cards and the scoring sheet)
 //   Tools/159-angle-relationships.html   (AI-459: the worksheet and its key, on the Worksheet tab)
+//   Tools/160-growing-patterns.html   (AI-463: the pattern worksheet and its key, on the Worksheet tab)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -1824,6 +1825,23 @@ const TOOLS = [
     // opening sheet has 8 problems: two worksheet pages and one key page. The preview's onClose puts the print area back to
     // rebuilt-on-demand, so Ctrl+P after a closed preview prints the current sheet.
     n: '159', file: '159-angle-relationships.html', piece: '.ar-prob, .ar-keyl li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onClose: function \(\) \{ built = false; \}, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.click('#tab-worksheet'); if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'the worksheet and its key', pages: [3] },
+      { name: 'the worksheet alone', what: 'sheet', pages: [2] },
+      { name: 'the key alone', what: 'key', pages: [1] },
+    ],
+  },
+  {
+    // 160 (AI-463, WM05): portrait Letter; the seeded pattern worksheet (3 problems a page, each with three figures, a dashed box for
+    // the fourth, a table to fill, the rule and a which-figure question) and its key. The Print box is on the Worksheet tab, so `after`
+    // opens that tab first, then picks the page's "Print" choice. Nothing is stored. The opening sheet has 6 problems: two worksheet
+    // pages and one key page. The preview's onClose puts the print area back to rebuilt-on-demand, so Ctrl+P after a closed preview
+    // prints the current sheet.
+    n: '160', file: '160-growing-patterns.html', printBlock: true, piece: '.gp-prob, .gp-keyl li', paper: LETTER,
     buttons: [{ preview: 'preview', print: 'print', what: '' }],
     wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onClose: function \(\) \{ built = false; \}, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
     store: () => [],

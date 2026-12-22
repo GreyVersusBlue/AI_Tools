@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1020';
+const CACHE_VERSION = 'v1022';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -659,6 +659,9 @@ const PRECACHE_URLS = [
   "Tools/function-grapher/fg-core.js",
   "Tools/159-angle-relationships.html",
   "Tools/angle-relationships/ar-core.js",
+  "Tools/160-growing-patterns.html",
+  "Tools/growing-patterns/gp-patterns.js",
+  "Tools/growing-patterns/gp-core.js",
   "Tools/158-debate-round-runner.html",
   "Tools/debate-round-runner/drr-formats.js",
   "Tools/debate-round-runner/drr-core.js",

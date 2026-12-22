@@ -102,7 +102,7 @@
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --fw-prod: #dcefd6; --fw-anim: #dce8f5; --fw-down: #fbe0dc; --fw-up: #d9f0dc; --fw-band: rgba(31, 58, 95, 0.05); }
-  [data-theme="dark"] #svg { --fw-prod: #23402a; --fw-anim: #1f3350; --fw-down: #4d2622; --fw-up: #1f4228; --fw-band: rgba(255, 255, 255, 0.05); }
+  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-462) */
   /* 28 logical px is 24 px or more as drawn at 1280x720, where the 900-wide picture is about 780 px wide.
      Since part 3 the badges are 28 too: a badge is only as wide as the longest status its species can
      reach in its web (a producer is never "may decrease a little"), and the suite holds every preset row
