@@ -3,9 +3,9 @@
 //
 //   node Tools/review-game-board/test/smoke-gc-keep.mjs
 //
-// Shared runner and the list of cases: Tools/media/test/gc-keep-harness.mjs.
+// Shared runner and the list of cases: Tools/media/test/_gc-keep-harness.mjs.
 
-import { runGcKeep } from '../../media/test/gc-keep-harness.mjs';
+import { runGcKeep } from '../../media/test/_gc-keep-harness.mjs';
 
 const DATA = 'gvb-review-board:data:';
 const board = (name, image) => ({

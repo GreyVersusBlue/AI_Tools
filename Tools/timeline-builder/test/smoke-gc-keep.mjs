@@ -3,9 +3,9 @@
 //
 //   node Tools/timeline-builder/test/smoke-gc-keep.mjs
 //
-// Shared runner and the list of cases: Tools/media/test/gc-keep-harness.mjs.
+// Shared runner and the list of cases: Tools/media/test/_gc-keep-harness.mjs.
 
-import { runGcKeep } from '../../media/test/gc-keep-harness.mjs';
+import { runGcKeep } from '../../media/test/_gc-keep-harness.mjs';
 
 const DATA = 'gvb-timeline:data:';
 const tl = (name, photo) => ({

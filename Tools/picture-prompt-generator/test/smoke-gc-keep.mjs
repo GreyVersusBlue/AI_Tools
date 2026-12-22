@@ -3,12 +3,12 @@
 //
 //   node Tools/picture-prompt-generator/test/smoke-gc-keep.mjs
 //
-// Shared runner and the list of cases: Tools/media/test/gc-keep-harness.mjs.
+// Shared runner and the list of cases: Tools/media/test/_gc-keep-harness.mjs.
 // 071 keeps every picture set under ONE key, so there is no list to be missing
 // from: the cases are a good store, a store cut off mid-text, and storage that
 // throws.
 
-import { runGcKeep } from '../../media/test/gc-keep-harness.mjs';
+import { runGcKeep } from '../../media/test/_gc-keep-harness.mjs';
 
 const KEY = 'ppg_images_v1';
 

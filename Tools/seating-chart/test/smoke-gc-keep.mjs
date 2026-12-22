@@ -3,13 +3,13 @@
 //
 //   node Tools/seating-chart/test/smoke-gc-keep.mjs
 //
-// Shared runner and the list of cases: Tools/media/test/gc-keep-harness.mjs.
+// Shared runner and the list of cases: Tools/media/test/_gc-keep-harness.mjs.
 // 005 keeps every section in ONE chart under one key (seating-chart-v1), so
 // there is no list to be missing from: the cases are a good chart, a chart cut
 // off mid-text (which boot replaces with a fresh one and saves at once, so the
 // text has to be read before that), and storage that throws.
 
-import { runGcKeep } from '../../media/test/gc-keep-harness.mjs';
+import { runGcKeep } from '../../media/test/_gc-keep-harness.mjs';
 
 const KEY = 'seating-chart-v1';
 const chart = photo => ({

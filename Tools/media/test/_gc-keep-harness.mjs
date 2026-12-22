@@ -1,4 +1,4 @@
-// gc-keep-harness.mjs — one shared runner for the "a stored picture is never
+// _gc-keep-harness.mjs — one shared runner for the "a stored picture is never
 // deleted while a saved record still refers to it" suites (AI-464).
 //
 // Twelve pages (005, 015, 018, 019, 028, 030, 041, 042, 057, 064, 071 and 035's
@@ -69,7 +69,7 @@ export async function runGcKeep(cfg) {
   const browser = await launch();
   const page = await prepPage(browser, BASE, { width: 1280, height: 800 });
   page.on('dialog', d => d.dismiss());
-  const throwOn = cfg.readThrows || 'key';
+  const throwOn = cfg.readThrows || process.env.GC_THROW || 'key';   // GC_THROW=getItem: the read itself throws
   /* Storage that throws is simulated per load: the flag lives in sessionStorage,
      so it survives the reload and the patch is inert without it. */
   await page.addInitScript(mode => {
@@ -129,7 +129,9 @@ export async function runGcKeep(cfg) {
   const roleOf = bid => Object.keys(ROLE).find(r => ROLE[r] === bid) || bid;
 
   /* One scenario: seed cold, load, wait for the page's own boot pass, read what is left. */
+  const only = process.env.GC_ONLY ? process.env.GC_ONLY.split(',') : null;   // GC_ONLY=4: run just that case
   async function scenario(label, { entries, throws = false, expectKept, expectGone }) {
+    if (only && !only.includes(label[0])) return;
     console.log(label);
     await blank();
     await reset();

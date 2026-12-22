@@ -3,11 +3,11 @@
 //
 //   node Tools/escape-room-builder/test/smoke-gc-keep.mjs
 //
-// Shared runner and the list of cases: Tools/media/test/gc-keep-harness.mjs.
+// Shared runner and the list of cases: Tools/media/test/_gc-keep-harness.mjs.
 // 019 keeps every room under ONE key, so there is no list to be missing from:
 // the cases are a good store, a store cut off mid-text, and storage that throws.
 
-import { runGcKeep } from '../../media/test/gc-keep-harness.mjs';
+import { runGcKeep } from '../../media/test/_gc-keep-harness.mjs';
 
 const KEY = 'escape-room-builder:rooms';
 const station = image => ({

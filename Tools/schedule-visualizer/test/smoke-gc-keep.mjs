@@ -3,12 +3,12 @@
 //
 //   node Tools/schedule-visualizer/test/smoke-gc-keep.mjs
 //
-// Shared runner and the list of cases: Tools/media/test/gc-keep-harness.mjs.
+// Shared runner and the list of cases: Tools/media/test/_gc-keep-harness.mjs.
 // 035 already reads every `stviz*` key as raw text (bootTraceImages in the
 // page), so this suite is the proof rather than a fix: a good blueprint, a
 // blueprint cut off mid-text, and storage that throws.
 
-import { runGcKeep } from '../../media/test/gc-keep-harness.mjs';
+import { runGcKeep } from '../../media/test/_gc-keep-harness.mjs';
 
 const KEY = 'stviz_blueprint';
 const floor = (id, label, image) => ({

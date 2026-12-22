@@ -3,12 +3,12 @@
 //
 //   node Tools/dichotomous-key-builder/test/smoke-gc-keep.mjs
 //
-// Shared runner and the list of cases: Tools/media/test/gc-keep-harness.mjs.
+// Shared runner and the list of cases: Tools/media/test/_gc-keep-harness.mjs.
 // 057 keeps every key in ONE library under one key, so there is no list to be
 // missing from: the cases are a good library, a library cut off mid-text, and
 // storage that throws.
 
-import { runGcKeep } from '../../media/test/gc-keep-harness.mjs';
+import { runGcKeep } from '../../media/test/_gc-keep-harness.mjs';
 
 const KEY = 'dkb_key_v1';
 const entry = image => ({ id: 'k1', name: 'Leaves', title: 'Leaves', steps: [], specimenImages: { oak: image } });
