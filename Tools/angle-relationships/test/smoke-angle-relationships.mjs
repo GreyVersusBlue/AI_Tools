@@ -386,7 +386,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   const ans = await page.evaluate(() => document.getElementById('wsOuts').textContent);
   ok(ans.includes(sh.problems[0].answerText), 'Show the answer reveals the key');
   // every problem of 60 sheets drawn on the stage: no dropped label, every text inside, no overlap, no line or arc through a label, text 24 px on screen
-  let faults = [], n = 0, smallest = 1e9;
+  let faults = [], n = 0, smallest = 1e9; const misdrawn = [];
   const kindsSeen = new Set();
   for (let seed = 1; seed <= 60; seed++) {
     await page.evaluate(sd => { ar.state.ws = { seed: sd, count: 12, kinds: 'all', index: 1, showAnswer: false }; ar.refresh(); }, seed);
@@ -397,10 +397,16 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
       a.bad.forEach(b => faults.push(`sheet ${seed} problem ${i}: ${b}`)); if (a.dropped.length) faults.push(`sheet ${seed} problem ${i}: dropped ${a.dropped}`);
       const labs = await page.evaluate(() => [...document.querySelectorAll('#prob text.ar-lab')].map(t => t.textContent));
       const p = (await page.evaluate(() => ar.sheet())).problems[i - 1];
+      // the figure's angles are acute, right or obtuse as their values are (read out of the arcs: a chord of 2 r sin(sweep / 2))
+      const sw = await page.evaluate(() => { const o = {}; document.querySelectorAll('#prob path.ar-arc[data-angle]').forEach(a => { const k = a.getAttribute('data-angle'); if (o[k] !== undefined) return; const n = a.getAttribute('d').match(/-?[\d.]+/g).map(Number); const r = n[2], c = Math.hypot(n[7] - n[0], n[8] - n[1]); o[k] = 2 * Math.asin(Math.min(1, c / (2 * r))) * 180 / Math.PI; }); return o; });
+      const cls = d => d < 89.5 ? 'acute' : d > 90.5 ? 'obtuse' : 'right';
+      const keyOf = p.kind === 'triangle' ? ['A', 'B', 'C'] : p.kind === 'exterior' ? ['A', 'C', 'B'] : (p.kind === 'complementary' || p.kind === 'supplementary') ? ['0', '1'] : p.pair.map(String);
+      keyOf.forEach((k, n) => { if (sw[k] === undefined || cls(sw[k]) !== cls(p.values[n])) misdrawn.push(`sheet ${seed} problem ${i} (${p.kind}): value ${p.values[n]} drawn ${sw[k] && sw[k].toFixed(0)}`); });
       eq(labs.sort(), p.exprs.map(e => `(${e.a === 1 ? 'x' : e.a + 'x'}${e.b === 0 ? '' : e.b < 0 ? ' − ' + (-e.b) : ' + ' + e.b})°`).sort(), `sheet ${seed} problem ${i}: the figure's labels are exactly the printed expressions, nothing else`);
     }
   }
   eq(faults.slice(0, 10), [], `${n} figures on the stage: inside, no overlap, nothing through a label, none dropped`);
+  eq(misdrawn.slice(0, 8), [], 'every figure angle is drawn acute, right or obtuse as its value is');
   ok(smallest >= 24, `figure text is 24 px or more on screen (${smallest.toFixed(1)})`);
   eq([...kindsSeen].length, 10, 'all ten kinds were drawn');
   await page.close();

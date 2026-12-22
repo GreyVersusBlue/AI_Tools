@@ -45,6 +45,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Content check.** A second model (Opus) checked 81 items (numbering, six pair tables, captions, 60 problems with keys): no defect; its wording notes were taken (exterior sentence names the exterior angle first, no "1x", each rule named in the key, no "(15)" substitutions).
 
+**Verifier fix pass (AI-459, still v1017).** (1) Every label is now placed only inside its own angle (and, in a triangle, inside the triangle); where an angle is too thin a leader line joins the label to its arc. The old placer's fallback read a point from an array and measured NaN, which put labels in the wrong angle. (2) Worksheet and stage figures draw each marked angle acute, right or obtuse as its value is (not to scale). (3) A lit angle keeps its number with its measure ("3: 120°"). (4) The caption says which facts need parallel lines. (5) The supplementary slider reaches 175. (6) The key labels the three exterior-angle values, a degree sign never breaks from its bracket, the worksheet prints 4 problems a page shared out evenly with figure text over 9 pt, and the table the index promised is gone.
+
 **Not verified.** A real projector, touch screen or printer.
 
 ---
