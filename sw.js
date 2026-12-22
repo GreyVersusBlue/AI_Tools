@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1015';
+const CACHE_VERSION = 'v1016';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -652,6 +652,9 @@ const PRECACHE_URLS = [
   "Tools/classroom-library/cl-read.js",
   "Tools/155-performance-program.html",
   "Tools/performance-program/pp-core.js",
+  "Tools/157-essay-planner.html",
+  "Tools/essay-planner/ep-stems.js",
+  "Tools/essay-planner/ep-model.js",
   "Tools/156-function-grapher.html",
   "Tools/function-grapher/fg-core.js",
   "Tools/158-debate-round-runner.html",

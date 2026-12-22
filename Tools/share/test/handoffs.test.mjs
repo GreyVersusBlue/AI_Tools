@@ -578,6 +578,27 @@ console.log('\nhandoffs — citations to the CER builder');
     'For example, the river rose two feet (Rivera 45).', 'and the sentence carries the source in its own parentheses');
 }
 
+/* ── 157 Essay Planner (WE03): the ?essay= link carries the plan text only ─ */
+console.log('\nhandoffs — 157 Essay Planner share parameter');
+{
+  const win = make();
+  eq(win.ToolRegistry.bySlug('essay-planner').share, { param: 'essay' }, '157 reads ?essay=, off its registry row');
+  ok(!win.Handoffs.all.some(h => h.to === 'essay-planner' || h.from === 'essay-planner'), 'no handoff declared to or from it yet (WE20 adds the citation hand-in)');
+  const src = read('Tools/157-essay-planner.html');
+  ok(/var SHARE_PARAM = 'essay'/.test(src) && /Share\.receive\(\{\s*param: SHARE_PARAM/.test(src), '157 receives through Share.receive on ?essay=');
+  const ctx = vm.createContext({ window: null, globalThis: null });
+  ctx.window = ctx; ctx.globalThis = ctx;
+  vm.runInContext(read('Tools/essay-planner/ep-stems.js'), ctx, { filename: 'ep-stems.js' });
+  vm.runInContext(read('Tools/essay-planner/ep-model.js'), ctx, { filename: 'ep-model.js' });
+  const sample = ctx.EpModel.sample();
+  const link = win.StateLink.buildShareUrl('essay', sample, { base: 'https://aspermylessonplan.com/Tools/157-essay-planner.html' });
+  const back = ctx.EpModel.normalize(win.StateLink.decodeState(new URL(link).searchParams.get('essay')), 'Shared plan');
+  eq(JSON.parse(JSON.stringify(back)).bodies.length, 3, 'a plan round-trips through the link with its bodies');
+  const text = JSON.stringify(sample);
+  ok(!/student/i.test(Object.keys(sample).join()) && Object.keys(sample).sort().join() === 'bodies,conclusion,hook,name,position,reasonForm,reasons,thesis,topic', 'the record holds plan text only: ' + Object.keys(sample).sort().join());
+  void text;
+}
+
 /* ── 038 -> 065: a data table starts a lab report (S23) ─────────────────── */
 console.log('\nhandoffs — a data table to a lab report template');
 {
