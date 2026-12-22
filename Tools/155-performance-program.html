@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Concert &amp; Performance Program Builder</title>
+<meta name="description" content="Build the printed program for a concert, play, art show or assembly: list the pieces in order, pull performers by section from a roster, and print a folded program. Also prints a stage list for the crew and a rehearsal schedule, and projects a countdown or a Now / Next screen. Nothing leaves your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/155-performance-program.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/155-performance-program.html">
+<meta property="og:title" content="Concert &amp; Performance Program Builder — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Build the printed program for a concert, play, art show or assembly: list the pieces in order, pull performers by section from a roster, and print a folded program. Also prints a stage list for the crew and a rehearsal schedule, and projects a countdown or a Now / Next screen. Nothing leaves your browser.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Concert &amp; Performance Program Builder — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Build the printed program for a concert, play, art show or assembly: list the pieces in order, pull performers by section from a roster, and print a folded program. Also prints a stage list for the crew and a rehearsal schedule, and projects a countdown or a Now / Next screen. Nothing leaves your browser.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<!-- 155 Concert & Performance Program Builder (wishlist WG28, AI-454, 2026-12-21). THE TEACHER'S OWN EVENT: one teacher, one device,
+     nothing leaves the browser (no network call, no share link, no image).
+
+     Every rule is in Tools/performance-program/pp-core.js (PpCore), pure and held by test/core.test.mjs.
+
+     EVENT. Title, kind (concert, play, art show, assembly), date, time, venue, director, a cover line and note, and the thanks.
+     PIECES. The pieces or acts in order (title, composer or author, arranger, ensemble), who is on each (ticked from the sections,
+     others typed, soloists), the set change and the chairs, stands and mics. Up and Down move one; the numbers follow.
+     PERFORMERS. Sections (Band, Choir, Cast, Crew): pick a roster, tick the members, or type names for guests. Rosters and the
+     preferred names in crh_students_v1 are only read (Roster.getStudents), never written.
+     PRINT, through the print kit into #printArea (a direct child of <body>, print-area.css alone on paper, pk-paper for a white
+     sheet in either theme). The PROGRAM is letter landscape, two half-page panels to a side: four panels are one sheet printed on
+     both sides (flip on the short edge) and folded, eight are two sheets nested; panel order is ExportKit.booklet's. Names are
+     printed full as entered, or first names only. The STAGE LIST (portrait) is the running order with set changes and needs; the
+     REHEARSAL SCHEDULE is a portrait list. Each has a Preview button.
+     ON SCREEN, through Stage: a COUNTDOWN (event title, days to go, the next rehearsal, rehearsals left; school days when 032 has a
+     calendar) and a NOW / NEXT view for the night (piece titles only, arrow keys or a click). NO STUDENT NAME IS EVER PROJECTED.
+
+     STORED: one key, `performance-program` ({ v:1, current, events }), student data (performers, soloists, section members), reduced
+     at the year rollover to the events and pieces with every performer name emptied. A first visit stores nothing. Teacher-typed
+     text reaches the page only through textContent or .value. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/roster.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/school-day.js"></script>
+<script src="../_shared/export.js"></script>
+<script src="performance-program/pp-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--paper); color: var(--ink);
+    margin: 0; padding: 24px 20px 100px; line-height: 1.45; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .84rem; margin: .2rem 0 .6rem; }
+  select, input[type="text"], input[type="date"], input[type="time"], input[type="number"], textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .42rem .55rem; min-width: 0; }
+  textarea { resize: vertical; }
+  button { font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; border-radius: 6px; padding: .5rem .9rem;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); min-height: 40px; }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button.small { padding: .3rem .6rem; min-height: 34px; font-size: .84rem; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: .7rem .9rem; align-items: flex-end; }
+  .row > .f { flex: 1 1 9rem; min-width: 0; }
+  .row > .f.wide { flex: 2 1 14rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .9rem; color: var(--ink); min-height: 1.3em; margin: .2rem 0 .8rem; overflow-wrap: anywhere; }
+  .status-note.error { color: var(--err); }
+  .check { display: inline-flex; align-items: center; gap: .45rem; font-weight: 500; font-size: .92rem; margin: 0; min-height: 34px; }
+  .check input { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+
+  .pieces, .sections, .rehs { list-style: none; margin: 0; padding: 0; }
+  .pc { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin: 0 0 .7rem; background: var(--card); }
+  .pc-head { display: flex; flex-wrap: wrap; gap: .4rem .5rem; align-items: center; margin-bottom: .5rem; }
+  .pc-head .num { flex: 0 0 2rem; font-weight: 800; font-size: 1.1rem; text-align: right; }
+  .pc-head .ttl { flex: 1 1 12rem; min-width: 0; }
+  .pc-head .acts { display: flex; gap: .3rem; flex-wrap: wrap; }
+  .pc-fields { display: flex; flex-wrap: wrap; gap: .5rem .7rem; }
+  .pc-fields > div { flex: 1 1 10rem; min-width: 0; }
+  details { margin: .5rem 0 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; padding: .25rem 0; }
+  .who-sec { border: 1px solid var(--line); border-radius: 6px; margin: .4rem 0; padding: .3rem .6rem .5rem; min-width: 0; }
+  .who-sec legend { font-weight: 700; font-size: .85rem; padding: 0 .3rem; }
+  .names { display: flex; flex-wrap: wrap; gap: .1rem .9rem; }
+  .names .check { flex: 0 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+  .needs { display: flex; flex-wrap: wrap; gap: .5rem .7rem; margin-top: .4rem; }
+  .needs > div { flex: 1 1 6rem; min-width: 0; }
+  .rh { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: flex-end; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  .rh > div { flex: 1 1 8rem; min-width: 0; }
+  .rh > div.wide { flex: 2 1 12rem; }
+  .sec { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin: 0 0 .7rem; background: var(--card); }
+  .count-line { font-size: .92rem; font-weight: 600; margin: .3rem 0 .6rem; overflow-wrap: anywhere; }
+  .none { color: var(--muted); font-style: italic; font-size: .9rem; }
+
+  /* ---- the projector view: the page's own preview is small, on stage every text is 48 px or more ---- */
+  .show { background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 10px; padding: 1rem 1.2rem;
+    position: relative; min-width: 0; text-align: center; overflow-wrap: anywhere; }
+  .show .s-title { font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 700; margin: 0 0 .4rem; line-height: 1.15; }
+  .show .s-count { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .35em; margin: .2rem 0; line-height: 1.05; }
+  .show .s-big { font-size: 3rem; font-weight: 800; line-height: 1.05; color: var(--accent); }
+  .show .s-unit { font-size: 1.15rem; font-weight: 600; }
+  .show .s-line { font-size: 1.15rem; margin: .3rem 0; line-height: 1.2; }
+  .show .s-label { font-size: 1rem; color: var(--muted); margin: .5rem 0 0; }
+  .show .s-exit { position: absolute; top: .4rem; right: .6rem; }
+  .show.is-fullscreen { position: fixed; inset: 0; z-index: 10000; border-radius: 0; border: 0; min-height: 100vh; width: 100vw;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2vh 4vw; overflow: hidden; background: var(--card); }
+  .show.is-fullscreen .s-title { font-size: clamp(48px, 3.6vw, 80px); margin: 0 0 1vh; }
+  .show.is-fullscreen .s-count { margin: 0; }
+  .show.is-fullscreen .s-big { font-size: clamp(96px, 9vw, 200px); }
+  .show.is-fullscreen .s-unit { font-size: clamp(48px, 3.6vw, 72px); color: var(--ink); }
+  .show.is-fullscreen .s-line, .show.is-fullscreen .s-label { font-size: clamp(48px, 3.6vw, 72px); margin: 1vh 0 0; line-height: 1.12; color: var(--ink); }
+  .show.is-fullscreen .s-label { color: var(--ink); }
+  .show.is-fullscreen .s-exit { top: 1vh; right: 1vw; font-size: 48px; line-height: 1; min-height: 0; padding: 0 .35em .08em; }
+  .show.is-fullscreen .s-title.now { font-size: clamp(56px, 6vw, 110px); }
+  .show.is-fullscreen .s-line.nowline { font-size: clamp(48px, 3.6vw, 72px); }
+
+  /* ---- the printed sheets (on paper, or in the preview): black on white, in points ---- */
+  .pp-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .pp-sheet h1 { font-family: Georgia, "Times New Roman", serif; font-size: 20pt; margin: 0 0 3pt; }
+  .pp-sheet .pp-sub { font-size: 11pt; margin: 0 0 8pt; }
+  .pp-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .pp-table th, .pp-table td { border: 0.8pt solid #000; padding: 3pt 5pt; text-align: left; vertical-align: top; font-size: 10.5pt; overflow-wrap: anywhere; }
+  .pp-table th { font-size: 10pt; background: #fff; border-bottom-width: 1.6pt; }
+  .pp-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .pp-table td.pp-num { font-weight: 700; text-align: right; }
+  .pp-peak { font-size: 10.5pt; margin: 8pt 0 0; }
+
+  .pp-side { display: flex; width: 100%; min-height: var(--pk-area-h); font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .pp-panel { flex: 0 0 50%; width: 50%; min-width: 0; min-height: var(--pk-area-h); padding: 0.32in 0.38in; overflow-wrap: anywhere; font-size: calc(10pt * var(--z, 1)); line-height: 1.3; color: #000; }
+  .pp-panel h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.5em; margin: 0 0 .55em; padding-bottom: .2em; border-bottom: 1.2pt solid #000; line-height: 1.15; }
+  .pp-panel h3 { font-size: 1.1em; margin: .75em 0 .3em; line-height: 1.2; }
+  .pp-panel h3:first-of-type { margin-top: 0; }
+  .pp-cover { text-align: center; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--pk-area-h) - 0.64in); }
+  .pp-cover .kind { font-size: 1.1em; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 1.3em; }
+  .pp-cover .ptitle { font-family: Georgia, "Times New Roman", serif; font-size: 3em; line-height: 1.1; font-weight: 700; margin: 0 0 .4em; }
+  .pp-cover .ptitle.long { font-size: 2.2em; }
+  .pp-cover .ptitle.longer { font-size: 1.7em; }
+  .pp-cover .psub { font-size: 1.4em; font-style: italic; margin: 0 0 1em; }
+  .pp-cover .pline { font-size: 1.2em; margin: 0 0 .25em; }
+  .pp-cover .pnote { font-size: 1em; margin: 1.4em 0 0; white-space: pre-line; }
+  .pp-row { display: flex; gap: .6em; margin: 0 0 .5em; }
+  .pp-row .n { flex: 0 0 1.8em; text-align: right; font-weight: 700; font-size: 1.1em; }
+  .pp-row .t { flex: 1 1 auto; min-width: 0; }
+  .pp-row .t b { font-size: 1.1em; display: block; line-height: 1.2; }
+  .pp-row .t span { display: block; font-size: 1em; }
+  .pp-names { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; column-gap: 1em; font-size: 1em; }
+  .pp-names span { min-width: 0; overflow-wrap: anywhere; }
+  .pp-thanks { text-align: center; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--pk-area-h) - 0.64in); }
+  .pp-thanks .tx { font-size: 1.1em; margin: 0; white-space: pre-line; }
+  .pp-thanks .tx2 { display: flex; gap: 1em; justify-content: center; text-align: center; }
+  .pp-thanks .tx2 .tx { flex: 1 1 0; min-width: 0; }
+  .pp-thanks .small { font-size: .9em; margin: 1.4em 0 0; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Concert &amp; Performance Program Builder</h1>
+      <p class="sub">The printed program for a concert, play, art show or assembly, on this device only. List the pieces in order, pull performers by section from a roster, and print a folded program, a stage list for the crew and a rehearsal schedule. Project a countdown, or a Now / Next screen on the night.</p>
+    </div>
+  </div>
+
+  <p class="status-note" id="note" role="status" aria-live="polite"></p>
+
+  <section class="card" id="startCard" aria-labelledby="startH" hidden>
+    <h2 id="startH">Set up an event</h2>
+    <p class="hint">Nothing is saved until you start.</p>
+    <button type="button" id="startBtn">Start a program</button>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card" aria-labelledby="evH">
+      <h2 id="evH">The event</h2>
+      <div class="row">
+        <div class="f wide"><label for="evSel">Event</label><select id="evSel"></select></div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="newEv">New event</button>
+          <button type="button" class="danger" id="delEv">Delete this event</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:.8rem">
+        <div class="f wide"><label for="fTitle">Title</label><input type="text" id="fTitle" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="fKind">Kind</label>
+          <select id="fKind"><option value="concert">Concert</option><option value="play">Play</option><option value="art-show">Art show</option><option value="assembly">Assembly</option></select></div>
+        <div class="f"><label for="fDate">Date</label><input type="date" id="fDate"></div>
+        <div class="f"><label for="fTime">Time</label><input type="time" id="fTime"></div>
+      </div>
+      <div class="row" style="margin-top:.8rem">
+        <div class="f wide"><label for="fVenue">Venue</label><input type="text" id="fVenue" maxlength="60" autocomplete="off"></div>
+        <div class="f wide"><label for="fDirector">Director</label><input type="text" id="fDirector" maxlength="60" autocomplete="off"></div>
+        <div class="f wide"><label for="fSub">Line under the title</label><input type="text" id="fSub" maxlength="100" autocomplete="off"></div>
+      </div>
+      <div class="row" style="margin-top:.8rem">
+        <div class="f wide"><label for="fNote">Cover note</label><textarea id="fNote" rows="2" maxlength="400"></textarea></div>
+        <div class="f wide"><label for="fThanks">Thanks (back cover)</label><textarea id="fThanks" rows="2" maxlength="800"></textarea></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="pcH">
+      <h2 id="pcH">Pieces, in order</h2>
+      <p class="hint">Add each piece or act. Open &ldquo;Who is on&rdquo; to tick performers from the sections below.</p>
+      <ol class="pieces" id="pieceList" aria-labelledby="pcH"></ol>
+      <button type="button" id="addPiece">Add a piece</button>
+    </section>
+
+    <section class="card" aria-labelledby="secH">
+      <h2 id="secH">Performers, by section</h2>
+      <p class="hint">A section is a group such as Band, Choir, Cast or Crew. Pick a roster and tick the members, or type names for guests.</p>
+      <div class="sections" id="secList"></div>
+      <button type="button" id="addSec">Add a section</button>
+    </section>
+
+    <section class="card" aria-labelledby="rhH">
+      <h2 id="rhH">Rehearsals</h2>
+      <ul class="rehs" id="rehList" aria-labelledby="rhH"></ul>
+      <div class="btnrow" style="margin-top:.6rem"><button type="button" id="addReh">Add a rehearsal</button></div>
+    </section>
+
+    <section class="card" aria-labelledby="printH">
+      <h2 id="printH">Print</h2>
+      <p class="count-line" id="progShape"></p>
+      <p class="hint" id="progWarn" aria-live="polite"></p>
+      <div style="margin:.2rem 0 .6rem"><label class="check"><input type="checkbox" id="firstOnly"> First names only on the program</label></div>
+      <p class="hint">Printed for families, so names are full as you entered them unless you tick the box. Print both sides, flip on the short edge, then fold.</p>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="previewProg">Preview program</button>
+        <button type="button" id="printProg">Print program</button>
+      </div>
+      <div class="btnrow" style="margin-top:.7rem">
+        <button type="button" class="secondary" id="previewStage">Preview stage list</button>
+        <button type="button" id="printStage">Print stage list</button>
+        <button type="button" class="secondary" id="previewReh">Preview rehearsal schedule</button>
+        <button type="button" id="printReh">Print rehearsal schedule</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="showH">
+      <h2 id="showH">On the screen</h2>
+      <p class="hint">A countdown for the room, or a Now / Next screen for the night. Neither shows a student name. Press Escape to leave; on Now / Next the arrow keys (or a click) move on.</p>
+      <div class="btnrow" style="margin-bottom:.7rem">
+        <button type="button" id="cdBtn">Show the countdown</button>
+        <button type="button" id="nnBtn">Show Now / Next</button>
+      </div>
+      <div id="showStage" class="show" role="region" aria-label="Projector view">
+        <button type="button" class="s-exit" id="showExit" aria-label="Exit full screen" hidden>&times;</button>
+        <div id="showBody"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script>
+(function () {
+  'use strict';
+  var C = window.PpCore;
+  var STORE_KEY = 'performance-program';
+  var els = {};
+  ['note', 'startCard', 'startBtn', 'app', 'evSel', 'newEv', 'delEv', 'fTitle', 'fKind', 'fDate', 'fTime', 'fVenue', 'fDirector', 'fSub', 'fNote', 'fThanks',
+   'pieceList', 'addPiece', 'secList', 'addSec', 'rehList', 'addReh', 'progShape', 'progWarn', 'firstOnly', 'previewProg', 'printProg', 'previewStage', 'printStage',
+   'previewReh', 'printReh', 'cdBtn', 'nnBtn', 'showStage', 'showExit', 'showBody', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function lines(text) { return String(text || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
+
+  /* ---------- storage ---------- */
+  var doc = C.normalize(Store.get(STORE_KEY, { 'default': null }));
+  var writing = false;
+  var saveOk = true;
+  function save() {
+    var r = null;
+    writing = true;
+    try { r = Store.set(STORE_KEY, doc); } finally { writing = false; }
+    saveOk = !!(r && r.ok);
+    if (!saveOk) setNote('This device would not keep that change (its storage is full or blocked). It is on the screen only until you reload, so print what you need now.', true);
+    return saveOk;
+  }
+  function ev() { return doc.current ? doc.events[doc.current] : null; }
+  function put(next) { if (next) { doc.events[doc.current] = next; save(); } return !!next; }
+
+  /* ---------- this visit only ---------- */
+  var mode = 'count', nnIndex = -1, openWho = {}, openNeeds = {};
+
+  /* ---------- the clock and the calendar ---------- */
+  function todayIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function schoolDayFn() {
+    var cal = null;
+    try { cal = window.SchoolDay ? SchoolDay.read(window.localStorage) : null; } catch (e) { cal = null; }
+    return cal ? function (iso) { return SchoolDay.isSchoolDay(cal, iso); } : null;
+  }
+
+  /* ---------- the rosters ---------- */
+  function rosterStudents(name) {
+    if (!name) return [];
+    var recs = [];
+    try { recs = Roster.getStudents(name) || []; } catch (e) { recs = []; }
+    if (!recs.length) {
+      var names = [];
+      try { names = Roster.getRoster(name) || []; } catch (e2) { names = []; }
+      recs = names.map(function (n) { return { name: n, preferred: '' }; });
+    }
+    var out = [], seen = {};
+    recs.forEach(function (r) {
+      var n = C.programName(r), k = C.nameKey(n);
+      if (n && !seen[k]) { seen[k] = 1; out.push(n); }
+    });
+    return out;
+  }
+  function rosterNames() { try { return Roster.listRosters() || []; } catch (e) { return []; } }
+
+  /* ---------- focus survives a redraw ---------- */
+  function withFocus(fn) {
+    var a = document.activeElement, key = a && a.getAttribute ? a.getAttribute('data-fk') : null;
+    fn();
+    if (!key) return;
+    var again = document.querySelector('[data-fk="' + key.replace(/["\\]/g, '') + '"]');
+    if (again) again.focus();
+  }
+
+  /* ---------- drawing ---------- */
+  function renderAll() {
+    var e = ev();
+    els.startCard.hidden = !!e;
+    els.app.hidden = !e;
+    if (!e) return;
+    renderEvent(e);
+    renderPieces(e);
+    renderSections(e);
+    renderRehearsals(e);
+    renderPrintInfo(e);
+    renderShow();
+  }
+
+  function renderEvent(e) {
+    els.evSel.textContent = '';
+    Object.keys(doc.events).forEach(function (id) {
+      var x = doc.events[id], o = new Option(x.title + (x.date ? ' (' + x.date + ')' : ''), id);
+      o.selected = id === doc.current;
+      els.evSel.appendChild(o);
+    });
+    var f = document.activeElement;
+    function set(el, v) { if (f !== el) el.value = v; }
+    set(els.fTitle, e.title); set(els.fVenue, e.venue); set(els.fDirector, e.director); set(els.fSub, e.cover.subtitle);
+    set(els.fNote, e.cover.note); set(els.fThanks, e.thanks);
+    els.fKind.value = e.kind; els.fDate.value = e.date; els.fTime.value = e.time;
+    els.firstOnly.checked = e.firstNames;
+  }
+  function bindEvent(el, field) {
+    el.addEventListener('change', function () {
+      var p = {}; p[field] = el.value;
+      if (put(C.configure(ev(), p))) { renderEvent(ev()); renderPrintInfo(ev()); renderShow(); }
+    });
+  }
+  [['fTitle', 'title'], ['fKind', 'kind'], ['fDate', 'date'], ['fTime', 'time'], ['fVenue', 'venue'], ['fDirector', 'director'], ['fSub', 'subtitle'], ['fNote', 'note'], ['fThanks', 'thanks']]
+    .forEach(function (p) { bindEvent(els[p[0]], p[1]); });
+  els.firstOnly.addEventListener('change', function () { put(C.configure(ev(), { firstNames: els.firstOnly.checked })); });
+  els.evSel.addEventListener('change', function () { doc.current = els.evSel.value; save(); nnIndex = -1; openWho = {}; renderAll(); });
+  els.startBtn.addEventListener('click', function () {
+    var r = C.addEvent(doc, {});
+    if (!r) return;
+    doc = r.doc; var kept = save(); renderAll(); if (kept) setNote('Started a program. Everything is saved on this device only.'); else setNote('This device would not keep the program (its storage is full or blocked). It is on the screen only until you reload, so print what you need now.', true);
+  });
+  els.newEv.addEventListener('click', function () {
+    var r = C.addEvent(doc, {});
+    if (!r) { setNote('That is as many events as this holds.', true); return; }
+    doc = r.doc; save(); nnIndex = -1; openWho = {}; renderAll(); els.fTitle.focus();
+  });
+  els.delEv.addEventListener('click', function () {
+    var e = ev();
+    if (!e || !window.confirm('Delete "' + e.title + '" and everything in it?')) return;
+    doc = C.removeEvent(doc, doc.current); save(); renderAll();
+  });
+
+  /* ---- pieces ---- */
+  function field(id, label, value, max, onChange) {
+    var d = h('div'), l = h('label', '', label), i = h('input');
+    i.type = 'text'; i.id = id; i.maxLength = max; i.value = value; i.autocomplete = 'off';
+    l.setAttribute('for', id);
+    i.setAttribute('data-fk', id);
+    i.addEventListener('change', function () { onChange(i.value); });
+    d.appendChild(l); d.appendChild(i);
+    return d;
+  }
+  function numField(id, label, value, onChange) {
+    var d = h('div'), l = h('label', '', label), i = h('input');
+    i.type = 'number'; i.id = id; i.min = '0'; i.max = '999'; i.step = '1'; i.value = value ? String(value) : '';
+    l.setAttribute('for', id);
+    i.setAttribute('data-fk', id);
+    i.addEventListener('change', function () { onChange(i.value); });
+    d.appendChild(l); d.appendChild(i);
+    return d;
+  }
+  function areaField(id, label, value, onChange) {
+    var d = h('div'), l = h('label', '', label), t = h('textarea');
+    t.id = id; t.rows = 3; t.value = value; t.maxLength = 4000;
+    l.setAttribute('for', id);
+    t.setAttribute('data-fk', id);
+    t.addEventListener('change', function () { onChange(t.value); });
+    d.appendChild(l); d.appendChild(t);
+    return d;
+  }
+  function patchItem(id, patch, redraw) {
+    var n = C.updateItem(ev(), id, patch);
+    if (!n) return;
+    put(n);
+    if (redraw) withFocus(function () { renderPieces(ev()); });
+    renderPrintInfo(ev());
+  }
+  function sectionMemberKeys(e) {
+    var keys = {};
+    e.sections.forEach(function (s) { s.members.forEach(function (m) { keys[C.nameKey(m)] = 1; }); });
+    return keys;
+  }
+  function whoBody(e, it, body) {
+    body.textContent = '';
+    var inSec = sectionMemberKeys(e), have = {};
+    it.performers.forEach(function (p) { have[C.nameKey(p)] = 1; });
+    e.sections.forEach(function (s, si) {
+      if (!s.members.length) return;
+      var fs = h('fieldset', 'who-sec'), lg = h('legend', '', s.name || 'Performers'), grid = h('div', 'names');
+      fs.appendChild(lg);
+      s.members.forEach(function (m, mi) {
+        var lab = h('label', 'check'), cb = h('input');
+        cb.type = 'checkbox'; cb.checked = !!have[C.nameKey(m)];
+        cb.setAttribute('data-fk', 'w:' + it.id + ':' + si + ':' + mi);
+        cb.addEventListener('change', function () {
+          var cur = ev().items.filter(function (x) { return x.id === it.id; })[0];
+          if (!cur) return;
+          var list = cur.performers.filter(function (p) { return C.nameKey(p) !== C.nameKey(m); });
+          if (cb.checked) list.push(m);
+          patchItem(it.id, { performers: list }, true);
+        });
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(m));
+        grid.appendChild(lab);
+      });
+      fs.appendChild(grid);
+      body.appendChild(fs);
+    });
+    if (!e.sections.some(function (s) { return s.members.length; })) body.appendChild(h('p', 'hint', 'No section has members yet. Add them under "Performers, by section", or type names below.'));
+    var others = it.performers.filter(function (p) { return !inSec[C.nameKey(p)]; });
+    body.appendChild(areaField('oth-' + it.id, 'Others on this piece, one name per line (guests, or anyone not in a section)', others.join('\n'), function (v) {
+      var cur = ev().items.filter(function (x) { return x.id === it.id; })[0];
+      var keep = cur.performers.filter(function (p) { return inSec[C.nameKey(p)]; });
+      patchItem(it.id, { performers: keep.concat(lines(v)) }, true);
+    }));
+    body.appendChild(areaField('sol-' + it.id, 'Soloists, one name per line', it.soloists.join('\n'), function (v) { patchItem(it.id, { soloists: lines(v) }, true); }));
+  }
+  function pieceRow(e, it, i) {
+    var li = h('li', 'pc'), head = h('div', 'pc-head');
+    head.appendChild(h('span', 'num', String(i + 1)));
+    var t = h('input', 'ttl');
+    t.type = 'text'; t.maxLength = C.MAX_TITLE; t.value = it.title; t.autocomplete = 'off';
+    t.setAttribute('aria-label', 'Title of piece ' + (i + 1));
+    t.setAttribute('data-fk', 't:' + it.id);
+    t.addEventListener('change', function () { patchItem(it.id, { title: t.value }, false); });
+    head.appendChild(t);
+    var acts = h('span', 'acts');
+    function act(label, aria, key, fn, disabled) {
+      var b = h('button', 'secondary small', label);
+      b.type = 'button'; b.setAttribute('aria-label', aria + ' ' + (it.title || 'piece ' + (i + 1)));
+      b.setAttribute('data-fk', key + ':' + it.id); b.setAttribute('data-act', key); b.disabled = !!disabled;
+      b.addEventListener('click', fn);
+      acts.appendChild(b);
+    }
+    act('Up', 'Move up', 'up', function () { if (put(C.moveItem(ev(), it.id, -1))) withFocus(function () { renderPieces(ev()); }); renderPrintInfo(ev()); }, i === 0);
+    act('Down', 'Move down', 'down', function () { if (put(C.moveItem(ev(), it.id, 1))) withFocus(function () { renderPieces(ev()); }); renderPrintInfo(ev()); }, i === e.items.length - 1);
+    act('Remove', 'Remove', 'rm', function () {
+      if (!put(C.removeItem(ev(), it.id))) return;
+      delete openWho[it.id]; delete openNeeds[it.id];
+      renderPieces(ev()); renderPrintInfo(ev()); renderShow();
+    });
+    head.appendChild(acts);
+    li.appendChild(head);
+    var f = h('div', 'pc-fields');
+    f.appendChild(field('by-' + it.id, 'Composer or author', it.by, C.MAX_LINE, function (v) { patchItem(it.id, { by: v }, false); }));
+    f.appendChild(field('arr-' + it.id, 'Arranger', it.arr, C.MAX_LINE, function (v) { patchItem(it.id, { arr: v }, false); }));
+    f.appendChild(field('grp-' + it.id, 'Ensemble or section', it.group, C.MAX_LINE, function (v) { patchItem(it.id, { group: v }, false); }));
+    li.appendChild(f);
+    var who = h('details');
+    who.open = !!openWho[it.id];
+    var sm = h('summary', '', 'Who is on (' + it.performers.length + (it.soloists.length ? ', ' + plural(it.soloists.length, 'soloist') : '') + ')');
+    who.appendChild(sm);
+    var wb = h('div');
+    who.appendChild(wb);
+    if (who.open) whoBody(e, it, wb);
+    who.addEventListener('toggle', function () {
+      openWho[it.id] = who.open;
+      if (who.open && !wb.firstChild) whoBody(ev(), ev().items.filter(function (x) { return x.id === it.id; })[0], wb);
+    });
+    li.appendChild(who);
+    var nd = h('details');
+    nd.open = !!openNeeds[it.id];
+    nd.appendChild(h('summary', '', 'Stage needs' + (C.needsText(it.needs) || it.setChange ? ' (set)' : '')));
+    nd.appendChild(field('sc-' + it.id, 'Set change before this piece', it.setChange, 200, function (v) { patchItem(it.id, { setChange: v }, false); }));
+    var nn = h('div', 'needs');
+    nn.appendChild(numField('ch-' + it.id, 'Chairs', it.needs.chairs, function (v) { patchItem(it.id, { needs: { chairs: v } }, false); }));
+    nn.appendChild(numField('st-' + it.id, 'Stands', it.needs.stands, function (v) { patchItem(it.id, { needs: { stands: v } }, false); }));
+    nn.appendChild(numField('mi-' + it.id, 'Mics', it.needs.mics, function (v) { patchItem(it.id, { needs: { mics: v } }, false); }));
+    nd.appendChild(nn);
+    nd.addEventListener('toggle', function () { openNeeds[it.id] = nd.open; });
+    li.appendChild(nd);
+    return li;
+  }
+  function renderPieces(e) {
+    els.pieceList.textContent = '';
+    if (!e.items.length) els.pieceList.appendChild(h('li', 'none', 'No pieces yet. Add the first one.'));
+    e.items.forEach(function (it, i) { els.pieceList.appendChild(pieceRow(e, it, i)); });
+    els.addPiece.disabled = e.items.length >= C.MAX_ITEMS;
+  }
+  els.addPiece.addEventListener('click', function () {
+    var r = C.addItem(ev(), {});
+    if (!r) return;
+    put(r.event); renderPieces(ev()); renderPrintInfo(ev());
+    var t = document.querySelector('[data-fk="t:' + r.id + '"]');
+    if (t) t.focus();
+  });
+
+  /* ---- sections ---- */
+  /* Saves an edit that may have taken names out of a section (they come off the pieces too, unless another section still has them)
+     or tried to put in more names than a section holds (said, never silent). */
+  function commitMembers(next, removed, i, intended) {
+    var msgs = [], r = removed && removed.length ? C.dropMissing(next, removed) : null;
+    if (r) {
+      next = r.event;
+      msgs.push('Took ' + (removed.length === 1 ? removed[0] : plural(removed.length, 'name')) + ' off the pieces too (' + plural(r.dropped, 'entry') + ').');
+    }
+    if (i !== null && next.sections[i] && intended > next.sections[i].members.length) {
+      msgs.push('A section holds up to ' + C.MAX_MEMBERS + ' names, so ' + (intended - next.sections[i].members.length) + ' were left out.');
+    }
+    put(next);
+    if (msgs.length && saveOk) setNote(msgs.join(' '), msgs.length > 0 && intended > 0 && /holds up to/.test(msgs.join(' ')));
+    return next;
+  }
+  function keyCount(list) { var seen = {}, n = 0; list.forEach(function (x) { var k = C.nameKey(x); if (k && !seen[k]) { seen[k] = 1; n++; } }); return n; }
+  function patchSection(i, patch, redraw) {
+    var before = ev().sections[i].members;
+    var n = C.updateSection(ev(), i, patch);
+    if (!n) return;
+    var after = {};
+    n.sections[i].members.forEach(function (m) { after[C.nameKey(m)] = 1; });
+    commitMembers(n, before.filter(function (m) { return !after[C.nameKey(m)]; }), i, 'members' in patch ? keyCount(patch.members) : 0);
+    if (redraw) withFocus(function () { renderSections(ev()); renderPieces(ev()); });
+    renderPrintInfo(ev());
+  }
+  function sectionCard(e, s, i) {
+    var box = h('div', 'sec');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Section ' + (i + 1) + (s.name ? ': ' + s.name : ''));
+    var r1 = h('div', 'row');
+    var nm = h('div', 'f wide'), nl = h('label', '', 'Section name'), ni = h('input');
+    ni.type = 'text'; ni.id = 'sn-' + i; ni.maxLength = 40; ni.value = s.name; ni.autocomplete = 'off'; ni.setAttribute('data-fk', 'sn:' + i);
+    nl.setAttribute('for', ni.id);
+    ni.addEventListener('change', function () { patchSection(i, { name: ni.value }, true); });
+    nm.appendChild(nl); nm.appendChild(ni); r1.appendChild(nm);
+    var rs = h('div', 'f wide'), rl = h('label', '', 'Roster'), rsel = h('select');
+    rsel.id = 'sr-' + i; rsel.setAttribute('data-fk', 'sr:' + i); rl.setAttribute('for', rsel.id);
+    rsel.appendChild(new Option('Typed names only', ''));
+    var rn = rosterNames();
+    if (s.roster && rn.indexOf(s.roster) === -1) rn = rn.concat([s.roster]);
+    rn.forEach(function (n) { rsel.appendChild(new Option(n, n)); });
+    rsel.value = s.roster;
+    rsel.addEventListener('change', function () { patchSection(i, { roster: rsel.value }, true); });
+    rs.appendChild(rl); rs.appendChild(rsel); r1.appendChild(rs);
+    var rm = h('button', 'danger small', 'Remove section');
+    rm.type = 'button'; rm.setAttribute('aria-label', 'Remove section ' + (s.name || (i + 1)));
+    rm.addEventListener('click', function () {
+      if (s.members.length && !window.confirm('Remove "' + (s.name || 'this section') + '" and its ' + plural(s.members.length, 'name') + '?')) return;
+      var gone = ev().sections[i].members.slice(), nx = C.removeSection(ev(), i);
+      if (nx) { commitMembers(nx, gone, null, 0); renderSections(ev()); renderPieces(ev()); renderPrintInfo(ev()); }
+    });
+    r1.appendChild(rm);
+    box.appendChild(r1);
+    var roster = rosterStudents(s.roster), onRoster = {};
+    roster.forEach(function (n) { onRoster[C.nameKey(n)] = 1; });
+    if (s.roster) {
+      var have = {};
+      s.members.forEach(function (m) { have[C.nameKey(m)] = 1; });
+      var bar = h('div', 'btnrow');
+      bar.style.margin = '.7rem 0 .3rem';
+      var all = h('button', 'secondary small', 'Tick everyone'), none = h('button', 'secondary small', 'Clear ticks');
+      all.type = none.type = 'button';
+      all.addEventListener('click', function () {
+        var typed = s.members.filter(function (m) { return !onRoster[C.nameKey(m)]; });
+        patchSection(i, { members: roster.concat(typed) }, true);
+      });
+      none.addEventListener('click', function () {
+        patchSection(i, { members: s.members.filter(function (m) { return !onRoster[C.nameKey(m)]; }) }, true);
+      });
+      bar.appendChild(all); bar.appendChild(none);
+      bar.appendChild(h('span', 'hint', roster.length ? plural(roster.length, 'student') + ' on this roster' : 'This roster has no names.'));
+      box.appendChild(bar);
+      var grid = h('div', 'names');
+      roster.forEach(function (n, k) {
+        var lab = h('label', 'check'), cb = h('input');
+        cb.type = 'checkbox'; cb.checked = !!have[C.nameKey(n)]; cb.setAttribute('data-fk', 'm:' + i + ':' + k);
+        cb.addEventListener('change', function () {
+          var next = C.toggleMember(ev(), i, n, cb.checked);
+          if (next) { commitMembers(next, cb.checked ? [] : [n], null, 0); renderPieces(ev()); renderPrintInfo(ev()); }
+        });
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(n));
+        grid.appendChild(lab);
+      });
+      box.appendChild(grid);
+    }
+    var typedList = s.members.filter(function (m) { return !s.roster || !onRoster[C.nameKey(m)]; });
+    var ta = areaField('so-' + i, s.roster ? 'Others in this section, one name per line' : 'Names, one per line', typedList.join('\n'), function (v) {
+      var cur = ev().sections[i];
+      var ros = rosterStudents(cur.roster), on = {};
+      ros.forEach(function (n) { on[C.nameKey(n)] = 1; });
+      var ticked = cur.roster ? cur.members.filter(function (m) { return on[C.nameKey(m)]; }) : [];
+      patchSection(i, { members: ticked.concat(lines(v)) }, true);
+    });
+    ta.style.marginTop = '.6rem';
+    box.appendChild(ta);
+    box.appendChild(h('p', 'count-line', plural(s.members.length, 'name') + ' in this section'));
+    return box;
+  }
+  function renderSections(e) {
+    els.secList.textContent = '';
+    if (!e.sections.length) els.secList.appendChild(h('p', 'none', 'No sections yet.'));
+    e.sections.forEach(function (s, i) { els.secList.appendChild(sectionCard(e, s, i)); });
+    els.addSec.disabled = e.sections.length >= C.MAX_SECTIONS;
+  }
+  els.addSec.addEventListener('click', function () {
+    var e = ev(), names = ['Band', 'Choir', 'Cast', 'Crew', 'Orchestra', 'Dancers'], pick = '';
+    for (var k = 0; k < names.length && !pick; k++) { if (!e.sections.some(function (s) { return s.name === names[k]; })) pick = names[k]; }
+    var n = C.addSection(e, pick || 'Section ' + (e.sections.length + 1), '', []);
+    if (!n) return;
+    put(n); renderSections(ev());
+    var i = document.getElementById('sn-' + (n.sections.length - 1));
+    if (i) i.focus();
+  });
+  Roster.onChange(function () { if (ev()) { renderSections(ev()); } });
+
+  /* ---- rehearsals ---- */
+  function patchReh(i, patch) {
+    var e = C.normalizeEvent(ev());
+    Object.keys(patch).forEach(function (k) { e.rehearsals[i][k] = patch[k]; });
+    put(C.normalizeEvent(e));
+    renderRehearsals(ev()); renderPrintInfo(ev()); renderShow();
+  }
+  function rehRow(r, i) {
+    var li = h('li', 'rh');
+    function f(cls, label, type, key, max) {
+      var d = h('div', cls), l = h('label', '', label), inp = h('input');
+      inp.type = type; inp.id = 'rh' + key + i; inp.value = r[key]; if (max) inp.maxLength = max; inp.autocomplete = 'off'; inp.setAttribute('data-fk', 'rh' + key + i);
+      l.setAttribute('for', inp.id);
+      inp.addEventListener('change', function () { var p = {}; p[key] = inp.value; patchReh(i, p); });
+      d.appendChild(l); d.appendChild(inp);
+      return d;
+    }
+    li.appendChild(f('', 'Date', 'date', 'date'));
+    li.appendChild(f('', 'Time', 'time', 'time'));
+    li.appendChild(f('wide', 'Place', 'text', 'place', 60));
+    li.appendChild(f('wide', 'Note', 'text', 'note', 200));
+    var rm = h('button', 'danger small', 'Remove');
+    rm.type = 'button'; rm.setAttribute('aria-label', 'Remove rehearsal ' + (i + 1));
+    rm.addEventListener('click', function () {
+      var e = C.normalizeEvent(ev());
+      e.rehearsals.splice(i, 1);
+      put(e); renderRehearsals(ev()); renderPrintInfo(ev()); renderShow();
+    });
+    li.appendChild(rm);
+    return li;
+  }
+  function renderRehearsals(e) {
+    els.rehList.textContent = '';
+    if (!e.rehearsals.length) els.rehList.appendChild(h('li', 'none', 'No rehearsals yet.'));
+    e.rehearsals.forEach(function (r, i) { els.rehList.appendChild(rehRow(r, i)); });
+    els.addReh.disabled = e.rehearsals.length >= C.MAX_REHEARSALS;
+  }
+  els.addReh.addEventListener('click', function () {
+    var e = C.normalizeEvent(ev());
+    if (e.rehearsals.length >= C.MAX_REHEARSALS) return;
+    e.rehearsals.push({ date: '', time: '', place: '', note: '' });
+    put(e); renderRehearsals(ev());
+    var d = document.getElementById('rhdate' + (e.rehearsals.length - 1));
+    if (d) d.focus();
+  });
+
+  /* ---------- the projector view ---------- */
+  function renderShow() {
+    var e = ev();
+    if (!e) return;
+    var body = els.showBody;
+    body.textContent = '';
+    if (mode === 'night') {
+      var nn = C.nowNext(e, nnIndex);
+      if (!e.items.length) { body.appendChild(h('p', 's-title', 'Add pieces to use Now / Next.')); return; }
+      if (nn.done) { body.appendChild(h('p', 's-title now', 'Thank you!')); body.appendChild(h('p', 's-line', e.title)); return; }
+      if (nn.index < 0) {
+        body.appendChild(h('p', 's-label', 'Up first'));
+        body.appendChild(h('p', 's-title now', nn.next));
+        return;
+      }
+      body.appendChild(h('p', 's-label', 'Now'));
+      body.appendChild(h('p', 's-title now', nn.now));
+      body.appendChild(h('p', 's-label', nn.next ? 'Next' : 'Last piece'));
+      if (nn.next) body.appendChild(h('p', 's-line nowline', nn.next));
+      return;
+    }
+    var c = C.countdown(e, todayIso(), { isSchoolDay: schoolDayFn() });
+    body.appendChild(h('p', 's-title', e.title));
+    function count(big, unit) {
+      var p = h('p', 's-count');
+      p.appendChild(h('span', 's-big', big));
+      if (unit) { p.appendChild(document.createTextNode(' ')); p.appendChild(h('span', 's-unit', unit)); }
+      body.appendChild(p);
+    }
+    if (c.state === 'nodate') {
+      body.appendChild(h('p', 's-line', 'Add the date to count down'));
+    } else if (c.state === 'past') {
+      count('Done', '');
+      body.appendChild(h('p', 's-line', 'This event has passed'));
+      return;
+    } else if (c.state === 'today') count('Today', 'is the day');
+    else count(String(c.days), c.days === 1 ? 'day to go' : 'days to go');
+    if (c.next) {
+      var when = (c.nextDays === 0 ? 'today' : C.dateText(c.next.date, true)) + (c.next.time ? ', ' + C.timeText(c.next.time) : '');
+      body.appendChild(h('p', 's-line', 'Next rehearsal: ' + when + (c.next.place ? ', ' + c.next.place : '')));
+    }
+    body.appendChild(h('p', 's-line', plural(c.rehearsalsLeft, 'rehearsal') + ' left' +
+      (c.schoolDays !== null && c.state === 'future' ? ' \u00b7 ' + plural(c.schoolDays, 'school day') + ' to go' : '')));
+  }
+  var stage = Stage.mount(els.showStage, {
+    exitButton: els.showExit, fullscreenKey: false,
+    hotkeys: {
+      ArrowRight: function (e) { step(1, e); }, ' ': function (e) { step(1, e); }, ArrowLeft: function (e) { step(-1, e); }, PageDown: function (e) { step(1, e); }, PageUp: function (e) { step(-1, e); }
+    },
+    hotkeysWhenActive: true,
+    onChange: function (active) { if (active) els.showStage.setAttribute('data-mode', mode); renderShow(); }
+  });
+  function step(d, e) {
+    if (mode !== 'night' || !stage.isActive()) return;
+    if (e && e.preventDefault) e.preventDefault();
+    var items = ev().items.length;
+    nnIndex = Math.max(-1, Math.min(items, nnIndex + d));
+    renderShow();
+  }
+  els.cdBtn.addEventListener('click', function () { mode = 'count'; renderShow(); stage.enter(); });
+  els.nnBtn.addEventListener('click', function () { mode = 'night'; renderShow(); stage.enter(); });
+  els.showStage.addEventListener('click', function (e) {
+    if (mode === 'night' && stage.isActive() && e.target !== els.showExit) step(1, e);
+  });
+
+  /* ---------- print ---------- */
+  function renderPrintInfo(e) {
+    if (!e) return;
+    var p = fitProgram(e);
+    var sheets = p.count / 4;
+    els.progShape.textContent = 'This program is ' + p.count + ' panels: ' + (sheets === 1 ? 'one sheet' : plural(sheets, 'sheet') + ', nested') + ', printed on both sides' +
+      (p.tooMany ? '. That is a lot of pages for one program; trim the pieces or the names.' : '.');
+    els.progWarn.textContent = p.notes.join(' ');
+    var any = e.items.length > 0 || e.sections.some(function (s) { return s.members.length; });
+    els.previewProg.disabled = els.printProg.disabled = false;
+    els.previewStage.disabled = els.printStage.disabled = !e.items.length;
+    var dated = e.rehearsals.some(function (r) { return r.date; });
+    els.previewReh.disabled = els.printReh.disabled = !dated;
+    return any;
+  }
+  function th(text) { var c = h('th', '', text); c.scope = 'col'; return c; }
+  function tableOf(cols, widths) {
+    var table = h('table', 'pp-table'), head = h('thead'), hr = h('tr'), cg = h('colgroup');
+    cols.forEach(function (t, i) { hr.appendChild(th(t)); var c = h('col'); c.style.width = widths[i]; cg.appendChild(c); });
+    head.appendChild(hr); table.appendChild(cg); table.appendChild(head);
+    return table;
+  }
+  function sheetHead(e, title, extra) {
+    var root = h('div', 'pp-sheet');
+    root.appendChild(h('h1', '', title));
+    var bits = [e.title];
+    if (e.date) bits.push(C.dateText(e.date));
+    if (e.time) bits.push(C.timeText(e.time));
+    if (e.venue) bits.push(e.venue);
+    if (extra) bits.push(extra);
+    root.appendChild(h('p', 'pp-sub', bits.join(' \u00b7 ')));
+    return root;
+  }
+  function stageSheet(e) {
+    var root = sheetHead(e, 'Stage list');
+    root.setAttribute('data-print', 'stage');
+    var table = tableOf(['#', 'Piece', 'On stage', 'Set change', 'Needs'], ['6%', '24%', '27%', '23%', '20%']), body = h('tbody');
+    C.stageList(e).forEach(function (r) {
+      var tr = h('tr');
+      tr.appendChild(h('td', 'pp-num', String(r.n)));
+      tr.appendChild(h('td', '', r.title));
+      tr.appendChild(h('td', '', r.on));
+      tr.appendChild(h('td', '', r.setChange));
+      tr.appendChild(h('td', '', r.needsText));
+      body.appendChild(tr);
+    });
+    table.appendChild(body); root.appendChild(table);
+    var pk = C.peakNeeds(e), t = C.needsText(pk);
+    if (t) root.appendChild(h('p', 'pp-peak', 'Most needed at once: ' + t + '.'));
+    return root;
+  }
+  function rehearsalSheet(e) {
+    var root = sheetHead(e, 'Rehearsal schedule');
+    root.setAttribute('data-print', 'rehearsals');
+    var table = tableOf(['Date', 'Time', 'Place', 'Note'], ['24%', '14%', '24%', '38%']), body = h('tbody'), t = todayIso();
+    C.rehearsalList(e, t).forEach(function (r) {
+      var tr = h('tr');
+      tr.appendChild(h('td', '', C.dateText(r.date, true)));
+      tr.appendChild(h('td', '', C.timeText(r.time)));
+      tr.appendChild(h('td', '', r.place));
+      tr.appendChild(h('td', '', r.note));
+      body.appendChild(tr);
+    });
+    if (e.date) {
+      var tr2 = h('tr');
+      tr2.appendChild(h('td', '', C.dateText(e.date, true)));
+      tr2.appendChild(h('td', '', C.timeText(e.time)));
+      tr2.appendChild(h('td', '', e.venue));
+      tr2.appendChild(h('td', '', 'The ' + (C.KIND_LABEL[e.kind] || 'event').toLowerCase()));
+      tr2.style.fontWeight = '700';
+      body.appendChild(tr2);
+    }
+    table.appendChild(body); root.appendChild(table);
+    return root;
+  }
+  function addLine(parent, cls, text) { if (text) parent.appendChild(h('p', cls, text)); }
+  /* A panel, drawn at type size z (1 is 10 pt). o.cols and o.flow are the thanks panel's fallbacks (two columns; one run-on line),
+     o.flow is also the cover note's. */
+  function panelEl(p, o) {
+    o = o || {};
+    var el = h('div', 'pp-panel');
+    el.setAttribute('data-panel', p.kind);
+    if (o.z && o.z !== 1) { el.style.setProperty('--z', String(o.z)); el.setAttribute('data-z', String(o.z)); }
+    if (p.kind === 'cover') {
+      var c = h('div', 'pp-cover');
+      addLine(c, 'kind', p.label);
+      c.appendChild(h('p', 'ptitle' + (p.title.length > 56 ? ' longer' : p.title.length > 34 ? ' long' : ''), p.title));
+      addLine(c, 'psub', p.subtitle);
+      addLine(c, 'pline', p.date);
+      addLine(c, 'pline', p.time);
+      addLine(c, 'pline', p.venue);
+      addLine(c, 'pline', p.director ? 'Directed by ' + p.director : '');
+      addLine(c, 'pnote', o.flow ? lines(p.note).join(' · ') : p.note);
+      el.appendChild(c);
+    } else if (p.kind === 'order') {
+      el.appendChild(h('h2', '', p.page > 1 ? 'Program (continued)' : 'Program'));
+      p.rows.forEach(function (r) {
+        var row = h('div', 'pp-row'), t = h('div', 't');
+        row.setAttribute('data-item', String(r.n));
+        row.appendChild(h('span', 'n', r.n + '.'));
+        t.appendChild(h('b', '', r.title));
+        var by = [r.by, r.arr ? 'arr. ' + r.arr : ''].filter(Boolean).join(', ');
+        if (by) t.appendChild(h('span', '', by));
+        if (r.group) t.appendChild(h('span', '', r.group));
+        if (r.soloists.length) t.appendChild(h('span', '', 'Soloist' + (r.soloists.length > 1 ? 's' : '') + ': ' + r.soloists.join(', ')));
+        row.appendChild(t);
+        el.appendChild(row);
+      });
+    } else if (p.kind === 'performers') {
+      el.appendChild(h('h2', '', p.page > 1 ? 'Performers (continued)' : 'Performers'));
+      p.sections.forEach(function (s) {
+        el.appendChild(h('h3', '', s.name + (s.cont ? ' (continued)' : '')));
+        var g = h('div', 'pp-names');
+        g.style.gridTemplateRows = 'repeat(' + Math.ceil(s.members.length / 2) + ', auto)';
+        s.members.forEach(function (m) { g.appendChild(h('span', '', m)); });
+        el.appendChild(g);
+      });
+    } else if (p.kind === 'notes') {
+      el.appendChild(h('h2', '', 'Notes'));
+    } else {
+      var t2 = h('div', 'pp-thanks'), ls = lines(p.text);
+      t2.appendChild(h('h2', '', 'Thank you'));
+      if (!ls.length) ls = ['Thank you for coming.'];
+      if (o.flow) t2.appendChild(h('p', 'tx', ls.join(' · ')));
+      else if (o.cols === 2) {
+        var two = h('div', 'tx2'), half = Math.ceil(ls.length / 2);
+        two.appendChild(h('p', 'tx', ls.slice(0, half).join('\n')));
+        two.appendChild(h('p', 'tx', ls.slice(half).join('\n')));
+        t2.appendChild(two);
+      } else t2.appendChild(h('p', 'tx', ls.join('\n')));
+      t2.appendChild(h('p', 'small', p.title));
+      el.appendChild(t2);
+    }
+    return el;
+  }
+
+  /* THE FIT GUARD. Every panel is laid out for real, off screen, at the paper's size, and must stay inside its half page: a panel that
+     grows would push the back of the sheet onto the wrong side. The thanks and the cover note, which a teacher can fill with any number
+     of lines, step down in turn: one pre-line block, then two columns, then one run-on line, and the type steps down from 10 pt only after
+     that (and below 8 pt it says so on the page). The order and performer panels are cut by an estimate of lines; if one still overflows the
+     program is cut again with fewer lines to a panel, and only a single piece too big for a whole panel shrinks. Nothing is dropped. */
+  var Z_FULL = [1, 0.92, 0.85, 0.8], Z_ALL = [1, 0.92, 0.85, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2];
+  var measureHost = null, areaPx = 0;
+  function host() {
+    if (!measureHost) {
+      measureHost = document.createElement('div');
+      measureHost.setAttribute('aria-hidden', 'true');
+      measureHost.style.cssText = 'position:absolute;left:-12000px;top:0;width:10in;visibility:hidden;pointer-events:none;' +
+        '--pk-area-h:calc(8.5in - 1in - 0.04in);--pk-area-w:10in;';
+      document.body.appendChild(measureHost);
+      var probe = document.createElement('div');
+      probe.style.cssText = 'height:var(--pk-area-h);width:1px;';
+      measureHost.appendChild(probe);
+      areaPx = probe.getBoundingClientRect().height;
+      measureHost.removeChild(probe);
+    }
+    return measureHost;
+  }
+  function fits(el) {
+    var m = host(), side = h('div', 'pp-side');
+    side.appendChild(el); side.appendChild(h('div', 'pp-panel'));
+    m.appendChild(side);
+    var ok = side.getBoundingClientRect().height <= areaPx + 0.5 && el.scrollWidth <= el.clientWidth + 1;
+    m.removeChild(side);
+    return ok;
+  }
+  function fitPanel(p, allowShrink) {
+    var stages;
+    if (p.kind === 'thanks') stages = [{ cols: 1, zs: Z_FULL }, { cols: 2, zs: Z_FULL }, { flow: true, zs: Z_ALL }];
+    else if (p.kind === 'cover') stages = [{ zs: Z_FULL }, { flow: true, zs: Z_ALL }];
+    else stages = [{ zs: allowShrink ? Z_ALL : [1] }];
+    var last = null;
+    for (var s = 0; s < stages.length; s++) {
+      for (var k = 0; k < stages[s].zs.length; k++) {
+        var o = { z: stages[s].zs[k], cols: stages[s].cols, flow: stages[s].flow };
+        last = { el: panelEl(p, o), o: o, kind: p.kind, ok: false };
+        if (fits(last.el)) { last.ok = true; return last; }
+      }
+    }
+    return last;
+  }
+  /* The program as sheets of panels, and what the guard had to do: { count, tooMany, els: [panel element, 1-based], notes: [] }. */
+  function fitProgram(e) {
+    var cap = C.CAPACITY, shrink = false, P, res;
+    for (var tries = 0; tries < 14; tries++) {
+      P = C.panels(e, { capacity: cap });
+      res = P.panels.map(function (p) { return fitPanel(p, shrink); });
+      if (shrink || res.every(function (r) { return r.ok; })) break;
+      if (cap > 7) cap = cap * 0.85; else shrink = true;
+    }
+    var notes = [], small = {};
+    res.forEach(function (r) {
+      if (r.kind === 'thanks' && r.o.flow) notes.push('The thanks are long, so they print run together on one line instead of one to a line.');
+      else if (r.kind === 'thanks' && r.o.cols === 2) notes.push('The thanks are long, so they print in two columns.');
+      if (r.kind === 'cover' && r.o.flow) notes.push('The cover note has many lines, so they print run together.');
+      if (r.o.z && r.o.z < 0.8 && !small[r.kind]) {
+        small[r.kind] = 1;
+        notes.push('The ' + ({ cover: 'cover', thanks: 'thanks', order: 'order of performance', performers: 'performer list' }[r.kind] || 'panel') +
+          ' is long, so it prints at about ' + Math.max(1, Math.round(10 * r.o.z)) + ' pt, smaller than easy reading. Shorten it for larger type.');
+      }
+    });
+    return { count: P.count, tooMany: P.tooMany, els: res.map(function (r) { return r.el; }), notes: notes };
+  }
+  function programSheets(e) {
+    var f = fitProgram(e), frag = document.createDocumentFragment();
+    C.panelOrder(f.count).forEach(function (sheet, i) {
+      ['front', 'back'].forEach(function (side) {
+        var page = h('div', 'pp-side pk-page');
+        page.setAttribute('data-sheet', String(i + 1));
+        page.setAttribute('data-side', side);
+        sheet[side].forEach(function (n) { page.appendChild(n ? f.els[n - 1] : h('div', 'pp-panel')); });
+        frag.appendChild(page);
+      });
+    });
+    return frag;
+  }
+  var built = false;
+  function buildPrint(what) {
+    var e = ev();
+    if (!e) return false;
+    var area = els.printArea;
+    while (area.firstChild) area.removeChild(area.firstChild);
+    area.setAttribute('data-print', what);
+    if (what === 'program') {
+      PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.5in' });
+      area.appendChild(programSheets(e));
+    } else {
+      PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+      area.appendChild(what === 'stage' ? stageSheet(e) : rehearsalSheet(e));
+    }
+    built = true;
+    return true;
+  }
+  function printIt(what) { if (buildPrint(what)) window.print(); }
+  var TITLES = { program: 'Program preview: print both sides, flip on the short edge', stage: 'Stage list preview', rehearsals: 'Rehearsal schedule preview' };
+  function previewIt(trigger, what) {
+    if (buildPrint(what)) PrintKit.preview({ trigger: trigger, title: TITLES[what], onPrint: function () { printIt(what); } });
+  }
+  els.printProg.addEventListener('click', function () { printIt('program'); });
+  els.previewProg.addEventListener('click', function () { previewIt(els.previewProg, 'program'); });
+  els.printStage.addEventListener('click', function () { printIt('stage'); });
+  els.previewStage.addEventListener('click', function () { previewIt(els.previewStage, 'stage'); });
+  els.printReh.addEventListener('click', function () { printIt('rehearsals'); });
+  els.previewReh.addEventListener('click', function () { previewIt(els.previewReh, 'rehearsals'); });
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint('program'); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- another tab changed the key ---------- */
+  Store.onChange(STORE_KEY, function () {
+    if (writing) return;
+    doc = C.normalize(Store.get(STORE_KEY, { 'default': null }));
+    renderAll();
+  });
+
+  renderAll();
+  window.__ready = true;
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

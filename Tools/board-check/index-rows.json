@@ -270,6 +270,25 @@
      "gradeTitle": "Comment: twenty-four here, two absent, eleven hot.",
      "icon": "t006",
      "readme": "A tap tile for every student in a saved class: Present, Absent, Tardy, Excused, then blank, each shown as a letter and a word, with hot, cold and bag buttons for lunch. The bar at the top reads \"24 here, 2 absent; hot 11, cold 8, bag 5\" and counts what is not marked yet. Any day can be filled in afterwards. Marking a student Absent or Excused for today sets Class Roster Hub's absent-today flag, so Name Picker, Group Generator, Lab Group & Role Randomizer and Command Center skip them; a back-dated change never touches it. A Week view shows Monday to Friday by student with counts; print the weekly sheet (a preview first) or today's lunch count as half a sheet, or save the week as CSV. Stores the marks, letters only and no reasons, on this device as student data. Works offline."
+    },
+    {
+     "href": "Tools/154-classroom-library.html",
+     "tool": "classroom-library",
+     "added": "2026-12-21",
+     "tags": "classroom library checkout books equipment copies check out check in due date overdue who has it borrow loan labels qr scan year end roster",
+     "filterTags": "tracker printable roster",
+     "per": "154",
+     "name": "Classroom Library &amp; Checkout",
+     "pitch": "Add your books and loanable gear with their copies, check a copy out to a student with a due date, see who has what and what is overdue, and print copy labels with a QR code.",
+     "comment": "Nobody has to wonder who still has Hatchet.",
+     "chips": [
+      "tracker",
+      "printable",
+      "roster"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: nobody has to wonder who still has Hatchet.",
+     "readme": "Your classroom books and loanable equipment, on this device only. Add a book (title, author, genre) or a piece of equipment with its copies; each copy gets its own code. Pick a class, a student and an item, and check a copy out with a due date (14 days for a book, 1 for equipment, both yours to change); check it back in and see how late it was. Out now lists what is out, soonest due first; Overdue counts the days late and prints one slip for each student with something overdue; Year-end prints who still has what, class by class. Print copy labels with a QR code, 30 to a sheet, and scan or type a label to open that copy. A book’s title is added to the shared book list the SSR Log, Novel Study and Book Tasting Menu use, and the SSR Log’s bulk entry starts a student with no book logged yet on the book they have checked out. Equipment you already labelled in the QR Code Generator can be brought in with its codes. Teacher screen only: no student devices, no share link, nothing leaves the browser."
     }
    ]
   },
@@ -879,6 +898,25 @@
      "readme": "Fill in the blanks on ready-made letters — positive notes, missing-work notices, conference requests, and more — then copy, print, or email one, or batch-fill the same letter for a whole roster at once."
     },
     {
+     "href": "Tools/153-conference-scheduler.html",
+     "tool": "conference-scheduler",
+     "added": "2026-12-21",
+     "tags": "general conference scheduler parent teacher conference evening slots schedule breaks roster families guardian reminder slips print night view notes sign-up import",
+     "filterTags": "communication printable tracker",
+     "per": "153",
+     "name": "Conference Scheduler",
+     "pitch": "Set up your own conference evening: slots with breaks, families dropped in from a roster, a schedule and reminder slips to print, and a night view to tick off each meeting with a private note.",
+     "comment": "Twelve families, one evening, nobody double-booked.",
+     "chips": [
+      "communication",
+      "printable",
+      "tracker"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: twelve families, one evening, nobody double-booked.",
+     "readme": "Your own parent-teacher conference evening, kept on this device. Set the date, the start and end, the length of a meeting, a break after every few meetings and the room, and the slots are made for you. Pick a roster, choose a family and press an open slot (or use Fill in order); press a booked slot and then another to move or swap two families; type the guardian and the family's language on each slot, block a slot you cannot take, or add a family that is not on the roster. Import from the school sign-up export reads the .xlsx (or the pasted table) that staff export from the sign-up desk's Export meetings, picks your meetings out by teacher name, puts each in the slot at its time under the roster's spelling and lists the names it could not match for you to pick; confirmation codes are not kept. Prints a schedule, one page for an ordinary evening (time, student, guardian, room and a blank notes column) and reminder slips, six to a page, each reading \"Conference for <student> on <date>, at <time>, room <room>.\" The night view lists the booked meetings with a Done box and a private note each, marks who is next, and a running-late box moves the times still to come on the screen only. Teacher screen only: no projector view, no share link, no network call, and the sign-up's own data is never read."
+    },
+    {
      "d": null,
      "href": "Tools/082-citation-generator.html",
      "tool": "citation-generator",
@@ -1367,6 +1405,25 @@
      "grade": "A",
      "gradeTitle": "Comment: opposite, adjacent, and always the hypotenuse.",
      "readme": "A projector right triangle with the right angle at C and two draggable corners (or steppers) setting the legs from 1 to 8, and a scale slider from x1 to x5. Pick angle A or angle B as the reference: the sides are labelled opposite, adjacent and hypotenuse in words as well as colour and dash, and the labels swap when you choose the other angle. sin, cos and tan read out both as a ratio of the sides (6/10, reduced to 3/5) and as a decimal to four places; a hypotenuse that is not a whole number is a root (2√2, never a long decimal), and scaling the triangle changes the sides but never the ratios. The Unit circle tab draws the circle with the 16 special angles (0, 30, 45, 60, 90 and on round to 330 degrees) marked, a draggable point that snaps to them (a switch gives free movement), the angle in degrees and radians, the point's exact coordinates (at 150 degrees, (−√3/2, 1/2)) typed from the standard table and never computed floats, tan with \"undefined\" at 90 and 270, a table of all 16, and the sine wave drawn out beside the circle as the angle grows from 0 to 360 degrees. The Worksheet tab makes a seeded sheet of up to 12 find-a-side problems (sin, cos or tan, answer to one decimal) and find-an-angle problems (an inverse function, to the nearest degree), each with its triangle drawn and labelled, one at a time on the stage with its answer on request, and prints the sheet (6 problems a page) and a key with the working. Text on the stage is 24 px or more, the keys move the points, and the setup travels in a share link or a file. Nothing is stored."
+    },
+    {
+     "href": "Tools/156-function-grapher.html",
+     "tool": "function-grapher",
+     "added": "2026-12-21",
+     "tags": "math algebra function family parent function transformation graph grapher linear quadratic parabola absolute value square root cubic exponential vertex form standard form factored form roots intercept asymptote domain range table of values slider match my graph challenge worksheet answer key projector",
+     "filterTags": "projector math printable",
+     "per": "156",
+     "name": "Function Families Grapher",
+     "pitch": "Six parent functions on the projector: move a line, parabola, absolute value, square root, cubic or exponential graph with a, h and k, match a hidden graph as a class, and print a graph sheet with its key.",
+     "comment": "Every graph has a parent.",
+     "chips": [
+      "projector",
+      "math",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: every graph has a parent.",
+     "readme": "A projector graph of six function families (linear, quadratic, absolute value, square root, cubic, exponential with base 2) in the form y = a·f(x − h) + k, on a plane from −10 to 10. Sliders set a (−5 to 5 by quarters, never 0) and h and k (−10 to 10 by halves); the parent function stays behind as a dashed curve. A key beside the plane names each mark with its coordinates: the vertex and axis of symmetry, the endpoint of a square root, the inflection point of a cubic, the asymptote of an exponential, a quadratic's roots and the y-intercept. A quadratic also shows its standard form, and its factored form when the roots are rational; a line shows its slope-intercept form; every family shows its domain and range. Values are exact (a root of 7/6 is a fraction) and anything rounded is marked ≈. Drag a point along the curve, or move it with the arrow keys, to read x and y, and a table lists seven values centered on h or from a first x of your own, with \"undefined\" where a square root has no value. Key points can be hidden while the class works them out. Match my graph draws a numbered target with its equation hidden: the class picks the family and steers the sliders until its graph lies on it, or Reveal shows the equation. Print a sheet of 4 or 6 graphs, each with a box for its equation, and a key with the equations, vertices, roots and intercepts; the same sheet number always gives the same sheet. Fullscreen, a PNG snapshot, and a share link or QR; text on the stage is 24 px or more on a 1280 by 720 projector; nothing is stored on the device."
     }
    ]
   },
@@ -1375,7 +1432,7 @@
    "open": false,
    "d": "540ms",
    "title": "English / Language Arts",
-   "statedCount": 9,
+   "statedCount": 11,
    "rows": [
     {
      "d": "1448ms",
@@ -1734,6 +1791,25 @@
      "readme": "Seven sorts from a bank of 218 original cards, sorted blind by a second model: topic, plot summary or theme (30); first person, second person, third person limited or third person omniscient (32 short excerpts); persuade, inform or entertain (42 short passages); character vs. self, character, society, nature or technology (30); ethos, pathos or logos (30); direct or indirect characterization (24); and fact, opinion or reasoned judgment (30). The first three are for grades 6 to 8; the four newer sorts add grades 9–10 and 11–12 cards, with Grades 6–8 the default. Each tab deals a round of 6 to 8 cards: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong in words and by its border, with a count; Reset and Deal again. Filter by grade, hide any card, add your own, share your own by link. For each sort, cut-apart numbered cards, a sort mat and a key print, with a preview."
     },
     {
+     "href": "Tools/158-debate-round-runner.html",
+     "tool": "debate-round-runner",
+     "added": "2026-12-21",
+     "tags": "ela debate speech round runner timer countdown prep time lincoln-douglas public forum four corners impromptu elevator pitch flow sheet scoring sheet rubric speaking listening projector printable",
+     "filterTags": "timer projector discussion ela",
+     "per": "158",
+     "name": "Debate &amp; Speech Round Runner",
+     "pitch": "Run a debate or speech round on the projector: pick a format, type the speakers, and see who is speaking and who is next, with a countdown for every speech and a prep bank for each side. Prints a flow sheet, outline cards and a teacher scoring sheet. No winner, no vote.",
+     "comment": "Time. Please finish your thought.",
+     "chips": [
+      "timer",
+      "projector",
+      "discussion"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: time. Please finish your thought.",
+     "readme": "A round timer for class debates and speeches. Five classroom-adapted formats (Lincoln-Douglas, public-forum-lite, four corners, impromptu speech and elevator pitch, none of them an official rule set): type the speakers and the resolution, then run the round at projector size with Now speaking and Next, one countdown for each speech, a warning in the last 30 seconds that is a word and a border as well as a colour, a visible and optional audible time-up, and a prep bank for each side that only draws down while that side's prep runs. A reload puts the round back. Prints a flow sheet, half-sheet speech outline cards and a teacher scoring sheet, with default criteria or a saved Rubric Builder (003) rubric's rows read as they are. No winner is shown and no vote is counted. Setups can be saved by name. Works offline."
+    },
+    {
      "d": null,
      "href": "Tools/111-cer-argument-builder.html",
      "tool": "cer-paragraph-builder",
@@ -1753,6 +1829,25 @@
      "gradeTitle": "Comment: claim noted. Evidence, please.",
      "icon": "t084",
      "readme": "Colour-coded boxes for a question, a claim, one to three pieces of evidence (each with a source), reasoning, a counterclaim and a rebuttal, with five sentence stems for each part (checked by a second model) and a live preview of the paragraph with every part marked by a tinted chip and its own border style, so it still reads in greyscale. Present shows the paragraph large for modelling; prints a blank one-page organizer (stems on or off, one to three evidence boxes) and the finished paragraph through the print kit, each with a preview. A made-up sample, named paragraphs, a share link, no student accounts. Works offline."
+    },
+    {
+     "href": "Tools/157-essay-planner.html",
+     "tool": "essay-planner",
+     "added": "2026-12-21",
+     "tags": "ela essay planner thesis statement hook introduction body paragraph transitions quotation integration conclusion outline writing organizer modelling printable projector share link",
+     "filterTags": "writing printable projector ela",
+     "per": "157",
+     "name": "Essay Planner",
+     "pitch": "Plan a whole essay in order: a thesis built from a topic, a position and your reasons, a hook, two to five body paragraphs and a conclusion, with a transition bank. The outline names and colours every part. Project it, print a blank organizer or the filled outline, and save plans by name. No student accounts.",
+     "comment": "Thesis first. The rest will follow.",
+     "chips": [
+      "writing",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: thesis first. The rest will follow.",
+     "readme": "The teacher's model of a multi-paragraph essay. A thesis sentence built from a topic, a position and up to three reasons (as clauses, noun phrases or a list); six hook types, each with an example; two to five body paragraphs, each with one of 48 transitions sorted by purpose, a claim, one to three pieces of evidence with sources, an optional quote frame (introduce, cite, explain) and an explanation; and five conclusion moves. The outline marks every part with a label, a tint and its own border style, so it still reads in greyscale. Present shows it at projector size and pages it so a long plan never runs off the screen; prints a blank organizer (two to five body paragraphs, with an optional reference page) and the filled outline through the print kit, each with a preview. Add a saved 111 paragraph as a body paragraph (read only). A made-up sample, named plans, a share link, no student accounts. Works offline."
     },
     {
      "d": null,
@@ -2946,7 +3041,7 @@
    "open": false,
    "d": "700ms",
    "title": "Arts &amp; PE",
-   "statedCount": 7,
+   "statedCount": 8,
    "rows": [
     {
      "d": "1584ms",
@@ -3087,6 +3182,25 @@
      "gradeTitle": "Comment: station 4 is just a water break in disguise.",
      "icon": "t069",
      "readme": "A default 8-station calisthenics circuit (or build from scratch), each with an emoji, duration/reps, and instructions, printed as large station cards."
+    },
+    {
+     "href": "Tools/155-performance-program.html",
+     "tool": "performance-program",
+     "added": "2026-12-21",
+     "tags": "concert performance program play art show assembly recital band choir cast order of performance folded booklet stage list rehearsal countdown now next roster sections",
+     "filterTags": "printable projector roster art",
+     "per": "155",
+     "name": "Concert &amp; Performance Program Builder",
+     "pitch": "List the pieces for a concert, play, art show or assembly, pull performers by section from a roster, and print a folded program, a stage list for the crew and a rehearsal schedule, with a countdown to project.",
+     "comment": "The program is done before the tuning starts.",
+     "chips": [
+      "printable",
+      "projector",
+      "roster"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the program is done before the tuning starts.",
+     "readme": "The printed program for a concert, play, art show or assembly, on this device only. Set the title, date, venue and director, list the pieces in order (composer, arranger, ensemble, soloists), and make sections such as Band, Choir or Cast from a saved roster or by typing names. The program prints on letter paper, two half-page panels to a side, as a folded booklet: four panels are one sheet printed on both sides (flip on the short edge), eight are two sheets, chosen by how much there is; print names in full or first names only. A stage list for the crew gives the running order with set changes and the chairs, stands and mics each piece needs, and a rehearsal schedule prints on its own. On screen, a countdown shows the days to go, the next rehearsal and the rehearsals left, and a Now / Next view steps through the night by piece title; no student name is ever projected. Teacher screen only: no share link, nothing leaves the browser."
     }
    ]
   },
@@ -3271,7 +3385,13 @@
   "circuit-builder",
   "geoboard-lab",
   "time-zone-explorer",
-  "trig-explorer"
+  "trig-explorer",
+  "conference-scheduler",
+  "classroom-library",
+  "performance-program",
+  "function-grapher",
+  "essay-planner",
+  "debate-round-runner"
  ],
  "tasks": [
   {

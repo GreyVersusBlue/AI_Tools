@@ -207,13 +207,16 @@ jobs:
     # Six shards of the 330-suite list are about 21 minutes each by the
     # durations table, plus a few minutes of setup. 60 leaves room for the list
     # to grow by half again before anyone has to add a shard.
+    # Seventh shard added 2026-12-22 by the landing of AI-450 to AI-457: that
+    # wave selected 163 suites a shard and shard 4 was cancelled at 60 minutes
+    # in its last suite.
     timeout-minutes: 60
     strategy:
       # One shard failing must not cancel the others: the point of the runner
       # is that every failure is reported at once.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7]
     name: suites (shard ${{ matrix.shard }})
 
     steps:

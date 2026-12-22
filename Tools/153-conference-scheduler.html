@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Conference Scheduler</title>
+<meta name="description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/153-conference-scheduler.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/153-conference-scheduler.html">
+<meta property="og:title" content="Conference Scheduler — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Conference Scheduler — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Plan your own parent-teacher conference evening: set the times and breaks, drop families from a roster into slots, print a schedule and reminder slips, and on the night tick off each meeting with a private note. Nothing leaves your browser.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<!-- 153 Conference Scheduler (wishlist WG26, AI-452, 2026-12-21). THE TEACHER'S OWN EVENING: one teacher, one device, nothing
+     leaves the browser. It is not the school sign-up (conference-signup/, a Worker families book on): this page makes no
+     network call, reads none of that tool's keys (conf-*) and never talks to it; the one thing it will take from it is the
+     .xlsx a staff member exports (part b, "Import from the school sign-up export").
+
+     Every rule is in Tools/conference-scheduler/csch-core.js (CschCore), pure and held by test/core.test.mjs.
+
+     PLAN. Set the evening (date, start, end, meeting length, a break after every N meetings, room); the slots are made from
+     that. Pick a roster, pick a family from "Not yet booked" and press an open slot (or press a booked slot, then another, to
+     move or swap them), or press "Fill in order". Guardian and language are typed per slot. A language of Spanish is only
+     recorded for now: the Spanish slip is a later part and will use the wording WG07 holds.
+     NIGHT. Tick each meeting Done, a private note per slot, "running late by N" shifts the slots still to come on screen only.
+     PRINT. Through the print kit into #printArea (a direct child of <body>, print-area.css alone on paper, pk-paper for a white
+     sheet in either theme): the one-page schedule (time, student, guardian, room, a blank notes column) and reminder slips,
+     six to a portrait page. Each has a Preview button; Ctrl+P prints the schedule.
+
+     STORED: one key, `conference-scheduler` ({ v:1, current, events }), student data (names and notes), reduced at the year
+     rollover to the settings with the names and notes emptied. A first visit stores nothing. Teacher-typed text reaches the
+     page only through textContent or .value. No share link (it would carry student names). -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/roster.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/paste-table.js"></script>
+<script src="conference-scheduler/csch-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--paper); color: var(--ink);
+    margin: 0; padding: 24px 20px 100px; line-height: 1.45; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .84rem; margin: .2rem 0 .6rem; }
+  select, input[type="text"], input[type="date"], input[type="time"], input[type="number"], textarea {
+    width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .42rem .55rem; min-width: 0; }
+  textarea { resize: vertical; }
+  button { font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; border-radius: 6px; padding: .5rem .9rem;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); min-height: 40px; }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: .7rem .9rem; align-items: flex-end; }
+  .row > .f { flex: 1 1 8rem; min-width: 0; }
+  .row > .f.wide { flex: 2 1 14rem; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .9rem; color: var(--ink); min-height: 1.3em; margin: .2rem 0 .8rem; }
+  .status-note.error { color: var(--err); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+  @media (min-width: 1180px) { .layout { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); } }
+  .layout > .card { margin-bottom: 0; }
+  .seg { display: inline-flex; gap: 0; margin: 0 0 1rem; }
+  .seg button { border-radius: 0; background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  .fam { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 .8rem; padding: 0; list-style: none; }
+  .fam button, .slot-btn { background: var(--card-2); color: var(--ink); border: 1px solid var(--line-strong); font-weight: 600; text-align: left; }
+  .fam button:hover, .slot-btn:hover { background: var(--card); color: var(--ink); border-color: var(--accent); }
+  .fam button[aria-pressed="true"], .slot-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .fam .none { color: var(--muted); font-style: italic; font-size: .88rem; }
+  .count { font-size: .9rem; font-weight: 600; margin: .2rem 0 .5rem; }
+
+  .slots { list-style: none; margin: 0; padding: 0; }
+  .slot { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: center; padding: .45rem .3rem; border-bottom: 1px solid var(--line); }
+  .slot .t { flex: 0 0 5.2rem; font-weight: 700; font-size: .95rem; }
+  .slot .who { flex: 1 1 11rem; min-width: 0; }
+  .slot .who button { width: 100%; overflow-wrap: anywhere; }
+  .slot .g { flex: 1 1 9rem; min-width: 0; }
+  .slot .l { flex: 0 0 7.4rem; min-width: 0; }
+  .slot .acts { flex: 0 0 auto; display: flex; gap: .4rem; }
+  .slot .acts button { padding: .35rem .6rem; }
+  .slot.is-break, .slot.is-blocked { color: var(--muted); }
+  .slot.is-break .who, .slot.is-blocked .who { font-style: italic; }
+  .slot-btn.open { background: var(--card); border-style: dashed; font-weight: 500; color: var(--muted); }
+  .slot-btn.open[aria-pressed="true"] { color: var(--accent-ink); }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 700; border: 1px solid currentColor; border-radius: 4px; padding: 0 .3rem; margin-left: .35rem; vertical-align: middle; }
+
+  .imp-list { list-style: none; margin: 0; padding: 0; }
+  .imp-list li { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .imp-list li .what { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+  .imp-list li select { flex: 1 1 12rem; width: auto; }
+  .imp-list li.ask { background: var(--info-bg); padding-left: .5rem; padding-right: .5rem; }
+  .late { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1rem; }
+  .late label { margin: 0; font-size: .95rem; }
+  .late input { width: 5rem; }
+  .night .slot { padding: .7rem .4rem; align-items: flex-start; border-left: 5px solid transparent; }
+  .night .slot .t { flex: 0 0 6.4rem; font-size: 1.25rem; }
+  .night .slot .nm { flex: 1 1 12rem; min-width: 0; font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+  .night .slot .nm small { display: block; font-size: .88rem; font-weight: 400; color: var(--muted); }
+  .night .slot .done { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .45rem; font-size: 1rem; margin: 0; min-height: 40px; }
+  .night .slot .done input { width: 1.4rem; height: 1.4rem; }
+  .night .slot .note { flex: 2 1 16rem; min-width: 0; }
+  .night .slot.is-done .nm { text-decoration: line-through; color: var(--muted); }
+  .night .slot.is-next { border-left: 5px solid var(--accent); background: var(--info-bg); }
+  .shift { font-weight: 400; font-size: .85rem; color: var(--muted); }
+
+  /* ---- the printed sheets (on paper, or in the preview): black on white, in points ---- */
+  .csch-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .csch-sheet h1 { font-family: Georgia, "Times New Roman", serif; font-size: 20pt; margin: 0 0 3pt; }
+  .csch-sheet .csch-sub { font-size: 11pt; margin: 0 0 8pt; }
+  .csch-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .csch-table th, .csch-table td { border: 0.8pt solid #000; padding: 3pt 5pt; text-align: left; vertical-align: middle; font-size: 11pt; overflow-wrap: anywhere; }
+  .csch-table th { font-size: 10pt; background: #fff; border-bottom-width: 1.6pt; }
+  .csch-table td:nth-child(4) { font-size: 9pt; }
+  .csch-table td.csch-time { font-weight: 700; white-space: nowrap; }
+  .csch-table tr.csch-brk td { font-style: italic; color: #000; border-style: dashed; }
+  .csch-slip { font-family: Arial, Helvetica, sans-serif; color: #000; border: 1pt dashed #000; padding: 12pt 14pt; display: flex; flex-direction: column; gap: 6pt; }
+  .csch-slip h2 { font-family: Georgia, "Times New Roman", serif; font-size: 13pt; margin: 0; text-transform: uppercase; letter-spacing: .04em; }
+  .csch-slip .csch-line { font-size: 16pt; line-height: 1.35; margin: 0; }
+  .csch-slip .csch-who { font-size: 11pt; margin: 0; }
+  .csch-slip.csch-long .csch-line { font-size: 12pt; }
+  .csch-slip.csch-long .csch-who { font-size: 10pt; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Conference Scheduler</h1>
+      <p class="sub">Your own conference evening, on this device only. Set the times, put families in the slots, print the schedule and the reminder slips, and tick each meeting off on the night with a private note.</p>
+    </div>
+  </div>
+
+  <p class="status-note" id="note" role="status" aria-live="polite"></p>
+
+  <section class="card" id="startCard" aria-labelledby="startH" hidden>
+    <h2 id="startH">Set up an evening</h2>
+    <p class="hint">Nothing is saved until you start. This makes an evening from 4:00 to 7:00 PM in 15-minute meetings; you can change the times next.</p>
+    <button type="button" id="startBtn">Start an evening</button>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card" aria-labelledby="evH">
+      <h2 id="evH">The evening</h2>
+      <div class="row">
+        <div class="f wide"><label for="evSel">Evening</label><select id="evSel"></select></div>
+        <div class="f wide"><label for="fTitle">Title</label><input type="text" id="fTitle" maxlength="80" autocomplete="off"></div>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="newEv">New evening</button>
+          <button type="button" class="danger" id="delEv">Delete this evening</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:.8rem">
+        <div class="f"><label for="fDate">Date</label><input type="date" id="fDate"></div>
+        <div class="f"><label for="fStart">Starts</label><input type="time" id="fStart"></div>
+        <div class="f"><label for="fEnd">Ends</label><input type="time" id="fEnd"></div>
+        <div class="f"><label for="fMin">Meeting (minutes)</label><input type="number" id="fMin" min="5" max="60" step="1"></div>
+        <div class="f"><label for="fEvery">Break after every (meetings)</label><input type="number" id="fEvery" min="0" max="20" step="1"></div>
+        <div class="f"><label for="fBreak">Break (minutes)</label><input type="number" id="fBreak" min="0" max="60" step="1"></div>
+        <div class="f"><label for="fRoom">Room</label><input type="text" id="fRoom" maxlength="40" autocomplete="off"></div>
+      </div>
+      <p class="hint" id="shape" style="margin-bottom:0"></p>
+    </section>
+
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" id="viewPlan" aria-pressed="true">Plan the evening</button>
+      <button type="button" id="viewNight" aria-pressed="false">Night view</button>
+    </div>
+
+    <div id="planView">
+    <div class="layout">
+      <section class="card" aria-labelledby="famH">
+        <h2 id="famH">Families</h2>
+        <label for="rosterSel">Roster</label>
+        <select id="rosterSel"></select>
+        <p class="count" id="famCount"></p>
+        <h3 style="font-size:.95rem;margin:.4rem 0 0" id="unH">Not yet booked</h3>
+        <ul class="fam" id="famList" aria-labelledby="unH"></ul>
+        <div class="btnrow">
+          <button type="button" id="fillBtn">Fill in order</button>
+        </div>
+        <div style="margin-top:.9rem">
+          <label for="extraName">A family not on the roster</label>
+          <div class="btnrow"><input type="text" id="extraName" maxlength="80" autocomplete="off" style="flex:1 1 9rem"><button type="button" class="secondary" id="extraBtn">Add</button></div>
+        </div>
+        <p class="hint" style="margin-top:.8rem">Choose a family, then press an open slot. To move someone, press their slot and then the slot they should go to; two booked slots trade places.</p>
+      </section>
+      <section class="card" aria-labelledby="slotH">
+        <h2 id="slotH">Slots</h2>
+        <ul class="slots" id="slotList"></ul>
+        <p class="hint" style="margin:.7rem 0 0">Language is only recorded for now; slips print in English.</p>
+      </section>
+    </div>
+
+    <section class="card imp" id="impCard" aria-labelledby="impH" style="margin-top:1rem">
+      <h2 id="impH">Import from the school sign-up export</h2>
+      <p class="hint">Families who booked on the school sign-up are in the file staff get from <em>Export meetings</em> on its desk. Choose that .xlsx file, or paste its Meetings table with the header row. It is read here, in this browser; nothing is sent anywhere, and confirmation codes are not kept.</p>
+      <div class="row">
+        <div class="f wide"><label for="impFile">The exported .xlsx file</label><input type="file" id="impFile" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>
+      </div>
+      <div style="margin-top:.8rem">
+        <label for="impPaste">Or paste the Meetings table (with its header row)</label>
+        <textarea id="impPaste" rows="3" autocomplete="off" spellcheck="false"></textarea>
+        <div class="btnrow" style="margin-top:.5rem"><button type="button" class="secondary" id="impRead">Read the pasted table</button></div>
+      </div>
+      <p class="status-note" id="impNote" role="status" aria-live="polite"></p>
+      <div id="impPick" hidden>
+        <div class="row">
+          <div class="f wide"><label for="impTeacher">Whose meetings are yours?</label><select id="impTeacher"></select></div>
+          <div class="btnrow"><button type="button" id="impPlace">Place them in this evening</button></div>
+        </div>
+      </div>
+      <div id="impResult" hidden>
+        <h3 style="font-size:.95rem;margin:1rem 0 .3rem" id="impResH">What happened</h3>
+        <ul class="imp-list" id="impList" aria-labelledby="impResH"></ul>
+      </div>
+    </section>
+    </div>
+
+    <section id="nightView" class="card night" aria-labelledby="nightH" hidden>
+      <h2 id="nightH">On the night</h2>
+      <p class="count" id="nightCount"></p>
+      <div class="late">
+        <label for="lateN">Running late by (minutes)</label>
+        <input type="number" id="lateN" min="0" max="120" step="1" value="0">
+        <button type="button" class="secondary" id="lateMinus">5 less</button>
+        <button type="button" class="secondary" id="latePlus">5 more</button>
+        <button type="button" class="secondary" id="lateZero">On time</button>
+      </div>
+      <p class="hint">Running late moves the times of the meetings still to come, on this screen only. Your notes stay on this device.</p>
+      <ul class="slots" id="nightList"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="printH">
+      <h2 id="printH">Print</h2>
+      <p class="hint">The schedule is one page for an ordinary evening, with a blank notes column. The slips are six to a page, one for each family that has a slot.</p>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="previewSched">Preview schedule</button>
+        <button type="button" id="printSched">Print schedule</button>
+        <button type="button" class="secondary" id="previewSlips">Preview slips</button>
+        <button type="button" id="printSlips">Print slips</button>
+      </div>
+    </section>
+  </div>
+</main>
+<div id="printArea" class="pk-paper"></div>
+<script>
+(function () {
+  'use strict';
+  var C = window.CschCore;
+  var STORE_KEY = 'conference-scheduler';
+  var els = {};
+  ['note', 'startCard', 'startBtn', 'app', 'evSel', 'fTitle', 'newEv', 'delEv', 'fDate', 'fStart', 'fEnd', 'fMin', 'fEvery', 'fBreak', 'fRoom', 'shape',
+   'viewPlan', 'viewNight', 'planView', 'nightView', 'rosterSel', 'famCount', 'famList', 'fillBtn', 'extraName', 'extraBtn', 'slotList',
+   'impFile', 'impPaste', 'impRead', 'impNote', 'impPick', 'impTeacher', 'impPlace', 'impResult', 'impList',
+   'nightCount', 'lateN', 'lateMinus', 'latePlus', 'lateZero', 'nightList', 'previewSched', 'printSched', 'previewSlips', 'printSlips', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+
+  /* ---------- storage ---------- */
+  var doc = C.normalize(Store.get(STORE_KEY, { 'default': null }));
+  var writing = false;
+  function save() {
+    writing = true;
+    try { Store.set(STORE_KEY, doc); } finally { writing = false; }
+  }
+  function ev() { return doc.current ? doc.events[doc.current] : null; }
+  function put(next) { doc.events[doc.current] = next; save(); }
+
+  /* ---------- this visit only ---------- */
+  var view = 'plan', late = 0, sel = null, extras = [];
+
+  /* ---------- the roster ---------- */
+  function rosterStudents(name) {
+    if (!name) return [];
+    var recs = [];
+    try { recs = Roster.getStudents(name) || []; } catch (e) { recs = []; }
+    if (recs.length) return recs.map(function (r) { return { id: r.id || null, name: r.name, preferred: r.preferred || '' }; });
+    var names = [];
+    try { names = Roster.getRoster(name) || []; } catch (e2) { names = []; }
+    return names.map(function (n) { return { id: null, name: n, preferred: '' }; });
+  }
+  function families() {
+    var e = ev(), list = rosterStudents(e && e.roster), have = {};
+    list.forEach(function (s) { have[C.normKey(s.name)] = 1; });
+    extras.forEach(function (x) { if (!have[C.normKey(x.name)]) { list.push(x); have[C.normKey(x.name)] = 1; } });
+    return list;
+  }
+  var picker = Roster.mountRosterPicker(els.rosterSel, {
+    placeholder: 'No roster (type names below)',
+    emptyLabel: 'No saved rosters yet',
+    onChange: function (name) {
+      var e = ev();
+      if (!e) return;
+      sel = null;
+      put(C.configure(e, { roster: name || '' }).event);
+      renderAll();
+    }
+  });
+  function syncRosterSelect() {
+    picker.refresh();
+    var e = ev(), want = e ? e.roster : '';
+    var has = [].some.call(els.rosterSel.options, function (o) { return o.value === want; });
+    els.rosterSel.value = has ? want : '';
+  }
+  Roster.onChange(function () { syncRosterSelect(); if (ev()) { renderFamilies(); } });
+
+  /* ---------- focus survives a redraw ---------- */
+  function withFocus(fn) {
+    var a = document.activeElement, key = a && a.getAttribute ? a.getAttribute('data-fk') : null;
+    fn();
+    if (!key) return;
+    var again = document.querySelector('[data-fk="' + key.replace(/["\\]/g, '') + '"]');
+    if (again) again.focus();
+  }
+
+  /* ---------- drawing ---------- */
+  function renderAll() {
+    var e = ev();
+    els.startCard.hidden = !!e;
+    els.app.hidden = !e;
+    if (!e) return;
+    renderEvent(e);
+    renderFamilies();
+    renderSlots();
+    renderNight();
+    renderView();
+    renderPrintButtons();
+  }
+
+  function renderEvent(e) {
+    els.evSel.textContent = '';
+    Object.keys(doc.events).forEach(function (id) {
+      var o = new Option(doc.events[id].title + (doc.events[id].date ? ' (' + doc.events[id].date + ')' : ''), id);
+      o.selected = id === doc.current;
+      els.evSel.appendChild(o);
+    });
+    els.delEv.disabled = false;
+    if (document.activeElement !== els.fTitle) els.fTitle.value = e.title;
+    els.fDate.value = e.date;
+    els.fStart.value = e.start;
+    els.fEnd.value = e.end;
+    els.fMin.value = e.minutes;
+    els.fEvery.value = e.breakEvery;
+    els.fBreak.value = e.breakMinutes;
+    if (document.activeElement !== els.fRoom) els.fRoom.value = e.room;
+    var c = C.counts(e), meet = c.open + c.booked + c.blocked + c.done;
+    els.shape.textContent = plural(meet, 'meeting slot') + ', ' + C.timeText(e.start) + ' to ' + C.timeText(e.end) + '.' +
+      (e.date ? '' : ' Add the date so the slips can show it.');
+    syncRosterSelect();
+  }
+
+  function renderFamilies() {
+    var e = ev();
+    if (!e) return;
+    var list = C.unbooked(e, families()), c = C.counts(e);
+    els.famCount.textContent = c.booked + c.done + ' of ' + (c.open + c.booked + c.done) + ' slots booked';
+    els.famList.textContent = '';
+    if (!list.length) {
+      var li0 = h('li', 'none', families().length ? 'Every family has a slot.' : 'Pick a roster, or add a family by name.');
+      els.famList.appendChild(li0);
+    }
+    list.forEach(function (s) {
+      var key = C.slotKey(s), li = h('li'), b = h('button', '', s.name);
+      b.type = 'button';
+      b.setAttribute('data-fam', key);
+      b.setAttribute('data-fk', 'f:' + key);
+      b.setAttribute('aria-pressed', String(!!sel && sel.type === 'fam' && sel.key === key));
+      li.appendChild(b);
+      els.famList.appendChild(li);
+    });
+    els.fillBtn.disabled = !list.length || !c.open;
+  }
+
+  function slotRow(e, i, s) {
+    var li = h('li', 'slot' + (s.brk ? ' is-break' : s.status === 'blocked' ? ' is-blocked' : ''));
+    li.appendChild(h('span', 't', C.timeText(s.time)));
+    var who = h('span', 'who'), b = h('button', 'slot-btn');
+    b.type = 'button';
+    b.setAttribute('data-slot', String(i));
+    b.setAttribute('data-fk', 's:' + i);
+    var text, tag = '';
+    if (s.brk) text = 'Break';
+    else if (s.status === 'blocked') text = 'Blocked';
+    else if (s.status === 'open') { text = 'Open'; b.classList.add('open'); }
+    else { text = s.name; if (s.status === 'done') tag = 'Done'; }
+    var sr = h('span', 'sr', C.timeText(s.time) + ': ');
+    b.appendChild(sr);
+    b.appendChild(document.createTextNode(text));
+    if (tag) b.appendChild(h('span', 'tag', tag));
+    if (s.brk || s.status === 'blocked') { b.disabled = true; }
+    b.setAttribute('aria-pressed', String(!!sel && sel.type === 'slot' && sel.i === i));
+    who.appendChild(b);
+    li.appendChild(who);
+    if (s.status === 'booked' || s.status === 'done') {
+      var g = h('span', 'g'), gi = h('input');
+      gi.type = 'text'; gi.maxLength = 80; gi.value = s.guardian; gi.autocomplete = 'off';
+      gi.setAttribute('aria-label', 'Guardian for ' + C.timeText(s.time));
+      gi.setAttribute('data-fk', 'g:' + i);
+      gi.addEventListener('change', function () { var n = C.update(ev(), i, { guardian: gi.value }); if (n) { put(n); renderNight(); } });
+      g.appendChild(gi); li.appendChild(g);
+      var l = h('span', 'l'), ls = h('select');
+      ls.setAttribute('aria-label', 'Language for ' + C.timeText(s.time));
+      ls.appendChild(new Option('English', 'en')); ls.appendChild(new Option('Spanish', 'es'));
+      ls.value = s.lang;
+      ls.addEventListener('change', function () { var n = C.update(ev(), i, { lang: ls.value }); if (n) put(n); });
+      l.appendChild(ls); li.appendChild(l);
+    }
+    var acts = h('span', 'acts');
+    if (s.status === 'booked' || s.status === 'done') {
+      var cb = h('button', 'secondary', 'Clear');
+      cb.type = 'button'; cb.setAttribute('aria-label', 'Clear ' + C.timeText(s.time) + ' ' + s.name); cb.setAttribute('data-act', 'clear'); cb.setAttribute('data-slot', String(i));
+      acts.appendChild(cb);
+    } else if (s.status === 'open' && !s.brk) {
+      var bb = h('button', 'secondary', 'Block');
+      bb.type = 'button'; bb.setAttribute('aria-label', 'Block ' + C.timeText(s.time)); bb.setAttribute('data-act', 'block'); bb.setAttribute('data-slot', String(i));
+      acts.appendChild(bb);
+    } else if (s.status === 'blocked' && !s.brk) {
+      var ub = h('button', 'secondary', 'Unblock');
+      ub.type = 'button'; ub.setAttribute('aria-label', 'Unblock ' + C.timeText(s.time)); ub.setAttribute('data-act', 'unblock'); ub.setAttribute('data-slot', String(i));
+      acts.appendChild(ub);
+    }
+    if (acts.firstChild) li.appendChild(acts);
+    return li;
+  }
+  function renderSlots() {
+    var e = ev();
+    if (!e) return;
+    els.slotList.textContent = '';
+    e.slots.forEach(function (s, i) { els.slotList.appendChild(slotRow(e, i, s)); });
+    if (!e.slots.length) els.slotList.appendChild(h('li', 'slot', 'No slots: the end must be after the start, with room for one meeting.'));
+  }
+
+  function renderNight() {
+    var e = ev();
+    if (!e) return;
+    var c = C.counts(e), shown = C.shownTimes(e, late), next = -1;
+    e.slots.forEach(function (s, i) { if (next < 0 && s.status === 'booked') next = i; });
+    els.nightCount.textContent = c.done + ' of ' + (c.booked + c.done) + ' meetings done';
+    els.lateN.value = late;
+    els.nightList.textContent = '';
+    e.slots.forEach(function (s, i) {
+      if (s.brk) {
+        var br = h('li', 'slot is-break');
+        br.appendChild(h('span', 't', C.timeText(shown[i])));
+        br.appendChild(h('span', 'nm', 'Break'));
+        els.nightList.appendChild(br);
+        return;
+      }
+      if (s.status !== 'booked' && s.status !== 'done') return;
+      var li = h('li', 'slot' + (s.status === 'done' ? ' is-done' : '') + (i === next ? ' is-next' : ''));
+      var t = h('span', 't', C.timeText(shown[i]));
+      if (shown[i] !== s.time) t.appendChild(h('span', 'shift', ' (was ' + C.timeText(s.time) + ')'));
+      t.style.display = 'flex'; t.style.flexDirection = 'column';
+      li.appendChild(t);
+      var nm = h('span', 'nm', s.name);
+      if (i === next) nm.appendChild(h('span', 'tag', 'Next up'));
+      if (s.guardian) nm.appendChild(h('small', '', s.guardian + (s.lang === 'es' ? ' (Spanish)' : '')));
+      else if (s.lang === 'es') nm.appendChild(h('small', '', 'Spanish'));
+      li.appendChild(nm);
+      var lab = h('label', 'done'), cb = h('input');
+      cb.type = 'checkbox'; cb.checked = s.status === 'done';
+      cb.setAttribute('data-fk', 'd:' + i);
+      cb.addEventListener('change', function () {
+        var n = C.setDone(ev(), i, cb.checked);
+        if (n) { withFocus(function () { put(n); renderNight(); renderSlots(); renderFamilies(); }); }
+      });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode('Done'));
+      var sr = h('span', 'sr', ' with ' + s.name);
+      lab.appendChild(sr);
+      li.appendChild(lab);
+      var nw = h('span', 'note'), ta = h('textarea');
+      ta.rows = 2; ta.maxLength = C.MAX_NOTE; ta.value = s.note;
+      ta.setAttribute('aria-label', 'Private note for ' + s.name + ' at ' + C.timeText(s.time));
+      ta.addEventListener('change', function () { var n = C.update(ev(), i, { note: ta.value }); if (n) put(n); });
+      nw.appendChild(ta); li.appendChild(nw);
+      els.nightList.appendChild(li);
+    });
+    if (!els.nightList.firstChild) els.nightList.appendChild(h('li', 'slot', 'No meetings are booked yet. Plan the evening first.'));
+  }
+
+  function renderView() {
+    els.viewPlan.setAttribute('aria-pressed', String(view === 'plan'));
+    els.viewNight.setAttribute('aria-pressed', String(view === 'night'));
+    els.planView.hidden = view !== 'plan';
+    els.nightView.hidden = view !== 'night';
+  }
+  function bookedSlots(e) { return e.slots.filter(function (s) { return s.status === 'booked' || s.status === 'done'; }); }
+  function renderPrintButtons() {
+    var e = ev(), has = !!e && e.slots.length > 0, any = !!e && bookedSlots(e).length > 0;
+    els.previewSched.disabled = els.printSched.disabled = !has;
+    els.previewSlips.disabled = els.printSlips.disabled = !any;
+  }
+
+  /* ---------- plan: what a press does ---------- */
+  function say(text, isError) { setNote(text, isError); }
+  function pressSlot(i) {
+    var e = ev(), s = e.slots[i], next;
+    if (!s || s.brk || s.status === 'blocked') return;
+    if (sel && sel.type === 'fam') {
+      var st = families().filter(function (f) { return C.slotKey(f) === sel.key; })[0];
+      if (!st) { sel = null; renderFamilies(); return; }
+      if (s.status !== 'open') { say('That slot is taken. Choose an open slot.', true); return; }
+      next = C.assign(e, i, st);
+      if (!next) { say('That family could not be placed there.', true); return; }
+      sel = null;
+      withFocus(function () { put(next); renderAll(); });
+      say(st.name + ' is at ' + C.timeText(s.time) + '.');
+      return;
+    }
+    if (sel && sel.type === 'slot') {
+      if (sel.i === i) { sel = null; withFocus(renderSlots); say('Nothing selected.'); return; }
+      var from = e.slots[sel.i];
+      next = C.swap(e, sel.i, i);
+      if (!next) { say('Those two slots cannot trade places.', true); return; }
+      var wasOpen = s.status === 'open';
+      sel = null;
+      withFocus(function () { put(next); renderAll(); });
+      say(wasOpen ? from.name + ' moved to ' + C.timeText(s.time) + '.' : from.name + ' and ' + s.name + ' traded places.');
+      return;
+    }
+    if (s.status === 'booked' || s.status === 'done') {
+      sel = { type: 'slot', i: i };
+      withFocus(function () { renderSlots(); renderFamilies(); });
+      say(s.name + ' selected. Press another slot to move them there, or the same slot to let go.');
+    } else {
+      say('Choose a family from the list first.', true);
+    }
+  }
+  els.slotList.addEventListener('click', function (evt) {
+    var t = evt.target.closest ? evt.target.closest('button') : null;
+    if (!t || t.disabled) return;
+    var i = Number(t.getAttribute('data-slot')), act = t.getAttribute('data-act');
+    if (!isFinite(i)) return;
+    var e = ev(), next;
+    if (!act) { pressSlot(i); return; }
+    if (act === 'clear') next = C.clear(e, i);
+    else if (act === 'block') next = C.setBlocked(e, i, true);
+    else if (act === 'unblock') next = C.setBlocked(e, i, false);
+    if (!next) return;
+    var name = e.slots[i].name;
+    sel = null;
+    withFocus(function () { put(next); renderAll(); });
+    say(act === 'clear' ? name + ' is off the schedule.' : act === 'block' ? C.timeText(e.slots[i].time) + ' is blocked.' : C.timeText(e.slots[i].time) + ' is open again.');
+  });
+  els.famList.addEventListener('click', function (evt) {
+    var t = evt.target.closest ? evt.target.closest('button') : null;
+    if (!t) return;
+    var key = t.getAttribute('data-fam');
+    sel = sel && sel.type === 'fam' && sel.key === key ? null : { type: 'fam', key: key };
+    withFocus(function () { renderFamilies(); renderSlots(); });
+    say(sel ? t.textContent + ' chosen. Press an open slot.' : 'Nothing selected.');
+  });
+  /* the arrow keys walk the list they are in */
+  function arrows(list, selector) {
+    list.addEventListener('keydown', function (evt) {
+      var keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+      if (!(evt.key in keys) || !evt.target.matches || !evt.target.matches(selector)) return;
+      var all = [].slice.call(list.querySelectorAll(selector)).filter(function (b) { return !b.disabled; });
+      var at = all.indexOf(evt.target);
+      if (at < 0) return;
+      var to = all[at + keys[evt.key]];
+      if (to) { evt.preventDefault(); to.focus(); }
+    });
+  }
+  arrows(els.slotList, '.slot-btn');
+  arrows(els.famList, 'button');
+
+  els.fillBtn.addEventListener('click', function () {
+    var e = ev(), r = C.fillInOrder(e, families());
+    if (!r.placed) { say('Nothing to place: no open slot, or every family has one.', true); return; }
+    sel = null;
+    put(r.event); renderAll();
+    say(r.placed + (r.placed === 1 ? ' family' : ' families') + ' placed in order' + (r.left.length ? '; ' + r.left.length + ' still without a slot.' : '.'));
+  });
+  function addExtra() {
+    var name = els.extraName.value.replace(/\s+/g, ' ').trim();
+    if (!name) { say('Type the family\'s name first.', true); els.extraName.focus(); return; }
+    var k = C.normKey(name);
+    if (families().some(function (f) { return C.normKey(f.name) === k; }) || bookedSlots(ev()).some(function (s) { return C.normKey(s.name) === k; })) { say(name + ' is already here.', true); return; }
+    extras.push({ id: null, name: name.slice(0, C.MAX_NAME), preferred: '' });
+    els.extraName.value = '';
+    renderFamilies();
+    say(name + ' added to the families.');
+  }
+  els.extraBtn.addEventListener('click', addExtra);
+  els.extraName.addEventListener('keydown', function (evt) { if (evt.key === 'Enter') { evt.preventDefault(); addExtra(); } });
+
+  /* ---------- the evening's settings ---------- */
+  function applySettings(patch) {
+    var e = ev(), r = C.configure(e, patch);
+    if (r.dropped.length) {
+      var who = r.dropped.map(function (d) { return C.timeText(d.time) + ' ' + d.name; }).join(', ');
+      if (!window.confirm('This change removes ' + plural(r.dropped.length, 'booked slot') + ' (' + who + '). Go ahead?')) { renderEvent(e); return; }
+    }
+    sel = null;
+    put(r.event);
+    renderAll();
+    if (r.dropped.length) say(plural(r.dropped.length, 'booking') + ' removed with the old times.');
+  }
+  els.fTitle.addEventListener('change', function () { applySettings({ title: els.fTitle.value }); });
+  els.fRoom.addEventListener('change', function () { applySettings({ room: els.fRoom.value }); });
+  els.fDate.addEventListener('change', function () { applySettings({ date: els.fDate.value }); });
+  els.fStart.addEventListener('change', function () { applySettings({ start: els.fStart.value }); });
+  els.fEnd.addEventListener('change', function () { applySettings({ end: els.fEnd.value }); });
+  els.fMin.addEventListener('change', function () { applySettings({ minutes: els.fMin.value }); });
+  els.fEvery.addEventListener('change', function () { applySettings({ breakEvery: els.fEvery.value }); });
+  els.fBreak.addEventListener('change', function () { applySettings({ breakMinutes: els.fBreak.value }); });
+
+  els.startBtn.addEventListener('click', function () {
+    var r = C.addEvent(doc, {});
+    if (!r) return;
+    doc = r.doc; save(); renderAll();
+    say('An evening is ready. Set the date, then add families.');
+  });
+  els.newEv.addEventListener('click', function () {
+    var r = C.addEvent(doc, {});
+    if (!r) { say('This device holds ' + C.MAX_EVENTS + ' evenings. Delete one first.', true); return; }
+    doc = r.doc; sel = null; late = 0; impReset(); save(); renderAll();
+    say('A new evening. Set its date and times.');
+    els.fTitle.focus();
+  });
+  els.delEv.addEventListener('click', function () {
+    var e = ev();
+    if (!e) return;
+    if (!window.confirm('Delete "' + e.title + '" and everything booked in it, including your notes?')) return;
+    var next = C.removeEvent(doc, doc.current);
+    if (!next) return;
+    doc = next; sel = null; late = 0; impReset(); save(); renderAll();
+    say('Evening deleted.');
+  });
+  els.evSel.addEventListener('change', function () {
+    if (!doc.events[els.evSel.value]) return;
+    doc.current = els.evSel.value; sel = null; late = 0; impReset(); save(); renderAll();
+  });
+
+  /* ---------- import from the school sign-up export (the .xlsx staff export, or the same table pasted) ---------- */
+  var imp = { rows: null, picks: [] };
+  var XLSX_LIB = '../_shared/vendor/xlsx/xlsx.full.min.js', xlsxPromise = null;
+  function loadXlsx() {
+    if (window.XLSX) return Promise.resolve();
+    if (xlsxPromise) return xlsxPromise;
+    xlsxPromise = new Promise(function (resolve, reject) {
+      var el = document.createElement('script');
+      el.src = XLSX_LIB;
+      el.onload = function () { resolve(); };
+      el.onerror = function () { xlsxPromise = null; reject(new Error('library failed to load')); };
+      document.head.appendChild(el);
+    });
+    return xlsxPromise;
+  }
+  function impNote(text, isError) { els.impNote.textContent = text || ''; els.impNote.className = 'status-note' + (isError ? ' error' : ''); }
+  function impReset() { imp.rows = null; imp.picks = []; els.impPick.hidden = true; els.impResult.hidden = true; els.impList.textContent = ''; impNote(''); }
+  /* the rows are held, the teacher chosen, and the meetings counted for each teacher before anything is placed */
+  function impLoaded(rows, label) {
+    var r = C.importMeetings(rows, '');
+    if (!r.ok) {
+      impReset();
+      impNote(r.error === 'empty' ? 'That is empty.' : 'That is not the Meetings table: it needs Time, Teacher and Student columns. Use the file from Export meetings on the sign-up desk.', true);
+      return;
+    }
+    if (!r.teachers.length) { impReset(); impNote('No meetings were found in ' + label + '.', true); return; }
+    imp.rows = rows; imp.picks = [];
+    els.impResult.hidden = true; els.impList.textContent = '';
+    els.impTeacher.textContent = '';
+    r.teachers.forEach(function (t) {
+      var n = C.importMeetings(rows, t).meetings.length;
+      els.impTeacher.appendChild(new Option(t + ' (' + plural(n, 'meeting') + ')', t));
+    });
+    els.impPick.hidden = false;
+    impNote('Read ' + label + ': ' + plural(r.teachers.length, 'teacher') + '. Choose yours, then place the meetings.' + (r.skipped ? ' ' + plural(r.skipped, 'row') + ' could not be read and ' + (r.skipped === 1 ? 'was' : 'were') + ' left out.' : ''));
+    els.impTeacher.focus();
+  }
+  function readXlsx(file) {
+    impNote('Reading the file…');
+    return loadXlsx().then(function () { return file.arrayBuffer(); }).then(function (buf) {
+      var wb = window.XLSX.read(buf, { type: 'array' });
+      var name = wb.SheetNames.filter(function (n) { return n.trim().toLowerCase() === 'meetings'; })[0];
+      if (!name) { impReset(); impNote('That file has no sheet named Meetings. Use the file from Export meetings on the sign-up desk.', true); return; }
+      var rows = window.XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: false, defval: '' });
+      impLoaded(rows, 'the Meetings sheet');
+    }).catch(function () { impReset(); impNote('That file could not be read. Is it the .xlsx from Export meetings?', true); });
+  }
+  els.impFile.addEventListener('change', function () {
+    var f = els.impFile.files && els.impFile.files[0];
+    els.impFile.value = '';
+    if (f) readXlsx(f);
+  });
+  els.impRead.addEventListener('click', function () {
+    var text = els.impPaste.value;
+    if (!text.trim()) { impNote('Paste the table first.', true); els.impPaste.focus(); return; }
+    var rows = [];
+    if (window.PasteTable) rows = window.PasteTable.parse(text, { header: false, fixed: false }).rows;
+    else rows = text.split(/\r?\n/).map(function (l) { return l.split('\t'); });
+    impLoaded(rows, 'the pasted table');
+  });
+  function impTime(t) { return C.timeText(t); }
+  function renderImpPicks() {
+    /* a booking that came in under a name that is not on the roster: pick who it is */
+    var e = ev();
+    els.impList.querySelectorAll('li.ask').forEach(function (li) { li.parentNode.removeChild(li); });
+    var open = C.unbooked(e, families());
+    imp.picks.forEach(function (p) {
+      var s = e.slots[p.slot];
+      if (!s || s.name !== p.name || s.studentId) return;
+      var li = h('li', 'ask');
+      li.appendChild(h('span', 'what', impTime(s.time) + ': ' + s.name + ' is not on the roster. Who is it?'));
+      var sel2 = h('select');
+      sel2.setAttribute('aria-label', 'Roster student for ' + s.name + ' at ' + impTime(s.time));
+      sel2.appendChild(new Option('Keep the name as typed', ''));
+      open.forEach(function (f) { sel2.appendChild(new Option(f.name, C.slotKey(f))); });
+      li.appendChild(sel2);
+      var use = h('button', 'secondary', 'Use');
+      use.type = 'button'; use.setAttribute('aria-label', 'Use the chosen student for ' + s.name);
+      use.addEventListener('click', function () {
+        var f = open.filter(function (x) { return C.slotKey(x) === sel2.value; })[0];
+        if (!f) { say(s.name + ' is kept as typed.'); return; }
+        var n = C.update(ev(), p.slot, { name: f.name, studentId: f.id });
+        if (!n) return;
+        imp.picks = imp.picks.filter(function (q) { return q !== p; });
+        put(n); renderAll(); renderImpPicks();
+        say(f.name + ' is now in the ' + impTime(s.time) + ' slot' + '.');
+      });
+      li.appendChild(use);
+      els.impList.insertBefore(li, els.impList.firstChild);
+    });
+  }
+  els.impPlace.addEventListener('click', function () {
+    var e = ev();
+    if (!e || !imp.rows) return;
+    var r = C.importMeetings(imp.rows, els.impTeacher.value), res = C.placeMeetings(e, r.meetings, families());
+    els.impList.textContent = '';
+    function line(text) { els.impList.appendChild(h('li', '')).appendChild(h('span', 'what', text)); }
+    line(plural(res.placed, 'meeting') + ' placed for ' + r.teacher + '.');
+    res.noSlot.forEach(function (m) { line(impTime(m.time) + ' ' + m.student + ': this evening has no slot at that time.'); });
+    res.taken.forEach(function (m) { line(impTime(m.time) + ' ' + m.student + ': that slot is taken, or this family already has one.'); });
+    if (res.placed) { sel = null; put(res.event); renderAll(); }
+    imp.picks = res.unmatched.map(function (u) { return { slot: u.slot, name: u.name }; });
+    els.impResult.hidden = false;
+    renderImpPicks();
+    say(plural(res.placed, 'meeting') + ' placed from the sign-up.');
+  });
+
+  /* ---------- the two views ---------- */
+  els.viewPlan.addEventListener('click', function () { view = 'plan'; renderView(); });
+  els.viewNight.addEventListener('click', function () { view = 'night'; sel = null; renderNight(); renderView(); });
+  function setLate(n) { late = Math.max(0, Math.min(120, Math.round(Number(n)) || 0)); renderNight(); }
+  els.lateN.addEventListener('change', function () { setLate(els.lateN.value); });
+  els.lateMinus.addEventListener('click', function () { setLate(late - 5); });
+  els.latePlus.addEventListener('click', function () { setLate(late + 5); });
+  els.lateZero.addEventListener('click', function () { setLate(0); });
+
+  /* ---------- print ---------- */
+  function th(text) { var c = h('th', '', text); c.scope = 'col'; return c; }
+  function scheduleSheet(e) {
+    var root = h('div', 'csch-sheet');
+    root.setAttribute('data-print', 'schedule');
+    root.appendChild(h('h1', '', e.title));
+    var bits = [];
+    if (e.date) bits.push(C.dateText(e.date));
+    if (e.room) bits.push('Room ' + e.room);
+    bits.push(e.minutes + '-minute meetings');
+    root.appendChild(h('p', 'csch-sub', bits.join(' \u00b7 ')));
+    var table = h('table', 'csch-table'), head = h('thead'), hr = h('tr');
+    ['Time', 'Student', 'Guardian', 'Room', 'Notes'].forEach(function (t) { hr.appendChild(th(t)); });
+    head.appendChild(hr); table.appendChild(head);
+    var cg = ['13%', '27%', '22%', '13%', '25%'], colgroup = h('colgroup');
+    cg.forEach(function (w) { var c = h('col'); c.style.width = w; colgroup.appendChild(c); });
+    table.insertBefore(colgroup, head);
+    var body = h('tbody'), rowIn = Math.max(0.3, Math.min(0.6, 8.2 / (e.slots.length + 1)));
+    e.slots.forEach(function (s) {
+      var tr = h('tr', s.brk || s.status === 'blocked' ? 'csch-brk' : '');
+      tr.style.height = rowIn.toFixed(2) + 'in';
+      tr.appendChild(h('td', 'csch-time', C.timeText(s.time)));
+      if (s.brk || s.status === 'blocked') {
+        var td = h('td', '', s.brk ? 'Break' : 'Not available');
+        td.colSpan = 4;
+        tr.appendChild(td);
+      } else {
+        var has = s.status === 'booked' || s.status === 'done';
+        tr.appendChild(h('td', '', has ? s.name : ''));
+        tr.appendChild(h('td', '', has ? s.guardian : ''));
+        tr.appendChild(h('td', '', e.room));
+        tr.appendChild(h('td', '', ''));
+      }
+      body.appendChild(tr);
+    });
+    table.appendChild(body); root.appendChild(table);
+    return root;
+  }
+  function buildSlips(e) {
+    var area = els.printArea;
+    area.setAttribute('data-print', 'slips');
+    var slips = bookedSlots(e);
+    PrintKit.renderCards(area, slips, '2x3', function (s) {
+      var card = h('div', 'csch-slip');
+      card.appendChild(h('h2', '', C.SLIP.en.title));
+      var line = C.slipLine(s, e, 'en');
+      if (line.length > 105) card.classList.add('csch-long');
+      card.appendChild(h('p', 'csch-line', line));
+      if (s.guardian) card.appendChild(h('p', 'csch-who', C.SLIP.en.guardian + ': ' + s.guardian));
+      return card;
+    });
+  }
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function buildPrint(what) {
+    var e = ev();
+    if (!e) return false;
+    var area = els.printArea;
+    while (area.firstChild) area.removeChild(area.firstChild);
+    if (what === 'slips') {
+      if (!bookedSlots(e).length) return false;
+      buildSlips(e);
+    } else {
+      area.setAttribute('data-print', 'schedule');
+      area.appendChild(scheduleSheet(e));
+    }
+    built = true;
+    return true;
+  }
+  function printIt(what) { if (buildPrint(what)) window.print(); }
+  function previewIt(trigger, what) {
+    if (buildPrint(what)) PrintKit.preview({ trigger: trigger, onPrint: function () { printIt(what); } });
+  }
+  els.printSched.addEventListener('click', function () { printIt('schedule'); });
+  els.printSlips.addEventListener('click', function () { printIt('slips'); });
+  els.previewSched.addEventListener('click', function () { previewIt(els.previewSched, 'schedule'); });
+  els.previewSlips.addEventListener('click', function () { previewIt(els.previewSlips, 'slips'); });
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint('schedule'); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- another tab changed the key ---------- */
+  Store.onChange(STORE_KEY, function () {
+    if (writing) return;
+    doc = C.normalize(Store.get(STORE_KEY, { 'default': null }));
+    sel = null;
+    renderAll();
+  });
+
+  renderAll();
+  window.__ready = true;
+  document.body.setAttribute('data-ready', 'yes');
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

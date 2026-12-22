@@ -42,6 +42,7 @@
 <script src="ssr-log-tracker/ssr-report.js"></script>
 <script src="ssr-log-tracker/ssr-dashboard.js"></script>
 <script src="ssr-log-tracker/ssr-notes.js"></script>
+<script src="classroom-library/cl-read.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <style>
@@ -1581,7 +1582,16 @@
   /* ---------- bulk entry (one grid, whole class, one date) ---------- */
   function lastKnownBook(name) {
     var latest = sortedAscending(studentEntries(name)).slice(-1)[0];
-    return latest ? latest.book : '';
+    if (latest) return latest.book;
+    /* No book logged yet: the one the student has checked out of 154 Classroom Library & Checkout, if any. Read-only (cl-read.js);
+       with no loan this is '' and the row is exactly what it was. The roster id comes from the id this class already tracks. */
+    return openLoanBook(name);
+  }
+  function openLoanBook(name) {
+    if (!window.ClRead) return '';
+    var ids = (state && state.idNames) || {}, rid = '';
+    Object.keys(ids).forEach(function (k) { if (!rid && ids[k] === name) rid = k; });
+    try { return window.ClRead.openBookFor(name, rid) || ''; } catch (e) { return ''; }
   }
 
   /** For a given student on the bulk-entry date: the existing entry for

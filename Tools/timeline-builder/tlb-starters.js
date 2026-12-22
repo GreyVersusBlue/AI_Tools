@@ -38,6 +38,10 @@
    the five modern ones: Age of Revolutions, US Civil War, Industrial
    Revolution, Civil Rights Movement, World Wars.
 
+   Part 3 (AI-450) is tlb-starters-2.js: starter pack 2 adds timelines
+   through register(), loaded right after this file. Keys are never reused and
+   the ten above never move.
+
    Plain global script (window.TimelineStarters), matching the other
    timeline-builder modules. Every build() returns a fresh object: the caller
    edits it at once, and a shared one would let one loaded starter change the
@@ -526,5 +530,25 @@
     return null;
   }
 
-  global.TimelineStarters = { list: list, build: build };
+  /** Adds starters from a later file (tlb-starters-2.js). `items` is a list of
+   *  { key, title, blurb, build }, appended after the ten above so the menu
+   *  order and every existing key stay as they were. A key already in the
+   *  list is skipped, never replaced. Returns how many were added. */
+  function register(items) {
+    var added = 0;
+    (items || []).forEach(function (item) {
+      for (var i = 0; i < STARTERS.length; i++) {
+        if (STARTERS[i].key === item.key) return;
+      }
+      STARTERS.push({ key: item.key, title: item.title, blurb: item.blurb, build: item.build });
+      added++;
+    });
+    return added;
+  }
+
+  /** The helpers and era colours a second file builds with, so it follows the
+   *  same rules and the same shapes. */
+  var kit = { ev: ev, at: at, timeline: timeline, SAND: SAND, SAGE: SAGE, LILAC: LILAC };
+
+  global.TimelineStarters = { list: list, build: build, register: register, kit: kit };
 })(window);

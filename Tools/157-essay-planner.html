@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Essay Planner</title>
+<meta name="description" content="Plan a multi-paragraph essay: build a thesis sentence from a topic, a position and up to three reasons, pick a hook, plan two to five body paragraphs with a claim, evidence and explanation, and choose a conclusion move. A colour-coded, labelled outline to project, print blank or filled, and save by name. No student accounts.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/157-essay-planner.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/157-essay-planner.html">
+<meta property="og:title" content="Essay Planner — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Plan a multi-paragraph essay: build a thesis sentence from a topic, a position and up to three reasons, pick a hook, plan two to five body paragraphs with a claim, evidence and explanation, and choose a conclusion move. A colour-coded, labelled outline to project, print blank or filled, and save by name. No student accounts.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Essay Planner — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Plan a multi-paragraph essay: build a thesis sentence from a topic, a position and up to three reasons, pick a hook, plan two to five body paragraphs with a claim, evidence and explanation, and choose a conclusion move. A colour-coded, labelled outline to project, print blank or filled, and save by name. No student accounts.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M8 9h16M8 15h16M8 21h10' fill='none' stroke='%231f3550' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='5' cy='9' r='1.6' fill='%231f5fa8'/%3E%3Ccircle cx='5' cy='15' r='1.6' fill='%231f5fa8'/%3E%3Ccircle cx='5' cy='21' r='1.6' fill='%231f5fa8'/%3E%3C/svg%3E">
+<!-- 157 Essay Planner (WE03, AI-456, 2026-12-21).
+
+     The teacher's model of a multi-paragraph essay: a thesis built from a topic, a
+     position and up to three reasons (EpModel.thesisFrom), one of six hook types
+     with an example each, two to five body paragraphs (a transition from the
+     48-phrase bank, a claim, one to three pieces of evidence with a source, an
+     optional quote-integration frame for the first piece, an explanation) and one of
+     five conclusion moves. The word bank is Tools/essay-planner/ep-stems.js; the
+     record, the thesis sentence and the outline are ep-model.js. Modelled on 111:
+     named saves, a ?essay= share link, the SampleData bar, a Present overlay on
+     _shared/stage.js, and prints through the kit.
+
+     The outline marks every part with a label word AND a colour AND a border style
+     of its own (solid, double, dashed, dotted, groove), so colour is never the only
+     cue and a greyscale print still tells the five families apart.
+
+     Storage is three kinds of key only: ep:list, ep:current and ep:data:<name> per
+     plan. A plan is the teacher's model: no student name, no student work; the
+     blank organizer is filled in on paper. 111's saved paragraphs (cer:list and
+     cer:data:<name>) are READ, never written, to add one as a body paragraph. Every
+     string a teacher typed (or a link carried) reaches the page through textContent
+     or a form value; there is no markup sink in this file.
+
+     Present shows the outline at 24 px and up and pages it by measuring (Back,
+     Next, arrow keys), so a five-paragraph plan never runs off the screen.
+     Prints go into #printArea (a direct child of <body>, print-area.css) on
+     portrait Letter: the blank organizer (one to two pages, with an optional
+     reference page) and the filled outline. Each Print button has a Preview button
+     in front of it. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
+<script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="essay-planner/ep-stems.js"></script>
+<script src="essay-planner/ep-model.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  /* the five family tints: light, dark, the Present overlay (always dark) and paper (always light) */
+  body { --ep-opening: #1f5fa8; --ep-claim: #1b7a3a; --ep-evidence: #94560c; --ep-explain: #8a2f86; --ep-closing: #a3321f; }
+  [data-theme="dark"] body { --ep-opening: #7fb3ff; --ep-claim: #6fd18a; --ep-evidence: #f0b45a; --ep-explain: #e59ade; --ep-closing: #ff9f8a; }
+  #presentStage { --ep-opening: #7fb3ff; --ep-claim: #6fd18a; --ep-evidence: #f0b45a; --ep-explain: #e59ade; --ep-closing: #ff9f8a; }
+  .ep-sheet { --ep-opening: #1f5fa8; --ep-claim: #1b7a3a; --ep-evidence: #94560c; --ep-explain: #8a2f86; --ep-closing: #a3321f; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: -.1rem 0 .5rem; font-weight: 400; overflow-wrap: anywhere; }
+  .example { font-size: .84rem; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+  .example b { font-weight: 700; }
+  select, input[type="text"], textarea {
+    width: 100%; max-width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: .42rem .55rem;
+  }
+  textarea { resize: vertical; min-height: 3rem; }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+  .toprow .grow { flex: 1 1 13rem; min-width: 0; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; overflow-wrap: anywhere; }
+  .status-note.error { color: var(--err); }
+  label.inline { display: inline-flex; align-items: center; gap: .4rem; font-weight: 400; }
+
+  /* ---- the boxes: colour on a 6 px left border and the chip, plus a label word ---- */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .layout > * { min-width: 0; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .previewcol { position: sticky; top: 12px; }
+  @media (max-width: 900px) { .previewcol { position: static; } }
+  .ep-box {
+    background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--line-strong);
+    border-radius: 8px; padding: .75rem .9rem .8rem; margin-bottom: .8rem;
+  }
+  .g-opening { --tint: var(--ep-opening); --bstyle: solid; --bw: 2px; }
+  .g-claim { --tint: var(--ep-claim); --bstyle: double; --bw: 3px; }
+  .g-evidence { --tint: var(--ep-evidence); --bstyle: dashed; --bw: 2px; }
+  .g-explain { --tint: var(--ep-explain); --bstyle: dotted; --bw: 2px; }
+  .g-closing { --tint: var(--ep-closing); --bstyle: groove; --bw: 3px; }
+  .ep-box.g-opening, .ep-box.g-closing { border-left: 6px var(--bstyle) var(--tint); }
+  .sub-box { border-left: 6px var(--bstyle) var(--tint); padding: .15rem 0 .15rem .65rem; margin: .55rem 0; }
+  .boxhead { display: flex; align-items: center; gap: .55rem; margin-bottom: .2rem; flex-wrap: wrap; }
+  .boxhead label, .boxhead .boxtitle { margin: 0; }
+  .boxhead .chip { font-size: .85rem; padding: .1rem .7rem; }
+  .chip {
+    display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+    color: var(--ink); background: var(--card); border: 2px solid var(--line-strong); border-radius: 999px;
+    padding: .05rem .55rem; line-height: 1.4; white-space: nowrap;
+  }
+  .chip.g-opening, .chip.g-claim, .chip.g-evidence, .chip.g-explain, .chip.g-closing { border: var(--bw) var(--bstyle) var(--tint); }
+  .stemrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem; align-items: center; margin: .3rem 0 .45rem; }
+  .stemrow label { margin: 0; font-weight: 400; font-size: .8rem; color: var(--muted); }
+  .twocol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .7rem; }
+  @media (max-width: 600px) { .twocol { grid-template-columns: minmax(0, 1fr); } }
+  .built { border: 1px dashed var(--line-strong); border-radius: 6px; padding: .45rem .6rem; margin: .5rem 0; font-size: .9rem; overflow-wrap: anywhere; }
+  .built b { font-weight: 700; }
+  .body-card { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .75rem .7rem; margin: .7rem 0; background: var(--card-2, var(--card)); }
+  .body-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .3rem; }
+  .body-head h3 { margin: 0; font-size: 1rem; }
+  .piece { border-top: 1px dashed var(--line); padding-top: .5rem; margin-top: .5rem; }
+  .piece:first-of-type { border-top: 0; padding-top: 0; margin-top: .2rem; }
+  .piecehead { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .25rem; }
+  .piecehead label { margin: 0; }
+  .piecehead button, .body-head button { padding: .25rem .6rem; font-size: .8rem; }
+  .srcrow { margin-top: .35rem; }
+  .srcrow label { font-weight: 400; font-size: .8rem; color: var(--muted); margin-bottom: .15rem; }
+  .importbar { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .7rem; }
+  .importbar .stemrow { max-width: 34rem; }
+  details.bank { margin: .8rem 0 0; }
+  details.bank summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  .bankgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; margin-top: .6rem; }
+  .bankgrid h4 { margin: 0 0 .2rem; font-size: .86rem; }
+  .bankgrid ul { margin: 0; padding-left: 1.1rem; font-size: .84rem; }
+
+  /* ---- the live outline ---- */
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .7rem; padding: 0; list-style: none; }
+  .outline { margin: 0; padding: 0; list-style: none; }
+  .oline {
+    display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .6rem; align-items: start;
+    border-left: 6px var(--bstyle) var(--tint); padding: .3rem 0 .3rem .6rem; margin: 0 0 .45rem;
+  }
+  .oline .chip { justify-self: start; white-space: normal; text-align: left; }
+  .oline p { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+  .out-empty { color: var(--muted); font-style: italic; }
+  @media (max-width: 480px) { .oline { grid-template-columns: minmax(0, 1fr); gap: .25rem; } }
+
+  /* ---- Present: the outline large, dark in both themes, paged by measuring ---- */
+  #presentStage { display: none; }
+  #presentStage.active {
+    display: flex; flex-direction: column;
+    position: fixed; inset: 0; z-index: 2147483000;
+    background: #0c0f16; color: #f4f6fa;
+    padding: 14px 24px 16px; overflow: hidden;
+  }
+  body.stage-presenting { overflow: hidden; }
+  .present-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: none; }
+  .present-bar .grow { flex: 1 1 auto; font-size: 24px; font-weight: 700; color: #b9c2cf; min-width: 0; overflow-wrap: anywhere; }
+  .present-bar button {
+    background: rgba(255,255,255,.08); color: #f4f6fa; border: 1px solid rgba(255,255,255,.35);
+    border-radius: 8px; padding: 4px 16px; font-size: 24px; font-weight: 600;
+  }
+  .present-bar button:hover:not(:disabled) { background: rgba(255,255,255,.2); }
+  .present-bar button:disabled { opacity: .4; }
+  #presentPage { font-size: 24px; color: #dfe5ee; white-space: nowrap; }
+  #presentContent { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; align-content: flex-start; }
+  .prow {
+    display: grid; grid-template-columns: minmax(200px, 24%) minmax(0, 1fr); gap: 14px; align-items: start;
+    border-left: 8px var(--bstyle) var(--tint); padding: 2px 0 2px 14px; flex: none;
+  }
+  .prow .chip { font-size: 24px; text-transform: none; color: #f4f6fa; background: #0c0f16; padding: 0 12px; white-space: normal; justify-self: start; max-width: 100%; overflow-wrap: anywhere; line-height: 1.3; }
+  .prow p { margin: 0; font-size: max(24px, 2.1vw); line-height: 1.3; overflow-wrap: anywhere; }
+  .present-empty { font-size: 28px; color: #b9c2cf; }
+
+  /* ---- the printed sheets (on paper, or in the preview) ---- */
+  .ep-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .ep-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 2pt; }
+  .ep-sheet .ep-meta { font-size: 10pt; margin: 0 0 6pt; }
+  .ep-sheet .chip { color: #000; background: #fff; font-size: 8pt; text-transform: none; }
+  .ep-sheet .sbox {
+    border: .8pt solid #000; border-left: 6px solid #000; border-radius: 4pt;
+    padding: 3pt 7pt 4pt; margin: 0 0 5pt; break-inside: avoid;
+  }
+  .ep-sheet .sbox.g-opening, .ep-sheet .sbox.g-claim, .ep-sheet .sbox.g-evidence, .ep-sheet .sbox.g-explain, .ep-sheet .sbox.g-closing { border-left: 6px var(--bstyle) var(--tint); }
+  .ep-sheet .sbody { border: .8pt solid #000; border-radius: 4pt; padding: 3pt 7pt 2pt; margin: 0 0 6pt; break-inside: avoid; }
+  .ep-sheet .sbody > .btitle { font-size: 10pt; font-weight: 700; margin: 0 0 3pt; }
+  .ep-sheet .sbody .sbox { margin-bottom: 3pt; }
+  .ep-sheet .shead { display: flex; align-items: baseline; gap: 6pt; font-size: 9pt; flex-wrap: wrap; }
+  .ep-sheet .shead i { font-size: 8.5pt; }
+  .ep-sheet .small { font-size: 8pt; margin: 1pt 0 0; }
+  .ep-sheet .wline { border-bottom: .7pt solid #000; height: 14pt; }
+  .ep-sheet .srcline { font-size: 8.5pt; margin-top: 3pt; }
+  .ep-sheet .oline { grid-template-columns: 78pt minmax(0, 1fr); border-left: 6px var(--bstyle) var(--tint); break-inside: avoid; margin-bottom: 5pt; padding: 2pt 0 2pt 6pt; }
+  .ep-sheet .oline p { font-size: 11.5pt; line-height: 1.45; }
+  .ep-sheet .legend { margin-bottom: 8pt; }
+  .ep-sheet .reference { break-before: page; }
+  .ep-sheet .reference h4 { font-size: 10pt; margin: 6pt 0 2pt; }
+  .ep-sheet .reference ul { margin: 0; padding-left: 12pt; font-size: 9pt; }
+  .ep-sheet .reference .cols { columns: 3; column-gap: 12pt; }
+  .ep-sheet .reference .cols > div { break-inside: avoid; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Essay Planner</h1>
+      <p class="sub">Plan a whole essay in order: a thesis built from a topic, a position and your reasons, a hook, two to five body paragraphs and a conclusion. The outline names and colours every part. Project it, print it blank or filled in, and save it by name.</p>
+    </div>
+    <div>
+      <button type="button" class="secondary" id="presentBtn">Present</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toprow">
+      <div class="grow">
+        <label for="projName">Plan name</label>
+        <input type="text" id="projName" maxlength="80">
+      </div>
+      <div class="grow">
+        <label for="projSwitch">Saved plans</label>
+        <select id="projSwitch"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="newBtn">New plan</button>
+        <button type="button" class="secondary" id="shareBtn">Share plan…</button>
+        <button type="button" class="danger" id="delBtn">Delete</button>
+      </div>
+    </div>
+    <p class="status-note" id="note" aria-live="polite"></p>
+  </div>
+
+  <div class="layout" id="layout">
+    <div id="boxes"></div>
+    <div class="previewcol">
+      <div class="card">
+        <h2>Outline</h2>
+        <ul class="legend" id="legend" aria-label="What each mark means"></ul>
+        <ol class="outline" id="outline"></ol>
+        <div class="btnrow" style="margin-top:.8rem">
+          <button type="button" class="secondary" id="copyBtn">Copy outline</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Print</h2>
+        <h3>Blank organizer</h3>
+        <p class="hint">Labelled boxes for students to fill in on paper. One page for two body paragraphs, two pages for more.</p>
+        <div class="stemrow" style="max-width:22rem">
+          <label for="blankBodies">Body paragraphs</label>
+          <select id="blankBodies"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select>
+        </div>
+        <label class="inline"><input type="checkbox" id="printRef"> Add a reference page (hooks, transitions, quote frames, conclusion moves)</label>
+        <div class="btnrow" style="margin-top:.5rem">
+          <button type="button" class="secondary" id="previewBlankBtn">Preview blank organizer</button>
+          <button type="button" id="printBlankBtn">Print blank organizer</button>
+        </div>
+        <h3 style="margin-top:1rem">Filled outline</h3>
+        <p class="hint">The outline as written above, every part labelled.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewFilledBtn">Preview outline</button>
+          <button type="button" id="printFilledBtn">Print outline</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="presentStage" aria-hidden="true" role="dialog" aria-label="Present the essay outline">
+  <div class="present-bar">
+    <div class="grow" id="presentTitle"></div>
+    <button type="button" id="presentPrev">Back</button>
+    <span id="presentPage" aria-live="polite"></span>
+    <button type="button" id="presentNext">Next</button>
+    <button type="button" id="presentExitBtn" title="Exit presentation (Esc)">Exit presentation</button>
+  </div>
+  <div id="presentContent"></div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script src="../_shared/sample-data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var LIST_KEY = 'ep:list';
+  var DATA_PREFIX = 'ep:data:';
+  var CURRENT_KEY = 'ep:current';
+  var SHARE_PARAM = 'essay';
+  /* 111's keys: read here, never written */
+  var CER_LIST = 'cer:list';
+  var CER_PREFIX = 'cer:data:';
+  var M = EpModel;
+  var S = EpStems;
+
+  var els = {};
+  ['presentBtn', 'projName', 'projSwitch', 'newBtn', 'shareBtn', 'delBtn', 'note', 'layout', 'boxes',
+   'legend', 'outline', 'copyBtn', 'blankBodies', 'printRef',
+   'previewBlankBtn', 'printBlankBtn', 'previewFilledBtn', 'printFilledBtn',
+   'presentStage', 'presentTitle', 'presentPrev', 'presentNext', 'presentPage', 'presentExitBtn', 'presentContent', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function chip(group, text) { return el('span', 'chip' + (group ? ' g-' + group : ''), text); }
+
+  /* ---------- storage: named plans ---------- */
+  var doc = null;
+  function listNames() { try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function loadDoc(name) {
+    try { var raw = localStorage.getItem(DATA_PREFIX + name); return raw ? M.normalize(JSON.parse(raw), name) : null; } catch (e) { return null; }
+  }
+  var saveFailed = false;
+  function saveDoc() {
+    try {
+      localStorage.setItem(DATA_PREFIX + doc.name, JSON.stringify(doc));
+      var names = listNames();
+      if (names.indexOf(doc.name) === -1) { names.push(doc.name); localStorage.setItem(LIST_KEY, JSON.stringify(names)); }
+      localStorage.setItem(CURRENT_KEY, doc.name);
+      if (saveFailed) { saveFailed = false; setNote(''); }
+    } catch (e) { saveFailed = true; setNote('Could not save: this browser\'s storage may be full.', true); }
+  }
+  function deleteDoc(name) {
+    try {
+      localStorage.removeItem(DATA_PREFIX + name);
+      localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
+    } catch (e) { /* nothing to undo */ }
+  }
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged list must not let a new plan
+     land on a saved one). The base is cut to 80 first and shortened so " (2)" fits, so the name that is checked is the
+     name that is saved. */
+  var NAME_MAX = 80;
+  function nameTaken(n) {
+    if (listNames().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
+  function uniqueName(base) {
+    base = String(base || '').trim().slice(0, NAME_MAX) || 'New plan';
+    if (!nameTaken(base)) return base;
+    for (var i = 2; i < 10000; i++) {
+      var suffix = ' (' + i + ')';
+      var n = base.slice(0, NAME_MAX - suffix.length) + suffix;
+      if (!nameTaken(n)) return n;
+    }
+    return base;
+  }
+  /* The plan to open when the current one cannot be read: the first saved plan that can be, else a blank one
+     under a name no saved plan has. */
+  function firstReadable() {
+    var names = listNames();
+    for (var i = 0; i < names.length; i++) { var d = typeof names[i] === 'string' && loadDoc(names[i]); if (d) return d; }
+    return M.blankDoc(uniqueName('New plan'));
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function changed() { saveDoc(); renderOutline(); renderBuilt(); }
+
+  /* ---------- 111's saved paragraphs (read only) ---------- */
+  function cerNames() {
+    try { var a = JSON.parse(localStorage.getItem(CER_LIST) || '[]'); return Array.isArray(a) ? a.filter(function (n) { return typeof n === 'string' && n; }) : []; } catch (e) { return []; }
+  }
+  function cerRecord(name) {
+    try { var raw = localStorage.getItem(CER_PREFIX + name); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+
+  /* ---------- the boxes ---------- */
+  function field(parent, labelText, id, value, onInput, opts) {
+    opts = opts || {};
+    var wrap = el('div', opts.cls || '');
+    var lab = el('label', '', labelText); lab.htmlFor = id;
+    var ctl = el(opts.rows ? 'textarea' : 'input');
+    if (opts.rows) ctl.rows = opts.rows; else ctl.type = 'text';
+    ctl.id = id; ctl.value = value;
+    if (opts.placeholder) ctl.placeholder = opts.placeholder;
+    if (opts.hintId) ctl.setAttribute('aria-describedby', opts.hintId);
+    ctl.addEventListener('input', function () { onInput(ctl.value); changed(); });
+    wrap.appendChild(lab); wrap.appendChild(ctl);
+    parent.appendChild(wrap);
+    return ctl;
+  }
+  function boxHead(group, label, forId) {
+    var h = el('div', 'boxhead');
+    var lab = forId ? el('label') : el('span', 'boxtitle');
+    if (forId) lab.htmlFor = forId;
+    lab.appendChild(chip(group, label));
+    h.appendChild(lab);
+    return h;
+  }
+
+  function planBox() {
+    var box = el('section', 'ep-box g-opening'); box.id = 'box-plan';
+    box.appendChild(boxHead('opening', 'Thesis', null));
+    var hint = el('p', 'hint', 'Finish the sentence about your topic: topic "School uniforms", position "should be optional". A position that is already a whole sentence (it starts with a capital letter) is used as it is.');
+    hint.id = 'planHint'; box.appendChild(hint);
+    var two = el('div', 'twocol');
+    field(two, 'Topic (a noun phrase)', 'f-topic', doc.topic, function (v) { doc.topic = v; }, { placeholder: 'e.g. school uniforms' });
+    field(two, 'Position (finishes the sentence)', 'f-position', doc.position, function (v) { doc.position = v; }, { placeholder: 'e.g. should be optional' });
+    box.appendChild(two);
+    var row = el('div', 'stemrow'); row.style.maxWidth = '34rem';
+    var fl = el('label', '', 'Write the reasons as'); fl.htmlFor = 'f-form';
+    var sel = el('select'); sel.id = 'f-form';
+    [['because', 'Clauses: "because students need sleep"'], ['because of', 'Noun phrases: "because of the cost"'], ['list', 'Either, as a list: "for three reasons: ..."']].forEach(function (o) {
+      sel.appendChild(new Option(o[1], o[0]));
+    });
+    sel.value = doc.reasonForm;
+    sel.addEventListener('change', function () { doc.reasonForm = sel.value; changed(); });
+    row.appendChild(fl); row.appendChild(sel); box.appendChild(row);
+    box.appendChild(el('p', 'hint', 'Clauses are short sentences (students need sleep); noun phrases are short phrases (the cost). The list form works with either.'));
+    [0, 1, 2].forEach(function (i) {
+      field(box, 'Reason ' + (i + 1) + (i === 2 ? ' (optional)' : i === 1 ? ' (optional)' : ''), 'f-reason' + i, doc.reasons[i], function (v) { doc.reasons[i] = v; });
+    });
+    var built = el('div', 'built'); built.id = 'thesisBuilt'; built.setAttribute('aria-live', 'polite');
+    box.appendChild(built);
+    var use = el('button', 'secondary', 'Copy this sentence into the thesis box'); use.type = 'button'; use.id = 'useBuilt';
+    use.addEventListener('click', function () {
+      var t = M.thesisFrom(doc.topic, doc.position, doc.reasons, doc.reasonForm);
+      if (!t) return;
+      doc.thesis = t;
+      document.getElementById('f-thesis').value = t;
+      changed();
+    });
+    box.appendChild(use);
+    var th = el('div'); th.style.marginTop = '.7rem';
+    var thl = el('label', '', 'Thesis sentence (leave empty to use the built sentence; type here to word it yourself)'); thl.htmlFor = 'f-thesis';
+    var tha = el('textarea'); tha.id = 'f-thesis'; tha.rows = 3; tha.value = doc.thesis;
+    tha.addEventListener('input', function () { doc.thesis = tha.value; changed(); });
+    th.appendChild(thl); th.appendChild(tha); box.appendChild(th);
+    return box;
+  }
+  function renderBuilt() {
+    var b = document.getElementById('thesisBuilt');
+    if (!b) return;
+    var t = M.thesisFrom(doc.topic, doc.position, doc.reasons, doc.reasonForm);
+    b.textContent = '';
+    b.appendChild(el('b', '', 'Built from the boxes above: '));
+    var hint = 'Fill in a topic and a position to build a sentence.';
+    if (!t && doc.position.trim()) hint = M.topicIsQuestion(doc.topic)
+      ? 'The topic reads like a question. Type a noun phrase as the topic (cell phones), or type the position as a whole sentence and leave the topic empty.'
+      : 'Add a topic (a noun phrase) for the position to finish, or type the position as a whole sentence with a capital letter.';
+    b.appendChild(document.createTextNode(t || hint));
+    document.getElementById('useBuilt').disabled = !t;
+  }
+
+  function hookBox() {
+    var box = el('section', 'ep-box g-opening'); box.id = 'box-hook';
+    box.appendChild(boxHead('opening', 'Hook', 'f-hooktype'));
+    var row = el('div', 'stemrow');
+    var l = el('label', '', 'Hook type'); l.htmlFor = 'f-hooktype';
+    var sel = el('select'); sel.id = 'f-hooktype';
+    S.HOOKS.forEach(function (h) { sel.appendChild(new Option(h.label, h.key)); });
+    sel.value = doc.hook.type;
+    row.appendChild(l); row.appendChild(sel); box.appendChild(row);
+    var how = el('p', 'hint'); how.id = 'hookHow'; box.appendChild(how);
+    var ex = el('p', 'example'); ex.id = 'hookExample'; box.appendChild(ex);
+    function show() {
+      var h = S.hook(doc.hook.type);
+      how.textContent = h.how;
+      ex.textContent = '';
+      ex.appendChild(el('b', '', 'Example: '));
+      ex.appendChild(document.createTextNode(h.example));
+    }
+    sel.addEventListener('change', function () { doc.hook.type = sel.value; show(); changed(); });
+    show();
+    field(box, 'Your hook', 'f-hook', doc.hook.text, function (v) { doc.hook.text = v; }, { rows: 3 });
+    return box;
+  }
+
+  function transitionSelect(i) {
+    var row = el('div', 'stemrow');
+    var l = el('label', '', 'Transition'); l.htmlFor = 'tr-' + i;
+    var sel = el('select'); sel.id = 'tr-' + i;
+    sel.appendChild(new Option('(no transition)', ''));
+    S.TRANSITIONS.forEach(function (p) {
+      var g = document.createElement('optgroup'); g.label = p.label;
+      p.items.forEach(function (t) { g.appendChild(new Option(t, t)); });
+      sel.appendChild(g);
+    });
+    sel.value = doc.bodies[i].transition;
+    sel.addEventListener('change', function () { doc.bodies[i].transition = sel.value; changed(); });
+    row.appendChild(l); row.appendChild(sel);
+    return row;
+  }
+  function frameSelect(i) {
+    var row = el('div', 'stemrow');
+    var l = el('label', '', 'Quote frame (opens the first evidence)'); l.htmlFor = 'frame-' + i;
+    var sel = el('select'); sel.id = 'frame-' + i;
+    sel.appendChild(new Option('(no frame)', ''));
+    S.QUOTE_FRAMES.forEach(function (f) { sel.appendChild(new Option(f.introduce + ' "..." (source). ' + f.explain, f.key)); });
+    sel.value = doc.bodies[i].frame;
+    sel.addEventListener('change', function () { doc.bodies[i].frame = sel.value; changed(); });
+    row.appendChild(l); row.appendChild(sel);
+    return row;
+  }
+  function bodyCard(b, i) {
+    var card = el('section', 'body-card'); card.id = 'body-' + i;
+    var head = el('div', 'body-head');
+    head.appendChild(el('h3', '', 'Body paragraph ' + (i + 1)));
+    var rm = el('button', 'danger', 'Remove paragraph'); rm.type = 'button'; rm.id = 'rmBody' + i;
+    rm.setAttribute('aria-label', 'Remove body paragraph ' + (i + 1));
+    rm.disabled = doc.bodies.length <= M.MIN_BODIES;
+    rm.addEventListener('click', function () {
+      var has = b.claim.trim() || b.explanation.trim() || b.transition || b.frame || b.evidence.some(function (e) { return e.text.trim() || e.source.trim(); });
+      if (has && !window.confirm('Remove body paragraph ' + (i + 1) + '?')) return;
+      doc.bodies.splice(i, 1); changed(); renderBoxes();
+      var add = document.getElementById('addBody'); if (add) add.focus();
+    });
+    head.appendChild(rm); card.appendChild(head);
+
+    card.appendChild(transitionSelect(i));
+    var cl = el('div', 'sub-box g-claim');
+    cl.appendChild(boxHead('claim', 'Claim', 'claim-' + i));
+    var ta = el('textarea'); ta.id = 'claim-' + i; ta.rows = 2; ta.value = b.claim;
+    ta.addEventListener('input', function () { b.claim = ta.value; changed(); });
+    cl.appendChild(ta); card.appendChild(cl);
+
+    var ev = el('div', 'sub-box g-evidence');
+    ev.appendChild(boxHead('evidence', 'Evidence', null));
+    ev.appendChild(frameSelect(i));
+    b.evidence.forEach(function (e, j) {
+      var piece = el('div', 'piece');
+      var ph = el('div', 'piecehead');
+      var lab = el('label', '', 'Evidence ' + (j + 1)); lab.htmlFor = 'ev-' + i + '-' + j;
+      var erm = el('button', 'danger', 'Remove'); erm.type = 'button'; erm.id = 'evRemove-' + i + '-' + j;
+      erm.setAttribute('aria-label', 'Remove evidence ' + (j + 1) + ' of body paragraph ' + (i + 1));
+      erm.addEventListener('click', function () {
+        if ((e.text.trim() || e.source.trim()) && !window.confirm('Remove evidence ' + (j + 1) + '?')) return;
+        b.evidence.splice(j, 1);
+        if (!b.evidence.length) b.evidence.push({ text: '', source: '' });
+        changed(); renderBoxes();
+        var a = document.getElementById('addEv-' + i); if (a) a.focus();
+      });
+      ph.appendChild(lab); ph.appendChild(erm); piece.appendChild(ph);
+      var et = el('textarea'); et.id = 'ev-' + i + '-' + j; et.rows = 2; et.value = e.text;
+      et.addEventListener('input', function () { e.text = et.value; changed(); });
+      piece.appendChild(et);
+      var src = el('div', 'srcrow');
+      var sl = el('label', '', 'Source (optional; shown in brackets)'); sl.htmlFor = 'src-' + i + '-' + j;
+      var si = el('input'); si.type = 'text'; si.id = 'src-' + i + '-' + j; si.value = e.source; si.placeholder = 'e.g. the article, page 4';
+      si.addEventListener('input', function () { e.source = si.value; changed(); });
+      src.appendChild(sl); src.appendChild(si); piece.appendChild(src);
+      ev.appendChild(piece);
+    });
+    var addEv = el('button', 'secondary', '+ Add evidence'); addEv.type = 'button'; addEv.id = 'addEv-' + i;
+    addEv.disabled = b.evidence.length >= M.MAX_EVIDENCE; addEv.style.marginTop = '.5rem';
+    addEv.addEventListener('click', function () {
+      if (b.evidence.length >= M.MAX_EVIDENCE) return;
+      b.evidence.push({ text: '', source: '' }); changed(); renderBoxes();
+      var t = document.getElementById('ev-' + i + '-' + (b.evidence.length - 1)); if (t) t.focus();
+    });
+    ev.appendChild(addEv); card.appendChild(ev);
+
+    var ex = el('div', 'sub-box g-explain');
+    ex.appendChild(boxHead('explain', 'Explanation', 'expl-' + i));
+    var et2 = el('textarea'); et2.id = 'expl-' + i; et2.rows = 2; et2.value = b.explanation;
+    et2.addEventListener('input', function () { b.explanation = et2.value; changed(); });
+    ex.appendChild(et2); card.appendChild(ex);
+    return card;
+  }
+
+  function importBar() {
+    var bar = el('div', 'importbar'); bar.id = 'importBar';
+    bar.appendChild(el('h3', '', 'Add a paragraph from 111'));
+    var hint = el('p', 'hint');
+    hint.id = 'importHint';
+    bar.appendChild(hint);
+    var row = el('div', 'stemrow');
+    var l = el('label', '', 'Saved paragraph'); l.htmlFor = 'importSel';
+    var sel = el('select'); sel.id = 'importSel';
+    row.appendChild(l); row.appendChild(sel); bar.appendChild(row);
+    var btn = el('button', 'secondary', 'Add as a body paragraph'); btn.type = 'button'; btn.id = 'importBtn';
+    bar.appendChild(btn);
+    function refresh() {
+      var names = cerNames();
+      sel.textContent = '';
+      if (!names.length) {
+        sel.appendChild(new Option('(none saved on this device)', ''));
+        hint.textContent = 'No paragraphs from 111 CER / Argument Paragraph Builder are saved on this device. Save one there and it shows here.';
+      } else {
+        names.forEach(function (n) { sel.appendChild(new Option(n, n)); });
+        hint.textContent = 'Its claim, evidence (with sources) and reasoning become a new body paragraph, as a copy. Its counterclaim and rebuttal stay in 111, and nothing in 111 is changed.';
+      }
+      btn.disabled = !names.length || doc.bodies.length >= M.MAX_BODIES;
+    }
+    refresh();
+    sel.addEventListener('focus', refresh);
+    btn.addEventListener('click', function () {
+      var rec = sel.value ? cerRecord(sel.value) : null;
+      if (!rec) { setNote('That paragraph could not be read from 111.', true); refresh(); return; }
+      var r = M.addBody(doc, M.fromCer(rec));
+      if (!r.added) { setNote('A plan holds at most ' + M.MAX_BODIES + ' body paragraphs.', true); return; }
+      changed(); renderBoxes();
+      setNote('Added "' + sel.value + '" as body paragraph ' + doc.bodies.length + '. Its counterclaim and rebuttal stay in 111; nothing there was changed.');
+      var t = document.getElementById('claim-' + (doc.bodies.length - 1)); if (t) t.focus();
+    });
+    return bar;
+  }
+
+  function bodiesBox() {
+    var box = el('section', 'ep-box'); box.id = 'box-bodies';
+    var h = el('div', 'boxhead'); h.appendChild(el('h2', 'boxtitle', 'Body paragraphs')); box.appendChild(h);
+    box.appendChild(el('p', 'hint', 'Two to five. Each has a transition, a claim, one to three pieces of evidence and an explanation.'));
+    doc.bodies.forEach(function (b, i) { box.appendChild(bodyCard(b, i)); });
+    var add = el('button', 'secondary', '+ Add body paragraph'); add.type = 'button'; add.id = 'addBody';
+    add.disabled = doc.bodies.length >= M.MAX_BODIES;
+    add.addEventListener('click', function () {
+      if (doc.bodies.length >= M.MAX_BODIES) return;
+      doc.bodies.push(M.blankBody()); changed(); renderBoxes();
+      var t = document.getElementById('claim-' + (doc.bodies.length - 1)); if (t) t.focus();
+    });
+    box.appendChild(add);
+    box.appendChild(importBar());
+    return box;
+  }
+
+  function conclusionBox() {
+    var box = el('section', 'ep-box g-closing'); box.id = 'box-conclusion';
+    box.appendChild(boxHead('closing', 'Conclusion', 'f-move'));
+    var row = el('div', 'stemrow');
+    var l = el('label', '', 'Conclusion move'); l.htmlFor = 'f-move';
+    var sel = el('select'); sel.id = 'f-move';
+    S.CONCLUSIONS.forEach(function (c) { sel.appendChild(new Option(c.label, c.key)); });
+    sel.value = doc.conclusion.move;
+    row.appendChild(l); row.appendChild(sel); box.appendChild(row);
+    var how = el('p', 'hint'); how.id = 'moveHow'; box.appendChild(how);
+    var ex = el('p', 'example'); ex.id = 'moveExample'; box.appendChild(ex);
+    function show() {
+      var c = S.conclusion(doc.conclusion.move);
+      how.textContent = c.how + (c.stem ? ' Starts with "' + c.stem.replace(/\s*\.\.\.$/, '') + '" and your words.' : ' Write the whole sentence yourself.');
+      ex.textContent = '';
+      ex.appendChild(el('b', '', 'Example: '));
+      ex.appendChild(document.createTextNode(c.example));
+    }
+    sel.addEventListener('change', function () { doc.conclusion.move = sel.value; show(); changed(); });
+    show();
+    field(box, 'Your conclusion', 'f-conclusion', doc.conclusion.text, function (v) { doc.conclusion.text = v; }, { rows: 3 });
+    return box;
+  }
+
+  function bankBox() {
+    var d = el('details', 'bank'); d.id = 'bank';
+    d.appendChild(el('summary', '', 'Transition bank by purpose (48)'));
+    var grid = el('div', 'bankgrid');
+    S.TRANSITIONS.forEach(function (p) {
+      var c = el('div'); c.appendChild(el('h4', '', p.label));
+      var ul = el('ul'); p.items.forEach(function (t) { ul.appendChild(el('li', '', t)); });
+      c.appendChild(ul); grid.appendChild(c);
+    });
+    d.appendChild(grid);
+    return d;
+  }
+
+  function renderBoxes() {
+    els.boxes.textContent = '';
+    els.boxes.appendChild(planBox());
+    els.boxes.appendChild(hookBox());
+    els.boxes.appendChild(bodiesBox());
+    els.boxes.appendChild(conclusionBox());
+    els.boxes.appendChild(bankBox());
+    renderBuilt();
+  }
+
+  /* ---------- the outline (the preview, Present and the printed sheet) ---------- */
+  function legendInto(ul) {
+    ul.textContent = '';
+    S.GROUPS.forEach(function (g) { var li = el('li'); li.appendChild(chip(g.key, g.label)); ul.appendChild(li); });
+  }
+  function lineOf(part) {
+    var row = el('li', 'oline g-' + part.group);
+    row.dataset.kind = part.kind;
+    row.appendChild(chip(part.group, part.label));
+    row.appendChild(el('p', '', part.sentence));
+    return row;
+  }
+  function outlineInto(ol, built) {
+    ol.textContent = '';
+    if (!built.parts.length) { ol.appendChild(el('li', 'out-empty', 'The outline appears here as you write.')); return; }
+    built.parts.forEach(function (p) { ol.appendChild(lineOf(p)); });
+  }
+  function renderOutline() {
+    outlineInto(els.outline, M.outline(doc));
+    if (presentStage && presentStage.isActive()) renderPresent();
+  }
+
+  function refreshSwitch() {
+    var names = listNames();
+    if (names.indexOf(doc.name) === -1) names.push(doc.name);
+    els.projSwitch.textContent = '';
+    names.forEach(function (n) { var o = new Option(n, n); o.selected = n === doc.name; els.projSwitch.appendChild(o); });
+  }
+  function refreshAll() {
+    els.projName.value = doc.name;
+    refreshSwitch();
+    renderBoxes();
+    renderOutline();
+  }
+
+  legendInto(els.legend);
+
+  els.projSwitch.addEventListener('change', function () {
+    var d = loadDoc(els.projSwitch.value);
+    if (!d) { setNote('"' + els.projSwitch.value + '" could not be read, so it was not opened. It is still stored as it was.', true); refreshSwitch(); return; }
+    doc = d; saveDoc(); setNote(''); refreshAll();
+  });
+  els.newBtn.addEventListener('click', function () {
+    var name = window.prompt('Name this plan:', uniqueName('New plan'));
+    if (!name || !name.trim()) return;
+    doc = M.blankDoc(uniqueName(name)); saveDoc(); refreshAll();
+  });
+  els.projName.addEventListener('change', function () {
+    var n = els.projName.value.trim().slice(0, NAME_MAX);
+    if (!n || n === doc.name) { els.projName.value = doc.name; return; }
+    if (nameTaken(n)) { setNote('A plan with that name already exists.', true); els.projName.value = doc.name; return; }
+    deleteDoc(doc.name); doc.name = n; els.projName.value = n; saveDoc(); refreshSwitch();
+  });
+  els.delBtn.addEventListener('click', function () {
+    if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
+    deleteDoc(doc.name);
+    var names = listNames();
+    doc = firstReadable();
+    saveDoc(); refreshAll();
+  });
+  els.copyBtn.addEventListener('click', function () {
+    var parts = M.outline(doc).parts;
+    if (!parts.length) { setNote('There is no outline to copy yet.', true); return; }
+    var text = parts.map(function (p) { return p.label + ': ' + p.sentence; }).join('\n');
+    var done = function () { setNote('Copied the outline as plain text.'); };
+    var fail = function () { setNote('This browser would not copy. Select the outline and copy it instead.', true); };
+    try { navigator.clipboard.writeText(text).then(done, fail); } catch (e) { fail(); }
+  });
+
+  /* ---------- Present: the outline large, paged by measuring ---------- */
+  var presentStage = null;
+  var pres = { rows: [], pages: [], idx: 0 };
+  function sectionOf(p) { return p.kind === 'hook' || p.kind === 'thesis' ? 'open' : p.kind === 'conclusion' ? 'close' : 'b' + p.n; }
+  function prow(p) {
+    var r = el('div', 'prow g-' + p.group);
+    r.dataset.kind = p.kind; r.dataset.section = sectionOf(p);
+    r.appendChild(chip(p.group, p.label));
+    r.appendChild(el('p', '', p.sentence));
+    return r;
+  }
+  /* Pages: whole sections together where one fits a page, otherwise row by row. */
+  function paginate() {
+    var box = els.presentContent;
+    var avail = box.clientHeight;
+    var gap = parseFloat(getComputedStyle(box).rowGap) || 0;
+    pres.rows.forEach(function (r) { r.hidden = false; });
+    var heights = pres.rows.map(function (r) { return r.offsetHeight; });
+    var sections = [];
+    pres.rows.forEach(function (r, i) {
+      var last = sections[sections.length - 1];
+      if (last && last.key === r.dataset.section) last.idx.push(i); else sections.push({ key: r.dataset.section, idx: [i] });
+    });
+    function span(idx) { return idx.reduce(function (a, i) { return a + heights[i]; }, 0) + gap * (idx.length - 1); }
+    var pages = [[]], used = 0;
+    sections.forEach(function (s) {
+      var h = span(s.idx);
+      var cur = pages[pages.length - 1];
+      if (cur.length && used + gap + h > avail && h <= avail) { pages.push([]); used = 0; cur = pages[pages.length - 1]; }
+      s.idx.forEach(function (i) {
+        var add = heights[i] + (cur.length ? gap : 0);
+        if (cur.length && used + add > avail) { pages.push([]); used = 0; cur = pages[pages.length - 1]; add = heights[i]; }
+        cur.push(i); used += add;
+      });
+    });
+    pres.pages = pages;
+    if (pres.idx > pages.length - 1) pres.idx = pages.length - 1;
+    if (pres.idx < 0) pres.idx = 0;
+  }
+  function showPage() {
+    var on = {};
+    (pres.pages[pres.idx] || []).forEach(function (i) { on[i] = true; });
+    pres.rows.forEach(function (r, i) { r.hidden = !on[i]; });
+    els.presentContent.scrollTop = 0;
+    var n = pres.pages.length;
+    els.presentPage.textContent = n > 1 ? 'Page ' + (pres.idx + 1) + ' of ' + n : '';
+    els.presentPrev.hidden = els.presentNext.hidden = n <= 1;
+    els.presentPrev.disabled = pres.idx <= 0;
+    els.presentNext.disabled = pres.idx >= n - 1;
+  }
+  function renderPresent() {
+    var box = els.presentContent;
+    box.textContent = '';
+    els.presentTitle.textContent = doc.topic.trim() || doc.name;
+    var built = M.outline(doc);
+    pres.rows = built.parts.map(prow);
+    if (!pres.rows.length) {
+      box.appendChild(el('p', 'present-empty', 'Nothing written yet.'));
+      pres.rows = []; pres.pages = [[]]; pres.idx = 0; showPage();
+      return;
+    }
+    pres.rows.forEach(function (r) { box.appendChild(r); });
+    paginate(); showPage();
+  }
+  function go(d) {
+    var next = Math.max(0, Math.min(pres.pages.length - 1, pres.idx + d));
+    if (next === pres.idx) return;
+    pres.idx = next; showPage();
+  }
+  presentStage = Stage.mount(els.presentStage, {
+    exitButton: els.presentExitBtn,
+    fullscreenKey: false,
+    hotkeysWhenActive: true,
+    hotkeys: {
+      ArrowRight: function () { go(1); }, PageDown: function () { go(1); }, ' ': function () { go(1); },
+      ArrowLeft: function () { go(-1); }, PageUp: function () { go(-1); },
+      f: function () { presentStage.exit(); }
+    },
+    onChange: function (active) {
+      if (active) { els.presentExitBtn.focus(); return; }
+      els.presentStage.classList.remove('active');
+      els.presentStage.setAttribute('aria-hidden', 'true');
+      els.presentBtn.focus();
+    }
+  });
+  function enterPresent() {
+    if (presentStage.isActive()) return;
+    pres.idx = 0;
+    els.presentStage.classList.add('active');
+    els.presentStage.setAttribute('aria-hidden', 'false');
+    renderPresent();
+    presentStage.enter();
+    renderPresent();
+  }
+  els.presentBtn.addEventListener('click', enterPresent);
+  els.presentPrev.addEventListener('click', function () { go(-1); });
+  els.presentNext.addEventListener('click', function () { go(1); });
+  window.addEventListener('resize', function () { if (presentStage.isActive()) renderPresent(); });
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+
+  function lines(n) {
+    var f = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) f.appendChild(el('div', 'wline'));
+    return f;
+  }
+  function sbox(group, title, hint, nLines) {
+    var b = el('div', 'sbox g-' + group);
+    var h = el('div', 'shead');
+    h.appendChild(chip(group, title));
+    if (hint) h.appendChild(el('i', '', hint));
+    b.appendChild(h);
+    b.appendChild(lines(nLines));
+    return b;
+  }
+
+  function blankSheet() {
+    var nb = Math.max(2, Math.min(5, parseInt(els.blankBodies.value, 10) || 3));
+    var box = el('div', 'ep-sheet blank');
+    box.appendChild(el('h3', '', 'Essay planner'));
+    box.appendChild(el('p', 'ep-meta', 'Name ______________________________   Date ____________'));
+    var t = sbox('opening', 'Thesis', 'Topic, position and your reasons in one sentence.', 2);
+    t.insertBefore(el('p', 'small', 'Topic: ' + (doc.topic.trim() || '______________________________________')), t.children[1]);
+    box.appendChild(t);
+    var hk = sbox('opening', 'Hook', 'Circle one: question / surprising fact / short story / quotation / bold statement / picture this', 2);
+    box.appendChild(hk);
+    for (var i = 1; i <= nb; i++) {
+      var body = el('div', 'sbody');
+      body.appendChild(el('div', 'btitle', 'Body paragraph ' + i + '     Transition: ____________________'));
+      body.appendChild(sbox('claim', 'Body ' + i + ' claim', 'What this paragraph proves.', 2));
+      var ev = sbox('evidence', 'Body ' + i + ' evidence', 'A fact or quotation that supports the claim.', 2);
+      ev.appendChild(el('p', 'srcline', 'Source: ________________________________________________'));
+      body.appendChild(ev);
+      body.appendChild(sbox('explain', 'Body ' + i + ' explanation', 'How the evidence proves the claim.', 2));
+      box.appendChild(body);
+    }
+    box.appendChild(sbox('closing', 'Conclusion', 'Circle one: restate / sum up / why it matters / call to act / return to the hook', 2));
+    if (els.printRef.checked) box.appendChild(referencePage());
+    return box;
+  }
+  function referencePage() {
+    var ref = el('div', 'reference');
+    ref.appendChild(el('h3', '', 'Reference'));
+    ref.appendChild(el('h4', '', 'Hooks'));
+    var u = el('ul'); S.HOOKS.forEach(function (h) { u.appendChild(el('li', '', h.label + ': ' + h.how)); }); ref.appendChild(u);
+    ref.appendChild(el('h4', '', 'Transitions'));
+    var cols = el('div', 'cols');
+    S.TRANSITIONS.forEach(function (p) {
+      var c = el('div'); c.appendChild(el('p', 'small', p.label));
+      var ul = el('ul'); p.items.forEach(function (x) { ul.appendChild(el('li', '', x)); }); c.appendChild(ul); cols.appendChild(c);
+    });
+    ref.appendChild(cols);
+    ref.appendChild(el('h4', '', 'Quote frames: introduce, cite, explain'));
+    var q = el('ul'); S.QUOTE_FRAMES.forEach(function (f) { q.appendChild(el('li', '', f.introduce + ' "..." (source). ' + f.explain)); }); ref.appendChild(q);
+    ref.appendChild(el('h4', '', 'Conclusion moves'));
+    var c2 = el('ul'); S.CONCLUSIONS.forEach(function (c) { c2.appendChild(el('li', '', c.label + ': ' + c.how)); }); ref.appendChild(c2);
+    return ref;
+  }
+
+  function filledSheet() {
+    var box = el('div', 'ep-sheet');
+    box.appendChild(el('h3', '', doc.topic.trim() ? 'Essay outline: ' + doc.topic.trim() : 'Essay outline'));
+    var ul = el('ul', 'legend'); legendInto(ul); box.appendChild(ul);
+    var ol = el('ol', 'outline'); outlineInto(ol, M.outline(doc)); box.appendChild(ol);
+    return box;
+  }
+
+  function render(kind) {
+    built = true;
+    PrintKit.renderSet(els.printArea, function () {
+      return kind === 'blank' ? blankSheet() : filledSheet();
+    }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function wirePreview(previewBtn, kind, printBtn) {
+    printBtn.addEventListener('click', function () { if (render(kind)) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); }, onClose: function () { built = false; } });
+    });
+  }
+  wirePreview(els.previewBlankBtn, 'blank', els.printBlankBtn);
+  wirePreview(els.previewFilledBtn, 'filled', els.printFilledBtn);
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    render('filled');
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- share a plan ---------- */
+  Share.mount(els.shareBtn, {
+    getState: function () { saveDoc(); return doc; },
+    param: SHARE_PARAM,
+    tool: 'essay-planner',
+    title: 'Share this plan',
+    noun: 'this plan',
+    filename: function () { return (doc && doc.name) || 'essay plan'; },
+    note: 'The plan\'s text only: thesis pieces, hook, body paragraphs and conclusion. Opening the link saves it on the receiving device as a new saved plan; nothing already saved there is changed.',
+    successMessage: 'Link copied. Opening it anywhere saves this plan there alongside whatever is already saved.',
+    onMessage: function (text, isError) { setNote(text, isError); }
+  });
+
+  function receiveShared() {
+    return Share.receive({
+      param: SHARE_PARAM,
+      validate: function (o) { return !!o && typeof o === 'object' && !Array.isArray(o) && Array.isArray(o.bodies) && !!o.hook && typeof o.hook === 'object'; },
+      onError: function (message) { setNote(message, true); },
+      onState: function (decoded) {
+        var wanted = String(decoded.name || '').trim() || 'Shared plan';
+        doc = M.normalize(decoded, uniqueName(wanted.slice(0, 80)));
+        saveDoc();
+        setNote('Loaded a shared plan as "' + doc.name + '". Nothing already saved here was changed.');
+        return true;
+      }
+    });
+  }
+
+  function init() {
+    if (!receiveShared()) {
+      var last = null;
+      try { last = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
+      doc = (last && loadDoc(last)) || null;
+      if (!doc) doc = firstReadable();
+    }
+    refreshAll();
+  }
+  init();
+
+  /* ---------- sample (P15, _shared/sample-data.js): an invented plan, made-up numbers ---------- */
+  if (window.SampleData) SampleData.mount({
+    before: els.layout,
+    label: 'Load a sample plan',
+    what: 'It is saved to this plan until you clear it.',
+    isEmpty: function () { return M.isEmpty(doc); },
+    snapshot: function () { var c = JSON.parse(JSON.stringify(doc)); delete c.name; return JSON.stringify(c); },
+    fill: function () {
+      var s = M.sample();
+      s.name = doc.name; doc = s;
+      saveDoc(); refreshAll();
+    },
+    clear: function () {
+      doc = M.blankDoc(doc.name);
+      saveDoc(); refreshAll();
+    }
+  });
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

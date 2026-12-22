@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 152) | `a11y.css` 150 · `sw-register.js` 150 · `a11y.js` 149 · `ink-paper.css` 141 · `base.css` 135 · `print-area.css` 95 · `qr-draw.js` 94 · `print-kit.css` 92 · `print-kit.js` 92 · `state-link.js` 90 · `share.js` 89 · `stage.js` 88 · `store.js` 67 · `roster.js` 39 · `chart-svg.js` 34 · `tool-registry.js` 30 · `handoffs.js` 25 · `export.js` 24 · `sim-kit.css` 21 · `sim-kit.js` 21 · `media-db.js` 20 · `school-day.js` 15 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `qr-scan.js` 10 · `remote-channel.js` 10 · `countdown.js` 9 · `sim-vocab.js` 9 · `book-titles.js` 8 · `grade-bands.js` 8 · `paste-table.js` 8 (+2 via a module) · `rng.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 158) | `a11y.css` 156 · `sw-register.js` 156 · `a11y.js` 155 · `ink-paper.css` 147 · `base.css` 141 · `print-area.css` 101 · `print-kit.css` 98 · `print-kit.js` 98 · `qr-draw.js` 97 · `stage.js` 92 · `state-link.js` 92 · `share.js` 91 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 35 · `tool-registry.js` 30 · `export.js` 25 · `handoffs.js` 25 · `sim-kit.css` 22 · `sim-kit.js` 22 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `remote-channel.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `rng.js` 9 · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -8984,6 +8984,11 @@ Cross-tool observations, extraction candidates and small defects, gathered by th
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
 
+- **Not built: the sim kit's fullscreen below 1100 px wide covers the side column with the stage** (found on 156 by AI-455's verifier, 2026-12-21). `.sim-app.is-fullscreen`
+  in `_shared/sim-kit.css` has a fixed height, the one-column rule gives it no row heights, and `.sim-stage` has `overflow: hidden`, so the stage's row collapses (2 px at
+  1024x768) and the picture lies over the controls. 152 has the same fault; every sim page should be checked. 156 has the fix in its own `<style>` (`grid-template-rows:
+  max-content max-content`): move it to the kit, take it out of 156, and hold "the column starts below the stage" for every page in `smoke-sims-fit.mjs`.
+
 #### Parked — needs a person at a real deployment or a real device
 
 **Not ranked, and deliberately not in the table**, because no session can do it and a row a
@@ -10174,8 +10179,8 @@ notes rather than out of this list.
   shared print kit (this page never did), landscape on Letter or A4.
 - **Comparative timelines as a first-class teaching device.** Compare mode
   exists; framing it as "what was happening in China while this happened in
-  Europe" — with a shipped set of reference timelines for major periods (the ten
-  starters in the Starter menu, H05, are the first of them) — would turn a feature into a lesson. *(partly shipped: Compare mode and ten starter timelines (v764, v796); Compare now lists the starters, and a "Meanwhile, elsewhere" strip shows up to 8 events from the other starters under the axis (v903, WH05); and a full-screen "Which came first?" round for any timeline (two or three cards, Reveal, a right/wrong tally in memory only; v907, WH06; dates kept out of the DOM until Reveal and F no longer opens story mode over a round, v912); left: framing/lesson material beyond the starters (not verified))*
+  Europe" — with a shipped set of reference timelines for major periods (the sixteen
+  starters in the Starter menu, H05 and WH04, are the first of them) — would turn a feature into a lesson. *(partly shipped: Compare mode and ten starter timelines (v764, v796), then starter pack 2: six US timelines (v1006, WH04 session 1) and six world timelines (v1008, session 2), 22 starters in all; Compare now lists the starters, and a "Meanwhile, elsewhere" strip shows up to 8 events from the other starters under the axis (v903, WH05); and a full-screen "Which came first?" round for any timeline (two or three cards, Reveal, a right/wrong tally in memory only; v907, WH06; dates kept out of the DOM until Reveal and F no longer opens story mode over a round, v912); left: framing/lesson material beyond the starters (not verified))*
 - **Student-built timelines as an assignment** — a rubric to score them
   against (P7, `003-rubric-builder.html`) and a share format for submission.
 
@@ -11579,10 +11584,10 @@ it is read by twenty.
   their page. Not built: a pace-over-time comparison with an earlier period, "what to try
   next" suggestions from the genre data, a take-home version without the note box
   layout, and a preview (the page prints through its own `#printArea`, not the print kit).
-- **Classroom library inventory.** Which books exist, who has which one
+- ~~**Classroom library inventory.** Which books exist, who has which one
   checked out, what's missing — the natural sibling problem, and one every
   classroom library has (QR codes on books; the site already has both a
-  generator and a scanner, P7).
+  generator and a scanner, P7).~~ Own tool, A4: built as 154 Classroom Library & Checkout (AI-453); 033's bulk entry reads the loan.
 
 #### Moonshot / North Star
 
@@ -11612,7 +11617,7 @@ work, and don't promote one without Devon saying so.
 
 #### Open Questions
 
-- Should classroom library inventory be part of this tool or its own?
+- ~~Should classroom library inventory be part of this tool or its own?~~ Its own tool, A4 (Devon, 2026-12-13, "go with the defaults"): 154.
 
 #### Platform themes that matter here
 
@@ -15197,6 +15202,38 @@ v722): see HISTORY.*
 - **Built — wishlist WM07 (AI-422, v963): "Two stages (tree and grid)": coin, die, spinner, custom spinner or bag for each stage (two draws from one bag with or without putting back), the tree diagram (up to 24 leaves) and the sample-space grid, an event marked by clicking cells or leaves or picked from a ready-made list, and the event's observed % beside its exact fraction; print is the tree, grid and event, or a blank tree and grid. No three-stage experiments; the old Two dice device is unchanged.**
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
+### 155 — Concert & Performance Program Builder
+
+*`Tools/155-performance-program.html`, support in `Tools/performance-program/` (`pp-core.js`). Wishlist WG28, steps 1 to 7 built (AI-454, v1012). See HISTORY.*
+
+- **Not verified: the folded program on a real duplex printer** (flip on the short edge, then fold). The suites hold the page count and the text order in Chromium's PDF, and every panel's fit; the panel cut is an estimate of lines in `pp-core.js` (`CAPACITY`), checked against the real layout by `smoke-performance-program.mjs`, not by a printer.
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 155's countdown view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Left as built, a design call if it matters:** the rollover empties every performer name (pieces' performers and soloists, sections' members and the roster a section was ticked from) but keeps free text (thanks, cover note, set changes, rehearsal notes) as the teacher wrote it. A program over 16 panels says so on the page. No cover image, no share link, no ticketing (the spec's Do-not list).
+
+### 157 — Essay Planner
+
+*`Tools/157-essay-planner.html`, support in `Tools/essay-planner/` (`ep-stems.js`, `ep-model.js`). Wishlist WE03, parts A and B built (AI-456, v1015). See HISTORY.*
+
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 157's outline (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Not verified:** a real printer; the blank organizer is two pages at five body paragraphs (three with the reference page), measured in Chromium's PDF in both fonts.
+- **Waits for WE20:** a citation hand-in from 082 (the second entry its row names).
+
+### 156 — Function Families Grapher
+
+*`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1014). See HISTORY.*
+
+- **Not built: typed equations.** They wait for a shared expression parser (`_shared/expr.js`, G04), which does not exist (checked 2026-12-21).
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 156 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file) and a home `tasks` entry.
+- **Not verified:** a real projector, a touch screen, a real printer.
+
+### 158 — Debate & Speech Round Runner
+
+*`Tools/158-debate-round-runner.html`, support in `Tools/debate-round-runner/` (`drr-formats.js`, `drr-core.js`). Wishlist WE04, parts A and B built (AI-457, v1015). See HISTORY.*
+
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 158's run view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Not verified:** a real projector, a real printer. WE19's speaking checklists are not linked yet (the spec's "Needs").
+- **Design calls:** the formats' times are shortened classroom versions; public-forum-lite always has Pro speak first; a prep bank has no top-up or override.
+
 ### 122 — Tape Diagram Builder
 
 *`Tools/122-tape-diagram-builder.html`, support in `Tools/tape-diagram-builder/`.*
@@ -15582,6 +15619,14 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
   so. (Under reduced motion a voltmeter's label now carries its current, 0.000 A, since AI-310, v852.)
 - **Built, wishlist WS21 (AI-427, v968):** the I-V graph (`CircuitSolver.sweep`, `ivData`, a dashed real-bulb reference) and moving a placed part (`CircuitBoard.movePart`, `SimKit.drag` on each part). See HISTORY.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+
+### 154 — Classroom Library & Checkout
+
+*`Tools/154-classroom-library.html`, support in `Tools/classroom-library/` (`cl-core.js`, `cl-read.js`). Wishlist WG27, steps 1 to 7 built (AI-453, v1011). See HISTORY.*
+
+- **Not verified: the camera scan on a phone, the labels on real 30-up address-label stock, the QR at 3 px a module on a cheap printer.** The suites decode the printed QR with jsQR in Chromium and hold the page counts in Chromium's PDF.
+- **Left as built, a design call if it matters:** at the year rollover a copy that was still out becomes lost (note "Not returned at the year end"), not back on the shelf.
+- Not built: a student-facing checkout (no student devices), a projector view, a share link; none are planned.
 
 ### 122 — Tape Diagram Builder
 

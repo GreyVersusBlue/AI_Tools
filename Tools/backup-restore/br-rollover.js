@@ -1007,6 +1007,140 @@
       return keeps(r, 'jobs', jobs);
     } },
 
+    /* 153 Conference Scheduler: a Store envelope ({ v, data: { v, current, events } }), kept as one. Each evening's settings
+       stay (title, date, times, meeting length, breaks, room, the roster's name) and so do its slots' times and lengths, its
+       breaks and the slots a teacher blocked. What goes is what names a family: every slot's student, id, guardian, language
+       and private note, and a booked or done slot goes back to open. A slot that is not an object is left as it is. */
+    { key: 'conference-scheduler', tool: '153', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data) || !isObj(v.data.events)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, notes = 0, sample = [], n = 0, slots = 0;
+      r.value.data = shallow(v.data);
+      r.value.data.events = {};
+      Object.keys(v.data.events).forEach(function (k) {
+        var e = v.data.events[k];
+        if (!isObj(e)) { r.value.data.events[k] = e; return; }
+        var q = shallow(e);
+        q.slots = arr(e.slots).map(function (s) {
+          if (!isObj(s)) return s;
+          var t = shallow(s);
+          if (typeof s.name === 'string' && s.name) { names++; sample.push(s.name); }
+          if (typeof s.note === 'string' && s.note) notes++;
+          slots++;
+          t.studentId = null; t.name = ''; t.guardian = ''; t.lang = 'en'; t.note = '';
+          if (t.status === 'booked' || t.status === 'done') t.status = 'open';
+          return t;
+        });
+        r.value.data.events[k] = q;
+        n++;
+      });
+      took(r, 'names', names, sample); took(r, 'private notes', notes);
+      keeps(r, 'evenings', n);
+      return keeps(r, 'time slots', slots);
+    } },
+
+    /* 154 Classroom Library & Checkout: a Store envelope ({ v, data: { v, seq, items, loans, settings } }), kept as one. The
+       books and equipment stay with every copy, its code and its note, and so do the loan lengths and the id counter (a label
+       already stuck in a book keeps working). What goes is who has what: every loan, with its student's name and roster id. A copy
+       that was still out at the year end is marked lost, with a note saying so, rather than put back on the shelf as if it had
+       come home; the year-end list prints before this (it is the page's own button). */
+    { key: 'classroom-library', tool: '154', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data) || !Array.isArray(v.data.items)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, sample = [], copies = 0, lost = 0;
+      var open = {};
+      arr(v.data.loans).forEach(function (l) {
+        if (!isObj(l)) return;
+        var nm = isObj(l.borrower) && typeof l.borrower.name === 'string' ? l.borrower.name : '';
+        if (nm) { names++; sample.push(nm); }
+        if (!l.back) open[String(l.itemId) + '#' + String(l.copy)] = 1;
+      });
+      r.value.data = shallow(v.data);
+      r.value.data.loans = [];
+      r.value.data.items = arr(v.data.items).map(function (it) {
+        if (!isObj(it)) return it;
+        var q = shallow(it);
+        q.copies = arr(it.copies).map(function (c) {
+          if (!isObj(c)) return c;
+          var t = shallow(c);
+          copies++;
+          if (open[String(it.id) + '#' + String(c.n)] || c.status === 'out') {
+            t.status = 'lost'; lost++;
+            if (!String(t.note || '').trim()) t.note = 'Not returned at the year end';
+          }
+          return t;
+        });
+        return q;
+      });
+      took(r, 'names', names, sample);
+      keeps(r, 'items', v.data.items.length);
+      keeps(r, 'copies', copies);
+      return keeps(r, 'copies marked lost (still out)', lost);
+    } },
+
+    /* 155 Concert & Performance Program Builder: a Store envelope ({ v, data: { v, current, events } }), kept as one. Each event
+       stays with its title, kind, date, venue, cover, thanks, rehearsals and pieces (title, composer, arranger, ensemble, set
+       change, needs), and its sections stay as names. What goes is every performer: each piece's performers and soloists, each
+       section's members and the roster the section was ticked from, whether ticked from a roster or typed by hand. */
+    { key: 'performance-program', tool: '155', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data) || !isObj(v.data.events)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, sample = [], n = 0, pieces = 0;
+      function count(list) { arr(list).forEach(function (x) { if (typeof x === 'string' && x) { names++; sample.push(x); } }); }
+      r.value.data = shallow(v.data);
+      r.value.data.events = {};
+      Object.keys(v.data.events).forEach(function (k) {
+        var e = v.data.events[k];
+        if (!isObj(e)) { r.value.data.events[k] = e; return; }
+        var q = shallow(e);
+        q.items = arr(e.items).map(function (it) {
+          if (!isObj(it)) return it;
+          var t = shallow(it);
+          count(it.performers); count(it.soloists);
+          t.performers = []; t.soloists = [];
+          pieces++;
+          return t;
+        });
+        q.sections = arr(e.sections).map(function (s) {
+          if (!isObj(s)) return s;
+          var t = shallow(s);
+          count(s.members);
+          t.members = []; t.roster = '';
+          return t;
+        });
+        r.value.data.events[k] = q;
+        n++;
+      });
+      took(r, 'names', names, sample);
+      keeps(r, 'events', n);
+      return keeps(r, 'pieces', pieces);
+    } },
+
+    /* 158 Debate & Speech Round Runner: the setups a teacher saved by name are a Store envelope ({ v, data: { name: { name, formatId,
+       topic, names: { side: [speaker...] }, speakers: [...], count } } }). Each setup stays with its name, format, topic and count; what
+       goes is every speaker name, on a side or in a sideless format's list (a side keeps its empty lines, the page pads it to the
+       format's team size). The round in progress, kept so a reload puts it back, holds the same names and nothing worth keeping, so
+       it is deleted. */
+    { key: 'drr:setups', tool: '158', kind: 'reduce', reduce: function (v) {
+      if (!isObj(v) || typeof v.v !== 'number' || !isObj(v.data)) return UNREADABLE;
+      var r = result(shallow(v)), names = 0, sample = [], n = 0;
+      function count(list) { arr(list).forEach(function (x) { if (typeof x === 'string' && x.trim()) { names++; sample.push(x); } }); }
+      r.value.data = {};
+      Object.keys(v.data).forEach(function (k) {
+        var s = v.data[k];
+        if (!isObj(s)) { r.value.data[k] = s; return; }
+        var q = shallow(s);
+        if (isObj(s.names)) {
+          q.names = {};
+          Object.keys(s.names).forEach(function (side) { count(s.names[side]); q.names[side] = arr(s.names[side]).map(function () { return ''; }); });
+        }
+        count(s.speakers);
+        if ('speakers' in s) q.speakers = [];
+        r.value.data[k] = q;
+        n++;
+      });
+      took(r, 'names', names, sample);
+      return keeps(r, 'saved setups', n);
+    } },
+    { key: 'drr:round', tool: '158', kind: 'delete', what: 'the round in progress (its speaker names)' },
+
     /* 060 Fitness Tracker: the events (and any bands on them) stay; the roster and
        the results go. v2 (WG19) keeps one sheet per class under `classes`, each with a
        roster, events, results (the pre-test) and post (the post-test); a v1 sheet is

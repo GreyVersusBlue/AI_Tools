@@ -1024,6 +1024,91 @@
       writes: ['pcl_entries_v1'],   // WG06: "Log this in the Parent Contact Log", on the teacher's click
     },
     {
+      slug: 'conference-scheduler',
+      title: 'Conference Scheduler',
+      file: 'Tools/153-conference-scheduler.html',
+      category: 'docs-comm',
+      /* WG26 (AI-452): the teacher's own conference evening, on this device. One key, a Store envelope of
+         { v:1, current, events:{ id:{ title, date, start, end, minutes, breakEvery, breakMinutes, room, roster, slots:[...] } } }.
+         A slot holds a student's name, crh id, guardian and a private note, so it is student data; the rollover keeps
+         each evening's settings and empties the slots' names, guardians and notes. It reads the roster and its sidecar
+         and writes neither. It is NOT conference-signup/ (a Worker): it reads none of that tool's conf-* keys and makes
+         no network call; the .xlsx a staff member exports from it is read in the browser, on the teacher's choosing. No share link. */
+      keys: [
+        { k: 'conference-scheduler', student: true, rollover: 'reduce' },
+      ],
+      reads: [
+        'np_rosters',
+        'crh_students_v1',
+      ],
+    },
+    {
+      slug: 'classroom-library',
+      title: 'Classroom Library & Checkout',
+      file: 'Tools/154-classroom-library.html',
+      category: 'classroom-mgmt',
+      /* WG27 (AI-453): the teacher's classroom books and loanable equipment, on this device. One key, a Store envelope of
+         { v:1, seq, items:[{ id, kind, title, author, genre, copies:[{ n, code, status, note }] }],
+           loans:[{ id, itemId, copy, borrower:{ rid, name, roster }, out, due, back }], settings }.
+         A loan names a student, so the key is student data; the rollover keeps the items and copies and drops the loans.
+         It reads the roster and its sidecar (a student is followed by the crh id) and 016's equipment list (one click, read
+         once, never written). A saved book's title goes to the shared book list, whose owner stays 027. 033 reads this key
+         through classroom-library/cl-read.js and never writes it. No share link: it would carry student names. */
+      keys: [
+        { k: 'classroom-library', student: true, rollover: 'reduce' },
+      ],
+      reads: [
+        'np_rosters',
+        'crh_students_v1',
+        'gvb-book-titles',
+        'qr-code-generator-inventory',
+      ],
+      writes: [
+        'gvb-book-titles', // a saved book's title, author and genre, through _shared/book-titles.js (owned by 027); never a delete
+      ],
+    },
+    {
+      slug: 'performance-program',
+      title: 'Concert & Performance Program Builder',
+      file: 'Tools/155-performance-program.html',
+      category: 'arts-pe',
+      /* WG28 (AI-454): the teacher's own concert, play, art show or assembly, on this device. One key, a Store envelope of
+         { v:1, current, events:{ id:{ title, kind, date, time, venue, director, firstNames, cover, items:[{ title, by, arr, group,
+         performers, soloists, setChange, needs }], sections:[{ name, roster, members }], rehearsals, thanks } } }. Performers, soloists
+         and section members are student names, so student data; the rollover keeps the events and pieces and empties every performer
+         name. It reads the roster and its sidecar (and 032's calendar, for the countdown's school days) and writes none. No share link. */
+      keys: [
+        { k: 'performance-program', student: true, rollover: 'reduce' },
+      ],
+      reads: [
+        'np_rosters',
+        'crh_students_v1',
+        'scv_calendar_v1',
+      ],
+    },
+    {
+      slug: 'debate-round-runner',
+      title: 'Debate & Speech Round Runner',
+      file: 'Tools/158-debate-round-runner.html',
+      category: 'ela',
+      /* WE04 (AI-457): drr_settings_v1 is the last format, the bell switch and the last scoring choice. drr:setups holds the setups
+         the teacher saves BY NAME (format, topic, speaker names), so it is student data: the rollover keeps the format and topic and
+         empties every name. drr:round is the round in progress, kept so a reload puts it back; it holds the names too, and the page
+         removes it when the round is ended, so the rollover deletes it. It READS 003's saved rubrics (list and data) for the criteria
+         of the scoring sheet and writes none of them; it never touches 003's scores. No share link. */
+      keys: [
+        { k: 'drr_settings_v1' },
+        { k: 'drr:setups', student: true, rollover: 'reduce' },
+        { k: 'drr:round', student: true },
+      ],
+      reads: [
+        'gvb-rubric-builder:list', // 003's saved rubric names, read-only
+      ],
+      readPrefixes: [
+        'gvb-rubric-builder:data:', // 003's saved rubrics (levels and criteria), read-only
+      ],
+    },
+    {
       slug: 'citation-generator',
       title: 'Citation Generator',
       file: 'Tools/082-citation-generator.html',
@@ -1360,6 +1445,7 @@
       reads: [
         'crh_students_v1',
         'np_rosters',
+        'classroom-library', // WG27: the title of a student's open book loan, through classroom-library/cl-read.js; never written
       ],
     },
     {
@@ -2265,6 +2351,29 @@
       ],
     },
     {
+      slug: 'essay-planner',
+      title: 'Essay Planner',
+      file: 'Tools/157-essay-planner.html',
+      category: 'ela',
+      share: { param: 'essay' },
+      /* WE03 (AI-456): named essay plans, like 111's paragraphs: the thesis pieces, the hook, two to five body
+         paragraphs and the conclusion. The plan is the teacher's model; nothing about a student. It READS 111's saved
+         paragraphs (cer:list and cer:data:<name>) to add one as a body paragraph, and writes none of them. */
+      keys: [
+        { k: 'ep:current' },
+        { k: 'ep:list' },
+      ],
+      prefixes: [
+        { p: 'ep:data:' },
+      ],
+      reads: [
+        'cer:list', // 111's saved paragraph names, read-only
+      ],
+      readPrefixes: [
+        'cer:data:', // 111's saved paragraphs, read-only
+      ],
+    },
+    {
       slug: 'poetry-toolkit',
       title: 'Poetry Toolkit',
       file: 'Tools/112-poetry-toolkit.html',
@@ -2565,6 +2674,16 @@
       /* Nothing (a sim writes no localStorage: SimKit.state). The tab, the triangle's two legs, scale and reference angle,
          the unit circle's angle and snapping, and the worksheet's sheet number, size, kinds and problem shown travel in a
          ?sim= link or a file (AI-444). */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'function-grapher',
+      title: 'Function Families Grapher',
+      file: 'Tools/156-function-grapher.html',
+      category: 'math',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The family, a, h and k, the trace point, the key-points switch,
+         the table's first x, and the target and sheet numbers travel in a ?sim= link or a file (AI-455). */
       keys: [],
       share: { param: 'sim' },
     },

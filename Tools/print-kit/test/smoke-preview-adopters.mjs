@@ -107,6 +107,12 @@
 //   Tools/151-time-zone-explorer.html   (AI-443: the worksheet and its key)
 //   Tools/152-trig-explorer.html   (AI-444: the worksheet and its key, on the Worksheet tab)
 //   Tools/150-geoboard-lab.html
+//   Tools/153-conference-scheduler.html   (AI-452: the schedule and the reminder slips)
+//   Tools/154-classroom-library.html   (AI-453: the copy labels, the overdue slips and the year-end list)
+//   Tools/155-performance-program.html   (AI-454: the folded program, the stage list and the rehearsal schedule)
+//   Tools/156-function-grapher.html   (AI-455: the graph sheet and its key)
+//   Tools/157-essay-planner.html   (AI-456: the blank organizer and the filled outline)
+//   Tools/158-debate-round-runner.html   (AI-457: the flow sheet, the outline cards and the scoring sheet)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -320,6 +326,7 @@ const inventoryOf = n => Object.fromEntries(Array.from({ length: n }, (_, i) => 
 }]));
 
 const LETTER = ['816px', '1056px'];
+const DRR_LONG = 'Resolved: that the governments of every nation, large and small, ought to guarantee that all of their citizens may study in schools that start no earlier than nine in the morning, whatever the cost, because well-rested teenagers learn better and live healthier lives.';
 // 084: a made-up seminar of n students, every other one in the outer circle
 const SEMINAR_084 = (n, fishbowl) => {
   const pool = ['Aiden Smith', 'Priya Natarajan', 'Bella Cruz', 'Guadalupe Villanueva', 'Marcus Lee', 'Konstantinos Papadimitrakopoulos'];
@@ -390,6 +397,15 @@ const CER_LONG = (() => {
   d.reasoning = 'Made-up reasoning that explains how the evidence supports the claim. '.repeat(5).trim();
   return d;
 })();
+// 157: the made-up sample, read from its own files, and a plan with five bodies of three long pieces of evidence
+const EP = (() => { const c = {}; c.window = c; vm.createContext(c); for (const f of ['ep-stems.js', 'ep-model.js']) vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/essay-planner', f), 'utf8'), c); return c.EpModel; })();
+const EP_LONG = (() => {
+  const d = EP.sample(); d.name = 'Long';
+  const w = 'A made-up sentence that runs on for a while with more made-up words after it. '.repeat(3).trim();
+  d.bodies = Array.from({ length: 5 }, (_, i) => ({ transition: 'In addition,', frame: 'writes', claim: 'Claim ' + (i + 1) + '. ' + w, explanation: w,
+    evidence: [1, 2, 3].map(j => ({ text: w, source: 'a made-up source ' + j })) }));
+  return d;
+})();
 // 119: the page opens on this week, so the week is keyed by this week's local Monday, worked out per page (see `dayKey`)
 const LW_FULL = { topic: 'Lesson: the three branches', objective: 'I can explain how one branch checks another, with an example.', doNow: 'Write one rule at school and who makes it.',
   activities: 'Notes on the branches\nCard sort in pairs\nExit ticket', homework: 'Read pages 112 to 115 and answer question 3.' };
@@ -449,6 +465,37 @@ const ACW_047 = s => ({ name: 'Crit', activityName: 'Portrait Walk', copyCount: 
 const APL_048 = s => ({ currentId: 'p1', list: [{ id: 'p1', name: 'Show', title: 'Rm 214 — Spring 2026', labelsPerPage: '6', ecLevel: 'Q', layout: s.layout, placardQr: !!s.qr,
   entries: Array.from({ length: s.n }, (_, i) => ({ id: 'e' + i, title: 'Made-up piece ' + (i + 1), artist: 'Student ' + (i + 1) + ' Invented', medium: 'Charcoal on paper', size: '9 x 12 in', image: '',
     description: s.long && i % 3 === 0 ? 'Charcoal on newsprint, left side unfinished on purpose so the eye moves there first. '.repeat(6) : 'A made-up statement about piece ' + (i + 1) + '.' })) }] });
+// 153: a conference evening of 12 fifteen-minute slots from 4:00 PM, the first `n` booked (made-up names)
+// 155: a concert with n pieces (n <= 3 is four panels, one sheet printed on both sides; 14 pieces with long lines are eight panels), a
+// band of made-up students, three rehearsals.
+const PP_155 = n => ({
+  title: 'Spring Concert', kind: 'concert', date: '2027-03-08', time: '19:00', venue: 'The gym', director: 'Ms. Reed', firstNames: false, cover: { subtitle: '', note: '' },
+  items: Array.from({ length: n }, (_, i) => ({ id: 'i' + (i + 1), title: 'Piece number ' + (i + 1), by: 'Some Composer', arr: n > 3 ? 'An Arranger' : '', group: n > 3 ? 'Concert Band' : '', performers: [], soloists: [], setChange: 'Chairs out', needs: { chairs: 10, stands: 5, mics: 0 } })),
+  sections: [{ name: 'Band', roster: '', members: ['Student Number01', 'Student Number02', 'Student Number03'] }],
+  rehearsals: [{ date: '2027-03-02', time: '15:30', place: 'Band room', note: '' }, { date: '2027-03-06', time: '10:00', place: 'The gym', note: '' }], thanks: 'Thank you.',
+});
+const CSCH_153 = n => ({
+  title: 'Spring conferences', date: '2027-03-02', start: '16:00', end: '19:00', minutes: 15, breakEvery: 0, breakMinutes: 0, room: '12', roster: '',
+  slots: Array.from({ length: 12 }, (_, i) => {
+    const m = 16 * 60 + i * 15, booked = i < n;
+    return { time: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), mins: 15, studentId: null, name: booked ? 'Student Number' + String(i + 1).padStart(2, '0') : '',
+      guardian: booked ? 'Guardian Number' + (i + 1) : '', lang: 'en', status: booked ? 'booked' : 'open', note: '' };
+  }),
+});
+
+// 154: a library of `copies` copies of one book on the shelf, plus `students` copies of another each out to its own student, overdue,
+// the students spread over `classes` classes (made-up names). Labels = copies + students; slips = students; sheets = classes.
+const CL_154 = s => {
+  const book = (id, title, n, status) => ({ id, kind: 'book', title, author: '', genre: '', copies: Array.from({ length: n }, (_, i) => ({ n: i + 1, code: `CL-${id}-${i + 1}`, status, note: '' })) });
+  const items = [], loans = [];
+  if (s.copies) items.push(book('i1', 'Ream of copy paper', s.copies, 'in'));
+  if (s.students) {
+    items.push(book('i2', 'Class set novel', s.students, 'out'));
+    for (let i = 0; i < s.students; i++) loans.push({ id: 'l' + (i + 1), itemId: 'i2', copy: i + 1, borrower: { rid: '', name: 'Student Number' + String(i + 1).padStart(2, '0'), roster: 'Class ' + (1 + (i % s.classes)) }, out: '2026-01-01', due: '2026-01-15', back: '' });
+  }
+  return { v: 1, data: { v: 1, seq: 100, items, loans, settings: { bookDays: 14, equipmentDays: 1 } } };
+};
+
 const TOOLS = [
   {
     // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
@@ -1412,6 +1459,23 @@ const TOOLS = [
     ],
   },
   {
+    // 157 (AI-456, WE03): portrait Letter; the blank organizer (two bodies, one page; five bodies and a reference page, more) and the
+    // filled outline, each with its Preview
+    n: '157', file: '157-essay-planner.html', piece: '.ep-sheet h3, .ep-sheet .sbox, .ep-sheet .oline', paper: LETTER, several: true,
+    wiring: [/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
+    buttons: [
+      { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank organizer', label: 'Preview blank organizer' },
+      { preview: 'previewFilledBtn', print: 'printFilledBtn', what: ' outline', label: 'Preview outline' },
+    ],
+    store: s => s.doc ? [['ep:list', JSON.stringify([s.doc.name])], ['ep:current', s.doc.name], ['ep:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    after: async (page, s) => { if (s.bodies) await page.selectOption('#blankBodies', s.bodies); if (s.ref) await page.check('#printRef'); },
+    states: [
+      { name: 'a first visit (nothing written), two bodies', doc: null, bodies: '2', pages: [1, 1] },
+      { name: 'the sample, two bodies', doc: EP.sample(), bodies: '2', pages: [1, 1] },
+      { name: 'five long bodies, five blank bodies and the reference page', doc: EP_LONG, bodies: '5', ref: true, pages: [3, 3] },
+    ],
+  },
+  {
     // 113 (AI-160): four sheets, each on its own tab with a Preview button in front of its Print, portrait Letter,
     // one page each up to 20 words. A first visit makes a list with Math.random; the seeded states fix the words.
     n: '113', file: '113-spelling-list-builder.html', piece: '.sl-row', paper: LETTER, several: true,
@@ -1754,6 +1818,21 @@ const TOOLS = [
     ],
   },
   {
+    // 156 (AI-455, WM01): portrait Letter; a seeded sheet of 4 or 6 graphs, each with a box for its equation, on one page, and its
+    // key on one page. `after` picks the number of graphs and the page's "Print" choice. Nothing is stored.
+    n: '156', file: '156-function-grapher.html', piece: '.fg-one, .fg-keyl li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.selectOption('#shCount', s.count || '6'); if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'six graphs and the key', pages: [2] },
+      { name: 'four graphs and the key', count: '4', pages: [2] },
+      { name: 'the sheet alone', what: 'sheet', pages: [1] },
+      { name: 'the key alone', what: 'key', pages: [1] },
+    ],
+  },
+  {
     // 102 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
     // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
     n: '102', file: '102-moon-phases.html', kit: true, piece: KIT_PIECE, paper: LETTER,
@@ -1975,6 +2054,96 @@ const TOOLS = [
       { name: 'twelve table tents', layout: 'tent', n: 12, pages: 12 },
     ],
   },
+  {
+    // 155 (AI-454, WG28): three sheets, each with its own Preview and Print: the folded program (landscape Letter, a side to a page,
+    // two half-page panels on it: four panels are two pages, eight are four), the stage list and the rehearsal schedule (portrait).
+    n: '155', file: '155-performance-program.html', piece: '.pp-panel', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewProg', print: 'printProg', what: ' program', label: 'Preview program', piece: '.pp-panel', paper: [LETTER[1], LETTER[0]] },
+      { preview: 'previewStage', print: 'printStage', what: ' stage list', label: 'Preview stage list', piece: '.pp-table tbody tr' },
+      { preview: 'previewReh', print: 'printReh', what: ' rehearsal schedule', label: 'Preview rehearsal schedule', piece: '.pp-table tbody tr' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, title: TITLES\[what\], onPrint: function \(\) \{ printIt\(what\); \} \}\)/],
+    store: s => [['performance-program', JSON.stringify({ v: 1, data: { v: 1, current: 'e1', events: { e1: PP_155(s.n) } } })]],
+    states: [
+      { name: 'three pieces', n: 3, only: 'previewProg', pages: 2 },
+      { name: 'fourteen pieces', n: 14, only: 'previewProg', pages: 4 },
+      { name: 'three pieces', n: 3, only: 'previewStage', pages: 1 },
+      { name: 'three pieces', n: 3, only: 'previewReh', pages: 1 },
+    ],
+  },
+  {
+    // 153 (AI-452, WG26): two sheets, each with its own Preview and Print pair, built into #printArea by the button: the one-page
+    // schedule (a table, 12 rows for 12 slots) and the reminder slips (2x3 cards, six to a page, one per booked family). Portrait Letter.
+    // The evening is fed in as the stored `conference-scheduler` envelope; nothing else is stored.
+    n: '153', file: '153-conference-scheduler.html', piece: '.csch-table tbody tr:not([aria-hidden])', paper: LETTER,
+    buttons: [
+      { preview: 'previewSched', print: 'printSched', what: ' schedule', label: 'Preview schedule', piece: '.csch-table tbody tr:not([aria-hidden])' },
+      { preview: 'previewSlips', print: 'printSlips', what: ' slips', label: 'Preview slips', piece: '.csch-slip' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(what\); \} \}\)/],
+    store: s => [['conference-scheduler', JSON.stringify({ v: 1, data: { v: 1, current: 'e1', events: { e1: CSCH_153(s.n) } } })]],
+    off: { n: 0, buttons: ['previewSlips'] },
+    states: [
+      { name: 'twelve families', n: 12, pages: [1, 2] },
+      { name: 'seven families', n: 7, pages: [1, 2] },
+      { name: 'six families', n: 6, pages: [1, 1] },
+    ],
+  },
+  {
+    // 154 (AI-453, WG27): three sheets, each with its own Preview and Print pair, built into #printArea by the button, on three tabs:
+    // the copy labels (30 to a sheet of address labels, a QR canvas on each), the overdue slips (2x3 cards, six to a page, one per
+    // student) and the year-end list (one sheet per class). Portrait Letter. The library is fed in as the stored `classroom-library`
+    // envelope; nothing else is stored. The loans are overdue by months (due Jan 2026) and stay so for the rest of 2026 and after, so the slips do not depend on the day the suite runs.
+    n: '154', file: '154-classroom-library.html', piece: '#printArea .cl-label', paper: LETTER,
+    buttons: [
+      { preview: 'previewLabels', print: 'printLabels', what: ' labels', label: 'Preview labels', piece: '.cl-label', tab: '#tabCatalog' },
+      { preview: 'previewSlips', print: 'printSlips', what: ' overdue slips', label: 'Preview slips', piece: '.cl-slip', tab: '#tabLate' },
+      { preview: 'previewYear', print: 'printYear', what: ' year-end list', label: 'Preview list', piece: '.cl-sheet', tab: '#tabYear' },
+    ],
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(what\); \} \}\)/],
+    store: s => [['classroom-library', JSON.stringify(CL_154(s))]],
+    off: { copies: 0, students: 0, classes: 1, buttons: ['previewLabels', 'previewSlips', 'previewYear'] },
+    states: [
+      { name: '31 labels, seven students, two classes', copies: 24, students: 7, classes: 2, pages: [2, 2, 2] },
+      { name: '30 labels, six students, one class', copies: 24, students: 6, classes: 1, pages: [1, 1, 1] },
+      { name: 'one copy, one student', copies: 1, students: 1, classes: 1, pages: [1, 1, 1] },
+      { name: '61 labels, eleven students, two classes', copies: 50, students: 11, classes: 2, pages: [3, 2, 2] },
+    ],
+  },
+  {
+    // 158 (AI-457, WE04): the flow sheet (landscape Letter, one page), the outline cards (portrait Letter, two to a page) and the
+    // teacher scoring sheet (landscape Letter), each with its Preview. A sideless format has no flow sheet, so its states name the
+    // buttons they use.
+    n: '158', file: '158-debate-round-runner.html', piece: '#printArea .drr-card', paper: LETTER, several: true,
+    wiring: [
+      /wirePrint\(els\.previewFlowBtn, els\.printFlowBtn, 'flow'\)/, /wirePrint\(els\.previewCardsBtn, els\.printCardsBtn, 'cards'\)/,
+      /wirePrint\(els\.previewScoreBtn, els\.printScoreBtn, 'score'\)/,
+      /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \} \}\)/,
+    ],
+    buttons: [
+      { preview: 'previewFlowBtn', print: 'printFlowBtn', what: ' flow sheet', label: 'Preview flow sheet', piece: '#printArea .drr-sheet.flow th', paper: ['1056px', '816px'] },
+      { preview: 'previewCardsBtn', print: 'printCardsBtn', what: ' outline cards', label: 'Preview outline cards', piece: '#printArea .drr-card' },
+      { preview: 'previewScoreBtn', print: 'printScoreBtn', what: ' scoring sheet', label: 'Preview scoring sheet', piece: '#printArea .drr-sheet.score tbody tr:not([aria-hidden])', paper: ['1056px', '816px'] },
+    ],
+    store: () => [],
+    after: async (page, s) => {
+      await page.selectOption('#fmt', s.fmt);
+      if (s.topic) await page.fill('#topic', s.topic);
+      for (const [i, v] of (s.names || []).entries()) await page.fill('#names-' + i, v);
+      if (s.speakers) await page.fill('#names-speakers', s.speakers);
+    },
+    states: [
+      { name: 'public-forum-lite, four names', fmt: 'pf', topic: 'Resolved: homework should be optional.', names: ['Ana Reyes\nBo Chen', 'Cy Lund\nDi Stone'], pages: [1, 4, 1] },
+      { name: 'public-forum-lite, no names', fmt: 'pf', pages: [1, 4, 1] },
+      { name: 'public-forum-lite, a long resolution and long names', fmt: 'pf', topic: DRR_LONG, names: ['Bartholomew Montgomery-Featherstonehaugh\nAlexandria Konstantinopoulos-Smythe', 'Maximilian Wolfeschlegelsteinhausenbergerdorff\nCharlotte Dubois-Villeneuve'], pages: [1, 4, 1] },
+      { name: 'Lincoln-Douglas', fmt: 'ld', topic: 'Resolved: a just society values liberty over security.', names: ['Ana Reyes', 'Cy Lund'], pages: [1, 3, 1] },
+      { name: 'four corners', fmt: 'corners', topic: 'Students should wear uniforms.', pages: [1, 4, 1] },
+      { name: 'an impromptu round of fourteen speakers, cards', fmt: 'impromptu', speakers: Array.from({ length: 14 }, (_, i) => 'Speaker name ' + (i + 1)).join('\n'), only: 'previewCardsBtn', pages: 7 },
+      { name: 'an impromptu round of fourteen speakers, scoring', fmt: 'impromptu', speakers: Array.from({ length: 14 }, (_, i) => 'Speaker name ' + (i + 1)).join('\n'), only: 'previewScoreBtn', pages: 2 },
+      { name: 'a pitch round of three speakers, cards', fmt: 'pitch', speakers: 'Eli\nFay\nGus', only: 'previewCardsBtn', pages: 2 },
+    ],
+  },
 ].filter(t => !only || t.n === only);
 
 async function open(browser, tool, s, theme, view) {
@@ -2049,7 +2218,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151 and 152 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155, 156, 157 and 158 (PrintKit).preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

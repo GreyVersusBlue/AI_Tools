@@ -359,7 +359,7 @@ files must be added there too.
   #372, a wave touching `_shared/`, was cancelled at the 120-minute timeout in
   suite 307 of 330. The workflow now has a `guards` job (the read-only checks,
   no browser), a `suites` matrix whose jobs each run the same selection with
-  `run-suites.mjs --shard i/6`, and a `test` job that is green only if every
+  `run-suites.mjs --shard i/7` (seven shards since 2026-12-22; six before), and a `test` job that is green only if every
   other job was, so "the test check" still means everything. `--shard` keeps
   the i-th share of whatever `--only`/`--changed`/the full list selected,
   balanced longest-first by `Tools/board-check/suite-durations.json`; every
@@ -791,3 +791,15 @@ files must be added there too.
   staff browser never shows a stale schedule. Its rules are one pure file, `conference-signup/core.js`,
   run by the Worker, by the page's demo mode and by the tests; change them there and nowhere else.
   `npm run test:conference-signup`. Its README lists what has not been verified.
+  `Tools/153-conference-scheduler.html` is the teacher's own offline conference evening: it makes no network call, never reads
+  `conf-*` and never talks to the Worker; the only thing it takes from the sign-up is the `.xlsx` staff export, read in the browser.
+  `Tools/154-classroom-library.html` is the teacher's own shelf of books and loanable equipment: teacher screen only, no share link, no
+  student-facing checkout; the one key `classroom-library` is student data (loans name students), read by 033 only through
+  `classroom-library/cl-read.js` (never written there), and the page adds titles to `gvb-book-titles` but never deletes from it.
+  `Tools/155-performance-program.html` is the teacher's own concert, play, art show or assembly program: teacher screen only, no share link,
+  no image, and no student name on any projected view; the one key `performance-program` is student data (performers and section members),
+  reduced at the rollover to the events and pieces. The folded program's panel order is `ExportKit.booklet`'s.
+  `Tools/157-essay-planner.html` is the teacher's own essay model: teacher screen only, no student work; its keys `ep:list`, `ep:current` and `ep:data:` hold plan text, and it only reads 111's `cer:list` and `cer:data:` (never writes them); the share param `essay` carries the plan text only.
+  `Tools/156-function-grapher.html` takes every value and every printed equation from `function-grapher/fg-core.js`: a number without "≈" is
+  exact, a match compares graphs and not a, h and k, and no equation is typed in (that waits for a shared parser).
+  `Tools/158-debate-round-runner.html` runs a classroom round (formats in `debate-round-runner/drr-formats.js` are classroom adaptations, never official rules; the clock is `Countdown`'s, one at a time): it declares no winner, counts no vote and takes no student input. Speaker names are kept only in a setup saved by name (`drr:setups`, reduced at the rollover) and in the round in progress (`drr:round`, removed when the round ends, deleted at the rollover); 003's rubrics are only read, never its scores.

@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1005';
+const CACHE_VERSION = 'v1016';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -645,6 +645,21 @@ const PRECACHE_URLS = [
   "Tools/time-zone-explorer/tze-map.js",
   "Tools/152-trig-explorer.html",
   "Tools/trig-explorer/tr-core.js",
+  "Tools/153-conference-scheduler.html",
+  "Tools/conference-scheduler/csch-core.js",
+  "Tools/154-classroom-library.html",
+  "Tools/classroom-library/cl-core.js",
+  "Tools/classroom-library/cl-read.js",
+  "Tools/155-performance-program.html",
+  "Tools/performance-program/pp-core.js",
+  "Tools/157-essay-planner.html",
+  "Tools/essay-planner/ep-stems.js",
+  "Tools/essay-planner/ep-model.js",
+  "Tools/156-function-grapher.html",
+  "Tools/function-grapher/fg-core.js",
+  "Tools/158-debate-round-runner.html",
+  "Tools/debate-round-runner/drr-formats.js",
+  "Tools/debate-round-runner/drr-core.js",
   "Tools/134-economy-classroom-sim.html",
   "Tools/135-context-clues-practice.html",
   "Tools/context-clues-practice/cc-data.js",
@@ -853,6 +868,7 @@ const OPEN_ONCE = {
     "Tools/timeline-builder/tlb-meanwhile.js",
     "Tools/timeline-builder/tlb-places.js",
     "Tools/timeline-builder/tlb-starters.js",
+    "Tools/timeline-builder/tlb-starters-2.js",
     "Tools/timeline-builder/tlb-store.js",
     "Tools/timeline-builder/tlb-story.js",
     "Tools/timeline-builder/tlb-worksheet.js"
@@ -1091,6 +1107,9 @@ const OPEN_ONCE = {
   ],
   "Tools/151-time-zone-explorer.html": [
     "Tools/blank-map-generator/data/world-land-110m.json"
+  ],
+  "Tools/153-conference-scheduler.html": [
+    "_shared/vendor/xlsx/xlsx.full.min.js"
   ]
 };
 
