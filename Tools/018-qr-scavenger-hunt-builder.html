@@ -521,6 +521,11 @@
   var STORAGE_KEY = 'qr-scavenger-hunt-sets';
   var LEGACY_STORAGE_KEY = 'qr-scavenger-hunt-settings'; // single global blob, before named hunts existed
 
+  /* The pictures this page's stored hunts name, read as RAW TEXT before anything below can replace a
+     record it cannot read with a fresh one: the boot clean-up keeps these as well as what the page
+     parsed. null (storage cannot be read) makes that clean-up delete nothing. */
+  var bootRefs = window.MediaDB ? MediaDB.refsInStorage(['qr-scavenger-hunt*']) : null;
+
   var els = {};
   ['hunt-toolbar', 'hunt-switch', 'new-hunt-btn', 'delete-hunt-btn', 'hunt-name', 'shareBtn', 'shareNote',
    'stations-body', 'add-row-btn', 'toggle-import', 'import-box', 'import-text', 'import-btn',
@@ -2357,7 +2362,12 @@
         if (moved) saveStore(latest);
         imagesSettled = true;
         if (state) { renderRows(); scheduleRender(); }
-        return HI.gc(HI.imagesIn(allHunts()).filter(HI.isRef));
+        /* The keep-list is every reference in the RAW TEXT of every stored hunt (parseable or not)
+           plus the open one; a store that cannot be read must not make its pictures look unused.
+           If storage cannot be read, delete nothing. */
+        var held = MediaDB.refsInStorage(['qr-scavenger-hunt*']);
+        if (held === null || bootRefs === null) return 0;
+        return HI.gc(HI.imagesIn(allHunts()).filter(HI.isRef).concat(held, bootRefs));
       })
       ['catch'](function () { imagesSettled = true; });
   }
