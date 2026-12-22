@@ -1,0 +1,504 @@
+// smoke-number-line-tools.mjs — 080's number line tools: jumps, inequality rays, distance (wishlist WM11).
+//
+//   node Tools/virtual-manipulatives-board/test/smoke-number-line-tools.mjs   (or: npm run test:manipulatives-line; port 10870)
+//   FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf node ... (CI renders with DejaVu only; run both)
+//
+// What this pins:
+//   - Markers is the tool until another is chosen; with it on the page, its saved record (no tool, jumps, ray or
+//     distance keys), its snapshot's markers and its hint are what they were; the tools' controls are put away
+//   - Jumps: start -3, +5 reads "−3 + 5 = 2"; 4, -6 reads "4 − 6 = −2"; several jumps read as ONE sum with its
+//     result; skip counting by 3 from 0 four times reads "0 + 3 + 3 + 3 + 3 = 12" and "0, 3, 6, 9, 12";
+//     checked against an independent sum over EVERY start on -10..10 with EVERY jump of -20..20 (and every
+//     pair of jumps from -6..6): a real minus sign, never "+ −", never an ASCII hyphen
+//   - a jump that would leave the line says so and is not drawn (not stored when added; not drawn when a
+//     later range change puts it off); a jump of 0 and a fraction are refused; 40 jumps is the most
+//   - Repeat last jump is the skip-count button; Undo and Clear; 20 jumps stay readable (labels are thinned,
+//     the readout has them all)
+//   - the overlay follows min/max, the window and fullscreen: each arc ends on its tick
+//   - labels never sit on an arc, the line, a dot, a tick number or each other, at ANY of the settings looped
+//     here (every ± step on four ranges, skip counts, back-and-forth runs, seeded random runs), on the page and
+//     in fullscreen at 1280x720 and 1024x768; stage labels are >= 24 px in fullscreen
+//   - the snapshot of the line now shows the line and ticks (it was blank), the markers, and the arcs
+//   - saved work: the tool, start and jumps survive a reload, Save/Load and Export/Import; a board saved before
+//     this opens as it did; a damaged record (wrong types, fractions, 100 jumps, an unknown tool) never stops the
+//     page, keeps what is readable, and the damaged working record is not written over by opening it
+//   - keyboard: every control works with keys and focus stays where it was; the readout is one live region
+//   - text stays inside its container at 1280x720, 1920x1080 and 1024x768; no sideways scroll at 360 px
+//   - dark theme: arcs and labels measured against what is behind them (graphics 3:1, text 4.5:1); axe clean
+//   - no page errors; nothing leaves the site
+//
+// Every board here is invented. Exits 1 on any failure.
+
+import { serve, launch, prepPage, settle, downloadText, a11yScan } from '../../board-check/harness.mjs';
+
+const PORT = 10870;
+const BASE = `http://127.0.0.1:${PORT}`;
+const URL_PAGE = BASE + '/Tools/080-virtual-manipulatives-board.html';
+const M = '−';
+
+let passed = 0, failed = 0;
+const fails = [];
+const ok = (cond, label) => { if (cond) { passed++; return true; } failed++; fails.push(label); console.log('  FAIL ' + label); return false; };
+const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+
+const server = await serve(PORT);
+const browser = await launch();
+const page = await prepPage(browser, BASE, { width: 1280, height: 720 });
+page.on('dialog', d => d.accept(d.defaultValue()));
+
+const fresh = async (seed) => {
+  await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await page.evaluate(s => { localStorage.clear(); Object.entries(s || {}).forEach(([k, v]) => localStorage.setItem(k, v)); }, seed || null);
+  await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
+  await page.click('.tab-btn[data-pane="numberline"]');
+  await settle(page, 200);
+};
+const working = () => page.evaluate(() => JSON.parse(localStorage.getItem('vmb_working_v1') || 'null'));
+const tool = async (name) => { await page.click(`[data-nl-tool="${name}"]`); await settle(page, 60); };
+const readout = () => page.evaluate(() => ({ main: document.getElementById('nlReadoutMain').textContent, extra: document.getElementById('nlReadoutExtra').textContent, note: document.getElementById('nlReadoutNote').textContent }));
+const setRange = async (min, max) => { await page.fill('#nlMin', String(min)); await page.fill('#nlMax', String(max)); await page.press('#nlMax', 'Enter'); await page.evaluate(() => document.getElementById('nlMax').dispatchEvent(new Event('change', { bubbles: true }))); await settle(page, 60); };
+const setStart = async (n) => { await page.fill('#nlStart', String(n)); await page.press('#nlStart', 'Enter'); await settle(page, 30); };
+const addJump = async (n) => { await page.fill('#nlStep', String(n)); await page.click('#nlAddJump'); await settle(page, 30); };
+const arcCount = () => page.$$eval('#nlOverlay path', ps => ps.filter(p => / A/.test(p.getAttribute('d'))).length);
+/** Fullscreen cannot be resized: leave it, set the size, go in again. */
+const fullscreen = async (on) => {
+  const is = await page.$eval('#pane-numberline', e => e.classList.contains('is-fullscreen'));
+  if (is !== on) { await page.click('#lineFullscreenBtn'); await settle(page, 350); }
+};
+const fmt = (n) => (n < 0 ? M + (-n) : String(n));
+
+/** The page's own geometry for a scene: label boxes, arc points, dots, ticks and the card, in page pixels. */
+const geometry = () => page.evaluate(() => {
+  const ov = document.getElementById('nlOverlay'), ovr = ov.getBoundingClientRect();
+  const sc = ovr.width / (ov.viewBox.baseVal.width || ovr.width);
+  const labels = [...ov.querySelectorAll('text')].map(t => { const r = t.getBoundingClientRect(); return { text: t.textContent, l: r.left, r: r.right, t: r.top, b: r.bottom, size: +t.getAttribute('font-size') * sc, h: r.height }; });
+  const arcs = [...ov.querySelectorAll('path')].filter(p => / A/.test(p.getAttribute('d'))).map(p => {
+    const len = p.getTotalLength(), pts = [];
+    for (let l = 0; l <= len; l += 3) { const q = p.getPointAtLength(l); pts.push([ovr.left + q.x * sc, ovr.top + q.y * sc]); }
+    const q = p.getPointAtLength(len); pts.push([ovr.left + q.x * sc, ovr.top + q.y * sc]);
+    const q0 = p.getPointAtLength(0);
+    return { pts, dashed: !!p.style.strokeDasharray, from: ovr.left + q0.x * sc, to: ovr.left + q.x * sc };
+  });
+  const dots = [...ov.querySelectorAll('circle')].map(c => { const r = c.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+  const lineR = document.getElementById('nlLine').getBoundingClientRect();
+  const ticks = [...document.querySelectorAll('.nl-tick-label')].map(e => { const r = e.getBoundingClientRect(); return { text: e.textContent, l: r.left, r: r.right, t: r.top, b: r.bottom, cx: (r.left + r.right) / 2 }; });
+  const w = document.getElementById('numberLineWrap').getBoundingClientRect();
+  return { labels, arcs, dots, line: { l: lineR.left, r: lineR.right, y: lineR.top + lineR.height / 2 }, ticks, card: { l: w.left, r: w.right, t: w.top, b: w.bottom }, full: document.getElementById('pane-numberline').classList.contains('is-fullscreen') };
+});
+/** Every way a label may not sit: returns the problems found. */
+const clashes = (g) => {
+  const bad = [];
+  const box = (x) => ({ l: x.l + 1, r: x.r - 1, t: x.t + 1, b: x.b - 1 });
+  const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  g.labels.forEach((a, i) => {
+    const A = box(a);
+    if (a.l < g.card.l || a.r > g.card.r || a.t < g.card.t) bad.push(`"${a.text}" leaves the card`);
+    g.labels.forEach((b, j) => { if (j > i && hit(A, box(b))) bad.push(`"${a.text}" overlaps "${b.text}"`); });
+    g.arcs.forEach((arc, k) => { if (arc.pts.some(([x, y]) => x > A.l && x < A.r && y > A.t && y < A.b)) bad.push(`"${a.text}" sits on arc ${k}`); });
+    g.dots.forEach(d => { if (hit(A, d)) bad.push(`"${a.text}" sits on a point`); });
+    if (A.b > g.line.y - 10 && A.t < g.line.y + 10) bad.push(`"${a.text}" sits on the line`);
+    g.ticks.forEach(t => { if (hit(A, t)) bad.push(`"${a.text}" sits on the number ${t.text}`); });
+  });
+  return bad;
+};
+
+console.log('Virtual Manipulatives Board — number line tools');
+
+/* ═══ 1. nothing changes until a tool is chosen ═══════════════════════════════════════════════════════════ */
+await fresh();
+console.log('1. Markers is the tool; the rest is off');
+eq(await page.$$eval('[data-nl-tool]', bs => bs.map(b => [b.getAttribute('data-nl-tool'), b.getAttribute('aria-pressed')])), [['markers', 'true'], ['jumps', 'false']], 'Markers is pressed, Jumps is not');
+ok(await page.$eval('#nlOptsJumps', e => e.hidden) && await page.$eval('#nlReadout', e => e.hidden), 'the tools\' controls and readout are put away');
+eq(await page.$eval('.nl-hint', e => e.textContent), 'Click anywhere on the line to drop a marker, drag a marker to move it, click a marker to remove it.', 'the hint is the old one');
+eq(await page.$$eval('#nlOverlay *', e => e.length), 0, 'the overlay is empty');
+const box0 = await page.$eval('#nlLine', e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
+await page.mouse.click(box0.x + box0.w * 0.7, box0.y); await page.mouse.click(box0.x + box0.w * 0.2, box0.y);
+await settle(page, 100);
+eq(await page.$$eval('#nlMarkers .nl-marker', e => e.length), 2, 'a click on the line still drops a marker');
+eq((await working()).state.line, { min: -10, max: 10, markers: [4, -6] }, 'the saved record has no tool, jumps, ray or distance keys');
+ok(await page.$eval('#nlMarkers', e => getComputedStyle(e).visibility === 'visible'), 'and the markers are shown');
+
+/* ═══ 2. jumps: the sentences ═══════════════════════════════════════════════════════════════════════════ */
+console.log('2. Jumps: start, jumps, the sentence');
+await tool('jumps');
+ok(await page.$eval('#nlOptsJumps', e => !e.hidden) && await page.$eval('#nlReadout', e => !e.hidden), 'Jumps shows its controls and the readout');
+ok(await page.$eval('#nlMarkers', e => getComputedStyle(e).visibility === 'hidden'), 'the markers are put away while a tool is on');
+ok((await readout()).main.startsWith('Click the line'), 'with no start it says how to begin: ' + (await readout()).main);
+await setStart(-3); await addJump(5);
+eq((await readout()).main, `${M}3 + 5 = 2`, 'start −3, jump +5 reads "−3 + 5 = 2"');
+await page.click('#nlClearJumps'); await setStart(4); await addJump(-6);
+eq((await readout()).main, `4 ${M} 6 = ${M}2`, 'start 4, jump −6 reads "4 − 6 = −2" (never "4 + −6")');
+await addJump(3); await addJump(-1);
+eq((await readout()).main, `4 ${M} 6 + 3 ${M} 1 = 0`, 'several jumps read as one sum with its result');
+eq(await arcCount(), 3, 'each jump is one arc');
+const names3 = await page.$$eval('#nlOverlay text', ts => ts.map(t => t.textContent));
+ok(names3.length >= 1 && names3.every(t => [`${M}1`, `${M}6`, '+3'].includes(t)), 'labelled with +3, −1, −6 where they fit, a real minus: ' + names3.join(' '));
+await setRange(-10, 15);
+await page.click('#nlClearJumps'); await setStart(0); await addJump(3);
+for (let i = 0; i < 3; i++) await page.click('#nlRepeatJump');
+await settle(page, 60);
+eq(await readout(), { main: '0 + 3 + 3 + 3 + 3 = 12', extra: 'Skip counting by 3: 0, 3, 6, 9, 12.', note: '' }, 'skip count by 3 from 0, four times');
+await page.click('#nlClearJumps'); await setStart(12); await addJump(-4); await page.click('#nlRepeatJump');
+eq((await readout()).extra, 'Counting back by 4: 12, 8, 4.', 'a skip count backwards says "Counting back"');
+await page.click('#nlUndoJump');
+eq((await readout()).main, `12 ${M} 4 = 8`, 'Undo takes the last jump back');
+await page.click('#nlClearJumps');
+eq((await readout()).main, 'Start at 12. Add a jump.', 'Clear jumps keeps the start');
+await setRange(-10, 10);
+ok(/off this line/.test((await readout()).main), 'and 12 is off the line again once it is cut back to 10: ' + (await readout()).main);
+await page.click('#nlClearJumps'); await setStart(0);
+eq(await arcCount(), 0, 'and the arcs go');
+
+/* every start and every jump, against an independent sum */
+const sweep = await page.evaluate(({ M }) => {
+  const f = (n) => (n < 0 ? M + (-n) : String(n));
+  const sum = (s, steps) => f(s) + steps.map(n => (n < 0 ? ` ${M} ${-n}` : ` + ${n}`)).join('') + ' = ' + f(s + steps.reduce((a, b) => a + b, 0));
+  const set = (id, v) => { const e = document.getElementById(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
+  const add = (n) => { set('nlStep', n); document.getElementById('nlAddJump').click(); };
+  const bad = [], seen = { ok: 0, off: 0 };
+  const read = () => ({ main: document.getElementById('nlReadoutMain').textContent, note: document.getElementById('nlReadoutNote').textContent });
+  const arcs = () => [...document.querySelectorAll('#nlOverlay path')].filter(p => / A/.test(p.getAttribute('d'))).length;
+  for (let s = -10; s <= 10; s++) {
+    for (let a = -20; a <= 20; a++) {
+      if (!a) continue;
+      document.getElementById('nlClearJumps').click(); set('nlStart', s); add(a);
+      const lands = s + a >= -10 && s + a <= 10, r = read();
+      if (lands) { seen.ok++; if (r.main !== sum(s, [a])) bad.push(`${s},${a}: ${r.main}`); if (arcs() !== 1) bad.push(`${s},${a}: ${arcs()} arcs`); }
+      else { seen.off++; if (!/would leave the line/.test(r.note) || arcs() !== 0 || r.main !== `Start at ${f(s)}. Add a jump.`) bad.push(`${s},${a}: off the line, but "${r.note}" / ${arcs()} arcs / ${r.main}`); }
+      if (/\+ [−-]|[−-] [−-]|-/.test(r.main)) bad.push(`${s},${a}: bad minus in "${r.main}"`);
+    }
+  }
+  for (let s = -10; s <= 10; s++) for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) {
+    if (!a || !b) continue;
+    document.getElementById('nlClearJumps').click(); set('nlStart', s); add(a); add(b);
+    const ends = [s + a, s + a + b], inside = ends.every(v => v >= -10 && v <= 10), r = read();
+    if (inside) { seen.ok++; if (r.main !== sum(s, [a, b])) bad.push(`${s},${a},${b}: ${r.main}`); if (/\+ [−-]|[−-] [−-]|-/.test(r.main)) bad.push(`${s},${a},${b}: bad minus "${r.main}"`); }
+  }
+  return { bad: bad.slice(0, 8), n: bad.length, seen };
+}, { M });
+eq(sweep.bad, [], `every start -10..10 with every jump -20..20 and every pair from -6..6 reads as the independent sum (${sweep.seen.ok} read, ${sweep.seen.off} refused)`);
+
+/* ═══ 3. leaving the line, zero, fractions, the cap ═══════════════════════════════════════════════════════ */
+console.log('3. Off the line, refused jumps, the cap');
+await page.click('#nlClearJumps'); await setStart(8); await addJump(5);
+eq(await readout(), { main: 'Start at 8. Add a jump.', extra: '', note: `A jump of +5 from 8 would leave the line (${M}10 to 10), so it is not drawn.` }, 'start 8, +5: says it would leave the line and draws nothing');
+eq(await arcCount(), 0, 'no arc');
+eq((await working()).state.line.jumps, { steps: [], start: 8 }, 'and the refused jump is not stored');
+await addJump(0);
+ok(/goes nowhere/.test((await readout()).note), 'a jump of 0 is refused: ' + (await readout()).note);
+await page.fill('#nlStep', '1.5'); await page.click('#nlAddJump');
+ok(/whole numbers/.test((await readout()).note), 'a fraction is refused: ' + (await readout()).note);
+await page.fill('#nlStep', ''); await page.click('#nlAddJump');
+ok(/whole numbers/.test((await readout()).note), 'an empty jump is refused');
+await addJump(-3);
+eq((await readout()).note, '', 'the next good jump clears the note');
+await page.click('#nlClearJumps'); await page.fill('#nlStart', '50'); await page.press('#nlStart', 'Enter');
+ok(/off the line/.test((await readout()).note), 'a start off the line is refused: ' + (await readout()).note);
+// a later range change puts a stored jump off the line
+await setStart(2); await addJump(5); await addJump(3);
+eq((await readout()).main, '2 + 5 + 3 = 10', '2, +5, +3 on -10..10 reaches 10');
+await setRange(-10, 8);
+const shrunk = await readout();
+eq(shrunk.main, '2 + 5 = 7', 'with the line cut to 8 the last jump is not drawn: ' + shrunk.main);
+ok(/A jump of \+3 from 7 would leave the line \(−10 to 8\), so it is not drawn\./.test(shrunk.extra), 'and the readout says so: ' + shrunk.extra);
+eq(await arcCount(), 1, 'one arc is drawn');
+await addJump(1);
+ok(/Undo it first/.test((await readout()).note), 'a jump cannot be added after one that leaves the line: ' + (await readout()).note);
+await setRange(-10, 10);
+eq((await readout()).main, '2 + 5 + 3 = 10', 'widening the line brings it back');
+await setRange(-10, 1);
+ok(/off this line/.test((await readout()).main), 'a start off a shortened line says so: ' + (await readout()).main);
+await setRange(-10, 10);
+// the cap
+await page.click('#nlClearJumps'); await setStart(0);
+await addJump(1); for (let i = 0; i < 39; i++) await page.click('#nlRepeatJump');   // 40 jumps of 1 would reach 40: widen first
+await page.click('#nlClearJumps'); await setRange(-50, 50); await setStart(-20);
+await addJump(1); for (let i = 0; i < 39; i++) await page.click('#nlRepeatJump');
+eq(await page.evaluate(() => JSON.parse(localStorage.getItem('vmb_working_v1')).state.line.jumps.steps.length), 40, '40 jumps are kept');
+await page.click('#nlRepeatJump');
+ok(/most one line holds/.test((await readout()).note), 'the 41st is refused: ' + (await readout()).note);
+eq(await page.evaluate(() => JSON.parse(localStorage.getItem('vmb_working_v1')).state.line.jumps.steps.length), 40, 'and not stored');
+await setRange(-10, 10);
+
+/* ═══ 4. 20 jumps stay readable ═══════════════════════════════════════════════════════════════════════ */
+console.log('4. Twenty jumps');
+await page.click('#nlClearJumps'); await setStart(-10); await addJump(1);
+for (let i = 0; i < 19; i++) await page.click('#nlRepeatJump');
+await settle(page, 80);
+const twenty = await readout();
+eq(twenty.main, `${M}10` + ' + 1'.repeat(20) + ' = 10', '20 jumps of +1 read as one sum');
+eq(twenty.extra, 'Skip counting by 1: ' + Array.from({ length: 21 }, (_, i) => fmt(i - 10)).join(', ') + '.', 'with the whole skip count');
+eq(await arcCount(), 20, 'twenty arcs');
+const g20 = await geometry();
+eq(clashes(g20), [], 'no label touches anything at 20 jumps on the page');
+ok(g20.labels.length >= 1 && g20.labels.length <= 20, `some labels are left out rather than overlapped (${g20.labels.length} of 20 shown)`);
+await fullscreen(true);
+const g20f = await geometry();
+eq(clashes(g20f), [], 'and none in fullscreen');
+ok(g20f.labels.every(l => l.size >= 24), 'fullscreen labels are >= 24 px: ' + g20f.labels.map(l => l.size).join(','));
+await fullscreen(false);
+
+/* ═══ 5. the overlay follows min/max, the window, fullscreen ═══════════════════════════════════════════ */
+console.log('5. Range, window and fullscreen');
+await page.click('#nlClearJumps'); await setStart(-3); await addJump(5); await addJump(-2);
+const endsOnTicks = async (label) => {
+  const g = await geometry();
+  const land = [[-3, 2], [2, 0]];
+  const find = (v) => g.ticks.find(t => t.text === fmt(v));
+  let good = g.arcs.length === 2;
+  g.arcs.forEach((a, i) => { const from = find(land[i][0]), to = find(land[i][1]); if (!from || !to || Math.abs(a.from - from.cx) > 1.5 || Math.abs(a.to - to.cx) > 1.5) good = false; });
+  ok(good, `${label}: each arc starts and ends on its tick`);
+};
+await endsOnTicks('-10..10');
+await setRange(-5, 5); await endsOnTicks('after Min/Max became -5..5');
+await setRange(-20, 20); await endsOnTicks('after Min/Max became -20..20');
+await page.setViewportSize({ width: 1024, height: 768 }); await settle(page, 300); await endsOnTicks('after the window became 1024x768');
+await page.setViewportSize({ width: 800, height: 600 }); await settle(page, 300); await endsOnTicks('after the window became 800x600');
+await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 300);
+await fullscreen(true); await endsOnTicks('in fullscreen');
+await fullscreen(false); await page.setViewportSize({ width: 1024, height: 768 }); await settle(page, 200);
+await fullscreen(true); await endsOnTicks('in fullscreen at 1024x768');
+await fullscreen(false); await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 200);
+await setRange(-10, 10);
+
+/* ═══ 6. labels never touch anything: every setting ═══════════════════════════════════════════════════════ */
+console.log('6. Labels at every setting (page, fullscreen 1280x720, fullscreen 1024x768)');
+const cases = [];
+for (const [lo, hi] of [[-10, 10], [-5, 5], [0, 12], [-20, 20]]) {
+  for (let s = lo; s <= hi; s += Math.max(1, Math.floor((hi - lo) / 5))) for (let a = -(hi - lo); a <= hi - lo; a++) {
+    if (!a || s + a < lo || s + a > hi) continue;
+    cases.push({ lo, hi, start: s, steps: [a] });
+  }
+  for (const by of [1, 2, 3, 5, -1, -2, -3, -5]) {
+    const steps = []; let cur = by > 0 ? lo : hi;
+    while (steps.length < 20 && cur + by >= lo && cur + by <= hi) { steps.push(by); cur += by; }
+    cases.push({ lo, hi, start: by > 0 ? lo : hi, steps });
+  }
+  for (const k of [3, 5, 7]) cases.push({ lo, hi, start: lo, steps: Array.from({ length: 12 }, (_, i) => (i % 2 ? -k : k)).slice(0, 12) });
+  let seed = 12345 + lo * 7 + hi;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let c = 0; c < 25; c++) {
+    let cur = lo + Math.floor(rnd() * (hi - lo + 1)); const start = cur, steps = [];
+    for (let k = 0; k < 2 + Math.floor(rnd() * 14); k++) {
+      const a = (rnd() < 0.5 ? -1 : 1) * (1 + Math.floor(rnd() * Math.min(8, hi - lo)));
+      if (cur + a < lo || cur + a > hi) continue;
+      steps.push(a); cur += a;
+    }
+    if (steps.length) cases.push({ lo, hi, start, steps });
+  }
+}
+const runCases = async (label) => {
+  let bad = [], shown = 0, drawn = 0, minLabel = 99;
+  for (let i = 0; i < cases.length; i += 1) {
+    const c = cases[i];
+    await page.evaluate((c) => {
+      const set = (id, v) => { const e = document.getElementById(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
+      set('nlMin', c.lo); set('nlMax', c.hi);
+      document.getElementById('nlClearJumps').click(); set('nlStart', c.start);
+      c.steps.forEach(a => { set('nlStep', a); document.getElementById('nlAddJump').click(); });
+    }, c);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const g = await geometry();
+    const cl = clashes(g);
+    drawn += g.arcs.length; shown += g.labels.length;
+    g.labels.forEach(l => { minLabel = Math.min(minLabel, l.size); });
+    if (g.arcs.length !== c.steps.length) bad.push(`${JSON.stringify(c)}: ${g.arcs.length} arcs for ${c.steps.length} jumps`);
+    if (c.steps.length <= 6 && !g.labels.length) bad.push(`${JSON.stringify(c)}: not one label for ${c.steps.length} jumps`);
+    if (cl.length) bad.push(`${JSON.stringify(c)}: ${cl[0]}`);
+    if (bad.length > 6) break;
+  }
+  eq(bad, [], `${label}: ${cases.length} settings, ${drawn} arcs, ${shown} labels shown, none touching an arc, the line, a point, a number or another label`);
+  return minLabel;
+};
+await runCases('page 1280x720');
+await fullscreen(true);
+const minFull = await runCases('fullscreen 1280x720');
+ok(minFull >= 24, `fullscreen 1280x720: the smallest stage label is ${minFull} px (>= 24)`);
+await fullscreen(false); await page.setViewportSize({ width: 1024, height: 768 }); await settle(page, 200); await fullscreen(true);
+const minFull2 = await runCases('fullscreen 1024x768');
+ok(minFull2 >= 24, `fullscreen 1024x768: the smallest stage label is ${minFull2} px (>= 24)`);
+await fullscreen(false); await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 200);
+await setRange(-10, 10);
+
+/* ═══ 7. the snapshot ═════════════════════════════════════════════════════════════════════════════════ */
+console.log('7. Snapshot');
+const inkAbove = () => page.evaluate(() => {
+  const c = document.querySelector('#snapshotPreview canvas'); if (!c) return null;
+  const ctx = c.getContext('2d'), w = c.width, h = c.height;
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const lineY = Math.round((document.getElementById('nlLine').getBoundingClientRect().top - document.getElementById('numberLineWrap').getBoundingClientRect().top) * (c.width / parseFloat(c.style.width)));
+  let above = 0, onLine = 0, total = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; if (d[i] < 120 && d[i + 1] < 140 && d[i + 2] < 160 && d[i + 3] > 200) { total++; if (y < lineY - 14) above++; if (Math.abs(y - lineY) <= 2) onLine++; }
+  }
+  return { above, onLine, total, w, h };
+});
+await page.click('#nlClearJumps'); await setStart(-3); await addJump(5); await addJump(-6);
+await page.click('#snapshotLineBtn'); await settle(page, 200);
+const snapJ = await inkAbove();
+ok(snapJ && snapJ.above > 400, `the snapshot contains the arcs and their labels (${snapJ && snapJ.above} dark pixels above the line)`);
+ok(snapJ && snapJ.onLine > snapJ.w * 0.8, 'and the line itself (it used to be blank)');
+await tool('markers');
+await page.click('#snapshotLineBtn'); await settle(page, 200);
+const snapM = await inkAbove();
+ok(snapM && snapM.above < snapJ.above * 0.6 && snapM.above < 1500 && snapM.onLine > snapM.w * 0.8, `with Markers on, the snapshot is the line, ticks and the two markers, no arcs (${snapM && snapM.above} dark pixels above the line, against ${snapJ && snapJ.above} with the arcs)`);
+await tool('jumps');
+
+/* ═══ 8. saved work ═══════════════════════════════════════════════════════════════════════════════════ */
+console.log('8. Saved work');
+await page.click('#nlClearJumps'); await setStart(-3); await addJump(5); await addJump(-6);
+const rec = (await working()).state.line;
+eq(rec, { min: -10, max: 10, markers: [4, -6], tool: 'jumps', jumps: { steps: [5, -6], start: -3 } }, 'the working record has the tool and the jumps');
+await page.reload({ waitUntil: 'networkidle' }); await settle(page, 250);
+await page.click('.tab-btn[data-pane="numberline"]'); await settle(page, 100);
+eq(await page.$eval('[data-nl-tool="jumps"]', e => e.getAttribute('aria-pressed')), 'true', 'a reload keeps the tool');
+eq((await readout()).main, `${M}3 + 5 ${M} 6 = ${M}4`, 'and the jumps');
+eq(await arcCount(), 2, 'and draws them');
+eq(await page.$eval('#nlStart', e => e.value), '-3', 'and the Start box');
+// Save, change, Load
+await page.click('#saveAsBoardBtn'); await settle(page, 100);
+await page.click('#nlClearJumps'); await tool('markers');
+await page.selectOption('#boardSelect', { index: 1 }); await settle(page, 150);
+eq(await page.$eval('[data-nl-tool="jumps"]', e => e.getAttribute('aria-pressed')), 'true', 'loading a saved board brings the tool back');
+eq((await readout()).main, `${M}3 + 5 ${M} 6 = ${M}4`, 'and its jumps');
+// Export, Import
+const exported = await downloadText(page, '#exportBoardBtn', { what: 'the board file' });
+const expState = JSON.parse(exported).state.line;
+eq(expState.jumps, { steps: [5, -6], start: -3 }, 'Export writes the jumps');
+await page.evaluate(() => localStorage.removeItem('vmb_boards_v1'));
+await page.setInputFiles('#importBoardFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(exported) });
+await settle(page, 200);
+eq((await readout()).main, `${M}3 + 5 ${M} 6 = ${M}4`, 'Import brings them back');
+// a board from before this
+await fresh({ vmb_working_v1: JSON.stringify({ v: 1, name: '', state: { pieces: [], line: { min: -4, max: 4, markers: [1, -2] } } }) });
+eq(await page.$$eval('#nlMarkers .nl-marker', e => e.length), 2, 'a board saved before opens with its markers');
+ok(await page.$eval('#nlOptsJumps', e => e.hidden), 'and Markers as the tool');
+await page.click('#clearMarkersBtn'); await settle(page, 100);
+eq((await working()).state.line, { min: -4, max: 4, markers: [] }, 'its record still has only min, max and markers');
+// damaged
+const junk = (line) => ({ vmb_working_v1: JSON.stringify({ v: 1, name: '', state: { pieces: [], line } }) });
+const cases2 = [
+  ['an unknown tool', { min: -10, max: 10, markers: [], tool: 'evil' }],
+  ['jumps that is a number', { min: -10, max: 10, markers: [], tool: 'jumps', jumps: 5 }],
+  ['steps that is a string', { min: -10, max: 10, markers: [], tool: 'jumps', jumps: { start: 1, steps: 'x' } }],
+  ['fractions, zeros and strings among steps', { min: -10, max: 10, markers: [], tool: 'jumps', jumps: { start: 1, steps: [2, 1.5, 0, '3', null, -2, { a: 1 }, 1e9] } }],
+  ['100 steps', { min: -10, max: 10, markers: [], tool: 'jumps', jumps: { start: 0, steps: Array(100).fill(1) } }],
+  ['a start of NaN-ish text', { min: -10, max: 10, markers: [], tool: 'jumps', jumps: { start: 'x', steps: [1] } }],
+];
+for (const [name, line] of cases2) {
+  const seedRec = junk(line);
+  await fresh(seedRec);
+  const errs = page.__errs.length;
+  ok(await page.$eval('#pane-numberline', e => !!e) && (await page.$$('.tab-btn')).length === 2, `${name}: the page opens`);
+  const stored = await page.evaluate(() => localStorage.getItem('vmb_working_v1'));
+  eq(stored, seedRec.vmb_working_v1, `${name}: the damaged record is not written over by opening it`);
+  const r = await readout();
+  ok(typeof r.main === 'string', `${name}: it reads: "${r.main}"`);
+  if (name === 'fractions, zeros and strings among steps') eq(r.main, `1 + 2 ${M} 2 = 1`, `${name}: what is readable is kept (2 and −2)`);
+  if (name === '100 steps') eq(await page.evaluate(() => JSON.parse(localStorage.getItem('vmb_working_v1')).state.line.jumps.steps.length), 100, `${name}: (stored as it was)`);
+  await page.evaluate(() => document.getElementById('clearMarkersBtn').click()); await settle(page, 60);   // the first change saves
+  const after = (await working()).state.line;
+  ok(!after.jumps || (Array.isArray(after.jumps.steps) && after.jumps.steps.length <= 40 && after.jumps.steps.every(n => Number.isInteger(n) && n !== 0 && Math.abs(n) <= 1000)), `${name}: the first change after it saves a clean record: ${JSON.stringify(after.jumps)}`);
+  eq(page.__errs.length, errs, `${name}: no page errors`);
+}
+// a hostile import file
+const hostile = { v: 1, kind: 'vmb-board', name: 'Bad', state: { pieces: [], line: { min: -10, max: 10, markers: [], tool: 'jumps', jumps: { start: 1.5, steps: [3, 'a', 0, 2.5, ...Array(60).fill(1)] } } } };
+await fresh();
+await page.setInputFiles('#importBoardFile', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(hostile)) });
+await settle(page, 250);
+const imp = (await working()).state.line;
+eq(imp.jumps, { steps: Array.from({ length: 40 }, (_, i) => (i === 0 ? 3 : 1)) }, 'a hostile import keeps 40 whole non-zero steps (3, then 1s), drops the rest, and the fractional start');
+ok(/could not be read/.test(await page.$eval('#saveStatus', e => e.textContent)), 'and says some of it could not be read: ' + await page.$eval('#saveStatus', e => e.textContent));
+
+/* ═══ 9. keyboard ═════════════════════════════════════════════════════════════════════════════════════ */
+console.log('9. Keyboard');
+await fresh();
+await page.focus('[data-nl-tool="jumps"]'); await page.keyboard.press('Space'); await settle(page, 50);
+eq(await page.$eval('[data-nl-tool="jumps"]', e => e.getAttribute('aria-pressed')), 'true', 'Space on Jumps turns it on');
+eq(await page.evaluate(() => document.activeElement.getAttribute('data-nl-tool')), 'jumps', 'and focus stays on the button');
+await page.focus('#nlStart'); await page.keyboard.type('-2'); await page.keyboard.press('Enter'); await settle(page, 40);
+eq(await page.evaluate(() => document.activeElement.id), 'nlStart', 'Enter in Start sets it and keeps focus there');
+await page.keyboard.press('Tab');
+eq(await page.evaluate(() => document.activeElement.id), 'nlStep', 'Tab goes on to the jump box');
+await page.keyboard.press('Control+A'); await page.keyboard.type('4'); await page.keyboard.press('Enter'); await settle(page, 40);
+eq((await readout()).main, `${M}2 + 4 = 2`, 'Enter in the jump box adds the jump');
+eq(await page.evaluate(() => document.activeElement.id), 'nlStep', 'focus stays in the jump box');
+for (const id of ['nlRepeatJump', 'nlUndoJump', 'nlClearJumps', 'nlAddJump']) {
+  await page.focus('#' + id); await page.keyboard.press('Enter'); await settle(page, 40);
+  eq(await page.evaluate(() => document.activeElement.id), id, `${id}: works from the keyboard and keeps focus`);
+}
+eq(await page.$eval('#nlReadout', e => [e.getAttribute('aria-live'), document.querySelectorAll('#pane-numberline [aria-live]').length]), ['polite', 1], 'one polite live region says the result');
+ok(await page.$$eval('#nlTools button, #nlTools input', els => els.every(e => e.offsetParent === null || e.tabIndex >= 0)), 'nothing is taken out of the tab order');
+// a click on the line near it sets the start
+await tool('jumps'); await page.click('#nlClearJumps');
+const lb = await page.$eval('#nlLine', e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + 1, w: r.width }; });
+await page.mouse.click(lb.x + lb.w * 0.75, lb.y + 12);
+eq(await page.$eval('#nlStart', e => e.value), '5', 'a click beside the line (not only on its 2 px) sets the start: 5');
+await page.mouse.click(lb.x + lb.w * 0.75, lb.y - 200);
+eq(await page.$eval('#nlStart', e => e.value), '5', 'a click far from the line does nothing');
+
+/* ═══ 10. text inside containers; 360 px ═════════════════════════════════════════════════════════════════ */
+console.log('10. Text stays inside; 360 px');
+await fresh();
+await tool('jumps'); await setStart(-10); await addJump(1);
+for (let i = 0; i < 19; i++) await page.click('#nlRepeatJump');
+await addJump(-3);   // a refused jump too: the note shows
+const inside = () => page.evaluate(() => {
+  const bad = [];
+  document.querySelectorAll('#nlTools button, #nlTools label, #nlTools input, #nlReadout span, .nl-controls button').forEach(el => {
+    if (el.offsetParent === null) return;
+    if (el.scrollWidth > el.clientWidth + 1 && !/INPUT/.test(el.tagName)) bad.push((el.id || el.textContent.slice(0, 20)) + ' text wider than its box');
+    const pr = (el.closest('#nlReadout') || el.closest('#nlTools') || el.closest('.nl-controls')).getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (r.right > pr.right + 1 || r.left < pr.left - 1) bad.push((el.id || el.textContent.slice(0, 20)) + ' outside its row');
+  });
+  return bad;
+});
+for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+  await page.setViewportSize({ width: w, height: h }); await settle(page, 250);
+  eq(await inside(), [], `${w}x${h}: every control and readout line sits inside its row`);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${w}x${h}: no sideways scroll`);
+  await fullscreen(true);
+  eq(await inside(), [], `${w}x${h} fullscreen: every control and readout line sits inside its row`);
+  const sizes = await page.evaluate(() => ({ readout: parseFloat(getComputedStyle(document.getElementById('nlReadoutMain')).fontSize), tick: parseFloat(getComputedStyle(document.querySelector('.nl-tick-label')).fontSize) }));
+  ok(sizes.readout >= 24 && sizes.tick >= 24, `${w}x${h} fullscreen: readout ${sizes.readout} px and numbers ${sizes.tick} px are >= 24`);
+  const cardIn = await page.evaluate(() => { const r = document.getElementById('nlReadout').getBoundingClientRect(); return r.bottom <= window.innerHeight + 1; });
+  ok(cardIn, `${w}x${h} fullscreen: the readout is on the screen`);
+  await fullscreen(false);
+}
+await page.setViewportSize({ width: 360, height: 740 }); await settle(page, 250);
+ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `360 px with Jumps on: the page does not scroll sideways (${await page.evaluate(() => document.documentElement.scrollWidth)} of ${await page.evaluate(() => document.documentElement.clientWidth)})`);
+eq(await inside(), [], '360 px: controls and readout inside their rows');
+await page.setViewportSize({ width: 1280, height: 720 });
+
+/* ═══ 11. dark theme and axe ═══════════════════════════════════════════════════════════════════════════ */
+console.log('11. Dark theme');
+const lum = (rgb) => { const c = rgb.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+for (const theme of ['light', 'dark']) {
+  await page.addInitScript(t => { try { localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: t, textScale: 100, dyslexic: false })); } catch (e) {} }, theme);
+  await fresh();
+  await tool('jumps'); await setStart(-3); await addJump(5); await addJump(-6); await addJump(2);
+  for (const full of [false, true]) {
+    if (full) await fullscreen(true);
+    const c = await page.evaluate(() => {
+      const wrap = document.getElementById('numberLineWrap'), bg = getComputedStyle(wrap).backgroundColor;
+      const arc = [...document.querySelectorAll('#nlOverlay path')].find(p => / A/.test(p.getAttribute('d')));
+      const txt = document.querySelector('#nlOverlay text');
+      return { bg, stroke: getComputedStyle(arc).stroke, text: getComputedStyle(txt).fill, readout: getComputedStyle(document.getElementById('nlReadoutMain')).color, pageBg: getComputedStyle(document.body).backgroundColor, line: getComputedStyle(document.getElementById('nlLine')).backgroundColor };
+    });
+    ok(ratio(c.stroke, c.bg) >= 3, `${theme}${full ? ' fullscreen' : ''}: arcs ${c.stroke} on ${c.bg} = ${ratio(c.stroke, c.bg).toFixed(1)}:1 (>= 3)`);
+    ok(ratio(c.text, c.bg) >= 4.5, `${theme}${full ? ' fullscreen' : ''}: labels ${c.text} on ${c.bg} = ${ratio(c.text, c.bg).toFixed(1)}:1 (>= 4.5)`);
+    ok(ratio(c.readout, c.pageBg) >= 4.5, `${theme}${full ? ' fullscreen' : ''}: the readout ${c.readout} on ${c.pageBg} = ${ratio(c.readout, c.pageBg).toFixed(1)}:1 (>= 4.5)`);
+    if (full) await fullscreen(false);
+  }
+  const v = await a11yScan(page);
+  eq(v.map(x => x.id + ' ' + x.nodes.join(',')), [], `axe: no serious or critical violations in the ${theme} theme with Jumps on`);
+}
+
+ok(page.__errs.length === 0, 'no page/console errors: ' + JSON.stringify(page.__errs.slice(0, 4)));
+ok(page.__blocked.length === 0, 'nothing tried to leave the site: ' + JSON.stringify(page.__blocked.slice(0, 4)));
+
+await browser.close();
+server.close();
+console.log(`\n${passed} passed, ${failed} failed`);
+if (failed) { fails.forEach(f => console.log('  - ' + f)); process.exit(1); }

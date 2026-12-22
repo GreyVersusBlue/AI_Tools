@@ -167,7 +167,7 @@
   .piece .roll { position: absolute; top: -8px; right: 32px; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 1px solid var(--line-strong); color: var(--ink); font-size: 11px; line-height: 16px; text-align: center; cursor: pointer; display: none; z-index: 2; }
   .piece:hover .roll { display: block; }
 
-  .nl-controls { display: flex; gap: .8rem; align-items: end; margin-bottom: 1rem; }
+  .nl-controls { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; margin-bottom: 1rem; }
   .nl-controls label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
   .nl-controls input { width: 6rem; font-family: inherit; font-size: .9rem; padding: .4rem .5rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
   #numberLineWrap { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3rem 2rem 2rem; height: 30vh; min-height: 220px; position: relative; }
@@ -182,6 +182,24 @@
   .nl-marker { position: absolute; top: -22px; transform: translateX(-50%); cursor: grab; font-size: 1.6rem; color: var(--accent); }
   .nl-marker:active { cursor: grabbing; }
   .nl-hint { color: var(--muted); font-size: .82rem; margin-bottom: .6rem; }
+
+  /* The number line's tools (WM11): Markers is the page as it always was; the others draw an overlay
+     (an SVG the size of the line's card) and say what it shows in #nlReadout. While one is on, the
+     markers are put away (they stay in the saved board) so the arcs and rays have the line to themselves. */
+  .nl-tools { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: end; margin-bottom: 1rem; }
+  .nl-toolset, .nl-opts { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: end; }
+  .nl-opts label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
+  .nl-opts input, .nl-opts select { width: 7rem; font-family: inherit; font-size: .9rem; padding: .4rem .5rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
+  .nl-opts select { width: auto; }
+  button.action.secondary[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  #nlOverlay { position: absolute; left: 2rem; right: 2rem; top: 0; bottom: 0; width: calc(100% - 4rem); height: 100%; overflow: visible; pointer-events: none; }
+  #nlOverlay text { font-weight: 600; text-anchor: middle; }
+  #pane-numberline.nl-tool-on #nlMarkers { visibility: hidden; }
+  #pane-numberline.nl-tool-on #numberLineWrap { cursor: crosshair; height: 40vh; min-height: 320px; }
+  #pane-numberline.nl-tool-on #nlLine, #pane-numberline.nl-tool-on #nlTicks, #pane-numberline.nl-tool-on #nlMarkers { top: 68%; }  /* the room is above the line, where the arcs and labels go */
+  #nlReadout { margin: .8rem 0 0; font-size: 1.2rem; line-height: 1.35; }
+  #nlReadoutMain { font-weight: 700; }
+  #nlReadoutNote { color: var(--ink); font-style: italic; }
 
   .snapshot-preview { margin-top: 1rem; }
   .snapshot-preview canvas { border: 1px solid var(--line); max-width: 100%; }
@@ -217,6 +235,11 @@
   #pane-numberline.is-fullscreen .nl-tick { height: 20px; top: -9px; }
   #pane-numberline.is-fullscreen #nlLine { height: 3px; }
   #pane-numberline.is-fullscreen .nl-marker { font-size: 2.6rem; top: -40px; }
+  #pane-numberline.is-fullscreen .nl-tools { margin-bottom: .6rem; }
+  #pane-numberline.is-fullscreen .nl-tools button { font-size: 1.1rem; }
+  #pane-numberline.is-fullscreen .nl-opts label { font-size: 1rem; }
+  #pane-numberline.is-fullscreen .nl-opts input, #pane-numberline.is-fullscreen .nl-opts select { font-size: 1.1rem; }
+  #pane-numberline.is-fullscreen #nlReadout { font-size: 1.75rem; margin: .6rem 0 0; }
 
   .saved-bar { padding: .7rem .8rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   .saved-bar .bar-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -284,11 +307,27 @@
       <button class="action" id="snapshotLineBtn">Snapshot number line</button>
       <button type="button" class="action secondary" id="lineFullscreenBtn" title="Fullscreen (F): the number line on the whole screen">Fullscreen</button>
     </div>
+    <div class="nl-tools" id="nlTools">
+      <div class="nl-toolset" role="group" aria-label="Number line tool">
+        <button type="button" class="action secondary" data-nl-tool="markers" aria-pressed="true" title="Drop, drag and remove markers (the usual way)">Markers</button>
+        <button type="button" class="action secondary" data-nl-tool="jumps" aria-pressed="false" title="Start at a point and draw jumps of plus or minus n">Jumps</button>
+      </div>
+      <div class="nl-opts" id="nlOptsJumps" hidden>
+        <div><label for="nlStart">Start at</label><input type="number" id="nlStart" step="1"></div>
+        <div><label for="nlStep">Jump of (minus = left)</label><input type="number" id="nlStep" step="1" value="1"></div>
+        <button type="button" class="action" id="nlAddJump">Add jump</button>
+        <button type="button" class="action secondary" id="nlRepeatJump" title="Skip count: make the last jump again">Repeat last jump</button>
+        <button type="button" class="action secondary" id="nlUndoJump">Undo last jump</button>
+        <button type="button" class="action secondary" id="nlClearJumps">Clear jumps</button>
+      </div>
+    </div>
     <div id="numberLineWrap" class="paper-sheet">
       <div id="nlLine"></div>
       <div id="nlTicks"></div>
       <div id="nlMarkers"></div>
+      <svg id="nlOverlay" aria-hidden="true" focusable="false"></svg>
     </div>
+    <p id="nlReadout" aria-live="polite" hidden><span id="nlReadoutMain"></span> <span id="nlReadoutExtra"></span> <span id="nlReadoutNote"></span></p>
   </div>
 
   <div class="snapshot-preview" id="snapshotPreview"></div>
@@ -892,7 +931,7 @@
     for (var v = r.min; v <= r.max; v++) {
       var pct = valueToPercent(v);
       html += '<div class="nl-tick" style="left:' + pct + '%;"></div>';
-      html += '<div class="nl-tick-label" style="left:' + pct + '%;">' + v + '</div>';
+      html += '<div class="nl-tick-label" style="left:' + pct + '%;">' + nlNum(v) + '</div>';
     }
     nlTicks.innerHTML = html;
   }
@@ -930,6 +969,7 @@
   }
 
   nlLine.addEventListener('click', function (ev) {
+    if (nlTool !== 'markers') return;   // another tool is on: nlWrap's handler below takes the click
     var rect = nlLine.getBoundingClientRect();
     var pct = (ev.clientX - rect.left) / rect.width * 100;
     markers.push(percentToValue(pct));
@@ -939,13 +979,385 @@
 
   document.getElementById('rebuildLineBtn').addEventListener('click', function () {
     markers = [];
+    resetToolWork();
     buildTicks(); renderMarkers();
+    renderTools();
     touch();
   });
   document.getElementById('clearMarkersBtn').addEventListener('click', function () {
     markers = [];
     renderMarkers();
     touch();
+  });
+
+  /* ---------- number line tools: jumps (WM11) ----------
+     Markers (above) is the line as it always was. A tool draws an SVG overlay
+     over the same line and writes what it shows in #nlReadout. The overlay is
+     one list of shapes (a "scene") that is turned into SVG for the screen and
+     into canvas calls for the snapshot, so the two cannot disagree. Maths is
+     whole numbers only, written the way a class writes it: a real minus sign,
+     never "+ -3". Nothing here is stored until a tool is used: a board saved
+     before this has no tool, jumps or rays in it and opens as it did. */
+  var MINUS = '−';
+  var NL_TOOLS = ['markers', 'jumps'];
+  var MAX_JUMPS = 40, MAX_STEP = 1000, MAX_VAL = 100000;
+  var nlTool = 'markers';
+  var jumps = { start: null, steps: [] };
+  var nlPane = document.getElementById('pane-numberline');
+  var nlWrap = document.getElementById('numberLineWrap');
+  var nlOverlay = document.getElementById('nlOverlay');
+  var nlReadout = document.getElementById('nlReadout');
+  var nlReadoutMain = document.getElementById('nlReadoutMain');
+  var nlReadoutExtra = document.getElementById('nlReadoutExtra');
+  var nlReadoutNote = document.getElementById('nlReadoutNote');
+  var nlStart = document.getElementById('nlStart');
+  var nlStep = document.getElementById('nlStep');
+  var nlHint = document.querySelector('#pane-numberline .nl-hint');
+  var NL_HINT = {
+    markers: nlHint.textContent,
+    jumps: 'Click the line (or type a start) to say where you start, then add jumps. Markers are put away while a tool is on and come back when you choose Markers.'
+  };
+
+  /** A whole number as a class writes it: a real minus sign. */
+  function nlNum(n) { return n < 0 ? MINUS + (-n) : String(n); }
+  /** A jump written as an amount: +5, −6. */
+  function jumpName(n) { return n < 0 ? MINUS + (-n) : '+' + n; }
+  /** A whole number within +-limit, or null. */
+  function wholeIn(v, limit) { return typeof v === 'number' && isFinite(v) && Math.round(v) === v && Math.abs(v) <= limit ? v : null; }
+
+  function emptyJumps() { return { start: null, steps: [] }; }
+  function hasToolWork() { return jumps.start !== null || jumps.steps.length > 0; }
+  function resetToolWork() { jumps = emptyJumps(); setNote(''); }
+
+  /** What a record's line may say about the tools, with anything unreadable left out (and counted). */
+  function cleanTools(line) {
+    var out = {}, dropped = 0;
+    line = line && typeof line === 'object' ? line : {};
+    if (NL_TOOLS.indexOf(line.tool) > 0) out.tool = line.tool;
+    else if (line.tool !== undefined && line.tool !== 'markers') dropped++;
+    if (line.jumps && typeof line.jumps === 'object') {
+      var start = wholeIn(line.jumps.start, MAX_VAL), steps = [];
+      (Array.isArray(line.jumps.steps) ? line.jumps.steps : []).forEach(function (v) {
+        var n = wholeIn(v, MAX_STEP);
+        if (n === null || n === 0 || steps.length >= MAX_JUMPS) dropped++; else steps.push(n);
+      });
+      if (start !== null || steps.length) out.jumps = { start: start, steps: steps };
+    } else if (line.jumps !== undefined) dropped++;
+    return { tools: out, dropped: dropped };
+  }
+  function toolsToLine(line) {
+    if (nlTool !== 'markers') line.tool = nlTool;
+    if (jumps.start !== null || jumps.steps.length) {
+      line.jumps = { steps: jumps.steps.slice() };
+      if (jumps.start !== null) line.jumps.start = jumps.start;
+    }
+    return line;
+  }
+  function applyToolsFrom(line) {
+    var t = cleanTools(line).tools;
+    nlTool = t.tool || 'markers';
+    jumps = t.jumps ? { start: t.jumps.start, steps: t.jumps.steps.slice() } : emptyJumps();
+    setNote('');
+    applyToolUi();
+  }
+
+  function setNote(msg) { if (nlReadoutNote.textContent !== msg) nlReadoutNote.textContent = msg; }
+  function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+
+  function applyToolUi() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-nl-tool]'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-nl-tool') === nlTool ? 'true' : 'false');
+    });
+    document.getElementById('nlOptsJumps').hidden = nlTool !== 'jumps';
+    nlPane.classList.toggle('nl-tool-on', nlTool !== 'markers');
+    nlReadout.hidden = nlTool === 'markers';
+    nlHint.textContent = NL_HINT[nlTool];
+  }
+
+  /* -- measuring: one 1:1 pixel space shared by the overlay and the labels' collision tests -- */
+  var measureCtx = document.createElement('canvas').getContext('2d');
+  function textW(t, size) {
+    measureCtx.font = '600 ' + size + 'px ' + getComputedStyle(nlWrap).fontFamily;
+    return measureCtx.measureText(t).width;
+  }
+  /** The box a label covers: its centre x, baseline y, with a little air. */
+  function labelBox(t, x, y, size) {
+    var w = textW(t, size) + 8;
+    return { l: x - w / 2, r: x + w / 2, t: y - size * 0.95, b: y + size * 0.3 };
+  }
+  function boxesTouch(a, b) { return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b; }
+  /** Does the segment p-q cross the box? (Liang-Barsky) */
+  function segHitsBox(p, q, bx) {
+    var dx = q.x - p.x, dy = q.y - p.y, t0 = 0, t1 = 1;
+    var ps = [-dx, dx, -dy, dy], qs = [p.x - bx.l, bx.r - p.x, p.y - bx.t, bx.b - p.y];
+    for (var i = 0; i < 4; i++) {
+      if (ps[i] === 0) { if (qs[i] < 0) return false; continue; }
+      var t = qs[i] / ps[i];
+      if (ps[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+      else { if (t < t0) return false; if (t < t1) t1 = t; }
+    }
+    return true;
+  }
+  function polyHitsBox(poly, bx) {
+    for (var i = 0; i + 1 < poly.length; i++) if (segHitsBox(poly[i], poly[i + 1], bx)) return true;
+    return false;
+  }
+
+  function nlMetrics() {
+    var line = nlLine.getBoundingClientRect(), box = nlOverlay.getBoundingClientRect();
+    if (!(line.width > 0) || !(box.height > 0)) return null;
+    var full = nlPane.classList.contains('is-fullscreen');
+    return { W: line.width, H: box.height, y0: line.top - box.top + line.height / 2, full: full, fs: full ? 26 : 17, lw: full ? 4 : 3 };
+  }
+
+  /* -- jumps -- */
+  /** Where the jumps land: stops at the first one that would leave the line (it is not drawn). */
+  function jumpPath(r) {
+    var res = { pts: [], n: 0, off: null, startOff: false };
+    if (jumps.start === null) return res;
+    var cur = jumps.start;
+    res.pts.push(cur);
+    if (cur < r.min || cur > r.max) { res.startOff = true; return res; }
+    for (var i = 0; i < jumps.steps.length; i++) {
+      var nxt = cur + jumps.steps[i];
+      if (nxt < r.min || nxt > r.max) { res.off = { step: jumps.steps[i], from: cur, to: nxt }; break; }
+      res.pts.push(nxt); cur = nxt;
+    }
+    res.n = res.pts.length - 1;
+    return res;
+  }
+
+  function offSentence(off, r) {
+    return 'A jump of ' + jumpName(off.step) + ' from ' + nlNum(off.from) + ' would leave the line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + '), so it is not drawn.';
+  }
+
+  function jumpsText(p, r) {
+    if (jumps.start === null) return { main: 'Click the line, or type a start, to begin.', extra: '' };
+    if (p.startOff) return { main: 'The start, ' + nlNum(jumps.start) + ', is off this line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + ').', extra: '' };
+    var extra = p.off ? offSentence(p.off, r) : '';
+    if (p.n === 0) return { main: 'Start at ' + nlNum(jumps.start) + '.' + (p.off ? '' : ' Add a jump.'), extra: extra };
+    var sum = nlNum(jumps.start), same = true;
+    for (var i = 0; i < p.n; i++) {
+      var st = jumps.steps[i];
+      sum += (st < 0 ? ' ' + MINUS + ' ' + (-st) : ' + ' + st);
+      if (st !== jumps.steps[0]) same = false;
+    }
+    var main = sum + ' = ' + nlNum(p.pts[p.n]);
+    if (p.n >= 2 && same) {
+      var by = jumps.steps[0];
+      extra = (by < 0 ? 'Counting back by ' + (-by) : 'Skip counting by ' + by) + ': ' + p.pts.map(nlNum).join(', ') + '.' + (extra ? ' ' + extra : '');
+    }
+    return { main: main, extra: extra };
+  }
+
+  /** The arcs, dots, arrowheads and labels for the jumps, as scene items. */
+  function jumpScene(p, r, m) {
+    var items = [];
+    if (jumps.start === null || p.startOff) return items;
+    var fs = m.fs, y0 = m.y0, labelRoom = fs * 1.25 + 10;
+    var hMax = Math.max(22, y0 - 6 - labelRoom);
+    function X(v) { return (v - r.min) / (r.max - r.min) * m.W; }
+    var arcs = [], maxTier = 0;
+    for (var i = 0; i < p.n; i++) {   // an arc that would sit on an earlier one rides a tier higher
+      var x1 = X(p.pts[i]), x2 = X(p.pts[i + 1]), lo = Math.min(x1, x2), hi = Math.max(x1, x2);
+      var tier = 0;
+      while (arcs.some(function (a) { return a.tier === tier && a.lo < hi - 1 && lo < a.hi - 1; })) tier++;
+      maxTier = Math.max(maxTier, tier);
+      arcs.push({ i: i, x1: x1, x2: x2, lo: lo, hi: hi, tier: tier, step: jumps.steps[i] });
+    }
+    var dT = Math.max(8, Math.min(fs * 1.4, (hMax - 18) / (maxTier + 1.5)));
+    arcs.forEach(function (a) {
+      a.h = Math.min(hMax, Math.min(hMax * 0.6, Math.max(18, (a.hi - a.lo) * 0.42)) + a.tier * dT);
+      a.poly = [];
+      for (var k = 0; k <= 32; k++) { var an = Math.PI * k / 32; a.poly.push({ x: (a.x1 + a.x2) / 2 + (a.x1 - a.x2) / 2 * Math.cos(an), y: y0 - a.h * Math.sin(an) }); }
+    });
+    arcs.forEach(function (a) {
+      var fwd = a.x2 >= a.x1;
+      items.push({ k: 'path', d: 'M' + a.x1 + ' ' + y0 + ' A' + (a.hi - a.lo) / 2 + ' ' + a.h + ' 0 0 ' + (fwd ? 1 : 0) + ' ' + a.x2 + ' ' + y0,
+        stroke: 'accent', w: m.lw, dash: a.step < 0 ? '8 6' : '', fill: 'none' });
+      items.push({ k: 'path', d: 'M' + a.x2 + ' ' + (y0 - 4) + ' L' + (a.x2 - 6) + ' ' + (y0 - 16) + ' L' + (a.x2 + 6) + ' ' + (y0 - 16) + ' Z', stroke: 'accent', w: 1, dash: '', fill: 'accent' });
+    });
+    for (var j = 1; j < p.pts.length; j++) items.push({ k: 'circle', x: X(p.pts[j]), y: y0, r: m.full ? 6 : 5, fill: 'accent', stroke: 'ink', w: 1.5 });
+    items.push({ k: 'circle', x: X(p.pts[0]), y: y0, r: m.full ? 9 : 7, fill: 'ink', stroke: 'ink', w: 1 });
+    // labels: first and last first, then the rest; one that would touch another label or any arc is left out (the readout has every jump)
+    var order = [];
+    for (var q = 0; q < arcs.length; q++) order.push(q);
+    order.sort(function (a, b) { var pa = (a === 0 || a === arcs.length - 1) ? 0 : 1, pb = (b === 0 || b === arcs.length - 1) ? 0 : 1; return pa - pb || a - b; });
+    var placed = [];
+    order.forEach(function (idx) {
+      var a = arcs[idx], t = jumpName(a.step);
+      // at the top of its arc if that is clear, else a little way round it, else above the crowd
+      var tries = [[90, 0], [72, 0], [108, 0], [54, 0], [126, 0], [38, 0], [142, 0], [90, 1], [90, 2], [90, 3]];
+      for (var c = 0; c < tries.length; c++) {
+        var an = tries[c][0] * Math.PI / 180, side = c % 2 === 1 ? 1 : -1;
+        var cx = (a.x1 + a.x2) / 2 + (a.hi - a.lo) / 2 * Math.cos(an) * side;
+        var y = y0 - a.h * Math.sin(an) - 6 - tries[c][1] * fs * 1.3;
+        var bx = labelBox(t, cx, y, fs);
+        if (bx.l < -26 || bx.r > m.W + 26 || bx.t < 2) continue;
+        if (placed.some(function (o) { return boxesTouch(o, bx); })) continue;
+        if (arcs.some(function (o) { return (c === 0 && o === a ? false : polyHitsBox(o.poly, bx)); })) continue;
+        placed.push(bx);
+        items.push({ k: 'text', x: cx, y: y, t: t, size: fs, fill: 'ink' });
+        return;
+      }
+    });
+    return items;
+  }
+
+  /* -- drawing a scene: SVG on screen, canvas for the snapshot -- */
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var COLOR_VAR = { ink: 'var(--ink)', accent: 'var(--accent)', card: 'var(--card)', none: 'none' };
+  function drawSvg(items, m) {
+    while (nlOverlay.firstChild) nlOverlay.removeChild(nlOverlay.firstChild);
+    if (!m) return;
+    nlOverlay.setAttribute('viewBox', '0 0 ' + m.W + ' ' + m.H);
+    nlOverlay.setAttribute('preserveAspectRatio', 'none');
+    items.forEach(function (it) {
+      var el;
+      if (it.k === 'text') {
+        el = document.createElementNS(SVGNS, 'text');
+        el.setAttribute('x', it.x); el.setAttribute('y', it.y);
+        el.setAttribute('font-size', it.size);
+        el.style.fill = COLOR_VAR[it.fill];
+        el.textContent = it.t;
+      } else {
+        el = document.createElementNS(SVGNS, it.k === 'circle' ? 'circle' : 'path');
+        if (it.k === 'circle') { el.setAttribute('cx', it.x); el.setAttribute('cy', it.y); el.setAttribute('r', it.r); }
+        else el.setAttribute('d', it.d);
+        el.style.fill = COLOR_VAR[it.fill || 'none'];
+        el.style.stroke = COLOR_VAR[it.stroke || 'none'];
+        el.style.strokeWidth = it.w || 0;
+        if (it.dash) el.style.strokeDasharray = it.dash;
+        el.setAttribute('stroke-linejoin', 'round');
+        el.setAttribute('stroke-linecap', 'round');
+      }
+      nlOverlay.appendChild(el);
+    });
+  }
+  function sceneColor(key) {
+    var cs = getComputedStyle(nlWrap);
+    if (key === 'ink') return cs.color;
+    if (key === 'accent') return cs.getPropertyValue('--accent').trim() || '#1f3550';
+    if (key === 'card') return '#ffffff';
+    return 'transparent';
+  }
+  /** Paints the scene onto a canvas whose origin is the overlay's top-left corner. */
+  function drawCanvas(ctx, items, ox, oy) {
+    var family = getComputedStyle(nlWrap).fontFamily;
+    items.forEach(function (it) {
+      ctx.save();
+      ctx.translate(ox, oy);
+      if (it.k === 'text') {
+        ctx.fillStyle = sceneColor(it.fill);
+        ctx.font = '600 ' + it.size + 'px ' + family;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.fillText(it.t, it.x, it.y);
+      } else {
+        var path = null;
+        if (it.k === 'circle') { path = new Path2D(); path.arc(it.x, it.y, it.r, 0, Math.PI * 2); } else path = new Path2D(it.d);
+        if (it.fill && it.fill !== 'none') { ctx.fillStyle = sceneColor(it.fill); ctx.fill(path); }
+        if (it.stroke && it.stroke !== 'none') {
+          ctx.strokeStyle = sceneColor(it.stroke); ctx.lineWidth = it.w || 1;
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.setLineDash(it.dash ? it.dash.split(' ').map(Number) : []);
+          ctx.stroke(path);
+        }
+      }
+      ctx.restore();
+    });
+  }
+
+  /** Everything the current tool shows: its scene and its words. */
+  function toolModel() {
+    var r = nlRange(), m = nlMetrics(), items = [], t = { main: '', extra: '' };
+    if (nlTool === 'jumps') {
+      var p = jumpPath(r);
+      t = jumpsText(p, r);
+      if (m) items = jumpScene(p, r, m);
+    }
+    return { items: items, text: t, m: m };
+  }
+
+  function renderTools() {
+    var model = toolModel();
+    drawSvg(model.items, nlTool === 'markers' ? null : model.m);
+    if (nlTool === 'markers') return;
+    setText(nlReadoutMain, model.text.main);
+    setText(nlReadoutExtra, model.text.extra);
+    if (document.activeElement !== nlStart) nlStart.value = jumps.start === null ? '' : String(jumps.start);
+  }
+  new ResizeObserver(function () { renderTools(); }).observe(nlWrap);
+
+  function toolChanged() { renderTools(); touch(); }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-nl-tool]'), function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-nl-tool');
+      if (t === nlTool) return;
+      nlTool = t; setNote('');
+      applyToolUi(); toolChanged();
+    });
+  });
+
+  function addJump(n) {
+    var r = nlRange();
+    if (jumps.start === null) { setNote('Pick a start first: click the line or type it in Start at.'); return false; }
+    if (n === null || n === 0) { setNote(n === 0 ? 'A jump of 0 goes nowhere. Try 1, or a minus number to jump left.' : 'Jumps are whole numbers here, like 5 or ' + MINUS + '3.'); return false; }
+    if (Math.abs(n) > MAX_STEP) { setNote('That jump is too long. Use ' + nlNum(MAX_STEP) + ' or less.'); return false; }
+    var p = jumpPath(r);
+    if (p.startOff) { setNote('The start is off the line. Move the start onto the line first.'); return false; }
+    if (p.off) { setNote('A jump already leaves the line. Undo it first.'); return false; }
+    if (jumps.steps.length >= MAX_JUMPS) { setNote('That is ' + MAX_JUMPS + ' jumps, the most one line holds. Clear jumps to start again.'); return false; }
+    var from = p.pts[p.n], to = from + n;
+    if (to < r.min || to > r.max) {
+      setNote('A jump of ' + jumpName(n) + ' from ' + nlNum(from) + ' would leave the line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + '), so it is not drawn.');
+      return false;
+    }
+    jumps.steps.push(n); setNote('');
+    toolChanged();
+    return true;
+  }
+  function stepValue() {
+    var raw = nlStep.value.trim();
+    if (raw === '') return null;
+    var n = Number(raw);
+    return isFinite(n) && Math.round(n) === n ? n : null;
+  }
+  document.getElementById('nlAddJump').addEventListener('click', function () { addJump(stepValue()); });
+  nlStep.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addJump(stepValue()); } });
+  document.getElementById('nlRepeatJump').addEventListener('click', function () {
+    if (!jumps.steps.length) { setNote('There is no jump to repeat yet. Add one first.'); return; }
+    addJump(jumps.steps[jumps.steps.length - 1]);
+  });
+  document.getElementById('nlUndoJump').addEventListener('click', function () {
+    if (!jumps.steps.length) { setNote('There is no jump to undo.'); return; }
+    jumps.steps.pop(); setNote(''); toolChanged();
+  });
+  document.getElementById('nlClearJumps').addEventListener('click', function () {
+    if (!jumps.steps.length) { setNote('There are no jumps to clear.'); return; }
+    jumps.steps = []; setNote(''); toolChanged();   // the start stays, to jump again from
+  });
+  function commitStart() {
+    var raw = nlStart.value.trim(), r = nlRange();
+    if (raw === '') { jumps.start = null; setNote(''); toolChanged(); return; }
+    var n = Number(raw);
+    if (!isFinite(n) || Math.round(n) !== n) { setNote('The start is a whole number, like ' + MINUS + '3.'); nlStart.value = jumps.start === null ? '' : String(jumps.start); return; }
+    if (n < r.min || n > r.max) { setNote(nlNum(n) + ' is off the line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + '). Pick a start on it.'); nlStart.value = jumps.start === null ? '' : String(jumps.start); return; }
+    jumps.start = n; setNote(''); toolChanged();
+  }
+  nlStart.addEventListener('change', commitStart);
+  nlStart.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); commitStart(); } });
+
+  /** A click on the line while a tool other than Markers is on. */
+  function toolClick(v) {
+    if (nlTool === 'jumps') { jumps.start = v; setNote(''); toolChanged(); }
+  }
+  nlWrap.addEventListener('click', function (ev) {
+    if (nlTool === 'markers') return;
+    var rect = nlLine.getBoundingClientRect();
+    if (Math.abs(ev.clientY - (rect.top + rect.height / 2)) > 40) return;   // a click near the line, not anywhere on the card
+    var pct = Math.max(0, Math.min(100, (ev.clientX - rect.left) / rect.width * 100));
+    toolClick(percentToValue(pct));
   });
 
   /* ---------- saved board states ----------
@@ -1007,7 +1419,7 @@
       };
     });
     var r = nlRange();
-    var out = { pieces: pieces, line: { min: r.min, max: r.max, markers: markers.slice() } };
+    var out = { pieces: pieces, line: toolsToLine({ min: r.min, max: r.max, markers: markers.slice() }) };
     if (matOn()) out.mat = true;   // only when on, so a board saved before M13 reads the same
     if (frameOn()) out.frame = true;   // likewise for the factor frame (WM10)
     return out;
@@ -1030,12 +1442,14 @@
       if (typeof line.min === 'number') nlMin.value = line.min;
       if (typeof line.max === 'number') nlMax.value = line.max;
       markers = Array.isArray(line.markers) ? line.markers.filter(function (v) { return typeof v === 'number'; }) : [];
+      applyToolsFrom(line);
       matEl.checked = st.mat === true;
       frameEl.checked = st.frame === true && !matEl.checked;
       applyMatUi();
       applyFrameUi();
       buildTicks();
       renderMarkers();
+      renderTools();
     } finally {
       restoring = false;
     }
@@ -1060,7 +1474,7 @@
 
   function isEmptyBoard() {
     var st = serializeState();
-    return st.pieces.length === 0 && st.line.markers.length === 0;
+    return st.pieces.length === 0 && st.line.markers.length === 0 && !st.line.jumps;
   }
 
   function refreshSelect() {
@@ -1209,6 +1623,10 @@
     (Array.isArray(line.markers) ? line.markers : []).forEach(function (v) {
       if (typeof v === 'number' && isFinite(v) && out.line.markers.length < MAX_MARKERS) out.line.markers.push(Math.round(v)); else dropped++;
     });
+    var ct = cleanTools(line);   // the tool, its jumps: only what is whole numbers in range
+    dropped += ct.dropped;
+    if (ct.tools.tool) out.line.tool = ct.tools.tool;
+    if (ct.tools.jumps) { out.line.jumps = { steps: ct.tools.jumps.steps }; if (ct.tools.jumps.start !== null) out.line.jumps.start = ct.tools.jumps.start; }
     return { state: out, dropped: dropped };
   }
 
@@ -1242,7 +1660,11 @@
   });
 
   [nlMin, nlMax].forEach(function (input) {
-    input.addEventListener('change', function () { touch(); });
+    input.addEventListener('change', function () {
+      if (nlTool !== 'markers') buildTicks();   // a tool's overlay follows the range, so the ticks do too
+      renderTools();
+      touch();
+    });
   });
 
   /** Restores the working board from the last session, if there was one. */
@@ -1341,12 +1763,44 @@
     ctx.textBaseline = 'middle';
     ctx.fillText('=', w / 2, h / 2);
   }
+  /** The number line's card: the line, its ticks and numbers, the markers (when Markers is the tool) or the tool's overlay. */
+  function drawLineSnapshot(ctx, rect) {
+    var cs = getComputedStyle(nlWrap), lr = nlLine.getBoundingClientRect();
+    ctx.fillStyle = cs.color;
+    ctx.fillRect(lr.left - rect.left, lr.top - rect.top, lr.width, lr.height);
+    Array.prototype.forEach.call(nlTicks.querySelectorAll('.nl-tick'), function (t) {
+      var b = t.getBoundingClientRect();
+      ctx.fillRect(b.left - rect.left, b.top - rect.top, Math.max(1, b.width), b.height);
+    });
+    Array.prototype.forEach.call(nlTicks.querySelectorAll('.nl-tick-label'), function (t) {
+      var b = t.getBoundingClientRect(), ts = getComputedStyle(t);
+      ctx.fillStyle = ts.color; ctx.font = ts.fontSize + ' ' + ts.fontFamily;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(t.textContent, b.left - rect.left + b.width / 2, b.top - rect.top);
+    });
+    if (nlTool === 'markers') {
+      Array.prototype.forEach.call(nlMarkers.querySelectorAll('.nl-marker'), function (el) {
+        var mRect = el.getBoundingClientRect(), mx = mRect.left - rect.left, my = mRect.top - rect.top, mColor = getComputedStyle(el).color;
+        ctx.fillStyle = isTransparent(mColor) ? '#1f3550' : mColor;
+        ctx.beginPath();
+        ctx.moveTo(mx + mRect.width / 2, my);
+        ctx.lineTo(mx, my + mRect.height);
+        ctx.lineTo(mx + mRect.width, my + mRect.height);
+        ctx.closePath();
+        ctx.fill();
+      });
+    } else {
+      var ob = nlOverlay.getBoundingClientRect();
+      drawCanvas(ctx, toolModel().items, ob.left - rect.left, ob.top - rect.top);
+    }
+  }
   var READOUT_STRIP = 48;
   function snapshotEl(containerEl, previewLabel) {
     var rect = containerEl.getBoundingClientRect();
     var withMat = containerEl === board && matOn();
     var withFrame = containerEl === board && frameOn();
-    var strip = withMat || withFrame ? READOUT_STRIP : 0;   // the readout, written under the board
+    var withTool = containerEl === nlWrap && nlTool !== 'markers';
+    var strip = withMat || withFrame || withTool ? READOUT_STRIP : 0;   // the readout, written under the board
     var canvas = document.createElement('canvas');
     canvas.width = Math.round(rect.width * SNAP_SCALE); canvas.height = Math.round((rect.height + strip) * SNAP_SCALE);
     canvas.style.width = rect.width + 'px';
@@ -1354,6 +1808,7 @@
     ctx.scale(SNAP_SCALE, SNAP_SCALE);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, rect.width, rect.height + strip);
+    if (containerEl === nlWrap) drawLineSnapshot(ctx, rect);
     if (withMat) drawMat(ctx, rect.width, rect.height);
     if (withFrame) drawFrame(ctx, rect.width, rect.height);
     Array.prototype.forEach.call(containerEl.children, function (child) {
@@ -1380,12 +1835,12 @@
     });
     ctx.strokeStyle = '#999';
     ctx.strokeRect(0, 0, rect.width, rect.height);
-    if (withMat || withFrame) {
+    if (withMat || withFrame || withTool) {
       ctx.fillStyle = '#1f2430';  // --ink-light: the board is a light sheet in both themes
       ctx.font = '600 24px Georgia, "Times New Roman", serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(readoutText.textContent, 12, rect.height + strip / 2);
+      ctx.fillText(withTool ? nlReadoutMain.textContent : readoutText.textContent, 12, rect.height + strip / 2);
     }
     var preview = document.getElementById('snapshotPreview');
     preview.innerHTML = '<p style="font-size:.85rem;color:var(--muted);margin:0 0 .4rem;">' + previewLabel + ' &mdash; right-click to save, or use the download link below.</p>';
