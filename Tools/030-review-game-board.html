@@ -4752,7 +4752,12 @@
       .then(function () {
         var held = bankImages();
         if (held === null) return 0;
-        return ReviewBoardImage.gc(everyImage().concat(held).filter(ReviewBoardImage.isRef));
+        /* Plus every reference in the RAW TEXT of every stored board, bank and shared bank (listed
+           or not, parseable or not): a list or record that cannot be read must not make its
+           pictures look unused. If storage cannot be read, delete nothing. */
+        var raw = MediaDB.refsInStorage(['gvb-review-board*', 'gvb-question-bank*']);
+        if (raw === null) return 0;
+        return ReviewBoardImage.gc(everyImage().concat(held, raw).filter(ReviewBoardImage.isRef));
       })['catch'](function () { /* reads never block the page */ })
       .then(function () { imagesSettled = true; renderStorageLine(); });
   }
