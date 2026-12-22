@@ -248,5 +248,42 @@ const blob = (size = 100, type = 'image/jpeg') => ({ size, type });
   eq(f(0, 0, 160), { w: 0, h: 0 }, '8: an undecodable size is 0, for the caller to refuse');
 }
 
+/* ── 9. refsInStorage: the keep-list read from raw text ──────────────────── */
+{
+  const { MediaDB } = load();
+  const fake = (entries, { throwOn = null } = {}) => {
+    const keys = Object.keys(entries);
+    return {
+      get length() { if (throwOn === 'length') throw new Error('blocked'); return keys.length; },
+      key(i) { if (throwOn === 'key') throw new Error('blocked'); return keys[i] ?? null; },
+      getItem(k) { if (throwOn === 'getItem') throw new Error('blocked'); return k in entries ? entries[k] : null; },
+    };
+  };
+  const st = fake({
+    'app:list': '["Good"]',
+    'app:data:Good': '{"photo":"idb:hAAA"}',
+    'app:data:Unlisted': '{"photo":"idb:hBBB"}',
+    'app:data:Torn': '{"photo":"idb:hCCC","notes":"cut off here',
+    'app:data:Wrong': '[1,null,{"x":"idb:hDDD"},"idb:hDDD"]',
+    'other:data:X': '{"photo":"idb:hZZZ"}',
+    'solo': 'idb:hEEE and idb:hFFF',
+  });
+  const got = MediaDB.refsInStorage(['app:*', 'solo'], st).sort();
+  eq(got, ['idb:hAAA', 'idb:hBBB', 'idb:hCCC', 'idb:hDDD', 'idb:hEEE', 'idb:hFFF'],
+    '9: every reference in every key of the prefix and the exact key, torn JSON and wrong shapes included, once each');
+  eq(MediaDB.refsInStorage(['app:data:Good'], st), ['idb:hAAA'], '9: an exact key reads only that key');
+  eq(MediaDB.refsInStorage(['nothing:*'], st), [], '9: nothing stored under the name is an empty list, not null');
+  eq(MediaDB.refsInStorage(['app:*'], fake({})), [], '9: an empty storage is an empty list');
+  ['getItem', 'key', 'length'].forEach(m =>
+    eq(MediaDB.refsInStorage(['app:*'], fake({ 'app:a': 'idb:hAAA' }, { throwOn: m })), null,
+      `9: storage that throws on ${m} is null, so the caller deletes nothing`));
+  eq(MediaDB.refsInStorage([], st), null, '9: no keys named is null, never an empty keep-list');
+  eq(MediaDB.refsInStorage(undefined, st), null, '9: no list at all is null');
+  eq(MediaDB.refsInStorage(['app:*'], fake({ 'app:a': 'idb:' + 'x'.repeat(60) })).length, 1,
+    '9: a run longer than any valid id is read up to the longest one (it names nothing, which is harmless)');
+  const none = { getItem() { return null; }, key() { return null; }, length: 0 };
+  eq(MediaDB.refsInStorage(['k'], none), [], '9: a real empty store');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { console.log('\nFailures:'); fails.forEach(f => console.log('  - ' + f)); process.exit(1); }
