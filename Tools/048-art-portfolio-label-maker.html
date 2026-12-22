@@ -448,17 +448,37 @@
     return p;
   }
 
+  /* The whole library is ONE record, so a record that cannot be read cannot sit beside the blank that replaces it: it is
+     kept inside the library record the next save writes, as text under `rescued` (a record that is not a library, as
+     stored), and `parked` holds the portfolios of a readable library that this page cannot open (not an object, or
+     entries that are not a list). Nothing else about the record changes, and a library that reads fine is written
+     exactly as before. */
+  var rescued = null;
+  var parked = [];
+  function isReadablePortfolio(p) {
+    return !!p && typeof p === 'object' && !Array.isArray(p) && (p.entries === undefined || (Array.isArray(p.entries) && p.entries.every(function (e) { return !!e && typeof e === 'object' && !Array.isArray(e); })));
+  }
   function load() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      if (saved && Array.isArray(saved.list) && saved.list.length) {
-        store = saved;
-        store.list.forEach(normalize);
-        if (!store.list.some(function (p) { return p.id === store.currentId; })) store.currentId = store.list[0].id;
-        state = store.list.find(function (p) { return p.id === store.currentId; });
-        return;
+    var raw = null;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (e) { /* storage blocked */ }
+    if (raw !== null) {
+      var saved = null;
+      try { saved = JSON.parse(raw); } catch (e) { saved = null; }
+      if (saved && typeof saved === 'object' && Array.isArray(saved.list)) {
+        if (typeof saved.rescued === 'string') rescued = saved.rescued;
+        var good = saved.list.filter(isReadablePortfolio);
+        parked = saved.list.filter(function (p) { return !isReadablePortfolio(p); });
+        if (good.length) {
+          store = { list: good, currentId: saved.currentId };
+          store.list.forEach(normalize);
+          if (!store.list.some(function (p) { return p.id === store.currentId; })) store.currentId = store.list[0].id;
+          state = store.list.find(function (p) { return p.id === store.currentId; });
+          return;
+        }
+      } else {
+        rescued = raw;   // not a library at all: kept as it was, in the record the next save writes
       }
-    } catch (e) { /* ignore */ }
+    }
     // migrate a pre-multi-portfolio save, if one exists
     try {
       var legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null');
@@ -480,7 +500,12 @@
     state = first;
   }
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { return false; /* storage full/blocked */ }
+    var out = store;
+    if (parked.length || rescued !== null) {
+      out = { list: store.list.concat(parked), currentId: store.currentId };
+      if (rescued !== null) out.rescued = rescued;
+    }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); return true; } catch (e) { return false; /* storage full/blocked */ }
   }
 
   function renderPortfolioSelect() {
@@ -512,6 +537,7 @@
     if (name === null) return;
     var p = newPortfolio(name.trim() || 'Untitled Portfolio');
     store.list.push(p);
+    if (!save()) { store.list.pop(); showMsg('That portfolio could not be added: the browser’s storage is full or blocked. Nothing was changed.'); return; }
     switchTo(p.id);
   });
 
@@ -522,14 +548,20 @@
     copy.id = uid();
     copy.name = name.trim() || (state.name + ' (copy)');
     store.list.push(copy);
+    if (!save()) { store.list.pop(); showMsg('That copy could not be saved: the browser’s storage is full or blocked. Nothing was changed.'); return; }
     switchTo(copy.id);
   });
 
   els.renamePortfolioBtn.addEventListener('click', function () {
     var name = window.prompt('Rename this portfolio:', state.name);
     if (name === null) return;
+    var was = state.name;
     state.name = name.trim() || state.name;
-    save();
+    if (!save()) {
+      state.name = was;
+      showMsg('That portfolio could not be renamed: the browser’s storage is full or blocked. The name was put back and nothing was changed.');
+      return;
+    }
     renderPortfolioSelect();
   });
 
@@ -537,7 +569,8 @@
     if (store.list.length <= 1) return;
     if (!window.confirm('Delete "' + state.name + '"? This cannot be undone.')) return;
     var idx = store.list.findIndex(function (p) { return p.id === state.id; });
-    store.list.splice(idx, 1);
+    var removed = store.list.splice(idx, 1)[0];
+    if (!save()) { store.list.splice(idx, 0, removed); showMsg('That portfolio could not be deleted: the browser’s storage is full or blocked. Nothing was changed.'); return; }
     switchTo(store.list[Math.max(0, idx - 1)].id);
   });
 
@@ -1300,7 +1333,7 @@
         store.list.push(p);
         store.currentId = p.id;
         state = p;
-        save();
+        var kept = save();
         /* Always true of a link, by the image policy — 049's wording, and for
            the same reason: a label with no thumbnail is the first thing the
            receiving teacher will notice on the printed sheet. This tool has no
@@ -1308,7 +1341,8 @@
         var photos = p.entries.filter(function (e) { return e.image; }).length;
         setShareNote('Loaded a shared portfolio as \u201c' + p.name + '\u201d, ' + p.entries.length +
           ' entr' + (p.entries.length === 1 ? 'y' : 'ies') + '. Your other portfolios are untouched.' +
-          (photos ? '' : ' Photos do not travel in a link — add them here.'));
+          (photos ? '' : ' Photos do not travel in a link — add them here.') +
+          (kept ? '' : ' It could not be saved here: the browser’s storage is full or blocked.'), !kept);
         return true;
       }
     });
