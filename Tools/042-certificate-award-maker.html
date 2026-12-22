@@ -1743,7 +1743,12 @@
     });
     if (CamImage.apply(settings, map)) { persist(); return showPresetImages(); }
   }).then(function () {
-    return CamImage.gc(everySavedValue().filter(CamImage.isRef));
+    /* The keep-list is every reference in the RAW TEXT of every stored preset, the legacy key and
+       the templates (listed or not, parseable or not) plus the open preset; a list or record that
+       cannot be read must not make its images look unused. If storage cannot be read, delete nothing. */
+    var held = MediaDB.refsInStorage(['gvb-certificate-maker:*']);
+    if (held === null) return 0;
+    return CamImage.gc(everySavedValue().filter(CamImage.isRef).concat(held));
   }).catch(function () { /* the images stay where they are; the next load tries again */ })
     .then(function () { window.__camImagesSettled = true; });
 
