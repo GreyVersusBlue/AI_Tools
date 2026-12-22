@@ -359,7 +359,7 @@ files must be added there too.
   #372, a wave touching `_shared/`, was cancelled at the 120-minute timeout in
   suite 307 of 330. The workflow now has a `guards` job (the read-only checks,
   no browser), a `suites` matrix whose jobs each run the same selection with
-  `run-suites.mjs --shard i/6`, and a `test` job that is green only if every
+  `run-suites.mjs --shard i/7` (seven shards since 2026-12-22; six before), and a `test` job that is green only if every
   other job was, so "the test check" still means everything. `--shard` keeps
   the i-th share of whatever `--only`/`--changed`/the full list selected,
   balanced longest-first by `Tools/board-check/suite-durations.json`; every
