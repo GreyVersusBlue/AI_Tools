@@ -1410,19 +1410,20 @@
      "href": "Tools/156-function-grapher.html",
      "tool": "function-grapher",
      "added": "2026-12-21",
-     "tags": "math algebra function family parent function transformation graph grapher linear quadratic parabola absolute value square root cubic exponential vertex form standard form factored form roots intercept asymptote domain range table of values slider projector",
-     "filterTags": "projector math",
+     "tags": "math algebra function family parent function transformation graph grapher linear quadratic parabola absolute value square root cubic exponential vertex form standard form factored form roots intercept asymptote domain range table of values slider match my graph challenge worksheet answer key projector",
+     "filterTags": "projector math printable",
      "per": "156",
      "name": "Function Families Grapher",
-     "pitch": "Six parent functions on the projector: move a line, parabola, absolute value, square root, cubic or exponential graph with a, h and k while the equation, key points and table of values keep up.",
+     "pitch": "Six parent functions on the projector: move a line, parabola, absolute value, square root, cubic or exponential graph with a, h and k, match a hidden graph as a class, and print a graph sheet with its key.",
      "comment": "Every graph has a parent.",
      "chips": [
       "projector",
-      "math"
+      "math",
+      "printable"
      ],
      "grade": "A",
      "gradeTitle": "Comment: every graph has a parent.",
-     "readme": "A projector graph of six function families (linear, quadratic, absolute value, square root, cubic, exponential with base 2) in the form y = a·f(x − h) + k, on a plane from −10 to 10. Sliders set a (−5 to 5 by quarters, never 0) and h and k (−10 to 10 by halves); the parent function stays behind as a dashed curve. A key beside the plane names each mark with its coordinates: the vertex and axis of symmetry, the endpoint of a square root, the inflection point of a cubic, the asymptote of an exponential, a quadratic's roots and the y-intercept. A quadratic also shows its standard form, and its factored form when the roots are rational; a line shows its slope-intercept form; every family shows its domain and range. Values are exact (a root of 7/6 is a fraction) and anything rounded is marked ≈. Drag a point along the curve, or move it with the arrow keys, to read x and y, and a table lists seven values centered on h or from a first x of your own, with \"undefined\" where a square root has no value. Key points can be hidden while the class works them out. Fullscreen, a PNG snapshot and a share link or QR carry the graph; text on the stage is 24 px or more; nothing is stored on the device."
+     "readme": "A projector graph of six function families (linear, quadratic, absolute value, square root, cubic, exponential with base 2) in the form y = a·f(x − h) + k, on a plane from −10 to 10. Sliders set a (−5 to 5 by quarters, never 0) and h and k (−10 to 10 by halves); the parent function stays behind as a dashed curve. A key beside the plane names each mark with its coordinates: the vertex and axis of symmetry, the endpoint of a square root, the inflection point of a cubic, the asymptote of an exponential, a quadratic's roots and the y-intercept. A quadratic also shows its standard form, and its factored form when the roots are rational; a line shows its slope-intercept form; every family shows its domain and range. Values are exact (a root of 7/6 is a fraction) and anything rounded is marked ≈. Drag a point along the curve, or move it with the arrow keys, to read x and y, and a table lists seven values centered on h or from a first x of your own, with \"undefined\" where a square root has no value. Key points can be hidden while the class works them out. Match my graph draws a numbered target with its equation hidden: the class picks the family and steers the sliders until its graph lies on it, or Reveal shows the equation. Print a sheet of 4 or 6 graphs, each with a box for its equation, and a key with the equations, vertices, roots and intercepts; the same sheet number always gives the same sheet. Fullscreen, a PNG snapshot, and a share link or QR; text on the stage is 24 px or more on a 1280 by 720 projector; nothing is stored on the device."
     }
    ]
   },

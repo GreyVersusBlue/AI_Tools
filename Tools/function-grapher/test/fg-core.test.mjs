@@ -5,6 +5,7 @@
 //
 // Expectations are typed in by hand or worked out here another way (whole-number arithmetic with BigInt, or reading the
 // printed equation back and evaluating it), never read from the model. Exits 1 on any failure.
+import '../../../_shared/rng.js';
 import '../fg-core.js';
 
 const F = FuncGrapher;
@@ -196,6 +197,39 @@ for (const f of IDS) for (const a of STEP_A) for (const h of HALVES) for (const 
   cells++;
 }
 ok(cells === 6 * 40 * 41 * 4 * 7, 'every table cell: ' + cells);
+
+// ---- the same graph ----
+// Two functions are one graph exactly when they agree at more places than the family has numbers: 9 of them here.
+const SPOTS = [-9, -4.5, -2, -0.5, 0, 1, 3.5, 6, 10];
+const same = (p, q) => p.family === q.family && SPOTS.every(x => { const u = F.evaluate(p, x), v = F.evaluate(q, x); return u === null || v === null ? u === v : Math.abs(u - v) <= 1e-9 * Math.max(1, Math.abs(u)); });
+eq([[P('linear', 2, 1, 3), P('linear', 2, 0, 1)], [P('exp', 2, 0, 1), P('exp', 1, -1, 1)], [P('exp', 1, 0.5, 0), P('exp', 1, 0, 0)], [P('exp', 1, 1, 0), P('exp', -1, 1, 0)], [P('quadratic', 1, 1, 0), P('quadratic', 1, -1, 0)], [P('quadratic', 1, 0, 0), P('abs', 1, 0, 0)]].map(([p, q]) => F.matches(p, q)), [true, true, false, false, false, false], 'matches is about the graph');
+let pairs = 0, hits = 0;
+for (const f of IDS) {
+  const some = []; for (const a of [-3, -1, -0.5, 0.5, 1, 2, 4]) for (const h of [-3, -1, 0, 0.5, 1, 2]) for (const k of [-4, 0, 1, 2.5]) some.push(P(f, a, h, k));
+  for (const p of some) for (const q of some) { pairs++; if (F.matches(p, q)) hits++; if (F.matches(p, q) !== same(p, q)) ok(false, `matches ${F.equationText(p)} and ${F.equationText(q)}`); }
+}
+ok(pairs === 6 * 168 * 168 && hits > 6 * 168, `matches agrees with the values on ${pairs} pairs (${hits} are one graph)`);
+
+// ---- the challenge and the sheet ----
+const fine = p => {
+  const n = F.normalize(p), parent = P(p.family, 1, 0, 0);
+  // two places to read it off the grid: a whole x with a value on halves, both on the plane
+  let seen = 0; for (let x = -10; x <= 10; x++) { const y = F.evaluate(p, x); if (y !== null && Math.abs(y) <= 10 && Number.isInteger(y * 2)) seen++; }
+  return JSON.stringify(n) === JSON.stringify(p) && !same(p, parent) && !F.matches(p, parent) && seen >= 2 && Math.abs(p.h) <= 6 && Math.abs(p.k) <= 6;
+};
+const fams = {}; let distinct = new Set();
+for (let s = 1; s <= 1000; s++) {
+  const t = F.challenge(s);
+  if (JSON.stringify(t) !== JSON.stringify(F.challenge(s)) || !fine(t)) ok(false, 'challenge ' + s + ': ' + F.equationText(t));
+  fams[t.family] = (fams[t.family] || 0) + 1; distinct.add(JSON.stringify(t));
+}
+ok(IDS.every(f => fams[f] > 100) && distinct.size > 500, 'a thousand targets: every family, never a parent, the same seed the same one ' + JSON.stringify(fams) + ' ' + distinct.size);
+for (let s = 1; s <= 1000; s++) for (const n of [4, 6]) {
+  const g = F.sheet(s, n);
+  if (g.length !== n || new Set(g.map(p => p.family)).size !== n || !g.every(fine) || JSON.stringify(g) !== JSON.stringify(F.sheet(s, n))) ok(false, `sheet ${s} of ${n}`);
+}
+ok(true, 'a thousand sheets of 4 and of 6');
+eq([F.seedOf(0), F.seedOf(12345), F.seedOf(NaN), F.seedOf(7.4)], [1, 9999, 1, 7], 'a sheet number is held to 1 to 9999');
 
 console.log(failed ? `fg-core: ${failed} FAILED, ${passed} passed` : `fg-core: all ${passed} passed`);
 process.exit(failed ? 1 : 0);

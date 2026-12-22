@@ -22,7 +22,15 @@
        equationText(p)         the same as one string: "y = −2(x − 3)² + 1", "y = 2^(x − 1) + 3"
        standard(p), factored(p)      the other two forms of a quadratic; slopeIntercept(p) of a line
        features(p)             vertex, axis, roots, endpoint, inflection point, asymptote, y-intercept, domain, range
-       table(p, start)         7 rows, x going up by 1 */
+       table(p, start)         7 rows, x going up by 1
+
+   THE CHALLENGE AND THE SHEET (these two need _shared/rng.js loaded first; the rest does not).
+       challenge(seed)         a hidden target { family, a, h, k }: the same seed gives the same one, never a parent
+       matches(p, target)      true when the two are the SAME GRAPH. Not the same as equal a, h and k: y = 2(x − 1) + 3
+                               is y = 2x + 1, and 2·2^x is 2^(x + 1), and a class that draws the target has matched it
+       sheet(seed, count)      4 or 6 graphs, each from a different family
+   A target is chosen to be read off the grid: h and k are whole numbers from −6 to 6, a is one of a few simple values,
+   a line has h = 0 (its h cannot be seen), and an exponential with h ≠ 0 has a = 1 or −1. */
 (function (root) {
   'use strict';
 
@@ -215,11 +223,45 @@
     return rows;
   }
 
+  /* ── the challenge and the sheet ── */
+  var SEED_MAX = 9999, REACH = 6;
+  var TARGET_A = { linear: [0.5, 1, 2, 3], quadratic: [0.5, 1, 2], abs: [0.5, 1, 2, 3], sqrt: [1, 2, 3], cubic: [0.5, 1, 2] };
+  function matches(p, q) {
+    if (!p || !q || p.family !== q.family) return false;
+    if (p.family === 'linear') return p.a === q.a && p.k - p.a * p.h === q.k - q.a * q.h;
+    /* a·2^(x − h) = (a·2^(−h))·2^x; a power of 2 with a half in it is irrational, so a tie to 1e-12 is an equality */
+    if (p.family === 'exp') return p.k === q.k && p.a * q.a > 0 && Math.abs(p.a * Math.pow(2, q.h - p.h) / q.a - 1) < 1e-12;
+    return p.a === q.a && p.h === q.h && p.k === q.k;
+  }
+  function target(rng, id) {
+    var R = root.Rng, parent = parentOf(id), p;
+    do {
+      var sign = rng() < 0.5 ? -1 : 1, h = R.int(rng, -REACH, REACH), k = R.int(rng, -REACH, REACH), a;
+      if (id === 'exp') { a = R.pick(rng, [1, 1, 3]); if (a === 3) h = 0; }
+      else a = R.pick(rng, TARGET_A[id]);
+      if (id === 'linear') h = 0;
+      p = normalize({ family: id, a: sign * a, h: h, k: k });
+    } while (matches(p, parent));
+    return p;
+  }
+  function seedOf(v) { return typeof v === 'number' && isFinite(v) ? Math.max(1, Math.min(SEED_MAX, Math.round(v))) : 1; }
+  function challenge(seed) {
+    var rng = root.Rng.make(seedOf(seed));
+    return target(rng, root.Rng.pick(rng, FAMILIES).id);
+  }
+  function sheet(seed, count) {
+    /* its own run of seeds, so graph 1 of sheet 12 does not give away target 12 */
+    var rng = root.Rng.make(100000 + seedOf(seed)), ids = FAMILIES.map(function (f) { return f.id; });
+    for (var i = ids.length - 1; i > 0; i--) { var j = root.Rng.int(rng, 0, i), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    return ids.slice(0, count === 4 ? 4 : 6).map(function (id) { return target(rng, id); });
+  }
+
   root.FuncGrapher = {
     MINUS: MINUS, FAMILIES: FAMILIES, A_MAX: A_MAX, A_STEP: A_STEP, HK_MAX: HK_MAX, HK_STEP: HK_STEP, ROWS: ROWS, START_MIN: START_MIN, START_MAX: START_MAX,
     family: family, normalize: normalize, parentOf: parentOf, evaluate: evaluate, sample: sample,
     valueText: valueText, pointText: pointText, plain: plain,
     equationParts: equationParts, partsText: partsText, equationText: equationText, standard: standard, factored: factored, slopeIntercept: slopeIntercept,
-    roots: roots, features: features, table: table, tableStart: tableStart
+    roots: roots, features: features, table: table, tableStart: tableStart,
+    SEED_MAX: SEED_MAX, seedOf: seedOf, matches: matches, challenge: challenge, sheet: sheet
   };
 })(typeof window !== 'undefined' ? window : globalThis);

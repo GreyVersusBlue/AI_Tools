@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Function Families Grapher</title>
-<meta name="description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, roots, intercepts, asymptote, domain and range are marked, with a table of values and a point to drag along the curve. Nothing is stored.">
+<meta name="description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and base 2 exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, a quadratic's roots, the y-intercept and the asymptote are marked, with domain, range and a table of values beside it. Match a hidden graph as a class, or print a graph sheet with its key. Nothing is stored.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/156-function-grapher.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/156-function-grapher.html">
 <meta property="og:title" content="Function Families Grapher — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, roots, intercepts, asymptote, domain and range are marked, with a table of values and a point to drag along the curve. Nothing is stored.">
+<meta property="og:description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and base 2 exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, a quadratic's roots, the y-intercept and the asymptote are marked, with domain, range and a table of values beside it. Match a hidden graph as a class, or print a graph sheet with its key. Nothing is stored.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Function Families Grapher — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, roots, intercepts, asymptote, domain and range are marked, with a table of values and a point to drag along the curve. Nothing is stored.">
+<meta name="twitter:description" content="A projector graph of six function families (linear, quadratic, absolute value, square root, cubic and base 2 exponential) in the form y = a·f(x − h) + k. Three sliders move the graph while its parent stays dashed behind it; the vertex, a quadratic's roots, the y-intercept and the asymptote are marked, with domain, range and a table of values beside it. Match a hidden graph as a class, or print a graph sheet with its key. Nothing is stored.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <!-- 156 Function Families Grapher (wishlist WM01, AI-455, 2026-12-21). A teacher-run projector page on the simulation kit
      (_shared/sim-kit.js; its header is the reference). Every number and every equation comes from ONE place,
@@ -33,14 +33,21 @@
      plane the handle waits at the top or bottom edge and the key says so; the reading is still the true value.
 
      Nothing is stored on this device (a sim writes no localStorage). The setup travels in a ?sim= link or a file. No
-     typed equations: that waits for a shared expression parser. The match-my-graph challenge and the printed sheet are
-     session 2 (BACKLOG.md, 156). -->
+     typed equations: that waits for a shared expression parser.
+
+     MATCH MY GRAPH draws a hidden target as a wide band and hides every equation until the class's graph lies on it (or
+     Reveal). A match is looked for when a slider is let go, so sweeping past the target does not win. It compares graphs, not
+     a, h and k: two settings can be one graph. The target number is the seed: the same number is the same target.
+
+     THE PRINTED SHEET is 4 or 6 graphs from a sheet number, each with a line for its equation, and a key. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/sim-kit.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
 <style>
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
@@ -52,16 +59,18 @@
   /* the picture's own colours, scoped to the picture. Colour is never the only signal: the parent is dashed, and each
      mark has a shape of its own that the key repeats beside its name. The stage is a .paper-sheet, white in both themes,
      so there is one set of colours. */
-  #svg { --fg-graph: #1f5fa8; --fg-mark: #b4531a; --fg-trace: #6a2c91; }
+  #svg { --fg-graph: #1f5fa8; --fg-mark: #b4531a; --fg-trace: #6a2c91; --fg-target: #3f8f43; }
   #svg text { font-size: 28px; font-weight: 600; fill: var(--ink); }
   #svg text.fg-eq { font-size: 38px; font-weight: 700; fill: var(--fg-graph); }
-  #svg tspan.fg-sup { font-size: 0.75em; }
+  #svg text.fg-eq tspan.fg-sup { font-size: 0.75em; }
+  #svg text.fg-eq-target { fill: #2f6e33; }
   #svg text.fg-tick { fill: var(--muted); paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
   .fg-frame { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
   .fg-grid { stroke: var(--line); stroke-width: 1; }
   .fg-axis { stroke: var(--ink); stroke-width: 2.5; }
   .fg-parent { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-dasharray: 10 8; stroke-linejoin: round; }
   .fg-graph { fill: none; stroke: var(--fg-graph); stroke-width: 6; stroke-linejoin: round; }
+  .fg-target { fill: none; stroke: var(--fg-target); stroke-width: 15; stroke-linejoin: round; }
   .fg-guide { stroke: var(--fg-mark); stroke-width: 3; stroke-dasharray: 3 7; stroke-linecap: round; }
   .fg-mark { fill: var(--fg-mark); stroke: var(--card); stroke-width: 2.5; }
   .fg-open { fill: var(--card); stroke: var(--fg-mark); stroke-width: 5; }
@@ -79,7 +88,7 @@
   .fg-family select { width: 100%; }
   #ctl .sim-value { font-size: 1.5rem; font-weight: 700; }
   .fg-eqline { margin: 0; font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
-  .fg-eqline sup { font-size: 0.8em; line-height: 0; }
+  .fg-eqline sup { font-size: 1em; line-height: 0; }
   #outs .sim-readouts, #outs .sim-readout > .sim-label, #outs .sim-readout > .sim-value { font-size: 1.5rem; }
   #outs [data-sim-part="value"] { white-space: normal; text-align: right; overflow-wrap: anywhere; min-width: 0; }
   .fg-table { width: 100%; border-collapse: collapse; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
@@ -91,6 +100,39 @@
   .fg-first input { width: 6.5rem; }
   .fg-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
   #bar { gap: 0.35rem; }
+  .fg-box { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .fg-box h2 { margin: 0; font-size: 1.25rem; }
+  .fg-box label { font-size: 1.1rem; font-weight: 600; }
+  .fg-box select, .fg-box input { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; border: 2px solid var(--line-strong); border-radius: 8px;
+    background: var(--card); color: var(--ink); font: inherit; font-size: 1.1rem; }
+  .fg-box input { width: 6.5rem; }
+  .fg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .fg-say { margin: 0; font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
+  .fg-say span { display: inline-block; max-width: 100%; }
+  .fg-say sup { font-size: 1em; line-height: 0; }
+  #chReveal, #chEnd, #chNew { padding: 0.4rem 0.6rem; }
+
+  /* the printed sheets: black on white, sized in points (paper only; #printArea.pk-paper) */
+  .fg-print { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .fg-print h1 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 4pt; }
+  .fg-print p { margin: 0 0 4pt; font-size: 11pt; }
+  .fg-print .fg-who { display: flex; gap: 24pt; }
+  .fg-print .fg-blank { display: inline-block; border-bottom: 0.8pt solid #000; min-width: 2in; }
+  .fg-print .fg-graphs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8pt 16pt; }
+  .fg-print .fg-one { break-inside: avoid; page-break-inside: avoid; box-sizing: border-box; padding: 0 0 4pt; }
+  .fg-print .fg-one svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+  .fg-print .fg-n4 .fg-one svg { max-width: 3.4in; }
+  .fg-print .fg-n6 .fg-one svg { max-width: 2.15in; margin-top: -13pt; }
+  .fg-print .fg-one svg text { font-family: Arial, Helvetica, sans-serif; font-weight: 600; fill: #000; }
+  .fg-print .fg-n4 .fg-one svg text { font-size: 10px; }
+  .fg-print .fg-n6 .fg-one svg text { font-size: 14px; }
+  .fg-print .fg-one b { font-size: 12pt; }
+  .fg-print .fg-ans { display: flex; align-items: flex-end; box-sizing: border-box; min-height: 0.42in; margin: 4pt 0 0; padding: 0 8pt 6pt; border: 1pt solid #000; font-size: 12pt; }
+  .fg-print .fg-keyl { margin: 0; padding: 0; list-style: none; }
+  .fg-print .fg-keyl li { break-inside: avoid; page-break-inside: avoid; font-size: 11pt; margin: 0 0 7pt; padding: 0 0 6pt; border-bottom: 0.5pt solid #000; }
+  .fg-print .fg-keyl li b { font-size: 13pt; }
+  .fg-print .fg-keyl li span { display: block; margin: 2pt 0 0 14pt; }
+  .fg-print sup { font-size: 0.75em; line-height: 0; }
 </style>
 </head>
 <body>
@@ -115,6 +157,19 @@
       <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="A coordinate plane"></svg>
     </div>
     <div id="panel" class="sim-side">
+      <section class="fg-box" aria-labelledby="matchH">
+        <h2 id="matchH">Match my graph</h2>
+        <p class="fg-say" id="chSay" hidden></p>
+        <div class="fg-row">
+          <button type="button" class="sim-btn" id="chNew">New target</button>
+          <button type="button" class="sim-btn" id="chReveal" hidden>Reveal</button>
+          <button type="button" class="sim-btn" id="chEnd" hidden>End</button>
+        </div>
+        <div class="fg-row" id="chNumRow" hidden>
+          <label for="chNum">Target number</label>
+          <input type="number" id="chNum" min="1" max="9999" step="1">
+        </div>
+      </section>
       <div class="fg-family">
         <label for="family">Function family</label>
         <select id="family"></select>
@@ -130,16 +185,40 @@
         <input type="number" id="first" min="-13" max="7" step="0.5">
         <button type="button" class="sim-btn" id="centre">Center on h</button>
       </div>
-      <p class="fg-note">Drag the round point along the curve, or focus it and press the arrow keys. A value marked ≈ is rounded; every other value is exact.</p>
+      <p class="fg-note">Drag the round point along the curve, or focus it and press Left or Right. A value marked ≈ is rounded; every other value is exact.</p>
+      <section class="fg-box" aria-labelledby="printH">
+        <h2 id="printH">Print a graph sheet</h2>
+        <div class="fg-row">
+          <label for="shNum">Sheet number</label>
+          <input type="number" id="shNum" min="1" max="9999" step="1">
+        </div>
+        <div class="fg-row">
+          <label for="shCount">Graphs</label>
+          <select id="shCount"><option value="4">4</option><option value="6">6</option></select>
+        </div>
+        <label for="printWhat">What to print</label>
+        <select id="printWhat">
+          <option value="all">Graph sheet and key</option>
+          <option value="sheet">Graph sheet only</option>
+          <option value="key">Key only</option>
+        </select>
+        <div class="fg-row">
+          <button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
+          <button type="button" class="sim-btn" id="print">Print</button>
+        </div>
+      </section>
     </div>
   </div>
 </main>
+<div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/rng.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="function-grapher/fg-core.js"></script>
 <script>
@@ -158,7 +237,9 @@
 
   var DEFAULT = { family: 'quadratic', a: 1, h: 1, k: -4 }, DEFAULT_X = 4;
   /* start: the table's first x, or null to keep it centered on h */
-  var S = { p: F.normalize(DEFAULT), x: DEFAULT_X, points: true, start: null };
+  /* ch: the challenge, or null: { seed, target, state: 'run' | 'matched' | 'revealed' } */
+  var S = { p: F.normalize(DEFAULT), x: DEFAULT_X, points: true, start: null, ch: null, sheet: { seed: 1, count: 6 } };
+  function hiding() { return !!S.ch && S.ch.state === 'run'; }
 
   function el(name, attrs, parent, text) {
     var n = document.createElementNS(NS, name);
@@ -208,6 +289,7 @@
     axis: function (x, y, g) { el('line', { x1: x, y1: y - 13, x2: x, y2: y + 13, 'class': 'fg-guide' }, g); },
     asymptote: function (x, y, g) { el('line', { x1: x - 18, y1: y, x2: x + 18, y2: y, 'class': 'fg-guide' }, g); },
     parent: function (x, y, g) { el('line', { x1: x - 18, y1: y, x2: x + 18, y2: y, 'class': 'fg-parent' }, g); },
+    target: function (x, y, g) { el('line', { x1: x - 18, y1: y, x2: x + 18, y2: y, 'class': 'fg-target' }, g); },
     trace: function (x, y, g) { el('circle', { cx: x, cy: y, r: 12, 'class': 'fg-knobkey' }, g); }
   };
   function mark(kind, x, y) { if (onPlane(x, y)) SHAPES[kind](X(x), Y(y), gMarks); }
@@ -245,11 +327,12 @@
   function drawKey(f, y) {
     clear(gKey); keyY = 38;
     keyLine(F.equationParts(F.parentOf(S.p.family)), 'parent');
+    if (S.ch) keyLine('target', 'target', 8);
     keyLine('x = ' + F.valueText(S.x), 'trace', 8);
     keyLine(eqOrApprox('y', F.valueText(y)));
     if (Math.abs(y) > 10) keyLine('off the grid');
     if (!graphEl) keyLine('graph off grid', '', 8);
-    if (!S.points) return;
+    if (!S.points || hiding()) return;
     if (f.slope) keyLine('slope ' + f.slope.text, '', 8);
     [['vertex', 'vertex'], ['endpoint', 'endpoint'], ['inflection', 'inflection pt.']].forEach(function (r) {
       if (f[r[0]]) { keyLine(r[1], 'vertex', 8); keyLine(f[r[0]].text); }
@@ -291,14 +374,16 @@
   $('family').addEventListener('change', function () {
     S.p = F.normalize({ family: $('family').value, a: S.p.a, h: S.p.h, k: S.p.k });
     refresh();
-    announcer.announce(F.family(S.p.family).label + '. ' + describe(), { throttleMs: 0 });
+    if (!checkMatch()) announcer.announce(F.family(S.p.family).label + '. ' + describe(), { throttleMs: 0 });
   });
   var panel = SimKit.controls($('ctl'), [
-    { type: 'slider', id: 'a', label: 'a', min: -F.A_MAX, max: F.A_MAX, step: F.A_STEP, value: S.p.a, format: F.plain, hint: 'Stretches or shrinks the graph; below 0 it flips. Never 0.' },
-    { type: 'slider', id: 'h', label: 'h', min: -F.HK_MAX, max: F.HK_MAX, step: F.HK_STEP, value: S.p.h, format: F.plain, hint: 'Moves the graph left and right' },
-    { type: 'slider', id: 'k', label: 'k', min: -F.HK_MAX, max: F.HK_MAX, step: F.HK_STEP, value: S.p.k, format: F.plain, hint: 'Moves the graph up and down' },
+    { type: 'slider', id: 'a', label: 'a: stretch, shrink, flip', min: -F.A_MAX, max: F.A_MAX, step: F.A_STEP, value: S.p.a, format: F.plain },
+    { type: 'slider', id: 'h', label: 'h: left or right', min: -F.HK_MAX, max: F.HK_MAX, step: F.HK_STEP, value: S.p.h, format: F.plain },
+    { type: 'slider', id: 'k', label: 'k: up or down', min: -F.HK_MAX, max: F.HK_MAX, step: F.HK_STEP, value: S.p.k, format: F.plain },
     { type: 'toggle', id: 'points', label: 'Show key points', value: true }
   ]);
+  /* a match counts when the slider is let go (change), not while it passes by (input) */
+  $('ctl').addEventListener('change', function () { checkMatch(); });
   panel.onChange(function (id, v) {
     if (id === 'points') S.points = !!v;
     else {
@@ -317,7 +402,7 @@
     if (l) t.form = l.text;
     if (q) {
       t.standard = q.text;
-      t.factored = F.factored(S.p) || (f.roots.kind === 'none' ? 'none: no real roots' : 'none: the roots are irrational');
+      t.factored = F.factored(S.p) || (f.roots.kind === 'none' ? 'none: no real roots' : 'none with rational numbers: the roots are irrational');
       t.roots = f.roots.kind === 'none' ? 'none' : f.roots.texts.join(' and ') + (f.roots.kind === 'double' ? ' (double)' : '');
     }
     ['vertex', 'endpoint', 'inflection', 'axis', 'asymptote'].forEach(function (k) { if (f[k]) t[k] = f[k].text; });
@@ -327,12 +412,17 @@
       row.hidden = !has;
       if (has) outs.setText(o[0], t[o[0]]);
     });
-    $('outs').hidden = !S.points;
+    $('outs').hidden = !S.points || hiding();
   }
   function showEquation() {
     var box = $('eq');
     clear(box);
-    F.equationParts(S.p).forEach(function (q) {
+    box.hidden = hiding();
+    if (!hiding()) putEquation(box, S.p);
+  }
+  /* an equation as HTML, its exponent in a <sup> */
+  function putEquation(box, p) {
+    F.equationParts(p).forEach(function (q) {
       var n = q.sup ? document.createElement('sup') : document.createTextNode(q.t);
       if (q.sup) n.textContent = q.t;
       box.appendChild(n);
@@ -364,26 +454,82 @@
   /* ── one refresh for everything ── */
   function traceWords() { return 'Point ' + F.pointText(S.x, F.evaluate(S.p, S.x)); }
   function describe() {
+    if (hiding()) return 'Target ' + S.ch.seed + ' is drawn, its equation hidden. ' + traceWords() + ' on your graph.';
     return 'Graph of ' + F.equationText(S.p) + '. ' + traceWords() + '.' + (graphEl ? '' : ' The graph is off the grid.');
   }
   function refresh() {
     holdX();
     var f = F.features(S.p), y = F.evaluate(S.p, S.x), at = traceAt();
     clear(gCurves); clear(gMarks);
+    if (S.ch) curve(S.ch.target, 'fg-target');
     curve(F.parentOf(S.p.family), 'fg-parent');
     graphEl = curve(S.p, 'fg-graph');
-    if (S.points) drawMarks(f);
+    if (S.points && !hiding()) drawMarks(f);
     drawKey(f, y);
-    eqText(F.equationParts(S.p), { x: PX - 4, y: 35, 'class': 'fg-eq' }, gKey);
+    var line = { x: PX - 4, y: 35, 'class': 'fg-eq' };
+    if (hiding()) el('text', line, gKey, 'Match the target graph');
+    else if (S.ch && S.ch.state === 'revealed') { line['class'] = 'fg-eq fg-eq-target'; eqText(F.equationParts(S.ch.target), line, gKey, 'target: '); }
+    else eqText(F.equationParts(S.p), line, gKey);
     traceEl.setAttribute('transform', 'translate(' + r2(at.x) + ' ' + r2(at.y) + ')');
     drag.setValueText(traceWords());
     svg.setAttribute('aria-label', 'A coordinate plane from −10 to 10. ' + describe());
     $('family').value = S.p.family;
     panel.setValues({ a: S.p.a, h: S.p.h, k: S.p.k, points: S.points }, { silent: true });
-    showEquation(); showOuts(f); showTable();
+    showEquation(); showOuts(f); showTable(); showChallenge();
+    $('shNum').value = String(S.sheet.seed); $('shCount').value = String(S.sheet.count);
   }
+
+  /* ── match my graph ── */
+  function showChallenge() {
+    var c = S.ch, box = $('chSay');
+    ['chReveal', 'chEnd', 'chNumRow'].forEach(function (id) { $(id).hidden = !c; });
+    $('chReveal').disabled = !hiding();
+    /* while it runs the stage itself says what to do, and the room is kept for the three sliders */
+    box.hidden = !c || hiding();
+    clear(box);
+    if (!c) return;
+    $('chNum').value = String(c.seed);
+    if (hiding()) return;
+    var eq = document.createElement('span');
+    putEquation(eq, c.state === 'matched' ? c.won : c.target);
+    box.appendChild(document.createTextNode(c.state === 'matched' ? 'It matches: ' : 'The target is '));
+    box.appendChild(eq);
+  }
+  /* the class starts from the parent of the family on show, which is never the target */
+  function startTarget(seed) {
+    seed = F.seedOf(seed);
+    S.ch = { seed: seed, target: F.challenge(seed), state: 'run', won: null };
+    S.p = F.parentOf(S.p.family); S.x = 0;
+    refresh();
+    announcer.announce('Target ' + seed + ' is drawn. Pick the family, then move a, h and k until your graph is the same one.', { throttleMs: 0 });
+  }
+  function checkMatch() {
+    if (!hiding() || !F.matches(S.p, S.ch.target)) return false;
+    S.ch.state = 'matched'; S.ch.won = F.normalize(S.p);
+    refresh();
+    announcer.announce('It matches: ' + F.equationText(S.p) + '.', { throttleMs: 0 });
+    return true;
+  }
+  $('chNew').addEventListener('click', function () {
+    var n = 1 + Math.floor(Math.random() * F.SEED_MAX);
+    startTarget(S.ch && n === S.ch.seed ? n % F.SEED_MAX + 1 : n);
+  });
+  $('chNum').addEventListener('change', function () { startTarget(parseFloat($('chNum').value)); });
+  $('chReveal').addEventListener('click', function () {
+    if (!hiding()) return;
+    S.ch.state = 'revealed';
+    refresh();
+    $('chNew').focus();
+    announcer.announce('The target is ' + F.equationText(S.ch.target) + '.', { throttleMs: 0 });
+  });
+  $('chEnd').addEventListener('click', function () {
+    S.ch = null;
+    refresh();
+    $('chNew').focus();
+    announcer.announce('Challenge ended. ' + describe(), { throttleMs: 0 });
+  });
   function reset() {
-    S.p = F.normalize(DEFAULT); S.x = DEFAULT_X; S.points = true; S.start = null;
+    S.p = F.normalize(DEFAULT); S.x = DEFAULT_X; S.points = true; S.start = null; S.ch = null;
     refresh();
     announcer.announce('Back to the start. ' + describe(), { throttleMs: 0 });
   }
@@ -394,9 +540,110 @@
     announcer.announce('The parent. ' + describe(), { throttleMs: 0 });
   });
 
+  /* ── print: a sheet of 4 or 6 graphs, and its key (letter, portrait) ── */
+  function h(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  /* one graph for paper: 12 units to a square, a little room outside for the end numbers' halves */
+  function paperPlane(p, n) {
+    var u = 12, m = 5, W = 20 * u + 2 * m, s = el('svg', { viewBox: '0 0 ' + W + ' ' + W, role: 'img', 'aria-label': 'Graph ' + n });
+    function px(x) { return m + (x + 10) * u; }
+    function py(y) { return m + (10 - y) * u; }
+    for (var i = -10; i <= 10; i++) {
+      var a = i === 0 ? { stroke: '#000', 'stroke-width': 1.6 } : { stroke: '#999', 'stroke-width': i % 5 ? 0.4 : 0.8 };
+      el('line', { x1: px(i), y1: m, x2: px(i), y2: W - m, stroke: a.stroke, 'stroke-width': a['stroke-width'] }, s);
+      el('line', { x1: m, y1: py(i), x2: W - m, y2: py(i), stroke: a.stroke, 'stroke-width': a['stroke-width'] }, s);
+    }
+    [-10, -5, 5, 10].forEach(function (v) {
+      var halo = { stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, t = F.plain(v);
+      var tx = el('text', halo, s, t); tx.setAttribute('x', px(v) + (v === -10 ? 2 : v === 10 ? -2 : 0)); tx.setAttribute('y', py(0) + 14); tx.setAttribute('text-anchor', v === -10 ? 'start' : v === 10 ? 'end' : 'middle');
+      var ty = el('text', halo, s, t); ty.setAttribute('x', px(0) - 4); ty.setAttribute('y', py(v) + (v === 10 ? 11 : v === -10 ? -2 : 5)); ty.setAttribute('text-anchor', 'end');
+    });
+    var d = F.sample(p, -10, 10, 300, 10).map(function (q) { return 'M' + q.map(function (pt) { return r2(px(pt.x)) + ' ' + r2(py(pt.y)); }).join('L'); }).join('');
+    el('path', { d: d, fill: 'none', stroke: '#000', 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, s);
+    return s;
+  }
+  function sheetPage(list) {
+    var pg = h('section', 'pk-page fg-sheetpage');
+    pg.appendChild(h('h1', '', 'Write the equation: graph sheet ' + S.sheet.seed));
+    var who = h('p', 'fg-who');
+    ['Name', 'Date'].forEach(function (x) { var sp = h('span', '', x + ' '); sp.appendChild(h('span', 'fg-blank')); who.appendChild(sp); });
+    pg.appendChild(who);
+    var from = h('p', '', 'Each graph is one of these moved, stretched, shrunk or flipped: ');
+    F.FAMILIES.forEach(function (f, i) { if (i) from.appendChild(document.createTextNode(', ')); putEquation(from, F.parentOf(f.id)); });
+    from.appendChild(document.createTextNode('. Write its equation in the box.'));
+    pg.appendChild(from);
+    var grid = h('div', 'fg-graphs fg-n' + list.length);
+    list.forEach(function (p, i) {
+      var one = h('div', 'fg-one');
+      one.appendChild(h('b', '', (i + 1) + '.'));
+      one.appendChild(paperPlane(p, i + 1));
+      one.appendChild(h('p', 'fg-ans', 'y ='));
+      grid.appendChild(one);
+    });
+    pg.appendChild(grid);
+    return pg;
+  }
+  function keyWords(p) {
+    var f = F.features(p), out = [];
+    if (f.slope) out.push('slope ' + f.slope.text);
+    if (f.vertex) out.push('vertex ' + f.vertex.text);
+    if (f.endpoint) out.push('endpoint ' + f.endpoint.text);
+    if (f.inflection) out.push('inflection point ' + f.inflection.text);
+    if (f.asymptote) out.push('asymptote ' + f.asymptote.text);
+    if (f.roots) out.push(f.roots.kind === 'none' ? 'no real roots' : f.roots.kind === 'double' ? 'double root ' + f.roots.texts[0] : 'roots ' + f.roots.texts.join(' and '));
+    out.push(f.yInt ? 'y-intercept ' + f.yInt.text : 'no y-intercept');
+    return out.join('; ');
+  }
+  function keyPage(list) {
+    var pg = h('section', 'pk-page fg-keypage');
+    pg.appendChild(h('h1', '', 'Answer key: graph sheet ' + S.sheet.seed));
+    pg.appendChild(h('p', '', 'Another equation of the same graph is right too: a line written from any of its points, a quadratic in standard or factored form, an exponential with another a and h.'));
+    var ol = h('ol', 'fg-keyl');
+    list.forEach(function (p, i) {
+      var li = h('li'), b = h('b', '', (i + 1) + '. '), q = F.standard(p), fac = F.factored(p);
+      putEquation(b, p);
+      li.appendChild(b);
+      li.appendChild(h('span', '', F.family(p.family).label + ': ' + keyWords(p)));
+      if (q && q.text !== F.equationText(p)) li.appendChild(h('span', '', 'Standard form ' + q.text));
+      if (fac && fac !== F.equationText(p)) li.appendChild(h('span', '', 'Factored form ' + fac));
+      ol.appendChild(li);
+    });
+    pg.appendChild(ol);
+    return pg;
+  }
+  /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses neither, gets
+     the sheet on beforeprint (the same three ways in as SimKit.mountPrint, written out, as 152 does, for its three choices) */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function buildPrint() {
+    readSheet();
+    var area = $('printArea'), what = $('printWhat').value, top = h('div', 'fg-print'), list = F.sheet(S.sheet.seed, S.sheet.count);
+    built = true;
+    clear(area);
+    if (what !== 'key') top.appendChild(sheetPage(list));
+    if (what !== 'sheet') top.appendChild(keyPage(list));
+    area.appendChild(top);
+  }
+  function printIt() { buildPrint(); window.print(); }
+  $('print').addEventListener('click', printIt);
+  $('preview').addEventListener('click', function () {
+    buildPrint();
+    PrintKit.preview({ trigger: $('preview'), onPrint: function () { printIt(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) buildPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+  /* read as it stands, so a number just typed prints even when Ctrl+P comes before the box is left */
+  function readSheet() { S.sheet = { seed: F.seedOf(parseFloat($('shNum').value)), count: $('shCount').value === '4' ? 4 : 6 }; }
+  $('shNum').addEventListener('change', function () { readSheet(); $('shNum').value = String(S.sheet.seed); });
+  $('shCount').addEventListener('change', readSheet);
+
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
-    SimKit.snapshot.save($('stage'), { filename: S.p.family + '-graph', width: 900, caption: F.equationText(S.p), announcer: announcer })
+    SimKit.snapshot.save($('stage'), { filename: S.ch ? 'target-' + S.ch.seed : S.p.family + '-graph', width: 900, caption: hiding() ? 'Match the target graph' : S.ch && S.ch.state === 'revealed' ? 'Target: ' + F.equationText(S.ch.target) : F.equationText(S.p), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
@@ -410,24 +657,27 @@
   var link = window.simState = SimKit.state({
     tool: 'function-grapher',
     get: function () {
-      var o = { family: S.p.family, a: S.p.a, h: S.p.h, k: S.p.k, x: S.x, points: S.points };
+      var o = { family: S.p.family, a: S.p.a, h: S.p.h, k: S.p.k, x: S.x, points: S.points, sheet: S.sheet.seed, count: S.sheet.count };
       if (S.start !== null) o.start = S.start;
+      if (S.ch) { o.target = S.ch.seed; o.shown = S.ch.state !== 'run'; }
       return o;
     },
     validate: function (v) {
       if (typeof v.family !== 'string') return null;
       var x = typeof v.x === 'number' && isFinite(v.x) ? Math.round(Math.max(-10, Math.min(10, v.x)) * 2) / 2 : 0;
-      return { p: F.normalize(v), x: x === 0 ? 0 : x, points: v.points !== false, start: typeof v.start === 'number' && isFinite(v.start) ? F.tableStart(v.start) : null };
+      /* the seed travels, not the answer; a target already matched or revealed opens revealed */
+      var ch = typeof v.target === 'number' && isFinite(v.target) ? { seed: F.seedOf(v.target), target: F.challenge(v.target), state: v.shown === true ? 'revealed' : 'run', won: null } : null;
+      return { ch: ch, sheet: { seed: F.seedOf(v.sheet), count: v.count === 4 ? 4 : 6 }, p: F.normalize(v), x: x === 0 ? 0 : x, points: v.points !== false, start: typeof v.start === 'number' && isFinite(v.start) ? F.tableStart(v.start) : null };
     },
     set: function (c) {
-      S.p = c.p; S.x = c.x; S.points = c.points; S.start = c.start;
+      S.p = c.p; S.x = c.x; S.points = c.points; S.start = c.start; S.ch = c.ch; S.sheet = c.sheet;
       refresh();
-      announcer.announce('Opened a shared graph. ' + describe(), { throttleMs: 0 });
+      if (!checkMatch()) announcer.announce('Opened a shared graph. ' + describe(), { throttleMs: 0 });
     },
     title: 'Share this graph',
     noun: 'this graph',
     filename: 'function-graph',
-    note: 'The family, a, h and k, the point on the curve and the table’s first x travel in the link.',
+    note: 'The family, a, h and k, the point on the curve, the key-points switch, the table’s first x, the target (and whether it is revealed) and the sheet number and size travel in the link.',
     onMessage: say
   });
   link.mountShare($('share'));
@@ -435,7 +685,7 @@
   window.mounted = SimKit.mountStage($('simApp'), { fullscreenButton: $('full'), hotkeys: { r: reset } });
 
   /* for the suite */
-  window.fg = { state: S, refresh: refresh, set: function (o) { S.p = F.normalize(o); if (typeof o.x === 'number') S.x = o.x; refresh(); }, X: X, Y: Y, describe: describe };
+  window.fg = { state: S, refresh: refresh, set: function (o) { S.p = F.normalize(o); if (typeof o.x === 'number') S.x = o.x; refresh(); }, X: X, Y: Y, describe: describe, start: startTarget, build: buildPrint };
 
   refresh();
   window.__ready = true;
