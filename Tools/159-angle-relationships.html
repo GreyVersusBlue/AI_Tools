@@ -99,9 +99,48 @@
   .ar-handle:focus-visible .ar-hit { stroke: #1a1a1a; stroke-width: 3; stroke-dasharray: 6 4; }
 
   /* the side column is controls only: what the room reads is on the stage, at 28 px */
-  #ctl .sim-choice { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; }
-  #ctl .sim-choice legend { grid-column: 1 / -1; }
+  .ar-kind { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.4rem; }
+  .ar-kind label { font-size: 1.1rem; font-weight: 700; }
+  .ar-kind select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; border: 2px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 1.2rem; }
   .ar-pairrow { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0; }
+  #wsOuts .sim-readouts, #wsOuts .sim-readout > .sim-label { font-size: 1.5rem; }
+  #wsOuts .sim-readout > .sim-value { font-size: 1.6rem; }
+  #wsOuts [data-sim-part="value"] { white-space: normal; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+  .ar-printbtns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* a worksheet figure on the stage and on paper: a 300 by 200 picture, text 13 units */
+  .ar-ps text { font-size: 13px; font-weight: 600; fill: #1a1a1a; }
+  #svg .ar-ps text.ar-lab { font-size: 13px; }
+  #svg .ar-ps text.ar-note { font-size: 11px; font-weight: 500; fill: #555; }
+  .ar-ps .ar-par, .ar-ps .ar-side { stroke-width: 1.8; }
+  .ar-ps .ar-trans, .ar-ps .ar-ray { stroke-width: 2; }
+  .ar-ps .ar-arc.ar-lit, .ar-ps .ar-arc.ar-lit2 { stroke-width: 2; }
+  .ar-ps .ar-ext { stroke-width: 2; stroke-dasharray: 6 4; }
+  .ar-ps .ar-chev { stroke-width: 1.4; }
+  .ar-ps .ar-rt { stroke-width: 1.4; }
+
+  /* the printed sheets: black on white, sized in points (paper only; #printArea.pk-paper) */
+  .ar-print { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .ar-print h1 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 4pt; }
+  .ar-print .ar-who { font-size: 11pt; margin: 0 0 6pt; display: flex; gap: 24pt; }
+  .ar-print .ar-blank { display: inline-block; border-bottom: 0.8pt solid #000; min-width: 2in; }
+  .ar-print .ar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14pt; }
+  .ar-print .ar-prob { break-inside: avoid; page-break-inside: avoid; box-sizing: border-box; padding: 3pt 0 7pt; }
+  .ar-print .ar-prob .ar-num { font-size: 11pt; font-weight: 700; margin: 0 0 2pt; }
+  .ar-print .ar-prob svg { display: block; width: 100%; max-width: 2.7in; height: auto; color: #000; }
+  .ar-print .ar-prob svg text { font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 600; fill: #000; }
+  .ar-print .ar-prob svg text.ar-note { font-size: 10px; font-weight: 400; fill: #000; }
+  .ar-print .ar-prob svg .ar-par, .ar-print .ar-prob svg .ar-side, .ar-print .ar-prob svg .ar-trans, .ar-print .ar-prob svg .ar-ray, .ar-print .ar-prob svg .ar-chev, .ar-print .ar-prob svg .ar-rt { stroke: #000; }
+  .ar-print .ar-prob svg .ar-arc, .ar-print .ar-prob svg .ar-arc.ar-lit, .ar-print .ar-prob svg .ar-arc.ar-lit2, .ar-print .ar-prob svg .ar-ext { stroke: #000; }
+  .ar-print .ar-prob svg .ar-wedge { fill: #000; opacity: 0.1; }
+  .ar-print .ar-prob svg .ar-dot { fill: #000; }
+  .ar-print .ar-prob p.ar-ask { font-size: 10pt; margin: 2pt 0 0; }
+  .ar-print .ar-prob p.ar-ans { font-size: 10.5pt; margin: 6pt 0 0; }
+  .ar-print .ar-prob p.ar-ans .ar-blank { min-width: 0.7in; }
+  .ar-print .ar-keyl { margin: 0; padding: 0; list-style: none; }
+  .ar-print .ar-keyl li { break-inside: avoid; page-break-inside: avoid; font-size: 11pt; margin: 0 0 6pt; padding: 0 0 4pt; border-bottom: 0.5pt solid #000; }
+  .ar-print .ar-keyl li b { font-size: 11.5pt; }
+  .ar-print .ar-keyl li span { display: block; margin-left: 14pt; font-size: 10.5pt; }
+  .ar-print p.ar-calc { font-size: 10.5pt; margin: 0 0 6pt; font-style: italic; }
   .ar-pairno { align-self: center; font-size: 1.1rem; font-weight: 600; }
   .ar-note-side { margin: 0.4rem 0 0; font-size: 1.1rem; color: var(--muted); }
   #bar { gap: 0.35rem; }
@@ -109,7 +148,6 @@
   .ar-printbox h2 { margin: 0; font-size: 1.25rem; }
   .ar-printbox label { font-weight: 600; }
   .ar-printbox select { max-width: 100%; min-width: 0; font: inherit; padding: 0.3rem; }
-  .ar-printbtns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 </style>
 </head>
 <body>
@@ -135,7 +173,7 @@
     </div>
     <div id="panel" class="sim-side" role="tabpanel" aria-labelledby="tab-lines">
       <div id="linesPanel">
-        <div id="ctl"></div>
+        <div class="ar-kind"><label for="kindSel">Kind of angle pair</label><select id="kindSel"></select></div>
         <div class="ar-pairrow">
           <button type="button" class="sim-btn" id="prevPair">Previous pair</button>
           <button type="button" class="sim-btn" id="nextPair">Next pair</button>
@@ -151,6 +189,24 @@
       <div id="triPanel" hidden>
         <div id="triCtl"></div>
         <p class="ar-note-side">The exterior angle is made by extending a side past a corner. It equals the two remote interior angles, the inside angles at the other two corners.</p>
+      </div>
+      <div id="wsPanel" hidden>
+        <div id="wsOuts"></div>
+        <div id="wsCtl"></div>
+        <section class="ar-printbox" aria-labelledby="printH">
+          <h2 id="printH">Print</h2>
+          <label for="printWhat">What to print</label>
+          <select id="printWhat">
+            <option value="all">Worksheet and key</option>
+            <option value="sheet">Worksheet only</option>
+            <option value="key">Key only</option>
+          </select>
+          <div class="ar-printbtns">
+            <button type="button" class="secondary sim-btn" id="preview">Preview pages</button>
+            <button type="button" class="sim-btn" id="print">Print</button>
+          </div>
+        </section>
+        <p class="ar-note-side">Every figure is not drawn to scale, so no answer can be measured. The same sheet number always gives the same sheet, so the key can be printed again later.</p>
       </div>
     </div>
   </div>
@@ -182,16 +238,18 @@
   var LINES_DEFAULT = { theta: 60, kind: 'none', which: 1, all: false };
   var ADD_DEFAULT = { kind: 'complementary', x: 35 };
   var TRI_DEFAULT = { A: 50, B: 60, exterior: 'B' };
+  var WS_DEFAULT = { seed: 2026, count: 8, kinds: 'all', index: 1, showAnswer: false };
   var TABS = [
     { id: 'lines', label: 'Parallel lines' },
     { id: 'add', label: 'Pairs that add up' },
-    { id: 'triangle', label: 'Triangle' }
+    { id: 'triangle', label: 'Triangle' },
+    { id: 'worksheet', label: 'Worksheet' }
   ];
   var KIND_OPTIONS = [{ value: 'none', label: 'None' }, { value: 'corresponding', label: 'Corresponding' }, { value: 'alternate-interior', label: 'Alternate interior' },
     { value: 'alternate-exterior', label: 'Alternate exterior' }, { value: 'same-side-interior', label: 'Same-side interior' }, { value: 'vertical', label: 'Vertical' },
     { value: 'linear-pair', label: 'Linear pair' }];
 
-  var S = { tab: 'lines', lines: JSON.parse(JSON.stringify(LINES_DEFAULT)), add: JSON.parse(JSON.stringify(ADD_DEFAULT)), tri: JSON.parse(JSON.stringify(TRI_DEFAULT)) };
+  var S = { tab: 'lines', lines: JSON.parse(JSON.stringify(LINES_DEFAULT)), add: JSON.parse(JSON.stringify(ADD_DEFAULT)), tri: JSON.parse(JSON.stringify(TRI_DEFAULT)), ws: JSON.parse(JSON.stringify(WS_DEFAULT)) };
 
   function el(name, attrs, parent, text) {
     var n = document.createElementNS(NS, name);
@@ -212,7 +270,7 @@
   function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function pt(V, deg, r) { return { x: V.x + r * Math.cos(rad(deg)), y: V.y - r * Math.sin(rad(deg)) }; }   /* y up: a direction in degrees from the right-pointing line */
 
-  var gDraw = el('g', { id: 'draw' }, svg), gHandles = el('g', { id: 'handles' }, svg);
+  var gDraw = el('g', { id: 'draw' }, svg), gProb = el('g', { id: 'prob', 'class': 'ar-ps' }, svg), gHandles = el('g', { id: 'handles' }, svg);
 
   function handle(id, label, arrows) {
     var g = el('g', { 'class': 'ar-handle sim-drag', id: id }, gHandles);
@@ -230,7 +288,7 @@
   /* ── labels are placed, never guessed: each is tried at its candidate spots in turn, measured with getBBox, and kept at the
      first spot inside the picture that covers no label, no handle, no caption, no line and no arc. ── */
   var L = null;   /* the labeller of the picture being drawn: { g, boxes, segs, arcs, dropped } */
-  function newLabeller(g) { L = { g: g, boxes: [], segs: [], arcs: [], dropped: [] }; return L; }
+  function newLabeller(g, w, h) { L = { g: g, boxes: [], segs: [], arcs: [], dropped: [], w: w || W, h: h || H, r1: ARC1, r2: ARC2 }; return L; }
   function boxOf(t, pad) { var b = t.getBBox(); pad = pad || 0; return { l: b.x - pad, t: b.y - pad, r: b.x + b.width + pad, b: b.y + b.height + pad }; }
   function hits(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
   function inBox(x, y, b) { return x > b.l && x < b.r && y > b.t && y < b.b; }
@@ -247,7 +305,8 @@
   function addSeg(x1, y1, x2, y2) { L.segs.push([x1, y1, x2, y2]); }
   function addArc(V, from, to, r) { L.arcs.push({ x: V.x, y: V.y, from: from, to: to, r: r }); }
   function free(bx) {
-    if (bx.l < 4 || bx.r > W - 4 || bx.t < 4 || bx.b > H - 4) return false;
+    var m = L.w < 400 ? 2 : 4;
+    if (bx.l < m || bx.r > L.w - m || bx.t < m || bx.b > L.h - m) return false;
     var i;
     for (i = 0; i < L.boxes.length; i++) if (hits(bx, L.boxes[i])) return false;
     for (i = 0; i < L.segs.length; i++) if (segHits(L.segs[i], bx)) return false;
@@ -258,7 +317,7 @@
   function place(text, cls, key, cands, near) {
     var t = el('text', { 'class': 'ar-lab ' + cls, 'data-label': key }, L.g, text);
     function tryAt(c) {
-      t.setAttribute('x', r1(c.x)); t.setAttribute('y', r1(c.y + 10)); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('x', r1(c.x)); t.setAttribute('y', r1(c.y + (L.w < 400 ? 4.5 : 10))); t.setAttribute('text-anchor', 'middle');
       var bx = boxOf(t, 4);
       if (free(bx)) { L.boxes.push(boxOf(t, 2)); return true; }
       return false;
@@ -266,7 +325,8 @@
     for (var i = 0; i < cands.length; i++) if (tryAt(cands[i])) return t;
     if (near) {
       var scan = [];
-      for (var y = 30; y <= 576; y += 12) for (var x = 30; x <= 870; x += 12) scan.push({ x: x, y: y, d: (x - near.x) * (x - near.x) + (y - near.y) * (y - near.y) });
+      var gs = L.w < 400 ? 4 : 12;
+      for (var y = gs * 2; y <= L.h - gs * 2; y += gs) for (var x = gs * 2; x <= L.w - gs * 2; x += gs) scan.push({ x: x, y: y, d: (x - near.x) * (x - near.x) + (y - near.y) * (y - near.y) });
       scan.sort(function (a, b) { return a.d - b.d; });
       for (var m = 0; m < scan.length; m++) if (tryAt(scan[m])) return t;
     }
@@ -295,14 +355,14 @@
   function drawAngle(V, from, to, litCls, key) {
     var at = { 'data-angle': key === undefined ? '' : key };
     if (litCls) {
-      var a = pt(V, from, ARC2), b = pt(V, to, ARC2);
-      el('path', { d: 'M' + r1(V.x) + ' ' + r1(V.y) + ' L' + r1(a.x) + ' ' + r1(a.y) + ' A' + ARC2 + ' ' + ARC2 + ' 0 0 0 ' + r1(b.x) + ' ' + r1(b.y) + ' Z', 'class': 'ar-wedge ' + litCls, 'data-angle': at['data-angle'] }, L.g);
-      el('path', { d: arcPath(V, from, to, ARC1), 'class': 'ar-arc ' + litCls, 'data-angle': at['data-angle'] }, L.g);
-      el('path', { d: arcPath(V, from, to, ARC2), 'class': 'ar-arc ' + litCls, 'data-angle': at['data-angle'] }, L.g);
-      addArc(V, from, to, ARC1); addArc(V, from, to, ARC2);
+      var a = pt(V, from, L.r2), b = pt(V, to, L.r2);
+      el('path', { d: 'M' + r1(V.x) + ' ' + r1(V.y) + ' L' + r1(a.x) + ' ' + r1(a.y) + ' A' + L.r2 + ' ' + L.r2 + ' 0 0 0 ' + r1(b.x) + ' ' + r1(b.y) + ' Z', 'class': 'ar-wedge ' + litCls, 'data-angle': at['data-angle'] }, L.g);
+      el('path', { d: arcPath(V, from, to, L.r1), 'class': 'ar-arc ' + litCls, 'data-angle': at['data-angle'] }, L.g);
+      el('path', { d: arcPath(V, from, to, L.r2), 'class': 'ar-arc ' + litCls, 'data-angle': at['data-angle'] }, L.g);
+      addArc(V, from, to, L.r1); addArc(V, from, to, L.r2);
     } else {
-      el('path', { d: arcPath(V, from, to, ARC1), 'class': 'ar-arc', 'data-angle': at['data-angle'] }, L.g);
-      addArc(V, from, to, ARC1);
+      el('path', { d: arcPath(V, from, to, L.r1), 'class': 'ar-arc', 'data-angle': at['data-angle'] }, L.g);
+      addArc(V, from, to, L.r1);
     }
   }
 
@@ -371,9 +431,9 @@
     var g = linesGeom(S.lines.theta);
     hT.setAttribute('transform', 'translate(' + r1(g.H.x) + ' ' + r1(g.H.y) + ')');
   }
-  var panel = SimKit.controls($('ctl'), [
-    { type: 'choice', id: 'kind', label: 'Kind of pair', value: 'none', options: KIND_OPTIONS }
-  ], { legend: 'Angle pair' });
+  var kindSel = $('kindSel');
+  KIND_OPTIONS.forEach(function (o) { var op = h('option', '', o.label); op.value = o.value; kindSel.appendChild(op); });
+  var panel = { set: function (id, v) { if (id === 'kind') kindSel.value = v; } };
   var panel2 = SimKit.controls($('ctl2'), [
     { type: 'toggle', id: 'all', label: 'Show all measures', value: false },
     { type: 'slider', id: 'theta', label: 'Transversal angle (angle 2)', min: R.THETA_MIN, max: R.THETA_MAX, step: 1, value: LINES_DEFAULT.theta, format: function (v) { return v + DEG; }, ticks: [20, 90, 160] }
@@ -409,7 +469,7 @@
     refresh();
     if (!quiet && JSON.stringify(S.lines) !== was) announcer.announce(linesWords(), { throttleMs: 0 });
   }
-  panel.onChange(function (id, val) { if (id === 'kind') setLines({ kind: val }); });
+  kindSel.addEventListener('change', function () { setLines({ kind: kindSel.value }); });
   panel2.onChange(function (id, val) {
     if (id === 'all') setLines({ all: !!val });
     else if (id === 'theta') setLines({ theta: val });
@@ -631,6 +691,201 @@
   }
   triPanel.onChange(function (id, val) { if (id === 'A') setTri({ A: val }, 'A'); else if (id === 'B') setTri({ B: val }, 'B'); else if (id === 'exterior') setTri({ exterior: val }); });
 
+
+  /* ═════════ the worksheet ═════════ */
+  /* a figure is 300 by 200, drawn at no particular scale: its two or three marked angles carry the problem's expressions and nothing
+     else, so the drawing can never give an answer. The same drawing is on the stage and on paper. */
+  var measureHost = h('div');
+  measureHost.setAttribute('aria-hidden', 'true');
+  measureHost.style.cssText = 'position:absolute;left:-9999px;top:0;width:300px;height:200px;visibility:hidden;pointer-events:none';
+  document.body.appendChild(measureHost);
+  var figDropped = [];
+  function cornerSpan(V, N1, N2) {
+    var a1 = Math.atan2(V.y - N1.y, N1.x - V.x) * 180 / Math.PI, a2 = Math.atan2(V.y - N2.y, N2.x - V.x) * 180 / Math.PI;
+    var sweep = ((a2 - a1) % 360 + 360) % 360;
+    if (sweep > 180) { var t = a1; a1 = a2; a2 = t; sweep = 360 - sweep; }
+    return { from: a1, to: a1 + sweep, mid: a1 + sweep / 2 };
+  }
+  function figLine(g, x1, y1, x2, y2, cls) { el('line', { x1: r1(x1), y1: r1(y1), x2: r1(x2), y2: r1(y2), 'class': cls }, g); addSeg(x1, y1, x2, y2); }
+  function figLabel(text, cls, key, V, mid, near) { return place(text, cls, key, along(V, mid, 22, 150, 3), near || along(V, mid, 40, 40)); }
+  function drawProblem(g, p) {
+    newLabeller(g, 300, 200); L.r1 = 12; L.r2 = 16;
+    var ex = p.exprs.map(R.degText), k = p.kind, V, i;
+    var note = el('text', { x: 150, y: 195, 'text-anchor': 'middle', 'class': 'ar-note' }, g, 'Not drawn to scale');
+    L.boxes.push(boxOf(note, 1));
+    if (R.pairsOf(k).length) {
+      var th = p.drawTheta, t = rad(th), hh = 40, P1 = { x: 150 + hh / Math.tan(t), y: 60 }, P2 = { x: 150 - hh / Math.tan(t), y: 140 };
+      figLine(g, 15, 60, 285, 60, 'ar-par'); figLine(g, 15, 140, 285, 140, 'ar-par');
+      [60, 140].forEach(function (y) { el('path', { d: 'M22 ' + (y - 6) + ' L30 ' + y + ' L22 ' + (y + 6), 'class': 'ar-chev' }, g); L.boxes.push({ l: 18, t: y - 9, r: 33, b: y + 9 }); });
+      var u = { x: Math.cos(t), y: -Math.sin(t) }, lo = -1e9, hi = 1e9;
+      [[150, u.x, 20, 280], [100, u.y, 22, 178]].forEach(function (c) { if (Math.abs(c[1]) > 1e-9) { var t1 = (c[2] - c[0]) / c[1], t2 = (c[3] - c[0]) / c[1]; lo = Math.max(lo, Math.min(t1, t2)); hi = Math.min(hi, Math.max(t1, t2)); } });
+      figLine(g, 150 + lo * u.x, 100 + lo * u.y, 150 + hi * u.x, 100 + hi * u.y, 'ar-trans');
+      var Vs = { top: P1, bottom: P2 };
+      p.pair.forEach(function (a) { var sp = R.span(a, th); drawAngle(Vs[sp.at], sp.from, sp.to, 'ar-lit', a); });
+      p.pair.forEach(function (a, n) { var sp = R.span(a, th); figLabel(ex[n], 'ar-ink', 'f' + n, Vs[sp.at], sp.mid, along(Vs[sp.at], sp.mid, 30, 30)); });
+    } else if (k === 'complementary') {
+      V = { x: 70, y: 150 };
+      var r0 = pt(V, 0, 190), r90 = pt(V, 90, 130), rm = pt(V, 36, 165);
+      figLine(g, V.x, V.y, r0.x, r0.y, 'ar-side'); figLine(g, V.x, V.y, r90.x, r90.y, 'ar-side'); figLine(g, V.x, V.y, rm.x, rm.y, 'ar-ray');
+      el('path', { d: 'M' + (V.x + 12) + ' ' + V.y + ' V' + (V.y - 12) + ' H' + V.x, 'class': 'ar-rt' }, g); L.boxes.push({ l: V.x, t: V.y - 14, r: V.x + 14, b: V.y });
+      drawAngle(V, 0, 36, 'ar-lit', 0); drawAngle(V, 36, 90, 'ar-lit2', 1);
+      figLabel(ex[0], 'ar-ink', 'f0', V, 18); figLabel(ex[1], 'ar-ink', 'f1', V, 63);
+    } else if (k === 'supplementary') {
+      V = { x: 150, y: 150 };
+      figLine(g, 20, V.y, 280, V.y, 'ar-side'); var rs = pt(V, 64, 125); figLine(g, V.x, V.y, rs.x, rs.y, 'ar-ray');
+      drawAngle(V, 0, 64, 'ar-lit', 0); drawAngle(V, 64, 180, 'ar-lit2', 1);
+      figLabel(ex[0], 'ar-ink', 'f0', V, 32); figLabel(ex[1], 'ar-ink', 'f1', V, 122);
+    } else {
+      var A0 = { x: 40, y: 165 }, B0 = k === 'exterior' ? { x: 180, y: 165 } : { x: 250, y: 165 }, C0 = k === 'exterior' ? { x: 105, y: 45 } : { x: 120, y: 40 };
+      var Pt = { A: A0, B: B0, C: C0 };
+      ['AB', 'BC', 'CA'].forEach(function (sd) { figLine(g, Pt[sd[0]].x, Pt[sd[0]].y, Pt[sd[1]].x, Pt[sd[1]].y, 'ar-side'); });
+      var cs = { A: cornerSpan(A0, B0, C0), B: cornerSpan(B0, A0, C0), C: cornerSpan(C0, A0, B0) };
+      if (k === 'triangle') {
+        ['A', 'B', 'C'].forEach(function (c, n) { drawAngle(Pt[c], cs[c].from, cs[c].to, 'ar-lit', c); });
+        ['A', 'B', 'C'].forEach(function (c, n) { figLabel(ex[n], 'ar-ink', 'f' + n, Pt[c], cs[c].mid); });
+      } else {
+        /* the side AB runs on past B: the exterior angle at B, between that extension and BC; the remote angles are A and C */
+        figLine(g, B0.x, B0.y, 285, B0.y, 'ar-ext');
+        var eDir = 0, sDir = cs.B.to;   /* the extension points along 0 degrees; BC leaves B at the far edge of B's own span */
+        var bc = Math.atan2(B0.y - C0.y, C0.x - B0.x) * 180 / Math.PI;
+        drawAngle(A0, cs.A.from, cs.A.to, 'ar-lit2', 'A'); drawAngle(C0, cs.C.from, cs.C.to, 'ar-lit2', 'C');
+        drawAngle(B0, eDir, bc, 'ar-lit', 'B');
+        void sDir;
+        figLabel(ex[2], 'ar-ink', 'f2', B0, bc / 2, along(B0, bc / 2, 40, 40));
+        figLabel(ex[0], 'ar-ink', 'f0', A0, cs.A.mid); figLabel(ex[1], 'ar-ink', 'f1', C0, cs.C.mid);
+      }
+    }
+    figDropped = L.dropped.slice();
+    return L.dropped.slice();
+  }
+  function problemDesc(p) { return 'Problem ' + p.n + ', a figure that is not drawn to scale. ' + p.sentence; }
+  function problemSvg(p) {
+    var sv = el('svg', { viewBox: '0 0 300 200', role: 'img', 'aria-label': problemDesc(p), 'class': 'ar-ps' });
+    sv.style.width = '300px'; sv.style.height = '200px';
+    measureHost.appendChild(sv);
+    var g = el('g', {}, sv);
+    drawProblem(g, p);
+    measureHost.removeChild(sv);
+    sv.style.width = ''; sv.style.height = '';
+    return sv;
+  }
+  var wsOuts = SimKit.readouts($('wsOuts'), [
+    { id: 'which', label: 'Problem' },
+    { id: 'task', label: 'Task' },
+    { id: 'answer', label: 'Answer' },
+    { id: 'working', label: 'Working' }
+  ]);
+  var wsPanel = SimKit.controls($('wsCtl'), [
+    { type: 'stepper', id: 'index', label: 'Show problem', min: 1, max: 12, step: 1, value: 1 },
+    { type: 'toggle', id: 'showAnswer', label: 'Show the answer', value: false },
+    { type: 'group', legend: 'The sheet', controls: [
+      { type: 'stepper', id: 'seed', label: 'Sheet number (seed)', min: 1, max: 9999, step: 1, value: WS_DEFAULT.seed, hint: 'The same number always gives the same sheet.' },
+      { type: 'stepper', id: 'count', label: 'Problems', min: 2, max: 12, step: 1, value: WS_DEFAULT.count },
+      { type: 'choice', id: 'kinds', label: 'Kinds', value: 'all', options: [{ value: 'all', label: 'All kinds' }, { value: 'pairs', label: 'Parallel lines only' }, { value: 'other', label: 'Other angle problems' }] },
+      { type: 'button', id: 'nextSheet', label: 'Next sheet', onClick: function () { wsChange('nextSheet'); } }
+    ] }
+  ], { legend: 'The worksheet' });
+  function sheet() { return R.makeSheet({ seed: S.ws.seed, count: S.ws.count, kinds: S.ws.kinds }); }
+  function currentProblem() { var sh = sheet(); return sh.problems[clampN(S.ws.index, 1, sh.problems.length) - 1]; }
+  function showWs() {
+    var sh = sheet(), p = sh.problems[clampN(S.ws.index, 1, sh.problems.length) - 1];
+    wsOuts.setText('which', p.n + ' of ' + sh.problems.length + ' (sheet ' + S.ws.seed + ')');
+    wsOuts.setText('task', p.sentence);
+    wsOuts.setText('answer', S.ws.showAnswer ? p.answerText : 'hidden');
+    wsOuts.setText('working', S.ws.showAnswer ? p.working.join('; ') : 'hidden');
+    wsPanel.set('index', p.n, { silent: true });
+    wsPanel.set('showAnswer', S.ws.showAnswer, { silent: true });
+    wsPanel.set('seed', S.ws.seed, { silent: true });
+    wsPanel.set('count', S.ws.count, { silent: true });
+    wsPanel.set('kinds', S.ws.kinds, { silent: true });
+  }
+  function drawWs() {
+    var p = currentProblem();
+    clear(gProb);
+    drawProblem(gProb, p);
+    svg.setAttribute('aria-label', problemDesc(p));
+  }
+  function wsChange(id, val) {
+    if (id === 'index') S.ws.index = Math.round(val);
+    else if (id === 'showAnswer') S.ws.showAnswer = !!val;
+    else if (id === 'seed') { S.ws.seed = Math.round(val); S.ws.index = 1; }
+    else if (id === 'count') { S.ws.count = Math.round(val); S.ws.index = Math.min(S.ws.index, S.ws.count); }
+    else if (id === 'kinds') { S.ws.kinds = val; S.ws.index = 1; }
+    else if (id === 'nextSheet') { S.ws.seed = S.ws.seed >= 9999 ? 1 : S.ws.seed + 1; S.ws.index = 1; }
+    refresh();
+    var p = currentProblem();
+    announcer.announce('Problem ' + p.n + '. ' + p.sentence + (S.ws.showAnswer ? ' Answer ' + p.answerText + '.' : ''), { throttleMs: 0 });
+  }
+  wsPanel.onChange(wsChange);
+
+  /* print: the worksheet (6 problems a page) and the key (letter, portrait) */
+  function who(pg) {
+    var w = h('p', 'ar-who');
+    ['Name', 'Date'].forEach(function (x) { var sp = h('span', '', x + ' '); sp.appendChild(h('span', 'ar-blank')); w.appendChild(sp); });
+    pg.appendChild(w);
+  }
+  function sheetPages(sh) {
+    var pages = [];
+    for (var at = 0; at < sh.problems.length; at += 6) {
+      var pg = h('section', 'pk-page ar-sheetpage');
+      pg.appendChild(h('h1', '', 'Angle relationships: sheet ' + sh.seed + (sh.problems.length > 6 ? ', page ' + (at / 6 + 1) : '')));
+      who(pg);
+      pg.appendChild(h('p', 'ar-calc', 'Show your work. No figure is drawn to scale, so do not measure with a protractor.'));
+      var grid = h('div', 'ar-grid');
+      sh.problems.slice(at, at + 6).forEach(function (p) {
+        var box = h('div', 'ar-prob');
+        box.appendChild(h('p', 'ar-num', String(p.n) + '.'));
+        box.appendChild(problemSvg(p));
+        box.appendChild(h('p', 'ar-ask', p.sentence));
+        var a = h('p', 'ar-ans', 'x = '); a.appendChild(h('span', 'ar-blank'));
+        a.appendChild(document.createTextNode('   angles: ')); a.appendChild(h('span', 'ar-blank'));
+        box.appendChild(a);
+        grid.appendChild(box);
+      });
+      pg.appendChild(grid);
+      pages.push(pg);
+    }
+    return pages;
+  }
+  function keyPage(sh) {
+    var pg = h('section', 'pk-page ar-keypage');
+    pg.appendChild(h('h1', '', 'Answer key: sheet ' + sh.seed));
+    var ol = h('ol', 'ar-keyl');
+    sh.problems.forEach(function (p) {
+      var li = h('li');
+      li.appendChild(h('b', '', p.n + '. ' + p.answerText));
+      p.working.forEach(function (w) { li.appendChild(h('span', '', w)); });
+      ol.appendChild(li);
+    });
+    pg.appendChild(ol);
+    return pg;
+  }
+  function buildSheet() {
+    var what = $('printWhat').value, root = h('div', 'ar-print'), sh = sheet();
+    root.setAttribute('data-print', what);
+    if (what !== 'key') sheetPages(sh).forEach(function (pg) { root.appendChild(pg); });
+    if (what !== 'sheet') root.appendChild(keyPage(sh));
+    return root;
+  }
+  /* Print builds the sheet and prints; Preview builds it and opens the kit's preview; Ctrl+P, which presses neither, gets the CURRENT
+     sheet on beforeprint: a closed preview leaves nothing at rest in the print area (onClose), so it is built again */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function buildPrint() {
+    built = true;
+    var area = $('printArea');
+    while (area.firstChild) area.removeChild(area.firstChild);
+    area.appendChild(buildSheet());
+    return true;
+  }
+  function printIt() { if (buildPrint()) window.print(); }
+  $('print').addEventListener('click', printIt);
+  $('preview').addEventListener('click', function () {
+    if (buildPrint()) PrintKit.preview({ trigger: $('preview'), onClose: function () { built = false; }, onPrint: function () { printIt(); } });
+  });
+  window.addEventListener('beforeprint', function () { if (built) return; buildPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
   /* ═════════ tabs ═════════ */
   var tabsEl = $('tabs');
   TABS.forEach(function (t) {
@@ -651,7 +906,8 @@
   var SUBS = {
     lines: 'Turn the transversal, then pick a kind of angle pair to see which two angles it lights and what the rule is.',
     add: 'Turn the middle ray: the two angles always add to the total.',
-    triangle: 'Set the angles at A and B: the third is whatever makes 180. The exterior angle is the sum of the two remote interior angles.'
+    triangle: 'Set the angles at A and B: the third is whatever makes 180. The exterior angle is the sum of the two remote interior angles.',
+    worksheet: 'A seeded sheet of solve-for-x angle problems, one on the stage at a time. Print the sheet and its key.'
   };
   function setTab(id, quiet) {
     if (!TABS.some(function (t) { return t.id === id; })) id = 'lines';
@@ -659,7 +915,7 @@
     refresh();
     if (!quiet) announcer.announce(TABS.filter(function (t) { return t.id === id; })[0].label + ' tab. ' + tabWords(), { throttleMs: 0 });
   }
-  function tabWords() { return S.tab === 'lines' ? linesWords() : S.tab === 'add' ? addWords() : triWords(); }
+  function tabWords() { return S.tab === 'lines' ? linesWords() : S.tab === 'add' ? addWords() : S.tab === 'triangle' ? triWords() : currentProblem().sentence; }
 
   /* ═════════ one refresh for everything ═════════ */
   var lastDropped = [];
@@ -674,6 +930,11 @@
     $('linesPanel').hidden = S.tab !== 'lines';
     $('addPanel').hidden = S.tab !== 'add';
     $('triPanel').hidden = S.tab !== 'triangle';
+    $('wsPanel').hidden = S.tab !== 'worksheet';
+    gDraw.style.display = S.tab === 'worksheet' ? 'none' : '';
+    gProb.style.display = S.tab === 'worksheet' ? '' : 'none';
+    gHandles.style.display = S.tab === 'worksheet' ? 'none' : '';
+    svg.setAttribute('viewBox', S.tab === 'worksheet' ? '0 0 300 200' : '0 0 900 600');
     hT.style.display = S.tab === 'lines' ? '' : 'none';
     hR.style.display = S.tab === 'add' ? '' : 'none';
     if (S.tab === 'lines') {
@@ -684,9 +945,11 @@
       drawAdd(); placeRayHandle(); showAdd();
       svg.setAttribute('aria-label', 'Two adjacent angles. ' + addWords());
       dragR.setValueText(addWords());
-    } else {
+    } else if (S.tab === 'triangle') {
       drawTriangle(); showTri();
       svg.setAttribute('aria-label', 'A triangle with an exterior angle. ' + triWords());
+    } else {
+      showWs(); drawWs();
     }
     lastDropped = L.dropped.slice();
   }
@@ -694,6 +957,7 @@
     S.lines = JSON.parse(JSON.stringify(LINES_DEFAULT));
     S.add = JSON.parse(JSON.stringify(ADD_DEFAULT));
     S.tri = JSON.parse(JSON.stringify(TRI_DEFAULT));
+    S.ws = JSON.parse(JSON.stringify(WS_DEFAULT));
     refresh();
     announcer.announce('Back to the start. ' + tabWords(), { throttleMs: 0 });
   }
@@ -701,8 +965,8 @@
 
   /* ── snapshot ── */
   $('shot').addEventListener('click', function () {
-    var name = S.tab === 'lines' ? 'angle-pairs-' + S.lines.theta : S.tab === 'add' ? S.add.kind + '-' + S.add.x : 'triangle-' + S.tri.A + '-' + S.tri.B;
-    SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: tabWords(), announcer: announcer })
+    var name = S.tab === 'lines' ? 'angle-pairs-' + S.lines.theta : S.tab === 'add' ? S.add.kind + '-' + S.add.x : S.tab === 'triangle' ? 'triangle-' + S.tri.A + '-' + S.tri.B : 'angle-problem-' + S.ws.seed + '-' + S.ws.index;
+    SimKit.snapshot.save($('stage'), { filename: name, width: S.tab === 'worksheet' ? 900 : 900, caption: tabWords(), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
@@ -717,7 +981,8 @@
     tool: 'angle-relationships',
     get: function () {
       return { tab: S.tab, theta: S.lines.theta, kind: S.lines.kind, which: S.lines.which, all: S.lines.all,
-        addKind: S.add.kind, addX: S.add.x, A: S.tri.A, B: S.tri.B, ext: S.tri.exterior };
+        addKind: S.add.kind, addX: S.add.x, A: S.tri.A, B: S.tri.B, ext: S.tri.exterior,
+        seed: S.ws.seed, count: S.ws.count, kinds: S.ws.kinds, index: S.ws.index, ans: S.ws.showAnswer };
     },
     validate: function (v) {
       var int = function (x, d) { return typeof x === 'number' && isFinite(x) ? Math.round(x) : d; };
@@ -727,18 +992,20 @@
         tab: TABS.some(function (t) { return t.id === v.tab; }) ? v.tab : 'lines',
         lines: { theta: R.normalizeTheta(int(v.theta, 60)), kind: kind, which: clampN(int(v.which, 1), 1, n), all: v.all === true },
         add: R.normalizeAdd({ kind: v.addKind, x: int(v.addX, 35) }),
-        tri: R.normalizeTriangle({ A: int(v.A, 50), B: int(v.B, 60), exterior: v.ext }, 'B')
+        tri: R.normalizeTriangle({ A: int(v.A, 50), B: int(v.B, 60), exterior: v.ext }, 'B'),
+        ws: { seed: clampN(int(v.seed, WS_DEFAULT.seed), 1, 9999), count: clampN(int(v.count, WS_DEFAULT.count), 2, 12), kinds: v.kinds === 'pairs' || v.kinds === 'other' ? v.kinds : 'all',
+          index: clampN(int(v.index, 1), 1, clampN(int(v.count, WS_DEFAULT.count), 2, 12)), showAnswer: v.ans === true }
       };
     },
     set: function (c) {
-      S.tab = c.tab; S.lines = c.lines; S.add = c.add; S.tri = c.tri;
+      S.tab = c.tab; S.lines = c.lines; S.add = c.add; S.tri = c.tri; S.ws = c.ws;
       refresh();
       announcer.announce('Opened a shared setup. ' + tabWords(), { throttleMs: 0 });
     },
     title: 'Share this setup',
     noun: 'this setup',
     filename: 'angle-relationships',
-    note: 'The tab, the transversal’s angle, the kind of pair and which pair is lit, the two add-up angles and the triangle travel in the link.',
+    note: 'The tab, the transversal’s angle, the kind of pair and which pair is lit, the two add-up angles, the triangle, and the worksheet’s sheet number, size and kinds travel in the link.',
     onMessage: say
   });
   link.mountShare(shareBtn);
@@ -749,7 +1016,7 @@
   });
 
   /* for the suite */
-  window.ar = { state: S, refresh: refresh, setLines: setLines, setAdd: setAdd, setTri: setTri, setTab: setTab, reset: reset, linesGeom: linesGeom,
+  window.ar = { state: S, refresh: refresh, setLines: setLines, setAdd: setAdd, setTri: setTri, setTab: setTab, sheet: sheet, problemSvg: problemSvg, buildSheet: buildSheet, buildPrint: buildPrint, figDropped: function () { return figDropped.slice(); }, setWs: wsChange, reset: reset, linesGeom: linesGeom,
     dropped: function () { return lastDropped.slice(); }, words: tabWords, geom: { MX: MX, MY: MY, LY1: LY1, LY2: LY2 } };
 
   window.__ready = true;

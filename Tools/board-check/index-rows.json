@@ -1430,18 +1430,19 @@
      "tool": "angle-relationships",
      "added": "2026-12-21",
      "tags": "math geometry angles parallel lines transversal corresponding alternate interior alternate exterior same-side interior vertical linear pair complementary supplementary triangle angle sum exterior angle solve for x worksheet projector",
-     "filterTags": "projector math",
+     "filterTags": "projector math printable",
      "per": "159",
      "name": "Angle Relationships Explorer",
      "pitch": "Turn a transversal across two parallel lines and light any pair of angles: the measures and the rule appear, then complementary, supplementary and triangle angles too.",
      "comment": "Same angle, different name.",
      "chips": [
       "projector",
-      "math"
+      "math",
+      "printable"
      ],
      "grade": "A",
      "gradeTitle": "Comment: same angle, different name.",
-     "readme": "Two parallel lines cut by a transversal that you turn, with the round handle, the slider or the arrow keys, to any whole degree from 20 to 160. The eight angles are numbered as a US textbook numbers them: 1 to 4 round the top crossing clockwise from the upper left, 5 to 8 round the bottom one. Pick a kind of pair (corresponding, alternate interior, alternate exterior, same-side interior, vertical or linear pair) and exactly two angles light up, with a filled wedge and a double arc as well as their colour, their measures on the picture and the rule written with the numbers (\"∠3 = ∠5: 135° = 135°\" or \"∠3 + ∠6 = 180°: 135° + 45° = 180°\"). A kind with several pairs (four corresponding pairs, eight linear pairs) steps through them one at a time. Show all measures turns every number on the picture into its measure, and a table lists all eight. A second tab shows complementary (90°) and supplementary (180°) pairs from a ray you turn, and a third a triangle with the angles at A and B set by sliders, the angle sum of 180°, and the exterior angle at the corner you choose, lit with the two remote interior angles it equals. Text on the stage is 24 px or more; a PNG snapshot and a share link or QR carry the setup; nothing is stored on the device."
+     "readme": "Two parallel lines cut by a transversal that you turn, with the round handle, the slider or the arrow keys, to any whole degree from 20 to 160. The eight angles are numbered as a US textbook numbers them: 1 to 4 round the top crossing clockwise from the upper left, 5 to 8 round the bottom one. Pick a kind of pair (corresponding, alternate interior, alternate exterior, same-side interior, vertical or linear pair) and exactly two angles light up, with a filled wedge and a double arc as well as their colour, their measures on the picture and the rule written with the numbers (\"∠3 = ∠5: 135° = 135°\" or \"∠3 + ∠6 = 180°: 135° + 45° = 180°\"). A kind with several pairs (four corresponding pairs, eight linear pairs) steps through them one at a time. Show all measures turns every number on the picture into its measure, and a table lists all eight. A second tab shows complementary (90°) and supplementary (180°) pairs from a ray you turn, a third a triangle with the angles at A and B set by sliders, the angle sum of 180°, and the exterior angle at the corner you choose, lit with the two remote interior angles it equals. A fourth tab makes a seeded sheet of solve-for-x angle problems (corresponding, alternate interior, alternate exterior, same-side interior, vertical and linear-pair angles written as expressions such as 3x + 10 and 5x − 20, plus complementary, supplementary, triangle-sum and exterior-angle problems), each with its own figure that is not drawn to scale, one at a time on the stage with its answer on request, and prints the sheet (6 problems a page) and a key with the working. Text on the stage is 24 px or more; a PNG snapshot and a share link or QR carry the setup; nothing is stored on the device."
     }
    ]
   },

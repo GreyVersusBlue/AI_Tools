@@ -35,6 +35,20 @@ to add a to-do to this file, it belongs there instead.
 
 ---
 
+## AI-459 (selector line code, in-process): new tool 159 Angle Relationships Explorer, all three steps (wishlist WM02; `CACHE_VERSION` v1017, one above main's v1016; no decision numbers)
+
+**What shipped.** `Tools/159-angle-relationships.html` with `Tools/angle-relationships/` (`ar-core.js` pure `AngleRel`, two suites), on the sim kit. Parallel lines cut by a transversal turned (handle, slider or keys) to any whole degree from 20 to 160; the eight angles numbered as a US textbook does; a kind of pair (corresponding, alternate interior, alternate exterior, same-side interior, vertical, linear pair) lights exactly two angles (filled wedge, double arc, measure label) with the rule written with the numbers, and Previous and Next pair step through a kind's 4, 2, 2, 2, 4 or 8 pairs; "Show all measures" turns every number into its measure. A tab for complementary and supplementary pairs, a tab for the triangle (angle sum, and the exterior angle at the chosen corner lit with the two remote interior angles), and a Worksheet tab: seeded solve-for-x problems (ax + b expressions, x whole, angles 1 to 179, never identical expressions) over the six pair kinds plus complementary, supplementary, triangle-sum and exterior-angle, each with a figure not drawn to scale, printed 6 a page with a key and its working. Nothing is stored; the setup travels in a `?sim=` link.
+
+**Decisions.** Labels are placed by measuring (as in 152), never guessed: for every angle 20 to 160 none is dropped, none touches a line, arc, handle or caption. The handle sits at the transversal's upper end, clear of both lines and every arc. Registry `keys: []`, `share: { param: 'sim' }` (a sim writes no localStorage). Ctrl+P after a closed preview prints the current sheet (the preview's `onClose` clears the built flag).
+
+**Tests.** `ar-core.test.mjs` (472,577 checks: all 141 transversal angles, the six kinds spelled out, relation symmetric over 64 pairs, 24,000 sheet problems each re-derived from its printed expressions). `smoke-angle-relationships.mjs` (port 10672, both fonts): the drawn transversal and each of the eight arcs read back at every angle, real-mouse drag, keys, every kind and pair, text inside its container at 1280x720, 1024x768 and 1920x1080 over every angle and tab, 360 px, fullscreen at 1024x768, axe, 60 sheets x 12 problems drawn, print previews and PDF page counts. `smoke-preview-adopters.mjs` has a 159 entry.
+
+**Content check.** A second model (Opus) checked 81 items (numbering, six pair tables, captions, 60 problems with keys): no defect; its wording notes were taken (exterior sentence names the exterior angle first, no "1x", each rule named in the key, no "(15)" substitutions).
+
+**Not verified.** A real projector, touch screen or printer.
+
+---
+
 ## AI-455 (selector line code, in-process): new tool 156 Function Families Grapher, all four steps (wishlist WM01; `CACHE_VERSION` v1014, one above main's v1013; no decision numbers)
 
 **What shipped.** `Tools/156-function-grapher.html` with `Tools/function-grapher/` (`fg-core.js` pure `FuncGrapher`, two suites), on the sim kit. Six families (linear, quadratic, absolute value, square root, cubic, exponential base 2) as y = a·f(x − h) + k, a in quarters from −5 to 5 and never 0, h and k in halves from −10 to 10, the parent dashed behind. The stage is the equation, a −10 to 10 plane, and a key that names each mark with its coordinates. The side column has standard and factored form (or slope-intercept for a line), domain, range and a seven-row table centered on h or from a typed first x. A trace point drags along the curve in halves. "Match my graph" draws a numbered hidden target; the class steers the sliders until its graph lies on it, or Reveal. A printed sheet of 4 or 6 graphs from a sheet number, each with an equation box, and a key.

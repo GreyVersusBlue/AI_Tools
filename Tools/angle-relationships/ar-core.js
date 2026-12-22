@@ -135,6 +135,9 @@
     if (e.b === 0) return ax;
     return ax + (e.b < 0 ? ' ' + MINUS + ' ' + (-e.b) : ' + ' + e.b);
   }
+  /* an expression inside a sum: bracketed when it has a number added to it, so "(2x − 15) + (4x − 15) = 90" cannot be misread */
+  function inSum(e) { return e.b === 0 ? exprText(e) : '(' + exprText(e) + ')'; }
+  function coefText(k) { return k === 1 ? 'x' : k === -1 ? MINUS + 'x' : num(k) + 'x'; }
   function exprAt(e, x) { return e.a * x + e.b; }
   function degText(e) { return '(' + exprText(e) + ')' + DEG; }
 
@@ -208,16 +211,16 @@
     if (k === 'complementary') return 'Two complementary angles measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';
     if (k === 'supplementary') return 'Two supplementary angles measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';
     if (k === 'triangle') return 'The angles of a triangle measure ' + ex[0] + ', ' + ex[1] + ' and ' + ex[2] + '. Find x and the measure of each angle.';
-    return 'In a triangle, the two remote interior angles measure ' + ex[0] + ' and ' + ex[1] + ', and the exterior angle measures ' + ex[2] + '. Find x and the measure of each angle.';
+    return 'An exterior angle of a triangle measures ' + ex[2] + '. Its two remote interior angles measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';
   }
 
   /* the equation the key writes, from the printed expressions: left side = right side, then the two sides' totals */
   function equationOf(p) {
-    var ex = p.exprs.map(exprText);
+    var ex = p.exprs.map(exprText), br = p.exprs.map(inSum);
     if (p.rel === 'equal') return ex[0] + ' = ' + ex[1];
-    if (p.kind === 'triangle') return ex[0] + ' + ' + ex[1] + ' + ' + ex[2] + ' = 180';
-    if (p.rel === 'exterior') return ex[2] + ' = ' + ex[0] + ' + ' + ex[1];
-    return ex[0] + ' + ' + ex[1] + ' = ' + p.total;
+    if (p.kind === 'triangle') return br[0] + ' + ' + br[1] + ' + ' + br[2] + ' = 180';
+    if (p.rel === 'exterior') return ex[2] + ' = ' + br[0] + ' + ' + br[1];
+    return br[0] + ' + ' + br[1] + ' = ' + p.total;
   }
   /* collect it to one line, k x = c, with k and c read from the printed expressions */
   function collect(p) {
@@ -233,9 +236,9 @@
     lines.push(p.rel === 'equal' ? (kindOf(p.kind) ? KIND_WORDS[p.kind].charAt(0).toUpperCase() + KIND_WORDS[p.kind].slice(1) + ' are equal: ' : 'Equal: ') + equationOf(p)
       : p.rel === 'exterior' ? 'An exterior angle equals the sum of the two remote interior angles: ' + equationOf(p)
       : p.kind === 'triangle' ? 'The angles of a triangle add to 180: ' + equationOf(p)
-      : (p.kind === 'complementary' ? 'Complementary angles add to 90: ' : 'They add to 180: ') + equationOf(p));
-    lines.push(num(col.k) + 'x = ' + num(col.c) + ', so x = ' + p.x);
-    var parts = p.exprs.map(function (e, i) { return exprText(e).replace('x', '(' + p.x + ')') + ' = ' + p.values[i] + DEG; });
+      : (p.kind === 'complementary' ? 'Complementary angles add to 90: ' : p.kind === 'supplementary' ? 'Supplementary angles add to 180: ' : p.kind === 'linear-pair' ? 'A linear pair adds to 180: ' : KIND_WORDS[p.kind].charAt(0).toUpperCase() + KIND_WORDS[p.kind].slice(1) + ' add to 180: ') + equationOf(p));
+    lines.push(col.k === 1 ? 'x = ' + num(col.c) : coefText(col.k) + ' = ' + num(col.c) + ', so x = ' + p.x);
+    var parts = p.exprs.map(function (e, i) { return (e.a === 1 ? String(p.x) : e.a + '(' + p.x + ')') + (e.b === 0 ? '' : e.b < 0 ? ' ' + MINUS + ' ' + (-e.b) : ' + ' + e.b) + ' = ' + p.values[i] + DEG; });
     lines.push(parts.join('; '));
     return lines;
   }
@@ -274,7 +277,7 @@
     relation: relation, pairWords: pairWords,
     complement: complement, supplement: supplement, normalizeAdd: normalizeAdd, addView: addView,
     normalizeTriangle: normalizeTriangle, triangleView: triangleView, NEXT: NEXT, PREV: PREV,
-    exprText: exprText, exprAt: exprAt, degText: degText, num: num, equationOf: equationOf, collect: collect,
+    exprText: exprText, coefText: coefText, exprAt: exprAt, degText: degText, num: num, equationOf: equationOf, collect: collect,
     makeSheet: makeSheet
   };
 })(typeof window !== 'undefined' ? window : globalThis);

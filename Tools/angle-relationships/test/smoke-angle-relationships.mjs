@@ -72,29 +72,30 @@ const setTri = (page, o, which) => page.evaluate(([o, w]) => ar.setTri(o, w, tru
 const setTab = (page, t) => page.evaluate(t => ar.setTab(t, true), t);
 
 /* the audit of what is drawn, measured from the page itself (not from the model): returns the list of faults */
-const AUDIT = () => {
+const AUDIT = (cfg) => {
+  cfg = cfg || { root: '#draw', w: 900, h: 600 };
   const svg = document.getElementById('svg'), bad = [];
   const scale = svg.getScreenCTM().a;
-  const texts = [...svg.querySelectorAll('#draw text')];
+  const texts = [...svg.querySelectorAll(cfg.root + ' text')];
   const box = t => { const b = t.getBBox(); return { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height, s: t.textContent }; };
   const B = texts.map(box);
   let small = 1e9;
   texts.forEach((t, i) => {
     const b = B[i];
-    if (b.l < 2 || b.t < 2 || b.r > 898 || b.b > 598) bad.push(`"${b.s}" is outside the picture`);
+    if (b.l < 1 || b.t < 1 || b.r > cfg.w - 1 || b.b > cfg.h - 1) bad.push(`"${b.s}" is outside the picture`);
     small = Math.min(small, parseFloat(getComputedStyle(t).fontSize) * scale);
   });
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
     const a = B[i], b = B[j];
     if (a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1) bad.push(`"${a.s}" overlaps "${b.s}"`);
   }
-  const lines = [...svg.querySelectorAll('#draw line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
+  const lines = [...svg.querySelectorAll(cfg.root + ' line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
   const hitSeg = (s, b) => {
     const len = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.max(2, Math.ceil(len / 2));
     for (let i = 0; i <= n; i++) { const x = s[0] + (s[2] - s[0]) * i / n, y = s[1] + (s[3] - s[1]) * i / n; if (x > b.l + 0.5 && x < b.r - 0.5 && y > b.t + 0.5 && y < b.b - 0.5) return true; }
     return false;
   };
-  const arcs = [...svg.querySelectorAll('#draw path.ar-arc')];
+  const arcs = [...svg.querySelectorAll(cfg.root + ' path.ar-arc')];
   const arcPts = arcs.map(p => { const L = p.getTotalLength(), out = []; for (let d = 0; d <= L; d += 2) out.push(p.getPointAtLength(d)); return out; });
   texts.forEach((t, i) => {
     const b = B[i];
@@ -108,6 +109,7 @@ const AUDIT = () => {
   return { bad: [...new Set(bad)], small, count: texts.length, dropped: window.ar.dropped() };
 };
 const audit = page => page.evaluate(AUDIT);
+const auditWs = page => page.evaluate(AUDIT, { root: '#prob', w: 300, h: 200 });
 
 /* the drawn angles, read from the drawing: the transversal's direction, and each arc's sweep from its crossing */
 const DRAWN_LINES = () => {
@@ -203,7 +205,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   for (const theta of [50, 90, 135]) {
     await setLines(page, { theta, all: false, kind: 'none' });
     for (const [kind, w] of Object.entries(WANT)) {
-      await page.check(`[data-sim-control="kind"] input[value="${kind}"]`);
+      await page.selectOption('#kindSel', kind);
       eq(await page.evaluate(() => ar.state.lines.kind), kind, `the picker chose ${kind}`);
       for (let i = 0; i < w.pairs.length; i++) {
         if (i > 0) await page.click('#nextPair');
@@ -329,7 +331,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   eq(faults.slice(0, 12), [], `${w}x${h}: ${count} pictures: every text inside the picture, no overlap, no line, arc or handle through a label, none dropped`);
   if (w !== 1920) ok(smallest >= 24, `${w}x${h}: stage text is 24 px or more on screen (${smallest.toFixed(1)})`);
   // the side column: nothing wider than it, on each tab
-  for (const t of ['lines', 'add', 'triangle']) {
+  for (const t of ['lines', 'add', 'triangle', 'worksheet']) {
     await setTab(page, t);
     const col = await page.evaluate(() => {
       const panel = document.getElementById('panel'), pr = panel.getBoundingClientRect(), bad = [];
@@ -339,6 +341,68 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
     });
     eq(col, [], `${w}x${h}: ${t}: nothing wider than the side column`);
   }
+  await page.close();
+}
+
+
+// ================= the worksheet tab =================
+{
+  const page = await open();
+  await setTab(page, 'worksheet');
+  const text = await page.evaluate(() => document.getElementById('wsOuts').textContent);
+  ok(/1 of 8 \(sheet 2026\)/.test(text) && /hidden/.test(text), `the opening problem and its hidden answer (${text})`);
+  const sh = await page.evaluate(() => ar.sheet());
+  eq(sh.problems.length, 8, 'eight problems on the opening sheet');
+  await page.check('[data-sim-control="showAnswer"] input');
+  const ans = await page.evaluate(() => document.getElementById('wsOuts').textContent);
+  ok(ans.includes(sh.problems[0].answerText), 'Show the answer reveals the key');
+  // every problem of 60 sheets drawn on the stage: no dropped label, every text inside, no overlap, no line or arc through a label, text 24 px on screen
+  let faults = [], n = 0, smallest = 1e9;
+  const kindsSeen = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    await page.evaluate(sd => { ar.state.ws = { seed: sd, count: 12, kinds: 'all', index: 1, showAnswer: false }; ar.refresh(); }, seed);
+    for (let i = 1; i <= 12; i++) {
+      await page.evaluate(i => { ar.state.ws.index = i; ar.refresh(); }, i);
+      const a = await auditWs(page); n++; smallest = Math.min(smallest, a.small);
+      const k = await page.evaluate(() => ar.sheet().problems[ar.state.ws.index - 1].kind); kindsSeen.add(k);
+      a.bad.forEach(b => faults.push(`sheet ${seed} problem ${i}: ${b}`)); if (a.dropped.length) faults.push(`sheet ${seed} problem ${i}: dropped ${a.dropped}`);
+      const labs = await page.evaluate(() => [...document.querySelectorAll('#prob text.ar-lab')].map(t => t.textContent));
+      const p = (await page.evaluate(() => ar.sheet())).problems[i - 1];
+      eq(labs.sort(), p.exprs.map(e => `(${e.a === 1 ? 'x' : e.a + 'x'}${e.b === 0 ? '' : e.b < 0 ? ' − ' + (-e.b) : ' + ' + e.b})°`).sort(), `sheet ${seed} problem ${i}: the figure's labels are exactly the printed expressions, nothing else`);
+    }
+  }
+  eq(faults.slice(0, 10), [], `${n} figures on the stage: inside, no overlap, nothing through a label, none dropped`);
+  ok(smallest >= 24, `figure text is 24 px or more on screen (${smallest.toFixed(1)})`);
+  eq([...kindsSeen].length, 10, 'all ten kinds were drawn');
+  await page.close();
+}
+{
+  // print: the sheet and its key, pages counted in the PDF, Ctrl+P after a closed preview prints the CURRENT sheet
+  const page = await open();
+  await setTab(page, 'worksheet');
+  for (const [what, count, want] of [['all', 8, 3], ['sheet', 8, 2], ['key', 8, 1], ['all', 6, 2], ['all', 12, 3], ['sheet', 12, 2]]) {
+    await page.evaluate(([c]) => { ar.state.ws.count = c; ar.refresh(); }, [count]);
+    await page.selectOption('#printWhat', what);
+    await page.click('#preview'); await settle(page, 200);
+    const pages = await page.evaluate(() => document.querySelectorAll('.pk-page').length);
+    eq(pages, want, `preview ${what} of ${count}: ${want} pages`);
+    const keyOk = await page.evaluate(() => { const bad = []; document.querySelectorAll('#printArea .ar-prob').forEach(b => { if (!b.querySelector('svg text.ar-lab')) bad.push('no figure'); }); return bad; });
+    eq(keyOk, [], `every printed problem has its figure (${what} ${count})`);
+    await page.keyboard.press('Escape'); await settle(page, 150);
+  }
+  // Ctrl+P: change the sheet after a closed preview, fire beforeprint, the area holds the new sheet
+  await page.evaluate(() => { ar.state.ws = { seed: 77, count: 8, kinds: 'all', index: 1, showAnswer: false }; ar.refresh(); });
+  await page.selectOption('#printWhat', 'all');
+  await page.click('#preview'); await settle(page, 200); await page.keyboard.press('Escape'); await settle(page, 150);
+  await page.evaluate(() => { ar.state.ws.seed = 78; ar.refresh(); });
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  const head = await page.evaluate(() => [...document.querySelectorAll('#printArea h1')].map(h => h.textContent));
+  eq(head, ['Angle relationships: sheet 78, page 1', 'Angle relationships: sheet 78, page 2', 'Answer key: sheet 78'].slice(0, head.length), 'Ctrl+P after a closed preview prints the current sheet');
+  ok(head.length === 3 && head.every(t => t.includes('78')), `all three pages are sheet 78 (${head})`);
+  // every printed key answer re-derived from the printed expressions
+  const keys = await page.evaluate(() => [...document.querySelectorAll('#printArea .ar-keyl li b')].map(b => b.textContent));
+  const sh = await page.evaluate(() => ar.sheet());
+  eq(keys, sh.problems.map(p => p.n + '. ' + p.answerText), 'the key page lists every answer');
   await page.close();
 }
 
@@ -368,7 +432,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
 // ================= a phone, fullscreen, accessibility =================
 {
   const page = await open({ width: 360, height: 740 });
-  for (const t of ['lines', 'add', 'triangle']) {
+  for (const t of ['lines', 'add', 'triangle', 'worksheet']) {
     await setTab(page, t);
     const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     ok(m[0] <= m[1], `360 px: no sideways scroll on the ${t} tab (${m})`);

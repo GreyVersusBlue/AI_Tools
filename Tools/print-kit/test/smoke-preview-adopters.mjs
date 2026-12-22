@@ -113,6 +113,7 @@
 //   Tools/156-function-grapher.html   (AI-455: the graph sheet and its key)
 //   Tools/157-essay-planner.html   (AI-456: the blank organizer and the filled outline)
 //   Tools/158-debate-round-runner.html   (AI-457: the flow sheet, the outline cards and the scoring sheet)
+//   Tools/159-angle-relationships.html   (AI-459: the worksheet and its key, on the Worksheet tab)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -1818,6 +1819,22 @@ const TOOLS = [
     ],
   },
   {
+    // 159 (AI-459, WM02): portrait Letter; the seeded angle worksheet (6 problems a page, each with its figure) and its key. The Print
+    // box is on the Worksheet tab, so `after` opens that tab first, then picks the page's "Print" choice. Nothing is stored. The
+    // opening sheet has 8 problems: two worksheet pages and one key page. The preview's onClose puts the print area back to
+    // rebuilt-on-demand, so Ctrl+P after a closed preview prints the current sheet.
+    n: '159', file: '159-angle-relationships.html', piece: '.ar-prob, .ar-keyl li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onClose: function \(\) \{ built = false; \}, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.click('#tab-worksheet'); if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'the worksheet and its key', pages: [3] },
+      { name: 'the worksheet alone', what: 'sheet', pages: [2] },
+      { name: 'the key alone', what: 'key', pages: [1] },
+    ],
+  },
+  {
     // 156 (AI-455, WM01): portrait Letter; a seeded sheet of 4 or 6 graphs, each with a box for its equation, on one page, and its
     // key on one page. `after` picks the number of graphs and the page's "Print" choice. Nothing is stored.
     n: '156', file: '156-function-grapher.html', piece: '.fg-one, .fg-keyl li', paper: LETTER,
@@ -2218,7 +2235,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155, 156, 157 and 158 (PrintKit).preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155, 156, 157, 158 and 159 (PrintKit).preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

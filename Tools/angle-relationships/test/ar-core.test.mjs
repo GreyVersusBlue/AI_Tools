@@ -163,7 +163,8 @@ function parse(text) {
       const x = p.x;
       ok(Number.isInteger(x) && x >= 2 && x <= 30, `x whole (${seed}/${p.n})`);
       // read the expressions back out of the printed sentence, not out of p.exprs
-      const printed = [...p.sentence.matchAll(/\(([^()]*x[^()]*)\)°/g)].map(m => parse(m[1]));
+      let printed = [...p.sentence.matchAll(/\(([^()]*x[^()]*)\)°/g)].map(m => parse(m[1]));
+      if (p.kind === 'exterior' && printed.length === 3) printed = [printed[1], printed[2], printed[0]];   // the sentence names the exterior angle first
       ok(printed.length === p.exprs.length && printed.every(Boolean), `sentence prints ${p.exprs.length} expressions (${seed}/${p.n}): ${p.sentence}`);
       if (printed.length !== p.exprs.length || !printed.every(Boolean)) return;
       eq(printed, p.exprs.map(e => ({ a: e.a, b: e.b })), `sentence matches the expressions (${seed}/${p.n})`);
@@ -189,7 +190,7 @@ function parse(text) {
       // the one-line collected form is right and x is its only solution
       const col = A.collect({ ...p, exprs: printed });
       ok(col.k !== 0 && col.k * x === col.c, `collected ${col.k}x = ${col.c} at x = ${x} (${seed}/${p.n})`);
-      ok(p.working.length === 3 && p.working[1] === A.num(col.k) + 'x = ' + A.num(col.c) + ', so x = ' + x, `working line (${seed}/${p.n}): ${p.working[1]}`);
+      ok(p.working.length === 3 && p.working[1] === (col.k === 1 ? 'x = ' + A.num(col.c) : (col.k === -1 ? '−x' : A.num(col.k) + 'x') + ' = ' + A.num(col.c) + ', so x = ' + x), `working line (${seed}/${p.n}): ${p.working[1]}`);
       ok(p.working[2].split('; ').every((s, i) => s.endsWith('= ' + vals[i] + DEGREE)), `working angles (${seed}/${p.n})`);
       ok(/[a-z]/i.test(p.sentence) && !/undefined|NaN/.test(p.sentence + p.working.join('')), `no junk (${seed}/${p.n})`);
     });
