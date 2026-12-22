@@ -362,12 +362,12 @@
     if (near) for (m = 0, scan = scanList(); m < scan.length; m++) if (tryAt(scan[m])) return t;
     if (near && reg && reg.V) {
       var mid = (reg.from + reg.to) / 2, an = pt(reg.V, mid, L.r2 + 3);
-      for (m = 0, scan = scanList(); m < scan.length; m++) {
+      for (var pass = 0; pass < 2; pass++) for (m = 0, scan = scanList(); m < scan.length; m++) {
         t.setAttribute('x', r1(scan[m].x)); t.setAttribute('y', r1(scan[m].y + dy)); t.setAttribute('text-anchor', 'middle');
         var bb = boxOf(t, 0);
         if (!free(boxOf(t, 4))) continue;
         var ex = Math.max(bb.l, Math.min(an.x, bb.r)), ey = Math.max(bb.t, Math.min(an.y, bb.b)), clear_ = true;
-        for (var q = 0; q < L.boxes.length && clear_; q++) if (segHits([an.x, an.y, ex, ey], L.boxes[q])) clear_ = false;
+        for (var q = 0; q < L.boxes.length && clear_ && pass === 0; q++) if (segHits([an.x, an.y, ex, ey], L.boxes[q])) clear_ = false;   /* the second pass takes the nearest free spot even if the leader must pass near a label */
         if (!clear_) continue;
         L.boxes.push(boxOf(t, 2));
         el('line', { x1: r1(an.x), y1: r1(an.y), x2: r1(ex), y2: r1(ey), 'class': 'ar-leader', 'data-for': key }, L.g);
