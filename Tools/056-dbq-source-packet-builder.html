@@ -1955,7 +1955,7 @@
   function everySource() {
     var out = [];
     state.sources.forEach(function (s) { out.push({ where: state.name, source: s }); });
-    listNames().forEach(function (name) {
+    packetNames().forEach(function (name) {
       if (name === state.name) return;
       var p = loadNamed(name);
       ((p && Array.isArray(p.sources)) ? p.sources : []).forEach(function (s) {
@@ -1963,6 +1963,28 @@
       });
     });
     loadBank().forEach(function (e) { out.push({ where: null, source: e.source }); });
+    return out;
+  }
+  /** Every packet stored under DATA_PREFIX: the listed names AND the records the list does not name (a stale or
+      damaged list must not hide a packet from the image clean-up). */
+  function packetNames() {
+    var names = listNames().slice();
+    storedNames().forEach(function (n) { if (names.indexOf(n) === -1) names.push(n); });
+    return names;
+  }
+  /** Every `idb:` reference found in the raw text of EVERY stored packet and of the source library, whether or not the
+      record parses, plus nothing else: what the clean-up must keep. null when storage cannot be read (then delete nothing). */
+  function storedRefs() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || (k.indexOf(DATA_PREFIX) !== 0 && k !== BANK_KEY)) continue;
+        var raw = localStorage.getItem(k);
+        var m = typeof raw === 'string' ? raw.match(/idb:[A-Za-z0-9_-]{1,40}/g) : null;
+        if (m) m.forEach(function (r) { out.push(r); });
+      }
+    } catch (e) { return null; }
     return out;
   }
   function everyImage() {
@@ -1979,7 +2001,7 @@
     var openChanged = false;
     state.sources.forEach(function (s) { if (swap(s)) openChanged = true; });
     if (openChanged) save();
-    listNames().forEach(function (name) {
+    packetNames().forEach(function (name) {
       if (name === state.name) return;
       var p = loadNamed(name);
       var changed = false;
@@ -2016,7 +2038,9 @@
         if (!els.bankPanel.hidden) renderBank();
         if (!isBoot) return null;
         sayMissing();
-        return DbqImage.gc(everyImage().filter(DbqImage.isRef));
+        var stored = storedRefs();
+        if (stored === null) return null;   // storage could not be read: delete nothing
+        return DbqImage.gc(everyImage().filter(DbqImage.isRef).concat(stored));
       })['catch'](function () { /* reads never block the page; writes said so in save() */ });
   }
 
