@@ -13,6 +13,9 @@
 // slope_settings (never the points) and a reload keeps the form; Snapshot downloads a PNG; Print this view
 // is one landscape Letter page with blanks when hidden, and Ctrl+P builds it; at 360 px nothing scrolls
 // sideways; axe finds nothing serious in light and dark, shown and hidden. print() is stubbed.
+// WM12 (AI-466) adds a short check of the three switches (the second line meets the first at (4/3, 11/3), a
+// drag of C moves the intersection, y ≥ 2x + 1 shades above, the save keeps its old shape with them off, and
+// 360 px with all three on); smoke-slope-line-two.mjs has the rest.
 //
 // Port 8898. Exits 1 on any failure.
 /* global LineKit -- the page's global, read inside page.evaluate() */
@@ -178,6 +181,34 @@ try {
     ok(/^line-.+\.png$/.test(dl.suggestedFilename()), `Snapshot downloads a PNG (${dl.suggestedFilename()})`);
     eq(page.__errs, [], 'no page errors');
     eq(page.__blocked, [], 'no offsite requests');
+    await page.context().close();
+  }
+
+  // ---- WM12: the switches (the long suite is smoke-slope-line-two.mjs) ----
+  {
+    const page = await open();
+    await press(page, 'hideBtn'); await press(page, 'hideBtn');
+    await page.check('#twoSw'); await settle(page, 100);
+    eq(await page.$$eval('#handles [role="slider"]', h => h.map(x => x.dataset.point)), ['A', 'B', 'C', 'D'], 'Second line on: C and D appear');
+    await moveTo(page, 'A', 0, 1); await moveTo(page, 'B', 1, 3);
+    await moveTo(page, 'C', 0, 5); await moveTo(page, 'D', 1, 4);
+    eq(await text(page, '#ixOut'), 'Intersection: (4/3, 11/3)', 'y = 2x + 1 and y = −x + 5 meet at (4/3, 11/3)');
+    await keys(page, 'C', [['ArrowDown', 2]]);
+    eq(await text(page, '#ixOut'), 'Intersection: (2, 5)', 'dragging C down two updates the intersection');
+    await page.check('#shadeSw'); await settle(page, 100);
+    eq(await text(page, '#ineq1Out'), 'y ≥ 2x + 1', 'Shade: line 1 reads y ≥ 2x + 1');
+    const poly = await page.$eval('#scene polygon.tint-1', p => p.getAttribute('points').split(' ').map(s => s.split(',').map(Number)));
+    const inside = (x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    ok(inside(0, -5) && !inside(0, 5), 'and shades above the line');
+    await page.uncheck('#twoSw'); await page.uncheck('#shadeSw'); await settle(page, 100);
+    eq(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('slope_settings'))).sort()), ['form', 'half', 'start'], 'switches off again: the save is what it always was');
+    eq(page.__errs, [], 'no page errors');
+    await page.context().close();
+  }
+  {
+    const page = await open({ width: 360, height: 740, settings: { two: true, prop: true, shade: true } });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(over <= 0, `at 360 px nothing scrolls sideways with every switch on (${over} px over)`);
     await page.context().close();
   }
 

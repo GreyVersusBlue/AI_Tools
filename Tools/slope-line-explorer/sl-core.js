@@ -241,7 +241,7 @@
       return l1.kind === 'vertical' ? 'Parallel (both lines are vertical)' : 'Parallel (both slopes are ' + fmt(l1.slope) + ')';
     }
     if (r === 'perpendicular') {
-      if (l1.kind === 'vertical' || l2.kind === 'vertical') return 'Perpendicular (one line is vertical and the other horizontal, so m' + SUB[1] + ' × m' + SUB[2] + ' does not exist)';
+      if (l1.kind === 'vertical' || l2.kind === 'vertical') return 'Perpendicular (one vertical, one horizontal: m' + SUB[1] + ' × m' + SUB[2] + ' does not exist)';
       return 'Perpendicular (m' + SUB[1] + ' × m' + SUB[2] + ' = ' + MINUS + '1)';
     }
     return 'Neither parallel nor perpendicular';
