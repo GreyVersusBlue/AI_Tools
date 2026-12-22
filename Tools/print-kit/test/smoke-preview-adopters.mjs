@@ -110,6 +110,7 @@
 //   Tools/153-conference-scheduler.html   (AI-452: the schedule and the reminder slips)
 //   Tools/154-classroom-library.html   (AI-453: the copy labels, the overdue slips and the year-end list)
 //   Tools/155-performance-program.html   (AI-454: the folded program, the stage list and the rehearsal schedule)
+//   Tools/157-essay-planner.html   (AI-456: the blank organizer and the filled outline)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -391,6 +392,15 @@ const CER_LONG = (() => {
   const d = CER.sample(); d.name = 'Long';
   d.evidence = [1, 2, 3].map(i => ({ text: 'A made-up finding that runs on for a while, number ' + i + ', ' + 'with more made-up words after it. '.repeat(5).trim(), source: 'a made-up source ' + i }));
   d.reasoning = 'Made-up reasoning that explains how the evidence supports the claim. '.repeat(5).trim();
+  return d;
+})();
+// 157: the made-up sample, read from its own files, and a plan with five bodies of three long pieces of evidence
+const EP = (() => { const c = {}; c.window = c; vm.createContext(c); for (const f of ['ep-stems.js', 'ep-model.js']) vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/essay-planner', f), 'utf8'), c); return c.EpModel; })();
+const EP_LONG = (() => {
+  const d = EP.sample(); d.name = 'Long';
+  const w = 'A made-up sentence that runs on for a while with more made-up words after it. '.repeat(3).trim();
+  d.bodies = Array.from({ length: 5 }, (_, i) => ({ transition: 'In addition,', frame: 'writes', claim: 'Claim ' + (i + 1) + '. ' + w, explanation: w,
+    evidence: [1, 2, 3].map(j => ({ text: w, source: 'a made-up source ' + j })) }));
   return d;
 })();
 // 119: the page opens on this week, so the week is keyed by this week's local Monday, worked out per page (see `dayKey`)
@@ -1446,6 +1456,22 @@ const TOOLS = [
     ],
   },
   {
+    // 157 (AI-456, WE03): portrait Letter; the blank organizer (two bodies, one page; five bodies and a reference page, more) and the
+    // filled outline, each with its Preview
+    n: '157', file: '157-essay-planner.html', piece: '.ep-sheet h3, .ep-sheet .sbox, .ep-sheet .oline', paper: LETTER, several: true,
+    buttons: [
+      { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank organizer', label: 'Preview blank organizer' },
+      { preview: 'previewFilledBtn', print: 'printFilledBtn', what: ' outline', label: 'Preview outline' },
+    ],
+    store: s => s.doc ? [['ep:list', JSON.stringify([s.doc.name])], ['ep:current', s.doc.name], ['ep:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    after: async (page, s) => { if (s.bodies) await page.selectOption('#blankBodies', s.bodies); if (s.ref) await page.check('#printRef'); },
+    states: [
+      { name: 'a first visit (nothing written), two bodies', doc: null, bodies: '2', pages: [1, 1] },
+      { name: 'the sample, two bodies', doc: EP.sample(), bodies: '2', pages: [1, 1] },
+      { name: 'five long bodies, five blank bodies and the reference page', doc: EP_LONG, bodies: '5', ref: true, pages: [4, 3] },
+    ],
+  },
+  {
     // 113 (AI-160): four sheets, each on its own tab with a Preview button in front of its Print, portrait Letter,
     // one page each up to 20 words. A first visit makes a list with Math.random; the seeded states fix the words.
     n: '113', file: '113-spelling-list-builder.html', piece: '.sl-row', paper: LETTER, several: true,
@@ -2140,7 +2166,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154 and 155 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155 and 157 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

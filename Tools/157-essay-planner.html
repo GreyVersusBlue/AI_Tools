@@ -214,7 +214,7 @@
   .ep-sheet .shead { display: flex; align-items: baseline; gap: 6pt; font-size: 9pt; flex-wrap: wrap; }
   .ep-sheet .shead i { font-size: 8.5pt; }
   .ep-sheet .small { font-size: 8pt; margin: 1pt 0 0; }
-  .ep-sheet .wline { border-bottom: .7pt solid #000; height: 17pt; }
+  .ep-sheet .wline { border-bottom: .7pt solid #000; height: 15pt; }
   .ep-sheet .srcline { font-size: 8.5pt; margin-top: 3pt; }
   .ep-sheet .oline { grid-template-columns: 78pt minmax(0, 1fr); border-left: 6px var(--bstyle) var(--tint); break-inside: avoid; margin-bottom: 5pt; padding: 2pt 0 2pt 6pt; }
   .ep-sheet .oline p { font-size: 11.5pt; line-height: 1.45; }
@@ -419,6 +419,7 @@
     sel.value = doc.reasonForm;
     sel.addEventListener('change', function () { doc.reasonForm = sel.value; changed(); });
     row.appendChild(fl); row.appendChild(sel); box.appendChild(row);
+    box.appendChild(el('p', 'hint', 'Clauses are short sentences (students need sleep); noun phrases are short phrases (the cost). The list form works with either.'));
     [0, 1, 2].forEach(function (i) {
       field(box, 'Reason ' + (i + 1) + (i === 2 ? ' (optional)' : i === 1 ? ' (optional)' : ''), 'f-reason' + i, doc.reasons[i], function (v) { doc.reasons[i] = v; });
     });
@@ -875,7 +876,7 @@
       body.appendChild(sbox('explain', 'Body ' + i + ' explanation', 'How the evidence proves the claim.', 2));
       box.appendChild(body);
     }
-    box.appendChild(sbox('closing', 'Conclusion', 'Circle one: restate / sum up / why it matters / call to act / return to the hook', 3));
+    box.appendChild(sbox('closing', 'Conclusion', 'Circle one: restate / sum up / why it matters / call to act / return to the hook', 2));
     if (els.printRef.checked) box.appendChild(referencePage());
     return box;
   }

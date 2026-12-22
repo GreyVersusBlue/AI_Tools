@@ -799,3 +799,4 @@ files must be added there too.
   `Tools/155-performance-program.html` is the teacher's own concert, play, art show or assembly program: teacher screen only, no share link,
   no image, and no student name on any projected view; the one key `performance-program` is student data (performers and section members),
   reduced at the rollover to the events and pieces. The folded program's panel order is `ExportKit.booklet`'s.
+  `Tools/157-essay-planner.html` is the teacher's own essay model: teacher screen only, no student work; its keys `ep:list`, `ep:current` and `ep:data:` hold plan text, and it only reads 111's `cer:list` and `cer:data:` (never writes them); the share param `essay` carries the plan text only.

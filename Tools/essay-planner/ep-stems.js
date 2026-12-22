@@ -23,7 +23,7 @@
     { key: 'question', label: 'Question', how: 'Ask a question the reader will want answered.',
       example: 'What would you do with one more hour of sleep every morning?' },
     { key: 'fact', label: 'Surprising fact', how: 'Open with a true fact or number that makes the reader stop.',
-      example: 'A day on Venus lasts longer than a year on Venus.' },
+      example: 'Venus takes longer to spin once on its axis than to travel once around the Sun.' },
     { key: 'story', label: 'Short story', how: 'Tell a very short scene, true or realistic, that leads to your topic.',
       example: 'Last Monday, Sam ran down the hall with half a breakfast bar in his hand, sure the late bell had already rung.' },
     { key: 'quotation', label: 'Quotation or saying', how: 'Open with a saying or a line from a text, and say where it comes from.',
@@ -73,8 +73,8 @@
       example: 'This matters because students who feel rested and happy are ready to learn.' },
     { key: 'action', label: 'Ask the reader to act', how: 'Write one sentence that tells the reader what to do next.', stem: '',
       example: 'Talk to the principal about adding ten minutes to recess.' },
-    { key: 'echo', label: 'Return to the opening', how: 'Go back to your hook and finish its story or answer its question.', stem: 'Looking back at the opening, ...',
-      example: 'Looking back at the opening, that extra hour is just what a longer recess can give.' }
+    { key: 'echo', label: 'Return to the opening', how: 'Go back to your hook and finish its story or answer its question.', stem: 'To return to the opening, ...',
+      example: 'To return to the opening, ten more minutes of recess could make every afternoon better.' }
   ];
 
   /* The five colour families of the outline, in the order the legend shows

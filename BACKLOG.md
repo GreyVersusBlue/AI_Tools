@@ -15205,6 +15205,14 @@ v722): see HISTORY.*
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 155's countdown view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
 - **Left as built, a design call if it matters:** the rollover empties every performer name (pieces' performers and soloists, sections' members and the roster a section was ticked from) but keeps free text (thanks, cover note, set changes, rehearsal notes) as the teacher wrote it. A program over 16 panels says so on the page. No cover image, no share link, no ticketing (the spec's Do-not list).
 
+### 157 — Essay Planner
+
+*`Tools/157-essay-planner.html`, support in `Tools/essay-planner/` (`ep-stems.js`, `ep-model.js`). Wishlist WE03, parts A and B built (AI-456, v1014). See HISTORY.*
+
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 157's outline (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Not verified:** a real printer; the blank organizer is three pages at five body paragraphs.
+- **Waits for WE20:** a citation hand-in from 082 (the second entry its row names).
+
 ### 122 — Tape Diagram Builder
 
 *`Tools/122-tape-diagram-builder.html`, support in `Tools/tape-diagram-builder/`.*

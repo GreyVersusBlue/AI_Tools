@@ -2329,6 +2329,29 @@
       ],
     },
     {
+      slug: 'essay-planner',
+      title: 'Essay Planner',
+      file: 'Tools/157-essay-planner.html',
+      category: 'ela',
+      share: { param: 'essay' },
+      /* WE03 (AI-456): named essay plans, like 111's paragraphs: the thesis pieces, the hook, two to five body
+         paragraphs and the conclusion. The plan is the teacher's model; nothing about a student. It READS 111's saved
+         paragraphs (cer:list and cer:data:<name>) to add one as a body paragraph, and writes none of them. */
+      keys: [
+        { k: 'ep:current' },
+        { k: 'ep:list' },
+      ],
+      prefixes: [
+        { p: 'ep:data:' },
+      ],
+      reads: [
+        'cer:list', // 111's saved paragraph names, read-only
+      ],
+      readPrefixes: [
+        'cer:data:', // 111's saved paragraphs, read-only
+      ],
+    },
+    {
       slug: 'poetry-toolkit',
       title: 'Poetry Toolkit',
       file: 'Tools/112-poetry-toolkit.html',

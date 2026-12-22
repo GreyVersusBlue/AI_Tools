@@ -98,12 +98,15 @@ eq(T('recess', 'should be longer', ['kids move'], 'list'), 'Recess should be lon
 eq(T('recess', 'should be longer', ['kids move', 'kids rest'], 'list'), 'Recess should be longer for two reasons: kids move and kids rest.', 'list, 2');
 eq(T('recess', 'should be longer', ['kids move', 'kids rest', 'kids learn'], 'list'), 'Recess should be longer for three reasons: kids move, kids rest, and kids learn.', 'list, 3');
 eq(T('recess', 'should be longer.', ['kids move.', 'Kids rest!']), 'Recess should be longer because kids move and kids rest.', 'already-punctuated pieces are not punctuated twice; a capital after because is lowered');
-eq(T('recess', 'should be longer', ['because kids move', 'because of the nap']), 'Recess should be longer because kids move and of the nap.'.replace('and of the nap', 'and the nap'), 'a leading "because" or "because of" typed by the teacher is dropped');
+eq(T('recess', 'should be longer', ['because kids move', 'it is fun']), 'Recess should be longer because kids move and it is fun.', 'a leading "because" typed by the teacher is dropped');
+eq(T('homework', 'should be limited', ['because of sports', 'the stress'], 'because of'), 'Homework should be limited because of sports and the stress.', 'a leading "because of" is dropped in the because-of and list forms');
+eq(T('homework', 'students should get less homework', ['it helps']), 'Students should get less homework because it helps.', 'a position that starts with a common subject is a whole sentence');
+eq(T('school uniforms', 'uniforms should be optional', ['cost']), 'Uniforms should be optional because cost.', 'a position whose first word is in the topic is a whole sentence');
 eq(T('Recess', 'Recess should be longer', ['kids move']), 'Recess should be longer because kids move.', 'a position that already starts with the topic is not repeated');
 eq(T('recess', 'The break should be longer?', ['kids move']), 'The break should be longer because kids move.', 'a whole sentence stands alone');
 eq(T('', 'Recess should be longer', []), 'Recess should be longer.', 'no topic, no reasons');
 eq(T('', 'recess should be longer', ['kids move']), 'Recess should be longer because kids move.', 'a lone position is capitalised');
-eq(T('recess', 'should be longer', ['kids move, rest, and play', 'it is fair']), 'Recess should be longer because kids move, rest, and play; and it is fair.', 'a reason with a comma moves to semicolons (2)');
+eq(T('recess', 'should be longer', ['kids move, rest, and play', 'it is fair']), 'Recess should be longer because kids move, rest, and play and it is fair.', 'two reasons are always joined with and');
 eq(T('recess', 'should be longer', ['kids move, rest', 'it is fair', 'it is fun']), 'Recess should be longer because kids move, rest; it is fair; and it is fun.', 'a reason with a comma moves to semicolons (3)');
 eq(T('recess', 'should be longer', ['', '  ', 'kids move']), 'Recess should be longer because kids move.', 'blank reasons are skipped');
 eq(T('recess', '', ['kids move']), '', 'no position, no sentence');
@@ -139,6 +142,9 @@ eq(M.thesisText({ thesis: '', topic: 'x', position: 'is fine', reasons: ['it wor
   eq(M.outline(q2).parts[0].sentence, 'The text states that "it rained."', 'no source: the stop goes inside the quotation');
   const act = M.normalize({ conclusion: { move: 'action', text: 'talk to the principal' } });
   eq(M.outline(act).parts[0].sentence, 'Talk to the principal.', 'the call to action has no stem');
+  const st = M.normalize({ bodies: [{ frame: 'states', evidence: [{ text: 'The bridge was closed', source: 'p. 3' }] }, {}] });
+  eq(M.outline(st).parts[0].sentence, 'The text states that "the bridge was closed" (p. 3).', 'after "that" the quotation starts in lower case');
+  eq(M.outline(M.normalize({ bodies: [{ transition: 'However,', claim: 'English class needs them' }, {}] })).parts[0].sentence, 'However, English class needs them.', 'a language keeps its capital after a transition');
 }
 
 // ---- 111 import ----

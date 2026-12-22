@@ -29,7 +29,7 @@
      because of  "<claim> because of r1, r2, and r3."       (reasons written as noun phrases)
      list        "<claim> for three reasons: r1, r2, and r3." (either)
    One or two reasons read "because r1 and r2" and "for two reasons: r1 and r2";
-   a reason that holds a comma moves the whole list to semicolons.
+   with three reasons, one that holds a comma moves the list to semicolons.
 
    outline(record) returns { parts, text }: the plan as ordered sentences, empty
    ones skipped, each { kind, group, label, n, sentence } with kind hook, thesis,
@@ -70,12 +70,16 @@
     var w = m[1];
     if (!/^[A-Z]/.test(w)) return t;
     if (w === 'I' || /^I['’]/.test(w)) return t;
+    if (ALWAYS_CAPITAL.test(w)) return t;
     if (/[A-Z]/.test(w.slice(1))) return t;
     if (m[2]) return t;
     if (/['’]s$/.test(w)) return t;
     if (m[4] && /^[A-Z][a-z]/.test(m[4])) return t;
     return t.charAt(0).toLowerCase() + t.slice(1);
   }
+
+  /* Days, months and languages keep their capital after a lead-in ("However, English class ..."). */
+  var ALWAYS_CAPITAL = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|June|July|August|September|October|November|December|English|Spanish|French|German|Chinese|Japanese|Latin|American|African|Asian|European|Canadian|Mexican)$/;
 
   function blankBody() { return { claim: '', evidence: [{ text: '', source: '' }], explanation: '', transition: '', frame: '' }; }
   function blankDoc(name) {
@@ -144,33 +148,37 @@
   }
   function stripArticle(t) { return t.replace(/^(the|a|an)\s+/i, ''); }
 
+  var SUBJECTS = ['i', 'we', 'you', 'they', 'it', 'students', 'schools', 'people', 'everyone', 'kids', 'teachers', 'parents', 'teens'];
   function claimFrom(topic, position) {
     var T = cleanPiece(topic), P = cleanPiece(position);
     if (!P) return '';
     if (!T) return upperFirst(P);
     var whole = /^[A-Z]/.test(P);
+    var fw = (/^[A-Za-z'’-]+/.exec(P) || [''])[0].toLowerCase();
+    if (!whole && fw && (SUBJECTS.indexOf(fw) > -1 || T.toLowerCase().split(/\s+/).indexOf(fw) > -1)) whole = true;
     if (!whole && stripArticle(P).toLowerCase().indexOf(stripArticle(T).toLowerCase()) === 0) whole = true;
     if (whole) return upperFirst(P);
     return upperFirst(T) + ' ' + P;
   }
-  function reasonList(reasons) {
+  function reasonList(reasons, form) {
     return (Array.isArray(reasons) ? reasons : []).map(function (r) {
-      var t = cleanPiece(r).replace(/^because(\s+of)?\s+/i, '');
+      var t = cleanPiece(r).replace(/^because(?!\s+of\b)\s+/i, '');
+      if (form !== 'because') t = t.replace(/^because of\s+/i, '');
       return t ? lowerFirst(t) : '';
     }).filter(Boolean).slice(0, MAX_REASONS);
   }
   function joinReasons(rs) {
     var semi = rs.some(function (r) { return /[,;]/.test(r); });
     if (rs.length === 1) return rs[0];
-    if (rs.length === 2) return rs[0] + (semi ? '; and ' : ' and ') + rs[1];
+    if (rs.length === 2) return rs[0] + ' and ' + rs[1];
     return rs[0] + (semi ? '; ' : ', ') + rs[1] + (semi ? '; and ' : ', and ') + rs[2];
   }
   function thesisFrom(topic, position, reasons, form) {
     var claim = claimFrom(topic, position);
     if (!claim) return '';
-    var rs = reasonList(reasons);
-    if (!rs.length) return claim + '.';
     var f = FORMS.indexOf(form) > -1 ? form : 'because';
+    var rs = reasonList(reasons, f);
+    if (!rs.length) return claim + '.';
     var tail;
     if (f === 'list') tail = (rs.length === 1 ? ' for this reason: ' : ' for ' + NUMBER_WORD[rs.length] + ' reasons: ') + joinReasons(rs);
     else tail = ' ' + f + ' ' + joinReasons(rs);
@@ -205,6 +213,7 @@
     if (!q) return '';
     var src = squash(source);
     var marked = /[!?]$/.test(q);
+    if (/\bthat$/.test(frame.introduce)) q = lowerFirst(q);
     var out = frame.introduce + ' "' + (src || marked ? q : q + '.') + '"';
     if (src) out += ' (' + src + ').';
     return out;
@@ -269,7 +278,7 @@
         evidence: [{ text: 'a short break lets the mind rest', source: 'a made-up article, page 3' }],
         explanation: 'rest helps students focus on the next class.' },
       { claim: 'Students pay better attention after a break.', transition: 'Finally,', frame: '',
-        evidence: [{ text: 'Teachers in the made-up survey said class goes more smoothly after recess.', source: '' }],
+        evidence: [{ text: 'In a made-up survey of teachers, most said class goes more smoothly after recess.', source: '' }],
         explanation: 'A calmer class means more time for learning.' }
     ],
     conclusion: { move: 'summarize', text: 'a longer recess gives students time to move, to rest, and to focus.' }

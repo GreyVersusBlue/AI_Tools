@@ -1413,7 +1413,7 @@
    "open": false,
    "d": "540ms",
    "title": "English / Language Arts",
-   "statedCount": 9,
+   "statedCount": 10,
    "rows": [
     {
      "d": "1448ms",
@@ -1791,6 +1791,25 @@
      "gradeTitle": "Comment: claim noted. Evidence, please.",
      "icon": "t084",
      "readme": "Colour-coded boxes for a question, a claim, one to three pieces of evidence (each with a source), reasoning, a counterclaim and a rebuttal, with five sentence stems for each part (checked by a second model) and a live preview of the paragraph with every part marked by a tinted chip and its own border style, so it still reads in greyscale. Present shows the paragraph large for modelling; prints a blank one-page organizer (stems on or off, one to three evidence boxes) and the finished paragraph through the print kit, each with a preview. A made-up sample, named paragraphs, a share link, no student accounts. Works offline."
+    },
+    {
+     "href": "Tools/157-essay-planner.html",
+     "tool": "essay-planner",
+     "added": "2026-12-21",
+     "tags": "ela essay planner thesis statement hook introduction body paragraph transitions quotation integration conclusion outline writing organizer modelling printable projector share link",
+     "filterTags": "writing printable projector ela",
+     "per": "157",
+     "name": "Essay Planner",
+     "pitch": "Plan a whole essay in order: a thesis built from a topic, a position and your reasons, a hook, two to five body paragraphs and a conclusion, with a transition bank. The outline names and colours every part. Project it, print a blank organizer or the filled outline, and save plans by name. No student accounts.",
+     "comment": "Thesis first. The rest will follow.",
+     "chips": [
+      "writing",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: thesis first. The rest will follow.",
+     "readme": "The teacher's model of a multi-paragraph essay. A thesis sentence built from a topic, a position and up to three reasons (as clauses, noun phrases or a list); six hook types, each with an example; two to five body paragraphs, each with one of 48 transitions sorted by purpose, a claim, one to three pieces of evidence with sources, an optional quote frame (introduce, cite, explain) and an explanation; and five conclusion moves. The outline marks every part with a label, a tint and its own border style, so it still reads in greyscale. Present shows it at projector size and pages it so a long plan never runs off the screen; prints a blank organizer (two to five body paragraphs, with an optional reference page) and the filled outline through the print kit, each with a preview. Add a saved 111 paragraph as a body paragraph (read only). A made-up sample, named plans, a share link, no student accounts. Works offline."
     },
     {
      "d": null,
@@ -3331,7 +3350,8 @@
   "trig-explorer",
   "conference-scheduler",
   "classroom-library",
-  "performance-program"
+  "performance-program",
+  "essay-planner"
  ],
  "tasks": [
   {
