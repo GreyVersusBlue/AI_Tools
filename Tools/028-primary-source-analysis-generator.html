@@ -2876,7 +2876,12 @@
         renderPreview();
         if (!isBoot) return null;
         sayMissing();
-        return PsaImage.gc(everyImage().filter(PsaImage.isRef));
+        /* The keep-list is every reference in the RAW TEXT of every stored worksheet and the source library (listed or not,
+           parseable or not) plus the open document; a list or record that cannot be read must
+           not make its pictures look unused. If storage cannot be read, delete nothing. */
+        var held = MediaDB.refsInStorage(['gvb-primary-source:*']);
+        if (held === null) return 0;
+        return PsaImage.gc(everyImage().filter(PsaImage.isRef).concat(held));
       })['catch'](function () { /* reads never block the page; a failed save says so in save() */ });
   }
 
