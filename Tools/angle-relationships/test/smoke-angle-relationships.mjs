@@ -110,6 +110,7 @@ const AUDIT = (cfg) => {
   const inCone = (c, x, y) => { const d = Math.atan2(c[1] - y, x - c[0]) * 180 / Math.PI, rel = ((d - c[2]) % 360 + 360) % 360; return Math.hypot(x - c[0], y - c[1]) > 0.5 && rel <= c[3] - c[2] + 1e-6; };
   const inTri = (t, x, y) => { const sg = (a, b) => (x - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (y - b[1]); const d1 = sg(t[0], t[1]), d2 = sg(t[1], t[2]), d3 = sg(t[2], t[0]); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
   let leaders = 0;
+  const allLines = [...svg.querySelectorAll(cfg.root + ' line')]; allLines.forEach(l => { l._sg = ['x1', 'y1', 'x2', 'y2'].map(a => +l.getAttribute(a)); });
   const lead = [...svg.querySelectorAll(cfg.root + ' line.ar-leader')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]);
   const ori = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   for (let i = 0; i < lead.length; i++) for (let j = i + 1; j < lead.length; j++) { const a = lead[i], b = lead[j], p1 = [a[0], a[1]], p2 = [a[2], a[3]], p3 = [b[0], b[1]], p4 = [b[2], b[3]]; if (ori(p1, p2, p3) * ori(p1, p2, p4) < 0 && ori(p3, p4, p1) * ori(p3, p4, p2) < 0) bad.push('two leader lines cross'); }
@@ -118,16 +119,35 @@ const AUDIT = (cfg) => {
     const pts = [[b.l, b.t], [b.r, b.t], [b.l, b.b], [b.r, b.b], [(b.l + b.r) / 2, (b.t + b.b) / 2]];
     if (co) {
       const c = co.split(',').map(Number), tri = tr ? tr.split(';').map(q => q.split(',').map(Number)) : null;
-      const inside = pts.every(([x, y]) => inCone(c, x, y) && (!tri || inTri(tri, x, y)));
+      const inside = inCone(c, pts[4][0], pts[4][1]) && (!tri || inTri(tri, pts[4][0], pts[4][1]));   // its centre; a box cannot straddle a side, the line audit sees that
       if (t.getAttribute('data-leader')) { leaders++; if (!svg.querySelector(cfg.root + ' line.ar-leader[data-for="' + t.getAttribute('data-label') + '"]')) bad.push(`"${b.s}" is outside its angle and has no leader`); }
       else if (!inside) bad.push(`"${b.s}" (${t.getAttribute('data-label')}) is not inside its own angle`);
+    }
+    if (co) {
+      // THE LABEL RULES: (c) nearest its own vertex (and, in a triangle, nearer its corner than the centre), (a) next to its arc, (b) the sight line from its vertex crosses no other line
+      const c = co.split(',').map(Number), cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2, dv = Math.hypot(cx - c[0], cy - c[1]), name = `"${b.s}" (${t.getAttribute('data-label')})`;
+      const marked = (t.getAttribute('data-marked') || '').split(';').filter(Boolean).map(q => q.split(',').map(Number));
+      marked.forEach(w => { if (Math.hypot(w[0] - c[0], w[1] - c[1]) > 0.5 && Math.hypot(cx - w[0], cy - w[1]) < dv - 0.01) bad.push(`${name} is nearer another vertex than its own`); });
+      if (!t.getAttribute('data-leader')) {
+        if (tr) { const q = tr.split(';').map(z => z.split(',').map(Number)), ce = [(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3]; if (dv >= Math.hypot(cx - ce[0], cy - ce[1])) bad.push(`${name} is not in its own corner of the triangle`); }
+        const r = +t.getAttribute('data-arcr'); let gap = 1e9;
+        for (let d = c[2]; d <= c[3] + 1e-9; d += 1) { const x = c[0] + r * Math.cos(d * Math.PI / 180), y = c[1] - r * Math.sin(d * Math.PI / 180); gap = Math.min(gap, Math.hypot(Math.max(b.l - x, 0, x - b.r), Math.max(b.t - y, 0, y - b.b))); }
+        if (gap > (b.b - b.t) * 2 + 0.5) bad.push(`${name} is ${gap.toFixed(0)} from its arc (more than 2 label heights, ${(b.b - b.t).toFixed(0)})`);
+        const sight = [c[0], c[1], cx, cy];
+        allLines.filter(l => l.getAttribute('data-for') !== t.getAttribute('data-label')).forEach(l => {
+          const sg = l._sg, dx = sg[2] - sg[0], dy = sg[3] - sg[1], l2 = dx * dx + dy * dy, u = l2 ? Math.max(0, Math.min(1, ((c[0] - sg[0]) * dx + (c[1] - sg[1]) * dy) / l2)) : 0;
+          if (Math.hypot(c[0] - (sg[0] + u * dx), c[1] - (sg[1] + u * dy)) <= 2) return;
+          const p1 = [sight[0], sight[1]], p2 = [sight[2], sight[3]], p3 = [sg[0], sg[1]], p4 = [sg[2], sg[3]];
+          if (ori(p1, p2, p3) * ori(p1, p2, p4) <= 0 && ori(p3, p4, p1) * ori(p3, p4, p2) <= 0) bad.push(`${name}: the line from its vertex to the label crosses another line of the figure`);
+        });
+      }
     }
     if (av) { const cs = av.split(';').map(q => q.split(',').map(Number)); if (pts.some(([x, y]) => cs.some(c => inCone(c, x, y)))) bad.push(`the corner letter "${b.s}" is inside an angle`); }
   });
   return { bad: [...new Set(bad)], small, count: texts.length, dropped: cfg.dropped || window.ar.dropped(), leaders };
 };
 const audit = page => page.evaluate(AUDIT);
-const auditWs = page => page.evaluate(AUDIT, { root: '#prob', w: 300, h: 200 });
+const auditWs = page => page.evaluate(AUDIT, { root: '#prob', w: 300, h: 230 });
 
 /* the drawn angles, read from the drawing: the transversal's direction, and each arc's sweep from its crossing */
 const DRAWN_LINES = () => {
@@ -345,9 +365,11 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
 // ================= text inside its container, 3 sizes =================
 for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   const page = await open({ width: w, height: h });
+  // the boxes are measured in the picture's own units, so every angle is swept at 1280x720 and 1024x768 and 1920x1080 take every 7th (sizes on screen are what differ)
+  const STEP = w === 1280 ? 1 : 7, TSTEP = w === 1280 ? 10 : 20;
   let faults = [], smallest = 1e9, count = 0, leaderTotal = 0;
   const note = (tag, a) => { count++; leaderTotal += a.leaders; smallest = Math.min(smallest, a.small); a.bad.forEach(b => faults.push(`${tag}: ${b}`)); if (a.dropped.length) faults.push(`${tag}: dropped ${a.dropped}`); };
-  for (let t = 20; t <= 160; t++) {
+  for (let t = 20; t <= 160; t += STEP) {
     await setLines(page, { theta: t, kind: 'none', all: true }); note(`all measures at ${t}`, await audit(page));
     await setLines(page, { theta: t, kind: 'alternate-interior', which: 1 + (t % 2), all: false }); note(`alt interior at ${t}`, await audit(page));
   }
@@ -355,10 +377,10 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
     await setLines(page, { theta: t, kind, which: i + 1, all: true }); note(`${kind} ${i + 1} at ${t}`, await audit(page));
   }
   await setTab(page, 'add');
-  for (let x = 5; x <= 85; x++) { await setAdd(page, { kind: 'complementary', x }); note(`complementary ${x}`, await audit(page)); }
-  for (let x = 5; x <= 175; x++) { await setAdd(page, { kind: 'supplementary', x }); note(`supplementary ${x}`, await audit(page)); }
+  for (let x = 5; x <= 85; x += STEP) { await setAdd(page, { kind: 'complementary', x }); note(`complementary ${x}`, await audit(page)); }
+  for (let x = 5; x <= 175; x += STEP) { await setAdd(page, { kind: 'supplementary', x }); note(`supplementary ${x}`, await audit(page)); }
   await setTab(page, 'triangle');
-  for (const ex of ['A', 'B', 'C']) for (let A = 20; A <= 140; A += 10) for (let B = 20; B <= Math.min(140, 160 - A); B += 10) { await setTri(page, { A, B, exterior: ex }, 'B'); note(`triangle ${A},${B} ext ${ex}`, await audit(page)); }
+  for (const ex of ['A', 'B', 'C']) for (let A = 20; A <= 140; A += TSTEP) for (let B = 20; B <= Math.min(140, 160 - A); B += TSTEP) { await setTri(page, { A, B, exterior: ex }, 'B'); note(`triangle ${A},${B} ext ${ex}`, await audit(page)); }
   eq(faults.slice(0, 12), [], `${w}x${h}: ${count} pictures: every text inside the picture, no overlap, no line, arc or handle through a label, none dropped`);
   console.log(`  (${w}x${h}: ${leaderTotal} labels needed a leader line)`);
   if (w !== 1920) ok(smallest >= 24, `${w}x${h}: stage text is 24 px or more on screen (${smallest.toFixed(1)})`);

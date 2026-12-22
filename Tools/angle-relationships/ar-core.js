@@ -215,7 +215,7 @@
     'same-side-interior': 'same-side interior angles', 'vertical': 'vertical angles', 'linear-pair': 'a linear pair' };
 
   function sentenceOf(p) {
-    var ex = p.exprs.map(function (e) { return degText(e).replace(')' + DEG, ')\u2060' + DEG); }), k = p.kind;   /* a word joiner keeps the degree sign with its bracket at a line end */
+    var ex = p.exprs.map(function (e) { return degText(e).replace(/ /g, '\u00a0').replace(')' + DEG, ')\u2060' + DEG); }), k = p.kind;   /* no space inside an expression breaks a line */   /* a word joiner keeps the degree sign with its bracket at a line end */
     if (kindOf(k)) return 'Two parallel lines are cut by a transversal. The two marked angles are ' + KIND_WORDS[k] + ' and measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';
     if (k === 'complementary') return 'Two complementary angles measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';
     if (k === 'supplementary') return 'Two supplementary angles measure ' + ex[0] + ' and ' + ex[1] + '. Find x and the measure of each angle.';

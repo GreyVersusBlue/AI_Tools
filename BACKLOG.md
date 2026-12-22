@@ -15221,7 +15221,7 @@ v722): see HISTORY.*
 
 ### 159 — Angle Relationships Explorer
 
-*`Tools/159-angle-relationships.html`, support in `Tools/angle-relationships/` (`ar-core.js`). Wishlist WM02, all three steps built (AI-459, v1017). See HISTORY.*
+*`Tools/159-angle-relationships.html`, support in `Tools/angle-relationships/` (`ar-core.js`). Wishlist WM02, all three steps built (AI-459, v1018). See HISTORY.*
 
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 159 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
 - **Not built, by the spec:** an "are these lines parallel?" mode with non-parallel lines; same-side exterior angles (not one of the six named kinds, so `relation` answers null).

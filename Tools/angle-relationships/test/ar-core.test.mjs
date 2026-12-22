@@ -163,7 +163,7 @@ function parse(text) {
       const x = p.x;
       ok(Number.isInteger(x) && x >= 2 && x <= 30, `x whole (${seed}/${p.n})`);
       // read the expressions back out of the printed sentence, not out of p.exprs
-      let printed = [...p.sentence.matchAll(/\(([^()]*x[^()]*)\)\u2060?°/g)].map(m => parse(m[1]));
+      let printed = [...p.sentence.matchAll(/\(([^()]*x[^()]*)\)\u2060?°/g)].map(m => parse(m[1].replace(/\u00a0/g, ' ')));
       if (p.kind === 'exterior' && printed.length === 3) printed = [printed[1], printed[2], printed[0]];   // the sentence names the exterior angle first
       ok(printed.length === p.exprs.length && printed.every(Boolean), `sentence prints ${p.exprs.length} expressions (${seed}/${p.n}): ${p.sentence}`);
       if (printed.length !== p.exprs.length || !printed.every(Boolean)) return;
@@ -179,7 +179,7 @@ function parse(text) {
         const want = p.kind === 'exterior' ? `x = ${x}; remote interior angles ${d[0]} and ${d[1]}; exterior angle ${d[2]}` : p.kind === 'triangle' ? `x = ${x}; angles ${d[0]}, ${d[1]} and ${d[2]}` : `x = ${x}; angles ${d.join(' and ')}`;
         ok(p.answerText === want, `answer text (${seed}/${p.n}): ${p.answerText}`);
       }
-      ok(!/\)°/.test(p.sentence) && /\)\u2060°/.test(p.sentence), `no line break between an expression and its degree sign (${seed}/${p.n})`);
+      ok(!/\)°/.test(p.sentence) && !/\([^()]* [^()]*\)/.test(p.sentence) && /\)\u2060°/.test(p.sentence), `no line break between an expression and its degree sign (${seed}/${p.n})`);
       // never both expressions the same
       for (let i = 0; i < printed.length; i++) for (let j = i + 1; j < printed.length; j++) ok(!(printed[i].a === printed[j].a && printed[i].b === printed[j].b), `expressions ${i},${j} differ (${seed}/${p.n})`);
       // the relation holds at x, from the printed expressions
