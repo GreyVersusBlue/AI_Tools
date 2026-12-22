@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Debate &amp; Speech Round Runner</title>
+<meta name="description" content="Run a classroom debate or speech round: pick a format (Lincoln-Douglas, public-forum-lite, four corners, impromptu or elevator pitch), type the sides and speakers, and project a Now speaking and Next view with a countdown for every speech and each side's prep bank. Prints a flow sheet, speech outline cards and a teacher scoring sheet. No winner is shown.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/158-debate-round-runner.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/158-debate-round-runner.html">
+<meta property="og:title" content="Debate &amp; Speech Round Runner — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Run a classroom debate or speech round: pick a format (Lincoln-Douglas, public-forum-lite, four corners, impromptu or elevator pitch), type the sides and speakers, and project a Now speaking and Next view with a countdown for every speech and each side's prep bank. Prints a flow sheet, speech outline cards and a teacher scoring sheet. No winner is shown.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Debate &amp; Speech Round Runner — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Run a classroom debate or speech round: pick a format (Lincoln-Douglas, public-forum-lite, four corners, impromptu or elevator pitch), type the sides and speakers, and project a Now speaking and Next view with a countdown for every speech and each side's prep bank. Prints a flow sheet, speech outline cards and a teacher scoring sheet. No winner is shown.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Ccircle cx='16' cy='18' r='9' fill='none' stroke='%231f3550' stroke-width='2.4'/%3E%3Cpath d='M16 18V12M12 6h8' fill='none' stroke='%231f5fa8' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 158 Debate & Speech Round Runner (WE04, AI-457, 2026-12-21).
+
+     Choose a format, type who speaks for each side, and run the round on the projector: "Now speaking" and "Next", one
+     countdown for the speech in progress and a prep bank for each side. The five formats are CLASSROOM ADAPTATIONS and
+     say so (Tools/debate-round-runner/drr-formats.js, data only); the engine is drr-core.js, pure, and every sum of
+     time in it is _shared/countdown.js's. This file is the page: the setup, the run view on _shared/stage.js, the prints
+     and the saving.
+
+     NO WINNER, NO TALLY, NO STUDENT INPUT. Nothing here declares a winner, counts a vote or collects what a student typed.
+     The scoring sheet is a teacher's paper grid: it is printed blank and nothing adds it up.
+
+     STORED. drr_settings_v1: the last format, the bell switch and the last scoring choice. drr:setups: setups the teacher
+     saves BY NAME, which hold speaker names, so the key is student data (the year-end rollover empties the names and keeps
+     the format and topic). drr:round: the round in progress, so a reload puts it back; it holds the names too, and it is
+     removed when the round is ended. A setup that was only typed and never saved is not kept after the page closes.
+     003's rubrics are READ (gvb-rubric-builder:list and :data:), never written, and 003's scores are not touched.
+
+     Every string a teacher typed reaches the page through textContent or a form value; there is no markup sink here. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/countdown.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="debate-round-runner/drr-formats.js"></script>
+<script src="debate-round-runner/drr-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: -.1rem 0 .5rem; font-weight: 400; overflow-wrap: anywhere; }
+  .adapt { font-size: .84rem; margin: .2rem 0 .6rem; padding: .4rem .6rem; border: 1px dashed var(--line-strong); border-radius: 6px; overflow-wrap: anywhere; }
+  select, input[type="text"], input[type="number"], textarea {
+    width: 100%; max-width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .42rem .55rem;
+  }
+  textarea { resize: vertical; min-height: 2.6rem; }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem; }
+  .grid2 > * { min-width: 0; }
+  .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+  .toprow .grow { flex: 1 1 13rem; min-width: 0; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; overflow-wrap: anywhere; }
+  .status-note.error { color: var(--err); }
+  label.inline { display: inline-flex; align-items: center; gap: .4rem; font-weight: 400; }
+  .order { margin: .4rem 0 .6rem; padding-left: 1.9rem; font-size: .88rem; }
+  .order li { margin: .1rem 0; overflow-wrap: anywhere; }
+  .order .t { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .resume { border-left: 6px solid var(--accent); }
+  .names-box { margin: .6rem 0; }
+  .sec-note { color: var(--muted); font-size: .8rem; margin: .5rem 0 0; }
+
+  /* ---- the run view: dark in both themes, a flex column so a short screen shrinks the topic and never covers a control ---- */
+  #runStage { display: none; }
+  #runStage.active {
+    display: flex; flex-direction: column; gap: 8px;
+    position: fixed; inset: 0; z-index: 2147483000;
+    background: #0c0f16; color: #f4f6fa;
+    padding: 12px 24px 14px; overflow: hidden; font-size: 24px; line-height: 1.25;
+  }
+  body.stage-presenting { overflow: hidden; }
+  #runStage button {
+    font-size: 24px; padding: 4px 18px; border-radius: 8px; font-weight: 600;
+    background: rgba(255,255,255,.08); color: #f4f6fa; border: 1px solid rgba(255,255,255,.4);
+  }
+  #runStage button:hover:not(:disabled) { background: rgba(255,255,255,.22); }
+  #runStage button:disabled { opacity: .4; cursor: not-allowed; }
+  #runStage button.go { background: #1f5fd0; border-color: #6fa0f5; min-width: 7.5em; }
+  #runStage button.go:hover:not(:disabled) { background: #2b6fe6; }
+  #runStage button.end { border-color: #ff9f8a; color: #ffd3c9; }
+  .run-top { display: flex; align-items: center; gap: 12px; flex: none; flex-wrap: wrap; }
+  .run-top .grow { flex: 1 1 12em; font-weight: 700; color: #b9c2cf; min-width: 0; overflow-wrap: anywhere; }
+  .run-count { color: #dfe5ee; white-space: nowrap; }
+  .run-topic { flex: 0 1 auto; min-height: 0; max-height: 20vh; overflow: auto; color: #dfe5ee; border-left: 6px solid #5b6a85; padding-left: 12px; overflow-wrap: anywhere; }
+  .run-topic b { color: #f4f6fa; }
+  .run-now { flex: none; text-align: center; min-width: 0; }
+  .run-who { font-size: max(32px, 4.6vh); font-weight: 800; line-height: 1.12; overflow-wrap: anywhere; }
+  .run-what { color: #b9c2cf; overflow-wrap: anywhere; }
+  .run-clock {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 8px dotted #5b6a85; border-radius: 18px; padding: 4px 16px; overflow: hidden; min-width: 0;
+  }
+  .run-time { font-size: min(22vh, 22vw); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .run-flag { font-size: 30px; font-weight: 800; letter-spacing: .02em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+  .run-clock[data-state="run"] { border: 8px solid #6fd18a; }
+  .run-clock[data-state="paused"] { border: 8px solid #b9c2cf; }
+  .run-clock[data-state="prep"] { border: 8px double #7fd1ff; }
+  .run-clock[data-state="warn"] { border: 8px dashed #ffd166; }
+  .run-clock[data-state="warn"] .run-time, .run-clock[data-state="warn"] .run-flag { color: #ffd166; }
+  .run-clock[data-state="over"] { border: 8px double #fff; background: #b3261e; color: #fff; }
+  @media (prefers-reduced-motion: no-preference) {
+    .run-clock[data-state="over"] { animation: drr-flash 1s ease-in-out 3; }
+    @keyframes drr-flash { 50% { background: #e14b40; } }
+  }
+  .run-next { flex: none; color: #b9c2cf; overflow-wrap: anywhere; text-align: center; }
+  .run-next b { color: #f4f6fa; }
+  .run-prep { flex: none; display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: center; }
+  .prepbox { display: flex; align-items: center; gap: 10px; border: 3px solid #5b6a85; border-radius: 10px; padding: 3px 12px; }
+  .prepbox.on { border: 3px double #7fd1ff; background: rgba(127,209,255,.14); }
+  .prepbox .ptime { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .run-controls { flex: none; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+  /* ---- the printed sheets (on paper, or in the preview) ---- */
+  .drr-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .drr-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 16pt; margin: 0 0 2pt; }
+  .drr-sheet .meta { font-size: 10pt; margin: 0 0 3pt; overflow-wrap: anywhere; }
+  .drr-sheet table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .drr-sheet th, .drr-sheet td { border: 1pt solid #000; padding: 3pt 4pt; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .drr-sheet th { font-size: 9pt; font-weight: 700; }
+  .drr-sheet th .sl { font-size: 10pt; }
+  .drr-sheet th .ss { font-weight: 400; font-size: 8.5pt; }
+  .drr-sheet th.first { background: #e2e2e2; }
+  .drr-sheet.flow td { height: 5.1in; }
+  .drr-sheet.score td { height: .55in; }
+  .drr-sheet.score tr { break-inside: avoid; }
+  .drr-sheet.score td.who { font-size: 10pt; font-weight: 700; }
+  .drr-sheet .note { font-size: 9pt; margin: 6pt 0 0; }
+  .drr-sheet .legend { font-size: 9pt; margin: 2pt 0 5pt; overflow-wrap: anywhere; }
+  .drr-card { border: 1pt dashed #000; padding: 9pt 11pt; min-height: 4.7in; break-inside: avoid; }
+  .drr-card h4 { font-size: 14pt; margin: 0; font-family: Georgia, "Times New Roman", serif; }
+  .drr-card .who { font-size: 11pt; margin: 1pt 0 2pt; overflow-wrap: anywhere; }
+  .drr-card .topic { font-size: 9.5pt; margin: 0 0 5pt; overflow-wrap: anywhere; }
+  .drr-card .sec { font-size: 10pt; font-weight: 700; margin: 6pt 0 0; }
+  .drr-card .wline { border-bottom: .7pt solid #000; height: 15pt; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Debate &amp; Speech Round Runner</h1>
+      <p class="sub">Run a round on the projector: who is speaking, who is next, a countdown for each speech and a prep bank for each side. It never names a winner and never takes a vote.</p>
+    </div>
+  </div>
+
+  <section class="card resume" id="resumeCard" hidden>
+    <h2>A round is in progress</h2>
+    <p id="resumeText"></p>
+    <div class="btnrow">
+      <button type="button" id="resumeBtn">Back to the round</button>
+      <button type="button" class="danger" id="endBtn1">End the round</button>
+    </div>
+  </section>
+
+  <section class="card" id="setupCard">
+    <h2>Set up a round</h2>
+    <div class="toprow">
+      <div class="grow">
+        <label for="fmt">Format</label>
+        <select id="fmt"></select>
+      </div>
+    </div>
+    <p class="hint" id="fmtBlurb"></p>
+    <p class="adapt" id="adapt"></p>
+    <ol class="order" id="orderList"></ol>
+    <p class="hint" id="prepLine"></p>
+    <div class="grid2">
+      <div>
+        <label for="topic" id="topicLabel">Resolution</label>
+        <textarea id="topic" rows="2" maxlength="300" autocomplete="off"></textarea>
+      </div>
+      <div id="namesBox" class="names-box"></div>
+    </div>
+    <div class="btnrow" style="margin-top:.6rem">
+      <label class="inline"><input type="checkbox" id="sound"> Bell when time is up, and a short beep at the warning</label>
+    </div>
+    <div class="btnrow" style="margin-top:.8rem">
+      <button type="button" id="startBtn">Start the round</button>
+    </div>
+    <p class="status-note" id="note" aria-live="polite"></p>
+    <h3 style="margin-top:1rem">Saved setups</h3>
+    <p class="hint">A saved setup keeps the format, the topic and the speaker names on this device, under the name you give it. Names you type and do not save are gone when this page closes. At the year-end rollover the names in saved setups are emptied and the formats are kept.</p>
+    <div class="toprow">
+      <div class="grow">
+        <label for="setupName">Setup name</label>
+        <input type="text" id="setupName" maxlength="60" autocomplete="off">
+      </div>
+      <div class="btnrow"><button type="button" class="secondary" id="saveSetupBtn">Save setup</button></div>
+    </div>
+    <div class="toprow" style="margin-top:.6rem">
+      <div class="grow">
+        <label for="setupSwitch">Load a saved setup</label>
+        <select id="setupSwitch"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="loadSetupBtn">Load</button>
+        <button type="button" class="danger" id="delSetupBtn">Delete</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="printCard">
+    <h2>Print</h2>
+    <p class="hint">The prints use the format, topic and names typed above. Nothing is printed that decides a winner.</p>
+    <div class="grid2">
+      <div id="flowBox">
+        <h3>Flow sheet</h3>
+        <p class="hint">One column for each speech, for taking notes as the round goes.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewFlowBtn">Preview flow sheet</button>
+          <button type="button" id="printFlowBtn">Print flow sheet</button>
+        </div>
+      </div>
+      <div>
+        <h3>Speech outline cards</h3>
+        <p class="hint">Half a sheet for each speaker to plan a speech on.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewCardsBtn">Preview outline cards</button>
+          <button type="button" id="printCardsBtn">Print outline cards</button>
+        </div>
+      </div>
+      <div>
+        <h3>Teacher scoring sheet</h3>
+        <p class="hint">For you only. A blank grid for each speaker; it adds nothing up.</p>
+        <label for="scoring">Criteria</label>
+        <select id="scoring"></select>
+        <p class="hint" id="scoringNote"></p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewScoreBtn">Preview scoring sheet</button>
+          <button type="button" id="printScoreBtn">Print scoring sheet</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="runStage" aria-hidden="true" role="dialog" aria-label="The round">
+  <div class="run-top">
+    <div class="grow" id="runFormat"></div>
+    <span class="run-count" id="runCount"></span>
+    <button type="button" id="runExit" title="Back to the setup page (Esc); the round keeps going">Close round view</button>
+  </div>
+  <div class="run-topic" id="runTopic" hidden></div>
+  <div class="run-now">
+    <div class="run-who" id="runWho"></div>
+    <div class="run-what" id="runWhat"></div>
+  </div>
+  <div class="run-clock" id="runClock" data-state="idle">
+    <div class="run-time" id="runTime">0:00</div>
+    <div class="run-flag" id="runFlag"></div>
+  </div>
+  <div class="run-next" id="runNext"></div>
+  <div class="run-prep" id="runPrep"></div>
+  <div class="run-controls">
+    <button type="button" id="backBtn">Back</button>
+    <button type="button" class="go" id="goBtn">Start</button>
+    <button type="button" id="resetBtn">Reset speech</button>
+    <button type="button" id="nextBtn">Next</button>
+    <button type="button" class="end" id="endBtn">End round</button>
+  </div>
+</div>
+<div id="srStatus" class="sr-only" role="status" aria-live="polite" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"></div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var F = window.DrrFormats, D = window.DrrCore;
+  var SETTINGS_KEY = 'drr_settings_v1', SETUPS_KEY = 'drr:setups', ROUND_KEY = 'drr:round';
+  var RUBRIC_LIST = 'gvb-rubric-builder:list', RUBRIC_DATA = 'gvb-rubric-builder:data:';
+  var DEFAULT_CRITERIA = ['Claim', 'Evidence', 'Rebuttal', 'Delivery', 'Time'];
+  var MAX_CRITERIA = 8;
+  var ids = ['fmt', 'fmtBlurb', 'adapt', 'orderList', 'prepLine', 'topic', 'topicLabel', 'namesBox', 'sound', 'startBtn', 'note',
+    'setupName', 'saveSetupBtn', 'setupSwitch', 'loadSetupBtn', 'delSetupBtn', 'resumeCard', 'resumeText', 'resumeBtn', 'endBtn1',
+    'scoring', 'scoringNote', 'flowBox', 'previewFlowBtn', 'printFlowBtn', 'previewCardsBtn', 'printCardsBtn', 'previewScoreBtn', 'printScoreBtn',
+    'runStage', 'runFormat', 'runCount', 'runExit', 'runTopic', 'runWho', 'runWhat', 'runClock', 'runTime', 'runFlag', 'runNext', 'runPrep',
+    'backBtn', 'goBtn', 'resetBtn', 'nextBtn', 'endBtn', 'srStatus', 'printArea'];
+  var els = {};
+  ids.forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function ident(_from, data) { return data; }
+  function readStore(key, dflt) { return Store.get(key, { default: dflt, version: 1, migrate: ident }); }
+  function writeStore(key, value) { return Store.set(key, value, { version: 1 }); }
+
+  /* ---------- settings and saved setups ---------- */
+  var settings = (function () {
+    var s = readStore(SETTINGS_KEY, null);
+    s = s && typeof s === 'object' ? s : {};
+    return { formatId: F.byId(s.formatId) ? s.formatId : F.DEFAULT_ID, sound: s.sound === true, scoring: typeof s.scoring === 'string' ? s.scoring : '' };
+  })();
+  function saveSettings() { writeStore(SETTINGS_KEY, settings); }
+  function setups() { var o = readStore(SETUPS_KEY, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+
+  /* ---------- the setup form ---------- */
+  function fmtNow() { return F.byId(els.fmt.value) || F.byId(F.DEFAULT_ID); }
+  function linesOf(textarea) { return textarea.value.split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); }); }
+
+  function readSetup() {
+    var f = fmtNow(), raw = { formatId: f.id, topic: els.topic.value, names: {}, speakers: [], count: 3 };
+    if (f.sides.length) {
+      f.sides.forEach(function (side, k) {
+        var ta = document.getElementById('names-' + k);
+        raw.names[side] = ta ? linesOf(ta) : [];
+      });
+    } else {
+      var ta = document.getElementById('names-speakers'), ct = document.getElementById('speaker-count');
+      raw.speakers = ta ? linesOf(ta) : [];
+      raw.count = ct ? ct.value : 3;
+    }
+    return D.cleanSetup(raw);
+  }
+  function fillSetup(setup) {
+    setup = D.cleanSetup(setup);
+    els.fmt.value = setup.formatId;
+    buildForm();
+    els.topic.value = setup.topic;
+    var f = fmtNow();
+    if (f.sides.length) f.sides.forEach(function (side, k) { document.getElementById('names-' + k).value = setup.names[side].join('\n'); });
+    else {
+      document.getElementById('names-speakers').value = setup.speakers.join('\n');
+      document.getElementById('speaker-count').value = setup.count;
+    }
+    refreshOrder();
+  }
+  function buildForm() {
+    var f = fmtNow();
+    els.fmtBlurb.textContent = f.blurb;
+    els.adapt.textContent = 'A classroom adaptation of ' + f.adaptedFrom + ', shortened to fit a period. These are not the official rules of any league.';
+    els.topicLabel.textContent = f.topicLabel;
+    var box = els.namesBox;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (f.sides.length) {
+      f.sides.forEach(function (side, k) {
+        var wrap = el('div');
+        var lab = el('label', '', side + (f.speakersPerSide > 1 ? ' speakers, one per line, first speaker first' : ' speaker (optional)'));
+        lab.setAttribute('for', 'names-' + k);
+        var ta = el('textarea'); ta.id = 'names-' + k; ta.rows = f.speakersPerSide > 1 ? 2 : 1; ta.autocomplete = 'off';
+        ta.addEventListener('input', refreshOrder);
+        wrap.appendChild(lab); wrap.appendChild(ta);
+        wrap.style.marginBottom = '.5rem';
+        box.appendChild(wrap);
+      });
+    } else {
+      var l1 = el('label', '', 'Speakers, one per line, in speaking order'); l1.setAttribute('for', 'names-speakers');
+      var ta2 = el('textarea'); ta2.id = 'names-speakers'; ta2.rows = 4; ta2.autocomplete = 'off';
+      ta2.addEventListener('input', refreshOrder);
+      var l2 = el('label', '', 'Or just a number of speakers (used when no names are typed)'); l2.setAttribute('for', 'speaker-count');
+      var ct = el('input'); ct.type = 'number'; ct.id = 'speaker-count'; ct.min = '1'; ct.max = '40'; ct.value = '3';
+      ct.addEventListener('input', refreshOrder);
+      l2.style.marginTop = '.5rem';
+      box.appendChild(l1); box.appendChild(ta2); box.appendChild(l2); box.appendChild(ct);
+    }
+  }
+  function refreshOrder() {
+    var f = fmtNow(), setup = readSetup();
+    var ol = els.orderList;
+    while (ol.firstChild) ol.removeChild(ol.firstChild);
+    if (f.sides.length) {
+      D.speeches(f.id, setup).forEach(function (s) {
+        var li = el('li');
+        li.appendChild(document.createTextNode(s.label + ' — ' + s.who + ' — '));
+        li.appendChild(el('span', 't', D.fmtTime(s.seconds * 1000)));
+        ol.appendChild(li);
+      });
+      els.prepLine.textContent = f.prepSeconds > 0 ? 'Prep bank: ' + D.fmtTime(f.prepSeconds * 1000) + ' for each side, drawn down only while that side’s prep is running.' : 'No prep bank in this format.';
+    } else {
+      f.perSpeaker.forEach(function (p) {
+        var li = el('li');
+        li.appendChild(document.createTextNode(p.label + ' — '));
+        li.appendChild(el('span', 't', D.fmtTime(p.seconds * 1000)));
+        ol.appendChild(li);
+      });
+      var n = D.speeches(f.id, setup).length / f.perSpeaker.length;
+      els.prepLine.textContent = 'Each speaker takes this turn in the order typed: ' + n + (n === 1 ? ' speaker.' : ' speakers.') + ' No prep bank in this format.';
+    }
+    els.flowBox.hidden = !f.sides.length;
+  }
+  F.FORMATS.forEach(function (f) {
+    var o = el('option', '', f.name + ' (' + f.short + ')'); o.value = f.id; els.fmt.appendChild(o);
+  });
+  els.fmt.value = settings.formatId;
+  buildForm();
+  refreshOrder();
+  els.fmt.addEventListener('change', function () { settings.formatId = els.fmt.value; saveSettings(); buildForm(); refreshOrder(); });
+  els.topic.addEventListener('input', function () { /* the topic is typed per round; nothing is stored until a setup is saved */ });
+  els.sound.checked = settings.sound;
+  els.sound.addEventListener('change', function () { settings.sound = els.sound.checked; saveSettings(); if (settings.sound) ensureAudio(); });
+
+  /* ---------- saved setups ---------- */
+  function refreshSetups(select) {
+    var all = setups(), names = Object.keys(all).sort(function (a, b) { return a.localeCompare(b); });
+    while (els.setupSwitch.firstChild) els.setupSwitch.removeChild(els.setupSwitch.firstChild);
+    var none = el('option', '', names.length ? 'Choose a setup' : 'No saved setups yet'); none.value = ''; els.setupSwitch.appendChild(none);
+    names.forEach(function (n) { var o = el('option', '', n + ' (' + (F.byId(all[n].formatId) || { name: '?' }).name + ')'); o.value = n; els.setupSwitch.appendChild(o); });
+    if (select && all[select]) els.setupSwitch.value = select;
+    els.loadSetupBtn.disabled = els.delSetupBtn.disabled = !names.length;
+  }
+  els.saveSetupBtn.addEventListener('click', function () {
+    var name = els.setupName.value.replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!name) { setNote('Give the setup a name first.', true); els.setupName.focus(); return; }
+    var all = setups(), had = Object.prototype.hasOwnProperty.call(all, name);
+    var s = readSetup(); s.name = name;
+    all[name] = s;
+    var r = writeStore(SETUPS_KEY, all);
+    if (r && r.ok === false) { setNote('Could not save: storage is full or blocked.', true); return; }
+    refreshSetups(name);
+    setNote('Saved "' + name + '"' + (had ? ' (replaced the earlier one).' : '.'));
+  });
+  els.loadSetupBtn.addEventListener('click', function () {
+    var name = els.setupSwitch.value, all = setups();
+    if (!name || !all[name]) { setNote('Choose a saved setup to load.', true); return; }
+    fillSetup(all[name]);
+    settings.formatId = els.fmt.value; saveSettings();
+    els.setupName.value = name;
+    setNote('Loaded "' + name + '".');
+  });
+  els.delSetupBtn.addEventListener('click', function () {
+    var name = els.setupSwitch.value, all = setups();
+    if (!name || !all[name]) { setNote('Choose a saved setup to delete.', true); return; }
+    if (!window.confirm('Delete the saved setup "' + name + '"?')) return;
+    delete all[name]; writeStore(SETUPS_KEY, all); refreshSetups();
+    setNote('Deleted "' + name + '".');
+  });
+  refreshSetups();
+
+  /* ---------- sound: one switch, off until the teacher turns it on ---------- */
+  var audio = null;
+  function ensureAudio() {
+    if (!els.sound.checked) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audio) audio = new AC();
+      if (audio.state === 'suspended') audio.resume();
+    } catch (e) { audio = null; }
+  }
+  function beep(freq, secs) {
+    if (!els.sound.checked || !audio) return;
+    try {
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = freq; g.gain.value = 0.2;
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + secs);
+    } catch (e) { /* no sound: the screen still says it */ }
+  }
+
+  /* ---------- the round ---------- */
+  var round = null, timer = null, stage = null;
+
+  function saveRound() {
+    if (!round) { Store.remove(ROUND_KEY); return; }
+    round.open = stage ? stage.isActive() : round.open;
+    writeStore(ROUND_KEY, D.serialize(round));
+  }
+  function announce(text) { els.srStatus.textContent = ''; els.srStatus.textContent = text; }
+
+  function buildPrepBoxes() {
+    var box = els.runPrep;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    Object.keys(round.prep).forEach(function (side) {
+      var b = el('div', 'prepbox'); b.dataset.side = side;
+      b.appendChild(el('span', 'pname', side + ' prep'));
+      b.appendChild(el('span', 'ptime', ''));
+      var btn = el('button', '', 'Start prep'); btn.type = 'button';
+      btn.addEventListener('click', function () { ensureAudio(); D.togglePrep(round, side, Date.now()); saveRound(); render(); });
+      b.appendChild(btn);
+      box.appendChild(b);
+    });
+    box.hidden = !Object.keys(round.prep).length;
+  }
+
+  function render() {
+    if (!round) return;
+    var now = Date.now(), f = F.byId(round.formatId), list = D.list(round), cur = D.current(round), nxt = D.upNext(round);
+    var left = D.speechLeftMs(round, now), total = round.speech.totalMs, prep = D.prepRunning(round);
+    els.runFormat.textContent = f.name;
+    els.runCount.textContent = 'Speech ' + (round.i + 1) + ' of ' + list.length;
+    if (round.topic) {
+      els.runTopic.hidden = false;
+      els.runTopic.textContent = '';
+      els.runTopic.appendChild(el('b', '', f.topicLabel.replace(/ \(optional\)$/, '') + ': '));
+      els.runTopic.appendChild(document.createTextNode(round.topic));
+    } else els.runTopic.hidden = true;
+    els.runWho.textContent = cur ? cur.who : '';
+    els.runWhat.textContent = cur ? cur.label + ' · ' + D.fmtTime(total) : '';
+    els.runTime.textContent = D.fmtTime(left);
+    var state, flag;
+    if (prep) { state = 'prep'; flag = prep + ' prep is running; the speech is paused'; }
+    else if (D.speechDone(round)) { state = 'over'; flag = 'TIME IS UP'; }
+    else if (D.speechRunning(round)) {
+      if (D.inWarning(round, now)) { state = 'warn'; flag = 'Last ' + Math.round(D.warnMs(total) / 1000) + ' seconds'; }
+      else { state = 'run'; flag = 'Speaking'; }
+    } else if (left < total) { state = 'paused'; flag = 'Paused'; }
+    else { state = 'idle'; flag = 'Ready: press Start'; }
+    els.runClock.dataset.state = state;
+    els.runFlag.textContent = flag;
+    els.runNext.textContent = '';
+    if (nxt) { els.runNext.appendChild(el('b', '', 'Next: ')); els.runNext.appendChild(document.createTextNode(nxt.who + ' — ' + nxt.label + ' (' + D.fmtTime(nxt.seconds * 1000) + ')')); }
+    else els.runNext.textContent = 'This is the last speech.';
+    Array.prototype.forEach.call(els.runPrep.children, function (b) {
+      var side = b.dataset.side, l = D.prepLeftMs(round, side, now), on = prep === side;
+      b.classList.toggle('on', on);
+      b.querySelector('.ptime').textContent = D.fmtTime(l);
+      var btn = b.querySelector('button');
+      btn.textContent = on ? 'Stop prep' : (l <= 0 ? 'Prep used up' : 'Start prep');
+      btn.disabled = !on && l <= 0;
+    });
+    els.goBtn.textContent = D.speechRunning(round) ? 'Pause' : (D.speechDone(round) ? 'Start again' : (left < total ? 'Resume' : 'Start'));
+    els.backBtn.disabled = round.i === 0;
+    els.nextBtn.disabled = D.isLast(round);
+    els.resumeText.textContent = f.name + ', speech ' + (round.i + 1) + ' of ' + list.length + (cur ? ': ' + cur.label + '.' : '.');
+  }
+
+  function loop() {
+    if (!round) return;
+    var ev = D.tick(round, Date.now());
+    ev.forEach(function (e) {
+      if (e.type === 'warn') { announce(Math.round(D.warnMs(round.speech.totalMs) / 1000) + ' seconds left'); beep(660, 0.15); }
+      else if (e.type === 'over') { announce('Time is up'); beep(880, 0.7); }
+      else if (e.type === 'prepEnd') { announce(e.side + ' prep time is used up'); beep(880, 0.4); }
+    });
+    if (ev.length) saveRound();
+    render();
+  }
+  function startLoop() { if (!timer) timer = setInterval(loop, 250); }
+  function stopLoop() { if (timer) { clearInterval(timer); timer = null; } }
+
+  stage = Stage.mount(els.runStage, {
+    exitButton: els.runExit,
+    fullscreenKey: false,
+    hotkeysWhenActive: true,
+    hotkeys: {
+      ArrowRight: function () { doNext(); },
+      ArrowLeft: function () { doBack(); }
+    },
+    onChange: function (active) {
+      if (active) { els.goBtn.focus(); return; }
+      els.runStage.classList.remove('active');
+      els.runStage.setAttribute('aria-hidden', 'true');
+      if (round) { round.open = false; saveRound(); }
+      showResume();
+      els.startBtn.focus();
+    }
+  });
+  // Space starts and pauses, except when a button has the focus (then Space presses that button, as it always does)
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' || !round || !stage.isActive() || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    var a = document.activeElement;
+    if (Stage.isTyping(a) || (a && a.tagName === 'BUTTON')) return;
+    e.preventDefault(); doGo();
+  });
+
+  function showResume() {
+    els.resumeCard.hidden = !round;
+    if (round) render();
+  }
+  function openRun() {
+    els.runStage.classList.add('active');
+    els.runStage.setAttribute('aria-hidden', 'false');
+    buildPrepBoxes();
+    render();
+    stage.enter();
+    render();
+    els.resumeCard.hidden = true;
+  }
+  function doGo() { ensureAudio(); D.toggleSpeech(round, Date.now()); saveRound(); render(); }
+  function doNext() {
+    if (!round || !D.next(round, Date.now())) return;
+    saveRound(); render(); announce('Now speaking: ' + D.current(round).who + ', ' + D.current(round).label + ', ' + D.say(round.speech.totalMs));
+  }
+  function doBack() {
+    if (!round || !D.back(round, Date.now())) return;
+    saveRound(); render(); announce('Back to: ' + D.current(round).who + ', ' + D.current(round).label);
+  }
+  function endRound(ask) {
+    if (!round) return;
+    if (ask && !window.confirm('End this round? The clocks, the prep banks and the saved copy of the round (with its names) are cleared.')) return;
+    round = null; stopLoop();
+    Store.remove(ROUND_KEY);
+    if (stage.isActive()) stage.exit();
+    els.runStage.classList.remove('active');
+    els.runStage.setAttribute('aria-hidden', 'true');
+    els.resumeCard.hidden = true;
+    setNote('The round is over and its saved copy is cleared.');
+  }
+  els.goBtn.addEventListener('click', doGo);
+  els.nextBtn.addEventListener('click', doNext);
+  els.backBtn.addEventListener('click', doBack);
+  els.resetBtn.addEventListener('click', function () { D.resetSpeech(round, Date.now()); saveRound(); render(); });
+  els.endBtn.addEventListener('click', function () { endRound(true); });
+  els.endBtn1.addEventListener('click', function () { endRound(true); });
+  els.resumeBtn.addEventListener('click', function () { round.open = true; openRun(); saveRound(); });
+  els.startBtn.addEventListener('click', function () {
+    if (round && !window.confirm('Replace the round in progress with a new one?')) return;
+    var setup = readSetup();
+    ensureAudio();
+    round = D.create(setup, Date.now());
+    settings.formatId = setup.formatId; saveSettings();
+    startLoop();
+    openRun();
+    saveRound();
+    announce('The round is ready. Now speaking: ' + D.current(round).who);
+  });
+
+  /* ---------- the prints ---------- */
+  var lastKind = null, built = false;
+
+  function readRubrics() {
+    var out = [];
+    try {
+      var names = JSON.parse(localStorage.getItem(RUBRIC_LIST) || '[]');
+      if (!Array.isArray(names)) names = [];
+      names.forEach(function (n) {
+        if (typeof n !== 'string') return;
+        var r = JSON.parse(localStorage.getItem(RUBRIC_DATA + n) || 'null');
+        if (!r || !Array.isArray(r.criteria)) return;
+        var crit = r.criteria.map(function (c) { return String(c && c.name || '').replace(/\s+/g, ' ').trim().slice(0, 60); }).filter(Boolean);
+        if (!crit.length) return;
+        var levels = (Array.isArray(r.levels) ? r.levels : []).map(function (l) {
+          return l && l.label ? String(l.label).slice(0, 30) + (l.points !== undefined && l.points !== '' ? ' (' + String(l.points).slice(0, 6) + ')' : '') : '';
+        }).filter(Boolean);
+        out.push({ name: n, criteria: crit, levels: levels });
+      });
+    } catch (e) { /* unreadable rubric data: the default criteria are offered */ }
+    return out;
+  }
+  function refreshScoring() {
+    var rubrics = readRubrics(), keep = els.scoring.value || settings.scoring;
+    while (els.scoring.firstChild) els.scoring.removeChild(els.scoring.firstChild);
+    var d = el('option', '', 'Default: ' + DEFAULT_CRITERIA.join(', ').toLowerCase()); d.value = ''; els.scoring.appendChild(d);
+    rubrics.forEach(function (r) { var o = el('option', '', 'Rubric from 003: ' + r.name + ' (' + r.criteria.length + ' criteria)'); o.value = r.name; els.scoring.appendChild(o); });
+    els.scoring.value = rubrics.some(function (r) { return r.name === keep; }) ? keep : '';
+    els.scoringNote.textContent = rubrics.length ? 'Rubrics come from Rubric Builder (003) and are only read. Up to ' + MAX_CRITERIA + ' criteria fit a sheet.' : 'Save a rubric in Rubric Builder (003) and it appears here as a choice.';
+  }
+  refreshScoring();
+  els.scoring.addEventListener('change', function () { settings.scoring = els.scoring.value; saveSettings(); });
+  window.addEventListener('focus', refreshScoring);
+
+  function scoringChoice() {
+    var pick = els.scoring.value;
+    var r = readRubrics().filter(function (x) { return x.name === pick; })[0];
+    if (!r) return { title: 'Default criteria', criteria: DEFAULT_CRITERIA.slice(), levels: [], scale: 'Score each from 1 (beginning) to 4 (strong).', more: 0 };
+    return { title: 'Rubric: ' + r.name, criteria: r.criteria.slice(0, MAX_CRITERIA), levels: r.levels, scale: '', more: Math.max(0, r.criteria.length - MAX_CRITERIA) };
+  }
+  function namesLine(f, setup) {
+    if (!f.sides.length) return '';
+    return f.sides.map(function (side) {
+      var list = (setup.names[side] || []).filter(Boolean);
+      return side + ': ' + (list.length ? list.join(', ') : '______________');
+    }).join('      ');
+  }
+  function sheetHead(box, title, f, setup) {
+    box.appendChild(el('h3', '', title));
+    box.appendChild(el('p', 'meta', f.name + ' (a classroom adaptation).   Date ____________'));
+    box.appendChild(el('p', 'meta', f.topicLabel.replace(/ \(optional\)$/, '') + ': ' + (setup.topic || '______________________________________________')));
+    var nl = namesLine(f, setup);
+    if (nl) box.appendChild(el('p', 'meta', nl));
+  }
+
+  function flowSheet(f, setup) {
+    var box = el('div', 'drr-sheet flow');
+    sheetHead(box, 'Flow sheet', f, setup);
+    var cols = D.speeches(f.id, setup).filter(function (s) { return s.kind === 'speech'; });
+    var t = el('table'), thead = el('thead'), tr = el('tr'), tb = el('tbody'), tr2 = el('tr');
+    cols.forEach(function (s) {
+      var th = el('th', s.sides[0] === f.sides[0] ? 'first' : '');
+      th.appendChild(el('div', 'sl', s.label));
+      th.appendChild(el('div', 'ss', s.who + ' · ' + D.fmtTime(s.seconds * 1000)));
+      tr.appendChild(th); tr2.appendChild(el('td'));
+    });
+    thead.appendChild(tr); tb.appendChild(tr2); t.appendChild(thead); t.appendChild(tb); box.appendChild(t);
+    box.appendChild(el('p', 'note', 'Write each argument in its column and draw a line across to the speech that answers it. Questions and crossfires are not flowed.'));
+    return box;
+  }
+
+  function cardItems(f, setup) {
+    return D.speeches(f.id, setup).filter(function (s) { return s.kind === 'speech'; });
+  }
+  function outlineCard(f, setup, s) {
+    var c = el('div', 'drr-card');
+    c.appendChild(el('h4', '', s.label + ' · ' + D.fmtTime(s.seconds * 1000)));
+    var sp = s.speakers[0] || {};
+    c.appendChild(el('p', 'who', (s.sides[0] ? s.sides[0] + '   \u00b7   ' : '') + 'Speaker: ' + (sp.name || '______________________')));
+    c.appendChild(el('p', 'topic', f.topicLabel.replace(/ \(optional\)$/, '') + ': ' + (setup.topic || '________________________________')));
+    f.outline.forEach(function (sec) {
+      c.appendChild(el('div', 'sec', sec));
+      c.appendChild(el('div', 'wline')); c.appendChild(el('div', 'wline'));
+    });
+    return c;
+  }
+
+  function scoringSheet(f, setup) {
+    var ch = scoringChoice(), box = el('div', 'drr-sheet score');
+    sheetHead(box, 'Teacher scoring sheet', f, setup);
+    box.appendChild(el('p', 'meta', 'For the teacher only. ' + ch.title + '. ' + ch.scale));
+    if (ch.levels.length) box.appendChild(el('p', 'legend', 'Levels: ' + ch.levels.join('  ·  ')));
+    var people = [];
+    if (f.sides.length) f.sides.forEach(function (side) {
+      for (var j = 0; j < f.speakersPerSide; j++) {
+        var nm = (setup.names[side] || [])[j];
+        people.push({ who: nm ? nm : side + (f.speakersPerSide > 1 ? ' speaker ' + (j + 1) : ''), side: side });
+      }
+    });
+    else {
+      var all = D.speeches(f.id, setup), per = f.perSpeaker.length;
+      for (var k = 0; k * per < all.length; k++) people.push({ who: all[k * per].who, side: '' });
+    }
+    var t = el('table'), thead = el('thead'), tr = el('tr');
+    ['Speaker'].concat(f.sides.length ? ['Side'] : []).concat(ch.criteria).concat(['Notes']).forEach(function (h) { tr.appendChild(el('th', '', h)); });
+    thead.appendChild(tr); t.appendChild(thead);
+    var tb = el('tbody');
+    people.forEach(function (p) {
+      var r = el('tr');
+      r.appendChild(el('td', 'who', p.who));
+      if (f.sides.length) r.appendChild(el('td', '', p.side));
+      ch.criteria.forEach(function () { r.appendChild(el('td')); });
+      r.appendChild(el('td'));
+      tb.appendChild(r);
+    });
+    t.appendChild(tb); box.appendChild(t);
+    if (ch.more) box.appendChild(el('p', 'note', 'This rubric has ' + (ch.criteria.length + ch.more) + ' criteria; the first ' + ch.criteria.length + ' are shown.'));
+    return box;
+  }
+
+  function render3(kind) {
+    var f = fmtNow(), setup = readSetup();
+    lastKind = kind; built = true;
+    if (kind === 'cards') {
+      PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+      PrintKit.renderCards(els.printArea, cardItems(f, setup), { cols: 1, perPage: 2 }, function (s) { return outlineCard(f, setup, s); });
+      return cardItems(f, setup).length > 0;
+    }
+    PrintKit.setPage({ paper: 'letter', orientation: 'landscape', margin: '0.5in' });
+    PrintKit.renderSet(els.printArea, function () { return kind === 'flow' ? flowSheet(f, setup) : scoringSheet(f, setup); },
+      { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function wirePrint(previewBtn, printBtn, kind) {
+    function go(preview) {
+      if (kind === 'flow' && !fmtNow().sides.length) { setNote('A flow sheet is for the debate formats.', true); return; }
+      if (kind === 'cards' && !cardItems(fmtNow(), readSetup()).length) { setNote('This format has no speeches to plan on a card.', true); return; }
+      if (!render3(kind)) return;
+      if (preview) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+      else window.print();
+    }
+    printBtn.addEventListener('click', function () { go(false); });
+    previewBtn.addEventListener('click', function () { go(true); });
+  }
+  wirePrint(els.previewFlowBtn, els.printFlowBtn, 'flow');
+  wirePrint(els.previewCardsBtn, els.printCardsBtn, 'cards');
+  wirePrint(els.previewScoreBtn, els.printScoreBtn, 'score');
+  window.addEventListener('beforeprint', function () {
+    if (built) return;
+    render3(lastKind || (fmtNow().sides.length ? 'flow' : 'cards'));
+  });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- a reload puts the round back ---------- */
+  (function init() {
+    var saved = readStore(ROUND_KEY, null);
+    var r = saved ? D.restore(saved, Date.now()) : null;
+    if (!r) { if (saved) Store.remove(ROUND_KEY); return; }
+    round = r;
+    startLoop();
+    fillSetup(D.setupOf(round));
+    els.fmt.value = round.formatId;
+    if (round.open) openRun(); else showResume();
+  })();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
