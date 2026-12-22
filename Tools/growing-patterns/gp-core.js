@@ -93,9 +93,10 @@
   function parseCount(raw) {
     var s = String(raw === undefined || raw === null ? '' : raw).replace(/^\s+|\s+$/g, '');
     if (s === '') return { ok: false, message: 'Type a number of tiles first.' };
-    if (/^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+    if (/^\d{1,3}(,\d{3})+$/.test(s) || /^\d{1,3}( \d{3})+$/.test(s)) s = s.replace(/[, ]/g, '');
     if (/^[-−–]/.test(s)) return { ok: false, message: 'A figure cannot have a negative number of tiles. Type a whole number of 1 or more.' };
-    if (/^\d*[.]\d*$/.test(s) && /\d/.test(s) || /^\d+,\d+$/.test(s)) return { ok: false, message: 'Tiles come whole, so a figure cannot have a part of a tile. Type a whole number.' };
+    if (/^\d+(,\d+)+$/.test(s)) return { ok: false, message: 'Commas must group the digits in threes, like 1,000,000. Type the number without commas, or with them in the right places.' };
+    if (/^\d*[.]\d*$/.test(s) && /\d/.test(s)) return { ok: false, message: 'Tiles come whole, so a figure cannot have a part of a tile. Type a whole number.' };
     if (!/^\d+$/.test(s)) return { ok: false, message: 'Type a whole number of tiles, such as 100.' };
     if (s.length > MAX_DIGITS) return { ok: false, message: 'That number is too big for this page. Try one with ' + MAX_DIGITS + ' digits or fewer.' };
     var v = BigInt(s);
@@ -188,6 +189,28 @@
     return { max: top, step: step, ticks: ticks };
   }
 
+  /* what the solid and the outlined tiles are, true for each pattern (see `dark` in gp-patterns.js) */
+  function legendOf(p) {
+    return p.dark === 'constant' ? { k: 'the part that stays the same', g: 'the part that grows' } : { k: 'the figure before', g: 'new tiles' };
+  }
+  function legendSentence(p) { var l = legendOf(p); return 'Solid tiles: ' + l.k + '. Outlined tiles: ' + l.g + '.'; }
+
+  /* ── the printed worksheet: figures 1 to 3 in 1.25 inch boxes (130 units, 104 to the inch), figure 4 in a box 3.2 inches wide ── */
+  var PRINT_B = 130, PRINT_FIG4_W = 325, PRINT_FIG4_H = 122, PRINT_MAX_HAND = 40;
+  function printCell(p, figs) {
+    var s = 26;
+    figs.forEach(function (n) { var b = bounds(cells(p, n)); s = Math.min(s, (PRINT_B - 12) / b.w, (PRINT_B - 12) / b.h); });
+    return Math.floor(s * 2) / 2;
+  }
+  /* the one tile size of a problem on the sheet: figures 1 to 3 fit their boxes AND figure 4 fits the wide box the student draws it in */
+  function sheetCell(p) {
+    var s = printCell(p, [1, 2, 3]), b = bounds(cells(p, 4));
+    return Math.floor(Math.min(s, PRINT_FIG4_W / b.w, PRINT_FIG4_H / b.h) * 2) / 2;
+  }
+  /* a pattern goes on a sheet only when a student can draw figure 4 by hand: at most 40 tiles, and tiles of at least 14 units (about 0.13 inch) */
+  var PRINT_MIN_CELL = 14;
+  function printable(p) { return term(p, 4) <= PRINT_MAX_HAND && sheetCell(p) >= PRINT_MIN_CELL; }
+
   /* ── the worksheet ── */
   function rngOf(seed) {
     var a = (seed >>> 0) || 1;
@@ -204,25 +227,30 @@
     var seed = Math.max(1, Math.min(9999, Math.round(opts && opts.seed) || 1));
     var count = Math.max(2, Math.min(8, Math.round(opts && opts.count) || 4));
     var rng = rngOf(seed * 7919 + 17), pool = [], problems = [];
-    /* one pattern at most once a sheet; kinds taken in turn so every sheet mixes them: arithmetic, geometric, arithmetic, quadratic ... */
+    /* one pattern at most once a sheet; kinds taken in turn so every sheet mixes them */
     var kindOrder = ['arithmetic', 'geometric', 'arithmetic', 'quadratic', 'arithmetic', 'geometric', 'arithmetic', 'quadratic'];
     var bag = {};
     ['arithmetic', 'geometric', 'quadratic'].forEach(function (k) {
-      var list = P.filter(function (p) { return p.kind === k; });
+      var list = P.filter(function (p) { return p.kind === k && printable(p); });
       for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), x = list[i]; list[i] = list[j]; list[j] = x; }
       bag[k] = list;
     });
-    for (var n = 0; n < count; n++) {
-      var k = kindOrder[n], p = bag[k].shift();
-      pool.push(p);
-    }
+    for (var n = 0; n < count; n++) pool.push(bag[kindOrder[n]].shift());
+    /* WHICH problems have a "no figure does" answer comes from the seed alone, whatever the position or the kind: half of them (the
+       odd one out chosen by the seed), in an order the seed shuffles */
+    var flags = [], nNone = Math.floor(count / 2) + (count % 2 ? Math.floor(rng() * 2) : 0);
+    for (n = 0; n < count; n++) flags.push(n < nNone);
+    for (n = count - 1; n > 0; n--) { var jj = Math.floor(rng() * (n + 1)), tt = flags[n]; flags[n] = flags[jj]; flags[jj] = tt; }
     pool.forEach(function (p, i) {
-      /* "which figure has N tiles": every other problem asks for a count NO figure has */
-      var none = i % 2 === 1, lo = p.kind === 'geometric' ? 6 : 8, hi = p.kind === 'geometric' ? 8 : p.kind === 'quadratic' ? 12 : 30;
-      var target = lo + Math.floor(rng() * (hi - lo + 1)), tc = term(p, target);
-      if (none) tc = tc + 1;
+      var lo = p.kind === 'geometric' ? 5 : p.kind === 'quadratic' ? 6 : 8, hi = p.kind === 'geometric' ? 8 : p.kind === 'quadratic' ? 12 : 30;
+      var target = lo + Math.floor(rng() * (hi - lo + 1)), tc = term(p, target), none = flags[i];
+      if (none) {
+        var gap = term(p, target + 1) - tc - 1;   /* the counts strictly between figure target and the next */
+        if (gap >= 1) tc = tc + 1 + Math.floor(rng() * gap);
+        else if (term(p, 1) > 1) tc = 1 + Math.floor(rng() * (term(p, 1) - 1));   /* a pattern that goes up by 1 has no gaps: ask for fewer tiles than figure 1 has */
+        else none = false;
+      }
       var info = whichInfo(p, String(tc));
-      if (none && info.n !== null) { tc = term(p, target); info = whichInfo(p, String(tc)); }   /* a pattern that goes up by 1 has no gaps to fall into */
       var rows = table(p, 1, 6);
       problems.push({
         n: i + 1, pattern: p, ask: tc, answerFigure: info.n, between: info.between,
@@ -237,6 +265,6 @@
     MINUS: MINUS, DOT: DOT, TIMES: TIMES, MAX_DIGITS: MAX_DIGITS,
     term: term, termBig: termBig, explicitTokens: explicitTokens, explicitText: explicitText, recursiveText: recursiveText, speak: speak, kindWords: kindWords, kindShort: kindShort,
     linearText: linearText, quadStep: quadStep, whichFigure: whichFigure, whichInfo: whichInfo, whichWords: whichWords, parseCount: parseCount,
-    table: table, cells: cells, bounds: bounds, niceScale: niceScale, makeSheet: makeSheet, grp: grp, tilesWord: tilesWord
+    table: table, cells: cells, bounds: bounds, niceScale: niceScale, makeSheet: makeSheet, legendOf: legendOf, legendSentence: legendSentence, printCell: printCell, sheetCell: sheetCell, PRINT_MIN_CELL: PRINT_MIN_CELL, printable: printable, PRINT_B: PRINT_B, PRINT_FIG4_W: PRINT_FIG4_W, PRINT_FIG4_H: PRINT_FIG4_H, PRINT_MAX_HAND: PRINT_MAX_HAND, grp: grp, tilesWord: tilesWord
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -104,19 +104,30 @@ const IDS = await (async () => { const p = await open(); const ids = await p.eva
   eq(await page.evaluate(() => [...document.querySelectorAll('#ruleG text')].map(t => t.textContent.replace(/\s+/g, ' '))), ['Arithmetic: add the same each time', 'Start at 4. Next = previous + 3.', 'Tiles in figure n = 3n + 1'], 'the rule: kind, recursive and explicit');
   ok(/Rule shown/.test(await live(page)) && /3 n plus 1|3n plus 1/.test(await live(page)), `the rule is announced (${await live(page)})`);
   await page.click('[data-sim-control="graph"] input'); await settle(page, 80);
+  const graphSaid = await live(page);
   eq(await page.evaluate(() => [...document.querySelectorAll('#graphG circle')].map(c => c.getAttribute('data-n') + ':' + c.getAttribute('data-v'))), ['1:4', '2:7', '3:10', '4:13'], 'the graph: one point per figure');
   eq(await page.evaluate(() => document.querySelectorAll('#figuresG, #tableG').length), 0, 'the graph replaces the figures and the table on the stage');
-  ok(/^Graph shown/.test(await live(page)), 'the graph is announced');
+  eq(await page.evaluate(() => [gp.state.ex.table, document.querySelector('[data-sim-control="table"] input').checked, document.querySelectorAll('#srTable table').length]), [false, false, 0], 'the graph puts the table away: the switch, the stage and the screen reader table agree');
+  ok(/The table is put away/.test(await live(page)), `the announcement says so (${await live(page)})`);
+  await page.click('[data-sim-control="revealNext"] button'); await settle(page, 80);
+  eq(await live(page), 'A point was added to the graph for figure 5: 16 tiles.', 'with the graph on, Reveal says a point was added');
+  await page.click('[data-sim-control="hideLast"] button'); await settle(page, 80);
+  eq(await live(page), 'The point for figure 5 was taken off the graph.', 'with the graph on, Hide takes a point off');
+  ok(/^Graph shown/.test(graphSaid), `the graph is announced (${graphSaid})`);
   await page.click('[data-sim-control="graph"] input'); await settle(page, 80);
   eq(await page.evaluate(() => document.querySelectorAll('#figuresG .gp-figure').length), 4, 'hiding the graph brings the figures back');
+  await page.click('[data-sim-control="graph"] input'); await settle(page, 80);
+  await page.click('[data-sim-control="table"] input'); await settle(page, 80);
+  ok(/The graph is put away/.test(await live(page)) && await page.evaluate(() => !gp.state.ex.graph && document.querySelectorAll('#tableG').length === 1), 'ticking the table puts the graph away, both ways');
   await page.click('[data-sim-control="hideLast"] button'); await settle(page, 80);
   eq(await page.evaluate(() => [...document.querySelectorAll('#svg .gp-figure')].map(f => +f.getAttribute('data-n'))), [1, 2, 3], 'Hide the last figure');
   eq(await page.evaluate(() => [...document.querySelectorAll('#tableG text')].map(t => t.textContent).join('|')), 'Figure|Tiles|Change|1|4|2|7|+3|3|10|+3', 'the table follows the figures that are shown');
   for (let k = 0; k < 4; k++) await page.click('[data-sim-control="revealNext"] button:not([disabled])').catch(() => {});
   eq(await page.evaluate(() => gp.state.ex.shown), 6, 'six figures at most');
+  eq(await page.evaluate(() => document.activeElement && document.activeElement.closest('[data-sim-control]') ? document.activeElement.closest('[data-sim-control]').getAttribute('data-sim-control') : document.activeElement.tagName), 'hideLast', 'when Reveal turns itself off the focus goes to Hide, not to the page');
   ok(await page.evaluate(() => document.querySelector('[data-sim-control="revealNext"] button').disabled), 'Reveal next is off at six');
   ok(await page.evaluate(() => document.querySelectorAll('#svg text.gp-prompt').length === 0), 'no prediction prompt once all six are shown');
-  await page.keyboard.press('r'); await settle(page, 80);
+  await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('r'); await settle(page, 80);
   eq(await page.evaluate(() => [gp.state.ex.shown, gp.state.ex.table, gp.state.ex.rule, gp.state.ex.graph, document.querySelectorAll('#tableG, #ruleG, #graphG').length]), [3, false, false, false, 0], 'r starts over');
   eq(await stored(page), [], 'nothing was stored');
   await page.close();
@@ -130,6 +141,9 @@ const IDS = await (async () => { const p = await open(); const ids = await p.eva
   ok(await page.evaluate(() => !document.getElementById('askIn').disabled), 'the rule opens the question');
   const say = async v => { await page.fill('#askIn', v); await page.click('#askBtn'); await settle(page, 60); return page.evaluate(() => [document.getElementById('askOut').textContent, document.getElementById('askOut').classList.contains('gp-err')]); };
   eq(await say('100'), ['Figure 33 has 100 tiles.', false], '100 tiles is figure 33');
+  eq(await page.evaluate(() => [document.getElementById('askOut').getAttribute('role'), document.getElementById('askOut').closest('[aria-live]') === null, document.querySelectorAll('.sim-sr[role="status"]').length]), [null, true, 1], 'the answer is announced once: only the announcer of the kit is live');
+  eq(await say('1 000'), ['Figure 333 has 1,000 tiles.', false], '1 000 is read as 1000');
+  eq((await say('1000,000')).slice(0, 1), ['Commas must group the digits in threes, like 1,000,000. Type the number without commas, or with them in the right places.'], '1000,000 is refused with a clear message');
   eq(await say('101'), ['No figure has 101 tiles. Figure 33 has 100 tiles and figure 34 has 103 tiles, so 101 falls between them.', false], '101 falls between figures 33 and 34');
   eq(await say('2'), ['No figure has 2 tiles: figure 1 already has 4 tiles.', false], 'below figure 1');
   eq((await say('')).slice(0, 1), ['Type a number of tiles first.'], 'blank');
@@ -313,7 +327,7 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
   // on the stage: figures 1 to 3, the question, and no answer until asked
   let st = await page.evaluate(() => ({ figs: [...document.querySelectorAll('#svg .gp-figure')].map(f => +f.getAttribute('data-n')), ask: [...document.querySelectorAll('#svg text.gp-ask')].map(t => t.textContent), rule: !!document.getElementById('ruleG'), table: !!document.getElementById('tableG') }));
   eq(st.figs, [1, 2, 3], 'the problem on the stage shows figures 1 to 3');
-  ok(st.ask.length === 1 && /^Which figure has [\d,]+ tiles\?$/.test(st.ask[0]) && !st.rule && !st.table, `the question is on the stage with no answer (${st.ask})`);
+  ok(st.ask.length === 1 && /^Which figure has [\d,]+ tiles?\?$/.test(st.ask[0]) && !st.rule && !st.table, `the question is on the stage with no answer (${st.ask})`);
   await page.click('[data-sim-control="showAnswer"] input'); await settle(page, 100);
   st = await page.evaluate(() => ({ figs: document.querySelectorAll('#svg .gp-figure').length, ask: [...document.querySelectorAll('#svg text.gp-ask')].map(t => t.textContent), rule: !!document.getElementById('ruleG'), table: !!document.getElementById('tableG') }));
   ok(st.figs === 4 && st.rule && st.table && st.ask.length >= 2, `the answer shows figure 4, the table, the rule and the answer (${JSON.stringify(st)})`);
@@ -332,6 +346,16 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
   });
   eq(bad, [], 'worksheet problems on the stage: inside the picture, no overlap, no answer while hidden (40 sheets)');
   await page.evaluate(() => { gp.state.ws = { seed: 2026, count: 6, index: 1, showAnswer: false }; gp.refresh(); });
+  // the answer is put away when the problem, the sheet or its size changes (as the explorer does)
+  for (const [what, fn] of [['the next problem', () => gp.ws('index', 2)], ['a new seed', () => gp.ws('seed', 7)], ['Next sheet', () => gp.ws('nextSheet')], ['a new size', () => gp.ws('count', 5)]]) {
+    await page.evaluate(() => gp.ws('showAnswer', true));
+    await page.evaluate(fn);
+    eq(await page.evaluate(() => [gp.state.ws.showAnswer, !!document.getElementById('ruleG'), document.querySelector('[data-sim-control="showAnswer"] input').checked]), [false, false, false], `${what} opens with its answer put away`);
+  }
+  await page.evaluate(() => { gp.state.ws = { seed: 2026, count: 6, index: 1, showAnswer: false }; gp.refresh(); });
+  await page.evaluate(() => gp.ws('showAnswer', true));
+  eq(await page.evaluate(() => Object.keys(window.simState.payload().values).includes('ans')), false, 'the share payload never carries the answer');
+  await page.evaluate(() => gp.ws('showAnswer', false));
 
   // print: the sheet (3 problems a page) and its key; preview pages = PDF pages
   const count = async (what, n) => {
@@ -372,8 +396,14 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
   eq(sheet.keyItems.length, 6, 'the key has an item for each problem');
   sheet.sheet.forEach((q, i) => {
     const it = sheet.keyItems[i];
-    ok(it.startsWith(q.n + '. Figure 4 has ') && it.includes(q.words) && it.includes('Which figure has ' + (q.ask > 999 ? q.ask.toLocaleString('en-US') : q.ask) + ' tiles?') && it.includes('Table: ' + q.table.map(v => v.toLocaleString('en-US')).join(', ')), `key item ${q.n} matches the sheet: ${it.slice(0, 120)}`);
+    ok(it.startsWith(q.n + '. Figure 4 has ') && it.includes(q.words) && it.includes('Which figure has ' + (q.ask > 999 ? q.ask.toLocaleString('en-US') : q.ask) + (q.ask === 1 ? ' tile?' : ' tiles?')) && it.includes('Table: ' + q.table.map(v => v.toLocaleString('en-US')).join(', ')), `key item ${q.n} matches the sheet: ${it.slice(0, 120)}`);
   });
+  // the sheet's paper colour must not show under the last page with background graphics on: html and body are white in print
+  await page.emulateMedia({ media: 'print' });
+  eq(await page.evaluate(() => [...document.querySelectorAll('#printArea .gp-prob')].map(b => [b.querySelector('.gp-empty').getBoundingClientRect().width > 3 * 96, !!b.querySelector('.gp-legend')]).flat().every(Boolean)), true, 'figure 4 has a wide box and each problem a legend line');
+  eq(await page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor]), ['rgb(255, 255, 255)', 'rgb(255, 255, 255)'], 'print: html and body are white, so no tinted block below the last page');
+  await page.emulateMedia({ media: 'screen' });
+  // figure 4: the box it is drawn in is wide, and every printed problem says what solid and outlined tiles are
   ok(sheet.kfill === 'rgb(0, 0, 0)' && sheet.gfill === 'rgb(255, 255, 255)' && sheet.gstroke === 'rgb(0, 0, 0)', `black and white: solid tiles black, outlined tiles white with a black edge (${sheet.kfill} ${sheet.gfill} ${sheet.gstroke})`);
   // every problem of 30 sheets: the figures fit their boxes, 3 problems fit a page (no problem is cut by the PDF)
   const fit = await page.evaluate(() => {
@@ -402,15 +432,15 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
 // ================= the share link =================
 {
   const page = await open();
-  await page.evaluate(() => { gp.change('pattern', 'elbows'); for (let k = 0; k < 3; k++) gp.change('revealNext'); gp.change('table', true); gp.change('rule', true); });
+  await page.evaluate(() => { gp.change('pattern', 'zigzag-path'); for (let k = 0; k < 3; k++) gp.change('revealNext'); gp.change('table', true); gp.change('rule', true); });
   const payload = await page.evaluate(() => window.simState.payload());
   const p2 = await open();
   await p2.evaluate(pl => window.simState.apply(pl), payload);
-  eq(await p2.evaluate(() => [gp.state.tab, gp.state.ex.id, gp.state.ex.shown, gp.state.ex.table, gp.state.ex.rule, gp.state.ex.graph]), ['explore', 'elbows', 3, false, false, false], 'the link opens the pattern at figures 1 to 3 with nothing revealed');
+  eq(await p2.evaluate(() => [gp.state.tab, gp.state.ex.id, gp.state.ex.shown, gp.state.ex.table, gp.state.ex.rule, gp.state.ex.graph]), ['explore', 'zigzag-path', 3, false, false, false], 'the link opens the pattern at figures 1 to 3 with nothing revealed');
   eq(await p2.evaluate(() => document.querySelectorAll('#tableG, #ruleG, #graphG').length), 0, 'a link never shows the table, rule or graph');
   const junk = await open();
-  await junk.evaluate(() => window.simState.apply({ schema: 1, values: { tab: 'zzz', id: 'nope', seed: 99999, count: 99, index: -4, ans: 'x' } }));
-  eq(await junk.evaluate(() => [gp.state.tab, gp.state.ex.id, gp.state.ws.seed, gp.state.ws.count, gp.state.ws.index, gp.state.ws.showAnswer]), ['explore', 'cap-columns', 9999, 8, 1, false], 'junk is clamped');
+  await junk.evaluate(() => window.simState.apply({ schema: 1, values: { tab: 'zzz', id: 'nope', seed: 99999, count: 99, index: -4, ans: true } }));
+  eq(await junk.evaluate(() => [gp.state.tab, gp.state.ex.id, gp.state.ws.seed, gp.state.ws.count, gp.state.ws.index, gp.state.ws.showAnswer]), ['explore', 'cap-columns', 9999, 8, 1, false], 'junk is clamped, and a link never carries the answer');
   await page.click('#reset');
   eq(await page.evaluate(() => [gp.state.ex.id, gp.state.ex.shown]), ['cap-columns', 3], 'Reset');
   eq(await stored(page), [], 'nothing was stored');

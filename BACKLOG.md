@@ -15234,7 +15234,7 @@ v722): see HISTORY.*
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 160 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
 - **Not built, by the spec:** series sums (WM19 has the formula); any storage beyond the share link.
 - **Not verified:** a real projector, a touch screen, a real printer; `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
-- **Design calls:** nothing unrevealed is in the page at all; the legend is the same for every pattern (solid tiles stay the same, outlined tiles are the part that grows) so it never says which kind the pattern is; the which-figure box waits for the rule; a figure over 120 tiles, or one that would need tiles under 12 units, is written in words; superscripts are the one text smaller than 24 px.
+- **Design calls:** nothing unrevealed is in the page at all; the legend is true for each picture (a `dark` field per pattern: arithmetic solid tiles "stay the same" and outlined are "the part that grows"; geometric and quadratic solid tiles are "the figure before" and outlined are "new tiles"), which overrules hiding the kind; the table and the graph take turns on the stage; the worksheet's none-or-real answers come from the seed alone, and a pattern whose figure 4 cannot be drawn by hand in its box (4 of 24) stays off the sheet; the which-figure box waits for the rule; a figure over 120 tiles, or one that would need tiles under 12 units, is written in words; superscripts are the one text smaller than 24 px.
 
 ### 156 — Function Families Grapher
 

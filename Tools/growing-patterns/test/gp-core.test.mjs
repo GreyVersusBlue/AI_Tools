@@ -132,6 +132,33 @@ for (const p of P) {
   ok(/^(Figure [\d,]+ has|No figure has)/.test(w), `${id}: words for a huge count: ${w.slice(0, 60)}`);
 }
 
+// ---- the legend is TRUE for every picture: `dark` says what the solid tiles are, and the tiles agree ----
+for (const p of P) {
+  ok(p.dark === 'constant' || p.dark === 'previous', `${p.id}: has a dark field`);
+  const dk = [];
+  for (let n = 1; n <= 8; n++) dk.push(C.cells(p, n).filter(c => c.r === 'k').length);
+  if (p.dark === 'constant') ok(dk.every(v => v === dk[0]), `${p.id}: 'constant' means the same number of solid tiles in figures 1 to 8 (${dk})`);
+  else ok(dk[0] === 0 && dk.every((v, i) => i === 0 || v === C.term(p, i)), `${p.id}: 'previous' means term(n - 1) solid tiles in figure n (${dk})`);
+  ok(p.dark === (p.kind === 'arithmetic' ? 'constant' : 'previous'), `${p.id}: dark follows the kind`);
+  const lg = C.legendOf(p);
+  eq(lg, p.dark === 'constant' ? { k: 'the part that stays the same', g: 'the part that grows' } : { k: 'the figure before', g: 'new tiles' }, `${p.id}: legend words`);
+}
+
+// ---- the printed sheet: every pattern that can be printed has a figure 4 a student can draw in its box, at the printed tile size ----
+{
+  let printable = 0;
+  for (const p of P) {
+    if (!C.printable(p)) { ok(C.term(p, 4) > C.PRINT_MAX_HAND || C.sheetCell(p) < C.PRINT_MIN_CELL, `${p.id}: left off the sheet for a reason`); continue; }
+    printable++;
+    const s = C.sheetCell(p), b4 = C.bounds(C.cells(p, 4));
+    ok(b4.w * s <= C.PRINT_FIG4_W + 1e-9 && b4.h * s <= C.PRINT_FIG4_H + 1e-9, `${p.id}: figure 4 fits its box at the printed tile size (${b4.w}x${b4.h} at ${s})`);
+    ok(C.term(p, 4) <= C.PRINT_MAX_HAND && s >= C.PRINT_MIN_CELL, `${p.id}: at most ${C.PRINT_MAX_HAND} tiles by hand, tiles of ${s} units`);
+    for (const n of [1, 2, 3]) { const b = C.bounds(C.cells(p, n)); ok(b.w * s <= C.PRINT_B - 12 + 1e-9 && b.h * s <= C.PRINT_B - 12 + 1e-9, `${p.id}: figure ${n} fits its box at the printed tile size`); }
+  }
+  ok(printable >= 16, `at least 16 patterns can be printed (${printable})`);
+  for (let seed = 1; seed <= 300; seed++) for (const count of [2, 8]) C.makeSheet({ seed, count }).problems.forEach(q => ok(C.printable(q.pattern), `sheet ${seed}: ${q.pattern.id} is printable`));
+}
+
 // ---- the kind words never call a quadratic arithmetic ----
 for (const p of P.filter(q => q.kind === 'quadratic')) ok(/Neither arithmetic nor geometric/.test(C.kindWords(p)), `${p.id}: labelled neither`);
 
@@ -141,15 +168,16 @@ eq(C.explicitText(by('cap-columns')), '3n + 1', '3n + 1');
 eq(C.explicitText(by('row-with-block')), 'n + 4', 'n + 4');
 eq(C.explicitText(by('rows-of-five')), '5n', '5n');
 eq(C.explicitText(by('blocks-three-rows')), '3 · 2^(n − 1)', '3 · 2^(n − 1)');
-eq(C.explicitText(by('elbows')), '2n − 1', '2n − 1');
+eq(C.explicitText(by('zigzag-path')), '2n − 1', '2n − 1');
 eq(C.recursiveText(by('blocks-three-rows')), 'Start at 3. Next = 2 × previous.', 'recursive text of doubling');
 eq(C.whichFigure(by('cap-columns'), 100), 33, 'figure 33 has 100 tiles');
 eq(C.whichFigure(by('cap-columns'), 101), null, 'no figure has 101 tiles');
 eq(C.whichWords(by('cap-columns'), '101'), 'No figure has 101 tiles. Figure 33 has 100 tiles and figure 34 has 103 tiles, so 101 falls between them.', 'between words');
 eq(C.whichWords(by('cap-columns'), '2'), 'No figure has 2 tiles: figure 1 already has 4 tiles.', 'below figure 1');
 eq(C.whichWords(by('row-with-block'), '5'), 'Figure 1 has 5 tiles.', 'figure 1');
-eq(C.whichWords(by('elbows'), '1'), 'Figure 1 has 1 tile.', 'singular tile');
+eq(C.whichWords(by('zigzag-path'), '1'), 'Figure 1 has 1 tile.', 'singular tile');
 eq(C.whichWords(by('cap-columns'), '1,000'), 'Figure 333 has 1,000 tiles.', 'commas allowed');
+eq(C.whichWords(by('cap-columns'), '1 000'), 'Figure 333 has 1,000 tiles.', 'a space between thousands is read as 1000');
 eq(C.whichWords(by('cap-columns'), '  100 '), 'Figure 33 has 100 tiles.', 'spaces trimmed');
 eq(C.whichWords(by('staircase'), '36'), 'Figure 8 has 36 tiles.', 'staircase 36');
 eq(C.whichWords(by('staircase'), '37'), 'No figure has 37 tiles. Figure 8 has 36 tiles and figure 9 has 45 tiles, so 37 falls between them.', 'staircase 37');
@@ -158,7 +186,7 @@ eq(C.whichWords(by('blocks-one'), '9007199254740993'), 'No figure has 9,007,199,
 eq(C.whichFigure(by('blocks-one'), '9007199254740992'), 54, '2^53 is figure 54');
 
 // ---- kind refusals ----
-for (const [t, re] of [['', /Type a number/], ['   ', /Type a number/], ['2.5', /whole/], ['.5', /whole/], ['10.', /whole/], ['-4', /negative/], ['−4', /negative/], ['0', /No figure has 0 tiles/], ['00', /No figure has 0 tiles/], ['abc', /whole number/], ['1e3', /whole number/], ['12 tiles', /whole number/], ['9'.repeat(31), /too big/]]) {
+for (const [t, re] of [['', /Type a number/], ['   ', /Type a number/], ['2.5', /whole/], ['.5', /whole/], ['10.', /whole/], ['1000,000', /Commas must group/], ['1,00', /Commas must group/], ['2,5', /Commas must group/], ['-4', /negative/], ['−4', /negative/], ['0', /No figure has 0 tiles/], ['00', /No figure has 0 tiles/], ['abc', /whole number/], ['1e3', /whole number/], ['12 tiles', /whole number/], ['9'.repeat(31), /too big/]]) {
   const i = C.whichInfo(by('cap-columns'), t);
   ok(i.ok === false && re.test(i.message), `refuses "${t.slice(0, 12)}" kindly: ${i.message}`);
   eq(C.whichFigure(by('cap-columns'), t), null, `whichFigure of "${t.slice(0, 12)}" is null`);
@@ -202,6 +230,29 @@ for (let seed = 1; seed <= 300; seed++) {
   let none = 0, found = 0;
   for (let seed = 1; seed <= 50; seed++) C.makeSheet({ seed, count: 8 }).problems.forEach(q => { if (q.answerFigure === null) none++; else found++; });
   ok(none > 50 && found > 50, `sheets ask both kinds of question (${none} none, ${found} found)`);
+}
+{
+  // WHICH problems have "no figure does" comes from the seed, not from the position or the kind
+  const byPos = {}, byKind = {}, near = { plusOne: 0, other: 0, below: 0 };
+  let sheets = 0, bothSorts = 0, allNone = 0, allReal = 0;
+  for (let seed = 1; seed <= 300; seed++) for (let count = 2; count <= 8; count++) {
+    const sh = C.makeSheet({ seed, count }); sheets++;
+    let nones = 0;
+    sh.problems.forEach((q, i) => {
+      const p = q.pattern, none = q.answerFigure === null;
+      const real = new Set(); for (let n = 1; n <= 200; n++) real.add(C.term(p, n));
+      ok(none === !real.has(q.ask), `sheet ${seed}/${count}: problem ${i + 1} answer matches the counts`);
+      if (none) { nones++; ok(!real.has(q.ask), 'a none-N is never a real count'); const t = C.term(p, 1); if (q.ask < t) near.below++; else { const f = [...real].filter(v => v < q.ask).length; if (q.ask === C.term(p, f) + 1) near.plusOne++; else near.other++; } }
+      const k = count + ':' + (i + 1); byPos[k] = byPos[k] || [0, 0]; byPos[k][none ? 0 : 1]++;
+      byKind[p.kind] = byKind[p.kind] || [0, 0]; byKind[p.kind][none ? 0 : 1]++;
+      if (p.kind === 'geometric' && !none) ok(q.answerFigure >= 5 && q.answerFigure <= 8, `sheet ${seed}: a geometric answer is figure 5 to 8 (${q.answerFigure})`);
+    });
+    if (nones > 0 && nones < count) bothSorts++; else if (nones === 0) allReal++; else allNone++;
+  }
+  ok(bothSorts / sheets > 0.97, `nearly every sheet holds both sorts of answer (${bothSorts} of ${sheets}; all real ${allReal}, all none ${allNone})`);
+  for (const [k, [n, r]] of Object.entries(byPos)) { const c = +k.split(':')[0]; if (c >= 4) ok(n / (n + r) > 0.3 && n / (n + r) < 0.7, `position ${k}: share of none is about even (${(n / (n + r)).toFixed(2)})`); }
+  for (const [k, [n, r]] of Object.entries(byKind)) ok(n / (n + r) > 0.35 && n / (n + r) < 0.65, `kind ${k}: share of none is about even (${(n / (n + r)).toFixed(2)})`);
+  ok(near.plusOne / (near.plusOne + near.other + near.below) < 0.5 && near.other > 200, `none is not always a count plus 1 (${JSON.stringify(near)})`);
 }
 eq(C.makeSheet({ seed: 99999, count: 99 }).problems.length, 8, 'count clamps to 8');
 eq(C.makeSheet({}).problems.length, 4, 'default count 4');

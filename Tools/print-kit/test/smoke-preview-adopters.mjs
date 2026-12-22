@@ -1841,7 +1841,7 @@ const TOOLS = [
     // opens that tab first, then picks the page's "Print" choice. Nothing is stored. The opening sheet has 6 problems: two worksheet
     // pages and one key page. The preview's onClose puts the print area back to rebuilt-on-demand, so Ctrl+P after a closed preview
     // prints the current sheet.
-    n: '160', file: '160-growing-patterns.html', piece: '.gp-prob, .gp-keyl li', paper: LETTER,
+    n: '160', file: '160-growing-patterns.html', printBlock: true, piece: '.gp-prob, .gp-keyl li', paper: LETTER,
     buttons: [{ preview: 'preview', print: 'print', what: '' }],
     wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onClose: function \(\) \{ built = false; \}, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
     store: () => [],

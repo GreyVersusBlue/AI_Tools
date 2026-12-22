@@ -6,6 +6,8 @@
      kind 'arithmetic': the count goes up by the same number each figure: term(n) = first + diff * (n - 1).
      kind 'geometric':  the count is multiplied by the same number:       term(n) = first * ratio^(n - 1).
      kind 'quadratic':  neither: term(n) = (A n^2 + B n + C) / 2, quad = [A, B, C]; the amount added grows by A each figure.
+     dark: what the SOLID tiles are, and so what the page's key says: 'constant' (arithmetic: the same number of solid tiles in every figure) or
+           'previous' (geometric and quadratic: figure n's solid tiles are exactly figure n - 1). The suite holds the field true.
      explicit (quadratic only): the way a class writes the rule, '^' marking an exponent ('n^2', 'n(n + 1) / 2').
    IDS ARE APPEND-ONLY: a saved or shared link names a pattern by its id.
 
@@ -68,99 +70,99 @@
 
   var PATTERNS = [
     /* ───── arithmetic (12) ───── */
-    { id: 'cap-columns', name: 'Columns with a cap', kind: 'arithmetic', first: 4, diff: 3, draw: function (n) {
+    { id: 'cap-columns', name: 'Columns with a cap', kind: 'arithmetic', dark: 'constant', first: 4, diff: 3, draw: function (n) {
       var o = [t(0, -1, 'k')];
       for (var i = 0; i < n; i++) for (var y = 0; y < 3; y++) o.push(t(i, y, 'g'));
       return o;
     } },
-    { id: 'l-shapes', name: 'L-shapes', kind: 'arithmetic', first: 3, diff: 2, draw: function (n) {
+    { id: 'l-shapes', name: 'L-shapes', kind: 'arithmetic', dark: 'constant', first: 3, diff: 2, draw: function (n) {
       var o = [t(0, 0, 'k')];
       for (var i = 1; i <= n; i++) { o.push(t(0, -i, 'g')); o.push(t(i, 0, 'g')); }
       return o;
     } },
-    { id: 'plus-signs', name: 'Plus signs', kind: 'arithmetic', first: 5, diff: 4, draw: function (n) {
+    { id: 'plus-signs', name: 'Plus signs', kind: 'arithmetic', dark: 'constant', first: 5, diff: 4, draw: function (n) {
       var o = [t(0, 0, 'k')];
       for (var i = 1; i <= n; i++) { o.push(t(i, 0, 'g')); o.push(t(-i, 0, 'g')); o.push(t(0, i, 'g')); o.push(t(0, -i, 'g')); }
       return o;
     } },
-    { id: 'square-frames', name: 'Square frames', kind: 'arithmetic', first: 8, diff: 4, draw: function (n) {
+    { id: 'square-frames', name: 'Square frames', kind: 'arithmetic', dark: 'constant', first: 8, diff: 4, draw: function (n) {
       var s = n + 1, o = [], e;
       [[0, 0], [s, 0], [0, s], [s, s]].forEach(function (c) { o.push(t(c[0], c[1], 'k')); });
       for (e = 1; e <= n; e++) { o.push(t(e, 0, 'g')); o.push(t(e, s, 'g')); o.push(t(0, e, 'g')); o.push(t(s, e, 'g')); }
       return o;
     } },
-    { id: 'row-with-block', name: 'A row and a block', kind: 'arithmetic', first: 5, diff: 1, draw: function (n) {
+    { id: 'row-with-block', name: 'A row and a block', kind: 'arithmetic', dark: 'constant', first: 5, diff: 1, draw: function (n) {
       var o = [t(0, 0, 'k'), t(1, 0, 'k'), t(0, 1, 'k'), t(1, 1, 'k')];
       for (var i = 0; i < n; i++) o.push(t(2 + i, 0, 'g'));
       return o;
     } },
-    { id: 'rows-of-five', name: 'Tall columns', kind: 'arithmetic', first: 5, diff: 5, draw: function (n) {
+    { id: 'rows-of-five', name: 'Tall columns', kind: 'arithmetic', dark: 'constant', first: 5, diff: 5, draw: function (n) {
       var o = [];
       for (var i = 0; i < n; i++) for (var y = 0; y < 5; y++) o.push(t(i, y, 'g'));
       return o;
     } },
-    { id: 'tables-and-seats', name: 'Tables and seats', kind: 'arithmetic', first: 5, diff: 3, draw: function (n) {
+    { id: 'tables-and-seats', name: 'Tables and seats', kind: 'arithmetic', dark: 'constant', first: 5, diff: 3, draw: function (n) {
       var o = [t(-1, 0, 'k'), t(n, 0, 'k')];
       for (var i = 0; i < n; i++) { o.push(t(i, -1, 'g')); o.push(t(i, 0, 'g')); o.push(t(i, 1, 'g')); }
       return o;
     } },
-    { id: 'elbows', name: 'Elbows', kind: 'arithmetic', first: 1, diff: 2, draw: function (n) {
+    { id: 'zigzag-path', name: 'Zigzag path', kind: 'arithmetic', dark: 'constant', first: 1, diff: 2, draw: function (n) {
       var o = [t(0, 0, 'k')];
-      for (var i = 1; i <= n - 1; i++) { o.push(t(0, -i, 'g')); o.push(t(i, 0, 'g')); }
+      for (var i = 0; i < n - 1; i++) { o.push(t(i + 1, i, 'g')); o.push(t(i + 1, i + 1, 'g')); }
       return o;
     } },
-    { id: 'goalposts', name: 'Goalposts', kind: 'arithmetic', first: 5, diff: 2, draw: function (n) {
+    { id: 'goalposts', name: 'Goalposts', kind: 'arithmetic', dark: 'constant', first: 5, diff: 2, draw: function (n) {
       var o = [t(1, 0, 'k'), t(2, 0, 'k'), t(3, 0, 'k')];
       for (var i = 0; i < n; i++) { o.push(t(0, i, 'g')); o.push(t(4, i, 'g')); }
       return o;
     } },
-    { id: 'arrows', name: 'Arrows', kind: 'arithmetic', first: 4, diff: 1, draw: function (n) {
+    { id: 'sideways-t', name: 'Sideways T-shapes', kind: 'arithmetic', dark: 'constant', first: 4, diff: 1, draw: function (n) {
       var o = [t(n, 0, 'k'), t(n, 1, 'k'), t(n, 2, 'k')];
       for (var i = 0; i < n; i++) o.push(t(i, 1, 'g'));
       return o;
     } },
-    { id: 'towers', name: 'Towers on a base', kind: 'arithmetic', first: 7, diff: 3, draw: function (n) {
+    { id: 'towers', name: 'Towers on a base', kind: 'arithmetic', dark: 'constant', first: 7, diff: 3, draw: function (n) {
       var o = [t(0, 0, 'k'), t(1, 0, 'k'), t(2, 0, 'k'), t(3, 0, 'k')];
       for (var y = 1; y <= n; y++) for (var x = 0; x < 3; x++) o.push(t(x, -y, 'g'));
       return o;
     } },
-    { id: 'blocks-on-legs', name: 'Blocks on legs', kind: 'arithmetic', first: 6, diff: 4, draw: function (n) {
+    { id: 'blocks-on-legs', name: 'Blocks on legs', kind: 'arithmetic', dark: 'constant', first: 6, diff: 4, draw: function (n) {
       var o = [t(0, n, 'k'), t(3, n, 'k')];
       for (var y = 0; y < n; y++) for (var x = 0; x < 4; x++) o.push(t(x, y, 'g'));
       return o;
     } },
 
     /* ───── geometric (6): each figure is the one before it and one or more copies ───── */
-    { id: 'blocks-two', name: 'Growing blocks (start: a pair)', kind: 'geometric', first: 2, ratio: 2,
+    { id: 'blocks-two', name: 'Growing blocks (start: a pair)', kind: 'geometric', dark: 'previous', first: 2, ratio: 2,
       draw: grower(2, 1, [{ axis: 'h', f: 2 }, { axis: 'w', f: 2 }]) },
-    { id: 'blocks-three-rows', name: 'Growing blocks (start: a row of three)', kind: 'geometric', first: 3, ratio: 2,
+    { id: 'blocks-three-rows', name: 'Growing blocks (start: a row of three)', kind: 'geometric', dark: 'previous', first: 3, ratio: 2,
       draw: grower(3, 1, [{ axis: 'h', f: 2 }, { axis: 'w', f: 2 }]) },
-    { id: 'blocks-one', name: 'Growing blocks (start: one tile)', kind: 'geometric', first: 1, ratio: 2,
+    { id: 'blocks-one', name: 'Growing blocks (start: one tile)', kind: 'geometric', dark: 'previous', first: 1, ratio: 2,
       draw: grower(1, 1, [{ axis: 'h', f: 2 }, { axis: 'w', f: 2 }]) },
-    { id: 'blocks-triple', name: 'Block bands (start: one tile)', kind: 'geometric', first: 1, ratio: 3,
+    { id: 'blocks-triple', name: 'Block bands (start: one tile)', kind: 'geometric', dark: 'previous', first: 1, ratio: 3,
       draw: grower(1, 1, [{ axis: 'w', f: 3 }, { axis: 'h', f: 3 }]) },
-    { id: 'blocks-triple-two', name: 'Block bands (start: a pair)', kind: 'geometric', first: 2, ratio: 3,
+    { id: 'blocks-triple-two', name: 'Block bands (start: a pair)', kind: 'geometric', dark: 'previous', first: 2, ratio: 3,
       draw: grower(2, 1, [{ axis: 'h', f: 3 }, { axis: 'w', f: 3 }]) },
-    { id: 'squares-of-four', name: 'Squares that grow', kind: 'geometric', first: 1, ratio: 4,
+    { id: 'squares-of-four', name: 'Squares that grow', kind: 'geometric', dark: 'previous', first: 1, ratio: 4,
       draw: grower(1, 1, [{ axis: 'both', f: 2 }]) },
 
     /* ───── quadratic (6): neither arithmetic nor geometric ───── */
-    { id: 'staircase', name: 'Staircase', kind: 'quadratic', first: 1, quad: [1, 1, 0], explicit: 'n(n + 1) ÷ 2', draw: function (n) {
+    { id: 'staircase', name: 'Staircase', kind: 'quadratic', dark: 'previous', first: 1, quad: [1, 1, 0], explicit: 'n(n + 1) ÷ 2', draw: function (n) {
       return columns(n, 1, function (i) { return i; });
     } },
-    { id: 'squares', name: 'Growing squares', kind: 'quadratic', first: 1, quad: [2, 0, 0], explicit: 'n^2', draw: function (n) {
+    { id: 'squares', name: 'Growing squares', kind: 'quadratic', dark: 'previous', first: 1, quad: [2, 0, 0], explicit: 'n^2', draw: function (n) {
       return rect(n, n, n - 1, n - 1);
     } },
-    { id: 'rectangles', name: 'Tall rectangles', kind: 'quadratic', first: 2, quad: [2, 2, 0], explicit: 'n(n + 1)', draw: function (n) {
+    { id: 'rectangles', name: 'Tall rectangles', kind: 'quadratic', dark: 'previous', first: 2, quad: [2, 2, 0], explicit: 'n(n + 1)', draw: function (n) {
       return rect(n, n + 1, n - 1, n);
     } },
-    { id: 'wide-staircase', name: 'Wide staircase', kind: 'quadratic', first: 3, quad: [3, 3, 0], explicit: '3n(n + 1) ÷ 2', draw: function (n) {
+    { id: 'wide-staircase', name: 'Wide staircase', kind: 'quadratic', dark: 'previous', first: 3, quad: [3, 3, 0], explicit: '3n(n + 1) ÷ 2', draw: function (n) {
       return columns(n, 3, function (i) { return i; });
     } },
-    { id: 'rectangles-two', name: 'Taller rectangles', kind: 'quadratic', first: 3, quad: [2, 4, 0], explicit: 'n(n + 2)', draw: function (n) {
+    { id: 'rectangles-two', name: 'Taller rectangles', kind: 'quadratic', dark: 'previous', first: 3, quad: [2, 4, 0], explicit: 'n(n + 2)', draw: function (n) {
       return rect(n, n + 2, n - 1, n + 1);
     } },
-    { id: 'double-squares', name: 'Two squares side by side', kind: 'quadratic', first: 2, quad: [4, 0, 0], explicit: '2n^2', draw: function (n) {
+    { id: 'double-squares', name: 'Wide rectangles', kind: 'quadratic', dark: 'previous', first: 2, quad: [4, 0, 0], explicit: '2n^2', draw: function (n) {
       return rect(2 * n, n, 2 * (n - 1), n - 1);
     } }
   ];
