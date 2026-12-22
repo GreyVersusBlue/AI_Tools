@@ -418,25 +418,58 @@
     if (json == null) return fallback;
     try { var v = JSON.parse(json); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
-  function listNames() {
-    var l = safeParse(localStorage.getItem(LIST_KEY), []);
-    return Array.isArray(l) ? l.filter(function (n) { return typeof n === 'string' && n; }) : [];
-  }
-  function setList(names) { try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); } catch (e) { /* storage full or blocked */ } }
-  function loadDoc(name) { var d = safeParse(localStorage.getItem(DATA_PREFIX + name), null); return d ? C.clean(d) : null; }
-  function persist() {
-    var names = listNames();
-    if (names.indexOf(currentName) === -1) { names.push(currentName); setList(names); }
+  /* The names. When the list key cannot be read (damaged, null, not an array) they are rebuilt from the records stored
+     under DATA_PREFIX, so the next save does not leave the other organizers out of the menu. A readable list keeps its
+     order. */
+  function readList() {
+    var raw;
+    try { raw = localStorage.getItem(LIST_KEY); } catch (e) { return null; }
+    if (raw == null) return null;
     try {
-      localStorage.setItem(DATA_PREFIX + currentName, JSON.stringify(doc));
-      localStorage.setItem(CURRENT_KEY, currentName);
-    } catch (e) { /* storage full or blocked */ }
-    saved = true;
-    drawSaved();
+      var a = JSON.parse(raw);
+      return Array.isArray(a) && a.length && a.every(function (n) { return typeof n === 'string' && n; }) ? a : null;
+    } catch (e) { return null; }
   }
-  function uniqueName(base, existing) {
+  function storedNames() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DATA_PREFIX) === 0 && k.length > DATA_PREFIX.length) out.push(k.slice(DATA_PREFIX.length)); } } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  function listNames() { return readList() || storedNames(); }
+  function setList(names) { try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); return true; } catch (e) { return false; /* storage full or blocked */ } }
+  function loadDoc(name) {
+    var d = safeParse(localStorage.getItem(DATA_PREFIX + name), null);
+    // a stored value that is not an object, or is an object with nothing of an organizer in it, is not one that can be read
+    return d && typeof d === 'object' && !Array.isArray(d) && (d.type || d.headings || d.items) ? C.clean(d) : null;
+  }
+  /* The record first, then the list: a refused write never lists an organizer with nothing behind it, and a record that
+     was stored under the name is put back if the list cannot be written. True when it is saved; when it is not, the
+     page says so. */
+  function persist() {
+    var cur = readList(), names = cur || storedNames(), listed = names.indexOf(currentName) !== -1, prev = null, ok = true;
+    try { prev = localStorage.getItem(DATA_PREFIX + currentName); } catch (e) { /* storage blocked */ }
+    try { localStorage.setItem(DATA_PREFIX + currentName, JSON.stringify(doc)); } catch (e) { ok = false; }
+    if (ok && (!listed || !cur)) {
+      if (!listed) names.push(currentName);
+      ok = setList(names);
+      if (!ok) { try { if (prev === null) localStorage.removeItem(DATA_PREFIX + currentName); else localStorage.setItem(DATA_PREFIX + currentName, prev); } catch (e) { /* ignore */ } }
+    }
+    if (ok) { try { localStorage.setItem(CURRENT_KEY, currentName); } catch (e) { /* the list and the record are saved */ } }
+    if (ok) { saved = true; if (saveFailed) { saveFailed = false; say(''); } }
+    else { saveFailed = true; say('This organizer could not be saved: the browser\u2019s storage is full or blocked.'); }
+    drawSaved();
+    return ok;
+  }
+  var saveFailed = false;
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged or stale list must not let a new
+     organizer land on a saved one). */
+  function nameTaken(n) {
+    if (listNames().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
+  function uniqueName(base) {
     var name = base, n = 2;
-    while (existing.indexOf(name) !== -1) { name = base + ' ' + n; n++; }
+    while (nameTaken(name)) { name = base + ' ' + n; n++; }
     return name;
   }
   function say(msg) { els.status.textContent = msg; }
@@ -445,17 +478,20 @@
   var currentName = 'Organizer 1';
   var saved = false;   // false until the first edit of a never-saved organizer
 
+  /* The organizer to open when the current one cannot be read: the first saved one that can be; null when none can. */
+  function firstReadable(names) {
+    for (var i = 0; i < names.length; i++) { var d = loadDoc(names[i]); if (d) return { name: names[i], doc: d }; }
+    return null;
+  }
   function boot() {
-    var names = listNames();
-    var cur = localStorage.getItem(CURRENT_KEY);
-    if (cur && names.indexOf(cur) === -1) cur = null;
-    if (!cur && names.length) cur = names[0];
-    if (cur) {
-      var d = loadDoc(cur);
-      if (d) { doc = d; currentName = cur; saved = true; return; }
-    }
+    var cur = null, d = null;
+    try { cur = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
+    if (cur && (d = loadDoc(cur))) { doc = d; currentName = cur; saved = true; return; }
+    var first = firstReadable(listNames());
+    if (first) { doc = first.doc; currentName = first.name; saved = true; return; }
+    // nothing can be read: a blank organizer under a name no stored organizer has, so a damaged one is never written over
     doc = C.blank('venn');
-    currentName = uniqueName('Organizer 1', names);
+    currentName = uniqueName('Organizer 1');
     saved = false;
   }
 
@@ -1023,7 +1059,7 @@
   function printSheet() { if (buildSheet()) window.print(); }
   els.printBtn.addEventListener('click', printSheet);
   els.previewBtn.addEventListener('click', function () {
-    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
+    if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet, onClose: function () { built = false; } });
   });
   window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
   window.addEventListener('afterprint', function () { built = false; });
@@ -1085,7 +1121,7 @@
     var name = els.savedSelect.value;
     if (name === currentName) return;
     var d = loadDoc(name);
-    if (!d) return;
+    if (!d) { say('\u201c' + name + '\u201d could not be read, so it was not opened. It is still stored as it was.'); drawSaved(); return; }
     if (!saved) { /* the unsaved one was never typed in: nothing to keep */ }
     doc = d; currentName = name; saved = true;
     try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ }
@@ -1097,26 +1133,43 @@
     if (!saved) persist();
     names = listNames();
     var type = doc.type;
-    currentName = uniqueName('Organizer ' + (names.length + 1), names);
+    currentName = uniqueName('Organizer ' + (names.length + 1));
     doc = C.blank(type);
-    persist();
+    var started = persist();
     drawAll();
-    say('Started ' + currentName + '.');
+    if (started) say('Started ' + currentName + '.');
     els.nameInput.focus();
   });
   els.nameInput.addEventListener('change', function () {
     var name = els.nameInput.value.trim().slice(0, 60);
     if (!name || name === currentName) { els.nameInput.value = currentName; return; }
-    var names = listNames();
-    if (names.indexOf(name) !== -1) { say('There is already one called ' + name + '.'); els.nameInput.value = currentName; return; }
-    if (saved) {
-      var i = names.indexOf(currentName);
-      if (i !== -1) names[i] = name; else names.push(name);
-      setList(names);
-      try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
+    if (nameTaken(name)) { say('There is already one called ' + name + '.'); els.nameInput.value = currentName; return; }
+    var old = currentName;
+    var refused = 'Could not rename: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.';
+    if (!saved) {   // never saved: nothing stored under the old name
+      currentName = name;
+      if (!persist()) { currentName = old; els.nameInput.value = old; drawSaved(); say(refused); return; }
+      drawSaved(); say('Renamed to ' + name + '.');
+      return;
     }
+    // The new record and the list that holds ITS name are written first (one list write); the old record is deleted only
+    // when both are saved, and if either write is refused the new record is taken back out.
+    var names = (readList() || storedNames()).slice();
+    var out = names.map(function (n) { return n === old ? name : n; });
+    if (out.indexOf(name) === -1) out.push(name);
+    out = out.filter(function (n, i, all) { return all.indexOf(n) === i; });
+    var wrote = false;
+    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(doc)); wrote = true; } catch (e) { /* refused */ }
+    if (!wrote || !setList(out)) {
+      if (wrote) { try { localStorage.removeItem(DATA_PREFIX + name); } catch (e) { /* ignore */ } }
+      els.nameInput.value = old;
+      say(refused);
+      return;
+    }
+    try { localStorage.removeItem(DATA_PREFIX + old); } catch (e) { /* ignore */ }
     currentName = name;
-    persist();
+    try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* the record and the list are saved */ }
+    drawSaved();
     say('Renamed to ' + name + '.');
   });
   els.deleteBtn.addEventListener('click', function () {
@@ -1126,12 +1179,14 @@
     var names = listNames().filter(function (n) { return n !== gone; });
     setList(names);
     try { localStorage.removeItem(DATA_PREFIX + gone); } catch (e) { /* ignore */ }
-    if (names.length) {
-      currentName = names[0]; doc = loadDoc(currentName) || C.blank('venn'); saved = true;
+    var next = firstReadable(names);
+    if (next) {
+      currentName = next.name; doc = next.doc; saved = true;
       try { localStorage.setItem(CURRENT_KEY, currentName); } catch (e) { /* ignore */ }
     } else {
-      try { localStorage.removeItem(CURRENT_KEY); localStorage.removeItem(LIST_KEY); } catch (e) { /* ignore */ }
-      currentName = uniqueName('Organizer 1', []); doc = C.blank('venn'); saved = false;
+      // none left that can be read: a blank organizer under a name no stored organizer has
+      if (!names.length) { try { localStorage.removeItem(CURRENT_KEY); localStorage.removeItem(LIST_KEY); } catch (e) { /* ignore */ } }
+      currentName = uniqueName('Organizer 1'); doc = C.blank('venn'); saved = false;
     }
     drawAll();
     say('Deleted ' + gone + '.');

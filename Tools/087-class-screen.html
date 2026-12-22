@@ -599,6 +599,8 @@
     .dock .dock-label { display: none; }
     .dock button span { display: none; }
   }
+  .screen-bar { max-width: 100%; min-width: 0; }
+  #screenSelect { max-width: 100%; }
 </style>
 </head>
 <body>
@@ -715,7 +717,27 @@
 
   if (window.Store && Store.configure) Store.configure({ toolName: 'Class Screen' });
 
-  var state = Core.normalizeState(window.Store ? Store.get(KEY, { version: 1, default: null }) : null);
+  /* The board is ONE record, so a record that cannot be read cannot sit beside the blank screen that replaces it: it is
+     kept, as text, inside the record the next save writes (`rescued`), and an entry of its screens list that is not a
+     screen at all (so Core.normalizeState drops it) is kept in the list as it was (`parked`). A record that reads fine
+     is written exactly as before. */
+  var rescued = null, parked = [];
+  function readState() {
+    var stored = window.Store ? Store.get(KEY, { version: 1, default: null }) : null;
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
+    if (raw !== null) {
+      var isRec = stored && typeof stored === 'object' && !Array.isArray(stored) && Array.isArray(stored.screens);
+      if (isRec) {
+        if (typeof stored.rescued === 'string') rescued = stored.rescued;
+        parked = stored.screens.filter(function (x) { return !x || typeof x !== 'object' || Array.isArray(x); });
+      } else if (rescued === null) {
+        rescued = raw;   // not a board record at all: kept as it was
+      }
+    }
+    return Core.normalizeState(stored);
+  }
+  var state = readState();
   var board = document.getElementById('board');
   var boardEmpty = document.getElementById('boardEmpty');
   var screenSelect = document.getElementById('screenSelect');
@@ -726,7 +748,13 @@
 
   function saveNow() {
     clearTimeout(saveTimer); saveTimer = 0;
-    if (window.Store) Store.set(KEY, state, { version: 1 });
+    if (!window.Store) return;
+    var out = state;
+    if (rescued !== null || parked.length) {
+      out = Object.assign({}, state, { screens: state.screens.concat(parked) });
+      if (rescued !== null) out.rescued = rescued;
+    }
+    Store.set(KEY, out, { version: 1 });
   }
   function save() {
     clearTimeout(saveTimer);
@@ -3130,7 +3158,7 @@
   });
   document.getElementById('tabLoad').addEventListener('click', function () {
     clearTimeout(saveTimer); saveTimer = 0;            // drop this tab's unsaved edit: they chose theirs
-    state = Core.normalizeState(window.Store ? Store.get(KEY, { version: 1, default: null }) : null);
+    state = readState();
     tabBanner.hidden = true;
     renderBoard(); collectMedia();
     showToast('Loaded the changes from the other tab.', false);
@@ -3288,30 +3316,39 @@
     document.getElementById('newScreenBtn').disabled = state.screens.length >= Core.MAX_SCREENS;
     document.getElementById('dupScreenBtn').disabled = state.screens.length >= Core.MAX_SCREENS;
   }
+  /* Names are cut to NAME_MAX BEFORE the number is added and the base is shortened so the number fits: a name cut
+     afterwards would lose the number and land on the screen that has the name. */
+  var NAME_MAX = 60;
   function uniqueName(base) {
     var names = state.screens.map(function (s) { return s.name; });
+    base = String(base).slice(0, NAME_MAX);
     if (names.indexOf(base) === -1) return base;
     base = base.replace(/ \d+$/, '');      // "Do Now 2" taken → "Do Now 3", not "Do Now 2 2"
-    for (var i = 2; ; i++) if (names.indexOf(base + ' ' + i) === -1) return base + ' ' + i;
+    for (var i = 2; ; i++) {
+      var suffix = ' ' + i, n = base.slice(0, NAME_MAX - suffix.length) + suffix;
+      if (names.indexOf(n) === -1) return n;
+    }
   }
   screenSelect.addEventListener('change', function () { state.current = screenSelect.value; saveNow(); renderBoard(); });
   document.getElementById('newScreenBtn').addEventListener('click', function () {
     var name = window.prompt('Name for the new screen:', uniqueName('Screen ' + (state.screens.length + 1)));
     if (name === null) return;
-    var s = Core.blankScreen(name.trim().slice(0, 60) || uniqueName('Screen'));
+    var s = Core.blankScreen(uniqueName(name.trim().slice(0, NAME_MAX) || 'Screen'));
     state.screens.push(s); state.current = s.id; saveNow(); renderBoard();
   });
   document.getElementById('renameScreenBtn').addEventListener('click', function () {
     var s = currentScreen();
     var name = window.prompt('Rename this screen:', s.name);
     if (name === null || !name.trim()) return;
-    s.name = name.trim().slice(0, 60); saveNow(); renderScreenBar();
+    var want = name.trim().slice(0, NAME_MAX);
+    if (want !== s.name) s.name = uniqueName(want);   // a name another screen has gets a number: two screens never share one
+    saveNow(); renderScreenBar();
   });
   document.getElementById('dupScreenBtn').addEventListener('click', function () {
     var s = currentScreen();
     var copy = Core.normalizeState({ screens: [JSON.parse(JSON.stringify(s))] }).screens[0];
     copy.id = Core.newId('s');
-    copy.name = uniqueName(s.name + ' copy').slice(0, 60);
+    copy.name = uniqueName(s.name + ' copy');
     copy.widgets.forEach(function (w) { w.id = Core.newId('w'); });
     state.screens.push(copy); state.current = copy.id; saveNow(); renderBoard();
   });

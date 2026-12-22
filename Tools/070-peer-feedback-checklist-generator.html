@@ -174,6 +174,7 @@
           <button type="button" class="danger small" id="deleteSaveBtn">Delete</button>
         </div>
         <p class="hint" style="margin-top:.5rem;">Each checklist is kept on this device under its own name, and every change is saved as you type.</p>
+        <p id="saveNote" class="share-note" style="display:none;overflow-wrap:anywhere;" role="status" aria-live="polite"></p>
       </div>
 
       <div class="card">
@@ -263,7 +264,7 @@
   ['templateSelect', 'loadTemplateBtn', 'assignmentName', 'copyCount', 'categoriesWrap',
    'addCategoryBtn', 'printBtn', 'previewBtn', 'previewClassBtn', 'printArea', 'sizeWarning', 'ratingStyle',
    'shareBtn', 'shareNote', 'rosterSelect', 'withReviewer', 'rosterNote', 'printClassBtn',
-   'saveSelect', 'newSaveBtn', 'duplicateSaveBtn', 'renameSaveBtn', 'deleteSaveBtn', 'sheetStyle',
+   'saveSelect', 'saveNote', 'newSaveBtn', 'duplicateSaveBtn', 'renameSaveBtn', 'deleteSaveBtn', 'sheetStyle',
    'rubricSelect', 'rubricBtn', 'rubricNote'].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function blankState() { return { assignmentName: '', copyCount: 6, categories: [], ratingStyle: 'check', sheetStyle: 'checklist' }; }
@@ -277,19 +278,50 @@
     if (json == null) return fallback;
     try { var v = JSON.parse(json); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
-  function listSaves() {
-    var names = safeParse(localStorage.getItem(LIST_KEY), []);
-    return Array.isArray(names) ? names.filter(function (n) { return typeof n === 'string' && n; }) : [];
+  /* The names. When the list key cannot be read (damaged, null, not an array) they are rebuilt from the records stored
+     under DATA_PREFIX, so the next save does not leave the other checklists out of the menu. A readable list keeps
+     its order. */
+  function readList() {
+    var raw;
+    try { raw = localStorage.getItem(LIST_KEY); } catch (e) { return null; }
+    if (raw == null) return null;
+    try {
+      var a = JSON.parse(raw);
+      return Array.isArray(a) && a.length && a.every(function (n) { return typeof n === 'string' && n; }) ? a : null;
+    } catch (e) { return null; }
   }
-  function setList(names) { try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); } catch (e) { /* storage full/blocked */ } }
+  function storedNames() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DATA_PREFIX) === 0 && k.length > DATA_PREFIX.length) out.push(k.slice(DATA_PREFIX.length)); } } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  function listSaves() { return readList() || storedNames(); }
+  function setList(names) { try { localStorage.setItem(LIST_KEY, JSON.stringify(names)); return true; } catch (e) { return false; /* storage full/blocked */ } }
   function readSave(name) {
     var data = safeParse(localStorage.getItem(DATA_PREFIX + name), null);
     return data && typeof data === 'object' && Array.isArray(data.categories) ? data : null;
   }
+  function setSaveNote(text, isError) {
+    els.saveNote.textContent = text || '';
+    els.saveNote.style.display = text ? '' : 'none';
+    els.saveNote.classList.toggle('error', !!isError);
+  }
+  var saveFailed = false;
+  /* The record first, then the list: a refused write never lists a checklist with nothing behind it, and a record
+     that was stored under the name is put back if the list cannot be written. True when it is saved. */
   function writeSave(name, data) {
-    var names = listSaves();
-    if (names.indexOf(name) === -1) { names.push(name); setList(names); }
-    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(data)); } catch (e) { /* storage full/blocked */ }
+    var cur = readList(), names = cur || storedNames(), listed = names.indexOf(name) !== -1, prev = null;
+    try { prev = localStorage.getItem(DATA_PREFIX + name); } catch (e) { /* storage blocked */ }
+    var ok = true;
+    try { localStorage.setItem(DATA_PREFIX + name, JSON.stringify(data)); } catch (e) { ok = false; }
+    if (ok && (!listed || !cur)) {
+      if (!listed) names.push(name);
+      ok = setList(names);
+      if (!ok) { try { if (prev === null) localStorage.removeItem(DATA_PREFIX + name); else localStorage.setItem(DATA_PREFIX + name, prev); } catch (e) { /* ignore */ } }
+    }
+    if (!ok) { saveFailed = true; setSaveNote('This checklist could not be saved: the browser\u2019s storage is full or blocked.', true); }
+    else if (saveFailed) { saveFailed = false; setSaveNote(''); }
+    return ok;
   }
   function removeSave(name) {
     setList(listSaves().filter(function (n) { return n !== name; }));
@@ -298,9 +330,16 @@
   function setCurrentName(name) {
     try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ }
   }
-  function uniqueName(base, existing) {
+  /* A name is taken when it is in the list OR a record is stored under it (a damaged or stale list must not let a new
+     checklist land on a saved one). */
+  function nameTaken(n) {
+    if (listSaves().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
+  function uniqueName(base) {
+    base = String(base || '').trim() || 'New checklist';
     var name = base, n = 2;
-    while (existing.indexOf(name) !== -1) { name = base + ' (' + n + ')'; n++; }
+    while (nameTaken(name)) { name = base + ' (' + n + ')'; n++; }
     return name;
   }
 
@@ -318,8 +357,9 @@
     if (listSaves().length) return;
     var legacy = safeParse(localStorage.getItem(LEGACY_KEY), null);
     if (!legacy || typeof legacy !== 'object' || !Array.isArray(legacy.categories)) return;
-    writeSave(FIRST_NAME, tidy(legacy));
-    setCurrentName(FIRST_NAME);
+    // a record stored as "My checklist" that the list is missing is not written over: the old checklist takes a free name
+    var first = uniqueName(FIRST_NAME);
+    if (writeSave(first, tidy(legacy))) setCurrentName(first);
   }
 
   function save() {
@@ -335,7 +375,9 @@
 
   function renderSaveSelect() {
     els.saveSelect.textContent = '';
-    listSaves().forEach(function (n) {
+    var shown = listSaves();
+    if (currentName && shown.indexOf(currentName) === -1) shown = shown.concat([currentName]);
+    shown.forEach(function (n) {
       var opt = document.createElement('option');
       opt.value = n; opt.textContent = n;
       if (n === currentName) opt.selected = true;
@@ -365,10 +407,20 @@
 
   /** A new save holding `data`, under a free name based on `base`, shown. */
   function addSave(base, data) {
-    var name = uniqueName(base, listSaves());
-    writeSave(name, data);
+    var name = uniqueName(base);
+    if (!writeSave(name, data)) { currentName = name; state = tidy(data); populate(); return name; }   // shown, and the page says it is not saved
     switchTo(name);
     return name;
+  }
+  /* The checklist to open when the current one cannot be read: the first saved one that can be; false when none can. */
+  function openFirstReadable(names) {
+    for (var i = 0; i < names.length; i++) if (switchTo(names[i])) return true;
+    return false;
+  }
+  function openBlank() {
+    var fresh = blankState();
+    fresh.categories = templateCategories('blank');
+    addSave(FIRST_NAME, fresh);
   }
 
   function askName(question, suggestion) {
@@ -377,7 +429,11 @@
     return name.trim();
   }
 
-  els.saveSelect.addEventListener('change', function () { switchTo(els.saveSelect.value); });
+  els.saveSelect.addEventListener('change', function () {
+    if (switchTo(els.saveSelect.value)) { setSaveNote(''); return; }
+    setSaveNote('\u201c' + els.saveSelect.value + '\u201d could not be read, so it was not opened. It is still stored as it was.', true);
+    renderSaveSelect();
+  });
 
   els.newSaveBtn.addEventListener('click', function () {
     var name = askName('Name for the new checklist (e.g. the assignment it is for):', '');
@@ -396,15 +452,22 @@
     if (!currentName) return;
     var name = askName('Rename this checklist:', currentName);
     if (!name || name === currentName) return;
-    var names = listSaves();
+    var cur = readList(), names = (cur || storedNames()).slice();
     var at = names.indexOf(currentName);
-    var finalName = uniqueName(name, names.filter(function (n) { return n !== currentName; }));
-    try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
-    try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
+    var finalName = uniqueName(name);
+    // The new record and the list that holds its name are written FIRST; the old record is deleted only when both are saved.
+    var refused = 'That checklist could not be renamed: the browser\u2019s storage is full or blocked. The name was put back and nothing was changed.';
+    try { localStorage.setItem(DATA_PREFIX + finalName, JSON.stringify(state)); } catch (e) { setSaveNote(refused, true); return; }
     names[at === -1 ? names.length : at] = finalName; // keeps its place in the list
-    setList(names);
+    if (!setList(names)) {
+      try { localStorage.removeItem(DATA_PREFIX + finalName); } catch (e) { /* ignore */ }
+      setSaveNote(refused, true);
+      return;
+    }
+    try { localStorage.removeItem(DATA_PREFIX + currentName); } catch (e) { /* ignore */ }
     currentName = finalName;
     setCurrentName(finalName);
+    setSaveNote('');
     renderSaveSelect();
   });
 
@@ -413,11 +476,8 @@
     if (!confirm('Delete the checklist “' + currentName + '”? This can’t be undone.')) return;
     removeSave(currentName);
     currentName = null;
-    var remaining = listSaves();
-    if (remaining.length && switchTo(remaining[0])) return;
-    var fresh = blankState();
-    fresh.categories = templateCategories('blank');
-    addSave(FIRST_NAME, fresh);
+    if (openFirstReadable(listSaves())) return;
+    openBlank();   // none left that can be read: a blank under a name no stored checklist has
   });
 
   function contentWeight() {
@@ -700,12 +760,23 @@
       { mode: 'blank', count: count, sheet: 'half', cut: true, header: false, footer: false });
     return true;
   }
+  /* #printArea keeps the sheet that was built. Ctrl+P presses no button, so a sheet built earlier and then edited
+     would print as it was: the flag is cleared when the preview closes and after any print, and beforeprint builds
+     the current sheet again, the kind that was last used, when there is something to print. */
+  var built = false, lastBuild = null;
+  function buildFlag(build) { var r = build(); if (r) { built = true; lastBuild = build; } return r; }
   function wirePreview(previewBtn, build, printBtn) {
-    printBtn.addEventListener('click', function () { if (build()) window.print(); });
+    printBtn.addEventListener('click', function () { if (buildFlag(build)) window.print(); });
     previewBtn.addEventListener('click', function () {
-      if (build()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); } });
+      if (buildFlag(build)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); }, onClose: function () { built = false; } });
     });
   }
+  window.addEventListener('beforeprint', function () {
+    if (built || !lastBuild) return;
+    if (state.categories.length && buildFlag(lastBuild)) return;
+    els.printArea.textContent = '';
+  });
+  window.addEventListener('afterprint', function () { built = false; });
   wirePreview(els.previewBtn, renderBlanks, els.printBtn);
 
   /* ---------- one per student, from a saved roster ----------
@@ -834,7 +905,7 @@
         var incoming = normalizeChecklist(decoded);
         var name = addSave(incoming.assignmentName.trim() || 'Shared checklist', incoming);
         setShareNote('Loaded a shared checklist' + (state.assignmentName ? ' — “' + state.assignmentName + '”' : '') +
-          ', ' + state.categories.length + ' categories, saved here as “' + name + '”.');
+          ', ' + state.categories.length + ' categories, ' + (saveFailed ? 'shown here as “' + name + '” but NOT saved: the browser’s storage is full or blocked.' : 'saved here as “' + name + '”.'), saveFailed);
         return true;
       }
     });
@@ -847,9 +918,8 @@
   migrateLegacy();
   var arrived = importSharedChecklist();
   if (!arrived) {
-    var names = listSaves();
     var current = localStorage.getItem(CURRENT_KEY);
-    if (!(names.indexOf(current) !== -1 && switchTo(current)) && !names.some(switchTo)) {
+    if (!(current && switchTo(current)) && !openFirstReadable(listSaves())) {
       var first = blankState();
       first.categories = templateCategories('narrative');
       addSave(FIRST_NAME, first);

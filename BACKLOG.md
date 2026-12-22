@@ -8985,9 +8985,7 @@ sessions that hit them. Not a queue in themselves — but if one lands naturally
 tool you are already working on, take it. The ranked rows above point here.
 
 - **Not built: the other tools with named saves share the faults AI-458 fixed in 111, 082, 083 and 093** (found by reading, 2026-12-21; not run). `uniqueName()` there checks the saved list only,
-  so a name whose record is stored but missing from a damaged list can be written over: 048:1231, 049:403, 070:301, 072:398, 080:1064, 087:3291, 120:437 each have their own
-  list-only check (047, 051, 054, 056, 065, 069, 105 and 112 were fixed by AI-460 on 2026-12-22). Where the fallback is a blank under a fixed name when the first or current save cannot be read, that blank can land on a real save of that name too.
-  Rename in those tools (048, 049, 070, 072, 080, 087, 120) probably deletes the old record before the new one is saved, as it did in 082, 083, 093, 111 and 157 until AI-458's fix pass (`renameTo`, write first); and a damaged list key is not rebuilt from the records. Model: 157's `nameTaken` / `uniqueName` / `firstReadable` (AI-456, AI-458), tests as in `smoke-cer.mjs` "saved work". Also: ten other sim pages (106, 126, 139, 140, 141, 142, 143, 144, 145, 147) keep dark-theme colours inside a stage that is a white `.paper-sheet`;
+  so a name whose record is stored but missing from a damaged list could be written over; that, the blank under a fixed name, the Rename order and the list rebuild are fixed in all thirteen other tools (047, 051, 054, 056, 065, 069, 105 and 112 by AI-460; 048, 049, 070, 072, 080, 087 and 120 by AI-461, 2026-12-22). Model: 157's `nameTaken` / `uniqueName` / `firstReadable` (AI-456, AI-458), tests as in `smoke-cer.mjs` "saved work". Also: ten other sim pages (106, 126, 139, 140, 141, 142, 143, 144, 145, 147) keep dark-theme colours inside a stage that is a white `.paper-sheet`;
   152's were 1.9 to 2.6 to 1 on it and 152 is fixed, these were not measured.
 
 #### Parked — needs a person at a real deployment or a real device
