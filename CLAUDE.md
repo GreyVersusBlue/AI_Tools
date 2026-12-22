@@ -800,3 +800,5 @@ files must be added there too.
   no image, and no student name on any projected view; the one key `performance-program` is student data (performers and section members),
   reduced at the rollover to the events and pieces. The folded program's panel order is `ExportKit.booklet`'s.
   `Tools/157-essay-planner.html` is the teacher's own essay model: teacher screen only, no student work; its keys `ep:list`, `ep:current` and `ep:data:` hold plan text, and it only reads 111's `cer:list` and `cer:data:` (never writes them); the share param `essay` carries the plan text only.
+  `Tools/156-function-grapher.html` takes every value and every printed equation from `function-grapher/fg-core.js`: a number without "≈" is
+  exact, a match compares graphs and not a, h and k, and no equation is typed in (that waits for a shared parser).

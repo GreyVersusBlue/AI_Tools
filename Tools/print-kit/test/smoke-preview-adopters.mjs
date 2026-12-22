@@ -110,6 +110,7 @@
 //   Tools/153-conference-scheduler.html   (AI-452: the schedule and the reminder slips)
 //   Tools/154-classroom-library.html   (AI-453: the copy labels, the overdue slips and the year-end list)
 //   Tools/155-performance-program.html   (AI-454: the folded program, the stage list and the rehearsal schedule)
+//   Tools/156-function-grapher.html   (AI-455: the graph sheet and its key)
 //   Tools/157-essay-planner.html   (AI-456: the blank organizer and the filled outline)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
@@ -1814,6 +1815,21 @@ const TOOLS = [
     ],
   },
   {
+    // 156 (AI-455, WM01): portrait Letter; a seeded sheet of 4 or 6 graphs, each with a box for its equation, on one page, and its
+    // key on one page. `after` picks the number of graphs and the page's "Print" choice. Nothing is stored.
+    n: '156', file: '156-function-grapher.html', piece: '.fg-one, .fg-keyl li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.selectOption('#shCount', s.count || '6'); if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'six graphs and the key', pages: [2] },
+      { name: 'four graphs and the key', count: '4', pages: [2] },
+      { name: 'the sheet alone', what: 'sheet', pages: [1] },
+      { name: 'the key alone', what: 'key', pages: [1] },
+    ],
+  },
+  {
     // 102 (AI-297): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
     // itself calls no PrintKit.preview), portrait Letter, one page. Nothing is stored; `after` picks a preset.
     n: '102', file: '102-moon-phases.html', kit: true, piece: KIT_PIECE, paper: LETTER,
@@ -2166,7 +2182,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155 and 157 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155, 156 and 157 (PrintKit.preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();

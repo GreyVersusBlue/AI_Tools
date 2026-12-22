@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 155) | `a11y.css` 153 · `sw-register.js` 153 · `a11y.js` 152 · `ink-paper.css` 144 · `base.css` 138 · `print-area.css` 98 · `print-kit.css` 95 · `print-kit.js` 95 · `qr-draw.js` 95 · `state-link.js` 90 · `share.js` 89 · `stage.js` 89 · `store.js` 70 · `roster.js` 42 · `chart-svg.js` 34 · `tool-registry.js` 30 · `export.js` 25 · `handoffs.js` 25 · `sim-kit.css` 21 · `sim-kit.js` 21 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `qr-scan.js` 10 · `remote-channel.js` 10 · `book-titles.js` 9 · `countdown.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `rng.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 156) | `a11y.css` 154 · `sw-register.js` 154 · `a11y.js` 153 · `ink-paper.css` 145 · `base.css` 139 · `print-area.css` 99 · `print-kit.css` 96 · `print-kit.js` 96 · `qr-draw.js` 96 · `state-link.js` 91 · `share.js` 90 · `stage.js` 90 · `store.js` 70 · `roster.js` 42 · `chart-svg.js` 35 · `tool-registry.js` 30 · `export.js` 25 · `handoffs.js` 25 · `sim-kit.css` 22 · `sim-kit.js` 22 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 13 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `qr-scan.js` 10 · `remote-channel.js` 10 · `book-titles.js` 9 · `countdown.js` 9 · `paste-table.js` 9 (+2 via a module) · `rng.js` 9 · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -8984,6 +8984,11 @@ Cross-tool observations, extraction candidates and small defects, gathered by th
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
 
+- **Not built: the sim kit's fullscreen below 1100 px wide covers the side column with the stage** (found on 156 by AI-455's verifier, 2026-12-21). `.sim-app.is-fullscreen`
+  in `_shared/sim-kit.css` has a fixed height, the one-column rule gives it no row heights, and `.sim-stage` has `overflow: hidden`, so the stage's row collapses (2 px at
+  1024x768) and the picture lies over the controls. 152 has the same fault; every sim page should be checked. 156 has the fix in its own `<style>` (`grid-template-rows:
+  max-content max-content`): move it to the kit, take it out of 156, and hold "the column starts below the stage" for every page in `smoke-sims-fit.mjs`.
+
 #### Parked — needs a person at a real deployment or a real device
 
 **Not ranked, and deliberately not in the table**, because no session can do it and a row a
@@ -15207,11 +15212,19 @@ v722): see HISTORY.*
 
 ### 157 — Essay Planner
 
-*`Tools/157-essay-planner.html`, support in `Tools/essay-planner/` (`ep-stems.js`, `ep-model.js`). Wishlist WE03, parts A and B built (AI-456, v1014). See HISTORY.*
+*`Tools/157-essay-planner.html`, support in `Tools/essay-planner/` (`ep-stems.js`, `ep-model.js`). Wishlist WE03, parts A and B built (AI-456, v1015). See HISTORY.*
 
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 157's outline (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
 - **Not verified:** a real printer; the blank organizer is three pages at five body paragraphs.
 - **Waits for WE20:** a citation hand-in from 082 (the second entry its row names).
+
+### 156 — Function Families Grapher
+
+*`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1014). See HISTORY.*
+
+- **Not built: typed equations.** They wait for a shared expression parser (`_shared/expr.js`, G04), which does not exist (checked 2026-12-21).
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 156 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file) and a home `tasks` entry.
+- **Not verified:** a real projector, a touch screen, a real printer.
 
 ### 122 — Tape Diagram Builder
 

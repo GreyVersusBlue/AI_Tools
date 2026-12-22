@@ -1405,6 +1405,25 @@
      "grade": "A",
      "gradeTitle": "Comment: opposite, adjacent, and always the hypotenuse.",
      "readme": "A projector right triangle with the right angle at C and two draggable corners (or steppers) setting the legs from 1 to 8, and a scale slider from x1 to x5. Pick angle A or angle B as the reference: the sides are labelled opposite, adjacent and hypotenuse in words as well as colour and dash, and the labels swap when you choose the other angle. sin, cos and tan read out both as a ratio of the sides (6/10, reduced to 3/5) and as a decimal to four places; a hypotenuse that is not a whole number is a root (2√2, never a long decimal), and scaling the triangle changes the sides but never the ratios. The Unit circle tab draws the circle with the 16 special angles (0, 30, 45, 60, 90 and on round to 330 degrees) marked, a draggable point that snaps to them (a switch gives free movement), the angle in degrees and radians, the point's exact coordinates (at 150 degrees, (−√3/2, 1/2)) typed from the standard table and never computed floats, tan with \"undefined\" at 90 and 270, a table of all 16, and the sine wave drawn out beside the circle as the angle grows from 0 to 360 degrees. The Worksheet tab makes a seeded sheet of up to 12 find-a-side problems (sin, cos or tan, answer to one decimal) and find-an-angle problems (an inverse function, to the nearest degree), each with its triangle drawn and labelled, one at a time on the stage with its answer on request, and prints the sheet (6 problems a page) and a key with the working. Text on the stage is 24 px or more, the keys move the points, and the setup travels in a share link or a file. Nothing is stored."
+    },
+    {
+     "href": "Tools/156-function-grapher.html",
+     "tool": "function-grapher",
+     "added": "2026-12-21",
+     "tags": "math algebra function family parent function transformation graph grapher linear quadratic parabola absolute value square root cubic exponential vertex form standard form factored form roots intercept asymptote domain range table of values slider match my graph challenge worksheet answer key projector",
+     "filterTags": "projector math printable",
+     "per": "156",
+     "name": "Function Families Grapher",
+     "pitch": "Six parent functions on the projector: move a line, parabola, absolute value, square root, cubic or exponential graph with a, h and k, match a hidden graph as a class, and print a graph sheet with its key.",
+     "comment": "Every graph has a parent.",
+     "chips": [
+      "projector",
+      "math",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: every graph has a parent.",
+     "readme": "A projector graph of six function families (linear, quadratic, absolute value, square root, cubic, exponential with base 2) in the form y = a·f(x − h) + k, on a plane from −10 to 10. Sliders set a (−5 to 5 by quarters, never 0) and h and k (−10 to 10 by halves); the parent function stays behind as a dashed curve. A key beside the plane names each mark with its coordinates: the vertex and axis of symmetry, the endpoint of a square root, the inflection point of a cubic, the asymptote of an exponential, a quadratic's roots and the y-intercept. A quadratic also shows its standard form, and its factored form when the roots are rational; a line shows its slope-intercept form; every family shows its domain and range. Values are exact (a root of 7/6 is a fraction) and anything rounded is marked ≈. Drag a point along the curve, or move it with the arrow keys, to read x and y, and a table lists seven values centered on h or from a first x of your own, with \"undefined\" where a square root has no value. Key points can be hidden while the class works them out. Match my graph draws a numbered target with its equation hidden: the class picks the family and steers the sliders until its graph lies on it, or Reveal shows the equation. Print a sheet of 4 or 6 graphs, each with a box for its equation, and a key with the equations, vertices, roots and intercepts; the same sheet number always gives the same sheet. Fullscreen, a PNG snapshot, and a share link or QR; text on the stage is 24 px or more on a 1280 by 720 projector; nothing is stored on the device."
     }
    ]
   },
@@ -3351,6 +3370,7 @@
   "conference-scheduler",
   "classroom-library",
   "performance-program",
+  "function-grapher",
   "essay-planner"
  ],
  "tasks": [
