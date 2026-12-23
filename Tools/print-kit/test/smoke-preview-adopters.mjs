@@ -1304,7 +1304,7 @@ const TOOLS = [
   {
     // 098 (AI-121): portrait Letter; the worksheet is twelve problems to a page (13 to 16 split evenly over two),
     // the key one page; both buttons live on the Worksheet tab
-    n: '098', file: '098-pythagorean-explorer.html', piece: '.pt-grid > li, .pt-key > li', paper: LETTER, calls: 2,
+    n: '098', file: '098-pythagorean-explorer.html', printBlock: true, piece: '.pt-grid > li, .pt-key > li', paper: LETTER, calls: 2,
     buttons: [
       { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' worksheet', label: 'Preview worksheet', tab: '#tabSheet' },
       { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' key', label: 'Preview key', tab: '#tabSheet' },
@@ -1319,6 +1319,10 @@ const TOOLS = [
       { name: 'six whole-number problems', settings: { locked: true, seed: 31, count: 6, kinds: ['hyp-triple', 'leg-triple'] }, pages: [1, 1] },
       { name: 'thirteen nearest-tenth problems', settings: { locked: true, seed: 913, count: 13, kinds: ['hyp-tenth', 'leg-tenth'] }, pages: [2, 1] },
       { name: 'sixteen problems of every kind', settings: { locked: true, seed: 2026, count: 16, kinds: ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth'] }, pages: [2, 1] },
+      // WM16 (AI-468): a sheet with a new kind has taller cards, nine to a page, split evenly
+      { name: 'nine problems: converse, distance, special', settings: { locked: true, seed: 11, count: 9, kinds: ['converse', 'distance', 'special'] }, pages: [1, 1] },
+      { name: 'twelve problems: converse, distance, special', settings: { locked: true, seed: 12, count: 12, kinds: ['converse', 'distance', 'special'] }, pages: [2, 1] },
+      { name: 'sixteen problems of all seven kinds', settings: { locked: true, seed: 2027, count: 16, kinds: ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth', 'converse', 'distance', 'special'] }, pages: [2, 1] },
     ],
   },
   {

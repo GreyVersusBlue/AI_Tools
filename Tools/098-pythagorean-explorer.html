@@ -157,6 +157,13 @@
   .tri-pic text { font-family: Arial, Helvetica, sans-serif; fill: currentColor; }
   .tri-pic .side { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .tri-pic .mark { fill: none; stroke: currentColor; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .tri-pic .gl { stroke: currentColor; stroke-opacity: .28; stroke-width: .6; vector-effect: non-scaling-stroke; }
+  .tri-pic .ax { stroke: currentColor; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+  .tri-pic .frame { fill: none; stroke: currentColor; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+  .tri-pic .seg { stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .tri-pic .dot { fill: currentColor; }
+  .tri-pic text.halo { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+  .ws-screen .pq { margin: .2rem 0 0; font-size: .92rem; }
   .key-list { columns: 2 22rem; margin: .4rem 0 0; padding-left: 1.6rem; }
   .key-list li { break-inside: avoid; margin: 0 0 .3rem; }
   .key-list .work { color: var(--muted); font-size: .9rem; }
@@ -168,13 +175,18 @@
   .pt-sheet .pt-rule { font-size: 10pt; margin: 0 0 8pt; }
   .pt-sheet ol.pt-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6pt 10pt; }
   .pt-sheet ol.pt-grid li { border: .7pt solid #000; border-radius: 4pt; padding: 4pt 6pt; min-height: 1.9in; break-inside: avoid; }
+  .pt-sheet.tall ol.pt-grid li { min-height: 2.55in; }
+  .pt-sheet.tall svg { height: 1.4in; }
+  .pt-sheet .tri-pic text.halo { stroke: #fff; }
   .pt-sheet .pnum { font-weight: 700; font-size: 11pt; }
   .pt-sheet svg { display: block; width: 100%; height: 1.05in; color: #000; }
   .pt-sheet .ask { font-size: 9pt; line-height: 1.25; margin: 2pt 0 0; }
   .pt-sheet .line { font-size: 10pt; margin: 6pt 0 0; }
   .pt-sheet ol.pt-key { margin: 0; padding-left: 22pt; columns: 2; column-gap: 18pt; font-size: 10.5pt; }
   .pt-sheet ol.pt-key li { break-inside: avoid; margin: 0 0 6pt; }
-  .pt-sheet ol.pt-key .work { display: block; font-size: 9.5pt; }
+  .pt-sheet ol.pt-key .work { display: block; font-size: 9.5pt; overflow-wrap: anywhere; }
+  /* the paper colour (dark in the dark theme) must not show under a short last page */
+  @media print { html, body { background: #fff !important; } }
 </style>
 </head>
 <body>
@@ -747,7 +759,37 @@
     return svg;
   }
 
+  /* A pure drawing from pt-core (distanceLayout, specialLayout) as an SVG. */
+  function layoutSvg(L, p) {
+    var svg = sv('svg', { viewBox: '0 0 ' + L.W + ' ' + L.H, class: 'tri-pic lay', role: 'img', 'aria-label': picLabel(p) });
+    L.shapes.forEach(function (sh) {
+      if (sh.t === 'line') svg.appendChild(sv('line', { class: sh.c, x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2 }));
+      else if (sh.t === 'rect') svg.appendChild(sv('rect', { class: sh.c, x: sh.x, y: sh.y, width: sh.w, height: sh.h }));
+      else if (sh.t === 'dot') svg.appendChild(sv('circle', { class: 'dot', cx: sh.x, cy: sh.y, r: sh.r }));
+      else svg.appendChild(sv(sh.t === 'poly' ? 'polygon' : 'polyline', { class: sh.c, points: sh.pts.map(function (q) { return q[0] + ',' + q[1]; }).join(' ') }));
+    });
+    L.texts.forEach(function (t) {
+      var a = { x: t.x, y: t.y, 'text-anchor': t.a, 'font-size': t.fs, 'font-weight': t.bold ? 700 : 400 };
+      if (t.role === 'point' || t.role === 'tick') a.class = 'halo';
+      svg.appendChild(sv('text', a, t.s));
+    });
+    return svg;
+  }
+  function picLabel(p) {
+    if (p.kind === 'distance') return 'A coordinate grid with the points P (' + P.minus(p.P[0]) + ', ' + P.minus(p.P[1]) + ') and Q (' + P.minus(p.Q[0]) + ', ' + P.minus(p.Q[1]) + ') and the segment PQ';
+    return (p.family === 45 ? '45-45-90' : '30-60-90') + ' right triangle; sides ' + ['a', 'b', 'c'].map(function (k) { return p.texts[k]; }).join(', ') + '; angles ' + p.angle.a + ', ' + p.angle.b + ' and 90 degrees';
+  }
+  var PIC_H = 140;
+  /* The picture for a problem, or null for a kind that has none. */
+  function pic(p, W, H) {
+    if (p.kind === 'converse') return null;
+    if (p.kind === 'distance') return layoutSvg(P.distanceLayout(p, W, PIC_H), p);
+    if (p.kind === 'special') return layoutSvg(P.specialLayout(p, W, PIC_H), p);
+    return triPic(p, W, H);
+  }
+
   function answerText(p) {
+    if (p.keyAnswer) return p.keyAnswer;
     return p.unknown + (p.exact ? ' = ' : ' ≈ ') + (p.exact ? P.num(p.answer) : p.answer.toFixed(1)) + ' ' + p.unit;
   }
 
@@ -758,7 +800,8 @@
     sheet.problems.forEach(function (p, i) {
       var li = el('li');
       li.appendChild(el('span', 'pnum', (i + 1) + '.'));
-      li.appendChild(triPic(p, 220, 150));
+      var g = pic(p, 220, 150);
+      if (g) li.appendChild(g);
       li.appendChild(el('p', 'ask', P.ask(p)));
       els.sheetScreen.appendChild(li);
       var k = el('li');
@@ -782,18 +825,21 @@
   PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
   var built = false;
 
+  function tall() { return P.isTall(sheet.kinds); }
+  function sheetName() { return tall() ? 'Right triangle problems' : 'Find the missing side'; }
   function sheetPage(range, n, of) {
-    var box = el('div', 'pt-sheet');
-    box.appendChild(el('h3', '', 'Find the missing side' + (of > 1 ? ' (page ' + n + ' of ' + of + ')' : '')));
+    var box = el('div', 'pt-sheet' + (tall() ? ' tall' : ''));
+    box.appendChild(el('h3', '', sheetName() + (of > 1 ? ' (page ' + n + ' of ' + of + ')' : '')));
     box.appendChild(el('p', 'pt-meta', 'Name ______________________________   Date ____________   Sheet ' + sheet.seed));
-    box.appendChild(el('p', 'pt-rule', 'Use a² + b² = c². The legs are a and b; c is the hypotenuse, across from the right angle. The pictures are drawn to scale.'));
+    box.appendChild(el('p', 'pt-rule', P.rules(sheet.kinds)));
     var ol = el('ol', 'pt-grid');
     for (var i = range[0]; i < range[1]; i++) {
       var p = sheet.problems[i], li = el('li');
       li.appendChild(el('span', 'pnum', (i + 1) + '.'));
-      li.appendChild(triPic(p, 220, 140));
+      var g = pic(p, 220, 140);
+      if (g) li.appendChild(g);
       li.appendChild(el('p', 'ask', P.ask(p)));
-      li.appendChild(el('p', 'line', p.unknown + ' = ______________'));
+      P.answerLines(p).forEach(function (t) { li.appendChild(el('p', 'line', t)); });
       ol.appendChild(li);
     }
     box.appendChild(ol);
@@ -801,8 +847,8 @@
   }
   function keyPage() {
     var box = el('div', 'pt-sheet');
-    box.appendChild(el('h3', '', 'Find the missing side: key'));
-    box.appendChild(el('p', 'pt-meta', 'Sheet ' + sheet.seed + ', ' + sheet.count + ' problems. Answers that are not whole are rounded to the nearest tenth.'));
+    box.appendChild(el('h3', '', sheetName() + ': key'));
+    box.appendChild(el('p', 'pt-meta', 'Sheet ' + sheet.seed + ', ' + sheet.count + ' problems. ' + (tall() ? 'An answer that is not whole is given exactly first, then to the nearest tenth after ≈.' : 'Answers that are not whole are rounded to the nearest tenth.')));
     var ol = el('ol', 'pt-key');
     sheet.problems.forEach(function (p) {
       var li = el('li');
@@ -821,7 +867,7 @@
       PrintKit.renderSet(els.printArea, function () { return keyPage(); },
         { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
     } else {
-      var pages = P.pages(sheet.problems.length);
+      var pages = P.pages(sheet.problems.length, tall() ? P.PER_PAGE_TALL : undefined);
       PrintKit.renderSet(els.printArea, function (s) { return sheetPage(pages[s.n - 1], s.n, pages.length); },
         { mode: 'blank', count: pages.length, sheet: 'page', header: false, footer: false });
     }
