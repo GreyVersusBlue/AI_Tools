@@ -970,6 +970,7 @@
     "Tools/puzzle-maker/test/smoke-puzzle-maker.mjs",
     "Tools/slope-line-explorer/test/sl-core.test.mjs",
     "Tools/slope-line-explorer/test/smoke-slope-line.mjs",
+    "Tools/slope-line-explorer/test/smoke-slope-line-two.mjs",
     "Tools/equation-balance/test/eb-core.test.mjs",
     "Tools/equation-balance/test/smoke-equation-balance.mjs",
     "Tools/equation-balance/test/smoke-equation-balance-demo.mjs",
