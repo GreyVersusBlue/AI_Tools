@@ -556,17 +556,37 @@
      this tool wrote it. */
   function migrateStore(fromVersion, s) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
-    if (!s.sets || typeof s.sets !== 'object') s.sets = {};
+    if (s.sets !== undefined && s.sets !== null && !isRoom(s.sets)) return null;   // `sets` that is not a map: unreadable, kept (below)
+    if (!s.sets) s.sets = {};
     if (typeof s.current !== 'string') s.current = null;
     return s;
   }
 
+  /* A saved record that cannot be read (bad JSON, null, not an object, `sets` that is not a map of rooms) is not
+     replaced by a blank: its text is kept inside the same record under `rescued`, by the next save, and the page
+     says so once. A second unreadable text nests the first inside it, so nothing is lost. A room entry that is not
+     an object stays in `sets` as it was and is not shown. A record that reads fine is saved exactly as before.
+     The text is never shown, printed, shared or exported by this page; the year-end rollover would delete it. */
+  var keptNote = false;   // set when a record was kept; boot says it once
+  function isRoom(r) { return !!r && typeof r === 'object' && !Array.isArray(r); }
   function loadStore() {
-    return Store.get(STORAGE_KEY, {
+    var s = Store.get(STORAGE_KEY, {
       version: STORE_VERSION,
       migrate: migrateStore,
-      'default': emptyStore()
-    }) || emptyStore();
+      'default': null
+    });
+    if (isRoom(s) && isRoom(s.sets)) return s;
+    var raw = null;
+    try { raw = window.localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+    if (!raw) return emptyStore();
+    var e = emptyStore();
+    e.rescued = raw;
+    keptNote = true;
+    return e;
+  }
+  /** The names of the rooms this page can open. A `sets` entry that is not a room is not one of them. */
+  function roomNames(store) {
+    return Object.keys(store.sets).filter(function (n) { return isRoom(store.sets[n]); });
   }
   function saveStore(store) {
     Store.set(STORAGE_KEY, store, { version: STORE_VERSION });
@@ -580,8 +600,7 @@
     saveStore(store);
   }
   function listNames() {
-    var store = loadStore();
-    return Object.keys(store.sets).sort(function (a, b) { return a.localeCompare(b); });
+    return roomNames(loadStore()).sort(function (a, b) { return a.localeCompare(b); });
   }
 
   function refreshSwitcher() {
@@ -642,7 +661,7 @@
   function loadSetByName(name) {
     var store = loadStore();
     var loaded = store.sets[name];
-    if (!loaded) return;
+    if (!isRoom(loaded)) return;
     if (!Array.isArray(loaded.stations)) loaded.stations = [];
     if (!loaded.roomId) loaded.roomId = makeRoomId();
     if (typeof loaded.storyIntro !== 'string') loaded.storyIntro = '';
@@ -1486,7 +1505,10 @@
   els.countdownMinutes.addEventListener('input', syncOptionFields);
 
   function showMsg(text) { els.msg.textContent = text; els.msg.className = 'error'; }
-  function clearMsg() { els.msg.textContent = ''; els.msg.className = ''; }
+  /* The notice that a saved record was kept stays up until another message replaces it: render() clears the message line
+     150 ms after boot, which would take it away before it could be read. */
+  var KEPT_TEXT = 'Something saved in this browser could not be read, so it was set aside and kept, not deleted. What you build here is saved beside it.';
+  function clearMsg() { if (els.msg.textContent === KEPT_TEXT) return; els.msg.textContent = ''; els.msg.className = ''; }
 
   function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function escapeAttr(s) { return escapeHtml(s).replace(/"/g, '&quot;'); }
@@ -1521,7 +1543,7 @@
     if (!confirm('Delete "' + state.name + '" completely? This can’t be undone.')) return;
     var store = loadStore();
     delete store.sets[state.name];
-    var remaining = Object.keys(store.sets);
+    var remaining = roomNames(store);
     if (remaining.length) {
       store.current = remaining[0];
       saveStore(store);
@@ -1625,11 +1647,11 @@
   /* ---------- boot ---------- */
   importSharedRoom();
   var initial = loadStore();
-  if (initial.current && initial.sets[initial.current]) {
+  if (initial.current && isRoom(initial.sets[initial.current])) {
     loadSetByName(initial.current);
     els.toolbar.style.display = '';
   } else {
-    var names = Object.keys(initial.sets);
+    var names = roomNames(initial);
     if (names.length) {
       loadSetByName(names[0]);
       els.toolbar.style.display = '';
@@ -1637,6 +1659,9 @@
       newSet('New Escape Room');
     }
   }
+
+  /* Said once, plainly, when a saved record could not be read: it was set aside inside the saved record, not deleted. */
+  if (keptNote) { showMsg(KEPT_TEXT); keptNote = false; }
 
   /* ---------- images: IndexedDB behind the rooms (Path 4 P4) ----------
      Every saved room's stations hold `idb:` references; the images are in the
@@ -1651,7 +1676,7 @@
     function allRooms() {
       latest = loadStore();
       if (state) latest.sets[state.name] = state;
-      return Object.keys(latest.sets).map(function (k) { return latest.sets[k]; });
+      return roomNames(latest).map(function (k) { return latest.sets[k]; });
     }
     return ER.hydrate(ER.imagesIn(allRooms()))
       .then(function () { return ER.migrate(allRooms); })

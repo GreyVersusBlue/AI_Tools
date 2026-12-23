@@ -8984,10 +8984,6 @@ Cross-tool observations, extraction candidates and small defects, gathered by th
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
 
-- **Not built: five sims dim in the dark theme.** `smoke-sims-dark-stage.mjs` (AI-462) holds stage text and lines on every sim; its `OPEN` list names the five it found with a dark-theme colour set or a dimmed
-  label not yet fixed: 095, 102, 127, 146, 148 (model: 106 and 152). The saved-work faults of the fifteen named-save tools that stood here are fixed (AI-458, AI-460, AI-461, 2026-12-22; the pattern to copy is 157's
-  `readList` / `nameTaken` / `uniqueName` / `firstReadable` / `renameTo`).
-
 #### Parked — needs a person at a real deployment or a real device
 
 **Not ranked, and deliberately not in the table**, because no session can do it and a row a

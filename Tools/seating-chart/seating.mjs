@@ -464,7 +464,7 @@ function repairSection(s, index, rng, rooms = []) {
 --------------------------------------------------------------------------- */
 
 export function createSeatingSlot({ storage = null } = {}) {
-  return createSaveSlot({
+  const base = createSaveSlot({
     game: 'seating-chart',
     key: STORAGE_KEY,
     version: SCHEMA_VERSION,
@@ -474,6 +474,43 @@ export function createSeatingSlot({ storage = null } = {}) {
     repair: repairState,
     storage,
   });
+
+  /* A saved chart that cannot be read (bad JSON, null, not a chart, a sections list with an entry that is not a
+     section) used to be replaced by the blank chart the page starts with, at boot or at the first edit (AI-467).
+     Its text is kept instead: held here as `rescued` and written back inside the same record by every save, so the
+     record stays ONE key and the pictures its text names stay named in it (the boot clean-up reads the raw text).
+     A second unreadable text nests the first inside it, so nothing is lost. `rescued` is not part of the chart:
+     repairState drops it, so it is never in the page's state, never in a file the page saves, a link or a
+     printout, and the year-end rollover deletes it. A chart that reads fine is written exactly as before. */
+  const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+  let rescued = null;
+  let found = false;           // load() has just found one: the page says so once
+  const text = () => { try { const t = store ? store.getItem(STORAGE_KEY) : null; return typeof t === 'string' ? t : null; } catch (e) { return null; } };
+  const withRescued = state => (rescued !== null && state && typeof state === 'object' ? { ...state, rescued } : state);
+
+  function load() {
+    const t = text();
+    const state = base.load();
+    if (t) {
+      if (state === null) { rescued = t; found = true; }
+      else {
+        let parsed = null;
+        try { parsed = JSON.parse(t); } catch (e) { /* read fine above */ }
+        if (parsed && typeof parsed.rescued === 'string') rescued = parsed.rescued;
+      }
+    }
+    return state;
+  }
+  const save = state => base.save(withRescued(state));
+  function reset() { rescued = null; found = false; return base.reset(); }
+  function autosave(getState, delay) { return base.autosave(() => withRescued(getState()), delay); }
+
+  return {
+    ...base, load, save, reset, autosave,
+    get memoryOnly() { return base.memoryOnly; },
+    /** True once, right after a load that found a saved record it could not read and kept. */
+    get keptUnreadable() { const f = found; found = false; return f; },
+  };
 }
 
 /* ---------------------------------------------------------------------------

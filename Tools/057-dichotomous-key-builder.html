@@ -456,9 +456,28 @@
      tab that had not seen it. Store.onChange (syncFromDisk, below) keeps the
      menu and the open key up to date between writes. */
   var writing = false;
+  /* A saved library that cannot be read (bad JSON, null, not a library) is not replaced by a blank: its text is kept
+     inside the library the next save writes, under `rescued`, and the page says so once. An entry of the list that is
+     not a key stays in the list as it was and is not shown. A library that reads fine is written exactly as before.
+     The text is never shown, printed, shared or exported by this page. */
+  var keptNote = false;   // set when a record was kept; boot says it once
+  function unreadText() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    try {   // a key saved before saved keys, with no steps yet, was never shown as a key and has nothing in it to keep
+      var old = JSON.parse(raw);
+      if (old && typeof old === 'object' && !Array.isArray(old) && Array.isArray(old.steps) && !old.steps.length && !('list' in old)) return null;
+    } catch (e) { /* not JSON: kept */ }
+    return raw;
+  }
   function readDisk() {
-    var d = DkbLibrary.normalize(Store.get(STORE_KEY, { version: LIB_VERSION, migrate: DkbLibrary.migrate, 'default': null })) ||
-      { current: null, list: [] };
+    var d = DkbLibrary.normalize(Store.get(STORE_KEY, { version: LIB_VERSION, migrate: DkbLibrary.migrate, 'default': null }));
+    if (!d) {
+      d = { current: null, list: [] };
+      var kept = unreadText();
+      if (kept !== null) { d.rescued = kept; keptNote = true; }
+    }
     d.list.forEach(cleanSteps);
     d.list.forEach(DkbImage.clean);   // only a picture value can reach an <img src>
     return d;
@@ -514,7 +533,7 @@
     }
     var res;
     writing = true;
-    try { res = Store.set(STORE_KEY, doc, { version: LIB_VERSION }); } finally { writing = false; }
+    try { res = Store.set(STORE_KEY, DkbLibrary.toDisk(doc), { version: LIB_VERSION }); } finally { writing = false; }
     if (res && res.ok) unsaved = {};
     else changed.forEach(function (id) { if (DkbLibrary.byId(doc, id)) unsaved[id] = true; });
     if (menuOf(doc) !== menuBefore) renderKeySelect();   // the merge brought in keys this tab had not seen
@@ -1442,6 +1461,8 @@
   renderKeySelect();
   renderShelf();
   renderSteps();
+  /* Said once, plainly, when a saved library could not be read: it is kept inside the library the next save writes, not deleted. */
+  if (keptNote) { say('Something saved in this browser could not be read, so it was set aside and kept, not deleted. What you build here is saved beside it.'); keptNote = false; }
   /* Pictures (part 4): read the ones the saved keys point at, then delete
      stored ones no saved key points at any more (gc spares anything saved in
      the last ten minutes, which another open tab may be about to save). */

@@ -997,16 +997,21 @@
     "Tools/socratic-seminar-prep-organizer/test/smoke-sheets.mjs",
     "Tools/timeline-builder/test/smoke-gc-keep.mjs",
     "Tools/qr-scavenger-hunt-builder/test/smoke-gc-keep.mjs",
+    "Tools/qr-scavenger-hunt-builder/test/smoke-saved-work.mjs",
     "Tools/escape-room-builder/test/smoke-gc-keep.mjs",
+    "Tools/escape-room-builder/test/smoke-saved-work.mjs",
     "Tools/primary-source-analysis-generator/test/smoke-gc-keep.mjs",
     "Tools/review-game-board/test/smoke-gc-keep.mjs",
     "Tools/schedule-visualizer/test/smoke-gc-keep.mjs",
     "Tools/formula-sheet-builder/test/smoke-gc-keep.mjs",
     "Tools/certificate-award-maker/test/smoke-gc-keep.mjs",
     "Tools/dichotomous-key-builder/test/smoke-gc-keep.mjs",
+    "Tools/dichotomous-key-builder/test/smoke-saved-work.mjs",
     "Tools/historical-trading-card-maker/test/smoke-gc-keep.mjs",
     "Tools/picture-prompt-generator/test/smoke-gc-keep.mjs",
-    "Tools/seating-chart/test/smoke-gc-keep.mjs"
+    "Tools/picture-prompt-generator/test/smoke-saved-work.mjs",
+    "Tools/seating-chart/test/smoke-gc-keep.mjs",
+    "Tools/seating-chart/test/smoke-saved-work.mjs"
   ],
   "expectedFailures": []
 }

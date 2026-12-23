@@ -517,5 +517,39 @@ for (let k = 1; k <= STEPS + 1; k++) {
   eq(red('apl_portfolios_v1', { list: [port('p', [blankRow])], currentId: 'p' }).action, 'keep', '048 rescued: a library with none of it and one blank row is left byte for byte');
 }
 
+/* ── AI-467: text a page kept from a record it could not read goes with the year (005, 018) ── */
+{
+  const red = (key, v) => RO.reduceKey(RO.ruleFor(key), key, J(v), CTX);
+  const said = r => r.removed.filter(x => /could not read/.test(x.what));
+  const sec = (id, name) => ({ id, name, students: [{ id: 's' + id, name: 'Avery Stone', photo: 'idb:hphoto' }], desks: [{ id: 'f', x: 1, y: 2 }], assign: { f: 's' + id }, apart: [], together: [], layouts: [], history: [] });
+  // 005
+  let r = red('seating-chart-v1', { __v: 1, active: 'p', sections: [sec('p', 'Period 3')], rescued: '{"sections":[{"students":[{"name":"Blake Rivers","photo":"idb:hold"}' });
+  let a = r.after && JSON.parse(r.after);
+  ok(r.action === 'write' && !('rescued' in a) && a.sections.length === 1 && a.sections[0].students.length === 0, '005 rescued: the text of an unreadable chart goes, the section stays with its names cleared');
+  eq(said(r).map(x => x.count), [1], '005 rescued: and it says so in plain words, with the count');
+  ok(!(r.after || '').includes('Blake') && !(r.after || '').includes('Avery') && !(r.after || '').includes('idb:hold'), '005 rescued: no name and no photo reference is left in it');
+  r = red('seating-chart-v1', { __v: 1, active: 'p', sections: [sec('p', 'Period 3')] });
+  eq(said(r).length, 0, '005 rescued: a chart with none of it does not mention it');
+  // 018
+  const hunt = n => ({ name: n, stations: [{ label: 'a' }], run: { teams: [{ name: 'Casey Lund' }] } });
+  r = red('qr-scavenger-hunt-sets', { current: 'Hunt', sets: { Hunt: hunt('Hunt'), Junk: 'Dana wrote this', Odd: 7 }, rescued: '{{{ Casey Lund' });
+  a = r.after && JSON.parse(r.after);
+  ok(r.action === 'write' && !('rescued' in a) && Object.keys(a.sets).join() === 'Hunt' && !('run' in a.sets.Hunt) && a.current === 'Hunt', '018 rescued: the text and the entries that are not hunts go, the hunt stays without its run');
+  eq(said(r).map(x => x.count), [3], '018 rescued: and it says so in plain words, with the count (the text, two entries)');
+  ok(!(r.after || '').includes('Dana') && !(r.after || '').includes('Casey'), '018 rescued: no name is left in it');
+  r = red('qr-scavenger-hunt-sets', { current: 'Junk', sets: { Junk: 'x', Hunt: hunt('Hunt') } });
+  a = r.after && JSON.parse(r.after);
+  ok(a.current === null && Object.keys(a.sets).join() === 'Hunt', '018 rescued: a current hunt that was an entry that went is not left pointing at it');
+  // kept text in a form no page writes (an object, a list) still goes, and one piece is not "1 pieces"
+  r = red('seating-chart-v1', { __v: 1, active: 'p', sections: [sec('p', 'Period 3')], rescued: { name: 'Ellis Ward' } });
+  ok(!(r.after || '').includes('Ellis'), '005 rescued: kept text that is not a string goes too');
+  eq(said(r).map(x => x.what), ['piece of saved text the page could not read'], '005 rescued: one piece is said as one');
+  r = red('qr-scavenger-hunt-sets', { current: 'Hunt', sets: { Hunt: hunt('Hunt'), Odd: 7 }, rescued: ['Ellis Ward'] });
+  ok(!(r.after || '').includes('Ellis'), '018 rescued: kept text that is not a string goes too');
+  eq(said(r).map(x => x.what), ['pieces of saved text the page could not read'], '018 rescued: two are said as many');
+  r = red('qr-scavenger-hunt-sets', { current: 'Hunt', sets: { Hunt: hunt('Hunt') } });
+  eq(said(r).length, 0, '018 rescued: a record with none of it does not mention it');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { fails.forEach(f => console.log('  - ' + f)); process.exit(1); }
