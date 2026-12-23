@@ -1330,19 +1330,22 @@ const TOOLS = [
   {
     // 100 (AI-123): portrait Letter, one page either way: this view (the equation, the grids and the bar)
     // or six blank grids, each button with its own preview. The numbers come from pbg:settings.
-    n: '100', file: '100-percent-bar-grid.html', piece: '.pbg-sheet figure', paper: LETTER, calls: 2,
+    n: '100', file: '100-percent-bar-grid.html', piece: '.pbg-sheet figure, .pbg-sheet svg.mon-svg', paper: LETTER, calls: 2,
     buttons: [
       { preview: 'previewBtn', print: 'printBtn', what: ' this view', label: 'Preview this view' },
       { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank grids', label: 'Preview blank grids' },
     ],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printSheet\('view'\); \} \}\)/,
-      /PrintKit\.preview\(\{ trigger: els\.previewBlankBtn, onPrint: function \(\) \{ printSheet\('blank'\); \} \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printSheet\('view'\); \}, onClose: function \(\) \{ built = false; \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewBlankBtn, onPrint: function \(\) \{ printSheet\('blank'\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
     store: s => [['pbg:settings', JSON.stringify(s.settings)]],
     states: [
       { name: 'percent of, 35% of 80', settings: { tab: 'of', pct: { of: 350, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },
       { name: 'percent of, 250% (three grids)', settings: { tab: 'of', pct: { of: 2500, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },
       { name: 'percent change, 30 to 40', settings: { tab: 'change', old: 3000, now: 4000 }, pages: [1, 1] },
       { name: 'discount, 25% off $40', settings: { tab: 'discount', pct: { of: 350, discount: 250, extra: 80 }, price: 4000 }, pages: [1, 1] },
+      { name: 'money, 30 years of interest (AI-473)', settings: { tab: 'money', mon: { panel: 'interest', years: 30 } }, pages: [1, 1] },
+      { name: 'money, markup and commission (AI-473)', settings: { tab: 'money', mon: { panel: 'markup' } }, pages: [1, 1] },
+      { name: 'money, percent error (AI-473)', settings: { tab: 'money', mon: { panel: 'error' } }, pages: [1, 1] },
     ],
   },
   {

@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Percent Bar &amp; Grid</title>
-<meta name="description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.">
+<meta name="description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Five tabs: percent of a number, percent change, discount, tax and tip, and money and error (simple against compound interest, markup, commission, percent error). Exact to the cent, and prints the view or six blank grids.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/100-percent-bar-grid.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/100-percent-bar-grid.html">
 <meta property="og:title" content="Percent Bar &amp; Grid — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.">
+<meta property="og:description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Five tabs: percent of a number, percent change, discount, tax and tip, and money and error (simple against compound interest, markup, commission, percent error). Exact to the cent, and prints the view or six blank grids.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Percent Bar &amp; Grid — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.">
+<meta name="twitter:description" content="A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Five tabs: percent of a number, percent change, discount, tax and tip, and money and error (simple against compound interest, markup, commission, percent error). Exact to the cent, and prints the view or six blank grids.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M5 5h22v22H5zM5 16h22M16 5v22' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3Cpath d='M6 6h10v10H6z' fill='%231f3550'/%3E%3C/svg%3E">
 <!-- 100 Percent Bar & Grid (M24, AI-123, 2026-12-03).
@@ -28,11 +28,21 @@
      by row from the top left, with a hatch as well as a colour (over 100% a
      second and a third grid), and a percent bar of 10% sections with a bracket
      on the part and a double number line under it (the amounts above the line,
-     the percents below). Four tabs: Percent of (percent and whole, to the part),
+     the percents below). Five tabs: Percent of (percent and whole, to the part),
      Percent change (old and new, to the percent and its direction, two bars on
      one scale), Discount (price and percent off, to the amount off and the sale
      price) and Tax and tip (price and percent, to the extra and the total). An
      equation line writes each result, with "about" once when it was rounded.
+
+     Money and error (AI-473, WM20) is the fifth tab, with a Show menu for three panels. Interest:
+     a principal, a rate and 1 to 30 years; a grouped bar chart (simple beside compound, from 0, the
+     gap drawn solid on top of the compound bar) and a table of balances; every balance is a BigInt
+     count of cents, each year rounded half up (the arithmetic is pbg-core.js). Markup and commission:
+     markup is a percent of the cost and is added to it; commission is a percent of the sales; each has
+     its equation line and bar. Percent error: |measured - accepted| / |accepted| x 100%, an accepted
+     value of 0 refused with the reason, drawn on a number line. A saved setting from this tab lives in
+     the one pbg:settings key as `mon` (written only once a Money field is used), so the other four tabs'
+     saved shape is unchanged; an unknown tab or panel opens the first one.
 
      All the arithmetic is Tools/percent-bar-grid/pbg-core.js (PercentModel,
      pure): amounts in hundredths (cents), percents in tenths of a percent,
@@ -147,6 +157,82 @@
   .lg-sw { stroke: var(--ink); stroke-width: 1.5; }
   .lg-none { fill: var(--card); }
 
+  /* ---- the Money tab ---- */
+  .controls-in { display: contents; }
+  #monPrincipal, #monCost, #monSales, #monMeasured, #monAccepted { width: 11.5rem; }
+  .controls-in[hidden] { display: none; }
+  select { font-family: inherit; font-size: 1.05rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .55rem; max-width: 100%; }
+  .mon { margin-top: .3rem; }
+  .mon.mon-stale > :not(.mon-note) { opacity: .45; }
+  .mon .eq-line, .mon .eq-work, .mon .eq-gap { overflow-wrap: anywhere; }
+  .mon .eq-line { font-size: 1.9rem; }
+  @media (max-width: 480px) { .mon .eq-line { font-size: 1.3rem; } .mon .eq-gap { font-size: 1.05rem; } }
+  .mon .eq-work { font-size: 1.05rem; margin-bottom: .4rem; }
+  .mon .eq-gap { font-size: 1.25rem; font-weight: 600; margin: .1rem 0 .6rem; }
+  .mon .mon-note { color: var(--muted); font-size: .95rem; margin: .5rem 0 .3rem; }
+  .is-fullscreen .mon, .is-fullscreen .mon-sec { display: flex; flex-direction: column; }
+  .is-fullscreen .mon > *, .is-fullscreen .mon-sec > * { order: 9; }
+  .is-fullscreen .mon > .eq-line, .is-fullscreen .mon-sec > .eq-line { order: 1; margin: 0; }
+  .is-fullscreen .mon > .eq-gap { order: 2; margin: .1rem 0 .3rem; }
+  .is-fullscreen .mon > .mon-svg, .is-fullscreen .mon-sec > .mon-svg { order: 3; }
+  .is-fullscreen .mon > .legend, .is-fullscreen .mon-sec > .legend { order: 4; margin: .2rem 0 .5rem; }
+  .is-fullscreen .mon .mon-svg.mon-chart { height: auto; }
+  .is-fullscreen .mon .eq-line { font-size: 2rem; }
+  .is-fullscreen .mon .eq-work { font-size: 1.5rem; }
+  .is-fullscreen .mon .eq-gap { font-size: 1.5rem; }
+  .is-fullscreen .mon .mon-note { font-size: 1.5rem; }
+  .is-fullscreen .mon .legend { font-size: 1.5rem; gap: .2rem 1.4rem; }
+  .is-fullscreen .mon .legend svg { width: 30px; height: 30px; }
+  .mon-sec { margin: 0 0 1rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
+  .mon-sec:last-child { border-bottom: 0; }
+  .mon-svg { width: 100%; height: auto; display: block; }
+  .m-tick { fill: var(--ink); font: 22px "Segoe UI", system-ui, sans-serif; }
+  .m-val { fill: var(--ink); font: 700 20px "Segoe UI", system-ui, sans-serif; paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
+  .m-scale { font-style: italic; }
+  .m-axis { stroke: var(--ink); stroke-width: 2.5; }
+  .m-grid { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
+  .m-frame { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .i-gap { fill: var(--ink); }
+  .m-gap { stroke: var(--card); stroke-width: 1; }
+  .m-diamond { fill: var(--ink); stroke: var(--ink); stroke-width: 2; }
+  .m-ring { fill: var(--card); stroke: var(--ink); stroke-width: 4; }
+  .m-diff { stroke: var(--ink); stroke-width: 2; }
+  .mon .b-text, .mon .m-big { font-size: 24px; }
+  .mon .b-tick-text { font-size: 22px; }
+  .mon .b-key-text { font-size: 24px; }
+  .mon-tables { display: flex; flex-wrap: wrap; gap: .8rem 2rem; margin-top: .6rem; max-width: 100%; overflow-x: auto; }
+  .mon-table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92rem; }
+  .mon-table caption { text-align: left; color: var(--muted); font-size: .9rem; padding-bottom: .25rem; caption-side: top; }
+  .mon-table th, .mon-table td { border: 1px solid var(--line-strong); padding: .15rem .5rem; text-align: right; }
+  .mon-table thead th { background: var(--card-2); }
+  .mon-table tbody th { text-align: center; font-weight: 600; }
+  @media (max-width: 420px) { .mon-table { font-size: .74rem; } .mon-table th, .mon-table td { padding: .12rem .22rem; } }
+  .is-fullscreen .mon-table { font-size: 1.5rem; }
+  .is-fullscreen .mon-table caption { font-size: 1.5rem; }
+  .pbg-sheet .mon-svg { width: 6.6in; margin: 0 auto; }
+  .pbg-sheet .mon-svg.bar-svg { width: 6.8in; }
+  .pbg-sheet .m-tick, .pbg-sheet .m-val { fill: #000; stroke: none; }
+  .pbg-sheet .m-val { stroke: #fff; }
+  .pbg-sheet .m-axis, .pbg-sheet .m-frame, .pbg-sheet .m-diamond, .pbg-sheet .m-ring, .pbg-sheet .m-diff { stroke: #000; }
+  .pbg-sheet .m-ring { fill: #fff; }
+  .pbg-sheet .m-diamond, .pbg-sheet .i-gap { fill: #000; }
+  .pbg-sheet .m-gap { stroke: #fff; }
+  .pbg-sheet .m-grid { stroke: #999; }
+  .pbg-sheet .mon-note { font-size: 9pt; margin: 3pt 0; color: #000; }
+  .pbg-sheet .mon-gap { font-weight: 700; }
+  .pbg-sheet .mon-cap { display: none; }
+  .pbg-sheet .legend { font-size: 10pt; margin: 2pt 0 0; gap: 2pt 14pt; }
+  .pbg-sheet .legend svg { width: 14px; height: 14px; }
+  .pbg-sheet .mon-tables { overflow: visible; gap: 0 .35in; margin-top: 6pt; }
+  .pbg-sheet .mon-table { font-size: 1em; line-height: 1.15; }
+  .pbg-sheet .mon-tables { font-size: 9pt; }
+  .pbg-sheet .mon-table caption { font-size: 1em; color: #000; }
+  .pbg-sheet .mon-table th, .pbg-sheet .mon-table td { border-color: #000; padding: 1.2pt 4pt; }
+  .pbg-sheet .mon-table thead th { background: #e4e4e4; }
+  .pbg-sheet .mon-sec { break-inside: avoid; border-bottom: 0; margin: 0 0 8pt; padding: 0; }
+  .pbg-sheet.mon .pbg-eq { font-size: 14pt; }
+  .pbg-sheet.mon .pbg-work { margin-bottom: 6pt; }
+
   /* ---- the printed sheet (on paper, or in the preview) ---- */
   .pbg-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
   .pbg-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 18pt; margin: 0 0 4pt; }
@@ -176,7 +262,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Percent Bar &amp; Grid</h1>
-      <p class="sub">Type or slide a percent and the grid and the bar shade to match. Pick a tab for a percent of a number, a percent change, a discount, or tax and tip; the equation line writes the answer.</p>
+      <p class="sub">Type or slide a percent and the grid and the bar shade to match. Pick a tab for a percent of a number, a percent change, a discount, tax and tip, or money and error (simple against compound interest, markup, commission, percent error); the equation line writes the answer.</p>
     </div>
   </div>
 
@@ -187,6 +273,7 @@
         <button type="button" role="tab" id="tab-change" aria-controls="panel" data-tab="change">Percent change</button>
         <button type="button" role="tab" id="tab-discount" aria-controls="panel" data-tab="discount">Discount</button>
         <button type="button" role="tab" id="tab-extra" aria-controls="panel" data-tab="extra">Tax and tip</button>
+        <button type="button" role="tab" id="tab-money" aria-controls="panel" data-tab="money">Money and error</button>
       </div>
       <div class="btnrow">
         <button type="button" class="secondary" id="fullscreenBtn">Fullscreen</button>
@@ -223,12 +310,41 @@
         </div>
         <label class="check" id="moneyField"><input type="checkbox" id="moneyBox"> Dollars and cents</label>
       </div>
+      <div class="controls" id="monControls" hidden>
+        <div class="field">
+          <label for="monPanel">Show</label>
+          <select id="monPanel" aria-describedby="inputNote">
+            <option value="interest">Simple and compound interest</option>
+            <option value="markup">Markup</option>
+            <option value="commission">Commission</option>
+            <option value="error">Percent error</option>
+          </select>
+        </div>
+        <div class="controls-in" id="monIntFields">
+          <div class="field"><label for="monPrincipal">Principal ($1 to $1,000,000)</label><input type="text" id="monPrincipal" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+          <div class="field"><label for="monRate">Rate per year (0 to 50%)</label><input type="text" id="monRate" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+          <div class="field"><label for="monYears">Years (1 to 30)</label><input type="text" id="monYears" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+        </div>
+        <div class="controls-in" id="monMarkFields">
+          <div class="field"><label for="monCost">Cost ($)</label><input type="text" id="monCost" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+          <div class="field"><label for="monMarkup">Markup (% of the cost)</label><input type="text" id="monMarkup" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+        </div>
+        <div class="controls-in" id="monCommFields">
+          <div class="field"><label for="monSales">Sales ($)</label><input type="text" id="monSales" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+          <div class="field"><label for="monComm">Commission (% of the sales)</label><input type="text" id="monComm" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+        </div>
+        <div class="controls-in" id="monErrFields">
+          <div class="field"><label for="monMeasured">Measured value</label><input type="text" id="monMeasured" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+          <div class="field"><label for="monAccepted">Accepted value</label><input type="text" id="monAccepted" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="inputNote"></div>
+        </div>
+      </div>
       <p class="status-note" id="inputNote"></p>
     </div>
 
     <p class="eq-line" id="eqLine"></p>
     <p class="eq-work" id="eqWork"></p>
     <p class="sr-only" id="live" aria-live="polite"></p>
+    <div class="mon" id="monView" hidden></div>
 
     <div class="pics">
       <div>
@@ -244,7 +360,7 @@
 
   <div class="card">
     <h2>Print</h2>
-    <p class="hint">"Print this view" puts the equation, the grids and the bar on one page. "Print 6 blank grids" gives students six empty 10 by 10 grids, each with a line for the percent to shade.</p>
+    <p class="hint">"Print this view" puts the equation, the grids and the bar on one page; on Money and error it prints the panel showing (the interest chart with its table of every year, the markup or commission bar, or the percent error line). "Print 6 blank grids" gives students six empty 10 by 10 grids, each with a line for the percent to shade.</p>
     <div class="btnrow">
       <button type="button" class="secondary" id="previewBtn">Preview this view</button>
       <button type="button" id="printBtn">Print this view</button>
@@ -264,12 +380,14 @@
   var P = PercentModel;
   var KEY = 'pbg:settings';
   var SVGNS = 'http://www.w3.org/2000/svg';
-  var TABS = ['of', 'change', 'discount', 'extra'];
+  var TABS = ['of', 'change', 'discount', 'extra', 'money'];
   var els = {};
   ['stageArea', 'panel', 'fullscreenBtn', 'exitFullscreenBtn', 'pctField', 'pctLabel', 'pctNum', 'pctRange', 'halfBox',
    'wholeField', 'wholeInput', 'oldField', 'oldInput', 'newField', 'newInput', 'priceField', 'priceInput', 'moneyField',
    'moneyBox', 'inputNote', 'eqLine', 'eqWork', 'live', 'grids', 'gridNote', 'bar', 'barLabel', 'legend',
-   'previewBtn', 'printBtn', 'previewBlankBtn', 'printBlankBtn', 'printNote', 'printArea'
+   'previewBtn', 'printBtn', 'previewBlankBtn', 'printBlankBtn', 'printNote', 'printArea',
+   'monControls', 'monPanel', 'monIntFields', 'monMarkFields', 'monCommFields', 'monErrFields', 'monPrincipal', 'monRate', 'monYears',
+   'monCost', 'monMarkup', 'monSales', 'monComm', 'monMeasured', 'monAccepted', 'monView'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
   var tabBtns = TABS.map(function (t) { return document.getElementById('tab-' + t); });
 
@@ -293,6 +411,24 @@
   /* ---------- settings: the one key ---------- */
   var DEFAULTS = { tab: 'of', half: false, money: false, pct: { of: 350, discount: 250, extra: 80 }, whole: 8000, old: 6000, now: 7500, price: 4000 };
   var st = JSON.parse(JSON.stringify(DEFAULTS));
+  /* The Money tab's numbers: money in cents, percents in tenths, measured and accepted in hundredths (they may be
+     negative), years whole. Kept apart from `st` and written to the one key only once a Money field has been used. */
+  var MON_PANELS = ['interest', 'markup', 'commission', 'error'];
+  var MON_DEFAULTS = { panel: 'interest', principal: 100000, rate: 50, years: 3, cost: 4000, markup: 250, sales: 250000, comm: 60, measured: 950, accepted: 980 };
+  var mon = JSON.parse(JSON.stringify(MON_DEFAULTS)), monDirty = false;
+  function readMon(m) {
+    if (MON_PANELS.indexOf(m.panel) !== -1) mon.panel = m.panel;
+    function int(v, lo, hi) { return typeof v === 'number' && v === Math.floor(v) && v >= lo && v <= hi; }
+    if (int(m.principal, P.MIN_PRINCIPAL, P.MAX_PRINCIPAL)) mon.principal = m.principal;
+    if (int(m.rate, 0, P.MAX_RATE_TENTHS)) mon.rate = m.rate;
+    if (int(m.years, 1, P.MAX_YEARS)) mon.years = m.years;
+    if (int(m.cost, 0, P.MAX_CENTS)) mon.cost = m.cost;
+    if (int(m.markup, 0, P.MAX_TENTHS)) mon.markup = m.markup;
+    if (int(m.sales, 0, P.MAX_CENTS)) mon.sales = m.sales;
+    if (int(m.comm, 0, P.MAX_COMMISSION_TENTHS)) mon.comm = m.comm;
+    if (int(m.measured, -P.MAX_CENTS, P.MAX_CENTS)) mon.measured = m.measured;
+    if (int(m.accepted, -P.MAX_CENTS, P.MAX_CENTS) && m.accepted !== 0) mon.accepted = m.accepted;
+  }
   function cents(v) { return typeof v === 'number' && v >= 0 && v <= P.MAX_CENTS && v === Math.floor(v); }
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -306,10 +442,11 @@
       });
       ['whole', 'old', 'now', 'price'].forEach(function (k) { if (cents(saved[k])) st[k] = saved[k]; });
       if (!(st.old > 0)) st.old = DEFAULTS.old;
+      if (saved.mon && typeof saved.mon === 'object') { readMon(saved.mon); monDirty = true; }
     }
   } catch (e) { /* a broken value is the defaults */ }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { note(els.printNote, 'Could not save your numbers: this browser\'s storage may be full or blocked.', true); }
+    try { localStorage.setItem(KEY, JSON.stringify(monDirty ? Object.assign({}, st, { mon: mon }) : st)); } catch (e) { note(els.printNote, 'Could not save your numbers: this browser\'s storage may be full or blocked.', true); }
   }
 
   /* ---------- the pictures ---------- */
@@ -373,13 +510,35 @@
     var L = 30, R = 970, Wd = R - L, ROW = 64, GAP = 54, TOP = 52;
     var scale = cfg.scale;
     var X = function (t) { return L + t / scale * Wd; };
+    /* fit mode (the Money tab): bigger type, and a bracket's words that do not fit over it or would
+       sit on the words beside them go up a line, so no label overlaps another or leaves the picture */
+    var FS = cfg.fit ? 24 : 0, TW = function (text, size) { return text.length * size * 0.66; };
+    var levels = [];
+    if (cfg.fit) {
+      var placed = [];
+      cfg.rows[0].bracket.forEach(function (b, i) {
+        var tw = TW(b.text, FS), mid = Math.min(Math.max((X(b.from) + X(b.to)) / 2, L + tw / 2), R - tw / 2), lv = 0;
+        for (var again = true; again;) {
+          again = false;
+          placed.forEach(function (q) { if (q.lv === lv && Math.abs(q.mid - mid) < (q.tw + tw) / 2 + 14) { again = true; } });
+          if (again) lv++;
+        }
+        placed.push({ mid: mid, tw: tw, lv: lv });
+        levels[i] = { mid: mid, lv: lv };
+      });
+      TOP = 56 + Math.max.apply(null, levels.map(function (l) { return l.lv; }).concat([0])) * (FS + 8);
+    }
     target.appendChild(hatchDefs(prefix));
     var y = TOP;
     cfg.rows.forEach(function (row) {
       if (row.bracket) {
-        row.bracket.forEach(function (b) {
+        row.bracket.forEach(function (b, bi) {
           var x1 = X(b.from), x2 = X(b.to), by = y - 10;
           target.appendChild(svg('path', { 'class': 'b-bracket', d: 'M' + x1 + ' ' + (by + 6) + ' V' + by + ' H' + x2 + ' V' + (by + 6) }));
+          if (cfg.fit) {
+            target.appendChild(svg('text', { 'class': 'b-text', x: levels[bi].mid, y: by - 8 - levels[bi].lv * (FS + 8), 'text-anchor': 'middle' }, b.text));
+            return;
+          }
           var tx = Math.min(Math.max((x1 + x2) / 2, L + 80), R - 80);
           target.appendChild(svg('text', { 'class': 'b-text', x: tx, y: by - 8, 'text-anchor': 'middle' }, b.text));
         });
@@ -400,30 +559,39 @@
       y += ROW + GAP;
     });
     // the double number line
-    var ly = y - GAP + 34;
+    var ly = y - GAP + (cfg.fit ? 58 : 34);
     target.appendChild(svg('line', { 'class': 'b-axis', x1: L, y1: ly, x2: R, y2: ly }));
     var labelEvery = scale <= 1000 ? 100 : scale <= 1500 ? 200 : 500;
-    var keyT = cfg.key;
+    var keyT = cfg.key, TFS = cfg.fit ? 22 : 15, KFS = cfg.fit ? 24 : 17;
+    var anchorAt = function (k) { return cfg.fit ? (k === 0 ? 'start' : k === scale ? 'end' : 'middle') : 'middle'; };
+    var keyHalf = function (txt) { return cfg.fit ? TW(txt, KFS) / 2 : 0; };
     for (var k = 0; k <= scale; k += 100) {
       var big = k % 1000 === 0;
       target.appendChild(svg('line', { 'class': 'b-axis', x1: X(k), y1: ly - (big ? 10 : 6), x2: X(k), y2: ly + (big ? 10 : 6) }));
-      var near = keyT !== null && keyT !== undefined && Math.abs(X(k) - X(keyT)) < 52 && k !== keyT;
-      if (k % labelEvery === 0 && !near) {
-        target.appendChild(svg('text', { 'class': 'b-tick-text', x: X(k), y: ly + 28, 'text-anchor': 'middle' }, P.formatPercent(k)));
+      var amtT = P.formatAmount(P.part(cfg.base, k).cents, cfg.money), pctT = P.formatPercent(k);
+      var nearPct = keyT !== null && keyT !== undefined && k !== keyT &&
+        Math.abs(X(k) - X(keyT)) < (cfg.fit ? keyHalf(cfg.keyPct) + TW(pctT, TFS) / 2 + 10 : 52);
+      var nearAmt = keyT !== null && keyT !== undefined && k !== keyT &&
+        Math.abs(X(k) - X(keyT)) < (cfg.fit ? keyHalf(cfg.keyAmount) + TW(amtT, TFS) / 2 + 10 : 52);
+      var sameSpot = cfg.fit && keyT !== null && keyT !== undefined && k === keyT && (keyT % 1000 !== 0 || keyT === 0);
+      if (k % labelEvery === 0 && !nearPct && !sameSpot) {
+        target.appendChild(svg('text', { 'class': 'b-tick-text', x: X(k), y: ly + 28, 'text-anchor': anchorAt(k) }, pctT));
       }
-      if (k % 1000 === 0 && !(near)) {
-        target.appendChild(svg('text', { 'class': 'b-tick-text', x: X(k), y: ly - 14, 'text-anchor': 'middle' }, P.formatAmount(P.part(cfg.base, k).cents, cfg.money)));
+      if (k % 1000 === 0 && !nearAmt && !sameSpot) {
+        target.appendChild(svg('text', { 'class': 'b-tick-text', x: X(k), y: ly - 14, 'text-anchor': anchorAt(k) }, amtT));
       }
     }
     if (keyT !== null && keyT !== undefined) {
       var kx = X(keyT);
       target.appendChild(svg('line', { 'class': 'b-key', x1: kx, y1: TOP, x2: kx, y2: ly + 10 }));
       if (keyT % 1000 !== 0 || keyT === 0) {
-        target.appendChild(svg('text', { 'class': 'b-key-text', x: kx, y: ly + 28, 'text-anchor': 'middle' }, cfg.keyPct));
-        target.appendChild(svg('text', { 'class': 'b-key-text', x: kx, y: ly - 14, 'text-anchor': 'middle' }, cfg.keyAmount));
+        var keyAnchor = function (txt) { var h = keyHalf(txt); return !cfg.fit ? 'middle' : kx - h < 4 ? 'start' : kx + h > 996 ? 'end' : 'middle'; };
+        var keyX = function (txt) { var a = keyAnchor(txt); return a === 'start' ? Math.max(kx, 4) : a === 'end' ? Math.min(kx, 996) : kx; };
+        target.appendChild(svg('text', { 'class': 'b-key-text', x: keyX(cfg.keyPct), y: ly + 28, 'text-anchor': keyAnchor(cfg.keyPct) }, cfg.keyPct));
+        target.appendChild(svg('text', { 'class': 'b-key-text', x: keyX(cfg.keyAmount), y: ly - 14, 'text-anchor': keyAnchor(cfg.keyAmount) }, cfg.keyAmount));
       }
     }
-    target.setAttribute('viewBox', '0 0 1000 ' + Math.ceil(ly + 40));
+    target.setAttribute('viewBox', '0 0 1000 ' + Math.ceil(ly + (cfg.fit ? 46 : 40)));
   }
 
   /* ---------- what each tab shows ---------- */
@@ -512,12 +680,13 @@
     return 'Two bars on one scale: the old amount at 100% and the new amount under it. ' + e.spoken;
   }
 
-  function legendItem(kind, text) {
+  function legendItem(kind, text, uniq) {
     var li = el('li');
     var s = svg('svg', { viewBox: '0 0 22 22', 'aria-hidden': 'true', focusable: 'false' });
-    var id = 'pbg-lg-' + kind;
+    var id = 'pbg-lg-' + kind + (uniq || '');
     s.appendChild(hatchDefs(id));
-    s.appendChild(svg('rect', { 'class': 'lg-sw' + (kind === 'none' ? ' lg-none' : ''), x: 1, y: 1, width: 20, height: 20, fill: kind === 'none' ? 'none' : fillOf(id, kind) }));
+    if (kind === 'gap') s.appendChild(svg('rect', { 'class': 'lg-sw i-gap', x: 1, y: 1, width: 20, height: 20 }));
+    else s.appendChild(svg('rect', { 'class': 'lg-sw' + (kind === 'none' ? ' lg-none' : ''), x: 1, y: 1, width: 20, height: 20, fill: kind === 'none' ? 'none' : fillOf(id, kind) }));
     li.appendChild(s);
     li.appendChild(document.createTextNode(text));
     return li;
@@ -525,6 +694,7 @@
 
   var liveTimer = 0, lastView = null;
   function render() {
+    if (st.tab === 'money') { lastView = null; renderMoney(); return; }
     var v = compute();
     lastView = v;
     if (v.error) {
@@ -552,8 +722,363 @@
     v.legend.forEach(function (l) { els.legend.appendChild(legendItem(l[0], l[1])); });
   }
 
+  /* ---------- the Money tab: interest, markup, commission, percent error ---------- */
+  var monBad = {}, monMsg = {};   // input id -> true / the reason, while its text is refused
+  function monIsBad() { return Object.keys(monBad).length > 0; }
+  function monFirstMsg() { var k = Object.keys(monBad)[0]; return k ? monMsg[k] : ''; }
+  function inFullscreen() { return els.stageArea.classList.contains('is-fullscreen'); }
+
+  /* Heights and tick labels are drawing only; every number the page WRITES comes from PercentModel (BigInt). */
+  function niceStep(max, wanted) {
+    var raw = max / wanted, pow = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / pow;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * pow;
+  }
+  function dollarLabel(v, step) {   // v in dollars; every label of one axis has the same shape
+    var dp = step < 1 ? 2 : (step === Math.floor(step) ? 0 : 2);
+    return '$' + v.toFixed(dp).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  /* The interest chart, drawn in real pixels (W by H, type of fs px) so its words are the same size on any window.
+     A pair of bars per year from $0: simple (diagonal lines) beside compound (flat lines), what compound earns beyond
+     simple drawn solid on top of the compound bar, every height to scale. */
+  function interestChart(prefix, d, id, dim) {
+    var rows = d.rows.slice(1), n = rows.length, W = dim.W, H = dim.H, fs = dim.fs;
+    var TW = function (t, size) { return t.length * size * 0.62; };
+    var top = Number(rows[n - 1].compound > rows[n - 1].simple ? rows[n - 1].compound : rows[n - 1].simple) / 100;
+    var showVals = n <= 3;
+    var LINE = fs * 1.2 + 4;
+    var BASE = H - fs * 1.55 - 14;
+    var wanted = Math.max(3, Math.min(6, Math.round(Math.max(BASE - fs * 2.6, 60) / (fs * 2.6)))), step = top > 0 ? niceStep(top, wanted) : 1;
+    var ticks = top > 0 ? Math.ceil(top / step - 1e-9) : 1, axisMax = step * ticks;
+    var tickText = []; for (var t0 = 0; t0 <= ticks; t0++) tickText.push(dollarLabel(t0 * step, step));
+    var L = Math.max.apply(null, tickText.map(function (x) { return TW(x, fs); }).concat([TW('Year', fs)])) + 18, R = W - 8, PW = R - L;
+    var gw = PW / n, bw = Math.min(gw * 0.45, fs * 9), gapx = Math.min(6, gw * 0.04), pair = bw * 2 + gapx;
+    /* balance labels over the bars when there are 1 to 3 years: each on its own line where two would meet */
+    var labs = [], nLev = 1;
+    if (showVals) {
+      rows.forEach(function (r, i) {
+        var cx = L + gw * (i + 0.5), x1 = cx - pair / 2, x2 = x1 + bw + gapx;
+        [[x1, r.simple], [x2, r.compound]].forEach(function (q, j) {
+          var text = P.formatBig(q[1], true);
+          labs.push({ cx: Math.min(Math.max(q[0] + bw / 2, L + (TW(text, fs * 1.05) + 6) / 2), R - (TW(text, fs * 1.05) + 6) / 2), w: TW(text, fs * 1.05) + 6, text: text, bars: [q[0], q[0] + bw], kind: j, i: i, lv: 0 });
+        });
+      });
+      labs.forEach(function (a, k) {
+        for (var again = true; again;) {
+          again = false;
+          for (var m = 0; m < k; m++) if (labs[m].lv === a.lv && Math.abs(labs[m].cx - a.cx) < (labs[m].w + a.w) / 2) { again = true; a.lv++; break; }
+        }
+        nLev = Math.max(nLev, a.lv + 1);
+      });
+    }
+    var TOPY = (showVals ? nLev * LINE : 0) + fs * 0.6 + 10, PH = Math.max(BASE - TOPY, 40);
+    var s = svg('svg', { 'class': 'mon-svg mon-chart', viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-labelledby': id });
+    s.appendChild(svg('title', { id: id }, 'Bars for each year from $0: simple interest and compound interest. ' + d.sentence));
+    s.appendChild(hatchDefs(prefix));
+    var Y = function (dollars) { return BASE - dollars / axisMax * PH; };
+    for (var t = 0; t <= ticks; t++) {
+      if (t > 0) s.appendChild(svg('line', { 'class': 'm-grid', x1: L, y1: Y(t * step), x2: R, y2: Y(t * step) }));
+      s.appendChild(svg('text', { 'class': 'm-tick', x: L - 8, y: Y(t * step) + fs * 0.35, 'text-anchor': 'end', style: 'font-size:' + fs + 'px' }, tickText[t]));
+    }
+    var scale = PH / axisMax / 100;                      // pixels per cent
+    var thinPx = null;
+    rows.forEach(function (r, i) {
+      var cx = L + gw * (i + 0.5), x1 = cx - pair / 2, x2 = x1 + bw + gapx;
+      var hs = Number(r.simple) * scale, hc = Number(r.compound) * scale;
+      s.appendChild(svg('rect', { 'class': 'm-bar', x: x1, y: BASE - hs, width: bw, height: hs, fill: fillOf(prefix, 'shade'), 'data-year': r.year, 'data-kind': 'simple', 'data-cents': String(r.simple) }));
+      if (r.gap > 0n) {
+        var hg = hc - hs;
+        s.appendChild(svg('rect', { 'class': 'm-bar', x: x2, y: BASE - hs, width: bw, height: hs, fill: fillOf(prefix, 'extra'), 'data-year': r.year, 'data-kind': 'compound', 'data-cents': String(r.simple) }));
+        s.appendChild(svg('rect', { 'class': 'i-gap m-gap', x: x2, y: BASE - hc, width: bw, height: hg, 'data-year': r.year, 'data-kind': 'gap', 'data-cents': String(r.gap) }));
+        thinPx = hg;
+      } else {
+        s.appendChild(svg('rect', { 'class': 'm-bar', x: x2, y: BASE - hc, width: bw, height: hc, fill: fillOf(prefix, 'extra'), 'data-year': r.year, 'data-kind': 'compound', 'data-cents': String(r.compound) }));
+        thinPx = null;
+      }
+      s.appendChild(svg('rect', { 'class': 'm-frame', x: x1, y: BASE - hs, width: bw, height: hs }));
+      s.appendChild(svg('rect', { 'class': 'm-frame', x: x2, y: BASE - hc, width: bw, height: hc }));
+    });
+    s.appendChild(svg('line', { 'class': 'm-axis', x1: L, y1: BASE, x2: R, y2: BASE }));
+    if (showVals) {
+      var barTops = [];   // [x1, x2, top y] of every bar, so a label clears any bar under its width
+      rows.forEach(function (r, i) {
+        var cx = L + gw * (i + 0.5), x1 = cx - pair / 2, x2 = x1 + bw + gapx;
+        barTops.push([x1, x1 + bw, BASE - Number(r.simple) * scale], [x2, x2 + bw, BASE - Number(r.compound) * scale]);
+      });
+      var placed = [], fits = true;
+      labs.forEach(function (a) {
+        var y = Math.min.apply(null, barTops.filter(function (t) { return t[1] > a.cx - a.w / 2 && t[0] < a.cx + a.w / 2; }).map(function (t) { return t[2]; })) - 8;
+        for (var again = true; again;) {
+          again = false;
+          for (var m = 0; m < placed.length; m++) {
+            if (Math.abs(placed[m].cx - a.cx) < (placed[m].w + a.w) / 2 && Math.abs(placed[m].y - y) < LINE - 0.5) { y = placed[m].y - LINE; again = true; break; }
+          }
+        }
+        a.y = y; placed.push(a);
+        if (y - fs * 1.25 < 1) fits = false;
+      });
+      if (fits) labs.forEach(function (a) { s.appendChild(svg('text', { 'class': 'm-val', x: a.cx, y: a.y, 'text-anchor': 'middle', style: 'font-size:' + fs + 'px' }, a.text)); });
+    }
+    /* year labels: every year up to 10, then every 5 (and the last year if it is 3 or more past the last label) */
+    var lastLab = -99;
+    rows.forEach(function (r, i) {
+      var every = n <= 10 ? 1 : 5, lab = r.year % every === 0 || (r.year === n && r.year - lastLab >= 3);
+      if (!lab) return;
+      lastLab = r.year;
+      s.appendChild(svg('text', { 'class': 'm-tick m-year', x: L + gw * (i + 0.5), y: BASE + fs * 1.55 + 6, 'text-anchor': 'middle', style: 'font-size:' + fs + 'px' }, String(r.year)));
+    });
+    s.appendChild(svg('text', { 'class': 'm-tick', x: L - 8, y: BASE + fs * 1.55 + 6, 'text-anchor': 'end', style: 'font-size:' + fs + 'px' }, 'Year'));
+    s.pbgInfo = { gapPx: thinPx };
+    return s;
+  }
+
+  function interestTables(d, print) {
+    var wrap = el('div', 'mon-tables' + (print ? ' mon-tables-print' : ''));
+    var rows = d.rows.slice(1), half = rows.length > 12 ? Math.ceil(rows.length / 2) : rows.length;
+    if (print) {
+      var widest = 0;
+      rows.forEach(function (r) { [r.simple, r.compound].forEach(function (v) { widest = Math.max(widest, P.formatBig(v, true).length); }); });
+      var pt = Math.max(6.5, Math.min(9, Math.floor((236 - 26) / (0.5 * (3 * widest + 2)) * 2) / 2));
+      wrap.style.fontSize = pt + 'pt';
+    }
+    [rows.slice(0, half), rows.slice(half)].forEach(function (chunk, ci) {
+      if (!chunk.length) return;
+      var tb = el('table', 'mon-table');
+      tb.appendChild(el('caption', ci === 0 ? 'mon-cap' : 'sr-only', ci === 0 ? 'Balance at the end of each year, to the cent' : 'Balance at the end of each year, continued'));
+      var hr = el('tr');
+      ['Year', 'Simple', 'Compound', 'Gap'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+      var thead = el('thead'); thead.appendChild(hr); tb.appendChild(thead);
+      var tbody = el('tbody');
+      chunk.forEach(function (r) {
+        var tr = el('tr'), th = el('th', '', String(r.year)); th.scope = 'row'; tr.appendChild(th);
+        [r.simple, r.compound].forEach(function (v) { tr.appendChild(el('td', '', P.formatBig(v, true))); });
+        tr.appendChild(el('td', '', P.gapCell(r.gap)));
+        tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody); wrap.appendChild(tb);
+    });
+    return wrap;
+  }
+
+  /* How big the interest chart is: the width it has, and a height that keeps it whole in a full-screen window. */
+  function chartDims(root, print, fullHeight) {
+    if (print) return { W: 720, H: 290, fs: 16 };
+    var W = Math.max(280, Math.floor(root.clientWidth || 900)), fs = inFullscreen() ? 24 : (W < 520 ? 14 : 18);
+    var H = fullHeight || Math.round(Math.min(Math.max(W * (inFullscreen() ? 0.26 : 0.4), 240), 460));
+    return { W: W, H: H, fs: fs };
+  }
+  var monInterest = null;   // what the screen's interest view was built from, so it can be redrawn at another size
+  function gapSentence(e, chartNode) {
+    var words = e.gapWords, g = chartNode && chartNode.pbgInfo && chartNode.pbgInfo.gapPx;
+    if (e.result.gap > 0n && g !== null && g !== undefined && g < 2.5) words += ' On this chart the gap is too thin to see (it is in the table).';
+    return words;
+  }
+  function buildInterest(root, prefix, print) {
+    var e = P.equation.interest(mon.principal, mon.rate, mon.years), d = e.result;
+    d.sentence = e.spoken;
+    root.appendChild(el('p', print ? 'pbg-eq' : 'eq-line', e.line));
+    root.appendChild(el('p', print ? 'pbg-work' : 'eq-work', e.work));
+    var gapP = el('p', print ? 'pbg-work mon-gap' : 'eq-gap', e.gapWords);
+    root.appendChild(gapP);
+    var chart = interestChart(prefix, d, prefix + '-title', chartDims(root, print));
+    root.appendChild(chart);
+    gapP.textContent = gapSentence(e, chart);
+    var ul = el('ul', 'legend');
+    ul.appendChild(legendItem('shade', 'Simple: the same amount each year', '-' + prefix));
+    ul.appendChild(legendItem('extra', 'Compound: grows on the balance', '-' + prefix));
+    if (d.anyGap) ul.appendChild(legendItem('gap', 'Gap: what compound earns beyond simple (solid top)', '-' + prefix));
+    root.appendChild(ul);
+    root.appendChild(el('p', 'mon-note', 'Simple interest grows by the same amount each year because it is always worked out on the starting amount (the principal). Compound interest is worked out on the balance, which includes the interest already earned, so after year 1 each year’s interest is usually bigger than the year before.'));
+    if (print) root.appendChild(el('p', 'mon-note mon-tcap', 'Balance at the end of each year, to the cent.'));
+    root.appendChild(interestTables(d, print));
+    if (!print) monInterest = { e: e, d: d, prefix: prefix, chart: chart, gapP: gapP, root: root };
+    return e.spoken;
+  }
+  /* Full screen: draw the chart again at the height that is left under the headline, so the axis, years and legend are all in the window. */
+  function refitInterest() {
+    var m = monInterest;
+    if (!m || mon.panel !== 'interest' || els.monView.hidden) return;
+    var chart = m.root.querySelector('svg.mon-chart'), legend = m.root.querySelector('.legend');
+    if (!chart || !legend) return;
+    var H;
+    if (inFullscreen()) {
+      var top = chart.getBoundingClientRect().top, below = legend.getBoundingClientRect().height + 18;
+      H = Math.max(190, Math.floor(window.innerHeight - top - below - 10));
+    }
+    var dim = chartDims(m.root, false, H);
+    var fresh = interestChart(m.prefix, m.d, m.prefix + '-title', dim);
+    m.root.replaceChild(fresh, chart);
+    m.gapP.textContent = gapSentence(m.e, fresh);
+    if (inFullscreen()) {   // the legend can wrap differently once the chart is narrower or wider: one more pass if it moved
+      var top2 = fresh.getBoundingClientRect().top, below2 = legend.getBoundingClientRect().height + 18;
+      var H2 = Math.max(190, Math.floor(window.innerHeight - top2 - below2 - 10));
+      if (Math.abs(H2 - dim.H) > 1) { var f2 = interestChart(m.prefix, m.d, m.prefix + '-title', chartDims(m.root, false, H2)); m.root.replaceChild(f2, fresh); m.gapP.textContent = gapSentence(m.e, f2); }
+    }
+  }
+
+  function markupView() {
+    var e = P.equation.markup(mon.cost, mon.markup), m = e.result, pct = mon.markup, end = P.barScale(1000 + pct);
+    return {
+      eq: e, legend: [['none', 'The cost (100%)'], ['extra', 'The markup (' + P.formatPercent(pct) + ' of the cost)']],
+      bar: { fit: true, scale: end, base: mon.cost, money: true, key: 1000 + pct, keyPct: P.formatPercent(1000 + pct), keyAmount: P.formatAmount(m.price, true),
+        rows: [{ end: end, segs: [{ from: 1000, to: 1000 + pct, kind: 'extra' }],
+          bracket: [{ from: 0, to: 1000, text: 'cost = ' + P.formatAmount(mon.cost, true) },
+            { from: 1000, to: 1000 + pct, text: '+ ' + (e.about ? '≈ ' : '') + P.formatAmount(m.markup, true) }].filter(function (b) { return b.to > b.from; }) }] },
+      sentence: 'A bar for the cost, ' + P.formatAmount(mon.cost, true) + ', at 100%, extended by the markup of ' + P.formatPercent(pct) + '. ' + e.spoken,
+    };
+  }
+  function commissionView() {
+    var e = P.equation.commission(mon.sales, mon.comm), c = e.result, pct = mon.comm;
+    return {
+      eq: e, legend: [['shade', 'The commission (' + P.formatPercent(pct) + ' of the sales)'], ['none', 'The rest of the sales']],
+      bar: { fit: true, scale: 1000, base: mon.sales, money: true, key: pct, keyPct: P.formatPercent(pct), keyAmount: (e.about ? '≈' : '') + P.formatAmount(c.pay, true),
+        rows: [{ end: 1000, segs: [{ from: 0, to: pct, kind: 'shade' }],
+          bracket: [{ from: 0, to: pct, text: 'commission ' + (e.about ? '≈ ' : '= ') + P.formatAmount(c.pay, true) }].filter(function (b) { return b.to > b.from; }) }] },
+      sentence: 'A bar for the sales, ' + P.formatAmount(mon.sales, true) + ', in sections of 10%, with ' + P.formatPercent(pct) + ' shaded for the commission. ' + e.spoken,
+    };
+  }
+  /* One of the two at a time (the Show menu picks): both together did not fit a full-screen window. */
+  function buildBar(root, prefix, print, which) {
+    var v = which === 'markup' ? markupView() : commissionView();
+    var sec = el('section', 'mon-sec');
+    sec.appendChild(el('p', 'mon-note', which === 'markup' ? 'Markup is a percent of the cost, and it is added to the cost.' : 'Commission is a percent of the sales. It is the money the seller earns for making those sales.'));
+    sec.appendChild(el('p', print ? 'pbg-eq' : 'eq-line', v.eq.line));
+    sec.appendChild(el('p', print ? 'pbg-work' : 'eq-work', v.eq.work));
+    var b = svg('svg', { 'class': 'mon-svg bar-svg', viewBox: '0 0 1000 220', role: 'img', 'aria-labelledby': prefix + '-t' });
+    b.appendChild(svg('title', { id: prefix + '-t' }, v.sentence));
+    drawBar(b, prefix + '-b', v.bar);
+    sec.appendChild(b);
+    var ul = el('ul', 'legend');
+    v.legend.forEach(function (l) { ul.appendChild(legendItem(l[0], l[1], '-' + prefix)); });
+    sec.appendChild(ul);
+    root.appendChild(sec);
+    return v.eq.spoken;
+  }
+
+  /* Percent error on a number line: the accepted value (a solid diamond, label above), the measured value (a
+     ring, label below), the difference bracketed on top. NOT to scale: the two marks are always the same distance apart. */
+  function buildError(root, prefix, print) {
+    var e = P.equation.error(mon.measured, mon.accepted), r = e.result;
+    root.appendChild(el('p', 'mon-note', 'Percent error compares a measurement with the accepted value: the size of the difference, divided by the size of the accepted value, written as a percent.'));
+    root.appendChild(el('p', print ? 'pbg-eq' : 'eq-line', e.line));
+    root.appendChild(el('p', print ? 'pbg-work' : 'eq-work', e.work));
+    root.appendChild(el('p', print ? 'pbg-work mon-gap' : 'eq-gap', e.dirWords.charAt(0).toUpperCase() + e.dirWords.slice(1) + '.'));
+    var a = mon.accepted, m = mon.measured, lo = Math.min(a, m), hi = Math.max(a, m);
+    var span = hi - lo || Math.max(Math.abs(a), 100) / 5, pad = span * 0.9;
+    var rangeLo = lo - pad, rangeHi = hi + pad, L = 70, R = 930, Y0 = 170;
+    var X = function (v) { return L + (v - rangeLo) / (rangeHi - rangeLo) * (R - L); };
+    var s = svg('svg', { 'class': 'mon-svg', viewBox: '0 0 1000 290', role: 'img', 'aria-labelledby': prefix + '-t' });
+    s.appendChild(svg('title', { id: prefix + '-t' }, 'A number line, not to scale, with the accepted value ' + P.formatAmount(a, false) + ' (solid diamond, label above) and the measured value ' + P.formatAmount(m, false) + ' (ring, label below). ' + e.spoken));
+    s.appendChild(hatchDefs(prefix));
+    s.appendChild(svg('line', { 'class': 'm-axis', x1: L - 30, y1: Y0, x2: R + 30, y2: Y0 }));
+    if (hi > lo) {
+      s.appendChild(svg('rect', { 'class': 'm-diff', x: X(lo), y: Y0 - 9, width: X(hi) - X(lo), height: 18, fill: fillOf(prefix, 'off') }));
+      s.appendChild(svg('path', { 'class': 'b-bracket', d: 'M' + X(lo) + ' 70 V62 H' + X(hi) + ' V70' }));
+      var dt = 'difference ' + P.formatAmount(r.diff, false), dw = dt.length * 24 * 0.66;
+      s.appendChild(svg('text', { 'class': 'b-text m-big', x: Math.min(Math.max((X(lo) + X(hi)) / 2, 8 + dw / 2), 992 - dw / 2), y: 46, 'text-anchor': 'middle' }, dt));
+    }
+    var at = 'accepted ' + P.formatAmount(a, false), mt = 'measured ' + P.formatAmount(m, false);
+    var aw = at.length * 24 * 0.66, mw = mt.length * 24 * 0.66;
+    var ax = Math.min(Math.max(X(a), 8 + aw / 2), 992 - aw / 2), mx = Math.min(Math.max(X(m), 8 + mw / 2), 992 - mw / 2);
+    s.appendChild(svg('line', { 'class': 'b-key', x1: X(a), y1: 108, x2: X(a), y2: Y0 }));
+    s.appendChild(svg('line', { 'class': 'b-key', x1: X(m), y1: Y0, x2: X(m), y2: 205 }));
+    s.appendChild(svg('path', { 'class': 'm-diamond', d: 'M' + X(a) + ' ' + (Y0 - 14) + ' l14 14 l-14 14 l-14 -14 z' }));
+    s.appendChild(svg('circle', { 'class': 'm-ring', cx: X(m), cy: Y0, r: 11 }));
+    s.appendChild(svg('text', { 'class': 'b-text m-big', x: ax, y: 102, 'text-anchor': 'middle' }, at));
+    s.appendChild(svg('text', { 'class': 'b-text m-big', x: mx, y: 238, 'text-anchor': 'middle' }, mt));
+    s.appendChild(svg('text', { 'class': 'm-tick m-scale', x: 992, y: 282, 'text-anchor': 'end' }, 'not to scale'));
+    root.appendChild(s);
+    var ul = el('ul', 'legend');
+    var li1 = el('li'), s1 = svg('svg', { viewBox: '0 0 22 22', 'aria-hidden': 'true', focusable: 'false' });
+    s1.appendChild(svg('path', { 'class': 'm-diamond', d: 'M11 2 l9 9 l-9 9 l-9 -9 z' })); li1.appendChild(s1); li1.appendChild(document.createTextNode('The accepted value'));
+    var li2 = el('li'), s2 = svg('svg', { viewBox: '0 0 22 22', 'aria-hidden': 'true', focusable: 'false' });
+    s2.appendChild(svg('circle', { 'class': 'm-ring', cx: 11, cy: 11, r: 8 })); li2.appendChild(s2); li2.appendChild(document.createTextNode('The measured value'));
+    ul.appendChild(li1); ul.appendChild(li2);
+    if (hi > lo) ul.appendChild(legendItem('off', 'The difference between them', '-' + prefix));
+    root.appendChild(ul);
+    root.appendChild(el('p', 'mon-note mon-scale', 'Not to scale: the two marks are always drawn the same distance apart, whatever the values.'));
+    return e.spoken;
+  }
+
+  function buildMoney(root, prefix, print) {
+    root.textContent = '';
+    var panel = mon.panel;
+    return panel === 'interest' ? buildInterest(root, prefix, print) : panel === 'error' ? buildError(root, prefix, print) : buildBar(root, prefix, print, panel);
+  }
+
+  var monLiveTimer = 0, monLastSpoken = '';
+  function renderMoney() {
+    var spoken = buildMoney(els.monView, 'pbg-m', false);
+    els.monView.classList.toggle('mon-stale', monIsBad());
+    els.monView.setAttribute('data-panel', mon.panel);
+    refitInterest();
+    var say = monIsBad() ? monFirstMsg() : spoken;
+    clearTimeout(monLiveTimer);
+    monLiveTimer = setTimeout(function () {
+      if (say !== monLastSpoken) { monLastSpoken = say; els.live.textContent = say; }
+    }, 900);
+  }
+
+  var MON_FIELDS = [
+    ['monPrincipal', 'principal', 'Principal', function (t) { return P.parsePrincipal(t); }, 'cents', function (v) { return P.formatAmount(v, true).replace('$', ''); }],
+    ['monRate', 'rate', 'Rate', function (t) { return P.parseRate(t); }, 'tenths', function (v) { return P.formatPercent(v).replace('%', ''); }],
+    ['monYears', 'years', 'Years', function (t) { return P.parseYears(t); }, 'years', function (v) { return String(v); }],
+    ['monCost', 'cost', 'Cost', function (t) { return P.parseAmount(t); }, 'cents', function (v) { return P.formatAmount(v, true).replace('$', ''); }],
+    ['monMarkup', 'markup', 'Markup', function (t) { return P.parsePercent(t); }, 'tenths', function (v) { return P.formatPercent(v).replace('%', ''); }],
+    ['monSales', 'sales', 'Sales', function (t) { return P.parseAmount(t); }, 'cents', function (v) { return P.formatAmount(v, true).replace('$', ''); }],
+    ['monComm', 'comm', 'Commission', function (t) { return P.parseCommission(t); }, 'tenths', function (v) { return P.formatPercent(v).replace('%', ''); }],
+    ['monMeasured', 'measured', 'Measured value', function (t) { return P.parseValue(t); }, 'hund', function (v) { return P.formatAmount(v, false); }],
+    ['monAccepted', 'accepted', 'Accepted value', function (t) { return P.parseValue(t); }, 'hund', function (v) { return P.formatAmount(v, false); }],
+  ];
+  function showMoneyControls() {
+    els.monPanel.value = mon.panel;
+    els.monIntFields.hidden = mon.panel !== 'interest';
+    els.monMarkFields.hidden = mon.panel !== 'markup';
+    els.monCommFields.hidden = mon.panel !== 'commission';
+    els.monErrFields.hidden = mon.panel !== 'error';
+    MON_FIELDS.forEach(function (f) {
+      var input = els[f[0]];
+      if (document.activeElement !== input && !monBad[f[0]]) input.value = f[5](mon[f[1]]);
+      if (monBad[f[0]]) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    });
+    if (monIsBad()) note(els.inputNote, monFirstMsg(), true);   // a refusal is still there after another tab and back
+  }
+  function monRefuse(f, msg) {
+    monBad[f[0]] = true; monMsg[f[0]] = msg;
+    els[f[0]].setAttribute('aria-invalid', 'true');
+    note(els.inputNote, msg, true);
+    renderMoney();
+  }
+  MON_FIELDS.forEach(function (f) {
+    var input = els[f[0]];
+    input.addEventListener('input', function () {
+      var r = f[3](input.value);
+      if (r.error) { monRefuse(f, f[2] + ': ' + r.error); return; }
+      if (f[1] === 'accepted' && r.hund === 0) {
+        monRefuse(f, 'Accepted value: it cannot be 0, because percent error divides by the accepted value and you cannot divide by 0. Type a value that is not 0, such as 9.8.');
+        return;
+      }
+      delete monBad[f[0]]; delete monMsg[f[0]];
+      input.removeAttribute('aria-invalid');
+      mon[f[1]] = r[f[4]];
+      monDirty = true; built = false;
+      note(els.inputNote, monIsBad() ? monFirstMsg() : '', monIsBad());
+      renderMoney(); save();
+    });
+    input.addEventListener('change', function () { if (!monBad[f[0]]) showMoneyControls(); });
+  });
+  els.monPanel.addEventListener('change', function () {
+    if (MON_PANELS.indexOf(els.monPanel.value) === -1) return;
+    mon.panel = els.monPanel.value; monDirty = true; monBad = {}; monMsg = {};
+    MON_FIELDS.forEach(function (f) { els[f[0]].removeAttribute('aria-invalid'); });
+    note(els.inputNote, '');
+    update();
+  });
+  window.addEventListener('resize', function () { if (st.tab === 'money') { clearTimeout(monResize); monResize = setTimeout(renderMoney, 120); } });
+  var monResize = 0;
+
   /* ---------- the controls ---------- */
-  function pctKey() { return st.tab === 'change' ? null : st.tab; }
+  function pctKey() { return st.tab === 'change' || st.tab === 'money' ? null : st.tab; }
   function showControls() {
     var t = st.tab;
     tabBtns.forEach(function (b, i) {
@@ -562,11 +1087,17 @@
       b.tabIndex = on ? 0 : -1;
     });
     els.panel.setAttribute('aria-labelledby', 'tab-' + t);
-    els.pctField.hidden = t === 'change';
+    var isMoney = t === 'money';
+    els.pctField.hidden = t === 'change' || isMoney;
     els.wholeField.hidden = t !== 'of';
     els.oldField.hidden = els.newField.hidden = t !== 'change';
     els.priceField.hidden = !(t === 'discount' || t === 'extra');
     els.moneyField.hidden = !(t === 'of' || t === 'change');
+    els.monControls.hidden = !isMoney;
+    els.monView.hidden = !isMoney;
+    els.eqLine.hidden = els.eqWork.hidden = isMoney;
+    document.querySelector('.pics').hidden = isMoney;
+    if (isMoney) { showMoneyControls(); return; }
     els.pctLabel.textContent = t === 'discount' ? 'Percent off' : t === 'extra' ? 'Tax or tip percent' : 'Percent';
     var max = t === 'discount' ? 100 : 300;
     els.pctRange.max = els.pctNum.max = String(max);
@@ -585,7 +1116,7 @@
     function put(input, v) { if (document.activeElement !== input) input.value = P.formatAmount(v, money).replace('$', ''); }
     put(els.wholeInput, st.whole); put(els.oldInput, st.old); put(els.newInput, st.now); put(els.priceInput, st.price);
   }
-  function update() { showControls(); render(); save(); }
+  function update() { built = false; showControls(); render(); save(); }
 
   function setPercentFrom(text, from) {
     var k = pctKey();
@@ -633,17 +1164,30 @@
     });
   });
 
-  Stage.mount(els.stageArea, { enterButton: els.fullscreenBtn, exitButton: els.exitFullscreenBtn });
+  /* the Money chart is drawn to the window's size, so it is drawn again when full screen starts or ends */
+  Stage.mount(els.stageArea, { enterButton: els.fullscreenBtn, exitButton: els.exitFullscreenBtn, onChange: function () {
+    if (st.tab !== 'money') return;
+    [0, 150, 500].forEach(function (ms) { setTimeout(function () { if (st.tab === 'money') renderMoney(); }, ms); });
+  } });
 
   /* ---------- print: this view, or six blank grids ---------- */
   PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
   var built = false;
-  var TAB_TITLES = { of: 'Percent of a number', change: 'Percent change', discount: 'Discount', extra: 'Tax and tip' };
+  var MON_TITLES = { interest: 'Simple and compound interest', markup: 'Markup', commission: 'Commission', error: 'Percent error' };
+  var TAB_TITLES = { of: 'Percent of a number', change: 'Percent change', discount: 'Discount', extra: 'Tax and tip', money: 'Money and error' };
 
   function viewSheet() {
-    var v = lastView || compute();
     var box = el('div', 'pbg-sheet');
-    box.appendChild(el('h3', '', TAB_TITLES[st.tab]));
+    box.appendChild(el('h3', '', st.tab === 'money' ? MON_TITLES[mon.panel] : TAB_TITLES[st.tab]));
+    if (st.tab === 'money') {
+      box.classList.add('mon');
+      box.appendChild(el('p', 'pbg-meta', 'Name ______________________________   Date ____________'));
+      var body = el('div');
+      buildMoney(body, 'pbg-pm', true);
+      box.appendChild(body);
+      return box;
+    }
+    var v = lastView || compute();
     box.appendChild(el('p', 'pbg-meta', 'Name ______________________________   Date ____________'));
     box.appendChild(el('p', 'pbg-eq', v.eq.line));
     box.appendChild(el('p', 'pbg-work', v.eq.work));
@@ -681,7 +1225,7 @@
     return true;
   }
   function ready(mode) {
-    if (mode === 'blank' || (lastView && !lastView.error)) { note(els.printNote, ''); return true; }
+    if (mode === 'blank' || (st.tab === 'money' && !monIsBad()) || (st.tab !== 'money' && lastView && !lastView.error)) { note(els.printNote, ''); return true; }
     note(els.printNote, 'Fix the number marked above first: there is nothing to print yet.', true);
     return false;
   }
@@ -689,13 +1233,14 @@
   els.printBtn.addEventListener('click', function () { printSheet('view'); });
   els.printBlankBtn.addEventListener('click', function () { printSheet('blank'); });
   els.previewBtn.addEventListener('click', function () {
-    if (ready('view') && build('view')) PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { printSheet('view'); } });
+    if (ready('view') && build('view')) PrintKit.preview({ trigger: els.previewBtn, onPrint: function () { printSheet('view'); }, onClose: function () { built = false; } });
   });
   els.previewBlankBtn.addEventListener('click', function () {
-    if (ready('blank') && build('blank')) PrintKit.preview({ trigger: els.previewBlankBtn, onPrint: function () { printSheet('blank'); } });
+    if (ready('blank') && build('blank')) PrintKit.preview({ trigger: els.previewBlankBtn, onPrint: function () { printSheet('blank'); }, onClose: function () { built = false; } });
   });
   window.addEventListener('beforeprint', function () { if (!built && ready('view')) build('view'); });
   window.addEventListener('afterprint', function () { built = false; });
+  /* a preview that was closed, then a number changed, then Ctrl+P: the sheet is built again from what is on the page now (update() clears `built`) */
 
   update();
 })();

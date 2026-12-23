@@ -1253,11 +1253,11 @@
      "href": "Tools/100-percent-bar-grid.html",
      "tool": "percent-bar-grid",
      "added": "2026-12-04",
-     "tags": "math percent grid bar hundred grid 10 by 10 percent of a number discount sale price tax tip percent change increase decrease double number line tape diagram money projector printable",
+     "tags": "math percent grid bar hundred grid 10 by 10 percent of a number discount sale price tax tip percent change increase decrease double number line tape diagram money simple interest compound interest markup commission percent error projector printable",
      "filterTags": "projector printable math",
      "per": "100",
      "name": "Percent Bar & Grid",
-     "pitch": "A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.",
+     "pitch": "A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Five tabs: percent of a number, percent change, discount, tax and tip, and money and error (simple against compound interest, markup, commission, percent error). Exact to the cent, and prints the view or six blank grids.",
      "comment": "Gives 110% only when the slider is at 110.",
      "chips": [
       "projector",
@@ -1267,7 +1267,7 @@
      "grade": "A",
      "gradeTitle": "Comment: gives 110% only when the slider is at 110.",
      "icon": "t061",
-     "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price) and Tax and tip (the extra and the total), each with an equation line. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
+     "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price), Tax and tip (the extra and the total) and Money and error, each with an equation line. Money and error shows simple against compound interest (1 to 30 years, bars and a table, every balance exact to the cent), markup and commission, and percent error. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
     },
     {
      "href": "Tools/121-probability-lab.html",

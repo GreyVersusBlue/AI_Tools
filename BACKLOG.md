@@ -15047,7 +15047,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/100-percent-bar-grid.html`, support in `Tools/percent-bar-grid/`.*
 
-- Wishlist WM20 (not built): a money tab: simple against compound interest, markup and commission, percent error.
+- No open idea.
 
 
 ### 101 — Factor Trees & Number Charts
