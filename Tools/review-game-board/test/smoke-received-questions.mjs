@@ -187,9 +187,11 @@ const card = () => page.evaluate(() => {
   };
 });
 const link = payload => page.evaluate(({ payload, base }) => window.StateLink.buildShareUrl('questions', payload, { base }), { payload, base: URL_PAGE });
-async function arrive(url) {
+/* Sections 1-8 are about the questions; the set box (WM21) is ticked on arrival, so they untick it. Section 9 leaves it. */
+async function arrive(url, keepSet) {
   await page.goto(url, { waitUntil: 'networkidle' });
   await settle(page, 300);
+  if (!keepSet && await page.$eval('#arrivalCard', n => n.getClientRects().length > 0)) await page.uncheck('#arrivalSetChk');
 }
 
 const PAYLOAD = {
@@ -308,6 +310,114 @@ eq([c.rows.length, c.add], [40, 'Add 40 questions to my bank'], 'and arrives who
 await page.click('#arrivalAddBtn');
 await settle(page, 300);
 eq((await bank()).length, 44, 'and Add stores all 40');
+
+/* 9. the named set (WM21: the five math generators send a sheet; 030 stores it as questions and a set) */
+console.log('\nReview Game Board — the arrival as a named set');
+const sets = () => page.evaluate(() => QuestionBank.namedSets().map(s => ({ id: s.id, name: s.name, items: s.items })));
+const byContent = async prompts => { const l = await bank(); return prompts.map(p => (l.find(q => q.prompt === p) || {}).id); };
+const SHEET = { v: 1, from: 'math-drill-generator', name: 'Two-Step Equations — Dec 23', questions: [
+  { prompt: 'Solve for x: 2x + 3 = 11', answer: 'x = 4', unit: 'Two-step equations', tags: ['math', 'two-step'] },
+  { prompt: 'Capital of Peru?', answer: 'Lima', unit: 'Two-step equations', tags: ['math'] },
+  { prompt: 'Solve for x: 3x - 5 = 10', answer: 'x = 5', unit: 'Two-step equations', tags: ['math', 'two-step'] },
+] };
+const SHEET_LINK = await link(SHEET);
+const bank9 = await rawBank();
+const setBox = () => page.evaluate(() => ({ on: document.getElementById('arrivalSetChk').checked, name: document.getElementById('arrivalSetName').value,
+  note: document.getElementById('arrivalSetNote').textContent, add: document.getElementById('arrivalAddBtn').textContent, addShown: document.getElementById('arrivalAddBtn').getClientRects().length > 0,
+  nameDisabled: document.getElementById('arrivalSetName').disabled }));
+await arrive(SHEET_LINK, true);
+let b = await setBox();
+eq([b.on, b.name, b.add], [true, 'Two-Step Equations — Dec 23', 'Add 2 questions to my bank'], 'the arrival card has the set box ticked, named from the link, beside the usual button');
+eq(b.note, 'The set holds these 3 questions, in this order.', 'and says what the set will hold');
+eq((await card()).summary, '3 questions arrived from the Math Drill Generator. 1 is already in your bank and will be skipped. Nothing is added until you press the button.', 'the sender is named');
+eq(await rawBank(), bank9, 'nothing is stored by the arrival');
+await a11yScan(page, { include: '#arrivalCard' }).then(v => eq(v.map(x => x.id), [], 'the card with the set box has no serious axe violation'));
+/* a blank name with the box ticked: nothing goes in */
+await page.fill('#arrivalSetName', '   ');
+eq((await setBox()).note, 'Give the set a name, or untick the box.', 'a blank name is said');
+await page.click('#arrivalAddBtn');
+eq([(await card()).status[0], await rawBank()], ['Give the set a name, or untick “Also save these as a named set”. Nothing was added.', bank9], 'a blank name adds nothing');
+await page.fill('#arrivalSetName', 'Two-Step Equations — Dec 23');
+await page.click('#arrivalAddBtn');
+await settle(page, 250);
+eq((await card()).status, ['Added 2 questions to your bank; 1 already there and saved them as the set “Two-Step Equations — Dec 23” (3 questions, in order). They are in the lists below.', 'import-status ok'], 'Add stores the new ones and the set, and says so');
+let ss = await sets();
+const ids3 = await byContent(SHEET.questions.map(q => q.prompt));
+eq(ss.length, 1, 'one set');
+eq([ss[0].name, ss[0].items], ['Two-Step Equations — Dec 23', ids3], 'holding all three questions in sheet order, the one that was already there included');
+eq((await bank()).length, 46, 'and the bank has two more questions');
+eq(ids3[1], 'q-plain', 'the one that was already in the bank is its own question, not a copy');
+/* the same sheet again: no duplicate questions, a second set with the same name, both whole */
+await arrive(SHEET_LINK, true);
+b = await setBox();
+eq([b.add, b.addShown], ['Save the set', true], 'the same sheet again: the button is for the set');
+ok(/^You already have a set named “Two-Step Equations — Dec 23”\. This adds another one with the same name; yours is not changed\./.test(b.note), 'and a name already taken is said: ' + b.note);
+await page.click('#arrivalAddBtn');
+await settle(page, 250);
+eq((await card()).status[0], 'Your bank already had every one of them, saved them as the set “Two-Step Equations — Dec 23” (3 questions, in order). You already had a set with that name; it was not changed. They are in the lists below.', 'it says the questions were all there and that the first set stayed');
+ss = await sets();
+eq(ss.length, 2, 'two sets now');
+eq([ss[0].name === ss[1].name, ss[0].items, ss[1].items], [true, ids3, ids3], 'with the same name, each whole and in order');
+eq((await bank()).length, 46, 'and no question was duplicated');
+/* unticked: the questions go in and no set */
+const SOLO = await link({ v: 1, from: 'math-drill-generator', name: 'Solo', questions: [{ prompt: 'Solve for x: 4x = 20', answer: 'x = 5' }] });
+await arrive(SOLO, true);
+await page.uncheck('#arrivalSetChk');
+b = await setBox();
+eq([b.on, b.nameDisabled, b.add], [false, true, 'Add 1 question to my bank'], 'unticked: the name is off and the button is the plain one');
+await page.click('#arrivalAddBtn');
+await settle(page, 200);
+eq([(await card()).status[0], (await sets()).length, (await bank()).length], ['Added 1 question to your bank. They are in the list below.', 2, 47], 'unticked adds the question and no set');
+/* a hostile sender name stays text */
+const HOST = await link({ v: 1, from: 'math-drill-generator', name: X('set'), questions: [{ prompt: X('p'), answer: X('a') }] });
+await arrive(HOST, true);
+eq((await setBox()).name, X('set').slice(0, 120), 'a hostile set name is a value, never markup');
+await inert('#arrivalCard', 'the set box');
+await page.click('#arrivalAddBtn');
+await settle(page, 200);
+ss = await sets();
+eq(ss.length, 3, 'the hostile name makes a set');
+eq(ss[2].name, X('set').slice(0, 120), 'named with the text as typed');
+await inert('body', 'after a hostile set');
+/* a failed or full store says so and claims nothing */
+const SOLO2 = await link({ v: 1, from: 'math-drill-generator', name: 'Solo 2', questions: [{ prompt: 'Solve for x: 5x = 35', answer: 'x = 7' }, { prompt: 'Solve for x: 6x = 36', answer: 'x = 6' }] });
+await arrive(SOLO2, true);
+await page.evaluate(() => { const o = Storage.prototype.setItem; window.__setItem = o; Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; });
+const rawBefore = await rawBank();
+await page.click('#arrivalAddBtn');
+await settle(page, 200);
+c = await card();
+eq(c.status[1], 'import-status error', 'a full store: an error');
+ok(/so nothing was added\.$/.test(c.status[0]) && !/Added|saved them/.test(c.status[0]), 'which says nothing was added and claims nothing: ' + c.status[0]);
+eq([c.shown, await rawBank()], [true, rawBefore], 'the card stays and the stored bank is untouched');
+/* the questions write, the set does not: say exactly that */
+await page.evaluate(() => { let n = 0; Storage.prototype.setItem = function (k, v) { if (++n > 1) throw new DOMException('full', 'QuotaExceededError'); return window.__setItem.call(this, k, v); }; });
+await page.click('#arrivalAddBtn');
+await settle(page, 200);
+c = await card();
+eq([c.status[1], /^Added 2 questions to your bank, but could not be saved/.test(c.status[0]) || /could not be saved/.test(c.status[0])], ['import-status error', true], 'the questions went in and the set did not: the page says the set could not be saved');
+ok(/no set was made/.test(c.status[0]) && !/saved them as/.test(c.status[0]), 'and that no set was made: ' + c.status[0]);
+await page.evaluate(() => { Storage.prototype.setItem = window.__setItem; });
+eq([(await sets()).length, (await bank()).length], [3, 50], 'two questions stored, still three sets');
+await page.click('#arrivalAddBtn');
+await settle(page, 200);
+eq([(await card()).status[1], (await sets()).length, (await bank()).length], ['import-status ok', 4, 50], 'pressing again, with storage back, makes the set and no duplicate question');
+eq((await sets())[3].items.length, 2, 'holding both');
+/* a damaged bank is kept: the page refuses and does not overwrite */
+await page.evaluate(() => { localStorage.setItem('gvb-question-bank', '{"damaged'); });
+await arrive(SOLO, true);
+const dmg = await rawBank();
+await page.click('#arrivalAddBtn');
+await settle(page, 200);
+eq(await rawBank(), dmg, 'a bank that cannot be read is left as it is');
+ok(/Nothing was added, and your bank was not changed\.$/.test((await card()).status[0]), 'and the page says so: ' + (await card()).status[0]);
+/* a set that cannot be read is kept too: the bank with one good set and one broken one */
+await page.evaluate(() => { localStorage.setItem('gvb-question-bank', JSON.stringify({ v: 1, data: { schema: 2, questions: [{ id: 'q-1', prompt: 'P?', answer: 'A' }], legacy: {}, sets: [{ id: 'set-a', name: 'Good', items: ['q-1'] }, { id: 'set-b', items: 'broken' }, 7] } })); });
+await arrive(SOLO, true);
+const dmg2 = await rawBank();
+await page.click('#arrivalAddBtn');
+await settle(page, 200);
+eq(await rawBank(), dmg2, 'a bank with a set that cannot be read is left as it is');
 
 /* ── no console noise, nothing left the site ────────────────────────────── */
 eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs.slice(0, 3)));

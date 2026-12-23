@@ -213,6 +213,14 @@
   .arrival-list .bank-q { font-weight: 600; margin: 0 0 .2rem; }
   .arrival-list .bank-a { color: var(--muted); margin: 0 0 .3rem; font-size: .88rem; }
   .arrival-list li.have .bank-q { font-weight: 400; }
+  .arrival-set { margin-top: .8rem; display: flex; flex-direction: column; gap: .4rem; }
+  .arrival-set-check { margin: 0; display: flex; gap: .5rem; align-items: center; }
+  .arrival-set-check input { width: auto; margin: 0; }
+  .arrival-set-name { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  .arrival-set-name label { margin: 0; }
+  .arrival-set-name input[type="text"] { width: 20rem; max-width: 100%; }
+  .arrival-set-name[hidden], .arrival-set .hint[hidden] { display: none; }
+  .arrival-set .hint { margin: 0; }
   .arrival-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
   .arrival-actions button[hidden] { display: none; }
   /* ---- the bank's editor: choices, tags, a question open in the list, an import's preview ---- */
@@ -650,6 +658,14 @@
     <h2 id="arrivalTitle">Questions sent to you</h2>
     <p class="hint" id="arrivalSummary"></p>
     <ul class="arrival-list" id="arrivalList" tabindex="0" aria-labelledby="arrivalTitle"></ul>
+    <div class="arrival-set">
+      <label class="arrival-set-check"><input type="checkbox" id="arrivalSetChk" checked> Also save these as a named set</label>
+      <div class="arrival-set-name">
+        <label for="arrivalSetName">Set name</label>
+        <input type="text" id="arrivalSetName" maxlength="120" autocomplete="off" aria-describedby="arrivalSetNote">
+      </div>
+      <p class="hint" id="arrivalSetNote"></p>
+    </div>
     <div class="arrival-actions">
       <button type="button" id="arrivalAddBtn">Add to my bank</button>
       <button type="button" class="secondary" id="arrivalDismissBtn">Don’t add</button>
@@ -1070,7 +1086,7 @@
    'bankExportBtn','bankExportSheetBtn','bankImportFile','bankFileStatus',
    'bankAddChoices','bankAddTags','bankAddPictureSlot','bankListStatus','importNote',
    'bankImportPreview','bankImportSummary','bankImportList','bankImportMore','bankImportAddBtn','bankImportCancelBtn',
-   'arrivalCard','arrivalSummary','arrivalList','arrivalAddBtn','arrivalDismissBtn','arrivalStatus',
+   'arrivalCard','arrivalSummary','arrivalList','arrivalSetChk','arrivalSetName','arrivalSetNote','arrivalAddBtn','arrivalDismissBtn','arrivalStatus',
    'everyTeamToggle','passOnToggle','everyTeamRule','boardStatus','etaPanel','etaRule','etaTeams','etaScoreBtn','etaStatus',
    'printQuizKeyBtn','printGuideBtn','bankPrintQuizBtn','bankPrintGuideBtn','bankPrintStatus',
    'finalToggle','finalSetup','finalQuestion','finalAnswer','finalSource','finalPick','finalUseBtn','finalStartBtn','finalUndoBtn','finalStatus',
@@ -4774,7 +4790,14 @@
      opened twice adds nothing the second time. Share.receive() clears the
      parameter before any of this, so a reload does not ask again. */
   var SHARE_PARAM = 'questions';
-  var SENDERS = { 'cultural-trivia-card-generator': 'the Cultural Trivia Card Generator' };
+  var SENDERS = {
+    'cultural-trivia-card-generator': 'the Cultural Trivia Card Generator',
+    'math-drill-generator': 'the Math Drill Generator',
+    'fraction-decimal-percent-drill-generator': 'the Fraction / Decimal / Percent Drill Generator',
+    'math-find-the-mistake-generator': 'the Math Find-the-Mistake Generator',
+    'word-problem-warmup-generator': 'the Word Problem Warm-Up Generator',
+    'pythagorean-explorer': 'the Pythagorean Explorer'
+  };
   var arrival = null;   // fromLink()'s result, while the card is up
 
   function arrivalStatus(kind, message) {
@@ -4784,6 +4807,8 @@
 
   function closeArrival() {
     arrival = null;
+    els.arrivalSetName.value = '';
+    els.arrivalSetChk.checked = true;
     els.arrivalCard.hidden = true;
     els.arrivalList.textContent = '';
   }
@@ -4811,21 +4836,100 @@
     if (arrival.over) parts.push('The link held ' + arrival.over + ' more than the ' + QuestionBank.LINK.questions + ' a link may bring; those were not read.');
     if (fresh) parts.push('Nothing is added until you press the button.');
     els.arrivalSummary.textContent = parts.join(' ');
-    els.arrivalAddBtn.hidden = !fresh;
-    els.arrivalAddBtn.textContent = 'Add ' + countOf(fresh, 'question') + ' to my bank';
-    els.arrivalDismissBtn.textContent = fresh ? 'Don’t add' : 'Close';
+    arrivalFresh = fresh;
+    if (!els.arrivalSetName.value.trim()) els.arrivalSetName.value = arrival.name || 'Shared questions';
+    syncArrivalSet();
+    els.arrivalDismissBtn.textContent = (fresh || els.arrivalSetChk.checked) ? 'Don’t add' : 'Close';
     els.arrivalCard.hidden = false;
+  }
+
+  /* The set box (WM21, AI-474). Ticked, "Add" also saves the arrived questions as a named set, in the
+     order they came, found by their stored ids (a question that was already in the bank is in the
+     set too, which is why pressing Add on a sheet that is all there is still useful). A set name that
+     is already taken is said, and both sets are kept: nothing is replaced. */
+  var arrivalFresh = 0;
+  function setNameKey(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function arrivalSetName() { return els.arrivalSetName.value.replace(/\s+/g, ' ').trim().slice(0, QuestionBank.SET_LIMIT.name); }
+  function sameNameSets(name) {
+    var key = setNameKey(name), n = 0;
+    if (!key) return 0;
+    QuestionBank.namedSets().forEach(function (s) { if (setNameKey(s.name) === key) n++; });
+    return n;
+  }
+  function syncArrivalSet() {
+    if (!arrival) return;
+    var on = els.arrivalSetChk.checked, name = arrivalSetName(), taken = on ? sameNameSets(name) : 0;
+    els.arrivalSetName.disabled = !on;
+    els.arrivalSetName.parentNode.hidden = false;
+    els.arrivalSetNote.hidden = !on;
+    els.arrivalSetNote.textContent = !on ? '' : !name ? 'Give the set a name, or untick the box.'
+      : taken ? 'You already have ' + (taken === 1 ? 'a set' : taken + ' sets') + ' named “' + name + '”. This adds another one with the same name; yours is not changed. Change the name above to tell them apart.'
+      : 'The set holds these ' + countOf(arrival.questions.length, 'question') + ', in this order.';
+    els.arrivalAddBtn.hidden = !(arrivalFresh || on);
+    els.arrivalAddBtn.textContent = arrivalFresh ? 'Add ' + countOf(arrivalFresh, 'question') + ' to my bank' : 'Save the set';
+    els.arrivalDismissBtn.textContent = (arrivalFresh || on) ? 'Don’t add' : 'Close';
+  }
+  els.arrivalSetChk.addEventListener('change', syncArrivalSet);
+  els.arrivalSetName.addEventListener('input', syncArrivalSet);
+
+  /** The stored id of each arrived question, in arrival order and without repeats. merge() reads each
+      probe as a file row with an id of its own and, finding the question already stored, maps that id
+      to the stored one. The bank is not changed (merge() works on a copy). */
+  /** True when the stored bank has an entry or a named set that reading it would drop (the page's
+      reader keeps only what it can read, and a save writes back only that): saving an arrival over
+      it would delete what the teacher still has on disk. The page then adds nothing. */
+  function bankHasUnreadable() {
+    var raw;
+    try { raw = window.localStorage.getItem(QuestionBank.KEY); } catch (e) { return false; }
+    if (raw == null || raw === '') return false;
+    try {
+      var o = JSON.parse(raw), d = o && o.data;
+      if (!d || typeof d !== 'object' || Array.isArray(d)) return true;
+      if (Array.isArray(d.questions) && d.questions.length > QuestionBank.list().length) return true;
+      if (Array.isArray(d.sets) && d.sets.length > QuestionBank.namedSets().length) return true;
+      return false;
+    } catch (e) { return true; }
+  }
+
+  function arrivedIds() {
+    var probe = arrival.questions.map(function (q, i) {
+      var c = {}, k; for (k in q) if (Object.prototype.hasOwnProperty.call(q, k)) c[k] = q[k];
+      c.id = 'arrival-probe-' + (i + 1);
+      return c;
+    });
+    var map = QuestionBank.merge(QuestionBank.list(), probe).ids, seen = {}, out = [];
+    probe.forEach(function (q) {
+      var id = map[q.id];
+      if (id && !seen[id]) { seen[id] = true; out.push(id); }
+    });
+    return out;
   }
 
   els.arrivalAddBtn.addEventListener('click', function () {
     if (!arrival) return;
+    var wantSet = els.arrivalSetChk.checked, setName = arrivalSetName();
+    if (bankHasUnreadable()) { arrivalStatus('error', 'Your question bank holds something this page cannot read (a damaged entry or set), and saving over it would lose it. Nothing was added, and your bank was not changed.'); return; }
+    if (wantSet && !setName) { arrivalStatus('error', 'Give the set a name, or untick “Also save these as a named set”. Nothing was added.'); els.arrivalSetName.focus(); return; }
     var res = QuestionBank.importQuestions(arrival.questions);
-    if (res.newer) { arrivalStatus('error', 'Your bank was saved by a newer version of this page. Reload the page, then open the link again.'); return; }
-    if (!res.ok) { arrivalStatus('error', 'Your bank could not be saved, so nothing was added.'); return; }
-    var message = 'Added ' + countOf(res.added, 'question') + ' to your bank';
-    if (res.skipped + res.same) message += '; ' + (res.skipped + res.same) + ' already there';
+    if (res.newer) { arrivalStatus('error', 'Your bank was saved by a newer version of this page. Reload the page, then open the link again. Nothing was added.'); return; }
+    if (!res.ok) { arrivalStatus('error', 'Your bank could not be saved (the browser’s storage may be full or blocked), so nothing was added.'); return; }
+    var message = res.added ? 'Added ' + countOf(res.added, 'question') + ' to your bank' : 'Your bank already had every one of them';
+    if (res.added && res.skipped + res.same) message += '; ' + (res.skipped + res.same) + ' already there';
+    if (wantSet) {
+      var ids = arrivedIds(), taken = sameNameSets(setName);
+      var saved = ids.length ? QuestionBank.saveSet({ name: setName, items: ids }) : { ok: false };
+      if (!saved.ok || saved.newer) {
+        /* The questions are in; the set is not. The card stays so the teacher can press the button again:
+           the questions are skipped as already there and only the set is made. */
+        renderArrival();
+        arrivalStatus('error', (res.added ? message + ', but' : 'The set') + ' could not be saved' + (saved.newer ? ' (your bank was saved by a newer version of this page; reload it)' : ' (the browser’s storage may be full or blocked)') + '. ' + (res.added ? 'The questions are in your bank; no set was made. Press the button again to try the set.' : 'No set was made.'));
+        return;
+      }
+      message += (res.added ? ' and' : ',') + ' saved ' + (ids.length === 1 ? 'it' : 'them') + ' as the set “' + saved.set.name + '” (' + countOf(ids.length, 'question') + ', in order)';
+      if (taken) message += '. You already had ' + (taken === 1 ? 'a set' : 'sets') + ' with that name; ' + (taken === 1 ? 'it was' : 'they were') + ' not changed';
+    }
     closeArrival();
-    arrivalStatus('ok', message + '. They are in the list below.');
+    arrivalStatus('ok', message + '. ' + (wantSet ? 'They are in the lists below.' : 'They are in the list below.'));
     showTopSection('bank');
   });
 
