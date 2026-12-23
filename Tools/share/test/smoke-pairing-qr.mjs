@@ -109,6 +109,10 @@ const PAIRINGS = [
   { tool: '137 phone remote',
     host: { url: '137-equation-balance.html', open: async (p) => { await click(p, 'details[data-projector-remote] > summary'); }, canvas: '[data-remote="offer"]', text: '[data-remote="offer-text"]' },
     join: { url: 'remote/remote.html', open: async (p, o) => { await fill(p, '#pastePayload', o); await click(p, '#connectBtn'); }, canvas: '#answerCanvas', text: '#answerText' } },
+  // WM22 (AI-475): 138's phone remote card (a closed <details>, opened to pair), and the generic phone page.
+  { tool: '138 phone remote',
+    host: { url: '138-transformations-board.html', open: async (p) => { await click(p, 'details[data-projector-remote] > summary'); }, canvas: '[data-remote="offer"]', text: '[data-remote="offer-text"]' },
+    join: { url: 'remote/remote.html', open: async (p, o) => { await fill(p, '#pastePayload', o); await click(p, '#connectBtn'); }, canvas: '#answerCanvas', text: '#answerText' } },
   // G05: _shared/remote.js's panel, on the toy board its own suite uses, and the generic phone page.
   { tool: 'remote.js panel',
     host: { url: 'remote/test/fixture-host.html', open: async () => {}, canvas: '[data-remote="offer"]', text: '[data-remote="offer-text"]' },

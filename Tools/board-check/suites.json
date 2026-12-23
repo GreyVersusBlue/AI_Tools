@@ -947,6 +947,7 @@
     "Tools/transformations-board/test/smoke-transformations-board.mjs",
     "Tools/transformations-board/test/tb-challenge.test.mjs",
     "Tools/transformations-board/test/smoke-transformations-board-challenge.mjs",
+    "Tools/transformations-board/test/smoke-remote.mjs",
     "Tools/climograph-pyramid-builder/test/cpb-charts.test.mjs",
     "Tools/climograph-pyramid-builder/test/koppen.test.mjs",
     "Tools/climograph-pyramid-builder/test/smoke-climograph.mjs",

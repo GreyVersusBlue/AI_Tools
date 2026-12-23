@@ -514,6 +514,7 @@
     "test:transformations-board": "node Tools/transformations-board/test/smoke-transformations-board.mjs",
     "test:transformations-board-challenge-core": "node Tools/transformations-board/test/tb-challenge.test.mjs",
     "test:transformations-board-challenge": "node Tools/transformations-board/test/smoke-transformations-board-challenge.mjs",
+    "test:transformations-remote": "node Tools/transformations-board/test/smoke-remote.mjs",
     "test:climograph": "node Tools/climograph-pyramid-builder/test/cpb-charts.test.mjs",
     "test:koppen": "node Tools/climograph-pyramid-builder/test/koppen.test.mjs",
     "test:climograph-smoke": "node Tools/climograph-pyramid-builder/test/smoke-climograph.mjs",

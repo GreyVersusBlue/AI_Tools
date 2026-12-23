@@ -15449,6 +15449,8 @@ drag, keys and the Add point form, the image with primed labels, the vertex tabl
 board and Snapshot: see HISTORY. M19 is complete. The optional "Print student sheet" and the "Map A onto B" challenge
 shipped with wishlist WM14 (AI-419): see HISTORY.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the board, outside the stage) with Transform the polygon, Next step (the open panel's "... the image" button), Undo step and Reveal the challenge, each the page's own button; the chain is prepared at the board. A challenge's hidden sequence shows on the phone only.** Suite `test:transformations-remote`.
+
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — the "Map A onto B" challenge and the student sheet** (wishlist WM14, AI-419, v959): seeded challenges from ten
   figures with one to three hidden moves (a dilation with "Similar challenges"), a dashed teal target, a vertex-by-vertex
