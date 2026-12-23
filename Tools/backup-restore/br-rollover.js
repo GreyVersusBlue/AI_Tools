@@ -544,7 +544,11 @@
        are cleared in their own step. */
     { key: 'seating-chart-v1', tool: '005', kind: 'reduce', reduce: function (v) {
       if (!isObj(v) || !Array.isArray(v.sections) || !v.sections.length) return UNREADABLE;
-      var r = result(shallow(v)), names = 0, sample = [], hist = 0, desks = 0, layouts = 0;
+      var r = result(shallow(v)), names = 0, sample = [], hist = 0, desks = 0, layouts = 0, unread = 0;
+      /* `rescued` is the text of a saved chart the page could not read, kept inside this record (AI-467). It can hold
+         names, notes and photo references, so it goes with the year; the pictures it names go with it (the photo
+         step clears them, and nothing names them once it is gone). */
+      if (typeof r.value.rescued === 'string') { delete r.value.rescued; unread++; }
       r.value.sections = v.sections.map(function (s) {
         if (!isObj(s)) return s;
         var q = shallow(s);
@@ -559,6 +563,7 @@
       });
       if ('currentQuarter' in v) r.value.currentQuarter = '';   // this year's; repair guesses it again from the date
       took(r, 'names', names, sample); took(r, 'seating history entries', hist);
+      took(r, 'pieces of text kept from a record the page could not read', unread);
       keeps(r, 'classes', v.sections.length); keeps(r, 'desks', desks);
       return keeps(r, 'saved layouts', layouts);
     } },
@@ -809,18 +814,25 @@
        an empty one on load. */
     { key: 'qr-scavenger-hunt-sets', tool: '018', kind: 'reduce', reduce: function (v) {
       if (!isObj(v) || !isObj(v.sets)) return UNREADABLE;
-      var r = result(shallow(v)), teams = 0, sample = [];
+      var r = result(shallow(v)), teams = 0, sample = [], unread = 0, shown = 0;
+      /* What the page keeps that it cannot read (AI-467): `rescued` is the text of a record it could not read, and a
+         `sets` entry that is not a hunt stays in `sets` as it was. Either may hold anything a student typed or a
+         teacher sent, so both go; the page's own test for "not a hunt" is isObj. */
+      if (typeof r.value.rescued === 'string') { delete r.value.rescued; unread++; }
       r.value.sets = {};
       Object.keys(v.sets).forEach(function (k) {
         var s = v.sets[k];
-        if (!isObj(s)) { r.value.sets[k] = s; return; }
+        if (!isObj(s)) { unread++; return; }
+        shown++;
         var q = shallow(s);
         if (isObj(s.run)) { teams += size(s.run.teams); sample = sample.concat(arr(s.run.teams).map(nameOf)); }
         delete q.run;
         r.value.sets[k] = q;
       });
       took(r, 'teams and their progress', teams, sample);
-      return keeps(r, 'hunts', Object.keys(v.sets).length);
+      took(r, 'pieces of text kept from a record the page could not read', unread);
+      if (typeof v.current === 'string' && Object.prototype.hasOwnProperty.call(v.sets, v.current) && !isObj(v.sets[v.current])) r.value.current = null;   // it named an entry that went
+      return keeps(r, 'hunts', shown);
     } },
 
     /* 064 Trading Cards: Devon, 2026-10-07: a card made for a student is
