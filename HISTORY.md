@@ -8,7 +8,7 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
-## AI-473 (selector line code, in-process): WM20, 100 Percent Bar & Grid gets a Money and error tab (`CACHE_VERSION` v1038, above AI-472's v1037 and main's v1034; no decision numbers)
+## AI-473 (selector line code, in-process): WM20, 100 Percent Bar & Grid gets a Money and error tab (`CACHE_VERSION` v1038, above AI-472's v1037 and main's v1035; no decision numbers)
 
 **What shipped.** A fifth tab, "Money and error", with a Show menu for three panels. Interest: a principal ($0 to $999,999,999.99), a rate (0 to 100%, one decimal) and 1 to 30 years; a bar chart of each year from 0, simple interest (diagonal lines) beside compound (flat lines) with what compound earns beyond simple drawn solid as the top part of the compound bar (a gap too small to see to scale is drawn a little taller and said in words); a table of balances (two columns of rows past 12 years) and an equation line naming principal, rate, years and both results. Markup and commission: markup is a percent of the COST and is added to it; commission is a percent of the SALES; each has its equation line, its work line and a bar. Percent error: |measured - accepted| / |accepted| x 100%, drawn on a number line (accepted a solid diamond, measured a ring, the difference bracketed), an accepted value of 0 refused with the reason, negative values divided by the size of the accepted value, "about" only when the answer was rounded to the nearest tenth of a percent. Print: the Money view through the same preview and print buttons, one page for every panel at 0.5 in and at 0.4 in margins (a 30-year table whole).
 
