@@ -93,6 +93,10 @@ const PAIRINGS = [
   { tool: '019 monitor',
     host: { url: 'escape-room-builder/monitor.html', open: async (p) => { await click(p, '#addDeviceBtn'); }, canvas: '#offerQr', text: '#offerText' },
     join: { url: ROOM, open: async (p, o) => { await click(p, '#monitorToggle'); await fill(p, '#monitorOfferInput', o); await click(p, '#monitorConnectBtn'); }, canvas: '#monitorAnswerQr', text: '#monitorAnswerText' } },
+  // WM22 (AI-475): 121's phone remote card (a closed <details>, opened to pair), and the generic phone page.
+  { tool: '121 phone remote',
+    host: { url: '121-probability-lab.html', open: async (p) => { await click(p, 'details[data-projector-remote] > summary'); }, canvas: '[data-remote="offer"]', text: '[data-remote="offer-text"]' },
+    join: { url: 'remote/remote.html', open: async (p, o) => { await fill(p, '#pastePayload', o); await click(p, '#connectBtn'); }, canvas: '#answerCanvas', text: '#answerText' } },
   // G05: _shared/remote.js's panel, on the toy board its own suite uses, and the generic phone page.
   { tool: 'remote.js panel',
     host: { url: 'remote/test/fixture-host.html', open: async () => {}, canvas: '[data-remote="offer"]', text: '[data-remote="offer-text"]' },

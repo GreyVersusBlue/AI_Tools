@@ -15209,6 +15209,7 @@ v722): see HISTORY.*
 - **Built — wishlist WM06 (AI-420, v961): "Custom spinner" (2-8 sections, parts 1-12), "Bag of marbles" (2-6 colours, up to 100) and a "Put it back" switch on the bag and the card draw.**
 - **Built — wishlist WM08 (AI-424, v966): a "Sampling" tab: a hidden bag (100-10,000 marbles, percent red chosen or typed masked), samples of 5-100 without putting back, a dot plot of the sample percents, median and mean as the estimate, Reveal, a student recording sheet and a teacher copy.**
 - **Built — wishlist WM07 (AI-422, v963): "Two stages (tree and grid)": coin, die, spinner, custom spinner or bag for each stage (two draws from one bag with or without putting back), the tree diagram (up to 24 leaves) and the sample-space grid, an event marked by clicking cells or leaves or picked from a ready-made list, and the event's observed % beside its exact fraction; print is the tree, grid and event, or a blank tree and grid. No three-stage experiments; the old Two dice device is unchanged.**
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under both tabs, outside the stage; nothing starts until it is opened) with Run 1, Run 10, Run 100 and Reset, each the page's own button; the phone shows the device, the trials and the last result.** Suite `test:probability-remote`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 155 — Concert & Performance Program Builder

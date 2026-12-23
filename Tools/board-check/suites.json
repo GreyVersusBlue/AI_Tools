@@ -911,6 +911,7 @@
     "Tools/probability-lab/test/smoke-compound.mjs",
     "Tools/probability-lab/test/pl-sample.test.mjs",
     "Tools/probability-lab/test/smoke-sampling.mjs",
+    "Tools/probability-lab/test/smoke-remote.mjs",
     "Tools/tape-diagram-builder/test/td-core.test.mjs",
     "Tools/tape-diagram-builder/test/smoke-tape-diagram.mjs",
     "Tools/protractor-angle-maker/test/pa-core.test.mjs",

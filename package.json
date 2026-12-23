@@ -478,6 +478,7 @@
     "test:probability-lab-compound": "node Tools/probability-lab/test/smoke-compound.mjs",
     "test:probability-lab-sample": "node Tools/probability-lab/test/pl-sample.test.mjs",
     "test:probability-lab-sampling": "node Tools/probability-lab/test/smoke-sampling.mjs",
+    "test:probability-remote": "node Tools/probability-lab/test/smoke-remote.mjs",
     "test:tape-diagram-core": "node Tools/tape-diagram-builder/test/td-core.test.mjs",
     "test:tape-diagram": "node Tools/tape-diagram-builder/test/smoke-tape-diagram.mjs",
     "test:protractor-angle-maker-core": "node Tools/protractor-angle-maker/test/pa-core.test.mjs",
