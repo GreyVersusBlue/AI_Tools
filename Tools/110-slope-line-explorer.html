@@ -519,7 +519,8 @@
     var W = 1100, H = Math.round(W * vb[3] / vb[2]), foot = 100;
     var clone = cleanClone();
     var unit = vb[2] / W;
-    var css = SNAP_CSS.replace(/(\d+(?:\.\d+)?)px/g, function (m, n) { return n.charAt(0) === '.' || Number(n) < 1 ? m : r3(Number(n) * unit) + ''; });
+    // sizes under 1 are already plane units (.5px text) and stay; the rest are px of the picture
+    var css = SNAP_CSS.replace(/(\d*\.?\d+)px/g, function (m, n) { return Number(n) < 1 ? m : r3(Number(n) * unit) + ''; });
     clone.insertBefore(sv('style', null, css), clone.firstChild);
     var outer = sv('svg', { xmlns: SVGNS, width: W, height: H + foot, viewBox: '0 0 ' + W + ' ' + (H + foot) });
     outer.appendChild(sv('rect', { width: W, height: H + foot, fill: '#fff' }));
