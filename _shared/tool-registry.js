@@ -1350,7 +1350,14 @@
       file: 'Tools/100-percent-bar-grid.html',
       category: 'math',
       /* The tab, the numbers in the boxes (cents and tenths of a percent)
-         and the two ticks; no student data. */
+         and the two ticks; no student data. The tab is one of of, change,
+         discount, extra or money (AI-473: "Money and error"; an unknown tab
+         opens "of"). The Money tab's numbers sit under one `mon` field of
+         the same key, written only once a Money field has been used: the
+         panel (interest, markup or error; an unknown one opens interest),
+         principal, cost and sales in cents, rate, markup and commission in
+         tenths of a percent, years 1 to 30, and the measured and accepted
+         values in hundredths (they may be negative; accepted is never 0). */
       keys: [
         { k: 'pbg:settings' },
       ],
