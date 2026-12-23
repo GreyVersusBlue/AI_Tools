@@ -409,7 +409,7 @@ try {
     await settle(fp, 400);
     for (const [c, k, n] of BIG) {
       const problems = new Set();
-      let smallest = 999, bottom = 0, side = 0, scroll = 0;
+      let smallest = 999, bottom = 0, side = 0, scroll = 0, gap = 9999;
       for (let i = 0; i < n; i++) {
         await fp.evaluate(([c, k, i]) => { window.cy.setCycle(c, 'quiet', k || undefined); window.cy.go(i, 'quiet'); }, [c, k, i]);
         await settle(fp, 120);
@@ -445,16 +445,19 @@ try {
           for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++) if (hit(nodes[a].box, nodes[b].box)) out.push('nodes ' + nodes[a].id + ' and ' + nodes[b].id + ' overlap');
           const small = Math.min(...[...svg.querySelectorAll('text')].map(t => parseFloat(getComputedStyle(t).fontSize) * sc));
           const app = document.getElementById('simApp');
-          return { out, small, bottom: document.getElementById('stage').getBoundingClientRect().bottom, side: document.getElementById('side').getBoundingClientRect().bottom, scroll: app.scrollHeight - app.clientHeight };
+          return { out, small, bottom: document.getElementById('stage').getBoundingClientRect().bottom, side: document.getElementById('side').getBoundingClientRect().bottom, gap: document.getElementById('side').getBoundingClientRect().top - document.getElementById('stage').getBoundingClientRect().bottom, scroll: app.scrollHeight - app.clientHeight };
         });
         r.out.forEach(x => problems.add(x));
-        smallest = Math.min(smallest, r.small); bottom = Math.max(bottom, r.bottom); side = Math.max(side, r.side); scroll = Math.max(scroll, r.scroll);
+        smallest = Math.min(smallest, r.small); bottom = Math.max(bottom, r.bottom); side = Math.max(side, r.side); scroll = Math.max(scroll, r.scroll); gap = Math.min(gap, r.gap);
       }
       const tag = `${c}${k ? ':' + k : ''} at ${w}x${h}`;
       eq([...problems], [], `${tag}: every word is inside its box and the picture, under no other word`);
       ok(smallest >= 24, `${tag}: the smallest word is ${smallest.toFixed(1)} px as drawn, at least 24`);
       ok(bottom <= h, `${tag}: the stage and its caption are whole on the screen (bottom ${Math.round(bottom)})`);
-      ok(side <= h + 0.5 && scroll <= 1, `${tag}: the side column ends on the screen and the projector does not scroll (bottom ${Math.round(side)}, scroll ${Math.round(scroll)})`);
+      // Under 1100 px the page is one column (sim-kit.css): the controls start under the picture and the projector scrolls to
+      // them. Until AI-458 this check passed there because the picture was drawn OVER the controls.
+      if (w <= 1100) ok(gap >= 0 && side - scroll <= h + 0.5, `${tag}: the side column starts under the stage and can be scrolled to its end (gap ${Math.round(gap)}, bottom ${Math.round(side)}, scroll ${Math.round(scroll)})`);
+      else ok(side <= h + 0.5 && scroll <= 1, `${tag}: the side column ends on the screen and the projector does not scroll (bottom ${Math.round(side)}, scroll ${Math.round(scroll)})`);
     }
     eq(fp.__errs, [], `no page or console errors on the projector at ${w}x${h}`);
     await fp.close();
