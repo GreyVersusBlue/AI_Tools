@@ -35,13 +35,14 @@ for (const c of data.categories) {
   const m = html.match(new RegExp('data-cat="' + c.key + '"[\\s\\S]*?<span class="cat-count">(\\d+) tools?</span>'));
   ok(m && +m[1] === c.rows.length, 'category count is the row count: ' + c.key);
   ok(m && m[0].endsWith(c.rows.length === 1 ? ' tool</span>' : ' tools</span>'), 'category count is singular for one tool (AI-63, L13): ' + c.key);
-  const inBlock = html.match(new RegExp('<details class="cat" data-cat="' + c.key + '"[\\s\\S]*?</details>'))[0];
-  ok((inBlock.match(/<a class="row ink"/g) || []).length === c.rows.length, 'rows in the page block: ' + c.key);
+  const inBlock = html.match(new RegExp('<section class="cat" data-cat="' + c.key + '"[\\s\\S]*?</section>'))[0];
+  ok((inBlock.match(/<a class="row"/g) || []).length === c.rows.length, 'rows in the page block: ' + c.key);
 }
-ok(new RegExp(total + ' records · local only').test(html), 'the records count is the row count');
-ok(new RegExp('<dd>' + total + ' tools ').test(html), 'the tools count is the row count');
+ok(html.includes('<span id="tool-total">' + total + '</span> free tools'), 'the tool count on Start here is the row count');
+ok(html.includes('id="popularRows" data-tools="' + data.popular.join(' ') + '"'), 'the popular tools are the data\'s');
+for (const bad of [undefined, [], ['no-such-tool'], [data.popular[0], data.popular[0]]]) ok((() => { try { render(html, { ...data, popular: bad }); return false; } catch { return true; } })(), 'a popular list that is ' + JSON.stringify(bad) + ' is an error');
 const live = html.slice(html.indexOf('<div class="rows" id="rows">'));
-ok((live.match(/<a class="row ink"/g) || []).length === total, 'every row on the page is in the data');
+ok((live.match(/<a class="row"/g) || []).length === total, 'every row on the page is in the data');
 
 // mutants: the renderer must see a changed row and a changed count
 const copy = JSON.parse(JSON.stringify(data));
@@ -88,8 +89,8 @@ ok(render(html, data) === html, 'the README fields leave index.html unchanged');
 const hist = fs.readFileSync(path.join(site, 'HISTORY.md'), 'utf8');
 const stamp = historyStamp(hist);
 ok(/^20\d\d-\d\d-\d\d$/.test(stamp), 'the stamp is a date: ' + stamp);
-ok(render(html, data, stamp) === html, 'index.html carries the HISTORY stamp in memo-date and rev');
-ok(html.includes('<dd id="memo-date">' + stamp + '</dd>') && html.includes('<span id="rev">' + stamp + '</span>'), 'both dates are the stamp');
+ok(render(html, data, stamp) === html, 'index.html carries the HISTORY stamp in rev');
+ok(html.includes('<span id="rev">' + stamp + '</span>'), 'the footer date is the stamp');
 ok(render(html, data, '2001-01-01') !== html, 'mutant: another stamp changes the render');
 ok(historyStamp('## a 2026-01-02\n## b 2026-03-04 x\n## c\ntext 2030-01-01') === '2026-03-04', 'the stamp is the newest dated ## heading, not body text');
 ok(throws(() => historyStamp('## none\n')), 'no dated heading is an error');
@@ -129,10 +130,10 @@ for (const r of rows) {
   ok(out.includes('<span class="pin"' + (r.pin ? ' aria-label="Pin ' + r.pin + ' to My Tools"' : '') + '></span>'), 'only a row whose pin names something else carries a static label: ' + r.tool);
 }
 ok(rows.some(r => r.pin), 'at least one row names its pin differently (keeps the static-label branch tested)');
-ok(throws(() => renderRow({ ...plain, scribble: 'M0 0' })), 'a row still carrying a scribble is an error (the ring is one shared shape)');
+ok(throws(() => renderRow({ ...plain, scribble: 'M0 0' })), 'a row still carrying a scribble is an error');
 const tpl = html.match(/<template id="row-parts">([\s\S]*?)<\/template>/);
-ok(tpl && (tpl[1].match(/<svg /g) || []).length === 3, 'index.html has the one row-parts template, with the star, the ring and the arrow');
-ok(html.indexOf('<template id="row-parts">') > html.lastIndexOf('    </details>\n') && html.indexOf("getElementById('row-parts')") > 0, 'the template sits outside the generated blocks, and the script reads it');
+ok(tpl && (tpl[1].match(/<svg /g) || []).length === 1, 'index.html has the one row-parts template, with the star');
+ok(html.indexOf('<template id="row-parts">') > html.lastIndexOf('    </section>\n') && html.indexOf("getElementById('row-parts')") > 0, 'the template sits outside the generated blocks, and the script reads it');
 const perRow = rows.reduce((n, r) => n + Buffer.byteLength(renderRow(r)), 0) / rows.length;
 ok(perRow < 1200, 'a row is under 1,200 bytes on average (1,936 before AI-161; now ' + Math.round(perRow) + ')');
 // G03 (AI-183, part 1): the "I need to…" task cards come from the data's `tasks`; names and hrefs come from the rows
@@ -143,7 +144,7 @@ ok(tasksBlock.includes(renderTasks(data)), 'index.html carries the render of the
 ok(/<section id="tasks" hidden aria-label="Tools by task">/.test(tasksBlock), 'the task section is rendered hidden (part 2 adds the switch)');
 ok(html.indexOf(TASKS_START) < html.indexOf('<div class="rows" id="rows">'), 'the task section sits above the rows, outside #rows');
 ok((tasksBlock.match(/<article data-task="/g) || []).length === data.tasks.length, 'an article per task');
-ok((tasksBlock.match(/<h2>/g) || []).length === data.tasks.length, 'an h2 per task');
+ok((tasksBlock.match(/<h3>/g) || []).length === data.tasks.length && (tasksBlock.match(/<h2>/g) || []).length === 1, 'an h3 per task under one h2');
 const bySlugT = new Map(rows.map(r => [r.tool, r]));
 for (const t of data.tasks) {
   ok(t.tools.length >= 4 && t.tools.length <= 6, 'four to six tools: ' + t.id);
