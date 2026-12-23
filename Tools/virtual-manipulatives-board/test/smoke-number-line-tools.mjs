@@ -59,7 +59,13 @@ const fresh = async (seed) => {
 const working = () => page.evaluate(() => JSON.parse(localStorage.getItem('vmb_working_v1') || 'null'));
 const tool = async (name) => { await page.click(`[data-nl-tool="${name}"]`); await settle(page, 60); };
 const readout = () => page.evaluate(() => ({ main: document.getElementById('nlReadoutMain').textContent, extra: document.getElementById('nlReadoutExtra').textContent, note: document.getElementById('nlReadoutNote').textContent }));
-const setRange = async (min, max) => { if (await page.$eval('#pane-numberline', e => e.classList.contains('is-fullscreen'))) { await page.click('#lineFullscreenBtn'); await settle(page, 300); } await page.fill('#nlMin', String(min)); await page.fill('#nlMax', String(max)); await page.press('#nlMax', 'Enter'); await page.evaluate(() => document.getElementById('nlMax').dispatchEvent(new Event('change', { bubbles: true }))); await settle(page, 60); };
+/** The range boxes are put away on stage: leave, set, and go back in if that is where it was (so a test says what it measured there). */
+const setRange = async (min, max) => {
+  const was = await page.$eval('#pane-numberline', e => e.classList.contains('is-fullscreen'));
+  if (was) { await page.click('#lineFullscreenBtn'); await settle(page, 300); }
+  await page.fill('#nlMin', String(min)); await page.fill('#nlMax', String(max)); await page.press('#nlMax', 'Enter'); await page.evaluate(() => document.getElementById('nlMax').dispatchEvent(new Event('change', { bubbles: true }))); await settle(page, 60);
+  if (was) { await page.click('#lineFullscreenBtn'); await settle(page, 350); }
+};
 const setStart = async (n) => { await page.fill('#nlStart', String(n)); await page.press('#nlStart', 'Enter'); await settle(page, 30); };
 const addJump = async (n) => { await page.fill('#nlStep', String(n)); await page.click('#nlAddJump'); await settle(page, 30); };
 const arcCount = () => page.$$eval('#nlOverlay path', ps => ps.filter(p => / [AC]/.test(p.getAttribute('d'))).length);
@@ -238,11 +244,27 @@ await page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await 
 eq(await page.$eval('#pane-numberline', e => e.classList.contains('nl-printing')), false, 'afterprint: the screen layout is back');
 await endsOnTicks('after printing, on the screen again');
 {
-  await page.emulateMedia({ media: 'print' });
-  const pdf = await page.pdf({ format: 'Letter', printBackground: true });
-  await page.emulateMedia({ media: null });
-  ok(pdf.length > 5000 && (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length === 1, 'the printout is one page (the card does not spill a blank page)');
-  await settle(page, 200); await endsOnTicks('after the PDF');
+  // real paper: Letter and A4, portrait, 0.4 and 0.5 in margins (the first tests printed with none), each tool, one sheet each
+  const sheets = async (label) => {
+    await page.emulateMedia({ media: 'print' });
+    const bad = [];
+    for (const format of ['Letter', 'A4']) for (const m of [0.4, 0.5]) {
+      const pdf = await page.pdf({ format, printBackground: true, margin: { top: m + 'in', bottom: m + 'in', left: m + 'in', right: m + 'in' } });
+      const n = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+      if (n !== 1) bad.push(`${format} ${m} in: ${n} pages`);
+    }
+    await page.emulateMedia({ media: null });
+    eq(bad, [], `${label}: the printout is one page on Letter and A4 with 0.4 and 0.5 in margins`);
+  };
+  await tool('markers'); await sheets('Markers');
+  await tool('jumps'); await sheets('Jumps (3 jumps)');
+  await tool('inequality'); await page.fill('#nlRayAt', '-2'); await page.press('#nlRayAt', 'Enter'); await sheets('Inequality');
+  await tool('distance'); await page.fill('#nlDistA', '-3'); await page.press('#nlDistA', 'Enter'); await page.fill('#nlDistB', '4'); await page.press('#nlDistB', 'Enter'); await sheets('Distance');
+  await tool('inequality'); await page.fill('#nlRayAt', ''); await page.press('#nlRayAt', 'Enter'); await tool('distance'); await page.fill('#nlDistA', ''); await page.press('#nlDistA', 'Enter'); await page.fill('#nlDistB', ''); await page.press('#nlDistB', 'Enter');
+  await tool('jumps'); await page.click('#nlClearJumps'); await setStart(-8); await addJump(1); for (let i = 0; i < 19; i++) await page.click('#nlRepeatJump'); await settle(page, 60);
+  await sheets('Jumps (20 jumps, the sum runs over lines)');
+  await page.click('#nlClearJumps'); await setStart(-3); await addJump(5); await addJump(-2);
+  await settle(page, 200); await endsOnTicks('after the PDFs');
 }
 
 /* ═══ 6. labels never touch anything: every setting ═══════════════════════════════════════════════════════ */
@@ -458,6 +480,12 @@ for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, f
   eq(nBad.slice(0, 4), [], `${w}x${h}${full ? ' fullscreen' : ''}: ${tot} random problems: every label touches its own arc, is nearer it than any other, and touches nothing else`);
   eq(lastMissing, 0, `${w}x${h}${full ? ' fullscreen' : ''}: the last jump always has its label`);
   eq(noteWrong, 0, `${w}x${h}${full ? ' fullscreen' : ''}: the pane says labels are left off exactly when some are`);
+  eq(rs.filter(r => r.noteMoves).length, 0, `${w}x${h}${full ? ' fullscreen' : ''}: the "left off" line arriving never moves or shrinks the card above it`);
+  if (full) {
+    const withNote = rs.filter(r => r.labels < r.n);
+    ok(withNote.length > 0 || rs.length < 50, `${w}x${h} fullscreen: some problems lose a label, so the note is tried (${withNote.length})`);
+    eq(withNote.filter(r => r.noteSize < 24 || !r.noteOnScreen).length, 0, `${w}x${h} fullscreen: the note is seen on stage, 24 px or more, inside the screen (${withNote.length} problems)`);
+  }
   eq(short.slice(0, 3), [], `${w}x${h}${full ? ' fullscreen' : ''}: problems of 2 or 3 jumps keep every label (${rs.filter(r => r.n <= 3).length} of them)`);
   ok(all / tot >= 0.85, `${w}x${h}${full ? ' fullscreen' : ''}: ${all} of ${tot} problems keep every label (${Math.round(100 * all / tot)}%; the rest, of 4 to 6 jumps, say so)`);
 }
@@ -577,10 +605,115 @@ for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, t
   const shownDefault = await page.$$eval('.nl-tick-label', e => e.filter(x => x.offsetParent !== null).length);
   eq(shownDefault, 21, `${w}x${h}${full ? ' fullscreen' : ''}: ${M}10..10 shows all 21 numbers, as it always did`);
 }
+/* A line nobody touched shows every number wherever they have room: measured with none thinned, a gap of 4 px or more between
+   neighbours means all of them show (what main always showed); under 2 px means some must go. Page and stage, both fonts. */
+const naturalGap = () => page.evaluate(() => {
+  const ls = [...document.querySelectorAll('.nl-tick-label')], was = ls.map(l => l.classList.contains('nl-thin'));
+  ls.forEach(l => l.classList.remove('nl-thin'));
+  const rs = ls.map(l => l.getBoundingClientRect()); let min = Infinity;
+  for (let i = 1; i < rs.length; i++) min = Math.min(min, rs[i].left - rs[i - 1].right);
+  ls.forEach((l, i) => l.classList.toggle('nl-thin', was[i]));
+  return { min, n: ls.length, fs: parseFloat(getComputedStyle(ls[0]).fontSize) };
+});
+const sawRoom = { all: 0, thinned: 0 }, roomFails = [];
+for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, false], [1024, 768, true], [1920, 1080, true]]) {
+  await fullscreen(false); await page.setViewportSize({ width: w, height: h }); await settle(page, 150);
+  await tool('markers'); await page.evaluate(() => document.getElementById('clearMarkersBtn').click());
+  if (full) await fullscreen(true);
+  for (const [lo, hi] of [[-10, 10], [-15, 15], [-20, 20], [0, 30], [-30, 30], [0, 60]]) {
+    await setRange(lo, hi);
+    const inFull = await page.$eval('#pane-numberline', e => e.classList.contains('is-fullscreen'));
+    if (inFull !== full) roomFails.push(`${w}x${h} ${lo}..${hi}: wanted fullscreen ${full}`);
+    const gp = await naturalGap(), shown = await page.$$eval('.nl-tick-label', e => e.filter(x => x.offsetParent !== null).length);
+    const need = 3 - 0.14 * gp.fs;   // 3 px between the digits themselves; the boxes may overlap by the air at a glyph's sides
+    if (gp.min >= need + 1) { sawRoom.all++; if (shown !== gp.n) roomFails.push(`${w}x${h}${full ? ' fs' : ''} ${lo}..${hi}: numbers have ${gp.min.toFixed(1)} px between them but ${shown} of ${gp.n} show`); }
+    else if (gp.min < need - 1) { sawRoom.thinned++; if (shown === gp.n) roomFails.push(`${w}x${h}${full ? ' fs' : ''} ${lo}..${hi}: numbers touch (${gp.min.toFixed(1)} px) but all ${gp.n} show`); }
+  }
+}
+eq(roomFails.slice(0, 4), [], `Markers, 5 sizes x 6 ranges, stage included: every number shows where its digits have 4 px of room, some go only where they touch (${sawRoom.all} full, ${sawRoom.thinned} thinned)`);
+ok(sawRoom.all >= 8 && sawRoom.thinned >= 3, 'the loop met both kinds of line');
+{
+  // the five lines main numbers in full (checked by eye against main's own page): none loses a number here. DejaVu's minus is 12 px wider than
+  // a hyphen at 24 px, so on stage the last two have no room for every real minus there and may thin (they say so in the report); the rest never.
+  const dejavu = await page.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.font = '400 24px ' + getComputedStyle(document.body).fontFamily; return c.measureText('\u221215').width > 44; });
+  const pins = [[1024, 768, -10, 10, true, 21], [1280, 720, -10, 10, true, 21], [1280, 720, -20, 20, false, 41], [1280, 720, -15, 15, true, dejavu ? 0 : 31], [1920, 1080, -20, 20, true, dejavu ? 0 : 41]];
+  const got = [];
+  for (const [w, h, lo, hi, full, want] of pins) {
+    await fullscreen(false); await page.setViewportSize({ width: w, height: h }); await settle(page, 150);
+    await setRange(lo, hi); await fullscreen(full);
+    const n = await page.$$eval('.nl-tick-label', e => e.filter(x => x.offsetParent !== null).length);
+    if (want ? n !== want : n < (hi - lo) / 2) got.push(`${w}x${h}${full ? ' fs' : ''} ${lo}..${hi}: ${n}`);
+  }
+  eq(got, [], `Markers: the lines main numbers in full keep every number (${dejavu ? 'DejaVu: the two widest may thin' : 'default font: all five'})`);
+  await fullscreen(false); await page.setViewportSize({ width: 1280, height: 720 }); await setRange(-10, 10);
+}
+await setRange(-10, 10);
 await fullscreen(false); await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 150);
 await setRange(0, 60); await tool('jumps'); await page.click('#nlClearJumps'); await setStart(7); await addJump(13); await addJump(-6);
 await tickProblems('jumps on 0..60: the start 7, the landings 20 and 14 are numbered', [0, 60, 7, 20, 14]);
 await setRange(-10, 10);
+
+/* ═══ 6i. thinned numbers keep the start and the answer; the stage notes; the printed numbers ═══════════════ */
+console.log('6i. The answer is numbered; notes on stage; printed numbers');
+{
+  const probs = [];
+  const rnd = seeded(777);
+  for (let i = 0; i < 60; i++) probs.push(randomProblem(rnd, 2 + Math.floor(rnd() * 5), -20, 20));
+  probs.push({ lo: -20, hi: 20, start: 6, steps: [3, -3, 4, -3, 1, -8] });
+  const lost = [];
+  for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
+    await fullscreen(false); await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
+    await tool('jumps'); await fullscreen(true);
+    const rs = await page.evaluate((probs) => {
+      const set = (id, v) => { const e = document.getElementById(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
+      const out = [];
+      for (const c of probs) {
+        set('nlMin', c.lo); set('nlMax', c.hi); document.getElementById('nlClearJumps').click(); set('nlStart', c.start);
+        c.steps.forEach(a => { set('nlStep', a); document.getElementById('nlAddJump').click(); });
+        const end = c.start + c.steps.reduce((a, b) => a + b, 0), ls = [...document.querySelectorAll('.nl-tick-label')];
+        const shown = (v) => ls[v - c.lo].offsetParent !== null;
+        out.push({ c, startShown: shown(c.start), endShown: shown(end), thinned: ls.some(l => l.offsetParent === null) });
+      }
+      return out;
+    }, probs);
+    rs.forEach(r => { const end = r.c.start + r.c.steps.reduce((a, b) => a + b, 0); if (!r.endShown || (!r.startShown && Math.abs(end - r.c.start) > 2)) lost.push(`${w}: ${JSON.stringify(r.c)} start ${r.startShown} answer ${r.endShown}`); });
+    ok(w === 1920 || rs.some(r => r.thinned), `${w}x${h} fullscreen, ${M}20..20: some numbers are thinned here (so the check means something)`);
+  }
+  eq(lost.slice(0, 3), [], `${M}20..20 on stage, 3 sizes x ${probs.length} problems: the answer always keeps its number, and the start too unless it is within 2 of the answer (${lost.length} lost)`);
+}
+{
+  // the stage shows the notes (they were put away there): left-off labels, a marker off the line
+  await fullscreen(false); await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 200);
+  await tool('jumps'); await setRange(-10, 10); await page.click('#nlClearJumps'); await setStart(6);
+  for (const a of [3, -3, 4, -3, 1, -8]) await addJump(a);
+  await fullscreen(true);
+  const seen = () => page.$eval('#nlOffNote', e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return { text: e.textContent, ok: c.display !== 'none' && c.visibility === 'visible' && r.height > 0 && r.bottom <= innerHeight, size: parseFloat(c.fontSize), live: e.getAttribute('role') }; });
+  const n1 = await seen();
+  ok(n1.ok && /left off/.test(n1.text) && n1.size >= 24, `on stage the "labels are left off" line is seen at ${n1.size} px: ${n1.text}`);
+  const mutations = await page.evaluate(() => new Promise(res => {
+    const n = document.getElementById('nlOffNote'); let c = 0; const mo = new MutationObserver(m => { c += m.length; }); mo.observe(n, { childList: true, characterData: true, subtree: true, attributes: true });
+    document.getElementById('nlStart').dispatchEvent(new Event('change', { bubbles: true })); window.dispatchEvent(new Event('resize'));
+    setTimeout(() => { mo.disconnect(); res(c); }, 300);
+  }));
+  eq(mutations, 0, 'and a redraw with the same words does not rewrite the note (a reader says it once)');
+  await fullscreen(false);
+  await tool('markers'); await page.evaluate(() => document.getElementById('clearMarkersBtn').click());
+  await setRange(-10, 10);
+  await page.evaluate(() => { const r = document.getElementById('nlLine').getBoundingClientRect(); [0.97, 0.03].forEach(f => document.getElementById('nlLine').dispatchEvent(new MouseEvent('click', { clientX: r.left + r.width * f, clientY: r.top, bubbles: true }))); });
+  await setRange(-3, 3);
+  await fullscreen(true);
+  const n2 = await seen();
+  ok(n2.ok && /markers are off the line/.test(n2.text) && n2.size >= 24, `on stage "2 markers are off the line" is seen at ${n2.size} px: ${n2.text}`);
+  await fullscreen(false); await setRange(-10, 10);
+  eq(await page.$$eval('#nlMarkers .nl-marker', e => e.length), 2, 'the markers are back with the range');
+  await page.evaluate(() => document.getElementById('clearMarkersBtn').click());
+}
+{
+  // on paper -10..10 shows every number where they fit at the print size
+  const shownOn = async () => { await page.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await settle(page, 120); const r = await page.$$eval('.nl-tick-label', e => e.filter(x => x.offsetParent !== null).length); await page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await settle(page, 120); return r; };
+  for (const t of ['markers', 'jumps', 'inequality', 'distance']) { await tool(t); eq(await shownOn(), 21, `printed ${M}10..10 (${t}): all 21 numbers`); }
+  await tool('markers');
+}
 
 /* ═══ 6h. the chrome around the tools ═════════════════════════════════════════════════════════════════ */
 console.log('6h. Clear markers, Rebuild, notes, wide ranges');
@@ -606,6 +739,9 @@ eq((await working()).state.line.markers, [], 'Markers on and no tool work: Rebui
 await page.fill('#nlMax', '100000'); await page.evaluate(() => document.getElementById('nlMax').dispatchEvent(new Event('change', { bubbles: true }))); await settle(page, 200);
 eq([await page.$eval('#nlMax', e => e.value), await page.$$eval('.nl-tick', e => e.length)], ['10', 21], 'a range of 100000 steps is turned down, the boxes go back and the line is as it was');
 ok(/too long to draw/.test(await page.$eval('#saveStatus', e => e.textContent)), 'with the reason: ' + await page.$eval('#saveStatus', e => e.textContent));
+await page.fill('#nlMax', '20'); await page.evaluate(() => document.getElementById('nlMax').dispatchEvent(new Event('change', { bubbles: true }))); await settle(page, 100);
+eq(await page.$eval('#saveStatus', e => e.textContent), '', 'and a good range entered after it takes the message away');
+await page.fill('#nlMax', '10'); await page.evaluate(() => document.getElementById('nlMax').dispatchEvent(new Event('change', { bubbles: true }))); await settle(page, 100);
 // markers off the line
 await fresh();
 await page.mouse.click(box0.x + box0.w * 0.9, box0.y); await page.mouse.click(box0.x + box0.w * 0.1, box0.y);

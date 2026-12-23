@@ -405,7 +405,7 @@
     "Tools/virtual-manipulatives-board/test/smoke-readout.mjs": 21,
     "Tools/virtual-manipulatives-board/test/smoke-factor-frame.mjs": 156,
     "Tools/virtual-manipulatives-board/test/smoke-saved-work.mjs": 11,
-    "Tools/virtual-manipulatives-board/test/smoke-number-line-tools.mjs": 190,
+    "Tools/virtual-manipulatives-board/test/smoke-number-line-tools.mjs": 270,
     "Tools/art-portfolio-label-maker/test/smoke-reference-sheet.mjs": 5,
     "Tools/art-portfolio-label-maker/test/smoke-bulk-photos.mjs": 5,
     "Tools/art-portfolio-label-maker/test/smoke-studio.mjs": 18,

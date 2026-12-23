@@ -111,9 +111,14 @@ export const sweep = (page, problems) => page.evaluate(async ([gsrc, csrc, probl
     document.getElementById('nlClearJumps').click(); set('nlStart', c.start);
     c.steps.forEach(a => { set('nlStep', a); document.getElementById('nlAddJump').click(); });
     const g = geometry(), cl = clashes(g), n = c.steps.length;
-    const noteShown = !document.getElementById('nlOffNote').hidden && /left off/.test(document.getElementById('nlOffNote').textContent);
+    // the note counts only if it can be SEEN: a box, displayed, visible, with the words (not merely a hidden attribute)
+    const nt = document.getElementById('nlOffNote'), ncs = getComputedStyle(nt), nb = nt.getBoundingClientRect();
+    const noteShown = ncs.display !== 'none' && ncs.visibility === 'visible' && nb.width > 0 && nb.height > 0 && /left off/.test(nt.textContent);
+    const card = document.getElementById('numberLineWrap'), h0 = card.getBoundingClientRect().height, y0 = card.getBoundingClientRect().top, nh = nt.hidden;
+    nt.hidden = true; const h1 = card.getBoundingClientRect().height, y1 = card.getBoundingClientRect().top; nt.hidden = nh;
+    const noteSize = parseFloat(ncs.fontSize), noteBelow = nb.bottom <= innerHeight + 0.5 || !document.getElementById('pane-numberline').classList.contains('is-fullscreen');
     out.push({ c, n, arcs: g.arcs.length, labels: g.labels.length, bad: cl[0] || '', lastMissing: !g.labels.some(l => l.jump === n - 1),
-      noteWrong: noteShown === (g.labels.length === n), minSize: g.labels.reduce((m, l) => Math.min(m, l.size), 99) });
+      noteWrong: noteShown === (g.labels.length === n), noteMoves: Math.abs(h0 - h1) > 0.5 || Math.abs(y0 - y1) > 0.5, noteSize: noteShown ? noteSize : 99, noteOnScreen: noteShown ? noteBelow : true, minSize: g.labels.reduce((m, l) => Math.min(m, l.size), 99) });
   }
   return out;
 }, [pageGeometry.toString(), clashes.toString(), problems]);

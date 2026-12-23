@@ -14785,8 +14785,7 @@ every year the same unit comes around.
   (a brace and "|−3 − 4| = 7") beside Markers, which stays the default. Saved inside the board's `line` only when used;
   the line's PNG snapshot (it was blank) now draws the line and the tool. `smoke-number-line-tools.mjs`. Fractions on the
   line are not built.
-- **080 number line: print.** The card prints at its own size (6.6 x 3 in) with the arcs on the ticks; the whole pane still prints with its
-  controls, and a "Print number line" that prints the card and its sum alone would be tidier (AI-465, 2026-12-23).
+- **080 number line: print.** The card prints at its own size (6.6 x 3 in) with the arcs on the ticks, one sheet at 0.4 and 0.5 in margins (with a tool on, the tool buttons and the how-to line stay off the paper); the page's header still prints, and a "Print number line" that prints the card and its sum alone would be tidier (AI-465, 2026-12-23).
 - **080 number line: crowded jumps.** About one random problem in ten of 4 to 6 jumps over the same few units leaves a label off (the
   pane says so; the sum has them all), and a 1-unit back-and-forth over a 40-unit line at 1024x768 fullscreen under DejaVu loses one
   even with three jumps. Arcs below the line for backward jumps would clear most of it if the tick numbers can be moved (AI-465).
