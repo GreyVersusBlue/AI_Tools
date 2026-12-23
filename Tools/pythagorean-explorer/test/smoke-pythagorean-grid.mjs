@@ -161,6 +161,101 @@ try {
     await page.context().close();
   }
 
+  // ---- AI-468 fix pass: every order of the three boxes, the quick triangles, the label, a drag past the frame ----
+  {
+    const state = page => page.evaluate(() => ({
+      any: document.getElementById('anyBox').checked, anyOff: document.getElementById('anyBox').disabled,
+      grid: document.getElementById('gridBox').checked, snap: document.getElementById('snapBox').checked, snapOff: document.getElementById('snapBox').disabled,
+      squares: document.querySelectorAll('#scene .sq').length, gv: !!document.querySelector('#scene .gv-frame'),
+      readout: document.getElementById('readout').textContent, label: document.getElementById('stage').getAttribute('aria-label'),
+      hintHidden: document.getElementById('gridHint').hidden, legendHidden: document.getElementById('legend').hidden
+    }));
+    const steps = {
+      any: p => p.click('#anyBox'), grid: p => p.click('#gridBox'), snap: p => p.click('#snapBox'), quick: p => p.click('#quick button:nth-child(2)')
+    };
+    const bad = [];
+    let n = 0;
+    // every sequence of up to three steps out of the four (any, grid, snap, a quick triangle); a disabled box is skipped, as a click would be
+    const seqs = [];
+    const names = Object.keys(steps);
+    for (const a of names) { seqs.push([a]); for (const b of names) { seqs.push([a, b]); for (const c of names) seqs.push([a, b, c]); } }
+    const page = await open();
+    for (const seq of seqs) {
+      await page.reload({ waitUntil: 'load' }); await settle(page, 60);
+      for (const k of seq) {
+        const off = await page.evaluate(k => k === 'any' ? document.getElementById('anyBox').disabled : k === 'snap' ? document.getElementById('snapBox').disabled : false, k);
+        if (!off) await steps[k](page);
+      }
+      await settle(page, 30);
+      const st = await state(page); n++;
+      const why = [];
+      if (st.grid) {
+        if (st.any) why.push('Any triangle is ticked with the grid on');
+        if (!st.gv || st.squares) why.push('the grid is on but the stage is not the grid view');
+        if (!st.snap || !st.snapOff || !st.anyOff) why.push('with the grid on snapping must be on and both boxes locked');
+        if (!/coordinate grid/.test(st.label)) why.push('the stage label does not say it is a grid: ' + st.label);
+        if (st.hintHidden) why.push('the hint is hidden');
+        if (!/Counted on the grid/.test(st.readout)) why.push('the readout does not count the legs');
+      } else {
+        if (st.gv) why.push('the grid is off but the grid view shows');
+        if (st.snapOff || st.anyOff) why.push('the grid is off but a box is still locked');
+        if (!st.hintHidden) why.push('the grid is off but its hint shows');
+        if (st.any && st.squares) why.push('Any triangle shows the squares');
+        if (!st.any && !st.squares) why.push('the right triangle shows no squares');
+        if (/coordinate grid/.test(st.label) && !st.grid) why.push('the stage label says grid with the grid off');
+        if (st.any !== /Any triangle/.test(st.readout)) why.push('the readout does not match the Any triangle box');
+      }
+      if (why.length) bad.push(seq.join(' > ') + ': ' + why.join('; '));
+    }
+    eq(bad.slice(0, 6), [], `grid, Any triangle, snapping and a quick triangle in all ${n} orders: the boxes, the stage, the readout, the hint and the stage's label always agree`);
+    // ticking the grid from Any triangle shows the right triangle on the grid; unticking leaves the right triangle
+    await page.reload({ waitUntil: 'load' }); await settle(page, 100);
+    await page.click('#anyBox'); await page.click('#gridBox'); await settle(page, 150);
+    let st = await state(page);
+    ok(!st.any && st.grid && st.gv, 'Any triangle, then the grid: the right triangle is shown on the grid and Any triangle is unticked');
+    await page.click('#gridBox'); await settle(page, 150);
+    st = await state(page);
+    ok(!st.any && !st.grid && st.squares === 3, 'then the grid off: the right triangle with its three squares, Any triangle still off and free');
+    // an unsnapped 3.4 comes back; a leg moved on the grid stays moved
+    await page.reload({ waitUntil: 'load' }); await settle(page, 100);
+    await page.click('#snapBox');
+    await page.focus('#handles [data-corner="B"]');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowRight');
+    ok(/11\.56 \+ 16/.test(await readout(page)), 'unsnapped, B was moved to 3.4 (3.4² = 11.56)');
+    await page.click('#gridBox'); await settle(page, 150);
+    ok(/a = 3 units/.test(await readout(page)), 'on the grid the leg is 3');
+    await page.click('#gridBox'); await settle(page, 150);
+    st = await state(page);
+    ok(/11\.56 \+ 16/.test(st.readout) && !st.snap, `unticking the grid gives the unsnapped 3.4 back and snapping as it was (${st.readout.slice(0, 60)}, snap ${st.snap})`);
+    await page.click('#gridBox'); await settle(page, 100);
+    await page.focus('#handles [data-corner="B"]'); await page.keyboard.press('ArrowRight'); await settle(page, 80);
+    await page.click('#gridBox'); await settle(page, 100);
+    ok(/16 \+ 16 = 32/.test(await readout(page)), 'a leg moved on the grid stays where it was moved when the grid is switched off');
+    await page.context().close();
+
+    // dragging a corner past the frame: every label stays on the stage, while the pointer is down and after
+    const dragPage = await open();
+    await dragPage.check('#gridBox'); await settle(dragPage, 200);
+    const onStage = () => dragPage.evaluate(() => {
+      const svg = document.getElementById('stage'), vb = svg.viewBox.baseVal;
+      return [...document.querySelectorAll('#scene text.gv-a, #scene text.gv-b, #scene text.gv-c')].map(t => { const b = t.getBBox(); return b.x >= -0.5 && b.y >= -0.5 && b.x + b.width <= vb.width + 0.5 && b.y + b.height <= vb.height + 0.5; });
+    });
+    const centre = c => dragPage.$eval(`#handles [data-corner="${c}"] circle.dot`, e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    const off = [];
+    const sb = await dragPage.$eval('#stage', e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+    let hb = await centre('B');
+    await dragPage.mouse.move(...hb); await dragPage.mouse.down();
+    for (const x of [sb[2] - 120, sb[2] - 60, sb[2] - 10, sb[2] + 40]) { await dragPage.mouse.move(x, hb[1], { steps: 3 }); (await onStage()).forEach(v => { if (!v) off.push('B at x ' + x); }); }
+    await dragPage.mouse.up(); await settle(dragPage, 150); (await onStage()).forEach(v => { if (!v) off.push('B after'); });
+    await dragPage.click('#quick button:nth-child(1)'); await settle(dragPage, 150);
+    const ha = await centre('A');
+    await dragPage.mouse.move(...ha); await dragPage.mouse.down();
+    for (const y of [sb[1] + 60, sb[1] + 20, sb[1] - 40]) { await dragPage.mouse.move(ha[0], y, { steps: 3 }); (await onStage()).forEach(v => { if (!v) off.push('A at y ' + y); }); }
+    await dragPage.mouse.up(); await settle(dragPage, 150); (await onStage()).forEach(v => { if (!v) off.push('A after'); });
+    eq([...new Set(off)], [], 'dragging B or A past the frame keeps every label on the stage');
+    await dragPage.context().close();
+  }
+
   // ---- 360 px, axe ----
   {
     const page = await open({ width: 360, height: 740 });

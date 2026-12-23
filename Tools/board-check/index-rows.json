@@ -1114,7 +1114,7 @@
      "filterTags": "projector printable math",
      "per": "98",
      "name": "Pythagorean &amp; Triangle Explorer",
-     "pitch": "Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.",
+     "pitch": "Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, a grid view that counts the legs, and a seeded worksheet with a key: find the missing side, is it a right triangle, distance between two points, word problems and special right triangles.",
      "comment": "The squares are real. So is the 180.",
      "chips": [
       "projector",
@@ -1124,7 +1124,7 @@
      "grade": "A",
      "gradeTitle": "Comment: the squares are real. So is the 180.",
      "icon": "t041",
-     "readme": "A projector page with a right triangle on a grid: drag a corner (or use the arrow keys) and true squares on all three sides show their areas, with the readout \"9 + 16 = 25, so c = 5\" and an exact radical when c is not whole (\"√52 = 2√13 ≈ 7.2\"). An angle panel shows the three angles adding to exactly 180.0°, quick buttons jump to 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 6-8-10, and \"Any triangle\" frees all three corners for the angle sum. Snapshot saves a PNG. A second tab prints a seeded find-the-missing-side worksheet (6 to 16 problems, whole-number triples or nearest tenth, legs or hypotenuse, each drawn to scale) with a key that shows the work, through the print kit with a preview. Stores only the worksheet settings. Works offline."
+     "readme": "A projector page with a right triangle on a grid: drag a corner (or use the arrow keys) and true squares on all three sides show their areas, with the readout \"9 + 16 = 25, so c = 5\" and an exact radical when c is not whole (\"√52 = 2√13 ≈ 7.2\"). An angle panel shows the three angles adding to exactly 180.0°, quick buttons jump to 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 6-8-10, and \"Any triangle\" frees all three corners for the angle sum. \"Show on a grid\" puts the right triangle on a coordinate grid with its legs counted in whole units. Snapshot saves a PNG. A second tab prints a seeded worksheet (6 to 16 problems) with a key that shows the work, through the print kit with a preview: find the missing side (whole-number triples or nearest tenth, legs or hypotenuse, drawn to scale), is it a right triangle (the converse), the distance between two points on a grid, word problems (ladders, ramps, TVs, paths) and special 45-45-90 and 30-60-90 triangles with exact answers. Stores only the worksheet settings. Works offline."
     },
     {
      "d": null,

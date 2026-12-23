@@ -14,7 +14,8 @@
  *   makeProblem(kind, rng), makeSheet({ seed, count, kinds }), makeRng(seed)
  *
  *   Kinds beyond the first four (AI-468, WM16): 'converse' (is it a right triangle? yes and no from the
- *   seed, balanced), 'distance' (two lattice points on a grid), 'special' (45-45-90 and 30-60-90, exact
+ *   seed, about half each), 'distance' (two lattice points on a grid), 'context' (word problems from the
+ *   templates in pt-contexts.js, each a real right triangle), 'special' (45-45-90 and 30-60-90, exact
  *   answers). The first four kinds make byte-identical sheets to what they made before: new kinds are
  *   appended, a new kind draws from the rng only when it is ticked, and the default kinds are still the first four.
  *   distanceLayout(p, W, H), specialLayout(p, W, H) are pure drawings (shapes and text boxes) the page draws
@@ -241,6 +242,10 @@
       ? head + ' and ' + t[2] + '² = ' + r + ': equal, so it is a right triangle'
       : head + ' but ' + t[2] + '² = ' + r + ': ' + l + ' ≠ ' + r + ', so it is not a right triangle';
   }
+  /* How far one side is moved for a No. Every right triangle with whole sides has an even perimeter, so a move of
+     1 or 3 leaves an odd one: those are two thirds of a plain -3..3 list. Moves of 2 (and 4) keep the perimeter even,
+     so they are 8 of the 12 here and an odd perimeter is not a tell. */
+  var NEAR_MISS = [-2, -2, -2, 2, 2, 2, -4, 4, -1, 1, -3, 3];
   function converseProblem(rng, unit, yes) {
     if (yes === undefined) yes = rng() < 0.5;
     var prim = pick(rng, CONV_PRIMS), kmax = Math.min(6, Math.floor(65 / prim[2]));
@@ -250,10 +255,12 @@
       var tries = 0;
       do {
         s = t.slice();
-        var side = randInt(rng, 0, 2), amount = pick(rng, [-3, -2, -1, 1, 2, 3]);
+        var side = randInt(rng, 0, 2), amount = pick(rng, NEAR_MISS);
         s[side] += amount;
         tries++;
-      } while (tries < 100 && (s[0] < 1 || s[1] < 1 || s[2] < 1 || !isTriangle3(s) || isRight3(s)));
+        // a No with two equal sides is rare: it is a tell, and the sides of a right triangle are never equal
+        var twin = s[0] === s[1] || s[1] === s[2] || s[0] === s[2];
+      } while (tries < 100 && (s[0] < 1 || s[1] < 1 || s[2] < 1 || !isTriangle3(s) || isRight3(s) || (twin && tries < 60 && rng() < 0.85)));
     }
     // printed order: small to large half the time, otherwise mixed, so the longest side must be found
     var order = s.slice();
@@ -394,8 +401,13 @@
     var avoid = hint && hint.avoid ? hint.avoid : [];
     var pool = list.filter(function (t) { return avoid.indexOf(t.id) === -1; });
     if (!pool.length) pool = list;
-    var tpl = pick(rng, pool), unknown = pick(rng, tpl.unknowns), v = null, tries = 0;
-    while (!v && tries < 4000) { tries++; v = contextSides(rng, tpl, unknown, rng() < 0.3 && !tpl.equal); }
+    var tpl, unknown, v = null, tries = 0, templates = 0;
+    // a template whose limits leave almost no whole-number sides for the side asked for is given up after 4000 tries
+    // and another is drawn (the only way a problem could fail to be made)
+    while (!v && templates < 30) {
+      templates++; tpl = pick(rng, pool); unknown = pick(rng, tpl.unknowns); tries = 0;
+      while (!v && tries < 4000) { tries++; v = contextSides(rng, tpl, unknown, rng() < 0.3 && !tpl.equal); }
+    }
     if (!v) throw new Error('PythTri: template ' + tpl.id + ' made no problem');
     // the given sides are whole numbers; the one asked for is worked out from them and rounded
     var given = {};
@@ -478,7 +490,10 @@
     for (v = y0 + 1; v < y1; v++) shapes.push({ t: 'line', c: v === 0 ? 'ax' : 'gl', x1: r2(left), y1: r2(py(v)), x2: r2(left + rw), y2: r2(py(v)) });
     shapes.push({ t: 'rect', c: 'frame', x: r2(left), y: r2(top), w: r2(rw), h: r2(rh) });
     function stepFor(need) { var st = 1; while (k * st < need) st = st === 1 ? 2 : st === 2 ? 3 : st === 3 ? 5 : st + 5; return st; }
-    var longest = Math.max(minus(x0).length, minus(x1).length), step = stepFor(longest * tfs * FW + 1.5), stepY = stepFor(12.5);
+    var longest = Math.max(minus(x0).length, minus(x1).length), step = stepFor(longest * tfs * FW + 6), stepY = stepFor(12.5);
+    // the numbers are spaced for a wide font (DejaVu), but never so far apart that fewer than two are left
+    function countAt(st, lo, hi) { var n = 0; for (var t = lo; t <= hi; t++) if (t % st === 0) n++; return n; }
+    while (step > 1 && countAt(step, x0, x1) < 2) step = step <= 2 ? 1 : step <= 3 ? 2 : step <= 5 ? 3 : step <= 10 ? 5 : step - 5;
     for (v = x0; v <= x1; v++) if (v % step === 0) texts.push(text(px(v), top + rh + tfs + 2, 'middle', tfs, minus(v), { role: 'tick' }));
     var nx = texts.length;
     for (v = y0; v <= y1; v++) if (v % stepY === 0) {
@@ -640,9 +655,15 @@
       }
     }
     if (!lc) lc = Object.assign(gtext((B[0] + A[0]) / 2 + nx * 40, (B[1] + A[1]) / 2 + ny * 40 + mid, 'middle', labC, fs), { role: 'label', id: 'c', stuck: true });
+    // while a corner is dragged the scale is frozen, so a long leg can run past the frame: its label is kept on the stage
+    var labels = [la, lb, lc].map(function (t) {
+      var dx = Math.max(2 - t.box[0], 0) - Math.max(t.box[2] - (W - 2), 0), dy = Math.max(2 - t.box[1], 0) - Math.max(t.box[3] - (H - 2), 0);
+      if (!dx && !dy) return t;
+      return Object.assign({}, t, { x: r2(t.x + dx), y: r2(t.y + dy), box: [t.box[0] + dx, t.box[1] + dy, t.box[2] + dx, t.box[3] + dy] });
+    });
     return {
       W: W, H: H, s: s, ox: ox, oy: oy, rect: rect, C: C, B: B, A: A, vx: vx, hy: hy, ticks: ticks, legTicks: legTicks,
-      labels: [la, lb, lc], mark: Math.min(14, s * 0.4 * Math.min(a, b)), step: [stepX, stepY], fs: fs
+      labels: labels, mark: Math.min(14, s * 0.4 * Math.min(a, b)), step: [stepX, stepY], fs: fs
     };
   }
 
@@ -658,6 +679,18 @@
     var out = 'Use a² + b² = c². The legs are a and b; c is the hypotenuse, across from the right angle.';
     if (kinds.some(function (k) { return k !== 'converse' && k !== 'context'; })) out += ' The pictures are drawn to scale.';
     return out;
+  }
+  /* The line under the key's title: what is true of the answers of the kinds on the sheet. Whole-number triples are
+     always whole; the tenth kinds, word problems and the unrounded ones are said in turn. */
+  function keyNote(kinds) {
+    if (!isTall(kinds)) return 'Answers that are not whole are rounded to the nearest tenth.';
+    var has = function (k) { return kinds.indexOf(k) !== -1; };
+    var out = [];
+    if (has('hyp-tenth') || has('leg-tenth') || has('context')) out.push('A side that is not whole is rounded to the nearest tenth.');
+    if (has('distance') && has('special')) out.push('Distances and special-triangle sides that are not whole are given exactly first, then to the nearest tenth after ≈.');
+    else if (has('distance') || has('special')) out.push((has('distance') ? 'A distance' : 'A special-triangle side') + ' that is not whole is given exactly first, then to the nearest tenth after ≈.');
+    if (has('converse')) out.push('For "Is it a right triangle?" the key gives Yes or No and the check.');
+    return out.join(' ');
   }
   function isTall(kinds) { return kinds.some(function (k) { return !isOld(k); }); }
 
@@ -691,13 +724,17 @@
     var o = normalizeOpts(opts);
     var rng = makeRng(o.seed);
     var list = [];
-    // converse: half the slots are yes, half no (an odd one out by the seed), in a seeded order
+    // converse: about half the slots are yes, the rest no, in a seeded order
     var yesNo = [];
     if (o.kinds.indexOf('converse') !== -1) {
       var slots = 0;
       for (var s0 = 0; s0 < o.count; s0++) if (o.kinds[s0 % o.kinds.length] === 'converse') slots++;
-      for (var y = 0; y < slots; y++) yesNo.push(y % 2 === 0);
-      if (slots % 2 === 1 && rng() < 0.5) yesNo[slots - 1] = false;
+      // about half yes: exactly half when the sheet has many, and one more or fewer than half when it has few, so two
+      // converse problems are not always one Yes and one No
+      var nYes = Math.floor(slots / 2);
+      if (slots % 2 === 1) { if (rng() < 0.5) nYes++; }
+      else if (slots <= 6) nYes += pick(rng, [-1, 0, 0, 1]);
+      for (var y = 0; y < slots; y++) yesNo.push(y < nYes);
       for (var z = yesNo.length - 1; z > 0; z--) { var zr = randInt(rng, 0, z), zt = yesNo[z]; yesNo[z] = yesNo[zr]; yesNo[zr] = zt; }
     }
     var seen = {};
@@ -763,7 +800,7 @@
     KINDS: KINDS, OLD_KINDS: OLD_KINDS, DEFAULT_KINDS: DEFAULT_KINDS, KIND_LABEL: KIND_LABEL, PER_PAGE_TALL: PER_PAGE_TALL,
     SPECIAL: SPECIAL, specialRoles: specialRoles, quad: quad, quadExact: quadExact, quadText: quadText, quadValue: quadValue,
     isRight3: isRight3, isTriangle3: isTriangle3, distanceLayout: distanceLayout, specialLayout: specialLayout, gridLayout: gridLayout, GV: GV,
-    answerLines: answerLines, rules: rules, isTall: isTall, minus: minus, UNITS: UNITS, COUNT: COUNT, PER_PAGE: PER_PAGE, LEG: LEG,
+    answerLines: answerLines, rules: rules, keyNote: keyNote, isTall: isTall, minus: minus, UNITS: UNITS, COUNT: COUNT, PER_PAGE: PER_PAGE, LEG: LEG,
     round1: round1, fmt1: fmt1, num: num, simplifyRadical: simplifyRadical,
     hypotenuse: hypotenuse, leg: leg, angles: angles, angleSum: angleSum, triples: triples,
     makeRng: makeRng, makeProblem: makeProblem, makeSheet: makeSheet, normalizeOpts: normalizeOpts,

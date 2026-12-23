@@ -1322,7 +1322,9 @@ const TOOLS = [
       // WM16 (AI-468): a sheet with a new kind has taller cards, nine to a page, split evenly
       { name: 'nine problems: converse, distance, special', settings: { locked: true, seed: 11, count: 9, kinds: ['converse', 'distance', 'special'] }, pages: [1, 1] },
       { name: 'twelve problems: converse, distance, special', settings: { locked: true, seed: 12, count: 12, kinds: ['converse', 'distance', 'special'] }, pages: [2, 1] },
-      { name: 'sixteen problems of all seven kinds', settings: { locked: true, seed: 2027, count: 16, kinds: ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth', 'converse', 'distance', 'special'] }, pages: [2, 1] },
+      { name: 'sixteen problems of all eight kinds', settings: { locked: true, seed: 2027, count: 16, kinds: ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth', 'converse', 'distance', 'context', 'special'] }, pages: [2, 1] },
+      { name: 'six word problems', settings: { locked: true, seed: 13, count: 6, kinds: ['context'] }, pages: [1, 1] },
+      { name: 'ten word problems and special triangles', settings: { locked: true, seed: 14, count: 10, kinds: ['context', 'special'] }, pages: [2, 1] },
     ],
   },
   {

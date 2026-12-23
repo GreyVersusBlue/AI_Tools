@@ -239,7 +239,7 @@ console.log('098 PythTri: converse, distance, special triangles; the first four 
         const rest = tri.filter((_, j) => j !== drop), mine = t.slice();
         for (let m = 0; m < 3; m++) {
           const left = mine.filter((_, j) => j !== m);
-          if (left[0] === rest[0] && left[1] === rest[1] && mine[m] !== tri[drop] && Math.abs(mine[m] - tri[drop]) <= 3) found = { drop, amount: mine[m] - tri[drop], tri };
+          if (left[0] === rest[0] && left[1] === rest[1] && mine[m] !== tri[drop] && Math.abs(mine[m] - tri[drop]) <= 4) found = { drop, amount: mine[m] - tri[drop], tri };
         }
       }
     }
@@ -250,7 +250,7 @@ console.log('098 PythTri: converse, distance, special triangles; the first four 
     if (found.drop === 2 && found.amount === 1) cPlus1++;
     sizes.add(found.tri.join('-'));
   }
-  eq(bad, 0, 'converse: every no-problem is a right triple with exactly one side moved by 1 to 3');
+  eq(bad, 0, 'converse: every no-problem is a right triple with exactly one side moved by 1 to 4');
   ok(sideChanged.every(n => n > 4000 * 0.2), `converse: a, b and c are each the side changed in over a fifth of near-misses (${sideChanged.join(', ')})`);
   ok([...amounts.keys()].length >= 6, `converse: the amount changed takes at least six values (${[...amounts.keys()].sort().join(' ')})`);
   ok(cPlus1 < 4000 * 0.12, `converse: "c + 1" is not the usual near-miss (${cPlus1} of 4,000)`);
@@ -584,6 +584,61 @@ function nearBox(box, cx, cy, r) { const nx = Math.max(box[0], Math.min(cx, box[
   }
   eq([countBad, kindsBad, dupes, seedBad, oldBad, lines], [0, 0, 0, 0, 0, 0], '1,500 sheets with the new kinds (alone and mixed with old): the count asked for, every kind ticked and no other, no repeated problem, the same seed the same sheet, old problems still right, a prompt and an answer line for each');
   eq(P.KINDS.map(k => !!P.KIND_LABEL[k]), P.KINDS.map(() => true), 'every kind has a label');
+}
+
+
+// ---- AI-468 fix pass: the converse's near-misses and balance, the ladder and ramp numbers, the key's note ----
+{
+  const rng = P.makeRng(468);
+  let odd = 0, twin = 0, n = 5000;
+  for (let i = 0; i < n; i++) {
+    const p = P.makeProblem('converse', rng, { yes: false });
+    if (p.sides.reduce((a, b) => a + b, 0) % 2) odd++;
+    if (new Set(p.sides).size < 3) twin++;
+  }
+  ok(odd < n * 0.45, `converse: an odd perimeter is not the usual No (${odd} of ${n}; a right triangle's perimeter is always even)`);
+  ok(twin < n * 0.04, `converse: a No with two equal sides is rare (${twin} of ${n})`);
+  // two converse problems on a sheet: not always one Yes and one No
+  const combos = new Set();
+  for (let seed = 1; seed <= 400; seed++) {
+    const sh = P.makeSheet({ seed, count: 6, kinds: ['converse', 'distance', 'special'] });
+    combos.add(sh.problems.filter(p => p.kind === 'converse').map(p => p.right ? 'Y' : 'N').sort().join(''));
+  }
+  ok(combos.has('YY') && combos.has('NN') && combos.has('NY'), `converse: two on a sheet come out YY, NY and NN (${[...combos].sort().join(' ')})`);
+  // twelve on a sheet stay balanced
+  let unbalanced = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const sh = P.makeSheet({ seed, count: 16, kinds: ['converse'] });
+    const y = sh.problems.filter(p => p.right).length;
+    if (y !== 8) unbalanced++;
+  }
+  eq(unbalanced, 0, 'converse: sixteen on a sheet are eight Yes and eight No');
+  // the ladder's foot and the ramp have many number sets; no problem ever fails to be made
+  const sets = { ladder: {}, 'wheelchair-ramp': {} }, heights = new Set();
+  let thrown = 0;
+  for (let seed = 1; seed <= 6000; seed++) {
+    const r = P.makeRng(seed);
+    for (let i = 0; i < 30; i++) {
+      let p; try { p = P.makeProblem('context', r); } catch (e) { thrown++; continue; }
+      if (sets[p.tpl]) (sets[p.tpl][p.unknown] = sets[p.tpl][p.unknown] || new Set()).add(p.key);
+      if (p.tpl === 'wheelchair-ramp') heights.add(p.given.a);
+    }
+  }
+  eq(thrown, 0, 'contexts: 180,000 word problems, none failed to be made');
+  ok(sets.ladder.b && sets.ladder.b.size >= 15, `contexts: the ladder's foot is asked for with ${sets.ladder.b && sets.ladder.b.size} different number sets (15 or more)`);
+  ok(sets['wheelchair-ramp'].b.size >= 15 && heights.size >= 3, `contexts: the ramp has ${sets['wheelchair-ramp'].b.size} number sets for its reach when that is asked for and ${[...heights].sort().join(', ')} ft for its height`);
+  // the key's note says what is true of the kinds on the sheet
+  eq(P.keyNote(['hyp-triple', 'leg-tenth']), 'Answers that are not whole are rounded to the nearest tenth.', 'keyNote: an old sheet keeps its sentence');
+  ok(!/exactly/.test(P.keyNote(['context'])) && /tenth/.test(P.keyNote(['context'])), 'keyNote: word problems are rounded, not given exactly');
+  ok(/exactly/.test(P.keyNote(['distance'])) && !/rounded/.test(P.keyNote(['distance'])), 'keyNote: distances are given exactly, then the tenth');
+  ok(/Yes or No/.test(P.keyNote(['converse'])) && !/tenth/.test(P.keyNote(['converse'])), 'keyNote: a converse-only sheet says Yes or No and nothing about tenths');
+  ok(/rounded/.test(P.keyNote(['hyp-tenth', 'special'])) && /exactly/.test(P.keyNote(['hyp-tenth', 'special'])), 'keyNote: a mixed sheet says both');
+  // every template's text says what a student must know
+  const all = ctx.PythContexts.list;
+  const inf = all.find(t => t.id === 'infield');
+  ok(/opposite corners/.test(inf.setup) && /home plate/i.test(inf.setup), 'contexts: the infield says home plate and second base are at opposite corners');
+  ok(/straight/.test(all.find(t => t.id === 'zip-line').setup) && /straight/.test(all.find(t => t.id === 'slide').setup), 'contexts: the zip line and the slide say they are straight');
+  ok(!/how long was the/i.test(all.map(t => Object.values(t.ask).join(' ')).join(' ')), 'contexts: a walk is "how far", not "how long was"');
 }
 
 console.log(`${passed} passed, ${failed} failed`);

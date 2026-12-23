@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Pythagorean &amp; Triangle Explorer</title>
-<meta name="description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta name="description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, a grid view that counts the legs, and a seeded worksheet with a key: find the missing side, is it a right triangle, distance between two points, word problems and special right triangles.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/098-pythagorean-explorer.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/098-pythagorean-explorer.html">
 <meta property="og:title" content="Pythagorean &amp; Triangle Explorer — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta property="og:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, a grid view that counts the legs, and a seeded worksheet with a key: find the missing side, is it a right triangle, distance between two points, word problems and special right triangles.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pythagorean &amp; Triangle Explorer — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta name="twitter:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, a grid view that counts the legs, and a seeded worksheet with a key: find the missing side, is it a right triangle, distance between two points, word problems and special right triangles.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 25V11l14 14zM7 11V4h-0M7 25h14' fill='none' stroke='%231f3550' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 098 Pythagorean & Triangle Explorer (M21, AI-121, 2026-12-03).
@@ -37,7 +37,8 @@
      the same seed, count and kinds give the same sheet), printed with its key
      through the print kit into #printArea (a direct child of <body>,
      print-area.css on paper, pk-paper for a white sheet in either theme),
-     portrait Letter, twelve problems to a page. Each print button has a
+     portrait Letter, twelve problems to a page (a sheet with a newer kind, nine at most: its cards grow to fill the page, the room
+     under the question being the room to work). Each print button has a
      Preview button in front of it. The worksheet is kept built in #printArea
      (at load and after every change), so Ctrl+P prints it; beforeprint
      rebuilds it unless a button has just built a sheet.
@@ -180,8 +181,16 @@
   .pt-sheet .pt-rule { font-size: 10pt; margin: 0 0 8pt; }
   .pt-sheet ol.pt-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6pt 10pt; }
   .pt-sheet ol.pt-grid li { border: .7pt solid #000; border-radius: 4pt; padding: 4pt 6pt; min-height: 1.9in; break-inside: avoid; }
-  .pt-sheet.tall ol.pt-grid li { min-height: 2.55in; }
-  .pt-sheet.tall svg { height: 1.4in; }
+  /* A sheet with a new kind fills its page: the sheet is as tall as the printable area and the rows of cards share
+     it, so what is left over under a short page is room to work, between the question and the answer line */
+  .pt-sheet.tall { display: flex; flex-direction: column; height: calc(var(--pk-area-h, 10in) - 0.12in); }
+  .pt-sheet.tall ol.pt-grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: 1fr; }
+  .pt-sheet.tall ol.pt-grid li { min-height: 2.55in; display: flex; flex-direction: column; }
+  .pt-sheet.tall svg { height: 1.4in; flex: none; }
+  .pt-sheet.tall .ask { margin-bottom: 4pt; }
+  .pt-sheet.tall .line.first { margin-top: auto; }
+  .pt-sheet.tall .line.rule { display: flex; align-items: flex-end; white-space: pre; }
+  .pt-sheet.tall .line.rule .fill { flex: 1 1 auto; min-width: 1.5em; border-bottom: .7pt solid #000; height: 1em; margin: 0 2pt; }
   .pt-sheet .tri-pic text.halo { stroke: #fff; }
   .pt-sheet .pnum { font-weight: 700; font-size: 11pt; }
   .pt-sheet svg { display: block; width: 100%; height: 1.05in; color: #000; }
@@ -200,7 +209,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Pythagorean &amp; Triangle Explorer</h1>
-      <p class="sub">Drag a corner of the right triangle and watch the squares on its sides: the two smaller squares always fill the big one. The angles always add to 180°. Print a find-the-missing-side worksheet with its key on the second tab.</p>
+      <p class="sub">Drag a corner of the right triangle and watch the squares on its sides: the two smaller squares always fill the big one. The angles always add to 180°. Show the right triangle on a grid and count its legs. The second tab prints a seeded worksheet with its key: find the missing side, is it a right triangle, the distance between two points, word problems and special right triangles.</p>
     </div>
   </div>
 
@@ -241,7 +250,7 @@
         <label class="check"><input type="checkbox" id="snapBox" checked> Snap to whole units</label><br>
         <label class="check"><input type="checkbox" id="anyBox"> Any triangle</label><br>
         <label class="check"><input type="checkbox" id="gridBox"> Show on a grid</label>
-        <p class="hint" id="gridHint" hidden>On the grid the squares are put away: count the legs in whole units, a tick for each. Snapping stays on.</p>
+        <p class="hint" id="gridHint" hidden>On the grid the squares are put away: count the legs in whole units, a tick for each. This is the right triangle, and snapping stays on; "Any triangle" and "Snap to whole units" wait until the grid is off.</p>
         <p class="hint" id="moveHint">Drag corner B or A. With a corner focused, the arrow keys move it one unit.</p>
         <div class="btnrow"><button type="button" class="secondary" id="snapshotBtn">Snapshot (PNG)</button></div>
         <p class="status-note" id="snapNote" role="status" aria-live="polite"></p>
@@ -689,28 +698,38 @@
     hint();
   }
   els.anyBox.addEventListener('change', function () { setMode(els.anyBox.checked ? 'any' : 'right'); render(); announce(); });
-  /* "Show on a grid": whole units only, so snapping is switched on and held; the squares are put away;
-     it is the right triangle's view, so "Any triangle" waits until it is off */
-  var snapWas = true;
+  /* "Show on a grid": it is the right triangle's view, so ticking it from "Any triangle" switches to the right
+     triangle (Any triangle is unticked and waits); whole units only, so snapping is switched on and held and the
+     squares are put away. Unticking it leaves the right triangle, snapping as it was, and gives back the legs it
+     rounded (an unsnapped 3.4) unless the student moved them on the grid. */
+  var snapWas = true, legsWas = null, legsGrid = null;
   els.gridBox.addEventListener('change', function () {
     var on = els.gridBox.checked;
     els.gridHint.hidden = !on;
     if (on) {
       snapWas = els.snapBox.checked;
+      legsWas = { a: right.a, b: right.b };
+      if (mode !== 'right') { els.anyBox.checked = false; mode = 'right'; }
       els.snapBox.checked = true; els.snapBox.disabled = true; els.anyBox.disabled = true;
       right.a = P.clampLeg(right.a, true); right.b = P.clampLeg(right.b, true);
-      hint();
+      legsGrid = { a: right.a, b: right.b };
     } else {
       els.snapBox.disabled = false; els.anyBox.disabled = false;
       els.snapBox.checked = snapWas;
-      hint();
+      if (legsWas && legsGrid && !snapWas) {
+        if (right.a === legsGrid.a) right.a = legsWas.a;
+        if (right.b === legsGrid.b) right.b = legsWas.b;
+      }
+      legsWas = legsGrid = null;
     }
-    render(); announce();
+    hint(); render(); announce();
   });
   function hint() {
     var keys = snapping() ? 'the arrow keys move it one unit.' : 'the arrow keys move it one unit, Shift with an arrow one tenth.';
     els.moveHint.textContent = (mode === 'right' ? 'Drag corner B or A. With a corner focused, ' : 'Drag any corner. With a corner focused, ') + keys;
-    els.stage.setAttribute('aria-label', mode === 'right'
+    els.stage.setAttribute('aria-label', gridOn()
+      ? 'Right triangle on a coordinate grid, the legs counted in whole units. Corners B and A can be dragged, or focused and moved with the arrow keys.'
+      : mode === 'right'
       ? 'Right triangle on a grid with squares on its sides. Corners B and A can be dragged, or focused and moved with the arrow keys.'
       : 'Any triangle on a grid. All three corners can be dragged, or focused and moved with the arrow keys.');
   }
@@ -895,6 +914,22 @@
 
   function tall() { return P.isTall(sheet.kinds); }
   function sheetName() { return tall() ? 'Right triangle problems' : 'Find the missing side'; }
+  /* One printed answer line. On a tall sheet a run of underscores becomes a rule that fills what is left of the line
+     ("Check:" and its blank always stay on one line, in any font); on the old sheets it stays the text it was. */
+  function answerLine(t, first) {
+    var p = el('p', 'line');
+    if (!tall()) { p.textContent = t; return p; }
+    if (first) p.classList.add('first');
+    var parts = t.split(/(_{3,})/);
+    if (parts.length === 1) { p.textContent = t; return p; }
+    p.classList.add('rule');
+    parts.forEach(function (x) {
+      if (!x) return;
+      if (/^_{3,}$/.test(x)) p.appendChild(el('span', 'fill'));
+      else p.appendChild(el('span', '', x));
+    });
+    return p;
+  }
   function sheetPage(range, n, of) {
     var box = el('div', 'pt-sheet' + (tall() ? ' tall' : ''));
     box.appendChild(el('h3', '', sheetName() + (of > 1 ? ' (page ' + n + ' of ' + of + ')' : '')));
@@ -907,7 +942,7 @@
       var g = pic(p, 220, 140);
       if (g) li.appendChild(g);
       li.appendChild(el('p', 'ask', P.ask(p)));
-      P.answerLines(p).forEach(function (t) { li.appendChild(el('p', 'line', t)); });
+      P.answerLines(p).forEach(function (t, n) { li.appendChild(answerLine(t, n === 0)); });
       ol.appendChild(li);
     }
     box.appendChild(ol);
@@ -916,7 +951,7 @@
   function keyPage() {
     var box = el('div', 'pt-sheet');
     box.appendChild(el('h3', '', sheetName() + ': key'));
-    box.appendChild(el('p', 'pt-meta', 'Sheet ' + sheet.seed + ', ' + sheet.count + ' problems. ' + (tall() ? 'An answer that is not whole is given exactly first, then to the nearest tenth after ≈.' : 'Answers that are not whole are rounded to the nearest tenth.')));
+    box.appendChild(el('p', 'pt-meta', 'Sheet ' + sheet.seed + ', ' + sheet.count + ' problems. ' + P.keyNote(sheet.kinds)));
     var ol = el('ol', 'pt-key');
     sheet.problems.forEach(function (p) {
       var li = el('li');

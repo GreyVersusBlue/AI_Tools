@@ -24,7 +24,7 @@ const ok = (c, m) => { if (c) { passed++; return true; } failed++; console.log('
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 const mediaBoxes = buf => [...new Set((buf.toString('latin1').match(/\/MediaBox\s*\[[^\]]*\]/g) || []).map(s => s.replace(/\s+/g, ' ')))];
-const NEW = ['converse', 'distance', 'special'];
+const NEW = ['converse', 'distance', 'context', 'special'];
 const OLD = ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth'];
 const num = s => Number(String(s).replace('−', '-'));
 
@@ -90,14 +90,14 @@ try {
     const kinds = await page.evaluate(() => window.PythTri.KINDS);
     eq(have, kinds, 'one checkbox for each kind that exists');
     eq(have.slice(0, 4), OLD, 'the four old kinds come first');
-    ok(NEW.every(k => have.includes(k)), 'converse, distance and special each have a checkbox');
+    ok(NEW.every(k => have.includes(k)), 'converse, distance, word problems and special each have a checkbox');
     eq(await page.$$eval('#kindBoxes input:checked', l => l.map(i => i.value)), OLD, 'a first visit ticks the four old kinds only');
     eq(await page.$eval('#sheetTitle', e => e.textContent), 'Worksheet: sheet ' + await page.$eval('#seedInput', i => i.value) + ', 12 problems', 'the sheet title as before');
     for (const k of NEW) { await page.check('#kind-' + k); await settle(page, 50); }
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pyth:settings')));
     eq(saved.kinds, [...OLD, ...NEW], 'ticking the new kinds saves them after the old ones');
     for (const k of OLD) await page.uncheck('#kind-' + k);
-    await page.uncheck('#kind-converse'); await page.uncheck('#kind-distance');
+    await page.uncheck('#kind-converse'); await page.uncheck('#kind-distance'); await page.uncheck('#kind-context');
     eq(await page.$$eval('#kindBoxes input:checked', l => l.map(i => i.value)), ['special'], 'down to one kind');
     await page.click('#kind-special'); await settle(page, 50);
     ok((await page.$eval('#sheetNote', e => e.textContent)).includes('at least one'), 'the last kind cannot be unticked');
@@ -117,7 +117,7 @@ try {
 
   // ---- every key line recomputes from what is printed ----
   const SEEDS = [3, 41, 586, 9021, 70707];
-  for (const kinds of [['converse'], ['distance'], ['special'], [...OLD, ...NEW]]) {
+  for (const kinds of [['converse'], ['distance'], ['context'], ['special'], [...OLD, ...NEW]]) {
     for (const seed of SEEDS) {
       const count = kinds.length === 1 ? 16 : 14;
       const page = await open({ settings: withSettings(kinds, seed, count) });
@@ -137,6 +137,17 @@ try {
           const km = /^PQ = (.+?)(?: ≈ (\d+\.\d))? units$/.exec(ans);
           const tenth = (Math.floor(d * 10 + 0.5 + 1e-9) / 10);
           if (!km || (km[2] ? Number(km[2]) !== tenth : Number(km[1]) !== d) || !work.includes(`${d2}`) ) { bad++; console.log('    distance', ask, ans, work); }
+        } else if (/Draw and label a right triangle\./.test(ask)) {
+          // a word problem: the work line's numbers are in the question, and the key's answer is the root it works out
+          const wm = /(\d+)² ([+−]) (\d+)² = (\d+)/.exec(work), am = /(?:=|≈) (\d+(?:\.\d)?) (\w+)$/.exec(ans);
+          const eqm = /a² \+ a² = (\d+)²/.exec(work);
+          if (eqm) {
+            if (!ask.includes(`${eqm[1]} ${am && am[2]}`) || Math.abs(Number(am[1]) - Number(eqm[1]) / Math.SQRT2) > 0.051) { bad++; console.log('    context equal', ask, ans, work); }
+          } else {
+            if (!wm || !am) { bad++; console.log('    context', ask, ans, work); return; }
+            const x = +wm[1], y = +wm[3], N = +wm[4], plus = wm[2] === '+', root = Math.sqrt(plus ? x * x + y * y : x * x - y * y);
+            if ((plus ? x * x + y * y : x * x - y * y) !== N || Math.abs(root - Number(am[1])) > 0.051 || !ask.includes(`${x} ${am[2]}`) || !ask.includes(`${y} ${am[2]}`)) { bad++; console.log('    context', ask, ans, work); }
+          }
         } else if ((m = /^In this (45°-45°-90°|30°-60°-90°) triangle, (.+?) is (.+?) (\w+)\. Find x and y exactly/.exec(ask))) {
           const answers = ans.split('; ').map(a => /^([xy]) = (.+?) (?:≈ (\d+\.\d) )?\w+$/.exec(a));
           const given = m[3], g = /^(\d+)?(?:√(\d+))?$/.exec(given);
@@ -184,6 +195,38 @@ try {
     await page.click('#printKeyBtn'); await settle(page, 100);
     eq(await page.$$eval('#printArea .pt-key > li', l => l.length), count, `${count} problems: the key has ${count} answers, by number`);
     eq(pdfPages(await pdfOf(page)), 1, `${count} problems: the key is one page`);
+    await page.context().close();
+  }
+
+  // ---- AI-468 fix pass: the cards of a new-kind sheet fill their page, the blank stays on its line, the key's note is true ----
+  for (const [kinds, count, seed] of [[NEW, 6, 21], [NEW, 9, 22], [NEW, 12, 23], [['converse'], 16, 24], [['distance', 'special'], 10, 25], [['context'], 12, 26], [[...OLD, ...NEW], 16, 27]]) {
+    const page = await open({ settings: withSettings(kinds, seed, count) });
+    await page.click('#printSheetBtn'); await settle(page, 100);
+    await page.emulateMedia({ media: 'print' });
+    const m = await page.evaluate(() => [...document.querySelectorAll('#printArea .pt-sheet')].map(sh => {
+      const sb = sh.getBoundingClientRect(), ol = sh.querySelector('.pt-grid').getBoundingClientRect(), lis = [...sh.querySelectorAll('.pt-grid > li')];
+      const lastRow = Math.max(...lis.map(li => li.getBoundingClientRect().bottom));
+      return {
+        n: lis.length, sheetH: sb.height / 96, foot: (sb.bottom - lastRow) / 96, olFill: (ol.bottom - lastRow) / 96,
+        room: Math.min(...lis.map(li => { const ask = li.querySelector('.ask').getBoundingClientRect(), l0 = li.querySelector('.line').getBoundingClientRect(); return (l0.top - ask.bottom) / 96; })),
+        lines: lis.flatMap(li => [...li.querySelectorAll('.line')].map(l => l.getBoundingClientRect().height)),
+        over: lis.some(li => li.scrollWidth > li.clientWidth + 1 || li.scrollHeight > li.clientHeight + 1),
+        checks: lis.map(li => li.querySelector('.line')).filter(l => /^Check/.test(l.textContent)).map(l => { const r = [...l.children].map(c => c.getBoundingClientRect()); return Math.max(...r.map(x => x.bottom)) - Math.min(...r.map(x => x.bottom)); })
+      };
+    }));
+    const tag = `${kinds.join('+').slice(0, 22)} x ${count}`;
+    ok(m.every(p => p.foot < 0.3 && p.olFill < 0.05), `${tag}: the rows of cards fill their page (${m.map(p => p.foot.toFixed(2) + 'in left under the last row').join(', ')})`);
+    ok(m.every(p => p.room >= (p.n > 6 ? 0.5 : 1.5)), `${tag}: every card has room to work between the question and the answer line (least ${Math.min(...m.map(p => p.room)).toFixed(2)} in)`);
+    ok(m.every(p => p.lines.every(h => h < 24) && !p.over), `${tag}: every answer line is one line, nothing overflows its card`);
+    ok(m.every(p => p.checks.every(d => d < 4)), `${tag}: "Check:" and its blank are on one line`);
+    eq((await page.evaluate(() => document.querySelectorAll('#printArea .pt-sheet .line .fill').length > 0)), true, `${tag}: blanks are drawn as rules`);
+    eq(pdfPages(await pdfOf(page)), Math.ceil(count / 9) === 1 ? 1 : 2, `${tag}: no more pages than before`);
+    await page.emulateMedia({ media: 'screen' });
+    await page.click('#printKeyBtn'); await settle(page, 100);
+    const note = await page.$eval('#printArea .pt-meta', e => e.textContent);
+    const bits = { tenth: /rounded to the nearest tenth/.test(note), exact: /exactly/.test(note), yn: /Yes or No/.test(note) };
+    const want = { tenth: kinds.some(k => ['hyp-tenth', 'leg-tenth', 'context'].includes(k)), exact: kinds.some(k => ['distance', 'special'].includes(k)), yn: kinds.includes('converse') };
+    eq(bits, want, `${tag}: the key's note says what is true for these kinds (${note.slice(note.indexOf('problems.') + 10)})`);
     await page.context().close();
   }
 
