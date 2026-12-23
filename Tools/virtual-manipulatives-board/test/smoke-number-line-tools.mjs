@@ -435,7 +435,6 @@ for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, f
   await fullscreen(false); await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
   await tool('jumps'); if (full) await fullscreen(true);
   const rnd = seeded(4242 + w + (full ? 1 : 0));
-  const probs = [];
   let nBad = [], lastMissing = 0, noteWrong = 0, tot = 0, all = 0;
   for (let i = 0; i < 250; i++) {
     const n = 2 + Math.floor(rnd() * 5), [lo, hi] = RANGES[Math.floor(rnd() * RANGES.length)];
