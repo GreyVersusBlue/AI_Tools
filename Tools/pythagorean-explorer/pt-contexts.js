@@ -40,7 +40,7 @@
         facts: { a: 'The door is {a} ft above the ground.', b: 'The ramp reaches {b} ft out along the ground.', c: 'The sloping surface of the ramp is {c} ft long.' },
         ask: { a: 'How high above the ground is the door?', b: 'How far does the ramp reach along the ground?', c: 'How long is the sloping surface of the ramp?' },
         names: { a: 'Height of the door', b: 'Reach along the ground', c: 'Ramp surface' },
-        range: { a: [1, 3], b: [12, 40], c: [12, 41] },
+        range: { a: [2, 3], b: [22, 40], c: [22, 41] },
         ratio: [{ n: 'a', d: 'b', lo: 0.066, hi: 0.09 }],
         unknowns: ['b', 'c']
       },

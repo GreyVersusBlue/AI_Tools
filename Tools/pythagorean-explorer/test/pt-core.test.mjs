@@ -626,7 +626,7 @@ function nearBox(box, cx, cy, r) { const nx = Math.max(box[0], Math.min(cx, box[
   }
   eq(thrown, 0, 'contexts: 180,000 word problems, none failed to be made');
   ok(sets.ladder.b && sets.ladder.b.size >= 15, `contexts: the ladder's foot is asked for with ${sets.ladder.b && sets.ladder.b.size} different number sets (15 or more)`);
-  ok(sets['wheelchair-ramp'].b.size >= 15 && heights.size >= 3, `contexts: the ramp has ${sets['wheelchair-ramp'].b.size} number sets for its reach when that is asked for and ${[...heights].sort().join(', ')} ft for its height`);
+  ok(sets['wheelchair-ramp'].b.size >= 15 && heights.size >= 2, `contexts: the ramp has ${sets['wheelchair-ramp'].b.size} number sets for its reach when that is asked for and ${[...heights].sort().join(', ')} ft for its height`);
   // the key's note says what is true of the kinds on the sheet
   eq(P.keyNote(['hyp-triple', 'leg-tenth']), 'Answers that are not whole are rounded to the nearest tenth.', 'keyNote: an old sheet keeps its sentence');
   ok(!/exactly/.test(P.keyNote(['context'])) && /tenth/.test(P.keyNote(['context'])), 'keyNote: word problems are rounded, not given exactly');
@@ -635,6 +635,9 @@ function nearBox(box, cx, cy, r) { const nx = Math.max(box[0], Math.min(cx, box[
   ok(/rounded/.test(P.keyNote(['hyp-tenth', 'special'])) && /exactly/.test(P.keyNote(['hyp-tenth', 'special'])), 'keyNote: a mixed sheet says both');
   // every template's text says what a student must know
   const all = ctx.PythContexts.list;
+  let same = 0;
+  for (let seed = 1; seed <= 3000; seed++) for (const p of P.makeSheet({ seed, count: 9, kinds: ['context'] }).problems) if (!p.equal && Object.values(p.given).some(g => P.fmt1(g) === P.fmt1(p.answer))) same++;
+  eq(same, 0, 'contexts: 27,000 problems: the answer never reads the same as a side already given (a 14 ft ramp that "reaches 14.0 ft")');
   const inf = all.find(t => t.id === 'infield');
   ok(/opposite corners/.test(inf.setup) && /home plate/i.test(inf.setup), 'contexts: the infield says home plate and second base are at opposite corners');
   ok(/straight/.test(all.find(t => t.id === 'zip-line').setup) && /straight/.test(all.find(t => t.id === 'slide').setup), 'contexts: the zip line and the slide say they are straight');

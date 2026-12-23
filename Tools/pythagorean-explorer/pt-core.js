@@ -390,6 +390,8 @@
       var q = tpl.ratio[j], x = v[q.n] / v[q.d];
       if (x < q.lo - 1e-9 || x > q.hi + 1e-9) return null;
     }
+    // no two sides may read the same to the nearest tenth: a 14 ft ramp that "reaches 14.0 ft" along the ground looks wrong
+    if (!tpl.equal && (round1(a) === round1(b) || round1(a) === round1(c) || round1(b) === round1(c))) return null;
     return v;
   }
   function fillText(t, v) {
