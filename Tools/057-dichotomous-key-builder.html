@@ -305,6 +305,7 @@
     </div>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
+  <p id="saveFail" class="share-note error" style="display:none;" role="status" aria-live="polite"></p>
 
   <div class="card" id="shelfCard">
     <h2>Start from a key</h2>
@@ -435,7 +436,36 @@
      screen: an entry of doc.list, or a draft nobody has saved yet (the sample
      key an empty install shows, or a starter from the shelf). The first edit
      files a draft as a new key beside the others; it never replaces one. */
-  Store.configure({ toolName: 'Dichotomous Key Builder' });
+  /* A write that fails (storage full, or blocked) is said on the page, once, in the line under the toolbar, and the line
+     goes when a write works again (so does a "Not saved on this device" message an action left in the key or picture line
+     that is no longer true). role="status" announces it once, when it appears. Store reports every refused write through
+     onQuota, in place of its fixed red banner, which never went away. A failure never clears or overwrites what is stored. */
+  var saveFailed = false;
+  var SAVE_FAIL_TEXT = 'Could not save: this browser\u2019s storage for this site is full or blocked. Your latest changes are still open on this page, ' +
+    'but they will be lost when you close or reload it. Share key\u2026 and then Download file keeps a copy; deleting a key you no longer need frees space.';
+  function noteSave(ok) {
+    var line = document.getElementById('saveFail');
+    if (ok) {
+      if (saveFailed) {
+        saveFailed = false; line.textContent = ''; line.style.display = 'none';
+        ['keyMsg', 'picMsg'].forEach(function (id) {
+          var m = document.getElementById(id);
+          if (m && m.textContent.indexOf('Not saved on this device') === 0) m.textContent = '';
+        });
+      }
+      return true;
+    }
+    if (!saveFailed) {
+      saveFailed = true; line.textContent = SAVE_FAIL_TEXT; line.style.display = '';
+      /* what an action said before this ("Saved as ...") is no longer true of the latest change */
+      ['keyMsg', 'picMsg'].forEach(function (id) {
+        var m = document.getElementById(id);
+        if (m && m.textContent.indexOf('Not saved on this device') !== 0) m.textContent = '';
+      });
+    }
+    return false;
+  }
+  Store.configure({ toolName: 'Dichotomous Key Builder', onQuota: function () { noteSave(false); } });
   var doc = { current: null, list: [] };
   var draft = null;
   var LIB_VERSION = DkbLibrary.VERSION;
@@ -536,6 +566,7 @@
     try { res = Store.set(STORE_KEY, DkbLibrary.toDisk(doc), { version: LIB_VERSION }); } finally { writing = false; }
     if (res && res.ok) unsaved = {};
     else changed.forEach(function (id) { if (DkbLibrary.byId(doc, id)) unsaved[id] = true; });
+    noteSave(!!(res && res.ok));
     if (menuOf(doc) !== menuBefore) renderKeySelect();   // the merge brought in keys this tab had not seen
     return res || { ok: false };
   }
