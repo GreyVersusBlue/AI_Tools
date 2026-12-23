@@ -360,6 +360,7 @@
     "test:function-machine": "node Tools/function-machine/test/smoke-function-machine.mjs",
     "test:function-machine-core": "node Tools/function-machine/test/fm-core.test.mjs",
     "test:function-machine-modes": "node Tools/function-machine/test/smoke-function-machine-modes.mjs",
+    "test:function-remote": "node Tools/function-machine/test/smoke-remote.mjs",
     "test:percent-bar-grid": "node Tools/percent-bar-grid/test/smoke-percent-bar-grid.mjs",
     "test:percent-bar-grid-core": "node Tools/percent-bar-grid/test/pbg-core.test.mjs",
     "test:percent-bar-grid-money": "node Tools/percent-bar-grid/test/pbg-money.test.mjs",

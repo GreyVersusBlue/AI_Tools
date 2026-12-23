@@ -797,6 +797,7 @@
     "Tools/function-machine/test/fm-core.test.mjs",
     "Tools/function-machine/test/smoke-function-machine.mjs",
     "Tools/function-machine/test/smoke-function-machine-modes.mjs",
+    "Tools/function-machine/test/smoke-remote.mjs",
     "Tools/percent-bar-grid/test/pbg-core.test.mjs",
     "Tools/percent-bar-grid/test/smoke-percent-bar-grid.mjs",
     "Tools/percent-bar-grid/test/pbg-money.test.mjs",

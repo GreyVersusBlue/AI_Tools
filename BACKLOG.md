@@ -15035,6 +15035,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/099-function-machine.html`, support in `Tools/function-machine/`.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the Print card, outside the stage) with Feed (a number), Reveal (the page's own next step, up to five in Two machines), Graph and New; the hidden rule or input shows on the phone only.** Suite `test:function-remote`.
 - No open idea. (WM15, built AI-471, v1036: Work backwards, Two machines, level 5 Exponential and "Graph it in Slope & Line Explorer"; see HISTORY. Left for later if wanted: work backwards for squares (two answers) and exponentials (logs), a step-by-step reveal of the undo steps, a mode for three machines in a row.)
 
 

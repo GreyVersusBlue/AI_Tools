@@ -82,6 +82,12 @@
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/tool-registry.js"></script>
 <script src="../_shared/handoffs.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
 <script src="function-machine/fm-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -264,6 +270,8 @@
     .rule-banner, .reveal-list { font-size: 1.15rem; }
     .last-io { font-size: 1.3rem; }
   }
+  /* WM22: the phone remote card sits below the print card, outside the stage; it never prints */
+  @media print { #phoneRemote { display: none !important; } }
 </style>
 </head>
 <body>
@@ -386,6 +394,7 @@
     </div>
     <p class="status-note" id="printNote" aria-live="polite"></p>
   </div>
+  <div id="phoneRemote"></div>
 </div>
 
 <div id="printArea" class="pk-paper"></div>
@@ -885,6 +894,106 @@
     hotkeysWhenActive: true,
     onChange: function () { renderGraph(); },
   });
+
+  /* ---------- the phone remote (WM22, _shared/projector-remote.js) ----------
+     A closed <details> under the Print card, outside the stage: nothing is started (no pairing code,
+     no connection) until the teacher opens it. The pad is the same four commands in every mode:
+       Feed (a number)  types it in the Input box and presses Feed it: the page's feedTyped(), so its own
+                        refusals (not a number, more than two decimals, out of range, already in the
+                        table, table full) are the phone's refusals, with the page's words;
+       Reveal           presses the Reveal button, which follows the page's own next step (one step in
+                        Guess the rule and Work backwards, up to five in Two machines); the phone's
+                        "Reveal will" line says what the press will do, because remote.js declares the
+                        pad once and cannot rename a button afterwards;
+       Graph            presses Show / Hide the graph;
+       New              presses New rule / New problem / New machines (asks first on the phone).
+     THE ANSWER IS ON THE PHONE ONLY: the phone's "Answer (this phone only)" line gives the hidden rule
+     (Guess the rule), the input that went in (Work backwards) or both rules (Two machines), and its
+     "On the board" line says whether the board shows it; nothing is drawn on the board because a phone
+     is paired, and Reveal runs the page's own reveal exactly as its own button does. Nothing about
+     students exists on this page. A stale, doubled, or refused press leaves the board as it was. */
+  var phone = null, phoneNote = '', phoneNoteAt = '';
+  function phoneKey() {
+    return [seed, st.mode, st.level, stage, rows.length, graphOn ? 1 : 0, rows.length ? rows[rows.length - 1].x : ''].join('|');
+  }
+  function phoneRefuse(why) { phoneNote = why; phoneNoteAt = phoneKey(); return false; }
+  function phoneAnswer() {
+    if (!rule && !pair) return '';
+    if (st.mode === 'two') return 'Machine 1: ' + F.text(pair.r1) + '. Machine 2: ' + F.text(pair.r2) + '. Together: ' + comp.simple + '.';
+    if (st.mode === 'back') return 'The input was ' + F.format(prob.x) + '.';
+    return 'The rule is ' + F.text(rule) + '.';
+  }
+  function phoneShown() {
+    if (!rule && !pair) return '';
+    if (st.mode === 'two') return stage === 0 ? 'Both rules hidden' : stage >= stageMax() ? 'All rules shown' : 'Shown so far: ' + ['machine 1', 'machine 2', 'both together'][Math.min(stage, 3) - 1];
+    return stage ? (st.mode === 'back' ? 'The input is shown' : 'The rule is shown') : (st.mode === 'back' ? 'The input is hidden' : 'The rule is hidden');
+  }
+  function phoneTable() {
+    if (!rows.length) return 'Empty';
+    var r = rows[rows.length - 1];
+    return rows.length + (rows.length === 1 ? ' row' : ' rows') + '; last: ' + F.format(r.x) + (st.mode === 'two' ? ' to ' + F.format(r.m) : '') + ' to ' + F.format(r.y);
+  }
+  function phoneRun(btn, after) {
+    if (document.querySelector('dialog[open]')) return phoneRefuse('A dialog is open on the board.');
+    if (!btn || btn.disabled || btn.hidden) return phoneRefuse('That button is not available on the board right now.');
+    phoneNote = '';
+    btn.click();
+    if (after) return after();
+    return true;
+  }
+  phone = ProjectorRemote.attach({
+    title: 'Function Machine',
+    mount: document.getElementById('phoneRemote'),
+    hostOptions: {
+      commands: [
+        { id: 'feed', label: 'Feed the machine', group: 'Machine', arg: { kind: 'number' } },
+        { id: 'reveal', label: 'Reveal (the next step)', group: 'Machine' },
+        { id: 'graph', label: 'Show or hide the graph', group: 'Machine' },
+        { id: 'new', label: 'New (rule, problem or machines)', group: 'Machine', confirm: 'Start a new one? The table and the reveal on the board go away.' }
+      ],
+      stateView: [
+        { key: 'mode', label: 'Machine' },
+        { key: 'table', label: 'Table' },
+        { key: 'answer', label: 'Answer (this phone only)' },
+        { key: 'shown', label: 'On the board' },
+        { key: 'reveal', label: 'Reveal will' },
+        { key: 'graph', label: 'Graph will' },
+        { key: 'says', label: 'Board says' }
+      ],
+      state: function () {
+        if (phoneNote && phoneNoteAt !== phoneKey()) phoneNote = '';
+        var names = { guess: 'Guess the rule', back: 'Work backwards', two: 'Two machines' };
+        return {
+          mode: (names[st.mode] || '') + ', level ' + st.level + ', rule number ' + seed,
+          table: phoneTable(), answer: phoneAnswer(), shown: phoneShown(),
+          reveal: els.revealBtn.textContent, graph: els.graphBtn.textContent, says: phoneNote
+        };
+      },
+      stepKey: function () { return phoneKey(); },
+      onCommand: function (id, arg) {
+        if (id === 'reveal') return phoneRun(els.revealBtn);
+        if (id === 'graph') return phoneRun(els.graphBtn);
+        if (id === 'new') return phoneRun(els.newBtn);
+        if (id !== 'feed') return phoneRefuse('That command is not on this page.');
+        if (typeof arg !== 'number' || !isFinite(arg)) return phoneRefuse('Send a number to feed the machine.');
+        var was = els.xInput.value, before = rows.length;
+        if (els.feedBtn.disabled) return phoneRefuse(rows.length >= maxRows() ? 'The table is full: remove a row or clear it on the board first.' : 'The Feed button is not available right now.');
+        if (document.querySelector('dialog[open]')) return phoneRefuse('A dialog is open on the board.');
+        els.xInput.value = String(arg);
+        els.feedBtn.click();
+        if (rows.length > before) { phoneNote = ''; els.xInput.value = was; return true; }
+        var why = els.feedNote.textContent.trim() || 'The machine did not take that number.';
+        els.xInput.value = was;
+        return phoneRefuse(why);
+      }
+    }
+  });
+  phone.details.querySelector('.pr-note').textContent = 'Pair a phone to feed the machine a number, reveal the next step, show or hide the graph, or start a new one, from your seat. ' +
+    'The hidden rule or input shows on the phone only, never on the board. ' +
+    'If the link drops it does not come back by itself: scan the new code the board shows.';
+  var phoneTimer = 0;
+  new MutationObserver(function () { clearTimeout(phoneTimer); phoneTimer = setTimeout(function () { phone.push(); }, 40); })
+    .observe(els.stageArea, { childList: true, subtree: true, characterData: true });
 
   /* ---------- print: the worksheet and the key ---------- */
   PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.6in' });
