@@ -448,7 +448,7 @@
   }
   function freshImageSet() { return { id: 'my-pictures', name: FIRST_IMAGE_SET, images: [] }; }
   /** The saved value, in either shape, as { activeId, sets, parked, rescued } with at least one set. `parked` is
-      what the page cannot show (an entry that is not a picture set, or a set whose pictures are not a list), as it was; `rescued` is the text of a record that could not be read, or null. `text` is the stored
+      what the page cannot show (an entry that is not a picture set, or repeats an id), as it was; `rescued` is the text of a record that could not be read, or null. `text` is the stored
       text, for the second. */
   function normalizeImageDoc(raw, text) {
     var list = [];
@@ -462,8 +462,7 @@
       var seen = {};
       if (typeof raw.rescued === 'string') rescued = raw.rescued;
       raw.sets.forEach(function (s) {
-        if (!s || typeof s !== 'object' || Array.isArray(s) || typeof s.id !== 'string' || !s.id || seen[s.id] ||
-            !(s.images === undefined || Array.isArray(s.images))) { parked.push(s); return; }
+        if (!s || typeof s !== 'object' || Array.isArray(s) || typeof s.id !== 'string' || !s.id || seen[s.id]) { parked.push(s); return; }
         seen[s.id] = true;
         list.push({ id: s.id, name: (typeof s.name === 'string' && s.name.trim()) ? s.name : FIRST_IMAGE_SET, images: cleanImages(s.images) });
       });

@@ -72,7 +72,7 @@ try {
     eq(JSON.parse((await parsed(pg, S.key)).rescued).rescued, 'FIRST', `saved work: ${S.name}: a second unreadable text does not replace the first (it is kept inside the new one)`);
     await pg.context().close();
     // entries the page cannot show stay in the list, as they were
-    const junk = ['not a set', 5, null, { id: 'z', name: 'Broken', images: 'no', prompts: 'no' }];
+    const junk = ['not a set', 5, null, { name: 'Broken', images: 'no', prompts: 'no' }];
     pg = await open({ [S.key]: S.good([S.mk('g1', 'Good'), ...junk]) });
     ok(!pg.__errs.length, `saved work: ${S.name}: entries it cannot show do not stop the page (${pg.__errs[0] || ''})`);
     ok(!SAID.test(await msg(pg)), `saved work: ${S.name}: a record that reads fine says nothing about an unreadable one`);
