@@ -14780,18 +14780,16 @@ every year the same unit comes around.
   frame** box draws a top and a left bar and the area inside: tiles on both bars and **Fill** lay the product
   ("(x + 2)(x + 3) = x² + 5x + 6"), tiles built inside read back as factors or "not a rectangle yet". Positive tiles
   only, nothing cancels (151-1). `frame: true` in a board only while on; `smoke-factor-frame.mjs`.
-- **Done 2026-12-22 (AI-465, v1027, wishlist WM11). Number-line tools**: **Jumps** (arcs labelled +n / −n, read as one sum,
+- **Done 2026-12-22 (AI-465, v1028, wishlist WM11). Number-line tools**: **Jumps** (arcs labelled +n / −n, read as one sum,
   Repeat last jump to skip count), **Inequality** (open or closed circle, a ray, "x ≥ −2" and the words) and **Distance**
   (a brace and "|−3 − 4| = 7") beside Markers, which stays the default. Saved inside the board's `line` only when used;
   the line's PNG snapshot (it was blank) now draws the line and the tool. `smoke-number-line-tools.mjs`. Fractions on the
   line are not built.
-- **080 number line: print.** On paper the line and its ticks now print, but the tool's overlay is laid out for the screen's
-  width (it should be redrawn at print size, e.g. on `beforeprint` with a print-width card, or drawn as real lines in the
-  card), and the whole pane prints with its controls; a "Print number line" that prints the card, its sum and nothing else
-  is the proper fix (AI-465, 2026-12-23).
-- **080 number line: crowded jumps.** About one random problem in ten of 4 to 6 jumps over the same few units leaves a label
-  off (the pane says so; the sum has them all). Arcs below the line for backward jumps would clear most of it if the tick
-  numbers can be moved out of the way (AI-465, 2026-12-23).
+- **080 number line: print.** The card prints at its own size (6.6 x 3 in) with the arcs on the ticks; the whole pane still prints with its
+  controls, and a "Print number line" that prints the card and its sum alone would be tidier (AI-465, 2026-12-23).
+- **080 number line: crowded jumps.** About one random problem in ten of 4 to 6 jumps over the same few units leaves a label off (the
+  pane says so; the sum has them all), and a 1-unit back-and-forth over a 40-unit line at 1024x768 fullscreen under DejaVu loses one
+  even with three jumps. Arcs below the line for backward jumps would clear most of it if the tick numbers can be moved (AI-465).
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each
