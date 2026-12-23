@@ -4880,7 +4880,7 @@
       it would delete what the teacher still has on disk. The page then adds nothing. */
   function bankHasUnreadable() {
     var raw;
-    try { raw = window.localStorage.getItem(QuestionBank.KEY); } catch (e) { return false; }
+    try { raw = window.localStorage.getItem('gvb-question-bank'); } catch (e) { return false; }
     if (raw == null || raw === '') return false;
     try {
       var o = JSON.parse(raw), d = o && o.data;
