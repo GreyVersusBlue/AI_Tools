@@ -1229,6 +1229,10 @@
       title: 'Slope & Line Explorer',
       file: 'Tools/110-slope-line-explorer.html',
       category: 'math',
+      /* WM15 (AI-471): ?line= opens the page with line 1 through two points,
+         { a: [x1, y1], b: [x2, y2] }, each coordinate within 10 of zero
+         (099 Function Machine's "Graph it"). Only line 1 is set. */
+      share: { param: 'line' },
       /* Half-unit snapping, the equation's form and the table's start, and
          (WM12) the booleans "two" (second line), "prop" (proportional) and
          "shade" (inequalities), each written only while true, so a page with
@@ -1338,8 +1342,9 @@
       title: 'Function Machine',
       file: 'Tools/099-function-machine.html',
       category: 'math',
-      /* The level and whether to print the answer key, nothing else: the
-         rule and the table are never stored. */
+      /* The level (1 to 5), whether to print the answer key and, written
+         only when it is not the first, the mode ("back" or "two"; the
+         first is Guess the rule): the rule and the table are never stored. */
       keys: [
         { k: 'fmach:settings' },
       ],

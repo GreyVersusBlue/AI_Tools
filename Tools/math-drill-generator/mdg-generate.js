@@ -80,6 +80,22 @@
       return makeUnitRateProblem(range1, range2, rng);
     } else if (op === 'sqrt') {
       return makeSqrtProblem(range1, rng);
+    } else if (op === 'liketerms') {
+      return makeLikeTermsProblem(rng, typeOpts);
+    } else if (op === 'multistep') {
+      return makeMultiStepProblem(rng, typeOpts);
+    } else if (op === 'ineq') {
+      return makeInequalityProblem(rng, typeOpts);
+    } else if (op === 'fnotation') {
+      return makeFunctionNotationProblem(rng, typeOpts);
+    } else if (op === 'binomials') {
+      return makeBinomialProblem(rng, typeOpts);
+    } else if (op === 'factor') {
+      return makeFactorProblem(rng, typeOpts);
+    } else if (op === 'exprules') {
+      return makeExponentRulesProblem(rng, typeOpts);
+    } else if (op === 'slope2pt') {
+      return makeSlopeProblem(rng, typeOpts);
     } else {
       throw new Error('Unknown operation: ' + op);
     }
@@ -87,6 +103,7 @@
   }
 
   function problemKey(p) {
+    if (p.dedupe) return p.dedupe;
     if (p.expr) return p.expr;
     return (p.aText != null ? p.aText : p.a) + p.op + (p.bText != null ? p.bText : p.b);
   }
@@ -599,6 +616,340 @@
     };
   }
 
+  /* ---------- algebra templates (WM17, 2026-12-23) ----------
+     Eight extra choices after Square Roots: combining like terms, multi-step
+     equations, one-variable inequalities, function notation, multiplying
+     binomials, factoring trinomials, exponent rules and slope from two points.
+     Each is built from the answer up, so the key is exact, and each prints the
+     form of answer it wants in its own prompt (a real minus sign everywhere, no
+     "1x", "0x", "+ -" or "+ 0"). They draw from a per-sheet plan: generateProblems
+     deals each category (sign, size, direction, form) out in shuffled blocks, so
+     a 30-problem sheet is even from top to bottom and no pattern repeats every
+     second line. They ignore the operand ranges, like the fraction types. */
+
+  var MINUS = '−';
+  /** A signed whole number with a real minus sign. */
+  function sn(n) { return n < 0 ? MINUS + (-n) : String(n); }
+  /** A random whole number in lo..hi that is not 0. */
+  function nzInt(rng, lo, hi) { var v = 0; while (v === 0) v = randInt(rng, lo, hi); return v; }
+  /** Terms { c, v } (v is '', 'x' or 'x²'): "2x − 5". A coefficient of 0 is left out, a
+      coefficient of 1 is not written next to a variable, the minus is a real minus. */
+  function polyText(terms) {
+    var s = '';
+    terms.forEach(function (t) {
+      if (!t.c) return;
+      var mag = Math.abs(t.c), body = (mag === 1 && t.v) ? t.v : mag + t.v;
+      s += s ? (t.c < 0 ? ' ' + MINUS + ' ' : ' + ') + body : (t.c < 0 ? MINUS : '') + body;
+    });
+    return s;
+  }
+  var INEQ_FLIP = { '<': '>', '>': '<', '≤': '≥', '≥': '≤' };
+  var INEQ_DIRS = ['<', '>', '≤', '≥'];
+
+  /* How many categories each dimension of each type's sheet plan has. */
+  var ALG_DIMS = {
+    liketerms: { shape: 4, sa: 2, sb: 2, big: 2 },
+    multistep: { form: 2, xs: 2, an: 2 },
+    ineq: { kind: 8, dir: 4, rs: 2 },
+    binomials: { form: 3, sg: 4 },
+    factor: { kind: 8 },
+    exprules: { kind: 9 },
+    fnotation: { kind: 5 },
+    slope2pt: { kind: 10 }
+  };
+  function algPlan(op, count, rng) {
+    var dims = ALG_DIMS[op], plan = {};
+    Object.keys(dims).forEach(function (d) {
+      /* Each dimension is its own shuffle, never tied to another and never forced to alternate:
+         a block holds every category equally often (twice each for two to four categories, so a run
+         of two or three is allowed) and the blocks are shuffled whole. */
+      var n = dims[d], out = [], per = n <= 4 ? 2 : 1;
+      while (out.length < count) {
+        var block = [];
+        for (var r = 0; r < per; r++) for (var i = 0; i < n; i++) block.push(i);
+        out = out.concat(shuffleWithRng(block, rng));
+      }
+      plan[d] = out.slice(0, count);
+    });
+    return plan;
+  }
+  /** Draw candidates until one has the categories the sheet plan asks for in this slot
+      (`draw(rng, want)` returns { p: problem, feat: { dim: category } }). */
+  function planned(ctx, op, rng, draw) {
+    var want = {}, d;
+    if (ctx && ctx.plan && ctx.plan[op]) for (d in ctx.plan[op]) want[d] = ctx.plan[op][d][ctx.slot];
+    var c = null;
+    for (var t = 0; t < 400; t++) {
+      c = draw(rng, want);
+      var good = true;
+      for (d in want) if (c.feat[d] !== undefined && c.feat[d] !== want[d]) { good = false; break; }
+      if (good) break;
+    }
+    c.p.feat = c.feat;
+    /* wrong answers for the self-check mazes: never empty, never the answer itself, never twice */
+    var seenD = {}; seenD[c.p.answerText] = true;
+    c.p.decoys = (c.p.decoys || []).filter(function (v) { v = String(v); if (!v || seenD[v]) return false; seenD[v] = true; return true; });
+    return c.p;
+  }
+  function wantOr(want, dim, rng, n) { return want[dim] !== undefined ? want[dim] : randInt(rng, 0, n - 1); }
+  /** The problem object the page and the self-check formats read. */
+  function algProblem(op, form, expr, line, answerText, keyText, a, b, short) {
+    return {
+      a: a, b: b, op: op, form: form, symbol: '', answer: answerText,
+      expr: expr, line: line, answerText: answerText, keyText: keyText, vertical: false, wrap: true, across: true,
+      /* `line` is the whole prompt, ready to read on its own. When the sheet carries the same
+         directions for every problem (`directions`, printed once above the problems), the page
+         prints only `short`, so a long instruction is not repeated thirty times. */
+      short: short, directions: ALG_DIRECTIONS[op]
+    };
+  }
+  /** The prompt as pieces, so the page never breaks a line inside an expression or a point and moves the
+      blank, whole, to the next line when it does not fit: [kind, text], kind 't' (may break), 'x' (never
+      breaks) or 'b' (the blank with what leads into it, never breaks). Joined, the pieces are `short`
+      (or `line` when there is no `short`). */
+  function pT(s) { return ['t', s]; }
+  function pX(s) { return ['x', s]; }
+  function pB(s) { return ['b', s]; }
+  var ALG_DIRECTIONS = {
+    liketerms: 'Simplify each expression. Write the x term first, then the number (ax + b).',
+    multistep: 'Solve each equation for x. Every answer is an integer.',
+    ineq: 'Solve each inequality. Write the answer as an inequality with x first (the sign and the number).',
+    binomials: 'Multiply. Write each product in standard form (the x\u00b2 term, then the x term, then the number).',
+    factor: 'Factor each expression into two binomials. Either order is fine; write a repeated factor twice.',
+    exprules: 'Simplify each expression. Use positive exponents only, and write x\u00b9 as x.',
+    fnotation: '',
+    slope2pt: 'Find the slope of the line through each pair of points. Give an integer or a fraction in lowest terms (no mixed numbers).'
+  };
+
+  /** Combining like terms: "Simplify (x term first): 4x + 3 − 2x + 7" → "2x + 10". 3-4 terms with
+      coefficients of 1-9 either sign; both the x term and the constant of the answer are not 0. */
+  var LT_SHAPES = [['x', 'c', 'x', 'c'], ['x', 'x', 'c'], ['x', 'c', 'c'], ['x', 'x', 'x', 'c']];
+  function makeLikeTermsProblem(rng, ctx) {
+    return planned(ctx, 'liketerms', rng, function (r, want) {
+      var shape = wantOr(want, 'shape', r, 4);
+      var kinds, A, B, terms;
+      do {
+        kinds = shuffleWithRng(LT_SHAPES[shape], r);
+        terms = kinds.map(function (k) { return { c: nzInt(r, -9, 9), v: k === 'x' ? 'x' : '' }; });
+        A = 0; B = 0;
+        terms.forEach(function (t) { if (t.v) A += t.c; else B += t.c; });
+      } while (A === 0 || B === 0);
+      var expr = polyText(terms), ans = polyText([{ c: A, v: 'x' }, { c: B, v: '' }]);
+      var p = algProblem('liketerms', 'shape' + shape, expr, 'Simplify (x term first): ' + expr + ' = _____', ans, ans, A, B, expr + ' = _____');
+      p.parts = [pX(expr), pT(' '), pB('= _____')];
+      p.decoys = [polyText([{ c: A, v: 'x' }, { c: -B, v: '' }]), polyText([{ c: -A, v: 'x' }, { c: B, v: '' }]), polyText([{ c: A + B, v: 'x' }])];
+      return { p: p, feat: { shape: shape, sa: A < 0 ? 1 : 0, sb: B < 0 ? 1 : 0, big: Math.max(Math.abs(A), Math.abs(B)) >= 10 ? 1 : 0 } };
+    });
+  }
+
+  /** Multi-step equations: a(x + b) + c = d, or ax + b = cx + d with a ≠ c. x is a whole number
+      from −12 to 12 (not 0), and the answer is always a whole number. */
+  function makeMultiStepProblem(rng, ctx) {
+    return planned(ctx, 'multistep', rng, function (r, want) {
+      var form = wantOr(want, 'form', r, 2), xs = wantOr(want, 'xs', r, 2);
+      var an = wantOr(want, 'an', r, 2);
+      var x = randInt(r, 1, 12);
+      if (xs) x = -x;
+      var expr, a, b, c, d;
+      if (form === 0) {
+        do {
+          a = randInt(r, 2, 9); if (an) a = -a;
+          b = nzInt(r, -9, 9); c = nzInt(r, -12, 12);
+        } while (x + b === 0);
+        d = a * (x + b) + c;
+        expr = (a < 0 ? MINUS : '') + Math.abs(a) + '(' + polyText([{ c: 1, v: 'x' }, { c: b, v: '' }]) + ') ' + (c < 0 ? MINUS : '+') + ' ' + Math.abs(c) + ' = ' + sn(d);
+      } else {
+        do {
+          a = nzInt(r, 1, 9); if (an) a = -a;
+          c = nzInt(r, -9, 9); b = nzInt(r, -12, 12);
+          d = (a - c) * x + b;
+        } while (a === c || d === 0 || Math.abs(d) > 120);
+        expr = polyText([{ c: a, v: 'x' }, { c: b, v: '' }]) + ' = ' + polyText([{ c: c, v: 'x' }, { c: d, v: '' }]);
+      }
+      var p = algProblem('multistep', 'form' + form, expr, 'Solve: ' + expr + '   x = _____', sn(x), 'x = ' + sn(x), a, b, expr + '   x = _____');
+      p.parts = [pX(expr), pT('   '), pB('x = _____')];
+      p.decoys = [sn(-x), sn(x + 1), sn(x - 1)];
+      return { p: p, feat: { form: form, xs: x < 0 ? 1 : 0, an: a < 0 ? 1 : 0 } };
+    });
+  }
+
+  /** One-variable inequalities, one and two steps, built from the boundary r so the answer is
+      exact: the printed sign is flipped exactly when the coefficient is negative. Key "x < −3". */
+  var INEQ_KINDS = ['add', 'mulP', 'mulN', 'twoP', 'twoN', 'twoP', 'twoN', 'mulN'];
+  function makeInequalityProblem(rng, ctx) {
+    return planned(ctx, 'ineq', rng, function (r, want) {
+      var kind = wantOr(want, 'kind', r, 8), form = INEQ_KINDS[kind];
+      var dir = INEQ_DIRS[wantOr(want, 'dir', r, 4)], rs = wantOr(want, 'rs', r, 2);
+      var rt = nzInt(r, 1, 12); if (rs) rt = -rt;
+      var a = 1, b = 0, c, left;
+      if (form === 'add') { b = nzInt(r, -12, 12); }
+      else if (form === 'mulP') { a = randInt(r, 2, 9); }
+      else if (form === 'mulN') { a = -randInt(r, 2, 9); }
+      else if (form === 'twoP') { a = randInt(r, 2, 9); b = nzInt(r, -12, 12); }
+      else { a = -randInt(r, 2, 9); b = nzInt(r, -12, 12); }
+      c = a * rt + b;
+      var printed = a < 0 ? INEQ_FLIP[dir] : dir;
+      var terms = [{ c: a, v: 'x' }, { c: b, v: '' }];
+      if (b && r() < 1 / 3) terms.reverse();
+      left = polyText(terms);
+      var expr = left + ' ' + printed + ' ' + sn(c);
+      var ans = 'x ' + dir + ' ' + sn(rt);
+      var p = algProblem('ineq', form, expr, 'Solve: ' + expr + '   x _____', ans, ans, a, b, expr + '   x _____');
+      p.parts = [pX(expr), pT('   '), pB('x _____')];
+      p.decoys = ['x ' + INEQ_FLIP[dir] + ' ' + sn(rt), 'x ' + dir + ' ' + sn(-rt), 'x ' + INEQ_FLIP[dir] + ' ' + sn(-rt)];
+      return { p: p, feat: { kind: kind, dir: INEQ_DIRS.indexOf(dir), rs: rt < 0 ? 1 : 0 } };
+    });
+  }
+
+  /** Function notation: f(x) = ax + b or ax² + c, "f(3) = _____", or (linear only) "f(x) = 11, x = _____". */
+  function makeFunctionNotationProblem(rng, ctx) {
+    return planned(ctx, 'fnotation', rng, function (r, want) {
+      var kind = wantOr(want, 'kind', r, 5), p, a, b, k, fx;
+      if (kind === 3 || kind === 4) {
+        a = nzInt(r, -5, 5); b = nzInt(r, -20, 20);
+        k = kind === 4 ? -nzInt(r, 1, 6) : nzInt(r, 1, 6);
+        fx = polyText([{ c: a, v: 'x²' }, { c: b, v: '' }]);
+        var val = a * k * k + b;
+        p = algProblem('fnotation', 'quad', 'f(x) = ' + fx + ' | ' + sn(k), 'If f(x) = ' + fx + ', then f(' + sn(k) + ') = _____', sn(val), 'f(' + sn(k) + ') = ' + sn(val), a, b);
+        p.parts = [pT('If '), pX('f(x) = ' + fx), pT(', then '), pB('f(' + sn(k) + ') = _____')];
+        p.decoys = [sn(-val), sn(a * k + b), sn(val + 1)];
+      } else {
+        a = nzInt(r, -9, 9); b = nzInt(r, -12, 12);
+        fx = polyText([{ c: a, v: 'x' }, { c: b, v: '' }]);
+        if (kind === 2) {
+          k = nzInt(r, -12, 12);
+          var v = a * k + b;
+          p = algProblem('fnotation', 'solve', 'f(x) = ' + fx + ' | f(x) = ' + sn(v), 'For f(x) = ' + fx + ', find x when f(x) = ' + sn(v) + ':  x = _____', sn(k), 'x = ' + sn(k), a, b);
+          p.parts = [pT('For '), pX('f(x) = ' + fx), pT(', find x when '), pX('f(x) = ' + sn(v)), pT(':  '), pB('x = _____')];
+          p.decoys = [sn(-k), sn(k + 1), sn(k - 1)];
+        } else {
+          k = kind === 1 ? -nzInt(r, 1, 9) : nzInt(r, 1, 9);
+          var out = a * k + b;
+          p = algProblem('fnotation', 'lin', 'f(x) = ' + fx + ' | ' + sn(k), 'If f(x) = ' + fx + ', then f(' + sn(k) + ') = _____', sn(out), 'f(' + sn(k) + ') = ' + sn(out), a, b);
+          p.parts = [pT('If '), pX('f(x) = ' + fx), pT(', then '), pB('f(' + sn(k) + ') = _____')];
+          p.decoys = [sn(-out), sn(a * k - b), sn(out + 1)];
+        }
+      }
+      return { p: p, feat: { kind: kind } };
+    });
+  }
+
+  /** Multiplying binomials: (ax + b)(cx + d), a and c 1-3, b and d not 0 (−9 to 9). The key is the
+      product in standard form, ax² + bx + c with an x-term of 0 left out. */
+  function makeBinomialProblem(rng, ctx) {
+    return planned(ctx, 'binomials', rng, function (r, want) {
+      var form = wantOr(want, 'form', r, 3), sg = wantOr(want, 'sg', r, 4);
+      var a = 1, c = 1;
+      if (form === 1) { if (r() < 0.5) a = randInt(r, 2, 3); else c = randInt(r, 2, 3); }
+      else if (form === 2) { a = randInt(r, 2, 3); c = randInt(r, 2, 3); }
+      var b = randInt(r, 1, 9), d = randInt(r, 1, 9);
+      if (sg & 1) b = -b;
+      if (sg & 2) d = -d;
+      var f1 = '(' + polyText([{ c: a, v: 'x' }, { c: b, v: '' }]) + ')', f2 = '(' + polyText([{ c: c, v: 'x' }, { c: d, v: '' }]) + ')';
+      var swap = r() < 0.5;
+      var expr = swap ? f2 + f1 : f1 + f2;
+      var ans = polyText([{ c: a * c, v: 'x²' }, { c: a * d + b * c, v: 'x' }, { c: b * d, v: '' }]);
+      var p = algProblem('binomials', 'form' + form, expr, 'Multiply (standard form): ' + expr + ' = _____', ans, ans, a * c, b * d, expr + ' = _____');
+      p.parts = [pX(expr), pT(' '), pB('= _____')];
+      p.dedupe = 'bin:' + (f1 < f2 ? f1 + f2 : f2 + f1);
+      p.decoys = [polyText([{ c: a * c, v: 'x²' }, { c: b * d, v: '' }]), polyText([{ c: a * c, v: 'x²' }, { c: a * d + b * c, v: 'x' }, { c: -b * d, v: '' }]),
+        polyText([{ c: a * c, v: 'x²' }, { c: -(a * d + b * c), v: 'x' }, { c: b * d, v: '' }])];
+      return { p: p, feat: { form: form, sg: sg } };
+    });
+  }
+
+  /** "(x + 2)" for the factor with root −2; "(x − 5)" for root 5. */
+  function factorText(root) { return '(x ' + (root > 0 ? MINUS : '+') + ' ' + Math.abs(root) + ')'; }
+  /** Factoring trinomials: x² + bx + c with whole-number roots from −9 to 9 (not 0), a = 1. The key
+      writes the factor with the smaller number first, both factors out even for a perfect square. */
+  function makeFactorProblem(rng, ctx) {
+    return planned(ctx, 'factor', rng, function (r, want) {
+      var kind = wantOr(want, 'kind', r, 8), r1, r2;
+      if (kind <= 1) { r1 = randInt(r, 1, 9); r2 = randInt(r, 1, 9); }
+      else if (kind <= 3) { r1 = -randInt(r, 1, 9); r2 = -randInt(r, 1, 9); }
+      else if (kind <= 5) { r1 = randInt(r, 1, 9); r2 = -randInt(r, 1, 9); }
+      else if (kind === 6) { r1 = nzInt(r, -9, 9); r2 = r1; }
+      else { r1 = randInt(r, 1, 9); r2 = -r1; }
+      if (kind !== 6 && kind !== 7 && r1 === r2) r2 = r2 > 0 ? (r2 === 9 ? 8 : r2 + 1) : (r2 === -9 ? -8 : r2 - 1);
+      var b = -(r1 + r2), c = r1 * r2;
+      var shown = polyText([{ c: 1, v: 'x²' }, { c: b, v: 'x' }, { c: c, v: '' }]);
+      var lo = Math.max(r1, r2), hi = Math.min(r1, r2); // factor (x + k): the smaller k first, k = −root
+      var ans = factorText(lo) + factorText(hi);
+      var p = algProblem('factor', kind === 6 ? 'square' : kind === 7 ? 'diff' : 'trinomial', shown, 'Factor into two binomials (either order; write a repeated factor twice): ' + shown + ' = _____', ans, ans, b, c, shown + ' = _____');
+      p.parts = [pX(shown), pT(' '), pB('= _____')];
+      /* wrong factor pairs only: the right roots in the other order are the same answer */
+      p.decoys = [[-lo, -hi], [lo, -hi], [-lo, hi], [lo + 1, hi], [lo, hi - 1]].filter(function (q) {
+        return !(Math.max(q[0], q[1]) === lo && Math.min(q[0], q[1]) === hi);
+      }).map(function (q) { return factorText(Math.max(q[0], q[1])) + factorText(Math.min(q[0], q[1])); });
+      return { p: p, feat: { kind: kind } };
+    });
+  }
+
+  /** x raised to an exponent, written with Unicode superscripts ("x" alone for 1). */
+  function xPow(n) { return n === 1 ? 'x' : 'x' + superscript(n); }
+  /** The answer of x^n written with positive exponents only. */
+  function posPowerText(n) { return n === 0 ? '1' : n > 0 ? xPow(n) : '1/' + xPow(-n); }
+  /** Exponent rules: product, quotient and power rules, with zero and negative exponents about one
+      problem in three. Every answer has positive exponents only; "Assume x is not 0." is printed once. */
+  function makeExponentRulesProblem(rng, ctx) {
+    return planned(ctx, 'exprules', rng, function (r, want) {
+      var kind = wantOr(want, 'kind', r, 9), expr, n, a, b;
+      if (kind <= 1) { a = randInt(r, 2, 9); b = randInt(r, 2, 9); n = a + b; expr = xPow(a) + ' · ' + xPow(b); }
+      else if (kind <= 3) { b = randInt(r, 2, 8); a = randInt(r, b + 1, 12); n = a - b; expr = xPow(a) + ' ÷ ' + xPow(b); }
+      else if (kind <= 5) { a = randInt(r, 2, 5); b = randInt(r, 2, 5); n = a * b; expr = '(' + xPow(a) + ')' + superscript(b); }
+      else if (kind === 6) {
+        var z = randInt(r, 0, 2);
+        a = randInt(r, 2, 9); n = 0;
+        expr = z === 0 ? 'x⁰' : z === 1 ? '(' + xPow(a) + ')⁰' : xPow(a) + ' ÷ ' + xPow(a);
+      }
+      else if (kind === 7) { a = randInt(r, 1, 9); n = -a; expr = 'x' + superscript(-a); }
+      else {
+        if (r() < 0.5) { a = randInt(r, 2, 9); b = randInt(r, a + 1, 12); n = a - b; expr = xPow(a) + ' ÷ ' + xPow(b); }
+        else { a = randInt(r, 2, 9); b = randInt(r, 1, 9); n = b - a; if (n === 0) { b++; n++; } expr = 'x' + superscript(-a) + ' · ' + xPow(b); }
+      }
+      var ans = posPowerText(n);
+      var p = algProblem('exprules', kind <= 1 ? 'product' : kind <= 3 ? 'quotient' : kind <= 5 ? 'power' : kind === 6 ? 'zero' : kind === 7 ? 'negative' : 'mixedneg',
+        expr, 'Simplify (positive exponents only): ' + expr + ' = _____', ans, ans, a, b, expr + ' = _____');
+      p.parts = [pX(expr), pT(' '), pB('= _____')];
+      p.note = 'Assume x is not 0.';
+      if (kind <= 1) p.dedupe = 'prod:' + Math.min(a, b) + ',' + Math.max(a, b);
+      p.decoys = [n === 0 ? 'x' : posPowerText(-n), posPowerText(n + 1), posPowerText(n - 1 === 0 ? 2 : n - 1)];
+      return { p: p, feat: { kind: kind } };
+    });
+  }
+
+  /** The reduced slope dy/dx as text: a whole number, or "−3/4" (never a mixed number). */
+  function slopeText(dy, dx) {
+    var g = gcd(dy, dx), n = dy / g, d = dx / g;
+    if (d < 0) { n = -n; d = -d; }
+    return d === 1 ? sn(n) : sn(n) + '/' + d;
+  }
+  var SLOPE_KINDS = ['int+', 'int-', 'frac+', 'frac-', 'int+', 'int-', 'frac+', 'frac-', 'frac+', 'zero'];
+  /** Slope from two points in −9..9 with x₁ ≠ x₂: a whole number, or a fraction in simplest form; a
+      slope of 0 turns up one problem in ten. A slope is never undefined. */
+  function makeSlopeProblem(rng, ctx) {
+    return planned(ctx, 'slope2pt', rng, function (r, want) {
+      var kind = wantOr(want, 'kind', r, 10), k = SLOPE_KINDS[kind], x1, y1, x2, y2, dx, dy, tries = 0;
+      do {
+        x1 = randInt(r, -9, 9); y1 = randInt(r, -9, 9); x2 = randInt(r, -9, 9); y2 = randInt(r, -9, 9);
+        if (k === 'zero') y2 = y1;
+        dx = x2 - x1; dy = y2 - y1; tries++;
+      } while (tries < 500 && !(dx !== 0 && (k === 'zero' ? dy === 0
+        : dy !== 0 && ((dy < 0) !== (dx < 0)) === (k.charAt(k.length - 1) === '-') && ((dy % dx === 0) === (k.charAt(0) === 'i')))));
+      var ans = k === 'zero' ? '0' : slopeText(dy, dx);
+      var pt1 = '(' + sn(x1) + ', ' + sn(y1) + ')', pt2 = '(' + sn(x2) + ', ' + sn(y2) + ')';
+      var expr = 'slope ' + pt1 + ' ' + pt2;
+      var p = algProblem('slope2pt', k === 'zero' ? 'zero' : k.charAt(0) === 'i' ? 'whole' : 'fraction', expr,
+        'Slope of the line through ' + pt1 + ' and ' + pt2 + ', as an integer or a fraction in lowest terms (no mixed numbers): m = _____', ans, 'm = ' + ans, dx, dy,
+        pt1 + ' and ' + pt2 + ':  m = _____');
+      p.parts = [pX(pt1), pT(' and '), pX(pt2), pT(':  '), pB('m = _____')];
+      p.dedupe = 'slope:' + (pt1 < pt2 ? pt1 + pt2 : pt2 + pt1);
+      var neg = ans === '0' ? '1' : ans.charAt(0) === MINUS ? ans.slice(1) : MINUS + ans;
+      p.decoys = [neg, ans === '0' ? '2' : dx === 0 ? '1' : slopeText(dx, dy || 1), slopeText(dy + 1, dx)];
+      return { p: p, feat: { kind: kind } };
+    });
+  }
+
   /** Trivial facts a fluency drill usually wants filtered out: anything
       involving ×0/×1, ÷1, or +0 — the answer equals one of the operands so
       there's nothing to actually recall. Subtraction-to-zero (a - a) is left
@@ -632,17 +983,25 @@
     var typeOptions = options.typeOptions || {};
     var problems = [];
     var seen = {};
-    var maxAttemptsPerProblem = 40;
+    var maxAttemptsPerProblem = ALG_DIMS[template.operation] ? 200 : 40;
+    /* The algebra types deal their categories out from a plan made once per sheet (see algPlan),
+       and prefer an answer the sheet does not already have. The older types never reach this. */
+    var algOp = ALG_DIMS[template.operation] ? template.operation : null;
+    var algPlans = null, seenAns = {};
+    if (algOp) { algPlans = {}; algPlans[algOp] = algPlan(algOp, count, rng); }
 
     for (var i = 0; i < count; i++) {
+      if (algOp) typeOptions = { slot: i, plan: algPlans };
       var problem = null;
       for (var attempt = 0; attempt < maxAttemptsPerProblem; attempt++) {
         var op = template.operation === 'mixed'
           ? pick(rng, ['add', 'subtract', 'multiply', 'divide'])
           : template.operation;
+        if (algOp && attempt === 25) typeOptions = {};
         var candidate = makeProblem(op, template.operand1, template.operand2, rng, typeOptions);
         if (avoidTrivial && isTrivial(candidate)) continue;
         var key = problemKey(candidate);
+        if (algOp && attempt < 10 && seenAns[String(candidate.answerText)]) continue;
         if (!seen[key]) { problem = candidate; seen[key] = true; break; }
       }
       if (!problem) {
@@ -652,6 +1011,7 @@
           : template.operation;
         problem = makeProblem(op2, template.operand1, template.operand2, rng, typeOptions);
       }
+      if (algOp) seenAns[String(problem.answerText)] = true;
       problems.push(problem);
     }
     return problems;
