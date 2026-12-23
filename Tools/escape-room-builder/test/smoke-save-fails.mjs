@@ -49,7 +49,7 @@ const snap = pg => pg.evaluate(keys => Object.fromEntries(keys.map(k => [k, loca
 const line = pg => pg.evaluate(() => { const e = document.getElementById('saveFail'); return e ? { text: e.textContent, shown: !e.hidden && getComputedStyle(e).display !== 'none' } : { text: '', shown: false }; });
 /* how often the failure line's text is set: a screen reader announces each one */
 const watch = pg => pg.evaluate(() => { window.__said = 0; const e = document.getElementById('saveFail'); if (!e) return;
-  new MutationObserver(rs => { for (const r of rs) if (e.textContent) window.__said++; }).observe(e, { childList: true, characterData: true, subtree: true }); });
+  new MutationObserver(rs => { for (let i = 0; i < rs.length; i++) if (e.textContent) window.__said++; }).observe(e, { childList: true, characterData: true, subtree: true }); });
 const said = pg => pg.evaluate(() => window.__said || 0);
 const PLAIN = /could not save/i, STILL = /still (open )?on this page/i, LOST = /lost when you close or reload/i;
 const wide = pg => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
