@@ -256,6 +256,9 @@
   .status b{color:var(--blue-ink);}
   .status .bad{color:var(--warn); font-weight:600;}
   .status .good{color:var(--teal-ink); font-weight:600;}
+  @media (max-width:900px){ .toolbar .save-fail{position:fixed; left:12px; right:12px; bottom:72px; z-index:60; background:var(--card); box-shadow:0 2px 10px rgba(0,0,0,.25);} }   /* the page scrolls here: keep it in view */
+  @media print{ .save-fail{display:none !important;} }
+  .save-fail{flex:0 0 100%; color:var(--warn); font-weight:600; border:1px solid var(--warn); border-radius:8px; padding:6px 12px; margin:0;}
   [hidden]{display:none !important;}
   .why-panel{flex:0 0 100%; font-size:13px; border:1px solid var(--line, #cdd6d2); border-radius:8px; padding:6px 12px; background:var(--card, #fff);}
   .why-panel ul{margin:0; padding-left:18px;}
@@ -912,6 +915,7 @@
       </div>
       <span class="spacer"></span>
       <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="status save-fail" id="saveFail" role="status" aria-live="polite" hidden></div>
       <button class="btn sm ghost" type="button" id="whyBtn" hidden aria-expanded="false" aria-controls="whyPanel">Why?</button>
       <div class="why-panel" id="whyPanel" hidden role="region" aria-label="What the last auto-assign could not do"><ul id="whyList"></ul></div>
     </div>
@@ -1016,9 +1020,35 @@ const DESK_W = ROOM.deskW, DESK_H = ROOM.deskH;
    localStorage — as it is here. configure() is what puts this tool's name in
    the message a teacher sees when the write does not stick. (store.js is
    already linked in the head for _shared/roster.js.) */
-Store.configure({ toolName: 'Seating Chart Generator' });
+/* A write that fails (storage full, or blocked) is said on the page, once, in the line under the status line, and the line
+   goes when a write works again; role="status" announces it once, when it appears. Store reports every refused write
+   through onQuota, in place of its fixed red banner, which never went away. A failure never clears or overwrites what is
+   stored (the old record stays as it was). */
+let saveFailed = false;
+const SAVE_FAIL_TEXT = 'Could not save: this browser\u2019s storage for this site is full or blocked. Your latest changes are still on this page, '
+  + 'but they will be lost when you close or reload it. Save to file keeps a copy; removing photos you no longer need frees space.';
+function noteSave(ok){
+  const line = document.getElementById('saveFail');
+  if (ok){
+    if (saveFailed){ saveFailed = false; line.textContent = ''; line.hidden = true; }
+    return true;
+  }
+  if (!saveFailed){ saveFailed = true; line.textContent = SAVE_FAIL_TEXT; line.hidden = false; }
+  return false;
+}
+Store.configure({ toolName: 'Seating Chart Generator', onQuota: () => noteSave(false) });
 
 const slot = createSeatingSlot({ storage: defaultStorage() });
+/** Every write of the chart goes through here, so the page knows whether it stuck. */
+function persist(){ return noteSave(!!slot.save(state)); }
+/** slot.autosave(), but the page hears how each write ended (the module's own timer drops the answer). */
+function makeAutosaver(delay){
+  let timer = null;
+  return {
+    mark(){ if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; persist(); }, delay); },
+    stop(){ if (timer){ clearTimeout(timer); timer = null; } },
+  };
+}
 
 /* The photos the stored chart names, read as RAW TEXT before boot() can replace a chart it
    cannot read with a fresh one (boot saves the fresh chart at once). The clean-up after boot
@@ -1528,7 +1558,9 @@ function saveLayout(){
   s.layouts.push(newLayout(name, s.desks, s.assign));
   inp.value = '';
   renderAll();
-  say(`Saved the current arrangement as "${name}".`, 'good');
+  if (autosaver && !erasing){ autosaver.stop(); persist(); }   // written now, so "Saved" is only said when it is true
+  say(saveFailed ? `Added "${name}" to the layouts on this page. It is not saved yet.`
+                 : `Saved the current arrangement as "${name}".`, saveFailed ? 'bad' : 'good');
 }
 function renameLayout(id){
   const s = sec();
@@ -2973,7 +3005,7 @@ function settlePhotos({ collect = false } = {}){
   return P.hydrate(photoRefsIn(state))
     .then(m => { missing = m; return P.migrate(() => state); })
     .then(moved => {
-      if (moved) slot.save(state);
+      if (moved) persist();
       // Only the parts that draw a face: renderAll() would also reset the
       // status bar, and boot may have just put "Imported …" there.
       renderRoster(); renderFloor(); renderStorage();
@@ -3069,7 +3101,7 @@ function importSharedSectionFromUrl(){
       const shared = repaired.sections[0];
       state.sections.push(shared);
       state.active = shared.id;
-      slot.save(state);
+      persist();
       outcome = { text: `Imported "${shared.name}" from a shared link as a new section.`, kind: 'good' };
     },
   });
@@ -3079,7 +3111,7 @@ function importSharedSectionFromUrl(){
 function boot(){
   const loaded = slot.load();
   state = loaded || slot.fresh();
-  autosaver = slot.autosave(() => state, 1200);
+  autosaver = makeAutosaver(1200);
   mountBar();
   const imported = importSharedSectionFromUrl();
   applyZoom(); renderAll();
@@ -3090,7 +3122,7 @@ function boot(){
     const n = state.sections.reduce((t, s) => t + s.students.length, 0);
     say(`Reloaded ${state.sections.length} sections and ${n} students from this browser.`, 'good');
   } else {
-    slot.save(state);
+    persist();
   }
   /* A saved chart this page could not read is kept inside the saved record, not replaced: said once, plainly. */
   if (slot.keptUnreadable){
