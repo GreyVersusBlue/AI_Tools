@@ -107,5 +107,44 @@
     { id: 'b66', band: 'middle', category: 'geometry', problem: 'Find the perimeter of a rectangle that is 7 by 4.', work: 'P = 7 &times; 4 = 28', fix: 'P = 7 + 4 + 7 + 4 = 22', explain: 'Perimeter is the distance around the shape, so add all four sides. 7 &times; 4 = 28 is the area.', misconception: 'Found the area instead of the perimeter' }
   ];
 
-  root.MftmBank = { CATEGORIES: CATEGORIES, BANDS: BANDS, BUILTIN: BUILTIN };
+  /* ---------- "Add to question bank" (WM21, AI-474) ----------
+     A chosen problem as a bank question in plain text: the fields are HTML (entities, '\n' or <br> between lines of work), so
+     the entities this bank uses become their characters and the lines of work are joined with " → ". The question stands alone:
+     the problem, the student's mistaken work, and the ask; the answer is the explanation of the mistake and the correct work.
+     Only <br> is read as markup (a custom problem's lines); any other text is kept as typed, and 030 shows it as text. */
+  var ENT = { minus: '−', times: '×', divide: '÷', sup1: '¹', sup2: '²', sup3: '³', rsquo: '’', lsquo: '‘',
+    ldquo: '“', rdquo: '”', middot: '·', pi: 'π', mdash: '—', ndash: '–', nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
+    le: '≤', ge: '≥', ne: '≠', deg: '°', radic: '√', frac12: '½' };
+  function plain(html) {
+    return String(html == null ? '' : html).replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z][a-z0-9]{1,8});/gi, function (m, e) {
+      if (e.charAt(0) === '#') {
+        var n = e.charAt(1) === 'x' || e.charAt(1) === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        return n > 31 && n < 0x110000 && !(n >= 0xd800 && n < 0xe000) ? String.fromCodePoint(n) : m;
+      }
+      return Object.prototype.hasOwnProperty.call(ENT, e) ? ENT[e] : (Object.prototype.hasOwnProperty.call(ENT, e.toLowerCase()) ? ENT[e.toLowerCase()] : m);
+    });
+  }
+  function lines(html) {
+    return String(html == null ? '' : html).split(/\n|<br\s*\/?>/i).map(function (l) { return plain(l).replace(/\s+/g, ' ').trim(); }).filter(Boolean).join(' → ');
+  }
+  function bankItems(problems) {
+    var labels = {};
+    CATEGORIES.forEach(function (c) { labels[c.id] = c.label; });
+    var out = [];
+    (Array.isArray(problems) ? problems : []).forEach(function (p) {
+      if (!p) return;
+      var prob = lines(p.problem), work = lines(p.work), fix = lines(p.fix), why = lines(p.explain);
+      if (!prob || !work || !fix) return;
+      var end = /[.?!]$/.test(prob) ? '' : '.';
+      out.push({
+        prompt: 'Find the mistake. Problem: ' + prob + end + ' A student’s work: ' + work + '. What is the mistake, and what is the correct answer?',
+        answer: (why ? why + (/[.?!]$/.test(why) ? ' ' : '. ') : '') + 'Correct work: ' + fix,
+        unit: labels[p.category] || 'Other',
+        tags: ['math', 'find-the-mistake', String(p.category || 'other')]
+      });
+    });
+    return out;
+  }
+
+  root.MftmBank = { CATEGORIES: CATEGORIES, BANDS: BANDS, BUILTIN: BUILTIN, bankItems: bankItems, plain: plain };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
