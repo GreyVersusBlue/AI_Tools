@@ -33,8 +33,8 @@ const eq = (a, b, label) => ok(a === b, `${label} (got ${JSON.stringify(a)}, wan
 const group = name => console.log(`\n${name}`);
 
 const TYPES = [
-  ['liketerms', 'Combining Like Terms', 3], ['multistep', 'Multi-Step Equations', 3], ['ineq', 'One-Variable Inequalities', 3],
-  ['binomials', 'Multiplying Binomials', 3], ['factor', 'Factoring Trinomials', 4], ['exprules', 'Exponent Rules (simplify)', 3],
+  ['liketerms', 'Combining Like Terms', 2], ['multistep', 'Multi-Step Equations', 2], ['ineq', 'One-Variable Inequalities', 2],
+  ['binomials', 'Multiplying Binomials', 3], ['factor', 'Factoring Trinomials', 3], ['exprules', 'Exponent Rules (simplify)', 3],
   ['fnotation', 'Function Notation f(x)', 2], ['slope2pt', 'Slope from Two Points', 3]
 ];
 const NOTE = 'Assume x is not 0.';
@@ -83,9 +83,12 @@ const fit = sel => page.evaluate(sel => {
     const a = rects[i], b = rects[j];
     if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) overlap++;
   }
-  return { n: els.length, clipped, outside, overlap, sheetOver: sheetEl.scrollWidth > sheetEl.clientWidth + 1 };
+  // an expression, a point or a blank never breaks across lines; a piece never wider than its problem
+  const pieces = Array.from(document.querySelectorAll('#previewArea .mdg-x, #previewArea .mdg-b'));
+  const broken = pieces.filter(e => (() => { const t = Array.from(e.getClientRects()).map(r => r.top); return Math.max(...t) - Math.min(...t) > 4; })() || e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > (e.closest('.p') || e.parentElement).getBoundingClientRect().right + 0.5).length;
+  return { n: els.length, clipped, outside, overlap, broken, sheetOver: sheetEl.scrollWidth > sheetEl.clientWidth + 1 };
 }, sel);
-const fitOk = (r, label) => ok(r.n > 0 && r.clipped === 0 && r.outside === 0 && r.overlap === 0 && !r.sheetOver, `${label}: fits (${JSON.stringify(r)})`);
+const fitOk = (r, label) => ok(r.n > 0 && r.clipped === 0 && r.outside === 0 && r.overlap === 0 && r.broken === 0 && !r.sheetOver, `${label}: fits (${JSON.stringify(r)})`);
 
 /* ── 1. the picker ─────────────────────────────────────────────────────────── */
 group('Picker');
@@ -126,7 +129,7 @@ await choose('factor');
 { // a column box above the cap is held to it, and the box keeps what the teacher typed
   await setCols(6);
   const used = await page.evaluate(() => getComputedStyle(document.querySelector('#previewArea .problems')).columnCount);
-  eq(used, '4', 'factoring: 6 typed, 4 printed');
+  eq(used, '3', 'factoring: 6 typed, 3 printed');
   eq(await page.inputValue('#columns'), '6', 'the Columns box still says 6');
   await setCols(3);
 }
@@ -163,6 +166,43 @@ for (const [k, label, cap] of TYPES) {
 }
 await setCols(3);
 
+/* ── 3b. pages: whole problems, the first on page 1 ───────────────────────── */
+group('Pages');
+for (const [k, label, cap] of TYPES) {
+  await choose(k); await setCols(cap);
+  for (const size of ['md', 'lg']) {
+    await page.selectOption('#fontSize', size);
+    for (const count of [5, 12, 30, 36, 60, 100]) {
+      await page.fill('#problemCount', String(count)); await page.dispatchEvent('#problemCount', 'change'); await settle(page, 200);
+      const r = await page.evaluate(() => Array.from(document.querySelectorAll('#previewArea .sheet')).map(sh => {
+        const pr = sh.querySelector('.problems'), top = sh.getBoundingClientRect().top;
+        const nums = Array.from(sh.querySelectorAll('.problems .p .num')).map(e => parseInt(e.textContent, 10));
+        return { nums, bottom: pr.getBoundingClientRect().bottom - top, head: pr.getBoundingClientRect().top - top, texts: !!sh.querySelector('.sheet-title') };
+      }));
+      const all = r.flatMap(x => x.nums);
+      ok(all.length === count && all.every((v, i) => v === i + 1), `${label} / ${size} / ${count}: every problem once, in order, over ${r.length} sheet(s)`);
+      ok(r[0].nums[0] === 1 && r.every(x => x.nums.length > 0), `${label} / ${size} / ${count}: problem 1 is on the first sheet and no sheet is empty`);
+      ok(r.every(x => x.bottom <= 9.4 * 96), `${label} / ${size} / ${count}: each sheet's problems end inside a page at half-inch margins (${r.map(x => Math.round(x.bottom / 96 * 10) / 10)})`);
+    }
+  }
+  await page.selectOption('#fontSize', 'md');
+  await page.fill('#problemCount', '30'); await page.dispatchEvent('#problemCount', 'change'); await settle(page, 200);
+}
+await setCols(3);
+
+/* a monospace face 5% wider than this machine's: the same fit, with the letters spaced out */
+group('Fit with a face 5% wider');
+await page.addStyleTag({ content: '#previewArea .problems .p { letter-spacing: .03em; }' });
+for (const [k, label, cap] of TYPES) {
+  await choose(k);
+  for (const size of ['sm', 'md', 'lg']) {
+    await page.selectOption('#fontSize', size); await settle(page, 100);
+    for (let cols = 1; cols <= cap; cols++) { await setCols(cols); fitOk(await fit('.problems .p'), `${label} / ${size} / ${cols} columns, wider face`); }
+  }
+  await page.selectOption('#fontSize', 'md');
+}
+await setCols(3);
+
 /* ── 4. versions and the same-sheet key ───────────────────────────────────── */
 group('Versions and same-sheet key');
 await choose('ineq');
@@ -194,7 +234,9 @@ await page.setChecked('#sameSheetKey', false); await settle(page, 300);
 group('Self-check formats');
 for (const [k, label] of TYPES) {
   await choose(k);
-  for (const mode of ['riddle', 'colorByAnswer', 'maze']) {
+  const color = await page.evaluate(() => ({ off: document.querySelector('#selfCheck option[value="colorByAnswer"]').disabled, hint: !document.getElementById('selfCheckHint2').hidden }));
+  ok(color.off && color.hint, `${label}: colour-by-answer is not offered, and the page says so`);
+  for (const mode of ['riddle', 'maze']) {
     await page.selectOption('#selfCheck', mode); await settle(page, 300);
     const w = await page.evaluate(() => ({
       text: document.getElementById('previewArea').textContent,
@@ -212,6 +254,10 @@ for (const [k, label] of TYPES) {
     await page.click('#viewWorksheetBtn'); await settle(page, 150);
     ok(!/undefined|NaN/.test(w.text + key.text), `${label} / ${mode}: no undefined or NaN`);
     ok(mode === 'riddle' ? key.riddle : mode === 'colorByAnswer' ? key.cba > 0 : key.maze > 0, `${label} / ${mode}: the key is filled in`);
+    if (mode === 'riddle') {
+      const fs = await page.evaluate(() => ({ num: parseFloat(getComputedStyle(document.querySelector('.riddle-blank-num')).fontSize), dec: parseFloat(getComputedStyle(document.querySelector('.riddle-decoder-item')).fontSize) }));
+      ok(fs.num >= 12 && fs.dec >= 12, `${label} / riddle: the answers under the blanks and in the key read at print size (${fs.num}px, ${fs.dec}px)`);
+    }
     ok(w.mazeProblems && w.choices === 0, `${label} / ${mode}: stop problems and choices fit their boxes`);
     eq(w.notes, k === 'fnotation' ? 0 : 1, `${label} / ${mode}: the directions print once`);
     fitOk(await fit(mode === 'maze' ? '.maze-junction' : '.problems .p, .riddle-section'), `${label} / ${mode}: fits the sheet`);
@@ -229,6 +275,8 @@ group('360 px');
     await small.selectOption('#templateKey', k); await settle(small, 250);
     const w = await small.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
     ok(w.s <= w.c, `${label} at 360 px: no sideways scroll (${w.s} <= ${w.c})`);
+    const inSheet = await small.evaluate(() => { const sh = document.querySelector('#previewArea .sheet'); return { s: sh.scrollWidth, c: sh.clientWidth }; });
+    ok(inSheet.s <= inSheet.c, `${label} at 360 px: the preview stays inside its sheet (${inSheet.s} <= ${inSheet.c})`);
   }
   await small.close();
 }

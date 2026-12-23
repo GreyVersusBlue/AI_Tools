@@ -99,6 +99,11 @@
   .problems .p { break-inside: avoid; margin-bottom: .85rem; white-space: nowrap; }
   /* the longer problems of the fraction, exponent and equation types may break at a space rather than run into the next column */
   .problems .p.wrap { white-space: normal; }
+  .problems .p .mdg-x, .problems .p .mdg-b { white-space: nowrap; }
+  .mdg-sup { font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif; }
+  .problems.spread .p { margin-bottom: var(--rowgap); }
+  /* a phone: the algebra sentences get one column in the preview (the paper is another matter) */
+  @media (max-width: 600px) { .problems.alg { column-count: 1 !important; } .problems.alg .p .mdg-x, .problems.alg .p .mdg-b { white-space: normal; } }
   .problems .p .num { color: var(--muted); font-size: .78em; margin-right: .35rem; }
 
   .problems.vertical { column-count: initial !important; display: grid; grid-template-columns: repeat(var(--vcols, 3), max-content); gap: 1.6rem 2.4rem; }
@@ -154,6 +159,11 @@
   .riddle-blank { display: flex; flex-direction: column; align-items: center; min-width: 1.15em; }
   .riddle-blank-line { border-bottom: 2px solid var(--ink); width: 100%; min-width: 1.15em; height: 1.1em; }
   .riddle-blank-num { font-size: .58em; color: var(--muted); margin-top: .1rem; white-space: nowrap; }
+  /* the algebra answers are longer text: read at print size, and a section is kept whole on one page */
+  .riddle-section.alg { break-inside: avoid; }
+  .riddle-section.alg .riddle-blank-num { font-size: .85em; color: var(--ink); }
+  .riddle-section.alg .riddle-decoder { font-size: .85rem; }
+  .riddle-section.alg .riddle-decoder-item { white-space: nowrap; }
   .riddle-gap { width: .6em; flex: 0 0 auto; }
   .riddle-punct { align-self: flex-end; padding-bottom: .15em; }
   .riddle-decoder-title { font-weight: 600; font-size: .82rem; margin-bottom: .35rem; }
@@ -314,6 +324,7 @@
           <option value="colorByAnswer">Colour-by-answer</option>
           <option value="maze">Maze</option>
         </select>
+        <p class="hint" id="selfCheckHint2" hidden>Colour-by-answer is not offered for this template: almost every answer is different, so the colour key would run to 20 or 30 entries. Riddle and maze work.</p>
         <p class="hint" id="selfCheckHint">Adds a self-checking puzzle built from this same problem set. Riddle and colour-by-answer add a section after the plain worksheet; maze replaces the problem list with a generated maze whose junctions are gated by a few of the problems &mdash; any leftover problems print afterward as bonus practice. All three ignore "problems per page" and print as one page, and include their own answer key.</p>
 
         <label style="display:flex;align-items:center;gap:.4rem;font-weight:600;font-size:.85rem;">
@@ -401,7 +412,7 @@
    'timedFluency','fluencyTargetRow','fluencyTargetSeconds',
    'format','fontSize','perPage','seedDisplay','avoidTrivial','lockSeed','lockSeedHint',
    'sameSheetKey','sameSheetKeyModeRow','sameSheetKeyMode','reorderedVersions','selfCheck',
-   'rangeBlock','rangeNote','colsNote','fracOptions','expOptions','eqOptions','fracOp','fracMixed','fracWhole','expPreset','expAllowLow',
+   'rangeBlock','rangeNote','colsNote','selfCheckHint2','fracOptions','expOptions','eqOptions','fracOp','fracMixed','fracWhole','expPreset','expAllowLow',
    'eqForms','eqNegatives','eqFractions'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -518,6 +529,15 @@
     );
   }
 
+  /** An algebra problem as pieces (see pT, pX and pB in mdg-generate.js): an expression, a point and the blank
+      with what leads into it each stay on one line; the blank moves whole to the next line when it does not fit. */
+  function partsHtml(parts) {
+    return parts.map(function (q) {
+      var t = escapeHtml(q[1]);
+      return q[0] === 't' ? supHtml(t) : '<span class="mdg-' + q[0] + '">' + supHtml(t) + '</span>';
+    }).join('');
+  }
+
   /** The written form of a problem. Fractions, percents and order-of-
       operations problems carry their own text because they aren't
       `number symbol number`; the four fact drills fall through to the
@@ -525,10 +545,7 @@
   function problemText(p) {
     /* The algebra types: the directions print once above the problems (sheetNoteHtml), each problem
        shows only its own part. Plain text, escaped (an inequality sign is in it). */
-    if (p.across) {
-      /* the blank and what leads into it stay together, so "= _____" is never left alone on a line */
-      return escapeHtml(p.short || p.line).replace(/ ((?:x |m )?(?:= )?_____)$/, function (m, tail) { return '&nbsp;' + tail.replace(/ /g, '&nbsp;'); });
-    }
+    if (p.across) return p.parts ? partsHtml(p.parts) : escapeHtml(p.short || p.line);
     if (p.line) return p.line;
     /* An exponent is a real superscript on paper; the sentence a screen reader
        gets is the hidden span, and the visible one is hidden from it. */
@@ -541,7 +558,14 @@
 
   function answerText(p) { return p.answerText != null ? p.answerText : p.answer; }
   /** What the answer key prints: an equation's key says "x = 5"; everything else is the answer. */
-  function keyLine(p) { return p.keyText != null ? p.keyText : answerText(p); }
+  function keyLine(p) {
+    var t = p.keyText != null ? p.keyText : answerText(p);
+    return p.across ? supHtml(escapeHtml(String(t))) : t;
+  }
+  /** Raised digits and signs as one number: in a monospace face two of them stand apart, so a run is set in a proportional face. */
+  function supHtml(escaped) { return escaped.replace(/[\u00b2\u00b3\u00b9\u2070-\u2079\u207b]+/g, '<span class="mdg-sup">$&</span>'); }
+  /** A puzzle's answer value (the old types' text is left as it was unless it holds raised digits). */
+  function valHtml(v) { return supHtml(escapeHtml(String(v))); }
 
   /** Options the fraction, exponent and equation types read; checked again in the generator. */
   function typeOptionsFrom(s) {
@@ -568,6 +592,12 @@
     var noRange = NO_RANGE.indexOf(op) >= 0;
     els.rangeBlock.style.display = noRange ? 'none' : '';
     els.rangeNote.hidden = !noRange;
+    /* colour-by-answer gives each different answer a colour from eight: with these types' answers (20 to 30 different
+       ones on a sheet) the legend would be a page of 30 entries, so the puzzle is not offered for them */
+    var algebra = !!MathDrillTemplates.byKey(els.templateKey.value).maxColumns;
+    els.selfCheck.querySelector('option[value="colorByAnswer"]').disabled = algebra;
+    if (algebra && els.selfCheck.value === 'colorByAnswer') els.selfCheck.value = 'none';
+    els.selfCheckHint2.hidden = !algebra;
     var cap = MathDrillTemplates.byKey(els.templateKey.value).maxColumns;
     els.colsNote.hidden = !cap;
     if (cap) els.colsNote.textContent = 'These problems are sentences, so they print in at most ' + cap + ' column' + (cap === 1 ? '' : 's') + ' (the answer key in at most 4), whatever the box says.';
@@ -643,13 +673,13 @@
     if (!r) return '';
     var blanks = r.positions.map(function (p) {
       if (!p.isLetter) return p.ch === ' ' ? '<span class="riddle-gap"></span>' : '<span class="riddle-punct">' + escapeHtml(p.ch) + '</span>';
-      return '<span class="riddle-blank"><span class="riddle-blank-line">&nbsp;</span><span class="riddle-blank-num">' + escapeHtml(String(p.value)) + '</span></span>';
+      return '<span class="riddle-blank"><span class="riddle-blank-line">&nbsp;</span><span class="riddle-blank-num">' + valHtml(p.value) + '</span></span>';
     }).join('');
     var decoder = r.decoder.map(function (d) {
-      return '<span class="riddle-decoder-item"><b>' + escapeHtml(String(d.value)) + '</b> = ' + escapeHtml(d.letter) + '</span>';
+      return '<span class="riddle-decoder-item"><b>' + valHtml(d.value) + '</b> = ' + escapeHtml(d.letter) + '</span>';
     }).join('');
     return (
-      '<div class="riddle-section">' +
+      '<div class="riddle-section' + (set.problems.every(function (p) { return p.across; }) ? ' alg' : '') + '">' +
         '<div class="riddle-setup">Riddle: ' + escapeHtml(r.setup) + '</div>' +
         '<div class="riddle-blanks">' + blanks + '</div>' +
         '<div class="riddle-decoder-title">Decoder key &mdash; look up your answer, write the matching letter above every blank showing that number:</div>' +
@@ -689,7 +719,7 @@
     }).join('');
     var legend = g.legend.map(function (l) {
       return '<span class="cba-legend-item"><span class="cba-swatch" style="background:' + l.color.hex + ';"></span>' +
-        escapeHtml(String(l.value)) + ' = ' + l.color.name + '</span>';
+        valHtml(l.value) + ' = ' + l.color.name + '</span>';
     }).join('');
     return (
       '<div class="cba-section">' +
@@ -743,7 +773,7 @@
     var items = maze.junctions.map(function (j, i) {
       var choices = j.choices.map(function (ch) {
         var cls = 'maze-choice' + (answerMode && ch.correct ? ' maze-choice-correct' : '');
-        return '<span class="' + cls + '">' + MathDrillSelfCheck.DIR_LABEL[ch.dir] + ': ' + escapeHtml(String(ch.value)) + '</span>';
+        return '<span class="' + cls + '">' + MathDrillSelfCheck.DIR_LABEL[ch.dir] + ': ' + valHtml(ch.value) + '</span>';
       }).join('');
       return (
         '<div class="maze-junction">' +
@@ -788,13 +818,68 @@
     );
   }
 
+  /** How the algebra types fill a printed page. The Letter or A4 page a teacher prints on, at any margin up to
+      half an inch, holds about 8.8 in of problems under the title; Chrome pushes a column block that is a little
+      taller than the room left to the next page, leaving page 1 empty. So the page measures its own problems
+      (the column width, the print size and the directions are all in the measurement), starts a new sheet at
+      the number that fits (whole problems, never cut), and spreads the rows over a sheet that has room. */
+  function acrossLayout(problems, cols, fsClass) {
+    var host = document.createElement('div');
+    host.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;width:8.5in;';
+    function build(list, offset) {
+      var items = list.map(function (p, i) { return problemItemHtml(p, offset + i + 1); }).join('');
+      host.innerHTML = '<div class="sheet paper-sheet"><div class="sheet-title">Title</div>' + sheetMetaHtml(false) + sheetNoteHtml(list) +
+        '<div class="problems' + fsClass + '" style="column-count:' + cols + ';">' + items + '</div></div>';
+      return host.querySelector('.problems');
+    }
+    document.body.appendChild(host);
+    try {
+      var box = build(problems, 0), sheetEl = host.querySelector('.sheet');
+      var head = box.getBoundingClientRect().top - sheetEl.getBoundingClientRect().top - parseFloat(getComputedStyle(sheetEl).paddingTop);
+      var avail = (8.8 * 96 - head) * 0.96;
+      var firstItem = box.querySelector('.p');
+      var mb = parseFloat(getComputedStyle(firstItem).marginBottom) || 0;
+      /* whole problems per page: the most that fit as real, balanced columns, with the real numbers */
+      function fill(limit) {
+        var sizes = [], start = 0;
+        while (start < problems.length) {
+          var n = Math.min(limit, problems.length - start);
+          while (n > 1 && build(problems.slice(start, start + n), start).getBoundingClientRect().height > avail) n--;
+          sizes.push(n); start += n;
+        }
+        return sizes;
+      }
+      var userN = parseInt(settings.perPage, 10);
+      var sizes = fill(userN > 0 ? userN : problems.length);
+      if (sizes.length > 1 && !(userN > 0)) sizes = fill(Math.ceil(problems.length / sizes.length)); /* even pages, not one full and one nearly empty */
+      var extra = 40, start = 0;
+      sizes.forEach(function (n) {
+        var chunk = build(problems.slice(start, start + n), start), rows = Math.ceil(n / cols);
+        var h0 = chunk.getBoundingClientRect().height, e = Math.max(0, Math.min((avail - h0) / rows, 40));
+        if (e > 0) { /* rows differ in height, so check the guess and pull it back to fit */
+          chunk.classList.add('spread'); chunk.style.setProperty('--rowgap', (mb + e) + 'px');
+          var h1 = chunk.getBoundingClientRect().height;
+          if (h1 > avail) e = Math.max(0, e * (avail - h0) / (h1 - h0) * 0.97);
+        }
+        extra = Math.min(extra, e); start += n;
+      });
+      return { sizes: sizes, gap: mb + extra };
+    } finally { document.body.removeChild(host); }
+  }
+  function chunkSizes(list, sizes) {
+    var out = [], start = 0;
+    sizes.forEach(function (n) { out.push(list.slice(start, start + n)); start += n; });
+    return out.length ? out : [list];
+  }
+
   function worksheetHtml(set) {
     if (settings.selfCheck === 'maze') return mazeSheetHtml(set, false);
     var cols = columnsFor(settings.format === 'vertical' ? Math.min(settings.columns, 4) : settings.columns);
     var across = set.problems.length > 0 && set.problems.every(function (p) { return p.across; });
     var fsClass = settings.fontSize === 'md' ? '' : ' fs-' + settings.fontSize;
     var vertClass = settings.format === 'vertical' ? ' vertical' + (across ? ' across' : '') : '';
-    var pages = settings.selfCheck === 'none' ? paginate(set.problems) : [set.problems];
+    var lay = across && settings.selfCheck === 'none' ? acrossLayout(set.problems, cols, fsClass) : null;
+    var pages = settings.selfCheck !== 'none' ? [set.problems] : lay ? chunkSizes(set.problems, lay.sizes) : paginate(set.problems);
     var num = 0;
     return pages.map(function (pageProblems, pageIndex) {
       var startNum = num + 1;
@@ -807,7 +892,7 @@
           sheetMetaHtml(false) + sheetNoteHtml(pageProblems) +
           (pageIndex === 0 ? fluencyHeaderHtml() : '') +
           (settings.selfCheck === 'none' ? sameSheetKeyHtml(pageProblems, startNum) : '') +
-          '<div class="problems' + vertClass + fsClass + '" style="column-count:' + cols + ';--vcols:' + cols + ';">' + items + '</div>' +
+          '<div class="problems' + vertClass + fsClass + (across ? ' alg' : '') + (lay ? ' spread' : '') + '" style="column-count:' + cols + ';--vcols:' + cols + ';' + (lay ? '--rowgap:' + lay.gap.toFixed(1) + 'px;' : '') + '">' + items + '</div>' +
           extra +
         '</div>'
       );

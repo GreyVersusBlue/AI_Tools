@@ -116,15 +116,15 @@
        answer key in one more, to four) and says so under the Columns box. */
     {
       key: 'liketerms', label: 'Combining Like Terms', operation: 'liketerms',
-      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 3
+      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 2
     },
     {
       key: 'multistep', label: 'Multi-Step Equations', operation: 'multistep',
-      operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }, maxColumns: 3
+      operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }, maxColumns: 2
     },
     {
       key: 'ineq', label: 'One-Variable Inequalities', operation: 'ineq',
-      operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }, maxColumns: 3
+      operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }, maxColumns: 2
     },
     {
       key: 'binomials', label: 'Multiplying Binomials', operation: 'binomials',
@@ -132,7 +132,7 @@
     },
     {
       key: 'factor', label: 'Factoring Trinomials', operation: 'factor',
-      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 4
+      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 3
     },
     {
       key: 'exprules', label: 'Exponent Rules (simplify)', operation: 'exprules',

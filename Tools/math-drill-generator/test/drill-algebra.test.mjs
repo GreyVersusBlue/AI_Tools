@@ -104,6 +104,8 @@ for (const k of KEYS) {
       let why = checkLine(k, printed(p), key);
       if (!why && !(key === self || key.endsWith(' = ' + self) || (k === 'ineq' && key === self))) why = 'answerText ' + self + ' does not match the key ' + key;
       if (!why && p.vertical !== false) why = 'must not be stacked';
+      if (!why && p.parts.map(q => q[1]).join('') !== (p.short || p.line)) why = 'the pieces do not rebuild the prompt';
+      if (!why && !p.parts.every(q => 'txb'.includes(q[0]))) why = 'bad piece kind';
       if (!why && k !== 'fnotation' && fullFromShort(k, p.short) !== printed(p)) why = 'short text does not rebuild the prompt: ' + p.short;
       if (!why && k !== 'fnotation' && !p.directions) why = 'no sheet directions';
       if (!why && k === 'exprules' && p.note !== 'Assume x is not 0.') why = 'missing the x is not 0 note';
@@ -206,6 +208,39 @@ function terms(line) { return line.replace(/^Simplify \(x term first\): /, '').r
   ok(within(perSlot('slope2pt', p => keyed(p).includes('−')), 0.3, 0.6), 'slope: negative slopes about 40% at every position');
   ok(within(perSlot('slope2pt', p => keyed(p).includes('/')), 0.3, 0.65), 'slope: fractions and whole numbers are mixed at every position');
 }
+/* every two-way property, on every sheet: no strict alternation, no property tied to another */
+group('Independence of the two-way properties, per sheet (1,000 sheets of 30)');
+{
+  const props = {
+    liketerms: { sa: p => p.feat.sa, sb: p => p.feat.sb, big: p => p.feat.big },
+    multistep: { form: p => p.feat.form, xs: p => p.feat.xs, an: p => p.feat.an },
+    ineq: { rs: p => p.feat.rs, flip: p => (p.form.endsWith('N') ? 1 : 0), strict: p => (p.feat.dir < 2 ? 1 : 0), gt: p => p.feat.dir % 2 },
+    binomials: { b: p => p.feat.sg & 1, d: p => p.feat.sg >> 1 }
+  };
+  const longest = a => { let best = 1, run = 1; for (let i = 1; i < a.length; i++) { run = a[i] === a[i - 1] ? run + 1 : 1; if (run > best) best = run; } return best; };
+  for (const [k, ps] of Object.entries(props)) {
+    const all = sheets(k, 1000), names = Object.keys(ps);
+    const seq = all.map(sh => names.map(n => sh.map(ps[n])));
+    names.forEach((n, ni) => {
+      let alt = 0, longSum = 0, longOk = 0, ones = 0;
+      for (const q of seq) {
+        const a = q[ni];
+        if (a.every((v, i) => i === 0 || v !== a[i - 1])) alt++;
+        const L = longest(a); longSum += L; if (L <= 6) longOk++;
+        ones += a.reduce((x, y) => x + y, 0);
+      }
+      ok(alt <= 5, `${k}.${n}: no sheet alternates all the way down (${alt} of 1000)`);
+      ok(longSum / all.length >= 3 && longSum / all.length <= 6.5 && longOk / all.length >= 0.7, `${k}.${n}: runs of 2 to 5 are normal (mean longest run ${(longSum / all.length).toFixed(2)})`);
+      ok(Math.abs(ones / (all.length * 30) - 0.5) < 0.06, `${k}.${n}: about half and half (${(ones / (all.length * 30)).toFixed(3)})`);
+    });
+    for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+      let agree = 0, lock = 0;
+      for (const q of seq) { let a = 0; for (let t = 0; t < 30; t++) if (q[i][t] === q[j][t]) a++; agree += a; if (a === 30 || a === 0) lock++; }
+      ok(Math.abs(agree / (all.length * 30) - 0.5) < 0.05, `${k}: ${names[i]} and ${names[j]} agree about half the time (${(agree / (all.length * 30)).toFixed(3)})`);
+      ok(lock <= 5, `${k}: ${names[i]} and ${names[j]} are never in lockstep on a sheet (${lock} of 1000)`);
+    }
+  }
+}
 /* answers are not all alike on a sheet */
 {
   const floor = { liketerms: 26, multistep: 19, ineq: 24, fnotation: 24, binomials: 27, factor: 22, exprules: 15, slope2pt: 22 };
@@ -225,6 +260,31 @@ for (const k of KEYS) {
   const small = G.generateProblems(T.byKey(k), 6, { seed: 3 });
   const m2 = S.buildMaze(small, { seed: 3 });
   ok(m2.junctions.every(j => new Set(j.choices.map(ch => ch.value)).size === j.choices.length && j.choices.every(ch => !/ \(2\)$/.test(String(ch.value)))), `${k}: a small maze still has distinct, real-looking choices`);
+}
+
+group('Repeats at 100 problems, and maze choices');
+for (const k of KEYS) {
+  let dup = 0;
+  for (let seed = 1; seed <= 300; seed++) { const l = G.generateProblems(T.byKey(k), 100, { seed }).map(printed); if (new Set(l).size !== l.length) dup++; }
+  eq(dup, 0, `${k}: no problem repeats on a 100-problem sheet (300 seeds)`);
+}
+{
+  const rootsOf = t => (t.match(/\(x [+−] \d+\)/g) || []).sort().join('');
+  let empty = 0, same = 0, n = 0;
+  for (const k of KEYS) for (let seed = 1; seed <= 300; seed++) {
+    const probs = G.generateProblems(T.byKey(k), 6, { seed });
+    const m = S.buildMaze(probs, { seed });
+    for (const j of m.junctions) {
+      const right = j.choices.find(c => c.correct).value;
+      for (const c of j.choices) {
+        n++;
+        if (!String(c.value).trim()) empty++;
+        if (!c.correct && (String(c.value) === String(right) || (k === 'factor' && rootsOf(String(c.value)) === rootsOf(String(right))))) same++;
+      }
+    }
+  }
+  eq(empty, 0, `no maze choice is empty (${n} choices)`);
+  eq(same, 0, 'no wrong maze choice is the right answer, or the right factors in another order');
 }
 
 /* ── 6. seeds ─────────────────────────────────────────────────────────────── */
