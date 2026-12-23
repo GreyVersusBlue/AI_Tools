@@ -233,13 +233,13 @@
   function parseRate(text) {
     var r = parsePercent(text);
     if (r.error) return r;
-    if (r.tenths > MAX_RATE_TENTHS) return { error: 'An interest rate here is from 0 to 100%.' };
+    if (r.tenths > MAX_RATE_TENTHS) return { error: 'Choose an interest rate from 0% to 100%.' };
     return r;
   }
   function parseCommission(text) {
     var r = parsePercent(text);
     if (r.error) return r;
-    if (r.tenths > MAX_COMMISSION_TENTHS) return { error: 'A commission here is from 0 to 100% of the sales.' };
+    if (r.tenths > MAX_COMMISSION_TENTHS) return { error: 'Choose a commission from 0% to 100% of the sales.' };
     return r;
   }
   function parseYears(text) {
@@ -247,7 +247,7 @@
     if (s === '') return { error: 'Type a number of years.' };
     if (!/^\d{1,3}$/.test(s)) return { error: '"' + text + '" is not a number of years: type a whole number from 1 to 30.' };
     var y = Number(s);
-    if (y < 1 || y > MAX_YEARS) return { error: 'Years here are from 1 to 30.' };
+    if (y < 1 || y > MAX_YEARS) return { error: 'Choose from 1 to 30 years.' };
     return { years: y };
   }
   /* A measured or accepted value: two decimal places, a minus sign allowed (a temperature). */
@@ -329,9 +329,9 @@
       else gapWords = 'The two are the same to the cent here: the interest is too small for compounding to show.';
     } else gapWords = 'Compound is ' + G + ' more than simple.';
     var rate = decimalOf(tenths);
-    var work = 'Simple: ' + Pt + ' × ' + rate + ' × ' + years + ' = ' + F(d.simple - d.principal, true) + ' interest, so ' + S +
-      (d.roundedSimple ? ' (rounded to the nearest cent)' : '') +
-      ';  Compound: the balance × ' + decimalOf(1000 + tenths) + ' each year for ' + yt + ' = ' + C +
+    var work = 'Simple: ' + Pt + ' × ' + rate + ' × ' + years + (d.roundedSimple ? ' ≈ ' : ' = ') + F(d.simple - d.principal, true) + ' interest' +
+      (d.roundedSimple ? ' (rounded to the nearest cent)' : '') + ', so ' + S +
+      '; compound: the balance × ' + decimalOf(1000 + tenths) + ' each year for ' + yt + ' = ' + C +
       (d.roundedCompound ? ' (rounded to the nearest cent each year)' : '');
     return {
       result: d,
@@ -342,26 +342,28 @@
   }
 
   function eqMarkup(cost, pct) {
-    var m = markup(cost, pct), C = formatAmount(cost, true), K = formatAmount(m.markup, true), S = formatAmount(m.price, true), pc = formatPercent(pct);
+    var m = markup(cost, pct), C = formatAmount(cost, true), S = formatAmount(m.price, true), pc = formatPercent(pct);
+    var tiny = !m.exact && m.markup === 0, K = tiny ? 'less than 1 cent' : formatAmount(m.markup, true), K0 = tiny ? '$0.00' : K;
     var eqs = m.exact ? ' = ' : ' ≈ ';
     return {
       result: m,
-      line: C + ' cost plus ' + pc + ' markup: ' + (m.exact ? '' : 'about ') + K + ' markup, selling price ' + S,
-      work: decimalOf(pct) + ' × ' + C + ' (the cost)' + eqs + K + (m.exact ? '' : roundedTo(true)) + ';  ' + C + ' + ' + K + ' = ' + S,
-      about: !m.exact,
-      spoken: C + ' cost plus ' + pc + ' markup is ' + (m.exact ? '' : 'about ') + K + ' of markup, for a selling price of ' + S + '.',
+      line: C + ' cost plus ' + pc + ' markup: ' + (m.exact || tiny ? '' : 'about ') + K + (tiny ? ' of markup' : ' markup') + ', selling price ' + S,
+      work: decimalOf(pct) + ' × ' + C + ' (the cost)' + eqs + K0 + (m.exact ? '' : roundedTo(true)) + '; ' + C + ' + ' + K0 + ' = ' + S,
+      about: !m.exact && !tiny,
+      spoken: C + ' cost plus ' + pc + ' markup is ' + (m.exact || tiny ? '' : 'about ') + K + (tiny ? '' : ' of markup') + ', for a selling price of ' + S + '.',
     };
   }
 
   function eqCommission(sales, pct) {
-    var c = commission(sales, pct), W = formatAmount(sales, true), K = formatAmount(c.pay, true), pc = formatPercent(pct);
+    var c = commission(sales, pct), W = formatAmount(sales, true), pc = formatPercent(pct);
+    var tiny = !c.exact && c.pay === 0, K = tiny ? 'less than 1 cent' : formatAmount(c.pay, true), K0 = tiny ? '$0.00' : K;
     var eqs = c.exact ? ' = ' : ' ≈ ';
     return {
       result: c,
-      line: pc + ' commission on ' + W + ' of sales: ' + (c.exact ? '' : 'about ') + K,
-      work: decimalOf(pct) + ' × ' + W + ' (the sales)' + eqs + K + (c.exact ? '' : roundedTo(true)),
-      about: !c.exact,
-      spoken: pc + ' commission on ' + W + ' of sales is ' + (c.exact ? '' : 'about ') + K + '.',
+      line: pc + ' commission on ' + W + ' of sales: ' + (c.exact || tiny ? '' : 'about ') + K,
+      work: decimalOf(pct) + ' × ' + W + ' (the sales)' + eqs + K0 + (c.exact ? '' : roundedTo(true)),
+      about: !c.exact && !tiny,
+      spoken: pc + ' commission on ' + W + ' of sales is ' + (c.exact || tiny ? '' : 'about ') + K + '.',
     };
   }
 
@@ -380,7 +382,7 @@
       line: 'Measured ' + Ms + ', accepted ' + As + ': percent error ' + (about ? 'about ' : '') + pcs,
       work: '|' + numIn(measured) + ' ' + MINUS + ' ' + numIn(accepted) + '| = ' + Ds + ';  ' + Ds + ' ÷ ' + den +
         (accepted < 0 ? ' (the size of the accepted value, ' + As + ')' : '') + ' × 100% ' + (e.exact ? '= ' : tiny ? '< ' : '≈ ') + (tiny ? '0.1%' : pcs) +
-        (e.exact ? '' : ' (rounded to the nearest tenth of a percent)'),
+        (e.exact || tiny ? '' : ' (rounded to the nearest tenth of a percent)'),
       about: about, dirWords: dir,
       spoken: 'Measured ' + Ms + ' against accepted ' + As + ': the percent error is ' + (about ? 'about ' : '') + pcs + '; ' + dir + '.',
     };

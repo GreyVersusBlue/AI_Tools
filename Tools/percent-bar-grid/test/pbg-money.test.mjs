@@ -86,6 +86,8 @@ function checks(P, quiet) {
   ok(!/\.\d{1}[^\d]/.test(P.equation.interest(100050, 50, 1).line.replace(/\$[\d,]+\.\d\d/g, '')), 'no $1000.5: every amount has two places and commas');
   eq(P.equation.markup(4000, 250).line, '$40.00 cost plus 25% markup: $10.00 markup, selling price $50.00', 'markup line');
   eq(P.equation.commission(250000, 60).line, '6% commission on $2,500.00 of sales: $150.00', 'commission line');
+  eq(P.equation.commission(100, 1).line, '0.1% commission on $1.00 of sales: less than 1 cent', 'a commission under a cent says so, not "about $0.00"');
+  ok(/≈ \$3,125\.63 interest \(rounded to the nearest cent\)/.test(P.equation.interest(250050, 125, 10).work), 'simple interest that was rounded is written with ≈, not =');
   const eE = P.equation.error(950, 980);
   eq(eE.line, 'Measured 9.5, accepted 9.8: percent error about 3.1%', 'error line says about when rounded');
   eq(P.equation.error(500, 400).line, 'Measured 5, accepted 4: percent error 25%', '... and not when exact');

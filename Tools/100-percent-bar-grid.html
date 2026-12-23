@@ -159,6 +159,7 @@
 
   /* ---- the Money tab ---- */
   .controls-in { display: contents; }
+  #monPrincipal, #monCost, #monSales, #monMeasured, #monAccepted { width: 11.5rem; }
   .controls-in[hidden] { display: none; }
   select { font-family: inherit; font-size: 1.05rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .55rem; max-width: 100%; }
   .mon { margin-top: .3rem; }
@@ -206,7 +207,7 @@
   .pbg-sheet .m-diamond, .pbg-sheet .i-gap { fill: #000; }
   .pbg-sheet .m-gap { stroke: #fff; }
   .pbg-sheet .m-grid { stroke: #999; }
-  .pbg-sheet .mon-note { font-size: 10pt; margin: 4pt 0; }
+  .pbg-sheet .mon-note { font-size: 10pt; margin: 4pt 0; color: #000; }
   .pbg-sheet .mon-gap { font-weight: 700; }
   .pbg-sheet .legend { font-size: 10pt; margin: 2pt 0 0; gap: 2pt 14pt; }
   .pbg-sheet .legend svg { width: 14px; height: 14px; }
@@ -719,7 +720,7 @@
     if (v < 1000) return '$' + (v === Math.floor(v) ? String(v) : v.toFixed(2));
     if (v < 1e6) return '$' + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     var units = [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M']];
-    for (var i = 0; i < units.length; i++) if (v >= units[i][0]) return '$' + trimNum(v / units[i][0], 2) + units[i][1];
+    for (var i = 0; i < units.length; i++) if (v >= units[i][0]) return '$' + String(Number((v / units[i][0]).toFixed(2))).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + units[i][1];
     return '$' + v;
   }
 
@@ -802,16 +803,17 @@
     root.appendChild(el('p', print ? 'pbg-work' : 'eq-work', e.work));
     var maxBal = Number(d.compound);
     var gapWords = e.gapWords;
-    if (d.gap > 0n && Number(d.gap) / maxBal < 0.01) gapWords += ' That is under 1% of the bar, so the solid gap is drawn a little taller than to scale, so that it can be found.';
+    if (d.gap > 0n && Number(d.gap) / maxBal < 0.01) gapWords += ' The gap is less than 1% of the bar, so it is drawn a little taller than its true size to make it easy to see.';
     root.appendChild(el('p', print ? 'pbg-work mon-gap' : 'eq-gap', gapWords));
     root.appendChild(interestChart(prefix, d, prefix + '-title'));
     var ul = el('ul', 'legend');
     ul.appendChild(legendItem('shade', 'Simple interest: the same amount is added each year', '-' + prefix));
     ul.appendChild(legendItem('extra', 'Compound interest: each year earns on the whole balance', '-' + prefix));
     var anyGap = d.rows.some(function (r) { return r.gap > 0n; });
-    if (anyGap) ul.appendChild(legendItem('gap', 'The gap: what compound has earned beyond simple (solid, on top of the compound bar)', '-' + prefix));
+    if (anyGap) ul.appendChild(legendItem('gap', 'The gap: what compound has earned beyond simple (the solid top part of the compound bar)', '-' + prefix));
     root.appendChild(ul);
-    root.appendChild(el('p', 'mon-note', 'Simple interest grows by the same amount each year because it is always worked out on the starting ' + P.formatBig(d.principal, true) + '. Compound interest grows on the balance, so each year’s interest is a little bigger than the one before.'));
+    if (Number(d.compound) / 100 >= 1e15) root.appendChild(el('p', 'mon-note', 'On the side of the chart, Q means a quadrillion (1,000,000,000,000,000 dollars).'));
+    root.appendChild(el('p', 'mon-note', 'Simple interest grows by the same amount each year because it is always worked out on the starting amount (the principal). Compound interest is worked out on the balance, which includes the interest already earned, so after year 1 each year’s interest is usually bigger than the year before.'));
     root.appendChild(interestTables(d, print));
     return e.spoken;
   }
@@ -833,13 +835,13 @@
       eq: e, legend: [['shade', 'The commission (' + P.formatPercent(pct) + ' of the sales)'], ['none', 'The rest of the sales']],
       bar: { fit: true, scale: 1000, base: mon.sales, money: true, key: pct, keyPct: P.formatPercent(pct), keyAmount: (e.about ? '≈' : '') + P.formatAmount(c.pay, true),
         rows: [{ end: 1000, segs: [{ from: 0, to: pct, kind: 'shade' }],
-          bracket: [{ from: 0, to: pct, text: 'pay ' + (e.about ? '≈ ' : '= ') + P.formatAmount(c.pay, true) }].filter(function (b) { return b.to > b.from; }) }] },
+          bracket: [{ from: 0, to: pct, text: 'commission ' + (e.about ? '≈ ' : '= ') + P.formatAmount(c.pay, true) }].filter(function (b) { return b.to > b.from; }) }] },
       sentence: 'A bar for the sales, ' + P.formatAmount(mon.sales, true) + ', in sections of 10%, with ' + P.formatPercent(pct) + ' shaded for the commission. ' + e.spoken,
     };
   }
   function buildMarkup(root, prefix, print) {
     var parts = [['Markup is a percent of the cost, and it is added to the cost.', markupView(), 'mk'],
-      ['Commission is a percent of the sales, and it is the pay.', commissionView(), 'cm']];
+      ['Commission is a percent of the sales. It is the money the seller earns for making those sales.', commissionView(), 'cm']];
     var spoken = [];
     parts.forEach(function (pt) {
       var v = pt[1], sec = el('section', 'mon-sec');
@@ -851,7 +853,7 @@
       drawBar(b, prefix + '-' + pt[2], v.bar);
       sec.appendChild(b);
       var ul = el('ul', 'legend');
-      v.legend.forEach(function (l) { ul.appendChild(legendItem(l[0], l[1], '-' + pt[2])); });
+      v.legend.forEach(function (l) { ul.appendChild(legendItem(l[0], l[1], '-' + prefix + '-' + pt[2])); });
       sec.appendChild(ul);
       root.appendChild(sec);
       spoken.push(v.eq.spoken);
@@ -863,7 +865,7 @@
      ring, label below), the difference between them bracketed on top. */
   function buildError(root, prefix, print) {
     var e = P.equation.error(mon.measured, mon.accepted), r = e.result;
-    root.appendChild(el('p', 'mon-note', 'Percent error compares a measurement with the accepted value: the size of the difference, divided by the size of the accepted value.'));
+    root.appendChild(el('p', 'mon-note', 'Percent error compares a measurement with the accepted value: the size of the difference, divided by the size of the accepted value, written as a percent.'));
     root.appendChild(el('p', print ? 'pbg-eq' : 'eq-line', e.line));
     root.appendChild(el('p', print ? 'pbg-work' : 'eq-work', e.work));
     root.appendChild(el('p', print ? 'pbg-work mon-gap' : 'eq-gap', e.dirWords.charAt(0).toUpperCase() + e.dirWords.slice(1) + '.'));
@@ -952,7 +954,7 @@
       }
       if (f[1] === 'accepted' && r.hund === 0) {
         monBad[f[0]] = true;
-        note(els.inputNote, 'Accepted value: it cannot be 0, because percent error divides by the accepted value and nothing can be divided by 0. Type the accepted value, such as 9.8.', true);
+        note(els.inputNote, 'Accepted value: it cannot be 0, because percent error divides by the accepted value and you cannot divide by 0. Type a value that is not 0, such as 9.8.', true);
         renderMoney();
         return;
       }

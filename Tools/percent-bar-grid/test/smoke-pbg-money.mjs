@@ -121,7 +121,7 @@ try {
   await typeIn(page, '#monRate', 0.1); await typeIn(page, '#monYears', 3);
   eq((await tableRows(page)).map(r => r[3]), ['$0.00', '$0.00', '$0.00'], '$1,000 at 0.1% for 3 years: the gap is under a cent every year');
   await typeIn(page, '#monPrincipal', '1000000'); await typeIn(page, '#monYears', 10);
-  ok(/under 1% of the bar/.test(await txt(page, '#monView .eq-gap')) && await page.$$eval('#monView .m-gap', r => r.length) > 0, 'a gap too small to see to scale is still drawn, and said');
+  ok(/less than 1% of the bar/.test(await txt(page, '#monView .eq-gap')) && await page.$$eval('#monView .m-gap', r => r.length) > 0, 'a gap too small to see to scale is still drawn, and said');
 
   // 30 years
   await typeIn(page, '#monPrincipal', 1000); await typeIn(page, '#monRate', 5); await typeIn(page, '#monYears', 30);
@@ -184,7 +184,7 @@ try {
   eq(await eqLine(page), 'Measured 5, accepted 4: percent error 25%', 'an exact answer has no "about"');
   await typeIn(page, '#monAccepted', 0);
   n = await note(page);
-  ok(n[1] && /cannot be 0/.test(n[0]) && /divided by 0/.test(n[0]), 'an accepted value of 0 is refused, with the reason');
+  ok(n[1] && /cannot be 0/.test(n[0]) && /divide by 0/.test(n[0]), 'an accepted value of 0 is refused, with the reason');
   await typeIn(page, '#monAccepted', '-4'); await typeIn(page, '#monMeasured', '-5');
   eq(await eqLine(page), `Measured ${M}5, accepted ${M}4: percent error 25%`, 'negative values (temperatures): the size of the accepted value is the divisor, and a real minus sign is written');
   ok((await txt(page, '#monView .eq-work')).includes('size of the accepted value'), '... and the work says so');
