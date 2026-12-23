@@ -136,7 +136,7 @@
     },
     {
       key: 'exprules', label: 'Exponent Rules (simplify)', operation: 'exprules',
-      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 4
+      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 3
     },
     {
       key: 'fnotation', label: 'Function Notation f(x)', operation: 'fnotation',

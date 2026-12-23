@@ -34,7 +34,7 @@ const group = name => console.log(`\n${name}`);
 
 const TYPES = [
   ['liketerms', 'Combining Like Terms', 3], ['multistep', 'Multi-Step Equations', 3], ['ineq', 'One-Variable Inequalities', 3],
-  ['binomials', 'Multiplying Binomials', 3], ['factor', 'Factoring Trinomials', 4], ['exprules', 'Exponent Rules (simplify)', 4],
+  ['binomials', 'Multiplying Binomials', 3], ['factor', 'Factoring Trinomials', 4], ['exprules', 'Exponent Rules (simplify)', 3],
   ['fnotation', 'Function Notation f(x)', 2], ['slope2pt', 'Slope from Two Points', 3]
 ];
 const NOTE = 'Assume x is not 0.';
