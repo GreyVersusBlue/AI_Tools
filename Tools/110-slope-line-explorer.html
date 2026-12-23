@@ -479,19 +479,12 @@
     else { var m = val(l.slope), b = val(l.intercept); c = clipSegPts(-LIM, m * -LIM + b, LIM, m * LIM + b, -LIM, -LIM, LIM, LIM); }
     return c ? [c[0], -c[1], c[2], -c[3]] : null;
   }
-  var TICK_RECTS = (function () {
-    var r = [];
-    for (var t = -LIM; t <= LIM; t += 2) {
-      if (t === 0) continue;
-      r.push({ x0: t - 0.45, y0: 0.28, x1: t + 0.45, y1: 0.9 });
-      r.push({ x0: -1.05, y0: -t - 0.3, x1: -0.2, y1: -t + 0.3 });
-    }
-    r.push({ x0: 10.3, y0: -0.25, x1: 10.9, y1: 0.4 }, { x0: 0.1, y0: -10.9, x1: 0.7, y1: -10.2 });
-    return r;
-  })();
-
   function makePlacer(g, size) {
-    var hardSegs = [], softSegs = [], circs = [], rects = TICK_RECTS.slice(), PAD = 0.14;
+    var hardSegs = [], softSegs = [], circs = [], rects = [], PAD = 0.14;
+    // the tick numbers, as the browser really set them (their width depends on the font)
+    g.querySelectorAll('text.tick').forEach(function (t) {
+      try { var tb = t.getBBox(); rects.push({ x0: tb.x, y0: tb.y, x1: tb.x + tb.width, y1: tb.y + tb.height }); } catch (e) { /* not drawn */ }
+    });
     var B = { x0: -11.2 + 0.1, y0: -11 + 0.06, x1: 11.2 - 0.1, y1: 11 - 0.06 };
     function hits(r) {
       if (r.x0 < B.x0 || r.x1 > B.x1 || r.y0 < B.y0 || r.y1 > B.y1) return { hard: 99, soft: 0 };
@@ -589,6 +582,9 @@
     g.insertBefore(sh, g.firstChild);
   }
 
+  /* A short point name on the plane when the coordinates would be a long label; the panel then says "Intersection P: (...)". */
+  var IX_SHORT = 12;
+  function ixLabel(I) { return I.text.length <= IX_SHORT ? I.text : 'P'; }
   function onPlane(r) { return K.offPlane(r.x, r.y).length === 0; }
 
   function renderExt(g, l) {
@@ -649,7 +645,7 @@
     keys.forEach(function (k) { P.circ(pts[k][0], pts[k][1], 0.5); });
 
     // labels, most important first
-    if (ixDrawn && !hidden) P.place({ text: I.text, cls: 'lab-ix', p: [val(I.x), val(I.y)], near: 0.55 });
+    if (ixDrawn && !hidden) P.place({ text: ixLabel(I), cls: 'lab-ix', p: [val(I.x), val(I.y)], near: 0.55 });
     keys.forEach(function (k) {
       P.place({ text: k + ' ' + coordText(pts[k]), cls: k === 'C' || k === 'D' ? 'lab-pt2' : 'lab-pt', p: pts[k], near: 0.55 });
     });
@@ -736,7 +732,8 @@
       else if (I.kind === 'same') ixText = 'Infinitely many solutions: the lines are the same.';
       else {
         var off = K.offPlane(I.x, I.y);
-        ixText = off.length ? 'Intersection: ' + I.text + ', off the plane (' + off.join('; ') + '), so it is not drawn.' : 'Intersection: ' + I.text;
+        ixText = off.length ? 'Intersection: ' + I.text + ', off the plane (' + off.join('; ') + '), so it is not drawn.'
+          : 'Intersection' + (ixLabel(I) === 'P' ? ' P' : '') + ': ' + I.text;
       }
       els.ixOut.textContent = ixText;
     }
