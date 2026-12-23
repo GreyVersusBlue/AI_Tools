@@ -14780,6 +14780,15 @@ every year the same unit comes around.
   frame** box draws a top and a left bar and the area inside: tiles on both bars and **Fill** lay the product
   ("(x + 2)(x + 3) = x² + 5x + 6"), tiles built inside read back as factors or "not a rectangle yet". Positive tiles
   only, nothing cancels (151-1). `frame: true` in a board only while on; `smoke-factor-frame.mjs`.
+- **Done 2026-12-22 (AI-465, v1028, wishlist WM11). Number-line tools**: **Jumps** (arcs labelled +n / −n, read as one sum,
+  Repeat last jump to skip count), **Inequality** (open or closed circle, a ray, "x ≥ −2" and the words) and **Distance**
+  (a brace and "|−3 − 4| = 7") beside Markers, which stays the default. Saved inside the board's `line` only when used;
+  the line's PNG snapshot (it was blank) now draws the line and the tool. `smoke-number-line-tools.mjs`. Fractions on the
+  line are not built.
+- **080 number line: print.** The card prints at its own size (6.6 x 3 in) with the arcs on the ticks, one sheet at 0.4 and 0.5 in margins (with a tool on, the tool buttons and the how-to line stay off the paper); the page's header still prints, and a "Print number line" that prints the card and its sum alone would be tidier (AI-465, 2026-12-23).
+- **080 number line: crowded jumps.** About one random problem in ten of 4 to 6 jumps over the same few units leaves a label off (the
+  pane says so; the sum has them all), and a 1-unit back-and-forth over a 40-unit line at 1024x768 fullscreen under DejaVu loses one
+  even with three jumps. Arcs below the line for backward jumps would clear most of it if the tick numbers can be moved (AI-465).
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each
@@ -15219,6 +15228,7 @@ v722): see HISTORY.*
 
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 159 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
 - **Not built, by the spec:** an "are these lines parallel?" mode with non-parallel lines; same-side exterior angles (not one of the six named kinds, so `relation` answers null).
+- **Speed (AI-469, v1029):** every change draws in under 50 ms; the label placer measures each text once and tests spots with sums, with no timer. Pictures and worksheet figures are byte-identical to before. The smoke suite samples by default (about 1 minute); `AR_FULL=1` sweeps everything (about 1.5 minutes).
 - **Not verified:** a real projector, a touch screen, a real printer.
 - **Design calls:** the angle numbered 2 measures the transversal's angle (20 to 160); the picture is drawn at the stated measures at every setting, the worksheet figures are not drawn to scale and carry only the expressions; a stage label shows its number until its pair is lit or "Show all measures" is on, then its measure.
 

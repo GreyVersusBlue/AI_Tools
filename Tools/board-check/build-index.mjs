@@ -62,7 +62,6 @@ const WORKS_WITH = path.join(SITE, 'works-with.html');
 const ROBOTS = path.join(SITE, 'robots.txt');
 export const ORIGIN = 'https://www.aspermylessonplan.com';
 
-const CARET = '      <span class="caret" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10" fill="none"><path d="M2 1.5L6.5 5 2 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>\n';
 const DATE = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 function dateAttr(r, field) {
   if (r[field] === undefined) return '';
@@ -70,41 +69,46 @@ function dateAttr(r, field) {
   return ` data-${field}="${r[field]}"`;
 }
 
-// AI-161: a row is written without the parts every row repeats, so index.html stays under check:precache's
-// 300,000-byte HEAVY line as tools are added (it was 298,974 bytes at 112 rows, about 1,936 bytes a row). The pin
-// star, the red-pen ring round the grade and the Open arrow live once, in index.html's <template id="row-parts">,
-// and the pin's role, tabindex, aria-pressed, aria-label ("Pin <name> to My Tools", from the row's .name) and
-// data-pin are written by the page's script, which does both before anything reads a row. After load each row's
-// DOM is what this function wrote before AI-161. A row whose pin label is not its name says so in `pin`, and only
-// that row carries a static aria-label. The ring is one shape for every row, so a row has no `scribble` any more.
+// A row is one tile of the drawer: an icon, a name, and .about (the pitch and the red-pen comment), which the page
+// shows on hover and focus, or always in its list layout. AI-161: what every row repeats is not written here, so
+// index.html stays under check:precache's 300,000-byte HEAVY line as tools are added. The pin's star lives once, in
+// index.html's <template id="row-parts">, and its role, tabindex, aria-pressed, aria-label ("Pin <name> to My Tools",
+// from the row's .name) and data-pin are written by the page's script before anything reads a row. A row whose pin
+// label is not its name says so in `pin`, and only that row carries a static aria-label. A tool with no icon gets its
+// first letter. The data's `d`, `per`, `chips`, `grade` and `gradeTitle` belonged to the gradebook list the drawer
+// replaced (2026-12-23) and are not rendered; the chips are all in `filterTags`, which the tag filter and search read.
 export function renderRow(r) {
-  if (r.scribble !== undefined) throw new Error(`build-index: row ${r.tool}: "scribble" is gone (AI-161); the grade ring is index.html's <template id="row-parts">`);
+  if (r.scribble !== undefined) throw new Error(`build-index: row ${r.tool}: "scribble" is gone (AI-161)`);
   const dates = dateAttr(r, 'added') + dateAttr(r, 'updated');
-  const style = r.d ? ` style="--d:${r.d}"` : '';
-  const icon = r.icon ? `<svg class="tool-icon" aria-hidden="true"><use href="assets/art/icons/tools.svg#${r.icon}"/></svg>\n` : '';
-  const chips = r.chips.map(c => `<span data-tag="${c}">${c}</span>`).join('');
+  const icon = r.icon ? `<svg aria-hidden="true"><use href="assets/art/icons/tools.svg#${r.icon}"/></svg>` : `<b aria-hidden="true">${r.name.match(/[A-Za-z0-9]/)[0]}</b>`;
   const pinLabel = r.pin ? ` aria-label="Pin ${r.pin} to My Tools"` : '';
-  return `    <a class="row ink"${style} href="${r.href}" data-tool="${r.tool}" data-tags="${r.tags}" data-filter-tags="${r.filterTags}"${dates}>\n` +
-    `<span class="per"><span class="lbl">Per</span><b>${r.per}</b> <span class="pin"${pinLabel}></span></span>\n` +
-    `<span>\n${icon}<span class="name">${r.name}</span>\n<span class="pitch">${r.pitch}</span>\n<span class="comment" aria-hidden="true">${r.comment}</span>\n</span>\n` +
-    `<span class="tags">${chips}</span>\n` +
-    `<span class="grade" title="${r.gradeTitle}">${r.grade}</span>\n` +
-    `<span class="open">Open</span>\n` +
+  return `    <a class="row" href="${r.href}" data-tool="${r.tool}" data-tags="${r.tags}" data-filter-tags="${r.filterTags}"${dates}>\n` +
+    `<span class="icon">${icon}</span><span class="name">${r.name}</span>\n` +
+    `<span class="about"><span class="pitch">${r.pitch}</span><span class="comment" aria-hidden="true">${r.comment}</span></span>\n` +
+    `<span class="pin"${pinLabel}></span>\n` +
     `    </a>\n`;
 }
 
 export function renderCategory(c) {
-  const style = c.d ? ` style="--d:${c.d}"` : '';
-  return `    <details class="cat" data-cat="${c.key}"${c.open ? ' open' : ''}>\n` +
-    `    <summary class="section-head ink"${style}>\n${CARET}` +
-    `      <h2>${c.title}</h2>\n` +
-    `      <span class="cat-count">${c.rows.length} tool${c.rows.length === 1 ? '' : 's'}</span>\n` +
-    `    </summary>\n\n` +
-    c.rows.map(renderRow).join('\n') +
-    `    </details>\n`;
+  return `    <section class="cat" data-cat="${c.key}">\n` +
+    `    <div class="shelf-head"><h2>${c.title}</h2><span class="cat-count">${c.rows.length} tool${c.rows.length === 1 ? '' : 's'}</span></div>\n` +
+    `    <div class="tiles">\n` + c.rows.map(renderRow).join('') + `    </div>\n` +
+    `    </section>\n`;
 }
 
-// AI-76 (ML-13): the memo's "Date" and the footer's "rev" are the newest date in a HISTORY.md "## " heading, read
+// The Start here shelf's tools: slugs, each a row, in the order they show.
+export function popularSlugs(data) {
+  const list = data.popular;
+  if (!Array.isArray(list) || !list.length) throw new Error('build-index: "popular" must be a non-empty list of slugs');
+  const known = new Set(data.categories.flatMap(c => c.rows).map(r => r.tool));
+  for (const [i, t] of list.entries()) {
+    if (!known.has(t)) throw new Error('build-index: "popular" names "' + t + '", which is not a row in index-rows.json');
+    if (list.indexOf(t) !== i) throw new Error('build-index: "popular" names "' + t + '" twice');
+  }
+  return list.join(' ');
+}
+
+// AI-76 (ML-13): the footer's "rev" is the newest date in a HISTORY.md "## " heading, read
 // at build time, never typed. A heading with no date is skipped; no dated heading at all is an error.
 export function historyStamp(history) {
   const dates = history.split('\n').filter(l => l.startsWith('## ')).flatMap(l => l.match(/\b20\d\d-\d\d-\d\d\b/g) || []);
@@ -124,7 +128,7 @@ export function renderTasks(data) {
   if (!Array.isArray(tasks) || !tasks.length) throw new Error('build-index: "tasks" must be a non-empty list');
   const bySlug = new Map(data.categories.flatMap(c => c.rows).map(r => [r.tool, r]));
   const ids = new Set();
-  return '<section id="tasks" hidden aria-label="Tools by task">\n' + tasks.map(t => {
+  return '<section id="tasks" hidden aria-label="Tools by task">\n<h2>I need to…</h2>\n<div class="cards">\n' + tasks.map(t => {
     if (typeof t.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(t.id)) throw new Error('build-index: a task id must be a lowercase slug (got ' + JSON.stringify(t.id) + ')');
     if (ids.has(t.id)) throw new Error('build-index: task id "' + t.id + '" is used twice');
     ids.add(t.id);
@@ -137,24 +141,26 @@ export function renderTasks(data) {
       seen.add(x.tool);
       return `<li><a href="${r.href}">${r.name}</a> <span>${text(x.why, 'task "' + t.id + '", tool "' + x.tool + '": why')}</span></li>\n`;
     }).join('');
-    return `<article data-task="${t.id}"><h2>${text(t.title, 'task "' + t.id + '": title')}</h2>\n<p>${text(t.blurb, 'task "' + t.id + '": blurb')}</p>\n<ul>\n${items}</ul></article>\n`;
-  }).join('') + '</section>\n';
+    return `<article data-task="${t.id}"><h3>${text(t.title, 'task "' + t.id + '": title')}</h3>\n<p>${text(t.blurb, 'task "' + t.id + '": blurb')}</p>\n<ul>\n${items}</ul></article>\n`;
+  }).join('') + '</div>\n</section>\n';
 }
 
 export function render(html, data, stamp) {
-  const first = html.indexOf('    <details class="cat" data-cat="' + data.categories[0].key + '"');
+  const first = html.indexOf('    <section class="cat" data-cat="' + data.categories[0].key + '"');
   const endMark = '\n  </div>\n';
-  const lastCat = html.lastIndexOf('    </details>\n', html.indexOf(endMark, first));
+  const lastCat = html.lastIndexOf('    </section>\n', html.indexOf(endMark, first));
   if (first < 0 || lastCat < 0) throw new Error('build-index: could not find the category blocks in index.html');
-  const end = lastCat + '    </details>\n'.length;
+  const end = lastCat + '    </section>\n'.length;
   const total = data.categories.reduce((n, c) => n + c.rows.length, 0);
   let out = html.slice(0, first) + data.categories.map(renderCategory).join('\n') + html.slice(end);
   const a = out.indexOf(TASKS_START), b = out.indexOf(TASKS_END);
   if (a < 0 || b < a || out.indexOf(TASKS_START, a + 1) >= 0) throw new Error('build-index: index.html needs one ' + TASKS_START + ' … ' + TASKS_END + ' pair');
   out = out.slice(0, a) + TASKS_START + '\n' + renderTasks(data) + out.slice(b);
-  out = out.replace(/\d+ records( · local only)/, total + ' records$1').replace(/<dd>\d+ tools /, '<dd>' + total + ' tools ');
+  const put = (re, to, what) => { if (!re.test(out)) throw new Error('build-index: index.html has no ' + what); out = out.replace(re, to); };
+  put(/(<span id="tool-total">)\d+/, '$1' + total, '<span id="tool-total">');
+  put(/(id="popularRows" data-tools=")[^"]*/, '$1' + popularSlugs(data), 'id="popularRows" data-tools');
   if (stamp) {
-    out = out.replace(/(<dd id="memo-date">)[^<]*/, '$1' + stamp).replace(/(<span id="rev">)[^<]*/, '$1' + stamp);
+    out = out.replace(/(<span id="rev">)[^<]*/, '$1' + stamp);
   }
   return out;
 }
