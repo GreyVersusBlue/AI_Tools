@@ -53,6 +53,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="pythagorean-explorer/pt-contexts.js"></script>
 <script src="pythagorean-explorer/pt-core.js"></script>
+<!-- WM21: "Add to question bank" (handoffs.js declares the entry to 030; tool-registry.js is where it finds 030's page). -->
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -283,6 +287,7 @@
         <button type="button" class="secondary" id="printSheetBtn">Print worksheet</button>
         <button type="button" class="secondary" id="previewKeyBtn">Preview key</button>
         <button type="button" class="secondary" id="printKeyBtn">Print key</button>
+        <button type="button" class="secondary" id="bankBtn">Add to question bank</button>
       </div>
       <p class="status-note" id="sheetNote" aria-live="polite"></p>
       <p class="hint">The same sheet number, count and kinds always give the same sheet, so a make-up copy matches. Tick "Keep this sheet number" to keep it after a reload.</p>
@@ -313,7 +318,7 @@
   ['tabExplore', 'tabSheet', 'explorePanel', 'sheetPanel', 'stage', 'scene', 'handles', 'readout', 'legend',
    'panelTitle', 'angleList', 'angleSum', 'quick', 'snapBox', 'anyBox', 'gridBox', 'gridHint', 'moveHint', 'snapshotBtn', 'snapNote', 'live',
    'countInput', 'seedInput', 'lockBox', 'kindBoxes', 'generateBtn', 'previewSheetBtn', 'printSheetBtn',
-   'previewKeyBtn', 'printKeyBtn', 'sheetNote', 'sheetTitle', 'sheetScreen', 'keyScreen', 'printArea'
+   'previewKeyBtn', 'printKeyBtn', 'bankBtn', 'sheetNote', 'sheetTitle', 'sheetScreen', 'keyScreen', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) {
@@ -985,6 +990,18 @@
   els.previewKeyBtn.addEventListener('click', function () {
     if (buildPrint('key')) PrintKit.preview({ trigger: els.previewKeyBtn, onPrint: function () { printIt('key'); } });
   });
+  /* WM21: "Add to question bank" sends the worksheet on screen now (this sheet number, count and kinds) to 030 as plain-text
+     questions that say in words what each picture shows (PythTri.bankItems); 030 shows them and stores only when the teacher
+     presses Add. */
+  Handoffs.bankButton({
+    button: els.bankBtn, from: 'pythagorean-explorer', mount: els.bankBtn.parentNode,
+    sheet: function () {
+      var made = sheet ? P.bankItems(sheet) : [];
+      if (!made.length) throw new Error('Generate a worksheet first.');
+      return { title: 'Right triangle problems, sheet ' + sheet.seed, items: made };
+    }
+  });
+
   window.addEventListener('beforeprint', function () { if (!built) buildPrint('sheet'); });
   window.addEventListener('afterprint', function () { built = false; });
 
