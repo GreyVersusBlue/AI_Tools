@@ -40,12 +40,15 @@ const PAGES = fs.readdirSync(TOOLS)
 const PALE = ['142 st-share', '142 st-ray', '142 st-ray-main', '142 st-dot-share', '126 db-track', '147 lb-glass-line'];
 /* Text that is below 4.5 to 1 in the light theme as well: 126's "uneven scale" note (muted grey at 16.6 px, 3.6 to 1). */
 const PALE_TEXT = ['126 db-dim'];
-/* The ten pages AI-462 fixed and 152 (AI-458) are held to all three rules and must show at least 3 texts. The sims below were
-   found by this suite, in the same state (a stage palette that changes with the theme, a dimmed label at 4.1 to 1, a pale
-   line), and are another row's to fix, so they are read and reported but not held yet; take a page out of this list when
-   its row lands. A new sim is held from its first day. */
-const HELD = ['106', '126', '139', '140', '141', '142', '143', '144', '145', '147', '152'];
-const OPEN = ['095', '102', '127', '146', '148'];
+/* The pages AI-462 fixed, 152 (AI-458) and 095, 102, 127, 146, 148 (AI-467) are held to all three rules and must show at
+   least 3 texts. OPEN is for a sim found by this suite in the same state (a stage palette that changes with the theme, a
+   dimmed label at 4.1 to 1, a pale line) whose row has not landed: it is read and reported but not held; take a page out
+   of the list when its row lands. A new sim is held from its first day. */
+const HELD = ['095', '102', '106', '126', '127', '146', '148', '139', '140', '141', '142', '143', '144', '145', '147', '152'];
+const OPEN = [];   // empty since AI-467: 095, 102, 127, 146 and 148 are held like the rest
+/* A page that draws a new random run each time it opens (146's moths: Grouping.newSeed()) has the same elements in the
+   dark and the light load but not in the same order, so its two paint lists are compared as sorted lists. */
+const RANDOM_RUN = ['146'];
 
 let passed = 0, failed = 0;
 const ok = (cond, label) => { if (cond) { passed++; return true; } failed++; console.log('  FAIL ' + label); return false; };
@@ -203,6 +206,7 @@ try {
     const lightPage = await openPage(browser, file, 'light');
     const light0 = await paintMap(lightPage);
     await lightPage.close();
+    if (RANDOM_RUN.includes(id)) { dark0.sort(); light0.sort(); }
     const diff = []; for (let i = 0; i < Math.max(dark0.length, light0.length); i++) if (dark0[i] !== light0[i]) diff.push(i);
     if (!held && diff.length) open.push(1);
     ok(!held || (dark0.length === light0.length && !diff.length), `${id}: the stage is the same in the dark and light themes (${diff.length} of ${light0.length} elements differ, first: dark ${dark0[diff[0]]} / light ${light0[diff[0]]})`);
