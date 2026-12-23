@@ -36,7 +36,7 @@ const FULL = () => {
 async function open(seed, { width = 1280, height = 900, query = '' } = {}) {
   const pg = await prepPage(browser, BASE, { width, height });
   const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.__errs = errs;
-  pg.on('dialog', d => d.accept());
+  pg.on('dialog', d => (pg.__decline ? d.dismiss() : d.accept()));
   await pg.addInitScript(seed => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const k in seed) localStorage.setItem(k, seed[k]); } }, seed);
   await pg.addInitScript(FULL);
   await pg.goto(`${BASE}/Tools/${FILE}${query}`, { waitUntil: 'load' });
@@ -61,6 +61,7 @@ const shareNote = pg => pg.evaluate(() => document.getElementById('shareNote').t
 const parsed = async pg => JSON.parse((await snap(pg))[KEY]).data;
 const type = async (pg, text) => { await pg.fill('.f-clue', 'ONE'); await pg.type('.f-clue', text); await settle(pg, 250); };
 
+const inView = pg => pg.evaluate(() => { const e = document.getElementById('saveFail').getBoundingClientRect(); return e.height > 0 && e.top >= -1 && e.bottom <= innerHeight + 1; });
 try {
   let pg = await open(SEED);
   ok(!pg.__errs.length, `save fails: the page opens (${pg.__errs[0] || ''})`);
@@ -131,6 +132,39 @@ try {
   ok(/Could not open the shared room/.test(await shareNote(pg)), `save fails: it says so (${await shareNote(pg)})`);
   eq(await snap(pg), { [KEY]: SEED[KEY] }, 'save fails: and the stored rooms are exactly what they were');
   await pg.context().close();
+
+  // unsaved work is not dropped without a word when another room is opened
+  pg = await open(SEED);
+  await full(pg, true); await type(pg, 'KEEP');
+  await pg.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await settle(pg, 150);
+  ok(await inView(pg), 'save fails: the line stays in view when the page is scrolled down');
+  pg.__decline = true;
+  await pg.selectOption('#setSwitch', 'B'); await settle(pg, 250);
+  eq([await pg.inputValue('.f-clue'), await pg.inputValue('#setSwitch')], ['ONEKEEP', 'A'], 'save fails: "no" keeps the unsaved room open, and the list says so');
+  await pg.click('#newSetBtn'); await settle(pg, 250);
+  eq(await pg.inputValue('.f-clue'), 'ONEKEEP', 'save fails: and so for a new room');
+  await full(pg, false); await pg.selectOption('#setSwitch', 'B'); await settle(pg, 250);
+  eq(await pg.inputValue('#setSwitch'), 'B', 'save fails: with room again the room is saved and the other one opens, no question asked');
+  eq((await parsed(pg)).sets.A.stations[0].clue, 'ONEKEEP', 'save fails: and the change is stored');
+  await full(pg, true); pg.__decline = true;
+  await pg.selectOption('#setSwitch', 'A'); await settle(pg, 250);
+  eq(await pg.inputValue('#setSwitch'), 'A', 'save fails: a room with nothing unsaved is left without a question');
+  await type(pg, 'GONE'); pg.__decline = false;
+  await pg.selectOption('#setSwitch', 'B'); await settle(pg, 250);
+  eq(await pg.inputValue('#setSwitch'), 'B', 'save fails: "yes" opens the other room');
+  await pg.context().close();
+
+  // storage refused from the first write: Store keeps the room in memory, so it opens, and the page says it is on this page only
+  const mem = await prepPage(browser, BASE, { width: 1280, height: 900 });
+  mem.on('dialog', d => d.accept());
+  await mem.addInitScript(() => { Storage.prototype.setItem = function () { throw new DOMException('no', 'QuotaExceededError'); }; });
+  await mem.goto(`${BASE}/Tools/${FILE}?room=${encodeURIComponent(enc)}`, { waitUntil: 'load' }); await settle(mem, 600);
+  eq(await mem.inputValue('.f-clue'), 'SHAREDMARK', 'save fails: storage blocked: the shared room is open');
+  ok(/open on this page only/.test(await shareNote(mem)) && !/Loaded|Could not open/.test(await shareNote(mem)), `save fails: storage blocked: and is said to be on this page only (${await shareNote(mem)})`);
+  await mem.fill('#setName', 'NEWNAME'); await mem.dispatchEvent('#setName', 'change'); await settle(mem, 250);
+  eq(await mem.inputValue('#setSwitch'), 'NEWNAME', 'save fails: storage blocked: a rename still works on this page');
+  ok((await line(mem)).shown, 'save fails: storage blocked: the line is showing');
+  await mem.context().close();
 } finally {
   await browser.close(); server.close();
 }

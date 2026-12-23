@@ -58,6 +58,7 @@ const imsg = pg => pg.evaluate(() => document.getElementById('imageSetMsg').text
 const prompts = async pg => { const raw = (await snap(pg))[SETS]; return raw ? JSON.parse(raw).sets.flatMap(s => s.prompts.map(p => p.text)) : []; };
 const type = async (pg, text) => { await pg.fill('[data-prompt]', 'ONE'); await pg.type('[data-prompt]', text); await settle(pg, 250); };
 
+const inView = pg => pg.evaluate(() => { const e = document.getElementById('saveFail').getBoundingClientRect(); return e.height > 0 && e.top >= -1 && e.bottom <= innerHeight + 1; });
 try {
   let pg = await open({});
   ok(!pg.__errs.length, `save fails: the page opens (${pg.__errs[0] || ''})`);
@@ -109,6 +110,36 @@ try {
   eq(await said(pg), 2, 'save fails: once for each time it started');
   await full(pg, false);
   await pg.context().close();
+
+  // two tabs: a picture-set write failed here, another tab saved picture sets since: a prompt typed here does not overwrite them
+  const A = await open({});
+  await full(A, true); await A.click('#newImageSetBtn'); await settle(A, 250); await A.click('#addPromptBtn'); await settle(A, 250);
+  await A.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await settle(A, 150);
+  ok(await inView(A), 'save fails: the line stays in view when the page is scrolled down');
+  const B = await A.context().newPage(); B.on('dialog', d => d.accept());
+  await B.goto(`${BASE}/Tools/${FILE}`, { waitUntil: 'load' }); await settle(B, 600);
+  await B.click('#newImageSetBtn'); await settle(B, 250); await B.click('#newImageSetBtn'); await settle(B, 250);
+  const theirs = (await snap(B))[IMAGES];
+  await A.bringToFront(); await full(A, false); await type(A, 'mine');
+  ok((await prompts(A)).includes('ONEmine'), 'save fails: two tabs: the prompt is stored');
+  eq((await snap(A))[IMAGES], theirs, "save fails: two tabs: the other tab's picture sets are exactly as it saved them");
+  ok((await line(A)).shown, 'save fails: two tabs: this page still says its own picture change is not saved');
+  await A.context().close();
+
+  // an old record from before this page's present one goes only when its copy is stored
+  const OLD = JSON.stringify([{ id: 'p1', text: 'my old custom prompt' }, { id: 'p2', text: 'another' }]);
+  for (const fail of [true, false]) {
+    const p = await prepPage(browser, BASE, { width: 1280, height: 900 });
+    p.on('dialog', d => d.accept());
+    await p.addInitScript(o => localStorage.setItem('ppg_prompts_v1', o), OLD);
+    await p.addInitScript(FULL);
+    await p.addInitScript(f => { window.__failWrites = f; }, fail);
+    await p.goto(`${BASE}/Tools/${FILE}`, { waitUntil: 'load' }); await settle(p, 700);
+    const got = await p.evaluate(() => localStorage.getItem('ppg_prompts_v1'));
+    eq(got, fail ? OLD : null, `save fails: an old record is ${fail ? 'kept when its copy could not be stored' : 'gone once its copy is stored'}`);
+    eq((await snap(p))['ppg_prompt_sets_v1'] !== null, !fail, 'save fails: and the new record is ' + (fail ? 'not there' : 'there'));
+    await p.context().close();
+  }
 } finally {
   await browser.close(); server.close();
 }

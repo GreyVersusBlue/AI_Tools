@@ -66,6 +66,7 @@ const status = pg => pg.evaluate(() => document.getElementById('status').textCon
 const sections = async pg => JSON.parse((await snap(pg))[KEY]).sections.length;
 const edit = async pg => { await pg.evaluate(() => window.addSection()); await settle(pg, 1700); };   // the page autosaves 1.2 s after a change
 
+const inView = pg => pg.evaluate(() => { const e = document.getElementById('saveFail').getBoundingClientRect(); return e.height > 0 && e.top >= -1 && e.bottom <= innerHeight + 1; });
 try {
   let pg = await open(SEED);
   ok(!pg.__errs.length, `save fails: the page opens (${pg.__errs[0] || ''})`);
@@ -113,6 +114,24 @@ try {
   eq(await said(pg), 2, 'save fails: once for each time it started');
   await full(pg, false);
   await pg.context().close();
+
+  // the FIRST write that fails is the layout's own: it is not called saved either
+  const first = await open(SEED);
+  await full(first, true);
+  await first.fill('#newLayoutName', 'Rows'); await first.evaluate(() => window.saveLayout()); await settle(first, 200);
+  ok(/not saved yet/.test(await status(first)) && (await line(first)).shown, `save fails: a layout whose own write is the first to fail is not called saved (${await status(first)})`);
+  eq(await snap(first), SEED, 'save fails: and nothing stored changed');
+  await full(first, false);
+  await first.fill('#newLayoutName', 'Rows 2'); await first.evaluate(() => window.saveLayout()); await settle(first, 200);
+  ok(/Saved the current arrangement as "Rows 2"/.test(await status(first)), `save fails: with room again it is saved and says so (${await status(first)})`);
+  eq(JSON.parse((await snap(first))[KEY]).sections[0].layouts.length, 2, 'save fails: and is in storage when the page says so');
+  await first.context().close();
+  const phone = await open(SEED, { width: 360, height: 740 });
+  await full(phone, true); await edit(phone);
+  ok(await inView(phone), 'save fails: 360 px: the line is in view');
+  await phone.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await settle(phone, 150);
+  ok(await inView(phone), 'save fails: 360 px: and stays in view when the page is scrolled down');
+  await phone.context().close();
 } finally {
   await browser.close(); server.close();
 }

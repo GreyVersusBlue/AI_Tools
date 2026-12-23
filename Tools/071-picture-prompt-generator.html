@@ -126,6 +126,9 @@
   .print-card img { max-width: 100%; max-height: 2.4in; border-radius: 4px; margin-bottom: .1in; }
   .print-card .ptext { font-size: .88rem; }
 
+  /* The failed-save line stays in view while the page scrolls: the edit that failed is usually far below the toolbar. */
+  #saveFail { position: sticky; top: .5rem; z-index: 40; background: var(--card); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+  @media print { #saveFail { display: none !important; } }
 </style>
 </head>
 <body>
@@ -495,8 +498,11 @@
     'but they will be lost when you close or reload it. Share this prompt set\u2026 and then Download file keeps a copy of the prompts; ' +
     'deleting a picture set, or pictures you no longer use, frees space.';
   var IMAGE_FAIL_TEXT = 'This browser could not save that change: its storage is full or blocked. Delete a picture set, or pictures you no longer use, and try again.';
-  /** Writes `key` again from what is on the page now. */
+  function rawOf(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  /** Writes `key` again from what is on the page now, unless the stored record changed since the write failed: another tab
+      saved there, and its work is not overwritten by a write the teacher did not ask for. The line then stays. */
   function rewrite(key) {
+    if (!failedWrites[key] || rawOf(key) !== failedWrites[key].raw) return;
     if (key === IMAGES_KEY) saveImages();
     else if (key === SETS_KEY) saveSets();
     else if (key === STARTER_KEY) saveStarter();
@@ -518,7 +524,7 @@
       return true;
     }
     var already = Object.keys(failedWrites).length > 0;
-    failedWrites[key] = true;
+    if (!failedWrites[key]) failedWrites[key] = { raw: rawOf(key) };
     if (!already) { line.textContent = SAVE_FAIL_TEXT; line.style.display = ''; }
     return false;
   }

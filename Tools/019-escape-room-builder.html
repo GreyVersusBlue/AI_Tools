@@ -289,6 +289,9 @@
     .cover-sheet .c-blank-row .c-label { white-space: nowrap; }
     .cover-sheet .c-blank-row .c-line { flex: 1; border-bottom: 1px solid #333; }
   }
+  /* The failed-save line stays in view while the page scrolls: the edit that failed is usually far below the toolbar. */
+  #saveFail { position: sticky; top: .5rem; z-index: 40; background: var(--card); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+  @media print { #saveFail { display: none !important; } }
 </style>
 </head>
 <body>
@@ -608,7 +611,8 @@
   }
   function saveStore(store) {
     var res = Store.set(STORAGE_KEY, store, { version: STORE_VERSION });
-    return noteSave(!!(res && res.ok));
+    noteSave(!!(res && res.ok));
+    return !!(res && (res.ok || res.blocked));   // blocked outright: Store keeps it in memory, so it works on this page until it closes
   }
   function save() {
     if (!state) return;
@@ -617,6 +621,14 @@
     store.sets[state.name] = Stations.toDisk(state);   // each go-to is stored as the target's id (v385)
     store.current = state.name;
     saveStore(store);
+  }
+  /** Before another room takes the page: work that would not save is tried once more, and is dropped only if the teacher says so. */
+  function mayLeave() {
+    if (!saveFailed || !state) return true;
+    save();
+    if (!saveFailed) return true;
+    if (JSON.stringify(loadStore().sets[state.name]) === JSON.stringify(Stations.toDisk(state))) return true;   // nothing here is unsaved
+    return confirm('Your latest changes to \u201c' + state.name + '\u201d could not be saved. Leave it and lose them?');
   }
   function listNames() {
     return roomNames(loadStore()).sort(function (a, b) { return a.localeCompare(b); });
@@ -1554,9 +1566,14 @@
     }
   });
 
-  els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
+  els.setSwitch.addEventListener('change', function () {
+    var to = els.setSwitch.value;
+    if (!mayLeave()) { els.setSwitch.value = state.name; return; }
+    loadSetByName(to);
+  });
 
   els.newSetBtn.addEventListener('click', function () {
+    if (!mayLeave()) return;
     var name = prompt('Name for the new escape room:', 'New Escape Room');
     if (!name) return;
     newSet(name.trim());
@@ -1661,6 +1678,11 @@
         if (!saveStore(store)) {
           setShareNote('Could not open the shared room \u201c' + room.name + '\u201d: this browser would not save it. Nothing of yours was changed. ' +
             'Free some space (delete a room you no longer need) and open the link again.', true);
+          return true;
+        }
+        if (saveFailed) {
+          setShareNote('Opened a shared room, \u201c' + room.name + '\u201d, but this browser would not save it: it is open on this page only ' +
+            'and will be gone when you close or reload it.', true);
           return true;
         }
         setShareNote('Loaded a shared room as \u201c' + room.name + '\u201d, ' + room.stations.length +

@@ -256,6 +256,8 @@
   .status b{color:var(--blue-ink);}
   .status .bad{color:var(--warn); font-weight:600;}
   .status .good{color:var(--teal-ink); font-weight:600;}
+  @media (max-width:900px){ .toolbar .save-fail{position:fixed; left:12px; right:12px; bottom:72px; z-index:60; background:var(--card); box-shadow:0 2px 10px rgba(0,0,0,.25);} }   /* the page scrolls here: keep it in view */
+  @media print{ .save-fail{display:none !important;} }
   .save-fail{flex:0 0 100%; color:var(--warn); font-weight:600; border:1px solid var(--warn); border-radius:8px; padding:6px 12px; margin:0;}
   [hidden]{display:none !important;}
   .why-panel{flex:0 0 100%; font-size:13px; border:1px solid var(--line, #cdd6d2); border-radius:8px; padding:6px 12px; background:var(--card, #fff);}
@@ -1556,6 +1558,7 @@ function saveLayout(){
   s.layouts.push(newLayout(name, s.desks, s.assign));
   inp.value = '';
   renderAll();
+  if (autosaver && !erasing){ autosaver.stop(); persist(); }   // written now, so "Saved" is only said when it is true
   say(saveFailed ? `Added "${name}" to the layouts on this page. It is not saved yet.`
                  : `Saved the current arrangement as "${name}".`, saveFailed ? 'bad' : 'good');
 }

@@ -36,7 +36,7 @@ const FULL = () => {
 async function open(seed, { width = 1280, height = 900, query = '' } = {}) {
   const pg = await prepPage(browser, BASE, { width, height });
   const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.__errs = errs;
-  pg.on('dialog', d => d.accept());
+  pg.on('dialog', d => (pg.__decline ? d.dismiss() : d.accept()));
   await pg.addInitScript(seed => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const k in seed) localStorage.setItem(k, seed[k]); } }, seed);
   await pg.addInitScript(FULL);
   await pg.goto(`${BASE}/Tools/${FILE}${query}`, { waitUntil: 'load' });
@@ -61,6 +61,7 @@ const shareNote = pg => pg.evaluate(() => document.getElementById('shareNote').t
 const parsed = async pg => JSON.parse((await snap(pg))[KEY]);
 const type = async (pg, text) => { await pg.fill('.f-label', 'ONE'); await pg.type('.f-label', text); await settle(pg, 250); };
 
+const inView = pg => pg.evaluate(() => { const e = document.getElementById('saveFail').getBoundingClientRect(); return e.height > 0 && e.top >= -1 && e.bottom <= innerHeight + 1; });
 try {
   let pg = await open(SEED);
   ok(!pg.__errs.length, `save fails: the page opens (${pg.__errs[0] || ''})`);
@@ -130,6 +131,42 @@ try {
   ok(/Could not open the shared hunt/.test(await shareNote(pg)), `save fails: it says so (${await shareNote(pg)})`);
   eq(await snap(pg), { [KEY]: SEED[KEY] }, 'save fails: and the stored hunts are exactly what they were');
   await pg.context().close();
+
+  // unsaved work is not dropped without a word when another hunt is opened
+  pg = await open(SEED);
+  await full(pg, true); await type(pg, 'KEEP');
+  await pg.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await settle(pg, 150);
+  ok(await inView(pg), 'save fails: the line stays in view when the page is scrolled down');
+  pg.__decline = true;
+  await pg.selectOption('#hunt-switch', 'B'); await settle(pg, 250);
+  eq([await pg.inputValue('.f-label'), await pg.inputValue('#hunt-switch')], ['ONEKEEP', 'A'], 'save fails: "no" keeps the unsaved hunt open, and the list says so');
+  await pg.click('#new-hunt-btn'); await settle(pg, 250);
+  eq(await pg.inputValue('.f-label'), 'ONEKEEP', 'save fails: and so for a new hunt');
+  await full(pg, false); await pg.selectOption('#hunt-switch', 'B'); await settle(pg, 250);
+  eq(await pg.inputValue('#hunt-switch'), 'B', 'save fails: with room again the hunt is saved and the other one opens, no question asked');
+  eq((await parsed(pg)).sets.A.stations[0].label, 'ONEKEEP', 'save fails: and the change is stored');
+  await full(pg, true); pg.__decline = true;
+  await pg.selectOption('#hunt-switch', 'A'); await settle(pg, 250);
+  eq(await pg.inputValue('#hunt-switch'), 'A', 'save fails: a hunt with nothing unsaved is left without a question');
+  await type(pg, 'GONE'); pg.__decline = false;
+  await pg.selectOption('#hunt-switch', 'B'); await settle(pg, 250);
+  eq(await pg.inputValue('#hunt-switch'), 'B', 'save fails: "yes" opens the other hunt');
+  await pg.context().close();
+
+  // an old record from before this page's present one goes only when its copy is stored
+  const OLD = JSON.stringify({ stations: [{ label: 'OLDSTATION', content: 'c' }], cardsPerPage: '4', ecLevel: 'Q' });
+  for (const fail of [true, false]) {
+    const p = await prepPage(browser, BASE, { width: 1280, height: 900 });
+    p.on('dialog', d => d.accept());
+    await p.addInitScript(o => localStorage.setItem('qr-scavenger-hunt-settings', o), OLD);
+    await p.addInitScript(FULL);
+    await p.addInitScript(f => { window.__failWrites = f; }, fail);
+    await p.goto(`${BASE}/Tools/${FILE}`, { waitUntil: 'load' }); await settle(p, 700);
+    const got = await p.evaluate(() => localStorage.getItem('qr-scavenger-hunt-settings'));
+    eq(got, fail ? OLD : null, `save fails: an old record is ${fail ? 'kept when its copy could not be stored' : 'gone once its copy is stored'}`);
+    eq((await snap(p))['qr-scavenger-hunt-sets'] !== null, !fail, 'save fails: and the new record is ' + (fail ? 'not there' : 'there'));
+    await p.context().close();
+  }
 } finally {
   await browser.close(); server.close();
 }
