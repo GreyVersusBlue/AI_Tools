@@ -476,6 +476,7 @@ const PRECACHE_URLS = [
   "Tools/factor-trees-charts/fc-core.js",
   "Tools/098-pythagorean-explorer.html",
   "Tools/pythagorean-explorer/pt-core.js",
+  "Tools/pythagorean-explorer/pt-contexts.js",
   "Tools/110-slope-line-explorer.html",
   "Tools/slope-line-explorer/sl-core.js",
   "Tools/113-spelling-list-builder.html",

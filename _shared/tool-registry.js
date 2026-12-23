@@ -1216,7 +1216,10 @@
       file: 'Tools/098-pythagorean-explorer.html',
       category: 'math',
       /* The worksheet's sheet number, whether it is kept, the count and the
-         kinds. The triangle on the Explore tab is not stored. */
+         kinds (the four find-the-side kinds, and from WM16 'converse',
+         'distance', 'context' (word problems) and 'special'; settings saved before then name only the
+         first four and read as before). The triangle on the Explore tab is
+         not stored. */
       keys: [
         { k: 'pyth:settings' },
       ],
