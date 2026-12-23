@@ -370,6 +370,46 @@
     return { html: barSvg(f.num, f.den) + bnote, none: false };
   }
 
+  /* ---------- "Add to question bank" (WM21, AI-474) ----------------------
+     The sheet on screen as bank questions: plain text that stands alone (the directions are in the prompt, no blank
+     to fill in), the answer in the form the key prints. A decimal's repeating block is drawn on the sheet with a bar
+     over it; as text it is the block written twice and "…", with the block named after it: "0.1666… (the 6 repeats)".
+     `data` is { sheet, rows, orderSets, percentRows, range }: what the page holds. Pure; nothing here changes a sheet. */
+  function plainValue(html) {
+    var rep = '';
+    var t = String(html).replace(/<span class="rep">(\d+)<\/span><span class="sr-only"> repeating<\/span>/, function (m, r) { rep = r; return r + r + '…'; });
+    t = t.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ');
+    return { text: t + (rep ? ' (the ' + rep + ' repeats)' : ''), approx: t.indexOf('≈') !== -1 };
+  }
+  function bankItems(data) {
+    var out = [], sheet = data && data.sheet || 'convert', tags = ['math', 'fraction-decimal-percent', sheet];
+    function push(prompt, answer, unit) { if (prompt && answer) out.push({ prompt: prompt, answer: answer, unit: unit, tags: tags }); }
+    if (sheet === 'order') {
+      (data.orderSets || []).forEach(function (set) {
+        push('Write these numbers from least to greatest: ' + set.items.map(function (it) { return it.text; }).join(', '),
+          set.sorted.map(function (it) { return it.text; }).join(' < '), 'Compare and order');
+      });
+    } else if (sheet === 'percent') {
+      (data.percentRows || []).forEach(function (r) {
+        var prompt = r.kind === 'of' ? 'Find ' + r.p + '% of ' + r.n
+          : r.kind === 'change' ? 'Find the percent change from ' + r.from + ' to ' + r.to + ', and say whether it is an increase or a decrease'
+          : r.problem;
+        push(prompt, r.key, 'Percent of and percent change');
+      });
+    } else {
+      (data.rows || []).forEach(function (r) {
+        var d = plainValue(r.decimal), pc = plainValue(r.percent), approx = d.approx || pc.approx;
+        var f = String(r.fraction), frac = r.mixed || /\d \d/.test(f) ? 'a mixed number'
+          : (data.range && data.range !== 'proper' && !/^-?\d+$/.test(f) ? 'an improper fraction' : 'a fraction');
+        var round = approx ? ' (round the decimal to three decimal places and the percent to one)' : '';
+        if (r.given === 'fraction') push('Write ' + f + ' as a decimal and a percent' + round, d.text + ' and ' + pc.text, 'Fraction, decimal, percent');
+        else if (r.given === 'decimal') push('Write ' + d.text + ' as ' + frac + ' and a percent', f + ' and ' + pc.text, 'Fraction, decimal, percent');
+        else push('Write ' + pc.text + ' as ' + frac + ' and a decimal', f + ' and ' + d.text, 'Fraction, decimal, percent');
+      });
+    }
+    return out;
+  }
+
   root.FdpSheets = {
     EXACT_DENOMS: EXACT_DENOMS, FRACTION_ONLY_DENOMS: FRACTION_ONLY_DENOMS, ORDER_SIZE: ORDER_SIZE, MIN_GAP: MIN_GAP,
     OF_PERCENTS: OF_PERCENTS, WHOLE_PERCENTS: WHOLE_PERCENTS, DOWN_PERCENTS: DOWN_PERCENTS, UP_PERCENTS: UP_PERCENTS,
@@ -378,6 +418,6 @@
     ofRow: ofRow, wholeRow: wholeRow, changeRow: changeRow,
     makeOfRow: makeOfRow, makeWholeRow: makeWholeRow, makeChangeRow: makeChangeRow, makePercentRows: makePercentRows,
     parseFraction: parseFraction, barCount: barCount, gridCount: gridCount, barSvg: barSvg, barDividerStep: barDividerStep, keyLabelX: keyLabelX, labelWidth: labelWidth, gridSvg: gridSvg,
-    pictureHtml: pictureHtml
+    pictureHtml: pictureHtml, bankItems: bankItems
   };
 })(typeof window !== 'undefined' ? window : globalThis);
