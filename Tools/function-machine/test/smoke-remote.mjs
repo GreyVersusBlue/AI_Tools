@@ -48,7 +48,6 @@ const waitState = (join, key, pred, arg) => join.waitForFunction(({ key, src, ar
   return el && new Function('t', 'a', 'return (' + src + ')(t, a)')(el.textContent, arg);
 }, { key, src: pred.toString(), arg }, { timeout: 8000 });
 const done = (join, l) => join.waitForFunction((x) => document.getElementById('cmdStatus').textContent === 'Done: ' + x, l, { timeout: 8000 });
-const refused = (join) => join.waitForFunction(() => /did not do: |Not done: /.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 });
 const LABEL = { feed: 'Feed the machine', reveal: 'Reveal (the next step)', graph: 'Show or hide the graph', new: 'New (rule, problem or machines)' };
 const press = async (join, cmd) => { await settle(join, 450); await join.click(`button[data-cmd="${cmd}"]`); await done(join, LABEL[cmd]); await settle(join, 150); };
 const feed = async (join, n) => { await settle(join, 450); await join.fill('#pad input[type="number"]', String(n)); await join.click('button[data-cmd="feed"]'); };
