@@ -8,6 +8,10 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-OP (Operator): 110's Snapshot picture is readable again (`CACHE_VERSION` v1024, one above main's v1023; no decision numbers)
+
+**What was wrong.** Slope & Line Explorer's Snapshot PNG was a pile of giant glyphs. The scaling regex read `.5px` as `5px` and wrote `.0.102`, which is not a size, so every label fell back to 16 plane units. The suite only checked the file's name. Found by AI-466's verifier. The regex now takes the whole number and leaves sizes under 1 (already plane units) alone; `smoke-slope-line.mjs` measures the picture's text sizes and fails on the old page. 098 has the same line but no size under 1: its picture was looked at and is right.
+
 ## AI-464 (selector line code, in-process): ML-85 fix, stored pictures are never deleted while a saved record still refers to them, in twelve tools (`CACHE_VERSION` v1023, one above main's v1022; no decision numbers)
 
 **What was wrong.** Pages keep pictures in IndexedDB (`_shared/media-db.js`) and a saved record holds an `idb:` reference. On load each page deletes every stored picture nothing refers to (`gc(keep)`, which spares anything saved in the last ten minutes). The keep-list was built from what the page could read and parse: the list of saved names, then each named record. A record stored under its own key but missing from the list, a list that was bad JSON, `null` or the wrong shape, a record cut off mid-text, and (in the five tools that keep everything under one key) a stored value that could not be read, made every picture they held look unused, and the page deleted them for good. 005, 018, 019, 057, 064 and 071 also lost the pictures of the document that was fine when `localStorage.getItem` threw (the reader returned an empty store and the clean-up ran). 056 had the same fault and is fixed by AI-460.
