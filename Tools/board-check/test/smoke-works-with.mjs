@@ -36,7 +36,7 @@ try {
   const lb = await link.boundingBox();
   check(box && lb && lb.x >= box.x && lb.x + lb.width <= box.x + box.width + 1 && lb.y >= box.y - 1 && lb.y + lb.height <= box.y + box.height + 1, 'the link sits inside the switch row');
   const sw = await home.locator('#viewTasks').boundingBox();
-  check(lb.x > sw.x + sw.width, 'and after the two switch buttons');
+  check(lb.y >= sw.y + sw.height - 1, 'and below the I need to… tab');
   await home.screenshot({ path: path.join(SHOTS, 'home-link-1920x1080.png'), clip: { x: 0, y: Math.max(0, box.y - 120), width: 1100, height: 260 } });
   await link.click();
   await home.waitForURL(/works-with\.html$/);
