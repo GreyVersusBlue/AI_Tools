@@ -540,6 +540,13 @@ for (let k = 1; k <= STEPS + 1; k++) {
   r = red('qr-scavenger-hunt-sets', { current: 'Junk', sets: { Junk: 'x', Hunt: hunt('Hunt') } });
   a = r.after && JSON.parse(r.after);
   ok(a.current === null && Object.keys(a.sets).join() === 'Hunt', '018 rescued: a current hunt that was an entry that went is not left pointing at it');
+  // kept text in a form no page writes (an object, a list) still goes, and one piece is not "1 pieces"
+  r = red('seating-chart-v1', { __v: 1, active: 'p', sections: [sec('p', 'Period 3')], rescued: { name: 'Ellis Ward' } });
+  ok(!(r.after || '').includes('Ellis'), '005 rescued: kept text that is not a string goes too');
+  eq(said(r).map(x => x.what), ['piece of saved text the page could not read'], '005 rescued: one piece is said as one');
+  r = red('qr-scavenger-hunt-sets', { current: 'Hunt', sets: { Hunt: hunt('Hunt'), Odd: 7 }, rescued: ['Ellis Ward'] });
+  ok(!(r.after || '').includes('Ellis'), '018 rescued: kept text that is not a string goes too');
+  eq(said(r).map(x => x.what), ['pieces of saved text the page could not read'], '018 rescued: two are said as many');
   r = red('qr-scavenger-hunt-sets', { current: 'Hunt', sets: { Hunt: hunt('Hunt') } });
   eq(said(r).length, 0, '018 rescued: a record with none of it does not mention it');
 }

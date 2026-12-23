@@ -419,6 +419,8 @@
     if (n > 0) r.removed.push({ what: what, count: n, sample: (sample || []).filter(Boolean).slice(0, 6).map(String) });
     return r;
   }
+  /* saved text a page kept because it could not read it: removed, and said as one or many */
+  function unreadWords(n) { return (n === 1 ? 'piece' : 'pieces') + ' of saved text the page could not read'; }
   function keeps(r, what, n) { if (n > 0) r.kept.push({ what: what, count: n }); return r; }
   var UNREADABLE = { unreadable: true };
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -548,7 +550,7 @@
       /* `rescued` is the text of a saved chart the page could not read, kept inside this record (AI-467). It can hold
          names, notes and photo references, so it goes with the year; the pictures it names go with it (the photo
          step clears them, and nothing names them once it is gone). */
-      if (typeof r.value.rescued === 'string') { delete r.value.rescued; unread++; }
+      if ('rescued' in r.value) { delete r.value.rescued; unread++; }
       r.value.sections = v.sections.map(function (s) {
         if (!isObj(s)) return s;
         var q = shallow(s);
@@ -563,7 +565,7 @@
       });
       if ('currentQuarter' in v) r.value.currentQuarter = '';   // this year's; repair guesses it again from the date
       took(r, 'names', names, sample); took(r, 'seating history entries', hist);
-      took(r, 'pieces of text kept from a record the page could not read', unread);
+      took(r, unreadWords(unread), unread);
       keeps(r, 'classes', v.sections.length); keeps(r, 'desks', desks);
       return keeps(r, 'saved layouts', layouts);
     } },
@@ -711,7 +713,7 @@
          entries of the screens list that are not screens stay in it as they were. Either may hold anything a student
          typed or a teacher sent, so both go; the page's own test for "not a screen" is isObj. */
       var unread = 0;
-      if (typeof out.rescued === 'string') { delete out.rescued; unread++; }
+      if ('rescued' in out) { delete out.rescued; unread++; }
       var shown = data.screens.filter(isObj);
       unread += data.screens.length - shown.length;
       out.screens = shown.map(function (sc) {
@@ -733,7 +735,7 @@
       if (env) r.value.data = out; else r.value = out;
       took(r, 'names sent from the Group Generator', names, sample);
       took(r, 'groups sent from the Group Generator', groups);
-      took(r, 'pieces of text kept from a record the page could not read', unread);
+      took(r, unreadWords(unread), unread);
       return keeps(r, 'screens', shown.length);
     } },
 
@@ -818,7 +820,7 @@
       /* What the page keeps that it cannot read (AI-467): `rescued` is the text of a record it could not read, and a
          `sets` entry that is not a hunt stays in `sets` as it was. Either may hold anything a student typed or a
          teacher sent, so both go; the page's own test for "not a hunt" is isObj. */
-      if (typeof r.value.rescued === 'string') { delete r.value.rescued; unread++; }
+      if ('rescued' in r.value) { delete r.value.rescued; unread++; }
       r.value.sets = {};
       Object.keys(v.sets).forEach(function (k) {
         var s = v.sets[k];
@@ -830,7 +832,7 @@
         r.value.sets[k] = q;
       });
       took(r, 'teams and their progress', teams, sample);
-      took(r, 'pieces of text kept from a record the page could not read', unread);
+      took(r, unreadWords(unread), unread);
       if (typeof v.current === 'string' && Object.prototype.hasOwnProperty.call(v.sets, v.current) && !isObj(v.sets[v.current])) r.value.current = null;   // it named an entry that went
       return keeps(r, 'hunts', shown);
     } },
@@ -1354,7 +1356,7 @@
          portfolio that is not an object (or whose entries are not a list of objects) stays in the list as it was.
          Both go; the test is the page's own (isReadablePortfolio). */
       var readable = function (p) { return isObj(p) && (p.entries === undefined || (Array.isArray(p.entries) && p.entries.every(isObj))); };
-      if (typeof r.value.rescued === 'string') { delete r.value.rescued; unread++; }
+      if ('rescued' in r.value) { delete r.value.rescued; unread++; }
       var good = v.list.filter(readable);
       unread += v.list.length - good.length;
       var list = good.map(function (p, i) {
@@ -1369,7 +1371,7 @@
       r.value.list = list;
       if (list.length && !list.some(function (p) { return p.id === r.value.currentId; })) r.value.currentId = list[0].id;
       took(r, 'labels for students’ work', n, sample);
-      took(r, 'pieces of text kept from a record the page could not read', unread);
+      took(r, unreadWords(unread), unread);
       return keeps(r, 'portfolios with their settings', good.length);
     } },
 
