@@ -11047,7 +11047,12 @@ work, and don't promote one without Devon saying so.
   negatives and for fraction answers in ax = b) followed. Seven more (2026-12-04,
   v676, improvement list M03): two-step equations, distributive property,
   evaluating expressions, integer division, scientific notation, unit rate and
-  proportions, square roots, with no options of their own yet. Originally worded as:
+  proportions, square roots, with no options of their own yet. Eight Algebra 1
+  types more (2026-12-23, v1037, wishlist WM17, AI-472): combining like terms,
+  multi-step equations, one-variable inequalities, multiplying binomials, factoring
+  trinomials, exponent rules, function notation f(x) and slope from two points, each
+  with the key, seed, versions, self-check puzzles and print options of the others
+  and no options of their own; they print in at most 2-4 columns. Originally worded as:
   this backlog lists a fraction–decimal–percent drill as a separate tool; it
   belongs here.
 

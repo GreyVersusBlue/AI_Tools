@@ -96,7 +96,7 @@ export const CHECKS = {
       if (!/^(−?\d*x|−?\d*x²) ?/.test(m[1]) && !/^[−\d]/.test(m[1])) return 'odd function ' + m[1];
       return key === want ? null : `f(${k}) is ${v}, key says ${key}`;
     }
-    m = /^If f\(x\) = (.+) and f\(x\) = (−?\d+), then x = _____$/.exec(line);
+    m = /^For f\(x\) = (.+), find x when f\(x\) = (−?\d+): {2}x = _____$/.exec(line);
     if (m) {
       if (/x²/.test(m[1])) return 'a quadratic in a solve-for-x problem';
       const L = linear(m[1]), v = num(m[2]);
@@ -118,7 +118,7 @@ export const CHECKS = {
     return null;
   },
   factor(line, key) {
-    const m = /^Factor into two binomials \(either order\): (.+) = _____$/.exec(line);
+    const m = /^Factor into two binomials \(either order; write a repeated factor twice\): (.+) = _____$/.exec(line);
     if (!m) return 'unreadable line';
     if (!/^x² ([+−] \d*x )?[+−] \d+$/.test(m[1])) return 'not x² + bx + c: ' + m[1];
     const km = /^\(x ([+−]) (\d+)\)\(x ([+−]) (\d+)\)$/.exec(key);
@@ -150,7 +150,7 @@ export const CHECKS = {
     return key === want ? null : `exponent ${n}: want ${want}, key says ${key}`;
   },
   slope2pt(line, key) {
-    const m = /^Slope through \((−?\d+), (−?\d+)\) and \((−?\d+), (−?\d+)\), as a whole number or simplest fraction: m = _____$/.exec(line);
+    const m = /^Slope of the line through \((−?\d+), (−?\d+)\) and \((−?\d+), (−?\d+)\), as an integer or a fraction in lowest terms \(no mixed numbers\): m = _____$/.exec(line);
     if (!m) return 'unreadable line';
     const [x1, y1, x2, y2] = m.slice(1).map(num);
     if ([x1, y1, x2, y2].some(v => Math.abs(v) > 9)) return 'a point outside −9..9';
@@ -166,3 +166,18 @@ export function checkLine(key, line, keyLine) {
   if (bad) return bad;
   try { return CHECKS[key](line, keyLine); } catch (e) { return 'oracle error: ' + e.message; }
 }
+
+const PREFIX = {
+  liketerms: 'Simplify (x term first): ', multistep: 'Solve: ', ineq: 'Solve: ', binomials: 'Multiply (standard form): ',
+  factor: 'Factor into two binomials (either order; write a repeated factor twice): ', exprules: 'Simplify (positive exponents only): '
+};
+/** The full prompt rebuilt from what the page prints under the sheet's directions (`short`). */
+export function fullFromShort(key, shown) {
+  if (key === 'slope2pt') {
+    const m = /^(\(.+\)) and (\(.+\)): {2}m = _____$/.exec(shown);
+    return m ? `Slope of the line through ${m[1]} and ${m[2]}, as an integer or a fraction in lowest terms (no mixed numbers): m = _____` : shown;
+  }
+  return (PREFIX[key] || '') + shown;
+}
+/** checkLine for a problem as the sheet shows it. */
+export const checkShown = (key, shown, keyLine) => checkLine(key, fullFromShort(key, shown), keyLine);

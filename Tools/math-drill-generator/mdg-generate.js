@@ -688,12 +688,26 @@
   }
   function wantOr(want, dim, rng, n) { return want[dim] !== undefined ? want[dim] : randInt(rng, 0, n - 1); }
   /** The problem object the page and the self-check formats read. */
-  function algProblem(op, form, expr, line, answerText, keyText, a, b) {
+  function algProblem(op, form, expr, line, answerText, keyText, a, b, short) {
     return {
       a: a, b: b, op: op, form: form, symbol: '', answer: answerText,
-      expr: expr, line: line, answerText: answerText, keyText: keyText, vertical: false, wrap: true, across: true
+      expr: expr, line: line, answerText: answerText, keyText: keyText, vertical: false, wrap: true, across: true,
+      /* `line` is the whole prompt, ready to read on its own. When the sheet carries the same
+         directions for every problem (`directions`, printed once above the problems), the page
+         prints only `short`, so a long instruction is not repeated thirty times. */
+      short: short, directions: ALG_DIRECTIONS[op]
     };
   }
+  var ALG_DIRECTIONS = {
+    liketerms: 'Simplify each expression. Write the x term first, then the number (ax + b).',
+    multistep: 'Solve each equation for x. Every answer is a whole number.',
+    ineq: 'Solve each inequality. Write the answer as an inequality with x first (the sign and the number).',
+    binomials: 'Multiply. Write each product in standard form (the x\u00b2 term, then the x term, then the number).',
+    factor: 'Factor each trinomial into two binomials. Either order is fine; write a repeated factor twice.',
+    exprules: 'Simplify each expression. Use positive exponents only, and write x\u00b9 as x.',
+    fnotation: '',
+    slope2pt: 'Find the slope of the line through each pair of points. Give an integer or a fraction in lowest terms (no mixed numbers).'
+  };
 
   /** Combining like terms: "Simplify (x term first): 4x + 3 − 2x + 7" → "2x + 10". 3-4 terms with
       coefficients of 1-9 either sign; both the x term and the constant of the answer are not 0. */
@@ -709,7 +723,7 @@
         terms.forEach(function (t) { if (t.v) A += t.c; else B += t.c; });
       } while (A === 0 || B === 0);
       var expr = polyText(terms), ans = polyText([{ c: A, v: 'x' }, { c: B, v: '' }]);
-      var p = algProblem('liketerms', 'shape' + shape, expr, 'Simplify (x term first): ' + expr + ' = _____', ans, ans, A, B);
+      var p = algProblem('liketerms', 'shape' + shape, expr, 'Simplify (x term first): ' + expr + ' = _____', ans, ans, A, B, expr + ' = _____');
       p.decoys = [polyText([{ c: A, v: 'x' }, { c: -B, v: '' }]), polyText([{ c: -A, v: 'x' }, { c: B, v: '' }]), polyText([{ c: A + B, v: 'x' }])];
       return { p: p, feat: { shape: shape, sa: A < 0 ? 1 : 0, sb: B < 0 ? 1 : 0, big: Math.max(Math.abs(A), Math.abs(B)) >= 10 ? 1 : 0 } };
     });
@@ -739,7 +753,7 @@
         } while (a === c || d === 0 || Math.abs(d) > 120);
         expr = polyText([{ c: a, v: 'x' }, { c: b, v: '' }]) + ' = ' + polyText([{ c: c, v: 'x' }, { c: d, v: '' }]);
       }
-      var p = algProblem('multistep', 'form' + form, expr, 'Solve: ' + expr + '   x = _____', sn(x), 'x = ' + sn(x), a, b);
+      var p = algProblem('multistep', 'form' + form, expr, 'Solve: ' + expr + '   x = _____', sn(x), 'x = ' + sn(x), a, b, expr + '   x = _____');
       p.decoys = [sn(-x), sn(x + 1), sn(x - 1)];
       return { p: p, feat: { form: form, xs: x < 0 ? 1 : 0, an: a < 0 ? 1 : 0 } };
     });
@@ -766,7 +780,7 @@
       left = polyText(terms);
       var expr = left + ' ' + printed + ' ' + sn(c);
       var ans = 'x ' + dir + ' ' + sn(rt);
-      var p = algProblem('ineq', form, expr, 'Solve: ' + expr + '   x _____', ans, ans, a, b);
+      var p = algProblem('ineq', form, expr, 'Solve: ' + expr + '   x _____', ans, ans, a, b, expr + '   x _____');
       p.decoys = ['x ' + INEQ_FLIP[dir] + ' ' + sn(rt), 'x ' + dir + ' ' + sn(-rt), 'x ' + INEQ_FLIP[dir] + ' ' + sn(-rt)];
       return { p: p, feat: { kind: kind, dir: INEQ_DIRS.indexOf(dir), rs: rt < 0 ? 1 : 0 } };
     });
@@ -789,7 +803,7 @@
         if (kind === 2) {
           k = nzInt(r, -12, 12);
           var v = a * k + b;
-          p = algProblem('fnotation', 'solve', 'f(x) = ' + fx + ' | f(x) = ' + sn(v), 'If f(x) = ' + fx + ' and f(x) = ' + sn(v) + ', then x = _____', sn(k), 'x = ' + sn(k), a, b);
+          p = algProblem('fnotation', 'solve', 'f(x) = ' + fx + ' | f(x) = ' + sn(v), 'For f(x) = ' + fx + ', find x when f(x) = ' + sn(v) + ':  x = _____', sn(k), 'x = ' + sn(k), a, b);
           p.decoys = [sn(-k), sn(k + 1), sn(k - 1)];
         } else {
           k = kind === 1 ? -nzInt(r, 1, 9) : nzInt(r, 1, 9);
@@ -817,7 +831,7 @@
       var swap = r() < 0.5;
       var expr = swap ? f2 + f1 : f1 + f2;
       var ans = polyText([{ c: a * c, v: 'x²' }, { c: a * d + b * c, v: 'x' }, { c: b * d, v: '' }]);
-      var p = algProblem('binomials', 'form' + form, expr, 'Multiply (standard form): ' + expr + ' = _____', ans, ans, a * c, b * d);
+      var p = algProblem('binomials', 'form' + form, expr, 'Multiply (standard form): ' + expr + ' = _____', ans, ans, a * c, b * d, expr + ' = _____');
       p.dedupe = 'bin:' + (f1 < f2 ? f1 + f2 : f2 + f1);
       p.decoys = [polyText([{ c: a * c, v: 'x²' }, { c: b * d, v: '' }]), polyText([{ c: a * c, v: 'x²' }, { c: a * d + b * c, v: 'x' }, { c: -b * d, v: '' }]),
         polyText([{ c: a * c, v: 'x²' }, { c: -(a * d + b * c), v: 'x' }, { c: b * d, v: '' }])];
@@ -842,7 +856,7 @@
       var shown = polyText([{ c: 1, v: 'x²' }, { c: b, v: 'x' }, { c: c, v: '' }]);
       var lo = Math.max(r1, r2), hi = Math.min(r1, r2); // factor (x + k): the smaller k first, k = −root
       var ans = factorText(lo) + factorText(hi);
-      var p = algProblem('factor', kind === 6 ? 'square' : kind === 7 ? 'diff' : 'trinomial', shown, 'Factor into two binomials (either order): ' + shown + ' = _____', ans, ans, b, c);
+      var p = algProblem('factor', kind === 6 ? 'square' : kind === 7 ? 'diff' : 'trinomial', shown, 'Factor into two binomials (either order; write a repeated factor twice): ' + shown + ' = _____', ans, ans, b, c, shown + ' = _____');
       p.decoys = [factorText(-lo) + factorText(-hi), factorText(lo) + factorText(-hi), factorText(-lo) + factorText(hi)];
       return { p: p, feat: { kind: kind } };
     });
@@ -872,7 +886,7 @@
       }
       var ans = posPowerText(n);
       var p = algProblem('exprules', kind <= 1 ? 'product' : kind <= 3 ? 'quotient' : kind <= 5 ? 'power' : kind === 6 ? 'zero' : kind === 7 ? 'negative' : 'mixedneg',
-        expr, 'Simplify (positive exponents only): ' + expr + ' = _____', ans, ans, a, b);
+        expr, 'Simplify (positive exponents only): ' + expr + ' = _____', ans, ans, a, b, expr + ' = _____');
       p.note = 'Assume x is not 0.';
       if (kind <= 1) p.dedupe = 'prod:' + Math.min(a, b) + ',' + Math.max(a, b);
       p.decoys = [n === 0 ? 'x' : posPowerText(-n), posPowerText(n + 1), posPowerText(n - 1 === 0 ? 2 : n - 1)];
@@ -902,7 +916,8 @@
       var pt1 = '(' + sn(x1) + ', ' + sn(y1) + ')', pt2 = '(' + sn(x2) + ', ' + sn(y2) + ')';
       var expr = 'slope ' + pt1 + ' ' + pt2;
       var p = algProblem('slope2pt', k === 'zero' ? 'zero' : k.charAt(0) === 'i' ? 'whole' : 'fraction', expr,
-        'Slope through ' + pt1 + ' and ' + pt2 + ', as a whole number or simplest fraction: m = _____', ans, 'm = ' + ans, dx, dy);
+        'Slope of the line through ' + pt1 + ' and ' + pt2 + ', as an integer or a fraction in lowest terms (no mixed numbers): m = _____', ans, 'm = ' + ans, dx, dy,
+        pt1 + ' and ' + pt2 + ':  m = _____');
       p.dedupe = 'slope:' + (pt1 < pt2 ? pt1 + pt2 : pt2 + pt1);
       var neg = ans === '0' ? '1' : ans.charAt(0) === MINUS ? ans.slice(1) : MINUS + ans;
       p.decoys = [neg, ans === '0' ? '2' : dx === 0 ? '1' : slopeText(dx, dy || 1), slopeText(dy + 1, dx)];

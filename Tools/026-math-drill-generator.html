@@ -523,6 +523,12 @@
       `number symbol number`; the four fact drills fall through to the
       operands themselves, exactly as before. */
   function problemText(p) {
+    /* The algebra types: the directions print once above the problems (sheetNoteHtml), each problem
+       shows only its own part. Plain text, escaped (an inequality sign is in it). */
+    if (p.across) {
+      /* the blank and what leads into it stay together, so "= _____" is never left alone on a line */
+      return escapeHtml(p.short || p.line).replace(/ ((?:x |m )?(?:= )?_____)$/, function (m, tail) { return '&nbsp;' + tail.replace(/ /g, '&nbsp;'); });
+    }
     if (p.line) return p.line;
     /* An exponent is a real superscript on paper; the sentence a screen reader
        gets is the hidden span, and the visible one is hidden from it. */
@@ -603,10 +609,11 @@
     return pages;
   }
 
-  /** A line a type wants printed once on the sheet (exponent rules: "Assume x is not 0."), however
-      many of its problems carry it; empty for every other type. */
+  /** What a type wants printed once above its problems: the directions of the algebra types and, for
+      exponent rules, "Assume x is not 0."; empty for every other type. */
   function sheetNoteHtml(problems) {
     var notes = [];
+    problems.forEach(function (p) { if (p.short && p.directions && notes.indexOf(p.directions) < 0) notes.push(p.directions); });
     problems.forEach(function (p) { if (p.note && notes.indexOf(p.note) < 0) notes.push(p.note); });
     return notes.length ? '<div class="sheet-note">' + escapeHtml(notes.join(' ')) + '</div>' : '';
   }
