@@ -176,6 +176,19 @@ try {
     // ---- snapshot ----
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#snapshotBtn')]);
     ok(/^line-.+\.png$/.test(dl.suggestedFilename()), `Snapshot downloads a PNG (${dl.suggestedFilename()})`);
+    // the picture's own text sizes: `.5px` was once read as `5px` and written `.0.102`, and the tick numbers covered the plane
+    const sizes = await page.evaluate(() => new Promise((done) => {
+      const real = window.ChartSvg.toPngBlob;
+      window.ChartSvg.toPngBlob = (svg) => {
+        window.ChartSvg.toPngBlob = real;
+        const box = document.createElement('div'); box.innerHTML = svg; document.body.appendChild(box);
+        const big = (sel) => Math.max(...[...box.querySelectorAll(sel)].map((t) => parseFloat(getComputedStyle(t).fontSize)));
+        const out = { tick: big('.tick'), lab: big('.lab'), halo: parseFloat(getComputedStyle(box.querySelector('.lab')).strokeWidth) };
+        box.remove(); done(out);
+      };
+      document.getElementById('snapshotBtn').click();
+    }));
+    ok(sizes.tick < 0.8 && sizes.lab < 1 && sizes.halo < 0.3, `Snapshot text is a fraction of a grid square (${JSON.stringify(sizes)})`);
     eq(page.__errs, [], 'no page errors');
     eq(page.__blocked, [], 'no offsite requests');
     await page.context().close();
