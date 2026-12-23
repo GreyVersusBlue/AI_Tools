@@ -616,15 +616,25 @@
 
   // ── Persisted hunts, keyed by name (this can include external links, same
   // trust level as any other locally-saved tool state in this toolkit) ─────
+  /* A saved record that cannot be read (bad JSON, null, not an object, `sets` that is not a map of hunts) is not
+     replaced by a blank: its text is kept inside the same record under `rescued`, by the next save, and the page
+     says so once. A second unreadable text nests the first inside it, so nothing is lost. A hunt entry that is not
+     an object stays in `sets` as it was and is not shown. A record that reads fine is saved exactly as before.
+     The text is never shown, printed, shared or exported by this page; the year-end rollover deletes it. */
+  var keptNote = false;   // set when a record was kept; boot says it once
+  function isHunt(h) { return !!h && typeof h === 'object' && !Array.isArray(h); }
   function loadStore() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { current: null, sets: {} };
-      var s = JSON.parse(raw);
-      if (!s || typeof s !== 'object') return { current: null, sets: {} };
-      if (!s.sets || typeof s.sets !== 'object') s.sets = {};
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return { current: null, sets: {} }; }
+    if (!raw) return { current: null, sets: {} };
+    var s = null;
+    try { s = JSON.parse(raw); } catch (e) { s = undefined; }
+    if (isHunt(s) && (s.sets === undefined || s.sets === null || (isHunt(s.sets)))) {
+      if (!s.sets) s.sets = {};
       return s;
-    } catch (e) { return { current: null, sets: {} }; }
+    }
+    keptNote = true;
+    return { current: null, sets: {}, rescued: raw };
   }
   function saveStore(store) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
@@ -638,9 +648,12 @@
     store.current = state.name;
     saveStore(store);
   }
+  /** The names of the hunts this page can open, in order. A `sets` entry that is not a hunt is not one of them. */
+  function huntNames(store) {
+    return Object.keys(store.sets).filter(function (n) { return isHunt(store.sets[n]); });
+  }
   function listNames() {
-    var store = loadStore();
-    return Object.keys(store.sets).sort(function (a, b) { return a.localeCompare(b); });
+    return huntNames(loadStore()).sort(function (a, b) { return a.localeCompare(b); });
   }
 
   /** A teacher who already had the single old `qr-scavenger-hunt-settings`
@@ -703,7 +716,7 @@
   function loadHuntByName(name) {
     var store = loadStore();
     var loaded = store.sets[name];
-    if (!loaded) return;
+    if (!isHunt(loaded)) return;
     if (!Array.isArray(loaded.stations)) loaded.stations = [];
     // Path 18 P2: the hunt goes through Stations.read/write once, so every station has an id and
     // a run saved with index keys (marks, attempts, hints, the check-in station) comes back keyed by id.
@@ -1392,7 +1405,10 @@
   });
 
   function showMsg(text) { els.msg.textContent = text; els.msg.className = 'error'; }
-  function clearMsg() { els.msg.textContent = ''; els.msg.className = ''; }
+  /* The notice that a saved record was kept stays up until another message replaces it: render() clears the message line
+     150 ms after boot, which would take it away before it could be read. */
+  var KEPT_TEXT = 'Something saved in this browser could not be read, so it was set aside and kept, not deleted. What you build here is saved beside it.';
+  function clearMsg() { if (els.msg.textContent === KEPT_TEXT) return; els.msg.textContent = ''; els.msg.className = ''; }
 
   function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function escapeAttr(s) { return escapeHtml(s).replace(/"/g, '&quot;'); }
@@ -2216,7 +2232,7 @@
     if (!confirm('Delete "' + state.name + '" completely? This can’t be undone.')) return;
     var store = loadStore();
     delete store.sets[state.name];
-    var remaining = Object.keys(store.sets);
+    var remaining = huntNames(store);
     if (remaining.length) {
       store.current = remaining[0];
       saveStore(store);
@@ -2332,11 +2348,11 @@
   migrateLegacySettings();
   importSharedHunt();
   var initialStore = loadStore();
-  if (initialStore.current && initialStore.sets[initialStore.current]) {
+  if (initialStore.current && isHunt(initialStore.sets[initialStore.current])) {
     loadHuntByName(initialStore.current);
     els.huntToolbar.style.display = '';
   } else {
-    var existingNames = Object.keys(initialStore.sets);
+    var existingNames = huntNames(initialStore);
     if (existingNames.length) {
       loadHuntByName(existingNames[0]);
       els.huntToolbar.style.display = '';
@@ -2344,6 +2360,9 @@
       newHunt('My Hunt');
     }
   }
+
+  /* Said once, plainly, when a saved record could not be read: it was set aside inside the saved record, not deleted. */
+  if (keptNote) { showMsg(KEPT_TEXT); keptNote = false; }
 
   /* Station pictures (Path 18 P3), settled once at boot as 019 does with its clue images: read the ones
      the saved hunts point at into memory, move any inline picture into the store, then delete stored
@@ -2354,7 +2373,7 @@
     function allHunts() {
       latest = loadStore();
       if (state) latest.sets[state.name] = state;
-      return Object.keys(latest.sets).map(function (k) { return latest.sets[k]; });
+      return huntNames(latest).map(function (k) { return latest.sets[k]; });
     }
     return HI.hydrate(HI.imagesIn(allHunts()))
       .then(function () { return HI.migrate(allHunts); })
