@@ -14784,6 +14784,11 @@ every year the same unit comes around.
   frame** box draws a top and a left bar and the area inside: tiles on both bars and **Fill** lay the product
   ("(x + 2)(x + 3) = x² + 5x + 6"), tiles built inside read back as factors or "not a rectangle yet". Positive tiles
   only, nothing cancels (151-1). `frame: true` in a board only while on; `smoke-factor-frame.mjs`.
+- **Done 2026-12-22 (AI-465, v1024, wishlist WM11). Number-line tools**: **Jumps** (arcs labelled +n / −n, read as one sum,
+  Repeat last jump to skip count), **Inequality** (open or closed circle, a ray, "x ≥ −2" and the words) and **Distance**
+  (a brace and "|−3 − 4| = 7") beside Markers, which stays the default. Saved inside the board's `line` only when used;
+  the line's PNG snapshot (it was blank) now draws the line and the tool. `smoke-number-line-tools.mjs`. Fractions on the
+  line are not built.
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each

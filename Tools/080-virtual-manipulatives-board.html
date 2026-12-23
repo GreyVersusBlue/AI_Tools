@@ -198,7 +198,8 @@
   #pane-numberline.nl-tool-on #numberLineWrap { cursor: crosshair; height: 40vh; min-height: 320px; }
   #pane-numberline.nl-tool-on #nlLine, #pane-numberline.nl-tool-on #nlTicks, #pane-numberline.nl-tool-on #nlMarkers { top: 68%; }  /* the room is above the line, where the arcs and labels go */
   #nlReadout { margin: .8rem 0 0; font-size: 1.2rem; line-height: 1.35; }
-  #nlReadoutMain { font-weight: 700; }
+  #nlReadoutMain { font-weight: 700; display: block; }
+  .nl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #nlReadoutNote { color: var(--ink); font-style: italic; }
 
   .snapshot-preview { margin-top: 1rem; }
@@ -310,15 +311,28 @@
     <div class="nl-tools" id="nlTools">
       <div class="nl-toolset" role="group" aria-label="Number line tool">
         <button type="button" class="action secondary" data-nl-tool="markers" aria-pressed="true" title="Drop, drag and remove markers (the usual way)">Markers</button>
-        <button type="button" class="action secondary" data-nl-tool="jumps" aria-pressed="false" title="Start at a point and draw jumps of plus or minus n">Jumps</button>
+        <button type="button" class="action secondary" data-nl-tool="jumps" aria-pressed="false" title="Start at a point and draw jumps to the right (+) or left (−)">Jumps</button>
+        <button type="button" class="action secondary" data-nl-tool="inequality" aria-pressed="false" title="Draw an inequality: an open or closed circle and a ray">Inequality</button>
+        <button type="button" class="action secondary" data-nl-tool="distance" aria-pressed="false" title="Pick two points and measure the distance between them">Distance</button>
       </div>
       <div class="nl-opts" id="nlOptsJumps" hidden>
         <div><label for="nlStart">Start at</label><input type="number" id="nlStart" step="1"></div>
-        <div><label for="nlStep">Jump of (minus = left)</label><input type="number" id="nlStep" step="1" value="1"></div>
+        <div><label for="nlStep">Jump by (negative goes left)</label><input type="number" id="nlStep" step="1" value="1"></div>
         <button type="button" class="action" id="nlAddJump">Add jump</button>
         <button type="button" class="action secondary" id="nlRepeatJump" title="Skip count: make the last jump again">Repeat last jump</button>
         <button type="button" class="action secondary" id="nlUndoJump">Undo last jump</button>
         <button type="button" class="action secondary" id="nlClearJumps">Clear jumps</button>
+      </div>
+      <div class="nl-opts" id="nlOptsIneq" hidden>
+        <div><label for="nlRayAt">Point</label><input type="number" id="nlRayAt" step="1"></div>
+        <div><label for="nlRayCircle">Circle</label><select id="nlRayCircle"><option value="closed">Closed (&le; or &ge;)</option><option value="open">Open (&lt; or &gt;)</option></select></div>
+        <div><label for="nlRayDir">Ray goes</label><select id="nlRayDir"><option value="right">Right (greater)</option><option value="left">Left (less)</option></select></div>
+        <button type="button" class="action secondary" id="nlClearRay">Clear ray</button>
+      </div>
+      <div class="nl-opts" id="nlOptsDist" hidden>
+        <div><label for="nlDistA">First point</label><input type="number" id="nlDistA" step="1"></div>
+        <div><label for="nlDistB">Second point</label><input type="number" id="nlDistB" step="1"></div>
+        <button type="button" class="action secondary" id="nlClearDist">Clear points</button>
       </div>
     </div>
     <div id="numberLineWrap" class="paper-sheet">
@@ -327,7 +341,7 @@
       <div id="nlMarkers"></div>
       <svg id="nlOverlay" aria-hidden="true" focusable="false"></svg>
     </div>
-    <p id="nlReadout" aria-live="polite" hidden><span id="nlReadoutMain"></span> <span id="nlReadoutExtra"></span> <span id="nlReadoutNote"></span></p>
+    <p id="nlReadout" aria-live="polite" hidden><span id="nlReadoutMain"></span><span class="nl-sr">. </span><span id="nlReadoutExtra"></span> <span id="nlReadoutNote"></span></p>
   </div>
 
   <div class="snapshot-preview" id="snapshotPreview"></div>
@@ -999,10 +1013,12 @@
      never "+ -3". Nothing here is stored until a tool is used: a board saved
      before this has no tool, jumps or rays in it and opens as it did. */
   var MINUS = '−';
-  var NL_TOOLS = ['markers', 'jumps'];
+  var NL_TOOLS = ['markers', 'jumps', 'inequality', 'distance'];
   var MAX_JUMPS = 40, MAX_STEP = 1000, MAX_VAL = 100000;
   var nlTool = 'markers';
   var jumps = { start: null, steps: [] };
+  var ray = { at: null, closed: true, dir: 'right' };   // x is greater than (or at least) at, or less than (or at most)
+  var dist = [];                                         // the points picked, in the order picked (0, 1 or 2)
   var nlPane = document.getElementById('pane-numberline');
   var nlWrap = document.getElementById('numberLineWrap');
   var nlOverlay = document.getElementById('nlOverlay');
@@ -1012,10 +1028,17 @@
   var nlReadoutNote = document.getElementById('nlReadoutNote');
   var nlStart = document.getElementById('nlStart');
   var nlStep = document.getElementById('nlStep');
+  var nlRayAt = document.getElementById('nlRayAt');
+  var nlRayCircle = document.getElementById('nlRayCircle');
+  var nlRayDir = document.getElementById('nlRayDir');
+  var nlDistA = document.getElementById('nlDistA');
+  var nlDistB = document.getElementById('nlDistB');
   var nlHint = document.querySelector('#pane-numberline .nl-hint');
   var NL_HINT = {
     markers: nlHint.textContent,
-    jumps: 'Click the line (or type a start) to say where you start, then add jumps. Markers are put away while a tool is on and come back when you choose Markers.'
+    jumps: 'Click the line (or type a start) to say where you start, then add jumps. Markers are put away while a tool is on and come back when you choose Markers.',
+    inequality: 'Click the line (or type a point) to place the circle, then choose a closed or open circle and which way the ray goes. Markers are put away while a tool is on and come back when you choose Markers.',
+    distance: 'Click the line twice (or type two points) to measure between them, in the order you pick. A third click starts over. Markers are put away while a tool is on and come back when you choose Markers.'
   };
 
   /** A whole number as a class writes it: a real minus sign. */
@@ -1026,8 +1049,7 @@
   function wholeIn(v, limit) { return typeof v === 'number' && isFinite(v) && Math.round(v) === v && Math.abs(v) <= limit ? v : null; }
 
   function emptyJumps() { return { start: null, steps: [] }; }
-  function hasToolWork() { return jumps.start !== null || jumps.steps.length > 0; }
-  function resetToolWork() { jumps = emptyJumps(); setNote(''); }
+  function resetToolWork() { jumps = emptyJumps(); ray.at = null; dist = []; setNote(''); }
 
   /** What a record's line may say about the tools, with anything unreadable left out (and counted). */
   function cleanTools(line) {
@@ -1043,6 +1065,22 @@
       });
       if (start !== null || steps.length) out.jumps = { start: start, steps: steps };
     } else if (line.jumps !== undefined) dropped++;
+    if (line.ray && typeof line.ray === 'object') {
+      var at = wholeIn(line.ray.at, MAX_VAL);
+      if (at === null) dropped++;
+      else {
+        out.ray = { at: at, closed: line.ray.closed === false ? false : true, dir: line.ray.dir === 'left' ? 'left' : 'right' };
+        if (typeof line.ray.closed !== 'boolean' || (line.ray.dir !== 'left' && line.ray.dir !== 'right')) dropped++;
+      }
+    } else if (line.ray !== undefined) dropped++;
+    if (Array.isArray(line.dist)) {
+      var pts = [];
+      line.dist.forEach(function (v) {
+        var n = wholeIn(v, MAX_VAL);
+        if (n === null || pts.length >= 2) dropped++; else pts.push(n);
+      });
+      if (pts.length) out.dist = pts;
+    } else if (line.dist !== undefined) dropped++;
     return { tools: out, dropped: dropped };
   }
   function toolsToLine(line) {
@@ -1051,12 +1089,16 @@
       line.jumps = { steps: jumps.steps.slice() };
       if (jumps.start !== null) line.jumps.start = jumps.start;
     }
+    if (ray.at !== null) line.ray = { at: ray.at, closed: ray.closed, dir: ray.dir };
+    if (dist.length) line.dist = dist.slice();
     return line;
   }
   function applyToolsFrom(line) {
     var t = cleanTools(line).tools;
     nlTool = t.tool || 'markers';
     jumps = t.jumps ? { start: t.jumps.start, steps: t.jumps.steps.slice() } : emptyJumps();
+    ray = t.ray ? { at: t.ray.at, closed: t.ray.closed, dir: t.ray.dir } : { at: null, closed: true, dir: 'right' };
+    dist = t.dist ? t.dist.slice() : [];
     setNote('');
     applyToolUi();
   }
@@ -1069,6 +1111,8 @@
       b.setAttribute('aria-pressed', b.getAttribute('data-nl-tool') === nlTool ? 'true' : 'false');
     });
     document.getElementById('nlOptsJumps').hidden = nlTool !== 'jumps';
+    document.getElementById('nlOptsIneq').hidden = nlTool !== 'inequality';
+    document.getElementById('nlOptsDist').hidden = nlTool !== 'distance';
     nlPane.classList.toggle('nl-tool-on', nlTool !== 'markers');
     nlReadout.hidden = nlTool === 'markers';
     nlHint.textContent = NL_HINT[nlTool];
@@ -1082,8 +1126,8 @@
   }
   /** The box a label covers: its centre x, baseline y, with a little air. */
   function labelBox(t, x, y, size) {
-    var w = textW(t, size) + 8;
-    return { l: x - w / 2, r: x + w / 2, t: y - size * 0.95, b: y + size * 0.3 };
+    var w = textW(t, size) * 1.1 + 16;
+    return { l: x - w / 2, r: x + w / 2, t: y - size * 1.0 - 4, b: y + size * 0.32 + 4 };
   }
   function boxesTouch(a, b) { return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b; }
   /** Does the segment p-q cross the box? (Liang-Barsky) */
@@ -1133,7 +1177,7 @@
 
   function jumpsText(p, r) {
     if (jumps.start === null) return { main: 'Click the line, or type a start, to begin.', extra: '' };
-    if (p.startOff) return { main: 'The start, ' + nlNum(jumps.start) + ', is off this line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + ').', extra: '' };
+    if (p.startOff) return { main: 'The point ' + nlNum(jumps.start) + ' is off this line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + ').', extra: '' };
     var extra = p.off ? offSentence(p.off, r) : '';
     if (p.n === 0) return { main: 'Start at ' + nlNum(jumps.start) + '.' + (p.off ? '' : ' Add a jump.'), extra: extra };
     var sum = nlNum(jumps.start), same = true;
@@ -1191,7 +1235,7 @@
       for (var c = 0; c < tries.length; c++) {
         var an = tries[c][0] * Math.PI / 180, side = c % 2 === 1 ? 1 : -1;
         var cx = (a.x1 + a.x2) / 2 + (a.hi - a.lo) / 2 * Math.cos(an) * side;
-        var y = y0 - a.h * Math.sin(an) - 6 - tries[c][1] * fs * 1.3;
+        var y = y0 - a.h * Math.sin(an) - (fs * 0.3 + 8) - tries[c][1] * fs * 1.3;
         var bx = labelBox(t, cx, y, fs);
         if (bx.l < -26 || bx.r > m.W + 26 || bx.t < 2) continue;
         if (placed.some(function (o) { return boxesTouch(o, bx); })) continue;
@@ -1201,6 +1245,67 @@
         return;
       }
     });
+    return items;
+  }
+
+  /* -- inequality: a circle and a ray -- */
+  var RAY = {   // [symbol, words] for closed/open x right/left
+    'closed right': ['\u2265', 'is at least'], 'open right': ['>', 'is greater than'],
+    'closed left': ['\u2264', 'is at most'], 'open left': ['<', 'is less than']
+  };
+  function rayKey() { return (ray.closed ? 'closed ' : 'open ') + ray.dir; }
+  function rayLabel() { return 'x ' + RAY[rayKey()][0] + ' ' + nlNum(ray.at); }
+  function rayText(r) {
+    if (ray.at === null) return { main: 'Click the line, or type a point, to place the circle.', extra: '' };
+    if (ray.at < r.min || ray.at > r.max) return { main: 'The point ' + nlNum(ray.at) + ' is off this line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + ').', extra: '' };
+    return { main: rayLabel(), extra: 'x ' + RAY[rayKey()][1] + ' ' + nlNum(ray.at) + ': ' + (ray.closed ? 'a closed circle' : 'an open circle') + ' at ' + nlNum(ray.at) + ' and a ray to the ' + ray.dir + '.' };
+  }
+  function rayScene(r, m) {
+    var items = [];
+    if (ray.at === null || ray.at < r.min || ray.at > r.max) return items;
+    var x = (ray.at - r.min) / (r.max - r.min) * m.W, y0 = m.y0, fs = m.fs, rad = m.full ? 11 : 9;
+    var end = ray.dir === 'right' ? m.W : 0, sgn = ray.dir === 'right' ? 1 : -1;
+    items.push({ k: 'path', d: 'M' + x + ' ' + y0 + ' L' + end + ' ' + y0, stroke: 'accent', w: m.full ? 8 : 6, dash: '', fill: 'none' });
+    items.push({ k: 'path', d: 'M' + (end + sgn * 18) + ' ' + y0 + ' L' + end + ' ' + (y0 - 10) + ' L' + end + ' ' + (y0 + 10) + ' Z', stroke: 'accent', w: 1, dash: '', fill: 'accent' });
+    items.push({ k: 'circle', x: x, y: y0, r: rad, fill: ray.closed ? 'accent' : 'card', stroke: 'accent', w: m.full ? 4 : 3 });
+    var t = rayLabel(), y = y0 - rad - fs * 0.3 - 11, cx = x, bx = labelBox(t, cx, y, fs);
+    if (bx.l < -26) cx += -26 - bx.l; else if (bx.r > m.W + 26) cx -= bx.r - (m.W + 26);
+    items.push({ k: 'text', x: cx, y: y, t: t, size: fs, fill: 'ink' });
+    return items;
+  }
+
+  /* -- distance: two points and a brace -- */
+  function distTerm(b) { return b < 0 ? '(' + nlNum(b) + ')' : String(b); }
+  function distLabel() { return '|' + nlNum(dist[0]) + ' ' + MINUS + ' ' + distTerm(dist[1]) + '| = ' + Math.abs(dist[0] - dist[1]); }
+  function distText(r) {
+    if (!dist.length) return { main: 'Click the line twice, or type two points, to measure between them.', extra: '' };
+    var off = dist.filter(function (v) { return v < r.min || v > r.max; });
+    if (off.length) return { main: 'The point ' + nlNum(off[0]) + ' is off this line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + ').', extra: '' };
+    if (dist.length === 1) return { main: 'First point: ' + nlNum(dist[0]) + '. Pick the second point.', extra: '' };
+    var d = Math.abs(dist[0] - dist[1]);
+    return { main: distLabel(), extra: d === 0 ? 'Both points are at ' + nlNum(dist[0]) + ', so the distance is 0 units.' : 'The distance between ' + nlNum(dist[0]) + ' and ' + nlNum(dist[1]) + ' is ' + d + (d === 1 ? ' unit.' : ' units.') };
+  }
+  function distScene(r, m) {
+    var items = [];
+    if (!dist.length || dist.some(function (v) { return v < r.min || v > r.max; })) {
+      dist.forEach(function (v) { if (v >= r.min && v <= r.max) items.push({ k: 'circle', x: (v - r.min) / (r.max - r.min) * m.W, y: m.y0, r: m.full ? 9 : 7, fill: 'accent', stroke: 'ink', w: 2 }); });
+      return items;
+    }
+    var y0 = m.y0, fs = m.fs, rad = m.full ? 9 : 7;
+    var xs = dist.map(function (v) { return (v - r.min) / (r.max - r.min) * m.W; });
+    var lo = Math.min(xs[0], xs[xs.length - 1]), hi = Math.max(xs[0], xs[xs.length - 1]), mid = (lo + hi) / 2;
+    var yb = y0 - (m.full ? 34 : 26), h = Math.min(m.full ? 22 : 16, (hi - lo) / 4);
+    if (dist.length === 2 && hi - lo > 0) {
+      items.push({ k: 'path', d: 'M' + lo + ' ' + yb + ' Q' + lo + ' ' + (yb - h) + ' ' + (lo + h) + ' ' + (yb - h) + ' L' + (mid - h) + ' ' + (yb - h) +
+        ' Q' + mid + ' ' + (yb - h) + ' ' + mid + ' ' + (yb - 2 * h) + ' Q' + mid + ' ' + (yb - h) + ' ' + (mid + h) + ' ' + (yb - h) + ' L' + (hi - h) + ' ' + (yb - h) +
+        ' Q' + hi + ' ' + (yb - h) + ' ' + hi + ' ' + yb, stroke: 'accent', w: m.lw, dash: '', fill: 'none' });
+    }
+    xs.forEach(function (x) { items.push({ k: 'path', d: 'M' + x + ' ' + yb + ' L' + x + ' ' + (y0 - rad - 1), stroke: 'ink', w: 2, dash: '3 4', fill: 'none' }); });
+    xs.forEach(function (x) { items.push({ k: 'circle', x: x, y: y0, r: rad, fill: 'accent', stroke: 'ink', w: 2 }); });
+    if (dist.length < 2) return items;
+    var t = distLabel(), y = yb - 2 * h - fs * 0.3 - 9, cx = mid, bx = labelBox(t, cx, y, fs);
+    if (bx.l < -26) cx += -26 - bx.l; else if (bx.r > m.W + 26) cx -= bx.r - (m.W + 26);
+    items.push({ k: 'text', x: cx, y: y, t: t, size: fs, fill: 'ink' });
     return items;
   }
 
@@ -1274,17 +1379,36 @@
       var p = jumpPath(r);
       t = jumpsText(p, r);
       if (m) items = jumpScene(p, r, m);
+    } else if (nlTool === 'inequality') {
+      t = rayText(r);
+      if (m) items = rayScene(r, m);
+    } else if (nlTool === 'distance') {
+      t = distText(r);
+      if (m) items = distScene(r, m);
     }
     return { items: items, text: t, m: m };
   }
 
   function renderTools() {
-    var model = toolModel();
-    drawSvg(model.items, nlTool === 'markers' ? null : model.m);
-    if (nlTool === 'markers') return;
-    setText(nlReadoutMain, model.text.main);
-    setText(nlReadoutExtra, model.text.extra);
+    if (nlTool === 'markers') { drawSvg([], null); return; }
+    // The readout's height can change the card's (on stage the card takes what the readout leaves), so
+    // measure again after writing the words, and draw for the size it settled at.
+    var model, pass = 0, again;
+    do {
+      model = toolModel();
+      setText(nlReadoutMain, model.text.main);
+      setText(nlReadoutExtra, model.text.extra);
+      var m2 = nlMetrics();
+      again = !!(model.m && m2 && (Math.abs(m2.H - model.m.H) > 0.5 || Math.abs(m2.W - model.m.W) > 0.5 || Math.abs(m2.y0 - model.m.y0) > 0.5));
+      pass++;
+    } while (again && pass < 4);
+    drawSvg(model.items, model.m);
     if (document.activeElement !== nlStart) nlStart.value = jumps.start === null ? '' : String(jumps.start);
+    if (document.activeElement !== nlRayAt) nlRayAt.value = ray.at === null ? '' : String(ray.at);
+    nlRayCircle.value = ray.closed ? 'closed' : 'open';
+    nlRayDir.value = ray.dir;
+    if (document.activeElement !== nlDistA) nlDistA.value = dist.length > 0 ? String(dist[0]) : '';
+    if (document.activeElement !== nlDistB) nlDistB.value = dist.length > 1 ? String(dist[1]) : '';
   }
   new ResizeObserver(function () { renderTools(); }).observe(nlWrap);
 
@@ -1301,12 +1425,12 @@
 
   function addJump(n) {
     var r = nlRange();
-    if (jumps.start === null) { setNote('Pick a start first: click the line or type it in Start at.'); return false; }
-    if (n === null || n === 0) { setNote(n === 0 ? 'A jump of 0 goes nowhere. Try 1, or a minus number to jump left.' : 'Jumps are whole numbers here, like 5 or ' + MINUS + '3.'); return false; }
-    if (Math.abs(n) > MAX_STEP) { setNote('That jump is too long. Use ' + nlNum(MAX_STEP) + ' or less.'); return false; }
+    if (jumps.start === null) { setNote('Pick a start first: click the line or type a number in the Start at box.'); return false; }
+    if (n === null || n === 0) { setNote(n === 0 ? 'A jump of 0 goes nowhere. Try 1, or a negative number such as ' + MINUS + '1 to jump left.' : 'Jumps are whole numbers here, like 5 or ' + MINUS + '3.'); return false; }
+    if (Math.abs(n) > MAX_STEP) { setNote('That jump is too long. Use a jump from ' + MINUS + '1,000 to 1,000.'); return false; }
     var p = jumpPath(r);
     if (p.startOff) { setNote('The start is off the line. Move the start onto the line first.'); return false; }
-    if (p.off) { setNote('A jump already leaves the line. Undo it first.'); return false; }
+    if (p.off) { setNote('The last jump would leave the line, so it is not drawn. Undo it first.'); return false; }
     if (jumps.steps.length >= MAX_JUMPS) { setNote('That is ' + MAX_JUMPS + ' jumps, the most one line holds. Clear jumps to start again.'); return false; }
     var from = p.pts[p.n], to = from + n;
     if (to < r.min || to > r.max) {
@@ -1342,15 +1466,57 @@
     if (raw === '') { jumps.start = null; setNote(''); toolChanged(); return; }
     var n = Number(raw);
     if (!isFinite(n) || Math.round(n) !== n) { setNote('The start is a whole number, like ' + MINUS + '3.'); nlStart.value = jumps.start === null ? '' : String(jumps.start); return; }
-    if (n < r.min || n > r.max) { setNote(nlNum(n) + ' is off the line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + '). Pick a start on it.'); nlStart.value = jumps.start === null ? '' : String(jumps.start); return; }
+    if (n < r.min || n > r.max) { setNote(nlNum(n) + ' is off the line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + '). Pick a start on the line.'); nlStart.value = jumps.start === null ? '' : String(jumps.start); return; }
     jumps.start = n; setNote(''); toolChanged();
   }
   nlStart.addEventListener('change', commitStart);
   nlStart.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); commitStart(); } });
 
+  /* -- inequality and distance controls -- */
+  /** A whole number typed in a box that must sit on the line, or null (with the reason in the note). */
+  function pointFrom(input, what) {
+    var raw = input.value.trim(), r = nlRange();
+    if (raw === '') return { empty: true };
+    var n = Number(raw);
+    if (!isFinite(n) || Math.round(n) !== n) { setNote('The ' + what + ' is a whole number, like ' + MINUS + '3.'); return null; }
+    if (n < r.min || n > r.max) { setNote(nlNum(n) + ' is off the line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + '). Pick a ' + what + ' on the line.'); return null; }
+    return { value: n };
+  }
+  function commitRayAt() {
+    var p = pointFrom(nlRayAt, 'point');
+    if (!p) { nlRayAt.value = ray.at === null ? '' : String(ray.at); renderTools(); return; }
+    ray.at = p.empty ? null : p.value; setNote(''); toolChanged();
+  }
+  nlRayAt.addEventListener('change', commitRayAt);
+  nlRayAt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); commitRayAt(); } });
+  nlRayCircle.addEventListener('change', function () { ray.closed = nlRayCircle.value !== 'open'; setNote(''); toolChanged(); });
+  nlRayDir.addEventListener('change', function () { ray.dir = nlRayDir.value === 'left' ? 'left' : 'right'; setNote(''); toolChanged(); });
+  document.getElementById('nlClearRay').addEventListener('click', function () {
+    if (ray.at === null) { setNote('There is no ray to clear.'); return; }
+    ray.at = null; setNote(''); toolChanged();
+  });
+  function commitDist(which) {
+    var input = which === 0 ? nlDistA : nlDistB;
+    var p = pointFrom(input, which === 0 ? 'first point' : 'second point');
+    if (!p) { renderTools(); input.value = dist.length > which ? String(dist[which]) : ''; return; }
+    if (p.empty) { dist = which === 0 ? [] : dist.slice(0, 1); setNote(''); toolChanged(); return; }
+    if (which === 1 && !dist.length) { setNote('Pick the first point first.'); input.value = ''; renderTools(); return; }
+    dist[which] = p.value; setNote(''); toolChanged();
+  }
+  nlDistA.addEventListener('change', function () { commitDist(0); });
+  nlDistB.addEventListener('change', function () { commitDist(1); });
+  [nlDistA, nlDistB].forEach(function (inp, i) { inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); commitDist(i); } }); });
+  document.getElementById('nlClearDist').addEventListener('click', function () {
+    if (!dist.length) { setNote('There are no points to clear.'); return; }
+    dist = []; setNote(''); toolChanged();
+  });
+
   /** A click on the line while a tool other than Markers is on. */
   function toolClick(v) {
-    if (nlTool === 'jumps') { jumps.start = v; setNote(''); toolChanged(); }
+    if (nlTool === 'jumps') jumps.start = v;
+    else if (nlTool === 'inequality') ray.at = v;
+    else if (nlTool === 'distance') { if (dist.length >= 2) dist = [v]; else dist.push(v); }
+    setNote(''); toolChanged();
   }
   nlWrap.addEventListener('click', function (ev) {
     if (nlTool === 'markers') return;
@@ -1474,7 +1640,7 @@
 
   function isEmptyBoard() {
     var st = serializeState();
-    return st.pieces.length === 0 && st.line.markers.length === 0 && !st.line.jumps;
+    return st.pieces.length === 0 && st.line.markers.length === 0 && !st.line.jumps && !st.line.ray && !st.line.dist;
   }
 
   function refreshSelect() {
@@ -1627,6 +1793,8 @@
     dropped += ct.dropped;
     if (ct.tools.tool) out.line.tool = ct.tools.tool;
     if (ct.tools.jumps) { out.line.jumps = { steps: ct.tools.jumps.steps }; if (ct.tools.jumps.start !== null) out.line.jumps.start = ct.tools.jumps.start; }
+    if (ct.tools.ray) out.line.ray = ct.tools.ray;
+    if (ct.tools.dist) out.line.dist = ct.tools.dist;
     return { state: out, dropped: dropped };
   }
 

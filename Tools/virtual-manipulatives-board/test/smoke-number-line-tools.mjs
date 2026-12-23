@@ -79,11 +79,18 @@ const geometry = () => page.evaluate(() => {
     const q0 = p.getPointAtLength(0);
     return { pts, dashed: !!p.style.strokeDasharray, from: ovr.left + q0.x * sc, to: ovr.left + q.x * sc };
   });
+  const shapes = [...ov.querySelectorAll('path')].map(p => {
+    const len = p.getTotalLength(), pts = [];
+    for (let l = 0; l <= len; l += 3) { const q = p.getPointAtLength(l); pts.push([ovr.left + q.x * sc, ovr.top + q.y * sc]); }
+    const q = p.getPointAtLength(len); pts.push([ovr.left + q.x * sc, ovr.top + q.y * sc]);
+    return { pts, d: p.getAttribute('d'), w: parseFloat(p.style.strokeWidth) || 0 };
+  });
+  const circles = [...ov.querySelectorAll('circle')].map(c => { const r = c.getBoundingClientRect(); return { cx: (r.left + r.right) / 2, l: r.left, r: r.right, t: r.top, b: r.bottom, fill: getComputedStyle(c).fill, stroke: getComputedStyle(c).stroke }; });
   const dots = [...ov.querySelectorAll('circle')].map(c => { const r = c.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
   const lineR = document.getElementById('nlLine').getBoundingClientRect();
   const ticks = [...document.querySelectorAll('.nl-tick-label')].map(e => { const r = e.getBoundingClientRect(); return { text: e.textContent, l: r.left, r: r.right, t: r.top, b: r.bottom, cx: (r.left + r.right) / 2 }; });
   const w = document.getElementById('numberLineWrap').getBoundingClientRect();
-  return { labels, arcs, dots, line: { l: lineR.left, r: lineR.right, y: lineR.top + lineR.height / 2 }, ticks, card: { l: w.left, r: w.right, t: w.top, b: w.bottom }, full: document.getElementById('pane-numberline').classList.contains('is-fullscreen') };
+  return { labels, arcs, shapes, circles, dots, line: { l: lineR.left, r: lineR.right, y: lineR.top + lineR.height / 2 }, ticks, card: { l: w.left, r: w.right, t: w.top, b: w.bottom }, full: document.getElementById('pane-numberline').classList.contains('is-fullscreen') };
 });
 /** Every way a label may not sit: returns the problems found. */
 const clashes = (g) => {
@@ -94,7 +101,7 @@ const clashes = (g) => {
     const A = box(a);
     if (a.l < g.card.l || a.r > g.card.r || a.t < g.card.t) bad.push(`"${a.text}" leaves the card`);
     g.labels.forEach((b, j) => { if (j > i && hit(A, box(b))) bad.push(`"${a.text}" overlaps "${b.text}"`); });
-    g.arcs.forEach((arc, k) => { if (arc.pts.some(([x, y]) => x > A.l && x < A.r && y > A.t && y < A.b)) bad.push(`"${a.text}" sits on arc ${k}`); });
+    g.shapes.forEach((arc, k) => { if (arc.pts.some(([x, y]) => x > A.l - arc.w / 2 && x < A.r + arc.w / 2 && y > A.t - arc.w / 2 && y < A.b + arc.w / 2)) bad.push(`"${a.text}" sits on shape ${k} (${arc.d.slice(0, 30)})`); });
     g.dots.forEach(d => { if (hit(A, d)) bad.push(`"${a.text}" sits on a point`); });
     if (A.b > g.line.y - 10 && A.t < g.line.y + 10) bad.push(`"${a.text}" sits on the line`);
     g.ticks.forEach(t => { if (hit(A, t)) bad.push(`"${a.text}" sits on the number ${t.text}`); });
@@ -107,7 +114,7 @@ console.log('Virtual Manipulatives Board — number line tools');
 /* ═══ 1. nothing changes until a tool is chosen ═══════════════════════════════════════════════════════════ */
 await fresh();
 console.log('1. Markers is the tool; the rest is off');
-eq(await page.$$eval('[data-nl-tool]', bs => bs.map(b => [b.getAttribute('data-nl-tool'), b.getAttribute('aria-pressed')])), [['markers', 'true'], ['jumps', 'false']], 'Markers is pressed, Jumps is not');
+eq(await page.$$eval('[data-nl-tool]', bs => bs.map(b => [b.getAttribute('data-nl-tool'), b.getAttribute('aria-pressed')])), [['markers', 'true'], ['jumps', 'false'], ['inequality', 'false'], ['distance', 'false']], 'Markers is pressed, the three tools are not');
 ok(await page.$eval('#nlOptsJumps', e => e.hidden) && await page.$eval('#nlReadout', e => e.hidden), 'the tools\' controls and readout are put away');
 eq(await page.$eval('.nl-hint', e => e.textContent), 'Click anywhere on the line to drop a marker, drag a marker to move it, click a marker to remove it.', 'the hint is the old one');
 eq(await page.$$eval('#nlOverlay *', e => e.length), 0, 'the overlay is empty');
@@ -320,6 +327,145 @@ ok(minFull2 >= 24, `fullscreen 1024x768: the smallest stage label is ${minFull2}
 await fullscreen(false); await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 200);
 await setRange(-10, 10);
 
+/* ═══ 6b. inequality: every point, every circle, both ways ═══════════════════════════════════════════════ */
+console.log('6b. Inequality');
+await page.click('#nlClearJumps');
+await tool('inequality');
+ok(await page.$eval('#nlOptsIneq', e => !e.hidden) && await page.$eval('#nlOptsJumps', e => e.hidden), 'Inequality shows its own controls');
+ok((await readout()).main.startsWith('Click the line'), 'with no point it says how to begin: ' + (await readout()).main);
+const SYM = { 'closed right': ['≥', 'is at least'], 'open right': ['>', 'is greater than'], 'closed left': ['≤', 'is at most'], 'open left': ['<', 'is less than'] };
+await setRange(-10, 10);
+await page.fill('#nlRayAt', '-2'); await page.press('#nlRayAt', 'Enter');
+await page.selectOption('#nlRayDir', 'left');
+eq((await readout()).main, `x ≤ ${M}2`, 'closed, left, at −2 reads "x ≤ −2"');
+await page.selectOption('#nlRayCircle', 'open');
+eq((await readout()).main, `x < ${M}2`, 'open, left reads "x < −2"');
+await page.selectOption('#nlRayDir', 'right');
+eq((await readout()).main, `x > ${M}2`, 'open, right reads "x > −2"');
+await page.selectOption('#nlRayCircle', 'closed');
+eq(await readout(), { main: `x ≥ ${M}2`, extra: `x is at least ${M}2: a closed circle at ${M}2 and a ray to the right.`, note: '' }, 'closed, right reads "x ≥ −2" and says it in words');
+// every point on three ranges, all four ways: text, circle, ray end, label
+const rayProblems = [];
+let rayChecked = 0;
+for (const [lo, hi] of [[-10, 10], [-5, 5], [0, 12]]) {
+  await setRange(lo, hi);
+  for (let at = lo; at <= hi; at++) for (const closed of [true, false]) for (const dir of ['right', 'left']) {
+    await page.evaluate(({ at, closed, dir }) => {
+      const set = (id, v) => { const e = document.getElementById(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
+      set('nlRayCircle', closed ? 'closed' : 'open'); set('nlRayDir', dir); set('nlRayAt', at);
+    }, { at, closed, dir });
+    const key = `${closed ? 'closed' : 'open'} ${dir}`, [sym, words] = SYM[key];
+    const want = { main: `x ${sym} ${fmt(at)}`, extra: `x ${words} ${fmt(at)}: ${closed ? 'a closed circle' : 'an open circle'} at ${fmt(at)} and a ray to the ${dir}.` };
+    const got = await readout();
+    if (got.main !== want.main || got.extra !== want.extra) rayProblems.push(`${key} ${at}: "${got.main}" / "${got.extra}"`);
+    if (/-/.test(got.main + got.extra) || /\+ [−-]/.test(got.main)) rayProblems.push(`${key} ${at}: ASCII minus in "${got.main}"`);
+    const g = await geometry();
+    const circle = g.circles[0], tick = g.ticks.find(x => x.text === fmt(at));
+    const rayPath = g.shapes.find(sh => /^M[\d.]+ [\d.]+ L[\d.]+ [\d.]+$/.test(sh.d));
+    const endX = rayPath && rayPath.pts[rayPath.pts.length - 1][0];
+    if (!circle || !tick || Math.abs(circle.cx - tick.cx) > 1.5) rayProblems.push(`${key} ${at}: the circle is not on the ${fmt(at)} tick`);
+    const lineEnd = dir === 'right' ? g.line.r : g.line.l;
+    if (!rayPath || Math.abs(endX - lineEnd) > 1.5) rayProblems.push(`${key} ${at}: the ray does not run to the ${dir} end of the line`);
+    const filled = circle && circle.fill !== circle.stroke;   // an open circle is filled with the card, a closed one with its own outline colour
+    if (!circle || (closed === filled)) rayProblems.push(`${key} ${at}: the circle is ${closed ? 'not filled' : 'filled'}`);
+    if (g.labels.length !== 1 || g.labels[0].text !== want.main) rayProblems.push(`${key} ${at}: label ${JSON.stringify(g.labels.map(l => l.text))}`);
+    const cl = clashes(g); if (cl.length) rayProblems.push(`${key} ${at}: ${cl[0]}`);
+    rayChecked++;
+    if (rayProblems.length > 6) break;
+  }
+}
+eq(rayProblems.slice(0, 6), [], `every point on -10..10, -5..5 and 0..12, closed and open, left and right (${rayChecked} settings): the sentence, a filled or hollow circle on its tick, the ray to the right end, one label touching nothing`);
+await setRange(-10, 10);
+await page.fill('#nlRayAt', '40'); await page.press('#nlRayAt', 'Enter');
+ok(/off the line/.test((await readout()).note), 'a point off the line is refused: ' + (await readout()).note);
+await page.fill('#nlRayAt', '3'); await page.press('#nlRayAt', 'Enter'); await setRange(-10, 2);
+ok(/off this line/.test((await readout()).main) && await page.$$eval('#nlOverlay *', e => e.length) === 0, 'a ray whose point a shorter line leaves says so and draws nothing: ' + (await readout()).main);
+await setRange(-10, 10);
+await page.fill('#nlRayAt', '3.5'); await page.press('#nlRayAt', 'Enter');
+ok(/whole number/.test((await readout()).note), 'a fraction is refused: ' + (await readout()).note);
+await page.click('#nlClearRay');
+eq(await page.$$eval('#nlOverlay *', e => e.length), 0, 'Clear ray clears it');
+// click sets the point
+const L = await page.$eval('#nlLine', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + 1, w: r.width }; });
+await page.mouse.click(L.x + L.w * 0.25, L.y + 8);
+eq(await page.$eval('#nlRayAt', e => e.value), '-5', 'a click on the line sets the point (-5)');
+
+/* ═══ 6c. distance ══════════════════════════════════════════════════════════════════════════════════ */
+console.log('6c. Distance');
+await tool('distance');
+ok(await page.$eval('#nlOptsDist', e => !e.hidden), 'Distance shows its own controls');
+const sd = async (a, b) => { await page.evaluate(({ a, b }) => { const set = (id, v) => { const e = document.getElementById(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); }; set('nlDistA', a); set('nlDistB', b); }, { a, b }); };
+await sd(-3, 4);
+eq(await readout(), { main: `|${M}3 ${M} 4| = 7`, extra: `The distance between ${M}3 and 4 is 7 units.`, note: '' }, '−3 and 4 read "|−3 − 4| = 7"');
+await sd(4, -3);
+eq((await readout()).main, `|4 ${M} (${M}3)| = 7`, 'in the order picked: 4 then −3 reads "|4 − (−3)| = 7"');
+await sd(5, 5);
+eq(await readout(), { main: '|5 − 5| = 0', extra: 'Both points are at 5, so the distance is 0 units.', note: '' }, 'the same point twice: 0');
+await sd(2, 3);
+eq((await readout()).extra, 'The distance between 2 and 3 is 1 unit.', 'one unit is "1 unit"');
+const distProblems = [];
+let distChecked = 0;
+for (const [lo, hi] of [[-10, 10], [-4, 4]]) {
+  await setRange(lo, hi);
+  for (let a = lo; a <= hi; a++) for (let b = lo; b <= hi; b++) {
+    await sd(a, b);
+    const d = Math.abs(a - b), bTerm = b < 0 ? `(${fmt(b)})` : String(b);
+    const want = { main: `|${fmt(a)} ${M} ${bTerm}| = ${d}`, extra: d === 0 ? `Both points are at ${fmt(a)}, so the distance is 0 units.` : `The distance between ${fmt(a)} and ${fmt(b)} is ${d} ${d === 1 ? 'unit' : 'units'}.` };
+    const got = await readout();
+    if (got.main !== want.main || got.extra !== want.extra) distProblems.push(`${a},${b}: "${got.main}" / "${got.extra}"`);
+    if (/-|\+ [−-]|[−-] [−-]/.test(got.main + got.extra)) distProblems.push(`${a},${b}: bad minus "${got.main}"`);
+    const g = await geometry();
+    const dots = g.circles.map(c => c.cx).sort((x, y) => x - y);
+    const ta = g.ticks.find(x => x.text === fmt(Math.min(a, b))), tb = g.ticks.find(x => x.text === fmt(Math.max(a, b)));
+    if (dots.length !== 2 || Math.abs(dots[0] - ta.cx) > 1.5 || Math.abs(dots[1] - tb.cx) > 1.5) distProblems.push(`${a},${b}: the points are not on their ticks`);
+    const brace = g.shapes.find(sh => / Q/.test(sh.d));
+    if (d > 0) {
+      const xs = brace && brace.pts.map(p => p[0]);
+      if (!brace || Math.abs(Math.min(...xs) - ta.cx) > 1.5 || Math.abs(Math.max(...xs) - tb.cx) > 1.5) distProblems.push(`${a},${b}: the brace does not span the two points`);
+    } else if (brace) distProblems.push(`${a},${b}: a brace for no distance`);
+    if (g.labels.length !== 1 || g.labels[0].text !== want.main) distProblems.push(`${a},${b}: label ${JSON.stringify(g.labels.map(l => l.text))}`);
+    const cl = clashes(g); if (cl.length) distProblems.push(`${a},${b}: ${cl[0]}`);
+    distChecked++;
+    if (distProblems.length > 6) break;
+  }
+}
+eq(distProblems.slice(0, 6), [], `every ordered pair on -10..10 and -4..4 (${distChecked} pairs): |a − b| in the order picked, "unit"/"units", a brace over exactly the two points, one label touching nothing`);
+await setRange(-10, 10);
+await page.click('#nlClearDist');
+await page.mouse.click(L.x + L.w * 0.25, L.y + 8);
+eq((await readout()).main, `First point: ${M}5. Pick the second point.`, 'one click picks the first point');
+eq(await page.$$eval('#nlOverlay text', e => e.length), 0, 'and with one point there is a dot and no label (no "undefined" or NaN on the stage)');
+await page.mouse.click(L.x + L.w * 0.75, L.y + 8);
+eq((await readout()).main, `|${M}5 ${M} 5| = 10`, 'a second click picks the second');
+await page.mouse.click(L.x + L.w * 0.5, L.y + 8);
+eq((await readout()).main, 'First point: 0. Pick the second point.', 'a third click starts over');
+await page.fill('#nlDistB', '3'); await page.press('#nlDistB', 'Enter');
+eq(await page.$eval('#nlDistB', e => e.value), '3', 'typing the second point works');
+await page.click('#nlClearDist'); await page.fill('#nlDistB', '3'); await page.press('#nlDistB', 'Enter');
+ok(/first point first/.test((await readout()).note), 'a second point with no first is refused: ' + (await readout()).note);
+await sd(8, -2); await setRange(-10, 5);
+ok(/off this line/.test((await readout()).main), 'a point a shorter line leaves says so: ' + (await readout()).main);
+await setRange(-10, 10);
+
+/* ═══ 6d. fullscreen: all three overlays, labels >= 24 px, at both sizes ═════════════════════════════════ */
+console.log('6d. Fullscreen: every tool');
+for (const [w, h] of [[1280, 720], [1024, 768]]) {
+  await fullscreen(false); await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
+  await sd(-3, 4);
+  await tool('jumps'); await page.click('#nlClearJumps'); await setStart(-3); await addJump(5); await addJump(-2);
+  await tool('inequality'); await page.fill('#nlRayAt', '-2'); await page.press('#nlRayAt', 'Enter'); await page.selectOption('#nlRayCircle', 'open'); await page.selectOption('#nlRayDir', 'right');
+  await fullscreen(true);
+  for (const name of ['jumps', 'inequality', 'distance']) {
+    await tool(name);
+    const g = await geometry();
+    ok(g.full && g.labels.length >= 1 && g.labels.every(l => l.size >= 24 && l.h >= 24), `${w}x${h} fullscreen, ${name}: ${g.labels.length} stage label(s), all >= 24 px (${g.labels.map(l => l.text + ' ' + l.size).join('; ')})`);
+    eq(clashes(g), [], `${w}x${h} fullscreen, ${name}: nothing touches a label`);
+    ok(await page.evaluate(() => { const r = document.getElementById('nlReadout').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && parseFloat(getComputedStyle(document.getElementById('nlReadoutMain')).fontSize) >= 24; }), `${w}x${h} fullscreen, ${name}: the readout is on screen at >= 24 px`);
+  }
+  await fullscreen(false);
+}
+await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 200);
+
 /* ═══ 7. the snapshot ═════════════════════════════════════════════════════════════════════════════════ */
 console.log('7. Snapshot');
 const inkAbove = () => page.evaluate(() => {
@@ -333,7 +479,7 @@ const inkAbove = () => page.evaluate(() => {
   }
   return { above, onLine, total, w, h };
 });
-await page.click('#nlClearJumps'); await setStart(-3); await addJump(5); await addJump(-6);
+await tool('jumps'); await page.click('#nlClearJumps'); await setStart(-3); await addJump(5); await addJump(-6);
 await page.click('#snapshotLineBtn'); await settle(page, 200);
 const snapJ = await inkAbove();
 ok(snapJ && snapJ.above > 400, `the snapshot contains the arcs and their labels (${snapJ && snapJ.above} dark pixels above the line)`);
@@ -342,13 +488,29 @@ await tool('markers');
 await page.click('#snapshotLineBtn'); await settle(page, 200);
 const snapM = await inkAbove();
 ok(snapM && snapM.above < snapJ.above * 0.6 && snapM.above < 1500 && snapM.onLine > snapM.w * 0.8, `with Markers on, the snapshot is the line, ticks and the two markers, no arcs (${snapM && snapM.above} dark pixels above the line, against ${snapJ && snapJ.above} with the arcs)`);
+await tool('inequality'); await page.fill('#nlRayAt', '-2'); await page.press('#nlRayAt', 'Enter'); await page.selectOption('#nlRayDir', 'right');
+await page.click('#snapshotLineBtn'); await settle(page, 200);
+const snapR = await page.evaluate(() => {
+  const c = document.querySelector('#snapshotPreview canvas'), ctx = c.getContext('2d'), k = c.width / parseFloat(c.style.width);
+  const wrap = document.getElementById('numberLineWrap').getBoundingClientRect(), line = document.getElementById('nlLine').getBoundingClientRect();
+  const y = Math.round((line.top + 1 - wrap.top) * k);
+  const dark = (x, yy) => { const d = ctx.getImageData(Math.round(x), yy, 1, 1).data; return d[0] < 120 && d[3] > 200; };
+  const xs = (f) => Math.round((line.left - wrap.left + line.width * f) * k);
+  return { thickRight: dark(xs(0.875), y - 3) && dark(xs(0.875), y + 3), thickLeft: dark(xs(0.125), y - 3) || dark(xs(0.125), y + 3) };
+});
+ok(snapR.thickRight && !snapR.thickLeft, 'the snapshot has the thick ray on its side of the point only: ' + JSON.stringify(snapR));
+await tool('distance'); await sd(-3, 4);
+await page.click('#snapshotLineBtn'); await settle(page, 200);
+const snapD = await inkAbove();
+ok(snapD && snapD.above > 300, `and the brace and its label under Distance (${snapD && snapD.above} dark pixels above the line)`);
 await tool('jumps');
 
 /* ═══ 8. saved work ═══════════════════════════════════════════════════════════════════════════════════ */
 console.log('8. Saved work');
 await page.click('#nlClearJumps'); await setStart(-3); await addJump(5); await addJump(-6);
 const rec = (await working()).state.line;
-eq(rec, { min: -10, max: 10, markers: [4, -6], tool: 'jumps', jumps: { steps: [5, -6], start: -3 } }, 'the working record has the tool and the jumps');
+eq([rec.tool, rec.jumps], ['jumps', { steps: [5, -6], start: -3 }], 'the working record has the tool and the jumps');
+eq([rec.ray, rec.dist], [{ at: -2, closed: false, dir: 'right' }, [-3, 4]], 'and the ray and the points from before, each kept until cleared');
 await page.reload({ waitUntil: 'networkidle' }); await settle(page, 250);
 await page.click('.tab-btn[data-pane="numberline"]'); await settle(page, 100);
 eq(await page.$eval('[data-nl-tool="jumps"]', e => e.getAttribute('aria-pressed')), 'true', 'a reload keeps the tool');
@@ -369,6 +531,25 @@ await page.evaluate(() => localStorage.removeItem('vmb_boards_v1'));
 await page.setInputFiles('#importBoardFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(exported) });
 await settle(page, 200);
 eq((await readout()).main, `${M}3 + 5 ${M} 6 = ${M}4`, 'Import brings them back');
+// the ray and the points come back, too
+await fresh({ vmb_working_v1: JSON.stringify({ v: 1, name: '', state: { pieces: [], line: { min: -10, max: 10, markers: [], tool: 'inequality', ray: { at: -2, closed: false, dir: 'left' }, dist: [1, -4] } } }) });
+eq(await page.$eval('[data-nl-tool="inequality"]', e => e.getAttribute('aria-pressed')), 'true', 'a saved ray opens on Inequality');
+eq((await readout()).main, `x < ${M}2`, 'with its circle and direction');
+eq([await page.$eval('#nlRayCircle', e => e.value), await page.$eval('#nlRayDir', e => e.value), await page.$eval('#nlRayAt', e => e.value)], ['open', 'left', '-2'], 'and its three boxes');
+await tool('distance');
+eq((await readout()).main, `|1 ${M} (${M}4)| = 5`, 'and the saved points are under Distance');
+eq([await page.$eval('#nlDistA', e => e.value), await page.$eval('#nlDistB', e => e.value)], ['1', '-4'], 'in their boxes');
+await page.click('#saveAsBoardBtn'); await settle(page, 100);
+await page.click('#nlClearDist'); await tool('markers');
+await page.selectOption('#boardSelect', { index: 1 }); await settle(page, 150);
+eq(await page.$eval('[data-nl-tool="distance"]', e => e.getAttribute('aria-pressed')), 'true', 'Save then Load brings back the tool (Distance)');
+eq((await readout()).main, `|1 ${M} (${M}4)| = 5`, 'and its points');
+const exp2 = JSON.parse(await downloadText(page, '#exportBoardBtn', { what: 'the board file' })).state.line;
+eq([exp2.ray, exp2.dist], [{ at: -2, closed: false, dir: 'left' }, [1, -4]], 'Export writes the ray and the points');
+await page.evaluate(() => localStorage.removeItem('vmb_boards_v1'));
+await page.setInputFiles('#importBoardFile', { name: 'c.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ v: 1, kind: 'vmb-board', name: 'R', state: { pieces: [], line: exp2 } })) });
+await settle(page, 200);
+eq((await working()).state.line.ray, { at: -2, closed: false, dir: 'left' }, 'and Import reads them back');
 // a board from before this
 await fresh({ vmb_working_v1: JSON.stringify({ v: 1, name: '', state: { pieces: [], line: { min: -4, max: 4, markers: [1, -2] } } }) });
 eq(await page.$$eval('#nlMarkers .nl-marker', e => e.length), 2, 'a board saved before opens with its markers');
@@ -384,8 +565,18 @@ const cases2 = [
   ['fractions, zeros and strings among steps', { min: -10, max: 10, markers: [], tool: 'jumps', jumps: { start: 1, steps: [2, 1.5, 0, '3', null, -2, { a: 1 }, 1e9] } }],
   ['100 steps', { min: -10, max: 10, markers: [], tool: 'jumps', jumps: { start: 0, steps: Array(100).fill(1) } }],
   ['a start of NaN-ish text', { min: -10, max: 10, markers: [], tool: 'jumps', jumps: { start: 'x', steps: [1] } }],
+  ['a ray whose point is text', { min: -10, max: 10, markers: [], tool: 'inequality', ray: { at: 'x', closed: true, dir: 'left' } }],
+  ['a ray whose point is a fraction', { min: -10, max: 10, markers: [], tool: 'inequality', ray: { at: 2.5, closed: true, dir: 'left' } }],
+  ['a ray that is a number', { min: -10, max: 10, markers: [], tool: 'inequality', ray: 7 }],
+  ['a ray with a bad circle and direction', { min: -10, max: 10, markers: [], tool: 'inequality', ray: { at: 3, closed: 'yes', dir: 'up' } }, 'x ≥ 3'],
+  ['a ray with a good point, hollow, left', { min: -10, max: 10, markers: [], tool: 'inequality', ray: { at: -4, closed: false, dir: 'left' } }, `x < ${M}4`],
+  ['points that are text', { min: -10, max: 10, markers: [], tool: 'distance', dist: 'x' }],
+  ['four points', { min: -10, max: 10, markers: [], tool: 'distance', dist: [1, 2, 3, 4] }, '|1 − 2| = 1'],
+  ['points with a fraction and text', { min: -10, max: 10, markers: [], tool: 'distance', dist: [1.5, 'a', 2] }, 'First point: 2. Pick the second point.'],
+  ['points with 1e9', { min: -10, max: 10, markers: [], tool: 'distance', dist: [1e9, 1] }, 'First point: 1. Pick the second point.'],
+  ['a tool of the wrong type', { min: -10, max: 10, markers: [], tool: 5, ray: null, dist: null, jumps: null }],
 ];
-for (const [name, line] of cases2) {
+for (const [name, line, wantMain] of cases2) {
   const seedRec = junk(line);
   await fresh(seedRec);
   const errs = page.__errs.length;
@@ -394,10 +585,13 @@ for (const [name, line] of cases2) {
   eq(stored, seedRec.vmb_working_v1, `${name}: the damaged record is not written over by opening it`);
   const r = await readout();
   ok(typeof r.main === 'string', `${name}: it reads: "${r.main}"`);
+  if (wantMain) eq(r.main, wantMain, `${name}: it reads what is readable`);
   if (name === 'fractions, zeros and strings among steps') eq(r.main, `1 + 2 ${M} 2 = 1`, `${name}: what is readable is kept (2 and −2)`);
   if (name === '100 steps') eq(await page.evaluate(() => JSON.parse(localStorage.getItem('vmb_working_v1')).state.line.jumps.steps.length), 100, `${name}: (stored as it was)`);
   await page.evaluate(() => document.getElementById('clearMarkersBtn').click()); await settle(page, 60);   // the first change saves
   const after = (await working()).state.line;
+  ok(!after.ray || (Number.isInteger(after.ray.at) && typeof after.ray.closed === 'boolean' && ['left', 'right'].includes(after.ray.dir)), `${name}: a saved ray is whole: ${JSON.stringify(after.ray)}`);
+  ok(!after.dist || (Array.isArray(after.dist) && after.dist.length <= 2 && after.dist.every(Number.isInteger)), `${name}: saved points are whole: ${JSON.stringify(after.dist)}`);
   ok(!after.jumps || (Array.isArray(after.jumps.steps) && after.jumps.steps.length <= 40 && after.jumps.steps.every(n => Number.isInteger(n) && n !== 0 && Math.abs(n) <= 1000)), `${name}: the first change after it saves a clean record: ${JSON.stringify(after.jumps)}`);
   eq(page.__errs.length, errs, `${name}: no page errors`);
 }
@@ -429,9 +623,26 @@ for (const id of ['nlRepeatJump', 'nlUndoJump', 'nlClearJumps', 'nlAddJump']) {
 }
 eq(await page.$eval('#nlReadout', e => [e.getAttribute('aria-live'), document.querySelectorAll('#pane-numberline [aria-live]').length]), ['polite', 1], 'one polite live region says the result');
 ok(await page.$$eval('#nlTools button, #nlTools input', els => els.every(e => e.offsetParent === null || e.tabIndex >= 0)), 'nothing is taken out of the tab order');
+// the ray's and the points' controls
+await page.focus('[data-nl-tool="inequality"]'); await page.keyboard.press('Enter'); await settle(page, 50);
+eq(await page.evaluate(() => document.activeElement.getAttribute('data-nl-tool')), 'inequality', 'Enter on Inequality turns it on and focus stays');
+await page.focus('#nlRayAt'); await page.keyboard.type('-2'); await page.keyboard.press('Enter'); await settle(page, 40);
+eq([(await readout()).main, await page.evaluate(() => document.activeElement.id)], [`x ≥ ${M}2`, 'nlRayAt'], 'Enter in Point places the circle and keeps focus');
+await page.keyboard.press('Tab'); await page.keyboard.press('ArrowDown'); await settle(page, 50);
+eq([(await readout()).main, await page.evaluate(() => document.activeElement.id)], [`x > ${M}2`, 'nlRayCircle'], 'the arrow keys change Circle (open: >) and focus stays on it');
+await page.keyboard.press('Tab'); await page.keyboard.press('ArrowDown'); await settle(page, 50);
+eq([(await readout()).main, await page.evaluate(() => document.activeElement.id)], [`x < ${M}2`, 'nlRayDir'], 'and Ray goes (left: <)');
+await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await settle(page, 50);
+eq([await page.$eval('#nlRayAt', e => e.value), await page.evaluate(() => document.activeElement.id)], ['', 'nlClearRay'], 'Clear ray works from the keyboard and keeps focus');
+await page.focus('[data-nl-tool="distance"]'); await page.keyboard.press('Space'); await settle(page, 50);
+await page.focus('#nlDistA'); await page.keyboard.type('3'); await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await page.keyboard.type('-1'); await page.keyboard.press('Enter'); await settle(page, 40);
+eq([(await readout()).main, await page.evaluate(() => document.activeElement.id)], [`|3 ${M} (${M}1)| = 4`, 'nlDistB'], 'two points typed with the keyboard: |3 − (−1)| = 4, focus stays');
+await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await settle(page, 50);
+eq(await page.evaluate(() => document.activeElement.id), 'nlClearDist', 'Clear points works from the keyboard and keeps focus');
+ok(await page.$$eval('#nlTools button, #nlTools input, #nlTools select', els => els.every(e => e.offsetParent === null || e.tabIndex >= 0)), 'nothing in any tool is out of the tab order');
 // a click on the line near it sets the start
 await tool('jumps'); await page.click('#nlClearJumps');
-const lb = await page.$eval('#nlLine', e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + 1, w: r.width }; });
+const lb = await page.$eval('#nlLine', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + 1, w: r.width }; });
 await page.mouse.click(lb.x + lb.w * 0.75, lb.y + 12);
 eq(await page.$eval('#nlStart', e => e.value), '5', 'a click beside the line (not only on its 2 px) sets the start: 5');
 await page.mouse.click(lb.x + lb.w * 0.75, lb.y - 200);
@@ -440,35 +651,47 @@ eq(await page.$eval('#nlStart', e => e.value), '5', 'a click far from the line d
 /* ═══ 10. text inside containers; 360 px ═════════════════════════════════════════════════════════════════ */
 console.log('10. Text stays inside; 360 px');
 await fresh();
-await tool('jumps'); await setStart(-10); await addJump(1);
-for (let i = 0; i < 19; i++) await page.click('#nlRepeatJump');
-await addJump(-3);   // a refused jump too: the note shows
+const setup = {
+  jumps: async () => { await tool('jumps'); await page.click('#nlClearJumps'); await setStart(-10); await addJump(1); for (let i = 0; i < 19; i++) await page.click('#nlRepeatJump'); await addJump(-3); },   // a refused jump too: the note shows
+  inequality: async () => { await tool('inequality'); await page.fill('#nlRayAt', '-2'); await page.press('#nlRayAt', 'Enter'); await page.selectOption('#nlRayCircle', 'open'); await page.selectOption('#nlRayDir', 'left'); await page.fill('#nlRayAt', '40'); await page.press('#nlRayAt', 'Enter'); },
+  distance: async () => { await tool('distance'); await sd(4, -3); await page.fill('#nlDistB', '70'); await page.press('#nlDistB', 'Enter'); },
+};
 const inside = () => page.evaluate(() => {
   const bad = [];
-  document.querySelectorAll('#nlTools button, #nlTools label, #nlTools input, #nlReadout span, .nl-controls button').forEach(el => {
+  document.querySelectorAll('#nlTools button, #nlTools label, #nlTools input, #nlTools select, #nlReadout span:not(.nl-sr), .nl-controls button').forEach(el => {
     if (el.offsetParent === null) return;
-    if (el.scrollWidth > el.clientWidth + 1 && !/INPUT/.test(el.tagName)) bad.push((el.id || el.textContent.slice(0, 20)) + ' text wider than its box');
+    if (el.scrollWidth > el.clientWidth + 1 && !/INPUT|SELECT/.test(el.tagName)) bad.push((el.id || el.textContent.slice(0, 20)) + ' text wider than its box');
     const pr = (el.closest('#nlReadout') || el.closest('#nlTools') || el.closest('.nl-controls')).getBoundingClientRect(), r = el.getBoundingClientRect();
     if (r.right > pr.right + 1 || r.left < pr.left - 1) bad.push((el.id || el.textContent.slice(0, 20)) + ' outside its row');
   });
   return bad;
 });
-for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
-  await page.setViewportSize({ width: w, height: h }); await settle(page, 250);
-  eq(await inside(), [], `${w}x${h}: every control and readout line sits inside its row`);
-  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${w}x${h}: no sideways scroll`);
-  await fullscreen(true);
-  eq(await inside(), [], `${w}x${h} fullscreen: every control and readout line sits inside its row`);
-  const sizes = await page.evaluate(() => ({ readout: parseFloat(getComputedStyle(document.getElementById('nlReadoutMain')).fontSize), tick: parseFloat(getComputedStyle(document.querySelector('.nl-tick-label')).fontSize) }));
-  ok(sizes.readout >= 24 && sizes.tick >= 24, `${w}x${h} fullscreen: readout ${sizes.readout} px and numbers ${sizes.tick} px are >= 24`);
-  const cardIn = await page.evaluate(() => { const r = document.getElementById('nlReadout').getBoundingClientRect(); return r.bottom <= window.innerHeight + 1; });
-  ok(cardIn, `${w}x${h} fullscreen: the readout is on the screen`);
-  await fullscreen(false);
+for (const name of ['jumps', 'inequality', 'distance']) {
+  await setup[name]();
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    await fullscreen(false); await page.setViewportSize({ width: w, height: h }); await settle(page, 250);
+    eq(await inside(), [], `${name} ${w}x${h}: every control and readout line sits inside its row`);
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${name} ${w}x${h}: no sideways scroll`);
+    await fullscreen(true);
+    eq(await inside(), [], `${name} ${w}x${h} fullscreen: every control and readout line sits inside its row`);
+    const sizes = await page.evaluate(() => ({ readout: parseFloat(getComputedStyle(document.getElementById('nlReadoutMain')).fontSize), tick: parseFloat(getComputedStyle(document.querySelector('.nl-tick-label')).fontSize) }));
+    ok(sizes.readout >= 24 && sizes.tick >= 24, `${name} ${w}x${h} fullscreen: readout ${sizes.readout} px and numbers ${sizes.tick} px are >= 24`);
+    ok(await page.evaluate(() => document.getElementById('nlReadout').getBoundingClientRect().bottom <= window.innerHeight + 1), `${name} ${w}x${h} fullscreen: the readout is on the screen`);
+    await fullscreen(false);
+  }
+  await page.setViewportSize({ width: 360, height: 740 }); await settle(page, 250);
+  const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  ok(sw[0] <= sw[1], `360 px with ${name} on: the page does not scroll sideways (${sw[0]} of ${sw[1]})`);
+  eq(await inside(), [], `${name} 360 px: controls and readout inside their rows`);
+  await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 150);
 }
-await page.setViewportSize({ width: 360, height: 740 }); await settle(page, 250);
-ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `360 px with Jumps on: the page does not scroll sideways (${await page.evaluate(() => document.documentElement.scrollWidth)} of ${await page.evaluate(() => document.documentElement.clientWidth)})`);
-eq(await inside(), [], '360 px: controls and readout inside their rows');
-await page.setViewportSize({ width: 1280, height: 720 });
+await tool('markers');
+{
+  await page.setViewportSize({ width: 360, height: 740 }); await settle(page, 250);
+  const sw = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  ok(sw[0] <= sw[1], `360 px with Markers on (the page as it was): no sideways scroll (${sw[0]} of ${sw[1]})`);
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
 
 /* ═══ 11. dark theme and axe ═══════════════════════════════════════════════════════════════════════════ */
 console.log('11. Dark theme');
@@ -478,21 +701,31 @@ for (const theme of ['light', 'dark']) {
   await page.addInitScript(t => { try { localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: t, textScale: 100, dyslexic: false })); } catch (e) {} }, theme);
   await fresh();
   await tool('jumps'); await setStart(-3); await addJump(5); await addJump(-6); await addJump(2);
-  for (const full of [false, true]) {
+  await tool('inequality'); await page.fill('#nlRayAt', '1'); await page.press('#nlRayAt', 'Enter'); await page.selectOption('#nlRayCircle', 'open');
+  await tool('distance'); await sd(-4, 3);
+  for (const name of ['jumps', 'inequality', 'distance']) for (const full of [false, true]) {
+    await tool(name);
     if (full) await fullscreen(true);
     const c = await page.evaluate(() => {
       const wrap = document.getElementById('numberLineWrap'), bg = getComputedStyle(wrap).backgroundColor;
-      const arc = [...document.querySelectorAll('#nlOverlay path')].find(p => / A/.test(p.getAttribute('d')));
+      const shapes = [...document.querySelectorAll('#nlOverlay path, #nlOverlay circle')].map(e => ({ stroke: getComputedStyle(e).stroke, fill: getComputedStyle(e).fill, tag: e.tagName }));
       const txt = document.querySelector('#nlOverlay text');
-      return { bg, stroke: getComputedStyle(arc).stroke, text: getComputedStyle(txt).fill, readout: getComputedStyle(document.getElementById('nlReadoutMain')).color, pageBg: getComputedStyle(document.body).backgroundColor, line: getComputedStyle(document.getElementById('nlLine')).backgroundColor };
+      return { bg, shapes, text: getComputedStyle(txt).fill, readout: getComputedStyle(document.getElementById('nlReadoutMain')).color, pageBg: getComputedStyle(document.body).backgroundColor };
     });
-    ok(ratio(c.stroke, c.bg) >= 3, `${theme}${full ? ' fullscreen' : ''}: arcs ${c.stroke} on ${c.bg} = ${ratio(c.stroke, c.bg).toFixed(1)}:1 (>= 3)`);
-    ok(ratio(c.text, c.bg) >= 4.5, `${theme}${full ? ' fullscreen' : ''}: labels ${c.text} on ${c.bg} = ${ratio(c.text, c.bg).toFixed(1)}:1 (>= 4.5)`);
-    ok(ratio(c.readout, c.pageBg) >= 4.5, `${theme}${full ? ' fullscreen' : ''}: the readout ${c.readout} on ${c.pageBg} = ${ratio(c.readout, c.pageBg).toFixed(1)}:1 (>= 4.5)`);
+    const where = `${theme} ${name}${full ? ' fullscreen' : ''}`;
+    const strokes = c.shapes.filter(s => s.stroke !== 'none').map(s => s.stroke);
+    ok(strokes.length > 0 && strokes.every(s => ratio(s, c.bg) >= 3), `${where}: every stroke (${[...new Set(strokes)].join(', ')}) on ${c.bg} is >= 3:1 (lowest ${Math.min(...strokes.map(s => ratio(s, c.bg))).toFixed(1)})`);
+    const fills = c.shapes.filter(s => s.fill !== 'none' && s.tag === 'circle').map(s => s.fill);
+    ok(fills.every(f => f === c.bg || ratio(f, c.bg) >= 3), `${where}: filled points (${[...new Set(fills)].join(', ')}) are >= 3:1 against the card, or are the card itself (an open circle, outlined)`);
+    ok(ratio(c.text, c.bg) >= 4.5, `${where}: labels ${c.text} on ${c.bg} = ${ratio(c.text, c.bg).toFixed(1)}:1 (>= 4.5)`);
+    ok(ratio(c.readout, c.pageBg) >= 4.5, `${where}: the readout ${c.readout} on ${c.pageBg} = ${ratio(c.readout, c.pageBg).toFixed(1)}:1 (>= 4.5)`);
     if (full) await fullscreen(false);
   }
-  const v = await a11yScan(page);
-  eq(v.map(x => x.id + ' ' + x.nodes.join(',')), [], `axe: no serious or critical violations in the ${theme} theme with Jumps on`);
+  for (const name of ['jumps', 'inequality', 'distance']) {
+    await tool(name);
+    const v = await a11yScan(page);
+    eq(v.map(x => x.id + ' ' + x.nodes.join(',')), [], `axe: no serious or critical violations in the ${theme} theme with ${name} on`);
+  }
 }
 
 ok(page.__errs.length === 0, 'no page/console errors: ' + JSON.stringify(page.__errs.slice(0, 4)));
