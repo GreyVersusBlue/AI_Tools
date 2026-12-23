@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 158) | `a11y.css` 156 · `sw-register.js` 156 · `a11y.js` 155 · `ink-paper.css` 147 · `base.css` 141 · `print-area.css` 101 · `print-kit.css` 98 · `print-kit.js` 98 · `qr-draw.js` 97 · `stage.js` 92 · `state-link.js` 92 · `share.js` 91 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 35 · `tool-registry.js` 30 · `export.js` 25 · `handoffs.js` 25 · `sim-kit.css` 22 · `sim-kit.js` 22 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `remote-channel.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `rng.js` 9 · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 160) | `a11y.css` 158 · `sw-register.js` 158 · `a11y.js` 157 · `ink-paper.css` 149 · `base.css` 143 · `print-area.css` 103 · `print-kit.css` 100 · `print-kit.js` 100 · `qr-draw.js` 99 · `stage.js` 94 · `state-link.js` 94 · `share.js` 93 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 30 · `export.js` 25 · `handoffs.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `remote-channel.js` 10 · `rng.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -8984,11 +8984,6 @@ Cross-tool observations, extraction candidates and small defects, gathered by th
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
 
-- **Not built: the sim kit's fullscreen below 1100 px wide covers the side column with the stage** (found on 156 by AI-455's verifier, 2026-12-21). `.sim-app.is-fullscreen`
-  in `_shared/sim-kit.css` has a fixed height, the one-column rule gives it no row heights, and `.sim-stage` has `overflow: hidden`, so the stage's row collapses (2 px at
-  1024x768) and the picture lies over the controls. 152 has the same fault; every sim page should be checked. 156 has the fix in its own `<style>` (`grid-template-rows:
-  max-content max-content`): move it to the kit, take it out of 156, and hold "the column starts below the stage" for every page in `smoke-sims-fit.mjs`.
-
 #### Parked — needs a person at a real deployment or a real device
 
 **Not ranked, and deliberately not in the table**, because no session can do it and a row a
@@ -15107,7 +15102,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/110-slope-line-explorer.html`, support in `Tools/slope-line-explorer/`.*
 
-- Wishlist WM12 (not built): a second line: systems with the exact intersection, a parallel and perpendicular check, a proportional mode, an inequality shading switch.
+- No open idea. (WM12, built AI-466, v1024: the Second line, Proportional and Shade switches; see HISTORY. Left for later if wanted: a third line or a system of three, absolute-value or compound inequalities, a slider-driven slope.)
 
 
 ### 111 — CER / Argument Paragraph Builder
@@ -15217,6 +15212,24 @@ v722): see HISTORY.*
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 157's outline (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
 - **Not verified:** a real printer; the blank organizer is two pages at five body paragraphs (three with the reference page), measured in Chromium's PDF in both fonts.
 - **Waits for WE20:** a citation hand-in from 082 (the second entry its row names).
+
+### 159 — Angle Relationships Explorer
+
+*`Tools/159-angle-relationships.html`, support in `Tools/angle-relationships/` (`ar-core.js`). Wishlist WM02, all three steps built (AI-459, v1018). See HISTORY.*
+
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 159 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Not built, by the spec:** an "are these lines parallel?" mode with non-parallel lines; same-side exterior angles (not one of the six named kinds, so `relation` answers null).
+- **Not verified:** a real projector, a touch screen, a real printer.
+- **Design calls:** the angle numbered 2 measures the transversal's angle (20 to 160); the picture is drawn at the stated measures at every setting, the worksheet figures are not drawn to scale and carry only the expressions; a stage label shows its number until its pair is lit or "Show all measures" is on, then its measure.
+
+### 160 — Growing Patterns and Sequences
+
+*`Tools/160-growing-patterns.html`, support in `Tools/growing-patterns/` (`gp-patterns.js`, `gp-core.js`). Wishlist WM05, explorer and worksheet built (AI-463, v1020). See HISTORY.*
+
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 160 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Not built, by the spec:** series sums (WM19 has the formula); any storage beyond the share link.
+- **Not verified:** a real projector, a touch screen, a real printer; `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
+- **Design calls:** nothing unrevealed is in the page at all; the legend is true for each picture (a `dark` field per pattern: arithmetic solid tiles "stay the same" and outlined are "the part that grows"; geometric and quadratic solid tiles are "the figure before" and outlined are "new tiles"), which overrules hiding the kind; the table and the graph take turns on the stage; the worksheet's none-or-real answers come from the seed alone, and a pattern whose figure 4 cannot be drawn by hand in its box (4 of 24) stays off the sheet; the which-figure box waits for the rule; a figure over 120 tiles, or one that would need tiles under 12 units, is written in words; superscripts are the one text smaller than 24 px.
 
 ### 156 — Function Families Grapher
 

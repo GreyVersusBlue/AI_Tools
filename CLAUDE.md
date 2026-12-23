@@ -359,7 +359,7 @@ files must be added there too.
   #372, a wave touching `_shared/`, was cancelled at the 120-minute timeout in
   suite 307 of 330. The workflow now has a `guards` job (the read-only checks,
   no browser), a `suites` matrix whose jobs each run the same selection with
-  `run-suites.mjs --shard i/7` (seven shards since 2026-12-22; six before), and a `test` job that is green only if every
+  `run-suites.mjs --shard i/9` (nine shards since 2026-12-22; seven that morning, six before), and a `test` job that is green only if every
   other job was, so "the test check" still means everything. `--shard` keeps
   the i-th share of whatever `--only`/`--changed`/the full list selected,
   balanced longest-first by `Tools/board-check/suite-durations.json`; every
@@ -800,6 +800,8 @@ files must be added there too.
   no image, and no student name on any projected view; the one key `performance-program` is student data (performers and section members),
   reduced at the rollover to the events and pieces. The folded program's panel order is `ExportKit.booklet`'s.
   `Tools/157-essay-planner.html` is the teacher's own essay model: teacher screen only, no student work; its keys `ep:list`, `ep:current` and `ep:data:` hold plan text, and it only reads 111's `cer:list` and `cer:data:` (never writes them); the share param `essay` carries the plan text only.
+  `Tools/159-angle-relationships.html` takes every angle, pair table and worksheet key from `angle-relationships/ar-core.js`: the picture is drawn at the stated measures, a worksheet figure is never drawn to scale, and the pair names stop at the six (no postulate names).
+  `Tools/160-growing-patterns.html` takes every term, rule text, which-figure answer and drawn tile from `growing-patterns/gp-core.js` and `gp-patterns.js`: what has not been revealed (figure 4, the table, the rule, the graph) is not on the page at all, a figure of more than 120 tiles is written in words, and a quadratic pattern is never called arithmetic or geometric.
   `Tools/156-function-grapher.html` takes every value and every printed equation from `function-grapher/fg-core.js`: a number without "≈" is
   exact, a match compares graphs and not a, h and k, and no equation is typed in (that waits for a shared parser).
   `Tools/158-debate-round-runner.html` runs a classroom round (formats in `debate-round-runner/drr-formats.js` are classroom adaptations, never official rules; the clock is `Countdown`'s, one at a time): it declares no winner, counts no vote and takes no student input. Speaker names are kept only in a setup saved by name (`drr:setups`, reduced at the rollover) and in the round in progress (`drr:round`, removed when the round ends, deleted at the rollover); 003's rubrics are only read, never its scores.

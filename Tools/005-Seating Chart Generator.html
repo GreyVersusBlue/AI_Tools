@@ -1020,6 +1020,12 @@ Store.configure({ toolName: 'Seating Chart Generator' });
 
 const slot = createSeatingSlot({ storage: defaultStorage() });
 
+/* The photos the stored chart names, read as RAW TEXT before boot() can replace a chart it
+   cannot read with a fresh one (boot saves the fresh chart at once). The clean-up after boot
+   keeps these as well as what the page parsed. null (storage cannot be read) makes that
+   clean-up delete nothing. */
+const bootPhotoRefs = window.MediaDB ? window.MediaDB.refsInStorage([slot.key]) : null;
+
 let state = freshState();
 let autosaver = null;
 let selectedStudent = null;     // studentId currently picked up (tap-to-place)
@@ -2973,7 +2979,13 @@ function settlePhotos({ collect = false } = {}){
       renderRoster(); renderFloor(); renderStorage();
       if (missing.length) say(`${missing.length} photo${missing.length === 1 ? ' is' : 's are'} no longer in this browser. `
         + 'Restore a backup that includes images, or add them again.', 'bad');
-      return collect ? P.gc(photoRefsIn(state)) : 0;
+      if (!collect) return 0;
+      // Every reference in the stored chart's raw text (parseable or not) as well as the open
+      // chart: a chart that cannot be read must not make its photos look unused. If storage
+      // cannot be read, delete nothing.
+      const held = window.MediaDB.refsInStorage([slot.key]);
+      if (held === null || bootPhotoRefs === null) return 0;
+      return P.gc([...photoRefsIn(state), ...held, ...bootPhotoRefs]);
     })
     .catch(() => 0);
 }
@@ -3079,6 +3091,10 @@ function boot(){
     say(`Reloaded ${state.sections.length} sections and ${n} students from this browser.`, 'good');
   } else {
     slot.save(state);
+  }
+  /* A saved chart this page could not read is kept inside the saved record, not replaced: said once, plainly. */
+  if (slot.keptUnreadable){
+    say('A chart saved in this browser could not be read, so it was set aside and kept, not deleted. What you build here is saved beside it.', 'bad');
   }
   if (slot.memoryOnly){
     const box = el('privacyBox');

@@ -66,14 +66,14 @@
   .cy-node .cy-icon { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .cy-node text { font-weight: 600; }
   .cy-edge path { fill: none; stroke: var(--ink); stroke-width: 3; }
-  .cy-edge.is-dim { opacity: 0.32; }
+  .cy-edge.is-dim { opacity: 0.55; }   /* 0.32 drew the edges that are not the current one at 2.0 to 1 on the white sheet; 0.55 is 3.5 to 1, still plainly fainter than the current edge (AI-467) */
   .cy-edge.is-current path { stroke: var(--accent); stroke-width: 7; stroke-dasharray: 16 9; }
   .cy-edge.is-slow path { stroke-width: 5; stroke-dasharray: 2 10; stroke-linecap: round; }
   .cy-edge.is-fast path { stroke-width: 4; }
   .cy-head { fill: var(--ink); }
   .cy-head-current { fill: var(--accent); }
   #svg .cy-label { font-size: 18px; paint-order: stroke; stroke: var(--paper); stroke-width: 7px; stroke-linejoin: round; }
-  #svg .cy-label.is-dim { opacity: 0.6; }
+  #svg .cy-label.is-dim { opacity: 0.68; }   /* 0.6 was 4.1 to 1; 0.68 is 5.2 to 1 (AI-467) */
   #svg .cy-label.is-current { font-weight: 700; font-size: 20px; }
   .cy-tag-num circle { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
   #svg .cy-tag-num text { font-weight: 700; }

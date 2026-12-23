@@ -1269,7 +1269,12 @@
       })
       .then(function () {
         sayMissingImages();
-        return FormulaSheetImage.gc(everyImage().filter(FormulaSheetImage.isRef));
+        /* The keep-list is every reference in the RAW TEXT of every stored sheet (listed or not,
+           parseable or not) plus the open document; a list or record that cannot be read must
+           not make its pictures look unused. If storage cannot be read, delete nothing. */
+        var held = MediaDB.refsInStorage(['gvb-formula-sheet:*']);
+        if (held === null) return 0;
+        return FormulaSheetImage.gc(everyImage().filter(FormulaSheetImage.isRef).concat(held));
       })['catch'](function () { /* reads never block the page */ })
       .then(function () { imagesSettled = true; });
   }

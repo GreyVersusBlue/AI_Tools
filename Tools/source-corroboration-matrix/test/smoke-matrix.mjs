@@ -254,6 +254,168 @@ try {
     eq(v.map(x => x.id), [], `axe finds nothing serious (${dark ? 'dark' : 'light'})`);
     await page.context().close();
   }
+  // ---- AI-458: saved work is never written over (New, a share link, Rename, a damaged save, Delete) and Ctrl+P after a closed preview ----
+  {
+    const T = { file: '093-source-corroboration-matrix.html', p: 'scm:', def: 'New matrix', nu: '#newBtn', del: '#delBtn', share: 'matrix', edit: '#introInput', preview: '#previewSheetBtn',
+      rec: n => (({ name: n, level: 'academic', title: 'REALMARK', intro: '', prefill: 'sources', rows: [] })) };
+    const N80 = 'N'.repeat(80), N81 = N80 + 'X';
+    const seedOf = (saves, current) => {
+      const o = [[T.p + 'list', JSON.stringify(saves.map(s => s.name))]];
+      saves.forEach(s => o.push([T.p + 'data:' + s.name, s.raw != null ? s.raw : JSON.stringify(T.rec(s.name))]));
+      o.push([T.p + 'current', current || saves[0].name]);
+      return o;
+    };
+    const swOpen = async (pairs, url, answer) => {
+      const pg = await prepPage(browser, BASE, { width: 1280, height: 900 });
+      pg.on('dialog', d => d.accept(answer));
+      await pg.addInitScript(ps => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); ps.forEach(([k, v]) => localStorage.setItem(k, v)); } window.print = () => {}; }, pairs);
+      await pg.goto(url || `${BASE}/Tools/${T.file}`, { waitUntil: 'load' }); await settle(pg, 200);
+      return pg;
+    };
+    const real = (pg, name) => pg.evaluate(k => (localStorage.getItem(k) || '').includes('REALMARK'), T.p + 'data:' + name);
+    const stored = (pg, name) => pg.evaluate(k => localStorage.getItem(k), T.p + 'data:' + name);
+    const edit = async pg => { if (T.edit) { await pg.fill(T.edit, 'EDITED'); await pg.dispatchEvent(T.edit, 'change'); await settle(pg, 200); } };
+    let pg = await swOpen(seedOf([{ name: 'Mine' }]), null, 'Mine');
+    await pg.click(T.nu); await settle(pg, 150);
+    ok(await real(pg, 'Mine'), 'saved work: New typed with a name that is saved does not write over it');
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: N80 }]), null, N80);
+    await pg.click(T.nu); await settle(pg, 150);
+    ok(await real(pg, N80), 'saved work: New typed with an 80-character saved name does not write over it');
+    ok(await pg.evaluate(p => JSON.parse(localStorage.getItem(p + 'list')).length, T.p) === 2, 'saved work: and it is a second save');
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: 'Other' }]));
+    const link = await pg.evaluate(([p, param, n]) => { const d = JSON.parse(localStorage.getItem(p + 'data:Other').replace(/REALMARK/g, 'ARRIVAL')); d.name = n; return StateLink.buildShareUrl(param, d, { base: location.href.split('?')[0] }); }, [T.p, T.share, N80]);
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: N80 }]), link);
+    ok(await real(pg, N80), 'saved work: a share link named like an 80-character saved name does not write over it');
+    ok((await pg.$eval('#projName', i => i.value)) !== N80, 'saved work: the arrival opens under another name');
+    await pg.context().close();
+    for (const [label, saves, current] of [
+      ['a damaged current save', [{ name: 'Bad', raw: '{{{' }, { name: T.def }], 'Bad'],
+      ['a damaged first save and no current one', [{ name: 'Bad', raw: '{{{' }, { name: T.def }], 'Gone'] ]) {
+      pg = await swOpen(seedOf(saves, current));
+      await edit(pg);
+      ok(await real(pg, T.def), `saved work: ${label} does not open a blank over the real "${T.def}"`);
+      eq(await stored(pg, 'Bad'), '{{{', `saved work: ${label} stays stored as it was`);
+      await pg.context().close();
+    }
+    pg = await swOpen(seedOf([{ name: T.def, raw: '{{{' }], T.def));
+    await edit(pg);
+    eq(await stored(pg, T.def), '{{{', 'saved work: a damaged save is not written over by the blank that opens');
+    ok(await pg.evaluate(p => JSON.parse(localStorage.getItem(p + 'list')).length, T.p) === 2, 'saved work: the blank has its own name');
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: 'A' }, { name: 'Bad', raw: '{{{' }, { name: T.def }], 'A'));
+    await pg.click(T.del); await settle(pg, 150);
+    ok(await real(pg, T.def), `saved work: Delete, with a damaged save first, does not open a blank over the real "${T.def}"`);
+    await pg.context().close();
+    pg = await swOpen(seedOf([{ name: N80 }, { name: 'Z' }], 'Z'));
+    await pg.fill('#projName', N81); await pg.dispatchEvent('#projName', 'change'); await settle(pg, 150);
+    await pg.reload({ waitUntil: 'load' }); await settle(pg, 200); await edit(pg);
+    ok(await real(pg, N80), 'saved work: Rename to a name whose first 80 characters are a saved name does not write over it');
+    await pg.context().close();
+    // a save that cannot be read is not opened from the menu, and says so
+    const LONG = 'W'.repeat(80);
+    pg = await swOpen(seedOf([{ name: 'A' }, { name: LONG, raw: '{{{' }], 'A'));
+    await pg.selectOption('#projSwitch', LONG); await settle(pg, 150);
+    eq(await stored(pg, LONG), '{{{', 'saved work: choosing a damaged save leaves it stored');
+    eq(await pg.$eval('#projName', i => i.value), 'A', 'saved work: and the page stays on the save that was open');
+    for (const [vw, vh] of [[360, 740], [1024, 768], [1280, 720], [1920, 1080]]) {
+      await pg.setViewportSize({ width: vw, height: vh }); await settle(pg, 150);
+      const sw = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      ok(sw[0] <= sw[1], `saved work: the note naming an 80-character damaged save stays inside the page at ${vw} wide (scrollWidth ${sw[0]}, clientWidth ${sw[1]})`);
+    }
+    await pg.context().close();
+    // Ctrl+P after a closed preview prints the current sheet, not the one the preview built
+    pg = await swOpen(seedOf([{ name: 'Mine' }]));
+    await pg.click(T.preview); await settle(pg, 300);
+    await pg.keyboard.press('Escape'); await settle(pg, 300);
+    await pg.evaluate(() => { document.getElementById('printArea').textContent = 'STALE SHEET'; window.dispatchEvent(new Event('beforeprint')); });
+    ok(!(await pg.$eval('#printArea', a => a.textContent)).includes('STALE SHEET'), 'saved work: Ctrl+P after a closed preview builds the current sheet');
+    await pg.context().close();
+  }
+  // ---- AI-458 fix pass: a junk list key never stops the page, the menu is rebuilt from the records, Rename never loses the old record ----
+  {
+    const T = { note: '#note', file: '093-source-corroboration-matrix.html', p: 'scm:', edit: '#introInput', rec: n => (({ name: n, level: 'academic', title: 'REALMARK', intro: '', prefill: 'sources', rows: [] })) };
+    const raw0 = n => JSON.stringify(T.rec(n));
+    const open2 = async (pairs, init, url) => {
+      const pg = await prepPage(browser, BASE, { width: 1280, height: 900 });
+      const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.__errs = errs;
+      pg.on('dialog', d => d.accept());
+      await pg.addInitScript(([ps, init]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); ps.forEach(([k, v]) => localStorage.setItem(k, v)); } window.print = () => {}; if (init) (0, eval)(init); }, [pairs, init || null]);
+      await pg.goto(url || `${BASE}/Tools/${T.file}`, { waitUntil: 'load' }); await settle(pg, 200);
+      return pg;
+    };
+    const edit2 = async pg => { if (T.edit) { await pg.fill(T.edit, 'EDITED'); await pg.dispatchEvent(T.edit, 'change'); await settle(pg, 200); } };
+    const listOf = pg => pg.evaluate(p => { try { return JSON.parse(localStorage.getItem(p + 'list')); } catch (e) { return 'unreadable'; } }, T.p);
+    const get2 = (pg, k) => pg.evaluate(k => localStorage.getItem(k), k);
+    for (const junk of ['{"a":1}', 'null', '"text"', '[1,2', '7', '[null]', '[["A"]]', '[1,null,{},"A"]', '[]', 'MISSING']) {
+      const pg = await open2([...(junk === 'MISSING' ? [] : [[T.p + 'list', junk]]), [T.p + 'data:A', raw0('A')], [T.p + 'data:B', raw0('B')], [T.p + 'current', 'A']]);
+      ok(!pg.__errs.length, `fix pass: a list key holding ${junk} does not stop the page (${pg.__errs[0] || ''})`);
+      eq(await pg.$eval('#projName', i => i.value), 'A', `fix pass: with ${junk} as the list, the current save still opens`);
+      await edit2(pg);
+      const l = await listOf(pg);
+      ok(Array.isArray(l) && l.indexOf('A') > -1 && l.indexOf('B') > -1, `fix pass: with ${junk} as the list, the next save rebuilds the menu from the records (got ${JSON.stringify(l)})`);
+      eq(await get2(pg, T.p + 'data:B'), raw0('B'), `fix pass: with ${junk} as the list, a record that was not open is byte-identical`);
+      await pg.context().close();
+    }
+    {
+      const pg = await open2([[T.p + 'list', JSON.stringify(['B', 'A'])], [T.p + 'data:A', raw0('A')], [T.p + 'data:B', raw0('B')], [T.p + 'current', 'A']]);
+      await edit2(pg);
+      eq(await listOf(pg), ['B', 'A'], 'fix pass: a readable list keeps its order');
+      await pg.context().close();
+    }
+    {
+      // storage that refuses a key it has not stored before (full): the old record survives a Rename byte for byte
+      const full = "const _s = Storage.prototype.setItem; window.__full = false; Storage.prototype.setItem = function (k, v) { if (window.__full && this.getItem(k) === null) throw new DOMException('full', 'QuotaExceededError'); return _s.call(this, k, v); };";
+      const pg = await open2([[T.p + 'list', JSON.stringify(['A', 'Z'])], [T.p + 'data:A', raw0('A')], [T.p + 'data:Z', raw0('Z')], [T.p + 'current', 'A']], full);
+      await pg.evaluate(() => { window.__full = true; });
+      await pg.fill('#projName', 'Renamed'); await pg.dispatchEvent('#projName', 'change'); await settle(pg, 200);
+      eq(await get2(pg, T.p + 'data:A'), raw0('A'), 'fix pass: Rename with storage full leaves the old record byte-identical');
+      eq(await get2(pg, T.p + 'data:Renamed'), null, 'fix pass: and writes nothing under the new name');
+      eq(await pg.$eval('#projName', i => i.value), 'A', 'fix pass: and the name is put back in the box');
+      eq(await listOf(pg), ['A', 'Z'], 'fix pass: and the list is as it was');
+      ok(/could not rename/i.test(await pg.evaluate(sel => document.querySelector(sel).textContent, T.note)), 'fix pass: and the page says so');
+      await pg.evaluate(() => { window.__full = false; });
+      await pg.fill('#projName', 'Renamed'); await pg.dispatchEvent('#projName', 'change'); await settle(pg, 200);
+      eq([await get2(pg, T.p + 'data:A'), (await get2(pg, T.p + 'data:Renamed')) !== null, await listOf(pg)], [null, true, ['Renamed', 'Z']], 'fix pass: with room, Rename moves the record (old gone, new there, the new name takes the old one in the list)');
+      await pg.context().close();
+    }
+    // AI-460: fail each setItem of a Rename in turn; whenever it cannot finish everything is as it was
+    for (let k = 1; k <= 5; k++) {
+      const stub = "const _s = Storage.prototype.setItem; window.__failN = 0; window.__cnt = 0; Storage.prototype.setItem = function (kk, v) { if (window.__failN && ++window.__cnt === window.__failN) throw new DOMException('full', 'QuotaExceededError'); return _s.call(this, kk, v); };";
+      const pg = await open2([[T.p + 'list', JSON.stringify(['A', 'Z'])], [T.p + 'data:A', raw0('A')], [T.p + 'data:Z', raw0('Z')], [T.p + 'current', 'A']], stub);
+      const before = await pg.evaluate(([l, c, d]) => [localStorage.getItem(l), localStorage.getItem(c), localStorage.getItem(d)], [T.p + 'list', T.p + 'current', T.p + 'data:A']);
+      await pg.evaluate(n => { window.__cnt = 0; window.__failN = n; }, k);
+      await pg.fill('#projName', 'Renamed'); await pg.dispatchEvent('#projName', 'change'); await settle(pg, 300);
+      await pg.evaluate(() => { window.__failN = 0; });
+      const nt = await pg.evaluate(sel => document.querySelector(sel).textContent, T.note);
+      const keys = await pg.evaluate(d => Object.keys(localStorage).filter(x => x.indexOf(d) === 0).sort(), T.p + 'data:');
+      const after = await pg.evaluate(([l, c]) => [localStorage.getItem(l), localStorage.getItem(c)], [T.p + 'list', T.p + 'current']);
+      if (/could not rename/i.test(nt)) {
+        eq(await get2(pg, T.p + 'data:A'), before[2], `fix pass 2: rename write ${k} refused: the old record is byte-identical`);
+        eq(await get2(pg, T.p + 'data:Renamed'), null, `fix pass 2: rename write ${k} refused: no second copy`);
+        eq(after, [before[0], before[1]], `fix pass 2: rename write ${k} refused: the list and the pointer are as they were`);
+        eq(await pg.$eval('#projName', i => i.value), 'A', `fix pass 2: rename write ${k} refused: the name is back in the box`);
+      } else {
+        eq(keys, [T.p + 'data:Renamed', T.p + 'data:Z'], `fix pass 2: rename write ${k}: finished with one record under the new name and none under the old`);
+        eq(JSON.parse(after[0]), ['Renamed', 'Z'], `fix pass 2: rename write ${k}: the new name takes the old name's place in the list`);
+        eq(after[1], 'Renamed', `fix pass 2: rename write ${k}: the pointer follows`);
+      }
+      await pg.context().close();
+    }
+    // AI-460: a shared link that cannot be saved is not reported as loaded
+    {
+      let pg = await open2([[T.p + 'list', JSON.stringify(['Other'])], [T.p + 'data:Other', raw0('Other')], [T.p + 'current', 'Other']]);
+      const link = await pg.evaluate(([prm, rec]) => { const d = JSON.parse(rec); d.name = 'Fresh arrival'; return StateLink.buildShareUrl(prm, d, { base: location.href.split('?')[0] }); }, ['matrix', raw0('Other')]);
+      await pg.context().close();
+      const full = "const _s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this.getItem(k) === null) throw new DOMException('full', 'QuotaExceededError'); return _s.call(this, k, v); };";
+      pg = await open2([[T.p + 'list', JSON.stringify(['Other'])], [T.p + 'data:Other', raw0('Other')], [T.p + 'current', 'Other']], full, link);
+      const nt = (await pg.evaluate(sel => document.querySelector(sel).textContent, T.note)).trim();
+      ok(/could not save/i.test(nt) && !/^Loaded/.test(nt), `fix pass 2: a share link with storage full is not reported as loaded (note: ${JSON.stringify(nt)})`);
+      await pg.context().close();
+    }
+  }
 } catch (e) {
   failed++; console.log('  FAIL threw: ' + (e && e.stack || e));
 } finally {

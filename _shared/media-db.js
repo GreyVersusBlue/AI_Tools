@@ -483,6 +483,51 @@
       .then(function (d) { return 'h' + hex(d).slice(0, 32); }, function () { return randomImageId(); });
   }
 
+  var REF_SCAN_RE = /idb:[A-Za-z0-9_-]{1,40}/g;
+
+  /** Every `idb:` reference found in the RAW TEXT of the stored values a
+      clean-up must keep, whether or not that text still parses, is listed by
+      name, or is the shape the page expects. `specs` is a list of
+      localStorage keys; one ending in `*` is a prefix ('gvb-timeline:*' is
+      every key that starts 'gvb-timeline:'). It is the "keep" half of
+      gc(), for a caller whose
+      keep-list would otherwise be built from a list of names or a parsed
+      record — either of which a damaged value empties, and an empty keep-list
+      deletes every picture.
+
+      Returns the distinct references (an array, possibly empty: nothing
+      stored refers to any), or NULL when storage cannot be read at all — a
+      throwing getItem, key or length, no localStorage, or no `specs`. A caller
+      treats null as "delete nothing this time". `storage` is for a test. */
+  function refsInStorage(specs, storage) {
+    var st;
+    try { st = storage || global.localStorage; } catch (e) { return null; }
+    if (!st || !Array.isArray(specs) || !specs.length) return null;
+    var exact = {}, prefixes = [];
+    specs.forEach(function (s) {
+      if (typeof s !== 'string' || !s) return;
+      if (s.charAt(s.length - 1) === '*') prefixes.push(s.slice(0, -1));
+      else exact[s] = true;
+    });
+    var seen = {}, out = [];
+    try {
+      var n = st.length;
+      var keys = [];
+      for (var i = 0; i < n; i++) keys.push(st.key(i));
+      keys.forEach(function (k) {
+        if (typeof k !== 'string') return;
+        var hit = exact[k] === true || prefixes.some(function (p) { return k.indexOf(p) === 0; });
+        if (!hit) return;
+        var text = st.getItem(k);
+        if (typeof text !== 'string') return;
+        (text.match(REF_SCAN_RE) || []).forEach(function (r) {
+          if (!seen[r]) { seen[r] = true; out.push(r); }
+        });
+      });
+    } catch (e) { return null; }
+    return out;
+  }
+
   function makeImages(opts) {
     opts = opts || {};
     if (!opts.ns) throw new Error('MediaDB.images: a namespace is required.');
@@ -667,6 +712,7 @@
     images: makeImages,
     IMAGE_GC_GRACE_MS: IMAGE_GC_GRACE_MS,
     isImageRef: isImageRef,
+    refsInStorage: refsInStorage,
     isInlineImage: isInlineImage,
     imageIdFor: imageIdFor,
 

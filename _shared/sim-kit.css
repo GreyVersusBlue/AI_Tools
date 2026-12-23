@@ -487,6 +487,15 @@ fieldset.sim-controls,
   .sim-app { grid-template-columns: minmax(0, 1fr); }
   .sim-stage,
   .sim-app.is-fullscreen .sim-stage { width: min(100%, max(780px, calc((100vh - 16rem) * 1.5))); }
+  /* In fullscreen #simApp has a fixed height, and the grid's rows then shared it out by what each could give up: the
+     stage (overflow hidden) gave up all its height, its row fell to a few pixels (152 at 1024 by 768: 6.5px and
+     721px) and the picture was drawn over the controls. Rows are as tall as what is in them, the top of the
+     column starts under the stage's bottom edge, and #simApp scrolls for the rest. */
+  .sim-app.is-fullscreen {
+    grid-template-rows: max-content max-content;
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
 }
 
 /* ── the observation sheet (part c) ─────────────────────────────────── */

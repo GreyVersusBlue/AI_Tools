@@ -2351,7 +2351,12 @@
         return showPhotos();
       })
       .then(function () {
-        return HtcmImage.gc(everyPhoto().filter(HtcmImage.isRef));
+        /* The keep-list is every reference in the RAW TEXT of every stored deck (listed or not,
+           parseable or not) plus the open document; a list or record that cannot be read must
+           not make its pictures look unused. If storage cannot be read, delete nothing. */
+        var held = MediaDB.refsInStorage(['htcm:*']);
+        if (held === null) return 0;
+        return HtcmImage.gc(everyPhoto().filter(HtcmImage.isRef).concat(held));
       })['catch'](function () { /* reads never block the page */ })
       .then(function () { photosSettled = true; });
   }

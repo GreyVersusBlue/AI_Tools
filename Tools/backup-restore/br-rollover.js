@@ -419,6 +419,8 @@
     if (n > 0) r.removed.push({ what: what, count: n, sample: (sample || []).filter(Boolean).slice(0, 6).map(String) });
     return r;
   }
+  /* saved text a page kept because it could not read it: removed, and said as one or many */
+  function unreadWords(n) { return (n === 1 ? 'piece' : 'pieces') + ' of saved text the page could not read'; }
   function keeps(r, what, n) { if (n > 0) r.kept.push({ what: what, count: n }); return r; }
   var UNREADABLE = { unreadable: true };
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -544,7 +546,11 @@
        are cleared in their own step. */
     { key: 'seating-chart-v1', tool: '005', kind: 'reduce', reduce: function (v) {
       if (!isObj(v) || !Array.isArray(v.sections) || !v.sections.length) return UNREADABLE;
-      var r = result(shallow(v)), names = 0, sample = [], hist = 0, desks = 0, layouts = 0;
+      var r = result(shallow(v)), names = 0, sample = [], hist = 0, desks = 0, layouts = 0, unread = 0;
+      /* `rescued` is the text of a saved chart the page could not read, kept inside this record (AI-467). It can hold
+         names, notes and photo references, so it goes with the year; the pictures it names go with it (the photo
+         step clears them, and nothing names them once it is gone). */
+      if ('rescued' in r.value) { delete r.value.rescued; unread++; }
       r.value.sections = v.sections.map(function (s) {
         if (!isObj(s)) return s;
         var q = shallow(s);
@@ -559,6 +565,7 @@
       });
       if ('currentQuarter' in v) r.value.currentQuarter = '';   // this year's; repair guesses it again from the date
       took(r, 'names', names, sample); took(r, 'seating history entries', hist);
+      took(r, unreadWords(unread), unread);
       keeps(r, 'classes', v.sections.length); keeps(r, 'desks', desks);
       return keeps(r, 'saved layouts', layouts);
     } },
@@ -702,7 +709,14 @@
       if (!isObj(data) || !Array.isArray(data.screens)) return UNREADABLE;
       var r = result(env ? shallow(v) : null), names = 0, groups = 0, sample = [];
       var out = shallow(data);
-      out.screens = data.screens.map(function (sc) {
+      /* What the page keeps that it cannot read (AI-461): `rescued` is the text of a record it could not read, and the
+         entries of the screens list that are not screens stay in it as they were. Either may hold anything a student
+         typed or a teacher sent, so both go; the page's own test for "not a screen" is isObj. */
+      var unread = 0;
+      if ('rescued' in out) { delete out.rescued; unread++; }
+      var shown = data.screens.filter(isObj);
+      unread += data.screens.length - shown.length;
+      out.screens = shown.map(function (sc) {
         if (!isObj(sc) || !Array.isArray(sc.widgets)) return sc;
         var q = shallow(sc);
         q.widgets = sc.widgets.map(function (w) {
@@ -721,7 +735,8 @@
       if (env) r.value.data = out; else r.value = out;
       took(r, 'names sent from the Group Generator', names, sample);
       took(r, 'groups sent from the Group Generator', groups);
-      return keeps(r, 'screens', data.screens.length);
+      took(r, unreadWords(unread), unread);
+      return keeps(r, 'screens', shown.length);
     } },
 
     /* 042 Certificates: the design stays; the student, the batch of names,
@@ -801,18 +816,25 @@
        an empty one on load. */
     { key: 'qr-scavenger-hunt-sets', tool: '018', kind: 'reduce', reduce: function (v) {
       if (!isObj(v) || !isObj(v.sets)) return UNREADABLE;
-      var r = result(shallow(v)), teams = 0, sample = [];
+      var r = result(shallow(v)), teams = 0, sample = [], unread = 0, shown = 0;
+      /* What the page keeps that it cannot read (AI-467): `rescued` is the text of a record it could not read, and a
+         `sets` entry that is not a hunt stays in `sets` as it was. Either may hold anything a student typed or a
+         teacher sent, so both go; the page's own test for "not a hunt" is isObj. */
+      if ('rescued' in r.value) { delete r.value.rescued; unread++; }
       r.value.sets = {};
       Object.keys(v.sets).forEach(function (k) {
         var s = v.sets[k];
-        if (!isObj(s)) { r.value.sets[k] = s; return; }
+        if (!isObj(s)) { unread++; return; }
+        shown++;
         var q = shallow(s);
         if (isObj(s.run)) { teams += size(s.run.teams); sample = sample.concat(arr(s.run.teams).map(nameOf)); }
         delete q.run;
         r.value.sets[k] = q;
       });
       took(r, 'teams and their progress', teams, sample);
-      return keeps(r, 'hunts', Object.keys(v.sets).length);
+      took(r, unreadWords(unread), unread);
+      if (typeof v.current === 'string' && Object.prototype.hasOwnProperty.call(v.sets, v.current) && !isObj(v.sets[v.current])) r.value.current = null;   // it named an entry that went
+      return keeps(r, 'hunts', shown);
     } },
 
     /* 064 Trading Cards: Devon, 2026-10-07: a card made for a student is
@@ -1329,17 +1351,28 @@
        key back. */
     { key: 'apl_portfolios_v1', tool: '048', kind: 'reduce', reduce: function (v) {
       if (!isObj(v) || !Array.isArray(v.list) || !v.list.length) return UNREADABLE;
-      var r = result(shallow(v)), n = 0, sample = [];
-      r.value.list = v.list.map(function (p, i) {
-        if (!isObj(p)) return p;
+      var r = result(shallow(v)), n = 0, sample = [], unread = 0;
+      /* What the page keeps that it cannot open (AI-461): `rescued` is the text of a record it could not read, and a
+         portfolio that is not an object (or whose entries are not a list of objects) stays in the list as it was.
+         Both go; the test is the page's own (isReadablePortfolio). */
+      var readable = function (p) { return isObj(p) && (p.entries === undefined || (Array.isArray(p.entries) && p.entries.every(isObj))); };
+      if ('rescued' in r.value) { delete r.value.rescued; unread++; }
+      var good = v.list.filter(readable);
+      unread += v.list.length - good.length;
+      var list = good.map(function (p, i) {
         var q = shallow(p);
         var real = arr(p.entries).filter(function (e) { return isObj(e) && (e.artist || e.title || e.description || e.image); });
         n += real.length; sample = sample.concat(real.map(function (e) { return e.artist; }));
         q.entries = [{ id: 'e-rollover-' + i, title: '', artist: '', description: '', image: '' }];
         return q;
       });
+      // never an empty list: when nothing the page can open was left, the one blank portfolio the page itself starts with
+      if (!list.length) list = [{ id: 'p-rollover', name: 'My Portfolio', title: '', entries: [{ id: 'e-rollover-0', title: '', artist: '', description: '', image: '' }], labelsPerPage: '6', ecLevel: 'Q', layout: 'labels', placardQr: false }];
+      r.value.list = list;
+      if (list.length && !list.some(function (p) { return p.id === r.value.currentId; })) r.value.currentId = list[0].id;
       took(r, 'labels for students’ work', n, sample);
-      return keeps(r, 'portfolios with their settings', v.list.length);
+      took(r, unreadWords(unread), unread);
+      return keeps(r, 'portfolios with their settings', good.length);
     } },
 
     /* ── Kind C: the roster shells. Class names, periods and subjects stay;

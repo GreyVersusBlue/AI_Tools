@@ -88,7 +88,7 @@
 
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --st-sun: #f4c430; --st-sun-edge: #b8860b; --st-day: #fff3c4; --st-night: #34435c; --st-ray: #c98a00; --st-ring: #c0392b; }
-  [data-theme="dark"] #svg { --st-day: #f6e7a8; --st-night: #1d2636; --st-ray: #f0b429; --st-ring: #ff7a6b; }
+  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-462) */
   /* every picture text is 28 logical px, 24 px as drawn at 1280 by 720 (AI-297; it was 20, 17.3 px drawn) */
   #svg text { font-size: 28px; fill: var(--ink); }
   #svg .st-title { font-size: 28px; font-weight: 700; }

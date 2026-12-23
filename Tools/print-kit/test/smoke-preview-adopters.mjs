@@ -113,6 +113,8 @@
 //   Tools/156-function-grapher.html   (AI-455: the graph sheet and its key)
 //   Tools/157-essay-planner.html   (AI-456: the blank organizer and the filled outline)
 //   Tools/158-debate-round-runner.html   (AI-457: the flow sheet, the outline cards and the scoring sheet)
+//   Tools/159-angle-relationships.html   (AI-459: the worksheet and its key, on the Worksheet tab)
+//   Tools/160-growing-patterns.html   (AI-463: the pattern worksheet and its key, on the Worksheet tab)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -668,7 +670,7 @@ const TOOLS = [
   {
     n: '070', file: '070-peer-feedback-checklist-generator.html', piece: '.pk-sheet', paper: LETTER, calls: 1,
     wiring: [/wirePreview\(els\.previewBtn, renderBlanks, els\.printBtn\)/, /wirePreview\(els\.previewClassBtn, renderClassSet, els\.printClassBtn\)/,
-      /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \} \}\)/],
+      /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
     buttons: [
       { preview: 'previewBtn', print: 'printBtn', what: ' blanks', label: 'Preview checklists' },
       { preview: 'previewClassBtn', print: 'printClassBtn', what: ' class set', label: 'Preview one per student' },
@@ -1516,7 +1518,7 @@ const TOOLS = [
       { preview: 'previewChartBtn', print: 'printChartBtn', what: ' chart', piece: '#printArea tr.cg-row', label: 'Preview chart' },
       { preview: 'previewCheckBtn', print: 'printCheckBtn', what: ' checklist', piece: '#printArea tr.cg-q', label: 'Preview checklist' },
     ],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewListBtn, onPrint: printList \}\)/, /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: print \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewListBtn, onPrint: printList, onClose: function \(\) \{ built = false; \} \}\)/, /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: print, onClose: function \(\) \{ built = false; \} \}\)/],
     store: s => [['citegen:list', JSON.stringify([s.doc.name])], ['citegen:current', s.doc.name], ['citegen:data:' + s.doc.name, JSON.stringify(s.doc)]],
     states: [
       // pages: [list, chart, checklist]
@@ -1818,6 +1820,39 @@ const TOOLS = [
     ],
   },
   {
+    // 159 (AI-459, WM02): portrait Letter; the seeded angle worksheet (6 problems a page, each with its figure) and its key. The Print
+    // box is on the Worksheet tab, so `after` opens that tab first, then picks the page's "Print" choice. Nothing is stored. The
+    // opening sheet has 8 problems: two worksheet pages and one key page. The preview's onClose puts the print area back to
+    // rebuilt-on-demand, so Ctrl+P after a closed preview prints the current sheet.
+    n: '159', file: '159-angle-relationships.html', piece: '.ar-prob, .ar-keyl li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onClose: function \(\) \{ built = false; \}, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.click('#tab-worksheet'); if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'the worksheet and its key', pages: [3] },
+      { name: 'the worksheet alone', what: 'sheet', pages: [2] },
+      { name: 'the key alone', what: 'key', pages: [1] },
+    ],
+  },
+  {
+    // 160 (AI-463, WM05): portrait Letter; the seeded pattern worksheet (3 problems a page, each with three figures, a dashed box for
+    // the fourth, a table to fill, the rule and a which-figure question) and its key. The Print box is on the Worksheet tab, so `after`
+    // opens that tab first, then picks the page's "Print" choice. Nothing is stored. The opening sheet has 6 problems: two worksheet
+    // pages and one key page. The preview's onClose puts the print area back to rebuilt-on-demand, so Ctrl+P after a closed preview
+    // prints the current sheet.
+    n: '160', file: '160-growing-patterns.html', printBlock: true, piece: '.gp-prob, .gp-keyl li', paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: \$\('preview'\), onClose: function \(\) \{ built = false; \}, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
+    store: () => [],
+    after: async (page, s) => { await page.click('#tab-worksheet'); if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'the worksheet and its key', pages: [3] },
+      { name: 'the worksheet alone', what: 'sheet', pages: [2] },
+      { name: 'the key alone', what: 'key', pages: [1] },
+    ],
+  },
+  {
     // 156 (AI-455, WM01): portrait Letter; a seeded sheet of 4 or 6 graphs, each with a box for its equation, on one page, and its
     // key on one page. `after` picks the number of graphs and the page's "Print" choice. Nothing is stored.
     n: '156', file: '156-function-grapher.html', piece: '.fg-one, .fg-keyl li', paper: LETTER,
@@ -2023,7 +2058,7 @@ const TOOLS = [
     // upside down) layouts, built into the kit area inside #printArea and cleared again on closing (`clears`); its Labels layout has no
     // preview and keeps its own print block, which smoke-reference-sheet.mjs holds.
     n: '047', file: '047-art-critique-worksheet-generator.html', printBlock: true, piece: '.half-sheet', paper: LETTER,
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ els\.printBtn\.click\(\); \} \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ els\.printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
     tagRe: b => new RegExp(`<button type="button" class="secondary" id="${b.preview}">([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
     store: s => [['acw_worksheets_list_v1', JSON.stringify(['Crit'])], ['acw_worksheet_current_v1', 'Crit'], ['acw_worksheet_data_v1:Crit', JSON.stringify(ACW_047(s))]],
     states: [
@@ -2218,7 +2253,7 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155, 156, 157 and 158 (PrintKit).preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155, 156, 157, 158 and 159 (PrintKit).preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -2238,9 +2273,9 @@ for (const tool of TOOLS) {
     tool.wiring.forEach((re, i) => ok(re.test(src), `${T}: the preview is wired as the page's comment says (${i + 1} of ${tool.wiring.length})`));
   } else if (tool.several) {
     eq((src.match(/wirePreview\(els\.preview\w+, /g) || []).length, buttons.length, `${T}: each Preview button is wired to its own sheet`);
-    ok(/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \} \}\)/.test(src), `${T}: and its Print presses the Print button it stands beside`);
+    ok(/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: and its Print presses the Print button it stands beside`);
   } else {
-    ok(/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/.test(src), `${T}: it calls PrintKit.preview(), handing over the button and the tool's own print`);
+    ok(/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: it calls PrintKit.preview(), handing over the button and the tool's own print`);
   }
   if (tool.kit) eq((src.match(/PrintKit\.preview\(|SimKit\.mountPrint\(/g) || []).map(x => x.slice(0, 5)), ['SimKi'], `${T}: the sim kit's mountPrint wires the preview, once, and the page calls no PrintKit.preview() itself`);
   else eq((src.match(/PrintKit\.preview\(/g) || []).length, tool.calls || 1, `${T}: PrintKit.preview() is called from ${tool.calls === 2 ? 'two places' : 'one place'}`);

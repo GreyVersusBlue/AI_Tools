@@ -177,5 +177,156 @@ eq([L.snap(2.4, false), L.snap(2.4, true), L.snap(-12, false), L.snap(-0.2, fals
   ok(lines > 2500 && verts > 20, 'the sample holds plenty of both kinds');
 }
 
+// ---- WM12: two lines, proportional, shading ----
+{
+  const SUB = ['₁', '₂'];
+  const lineOf = (a, b, c, d) => L.line([a, b], [c, d]);
+  const txt = (r) => (r && r.text) || r;
+  // the spec's system: y = 2x + 1 and y = −x + 5 meet at (4/3, 11/3)
+  const l1 = lineOf(0, 1, 1, 3), l2 = lineOf(0, 5, 1, 4);
+  eq([L.slopeIntercept(l1), L.slopeIntercept(l2)], ['y = 2x + 1', `y = ${M}x + 5`], 'the spec lines read y = 2x + 1 and y = −x + 5');
+  const ix = L.intersect(l1, l2);
+  eq([ix.kind, R(ix.x), R(ix.y), ix.text], ['point', [4, 3], [11, 3], '(4/3, 11/3)'], 'y = 2x + 1 and y = −x + 5 meet at (4/3, 11/3), exact');
+  eq(L.relation(l1, l2), 'none', 'and are neither parallel nor perpendicular');
+  eq(L.relationText(l1, l2), 'Neither parallel nor perpendicular', 'which the text says');
+  // parallel, same line (from different points), perpendicular
+  const par = lineOf(0, 4, 2, 8);
+  eq([L.relation(l1, par), L.intersect(l1, par).kind, L.relationText(l1, par)], ['parallel', 'parallel', 'Parallel (both slopes are 2)'], 'y = 2x + 4 is parallel to y = 2x + 1: no intersection');
+  const same = lineOf(-1, -1, 3, 7);
+  eq([L.relation(l1, same), L.intersect(l1, same).kind, L.relationText(l1, same)], ['same', 'same', 'The same line'], 'the same line from different points: same, infinitely many');
+  const perp = lineOf(0, 0, 2, -1);
+  eq([L.relation(l1, perp), L.relationText(l1, perp), txt(L.intersect(l1, perp))], ['perpendicular', `Perpendicular (m${SUB[0]} × m${SUB[1]} = ${M}1)`, `(${M}2/5, 1/5)`], 'slope 2 and slope −1/2: perpendicular, meeting at (−2/5, 1/5)');
+  // a vertical and a horizontal line
+  const vert = lineOf(3, -4, 3, 6), horiz = lineOf(-5, 2, 5, 2), vert2 = lineOf(-1, 0, -1, 3);
+  eq([L.relation(vert, horiz), txt(L.intersect(vert, horiz)), L.relation(horiz, vert)], ['perpendicular', '(3, 2)', 'perpendicular'], 'vertical x = 3 and horizontal y = 2: perpendicular, meet at (3, 2), either way round');
+  ok(/does not exist/.test(L.relationText(vert, horiz)) && !/= ?−1\)/.test(L.relationText(vert, horiz)), 'and the text says m₁ × m₂ does not exist');
+  eq([L.relation(vert, vert2), L.relation(vert, lineOf(3, 0, 3, 1)), L.relation(vert, l1), L.relationText(vert, vert2)], ['parallel', 'same', 'none', 'Parallel (both lines are vertical)'], 'two verticals: parallel or the same; vertical and slanted: neither');
+  eq(txt(L.intersect(vert, l1)), '(3, 7)', 'a vertical line meets y = 2x + 1 at (3, 7)');
+  eq([L.relation(horiz, lineOf(0, 0, 4, 0)), L.relation(horiz, lineOf(0, 3, 4, 3))], ['parallel', 'parallel'], 'two horizontals are parallel');
+  // not a line: no answers
+  const pt0 = lineOf(1, 1, 1, 1);
+  eq([L.relation(pt0, l1), L.relation(l1, pt0), L.intersect(pt0, l1), L.relationText(pt0, pt0), L.inequalityText(pt0, '≥'), L.testInfo(pt0, '≥'), L.overlap(pt0, '≥', l1, '≥')], [null, null, null, null, null, null, null], 'a point that is not a line has no relation, intersection, inequality or overlap');
+  eq(L.halfPlane(pt0, '≥'), [], 'and nothing to shade');
+  eq(L.pointText(L.rat(-1, 2), L.rat(3)), `(${M}1/2, 3)`, 'pointText: fractions and a real minus');
+  eq(L.offPlane(L.rat(25, 3), L.rat(2)), [], 'an intersection at x = 25/3 is on the plane');
+  eq(L.offPlane(L.rat(31, 3), L.rat(-12)), ['x = 31/3 is right of 10', `y = ${M}12 is below ${M}10`], 'off the plane on two sides: both are named');
+  eq(L.offPlane(L.rat(10), L.rat(-10)), [], 'the plane\'s edge is on the plane');
+
+  // proportional
+  eq([L.proportional([4, 6]).text, L.proportional([4, 6]).k.n + '/' + L.proportional([4, 6]).k.d], ['k = y ÷ x = 6 ÷ 4 = 3/2', '3/2'], 'k for B = (4, 6) is 3/2, in lowest terms');
+  eq(L.proportional([-2, 4]).text, `k = y ÷ x = 4 ÷ (${M}2) = ${M}2`, 'k for B = (−2, 4) is −2, with the negative in brackets');
+  eq(L.proportional([2.5, 1]).text, 'k = y ÷ x = 1 ÷ 2.5 = 2/5', 'a half unit: k = 1 ÷ 2.5 = 2/5');
+  eq([L.proportional([0, 0]).kind, L.proportional([0, 5]).kind, L.proportional([3, 0]).kind, R(L.proportional([3, 0]).k)], ['origin', 'axis', 'k', [0, 1]], 'B at the origin, B on the y-axis, B on the x-axis (k = 0)');
+
+  // inequality text
+  eq(L.inequalityText(l1, '≥'), 'y ≥ 2x + 1', 'y ≥ 2x + 1');
+  eq(L.inequalityText(l2, '<'), `y < ${M}x + 5`, 'y < −x + 5');
+  eq(L.inequalityText(vert, '≥'), 'x ≥ 3', 'a vertical line reads x ≥ 3');
+  eq(L.inequalityText(vert2, '<'), `x < ${M}1`, 'x < −1');
+  eq(L.inequalityText(horiz, '≤'), 'y ≤ 2', 'y ≤ 2');
+  eq(L.inequalityText(lineOf(0, 0, 2, 3), '>'), 'y > (3/2)x', 'y > (3/2)x');
+  eq(L.inequalityText(l1, 'junk'), 'y ≥ 2x + 1', 'a damaged relation falls back to ≥');
+  eq([L.isStrict('>'), L.isStrict('<'), L.isStrict('≥'), L.isStrict('≤')], [true, true, false, false], 'strict means dashed: > and < only');
+  // shade y ≥ 2x + 1: the origin is below, so the test says shade the other side, which is above
+  const ti = L.testInfo(l1, '≥');
+  eq([ti.p, ti.holds, ti.text], [[0, 0], false, 'Test (0, 0): is 0 ≥ 1? No, so shade the side without (0, 0).'], 'y ≥ 2x + 1: the test point (0, 0) fails, so the shaded side is the one without it (above)');
+  eq(L.sideWord(l1, '≥'), 'above', 'and that side is above');
+  eq(L.testInfo(lineOf(0, 0, 1, 1), '≥').p, [1, 0], 'a line through the origin is tested at (1, 0)');
+  eq(L.testInfo(lineOf(0, 0, 1, 0), '≤').p, [0, 1], 'y = 0 is tested at (0, 1)');
+  ok(L.holds(l1, [0, 1], '≥') && !L.holds(l1, [0, 1], '>'), 'a point on the line is in ≥ and not in >');
+  ok(L.holds(vert, [5, 0], '≥') && !L.holds(vert, [2, 0], '≥') && L.holds(vert, [2, 0], '<') && L.holds(vert, [3, 9], '≤'), 'vertical: x ≥ 3 is the right side');
+
+  // overlaps
+  eq(L.overlap(l1, '≥', l2, '≤').kind, 'region', 'two crossing lines always overlap');
+  eq(L.overlap(l1, '≥', par, '≤').kind, 'region', 'y ≥ 2x + 1 and y ≤ 2x + 4: a strip');
+  eq(L.overlap(l1, '≤', par, '≥').kind, 'empty', 'y ≤ 2x + 1 and y ≥ 2x + 4: no solution');
+  eq(L.overlap(l1, '≥', l1, '≤').kind, 'line', 'y ≥ 2x + 1 and y ≤ 2x + 1: only the line');
+  eq(L.overlap(l1, '>', same, '≤').kind, 'empty', 'y > and y ≤ the same line: nothing');
+  eq(L.overlap(vert, '≥', vert2, '≤').kind, 'empty', 'x ≥ 3 and x ≤ −1: nothing');
+  eq(L.overlap(vert, '≤', vert2, '≥').kind, 'region', 'x ≤ 3 and x ≥ −1: a strip');
+  eq(L.overlap(vert, '≥', lineOf(3, 0, 3, 5), '>').kind, 'region', 'the same vertical line, both pointing right: the half plane');
+
+  // the shaded polygon agrees with the exact test, for every line and every relation, over a lattice
+  let polyBad = 0, polyN = 0, noFloat = 0, texts = 0;
+  const inPoly = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const pts5 = []; for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) pts5.push([x, y]);
+  const lines = new Map();
+  for (let i = 0; i < pts5.length; i++) for (let j = i + 1; j < pts5.length; j++) {
+    const l = L.line(pts5[i], pts5[j]);
+    lines.set(L.equation(l, 'slope-intercept'), l);
+  }
+  const all = [...lines.values()];
+  const samples = []; for (let x = -9.5; x <= 9.5; x += 0.75) for (let y = -9.5; y <= 9.5; y += 0.75) samples.push([x, y]);
+  const BAD = /\+ −|− −|\b1x|(^|[^\d./])1y|NaN|undefined|\d\.\d{5,}|−0\b|Infinity/;
+  for (const l of all) {
+    for (const rel of L.RELS) {
+      const poly = L.halfPlane(l, rel);
+      const t = L.testInfo(l, rel);
+      if (t.holds !== L.holds(l, t.p, rel)) polyBad++;
+      // the test point is not on the boundary, and the sentence matches what shading does there
+      const pin = inPoly(poly, t.p[0] + 1e-7, t.p[1] + 1e-7);
+      if (pin !== t.holds) polyBad++;
+      for (const sp of samples) {
+        const exact = L.holds(l, [Math.round(sp[0] * 4) / 4, Math.round(sp[1] * 4) / 4], rel);
+        // compare only points clear of the boundary: the polygon is floats
+        const sx = Math.round(sp[0] * 4) / 4, sy = Math.round(sp[1] * 4) / 4;
+        const dv = l.kind === 'vertical' ? sx - l.x.n / l.x.d : sy - (l.slope.n / l.slope.d * sx + l.intercept.n / l.intercept.d);
+        if (Math.abs(dv) < 1e-6) continue;
+        polyN++;
+        if (inPoly(poly, sx, sy) !== exact) { polyBad++; if (polyBad < 4) console.log('    poly', L.inequalityText(l, rel), sx, sy); }
+      }
+      for (const s2 of [L.inequalityText(l, rel), t.text]) { texts++; if (BAD.test(s2)) { noFloat++; if (noFloat < 4) console.log('    text', s2); } }
+    }
+  }
+  ok(all.length > 100, `the lattice gives ${all.length} different lines`);
+  eq(polyBad, 0, `${all.length} lines × 4 relations: the shaded polygon, the exact test and the test-point sentence agree at ${polyN} points`);
+  eq(noFloat, 0, `${texts} inequality and test sentences: no "+ −", no 1x, no float, no −0`);
+
+  // every pair of lines on the lattice: exact intersection on both lines, relation consistent, overlap honest
+  let pairs = 0, badOn = 0, badRel = 0, badTxt = 0, badOv = 0, badCount = { parallel: 0, perpendicular: 0, same: 0, none: 0, point: 0 };
+  const onLine = (l, x, y) => l.kind === 'vertical' ? L.eq(x, l.x) : L.eq(y, L.add(L.mul(l.slope, x), l.intercept));
+  for (const a of all) for (const b of all) {
+    pairs++;
+    const r = L.relation(a, b), I = L.intersect(a, b), rt = L.relationText(a, b);
+    badCount[r]++;
+    if (BAD.test(rt)) badTxt++;
+    if (I.kind === 'point') {
+      badCount.point++;
+      if (!onLine(a, I.x, I.y) || !onLine(b, I.x, I.y) || BAD.test(I.text) || /\./.test(I.text)) { badOn++; if (badOn < 4) console.log('    ix', L.slopeIntercept(a), L.slopeIntercept(b), I.text); }
+      if (r === 'parallel' || r === 'same') badRel++;
+    } else if (I.kind !== r) badRel++;
+    // perpendicular ⇔ m1 × m2 = −1, or one vertical and one horizontal
+    const slopes = [a, b].map((l) => l.kind === 'vertical' ? null : l.slope);
+    const perp = (slopes[0] && slopes[1]) ? L.eq(L.mul(slopes[0], slopes[1]), L.rat(-1)) : ((slopes[0] || slopes[1]) ? L.isZero(slopes[0] || slopes[1]) : false);
+    if (perp !== (r === 'perpendicular')) badRel++;
+  }
+  eq([badOn, badRel, badTxt], [0, 0, 0], `${pairs} pairs of lines: the intersection is on both lines, parallel/same/perpendicular agree with the slopes, no bad text`);
+  ok(badCount.parallel > 500 && badCount.perpendicular > 500 && badCount.same > 100 && badCount.none > 1000, `and the pairs include every kind (${JSON.stringify(badCount)})`);
+  // an overlap that says "empty" has no common point on a fine grid; "line" has only points on the boundary
+  const some = all.filter((_, i) => i % 3 === 0);
+  const fine = []; for (let x = -10; x <= 10; x += 0.5) for (let y = -10; y <= 10; y += 0.5) fine.push([x, y]);
+  let ovN = 0;
+  for (const a of some) for (const b of some) for (const ra of ['≥', '<']) for (const rb of L.RELS) {
+    const ov = L.overlap(a, ra, b, rb);
+    if (ov.kind === 'region') continue;
+    ovN++;
+    const common = fine.filter((p) => L.holds(a, p, ra) && L.holds(b, p, rb));
+    if (ov.kind === 'empty' && common.length) { badOv++; if (badOv < 4) console.log('    ov', L.inequalityText(a, ra), L.inequalityText(b, rb)); }
+    if (ov.kind === 'line' && common.some((p) => !onLine(a, L.toRat(p[0]), L.toRat(p[1])))) badOv++;
+    const area = L.polygonArea(L.overlapPolygon(a, ra, b, rb));
+    if (area > 1e-6) badOv++;
+  }
+  eq(badOv, 0, `${ovN} empty or line-only overlaps: no common point off the boundary, and no area`);
+  // and a region has area in the plane whenever it is a strip or a shared half plane
+  eq(L.polygonArea(L.overlapPolygon(l1, '≥', l2, '≤')) > 1, true, 'the spec pair\'s overlap has area');
+  ok(Math.abs(L.polygonArea(L.halfPlane(vert, '≥')) - 7 * 20) < 1e-9, 'x ≥ 3 shades 7 × 20 square units of the plane');
+  ok(Math.abs(L.polygonArea(L.halfPlane(horiz, '≤')) - 240) < 1e-9, 'y ≤ 2 shades 20 × 12');
+
+  // settings: the three switches are kept only when true
+  eq(L.normalizeSettings({ two: true, prop: true, shade: true, half: true }), { half: true, form: 'slope-intercept', start: -2, two: true, prop: true, shade: true }, 'the three switches are read when true');
+  eq(L.normalizeSettings({ two: 'yes', prop: 1, shade: null }), { half: false, form: 'slope-intercept', start: -2 }, 'a damaged switch is off and absent, so an older save looks the same');
+  eq(L.normalizeSettings({ two: false }), { half: false, form: 'slope-intercept', start: -2 }, 'false is not stored');
+}
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

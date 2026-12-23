@@ -72,8 +72,7 @@
   /* the picture's own colours, scoped to the picture (no new :root tokens) */
   #svg { --sd-demand: #1f5fa8; --sd-supply: #b4531a; --sd-control: #6a2c91; --sd-gap: #c0392b; --sd-hatch: #1b1f24;
     --sd-ghost: #8a93a0; }
-  [data-theme="dark"] #svg { --sd-demand: #6ea6e8; --sd-supply: #f0965a; --sd-control: #c08ae6; --sd-gap: #ef7a6c;
-    --sd-hatch: #0d0f12; --sd-ghost: #7d8692; }
+  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-462) */
   #svg text { font-size: 20px; fill: var(--ink); }
   /* the axis numbers at 28 logical px, 24.3 px as drawn at 1280x720 and 1024x768 (ML-85: 20, which drew 17.3) */
   #svg .sd-tick { font-size: 28px; fill: var(--muted); }

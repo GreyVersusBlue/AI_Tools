@@ -1226,8 +1226,11 @@
       title: 'Slope & Line Explorer',
       file: 'Tools/110-slope-line-explorer.html',
       category: 'math',
-      /* Half-unit snapping, the equation's form and the table's start. The
-         two points are not stored. */
+      /* Half-unit snapping, the equation's form and the table's start, and
+         (WM12) the booleans "two" (second line), "prop" (proportional) and
+         "shade" (inequalities), each written only while true, so a page with
+         all three off saves the three fields it always saved. The points
+         and the inequality signs are not stored. */
       keys: [
         { k: 'slope_settings' },
       ],
@@ -2684,6 +2687,26 @@
       category: 'math',
       /* Nothing (a sim writes no localStorage: SimKit.state). The family, a, h and k, the trace point, the key-points switch,
          the table's first x, and the target and sheet numbers travel in a ?sim= link or a file (AI-455). */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'angle-relationships',
+      title: 'Angle Relationships Explorer',
+      file: 'Tools/159-angle-relationships.html',
+      category: 'math',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The tab, the transversal's angle, the kind of pair and which pair is
+         lit, the add-up angles and the triangle travel in a ?sim= link or a file (AI-459). */
+      keys: [],
+      share: { param: 'sim' },
+    },
+    {
+      slug: 'growing-patterns',
+      title: 'Growing Patterns and Sequences',
+      file: 'Tools/160-growing-patterns.html',
+      category: 'math',
+      /* Nothing (a sim writes no localStorage: SimKit.state). The tab, the pattern, and the worksheet's sheet number, size and problem
+         travel in a ?sim= link or a file; what the teacher has revealed never does, so a link cannot give the prediction away (AI-463). */
       keys: [],
       share: { param: 'sim' },
     },

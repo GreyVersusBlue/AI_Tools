@@ -100,9 +100,6 @@
   .fg-first input { width: 6.5rem; }
   .fg-note { margin: 0; font-size: 1.1rem; color: var(--muted); }
   #bar { gap: 0.35rem; }
-  /* one column in fullscreen: without rows of their own height, the stage's row collapses in the fixed-height grid and
-     the picture covers the controls (the kit has no rule for it; BACKLOG.md, sim-kit) */
-  @media (max-width: 1099px) { .sim-app.is-fullscreen { grid-template-rows: max-content max-content; } }
   .fg-box { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
   .fg-box h2 { margin: 0; font-size: 1.25rem; }
   .fg-box label { font-size: 1.1rem; font-weight: 600; }

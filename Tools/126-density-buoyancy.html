@@ -62,12 +62,7 @@
     --db-aluminium: #bcc4cc; --db-steel: #7d8893; --db-copper: #cc7a45; --db-lead: #66707a; --db-gold: #e8bc2c;
     --db-custom: #a58bd8; --db-clay: #b86a2b; --db-glass: var(--ink);
   }
-  [data-theme="dark"] #svg {
-    --db-oil: #9a8a2e; --db-water: #2d6a96; --db-salt: #1f5580; --db-syrup: #99521b; --db-honey: #9a6f0f;
-    --db-cork: #a07c46; --db-pine: #b08e5a; --db-wax: #cfc8ae; --db-ice: #9cc8de; --db-hdpe: #b4b4b4;
-    --db-aluminium: #9aa3ad; --db-steel: #5f6a75; --db-copper: #b0623a; --db-lead: #4a525b; --db-gold: #c79a14;
-    --db-custom: #8570bd; --db-clay: #9a5521;
-  }
+  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-462) */
   #svg text { font-size: 20px; fill: var(--ink); }
   #svg .db-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
   #svg .db-title { font-weight: 700; }
