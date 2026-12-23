@@ -3092,6 +3092,10 @@ function boot(){
   } else {
     slot.save(state);
   }
+  /* A saved chart this page could not read is kept inside the saved record, not replaced: said once, plainly. */
+  if (slot.keptUnreadable){
+    say('A chart saved in this browser could not be read, so it was set aside and kept, not deleted. What you build here is saved beside it.', 'bad');
+  }
   if (slot.memoryOnly){
     const box = el('privacyBox');
     box.classList.add('blocked');

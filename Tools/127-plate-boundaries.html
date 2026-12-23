@@ -64,12 +64,7 @@
     --pb-new1: #2d6c8c; --pb-new2: #86b5ce; --pb-map-a: #d9e8d2; --pb-map-b: #efe3c4; --pb-road: #4a4a4a;
     --pb-stream: #2f7fb3; --pb-arrow: #1f3a5f;
   }
-  [data-theme="dark"] #stage {
-    --pb-water: #17384f; --pb-mantle: #5a3b2a; --pb-lith: #6c675d; --pb-oc: #a9bdd2; --pb-cc: #c9a27a;
-    --pb-hot: #e8743b; --pb-volc: #d98a5a; --pb-q1: #ff9a6b; --pb-q2: #ffd166; --pb-q3: #b9a2ff;
-    --pb-new1: #86b8d4; --pb-new2: #3d6d8a; --pb-map-a: #2f4a33; --pb-map-b: #4d4430; --pb-road: #d6d6d6;
-    --pb-stream: #6bb6e8; --pb-arrow: #b9d3f0;
-  }
+  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-467) */
   #svg text { font-size: 21px; fill: var(--ink); }
   #svg .pb-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
   #svg .pb-strong { font-weight: 600; }

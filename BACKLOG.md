@@ -8984,10 +8984,6 @@ Cross-tool observations, extraction candidates and small defects, gathered by th
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
 
-- **Not built: five sims dim in the dark theme.** `smoke-sims-dark-stage.mjs` (AI-462) holds stage text and lines on every sim; its `OPEN` list names the five it found with a dark-theme colour set or a dimmed
-  label not yet fixed: 095, 102, 127, 146, 148 (model: 106 and 152). The saved-work faults of the fifteen named-save tools that stood here are fixed (AI-458, AI-460, AI-461, 2026-12-22; the pattern to copy is 157's
-  `readList` / `nameTaken` / `uniqueName` / `firstReadable` / `renameTo`).
-
 #### Parked — needs a person at a real deployment or a real device
 
 **Not ranked, and deliberately not in the table**, because no session can do it and a row a
@@ -14784,7 +14780,7 @@ every year the same unit comes around.
   frame** box draws a top and a left bar and the area inside: tiles on both bars and **Fill** lay the product
   ("(x + 2)(x + 3) = x² + 5x + 6"), tiles built inside read back as factors or "not a rectangle yet". Positive tiles
   only, nothing cancels (151-1). `frame: true` in a board only while on; `smoke-factor-frame.mjs`.
-- **Done 2026-12-22 (AI-465, v1026, wishlist WM11). Number-line tools**: **Jumps** (arcs labelled +n / −n, read as one sum,
+- **Done 2026-12-22 (AI-465, v1027, wishlist WM11). Number-line tools**: **Jumps** (arcs labelled +n / −n, read as one sum,
   Repeat last jump to skip count), **Inequality** (open or closed circle, a ray, "x ≥ −2" and the words) and **Distance**
   (a brace and "|−3 − 4| = 7") beside Markers, which stays the default. Saved inside the board's `line` only when used;
   the line's PNG snapshot (it was blank) now draws the line and the tool. `smoke-number-line-tools.mjs`. Fractions on the
