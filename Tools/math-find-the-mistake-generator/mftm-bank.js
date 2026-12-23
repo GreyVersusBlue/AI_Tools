@@ -125,7 +125,7 @@
     });
   }
   function lines(html) {
-    return String(html == null ? '' : html).split(/\n|<br\s*\/?>/i).map(function (l) { return plain(l).replace(/\s+/g, ' ').trim(); }).filter(Boolean).join(' → ');
+    return String(html == null ? '' : html).split(/\n|<br\s*\/?>/i).map(function (l) { return plain(l).replace(/\s+/g, ' ').trim(); }).filter(Boolean).reduce(function (acc, l) { return acc ? acc + (/[,;]$/.test(acc) ? ' ' : ' → ') + l : l; }, '');
   }
   function bankItems(problems) {
     var labels = {};
@@ -138,7 +138,7 @@
       var end = /[.?!]$/.test(prob) ? '' : '.';
       out.push({
         prompt: 'Find the mistake. Problem: ' + prob + end + ' A student’s work: ' + work + '. What is the mistake, and what is the correct answer?',
-        answer: (why ? why + (/[.?!]$/.test(why) ? ' ' : '. ') : '') + 'Correct work: ' + fix,
+        answer: (p.misconception ? 'The mistake: ' + plain(p.misconception).replace(/[.\s]+$/, '') + '. ' : '') + (why ? why + (/[.?!]$/.test(why) ? ' ' : '. ') : '') + 'Correct work: ' + fix,
         unit: labels[p.category] || 'Other',
         tags: ['math', 'find-the-mistake', String(p.category || 'other')]
       });

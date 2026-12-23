@@ -400,7 +400,8 @@
       (data.rows || []).forEach(function (r) {
         var d = plainValue(r.decimal), pc = plainValue(r.percent), approx = d.approx || pc.approx;
         var f = String(r.fraction), frac = r.mixed || /\d \d/.test(f) ? 'a mixed number'
-          : (data.range && data.range !== 'proper' && !/^-?\d+$/.test(f) ? 'an improper fraction' : 'a fraction');
+          : (fr && Math.abs(+fr[1]) > +fr[2] ? 'an improper fraction' : 'a fraction');
+        var fr = /^-?(\d+)\/(\d+)$/.exec(f);
         var round = approx ? ' (round the decimal to three decimal places and the percent to one)' : '';
         if (r.given === 'fraction') push('Write ' + f + ' as a decimal and a percent' + round, d.text + ' and ' + pc.text, 'Fraction, decimal, percent');
         else if (r.given === 'decimal') push('Write ' + d.text + ' as ' + frac + ' and a percent', f + ' and ' + pc.text, 'Fraction, decimal, percent');

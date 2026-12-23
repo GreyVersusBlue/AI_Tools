@@ -792,7 +792,7 @@
         return a.label + ' is ' + role;
       });
       var both = p.answers.length === 2 && who[0].replace(/^. is /, '') === who[1].replace(/^. is /, '');
-      return ask(p).replace(/^In this /, 'In a ') + ' Here ' + (both ? p.answers[0].label + ' and ' + p.answers[1].label + ' are the two legs' : who.join(' and ')) + '.';
+      return ask(p).replace(/^In this /, 'In a ').replace(/exactly \(use \u221a, do not round\)\./, 'exactly (use \u221a), then to the nearest tenth.') + ' Here ' + (both ? p.answers[0].label + ' and ' + p.answers[1].label + ' are the two legs' : who.join(' and ')) + '.';
     }
     var known = ['a', 'b', 'c'].filter(function (k) { return p.sides[k] !== null; }).map(function (k) { return k + ' = ' + num(p.sides[k]) + ' ' + p.unit; });
     return 'In a right triangle with legs a and b and hypotenuse c, ' + known.join(' and ') + '. ' + ask(p);

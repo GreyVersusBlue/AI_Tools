@@ -11315,6 +11315,12 @@ browser.
 
 #### Quick Wins
 
+- **Done — 2026-12-23 (AI-474, v1041). Wishlist WM21: the math generators send a sheet to the bank.** 026, 061, 066, 081 and
+  098 each have an "Add to question bank" button (a name box, then 030 in a new tab); the arrival card here has "Also save these as
+  a named set" (ticked, named from the link), and Add stores the questions and a set holding them in the sheet's order. Open:
+  019's typed-answer matcher drops every mark but letters and digits, so a bank question whose answer turns on a minus sign, an
+  exponent or an inequality (`x = -6`, `x ≤ 7`, `x²⁰`) cannot be judged there (`npm run test:math-bank-readers` prints it); 007 cuts
+  a prompt at 300 characters, and the 098 and 081 (grades 9-12) word problems run longer.
 - **Done — 2026-12-17 (AI-399, v937; AI-402, v942; AI-404, v944; AI-406, v947). Social studies seed sets (wishlist
   WH01).** All four sets shipped: "Civics" (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`), "Economics"
   (`qb-ss-economics.js`, `ss-econ`), "US History" (`qb-ss-us-history.js`, `ss-us`) and "World History"
@@ -15028,7 +15034,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/098-pythagorean-explorer.html`, support in `Tools/pythagorean-explorer/`.*
 
 - Wishlist WM16 (built, AI-468): converse, distance, word contexts, special triangles and the grid view are in, with the page text and home pitch naming them.
-- Wishlist WM21 (not built): an "Add to question bank" button that sends a sheet's problems and answers into a named set (decision A6: only when the teacher sends them).
 
 
 ### 099 — Function Machine

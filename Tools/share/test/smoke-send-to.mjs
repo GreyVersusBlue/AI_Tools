@@ -394,6 +394,9 @@ console.log('\n053 → 030 — a teacher\'s own trivia to the question bank');
   eq(await board.evaluate(() => [window.__pwned === undefined, document.querySelectorAll('img[src="x"]').length]).then(JSON.stringify), '[true,0]', 'and the tag in the question ran nothing');
   await board.goto(tUrl, { waitUntil: 'load' });
   await settle(board, 500);
+  /* WM21: the card's set box is ticked, so with every question already there the button is the set's ("Save the set"); unticked there is nothing to add. */
+  eq(await board.$eval('#arrivalAddBtn', b => [b.getClientRects().length > 0, b.textContent]), [true, 'Save the set'], 'the same link a second time: only the named set is left to save');
+  await board.uncheck('#arrivalSetChk');
   eq(await board.$eval('#arrivalAddBtn', b => b.getClientRects().length > 0), false, 'the same link a second time has nothing to add');
   eq(await board.evaluate(() => window.QuestionBank.list().length), 3, 'and the bank is the same three');
 

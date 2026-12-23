@@ -681,6 +681,10 @@ files must be added there too.
   teacher's, never over them (`mergeSets()`, through `merge()`'s new `ids` map). Only 030 lists them, through
   `sources({ named: true })`; a page that adds them to its own chooser passes that flag
   (`npm run test:question-bank-sets`, `npm run test:named-sets`).
+  Five math generators (026, 061, 066, 081, 098) send the sheet on screen to 030 with an "Add to question bank" button (`Handoffs.bankButton`,
+  `_shared/handoffs.js`), and 030's arrival card has "Also save these as a named set" (ticked): nothing is stored until Add, a set with a name
+  already taken is added beside it, and a bank 030 cannot read whole is left alone (`npm run test:math-bank-senders`,
+  `test:math-bank-senders-smoke`, `test:math-bank-readers`, `test:received-questions`).
   030's old key (`gvb-review-board-bank:entries`) is read on every load
   and never written or removed: do not delete it or its registry line, which is what keeps an older page and an
   older backup working. The module's header has the migration, the ids and the file formats. Its suites are
