@@ -589,6 +589,16 @@ lap('the share link');
   }
 }
 
+{
+  // Text measures are cached (AI-469). A picture drawn while its stage is hidden measures every text as 0 wide; that must not be kept.
+  const labelsAt52 = p => p.evaluate(() => { ar.setLines({ theta: 52, kind: 'none', all: true }, true); return [...document.querySelectorAll('#svg text')].map(t => `${t.textContent}@${t.getAttribute('x')},${t.getAttribute('y')}`); });
+  const a = await open(); const fresh = await labelsAt52(a); await a.close();
+  const b = await open();
+  await b.evaluate(() => { const h = document.getElementById('svg').parentNode, d = h.style.display; h.style.display = 'none'; ar.setLines({ theta: 77, kind: 'none', all: true }, true); ar.setLines({ theta: 52 }, true); h.style.display = d; });
+  eq(await labelsAt52(b), fresh, 'a picture drawn while hidden does not move the labels of the pictures after it');
+  await b.close();
+}
+
 lap('a phone, fullscreen, accessibility');
 eq(problems, [], 'no console or page errors');
 await browser.close();

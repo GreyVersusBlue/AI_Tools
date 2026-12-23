@@ -301,6 +301,7 @@
       var b = t.getBBox();
       m = { x: b.x, y: b.y, w: b.width, h: b.height };
       if (ox !== null) t.setAttribute('x', ox); if (oy !== null) t.setAttribute('y', oy);
+      if (!m.w || !m.h) return m;   /* drawn while hidden (another tab, print): a zero box is never kept, or every later picture would be wrong */
       if (++MCOUNT > 3000) { MCACHE = {}; MCOUNT = 0; }
       MCACHE[key] = m;
     }
