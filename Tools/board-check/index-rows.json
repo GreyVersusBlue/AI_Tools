@@ -3433,6 +3433,7 @@
   "angle-relationships",
   "growing-patterns"
  ],
+ "popular": ["classroom-timer", "name-picker", "seating-chart", "group-team-generator", "hall-pass-log", "sub-plan-builder", "rubric-builder", "class-screen", "command-center-dashboard", "exit-ticket-generator", "review-game-board", "grade-checker", "parent-contact-log", "behavior-points-tracker", "packet-builder"],
  "tasks": [
   {
    "id": "start-class",

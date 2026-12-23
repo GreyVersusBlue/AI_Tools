@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1026';
+const CACHE_VERSION = 'v1031';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -238,6 +238,7 @@ const SHELL_URLS = [
   "_shared/sw-register.js",
   "_shared/theme.css",
   "_shared/tool-registry.js",
+  "_shared/vendor/gabarito/gabarito-latin-wght-normal.woff2",
   "_shared/webrtc-pair.js",
   "_shared/remote-channel.js",
   "_shared/remote.js",
@@ -258,10 +259,6 @@ const SHELL_URLS = [
   "_shared/vendor/barlow/barlow-latin-ext-500-normal.woff2",
   "_shared/vendor/barlow/barlow-latin-ext-600-normal.woff2",
   "_shared/vendor/barlow/barlow-latin-ext-700-normal.woff2",
-  "assets/art/hero/classroom-1x-dark.webp",
-  "assets/art/hero/classroom-1x-light.webp",
-  "assets/art/hero/classroom-2x-dark.webp",
-  "assets/art/hero/classroom-2x-light.webp",
   "assets/art/icons/tools.svg",
   "assets/art/shortcuts/t004-96.png",
   "assets/art/shortcuts/t005-96.png",
@@ -779,6 +776,7 @@ const PRECACHE_URLS = [
   "_shared/sw-register.js",
   "_shared/theme.css",
   "_shared/tool-registry.js",
+  "_shared/vendor/gabarito/gabarito-latin-wght-normal.woff2",
   "_shared/webrtc-pair.js",
   "_shared/remote-channel.js",
   "_shared/remote.js",
@@ -800,10 +798,6 @@ const PRECACHE_URLS = [
   "_shared/vendor/barlow/barlow-latin-ext-500-normal.woff2",
   "_shared/vendor/barlow/barlow-latin-ext-600-normal.woff2",
   "_shared/vendor/barlow/barlow-latin-ext-700-normal.woff2",
-  "assets/art/hero/classroom-1x-dark.webp",
-  "assets/art/hero/classroom-1x-light.webp",
-  "assets/art/hero/classroom-2x-dark.webp",
-  "assets/art/hero/classroom-2x-light.webp",
   "assets/art/icons/tools.svg",
   "assets/art/shortcuts/t004-96.png",
   "assets/art/shortcuts/t005-96.png",
