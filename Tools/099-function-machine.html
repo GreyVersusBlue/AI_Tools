@@ -274,7 +274,7 @@
     </div>
     <div class="stage-grid">
       <div class="machine-col">
-        <svg id="machine" viewBox="0 -8 400 384" role="img" aria-labelledby="machineLabel">
+        <svg id="machine" viewBox="0 -8 400 392" role="img" aria-labelledby="machineLabel">
           <title id="machineLabel">The function machine. Its rule is hidden.</title>
           <text class="m-tag" id="inTag" x="200" y="22" text-anchor="middle">IN</text>
           <path class="m-chute" d="M120 30 H280 L230 96 H170 Z"/>
@@ -576,7 +576,7 @@
     if (back) {
       els.inTag.textContent = 'IN ?';
       els.outTag.textContent = 'OUT ' + F.format(prob.y);
-      els.outTag.setAttribute('class', 'm-tag big');
+      els.outTag.setAttribute('class', 'm-tag big'); els.outTag.setAttribute('y', '372');
       els.machineLabel.textContent = 'The function machine. Its rule is ' + F.spoken(rule) + '. Its output is ' + F.format(prob.y) + '. What went in?';
       els.promptNote.hidden = false;
       if (shown) {
@@ -592,7 +592,7 @@
     }
     els.inTag.textContent = 'IN';
     els.outTag.textContent = 'OUT';
-    els.outTag.setAttribute('class', 'm-tag');
+    els.outTag.setAttribute('class', 'm-tag'); els.outTag.setAttribute('y', '354');
     els.machineLabel.textContent = shown ? 'The function machine. Its rule is ' + F.spoken(rule) + '.' : 'The function machine. Its rule is hidden.';
     if (shown) { els.ruleBanner.hidden = false; els.ruleBanner.appendChild(document.createTextNode('The rule: ')); appendRule(els.ruleBanner, rule); }
   }
@@ -888,7 +888,7 @@
     var list = rows.length ? rows.slice() : new Array(BLANK_ROWS).fill(null);
     box.appendChild(ioTable(list, false));
     if (st.level === 3) box.appendChild(el('p', 'fm-say', 'Remember: x² means x times x.'));
-    if (st.level === 5) box.appendChild(el('p', 'fm-say', 'Remember: 2 to the power 3 means 2 × 2 × 2, and any number to the power 0 is 1.'));
+    if (st.level === 5) box.appendChild(el('p', 'fm-say', 'Remember: 2 to the power 3 means 2 × 2 × 2, and any number except 0 to the power 0 is 1.'));
     box.appendChild(el('p', 'fm-line', 'The rule:  y = ____________________________'));
     box.appendChild(el('p', 'fm-say', 'How did you find it?'));
     for (var i = 0; i < 3; i++) box.appendChild(el('div', 'fm-write'));

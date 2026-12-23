@@ -359,6 +359,7 @@
     "test:civ-chart-pack2": "node Tools/civilization-comparison-chart/test/smoke-pack2.mjs",
     "test:function-machine": "node Tools/function-machine/test/smoke-function-machine.mjs",
     "test:function-machine-core": "node Tools/function-machine/test/fm-core.test.mjs",
+    "test:function-machine-modes": "node Tools/function-machine/test/smoke-function-machine-modes.mjs",
     "test:percent-bar-grid": "node Tools/percent-bar-grid/test/smoke-percent-bar-grid.mjs",
     "test:percent-bar-grid-core": "node Tools/percent-bar-grid/test/pbg-core.test.mjs",
     "test:factor-trees-charts": "node Tools/factor-trees-charts/test/smoke-factor-charts.mjs",

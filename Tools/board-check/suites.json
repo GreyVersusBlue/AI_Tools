@@ -793,6 +793,7 @@
     "Tools/civilization-comparison-chart/test/smoke-pack2.mjs",
     "Tools/function-machine/test/fm-core.test.mjs",
     "Tools/function-machine/test/smoke-function-machine.mjs",
+    "Tools/function-machine/test/smoke-function-machine-modes.mjs",
     "Tools/percent-bar-grid/test/pbg-core.test.mjs",
     "Tools/percent-bar-grid/test/smoke-percent-bar-grid.mjs",
     "Tools/factor-trees-charts/test/fc-core.test.mjs",

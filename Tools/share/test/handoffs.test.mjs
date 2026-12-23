@@ -782,5 +782,33 @@ console.log('\nhandoffs — civilizations to the Trading Card Maker');
   ok(/Handoffs\.from\('civilization-comparison-chart'\)/.test(src), '096 sends under its own slug');
 }
 
+/* ── 099 -> 110: a straight rule's line (WM15) ─────────────────────────── */
+console.log('\nhandoffs — Function Machine to Slope & Line Explorer');
+{
+  const win = make();
+  const H = win.Handoffs;
+  const e = H.all.filter(h => h.from === 'function-machine' && h.to === 'slope-line-explorer');
+  eq(e.length, 1, '099 -> 110 is declared once');
+  eq([e[0].sheet, e[0].label], [false, 'Graph it in Slope & Line Explorer'], 'with no sheet row (099 has no share sheet; its own button sends)');
+  eq(win.ToolRegistry.bySlug('slope-line-explorer').share.param, 'line', '110\'s registry parameter is ?line=');
+  ok(/param:\s*'line'/.test(read('Tools/110-slope-line-explorer.html')), 'and 110\'s own source reads ?line=');
+  const base = 'https://aspermylessonplan.com/Tools/099-function-machine.html';
+  const built = H.url(e[0], { points: [[1, 5], [2, 7], [3, 9]] }, { base });
+  const u = new URL(built.url);
+  eq([u.pathname, [...u.searchParams.keys()].join()], ['/Tools/110-slope-line-explorer.html', 'line'], '110\'s page and parameter come off the registry');
+  eq(win.StateLink.decodeState(u.searchParams.get('line')), { a: [1, 5], b: [2, 7] }, 'the first two points become A and B, and nothing else travels');
+  eq(e[0].transform({ points: [[4, 1], [4, 3], [5, 2]] }), { a: [4, 1], b: [5, 2] }, 'a second point with the same input is skipped (a vertical line is never sent)');
+  eq(e[0].transform({ points: [[1, 5], [30, 7], [2, 9]] }), { a: [1, 5], b: [2, 9] }, 'a point off the plane is skipped');
+  eq(e[0].transform({ points: [[1, 5]] }), { a: [1, 5], b: null }, 'one point is not a line (110 refuses it)');
+  eq(e[0].transform({}), { a: null, b: null }, 'no points sends nothing usable');
+  const src = read('Tools/099-function-machine.html');
+  const at = n => src.indexOf('<script src="../_shared/' + n + '"></script>');
+  ok(at('state-link.js') !== -1 && at('tool-registry.js') !== -1 && at('handoffs.js') > at('tool-registry.js') && at('handoffs.js') > at('state-link.js'),
+    '099 loads state-link.js and tool-registry.js, then handoffs.js');
+  ok(/Handoffs\.from\('function-machine'\)/.test(src), '099 sends under its own slug');
+  const r = read('Tools/110-slope-line-explorer.html');
+  ok(r.indexOf('state-link.js') !== -1 && r.indexOf('share.js') > r.indexOf('state-link.js'), '110 loads state-link.js, then share.js');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) { fails.forEach(f => console.log('  - ' + f)); process.exit(1); }
