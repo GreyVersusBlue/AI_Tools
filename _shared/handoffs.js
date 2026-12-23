@@ -887,6 +887,7 @@
      of it, only when the teacher presses Add there. A sheet too long for one link goes the bank-file way (053's), with
      the sentence that says so. A page calls Handoffs.bankButton() for the name box and the file button. */
   var BANK_MAX = 500;            // what QuestionBank.LINK.questions reads; more would be cut by the receiver
+  var BANK_FORMAT = 'aplp-question-bank';   // QuestionBank.FORMAT; math-bank-senders.test.mjs holds the file to toJSON()'s
   var BANK_MAX_LINK = 7500;      // 053 -> 030's bound: under the 8 KB request line
 
   /** A text from a sender: strings and finite numbers only, clipped, never markup-interpreted (030 shows text as text). */
@@ -946,7 +947,7 @@
           label: 'Save a bank file instead',
           saved: 'Saved as ' + base + '. On the Quiz / Review Game Board, open Question Bank and import it under Share the bank; it shows what it would add before anything is stored.',
           text: JSON.stringify({
-            format: 'aplp-question-bank', version: 1,
+            format: BANK_FORMAT, version: 1,
             title: payload.name, exported: new Date().toISOString(),
             questions: payload.questions.map(function (q) {
               return { prompt: q.prompt, answer: q.answer, unit: q.unit, tags: q.tags, sharedFrom: payload.from };
