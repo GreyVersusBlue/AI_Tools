@@ -203,7 +203,7 @@ console.log('Tool registry — shape and lookups (Path 4 P2)');
 /* ── 8. The categories are the ones index.html actually uses ─────────── */
 {
   const idx = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
-  const inIndex = new Set([...idx.matchAll(/<details[^>]*data-cat="([^"]+)"/g)].map(m => m[1]));
+  const inIndex = new Set([...idx.matchAll(/<section class="cat"[^>]*data-cat="([^"]+)"/g)].map(m => m[1]));
   const unknown = [...new Set(REG.tools.map(t => t.category))].filter(c => !inIndex.has(c));
   eq(unknown, [], '8: no row invents a category the landing page does not have');
 }
