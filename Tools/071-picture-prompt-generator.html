@@ -366,15 +366,41 @@
     return mine.id;
   }
 
+  /* A saved record that cannot be read (bad JSON, null, not an object with a list of sets) is not replaced by a
+     blank: its text is kept inside the same record under `rescued`, by the next save, and the page says so once. A
+     second unreadable text nests the first inside it. An entry of a list that the page cannot show stays in the
+     list as it was (`parked`). A record that reads fine is saved exactly as before. The text is never shown,
+     printed, shared or exported by this page. `kept` is { parked, rescued } for each of the two records. */
+  var imageKept = { parked: [], rescued: null };
+  var promptKept = { parked: [], rescued: null };
+  var keptNote = false;   // set when a record was kept; boot says it once
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function storedText(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function withKept(doc, list, kept) {
+    if (kept.parked.length) doc.sets = list.concat(kept.parked);
+    if (kept.rescued !== null) doc.rescued = kept.rescued;
+    return doc;
+  }
+
   function load() {
     var doc = readImageDoc();
     imageSets = doc.sets;
     activeImageSetId = doc.activeId;
+    imageKept = { parked: doc.parked, rescued: doc.rescued };
     images = activeImageSet().images;
 
+    var text = storedText(SETS_KEY);
     var stored = null;
-    try { stored = JSON.parse(localStorage.getItem(SETS_KEY) || 'null'); } catch (e) { stored = null; }
+    try { stored = JSON.parse(text || 'null'); } catch (e) { stored = null; }
     var migratedInto = null;
+    if (isObj(stored) && Array.isArray(stored.sets)) {
+      if (typeof stored.rescued === 'string') promptKept.rescued = stored.rescued;
+      promptKept.parked = stored.sets.filter(function (s) { return !(s && Array.isArray(s.prompts)); });
+    } else if (text) {
+      promptKept.rescued = text; keptNote = true;
+    }
     if (stored && Array.isArray(stored.sets) && stored.sets.length) {
       sets = stored.sets.filter(function (s) { return s && Array.isArray(s.prompts); });
       if (!sets.length) sets = freshStarterSets();
@@ -421,33 +447,44 @@
     return Array.isArray(list) ? list.filter(function (img) { return img && typeof img === 'object'; }) : [];
   }
   function freshImageSet() { return { id: 'my-pictures', name: FIRST_IMAGE_SET, images: [] }; }
-  /** The saved value, in either shape, as { activeId, sets } with at least one set. */
-  function normalizeImageDoc(raw) {
+  /** The saved value, in either shape, as { activeId, sets, parked, rescued } with at least one set. `parked` is
+      what the page cannot show (an entry that is not a picture set, or a set whose pictures are not a list), as it was; `rescued` is the text of a record that could not be read, or null. `text` is the stored
+      text, for the second. */
+  function normalizeImageDoc(raw, text) {
     var list = [];
     var activeId = '';
+    var parked = [];
+    var rescued = null;
     if (Array.isArray(raw)) {
       list = [{ id: 'my-pictures', name: FIRST_IMAGE_SET, images: cleanImages(raw) }];
+      parked = raw.filter(function (img) { return !(img && typeof img === 'object'); });
     } else if (raw && typeof raw === 'object' && Array.isArray(raw.sets)) {
       var seen = {};
+      if (typeof raw.rescued === 'string') rescued = raw.rescued;
       raw.sets.forEach(function (s) {
-        if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !s.id || seen[s.id]) return;
+        if (!s || typeof s !== 'object' || Array.isArray(s) || typeof s.id !== 'string' || !s.id || seen[s.id] ||
+            !(s.images === undefined || Array.isArray(s.images))) { parked.push(s); return; }
         seen[s.id] = true;
         list.push({ id: s.id, name: (typeof s.name === 'string' && s.name.trim()) ? s.name : FIRST_IMAGE_SET, images: cleanImages(s.images) });
       });
       activeId = typeof raw.activeId === 'string' ? raw.activeId : '';
+    } else if (text) {
+      rescued = text; keptNote = true;   // something is stored and it is not picture sets: kept
     }
     if (!list.length) list = [freshImageSet()];
     if (!list.some(function (s) { return s.id === activeId; })) activeId = list[0].id;
-    return { activeId: activeId, sets: list };
+    return { activeId: activeId, sets: list, parked: parked, rescued: rescued };
   }
   /** The saved picture sets, read fresh. */
   function readImageDoc() {
     var raw = null;
-    try { raw = JSON.parse(localStorage.getItem(IMAGES_KEY) || 'null'); } catch (e) { raw = null; }
-    return normalizeImageDoc(raw);
+    var text = storedText(IMAGES_KEY);
+    try { raw = JSON.parse(text || 'null'); } catch (e) { raw = null; }
+    return normalizeImageDoc(raw, text);
   }
-  function writeImageDoc(activeId, list) {
-    localStorage.setItem(IMAGES_KEY, JSON.stringify({ v: IMAGES_VERSION, activeId: activeId, sets: list }));
+  function writeImageDoc(activeId, list, kept) {
+    kept = kept || imageKept;
+    localStorage.setItem(IMAGES_KEY, JSON.stringify(withKept({ v: IMAGES_VERSION, activeId: activeId, sets: list }, list, kept)));
   }
   /** Whether the write went through; a full or blocked store is said, not swallowed. */
   function saveImages() {
@@ -481,7 +518,7 @@
     return Object.keys(refs);
   }
   function saveSets() {
-    try { localStorage.setItem(SETS_KEY, JSON.stringify({ v: 1, activeId: activeSetId, sets: sets })); } catch (e) { /* storage full/blocked */ }
+    try { localStorage.setItem(SETS_KEY, JSON.stringify(withKept({ v: 1, activeId: activeSetId, sets: sets }, sets, promptKept))); } catch (e) { /* storage full/blocked */ }
   }
 
   function activeSet() {
@@ -1025,7 +1062,7 @@
     var changed = false;
     fresh.sets.forEach(function (s) { if (PicturePromptImage.apply(s.images, map)) changed = true; });
     if (changed) {
-      try { writeImageDoc(fresh.activeId, fresh.sets); } catch (e) { /* storage full/blocked */ }
+      try { writeImageDoc(fresh.activeId, fresh.sets, { parked: fresh.parked, rescued: fresh.rescued }); } catch (e) { /* storage full/blocked */ }
     }
   }
 
@@ -1073,6 +1110,8 @@
   renderPrompts();
   renderStageEmpty();
   updateImageUsage();
+  /* Said once, plainly, when a saved record could not be read: it is kept inside the saved record, not deleted. */
+  if (keptNote) { sayImageSet('Something saved in this browser could not be read, so it was set aside and kept, not deleted. What you do here is saved beside it.'); keptNote = false; }
   settleImages();
 })();
 </script>
