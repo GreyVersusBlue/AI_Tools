@@ -100,7 +100,8 @@
   /* the longer problems of the fraction, exponent and equation types may break at a space rather than run into the next column */
   .problems .p.wrap { white-space: normal; }
   .problems .p .mdg-x, .problems .p .mdg-b { white-space: nowrap; }
-  .problems .p .mdg-sep { margin-left: 1.1em; }
+  .problems .p .mdg-sep, .maze-junction-problem .mdg-sep { margin-left: 1.1em; }   /* '= x + 4   x = ___' never reads as '4x' */
+  .maze-junction-problem .mdg-x, .maze-junction-problem .mdg-b { white-space: nowrap; }
   .mdg-sup { font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif; }
   .problems.spread .p { margin-bottom: var(--rowgap); }
   /* a phone: the algebra sentences get one column in the preview (the paper is another matter) */

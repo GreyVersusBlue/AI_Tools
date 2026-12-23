@@ -244,6 +244,13 @@ for (const [k, label] of TYPES) {
       mazeProblems: Array.from(document.querySelectorAll('#previewArea .maze-junction-problem')).map(e => e.scrollWidth <= e.clientWidth + 1).every(Boolean),
       choices: Array.from(document.querySelectorAll('#previewArea .maze-choice, #previewArea .riddle-decoder-item')).filter(e => e.scrollWidth > e.clientWidth + 1).length
     }));
+    if (['multistep', 'ineq', 'slope2pt'].includes(k)) {
+      const gaps = await page.evaluate(() => Array.from(document.querySelectorAll('#previewArea .mdg-b')).map(b => {
+        const q = b.previousElementSibling, r = q && q.getClientRects(), a = r && r[r.length - 1], c = b.getClientRects()[0];
+        return !a || Math.abs(a.top - c.top) > a.height / 2 ? 99 : (c.left - a.right) / parseFloat(getComputedStyle(b).fontSize);
+      }));
+      ok(gaps.length > 0 && gaps.every(v => v >= 1), `${label} / ${mode}: a clear gap before the blank's "x" or "m" (${gaps.length} blanks, least ${Math.min(...gaps).toFixed(2)} em)`);
+    }
     await page.click('#viewAnswersBtn'); await settle(page, 200);
     const key = await page.evaluate(() => ({
       text: document.getElementById('previewArea').textContent,
