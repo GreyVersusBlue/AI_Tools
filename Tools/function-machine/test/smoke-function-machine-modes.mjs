@@ -308,6 +308,13 @@ try {
       await p2.click('#arrivalUse'); await settle(p2, 80);
       eq(await p2.$eval('#propSw', b => b.checked), false, 'the button is the teacher\'s own choice: Proportional goes off');
       ok(/Proportional is off/.test(await p2.$eval('#arrivalNote', n => n.textContent)), 'and the page says so');
+      ok(!/nothing was saved/.test(await p2.$eval('#arrivalNote', n => n.textContent)), 'and does not claim that nothing was saved');
+      const p3 = await open110(PROP);
+      await p3.click('#propSw'); await settle(p3, 80);
+      ok(!/Proportional is on|turns Proportional off/.test(await p3.$eval('#arrivalNote', n => n.textContent)) && !(await p3.$eval('#arrivalUse', b => b.hidden)), 'Proportional turned off by hand: the waiting line is still offered and the note no longer says Proportional is on');
+      await p3.click('#arrivalUse'); await settle(p3, 80);
+      ok(/Line 1 is now the line/.test(await p3.$eval('#arrivalNote', n => n.textContent)), 'and can be used');
+      await p3.context().close();
       await p2.click('#arrivalUndo'); await settle(p2, 80);
       eq([await p2.$eval('#propSw', b => b.checked), await p2.$eval('#slopeOut', n => n.textContent.length > 0), await stored(p2)], [true, true, PROP], 'Undo turns Proportional back on, with A at the origin, and the record is as it was');
       ok((await pts110(p2)).some(t => t.startsWith('A fixed at the origin')), 'A is at the origin again');

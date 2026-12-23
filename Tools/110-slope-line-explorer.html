@@ -258,7 +258,7 @@
       <div id="arrivalBox" hidden>
         <p class="status-note arrival" id="arrivalNote" role="status"></p>
         <button type="button" class="secondary" id="arrivalUndo" hidden>Undo</button>
-        <button type="button" class="secondary" id="arrivalUse" hidden>Turn Proportional off and use this line</button>
+        <button type="button" class="secondary" id="arrivalUse" hidden>Use this line</button>
       </div>
       <h2>Slope</h2>
       <p class="big" id="slopeOut"></p>
@@ -992,8 +992,8 @@
   });
   /* The three switches. Each is stored only while on, so turning it off leaves the save as it was. */
   function setSwitch(name, on) {
-    touched();
     if (on) st[name] = true; else delete st[name];
+    touched();
     if (name === 'prop') {
       if (on) { savedA = pts.A.slice(); pts.A = [0, 0]; }
       else if (savedA) { pts.A = savedA; savedA = null; }
@@ -1201,7 +1201,7 @@
 
   /* ---------- ?line= from 099 Function Machine (WM15): line 1 only, said on the page, with an Undo ----------
      Arriving saves nothing. With Proportional on (A pinned to the origin) the line is held until the teacher
-     says "Turn Proportional off and use this line", which is his own change. Undo puts back what the arrival
+     says "Use this line", which is his own change. Undo puts back what the arrival
      itself changed (A, B, and Proportional if the button turned it off); the first later change of the points
      or of any switch takes Undo away and says so, so Undo never restores a state that no longer fits. */
   var arrivalBack = null, pending = null;
@@ -1220,6 +1220,7 @@
   }
   /* called by every later change of the points or the switches */
   function touched() {
+    if (pending) { showArrival('The line from Function Machine is still waiting. Using it sets line 1' + (st.prop ? ' and turns Proportional off' : '') + '.', false, true); return; }
     if (!arrivalBack) return;
     arrivalBack = null;
     showArrival('Undo is no longer offered: you have changed the points or a switch since the line arrived.', false, false);
@@ -1237,7 +1238,7 @@
     showArrival('Line 1 is now the line from Function Machine: A ' + coordText(l.a) + ' and B ' + coordText(l.b) +
       (line.kind === 'line' ? ', ' + K.equation(line, 'slope-intercept', pts.A) : '') + '. ' +
       (st.two ? 'Line 2 (C, D) is as you left it. ' : '') + (wasProp ? 'Proportional is off, so A can be here. ' : '') +
-      'Your other choices here are not changed, and nothing was saved.', true, false);
+      (wasProp ? 'Your other choices here are not changed.' : 'Your other choices here are not changed, and nothing was saved.'), true, false);
     els.arrivalUndo.focus();
   }
   function receiveLine(p) {
@@ -1246,7 +1247,7 @@
     if (st.prop) {
       pending = l;
       showArrival('A line for line 1 came from Function Machine, A ' + coordText(l.a) + ' and B ' + coordText(l.b) +
-        ', but Proportional is on and keeps A at the origin. Nothing was changed.', false, true);
+        ', but Proportional is on and keeps A at the origin. Nothing was changed. Using this line turns Proportional off.', false, true);
       return true;
     }
     applyLine(l);
