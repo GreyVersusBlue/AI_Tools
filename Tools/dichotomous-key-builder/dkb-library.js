@@ -38,6 +38,7 @@
  *   DkbLibrary.byId(doc, id)           the entry, or null
  *   DkbLibrary.newId()                 a fresh entry id
  *   DkbLibrary.merge(disk, mine, changed, deleted)  the document to write
+ *   DkbLibrary.toDisk(doc)             what Store writes: the library, the parked entries and the rescued text
  *   DkbLibrary.same(a, b)              true when two entries are identical
  *
  * Pure: no DOM, no storage. Loaded by the page with a classic <script> and by
@@ -88,14 +89,18 @@
     }
   }
 
-  /* Drops entries that are not keys or repeat an id; keeps everything else
-     about an entry as it is. `current` falls back to the first entry. */
+  /* Takes the entries that are not keys out of the list the page shows (they are not shown and not changed) and
+     fixes an id that repeats; keeps everything else about an entry as it is. `current` falls back to the first
+     entry. What the page cannot open is kept, not dropped (AI-467): `parked` holds the entries that are not keys,
+     as they were, and `rescued` is the text of a record that could not be read at all; toDisk() puts them back
+     into what is written, so a library that reads fine is written exactly as before. */
   function normalize(doc) {
     if (!isObj(doc) || !Array.isArray(doc.list)) return null;
     var seen = {};
     var list = [];
+    var parked = Array.isArray(doc.parked) ? doc.parked.slice() : [];
     doc.list.forEach(function (e) {
-      if (!isObj(e) || !Array.isArray(e.steps)) return;
+      if (!isObj(e) || !Array.isArray(e.steps)) { parked.push(e); return; }
       var id = typeof e.id === 'string' && e.id ? e.id : '';
       if (!id || seen[id]) id = newId();
       seen[id] = true;
@@ -106,7 +111,19 @@
       list.push(out);
     });
     var cur = typeof doc.current === 'string' && seen[doc.current] ? doc.current : (list.length ? list[0].id : null);
-    return { current: cur, list: list };
+    var out = { current: cur, list: list };
+    if (parked.length) out.parked = parked;
+    if (typeof doc.rescued === 'string') out.rescued = doc.rescued;
+    return out;
+  }
+
+  /* What goes on disk: the library the page shows, with the parked entries after its keys and the rescued text
+     beside them. With neither, it is `{ current, list }` as it always was. */
+  function toDisk(doc) {
+    var out = { current: doc.current, list: doc.list };
+    if (Array.isArray(doc.parked) && doc.parked.length) out.list = doc.list.concat(doc.parked);
+    if (typeof doc.rescued === 'string') out.rescued = doc.rescued;
+    return out;
   }
 
   function migrate(fromVersion, data) {
@@ -150,13 +167,16 @@
     });
     var has = function (id) { return typeof id === 'string' && list.some(function (e) { return e.id === id; }); };
     var cur = mine && has(mine.current) ? mine.current : (has(base.current) ? base.current : (list.length ? list[0].id : null));
-    return { current: cur, list: list };
+    var out = { current: cur, list: list };
+    if (base.parked) out.parked = base.parked;       // what is on disk now and cannot be opened stays as it is
+    if (typeof base.rescued === 'string') out.rescued = base.rescued;
+    return out;
   }
 
   root.DkbLibrary = {
     VERSION: VERSION, FIRST_NAME: FIRST_NAME,
     migrate: migrate, normalize: normalize, entryFrom: entryFrom,
     uniqueName: uniqueName, byId: byId, newId: newId,
-    merge: merge, same: same, legacyId: legacyId
+    merge: merge, same: same, legacyId: legacyId, toDisk: toDisk
   };
 })(typeof window !== 'undefined' ? window : globalThis);
