@@ -24,6 +24,7 @@ consolidated them.
 | `pdfjs/` | [PDF.js](https://github.com/mozilla/pdf.js) (`pdf.min.js` + `pdf.worker.min.js`) | 3.11.174 | Apache-2.0 |
 | `tesseract/` | [Tesseract.js](https://github.com/naptha/tesseract.js) (OCR; on demand, **not precached**, ~7 MB per device) | 7.0.0 (core 6.1.2) | Apache-2.0 |
 | `barlow/` | [Barlow + Barlow Condensed](https://tribby.com/fonts/barlow/) (web fonts, not a script — `@import`ed by `_ds/…/styles.css`) | Google Fonts v13 build — identified by SHA-256 | OFL-1.1 |
+| `gabarito/` | [Gabarito](https://github.com/naipefoundry/gabarito) (web font, the home page's) | 5.3.1 (`@fontsource-variable`) | OFL-1.1 |
 
 Each folder has its own README with the exact file size, SHA-256, source URL,
 consumers, and update instructions. `jsqr/` and `qrcode/` are easy to confuse

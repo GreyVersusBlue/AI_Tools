@@ -56,10 +56,10 @@ try {
   let page = await prepPage(browser, base, { width: 1280, height: 800 });
   await page.goto(`${base}/index.html`);
   await settle(page, 800);
-  const chips = await page.evaluate(() => [...document.querySelectorAll('.quick a')].map(a => ({
-    t: a.textContent.trim(), href: a.getAttribute('href'), bottom: a.getBoundingClientRect().bottom, shown: !!(a.offsetWidth && a.offsetHeight), vh: innerHeight })));
-  check(chips.length >= 6 && chips.length <= 8, `index: 6 to 8 popular chips (${chips.length})`);
-  check(chips.every(c => c.shown && c.bottom > 0 && c.bottom <= c.vh), 'index: every chip is above the fold at 1280x800');
+  const chips = await page.evaluate(() => [...document.querySelectorAll('#popularRows a.row')].map(a => ({
+    t: a.querySelector('.name').textContent.trim(), href: a.getAttribute('href'), bottom: a.getBoundingClientRect().bottom, shown: !!(a.offsetWidth && a.offsetHeight), vh: innerHeight })));
+  check(chips.length >= 8, `index: at least 8 popular tools on Start here (${chips.length})`);
+  check(chips.every(c => c.shown) && chips.filter(c => c.bottom > 0 && c.bottom <= c.vh).length >= 8, 'index: at least 8 popular tools are above the fold at 1280x800');
   for (const c of chips) {
     const p = path.join(SITE, decodeURIComponent(c.href));
     check(fs.existsSync(p), `index: chip "${c.t}" links an existing page (${c.href})`);
