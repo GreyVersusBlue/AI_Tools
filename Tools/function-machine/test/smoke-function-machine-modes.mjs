@@ -103,7 +103,7 @@ try {
     const ticks = await page.$$eval('#graph .g-tick', ts => ts.map(t => [t.getAttribute('text-anchor'), t.textContent]));
     const xt = ticks.filter(t => t[0] === 'middle').map(t => t[1]), yt = ticks.filter(t => t[0] === 'end').map(t => t[1]);
     ok(xt.length >= 7 && new Set(xt).size === xt.length && yt.length >= 4 && yt.length <= 14 && new Set(yt).size === yt.length, 'the graph has a readable scale (x: ' + xt.join(' ') + '; y: ' + yt.join(' ') + ')');
-    const inside = await page.$$eval('#graph circle.g-pt', cs => cs.every(c => +c.getAttribute('cx') >= 116 && +c.getAttribute('cx') <= 616 && +c.getAttribute('cy') >= 20 && +c.getAttribute('cy') <= 372));
+    const inside = await page.$$eval('#graph circle.g-pt', cs => cs.every(c => +c.getAttribute('cx') >= 116 && +c.getAttribute('cx') <= 616 && +c.getAttribute('cy') >= 28 && +c.getAttribute('cy') <= 372));
     ok(inside, 'every dot is on the plot, including the largest (3^6 = 729)');
     await shot(page, '01-level5-revealed-graph');
     await page.context().close();
@@ -149,7 +149,7 @@ try {
     ok((await page.$eval('#outTag', t => t.textContent)).includes(p.y) && (await page.$eval('#promptNote', n => n.textContent)).includes(p.y), 'the output is shown on the machine and in the prompt');
     eq(await page.$eval('#suggestBtn', b => b.hidden), true, 'Suggest an input is not offered (its order must not depend on the answer)');
     await feed(page, -90); await feed(page, -80);
-    ok(/too (low|high)/.test(await page.$eval('#feedNote', n => n.textContent)), 'a wrong guess is told low or high');
+    ok(/[Tt]oo (low|high)/.test(await page.$eval('#feedNote', n => n.textContent)), 'a wrong guess is told low or high');
     await page.click('#graphBtn'); await settle(page, 40);
     eq([await page.$$eval('#graph circle.g-pt', c => c.length), await page.$$eval('#graph .g-line, #graph .g-ans, #graph .g-dash', c => c.length)], [2, 0], 'the graph shows the guesses and nothing of the answer before the reveal');
     await page.click('#revealBtn'); await settle(page, 40);
@@ -159,6 +159,8 @@ try {
     ok(p.fw.length === 2 && p.steps[0].word.startsWith(p.fw[1].startsWith('add') ? 'subtract' : 'add'), 'the first undo step reverses the last step the machine does');
     eq([await page.$$eval('#graph .g-ans', c => c.length), await page.$$eval('#graph .g-line', c => c.length), await page.$$eval('#graph .g-dash', c => c.length)], [1, 1, 2], 'the graph now marks the answer, with the line');
     eq(await page.$eval('#graphItBtn', b => b.hidden), false, 'Graph it appears after the reveal (the rule is straight)');
+    eq(await page.$eval('#inTag', t => t.textContent), `IN ${p.x}`, 'after the reveal the machine shows the input it found, not IN ?');
+    ok(!/What went in/.test(await page.$eval('#machineLabel', t => t.textContent)) && (await page.$eval('#machineLabel', t => t.textContent)).includes(`The input was ${p.x}`), 'and its name no longer asks');
     await shot(page, '02-back-revealed');
     await page.click('#revealBtn'); await settle(page, 30);
     eq([await page.$eval('#revealList', l => l.hidden), await page.$eval('#graphItBtn', b => b.hidden)], [true, true], 'Hide puts the answer, the steps and the button away');
@@ -242,41 +244,140 @@ try {
     const ab = await page.evaluate(u => StateLink.decodeState(new URLSearchParams(u.split('?')[1]).get('line')), url);
     const fits = await page.evaluate(([r, pl]) => [pl.a, pl.b].every(p => FuncMachine.evaluate(r, p[0]) === p[1] && Math.abs(p[1]) <= 10), [rule, ab]);
     ok(fits && ab.a[0] === 1 && ab.b[0] === 2 || fits, 'the link carries two points of the rule, inside the plane');
-    ok(/Opened the line in Slope/.test(await page.$eval('#feedNote', n => n.textContent)), 'the page says it opened the line');
+    ok(/Opened the line in a new tab/.test(await page.$eval('#feedNote', n => n.textContent)) && /Slope & Line Explorer/.test(await page.$eval('#srNote', n => n.textContent)), 'the page says it opened the line (short on the stage, in full for a screen reader)');
     await page.context().close();
 
-    // 110 receives
-    const p110 = await prepPage(browser, BASE, { width: 1280, height: 720 });
-    await p110.addInitScript(() => { if (localStorage.getItem('slope_settings') === null) localStorage.setItem('slope_settings', JSON.stringify({ two: true })); });
+    // 110 receives (a fresh page per case; the stored record is read byte for byte)
     const link = url.replace(/^.*\/Tools\//, `${BASE}/Tools/`);
-    await p110.goto(link, { waitUntil: 'load' }); await settle(p110, 200);
-    const eq1 = await p110.$eval('#eqOut', n => n.textContent);
-    ok(/Line 1 is now the line from Function Machine/.test(await p110.$eval('#arrivalNote', n => n.textContent)), '110 says line 1 came from Function Machine');
-    ok(/Line 2 \(C, D\) is as you left it/.test(await p110.$eval('#arrivalNote', n => n.textContent)), 'and that line 2 is untouched');
-    ok(eq1.length > 3, '110 shows the equation (' + eq1 + ')');
-    eq(await p110.evaluate(() => location.search), '', 'the link is cleared from the address');
-    const c0 = await p110.$$eval('#handles [aria-valuetext]', hs => hs.map(h => h.getAttribute('aria-valuetext')));
-    ok(c0.some(t => t.startsWith('A at') && t.includes(`(${ab.a[0]}, ${ab.a[1]})`)) && c0.some(t => t.startsWith('B at') && t.includes(`(${ab.b[0]}, ${ab.b[1]})`)) && c0.some(t => t.startsWith('C at')), 'A and B are the two points; C is still there');
-    eq(await p110.$eval('#arrivalUndo', b => b.hidden), false, 'Undo is offered');
-    await shot(p110, '04-110-arrival');
-    await p110.click('#arrivalUndo'); await settle(p110, 60);
-    const back = await p110.$$eval('#handles [aria-valuetext]', hs => hs.map(h => h.getAttribute('aria-valuetext')));
-    ok(back.some(t => t.startsWith('A at') && t.includes('(-3, -1)') || t.includes(`${M}3, ${M}1`)) && back.some(t => t.startsWith('B at') && t.includes('(3, 2)')), 'Undo puts A and B back');
-    eq(await p110.$eval('#arrivalUndo', b => b.hidden), true, 'and Undo goes away');
-    eq(await p110.evaluate(() => JSON.parse(localStorage.getItem('slope_settings') || '{}')), { two: true }, 'nothing was saved by arriving');
-    // junk links change nothing
-    for (const junk of ['not-a-link', StateLinkEncode({ a: [0, 0], b: [0, 0] }), StateLinkEncode({ a: [0, 0], b: [11, 2] }), StateLinkEncode({ a: 'x', b: [1, 1] })]) {
-      await p110.goto(`${BASE}/Tools/110-slope-line-explorer.html?line=${junk}`, { waitUntil: 'load' }); await settle(p110, 120);
-      const t = await p110.$$eval('#handles [aria-valuetext]', hs => hs.map(h => h.getAttribute('aria-valuetext')).slice(0, 2));
-      ok(t.length === 2 && t[1].includes('(3, 2)') && !(await p110.$eval('#arrivalBox', b => b.hidden)) && (await p110.$eval('#arrivalUndo', b => b.hidden)), `a bad link (${junk.slice(0, 12)}) changes nothing and says so`);
+    const open110 = async (stored, to) => {
+      const q = await prepPage(browser, BASE, { width: 1280, height: 720 });
+      await q.addInitScript(([v]) => { if (v !== null && localStorage.getItem('slope_settings') === null) localStorage.setItem('slope_settings', v); }, [stored]);
+      await q.goto(to || link, { waitUntil: 'load' }); await settle(q, 200);
+      return q;
+    };
+    const stored = q => q.evaluate(() => localStorage.getItem('slope_settings'));
+    const pts110 = q => q.$$eval('#handles [aria-valuetext]', hs => hs.map(h => h.getAttribute('aria-valuetext')));
+    const TWO = JSON.stringify({ two: true });
+    {
+      const p110 = await open110(TWO);
+      const eq1 = await p110.$eval('#eqOut', n => n.textContent);
+      const note1 = await p110.$eval('#arrivalNote', n => n.textContent);
+      ok(/Line 1 is now the line from Function Machine/.test(note1) && /Line 2 \(C, D\) is as you left it/.test(note1), '110 says line 1 came from Function Machine and line 2 is untouched');
+      ok(eq1.length > 3, '110 shows the equation (' + eq1 + ')');
+      eq(await p110.evaluate(() => location.search), '', 'the link is cleared from the address');
+      const c0 = await pts110(p110);
+      ok(c0.some(t => t.startsWith('A at') && t.includes(`(${ab.a[0]}, ${ab.a[1]})`)) && c0.some(t => t.startsWith('B at') && t.includes(`(${ab.b[0]}, ${ab.b[1]})`)) && c0.some(t => t.startsWith('C at')), 'A and B are the two points; C is still there');
+      eq(await stored(p110), TWO, 'arriving saves nothing: the stored record is byte for byte what it was');
+      eq(await p110.$eval('#arrivalUndo', b => b.hidden), false, 'Undo is offered');
+      await shot(p110, '04-110-arrival');
+      await p110.click('#arrivalUndo'); await settle(p110, 60);
+      const back = await pts110(p110);
+      ok(back.some(t => t.startsWith('A at') && /\(.?3, .?1\)/.test(t.replace(M, '-'))) && back.some(t => t.startsWith('B at') && t.includes('(3, 2)')), 'Undo puts A and B back');
+      eq(await p110.$eval('#arrivalUndo', b => b.hidden), true, 'and Undo goes away');
+      ok(await p110.evaluate(() => document.activeElement && document.activeElement.closest('#handles') !== null), 'focus goes to a point after Undo, not the body');
+      eq(await stored(p110), TWO, 'Undo saved nothing either');
+      await p110.context().close();
     }
-    // Proportional pinned A: released, said, and Undo restores it
-    await p110.addInitScript(() => { localStorage.setItem('slope_settings', JSON.stringify({ prop: true })); });
-    await p110.goto(link, { waitUntil: 'load' }); await settle(p110, 200);
-    ok(/Proportional is off/.test(await p110.$eval('#arrivalNote', n => n.textContent)), 'a pinned A is released and the page says so');
-    await p110.click('#arrivalUndo'); await settle(p110, 60);
-    eq(await p110.$eval('#propSw', b => b.checked), true, 'Undo turns Proportional back on');
-    await p110.context().close();
+    // after the arrival, every switch / change takes Undo away and the page stays true
+    for (const [name, act] of [
+      ['Proportional', q => q.check('#propSw')], ['Second line off', q => q.uncheck('#twoSw')], ['Shade', q => q.check('#shadeSw')], ['half units', q => q.check('#halfBox')],
+      ['Challenge', q => q.click('#challengeBtn')], ['a key move of B', async q => { await q.focus('#handles [aria-valuetext^="B at"]'); await q.keyboard.press('ArrowUp'); }],
+    ]) {
+      const p110 = await open110(TWO);
+      const before = await pts110(p110);
+      await act(p110); await settle(p110, 80);
+      eq(await p110.$eval('#arrivalUndo', b => b.hidden), true, `${name} after the arrival: Undo is taken away`);
+      ok(/Undo is no longer offered/.test(await p110.$eval('#arrivalNote', n => n.textContent)), `${name}: and the page says so`);
+      if (name === 'Proportional') {
+        const k = await p110.$eval('#kOut', n => n.textContent), a = (await pts110(p110)).find(t => t.startsWith('A'));
+        ok(/origin/.test(a) && before.length > 0 && k.length > 0, 'Proportional pins A to the origin and reads k, as it always does');
+      }
+      await p110.context().close();
+    }
+    // Proportional saved on: the line waits for the teacher's button; nothing changes until then
+    {
+      const PROP = JSON.stringify({ prop: true });
+      const p110 = await open110(PROP);
+      const first = await pts110(p110);
+      eq(await stored(p110), PROP, 'with Proportional saved on, arriving leaves the record exactly as it was');
+      ok(first.some(t => t.startsWith('A fixed at the origin')) && !(await p110.$eval('#arrivalUse', b => b.hidden)) && (await p110.$eval('#arrivalUndo', b => b.hidden)), 'A stays at the origin and a button offers the line');
+      await p110.reload({ waitUntil: 'load' }); await settle(p110, 150);
+      eq([await stored(p110), await p110.$eval('#propSw', b => b.checked)], [PROP, true], 'after a reload Proportional is still on');
+      await p110.context().close();
+      const p2 = await open110(PROP);
+      await p2.click('#arrivalUse'); await settle(p2, 80);
+      eq(await p2.$eval('#propSw', b => b.checked), false, 'the button is the teacher\'s own choice: Proportional goes off');
+      ok(/Proportional is off/.test(await p2.$eval('#arrivalNote', n => n.textContent)), 'and the page says so');
+      await p2.click('#arrivalUndo'); await settle(p2, 80);
+      eq([await p2.$eval('#propSw', b => b.checked), await p2.$eval('#slopeOut', n => n.textContent.length > 0), await stored(p2)], [true, true, PROP], 'Undo turns Proportional back on, with A at the origin, and the record is as it was');
+      ok((await pts110(p2)).some(t => t.startsWith('A fixed at the origin')), 'A is at the origin again');
+      await p2.context().close();
+    }
+    // junk and degenerate links change nothing and say so plainly
+    for (const junk of ['not-a-link', StateLinkEncode({ a: [0, 0], b: [0, 0] }), StateLinkEncode({ a: [0, 0], b: [0.1, 0.1] }), StateLinkEncode({ a: [3, 3], b: [3.2, 2.8] }), StateLinkEncode({ a: [0, 0], b: [11, 2] }), StateLinkEncode({ a: 'x', b: [1, 1] })]) {
+      const p110 = await open110(null, `${BASE}/Tools/110-slope-line-explorer.html?line=${junk}`);
+      const t = (await pts110(p110)).slice(0, 2);
+      const msg = await p110.$eval('#arrivalNote', n => n.textContent);
+      ok(t.length === 2 && t[1].includes('(3, 2)') && !(await p110.$eval('#arrivalBox', b => b.hidden)) && (await p110.$eval('#arrivalUndo', b => b.hidden)) && /two different points between/.test(msg), `a bad link (${decodeURIComponent(junk).slice(0, 14)}) changes nothing and says so plainly`);
+      eq(await stored(p110), null, 'and saves nothing');
+      await p110.context().close();
+    }
+  }
+
+  // ---- fix pass 1: titles, stale print, level 5 repeats, the key's layout, a line with no grid points ----
+  {
+    const page = await open();
+    await use(page, 1, 'two', 5);
+    eq([await page.$eval('#machineLabel', t => t.textContent), (await page.$eval('#machinesLabel', t => t.textContent)).length > 10], ['', true], 'two machines: the undisplayed single machine has no title');
+    await page.selectOption('#modeSelect', 'guess'); await settle(page, 30);
+    eq(await page.$eval('#machinesLabel', t => t.textContent), '', 'guess: the undisplayed pair of machines keeps no title, so no old rule');
+    await page.selectOption('#modeSelect', 'two'); await page.click('#revealBtn'); await page.click('#revealBtn'); await settle(page, 20);
+    await page.selectOption('#modeSelect', 'guess'); await settle(page, 30);
+    const left = await page.evaluate(() => document.getElementById('machinesLabel').textContent + document.getElementById('m1Rule').textContent + document.getElementById('m2Rule').textContent);
+    eq(left, '', 'a mode switch leaves no rule in the undisplayed machines');
+    await page.context().close();
+
+    const p2 = await open();
+    await use(p2, 4, 'back', 21);
+    await feed(p2, 3);
+    await p2.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); });
+    const first = await p2.$eval('#printArea .fm-sheet', s => s.innerText);
+    await p2.fill('#seedInput', '22'); await p2.dispatchEvent('#seedInput', 'change'); await settle(p2, 40);
+    await p2.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); });
+    const second = await p2.$eval('#printArea .fm-sheet', s => s.innerText);
+    const want = await p2.evaluate(() => FuncMachine.text(FuncMachine.backProblem(4, 22).rule));
+    ok(first !== second && second.includes(want), 'Ctrl+P after the problem changed prints the sheet on the page now, not the earlier one');
+    const heads = await p2.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); const k = document.querySelectorAll('#printArea .fm-sheet')[1]; return k ? [...k.querySelectorAll('.fm-ans')].map(a => [a.querySelector('.fm-ans-head').textContent, a.querySelector('.fm-ans-steps').textContent]) : []; });
+    ok(heads.length === 6 && heads.every(([h, s2]) => /Output:\s+\S+$/.test(h) && /^Undo:/.test(s2)), 'the printed key puts the output on its own line and the steps on the next, so 9 and 9 - 2 are never run together');
+    await p2.context().close();
+
+    const p3 = await open();
+    await use(p3, 5, 'guess', 3);
+    let repeats = 0, prev = await p3.evaluate(() => JSON.stringify(FuncMachine.ruleFor(5, +document.getElementById('seedInput').value)));
+    for (let i = 0; i < 60; i++) {
+      await p3.click('#newBtn'); await settle(p3, 5);
+      const cur = await p3.evaluate(() => JSON.stringify(FuncMachine.ruleFor(5, +document.getElementById('seedInput').value)));
+      if (cur === prev) repeats++;
+      prev = cur;
+    }
+    eq(repeats, 0, 'level 5: New rule never gives the same rule twice in a row (60 presses)');
+    await p3.selectOption('#levelSelect', '2'); await settle(p3, 20);
+    await p3.context().close();
+
+    // a straight combined rule with no two points on the explorer's grid says so, after the last reveal only
+    const p4 = await open();
+    await p4.selectOption('#modeSelect', 'two');
+    const none = await p4.evaluate(() => { for (let s = 1; s < 3000; s++) { const q = FuncMachine.makePair(2, s), k = FuncMachine.compose(q.r1, q.r2); if (!FuncMachine.linePoints(x => FuncMachine.evaluate(k.rule, x), [])) return s; } return null; });
+    ok(none !== null, 'some level 2 pairs have no two points on the grid (found one: ' + none + ')');
+    if (none) {
+      await p4.selectOption('#levelSelect', '2'); await p4.selectOption('#modeSelect', 'two');
+      await p4.fill('#seedInput', String(none)); await p4.dispatchEvent('#seedInput', 'change'); await settle(p4, 40);
+      eq([await p4.$eval('#graphItNote', n => n.hidden), await p4.$eval('#graphItBtn', b => b.hidden)], [true, true], 'before the reveal: neither the button nor the note');
+      for (let i = 0; i < 5 && !/^Hide/.test(await p4.$eval('#revealBtn', b => b.textContent)); i++) await p4.click('#revealBtn');
+      await settle(p4, 30);
+      eq([await p4.$eval('#graphItNote', n => n.hidden), await p4.$eval('#graphItBtn', b => b.hidden), (await p4.$eval('#graphItNote', n => n.textContent)).length > 10], [false, true, true], 'after the last reveal the page says there is no Graph it, and why');
+    }
+    await p4.context().close();
   }
 
   // ---- the saved mode ----
@@ -342,6 +443,8 @@ try {
     { name: 'back-L2', level: 2, mode: 'back', seed: 12, xs: [1, 2, 3] },
     { name: 'two-L2', level: 2, mode: 'two', seed: 5, xs: [1, 2, 3, 4] },
     { name: 'two-L1', level: 1, mode: 'two', seed: 19, xs: [1, 2, 3, 4, 5] },
+    { name: 'guess-L2-10rows', level: 2, mode: 'guess', seed: 4, xs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+    { name: 'two-L2-10rows', level: 2, mode: 'two', seed: 31, xs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
   ];
   async function audit(page) {
     return page.evaluate(() => {
@@ -352,7 +455,7 @@ try {
       if (document.documentElement.scrollWidth > document.documentElement.clientWidth) bad.push('page scrolls sideways');
       const inside = (r, box, what) => { if (r.width && (r.left < box.left - 1 || r.right > box.right + 1)) bad.push(what + ' leaves its box'); };
       area.querySelectorAll('*').forEach(n => {
-        if (n.closest('svg') || n.closest('[hidden]') || n.classList.contains('fm-sr') || getComputedStyle(n).display === 'none') return;
+        if (n.closest('svg') || n.closest('[hidden]') || n.classList.contains('fm-sr') || n.tagName === 'CAPTION' || getComputedStyle(n).display === 'none') return;
         const own = [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim());
         if (!own) return;
         const r = n.getBoundingClientRect();
@@ -372,7 +475,7 @@ try {
           const r = t.getBoundingClientRect();
           if (r.left < sr.left - 1 || r.right > sr.right + 1 || r.top < sr.top - 1 || r.bottom > sr.bottom + 1) bad.push('svg text "' + t.textContent.slice(0, 14) + '" leaves its picture');
           const fs = parseFloat(getComputedStyle(t).fontSize) * scale;
-          if (fs < 23.5 && !(sv.id === 'graph' && sr.width < 600)) small.push('svg ' + (t.getAttribute('class') || '') + ' ' + fs.toFixed(1) + ' "' + t.textContent.slice(0, 12) + '"');
+          if (fs < 23.5 && !(sv.id === 'graph' && (sr.width < 600 || full))) small.push('svg ' + (t.getAttribute('class') || '') + ' ' + fs.toFixed(1) + ' "' + t.textContent.slice(0, 12) + '"');
         });
         // a rule inside its machine
         [['machineRule', 'machine .m-body'], ['m1Rule', null], ['m2Rule', null]].forEach(([id]) => {
@@ -383,7 +486,20 @@ try {
           if (tr.left < br.left + 4 || tr.right > br.right - 4) bad.push(id + ' leaves its machine');
         });
       });
-      void full;
+      document.querySelectorAll('#revealList .calc').forEach(c => { if (!c.closest('[hidden]') && c.getClientRects().length > 1) bad.push('a calculation wraps: ' + c.textContent); });
+      if (full) {
+        const H = window.innerHeight, W = window.innerWidth;
+        if (area.scrollHeight > area.clientHeight + 1) bad.push('fullscreen stage scrolls (' + area.scrollHeight + ' > ' + area.clientHeight + ')');
+        const parts = [['stage-top', '.stage-top'], ['machine', '#machine'], ['machines', '#machines'], ['prompt', '#promptNote'], ['banner', '#ruleBanner'], ['reveal list', '#revealList'], ['last in/out', '#lastIO'],
+          ['feed row', '.feed-row'], ['note', '#feedNote'], ['table', '#ioTable'], ['table buttons', '.table-col > .btnrow'], ['graph', '#graph']];
+        parts.forEach(([name, sel]) => {
+          const n = document.querySelector(sel);
+          if (!n || n.hidden || n.closest('[hidden]') || getComputedStyle(n).display === 'none') return;
+          const r = n.getBoundingClientRect();
+          if (!r.height) return;
+          if (r.bottom > H + 0.5 || r.right > W + 0.5 || r.top < -0.5) bad.push(name + ' is outside the window (bottom ' + Math.round(r.bottom) + ' of ' + H + ', right ' + Math.round(r.right) + ' of ' + W + ')');
+        });
+      }
       return { bad, small };
     });
   }
@@ -396,14 +512,36 @@ try {
       for (const fullscreen of [false, true]) {
         if (fullscreen) { await page.click('#fullscreenBtn'); await settle(page, 150); }
         for (const phase of ['hidden', 'revealed']) {
-          if (phase === 'revealed') { const max = su.mode === 'two' ? 4 : 1; for (let i = 0; i < max; i++) await page.click(fullscreen ? '#stageArea #revealBtn' : '#revealBtn'); await settle(page, 60); }
+          if (phase === 'hidden') { for (let i = 0; i < 6 && !/^Reveal/.test(await page.$eval('#revealBtn', b => b.textContent)); i++) { await page.click('#revealBtn'); await settle(page, 20); } await settle(page, 60); }
+          if (phase === 'revealed') { for (let i = 0; i < 6 && !/^Hide/.test(await page.$eval('#revealBtn', b => b.textContent)); i++) { await page.click('#revealBtn'); await settle(page, 20); } await settle(page, 60); }
           const a = await audit(page);
-          if (w === 1280 || fullscreen === false || a.bad.length) eq(a.bad, [], `${su.name} ${w}x${h} ${fullscreen ? 'fullscreen' : 'page'} ${phase}: everything inside its box`);
-          if (w === 1280 && h === 720 && !fullscreen) eq(a.small, [], `${su.name} 1280x720 page ${phase}: stage text is at least 24 px`);
-          if (w === 1280 && h === 720 && su.name !== 'guess-L4') await shot(page, `${su.name}-${w}x${h}-${fullscreen ? 'full' : 'page'}-${phase}`);
+          eq(a.bad, [], `${su.name} ${w}x${h} ${fullscreen ? 'fullscreen' : 'page'} ${phase}: everything inside its box`);
+          if (w === 1280 && h === 720) eq(a.small, [], `${su.name} 1280x720 ${fullscreen ? 'fullscreen' : 'page'} ${phase}: stage text is at least 24 px (the graph's numbers as large as fit)`);
+          if (fullscreen && w < 1920) await shot(page, `${su.name}-${w}x${h}-full-${phase}`);
+          if (w === 1280 && h === 720 && !fullscreen && su.name !== 'guess-L4') await shot(page, `${su.name}-${w}x${h}-${fullscreen ? 'full' : 'page'}-${phase}`);
           if (w === 1024 && h === 768 && (su.name === 'two-L2' || su.name === 'back-L4')) await shot(page, `${su.name}-${w}x${h}-${fullscreen ? 'full' : 'page'}-${phase}`);
           if (w === 1920 && h === 1080 && su.name === 'two-L2' && !fullscreen) await shot(page, `${su.name}-${w}x${h}-page-${phase}`);
         }
+        if (fullscreen) { await page.click('#exitFullscreenBtn'); await settle(page, 100); }
+      }
+      await page.context().close();
+    }
+  }
+
+  // ---- the machine's column does not jump when a rule is shown or hidden ----
+  for (const [w, h] of [[1280, 720], [1024, 768]]) {
+    for (const su of SETUPS.slice(0, 5)) {
+      const page = await open({ width: w, height: h });
+      await use(page, su.level, su.mode, su.seed);
+      for (const x of su.xs.slice(0, 3)) await feed(page, x);
+      for (const fullscreen of [false, true]) {
+        if (fullscreen) { await page.click('#fullscreenBtn'); await settle(page, 150); }
+        const pos = () => page.evaluate(() => ['#machine', '#machines', '#lastIO', '.feed-row', '.table-col'].map(s => { const n = document.querySelector(s); const r = n && getComputedStyle(n).display !== 'none' ? n.getBoundingClientRect() : null; return r ? [Math.round(r.top + window.scrollY), Math.round(r.left)] : null; }));
+        for (let i = 0; i < 6 && !/^Reveal/.test(await page.$eval('#revealBtn', b => b.textContent)); i++) await page.click('#revealBtn');
+        const before = await pos();
+        const seen = [];
+        for (let i = 0; i < 6 && !/^Hide/.test(await page.$eval('#revealBtn', b => b.textContent)); i++) { await page.click('#revealBtn'); await settle(page, 20); seen.push(await pos()); }
+        eq(seen.map(p => JSON.stringify(p)).filter(p => p !== JSON.stringify(before)), [], `${su.name} ${w}x${h} ${fullscreen ? 'fullscreen' : 'page'}: the machine, the last line, the input box and the table stay where they were through every reveal`);
         if (fullscreen) { await page.click('#exitFullscreenBtn'); await settle(page, 100); }
       }
       await page.context().close();

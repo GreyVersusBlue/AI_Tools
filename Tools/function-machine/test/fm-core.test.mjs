@@ -290,6 +290,8 @@ function checks(F, report) {
       eq(F.linePoints(x => 2 * x + 3, [1, 2]), [[1, 5], [2, 7]], 'the class\'s own inputs come first');
       eq(F.linePoints(x => 2 * x + 3, [9]), [[0, 3], [1, 5]], 'an input whose output is off the plane is skipped');
       eq(F.linePoints(x => 100 * x + 50, []), null, 'no two points: null (the button is not shown)');
+      eq(F.linePoints(x => 12 * x + 11, []), [[-1, -1], [-0.5, 5]], 'a steep line with one whole point gets half-unit points that 110 can hold');
+      ok(F.linePoints(x => 2 * x + 3, [9, 1]).every(p => Number.isInteger(p[0]) && Number.isInteger(p[1])), 'and are whole');
       ok([1, 2, 4].every(l => F.isLinear(F.ruleFor(l, 5))) && [3, 5].every(l => !F.isLinear(F.ruleFor(l, 5))), 'levels 1, 2 and 4 are straight, 3 and 5 are not');
     }
 

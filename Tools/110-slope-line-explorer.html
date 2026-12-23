@@ -70,9 +70,10 @@
      "Graph it" (WM15, AI-471), { a: [x1, y1], b: [x2, y2] }, each coordinate
      within 10 of zero. It sets LINE 1 only (A and B, to the nearest half unit);
      line 2 (C, D), the three switches, the form and the table's start are not
-     touched, except that a pinned A (Proportional) is released, which the page
-     says. The page says what arrived and offers Undo, which puts back the
-     points, and Proportional, as they were. Nothing is saved by arriving. -->
+     touched. With Proportional on, the line waits for a button (a pinned A
+     cannot be where the line puts it). The page says what arrived and offers
+     Undo, which puts back what the arrival changed; the first later change of
+     the points or a switch takes Undo away and says so. Nothing is saved by arriving. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/print-kit.js"></script>
@@ -257,6 +258,7 @@
       <div id="arrivalBox" hidden>
         <p class="status-note arrival" id="arrivalNote" role="status"></p>
         <button type="button" class="secondary" id="arrivalUndo" hidden>Undo</button>
+        <button type="button" class="secondary" id="arrivalUse" hidden>Turn Proportional off and use this line</button>
       </div>
       <h2>Slope</h2>
       <p class="big" id="slopeOut"></p>
@@ -345,7 +347,7 @@
    'snapshotBtn', 'previewBtn', 'printBtn', 'snapNote', 'printArea',
    'slopes2', 'tag1', 'line2Box', 'tag2', 'eq2Out', 'systemBox', 'relOut', 'ixOut', 'propBox', 'kOut',
    'shadeBox', 'rel1Sel', 'ineq1Out', 'test1Out', 'shade2', 'rel2Sel', 'ineq2Out', 'test2Out', 'solOut', 'legendOut',
-   'twoSw', 'propSw', 'shadeSw', 'arrivalBox', 'arrivalNote', 'arrivalUndo'
+   'twoSw', 'propSw', 'shadeSw', 'arrivalBox', 'arrivalNote', 'arrivalUndo', 'arrivalUse'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) {
@@ -928,6 +930,7 @@
     var q = [K.snap(p[0], st.half), K.snap(p[1], st.half)];
     if (q[0] === pts[k][0] && q[1] === pts[k][1]) return false;
     pts[k] = q;
+    touched();
     return true;
   }
   function startDrag(k, e) {
@@ -979,6 +982,7 @@
     save(); syncControls(); render();
   });
   els.halfBox.addEventListener('change', function () {
+    touched();
     st.half = els.halfBox.checked;
     if (!st.half) {
       ['A', 'B', 'C', 'D'].forEach(function (k) { pts[k] = [K.snap(pts[k][0], false), K.snap(pts[k][1], false)]; });
@@ -988,6 +992,7 @@
   });
   /* The three switches. Each is stored only while on, so turning it off leaves the save as it was. */
   function setSwitch(name, on) {
+    touched();
     if (on) st[name] = true; else delete st[name];
     if (name === 'prop') {
       if (on) { savedA = pts.A.slice(); pts.A = [0, 0]; }
@@ -1017,6 +1022,7 @@
 
   function newSeed() { return 1 + Math.floor(Math.random() * 999999); }
   function openChallenge(seed) {
+    touched();
     var c = K.challenge(seed), wasProp = !!st.prop;
     if (wasProp) setSwitch('prop', false);            // a challenge sets both points, so A cannot stay at the origin
     pts.A = c.A.slice();
@@ -1193,45 +1199,84 @@
   syncControls();
   render();
 
-  /* ---------- ?line= from 099 Function Machine (WM15): line 1 only, said on the page, with an Undo ---------- */
-  var arrivalBack = null;
-  function isLine(p) {
+  /* ---------- ?line= from 099 Function Machine (WM15): line 1 only, said on the page, with an Undo ----------
+     Arriving saves nothing. With Proportional on (A pinned to the origin) the line is held until the teacher
+     says "Turn Proportional off and use this line", which is his own change. Undo puts back what the arrival
+     itself changed (A, B, and Proportional if the button turned it off); the first later change of the points
+     or of any switch takes Undo away and says so, so Undo never restores a state that no longer fits. */
+  var arrivalBack = null, pending = null;
+  var BAD_LINK = 'That link does not hold two different points between ' + K.MINUS + '10 and 10, so nothing was changed.';
+  function snapLine(p) {
     function pt(q) { return Array.isArray(q) && q.length === 2 && q.every(function (v) { return typeof v === 'number' && isFinite(v) && Math.abs(v) <= LIM; }); }
-    return !!p && typeof p === 'object' && pt(p.a) && pt(p.b) && (p.a[0] !== p.b[0] || p.a[1] !== p.b[1]);
+    if (!p || typeof p !== 'object' || !pt(p.a) || !pt(p.b)) return null;
+    var a = [K.snap(p.a[0], true), K.snap(p.a[1], true)], b = [K.snap(p.b[0], true), K.snap(p.b[1], true)];
+    return a[0] === b[0] && a[1] === b[1] ? null : { a: a, b: b };
   }
-  function showArrival(text, withUndo) {
+  function showArrival(text, undo, use) {
     els.arrivalBox.hidden = false;
     els.arrivalNote.textContent = text;
-    els.arrivalUndo.hidden = !withUndo;
+    els.arrivalUndo.hidden = !undo;
+    els.arrivalUse.hidden = !use;
   }
-  function receiveLine(p) {
-    var a = [K.snap(p.a[0], true), K.snap(p.a[1], true)], b = [K.snap(p.b[0], true), K.snap(p.b[1], true)];
+  /* called by every later change of the points or the switches */
+  function touched() {
+    if (!arrivalBack) return;
+    arrivalBack = null;
+    showArrival('Undo is no longer offered: you have changed the points or a switch since the line arrived.', false, false);
+  }
+  function applyLine(l) {
     arrivalBack = { A: pts.A.slice(), B: pts.B.slice(), hidden: hidden, prop: !!st.prop, savedA: savedA ? savedA.slice() : null };
     var wasProp = !!st.prop;
-    if (wasProp) setSwitch('prop', false);            // a pinned A cannot be where the line puts it
-    pts.A = a; pts.B = b; hidden = false;
-    var l = K.line(pts.A, pts.B);
+    var keep = arrivalBack;
+    try { keep.raw = localStorage.getItem(KEY); } catch (e) { keep.raw = null; }
+    if (wasProp) setSwitch('prop', false);            // only ever from the teacher's own button
+    arrivalBack = keep;
+    pts.A = l.a; pts.B = l.b; hidden = false;
+    var line = K.line(pts.A, pts.B);
     render();
-    showArrival('Line 1 is now the line from Function Machine: A ' + coordText(a) + ' and B ' + coordText(b) +
-      (l.kind === 'line' ? ', ' + K.equation(l, 'slope-intercept', pts.A) : '') + '. ' +
+    showArrival('Line 1 is now the line from Function Machine: A ' + coordText(l.a) + ' and B ' + coordText(l.b) +
+      (line.kind === 'line' ? ', ' + K.equation(line, 'slope-intercept', pts.A) : '') + '. ' +
       (st.two ? 'Line 2 (C, D) is as you left it. ' : '') + (wasProp ? 'Proportional is off, so A can be here. ' : '') +
-      'Your other choices here are not changed.', true);
+      'Your other choices here are not changed, and nothing was saved.', true, false);
     els.arrivalUndo.focus();
+  }
+  function receiveLine(p) {
+    var l = snapLine(p);
+    if (!l) { showArrival(BAD_LINK, false, false); return false; }
+    if (st.prop) {
+      pending = l;
+      showArrival('A line for line 1 came from Function Machine, A ' + coordText(l.a) + ' and B ' + coordText(l.b) +
+        ', but Proportional is on and keeps A at the origin. Nothing was changed.', false, true);
+      return true;
+    }
+    applyLine(l);
     return true;
   }
+  els.arrivalUse.addEventListener('click', function () {
+    var l = pending;
+    if (!l) return;
+    pending = null;
+    applyLine(l);
+  });
   els.arrivalUndo.addEventListener('click', function () {
     var b = arrivalBack;
     if (!b) return;
     arrivalBack = null;
     pts.B = b.B.slice(); pts.A = b.A.slice(); hidden = b.hidden;
-    if (b.prop) { setSwitch('prop', true); savedA = b.savedA ? b.savedA.slice() : null; pts.A = [0, 0]; }
+    if (b.prop) {
+      setSwitch('prop', true); savedA = b.savedA ? b.savedA.slice() : null; pts.A = [0, 0];
+      try { if (b.raw === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, b.raw); } catch (e) { /* the record stays as the switch wrote it */ }
+    }
     syncHandles(); render();
-    showArrival('Undone: line 1 is back where it was.', false);
+    showArrival('Undone: line 1 is back where it was.', false, false);
+    var h = handles.A.getAttribute('tabindex') === '0' ? handles.A : handles.B;
+    h.focus();
   });
   Share.receive({
     param: 'line',
-    validate: isLine,
-    onError: function (m) { showArrival(m || 'That link could not be read, so nothing was changed.', false); },
+    validate: function (p) { return !!snapLine(p); },
+    errorMessage: BAD_LINK,
+    onError: function (m) { showArrival(m || BAD_LINK, false, false); },
     onState: receiveLine
   });
 })();

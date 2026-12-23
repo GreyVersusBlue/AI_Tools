@@ -106,7 +106,7 @@ try {
     await page.click('#graphBtn'); await settle(page, 50);
     eq([await page.$$eval('#graph circle.g-pt', c => c.length), await page.$$eval('#graph path.g-line', p => p.length)], [4, 1],
       'Show the graph: one dot per row, and the rule\'s line since it is revealed');
-    const inside = await page.$$eval('#graph circle.g-pt', cs => cs.every(c => { const x = +c.getAttribute('cx'), y = +c.getAttribute('cy'); return x >= 116 && x <= 616 && y >= 20 && y <= 372; }));
+    const inside = await page.$$eval('#graph circle.g-pt', cs => cs.every(c => { const x = +c.getAttribute('cx'), y = +c.getAttribute('cy'); return x >= 116 && x <= 616 && y >= 28 && y <= 372; }));
     ok(inside, 'every dot is on the plot');
     await page.click('#revealBtn'); await settle(page, 50);
     eq([await page.$eval('#machineQ', t => t.getAttribute('visibility')), await page.$eval('#ruleBanner', b => b.hidden), await page.$$eval('#graph path.g-line', p => p.length)],

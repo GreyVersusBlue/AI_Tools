@@ -375,18 +375,23 @@
   }
 
   /* ---- "Graph it in Slope & Line Explorer": two points of a straight rule on 110's plane ---- */
-  /* f is the rule as a function; `xs` the inputs the class used. Two whole-number points, both
-     coordinates from −10 to 10, the class's own inputs first. null when there are not two. */
+  /* f is the rule as a function; `xs` the inputs the class used. Two points, both coordinates from
+     −10 to 10, the class's own inputs first. Whole-number points when there are two of them; otherwise
+     (a steep line: 6x + 1 has none) points on the half units, which 110 can hold; null when there are
+     not two even then (the page says so). */
   function linePoints(f, xs) {
-    var seen = {}, pts = [];
-    (xs || []).concat([0, 1, 2, 3, -1, 4, 5, -2, 6, -3, 7, -4, 8, -5, 9, -6, 10, -7, -8, -9, -10]).forEach(function (x) {
-      if (pts.length >= 2 || seen[x] || !Number.isInteger(x) || Math.abs(x) > 10) return;
-      seen[x] = 1;
-      var y = f(x);
-      if (Number.isInteger(y) && Math.abs(y) <= 10) pts.push([x, y]);
-    });
-    if (pts.length < 2) return null;
-    return pts.sort(function (p, q) { return p[0] - q[0]; });
+    var order = [0, 1, 2, 3, -1, 4, 5, -2, 6, -3, 7, -4, 8, -5, 9, -6, 10, -7, -8, -9, -10];
+    function pick(step) {
+      var seen = {}, pts = [];
+      (xs || []).concat(order).concat(step === 1 ? [] : order.map(function (v) { return v + 0.5; }).concat(order.map(function (v) { return v - 0.5; }))).forEach(function (x) {
+        if (pts.length >= 2 || seen[x] || Math.abs(x) > 10 || Math.round(x / step) * step !== x) return;
+        seen[x] = 1;
+        var y = f(x);
+        if (Math.round(y / step) * step === y && Math.abs(y) <= 10) pts.push([x, y]);
+      });
+      return pts.length < 2 ? null : pts.sort(function (p, q) { return p[0] - q[0]; });
+    }
+    return pick(1) || pick(0.5);
   }
   function isLinear(rule) { return !!BACK[rule.kind]; }
 
