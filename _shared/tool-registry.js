@@ -1354,8 +1354,8 @@
          discount, extra or money (AI-473: "Money and error"; an unknown tab
          opens "of"). The Money tab's numbers sit under one `mon` field of
          the same key, written only once a Money field has been used: the
-         panel (interest, markup or error; an unknown one opens interest),
-         principal, cost and sales in cents, rate, markup and commission in
+         panel (interest, markup, commission or error; an unknown one opens
+         interest), principal ($1 to $1,000,000), cost and sales in cents, interest rate (0 to 50%), markup and commission in
          tenths of a percent, years 1 to 30, and the measured and accepted
          values in hundredths (they may be negative; accepted is never 0). */
       keys: [

@@ -74,11 +74,26 @@ function checks(P, quiet) {
   eq(P.percentError(-500, -400).pct, 250, 'negative accepted: −5 against −4 is 25%');
   eq(P.percentError(-100, 100).pct, 2000, '−1 against 1 is 200%');
 
+  // ---- rounding signs and a gap that is only rounding
+  const w1 = P.equation.interest(95600, 16, 30).work;
+  ok(/× 30 = \$458\.88 interest, so/.test(w1) && !/458\.88 interest \(rounded/.test(w1), '$956 at 1.6% for 30 years: simple interest is exactly $458.88, "=" and no "rounded"');
+  ok(/rounded to the cent each year ≈ \$1,539\.11/.test(w1), '... and compound, which was rounded, says ≈');
+  ok(/rounded to the cent each year = \$1\.00$/.test(P.equation.interest(100, 0, 5).work), 'nothing rounded: "=", the method still says rounded each year');
+  ok(/≈ \$3,125\.63 interest \(rounded to the cent\)/.test(P.equation.interest(250050, 125, 10).work), 'simple interest that was rounded: ≈ and "rounded to the cent"');
+  ok(/rounded to the cent each year ≈ \$1,157\.63/.test(P.equation.interest(100000, 50, 3).work) && /× 3 = \$150\.00 interest/.test(P.equation.interest(100000, 50, 3).work), '$1,157.625 shown as ≈ $1,157.63, simple $150.00 exact');
+  const neg = P.equation.interest(1200, 2, 3);
+  ok(neg.result.gap < 0n, '$12 at 0.2% for 3 years: compound ends a cent under simple');
+  ok(/only by rounding to the cent/.test(neg.gapWords) && !/more than/.test(neg.gapWords) && !/-\$|−\$/.test(neg.gapWords + neg.spoken), '... the sentence never says a negative "more"');
+  eq(neg.result.rows.map(r => P.gapCell(r.gap)), ['$0.00', '$0.00', 'rounding', 'rounding'], '... and the table says "rounding", not a negative gap');
+  let negCases = 0, negBad = 0;
+  for (let c = 100; c <= 5000; c += 37) for (const r of [1, 2, 3, 5, 8, 13]) for (const y of [2, 3, 4, 5, 10]) { const e = P.equation.interest(c, r, y); if (e.result.gap < 0n) { negCases++; if (/more than/.test(e.gapWords) || /-\$|−\$/.test(e.spoken)) negBad++; } }
+  ok(negCases > 20 && negBad === 0, `... over ${negCases} rounding-only cases none says "more" or shows a minus`);
+
   // ---- words
   const e3 = P.equation.interest(100000, 50, 3);
   eq(e3.line, '$1,000.00 at 5% for 3 years: simple $1,150.00, compound $1,157.63', 'the interest line names every value');
-  ok(/rounded to the nearest cent each year/.test(e3.work), 'compound says it was rounded, once, in the work');
-  ok(!/rounded/.test(P.equation.interest(100000, 50, 2).work.replace(/\(rounded to the nearest cent each year\)/, '')) && !/rounded/.test(P.equation.interest(100000, 0, 2).work), 'no "rounded" when nothing was rounded');
+  ok(/rounded to the cent each year/.test(e3.work), 'compound says each year is rounded to the cent');
+  ok(!/\(rounded/.test(P.equation.interest(100000, 0, 2).work), 'no "(rounded" note on a simple value that was exact');
   ok(/for 1 year:/.test(P.equation.interest(100000, 50, 1).line) && !/1 years/.test(P.equation.interest(100000, 50, 1).spoken), 'one year, never "1 years"');
   ok(/Year 1 is the same for both/.test(P.equation.interest(100000, 50, 1).gapWords), 'year 1 is equal and the page says so');
   ok(/Nothing grows/.test(P.equation.interest(100000, 0, 5).gapWords), '0%: nothing grows');
@@ -87,7 +102,6 @@ function checks(P, quiet) {
   eq(P.equation.markup(4000, 250).line, '$40.00 cost plus 25% markup: $10.00 markup, selling price $50.00', 'markup line');
   eq(P.equation.commission(250000, 60).line, '6% commission on $2,500.00 of sales: $150.00', 'commission line');
   eq(P.equation.commission(100, 1).line, '0.1% commission on $1.00 of sales: less than 1 cent', 'a commission under a cent says so, not "about $0.00"');
-  ok(/≈ \$3,125\.63 interest \(rounded to the nearest cent\)/.test(P.equation.interest(250050, 125, 10).work), 'simple interest that was rounded is written with ≈, not =');
   const eE = P.equation.error(950, 980);
   eq(eE.line, 'Measured 9.5, accepted 9.8: percent error about 3.1%', 'error line says about when rounded');
   eq(P.equation.error(500, 400).line, 'Measured 5, accepted 4: percent error 25%', '... and not when exact');
@@ -101,13 +115,15 @@ function checks(P, quiet) {
 
   // ---- readers
   eq(P.parseYears('30'), { years: 30 }, '30 years'); ok(P.parseYears('31').error && P.parseYears('0').error && P.parseYears('2.5').error && P.parseYears('').error, 'years: 0, 31, 2.5 and blank refused');
-  eq(P.parseRate('100'), { tenths: 1000 }, '100% rate'); ok(!!P.parseRate('100.1').error && !!P.parseRate('-1').error, 'a rate past 100 or below 0 is refused');
+  eq(P.parseRate('50'), { tenths: 500 }, '50% rate'); ok(!!P.parseRate('50.1').error && !!P.parseRate('-1').error && /0% to 50%/.test(P.parseRate('51').error), 'a rate past 50 or below 0 is refused, with the limit');
+  eq(P.parsePrincipal('1'), { cents: 100 }, '$1 principal'); eq(P.parsePrincipal('1,000,000'), { cents: 100000000 }, '$1,000,000 principal');
+  ok(/\$1 to \$1,000,000/.test(P.parsePrincipal('0.99').error) && !!P.parsePrincipal('1000000.01').error && !!P.parsePrincipal('0').error, 'a principal under $1 or over $1,000,000 is refused, with the limit');
   ok(!!P.parseCommission('101').error, 'a commission past 100% is refused');
   eq(P.parseValue('-4.5'), { hund: -450 }, '-4.5'); eq(P.parseValue('−4.50'), { hund: -450 }, 'a real minus sign is read'); eq(P.parseValue('1,234.5'), { hund: 123450 }, 'commas');
   eq(P.parseValue('-0').hund === 0 && !Object.is(P.parseValue('-0').hund, -0), true, '-0 is 0'); ok(!!P.parseValue('1.234').error && !!P.parseValue('x').error && !!P.parseValue('').error, 'three decimals, text and blank refused');
 
   // ---- BigInt: the highest principal at the highest rate for 30 years
-  const hi = P.interest(P.MAX_CENTS, P.MAX_RATE_TENTHS, 30);
+  const hi = P.interest(P.MAX_CENTS, 1000, 30);   // the core takes any size; the page limits it to $1,000,000 and 50%
   const want = BigInt(P.MAX_CENTS) * 2n ** 30n;
   eq(hi.compound, want, 'highest principal, 100%, 30 years: exactly principal x 2^30');
   ok(hi.compound > BigInt(Number.MAX_SAFE_INTEGER), '... which is past 2^53, so a Number would have lost digits');
@@ -120,7 +136,7 @@ function checks(P, quiet) {
   let bad = 0;
   for (let i = 0; i < 5000; i++) {
     const cents = rnd() < 0.2 ? Math.floor(rnd() * 10000) : Math.floor(rnd() * (rnd() < 0.5 ? 1e8 : P.MAX_CENTS));
-    const tenths = Math.floor(rnd() * (P.MAX_RATE_TENTHS + 1));
+    const tenths = Math.floor(rnd() * 1001);
     const years = 1 + Math.floor(rnd() * 30);
     const mine = P.interest(cents, tenths, years), ref = refInterest(cents, tenths, years);
     for (let y = 0; y <= years; y++) {
@@ -152,6 +168,9 @@ const MUTANTS = [
   ['percent error divides by measured', 'var diff = Math.abs(measured - accepted), den = Math.abs(accepted)', 'var diff = Math.abs(measured - accepted), den = Math.abs(measured || 1)'],
   ['percent error divides by a signed accepted', 'den = Math.abs(accepted), n = diff * 1000;', 'den = accepted, n = diff * 1000;'],
   ['an accepted 0 is allowed', 'if (accepted === 0) return null;', 'if (accepted === -1) return null;'],
+  ['simple always says it was rounded', 'roundedSimple = sn % 1000n !== 0n;', 'roundedSimple = true;'],
+  ['a negative gap is called "more"', 'if (d.gap < 0n) gapWords =', 'if (d.gap < -9n) gapWords ='],
+  ['compound never says it was rounded', "(d.roundedCompound ? ' ≈ ' : ' = ')", "' = '"],
   ['"1 years"', "return n + (n === 1 ? ' year' : ' years');", "return n + ' years';"],
   ['about always shown', "(about ? 'about ' : '') + pcs", "'about ' + pcs"],
   ['markup taken from the price', 'var e = withExtra(cost, pct);', 'var e = withExtra(cost + 1, pct);'],

@@ -1335,8 +1335,8 @@ const TOOLS = [
       { preview: 'previewBtn', print: 'printBtn', what: ' this view', label: 'Preview this view' },
       { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank grids', label: 'Preview blank grids' },
     ],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printSheet\('view'\); \} \}\)/,
-      /PrintKit\.preview\(\{ trigger: els\.previewBlankBtn, onPrint: function \(\) \{ printSheet\('blank'\); \} \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printSheet\('view'\); \}, onClose: function \(\) \{ built = false; \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewBlankBtn, onPrint: function \(\) \{ printSheet\('blank'\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
     store: s => [['pbg:settings', JSON.stringify(s.settings)]],
     states: [
       { name: 'percent of, 35% of 80', settings: { tab: 'of', pct: { of: 350, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },

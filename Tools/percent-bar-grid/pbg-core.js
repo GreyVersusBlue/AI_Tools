@@ -223,7 +223,9 @@
      far past 2^53, so a Number would be wrong in the last digits. Every balance is a BigInt
      count of cents; every year is rounded half up to the cent on integers.
      ===================================================================== */
-  var MAX_RATE_TENTHS = 1000;       // an interest rate here is 0 to 100%
+  var MAX_RATE_TENTHS = 500;        // an interest rate on the page is 0 to 50%
+  var MIN_PRINCIPAL = 100;          // a principal on the page is $1 to $1,000,000 (interest() itself takes any size)
+  var MAX_PRINCIPAL = 100000000;
   var MAX_YEARS = 30;
   var MAX_COMMISSION_TENTHS = 1000; // a commission is 0 to 100% of the sales
 
@@ -233,7 +235,13 @@
   function parseRate(text) {
     var r = parsePercent(text);
     if (r.error) return r;
-    if (r.tenths > MAX_RATE_TENTHS) return { error: 'Choose an interest rate from 0% to 100%.' };
+    if (r.tenths > MAX_RATE_TENTHS) return { error: 'Choose an interest rate from 0% to 50%.' };
+    return r;
+  }
+  function parsePrincipal(text) {
+    var r = parseAmount(text);
+    if (r.error) return r;
+    if (r.cents < MIN_PRINCIPAL || r.cents > MAX_PRINCIPAL) return { error: 'Choose a principal from $1 to $1,000,000.' };
     return r;
   }
   function parseCommission(text) {
@@ -268,16 +276,19 @@
     var roundedSimple = false, roundedCompound = false;
     for (var y = 1; y <= years; y++) {
       var sn = P * R * BigInt(y);
-      if (sn % 1000n !== 0n) roundedSimple = true;
+      roundedSimple = sn % 1000n !== 0n;     // THIS year's simple balance (the last one is the answer)
       simple.push(P + roundDivBig(sn, 1000n));
       var cn = compound[y - 1] * (1000n + R);
       if (cn % 1000n !== 0n) roundedCompound = true;
       compound.push(roundDivBig(cn, 1000n));
     }
     for (var k = 0; k <= years; k++) rows.push({ year: k, simple: simple[k], compound: compound[k], gap: compound[k] - simple[k] });
+    var anyGap = rows.some(function (r) { return r.gap > 0n; }), anyRounding = rows.some(function (r) { return r.gap < 0n; });
     return { principal: P, rows: rows, years: years, roundedSimple: roundedSimple, roundedCompound: roundedCompound,
-      simple: simple[years], compound: compound[years], gap: compound[years] - simple[years] };
+      simple: simple[years], compound: compound[years], gap: compound[years] - simple[years], anyGap: anyGap, anyRounding: anyRounding };
   }
+  /* What the table's Gap cell says: compound can sit a cent under simple only because each year is rounded, never a negative "more". */
+  function gapCell(gap) { return gap < 0n ? 'rounding' : formatBig(gap, true); }
   function simpleBalances(cents, tenths, years) { return interest(cents, tenths, years).rows.map(function (r) { return r.simple; }); }
   function compoundBalances(cents, tenths, years) { return interest(cents, tenths, years).rows.map(function (r) { return r.compound; }); }
 
@@ -323,16 +334,16 @@
     var Pt = F(d.principal, true), pc = formatPercent(tenths), yt = yearsText(years);
     var S = F(d.simple, true), C = F(d.compound, true), G = F(d.gap, true);
     var gapWords;
-    if (d.gap === 0n) {
+    if (d.gap < 0n) gapWords = 'Compound is not above simple here: the two differ only by rounding to the cent.';
+    else if (d.gap === 0n) {
       if (years === 1) gapWords = 'Year 1 is the same for both: compound interest only starts to earn on interest in year 2.';
       else if (tenths === 0 || cents === 0) gapWords = 'Nothing grows here, so simple and compound stay the same.';
       else gapWords = 'The two are the same to the cent here: the interest is too small for compounding to show.';
     } else gapWords = 'Compound is ' + G + ' more than simple.';
     var rate = decimalOf(tenths);
     var work = 'Simple: ' + Pt + ' × ' + rate + ' × ' + years + (d.roundedSimple ? ' ≈ ' : ' = ') + F(d.simple - d.principal, true) + ' interest' +
-      (d.roundedSimple ? ' (rounded to the nearest cent)' : '') + ', so ' + S +
-      '; compound: the balance × ' + decimalOf(1000 + tenths) + ' each year for ' + yt + ' = ' + C +
-      (d.roundedCompound ? ' (rounded to the nearest cent each year)' : '');
+      (d.roundedSimple ? ' (rounded to the cent)' : '') + ', so ' + S +
+      '; compound: the balance × ' + decimalOf(1000 + tenths) + ' each year, rounded to the cent each year' + (d.roundedCompound ? ' ≈ ' : ' = ') + C;
     return {
       result: d,
       line: Pt + ' at ' + pc + ' for ' + yt + ': simple ' + S + ', compound ' + C,
@@ -407,6 +418,10 @@
     equation: { of: eqOf, change: eqChange, discount: eqDiscount, extra: eqExtra,
       interest: eqInterest, markup: eqMarkup, commission: eqCommission, error: eqError },
     MAX_RATE_TENTHS: MAX_RATE_TENTHS,
+    MIN_PRINCIPAL: MIN_PRINCIPAL,
+    MAX_PRINCIPAL: MAX_PRINCIPAL,
+    parsePrincipal: parsePrincipal,
+    gapCell: gapCell,
     MAX_YEARS: MAX_YEARS,
     MAX_COMMISSION_TENTHS: MAX_COMMISSION_TENTHS,
     parseRate: parseRate,
