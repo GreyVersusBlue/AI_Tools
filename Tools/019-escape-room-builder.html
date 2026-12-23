@@ -166,6 +166,7 @@
   .preview-card .p-name { font-size: .92rem; font-weight: 700; color: var(--ink); margin: .1rem 0 .15rem; overflow-wrap: anywhere; }
   .preview-card .p-content { font-size: .74rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+  #answerPreview { overflow-x: auto; }   /* the six-column key scrolls inside its card at phone width, not the whole page (360 px) */
   .ref-list { width: 100%; border-collapse: collapse; font-size: .82rem; }
   .ref-list th, .ref-list td { border: 1px solid var(--line); padding: .4rem .55rem; text-align: left; vertical-align: top; }
   .ref-list th { background: var(--card-2); font-size: .7rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
@@ -288,6 +289,9 @@
     .cover-sheet .c-blank-row .c-label { white-space: nowrap; }
     .cover-sheet .c-blank-row .c-line { flex: 1; border-bottom: 1px solid #333; }
   }
+  /* The failed-save line stays in view while the page scrolls: the edit that failed is usually far below the toolbar. */
+  #saveFail { position: sticky; top: .5rem; z-index: 40; background: var(--card); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+  @media print { #saveFail { display: none !important; } }
 </style>
 </head>
 <body>
@@ -309,6 +313,7 @@
     <button class="danger" id="deleteSetBtn" type="button">Delete</button>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
+  <p id="saveFail" class="share-note error" style="display:none;" role="status" aria-live="polite"></p>
 
   <div class="layout">
     <div class="editor">
@@ -495,7 +500,23 @@
      parsed. null (storage cannot be read) makes that clean-up delete nothing. */
   var bootRefs = window.MediaDB ? MediaDB.refsInStorage(['escape-room-builder:*']) : null;
 
-  Store.configure({ toolName: 'Escape Room Builder' });
+  /* A write that fails (storage full, or blocked) is said on the page, once, in the line under the toolbar, and the line
+     goes when a write works again; role="status" announces it once, when it appears. Store reports every refused write
+     through onQuota (in place of its fixed red banner, which never went away); a failure never clears or overwrites what
+     is stored. */
+  var saveFailed = false;
+  var SAVE_FAIL_TEXT = 'Could not save: this browser\u2019s storage for this site is full or blocked. Your latest changes are still open on this page, ' +
+    'but they will be lost when you close or reload it. Share room\u2026 and then Download file keeps a copy; deleting a room you no longer need frees space.';
+  function noteSave(ok) {
+    var line = document.getElementById('saveFail');
+    if (ok) {
+      if (saveFailed) { saveFailed = false; line.textContent = ''; line.style.display = 'none'; }
+      return true;
+    }
+    if (!saveFailed) { saveFailed = true; line.textContent = SAVE_FAIL_TEXT; line.style.display = ''; }
+    return false;
+  }
+  Store.configure({ toolName: 'Escape Room Builder', onQuota: function () { noteSave(false); } });
 
   var els = {};
   ['toolbar', 'setSwitch', 'newSetBtn', 'deleteSetBtn', 'setName', 'shareBtn', 'shareNote',
@@ -589,7 +610,9 @@
     return Object.keys(store.sets).filter(function (n) { return isRoom(store.sets[n]); });
   }
   function saveStore(store) {
-    Store.set(STORAGE_KEY, store, { version: STORE_VERSION });
+    var res = Store.set(STORAGE_KEY, store, { version: STORE_VERSION });
+    noteSave(!!(res && res.ok));
+    return !!(res && (res.ok || res.blocked));   // blocked outright: Store keeps it in memory, so it works on this page until it closes
   }
   function save() {
     if (!state) return;
@@ -598,6 +621,14 @@
     store.sets[state.name] = Stations.toDisk(state);   // each go-to is stored as the target's id (v385)
     store.current = state.name;
     saveStore(store);
+  }
+  /** Before another room takes the page: work that would not save is tried once more, and is dropped only if the teacher says so. */
+  function mayLeave() {
+    if (!saveFailed || !state) return true;
+    save();
+    if (!saveFailed) return true;
+    if (JSON.stringify(loadStore().sets[state.name]) === JSON.stringify(Stations.toDisk(state))) return true;   // nothing here is unsaved
+    return confirm('Your latest changes to \u201c' + state.name + '\u201d could not be saved. Leave it and lose them?');
   }
   function listNames() {
     return roomNames(loadStore()).sort(function (a, b) { return a.localeCompare(b); });
@@ -1524,15 +1555,25 @@
       state.name = newName;
       store.sets[newName] = Stations.toDisk(state);
       store.current = newName;
-      saveStore(store);
+      if (!saveStore(store)) {   // the old name stays, here and in storage
+        state.name = oldName;
+        els.setName.value = oldName;
+        showMsg('Could not rename \u201c' + oldName + '\u201d to \u201c' + newName + '\u201d: this browser would not save it, so the room keeps its old name.');
+        return;
+      }
       refreshSwitcher();
       scheduleRender();
     }
   });
 
-  els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
+  els.setSwitch.addEventListener('change', function () {
+    var to = els.setSwitch.value;
+    if (!mayLeave()) { els.setSwitch.value = state.name; return; }
+    loadSetByName(to);
+  });
 
   els.newSetBtn.addEventListener('click', function () {
+    if (!mayLeave()) return;
     var name = prompt('Name for the new escape room:', 'New Escape Room');
     if (!name) return;
     newSet(name.trim());
@@ -1544,14 +1585,13 @@
     var store = loadStore();
     delete store.sets[state.name];
     var remaining = roomNames(store);
-    if (remaining.length) {
-      store.current = remaining[0];
-      saveStore(store);
-      loadSetByName(remaining[0]);
-    } else {
-      saveStore(store);
-      newSet('New Escape Room');
+    if (remaining.length) store.current = remaining[0];
+    if (!saveStore(store)) {   // still saved, and still open here
+      showMsg('Could not delete \u201c' + state.name + '\u201d: this browser would not save the change, so the room is still here.');
+      return;
     }
+    if (remaining.length) loadSetByName(remaining[0]);
+    else newSet('New Escape Room');
   });
 
   /* ---------- share a room: _shared/share.js (Path 6 P3) ----------
@@ -1635,7 +1675,16 @@
         var store = loadStore();
         store.sets[room.name] = Stations.toDisk(room);
         store.current = room.name;
-        saveStore(store);
+        if (!saveStore(store)) {
+          setShareNote('Could not open the shared room \u201c' + room.name + '\u201d: this browser would not save it. Nothing of yours was changed. ' +
+            'Free some space (delete a room you no longer need) and open the link again.', true);
+          return true;
+        }
+        if (saveFailed) {
+          setShareNote('Opened a shared room, \u201c' + room.name + '\u201d, but this browser would not save it: it is open on this page only ' +
+            'and will be gone when you close or reload it.', true);
+          return true;
+        }
         setShareNote('Loaded a shared room as \u201c' + room.name + '\u201d, ' + room.stations.length +
           ' station' + (room.stations.length === 1 ? '' : 's') +
           '. Your other rooms are untouched, and this copy has its own student link.');

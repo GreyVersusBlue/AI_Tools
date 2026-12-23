@@ -290,6 +290,9 @@
   #raceStage .rs-row.finished .rs-status { color: #7fd6a4; }
   #raceStage .rs-empty { font-size: 1.5rem; color: #a7a9b2; }
   #raceStage .rs-exit { position: sticky; bottom: 0; margin-top: 1rem; font-size: 1.5rem; padding: .6rem 1.4rem; flex: 0 0 auto; }
+  /* The failed-save line stays in view while the page scrolls: the edit that failed is usually far below the toolbar. */
+  #saveFail { position: sticky; top: .5rem; z-index: 40; background: var(--surface2); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+  @media print { #saveFail { display: none !important; } }
 </style>
 </head>
 <body>
@@ -308,6 +311,7 @@
   <button class="btn-danger" id="delete-hunt-btn" type="button">Delete</button>
 </div>
 <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
+<p id="saveFail" class="share-note error" style="display:none;" role="status" aria-live="polite"></p>
 
 <div class="mode-tabs" id="mode-tabs">
   <button class="mode-tab active" id="tab-build" type="button">Build</button>
@@ -636,9 +640,25 @@
     keptNote = true;
     return { current: null, sets: {}, rescued: raw };
   }
+  /* A write that fails (storage full, or blocked) is said on the page, once, and the line goes when a write works again.
+     Nothing is cleared or overwritten in storage by a failure. The line sits under the toolbar with the share note;
+     role="status" announces it once, when it appears. saveStore() answers whether the write stuck. */
+  var saveFailed = false;
+  var SAVE_FAIL_TEXT = 'Could not save: this browser\u2019s storage for this site is full or blocked. Your latest changes are still open on this page, ' +
+    'but they will be lost when you close or reload it. Share hunt\u2026 and then Download file keeps a copy; deleting a hunt you no longer need frees space.';
+  function noteSave(ok) {
+    var line = document.getElementById('saveFail');
+    if (ok) {
+      if (saveFailed) { saveFailed = false; line.textContent = ''; line.style.display = 'none'; }
+      return true;
+    }
+    if (!saveFailed) { saveFailed = true; line.textContent = SAVE_FAIL_TEXT; line.style.display = ''; }
+    return false;
+  }
   function saveStore(store) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
-    catch (e) { /* private browsing / storage full — silently skip */ }
+    catch (e) { return noteSave(false); }
+    return noteSave(true);
   }
   function save() {
     if (!state) return;
@@ -647,6 +667,14 @@
     store.sets[state.name] = state;
     store.current = state.name;
     saveStore(store);
+  }
+  /** Before another hunt takes the page: work that would not save is tried once more, and is dropped only if the teacher says so. */
+  function mayLeave() {
+    if (!saveFailed || !state) return true;
+    save();
+    if (!saveFailed) return true;
+    if (JSON.stringify(loadStore().sets[state.name]) === JSON.stringify(state)) return true;   // nothing here is unsaved
+    return confirm('Your latest changes to \u201c' + state.name + '\u201d could not be saved. Leave it and lose them?');
   }
   /** The names of the hunts this page can open, in order. A `sets` entry that is not a hunt is not one of them. */
   function huntNames(store) {
@@ -680,7 +708,7 @@
     };
     store.sets[name] = hunt;
     store.current = name;
-    saveStore(store);
+    if (!saveStore(store)) return;   // the old blob stays until the carried copy is saved
     try { localStorage.removeItem(LEGACY_STORAGE_KEY); } catch (e) { /* ignore */ }
   }
 
@@ -2208,14 +2236,24 @@
       state.name = newName;
       store.sets[newName] = state;
       store.current = newName;
-      saveStore(store);
+      if (!saveStore(store)) {   // the old name stays, here and in storage
+        state.name = oldName;
+        els.huntName.value = oldName;
+        showMsg('Could not rename \u201c' + oldName + '\u201d to \u201c' + newName + '\u201d: this browser would not save it, so the hunt keeps its old name.');
+        return;
+      }
       refreshSwitcher();
     }
   });
 
-  els.huntSwitch.addEventListener('change', function () { loadHuntByName(els.huntSwitch.value); });
+  els.huntSwitch.addEventListener('change', function () {
+    var to = els.huntSwitch.value;
+    if (!mayLeave()) { els.huntSwitch.value = state.name; return; }
+    loadHuntByName(to);
+  });
 
   els.newHuntBtn.addEventListener('click', function () {
+    if (!mayLeave()) return;
     var name = prompt('Name for the new hunt:', 'New Hunt');
     if (!name) return;
     name = name.trim();
@@ -2233,14 +2271,13 @@
     var store = loadStore();
     delete store.sets[state.name];
     var remaining = huntNames(store);
-    if (remaining.length) {
-      store.current = remaining[0];
-      saveStore(store);
-      loadHuntByName(remaining[0]);
-    } else {
-      saveStore(store);
-      newHunt('New Hunt');
+    if (remaining.length) store.current = remaining[0];
+    if (!saveStore(store)) {   // still saved, and still open here
+      showMsg('Could not delete \u201c' + state.name + '\u201d: this browser would not save the change, so the hunt is still here and still saved.');
+      return;
     }
+    if (remaining.length) loadHuntByName(remaining[0]);
+    else newHunt('New Hunt');
   });
 
   /* ── Share a hunt: _shared/share.js (Path 6 P3) ───────────────────────────
@@ -2333,7 +2370,11 @@
         var store = loadStore();
         store.sets[hunt.name] = hunt;
         store.current = hunt.name;
-        saveStore(store);
+        if (!saveStore(store)) {
+          setShareNote('Could not open the shared hunt \u201c' + hunt.name + '\u201d: this browser would not save it. Nothing of yours was changed. ' +
+            'Free some space (delete a hunt you no longer need) and open the link again.', true);
+          return true;
+        }
         filed = hunt.name;
         setShareNote('Loaded a shared hunt as \u201c' + hunt.name + '\u201d, ' + hunt.stations.length +
           ' station' + (hunt.stations.length === 1 ? '' : 's') +

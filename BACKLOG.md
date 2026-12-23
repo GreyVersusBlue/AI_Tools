@@ -11048,7 +11048,7 @@ work, and don't promote one without Devon saying so.
   v676, improvement list M03): two-step equations, distributive property,
   evaluating expressions, integer division, scientific notation, unit rate and
   proportions, square roots, with no options of their own yet. Eight Algebra 1
-  types more (2026-12-23, v1037, wishlist WM17, AI-472): combining like terms,
+  types more (2026-12-23, v1039, wishlist WM17, AI-472): combining like terms,
   multi-step equations, one-variable inequalities, multiplying binomials, factoring
   trinomials, exponent rules, function notation f(x) and slope from two points, each
   with the key, seed, versions, self-check puzzles and print options of the others
