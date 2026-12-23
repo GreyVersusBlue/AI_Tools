@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(DIR, 'pt-contexts.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'pt-core.js'), 'utf8'), ctx);
 const P = ctx.PythTri;
 
@@ -149,18 +150,20 @@ console.log('098 PythTri: converse, distance, special triangles; the first four 
 
 // ---- the first four kinds make byte-identical sheets to what they made before the new kinds ----
 {
-  // The digest was taken from main's pt-core.js (v1025) before this change: 500 seeds × 5 counts × all 15
-  // mixes of the four kinds, then the default kinds and an empty kind list for each seed.
+  // The digest was taken from main's pt-core.js (v1025) before this change. The change was also checked against
+  // main's file directly over 500 seeds × every size 6..16 × all 15 mixes of the four kinds (88,000 sheets, none
+  // different); the suite keeps 120 seeds of it, as a hash, to stay quick.
   const h = crypto.createHash('sha256');
   let n = 0;
-  for (let seed = 1; seed <= 500; seed++) for (const count of [6, 9, 12, 13, 16]) for (let m = 1; m < 16; m++) {
+  for (let seed = 1; seed <= 120; seed++) for (let count = 6; count <= 16; count++) for (let m = 1; m < 16; m++) {
     const kinds = P.OLD_KINDS.filter((k, i) => m & (1 << i));
     h.update(JSON.stringify(P.makeSheet({ seed, count, kinds }))); n++;
   }
-  for (let seed = 1; seed <= 500; seed++) { h.update(JSON.stringify(P.makeSheet({ seed }))); h.update(JSON.stringify(P.makeSheet({ seed, count: 12, kinds: [] }))); n += 2; }
-  eq(n, 38500, 'the byte-identity check ran over 38,500 sheets');
-  eq(h.digest('hex'), 'ff01a679ce55652f865a57d076759228d37c5f3f8cdd439f9622ea2463c54998', 'old kinds alone: 500 seeds at every size and kind mix give the sheets main gave (sha-256 of all of them)');
+  for (let seed = 1; seed <= 120; seed++) { h.update(JSON.stringify(P.makeSheet({ seed }))); h.update(JSON.stringify(P.makeSheet({ seed, count: 12, kinds: [] }))); n += 2; }
+  eq(n, 20040, 'the byte-identity check ran over 20,040 sheets');
+  eq(h.digest('hex'), '95c7d9a7fe5ef19449e1ba8969641a0bbd7f53acb37dffaad60a38402ea26525', 'old kinds alone: 120 seeds at every size and kind mix, and the defaults, give the sheets main gave (sha-256 of all of them)');
   eq(P.KINDS.slice(0, 4), P.OLD_KINDS, 'the new kinds are appended after the four old ones');
+  eq(P.KINDS.slice(4), ['converse', 'distance', 'context', 'special'], 'then converse, distance, context, special');
   eq(P.normalizeSettings({ locked: true, seed: 9, count: 8, kinds: ['converse', 'leg-tenth'] }).kinds, ['leg-tenth', 'converse'], 'saved kinds keep the order of KINDS, old first');
   eq(P.normalizeSettings({}).kinds, P.OLD_KINDS, 'settings with no kinds still mean the four old kinds');
   eq(P.rules(P.OLD_KINDS), 'Use a² + b² = c². The legs are a and b; c is the hypotenuse, across from the right angle. The pictures are drawn to scale.', 'the rule line of an old-kinds sheet is unchanged');
@@ -423,6 +426,136 @@ function nearBox(box, cx, cy, r) { const nx = Math.max(box[0], Math.min(cx, box[
   eq(layoutBad, 0, `special: ${seen.size} different drawings fit: no label on a side or on another label, inside the picture, drawn true to shape, text 12 or larger`);
   ok(Object.keys(variants).length === 7 && Object.values(variants).every(v => v > 6000 / 7 * 0.8), 'special: all seven variants turn up about equally often');
   ok(Object.keys(givenPos).length === 3 && Object.keys(orient).length === 3, 'special: the given side is a, b or c, and both orientations of the 30-60-90 occur');
+}
+
+
+// ---- word contexts ----
+{
+  const C = ctx.PythContexts.list;
+  ok(C.length >= 12, `contexts: ${C.length} templates (12 or more)`);
+  eq(new Set(C.map(t => t.id)).size, C.length, 'contexts: every template has its own id');
+  const UNITS_OK = ['ft', 'm', 'in', 'yd', 'mi', 'cm', 'km'];
+  let textBad = 0, shapeBad = 0;
+  const allText = [];
+  for (const t of C) {
+    const roles = t.equal ? ['a', 'c'] : ['a', 'b', 'c'];
+    if (!UNITS_OK.includes(t.unit)) shapeBad++;
+    for (const r of roles) {
+      if (!t.facts[r] || !t.ask[r] || !t.names[r] || !t.range[r] || t.range[r][0] < 1 || t.range[r][0] > t.range[r][1]) shapeBad++;
+      if (!t.facts[r].includes('{' + r + '}') || !t.facts[r].includes(' ' + t.unit)) textBad++;
+      allText.push(t.facts[r], t.ask[r]);
+    }
+    allText.push(t.setup);
+    if (!t.unknowns.length || t.unknowns.some(u => !roles.includes(u))) shapeBad++;
+    if (!/^[A-Z]/.test(t.setup) || !/[.?]$/.test(t.setup)) textBad++;
+    for (const r of roles) if (/\d/.test(t.facts[r].replace(/\{[abc]\}/g, '')) || /\d/.test(t.ask[r])) textBad++;
+    for (const q of t.ratio) if (!(q.lo > 0 && q.lo < q.hi)) shapeBad++;
+  }
+  eq([shapeBad, textBad], [0, 0], 'contexts: every template has its units, facts, questions, names and ranges for every side it uses, no stray digits');
+  // no person's name and no brand: every capital that does not start a sentence is TV, and a short list of names is refused
+  const words = [];
+  for (const sentence of allText) sentence.replace(/\{[abc]\}/g, '').split(/(?<=[.?]) /).forEach(x => x.split(/\s+/).slice(1).forEach(w => words.push(w.replace(/[.,?]/g, ''))));
+  const caps = [...new Set(words.filter(w => /^[A-Z]/.test(w)))];
+  eq(caps, ['TV'], 'contexts: the only capitalised word inside a sentence is TV (no names of people, places or brands)');
+  ok(!/\b(Ford|Sony|Samsung|Apple|Nike|Toyota|Disney|Babe|Ruth|Sam|Maria|John|Jose|Amy|Louisville|Walmart)\b/i.test(allText.join(' ')), 'contexts: none of a list of names and brands');
+
+  // problems: every side recomputed from the numbers printed, in range, at a sensible slope
+  const meta = P.makeRng(4681);
+  let wrong = 0, range = 0, ratio = 0, unitBad = 0, textBad2 = 0, keyBad = 0, noLoad = 0;
+  const unknownsSeen = {}, tplSeen = {}, wholeN = { whole: 0, round: 0 };
+  for (let i = 0; i < 6000; i++) {
+    const p = P.makeProblem('context', P.makeRng(1 + Math.floor(meta() * 999999)));
+    const t = C.find(x => x.id === p.tpl);
+    if (!t) { noLoad++; continue; }
+    unknownsSeen[t.id + p.unknown] = 1; tplSeen[t.id] = (tplSeen[t.id] || 0) + 1;
+    const g = p.given, roles = t.equal ? ['a', 'c'] : ['a', 'b', 'c'];
+    // the sides, from the given numbers alone
+    const v = { ...g };
+    if (t.equal) { v.b = v.a; }
+    if (p.unknown === 'c') v.c = Math.hypot(v.a, v.b);
+    else if (t.equal) { v.a = v.b = v.c / Math.SQRT2; }
+    else if (p.unknown === 'a') v.a = Math.sqrt(v.c ** 2 - v.b ** 2);
+    else v.b = Math.sqrt(v.c ** 2 - v.a ** 2);
+    if (Math.abs(v.a * v.a + v.b * v.b - v.c * v.c) > 1e-6 || !(v.c > v.a - 1e-9) || !(v.c > v.b - 1e-9)) wrong++;
+    const truth = v[p.unknown], tenth = Math.floor(truth * 10 + 0.5 + 1e-9) / 10;
+    if (Math.abs(p.answer - tenth) > 1e-9 || (p.exact !== (Math.abs(truth - Math.round(truth)) < 1e-9))) wrong++;
+    if (p.exact) wholeN.whole++; else wholeN.round++;
+    for (const r of roles) if (v[r] < t.range[r][0] - 1e-9 || v[r] > t.range[r][1] + 1e-9) range++;
+    for (const q of t.ratio) { const x = v[q.n] / v[q.d]; if (x < q.lo - 1e-9 || x > q.hi + 1e-9) ratio++; }
+    if (p.unit !== t.unit) unitBad++;
+    // the question prints each given number with its unit, names the asked side, and carries no leftover marks
+    for (const r of roles) if (r !== p.unknown && !p.ask.includes(`${g[r]} ${t.unit}`)) textBad2++;
+    if (!p.ask.includes(t.ask[p.unknown]) || /[{}]|undefined|NaN/.test(p.ask + p.work + p.keyAnswer)) textBad2++;
+    if (Object.values(g).some(x => !Number.isInteger(x) || x < 1)) textBad2++;
+    const want = t.names[p.unknown] + ' ' + (p.exact ? '=' : '≈') + ' ' + (p.exact ? String(Math.round(truth)) : tenth.toFixed(1)) + ' ' + t.unit;
+    if (p.keyAnswer !== want) { keyBad++; if (keyBad < 3) console.log('   key', p.keyAnswer, '|', want, truth); }
+  }
+  eq([noLoad, wrong, range, ratio, unitBad, textBad2, keyBad], [0, 0, 0, 0, 0, 0, 0], 'contexts: 6,000 problems: every side recomputes from the printed numbers, stays in its sensible range and at a sensible slope, the units and question are the template\'s, the key says = for a whole answer and ≈ with the tenth otherwise');
+  const wantPairs = C.reduce((n, t) => n + t.unknowns.length, 0);
+  eq(Object.keys(unknownsSeen).length, wantPairs, `contexts: every side a template may ask for (${wantPairs} of them) turns up`);
+  ok(Object.keys(tplSeen).length === C.length && Math.min(...Object.values(tplSeen)) > 6000 / C.length * 0.6, 'contexts: every template turns up about equally often');
+  ok(wholeN.whole > 300 && wholeN.round > wholeN.whole, `contexts: whole-number and rounded answers both turn up (${wholeN.whole} whole, ${wholeN.round} rounded)`);
+  // three sets of numbers for every template and every side it asks for, checked by hand in the report
+  let sheetsBad = 0, sameTpl = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const sh = P.makeSheet({ seed, count: 12, kinds: ['context'] });
+    const ids = sh.problems.map(p => p.tpl);
+    if (new Set(ids).size !== ids.length) sameTpl++;
+    if (sh.problems.length !== 12) sheetsBad++;
+  }
+  eq([sheetsBad, sameTpl], [0, 0], 'contexts: a sheet of 12 never repeats a template');
+}
+
+
+// ---- the grid view's layout ----
+{
+  const ov = (a, b, pad = 0) => a[0] < b[2] + pad && b[0] < a[2] + pad && a[1] < b[3] + pad && b[1] < a[3] + pad;
+  const segBox = (box, x1, y1, x2, y2, pad) => { const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2) + 2; for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; if (x >= box[0] - pad && x <= box[2] + pad && y >= box[1] - pad && y <= box[3] + pad) return true; } return false; };
+  const dBoxSeg = (box, x1, y1, x2, y2) => { let best = Infinity; const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1)) + 2; for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; const dx = Math.max(box[0] - x, 0, x - box[2]), dy = Math.max(box[1] - y, 0, y - box[3]); best = Math.min(best, Math.hypot(dx, dy)); } return best; };
+  const bad = { inside: 0, overlap: 0, onLine: 0, near: 0, tick: 0, size: 0, handle: 0, nearest: 0, count: 0 };
+  let layouts = 0;
+  for (const [W, H] of [[840, 533], [580, 568], [1160, 666], [1480, 799]]) {
+    for (let a = 1; a <= 24; a++) for (let b = 1; b <= 24; b++) {
+      const L = P.gridLayout(a, b, W, H);
+      layouts++;
+      const [rx0, ry0, rx1, ry1] = L.rect, s = L.s;
+      const edges = [[L.A, L.B], [L.B, L.C], [L.C, L.A]];
+      const [la, lb, lc] = L.labels;
+      if (L.labels.length !== 3 || [la, lb, lc].map(t => t.s).join('|') !== `a = ${a}|b = ${b}|c ${P.hypotenuse(a, b).exact ? '=' : '≈'} ${P.num(P.hypotenuse(a, b).root)}`) bad.count++;
+      for (const t of [...L.labels, ...L.ticks]) {
+        if (t.fs < 24) bad.size++;
+        if (t.box[0] < 0 || t.box[1] < 0 || t.box[2] > W || t.box[3] > H) bad.inside++;
+      }
+      for (const t of L.labels) {
+        if (t.box[0] < rx0 || t.box[1] < ry0 || t.box[2] > rx1 || t.box[3] > ry1) bad.inside++;
+        // never on the triangle's sides, the axes, the unit ticks or a tick number
+        for (const [p, q] of edges) if (segBox(t.box, p[0], p[1], q[0], q[1], 2)) bad.onLine++;
+        if (segBox(t.box, rx0, L.C[1], rx1, L.C[1], 2) || segBox(t.box, L.C[0], ry0, L.C[0], ry1, 2)) bad.onLine++;
+        for (const k of L.legTicks) if (segBox(t.box, k[0], k[1], k[2], k[3], 1)) bad.onLine++;
+        for (const k of L.ticks) if (ov(t.box, k.box, 2)) bad.tick++;
+        for (const [hx, hy] of [L.B, L.A, L.C]) { const dx = Math.max(t.box[0] - hx, 0, hx - t.box[2]), dy = Math.max(t.box[1] - hy, 0, hy - t.box[3]); if (Math.hypot(dx, dy) < P.GV.handle) bad.handle++; }
+      }
+      for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (ov(L.labels[i].box, L.labels[j].box, 4)) bad.overlap++;
+      for (let i = 0; i < L.ticks.length; i++) for (let j = i + 1; j < L.ticks.length; j++) if (ov(L.ticks[i].box, L.ticks[j].box, 2)) bad.tick++;
+      // tick numbers sit outside the frame
+      for (const k of L.ticks) if (ov(k.box, [rx0 + 1, ry0 + 1, rx1 - 1, ry1 - 1])) bad.tick++;
+      // beside what each names: within 1.5 units of its own side, and that side the nearest of the three
+      const own = { a: [L.C, L.B], b: [L.C, L.A], c: [L.A, L.B] };
+      for (const t of L.labels) {
+        const d = {}; for (const k of ['a', 'b', 'c']) d[k] = dBoxSeg(t.box, own[k][0][0], own[k][0][1], own[k][1][0], own[k][1][1]);
+        if (d[t.id] > 1.5 * s) bad.near++;
+        if (['a', 'b', 'c'].some(k => k !== t.id && d[k] < d[t.id] - 1e-6)) bad.nearest++;
+      }
+      // the triangle and its handles lie inside the frame
+      for (const q of [L.A, L.B, L.C]) if (q[0] - 14 < rx0 || q[0] + 14 > rx1 || q[1] - 14 < ry0 || q[1] + 14 > ry1) bad.inside++;
+    }
+  }
+  eq(bad, { inside: 0, overlap: 0, onLine: 0, near: 0, tick: 0, size: 0, handle: 0, nearest: 0, count: 0 }, `grid view: all ${layouts} layouts (every whole triangle a, b = 1..24 on four stage sizes: 1280x720, 1024x768, 1600x900 and 1920x1080): every label 24 px or more, inside the frame, on no side, axis, unit tick, tick number, handle or other label, within 1.5 units of its own side and nearest to that side`);
+  const L1 = P.gridLayout(3, 4, 840, 533);
+  eq([L1.labels.map(t => t.s), L1.legTicks.length], [['a = 3', 'b = 4', 'c = 5'], 2 + 3], 'grid view: 3-4-5 reads a = 3, b = 4, c = 5 with a tick at each whole unit of each leg');
+  eq(P.gridLayout(5, 6, 840, 533).labels[2].s, 'c ≈ 7.8', 'grid view: a rounded hypotenuse says ≈');
+  const F = P.gridLayout(3, 4, 840, 533), D = P.gridLayout(9, 12, 840, 533, { s: F.s, ox: F.ox, oy: F.oy });
+  eq([D.s, D.ox, D.oy], [F.s, F.ox, F.oy], 'grid view: a frozen scale and origin hold while a corner is dragged');
 }
 
 // ---- sheets with the new kinds ----

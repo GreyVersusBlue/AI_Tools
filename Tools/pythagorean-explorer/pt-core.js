@@ -27,7 +27,7 @@
   'use strict';
 
   var OLD_KINDS = ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth'];
-  var KINDS = OLD_KINDS.concat(['converse', 'distance', 'special']);
+  var KINDS = OLD_KINDS.concat(['converse', 'distance', 'context', 'special']);
   var DEFAULT_KINDS = OLD_KINDS.slice();
   var KIND_LABEL = {
     'hyp-triple': 'Hypotenuse, whole number',
@@ -36,6 +36,7 @@
     'leg-tenth': 'Leg, nearest tenth',
     'converse': 'Is it a right triangle? (converse)',
     'distance': 'Distance between two points',
+    'context': 'Word problems (ladders, ramps, TVs, paths)',
     'special': 'Special right triangles (exact answers)'
   };
   function isOld(kind) { return OLD_KINDS.indexOf(kind) !== -1; }
@@ -168,6 +169,7 @@
     if (kind === 'converse') return converseProblem(rng, unit, hint && typeof hint.yes === 'boolean' ? hint.yes : undefined);
     if (kind === 'distance') return distanceProblem(rng);
     if (kind === 'special') return specialProblem(rng, unit);
+    if (kind === 'context') return contextProblem(rng, hint);
     if (kind === 'hyp-triple' || kind === 'leg-triple') {
       var options = [];
       PRIMITIVE.forEach(function (t) { for (var k = 1; k <= 3 && k * t[2] <= 50; k++) options.push([t[0] * k, t[1] * k, t[2] * k]); });
@@ -352,6 +354,77 @@
     };
   }
 
+
+  /* ---------- word contexts (templates in pt-contexts.js) ---------- */
+  function contextSides(rng, tpl, unknown, triple) {
+    var R = tpl.range, a, b, c;
+    if (triple) {
+      if (tpl.equal) return null;
+      var prim = pick(rng, CONV_PRIMS), kmax = Math.floor(120 / prim[2]), k = randInt(rng, 1, Math.max(1, kmax));
+      var legs = rng() < 0.5 ? [prim[0] * k, prim[1] * k] : [prim[1] * k, prim[0] * k];
+      a = legs[0]; b = legs[1]; c = prim[2] * k;
+    } else if (unknown === 'c') {
+      a = randInt(rng, R.a[0], R.a[1]);
+      b = tpl.equal ? a : randInt(rng, R.b[0], R.b[1]);
+      c = Math.sqrt(a * a + b * b);
+    } else {
+      c = randInt(rng, R.c[0], R.c[1]);
+      if (tpl.equal) { a = b = c / Math.SQRT2; }
+      else if (unknown === 'a') { b = randInt(rng, R.b[0], R.b[1]); if (c <= b) return null; a = Math.sqrt(c * c - b * b); }
+      else { a = randInt(rng, R.a[0], R.a[1]); if (c <= a) return null; b = Math.sqrt(c * c - a * a); }
+    }
+    var v = { a: a, b: b, c: c };
+    var roles = tpl.equal ? ['a', 'c'] : ['a', 'b', 'c'];
+    for (var i = 0; i < roles.length; i++) {
+      var r = roles[i];
+      if (v[r] < R[r][0] - 1e-9 || v[r] > R[r][1] + 1e-9) return null;
+    }
+    for (var j = 0; j < tpl.ratio.length; j++) {
+      var q = tpl.ratio[j], x = v[q.n] / v[q.d];
+      if (x < q.lo - 1e-9 || x > q.hi + 1e-9) return null;
+    }
+    return v;
+  }
+  function fillText(t, v) {
+    return t.replace(/\{([abc])\}/g, function (m, k) { return String(Math.round(v[k])); });
+  }
+  function contextProblem(rng, hint) {
+    var list = root.PythContexts && root.PythContexts.list;
+    if (!list || !list.length) throw new Error('PythTri.makeProblem: pt-contexts.js is not loaded');
+    var avoid = hint && hint.avoid ? hint.avoid : [];
+    var pool = list.filter(function (t) { return avoid.indexOf(t.id) === -1; });
+    if (!pool.length) pool = list;
+    var tpl = pick(rng, pool), unknown = pick(rng, tpl.unknowns), v = null, tries = 0;
+    while (!v && tries < 4000) { tries++; v = contextSides(rng, tpl, unknown, rng() < 0.3 && !tpl.equal); }
+    if (!v) throw new Error('PythTri: template ' + tpl.id + ' made no problem');
+    // the given sides are whole numbers; the one asked for is worked out from them and rounded
+    var given = {};
+    ['a', 'b', 'c'].forEach(function (k) { if (k !== unknown && !(tpl.equal && k === 'b')) given[k] = Math.round(v[k]); });
+    var res, work, name = tpl.names[unknown];
+    if (unknown === 'c') {
+      var gb = tpl.equal ? given.a : given.b;
+      res = hypotenuse(given.a, gb);
+      work = name + ' is the hypotenuse c: ' + hypWork(given.a, gb, res);
+    } else if (tpl.equal) {
+      var cc = given.c;
+      res = rootOf(cc * cc / 2);
+      work = name + ': the legs are equal, so a² + a² = ' + cc + '², 2a² = ' + (cc * cc) + ', a² = ' + num(cc * cc / 2) + ', a ' + (res.exact ? '= ' : '≈ ') + (res.exact ? num(res.root) : res.root.toFixed(1));
+    } else {
+      res = leg(given.c, given[unknown === 'a' ? 'b' : 'a']);
+      work = name + ' is a leg: ' + legWork(given.c, given[unknown === 'a' ? 'b' : 'a'], res, 'leg');
+    }
+    var roles = tpl.equal ? ['a', 'c'] : ['a', 'b', 'c'], parts = [tpl.setup];
+    roles.forEach(function (k) { if (k !== unknown) parts.push(fillText(tpl.facts[k], given)); });
+    parts.push(tpl.ask[unknown]);
+    return {
+      kind: 'context', unit: tpl.unit, tpl: tpl.id, unknown: unknown, given: given, equal: !!tpl.equal,
+      answer: res.root, exact: res.exact, work: work,
+      ask: parts.join(' ') + ' Draw and label a right triangle. If the answer is not a whole number, round to the nearest tenth.',
+      keyAnswer: name + ' ' + (res.exact ? '=' : '≈') + ' ' + (res.exact ? num(res.root) : res.root.toFixed(1)) + ' ' + tpl.unit,
+      key: tpl.id + ':' + unknown + ':' + roles.filter(function (k) { return k !== unknown; }).map(function (k) { return given[k]; }).join(',')
+    };
+  }
+
   /* ---------- drawings (pure): shapes and text boxes, for the page to draw and the tests to measure ---------- */
   var FW = 0.7;   // a generous em-width of one character: wide enough for DejaVu Sans Bold
   function tbox(x, y, anchor, fs, s) {
@@ -478,16 +551,112 @@
     return { W: W, H: H, k: k, shapes: shapes, texts: texts, ok: ok, bounds: bounds, edges: edges };
   }
 
+
+  /* ---------- the grid view of Explore: a right triangle on a coordinate grid, in screen pixels ----------
+     gridLayout(a, b, W, H [, frozen]) lays out the stage W by H pixels (the SVG's viewBox is "0 0 W H", so a text of
+     size 24 is 24 CSS pixels tall): the plane as a framed grid, the triangle with C at the origin, a along the
+     bottom and b up the left side (whole units), a tick on each leg at every unit, tick numbers outside the frame,
+     and three labels: "a = 3" below the bottom leg, "b = 4" left of the left leg and "c = 5" beside the slope.
+     Every text is 24 px. `frozen` = { s, ox, oy } keeps the scale and origin while a corner is dragged. */
+  var GV = { fs: 24, FW: 0.7, handle: 14, asc: 1.08, desc: 0.3 };
+  /* A text box as the browser measures it (the font's whole ascent and descent, wider than the letters need). */
+  function gtext(x, y, anchor, str, fs) {
+    var w = str.length * fs * GV.FW, x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    return { x: r2(x), y: r2(y), a: anchor, fs: fs, s: str, box: [x0, y - GV.asc * fs, x0 + w, y + GV.desc * fs] };
+  }
+  function gridLayout(a, b, W, H, frozen) {
+    var fs = W >= 560 ? GV.fs : Math.max(11, Math.floor(GV.fs * W / 560)), FW = GV.FW, i;
+    var gap = Math.round(fs * 0.75), hh = (GV.asc + GV.desc) * fs, mid = (GV.asc - GV.desc) / 2 * fs;   // box height; baseline to box centre
+    var maxTick = Math.max(a, b, 24);
+    var tickW = String(maxTick).length * fs * FW;
+    var RX0 = tickW + 12, RX1 = W - 6, RY0 = 6, RY1 = H - (hh + 14);
+    var labA = 'a = ' + a, labB = 'b = ' + b;
+    var wB = labB.length * fs * FW;
+    var Lp = gap + wB + 8, Rp = GV.handle + 10, Tp = GV.handle + 10, Bp = gap + hh + 6;
+    var s, ox, oy;
+    if (frozen) { s = frozen.s; ox = frozen.ox; oy = frozen.oy; }
+    else {
+      var availW = RX1 - RX0 - Lp - Rp, availH = RY1 - RY0 - Tp - Bp;
+      s = Math.min(availW / a, availH / b, 80);
+      ox = RX0 + Lp + (availW - a * s) / 2;
+      oy = RY1 - Bp - (availH - b * s) / 2;
+    }
+    var X = function (u) { return ox + u * s; }, Y = function (v) { return oy - v * s; };
+    var rect = [RX0, RY0, RX1, RY1];
+    var C = [X(0), Y(0)], B = [X(a), Y(0)], A = [X(0), Y(b)];
+    // grid lines at every whole unit inside the frame
+    var vx = [], hy = [], u;
+    for (u = Math.ceil((RX0 - ox) / s); X(u) <= RX1; u++) if (X(u) > RX0 + 0.5) vx.push({ u: u, x: X(u) });
+    for (u = Math.ceil((oy - RY1) / s); Y(u) >= RY0; u++) if (Y(u) < RY1 - 0.5) hy.push({ u: u, y: Y(u) });
+    // tick numbers, outside the frame, for positive units only, spaced so neighbours do not touch
+    var needX = String(Math.max(a, b, Math.floor((RX1 - ox) / s), Math.floor((oy - RY0) / s))).length * fs * FW + 10;
+    var stepX = 1; while (s * stepX < needX) stepX = stepX === 1 ? 2 : stepX === 2 ? 5 : stepX * 2;
+    var stepY = 1; while (s * stepY < hh + 6) stepY = stepY === 1 ? 2 : stepY === 2 ? 5 : stepY * 2;
+    var ticks = [];
+    var keep = function (t) { return t.box[0] >= 2 && t.box[1] >= 2 && t.box[2] <= W - 2 && t.box[3] <= H - 2; };
+    for (u = 0; X(u) <= RX1 - 1; u += stepX) if (X(u) > RX0 + 8) { var tx = Object.assign(gtext(X(u), RY1 + 6 + GV.asc * fs, 'middle', String(u), fs), { role: 'tick', axis: 'x' }); if (keep(tx)) ticks.push(tx); }
+    for (u = 0; Y(u) >= RY0 + 1; u += stepY) if (Y(u) < RY1 - 8) { var ty = Object.assign(gtext(RX0 - 6, Y(u) + mid, 'end', String(u), fs), { role: 'tick', axis: 'y' }); if (keep(ty)) ticks.push(ty); }
+    // the unit ticks on the legs
+    var legTicks = [];
+    for (i = 1; i < a; i++) legTicks.push([X(i), Y(0) - 5, X(i), Y(0) + 5]);
+    for (i = 1; i < b; i++) legTicks.push([X(0) - 5, Y(i), X(0) + 5, Y(i)]);
+    // labels
+    var hyp = hypotenuse(a, b);
+    var labC = (hyp.exact ? 'c = ' : 'c ≈ ') + num(hyp.root);
+    // "a = 3" under the bottom leg, centred, but never across the vertical axis: a short leg's label starts just right of it
+    var wA = labA.length * fs * FW, ax = X(a / 2), aAnchor = 'middle';
+    if (ax - wA / 2 < X(0) + 8) { ax = X(0) + 8; aAnchor = 'start'; }
+    var la = Object.assign(gtext(ax, Y(0) + gap + GV.asc * fs, aAnchor, labA, fs), { role: 'label', id: 'a' });
+    // "b = 4" left of the left leg, at its middle, but never down across the bottom axis: a short leg's label rises clear of it
+    var by0 = Math.min(Y(b / 2), Y(0) - 8 - hh / 2);
+    var lb = Object.assign(gtext(X(0) - gap, by0 + mid, 'end', labB, fs), { role: 'label', id: 'b' });
+    // the slope's label: slid along the line from its midpoint until it clears the axes and the frame, and pushed
+    // out (up and to the right, away from C) until its box is 10 px from the line
+    var hl = Math.hypot(B[0] - A[0], B[1] - A[1]), dir = [(B[0] - A[0]) / hl, (B[1] - A[1]) / hl];
+    var nx = Math.abs(A[1] - B[1]) / hl, ny = -Math.abs(B[0] - A[0]) / hl;      // the unit normal, up and right
+    var bw = labC.length * fs * FW, lc = null;
+    function segDist(box, p, q) {
+      var best = Infinity, n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])) + 2;
+      for (var k = 0; k <= n; k++) {
+        var x = p[0] + (q[0] - p[0]) * k / n, y = p[1] + (q[1] - p[1]) * k / n;
+        best = Math.min(best, Math.hypot(Math.max(box[0] - x, 0, x - box[2]), Math.max(box[1] - y, 0, y - box[3])));
+      }
+      return best;
+    }
+    var offsets = [0];
+    for (i = 1; i <= 10; i++) offsets.push(i * 0.05, -i * 0.05);
+    for (var oi = 0; oi < offsets.length && !lc; oi++) {
+      var bx = (B[0] + A[0]) / 2 + dir[0] * offsets[oi] * hl, by = (B[1] + A[1]) / 2 + dir[1] * offsets[oi] * hl;
+      for (var dd = 8; dd < 260 && !lc; dd += 2) {
+        var cx = bx + nx * dd, cy = by + ny * dd, box = [cx - bw / 2, cy - hh / 2, cx + bw / 2, cy + hh / 2];
+        if (segDist(box, A, B) < 10) continue;
+        var good = box[0] >= RX0 + 1 && box[2] <= RX1 - 1 && box[1] >= RY0 + 1 && box[3] <= RY1 - 1 &&
+          !(box[1] - 2 < C[1] && box[3] + 2 > C[1]) && !(box[0] - 2 < C[0] && box[2] + 2 > C[0]) &&
+          !overlap(box, la.box, 4) && !overlap(box, lb.box, 4);
+        for (i = 0; good && i < legTicks.length; i++) if (overlap(box, [Math.min(legTicks[i][0], legTicks[i][2]), Math.min(legTicks[i][1], legTicks[i][3]), Math.max(legTicks[i][0], legTicks[i][2]), Math.max(legTicks[i][1], legTicks[i][3])], 1)) good = false;
+        [B, A].forEach(function (h) { if (Math.hypot(Math.max(box[0] - h[0], 0, h[0] - box[2]), Math.max(box[1] - h[1], 0, h[1] - box[3])) < GV.handle + 2) good = false; });
+        if (good) { lc = Object.assign(gtext(box[0], box[3] - GV.desc * fs, 'start', labC, fs), { role: 'label', id: 'c' }); break; }   // its lower left corner, the one nearest the line, is fixed whatever the font
+        if (segDist(box, A, B) > gap * 4) break;
+      }
+    }
+    if (!lc) lc = Object.assign(gtext((B[0] + A[0]) / 2 + nx * 40, (B[1] + A[1]) / 2 + ny * 40 + mid, 'middle', labC, fs), { role: 'label', id: 'c', stuck: true });
+    return {
+      W: W, H: H, s: s, ox: ox, oy: oy, rect: rect, C: C, B: B, A: A, vx: vx, hy: hy, ticks: ticks, legTicks: legTicks,
+      labels: [la, lb, lc], mark: Math.min(14, s * 0.4 * Math.min(a, b)), step: [stepX, stepY], fs: fs
+    };
+  }
+
   /* ---------- the printed lines and the rule line, by kind ---------- */
   function answerLines(p) {
     if (p.kind === 'converse') return ['Check: ________________________', 'Right triangle?  Yes / No'];
     if (p.kind === 'distance') return ['PQ = ______________'];
+    if (p.kind === 'context') return ['Answer: ______________ ' + p.unit];
     if (p.kind === 'special') return [p.answers.map(function (a) { return a.label + ' = ________'; }).join('    ')];
     return [p.unknown + ' = ______________'];
   }
   function rules(kinds) {
     var out = 'Use a² + b² = c². The legs are a and b; c is the hypotenuse, across from the right angle.';
-    if (kinds.some(function (k) { return k !== 'converse'; })) out += ' The pictures are drawn to scale.';
+    if (kinds.some(function (k) { return k !== 'converse' && k !== 'context'; })) out += ' The pictures are drawn to scale.';
     return out;
   }
   function isTall(kinds) { return kinds.some(function (k) { return !isOld(k); }); }
@@ -498,10 +667,8 @@
     var legs = [p.shape.a, p.shape.b].map(function (x) { return Math.round(x * 1000); }).sort(function (x, y) { return x - y; });
     return legs.join('-') + '-' + Math.round(p.shape.c * 1000);
   }
-  function sameProblem(p, q) {
-    if (isOld(p.kind) && isOld(q.kind)) return triangleKey(p) === triangleKey(q);
-    return p.kind === q.kind && p.key === q.key;
-  }
+  /* One string per problem: equal strings are the same problem. */
+  function signature(p) { return isOld(p.kind) ? 'o:' + triangleKey(p) : p.kind + ':' + p.key; }
 
   function normalizeOpts(o) {
     o = o || {};
@@ -533,11 +700,13 @@
       if (slots % 2 === 1 && rng() < 0.5) yesNo[slots - 1] = false;
       for (var z = yesNo.length - 1; z > 0; z--) { var zr = randInt(rng, 0, z), zt = yesNo[z]; yesNo[z] = yesNo[zr]; yesNo[zr] = zt; }
     }
+    var seen = {};
     for (var i = 0; i < o.count; i++) {
       var kind = o.kinds[i % o.kinds.length], p, tries = 0;
-      var hint = kind === 'converse' ? { yes: yesNo.shift() } : undefined;
+      var hint = kind === 'converse' ? { yes: yesNo.shift() } : kind === 'context' ? { avoid: list.filter(function (q) { return q.kind === 'context'; }).map(function (q) { return q.tpl; }) } : undefined;
       do { p = makeProblem(kind, rng, hint); tries++; }
-      while (tries < 200 && list.some(function (q) { return sameProblem(p, q); }));
+      while (tries < 200 && seen[signature(p)]);
+      seen[signature(p)] = true;
       list.push(p);
     }
     for (var j = list.length - 1; j > 0; j--) {
@@ -561,7 +730,7 @@
   function ask(p) {
     if (p.kind === 'converse') return 'A triangle has sides ' + p.sides.map(function (x) { return x + ' ' + p.unit; }).join(', ') + '. Is it a right triangle? Show your check.';
     if (p.kind === 'distance') return 'Find the distance between P (' + minus(p.P[0]) + ', ' + minus(p.P[1]) + ') and Q (' + minus(p.Q[0]) + ', ' + minus(p.Q[1]) + '). Give the exact answer, then round to the nearest tenth.';
-    if (p.kind === 'special') return p.ask;
+    if (p.kind === 'special' || p.kind === 'context') return p.ask;
     var side = p.unknown === 'c' ? 'the hypotenuse c' : 'the leg ' + p.unknown;
     return 'Find ' + side + '.' + (p.kind.indexOf('tenth') !== -1 ? ' Round to the nearest tenth.' : '');
   }
@@ -593,7 +762,7 @@
   root.PythTri = {
     KINDS: KINDS, OLD_KINDS: OLD_KINDS, DEFAULT_KINDS: DEFAULT_KINDS, KIND_LABEL: KIND_LABEL, PER_PAGE_TALL: PER_PAGE_TALL,
     SPECIAL: SPECIAL, specialRoles: specialRoles, quad: quad, quadExact: quadExact, quadText: quadText, quadValue: quadValue,
-    isRight3: isRight3, isTriangle3: isTriangle3, distanceLayout: distanceLayout, specialLayout: specialLayout,
+    isRight3: isRight3, isTriangle3: isTriangle3, distanceLayout: distanceLayout, specialLayout: specialLayout, gridLayout: gridLayout, GV: GV,
     answerLines: answerLines, rules: rules, isTall: isTall, minus: minus, UNITS: UNITS, COUNT: COUNT, PER_PAGE: PER_PAGE, LEG: LEG,
     round1: round1, fmt1: fmt1, num: num, simplifyRadical: simplifyRadical,
     hypotenuse: hypotenuse, leg: leg, angles: angles, angleSum: angleSum, triples: triples,
