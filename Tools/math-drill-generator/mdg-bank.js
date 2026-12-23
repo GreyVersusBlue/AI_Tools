@@ -26,8 +26,8 @@
   /** A line's trailing blank taken off: "= _____", "x = _____", "m = _____", "  _____", "$_____ per pound" is handled by its own rule. */
   function stripBlank(line) {
     var s = String(line);
-    s = s.replace(/\s+(?:[A-Za-z]|f\([^)]*\))?\s*=?\s*_____\s*$/, '');          // " = _____", "   x = _____", " m = _____", ":  _____"
     s = s.replace(/\s*:?\s*_____\s*and\s*_____\s*$/, '');                         // "...?  _____ and _____"
+    s = s.replace(/\s+(?:[A-Za-z]|f\([^)]*\))?\s*=?\s*_____\s*$/, '');          // " = _____", "   x = _____", " m = _____", ":  _____"
     s = s.replace(/\s*=\s*_____\s*$/, '');
     s = s.replace(/\s*_____\s*$/, '');
     s = s.replace(/\s*:\s*$/, '');                                                // "Evaluate 2x + 7 for x = 9:" -> no colon
@@ -46,7 +46,13 @@
     if (p.across && p.line) {
       m = /^If (.*), then (f\(.*\)) = _____$/.exec(String(p.line));              // "If f(x) = x + 6, then f(−3) = _____"
       if (m) return { prompt: 'If ' + m[1] + ', find ' + m[2], answer: keyOf(p) };
-      prompt = stripBlank(p.line);
+      /* The blank is the last piece the sheet printed as one (parts: 'b'); taking it off by its own text, never by a pattern, so a
+         term that is a bare x ("8x + 8 + x = _____") is not mistaken for the "x =" that leads into the blank. */
+      var blank = '', bi;
+      for (bi = (p.parts || []).length - 1; bi >= 0; bi--) if (p.parts[bi][0] === 'b') { blank = String(p.parts[bi][1]); break; }
+      var ln = String(p.line);
+      if (!blank || ln.slice(-blank.length) !== blank) return null;
+      prompt = ln.slice(0, -blank.length).replace(/[\s:]+$/, '');
       if (p.note) prompt += '. ' + String(p.note).replace(/\.$/, '') + '.';
       return { prompt: prompt, answer: keyOf(p) };
     }
