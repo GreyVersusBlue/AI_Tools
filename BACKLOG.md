@@ -10897,6 +10897,8 @@ work, and don't promote one without Devon saying so.
 
 *`Tools/024-number-talks-board.html`.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` above the footer, outside the stage) with Next and Reveal for Number Strings, Which one? and Estimation, each the page's own button; Quick Images keeps its own controls. The answers show on the phone only.** Suite `test:number-talks-remote`.
+
 #### Quick Wins
 
 - ~~Draw on a strategy card~~ — **done 2026-11-01 (v516)**. A Draw button on each strategy
