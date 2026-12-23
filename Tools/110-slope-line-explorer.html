@@ -110,13 +110,15 @@
 
   .explore { display: grid; grid-template-columns: minmax(0, 1fr) 30rem; gap: 1rem; align-items: start; }
   @media (max-width: 1100px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+  /* with a switch on the panel grows long: the plane stays in view beside it */
+  @media (min-width: 1101px) { .explore.ext .stage-card { position: sticky; top: 8px; } }
   .stage-card { padding: .5rem; }
   .plane {
-    --rise: #b5531a; --run: #1d5fa8; --yint: #2c7a4b; --l2: #7a2fa0;
+    --rise: #b5531a; --run: #1d5fa8; --yint: #2c7a4b; --l2: #6b2090;
     display: block; width: 100%; height: min(80vh, 920px); min-height: 280px;
     touch-action: none; user-select: none; -webkit-user-select: none;
   }
-  [data-theme="dark"] .plane { --rise: #f0a46b; --run: #7db4ee; --yint: #7fd1a2; --l2: #d9a8f5; }
+  [data-theme="dark"] .plane { --rise: #f0a46b; --run: #7db4ee; --yint: #7fd1a2; --l2: #e4bcfa; }
   .plane .grid line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .plane .axis { stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .plane .tick { fill: var(--muted); font-size: .5px; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
@@ -130,7 +132,7 @@
   .plane .hatch-2 { stroke: var(--l2); stroke-opacity: .75; stroke-width: .07; }
   .plane .tint-1 { fill: var(--ink); fill-opacity: .06; stroke: none; }
   .plane .tint-2 { fill: var(--l2); fill-opacity: .1; stroke: none; }
-  .plane .tint-both { fill: var(--ink); fill-opacity: .24; stroke: none; }
+  .plane .tint-both { fill: var(--ink); fill-opacity: .13; stroke: none; }
   .plane .leg { stroke-width: 3; fill: none; stroke-dasharray: 9 6; vector-effect: non-scaling-stroke; }
   .plane .leg-run { stroke: var(--run); }
   .plane .leg-rise { stroke: var(--rise); }
@@ -147,11 +149,22 @@
   .plane .handle:focus { outline: none; }
   .plane .handle rect.dot { fill: var(--l2); stroke: var(--card); stroke-width: 3; vector-effect: non-scaling-stroke; }
   .plane .handle.h2 circle.hit { fill: transparent; stroke: none; }
+  .plane .handle.locked { cursor: default; }
+  .plane .the-line.coincide { stroke: var(--l2); stroke-dasharray: 14 22; }
+  .plane .leader { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .plane .lab.xl { stroke-width: .3px; }
+  .plane .lab-run.xl { fill: #124a8c; }
+  .plane .lab-rise.xl { fill: #8c3a0c; }
+  .plane .lab-yint.xl { fill: #1d6338; }
+  [data-theme="dark"] .plane .lab-run.xl { fill: #a9d0fa; }
+  [data-theme="dark"] .plane .lab-rise.xl { fill: #ffc79a; }
+  [data-theme="dark"] .plane .lab-yint.xl { fill: #a6e8c0; }
+  .plane .tick.halo { paint-order: stroke; stroke: var(--card); stroke-width: .14px; stroke-linejoin: round; }
   .plane .handle circle.ring { stroke: none; fill: none; }
   .plane .handle:focus-visible circle.ring, .plane .handle.dragging circle.ring { stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
 
-  .panel { --l2: #7a2fa0; }
-  [data-theme="dark"] .panel { --l2: #d9a8f5; }
+  .panel { --l2: #6b2090; }
+  [data-theme="dark"] .panel { --l2: #e4bcfa; }
   .tag { font-size: 1.5rem; font-weight: 700; margin: .5rem 0 0; line-height: 1.25; }
   .tag.tag2 { color: var(--l2); }
   .slopes2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem .8rem; margin: 0; }
@@ -197,7 +210,11 @@
   .sl-pic .yint { fill: #fff; stroke: #000; stroke-width: .07; }
   .sl-pic .handle .dot { fill: #000; }
   .sl-pic .the-line.line2 { stroke: #000; }
-  .sl-pic .handle rect.dot { fill: #000; stroke: #fff; }
+  .sl-pic .handle rect.dot { fill: #000; stroke: #fff; stroke-width: .06; }
+  .sl-pic .the-line.coincide { stroke: #000; stroke-dasharray: .3 .5; }
+  .sl-pic .leader { stroke: #000; stroke-width: .04; }
+  .sl-pic .lab.xl { stroke-width: .3px; }
+  .sl-pic .tick.halo { paint-order: stroke; stroke: #fff; stroke-width: .14px; stroke-linejoin: round; }
   .sl-pic .lab-pt2, .sl-pic .lab-ix { fill: #000; }
   .sl-pic .ix { fill: #fff; stroke: #000; stroke-width: .08; }
   .sl-pic .hatch-1, .sl-pic .hatch-2 { stroke: #000; stroke-opacity: 1; stroke-width: .05; }
@@ -214,7 +231,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Slope &amp; Line Explorer</h1>
-      <p class="sub">Drag point A or B and watch the slope triangle, the slope, the equation and the table change together. Hide the equation and ask the class for the rule.</p>
+      <p class="sub" id="subText">Drag point A or B and watch the slope triangle, the slope, the equation and the table change together. Hide the equation and ask the class for the rule.</p>
     </div>
   </div>
 
@@ -370,8 +387,9 @@
     for (var t = -LIM; t <= LIM; t += 2) {
       if (t === 0) continue;
       var s = (t < 0 ? K.MINUS : '') + Math.abs(t);
-      ticks.appendChild(sv('text', { class: 'tick', x: t, y: 0.75, 'text-anchor': 'middle' }, s));
-      ticks.appendChild(sv('text', { class: 'tick', x: -0.25, y: r3(-t + 0.18), 'text-anchor': 'end' }, s));
+      var tc = st.shade ? 'tick halo' : 'tick';
+      ticks.appendChild(sv('text', { class: tc, x: t, y: 0.75, 'text-anchor': 'middle' }, s));
+      ticks.appendChild(sv('text', { class: tc, x: -0.25, y: r3(-t + 0.18), 'text-anchor': 'end' }, s));
     }
     ticks.appendChild(sv('text', { class: 'tick', x: 10.35, y: 0.2 }, 'x'));
     ticks.appendChild(sv('text', { class: 'tick', x: 0.2, y: -10.3 }, 'y'));
@@ -479,9 +497,25 @@
     else { var m = val(l.slope), b = val(l.intercept); c = clipSegPts(-LIM, m * -LIM + b, LIM, m * LIM + b, -LIM, -LIM, LIM, LIM); }
     return c ? [c[0], -c[1], c[2], -c[3]] : null;
   }
+  var NEAR_MAX = 1.4;                 // a label stays within this of what it names (box edge to the thing), or has a leader
+  function rectPtDist(r, x, y) {
+    var dx = Math.max(r.x0 - x, 0, x - r.x1), dy = Math.max(r.y0 - y, 0, y - r.y1);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function rectSegDist(r, s) {
+    if (clipSegPts(s[0], s[1], s[2], s[3], r.x0, r.y0, r.x1, r.y1)) return 0;
+    var m = 1e9;
+    for (var i = 0; i <= 40; i++) { var t = i / 40; m = Math.min(m, rectPtDist(r, s[0] + t * (s[2] - s[0]), s[1] + t * (s[3] - s[1]))); }
+    return m;
+  }
+
+  /* Places labels by measuring them. A label must (1) touch no line, point, tick number, edge or other
+     label, (2) lie within NEAR_MAX of the point or segment it names and nearer to it than to any other
+     point (or other triangle leg), else (3) for a point's label only, move farther away on a thin leader
+     line, or shrink to its letter; a label that cannot be placed so is left off. */
   function makePlacer(g, size) {
     var hardSegs = [], softSegs = [], circs = [], rects = [], PAD = 0.14;
-    // the tick numbers, as the browser really set them (their width depends on the font)
+    var ptAnchors = [], segAnchors = [], leaders = [];
     g.querySelectorAll('text.tick').forEach(function (t) {
       try { var tb = t.getBBox(); rects.push({ x0: tb.x, y0: tb.y, x1: tb.x + tb.width, y1: tb.y + tb.height }); } catch (e) { /* not drawn */ }
     });
@@ -491,6 +525,7 @@
       var hard = 0, soft = 0, i;
       var ex = [r.x0 - PAD, r.y0 - PAD, r.x1 + PAD, r.y1 + PAD];
       for (i = 0; i < hardSegs.length; i++) { var s1 = hardSegs[i]; if (clipSegPts(s1[0], s1[1], s1[2], s1[3], ex[0], ex[1], ex[2], ex[3])) hard++; }
+      for (i = 0; i < leaders.length; i++) { var s3 = leaders[i]; if (clipSegPts(s3[0], s3[1], s3[2], s3[3], ex[0], ex[1], ex[2], ex[3])) hard++; }
       for (i = 0; i < softSegs.length; i++) { var s2 = softSegs[i]; if (clipSegPts(s2[0], s2[1], s2[2], s2[3], ex[0], ex[1], ex[2], ex[3])) soft++; }
       for (i = 0; i < circs.length; i++) {
         var c = circs[i], dx = Math.max(r.x0 - c.x, 0, c.x - r.x1), dy = Math.max(r.y0 - c.y, 0, c.y - r.y1);
@@ -507,47 +542,83 @@
       segSvg: function (a) { if (a) hardSegs.push(a); },
       soft: function (x1, y1, x2, y2) { softSegs.push([x1, -y1, x2, -y2]); },
       circ: function (x, y, r) { circs.push({ x: x, y: -y, r: r }); },
+      /* what a label can name: a point, or a leg of the triangle (plane units, y up) */
+      namePt: function (key, x, y) { ptAnchors.push({ key: key, x: x, y: -y }); },
+      nameSeg: function (key, x1, y1, x2, y2) { segAnchors.push({ key: key, s: [x1, -y1, x2, -y2] }); },
       placed: [],
-      /* spec: { text, cls, p: [x, y] in plane units, near: the gap to leave, prefer: a drawing-space angle } */
+      /* spec: { key, text, alt, cls, p | seg, near, prefer, leader } */
       place: function (spec) {
-        var t = sv('text', { class: 'lab ' + spec.cls, 'text-anchor': 'middle', x: 0, y: 0 }, spec.text);
-        t.style.fontSize = size + 'px';
-        g.appendChild(t);
-        var bb = null;
-        try { bb = t.getBBox(); } catch (e) { bb = null; }
-        if (!bb || !bb.width) bb = { x: -spec.text.length * size * 0.28, y: -size * 0.75, width: spec.text.length * size * 0.56, height: size * 1.05 };
-        var w = bb.width + 0.1, h = bb.height + 0.06, xoff = bb.x + bb.width / 2, yoff = bb.y + bb.height / 2;
-        var ax = spec.p[0], ay = -spec.p[1], pref = spec.prefer === undefined ? -Math.PI / 4 : spec.prefer;
-        var best = null, n = 0;
-        function consider(cx, cy, dist, ang) {
-          var r = { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
-          var hh = hits(r);
-          var turn = ang === undefined ? 0 : Math.abs(Math.atan2(Math.sin(ang - pref), Math.cos(ang - pref)));
-          var cost = hh.hard * 1000 + hh.soft * 4 + dist + turn * 0.35;
-          if (!best || cost < best.cost) best = { cost: cost, cx: cx, cy: cy, r: r, hard: hh.hard };
-          n++;
-        }
+        var isSeg = !!spec.seg, pref = spec.prefer === undefined ? -Math.PI / 4 : spec.prefer;
         var near = spec.near === undefined ? 0.45 : spec.near;
-        var gaps = [near, near + 0.3, near + 0.7, near + 1.2, near + 1.9, near + 2.8, near + 4, near + 5.5];
-        for (var gi = 0; gi < gaps.length; gi++) {
-          for (var a = 0; a < 24; a++) {
-            var ang = a * Math.PI / 12, c = Math.cos(ang), sn = Math.sin(ang);
-            var half = Math.min(Math.abs(c) < 1e-9 ? 1e9 : (w / 2) / Math.abs(c), Math.abs(sn) < 1e-9 ? 1e9 : (h / 2) / Math.abs(sn));
-            consider(ax + c * (gaps[gi] + half), ay + sn * (gaps[gi] + half), gaps[gi], ang);
-          }
-          if (best && best.hard === 0 && gi >= 1) break;
+        var own = isSeg ? [spec.seg[0], -spec.seg[1], spec.seg[2], -spec.seg[3]] : null;
+        var ax0 = isSeg ? 0 : spec.p[0], ay0 = isSeg ? 0 : -spec.p[1];
+        function dOwn(r) { return isSeg ? rectSegDist(r, own) : rectPtDist(r, ax0, ay0); }
+        function rival(r, d) {                      // is another point (or leg) at least as near?
+          var i;
+          if (isSeg) { for (i = 0; i < segAnchors.length; i++) if (segAnchors[i].key !== spec.key && rectSegDist(r, segAnchors[i].s) <= d + 0.12) return true; return false; }
+          for (i = 0; i < ptAnchors.length; i++) if (ptAnchors[i].key !== spec.key && rectPtDist(r, ptAnchors[i].x, ptAnchors[i].y) <= d + 0.12) return true;
+          return false;
         }
-        if (!best || best.hard) {
-          for (var gx = B.x0 + w / 2; gx <= B.x1 - w / 2 + 1e-9; gx += 0.4) {
-            for (var gy = B.y0 + h / 2; gy <= B.y1 - h / 2 + 1e-9; gy += 0.4) {
-              consider(gx, gy, Math.sqrt((gx - ax) * (gx - ax) + (gy - ay) * (gy - ay)) * 1.5);
+        function attempt(text, far) {
+          var t = sv('text', { class: 'lab xl ' + spec.cls, 'text-anchor': 'middle', x: 0, y: 0, 'data-for': spec.key }, text);
+          t.style.fontSize = size + 'px';
+          g.appendChild(t);
+          var bb = null;
+          try { bb = t.getBBox(); } catch (e) { bb = null; }
+          if (!bb || !bb.width) bb = { x: -text.length * size * 0.28, y: -size * 0.75, width: text.length * size * 0.56, height: size * 1.05 };
+          var w = bb.width + 0.1, h = bb.height + 0.06, xoff = bb.x + bb.width / 2, yoff = bb.y + bb.height / 2;
+          var best = null;
+          function consider(cx, cy, dist, ang) {
+            var r = { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
+            var hh = hits(r);
+            if (hh.hard) return;
+            var d = dOwn(r), lead = null;
+            if (!far) { if (d > NEAR_MAX || rival(r, d)) return; }
+            else if (!isSeg) {
+              // the leader runs from the label's nearest edge point to the point, and must cross no label or line
+              var nx = Math.max(r.x0, Math.min(r.x1, ax0)), ny = Math.max(r.y0, Math.min(r.y1, ay0));
+              var L = Math.sqrt((ax0 - nx) * (ax0 - nx) + (ay0 - ny) * (ay0 - ny)) || 1, cut = 0.42;
+              lead = [nx, ny, ax0 - (ax0 - nx) / L * cut, ay0 - (ay0 - ny) / L * cut];
+              for (var i = 0; i < rects.length; i++) { var o = rects[i]; if (clipSegPts(lead[0], lead[1], lead[2], lead[3], o.x0, o.y0, o.x1, o.y1)) return; }
+            }
+            var turn = ang === undefined ? 0 : Math.abs(Math.atan2(Math.sin(ang - pref), Math.cos(ang - pref)));
+            var cost = d * 1.2 + hh.soft * 4 + dist * 0.2 + turn * 0.35 + (lead ? 20 : 0);
+            if (!best || cost < best.cost) best = { cost: cost, cx: cx, cy: cy, r: r, lead: lead };
+          }
+          var anchors = [];
+          if (isSeg) { [0.5, 0.3, 0.7, 0.15, 0.85, 0.02, 0.98].forEach(function (u) { anchors.push([own[0] + u * (own[2] - own[0]), own[1] + u * (own[3] - own[1])]); }); }
+          else anchors.push([ax0, ay0]);
+          var gaps = isSeg ? [near, near + 0.35, near + 0.8, near + 1.2]
+            : far ? [near, near + 0.4, near + 0.9, near + 1.5, near + 2.3, near + 3.3, near + 4.6, near + 6]
+              : [near, near + 0.3, near + 0.6, near + 0.95];
+          anchors.forEach(function (a) {
+            gaps.forEach(function (gp) {
+              for (var k = 0; k < 24; k++) {
+                var ang = k * Math.PI / 12, c = Math.cos(ang), sn = Math.sin(ang);
+                var half = Math.min(Math.abs(c) < 1e-9 ? 1e9 : (w / 2) / Math.abs(c), Math.abs(sn) < 1e-9 ? 1e9 : (h / 2) / Math.abs(sn));
+                consider(a[0] + c * (gp + half), a[1] + sn * (gp + half), gp, ang);
+              }
+            });
+          });
+          if (far && !best) {
+            for (var gx = B.x0 + w / 2; gx <= B.x1 - w / 2 + 1e-9; gx += 0.4) {
+              for (var gy = B.y0 + h / 2; gy <= B.y1 - h / 2 + 1e-9; gy += 0.4) consider(gx, gy, Math.sqrt((gx - ax0) * (gx - ax0) + (gy - ay0) * (gy - ay0)) * 1.5);
             }
           }
+          if (!best) { t.remove(); return null; }
+          t.setAttribute('x', r3(best.cx - xoff)); t.setAttribute('y', r3(best.cy - yoff));
+          rects.push(best.r);
+          if (best.lead) {
+            leaders.push(best.lead);
+            g.appendChild(sv('line', { class: 'leader', 'data-for': spec.key, x1: r3(best.lead[0]), y1: r3(best.lead[1]), x2: r3(best.lead[2]), y2: r3(best.lead[3]) }));
+            t.setAttribute('data-leader', '1');
+          }
+          return { leader: !!best.lead, text: text };
         }
-        t.setAttribute('x', r3(best.cx - xoff)); t.setAttribute('y', r3(best.cy - yoff));
-        rects.push(best.r);
-        api.placed.push({ text: spec.text, hard: best.hard });
-        return best.hard;
+        var res = attempt(spec.text, false) || (spec.alt && spec.alt !== spec.text ? attempt(spec.alt, false) : null);
+        if (!res && spec.leader) res = attempt(spec.text, true) || (spec.alt ? attempt(spec.alt, true) : null);
+        api.placed.push({ key: spec.key, text: res ? res.text : spec.text, off: !res, leader: !!(res && res.leader), letter: !!(res && res.text !== spec.text) });
+        return !!res;
       }
     };
     return api;
@@ -605,7 +676,9 @@
       }
     }
     drawLine(l, 'the-line', st.shade && K.isStrict(rels[1]));
-    if (l2) drawLine(l2, 'the-line line2', st.shade && K.isStrict(rels[2]));
+    // the same line twice: line 2 goes on top as a dashed purple stroke, so both show
+    var coincide = !!l2 && K.relation(l, l2) === 'same';
+    if (l2) drawLine(l2, 'the-line line2' + (coincide ? ' coincide' : ''), !coincide && st.shade && K.isStrict(rels[2]));
 
     var P = makePlacer(g, size);
     P.segSvg(lineSeg(l));
@@ -614,7 +687,7 @@
     P.soft(-LIM, 0, LIM, 0); P.soft(0, -LIM, 0, LIM);
 
     // the slope triangle of line 1, as in the one-line view
-    var run = null, rise = null, bi = null;
+    var run = null, rise = null, bi = null, yintMark = null;
     if (l.kind === 'line') {
       var a = pts.A, c = pts.B;
       var left = a[0] <= c[0] ? a : c, right = left === a ? c : a;
@@ -625,13 +698,16 @@
         clip.appendChild(sv('line', { class: 'leg leg-rise', x1: X(corner[0]), y1: Y(corner[1]), x2: X(right[0]), y2: Y(right[1]) }));
         P.seg(corner[0], corner[1], right[0], right[1]);
       }
-      run = { p: [(left[0] + corner[0]) / 2, corner[1]], text: 'run ' + K.num(l.run) };
-      rise = { p: [corner[0], (corner[1] + right[1]) / 2], text: 'rise ' + K.num(l.rise) };
+      run = { seg: [left[0], left[1], corner[0], corner[1]], text: 'run ' + K.num(l.run) };
+      if (rv !== 0) rise = { seg: [corner[0], corner[1], right[0], right[1]], text: 'rise ' + K.num(l.rise) };
       bi = val(l.intercept);
-      if (Math.abs(bi) <= LIM) {
-        g.appendChild(sv('circle', { class: 'yint', cx: 0, cy: Y(bi), r: 0.3 }));
+      // (0, b) is left off, marker and label, when a named point is already there
+      var named = ['A', 'B'].concat(st.two ? ['C', 'D'] : []).some(function (k) { return pts[k][0] === 0 && pts[k][1] === bi; });
+      if (Math.abs(bi) <= LIM && !named) {
+        yintMark = sv('circle', { class: 'yint', cx: 0, cy: Y(bi), r: 0.3 });
+        g.appendChild(yintMark);
         P.circ(0, bi, 0.32);
-      }
+      } else bi = null;
     }
     // the intersection: a diamond (no handle is a diamond), only when it is on the plane
     var ixDrawn = false;
@@ -639,19 +715,24 @@
       var ix = val(I.x), iy = val(I.y);
       g.appendChild(sv('polygon', { class: 'ix', points: [X(ix) + ',' + (Y(iy) - 0.5), (X(ix) + 0.5) + ',' + Y(iy), X(ix) + ',' + (Y(iy) + 0.5), (X(ix) - 0.5) + ',' + Y(iy)].join(' ') }));
       P.circ(ix, iy, 0.5);
+      P.namePt('ix', ix, iy);
       ixDrawn = true;
     }
     var keys = ['A', 'B'].concat(st.two ? ['C', 'D'] : []);
-    keys.forEach(function (k) { P.circ(pts[k][0], pts[k][1], 0.5); });
+    keys.forEach(function (k) { P.circ(pts[k][0], pts[k][1], 0.5); P.namePt(k, pts[k][0], pts[k][1]); });
+    if (bi !== null) P.namePt('yint', 0, bi);
+    if (run) P.nameSeg('run', run.seg[0], run.seg[1], run.seg[2], run.seg[3]);
+    if (rise) P.nameSeg('rise', rise.seg[0], rise.seg[1], rise.seg[2], rise.seg[3]);
 
-    // labels, most important first
-    if (ixDrawn && !hidden) P.place({ text: ixLabel(I), cls: 'lab-ix', p: [val(I.x), val(I.y)], near: 0.55 });
+    // labels, most important first. Rise, run and (0, b) are left off when no good place is free (the panel has them).
+    if (ixDrawn && !hidden) P.place({ key: 'ix', text: ixLabel(I), alt: 'P', cls: 'lab-ix', p: [val(I.x), val(I.y)], near: 0.55, leader: true });
     keys.forEach(function (k) {
-      P.place({ text: k + ' ' + coordText(pts[k]), cls: k === 'C' || k === 'D' ? 'lab-pt2' : 'lab-pt', p: pts[k], near: 0.55 });
+      P.place({ key: k, text: k + ' ' + coordText(pts[k]), alt: k, cls: k === 'C' || k === 'D' ? 'lab-pt2' : 'lab-pt', p: pts[k], near: 0.55, leader: true });
     });
-    if (run) P.place({ text: run.text, cls: 'lab-run', p: run.p, near: 0.3, prefer: Math.PI / 2 });
-    if (rise) P.place({ text: rise.text, cls: 'lab-rise', p: rise.p, near: 0.3, prefer: 0 });
-    if (bi !== null && Math.abs(bi) <= LIM) P.place({ text: '(0, ' + K.fmt(l.intercept) + ')', cls: 'lab-yint', p: [0, bi], near: 0.4, prefer: Math.PI / 2 });
+    if (run) P.place({ key: 'run', text: run.text, cls: 'lab-run', seg: run.seg, near: 0.15, prefer: Math.PI / 2 });
+    if (rise) P.place({ key: 'rise', text: rise.text, cls: 'lab-rise', seg: rise.seg, near: 0.15, prefer: 0 });
+    // a marker with no label would be a puzzle: it goes too
+    if (bi !== null && !P.place({ key: 'yint', text: '(0, ' + K.fmt(l.intercept) + ')', cls: 'lab-yint', p: [0, bi], near: 0.4, prefer: Math.PI / 2 }) && yintMark) yintMark.remove();
     g.__placed = P.placed;
     drawHandles();
     readouts(l);
@@ -695,11 +776,14 @@
     box.appendChild(el('div', 'sl-n ' + cls, !line || line.kind === 'point' ? 'No line' : K.slopeText(line)));
     return box;
   }
+  /* Write a live readout only when its text changes, so a screen reader is not re-read the same thing. */
+  function setText(node, t) { if (node.textContent !== t) node.textContent = t; }
   function relOptions(sel, line) {
     var vertical = line && line.kind === 'vertical';
     K.RELS.forEach(function (r, i) {
       var word = vertical ? (K.upSide(r) ? 'right' : 'left') : (K.upSide(r) ? 'above' : 'below');
-      var t = r + ' (' + word + ', ' + (K.isStrict(r) ? 'dashed' : 'solid') + ')';
+      // while the rule is hidden the words (which side) would give it away: only the signs show
+      var t = hidden ? r : r + ' (' + word + ', ' + (K.isStrict(r) ? 'dashed' : 'solid') + ')';
       var o = sel.options[i];
       if (!o) { o = el('option', '', t); o.value = r; sel.appendChild(o); }
       else if (o.textContent !== t) o.textContent = t;
@@ -707,9 +791,10 @@
   }
   function shadeRows(line, n, ineqEl, testEl) {
     var rel = rels[n];
-    if (!line || line.kind === 'point') { ineqEl.textContent = 'No line to shade.'; testEl.textContent = ''; return; }
-    ineqEl.textContent = hidden ? '?' : K.inequalityText(line, rel);
-    testEl.textContent = hidden ? '' : K.testInfo(line, rel).text;
+    if (!line || line.kind === 'point') { setText(ineqEl, 'No line to shade.'); setText(testEl, ''); return; }
+    setText(ineqEl, hidden ? '?' : K.inequalityText(line, rel));
+    var note = K.polygonArea(K.halfPlane(line, rel)) < 1e-6 ? ' Nothing shows: that side lies outside the plane.' : '';
+    setText(testEl, hidden ? '' : K.testInfo(line, rel).text + note);
   }
   function extReadouts(l) {
     var two = !!st.two, prop = !!st.prop, shade = !!st.shade;
@@ -718,13 +803,17 @@
     els.propBox.hidden = !prop; els.shadeBox.hidden = !shade; els.shade2.hidden = !(shade && two);
     var l2 = two ? K.line(pts.C, pts.D) : null;
     if (two) {
-      els.slopes2.textContent = '';
-      els.slopes2.appendChild(slopeCell(l, 'Line 1', ''));
-      els.slopes2.appendChild(slopeCell(l2, 'Line 2', 'n2'));
+      var sk = (l.kind === 'point' ? 'none' : K.slopeText(l)) + '|' + (l2.kind === 'point' ? 'none' : K.slopeText(l2));
+      if (els.slopes2.getAttribute('data-k') !== sk) {
+        els.slopes2.setAttribute('data-k', sk);
+        els.slopes2.textContent = '';
+        els.slopes2.appendChild(slopeCell(l, 'Line 1', ''));
+        els.slopes2.appendChild(slopeCell(l2, 'Line 2', 'n2'));
+      }
       var t2 = hidden ? '?' : (K.equation(l2, st.form, pts.C) || 'No equation: C and D are the same point.');
       if (els.eq2Out.textContent !== t2) els.eq2Out.textContent = t2;
       var rt = K.relationText(l, l2);
-      els.relOut.textContent = rt || 'Make both lines (move the points so A and B differ, and C and D differ) to compare them.';
+      setText(els.relOut, rt || 'Make both lines (move the points so A and B differ, and C and D differ) to compare them.');
       var I = K.intersect(l, l2), ixText;
       if (!I) ixText = '';
       else if (hidden) ixText = 'Intersection: ?';
@@ -733,15 +822,15 @@
       else {
         var off = K.offPlane(I.x, I.y);
         ixText = off.length ? 'Intersection: ' + I.text + ', off the plane (' + off.join('; ') + '), so it is not drawn.'
-          : 'Intersection' + (ixLabel(I) === 'P' ? ' P' : '') + ': ' + I.text;
+          : 'Intersection P: ' + I.text;
       }
-      els.ixOut.textContent = ixText;
+      setText(els.ixOut, ixText);
     }
     if (prop) {
       var pr = K.proportional(pts.B);
-      els.kOut.textContent = pr.kind === 'k' ? (hidden ? 'k = ?' : pr.text)
+      setText(els.kOut, pr.kind === 'k' ? (hidden ? 'k = ?' : pr.text)
         : pr.kind === 'origin' ? 'B is at the origin, the same point as A: move B to make a line.'
-        : 'B is on the y-axis (x = 0), so y ÷ x cannot be worked out: there is no k, and the line is vertical.';
+        : 'B is on the y-axis (x = 0), so y ÷ x cannot be worked out: there is no k, and the line is vertical.');
     }
     if (shade) {
       relOptions(els.rel1Sel, l);
@@ -751,20 +840,26 @@
         relOptions(els.rel2Sel, l2);
         if (els.rel2Sel.value !== rels[2]) els.rel2Sel.value = rels[2];
         shadeRows(l2, 2, els.ineq2Out, els.test2Out);
-        var ov = K.overlap(l, rels[1], l2, rels[2]), sol = '';
+        var ov = K.overlap(l, rels[1], l2, rels[2]), sol = '', area = 0;
+        if (ov) area = K.polygonArea(K.overlapPolygon(l, rels[1], l2, rels[2]));
         if (ov && !hidden) {
           sol = ov.text;
-          if (ov.kind === 'region' && K.polygonArea(K.overlapPolygon(l, rels[1], l2, rels[2])) < 1e-6) sol += ' It lies outside the plane shown.';
+          if (ov.kind === 'region' && area < 1e-6) sol += ' It lies outside the plane shown.';
           var Ix = K.intersect(l, l2);
           if (Ix && Ix.kind === 'point' && ov.kind === 'region') {
-            sol += ' The corner ' + Ix.text + (K.isStrict(rels[1]) || K.isStrict(rels[2]) ? ' is not included (a boundary is dashed).' : ' is included (both boundaries are solid).');
+            if (!onPlane(Ix)) sol += ' The corner ' + Ix.text + ' is off the plane.';
+            else sol += ' The corner ' + Ix.text + (K.isStrict(rels[1]) || K.isStrict(rels[2]) ? ' is not included (a boundary is dashed).' : ' is included (both boundaries are solid).');
           }
         } else if (hidden) sol = 'Solution: ?';
-        els.solOut.textContent = sol;
-        els.legendOut.textContent = 'Hatching: / is line 1, \\ is line 2; the darkest part, where they cross, is the solution. A dashed line is not included.';
+        setText(els.solOut, sol);
+        // the legend names the darkest part only when there is one on the plane
+        setText(els.legendOut, ov && !hidden && ov.kind === 'region' && area >= 1e-6
+          ? 'Hatching: / is line 1, \\ is line 2; the darkest part, where they cross, is the solution. A dashed line is not included.'
+          : (ov && !hidden ? 'Hatching: / is line 1, \\ is line 2. A dashed line is not included.' : ''));
       } else {
-        els.solOut.textContent = '';
-        els.legendOut.textContent = 'Hatching shows where the inequality is true. A dashed line is not included.';
+        setText(els.solOut, '');
+        var shadedArea = l.kind === 'point' ? 0 : K.polygonArea(K.halfPlane(l, rels[1]));
+        setText(els.legendOut, shadedArea >= 1e-6 && !hidden ? 'Hatching shows where the inequality is true. A dashed line is not included.' : '');
       }
     }
   }
@@ -857,6 +952,10 @@
     els.startInput.value = st.start;
     els.halfBox.checked = st.half;
     els.twoSw.checked = !!st.two; els.propSw.checked = !!st.prop; els.shadeSw.checked = !!st.shade;
+    var four = !!st.two;
+    document.getElementById('subText').textContent = 'Drag point ' + (four ? 'A, B, C or D' : 'A or B') + ' and watch the slope triangle, the slope, the equation and the table change together. Hide the equation and ask the class for the rule.';
+    els.plane.setAttribute('aria-label', 'Coordinate plane from −10 to 10. Points ' + (four ? 'A, B, C and D' : 'A and B') + ' can be dragged, or focused and moved with the arrow keys.');
+    document.querySelector('.explore').classList.toggle('ext', !!(st.two || st.prop || st.shade));
     els.moveHint.textContent = 'Drag ' + (st.two ? 'A, B, C or D' : 'A or B') + (st.prop ? ' (A stays at the origin)' : '') +
       '. With a point focused, the arrow keys move it ' + (st.half ? 'half a unit.' : 'one unit.');
   }
@@ -867,7 +966,10 @@
   });
   els.halfBox.addEventListener('change', function () {
     st.half = els.halfBox.checked;
-    if (!st.half) ['A', 'B', 'C', 'D'].forEach(function (k) { pts[k] = [K.snap(pts[k][0], false), K.snap(pts[k][1], false)]; });
+    if (!st.half) {
+      ['A', 'B', 'C', 'D'].forEach(function (k) { pts[k] = [K.snap(pts[k][0], false), K.snap(pts[k][1], false)]; });
+      if (savedA) savedA = [K.snap(savedA[0], false), K.snap(savedA[1], false)];
+    }
     save(); syncControls(); render();
   });
   /* The three switches. Each is stored only while on, so turning it off leaves the save as it was. */
@@ -901,12 +1003,13 @@
 
   function newSeed() { return 1 + Math.floor(Math.random() * 999999); }
   function openChallenge(seed) {
-    var c = K.challenge(seed);
-    if (st.prop) savedA = c.A.slice(); else pts.A = c.A.slice();
+    var c = K.challenge(seed), wasProp = !!st.prop;
+    if (wasProp) setSwitch('prop', false);            // a challenge sets both points, so A cannot stay at the origin
+    pts.A = c.A.slice();
     pts.B = c.B.slice();
     hidden = true;
     els.seedInput.value = c.seed;
-    els.challengeNote.textContent = 'Challenge ' + c.seed + ': what\'s the rule? Press Show the equation to check.';
+    els.challengeNote.textContent = 'Challenge ' + c.seed + ': what\'s the rule? Press Show the equation to check.' + (wasProp ? ' Proportional is off for a challenge.' : '');
     render();
   }
   els.challengeBtn.addEventListener('click', function () { openChallenge(newSeed()); });
@@ -922,10 +1025,11 @@
     '.lab{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.72px;paint-order:stroke;stroke:#fff;stroke-width:.16px;stroke-linejoin:round}',
     '.lab-run{fill:#1d5fa8}.lab-rise{fill:#b5531a}.lab-pt{fill:#1f2430}.lab-yint{fill:#2c7a4b;font-size:.6px}',
     '.yint{fill:#fff;stroke:#2c7a4b;stroke-width:3px}.handle .dot{fill:#1f2430}.handle .hit,.handle .ring{display:none}',
-    '.the-line.line2{stroke:#7a2fa0}.the-line.dashed{stroke-dasharray:16px 10px}.handle rect.dot{fill:#7a2fa0;stroke:#fff;stroke-width:3px}',
-    '.lab-pt2{fill:#7a2fa0}.lab-ix{fill:#1f2430}.ix{fill:#fff;stroke:#1f2430;stroke-width:4px}',
-    '.hatch-1{stroke:#1f2430;stroke-opacity:.6;stroke-width:.07}.hatch-2{stroke:#7a2fa0;stroke-opacity:.75;stroke-width:.07}',
-    '.tint-1{fill:#1f2430;fill-opacity:.06}.tint-2{fill:#7a2fa0;fill-opacity:.1}.tint-both{fill:#1f2430;fill-opacity:.24}'
+    '.the-line.line2{stroke:#6b2090}.the-line.dashed{stroke-dasharray:16px 10px}.handle rect.dot{fill:#6b2090;stroke:#fff;stroke-width:3px}',
+    '.lab-pt2{fill:#6b2090}.lab-ix{fill:#1f2430}.ix{fill:#fff;stroke:#1f2430;stroke-width:4px}',
+    '.the-line.coincide{stroke:#6b2090;stroke-dasharray:14px 22px}.leader{stroke:#1f2430;stroke-width:1.5px}.lab.xl{stroke-width:.3px}.tick.halo{paint-order:stroke;stroke:#fff;stroke-width:.14px;stroke-linejoin:round}',
+    '.hatch-1{stroke:#1f2430;stroke-opacity:.6;stroke-width:.07}.hatch-2{stroke:#6b2090;stroke-opacity:.75;stroke-width:.07}',
+    '.tint-1{fill:#1f2430;fill-opacity:.06}.tint-2{fill:#6b2090;fill-opacity:.1}.tint-both{fill:#1f2430;fill-opacity:.13}'
   ].join('');
   function cleanClone() {
     var clone = els.plane.cloneNode(true);
@@ -941,21 +1045,25 @@
     var l = K.line(pts.A, pts.B);
     var slope = l.kind === 'point' ? 'no line' : K.slopeText(l);
     var eqn = hidden ? '?' : (K.equation(l, st.form, pts.A) || 'no equation');
-    return { l: l, slope: 'Slope: ' + slope, eq: K.FORM_LABEL[st.form] + ': ' + eqn, more: extraLines() };
+    var n1 = st.two ? 'Line 1 ' : '';
+    return { l: l, slope: (st.two ? 'Line 1 slope: ' : 'Slope: ') + slope, eq: n1 + K.FORM_LABEL[st.form] + ': ' + eqn, more: extraLines() };
   }
-  /* What the three switches add under the picture and on the sheet: the panel's own sentences. */
+  /* What the three switches add under the picture and on the sheet: the panel's own sentences.
+     An answer carries a blank for the printed sheet, so a hidden rule is never printed. */
   function extraLines() {
     var out = [];
-    function add(t) { if (t) out.push(t); }
+    function add(text, answer, blank) { if (text) out.push({ text: text, answer: !!answer, blank: blank }); }
     if (st.two) {
-      add('Line 2 (C, D): ' + els.eq2Out.textContent);
+      var l2 = K.line(pts.C, pts.D);
+      add('Line 2 (C, D) slope: ' + (l2.kind === 'point' ? 'no line' : K.slopeText(l2)));
+      add('Line 2 (C, D) equation: ' + els.eq2Out.textContent, true, 'Line 2 (C, D) equation: ____________________');
       add(els.relOut.textContent);
-      add(els.ixOut.textContent);
+      add(els.ixOut.textContent, true, 'Intersection: ____________________');
     }
-    if (st.prop) add(els.kOut.textContent);
+    if (st.prop) add(els.kOut.textContent, true, 'k = ____________________');
     if (st.shade) {
-      add('Line 1: ' + els.ineq1Out.textContent);
-      if (st.two) { add('Line 2: ' + els.ineq2Out.textContent); add(els.solOut.textContent); }
+      add('Line 1: ' + els.ineq1Out.textContent, true, 'Line 1: ____________________');
+      if (st.two) { add('Line 2: ' + els.ineq2Out.textContent, true, 'Line 2: ____________________'); add(els.solOut.textContent, true, 'Solution: ____________________'); }
     }
     return out;
   }
@@ -971,7 +1079,7 @@
     var vb = els.plane.getAttribute('viewBox').split(' ').map(Number);
     var r = readLines();
     var more = [];
-    r.more.forEach(function (t) { wrapText(t, 78).forEach(function (ln) { more.push(ln); }); });
+    r.more.forEach(function (it) { wrapText(it.text, 78).forEach(function (ln) { more.push(ln); }); });
     var W = 1100, H = Math.round(W * vb[3] / vb[2]), foot = 100 + 34 * more.length;
     var clone = cleanClone();
     var unit = vb[2] / W;
@@ -1027,13 +1135,13 @@
     var extView = st.two || st.prop || st.shade;
     side.appendChild(el('h4', '', 'Points'));
     side.appendChild(el('p', 'sl-val' + (extView ? ' sm' : ''), 'A ' + coordText(pts.A) + '   B ' + coordText(pts.B) + (st.two ? '   C ' + coordText(pts.C) + '   D ' + coordText(pts.D) : '')));
-    side.appendChild(el('h4', '', 'Slope'));
+    side.appendChild(el('h4', '', st.two ? 'Line 1 slope' : 'Slope'));
     side.appendChild(el('p', 'sl-val', l.kind === 'point' ? 'no line' : K.slopeText(l) + '  (rise ' + K.num(l.rise) + ', run ' + K.num(l.run) + ')'));
-    side.appendChild(el('h4', '', 'Equation (' + K.FORM_LABEL[st.form].toLowerCase() + ')'));
+    side.appendChild(el('h4', '', (st.two ? 'Line 1 equation (' : 'Equation (') + K.FORM_LABEL[st.form].toLowerCase() + ')'));
     if (hidden) side.appendChild(el('p', 'sl-fill', '________________________________'));
     else side.appendChild(el('p', 'sl-val', K.equation(l, st.form, pts.A) || 'no equation'));
     if (extView) {
-      r.more.forEach(function (ln) { side.appendChild(el('p', 'sl-val sm', ln)); });
+      r.more.forEach(function (it) { side.appendChild(el('p', 'sl-val sm', hidden && it.answer ? it.blank : it.text)); });
     }
     if (st.two) { box.appendChild(side); return box; }   // two lines: the sentences take the table's room
     side.appendChild(el('h4', '', 'Table of values'));

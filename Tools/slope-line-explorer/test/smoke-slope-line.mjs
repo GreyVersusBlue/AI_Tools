@@ -205,9 +205,9 @@ try {
     eq(await page.$$eval('#handles [role="slider"]', h => h.map(x => x.dataset.point)), ['A', 'B', 'C', 'D'], 'Second line on: C and D appear');
     await moveTo(page, 'A', 0, 1); await moveTo(page, 'B', 1, 3);
     await moveTo(page, 'C', 0, 5); await moveTo(page, 'D', 1, 4);
-    eq(await text(page, '#ixOut'), 'Intersection: (4/3, 11/3)', 'y = 2x + 1 and y = −x + 5 meet at (4/3, 11/3)');
+    eq(await text(page, '#ixOut'), 'Intersection P: (4/3, 11/3)', 'y = 2x + 1 and y = −x + 5 meet at (4/3, 11/3)');
     await keys(page, 'C', [['ArrowDown', 2]]);
-    eq(await text(page, '#ixOut'), 'Intersection: (2, 5)', 'dragging C down two updates the intersection');
+    eq(await text(page, '#ixOut'), 'Intersection P: (2, 5)', 'dragging C down two updates the intersection');
     await page.check('#shadeSw'); await settle(page, 100);
     eq(await text(page, '#ineq1Out'), 'y ≥ 2x + 1', 'Shade: line 1 reads y ≥ 2x + 1');
     const poly = await page.$eval('#scene polygon.tint-1', p => p.getAttribute('points').split(' ').map(s => s.split(',').map(Number)));

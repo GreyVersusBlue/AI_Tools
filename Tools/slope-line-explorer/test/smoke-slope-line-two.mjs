@@ -106,6 +106,25 @@ const AUDIT = () => {
   const labs = [...scene.querySelectorAll('text.lab')].map(box);
   const ticks = [...scene.querySelectorAll('text.tick')].map(box);
   const hit = (r, o) => r.x0 < o.x1 - E && r.x1 > o.x0 + E && r.y0 < o.y1 - E && r.y1 > o.y0 + E;
+  // what each label names: its point, or its leg of the triangle (drawing coordinates)
+  const segOf = { run: scene.querySelector('line.leg-run'), rise: scene.querySelector('line.leg-rise') };
+  const rd = (r, x, y) => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.y0 - y, 0, y - r.y1));
+  const rs = (r, l) => { const a = [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]; if (clip(a[0], a[1], a[2], a[3], r.x0, r.y0, r.x1, r.y1)) return 0; let m = 1e9; for (let i = 0; i <= 40; i++) m = Math.min(m, rd(r, a[0] + i / 40 * (a[2] - a[0]), a[1] + i / 40 * (a[3] - a[1]))); return m; };
+  const tally = { labels: 0, leaders: 0, letters: 0, off: {} };
+  const placed = scene.__placed || [];
+  placed.forEach(p => { if (p.off) tally.off[p.key] = (tally.off[p.key] || 0) + 1; if (p.leader) tally.leaders++; if (p.letter) tally.letters++; });
+  const textEls = [...scene.querySelectorAll('text.lab')];
+  textEls.forEach((t, i) => {
+    const key = t.getAttribute('data-for'); if (!key) return;
+    tally.labels++;
+    const r = labs[i], leader = t.getAttribute('data-leader') === '1';
+    if (leader) { if (!scene.querySelector(`line.leader[data-for="${key}"]`)) out.push('no leader line for ' + t.textContent); return; }
+    const mine = segOf[key] ? rs(r, segOf[key]) : (() => { const p = dots.find(d => d.n === key); return p ? rd(r, p.x, p.y) : null; })();
+    if (mine === null) return;
+    if (mine > 1.55) out.push(`${t.textContent} is ${mine.toFixed(2)} from ${key}`);
+    if (segOf[key]) { Object.keys(segOf).forEach(k => { if (k !== key && segOf[k] && rs(r, segOf[k]) <= mine + 1e-6) out.push(`${t.textContent} is as near the ${k} leg`); }); }
+    else dots.forEach(p => { if (p.n !== key && rd(r, p.x, p.y) <= mine + 1e-6) out.push(`${t.textContent} is as near ${p.n} as ${key}`); });
+  });
   labs.forEach((r, i) => {
     if (r.x0 < -11.2 || r.x1 > 11.2 || r.y0 < -11 || r.y1 > 11) out.push('outside the plane: ' + r.t);
     segs.forEach(s => { if (clip(s.a[0], s.a[1], s.a[2], s.a[3], r.x0 + E, r.y0 + E, r.x1 - E, r.y1 - E)) out.push(s.name + ' under ' + r.t); });
@@ -113,11 +132,11 @@ const AUDIT = () => {
     labs.forEach((o, j) => { if (j > i && hit(r, o)) out.push(r.t + ' over ' + o.t); });
     ticks.forEach(o => { if (hit(r, o)) out.push('a tick number under ' + r.t); });
   });
-  return { out, labels: labs.length };
+  return { out, labels: labs.length, tally };
 };
-/* Seeded configurations: random half-unit points, and points on the edges and middle of the plane. */
-async function auditMany(page, nRandom, nEdge, seed) {
-  return page.evaluate(([nRandom, nEdge, seed, auditSrc]) => {
+/* Seeded configurations, by mode: whole-number sets, half-unit sets, a cluster of points close together, and the edges and middle of the plane. */
+async function auditMany(page, plan, seed) {
+  return page.evaluate(([plan, seed, auditSrc]) => {
     const audit = new Function('return (' + auditSrc + ')()');
     const plane = document.getElementById('plane');
     const client = (x, y) => { const p = plane.createSVGPoint(); p.x = x; p.y = -y; const q = p.matrixTransform(plane.getScreenCTM()); return [q.x, q.y]; };
@@ -129,19 +148,24 @@ async function auditMany(page, nRandom, nEdge, seed) {
       plane.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: c[0], clientY: c[1], pointerId: 1 }));
     };
     let s = seed; const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x80000000; };
-    const half = () => (Math.floor(rnd() * 41) - 20) / 2, E3 = [-10, 0, 10], edge = () => E3[Math.floor(rnd() * 3)];
-    const bad = []; let n = 0, labels = 0, fewest = 99;
-    const run = (f) => {
-      const cfg = {}; ['A', 'B', 'C', 'D'].forEach(k => { cfg[k] = [f(), f()]; });
+    const whole = () => Math.floor(rnd() * 21) - 10, half = () => (Math.floor(rnd() * 41) - 20) / 2, E3 = [-10, 0, 10], edge = () => E3[Math.floor(rnd() * 3)];
+    const bad = []; let n = 0, labels = 0; const total = { labels: 0, leaders: 0, letters: 0, off: {} };
+    const run = (mode, make) => {
+      const cfg = make();
       Object.keys(cfg).forEach(k => setPt(k, cfg[k][0], cfg[k][1]));
       n++;
-      const r = audit(); labels += r.labels; fewest = Math.min(fewest, r.labels);
-      if (r.out.length) bad.push({ cfg: JSON.stringify(cfg), v: r.out.slice(0, 3) });
+      const r = audit(); labels += r.labels;
+      total.labels += r.tally.labels; total.leaders += r.tally.leaders; total.letters += r.tally.letters;
+      Object.keys(r.tally.off).forEach(k => { total.off[k] = (total.off[k] || 0) + r.tally.off[k]; });
+      if (r.out.length) bad.push({ mode, cfg: JSON.stringify(cfg), v: r.out.slice(0, 3) });
     };
-    for (let i = 0; i < nRandom; i++) run(half);
-    for (let i = 0; i < nEdge; i++) run(edge);
-    return { n, bad: bad.length, sample: bad.slice(0, 4), labels };
-  }, [nRandom, nEdge, seed, AUDIT.toString()]);
+    const four = f => () => { const c = {}; ['A', 'B', 'C', 'D'].forEach(k => { c[k] = [f(), f()]; }); return c; };
+    const cluster = () => { const cx = Math.floor(rnd() * 15) - 7, cy = Math.floor(rnd() * 15) - 7, c = {}; ['A', 'B', 'C', 'D'].forEach(k => { c[k] = [cx + Math.floor(rnd() * 4) - 1, cy + Math.floor(rnd() * 4) - 1]; }); return c; };
+    plan.forEach(([mode, count]) => {
+      for (let i = 0; i < count; i++) run(mode, mode === 'whole' ? four(whole) : mode === 'half' ? four(half) : mode === 'edge' ? four(edge) : cluster);
+    });
+    return { n, bad: bad.length, sample: bad.slice(0, 4), labels, total };
+  }, [plan, seed, AUDIT.toString()]);
 }
 
 const rectOf = (page, sel) => page.$$eval(sel, els => els.filter(e => e.offsetParent !== null).map(e => { const r = e.getBoundingClientRect(); return { t: (e.textContent || '').slice(0, 40), x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height, fs: parseFloat(getComputedStyle(e).fontSize), sw: e.scrollWidth, cw: e.clientWidth }; }));
@@ -212,12 +236,12 @@ try {
     eq(await text(page, '#eq2Out'), `y = ${M}x + 5`, 'line 2: y = −x + 5');
     eq(await page.$$eval('#slopes2 .sl-n', n => n.map(x => x.textContent)), ['Line 1', '2', 'Line 2', M + '1'], 'the slopes sit side by side');
     eq(await text(page, '#relOut'), 'Neither parallel nor perpendicular', 'neither parallel nor perpendicular');
-    eq(await text(page, '#ixOut'), 'Intersection: (4/3, 11/3)', 'they meet at (4/3, 11/3), exact');
+    eq(await text(page, '#ixOut'), 'Intersection P: (4/3, 11/3)', 'they meet at (4/3, 11/3), exact');
     eq(await page.$$eval('#scene polygon.ix', p => p.length), 1, 'the intersection is drawn once');
     eq(await page.$$eval('#scene text.lab-ix', t => t.map(x => x.textContent)), ['(4/3, 11/3)'], 'and labelled');
     // drag C: the intersection text follows
     await setPts(page, { C: [0, 3] });
-    eq(await text(page, '#ixOut'), 'Intersection: (2, 5)', 'C moved to (0, 3): y = x + 3 meets y = 2x + 1 at (2, 5), the text follows C');
+    eq(await text(page, '#ixOut'), 'Intersection P: (2, 5)', 'C moved to (0, 3): y = x + 3 meets y = 2x + 1 at (2, 5), the text follows C');
     // parallel
     await setPts(page, { C: [0, 4], D: [1, 6] });
     eq(await text(page, '#relOut'), 'Parallel (both slopes are 2)', 'parallel: both slopes are 2');
@@ -230,11 +254,11 @@ try {
     // perpendicular
     await setPts(page, { C: [0, 0], D: [2, -1] });
     eq(await text(page, '#relOut'), `Perpendicular (m${SUB1} × m${SUB2} = ${M}1)`, 'slope 2 and −1/2: perpendicular');
-    eq(await text(page, '#ixOut'), `Intersection: (${M}2/5, 1/5)`, 'meeting at (−2/5, 1/5)');
+    eq(await text(page, '#ixOut'), `Intersection P: (${M}2/5, 1/5)`, 'meeting at (−2/5, 1/5)');
     // vertical and horizontal
     await setPts(page, { A: [3, -4], B: [3, 6], C: [-5, 2], D: [5, 2] });
     ok(/^Perpendicular .*does not exist/.test(await text(page, '#relOut')), 'a vertical and a horizontal line: perpendicular, and m₁ × m₂ does not exist');
-    eq(await text(page, '#ixOut'), 'Intersection: (3, 2)', 'meeting at (3, 2)');
+    eq(await text(page, '#ixOut'), 'Intersection P: (3, 2)', 'meeting at (3, 2)');
     eq([await text(page, '#eqOut'), await text(page, '#eq2Out')], ['x = 3, slope undefined', 'y = 2'], 'x = 3 and y = 2');
     eq(await page.$$eval('#slopes2 .sl-n', n => n.map(x => x.textContent)), ['Line 1', 'undefined', 'Line 2', '0'], 'slopes undefined and 0');
     await setPts(page, { C: [-1, 0], D: [-1, 5] });
@@ -305,13 +329,14 @@ try {
     eq(await where(page, 'A'), 'A at (1, 2)', 'turning it off gives A back where it was');
     eq(await page.$eval('#handles [data-point="A"]', h => [h.getAttribute('aria-disabled'), h.getAttribute('tabindex')]), [null, '0'], 'and A can be focused again');
     eq(await page.$eval('#propBox', b => b.hidden), true, 'the k row goes');
-    // a challenge while pinned keeps the pin, and hands A back as the challenge's A
+    // a challenge sets both points, so it turns Proportional off, and says so
     await sw(page, 'propSw', true);
     await page.fill('#seedInput', '4242'); await press(page, 'seedGoBtn');
-    eq(await where(page, 'A'), 'A fixed at the origin (0, 0)', 'a challenge keeps A at the origin');
-    await sw(page, 'propSw', false);
+    eq(await page.$eval('#propSw', c => c.checked), false, 'a challenge turns Proportional off');
+    ok(/Proportional is off for a challenge/.test(await text(page, '#challengeNote')), 'and says so');
     const want = await page.evaluate(() => { const c = LineKit.challenge(4242); return c.A; });   // eslint-disable-line no-undef
-    eq(await where(page, 'A'), `A at (${String(want[0]).replace('-', M)}, ${String(want[1]).replace('-', M)})`, 'and leaving gives back the challenge\'s A');
+    eq(await where(page, 'A'), `A at (${String(want[0]).replace('-', M)}, ${String(want[1]).replace('-', M)})`, 'A is the challenge\'s A');
+    eq(Object.keys(JSON.parse(await storedSettings(page))).sort(), ['form', 'half', 'start'], 'and the save has no prop');
     eq(page.__errs, [], 'no page errors');
     await page.context().close();
   }
@@ -405,18 +430,123 @@ try {
     await page.context().close();
   }
 
+  // ---- the fix pass: legend, live regions, hidden select, coincident lines, intercept, edge cases ----
+  {
+    const page = await open({ settings: { two: true, shade: true }, width: 1400, height: 900 });
+    const legend = () => text(page, '#legendOut');
+    await setPts(page, { A: [0, 1], B: [1, 3], C: [0, 5], D: [1, 4] });
+    ok(/darkest part/.test(await legend()), 'a region on the plane: the legend names the darkest part');
+    await setPts(page, { C: [0, 4], D: [1, 6] });
+    await page.selectOption('#rel1Sel', '≤'); await page.selectOption('#rel2Sel', '≥'); await settle(page, 40);
+    eq(await text(page, '#solOut'), 'No solution: the shadings never overlap.', 'no overlap');
+    ok(!/darkest/.test(await legend()), 'no overlap: the legend does not mention a darkest part');
+    await setPts(page, { C: [-1, -1], D: [3, 7] });
+    await page.selectOption('#rel1Sel', '≥'); await page.selectOption('#rel2Sel', '≤'); await settle(page, 40);
+    eq(await text(page, '#solOut'), 'The solution is only the line itself.', 'only the line');
+    ok(!/darkest/.test(await legend()), 'only the line: no darkest part');
+    await setPts(page, { C: [2, 2], D: [2, 2] });
+    ok(!/darkest/.test(await legend()), 'C = D: no darkest part');
+    await setPts(page, { C: [0, 5], D: [1, 4] });
+    await press(page, 'hideBtn');
+    eq(await legend(), '', 'hidden: no legend');
+    eq(await page.$$eval('#rel1Sel option', o => o.map(x => x.textContent)), ['≥', '>', '≤', '<'], 'hidden: the select shows the signs only, not which side');
+    await press(page, 'hideBtn');
+    // the two lines coincide: both show, line 2 dashed over line 1
+    await setPts(page, { A: [0, 1], B: [1, 3], C: [-1, -1], D: [3, 7] });
+    eq(await page.$$eval('#scene line.the-line', l => l.map(x => x.getAttribute('class'))), ['the-line', 'the-line line2 coincide'], 'the same line: both drawn, line 2 dashed on top');
+    ok(await page.$eval('#scene line.coincide', l => getComputedStyle(l).strokeDasharray !== 'none'), 'with a dash');
+    // live regions are written only when their text changes
+    await setPts(page, { A: [0, 1], B: [1, 3], C: [0, 5], D: [1, 4] });
+    const muts = await page.evaluate(async () => {
+      let n = 0; const mo = new MutationObserver(r => { n += r.length; });
+      ['ixOut', 'eqOut'].forEach(id => mo.observe(document.getElementById(id), { childList: true, characterData: true, subtree: true }));
+      const sel = document.getElementById('rel1Sel'); sel.value = '>'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      sel.value = '≥'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 100)); mo.disconnect(); return n;
+    });
+    eq(muts, 0, 're-rendering with the intersection and the equation unchanged rewrites neither');
+    // an intercept on the y-axis is not labelled again
+    await setPts(page, { A: [0, 1], B: [3, 2] });
+    eq(await page.$$eval('#scene text.lab-yint, #scene circle.yint', n => n.length), 0, 'A on the y-axis: no (0, b) label or marker repeats it');
+    await setPts(page, { A: [-3, -1], B: [3, 2] });
+    eq(await page.$$eval('#scene text.lab-yint', n => n.length) + await page.$$eval('#scene circle.yint', n => n.length) === 0 || (await page.$$eval('#scene text.lab-yint', n => n.length)) === (await page.$$eval('#scene circle.yint', n => n.length)), true, 'a marker never stands without its label');
+    // a region that only touches the edge says so
+    await setPts(page, { A: [10, -4], B: [10, 6] });
+    await page.selectOption('#rel1Sel', '≥'); await settle(page, 40);
+    ok(/Nothing shows: that side lies outside the plane/.test(await text(page, '#test1Out')), 'x ≥ 10: it says why nothing is shaded');
+    // the subtitle and the plane's name list C and D
+    ok(/A, B, C or D/.test(await text(page, '#subText')) && /A, B, C and D/.test(await page.$eval('#plane', p => p.getAttribute('aria-label'))), 'the subtitle and the plane\'s name list C and D while they are there');
+    await sw(page, 'twoSw', false);
+    ok(/point A or B and/.test(await text(page, '#subText')), 'and go back to A or B');
+    eq(page.__errs, [], 'no page errors');
+    await page.context().close();
+  }
+  {
+    // locked A shows no grab hand; the half-unit switch snaps the point kept for A
+    const page = await open({ settings: { prop: true }, width: 1400, height: 900 });
+    eq(await page.$eval('#handles [data-point="A"]', h => getComputedStyle(h).cursor), 'default', 'a locked A has no grab cursor');
+    await sw(page, 'propSw', false);
+    await page.check('#halfBox'); await settle(page, 60);
+    await keys(page, 'A', [['ArrowRight', 1]]);
+    await sw(page, 'propSw', true);
+    await page.uncheck('#halfBox'); await settle(page, 60);
+    await sw(page, 'propSw', false);
+    ok(/^A at \(−?\d+, −?\d+\)$/.test(await where(page, 'A')), `A comes back on a whole unit (${await where(page, 'A')})`);
+    await page.context().close();
+  }
+  // ---- print and snapshot: what they show, looked at as svg ----
+  {
+    const page = await open({ settings: { two: true, shade: true, prop: true }, width: 1400, height: 900 });
+    await setPts(page, { B: [4, 6], C: [-2, 5], D: [4, -1] });
+    await press(page, 'printBtn');
+    const sq = await page.$$eval('#printArea .handle rect.dot', r => r.map(x => { const cs = getComputedStyle(x); return [parseFloat(cs.strokeWidth), Number(x.getAttribute('width'))]; }));
+    ok(sq.length === 2 && sq.every(([sw, w]) => sw <= 0.1 && w <= 0.7), `C and D print as small solid squares (stroke ${JSON.stringify(sq)})`);
+    const side = await page.$$eval('#printArea .sl-side h4, #printArea .sl-side p', n => n.map(x => x.textContent));
+    ok(side.includes('Line 1 slope') && side.some(t => /^Line 2 \(C, D\) slope: −1$/.test(t)), `the sheet names Line 1 and gives line 2's slope (${JSON.stringify(side.slice(0, 6))})`);
+    await press(page, 'hideBtn'); await press(page, 'printBtn');
+    const hid = await page.$$eval('#printArea .sl-side p', n => n.map(x => x.textContent));
+    ok(hid.filter(t => /_{8,}/.test(t)).length >= 5, `hidden, line 2, the intersection, k and the inequalities print a blank to write on (${JSON.stringify(hid)})`);
+    ok(!hid.some(t => /y = −x|\(6\/5|k = y|≥|≤/.test(t)), 'and none of their answers');
+    await press(page, 'hideBtn');
+    // the snapshot's own svg
+    const info = await page.evaluate(() => new Promise((done) => {
+      const real = window.ChartSvg.toPngBlob;
+      window.ChartSvg.toPngBlob = (svg) => {
+        window.ChartSvg.toPngBlob = real;
+        const box = document.createElement('div'); box.innerHTML = svg; document.body.appendChild(box);
+        const big = (sel) => Math.max(0, ...[...box.querySelectorAll(sel)].map((t) => parseFloat(getComputedStyle(t).fontSize)));
+        const sqs = [...box.querySelectorAll('rect.dot')].map(r => { const cs = getComputedStyle(r); return [Number(r.getAttribute('width')), parseFloat(cs.strokeWidth), cs.fill]; });
+        done({ nan: /NaN|undefined/.test(svg), tick: big('.tick'), lab: big('.lab'), sqs, patterns: box.querySelectorAll('pattern').length, hatched: box.querySelectorAll('polygon[fill^="url"]').length, tints: box.querySelectorAll('polygon[class^="tint"]').length, foot: [...box.querySelectorAll('svg > text')].map(t => t.textContent) });
+        box.remove();
+      };
+      document.getElementById('snapshotBtn').click();
+    }));
+    ok(!info.nan && info.tick < 0.8 && info.lab < 1.2, `the snapshot's text is a fraction of a grid square (${JSON.stringify({ tick: info.tick, lab: info.lab })})`);
+    ok(info.sqs.length === 2 && info.sqs.every(q => q[0] < 0.7 && q[1] < 0.2 && q[2] !== 'none'), `its C and D are small solid squares (${JSON.stringify(info.sqs)})`);
+    ok(info.patterns === 2 && info.hatched === 2 && info.tints === 3, `it carries both hatchings and the three tints (${info.patterns}, ${info.hatched}, ${info.tints})`);
+    ok(info.foot.some(t => /^Line 1 slope: 3\/2/.test(t)), `and names Line 1 (${JSON.stringify(info.foot.slice(0, 2))})`);
+    await page.context().close();
+  }
+
   // ---- dark theme: what is added is readable against what is really behind it ----
   {
     for (const dark of [false, true]) {
       const page = await open({ settings: { two: true, shade: true, prop: false }, dark, width: 1400, height: 900 });
       const card = await rgbOf(page, '.stage-card', 'backgroundColor');
-      const bg = card.slice(0, 3);
+      const cardBg = card.slice(0, 3);
+      // what is really behind a label on the overlap: the card under all three tints (hatch lines are thin and the label has a card-coloured halo)
+      const tints = await page.evaluate(() => ['tint-1', 'tint-2', 'tint-both'].map(c => { const e = document.querySelector('#scene polygon.' + c); if (!e) return null; const cs = getComputedStyle(e); return [cs.fill.match(/[\d.]+/g).map(Number).slice(0, 3), Number(cs.fillOpacity)]; }));
+      ok(tints.every(Boolean), 'all three tints are drawn');
+      const bg = tints.filter(Boolean).reduce((b, [c, a]) => [0, 1, 2].map(i => Math.round(c[i] * a + b[i] * (1 - a))), cardBg);
       const l2 = await rgbOf(page, '#scene line.line2', 'stroke');
-      ok(cr(l2.slice(0, 3), bg) >= 3, `${dark ? 'dark' : 'light'}: line 2 against the card is ${cr(l2.slice(0, 3), bg).toFixed(1)}:1 (3:1)`);
+      ok(cr(l2.slice(0, 3), bg) >= 3, `${dark ? 'dark' : 'light'}: line 2 against the card and every tint is ${cr(l2.slice(0, 3), bg).toFixed(1)}:1 (3:1)`);
       for (const [sel, what] of [['#scene text.lab-pt2', 'line 2 point labels'], ['#scene text.lab-pt', 'point labels'], ['#scene text.lab-ix', 'the intersection label'], ['#scene text.lab-run', 'run'], ['#scene text.lab-rise', 'rise'], ['#scene text.lab-yint', 'y-intercept']]) {
+        if (!(await page.$(sel))) continue;     // a label with no good place is left off
         const c = await rgbOf(page, sel, 'fill');
-        ok(cr(c.slice(0, 3), bg) >= 4.5, `${dark ? 'dark' : 'light'}: ${what} against the card is ${cr(c.slice(0, 3), bg).toFixed(1)}:1 (4.5:1)`);
+        ok(cr(c.slice(0, 3), bg) >= 4.5, `${dark ? 'dark' : 'light'}: ${what} against the card and every tint is ${cr(c.slice(0, 3), bg).toFixed(1)}:1 (4.5:1)`);
       }
+      const tickC = await rgbOf(page, '#scene text.tick', 'fill');
+      ok(cr(tickC.slice(0, 3), cardBg) >= 4.5 && (await page.$$eval('#scene text.tick.halo', t => t.length)) > 0, `${dark ? 'dark' : 'light'}: tick numbers have a card-coloured halo while Shade is on, and are ${cr(tickC.slice(0, 3), cardBg).toFixed(1)}:1 against it`);
       const panelBg = await rgbOf(page, '.panel', 'backgroundColor');
       for (const sel of ['#tag2', '#eq2Out', '#ineq2Out', '#ixOut', '#relOut', '#slopes2 .n2']) {
         const c = await rgbOf(page, sel, 'color');
@@ -425,13 +555,13 @@ try {
       // the hatch strokes, blended at their opacity over the card, are graphics: 3:1
       for (const sel of ['#scene .hatch-1', '#scene .hatch-2']) {
         const [c, a] = await page.$eval(sel, e => { const cs = getComputedStyle(e); return [cs.stroke.match(/[\d.]+/g).map(Number), Number(cs.strokeOpacity)]; });
-        const blend = [0, 1, 2].map(i => Math.round(c[i] * a + bg[i] * (1 - a)));
-        ok(cr(blend, bg) >= 3, `${dark ? 'dark' : 'light'}: ${sel} blended is ${cr(blend, bg).toFixed(1)}:1 (3:1)`);
+        const blend = [0, 1, 2].map(i => Math.round(c[i] * a + cardBg[i] * (1 - a)));
+        ok(cr(blend, cardBg) >= 3, `${dark ? 'dark' : 'light'}: ${sel} blended is ${cr(blend, cardBg).toFixed(1)}:1 (3:1)`);
       }
       const ixs = await rgbOf(page, '#scene polygon.ix', 'stroke');
-      ok(cr(ixs.slice(0, 3), bg) >= 3, `${dark ? 'dark' : 'light'}: the intersection marker is ${cr(ixs.slice(0, 3), bg).toFixed(1)}:1 (3:1)`);
+      ok(cr(ixs.slice(0, 3), cardBg) >= 3, `${dark ? 'dark' : 'light'}: the intersection marker is ${cr(ixs.slice(0, 3), cardBg).toFixed(1)}:1 (3:1)`);
       const sq = await rgbOf(page, '#handles .h2 rect.dot', 'fill');
-      ok(cr(sq.slice(0, 3), bg) >= 3, `${dark ? 'dark' : 'light'}: line 2's squares are ${cr(sq.slice(0, 3), bg).toFixed(1)}:1 (3:1)`);
+      ok(cr(sq.slice(0, 3), bg) >= 3, `${dark ? 'dark' : 'light'}: line 2's squares against every tint are ${cr(sq.slice(0, 3), bg).toFixed(1)}:1 (3:1)`);
       await page.context().close();
     }
   }
@@ -481,14 +611,20 @@ try {
       const plane = (await rectOf(page, '.stage-card'))[0];
       const labs = await rectOf(page, '#scene text.lab');
       eq(labs.filter(r => r.x0 < plane.x0 || r.x1 > plane.x1 || r.y0 < plane.y0 || r.y1 > plane.y1).map(r => r.t), [], `${tag}: plane labels stay inside their card`);
-      // the collision audit over seeded and extreme positions
-      if (name !== 'shade') {
-        const n = w === 1920 ? [20, 20] : [70, 50];
-        const r = await auditMany(page, n[0], n[1], 20261222 + w);
-        eq([r.bad, r.sample], [0, []], `${tag}: ${r.n} configurations of the four points, ${r.labels} labels: none touches a line, a point, a tick, the triangle, the edge or another label`);
-      } else {
-        const r = await auditMany(page, 40, 20, 777 + w);
-        eq([r.bad, r.sample], [0, []], `${tag}: ${r.n} configurations of the two points: no label collides`);
+      // the label audit over seeded and extreme positions: collisions, and every label near what it names (or on a leader)
+      {
+        const big = w < 1920;
+        const plan = [['whole', big ? 200 : 30], ['cluster', big ? 40 : 10], ['edge', big ? 40 : 10]];
+        const r = await auditMany(page, plan, 20261222 + w);
+        eq([r.bad, r.sample], [0, []], `${tag}: ${r.n} whole-number, clustered and extreme sets, ${r.labels} labels: none touches a line, a point, a tick, the triangle, the edge or another label, and each is within 1.5 of what it names and nearer to it than to anything else, or has a leader`);
+        console.log(`  info ${tag}: ${JSON.stringify(r.total)}`);
+        if (big) {
+          const ph = await open({ settings: { ...settings, half: true }, width: w, height: h });
+          const r2 = await auditMany(ph, [['half', 60]], 99 + w);
+          eq([r2.bad, r2.sample], [0, []], `${tag}: ${r2.n} half-unit sets: the same`);
+          console.log(`  info ${tag} half: ${JSON.stringify(r2.total)}`);
+          await ph.context().close();
+        }
       }
       eq(page.__errs, [], `${tag}: no page errors`);
       await page.context().close();
@@ -510,7 +646,7 @@ try {
     await press(page, 'printBtn');
     eq(await page.evaluate(() => window.__printCalls), 1, 'Print this view prints');
     const sheet = await page.$$eval('#printArea .sl-val', v => v.map(x => x.textContent));
-    ok(sheet.some(t => t === 'Line 2 (C, D): y = −x + 5') && sheet.some(t => t === 'Intersection: (4/3, 11/3)') && sheet.some(t => t === 'Line 1: y ≥ 2x + 1'), `the sheet carries both equations, the intersection and the inequalities (${JSON.stringify(sheet)})`);
+    ok(sheet.some(t => t === 'Line 2 (C, D) equation: y = −x + 5') && sheet.some(t => t === 'Intersection P: (4/3, 11/3)') && sheet.some(t => t === 'Line 1: y ≥ 2x + 1'), `the sheet carries both equations, the intersection and the inequalities (${JSON.stringify(sheet)})`);
     eq(await page.$$eval('#printArea svg [id]', n => n.map(x => x.id).sort()), ['hatch1Print', 'hatch2Print', 'planeClipPrint'], 'the printed plane has its own clip and hatch ids');
     eq(await page.$$eval('#printArea svg polygon[fill^="url"]', n => n.map(x => x.getAttribute('fill')).filter((v, i, a) => a.indexOf(v) === i).sort()), ['url(#hatch1Print)', 'url(#hatch2Print)'], 'and its hatching points at them');
     let pdf = await page.emulateMedia({ media: null }).then(() => page.pdf({ preferCSSPageSize: true, printBackground: false }));
