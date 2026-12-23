@@ -15464,6 +15464,8 @@ shipped with wishlist WM14 (AI-419): see HISTORY.*
 2026-12-09 (AI-259, v801: x on both sides with the "x terms" switch, "Do it to one side only", "Print the steps" through the
 print kit, the PNG snapshot): see HISTORY.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the two columns) with Add, Subtract, Multiply, Divide, Add and Subtract x terms (the amount typed on the phone), Distribute, Do the same to the other side, Undo and New equation; each presses the page's own button, so EqBalance's refusals are the phone's. The answer shows on the phone only.** Suite `test:equation-remote`.
+
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — inequalities and the distributive kind** (wishlist WM13, AI-393, v929): kinds "Inequality" and "Distributive"
   appended; the beam held tipped at a test value, the flip on a negative multiplier or divisor with its rule card, the

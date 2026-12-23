@@ -986,6 +986,7 @@
     "Tools/equation-balance/test/smoke-equation-balance.mjs",
     "Tools/equation-balance/test/smoke-equation-balance-demo.mjs",
     "Tools/equation-balance/test/smoke-equation-balance-wm13.mjs",
+    "Tools/equation-balance/test/smoke-remote.mjs",
     "Tools/spelling-list-builder/test/sl-words.test.mjs",
     "Tools/spelling-list-builder/test/smoke-spelling.mjs",
     "Tools/cer-paragraph-builder/test/cer-paragraph.test.mjs",

@@ -85,6 +85,12 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
 <script src="equation-balance/eb-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -222,6 +228,8 @@
   .eb-sheet .eb-check { font-size: 16pt; font-weight: 700; margin: 6pt 0 0; break-inside: avoid; }
   .eb-sheet .eb-open { font-size: 13pt; margin: 6pt 0 0; }
   .eb-sheet .eb-flip { display: block; font-size: 12pt; font-style: italic; }
+  /* WM22: the phone remote card sits under the two columns; it never prints */
+  @media print { #phoneRemote { display: none !important; } }
 </style>
 </head>
 <body>
@@ -308,6 +316,7 @@
       <p class="note" id="snapNote" role="status"></p>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </div>
 <div id="printArea" class="pk-paper"></div>
 
@@ -912,6 +921,103 @@
   });
   window.addEventListener('beforeprint', function () { if (!built) buildPrint(); });
   window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- the phone remote (WM22, _shared/projector-remote.js) ----------
+     A closed <details> under the two columns: nothing is started (no pairing code, no connection)
+     until the teacher opens it. The pad is Add, Subtract, Multiply and Divide (each with the amount
+     typed on the phone), Add and Subtract x terms (the amount of x), Distribute, Do the same to the
+     other side, Undo and New equation. Each puts the amount in the Amount box and presses the page's
+     own button (the same click handler, so EqBalance.apply's own refusals, and the page's "do the same
+     first" rule, are the phone's); the Amount box and the "x terms" switch are put back as the teacher
+     had them, and the "one side only" switch and side stay the board's. A wrong amount (not a number,
+     dividing by 0, a step that cannot be done), a step while a one-sided step waits, a button that is
+     disabled or hidden: refused, the phone says why, and the board does not change. An empty amount
+     never leaves the phone.
+     THE ANSWER IS ON THE PHONE ONLY: "Answer (this phone only)" is the solution of the equation as loaded
+     (x = 4, a solution set, or "no solution"/"every number"); the board shows it only as its own steps
+     reach it. Nothing about students exists on this page. */
+  var phone = null, phoneNote = '', phoneNoteAt = '';
+  function phoneKey() { return [start ? E.describe(start) : '', steps.length, pending ? pending.text : '', E.describe(current())].join('|'); }
+  function phoneRefuse(why) { phoneNote = why; phoneNoteAt = phoneKey(); return false; }
+  function phoneUsable(b) { return !!b && !b.disabled && !b.hidden && b.getClientRects().length > 0; }
+  function phoneAnswer() {
+    if (!start) return '';
+    if (ineq) { var set = E.solutionSet(start); return typeof set === 'object' ? 'The solution is ' + setText(set) + '.' : 'The solution is: ' + set + '.'; }
+    var sol = E.solution(start);
+    return typeof sol === 'object' ? 'x = ' + E.fmt(sol) + '.' : String(sol).charAt(0).toUpperCase() + String(sol).slice(1) + '.';
+  }
+  var PHONE_OPS = { add: ['add', false], sub: ['sub', false], mul: ['mul', false], div: ['div', false], addx: ['add', true], subx: ['sub', true] };
+  phone = ProjectorRemote.attach({
+    title: 'Equation Balance',
+    mount: document.getElementById('phoneRemote'),
+    hostOptions: {
+      commands: [
+        { id: 'add', label: 'Add', group: 'Do it to both sides', arg: { kind: 'number' } },
+        { id: 'sub', label: 'Subtract', group: 'Do it to both sides', arg: { kind: 'number' } },
+        { id: 'mul', label: 'Multiply', group: 'Do it to both sides', arg: { kind: 'number' } },
+        { id: 'div', label: 'Divide', group: 'Do it to both sides', arg: { kind: 'number' } },
+        { id: 'addx', label: 'Add x terms', group: 'Do it to both sides', arg: { kind: 'number' } },
+        { id: 'subx', label: 'Subtract x terms', group: 'Do it to both sides', arg: { kind: 'number' } },
+        { id: 'distribute', label: 'Distribute', group: 'Other' },
+        { id: 'same', label: 'Do the same to the other side', group: 'Other' },
+        { id: 'undo', label: 'Undo', group: 'Other' },
+        { id: 'new', label: 'New equation', group: 'Other', confirm: 'Start a new equation? The steps so far go away.' }
+      ],
+      stateView: [
+        { key: 'equation', label: 'Equation now' },
+        { key: 'steps', label: 'Steps' },
+        { key: 'status', label: 'The scale' },
+        { key: 'answer', label: 'Answer (this phone only)' },
+        { key: 'says', label: 'Board says' }
+      ],
+      state: function () {
+        if (phoneNote && phoneNoteAt !== phoneKey()) phoneNote = '';
+        var last = pending ? pending.text + ' (waiting for the other side)' : steps.length ? steps[steps.length - 1].text : 'None yet';
+        return { equation: E.describe(current()), steps: steps.length + (steps.length === 1 ? ' step; last: ' : ' steps; last: ') + last,
+          status: els.stateLine.textContent, answer: phoneAnswer(), says: phoneNote };
+      },
+      stepKey: function () { return phoneKey(); },
+      onCommand: function (id, arg) {
+        if (document.querySelector('dialog[open]')) return phoneRefuse('A dialog is open on the board.');
+        var btn = null;
+        if (id === 'distribute') btn = els.distBtn;
+        else if (id === 'same') btn = els.sameBtn;
+        else if (id === 'undo') btn = els.undoBtn;
+        else if (id === 'new') btn = els.newBtn;
+        if (btn) {
+          if (!phoneUsable(btn)) return phoneRefuse(id === 'same' ? 'There is no one-sided step waiting for the other side.' : id === 'undo' ? 'There is nothing to undo.' : id === 'distribute' ? 'There are no brackets to distribute right now.' : 'That button is not available on the board right now.');
+          phoneNote = '';
+          btn.click();
+          return true;
+        }
+        var def = PHONE_OPS[id];
+        if (!def) return phoneRefuse('That command is not on this page.');
+        if (typeof arg !== 'number' || !isFinite(arg)) return phoneRefuse('Send an amount: a number.');
+        var text = String(arg);
+        if (/e/i.test(text)) return phoneRefuse('That amount is too small or too large to type: use a plain number.');
+        var b = els.opsRow.querySelector('button[data-op="' + def[0] + '"]');
+        var wasAmt = els.amountInput.value, wasX = els.xToggle.checked;
+        var before = steps.length, hadPending = !!pending;
+        if (pending) return phoneRefuse('Do the same to the other side, or Undo, before the next step.');
+        els.xToggle.checked = def[1];
+        els.amountInput.value = text;
+        var usable = !b.disabled;
+        if (usable) b.click();
+        els.amountInput.value = wasAmt;
+        els.xToggle.checked = wasX;
+        syncOps();
+        if (!usable) return phoneRefuse('That operation is not available for x terms.');
+        if (steps.length > before || (!hadPending && pending)) { phoneNote = ''; return true; }
+        return phoneRefuse(els.opNote.textContent.trim() || 'The page did not take that step.');
+      }
+    }
+  });
+  phone.details.querySelector('.pr-note').textContent = 'Pair a phone to do a step to both sides (the amount is typed on the phone), distribute, undo, or start a new equation, from your seat. ' +
+    'The answer shows on the phone only, never on the board. ' +
+    'If the link drops it does not come back by itself: scan the new code the board shows.';
+  var phoneTimer = 0;
+  function phonePushSoon() { clearTimeout(phoneTimer); phoneTimer = setTimeout(function () { phone.push(); }, 40); }
+  [els.eqBig, els.stateLine, els.steps].forEach(function (n) { new MutationObserver(phonePushSoon).observe(n, { childList: true, subtree: true, characterData: true }); });
 
   els.eqInput.value = '2x + 3 = 11';
   els.seedInput.value = newSeed();
