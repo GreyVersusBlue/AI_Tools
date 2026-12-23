@@ -17,6 +17,10 @@
      PercentModel.barSegments(pct, scale) → 10% sections from 0 to scale (ten up to 100%), each with its fill 0..1
      PercentModel.formatAmount(cents, money), formatPercent(tenths), decimalOf(tenths)
      PercentModel.equation.{of, change, discount, extra}(...) → { line, about, spoken }
+     The Money tab (AI-473): interest(cents, tenths, years) (BigInt balances, years 0 to 30, simple from the
+     principal each year, compound rounded half up to the cent each year), simpleBalances, compoundBalances,
+     markup(cost, pct), commission(sales, pct), percentError(measured, accepted) on hundredths, parseRate,
+     parseCommission, parseYears, parseValue, formatBig, and equation.{interest, markup, commission, error}.
 
    No storage, no DOM, no Math.random. */
 (function (root) {
@@ -212,6 +216,176 @@
     };
   }
 
+
+  /* =====================================================================
+     The Money tab (AI-473, WM20): interest, markup and commission, percent error.
+     Interest is BigInt all the way: $999,999,999.99 at 100% for 30 years is about 10^20 cents,
+     far past 2^53, so a Number would be wrong in the last digits. Every balance is a BigInt
+     count of cents; every year is rounded half up to the cent on integers.
+     ===================================================================== */
+  var MAX_RATE_TENTHS = 1000;       // an interest rate here is 0 to 100%
+  var MAX_YEARS = 30;
+  var MAX_COMMISSION_TENTHS = 1000; // a commission is 0 to 100% of the sales
+
+  function roundDivBig(n, d) { return (2n * n + d) / (2n * d); }
+
+  /* Interest rate (0 to 100%, one decimal), years (1 to 30, a whole number). */
+  function parseRate(text) {
+    var r = parsePercent(text);
+    if (r.error) return r;
+    if (r.tenths > MAX_RATE_TENTHS) return { error: 'An interest rate here is from 0 to 100%.' };
+    return r;
+  }
+  function parseCommission(text) {
+    var r = parsePercent(text);
+    if (r.error) return r;
+    if (r.tenths > MAX_COMMISSION_TENTHS) return { error: 'A commission here is from 0 to 100% of the sales.' };
+    return r;
+  }
+  function parseYears(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (s === '') return { error: 'Type a number of years.' };
+    if (!/^\d{1,3}$/.test(s)) return { error: '"' + text + '" is not a number of years: type a whole number from 1 to 30.' };
+    var y = Number(s);
+    if (y < 1 || y > MAX_YEARS) return { error: 'Years here are from 1 to 30.' };
+    return { years: y };
+  }
+  /* A measured or accepted value: two decimal places, a minus sign allowed (a temperature). */
+  function parseValue(text) {
+    var raw = String(text == null ? '' : text).trim().replace(/,/g, '');
+    var neg = /^[-−]/.test(raw);
+    var r = parseAmount(raw.replace(/^[-−]\s*/, '').replace(/^\$\s*/, ''));
+    if (r.error) return { error: r.error.replace('An amount here is zero or more.', 'Type a number such as 9.8 or -4.5.').replace('Type an amount.', 'Type a number.').replace('an amount such as 80 or 24.50', 'a number such as 9.8 or -4.5').replace('That amount is too large for this page.', 'That number is too large for this page.').replace('An amount here has at most two decimal places (cents).', 'A value here has at most two decimal places.') };
+    return { hund: neg && r.cents ? -r.cents : r.cents };
+  }
+
+  /* Balances for years 0..years as BigInt cents. Simple interest is worked out from the principal
+     each year (principal + principal x rate x year, rounded once); compound grows on the balance,
+     each year rounded half up to the cent. `roundedSimple` / `roundedCompound` say whether any
+     rounding happened, so the page can say so once. */
+  function interest(cents, tenths, years) {
+    var P = BigInt(cents), R = BigInt(tenths), rows = [], simple = [P], compound = [P];
+    var roundedSimple = false, roundedCompound = false;
+    for (var y = 1; y <= years; y++) {
+      var sn = P * R * BigInt(y);
+      if (sn % 1000n !== 0n) roundedSimple = true;
+      simple.push(P + roundDivBig(sn, 1000n));
+      var cn = compound[y - 1] * (1000n + R);
+      if (cn % 1000n !== 0n) roundedCompound = true;
+      compound.push(roundDivBig(cn, 1000n));
+    }
+    for (var k = 0; k <= years; k++) rows.push({ year: k, simple: simple[k], compound: compound[k], gap: compound[k] - simple[k] });
+    return { principal: P, rows: rows, years: years, roundedSimple: roundedSimple, roundedCompound: roundedCompound,
+      simple: simple[years], compound: compound[years], gap: compound[years] - simple[years] };
+  }
+  function simpleBalances(cents, tenths, years) { return interest(cents, tenths, years).rows.map(function (r) { return r.simple; }); }
+  function compoundBalances(cents, tenths, years) { return interest(cents, tenths, years).rows.map(function (r) { return r.compound; }); }
+
+  /* Markup is a percent of the COST, added to it. Commission is a percent of the SALES. */
+  function markup(cost, pct) {
+    var e = withExtra(cost, pct);
+    return { markup: e.extra, price: e.total, exact: e.exact };
+  }
+  function commission(sales, pct) {
+    var p = part(sales, pct);
+    return { pay: p.cents, exact: p.exact };
+  }
+
+  /* Percent error = |measured - accepted| / |accepted| x 100%, values in hundredths. An accepted
+     value of 0 has no percent error (null). A negative accepted value is divided by its size. */
+  function percentError(measured, accepted) {
+    if (accepted === 0) return null;
+    var diff = Math.abs(measured - accepted), den = Math.abs(accepted), n = diff * 1000;
+    return {
+      pct: roundDiv(n, den), exact: n % den === 0, diff: diff, den: den,
+      direction: measured > accepted ? 'high' : measured < accepted ? 'low' : 'none',
+    };
+  }
+
+  /* ---- writing the money tab ---- */
+  function formatBig(cents, money) {
+    var neg = cents < 0n, c = neg ? -cents : cents;
+    var whole = groupThousands(String(c / 100n)), frac = String(c % 100n);
+    if (frac.length < 2) frac = '0' + frac;
+    var s = money ? '$' + whole + '.' + frac : (frac === '00' ? whole : whole + '.' + frac.replace(/0$/, ''));
+    return (neg ? MINUS : '') + s;
+  }
+  function yearsText(n) { return n + (n === 1 ? ' year' : ' years'); }
+  function pctGrouped(tenths) {
+    var w = Math.floor(tenths / 10), t = tenths % 10;
+    return groupThousands(String(w)) + (t ? '.' + t : '') + '%';
+  }
+  /* A plain number in a sentence: a negative one in brackets after a minus or inside bars. */
+  function numIn(hund) { return hund < 0 ? '(' + formatAmount(hund, false) + ')' : formatAmount(hund, false); }
+
+  function eqInterest(cents, tenths, years) {
+    var d = interest(cents, tenths, years), F = formatBig;
+    var Pt = F(d.principal, true), pc = formatPercent(tenths), yt = yearsText(years);
+    var S = F(d.simple, true), C = F(d.compound, true), G = F(d.gap, true);
+    var gapWords;
+    if (d.gap === 0n) {
+      if (years === 1) gapWords = 'Year 1 is the same for both: compound interest only starts to earn on interest in year 2.';
+      else if (tenths === 0 || cents === 0) gapWords = 'Nothing grows here, so simple and compound stay the same.';
+      else gapWords = 'The two are the same to the cent here: the interest is too small for compounding to show.';
+    } else gapWords = 'Compound is ' + G + ' more than simple.';
+    var rate = decimalOf(tenths);
+    var work = 'Simple: ' + Pt + ' × ' + rate + ' × ' + years + ' = ' + F(d.simple - d.principal, true) + ' interest, so ' + S +
+      (d.roundedSimple ? ' (rounded to the nearest cent)' : '') +
+      ';  Compound: the balance × ' + decimalOf(1000 + tenths) + ' each year for ' + yt + ' = ' + C +
+      (d.roundedCompound ? ' (rounded to the nearest cent each year)' : '');
+    return {
+      result: d,
+      line: Pt + ' at ' + pc + ' for ' + yt + ': simple ' + S + ', compound ' + C,
+      work: work, gapWords: gapWords, about: d.roundedSimple || d.roundedCompound,
+      spoken: Pt + ' at ' + pc + ' for ' + yt + ': simple interest gives ' + S + ' and compound interest gives ' + C + '. ' + gapWords,
+    };
+  }
+
+  function eqMarkup(cost, pct) {
+    var m = markup(cost, pct), C = formatAmount(cost, true), K = formatAmount(m.markup, true), S = formatAmount(m.price, true), pc = formatPercent(pct);
+    var eqs = m.exact ? ' = ' : ' ≈ ';
+    return {
+      result: m,
+      line: C + ' cost plus ' + pc + ' markup: ' + (m.exact ? '' : 'about ') + K + ' markup, selling price ' + S,
+      work: decimalOf(pct) + ' × ' + C + ' (the cost)' + eqs + K + (m.exact ? '' : roundedTo(true)) + ';  ' + C + ' + ' + K + ' = ' + S,
+      about: !m.exact,
+      spoken: C + ' cost plus ' + pc + ' markup is ' + (m.exact ? '' : 'about ') + K + ' of markup, for a selling price of ' + S + '.',
+    };
+  }
+
+  function eqCommission(sales, pct) {
+    var c = commission(sales, pct), W = formatAmount(sales, true), K = formatAmount(c.pay, true), pc = formatPercent(pct);
+    var eqs = c.exact ? ' = ' : ' ≈ ';
+    return {
+      result: c,
+      line: pc + ' commission on ' + W + ' of sales: ' + (c.exact ? '' : 'about ') + K,
+      work: decimalOf(pct) + ' × ' + W + ' (the sales)' + eqs + K + (c.exact ? '' : roundedTo(true)),
+      about: !c.exact,
+      spoken: pc + ' commission on ' + W + ' of sales is ' + (c.exact ? '' : 'about ') + K + '.',
+    };
+  }
+
+  function eqError(measured, accepted) {
+    var e = percentError(measured, accepted);
+    if (!e) return null;
+    var Ms = formatAmount(measured, false), As = formatAmount(accepted, false), Ds = formatAmount(e.diff, false);
+    var tiny = e.pct === 0 && !e.exact;
+    var pcs = tiny ? 'less than 0.1%' : pctGrouped(e.pct);
+    var about = !e.exact && !tiny;
+    var dir = e.direction === 'none' ? 'the measured value equals the accepted value' :
+      'the measured value is ' + (e.direction === 'high' ? 'above' : 'below') + ' the accepted value';
+    var den = formatAmount(e.den, false);
+    return {
+      result: e,
+      line: 'Measured ' + Ms + ', accepted ' + As + ': percent error ' + (about ? 'about ' : '') + pcs,
+      work: '|' + numIn(measured) + ' ' + MINUS + ' ' + numIn(accepted) + '| = ' + Ds + ';  ' + Ds + ' ÷ ' + den +
+        (accepted < 0 ? ' (the size of the accepted value, ' + As + ')' : '') + ' × 100% ' + (e.exact ? '= ' : tiny ? '< ' : '≈ ') + (tiny ? '0.1%' : pcs) +
+        (e.exact ? '' : ' (rounded to the nearest tenth of a percent)'),
+      about: about, dirWords: dir,
+      spoken: 'Measured ' + Ms + ' against accepted ' + As + ': the percent error is ' + (about ? 'about ' : '') + pcs + '; ' + dir + '.',
+    };
+  }
+
   root.PercentModel = {
     MAX_TENTHS: MAX_TENTHS,
     MAX_CENTS: MAX_CENTS,
@@ -228,6 +402,22 @@
     formatAmount: formatAmount,
     formatPercent: formatPercent,
     decimalOf: decimalOf,
-    equation: { of: eqOf, change: eqChange, discount: eqDiscount, extra: eqExtra },
+    equation: { of: eqOf, change: eqChange, discount: eqDiscount, extra: eqExtra,
+      interest: eqInterest, markup: eqMarkup, commission: eqCommission, error: eqError },
+    MAX_RATE_TENTHS: MAX_RATE_TENTHS,
+    MAX_YEARS: MAX_YEARS,
+    MAX_COMMISSION_TENTHS: MAX_COMMISSION_TENTHS,
+    parseRate: parseRate,
+    parseCommission: parseCommission,
+    parseYears: parseYears,
+    parseValue: parseValue,
+    interest: interest,
+    simpleBalances: simpleBalances,
+    compoundBalances: compoundBalances,
+    markup: markup,
+    commission: commission,
+    percentError: percentError,
+    formatBig: formatBig,
+    yearsText: yearsText,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
