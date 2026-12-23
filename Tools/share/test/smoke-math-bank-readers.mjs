@@ -14,6 +14,7 @@
 //   020  loads question-bank.js and reads no question (nothing to check)
 // Exits 1 on any failure; the FINDING lines are information for the Operator, not failures.
 
+/* global StationsBank, EscapeRoomMatch */
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 
 const PORT = 11121;

@@ -84,10 +84,6 @@ function ev(expr, vars = {}) {
 }
 const close = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
 const num = s => ev(String(s).replace(/^x = |^m = |^f\(.*?\) = |^\$/, ''));
-function sameFn(a, b, label) {                                         // two expressions in x equal at several x
-  for (const x of [2, 3, 5, 7, -4]) { let u, v; try { u = ev(a, { x }); v = ev(b, { x }); } catch (e) { return ok(false, label + ': ' + e.message); } if (!close(u, v)) return ok(false, `${label}: at x=${x}, ${a} is ${u} and ${b} is ${v}`); }
-  return ok(true, label);
-}
 
 /* ---------- 1. the entries ---------- */
 group('1. five entries to 030');
@@ -214,12 +210,8 @@ for (let seed = 1; seed <= 20; seed++) {
 /* ---------- 4. 061 ---------- */
 group('4. 061: convert, compare and order, percent');
 {
-  let n = 0;
   for (const range of ['proper', 'improper', 'mixed', 'both']) for (const given of ['random', 'fraction', 'decimal', 'percent']) for (const negatives of [false, true]) {
-    const rng = Rng.make(40 + n);
     const rows = [];
-    const makeRow = (win.__makeRow); void makeRow;
-    n++;
     // the page's own makeRow is inline in the page; its output shape is rebuilt by the page smoke. Here: hand rows in the page's shape.
     for (const [num_, den] of [[3, 4], [1, 6], [5, 8], [7, 4], [1, 3], [2, 5], [9, 20], [1, 17], [11, 6]]) {
       const neg = negatives && num_ % 2 === 1 ? '-' : '';
@@ -279,7 +271,7 @@ group('4. 061: convert, compare and order, percent');
 }
 /* an exact decimal / percent text of num/den in the page's own markup, for the hand-made rows above */
 function decPlain(num_, den, scale, sign) {
-  let n = num_ * scale, whole = Math.floor(n / den), r = n % den, pre = '', seenAt = {}, digits = [];
+  let n = num_ * scale, whole = Math.floor(n / den), r = n % den, seenAt = {}, digits = [];
   while (r !== 0 && !(r in seenAt)) { seenAt[r] = digits.length; r *= 10; digits.push(Math.floor(r / den)); r %= den; }
   const start = r === 0 ? digits.length : seenAt[r], p = digits.slice(0, start).join(''), rp = digits.slice(start).join('');
   const suffix = scale === 100 ? '%' : '';
@@ -347,7 +339,7 @@ group('6. 081: every band, mode and topic');
 group('7. 098: every kind');
 {
   const pageSrc = src('Tools/098-pythagorean-explorer.html');
-  const m = /function answerText\(p\) \{[\s\S]*?\n  \}/.exec(pageSrc);
+  const m = /function answerText\(p\) \{[\s\S]*?\n {2}\}/.exec(pageSrc);
   ok(!!m, '098\'s own answerText() is found in the page');
   const pageAnswer = new Function('P', m[0] + '; return answerText;')(P);
   let n = 0, bad = 0;
