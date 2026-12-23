@@ -90,6 +90,7 @@
   }
   .sheet-title { font-size: 1.3rem; font-weight: 700; margin-bottom: .2rem; }
   .sheet-meta { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); margin-bottom: 1rem; border-bottom: 1px solid var(--line); padding-bottom: .5rem; }
+  .sheet-note { font-size: .85rem; margin: -.4rem 0 .9rem; }
   .sheet-meta .fill-line { border-bottom: 1px solid #999; display: inline-block; min-width: 6rem; }
 
   .problems { column-gap: 1.4rem; font-family: Consolas, monospace; font-size: 1rem; }
@@ -102,6 +103,8 @@
 
   .problems.vertical { column-count: initial !important; display: grid; grid-template-columns: repeat(var(--vcols, 3), max-content); gap: 1.6rem 2.4rem; }
   .problems.vertical .p { white-space: normal; }
+  /* sentence problems (the algebra types) written across in vertical format: columns share the sheet instead of growing to the longest line */
+  .problems.vertical.across { grid-template-columns: repeat(var(--vcols, 3), minmax(0, 1fr)); }
   .problems.vertical .p .num { display: block; margin-bottom: .2rem; }
   .vert-table { border-collapse: collapse; }
   .vert-table td { padding: 0 .12em; text-align: right; font-family: Consolas, monospace; line-height: 1.3; }
@@ -279,6 +282,7 @@
           <div><label for="problemCount">Number of problems</label><input type="number" id="problemCount" value="30" min="5" max="100"></div>
           <div><label for="columns">Columns</label><input type="number" id="columns" value="3" min="1" max="6"></div>
         </div>
+        <p class="hint" id="colsNote" hidden></p>
 
         <div class="row2">
           <div>
@@ -397,7 +401,7 @@
    'timedFluency','fluencyTargetRow','fluencyTargetSeconds',
    'format','fontSize','perPage','seedDisplay','avoidTrivial','lockSeed','lockSeedHint',
    'sameSheetKey','sameSheetKeyModeRow','sameSheetKeyMode','reorderedVersions','selfCheck',
-   'rangeBlock','rangeNote','fracOptions','expOptions','eqOptions','fracOp','fracMixed','fracWhole','expPreset','expAllowLow',
+   'rangeBlock','rangeNote','colsNote','fracOptions','expOptions','eqOptions','fracOp','fracMixed','fracWhole','expPreset','expAllowLow',
    'eqForms','eqNegatives','eqFractions'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -547,7 +551,8 @@
   /* These operations draw their own numbers (mdg-generate.js passes them no
      range), so their range boxes would change nothing. A saved custom range
      for one of them is left in storage as it is. */
-  var NO_RANGE = ['fraction', 'fracmuldiv', 'percent', 'ooo', 'scinot'];
+  var NO_RANGE = ['fraction', 'fracmuldiv', 'percent', 'ooo', 'scinot',
+    'liketerms', 'multistep', 'ineq', 'fnotation', 'binomials', 'factor', 'exprules', 'slope2pt'];
   /** Show the options (and the range boxes) the chosen template uses. */
   function showTypeOptions() {
     var op = MathDrillTemplates.byKey(els.templateKey.value).operation;
@@ -557,6 +562,14 @@
     var noRange = NO_RANGE.indexOf(op) >= 0;
     els.rangeBlock.style.display = noRange ? 'none' : '';
     els.rangeNote.hidden = !noRange;
+    var cap = MathDrillTemplates.byKey(els.templateKey.value).maxColumns;
+    els.colsNote.hidden = !cap;
+    if (cap) els.colsNote.textContent = 'These problems are sentences, so they print in at most ' + cap + ' column' + (cap === 1 ? '' : 's') + ' (the answer key in at most 4), whatever the box says.';
+  }
+  /** Columns for the worksheet: the Columns box, held to what the template's longest problem fits. */
+  function columnsFor(wanted) {
+    var cap = MathDrillTemplates.byKey(settings.templateKey).maxColumns;
+    return cap ? Math.min(wanted, cap) : wanted;
   }
 
   function problemItemHtml(p, num) {
@@ -588,6 +601,14 @@
     var pages = [];
     for (var i = 0; i < problems.length; i += perPage) pages.push(problems.slice(i, i + perPage));
     return pages;
+  }
+
+  /** A line a type wants printed once on the sheet (exponent rules: "Assume x is not 0."), however
+      many of its problems carry it; empty for every other type. */
+  function sheetNoteHtml(problems) {
+    var notes = [];
+    problems.forEach(function (p) { if (p.note && notes.indexOf(p.note) < 0) notes.push(p.note); });
+    return notes.length ? '<div class="sheet-note">' + escapeHtml(notes.join(' ')) + '</div>' : '';
   }
 
   function sheetMetaHtml(blankLeft) {
@@ -736,7 +757,7 @@
     var items = maze.bonus.map(function (p, i) { return problemItemHtml(p, maze.junctions.length + i + 1); }).join('');
     return (
       '<div class="maze-bonus-title">Bonus problems (extra practice, not part of the maze)</div>' +
-      '<div class="problems" style="column-count:' + Math.min(settings.columns, 4) + ';">' + items + '</div>'
+      '<div class="problems" style="column-count:' + columnsFor(Math.min(settings.columns, 4)) + ';">' + items + '</div>'
     );
   }
 
@@ -746,7 +767,7 @@
     return (
       '<div class="sheet paper-sheet">' +
         '<div class="sheet-title">' + sheetTitleFor(set.label) + (answerMode ? ' &mdash; Maze Answer Key' : '') + '</div>' +
-        sheetMetaHtml(answerMode) +
+        sheetMetaHtml(answerMode) + sheetNoteHtml(set.problems) +
         (answerMode ? '' : fluencyHeaderHtml()) +
         '<div class="maze-section">' +
           '<div class="maze-instructions">Solve each numbered stop&rsquo;s problem, then follow the door matching your answer through the maze from S (start) to F (finish).' +
@@ -762,9 +783,10 @@
 
   function worksheetHtml(set) {
     if (settings.selfCheck === 'maze') return mazeSheetHtml(set, false);
-    var cols = settings.format === 'vertical' ? Math.min(settings.columns, 4) : settings.columns;
+    var cols = columnsFor(settings.format === 'vertical' ? Math.min(settings.columns, 4) : settings.columns);
+    var across = set.problems.length > 0 && set.problems.every(function (p) { return p.across; });
     var fsClass = settings.fontSize === 'md' ? '' : ' fs-' + settings.fontSize;
-    var vertClass = settings.format === 'vertical' ? ' vertical' : '';
+    var vertClass = settings.format === 'vertical' ? ' vertical' + (across ? ' across' : '') : '';
     var pages = settings.selfCheck === 'none' ? paginate(set.problems) : [set.problems];
     var num = 0;
     return pages.map(function (pageProblems, pageIndex) {
@@ -775,7 +797,7 @@
       return (
         '<div class="sheet paper-sheet">' +
           '<div class="sheet-title">' + sheetTitleFor(set.label) + pageLabel + '</div>' +
-          sheetMetaHtml(false) +
+          sheetMetaHtml(false) + sheetNoteHtml(pageProblems) +
           (pageIndex === 0 ? fluencyHeaderHtml() : '') +
           (settings.selfCheck === 'none' ? sameSheetKeyHtml(pageProblems, startNum) : '') +
           '<div class="problems' + vertClass + fsClass + '" style="column-count:' + cols + ';--vcols:' + cols + ';">' + items + '</div>' +
@@ -787,7 +809,7 @@
 
   function answersHtml(set) {
     if (settings.selfCheck === 'maze') return mazeSheetHtml(set, true);
-    var cols = settings.columns + 1;
+    var cols = MathDrillTemplates.byKey(settings.templateKey).maxColumns ? Math.min(columnsFor(settings.columns) + 1, 4) : settings.columns + 1;
     var fsClass = settings.fontSize === 'md' ? '' : ' fs-' + settings.fontSize;
     var items = set.problems.map(function (p, i) {
       return '<div class="a"><span class="num">' + (i + 1) + '.</span>' + keyLine(p) + '</div>';
@@ -797,7 +819,7 @@
     return (
       '<div class="sheet paper-sheet">' +
         '<div class="sheet-title">' + sheetTitleFor(set.label) + ' &mdash; Answer Key</div>' +
-        sheetMetaHtml(true) +
+        sheetMetaHtml(true) + sheetNoteHtml(set.problems) +
         '<div class="answers' + fsClass + '" style="column-count:' + cols + ';">' + items + '</div>' +
         extra +
       '</div>'

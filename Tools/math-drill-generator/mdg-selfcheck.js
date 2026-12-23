@@ -395,6 +395,12 @@
       var v = String(valueOf(problems[i]));
       if (!seenVals[v]) { seenVals[v] = true; pool.push(v); }
     });
+    /* The algebra types carry their own plausible wrong answers (a flipped sign, a flipped
+       inequality), which beat a number nudged by one for text like "x < −3" or "2x + 10". */
+    (problems[correctIdx].decoys || []).forEach(function (v) {
+      v = String(v);
+      if (pool.length < count && !seenVals[v]) { seenVals[v] = true; pool.push(v); }
+    });
     var guard = 0;
     while (pool.length < count && guard < 50) {
       guard++;
