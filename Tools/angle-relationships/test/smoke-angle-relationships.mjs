@@ -160,7 +160,6 @@ const AUDIT = (cfg) => {
   });
   return { bad: [...new Set(bad)], small, count: texts.length, dropped: cfg.dropped || window.ar.dropped(), leaders };
 };
-const audit = page => page.evaluate(AUDIT);
 const auditWs = page => page.evaluate(AUDIT, { root: '#prob', w: 300, h: 230 });
 
 /* the drawn angles, read from the drawing: the transversal's direction, and each arc's sweep from its crossing */
