@@ -15229,6 +15229,7 @@ v722): see HISTORY.*
 
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 159 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
 - **Not built, by the spec:** an "are these lines parallel?" mode with non-parallel lines; same-side exterior angles (not one of the six named kinds, so `relation` answers null).
+- **Speed (AI-469, v1029):** every change draws in under 50 ms; the label placer measures each text once and tests spots with sums, with no timer. Pictures and worksheet figures are byte-identical to before. The smoke suite samples by default (about 1 minute); `AR_FULL=1` sweeps everything (about 1.5 minutes).
 - **Not verified:** a real projector, a touch screen, a real printer.
 - **Design calls:** the angle numbered 2 measures the transversal's angle (20 to 160); the picture is drawn at the stated measures at every setting, the worksheet figures are not drawn to scale and carry only the expressions; a stage label shows its number until its pair is lit or "Show all measures" is on, then its measure.
 

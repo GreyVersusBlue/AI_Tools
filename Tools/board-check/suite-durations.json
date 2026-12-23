@@ -912,7 +912,7 @@
     "Tools/function-grapher/test/fg-core.test.mjs": 6,
     "Tools/function-grapher/test/smoke-function-grapher.mjs": 30,
     "Tools/angle-relationships/test/ar-core.test.mjs": 1,
-    "Tools/angle-relationships/test/smoke-angle-relationships.mjs": 602,
+    "Tools/angle-relationships/test/smoke-angle-relationships.mjs": 60,
     "Tools/growing-patterns/test/gp-core.test.mjs": 3,
     "Tools/growing-patterns/test/smoke-growing-patterns.mjs": 50,
     "Tools/conference-scheduler/test/core.test.mjs": 1,

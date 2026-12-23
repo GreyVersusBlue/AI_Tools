@@ -288,15 +288,41 @@
      first spot inside the picture that covers no label, no handle, no caption, no line and no arc. ── */
   var L = null;   /* the labeller of the picture being drawn: { g, boxes, segs, arcs, dropped } */
   function newLabeller(g, w, h) { L = { g: g, boxes: [], segs: [], arcs: [], leaders: [], dropped: [], w: w || W, h: h || H, r1: ARC1, r2: ARC2 }; return L; }
-  function boxOf(t, pad) { var b = t.getBBox(); pad = pad || 0; return { l: b.x - pad, t: b.y - pad, r: b.x + b.width + pad, b: b.y + b.height + pad }; }
+  /* A text's box is measured with getBBox ONCE per text, class and font, as offsets from where it sits (its anchor is always the
+     middle), and every candidate spot is then a sum: no layout is forced per spot, and the same settings give the same boxes on any
+     machine. The cache is cleared when it grows large, which only costs a measurement. */
+  var MCACHE = {}, MCOUNT = 0;
+  function metricsOf(t) {
+    var cs = getComputedStyle(t), key = t.textContent + '|' + t.getAttribute('class') + '|' + t.parentNode.id + '|' + cs.fontSize + '|' + cs.fontWeight + '|' + cs.fontFamily + '|' + cs.letterSpacing + '|' + t.getAttribute('text-anchor');
+    var m = MCACHE[key];
+    if (!m) {
+      var ox = t.getAttribute('x'), oy = t.getAttribute('y');
+      t.setAttribute('x', '0'); t.setAttribute('y', '0');
+      var b = t.getBBox();
+      m = { x: b.x, y: b.y, w: b.width, h: b.height };
+      if (ox !== null) t.setAttribute('x', ox); if (oy !== null) t.setAttribute('y', oy);
+      if (!m.w || !m.h) return m;   /* drawn while hidden (another tab, print): a zero box is never kept, or every later picture would be wrong */
+      if (++MCOUNT > 3000) { MCACHE = {}; MCOUNT = 0; }
+      MCACHE[key] = m;
+    }
+    return m;
+  }
+  function boxAt(m, x, y, pad) { pad = pad || 0; return { l: x + m.x - pad, t: y + m.y - pad, r: x + m.x + m.w + pad, b: y + m.y + m.h + pad }; }
+  function boxOf(t, pad) { return boxAt(metricsOf(t), parseFloat(t.getAttribute('x')) || 0, parseFloat(t.getAttribute('y')) || 0, pad); }
+  function r1n(v) { return Math.round(v * 10) / 10; }
   function hits(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
   function inBox(x, y, b) { return x > b.l && x < b.r && y > b.t && y < b.b; }
   function segHits(s, b) {
+    /* a sample lies on the segment, so a segment whose own bounds clear the box cannot hit it */
+    if (Math.max(s[0], s[2]) <= b.l - 1e-6 || Math.min(s[0], s[2]) >= b.r + 1e-6 || Math.max(s[1], s[3]) <= b.t - 1e-6 || Math.min(s[1], s[3]) >= b.b + 1e-6) return false;
     var len = Math.sqrt((s[2] - s[0]) * (s[2] - s[0]) + (s[3] - s[1]) * (s[3] - s[1])), n = Math.max(2, Math.ceil(len / 3));
     for (var i = 0; i <= n; i++) if (inBox(s[0] + (s[2] - s[0]) * i / n, s[1] + (s[3] - s[1]) * i / n, b)) return true;
     return false;
   }
   function arcHits(a, b) {
+    /* every sample is at distance r from the vertex: a box wholly nearer or wholly farther than r cannot hold one */
+    var near_ = distBoxPt(b, a.x, a.y), far_ = hyp(Math.max(a.x - b.l, b.r - a.x), Math.max(a.y - b.t, b.b - a.y));
+    if (near_ > a.r + 1e-6 || far_ < a.r - 1e-6) return false;
     for (var d = a.from; d <= a.to + 1e-9; d += 1.5) { var p = pt(a, d, a.r); if (inBox(p.x, p.y, b)) return true; }
     var q = pt(a, a.to, a.r); return inBox(q.x, q.y, b);
   }
@@ -361,11 +387,11 @@
       var ce = { x: (reg.tri[0].x + reg.tri[1].x + reg.tri[2].x) / 3, y: (reg.tri[0].y + reg.tri[1].y + reg.tri[2].y) / 3 };
       if (dv >= hyp(cx - ce.x, cy - ce.y)) return false;
     }
-    var gap = 1e9;
-    for (var d = reg.from; d <= reg.to + 1e-9; d += 1) { var q = pt(V, d, reg.r); gap = Math.min(gap, distBoxPt(b, q.x, q.y)); }
-    if (gap > (b.b - b.t) * 2) return false;
     for (i = 0; i < L.segs.length; i++) if (distPtSeg(V.x, V.y, L.segs[i]) > 2 && segsCross([V.x, V.y, cx, cy], L.segs[i])) return false;
-    return true;
+    /* the gap to the arc is the nearest of its points to the box: it is enough that ONE is within two label heights */
+    var lim = (b.b - b.t) * 2;
+    for (var d = reg.from; d <= reg.to + 1e-9; d += 1) { var q = pt(V, d, reg.r); if (distBoxPt(b, q.x, q.y) <= lim) return true; }
+    return false;
   }
   function segsCross(a, b) {
     function o(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); }
@@ -379,12 +405,21 @@
     if (reg && reg.tri) t.setAttribute('data-tri', reg.tri.map(function (q) { return r1(q.x) + ',' + r1(q.y); }).join(';'));
     if (reg && reg.avoid) t.setAttribute('data-avoid', reg.avoid.map(function (c) { return [r1(c.V.x), r1(c.V.y), r1(c.from), r1(c.to)].join(','); }).join(';'));
     if (near && near.length !== undefined) near = near[0];
-    var dy = L.w < 400 ? 4.5 : 10;
+    var dy = L.w < 400 ? 4.5 : 10, mt = L.w < 400 ? 2 : 4;
+    t.setAttribute('text-anchor', 'middle');
+    var met = metricsOf(t);
+    function put(x, y) { t.removeAttribute('text-anchor'); t.setAttribute('x', r1(x)); t.setAttribute('y', r1(y + dy)); t.setAttribute('text-anchor', 'middle'); }   /* in the order the markup has always had */
+    /* the same tests in the same order of meaning as ever (inside the picture, the label's own angle, clear of everything, the label
+       rules), but the cheap ones first and the label boxes summed from the cached measure: no layout per spot */
+    function inPic(bx) { return !(bx.l < mt || bx.r > L.w - mt || bx.t < mt || bx.b > L.h - mt); }
     function tryAt(c, noReg) {
-      t.setAttribute('x', r1(c.x)); t.setAttribute('y', r1(c.y + dy)); t.setAttribute('text-anchor', 'middle');
-      var bx = boxOf(t, 4);
-      if (free(bx) && (noReg || regOk(reg, boxOf(t, 0)))) { L.boxes.push(boxOf(t, 2)); return true; }
-      return false;
+      var x = r1n(c.x), y = r1n(c.y + dy), bx = boxAt(met, x, y, 4);
+      if (!inPic(bx)) return false;
+      var b0 = boxAt(met, x, y, 0);
+      if (!noReg && reg) { if (reg.avoid ? !regOk(reg, b0) : !inReg(reg, (b0.l + b0.r) / 2, (b0.t + b0.b) / 2)) return false; }
+      if (!free(bx)) return false;
+      if (!noReg && reg && !reg.avoid && !ruleOk(reg, b0)) return false;
+      put(c.x, c.y); L.boxes.push(boxAt(met, x, y, 2)); return true;
     }
     var i, m, scan = null;
     for (i = 0; i < cands.length; i++) if (tryAt(cands[i])) return t;
@@ -405,15 +440,15 @@
         var outsideOnly = reg.tri && pass < fr.length, fi = pass % fr.length;
         var an = pt(reg.V, reg.from + span * fr[fi], reg.r + 3);
         for (m = 0, scan = scanList(); m < scan.length; m++) {
-          t.setAttribute('x', r1(scan[m].x)); t.setAttribute('y', r1(scan[m].y + dy)); t.setAttribute('text-anchor', 'middle');
-          var bb = boxOf(t, 0);
-          if (!free(boxOf(t, 4)) || !nearestOk(reg, boxOf(t, 0))) continue;
+          var sx = r1n(scan[m].x), sy = r1n(scan[m].y + dy), bb = boxAt(met, sx, sy, 0);
+          if (!free(boxAt(met, sx, sy, 4)) || !nearestOk(reg, bb)) continue;
           if (outsideOnly && inTri(reg.tri, (bb.l + bb.r) / 2, (bb.t + bb.b) / 2)) continue;   /* a corner's leader label stands outside the triangle, beside its corner */
           var ex = Math.max(bb.l, Math.min(an.x, bb.r)), ey = Math.max(bb.t, Math.min(an.y, bb.b)), seg = [an.x, an.y, ex, ey], clear_ = true, q;
           for (q = 0; q < L.boxes.length && clear_; q++) if (segHits(seg, L.boxes[q])) clear_ = false;
           for (q = 0; q < (L.leaders || []).length && clear_; q++) if (segsCross(seg, L.leaders[q])) clear_ = false;
           if (!clear_) continue;
-          L.boxes.push(boxOf(t, 2));
+          put(scan[m].x, scan[m].y);
+          L.boxes.push(boxAt(met, sx, sy, 2));
           (L.leaders = L.leaders || []).push(seg);
           el('line', { x1: r1(an.x), y1: r1(an.y), x2: r1(ex), y2: r1(ey), 'class': 'ar-leader', 'data-for': key }, L.g);
           t.setAttribute('data-leader', '1');
