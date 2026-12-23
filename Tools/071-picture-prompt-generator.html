@@ -141,6 +141,7 @@
     </div>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
+  <p id="saveFail" class="share-note error" style="display:none;" role="status" aria-live="polite"></p>
 
   <div class="card">
     <div class="setbar">
@@ -421,9 +422,9 @@
       }
     });
     if (migratedInto) {
-      saveSets();
-      saveImages();
-      try { localStorage.removeItem(PROMPTS_KEY); } catch (e) { /* storage blocked */ }
+      var movedSets = saveSets(), movedImages = saveImages();
+      /* the old list goes only when both new records are stored */
+      if (movedSets && movedImages) { try { localStorage.removeItem(PROMPTS_KEY); } catch (e) { /* storage blocked */ } }
     }
   }
   /* ---------- picture sets ----------
@@ -485,13 +486,50 @@
     kept = kept || imageKept;
     localStorage.setItem(IMAGES_KEY, JSON.stringify(withKept({ v: IMAGES_VERSION, activeId: activeId, sets: list }, list, kept)));
   }
+  /* A write that fails (storage full, or blocked) is said on the page, once, in the line under the toolbar, and the line
+     goes when every write that failed works again; role="status" announces it once, when it appears. Four keys are
+     written here, so each one's last result is kept: a small write that works must not hide a big one that did not.
+     A failure never clears or overwrites what is stored. */
+  var failedWrites = {};
+  var SAVE_FAIL_TEXT = 'Could not save: this browser\u2019s storage for this site is full or blocked. Your latest changes are still open on this page, ' +
+    'but they will be lost when you close or reload it. Share this prompt set\u2026 and then Download file keeps a copy of the prompts; ' +
+    'deleting a picture set, or pictures you no longer use, frees space.';
+  var IMAGE_FAIL_TEXT = 'This browser could not save that change: its storage is full or blocked. Delete a picture set, or pictures you no longer use, and try again.';
+  /** Writes `key` again from what is on the page now. */
+  function rewrite(key) {
+    if (key === IMAGES_KEY) saveImages();
+    else if (key === SETS_KEY) saveSets();
+    else if (key === STARTER_KEY) saveStarter();
+    else if (key === PRINT_COUNT_KEY) { try { localStorage.setItem(PRINT_COUNT_KEY, els.printCount.value || ''); noteSave(key, true); } catch (e) { noteSave(key, false); } }
+  }
+  function noteSave(key, ok) {
+    var line = document.getElementById('saveFail');
+    if (ok) {
+      if (failedWrites[key]) {
+        delete failedWrites[key];
+        /* a write works, so storage has room again: the other records that failed are written now, from what is on the page,
+           instead of waiting for the teacher's next change to them */
+        Object.keys(failedWrites).forEach(rewrite);
+        if (!Object.keys(failedWrites).length) {
+          line.textContent = ''; line.style.display = 'none';
+          if (els.imageSetMsg && els.imageSetMsg.textContent === IMAGE_FAIL_TEXT) sayImageSet('');
+        }
+      }
+      return true;
+    }
+    var already = Object.keys(failedWrites).length > 0;
+    failedWrites[key] = true;
+    if (!already) { line.textContent = SAVE_FAIL_TEXT; line.style.display = ''; }
+    return false;
+  }
   /** Whether the write went through; a full or blocked store is said, not swallowed. */
   function saveImages() {
-    try { writeImageDoc(activeImageSetId, imageSets); return true; }
+    try { writeImageDoc(activeImageSetId, imageSets); }
     catch (e) {
-      sayImageSet('This browser could not save that change: its storage is full or blocked. Delete a picture set, or pictures you no longer use, and try again.');
-      return false;
+      sayImageSet(IMAGE_FAIL_TEXT);
+      return noteSave(IMAGES_KEY, false);
     }
+    return noteSave(IMAGES_KEY, true);
   }
   function activeImageSet() {
     return imageSets.filter(function (s) { return s.id === activeImageSetId; })[0] || imageSets[0];
@@ -516,8 +554,11 @@
     take(readImageDoc().sets);
     return Object.keys(refs);
   }
+  /** Whether the write went through (said on the page when it did not: see noteSave). */
   function saveSets() {
-    try { localStorage.setItem(SETS_KEY, JSON.stringify(withKept({ v: 1, activeId: activeSetId, sets: sets }, sets, promptKept))); } catch (e) { /* storage full/blocked */ }
+    try { localStorage.setItem(SETS_KEY, JSON.stringify(withKept({ v: 1, activeId: activeSetId, sets: sets }, sets, promptKept))); }
+    catch (e) { return noteSave(SETS_KEY, false); }
+    return noteSave(SETS_KEY, true);
   }
 
   function activeSet() {
@@ -570,7 +611,8 @@
     STARTER_PICTURES.forEach(function (p) { if (Object.keys(p.pinnedPrompts).length) pins[p.id] = p.pinnedPrompts; });
     var st = { v: 1, pins: pins };
     if (starterChoice !== null) st.on = starterChoice;
-    try { localStorage.setItem(STARTER_KEY, JSON.stringify(st)); } catch (e) { /* storage full/blocked */ }
+    try { localStorage.setItem(STARTER_KEY, JSON.stringify(st)); } catch (e) { return noteSave(STARTER_KEY, false); }
+    return noteSave(STARTER_KEY, true);
   }
   var starterToggle = document.getElementById('starterToggle');
   /** Call after the teacher's own list changes: an unmade choice may flip. */
@@ -929,7 +971,8 @@
   els.resetUsedBtn.addEventListener('click', function () { usedIndexes = []; els.usedHint.textContent = usedHintText(); });
 
   els.printCount.addEventListener('input', function () {
-    try { localStorage.setItem(PRINT_COUNT_KEY, els.printCount.value || ''); } catch (e) { /* storage full/blocked */ }
+    try { localStorage.setItem(PRINT_COUNT_KEY, els.printCount.value || ''); } catch (e) { noteSave(PRINT_COUNT_KEY, false); return; }
+    noteSave(PRINT_COUNT_KEY, true);
   });
 
   els.printBtn.addEventListener('click', function () {
@@ -1035,9 +1078,13 @@
           prompts: texts.map(function (t) { return { id: uid(), text: t }; }) };
         sets.push(set);
         activeSetId = set.id;
-        saveSets();
-        setShareNote('Loaded a shared prompt set, \u201c' + name + '\u201d, ' + texts.length + ' prompt' +
-          (texts.length === 1 ? '' : 's') + ', saved beside your own sets. Your images and pins are untouched.');
+        var stored = saveSets();
+        setShareNote(stored
+          ? 'Loaded a shared prompt set, \u201c' + name + '\u201d, ' + texts.length + ' prompt' +
+            (texts.length === 1 ? '' : 's') + ', saved beside your own sets. Your images and pins are untouched.'
+          : 'Opened a shared prompt set, \u201c' + name + '\u201d, ' + texts.length + ' prompt' +
+            (texts.length === 1 ? '' : 's') + ', but this browser would not save it: it is open on this page only and will be gone when you close or reload it. ' +
+            'Free some space and open the link again to keep it.', !stored);
         return true;
       }
     });
@@ -1061,7 +1108,8 @@
     var changed = false;
     fresh.sets.forEach(function (s) { if (PicturePromptImage.apply(s.images, map)) changed = true; });
     if (changed) {
-      try { writeImageDoc(fresh.activeId, fresh.sets, { parked: fresh.parked, rescued: fresh.rescued }); } catch (e) { /* storage full/blocked */ }
+      try { writeImageDoc(fresh.activeId, fresh.sets, { parked: fresh.parked, rescued: fresh.rescued }); noteSave(IMAGES_KEY, true); }
+      catch (e) { noteSave(IMAGES_KEY, false); }   // the saved list keeps its inline pictures; the moved copies are cleaned up later
     }
   }
 
