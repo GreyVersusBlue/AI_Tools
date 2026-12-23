@@ -34,6 +34,9 @@
 <script src="word-problem-warmup-generator/wp-twostep.js"></script>
 <script src="word-problem-warmup-generator/wp-topics.js"></script>
 <script src="word-problem-warmup-generator/wp-hs.js"></script>
+<!-- WM21: "Add to question bank" (handoffs.js declares the entry to 030; tool-registry.js is where it finds 030's page). -->
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -217,6 +220,7 @@
   <div class="sheet" id="stage-sheet">
     <div class="btnrow" style="margin-bottom:.8rem;">
       <button class="secondary" id="printBtn">Print worksheet + key</button>
+      <button class="secondary" id="bankBtn">Add to question bank</button>
     </div>
     <div class="print-target" id="printTarget">
       <div class="sheet-page paper-sheet">
@@ -315,7 +319,7 @@
    'prevBtn', 'revealBtn', 'nextBtn', 'printBtn', 'sheetProblems', 'sheetKey',
    'seedDisplay', 'lockSeed', 'copyBtn', 'copyNote', 'stepMode', 'stepHint',
    'shareBtn', 'shareNote', 'eqFirst', 'displayEquation', 'kindsBox', 'kindsGrid', 'kindsAll',
-   'kindsNone', 'kindsNote', 'topic'].forEach(function (id) {
+   'kindsNone', 'kindsNote', 'topic', 'bankBtn'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -635,6 +639,20 @@
   });
 
   els.printBtn.addEventListener('click', function () { window.print(); });
+
+  /* WM21: "Add to question bank" sends the problems on screen now (this seed, this band and topic) to 030 as plain-text
+     questions with their answers (WpTwoStep.bankItems); 030 shows them and stores only when the teacher presses Add. */
+  Handoffs.bankButton({
+    button: els.bankBtn, from: 'word-problem-warmup-generator', mount: els.bankBtn.parentNode,
+    sheet: function () {
+      var labels = {};
+      WpTopics.TOPICS.concat(WpHigh.TOPICS).forEach(function (t) { labels[t.id] = t.label; });
+      var made = WpTwoStep.bankItems(problems, labels);
+      if (!made.length) throw new Error('Generate a set of problems first.');
+      var band = els.gradeBand.value === 'elementary' ? 'Grades 3\u20135' : els.gradeBand.value === 'high' ? 'Grades 9\u201312' : 'Grades 6\u20138';
+      return { title: 'Word problems, ' + band, items: made };
+    }
+  });
 
   /* ---------- share a warm-up: _shared/share.js (Path 6 P3) ----------
      One button opens the shared sheet — copy link, QR code (greyed out with
