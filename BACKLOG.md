@@ -15013,7 +15013,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/098-pythagorean-explorer.html`, support in `Tools/pythagorean-explorer/`.*
 
-- Wishlist WM16 (built, AI-468): converse, distance, word contexts, special triangles and the grid view are in. Left: reword the meta description and home pitch to mention them.
+- Wishlist WM16 (built, AI-468): converse, distance, word contexts, special triangles and the grid view are in, with the page text and home pitch naming them.
 - Wishlist WM21 (not built): an "Add to question bank" button that sends a sheet's problems and answers into a named set (decision A6: only when the teacher sends them).
 
 
