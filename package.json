@@ -546,6 +546,7 @@
     "test:pythagorean-explorer-core": "node Tools/pythagorean-explorer/test/pt-core.test.mjs",
     "test:slope-line-explorer": "node Tools/slope-line-explorer/test/smoke-slope-line.mjs",
     "test:slope-line-explorer-core": "node Tools/slope-line-explorer/test/sl-core.test.mjs",
+    "test:slope-line-two": "node Tools/slope-line-explorer/test/smoke-slope-line-two.mjs",
     "test:equation-balance": "node Tools/equation-balance/test/smoke-equation-balance.mjs",
     "test:equation-balance-core": "node Tools/equation-balance/test/eb-core.test.mjs",
     "test:equation-balance-demo": "node Tools/equation-balance/test/smoke-equation-balance-demo.mjs",

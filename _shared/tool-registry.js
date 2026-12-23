@@ -1226,8 +1226,11 @@
       title: 'Slope & Line Explorer',
       file: 'Tools/110-slope-line-explorer.html',
       category: 'math',
-      /* Half-unit snapping, the equation's form and the table's start. The
-         two points are not stored. */
+      /* Half-unit snapping, the equation's form and the table's start, and
+         (WM12) the booleans "two" (second line), "prop" (proportional) and
+         "shade" (inequalities), each written only while true, so a page with
+         all three off saves the three fields it always saved. The points
+         and the inequality signs are not stored. */
       keys: [
         { k: 'slope_settings' },
       ],

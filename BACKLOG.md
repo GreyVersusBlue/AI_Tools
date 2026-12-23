@@ -15102,7 +15102,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/110-slope-line-explorer.html`, support in `Tools/slope-line-explorer/`.*
 
-- Wishlist WM12 (not built): a second line: systems with the exact intersection, a parallel and perpendicular check, a proportional mode, an inequality shading switch.
+- No open idea. (WM12, built AI-466, v1024: the Second line, Proportional and Shade switches; see HISTORY. Left for later if wanted: a third line or a system of three, absolute-value or compound inequalities, a slider-driven slope.)
 
 
 ### 111 — CER / Argument Paragraph Builder
