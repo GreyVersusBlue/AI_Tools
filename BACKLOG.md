@@ -15030,7 +15030,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/099-function-machine.html`, support in `Tools/function-machine/`.*
 
-- No open idea. (WM15, built AI-471, v1032: Work backwards, Two machines, level 5 Exponential and "Graph it in Slope & Line Explorer"; see HISTORY. Left for later if wanted: work backwards for squares (two answers) and exponentials (logs), a step-by-step reveal of the undo steps, a mode for three machines in a row.)
+- No open idea. (WM15, built AI-471, v1036: Work backwards, Two machines, level 5 Exponential and "Graph it in Slope & Line Explorer"; see HISTORY. Left for later if wanted: work backwards for squares (two answers) and exponentials (logs), a step-by-step reveal of the undo steps, a mode for three machines in a row.)
 
 
 ### 100 — Percent Bar & Grid
@@ -15111,7 +15111,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/110-slope-line-explorer.html`, support in `Tools/slope-line-explorer/`.*
 
-- No open idea. (WM15, AI-471, v1032: 110 receives `?line=` from 099's "Graph it", sets line 1 only and offers Undo.) (WM12, built AI-466, v1024: the Second line, Proportional and Shade switches; see HISTORY. Left for later if wanted: a third line or a system of three, absolute-value or compound inequalities, a slider-driven slope.)
+- No open idea. (WM15, AI-471, v1036: 110 receives `?line=` from 099's "Graph it", sets line 1 only and offers Undo.) (WM12, built AI-466, v1024: the Second line, Proportional and Shade switches; see HISTORY. Left for later if wanted: a third line or a system of three, absolute-value or compound inequalities, a slider-driven slope.)
 
 
 ### 111 — CER / Argument Paragraph Builder
