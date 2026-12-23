@@ -8,7 +8,7 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
-## AI-466 (selector line code, in-process): WM12, 110 Slope & Line Explorer gets a second line, systems, parallel and perpendicular, proportional, and inequality shading (`CACHE_VERSION` v1024, one above main's v1023; no decision numbers)
+## AI-466 (selector line code, in-process): WM12, 110 Slope & Line Explorer gets a second line, systems, parallel and perpendicular, proportional, and inequality shading (`CACHE_VERSION` v1025, one above main's v1024; no decision numbers)
 
 **What shipped.** Three switches in Options, all off until chosen; with all three off the page, its saved data, its print and its old suites are unchanged (`smoke-slope-line.mjs` kept green with its old assertions). **Second line (C, D):** purple line and square handles (a shape cue as well as colour), both slopes side by side, both equations in the chosen form, "Parallel (both slopes are 2)", "Perpendicular (m1 x m2 = -1)", or neither, and the exact intersection ("(4/3, 11/3)" for y = 2x + 1 and y = -x + 5), "No solution: the lines are parallel", "Infinitely many solutions: the lines are the same". A vertical with a horizontal line is perpendicular and the text says m1 x m2 does not exist; C = D or A = B says there is no comparison; an intersection off the plane is given in words (which side it is past) and not drawn. A drawn intersection is a diamond with its coordinates, or just "P" when the coordinates are longer than 12 characters (the panel then says "Intersection P: ..."). **Proportional:** A is pinned to the origin (not focusable, says so), k = y / x for B as a reduced fraction ("k = y / x = 6 / 4 = 3/2"), B on the y-axis or at the origin said in words, turning it off gives A back (a challenge while pinned hands back the challenge's A). **Shade:** each line gets a sign (>=, >, <=, <; x >= 3 for a vertical line), a test-point sentence that proves the shaded side, hatching (/ for line 1, \ for line 2) under a light fill, a dashed boundary for > and <, and the overlap darkest (distinct in greyscale: measured), a solution sentence (overlap, strip, only the line, no solution; the corner included or not). Hide blanks the new equations, inequalities, intersection and k too. Print this view and Snapshot carry the new sentences (the table gives way to them when two lines are on; one landscape Letter page).
 
@@ -21,6 +21,10 @@ to add a to-do to this file, it belongs there instead.
 **Content check.** A second model (Opus) worked 67 generated sentences by hand (lines, pairs, inequality and test sentences for all four signs, overlaps, k, off-plane phrases) from `~/.cache/selector-scratch/AI-466/content-pack.txt`: no errors. The spec's example "(4/3, 7/3)" is wrong; the right answer (4/3, 11/3) is what is pinned.
 
 **Not verified.** Not run on a projector or a phone; the one-line view's labels are still under 24 px at 1024x768 (unchanged on purpose). No third line, no compound or absolute-value inequalities.
+
+## AI-OP (Operator): 110's Snapshot picture is readable again (`CACHE_VERSION` v1024, one above main's v1023; no decision numbers)
+
+**What was wrong.** Slope & Line Explorer's Snapshot PNG was a pile of giant glyphs. The scaling regex read `.5px` as `5px` and wrote `.0.102`, which is not a size, so every label fell back to 16 plane units. The suite only checked the file's name. Found by AI-466's verifier. The regex now takes the whole number and leaves sizes under 1 (already plane units) alone; `smoke-slope-line.mjs` measures the picture's text sizes and fails on the old page. 098 has the same line but no size under 1: its picture was looked at and is right.
 
 ## AI-464 (selector line code, in-process): ML-85 fix, stored pictures are never deleted while a saved record still refers to them, in twelve tools (`CACHE_VERSION` v1023, one above main's v1022; no decision numbers)
 
