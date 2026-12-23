@@ -670,7 +670,7 @@ const TOOLS = [
   {
     n: '070', file: '070-peer-feedback-checklist-generator.html', piece: '.pk-sheet', paper: LETTER, calls: 1,
     wiring: [/wirePreview\(els\.previewBtn, renderBlanks, els\.printBtn\)/, /wirePreview\(els\.previewClassBtn, renderClassSet, els\.printClassBtn\)/,
-      /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \} \}\)/],
+      /PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
     buttons: [
       { preview: 'previewBtn', print: 'printBtn', what: ' blanks', label: 'Preview checklists' },
       { preview: 'previewClassBtn', print: 'printClassBtn', what: ' class set', label: 'Preview one per student' },
@@ -2058,7 +2058,7 @@ const TOOLS = [
     // upside down) layouts, built into the kit area inside #printArea and cleared again on closing (`clears`); its Labels layout has no
     // preview and keeps its own print block, which smoke-reference-sheet.mjs holds.
     n: '047', file: '047-art-critique-worksheet-generator.html', printBlock: true, piece: '.half-sheet', paper: LETTER,
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ els\.printBtn\.click\(\); \} \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ els\.printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
     tagRe: b => new RegExp(`<button type="button" class="secondary" id="${b.preview}">([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
     store: s => [['acw_worksheets_list_v1', JSON.stringify(['Crit'])], ['acw_worksheet_current_v1', 'Crit'], ['acw_worksheet_data_v1:Crit', JSON.stringify(ACW_047(s))]],
     states: [
@@ -2275,7 +2275,7 @@ for (const tool of TOOLS) {
     eq((src.match(/wirePreview\(els\.preview\w+, /g) || []).length, buttons.length, `${T}: each Preview button is wired to its own sheet`);
     ok(/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: and its Print presses the Print button it stands beside`);
   } else {
-    ok(/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/.test(src), `${T}: it calls PrintKit.preview(), handing over the button and the tool's own print`);
+    ok(/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: it calls PrintKit.preview(), handing over the button and the tool's own print`);
   }
   if (tool.kit) eq((src.match(/PrintKit\.preview\(|SimKit\.mountPrint\(/g) || []).map(x => x.slice(0, 5)), ['SimKi'], `${T}: the sim kit's mountPrint wires the preview, once, and the page calls no PrintKit.preview() itself`);
   else eq((src.match(/PrintKit\.preview\(/g) || []).length, tool.calls || 1, `${T}: PrintKit.preview() is called from ${tool.calls === 2 ? 'two places' : 'one place'}`);
