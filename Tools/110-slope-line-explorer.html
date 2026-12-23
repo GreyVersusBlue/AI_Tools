@@ -66,11 +66,19 @@
      Stored: the one key slope_settings (half snapping, the form, the table's
      start, and "two", "prop", "shade" only while true). The points and the
      inequality signs are not stored. Nothing about a student; nothing
-     typed reaches markup. No share link. -->
+     typed reaches markup. One link comes in: ?line= from 099 Function Machine's
+     "Graph it" (WM15, AI-471), { a: [x1, y1], b: [x2, y2] }, each coordinate
+     within 10 of zero. It sets LINE 1 only (A and B, to the nearest half unit);
+     line 2 (C, D), the three switches, the form and the table's start are not
+     touched, except that a pinned A (Proportional) is released, which the page
+     says. The page says what arrived and offers Undo, which puts back the
+     points, and Proportional, as they were. Nothing is saved by arriving. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/share.js"></script>
 <script src="slope-line-explorer/sl-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -103,6 +111,8 @@
   button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
   button.secondary:hover { background: var(--card-2); color: var(--ink); }
   .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .3rem 0; }
+  #arrivalBox { margin: 0 0 .6rem; }
+  #arrivalBox .status-note { font-size: .95rem; margin: 0 0 .4rem; }
   .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .4rem 0 0; }
   label.check { display: inline-flex; align-items: center; gap: .4rem; margin: 0 1.1rem .4rem 0; }
   .field { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
@@ -244,6 +254,10 @@
       </svg>
     </div>
     <div class="card panel">
+      <div id="arrivalBox" hidden>
+        <p class="status-note arrival" id="arrivalNote" role="status"></p>
+        <button type="button" class="secondary" id="arrivalUndo" hidden>Undo</button>
+      </div>
       <h2>Slope</h2>
       <p class="big" id="slopeOut"></p>
       <div class="slopes2" id="slopes2" hidden></div>
@@ -331,7 +345,7 @@
    'snapshotBtn', 'previewBtn', 'printBtn', 'snapNote', 'printArea',
    'slopes2', 'tag1', 'line2Box', 'tag2', 'eq2Out', 'systemBox', 'relOut', 'ixOut', 'propBox', 'kOut',
    'shadeBox', 'rel1Sel', 'ineq1Out', 'test1Out', 'shade2', 'rel2Sel', 'ineq2Out', 'test2Out', 'solOut', 'legendOut',
-   'twoSw', 'propSw', 'shadeSw'
+   'twoSw', 'propSw', 'shadeSw', 'arrivalBox', 'arrivalNote', 'arrivalUndo'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) {
@@ -1178,6 +1192,48 @@
   syncHandles();
   syncControls();
   render();
+
+  /* ---------- ?line= from 099 Function Machine (WM15): line 1 only, said on the page, with an Undo ---------- */
+  var arrivalBack = null;
+  function isLine(p) {
+    function pt(q) { return Array.isArray(q) && q.length === 2 && q.every(function (v) { return typeof v === 'number' && isFinite(v) && Math.abs(v) <= LIM; }); }
+    return !!p && typeof p === 'object' && pt(p.a) && pt(p.b) && (p.a[0] !== p.b[0] || p.a[1] !== p.b[1]);
+  }
+  function showArrival(text, withUndo) {
+    els.arrivalBox.hidden = false;
+    els.arrivalNote.textContent = text;
+    els.arrivalUndo.hidden = !withUndo;
+  }
+  function receiveLine(p) {
+    var a = [K.snap(p.a[0], true), K.snap(p.a[1], true)], b = [K.snap(p.b[0], true), K.snap(p.b[1], true)];
+    arrivalBack = { A: pts.A.slice(), B: pts.B.slice(), hidden: hidden, prop: !!st.prop, savedA: savedA ? savedA.slice() : null };
+    var wasProp = !!st.prop;
+    if (wasProp) setSwitch('prop', false);            // a pinned A cannot be where the line puts it
+    pts.A = a; pts.B = b; hidden = false;
+    var l = K.line(pts.A, pts.B);
+    render();
+    showArrival('Line 1 is now the line from Function Machine: A ' + coordText(a) + ' and B ' + coordText(b) +
+      (l.kind === 'line' ? ', ' + K.equation(l, 'slope-intercept', pts.A) : '') + '. ' +
+      (st.two ? 'Line 2 (C, D) is as you left it. ' : '') + (wasProp ? 'Proportional is off, so A can be here. ' : '') +
+      'Your other choices here are not changed.', true);
+    els.arrivalUndo.focus();
+    return true;
+  }
+  els.arrivalUndo.addEventListener('click', function () {
+    var b = arrivalBack;
+    if (!b) return;
+    arrivalBack = null;
+    pts.B = b.B.slice(); pts.A = b.A.slice(); hidden = b.hidden;
+    if (b.prop) { setSwitch('prop', true); savedA = b.savedA ? b.savedA.slice() : null; pts.A = [0, 0]; }
+    syncHandles(); render();
+    showArrival('Undone: line 1 is back where it was.', false);
+  });
+  Share.receive({
+    param: 'line',
+    validate: isLine,
+    onError: function (m) { showArrival(m || 'That link could not be read, so nothing was changed.', false); },
+    onState: receiveLine
+  });
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

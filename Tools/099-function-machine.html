@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Function Machine</title>
-<meta name="description" content="A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Four levels from one-step rules to squares, and a function-table worksheet with an answer key to print.">
+<meta name="description" content="A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Five levels from one-step rules to squares and exponentials, three modes (guess the rule, work backwards, two machines), and a function-table worksheet with an answer key to print.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/099-function-machine.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/099-function-machine.html">
 <meta property="og:title" content="Function Machine — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Four levels from one-step rules to squares, and a function-table worksheet with an answer key to print.">
+<meta property="og:description" content="A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Five levels from one-step rules to squares and exponentials, three modes (guess the rule, work backwards, two machines), and a function-table worksheet with an answer key to print.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Function Machine — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Four levels from one-step rules to squares, and a function-table worksheet with an answer key to print.">
+<meta name="twitter:description" content="A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Five levels from one-step rules to squares and exponentials, three modes (guess the rule, work backwards, two machines), and a function-table worksheet with an answer key to print.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M10 3h12l-4 6h-4zM5 10h22v12H5zM14 22h4v4h-4z' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
 <!-- 099 Function Machine (M22, AI-122, 2026-12-03).
@@ -42,6 +42,31 @@
      stage: Enter in the box feeds what is typed, Enter anywhere else feeds the
      next suggested input (or presses the focused button).
 
+     WM15 (AI-471, 2026-12-23) adds a Mode (saved in fmach:settings, written only
+     when it is not "guess") and a fifth level:
+
+       Guess the rule   as above.
+       Work backwards   the rule is on the machine and the machine's OUTPUT is
+                        shown; the class finds the input (typed guesses fill the
+                        table). Only levels 1, 2 and 4 (one-to-one rules) offer it.
+                        The reveal writes the input and the steps that undo the
+                        machine, last step first. Suggest an input is not offered:
+                        its order must not depend on the answer.
+       Two machines     x goes through machine 1 and then machine 2 (levels 1 and 2
+                        only); the table has a middle column. Reveal goes in order:
+                        rule 1, rule 2, both together ("y = 2(x + 3)"), simplified
+                        ("y = 2x + 6"), and the other order.
+       Level 5          2^x, 3^x, a · 2^x, 2^x + b with inputs 0 to 6 (the box takes
+                        nothing else; seven rows at most). Exponents are real
+                        superscripts (<sup> in HTML, a raised tspan in SVG) with the
+                        sentence for a screen reader beside them.
+
+     Nothing gives the answer away before the reveal: the rule (or the input) is
+     put in the page only when it is revealed, the machine's rule text is empty
+     while hidden, the "Graph it in Slope & Line Explorer" button is hidden for
+     every rule until the last reveal (so its presence says nothing about whether
+     the rule is straight), and the link to 110 is built only on the click.
+
      Print goes through the kit into #printArea (a direct child of <body>,
      print-area.css on paper, pk-paper for a white sheet in either theme),
      portrait Letter: the function-table worksheet (the inputs filled, the
@@ -54,6 +79,9 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="function-machine/fm-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -92,7 +120,7 @@
   .controls { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; align-items: flex-end; }
   .controls .field { display: flex; flex-direction: column; gap: .2rem; }
   .controls .field { min-width: 0; max-width: 100%; }
-  #levelSelect { max-width: 100%; }
+  #levelSelect, #modeSelect { max-width: 100%; }
   #seedInput { width: 8rem; }
   label.check { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; font-size: .92rem; }
 
@@ -100,9 +128,10 @@
   #stageArea { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; }
   #stageArea.is-fullscreen { padding: 2vh 3vw; overflow: auto; border: 0; border-radius: 0; }
   .stage-top { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .6rem; }
-  .stage-top h2 { margin: 0; font-size: 1.15rem; }
+  .stage-top h2 { margin: 0; font-size: 1.5rem; }
   .stage-grid { display: grid; grid-template-columns: minmax(260px, 5fr) minmax(260px, 6fr); gap: 1.2rem 2rem; align-items: start; }
   @media (max-width: 820px) { .stage-grid { grid-template-columns: 1fr; } }
+  .machine-col, .table-col { min-width: 0; }
   .machine-col { display: flex; flex-direction: column; align-items: stretch; gap: .7rem; }
   #machine { width: 100%; max-width: 420px; height: auto; align-self: center; display: block; }
   .m-body { fill: var(--card-2); stroke: var(--ink); stroke-width: 4; }
@@ -110,7 +139,17 @@
   .m-gear { fill: none; stroke: var(--muted); stroke-width: 3; }
   .m-q { fill: var(--ink); font: 700 96px Georgia, "Times New Roman", serif; }
   .m-rule { fill: var(--ink); font: 700 34px "Segoe UI", system-ui, sans-serif; }
-  .m-tag { fill: var(--muted); font: 700 18px "Segoe UI", system-ui, sans-serif; letter-spacing: .08em; }
+  .m-tag { fill: var(--muted); font: 700 24px "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; }
+  .m-tag.big { fill: var(--ink); font-size: 32px; }
+  .m-name { fill: var(--muted); font: 700 24px "Segoe UI", system-ui, sans-serif; }
+  .m-mid { fill: var(--ink); font: 700 30px "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .m-arrow { stroke: var(--ink); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #machines { width: 100%; max-width: 880px; height: auto; display: block; margin: 0 auto; }
+  #stageArea.two .stage-grid { grid-template-columns: 1fr; }
+  #stageArea.two #machine { display: none; }
+  #stageArea:not(.two) #machines { display: none; }
+  sup { font-size: .7em; line-height: 0; }
+  .fm-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   #machine.working .m-body { stroke: var(--accent); }
   @media (prefers-reduced-motion: no-preference) {
     #machine .m-body { transition: stroke .25s; }
@@ -125,24 +164,32 @@
   .is-fullscreen #xInput { font-size: 1.8rem; width: 11rem; }
   .is-fullscreen .last-io { font-size: 2.6rem; min-height: 3.4rem; }
 
-  table.io { border-collapse: collapse; width: 100%; max-width: 30rem; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-  table.io caption { text-align: left; font-weight: 700; font-size: 1rem; padding-bottom: .4rem; }
+  table.io { border-collapse: collapse; width: 100%; max-width: 36rem; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  table.io caption { text-align: left; font-weight: 700; font-size: 1.5rem; padding-bottom: .4rem; }
   table.io th, table.io td { border: 2px solid var(--line-strong); padding: .3rem .8rem; text-align: center; }
-  table.io thead th { background: var(--card-2); font-size: 1rem; }
+  table.io thead th { background: var(--card-2); font-size: 1.5rem; }
   table.io tbody tr:last-child td { background: var(--card-2); }
-  .is-fullscreen table.io { font-size: 2rem; max-width: 40rem; }
-  .is-fullscreen table.io thead th { font-size: 1.3rem; }
+  .is-fullscreen table.io { font-size: 2rem; max-width: 44rem; }
+  .is-fullscreen table.io thead th, .is-fullscreen table.io caption { font-size: 1.7rem; }
   .empty-note { color: var(--muted); margin: .4rem 0; }
 
-  .rule-banner { text-align: center; font-size: 1.5rem; font-weight: 700; margin: 0; padding: .4rem .6rem; border: 2px dashed var(--accent); border-radius: 8px; }
+  .rule-banner { text-align: center; font-size: 1.5rem; font-weight: 700; margin: 0; padding: .4rem .6rem; border: 2px dashed var(--accent); border-radius: 8px; overflow-wrap: anywhere; }
   .is-fullscreen .rule-banner { font-size: 2.4rem; }
+  .rule-banner.prompt { border-style: solid; border-color: var(--line-strong); }
+  .reveal-list { margin: .2rem 0 0; padding: 0 0 0 1.6rem; font-size: 1.5rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+  .reveal-list li { margin: .15rem 0; }
+  .reveal-list .sum { font-weight: 400; color: var(--ink); }
+  .reveal-list .swap { font-weight: 400; }
+  .is-fullscreen .reveal-list { font-size: 2.1rem; }
 
   .graph-wrap { margin-top: .8rem; }
   #graph { width: 100%; max-width: 640px; height: auto; display: block; }
+  .g-ans { fill: none; stroke: var(--ink); stroke-width: 3; }
+  .g-dash { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; }
   .g-grid { stroke: var(--line); stroke-width: 1; }
   .g-axis { stroke: var(--ink); stroke-width: 2; }
-  .g-tick { fill: var(--muted); font: 13px "Segoe UI", system-ui, sans-serif; }
-  .g-label { fill: var(--ink); font: 700 14px "Segoe UI", system-ui, sans-serif; }
+  .g-tick { fill: var(--muted); font: 24px "Segoe UI", system-ui, sans-serif; }
+  .g-label { fill: var(--ink); font: 700 24px "Segoe UI", system-ui, sans-serif; }
   .g-pt { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
   .g-line { fill: none; stroke: var(--err); stroke-width: 3; }
 
@@ -160,12 +207,28 @@
   .fm-sheet .fm-key-body { display: flex; gap: .3in; align-items: flex-start; }
   .fm-sheet .fm-key-body table { width: 2.6in; flex: none; }
   .fm-sheet .fm-graph { width: 4.3in; height: auto; display: block; flex: none; }
+  .fm-sheet .fm-prob { display: flex; gap: .25in; align-items: baseline; margin: 0 0 11pt; font-size: 14pt; break-inside: avoid; }
+  .fm-sheet .fm-prob .n { font-weight: 700; width: .3in; flex: none; }
+  .fm-sheet .fm-prob .t { flex: 1; }
+  .fm-sheet .fm-prob .a { font-size: 12pt; margin-top: 5pt; }
+  .fm-sheet .fm-ans { font-size: 13pt; margin: 0 0 8pt; }
+  .fm-sheet sup { font-size: .7em; }
+  .fm-sheet .fm-graph .g-ans { stroke: #000; }
+  .fm-sheet .fm-graph .g-dash { stroke: #000; }
   .fm-sheet .fm-graph .g-grid { stroke: #bbb; }
   .fm-sheet .fm-graph .g-axis { stroke: #000; }
   .fm-sheet .fm-graph .g-tick { fill: #000; }
   .fm-sheet .fm-graph .g-label { fill: #000; }
   .fm-sheet .fm-graph .g-pt { fill: #000; stroke: #fff; }
   .fm-sheet .fm-graph .g-line { stroke: #000; }
+
+  @media (max-width: 480px) {
+    table.io { font-size: 1.1rem; }
+    table.io thead th, table.io caption { font-size: .95rem; }
+    table.io th, table.io td { padding: .25rem .35rem; }
+    .rule-banner, .reveal-list { font-size: 1.15rem; }
+    .last-io { font-size: 1.3rem; }
+  }
 </style>
 </head>
 <body>
@@ -174,7 +237,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Function Machine</h1>
-      <p class="sub">The machine has a hidden rule. Feed it numbers, let the outputs fill the table, ask the class for the rule, then reveal it and show the graph.</p>
+      <p class="sub">The machine has a hidden rule. Feed it numbers, let the outputs fill the table, ask the class for the rule, then reveal it and show the graph. Or work backwards from an output, or send a number through two machines.</p>
     </div>
   </div>
 
@@ -185,12 +248,17 @@
         <select id="levelSelect"></select>
       </div>
       <div class="field">
+        <label for="modeSelect">Mode</label>
+        <select id="modeSelect" aria-describedby="modeHint"></select>
+      </div>
+      <div class="field">
         <label for="seedInput">Rule number</label>
         <input type="number" id="seedInput" min="1" max="99999" step="1" inputmode="numeric">
       </div>
       <button type="button" id="newBtn">New rule</button>
     </div>
-    <p class="hint">The same level and rule number always give the same rule, so you can bring a rule back for another class. Nothing about the rule or the table is saved.</p>
+    <p class="hint" id="modeHint"></p>
+    <p class="hint">The same level, mode and rule number always give the same rule, so you can bring a rule back for another class. Nothing about the rule or the table is saved.</p>
   </div>
 
   <div id="stageArea">
@@ -199,15 +267,16 @@
       <div class="btnrow">
         <button type="button" id="revealBtn">Reveal the rule</button>
         <button type="button" class="secondary" id="graphBtn">Show the graph</button>
+        <button type="button" class="secondary" id="graphItBtn" hidden>Graph it in Slope &amp; Line Explorer</button>
         <button type="button" class="secondary" id="fullscreenBtn">Fullscreen</button>
         <button type="button" class="secondary" id="exitFullscreenBtn" hidden>Exit fullscreen</button>
       </div>
     </div>
     <div class="stage-grid">
       <div class="machine-col">
-        <svg id="machine" viewBox="0 0 400 360" role="img" aria-labelledby="machineLabel">
+        <svg id="machine" viewBox="0 -8 400 384" role="img" aria-labelledby="machineLabel">
           <title id="machineLabel">The function machine. Its rule is hidden.</title>
-          <text class="m-tag" x="200" y="20" text-anchor="middle">IN</text>
+          <text class="m-tag" id="inTag" x="200" y="22" text-anchor="middle">IN</text>
           <path class="m-chute" d="M120 30 H280 L230 96 H170 Z"/>
           <rect class="m-chute" x="176" y="94" width="48" height="22"/>
           <rect class="m-body" x="30" y="114" width="340" height="150" rx="18"/>
@@ -217,9 +286,26 @@
           <text class="m-rule" id="machineRule" x="200" y="202" text-anchor="middle" visibility="hidden"></text>
           <rect class="m-chute" x="176" y="262" width="48" height="24"/>
           <path class="m-chute" d="M170 284 H230 L262 330 H138 Z"/>
-          <text class="m-tag" x="200" y="354" text-anchor="middle">OUT</text>
+          <text class="m-tag" id="outTag" x="200" y="354" text-anchor="middle">OUT</text>
+        </svg>
+        <svg id="machines" viewBox="0 -8 880 252" role="img" aria-labelledby="machinesLabel">
+          <title id="machinesLabel">Two function machines in a row. Both rules are hidden.</title>
+          <text class="m-tag" x="20" y="28">IN</text>
+          <text class="m-tag" x="860" y="28" text-anchor="end">OUT</text>
+          <rect class="m-body" x="20" y="44" width="330" height="140" rx="18"/>
+          <rect class="m-body" x="530" y="44" width="330" height="140" rx="18"/>
+          <path class="m-arrow" d="M350 114 H530 M512 98 L530 114 L512 130"/>
+          <text class="m-mid" id="midVal" x="440" y="94" text-anchor="middle"></text>
+          <text class="m-q" id="m1Q" x="185" y="150" text-anchor="middle">?</text>
+          <text class="m-rule" id="m1Rule" x="185" y="125" text-anchor="middle" visibility="hidden"></text>
+          <text class="m-q" id="m2Q" x="695" y="150" text-anchor="middle">?</text>
+          <text class="m-rule" id="m2Rule" x="695" y="125" text-anchor="middle" visibility="hidden"></text>
+          <text class="m-name" x="185" y="216" text-anchor="middle">Machine 1</text>
+          <text class="m-name" x="695" y="216" text-anchor="middle">Machine 2</text>
         </svg>
         <p class="rule-banner" id="ruleBanner" hidden></p>
+        <p class="rule-banner prompt" id="promptNote" hidden></p>
+        <ul class="reveal-list" id="revealList" hidden style="list-style:none;padding-left:0"></ul>
         <p class="last-io" id="lastIO" aria-hidden="true"></p>
         <div class="feed-row">
           <div class="field">
@@ -234,7 +320,7 @@
       <div class="table-col">
         <table class="io" id="ioTable">
           <caption>Input and output</caption>
-          <thead><tr><th scope="col">Input (x)</th><th scope="col">Output (y)</th></tr></thead>
+          <thead id="ioHead"></thead>
           <tbody id="ioBody"></tbody>
         </table>
         <p class="empty-note" id="emptyNote">Nothing yet: feed the machine a number.</p>
@@ -243,7 +329,7 @@
           <button type="button" class="secondary" id="clearBtn">Clear table</button>
         </div>
         <div class="graph-wrap" id="graphWrap" hidden>
-          <svg id="graph" viewBox="0 0 520 400" role="img" aria-labelledby="graphLabel"><title id="graphLabel"></title></svg>
+          <svg id="graph" viewBox="0 0 640 440" role="img" aria-labelledby="graphLabel"><title id="graphLabel"></title></svg>
         </div>
       </div>
     </div>
@@ -251,7 +337,7 @@
 
   <div class="card">
     <h2>Print</h2>
-    <p class="hint">A function-table worksheet from the table above: your inputs filled in, the outputs left blank, and a line for the rule. The answer key is a second page with the outputs, the rule and the graph.</p>
+    <p class="hint" id="printHint">A function-table worksheet from the table above: your inputs filled in, the outputs left blank, and a line for the rule. The answer key is a second page with the outputs, the rule and the graph.</p>
     <label class="check"><input type="checkbox" id="keyBox"> Print the answer key page</label>
     <div class="btnrow" style="margin-top:.6rem">
       <button type="button" class="secondary" id="previewBtn">Preview pages</button>
@@ -270,11 +356,15 @@
   var F = FuncMachine;
   var KEY = 'fmach:settings';
   var SVGNS = 'http://www.w3.org/2000/svg';
+  var MINUS = '−';
   var els = {};
-  ['levelSelect', 'seedInput', 'newBtn', 'stageArea', 'revealBtn', 'graphBtn', 'fullscreenBtn', 'exitFullscreenBtn',
-   'machine', 'machineLabel', 'machineQ', 'machineRule', 'ruleBanner', 'lastIO', 'xInput', 'feedBtn', 'suggestBtn',
-   'feedNote', 'ioBody', 'emptyNote', 'removeBtn', 'clearBtn', 'graphWrap', 'graph', 'graphLabel',
-   'keyBox', 'previewBtn', 'printBtn', 'printNote', 'printArea'
+  ['levelSelect', 'modeSelect', 'modeHint', 'seedInput', 'newBtn', 'stageArea', 'stageTitle', 'revealBtn', 'graphBtn', 'graphItBtn',
+   'fullscreenBtn', 'exitFullscreenBtn',
+   'machine', 'machineLabel', 'machineQ', 'machineRule', 'inTag', 'outTag',
+   'machines', 'machinesLabel', 'midVal', 'm1Q', 'm1Rule', 'm2Q', 'm2Rule',
+   'ruleBanner', 'promptNote', 'revealList', 'lastIO', 'xInput', 'feedBtn', 'suggestBtn',
+   'feedNote', 'ioHead', 'ioBody', 'emptyNote', 'removeBtn', 'clearBtn', 'graphWrap', 'graph', 'graphLabel',
+   'keyBox', 'previewBtn', 'printBtn', 'printNote', 'printHint', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) {
@@ -294,136 +384,362 @@
     target.className = 'status-note' + (isError ? ' error' : '');
   }
 
-  /* ---------- settings: the one key (the level and the key-page choice) ---------- */
-  var st = { level: 1, key: true };
+  /* ---------- modes ---------- */
+  var MODES = [['guess', 'Guess the rule'], ['back', 'Work backwards'], ['two', 'Two machines']];
+  var MODE_NEEDS = { back: 'levels 1, 2 and 4', two: 'levels 1 and 2' };
+  function modeOk(mode, level) {
+    if (mode === 'back') return level === 1 || level === 2 || level === 4;
+    if (mode === 'two') return level === 1 || level === 2;
+    return mode === 'guess';
+  }
+
+  /* ---------- settings: the one key (the level, the key-page choice and, when it is not the first, the mode) ---------- */
+  var st = { level: 1, key: true, mode: 'guess' };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved && [1, 2, 3, 4].indexOf(saved.level) !== -1) st.level = saved.level;
+    if (saved && [1, 2, 3, 4, 5].indexOf(saved.level) !== -1) st.level = saved.level;
     if (saved && typeof saved.key === 'boolean') st.key = saved.key;
+    if (saved && (saved.mode === 'back' || saved.mode === 'two') && modeOk(saved.mode, st.level)) st.mode = saved.mode;
   } catch (e) { /* a broken value is the defaults */ }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { note(els.printNote, 'Could not save your choices: this browser\'s storage may be full or blocked.', true); }
+    var o = { level: st.level, key: st.key };
+    if (st.mode !== 'guess') o.mode = st.mode;
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { note(els.printNote, 'Could not save your choices: this browser\'s storage may be full or blocked.', true); }
   }
 
   /* ---------- the rule and the table (in memory only) ---------- */
-  var seed = 0, rule = null, rows = [], revealed = false, graphOn = false;
+  var seed = 0, rule = null, prob = null, pair = null, comp = null, rows = [], stage = 0, graphOn = false;
 
   F.LEVELS.forEach(function (l) { els.levelSelect.appendChild(new Option(l.label, String(l.n))); });
+  MODES.forEach(function (m) { els.modeSelect.appendChild(new Option(m[1], m[0])); });
+  function syncModes() {
+    Array.prototype.forEach.call(els.modeSelect.options, function (o, i) {
+      var ok = modeOk(o.value, st.level);
+      o.disabled = !ok;
+      o.textContent = MODES[i][1] + (ok ? '' : ' (' + MODE_NEEDS[o.value] + ')');
+    });
+    els.modeSelect.value = st.mode;
+  }
+  var HINTS = {
+    guess: 'Feed the machine numbers, ask the class for the rule, then reveal it.',
+    back: 'The machine shows its rule and an output. The class finds the input; the reveal undoes the steps, last step first. Offered for levels 1, 2 and 4 (the rules that have one input for each output).',
+    two: 'A number goes through machine 1 and then machine 2. The class finds each rule and then the rule for both together. Offered for levels 1 and 2.'
+  };
   function randomSeed() { return 1 + Math.floor(Math.random() * 99999); }
 
   function loadRule(newSeed) {
     seed = newSeed;
-    rule = F.ruleFor(st.level, seed);
-    rows = []; revealed = false;
+    rule = prob = pair = comp = null;
+    if (st.mode === 'back') { prob = F.backProblem(st.level, seed); rule = prob.rule; }
+    else if (st.mode === 'two') { pair = F.makePair(st.level, seed); comp = F.compose(pair.r1, pair.r2); }
+    else rule = F.ruleFor(st.level, seed);
+    rows = []; stage = 0;
     els.seedInput.value = String(seed);
     els.levelSelect.value = String(st.level);
+    syncModes();
     els.lastIO.textContent = '';
-    note(els.feedNote, 'A new rule is in the machine (level ' + st.level + ', rule number ' + seed + ').');
+    els.midVal.textContent = '';
+    els.newBtn.textContent = st.mode === 'back' ? 'New problem' : st.mode === 'two' ? 'New machines' : 'New rule';
+    els.modeHint.textContent = HINTS[st.mode];
+    els.suggestBtn.hidden = st.mode === 'back';
+    els.printBtn.textContent = st.mode === 'back' ? 'Print problems' : 'Print table';
+    els.printHint.textContent = st.mode === 'back'
+      ? 'Six problems from the rule number (this one first): each gives a rule and an output, and the class finds the input. The answer key is a second page with the inputs and the steps that undo each rule.'
+      : st.mode === 'two'
+        ? 'A two-machine worksheet from the table above: your inputs filled in, the other columns left blank, and lines for each rule and the rule for both. The answer key is a second page with the table, the rules and the graph.'
+        : 'A function-table worksheet from the table above: your inputs filled in, the outputs left blank, and a line for the rule. The answer key is a second page with the outputs, the rule and the graph.';
+    note(els.feedNote, 'A new ' + (st.mode === 'back' ? 'problem' : st.mode === 'two' ? 'pair of machines' : 'rule') + ' is in the machine (level ' + st.level + ', rule number ' + seed + ').');
     render();
   }
 
+  /* ---------- a rule as text: level 5 has real superscripts ---------- */
+  function mathParts(t) {
+    var out = [], re = /\^(\w+)/g, last = 0, m;
+    while ((m = re.exec(t))) {
+      if (m.index > last) out.push([t.slice(last, m.index), false]);
+      out.push([m[1], true]);
+      last = re.lastIndex;
+    }
+    if (last < t.length) out.push([t.slice(last), false]);
+    return out;
+  }
+  /* In HTML: <sup> for the picture, and the sentence for a screen reader beside it. */
+  function appendRule(node, r) {
+    var t = F.text(r);
+    if (t.indexOf('^') === -1) { node.appendChild(document.createTextNode(t)); return; }
+    var vis = el('span');
+    vis.setAttribute('aria-hidden', 'true');
+    mathParts(t).forEach(function (p) { vis.appendChild(p[1] ? el('sup', '', p[0]) : document.createTextNode(p[0])); });
+    node.appendChild(vis);
+    node.appendChild(el('span', 'fm-sr', F.spoken(r)));
+  }
+  /* In SVG: the exponent a smaller tspan, raised, and the next tspan dropped back. */
+  function setSvgRule(node, r, size) {
+    node.textContent = '';
+    var t = F.text(r);
+    if (t.indexOf('^') === -1) { node.textContent = t; return; }
+    var up = false;
+    mathParts(t).forEach(function (p) {
+      var a = {};
+      if (p[1]) { a['font-size'] = String(Math.round(size * 0.7)); a.dy = String(-Math.round(size * 0.4)); }
+      else if (up) a.dy = String(Math.round(size * 0.4));
+      node.appendChild(svg('tspan', a, p[0]));
+      up = p[1];
+    });
+  }
+  /* What goes in a sentence on the page (the aria-live notes): the words, never "2^x". */
+  function wordsOf(r) { return F.levelOf(r) === 5 ? F.spoken(r) : F.text(r); }
+
   /* ---------- drawing ---------- */
+  function maxRows() { return st.mode === 'two' ? F.MAX_ROWS : F.maxRows(rule); }
   function renderTable() {
+    var two = st.mode === 'two';
+    els.ioHead.textContent = '';
+    var hr = el('tr');
+    (two ? ['Input (x)', 'After machine 1', 'Output (y)'] : ['Input (x)', 'Output (y)']).forEach(function (h) {
+      var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th);
+    });
+    els.ioHead.appendChild(hr);
     els.ioBody.textContent = '';
     rows.forEach(function (r) {
       var tr = el('tr');
       tr.appendChild(el('td', '', F.format(r.x)));
+      if (two) tr.appendChild(el('td', '', F.format(r.m)));
       tr.appendChild(el('td', '', F.format(r.y)));
       els.ioBody.appendChild(tr);
     });
     els.emptyNote.hidden = rows.length > 0;
     els.removeBtn.disabled = els.clearBtn.disabled = rows.length === 0;
-    var full = rows.length >= F.MAX_ROWS;
+    var full = rows.length >= maxRows();
     els.feedBtn.disabled = els.suggestBtn.disabled = full;
   }
+  function stageMax() { return st.mode === 'two' ? (comp.same ? 3 : 4) : 1; }
+  function revealLabel() {
+    if (st.mode === 'two') {
+      if (stage >= stageMax()) return 'Hide the rules';
+      return ['Reveal machine 1', 'Reveal machine 2', 'Show both together', 'Simplify'][stage];
+    }
+    if (st.mode === 'back') return stage ? 'Hide the input' : 'Reveal the input';
+    return stage ? 'Hide the rule' : 'Reveal the rule';
+  }
+  function ruleLine(label, text, cls) {
+    var li = el('li', cls);
+    li.appendChild(document.createTextNode(label));
+    li.appendChild(document.createTextNode(text));
+    return li;
+  }
   function renderMachine() {
-    var t = F.text(rule);
-    els.machineQ.setAttribute('visibility', revealed ? 'hidden' : 'visible');
-    els.machineRule.setAttribute('visibility', revealed ? 'visible' : 'hidden');
-    els.machineRule.textContent = t;
-    if (t.length > 14) els.machineRule.setAttribute('textLength', '300'); else els.machineRule.removeAttribute('textLength');
-    els.machineLabel.textContent = revealed ? 'The function machine. Its rule is ' + F.spoken(rule) + '.' : 'The function machine. Its rule is hidden.';
-    els.ruleBanner.hidden = !revealed;
-    els.ruleBanner.textContent = revealed ? 'The rule: ' + t : '';
-    els.revealBtn.textContent = revealed ? 'Hide the rule' : 'Reveal the rule';
+    var two = st.mode === 'two', back = st.mode === 'back', shown = stage > 0;
+    els.stageArea.classList.toggle('two', two);
+    els.stageTitle.textContent = two ? 'Two machines' : back ? 'Work backwards' : 'The machine';
+    els.revealBtn.textContent = revealLabel();
+    els.ruleBanner.hidden = true; els.ruleBanner.textContent = '';
+    els.promptNote.hidden = true; els.promptNote.textContent = '';
+    els.revealList.hidden = true; els.revealList.textContent = '';
+    /* whatever another mode left on the machines is cleared first: no stale rule stays in the page */
+    ['machineRule', 'm1Rule', 'm2Rule'].forEach(function (id) { els[id].textContent = ''; els[id].removeAttribute('textLength'); });
+    if (two) {
+      var parts = [[pair.r1, 'm1', 1], [pair.r2, 'm2', 2]];
+      parts.forEach(function (p) {
+        var on = stage >= p[2];
+        els[p[1] + 'Q'].setAttribute('visibility', on ? 'hidden' : 'visible');
+        els[p[1] + 'Rule'].setAttribute('visibility', on ? 'visible' : 'hidden');
+        els[p[1] + 'Rule'].textContent = on ? F.text(p[0]) : '';
+      });
+      els.machinesLabel.textContent = 'Two function machines in a row: a number goes into machine 1, and what comes out goes into machine 2. ' +
+        'Machine 1: ' + (stage >= 1 ? F.spoken(pair.r1) : 'its rule is hidden') + '. Machine 2: ' + (stage >= 2 ? F.spoken(pair.r2) : 'its rule is hidden') + '.';
+      els.promptNote.hidden = false;
+      els.promptNote.textContent = 'Find the rule for each machine, then the rule for both together.';
+      if (stage) {
+        els.revealList.hidden = false;
+        els.revealList.appendChild(ruleLine('Machine 1:  ', F.text(pair.r1)));
+        if (stage >= 2) els.revealList.appendChild(ruleLine('Machine 2:  ', F.text(pair.r2)));
+        if (stage >= 3) els.revealList.appendChild(ruleLine('Both together:  ', comp.text));
+        if (stage >= 4) els.revealList.appendChild(ruleLine('Simplified:  ', comp.simple));
+        if (stage >= stageMax()) {
+          var other = F.compose(pair.r2, pair.r1);
+          els.revealList.appendChild(ruleLine('Machine 2 first, then machine 1:  ', other.simple + (other.simple === comp.simple ? '  (the same, so the order did not matter here)' : '  (not the same: the order matters)'), 'swap'));
+        }
+      }
+      return;
+    }
+    els.machineQ.setAttribute('visibility', (back || shown) ? 'hidden' : 'visible');
+    els.machineRule.setAttribute('visibility', (back || shown) ? 'visible' : 'hidden');
+    if (back || shown) {
+      setSvgRule(els.machineRule, rule, 34);
+      var t = F.text(rule);
+      if (t.length > 14 && t.indexOf('^') === -1) els.machineRule.setAttribute('textLength', '300'); else els.machineRule.removeAttribute('textLength');
+    } else {
+      els.machineRule.textContent = '';
+      els.machineRule.removeAttribute('textLength');
+    }
+    if (back) {
+      els.inTag.textContent = 'IN ?';
+      els.outTag.textContent = 'OUT ' + F.format(prob.y);
+      els.outTag.setAttribute('class', 'm-tag big');
+      els.machineLabel.textContent = 'The function machine. Its rule is ' + F.spoken(rule) + '. Its output is ' + F.format(prob.y) + '. What went in?';
+      els.promptNote.hidden = false;
+      if (shown) {
+        els.promptNote.textContent = 'The input was ' + F.format(prob.x) + '.';
+        els.revealList.hidden = false;
+        F.inverseSteps(rule, prob.y).forEach(function (s, i) {
+          els.revealList.appendChild(ruleLine((i + 1) + '.  ' + s.word + ':  ', s.text));
+        });
+      } else {
+        els.promptNote.textContent = 'The output is ' + F.format(prob.y) + '. What input went in?';
+      }
+      return;
+    }
+    els.inTag.textContent = 'IN';
+    els.outTag.textContent = 'OUT';
+    els.outTag.setAttribute('class', 'm-tag');
+    els.machineLabel.textContent = shown ? 'The function machine. Its rule is ' + F.spoken(rule) + '.' : 'The function machine. Its rule is hidden.';
+    if (shown) { els.ruleBanner.hidden = false; els.ruleBanner.appendChild(document.createTextNode('The rule: ')); appendRule(els.ruleBanner, rule); }
   }
 
   /* The plane: grid on the ticks, axes through zero, one dot per row, and the rule's line
-     or curve (clipped to the plot) when `withRule` is given. Used on screen and on the key. */
-  function drawPlane(target, pts, withRule, clipId) {
+     or curve (clipped to the plot) when `line` is given; `ans` is the revealed answer of Work backwards.
+     Used on screen and on the key. Tick labels thin out rather than overlap. */
+  function tickEvery(ticks, span, size, vertical) {
+    var widest = 0;
+    ticks.forEach(function (t) { widest = Math.max(widest, F.format(t).length); });
+    var need = vertical ? size * 1.3 : widest * size * 0.62 + 10;
+    return Math.max(1, Math.ceil(need / (span / Math.max(1, ticks.length - 1))));
+  }
+  function drawPlane(target, pts, line, clipId, ans) {
     while (target.lastChild && target.lastChild.tagName !== 'title') target.removeChild(target.lastChild);
-    var W = 520, H = 400, L = 52, R = 18, T = 16, B = 48;
-    var b = F.bounds(pts);
+    var W = 640, H = 440, L = 116, R = 24, T = 20, B = 68;
+    var all = ans ? pts.concat([ans]) : pts;
+    var b = F.bounds(all);
     var sx = function (x) { return L + (x - b.x.min) / (b.x.max - b.x.min) * (W - L - R); };
     var sy = function (y) { return H - B - (y - b.y.min) / (b.y.max - b.y.min) * (H - T - B); };
     var defs = svg('defs'), clip = svg('clipPath', { id: clipId });
     clip.appendChild(svg('rect', { x: L, y: T, width: W - L - R, height: H - T - B }));
     defs.appendChild(clip); target.appendChild(defs);
     var g = svg('g');
-    b.x.ticks.forEach(function (t) {
+    var kx = tickEvery(b.x.ticks, W - L - R, 24, false), ky = tickEvery(b.y.ticks, H - T - B, 24, true);
+    var zx = b.x.ticks.indexOf(0), zy = b.y.ticks.indexOf(0);
+    b.x.ticks.forEach(function (t, i) {
       g.appendChild(svg('line', { 'class': 'g-grid', x1: sx(t), y1: T, x2: sx(t), y2: H - B }));
-      g.appendChild(svg('text', { 'class': 'g-tick', x: sx(t), y: H - B + 18, 'text-anchor': 'middle' }, F.format(t)));
+      if ((i - zx) % kx === 0) g.appendChild(svg('text', { 'class': 'g-tick', x: sx(t), y: H - B + 26, 'text-anchor': 'middle' }, F.format(t)));
     });
-    b.y.ticks.forEach(function (t) {
+    b.y.ticks.forEach(function (t, i) {
       g.appendChild(svg('line', { 'class': 'g-grid', x1: L, y1: sy(t), x2: W - R, y2: sy(t) }));
-      g.appendChild(svg('text', { 'class': 'g-tick', x: L - 6, y: sy(t) + 4, 'text-anchor': 'end' }, F.format(t)));
+      if ((i - zy) % ky === 0) g.appendChild(svg('text', { 'class': 'g-tick', x: L - 8, y: sy(t) + 8, 'text-anchor': 'end' }, F.format(t)));
     });
     g.appendChild(svg('line', { 'class': 'g-axis', x1: sx(0), y1: T, x2: sx(0), y2: H - B }));
     g.appendChild(svg('line', { 'class': 'g-axis', x1: L, y1: sy(0), x2: W - R, y2: sy(0) }));
-    g.appendChild(svg('text', { 'class': 'g-label', x: (L + W - R) / 2, y: H - 8, 'text-anchor': 'middle' }, 'x (input)'));
-    g.appendChild(svg('text', { 'class': 'g-label', x: 14, y: (T + H - B) / 2, 'text-anchor': 'middle', transform: 'rotate(-90 14 ' + ((T + H - B) / 2) + ')' }, 'y (output)'));
+    g.appendChild(svg('text', { 'class': 'g-label', x: (L + W - R) / 2, y: H - 10, 'text-anchor': 'middle' }, 'x (input)'));
+    g.appendChild(svg('text', { 'class': 'g-label', x: 30, y: (T + H - B) / 2, 'text-anchor': 'middle', transform: 'rotate(-90 30 ' + ((T + H - B) / 2) + ')' }, 'y (output)'));
     target.appendChild(g);
-    if (withRule) {
-      var d = F.curve(withRule, b.x.min, b.x.max, 160).map(function (p, i) {
+    if (line) {
+      var d = F.curve(line, b.x.min, b.x.max, 160).map(function (p, i) {
         return (i ? 'L' : 'M') + sx(p[0]).toFixed(2) + ' ' + sy(p[1]).toFixed(2);
       }).join(' ');
       target.appendChild(svg('path', { 'class': 'g-line', d: d, 'clip-path': 'url(#' + clipId + ')' }));
     }
-    pts.forEach(function (p) { target.appendChild(svg('circle', { 'class': 'g-pt', cx: sx(p.x), cy: sy(p.y), r: 7 })); });
+    if (ans) {
+      target.appendChild(svg('line', { 'class': 'g-dash', x1: L, y1: sy(ans.y), x2: sx(ans.x), y2: sy(ans.y) }));
+      target.appendChild(svg('line', { 'class': 'g-dash', x1: sx(ans.x), y1: sy(ans.y), x2: sx(ans.x), y2: sy(0) }));
+      target.appendChild(svg('circle', { 'class': 'g-ans', cx: sx(ans.x), cy: sy(ans.y), r: 13 }));
+    }
+    pts.forEach(function (p) { target.appendChild(svg('circle', { 'class': 'g-pt', cx: sx(p.x), cy: sy(p.y), r: 8 })); });
   }
-  function graphSentence(pts, withRule) {
+  /* The graph's sentence; `spokenRule` is the line's rule in words, or '' for none yet. */
+  function graphSentence(pts, spokenRule, ans) {
     var s = pts.length
       ? 'Graph of ' + pts.length + (pts.length === 1 ? ' point: ' : ' points: ') + pts.map(function (p) { return '(' + F.format(p.x) + ', ' + F.format(p.y) + ')'; }).join(', ')
       : 'An empty graph: the table has no rows yet';
-    return s + (withRule ? ', with the graph of ' + F.spoken(withRule) + '.' : '.');
+    s += spokenRule ? ', with the graph of ' + spokenRule : '';
+    if (ans) s += (spokenRule ? ', and' : ', with') + ' the answer marked at (' + F.format(ans.x) + ', ' + F.format(ans.y) + ')';
+    return s + '.';
+  }
+  /* What the graph shows right now: the line is the rule once it is known (two machines: both together). */
+  function graphParts() {
+    if (st.mode === 'two') {
+      var on = stage >= 3;
+      return { line: on ? comp.rule : null, say: on ? F.speakExpr(comp.simple) : '', ans: null };
+    }
+    var shown = stage > 0;
+    return { line: shown ? rule : null, say: shown ? F.spoken(rule) : '', ans: st.mode === 'back' && shown ? { x: prob.x, y: prob.y } : null };
   }
   function renderGraph() {
     els.graphWrap.hidden = !graphOn;
     els.graphBtn.textContent = graphOn ? 'Hide the graph' : 'Show the graph';
     if (!graphOn) return;
-    drawPlane(els.graph, rows, revealed ? rule : null, 'fmClipScreen');
-    els.graphLabel.textContent = graphSentence(rows, revealed ? rule : null);
+    var gp = graphParts();
+    drawPlane(els.graph, rows, gp.line, 'fmClipScreen', gp.ans);
+    els.graphLabel.textContent = graphSentence(rows, gp.say, gp.ans);
   }
-  function render() { renderTable(); renderMachine(); renderGraph(); }
+
+  /* ---------- Graph it in Slope & Line Explorer: only after the last reveal, only for a straight rule ---------- */
+  var HAND = Handoffs.from('function-machine')[0];
+  function lineInfo() {
+    if (stage < stageMax()) return null;
+    var f, text;
+    if (st.mode === 'two') { f = function (x) { return F.evaluate(comp.rule, x); }; text = comp.simple; }
+    else if (F.isLinear(rule)) { f = function (x) { return F.evaluate(rule, x); }; text = F.text(rule); }
+    else return null;
+    var pts = F.linePoints(f, rows.map(function (r) { return r.x; }));
+    return pts ? { points: pts, text: text } : null;
+  }
+  function renderGraphIt() { els.graphItBtn.hidden = !lineInfo(); }
+  els.graphItBtn.addEventListener('click', function () {
+    var info = lineInfo();
+    if (!info) return;
+    var r = Handoffs.open(HAND, { points: info.points });
+    note(els.feedNote, r.ok ? r.message + ' It is ' + info.text + ', through ' + info.points.map(function (p) { return '(' + F.format(p[0]) + ', ' + F.format(p[1]) + ')'; }).join(' and ') + '.' : r.message, !r.ok);
+  });
+
+  function render() { renderTable(); renderMachine(); renderGraph(); renderGraphIt(); }
 
   /* ---------- feeding ---------- */
   var workTimer = 0;
   function feedValue(x) {
-    if (rows.length >= F.MAX_ROWS) { note(els.feedNote, 'The table holds ' + F.MAX_ROWS + ' rows. Remove one or clear the table first.', true); return false; }
+    if (rows.length >= maxRows()) {
+      note(els.feedNote, maxRows() < F.MAX_ROWS ? 'The table holds all seven inputs, 0 to 6. Remove one or clear the table first.'
+        : 'The table holds ' + F.MAX_ROWS + ' rows. Remove one or clear the table first.', true);
+      return false;
+    }
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].x === x) { note(els.feedNote, F.format(x) + ' is already in the table.', true); return false; }
     }
-    var y = F.evaluate(rule, x);
-    rows.push({ x: x, y: y });
+    var row, said;
     els.lastIO.textContent = '';
     els.lastIO.appendChild(document.createTextNode(F.format(x)));
-    els.lastIO.appendChild(el('span', 'arrow', '→'));
-    els.lastIO.appendChild(document.createTextNode(F.format(y)));
-    note(els.feedNote, 'In ' + F.format(x) + ', out ' + F.format(y) + '.');
+    if (st.mode === 'two') {
+      var m = F.evaluate(pair.r1, x), y2 = F.evaluate(pair.r2, m);
+      row = { x: x, m: m, y: y2 };
+      els.lastIO.appendChild(el('span', 'arrow', '→'));
+      els.lastIO.appendChild(document.createTextNode(F.format(m)));
+      els.lastIO.appendChild(el('span', 'arrow', '→'));
+      els.lastIO.appendChild(document.createTextNode(F.format(y2)));
+      els.midVal.textContent = F.format(m);
+      said = 'In ' + F.format(x) + ', machine 1 gives ' + F.format(m) + ', out ' + F.format(y2) + '.';
+    } else {
+      var y = F.evaluate(rule, x);
+      row = { x: x, y: y };
+      els.lastIO.appendChild(el('span', 'arrow', '→'));
+      els.lastIO.appendChild(document.createTextNode(F.format(y)));
+      said = 'In ' + F.format(x) + ', out ' + F.format(y) + '.';
+      if (st.mode === 'back') said += y === prob.y ? ' That is the output on the machine.' : y < prob.y ? ' That is too low.' : ' That is too high.';
+    }
+    rows.push(row);
+    note(els.feedNote, said);
     els.machine.classList.add('working');
     clearTimeout(workTimer);
     workTimer = setTimeout(function () { els.machine.classList.remove('working'); }, 650);
-    renderTable(); renderGraph();
+    renderTable(); renderGraph(); renderGraphIt();
     return true;
   }
   function feedTyped() {
-    var p = F.parseInput(els.xInput.value);
+    var p = F.parseInput(els.xInput.value, st.mode === 'two' ? null : rule);
     if (p.error) note(els.feedNote, p.error, true);
     else if (feedValue(p.value)) els.xInput.value = '';
     els.xInput.focus();
   }
   function nextSuggestion() {
-    return F.suggestInputs(rule, 1, rows.map(function (r) { return r.x; }))[0];
+    return F.suggestInputs(st.mode === 'two' ? comp.rule : rule, 1, rows.map(function (r) { return r.x; }))[0];
   }
   els.feedBtn.addEventListener('click', feedTyped);
   els.xInput.addEventListener('keydown', function (e) {
@@ -435,31 +751,50 @@
     else { els.xInput.value = F.format(x).replace('−', '-'); note(els.feedNote, 'Suggested ' + F.format(x) + ': press Enter or Feed it.'); }
     els.xInput.focus();
   });
+  function lastMid() { return rows.length && st.mode === 'two' ? F.format(rows[rows.length - 1].m) : ''; }
   els.removeBtn.addEventListener('click', function () {
     var r = rows.pop();
     if (r) note(els.feedNote, 'Removed ' + F.format(r.x) + '.');
-    els.lastIO.textContent = '';
-    renderTable(); renderGraph();
+    els.lastIO.textContent = ''; els.midVal.textContent = lastMid();
+    renderTable(); renderGraph(); renderGraphIt();
     (els.removeBtn.disabled ? els.xInput : els.removeBtn).focus();
   });
   els.clearBtn.addEventListener('click', function () {
-    rows = []; els.lastIO.textContent = '';
+    rows = []; els.lastIO.textContent = ''; els.midVal.textContent = '';
     note(els.feedNote, 'The table is clear.');
-    renderTable(); renderGraph();
+    renderTable(); renderGraph(); renderGraphIt();
     els.xInput.focus();
   });
 
   /* ---------- reveal and graph ---------- */
   els.revealBtn.addEventListener('click', function () {
-    revealed = !revealed;
-    note(els.feedNote, revealed ? 'The rule is ' + F.text(rule) + '.' : 'The rule is hidden again.');
-    renderMachine(); renderGraph();
+    stage = stage >= stageMax() ? 0 : stage + 1;
+    var msg;
+    if (st.mode === 'two') {
+      msg = stage === 0 ? 'The rules are hidden again.' : stage === 1 ? 'Machine 1: ' + F.spoken(pair.r1) + '.' : stage === 2 ? 'Machine 2: ' + F.spoken(pair.r2) + '.'
+        : stage === 3 ? 'Both together: ' + F.speakExpr(comp.text) + '.' : 'Simplified: ' + F.speakExpr(comp.simple) + '.';
+    } else if (st.mode === 'back') {
+      msg = stage ? 'The input was ' + F.format(prob.x) + '.' : 'The input is hidden again.';
+    } else {
+      msg = stage ? 'The rule is ' + wordsOf(rule) + '.' : 'The rule is hidden again.';
+    }
+    note(els.feedNote, msg);
+    renderMachine(); renderGraph(); renderGraphIt();
   });
   els.graphBtn.addEventListener('click', function () { graphOn = !graphOn; renderGraph(); });
 
-  /* ---------- level and rule number ---------- */
+  /* ---------- level, mode and rule number ---------- */
   els.levelSelect.addEventListener('change', function () {
-    st.level = Number(els.levelSelect.value); save(); loadRule(seed);
+    st.level = Number(els.levelSelect.value);
+    var fell = !modeOk(st.mode, st.level);
+    if (fell) st.mode = 'guess';
+    save(); loadRule(seed);
+    if (fell) note(els.feedNote, 'That mode is not offered for level ' + st.level + ', so the machine is back to Guess the rule.');
+  });
+  els.modeSelect.addEventListener('change', function () {
+    var m = els.modeSelect.value;
+    if (!modeOk(m, st.level)) { els.modeSelect.value = st.mode; return; }
+    st.mode = m; save(); loadRule(seed);
   });
   els.newBtn.addEventListener('click', function () { loadRule(randomSeed()); });
   els.seedInput.addEventListener('change', function () {
@@ -476,6 +811,7 @@
       Enter: function () {
         var a = document.activeElement;
         if (a && a.tagName === 'BUTTON') { a.click(); return; }
+        if (st.mode === 'back') { feedTyped(); return; }
         var x = nextSuggestion();
         if (x === undefined) note(els.feedNote, 'Every suggestion is already in the table: type your own number.', true);
         else feedValue(x);
@@ -487,61 +823,118 @@
   /* ---------- print: the worksheet and the key ---------- */
   PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.6in' });
   var built = false;
-  var BLANK_ROWS = 8;
+  var BLANK_ROWS = 8, PROBLEMS = 6;
 
   function ioTable(list, filled) {
+    var two = st.mode === 'two';
     var t = el('table');
     var hr = el('tr');
-    ['Input (x)', 'Output (y)'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
+    (two ? ['Input (x)', 'After machine 1', 'Output (y)'] : ['Input (x)', 'Output (y)']).forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
     var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
     var tb = el('tbody');
     list.forEach(function (r) {
       var tr = el('tr');
       tr.appendChild(el('td', '', r ? F.format(r.x) : ''));
+      if (two) tr.appendChild(el('td', '', r && filled ? F.format(r.m) : ''));
       tr.appendChild(el('td', '', r && filled ? F.format(r.y) : ''));
       tb.appendChild(tr);
     });
     t.appendChild(tb);
     return t;
   }
+  function ruleP(prefix, r) {
+    var p = el('p', 'fm-line');
+    p.appendChild(document.createTextNode(prefix));
+    appendRule(p, r);
+    return p;
+  }
+  function nameDate(box) { box.appendChild(el('p', 'fm-meta', 'Name ______________________________   Date ____________')); }
+  function backProblemText(p) { return 'Rule:  ' + F.text(p.rule) + '      Output:  ' + F.format(p.y); }
   function worksheet() {
     var box = el('div', 'fm-sheet');
+    if (st.mode === 'back') {
+      box.appendChild(el('h3', '', 'Work backwards'));
+      nameDate(box);
+      box.appendChild(el('p', 'fm-say', 'Each machine has a rule, and its output is shown. Find the input that went in. Undo the last step first.'));
+      F.backSet(st.level, seed, PROBLEMS).forEach(function (p, i) {
+        var row = el('div', 'fm-prob');
+        row.appendChild(el('span', 'n', (i + 1) + '.'));
+        var t = el('div', 't');
+        t.appendChild(el('div', '', backProblemText(p)));
+        t.appendChild(el('div', 'a', 'Steps to undo it:  ______________________________________'));
+        t.appendChild(el('div', 'a', 'Input  x = ____________'));
+        row.appendChild(t);
+        box.appendChild(row);
+      });
+      return box;
+    }
+    if (st.mode === 'two') {
+      box.appendChild(el('h3', '', 'Two function machines'));
+      nameDate(box);
+      box.appendChild(el('p', 'fm-say', 'Each input goes into machine 1, and what comes out goes into machine 2. Find each output, then write the rules.'));
+      box.appendChild(ioTable(rows.length ? rows.slice() : new Array(BLANK_ROWS).fill(null), false));
+      box.appendChild(el('p', 'fm-line', 'Machine 1:  y = ____________________________'));
+      box.appendChild(el('p', 'fm-line', 'Machine 2:  y = ____________________________'));
+      box.appendChild(el('p', 'fm-line', 'Both machines together:  y = ____________________________'));
+      box.appendChild(el('p', 'fm-say', 'What happens if you put machine 2 first? Explain.'));
+      for (var j = 0; j < 3; j++) box.appendChild(el('div', 'fm-write'));
+      return box;
+    }
     box.appendChild(el('h3', '', 'Function machine'));
-    box.appendChild(el('p', 'fm-meta', 'Name ______________________________   Date ____________'));
+    nameDate(box);
     box.appendChild(el('p', 'fm-say', rows.length
       ? 'Each input goes into the same machine. Find the output for each input, then write the machine\'s rule.'
       : 'Write an input in each row, find its output, then write the machine\'s rule.'));
     var list = rows.length ? rows.slice() : new Array(BLANK_ROWS).fill(null);
     box.appendChild(ioTable(list, false));
-    if (st.level === 3) box.appendChild(el('p', 'fm-say', 'Remember: x\u00b2 means x times x.'));
+    if (st.level === 3) box.appendChild(el('p', 'fm-say', 'Remember: x² means x times x.'));
+    if (st.level === 5) box.appendChild(el('p', 'fm-say', 'Remember: 2 to the power 3 means 2 × 2 × 2, and any number to the power 0 is 1.'));
     box.appendChild(el('p', 'fm-line', 'The rule:  y = ____________________________'));
     box.appendChild(el('p', 'fm-say', 'How did you find it?'));
     for (var i = 0; i < 3; i++) box.appendChild(el('div', 'fm-write'));
     return box;
   }
+  function keyGraph(line, say) {
+    var g = svg('svg', { 'class': 'fm-graph', viewBox: '0 0 640 440', role: 'img' });
+    g.appendChild(svg('title', {}, graphSentence(rows, say)));
+    drawPlane(g, rows, line, 'fmClipKey');
+    return g;
+  }
   function keyPage() {
     var box = el('div', 'fm-sheet');
-    box.appendChild(el('h3', '', 'Function machine: answer key'));
+    if (st.mode === 'back') {
+      box.appendChild(el('h3', '', 'Work backwards: answer key'));
+      box.appendChild(el('p', 'fm-meta', 'Level ' + st.level + ', rule number ' + seed + ' (choose these on the page to bring these problems back).'));
+      F.backSet(st.level, seed, PROBLEMS).forEach(function (p, i) {
+        var steps = F.inverseSteps(p.rule, p.y).map(function (s) { return s.text; }).join(',  ');
+        box.appendChild(el('p', 'fm-ans', (i + 1) + '.  ' + backProblemText(p) + '.   ' + steps + '.   The input is ' + F.format(p.x) + '.'));
+      });
+      return box;
+    }
+    box.appendChild(el('h3', '', (st.mode === 'two' ? 'Two function machines' : 'Function machine') + ': answer key'));
     box.appendChild(el('p', 'fm-meta', 'Level ' + st.level + ', rule number ' + seed + ' (choose these on the page to bring this rule back).'));
-    box.appendChild(el('p', 'fm-line', 'The rule:  ' + F.text(rule)));
+    if (st.mode === 'two') {
+      box.appendChild(el('p', 'fm-line', 'Machine 1:  ' + F.text(pair.r1)));
+      box.appendChild(el('p', 'fm-line', 'Machine 2:  ' + F.text(pair.r2)));
+      box.appendChild(el('p', 'fm-line', 'Both together:  ' + comp.text + (comp.same ? '' : '   =   ' + comp.simple.replace('y = ', ''))));
+      var other = F.compose(pair.r2, pair.r1);
+      box.appendChild(el('p', 'fm-say', 'Machine 2 first: ' + other.simple + (other.simple === comp.simple ? ' (the same).' : ' (not the same).')));
+    } else box.appendChild(ruleP('The rule:  ', rule));
     var body = el('div', 'fm-key-body');
     body.appendChild(ioTable(rows, true));
-    var g = svg('svg', { 'class': 'fm-graph', viewBox: '0 0 520 400', role: 'img' });
-    g.appendChild(svg('title', {}, graphSentence(rows, rule)));
-    drawPlane(g, rows, rule, 'fmClipKey');
-    body.appendChild(g);
+    body.appendChild(st.mode === 'two' ? keyGraph(comp.rule, F.speakExpr(comp.simple)) : keyGraph(rule, F.spoken(rule)));
     box.appendChild(body);
     return box;
   }
   function build() {
     built = true;
-    var withKey = st.key && rows.length > 0;
+    var withKey = st.key && (st.mode === 'back' || rows.length > 0);
     PrintKit.renderSet(els.printArea, function (s) { return s.n === 1 ? worksheet() : keyPage(); },
       { mode: 'blank', count: withKey ? 2 : 1, sheet: 'page', header: false, footer: false });
     return true;
   }
   function ready() {
-    if (rows.length) { note(els.printNote, ''); return true; }
+    if (st.mode === 'back' || rows.length) { note(els.printNote, ''); return true; }
     note(els.printNote, 'Feed the machine at least one number first: the worksheet is made from your table.', true);
     return false;
   }
