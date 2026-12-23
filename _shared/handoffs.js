@@ -852,6 +852,30 @@
     });
   });
 
+  /* WM15 (AI-471, 2026-12-23): 099 Function Machine -> 110 Slope & Line Explorer, "Graph it in Slope &
+     Line Explorer". 099 shows the button only after its last reveal and only for a straight rule (levels 1, 2
+     and 4, or two machines put together), and sends `points`: [[x, y], ...], whole numbers within 10 of zero
+     on the line, the class's own inputs first (099's core, linePoints()). The transform keeps the first two
+     with different inputs as 110's own share payload, { a: [x1, y1], b: [x2, y2] }. 110 sets line 1 only, says
+     so on the page and offers an Undo; its second line, its settings and its saved choices are not touched.
+     Nothing about a student exists in 099 to travel. */
+  HANDOFFS.push({
+    from: 'function-machine',
+    to: 'slope-line-explorer',
+    sheet: false,
+    label: 'Graph it in Slope & Line Explorer',
+    note: 'a line through two of its points',
+    sent: 'Opened the line in Slope & Line Explorer in a new tab, as line 1. Its second line and your other choices there are not changed.',
+    transform: function (state) {
+      var good = (Array.isArray(state && state.points) ? state.points : []).filter(function (p) {
+        return Array.isArray(p) && p.length === 2 && isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[0]) <= 10 && Math.abs(p[1]) <= 10;
+      }).map(function (p) { return [Number(p[0]), Number(p[1])]; });
+      var a = good[0] || null;
+      var b = null;
+      for (var i = 1; i < good.length && a; i++) if (good[i][0] !== a[0]) { b = good[i]; break; }
+      return { a: a, b: b };
+    }
+  });
   /** Every handoff whose sender is `slug`. */
   function from(slug) {
     return HANDOFFS.filter(function (h) { return h.from === slug; });

@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 160) | `a11y.css` 158 · `sw-register.js` 158 · `a11y.js` 157 · `ink-paper.css` 149 · `base.css` 143 · `print-area.css` 103 · `print-kit.css` 100 · `print-kit.js` 100 · `qr-draw.js` 99 · `stage.js` 94 · `state-link.js` 94 · `share.js` 93 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 30 · `export.js` 25 · `handoffs.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `remote-channel.js` 10 · `rng.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 160) | `a11y.css` 158 · `sw-register.js` 158 · `a11y.js` 157 · `ink-paper.css` 149 · `base.css` 143 · `print-area.css` 103 · `print-kit.css` 100 · `print-kit.js` 100 · `qr-draw.js` 99 · `state-link.js` 96 · `share.js` 94 · `stage.js` 94 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 31 · `handoffs.js` 26 · `export.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `remote-channel.js` 10 · `rng.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -15035,7 +15035,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/099-function-machine.html`, support in `Tools/function-machine/`.*
 
-- Wishlist WM15 (not built): work-backwards mode, two machines in a row (composition), an exponential level, and a "Graph it in 110" handoff for a linear rule.
+- No open idea. (WM15, built AI-471, v1036: Work backwards, Two machines, level 5 Exponential and "Graph it in Slope & Line Explorer"; see HISTORY. Left for later if wanted: work backwards for squares (two answers) and exponentials (logs), a step-by-step reveal of the undo steps, a mode for three machines in a row.)
 
 
 ### 100 — Percent Bar & Grid
@@ -15116,7 +15116,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/110-slope-line-explorer.html`, support in `Tools/slope-line-explorer/`.*
 
-- No open idea. (WM12, built AI-466, v1024: the Second line, Proportional and Shade switches; see HISTORY. Left for later if wanted: a third line or a system of three, absolute-value or compound inequalities, a slider-driven slope.)
+- No open idea. (WM15, AI-471, v1036: 110 receives `?line=` from 099's "Graph it", sets line 1 only and offers Undo.) (WM12, built AI-466, v1024: the Second line, Proportional and Shade switches; see HISTORY. Left for later if wanted: a third line or a system of three, absolute-value or compound inequalities, a slider-driven slope.)
 
 
 ### 111 — CER / Argument Paragraph Builder

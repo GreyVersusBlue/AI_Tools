@@ -1236,7 +1236,7 @@
      "filterTags": "projector printable math",
      "per": "99",
      "name": "Function Machine",
-     "pitch": "A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Four levels from one-step rules to squares, and a function-table worksheet with an answer key to print.",
+     "pitch": "A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Five levels from one-step rules to squares and exponentials, three modes (guess the rule, work backwards, two machines), and a function-table worksheet with an answer key to print.",
      "comment": "Keeps its rule to itself until asked.",
      "chips": [
       "projector",
@@ -1246,7 +1246,7 @@
      "grade": "A",
      "gradeTitle": "Comment: keeps its rule to itself until asked.",
      "icon": "t012",
-     "readme": "A machine with a hidden rule, for the projector: feed it numbers (typed, or offered by Suggest an input), and each output drops into an input and output table of up to ten rows. Reveal the rule writes it on the machine; Show the graph plots the table's points on a plane scaled to them, with the rule's line or curve once it is revealed. Four levels (one step; two steps; squares; divide then add, with inputs that keep the outputs whole), each rule from a level and a rule number, so the same rule can come back for another class. Fullscreen, with Enter feeding the next input. Prints a function-table worksheet (the inputs filled, the outputs blank) and an answer key page with the outputs, the rule and the graph, through the print kit with a preview. Stores only the level and the key choice. Works offline."
+     "readme": "A machine with a hidden rule, for the projector: feed it numbers (typed, or offered by Suggest an input), and each output drops into an input and output table of up to ten rows. Reveal the rule writes it on the machine; Show the graph plots the table's points on a plane scaled to them, with the rule's line or curve once it is revealed. Five levels (one step; two steps; squares; divide then add, with inputs that keep the outputs whole; exponentials 2^x, 3^x, 3 · 2^x and 2^x + b on the inputs 0 to 6), each rule from a level and a rule number, so the same rule can come back for another class. Three modes: Guess the rule; Work backwards (the machine shows its rule and an output, the class finds the input, and the reveal undoes the steps last step first); Two machines (a number goes through machine 1 then machine 2, and the reveal goes rule 1, rule 2, both together, simplified, and the other order). After the last reveal a straight rule gets Graph it in Slope & Line Explorer, which opens 110 on that line. Fullscreen, with Enter feeding the next input. Prints a function-table worksheet (the inputs filled, the outputs blank) and an answer key page with the outputs, the rule and the graph, through the print kit with a preview. Stores only the level, the key choice and the mode. Works offline."
     },
     {
      "d": null,
