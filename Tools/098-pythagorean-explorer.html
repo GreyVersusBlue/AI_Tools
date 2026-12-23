@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Pythagorean &amp; Triangle Explorer</title>
-<meta name="description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta name="description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, a grid view that counts the legs, and a seeded worksheet with a key: find the missing side, is it a right triangle, distance between two points, word problems and special right triangles.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/098-pythagorean-explorer.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/098-pythagorean-explorer.html">
 <meta property="og:title" content="Pythagorean &amp; Triangle Explorer — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta property="og:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, a grid view that counts the legs, and a seeded worksheet with a key: find the missing side, is it a right triangle, distance between two points, word problems and special right triangles.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pythagorean &amp; Triangle Explorer — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.">
+<meta name="twitter:description" content="Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, a grid view that counts the legs, and a seeded worksheet with a key: find the missing side, is it a right triangle, distance between two points, word problems and special right triangles.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 25V11l14 14zM7 11V4h-0M7 25h14' fill='none' stroke='%231f3550' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 098 Pythagorean & Triangle Explorer (M21, AI-121, 2026-12-03).
@@ -37,7 +37,8 @@
      the same seed, count and kinds give the same sheet), printed with its key
      through the print kit into #printArea (a direct child of <body>,
      print-area.css on paper, pk-paper for a white sheet in either theme),
-     portrait Letter, twelve problems to a page. Each print button has a
+     portrait Letter, twelve problems to a page (a sheet with a newer kind, nine at most: its cards grow to fill the page, the room
+     under the question being the room to work). Each print button has a
      Preview button in front of it. The worksheet is kept built in #printArea
      (at load and after every change), so Ctrl+P prints it; beforeprint
      rebuilds it unless a button has just built a sheet.
@@ -50,6 +51,7 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/chart-svg.js"></script>
+<script src="pythagorean-explorer/pt-contexts.js"></script>
 <script src="pythagorean-explorer/pt-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -123,6 +125,10 @@
     paint-order: stroke; stroke: var(--card); stroke-linejoin: round; }
   .stage text.area { font-weight: 800; }
   .stage text.vlabel { font-style: italic; }
+  .stage .gv-frame { fill: var(--card); stroke: var(--line-strong); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .stage .gv-leg { stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .stage text.gv-num { font-weight: 600; fill: var(--muted); }
+  .stage text.gv-a { fill: var(--sq-a); } .stage text.gv-b { fill: var(--sq-b); } .stage text.gv-c { fill: var(--sq-c); }
   .stage .handle { cursor: grab; }
   .stage .handle circle.hit { fill: transparent; stroke: none; }
   .stage .handle circle.dot { fill: var(--accent); stroke: var(--card); stroke-width: 3; vector-effect: non-scaling-stroke; }
@@ -157,6 +163,13 @@
   .tri-pic text { font-family: Arial, Helvetica, sans-serif; fill: currentColor; }
   .tri-pic .side { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .tri-pic .mark { fill: none; stroke: currentColor; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .tri-pic .gl { stroke: currentColor; stroke-opacity: .28; stroke-width: .6; vector-effect: non-scaling-stroke; }
+  .tri-pic .ax { stroke: currentColor; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+  .tri-pic .frame { fill: none; stroke: currentColor; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+  .tri-pic .seg { stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .tri-pic .dot { fill: currentColor; }
+  .tri-pic text.halo { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+  .ws-screen .pq { margin: .2rem 0 0; font-size: .92rem; }
   .key-list { columns: 2 22rem; margin: .4rem 0 0; padding-left: 1.6rem; }
   .key-list li { break-inside: avoid; margin: 0 0 .3rem; }
   .key-list .work { color: var(--muted); font-size: .9rem; }
@@ -168,13 +181,26 @@
   .pt-sheet .pt-rule { font-size: 10pt; margin: 0 0 8pt; }
   .pt-sheet ol.pt-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6pt 10pt; }
   .pt-sheet ol.pt-grid li { border: .7pt solid #000; border-radius: 4pt; padding: 4pt 6pt; min-height: 1.9in; break-inside: avoid; }
+  /* A sheet with a new kind fills its page: the sheet is as tall as the printable area and the rows of cards share
+     it, so what is left over under a short page is room to work, between the question and the answer line */
+  .pt-sheet.tall { display: flex; flex-direction: column; height: calc(var(--pk-area-h, 10in) - 0.12in); }
+  .pt-sheet.tall ol.pt-grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: 1fr; }
+  .pt-sheet.tall ol.pt-grid li { min-height: 2.55in; display: flex; flex-direction: column; }
+  .pt-sheet.tall svg { height: 1.4in; flex: none; }
+  .pt-sheet.tall .ask { margin-bottom: 4pt; }
+  .pt-sheet.tall .line.first { margin-top: auto; }
+  .pt-sheet.tall .line.rule { display: flex; align-items: flex-end; white-space: pre; }
+  .pt-sheet.tall .line.rule .fill { flex: 1 1 auto; min-width: 1.5em; border-bottom: .7pt solid #000; height: 1em; margin: 0 2pt; }
+  .pt-sheet .tri-pic text.halo { stroke: #fff; }
   .pt-sheet .pnum { font-weight: 700; font-size: 11pt; }
   .pt-sheet svg { display: block; width: 100%; height: 1.05in; color: #000; }
   .pt-sheet .ask { font-size: 9pt; line-height: 1.25; margin: 2pt 0 0; }
   .pt-sheet .line { font-size: 10pt; margin: 6pt 0 0; }
   .pt-sheet ol.pt-key { margin: 0; padding-left: 22pt; columns: 2; column-gap: 18pt; font-size: 10.5pt; }
   .pt-sheet ol.pt-key li { break-inside: avoid; margin: 0 0 6pt; }
-  .pt-sheet ol.pt-key .work { display: block; font-size: 9.5pt; }
+  .pt-sheet ol.pt-key .work { display: block; font-size: 9.5pt; overflow-wrap: anywhere; }
+  /* the paper colour (dark in the dark theme) must not show under a short last page */
+  @media print { html, body { background: #fff !important; } }
 </style>
 </head>
 <body>
@@ -183,7 +209,7 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Pythagorean &amp; Triangle Explorer</h1>
-      <p class="sub">Drag a corner of the right triangle and watch the squares on its sides: the two smaller squares always fill the big one. The angles always add to 180°. Print a find-the-missing-side worksheet with its key on the second tab.</p>
+      <p class="sub">Drag a corner of the right triangle and watch the squares on its sides: the two smaller squares always fill the big one. The angles always add to 180°. Show the right triangle on a grid and count its legs. The second tab prints a seeded worksheet with its key: find the missing side, is it a right triangle, the distance between two points, word problems and special right triangles.</p>
     </div>
   </div>
 
@@ -206,7 +232,7 @@
         </svg>
       </div>
       <div class="card panel">
-        <h2>Squares on the sides</h2>
+        <h2 id="panelTitle">Squares on the sides</h2>
         <p class="readout" id="readout"></p>
         <ul class="legend" id="legend">
           <li><span class="sw sw-a"></span>square on a</li>
@@ -222,7 +248,9 @@
 
         <h2 style="margin-top:1rem">Options</h2>
         <label class="check"><input type="checkbox" id="snapBox" checked> Snap to whole units</label><br>
-        <label class="check"><input type="checkbox" id="anyBox"> Any triangle</label>
+        <label class="check"><input type="checkbox" id="anyBox"> Any triangle</label><br>
+        <label class="check"><input type="checkbox" id="gridBox"> Show on a grid</label>
+        <p class="hint" id="gridHint" hidden>On the grid the squares are put away: count the legs in whole units, a tick for each. This is the right triangle, and snapping stays on; "Any triangle" and "Snap to whole units" wait until the grid is off.</p>
         <p class="hint" id="moveHint">Drag corner B or A. With a corner focused, the arrow keys move it one unit.</p>
         <div class="btnrow"><button type="button" class="secondary" id="snapshotBtn">Snapshot (PNG)</button></div>
         <p class="status-note" id="snapNote" role="status" aria-live="polite"></p>
@@ -283,7 +311,7 @@
   var SVGNS = 'http://www.w3.org/2000/svg';
   var els = {};
   ['tabExplore', 'tabSheet', 'explorePanel', 'sheetPanel', 'stage', 'scene', 'handles', 'readout', 'legend',
-   'angleList', 'angleSum', 'quick', 'snapBox', 'anyBox', 'moveHint', 'snapshotBtn', 'snapNote', 'live',
+   'panelTitle', 'angleList', 'angleSum', 'quick', 'snapBox', 'anyBox', 'gridBox', 'gridHint', 'moveHint', 'snapshotBtn', 'snapNote', 'live',
    'countInput', 'seedInput', 'lockBox', 'kindBoxes', 'generateBtn', 'previewSheetBtn', 'printSheetBtn',
    'previewKeyBtn', 'printKeyBtn', 'sheetNote', 'sheetTitle', 'sheetScreen', 'keyScreen', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -311,6 +339,7 @@
       t[1].hidden = i !== j;
     });
     if (focus) TABS[i][0].focus();
+    if (i === 0 && typeof render === 'function' && els.stage.getBoundingClientRect().width > 0) render();
   }
   TABS.forEach(function (t, i) {
     t[0].addEventListener('click', function () { showTab(i, false); });
@@ -358,8 +387,10 @@
   }
   function span() { return Math.max(view.x1 - view.x0, view.y1 - view.y0); }
   /* math y is up; the SVG's y is down */
-  function X(p) { return r3(p[0]); }
-  function Y(p) { return r3(-p[1]); }
+  var gridT = null;       // in the grid view: { ox, oy, s }, the stage's own pixels; null otherwise
+  function gridOn() { return els.gridBox.checked && mode === 'right'; }
+  function X(p) { return gridT ? r3(gridT.ox + p[0] * gridT.s) : r3(p[0]); }
+  function Y(p) { return gridT ? r3(gridT.oy - p[1] * gridT.s) : r3(-p[1]); }
   function pts(list) { return list.map(function (p) { return X(p) + ',' + Y(p); }).join(' '); }
 
   function drawGrid(g) {
@@ -409,6 +440,8 @@
   }
 
   function render() {
+    if (gridOn()) { renderGrid(); return; }
+    gridT = null;
     if (!dragging) fit();
     els.stage.setAttribute('viewBox', [r3(view.x0), r3(-view.y1), r3(view.x1 - view.x0), r3(view.y1 - view.y0)].join(' '));
     var g = els.scene;
@@ -451,6 +484,39 @@
     drawHandles(c, size);
     panel(c, ang);
   }
+
+
+  /* ---------- the grid view: the layout is PythTri.gridLayout, in the stage's own pixels ---------- */
+  var gridFrozen = null;
+  function renderGrid() {
+    var box = els.stage.getBoundingClientRect();
+    var W = Math.max(200, Math.round(box.width)), H = Math.max(200, Math.round(box.height));
+    if (!dragging) gridFrozen = null;
+    var L = P.gridLayout(right.a, right.b, W, H, dragging ? gridFrozen : null);
+    if (!gridFrozen) gridFrozen = { s: L.s, ox: L.ox, oy: L.oy };
+    gridT = { ox: L.ox, oy: L.oy, s: L.s };
+    els.stage.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var g = els.scene;
+    g.textContent = '';
+    var rc = L.rect;
+    g.appendChild(sv('rect', { class: 'gv-frame', x: r3(rc[0]), y: r3(rc[1]), width: r3(rc[2] - rc[0]), height: r3(rc[3] - rc[1]) }));
+    var grid = sv('g', { class: 'grid' });
+    L.vx.forEach(function (v) { grid.appendChild(sv('line', { x1: r3(v.x), y1: r3(rc[1]), x2: r3(v.x), y2: r3(rc[3]), class: v.u === 0 ? 'major' : '' })); });
+    L.hy.forEach(function (v) { grid.appendChild(sv('line', { x1: r3(rc[0]), y1: r3(v.y), x2: r3(rc[2]), y2: r3(v.y), class: v.u === 0 ? 'major' : '' })); });
+    g.appendChild(grid);
+    var tri = [L.A, L.B, L.C].map(function (q) { return r3(q[0]) + ',' + r3(q[1]); }).join(' ');
+    g.appendChild(sv('polygon', { class: 'tri-fill', points: tri }));
+    g.appendChild(sv('polygon', { class: 'tri', points: tri }));
+    L.legTicks.forEach(function (t) { g.appendChild(sv('line', { class: 'gv-leg', x1: r3(t[0]), y1: r3(t[1]), x2: r3(t[2]), y2: r3(t[3]) })); });
+    var m = L.mark;
+    g.appendChild(sv('polyline', { class: 'mark', points: [[L.C[0] + m, L.C[1]], [L.C[0] + m, L.C[1] - m], [L.C[0], L.C[1] - m]].map(function (q) { return r3(q[0]) + ',' + r3(q[1]); }).join(' ') }));
+    L.ticks.forEach(function (t) { g.appendChild(sv('text', { class: 'gv-num', x: t.x, y: t.y, 'text-anchor': t.a, 'font-size': t.fs, 'stroke-width': 4 }, t.s)); });
+    L.labels.forEach(function (t) { g.appendChild(sv('text', { class: 'gv-' + t.id, x: t.x, y: t.y, 'text-anchor': t.a, 'font-size': t.fs, 'stroke-width': 4 }, t.s)); });
+    var c = corners();
+    drawHandles(c, P.GV.handle);
+    panel(c, P.angles(c.A, c.B, c.C));
+  }
+  if (typeof ResizeObserver === 'function') new ResizeObserver(function () { if (gridOn() && !dragging) render(); }).observe(els.stage);
 
   /* ---------- handles: persistent nodes, so a drag keeps its pointer capture ---------- */
   var handles = {};
@@ -508,12 +574,14 @@
       var ro = P.readout(right.a, right.b);
       var head = ro.line.split(': ');
       els.readout.appendChild(el('span', 'eq', head[0]));
+      if (gridOn()) els.readout.appendChild(el('span', 'eq', 'Counted on the grid: a = ' + P.num(right.a) + ' units, b = ' + P.num(right.b) + ' units.'));
       els.readout.appendChild(document.createTextNode(head.slice(1).join(': ')));
     } else {
       els.readout.appendChild(el('span', 'eq', 'Any triangle: the squares are hidden.'));
       els.readout.appendChild(document.createTextNode('AB = ' + P.fmt1(dist(c.A, c.B)) + ', BC = ' + P.fmt1(dist(c.B, c.C)) + ', CA = ' + P.fmt1(dist(c.C, c.A))));
     }
-    els.legend.hidden = mode !== 'right';
+    els.legend.hidden = mode !== 'right' || gridOn();
+    els.panelTitle.textContent = gridOn() ? 'The legs, counted' : 'Squares on the sides';
     els.angleList.textContent = '';
     if (ang) {
       ['A', 'B', 'C'].forEach(function (k, i) { els.angleList.appendChild(el('li', '', '∠' + k + ' = ' + ang[i].toFixed(1) + '°')); });
@@ -537,6 +605,7 @@
     var m = els.stage.getScreenCTM();
     if (!m) return null;
     var q = pt.matrixTransform(m.inverse());
+    if (gridT) return [(q.x - gridT.ox) / gridT.s, (gridT.oy - q.y) / gridT.s];
     return [q.x, -q.y];
   }
   function stepOf() { return snapping() ? 1 : 0.1; }
@@ -629,10 +698,38 @@
     hint();
   }
   els.anyBox.addEventListener('change', function () { setMode(els.anyBox.checked ? 'any' : 'right'); render(); announce(); });
+  /* "Show on a grid": it is the right triangle's view, so ticking it from "Any triangle" switches to the right
+     triangle (Any triangle is unticked and waits); whole units only, so snapping is switched on and held and the
+     squares are put away. Unticking it leaves the right triangle, snapping as it was, and gives back the legs it
+     rounded (an unsnapped 3.4) unless the student moved them on the grid. */
+  var snapWas = true, legsWas = null, legsGrid = null;
+  els.gridBox.addEventListener('change', function () {
+    var on = els.gridBox.checked;
+    els.gridHint.hidden = !on;
+    if (on) {
+      snapWas = els.snapBox.checked;
+      legsWas = { a: right.a, b: right.b };
+      if (mode !== 'right') { els.anyBox.checked = false; mode = 'right'; }
+      els.snapBox.checked = true; els.snapBox.disabled = true; els.anyBox.disabled = true;
+      right.a = P.clampLeg(right.a, true); right.b = P.clampLeg(right.b, true);
+      legsGrid = { a: right.a, b: right.b };
+    } else {
+      els.snapBox.disabled = false; els.anyBox.disabled = false;
+      els.snapBox.checked = snapWas;
+      if (legsWas && legsGrid && !snapWas) {
+        if (right.a === legsGrid.a) right.a = legsWas.a;
+        if (right.b === legsGrid.b) right.b = legsWas.b;
+      }
+      legsWas = legsGrid = null;
+    }
+    hint(); render(); announce();
+  });
   function hint() {
     var keys = snapping() ? 'the arrow keys move it one unit.' : 'the arrow keys move it one unit, Shift with an arrow one tenth.';
     els.moveHint.textContent = (mode === 'right' ? 'Drag corner B or A. With a corner focused, ' : 'Drag any corner. With a corner focused, ') + keys;
-    els.stage.setAttribute('aria-label', mode === 'right'
+    els.stage.setAttribute('aria-label', gridOn()
+      ? 'Right triangle on a coordinate grid, the legs counted in whole units. Corners B and A can be dragged, or focused and moved with the arrow keys.'
+      : mode === 'right'
       ? 'Right triangle on a grid with squares on its sides. Corners B and A can be dragged, or focused and moved with the arrow keys.'
       : 'Any triangle on a grid. All three corners can be dragged, or focused and moved with the arrow keys.');
   }
@@ -644,7 +741,9 @@
     '#hatchA line{stroke:#1d5fa8}#hatchB line{stroke:#b5531a}#hatchC line{stroke:#2c7a4b}pattern rect{fill:#fff}pattern line{stroke-width:.05;opacity:.6}',
     '.tri{fill:none;stroke:#1f2430;stroke-width:3.5px;stroke-linejoin:round}.tri-fill{fill:#fff;opacity:.7}.mark,.arc{fill:none;stroke:#1f2430;stroke-width:2px}',
     'text{fill:#1f2430;font-family:Arial,Helvetica,sans-serif;font-weight:700;paint-order:stroke;stroke:#fff;stroke-linejoin:round}text.vlabel{font-style:italic}',
-    '.handle .dot{fill:#1f2430}.handle .hit,.handle .ring{display:none}'
+    '.handle .dot{fill:#1f2430}.handle .hit,.handle .ring{display:none}',
+    '.gv-frame{fill:#fff;stroke:#9aa3ae;stroke-width:2px}.gv-leg{stroke:#1f2430;stroke-width:2px}',
+    'text.gv-num{fill:#4a5260;font-weight:600}text.gv-a{fill:#1d5fa8}text.gv-b{fill:#b5531a}text.gv-c{fill:#2c7a4b}'
   ].join('');
   function snapshotSvg() {
     var vb = els.stage.getAttribute('viewBox').split(' ').map(Number);
@@ -671,7 +770,7 @@
   }
   els.snapshotBtn.addEventListener('click', function () {
     var s = snapshotSvg();
-    var name = mode === 'right' ? 'pythagorean-' + P.num(right.a) + '-' + P.num(right.b) : 'triangle-angles';
+    var name = mode === 'right' ? 'pythagorean-' + P.num(right.a) + '-' + P.num(right.b) + (gridOn() ? '-grid' : '') : 'triangle-angles';
     ChartSvg.toPngBlob(s.svg, s.w, s.h, function (blob) {
       ChartSvg.downloadBlob(blob, name + '.png');
       els.snapNote.textContent = 'Saved ' + name + '.png.';
@@ -747,7 +846,37 @@
     return svg;
   }
 
+  /* A pure drawing from pt-core (distanceLayout, specialLayout) as an SVG. */
+  function layoutSvg(L, p) {
+    var svg = sv('svg', { viewBox: '0 0 ' + L.W + ' ' + L.H, class: 'tri-pic lay', role: 'img', 'aria-label': picLabel(p) });
+    L.shapes.forEach(function (sh) {
+      if (sh.t === 'line') svg.appendChild(sv('line', { class: sh.c, x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2 }));
+      else if (sh.t === 'rect') svg.appendChild(sv('rect', { class: sh.c, x: sh.x, y: sh.y, width: sh.w, height: sh.h }));
+      else if (sh.t === 'dot') svg.appendChild(sv('circle', { class: 'dot', cx: sh.x, cy: sh.y, r: sh.r }));
+      else svg.appendChild(sv(sh.t === 'poly' ? 'polygon' : 'polyline', { class: sh.c, points: sh.pts.map(function (q) { return q[0] + ',' + q[1]; }).join(' ') }));
+    });
+    L.texts.forEach(function (t) {
+      var a = { x: t.x, y: t.y, 'text-anchor': t.a, 'font-size': t.fs, 'font-weight': t.bold ? 700 : 400 };
+      if (t.role === 'point' || t.role === 'tick') a.class = 'halo';
+      svg.appendChild(sv('text', a, t.s));
+    });
+    return svg;
+  }
+  function picLabel(p) {
+    if (p.kind === 'distance') return 'A coordinate grid with the points P (' + P.minus(p.P[0]) + ', ' + P.minus(p.P[1]) + ') and Q (' + P.minus(p.Q[0]) + ', ' + P.minus(p.Q[1]) + ') and the segment PQ';
+    return (p.family === 45 ? '45-45-90' : '30-60-90') + ' right triangle; sides ' + ['a', 'b', 'c'].map(function (k) { return p.texts[k]; }).join(', ') + '; angles ' + p.angle.a + ', ' + p.angle.b + ' and 90 degrees';
+  }
+  var PIC_H = 140;
+  /* The picture for a problem, or null for a kind that has none. */
+  function pic(p, W, H) {
+    if (p.kind === 'converse' || p.kind === 'context') return null;
+    if (p.kind === 'distance') return layoutSvg(P.distanceLayout(p, W, PIC_H), p);
+    if (p.kind === 'special') return layoutSvg(P.specialLayout(p, W, PIC_H), p);
+    return triPic(p, W, H);
+  }
+
   function answerText(p) {
+    if (p.keyAnswer) return p.keyAnswer;
     return p.unknown + (p.exact ? ' = ' : ' ≈ ') + (p.exact ? P.num(p.answer) : p.answer.toFixed(1)) + ' ' + p.unit;
   }
 
@@ -758,7 +887,8 @@
     sheet.problems.forEach(function (p, i) {
       var li = el('li');
       li.appendChild(el('span', 'pnum', (i + 1) + '.'));
-      li.appendChild(triPic(p, 220, 150));
+      var g = pic(p, 220, 150);
+      if (g) li.appendChild(g);
       li.appendChild(el('p', 'ask', P.ask(p)));
       els.sheetScreen.appendChild(li);
       var k = el('li');
@@ -782,18 +912,37 @@
   PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
   var built = false;
 
+  function tall() { return P.isTall(sheet.kinds); }
+  function sheetName() { return tall() ? 'Right triangle problems' : 'Find the missing side'; }
+  /* One printed answer line. On a tall sheet a run of underscores becomes a rule that fills what is left of the line
+     ("Check:" and its blank always stay on one line, in any font); on the old sheets it stays the text it was. */
+  function answerLine(t, first) {
+    var p = el('p', 'line');
+    if (!tall()) { p.textContent = t; return p; }
+    if (first) p.classList.add('first');
+    var parts = t.split(/(_{3,})/);
+    if (parts.length === 1) { p.textContent = t; return p; }
+    p.classList.add('rule');
+    parts.forEach(function (x) {
+      if (!x) return;
+      if (/^_{3,}$/.test(x)) p.appendChild(el('span', 'fill'));
+      else p.appendChild(el('span', '', x));
+    });
+    return p;
+  }
   function sheetPage(range, n, of) {
-    var box = el('div', 'pt-sheet');
-    box.appendChild(el('h3', '', 'Find the missing side' + (of > 1 ? ' (page ' + n + ' of ' + of + ')' : '')));
+    var box = el('div', 'pt-sheet' + (tall() ? ' tall' : ''));
+    box.appendChild(el('h3', '', sheetName() + (of > 1 ? ' (page ' + n + ' of ' + of + ')' : '')));
     box.appendChild(el('p', 'pt-meta', 'Name ______________________________   Date ____________   Sheet ' + sheet.seed));
-    box.appendChild(el('p', 'pt-rule', 'Use a² + b² = c². The legs are a and b; c is the hypotenuse, across from the right angle. The pictures are drawn to scale.'));
+    box.appendChild(el('p', 'pt-rule', P.rules(sheet.kinds)));
     var ol = el('ol', 'pt-grid');
     for (var i = range[0]; i < range[1]; i++) {
       var p = sheet.problems[i], li = el('li');
       li.appendChild(el('span', 'pnum', (i + 1) + '.'));
-      li.appendChild(triPic(p, 220, 140));
+      var g = pic(p, 220, 140);
+      if (g) li.appendChild(g);
       li.appendChild(el('p', 'ask', P.ask(p)));
-      li.appendChild(el('p', 'line', p.unknown + ' = ______________'));
+      P.answerLines(p).forEach(function (t, n) { li.appendChild(answerLine(t, n === 0)); });
       ol.appendChild(li);
     }
     box.appendChild(ol);
@@ -801,8 +950,8 @@
   }
   function keyPage() {
     var box = el('div', 'pt-sheet');
-    box.appendChild(el('h3', '', 'Find the missing side: key'));
-    box.appendChild(el('p', 'pt-meta', 'Sheet ' + sheet.seed + ', ' + sheet.count + ' problems. Answers that are not whole are rounded to the nearest tenth.'));
+    box.appendChild(el('h3', '', sheetName() + ': key'));
+    box.appendChild(el('p', 'pt-meta', 'Sheet ' + sheet.seed + ', ' + sheet.count + ' problems. ' + P.keyNote(sheet.kinds)));
     var ol = el('ol', 'pt-key');
     sheet.problems.forEach(function (p) {
       var li = el('li');
@@ -821,7 +970,7 @@
       PrintKit.renderSet(els.printArea, function () { return keyPage(); },
         { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
     } else {
-      var pages = P.pages(sheet.problems.length);
+      var pages = P.pages(sheet.problems.length, tall() ? P.PER_PAGE_TALL : undefined);
       PrintKit.renderSet(els.printArea, function (s) { return sheetPage(pages[s.n - 1], s.n, pages.length); },
         { mode: 'blank', count: pages.length, sheet: 'page', header: false, footer: false });
     }

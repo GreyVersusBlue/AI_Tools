@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1027';
+const CACHE_VERSION = 'v1028';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -476,6 +476,7 @@ const PRECACHE_URLS = [
   "Tools/factor-trees-charts/fc-core.js",
   "Tools/098-pythagorean-explorer.html",
   "Tools/pythagorean-explorer/pt-core.js",
+  "Tools/pythagorean-explorer/pt-contexts.js",
   "Tools/110-slope-line-explorer.html",
   "Tools/slope-line-explorer/sl-core.js",
   "Tools/113-spelling-list-builder.html",
