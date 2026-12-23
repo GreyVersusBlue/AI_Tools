@@ -23,6 +23,12 @@
 // screen. The side column's text is at least 24 px. 360 px wide: no sideways scroll on any tab. Fullscreen at 1024x768: the column starts below the
 // stage. axe finds nothing serious in light and dark. Run it under FONTCONFIG_FILE=<a DejaVu-only fontconfig> too: CI renders with DejaVu Sans.
 //
+// SPEED. Every change of the picture draws in well under 100 ms (the label placer measures each text once and tests spots with sums, not layout),
+// so the sweeps run INSIDE one page.evaluate each, on one shared page. By default they take a seeded sample of the settings (the ones that
+// were once the slowest, 20 to 44 and 137 to 160 degrees, always among them, plus 12 more drawn with a fixed seed); AR_FULL=1 sweeps every
+// whole degree, every pair and every sheet (about 5 minutes, run once in each font). A DRAW-TIME check times the settings that used to take
+// 1.7 s and fails any change that takes over 400 ms (a generous limit: CI is slow). Run it under FONTCONFIG_FILE=<DejaVu-only fontconfig> too.
+//
 // Port 10672. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
@@ -31,6 +37,14 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = `${BASE}/Tools/159-angle-relationships.html`;
 
 let passed = 0, failed = 0;
+const FULL = process.env.AR_FULL === '1';
+const range = (a, b, st = 1) => { const o = []; for (let i = a; i <= b; i += st) o.push(i); return o; };
+const lcg = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+/* every item of `all` in FULL mode; otherwise the `must` ones that are in `all` plus `n` more, drawn with a fixed seed */
+const sample = (all, must, n, seed) => { if (FULL) return all; const r = lcg(seed), set = new Set(must.filter(x => all.includes(x))), rest = all.filter(x => !set.has(x)); for (let i = 0; i < n && rest.length; i++) set.add(rest.splice(Math.floor(r() * rest.length), 1)[0]); return all.filter(x => set.has(x)); };
+const SLOW_THETAS = [20, 21, 27, 35, 42, 44, 45, 60, 89, 90, 91, 135, 137, 140, 155, 159, 160];
+const T0 = Date.now(); let lapAt = T0;
+const lap = name => { const n = Date.now(); console.log(`  [${((n - lapAt) / 1000).toFixed(1)} s] ${name}`); lapAt = n; };
 const ok = (c, m) => { if (c) { passed++; return true; } failed++; if (failed < 150) console.log('  FAIL ' + m); return false; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const problems = [];
@@ -182,22 +196,54 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   await page.close();
 }
 
+lap('first visit, the opening picture');
 // ================= the picture is the stated measures, at every angle =================
 {
   const page = await open();
+  await page.evaluate('window.__DRAWN = ' + DRAWN_LINES.toString());
+  const ts = sample(range(20, 160), SLOW_THETAS, 12, 159);
+  const rows = await page.evaluate(ts => ts.map(t => {
+    ar.setLines({ theta: t, all: false }, true);
+    const d = window.__DRAWN(); let labs = null;
+    if (t % 10 === 0) { ar.setLines({ all: true }, true); labs = Object.fromEntries([...document.querySelectorAll('#svg text[data-label]')].map(x => [x.getAttribute('data-label'), x.textContent])); ar.setLines({ all: false }, true); }
+    return { t, d, labs };
+  }), ts);
   let n = 0;
-  for (let t = 20; t <= 160; t++) {
-    await setLines(page, { theta: t });
-    const d = await page.evaluate(DRAWN_LINES);
+  for (const { t, d, labs } of rows) {
     near(d.dir, t, 0.06, `the drawn transversal at ${t}`);
     eq([d.onLines.top, d.onLines.bottom], [225, 415], `the crossings are on the lines at ${t}`);
     for (let k = 1; k <= 8; k++) { near(d.sweeps[k], MEASURE(k, t), 0.3, `the arc of angle ${k} at ${t}`); n++; }
-    if (t % 10 === 0) { await page.evaluate(() => ar.setLines({ all: true }, true)); const L = await labels(page); eq(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, L['a' + k]])), Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, k + ': ' + MEASURE(k, t) + '°'])), `every label reads its measure at ${t}`); await page.evaluate(() => ar.setLines({ all: false }, true)); }
+    if (labs) eq(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, labs['a' + k]])), Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(k => ['a' + k, k + ': ' + MEASURE(k, t) + '°'])), `every label reads its measure at ${t}`);
   }
-  console.log(`  (${n} drawn angles read out of their arcs)`);
+  console.log(`  (${n} drawn angles read out of their arcs, ${ts.length} transversal angles${FULL ? '' : ', sampled'})`);
   await page.close();
 }
 
+lap('the picture is the stated measures, at every angle');
+// ================= a change draws at once (the draw-time check) =================
+{
+  /* the settings that took 1.7 s (parallel lines at 20 to 44 and 137 to 160 degrees) and 0.4 s (the add-up tab), timed one change at a time.
+     The limit is 400 ms (about ten times what this machine needs) so a slow CI machine passes and a return of the old search does not. */
+  const page = await open();
+  const worst = await page.evaluate(({ ts }) => {
+    const out = []; const time = (tag, f) => { const t0 = performance.now(); f(); out.push([tag, performance.now() - t0]); };
+    for (const [kind, which] of [['none', 1], ['corresponding', 1], ['alternate-exterior', 2], ['linear-pair', 5]]) for (const all of [false, true]) {
+      ar.setLines({ theta: 100, kind, which, all }, true);
+      for (const t of ts) { ar.setLines({ theta: t - 1 }, true); time(`${kind} ${which} all=${all} ${t}`, () => ar.setLines({ theta: t }, true)); }
+    }
+    ar.setTab('add', true);
+    for (const kind of ['complementary', 'supplementary']) { ar.setAdd({ kind, x: 40 }, true); for (const x of [5, 6, 10, 20, 30, 60, 80, 120, 150, 170, 175]) { ar.setAdd({ x: x - 1 }, true); time(`${kind} ${x}`, () => ar.setAdd({ kind, x }, true)); } }
+    ar.setTab('triangle', true);
+    for (const ex of ['A', 'B', 'C']) for (const [A, B] of [[20, 20], [20, 140], [140, 20], [30, 120], [60, 60], [90, 30]]) { ar.setTri({ A: 50, B: 50, exterior: ex }, 'B', true); time(`triangle ${A},${B} ${ex}`, () => ar.setTri({ A, B, exterior: ex }, 'B', true)); }
+    out.sort((a, b) => b[1] - a[1]);
+    return { n: out.length, top: out.slice(0, 3), over: out.filter(o => o[1] > 400) };
+  }, { ts: SLOW_THETAS });
+  eq(worst.over, [], `every one of ${worst.n} timed changes draws in 400 ms or less (slowest: ${worst.top.map(o => o[0] + ' ' + o[1].toFixed(0) + ' ms').join(', ')})`);
+  console.log(`  (slowest change of ${worst.n}: ${worst.top[0][0]} ${worst.top[0][1].toFixed(0)} ms)`);
+  await page.close();
+}
+
+lap('a change draws at once');
 // ================= dragging and keys =================
 {
   const page = await open();
@@ -237,6 +283,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   await page.close();
 }
 
+lap('dragging and keys');
 // ================= each kind of pair lights exactly its two angles =================
 {
   const page = await open();
@@ -282,6 +329,7 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   await page.close();
 }
 
+lap('each kind of pair lights exactly its two angles');
 // ================= the other two tabs =================
 {
   const page = await open();
@@ -362,25 +410,36 @@ const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m} (got ${a}, want 
   await page.close();
 }
 
+lap('the other two tabs');
 // ================= text inside its container, 3 sizes =================
 for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   const page = await open({ width: w, height: h });
-  // the boxes are measured in the picture's own units, so every angle is swept at 1280x720 and 1024x768 and 1920x1080 take every 7th (sizes on screen are what differ)
+  // the boxes are measured in the picture's own units, so a sample of angles (every angle with AR_FULL=1: every one at 1280x720, every 7th at the other sizes)
+  // is audited at each size (sizes on screen are what differ). All the audits of a size run inside ONE evaluate.
   const STEP = w === 1280 ? 1 : 7, TSTEP = w === 1280 ? 10 : 20;
   let faults = [], smallest = 1e9, count = 0, leaderTotal = 0;
   const note = (tag, a) => { count++; leaderTotal += a.leaders; smallest = Math.min(smallest, a.small); a.bad.forEach(b => faults.push(`${tag}: ${b}`)); if (a.dropped.length) faults.push(`${tag}: dropped ${a.dropped}`); };
-  for (let t = 20; t <= 160; t += STEP) {
-    await setLines(page, { theta: t, kind: 'none', all: true }); note(`all measures at ${t}`, await audit(page));
-    await setLines(page, { theta: t, kind: 'alternate-interior', which: 1 + (t % 2), all: false }); note(`alt interior at ${t}`, await audit(page));
+  await page.evaluate('window.__AUDIT = ' + AUDIT.toString());
+  const jobs = [], seed = 1000 + w;
+  for (const t of sample(range(20, 160, STEP), SLOW_THETAS, 10, seed)) {
+    jobs.push({ tag: `all measures at ${t}`, tab: 'lines', lines: { theta: t, kind: 'none', all: true } });
+    jobs.push({ tag: `alt interior at ${t}`, tab: 'lines', lines: { theta: t, kind: 'alternate-interior', which: 1 + (t % 2), all: false } });
   }
   for (const [kind, wnt] of Object.entries(WANT)) for (let i = 0; i < wnt.pairs.length; i++) for (const t of [20, 21, 35, 89, 90, 91, 120, 159, 160]) {
-    await setLines(page, { theta: t, kind, which: i + 1, all: true }); note(`${kind} ${i + 1} at ${t}`, await audit(page));
+    if (!FULL && !SLOW_THETAS.includes(t)) continue;
+    jobs.push({ tag: `${kind} ${i + 1} at ${t}`, tab: 'lines', lines: { theta: t, kind, which: i + 1, all: true } });
   }
-  await setTab(page, 'add');
-  for (let x = 5; x <= 85; x += STEP) { await setAdd(page, { kind: 'complementary', x }); note(`complementary ${x}`, await audit(page)); }
-  for (let x = 5; x <= 175; x += STEP) { await setAdd(page, { kind: 'supplementary', x }); note(`supplementary ${x}`, await audit(page)); }
-  await setTab(page, 'triangle');
-  for (const ex of ['A', 'B', 'C']) for (let A = 20; A <= 140; A += TSTEP) for (let B = 20; B <= Math.min(140, 160 - A); B += TSTEP) { await setTri(page, { A, B, exterior: ex }, 'B'); note(`triangle ${A},${B} ext ${ex}`, await audit(page)); }
+  for (const x of sample(range(5, 85, STEP), [5, 6, 45, 84, 85], 6, seed + 1)) jobs.push({ tag: `complementary ${x}`, tab: 'add', add: { kind: 'complementary', x } });
+  for (const x of sample(range(5, 175, STEP), [5, 6, 90, 174, 175], 8, seed + 2)) jobs.push({ tag: `supplementary ${x}`, tab: 'add', add: { kind: 'supplementary', x } });
+  const tris = [];
+  for (const ex of ['A', 'B', 'C']) for (let A = 20; A <= 140; A += TSTEP) for (let B = 20; B <= Math.min(140, 160 - A); B += TSTEP) tris.push({ A, B, exterior: ex });
+  for (const q of sample(tris.map((o, i) => i), [0, tris.length - 1], 40, seed + 3)) jobs.push({ tag: `triangle ${tris[q].A},${tris[q].B} ext ${tris[q].exterior}`, tab: 'triangle', tri: tris[q] });
+  const res = await page.evaluate(jobs => jobs.map(j => {
+    ar.setTab(j.tab, true);
+    if (j.lines) ar.setLines(j.lines, true); if (j.add) ar.setAdd(j.add, true); if (j.tri) ar.setTri(j.tri, 'B', true);
+    const a = window.__AUDIT(); return { tag: j.tag, a: { bad: a.bad, small: a.small, dropped: a.dropped, leaders: a.leaders } };
+  }), jobs);
+  res.forEach(r => note(r.tag, r.a));
   eq(faults.slice(0, 12), [], `${w}x${h}: ${count} pictures: every text inside the picture, no overlap, no line, arc or handle through a label, none dropped`);
   console.log(`  (${w}x${h}: ${leaderTotal} labels needed a leader line)`);
   if (w !== 1920) ok(smallest >= 24, `${w}x${h}: stage text is 24 px or more on screen (${smallest.toFixed(1)})`);
@@ -399,6 +458,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
 }
 
 
+lap('text inside its container, 3 sizes');
 // ================= the worksheet tab =================
 {
   const page = await open();
@@ -413,7 +473,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   // every problem of 60 sheets drawn on the stage: no dropped label, every text inside, no overlap, no line or arc through a label, text 24 px on screen
   let faults = [], n = 0, smallest = 1e9; const misdrawn = [];
   const kindsSeen = new Set();
-  for (let seed = 1; seed <= 60; seed++) {
+  for (const seed of sample(range(1, 60), [1, 60], 10, 2026)) {
     await page.evaluate(sd => { ar.state.ws = { seed: sd, count: 12, kinds: 'all', index: 1, showAnswer: false }; ar.refresh(); }, seed);
     for (let i = 1; i <= 12; i++) {
       await page.evaluate(i => { ar.state.ws.index = i; ar.refresh(); }, i);
@@ -470,6 +530,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   await page.close();
 }
 
+lap('the worksheet tab');
 // ================= the share link =================
 {
   const page = await open();
@@ -493,6 +554,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   await page.close(); await p2.close(); await junk.close();
 }
 
+lap('the share link');
 // ================= a phone, fullscreen, accessibility =================
 {
   const page = await open({ width: 360, height: 740 });
@@ -528,6 +590,7 @@ for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
   }
 }
 
+lap('a phone, fullscreen, accessibility');
 eq(problems, [], 'no console or page errors');
 await browser.close();
 server.close?.();
