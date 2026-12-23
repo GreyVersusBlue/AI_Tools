@@ -2,40 +2,57 @@
 // Shared by smoke-number-line-tools.mjs. Everything is in page pixels.
 
 /** Label boxes, arc points, dots, tick numbers and the card, as drawn. */
-export const geometry = (page) => page.evaluate(() => {
+export function pageGeometry() {
   const ov = document.getElementById('nlOverlay'), ovr = ov.getBoundingClientRect();
   const sc = ovr.width / (ov.viewBox.baseVal.width || ovr.width);
-  const pts = (p) => {
+  // The path's points every ~3 px, worked out from its own M L Q C Z commands (getPointAtLength is slow); any other command: ask the page
+  const slow = (p) => {
     const len = p.getTotalLength(), out = [];
-    for (let l = 0; l <= len; l += 2) { const q = p.getPointAtLength(l); out.push([ovr.left + q.x * sc, ovr.top + q.y * sc]); }
+    for (let l = 0; l <= len; l += 3) { const q = p.getPointAtLength(l); out.push([ovr.left + q.x * sc, ovr.top + q.y * sc]); }
     const q = p.getPointAtLength(len); out.push([ovr.left + q.x * sc, ovr.top + q.y * sc]);
+    return out;
+  };
+  const pts = (p) => {
+    const d = p.getAttribute('d'), toks = d.match(/[A-Za-z]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) || [];
+    if (toks.some(t => /^[A-Za-z]$/.test(t) && !'MLCQZ'.includes(t))) return slow(p);
+    const out = [], P = (x, y) => out.push([ovr.left + x * sc, ovr.top + y * sc]);
+    let i = 0, cmd = '', cx = 0, cy = 0, sx = 0, sy = 0;
+    const num = () => +toks[i++];
+    while (i < toks.length) {
+      if (/^[A-Za-z]$/.test(toks[i])) cmd = toks[i++];
+      if (cmd === 'M') { cx = sx = num(); cy = sy = num(); P(cx, cy); cmd = 'L'; }
+      else if (cmd === 'L') { const x = num(), y = num(), n = Math.max(1, Math.ceil(Math.hypot(x - cx, y - cy) * sc / 3)); for (let k = 1; k <= n; k++) P(cx + (x - cx) * k / n, cy + (y - cy) * k / n); cx = x; cy = y; }
+      else if (cmd === 'Z') { const n = Math.max(1, Math.ceil(Math.hypot(sx - cx, sy - cy) * sc / 3)); for (let k = 1; k <= n; k++) P(cx + (sx - cx) * k / n, cy + (sy - cy) * k / n); cx = sx; cy = sy; }
+      else if (cmd === 'Q') { const x1 = num(), y1 = num(), x = num(), y = num(), n = Math.max(2, Math.ceil((Math.hypot(x1 - cx, y1 - cy) + Math.hypot(x - x1, y - y1)) * sc / 3));
+        for (let k = 1; k <= n; k++) { const u = k / n, v = 1 - u; P(v * v * cx + 2 * v * u * x1 + u * u * x, v * v * cy + 2 * v * u * y1 + u * u * y); } cx = x; cy = y; }
+      else if (cmd === 'C') { const x1 = num(), y1 = num(), x2 = num(), y2 = num(), x = num(), y = num(), n = Math.max(2, Math.ceil((Math.hypot(x1 - cx, y1 - cy) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x - x2, y - y2)) * sc / 3));
+        for (let k = 1; k <= n; k++) { const u = k / n, v = 1 - u; P(v * v * v * cx + 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u * x, v * v * v * cy + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y); } cx = x; cy = y; }
+      else return slow(p);
+    }
     return out;
   };
   const labels = [...ov.querySelectorAll('text')].map(t => {
     const r = t.getBoundingClientRect(), j = t.getAttribute('data-jump');
     return { text: t.textContent, l: r.left, r: r.right, t: r.top, b: r.bottom, size: +t.getAttribute('font-size') * sc, h: r.height, jump: j === null ? null : +j, forced: t.getAttribute('data-forced') === '1' };
   });
-  const arcs = [...ov.querySelectorAll('path')].filter(p => / [AC]/.test(p.getAttribute('d'))).map(p => {
-    const a = pts(p);
-    return { pts: a, d: p.getAttribute('d'), w: parseFloat(p.style.strokeWidth) || 0, dashed: !!p.style.strokeDasharray, from: a[0][0], to: a[a.length - 1][0] };
-  });
-  const shapes = [...ov.querySelectorAll('path')].map(p => ({ pts: pts(p), d: p.getAttribute('d'), w: parseFloat(p.style.strokeWidth) || 0 }));
+  const shapes = [...ov.querySelectorAll('path')].map(p => ({ pts: pts(p), d: p.getAttribute('d'), w: parseFloat(p.style.strokeWidth) || 0, dashed: !!p.style.strokeDasharray }));
+  const arcs = shapes.filter(p => / [AC]/.test(p.d)).map(p => ({ pts: p.pts, d: p.d, w: p.w, dashed: p.dashed, from: p.pts[0][0], to: p.pts[p.pts.length - 1][0] }));
   const circles = [...ov.querySelectorAll('circle')].map(c => { const r = c.getBoundingClientRect(); return { cx: (r.left + r.right) / 2, l: r.left, r: r.right, t: r.top, b: r.bottom, fill: getComputedStyle(c).fill, stroke: getComputedStyle(c).stroke }; });
   const lineR = document.getElementById('nlLine').getBoundingClientRect();
   const ticks = [...document.querySelectorAll('.nl-tick-label')].map(e => { const r = e.getBoundingClientRect(); return { text: e.textContent, l: r.left, r: r.right, t: r.top, b: r.bottom, cx: (r.left + r.right) / 2, shown: e.offsetParent !== null }; });
   const w = document.getElementById('numberLineWrap').getBoundingClientRect();
   return { labels, arcs, shapes, circles, dots: circles, line: { l: lineR.left, r: lineR.right, y: lineR.top + lineR.height / 2 }, ticks, card: { l: w.left, r: w.right, t: w.top, b: w.bottom },
     full: document.getElementById('pane-numberline').classList.contains('is-fullscreen') };
-});
-
-const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
-const shrink = (x, n = 1) => ({ l: x.l + n, r: x.r - n, t: x.t + n, b: x.b - n });
-const inBox = ([x, y], A, pad = 0) => x > A.l - pad && x < A.r + pad && y > A.t - pad && y < A.b + pad;
-const distTo = (poly, [cx, cy]) => { let best = Infinity; for (const [x, y] of poly) best = Math.min(best, Math.hypot(x - cx, y - cy)); return best; };
+}
+export const geometry = (page) => page.evaluate(pageGeometry);
 
 /** Every way a label may not sit; returns the problems found. A jump label belongs to its own arc: it must touch or break it,
     that arc must be the nearest to its middle, and no other arc may touch it. Other labels (ray, brace) touch nothing. */
-export const clashes = (g) => {
+export function clashes(g) {
+const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const shrink = (x, n = 1) => ({ l: x.l + n, r: x.r - n, t: x.t + n, b: x.b - n });
+  const inBox = ([x, y], A, pad = 0) => x > A.l - pad && x < A.r + pad && y > A.t - pad && y < A.b + pad;
+  const distTo = (poly, [cx, cy]) => { let best = Infinity; for (const [x, y] of poly) best = Math.min(best, Math.hypot(x - cx, y - cy)); return best; };
   const bad = [];
   g.labels.forEach((a, i) => {
     const A = shrink(a);
@@ -57,7 +74,7 @@ export const clashes = (g) => {
     g.ticks.filter(t => t.shown).forEach(t => { if (hit(A, t)) bad.push(`"${a.text}" sits on the number ${t.text}`); });
   });
   return bad;
-};
+}
 
 /** Sets a range and jumps in the page the quick way (no clicks) and lets it draw. */
 export const setProblem = async (page, c) => {
@@ -82,3 +99,21 @@ export const randomProblem = (rnd, n, lo, hi) => {
   return { lo, hi, start, steps };
 };
 export const seeded = (seed) => () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+/** Many problems measured inside ONE evaluate (no round trip per problem): for each, the labels kept, the first clash, whether the
+    last jump has its label and whether the pane's "left off" line is right. Returns one small record per problem. */
+export const sweep = (page, problems) => page.evaluate(async ([gsrc, csrc, problems]) => {
+  const geometry = (0, eval)('(' + gsrc + ')'), clashes = (0, eval)('(' + csrc + ')');
+  const set = (id, v) => { const e = document.getElementById(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
+  const out = [];
+  for (const c of problems) {
+    set('nlMin', c.lo); set('nlMax', c.hi);
+    document.getElementById('nlClearJumps').click(); set('nlStart', c.start);
+    c.steps.forEach(a => { set('nlStep', a); document.getElementById('nlAddJump').click(); });
+    const g = geometry(), cl = clashes(g), n = c.steps.length;
+    const noteShown = !document.getElementById('nlOffNote').hidden && /left off/.test(document.getElementById('nlOffNote').textContent);
+    out.push({ c, n, arcs: g.arcs.length, labels: g.labels.length, bad: cl[0] || '', lastMissing: !g.labels.some(l => l.jump === n - 1),
+      noteWrong: noteShown === (g.labels.length === n), minSize: g.labels.reduce((m, l) => Math.min(m, l.size), 99) });
+  }
+  return out;
+}, [pageGeometry.toString(), clashes.toString(), problems]);

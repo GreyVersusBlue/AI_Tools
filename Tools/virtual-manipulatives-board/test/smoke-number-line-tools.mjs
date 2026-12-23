@@ -30,12 +30,14 @@
 // Every board here is invented. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, downloadText, a11yScan } from '../../board-check/harness.mjs';
-import { geometry as geometryOf, clashes, setProblem, randomProblem, seeded } from './_line-geometry.mjs';
+import { geometry as geometryOf, clashes, randomProblem, seeded, sweep as sweepProblems } from './_line-geometry.mjs';
 
 const PORT = 10870;
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/080-virtual-manipulatives-board.html';
 const M = '−';
+// The default run samples the big sweeps by a fixed seed (about 3 minutes); NL_FULL_SWEEP=1 runs every case (about 20).
+const FULLSWEEP = !!process.env.NL_FULL_SWEEP;
 
 let passed = 0, failed = 0;
 const fails = [];
@@ -228,6 +230,20 @@ await fullscreen(false); await page.setViewportSize({ width: 1024, height: 768 }
 await fullscreen(true); await endsOnTicks('in fullscreen at 1024x768');
 await fullscreen(false); await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 200);
 await setRange(-10, 10);
+// on paper the card has a size of its own and the overlay is drawn for it, so the arcs still land on the ticks
+await page.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await settle(page, 100);
+eq(await page.$eval('#numberLineWrap', e => Math.round(e.getBoundingClientRect().width)), 634, 'beforeprint: the card takes its print width (6.6 in)');
+await endsOnTicks('laid out for print');
+await page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await settle(page, 100);
+eq(await page.$eval('#pane-numberline', e => e.classList.contains('nl-printing')), false, 'afterprint: the screen layout is back');
+await endsOnTicks('after printing, on the screen again');
+{
+  await page.emulateMedia({ media: 'print' });
+  const pdf = await page.pdf({ format: 'Letter', printBackground: true });
+  await page.emulateMedia({ media: null });
+  ok(pdf.length > 5000 && (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length === 1, 'the printout is one page (the card does not spill a blank page)');
+  await settle(page, 200); await endsOnTicks('after the PDF');
+}
 
 /* ═══ 6. labels never touch anything: every setting ═══════════════════════════════════════════════════════ */
 console.log('6. Labels at every setting (page, fullscreen 1280x720, fullscreen 1024x768)');
@@ -255,27 +271,18 @@ for (const [lo, hi] of [[-10, 10], [-5, 5], [0, 12], [-20, 20]]) {
     if (steps.length) cases.push({ lo, hi, start, steps });
   }
 }
+const sampled = FULLSWEEP ? cases : cases.filter((c, i) => i % 3 === 0 || c.steps.length >= 12);   // every third case, and every long run
 const runCases = async (label) => {
+  const rs = await sweepProblems(page, sampled);
   let bad = [], shown = 0, drawn = 0, minLabel = 99;
-  for (let i = 0; i < cases.length; i += 1) {
-    const c = cases[i];
-    await page.evaluate((c) => {
-      const set = (id, v) => { const e = document.getElementById(id); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); };
-      set('nlMin', c.lo); set('nlMax', c.hi);
-      document.getElementById('nlClearJumps').click(); set('nlStart', c.start);
-      c.steps.forEach(a => { set('nlStep', a); document.getElementById('nlAddJump').click(); });
-    }, c);
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const g = await geometry();
-    const cl = clashes(g);
-    drawn += g.arcs.length; shown += g.labels.length;
-    g.labels.forEach(l => { minLabel = Math.min(minLabel, l.size); });
-    if (g.arcs.length !== c.steps.length) bad.push(`${JSON.stringify(c)}: ${g.arcs.length} arcs for ${c.steps.length} jumps`);
-    if (c.steps.length <= 6 && !g.labels.length) bad.push(`${JSON.stringify(c)}: not one label for ${c.steps.length} jumps`);
-    if (cl.length) bad.push(`${JSON.stringify(c)}: ${cl[0]}`);
-    if (bad.length > 6) break;
-  }
-  eq(bad, [], `${label}: ${cases.length} settings, ${drawn} arcs, ${shown} labels shown, none touching an arc, the line, a point, a number or another label`);
+  rs.forEach(r => {
+    drawn += r.arcs; shown += r.labels; minLabel = Math.min(minLabel, r.minSize);
+    if (r.arcs !== r.n) bad.push(`${JSON.stringify(r.c)}: ${r.arcs} arcs for ${r.n} jumps`);
+    if (r.n <= 6 && !r.labels) bad.push(`${JSON.stringify(r.c)}: not one label for ${r.n} jumps`);
+    if (r.bad) bad.push(`${JSON.stringify(r.c)}: ${r.bad}`);
+    if (r.lastMissing) bad.push(`${JSON.stringify(r.c)}: the last jump has no label`);
+  });
+  eq(bad.slice(0, 6), [], `${label}: ${sampled.length} settings, ${drawn} arcs, ${shown} labels shown, none touching an arc, the line, a point, a number or another label`);
   return minLabel;
 };
 await runCases('page 1280x720');
@@ -435,26 +442,24 @@ for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, f
   await fullscreen(false); await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
   await tool('jumps'); if (full) await fullscreen(true);
   const rnd = seeded(4242 + w + (full ? 1 : 0));
-  let nBad = [], lastMissing = 0, noteWrong = 0, tot = 0, all = 0;
-  for (let i = 0; i < 250; i++) {
+  const probs = [];
+  for (let i = 0; i < (FULLSWEEP ? 1000 : 160); i++) {
     const n = 2 + Math.floor(rnd() * 5), [lo, hi] = RANGES[Math.floor(rnd() * RANGES.length)];
-    const c = randomProblem(rnd, n, lo, hi); if (c.steps.length < 2) continue;
-    await setProblem(page, c);
-    const g = await geometry();
-    const cl = clashes(g);
-    if (cl.length) nBad.push(JSON.stringify(c) + ' ' + cl[0]);
-    const n2 = c.steps.length;
-    if (!g.labels.some(l => l.jump === n2 - 1)) lastMissing++;
-    const whole = g.labels.length === n2;
-    const noteShown = await page.$eval('#nlOffNote', e => !e.hidden && /left off/.test(e.textContent));
-    if (noteShown === whole) noteWrong++;
-    tot++; if (whole) all++;
-    kept[n2] = kept[n2] || [0, 0]; kept[n2][1]++; if (whole) kept[n2][0]++;
+    const c = randomProblem(rnd, n, lo, hi); if (c.steps.length >= 2) probs.push(c);
   }
+  // the stacked-narrow-arc problems that used to lose a label, and the three a class meets first
+  [...(w === 1024 && full ? [] : [[-20, 20, 0, [1, -1, -7]]]), [-10, 10, 10, [-1, 1, -2]], [-20, 20, 8, [2, -2, 4]], [-20, 20, 15, [2, 1, -9]], [-10, 10, 0, [-2, -4, 4]], [-10, 10, 0, [-3, 5, -9]], [-10, 10, 4, [-6, 3, -1]]].forEach(([lo, hi, start, steps]) => probs.push({ lo, hi, start, steps }));
+  const rs = await sweepProblems(page, probs);
+  const nBad = rs.filter(r => r.bad).map(r => JSON.stringify(r.c) + ' ' + r.bad);
+  const lastMissing = rs.filter(r => r.lastMissing).length, noteWrong = rs.filter(r => r.noteWrong).length;
+  const tot = rs.length, all = rs.filter(r => r.labels === r.n).length;
+  const short = rs.filter(r => r.n <= 3 && r.labels < r.n).map(r => JSON.stringify(r.c));
+  rs.forEach(r => { kept[r.n] = kept[r.n] || [0, 0]; kept[r.n][1]++; if (r.labels === r.n) kept[r.n][0]++; });
   eq(nBad.slice(0, 4), [], `${w}x${h}${full ? ' fullscreen' : ''}: ${tot} random problems: every label touches its own arc, is nearer it than any other, and touches nothing else`);
   eq(lastMissing, 0, `${w}x${h}${full ? ' fullscreen' : ''}: the last jump always has its label`);
   eq(noteWrong, 0, `${w}x${h}${full ? ' fullscreen' : ''}: the pane says labels are left off exactly when some are`);
-  ok(all / tot >= 0.85, `${w}x${h}${full ? ' fullscreen' : ''}: ${all} of ${tot} problems keep every label (${Math.round(100 * all / tot)}%; the rest say so)`);
+  eq(short.slice(0, 3), [], `${w}x${h}${full ? ' fullscreen' : ''}: problems of 2 or 3 jumps keep every label (${rs.filter(r => r.n <= 3).length} of them)`);
+  ok(all / tot >= 0.85, `${w}x${h}${full ? ' fullscreen' : ''}: ${all} of ${tot} problems keep every label (${Math.round(100 * all / tot)}%; the rest, of 4 to 6 jumps, say so)`);
 }
 console.log('   kept every label, by number of jumps: ' + Object.entries(kept).map(([n, [a, b]]) => `${n}: ${a}/${b}`).join('  '));
 await fullscreen(false); await page.setViewportSize({ width: 1280, height: 720 }); await settle(page, 200);
@@ -502,7 +507,7 @@ await fresh();
   const rnd = seeded(99);
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const problems = []; let steps = 0;
-  for (let seq = 0; seq < 14; seq++) {
+  for (let seq = 0; seq < (FULLSWEEP ? 14 : 5); seq++) {
     await fresh();
     for (let k = 0; k < 12; k++) {
       const what = pick(['range', 'range', 'tool', 'tool', 'click', 'click', 'jump', 'ray', 'dist', 'size', 'full', 'rebuild', 'reload', 'marker', 'typed']);
@@ -538,7 +543,7 @@ for (const name of ['markers', 'jumps', 'inequality', 'distance']) {
   await setRange(-4, 20); await tool(name);
   const L = await page.$eval('#nlLine', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + 1, w: r.width }; });
   const tx = await page.$$eval('.nl-tick', es => es.map(e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }));
-  await page.click('#nlClearJumps').catch(() => {});
+  if (name === 'jumps') await page.click('#nlClearJumps');   // only that tool shows it: waiting on a hidden button cost 30 s
   await page.mouse.click(tx[14], name === 'markers' ? L.y : L.y + 6); await settle(page, 60);   // the tick for 10
   const rec = (await working()).state.line;
   const got = name === 'markers' ? rec.markers[rec.markers.length - 1] : name === 'jumps' ? rec.jumps.start : name === 'inequality' ? rec.ray.at : rec.dist[0];

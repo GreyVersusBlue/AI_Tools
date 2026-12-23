@@ -191,6 +191,10 @@
   .nl-thin { display: none; }
   /* On paper the line, its ticks and the overlay's fills must print: backgrounds are off by default in a print. */
   @media print { #numberLineWrap { break-inside: avoid; } #numberLineWrap, #numberLineWrap * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  /* The overlay is drawn for the card's size, so on paper the card has a size of its own (the same one the page takes on for the moment
+     it measures, see beforeprint) and the arcs land on the ticks. */
+  @media print { html #pane-numberline #numberLineWrap { width: 6.6in; max-width: none; height: 3in; min-height: 0; max-height: none; flex: none; margin: 0; } }
+  html #pane-numberline.nl-printing #numberLineWrap { width: 6.6in; max-width: none; height: 3in; min-height: 0; max-height: none; flex: none; margin: 0; }
   .nl-opts label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
   .nl-opts input, .nl-opts select { width: 7rem; font-family: inherit; font-size: .9rem; padding: .4rem .5rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
   .nl-opts select { width: auto; }
@@ -981,9 +985,13 @@
     var wid = function (v) { return textW(nlNum(v), fs, 400); };
     var need = Math.max(wid(r.min), wid(r.max), wid(0)) + 10, step = 1;
     [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].some(function (st) { step = st; return st * unit >= need; });
-    var forced = {};
-    [r.min, r.max, 0].concat(usedValues()).forEach(function (v) { if (v >= r.min && v <= r.max) forced[v] = true; });
-    var fk = Object.keys(forced).map(Number);
+    var forced = {}, fk = [];
+    // numbers that must stay, most important first (the ends and 0, then the start and landings in order); two that would touch cannot both stay, except markers, which all stay as they always did
+    [r.min, r.max, 0].concat(usedValues()).forEach(function (v) {
+      if (v < r.min || v > r.max || forced[v] === true) return;
+      if (step > 1 && nlTool !== 'markers' && fk.some(function (k) { return Math.abs(k - v) * unit < (wid(v) + wid(k)) / 2 + 6; })) return;
+      forced[v] = true; fk.push(v);
+    });
     for (var v = r.min; v <= r.max; v++) {
       var show = forced[v] === true || (step === 1) || (v % step === 0);
       if (show && !forced[v] && step > 1) {   // a regular number beside one that must stay would touch it
@@ -1268,10 +1276,10 @@
       different tiers, a fixed step apart, so their tops keep clear of each other and a label is always nearest its own arc.
       A label that cannot go anywhere clear is left off (the readout has every jump); the last jump's never is. */
   function jumpScene(p, r, m) {
-    var items = [], leftOff = false;
+    var items = [];
     if (jumps.start === null || p.startOff) return { items: items, leftOff: false };
     var fs = m.fs, y0 = m.y0;
-    var base = fs * 0.68 + 28, gap = fs * 2;
+    var base = fs * 0.68 + 28, gap = fs * 2, gapOf = gap;
     var hMax = Math.max(base + 10, y0 - 4 - (fs * 0.65 + 8));
     function X(v) { return (v - r.min) / (r.max - r.min) * m.W; }
     var arcs = [];
@@ -1281,55 +1289,130 @@
     }
     // Heights: the wider of two arcs over the same ground is the lower (the narrower rides above it, so its top and its label
     // are clear of the wide arc's sides); equal widths go in the order jumped, the later one a step higher.
-    var byWidth = arcs.slice().sort(function (a, b) { return (b.hi - b.lo) - (a.hi - a.lo) || a.i - b.i; }), done = [];
-    byWidth.forEach(function (a) {
-      a.h = base + Math.min((a.hi - a.lo) * 0.15, 60);
-      done.forEach(function (o) { if (o.lo < a.hi - 1 && a.lo < o.hi - 1) a.h = Math.max(a.h, o.h + gap); });
-      done.push(a);
-    });
-    var top = 0;
-    arcs.forEach(function (a) { top = Math.max(top, a.h); });
-    if (top > hMax) arcs.forEach(function (a) { a.h = base + (a.h - base) * (hMax - base) / (top - base); });   // squeeze to fit, keeping the order
-    arcs.forEach(function (a) {
+    // Up to three jumps may try every other stacking order too, and keep the one that leaves every label.
+    var defaultSeq = arcs.slice().sort(function (a, b) { return (b.hi - b.lo) - (a.hi - a.lo) || a.i - b.i; });
+    function heights(seq) {
+      var done = [];
+      seq.forEach(function (a) {
+        a.h = base + Math.min((a.hi - a.lo) * 0.15, 60);
+        done.forEach(function (o) { if (o.lo < a.hi - 1 && a.lo < o.hi - 1) a.h = Math.max(a.h, o.h + gap); });
+        done.push(a);
+      });
+      var top = 0;
+      arcs.forEach(function (a) { top = Math.max(top, a.h); });
+      if (top > hMax) arcs.forEach(function (a) { a.h = base + (a.h - base) * (hMax - base) / (top - base); });   // squeeze to fit, keeping the order
+    }
+    // An arc is a cubic with both controls straight above its ends (steep sides, a flat top for its label). When a narrow arc's label
+    // is wider than the arc and an arc over the same ground would run through it, the outer arc leans outward a little (l1, l2: how far each end's control moves outward, or inward when negative) so its
+    // sides clear the label; it still starts and ends on its ticks.
+    function shape(a) {
+      var c = a.h / 0.75, sg = a.x2 >= a.x1 ? 1 : -1;
+      a.c1 = a.x1 - sg * a.l1; a.c2 = a.x2 + sg * a.l2; a.cy = c;
       a.poly = [];
-      var c = a.h / 0.75;   // a cubic with both controls straight above its ends: steep sides and a flat top, so its label has a flat place to sit
-      for (var k = 0; k <= 40; k++) { var u = k / 40, v = 1 - u; a.poly.push({ x: v * v * v * a.x1 + 3 * v * v * u * a.x1 + 3 * v * u * u * a.x2 + u * u * u * a.x2, y: y0 - 3 * v * v * u * c - 3 * v * u * u * c }); }
-    });
+      for (var k = 0; k <= 40; k++) { var u = k / 40, v = 1 - u; a.poly.push({ x: v * v * v * a.x1 + 3 * v * v * u * a.c1 + 3 * v * u * u * a.c2 + u * u * u * a.x2, y: y0 - 3 * v * v * u * c - 3 * v * u * u * c }); }
+    }
     var lastIdx = arcs.length - 1;
-    arcs.forEach(function (a) {
-      var fwd = a.x2 >= a.x1, ah = Math.max(2, Math.min(m.full ? 9 : 6, (a.hi - a.lo) * 0.25));
-      items.push({ k: 'path', d: 'M' + a.x1 + ' ' + y0 + ' C' + a.x1 + ' ' + (y0 - a.h / 0.75) + ' ' + a.x2 + ' ' + (y0 - a.h / 0.75) + ' ' + a.x2 + ' ' + y0,
-        stroke: 'accent', w: a.i === lastIdx ? m.lw + 2 : m.lw, dash: a.step < 0 ? '8 6' : '', fill: 'none' });
-      items.push({ k: 'path', d: 'M' + a.x2 + ' ' + (y0 - 4) + ' L' + (a.x2 - ah) + ' ' + (y0 - 4 - 2 * ah) + ' L' + (a.x2 + ah) + ' ' + (y0 - 4 - 2 * ah) + ' Z', stroke: 'accent', w: 1, dash: '', fill: 'accent' });
-    });
-    for (var j = 1; j < p.pts.length; j++) items.push({ k: 'circle', x: X(p.pts[j]), y: y0, r: m.full ? 6 : 5, fill: 'accent', stroke: 'ink', w: 1.5 });
-    items.push({ k: 'circle', x: X(p.pts[0]), y: y0, r: m.full ? 9 : 7, fill: 'ink', stroke: 'ink', w: 1 });
     // labels, the last jump's first, then the first, then the rest
     var order = [];
     for (var q = 0; q < arcs.length; q++) order.push(q);
     order.sort(function (a, b) { var pa = a === lastIdx ? 0 : a === 0 ? 1 : 2, pb = b === lastIdx ? 0 : b === 0 ? 1 : 2; return pa - pb || a - b; });
-    var placed = [];
     var tries = [0.5];
     for (var tt = 0.03; tt < 0.4; tt += 0.03) tries.push(0.5 - tt, 0.5 + tt);
-    order.forEach(function (idx) {
-      var a = arcs[idx], t = jumpName(a.step), done = false;
-      for (var c = 0; c < tries.length + (idx === lastIdx ? 1 : 0) && !done; c++) {
-        var force = c === tries.length;   // the last jump's label is never left off: it goes at the top whatever is near
-        var u = force ? 0.5 : tries[c], cc = a.h / 0.75, v = 1 - u;   // u: how far along the arc (0.5 is the top)
-        var cx = v * v * v * a.x1 + 3 * v * v * u * a.x1 + 3 * v * u * u * a.x2 + u * u * u * a.x2, py = y0 - 3 * v * v * u * cc - 3 * v * u * u * cc;
-        var y = py + fs * 0.36, bx = labelBox(t, cx, y, fs);
-        if (!force) {
-          if (bx.l < -26 || bx.r > m.W + 26 || bx.t < 2 || bx.b > y0 - 22) continue;
-          if (placed.some(function (o) { return boxesTouch(o, bx); })) continue;
-          if (arcs.some(function (o) { return o !== a && polyHitsBox(o.poly, bx); })) continue;
+    function at(a, u) { var v = 1 - u; return { x: v * v * v * a.x1 + 3 * v * v * u * a.c1 + 3 * v * u * u * a.c2 + u * u * u * a.x2, y: y0 - 3 * v * v * u * a.cy - 3 * v * u * u * a.cy }; }
+    function place() {
+      var placed = [], res = [], lost = [];
+      order.forEach(function (idx) {
+        var a = arcs[idx], t = jumpName(a.step), done = false;
+        for (var c = 0; c < tries.length + (idx === lastIdx ? 1 : 0) && !done; c++) {
+          var force = c === tries.length;   // the last jump's label is never left off: it goes at the top whatever is near
+          var pt = at(a, force ? 0.5 : tries[c]), cx = pt.x, y = pt.y + fs * 0.36, bx = labelBox(t, cx, y, fs);
+          if (!force) {
+            if (bx.l < -26 || bx.r > m.W + 26 || bx.t < 2 || bx.b > y0 - 22) continue;
+            if (placed.some(function (o) { return boxesTouch(o, bx); })) continue;
+            if (arcs.some(function (o) { return o !== a && polyHitsBox(o.poly, bx); })) continue;
+          }
+          placed.push(bx);
+          res.push({ k: 'text', x: cx, y: y, t: t, size: fs, fill: 'ink', halo: true, jump: a.i, forced: force });
+          done = true;
         }
-        placed.push(bx);
-        items.push({ k: 'text', x: cx, y: y, t: t, size: fs, fill: 'ink', halo: true, jump: a.i, forced: force });
-        done = true;
+        if (!done) lost.push(idx);
+      });
+      return { res: res, lost: lost };
+    }
+    // One layout: heights for a stacking order, labels placed; an arc over a label that is wider than its own arc leans aside to clear it.
+    function arrange(seq, withLean) {
+      heights(seq);
+      arcs.forEach(function (a) { a.l1 = 0; a.l2 = 0; shape(a); });
+      var out = place();
+      for (var pass = 0; pass < 6 && out.lost.length && withLean; pass++) {
+        var moved = false;
+        out.lost.forEach(function (idx) {
+          var a = arcs[idx], fixed = false;
+          for (var ti = 0; ti < 9 && !fixed; ti++) {   // the label's places along its arc, the top first
+            var pt = at(a, tries[ti]), bx = labelBox(jumpName(a.step), pt.x, pt.y + fs * 0.36, fs);
+            if (bx.l < -26 || bx.r > m.W + 26 || bx.t < 2 || bx.b > y0 - 22) continue;
+            var saved = arcs.map(function (o) { return [o.l1, o.l2]; }), allOk = true;
+            arcs.forEach(function (o) {
+              if (o === a || !allOk || !polyHitsBox(o.poly, bx)) return;
+              var s1 = o.l1, s2 = o.l2, tried = [], got = false;
+              for (var e1 = -24; e1 <= 144; e1 += 12) for (var e2 = -24; e2 <= 144; e2 += 12) if (e1 !== s1 || e2 !== s2) tried.push([e1, e2]);
+              tried.sort(function (u, v) { return Math.abs(u[0]) + Math.abs(u[1]) - Math.abs(v[0]) - Math.abs(v[1]); });
+              for (var k = 0; k < tried.length && !got; k++) {
+                o.l1 = tried[k][0]; o.l2 = tried[k][1]; shape(o);
+                if (!polyHitsBox(o.poly, bx) && o.poly.every(function (q) { return q.x > -22 && q.x < m.W + 22; })) got = true;
+              }
+              if (!got) allOk = false;
+            });
+            if (allOk) { fixed = true; moved = true; } else arcs.forEach(function (o, oi) { o.l1 = saved[oi][0]; o.l2 = saved[oi][1]; shape(o); });
+          }
+        });
+        if (!moved) break;
+        var again = place();
+        if (again.lost.length <= out.lost.length) out = again; else break;
       }
-      if (!done) leftOff = true;
+      // still a label short: a narrow arc between two others may ride higher, above their steep sides, so its label has room
+      if (arcs.length <= 3) out.lost.slice().forEach(function (idx) {
+        var a = arcs[idx], h0 = a.h, ok = false;
+        if (out.lost.indexOf(idx) < 0) return;
+        for (var h = h0 + fs * 0.8; h <= hMax && !ok; h += fs * 0.8) {
+          a.h = h; shape(a);
+          var again = place();
+          if (again.lost.length < out.lost.length) { out = again; ok = true; }
+        }
+        if (!ok) { a.h = h0; shape(a); }
+      });
+      return out;
+    }
+    var out = arrange(defaultSeq, false);
+    if (out.lost.length && arcs.length <= 3) {
+      // Up to three jumps keep every label: another stacking order, a wider step between tiers, then arcs that lean aside.
+      var perms = arcs.length === 2 ? [[0, 1], [1, 0]] : arcs.length === 3 ? [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] : [[0]];
+      var tryList = [];
+      [1, 1.4, 1.8].forEach(function (gs) { perms.forEach(function (pm) { tryList.push([gs, pm]); }); });
+      var best = null;
+      [false, true].forEach(function (withLean) {
+        for (var ti2 = 0; ti2 < tryList.length && !(best && best.lost === 0); ti2++) {
+          gap = gapOf * tryList[ti2][0];
+          var o2 = arrange(tryList[ti2][1].map(function (k) { return arcs[k]; }), withLean);
+          if (!best || o2.lost.length < best.lost) best = { lost: o2.lost.length, gs: tryList[ti2][0], pm: tryList[ti2][1], lean: withLean };
+        }
+      });
+      gap = gapOf * best.gs;
+      out = arrange(best.pm.map(function (k) { return arcs[k]; }), best.lean);
+      gap = gapOf;
+    }
+    arcs.forEach(function (a) {
+      var ah = Math.max(2, Math.min(m.full ? 9 : 6, (a.hi - a.lo) * 0.25));
+      var dx = a.x2 - a.c2, dy = a.cy, dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl;   // the way the arc is heading as it lands (down and a little aside)
+      var tx = a.x2 + ux * 0, ty = y0 - 4, bxm = tx - ux * 2 * ah, bym = ty - uy * 2 * ah;
+      items.push({ k: 'path', d: 'M' + a.x1 + ' ' + y0 + ' C' + a.c1 + ' ' + (y0 - a.cy) + ' ' + a.c2 + ' ' + (y0 - a.cy) + ' ' + a.x2 + ' ' + y0,
+        stroke: 'accent', w: a.i === lastIdx ? m.lw + 2 : m.lw, dash: a.step < 0 ? '8 6' : '', fill: 'none' });
+      items.push({ k: 'path', d: 'M' + tx + ' ' + ty + ' L' + (bxm - uy * ah) + ' ' + (bym + ux * ah) + ' L' + (bxm + uy * ah) + ' ' + (bym - ux * ah) + ' Z', stroke: 'accent', w: 1, dash: '', fill: 'accent' });
     });
-    return { items: items, leftOff: leftOff };
+    for (var j = 1; j < p.pts.length; j++) items.push({ k: 'circle', x: X(p.pts[j]), y: y0, r: m.full ? 6 : 5, fill: 'accent', stroke: 'ink', w: 1.5 });
+    items.push({ k: 'circle', x: X(p.pts[0]), y: y0, r: m.full ? 9 : 7, fill: 'ink', stroke: 'ink', w: 1 });
+    out.res.forEach(function (it) { items.push(it); });
+    return { items: items, leftOff: out.lost.length > 0 };
   }
 
   /* -- inequality: a circle and a ray -- */
@@ -1502,6 +1585,9 @@
     if (document.activeElement !== nlDistB) nlDistB.value = dist.length > 1 ? String(dist[1]) : '';
   }
   new ResizeObserver(function () { renderTools(); }).observe(nlWrap);
+  // On paper the card has its own size (CSS above); draw the overlay for that size, then for the screen again.
+  window.addEventListener('beforeprint', function () { nlPane.classList.add('nl-printing'); renderTools(); });
+  window.addEventListener('afterprint', function () { nlPane.classList.remove('nl-printing'); renderTools(); });
 
   function toolChanged() { renderTools(); touch(); }
 
