@@ -14789,6 +14789,13 @@ every year the same unit comes around.
   (a brace and "|−3 − 4| = 7") beside Markers, which stays the default. Saved inside the board's `line` only when used;
   the line's PNG snapshot (it was blank) now draws the line and the tool. `smoke-number-line-tools.mjs`. Fractions on the
   line are not built.
+- **080 number line: print.** On paper the line and its ticks now print, but the tool's overlay is laid out for the screen's
+  width (it should be redrawn at print size, e.g. on `beforeprint` with a print-width card, or drawn as real lines in the
+  card), and the whole pane prints with its controls; a "Print number line" that prints the card, its sum and nothing else
+  is the proper fix (AI-465, 2026-12-23).
+- **080 number line: crowded jumps.** About one random problem in ten of 4 to 6 jumps over the same few units leaves a label
+  off (the pane says so; the sum has them all). Arcs below the line for backward jumps would clear most of it if the tick
+  numbers can be moved out of the way (AI-465, 2026-12-23).
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each

@@ -188,6 +188,9 @@
      markers are put away (they stay in the saved board) so the arcs and rays have the line to themselves. */
   .nl-tools { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: end; margin-bottom: 1rem; }
   .nl-toolset, .nl-opts { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: end; }
+  .nl-thin { display: none; }
+  /* On paper the line, its ticks and the overlay's fills must print: backgrounds are off by default in a print. */
+  @media print { #numberLineWrap { break-inside: avoid; } #numberLineWrap, #numberLineWrap * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   .nl-opts label { display: block; font-weight: 600; font-size: .82rem; margin-bottom: .3rem; }
   .nl-opts input, .nl-opts select { width: 7rem; font-family: inherit; font-size: .9rem; padding: .4rem .5rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
   .nl-opts select { width: auto; }
@@ -195,8 +198,8 @@
   #nlOverlay { position: absolute; left: 2rem; right: 2rem; top: 0; bottom: 0; width: calc(100% - 4rem); height: 100%; overflow: visible; pointer-events: none; }
   #nlOverlay text { font-weight: 600; text-anchor: middle; }
   #pane-numberline.nl-tool-on #nlMarkers { visibility: hidden; }
-  #pane-numberline.nl-tool-on #numberLineWrap { cursor: crosshair; height: 40vh; min-height: 320px; }
-  #pane-numberline.nl-tool-on #nlLine, #pane-numberline.nl-tool-on #nlTicks, #pane-numberline.nl-tool-on #nlMarkers { top: 68%; }  /* the room is above the line, where the arcs and labels go */
+  #pane-numberline.nl-tool-on #numberLineWrap { cursor: crosshair; height: 44vh; min-height: 340px; }
+  #pane-numberline.nl-tool-on #nlLine, #pane-numberline.nl-tool-on #nlTicks, #pane-numberline.nl-tool-on #nlMarkers { top: 84%; }  /* the room is above the line, where the arcs and labels go */
   #nlReadout { margin: .8rem 0 0; font-size: 1.2rem; line-height: 1.35; }
   #nlReadoutMain { font-weight: 700; display: block; }
   .nl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -231,7 +234,7 @@
   #pane-numberline.is-fullscreen #rebuildLineBtn,
   #pane-numberline.is-fullscreen #snapshotLineBtn { display: none; }
   #pane-numberline.is-fullscreen .nl-controls { justify-content: flex-end; }
-  #pane-numberline.is-fullscreen #numberLineWrap { flex: 1; height: auto; margin: auto 0; max-height: 60vh; }
+  #pane-numberline.is-fullscreen #numberLineWrap { flex: 1; height: auto; margin: auto 0; max-height: 64vh; min-height: 200px; }
   #pane-numberline.is-fullscreen .nl-tick-label { font-size: 1.5rem; top: 18px; }
   #pane-numberline.is-fullscreen .nl-tick { height: 20px; top: -9px; }
   #pane-numberline.is-fullscreen #nlLine { height: 3px; }
@@ -341,6 +344,7 @@
       <div id="nlMarkers"></div>
       <svg id="nlOverlay" aria-hidden="true" focusable="false"></svg>
     </div>
+    <p id="nlOffNote" class="nl-hint" role="status" hidden></p>
     <p id="nlReadout" aria-live="polite" hidden><span id="nlReadoutMain"></span><span class="nl-sr">. </span><span id="nlReadoutExtra"></span> <span id="nlReadoutNote"></span></p>
   </div>
 
@@ -924,11 +928,18 @@
   var nlMax = document.getElementById('nlMax');
   var markers = [];
 
-  function nlRange() {
+  /* One range at a time. The boxes are what is being typed; nlR is the range the line has been built
+     for, and the ticks, the markers, a tool's overlay and its readout, and what a click means all come
+     from it. It is taken from the boxes when they are committed (a change, Rebuild line, a board loaded). */
+  var MAX_SPAN = 2000;
+  function readRange() {
     var min = parseInt(nlMin.value, 10); var max = parseInt(nlMax.value, 10);
     if (isNaN(min)) min = -10; if (isNaN(max) || max <= min) max = min + 20;
     return { min: min, max: max };
   }
+  var nlR = { min: -10, max: 10 };
+  function commitRange() { nlR = readRange(); }
+  function nlRange() { return nlR; }
 
   function valueToPercent(v) {
     var r = nlRange();
@@ -948,10 +959,48 @@
       html += '<div class="nl-tick-label" style="left:' + pct + '%;">' + nlNum(v) + '</div>';
     }
     nlTicks.innerHTML = html;
+    layoutTickLabels();
+  }
+
+  /** Thins the NUMBERS (never the ticks) only where they would touch: every 2nd, 5th, 10th... from 0, always keeping both ends,
+      0 and every value the tool or a marker is using. Where they all fit nothing is hidden. */
+  function usedValues() {
+    var r = nlR, u = [];
+    if (nlTool === 'markers') u = markers.slice();
+    else if (nlTool === 'jumps') u = jumpPath(r).pts;
+    else if (nlTool === 'inequality') { if (ray.at !== null) u = [ray.at]; }
+    else u = dist.slice();
+    return u.filter(function (v) { return v >= r.min && v <= r.max; });
+  }
+  function layoutTickLabels() {
+    var r = nlR, labels = nlTicks.querySelectorAll('.nl-tick-label');
+    if (labels.length !== r.max - r.min + 1) return;
+    var W = nlLine.getBoundingClientRect().width;
+    if (!(W > 0)) return;
+    var fs = parseFloat(getComputedStyle(labels[0]).fontSize) || 12, unit = W / (r.max - r.min);
+    var wid = function (v) { return textW(nlNum(v), fs, 400); };
+    var need = Math.max(wid(r.min), wid(r.max), wid(0)) + 10, step = 1;
+    [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].some(function (st) { step = st; return st * unit >= need; });
+    var forced = {};
+    [r.min, r.max, 0].concat(usedValues()).forEach(function (v) { if (v >= r.min && v <= r.max) forced[v] = true; });
+    var fk = Object.keys(forced).map(Number);
+    for (var v = r.min; v <= r.max; v++) {
+      var show = forced[v] === true || (step === 1) || (v % step === 0);
+      if (show && !forced[v] && step > 1) {   // a regular number beside one that must stay would touch it
+        for (var i = 0; i < fk.length; i++) if (Math.abs(fk[i] - v) * unit < (wid(v) + wid(fk[i])) / 2 + 6) { show = false; break; }
+      }
+      labels[v - r.min].classList.toggle('nl-thin', !show);
+    }
   }
 
   function renderMarkers() {
+    var off = markers.filter(function (v) { return v < nlR.min || v > nlR.max; }).length;
+    if (nlTool === 'markers') {
+      nlOffNote.hidden = !off;
+      nlOffNote.textContent = off ? (off === 1 ? '1 marker is' : off + ' markers are') + ' off the line (' + nlNum(nlR.min) + ' to ' + nlNum(nlR.max) + ') and not drawn; ' + (off === 1 ? 'it comes' : 'they come') + ' back if the line is widened.' : '';
+    }
     nlMarkers.innerHTML = markers.map(function (v, i) {
+      if (v < nlR.min || v > nlR.max) return '';
       return '<div class="nl-marker" data-idx="' + i + '" style="left:' + valueToPercent(v) + '%;">&#9650;</div>';
     }).join('');
     nlMarkers.querySelectorAll('.nl-marker').forEach(function (mEl) {
@@ -972,10 +1021,11 @@
       mEl.addEventListener('pointerup', function () {
         if (!dragging) return;
         dragging = false;
+        layoutTickLabels();
         if (!moved) {
           var idx = parseInt(mEl.getAttribute('data-idx'), 10);
           markers.splice(idx, 1);
-          renderMarkers();
+          renderMarkers(); layoutTickLabels();
         }
         touch();
       });
@@ -987,22 +1037,31 @@
     var rect = nlLine.getBoundingClientRect();
     var pct = (ev.clientX - rect.left) / rect.width * 100;
     markers.push(percentToValue(pct));
-    renderMarkers();
+    renderMarkers(); layoutTickLabels();
     touch();
   });
 
   document.getElementById('rebuildLineBtn').addEventListener('click', function () {
-    markers = [];
-    resetToolWork();
+    var span = readRange(); span = span.max - span.min;
+    if (span > MAX_SPAN) { refuseRange(); return; }
+    commitRange();
+    // As it always was, Rebuild clears the markers; but not hidden work: with a tool chosen, or a tool's work kept, it only rebuilds the line.
+    if (nlTool === 'markers' && !hasToolWork()) markers = [];
+    setNote('');
     buildTicks(); renderMarkers();
     renderTools();
     touch();
   });
   document.getElementById('clearMarkersBtn').addEventListener('click', function () {
     markers = [];
-    renderMarkers();
+    renderMarkers(); layoutTickLabels();
     touch();
   });
+  /** A range wider than the line can draw is turned down, with the reason, and the boxes go back. */
+  function refuseRange() {
+    nlMin.value = nlR.min; nlMax.value = nlR.max;
+    setStatus('That line is too long to draw: use a range of at most ' + MAX_SPAN.toLocaleString('en-US') + ' steps (like ' + nlNum(-1000) + ' to 1,000).');
+  }
 
   /* ---------- number line tools: jumps (WM11) ----------
      Markers (above) is the line as it always was. A tool draws an SVG overlay
@@ -1033,6 +1092,7 @@
   var nlRayDir = document.getElementById('nlRayDir');
   var nlDistA = document.getElementById('nlDistA');
   var nlDistB = document.getElementById('nlDistB');
+  var nlOffNote = document.getElementById('nlOffNote');
   var nlHint = document.querySelector('#pane-numberline .nl-hint');
   var NL_HINT = {
     markers: nlHint.textContent,
@@ -1049,7 +1109,8 @@
   function wholeIn(v, limit) { return typeof v === 'number' && isFinite(v) && Math.round(v) === v && Math.abs(v) <= limit ? v : null; }
 
   function emptyJumps() { return { start: null, steps: [] }; }
-  function resetToolWork() { jumps = emptyJumps(); ray.at = null; dist = []; setNote(''); }
+  function toolHasWork() { return nlTool === 'jumps' ? jumps.start !== null : nlTool === 'inequality' ? ray.at !== null : nlTool === 'distance' ? dist.length > 0 : false; }
+  function hasToolWork() { return jumps.start !== null || jumps.steps.length > 0 || ray.at !== null || dist.length > 0; }
 
   /** What a record's line may say about the tools, with anything unreadable left out (and counted). */
   function cleanTools(line) {
@@ -1103,7 +1164,12 @@
     applyToolUi();
   }
 
-  function setNote(msg) { if (nlReadoutNote.textContent !== msg) nlReadoutNote.textContent = msg; }
+  var noteFlip = false;
+  /** The same refusal twice must be announced twice: a live region speaks only a change, so the second is written with an invisible mark. */
+  function setNote(msg) {
+    if (msg && nlReadoutNote.textContent.replace(/\u200b/g, '') === msg) { noteFlip = !noteFlip; msg += noteFlip ? '\u200b' : ''; }
+    if (nlReadoutNote.textContent !== msg) nlReadoutNote.textContent = msg;
+  }
   function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
 
   function applyToolUi() {
@@ -1113,15 +1179,17 @@
     document.getElementById('nlOptsJumps').hidden = nlTool !== 'jumps';
     document.getElementById('nlOptsIneq').hidden = nlTool !== 'inequality';
     document.getElementById('nlOptsDist').hidden = nlTool !== 'distance';
+    document.getElementById('clearMarkersBtn').hidden = nlTool !== 'markers';
     nlPane.classList.toggle('nl-tool-on', nlTool !== 'markers');
     nlReadout.hidden = nlTool === 'markers';
     nlHint.textContent = NL_HINT[nlTool];
+    renderMarkers();
   }
 
   /* -- measuring: one 1:1 pixel space shared by the overlay and the labels' collision tests -- */
   var measureCtx = document.createElement('canvas').getContext('2d');
-  function textW(t, size) {
-    measureCtx.font = '600 ' + size + 'px ' + getComputedStyle(nlWrap).fontFamily;
+  function textW(t, size, weight) {
+    measureCtx.font = (weight || 600) + ' ' + size + 'px ' + getComputedStyle(nlWrap).fontFamily;
     return measureCtx.measureText(t).width;
   }
   /** The box a label covers: its centre x, baseline y, with a little air. */
@@ -1164,7 +1232,7 @@
     if (cur < r.min || cur > r.max) { res.startOff = true; return res; }
     for (var i = 0; i < jumps.steps.length; i++) {
       var nxt = cur + jumps.steps[i];
-      if (nxt < r.min || nxt > r.max) { res.off = { step: jumps.steps[i], from: cur, to: nxt }; break; }
+      if (nxt < r.min || nxt > r.max) { res.off = { step: jumps.steps[i], from: cur, to: nxt, later: jumps.steps.length - i - 1 }; break; }
       res.pts.push(nxt); cur = nxt;
     }
     res.n = res.pts.length - 1;
@@ -1172,7 +1240,8 @@
   }
 
   function offSentence(off, r) {
-    return 'A jump of ' + jumpName(off.step) + ' from ' + nlNum(off.from) + ' would leave the line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + '), so it is not drawn.';
+    var later = off.later > 0 ? (off.later === 1 ? ', nor is the jump after it' : ', nor are the ' + off.later + ' jumps after it') : '';
+    return 'A jump of ' + jumpName(off.step) + ' from ' + nlNum(off.from) + ' would leave the line (' + nlNum(r.min) + ' to ' + nlNum(r.max) + '), so it is not drawn' + later + '.';
   }
 
   function jumpsText(p, r) {
@@ -1194,58 +1263,73 @@
     return { main: main, extra: extra };
   }
 
-  /** The arcs, dots, arrowheads and labels for the jumps, as scene items. */
+  /** The arcs, dots, arrowheads and labels for the jumps: {items, leftOff}.
+      Each label sits ON its own arc (a card-coloured halo breaks the line there). Arcs that share ground ride
+      different tiers, a fixed step apart, so their tops keep clear of each other and a label is always nearest its own arc.
+      A label that cannot go anywhere clear is left off (the readout has every jump); the last jump's never is. */
   function jumpScene(p, r, m) {
-    var items = [];
-    if (jumps.start === null || p.startOff) return items;
-    var fs = m.fs, y0 = m.y0, labelRoom = fs * 1.25 + 10;
-    var hMax = Math.max(22, y0 - 6 - labelRoom);
+    var items = [], leftOff = false;
+    if (jumps.start === null || p.startOff) return { items: items, leftOff: false };
+    var fs = m.fs, y0 = m.y0;
+    var base = fs * 0.68 + 28, gap = fs * 2;
+    var hMax = Math.max(base + 10, y0 - 4 - (fs * 0.65 + 8));
     function X(v) { return (v - r.min) / (r.max - r.min) * m.W; }
-    var arcs = [], maxTier = 0;
-    for (var i = 0; i < p.n; i++) {   // an arc that would sit on an earlier one rides a tier higher
+    var arcs = [];
+    for (var i = 0; i < p.n; i++) {
       var x1 = X(p.pts[i]), x2 = X(p.pts[i + 1]), lo = Math.min(x1, x2), hi = Math.max(x1, x2);
-      var tier = 0;
-      while (arcs.some(function (a) { return a.tier === tier && a.lo < hi - 1 && lo < a.hi - 1; })) tier++;
-      maxTier = Math.max(maxTier, tier);
-      arcs.push({ i: i, x1: x1, x2: x2, lo: lo, hi: hi, tier: tier, step: jumps.steps[i] });
+      arcs.push({ i: i, x1: x1, x2: x2, lo: lo, hi: hi, step: jumps.steps[i], h: 0 });
     }
-    var dT = Math.max(8, Math.min(fs * 1.4, (hMax - 18) / (maxTier + 1.5)));
-    arcs.forEach(function (a) {
-      a.h = Math.min(hMax, Math.min(hMax * 0.6, Math.max(18, (a.hi - a.lo) * 0.42)) + a.tier * dT);
-      a.poly = [];
-      for (var k = 0; k <= 32; k++) { var an = Math.PI * k / 32; a.poly.push({ x: (a.x1 + a.x2) / 2 + (a.x1 - a.x2) / 2 * Math.cos(an), y: y0 - a.h * Math.sin(an) }); }
+    // Heights: the wider of two arcs over the same ground is the lower (the narrower rides above it, so its top and its label
+    // are clear of the wide arc's sides); equal widths go in the order jumped, the later one a step higher.
+    var byWidth = arcs.slice().sort(function (a, b) { return (b.hi - b.lo) - (a.hi - a.lo) || a.i - b.i; }), done = [];
+    byWidth.forEach(function (a) {
+      a.h = base + Math.min((a.hi - a.lo) * 0.15, 60);
+      done.forEach(function (o) { if (o.lo < a.hi - 1 && a.lo < o.hi - 1) a.h = Math.max(a.h, o.h + gap); });
+      done.push(a);
     });
+    var top = 0;
+    arcs.forEach(function (a) { top = Math.max(top, a.h); });
+    if (top > hMax) arcs.forEach(function (a) { a.h = base + (a.h - base) * (hMax - base) / (top - base); });   // squeeze to fit, keeping the order
     arcs.forEach(function (a) {
-      var fwd = a.x2 >= a.x1;
-      items.push({ k: 'path', d: 'M' + a.x1 + ' ' + y0 + ' A' + (a.hi - a.lo) / 2 + ' ' + a.h + ' 0 0 ' + (fwd ? 1 : 0) + ' ' + a.x2 + ' ' + y0,
-        stroke: 'accent', w: m.lw, dash: a.step < 0 ? '8 6' : '', fill: 'none' });
-      items.push({ k: 'path', d: 'M' + a.x2 + ' ' + (y0 - 4) + ' L' + (a.x2 - 6) + ' ' + (y0 - 16) + ' L' + (a.x2 + 6) + ' ' + (y0 - 16) + ' Z', stroke: 'accent', w: 1, dash: '', fill: 'accent' });
+      a.poly = [];
+      var c = a.h / 0.75;   // a cubic with both controls straight above its ends: steep sides and a flat top, so its label has a flat place to sit
+      for (var k = 0; k <= 40; k++) { var u = k / 40, v = 1 - u; a.poly.push({ x: v * v * v * a.x1 + 3 * v * v * u * a.x1 + 3 * v * u * u * a.x2 + u * u * u * a.x2, y: y0 - 3 * v * v * u * c - 3 * v * u * u * c }); }
+    });
+    var lastIdx = arcs.length - 1;
+    arcs.forEach(function (a) {
+      var fwd = a.x2 >= a.x1, ah = Math.max(2, Math.min(m.full ? 9 : 6, (a.hi - a.lo) * 0.25));
+      items.push({ k: 'path', d: 'M' + a.x1 + ' ' + y0 + ' C' + a.x1 + ' ' + (y0 - a.h / 0.75) + ' ' + a.x2 + ' ' + (y0 - a.h / 0.75) + ' ' + a.x2 + ' ' + y0,
+        stroke: 'accent', w: a.i === lastIdx ? m.lw + 2 : m.lw, dash: a.step < 0 ? '8 6' : '', fill: 'none' });
+      items.push({ k: 'path', d: 'M' + a.x2 + ' ' + (y0 - 4) + ' L' + (a.x2 - ah) + ' ' + (y0 - 4 - 2 * ah) + ' L' + (a.x2 + ah) + ' ' + (y0 - 4 - 2 * ah) + ' Z', stroke: 'accent', w: 1, dash: '', fill: 'accent' });
     });
     for (var j = 1; j < p.pts.length; j++) items.push({ k: 'circle', x: X(p.pts[j]), y: y0, r: m.full ? 6 : 5, fill: 'accent', stroke: 'ink', w: 1.5 });
     items.push({ k: 'circle', x: X(p.pts[0]), y: y0, r: m.full ? 9 : 7, fill: 'ink', stroke: 'ink', w: 1 });
-    // labels: first and last first, then the rest; one that would touch another label or any arc is left out (the readout has every jump)
+    // labels, the last jump's first, then the first, then the rest
     var order = [];
     for (var q = 0; q < arcs.length; q++) order.push(q);
-    order.sort(function (a, b) { var pa = (a === 0 || a === arcs.length - 1) ? 0 : 1, pb = (b === 0 || b === arcs.length - 1) ? 0 : 1; return pa - pb || a - b; });
+    order.sort(function (a, b) { var pa = a === lastIdx ? 0 : a === 0 ? 1 : 2, pb = b === lastIdx ? 0 : b === 0 ? 1 : 2; return pa - pb || a - b; });
     var placed = [];
+    var tries = [0.5];
+    for (var tt = 0.03; tt < 0.4; tt += 0.03) tries.push(0.5 - tt, 0.5 + tt);
     order.forEach(function (idx) {
-      var a = arcs[idx], t = jumpName(a.step);
-      // at the top of its arc if that is clear, else a little way round it, else above the crowd
-      var tries = [[90, 0], [72, 0], [108, 0], [54, 0], [126, 0], [38, 0], [142, 0], [90, 1], [90, 2], [90, 3]];
-      for (var c = 0; c < tries.length; c++) {
-        var an = tries[c][0] * Math.PI / 180, side = c % 2 === 1 ? 1 : -1;
-        var cx = (a.x1 + a.x2) / 2 + (a.hi - a.lo) / 2 * Math.cos(an) * side;
-        var y = y0 - a.h * Math.sin(an) - (fs * 0.3 + 8) - tries[c][1] * fs * 1.3;
-        var bx = labelBox(t, cx, y, fs);
-        if (bx.l < -26 || bx.r > m.W + 26 || bx.t < 2) continue;
-        if (placed.some(function (o) { return boxesTouch(o, bx); })) continue;
-        if (arcs.some(function (o) { return (c === 0 && o === a ? false : polyHitsBox(o.poly, bx)); })) continue;
+      var a = arcs[idx], t = jumpName(a.step), done = false;
+      for (var c = 0; c < tries.length + (idx === lastIdx ? 1 : 0) && !done; c++) {
+        var force = c === tries.length;   // the last jump's label is never left off: it goes at the top whatever is near
+        var u = force ? 0.5 : tries[c], cc = a.h / 0.75, v = 1 - u;   // u: how far along the arc (0.5 is the top)
+        var cx = v * v * v * a.x1 + 3 * v * v * u * a.x1 + 3 * v * u * u * a.x2 + u * u * u * a.x2, py = y0 - 3 * v * v * u * cc - 3 * v * u * u * cc;
+        var y = py + fs * 0.36, bx = labelBox(t, cx, y, fs);
+        if (!force) {
+          if (bx.l < -26 || bx.r > m.W + 26 || bx.t < 2 || bx.b > y0 - 22) continue;
+          if (placed.some(function (o) { return boxesTouch(o, bx); })) continue;
+          if (arcs.some(function (o) { return o !== a && polyHitsBox(o.poly, bx); })) continue;
+        }
         placed.push(bx);
-        items.push({ k: 'text', x: cx, y: y, t: t, size: fs, fill: 'ink' });
-        return;
+        items.push({ k: 'text', x: cx, y: y, t: t, size: fs, fill: 'ink', halo: true, jump: a.i, forced: force });
+        done = true;
       }
+      if (!done) leftOff = true;
     });
-    return items;
+    return { items: items, leftOff: leftOff };
   }
 
   /* -- inequality: a circle and a ray -- */
@@ -1266,7 +1350,8 @@
     var x = (ray.at - r.min) / (r.max - r.min) * m.W, y0 = m.y0, fs = m.fs, rad = m.full ? 11 : 9;
     var end = ray.dir === 'right' ? m.W : 0, sgn = ray.dir === 'right' ? 1 : -1;
     items.push({ k: 'path', d: 'M' + x + ' ' + y0 + ' L' + end + ' ' + y0, stroke: 'accent', w: m.full ? 8 : 6, dash: '', fill: 'none' });
-    items.push({ k: 'path', d: 'M' + (end + sgn * 18) + ' ' + y0 + ' L' + end + ' ' + (y0 - 10) + ' L' + end + ' ' + (y0 + 10) + ' Z', stroke: 'accent', w: 1, dash: '', fill: 'accent' });
+    var ab = sgn > 0 ? Math.max(end, x + rad) : Math.min(end, x - rad), al = m.full ? 22 : 18, aw = m.full ? 12 : 10;   // the arrow starts clear of the circle, so a ray at the very end of the line still shows it
+    items.push({ k: 'path', d: 'M' + (ab + sgn * al) + ' ' + y0 + ' L' + ab + ' ' + (y0 - aw) + ' L' + ab + ' ' + (y0 + aw) + ' Z', stroke: 'accent', w: 1, dash: '', fill: 'accent' });
     items.push({ k: 'circle', x: x, y: y0, r: rad, fill: ray.closed ? 'accent' : 'card', stroke: 'accent', w: m.full ? 4 : 3 });
     var t = rayLabel(), y = y0 - rad - fs * 0.3 - 11, cx = x, bx = labelBox(t, cx, y, fs);
     if (bx.l < -26) cx += -26 - bx.l; else if (bx.r > m.W + 26) cx -= bx.r - (m.W + 26);
@@ -1316,14 +1401,17 @@
     while (nlOverlay.firstChild) nlOverlay.removeChild(nlOverlay.firstChild);
     if (!m) return;
     nlOverlay.setAttribute('viewBox', '0 0 ' + m.W + ' ' + m.H);
-    nlOverlay.setAttribute('preserveAspectRatio', 'none');
+    nlOverlay.setAttribute('preserveAspectRatio', 'xMinYMin meet');
     items.forEach(function (it) {
       var el;
       if (it.k === 'text') {
         el = document.createElementNS(SVGNS, 'text');
         el.setAttribute('x', it.x); el.setAttribute('y', it.y);
         el.setAttribute('font-size', it.size);
+        if (it.jump !== undefined) el.setAttribute('data-jump', it.jump);
+        if (it.forced) el.setAttribute('data-forced', '1');
         el.style.fill = COLOR_VAR[it.fill];
+        if (it.halo) { el.style.stroke = 'var(--card)'; el.style.strokeWidth = 7; el.style.paintOrder = 'stroke'; el.setAttribute('stroke-linejoin', 'round'); }
         el.textContent = it.t;
       } else {
         el = document.createElementNS(SVGNS, it.k === 'circle' ? 'circle' : 'path');
@@ -1356,6 +1444,7 @@
         ctx.fillStyle = sceneColor(it.fill);
         ctx.font = '600 ' + it.size + 'px ' + family;
         ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        if (it.halo) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.strokeText(it.t, it.x, it.y); }
         ctx.fillText(it.t, it.x, it.y);
       } else {
         var path = null;
@@ -1374,11 +1463,11 @@
 
   /** Everything the current tool shows: its scene and its words. */
   function toolModel() {
-    var r = nlRange(), m = nlMetrics(), items = [], t = { main: '', extra: '' };
+    var r = nlRange(), m = nlMetrics(), items = [], labelNote = '', t = { main: '', extra: '' };
     if (nlTool === 'jumps') {
       var p = jumpPath(r);
       t = jumpsText(p, r);
-      if (m) items = jumpScene(p, r, m);
+      if (m) { var js = jumpScene(p, r, m); items = js.items; labelNote = js.leftOff ? 'Some jump labels are left off; the sum below shows them all.' : ''; }
     } else if (nlTool === 'inequality') {
       t = rayText(r);
       if (m) items = rayScene(r, m);
@@ -1386,11 +1475,11 @@
       t = distText(r);
       if (m) items = distScene(r, m);
     }
-    return { items: items, text: t, m: m };
+    return { items: items, text: t, m: m, labelNote: labelNote };
   }
 
   function renderTools() {
-    if (nlTool === 'markers') { drawSvg([], null); return; }
+    if (nlTool === 'markers') { drawSvg([], null); layoutTickLabels(); return; }
     // The readout's height can change the card's (on stage the card takes what the readout leaves), so
     // measure again after writing the words, and draw for the size it settled at.
     var model, pass = 0, again;
@@ -1403,6 +1492,8 @@
       pass++;
     } while (again && pass < 4);
     drawSvg(model.items, model.m);
+    nlOffNote.textContent = model.labelNote; nlOffNote.hidden = !model.labelNote;
+    layoutTickLabels();
     if (document.activeElement !== nlStart) nlStart.value = jumps.start === null ? '' : String(jumps.start);
     if (document.activeElement !== nlRayAt) nlRayAt.value = ray.at === null ? '' : String(ray.at);
     nlRayCircle.value = ray.closed ? 'closed' : 'open';
@@ -1430,7 +1521,7 @@
     if (Math.abs(n) > MAX_STEP) { setNote('That jump is too long. Use a jump from ' + MINUS + '1,000 to 1,000.'); return false; }
     var p = jumpPath(r);
     if (p.startOff) { setNote('The start is off the line. Move the start onto the line first.'); return false; }
-    if (p.off) { setNote('The last jump would leave the line, so it is not drawn. Undo it first.'); return false; }
+    if (p.off) { setNote(offSentence(p.off, r) + ' Undo jumps back to it first.'); return false; }
     if (jumps.steps.length >= MAX_JUMPS) { setNote('That is ' + MAX_JUMPS + ' jumps, the most one line holds. Clear jumps to start again.'); return false; }
     var from = p.pts[p.n], to = from + n;
     if (to < r.min || to > r.max) {
@@ -1499,7 +1590,7 @@
     var input = which === 0 ? nlDistA : nlDistB;
     var p = pointFrom(input, which === 0 ? 'first point' : 'second point');
     if (!p) { renderTools(); input.value = dist.length > which ? String(dist[which]) : ''; return; }
-    if (p.empty) { dist = which === 0 ? [] : dist.slice(0, 1); setNote(''); toolChanged(); return; }
+    if (p.empty) { dist = which === 0 ? dist.slice(1) : dist.slice(0, 1); setNote(''); toolChanged(); return; }
     if (which === 1 && !dist.length) { setNote('Pick the first point first.'); input.value = ''; renderTools(); return; }
     dist[which] = p.value; setNote(''); toolChanged();
   }
@@ -1609,6 +1700,9 @@
       if (typeof line.max === 'number') nlMax.value = line.max;
       markers = Array.isArray(line.markers) ? line.markers.filter(function (v) { return typeof v === 'number'; }) : [];
       applyToolsFrom(line);
+      var rr = readRange();
+      if (rr.max - rr.min > MAX_SPAN) { nlMin.value = -10; nlMax.value = 10; }
+      commitRange();
       matEl.checked = st.mat === true;
       frameEl.checked = st.frame === true && !matEl.checked;
       applyMatUi();
@@ -1829,7 +1923,11 @@
 
   [nlMin, nlMax].forEach(function (input) {
     input.addEventListener('change', function () {
-      if (nlTool !== 'markers') buildTicks();   // a tool's overlay follows the range, so the ticks do too
+      var span = readRange(); span = span.max - span.min;
+      if (span > MAX_SPAN) { refuseRange(); return; }
+      commitRange();
+      setNote('');   // a refusal made for the old range may no longer be true
+      buildTicks(); renderMarkers();
       renderTools();
       touch();
     });
@@ -1967,8 +2065,18 @@
     var rect = containerEl.getBoundingClientRect();
     var withMat = containerEl === board && matOn();
     var withFrame = containerEl === board && frameOn();
-    var withTool = containerEl === nlWrap && nlTool !== 'markers';
-    var strip = withMat || withFrame || withTool ? READOUT_STRIP : 0;   // the readout, written under the board
+    var withTool = containerEl === nlWrap && nlTool !== 'markers' && toolHasWork();   // nothing drawn yet: no prompt in the picture
+    var toolLines = [];
+    if (withTool) {   // a long sum is wrapped, and the picture is as tall as it needs
+      measureCtx.font = '600 24px Georgia, "Times New Roman", serif';
+      var cur = '';
+      nlReadoutMain.textContent.split(' ').forEach(function (w) {
+        var tryLine = cur ? cur + ' ' + w : w;
+        if (cur && measureCtx.measureText(tryLine).width > rect.width - 24) { toolLines.push(cur); cur = w; } else cur = tryLine;
+      });
+      if (cur) toolLines.push(cur);
+    }
+    var strip = withTool ? toolLines.length * 30 + 18 : (withMat || withFrame ? READOUT_STRIP : 0);   // the readout, written under the board
     var canvas = document.createElement('canvas');
     canvas.width = Math.round(rect.width * SNAP_SCALE); canvas.height = Math.round((rect.height + strip) * SNAP_SCALE);
     canvas.style.width = rect.width + 'px';
@@ -2008,7 +2116,8 @@
       ctx.font = '600 24px Georgia, "Times New Roman", serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(withTool ? nlReadoutMain.textContent : readoutText.textContent, 12, rect.height + strip / 2);
+      if (withTool) toolLines.forEach(function (ln, i) { ctx.fillText(ln, 12, rect.height + 9 + 15 + i * 30); });
+      else ctx.fillText(readoutText.textContent, 12, rect.height + strip / 2);
     }
     var preview = document.getElementById('snapshotPreview');
     preview.innerHTML = '<p style="font-size:.85rem;color:var(--muted);margin:0 0 .4rem;">' + previewLabel + ' &mdash; right-click to save, or use the download link below.</p>';
