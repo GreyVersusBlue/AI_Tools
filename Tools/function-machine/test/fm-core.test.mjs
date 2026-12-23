@@ -252,7 +252,7 @@ function checks(F, report) {
             const want = F.evaluate(pair.r2, F.evaluate(pair.r1, x));
             if (evalText(c.text, x) !== want || evalText(c.simple, x) !== want || F.evaluate(c.rule, x) !== want) bad++;
           }
-          for (const t of [c.text, c.simple]) if (/\+ -|(^|[^\d])1x|(^|[^\d])0x|[+−] 0( |$)|\(\)|  | $/.test(t)) shape++;
+          for (const t of [c.text, c.simple]) if (/\+ -|(^|[^\d])1x|(^|[^\d])0x|[+−] 0( |$)|\(\)| {2}| $/.test(t)) shape++;
           if (c.identity || c.text === 'y = x' || c.simple === 'y = x') ident++;
           if (F.swapMatters(pair)) { matters++; if (level === 1) matters1++; }
           const lv = k => ['add', 'sub', 'mul'].includes(k) ? 1 : 2;
