@@ -279,6 +279,9 @@ const PT_SONNET = { form: 'sonnet', title: 'A Long Invented Sonnet', overrides: 
   lines: Array.from({ length: 14 }, (_, i) => 'This is an invented line number ' + (i + 1) + ' of ten beats'),
   analysis: Object.fromEntries(['title', 'paraphrase', 'connotation', 'attitude', 'shift', 'titleAgain', 'theme'].map(k => [k, PT_LONG])) };
 
+const PT_MARKED = { form: 'free', title: 'A Marked Poem', overrides: {}, analysis: {}, lines: ['Tell me not in mournful numbers', 'Life is but an empty dream'],
+  stresses: [[['tell', '/'], ['me', 'x'], ['not', '/'], ['in', 'x'], ['mournful', '/x'], ['numbers', '/x']], [['life', '/'], ['is', 'x'], ['but', '/'], ['an', 'x'], ['empty', '/x'], ['dream', '/']]] };
+
 // 093: the built-in example, read from its own file, and a matrix of six made-up sources with long names
 const SCM = (() => { const c = {}; c.window = c; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/source-corroboration-matrix/scm-example.js'), 'utf8'), c); return c.ScmExample; })();
 const scmExample = over => ({ ...SCM.doc(), ...over });
@@ -1351,17 +1354,20 @@ export const TOOLS = [
   {
     // 112 (AI-159, E20): portrait Letter; the form's blank template, the blank TPCASTT sheet and the filled one
     // (the poem and the answers), each with its Preview. A sonnet's template is fourteen lines on one page
-    n: '112', file: '112-poetry-toolkit.html', piece: '.pt-sheet tr, .pt-sheet .pt-poem', paper: LETTER, several: true,
+    n: '112', file: '112-poetry-toolkit.html', piece: '.pt-sheet tr, .pt-sheet .pt-poem, .pt-marked .pm-row', paper: LETTER, several: true,
     buttons: [
       { preview: 'previewTemplateBtn', print: 'printTemplateBtn', what: ' template', label: 'Preview template' },
       { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank sheet', label: 'Preview blank sheet' },
       { preview: 'previewFilledBtn', print: 'printFilledBtn', what: ' filled sheet', label: 'Preview filled sheet' },
+      { preview: 'previewMarkedBtn', print: 'printMarkedBtn', what: ' marked poem', label: 'Preview marked poem' },
     ],
+    off: { name: 'no marks yet', doc: null, buttons: ['previewMarkedBtn'] },
     store: s => s.doc ? [['pt:list', JSON.stringify(['Poem'])], ['pt:current', 'Poem'], ['pt:data:Poem', JSON.stringify(s.doc)]] : [],
     states: [
-      { name: 'a first visit (an empty haiku)', doc: null, pages: [1, 1, 1] },
-      { name: 'a five-line limerick, short answers', doc: { form: 'limerick', title: 'A Made-Up Limerick', lines: ['A line', 'a line', 'a line', 'a line', 'a line'], overrides: {}, analysis: { theme: 'Short.' } }, pages: [1, 1, 1] },
-      { name: 'a sonnet with long answers', doc: PT_SONNET, pages: [1, 1, 2] },
+      { name: 'a first visit (an empty haiku)', doc: null, pages: [1, 1, 1, 0] },
+      { name: 'a five-line limerick, short answers', doc: { form: 'limerick', title: 'A Made-Up Limerick', lines: ['A line', 'a line', 'a line', 'a line', 'a line'], overrides: {}, analysis: { theme: 'Short.' } }, pages: [1, 1, 1, 0] },
+      { name: 'a sonnet with long answers', doc: PT_SONNET, pages: [1, 1, 2, 0] },
+      { name: 'a poem with stress marks (WE14)', doc: PT_MARKED, pages: [1, 1, 1, 1] },
     ],
   },
   {

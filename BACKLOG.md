@@ -15139,7 +15139,8 @@ list G28, v673): see HISTORY.*
 
 *`Tools/112-poetry-toolkit.html`, support in `Tools/poetry-toolkit/`.*
 
-- Wishlist WE14 (not built): meter (click syllables to mark stress; the tool names the feet and the meter) and new forms: tanka, diamante, villanelle, ballad stanza, ode, blank verse.
+- **Built — wishlist WE14 (AI-484, v1054): the Meter card (a chip per syllable, the line named from the teacher's marks, never a guess) and the forms tanka, diamante, villanelle (refrain check), ballad stanza, ode and blank verse. See HISTORY.**
+- Not built: syllable division in a word's spelling (marks sit above whole words); marks on a shared link; "anacrusis" (an extra opening syllable) as a named variation.
 
 
 ### 113 — Spelling List Builder

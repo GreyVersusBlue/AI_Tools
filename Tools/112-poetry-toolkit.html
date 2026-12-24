@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Poetry Toolkit</title>
-<meta name="description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Print a blank form template and a TPCASTT analysis sheet, blank or filled in, and project the poem large for modelling.">
+<meta name="description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic, free verse, tanka, diamante, villanelle, ballad stanza, ode or blank verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Mark each syllable stressed or unstressed to see the line named (iambic pentameter, trochaic tetrameter, or mixed). Print a blank template, a marked poem and a TPCASTT analysis sheet, and project the poem large for modelling.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/112-poetry-toolkit.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/112-poetry-toolkit.html">
 <meta property="og:title" content="Poetry Toolkit — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Print a blank form template and a TPCASTT analysis sheet, blank or filled in, and project the poem large for modelling.">
+<meta property="og:description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic, free verse, tanka, diamante, villanelle, ballad stanza, ode or blank verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Mark each syllable stressed or unstressed to see the line named (iambic pentameter, trochaic tetrameter, or mixed). Print a blank template, a marked poem and a TPCASTT analysis sheet, and project the poem large for modelling.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Poetry Toolkit — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Print a blank form template and a TPCASTT analysis sheet, blank or filled in, and project the poem large for modelling.">
+<meta name="twitter:description" content="Pick a form (haiku, limerick, sonnet, cinquain, acrostic, free verse, tanka, diamante, villanelle, ballad stanza, ode or blank verse), type or paste a poem, and see each line's syllable count against the form's target with its rhyme letter. Mark each syllable stressed or unstressed to see the line named (iambic pentameter, trochaic tetrameter, or mixed). Print a blank template, a marked poem and a TPCASTT analysis sheet, and project the poem large for modelling.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M7 9h12M7 15h16M7 21h9' fill='none' stroke='%231f3550' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M22 19l3 3 5-6' fill='none' stroke='%231f3550' stroke-width='2'/%3E%3C/svg%3E">
 <!-- 112 Poetry Toolkit (E20, AI-159, 2026-12-05).
@@ -38,6 +38,17 @@
      template with each line's target, and the TPCASTT sheet blank or filled,
      each with a Preview button. Ctrl+P with no button prints the template.
 
+     WE14 (AI-484, 2026-12-24): a Meter card under the poem. Each word has one
+     chip per syllable; the teacher marks it stressed or unstressed, and the
+     line is named from the marks (Tools/poetry-toolkit/pt-meter.js: "iambic
+     pentameter", "trochaic tetrameter", "mostly ...", "mixed"). The tool NEVER
+     guesses a stress and never says a line is wrong; a line with a syllable
+     left unmarked has no name, only how many are left. The marks ride in the
+     saved poem as an optional `stresses` list (absent until a syllable is
+     marked, so a poem with no marks is saved as it always was). Present has a
+     Meter view, one line at a time, and the print sheets can carry the marks.
+     Poem lines used in tests are the author's own or in the public domain.
+
      Every string a teacher typed (or a link carried) reaches the page through
      textContent or a form value; there is no markup sink in this file. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -49,6 +60,7 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="poetry-toolkit/pt-syllables.js"></script>
+<script src="poetry-toolkit/pt-meter.js"></script>
 <script src="poetry-toolkit/pt-forms.js"></script>
 <script src="poetry-toolkit/pt-model.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -133,8 +145,9 @@
   /* TPCASTT on screen */
   .tp-row { display: grid; grid-template-columns: 2.8rem 1fr; gap: .2rem .8rem; margin-bottom: .7rem; align-items: start; }
   .tp-letter { font-size: 1.7rem; font-weight: 800; line-height: 1; text-align: center; color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: .45rem 0; }
-  .printgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem 1.2rem; }
-  @media (max-width: 900px) { .printgrid { grid-template-columns: 1fr; } }
+  .printgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem 1.2rem; }
+  .check { display: flex; align-items: flex-start; gap: .5rem; font-weight: 600; font-size: .84rem; margin: 0 0 .6rem; }
+  .check input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; flex: none; }
   .printgrid h3 { font-size: .9rem; margin: 0 0 .35rem; }
 
   /* the word-count dialog */
@@ -145,35 +158,100 @@
   .count-choices button { min-width: 2.6rem; }
   .count-choices button[aria-pressed="true"] { outline: 3px solid var(--accent-2); outline-offset: 1px; }
 
+  /* ---- Meter: one chip per syllable (WE14, AI-484) ---- */
+  .mt-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .2rem 0 .7rem; }
+  .mt-keys { font-size: .84rem; color: var(--muted); margin: 0 0 .5rem; }
+  .mt-form { font-size: .86rem; margin: 0 0 .6rem; }
+  .mt-summary { font-weight: 600; margin: .5rem 0 0; }
+  .mt-list { list-style: none; margin: 0; padding: 0; }
+  .mt-line {
+    display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .35rem .6rem; align-items: start;
+    border: 1px solid var(--line); border-left-width: 5px; border-radius: 6px;
+    padding: .5rem .6rem; margin-bottom: .5rem; background: var(--card);
+  }
+  .mt-line.mt-named { border-left-color: var(--pt-match-line); }
+  .mt-line.mt-mostly { border-left-color: var(--pt-close-line); }
+  .mt-num { color: var(--muted); font-size: .8rem; padding-top: .7rem; }
+  .mt-words { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; min-width: 0; }
+  .mt-word { display: flex; flex-direction: column; gap: .2rem; min-width: 0; max-width: 100%; }
+  .mt-wordbtn {
+    font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1rem; text-align: left;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: .1rem .4rem; min-height: 1.7rem;
+  }
+  .mt-wordbtn:hover { background: var(--card-2); color: var(--ink); border-color: var(--line-strong); }
+  .mt-wordbtn sup { font-family: "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: .72rem; margin-left: .2rem; color: var(--accent-2); }
+  .mt-wordbtn.set { border-color: var(--accent); }
+  .mt-chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .mt-chip {
+    min-width: 44px; min-height: 44px; padding: 0; font-size: 1.5rem; font-weight: 700; line-height: 1;
+    background: var(--card); color: var(--ink); border: 2px dashed var(--line-strong); border-radius: 8px;
+  }
+  .mt-chip:hover { background: var(--card-2); color: var(--ink); border-color: var(--ink); }
+  .mt-chip[data-mark="/"] { border-style: solid; border-color: var(--accent); background: var(--card-2); }
+  .mt-chip[data-mark="x"] { border-style: double; border-width: 4px; border-color: var(--ink); background: var(--card); }
+  .mt-chip:focus-visible, .mt-wordbtn:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  .mt-result { grid-column: 2; min-width: 0; }
+  .mt-name { font-size: 1.1rem; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
+  .mt-name.is-left { font-weight: 600; color: var(--muted); font-size: .95rem; }
+  .mt-feet { font-size: .95rem; margin: .1rem 0 0; font-family: Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
+  .mt-notes { font-size: .84rem; color: var(--muted); margin: .15rem 0 0; }
+  .mt-clear { font-size: .8rem; padding: .25rem .6rem; margin-top: .3rem; min-height: 2rem; }
+  @media (max-width: 600px) { .mt-line { grid-template-columns: 1.6rem minmax(0, 1fr); gap: .3rem .4rem; padding: .45rem; } }
+  .pt-note { grid-column: 2 / -1; font-size: .84rem; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+  .pt-note.differs { color: var(--ink); font-weight: 600; }
+
   /* ---- Present: the poem, large, dark in both themes (see 072) ---- */
   #presentStage { display: none; }
   #presentStage.active {
     display: flex; flex-direction: column; align-items: center;
     position: fixed; inset: 0; z-index: 2147483000;
     background: #0c0f16; color: #f4f6fa;
-    padding: clamp(1.2rem, 3vw, 3rem) clamp(1.2rem, 4vw, 3.5rem);
-    overflow: auto;
+    padding: .7rem clamp(1rem, 3vw, 2.5rem);
+    overflow: auto; --pfs: 40px;
   }
   body.stage-presenting { overflow: hidden; }
-  .present-bar { position: absolute; top: 1rem; right: 1rem; display: flex; gap: .5rem; }
+  .present-bar { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-bottom: .4rem; }
   .present-bar button {
     background: rgba(255,255,255,.08); color: #f4f6fa; border: 1px solid rgba(255,255,255,.25);
-    border-radius: 8px; padding: .5rem .9rem; font-size: .85rem; font-weight: 600;
+    border-radius: 8px; padding: .25rem .8rem; font-size: 24px; font-weight: 600; line-height: 1.3;
   }
   .present-bar button:hover { background: rgba(255,255,255,.18); }
-  .present-content { width: min(94vw, 1500px); margin: 0 auto; }
-  .present-title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 4vw, 3.2rem); margin: 0 0 .1rem; text-align: center; }
-  .present-sub { font-size: clamp(1rem, 1.6vw, 1.4rem); color: #b9c2cf; margin: 0 0 1.2rem; text-align: center; }
+  .present-bar button:disabled { opacity: .45; cursor: not-allowed; }
+  .present-content { width: 100%; max-width: 1500px; margin: 0 auto; }
+  .present-title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 3.2vw, 2.6rem); margin: 0; text-align: center; line-height: 1.15; }
+  .present-head { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .9rem; margin: 0 0 .4rem; }
+  .present-sub { font-size: 24px; color: #b9c2cf; margin: 0; text-align: center; }
   .present-lines { list-style: none; margin: 0 auto; padding: 0; max-width: 72rem; }
-  .present-line { display: grid; grid-template-columns: 2.4em 1fr auto; gap: .6em; align-items: baseline; padding: .35em .6em; border-left: 6px solid transparent; margin-bottom: .2em; font-size: clamp(1.3rem, 2.6vw, 2.5rem); }
+  .present-line { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; gap: .6em; align-items: baseline; padding: .25em .6em; border-left: 6px solid transparent; margin-bottom: .1em; font-size: var(--pfs); line-height: 1.25; }
+  #presentStage.lv-compact .present-line { padding: .1em .3em; margin-bottom: 0; line-height: 1.15; }
+  #presentStage.lv-tight { padding-left: .5rem; padding-right: .5rem; }
+  #presentStage.lv-tight .present-line { padding: 0 .3em; margin-bottom: 0; line-height: 1.05; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: .3em; }
+  #presentStage.lv-tight .present-title { font-size: 1.7rem; }
+  #presentStage.lv-tight .present-head { margin-bottom: .2rem; }
   .present-line.st-match { border-left-color: #6cc07a; }
   .present-line.st-close { border-left-color: #e0a24a; }
   .present-rhyme { color: #8fb4d6; font-weight: 800; text-align: center; }
-  .present-words { font-family: Georgia, "Times New Roman", serif; }
-  .present-words span { margin-right: .35em; white-space: nowrap; }
-  .present-words sup { font-family: "Segoe UI", system-ui, sans-serif; font-size: .45em; color: #8fb4d6; font-weight: 700; margin-left: .1em; }
-  .present-total { font-size: .55em; color: #dbe7f3; white-space: nowrap; }
+  .present-words { font-family: Georgia, "Times New Roman", serif; display: flex; flex-wrap: wrap; gap: 0 .35em; }
+  .present-words span { white-space: nowrap; }
+  .present-words sup { font-family: "Segoe UI", system-ui, sans-serif; font-size: max(24px, .5em); color: #8fb4d6; font-weight: 700; margin-left: .1em; }
+  .present-total { font-size: max(24px, .55em); color: #dbe7f3; white-space: nowrap; text-align: right; }
+  .present-note { grid-column: 2 / -1; font-size: max(24px, .55em); color: #b9c2cf; }
+  .present-total.differs { color: #f4f6fa; font-weight: 600; }
   .present-empty { text-align: center; color: #8b95a6; font-style: italic; font-size: 1.5rem; }
+  /* Present, Meter view: one line at a time, its marks above the syllables of each word, and its name */
+  #presentStage.meterview { --pms: 48px; }
+  #presentStage.meterview .present-content { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  #presentStage.meterview .present-head { margin-bottom: .6rem; }
+  .pm-line { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em .7em; font-family: Georgia, "Times New Roman", serif; font-size: var(--pms); line-height: 1.12; margin: .2rem 0 .5rem; }
+  #presentStage.one-row .pm-line { flex-wrap: nowrap; justify-content: safe center; }
+  .pm-w { display: flex; flex-direction: column; align-items: center; }
+  .pm-m { font-size: .85em; letter-spacing: .3em; padding-left: .3em; color: #8fb4d6; font-weight: 700; white-space: pre; min-height: 1.1em; }
+  .pm-t { white-space: nowrap; }
+  .pm-name { text-align: center; font-size: max(24px, calc(var(--pms) * 1.15)); font-weight: 800; margin: .2rem 0; line-height: 1.1; }
+  .pm-name.is-left { font-size: max(24px, calc(var(--pms) * .7)); font-weight: 600; color: #dbe7f3; }
+  .pm-feet { text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: max(24px, calc(var(--pms) * .65)); color: #dbe7f3; margin: .1rem 0; }
+  .pm-notes { text-align: center; font-size: 24px; color: #b9c2cf; margin: .2rem auto 0; max-width: 60rem; line-height: 1.25; }
+  .pm-key { text-align: center; font-size: 24px; color: #b9c2cf; margin: .5rem 0 0; }
 
   /* ---- the printed sheets (on paper, or in the preview) ---- */
   .pt-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
@@ -186,6 +264,10 @@
   .pt-sheet.template td.pt-n { width: 7%; border-bottom: 0; font-weight: 700; }
   .pt-sheet.template td.pt-l { width: 7%; border-bottom: 0; font-size: 18pt; font-weight: 800; text-align: center; }
   .pt-sheet.template td.pt-t { width: 16%; border-bottom: 0; text-align: right; font-size: 9pt; }
+  .pt-sheet.template td.pt-t .pt-h { display: block; font-size: 8pt; font-style: italic; }
+  .pt-sheet.template.wide td.pt-t { width: 34%; }
+  .pt-sheet.template.dense td { height: .34in; }
+  .pt-sheet.template.dense td.pt-gap { height: .14in; }
   .pt-sheet.template td.pt-r { width: 6%; border-bottom: 0; text-align: center; font-weight: 700; font-size: 11pt; }
   .pt-sheet.template .pt-sb { break-inside: avoid; }
   .pt-sheet.template td.pt-gap { height: .18in; border-bottom: 0; }
@@ -195,6 +277,16 @@
   .pt-sheet.tpcastt td.tp-q b { display: block; font-size: 11pt; margin-bottom: 2pt; }
   .pt-sheet.tpcastt td.tp-a { font-size: 10.5pt; }
   .pt-sheet.tpcastt.blank td.tp-a { height: 1.05in; }
+  .pt-sheet .pt-marked { font-family: Georgia, "Times New Roman", serif; font-size: 11pt; margin: 0 0 8pt; padding: 6pt 8pt; border: .8pt solid #000; }
+  .pt-marked .pm-row { display: flex; justify-content: space-between; gap: 8pt; align-items: flex-end; break-inside: avoid; margin: 0 0 2pt; }
+  .pt-marked .pm-words { display: flex; flex-wrap: wrap; gap: 0 4pt; min-width: 0; }
+  .pt-marked .pw { display: inline-flex; flex-direction: column; align-items: center; }
+  .pt-marked .pwm { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; font-weight: 700; letter-spacing: 1.5pt; padding-left: 1.5pt; min-height: 10pt; line-height: 10pt; white-space: pre; }
+  .pt-marked .pwt { white-space: nowrap; line-height: 1.15; }
+  .pt-marked .pn { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; font-weight: 700; text-align: right; flex: none; max-width: 30%; }
+  .pt-marked .pm-gap { height: 6pt; }
+  .pt-sheet.marked .pt-marked { border: 0; padding: 0; font-size: 12pt; }
+  .pt-sheet.marked.dense .pt-marked { font-size: 10.5pt; }
   .pt-sheet.tpcastt .pt-poem { font-family: Georgia, "Times New Roman", serif; font-size: 11pt; white-space: pre-wrap; margin: 0 0 8pt; padding: 6pt 8pt; border: .8pt solid #000; break-inside: avoid; }
 </style>
 </head>
@@ -254,8 +346,24 @@
         <ol class="counted" id="countedList" aria-labelledby="countedHead" aria-describedby="countedHint"></ol>
         <p class="pt-empty" id="countedEmpty">Type or paste a poem to see its counts.</p>
         <p class="pt-more" id="moreNote"></p>
+        <p class="pt-more" id="refrainNote" aria-live="polite"></p>
       </div>
     </div>
+  </div>
+
+  <div class="card" id="meterCard">
+    <h2 id="meterHead">Meter</h2>
+    <p class="hint" id="meterHint">Mark each syllable as stressed or unstressed and the line is named from your marks. The tool never guesses a stress and never says a line is wrong: it only says what your marks scan as. A word's syllable count is a guess too: click the word to change it, and the marks on your other words stay.</p>
+    <p class="mt-keys" id="meterKeys">Click a syllable to step it through stressed, unstressed and not marked. Or move with the arrow keys and press S for stressed, U for unstressed, Backspace to clear.</p>
+    <p class="mt-keys" id="meterLegend"><b>/</b> stressed, <b>∪</b> unstressed, <b>·</b> not marked yet.</p>
+    <p class="mt-form" id="meterForm" hidden></p>
+    <div class="mt-bar">
+      <button type="button" class="secondary" id="undoMarksBtn" hidden>Undo last mark change</button>
+      <button type="button" class="secondary" id="clearMarksBtn" hidden>Clear all marks</button>
+    </div>
+    <ol class="mt-list" id="meterList" aria-labelledby="meterHead"></ol>
+    <p class="pt-empty" id="meterEmpty">Type or paste a poem above, then mark its syllables here.</p>
+    <p class="mt-summary" id="meterSummary" aria-live="polite"></p>
   </div>
 
   <div class="card" id="tpCard">
@@ -286,9 +394,18 @@
       <div>
         <h3>Filled TPCASTT sheet</h3>
         <p class="hint">This poem and the answers above, as a model.</p>
+        <label class="check" for="printMarks"><input type="checkbox" id="printMarks"> <span>Show the stress marks and meter names on the poem</span></label>
         <div class="btnrow">
           <button type="button" class="secondary" id="previewFilledBtn">Preview filled sheet</button>
           <button type="button" id="printFilledBtn">Print filled sheet</button>
+        </div>
+      </div>
+      <div>
+        <h3>Marked poem</h3>
+        <p class="hint" id="markedHint">The poem with your stress marks above its syllables and the name of each line's meter.</p>
+        <div class="btnrow">
+          <button type="button" class="secondary" id="previewMarkedBtn">Preview marked poem</button>
+          <button type="button" id="printMarkedBtn">Print marked poem</button>
         </div>
       </div>
     </div>
@@ -307,6 +424,9 @@
 
 <div id="presentStage" aria-hidden="true" role="dialog" aria-label="Present the poem">
   <div class="present-bar">
+    <button type="button" id="presentViewBtn" hidden>Meter view</button>
+    <button type="button" id="presentPrevBtn" hidden>Previous line</button>
+    <button type="button" id="presentNextBtn" hidden>Next line</button>
     <button type="button" id="presentCountsBtn" aria-pressed="true">Hide word counts</button>
     <button type="button" id="presentExitBtn" title="Exit presentation (Esc)">Exit presentation</button>
   </div>
@@ -328,10 +448,12 @@
 
   var els = {};
   ['presentBtn', 'projName', 'projSwitch', 'newBtn', 'shareBtn', 'delBtn', 'note', 'poemCard', 'formSelect', 'formAbout',
-   'titleInput', 'linesInput', 'countedList', 'countedEmpty', 'moreNote', 'tpRows', 'templateHint',
+   'titleInput', 'linesInput', 'countedList', 'countedEmpty', 'moreNote', 'refrainNote', 'tpRows', 'templateHint',
    'previewTemplateBtn', 'printTemplateBtn', 'previewBlankBtn', 'printBlankBtn', 'previewFilledBtn', 'printFilledBtn',
    'countDialog', 'countHead', 'countGuess', 'countChoices', 'countResetBtn', 'countCloseBtn',
-   'presentStage', 'presentCountsBtn', 'presentExitBtn', 'presentContent', 'printArea'
+   'presentStage', 'presentCountsBtn', 'presentExitBtn', 'presentContent', 'printArea',
+   'meterCard', 'meterList', 'meterEmpty', 'meterSummary', 'meterForm', 'undoMarksBtn', 'clearMarksBtn',
+   'presentViewBtn', 'presentPrevBtn', 'presentNextBtn', 'printMarks', 'markedHint', 'previewMarkedBtn', 'printMarkedBtn'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function el(tag, cls, text) {
@@ -437,6 +559,15 @@
 
   /* ---------- the counted lines ---------- */
   function totalText(row) {
+    if (row.unit === 'words') {
+      var wn = row.count + (row.count === 1 ? ' word' : ' words');
+      if (row.extra) return wn + ' \u00B7 extra line';
+      if (!row.target) return wn;
+      var wt = F.targetText(row.target) + (row.target.max === 1 ? ' word' : ' words');
+      if (row.status === 'match') return '\u2713 ' + wn + ' (target ' + F.targetText(row.target) + ')';
+      if (row.status === 'close') return 'close: ' + wn + ' (target ' + wt + ')';
+      return wn + ' (target ' + wt + ')';
+    }
     var about = row.unsure ? 'about ' : '';
     var n = row.n + (row.n === 1 ? ' syllable' : ' syllables');
     if (row.letter) return row.letter.ok ? '✓ starts with ' + row.letter.want : 'should start with ' + row.letter.want;
@@ -447,6 +578,19 @@
     if (row.status === 'close') return 'close: ' + about + n + ' (target ' + t + ')';
     return about + n + ' (target ' + t + ')';
   }
+
+  /* A line's own note (the diamante's job for the line, a refrain's check): { text, differs } or null. */
+  function lineNote(row) {
+    if (row.holds && !row.extra) return { text: 'This line holds ' + row.holds + '.', differs: false };
+    var r = row.refrain;
+    if (!r) return null;
+    var first = r.first + 1;
+    if (r.original) return { text: 'Refrain: this line comes back as ' + joinNums(r.repeats.map(function (x) { return x + 1; })) + '.', differs: false };
+    if (r.state === 'same') return { text: '\u2713 Refrain: repeats line ' + first + '.', differs: false };
+    if (r.state === 'differs') return { text: 'Refrain: line ' + (row.index + 1) + ' differs from line ' + first + '. Small changes in a refrain are often made on purpose.', differs: true };
+    return { text: 'Refrain: repeats line ' + first + '.', differs: false };
+  }
+  function joinNums(a) { return a.length < 2 ? 'line ' + a.join('') : 'lines ' + a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 
   function renderCounted() {
     var rows = M.counted(doc);
@@ -472,6 +616,8 @@
       });
       li.appendChild(ws);
       li.appendChild(el('span', 'pt-total', totalText(row)));
+      var note = lineNote(row);
+      if (note) li.appendChild(el('p', 'pt-note' + (note.differs ? ' differs' : ''), note.text));
       els.countedList.appendChild(li);
     });
     els.countedEmpty.hidden = rows.length > 0;
@@ -481,25 +627,31 @@
       var left = want - rows.length;
       var f = F.get(doc.form);
       if (f.acrostic) more = left + ' more ' + (left === 1 ? 'line' : 'lines') + ' to go: ' + F.acrosticLetters(doc.title).slice(rows.length).join(', ') + '.';
+      else if (!f.targets) more = left + ' more ' + (left === 1 ? 'line' : 'lines') + ' to go (' + want + ' in all).';
       else {
         var ts = [];
         for (var i = rows.length; i < want; i++) ts.push(F.targetText(F.target(doc.form, i)));
-        more = left + ' more ' + (left === 1 ? 'line' : 'lines') + ' to go: ' + ts.join(', ') + ' syllables.';
+        more = left + ' more ' + (left === 1 ? 'line' : 'lines') + ' to go: ' + ts.join(', ') + (f.unit === 'words' ? ' words.' : ' syllables.');
       }
     } else if (F.get(doc.form).acrostic && !F.acrosticLetters(doc.title).length) {
       more = 'Give the poem a title: the first letters of the lines spell it.';
     }
     els.moreNote.textContent = more;
+    var bad = rows.filter(function (r) { return r.refrain && r.refrain.state === 'differs'; });
+    els.refrainNote.textContent = bad.length
+      ? 'Refrains: ' + joinNums(bad.map(function (r) { return r.index + 1; })) + (bad.length === 1 ? ' differs' : ' differ') + ' from the line ' + (bad.length === 1 ? 'it repeats' : 'each repeats') +
+        '. Small changes in a refrain are often made on purpose, so this is a note, not a mistake.'
+      : '';
   }
 
   /* ---------- a word's count, set by the teacher ---------- */
-  var counting = null;
-  function openCount(w) {
-    counting = w;
+  var counting = null, countFrom = 'counted';
+  function openCount(w, from) {
+    counting = w; countFrom = from || 'counted';
     els.countHead.textContent = 'Syllables in "' + w.text + '"';
     var alts = S.alternatives(w.text);
     els.countGuess.textContent = 'The counter says ' + w.guess + (alts ? ', but it could be ' + alts.filter(function (a) { return a !== w.guess; }).join(' or ') : '') +
-      '. Your choice applies to this word everywhere in this poem.';
+      '. Your choice applies to this word everywhere in this poem; the marks on your other words stay.';
     els.countChoices.textContent = '';
     for (var n = 1; n <= 8; n++) {
       (function (n) {
@@ -521,13 +673,189 @@
     if (!counting) return;
     var key = counting.key;
     if (n === null) delete doc.overrides[key]; else doc.overrides[key] = n;
-    saveDoc(); closeCount(); renderCounted();
-    var back = els.countedList.querySelector('.pt-word[data-key="' + key.replace(/[^a-z0-9]/g, '') + '"]');
+    saveDoc(); closeCount(); renderCounted(); renderMeter();
+    var back = (countFrom === 'meter' ? els.meterList : els.countedList).querySelector((countFrom === 'meter' ? '.mt-wordbtn' : '.pt-word') + '[data-key="' + key.replace(/[^a-z0-9]/g, '') + '"]');
     if (back) back.focus();
     counting = null;
   }
   els.countResetBtn.addEventListener('click', function () { setOverride(null); });
   els.countCloseBtn.addEventListener('click', closeCount);
+
+  /* ---------- Meter: a chip for every syllable (WE14) ---------- */
+  var GLYPH = { '/': '/', 'x': '\u222A', '.': '·' };
+  var KEY_TEXT = '/ stressed \u00B7 \u222A unstressed';
+  var STATE_WORD = { '/': 'stressed', 'x': 'unstressed', '.': 'not marked yet' };
+  var undoStack = [];
+  var active = { at: -1, wi: 0, si: 0 };      // the chip with the one tab stop
+  function glyphs(marks, sep) { return marks.split('').map(function (c) { return GLYPH[c] || c; }).join(sep || ''); }
+  function feetText(feet) { return feet.map(function (f) { return glyphs(f.marks); }).join(' | '); }
+  function leftText(m) {
+    if (m.state === 'incomplete') return m.left + (m.left === 1 ? ' syllable' : ' syllables') + ' left to mark';
+    return '';
+  }
+  function resultText(m, row) {
+    if (m.state === 'named' || m.state === 'mostly') return m.label;
+    if (m.state === 'mixed') return 'mixed';
+    if (m.state === 'short') return 'too short to name';
+    if (m.state === 'long') return 'too long to name';
+    if (m.state === 'incomplete') return leftText(m) + (row.anyMark ? '' : ' (nothing marked yet)');
+    return '';
+  }
+  function updateMarkControls() {
+    var any = M.hasMarks(doc);
+    var top = undoStack[undoStack.length - 1];
+    els.undoMarksBtn.hidden = !(top && top.key === textKey());
+    els.clearMarksBtn.hidden = !any;
+    els.printMarks.disabled = !any;
+    if (!any) els.printMarks.checked = false;
+    els.previewMarkedBtn.disabled = els.printMarkedBtn.disabled = !any;
+    els.markedHint.textContent = any ? 'The poem with your stress marks above its syllables and the name of each line\'s meter.' : 'Mark some syllables in the Meter card first; the marks and meter names are what this prints.';
+  }
+  function textKey() { return doc.lines.join('\n'); }
+  function pushUndo() { undoStack.push({ key: textKey(), json: M.marksJSON(doc) }); if (undoStack.length > 80) undoStack.shift(); }
+  var memo = M.textMemo();
+  function afterMarks() { saveDoc(); renderMeter(); }
+
+  function renderMeter() {
+    memo.remember(doc.lines, doc.stresses);
+    var P = window.PtMeter, rows = M.meterRows(doc), list = els.meterList;
+    list.textContent = '';
+    els.meterEmpty.hidden = rows.length > 0;
+    var f = F.get(doc.form);
+    els.meterForm.hidden = !f.meter;
+    els.meterForm.textContent = f.meter ? f.name + ' is ' + f.meter + '. The meter name below is what your marks scan as; it is never checked against the form.' : '';
+    var chipCount = 0;
+    rows.forEach(function (row) {
+      var m = row.meter, named = m && (m.state === 'named' || m.state === 'mostly');
+      var li = el('li', 'mt-line' + (m && m.state === 'named' ? ' mt-named' : m && m.state === 'mostly' ? ' mt-mostly' : ''));
+      li.appendChild(el('span', 'mt-num', String(row.index + 1)));
+      var ws = el('div', 'mt-words');
+      ws.setAttribute('role', 'group');
+      ws.setAttribute('aria-label', 'Line ' + (row.index + 1));
+      row.words.forEach(function (w, wi) {
+        var box = el('div', 'mt-word');
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', w.text);
+        var wb = el('button', 'mt-wordbtn' + (w.set ? ' set' : ''));
+        wb.type = 'button';
+        wb.appendChild(document.createTextNode(w.text));
+        wb.appendChild(el('sup', '', String(w.n) + (w.unsure ? '?' : '')));
+        wb.dataset.key = w.key;
+        wb.setAttribute('aria-label', w.text + ', ' + w.n + (w.n === 1 ? ' syllable' : ' syllables') + (w.unsure ? ', not sure' : '') + (w.set ? ', set by you' : '') + '. Change the count');
+        wb.addEventListener('click', function () { openCount(w, 'meter'); });
+        box.appendChild(wb);
+        var chips = el('div', 'mt-chips');
+        var marks = row.wordMarks[wi];
+        for (var si = 0; si < w.n; si++) {
+          var ch = marks.charAt(si) || '.';
+          var b = el('button', 'mt-chip', GLYPH[ch]);
+          b.type = 'button';
+          b.dataset.at = String(row.at); b.dataset.wi = String(wi); b.dataset.si = String(si); b.dataset.mark = ch;
+          b.setAttribute('aria-label', 'word ' + (wi + 1) + ', syllable ' + (si + 1) + ': ' + STATE_WORD[ch]);
+          b.tabIndex = -1;
+          chips.appendChild(b); chipCount++;
+        }
+        box.appendChild(chips);
+        ws.appendChild(box);
+      });
+      li.appendChild(ws);
+      var res = el('div', 'mt-result');
+      var txt = resultText(m, row);
+      var nm = el('p', 'mt-name' + (named || m.state === 'mixed' || m.state === 'short' || m.state === 'long' ? '' : ' is-left'), txt);
+      res.appendChild(nm);
+      if (named && m.feet.length) {
+        var ft = el('p', 'mt-feet', feetText(m.feet));
+        ft.setAttribute('aria-label', 'feet: ' + m.feet.map(function (x) { return x.name; }).join(', '));
+        res.appendChild(ft);
+      }
+      var notes = [];
+      if (m && m.notes) notes = notes.concat(m.notes);
+      if (m && m.alt) notes.push('The same marks can also be read as ' + m.alt + '.');
+      if (m && (m.state === 'mixed' || m.state === 'mostly') && m.detail) notes.push(m.detail);
+      if (notes.length) res.appendChild(el('p', 'mt-notes', notes.join(' ')));
+      if (row.anyMark) {
+        var cl = el('button', 'secondary mt-clear', 'Clear marks on this line');
+        cl.type = 'button';
+        cl.setAttribute('aria-label', 'Clear the marks on line ' + (row.index + 1));
+        cl.addEventListener('click', function () { pushUndo(); M.clearLineMarks(doc, row.at); pendingFocus = { at: row.at, wi: 0, si: 0 }; afterMarks(); });
+        res.appendChild(cl);
+      }
+      li.appendChild(res);
+      list.appendChild(li);
+    });
+    // the one tab stop
+    var all = list.querySelectorAll('.mt-chip'), cur = null;
+    for (var i = 0; i < all.length; i++) if (+all[i].dataset.at === active.at && +all[i].dataset.wi === active.wi && +all[i].dataset.si === active.si) cur = all[i];
+    if (!cur && all.length) { cur = all[0]; active = { at: +cur.dataset.at, wi: +cur.dataset.wi, si: +cur.dataset.si }; }
+    if (cur) cur.tabIndex = 0;
+    els.meterSummary.textContent = rows.length ? P.summarize(rows.map(function (r) { return r.meter; })) : '';
+    updateMarkControls();
+    if (pendingFocus) { var pf = pendingFocus; pendingFocus = null; var t = chipAt(pf.at, pf.wi, pf.si); if (t) { setActive(t); t.focus(); } }
+  }
+  var pendingFocus = null;
+  function chipAt(at, wi, si) { return els.meterList.querySelector('.mt-chip[data-at="' + at + '"][data-wi="' + wi + '"][data-si="' + si + '"]'); }
+  function setActive(chip) {
+    var old = els.meterList.querySelector('.mt-chip[tabindex="0"]');
+    if (old && old !== chip) old.tabIndex = -1;
+    chip.tabIndex = 0;
+    active = { at: +chip.dataset.at, wi: +chip.dataset.wi, si: +chip.dataset.si };
+  }
+  function markChip(chip, ch, advance) {
+    var at = +chip.dataset.at, wi = +chip.dataset.wi, si = +chip.dataset.si;
+    var all = [].slice.call(els.meterList.querySelectorAll('.mt-chip')), pos = all.indexOf(chip);
+    if (chip.dataset.mark !== ch) { pushUndo(); M.setMark(doc, at, wi, si, ch); saveDoc(); }
+    var next = advance && all[pos + 1] ? all[pos + 1] : chip;
+    pendingFocus = { at: +next.dataset.at, wi: +next.dataset.wi, si: +next.dataset.si };
+    renderMeter();
+  }
+  els.meterList.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.mt-chip') : null;
+    if (!chip) return;
+    var cycle = { '.': '/', '/': 'x', 'x': '.' };
+    markChip(chip, cycle[chip.dataset.mark], false);
+  });
+  els.meterList.addEventListener('focusin', function (e) { var chip = e.target.closest ? e.target.closest('.mt-chip') : null; if (chip) setActive(chip); });
+  els.meterList.addEventListener('keydown', function (e) {
+    var chip = e.target.closest ? e.target.closest('.mt-chip') : null;
+    if (!chip || e.ctrlKey || e.metaKey || e.altKey) return;
+    var all = [].slice.call(els.meterList.querySelectorAll('.mt-chip')), pos = all.indexOf(chip), k = e.key, to = null;
+    var line = all.filter(function (c) { return c.dataset.at === chip.dataset.at; }), inLine = line.indexOf(chip);
+    function other(dir) {
+      var lines = [], seen = {};
+      all.forEach(function (c) { if (!seen[c.dataset.at]) { seen[c.dataset.at] = 1; lines.push(c.dataset.at); } });
+      var li = lines.indexOf(chip.dataset.at) + dir;
+      if (li < 0 || li >= lines.length) return null;
+      var cs = all.filter(function (c) { return c.dataset.at === lines[li]; });
+      return cs[Math.min(inLine, cs.length - 1)];
+    }
+    if (k === 'ArrowRight') to = all[pos + 1];
+    else if (k === 'ArrowLeft') to = all[pos - 1];
+    else if (k === 'ArrowDown') to = other(1);
+    else if (k === 'ArrowUp') to = other(-1);
+    else if (k === 'Home') to = line[0];
+    else if (k === 'End') to = line[line.length - 1];
+    else if (k === '/' || k === 's' || k === 'S') { e.preventDefault(); markChip(chip, '/', true); return; }
+    else if (k === 'u' || k === 'U' || k === 'x' || k === 'X') { e.preventDefault(); markChip(chip, 'x', true); return; }
+    else if (k === 'Backspace' || k === 'Delete' || k === '0' || k === '.') { e.preventDefault(); markChip(chip, '.', false); return; }
+    else return;
+    e.preventDefault();
+    if (to) { setActive(to); to.focus(); }
+  });
+  els.undoMarksBtn.addEventListener('click', function () {
+    var top = undoStack[undoStack.length - 1];
+    if (!top || top.key !== textKey()) return;
+    undoStack.pop();
+    M.setMarksJSON(doc, top.json);
+    afterMarks();
+    var t = els.meterList.querySelector('.mt-chip[tabindex="0"]'); if (t) t.focus();
+  });
+  els.clearMarksBtn.addEventListener('click', function () {
+    if (!M.hasMarks(doc)) return;
+    pushUndo(); M.clearAllMarks(doc);
+    var firstRow = M.counted(doc)[0];
+    if (firstRow) pendingFocus = { at: firstRow.at, wi: 0, si: 0 };
+    afterMarks();
+  });
 
   /* ---------- TPCASTT on screen ---------- */
   function buildTp() {
@@ -566,14 +894,26 @@
     M.STEPS.forEach(function (s) { document.getElementById('tp-' + s.key).value = doc.analysis[s.key]; });
     refreshSwitch();
     refreshForm();
+    undoStack = []; memo.clear(); active = { at: -1, wi: 0, si: 0 };
     renderCounted();
+    renderMeter();
   }
 
-  F.list().forEach(function (f) { els.formSelect.appendChild(new Option(f.name, f.id)); });
+  F.all().forEach(function (f) { els.formSelect.appendChild(new Option(f.name, f.id)); });
   buildTp();
-  els.formSelect.addEventListener('change', function () { doc.form = els.formSelect.value; saveDoc(); refreshForm(); renderCounted(); });
+  els.formSelect.addEventListener('change', function () { doc.form = els.formSelect.value; saveDoc(); refreshForm(); renderCounted(); renderMeter(); });
   els.titleInput.addEventListener('input', function () { doc.title = els.titleInput.value; saveDoc(); renderCounted(); });
-  els.linesInput.addEventListener('input', function () { doc.lines = M.textToLines(els.linesInput.value); saveDoc(); renderCounted(); });
+  // what was selected when an edit began: it is what the edit replaced
+  var editSel = null;
+  els.linesInput.addEventListener('beforeinput', function () { editSel = { start: els.linesInput.selectionStart, end: els.linesInput.selectionEnd }; });
+  els.linesInput.addEventListener('input', function (e) {
+    var nl = M.textToLines(els.linesInput.value), at = els.linesInput.selectionStart, sel = editSel, kind = e.inputType || '';
+    editSel = null;
+    // marks follow the edit; only a real undo or redo brings words back with the marks they had
+    if (kind === 'historyUndo' || kind === 'historyRedo') M.undoLines(doc, nl, at, memo.recall(nl));
+    else M.setLines(doc, nl, at, kind.indexOf('insert') === 0 && kind !== 'insertFromDrop' ? sel : null);
+    saveDoc(); renderCounted(); renderMeter();
+  });
 
   els.projSwitch.addEventListener('change', function () {
     var d = loadDoc(els.projSwitch.value);
@@ -600,12 +940,29 @@
   });
 
   /* ---------- Present ---------- */
-  var showCounts = true;
+  var userCounts = true, autoCountsOff = false, forceCounts = false, presentView = 'poem', meterAt = 0;
+  function piece(parts) { return parts.before + parts.text + parts.after; }
+  function countsShown() { return userCounts && !autoCountsOff; }
+  function syncCountsBtn() {
+    els.presentCountsBtn.setAttribute('aria-pressed', countsShown() ? 'true' : 'false');
+    els.presentCountsBtn.textContent = countsShown() ? 'Hide word counts' : 'Show word counts';
+  }
   function renderPresent() {
     var box = els.presentContent;
     box.textContent = '';
-    box.appendChild(el('h2', 'present-title', doc.title.trim() || 'Untitled'));
-    box.appendChild(el('p', 'present-sub', F.get(doc.form).name));
+    var hasMarks = M.hasMarks(doc);
+    if (!hasMarks) presentView = 'poem';
+    els.presentStage.classList.toggle('meterview', presentView === 'meter');
+    els.presentViewBtn.hidden = !hasMarks;
+    els.presentViewBtn.textContent = presentView === 'meter' ? 'Poem view' : 'Meter view';
+    els.presentPrevBtn.hidden = els.presentNextBtn.hidden = presentView !== 'meter';
+    els.presentCountsBtn.hidden = presentView === 'meter';
+    syncCountsBtn();
+    var head = el('div', 'present-head');
+    head.appendChild(el('h2', 'present-title', doc.title.trim() || 'Untitled'));
+    box.appendChild(head);
+    if (presentView === 'meter') { renderPresentMeter(box, head); return; }
+    head.appendChild(el('p', 'present-sub', F.get(doc.form).name));
     var rows = M.counted(doc);
     if (!rows.length) { box.appendChild(el('p', 'present-empty', 'No lines yet.')); return; }
     var ol = el('ol', 'present-lines');
@@ -613,18 +970,106 @@
       var st = row.letter ? (row.letter.ok ? 'match' : 'off') : row.status;
       var li = el('li', 'present-line st-' + st);
       li.appendChild(el('span', 'present-rhyme', row.rhyme));
-      var ws = el('span', 'present-words');
-      row.words.forEach(function (w) {
-        var sp = el('span', '', w.text);
-        if (showCounts) sp.appendChild(el('sup', '', String(w.n) + (w.unsure ? '?' : '')));
+      var ws = el('span', 'present-words'), parts = M.wordParts(row.text);
+      row.words.forEach(function (w, wi) {
+        var sp = el('span', '', parts[wi] ? piece(parts[wi]) : w.text);
+        if (countsShown() && row.unit !== 'words') sp.appendChild(el('sup', '', String(w.n) + (w.unsure ? '?' : '')));
         ws.appendChild(sp);
       });
       li.appendChild(ws);
-      li.appendChild(el('span', 'present-total', totalText(row)));
+      var note = lineNote(row);
+      li.appendChild(el('span', 'present-total' + (row.refrain && row.refrain.state === 'differs' ? ' differs' : ''),
+        row.refrain && row.refrain.state === 'differs' ? 'refrain: differs from line ' + (row.refrain.first + 1) : totalText(row)));
+      if (note && row.holds) li.appendChild(el('span', 'present-note', note.text));
       ol.appendChild(li);
     });
     box.appendChild(ol);
   }
+  /* Meter view: one line, its marks above the syllables of each word, and its name. */
+  function renderPresentMeter(box, head) {
+    var rows = M.meterRows(doc);
+    if (!rows.length) { box.appendChild(el('p', 'present-empty', 'No lines yet.')); return; }
+    meterAt = Math.max(0, Math.min(rows.length - 1, meterAt));
+    var row = rows[meterAt], m = row.meter, parts = M.wordParts(row.text);
+    head.appendChild(el('p', 'present-sub', F.get(doc.form).name + ' · line ' + (meterAt + 1) + ' of ' + rows.length));
+    els.presentPrevBtn.disabled = meterAt === 0;
+    els.presentNextBtn.disabled = meterAt === rows.length - 1;
+    var line = el('div', 'pm-line');
+    row.words.forEach(function (w, wi) {
+      var c = el('span', 'pm-w');
+      c.appendChild(el('span', 'pm-m', glyphs(row.wordMarks[wi], ' ')));
+      c.appendChild(el('span', 'pm-t', parts[wi] ? piece(parts[wi]) : w.text));
+      line.appendChild(c);
+    });
+    box.appendChild(line);
+    var named = m.state === 'named' || m.state === 'mostly';
+    box.appendChild(el('p', 'pm-name' + (named || m.state === 'mixed' ? '' : ' is-left'), resultText(m, row)));
+    if (named) box.appendChild(el('p', 'pm-feet', feetText(m.feet)));
+    var notes = [];
+    if (m.notes) notes = notes.concat(m.notes);
+    if (m.alt) notes.push('The same marks can also be read as ' + m.alt + '.');
+    if (m.state === 'mixed' || m.state === 'mostly') notes.push(m.detail);
+    if (notes.length) box.appendChild(el('p', 'pm-notes', notes.join(' ')));
+    box.appendChild(el('p', 'pm-key', KEY_TEXT));
+  }
+  /* Size the view to the window: the largest type in which everything fits, never under 24 px. */
+  function fits(st) { return st.scrollHeight <= st.clientHeight + 1 && st.scrollWidth <= st.clientWidth + 1; }
+  function largest(st, prop, lo, hi) {
+    var best = lo;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      st.style.setProperty(prop, mid + 'px');
+      if (fits(st)) { best = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    st.style.setProperty(prop, best + 'px');
+    return best;
+  }
+  var LEVELS = ['', 'lv-compact', 'lv-tight'];
+  function setLevel(st, lv) { LEVELS.forEach(function (c) { if (c) st.classList.toggle(c, c === lv); }); }
+  function fitPoem(st, levels) {
+    var bestSize = 0, bestLv = '';
+    levels.forEach(function (lv) {
+      setLevel(st, lv);
+      var size = largest(st, '--pfs', 24, 64);
+      if (size > bestSize) { bestSize = size; bestLv = lv; }
+    });
+    setLevel(st, bestLv);
+    st.style.setProperty('--pfs', bestSize + 'px');
+    return bestSize;
+  }
+  function fitPresent() {
+    var st = els.presentStage;
+    if (!st.classList.contains('active')) return;
+    if (presentView === 'meter') {
+      // a line of verse stands on one row as long as that is still large type; a long one goes over more rows
+      setLevel(st, '');
+      st.classList.add('one-row');
+      var one = largest(st, '--pms', 24, 110);
+      if (st.scrollWidth > st.clientWidth) { one -= 1; st.style.setProperty('--pms', one + 'px'); }    // fits() lets one pixel pass
+      if (one >= 40 && st.scrollWidth <= st.clientWidth) return;
+      st.classList.remove('one-row');
+      largest(st, '--pms', 24, 110);
+      return;
+    }
+    st.classList.remove('one-row');
+    // Word counts need the roomy spacing (their small numbers stand above the line). They stay while the poem can be set
+    // at least as large as the old Present set it (2.6vw, 20.8 to 40 px); otherwise they leave by themselves, if that
+    // buys larger type, and the button says "Show word counts".
+    if (countsShown() && forceCounts) { fitPoem(st, ['']); return; }
+    if (countsShown()) {
+      var withCounts = fitPoem(st, ['']), want = Math.min(40, Math.max(20.8, window.innerWidth * 0.026));
+      if (withCounts >= want) return;
+      autoCountsOff = true;
+      renderPresent();
+      if (fitPoem(st, LEVELS) > withCounts) return;
+      autoCountsOff = false;
+      renderPresent();
+      fitPoem(st, ['']);
+      return;
+    }
+    fitPoem(st, LEVELS);
+  }
+  function redrawPresent() { renderPresent(); fitPresent(); }
   var presentStage = Stage.mount(els.presentStage, {
     exitButton: els.presentExitBtn,
     fullscreenKey: false,
@@ -638,20 +1083,41 @@
   });
   function enterPresent() {
     if (presentStage.isActive()) return;
-    renderPresent();
     els.presentStage.classList.add('active');
     els.presentStage.setAttribute('aria-hidden', 'false');
+    presentView = M.hasMarks(doc) && presentView === 'meter' ? 'meter' : 'poem';
+    autoCountsOff = false; forceCounts = false;
+    redrawPresent();
     presentStage.enter();
+    redrawPresent();
   }
   els.presentBtn.addEventListener('click', enterPresent);
   els.presentCountsBtn.addEventListener('click', function () {
-    showCounts = !showCounts;
-    els.presentCountsBtn.setAttribute('aria-pressed', showCounts ? 'true' : 'false');
-    els.presentCountsBtn.textContent = showCounts ? 'Hide word counts' : 'Show word counts';
-    renderPresent();
+    if (countsShown()) { userCounts = false; forceCounts = false; autoCountsOff = false; }
+    else { userCounts = true; autoCountsOff = false; forceCounts = true; }
+    redrawPresent();
   });
+  els.presentViewBtn.addEventListener('click', function () {
+    presentView = presentView === 'meter' ? 'poem' : 'meter';
+    redrawPresent();
+    els.presentViewBtn.focus();
+  });
+  function stepLine(d) {
+    var n = M.meterRows(doc).length;
+    meterAt = Math.max(0, Math.min(n - 1, meterAt + d));
+    redrawPresent();
+    var b = d > 0 ? els.presentNextBtn : els.presentPrevBtn;
+    (b.disabled ? els.presentViewBtn : b).focus();
+  }
+  els.presentPrevBtn.addEventListener('click', function () { stepLine(-1); });
+  els.presentNextBtn.addEventListener('click', function () { stepLine(1); });
+  els.presentStage.addEventListener('keydown', function (e) {
+    if (presentView !== 'meter' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : 0;
+    if (d) { e.preventDefault(); stepLine(d); }
+  });
+  window.addEventListener('resize', function () { if (presentStage.isActive()) fitPresent(); });
 
-  /* ---------- the printed sheets ---------- */
   PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
   var built = false;
   var FREE_LINES = 14, ACROSTIC_BLANK = 8;
@@ -666,11 +1132,16 @@
     box.appendChild(el('p', 'pt-about', f.about));
     var t = el('table');
     var letters = f.acrostic ? F.acrosticLetters(doc.title) : [];
-    var n = f.targets ? f.targets.length : f.acrostic ? (letters.length || ACROSTIC_BLANK) : FREE_LINES;
+    var n = f.targets ? f.targets.length : f.lines ? f.lines : f.acrostic ? (letters.length || ACROSTIC_BLANK) : FREE_LINES;
+    if (n > 16) box.className += ' dense';
+    if (f.holds) box.className += ' wide';
+    var breaks = {};
+    if (doc.form === 'sonnet') breaks = { 4: 1, 8: 1, 12: 1 };
+    else if (f.stanzas) { var at = 0; f.stanzas.slice(0, -1).forEach(function (c) { at += c; breaks[at] = 1; }); }
     var tb = el('tbody', 'pt-sb');
     for (var i = 0; i < n; i++) {
-      // a quatrain break in a sonnet's template, so the rhyme groups read as stanzas
-      if (doc.form === 'sonnet' && (i === 4 || i === 8 || i === 12)) {
+      // a stanza break in the template (a sonnet's quatrains, a villanelle's tercets), so the rhyme groups read as stanzas
+      if (breaks[i]) {
         t.appendChild(tb); tb = el('tbody', 'pt-sb');
         var gap = el('tr'); var gtd = el('td', 'pt-gap'); gtd.colSpan = 4; gap.appendChild(gtd); tb.appendChild(gap);
       }
@@ -679,12 +1150,55 @@
       else tr.appendChild(el('td', 'pt-n', (i + 1) + '.'));
       tr.appendChild(el('td', '', ''));
       var tg = F.target(doc.form, i);
-      tr.appendChild(el('td', 'pt-t', tg ? F.targetText(tg) + ' syllables' : ''));
+      var tcell = el('td', 'pt-t', tg ? F.targetText(tg) + (f.unit === 'words' ? (tg.max === 1 ? ' word' : ' words') : ' syllables') : '');
+      if (f.holds && f.holds[i]) tcell.appendChild(el('span', 'pt-h', f.holds[i]));
+      if (f.refrains) f.refrains.forEach(function (g, gi) {
+        var k = g.indexOf(i);
+        if (k === 0) tcell.appendChild(el('span', 'pt-h', 'refrain ' + (gi + 1)));
+        else if (k > 0) tcell.appendChild(el('span', 'pt-h', 'repeat line ' + (g[0] + 1)));
+      });
+      tr.appendChild(tcell);
       tr.appendChild(el('td', 'pt-r', F.rhymeLetter(doc.form, i)));
       tb.appendChild(tr);
     }
     t.appendChild(tb);
     box.appendChild(t);
+    return box;
+  }
+
+  /* The poem with its marks above the syllables of each word and the meter name of each line. */
+  function markedBlock(cls) {
+    var rows = M.meterRows(doc), byAt = {};
+    rows.forEach(function (r) { byAt[r.at] = r; });
+    var box = el('div', cls || 'pt-marked');
+    var first = 0, last = doc.lines.length - 1;
+    while (first <= last && !doc.lines[first].trim()) first++;
+    while (last >= first && !doc.lines[last].trim()) last--;
+    for (var at = first; at <= last; at++) {
+      var r = byAt[at];
+      if (!r) { box.appendChild(el('div', 'pm-gap')); continue; }
+      var ln = el('div', 'pm-row'), ws = el('div', 'pm-words');
+      var parts = M.wordParts(r.text);
+      r.words.forEach(function (w, wi) {
+        var c = el('span', 'pw');
+        c.appendChild(el('span', 'pwm', glyphs(r.wordMarks[wi], ' ')));
+        c.appendChild(el('span', 'pwt', parts[wi] ? piece(parts[wi]) : w.text));
+        ws.appendChild(c);
+      });
+      ln.appendChild(ws);
+      var m = r.meter;
+      var label = m.state === 'named' || m.state === 'mostly' ? m.label : m.state === 'mixed' ? 'mixed' : m.state === 'incomplete' && r.anyMark ? leftText(m) : '';
+      ln.appendChild(el('span', 'pn', label));
+      box.appendChild(ln);
+    }
+    return box;
+  }
+  function markedSheet() {
+    var box = el('div', 'pt-sheet marked');
+    box.appendChild(el('h3', '', (doc.title.trim() || F.get(doc.form).name) + ': marked'));
+    box.appendChild(el('p', 'pt-about', 'Marks: / stressed, \u222A unstressed, \u00B7 not marked. Each name is what the marks scan as.'));
+    box.appendChild(markedBlock('pt-marked'));
+    if (doc.lines.filter(function (l) { return l.trim(); }).length > 16) box.className += ' dense';
     return box;
   }
 
@@ -695,7 +1209,7 @@
     box.appendChild(el('h3', '', 'TPCASTT' + (filled && title ? ': ' + title : '')));
     if (filled) {
       var lines = doc.lines.join('\n').replace(/^\n+|\n+$/g, '');
-      if (lines.trim()) box.appendChild(el('div', 'pt-poem', lines));
+      if (lines.trim()) box.appendChild(els.printMarks.checked && M.hasMarks(doc) ? markedBlock('pt-poem pt-marked') : el('div', 'pt-poem', lines));
     } else {
       box.appendChild(el('p', 'pt-meta', 'Name ______________________________   Date ____________'));
       box.appendChild(el('p', 'pt-meta', 'Poem ____________________________________   Poet ______________________________'));
@@ -719,6 +1233,7 @@
     built = true;
     PrintKit.renderSet(els.printArea, function () {
       if (kind === 'template') return templateSheet();
+      if (kind === 'marked') return markedSheet();
       return tpSheet(kind === 'filled');
     }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
     return true;
@@ -732,6 +1247,7 @@
   wirePreview(els.previewTemplateBtn, 'template', els.printTemplateBtn);
   wirePreview(els.previewBlankBtn, 'blank', els.printBlankBtn);
   wirePreview(els.previewFilledBtn, 'filled', els.printFilledBtn);
+  wirePreview(els.previewMarkedBtn, 'marked', els.printMarkedBtn);
   window.addEventListener('beforeprint', function () {
     if (built) return;
     render('template');
@@ -746,7 +1262,7 @@
     title: 'Share this poem',
     noun: 'this poem',
     filename: function () { return docName || 'poem'; },
-    note: 'The form and the lines travel; the title, your word counts and the TPCASTT answers stay here. Opening the link saves the poem on the receiving device as a new saved poem; nothing already saved there is changed.',
+    note: 'The form and the lines travel; the title, your word counts, your stress marks and the TPCASTT answers stay here. Opening the link saves the poem on the receiving device as a new saved poem; nothing already saved there is changed.',
     successMessage: 'Link copied. Opening it anywhere saves this poem there alongside whatever is already saved.',
     onMessage: function (text, isError) { setNote(text, isError); }
   });
@@ -791,12 +1307,12 @@
     snapshot: function () { return JSON.stringify([doc.form, doc.title, doc.lines, doc.analysis]); },
     fill: function () {
       var s = M.sample();
-      doc.form = s.form; doc.title = s.title; doc.lines = s.lines; doc.overrides = s.overrides; doc.analysis = s.analysis;
+      doc.form = s.form; doc.title = s.title; doc.lines = s.lines; doc.overrides = s.overrides; doc.analysis = s.analysis; delete doc.stresses;
       saveDoc(); refreshAll();
     },
     clear: function () {
       var b = M.blankDoc();
-      doc.form = b.form; doc.title = b.title; doc.lines = b.lines; doc.overrides = b.overrides; doc.analysis = b.analysis;
+      doc.form = b.form; doc.title = b.title; doc.lines = b.lines; doc.overrides = b.overrides; doc.analysis = b.analysis; delete doc.stresses;
       saveDoc(); refreshAll();
     }
   });
