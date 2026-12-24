@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
+// MsPick is a wrapper over _shared/no-repeat.js (WE12): the shared rule loads first (this prologue is the only change).
+vm.runInContext(fs.readFileSync(path.join(here, '..', '..', '..', '_shared', 'no-repeat.js'), 'utf8'), ctx);
 for (const f of ['ms-bank.js', 'ms-pick.js']) vm.runInContext(fs.readFileSync(path.join(here, '..', f), 'utf8'), ctx);
 const P = ctx.MsPick, B = ctx.MsBank;
 // The pool the page offers by default, Grades 6–8 (''): the 80 rows these picks were pinned on before

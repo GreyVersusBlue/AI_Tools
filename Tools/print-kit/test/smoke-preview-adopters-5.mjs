@@ -24,6 +24,7 @@
 //   Tools/005-Seating Chart Generator.html
 //   Tools/155-performance-program.html
 //   Tools/154-classroom-library.html
+//   Tools/162-ela-warmup.html
 
 import { runPart } from './_preview-adopters.mjs';
 

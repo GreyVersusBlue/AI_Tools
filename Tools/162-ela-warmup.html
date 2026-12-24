@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>ELA Warm-up of the Day</title>
+<meta name="description" content="One projector page with today's four ELA warm-ups: a sentence to edit (055), a mentor sentence (132), a figurative language sentence (133) and a context clue sentence (135), each with its own reveal. The same four all day, new ones each school day, and none comes back until its pool is used up. Prints a week and its key.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/162-ela-warmup.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/162-ela-warmup.html">
+<meta property="og:title" content="ELA Warm-up of the Day — AsPerMyLessonPlan.com">
+<meta property="og:description" content="One projector page with today's four ELA warm-ups: a sentence to edit (055), a mentor sentence (132), a figurative language sentence (133) and a context clue sentence (135), each with its own reveal. The same four all day, new ones each school day, and none comes back until its pool is used up. Prints a week and its key.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ELA Warm-up of the Day — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="One projector page with today's four ELA warm-ups: a sentence to edit (055), a mentor sentence (132), a figurative language sentence (133) and a context clue sentence (135), each with its own reveal. The same four all day, new ones each school day, and none comes back until its pool is used up. Prints a week and its key.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 12h20M6 18h14' fill='none' stroke='%231f3a5f' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M6 24h8' fill='none' stroke='%23c0392b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- 162 ELA Warm-up of the Day (wishlist WE12 part B, AI-483, 2026-12-24).
+
+     The four warm-ups of one day on one screen: a sentence to edit (055's bank, DegBank), a mentor sentence (132's,
+     MsBank), a figurative language sentence (133's, FllBank) and a context clue sentence (135's, CcData). The page adds no
+     sentence of its own. Each has its own Reveal and nothing of an answer is in the page before it: the answer's
+     elements are built when Reveal is pressed and taken away when it is pressed again, so the text, the attributes, the
+     title and the screen reader's announcement hold the sentence only (135's marked word is the question, as in 135).
+
+     THE RULES are Tools/ela-warmup/ew-core.js (EwCore, pure) over _shared/no-repeat.js (NoRepeat): each tool's own
+     seen record (deg_seen_v1, ms_seen_v1, fll_seen_v1, ccp_seen_v1) is the one no-repeat list, so a sentence shown here
+     counts as seen in its tool and the other way round, and none comes back until its pool is used up. The same day gives
+     the same four (ewd_day_v1, the newest 40 records, one per date and grade, and a seeded draw behind it), the next school day gives new ones. The week
+     print is the same draw run ahead, and says what a tool used in between does to it.
+
+     STORAGE (localStorage, raw JSON like the four tools): ewd_day_v1 = { days: { 'YYYY-MM-DD': { deg, ms, fll, ccp, grade } } },
+     ewd_settings_v1 = { grade, layout, paper } (written only when the teacher changes one), and the four seen keys (written when
+     a day's four are drawn: the day record first, then each seen record, and a write that fails leaves what was stored as
+     it was and says so on the page). Read only: each tool's hidden list, and 032's scv_calendar_v1 for the school days.
+     No student data. Nothing leaves the browser.
+
+     THE STAGE is a 2x2 board or one warm-up at a time. On stage nothing is under 24px: the board's font is the largest
+     size (24px at the least) at which all four fit the window, found by measuring; a sentence too long for four at once
+     at that size says so and offers one at a time (smoke-ela-warmup.mjs measures the longest of each bank, both fonts). -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="../_shared/school-day.js"></script>
+<script src="../_shared/grade-bands.js"></script>
+<script src="../_shared/no-repeat.js"></script>
+<script src="daily-editing-warmup-generator/deg-bank.js"></script>
+<script src="mentor-sentence/ms-bank.js"></script>
+<script src="figurative-language-lab/fll-bank.js"></script>
+<script src="context-clues-practice/cc-data.js"></script>
+<script src="ela-warmup/ew-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 16px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  .app-header { margin-bottom: .6rem; }
+  label { font-weight: 600; font-size: .9rem; }
+  select {
+    font-family: inherit; font-size: .95rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .5rem; max-width: 100%;
+  }
+  button {
+    font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+    border-radius: 7px; padding: .5rem .95rem;
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); border-color: var(--muted); color: var(--ink); }
+  button[aria-pressed="true"].secondary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 .7rem; }
+  .bar .field { display: flex; gap: .4rem; align-items: center; }
+  .status { font-size: .9rem; color: var(--muted); margin: 0 0 .5rem; }
+  .save-fail { position: sticky; top: 0; z-index: 5; margin: 0 0 .6rem; padding: .5rem .8rem; border: 2px solid var(--err); border-radius: 8px; background: var(--card); color: var(--ink); font-weight: 600; }
+
+  /* ---- the stage: four cells, or one ---- */
+  .ew-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; }
+  .ew-bar { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: center; margin: 0 0 .7rem; }
+  .ew-date { font-weight: 700; margin-right: auto; font-size: 1.1rem; }
+  .ew-toolong { margin: 0; font-weight: 700; border: 3px dashed var(--ink); border-radius: 8px; padding: .1em .5em; }
+  .ew-short { margin: 0; font-weight: 600; color: var(--muted); }
+  .ew-board { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .ew-board[data-layout="one"] { grid-template-columns: 1fr; }
+  .ew-cell { border: 2px solid var(--line-strong); border-radius: 10px; padding: .45rem .8rem .6rem; min-width: 0; background: var(--card); font-size: var(--ew-fs, clamp(24px, 1.2vw + 12px, 32px)); line-height: 1.3; overflow-wrap: break-word; }
+  .ew-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .1em .5rem; margin: 0 0 .25em; }
+  .ew-inst { margin: 0 0 .2em; font-size: 1em; font-weight: 500; color: var(--muted); }
+  .ew-tag { margin: 0; overflow-wrap: normal; font-size: 1em; font-weight: 800; color: var(--ink); border-bottom: 3px solid var(--accent); padding-bottom: 0; }
+  .ew-rev { font-size: 1em; padding: .05em .6em; line-height: 1.25; flex: none; white-space: nowrap; }
+  .ew-item { margin: 0; font-size: 1em; font-weight: 600; }
+  .ew-target { font-weight: 800; text-decoration: underline; text-decoration-thickness: .1em; text-underline-offset: .12em; }
+  .ew-clue { outline: .12em dashed var(--ink); outline-offset: .06em; background: var(--info-bg); border-radius: .15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .ew-ans { margin: .35em 0 0; padding: .2em .6em; border-left: 6px solid var(--accent); background: var(--card-2); }
+  .ew-ans p { margin: 0; font-size: 1em; }
+  .ew-ans p + p { margin-top: .15em; }
+  .ew-ans b { font-weight: 800; }
+  .ew-empty { margin: 0; font-size: 1em; color: var(--muted); }
+  #stage.is-fullscreen { border-radius: 0; border: 0; padding: 1.2vh 1.6vw; overflow: hidden; display: flex; flex-direction: column; }
+  #stage.is-fullscreen .ew-bar { flex: 0 0 auto; margin: 0 0 .6vh; gap: .3rem .6rem; }
+  #stage.is-fullscreen .ew-bar button { font-size: 24px; padding: .05em .6em; line-height: 1.25; }
+  #stage.is-fullscreen .ew-date, #stage.is-fullscreen .ew-toolong, #stage.is-fullscreen .ew-short { font-size: 24px; line-height: 1.25; }
+  #stage.is-fullscreen .ew-board { flex: 1 1 auto; min-height: 0; grid-template-rows: 1fr 1fr; gap: .8vh .8vw; }
+  #stage.is-fullscreen .ew-board[data-layout="one"] { grid-template-rows: 1fr; }
+  #stage.is-fullscreen .ew-cell { overflow: auto; min-height: 0; padding: .3em .6em .4em; }
+  #stage.is-fullscreen.ew-fits .ew-cell { overflow: hidden; }
+
+  /* ---- the cards below ---- */
+  .card h2 { margin-top: 0; }
+  .card ul { margin: .3rem 0 .3rem 1.2rem; padding: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem; margin-top: 1rem; }
+  .prog { list-style: none !important; margin: .3rem 0 0 !important; }
+  .prog li { margin: 0 0 .2rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  @media (max-width: 720px) {
+    .ew-board { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    body { padding: 12px 8px 60px; }
+    .ew-stage { padding: .4rem; }
+    .ew-cell { padding: .3rem .5rem .45rem; }
+    .ew-ans { padding: .15em .4em; border-left-width: 4px; }
+  }
+
+  /* ---- paper: #printArea, black on white ---- */
+  #printArea .ew-sheet { color: #000; font-family: Arial, sans-serif; font-size: 8pt; line-height: 1.2; }
+  #printArea .ew-sheet.ew-handout { font-size: 10pt; }
+  #printArea .ew-sheet.ew-handout table.ew-p-grid th { font-size: 11pt; }
+  #printArea .ew-sheet.ew-handout .ew-p-sub { font-size: 10pt; }
+  #printArea .ew-sheet.ew-handout .ew-p-note { font-size: 9pt; }
+  #printArea h2 { font-size: 16pt; margin: 0 0 .04in; }
+  #printArea .ew-p-sub { margin: 0 0 .08in; font-size: 10.5pt; }
+  #printArea table.ew-p-grid { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  #printArea table.ew-p-grid th { border: 1px solid #000; padding: .03in .06in; font-size: 10pt; text-align: left; }
+  #printArea table.ew-p-grid td { border: 1px solid #000; padding: .03in .06in; vertical-align: top; }
+  #printArea table.ew-p-grid tr { break-inside: avoid; }
+  #printArea table.ew-p-grid th.ew-p-daycol, #printArea table.ew-p-grid td.ew-p-day { width: 1in; font-weight: 700; white-space: nowrap; }
+  #printArea .ew-p-inst { display: block; font-weight: 400; font-style: italic; }
+  #printArea .ew-p-namedate { display: flex; gap: .4in; margin: 0 0 .08in; }
+  #printArea .ew-p-namedate span { flex: 1; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  #printArea .ew-p-target { font-weight: 800; text-decoration: underline; }
+  #printArea .ew-p-ans p { margin: 0 0 .02in; }
+  #printArea .ew-p-ans b { font-weight: 800; }
+  #printArea .ew-p-flag { display: block; font-style: italic; }
+  #printArea .ew-p-note { font-size: 9.5pt; margin: .08in 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>ELA Warm-up of the Day</h1>
+      <p class="sub">Four warm-ups on one screen: a sentence to edit, a mentor sentence, a figurative language sentence and a context clue sentence, each with its own Reveal. The same four all day, new ones on the next school day, and none comes back until its pool is used up.</p>
+    </div>
+  </div>
+
+  <div class="bar" id="filterBar">
+    <div class="field">
+      <label for="gradeSelect">Grade</label>
+      <select id="gradeSelect"></select>
+    </div>
+    <div class="field">
+      <label for="paperSelect">Paper</label>
+      <select id="paperSelect">
+        <option value="letter">US Letter</option>
+        <option value="a4">A4</option>
+      </select>
+    </div>
+    <button type="button" class="secondary" id="previewBtn">Preview week print</button>
+    <button type="button" id="printBtn">Print week and key</button>
+  </div>
+  <p class="status" id="dayNote" aria-live="polite"></p>
+  <p class="save-fail" id="saveFail" role="status" hidden></p>
+
+  <div id="stage" class="ew-stage" aria-label="Today’s four warm-ups">
+    <div class="ew-bar" id="ewBar">
+      <span class="ew-date" id="ewDate"></span>
+      <p class="ew-toolong" id="ewTooLong" role="status" hidden></p>
+      <p class="ew-short" id="ewShort" role="status" hidden></p>
+      <button type="button" class="secondary" id="layoutBtn">One at a time</button>
+      <button type="button" class="secondary" id="prevBtn" hidden>&larr; Previous</button>
+      <button type="button" class="secondary" id="nextBtn" hidden>Next &rarr;</button>
+      <button type="button" class="secondary" id="allBtn" aria-pressed="false">Reveal all</button>
+      <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
+    </div>
+    <div class="ew-board" id="board" data-layout="four"></div>
+  </div>
+  <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+  <p class="status" id="keysHint" style="margin-top:.5rem">Keys: 1 2 3 4 reveal or hide one, R reveal or hide all, O four at once or one at a time, ← → in one at a time, F fullscreen.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>What comes from where</h2>
+      <ul>
+        <li><a href="055-daily-editing-warmup-generator.html">Daily Editing</a>: the sentence to edit; Reveal shows the fixed sentence (and the rule, one at a time).</li>
+        <li><a href="132-mentor-sentence.html">Mentor Sentence</a>: a sentence to look at closely; Reveal names the craft move and why.</li>
+        <li><a href="133-figurative-language-lab.html">Figurative Language Lab</a>: a sentence to name the device of; Reveal names it and why.</li>
+        <li><a href="135-context-clues-practice.html">Context Clues</a>: a marked word to work out from the sentence; Reveal gives its meaning and the clue words and type.</li>
+      </ul>
+      <p class="status">Only each tool’s built-in sentences are drawn; the ones you hid in a tool stay hidden here. When a sentence counts as used: here, when its four are dealt for the day; in Daily Editing, when you press Next away from it or build it into a worksheet or a week; in Mentor Sentence, when you press “Use today’s sentence”; in Figurative Language Lab and Context Clues, when you press Reveal on it or move on from it. A sentence used in one counts in all, so none comes back until all of its pool, for the grade chosen above, has been used. Nothing about a student is stored, and nothing leaves this browser.</p>
+      <ul class="prog" id="progress" aria-label="How much of each pool has been used"></ul>
+    </div>
+    <div class="card">
+      <h2>The week print</h2>
+      <p class="status" id="weekNote"></p>
+      <p class="status">It shows the five school days this board will show, with the key on a page of its own. A day nobody opened still counts as used, so the print is what the board shows whether or not you open the days between. Today’s four never change. What can still change a later day: using Daily Editing, Mentor Sentence, Figurative Language Lab or Context Clues before it, hiding a sentence in one of them, or choosing another grade. Then the print is out of date: print it again.</p>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var C = EwCore, NR = NoRepeat;
+  var banks = { deg: window.DegBank, ms: window.MsBank, fll: window.FllBank, ccp: window.CcData };
+  var ALL = C.items(banks);
+  var KEYS = C.KEYS;
+  var TAGS = { deg: 'Edit it', ms: 'Mentor sentence', fll: 'Name the device', ccp: 'Context clue' };
+  var NAMES = { deg: 'Daily Editing', ms: 'Mentor Sentence', fll: 'Figurative Language Lab', ccp: 'Context Clues' };
+  /* the short instruction each quarter carries, on the board and on the student sheet */
+  var INSTR = { deg: 'Fix the mistake.', ms: 'What makes this sentence work?', fll: 'Name the device.', ccp: 'What does the underlined word mean?' };
+  var INSTR_ONE = { deg: 'Fix the mistake.', ms: 'What makes this sentence work?', fll: 'Name the device.', ccp: 'What does the underlined word mean? Which words tell you?' };
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  var els = {};
+  ['gradeSelect', 'paperSelect', 'previewBtn', 'printBtn', 'dayNote', 'saveFail', 'stage', 'ewBar', 'ewDate', 'ewTooLong', 'ewShort', 'layoutBtn', 'prevBtn', 'nextBtn',
+   'allBtn', 'stageBtn', 'announce', 'board', 'progress', 'weekNote', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  /* ---------- storage: raw JSON, as the four tools keep theirs ---------- */
+  var store = {
+    get: function (key) { try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? null : v; } catch (e) { return null; } },
+    set: function (key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+  };
+  var settings = C.cleanSettings(store.get(C.SETTINGS_KEY));
+  settings.paper = (store.get(C.SETTINGS_KEY) || {}).paper === 'a4' ? 'a4' : 'letter';
+  function saveSettings() { store.set(C.SETTINGS_KEY, { grade: settings.grade, layout: settings.layout, paper: settings.paper }); }
+
+  /* ---------- the day ---------- */
+  var cur = { date: '', today: '', picks: {}, keys: KEYS.slice() };
+  var revealed = {};
+  var current = 0;          /* the one shown in One at a time */
+  var auto = false, noAuto = false;   /* four at once that will not fit even compact is shown one at a time by itself; noAuto when the teacher took four back, for the rest of that board */
+  var asked = -1;           /* the quarter just revealed or hidden, while the board is drawn for it */
+  var bare = false;         /* compact, and the instruction lines left out too */
+  var compact = false;      /* four at once with the reasons left out: set by fit() when 24px will not hold them */
+
+  function schoolTest() {
+    var cal = null;
+    try { cal = window.SchoolDay ? SchoolDay.read(localStorage) : null; } catch (e) { cal = null; }
+    return cal ? function (iso) { return SchoolDay.dayOf(cal, iso).school; } : null;
+  }
+  function usingCalendar() { return !!schoolTest(); }
+  function longDate(iso) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  }
+  function shortDate(iso) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+  function weekdayName(iso) { return WEEKDAYS[new Date(iso + 'T00:00:00Z').getUTCDay()]; }
+  function itemOf(key) { return cur.picks[key] ? C.byId(ALL, key, cur.picks[key]) : null; }
+
+  var SAVE_FAIL = 'Could not save today’s four: this browser’s storage for this site is full or blocked. They are shown on this page, and a reload draws the same four unless you use Daily Editing, Mentor Sentence, Figurative Language Lab or Context Clues first, but they may not count as used in those tools. Free some space in the browser, or allow storage for this site.';
+
+  /* Draw (or read back) the board's day. Nothing here claims a save: the line below says so only when a write failed. */
+  function refresh() {
+    var today = NR.today(new Date());
+    var test = schoolTest();
+    var date = C.boardDate(today, test || undefined);
+    var res = C.resolve({ items: ALL, store: store, date: date, grade: settings.grade, isSchool: test || undefined });
+    var same = date === cur.date && JSON.stringify(res.picks) === JSON.stringify(cur.picks);
+    cur = { date: date, today: today, picks: res.picks, keys: res.keys };
+    if (!same) { revealed = {}; noAuto = false; els.announce.textContent = ''; }
+    els.saveFail.hidden = res.saved;
+    els.saveFail.textContent = res.saved ? '' : SAVE_FAIL;
+    els.dayNote.textContent = date === today && test && !test(date)
+      ? 'No school day on your School Calendar in the next three weeks, so this is today’s four, ' + longDate(date) + '.'
+      : date === today
+      ? 'Today, ' + longDate(date) + '. A reload or a second visit shows the same four.'
+      : 'Today is ' + weekdayName(today) + ', not a school day' + (usingCalendar() ? ' on your School Calendar' : '') + ', so this is ' + longDate(date) + '’s four, the next school day’s.';
+    draw();
+  }
+
+  /* ---------- what each cell shows ---------- */
+  function sentenceNode(key, it, withClue) {
+    var p = el('p', 'ew-item');
+    if (key !== 'ccp') { p.textContent = it.sentence; return p; }
+    var s = it.sentence, t = CcData.targetRange(it), c = withClue ? CcData.clueRange(it) : null;
+    var marks = [];
+    if (t) marks.push({ a: t[0], b: t[1], k: 't' });
+    if (c) marks.push({ a: c[0], b: c[1], k: 'c' });
+    marks.sort(function (x, y) { return x.a - y.a; });
+    var at = 0;
+    marks.forEach(function (m) {
+      if (m.a > at) p.appendChild(document.createTextNode(s.slice(at, m.a)));
+      p.appendChild(el(m.k === 't' ? 'b' : 'span', m.k === 't' ? 'ew-target' : 'ew-clue', s.slice(m.a, m.b)));
+      at = m.b;
+    });
+    if (at < s.length) p.appendChild(document.createTextNode(s.slice(at)));
+    return p;
+  }
+  function line(label, value) {
+    var p = el('p'); p.appendChild(el('b', '', label)); p.appendChild(document.createTextNode(' ' + value)); return p;
+  }
+  /* The answer, built only at Reveal. mode 'four' is what a 2x2 cell holds; 'compact' leaves out the reasons when even
+     24px will not hold four at once; 'one' (One at a time) has room for the rest; 'print' is the key. */
+  function answerNode(key, it, mode, cls) {
+    var a = el('div', cls || 'ew-ans');
+    var more = mode === 'one' || mode === 'print';
+    if (key === 'deg') {
+      a.appendChild(line('Fixed:', it.fixed));
+      if (more && it.why) a.appendChild(line('Why:', it.why));
+    } else if (key === 'ms') {
+      var cr = MsBank.craft(it.craft);
+      a.appendChild(line('Craft:', cr ? cr.name : it.craft));
+      if (mode !== 'compact' && it.why) a.appendChild(line('Why:', it.why));
+    } else if (key === 'fll') {
+      var d = FllBank.device(it.device);
+      a.appendChild(line('Device:', d ? d.name : it.device));
+      if (mode !== 'compact' && it.why) a.appendChild(line('Why:', it.why));
+      if (mode === 'one' && d) a.appendChild(line('How to spot it:', d.spot));
+    } else {
+      var ty = CcData.type(it.clueType);
+      if (mode === 'print') { var tr = CcData.targetRange(it); a.appendChild(line('Word:', tr ? it.sentence.slice(tr[0], tr[1]) : it.target)); }
+      a.appendChild(line('Means:', it.meaning));
+      a.appendChild(line('Clue type:', ty ? ty.name : it.clueType));
+      if (mode === 'one' && it.why) a.appendChild(line('Why:', it.why));
+    }
+    return a;
+  }
+  function isOne() { return settings.layout === 'one' || auto; }
+  function modeNow() { return isOne() ? 'one' : compact ? 'compact' : 'four'; }
+
+  function cellNode(key, index) {
+    var it = itemOf(key);
+    var cell = el('section', 'ew-cell');
+    cell.dataset.bank = key;
+    cell.dataset.index = String(index);
+    var head = el('div', 'ew-head');
+    var h = el('h2', 'ew-tag', TAGS[key]); h.id = 'ew-h-' + key;
+    head.appendChild(h);
+    cell.setAttribute('aria-labelledby', h.id);
+    if (it) {
+      cell.dataset.id = it.id;
+      var isOn = revealed[key] === true;
+      var b = el('button', 'secondary ew-rev', isOn ? 'Hide' : 'Reveal');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(isOn));
+      b.setAttribute('aria-label', (isOn ? 'Hide the answer for ' : 'Reveal the answer for ') + TAGS[key]);
+      b.addEventListener('click', function () { toggle(key); });
+      head.appendChild(b);
+      cell.appendChild(head);
+      if (!bare) cell.appendChild(el('p', 'ew-inst', isOne() ? INSTR_ONE[key] : INSTR[key]));
+      cell.appendChild(sentenceNode(key, it, isOn));
+      if (isOn) cell.appendChild(answerNode(key, it, modeNow()));
+    } else {
+      cell.appendChild(head);
+      cell.appendChild(el('p', 'ew-empty', ALL[key] ? 'Nothing here for this grade, or every one is hidden in ' + NAMES[key] + '.' : 'This bank did not load.'));
+    }
+    return cell;
+  }
+
+  /* A rebuilt board must not drop the keyboard: if Reveal or Hide had the focus, the same quarter's button has it again. */
+  function drawBoard() {
+    var a = document.activeElement, keep = a && a.classList && a.classList.contains('ew-rev') && a.closest('.ew-cell') ? a.closest('.ew-cell').dataset.bank : null;
+    clear(els.board);
+    els.board.dataset.layout = isOne() ? 'one' : 'four';
+    KEYS.forEach(function (key, i) {
+      var c = cellNode(key, i);
+      c.hidden = isOne() && i !== current;
+      els.board.appendChild(c);
+    });
+    if (keep) {
+      var nb = els.board.querySelector('.ew-cell[data-bank="' + keep + '"] .ew-rev');
+      if (nb && !nb.closest('[hidden]')) nb.focus();
+    }
+  }
+  function syncBar() {
+    els.ewDate.textContent = shortDate(cur.date) + (isOne() ? ' · ' + (current + 1) + ' of 4' : '');
+    els.layoutBtn.textContent = isOne() ? 'Four at once' : 'One at a time';
+    els.layoutBtn.setAttribute('aria-label', isOne() ? 'Show all four at once' : 'Show one warm-up at a time');
+    els.prevBtn.hidden = els.nextBtn.hidden = !isOne();
+  }
+  function draw() {
+    compact = false; bare = false; auto = false;
+    drawBoard();
+    syncBar();
+    var allOn = KEYS.every(function (k) { return !cur.picks[k] || revealed[k] === true; });
+    els.allBtn.textContent = allOn ? 'Hide all' : 'Reveal all';
+    els.allBtn.setAttribute('aria-pressed', String(allOn));
+    els.gradeSelect.value = settings.grade;
+    els.paperSelect.value = settings.paper;
+    drawProgress();
+    drawWeekNote();
+    fit();
+  }
+
+  var TIMES = { 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth' };
+  function drawProgress() {
+    clear(els.progress);
+    KEYS.forEach(function (key) {
+      if (!ALL[key]) return;
+      var hidden = store.get(C.SPECS[key].hiddenKey);
+      var pool = C.pool(ALL, key, settings.grade, hidden);
+      var rule = NR.bind(C.SPECS[key].profile);
+      var pr = rule.progress(pool, store.get(C.SPECS[key].seenKey), C.listName(settings.grade));
+      var t = pr.total ? 'Used ' + pr.seen + ' of ' + pr.total + (pr.cycle > 1 ? ', ' + (TIMES[pr.cycle] || 'time ' + pr.cycle) + ' time through' : '') : 'nothing in this grade';
+      els.progress.appendChild(el('li', '', NAMES[key] + ': ' + t));
+    });
+  }
+
+  /* ---------- reveal, layout, keys ---------- */
+  /* What a screen reader hears: the answer when it is revealed (never before), and that it is hidden when it is. */
+  function say(text) { els.announce.textContent = ''; setTimeout(function () { els.announce.textContent = text; }, 30); }
+  /* The parts of an answer read as sentences: each ends with a stop and the next begins after a space. */
+  function spoken(ans) {
+    return Array.prototype.map.call(ans.children, function (p) {
+      var t = p.textContent.replace(/\s+/g, ' ').trim();
+      return /[.!?]$/.test(t) ? t : t + '.';
+    }).join(' ');
+  }
+  function toggle(key) {
+    if (!cur.picks[key]) return;
+    revealed[key] = revealed[key] !== true;
+    asked = KEYS.indexOf(key);    /* if the board now has to take itself to one at a time, it goes to this one */
+    draw();
+    asked = -1;
+    var cell = els.board.querySelector('[data-bank="' + key + '"] .ew-ans');
+    say(revealed[key] && cell ? TAGS[key] + ' answer. ' + spoken(cell) : TAGS[key] + ' answer hidden.');
+  }
+  function toggleAll() {
+    var allOn = KEYS.every(function (k) { return !cur.picks[k] || revealed[k] === true; });
+    KEYS.forEach(function (k) { if (cur.picks[k]) revealed[k] = !allOn; });
+    draw();
+    say(allOn ? 'All four answers hidden.' : 'All four answers shown.');
+  }
+  function setLayout(l) {
+    noAuto = false;
+    settings.layout = l === 'one' ? 'one' : 'four';
+    saveSettings();
+    draw();
+  }
+  /* Keys 1 to 4: reveal or hide that one; in one at a time a number first brings its sentence up. */
+  function pick(i) { if (isOne() && current !== i) { current = i; draw(); } else toggle(KEYS[i]); }
+  function step(dir) { current = (current + dir + KEYS.length) % KEYS.length; draw(); }
+  els.layoutBtn.addEventListener('click', function () {
+    if (auto) { noAuto = true; auto = false; draw(); return; }    /* the way back from a board that took itself to one at a time */
+    setLayout(settings.layout === 'one' ? 'four' : 'one');
+  });
+  els.prevBtn.addEventListener('click', function () { step(-1); });
+  els.nextBtn.addEventListener('click', function () { step(1); });
+  els.allBtn.addEventListener('click', toggleAll);
+  els.gradeSelect.addEventListener('change', function () { settings.grade = els.gradeSelect.value; saveSettings(); refresh(); });
+  els.paperSelect.addEventListener('change', function () { settings.paper = els.paperSelect.value === 'a4' ? 'a4' : 'letter'; saveSettings(); drawWeekNote(); });
+
+  /* ---------- fitting the stage ----------
+     On stage the font size is the largest (24px at the least) at which no cell scrolls; off stage nothing is set and
+     the page is as the style sheet has it. If even 24px does not hold four at once, the bar says so and offers one at a
+     time; the cell then scrolls until the teacher takes it. */
+  function fits() {
+    var st = els.stage;
+    if (st.scrollHeight > st.clientHeight + 1) return false;
+    var cells = els.board.children;
+    for (var i = 0; i < cells.length; i++) {
+      if (cells[i].hidden) continue;
+      if (cells[i].scrollHeight > cells[i].clientHeight + 1 || cells[i].scrollWidth > cells[i].clientWidth + 1) return false;
+    }
+    return true;
+  }
+  function setNotes(kind) {
+    els.ewTooLong.hidden = kind !== 'long' && kind !== 'auto';
+    els.ewShort.hidden = kind !== 'short';
+    if (kind === 'long') els.ewTooLong.textContent = 'Too long for four at once at this size.';
+    if (kind === 'auto') els.ewTooLong.textContent = 'Too long for four, so one at a time.';
+    if (kind === 'short') els.ewShort.textContent = 'Reasons: one at a time.';
+  }
+  /* Tries 24px to the cap; true when everything fits (and leaves the largest size that does). */
+  function tryFit() {
+    var st = els.stage;
+    var lo = 24, hi = Math.floor(Math.min(window.innerHeight * 0.07, window.innerWidth * 0.04, 56));
+    if (hi < lo) hi = lo;
+    st.style.setProperty('--ew-fs', hi + 'px');
+    if (fits()) return true;
+    st.style.setProperty('--ew-fs', lo + 'px');
+    if (!fits()) return false;
+    while (hi - lo > 0.5) {
+      var mid = (lo + hi) / 2;
+      st.style.setProperty('--ew-fs', mid + 'px');
+      if (fits()) lo = mid; else hi = mid;
+    }
+    st.style.setProperty('--ew-fs', lo + 'px');
+    return true;
+  }
+  function fit() {
+    var st = els.stage;
+    if (compact || bare || auto) { compact = false; bare = false; auto = false; drawBoard(); syncBar(); }
+    st.style.removeProperty('--ew-fs');
+    st.classList.remove('ew-fits');
+    setNotes('');
+    if (!st.classList.contains('is-fullscreen')) return;
+    if (tryFit()) { st.classList.add('ew-fits'); return; }
+    if (settings.layout === 'four') {
+      /* four at once with the reasons left out, when a reason is there to leave out */
+      if (revealed.ms === true || revealed.fll === true) {
+        compact = true; drawBoard(); setNotes('short');     /* the note is in place before measuring: it can wrap the bar */
+        if (tryFit()) { st.classList.add('ew-fits'); return; }
+        setNotes('');
+      }
+      /* then without the instruction lines, which the class hears from the teacher: four sentences are worth more than four instructions */
+      var reasons = compact;
+      bare = true; drawBoard(); setNotes(reasons ? 'short' : '');
+      if (tryFit()) { st.classList.add('ew-fits'); return; }
+      setNotes('');
+      /* still too long: no quarter is ever cut off. The board shows one at a time by itself, says so, and the button is the way back. */
+      if (!noAuto) {
+        compact = false; bare = false; auto = true; if (asked >= 0) current = asked; drawBoard(); syncBar(); setNotes('auto');
+        if (tryFit()) { st.classList.add('ew-fits'); }
+        else st.style.setProperty('--ew-fs', '24px');
+        return;
+      }
+      setNotes('long');
+      st.style.setProperty('--ew-fs', '24px');
+      return;
+    }
+    st.style.setProperty('--ew-fs', '24px');
+  }
+  /* Going on or off stage changes the stage's class: fit once per change of that one class (fit() itself sets another). */
+  var wasOnStage = false;
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      var on = els.stage.classList.contains('is-fullscreen');
+      if (on !== wasOnStage) { wasOnStage = on; fit(); }
+    }).observe(els.stage, { attributes: true, attributeFilter: ['class'] });
+  }
+  window.addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+  Stage.mount(els.stage, {
+    button: els.stageBtn,
+    labels: { enter: 'Present fullscreen', exit: 'Exit' },
+    hotkeys: {
+      '1': function () { pick(0); },
+      '2': function () { pick(1); },
+      '3': function () { pick(2); },
+      '4': function () { pick(3); },
+      r: function () { if (isOne()) toggle(KEYS[current]); else toggleAll(); },
+      a: toggleAll,
+      o: function () { if (auto) { noAuto = true; auto = false; draw(); } else setLayout(settings.layout === 'one' ? 'four' : 'one'); },
+      ArrowLeft: function () { if (isOne()) step(-1); },
+      ArrowRight: function () { if (isOne()) step(1); }
+    }
+  });
+
+  /* ---------- the week print ---------- */
+  var WEEK_SPAN = 45;   /* calendar days looked through for the five school days */
+  function weekDates() { return C.schoolDays(cur.date, 5, schoolTest() || undefined, WEEK_SPAN); }
+  function drawWeekNote() {
+    var paperName = settings.paper === 'a4' ? 'A4 (210 × 297 mm)' : 'US Letter (8.5 × 11 in)';
+    var n = realDays(weekDates());
+    els.weekNote.textContent = 'Paper: ' + paperName + ', landscape: the student sheet (the five days, ' + 'sentences only), then the key on a page of its own. School days come from ' +
+      (usingCalendar() ? 'your School Calendar.' : 'Monday to Friday (no School Calendar is saved, so holidays are not skipped).') +
+      shortDays(n, ' on your calendar from ' + shortDate(cur.date) + ' within the next six weeks, so the print has ' + (n === 0 ? 'today’s four only' : n === 1 ? 'one day' : n + ' days') + '.');
+  }
+  /* how many of the dates are school days (the board's own day is dealt even when it is not one) */
+  function realDays(dates) {
+    var test = schoolTest() || C.isWeekday;
+    return dates.filter(function (d) { return test(d); }).length;
+  }
+  function shortDays(n, tail) {
+    if (n >= 5) return '';
+    return n === 0 ? ' No school day is' + tail : ' Only ' + n + ' school day' + (n === 1 ? ' is' : 's are') + tail;
+  }
+  var built = false;
+  /* one form for every date on paper, never broken: "Tue Dec 8" */
+  function printDate(iso) {
+    var d = new Date(iso + 'T00:00:00Z');
+    return d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + ' ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+  function bold(p, key, it) {
+    if (key !== 'ccp') { p.appendChild(document.createTextNode(it.sentence)); return; }
+    var t = CcData.targetRange(it), s = it.sentence;
+    if (!t) { p.appendChild(document.createTextNode(s)); return; }
+    p.appendChild(document.createTextNode(s.slice(0, t[0])));
+    p.appendChild(el('span', 'ew-p-target', s.slice(t[0], t[1])));
+    p.appendChild(document.createTextNode(s.slice(t[1])));
+  }
+  /* The student sheet carries only the title, the week, a name line and the five days; every note to the teacher is on the key. */
+  function gridPage(title, sub, fc, isKey) {
+    var page = el('div', isKey ? 'ew-sheet pk-page' : 'ew-sheet ew-handout pk-page');
+    page.appendChild(el('h2', '', title));
+    if (sub) page.appendChild(el('p', 'ew-p-sub', sub));
+    if (!isKey) {
+      var nd = el('div', 'ew-p-namedate'); nd.appendChild(el('span', '', 'Name')); nd.appendChild(el('span', '', 'Date')); page.appendChild(nd);
+    }
+    var t = el('table', 'ew-p-grid');
+    var hr = el('tr'); var d0 = el('th', 'ew-p-daycol', 'Day'); hr.appendChild(d0);
+    KEYS.forEach(function (k) {
+      var th = el('th', '', TAGS[k]);
+      if (!isKey) { var i = el('span', 'ew-p-inst', INSTR[k]); th.appendChild(i); }
+      hr.appendChild(th);
+    });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    fc.forEach(function (day) {
+      var tr = el('tr'); tr.dataset.date = day.date;
+      var td0 = el('td', 'ew-p-day', printDate(day.date)); tr.appendChild(td0);
+      KEYS.forEach(function (k) {
+        var td = el('td'); td.dataset.bank = k;
+        var it = day.picks[k] ? C.byId(ALL, k, day.picks[k]) : null;
+        if (!it) { td.appendChild(el('span', '', 'None')); tr.appendChild(td); return; }
+        td.dataset.id = it.id;
+        if (day.restarted.indexOf(k) !== -1 && isKey) td.appendChild(el('span', 'ew-p-flag', 'New time through: this pool is used up by then.'));
+        if (isKey) { td.appendChild(answerNode(k, it, 'print', 'ew-p-ans')); }
+        else { var p = el('p'); p.style.margin = '0'; bold(p, k, it); td.appendChild(p); }
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); page.appendChild(t);
+    return page;
+  }
+  function buildWeek() {
+    if (!KEYS.some(function (k) { return cur.picks[k]; })) return false;
+    watch();
+    var dates = weekDates();
+    var fc = C.forecast({ items: ALL, store: store, grade: settings.grade, isSchool: schoolTest() || undefined }, dates);
+    PrintKit.setPage({ paper: settings.paper, orientation: 'landscape', margin: '0.45in' });
+    clear(els.printArea);
+    var title = 'ELA warm-up: ' + printDate(dates[0]) + (dates.length > 1 ? ' to ' + printDate(dates[dates.length - 1]) : '');
+    els.printArea.appendChild(gridPage(title, '', fc, false));
+    var key = gridPage('Key: ' + title, 'Printed ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + ' · ' + GradeBands.label(settings.grade) + ' · ' +
+      (usingCalendar() ? 'school days from your School Calendar' : 'Monday to Friday; holidays are not marked'), fc, true);
+    key.appendChild(el('p', 'ew-p-note', 'A forecast, not a promise. ' + printDate(dates[0]) + '’s four are fixed, and a day nobody opens still counts as used, so the board shows these on their days. What can still change a later day: using Daily Editing, Mentor Sentence, Figurative Language Lab or Context Clues before it, hiding a sentence in one of them, or choosing another grade. Print again then.' +
+      shortDays(realDays(dates), ' on your calendar within the next six weeks.')));
+    els.printArea.appendChild(key);
+    built = true;
+    return true;
+  }
+  function printWeek() { if (buildWeek()) window.print(); }
+  els.printBtn.addEventListener('click', printWeek);
+  /* The sheet and its key are in the page only while the preview is open or the browser is printing: a closed preview
+     and a finished print take them out again, so the key is never in the page behind the board. */
+  function dropWeek() { built = false; clear(els.printArea); }
+  els.previewBtn.addEventListener('click', function () {
+    if (buildWeek()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printWeek, onClose: dropWeek });
+  });
+  /* Ctrl+P presses no button: with nothing built, it prints the week. */
+  window.addEventListener('beforeprint', function () { if (!built) buildWeek(); });
+  window.addEventListener('afterprint', dropWeek);
+
+  /* ---------- a new day with the page open, a second tab, a tool used in between ---------- */
+  function watch() {
+    var today = NR.today(new Date());
+    if (today !== cur.today) refresh();
+  }
+  setInterval(watch, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) watch(); });
+  window.addEventListener('focus', watch);
+  window.addEventListener('storage', function (e) {
+    if (!e.key || e.key === C.DAY_KEY || e.key === C.SETTINGS_KEY) { settings = C.cleanSettings(store.get(C.SETTINGS_KEY)); settings.paper = els.paperSelect.value; refresh(); return; }
+    var mine = KEYS.some(function (k) { return e.key === C.SPECS[k].seenKey || e.key === C.SPECS[k].hiddenKey; });
+    if (mine) { drawProgress(); }
+  });
+
+  /* ---------- start ---------- */
+  var present = [];
+  KEYS.forEach(function (k) { if (ALL[k]) present = present.concat(ALL[k].map(function (r) { return r.grade; })); });
+  settings.grade = GradeBands.menu(els.gradeSelect, present, settings.grade);
+  refresh();
+  document.body.dataset.ready = 'yes';
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
