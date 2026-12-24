@@ -51,8 +51,25 @@
   function str(v, d) { return typeof v === 'string' ? v : (d === undefined ? '' : d); }
   function clone(v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
 
-  function splitAnswers(raw) {   // 019
-    return String(raw || '').split(',').map(function (a) { return a.trim(); }).filter(function (a) { return a.length; });
+  function splitAnswers(raw, smart) {   // 019; `smart` (a text answer, AI-476) keeps one answer whole when a comma is inside brackets or is a thousands comma
+    var text = String(raw || '');
+    if (!smart) return text.split(',').map(function (a) { return a.trim(); }).filter(function (a) { return a.length; });
+    var keep = {}, m, re = /(^|[^\d.])(\d{1,3}(?:,\d{3})+)(?!\d)/g;   // no lookbehind: a student's older iPhone cannot read one, and would lose this whole file
+    while ((m = re.exec(text))) {
+      var num = m[2], at = m.index + m[1].length, groups = num.split(',');
+      // 1,000 and 12,345 are numbers; 123,456 stays a list of two (it cannot be told from one), 100,000 is a number
+      var number = groups[0].length < 3 || groups.slice(1).every(function (g) { return g === '000'; });
+      if (number) for (var k = 0; k < num.length; k++) if (num.charAt(k) === ',') keep[at + k] = 1;
+    }
+    var out = [], cur = '', depth = 0;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (ch === '(' || ch === '[' || ch === '{') depth++;
+      else if ((ch === ')' || ch === ']' || ch === '}') && depth > 0) depth--;
+      if (ch === ',' && depth === 0 && !keep[i]) { out.push(cur); cur = ''; } else cur += ch;
+    }
+    out.push(cur);
+    return out.map(function (a) { return a.trim(); }).filter(function (a) { return a.length; });
   }
   function clampShift(raw) {     // 019
     var x = parseInt(raw, 10);
@@ -193,7 +210,7 @@
     var a = blankAnswer();
     a.type = type;
     a.answersText = str(st.answers, st.answers == null ? '' : String(st.answers));
-    a.accepted = splitAnswers(st.answers);
+    a.accepted = splitAnswers(st.answers, type === 'text');
     a.tolerance = st.numericTolerance === undefined ? null : st.numericTolerance;
     a.cipher = { plain: str(st.cipherPlain), shift: st.cipherShift === undefined ? null : st.cipherShift };
     a.maxAttempts = st.maxAttempts === undefined ? 0 : st.maxAttempts;
@@ -570,7 +587,7 @@
   // ── playable ──────────────────────────────────────────────────────────────
   function roomNorm(st, i, imageSrc) {   // 019 validStations(), to the letter
     var a = st.answer, type = a.type || 'text';
-    var answers = type === 'cipher' ? splitAnswers(a.cipher.plain) : splitAnswers(a.answersText !== undefined ? a.answersText : a.accepted.join(', '));
+    var answers = type === 'cipher' ? splitAnswers(a.cipher.plain) : splitAnswers(a.answersText !== undefined ? a.answersText : a.accepted.join(', '), type === 'text');
     var tol = (a.tolerance === undefined || a.tolerance === null || a.tolerance === '') ? null : Math.max(0, parseFloat(a.tolerance) || 0);
     return {
       idx: i, clue: (st.prompt || '').trim(), answers: answers, hint: ((st.hint && st.hint.text) || '').trim(),
@@ -738,7 +755,11 @@
      passes on the other. */
   function normalizeAnswer(s) {
     return String(s || '').toLowerCase().trim().replace(/\s+/g, ' ')
-      .replace(/[.,!?'"\u2018\u2019\u201c\u201d]/g, '');
+      .replace(/[\u2212\u2013\u2014\u2012\ufe63\uff0d]/g, '-')
+      .replace(/(\d{1,3}(?:,\d{3})+)(?!\d)/g, function (m) { return m.replace(/,/g, ''); })
+      .replace(/(\d)\.(?=\d)/g, '$1\u0001')
+      .replace(/[.,!?'"\u2018\u2019\u201c\u201d]/g, '')
+      .replace(/\u0001/g, '.');
   }
 
   /**
@@ -772,6 +793,12 @@
    * as another accepted answer; the field takes a comma-separated list.
    */
   function normalizeTextAnswer(s) {
+    if (isMathy(s)) return mathKey(mathParts(s));
+    return wordNorm(s);
+  }
+
+  /** What today's matcher does to words (and what it still does to any answer that carries no maths). */
+  function wordNorm(s) {
     return String(s || '')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
@@ -779,6 +806,237 @@
       .replace(/(\d)[.,](\d)/g, '$1$2')
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
+  }
+
+  /* ── answers that carry maths (AI-476) ─────────────────────────────────────
+   * An answer is "maths" when it holds a digit, a comparison, a + * ^ sign, a
+   * raised digit, a vulgar fraction, $ or %. Anything else (every word answer)
+   * goes through wordNorm() exactly as before, so a word answer is judged as
+   * forgivingly as ever. For a maths answer, signs, comparisons and decimal
+   * points are part of the answer: they are kept, never turned into spaces.
+   *
+   * Rules, each decided by asking "could a wrong answer pass?" and "could a
+   * right one typed on a phone fail?":
+   *   - every minus (hyphen, U+2212, en/em dash) is one minus; a minus at the
+   *     start or after an operator, comma or bracket is a sign and stays with
+   *     its number: 6 is not -6, `x = 6` is not `x = -6`. A hyphen after a
+   *     word of two letters or more (covid-19) or before one (x-ray) is a
+   *     hyphen, as in words.
+   *   - < > <= >= != count; <=, =<, the real sign, and <> / != are the same;
+   *     `7 > x` is `x < 7`; `x < 7`, `x > 7`, `x >= 7` all differ.
+   *   - a decimal point counts: 3.14 is not 314; .5 = 0.5; 3.50 = 3.5; 5. = 5.
+   *     A comma is a thousands comma only in the form 1,000 / 12,345 (groups of
+   *     exactly three): 1,000 = 1000, but 1,5 is NOT 15 and 3,14 is not 3.14.
+   *   - spaces, capitals, a leading + , × and the dot for times, ÷ for /, raised
+   *     digits (x²) = x^2 = x**2 = x2 (one letter, then digits: x2 is x squared).
+   *     2x is NOT x2. 3x = 3*x = x*3 = 3 × x (a product's factors in either order,
+   *     if it is a plain product of numbers and letters); 3 x 4 is 3*4.
+   *   - a leading `x =` (one letter) may be typed or left off; if both sides
+   *     have one, the letters must be the same: x = 6 is not y = 6.
+   *   - 1/2 is 1/2 only (not 0.5 and not 2/4) unless the teacher lists them.
+   *   - $ and % are optional when the other side lacks them ($4.50 = 4.5,
+   *     12% = 12) but never another number; if both have one it must be the
+   *     same one. A unit word is part of the answer: 5 cm is not 5, list both.
+   * ────────────────────────────────────────────────────────────────────────── */
+  var SUPERS = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+  var VULGAR = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅛': '1/8', '⅕': '1/5' };
+  var MATHY_RE = /[0-9₀-₉<>=≤≥≠≦≧⩽⩾＜＞＝+*^×÷⁰¹²³⁴-⁹½⅓⅔¼¾⅛⅕$%√π]/;
+
+  // letters only, but still maths: x/y, x-y, -x, a plus-or-minus sign, a currency sign
+  var MATHY_LETTERS_RE = /(?:^|[^a-z])[a-z]\s*[\/\-\u2212\u2013\u00b7]\s*[a-z](?![a-z])|(?:^|[\s(=<>+*\/^,])[-\u2212]\s*[a-z](?![a-z])|[\u00b1\u20ac\u00a3\u00a5\uff10-\uff19]/i;
+  function isMathy(s) { s = String(s || ''); return MATHY_RE.test(s) || MATHY_LETTERS_RE.test(s); }
+
+  function canonNumber(t) {
+    var neg = t.charAt(0) === '-' ? '-' : '';
+    if (neg) t = t.slice(1);
+    t = t.replace(/,/g, '');
+    var parts = t.split('.');
+    if (parts.length === 2) {
+      var frac = parts[1].replace(/0+$/, '');
+      var int = parts[0] === '' ? '0' : parts[0];
+      t = frac ? int + '.' + frac : int;
+    }
+    return neg + t;
+  }
+
+  function mathTokens(raw) {
+    var s = String(raw || '').replace(/\u2260/g, '!=').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    s = s.replace(/['\u2018\u2019\u02bc\u00b4`]/g, '')
+      .replace(/[\u2212\u2013\u2014\u2012\u2010\u2011\ufe63\uff0d]/g, '-')
+      .replace(/[\uff10-\uff19]/g, function (c) { return String(c.charCodeAt(0) - 0xff10); })
+      .replace(/[\u2080-\u2089]/g, function (c) { return String(c.charCodeAt(0) - 0x2080); })   // CO₂ typed as CO2
+      .replace(/[×✕✖·⋅∗]/g, '*')
+      .replace(/[÷∕⁄／]/g, '/')
+      .replace(/[≤≦⩽]/g, '<=').replace(/[≥≧⩾]/g, '>=').replace(/≠/g, '!=')
+      .replace(/＜/g, '<').replace(/＞/g, '>').replace(/＝/g, '=').replace(/＋/g, '+')
+      .replace(/\*\*/g, '^')
+      .replace(/<>/g, '!=').replace(/=</g, '<=').replace(/=>/g, '>=').replace(/={2,}/g, '=')
+      .replace(/√/g, ' sqrt ').replace(/π/g, ' pi ')
+      .replace(/([⁺⁻]?)([⁰¹²³⁴-⁹]+)/g, function (m, sg, ds) {
+        var out = '';
+        for (var i = 0; i < ds.length; i++) out += SUPERS[ds.charAt(i)] || '';
+        return '^' + (sg === '⁻' ? '-' : '') + out;
+      })
+      .replace(/[½⅓⅔¼¾⅛⅕]/g, function (m) { return ' ' + VULGAR[m] + ' '; });
+    var re = /(\d{1,3}(?:,\d{3})+(?!\d)|\d+)((?:\.\d+)*)|(\.\d+)|([a-z]+)|(<=|>=|!=|[<>=+\-*\/^()\[\]{},$%:\u00b1!\u20ac\u00a3\u00a5])/g;
+    var toks = [], m, last = 0;
+    while ((m = re.exec(s))) {
+      var gap = m.index > last;   // something (a space, a stop...) sat between this token and the last
+      last = re.lastIndex;
+      if (m[1] !== undefined) {
+        var frac = m[2] || '';
+        if ((frac.match(/\./g) || []).length > 1) toks.push({ k: 'v', t: m[1].replace(/,/g, '') + frac, sp: gap });   // 3.4.5: kept as typed
+        else toks.push({ k: 'n', t: canonNumber(m[1] + frac), sp: gap });
+      } else if (m[3] !== undefined) toks.push({ k: 'n', t: canonNumber(m[3]), sp: gap });
+      else if (m[4] !== undefined) toks.push({ k: 'w', t: m[4], sp: gap });
+      else toks.push({ k: 'o', t: m[5], sp: gap });
+    }
+    return toks;
+  }
+
+  function isOperand(tok) { return !!tok && (tok.k === 'n' || tok.k === 'w' || tok.k === 'v' || tok.t === ')' || tok.t === ']' || tok.t === '}' || tok.t === '%'); }
+  function isFactor(tok) { return !!tok && (tok.k === 'n' || tok.k === 'v' || (tok.k === 'w' && (tok.t.length === 1 || tok.t.indexOf('^') > 0))); }
+
+  function mathParts(raw) {
+    var toks = mathTokens(raw), i, out = [];
+
+    // 0. words with a number in them (July 4, 1776; The 13 colonies!): a comma or a closing ! there is only punctuation
+    if (toks.some(function (t) { return t.k === 'w' && t.t.length > 2 && t.t !== 'sqrt'; })) {
+      var deep = 0;
+      toks = toks.filter(function (t, n) {
+        if (t.k !== 'o') return true;
+        if (t.t === '(' || t.t === '[' || t.t === '{') deep++;
+        else if (t.t === ')' || t.t === ']' || t.t === '}') deep--;
+        if (t.t === ',' && deep <= 0) return false;
+        return t.t !== '!';
+      });
+    }
+
+    // 1. minus and plus: sign, binary operator, or word hyphen
+    for (i = 0; i < toks.length; i++) {
+      var t = toks[i], prev = out[out.length - 1], next = toks[i + 1];
+      if (t.k === 'o' && (t.t === '-' || t.t === '+')) {
+        var unary = !isOperand(prev);
+        if (t.t === '-' && !unary) {
+          var prevWord = prev.k === 'w' && prev.t.length > 1 && prev.t !== 'pi' && prev.t !== 'sqrt';
+          var nextWord = next && next.k === 'w' && next.t.length > 1 && next.t !== 'pi' && next.t !== 'sqrt';
+          if (prevWord || nextWord) continue;   // a hyphen inside a phrase: covid-19, x-ray
+        }
+        if (unary) {
+          if (t.t === '+') continue;   // a leading + is nothing
+          if (next && next.k === 'n') { out.push({ k: 'n', t: '-' + next.t, sp: t.sp }); i++; continue; }
+          if (next && next.k === 'w') { out.push({ k: 'w', t: '-' + next.t, sp: t.sp }); i++; continue; }
+          out.push({ k: 'o', t: '-', sp: t.sp });   // a sign in front of a bracket
+          continue;
+        }
+      }
+      out.push(t);
+    }
+    toks = out; out = [];
+
+    // 2. powers: x^2, x ^ 2, x2 (one letter, digits right after), x² all become x^2
+    for (i = 0; i < toks.length; i++) {
+      var a = toks[i], b = toks[i + 1], c = toks[i + 2];
+      if (b && b.k === 'o' && b.t === '^' && c && (c.k === 'n' || c.k === 'w')) {
+        out.push({ k: a.k === 'w' || a.k === 'n' ? 'w' : 'o', t: a.t + '^' + c.t, sp: a.sp });
+        i += 2; continue;
+      }
+      if (a.k === 'w' && a.t.length === 1 && b && b.k === 'n' && !b.sp && /^\d+$/.test(b.t)) {
+        out.push({ k: 'w', t: a.t + '^' + b.t, sp: a.sp }); i++; continue;
+      }
+      out.push(a);
+    }
+    toks = out; out = [];
+
+    // 3. a letter x between two numbers is a times sign: 3 x 4
+    for (i = 0; i < toks.length; i++) {
+      var p = toks[i - 1], q = toks[i + 1];
+      if (toks[i].k === 'w' && toks[i].t === 'x' && p && p.k === 'n' && q && q.k === 'n') { out.push({ k: 'o', t: '*', sp: toks[i].sp }); continue; }
+      out.push(toks[i]);
+    }
+    toks = out;
+
+    // 4. $ and % are taken out (and remembered); they may be typed or left off
+    var syms = '', body = [];
+    toks.forEach(function (t) { if (t.k === 'o' && (t.t === '$' || t.t === '%' || t.t === '\u20ac' || t.t === '\u00a3' || t.t === '\u00a5')) syms += t.t; else body.push(t); });
+    syms = syms.split('').sort().filter(function (v, n, arr) { return arr.indexOf(v) === n; }).join('');
+    toks = body;
+
+    // 5. a leading `v =` (one letter) is the optional label
+    var pre = '';
+    if (toks.length > 2 && toks[0].k === 'w' && /^[a-z]$/.test(toks[0].t) && toks[1].t === '=' && toks[1].k === 'o' &&
+        !toks.slice(2).some(function (t) { return t.k === 'o' && t.t === '='; })) {
+      pre = toks[0].t; toks = toks.slice(2);
+    }
+
+    // 6. one comparison: `7 > x` is `x < 7`
+    var depth = 0, cmpAt = -1, cmpCount = 0;
+    toks.forEach(function (t, n) {
+      if (t.k !== 'o') return;
+      if (t.t === '(' || t.t === '[' || t.t === '{') depth++;
+      else if (t.t === ')' || t.t === ']' || t.t === '}') depth--;
+      else if (depth === 0 && (t.t === '<' || t.t === '>' || t.t === '<=' || t.t === '>=')) { cmpAt = n; cmpCount++; }
+    });
+    if (cmpCount === 1) {
+      var left = toks.slice(0, cmpAt), right = toks.slice(cmpAt + 1);
+      var lone = function (side) { return side.length === 1 && side[0].k === 'w'; };
+      if (!lone(left) && lone(right)) {
+        var flip = { '<': '>', '>': '<', '<=': '>=', '>=': '<=' };
+        toks = right.concat([{ k: 'o', t: flip[toks[cmpAt].t], sp: true }], left);
+      }
+    }
+
+    // 7. a plain product of numbers and letters: factors in either order (3x = 3*x = x*3)
+    out = [];
+    for (i = 0; i < toks.length; i++) {
+      var f0 = toks[i];
+      if (!isFactor(f0) || (out.length && out[out.length - 1].t === '/')) { out.push(f0); continue; }
+      var run = [f0], j = i + 1;
+      for (;;) {
+        var n1 = toks[j], n2 = toks[j + 1];
+        if (n1 && n1.k === 'o' && n1.t === '*' && isFactor(n2)) { run.push(n2); j += 2; }
+        else if (n1 && n1.k === 'w' && n1.t.length === 1 && run[run.length - 1].k === 'n') { run.push(n1); j += 1; }   // 3x
+        else break;
+      }
+      if (run.length > 1) {
+        run.sort(function (x, y) {
+          var xn = x.k !== 'w' ? 0 : 1, yn = y.k !== 'w' ? 0 : 1;
+          return xn !== yn ? xn - yn : (x.t < y.t ? -1 : x.t > y.t ? 1 : 0);
+        });
+        out.push({ k: 'w', t: run.map(function (r) { return r.t; }).join('*'), sp: f0.sp });
+        i = j - 1;
+      } else out.push(f0);
+    }
+    toks = out;
+
+    return { pre: pre, syms: syms, body: toks.map(function (t) { return t.t; }).join(' ') };
+  }
+
+  function mathKey(p) { return (p.pre ? p.pre + ' = ' : '') + p.body + (p.syms ? ' ' + p.syms : ''); }
+
+  /** Two typed answers say the same thing. Words: the forgiving wordNorm. Maths: signs, comparisons and
+      decimal points all count; see the rules above. */
+  function sameAnswer(a, b) {
+    var ma = isMathy(a), mb = isMathy(b);
+    if (!ma && !mb) { var wa = wordNorm(a); return wa.length > 0 && wa === wordNorm(b); }
+    if (ma !== mb) { var ka = normalizeTextAnswer(a); return ka.length > 0 && ka === normalizeTextAnswer(b); }
+    var pa = mathParts(a), pb = mathParts(b);
+    if (!pa.body || pa.body !== pb.body) return false;
+    if (pa.pre && pb.pre && pa.pre !== pb.pre) return false;
+    if (pa.syms && pb.syms && pa.syms !== pb.syms) return false;
+    return true;
+  }
+
+  /** A typed number, or NaN. Minus signs of every kind, +, $, %, a thousands comma, .5, 5. and a trailing
+      unit word are allowed; `1,5`, `3.4.5`, `6 7`, `5 - 3`, `1,000x` are not numbers. A leading `x =` is dropped. */
+  function parseNumber(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
+    var s = String(v == null ? '' : v).toLowerCase().replace(/[\u2212\u2013\u2014\u2012\ufe63\uff0d]/g, '-').trim();
+    s = s.replace(/^[a-z]\s*=\s*/, '').replace(/^([+-]?)\s*\$\s*/, '$1').replace(/^\$\s*/, '');
+    var m = /^([+-]?)\s*(\d{1,3}(?:,\d{3})+(?!\d)|\d+)?(\.\d+)?\.?\s*%?\s*([a-z\u00b0\u00b2\u00b3\/ .]{0,14})$/.exec(s);
+    if (!m || (m[2] === undefined && m[3] === undefined)) return NaN;
+    var n = parseFloat((m[1] === '-' ? '-' : '') + (m[2] || '0').replace(/,/g, '') + (m[3] || ''));
+    return isNaN(n) ? NaN : n;
   }
 
   /** Plain Levenshtein edit distance — used only to decide whether a wrong
@@ -809,6 +1067,12 @@
     if (!given) return false;
     return acceptedList.some(function (accepted) {
       if (!accepted || accepted === given) return false;
+      // A wrong sign, comparison, decimal point or digit is never "close": it would give the answer away.
+      // Only a spelling slip in the letters is, and only when every digit and mark is the same.
+      if (isMathy(accepted) || isMathy(given)) {
+        if (accepted.replace(/[a-z ]/g, '') !== given.replace(/[a-z ]/g, '')) return false;
+        if (!/[a-z]{3}/.test(accepted)) return false;
+      }
       var dist = levenshtein(given, accepted);
       return dist > 0 && dist <= Math.max(1, Math.min(3, Math.ceil(accepted.length * 0.3)));
     });
@@ -831,14 +1095,14 @@
 
     var givenNorm = normalizeTextAnswer(rawGiven);
     var acceptedNorm = answers.map(normalizeTextAnswer);
-    var correct = givenNorm.length > 0 && acceptedNorm.indexOf(givenNorm) !== -1;
+    var correct = givenNorm.length > 0 && answers.some(function (a) { return sameAnswer(rawGiven, a); });
 
     if (!correct && station.numericTolerance !== undefined && station.numericTolerance !== null) {
-      var givenNum = parseFloat(rawGiven);
-      if (!isNaN(givenNum) && String(rawGiven).trim() !== '') {
+      var givenNum = parseNumber(rawGiven);
+      if (!isNaN(givenNum)) {
         correct = answers.some(function (a) {
-          var accNum = parseFloat(a);
-          return !isNaN(accNum) && Math.abs(accNum - givenNum) <= station.numericTolerance;
+          var accNum = parseNumber(a);
+          return !isNaN(accNum) && Math.abs(accNum - givenNum) <= station.numericTolerance + 1e-9;
         });
       }
     }
@@ -852,11 +1116,11 @@
     if (t === 'none' || t === 'photo') return { correct: false, nearMiss: false, reached: true };
     if (t === 'choice') return { correct: given === a.correct, nearMiss: false };
     if (t === 'number') {
-      var val = parseFloat(given), target = parseFloat(a.accepted[0]);
+      var val = parseNumber(given), target = parseNumber(a.accepted[0]);
       var tol = parseFloat(a.tolerance) || 0;
-      return { correct: !isNaN(val) && !isNaN(target) && Math.abs(val - target) <= tol, nearMiss: false };
+      return { correct: !isNaN(val) && !isNaN(target) && Math.abs(val - target) <= tol + 1e-9, nearMiss: false };
     }
-    var answers = t === 'cipher' ? splitAnswers(a.cipher.plain) : splitAnswers(a.answersText !== undefined ? a.answersText : a.accepted.join(', '));
+    var answers = t === 'cipher' ? splitAnswers(a.cipher.plain) : splitAnswers(a.answersText !== undefined ? a.answersText : a.accepted.join(', '), t === 'text');
     var m = { answers: answers, type: t };
     if (t === 'text' && a.tolerance !== null && a.tolerance !== undefined && a.tolerance !== '') m.numericTolerance = Math.max(0, parseFloat(a.tolerance) || 0);
     var r = checkAnswer(m, given);
@@ -1178,13 +1442,16 @@
     detect: detect, read: read, write: write, ensureIds: ensureIds, newId: newId, newSetId: newSetId,
     playable: playable, playPayload: playPayload, playUrl: playUrl, playRead: playRead,
     codeText: codeText, teamCodeText: teamCodeText, check: check, toDisk: toDisk, shareState: shareState, fromShare: fromShare, nextOf: nextOf, branchOf: branchOf, branchProblems: branchProblems, reachable: reachable, progress: progress, rank: rank, debrief: debrief,
-    remapRun: remapRun, upgradeProgress: upgradeProgress, budget: budget
+    remapRun: remapRun, upgradeProgress: upgradeProgress, budget: budget,
+    splitAnswers: splitAnswers, parseNumber: parseNumber
   };
   global.EscapeRoomMatch = {
     normalizeAnswer: normalizeAnswer,
     normalizeTextAnswer: normalizeTextAnswer,
     levenshtein: levenshtein,
     isNearMiss: isNearMiss,
+    sameAnswer: sameAnswer,
+    parseNumber: parseNumber,
     checkAnswer: checkAnswer
   };
 })(typeof window !== 'undefined' ? window : this);

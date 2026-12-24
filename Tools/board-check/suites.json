@@ -271,6 +271,7 @@
     "Tools/escape-room-builder/test/smoke-test-run.mjs",
     "Tools/escape-room-builder/test/smoke-images.mjs",
     "Tools/escape-room-builder/test/smoke-station-qr.mjs",
+    "Tools/escape-room-builder/test/smoke-maths-answers.mjs",
     "Tools/schedule-visualizer/test/smoke-trace-image.mjs",
     "Tools/schedule-visualizer/test/smoke-print.mjs",
     "Tools/schedule-visualizer/test/smoke-editor.mjs",
