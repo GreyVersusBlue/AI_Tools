@@ -215,6 +215,45 @@ function runAll(env, report, N) {
   ok(nBiggerAbs > N / 100, `some models have the larger total and the lower per-worker output (${nBiggerAbs})`);
   ok(nNotMore > N / 500, `some models have no amount that leaves both with more of both (${nNotMore}): the page must not claim it there`);
 
+
+  // ---- what each step says: nothing of a later step, and no wrong claim
+  const specsForSteps = P.PRESETS.map(p => p.spec);
+  for (let t = 0; t < Math.min(300, N); t++) specsForSteps.push(randomSpec(R));
+  specsForSteps.forEach((spec, idx) => {
+    if (M.validate(spec).length) return;
+    const d = M.defaultTrade(spec), res = d ? M.afterTrade(spec, d.rate, d.lots) : null;
+    const lotsList = d ? [0, d.lots, d.max] : [null];
+    lotsList.forEach(lots => {
+      const r = d ? M.afterTrade(spec, d.rate, lots) : null;
+      const texts = [0, 1, 2, 3, 4, 5].map(st => M.stepText(spec, st, r));
+      const all = st => [texts[st].top].concat(texts[st].countries, [texts[st].world]).join(' ');
+      for (let st = 0; st <= 5; st++) {
+        const w = all(st);
+        if (st < 5) ok(!/\bgain/i.test(w), `step ${st} does not say gain (spec ${idx}): ${w}`);
+        if (st <= 3) ok(!/\b(sells|buys|rate|lots)\b|between|World totals/i.test(w), `step ${st} does not give away the trade (spec ${idx}): ${w}`);
+        if (st <= 2) ok(!/specializ|every worker makes|none of the other/i.test(w), `step ${st} does not give away specializing (spec ${idx})`);
+        if (st === 0) ok(!/cost|advantage|opportunity/i.test(w), `step 0 does not say cost or advantage (spec ${idx}): ${w}`);
+        if (st <= 1) ok(!/advantage|comparative|absolute/i.test(w), `step ${st} does not say advantage (spec ${idx})`);
+        if (st <= 4) ok(!/hatched/i.test(w), `step ${st} does not say hatched`);
+      }
+      const g = all(5);
+      if (r && r.ok) {
+        ok(/More of both/.test(g) === (r.lots > 0 && (r.moreOfBoth[0] || r.moreOfBoth[1])), `Gains says "More of both" only for a country that has it (spec ${idx})`);
+        [0, 1].forEach(k => { const line = texts[5].countries[k]; ok(/More of both/.test(line) === (r.lots > 0 && r.moreOfBoth[k]), `country ${k}'s line (spec ${idx})`); });
+        ok(/each country ends outside its own frontier/i.test(texts[5].top) === (r.lots > 0 && r.outside[0] && r.outside[1]), `the Gains headline says "outside" only when both are (spec ${idx})`);
+        ok(/with more of both goods/.test(texts[5].top) === (r.lots > 0 && r.bothBetter), `the Gains headline says "more of both" only when true (spec ${idx})`);
+        ok(/gains nothing/.test(texts[5].top) === (r.lots > 0 && !(r.outside[0] && r.outside[1])), `the Gains headline says one gains nothing only when true (spec ${idx})`);
+        ok(/hatched/.test(texts[5].top) === (r.lots > 0), `hatched is promised only when a trade is drawn (spec ${idx})`);
+      } else {
+        ok(/no gain from trade/i.test(g) && /no gain is drawn/.test(g), `equal costs: Gains says no gain and draws none (spec ${idx})`);
+        ok(texts[4].countries.every(x => x === '') && texts[3].countries.every(x => x === ''), `equal costs: nothing is traded or specialized (spec ${idx})`);
+      }
+    });
+    const dl = M.detailLines(spec, 5, res);
+    ok(dl.length >= 12 && dl.every(x => typeof x === 'string' && x.length > 5), `the words list for every step (spec ${idx})`);
+    ok(M.detailLines(spec, 2, res).every(x => !/\bgain\b|sells|buys/i.test(x)), `the words list up to Advantage says nothing later (spec ${idx})`);
+  });
+
   // ---- the presets
   const ids = P.PRESETS.map(p => p.id);
   eq(ids.length, 5, 'five presets');
@@ -288,6 +327,7 @@ function runAll(env, report, N) {
   // ---- the worksheet and its key from the same model
   for (let t = 0; t < Math.min(400, N); t++) {
     const spec = randomSpec(R), d = M.defaultTrade(spec);
+    if (M.validate(spec).length) continue;
     const sh = S.build(spec, d ? d.rate : null, d ? d.lots : 0);
     ok(sh.questions.length === sh.key.answers.length, `a key line for every question (model ${t})`);
     ok(sh.equal === !M.tradeRange(spec).exists, `the sheet knows equal costs (model ${t})`);

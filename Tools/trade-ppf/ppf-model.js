@@ -422,6 +422,105 @@
     return 'This model leaves out the cost of moving goods between countries, and who inside a country gains or loses. The straight frontier is a simplification: it assumes the cost of one good in terms of the other stays the same.';
   }
 
+  /* ------------------------------------------------- what each step says (and no more) */
+  var STEPS = ['Frontiers', 'Costs', 'Advantage', 'Specialize', 'Trade', 'Gains'];
+  function costShort(spec, i) {
+    var oc = opportunityCost(spec.countries[i]);
+    return '1 ' + spec.goods.a.one + ' costs ' + phrase(spec.goods.b, oc.a) + '. 1 ' + spec.goods.b.one + ' costs ' + phrase(spec.goods.a, oc.b) + '.';
+  }
+  function advLines(spec, i) {
+    var ca = comparativeAdvantage(spec), abs = [], same = [], comp = [];
+    ['a', 'b'].forEach(function (g) {
+      var r = absoluteAdvantage(spec, g);
+      if (r === i) abs.push(spec.goods[g].short);
+      else if (r === 'neither') same.push(spec.goods[g].short);
+      if (ca[g] === i) comp.push(spec.goods[g].short);
+    });
+    var a = 'Absolute advantage: ' + (abs.length === 2 ? 'both goods' : abs.length ? abs[0] : 'none') + (same.length ? ' (' + same.join(' and ') + ' equal per worker)' : '') + '.';
+    var c = 'Comparative advantage: ' + (ca.equal ? 'none, the costs are equal' : comp.length ? comp[0] : 'none') + '.';
+    return [a, c];
+  }
+  function worldShort(spec, res) {
+    var w = res.world;
+    return 'World totals: ' + spec.goods.a.short + ' ' + fmt(w.before.a) + ' \u2192 ' + fmt(w.after.a) + ', ' + spec.goods.b.short + ' ' + fmt(w.before.b) + ' \u2192 ' + fmt(w.after.b) + '.';
+  }
+  function tradeShort(spec, res, i) {
+    var A = spec.goods.a, B = spec.goods.b;
+    if (res.lots === 0) return 'Nothing is traded yet.';
+    var a = res.after[i];
+    if (i === res.exporter) return 'Sells ' + ph(A, res.sell) + ' and gets ' + ph(B, res.buy) + '. Now has ' + phrase(A, a.a) + ' and ' + phrase(B, a.b) + '.';
+    return 'Buys ' + ph(A, res.sell) + ' and pays ' + ph(B, res.buy) + '. Now has ' + phrase(A, a.a) + ' and ' + phrase(B, a.b) + '.';
+  }
+  function gainShort(spec, res, i) {
+    var g = res.gain[i], t = diffWords(spec.goods.a, g.a) + ' and ' + diffWords(spec.goods.b, g.b) + ' than with no trade.';
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    if (res.lots > 0 && res.moreOfBoth[i]) t += ' More of both.';
+    else if (res.lots > 0 && res.side[i] === 'on') t += ' No gain: on its own frontier.';
+    return t;
+  }
+  /* What the board says at a step (0 to 5). `res` is the trade the page has chosen (afterTrade's answer) or null.
+     Nothing of a later step is in it: the Frontiers text never says cost, the Specialize text never says rate, and
+     the word "gain" appears only at Gains (and in the countries' own lines of the Trade step, never). */
+  function stepText(spec, step, res) {
+    var rg = tradeRange(spec), equal = !rg.exists, n = [nm(spec, 0), nm(spec, 1)], A = spec.goods.a, B = spec.goods.b;
+    var out = { top: '', countries: ['', ''], world: '' };
+    if (step === 0) {
+      out.top = 'A frontier shows everything a country can make with all its workers. The dot is what it has with no trade: half its workers on each good.';
+      out.countries = [0, 1].map(function (i) { var c = spec.countries[i]; return n[i] + ': ' + c.workers + ' ' + (c.workers === 1 ? 'worker' : 'workers') + '. One worker makes ' + ph(A, c.perWorker.a) + ' or ' + ph(B, c.perWorker.b) + '.'; });
+    } else if (step === 1) {
+      out.top = 'Opportunity cost is what a country gives up to make one more of a good. On a straight frontier it is the same everywhere along the line.';
+      out.countries = [0, 1].map(function (i) { return costShort(spec, i); });
+    } else if (step === 2) {
+      out.top = 'Absolute advantage is more output per worker. Comparative advantage is the lower opportunity cost.' + (bothWords(spec) ? ' ' + bothWords(spec) : '');
+      out.countries = [0, 1].map(function (i) { return advLines(spec, i).join(' '); });
+    } else if (step === 3) {
+      if (equal) { out.top = 'The costs are equal, so there is nothing for either country to specialize in.'; }
+      else {
+        out.top = 'Each country makes only the good it gives up less to make, and none of the other.';
+        out.countries = [0, 1].map(function (i) { return specializeShort(spec, i, rg); });
+      }
+    } else if (step === 4) {
+      if (equal) { out.top = 'No rate helps either country: each would get exactly what it gives up.'; }
+      else {
+        out.top = 'A trade helps both countries only if the rate is between their two costs: more than ' + phrase(B, rg.lo) + ' and less than ' + phrase(B, rg.hi) + ' for each ' + A.one + '.';
+        if (res && res.ok) { out.countries = [0, 1].map(function (i) { return tradeShort(spec, res, i); }); out.world = worldShort(spec, res); }
+      }
+    } else {
+      if (equal) { out.top = 'There is no gain from trade here, so no gain is drawn. ' + noGainWords(spec).split('. ').slice(0, 1).join('') + '.'; }
+      else if (res && res.ok) {
+        if (res.lots === 0) out.top = 'Nothing is traded yet, so there is no gain to show. Go back and choose how much to trade.';
+        else if (res.bothBetter) out.top = 'Each country ends outside its own frontier with more of both goods. The hatched area is the gain.';
+        else if (res.outside[0] && res.outside[1]) out.top = 'Each country ends outside its own frontier. The hatched area is the gain.';
+        else out.top = 'At this rate ' + nm(spec, res.outside[0] ? 1 : 0) + ' gains nothing and ' + nm(spec, res.outside[0] ? 0 : 1) + ' gets all of the gain (hatched).';
+        out.countries = [0, 1].map(function (i) { return gainShort(spec, res, i); });
+        out.world = worldShort(spec, res);
+      }
+    }
+    return out;
+  }
+  function specializeShort(spec, i, rg) {
+    var m = maxOutput(spec.countries[i]);
+    return i === rg.exporter ? 'Every worker makes ' + spec.goods.a.short + ': ' + ph(spec.goods.a, m.a) + ' and no ' + spec.goods.b.short + '.' : 'Every worker makes ' + spec.goods.b.short + ': ' + ph(spec.goods.b, m.b) + ' and no ' + spec.goods.a.short + '.';
+  }
+  /* The full sentences for every step up to `step` (for the page's "in words" list). */
+  function detailLines(spec, step, res) {
+    var L = [];
+    var rg = tradeRange(spec);
+    if (step >= 0) { L.push(frontierWords(spec, 0), frontierWords(spec, 1), startWords(spec, 0), startWords(spec, 1)); }
+    if (step >= 1) { L.push(costWords(spec, 0), costWords(spec, 1)); }
+    if (step >= 2) {
+      L.push(absoluteWords(spec, 'a'), absoluteWords(spec, 'b'), absoluteNote(), comparativeWords(spec, 'a'), comparativeWords(spec, 'b'));
+      if (bothWords(spec)) L.push(bothWords(spec));
+    }
+    if (step >= 3) { if (rg.exists) L.push(specializeWords(spec, 0), specializeWords(spec, 1)); else L.push('The costs are equal, so neither country has anything to specialize in.'); }
+    if (step >= 4) {
+      L.push(rangeWords(spec));
+      if (rg.exists && res && res.ok) { L.push(checkRate(spec, res.rate).words, tradeWords(spec, res), worldWords(spec, res)); }
+    }
+    if (step >= 5) { if (rg.exists && res && res.ok) L.push(gainWords(spec, res)); else L.push(noGainWords(spec)); L.push(limitsWords()); }
+    return L;
+  }
+
   /* ------------------------------------------------------ chart scales */
   /* An axis from 0: a step from 1, 2, 5 times a power of ten and a maximum that covers `v` (4 to 8 steps). */
   function axisFor(v) {
@@ -471,7 +570,8 @@
     absoluteWords: absoluteWords, absoluteNote: absoluteNote, comparativeWords: comparativeWords, bothWords: bothWords,
     noGainWords: noGainWords, rangeWords: rangeWords, specializeWords: specializeWords, tradeWords: tradeWords,
     gainWords: gainWords, gainWordsFor: gainWordsFor, worldWords: worldWords, limitsWords: limitsWords, diffWords: diffWords,
-    axisFor: axisFor, extents: extents, chartScales: chartScales
+    axisFor: axisFor, extents: extents, chartScales: chartScales,
+    STEPS: STEPS, stepText: stepText, detailLines: detailLines, costShort: costShort, advLines: advLines, worldShort: worldShort, tradeShort: tradeShort, gainShort: gainShort
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.PpfModel;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
