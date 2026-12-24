@@ -145,7 +145,13 @@
     { id: '146', title: 'Natural Selection', file: '146-natural-selection.html' },
     { id: '147', title: 'Virtual Lab Bench', file: '147-virtual-lab-bench.html' },
     { id: '148', title: 'Light & Mirrors', file: '148-light-and-mirrors.html' },
-    { id: '149', title: 'Circuit Builder', file: '149-circuit-builder.html' }
+    { id: '149', title: 'Circuit Builder', file: '149-circuit-builder.html' },
+    { id: '155', title: 'Concert & Performance Program Builder', file: '155-performance-program.html' },
+    { id: '156', title: 'Function Families Grapher', file: '156-function-grapher.html' },
+    { id: '157', title: 'Essay Planner', file: '157-essay-planner.html' },
+    { id: '158', title: 'Debate & Speech Round Runner', file: '158-debate-round-runner.html' },
+    { id: '159', title: 'Angle Relationships Explorer', file: '159-angle-relationships.html' },
+    { id: '160', title: 'Growing Patterns and Sequences', file: '160-growing-patterns.html' }
   ];
   function frameTool(id) {
     for (var i = 0; i < FRAME_TOOLS.length; i++) if (FRAME_TOOLS[i].id === id) return { id: id, title: FRAME_TOOLS[i].title, file: FRAME_TOOLS[i].file };
