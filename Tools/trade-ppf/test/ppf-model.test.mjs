@@ -49,6 +49,7 @@ function randomSpec(r) {
 
 function runAll(env, report, N) {
   const { M, P, S } = env;
+  const PRL = p => P.label(p);
   const ok = mkCheck(report), eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
   const F = M.F;
 
@@ -251,6 +252,64 @@ function runAll(env, report, N) {
     ok(M.detailLines(spec, 2, res).every(x => !/\bgain\b|sells|buys/i.test(x)), `the words list up to Advantage says nothing later (spec ${idx})`);
   });
 
+  // ---- fix pass 1: key question 8 is true at every rate and amount, the decision about a much larger country, the wording
+  {
+    let seen = { yes: 0, no: 0, less: 0, larger: 0 };
+    const specs = P.PRESETS.map(p => p.spec);
+    for (let t = 0; t < Math.min(600, N); t++) specs.push(randomSpec(R));
+    specs.forEach((spec, idx) => {
+      if (M.validate(spec).length) return;
+      const rg = M.tradeRange(spec);
+      // the sentence about a much larger country: said exactly when full specialization leaves the world with less
+      const mo = spec.countries.map(M.maxOutput);
+      let loses = false;
+      if (rg.exists) {
+        const sa = mo[rg.exporter].a, sb = mo[rg.importer].b;
+        loses = 2 * sa < mo[0].a + mo[1].a || 2 * sb < mo[0].b + mo[1].b;
+      }
+      ok((M.largerWarning(spec) !== '') === loses, `the much-larger sentence exactly when the world makes less (spec ${idx})`);
+      if (!rg.exists) return;
+      if (loses) seen.larger++;
+      ok(M.stepText(spec, 3, null).top.includes(M.LARGER) === loses, `Specialize says it exactly then (spec ${idx})`);
+      const opts = M.rateOptions(spec).filter(o => o.kind !== 'outside-low' && o.kind !== 'outside-high');
+      opts.forEach(o => {
+        const info = M.lotsInfo(spec, o);
+        [1, Math.max(1, Math.floor(info.max / 2)), info.max].forEach(lots => {
+          if (lots < 1 || lots > info.max) return;
+          const res = M.afterTrade(spec, o, lots);
+          const top = M.stepText(spec, 5, res).top;
+          ok(top.includes(M.LARGER) === loses, `Gains says the larger-country sentence exactly then (spec ${idx})`);
+          [0, 1].forEach(k => {
+            const less = M.lessOf(spec, res, k);
+            const line = M.stepText(spec, 5, res).countries[k];
+            ok(/More of both/.test(line) === res.moreOfBoth[k], `"More of both" only where true (spec ${idx})`);
+            ok(/Outside its own frontier, but with less/.test(line) === (res.outside[k] && !!less), `"but with less" exactly then (spec ${idx})`);
+            ok(!/the gain/.test(line), 'no "the gain" in a country line');
+          });
+          // the hatched shape is called the gain only when every country in it has no less of either good
+          const noLoss = [0, 1].every(k => !M.lessOf(spec, res, k));
+          if (res.outside[0] && res.outside[1]) ok(/is the gain\./.test(top) === noLoss, `"the gain" only if both keep at least as much of both goods (spec ${idx}): ${top}`);
+          const sh = S.build(spec, o, lots), q8i = sh.questions.findIndex(q => /^Compare each country/.test(q.text)), a8 = sh.key.answers[q8i].text;
+          [0, 1].forEach(k => {
+            const name = M.cleanName(spec.countries[k].name), less = M.lessOf(spec, res, k);
+            const seg = a8.split(/(?=Yes: |No: |[A-Z][^.]* is outside its own frontier, but has )/).find(x => x.indexOf(name) >= 0 && (x.startsWith('Yes: ' + name) || x.startsWith('No: ' + name) || x.startsWith(name + ' is outside')));
+            ok(!!seg, `key 8 has a sentence for ${name} (spec ${idx}): ${a8.slice(0, 200)}`);
+            if (!seg) return;
+            if (res.side[k] === 'on') { ok(seg.startsWith('No: ') && /gains nothing/.test(seg), `key 8: on the frontier is "No ... gains nothing" (spec ${idx})`); seen.no++; }
+            else if (less) { ok(/not simply better off/.test(seg) && seg.includes('less ' + less), `key 8: less of a good is not "better off" (spec ${idx})`); seen.less++; }
+            else { ok(seg.startsWith('Yes: ') && /outside its own frontier/.test(seg), `key 8: outside with no less is "Yes" (spec ${idx})`); seen.yes++; }
+          });
+          ok(!/undefined|NaN|  | ,|\.\./.test(a8) && /\.$/.test(a8.trim()), `key 8 is a clean sentence (spec ${idx})`);
+          ok(sh.questions[q8i].text.includes('better off'), 'and it answers that question');
+        });
+      });
+    });
+    ok(seen.yes > 100 && seen.no > 50 && seen.less > 20 && seen.larger > 10, `the cases of key 8 are all covered (${JSON.stringify(seen)})`);
+    ok(!/gains? nothing|both gain|lots?\b/i.test(M.detailLines(P.PRESETS[0].spec, 4, M.afterTrade(P.PRESETS[0].spec, { p: 3, q: 10 }, 3)).join(' ')), 'the words list through Trade has no gain and no "lots"');
+    ok(!/effort/.test(M.detailLines(P.PRESETS[0].spec, 5, M.afterTrade(P.PRESETS[0].spec, { p: 3, q: 10 }, 3)).join(' ')), 'half the workers’ time, not effort');
+    ok(!/\bat that rate\b/i.test(M.noGainWords(P.PRESETS[4].spec)) && M.noGainWords(P.PRESETS[4].spec).includes('2 loaves of bread for 1 scarf'), 'the equal-costs sentence names the rate');
+    P.PRESETS.forEach(p => ok(!/better at both|equal|lower opportunity|comparative|absolute|gain|advantage/i.test(p.blurb + ' ' + PRL(p)), `${p.id}: the blurb and the label say nothing of the point`));
+  }
   // ---- the presets
   const ids = P.PRESETS.map(p => p.id);
   eq(ids.length, 5, 'five presets');
@@ -339,7 +398,7 @@ function runAll(env, report, N) {
       const res = M.afterTrade(spec, sh.key.trade.rate, sh.key.trade.lots);
       ok(res.ok, `the sheet's trade is allowed (model ${t})`);
       const all = sh.key.answers.map(a => a.text).join(' ');
-      ok(all.indexOf(M.tradeWords(spec, res)) >= 0 && all.indexOf(M.worldWords(spec, res)) >= 0 && all.indexOf(M.gainWords(spec, res)) >= 0, `the key says what the board says (model ${t})`);
+      ok(all.indexOf(M.tradeWords(spec, res)) >= 0 && all.indexOf(M.worldWords(spec, res)) >= 0, `the key says what the board says (model ${t})`);
       ok(sh.questions.some(q => q.text.indexOf(M.rateWords(spec, sh.key.trade.rate)) >= 0), `the question states the rate (model ${t})`);
       ok(sh.questions.some(q => /straight line is a simplification/.test(q.text)), `the line is called a simplification (model ${t})`);
       // the question about a refused rate really is refused

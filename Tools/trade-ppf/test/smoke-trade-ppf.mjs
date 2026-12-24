@@ -85,9 +85,9 @@ try {
     const page = await open();
     eq(await cur(page), 0, 'a first visit opens on step 1');
     eq(await page.$$eval('#steps button', b => b.map(x => x.textContent)), ['1. Frontiers', '2. Costs', '3. Advantage', '4. Specialize', '5. Trade', '6. Gains'], 'the six steps');
-    eq(await page.$eval('#presets [aria-pressed="true"]', b => b.textContent), 'Grain and machines', 'the first scenario is on show');
+    eq(await page.$eval('#presets [aria-pressed="true"]', b => b.textContent), 'Aurelia and Brightmoor', 'the first scenario is on show (named by its countries)');
     eq(await stored(page), null, 'a first visit writes nothing to the disk');
-    ok((await text(page, '#topCaption')).startsWith('A frontier shows everything'), 'the first caption');
+    ok((await text(page, '#topCaption')).startsWith('A frontier shows the most a country can make'), 'the first caption');
     eq(await page.$$eval('#presets button', b => b.filter(x => !x.hidden).length), 5, 'five scenarios and no My numbers button before there are any');
     eq(await page.$$eval('.wrap [aria-live], .wrap [role="status"], #live', e => e.map(x => x.id)), ['saveFail', 'live'], 'one live region and the empty failure line');
     eq(await text(page, '#saveFail'), '', 'no failure is said');
@@ -101,10 +101,19 @@ try {
     const page = await open();
     await click(page, '#nextBtn'); eq(await cur(page), 1, 'Next goes to Costs');
     ok((await text(page, '#live')).startsWith('Step 2 of 6, Costs.'), 'the live region says the step once: ' + await text(page, '#live'));
-    await page.keyboard.press('ArrowRight'); await settle(page, 100); eq(await cur(page), 2, 'the right arrow goes on');
+    // outside the stage no key drives the lesson
+    for (const k of ['ArrowRight', 'PageDown', 'ArrowLeft', 'Home', ' ']) { await page.keyboard.press(k); await settle(page, 60); }
+    eq(await cur(page), 1, 'the page itself keeps the arrow, Page, Home and Space keys');
+    await page.focus('#customBox > summary'); await page.keyboard.press(' '); await settle(page, 60);
+    ok(await page.$eval('#customBox', d => d.open), 'Space opens a summary instead of stepping the lesson');
+    eq(await cur(page), 1, 'and the step did not move');
+    await page.evaluate(() => { document.getElementById('customBox').open = false; });
+    await stageOn(page);
+    await page.keyboard.press('ArrowRight'); await settle(page, 100); eq(await cur(page), 2, 'on the stage the right arrow goes on');
     await page.keyboard.press('PageDown'); await settle(page, 100); eq(await cur(page), 3, 'Page Down goes on');
     await page.keyboard.press('ArrowLeft'); await settle(page, 100); eq(await cur(page), 2, 'the left arrow goes back');
     await page.keyboard.press('Home'); await settle(page, 100); eq(await cur(page), 0, 'Home starts again');
+    await page.keyboard.press('f'); await settle(page, 400);
     await page.focus('#nextBtn'); for (let i = 0; i < 8; i++) await page.keyboard.press('Enter');
     eq(await cur(page), 5, 'Next stops at the last step');
     eq(await page.evaluate(() => document.activeElement.id), 'nextBtn', 'focus stays on Next at the end (it is never disabled)');
@@ -158,8 +167,8 @@ try {
     eq(await page.$eval('#rateSel', s => s.value), '3/10', 'the middle rate is chosen');
     eq(await page.$$eval('#rateSel option', o => o.map(x => x.value)), ['1/20', '1/10', '3/10', '1/3', '1/2', '1/1'], 'the rates: a refused one below, both ends, the middle, the simplest, a refused one above');
     eq(await page.$$eval('#rateSel option', o => o.map(x => x.textContent)), [
-      '20 tons of grain for 1 machine (not allowed)', '10 tons of grain for 1 machine (Aurelia gains nothing)', '10 tons of grain for 3 machines (both gain)',
-      '3 tons of grain for 1 machine (both gain)', '2 tons of grain for 1 machine (Brightmoor gains nothing)', '1 ton of grain for 1 machine (not allowed)'], 'the rates in words');
+      '20 tons of grain for 1 machine (not allowed)', '10 tons of grain for 1 machine (lowest allowed)', '10 tons of grain for 3 machines',
+      '3 tons of grain for 1 machine', '2 tons of grain for 1 machine (highest allowed)', '1 ton of grain for 1 machine (not allowed)'], 'the rates in words');
     eq(await page.$eval('#lots', i => i.value), '3', 'three times');
     eq(await text(page, '#lotsLabel'), 'Times (most 6)', 'the most is said');
     eq(await page.$eval('#lots', i => i.max), '6', 'and set on the box');
@@ -173,7 +182,7 @@ try {
     eq(await page.$eval('#rateSel', s => s.value), '3/10', 'the rate goes back');
     eq(await page.$eval('#lots', i => i.value), '3', 'and the amount is as it was');
     await page.selectOption('#rateSel', '1/1'); await settle(page, 120);
-    ok((await text(page, '#refusal')).includes('Brightmoor can make 1 ton of grain itself') && (await text(page, '#refusal')).includes('does better making grain itself'), 'a rate above the range is refused naming Brightmoor');
+    ok((await text(page, '#refusal')).includes('Brightmoor can make 1 ton of grain itself') && (await text(page, '#refusal')).includes('would pay 1 machine'), 'a rate above the range is refused naming Brightmoor');
     // an amount the seller has not made
     await page.fill('#lots', '7'); await page.dispatchEvent('#lots', 'change'); await settle(page, 100);
     ok((await text(page, '#refusal')).startsWith('Not allowed: 7 times is more than the countries have made. The most is 6.'), 'more than made is refused: ' + await text(page, '#refusal'));
@@ -208,19 +217,19 @@ try {
   // ---- Gains: both gain, an end, equal costs ----
   {
     const page = await open({ store: [[KEY, rec({ step: 5 })]] });
-    ok((await text(page, '#topCaption')).startsWith('Each country ends outside its own frontier with more of both goods. The hatched area is the gain.'), 'Gains: both better off');
+    ok((await text(page, '#topCaption')).startsWith('Each country ends outside its own frontier with more of both goods. The hatched shape is the gain.'), 'Gains: both better off');
     eq(await page.$$eval('.ppf-gain', g => g.length), 2, 'a hatched gain on each graph');
     eq(await page.$$eval('polygon.ppf-gain', g => g.map(x => getComputedStyle(x).fill.startsWith('url'))), [true, true], 'drawn with a pattern as well as colour');
     eq(await page.$$eval('.ppf-lab[data-kind="gain"]', g => g.map(x => x.textContent)), ['Gain', 'Gain'], 'and labelled');
     ok((await text(page, '#t0')).includes('20 more tons of grain and 4 more machines than with no trade. More of both.'), 'Aurelia: ' + await text(page, '#t0'));
     // at an end the country whose cost equals the rate gains nothing
     await step(page, 4); await page.selectOption('#rateSel', '1/10'); await settle(page, 150); await step(page, 5);
-    ok((await text(page, '#topCaption')).startsWith('At this rate Aurelia gains nothing and Brightmoor gets all of the gain'), 'the low end: Aurelia gains nothing: ' + await text(page, '#topCaption'));
+    ok((await text(page, '#topCaption')).startsWith('At 10 tons of grain for 1 machine Aurelia gains nothing: it is on its own frontier. Brightmoor gets all of the gain'), 'the low end: Aurelia gains nothing: ' + await text(page, '#topCaption'));
     eq(await page.$$eval('polygon.ppf-gain', g => g.length), 1, 'only one gain is drawn');
     ok((await text(page, '#t0')).includes('No gain: on its own frontier.'), 'Aurelia says it is on its own frontier');
     ok(!(await text(page, '#t0')).includes('More of both'), 'and does not claim more of both');
     await step(page, 4); await page.selectOption('#rateSel', '1/2'); await settle(page, 150); await step(page, 5);
-    ok((await text(page, '#topCaption')).startsWith('At this rate Brightmoor gains nothing and Aurelia gets all of the gain'), 'the high end: Brightmoor gains nothing');
+    ok((await text(page, '#topCaption')).startsWith('At 2 tons of grain for 1 machine Brightmoor gains nothing: it is on its own frontier. Aurelia gets all of the gain'), 'the high end: Brightmoor gains nothing');
     await page.context().close();
     // a trade where one country does not end with more of both: nothing says it does
     const sp = PR.byId('different-sizes').spec, rate = { p: 3, q: 2 }, info = M.lotsInfo(sp, rate);
@@ -332,7 +341,7 @@ try {
     await page.fill('#f_c0name', 'Typed but unused');
     page.__dialogs.length = 0; await click(page, '#presets button[data-id="mirror"]');
     ok(page.__dialogs.some(d => d.includes('not been used yet')), 'a question is asked before typed numbers are replaced');
-    eq(await page.$eval('#presets [aria-pressed="true"]', b => b.textContent), 'Each is better at one good', 'and the scenario changed once accepted');
+    eq(await page.$eval('#presets [aria-pressed="true"]', b => b.textContent), 'Corvane and Dellmar', 'and the scenario changed once accepted');
     // forget and undo
     await click(page, '#presets button[data-id="custom"]'); await click(page, '#forgetBtn');
     ok(await page.$eval('#mineBtn', b => b.hidden), 'My numbers goes when they are forgotten');
@@ -345,7 +354,7 @@ try {
     const p2 = await open({ dismiss: true });
     await p2.evaluate(() => { document.getElementById('customBox').open = true; });
     await p2.fill('#f_c0name', 'Typed'); await click(p2, '#presets button[data-id="mirror"]');
-    eq(await p2.$eval('#presets [aria-pressed="true"]', b => b.textContent), 'Grain and machines', 'saying no keeps the scenario');
+    eq(await p2.$eval('#presets [aria-pressed="true"]', b => b.textContent), 'Aurelia and Brightmoor', 'saying no keeps the scenario');
     eq(await p2.$eval('#f_c0name', i => i.value), 'Typed', 'and the typed numbers');
     await p2.context().close();
   }
@@ -481,6 +490,189 @@ try {
     await click(page, '#previewWBtn');
     ok((await page.$$eval('#printArea .tqtext', e => e.map(x => x.textContent).join(' '))).includes('3 tons of grain for 1 machine. They make that trade 2 times.'), 'and so does the worksheet');
     await page.context().close();
+  }
+
+  // ================= fix pass 1 (AI-490) =================
+  const mkSpec = (n0, w0, a0, b0, n1, w1, a1, b1, ga = 'grain', gb = 'cloth') => ({ goods: { a: M.plain(ga), b: M.plain(gb) }, countries: [{ name: n0, workers: w0, perWorker: { a: a0, b: b0 } }, { name: n1, workers: w1, perWorker: { a: a1, b: b1 } }] });
+  const load = (page, sp, st, rate = null, lots = null) => page.evaluate(([x, a, b, c]) => window.__ppf.load(x, a, b, c), [sp, st, rate, lots]);
+
+  // 1. "Use these numbers" with countries that make too little to trade says so at the fields, keeps the old numbers, never throws
+  {
+    const page = await open();
+    await page.evaluate(() => { document.getElementById('customBox').open = true; });
+    const set = async (o) => { for (const [k, v] of Object.entries(o)) await page.fill('#f_' + k, String(v)); };
+    await set({ c0name: 'Tiny', c0workers: 1, c0a: 1, c0b: 1, c1name: 'Small', c1workers: 1, c1a: 1, c1b: 2 });
+    await click(page, '#useCustomBtn');
+    ok((await text(page, '#e_spec')).includes('too little to trade'), 'too little to trade: said at the fields: ' + await text(page, '#e_spec'));
+    eq(await page.$eval('#h0', h => h.textContent), 'Aurelia', 'the old numbers stay on the board');
+    eq(await stored(page), null, 'and nothing is stored');
+    ok((await text(page, '#live')).includes('too little'), 'and it is spoken');
+    eq(page.__errs, [], 'no page error');
+    const n = await page.evaluate(async () => {
+      let bad = 0, shown = 0;
+      const rnd = m => 1 + Math.floor(Math.random() * m);
+      window.addEventListener('error', () => bad++);
+      for (let t = 0; t < 2000; t++) {
+        const v = { c0name: 'A', c0workers: rnd(3), c0a: rnd(3), c0b: rnd(3), c1name: t % 7 === 0 ? 'a' : 'B', c1workers: rnd(3), c1a: rnd(3), c1b: rnd(3), ga: 'x', gb: t % 11 === 0 ? 'X' : 'y' };
+        for (const k in v) document.getElementById('f_' + k).value = String(v[k]);
+        try { document.getElementById('useCustomBtn').click(); } catch (e) { bad++; }
+        if (document.getElementById('e_spec').textContent) shown++;
+      }
+      return { bad, shown };
+    });
+    eq(n.bad, 0, 'no error over 2,000 random entries of the form'); ok(n.shown > 20, 'and the "too little" line was shown a good many times (' + n.shown + ')');
+    eq(page.__errs, [], 'no page error after the random entries');
+    await page.context().close();
+  }
+  // 2. nothing of a later step at step 1: the menu, the blurb, the announcements, the aria-labels
+  {
+    for (const p of PR.PRESETS) {
+      const page = await open({ store: [[KEY, rec({ preset: p.id, step: 0 })]] });
+      const t = await page.evaluate(() => {
+        const bar = document.getElementById('steps');
+        const vis = [document.body.innerText.replace(bar.innerText, '')];
+        document.querySelectorAll('[aria-label]').forEach(e => vis.push(e.getAttribute('aria-label')));
+        document.querySelectorAll('#presets button').forEach(b => vis.push(b.textContent));
+        vis.push(document.getElementById('live').textContent);
+        return { text: vis.join(' | '), open: document.getElementById('teacherBox').open, teacherVisible: document.getElementById('teacherText').offsetParent !== null };
+      });
+      ok(!/better at both|equal|lower opportunity|comparative|absolute|advantage|specializ|gain|each has the/i.test(t.text), `${p.id}: nothing of a later step on the page at step 1: ${(t.text.match(/.{30}(better at both|equal|lower opportunity|comparative|absolute|advantage|specializ|gain).{30}/i) || [''])[0]}`);
+      ok(!t.open && !t.teacherVisible, `${p.id}: "For the teacher" is closed at first`);
+      eq(await page.$$eval('#presets button', b => b.filter(x => !x.hidden).map(x => x.textContent)), PR.PRESETS.map(x => PR.label(x)), `${p.id}: the menu names the countries`);
+      await page.evaluate(() => { document.getElementById('teacherBox').open = true; });
+      ok((await text(page, '#teacherText')).length > 40, `${p.id}: the teacher can read what it is for`);
+      await page.context().close();
+    }
+    const page = await open();
+    await click(page, '#presets button[data-id="equal-costs"]');
+    ok(!/equal|better at both|gain/i.test(await text(page, '#live')), 'the announcement of a scenario says nothing of its point: ' + await text(page, '#live'));
+    ok((await text(page, '#live')).includes('Ostrel and Quillon'), 'it names the countries');
+    await page.context().close();
+  }
+  // 3. a refusal goes away with every change
+  {
+    const page = await open({ store: [[KEY, rec({ step: 4 })]] });
+    const refuse = async () => { await page.selectOption('#rateSel', '1/20'); await settle(page, 100); ok((await text(page, '#refusal')).startsWith('Not allowed'), 'a refusal is showing'); };
+    const gone = async (what) => { eq(await text(page, '#refusal'), '', 'the refusal is gone after ' + what); ok(await page.isVisible('#topCaption'), 'and the caption is back after ' + what); };
+    await refuse(); await click(page, '#backBtn'); await gone('a step change');
+    await click(page, '#nextBtn'); await refuse(); await click(page, '#presets button[data-id="mirror"]'); await gone('another scenario');
+    await step(page, 4); await refuse(); await page.selectOption('#rateSel', await page.$eval('#rateSel', s => [...s.options].find(o => !/not allowed/.test(o.textContent) && o.value !== s.value).value)); await settle(page, 100); await gone('a good rate');
+    await refuse(); await page.evaluate(() => { document.getElementById('customBox').open = true; }); await page.fill('#f_c0name', 'Newland'); await click(page, '#useCustomBtn'); await gone('your own numbers');
+    await step(page, 4); await refuse(); await click(page, '#undoBtn'); await gone('Undo');
+    await step(page, 4); await refuse(); await click(page, '#forgetBtn'); await gone('Forget');
+    await step(page, 4); await refuse(); await page.reload({ waitUntil: 'load' }); await settle(page, 200); await gone('a reload');
+    eq(page.__errs, [], 'no page errors');
+    await page.context().close();
+  }
+  // 4. a refused rate: the graphs stay a readable size, the labels on nothing, the world line in the window
+  for (const [w, h] of [[1280, 720], [1024, 768]]) {
+    const page = await open({ width: w, height: h });
+    const sp = mkSpec('Northumbrian Free Cities', 30, 10, 3, 'Westmarch-on-the-Thorne', 40, 4, 8, 'yards of woollen cloth', 'barrels of salted herring'.slice(0, 24));
+    await load(page, sp, 4); await stageOn(page);
+    await page.selectOption('#rateSel', await page.$eval('#rateSel', s => s.options[0].value)); await settle(page, 200);
+    ok((await text(page, '#refusal')).startsWith('Not allowed'), `${w}x${h}: the refusal shows`);
+    const m = await probe(page);
+    ok(m.problems.length === 0, `${w}x${h}: with a refusal showing: ${m.problems.slice(0, 3).join(' / ')}`);
+    const hs = await page.$$eval('.chartbox', b => b.map(x => x.clientHeight));
+    ok(hs.every(x => x >= 190), `${w}x${h}: the graphs keep a readable height with a refusal (${hs})`);
+    ok(await page.$eval('#worldLine', e => e.getBoundingClientRect().bottom <= window.innerHeight), `${w}x${h}: the world line is in the window`);
+    await page.context().close();
+  }
+  // 5. the label collisions the second reader found
+  {
+    const page = await open();
+    await stageOn(page);
+    const cases = [
+      ['100 workers 10/9 against 100 9/9', mkSpec('A', 100, 10, 9, 'B', 100, 9, 9), null, null],
+      ['large numbers, long names, at Trade', mkSpec('Northumbrian Free Cities', 1000, 100, 99, 'Westmarch-on-the-Thorne', 900, 99, 100, 'yards of woollen cloth', 'barrels of herring'), null, null],
+    ];
+    for (const [label, sp] of cases) for (let st = 0; st <= 5; st++) { await load(page, sp, st); await settle(page, 60); const m = await probe(page); ok(m.problems.length === 0, `${label}, step ${st + 1}: ${m.problems.slice(0, 3).join(' / ')}`); }
+    for (const [id, rate] of [['grain-machines', { p: 1, q: 10 }], ['grain-machines', { p: 1, q: 2 }], ['better-at-both', { p: 1, q: 1 }], ['better-at-both', { p: 2, q: 1 }]]) {
+      await page.evaluate(([k, x]) => localStorage.setItem(k, JSON.stringify({ v: 1, data: { preset: x, custom: null, step: 5, rate: null, lots: null } })), [KEY, id]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await load(page, PR.byId(id).spec, 5, rate, 2); await settle(page, 60);
+      const m = await probe(page); ok(m.problems.length === 0, `${id} at an end rate ${rate.p}/${rate.q}, 1024x768: ${m.problems.slice(0, 3).join(' / ')}`);
+    }
+    await page.context().close();
+    // 500 more, drawn at random, at every step, at the two sizes (the long run is _random-layout.mjs)
+    const page2 = await open({ width: 1280, height: 720 });
+    await stageOn(page2);
+    let seed = 12345; const rnd = m => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return 1 + (seed % m); };
+    let bad = 0, n = 0;
+    for (let t = 0; t < 40; t++) {
+      const big = t % 4 === 0, sp = mkSpec(t % 3 ? 'Aland' : 'The Grand Duchy of Ostmark', rnd(big ? 900 : 30), rnd(12), rnd(12), 'Bland', rnd(big ? 900 : 30), rnd(12), rnd(12));
+      if (M.validate(sp).length || !M.tradeRange(sp).exists) continue;
+      for (let st = 0; st <= 5; st++) { await load(page2, sp, st); const m = await probe(page2); n++; if (m.problems.length) { bad++; if (bad < 4) console.log('  FAIL random ' + JSON.stringify(sp.countries) + ' step ' + (st + 1) + ': ' + m.problems.slice(0, 2).join(' / ')); } }
+    }
+    ok(bad === 0 && n > 100, `40 random scenarios: every step clean (${n} runs, ${bad} with a problem)`);
+    await page2.context().close();
+  }
+  // 7 and 8. focus after Undo, Forget, the two tab buttons; announcements name the country
+  {
+    const page = await open();
+    await page.evaluate(() => { document.getElementById('customBox').open = true; });
+    await page.fill('#f_c0name', 'First'); await click(page, '#useCustomBtn');
+    await page.fill('#f_c0name', 'Second'); await click(page, '#useCustomBtn');
+    await click(page, '#undoBtn');
+    ok(await page.evaluate(() => document.activeElement !== document.body && document.activeElement.offsetParent !== null), 'focus is on something visible after Undo (' + await page.evaluate(() => document.activeElement.id) + ')');
+    ok((await text(page, '#live')).includes('earlier numbers are back'), 'Undo is announced');
+    await click(page, '#forgetBtn');
+    ok(await page.evaluate(() => document.activeElement !== document.body && document.activeElement.offsetParent !== null), 'focus is on something visible after Forget');
+    ok((await text(page, '#live')).includes('forgotten'), 'Forget is announced');
+    await page.context().close();
+    const a = await open({ store: [[KEY, rec({ step: 1 })]] });
+    const b = await a.context().newPage(); await b.goto(URL, { waitUntil: 'load' }); await settle(b, 250); await click(b, '#nextBtn'); await settle(a, 200);
+    await click(a, '#blockUseOther');
+    ok(await a.evaluate(() => document.activeElement !== document.body && document.activeElement.offsetParent !== null), 'focus is kept after "Use the other tab\'s settings"');
+    await click(b, '#nextBtn'); await click(a, '#nextBtn'); await settle(a, 100);
+    if (await a.isVisible('#blockSaveMine')) { await click(a, '#blockSaveMine'); ok(await a.evaluate(() => document.activeElement !== document.body && document.activeElement.offsetParent !== null), 'focus is kept after "Save mine over them"'); }
+    await a.context().close();
+    const c = await open();
+    await click(c, '#steps button[data-step="3"]');
+    const live = await text(c, '#live'); ok(live.includes('Aurelia: ') && live.includes('Brightmoor: '), 'each line of an announcement names its country: ' + live);
+    await c.context().close();
+  }
+  // 9 (the model side of key question 8 is in ppf-model.test.mjs); the decision about a much larger country
+  {
+    const sp = mkSpec('Smallville', 2, 3, 6, 'Largeton', 1000, 10, 5, 'cloth', 'herring');
+    ok(M.largerWarning(sp) !== '', 'the model sees that full specialization leaves the world with less');
+    const page = await open();
+    await load(page, sp, 3); ok((await text(page, '#topCaption')).includes(M.LARGER), 'Specialize says it: ' + await text(page, '#topCaption'));
+    await load(page, sp, 5); ok((await text(page, '#topCaption')).includes(M.LARGER), 'Gains says it');
+    await load(page, PR.byId('grain-machines').spec, 5); ok(!(await text(page, '#topCaption')).includes('much larger'), 'and an ordinary pair does not hear it');
+    await page.context().close();
+  }
+  // notes: wording, widths, shapes
+  {
+    const page = await open({ store: [[KEY, rec({ step: 0 })]] });
+    const t0 = await text(page, '#topCaption'); ok(t0.includes('the most a country can make') && t0.includes('half its workers’ time') && !/effort/.test(t0), 'step 1: the frontier is the most it can make; half the workers’ time');
+    await step(page, 4);
+    ok(!(await page.$$eval('#rateSel option', o => o.map(x => x.textContent).join(' '))).match(/gain/i), 'the rate menu says nothing of gain before Gains is open');
+    ok(!/\bgain/i.test(await page.$eval('#wordList', l => l.textContent)), 'nor does the words list at Trade');
+    ok(!/\blots?\b/i.test(await page.evaluate(() => document.body.innerText)), 'the page says "times", never "lots"');
+    await page.fill('#lots', '1'); 
+    // the board's amount is 0: the sheet says it uses its own example
+    await page.fill('#lots', '0'); await page.dispatchEvent('#lots', 'change'); await settle(page, 100);
+    await click(page, '#printKBtn');
+    ok((await page.$eval('#printArea', e => e.textContent)).includes('own example, because the amount on the board was 0'), 'the sheet says it used its own example trade');
+    await page.context().close();
+    const p2 = await open({ width: 1280, height: 720 });
+    const big = mkSpec('Aland', 1000, 100, 99, 'Bland', 900, 99, 100, 'a quite long first good', 'a quite long second good');
+    await load(p2, big, 4, null, null); await stageOn(p2);
+    const info = await p2.evaluate(() => { const l = document.getElementById('lots'); return { v: l.value, fits: l.scrollWidth <= l.clientWidth, vw: String(l.value).length }; });
+    ok(info.fits, 'a five-digit amount is whole in the box (' + info.v + ')');
+    ok((await p2.$$eval('.ppf-axis-title', t => t.length)) > 4, 'long axis names are on two lines, not cut');
+    const hh = await p2.$$eval('.chartbox', b => b.map(x => x.clientHeight)); eq(hh[0], hh[1], 'both graphs are the same height');
+    ok((await probe(p2)).problems.length === 0, 'and nothing collides with the long names');
+    await p2.context().close();
+    const p3 = await open({ width: 1280, height: 720, store: [[KEY, rec({ step: 2 })]] });
+    await stageOn(p3);
+    const hs3 = await p3.$$eval('.chartbox', b => b.map(x => x.clientHeight)); eq(hs3[0], hs3[1], 'same-scale graphs are the same height even when the lines under them differ in length');
+    await click(p3, '#exitBtn');
+    ok(await p3.$$eval('summary', ss => ss.every(x => x.getBoundingClientRect().height >= 43.5)), 'every summary is a 44 px target');
+    await p3.context().close();
+    const fsx = fs.readFileSync(path.join(site, 'Tools/164-trade-ppf.html'), 'utf8') + fs.readFileSync(path.join(site, 'Tools/board-check/index-rows.json'), 'utf8') + fs.readFileSync(path.join(site, 'README.md'), 'utf8');
+    ok(!/watch both end up beyond/.test(fsx), 'no card, row or README promises that both end up beyond their frontiers');
   }
 
   // ---- axe ----
