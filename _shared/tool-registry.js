@@ -1945,9 +1945,11 @@
       title: 'Coordinates Battleship',
       file: 'Tools/116-coordinates-battleship.html',
       category: 'social-studies',
-      /* One record: the map, the grid step, the team names the teacher typed (2 to 4),
-         the shots (coordinate, firing team, target team, hit or miss, the country at a
-         hit) and the call sheet's number. Fleets live on paper and are never stored. */
+      /* One record: the board (a map, or since WM23 a coordinate plane: board 'plane' and its
+         size, 5 or 10), the map and the grid step, the team names the teacher typed (2 to 4),
+         the shots (a map shot: latitude and longitude; a plane shot: x and y; each with the firing
+         team, the target team, hit or miss and, on a map, the country at a hit) and the call
+         sheet's number. A map game's record has no board field. Fleets live on paper and are never stored. */
       keys: [
         { k: 'cb_game_v1' },
       ],

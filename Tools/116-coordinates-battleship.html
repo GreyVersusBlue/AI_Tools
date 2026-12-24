@@ -42,11 +42,12 @@
 <style>
   [hidden] { display: none !important; }
   :root {
-    --cb-sea: #dce9f2; --cb-land: #f4efe1; --cb-border: #8f8a7e; --cb-grid: #2e5a80; --cb-hit: #a3372b;
+    --cb-sea: #dce9f2; --cb-land: #f4efe1; --cb-border: #8f8a7e; --cb-grid: #2e5a80; --cb-hit: #a3372b; --cb-plane: #fbfcfe;
   }
   :root[data-theme="dark"]:not(.a11y-filter-dark) {
-    --cb-sea: #15212c; --cb-land: #2d2b26; --cb-border: #6f6a60; --cb-grid: #8fb6dc; --cb-hit: #ef8f84;
+    --cb-sea: #15212c; --cb-land: #2d2b26; --cb-border: #6f6a60; --cb-grid: #8fb6dc; --cb-hit: #ef8f84; --cb-plane: #16202a;
   }
+  .cb-only { display: contents; }
   body { margin: 0; padding: 16px 20px 60px; background: var(--paper); color: var(--ink);
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
   .app-header { margin-bottom: 0.6rem; }
@@ -144,6 +145,13 @@
   #board .cb-grid.zero { stroke-width: 2.4; opacity: 1; }
   #board .cb-node { fill: var(--cb-grid); }
   #board .cb-frame { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+  /* the coordinate plane (WM23): a paper-coloured square, two heavy axes ending in arrowheads, the numbers on the outer edges */
+  #board .cb-paper { fill: var(--cb-plane); }
+  #board .cb-axisline { stroke: var(--ink); stroke-width: 3.2; }
+  #board .cb-arrow { fill: var(--ink); }
+  #board .cb-letter { font-style: italic; font-weight: 700; }
+  #board .cb-guide { stroke: var(--accent-2); stroke-width: 2.5; stroke-dasharray: 7 5; fill: none; }
+  #board .cb-last { stroke-width: 4; }
   #board .cb-axis { font-size: var(--cb-fs, 15px); font-weight: 600; fill: var(--ink); }
   #board .cb-hit { fill: var(--cb-hit); stroke: var(--card); stroke-width: 2.5; }
   #board .cb-miss { fill: none; stroke: var(--ink); stroke-width: 4; }
@@ -179,6 +187,14 @@
   .cb-sheet .cb-node { fill: #000; }
   .cb-sheet .cb-frame { fill: none; stroke: #000; stroke-width: 1.5; }
   .cb-sheet .cb-axis { font-size: 15px; font-weight: 700; fill: #000; }
+  .cb-sheet .cb-paper { fill: #fff; }
+  .cb-sheet .cb-axisline { stroke: #000; stroke-width: 3.2; }
+  .cb-sheet .cb-arrow { fill: #000; }
+  .cb-sheet .cb-letter { font-style: italic; }
+  .cb-sheet svg.cb-plane .cb-axis { font-size: 22px; }
+  .cb-sheet svg.cb-plane { max-height: 4.9in; }
+  .cb-sheet .cols.plane-calls { grid-template-columns: 1fr 3.9in; }
+  .cb-sheet .cols.plane-calls svg { max-height: 3.9in; max-width: 3.9in; margin: 0; }
   .cb-sheet .rule { font-size: 9.5pt; margin: 0 0 6pt; }
   .cb-sheet .cols { display: grid; grid-template-columns: 44% 1fr; gap: 12pt; align-items: start; }
   .cb-sheet h4 { font-size: 11pt; margin: 0 0 3pt; }
@@ -196,20 +212,28 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Coordinates Battleship</h1>
-    <p class="sub">Teams hide their ships on paper boards, on the crossings of the latitude and longitude lines. Type the coordinate a team calls, fire, and mark the shot Hit or Miss from the board of the team fired at.</p>
+    <p class="sub" id="subText">Teams hide their ships on paper boards, on the crossings of the latitude and longitude lines. Type the coordinate a team calls, fire, and mark the shot Hit or Miss from the board of the team fired at.</p>
   </div>
 </header>
 <main>
   <section class="cb-panel" aria-labelledby="setupHead">
     <h2 id="setupHead">Set up</h2>
     <div class="cb-row">
-      <label for="mapSel">Map</label>
-      <select id="mapSel"></select>
-      <label for="stepSel">Grid lines every</label>
-      <select id="stepSel"></select>
+      <label for="boardSel">Board</label>
+      <select id="boardSel"><option value="map">Map</option><option value="plane">Coordinate plane</option></select>
+      <span class="cb-only" id="mapOnly">
+        <label for="mapSel" id="mapLbl">Map</label>
+        <select id="mapSel"></select>
+        <label for="stepSel" id="stepLbl">Grid lines every</label>
+        <select id="stepSel"></select>
+      </span>
+      <span class="cb-only" id="planeOnly" hidden>
+        <label for="sizeSel" id="sizeLbl"></label>
+        <select id="sizeSel"></select>
+      </span>
       <label for="teamCount">Teams</label>
       <select id="teamCount"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
-      <label class="cb-check"><input type="checkbox" id="nameAtHit"> Name the country at a hit</label>
+      <label class="cb-check" id="nameLbl"><input type="checkbox" id="nameAtHit"> <span id="nameTxt">Name the country at a hit</span></label>
       <button type="button" class="cb-btn" id="newGame">New game</button>
     </div>
     <div class="cb-teams" id="teamNames"></div>
@@ -247,7 +271,7 @@
       <p class="cb-notes-head" id="cbNotesHead">Shots at crossings too crowded to label:</p>
       <ul id="cbNotesList"></ul>
     </div>
-    <p class="cb-muted cb-legend">A filled dot is a hit, an open ring is a miss, and a dashed ring is a shot not marked yet. Each shot shows the number of the team that fired it; on a crowded board a letter follows it: H for hit, M for miss, ? for not marked yet (1H, 2M, 3?). If a crossing has no clear room for labels, its shots are listed by coordinate in the box under the map (on a full screen, under the map or beside it). A coordinate between grid lines is moved to the nearest crossing.</p>
+    <p class="cb-muted cb-legend" id="legendText">A filled dot is a hit, an open ring is a miss, and a dashed ring is a shot not marked yet. Each shot shows the number of the team that fired it; on a crowded board a letter follows it: H for hit, M for miss, ? for not marked yet (1H, 2M, 3?). If a crossing has no clear room for labels, its shots are listed by coordinate in the box under the map (on a full screen, under the map or beside it). A coordinate between grid lines is moved to the nearest crossing.</p>
   </section>
 
   <details class="cb-panel" id="logBox">
@@ -263,7 +287,7 @@
   <div class="cb-layout">
     <section class="cb-panel" aria-labelledby="callHead">
       <h2 id="callHead">Call sheet</h2>
-      <p class="cb-muted">Twenty crossings on this map to read out, or to warm up with. The sheet number brings the same list back.</p>
+      <p class="cb-muted" id="callNote">Twenty crossings on this map to read out, or to warm up with. The sheet number brings the same list back.</p>
       <div class="cb-row">
         <label for="seed">Sheet number</label>
         <input type="number" id="seed" min="1" max="999999" step="1">
@@ -278,7 +302,7 @@
 
     <section class="cb-panel" aria-labelledby="printHead">
       <h2 id="printHead">Team boards</h2>
-      <p class="cb-muted">One page for each team: this map and grid with its labels, a fleet checklist (ships of 5, 4, 3, 3 and 2 crossings) and a ten-line log for the team's own shots.</p>
+      <p class="cb-muted" id="boardsNote">One page for each team: this map and grid with its labels, a fleet checklist (ships of 5, 4, 3, 3 and 2 crossings) and a ten-line log for the team's own shots.</p>
       <div class="cb-row">
         <button type="button" class="secondary cb-btn" id="previewBoardsBtn">Preview team boards</button>
         <button type="button" class="cb-btn" id="printBoardsBtn">Print team boards</button>
@@ -300,8 +324,11 @@
 <script src="../_shared/print-kit.js"></script>
 <script type="module">
 import { MAPS, FLEET, MIN_TEAMS, MAX_TEAMS, parseCoord, formatCoord, latLabel, lonLabel, stepsFor, placeShot,
-  parseFleet, fleetOk, callSheet, tally, nextTeam, defaultTarget, defaultTeams, cleanGame } from './coordinates-battleship/cb-logic.js';
+  parseFleet, fleetOk, callSheet, tally, nextTeam, defaultTarget, defaultTeams, cleanGame,
+  PLANE_SIZES, DEFAULT_PLANE_SIZE, parseXY, formatXY, numLabel, planeRange, whereIs, placePlaneShot, planeFleetOk, parsePlaneFleet,
+  planeCallSheet } from './coordinates-battleship/cb-logic.js';
 import { loadBounds, loadCountries, layout, pointFor, mapPaths, countryAt } from './coordinates-battleship/cb-map.js';
+import { planeBoard, pointForXY, xAt, yAt, MARGIN } from './coordinates-battleship/cb-plane.js';
 
 const KEY = 'cb_game_v1';
 const $ = id => document.getElementById(id);
@@ -311,6 +338,15 @@ let game = cleanGame(window.Store.get(KEY, { default: null }));
 let boundsTable = null, geo = null, board = null, paths = null;
 let undo = [];   // earlier games, this visit only
 
+const isPlane = () => game.board === 'plane';
+/** A shot's place on the board, whichever board it is. */
+const ptOf = s => (isPlane() ? pointForXY(board, s) : pointFor(board, s));
+/** A shot's key for grouping the shots at one place: "x,y" or "lat,lon". */
+const atKey = s => (isPlane() ? s.x + ',' + s.y : s.lat + ',' + s.lon);
+/** A point's coordinate as the page writes it. */
+const showPt = s => (isPlane() ? formatXY(s) : formatCoord(s));
+/** What names the board a game is on: when it changes, the drawing does. */
+const boardKey = g => [g.board === 'plane' ? 'plane' : 'map', g.size, g.map, g.step].join('/');
 function save() { window.Store.set(KEY, game); }
 function remember() { undo.push(JSON.stringify(game)); if (undo.length > 60) undo.shift(); }
 function say(text, err) { const m = $('msg'); m.textContent = text; m.classList.toggle('err', !!err); }
@@ -357,6 +393,86 @@ function drawBase(svg, b) {
   svg.appendChild(axis);
 }
 
+/* The coordinate plane (WM23). One square of grid lines, two heavy axes through 0 that end in
+   arrowheads at the frame, a dot at every grid point, and the numbers on the OUTER edges: x along
+   the bottom, y down the left, so a number never sits on an axis or among the shots. "x" and "y"
+   stand past the arrowheads. On a -10..10 board a number is shown only on every k-th line (k = 1, 2,
+   5 or 10, the smallest at which no two touch, always counting from 0), measured on screen; on paper
+   the same rule is fixed in advance (every second number). Positive y is UP. */
+function drawPlaneBase(svg, b, print) {
+  [...svg.childNodes].forEach(n => { if (n.nodeName !== 'title') svg.removeChild(n); });
+  svg.setAttribute('viewBox', '0 0 ' + b.width + ' ' + b.height);
+  svg.setAttribute('width', b.width);
+  svg.setAttribute('height', b.height);
+  if (print) svg.setAttribute('class', 'cb-plane');
+  const f = b.frame, n = b.n;
+  svg.appendChild(svgEl('rect', { x: f.x, y: f.y, width: f.width, height: f.height }, 'cb-paper'));
+  const g = svgEl('g', {});
+  const lo = f.x, hi = f.x + f.width, top = f.y, bot = f.y + f.height;
+  for (const { v, px } of b.xs) if (v !== 0) g.appendChild(svgEl('line', { x1: px, x2: px, y1: top, y2: bot }, 'cb-grid'));
+  for (const { v, py } of b.ys) if (v !== 0) g.appendChild(svgEl('line', { x1: lo, x2: hi, y1: py, y2: py }, 'cb-grid'));
+  const dot = n === 5 ? 3 : 2.2;
+  for (const { py } of b.ys) for (const { px } of b.xs) g.appendChild(svgEl('circle', { cx: px, cy: py, r: dot }, 'cb-node'));
+  svg.appendChild(g);
+  const x0 = xAt(b, 0), y0 = yAt(b, 0);
+  const ax = svgEl('g', { 'aria-hidden': 'true' });
+  ax.appendChild(svgEl('line', { x1: lo, x2: hi, y1: y0, y2: y0 }, 'cb-axisline'));
+  ax.appendChild(svgEl('line', { x1: x0, x2: x0, y1: top, y2: bot }, 'cb-axisline'));
+  const L = 18, W = 8;
+  const tri = pts => ax.appendChild(svgEl('polygon', { points: pts.map(p => p.join(',')).join(' ') }, 'cb-arrow'));
+  tri([[hi, y0], [hi - L, y0 - W], [hi - L, y0 + W]]);
+  tri([[lo, y0], [lo + L, y0 - W], [lo + L, y0 + W]]);
+  tri([[x0, top], [x0 - W, top + L], [x0 + W, top + L]]);
+  tri([[x0, bot], [x0 - W, bot - L], [x0 + W, bot - L]]);
+  svg.appendChild(ax);
+  svg.appendChild(svgEl('rect', { x: f.x, y: f.y, width: f.width, height: f.height }, 'cb-frame'));
+  const text = (s, edge, v, extra) => { const t = svgEl('text', Object.assign({ 'data-edge': edge, 'data-v': v }, extra || {}), 'cb-axis' + (edge === 'ex' || edge === 'ey' ? ' cb-letter' : '')); t.textContent = s; labels.appendChild(t); };
+  const labels = svgEl('g', { 'aria-hidden': 'true' });
+  svg.appendChild(labels);
+  for (const { v, px } of b.xs) text(numLabel(v), 'b', px, { 'text-anchor': 'middle' });
+  for (const { v, py } of b.ys) text(numLabel(v), 'l', py, { 'text-anchor': 'end' });
+  text('x', 'ex', y0, { 'text-anchor': 'start' });
+  text('y', 'ey', x0, { 'text-anchor': 'middle' });
+  placePlaneAxis(svg, b.fs, false, !print);
+}
+
+/** Puts the numbers and the two letters round the frame at label height `fs`; `measure` thins by measured width. */
+function placePlaneAxis(svg, fs, full, measure) {
+  const f = svg.querySelector('.cb-frame');
+  const x0 = Number(f.getAttribute('x')), y0 = Number(f.getAttribute('y'));
+  const w = Number(f.getAttribute('width')), h = Number(f.getAttribute('height'));
+  const gap = full ? 10 : 7;
+  const edge = e => [...svg.querySelectorAll('.cb-axis[data-edge="' + e + '"]')].sort((p, q) => Number(p.dataset.v) - Number(q.dataset.v));
+  const xs = edge('b'), ys = edge('l');
+  xs.forEach(t => { t.setAttribute('x', t.dataset.v); t.setAttribute('y', Math.round((y0 + h + gap + fs * 0.8) * 10) / 10); t.removeAttribute('display'); });
+  ys.forEach(t => { t.setAttribute('x', x0 - gap); t.setAttribute('y', Math.round((Number(t.dataset.v) + fs * 0.35) * 10) / 10); t.removeAttribute('display'); });
+  // the numbers shown: every k-th line counting from 0, k as small as keeps them apart
+  const n = (xs.length - 1) / 2;
+  const keep = (list, horiz, space) => {
+    const ok = k => {
+      let prev = null;
+      for (let i = 0; i < list.length; i++) {
+        if ((i - n) % k) continue;
+        const b = measure ? list[i].getBBox() : null;
+        const c = measure ? null : (list[i].textContent.length * fs * 0.62 + 6);
+        const a = horiz ? (measure ? b.x : Number(list[i].dataset.v) - c / 2) : (measure ? b.y : Number(list[i].dataset.v) - fs * 0.5);
+        const z = horiz ? (measure ? b.x + b.width : Number(list[i].dataset.v) + c / 2) : (measure ? b.y + b.height : Number(list[i].dataset.v) + fs * 0.5);
+        if (prev !== null && a < prev + space) return false;
+        prev = z;
+      }
+      return true;
+    };
+    let k = 1;
+    for (const c of [1, 2, 5, 10]) { k = c; if (c > n || ok(c)) break; }
+    list.forEach((t, i) => { if ((i - n) % k) t.setAttribute('display', 'none'); });
+  };
+  keep(xs, true, full ? 12 : 6);
+  keep(ys, false, 2);
+  const ex = svg.querySelector('.cb-axis[data-edge="ex"]'), ey = svg.querySelector('.cb-axis[data-edge="ey"]');
+  if (ex) { ex.setAttribute('x', x0 + w + gap); ex.setAttribute('y', Math.round((Number(ex.dataset.v) + fs * 0.35) * 10) / 10); }
+  if (ey) { ey.setAttribute('x', ey.dataset.v); ey.setAttribute('y', y0 - gap); }
+}
+
 function drawShots() {
   const svg = $('board');
   const old = svg.querySelector('#shots');
@@ -366,9 +482,15 @@ function drawShots() {
   const last = game.shots.length - 1;
   game.shots.forEach((s, i) => {
     if (show !== 'all' && String(s.by) !== show) return;
-    const p = pointFor(board, s);
-    const shot = svgEl('g', { 'data-shot': i, 'data-result': s.result || 'wait', 'data-at': s.lat + ',' + s.lon });
-    if (i === last) shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 18 }, 'cb-last'));
+    const p = ptOf(s);
+    const shot = svgEl('g', { 'data-shot': i, 'data-result': s.result || 'wait', 'data-at': atKey(s) });
+    if (i === last && isPlane()) {
+      // the last shot is found from the back of the room: a ring, and a dashed guide down to its x and across to its y
+      const f = board.frame;
+      shot.appendChild(svgEl('line', { x1: p.x, y1: p.y, x2: p.x, y2: f.y + f.height }, 'cb-guide'));
+      shot.appendChild(svgEl('line', { x1: p.x, y1: p.y, x2: f.x, y2: p.y }, 'cb-guide'));
+    }
+    if (i === last) shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: isPlane() ? 21 : 18 }, 'cb-last'));
     shot.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: s.result === 'hit' ? 11 : 10 }, s.result === 'hit' ? 'cb-hit' : s.result === 'miss' ? 'cb-miss' : 'cb-wait'));
     const word = s.result === 'hit' ? 'hit' : s.result === 'miss' ? 'miss' : '?';
     const t = svgEl('text', { x: p.x + 15, y: p.y - 12, 'data-px': p.x, 'data-py': p.y, 'data-full': (s.by + 1) + ' ' + word,
@@ -537,9 +659,9 @@ function placeTags(svg, fs) {
    shot was placed, so a listed crossing never makes the map smaller. */
 function setNotes(svg, keys, full) {
   const lines = keys.map(k => {
-    const [lat, lon] = k.split(',').map(Number);
+    const [a, b] = k.split(',').map(Number);
     const words = [...svg.querySelectorAll('#shots [data-shot]')].filter(s => s.dataset.at === k).map(s => s.querySelector('.cb-tag').dataset.full);
-    return formatCoord({ lat, lon }) + ': ' + words.join(', ');
+    return (isPlane() ? formatXY({ x: a, y: b }) : formatCoord({ lat: a, lon: b })) + ': ' + words.join(', ');
   });
   $('cbNotesList').replaceChildren(...(lines.length ? lines : ['none']).map(line => el('li', lines.length ? null : 'cb-none', line)));
   $('cbNotes').hidden = !full && !lines.length;
@@ -563,7 +685,7 @@ function fitTo(svg, full, drop) {
     const scale = Math.min(r.width / vb[2], r.height / vb[3]);
     fs = full ? Math.max(15, Math.ceil(240 / scale) / 10) : 15;
     svg.style.setProperty('--cb-fs', fs + 'px');
-    placeAxis(svg, fs, full, drop);
+    if (isPlane()) placePlaneAxis(svg, fs, full, true); else placeAxis(svg, fs, full, drop);
     const f = svg.querySelector('.cb-frame').getBBox();
     frame = { w: f.width * scale, h: f.height * scale };
     if (!full) break;   // off stage the board keeps its size
@@ -623,7 +745,7 @@ function tryLayout(svg, L) {
 function fitStage(svg, fixed) {
   if (fixed) return tryLayout(svg, fixed);
   let best = null, pick = null, last = null;
-  search: for (const drop of LAYOUTS) for (const side of [false, true]) {
+  search: for (const drop of (isPlane() ? [{}] : LAYOUTS)) for (const side of [false, true]) {
     if (side && innerWidth < 2 * MIN_COL + 200) continue;
     const g = tryLayout(svg, { side, drop });
     if (!g) return null;
@@ -652,8 +774,20 @@ function fitLabels() {
 }
 if (window.ResizeObserver) new ResizeObserver(() => { if (sizeKey() !== fitSize) fitLabels(); }).observe($('board'));
 
+let drawing = 0;
 async function drawBoard() {
+  const mine = ++drawing;
+  if (isPlane()) {
+    board = planeBoard(game.size);
+    paths = null;
+    $('mapLoading').hidden = true;
+    drawPlaneBase($('board'), board);
+    render();
+    return;
+  }
+  if (board && board.kind === 'plane') board = null;   // a map is on its way: nothing is fired at the old board
   if (!boundsTable) boundsTable = await loadBounds();
+  if (mine !== drawing) return;
   const bounds = boundsTable[game.map];
   const steps = stepsFor(bounds);
   if (!steps.includes(game.step)) game.step = steps[0];
@@ -661,9 +795,11 @@ async function drawBoard() {
   paths = null;
   try {
     if (!geo) geo = await loadCountries();
+    if (mine !== drawing) return;
     paths = mapPaths(geo, board);
     $('mapLoading').hidden = true;
   } catch (err) {
+    if (mine !== drawing) return;
     $('mapLoading').hidden = false;
     $('mapLoading').textContent = 'The map could not be drawn: ' + err.message + '. The grid still works.';
   }
@@ -678,9 +814,47 @@ function fillSelect(sel, items, value) {
   sel.value = String(value);
 }
 
+/* The words that change with the board. A map game keeps the page's own words exactly; a plane game
+   gets its own, and the other board's words (and its choices) are emptied, not just hidden, so the
+   plane game never says "map" or "country" and the map game never says "quadrant" (WM23). */
+const WORDS = {};
+const planeWords = {
+  subText: 'Teams hide their ships on paper boards, on the grid points where the lines cross. Type the point a team calls as an ordered pair, x first and then y, like (3, -4). Fire it, and mark the shot Hit or Miss from the board of the team fired at.',
+  setupNote: 'Changing the board, its size or the number of teams starts a new game.',
+  legendText: 'A filled dot is a hit, an open ring is a miss, and a dashed ring is a shot not marked yet. The last shot has a big ring and dashed lines down to its x and across to its y. Each shot shows the number of the team that fired it; on a crowded board a letter follows it: H for hit, M for miss, ? for not marked yet (1H, 2M, 3?). A point is always (x, y): across first, then up or down. (3, -4) and (-4, 3) are two different points. A point on an axis is in no quadrant. If a point has no clear room for labels, its shots are listed by coordinate in the box under the board (on a full screen, under the board or beside it).',
+  callNote: 'Twenty points on this board to read out, or to warm up with: every sheet has points in all four quadrants and on both axes. The sheet number brings the same list back.',
+  boardsNote: 'One page for each team: this grid with its numbers, a fleet checklist (ships of 5, 4, 3, 3 and 2 points) and a ten-line log for the team\'s own shots.',
+  cbNotesHead: 'Shots at points too crowded to label:',
+};
+for (const id of Object.keys(planeWords)) WORDS[id] = $(id).textContent;
+const mapOnlyText = { mapLbl: 'Map', stepLbl: 'Grid lines every', nameTxt: 'Name the country at a hit' };
+const MAP_PLACEHOLDER = $('coord').placeholder;
+function applyWords() {
+  const plane = isPlane();
+  for (const id of Object.keys(planeWords)) $(id).textContent = plane ? planeWords[id] : WORDS[id];
+  for (const id of Object.keys(mapOnlyText)) $(id).textContent = plane ? '' : mapOnlyText[id];
+  $('sizeLbl').textContent = plane ? 'Size' : '';
+  $('mapOnly').hidden = plane;
+  $('planeOnly').hidden = !plane;
+  $('nameLbl').hidden = plane;
+  $('coord').placeholder = plane ? '(3, -4)' : MAP_PLACEHOLDER;
+  $('boardLabel').textContent = plane ? 'The coordinate plane with its x and y axes and the shots fired' : 'The map with its latitude and longitude grid and the shots fired';
+  if (plane) $('mapLoading').textContent = '';
+  else if ($('mapLoading').textContent === '') $('mapLoading').textContent = 'Drawing the map…';
+}
+
 function renderSetup() {
-  fillSelect($('mapSel'), MAPS.map(m => [m.key, m.label]), game.map);
-  if (boundsTable) fillSelect($('stepSel'), stepsFor(boundsTable[game.map]).map(s => [s, s + '°']), game.step);
+  applyWords();
+  $('boardSel').value = isPlane() ? 'plane' : 'map';
+  if (isPlane()) {
+    fillSelect($('mapSel'), [], '');
+    fillSelect($('stepSel'), [], '');
+    fillSelect($('sizeSel'), PLANE_SIZES.map(n => [n, planeRange(n) + ' (' + (2 * n + 1) + ' by ' + (2 * n + 1) + ' points)']), game.size);
+  } else {
+    fillSelect($('sizeSel'), [], '');
+    fillSelect($('mapSel'), MAPS.map(m => [m.key, m.label]), game.map);
+    if (boundsTable) fillSelect($('stepSel'), stepsFor(boundsTable[game.map]).map(s => [s, s + '°']), game.step);
+  }
   $('teamCount').value = String(game.teams.length);
   $('nameAtHit').checked = game.nameAtHit;
   const box = $('teamNames');
@@ -728,7 +902,7 @@ function renderPlay() {
   $('logSummary').textContent = 'Shot log (' + game.shots.length + ')';
   $('logBody').replaceChildren(...game.shots.map((s, i) => {
     const tr = el('tr');
-    tr.append(el('td', null, String(i + 1)), el('td', null, teamName(s.by)), el('td', null, teamName(s.at)), el('td', null, formatCoord(s)),
+    tr.append(el('td', null, String(i + 1)), el('td', null, teamName(s.by)), el('td', null, teamName(s.at)), el('td', null, showPt(s)),
       el('td', null, s.result === 'hit' ? 'Hit' + (s.place ? ' (' + s.place + ')' : '') : s.result === 'miss' ? 'Miss' : 'not marked'));
     return tr;
   }).reverse());
@@ -737,6 +911,7 @@ function renderPlay() {
 
 function renderFleetExample() {
   if (!board) return;
+  if (isPlane()) { $('fleetEg').textContent = formatXY({ x: -board.n, y: 2 }) + ' to ' + formatXY({ x: 4 - board.n, y: 2 }); return; }
   const { lats, lons } = board.grid;
   const lat = lats[Math.floor(lats.length / 2)];
   $('fleetEg').textContent = formatCoord({ lat, lon: lons[0] }) + ' to ' + formatCoord({ lat, lon: lons[Math.min(4, lons.length - 1)] });
@@ -745,15 +920,32 @@ function renderFleetExample() {
 function renderCalls() {
   $('seed').value = String(game.seed);
   if (!board) return;
-  $('calls').replaceChildren(...callSheet(board.grid, game.seed).map(c => el('li', null, formatCoord(c))));
+  const sheet = isPlane() ? planeCallSheet(game.size, game.seed) : callSheet(board.grid, game.seed);
+  $('calls').replaceChildren(...sheet.map(c => el('li', null, showPt(c))));
 }
 
 function render() { renderSetup(); renderPlay(); renderCalls(); renderFleetExample(); }
 
 /* ── playing ─────────────────────────────────────────────────────────── */
 
+function firePlane() {
+  const parsed = parseXY($('coord').value, game.size);
+  if (typeof parsed === 'string') { say(parsed, true); return; }
+  const placed = placePlaneShot(parsed, game.size);
+  if (!placed.ok) { say(placed.note, true); return; }
+  const by = Number($('bySel').value), at = Number($('atSel').value);
+  remember();
+  game.shots.push({ x: placed.point.x, y: placed.point.y, by, at, result: null });
+  game.turn = nextTeam(by, game.teams.length);
+  save();
+  $('coord').value = '';
+  renderPlay();
+  say(teamName(by) + ' fired at ' + teamName(at) + ': ' + formatXY(placed.point) + ', ' + whereIs(placed.point) + '. Is it a hit or a miss?');
+}
+
 function fire() {
   if (!board) return;
+  if (isPlane()) { firePlane(); return; }
   const parsed = parseCoord($('coord').value);
   if (typeof parsed === 'string') { say(parsed, true); return; }
   const placed = placeShot(parsed, board.grid, game.step);
@@ -774,10 +966,10 @@ function mark(result) {
   remember();
   s.result = result;
   delete s.place;
-  if (result === 'hit' && game.nameAtHit && geo && board) s.place = countryAt(geo, board, s) || 'the open sea';
+  if (result === 'hit' && !isPlane() && game.nameAtHit && geo && board) s.place = countryAt(geo, board, s) || 'the open sea';
   save();
   renderPlay();
-  say(teamName(s.by) + ' at ' + formatCoord(s) + ': ' + (result === 'hit' ? 'Hit' : 'Miss') + (s.place ? ', in ' + s.place : '') + '.');
+  say(teamName(s.by) + ' at ' + showPt(s) + ': ' + (result === 'hit' ? 'Hit' : 'Miss') + (s.place ? ', in ' + s.place : '') + '.');
 }
 
 $('fireBtn').addEventListener('click', fire);
@@ -786,9 +978,10 @@ $('hitBtn').addEventListener('click', () => mark('hit'));
 $('missBtn').addEventListener('click', () => mark('miss'));
 $('undoBtn').addEventListener('click', () => {
   if (!undo.length) return;
+  const was = boardKey(game);
   game = cleanGame(JSON.parse(undo.pop()));
   save();
-  renderPlay();
+  if (boardKey(game) !== was) { renderSetup(); drawBoard(); } else renderPlay();   // an undone board change brings its board back
   say('Undone.');
 });
 $('bySel').addEventListener('change', () => { game.turn = Number($('bySel').value); save(); renderPlay(); });
@@ -807,6 +1000,18 @@ function restart(change, question) {
   drawBoard();
   return true;
 }
+$('boardSel').addEventListener('change', () => {
+  const plane = $('boardSel').value === 'plane';
+  restart(() => {
+    if (plane) { game.board = 'plane'; game.size = PLANE_SIZES.includes(game.size) ? game.size : DEFAULT_PLANE_SIZE; game.nameAtHit = false; }
+    else { delete game.board; delete game.size; }
+  }, plane ? 'Switch to the coordinate plane?' : 'Switch to the map?');
+});
+$('sizeSel').addEventListener('change', () => {
+  const v = Number($('sizeSel').value);
+  if (!PLANE_SIZES.includes(v)) return;
+  restart(() => { game.size = v; }, 'Start a new game on the ' + planeRange(v) + ' board?');
+});
 $('mapSel').addEventListener('change', () => {
   const v = $('mapSel').value;
   restart(() => { game.map = v; game.step = null; }, 'Start a new game on the ' + mapLabel(v) + ' map?');
@@ -835,13 +1040,15 @@ $('newSheet').addEventListener('click', () => { game.seed = 1 + Math.floor(Math.
 
 $('fleetBtn').addEventListener('click', () => {
   const out = $('fleetOut');
-  const read = parseFleet($('fleetText').value, game.step);
+  const plane = isPlane();
+  const read = plane ? parsePlaneFleet($('fleetText').value, game.size) : parseFleet($('fleetText').value, game.step);
   let text, bad;
   if (read.error) { text = read.error; bad = true; }
   else {
-    const r = fleetOk(read.ships, board && board.grid, game.step);
+    const r = plane ? planeFleetOk(read.ships, game.size) : fleetOk(read.ships, board && board.grid, game.step);
     bad = !r.ok;
-    text = r.ok ? 'This fleet follows the rules: ships of ' + FLEET.join(', ') + ' crossings, in straight lines with no gaps, none sharing a crossing.' : r.problems.join(' ');
+    text = r.ok ? (plane ? 'This fleet follows the rules: ships of 5, 4, 3, 3 and 2 points, in straight rows or columns with no gaps, none sharing a point.'
+      : 'This fleet follows the rules: ships of ' + FLEET.join(', ') + ' crossings, in straight lines with no gaps, none sharing a crossing.') : r.problems.join(' ');
   }
   out.textContent = text;
   out.classList.toggle('err', bad);
@@ -855,7 +1062,71 @@ const PrintKit = window.PrintKit;
 PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
 let built = false;
 
+/** A plane board's drawing for paper: bigger numbers, set in advance (nothing is measured off screen). */
+function planePrintSvg(label) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('xmlns', NS);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', label);
+  drawPlaneBase(svg, planeBoard(game.size, 22), true);
+  return svg;
+}
+
+function planeTeamBoard(i) {
+  const n = game.size;
+  const box = el('div', 'cb-sheet board');
+  box.appendChild(el('h3', null, 'Coordinates Battleship: ' + teamName(i)));
+  box.appendChild(el('p', 'meta', 'Coordinate plane, x and y from ' + planeRange(n) + '. ' + game.teams.length + ' teams.'));
+  box.appendChild(el('p', 'names', 'Names: ______________________________________________________________'));
+  box.appendChild(planePrintSvg('The coordinate plane with its x and y axes, numbered from ' + planeRange(n)));
+  box.appendChild(el('p', 'rule', 'Put each ship on the grid points where lines meet, in a straight row or column of neighboring points (no gaps), with no point shared by two ships. A point is written (x, y): across first, then up or down. Keep this sheet hidden. When a team calls a point one of your ships is on, it is a hit.'));
+  const cols = el('div', 'cols');
+  const left = el('div'), right = el('div');
+  left.appendChild(el('h4', null, 'Our fleet'));
+  const ft = el('table');
+  const fh = el('tr'); ['Ship', 'From', 'To', 'Hits taken'].forEach(h => fh.appendChild(el('th', null, h)));
+  ft.appendChild(el('thead')).appendChild(fh);
+  const fb = ft.appendChild(el('tbody'));
+  FLEET.forEach(len => {
+    const tr = el('tr');
+    tr.append(el('td', null, len + ' points'), el('td'), el('td'), el('td', 'boxes', '□'.repeat(len)));
+    fb.appendChild(tr);
+  });
+  left.appendChild(ft);
+  right.appendChild(el('h4', null, 'Our shots'));
+  const st = el('table');
+  const sh = el('tr'); ['#', 'Point we called (x, y)', 'At team', 'Hit or miss'].forEach(h => sh.appendChild(el('th', null, h)));
+  st.appendChild(el('thead')).appendChild(sh);
+  const sb = st.appendChild(el('tbody'));
+  for (let k = 1; k <= 10; k++) { const tr = el('tr'); tr.append(el('td', null, String(k)), el('td'), el('td'), el('td')); sb.appendChild(tr); }
+  right.appendChild(st);
+  cols.append(left, right);
+  box.appendChild(cols);
+  return box;
+}
+
+function planeCallsSheet() {
+  const n = game.size;
+  const box = el('div', 'cb-sheet callsheet');
+  box.appendChild(el('h3', null, 'Coordinates Battleship: call sheet ' + game.seed));
+  box.appendChild(el('p', 'meta', 'Coordinate plane, x and y from ' + planeRange(n) + '. Every point below is a grid point on this board; write each as (x, y).'));
+  const cols = el('div', 'cols plane-calls');
+  const t = el('table', 'calls');
+  const h = el('tr'); ['#', 'Point (x, y)', 'Called', 'Notes'].forEach(x => h.appendChild(el('th', null, x)));
+  t.appendChild(el('thead')).appendChild(h);
+  const b = t.appendChild(el('tbody'));
+  planeCallSheet(n, game.seed).forEach((c, i) => {
+    const tr = el('tr');
+    tr.append(el('td', 'n', String(i + 1)), el('td', null, formatXY(c)), el('td', 'box', '□'), el('td'));
+    b.appendChild(tr);
+  });
+  cols.append(t, planePrintSvg('The coordinate plane, numbered from ' + planeRange(n)));
+  box.appendChild(cols);
+  return box;
+}
+
 function teamBoard(i) {
+  if (isPlane()) return planeTeamBoard(i);
   const box = el('div', 'cb-sheet board');
   box.appendChild(el('h3', null, 'Coordinates Battleship: ' + teamName(i)));
   box.appendChild(el('p', 'meta', mapLabel(game.map) + ' map, grid lines every ' + game.step + '°. ' + game.teams.length + ' teams.'));
@@ -893,6 +1164,7 @@ function teamBoard(i) {
 }
 
 function callsSheet() {
+  if (isPlane()) return planeCallsSheet();
   const box = el('div', 'cb-sheet callsheet');
   box.appendChild(el('h3', null, 'Coordinates Battleship: call sheet ' + game.seed));
   box.appendChild(el('p', 'meta', mapLabel(game.map) + ' map, grid lines every ' + game.step + '°. Every coordinate below is a crossing on this grid.'));

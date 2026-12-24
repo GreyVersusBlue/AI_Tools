@@ -2650,11 +2650,11 @@
      "href": "Tools/116-coordinates-battleship.html",
      "tool": "coordinates-battleship",
      "added": "2026-12-05",
-     "tags": "social studies geography latitude longitude coordinates grid map battleship game teams projector world continents",
-     "filterTags": "maps projector social-studies",
+     "tags": "social studies geography latitude longitude coordinates grid map battleship game teams projector world continents math coordinate plane quadrant ordered pair x y axis graph",
+     "filterTags": "maps projector social-studies math",
      "per": "116",
      "name": "Coordinates Battleship",
-     "pitch": "Teams hide ships on paper maps and call latitude and longitude; each shot is plotted on the projected grid and you mark it hit or miss.",
+     "pitch": "Teams hide ships on paper maps and call latitude and longitude, or on a coordinate plane and call ordered pairs (x, y); each shot is plotted on the projected grid and you mark it hit or miss.",
      "comment": "Latitude practice with a reason to get it right.",
      "chips": [
       "maps",
@@ -2663,7 +2663,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: latitude practice with a reason to get it right.",
-     "readme": "A world or continent map with a latitude and longitude grid for the projector. Teams hide a fleet (ships of 5, 4, 3, 3 and 2) on the grid crossings of a printed team board; type the coordinate a team calls (30N 90W, 30&deg; N, 90&deg; W, 30 north 90 west, or 30, -90 in signed degrees), Fire plots it, and Hit or Miss marks it as a filled dot or an open ring. A tally by team, Undo, full screen, an optional country name at a hit, and a numbered call sheet of 20 crossings. Prints a board for each team (the map and grid, a fleet checklist, a ten-line shot log) and the call sheet, each with a preview. Remembers the game on this device. Works offline once opened."
+     "readme": "A world or continent map with a latitude and longitude grid for the projector. Teams hide a fleet (ships of 5, 4, 3, 3 and 2) on the grid crossings of a printed team board; type the coordinate a team calls (30N 90W, 30&deg; N, 90&deg; W, 30 north 90 west, or 30, -90 in signed degrees), Fire plots it, and Hit or Miss marks it as a filled dot or an open ring. A tally by team, Undo, full screen, an optional country name at a hit, and a numbered call sheet of 20 crossings. Or switch the board to a coordinate plane (x and y from &minus;5 to 5, or &minus;10 to 10, positive y up): teams call ordered pairs such as (3, &minus;4) or (&minus;4, 3), which are different points, and the page says which quadrant a point is in, or that a point on an axis is in none. Prints a board for each team (the map or plane and grid, a fleet checklist, a ten-line shot log) and the call sheet, each with a preview. Remembers the game on this device. Works offline once opened."
     },
     {
      "href": "Tools/117-map-scale-distance.html",

@@ -9,7 +9,13 @@
 // Exits 1 on any failure.
 
 import { MAPS, STEPS, FLEET, parseCoord, formatCoord, latLabel, lonLabel, gridLines, stepsFor, snap, onGrid,
-  placeShot, shipPoints, fleetOk, parseFleet, callSheet, rng, tally, nextTeam, defaultTarget, cleanGame } from '../cb-logic.js';
+  placeShot, shipPoints, fleetOk, parseFleet, callSheet, rng, tally, nextTeam, defaultTarget, cleanGame,
+  PLANE_SIZES, parseXY, formatXY, numLabel, planeRange, quadrantOf, whereIs, planeGrid, planeOnGrid, placePlaneShot,
+  planeShipPoints, planeFleetOk, parsePlaneFleet, planeCallSheet } from '../cb-logic.js';
+import * as LIVE from '../cb-logic.js';
+import { battery } from './_map-battery.mjs';
+import { readFileSync } from 'node:fs';
+import { planeBoard, pointForXY, xAt, yAt, MARGIN, cellFor } from '../cb-plane.js';
 import { FALLBACK_BOUNDS, layout, pointFor, PAD, MAX_W, MAX_H } from '../cb-map.js';
 import { projectPoint } from '../../../_shared/geo-project.js';
 import { BASE_MAP_PRESETS } from '../../blank-map-generator/bmg-vector.js';
@@ -230,6 +236,153 @@ eq(cleanGame({ teams: ['Solo'] }).teams, ['Solo', 'Team 2'], 'cleanGame: at leas
 eq(cleanGame({ teams: ['A'.repeat(50), 'B'] }).teams[0].length, 30, 'cleanGame: a long name is cut to 30');
 eq(cleanGame(cleanGame({ map: 'asia', step: 15, teams: ['A', 'B', 'C'], shots: [{ lat: 30, lon: 90, by: 2, at: 0, result: 'miss' }], turn: 2, seed: 55, nameAtHit: true })),
   { map: 'asia', step: 15, teams: ['A', 'B', 'C'], nameAtHit: true, shots: [{ lat: 30, lon: 90, by: 2, at: 0, result: 'miss' }], turn: 2, seed: 55 }, 'cleanGame keeps a good record as it is');
+
+/* ── the map game is untouched (WM23): the battery's answers match main's, to the last character ── */
+{
+  const golden = JSON.parse(readFileSync(new URL('./map-golden.json', import.meta.url), 'utf8'));
+  const now = JSON.parse(JSON.stringify(battery(LIVE)));
+  for (const k of Object.keys(golden)) {
+    const a = JSON.stringify(now[k]), b = JSON.stringify(golden[k]);
+    ok(a === b, 'the map game: "' + k + '" is identical to main\'s (' + (a === b ? 'same' : 'DIFFERENT') + ')');
+  }
+  eq(Object.keys(now), Object.keys(golden), 'the map battery has the same sections');
+  ok(!('board' in cleanGame({ map: 'asia' })) && !('size' in cleanGame({ map: 'asia' })), 'a map game record has no board or size field');
+  eq(Object.keys(cleanGame({ map: 'asia' })), ['map', 'step', 'teams', 'nameAtHit', 'shots', 'turn', 'seed'], 'a map record keeps its field order');
+  eq(cleanGame({ map: 'asia', board: 'map', size: 10 }).map, 'asia', 'an unknown board kind reads as a map game');
+}
+
+/* ── the coordinate plane (WM23) ── */
+eq(PLANE_SIZES, [5, 10], 'two plane sizes');
+const T = (t, n) => parseXY(t, n);
+for (const t of ['(-3, 4)', '(−3, 4)', '-3,4', '−3 4', '( -3 , 4 )', '(−3,4)', '(–3, 4)', '(—3; 4)', '(‐3 4)', '－3, 4', '  -3 ,   4  ', '-3;4', '(-03, 04)', ' (-3, 4)']) {
+  eq(T(t, 5), { x: -3, y: 4 }, 'parseXY(' + JSON.stringify(t) + ')');
+}
+eq(T('(3, -4)', 5), { x: 3, y: -4 }, 'x first: (3, -4)');
+ok(JSON.stringify(T('(3, -4)')) !== JSON.stringify(T('(-4, 3)')), '(3, -4) and (-4, 3) are different shots');
+eq(T('(-4, 3)', 5), { x: -4, y: 3 }, 'a swapped pair is read as itself, never as the other');
+eq(T('0,0', 5), { x: 0, y: 0 }, 'the origin');
+eq(T('(0, -5)', 5), { x: 0, y: -5 }, 'a point on the y-axis, at the edge');
+eq(T('(5, 0)', 5), { x: 5, y: 0 }, 'a point on the x-axis, at the edge');
+eq(T('(+2, +3)', 5), { x: 2, y: 3 }, 'a plus sign');
+ok(!Object.is(T('-0, -0', 5).x, -0) && !Object.is(T('-0, -0', 5).y, -0), 'no -0');
+eq(T('(10, -10)', 10), { x: 10, y: -10 }, 'the corners of the 10 board');
+isErr(T('(2.5, 1)', 5), /^Whole numbers only.*2\.5/, 'a decimal is refused, named');
+isErr(T('(1, -0.5)', 5), /Whole numbers only.*−0\.5/, 'a negative decimal is refused');
+isErr(T('(.5, 1)', 5), /Whole numbers only/, 'a leading decimal point is refused');
+isErr(T('(1, 2.)', 5), /Whole numbers only/, 'a trailing decimal point is refused');
+isErr(T('x=3, y=4', 5), /numbers only/, 'letters are refused');
+isErr(T('three, four', 5), /numbers only/, 'words are refused');
+isErr(T('(3)', 5), /One number is not a point/, 'one number is refused');
+isErr(T('3', 5), /One number is not a point/, 'one bare number is refused');
+isErr(T('(1, 2, 3)', 5), /just two numbers/, 'three numbers are refused');
+isErr(T('', 5), /Type an ordered pair/, 'nothing typed');
+isErr(T('(3, 4', 5), /parentheses/, 'an unclosed parenthesis');
+isErr(T('3, 4)', 5), /parentheses/, 'an unopened parenthesis');
+isErr(T('((3, 4))', 5), /parentheses/, 'doubled parentheses');
+isErr(T('3 - 4', 5), /minus sign right against/, 'a spaced minus is refused, not read as a subtraction');
+isErr(T('(3,, 4)', 5), /Type two numbers/, 'a doubled comma');
+isErr(T('(3-4)', 5), /could not read/, 'a number with a dash inside');
+isErr(T('(7, 2)', 5), /^x = 7 is off this board: x and y each run from −5 to 5\.$/, 'off the board by x, the range named');
+isErr(T('(2, -6)', 5), /^y = −6 is off this board: x and y each run from −5 to 5\.$/, 'off the board by y');
+isErr(T('(9, -12)', 10), /^y = \u221212 is off this board: x and y each run from \u221210 to 10\.$/, 'the 10 board names its own range');
+isErr(T('(-11, 12)', 10), /^x = −11 and y = 12 are off this board: x and y each run from −10 to 10\.$/, 'both off');
+eq(T('(7, 2)'), { x: 7, y: 2 }, 'with no board size, any whole pair reads');
+eq(formatXY({ x: -3, y: 4 }), '(−3, 4)', 'formatXY writes a true minus');
+eq(formatXY({ x: 0, y: -0 }), '(0, 0)', 'formatXY: no -0');
+eq(numLabel(-10), '−10', 'numLabel');
+eq(planeRange(5), '−5 to 5', 'planeRange');
+for (const p of [{ x: -3, y: 4 }, { x: 3, y: -4 }, { x: 0, y: 0 }, { x: 5, y: 5 }, { x: -10, y: -7 }]) eq(T(formatXY(p), 10), p, 'formatXY round-trips ' + formatXY(p));
+eq(['I', 'II', 'III', 'IV'], [quadrantOf({ x: 1, y: 1 }), quadrantOf({ x: -1, y: 1 }), quadrantOf({ x: -1, y: -1 }), quadrantOf({ x: 1, y: -1 })], 'the four quadrants');
+eq([quadrantOf({ x: 0, y: 3 }), quadrantOf({ x: -2, y: 0 }), quadrantOf({ x: 0, y: 0 })], ['', '', ''], 'a point on an axis is in no quadrant');
+eq([whereIs({ x: -3, y: 4 }), whereIs({ x: 0, y: 3 }), whereIs({ x: -2, y: 0 }), whereIs({ x: 0, y: 0 })],
+  ['in Quadrant II', 'on the y-axis, in no quadrant', 'on the x-axis, in no quadrant', 'at the origin, in no quadrant'], 'whereIs says it');
+const g5 = planeGrid(5);
+eq([g5.xs.length, g5.ys.length, g5.xs[0], g5.xs[10], g5.ys[0], g5.ys[10]], [11, 11, -5, 5, 5, -5], 'a -5..5 grid: 11 by 11, y from the top down');
+eq(planeGrid(10).xs.length * planeGrid(10).ys.length, 441, 'a -10..10 grid is 21 by 21 points');
+eq(placePlaneShot({ x: -3, y: 4 }, 5), { ok: true, point: { x: -3, y: 4 }, note: '' }, 'a shot on the grid is placed as called');
+eq(placePlaneShot({ x: 4, y: -3 }, 5).point, { x: 4, y: -3 }, 'a swapped pair is its own point');
+ok(placePlaneShot({ x: 6, y: 0 }, 5).ok === false && /off this board.*−5 to 5/.test(placePlaneShot({ x: 6, y: 0 }, 5).note), 'off the board: refused, range named');
+ok(!planeOnGrid({ x: 1.5, y: 0 }, 5) && planeOnGrid({ x: 0, y: 0 }, 5) && planeOnGrid({ x: -5, y: 5 }, 5) && !planeOnGrid({ x: 0, y: 6 }, 5), 'planeOnGrid');
+/* ships */
+eq(planeShipPoints({ x: -5, y: 2 }, { x: -1, y: 2 }).length, 5, 'a ship of 5 along a row');
+eq(planeShipPoints({ x: 0, y: 3 }, { x: 0, y: 0 }), [{ x: 0, y: 3 }, { x: 0, y: 2 }, { x: 0, y: 1 }, { x: 0, y: 0 }], 'a column, either direction');
+isErr(planeShipPoints({ x: 0, y: 0 }, { x: 2, y: 3 }), /not on a slant/, 'a slant is refused');
+const fleet5 = '(-5, 5) to (-1, 5)\n(-5, 3) to (-2, 3)\n(0, 0) to (0, -2)\n(2, 4) to (4, 4)\n(5, -5) to (5, -4)';
+const plf = parsePlaneFleet(fleet5, 5);
+ok(plf.ships && plf.ships.length === 5, 'a -5..5 fleet reads');
+eq(planeFleetOk(plf.ships, 5), { ok: true, problems: [] }, 'ships of 5, 4, 3, 3 and 2 fit on a -5..5 plane');
+eq(planeFleetOk(parsePlaneFleet('(-10, 10) to (-6, 10)\n(-10, 8) to (-7, 8)\n(0, 0) to (0, -2)\n(2, 4) to (4, 4)\n(10, -10) to (10, -9)', 10).ships, 10).ok, true, 'and on a -10..10 plane');
+ok(planeFleetOk(plf.ships, 5).ok && /off this board/.test(planeFleetOk(parsePlaneFleet('(-10, 10) to (-6, 10)', 10).ships, 5).problems.join(' ')), 'a ship off a smaller board is named');
+const bad = planeFleetOk(parsePlaneFleet('(-5, 5) to (-1, 5)\n(-5, 3) to (-2, 3)\n(-1, 5) to (-1, 3)\n(2, 4) to (4, 4)\n(5, -5) to (5, -4)', 5).ships, 5);
+ok(!bad.ok && /overlaps Ship 1 at \(−1, 5\)/.test(bad.problems.join(' ')), 'two ships sharing a point are named');
+ok(/should be ships of 5, 4, 3, 3 and 2 points/.test(planeFleetOk([[{ x: 0, y: 0 }]], 5).problems[0]), 'the rule says points, not degrees or crossings');
+ok(!/degree|°|crossing|map/i.test(JSON.stringify([bad, planeFleetOk([], 5), planeFleetOk([[{ x: 0, y: 0 }, { x: 2, y: 2 }]], 5)])), 'no degrees, crossings or map words in the plane rules');
+ok(!planeFleetOk([[{ x: 0, y: 0 }, { x: 2, y: 0 }]], 5).ok, 'a gap in a ship is a problem');
+isErr(parsePlaneFleet('(1, 2) to (3, 4)', 5).error, /Line 1: A ship runs along one row or one column/, 'a slant in a typed fleet');
+isErr(parsePlaneFleet('(1, 2) to (3, 4) to (5, 6)', 5).error, /give the two ends/, 'three ends');
+isErr(parsePlaneFleet('(1, 2) to (9, 2)', 5).error, /Line 1: x = 9 is off this board/, 'an end off the board, by line');
+/* the call sheet */
+const quadOf = p => quadrantOf(p) || (p.y === 0 ? 'x' : 'y');
+for (const n of PLANE_SIZES) {
+  let sheetsOk = true, why = '';
+  for (let seed = 1; seed <= 600 && sheetsOk; seed++) {
+    const sh = planeCallSheet(n, seed);
+    const keys = new Set(sh.map(p => p.x + ',' + p.y));
+    const count = q => sh.filter(p => quadOf(p) === q).length;
+    const kinds = sh.map(quadOf);
+    if (sh.length !== 20 || keys.size !== 20) { sheetsOk = false; why = 'seed ' + seed + ': ' + keys.size + ' different of ' + sh.length; }
+    else if (!sh.every(p => planeOnGrid(p, n))) { sheetsOk = false; why = 'seed ' + seed + ': a point off the board'; }
+    else if (['I', 'II', 'III', 'IV'].some(q => count(q) < 3)) { sheetsOk = false; why = 'seed ' + seed + ': a quadrant has under 3'; }
+    else if (!count('x') && !sh.some(p => p.x === 0 && p.y === 0) || !count('y') && !sh.some(p => p.x === 0 && p.y === 0)) { sheetsOk = false; why = 'seed ' + seed + ': an axis has none'; }
+    else if (kinds.some((k, i) => i >= 2 && k === kinds[i - 1] && k === kinds[i - 2])) { sheetsOk = false; why = 'seed ' + seed + ': a quadrant three times running'; }
+    else if (sh.filter(p => Math.abs(p.x) === Math.abs(p.y)).length > 9) { sheetsOk = false; why = 'seed ' + seed + ': most points on the diagonals'; }
+    else if (sh.every(p => p.x > 0 === p.y > 0) || sh.every(p => p.x !== 0 && p.y !== 0 && (p.x % 2 === 0) === (p.y % 2 === 0))) { sheetsOk = false; why = 'seed ' + seed + ': x tied to y'; }
+    else if (kinds.length > 8 && kinds.every((k, i) => i < 4 || k === kinds[i - 4])) { sheetsOk = false; why = 'seed ' + seed + ': a repeating cycle of kinds'; }
+    else if (kinds.every((k, i) => i < 2 || k === kinds[i - 2])) { sheetsOk = false; why = 'seed ' + seed + ': alternating kinds'; }
+  }
+  ok(sheetsOk, 'the ' + planeRange(n) + ' call sheet, 600 seeds, each sheet on its own: 20 different points, 3+ per quadrant, an axis each, no run of three in a quadrant, no pattern' + (why ? ' (' + why + ')' : ''));
+}
+eq(planeCallSheet(5, 77), planeCallSheet(5, 77), 'the same number brings the same sheet back');
+ok(JSON.stringify(planeCallSheet(5, 77)) !== JSON.stringify(planeCallSheet(5, 78)), 'a different number, a different sheet');
+eq(planeCallSheet(5, 3, 5).length, 5, 'a short sheet');
+/* the stored record */
+const pg = cleanGame({ board: 'plane', size: 10, teams: ['A', 'B', 'C'], turn: 2, seed: 9,
+  shots: [{ x: -3, y: 4, by: 0, at: 1, result: 'hit' }, { x: 11, y: 0, by: 0 }, { x: 1.5, y: 2 }, { lat: 30, lon: -90 }, { x: '3', y: 1 }, { x: -0, y: 10, by: 1, at: 1, result: 'maybe' }, 'junk'] });
+eq(pg, { board: 'plane', size: 10, map: 'north-america', step: null, teams: ['A', 'B', 'C'], nameAtHit: false,
+  shots: [{ x: -3, y: 4, by: 0, at: 1, result: 'hit' }, { x: 0, y: 10, by: 1, at: 2, result: null }], turn: 2, seed: 9 }, 'cleanGame: a plane game keeps its good shots and drops the rest');
+ok(!Object.is(pg.shots[1].x, -0), 'cleanGame: no -0 in a stored shot');
+eq(cleanGame(pg), pg, 'cleanGame: a plane record round-trips');
+eq(cleanGame(JSON.parse(JSON.stringify(pg))), pg, 'cleanGame: and through JSON');
+eq(cleanGame({ board: 'plane' }).size, 5, 'cleanGame: a plane game with no size is -5..5');
+eq(cleanGame({ board: 'plane', size: 7 }).size, 5, 'cleanGame: a size not offered is -5..5');
+eq(cleanGame({ board: 'plane', size: '10' }).size, 5, 'cleanGame: a size typed as text is -5..5');
+eq(cleanGame({ board: 'plane', size: 5, shots: [{ x: 6, y: 0 }] }).shots, [], 'cleanGame: a shot off a -5..5 plane is dropped');
+eq(cleanGame({ board: 'plane', size: 10, shots: [{ x: 6, y: 0, by: 0, at: 1, result: 'miss' }] }).shots.length, 1, 'cleanGame: and kept on a -10..10 one');
+eq(cleanGame({ board: 'plane', map: 'asia', step: 15, shots: [{ lat: 30, lon: 90, by: 0, at: 1 }] }).shots, [], 'cleanGame: map shots are no shots on a plane');
+eq(cleanGame({ map: 'asia', step: 15, shots: [{ x: 1, y: 2, by: 0, at: 1 }] }).shots, [], 'cleanGame: plane shots are no shots on a map');
+eq(cleanGame({ board: 'plane', map: 'asia', step: 15 }).map, 'asia', 'cleanGame: the map choice is kept for switching back');
+eq(cleanGame({ board: 'plane', nameAtHit: true }).nameAtHit, false, 'cleanGame: no country name on a plane');
+eq(cleanGame({ board: 'plane', shots: [{ x: 1, y: 1, by: 0, at: 1, result: 'hit', place: 'Peru' }] }).shots[0].place, undefined, 'cleanGame: no place on a plane shot');
+eq(cleanGame({ board: 'plane', shots: Array.from({ length: 450 }, () => ({ x: 1, y: 1, by: 0, at: 1 })) }).shots.length, 400, 'cleanGame: at most 400 shots');
+eq(tally([{ by: 0, result: 'hit' }, { by: 1, result: 'miss' }, { by: 0, result: null }], 2), [{ shots: 2, hits: 1, misses: 0 }, { shots: 1, hits: 0, misses: 1 }], 'the tally counts plane shots the same way');
+
+/* the plane board's geometry */
+for (const n of PLANE_SIZES) {
+  const b = planeBoard(n);
+  eq([b.xs.length, b.ys.length], [2 * n + 1, 2 * n + 1], 'the ' + planeRange(n) + ' board has ' + (2 * n + 1) + ' lines each way');
+  ok(pointForXY(b, { x: 1, y: 0 }).x > pointForXY(b, { x: 0, y: 0 }).x, 'positive x is to the right');
+  ok(pointForXY(b, { x: 0, y: 1 }).y < pointForXY(b, { x: 0, y: 0 }).y, 'positive y is UP (a smaller y in the drawing)');
+  eq(pointForXY(b, { x: 0, y: 0 }), { x: b.frame.x + b.side / 2, y: b.frame.y + b.side / 2 }, 'the origin is at the middle of the frame');
+  eq(b.xs.map(l => l.v), Array.from({ length: 2 * n + 1 }, (_, i) => i - n), 'x lines run -n to n, left to right');
+  eq(b.ys.map(l => l.v), Array.from({ length: 2 * n + 1 }, (_, i) => i - n), 'y lines listed -n to n');
+  ok(b.ys[0].py > b.ys[2 * n].py, 'and y = -n is the lowest line');
+  ok(xAt(b, -n) - b.frame.x === MARGIN && b.frame.x + b.side - xAt(b, n) === MARGIN, 'a margin of ' + MARGIN + ' units past the outermost points on each side');
+  ok(yAt(b, n) - b.frame.y === MARGIN && b.frame.y + b.side - yAt(b, -n) === MARGIN, 'and above and below');
+  eq(b.xs[1].px - b.xs[0].px, cellFor(n), 'one cell is ' + cellFor(n) + ' units');
+  ok(b.width > b.side && b.height > b.side && Math.abs(b.side - 2 * n * cellFor(n) - 2 * MARGIN) < 1e-9, 'the board is wider and taller than its frame, which is a square');
+  const big = planeBoard(n, 24);
+  ok(big.pad.left > b.pad.left && big.pad.bottom > b.pad.bottom, 'bigger labels get bigger padding');
+}
 
 console.log(`cb-logic: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

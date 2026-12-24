@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1046';
+const CACHE_VERSION = 'v1048';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -677,6 +677,7 @@ const PRECACHE_URLS = [
   "Tools/116-coordinates-battleship.html",
   "Tools/coordinates-battleship/cb-logic.js",
   "Tools/coordinates-battleship/cb-map.js",
+  "Tools/coordinates-battleship/cb-plane.js",
   "Tools/117-map-scale-distance.html",
   "Tools/map-scale-distance/msd-logic.js",
   "Tools/map-scale-distance/msd-map.js",
