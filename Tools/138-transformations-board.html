@@ -70,6 +70,12 @@
 <script src="../_shared/undo.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
 <script src="transformations-board/tb-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -213,6 +219,8 @@
   .ch-banner .more { font-size: 1.1rem; color: var(--muted); }
   .ch-info { font-size: .88rem; margin: 0 0 .6rem; }
   input.seed { width: 6.5rem; margin: 0; }
+  /* WM22: the phone remote card sits under the board, outside the stage; it never prints */
+  @media print { #phoneRemote { display: none !important; } }
 </style>
 </head>
 <body>
@@ -385,6 +393,7 @@
     </div>
   </div>
   <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="phoneRemote"></div>
 </div>
 <div id="printArea" class="pk-paper"></div>
 
@@ -1397,6 +1406,90 @@ var sheetMode = null;                                                  /* 'stude
   /* Ctrl+P prints the board as it is, an empty plane included */
   window.addEventListener('beforeprint', function () { if (!built) buildPrint(); });
   window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------- the phone remote (WM22, _shared/projector-remote.js) ----------
+     A closed <details> under the board and results, outside the stage: nothing is started (no pairing
+     code, no connection) until the teacher opens it. The chain is prepared at the board (the panel, the
+     line, the amount, the angle, the factor and the center are the board's own boxes); the pad then
+     walks it:
+       Transform the polygon   the open panel's first button (starts again from the polygon),
+       Next step               the open panel's "... the image" button (adds a step, up to six),
+       Undo step               Undo last step,
+       Reveal the challenge    Reveal, in a "Map A onto B" challenge.
+     Each presses the page's own button, so its own refusals (close the polygon first, six steps is the
+     most, a number out of range, a chain too long to show) are the phone's, in the page's words, and a
+     press on a disabled button is refused with the reason. The "Next will" line says which button the
+     open panel makes the next press. THE ANSWER IS ON THE PHONE ONLY: in a challenge the phone's
+     "Answer (this phone only)" line has the hidden sequence; the board draws it only after its own
+     Reveal. Nothing about students exists on this page. */
+  var phone = null, phoneNote = '', phoneNoteAt = '';
+  function phonePanel() { return checked('panel', 'reflect'); }
+  function phoneKey() {
+    return [phonePanel(), state.closed ? 1 : 0, state.pts.length, state.ops.map(function (op) { return T.words(op, style()); }).join(';'), state.ch ? state.ch.seed + ':' + (state.ch.revealed ? 1 : 0) : ''].join('|');
+  }
+  function phoneRefuse(why) { phoneNote = why; phoneNoteAt = phoneKey(); return false; }
+  var PHONE_BTN = {
+    reflect: ['reflectBtn', 'reflectImgBtn'], translate: ['translateBtn', 'translateImgBtn'],
+    rotate: ['rotateBtn', 'rotateImgBtn'], dilate: ['dilateBtn', 'dilateImgBtn']
+  };
+  phone = ProjectorRemote.attach({
+    title: 'Transformations Board',
+    mount: document.getElementById('phoneRemote'),
+    hostOptions: {
+      commands: [
+        { id: 'start', label: 'Transform the polygon', group: 'Chain' },
+        { id: 'next', label: 'Next step (on the image)', group: 'Chain' },
+        { id: 'undo', label: 'Undo step', group: 'Chain' },
+        { id: 'reveal', label: 'Reveal the challenge', group: 'Challenge' }
+      ],
+      stateView: [
+        { key: 'figure', label: 'Figure' },
+        { key: 'panel', label: 'Open panel' },
+        { key: 'steps', label: 'Steps' },
+        { key: 'rule', label: 'On the board' },
+        { key: 'answer', label: 'Answer (this phone only)' },
+        { key: 'next', label: 'Next will' },
+        { key: 'says', label: 'Board says' }
+      ],
+      state: function () {
+        if (phoneNote && phoneNoteAt !== phoneKey()) phoneNote = '';
+        var list = ops(), P = ProjectorRemote.clip, pb = PHONE_BTN[phonePanel()];
+        var c = state.ch;
+        return {
+          figure: !state.pts.length ? 'No polygon yet' : state.closed ? 'Polygon ' + vertexNames() + ' (closed)' : 'Polygon ' + vertexNames() + ' (open)',
+          panel: phonePanel(),
+          steps: list.length + (list.length === 1 ? ' step' : ' steps') + (list.length ? '; last: ' + T.words(list[list.length - 1], style()) : ''),
+          rule: P(els.stageRule.textContent || ''),
+          answer: c ? P('One sequence that works: ' + c.ops.map(function (op) { return T.words(op, style()); }).join('; then ')) : '',
+          next: pb ? els[pb[1]].textContent : '', says: phoneNote
+        };
+      },
+      stepKey: function () { return phoneKey(); },
+      onCommand: function (id) {
+        if (document.querySelector('dialog[open]')) return phoneRefuse('A dialog is open on the board.');
+        var pb = PHONE_BTN[phonePanel()];
+        var btn = id === 'start' ? els[pb[0]] : id === 'next' ? els[pb[1]] : id === 'undo' ? els.undoStepBtn : id === 'reveal' ? els.chReveal : null;
+        if (!btn) return phoneRefuse('That command is not on this page.');
+        if (btn.disabled) {
+          return phoneRefuse(id === 'undo' ? 'There is no step to undo.' : id === 'reveal' ? (state.ch ? 'The challenge is already revealed.' : 'There is no challenge: press Challenge at the board first.')
+            : !state.closed ? 'Close the polygon first.' : !state.ops.length ? 'Transform the polygon first; then Next step adds a step.' : 'Six steps is the most. Undo a step first.');
+        }
+        var before = state.ops, ch = state.ch, wasRevealed = ch && ch.revealed;
+        els.status.textContent = '';
+        btn.click();
+        var did = state.ops !== before || (ch && ch.revealed && !wasRevealed);
+        if (did) { phoneNote = ''; return true; }
+        return phoneRefuse(els.status.textContent.trim() || 'The board did not take that.');
+      }
+    }
+  });
+  phone.details.querySelector('.pr-note').textContent = 'Prepare the chain at the board (the panel, line, amount, angle, factor and center), then walk it from your seat: transform the polygon, add the next step, undo a step, or reveal a challenge. ' +
+    'A challenge\'s hidden answer shows on the phone only, never on the board. ' +
+    'If the link drops it does not come back by itself: scan the new code the board shows.';
+  var phoneTimer = 0;
+  function phonePushSoon() { clearTimeout(phoneTimer); phoneTimer = setTimeout(function () { phone.push(); }, 40); }
+  [els.stageRule, els.chBanner, els.stepsList, els.stepsEmpty].forEach(function (n) { new MutationObserver(phonePushSoon).observe(n, { childList: true, subtree: true, characterData: true, attributes: true }); });
+  document.getElementById('panelSeg').addEventListener('change', phonePushSoon);
 
   /* ---------- go ---------- */
   loadSettings();

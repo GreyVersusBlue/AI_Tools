@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 160) | `a11y.css` 158 · `sw-register.js` 158 · `a11y.js` 157 · `ink-paper.css` 149 · `base.css` 143 · `print-area.css` 103 · `print-kit.css` 100 · `print-kit.js` 100 · `qr-draw.js` 99 · `state-link.js` 96 · `share.js` 94 · `stage.js` 94 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 31 · `handoffs.js` 26 · `export.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `remote-channel.js` 10 · `rng.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 160) | `a11y.css` 158 · `sw-register.js` 158 · `a11y.js` 157 · `ink-paper.css` 149 · `base.css` 143 · `qr-draw.js` 104 · `print-area.css` 103 · `print-kit.css` 100 · `print-kit.js` 100 · `state-link.js` 96 · `share.js` 94 · `stage.js` 94 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 31 · `handoffs.js` 26 · `export.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `webrtc-pair.js` 20 · `remote.js` 16 · `school-day.js` 16 · `remote-channel.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `projector-remote.js` 12 · `list-sentence.js` 11 (+2 via a module) · `countdown.js` 10 · `qr-scan.js` 10 · `rng.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -10897,6 +10897,8 @@ work, and don't promote one without Devon saying so.
 
 *`Tools/024-number-talks-board.html`.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` above the footer, outside the stage) with Next and Reveal for Number Strings, Which one? and Estimation, each the page's own button; Quick Images keeps its own controls. The answers show on the phone only.** Suite `test:number-talks-remote`.
+
 #### Quick Wins
 
 - ~~Draw on a strategy card~~ — **done 2026-11-01 (v516)**. A Draw button on each strategy
@@ -15035,6 +15037,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/099-function-machine.html`, support in `Tools/function-machine/`.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the Print card, outside the stage) with Feed (a number), Reveal (the page's own next step, up to five in Two machines), Graph and New; the hidden rule or input shows on the phone only.** Suite `test:function-remote`.
 - No open idea. (WM15, built AI-471, v1036: Work backwards, Two machines, level 5 Exponential and "Graph it in Slope & Line Explorer"; see HISTORY. Left for later if wanted: work backwards for squares (two answers) and exponentials (logs), a step-by-step reveal of the undo steps, a mode for three machines in a row.)
 
 
@@ -15209,6 +15212,7 @@ v722): see HISTORY.*
 - **Built — wishlist WM06 (AI-420, v961): "Custom spinner" (2-8 sections, parts 1-12), "Bag of marbles" (2-6 colours, up to 100) and a "Put it back" switch on the bag and the card draw.**
 - **Built — wishlist WM08 (AI-424, v966): a "Sampling" tab: a hidden bag (100-10,000 marbles, percent red chosen or typed masked), samples of 5-100 without putting back, a dot plot of the sample percents, median and mean as the estimate, Reveal, a student recording sheet and a teacher copy.**
 - **Built — wishlist WM07 (AI-422, v963): "Two stages (tree and grid)": coin, die, spinner, custom spinner or bag for each stage (two draws from one bag with or without putting back), the tree diagram (up to 24 leaves) and the sample-space grid, an event marked by clicking cells or leaves or picked from a ready-made list, and the event's observed % beside its exact fraction; print is the tree, grid and event, or a blank tree and grid. No three-stage experiments; the old Two dice device is unchanged.**
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under both tabs, outside the stage; nothing starts until it is opened) with Run 1, Run 10, Run 100 and Reset, each the page's own button; the phone shows the device, the trials and the last result.** Suite `test:probability-remote`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 155 — Concert & Performance Program Builder
@@ -15445,6 +15449,8 @@ drag, keys and the Add point form, the image with primed labels, the vertex tabl
 board and Snapshot: see HISTORY. M19 is complete. The optional "Print student sheet" and the "Map A onto B" challenge
 shipped with wishlist WM14 (AI-419): see HISTORY.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the board, outside the stage) with Transform the polygon, Next step (the open panel's "... the image" button), Undo step and Reveal the challenge, each the page's own button; the chain is prepared at the board. A challenge's hidden sequence shows on the phone only.** Suite `test:transformations-remote`.
+
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — the "Map A onto B" challenge and the student sheet** (wishlist WM14, AI-419, v959): seeded challenges from ten
   figures with one to three hidden moves (a dilation with "Similar challenges"), a dashed teal target, a vertex-by-vertex
@@ -15459,6 +15465,8 @@ shipped with wishlist WM14 (AI-419): see HISTORY.*
 2026-12-06 (AI-231, v768: `eb-core.js`, the scale, one- and two-step equations, the step list and the check) and part 2
 2026-12-09 (AI-259, v801: x on both sides with the "x terms" switch, "Do it to one side only", "Print the steps" through the
 print kit, the PNG snapshot): see HISTORY.*
+
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the two columns) with Add, Subtract, Multiply, Divide, Add and Subtract x terms (the amount typed on the phone), Distribute, Do the same to the other side, Undo and New equation; each presses the page's own button, so EqBalance's refusals are the phone's. The answer shows on the phone only.** Suite `test:equation-remote`.
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — inequalities and the distributive kind** (wishlist WM13, AI-393, v929): kinds "Inequality" and "Distributive"
