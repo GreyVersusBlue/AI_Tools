@@ -31,6 +31,7 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="music-sightreading-generator/msrg-audio.js"></script>
+<script src="music-sightreading-generator/msrg-rhythm.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -85,7 +86,22 @@
     display: flex; align-items: flex-end; gap: .55rem; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink);
     padding: .4rem 1rem .4rem .8rem; min-height: 74px;
   }
-  .measure .glyph { font-size: 2.6rem; line-height: 1; }
+  .measure { --note: 2.6rem; max-width: 100%; overflow-x: auto; }
+  .measure .glyph { font-size: var(--note); line-height: 1; }
+  /* Drawn values (sixteenths, dotted notes, 6/8, and every note when a counting row is on) sit in
+     a .cell: the picture, then a row of labels each centred under its own note. The row is as
+     wide as the picture (the picture is 1em high for a 200-unit box), the labels are placed in
+     per cent of it, and the labels' size is their own, so they stay readable at any note size. */
+  /* With a counting row the notes are drawn a little larger, so a label such as "ta-a" and the "da"
+     next to it never touch, in a wider font than the one this was drawn in. */
+  .measure.counted { --note: 3.2rem; }
+  .measure .cell { display: inline-flex; flex-direction: column; align-items: flex-start; font-size: var(--note); line-height: 1; }
+  .measure .counts { position: relative; display: block; height: 1.5rem; }
+  .measure .ct.held { transform: translateX(-.35em); }
+  .measure .ct { position: absolute; top: .15rem; transform: translateX(-50%); white-space: nowrap; font-size: .95rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+  /* The last measure of a row of music ends with a final bar line: a thin line and a thick one. */
+  .measure-row > .measure:last-child { border-right: 6px double var(--ink); }
+  @media print { .measure { break-inside: avoid; } }
   /* Drawn note shapes stand in for the Unicode musical symbols on a machine
      whose fonts don't have that block. Sized in `em` so they follow whatever
      font-size the surrounding display already sets — the big single-measure
@@ -93,6 +109,7 @@
   .glyph svg { height: 1em; width: auto; vertical-align: -.1em; }
   .pool-sample svg { height: 1.5em; width: auto; vertical-align: -.45em; }
   .pool-sample .glyph { font-size: 1.3rem; }
+  [hidden] { display: none !important; }
   .glyph-notice { font-size: .78rem; color: var(--muted); margin: .4rem 0 0; }
   .ts-glyph { font-size: 2.6rem; font-weight: 700; line-height: .85; text-align: center; margin-right: .4rem; }
 
@@ -104,7 +121,9 @@
   .big-mode-counter { font-weight: 700; font-size: 1.1rem; align-self: center; min-width: 9rem; }
   #bigMeasureDisplay { display: flex; justify-content: center; margin: 1.6rem 0; }
   #bigMeasureDisplay .measure { border-left: 5px solid var(--ink); border-right: 5px solid var(--ink); padding: 1.4rem 3.5rem; min-height: 220px; align-items: center; }
-  #bigMeasureDisplay .glyph { font-size: 8rem; }
+  #bigMeasureDisplay .measure { --note: 8rem; }
+  #bigMeasureDisplay .ct { font-size: 1.6rem; }
+  #bigMeasureDisplay .counts { height: 2.6rem; }
 
   /* Sight-reading mode display */
   .staff-system { margin-bottom: 1.4rem; }
@@ -179,6 +198,7 @@
             <option value="4">4/4</option>
             <option value="3">3/4</option>
             <option value="2">2/4</option>
+            <option value="6-8">6/8</option>
           </select>
         </div>
         <div>
@@ -193,6 +213,7 @@
         <div>
           <label for="tempo">Tempo (printed, and used by the click track and the sight-reading play-through)</label>
           <input type="text" id="tempo" value="&#9834; = 92">
+          <p class="hint" id="tempoHint" hidden>In 6/8 one click is one eighth note, six to a measure with a stronger click on 1 and 4, so this number is eighth notes a minute. 180 is a dotted quarter = 60.</p>
         </div>
       </div>
       <label>Note/rest values to include</label>
@@ -201,6 +222,28 @@
         <label class="check-row"><input type="checkbox" value="eighthPair" checked> Eighth pair <span class="pool-sample" data-sample="eighthPair"></span></label>
         <label class="check-row"><input type="checkbox" value="half" checked> Half note <span class="pool-sample" data-sample="half"></span></label>
         <label class="check-row"><input type="checkbox" value="quarterRest"> Quarter rest <span class="pool-sample" data-sample="quarterRest"></span></label>
+        <label class="check-row"><input type="checkbox" value="sixteenths4"> Four sixteenths <span class="pool-sample" data-sample="sixteenths4"></span></label>
+        <label class="check-row"><input type="checkbox" value="eighth2sixteenths"> Eighth + two sixteenths <span class="pool-sample" data-sample="eighth2sixteenths"></span></label>
+        <label class="check-row"><input type="checkbox" value="sixteenths2eighth"> Two sixteenths + eighth <span class="pool-sample" data-sample="sixteenths2eighth"></span></label>
+        <label class="check-row"><input type="checkbox" value="dottedEighthSixteenth"> Dotted eighth + sixteenth <span class="pool-sample" data-sample="dottedEighthSixteenth"></span></label>
+        <label class="check-row"><input type="checkbox" value="dottedQuarterEighth"> Dotted quarter + eighth <span class="pool-sample" data-sample="dottedQuarterEighth"></span></label>
+        <label class="check-row"><input type="checkbox" value="dottedHalf"> Dotted half note <span class="pool-sample" data-sample="dottedHalf"></span></label>
+        <label class="check-row"><input type="checkbox" value="dottedQuarter"> Dotted quarter note <span class="pool-sample" data-sample="dottedQuarter"></span></label>
+        <label class="check-row"><input type="checkbox" value="eighths3"> Three eighths <span class="pool-sample" data-sample="eighths3"></span></label>
+        <label class="check-row"><input type="checkbox" value="quarterEighth"> Quarter + eighth <span class="pool-sample" data-sample="quarterEighth"></span></label>
+        <label class="check-row"><input type="checkbox" value="eighthRest"> Eighth rest <span class="pool-sample" data-sample="eighthRest"></span></label>
+      </div>
+      <p class="hint" id="poolNote" role="status" aria-live="polite" hidden></p>
+      <div class="row2">
+        <div>
+          <label for="countMode">Counting under each note</label>
+          <select id="countMode">
+            <option value="off">Off</option>
+            <option value="counts">Counts (1 e &amp; a)</option>
+            <option value="syllables">Syllables (ta, ti-ti, Kod&aacute;ly style)</option>
+          </select>
+          <p class="hint" id="countHint">Nothing is written under the notes.</p>
+        </div>
       </div>
       <label for="notationMode" style="margin-top:.6rem;">Note symbols</label>
       <select id="notationMode">
@@ -322,6 +365,7 @@
    'bigModeToggle', 'bigModeWrap', 'bigMeasureDisplay', 'bigModeCounter', 'prevMeasureBtn', 'nextMeasureBtn',
    'notationMode', 'glyphNotice', 'shareBtn', 'shareNote',
    'metroBtn', 'countInToggle', 'metroBeats', 'metroWhere', 'metroStatus',
+   'countMode', 'countHint', 'poolNote', 'tempoHint',
    'refPitchBtn', 'playNotesBtn', 'pitchStopBtn', 'pitchWhere', 'pitchAudioStatus'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -331,6 +375,7 @@
   var lockedRhythm = null; // { measures, timeSigValue, tempo } — snapshot pinned for printing
   var lockedPitch = null;  // { notes, clef, minNote, maxNote } — snapshot pinned for printing
   var bigModeIndex = 0;
+  var rhythmMeter = '4';  // the time signature the pattern on screen was made in
 
   /* ---------------- Settings persistence ---------------- */
   var STORAGE_KEY = 'msrg_settings_v1';
@@ -355,7 +400,8 @@
         tempo: els.tempo.value,
         pool: selectedRhythmPool(),
         notation: els.notationMode.value,
-        countIn: els.countInToggle.checked
+        countIn: els.countInToggle.checked,
+        countMode: els.countMode.value
       },
       pitch: {
         clef: els.clefSelect.value,
@@ -385,6 +431,7 @@
       setSelectIfValid(els.numMeasures, data.rhythm.numMeasures);
       if (typeof data.rhythm.tempo === 'string' && data.rhythm.tempo) els.tempo.value = data.rhythm.tempo;
       setSelectIfValid(els.notationMode, data.rhythm.notation);
+      setSelectIfValid(els.countMode, data.rhythm.countMode);
       if (typeof data.rhythm.countIn === 'boolean') els.countInToggle.checked = data.rhythm.countIn;
       if (Array.isArray(data.rhythm.pool)) {
         Array.prototype.slice.call(els.rhythmPool.querySelectorAll('input')).forEach(function (cb) {
@@ -491,6 +538,7 @@
 
   /** One rhythm value, as either the font character or a drawn shape. */
   function rhythmMarkup(value) {
+    if (!MsrgRhythm.isOld(value)) return '<span class="glyph">' + MsrgRhythm.cellSvg(value).svg + '</span>';
     return '<span class="glyph">' + (drawingNotes() ? DRAWN_NOTE[value] : RHYTHM_GLYPH[value]) + '</span>';
   }
 
@@ -516,36 +564,116 @@
     } else if (pick === 'drawn') {
       text = 'Notes are drawn as shapes, not font symbols.';
     }
+    if (els.countMode.value !== 'off' && pick !== 'drawn') {
+      text = (text ? text + ' ' : '') + 'Counting is on, so the notes are drawn as shapes: each label sits under its own note.';
+    }
     els.glyphNotice.textContent = text;
     els.glyphNotice.style.display = text ? '' : 'none';
+  }
+
+  /* The note values, the generator, the counts and the drawn notation are MsrgRhythm's
+     (music-sightreading-generator/msrg-rhythm.js). This part reads the controls and writes the
+     page. A measure is a list of value keys; the meter is the select's value ('4', '3', '2'
+     or '6-8'); the four original values keep their keys, so old settings and links read as before. */
+  function escapeHtml(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /** One value as drawn shapes from MsrgRhythm, with the labels (counts or syllables) under
+   *  each of its notes when `labelsOfCell` is given. */
+  function cellMarkup(value, labelsOfCell) {
+    var d = MsrgRhythm.cellSvg(value);
+    var counts = '';
+    if (labelsOfCell) {
+      counts = '<span class="counts" aria-hidden="false" style="width:' + (d.width / 200) + 'em">' +
+        labelsOfCell.map(function (text, i) {
+          /* "1 (2 3)": a note held through beats. The number it starts on sits under the head and the
+             brackets run on to the right, into the space the long note leaves, never back off the bar line. */
+          var held = /^\S+ \(/.test(text);
+          return '<span class="ct' + (held ? ' held' : '') + '" style="left:' + (d.heads[i] / d.width * 100).toFixed(3) + '%">' + escapeHtml(text) + '</span>';
+        }).join('') + '</span>';
+    }
+    return '<span class="cell"><span class="glyph">' + d.svg + '</span>' + counts + '</span>';
+  }
+
+  /** One measure's contents. The original four values with no counting row are the font
+   *  characters or the old drawn shapes, exactly as before; a measure that holds a new value,
+   *  or has a counting row, is drawn with MsrgRhythm's shapes so every label sits under its note. */
+  function measureMarkup(measure, meterKey) {
+    var counting = els.countMode.value;
+    if (counting === 'off' && MsrgRhythm.allOld(measure)) return measure.map(rhythmMarkup).join('');
+    var labels = counting === 'off' ? null : MsrgRhythm.labels(measure, meterKey, counting);
+    var events = MsrgRhythm.eventsOf(measure, meterKey);
+    return measure.map(function (value, ci) {
+      var mine = null;
+      if (labels) {
+        mine = [];
+        events.forEach(function (e, i) { if (e.cell === ci) mine.push(labels[i]); });
+      }
+      return cellMarkup(value, mine);
+    }).join('');
   }
 
   function selectedRhythmPool() {
     return Array.prototype.slice.call(els.rhythmPool.querySelectorAll('input:checked')).map(function (cb) { return cb.value; });
   }
 
-  function generateMeasure(beatsPerMeasure, pool) {
-    var usable = pool.length ? pool : ['quarter'];
-    var measure = [];
-    var remaining = beatsPerMeasure;
-    while (remaining > 0) {
-      var candidates = usable.filter(function (v) { return RHYTHM_BEATS[v] <= remaining; });
-      if (!candidates.length) candidates = ['quarter'];
-      var pick = candidates[Math.floor(Math.random() * candidates.length)];
-      measure.push(pick);
-      remaining -= RHYTHM_BEATS[pick];
+  /* ---------------- The pool follows the time signature ----------------
+     Only the values that exist in the chosen meter are offered (hidden, not removed, so a tick
+     is still there when the teacher goes back). When what is ticked cannot fill a measure, or has
+     a value that can never come up, the line under the pool says so. */
+  var NAME_OF = { quarter: 'quarter note', eighthPair: 'eighth pair', half: 'half note', quarterRest: 'quarter rest' };
+  function valueName(k) { return NAME_OF[k] || MsrgRhythm.VALUES[k].name; }
+  function syncPoolToMeter(adopt) {
+    var meterKey = els.timeSig.value;
+    var valid = MsrgRhythm.valuesFor(meterKey);
+    var boxes = Array.prototype.slice.call(els.rhythmPool.querySelectorAll('input'));
+    boxes.forEach(function (cb) { cb.parentNode.hidden = valid.indexOf(cb.value) === -1; });
+    var kind = MsrgRhythm.meter(meterKey).kind;
+    if (adopt) {
+      var mine = MsrgRhythm.METER_DEFAULT_POOL[kind];
+      var specific = kind === 'compound' ? ['dottedQuarter', 'eighths3', 'quarterEighth'] : valid;
+      var anyTicked = boxes.some(function (cb) { return cb.checked && specific.indexOf(cb.value) !== -1; });
+      if (!anyTicked) {
+        boxes.forEach(function (cb) { if (mine.indexOf(cb.value) !== -1) cb.checked = true; });
+        /* The eighth pair and the eighth rest only come up together in 6/8; leave both for the teacher. */
+        if (kind === 'compound') boxes.forEach(function (cb) { if (cb.value === 'eighthPair') cb.checked = false; });
+      }
     }
-    return measure;
+    var eff = MsrgRhythm.effectivePool(selectedRhythmPool(), meterKey);
+    var said = [];
+    if (eff.added.length) said.push('These values cannot fill a measure of ' + MsrgRhythm.meterLabel(meterKey) + ' on their own, so ' + eff.added.map(valueName).join(', ') + ' is used as well.');
+    if (eff.unused.length) {
+      var pairRest = eff.unused.some(function (k) { return k === 'eighthPair' || k === 'eighthRest'; }) && meterKey === '6-8';
+      said.push(pairRest
+        ? 'In 6/8 an eighth pair and an eighth rest only come up together (an eighth rest then two eighths, or two eighths then an eighth rest): tick both. Not used now: ' + eff.unused.map(valueName).join(', ') + '.'
+        : 'Not used with this choice: ' + eff.unused.map(valueName).join(', ') + '.');
+    }
+    els.poolNote.textContent = said.join(' ');
+    els.poolNote.hidden = !said.length;
+    els.tempoHint.hidden = kind !== 'compound';
+  }
+
+  /** Words for the line under the Counting choice: what is written, and the one rule for rests. */
+  function renderCountHint() {
+    var m = els.countMode.value;
+    var text = 'Nothing is written under the notes.';
+    if (m === 'counts') {
+      text = 'Each note shows the count it starts on: 1 e & a 2 e & a in 4/4, 3/4 and 2/4; 1 & a 2 & a in 6/8. A number in brackets after a count is a beat the note is held through. A rest shows its count in brackets, as (3). The notes are drawn as shapes so each count sits under its own note.';
+    } else if (m === 'syllables') {
+      text = 'Kod\u00e1ly style: ta = one beat, ti-ti = two eighths, ti-ka-ti-ka = four sixteenths, ta-a = half note, ta-a-a = dotted half, tam-ti = dotted quarter + eighth, ta-i-ti = dotted eighth + sixteenth. In 6/8 the three eighths of a beat are ta-ki-da. A rest shows its count in brackets, as (3). The notes are drawn as shapes so each syllable sits under its own note.';
+    }
+    els.countHint.textContent = text;
   }
 
   function generateRhythm() {
     stopClickTrack('Stopped: a new pattern was made. Press Play to hear it.');
-    var beats = parseInt(els.timeSig.value, 10);
+    rhythmMeter = els.timeSig.value;
     var count = parseInt(els.numMeasures.value, 10);
     var pool = selectedRhythmPool();
     rhythmMeasures = [];
-    for (var i = 0; i < count; i++) rhythmMeasures.push(generateMeasure(beats, pool));
-    renderRhythm(els.rhythmDisplay, els.timeSig.value, rhythmMeasures);
+    for (var i = 0; i < count; i++) rhythmMeasures.push(MsrgRhythm.generateMeasure(rhythmMeter, pool));
+    renderRhythm(els.rhythmDisplay, rhythmMeter, rhythmMeasures);
     bigModeIndex = 0;
     if (els.bigModeToggle.checked) renderBigMeasure();
     saveSettings();
@@ -553,27 +681,42 @@
 
   function renderRhythm(target, timeSigValue, measures) {
     measures = measures || rhythmMeasures;
+    var meterNow = MsrgRhythm.meter(timeSigValue);
     target.innerHTML = measures.map(function (measure, i) {
-      var tsHtml = i === 0 ? '<div class="ts-glyph">' + timeSigValue + '<br>4</div>' : '';
-      var glyphs = measure.map(rhythmMarkup).join('');
-      return tsHtml + '<div class="measure">' + glyphs + '</div>';
+      var tsHtml = i === 0 ? '<div class="ts-glyph">' + meterNow.top + '<br>' + meterNow.bottom + '</div>' : '';
+      return tsHtml + '<div class="measure' + (els.countMode.value === 'off' ? '' : ' counted') + '">' + measureMarkup(measure, timeSigValue) + '</div>';
     }).join('');
   }
 
   els.notationMode.addEventListener('change', function () {
     renderPoolSamples();
     renderGlyphNotice();
-    renderRhythm(els.rhythmDisplay, els.timeSig.value, rhythmMeasures);
+    renderRhythm(els.rhythmDisplay, rhythmMeter, rhythmMeasures);
     if (els.bigModeToggle.checked) renderBigMeasure();
     saveSettings();
   });
 
   els.newRhythmBtn.addEventListener('click', generateRhythm);
-  els.timeSig.addEventListener('change', function () { stopClickTrack('Stopped: the time signature changed.'); drawBeats(parseInt(els.timeSig.value, 10), null); saveSettings(); });
+  els.timeSig.addEventListener('change', function () {
+    stopClickTrack('Stopped: the time signature changed.');
+    var crossed = MsrgRhythm.meter(els.timeSig.value).kind !== MsrgRhythm.meter(rhythmMeter).kind;
+    syncPoolToMeter(crossed);
+    drawBeats(MsrgRhythm.meter(els.timeSig.value).clicks, null);
+    /* Simple time to 6/8 and back changes which values exist, so the pattern on screen is made
+       again; between 4/4, 3/4 and 2/4 it stays until New pattern is pressed, as it always did. */
+    if (crossed) generateRhythm(); else saveSettings();
+  });
+  els.countMode.addEventListener('change', function () {
+    renderCountHint();
+    renderGlyphNotice();
+    renderRhythm(els.rhythmDisplay, rhythmMeter, rhythmMeasures);
+    if (els.bigModeToggle.checked) renderBigMeasure();
+    saveSettings();
+  });
   els.numMeasures.addEventListener('change', saveSettings);
   els.tempo.addEventListener('input', function () { stopClickTrack('Stopped: the tempo changed. Press Play to hear the new one.'); saveSettings(); });
   els.countInToggle.addEventListener('change', saveSettings);
-  els.rhythmPool.addEventListener('change', saveSettings);
+  els.rhythmPool.addEventListener('change', function () { syncPoolToMeter(false); saveSettings(); });
 
   /* ---------------- Click track (AI-47) ----------------
      msrg-audio.js schedules the clicks on the audio clock; this part only reads
@@ -586,11 +729,12 @@
 
   function drawBeats(perMeasure, info) {
     var dots = els.metroBeats.children;
+    var strong = MsrgRhythm.meter(els.timeSig.value).accents;
     if (dots.length !== perMeasure) {
       while (els.metroBeats.firstChild) els.metroBeats.removeChild(els.metroBeats.firstChild);
       for (var i = 0; i < perMeasure; i++) {
         var d = document.createElement('span');
-        d.className = 'metro-beat' + (i === 0 ? ' accent' : '');
+        d.className = 'metro-beat' + (strong.indexOf(i) !== -1 ? ' accent' : '');
         d.textContent = String(i + 1);
         els.metroBeats.appendChild(d);
       }
@@ -608,7 +752,7 @@
   }
 
   function onBeat(info) {
-    var perMeasure = parseInt(els.timeSig.value, 10);
+    var perMeasure = MsrgRhythm.meter(els.timeSig.value).clicks;
     drawBeats(perMeasure, info);
     if (info.countIn) {
       els.metroWhere.textContent = 'Count-in, beat ' + (info.beat + 1);
@@ -625,7 +769,7 @@
     els.metroBtn.textContent = '▶ Play click track';
     els.metroBtn.setAttribute('aria-pressed', 'false');
     els.metroWhere.textContent = '';
-    drawBeats(parseInt(els.timeSig.value, 10), null);
+    drawBeats(MsrgRhythm.meter(els.timeSig.value).clicks, null);
     markMeasure(-1);
   }
 
@@ -645,18 +789,24 @@
     }
     var ctx = MsrgAudio.audioContext(window);
     if (!ctx) { setMetroStatus('This browser cannot play sound, so the click track is not available here.'); return; }
-    var perMeasure = parseInt(els.timeSig.value, 10);
+    var meterNow = MsrgRhythm.meter(els.timeSig.value);
+    var perMeasure = meterNow.clicks;
     var countIn = els.countInToggle.checked;
     metro = MsrgAudio.createMetronome({
-      ctx: ctx, bpm: tempo.bpm, beatsPerMeasure: perMeasure, countIn: countIn, onBeat: onBeat
+      ctx: ctx, bpm: tempo.bpm, beatsPerMeasure: perMeasure, accents: meterNow.accents, countIn: countIn, onBeat: onBeat
     });
     drawBeats(perMeasure, null);
     metro.start();
     els.metroBtn.textContent = '■ Stop click track';
     els.metroBtn.setAttribute('aria-pressed', 'true');
-    var bpmWords = tempo.bpm + ' beats a minute';
-    var said = 'Playing ' + bpmWords + ' in ' + perMeasure + '/4, with a higher click on beat 1 of each measure' +
-      (countIn ? ', after one measure of count-in' : '') + '.';
+    var said;
+    if (meterNow.kind === 'compound') {
+      said = 'Playing ' + tempo.bpm + ' eighth notes a minute in ' + MsrgRhythm.meterLabel(meterNow.key) + ': six clicks to a measure, one on each eighth, higher on 1 and 4' +
+        (countIn ? ', after one measure of count-in' : '') + '.';
+    } else {
+      said = 'Playing ' + tempo.bpm + ' beats a minute in ' + perMeasure + '/4, with a higher click on beat 1 of each measure' +
+        (countIn ? ', after one measure of count-in' : '') + '.';
+    }
     if (tempo.clamped) {
       said = 'The tempo field says ' + tempo.asked + '; the click track goes from ' + MsrgAudio.BPM_MIN + ' to ' +
         MsrgAudio.BPM_MAX + ', so it is ' + said.charAt(0).toLowerCase() + said.slice(1);
@@ -678,7 +828,7 @@
     if (els.lockRhythmToggle.checked) {
       lockedRhythm = {
         measures: JSON.parse(JSON.stringify(rhythmMeasures)),
-        timeSigValue: els.timeSig.value,
+        timeSigValue: rhythmMeter,
         tempo: els.tempo.value
       };
     } else {
@@ -698,8 +848,7 @@
     if (bigModeIndex > rhythmMeasures.length - 1) bigModeIndex = rhythmMeasures.length - 1;
     if (bigModeIndex < 0) bigModeIndex = 0;
     var measure = rhythmMeasures[bigModeIndex];
-    var glyphs = measure.map(rhythmMarkup).join('');
-    els.bigMeasureDisplay.innerHTML = '<div class="measure">' + glyphs + '</div>';
+    els.bigMeasureDisplay.innerHTML = '<div class="measure' + (els.countMode.value === 'off' ? '' : ' counted') + '">' + measureMarkup(measure, rhythmMeter) + '</div>';
     els.bigModeCounter.textContent = 'Measure ' + (bigModeIndex + 1) + ' of ' + rhythmMeasures.length;
     els.prevMeasureBtn.disabled = bigModeIndex === 0;
     els.nextMeasureBtn.disabled = bigModeIndex === rhythmMeasures.length - 1;
@@ -979,8 +1128,8 @@
   /* ---------------- Print ---------------- */
   els.printBtn.addEventListener('click', function () {
     if (mode === 'rhythm') {
-      var rSrc = lockedRhythm || { measures: rhythmMeasures, timeSigValue: els.timeSig.value, tempo: els.tempo.value };
-      els.printRhythmSub.textContent = rSrc.timeSigValue + '/4 time — ' + rSrc.measures.length + ' measures — ' + rSrc.tempo + (lockedRhythm ? ' (locked pattern)' : '');
+      var rSrc = lockedRhythm || { measures: rhythmMeasures, timeSigValue: rhythmMeter, tempo: els.tempo.value };
+      els.printRhythmSub.textContent = MsrgRhythm.meterLabel(rSrc.timeSigValue) + ' time — ' + rSrc.measures.length + ' measures — ' + rSrc.tempo + (lockedRhythm ? ' (locked pattern)' : '');
       renderRhythm(els.printRhythmDisplay, rSrc.timeSigValue, rSrc.measures);
       els.printRhythmArea.classList.add('active');
       window.print();
@@ -1022,7 +1171,7 @@
   function shareableSettings(data) {
     var r = data.rhythm || {}, pt = data.pitch || {};
     return {
-      rhythm: { timeSig: r.timeSig, numMeasures: r.numMeasures, tempo: r.tempo, pool: r.pool },
+      rhythm: { timeSig: r.timeSig, numMeasures: r.numMeasures, tempo: r.tempo, pool: r.pool, countMode: r.countMode },
       pitch: { clef: pt.clef, minNote: pt.minNote, maxNote: pt.maxNote, numNotes: pt.numNotes, showNames: pt.showNames }
     };
   }
@@ -1034,7 +1183,7 @@
     title: 'Share the warm-up settings',
     noun: 'these warm-up settings',
     filename: 'warm-up settings',
-    note: 'The link carries the settings — time signature, measures, note values, tempo, clef and range — not the patterns on screen. The other device rolls its own warm-up from them.',
+    note: 'The link carries the settings — time signature, measures, note values, counting, tempo, clef and range — not the patterns on screen. The other device rolls its own warm-up from them.',
     successMessage: 'Link copied. It carries the settings; the other device generates its own patterns from them.',
     onMessage: function (text, isError) { setShareNote(text, isError); }
   });
@@ -1093,9 +1242,11 @@
   if (missingGlyphs.indexOf('quarter') !== -1 && !(savedSettings && savedSettings.rhythm && savedSettings.rhythm.tempo)) {
     els.tempo.value = 'Quarter note = 92';
   }
+  syncPoolToMeter(false);
+  renderCountHint();
   renderPoolSamples();
   renderGlyphNotice();
-  drawBeats(parseInt(els.timeSig.value, 10), null);
+  drawBeats(MsrgRhythm.meter(els.timeSig.value).clicks, null);
   generateRhythm();
   generatePitches();
 })();

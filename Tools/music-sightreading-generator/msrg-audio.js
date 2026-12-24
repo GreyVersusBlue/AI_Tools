@@ -40,14 +40,15 @@
 
   /** Where beat number `index` (0 = the first click) falls. With a count-in, the
    *  first `beatsPerMeasure` clicks are the count-in measure (measure -1). */
-  function beatInfo(index, beatsPerMeasure, countIn) {
+  function beatInfo(index, beatsPerMeasure, countIn, accents) {
+    var strong = accents || [0];   // 6/8 passes [0, 3]: a click on each of the six eighths, strong on 1 and 4
     var lead = countIn ? beatsPerMeasure : 0;
     if (index < lead) {
-      return { index: index, countIn: true, measure: -1, beat: index, accent: index === 0 };
+      return { index: index, countIn: true, measure: -1, beat: index, accent: strong.indexOf(index) !== -1 };
     }
     var k = index - lead;
     var beat = k % beatsPerMeasure;
-    return { index: index, countIn: false, measure: Math.floor(k / beatsPerMeasure), beat: beat, accent: beat === 0 };
+    return { index: index, countIn: false, measure: Math.floor(k / beatsPerMeasure), beat: beat, accent: strong.indexOf(beat) !== -1 };
   }
 
   var CLICK = {
@@ -85,6 +86,7 @@
     var ctx = opts.ctx;
     var bpm = opts.bpm;
     var perMeasure = opts.beatsPerMeasure;
+    var accents = opts.accents || null;
     var countIn = !!opts.countIn;
     var lookahead = opts.lookahead == null ? 0.12 : opts.lookahead;
     var interval = opts.interval == null ? 25 : opts.interval;
@@ -110,7 +112,7 @@
       // rounding cannot drift a long run.
       var t = startTime + nextIndex * secondsPerBeat;
       while (t < now + lookahead) {
-        var info = beatInfo(nextIndex, perMeasure, countIn);
+        var info = beatInfo(nextIndex, perMeasure, countIn, accents);
         info.time = t;
         live.push(click(ctx, dest, t, info.accent));
         pending.push(info);

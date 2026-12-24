@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1052';
+const CACHE_VERSION = 'v1055';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -404,6 +404,7 @@ const PRECACHE_URLS = [
   "Tools/math-find-the-mistake-generator/mftm-generate.js",
   "Tools/067-music-sightreading-generator.html",
   "Tools/music-sightreading-generator/msrg-audio.js",
+  "Tools/music-sightreading-generator/msrg-rhythm.js",
   "Tools/name-picker/fonts/bungee-latin-400-normal.woff2",
   "Tools/name-picker/fonts/bungee-latin-ext-400-normal.woff2",
   "Tools/name-picker/fonts/outfit-latin-400-normal.woff2",
