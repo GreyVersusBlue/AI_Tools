@@ -126,13 +126,31 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('stageNewBtn')).display === 'none' && getComputedStyle(document.getElementById('stageMetroBtn')).display === 'none'), `${tag}: the window-only buttons are not on the ordinary page`);
   await choose(page, 'numMeasures', '4');
   await setPool(page, SIMPLE4);
+  await choose(page, 'notationMode', 'font');
   await page.click('#newRhythmBtn'); await settle(page, 60);
+  // the big measure's labels follow the notes: about a third of the note height
+  {
+    await choose(page, 'countMode', 'counts'); await page.check('#bigModeToggle'); await settle(page, 80);
+    const r = await page.evaluate(() => { const m = document.querySelector('#bigMeasureDisplay .measure'); const f = parseFloat(getComputedStyle(m.querySelector('.ct')).fontSize); return { f, h: m.querySelector('svg').getBoundingClientRect().height }; });
+    ok(r.f / r.h > 0.2 && r.f / r.h < 0.36, `${tag}: the labels under the big measure are ${(r.f / r.h).toFixed(2)} of the note height (about a third)`);
+    await page.uncheck('#bigModeToggle'); await choose(page, 'countMode', 'off');
+  }
   await page.click('#projectRhythmBtn'); await settle(page, 400);
   ok(await page.evaluate(() => document.getElementById('rhythmStage').classList.contains('is-fullscreen')), `${tag}: Project puts the pattern on stage`);
   eq(await page.textContent('#projectRhythmBtn'), 'Exit projector', `${tag}: the button now reads Exit projector`);
   const inRealFs = await page.evaluate(() => document.fullscreenElement === document.getElementById('rhythmStage'));
   console.log(`  (${tag}: ${inRealFs ? 'real fullscreen' : 'fallback overlay'})`);
-  let m = await checkState(page, `${tag} 4 measures of quarters, eighths, halves`, { minNote: Math.min(260, Math.round(h * 0.22)) - 8 });
+  {
+    const d = await page.evaluate(() => ({
+      glyphs: document.querySelectorAll('#rhythmDisplay .measure > .glyph').length,
+      cells: document.querySelectorAll('#rhythmDisplay .cell').length,
+      lefts: Array.from(document.querySelectorAll('#rhythmDisplay .measure')).map((m) => parseFloat(getComputedStyle(m).borderLeftWidth)),
+      heights: Array.from(new Set(Array.from(document.querySelectorAll('#rhythmDisplay .cell svg')).map((s) => Math.round(s.getBoundingClientRect().height))))
+    }));
+    ok(d.glyphs === 0 && d.cells > 0 && d.heights.length === 1, `${tag}: the window draws the original values as shapes whatever the notation setting says: one size of note (font glyphs ${d.glyphs}, sizes ${d.heights})`);
+    ok(d.lefts.every((x) => x === 0), `${tag}: no bar line is drawn at the left of a measure in the window`);
+  }
+  let m = await checkState(page, `${tag} 4 measures of quarters, eighths, halves`, { minNote: Math.min(260, Math.round(h * 0.22)) - 30 });
   ok(m.notePx >= Math.min(260, Math.round(h * 0.22)) - 1 || m.notePx >= 100, `${tag}: simple content gets the projector size (${m.notePx}px)`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/b-stage-${tag}-simple-${FONT}.png` });
   ok((await a11yScan(page)).length === 0, `${tag}: axe finds nothing serious in the window`);

@@ -117,7 +117,7 @@ const structure = (page) => page.evaluate(() => {
   c.querySelectorAll('.measure-row').forEach((m) => { m.textContent = ''; });
   c.querySelector('#earStatus').textContent = '';
   c.querySelector('#earBeat').textContent = '';
-  c.querySelectorAll('.ear-row').forEach((r) => { r.removeAttribute('id'); r.setAttribute('aria-label', 'x'); r.querySelector('.ear-letter span').textContent = 'x'; });
+  c.querySelectorAll('.ear-row').forEach((r) => { r.removeAttribute('id'); r.setAttribute('aria-label', 'x'); r.querySelector('.ear-letter').textContent = 'x'; });
   c.querySelectorAll('.measure-row').forEach((r) => { r.removeAttribute('id'); });
   c.querySelector('#earPlayBtn').textContent = 'p';
   return c.outerHTML;
@@ -138,9 +138,10 @@ console.log('Music Sight-Reading Generator — Which did I play? [' + FONT + ' f
   await choose(page, 'timeSig', '4');
   await setPool(page, ['quarter', 'eighthPair', 'half', 'quarterRest', 'sixteenths4', 'eighth2sixteenths', 'sixteenths2eighth', 'dottedEighthSixteenth', 'dottedQuarterEighth']);
   await page.click('#earBtn'); await settle(page, 100);
+  eq(await page.evaluate(() => document.activeElement && document.activeElement.id), 'earPlayBtn', 'Make three patterns goes away and keyboard focus moves on to Play (it is not lost)');
   eq((await fa(page)).made, 0, 'making the patterns makes no sound and no AudioContext');
   ok(await page.evaluate(() => document.getElementById('earBtn').hidden && !document.getElementById('earPatterns').hidden && !document.getElementById('earControls').hidden), 'after the first round Play, Reveal and Next are shown');
-  eq(await page.evaluate(() => [0, 1, 2].map((i) => document.querySelector('#earRow' + i + ' .ear-letter span').textContent)), ['A', 'B', 'C'], 'the patterns are labelled A, B and C');
+  eq(await page.evaluate(() => [0, 1, 2].map((i) => document.querySelector('#earRow' + i + ' .ear-letter').textContent)), ['A', 'B', 'C'], 'the patterns are labelled A, B and C');
   eq(await page.evaluate(() => [0, 1, 2].map((i) => document.querySelectorAll('#earPattern' + i + ' .measure').length)), [2, 2, 2], 'each pattern is 2 measures by default');
   const sh = await shown(page);
   ok(new Set(sh.onsets.map((o) => o.join())).size === 3, 'the three patterns have three different onset lists: ' + sh.onsets.map((o) => o.join('.')).join(' | '));
@@ -151,7 +152,7 @@ console.log('Music Sight-Reading Generator — Which did I play? [' + FONT + ' f
   const statuses = new Set();
   let leak = '';
   for (let i = 0; i < 12; i++) {
-    await page.click('#earNextBtn'); await settle(page, 60);
+    await newRound(page); await settle(page, 60);
     struct.add(await structure(page));
     statuses.add(await page.textContent('#earStatus'));
     const attrs = await page.evaluate(() => Array.from(document.querySelectorAll('#earStage *')).flatMap((e) => Array.from(e.attributes).map((a) => a.name + '=' + a.value)).filter((x) => /answer|correct|played|chosen|right|target|secret|hidden-answer/i.test(x)));
@@ -170,7 +171,7 @@ console.log('Music Sight-Reading Generator — Which did I play? [' + FONT + ' f
   for (const bpm of [40, 90, 200]) {
     await page.fill('#tempo', '♩ = ' + bpm);
     await page.evaluate(() => { window.__fa.oscs.length = 0; window.__fa.t = 0; });
-    await page.click('#earNextBtn'); await settle(page, 60);
+    await newRound(page); await settle(page, 60);
     await page.click('#earPlayBtn'); await settle(page, 90);
     eq((await fa(page)).made, 1, `at ${bpm}: Play makes the AudioContext (and only Play)`);
     ok(/Counting in with clicks/.test(await page.textContent('#earStatus')), `at ${bpm}: the status says it counts in`);
@@ -208,7 +209,7 @@ console.log('Music Sight-Reading Generator — Which did I play? [' + FONT + ' f
 
   // ---- Reveal
   {
-    await page.click('#earNextBtn'); await settle(page, 60);
+    await newRound(page); await settle(page, 60);
     await page.evaluate(() => { window.__fa.oscs.length = 0; window.__fa.t = 0; });
     await page.click('#earPlayBtn'); await settle(page, 90);
     const idx = await played(page, 120, '6-8', '6/8 round for Reveal');
@@ -226,7 +227,7 @@ console.log('Music Sight-Reading Generator — Which did I play? [' + FONT + ' f
     ok(r.bg[idx] !== r.bg[(idx + 1) % 3], 'and an inverted letter');
     ok(new RegExp('It was ' + 'ABC'[idx] + '\\.').test(r.status), 'and the status says the letter: ' + r.status);
     // Next clears it
-    await page.click('#earNextBtn'); await settle(page, 60);
+    await newRound(page); await settle(page, 60);
     ok(await page.evaluate(() => !document.querySelector('.ear-row.is-answer') && ![...document.querySelectorAll('.ear-mark')].some((m) => m.textContent)), 'Next clears the outline and the tick');
   }
 
@@ -238,7 +239,7 @@ console.log('Music Sight-Reading Generator — Which did I play? [' + FONT + ' f
     const seq = [];
     for (let i = 0; i < 60; i++) {
       await page.evaluate(() => { window.__fa.oscs.length = 0; window.__fa.t = 0; });
-      await page.click('#earNextBtn');
+      await newRound(page);
       await page.click('#earPlayBtn');
       const sh2 = await shown(page);
       const o = await fa(page);
@@ -255,10 +256,52 @@ console.log('Music Sight-Reading Generator — Which did I play? [' + FONT + ' f
     await page.evaluate(() => { window.__fa.oscs.length = 0; });
   }
 
+  // ---- fix pass 1
+  {
+    await choose(page, 'timeSig', '4');
+    await setPool(page, ['quarter', 'eighthPair', 'half', 'quarterRest', 'sixteenths4']);
+    await page.fill('#tempo', '♩ = 120');
+    await newRound(page); await settle(page, 60);
+    // the rows hold their card at every width, in whatever font is in use
+    for (const w of [1280, 1024, 360]) {
+      await page.setViewportSize({ width: w, height: 900 }); await settle(page, 100);
+      const out = await page.evaluate(() => {
+        const card = document.getElementById('earCard').getBoundingClientRect();
+        return [0, 1, 2].filter((i) => { const r = document.getElementById('earRow' + i).getBoundingClientRect(); return r.right > card.right + 0.5 || r.left < card.left - 0.5; });
+      });
+      ok(out.length === 0, `${w}px wide: the three rows stay inside their card (outside: ${out.map((i) => 'ABC'[i])})`);
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${w}px wide: the page does not scroll sideways`);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 }); await settle(page, 100);
+    // after Reveal, playing again does not ask which it is
+    await page.evaluate(() => { window.__fa.oscs.length = 0; window.__fa.t = 0; });
+    await page.click('#earRevealBtn'); await settle(page, 60);
+    await page.click('#earPlayBtn'); await settle(page, 90);
+    let st = await page.textContent('#earStatus');
+    ok(!/which is it|press Reveal|Say A/i.test(st) && /again/.test(st), 'after Reveal, Play does not ask "which is it?": ' + st);
+    await clock(page, 9);
+    st = await page.textContent('#earStatus');
+    ok(!/press Reveal|Say A/i.test(st), 'after Reveal, the end of the sound does not say "press Reveal": ' + st);
+    // the click track and this never sound together, whichever starts second
+    await newRound(page); await page.evaluate(() => { window.__fa.oscs.length = 0; window.__fa.t = 0; });
+    await page.click('#earPlayBtn'); await settle(page, 80);
+    const n = (await fa(page)).oscs.length;
+    await page.click('#metroBtn'); await settle(page, 80);
+    const o = await fa(page);
+    ok(n > 0 && o.oscs.slice(0, n).every((x) => x.stops.indexOf(0) !== -1) && await page.evaluate(() => document.getElementById('metroBtn').getAttribute('aria-pressed') === 'true'), 'starting the click track silences Which did I play?');
+    await page.click('#metroBtn'); await settle(page, 60);
+    // the time signature changes under a round: the round goes and the page says so
+    await choose(page, 'timeSig', '3');
+    ok(await page.evaluate(() => document.getElementById('earPatterns').hidden && document.getElementById('earControls').hidden && !document.getElementById('earBtn').hidden), 'a new time signature clears the round');
+    ok(/time signature changed, so the three patterns were cleared/.test(await page.textContent('#earStatus')), 'and says so: ' + await page.textContent('#earStatus'));
+    await choose(page, 'timeSig', '4');
+    await newRound(page); await settle(page, 60);
+  }
+
   // ---- stops
   async function startPlaying() {
     await page.evaluate(() => { window.__fa.oscs.length = 0; window.__fa.t = 0; });
-    await page.click('#earNextBtn'); await page.click('#earPlayBtn'); await settle(page, 80);
+    await newRound(page); await page.click('#earPlayBtn'); await settle(page, 80);
     return (await fa(page)).oscs.length;
   }
   async function stoppedBy(label, act, textRe) {
@@ -279,7 +322,7 @@ console.log('Music Sight-Reading Generator — Which did I play? [' + FONT + ' f
   await stoppedBy('Reveal', () => page.click('#earRevealBtn'), /It was/);
   // a click track is stopped by Play, and Play by the click track's own start is not needed
   await page.click('#metroBtn'); await settle(page, 80);
-  await page.click('#earNextBtn'); await page.click('#earPlayBtn'); await settle(page, 80);
+  await newRound(page); await page.click('#earPlayBtn'); await settle(page, 80);
   ok(await page.evaluate(() => document.getElementById('metroBtn').getAttribute('aria-pressed') === 'false'), 'Play stops the click track, so the two are never heard together');
 
   ok(page.__errs.length === 0, 'no console errors ' + page.__errs.join(' | '));
@@ -363,11 +406,33 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
     ok(m2.notePx >= 24, `${tag} ${what}: after Reveal the note size is ${m2.notePx}px`);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/c-ear-${tag}-${sig === '6-8' ? '68' : '44'}-${nm}m-${pool.length > 4 ? 'dense' : 'plain'}-after-${FONT}.png` });
     ok((await a11yScan(page)).length === 0, `${tag} ${what}: axe finds nothing serious after Reveal`);
+    {
+      const g = await page.evaluate(() => {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const area = document.getElementById('earPatterns').getBoundingClientRect();
+        const ans = document.querySelector('.ear-row.is-answer');
+        const r = ans.getBoundingClientRect();
+        const l = ans.querySelector('.ear-letter'), mk = ans.querySelector('.ear-mark');
+        const lr = l.getBoundingClientRect(), mr = mk.getBoundingClientRect();
+        const centres = [0, 1, 2].map((i) => { const b = document.getElementById('earRow' + i).getBoundingClientRect(); return (b.left + b.right) / 2 - vw / 2; });
+        return { inArea: r.left >= area.left - 0.5 && r.right <= area.right + 0.5 && r.top >= area.top - 0.5 && r.bottom <= area.bottom + 0.5, inWin: r.left >= 0 && r.top >= 0 && r.right <= vw && r.bottom <= vh, outline: parseFloat(getComputedStyle(ans).outlineWidth), offset: parseFloat(getComputedStyle(ans).outlineOffset), letterFits: l.scrollWidth <= l.clientWidth && l.scrollHeight <= l.clientHeight, tickBeside: mr.left >= lr.right - 0.5 && mk.textContent === '\u2713', centres };
+      });
+      ok(g.inArea && g.inWin, `${tag} ${what}: the outline round the answer is wholly inside the window`);
+      ok(g.outline >= 5 && g.offset < 0, `${tag} ${what}: drawn inward, so no edge can cut it (${g.outline}px, offset ${g.offset})`);
+      ok(g.letterFits && g.tickBeside, `${tag} ${what}: the letter fits its circle and the tick stands beside it`);
+      ok(g.centres.every((c) => Math.abs(c) < 24), `${tag} ${what}: the three patterns stand in the middle of the window (${g.centres.map(Math.round)})`);
+    }
     // keys: N makes new patterns, Space plays, Escape-equivalent leaves
     await page.keyboard.press('n'); await settle(page, 120);
     ok(await page.evaluate(() => !document.querySelector('.ear-row.is-answer')), `${tag}: N in the window makes three new patterns and clears Reveal`);
     await checkWindow(page, `${tag} ${what}, after N`, minNote);
     await page.evaluate(() => { window.__fa.oscs.length = 0; window.__fa.t = 0; });
+    await page.keyboard.press('r'); await settle(page, 80);
+    await page.focus('#earNextBtn'); await page.keyboard.press(' '); await settle(page, 120);
+    ok(await page.evaluate(() => !document.querySelector('.ear-row.is-answer')) && (await fa(page)).oscs.length === 0, `${tag}: Space on a focused Next presses Next (new patterns), it does not play`);
+    await page.focus('#earRevealBtn'); await page.keyboard.press(' '); await settle(page, 120);
+    ok(await page.evaluate(() => !!document.querySelector('.ear-row.is-answer')) && (await fa(page)).oscs.length === 0, `${tag}: Space on a focused Reveal presses Reveal`);
+    await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press(' '); await settle(page, 120);
     ok((await fa(page)).oscs.length > 0 && (await fa(page)).made === 1, `${tag}: Space in the window plays`);
     await page.click('#projectEarBtn'); await settle(page, 400);   // Exit projector
@@ -386,6 +451,7 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
   const page = await openPage({ width: 1280, height: 720 }, { fallback: true });
   await page.click('#earBtn'); await page.click('#projectEarBtn'); await settle(page, 300);
   ok(await page.evaluate(() => document.getElementById('earStage').classList.contains('stage-fallback')), 'refused fullscreen: the overlay stands in');
+  await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press(' '); await settle(page, 100);
   const n = (await fa(page)).oscs.length;
   await page.keyboard.press('Escape'); await settle(page, 200);

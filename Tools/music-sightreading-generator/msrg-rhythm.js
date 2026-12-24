@@ -291,13 +291,13 @@
   }
 
   /* Kodaly style: ta = a beat, ti-ti = two eighths, ti-ka-ti-ka = four sixteenths, ta-a = a
-     half note, ta-a-a = a dotted half, tam = a dotted quarter (tam-ti), ta-i = a dotted
-     eighth (ta-i-ti). 6/8 by position in the beat: ta-ki-da. */
+     half note, ta-a-a = a dotted half, tam = a dotted quarter (tam-ti), tim = a dotted
+     eighth (tim-ka). 6/8 by position in the beat, the Takadimi set: ta-ki-da. A rest is sh. */
   var SYL = {
     quarter: ['ta'], eighthPair: ['ti', 'ti'], half: ['ta-a'], dottedHalf: ['ta-a-a'],
     sixteenths4: ['ti', 'ka', 'ti', 'ka'], eighth2sixteenths: ['ti', 'ti', 'ka'], sixteenths2eighth: ['ti', 'ka', 'ti'],
-    dottedEighthSixteenth: ['ta-i', 'ti'], dottedQuarterEighth: ['tam', 'ti'],
-    dottedQuarter: ['ta'], eighths3: ['ta', 'ki', 'da'], quarterEighth: ['ta-a', 'da']
+    dottedEighthSixteenth: ['tim', 'ka'], dottedQuarterEighth: ['tam', 'ti'],
+    dottedQuarter: ['ta'], eighths3: ['ta', 'ki', 'da'], quarterEighth: ['ta', 'da']
   };
   var COMPOUND_EIGHTH = ['ta', 'ki', 'da'];
 
@@ -305,7 +305,7 @@
   function labels(measure, meterKey, mode) {
     var m = meter(meterKey);
     return eventsOf(measure, meterKey).map(function (e) {
-      if (e.rest) return '(' + countName(e.tick, meterKey) + ')';
+      if (e.rest) return mode === 'syllables' ? 'sh' : '(' + countName(e.tick, meterKey) + ')';
       if (mode === 'syllables') {
         if (m.kind === 'compound' && e.value === 'eighthPair') return COMPOUND_EIGHTH[(e.tick % m.beatTicks) / 2];
         return SYL[e.value][e.index];
@@ -340,6 +340,9 @@
     var x = 0;
     var evs = v.events.map(function (e, i) {
       var w = slotWidth(e.n);
+      // a lone flagged note (no flagged neighbour to beam to) needs room for its flag to the right of the stem
+      var near = function (k) { var o = v.events[k]; return o && !o.rest && o.flags >= 1; };
+      if (!e.rest && e.flags >= 1 && !near(i - 1) && !near(i + 1)) w = Math.max(w, HEAD_X + STEM_DX + STEM_W + 44);
       var o = { e: e, i: i, x: x, w: w, cx: x + HEAD_X };
       x += w;
       return o;

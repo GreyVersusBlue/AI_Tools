@@ -84,10 +84,12 @@
   /* Rhythm mode display */
   .measure-row { display: flex; flex-wrap: wrap; gap: .9rem; margin-bottom: 1.1rem; }
   .measure {
-    display: flex; align-items: flex-end; gap: .55rem; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink);
+    display: flex; align-items: flex-end; gap: .55rem; border-right: 2px solid var(--ink);
     padding: .4rem 1rem .4rem .8rem; min-height: 74px;
+    /* One bar line stands between two measures (the right edge of the first), none before the first
+       (the time signature is there) and a final bar line, thin then thick, ends the pattern. */
   }
-  .measure { --note: 2.6rem; max-width: 100%; overflow-x: auto; }
+  .measure { --note: 2.6rem; max-width: 100%; flex-wrap: wrap; }
   .measure .glyph { font-size: var(--note); line-height: 1; }
   /* Drawn values (sixteenths, dotted notes, 6/8, and every note when a counting row is on) sit in
      a .cell: the picture, then a row of labels each centred under its own note. The row is as
@@ -99,9 +101,10 @@
   .measure .cell { display: inline-flex; flex-direction: column; align-items: flex-start; font-size: var(--note); line-height: 1; }
   .measure .counts { position: relative; display: block; height: 1.5rem; }
   .measure .ct.held { transform: translateX(-.35em); }
-  .measure .ct { position: absolute; top: .15rem; transform: translateX(-50%); white-space: nowrap; font-size: .95rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+  .measure .ct { position: absolute; top: .15rem; transform: translateX(-50%); white-space: nowrap; font-size: var(--lab, .95rem); font-weight: 700; line-height: 1.2; color: var(--ink); }
   /* The last measure of a row of music ends with a final bar line: a thin line and a thick one. */
-  .measure-row > .measure:last-child { border-right: 6px double var(--ink); }
+  .measure-row > .measure:last-child { border-right: 6px solid var(--ink); }
+  .measure-row > .measure:last-child::after { content: ""; align-self: stretch; width: 2px; background: var(--ink); margin-left: .35rem; margin-right: .3rem; }
   @media print { .measure { break-inside: avoid; } }
   /* Drawn note shapes stand in for the Unicode musical symbols on a machine
      whose fonts don't have that block. Sized in `em` so they follow whatever
@@ -123,8 +126,10 @@
   #bigMeasureDisplay { display: flex; justify-content: center; margin: 1.6rem 0; }
   #bigMeasureDisplay .measure { border-left: 5px solid var(--ink); border-right: 5px solid var(--ink); padding: 1.4rem 3.5rem; min-height: 220px; align-items: center; }
   #bigMeasureDisplay .measure { --note: 8rem; }
-  #bigMeasureDisplay .ct { font-size: 1.6rem; }
-  #bigMeasureDisplay .counts { height: 2.6rem; }
+  /* The labels under the big measure follow the notes: a third of the note height, smaller only when
+     two would touch (sizeBigLabels() sets --lab). */
+  #bigMeasureDisplay .counts { height: calc(var(--lab, 1.6rem) * 1.6); }
+  #bigMeasureDisplay .ct { top: .1em; }
 
   /* Sight-reading mode display */
   .staff-system { margin-bottom: 1.4rem; }
@@ -170,7 +175,7 @@
   #rhythmStage.is-fullscreen .stage-bar { flex: none; margin: 0 0 10px; gap: 12px; }
   #rhythmStage.is-fullscreen button { font-size: 24px; padding: 6px 18px; }
   #rhythmStage.is-fullscreen #rhythmDisplay { flex: 1 1 0; min-height: 0; overflow: hidden; align-content: center; justify-content: center; margin: 0; gap: 12px 18px; }
-  #rhythmStage.is-fullscreen .measure { --note: var(--stage-note, 120px); max-width: none; overflow: visible; min-height: 0; padding: 4px 14px 4px 10px; gap: 14px; }
+  #rhythmStage.is-fullscreen .measure { --note: var(--stage-note, 120px); max-width: none; flex-wrap: nowrap; min-height: 0; padding: 4px 14px 4px 10px; gap: 14px; }
   #rhythmStage.is-fullscreen .ts-glyph { font-size: calc(var(--stage-note, 120px) * .5); margin-right: 0; }
   #rhythmStage.is-fullscreen .counts { height: 34px; }
   #rhythmStage.is-fullscreen .ct { font-size: 24px; top: 3px; }
@@ -178,8 +183,8 @@
   #rhythmStage.is-fullscreen #bigModeWrap .big-mode-counter { font-size: 24px; min-width: 0; }
   #rhythmStage.is-fullscreen #bigMeasureDisplay { flex: 1 1 0; min-height: 0; overflow: hidden; align-items: center; margin: 4px 0 0; }
   #rhythmStage.is-fullscreen #bigMeasureDisplay .measure { --note: var(--stage-note, 120px); padding: 4px 18px 4px 14px; border-left-width: 4px; }
-  #rhythmStage.is-fullscreen #bigMeasureDisplay .ct { font-size: 24px; }
-  #rhythmStage.is-fullscreen #bigMeasureDisplay .counts { height: 34px; }
+  #rhythmStage.is-fullscreen #bigMeasureDisplay .ct { font-size: var(--lab, 24px); }
+  #rhythmStage.is-fullscreen #bigMeasureDisplay .counts { height: calc(var(--lab, 24px) * 1.5); }
 
   /* Which did I play? (WG20 c): three patterns, A B C, one played. Before Reveal the three rows are
      the same markup apart from the notes themselves; Reveal outlines the played one, inverts its
@@ -187,10 +192,11 @@
   .ear-status { font-weight: 600; margin: .4rem 0; min-height: 1.4em; }
   .ear-beat { font-size: 1.4rem; font-weight: 800; min-height: 1.6em; }
   .ear-patterns { margin: .6rem 0 1rem; }
-  .ear-row { display: flex; align-items: center; gap: .8rem; margin: .5rem 0; padding: .3rem .5rem; border-radius: 8px; outline: 0 solid transparent; outline-offset: 5px; }
-  .ear-row .measure-row { margin: 0; flex: 1 1 auto; }
-  .ear-letter { flex: none; display: flex; align-items: center; justify-content: center; gap: .1em; width: 3.4rem; height: 3.4rem; border-radius: 50%; font-size: 2rem; font-weight: 800; line-height: 1; border: 3px solid var(--ink); }
-  .ear-row.is-answer { outline: 6px solid var(--ink); }
+  .ear-row { display: flex; align-items: center; justify-content: center; gap: .8rem; margin: .5rem 0; padding: .5rem .8rem; border-radius: 8px; outline: 0 solid transparent; outline-offset: -6px; }
+  .ear-row .measure-row { margin: 0; flex: 0 1 auto; min-width: 0; }
+  .ear-mark { flex: none; width: 1.4em; font-size: 2rem; font-weight: 800; line-height: 1; }
+  .ear-letter { flex: none; display: flex; align-items: center; justify-content: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; font-size: 2rem; font-weight: 800; line-height: 1; border: 3px solid var(--ink); }
+  .ear-row.is-answer { outline: 6px solid var(--ink); }  /* drawn inward (offset -6px), so no edge of a window or card can cut it */
   .ear-row.is-answer .ear-letter { background: var(--ink); color: var(--paper); }
   .ear-controls { margin-top: .4rem; }
   #earStage:not(.is-fullscreen) .stage-bar { margin-top: 0; }
@@ -202,11 +208,11 @@
   #earStage.is-fullscreen button { font-size: 24px; padding: 6px 18px; }
   #earStage.is-fullscreen .ear-status { flex: none; font-size: 24px; margin: 2px 0; min-height: 0; }
   #earStage.is-fullscreen .ear-beat { flex: none; font-size: 28px; min-height: 36px; margin: 0; }
-  #earStage.is-fullscreen .ear-patterns { flex: 1 1 0; min-height: 0; overflow: hidden; margin: 0; display: flex; flex-direction: column; justify-content: space-around; }
-  #earStage.is-fullscreen .ear-row { margin: 0; padding: 2px 8px; outline-offset: 2px; }
-  #earStage.is-fullscreen .ear-row.is-answer { outline-width: 6px; }
+  #earStage.is-fullscreen .ear-patterns { flex: 1 1 0; min-height: 0; overflow: hidden; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-around; }
+  #earStage.is-fullscreen .ear-row { margin: 0; padding: 8px 14px; max-width: 100%; box-sizing: border-box; }
   #earStage.is-fullscreen .ear-letter { font-size: 48px; width: 76px; height: 76px; }
-  #earStage.is-fullscreen .measure { --note: var(--stage-note, 100px); max-width: none; overflow: visible; min-height: 0; padding: 4px 14px 4px 10px; gap: 10px; }
+  #earStage.is-fullscreen .ear-mark { font-size: 48px; }
+  #earStage.is-fullscreen .measure { --note: var(--stage-note, 100px); max-width: none; overflow: visible; min-height: 0; padding: 4px 14px 4px 10px; gap: 10px; flex-wrap: nowrap; }
   #earStage.is-fullscreen .ts-glyph { font-size: calc(var(--stage-note, 100px) * .45); margin-right: 0; }
   #earStage.is-fullscreen .ear-controls { flex: none; margin: 6px 0 0; gap: 12px; }
 
@@ -360,9 +366,9 @@
         <p class="ear-status" id="earStatus" role="status" aria-live="polite">Press Make three patterns, then Play. Nothing plays until you press Play.</p>
         <div class="ear-beat" id="earBeat" aria-hidden="true"></div>
         <div class="ear-patterns" id="earPatterns" hidden>
-          <div class="ear-row" id="earRow0" role="group" aria-label="Pattern A"><span class="ear-letter" aria-hidden="true"><span>A</span><span class="ear-mark"></span></span><div class="measure-row" id="earPattern0"></div></div>
-          <div class="ear-row" id="earRow1" role="group" aria-label="Pattern B"><span class="ear-letter" aria-hidden="true"><span>B</span><span class="ear-mark"></span></span><div class="measure-row" id="earPattern1"></div></div>
-          <div class="ear-row" id="earRow2" role="group" aria-label="Pattern C"><span class="ear-letter" aria-hidden="true"><span>C</span><span class="ear-mark"></span></span><div class="measure-row" id="earPattern2"></div></div>
+          <div class="ear-row" id="earRow0" role="group" aria-label="Pattern A"><span class="ear-letter" aria-hidden="true">A</span><span class="ear-mark" aria-hidden="true"></span><div class="measure-row" id="earPattern0"></div></div>
+          <div class="ear-row" id="earRow1" role="group" aria-label="Pattern B"><span class="ear-letter" aria-hidden="true">B</span><span class="ear-mark" aria-hidden="true"></span><div class="measure-row" id="earPattern1"></div></div>
+          <div class="ear-row" id="earRow2" role="group" aria-label="Pattern C"><span class="ear-letter" aria-hidden="true">C</span><span class="ear-mark" aria-hidden="true"></span><div class="measure-row" id="earPattern2"></div></div>
         </div>
         <div class="btnrow ear-controls" id="earControls" hidden>
           <button type="button" id="earPlayBtn">&#9654; Play (Space)</button>
@@ -472,6 +478,9 @@
   var lockedPitch = null;  // { notes, clef, minNote, maxNote } — snapshot pinned for printing
   var bigModeIndex = 0;
   var rhythmMeter = '4';  // the time signature the pattern on screen was made in
+  var rhythmStageOn = false;
+  var kindPools = {};   // the pool as it was in each kind of meter ('simple', 'compound')
+  var lastKind = 'simple';
 
   /* ---------------- Settings persistence ---------------- */
   var STORAGE_KEY = 'msrg_settings_v1';
@@ -734,13 +743,13 @@
       var anyTicked = boxes.some(function (cb) { return cb.checked && specific.indexOf(cb.value) !== -1; });
       if (!anyTicked) {
         boxes.forEach(function (cb) { if (mine.indexOf(cb.value) !== -1) cb.checked = true; });
-        /* The eighth pair and the eighth rest only come up together in 6/8; leave both for the teacher. */
-        if (kind === 'compound') boxes.forEach(function (cb) { if (cb.value === 'eighthPair') cb.checked = false; });
       }
     }
     var eff = MsrgRhythm.effectivePool(selectedRhythmPool(), meterKey);
     var said = [];
-    if (eff.added.length) said.push('These values cannot fill a measure of ' + MsrgRhythm.meterLabel(meterKey) + ' on their own, so ' + eff.added.map(valueName).join(', ') + ' is used as well.');
+    var anyValid = boxes.some(function (cb) { return cb.checked && valid.indexOf(cb.value) !== -1; });
+    if (!anyValid) said.push('Nothing is ticked, so ' + valueName(eff.added[0] || MsrgRhythm.METER_DEFAULT_POOL[kind][0]) + 's are used. Tick the values you want.');
+    else if (eff.added.length) said.push('These values cannot fill a measure of ' + MsrgRhythm.meterLabel(meterKey) + ' on their own, so ' + eff.added.map(valueName).join(', ') + ' is used as well.');
     if (eff.unused.length) {
       var pairRest = eff.unused.some(function (k) { return k === 'eighthPair' || k === 'eighthRest'; }) && meterKey === '6-8';
       said.push(pairRest
@@ -750,6 +759,18 @@
     els.poolNote.textContent = said.join(' ');
     els.poolNote.hidden = !said.length;
     els.tempoHint.hidden = kind !== 'compound';
+    renderMetroIdle();
+    applyTempoName(kind);
+  }
+
+  /* In 6/8 a click is an eighth note, so the shipped tempo text names an eighth, in words, whatever
+     music font this machine has. Only the shipped text is touched; anything the teacher typed stays. */
+  function applyTempoName(kind) {
+    var t = els.tempo.value;
+    var shipped = /^(\u266a|\u2669|Quarter note) = (\d+)$/.exec(t);
+    var eighth = /^Eighth note = (\d+)$/.exec(t);
+    if (kind === 'compound' && shipped) els.tempo.value = 'Eighth note = ' + shipped[2];
+    else if (kind !== 'compound' && eighth) els.tempo.value = (missingGlyphs.indexOf('quarter') !== -1 ? 'Quarter note' : '\u266a') + ' = ' + eighth[1];
   }
 
   /** Words for the line under the Counting choice: what is written, and the one rule for rests. */
@@ -759,7 +780,7 @@
     if (m === 'counts') {
       text = 'Each note shows the count it starts on: 1 e & a 2 e & a in 4/4, 3/4 and 2/4; 1 & a 2 & a in 6/8. The a is the fourth sixteenth in 4/4, 3/4 and 2/4 and the third eighth in 6/8. A number in brackets after a count is a beat the note is held through. A rest shows its count in brackets, as (3). The notes are drawn as shapes so each count sits under its own note.';
     } else if (m === 'syllables') {
-      text = 'Kod\u00e1ly style: ta = one beat, ti-ti = two eighths, ti-ka-ti-ka = four sixteenths, ta-a = half note, ta-a-a = dotted half, tam-ti = dotted quarter + eighth, ta-i-ti = dotted eighth + sixteenth. In 6/8 the three eighths of a beat are ta-ki-da (the Takadimi set for compound time). A rest shows its count in brackets, as (3). The notes are drawn as shapes so each syllable sits under its own note.';
+      text = 'Kod\u00e1ly style in 4/4, 3/4 and 2/4: ta = one beat, ti-ti = two eighths, ti-ka-ti-ka = four sixteenths, ta-a = half note, ta-a-a = dotted half, tam-ti = dotted quarter + eighth, tim-ka = dotted eighth + sixteenth. Takadimi style in 6/8: ta-ki-da = the three eighths of a beat, ta-da = quarter + eighth, ta = dotted quarter. A rest is sh. The notes are drawn as shapes so each syllable sits under its own note.';
     }
     els.countHint.textContent = text;
   }
@@ -778,8 +799,14 @@
     saveSettings();
   }
 
+  /* One line of music is drawn one way: when any measure holds a new value, or the projector window is
+     open, every measure is drawn with the same shapes (never small font glyphs beside large drawn
+     notes). A pattern of the original values only is as on main. */
+  function patternDrawn(measures) { return rhythmStageOn || measures.some(function (m) { return !MsrgRhythm.allOld(m); }); }
+
   function renderRhythm(target, timeSigValue, measures, opts) {
     measures = measures || rhythmMeasures;
+    if ((target === els.rhythmDisplay || target === els.printRhythmDisplay) && patternDrawn(measures)) opts = Object.assign({}, opts || {}, { drawn: true });
     var meterNow = MsrgRhythm.meter(timeSigValue);
     var counting = opts && opts.counting ? opts.counting : els.countMode.value;
     target.innerHTML = measures.map(function (measure, i) {
@@ -801,8 +828,22 @@
   els.timeSig.addEventListener('change', function () {
     stopClickTrack('Stopped: the time signature changed.');
     stopEarAudio('Stopped: the time signature changed.');
+    clearEarRound('The time signature changed, so the three patterns were cleared. Press Make three patterns for new ones.');
     var crossed = MsrgRhythm.meter(els.timeSig.value).kind !== MsrgRhythm.meter(rhythmMeter).kind;
-    syncPoolToMeter(crossed);
+    /* The ticks are kept for each kind of meter and come back as they were: 4/4 to 6/8 and back
+       loses none (and so saves, and links, none lost). */
+    var newKind = MsrgRhythm.meter(els.timeSig.value).kind;
+    if (newKind !== lastKind) {
+      kindPools[lastKind] = selectedRhythmPool();
+      var back = kindPools[newKind];
+      if (back) {
+        Array.prototype.forEach.call(els.rhythmPool.querySelectorAll('input'), function (cb) { cb.checked = back.indexOf(cb.value) !== -1; });
+      }
+      lastKind = newKind;
+      syncPoolToMeter(!back);
+    } else {
+      syncPoolToMeter(false);
+    }
     drawBeats(MsrgRhythm.meter(els.timeSig.value).clicks, null);
     /* Simple time to 6/8 and back changes which values exist, so the pattern on screen is made
        again; between 4/4, 3/4 and 2/4 it stays until New pattern is pressed, as it always did. */
@@ -854,16 +895,24 @@
     for (var i = 0; i < ms.length; i++) ms[i].classList.toggle('now-playing', i === index);
   }
 
+  /* 6/8 has one number system: the clicks are click 1 to 6; the row under the notes counts 1 & a 2 & a. */
+  function clickWord() { return MsrgRhythm.meter(els.timeSig.value).kind === 'compound' ? 'click' : 'beat'; }
+  var METRO_IDLE = { simple: 'The click track plays the tempo above, with a higher click on beat 1 of each measure. Nothing plays until you press Play.',
+    compound: 'The click track plays six clicks to a measure, one on each eighth note (click 1 to 6), with a higher click on 1 and 4. Nothing plays until you press Play.' };
+  function renderMetroIdle() {
+    var cur = els.metroStatus.textContent;
+    if (cur === METRO_IDLE.simple || cur === METRO_IDLE.compound) setMetroStatus(METRO_IDLE[MsrgRhythm.meter(els.timeSig.value).kind]);
+  }
   function onBeat(info) {
     var perMeasure = MsrgRhythm.meter(els.timeSig.value).clicks;
     drawBeats(perMeasure, info);
     if (info.countIn) {
-      els.metroWhere.textContent = 'Count-in, beat ' + (info.beat + 1);
+      els.metroWhere.textContent = 'Count-in, ' + clickWord() + ' ' + (info.beat + 1);
       markMeasure(-1);
     } else {
       var n = rhythmMeasures.length || 1;
       var m = info.measure % n;
-      els.metroWhere.textContent = 'Measure ' + (m + 1) + ' of ' + n + ', beat ' + (info.beat + 1);
+      els.metroWhere.textContent = 'Measure ' + (m + 1) + ' of ' + n + ', ' + clickWord() + ' ' + (info.beat + 1);
       markMeasure(m);
     }
   }
@@ -897,6 +946,7 @@
     }
     var ctx = MsrgAudio.audioContext(window);
     if (!ctx) { setMetroStatus('This browser cannot play sound, so the click track is not available here.'); return; }
+    stopEarAudio('');   // the click track and Which did I play? are never heard together
     var meterNow = MsrgRhythm.meter(els.timeSig.value);
     var perMeasure = meterNow.clicks;
     var countIn = els.countInToggle.checked;
@@ -944,6 +994,7 @@
   function fitStage(stageEl, area, maxPx, minPx) {
     function fits(px) {
       stageEl.style.setProperty('--stage-note', px + 'px');
+      if (area === els.bigMeasureDisplay) sizeBigLabels();
       return area.scrollHeight <= area.clientHeight + 1 && area.scrollWidth <= area.clientWidth + 1;
     }
     var lo = minPx, hi = maxPx;
@@ -956,6 +1007,30 @@
     stageEl.style.setProperty('--stage-note', lo + 'px');
     return lo;
   }
+  /* The labels under the big measure are a third of the note height, smaller only as far as it takes
+     for two of them not to touch (and never under 24 px in the projector window). */
+  function sizeBigLabels() {
+    var m = els.bigMeasureDisplay.querySelector('.measure');
+    if (!m) return;
+    var svg = m.querySelector('svg');
+    if (!svg || !m.querySelector('.ct')) return;
+    var inStage = els.rhythmStage.classList.contains('is-fullscreen');
+    var floor = inStage ? 24 : 12;
+    var px = Math.max(floor, svg.getBoundingClientRect().height / 3);
+    m.style.setProperty('--lab', px + 'px');
+    for (var i = 0; i < 16 && px > floor; i++) {
+      var touch = false, last = null;
+      Array.prototype.forEach.call(m.querySelectorAll('.ct'), function (c) {
+        var r = c.getBoundingClientRect();
+        if (last && r.left < last.right + 2) touch = true;
+        last = r;
+      });
+      if (!touch) break;
+      px = Math.max(floor, px * 0.92);
+      m.style.setProperty('--lab', px + 'px');
+    }
+  }
+
   function fitRhythmStage() {
     if (!els.rhythmStage.classList.contains('is-fullscreen')) { els.rhythmStage.style.removeProperty('--stage-note'); return; }
     var area = els.bigModeToggle.checked ? els.bigMeasureDisplay : els.rhythmDisplay;
@@ -973,7 +1048,13 @@
     },
     hotkeysWhenActive: true,
     enabled: function () { return mode === 'rhythm' && !(earStage && earStage.isActive()); },
-    onChange: function () { fitRhythmStage(); }
+    onChange: function (active) {
+      rhythmStageOn = active;
+      // the window always draws the notes: one size of head, whatever the notation setting
+      renderRhythm(els.rhythmDisplay, rhythmMeter, rhythmMeasures);
+      if (els.bigModeToggle.checked) renderBigMeasure();
+      fitRhythmStage();
+    }
   });
   els.stageNewBtn.addEventListener('click', generateRhythm);
   els.stageMetroBtn.addEventListener('click', function () { els.metroBtn.click(); });
@@ -1023,6 +1104,20 @@
     fitEarStage();
   }
 
+  /** The meter of a round that is on screen cannot change under it: the round goes, and the page says so. */
+  function clearEarRound(why) {
+    stopEarAudio('');
+    if (!earRound) return;
+    earRound = null;
+    earRevealed = false;
+    els.earPatterns.hidden = true;
+    els.earControls.hidden = true;
+    els.earBtn.hidden = false;
+    els.earBeat.textContent = '';
+    setEarStatus(why);
+    fitEarStage();
+  }
+
   function makeEarRound() {
     stopEarAudio('');
     stopClickTrack('');
@@ -1041,8 +1136,10 @@
     }
     earRound = round;
     earMeter = els.timeSig.value;
+    var fromMake = document.activeElement === els.earBtn;
     renderEarRound();
     setEarStatus('Three patterns are ready. Press Play to hear one of them.');
+    if (fromMake) els.earPlayBtn.focus();   // Make three patterns goes away; keyboard focus moves on to Play
   }
 
   function playEar() {
@@ -1057,7 +1154,9 @@
     var onsets = MsrgRhythm.onsets(earRound.patterns[earRound.answer], earMeter);
     var tempoSaid = tempo.clamped ? ' (the tempo field says ' + tempo.asked + '; this plays from ' + MsrgAudio.BPM_MIN + ' to ' + MsrgAudio.BPM_MAX + ')' : '';
     els.earPlayBtn.textContent = '\u25b6 Play again (Space)';
-    setEarStatus('Counting in with clicks, then one pattern on the wood block. Listen: which is it, A, B or C?' + tempoSaid);
+    setEarStatus((earRevealed
+      ? 'Counting in with clicks, then pattern ' + LETTERS3[earRound.answer] + ' again on the wood block.'
+      : 'Counting in with clicks, then one pattern on the wood block. Listen: which is it, A, B or C?') + tempoSaid);
     els.earBeat.textContent = 'Count-in';
     earPlayer = MsrgAudio.playRhythm(ctx, onsets, tempo.bpm, {
       clicks: m.clicks, clickTicks: m.clickTicks, accents: m.accents, countIn: true,
@@ -1067,7 +1166,9 @@
       onEnd: function () {
         earPlayer = null;
         els.earBeat.textContent = '';
-        setEarStatus('That was the pattern. Say A, B or C, then press Reveal. Play again to hear it once more.');
+        setEarStatus(earRevealed
+          ? 'Played again. Press Play to hear it once more, or Next for three new patterns.'
+          : 'That was the pattern. Say A, B or C, then press Reveal. Play again to hear it once more.');
       }
     });
     // A browser that has not let the sound start (autoplay policy, muted tab) says so.
@@ -1102,7 +1203,11 @@
     button: els.projectEarBtn,
     labels: { enter: 'Project', exit: 'Exit projector' },
     fullscreenKey: false,
-    hotkeys: { ' ': function () { playEar(); }, r: function () { revealEar(); }, n: function () { if (earRound || !els.earBtn.hidden) makeEarRound(); } },
+    hotkeys: { ' ': function () {
+      // Space on a focused Reveal, Next or Exit presses that button; anywhere else it plays
+      var a = document.activeElement;
+      if (a && a.tagName === 'BUTTON' && a !== els.earPlayBtn && els.earStage.contains(a)) a.click(); else playEar();
+    }, r: function () { revealEar(); }, n: function () { if (earRound || !els.earBtn.hidden) makeEarRound(); } },
     hotkeysWhenActive: true,
     enabled: function () { return mode === 'rhythm'; },
     onChange: function (active) {
@@ -1137,7 +1242,8 @@
     if (bigModeIndex > rhythmMeasures.length - 1) bigModeIndex = rhythmMeasures.length - 1;
     if (bigModeIndex < 0) bigModeIndex = 0;
     var measure = rhythmMeasures[bigModeIndex];
-    els.bigMeasureDisplay.innerHTML = '<div class="measure' + (els.countMode.value === 'off' ? '' : ' counted') + '">' + measureMarkup(measure, rhythmMeter) + '</div>';
+    els.bigMeasureDisplay.innerHTML = '<div class="measure' + (els.countMode.value === 'off' ? '' : ' counted') + '">' + measureMarkup(measure, rhythmMeter, { drawn: patternDrawn(rhythmMeasures) }) + '</div>';
+    sizeBigLabels();
     els.bigModeCounter.textContent = 'Measure ' + (bigModeIndex + 1) + ' of ' + rhythmMeasures.length;
     els.prevMeasureBtn.disabled = bigModeIndex === 0;
     els.nextMeasureBtn.disabled = bigModeIndex === rhythmMeasures.length - 1;
@@ -1532,6 +1638,7 @@
   if (missingGlyphs.indexOf('quarter') !== -1 && !(savedSettings && savedSettings.rhythm && savedSettings.rhythm.tempo)) {
     els.tempo.value = 'Quarter note = 92';
   }
+  lastKind = MsrgRhythm.meter(els.timeSig.value).kind;
   syncPoolToMeter(false);
   renderCountHint();
   renderPoolSamples();

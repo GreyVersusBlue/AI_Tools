@@ -21,7 +21,7 @@
 // Run it a second time under FONTCONFIG_FILE=~/.cache/selector-scratch/op/dejavu-fonts.conf (CI
 // has only DejaVu Sans). Exits 1 on any failure.
 
-import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 11350;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -97,7 +97,16 @@ const keysBefore = await page.evaluate(() => Object.keys(localStorage).sort());
   eq(s.shown, 10, 'in 4/4 ten values are offered (the four original and six new)');
   ok(!/Counting is on/.test(await page.evaluate(() => document.getElementById('glyphNotice').textContent)), 'no counting notice with counting off');
   ok(await page.evaluate(() => document.querySelector('label[for="tempo"]').textContent) === 'Tempo (printed, and used by the click track and the sight-reading play-through)', 'the tempo label is as it was');
-  ok(await page.evaluate(() => !!document.querySelector('.measure-row > .measure:last-child') && getComputedStyle(document.querySelector('#rhythmDisplay > .measure:last-child')).borderRightStyle === 'double'), 'the last measure ends with a final bar line (a double line)');
+  const bars = await page.evaluate(() => {
+    const ms = Array.from(document.querySelectorAll('#rhythmDisplay > .measure'));
+    const w = (el, side) => parseFloat(getComputedStyle(el)['border' + side + 'Width']);
+    const last = ms[ms.length - 1];
+    const after = getComputedStyle(last, '::after');
+    return { firstLeft: w(ms[0], 'Left'), rights: ms.slice(0, -1).map((m) => w(m, 'Right')), lefts: ms.map((m) => w(m, 'Left')), lastRight: w(last, 'Right'), afterW: parseFloat(after.width), afterContent: after.content };
+  });
+  ok(bars.lefts.every((x) => x === 0), 'no measure draws a bar line at its left: none before the first, and none doubling the one before it');
+  ok(bars.rights.every((x) => x === 2), 'every measure but the last ends in one thin bar line');
+  ok(bars.lastRight === 6 && bars.afterW === 2 && bars.afterContent !== 'none', 'the last measure ends with the final bar line: thin, then thick');
 }
 
 /* ---------- counting: the right labels under the right notes ---------- */
@@ -118,12 +127,12 @@ await choose('countMode', 'syllables');
 await setPool(['sixteenths4']); await newPattern();
 eq(flat(await rowLabels()), Array(4).fill('ti ka ti ka ti ka ti ka ti ka ti ka ti ka ti ka'), 'syllables: four sixteenths are ti-ka-ti-ka');
 await setPool(['dottedEighthSixteenth']); await newPattern();
-eq(flat(await rowLabels()), Array(4).fill('ta-i ti ta-i ti ta-i ti ta-i ti'), 'syllables: dotted eighth + sixteenth is ta-i-ti');
+eq(flat(await rowLabels()), Array(4).fill('tim ka tim ka tim ka tim ka'), 'syllables: dotted eighth + sixteenth is tim-ka');
 await setPool(['half']); await newPattern();
 eq(flat(await rowLabels()), Array(4).fill('ta-a ta-a'), 'syllables: a half note is ta-a');
 await setPool(['quarterRest']); await newPattern();
-eq(flat(await rowLabels()), Array(4).fill('(1) (2) (3) (4)'), 'syllables: a rest is the same bracketed count');
-ok(/Kodály style/.test(await page.evaluate(() => document.getElementById('countHint').textContent)) && /rest shows its count in brackets/.test(await page.evaluate(() => document.getElementById('countHint').textContent)), 'the page names the syllable system and says the one rule for rests');
+eq(flat(await rowLabels()), Array(4).fill('sh sh sh sh'), 'syllables: a rest is sh');
+ok(/Kodály style/.test(await page.evaluate(() => document.getElementById('countHint').textContent)) && /Takadimi style in 6\/8/.test(await page.evaluate(() => document.getElementById('countHint').textContent)) && /A rest is sh/.test(await page.evaluate(() => document.getElementById('countHint').textContent)), 'the page names the two syllable systems and says what a rest is');
 await choose('timeSig', '3');
 await setPool(['dottedHalf']); await newPattern();
 await choose('countMode', 'counts');
@@ -173,6 +182,72 @@ await choose('timeSig', '4');
 }
 await choose('countMode', 'off');
 ok(await page.evaluate(() => document.querySelectorAll('#rhythmDisplay .ct').length === 0), 'counting off takes the labels away');
+
+/* ---------- fix pass 1 ---------- */
+// every drawn value stays inside its own picture (a flag was cut off by the edge)
+{
+  const bb = await page.evaluate(() => {
+    const out = [];
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    for (const k of window.MsrgRhythm.ORDER) {
+      host.innerHTML = window.MsrgRhythm.cellSvg(k).svg;
+      const svg = host.firstChild;
+      const vb = svg.viewBox.baseVal, b = svg.getBBox();
+      out.push({ k, left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height, w: vb.width, h: vb.height });
+    }
+    host.remove();
+    return out;
+  });
+  const cut = bb.filter((x) => x.left < -0.5 || x.top < -0.5 || x.right > x.w + 0.5 || x.bottom > x.h + 0.5);
+  ok(bb.length === 14 && cut.length === 0, 'every value is drawn inside its own viewBox: ' + cut.map((x) => `${x.k} (right ${Math.round(x.right)} of ${x.w})`).join(', '));
+}
+// the tempo's note name in 6/8 is an eighth, in words, and comes back
+await choose('timeSig', '6-8');
+eq(await page.inputValue('#tempo'), 'Eighth note = 92', '6/8: the shipped tempo text names an eighth note, in words, whatever the font');
+ok(/click 1 to 6/.test(await page.textContent('#metroStatus')) && /higher click on 1 and 4/.test(await page.textContent('#metroStatus')), '6/8: the idle click-track line says six clicks and the higher ones on 1 and 4: ' + await page.textContent('#metroStatus'));
+await setPool([]);
+ok(/Nothing is ticked/.test(await page.textContent('#poolNote')), 'an empty pool says Nothing is ticked: ' + await page.textContent('#poolNote'));
+await setPool(['dottedQuarter', 'eighths3', 'quarterEighth']);
+// ticks are kept per meter: 4/4 to 6/8 and back loses none
+{
+  await choose('timeSig', '4');
+  ok(/^(\u266a|Quarter note) = 92$/.test(await page.inputValue('#tempo')), 'back in 4/4 the shipped tempo text is back: ' + await page.inputValue('#tempo'));
+  ok(/beat 1 of each measure/.test(await page.textContent('#metroStatus')), '4/4: the idle click-track line is the old one');
+  const mine = ['quarter', 'eighthPair', 'sixteenths4', 'dottedHalf', 'half'];
+  await setPool(mine);
+  const ticked = () => page.evaluate(() => Array.from(document.querySelectorAll('#rhythmPool input:checked')).map((c) => c.value));
+  const before = await ticked();
+  await choose('timeSig', '6-8'); await choose('timeSig', '4');
+  eq(await ticked(), before, '4/4 to 6/8 and back: every tick is where it was');
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('msrg_settings_v1')).rhythm.pool), before, '... and what is saved (and linked) is the same');
+}
+// one line of music is drawn one way
+{
+  await choose('numMeasures', '8'); await setPool(['quarter', 'half', 'sixteenths4']); await choose('notationMode', 'font');
+  let mixed = false;
+  for (let i = 0; i < 40 && !mixed; i++) {
+    await newPattern();
+    mixed = await page.evaluate(() => {
+      const ms = Array.from(document.querySelectorAll('#rhythmDisplay .measure'));
+      const has = (m) => !!m.querySelector('svg[aria-label="four sixteenths"]');
+      return ms.some(has) && ms.some((m) => !has(m));
+    });
+  }
+  ok(mixed, 'found a pattern with a new value in some measures only');
+  const r = await page.evaluate(() => {
+    const ms = Array.from(document.querySelectorAll('#rhythmDisplay .measure'));
+    const heights = Array.from(document.querySelectorAll('#rhythmDisplay .cell svg')).map((s) => Math.round(s.getBoundingClientRect().height));
+    return { fontGlyphs: ms.reduce((n, m) => n + Array.from(m.children).filter((c) => c.classList.contains('glyph')).length, 0), heights: Array.from(new Set(heights)) };
+  });
+  ok(r.fontGlyphs === 0 && r.heights.length === 1, 'a pattern with one new value is drawn all in shapes, one size (font glyphs ' + r.fontGlyphs + ', heights ' + r.heights + ')');
+  await page.evaluate(() => { window.print = function () {}; });
+  await page.click('#printBtn'); await settle(page, 60);
+  ok(await page.evaluate(() => Array.from(document.querySelectorAll('#printRhythmDisplay .measure')).every((m) => !Array.from(m.children).some((c) => c.classList.contains('glyph')))), 'and so is the printed sheet');
+  await setPool(['quarter', 'half']); await newPattern();
+  ok(await page.evaluate(() => document.querySelectorAll('#rhythmDisplay .cell').length === 0), 'a pattern of the original values only stays as it was');
+  await choose('notationMode', 'auto'); await choose('numMeasures', '4');
+}
 
 /* ---------- the pattern stays when the old meters change (as it always did) ---------- */
 {
@@ -289,6 +364,7 @@ await page.click('#metroBtn'); await settle(page, 80);
   const a = await fa();
   const spb = 60 / 120;
   ok(a.oscs.length >= 12 && a.oscs.slice(0, 12).every((o, i) => Math.abs(o.at - (0.06 + i * spb)) < 1e-9), '6/8: the clicks are one eighth apart on the audio clock, count-in measure first');
+  ok(/click \d/.test(await page.textContent('#metroWhere')), '6/8: the position is told as click 1 to 6: ' + await page.textContent('#metroWhere'));
   ok(a.oscs[0].f === a.oscs[3].f && a.oscs[0].f === a.oscs[6].f && a.oscs[0].f > a.oscs[1].f && a.oscs[1].f === a.oscs[2].f && a.oscs[3].f > a.oscs[4].f, '6/8: clicks 1 and 4 of each measure are the higher click');
 }
 await page.click('#metroBtn'); await settle(page, 60);
@@ -353,6 +429,7 @@ for (const [meterKey, pool] of [['4', ['sixteenths4', 'eighth2sixteenths', 'dott
   await setPool(pool); await newPattern();
   const w = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   ok(w.sw <= w.cw, `360 px wide, ${meterKey}, 8 measures with syllables: no sideways scroll (${w.sw} of ${w.cw})`);
+  ok((await a11yScan(page)).length === 0, `360 px wide, ${meterKey}, 8 measures with syllables: axe finds nothing serious (no scrolling box a keyboard cannot reach)`);
   await page.check('#bigModeToggle'); await settle(page, 60);
   const w2 = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   ok(w2.sw <= w2.cw, `360 px wide, ${meterKey}, big single measure: no sideways scroll (${w2.sw} of ${w2.cw})`);

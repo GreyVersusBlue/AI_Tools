@@ -193,11 +193,11 @@ for (const meterKey of R.METER_ORDER) {
 }
 
 const SYL = {
-  quarter: 'ta', eighthPair: 'ti-ti', half: 'ta-a', quarterRest: '(1)', sixteenths4: 'ti-ka-ti-ka',
-  eighth2sixteenths: 'ti-ti-ka', sixteenths2eighth: 'ti-ka-ti', dottedEighthSixteenth: 'ta-i-ti',
+  quarter: 'ta', eighthPair: 'ti-ti', half: 'ta-a', quarterRest: 'sh', sixteenths4: 'ti-ka-ti-ka',
+  eighth2sixteenths: 'ti-ti-ka', sixteenths2eighth: 'ti-ka-ti', dottedEighthSixteenth: 'tim-ka',
   dottedQuarterEighth: 'tam-ti', dottedHalf: 'ta-a-a'
 };
-const SYL68 = { dottedQuarter: 'ta', eighths3: 'ta-ki-da', quarterEighth: 'ta-a-da', eighthRest: '(1)', eighthPair: 'ta-ki' };
+const SYL68 = { dottedQuarter: 'ta', eighths3: 'ta-ki-da', quarterEighth: 'ta-da', eighthRest: 'sh', eighthPair: 'ta-ki' };
 const CNT = {
   quarter: '1', eighthPair: '1 &', half: '1 (2)', quarterRest: '(1)', sixteenths4: '1 e & a',
   eighth2sixteenths: '1 & a', sixteenths2eighth: '1 e &', dottedEighthSixteenth: '1 a',
@@ -214,10 +214,10 @@ for (const k of Object.keys(SYL68)) {
 }
 // position matters: the same value later in the measure
 eq(R.labels(['quarter', 'sixteenths4', 'dottedEighthSixteenth', 'quarterRest'], '4', 'counts').join(' '), '1 2 e & a 3 a (4)', 'counts across a whole 4/4 measure');
-eq(R.labels(['quarter', 'sixteenths4', 'dottedEighthSixteenth', 'quarterRest'], '4', 'syllables').join(' '), 'ta ti ka ti ka ta-i ti (4)', 'syllables across a whole 4/4 measure');
+eq(R.labels(['quarter', 'sixteenths4', 'dottedEighthSixteenth', 'quarterRest'], '4', 'syllables').join(' '), 'ta ti ka ti ka tim ka sh', 'syllables across a whole 4/4 measure');
 eq(R.labels(['quarterRest', 'dottedQuarterEighth', 'quarter'], '4', 'counts').join(' '), '(1) 2 (3) & 4', 'a dotted quarter held through beat 3, then an eighth on the & of 3');
 eq(R.labels(['eighths3', 'eighthRest', 'eighthPair'], '6-8', 'counts').join(' '), '1 & a (2) & a', '6/8: 1 & a 2 & a, a rest as (2)');
-eq(R.labels(['eighths3', 'eighthRest', 'eighthPair'], '6-8', 'syllables').join(' '), 'ta ki da (2) ki da', '6/8 syllables ta-ki-da, a rest as (2)');
+eq(R.labels(['eighths3', 'eighthRest', 'eighthPair'], '6-8', 'syllables').join(' '), 'ta ki da sh ki da', '6/8 syllables ta-ki-da, a rest as sh');
 eq(R.labels(['half', 'quarter', 'quarter'], '4', 'counts').join(' '), '1 (2) 3 4', 'a half note shows the 2 it is held through, in brackets');
 
 /* ---------- onsets: what a listener can tell apart ---------- */
@@ -239,7 +239,7 @@ for (const k of R.ORDER) {
   eq(heads(d.svg).length, notes.length, `${k}: one head for each note`);
   ok(/viewBox="0 0 [\d.]+ 200"/.test(d.svg) && d.svg.indexOf('aria-label="' + R.VALUES[k].name + '"') !== -1, `${k}: a viewBox and a name for screen readers`);
   // spacing roughly by length: the width is the sum of the slots, a longer value is wider
-  ok(d.width === evs.reduce((s, e) => s + R.slotWidth(e.n), 0), `${k}: width is the sum of its slots`);
+  ok(d.width === d.slots.reduce((s, x) => s + x.w, 0) && d.slots.every((x, i) => x.w >= R.slotWidth(evs[i].n)), `${k}: width is the sum of its slots (a lone flag gets extra room)`);
   // stems up: every stem rect starts at y 28 and ends at the head
   const stems = rects(d.svg).filter((r) => r.w === 7 && r.y === 28);
   eq(stems.length, notes.length, `${k}: a stem on every note, all from the same top`);
