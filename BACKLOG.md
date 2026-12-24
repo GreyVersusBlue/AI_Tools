@@ -8527,9 +8527,9 @@ ranked against anything else. Moving them up is a re-rank, which is his call.
   on a screen is refused. Sandboxed (scripts, same-origin, modals, downloads: no top navigation, popups or forms), a
   frame that leaves its page is sent back, and offline with the tool not cached it shows a note. A frame is sized like
   any widget. **Which tools behave in a frame:** no tool page sets a CSP or frame rule or looks at its parent
-  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55:
-  every precached projector tool from 092 to 149 except 108, 109, 116, 117, 119, 123, 124, 134 (not projector tools, or open-once
-  heavy pages), 097-105 included; and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
+  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55 and since AI-481 (v1050) 61:
+  every precached projector tool from 092 to 149 and 155 to 160 except 108, 109, 116, 117, 119, 123, 124, 134 (not projector tools, or open-once
+  heavy pages), 097-105 included (150, 151 and 152 are projector tools still waiting for their rows; 153 and 154 are teacher record-keeping pages with student names and no class display); and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
   no console error, one click changes it, axe clean inside the frame, a reload keeps it. A new projector tool adds its
   own row and a line in that suite's `CLICK`; tools not on the list are untested in a frame. Keys
   pressed with focus inside a frame belong to the tool (Esc and a clicker do not reach the board until focus is back on it).
@@ -15225,14 +15225,14 @@ v722): see HISTORY.*
 *`Tools/155-performance-program.html`, support in `Tools/performance-program/` (`pp-core.js`). Wishlist WG28, steps 1 to 7 built (AI-454, v1012). See HISTORY.*
 
 - **Not verified: the folded program on a real duplex printer** (flip on the short edge, then fold). The suites hold the page count and the text order in Chromium's PDF, and every panel's fit; the panel cut is an estimate of lines in `pp-core.js` (`CAPACITY`), checked against the real layout by `smoke-performance-program.mjs`, not by a printer.
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 155's countdown view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050): the frame's own Show the countdown and Now / Next go full screen as they do on their own page.
 - **Left as built, a design call if it matters:** the rollover empties every performer name (pieces' performers and soloists, sections' members and the roster a section was ticked from) but keeps free text (thanks, cover note, set changes, rehearsal notes) as the teacher wrote it. A program over 16 panels says so on the page. No cover image, no share link, no ticketing (the spec's Do-not list).
 
 ### 157 — Essay Planner
 
 *`Tools/157-essay-planner.html`, support in `Tools/essay-planner/` (`ep-stems.js`, `ep-model.js`). Wishlist WE03, parts A and B built (AI-456, v1015). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 157's outline (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050).
 - **Not verified:** a real printer; the blank organizer is two pages at five body paragraphs (three with the reference page), measured in Chromium's PDF in both fonts.
 - **Waits for WE20:** a citation hand-in from 082 (the second entry its row names).
 
@@ -15240,7 +15240,7 @@ v722): see HISTORY.*
 
 *`Tools/159-angle-relationships.html`, support in `Tools/angle-relationships/` (`ar-core.js`). Wishlist WM02, all three steps built (AI-459, v1018). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 159 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050).
 - **Not built, by the spec:** an "are these lines parallel?" mode with non-parallel lines; same-side exterior angles (not one of the six named kinds, so `relation` answers null).
 - **Speed (AI-469, v1029):** every change draws in under 50 ms; the label placer measures each text once and tests spots with sums, with no timer. Pictures and worksheet figures are byte-identical to before. The smoke suite samples by default (about 1 minute); `AR_FULL=1` sweeps everything (about 1.5 minutes).
 - **Not verified:** a real projector, a touch screen, a real printer.
@@ -15250,7 +15250,7 @@ v722): see HISTORY.*
 
 *`Tools/160-growing-patterns.html`, support in `Tools/growing-patterns/` (`gp-patterns.js`, `gp-core.js`). Wishlist WM05, explorer and worksheet built (AI-463, v1020). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 160 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050).
 - **Not built, by the spec:** series sums (WM19 has the formula); any storage beyond the share link.
 - **Not verified:** a real projector, a touch screen, a real printer; `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
 - **Design calls:** nothing unrevealed is in the page at all; the legend is true for each picture (a `dark` field per pattern: arithmetic solid tiles "stay the same" and outlined are "the part that grows"; geometric and quadratic solid tiles are "the figure before" and outlined are "new tiles"), which overrules hiding the kind; the table and the graph take turns on the stage; the worksheet's none-or-real answers come from the seed alone, and a pattern whose figure 4 cannot be drawn by hand in its box (4 of 24) stays off the sheet; the which-figure box waits for the rule; a figure over 120 tiles, or one that would need tiles under 12 units, is written in words; superscripts are the one text smaller than 24 px.
@@ -15260,14 +15260,14 @@ v722): see HISTORY.*
 *`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1014). See HISTORY.*
 
 - **Not built: typed equations.** They wait for a shared expression parser (`_shared/expr.js`, G04), which does not exist (checked 2026-12-21).
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 156 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file) and a home `tasks` entry.
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050). **Not built:** a home `tasks` entry.
 - **Not verified:** a real projector, a touch screen, a real printer.
 
 ### 158 — Debate & Speech Round Runner
 
 *`Tools/158-debate-round-runner.html`, support in `Tools/debate-round-runner/` (`drr-formats.js`, `drr-core.js`). Wishlist WE04, parts A and B built (AI-457, v1015). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 158's run view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050): the run view fills the screen when the round starts, as on its own page.
 - **Not verified:** a real projector, a real printer. WE19's speaking checklists are not linked yet (the spec's "Needs").
 - **Design calls:** the formats' times are shortened classroom versions; public-forum-lite always has Pro speak first; a prep bank has no top-up or override.
 
