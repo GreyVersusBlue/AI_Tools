@@ -87,6 +87,44 @@
     return out;
   }
 
+  /* 019 judges a typed answer (AI-477). An answer a student cannot be expected to type exactly: working in it,
+     an "..." or a long sentence. Judged by the text alone, and only when NO accepted answer of the station is one
+     a student could type (a short answer beside a long one is enough). '' means fine; otherwise the reason.
+       - brackets holding an "=", an "...", or two or more words of letters: "29 (7 x 9 = 63, then ...)"
+         ("(x + 3)", "(5, -9)", "f(x)" and "2(x + 3)" are fine: no words)
+       - a word, a space and then a bracket: "Jamestown (1607)"
+       - "..." or the ellipsis character anywhere
+       - eight words or more, or more than 80 characters
+     No lookbehind: a student's older iPhone cannot read one, and this file is not on it, but the habit stays. */
+  var WORKING_WHY = 'It has working or an explanation in it.';
+  var LONG_WHY = 'It is long (eight words or more).';
+  function letterWords(t) { return (str(t).match(/[A-Za-z\u00C0-\u024F]{2,}/g) || []).length; }
+  function hardToTypeOne(a) {
+    a = str(a).trim();
+    if (!a) return '';
+    if (/\.\.\.|\u2026/.test(a)) return WORKING_WHY;
+    var re = /[(\[{]([^)\]}]*)[)\]}]/g, m;
+    while ((m = re.exec(a))) {
+      if (/=/.test(m[1]) || letterWords(m[1]) >= 2) return WORKING_WHY;
+    }
+    if (/[A-Za-z\u00C0-\u024F]{2,}\s+[(\[{]/.test(a)) return WORKING_WHY;   // "Jamestown (1607)": a student types the name, not the note
+    var words = a.split(/\s+/).filter(function (w) { return /[A-Za-z0-9\u00C0-\u024F]/.test(w); }).length;
+    if (words >= 8 || a.length > 80) return LONG_WHY;
+    return '';
+  }
+  function typingProblem(raw) {
+    var parts = global.Stations && global.Stations.splitAnswers ? global.Stations.splitAnswers(str(raw), true)
+      : str(raw).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!parts.length) return '';
+    var why = '';
+    for (var i = 0; i < parts.length; i++) {
+      var r = hardToTypeOne(parts[i]);
+      if (!r) return '';
+      if (!why) why = r;
+    }
+    return why;
+  }
+
   function isBlank(s, kind) {
     if (!s) return true;
     if (kind === 'hunt') {
@@ -100,7 +138,7 @@
      opts.imageOf(q) counts questions whose picture did not come along. A lone empty station is replaced. */
   function addTo(set, questions, kind, opts) {
     var held = heldIds(set);
-    var res = { added: 0, already: 0, refused: 0, commas: 0, withChoices: 0, withPicture: 0, replacedBlank: false };
+    var res = { added: 0, already: 0, refused: 0, commas: 0, withChoices: 0, withPicture: 0, hardToType: 0, replacedBlank: false };
     var made = [];
     (questions || []).forEach(function (q) {
       if (q && held[q.id]) { res.already++; return; }
@@ -110,6 +148,7 @@
       made.push(t.station);
       res.added++;
       if (t.commas) res.commas++;
+      if (kind !== 'hunt' && typingProblem(t.station.answers)) res.hardToType++;
       if (t.choices) res.withChoices++;
       if (opts && opts.imageOf && opts.imageOf(q)) res.withPicture++;
     });
@@ -127,6 +166,7 @@
     else parts.push('Added ' + countOf(res.added, 'station') + (name ? ' to “' + name + '”' : '') + ': the question as the clue, the answer as its answer.');
     if (res.already) parts.push(countOf(res.already, 'question') + ' already ' + (res.already === 1 ? 'is a station here' : 'are stations here') + ' and ' + (res.already === 1 ? 'was' : 'were') + ' skipped.');
     if (res.commas) parts.push(countOf(res.commas, 'answer') + ' had a comma, written as a space because a comma separates answers.');
+    if (res.hardToType) parts.push(countOf(res.hardToType, 'answer') + ' may be hard for a student to type exactly (' + (res.hardToType === 1 ? 'it contains' : 'they contain') + ' working or ' + (res.hardToType === 1 ? 'is' : 'are') + ' long). A note beside ' + (res.hardToType === 1 ? 'it says' : 'each says') + ' why, so you can shorten ' + (res.hardToType === 1 ? 'it' : 'them') + '. ' + (res.hardToType === 1 ? 'It was' : 'They were') + ' not shortened.');
     if (res.withChoices) parts.push(countOf(res.withChoices, 'question') + ' had answer choices in the bank, which this kind of station does not carry.');
     if (res.withPicture) parts.push(countOf(res.withPicture, 'question') + ' had a picture in the bank, which did not come along.');
     parts.push('The bank itself was not changed.');
@@ -146,6 +186,8 @@
     '.sb-status.error{color:var(--err)}' +
     '.sb-btns{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.4rem}' +
     '.sb-card [hidden]{display:none!important}';
+
+  function isNamed(id) { return typeof id === 'string' && id.indexOf('named:') === 0; }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -189,23 +231,49 @@
       options.forEach(function (o) { var opt = el('option', '', o.label); opt.value = o.value; select.appendChild(opt); });
       select.value = options.some(function (o) { return o.value === keep; }) ? keep : '';
     }
-    function shown() { return QB.filter(QB.questionsOf(selSrc.value, { peek: true }), { unit: selUnit.value }); }
+    /* The questions of a source, read fresh; a named set keeps its own order, and a question the set holds twice is listed once. */
+    function questionsOfSource(id) {
+      var qs;
+      try { qs = QB.questionsOf(id, { peek: true }) || []; } catch (e) { qs = []; }
+      if (!isNamed(id)) return qs;
+      var seen = {};
+      return qs.filter(function (q) { if (!q || seen[q.id]) return false; seen[q.id] = true; return true; });
+    }
+    function shown() { return QB.filter(questionsOfSource(selSrc.value), { unit: selUnit.value }); }
+    /* The list as 007 offers it: the bank, then the teacher's named sets (an empty one is left out), then the built-in sets. */
+    function sourceList() {
+      var list;
+      try { list = QB.sources({ peek: true, named: true }); } catch (e) { list = QB.sources({ peek: true }); }
+      return list.filter(function (s) { return !s.named || s.count > 0; });
+    }
+    var lastNamed = null;   // { id, title } of the named set that was chosen, to say so when it is gone
     function usable(q, held) { return toStation(q, kind).ok && !held[q.id]; }
 
     function render() {
-      var sources = QB.sources({ peek: true });
-      setOptions(selSrc, sources.map(function (s) { return { value: s.id, label: QB.sourceLabel(s) }; }), selSrc.value);
+      var sources = sourceList(), wanted = selSrc.value;
+      setOptions(selSrc, sources.map(function (s) { return { value: s.id, label: QB.sourceLabel(s) }; }), wanted);
+      if (wanted && selSrc.value !== wanted) {
+        ticked = {};
+        say(isNamed(wanted) && lastNamed && lastNamed.id === wanted
+          ? '“' + lastNamed.title + '” is not in your named sets any more, so the list shows My question bank.'
+          : 'That set is not there any more, so the list shows My question bank.', true);
+      }
       var chosen = sources.filter(function (s) { return s.id === selSrc.value; })[0];
-      var seed = !!chosen && chosen.readOnly;
-      note.hidden = !seed;
-      note.textContent = seed ? 'These come with ' + chosen.source + ' and are read-only. ' + chosen.note : '';
-      var all = QB.questionsOf(selSrc.value, { peek: true });
+      lastNamed = chosen && chosen.named ? { id: chosen.id, title: chosen.title } : null;
+      var seed = !!chosen && chosen.readOnly, named = !!chosen && !!chosen.named;
+      var gone = 0;
+      if (named) { try { gone = QB.namedSetQuestions(chosen.id.slice(6), { peek: true }).missing || 0; } catch (e) { gone = 0; } }
+      note.hidden = !seed && !named;
+      note.textContent = seed ? 'These come with ' + chosen.source + ' and are read-only. ' + chosen.note
+        : named ? 'Your named set, in its own order. Make and change named sets on Quiz / Review Game Board.' +
+          (gone ? ' ' + countOf(gone, 'question') + ' in it cannot be found on this page, and ' + (gone === 1 ? 'is' : 'are') + ' left out.' : '') : '';
+      var all = questionsOfSource(selSrc.value);
       setOptions(selUnit, [{ value: '', label: 'All units' }].concat(QB.distinct(all, 'unit').map(function (u) { return { value: u, label: u }; })), selUnit.value);
       var held = heldIds(opts.getSet()), rows = shown(), off = 0;
       list.textContent = '';
       if (!rows.length) {
         list.appendChild(el('p', 'sb-empty', all.length ? 'No questions in this unit.'
-          : (seed ? 'This set has no questions.' : 'Your question bank is empty. Add questions on Quiz / Review Game Board, or choose a built-in set above.')));
+          : (named ? 'This named set has no questions that can be found on this page.' : seed ? 'This set has no questions.' : 'Your question bank is empty. Add questions on Quiz / Review Game Board, or choose a built-in set above.')));
       }
       rows.forEach(function (q) {
         var t = toStation(q, kind), isHeld = !!held[q.id], ok = t.ok && !isHeld;
@@ -217,6 +285,7 @@
         words.appendChild(el('span', 'sb-a', q.answer || '(no answer)'));
         if (isHeld) { off++; words.appendChild(el('span', 'sb-a', 'Already a station here.')); }
         else if (!t.ok) { off++; words.appendChild(el('span', 'sb-why', 'Cannot be a station. ' + t.why)); }
+        else if (kind !== 'hunt' && typingProblem(t.station.answers)) words.appendChild(el('span', 'sb-a', 'Hard to type exactly: you can shorten the answer after adding it.'));
         row.appendChild(box); row.appendChild(words); list.appendChild(row);
       });
       refusedNote.hidden = !off;
@@ -224,6 +293,12 @@
     }
 
     selSrc.addEventListener('change', function () { ticked = {}; selUnit.value = ''; say(''); render(); });
+    /* The bank is edited on another page: what is listed follows it when this tab is looked at again. */
+    function refreshFromBank() { if (host.isConnected) render(); }
+    if (global.addEventListener) {
+      global.addEventListener('storage', function (e) { if (e.key === null || e.key === 'gvb-question-bank') refreshFromBank(); });
+      global.addEventListener('focus', refreshFromBank);
+    }
     selUnit.addEventListener('change', render);
     allBtn.addEventListener('click', function () {
       var held = heldIds(opts.getSet());
@@ -233,6 +308,9 @@
     addBtn.addEventListener('click', function () {
       var set = opts.getSet();
       if (!set) return;
+      var chosenBefore = selSrc.value;
+      render();   // the set may have been renamed or deleted on another page since the list was drawn
+      if (selSrc.value !== chosenBefore) return;
       var picked = shown().filter(function (q) { return ticked[q.id]; });
       if (!picked.length) { say('Tick the questions to add first.', true); return; }
       var res = addTo(set, picked, kind, { imageOf: QB.imageOf ? function (q) { return QB.imageOf(q); } : null });
@@ -245,5 +323,5 @@
     return { render: render };
   }
 
-  global.StationsBank = { toStation: toStation, addTo: addTo, heldIds: heldIds, isBlank: isBlank, commaFree: commaFree, statusText: statusText, mount: mount };
+  global.StationsBank = { typingProblem: typingProblem, toStation: toStation, addTo: addTo, heldIds: heldIds, isBlank: isBlank, commaFree: commaFree, statusText: statusText, mount: mount };
 }(typeof window !== 'undefined' ? window : globalThis));

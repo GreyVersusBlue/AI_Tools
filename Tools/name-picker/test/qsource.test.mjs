@@ -33,7 +33,18 @@ ok(!JSON.stringify(p1).includes('Paris') && !JSON.stringify(p1).includes('data:'
 eq(Q.toPrompt({ id: 'seed:g:1', prompt: 'A built-in one' }), { text: 'A built-in one', qid: '' }, 'a seed question gives its words and no id');
 eq(Q.toPrompt({ id: 'q', prompt: '   ' }), null, 'a question with no words is nothing');
 eq([Q.toPrompt(null), Q.toPrompt('x'), Q.toPrompt([])], [null, null, null], 'junk is nothing');
-eq(Q.toPrompt({ id: 'q', prompt: 'y'.repeat(500) }).text.length, 300, 'the words are cut to the history cap');
+eq(Q.toPrompt({ id: 'q', prompt: 'y'.repeat(500) }).text.length, 500, 'a 500-character prompt is whole (the cap was 300 until AI-477)');
+eq(Q.MAX_PROMPT, 1000, 'the cap is 1,000');
+{
+  const long = 'Alexander puts $2,000 into each of two accounts that pay 10% interest. '.repeat(30) + 'How much more is in account B than in account A?';
+  const t = Q.toPrompt({ id: 'q', prompt: long }).text;
+  ok(t.length <= 1000 && t.endsWith('How much more is in account B than in account A?'), 'over the cap the middle goes and the LAST sentence stays');
+  ok(t.startsWith('Alexander puts $2,000'), '... and the start stays');
+  eq(Q.clipPrompt(t), t, 'clipping twice is clipping once');
+  eq(Q.clipPrompt('word '.repeat(900)).length <= 1000, true, 'a text with no sentence end is cut between words within the cap');
+  eq(Q.clipPrompt('Short.  Two  spaces kept.'), 'Short.  Two  spaces kept.', 'a prompt that fits is returned as written');
+  eq(Q.countClipped([{ prompt: long }, { prompt: 'x'.repeat(1000) }, { prompt: 'x'.repeat(1001) }, null]), 2, 'countClipped counts the questions over the cap');
+}
 
 /* ---- usable / idFor ---- */
 const bank = [q1, { id: 'q2', prompt: 'Name a river.', answer: 'Seine' }, { id: 'q3', prompt: '' }, { id: 'q4', prompt: 'name a river.', answer: 'x' }, { id: 'q5', prompt: 'Name a river.' }];

@@ -649,7 +649,9 @@ console.log("name-picker smoke\n");
 
   const longPrompt = "x".repeat(500);
   store.set("history", [{ name: "Aiden Alvarez", time: "09:15 AM", prompt: longPrompt }]);
-  assert(store.get("history")[0].prompt.length === 300, "an outsized prompt is capped, not dropped");
+  assert(store.get("history")[0].prompt.length === 500, "a 500-character prompt is kept whole (the cap is 1,000 since AI-477)");
+  store.set("history", [{ name: "Aiden Alvarez", time: "09:15 AM", prompt: "x".repeat(5000) }]);
+  assert(store.get("history")[0].prompt.length <= 1000, "an outsized prompt is capped, not dropped");
 }
 
 {
