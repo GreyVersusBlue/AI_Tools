@@ -14000,6 +14000,12 @@ minutes, not one form submission at a time.
   Rhythm-aware playback is the "Combined rhythm + pitch mode" above, and
   accidentals and key signatures are their own items.
 
+- **Rhythm vocabulary, counting, Project, ear game**: ~~sixteenths, dotted
+  notes, 6/8, counts and syllables under each note, a Project view, and a
+  "Which did I play?" mode~~ **built in v1055 (AI-485, WG20)**:
+  `msrg-rhythm.js`, `MsrgAudio.playRhythm`; unheard, so a person still has to
+  listen. Key signatures stay open (the first item above).
+
 #### Moonshot / North Star
 
 **A full ensemble warm-up generator that plays what it displays** &mdash;
