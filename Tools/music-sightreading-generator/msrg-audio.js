@@ -1,5 +1,6 @@
-// msrg-audio.js — 067's sound: the click track for the rhythm tab (AI-47), and the
-// sight-reading tab's reference pitch and note play-through (AI-48).
+// msrg-audio.js — 067's sound: the click track for the rhythm tab (AI-47), the
+// sight-reading tab's reference pitch and note play-through (AI-48), and the wood-block
+// rhythm the "Which did I play?" mode plays (WG20).
 //
 // A classic script; it sets globalThis.MsrgAudio. Nothing here touches the DOM or
 // storage, and nothing makes a sound until the page hands it an AudioContext, which
@@ -40,14 +41,15 @@
 
   /** Where beat number `index` (0 = the first click) falls. With a count-in, the
    *  first `beatsPerMeasure` clicks are the count-in measure (measure -1). */
-  function beatInfo(index, beatsPerMeasure, countIn) {
+  function beatInfo(index, beatsPerMeasure, countIn, accents) {
+    var strong = accents || [0];   // 6/8 passes [0, 3]: a click on each of the six eighths, strong on 1 and 4
     var lead = countIn ? beatsPerMeasure : 0;
     if (index < lead) {
-      return { index: index, countIn: true, measure: -1, beat: index, accent: index === 0 };
+      return { index: index, countIn: true, measure: -1, beat: index, accent: strong.indexOf(index) !== -1 };
     }
     var k = index - lead;
     var beat = k % beatsPerMeasure;
-    return { index: index, countIn: false, measure: Math.floor(k / beatsPerMeasure), beat: beat, accent: beat === 0 };
+    return { index: index, countIn: false, measure: Math.floor(k / beatsPerMeasure), beat: beat, accent: strong.indexOf(beat) !== -1 };
   }
 
   var CLICK = {
@@ -85,6 +87,7 @@
     var ctx = opts.ctx;
     var bpm = opts.bpm;
     var perMeasure = opts.beatsPerMeasure;
+    var accents = opts.accents || null;
     var countIn = !!opts.countIn;
     var lookahead = opts.lookahead == null ? 0.12 : opts.lookahead;
     var interval = opts.interval == null ? 25 : opts.interval;
@@ -110,7 +113,7 @@
       // rounding cannot drift a long run.
       var t = startTime + nextIndex * secondsPerBeat;
       while (t < now + lookahead) {
-        var info = beatInfo(nextIndex, perMeasure, countIn);
+        var info = beatInfo(nextIndex, perMeasure, countIn, accents);
         info.time = t;
         live.push(click(ctx, dest, t, info.accent));
         pending.push(info);
@@ -308,6 +311,113 @@
     };
   }
 
+  /* ---------------- A rhythm to guess (WG20 c) ----------------
+     A wood-block hit has no length: it starts, so what a listener can compare is when each one
+     starts. The count-in is the click of the click track (a high sine ping), the pattern is the
+     wood block (a lower, knocking triangle that falls in pitch), so the two are never confused. */
+  var WOOD = { type: 'triangle', f0: 900, f1: 520, gain: 0.85, attack: 0.002, drop: 0.03, dur: 0.09 };
+
+  /** One wood-block hit at `time`: a triangle wave that falls from f0 to f1 and dies away in
+   *  about 90 ms. Returns its nodes. */
+  function wood(ctx, dest, time) {
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = WOOD.type;
+    osc.frequency.setValueAtTime(WOOD.f0, time);
+    osc.frequency.exponentialRampToValueAtTime(WOOD.f1, time + WOOD.drop);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(WOOD.gain, time + WOOD.attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + WOOD.dur);
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(time);
+    osc.stop(time + WOOD.dur + 0.02);
+    return { time: time, end: time + WOOD.dur + 0.02, osc: osc, gain: gain, wood: true };
+  }
+
+  /**
+   * playRhythm(ctx, ticksList, bpm, opts) -> { stop(reason), running(), scheduled(), tick(), startTime() }
+   *
+   * Plays one wood-block hit at each onset in `ticksList` (sixteenth-note ticks from the start of
+   * the pattern; a rest is simply not in the list), after a count-in measure of clicks unless
+   * opts.countIn is false. `bpm` is clicks a minute; opts.clicks and opts.clickTicks say how many
+   * clicks make a measure and how many ticks a click is (4/4: 4 and 4; 6/8: 6 and 2, a click an
+   * eighth), opts.accents which clicks are higher. Every sound is given to the audio graph at once
+   * at start + tick * (60 / bpm / clickTicks) on the AUDIO clock, so the times are exact and do
+   * not depend on any timer; the timer (opts.setTimer / clearTimer, for the tests) only tells the
+   * page about the count-in (opts.onCount(k)), the start of the pattern (opts.onPattern()) and the
+   * end (opts.onEnd()). stop() silences what has not sounded yet.
+   */
+  function playRhythm(ctx, ticksList, bpm, opts) {
+    opts = opts || {};
+    var clicks = opts.clicks == null ? 4 : opts.clicks;
+    var clickTicks = opts.clickTicks == null ? 4 : opts.clickTicks;
+    var accents = opts.accents || [0];
+    var countIn = opts.countIn !== false;
+    var tickSec = 60 / bpm / clickTicks;
+    var delay = opts.startDelay == null ? 0.1 : opts.startDelay;
+    var every = opts.interval == null ? 25 : opts.interval;
+    var dest = opts.destination || ctx.destination;
+    var setT = opts.setTimer || function (fn, ms) { return setInterval(fn, ms); };
+    var clearT = opts.clearTimer || function (id) { clearInterval(id); };
+    var onCount = opts.onCount || function () {};
+    var onPattern = opts.onPattern || function () {};
+    var onEnd = opts.onEnd || function () {};
+    var onStop = opts.onStop || function () {};
+
+    var ticks = (ticksList || []).map(function (x) { return typeof x === 'number' ? x : (x && !x.rest ? x.tick : null); })
+      .filter(function (x) { return x !== null && x !== undefined; });
+    var t0 = ctx.currentTime + delay;
+    var lead = countIn ? clicks : 0;
+    var start = t0 + lead * clickTicks * tickSec;
+    var last = ticks.length ? Math.max.apply(null, ticks) : 0;
+    var total = opts.totalTicks != null ? opts.totalTicks : last + clickTicks;
+    var endAt = start + total * tickSec + WOOD.dur;
+    var nodes = [];
+    var running = true;
+    var counted = 0;
+    var patternBegun = false;
+    var handle = null;
+
+    for (var i = 0; i < lead; i++) nodes.push(click(ctx, dest, t0 + i * clickTicks * tickSec, accents.indexOf(i) !== -1));
+    ticks.forEach(function (tk) { nodes.push(wood(ctx, dest, start + tk * tickSec)); });
+
+    function wake() {
+      if (!running) return;
+      var now = ctx.currentTime;
+      while (counted < lead && t0 + counted * clickTicks * tickSec <= now) { onCount(counted); counted++; }
+      if (!patternBegun && now >= start) { patternBegun = true; onPattern(); }
+      if (now >= endAt) {
+        running = false;
+        if (handle !== null) clearT(handle);
+        handle = null;
+        nodes = [];
+        onEnd();
+      }
+    }
+    handle = setT(wake, every);
+    wake();
+
+    return {
+      stop: function (reason) {
+        if (!running) return;
+        running = false;
+        if (handle !== null) clearT(handle);
+        handle = null;
+        nodes.forEach(function (n) {
+          try { n.gain.disconnect(); } catch (e) { /* already gone */ }
+          try { n.osc.stop(0); } catch (e) { /* already stopped */ }
+        });
+        nodes = [];
+        onStop(reason);
+      },
+      running: function () { return running; },
+      scheduled: function () { return nodes.slice(); },
+      startTime: function () { return start; },
+      tick: wake
+    };
+  }
+
   var shared = null;
   /** The page's one AudioContext, made on first call. Call it only from a click
    *  handler: a context made before a gesture starts suspended. Null when the
@@ -343,6 +453,9 @@
     referenceNote: referenceNote,
     tone: tone,
     createNotePlayer: createNotePlayer,
+    WOOD: WOOD,
+    wood: wood,
+    playRhythm: playRhythm,
     audioContext: audioContext
   };
 })(globalThis);

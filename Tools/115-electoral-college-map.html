@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Electoral College Map</title>
-<meta name="description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta name="description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, turn a class mock election's counts into a map, or change the size of the House and see which states gain or lose seats.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/115-electoral-college-map.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/115-electoral-college-map.html">
 <meta property="og:title" content="Electoral College Map — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta property="og:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, turn a class mock election's counts into a map, or change the size of the House and see which states gain or lose seats.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Electoral College Map — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta name="twitter:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, turn a class mock election's counts into a map, or change the size of the House and see which states gain or lose seats.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='4' y='13' width='24' height='6' rx='1' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Crect x='4' y='13' width='13' height='6' fill='%231f3a5f'/%3E%3Cpath d='M16 9v14' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
 <!-- 115 Electoral College Map (improvement list H14, AI-171, 2026-12-05). The file layout of
@@ -30,9 +30,16 @@
 
      Stored: ecm_state_v1 through Store, the shading, the candidate names, the census, the third
      candidate switch and the mock election's per-state COUNTS. No student name, no popular vote,
-     no party. A past result names its winner Candidate A, whoever it was. -->
+     no party. A past result names its winner Candidate A, whoever it was.
+
+     The Apportionment lab (WH14, AI-487) is a third view beside Map and Tiles: the House seats each state gets
+     from the Census Bureau's apportionment populations (2020 and 2010, ecm-data.js), by the method of equal
+     proportions at any House size from 385 to 700 (ecm-logic.js huntingtonHill). Its choices (open, census, size,
+     sort) are the optional `lab` field of ecm_state_v1; a state saved without it opens the map as before. Nothing in
+     the map, tiles or the electoral-vote tables changes. This page has no print layout, so the lab has none. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
+<script src="../_shared/stage.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/base.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -168,6 +175,129 @@
     paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
   #tiles text.ev, #tiles text.dist { font-weight: 400; }
   @media (max-width: 1100px) { .ecm-layout.tiles { grid-template-columns: 1fr; } }
+  /* House apportionment lab (WH14, AI-487) */
+  :root { --lab-gain: #2b6cb0; --lab-gain-line: rgba(255, 255, 255, 0.85); --lab-loss: #f0b24a; --lab-loss-line: rgba(20, 24, 32, 0.62); }
+  :root[data-theme="dark"]:not(.a11y-filter-dark) { --lab-gain: #5b9be0; --lab-gain-line: rgba(10, 12, 16, 0.6); --lab-loss: #e0a336; --lab-loss-line: rgba(10, 12, 16, 0.65); }
+  .lab { margin: 0 auto; max-width: 1500px; }
+  .lab-sub { margin: 0 0 0.6rem; color: var(--muted); }
+  .lab-controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin-bottom: 0.6rem; }
+  .lab-controls label { font-weight: 600; }
+  .lab-controls select, .lab-controls input[type="number"] { padding: 0.35rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); }
+  .lab-controls input[type="number"] { width: 5.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .lab-step { min-width: 44px; min-height: 44px; font-weight: 700; }
+  .lab-presets { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+  .lab-presets .ecm-btn { min-height: 44px; }
+  .lab-presets .ecm-btn[aria-pressed="true"], .lab-sorts button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  .lab-controls .ecm-btn { min-height: 44px; }
+  .lab-totals { font-size: 1.25rem; margin: 0 0 0.7rem; padding: 0.55rem 0.9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .lab-totals b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  @media (max-width: 1150px) { .lab-grid { grid-template-columns: minmax(0, 1fr); } }
+  .lab-callouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 0.7rem; }
+  @media (max-width: 560px) { .lab-callouts { grid-template-columns: minmax(0, 1fr); } }
+  .lab-callout { border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.8rem; background: var(--card); overflow-wrap: anywhere; }
+  .lab-callout .k { color: var(--muted); font-size: 0.9rem; }
+  .lab-callout .v { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .lab-callout .w { font-size: 0.95rem; }
+  .lab-ratio { margin: 0 0 0.7rem; }
+  #labMap { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
+  #labMap .st { stroke: var(--ecm-edge); stroke-width: 0.9; stroke-linejoin: round; }
+  #labMap .st.same { fill: var(--ecm-open); stroke: var(--line-strong); }
+  #labMap .st.gain { fill: url(#labGain); }
+  #labMap .st.loss { fill: url(#labLoss); }
+  #labMap .st.dc { fill: var(--card); stroke: var(--ink); stroke-width: 1.4; }
+  #labMap .st.pick { stroke: var(--ink); stroke-width: 3.2; }
+  #labMap .inset { fill: none; stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 4 3; }
+  #labMap text { font-size: 15px; font-weight: 700; fill: var(--ink); text-anchor: middle; pointer-events: none;
+    paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+  #labMap text .ev { font-weight: 400; }
+  .fillGain { fill: var(--lab-gain); } .fillLoss { fill: var(--lab-loss); }
+  .labline-gain { stroke: var(--lab-gain-line); stroke-width: 2; fill: none; }
+  .labdot-loss { fill: var(--lab-loss-line); }
+  .lab-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.4rem 0.3rem 0; font-size: 0.95rem; }
+  .lab-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .lab-sw { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--line-strong); flex: none; display: inline-block; }
+  .lab-sw.gain { background: repeating-linear-gradient(135deg, var(--lab-gain-line) 0 2px, transparent 2px 8px), var(--lab-gain); }
+  .lab-sw.loss { background: radial-gradient(circle, var(--lab-loss-line) 0 1.7px, transparent 2.2px) 0 0 / 8px 8px, var(--lab-loss); }
+  .lab-sw.same { background: var(--ecm-open); }
+  .lab-sw.dc { background: var(--card); border: 2px solid var(--ink); }
+  .lab-pick { margin-top: 0.6rem; }
+  .lab-pick label { font-weight: 600; margin-right: 0.4rem; }
+  .lab-pick select { padding: 0.35rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--ink); max-width: 100%; }
+  .lab-picked { margin: 0.5rem 0 0; min-height: 3.2em; overflow-wrap: anywhere; }
+  .lab-tablewrap { max-height: min(42rem, 72vh); overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  table.lab-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+  .lab-table th, .lab-table td { padding: 0.3rem 0.45rem; border-bottom: 1px solid var(--line); text-align: right; }
+  .lab-table th:first-child, .lab-table td:first-child { text-align: left; }
+  .lab-table thead th { position: sticky; top: 0; background: var(--card-2); z-index: 1; font-size: 0.88rem; vertical-align: bottom; }
+  .lab-table thead button { all: unset; cursor: pointer; font-weight: 700; display: block; width: 100%; min-height: 32px; box-sizing: border-box; text-align: inherit; }
+  .lab-table thead button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 1px; }
+  .lab-table tbody tr { cursor: pointer; }
+  .lab-table tbody tr.pick td, .lab-table tbody tr.pick th { background: var(--info-bg); font-weight: 700; }
+  .lab-table tbody th { font-weight: 400; text-align: left; }
+  .lab-table td.chg { font-weight: 700; white-space: nowrap; }
+  .lab-table td.chg.gain::before { content: "\25B2 "; } .lab-table td.chg.loss::before { content: "\25BC "; }
+  .lab-table td.chg.gain { color: var(--lab-gain); } .lab-table td.chg.loss { color: var(--ink); }
+  :root[data-theme="dark"] .lab-table td.chg.gain { color: var(--ink); }
+  .lab-table tr.dcrow td, .lab-table tr.dcrow th { color: var(--muted); cursor: default; }
+  .lab-steps, .lab-words { margin-top: 1rem; }
+  .lab-steps h3, .lab-words h3 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+  .lab-stepbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+  .lab-seatlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+  .lab-seat { display: grid; grid-template-columns: 9.5rem minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 0.2rem 0.7rem; align-items: baseline;
+    padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-variant-numeric: tabular-nums; }
+  .lab-seat .no { font-weight: 700; font-size: 1.1rem; white-space: nowrap; }
+  .lab-seat .who { font-weight: 600; overflow-wrap: anywhere; }
+  .lab-seat .pv { text-align: right; overflow-wrap: anywhere; }
+  .lab-seat.todo { color: var(--muted); border-style: dashed; }
+  .lab-seat.cut { border-bottom: 4px solid var(--ink); }
+  .lab-seat.out .no::after { content: " (out)"; font-weight: 400; font-size: 0.85rem; }
+  .lab-seat.now { background: var(--info-bg); border-color: var(--info-line); }
+  @media (max-width: 640px) { .lab-seat { grid-template-columns: 9.5rem minmax(0, 1fr); } .lab-seat .pv, .lab-seat .nth { grid-column: 2; text-align: left; } }
+  .lab-miss { margin: 0.5rem 0 0; }
+  .lab-words { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; }
+  .lab-words p { margin: 0 0 0.6rem; max-width: 70ch; }
+  .lab-words p:last-child { margin-bottom: 0; }
+  #sizeNote { flex: 1 0 100%; }
+  @media print { #sizeNote { display: none; } }
+  .lab-note, #labNote { margin: 0 0 0.6rem; }
+  #labSizeMsg { min-width: 0; overflow-wrap: anywhere; flex: 1 0 100%; }
+  #labSizeMsg:empty { display: none; }
+  .lab-words #labWords { column-gap: 2.2rem; }
+  @media (min-width: 1100px) { .lab-words #labWords { columns: 2; } .lab-words p { max-width: none; break-inside: avoid; } }
+  .lab-proj { display: none; }
+  /* the projector layout: while the lab is on stage only this shows. Everything the class reads is 24px or more. */
+  #lab.is-fullscreen { background: var(--paper); color: var(--ink); box-sizing: border-box; width: 100vw; height: 100vh; max-width: none; margin: 0; padding: 0.6rem 1rem 0.5rem; overflow: hidden; }
+  #lab.is-fullscreen > :not(.lab-proj) { display: none !important; }
+  #lab.is-fullscreen .lab-proj { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 0.4rem; height: 100%; font-size: 24px; line-height: 1.2; }
+  .lp-title { font-size: 32px; font-weight: 700; }
+  .lp-tot { font-size: 24px; }
+  .lp-main { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 0.3rem; }
+  .lp-table { border-collapse: collapse; width: 100%; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .lp-table th, .lp-table td { padding: 0.12rem 0.5rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .lp-table th:first-child, .lp-table td:first-child { text-align: left; }
+  .lp-table thead th { background: var(--card-2); }
+  .lp-table td.chg.gain::before { content: "\25B2 "; } .lp-table td.chg.loss::before { content: "\25BC "; }
+  .lp-table td.chg { font-weight: 700; }
+  .lp-count, .lp-extremes, .lp-none { margin: 0; }
+  .lp-map { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+  .lp-map svg { flex: 1 1 auto; min-height: 0; width: 100%; display: block; }
+  .lp-map svg .st { stroke: var(--ecm-edge); stroke-width: 0.9; stroke-linejoin: round; }
+  .lp-map svg .st.same { fill: var(--ecm-open); stroke: var(--line-strong); }
+  .lp-map svg .st.gain { fill: url(#labGain); }
+  .lp-map svg .st.loss { fill: url(#labLoss); }
+  .lp-map svg .st.dc { fill: var(--card); stroke: var(--ink); stroke-width: 1.4; }
+  .lp-map svg text { font-weight: 700; fill: var(--ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
+  .lp-map svg .inset { fill: none; stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 4 3; }
+  .lp-legend { display: flex; flex-wrap: wrap; gap: 0 1.2rem; font-size: 24px; }
+  .lp-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .lp-legend .lab-sw { width: 24px; height: 24px; }
+  .lp-last { border: 1px solid var(--line); border-radius: 8px; padding: 0.25rem 0.6rem; background: var(--card); }
+  .lp-last p { margin: 0; }
+  .lp-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .lp-bar .ecm-btn { font-size: 24px; min-height: 48px; padding: 0.1rem 0.8rem; }
+  .lp-bar .ecm-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  .lp-page { font-size: 24px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
@@ -176,30 +306,32 @@
   <div>
     <a class="back-link" href="../index.html">&larr; Toolkit</a>
     <h1>Electoral College Map</h1>
-    <p class="sub">Click a state once for Candidate A, again for Candidate B, again to clear. 270 of the 538 electoral votes wins.</p>
+    <p class="sub" id="pageSub">Click a state once for Candidate A, again for Candidate B, again to clear. 270 of the 538 electoral votes wins.</p>
   </div>
 </header>
 <main>
   <div class="toolbar" id="bar">
-    <label for="year">Past result</label>
-    <select id="year">
+    <label for="year" data-maptool>Past result</label>
+    <select id="year" data-maptool>
       <option value="">Choose a year…</option>
       <option value="2024">2024</option>
       <option value="2020">2020</option>
       <option value="2016">2016</option>
       <option value="2012">2012</option>
     </select>
-    <button type="button" class="ecm-btn" id="loadYear">Load</button>
-    <label for="census">Electoral votes from</label>
-    <select id="census">
+    <button type="button" class="ecm-btn" id="loadYear" data-maptool>Load</button>
+    <label for="census" data-maptool>Electoral votes from</label>
+    <select id="census" data-maptool>
       <option value="2020">the 2020 census (2024, 2028)</option>
       <option value="2010">the 2010 census (2012 to 2020)</option>
     </select>
-    <button type="button" class="ecm-btn" id="clearMap">Clear the map</button>
+    <button type="button" class="ecm-btn" id="clearMap" data-maptool>Clear the map</button>
     <span class="ecm-views" role="group" aria-label="How to draw the places">
       <button type="button" class="ecm-btn" id="viewMap" aria-pressed="true">Map</button>
       <button type="button" class="ecm-btn" id="viewTiles" aria-pressed="false">Tiles</button>
+      <button type="button" class="ecm-btn" id="viewLab" aria-pressed="false">Apportionment</button>
     </span>
+    <span class="ecm-muted" id="sizeNote" hidden>The Map and Tiles always use the real House of 435. Past results there do not change with the size you try in the lab.</span>
   </div>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -211,6 +343,12 @@
   </pattern>
   <pattern id="hatchC" patternUnits="userSpaceOnUse" width="8" height="8">
     <rect width="8" height="8" class="fillC"/><path d="M0 4H8" class="hatch"/>
+  </pattern>
+  <pattern id="labGain" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+    <rect width="8" height="8" class="fillGain"/><path d="M0 0V8" class="labline-gain"/>
+  </pattern>
+  <pattern id="labLoss" patternUnits="userSpaceOnUse" width="8" height="8">
+    <rect width="8" height="8" class="fillLoss"/><circle cx="4" cy="4" r="1.7" class="labdot-loss"/>
   </pattern>
 </defs></svg>
 
@@ -301,12 +439,117 @@
     </div>
   </div>
 
+  <section class="lab" id="lab" aria-labelledby="labHead" hidden>
+    <h2 id="labHead">House apportionment lab</h2>
+    <p class="lab-sub" id="labSub">The Census Bureau counts the people in each state. The House seats are shared out by those counts. Pick a census and a House size to see who gets what.</p>
+    <p class="ecm-note" id="labNote">The Map and Tiles always use the real House of 435. Past results there do not change with the size you try here.</p>
+    <div class="lab-controls" id="labControls">
+      <label for="labCensus">Census</label>
+      <select id="labCensus"><option value="2020">2020 (2024 and 2028 elections)</option><option value="2010">2010 (2012 to 2020 elections)</option></select>
+      <label for="labSize">House size</label>
+      <button type="button" class="ecm-btn lab-step" id="labDown" aria-label="One seat fewer">&minus;</button>
+      <input type="number" id="labSize" min="385" max="700" step="1" inputmode="numeric" value="435">
+      <button type="button" class="ecm-btn lab-step" id="labUp" aria-label="One seat more">+</button>
+      <span class="lab-presets" role="group" aria-label="Sizes to try" id="labPresets">
+        <button type="button" class="ecm-btn" data-size="385" aria-pressed="false">385</button>
+        <button type="button" class="ecm-btn" data-size="435" aria-pressed="false">435 (now)</button>
+        <button type="button" class="ecm-btn" data-size="535" aria-pressed="false">535</button>
+        <button type="button" class="ecm-btn" id="labWy" data-size="573" aria-pressed="false">Wyoming rule: 573</button>
+        <button type="button" class="ecm-btn" data-size="700" aria-pressed="false">700</button>
+      </span>
+      <button type="button" class="ecm-btn" id="labEnter">Fullscreen</button>
+      <span class="ecm-muted" id="labSizeMsg"></span>
+    </div>
+    <p class="lab-totals" id="labTotals"></p>
+    <div class="lab-grid">
+      <div class="lab-left">
+        <div class="lab-callouts">
+          <div class="lab-callout"><div class="k">Most people for each seat</div><div class="v" id="labMost"></div><div class="w" id="labMostW"></div></div>
+          <div class="lab-callout"><div class="k">Fewest people for each seat</div><div class="v" id="labFewest"></div><div class="w" id="labFewestW"></div></div>
+        </div>
+        <p class="lab-ratio" id="labRatio"></p>
+        <div class="ecm-mapbox">
+          <svg id="labMap" viewBox="0 0 1040 468" role="img" aria-labelledby="labMapLabel">
+            <title id="labMapLabel">Map of the United States shaded by how many House seats each state gains or loses compared with a House of 435</title>
+            <defs id="labDefs"></defs>
+            <g id="labStates"></g>
+            <g id="labLabels"></g>
+          </svg>
+          <p class="ecm-loading" id="labMapLoading">Drawing the map&hellip;</p>
+          <div class="lab-legend" id="labLegend" aria-label="Key to the map">
+            <span><i class="lab-sw gain"></i>Gains seats (lines)</span>
+            <span><i class="lab-sw loss"></i>Loses seats (dots)</span>
+            <span><i class="lab-sw same"></i>Same as 435</span>
+            <span><i class="lab-sw dc"></i>D.C.: no seat in the apportionment</span>
+          </div>
+          <p class="ecm-mapnote">Alaska and Hawaii are drawn in boxes at the bottom left, not to the same scale. Small states have no label on the map: find them by name below or in the table.</p>
+        </div>
+        <div class="lab-pick">
+          <label for="labPickSel">Find a state by name</label>
+          <select id="labPickSel"></select>
+          <p class="lab-picked" id="labPicked"></p>
+        </div>
+      </div>
+      <div class="lab-right">
+        <div class="lab-tablewrap" tabindex="0" role="region" aria-label="Every state: population, seats, change and people for each seat. Press a column heading to sort.">
+          <table class="lab-table" id="labTable">
+            <thead><tr>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="name">State</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="pop">Population counted</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="seats">House seats</button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="change" id="labChgHead">Change from 435</button></th>
+              <th scope="col"><span>Electoral votes</span></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="per">People for each seat</button></th>
+            </tr></thead>
+            <tbody id="labBody"></tbody>
+          </table>
+        </div>
+        <p class="ecm-muted" id="labTableNote"></p>
+      </div>
+    </div>
+
+    <section class="lab-steps" aria-labelledby="labStepHead">
+      <h3 id="labStepHead">The last five seats and the next five, one at a time</h3>
+      <p class="ecm-muted" id="labStepIntro"></p>
+      <div class="lab-stepbar">
+        <button type="button" class="ecm-btn" id="labStepBack">Back one seat</button>
+        <button type="button" class="ecm-btn primary" id="labStepNext">Hand out the next seat</button>
+        <button type="button" class="ecm-btn" id="labStepAll">Show all ten</button>
+        <span id="labStepMsg"></span>
+      </div>
+      <ol class="lab-seatlist" id="labSeats"></ol>
+      <p class="lab-miss" id="labMiss"></p>
+    </section>
+
+    <section class="lab-words" aria-labelledby="labWordsHead">
+      <h3 id="labWordsHead">How it works, in plain words</h3>
+      <div id="labWords"></div>
+    </section>
+
+    <div class="lab-proj" id="labProj" aria-label="Projector view">
+      <div>
+        <div class="lp-title" id="lpTitle"></div>
+        <div class="lp-tot" id="lpTot"></div>
+      </div>
+      <div class="lp-main" id="lpMain"></div>
+      <div class="lp-last" id="lpLast"></div>
+      <div class="lp-bar">
+        <button type="button" class="ecm-btn" id="lpTable" aria-pressed="true">Table</button>
+        <button type="button" class="ecm-btn" id="lpMapBtn" aria-pressed="false">Map</button>
+        <button type="button" class="ecm-btn" id="lpBack">&larr; Back</button>
+        <button type="button" class="ecm-btn" id="lpMore">More &rarr;</button>
+        <span class="lp-page" id="lpPage"></span>
+        <button type="button" class="ecm-btn" id="labExit">Exit fullscreen</button>
+      </div>
+    </div>
+  </section>
+
   <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
 </main>
 <script src="../_shared/store.js"></script>
 <script type="module">
-import { STATES, STRIP, TOTAL } from './electoral-college-map/ecm-data.js';
-import { units, nextOwner, tally, pathsTo270, percentOf, PATHS_MAX_OPEN, verdict, resultAssignment, findResult, mockAssignment, cleanState, cleanCount, idForName } from './electoral-college-map/ecm-logic.js';
+import { STATES, STRIP, TOTAL, HOUSE_SIZE, LAB_MIN, LAB_MAX, APPORTIONMENT_POPULATION } from './electoral-college-map/ecm-data.js';
+import { units, nextOwner, tally, pathsTo270, percentOf, PATHS_MAX_OPEN, verdict, resultAssignment, findResult, mockAssignment, cleanState, cleanCount, idForName, labModel, sortRows, cleanSize, cleanLab, wyomingSize, missedBy } from './electoral-college-map/ecm-logic.js';
 import { loadBounds, loadStates, buildMap, stateAt, buildTiles, tileAt, TILE_W, TILE_H, VIEW_W, VIEW_H } from './electoral-college-map/ecm-map.js';
 
 const KEY = 'ecm_state_v1';
@@ -315,6 +558,7 @@ const NS = 'http://www.w3.org/2000/svg';
 
 let state = cleanState(window.Store.get('ecm_state_v1', { default: null }));
 let mapFrames = null;
+let builtMap = null;   // the shapes drawMap built: the lab's map is drawn from the same ones
 const unitById = () => Object.fromEntries(units(state.apportionment).map(u => [u.id, u]));
 
 function save() { window.Store.set('ecm_state_v1', state); }
@@ -333,6 +577,7 @@ async function drawMap() {
     const [geo, bounds] = await Promise.all([loadStates(), loadBounds()]);
     const { shapes, frames } = buildMap(geo, bounds, nameToId);
     mapFrames = frames;
+    builtMap = { shapes, frames };
     $('map').setAttribute('viewBox', '0 0 ' + VIEW_W + ' ' + VIEW_H);
     const g = $('states'), lg = $('labels'), defs = $('defs');
     const groups = {};
@@ -370,9 +615,11 @@ async function drawMap() {
       lg.appendChild(t);
     }
     $('mapLoading').hidden = true;
+    drawLabMap();
     render();
   } catch (err) {
     $('mapLoading').textContent = 'The map could not be drawn (' + err.message + '). The buttons below still work.';
+    $('labMapLoading').textContent = 'The map could not be drawn (' + err.message + '). The table still works.';
   }
 }
 
@@ -447,6 +694,7 @@ $('tiles').addEventListener('click', ev => {
 
 function setView(v) {
   state.view = v === 'tiles' ? 'tiles' : 'map';
+  if (state.lab && state.lab.open) state.lab.open = false;
   save();
   render();
 }
@@ -514,7 +762,14 @@ function render() {
   vEl.textContent = v.text;
   vEl.className = 'ecm-verdict' + (v.kind ? ' ' + v.kind : '');
 
+  const labOpen = !!(state.lab && state.lab.open);
   const tiles = state.view === 'tiles';
+  $('layout').hidden = labOpen;
+  $('lab').hidden = !labOpen;
+  document.querySelectorAll('[data-maptool]').forEach(e => { e.hidden = labOpen; });
+  $('viewLab').setAttribute('aria-pressed', String(labOpen));
+  $('pageSub').textContent = labOpen ? PAGE_SUB_LAB : PAGE_SUB_MAP;
+  $('sizeNote').hidden = labOpen || !(state.lab && state.lab.size !== HOUSE_SIZE);
   $('layout').classList.toggle('tiles', tiles);
   $('tiles').toggleAttribute('hidden', !tiles);   /* SVG elements have no .hidden property */
   $('map').toggleAttribute('hidden', tiles);
@@ -522,8 +777,8 @@ function render() {
   $('tilesNote').hidden = !tiles;
   $('strip').hidden = tiles;
   $('mapLoading').hidden = tiles || !!mapFrames;
-  $('viewMap').setAttribute('aria-pressed', String(!tiles));
-  $('viewTiles').setAttribute('aria-pressed', String(tiles));
+  $('viewMap').setAttribute('aria-pressed', String(!tiles && !labOpen));
+  $('viewTiles').setAttribute('aria-pressed', String(tiles && !labOpen));
   if (tiles) {
     document.querySelectorAll('#tiles .tile').forEach(g => {
       const u = byId[g.dataset.id];
@@ -571,6 +826,7 @@ function render() {
   }
   renderMockResults();
   renderPaths();
+  if (labOpen) renderLab();
 }
 
 /* ── Paths to 270 (WH13, AI-425) ───────────────────────────────────────── */
@@ -766,6 +1022,505 @@ $('clearMock').addEventListener('click', () => {
 
 buildButtons();
 drawTiles();
+/* ── the House apportionment lab (WH14, AI-487) ──────────────────────────────────────────────── */
+const PAGE_SUB_MAP = $('pageSub').textContent;
+const PAGE_SUB_LAB = 'How the 435 seats of the House are shared among the states, and what a House of another size would change.';
+const fmtN = n => n.toLocaleString('en-US');
+const fmt1 = n => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + (-n) : '0');
+const stateName = Object.fromEntries(STATES.map(x => [x.abbr, x.name]));
+const nth = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+let labStep = 0;          // how many of the ten seats around the line have been handed out in the step-through
+let labPick = '';         // the state picked by name, by the map or by the table
+let stageView = 'table';  // the projector layout: 'table' (the biggest changes) or 'map'
+let stagePage = 0;
+let stageRows = 5;        // rows a page of the projector table holds: as many as fit the window (fitStageRows)
+let stageFitting = false;
+let labStage = null;
+
+function labState() {
+  if (!state.lab) state.lab = cleanLab({ open: false, census: state.apportionment, size: HOUSE_SIZE });
+  return state.lab;
+}
+function labSave() { save(); }
+
+function setLabOpen(on) {
+  const lab = labState();
+  lab.open = on;
+  if (on) labStep = 0;
+  save();
+  render();
+  if (on) say('House apportionment lab: ' + lab.census + ' census, a House of ' + lab.size + '.');
+}
+$('viewLab').addEventListener('click', () => setLabOpen(true));
+
+/* One thing speaks per action: #announce is the only live region the lab writes, and only when its text changes. */
+function say(t) { const el = $('announce'); if (el.textContent !== t) el.textContent = t; }
+const SIZE_RANGE = 'Sizes run from ' + LAB_MIN + ' to ' + LAB_MAX + '.';
+function totalsWords(m) { return fmtN(m.ev.total) + ' electoral votes, ' + fmtN(m.ev.majority) + ' is a majority.'; }
+function setLabSize(n, announce, msg) {
+  const lab = labState();
+  lab.size = cleanSize(n, lab.size);
+  labStep = 0; stagePage = 0;
+  labSave();
+  $('labSizeMsg').textContent = msg || '';
+  render();
+  if (announce) say('A House of ' + lab.size + '. ' + totalsWords(labModel(lab.census, lab.size)) + (msg ? ' ' + msg : ''));
+}
+/* The box says what is used. Empty or not a number keeps the size in use; out of range is clamped; a short word says the range. */
+function applySizeBox() {
+  const lab = labState();
+  const t = $('labSize').value.trim();
+  if (t === String(lab.size)) return;                     // in use already: nothing is drawn or said again, and the range stays readable
+  const n = Number(t);
+  let used, msg = '';
+  if (!t || !Number.isFinite(n)) { used = lab.size; msg = SIZE_RANGE + ' Still ' + used + '.'; }
+  else { used = cleanSize(n); if (Math.floor(n) !== used) msg = SIZE_RANGE + ' Using ' + used + '.'; }
+  setLabSize(used, true, msg);
+  $('labSize').value = String(used);
+}
+function rescueFocus(was, alt) { if (was && was.disabled && alt) alt.focus(); }
+
+$('labCensus').addEventListener('change', () => {
+  const lab = labState();
+  lab.census = $('labCensus').value === '2010' ? '2010' : '2020';
+  labStep = 0; stagePage = 0;
+  labSave();
+  render();
+  say(lab.census + ' census, a House of ' + lab.size + '. ' + totalsWords(labModel(lab.census, lab.size)));
+});
+$('labSize').addEventListener('input', () => {
+  const raw = $('labSize').value.trim();
+  if (!/^\d{3}$/.test(raw)) return;                       // wait for three digits; the change event settles anything else
+  const n = Number(raw);
+  if (n >= LAB_MIN && n <= LAB_MAX) setLabSize(n, true);
+});
+/* Leaving the box with a click must not redraw the page under the pointer: the click would land on nothing. So while a
+   pointer is down the box waits, and is settled as the click arrives (its target is fixed by then) or just after it. */
+let pointerIsDown = false, boxWaits = false;
+function settleBox() { if (boxWaits) { boxWaits = false; applySizeBox(); } }
+document.addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
+document.addEventListener('click', settleBox, true);
+for (const e of ['pointerup', 'pointercancel']) document.addEventListener(e, () => { pointerIsDown = false; setTimeout(settleBox, 0); }, true);
+$('labSize').addEventListener('change', () => { if (pointerIsDown) boxWaits = true; else applySizeBox(); });
+// Tab settles it before the focus moves, so a + or - that greys itself at the end of the range is passed over
+$('labSize').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') ev.preventDefault();
+  if (ev.key === 'Enter' || ev.key === 'Tab') applySizeBox();
+});
+$('labDown').addEventListener('click', () => { const was = $('labDown'); setLabSize(labState().size - 1, true); $('labSize').value = String(labState().size); rescueFocus(was, $('labUp')); });
+$('labUp').addEventListener('click', () => { const was = $('labUp'); setLabSize(labState().size + 1, true); $('labSize').value = String(labState().size); rescueFocus(was, $('labDown')); });
+$('labPresets').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-size]');
+  if (b) { setLabSize(Number(b.dataset.size), true); $('labSize').value = String(labState().size); }
+});
+
+$('labTable').querySelectorAll('thead button[data-sort]').forEach(b => b.addEventListener('click', () => {
+  const lab = labState();
+  const col = b.dataset.sort;
+  if (lab.sort === col) lab.desc = !lab.desc;
+  else { lab.sort = col; lab.desc = col !== 'name'; }
+  labSave();
+  render();
+  $('labTable').querySelector('thead button[data-sort="' + col + '"]').focus();
+  say('Sorted by ' + SORT_WORDS[col] + ', ' + (lab.desc ? (col === 'name' ? 'Z to A' : 'largest first') : (col === 'name' ? 'A to Z' : 'smallest first')) + '.');
+}));
+
+const SORT_WORDS = { name: 'state', pop: 'population counted', seats: 'House seats', change: 'change from 435', per: 'people for each seat' };
+function pickState(abbr) {
+  labPick = abbr && stateName[abbr] ? abbr : '';
+  renderLab();
+  say($('labPicked').textContent);
+}
+$('labPickSel').addEventListener('change', () => pickState($('labPickSel').value));
+$('labBody').addEventListener('click', ev => {
+  const tr = ev.target.closest('tr[data-abbr]');
+  if (tr) pickState(tr.dataset.abbr);
+});
+
+/* the map: the same shapes as the electoral map, shaded by the change in seats */
+function drawLabMap() {
+  if (!builtMap) return;
+  const defs = $('labDefs'), g = $('labStates'), lg = $('labLabels');
+  defs.replaceChildren(); g.replaceChildren(); lg.replaceChildren();
+  $('labMap').setAttribute('viewBox', '0 0 ' + VIEW_W + ' ' + VIEW_H);
+  const groups = {};
+  for (const f of builtMap.frames) {
+    const grp = document.createElementNS(NS, 'g');
+    if (f.key !== 'main') {
+      const cp = document.createElementNS(NS, 'clipPath');
+      cp.id = 'labclip' + f.key;
+      const r = document.createElementNS(NS, 'rect');
+      for (const [k, v] of [['x', f.x], ['y', f.y], ['width', f.w], ['height', f.h]]) r.setAttribute(k, v);
+      cp.appendChild(r);
+      defs.appendChild(cp);
+      const box = r.cloneNode();
+      box.setAttribute('class', 'inset');
+      g.appendChild(box);
+      grp.setAttribute('clip-path', 'url(#labclip' + f.key + ')');
+    }
+    g.appendChild(grp);
+    groups[f.key] = grp;
+  }
+  for (const sh of builtMap.shapes) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', sh.d);
+    p.setAttribute('fill-rule', 'evenodd');
+    p.dataset.id = sh.id;
+    p.classList.add('st', 'same');
+    groups[sh.frame].appendChild(p);
+    if (stripSet.has(sh.id) || sh.id === 'DC') continue;
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', sh.label.x); t.setAttribute('y', sh.label.y);
+    t.dataset.id = sh.id;
+    const a = document.createElementNS(NS, 'tspan'); a.textContent = sh.id;
+    const b = document.createElementNS(NS, 'tspan'); b.setAttribute('x', sh.label.x); b.setAttribute('dy', '16'); b.classList.add('ev');
+    t.append(a, b);
+    lg.appendChild(t);
+  }
+  $('labMapLoading').hidden = true;
+}
+
+$('labMap').addEventListener('click', ev => {
+  if (!mapFrames) return;
+  const svg = $('labMap');
+  const pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const m = svg.getScreenCTM();
+  const q = m ? pt.matrixTransform(m.inverse()) : null;
+  const name = q && stateAt(mapFrames, q.x, q.y);
+  const id = name && idForName(name);
+  if (id && id !== 'DC') pickState(id);
+});
+
+function shadeClass(row) { return row.change > 0 ? 'gain' : row.change < 0 ? 'loss' : 'same'; }
+
+function paintMap(svg, byAbbr) {
+  svg.querySelectorAll('.st').forEach(p => {
+    const id = p.dataset.id;
+    const row = byAbbr[id];
+    p.classList.remove('gain', 'loss', 'same', 'dc', 'pick');
+    p.classList.add(row ? shadeClass(row) : 'dc');
+    if (id === labPick) p.classList.add('pick');
+  });
+}
+
+function labWords(m) {
+  const other = m.size - 50;
+  const items = [
+    ['What is apportionment?', 'Every ten years the Census Bureau counts the people in the country. Apportionment is the sharing out of the House of Representatives’ seats among the 50 states using those counts. A state with more people never gets fewer seats than a state with fewer people.'],
+    ['Why does every state get one seat first?', 'The Constitution says every state has at least one Representative. So the first 50 seats go out one to each state. The other ' + other + ' seats are shared by population.'],
+    ['What is a priority value?', 'A state’s priority value for its next seat is its population divided by the square root of n × (n − 1), where n is the number of that seat for the state (its 2nd seat, its 3rd seat, and so on). Seat by seat, the next seat goes to the state with the highest priority value at that moment. A bigger population makes the value bigger. Every seat a state already has makes its next one smaller.'],
+    ['Which method is used, and who decided it?', 'The method is called equal proportions (or Huntington-Hill). A law passed in 1941 made it the method, and it has been used since. The number 435 is also set by a law, not by the Constitution; the House has had 435 seats since 1913, apart from a short time after Alaska and Hawaii became states. Congress can change it by passing a new law.'],
+    ['Why can the seats not be exactly equal?', 'A state cannot have a part of a seat. So the number of people for each seat can never be exactly the same everywhere. The biggest and the smallest numbers on this page show the difference.'],
+    ['Electoral votes', 'A state’s electoral votes are its House seats plus its 2 Senators. The District of Columbia is not a state and has no voting seat, so it is left out of the counts. The 23rd Amendment gives it the electoral votes it would have as a state, but never more than the least populous state has. In both censuses its population is larger than the smallest state’s, so it gets the same number as the smallest state: ' + m.ev.dc + ' here. (At every size in this lab the smallest state has one seat, so that is 3.) The total is ' + m.ev.total + ', and a majority, more than half, is ' + m.ev.majority + '.' + (m.ev.total % 2 === 0 ? ' ' + m.ev.total + ' is an even number, so each side could get ' + (m.ev.total / 2) + ' and tie. Then the House of Representatives chooses, with one vote for each state\u2019s delegation.' : '')],
+    ['Sizes people talk about', 'The “Wyoming rule” divides the country’s population by the smallest state’s population, and that number is the size of the House (' + fmtN(wyomingSize(APPORTIONMENT_POPULATION[m.census])) + ' for the ' + m.census + ' census; articles may give a number a little different). Another round number to try is 535, which is 100 more seats than today. They are only here to show what each would do. Whether the House should change size is for voters and Congress to decide.'],
+  ];
+  return items;
+}
+
+function renderLab() {
+  const lab = labState();
+  $('labStepMsg').textContent = '';
+  const m = labModel(lab.census, lab.size);
+  const byAbbr = Object.fromEntries(m.rows.map(r => [r.abbr, r]));
+  const wy = wyomingSize(APPORTIONMENT_POPULATION[lab.census]);
+  if (document.activeElement !== $('labSize')) $('labSize').value = String(m.size);
+  $('labCensus').value = lab.census;
+  document.querySelectorAll('#labPresets .ecm-btn').forEach(b => {
+    if (b.id === 'labWy') { b.dataset.size = String(wy); b.textContent = 'Wyoming rule: ' + wy; }
+    if (b.dataset.size === '435') b.textContent = m.census === '2020' ? '435 (now)' : '435';
+    b.setAttribute('aria-pressed', String(Number(b.dataset.size) === m.size));
+  });
+  $('labDown').disabled = m.size <= LAB_MIN;
+  $('labUp').disabled = m.size >= LAB_MAX;
+  const tot = $('labTotals');
+  tot.replaceChildren();
+  const b1 = document.createElement('b'); b1.textContent = fmtN(m.ev.total);
+  const b2 = document.createElement('b'); b2.textContent = fmtN(m.ev.majority);
+  tot.append(b1, ' electoral votes (' + fmtN(m.size) + ' House seats + 100 Senate seats + ' + m.ev.dc + ' for the District of Columbia). A majority, more than half, is ', b2, '.');
+  if (m.size === HOUSE_SIZE) {
+    const note = document.createElement('span');
+    note.textContent = ' ' + (m.census === '2020' ? 'That is the House today: 538 and 270.' : 'That is the House chosen in the 2012 to 2020 elections: 538 and 270.');
+    tot.appendChild(note);
+  }
+
+  const one = r => r.seats + (r.seats === 1 ? ' seat' : ' seats');
+  $('labMost').textContent = m.most.name + ': ' + fmtN(m.most.per);
+  $('labMostW').textContent = fmtN(m.most.pop) + ' people, ' + one(m.most);
+  $('labFewest').textContent = m.fewest.name + ': ' + fmtN(m.fewest.per);
+  $('labFewestW').textContent = fmtN(m.fewest.pop) + ' people, ' + one(m.fewest);
+  const ratio = m.most.per / m.fewest.per;
+  $('labRatio').textContent = 'One seat for ' + m.most.name + ' stands for ' + (Math.round(ratio * 10) / 10).toFixed(1) + ' times as many people as one seat for ' + m.fewest.name + '. A state cannot have part of a seat, so the numbers can never be exactly equal.';
+
+  // the map
+  paintMap($('labMap'), byAbbr);
+  document.querySelectorAll('#labLabels text').forEach(tx => {
+    const r = byAbbr[tx.dataset.id];
+    tx.lastChild.textContent = r ? String(r.seats) : '';
+  });
+
+  // the picker
+  const sel = $('labPickSel');
+  if (!sel.options.length) {
+    const none = document.createElement('option'); none.value = ''; none.textContent = 'Choose a state…';
+    sel.appendChild(none);
+    for (const row of STATES.filter(x => x.abbr !== 'DC')) {
+      const o = document.createElement('option'); o.value = row.abbr; o.textContent = row.name; sel.appendChild(o);
+    }
+  }
+  sel.value = labPick;
+  const pk = byAbbr[labPick];
+  $('labPicked').textContent = pk
+    ? pk.name + ': ' + fmtN(pk.pop) + ' people counted, ' + one(pk) + ' (' + (pk.change ? signed(pk.change) + ' from 435' : 'the same as at 435') + '), ' + pk.votes + ' electoral votes, ' + fmtN(pk.per) + ' people for each seat.'
+    : 'Pick a state to see its numbers here.';
+
+  // the table
+  const rows = sortRows(m.rows, lab.sort, lab.desc);
+  $('labTable').querySelectorAll('thead th[aria-sort]').forEach(th => {
+    const col = th.querySelector('button').dataset.sort;
+    th.setAttribute('aria-sort', col === lab.sort ? (lab.desc ? 'descending' : 'ascending') : 'none');
+  });
+  const body = [];
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    tr.dataset.abbr = r.abbr;
+    if (r.abbr === labPick) tr.classList.add('pick');
+    const th = document.createElement('th'); th.scope = 'row'; th.textContent = r.name;
+    const mk = (txt, cls) => { const td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; return td; };
+    tr.append(th, mk(fmtN(r.pop)), mk(String(r.seats)), mk(signed(r.change), 'chg' + (r.change > 0 ? ' gain' : r.change < 0 ? ' loss' : '')), mk(String(r.votes)), mk(fmtN(r.per)));
+    body.push(tr);
+  }
+  const dc = document.createElement('tr'); dc.className = 'dcrow';
+  const dth = document.createElement('th'); dth.scope = 'row'; dth.textContent = 'District of Columbia';
+  const dtd = document.createElement('td'); dtd.colSpan = 3; dtd.textContent = 'Not a state: no voting seat, not in the counts.';
+  const dev = document.createElement('td'); dev.textContent = String(m.ev.dc);
+  dc.append(dth, dtd, dev, document.createElement('td'));   // 6 columns: name, three spanned, electoral votes, people per seat (none)
+  body.push(dc);
+  $('labBody').replaceChildren(...body);
+  $('labTableNote').textContent = 'Population counted is the Census Bureau’s apportionment population: residents plus U.S. military and federal civilian workers living overseas, and the families living with them, counted at their home state. Source: ' + lab.census + ' census, Table 1 of the apportionment results.';
+
+  renderSteps(m);
+  $('labWords').replaceChildren(...labWords(m).flatMap(([h, t]) => {
+    const p = document.createElement('p');
+    const b = document.createElement('b'); b.textContent = h + ' ';
+    p.append(b, t);
+    return [p];
+  }));
+  renderProj(m, byAbbr);
+}
+
+function renderSteps(m) {
+  $('labStepIntro').textContent = 'Each seat goes to the state whose priority value is the highest. The first five seats here are the last five given out for a House of ' + m.size + '; the line is drawn under seat ' + m.size + '. The next five are the seats a bigger House would hand out.';
+  const items = m.window.map((e, i) => {
+    const li = document.createElement('li');
+    const shown = i < labStep;
+    li.className = 'lab-seat' + (shown ? '' : ' todo') + (e.house === m.size ? ' cut' : '') + (e.given ? '' : ' out') + (i === labStep - 1 ? ' now' : '');
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = 'Seat ' + e.house;
+    const who = document.createElement('span'); who.className = 'who';
+    const nt = document.createElement('span'); nt.className = 'nth';
+    const pv = document.createElement('span'); pv.className = 'pv';
+    if (shown) {
+      who.textContent = stateName[e.abbr];
+      nt.textContent = 'its ' + nth(e.n) + ' seat';
+      pv.textContent = 'priority ' + fmt1(e.priority);
+    } else {
+      who.textContent = 'not handed out yet';
+    }
+    li.append(no, who, nt, pv);
+    return li;
+  });
+  $('labSeats').replaceChildren(...items);
+  $('labStepBack').disabled = labStep <= 0;
+  $('labStepNext').disabled = labStep >= m.window.length;
+  $('labStepAll').disabled = labStep >= m.window.length;
+  const miss = $('labMiss');
+  if (labStep >= 6 && m.last && m.next) {
+    const need = missedBy(m.last, m.next);
+    miss.textContent = 'Seat ' + m.size + ' went to ' + stateName[m.last.abbr] + ' (priority ' + fmt1(m.last.priority) + '). Seat ' + m.next.house + ' would have gone to ' + stateName[m.next.abbr] +
+      ' (priority ' + fmt1(m.next.priority) + '). ' + stateName[m.next.abbr] + ' would have needed ' + fmtN(need) + (need === 1 ? ' more person' : ' more people') + ' to take seat ' + m.size + '.';
+  } else miss.textContent = '';
+}
+function stepTo(n, how) {
+  const m = labModel(labState().census, labState().size);
+  const was = document.activeElement;
+  labStep = Math.max(0, Math.min(m.window.length, n));
+  renderLab();
+  const e = labStep > 0 ? m.window[labStep - 1] : null;
+  const msg = e ? 'Seat ' + e.house + ' goes to ' + stateName[e.abbr] + ', its ' + nth(e.n) + ' seat, priority value ' + fmt1(e.priority) + '.' : 'No seats handed out.';
+  $('labStepMsg').textContent = e ? msg : '';
+  say((how === 'all' ? 'All ten seats shown. ' : '') + msg + ($('labMiss').textContent ? ' ' + $('labMiss').textContent : ''));
+  rescueFocus(was, how === 'back' ? $('labStepNext') : $('labStepBack'));
+}
+$('labStepNext').addEventListener('click', () => stepTo(labStep + 1, 'next'));
+$('labStepBack').addEventListener('click', () => stepTo(labStep - 1, 'back'));
+$('labStepAll').addEventListener('click', () => stepTo(10, 'all'));
+
+/* the projector layout (Stage): the size, the totals, the biggest changes (a few at a time) or the map, and the last seat */
+function renderProj(m, byAbbr) {
+  const lab = labState();
+  $('lpTitle').textContent = 'House of ' + m.size + ' seats, ' + lab.census + ' census';
+  $('lpTot').textContent = fmtN(m.ev.total) + ' electoral votes (' + m.size + ' + 100 + ' + m.ev.dc + ' for D.C.). ' + fmtN(m.ev.majority) + ' wins.';
+  const last = $('lpLast');
+  const lines = [];
+  if (m.last) lines.push('Last seat, ' + m.last.house + ': ' + stateName[m.last.abbr] + ', its ' + nth(m.last.n) + ' seat (priority ' + fmt1(m.last.priority) + ').');
+  if (m.next) lines.push('Next, ' + m.next.house + ': ' + stateName[m.next.abbr] + ', its ' + nth(m.next.n) + ' seat (priority ' + fmt1(m.next.priority) + ').');
+  last.replaceChildren(...lines.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  const changed = m.rows.filter(r => r.change !== 0).sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || b.change - a.change || a.name.localeCompare(b.name, 'en'));
+  const pages = Math.max(1, Math.ceil(changed.length / stageRows));
+  if (stagePage >= pages) stagePage = pages - 1;
+  $('lpTable').setAttribute('aria-pressed', String(stageView === 'table'));
+  $('lpMapBtn').setAttribute('aria-pressed', String(stageView === 'map'));
+  const paged = stageView === 'table' && changed.length > stageRows;
+  $('lpBack').hidden = !paged; $('lpMore').hidden = !paged;
+  $('lpBack').disabled = stagePage <= 0; $('lpMore').disabled = stagePage >= pages - 1;
+  $('lpPage').textContent = paged ? 'Page ' + (stagePage + 1) + ' of ' + pages : '';
+  const main = $('lpMain');
+  const kids = [];
+  if (stageView === 'table') {
+    const gainers = m.rows.filter(r => r.change > 0).length, losers = m.rows.filter(r => r.change < 0).length;
+    const count = document.createElement('p'); count.className = 'lp-count';
+    count.textContent = changed.length
+      ? gainers + (gainers === 1 ? ' state gains' : ' states gain') + ' seats, ' + losers + (losers === 1 ? ' state loses' : ' states lose') + ' seats, compared with 435.'
+      : 'No state changes seats at 435: ' + (m.census === '2020' ? 'this is the House today.' : 'this is the House chosen in the 2012 to 2020 elections.');
+    kids.push(count);
+    {
+      const spread = m.rows.slice().sort((a, b) => b.per - a.per || a.name.localeCompare(b.name, 'en'));
+      const half = Math.max(3, Math.floor(stageRows / 2));
+      const shownRows = changed.length ? changed.slice(stagePage * stageRows, stagePage * stageRows + stageRows) : spread.slice(0, half).concat(spread.slice(-half));
+      const cols = changed.length ? ['State', 'Seats', 'Change', 'Electoral votes'] : ['State', 'Seats', 'People for each seat'];
+      const t = document.createElement('table'); t.className = 'lp-table';
+      const head = document.createElement('thead'); const hr = document.createElement('tr');
+      for (const h of cols) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; hr.appendChild(th); }
+      head.appendChild(hr); t.appendChild(head);
+      const tb = document.createElement('tbody');
+      for (const r of shownRows) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th'); th.scope = 'row'; th.textContent = r.name; th.style.fontWeight = '400';
+        const mk = (txt, cls) => { const td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; return td; };
+        if (changed.length) tr.append(th, mk(String(r.seats)), mk(signed(r.change), 'chg ' + (r.change > 0 ? 'gain' : 'loss')), mk(String(r.votes)));
+        else tr.append(th, mk(String(r.seats)), mk(fmtN(r.per)));
+        tb.appendChild(tr);
+      }
+      t.appendChild(tb);
+      kids.push(t);
+    }
+    const ex = document.createElement('p'); ex.className = 'lp-extremes';
+    ex.textContent = changed.length ? 'Most people for each seat: ' + m.most.name + ', ' + fmtN(m.most.per) + '. Fewest: ' + m.fewest.name + ', ' + fmtN(m.fewest.per) + '.' : 'The states with the most people for each seat, then the ones with the fewest.';
+    kids.push(ex);
+  } else {
+    const wrap = document.createElement('div'); wrap.className = 'lp-map';
+    const svg = $('labMap').cloneNode(true);
+    svg.removeAttribute('id');
+    svg.querySelectorAll('title').forEach(e => e.remove());
+    svg.querySelectorAll('[id]').forEach(e => { if (e.localName.toLowerCase() === 'clippath') e.id = e.id.replace('labclip', 'lpclip'); else e.removeAttribute('id'); });
+    svg.querySelectorAll('[clip-path]').forEach(e => e.setAttribute('clip-path', e.getAttribute('clip-path').replace('labclip', 'lpclip')));
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.querySelectorAll('.pick').forEach(e => e.classList.remove('pick'));
+    wrap.appendChild(svg);
+    const lg = document.createElement('div'); lg.className = 'lp-legend';
+    for (const [cls, txt] of [['gain', 'Gains seats'], ['loss', 'Loses seats'], ['same', 'Same as 435'], ['dc', 'D.C.']]) {
+      const sp = document.createElement('span');
+      const sw = document.createElement('i'); sw.className = 'lab-sw ' + cls;
+      sp.append(sw, txt);
+      lg.appendChild(sp);
+    }
+    wrap.appendChild(lg);
+    kids.push(wrap);
+  }
+  main.replaceChildren(...kids);
+  if (!$('lab').classList.contains('is-fullscreen')) return;
+  if (stageView === 'map') labelStageMap(main.querySelector('svg'), byAbbr);
+  else if (!stageFitting && fitStageRows()) { stageFitting = true; renderProj(m, byAbbr); stageFitting = false; }
+}
+
+/* As many table rows as the window holds (24 px type, so more rows rather than bigger type). Measured, never guessed. */
+function fitStageRows() {
+  const main = $('lpMain');
+  const t = main.querySelector('table');
+  if (!t || !t.tBodies[0].rows.length) return false;
+  const rowH = t.tBodies[0].rows[0].getBoundingClientRect().height;
+  let other = 0;
+  for (const c of main.children) if (c !== t) other += c.getBoundingClientRect().height;
+  other += (parseFloat(getComputedStyle(main).rowGap) || 0) * (main.children.length - 1);
+  const fit = Math.max(3, Math.min(20, Math.floor((main.clientHeight - other - t.tHead.getBoundingClientRect().height - 2) / rowH)));
+  if (fit === stageRows) return false;
+  stageRows = fit;
+  return true;
+}
+
+/* The map on stage: the abbreviation and the change (+17) in every state with room for 24 px type; the others stay plain.
+   A label may move inside its state's box to the place where most of it lies on the state; it never touches another label.
+   The states with the least choice of places go first. */
+function labelStageMap(svg, byAbbr) {
+  const ctm = svg && svg.getScreenCTM();
+  if (!ctm || !ctm.a) return;
+  const fs = Math.ceil(24 / ctm.a * 10) / 10, gap = 4 / ctm.a, STEPS = 8;
+  const jobs = [];
+  svg.querySelectorAll('text').forEach(tx => {
+    const r = byAbbr[tx.dataset.id];
+    const path = svg.querySelector('path[data-id="' + tx.dataset.id + '"]');
+    if (!r || !path) { tx.remove(); return; }
+    tx.style.fontSize = fs + 'px';
+    const second = tx.lastChild;
+    if (r.change) { second.textContent = signed(r.change); second.setAttribute('dy', String(Math.round(fs * 1.05 * 10) / 10)); second.setAttribute('class', ''); }
+    else second.remove();
+    const b = tx.getBBox(), pb = path.getBBox();
+    const roomX = pb.width - 2 - b.width, roomY = pb.height - 2 - b.height;
+    const spots = [];
+    const share = (x, y) => {          // how much of the label lies on the state: 7 by 5 points
+      let on = 0;
+      const p = svg.createSVGPoint();
+      for (let i = 0; i < 7; i++) for (let k = 0; k < 5; k++) {
+        p.x = x + b.width * i / 6; p.y = y + b.height * k / 4;
+        if (path.isPointInFill(p)) on++;
+      }
+      return on / 35;
+    };
+    const add = (x, y) => {
+      const on = share(x, y);
+      if (on >= 0.6) spots.push({ x, y, score: on - 0.15 * Math.hypot(x - b.x, y - b.y) / Math.max(pb.width, pb.height) });
+    };
+    if (roomX >= 0 && roomY >= 0) {
+      if (b.x >= pb.x + 1 && b.y >= pb.y + 1 && b.x <= pb.x + 1 + roomX && b.y <= pb.y + 1 + roomY) add(b.x, b.y);
+      for (let i = 0; i <= STEPS; i++) for (let k = 0; k <= STEPS; k++) add(pb.x + 1 + roomX * i / STEPS, pb.y + 1 + roomY * k / STEPS);
+    }
+    spots.sort((p, q) => q.score - p.score);
+    jobs.push({ tx, b, spots });
+  });
+  const placed = [];
+  jobs.sort((p, q) => p.spots.length - q.spots.length);
+  for (const { tx, b, spots } of jobs) {
+    const at = spots.find(p => placed.every(o => p.x + b.width + gap <= o.x || o.x + o.w + gap <= p.x || p.y + b.height <= o.y || o.y + o.h <= p.y));
+    if (!at) { tx.remove(); continue; }
+    placed.push({ x: at.x, y: at.y, w: b.width, h: b.height });
+    if (at.x !== b.x || at.y !== b.y) tx.setAttribute('transform', 'translate(' + (at.x - b.x).toFixed(1) + ' ' + (at.y - b.y).toFixed(1) + ')');
+  }
+}
+$('lpTable').addEventListener('click', () => { stageView = 'table'; stagePage = 0; renderLab(); });
+$('lpMapBtn').addEventListener('click', () => { stageView = 'map'; renderLab(); });
+$('lpBack').addEventListener('click', () => { stagePage = Math.max(0, stagePage - 1); renderLab(); });
+$('lpMore').addEventListener('click', () => { stagePage++; renderLab(); });
+
+window.addEventListener('resize', () => { if (state.lab && state.lab.open && $('lab').classList.contains('is-fullscreen')) renderLab(); });
+
+if (window.Stage) {
+  labStage = window.Stage.mount($('lab'), {
+    enterButton: $('labEnter'), exitButton: $('labExit'),
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    hotkeysWhenActive: true,
+    enabled: () => !!(state.lab && state.lab.open),
+    hotkeys: {
+      ArrowRight: () => { if (stageView === 'table') { stagePage++; renderLab(); } },
+      ArrowLeft: () => { if (stageView === 'table') { stagePage = Math.max(0, stagePage - 1); renderLab(); } },
+      t: () => { stageView = stageView === 'table' ? 'map' : 'table'; stagePage = 0; renderLab(); },
+    },
+    onChange: () => { if (state.lab && state.lab.open) renderLab(); },
+  });
+} else {
+  $('labEnter').hidden = true;
+}
 render();
 drawMap();
 </script>

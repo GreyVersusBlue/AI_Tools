@@ -311,6 +311,141 @@ eq(L.PATHS_MAX_OPEN, 40, 'the panel gives up above 40 open units');
   eq(L.cleanState({ view: 'cartogram' }).view, 'map', 'an unknown view is the map');
 }
 
+/* 9. the House apportionment lab (WH14, AI-487): the populations, the method, the electoral votes */
+{
+  const P = D.APPORTIONMENT_POPULATION;
+  // typed again here from the Bureau's Table 1 seat column (a different column from the populations in ecm-data.js)
+  const SEATS435 = {
+    2020: { AK: 1, AL: 7, AR: 4, AZ: 9, CA: 52, CO: 8, CT: 5, DE: 1, FL: 28, GA: 14, HI: 2, IA: 4, ID: 2, IL: 17, IN: 9, KS: 4, KY: 6, LA: 6, MA: 9, MD: 8, ME: 2, MI: 13, MN: 8, MO: 8, MS: 4, MT: 2, NC: 14, ND: 1, NE: 3, NH: 2, NJ: 12, NM: 3, NV: 4, NY: 26, OH: 15, OK: 5, OR: 6, PA: 17, RI: 2, SC: 7, SD: 1, TN: 9, TX: 38, UT: 4, VA: 11, VT: 1, WA: 10, WI: 8, WV: 2, WY: 1 },
+    2010: { AK: 1, AL: 7, AR: 4, AZ: 9, CA: 53, CO: 7, CT: 5, DE: 1, FL: 27, GA: 14, HI: 2, IA: 4, ID: 2, IL: 18, IN: 9, KS: 4, KY: 6, LA: 6, MA: 9, MD: 8, ME: 2, MI: 14, MN: 8, MO: 8, MS: 4, MT: 1, NC: 13, ND: 1, NE: 3, NH: 2, NJ: 12, NM: 3, NV: 4, NY: 27, OH: 16, OK: 5, OR: 5, PA: 18, RI: 2, SC: 7, SD: 1, TN: 9, TX: 36, UT: 4, VA: 11, VT: 1, WA: 10, WI: 8, WV: 3, WY: 1 },
+  };
+  // the Bureau's priority-value files, seats 431 to 440: [house seat, state, the state's seat number, priority value]
+  // 2020: 2020PriorityValues.xlsx (to the decimals given); 2010: PriorityValues2010.pdf (whole numbers)
+  const PRIORITY = {
+    2020: [[431, 'OR', 6, 774388.41], [432, 'CO', 8, 772675.10], [433, 'CA', 52, 768516.94], [434, 'MT', 2, 767498.65], [435, 'MN', 8, 762997.71],
+      [436, 'NY', 27, 762994.35], [437, 'OH', 16, 762257.86], [438, 'TX', 39, 758071.46], [439, 'FL', 29, 756977.10], [440, 'AZ', 10, 754616.74]],
+    2010: [[431, 'FL', 27, 713364], [432, 'WA', 10, 711868], [433, 'TX', 36, 711857], [434, 'CA', 53, 711308], [435, 'MN', 8, 710231],
+      [436, 'NC', 14, 709063], [437, 'MO', 9, 708459], [438, 'NY', 28, 706337], [439, 'NJ', 13, 705164], [440, 'MT', 2, 703158]],
+  };
+  const stateAbbrs = D.STATES.map(s => s.abbr).filter(a => a !== 'DC').sort();
+  eq(sum(P[2020]), 331108434, '2020 apportionment populations total 331,108,434 (Table 1)');
+  eq(sum(P[2010]), 309183463, '2010 apportionment populations total 309,183,463 (Table 1)');
+  for (const y of ['2020', '2010']) {
+    eq(Object.keys(P[y]).sort(), stateAbbrs, y + ': 50 states, no District of Columbia');
+    for (const a of stateAbbrs) ok(Number.isInteger(P[y][a]) && P[y][a] > 500000 && P[y][a] < 40000000, y + ' ' + a + ' population is a plausible whole number');
+    const hh = L.huntingtonHill(P[y], 435);
+    eq(hh.seats, SEATS435[y], y + ': 435 seats give the Bureau\'s seats to all 50 states');
+    eq(sum(hh.seats), 435, y + ': 435 seats are handed out');
+    eq(hh.order.length, 385, y + ': 385 seats after the first one each');
+    eq(hh.order.map(e => e.house), Array.from({ length: 385 }, (_, i) => 51 + i), y + ': the order numbers the seats 51 to 435');
+    // the self-check of the typed populations: seats + 2 is the electoral-vote table
+    const ev = L.electoralVotes(P[y], hh.seats);
+    for (const a of stateAbbrs) eq(ev.votes[a], D.APPORTIONMENTS[y].votes[a], y + ' ' + a + ': seats + 2 is the electoral-vote table');
+    eq(ev.dc, D.APPORTIONMENTS[y].votes.DC, y + ': the District has 3');
+    eq([ev.total, ev.majority], [538, 270], y + ': 538 votes, 270 to win at 435');
+    // the Bureau's priority values for the last ten seats
+    const win = L.huntingtonHill(P[y], 440).order.filter(e => e.house >= 431);
+    for (const [house, abbr, n_, pv] of PRIORITY[y]) {
+      const e = win.find(x => x.house === house);
+      eq([e.abbr, e.n], [abbr, n_], y + ': seat ' + house + ' goes to ' + abbr + ' as its ' + n_ + 'th');
+      ok(Math.abs(e.priority - pv) < (Number.isInteger(pv) ? 0.5 : 0.006), y + ': seat ' + house + ' priority ' + e.priority + ' is the Bureau\'s ' + pv);
+    }
+    // every state has at least one seat at every size, and one more seat is exactly one more state-seat
+    for (const size of [50, 51, 100, 385, 435, 436, 535, 573, 700]) {
+      const r = L.huntingtonHill(P[y], size);
+      eq(sum(r.seats), size, y + ': ' + size + ' seats gives ' + size);
+      ok(Object.values(r.seats).every(v => v >= 1), y + ': every state has a seat at ' + size);
+    }
+    // a bigger House never takes a seat away from a state
+    let prev = L.huntingtonHill(P[y], 385).seats;
+    for (let size = 386; size <= 700; size++) {
+      const r = L.huntingtonHill(P[y], size).seats;
+      let more = 0, fewer = 0;
+      for (const a of stateAbbrs) { if (r[a] > prev[a]) more++; if (r[a] < prev[a]) fewer++; }
+      if (more !== 1 || fewer !== 0) { ok(false, y + ': size ' + size + ' adds exactly one seat and takes none (added ' + more + ', lost ' + fewer + ')'); break; }
+      prev = r;
+    }
+  }
+  ok(true, 'House sizes 386 to 700 each add one seat and take none, both censuses');
+  // the last seats
+  const last = y => L.huntingtonHill(P[y], 436).order.slice(-2);
+  eq(last('2020').map(e => [e.house, e.abbr]), [[435, 'MN'], [436, 'NY']], '2020: seat 435 is Minnesota\'s, seat 436 would be New York\'s');
+  eq(last('2010').map(e => [e.house, e.abbr]), [[435, 'MN'], [436, 'NC']], '2010: seat 435 is Minnesota\'s, seat 436 would be North Carolina\'s');
+  eq(L.missedBy(last('2020')[0], last('2020')[1]), 89, '2020: New York missed the 435th seat by 89 people');
+  ok(L.missedBy(last('2010')[0], last('2010')[1]) > 15000, '2010: North Carolina missed it by more than 15,000');
+  // missedBy is the exact threshold: one fewer person is not enough, that many wins
+  for (const y of ['2020', '2010']) {
+    const [w, l] = last(y);
+    const x = L.missedBy(w, l);
+    const beat = (pop) => BigInt(pop) ** 2n * BigInt(w.n * (w.n - 1)) > BigInt(w.pop) ** 2n * BigInt(l.n * (l.n - 1));
+    ok(beat(l.pop + x) && !beat(l.pop + x - 1), y + ': missedBy is exact (' + x + ')');
+  }
+  // the Wyoming rule
+  eq(L.wyomingSize(P[2020]), 573, '2020: the Wyoming rule is a House of 573 (331,108,434 / 577,719 = 573.1)');
+  eq(L.wyomingSize(P[2010]), 544, '2010: the Wyoming rule is a House of 544');
+  eq(L.huntingtonHill(P[2020], 573).seats.WY, 1, '2020: Wyoming has one seat at 573');
+  eq(L.huntingtonHill(P[2020], 535).seats.WY, 1, '2020: and at 535');
+  eq(sum(L.huntingtonHill(P[2020], 535).seats), 535, '535 gives 535 seats');
+  // exact arithmetic: two states with the same priority are compared exactly and a tie goes to the larger population, then the name
+  eq(L.huntingtonHill({ AA: 200, BB: 100 }, 3).seats, { AA: 2, BB: 1 }, 'one seat each, then the larger priority');
+  eq(L.huntingtonHill({ AA: 1000, BB: 1000 }, 3).seats, { AA: 2, BB: 1 }, 'an exact tie goes to the name that comes first');
+  eq(L.huntingtonHill({ AA: 1000, BB: 1000, CC: 1 }, 5).seats, { AA: 2, BB: 2, CC: 1 }, 'the next seat goes to the other tied state');
+  eq(L.huntingtonHill({ AA: 1000, BB: 1000 }, 3).order[0].abbr, 'AA', 'the tie order is stated: larger population, then alphabetical');
+  eq(L.huntingtonHill({ ZZ: 2000, AA: 1000, MM: 1 }, 4).seats, { AA: 1, MM: 1, ZZ: 2 }, 'size is the seats asked for');
+  eq(L.huntingtonHill({ AA: 3, BB: 2 }, 4).order.map(e => e.abbr + e.n), ['AA2', 'BB2'], 'tiny populations are compared the same way');
+  // electoral votes at other sizes
+  for (const y of ['2020', '2010']) for (const size of [385, 435, 535, 573, 700]) {
+    const m = L.labModel(y, size);
+    eq(m.seatsTotal, size, y + ' ' + size + ': the seats add to the size');
+    eq(m.ev.total, size + 100 + 3, y + ' ' + size + ': electoral votes = seats + 100 + 3 for the District');
+    eq(m.ev.majority, Math.floor(m.ev.total / 2) + 1, y + ' ' + size + ': a majority is more than half');
+    eq(m.rows.length, 50, y + ' ' + size + ': 50 rows');
+    eq(m.ev.dc, 3, y + ' ' + size + ': the smallest state has one seat, so the District has 3');
+    eq(m.rows.reduce((s, r) => s + r.votes, 0) + m.ev.dc, m.ev.total, y + ' ' + size + ': rows and the District add to the total');
+    eq(m.window.map(e => e.house), Array.from({ length: 10 }, (_, i) => size - 4 + i), y + ' ' + size + ': the window is the seats size-4 to size+5');
+    eq(m.window.filter(e => e.given).length, 5, y + ' ' + size + ': five of the ten are given out');
+    eq(m.rows.reduce((s, r) => s + r.change, 0), size - 435, y + ' ' + size + ': the changes add to the size minus 435');
+    eq(m.last.house, size, y + ' ' + size + ': the last seat is the size');
+  }
+  eq([L.labModel('2020', 435).ev.total, L.labModel('2020', 435).ev.majority], [538, 270], '435: 538 and 270');
+  eq([L.labModel('2020', 535).ev.total, L.labModel('2020', 535).ev.majority], [638, 320], '535: 638 and 320');
+  eq([L.labModel('2020', 385).ev.total, L.labModel('2020', 385).ev.majority], [488, 245], '385: 488 and 245');
+  eq(L.labModel('2020', 435).rows.every(r => r.change === 0), true, 'no change at 435');
+  eq(L.labModel('2020', 435).most.abbr + L.labModel('2020', 435).fewest.abbr, 'DEMT', '2020 at 435: most people per seat Delaware, fewest Montana');
+  eq([L.labModel('2020', 435).most.per, L.labModel('2020', 435).fewest.per], [990837, 542704], '2020 at 435: their people per seat');
+  // the smallest state's second seat is beyond the lab's sizes, and the District's rule at a size where it has two
+  for (const y of ['2020', '2010']) {
+    const wy = L.huntingtonHill(P[y], 2000).order.find(e => e.abbr === 'WY');
+    ok(wy && wy.house > D.LAB_MAX, y + ': Wyoming\'s second seat is seat ' + (wy && wy.house) + ', beyond the lab\'s 700');
+  }
+  const tiny = { AA: 1000, BB: 5000, CC: 7000 };   // AA is the smallest and takes a second seat when the House is large enough
+  const big = L.huntingtonHill(tiny, 40);
+  ok(big.seats.AA >= 2, 'a small test state has two seats at 40');
+  const evb = L.electoralVotes(tiny, big.seats);
+  eq([evb.least, evb.dc, evb.votes.AA], ['AA', big.seats.AA + 2, big.seats.AA + 2], 'where the smallest state has two seats, the District has what it has (4), not 3');
+  eq(L.cleanSize('x'), 435, 'a size that is not a number is 435');
+  eq([L.cleanSize(''), L.cleanSize(null), L.cleanSize(undefined), L.cleanSize('  '), L.cleanSize('abc')], [435, 435, 435, 435, 435], 'empty, null and letters are 435, never 385');
+  eq([L.cleanSize('', 573), L.cleanSize(null, 500), L.cleanSize('abc', 400)], [573, 500, 400], 'empty or letters keep the size in use');
+  eq([L.cleanSize('384'), L.cleanSize('701'), L.cleanSize('500.7'), L.cleanSize('1e3')], [385, 700, 500, 700], '384, 701, 500.7 and 1e3');
+  eq(L.cleanState({ lab: { open: true, size: null } }).lab.size, 435, 'a saved lab with a null size opens at 435');
+  eq(L.cleanState({ lab: { open: true } }).lab.size, 435, 'a saved lab with no size opens at 435');
+  eq([L.cleanSize(100), L.cleanSize(9999), L.cleanSize(535.9)], [385, 700, 535], 'sizes are clamped to 385-700 and whole');
+  // sorting
+  const rows = L.labModel('2020', 435).rows;
+  eq(L.sortRows(rows, 'pop', true)[0].abbr, 'CA', 'sorted by population, largest first: California');
+  eq(L.sortRows(rows, 'per', false)[0].abbr, 'MT', 'sorted by people per seat, smallest first: Montana');
+  eq(L.sortRows(rows, 'name', false)[0].abbr, 'AL', 'sorted by name: Alabama first');
+  eq(L.sortRows(L.labModel('2020', 573).rows, 'change', true)[0].abbr, 'CA', 'sorted by change, biggest first, at 573: California');
+  eq(L.sortRows(rows, 'bogus', false)[0].abbr, 'AL', 'an unknown column is the name');
+  // the saved field
+  eq('lab' in L.cleanState({}), false, 'a state saved before WH14 has no lab field after cleaning');
+  eq(L.cleanState({ lab: { open: true, census: '2010', size: 535, sort: 'pop', desc: true } }).lab, { open: true, census: '2010', size: 535, sort: 'pop', desc: true }, 'a saved lab is kept');
+  eq(L.cleanState({ lab: { open: 'yes', census: '1990', size: 'x', sort: 'zzz', desc: 1 } }).lab, { open: false, census: '2020', size: 435, sort: 'name', desc: false }, 'junk in the lab field falls back to defaults');
+  eq('lab' in L.cleanState({ lab: 5 }), false, 'a lab that is not an object is dropped');
+  const old = L.cleanState({ apportionment: '2010', assign: { TX: 'A' }, view: 'tiles' });
+  eq([old.apportionment, old.assign, old.view], ['2010', { TX: 'A' }, 'tiles'], 'an old state keeps its map, census and view');
+}
+
 if (bad.length) {
   console.error('FAIL ecm-logic: ' + bad.length + ' of ' + n);
   for (const b of bad) console.error('  - ' + b);
