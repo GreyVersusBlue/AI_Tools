@@ -315,6 +315,11 @@ for (const n of M.SIZES) for (const k of OFFER[n]) {
   eq(M.encodePlan([0, 1, 2]), '012', 'encodePlan');
 }
 
+// ---- the words follow a swap ----
+eq(M.presetWhat('B', false), M.PRESETS[1].what, 'presetWhat unswapped is the text');
+ok(/^Cracking Purple: the 40 Purple voters/.test(M.presetWhat('B', true)) && /Purple is a minority in all five/.test(M.presetWhat('B', true)), 'swapped, the colours in the words swap: ' + M.presetWhat('B', true));
+ok(/Packing Orange/.test(M.presetWhat('C', true)) && /Purple wins 3 of 5 seats/.test(M.presetWhat('C', true)), 'swapped plan C: ' + M.presetWhat('C', true));
+
 // ---- words ----
 eq(M.voters(1), '1 voter', 'one voter'); eq(M.voters(20), '20 voters', '20 voters');
 {

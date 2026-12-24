@@ -248,6 +248,12 @@
   ];
   PRESETS.forEach(function (p) { p.districts = p.plan.split('').map(Number); });
 
+  /* The words of a preset for the voters as they are: with the colours swapped, the 60-voter colour is Orange. */
+  function presetWhat(id, swapped) {
+    var p = presetById(id);
+    if (!p || !swapped) return p ? p.what : '';
+    return p.what.replace(/Purple|Orange/g, function (m) { return m === 'Purple' ? 'Orange' : 'Purple'; });
+  }
   function presetById(id) {
     for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
     return null;
@@ -294,7 +300,7 @@
     districtCounts: districtCounts, offered: offered, target: target, range: range, neighbours: neighbours, piecesOf: piecesOf,
     check: check, percent: percent, shareLine: shareLine, voters: voters, needsText: needsText, winnerName: winnerName, seatWord: seatWord,
     lineCells: lineCells, makeVoters: makeVoters, swapColours: swapColours, purpleChoices: purpleChoices,
-    PRESET_VOTERS: PRESET_VOTERS, PRESETS: PRESETS, presetById: presetById, presetResult: presetResult,
+    PRESET_VOTERS: PRESET_VOTERS, PRESETS: PRESETS, presetById: presetById, presetWhat: presetWhat, presetResult: presetResult,
     encodePlan: encodePlan, decodePlan: decodePlan, cleanName: cleanName, validateRecord: validateRecord
   };
 })(typeof window !== 'undefined' ? window : globalThis);

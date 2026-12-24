@@ -441,7 +441,7 @@ const CL_154 = s => {
 export const PARTS = {
   1: ['063', '023', '040', '016', '094', '132', '134', '101', '105', '112', '110', '111', '157', '116', '084', '148', '114', '140', '142'],
   2: ['049', '064', '092', '097', '118', '120', '121', '098', '100', '107', '108', '117', '090', '141', '146', '147', '150', '126', '143'],
-  3: ['076', '051', '070', '018', '096', '133', '122', '129', '109', '137', '082', '138', '159', '160', '102', '139', '013'],
+  3: ['076', '051', '070', '018', '096', '133', '122', '129', '109', '137', '082', '138', '159', '160', '102', '139', '013', '163'],
   4: ['077', '019', '017', '046', '130', '135', '136', '123', '099', '113', '124', '151', '144', '088', '047', '048', '153', '158', '161'],
   5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154', '162'],
 };
@@ -1840,6 +1840,22 @@ export const TOOLS = [
     // what Ctrl+P finds at rest: nothing built (beforeprint builds the sheet)
     rest: () => String(document.querySelectorAll('#printArea > *').length),
     states: [{ name: 'a first visit: the sheet and its key', pages: [2] }],
+  },
+  {
+    // 163 (AI-489, WH18): portrait Letter; the blank grid (this grid's voters, the rules, room for the counts) and the outcomes and key on a page
+    // of its own. The sheet is built when asked for and put away when the preview closes (`clears`). `what` picks the "What to print" choice.
+    // Nothing the print needs is stored.
+    n: '163', file: '163-redistricting-grid.html', clears: true, printBlock: true, piece: '.rdg-print h3, .rdg-print .plan', paper: LETTER,
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '', rest: true }],
+    wiring: [/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}, onClose: dropSheet \}\)/],
+    store: () => [],
+    rest: () => String(document.querySelectorAll('#printArea > *').length),
+    after: async (page, s) => { if (s.what) await page.selectOption('#printWhat', s.what); },
+    states: [
+      { name: 'the blank grid alone (the default: the outcomes show results)', pages: [1] },
+      { name: 'the blank grid, then the outcomes and key', what: 'both', pages: [2] },
+      { name: 'the outcomes and key alone', what: 'key', pages: [1] },
+    ],
   },
   {
     // 156 (AI-455, WM01): portrait Letter; a seeded sheet of 4 or 6 graphs, each with a box for its equation, on one page, and its
