@@ -145,11 +145,11 @@ function check(M) {
     const t4 = M.market({ a: 70, b: 1, c: -25, d: 0.5 }), sh = M.shift(t4, 'demand', -1, 20);   // t4 carries $20; shifted left it carries $15
     ok(!sh.ok && /sellers would keep less than \$0/.test(sh.why), 'a shift that would leave sellers keeping less than $0 under the tax is refused with the reason: ' + sh.why); }
   { // the identity with the floored areas: 5,000 taxes and 5,000 controls on markets with negative intercepts, areas summed numerically
-    const r = rng(77); let worst = 0, n = 0, negs = 0;
+    const r = rng(77); let worst = 0, negs = 0;
     for (let i = 0; i < 5000; i++) {
       let m; do { m = M.market({ a: 40 + 5 * Math.floor(r() * 60), b: 0.5 + 0.25 * Math.floor(r() * 7), c: -150 + 5 * Math.floor(r() * 30), d: 0.5 + 0.25 * Math.floor(r() * 7) }); } while (!M.inRange(m));
       const e = M.equilibrium(m), t = 1 + Math.floor(r() * 30), tx = M.tax(m, t), kind = r() < 0.5 ? 'ceiling' : 'floor', price = Math.floor(r() * 101);
-      const total = integral(m, 0, e.q, x => demandAt(m, x) - costAt(m, x)); n++;
+      const total = integral(m, 0, e.q, x => demandAt(m, x) - costAt(m, x));
       if (tx.ok) { const nu = numeric(m, tx.qT, tx.pBuyers, tx.pSellers); worst = Math.max(worst, Math.abs(nu.cs + nu.ps + nu.rev + nu.dwl - total), Math.abs(tx.cs - nu.cs), Math.abs(tx.ps - nu.ps), Math.abs(tx.dwl - nu.dwl), Math.abs(tx.cs + tx.ps + tx.revenue + tx.dwl - total)); }
       const o = M.outcome(m, { ctl: { kind, price } }), c = M.control(m, { kind, price }), p = c.binds ? c.price : e.p, nu = numeric(m, o.q, p, p);
       worst = Math.max(worst, Math.abs(nu.cs + nu.ps + nu.dwl - total), Math.abs(o.cs - nu.cs), Math.abs(o.ps - nu.ps), Math.abs(o.dwl - nu.dwl), Math.abs(o.cs + o.ps + o.dwl - total));

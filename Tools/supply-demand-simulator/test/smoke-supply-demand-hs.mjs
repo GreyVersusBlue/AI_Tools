@@ -211,7 +211,6 @@ try {
 
   /* ═══ FIX PASS 1 ═══ */
   /* ── a tax and a price control are never held together: one place settles the state after every change ── */
-  const heldBoth = () => page.evaluate(() => { const S = window.sd.state; return S.tax > 0 && (S.ctl.kind !== 'none' || !S.hs); });
   await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
   await page.evaluate(() => { const sd = window.sd; sd.setHs(true); sd.setTax(10); sd.shiftBy('demand', 1); sd.setHs(false); sd.undo(); });
   eq(await page.evaluate(() => [window.sd.state.hs, window.sd.state.tax]), [false, 0], 'tax 10, shift, High school off, Undo: the tax is not held without its view');
@@ -263,7 +262,7 @@ try {
   await page.evaluate(() => { window.sd.setHs(true); window.sd.applyPreset('supply', 'steeper'); });
   eq([await rd('cs'), await rd('ps')], ['$800', '$1,375'], 'steeper supply at the defaults (supply P = -30 + 2Q): producer surplus $1,375, not $1,600 - costs below $0 count as $0');
   ok((await labels()).some(l => /^area-ps:.*\$1,375$/.test(l)), 'the number on the picture is the same');
-  ok(/does not exist/.test(await page.textContent('#floorNote')) && await vis('#floorNote'), 'and one sentence says why (only here)');
+  ok(/counts the cost of those units as \$0/.test(await page.textContent('#floorNote')) && await vis('#floorNote'), 'and one sentence says why (only here)');
   eq(await page.evaluate(() => { const o = window.sd.hsOut().polys.ps.pts; return o.map(p => [Math.round(p.q * 100) / 100, Math.round(p.p * 100) / 100]); }), [[0, 0], [15, 0], [40, 50], [0, 50]], 'the area drawn is the same shape: from the quantity axis at 15 units');
   await page.evaluate(() => { window.sd.setControl('ceiling', 0); });
   eq([await rd('ps'), await vis('#outsHs [data-sim-readout="ps"]'), (await areas()).includes('ps')], ['$0', true, false], 'a $0 ceiling: producer surplus is $0 (its readout says so; nothing is drawn or labelled)');
