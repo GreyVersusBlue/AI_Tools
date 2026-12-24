@@ -162,7 +162,9 @@ const code = src.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, ''
 ok(/href="\.\.\/_shared\/print-area\.css"/.test(src), 'links _shared/print-area.css');
 ok(/href="\.\.\/_shared\/print-kit\.css"/.test(src), 'links _shared/print-kit.css');
 ok(/src="\.\.\/_shared\/print-kit\.js"/.test(src), 'loads _shared/print-kit.js');
-ok(!/@media\s+print/.test(code), 'has no @media print block of its own');
+// AI-470's failed-save line (#saveFail) is the one thing the page hides from print itself.
+ok(/@media\s+print\s*\{\s*#saveFail\s*\{\s*display:\s*none\s*!important;\s*\}\s*\}/.test(code), 'hides only its failed-save line from print');
+ok(!/@media\s+print/.test(code.replace(/@media\s+print\s*\{\s*#saveFail\s*\{\s*display:\s*none\s*!important;\s*\}\s*\}/, '')), 'has no other @media print block of its own');
 ok(!/@page/.test(code), 'writes no @page rule of its own (PrintKit.setPage does)');
 ok(src.indexOf('print-kit.css') < src.indexOf('<style>') && src.indexOf('print-area.css') < src.indexOf('print-kit.css'), 'print-area.css, then print-kit.css, are linked before the inline <style>');
 ok(!/page-break|break-inside|break-after|flex-wrap:\s*wrap;\s*}\s*\.print-station-grid|\.pp-\d/.test(code), 'the columns, the cut into pages and the page breaks are the kit\'s, not the page\'s');

@@ -715,7 +715,7 @@ export const TOOLS = [
     ],
   },
   {
-    n: '018', file: '018-qr-scavenger-hunt-builder.html', paper: LETTER, calls: 1, canvases: true,
+    n: '018', file: '018-qr-scavenger-hunt-builder.html', printBlock: true, paper: LETTER, calls: 1, canvases: true,
     wiring: [/PrintKit\.preview\(\{ trigger: pair\.preview, onClose: atRest, onPrint: function \(\) \{ pair\.print\.click\(\); \} \}\)/,
       /function atRest\(\) \{ showSection\(els\.printStationArea\); \}/, /window\.addEventListener\('afterprint', atRest\)/],
     buttons: [
@@ -1130,7 +1130,7 @@ export const TOOLS = [
   {
     // 121 (AI-191): one .pk-page, the results (device, trials, sentence, chart, table) or a blank tally sheet. The settings are
     // stored; the run is not, so each state presses the run buttons (a seeded run, so the chart and table are the same each time).
-    n: '121', file: '121-probability-lab.html', piece: '.pl-sheet', paper: LETTER,
+    n: '121', file: '121-probability-lab.html', printBlock: true, piece: '.pl-sheet', paper: LETTER,
     store: s => [['plab_settings_v1', JSON.stringify(s.set)]],
     after: async (page, s) => {
       await page.waitForSelector('body[data-ready="yes"]');
@@ -1213,7 +1213,7 @@ export const TOOLS = [
   {
     // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
     // stored, so each state feeds its inputs through the page's own box.
-    n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
+    n: '099', file: '099-function-machine.html', printBlock: true, piece: '.fm-sheet tbody tr', paper: LETTER,
     buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '' }],
     store: s => [['fmach:settings', JSON.stringify({ level: s.level, key: s.key })]],
     after: async (page, s) => {
@@ -1377,7 +1377,7 @@ export const TOOLS = [
   {
     // 137 (AI-259): portrait Letter, the worked solution: the start, each step done to both sides and the check.
     // The equation and the steps are never stored, so each state is typed on the page; a one-sided step is never printed.
-    n: '137', file: '137-equation-balance.html', piece: '.eb-sheet li, .eb-sheet .eb-check, .eb-sheet .eb-open', paper: LETTER,
+    n: '137', file: '137-equation-balance.html', printBlock: true, piece: '.eb-sheet li, .eb-sheet .eb-check, .eb-sheet .eb-open', paper: LETTER,
     buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' the steps', label: 'Preview the steps' }],
     wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
     store: () => [],
@@ -1582,7 +1582,7 @@ export const TOOLS = [
     // 138 (AI-260): landscape Letter, one page: the board, the steps and rules, the area and perimeter, the table.
     // The polygon is never stored, so `after` presses Example triangle and applies the moves; before that Print,
     // Preview and Snapshot are off.
-    n: '138', file: '138-transformations-board.html', piece: '.tb-print', calls: 2, paper: [LETTER[1], LETTER[0]],
+    n: '138', file: '138-transformations-board.html', printBlock: true, piece: '.tb-print', calls: 2, paper: [LETTER[1], LETTER[0]],
     // WM14: Preview student sheet is the second button: the figure on a blank plane, and with steps a key page after it.
     buttons: [
       { preview: 'previewBtn', print: 'printBtn', what: ' board', label: 'Preview board' },

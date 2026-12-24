@@ -39,7 +39,7 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got $
 const server = await serve(PORT);
 const browser = await launch();
 const problems = [];
-const scratch = fs.mkdtempSync(path.join(process.env.HOME || os.homedir(), '.cache', 'selector-scratch', 'AI-479', 'pdf-'));
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tape-practice-pdf-'));
 
 async function open(opts = {}) {
   const page = await prepPage(browser, BASE, { width: opts.width || 1280, height: opts.height || 800 });
