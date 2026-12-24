@@ -126,10 +126,10 @@ try {
     const page = await open();
     const spec = PR.byId('grain-machines').spec, d = M.defaultTrade(spec), res = M.afterTrade(spec, d.rate, d.lots);
     const later = {
-      0: [/cost/i, /advantage/i, /Specialize \(|Specialize$/, /After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World totals/],
-      1: [/comparative/i, /absolute/i, /After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World totals/, /every worker makes/i],
-      2: [/After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World totals/, /every worker makes/i, /between their two costs/],
-      3: [/After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World totals/, /between their two costs/],
+      0: [/cost/i, /advantage/i, /Specialize \(|Specialize$/, /After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World, no trade/],
+      1: [/comparative/i, /absolute/i, /After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World, no trade/, /every worker makes/i],
+      2: [/After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World, no trade/, /every worker makes/i, /between their two costs/],
+      3: [/After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World, no trade/, /between their two costs/],
     };
     const labelKinds = { 0: [], 1: [], 2: [], 3: ['spec'] };
     for (let s = 0; s <= 3; s++) {
@@ -165,10 +165,10 @@ try {
     eq(await page.$eval('#lots', i => i.max), '6', 'and set on the box');
     ok((await text(page, '#t0')).includes('Sells 30 tons of grain and gets 9 machines'), 'Aurelia sells 30 and gets 9: ' + await text(page, '#t0'));
     ok((await text(page, '#t1')).includes('Buys 30 tons of grain and pays 9 machines'), 'Brightmoor buys 30 and pays 9');
-    eq(await text(page, '#worldLine'), 'World totals: grain 70 → 100, machines 15 → 20.', 'the world totals add up');
+    eq(await text(page, '#worldLine'), 'World, no trade \u2192 specialized: grain 70 \u2192 100, machines 15 \u2192 20.', 'the world totals add up');
     // a refused rate says why and changes nothing
     await page.selectOption('#rateSel', '1/20'); await settle(page, 120);
-    ok((await text(page, '#refusal')).startsWith('Not allowed: 20 tons of grain for 1 machine is too low. Aurelia gives up 0.1 machine'), 'a rate below the range is refused with the reason: ' + await text(page, '#refusal'));
+    ok((await text(page, '#refusal')).startsWith('Not allowed: 20 tons of grain for 1 machine is too low (only 0.05 machine for each ton of grain, less than 0.1 machine). Aurelia gives up 0.1 machine'), 'a rate below the range is refused with the reason: ' + await text(page, '#refusal'));
     ok((await text(page, '#live')).startsWith('Not allowed'), 'the refusal is spoken');
     eq(await page.$eval('#rateSel', s => s.value), '3/10', 'the rate goes back');
     eq(await page.$eval('#lots', i => i.value), '3', 'and the amount is as it was');
@@ -232,10 +232,10 @@ try {
     await page2.context().close();
     // equal costs
     const page3 = await open({ store: [[KEY, rec({ preset: 'equal-costs', step: 3 })]] });
-    ok((await text(page3, '#topCaption')).includes('nothing for either country to specialize in'), 'Specialize: nothing to specialize in');
+    ok((await text(page3, '#topCaption')).includes('specializing helps neither country'), 'Specialize: specializing helps neither');
     eq(await page3.$$eval('.ppf-spec', e => e.length), 0, 'no specialization point is drawn');
     await step(page3, 4);
-    ok((await text(page3, '#topCaption')).startsWith('No rate helps either country'), 'Trade: no rate helps');
+    ok((await text(page3, '#topCaption')).startsWith('No rate helps both countries'), 'Trade: no rate helps');
     ok(await page3.isHidden('#tradeBar'), 'no trade controls are offered');
     await step(page3, 5);
     ok((await text(page3, '#topCaption')).includes('There is no gain from trade here, so no gain is drawn.'), 'Gains: no gain, none drawn');

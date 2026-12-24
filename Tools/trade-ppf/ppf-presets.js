@@ -22,7 +22,7 @@
   var SCARVES = good('scarf', 'scarves', 'scarves', 'Scarves');
 
   var PRESETS = [
-    { id: 'grain-machines', title: 'Grain and machines', blurb: 'The countries of the trade negotiation: Aurelia is better at grain, Brightmoor at machines, and each is better at one.',
+    { id: 'grain-machines', title: 'Grain and machines', blurb: 'Aurelia makes more grain per worker and Brightmoor more machines per worker, and each has the lower opportunity cost in its own good.',
       spec: { goods: { a: GRAIN, b: MACHINES }, countries: [country('Aurelia', 10, 10, 1), country('Brightmoor', 10, 4, 2)] } },
     { id: 'better-at-both', title: 'One country better at both', blurb: 'Tessara makes more of both goods per worker, yet each country still has a comparative advantage in one good.',
       spec: { goods: { a: FISH, b: CLOTH }, countries: [country('Tessara', 10, 3, 3), country('Wynmark', 20, 1, 2)] } },

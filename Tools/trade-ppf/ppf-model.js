@@ -213,10 +213,10 @@
     var rg = tradeRange(spec), e = rg.exporter, i = rg.importer, E = nm(spec, e), I = nm(spec, i);
     var w = rateWords(spec, rate), unit = '1 ' + A.one;
     if (kind === 'outside-low') {
-      return { ok: false, kind: kind, better: e, words: 'Not allowed: ' + w + ' is too low. ' + E + ' gives up ' + phrase(B, rg.lo) + ' to make ' + unit + ', so it would not sell ' + A.short + ' for less than that. At this rate ' + E + ' does better making ' + B.short + ' itself.' };
+      return { ok: false, kind: kind, better: e, words: 'Not allowed: ' + w + ' is too low (only ' + phrase(B, rateFrac(rate)) + ' for each ' + A.one + ', less than ' + phrase(B, rg.lo) + '). ' + E + ' gives up ' + phrase(B, rg.lo) + ' to make ' + unit + ', so it would not sell ' + A.short + ' for less than that. At this rate ' + E + ' does better making ' + B.short + ' itself.' };
     }
     if (kind === 'outside-high') {
-      return { ok: false, kind: kind, better: i, words: 'Not allowed: ' + w + ' is too high. ' + I + ' can make ' + unit + ' itself by giving up ' + phrase(B, rg.hi) + ', so it would not pay more than that. At this rate ' + I + ' does better making ' + A.short + ' itself.' };
+      return { ok: false, kind: kind, better: i, words: 'Not allowed: ' + w + ' is too high (' + phrase(B, rateFrac(rate)) + ' for each ' + A.one + ', more than ' + phrase(B, rg.hi) + '). ' + I + ' can make ' + unit + ' itself by giving up ' + phrase(B, rg.hi) + ', so it would not pay more than that. At this rate ' + I + ' does better making ' + A.short + ' itself.' };
     }
     if (kind === 'low-end') {
       return { ok: true, kind: kind, better: null, words: w + ' is exactly what ' + E + ' gives up to make ' + A.short + ', so ' + E + ' gains nothing and ' + I + ' gets all of the gain.' };
@@ -364,7 +364,7 @@
   }
   function noGainWords(spec) {
     var c0 = opportunityCost(spec.countries[0]);
-    return 'The countries give up the same amount: in both, 1 ' + spec.goods.a.one + ' costs ' + phrase(spec.goods.b, c0.a) + '. No rate helps either country, so there is no gain from trade, and there is nothing to specialize in or trade.';
+    return 'The countries give up the same amount: in both, 1 ' + spec.goods.a.one + ' costs ' + phrase(spec.goods.b, c0.a) + '. No rate helps both countries: at that rate each gets exactly what it gives up, and at any other rate one country is worse off than on its own and would refuse. So there is no gain from trade: neither country has a reason to specialize or to trade.';
   }
   function rangeWords(spec) {
     var rg = tradeRange(spec);
@@ -415,7 +415,7 @@
       if (d.n === 0) return 'the same ' + G.short;
       return diffWords(G, d);
     }
-    return 'The world (both countries together) has ' + one(A, w.before.a, w.after.a) + ' and ' + one(B, w.before.b, w.after.b) + ' than before. What ' + nm(spec, res.exporter) + ' sells, ' + nm(spec, res.importer) + ' buys: ' + ph(A, res.sell) + ', and the other way, ' + ph(B, res.buy) + '.';
+    return 'With each country specializing, the world (both countries together) makes ' + one(A, w.before.a, w.after.a) + ' and ' + one(B, w.before.b, w.after.b) + ' than with no trade. The trade itself only moves goods between the countries: what ' + nm(spec, res.exporter) + ' sells, ' + nm(spec, res.importer) + ' buys (' + ph(A, res.sell) + '), and the other way (' + ph(B, res.buy) + ').';
   }
   function limitsWords() {
     return 'This model leaves out the cost of moving goods between countries, and who inside a country gains or loses. The straight frontier is a simplification: it assumes the cost of one good in terms of the other stays the same.';
@@ -436,12 +436,12 @@
       if (ca[g] === i) comp.push(spec.goods[g].short);
     });
     var a = 'Absolute advantage: ' + (abs.length === 2 ? 'both goods' : abs.length ? abs[0] : 'none') + (same.length ? ' (' + same.join(' and ') + ' equal per worker)' : '') + '.';
-    var c = 'Comparative advantage: ' + (ca.equal ? 'none, the costs are equal' : comp.length ? comp[0] : 'none') + '.';
+    var c = 'Comparative advantage: ' + (ca.equal ? 'none (the costs are equal)' : comp.length ? comp[0] : 'none') + '.';
     return [a, c];
   }
   function worldShort(spec, res) {
     var w = res.world;
-    return 'World totals: ' + spec.goods.a.short + ' ' + fmt(w.before.a) + ' \u2192 ' + fmt(w.after.a) + ', ' + spec.goods.b.short + ' ' + fmt(w.before.b) + ' \u2192 ' + fmt(w.after.b) + '.';
+    return 'World, no trade \u2192 specialized: ' + spec.goods.a.short + ' ' + fmt(w.before.a) + ' \u2192 ' + fmt(w.after.a) + ', ' + spec.goods.b.short + ' ' + fmt(w.before.b) + ' \u2192 ' + fmt(w.after.b) + '.';
   }
   function tradeShort(spec, res, i) {
     var A = spec.goods.a, B = spec.goods.b;
@@ -473,13 +473,13 @@
       out.top = 'Absolute advantage is more output per worker. Comparative advantage is the lower opportunity cost.' + (bothWords(spec) ? ' ' + bothWords(spec) : '');
       out.countries = [0, 1].map(function (i) { return advLines(spec, i).join(' '); });
     } else if (step === 3) {
-      if (equal) { out.top = 'The costs are equal, so there is nothing for either country to specialize in.'; }
+      if (equal) { out.top = 'The costs are equal, so specializing helps neither country.'; }
       else {
-        out.top = 'Each country makes only the good it gives up less to make, and none of the other.';
+        out.top = 'Each country makes only the good it makes at a lower opportunity cost than the other country, and none of the other.';
         out.countries = [0, 1].map(function (i) { return specializeShort(spec, i, rg); });
       }
     } else if (step === 4) {
-      if (equal) { out.top = 'No rate helps either country: each would get exactly what it gives up.'; }
+      if (equal) { out.top = 'No rate helps both countries: at the one both would accept, each gets exactly what it gives up.'; }
       else {
         out.top = 'A trade helps both countries only if the rate is between their two costs: more than ' + phrase(B, rg.lo) + ' and less than ' + phrase(B, rg.hi) + ' for each ' + A.one + '.';
         if (res && res.ok) { out.countries = [0, 1].map(function (i) { return tradeShort(spec, res, i); }); out.world = worldShort(spec, res); }
@@ -511,12 +511,12 @@
       L.push(absoluteWords(spec, 'a'), absoluteWords(spec, 'b'), absoluteNote(), comparativeWords(spec, 'a'), comparativeWords(spec, 'b'));
       if (bothWords(spec)) L.push(bothWords(spec));
     }
-    if (step >= 3) { if (rg.exists) L.push(specializeWords(spec, 0), specializeWords(spec, 1)); else L.push('The costs are equal, so neither country has anything to specialize in.'); }
+    if (step >= 3) { if (rg.exists) L.push(specializeWords(spec, 0), specializeWords(spec, 1)); else L.push('The costs are equal, so specializing helps neither country.'); }
     if (step >= 4) {
       L.push(rangeWords(spec));
       if (rg.exists && res && res.ok) { L.push(checkRate(spec, res.rate).words, tradeWords(spec, res), worldWords(spec, res)); }
     }
-    if (step >= 5) { if (rg.exists && res && res.ok) L.push(gainWords(spec, res)); else L.push(noGainWords(spec)); L.push(limitsWords()); }
+    if (step >= 5) { if (rg.exists && res && res.ok) L.push(gainWords(spec, res)); else if (!rg.exists) L.push('There is no gain from trade here, so none is drawn.'); L.push(limitsWords()); }
     return L;
   }
 

@@ -230,7 +230,7 @@ function runAll(env, report, N) {
       for (let st = 0; st <= 5; st++) {
         const w = all(st);
         if (st < 5) ok(!/\bgain/i.test(w), `step ${st} does not say gain (spec ${idx}): ${w}`);
-        if (st <= 3) ok(!/\b(sells|buys|rate|lots)\b|between|World totals/i.test(w), `step ${st} does not give away the trade (spec ${idx}): ${w}`);
+        if (st <= 3) ok(!/\b(sells|buys|rate|lots)\b|between|World, no trade/i.test(w), `step ${st} does not give away the trade (spec ${idx}): ${w}`);
         if (st <= 2) ok(!/specializ|every worker makes|none of the other/i.test(w), `step ${st} does not give away specializing (spec ${idx})`);
         if (st === 0) ok(!/cost|advantage|opportunity/i.test(w), `step 0 does not say cost or advantage (spec ${idx}): ${w}`);
         if (st <= 1) ok(!/advantage|comparative|absolute/i.test(w), `step ${st} does not say advantage (spec ${idx})`);

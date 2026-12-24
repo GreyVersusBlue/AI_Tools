@@ -75,7 +75,7 @@
         M.comparativeWords(spec, 'a') + ' ' + M.comparativeWords(spec, 'b') + ' A country can have the absolute advantage in both goods but never the comparative advantage in both, because the cost of one good is the reciprocal of the cost of the other.');
       Q('Each country now makes only the good it has the comparative advantage in. How much of each good does each country make? Mark each point on its graph.', 2,
         M.specializeWords(spec, 0) + ' ' + M.specializeWords(spec, 1));
-      var lotText = trade.lots === 1 ? '1 time' : trade.lots + ' times';
+      var lotText = trade.lots === 1 ? 'once' : trade.lots + ' times';
       Q('The countries trade at this rate: ' + M.rateWords(spec, trade.rate) + '. They make that trade ' + lotText + '. How much does ' + nm(spec, E) + ' sell, and how much does it get? How much of each good does each country have afterwards? Mark each new point on its graph.', 4,
         M.tradeWords(spec, res) + ' ' + M.worldWords(spec, res));
       Q('Is each country’s new point inside, on or outside its own frontier? What does that tell you?', 3,
@@ -84,7 +84,7 @@
           return poss(nm(spec, i)) + ' point is ' + (s === 'outside' ? 'outside' : s === 'on' ? 'on' : 'inside') + ' its own frontier' + (s === 'outside' ? ': it has a combination it could not make on its own.' : '.');
         }).join(' '));
       Q('Compare each country with its no-trade point. Is each country better off? How do you know?', 3,
-        M.gainWords(spec, res));
+        (res.bothBetter ? 'Yes, both are better off: ' : 'The comparison with no trade alone does not settle it, because a country has more of one good and fewer of another. Each has gained from trade if its new point is outside its own frontier. ') + M.gainWords(spec, res));
       var lr = lowRate(spec), chk = M.checkRate(spec, lr);
       Q('Would ' + nm(spec, E) + ' agree to trade at ' + M.rateWords(spec, lr) + '? Use opportunity cost to explain.', 3,
         'No. ' + chk.words.replace(/^Not allowed: /, '') + ' ' + M.rangeWords(spec));
