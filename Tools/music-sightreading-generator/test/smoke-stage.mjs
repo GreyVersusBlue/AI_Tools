@@ -93,7 +93,7 @@ const measureStage = (page, big) => page.evaluate((isBig) => {
       out.minLabelPx = Math.min(out.minLabelPx, parseFloat(getComputedStyle(c).fontSize));
       const r = c.getBoundingClientRect();
       if (r.left < mb.left - 0.5 || r.right > mb.right + 0.5) out.problems.push(`label ${c.textContent} leaves its measure`);
-      if (j) { const p = cts[j - 1].getBoundingClientRect(); if (r.left < p.right + 1) out.problems.push(`labels ${cts[j - 1].textContent} and ${c.textContent} touch`); }
+      if (j) { const p = cts[j - 1].getBoundingClientRect(); if (r.left < p.right + (isBig ? 5 : 1)) out.problems.push(`labels ${cts[j - 1].textContent} and ${c.textContent} touch`); }
     });
     measures.slice(0, i).forEach((o, k) => {
       const ob = o.getBoundingClientRect();

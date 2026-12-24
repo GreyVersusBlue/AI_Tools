@@ -102,7 +102,7 @@ const keysBefore = await page.evaluate(() => Object.keys(localStorage).sort());
     const w = (el, side) => parseFloat(getComputedStyle(el)['border' + side + 'Width']);
     const last = ms[ms.length - 1];
     const after = getComputedStyle(last, '::after');
-    return { firstLeft: w(ms[0], 'Left'), rights: ms.slice(0, -1).map((m) => w(m, 'Right')), lefts: ms.map((m) => w(m, 'Left')), lastRight: w(last, 'Right'), afterW: parseFloat(after.width), afterContent: after.content };
+    return { firstLeft: w(ms[0], 'Left'), rights: ms.slice(0, -1).map((m) => w(m, 'Right')), lefts: ms.map((m) => w(m, 'Left')), lastRight: w(last, 'Right'), afterW: parseFloat(after.borderLeftWidth), afterContent: after.content };
   });
   ok(bars.lefts.every((x) => x === 0), 'no measure draws a bar line at its left: none before the first, and none doubling the one before it');
   ok(bars.rights.every((x) => x === 2), 'every measure but the last ends in one thin bar line');
@@ -213,6 +213,15 @@ await setPool(['dottedQuarter', 'eighths3', 'quarterEighth']);
 {
   await choose('timeSig', '4');
   ok(/^(\u266a|Quarter note) = 92$/.test(await page.inputValue('#tempo')), 'back in 4/4 the shipped tempo text is back: ' + await page.inputValue('#tempo'));
+  for (const typed of ['\u2669 = 60', 'Quarter note = 72', 'Eighth note = 80', 'Largo']) {
+    await page.fill('#tempo', typed);
+    const was = await page.inputValue('#timeSig');
+    await page.selectOption('#timeSig', '6-8'); await page.selectOption('#timeSig', was);
+    eq(await page.inputValue('#tempo'), typed, 'a tempo the teacher typed (' + typed + ') is the same after 6/8 and back');
+  }
+  await page.fill('#tempo', '\u266a = 92');
+  const thin = await page.evaluate(() => { const m = document.querySelector('.measure-row > .measure:last-child'), c = getComputedStyle(m, '::after'); return [parseFloat(c.borderLeftWidth) >= 1.5, c.borderLeftStyle, parseFloat(getComputedStyle(m).borderRightWidth) >= 4]; });
+  eq(thin, [true, 'solid', true], 'the final bar is two borders, a thin and a thick one (a background would not print)');
   ok(/beat 1 of each measure/.test(await page.textContent('#metroStatus')), '4/4: the idle click-track line is the old one');
   const mine = ['quarter', 'eighthPair', 'sixteenths4', 'dottedHalf', 'half'];
   await setPool(mine);

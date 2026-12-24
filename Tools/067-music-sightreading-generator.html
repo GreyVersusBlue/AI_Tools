@@ -104,7 +104,7 @@
   .measure .ct { position: absolute; top: .15rem; transform: translateX(-50%); white-space: nowrap; font-size: var(--lab, .95rem); font-weight: 700; line-height: 1.2; color: var(--ink); }
   /* The last measure of a row of music ends with a final bar line: a thin line and a thick one. */
   .measure-row > .measure:last-child { border-right: 6px solid var(--ink); }
-  .measure-row > .measure:last-child::after { content: ""; align-self: stretch; width: 2px; background: var(--ink); margin-left: .35rem; margin-right: .3rem; }
+  .measure-row > .measure:last-child::after { content: ""; align-self: stretch; width: 0; border-left: 2px solid var(--ink);   /* a border: backgrounds are not printed */ margin-left: .35rem; margin-right: .3rem; }
   @media print { .measure { break-inside: avoid; } }
   /* Drawn note shapes stand in for the Unicode musical symbols on a machine
      whose fonts don't have that block. Sized in `em` so they follow whatever
@@ -766,13 +766,14 @@
   }
 
   /* In 6/8 a click is an eighth note, so the shipped tempo text names an eighth, in words, whatever
-     music font this machine has. Only the shipped text is touched; anything the teacher typed stays. */
+     music font this machine has, and going back to 4/4 brings the shipped text back. ONLY that exact text is
+     touched, and only when the kind of meter changes: whatever the teacher typed, or a record held, stays. */
+  var tempoKind = null, tempoWas = null;
   function applyTempoName(kind) {
-    var t = els.tempo.value;
-    var shipped = /^(\u266a|\u2669|Quarter note) = (\d+)$/.exec(t);
-    var eighth = /^Eighth note = (\d+)$/.exec(t);
-    if (kind === 'compound' && shipped) els.tempo.value = 'Eighth note = ' + shipped[2];
-    else if (kind !== 'compound' && eighth) els.tempo.value = (missingGlyphs.indexOf('quarter') !== -1 ? 'Quarter note' : '\u266a') + ' = ' + eighth[1];
+    var t = els.tempo.value, before = tempoKind;
+    tempoKind = kind;
+    if (kind === 'compound' && /^(\u266a|Quarter note) = 92$/.test(t)) { tempoWas = t; els.tempo.value = 'Eighth note = 92'; }
+    else if (kind !== 'compound' && before === 'compound' && t === 'Eighth note = 92') els.tempo.value = tempoWas || (missingGlyphs.indexOf('quarter') !== -1 ? 'Quarter note = 92' : '\u266a = 92');
   }
 
   /** Words for the line under the Counting choice: what is written, and the one rule for rests. */
@@ -1006,7 +1007,7 @@
       var mid = Math.floor((lo + hi) / 2);
       if (fits(mid)) lo = mid; else hi = mid;
     }
-    stageEl.style.setProperty('--stage-note', lo + 'px');
+    fits(lo);    // the last try may have been a size that did not fit, with its own labels
     return lo;
   }
   /* The labels under the big measure are a third of the note height, smaller only as far as it takes
@@ -1024,7 +1025,7 @@
       var touch = false, last = null;
       Array.prototype.forEach.call(m.querySelectorAll('.ct'), function (c) {
         var r = c.getBoundingClientRect();
-        if (last && r.left < last.right + 2) touch = true;
+        if (last && r.left < last.right + Math.max(6, px / 3)) touch = true;    // a clear gap: 'ti ka ti ka', not 'tikatika'
         last = r;
       });
       if (!touch) break;
