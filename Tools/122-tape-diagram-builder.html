@@ -285,7 +285,7 @@
             <p class="td-answer" id="answerLine" hidden></p>
           </div>
           <div class="stage-bar">
-            <button type="button" id="tapeBtn" aria-pressed="false" hidden>Show the tape</button>
+            <button type="button" id="tapeBtn" hidden>Show the tape</button>
             <button type="button" id="stepsBtn" aria-expanded="false" aria-controls="stepsBox">Show solution steps</button>
             <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
             <span class="keys">F: fullscreen &middot; T: tape &middot; S: steps (fullscreen) &middot; on a divider: &larr; &rarr;</span>
@@ -517,7 +517,6 @@
         else if (m.known.where === 'segment' && m.known.tape === ti && m.known.seg === si && M.parse(m.known.value)) below = T(M.parse(m.known.value));
         if (ask && ask.tape === ti && ask.seg === si) below = null;     /* the bracket under it says ? or the answer */
         if (ask && ask.tape === ti && ask.seg == null && t.segments.length === 1) below = null;
-        if (opts.practice && s.fixed !== undefined) below = null;       /* a fixed amount already shows its number inside */
         if (below !== null) {
           var bf = fitText(below, w - 6, P ? 24 : 22, 11, CW);
           stext(g, x + w / 2, by + BAR + (P ? 24 : 26), bf.text, bf.size, { weight: 700, fill: NAVY });
@@ -586,7 +585,6 @@
     var hid = tapeHidden();
     els.tapeBtn.hidden = !practice;
     els.tapeBtn.textContent = practice && practice.shown ? 'Hide the tape' : 'Show the tape';
-    els.tapeBtn.setAttribute('aria-pressed', practice && practice.shown ? 'true' : 'false');
     els.stageArea.classList.toggle('is-practice', !!practice);
     els.hiddenNote.hidden = !hid;
     els.sheetBox.hidden = hid;
@@ -601,6 +599,7 @@
     }
   }
   function drawView() {
+    built = false;       /* a sheet built earlier is out of date once anything on the stage changes */
     drawPracticeUI();
     els.problemShow.hidden = !model.problem.trim();
     els.problemShow.textContent = model.problem;
@@ -636,6 +635,7 @@
     if (practice && !practice.shown) { practice.shown = true; showSteps = true; drawForm(); drawFixedControls(); }
     else showSteps = !showSteps;
     drawView();
+    say(showSteps ? 'Solution steps shown.' : 'Solution steps hidden.');
   }
   function toggleTape() {
     if (!practice) return;
@@ -732,12 +732,10 @@
     mutate(next);
     model = M.clean(next);
     showSteps = false;
-    var wasPractice = !!practice;
     if (practice && JSON.stringify(model) !== practice.json) { practice = null; say('You changed the problem, so it is now your own diagram: no question mark and no key.'); }
     persist();
     drawFixedControls(true);
     drawView();
-    if (wasPractice && !practice) drawForm();
   }
 
   function drawForm() {

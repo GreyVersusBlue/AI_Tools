@@ -348,6 +348,43 @@ for (const [count, paper] of [[6, 'letter'], [8, 'letter'], [8, 'a4']]) {
   await page.close();
 }
 
+
+/* ---------- typing whole words in every field of a shown practice tape ---------- */
+{
+  const page = await open();
+  const seed = await page.evaluate(() => { for (let s = 1; s < 500; s++) if (TapeGen.fromSeed('comparison', s).variant.startsWith('more')) return s; });
+  await newProblem(page, 'comparison', seed);
+  await page.click('#tapeBtn');
+  for (const [sel, word] of [['#tapes input[aria-label="Tape 1 label"]', 'hello'], ['#tapes input[aria-label$=": label"]', 'worldly'], ['#tapes input[aria-label$="fixed amount"]', '1234'],
+    ['#totalLabel', 'bracket'], ['#knownValue', '4567'], ['#problemInput', ' tail words']]) {
+    // a fresh practice problem for each field: the first keystroke ends the practice, the rest must still land
+    await newProblem(page, 'comparison', seed); await page.click('#tapeBtn');
+    const el = page.locator(sel).first();
+    const before = await el.inputValue();
+    await el.click(); await page.keyboard.press('End');
+    await page.keyboard.type(word, { delay: 15 });
+    eq(await el.inputValue(), before + word, `typing "${word}" into ${sel} keeps every character`);
+    ok(await page.evaluate(s => document.activeElement === document.querySelector(s) || document.activeElement.matches(s), sel), `${sel} keeps the focus while typing`);
+  }
+  // steps announce once; the tape button names itself one way
+  await newProblem(page, 'ratio', 3);
+  eq(await page.getAttribute('#tapeBtn', 'aria-pressed'), null, 'the tape button has no aria-pressed beside its changing name');
+  await page.click('#tapeBtn');
+  await page.click('#stepsBtn');
+  eq(await page.textContent('#status'), 'Solution steps shown.', 'showing the steps is announced once');
+  await page.click('#stepsBtn');
+  eq(await page.textContent('#status'), 'Solution steps hidden.', 'hiding the steps is announced once');
+  // a sheet built earlier is not kept once the stage changes
+  await page.click('#printBtn');
+  await page.click('#stepsBtn');
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  ok((await page.$eval('#printArea', n => n.textContent)).includes('Answer'), 'a print after showing the steps has the steps');
+  await page.click('#stepsBtn');
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  ok(!(await page.$eval('#printArea', n => n.textContent)).includes('Answer'), 'a print after hiding them has none');
+  await page.close();
+}
+
 /* ---------- 360 px, axe ---------- */
 for (const [vw, label] of [[360, '360 px']]) {
   const page = await open({ width: vw, height: 740 });

@@ -51,7 +51,6 @@
   /* a label has to fit its part at 24 units (the page draws practice tapes with .68 of the size per
      character, the width of a bold sans); `avail` is about 800 units of room on one labelled tape */
   var CHAR = 16.5, PAD = 14, AVAIL = 800;
-  function fits(label, units, totalUnits) { return !label || label.length * CHAR + PAD <= units * AVAIL / Math.max(4, totalUnits); }
 
   /* a choice that favours what this sheet has used least */
   function pickLeast(rng, list, used, keyOf) {
@@ -73,28 +72,30 @@
   }
 
   /* ---------- the contexts ---------- */
+  /* `short` (else `noun`) is the context's noun: a sheet prefers a noun it has not used yet. */
   var RATIO_CTX = [
     { theme: 'marbles', cap: 150, a: 'red marbles', b: 'blue marbles', la: 'Red', lb: 'Blue', all: 'marbles', place: 'in the bag', tape: 'Marbles', short: 'marbles' },
     { theme: 'shelter', cap: 60, a: 'cats', b: 'dogs', la: 'Cats', lb: 'Dogs', all: 'animals', place: 'at the shelter', tape: 'Animals', short: 'animals' },
     { theme: 'orchard', cap: 80, a: 'oak trees', b: 'maple trees', la: 'Oak', lb: 'Maple', all: 'trees', place: 'in the park', tape: 'Trees', short: 'trees' },
     { theme: 'trip', cap: 60, a: 'sixth graders', b: 'seventh graders', la: '6th', lb: '7th', all: 'students', place: 'on the field trip', tape: 'Students', short: 'students' },
     { theme: 'candy', cap: 150, a: 'cherry candies', b: 'lemon candies', la: 'Cherry', lb: 'Lemon', all: 'candies', place: 'in the jar', tape: 'Candy', short: 'candies' },
-    { theme: 'sale', cap: 100, a: 'hardcover books', b: 'paperback books', la: 'Hard', lb: 'Paper', all: 'books', place: 'at the book sale', tape: 'Books', short: 'books' },
-    { theme: 'drawer', cap: 60, a: 'pens', b: 'pencils', la: 'Pens', lb: 'Pencils', all: 'pens and pencils', place: 'in the drawer', tape: 'Drawer', short: 'items' },
+    { theme: 'sale', cap: 100, a: 'hardcover books', b: 'paperback books', la: 'Hardcover', lb: 'Paperback', all: 'books', place: 'at the book sale', tape: 'Books', short: 'books' },
+    { theme: 'drawer', cap: 60, a: 'pens', b: 'pencils', la: 'Pens', lb: 'Pencils', all: 'pens and pencils', place: 'in the drawer', tape: 'Drawer', short: 'pens' },
     { theme: 'garden', cap: 60, a: 'tomato plants', b: 'pepper plants', la: 'Tomato', lb: 'Pepper', all: 'plants', place: 'in the garden', tape: 'Plants', short: 'plants' },
-    { theme: 'jar', cap: 100, a: 'quarters', b: 'dimes', la: 'Quarter', lb: 'Dimes', all: 'coins', place: 'in the jar', tape: 'Coins', short: 'coins' },
+    { theme: 'jar', cap: 100, a: 'quarters', b: 'dimes', la: 'Quarters', lb: 'Dimes', all: 'coins', place: 'in the jar', tape: 'Coins', short: 'coins' },
     { theme: 'lot', cap: 80, a: 'red cars', b: 'white cars', la: 'Red', lb: 'White', all: 'cars', place: 'in the lot', tape: 'Cars', short: 'cars' },
-    { theme: 'fruit', cap: 60, a: 'apples', b: 'oranges', la: 'Apple', lb: 'Orange', all: 'pieces of fruit', place: 'in the basket', tape: 'Fruit', short: 'fruit' }
+    { theme: 'fruit', cap: 60, a: 'apples', b: 'oranges', la: 'Apples', lb: 'Oranges', all: 'pieces of fruit', place: 'in the basket', tape: 'Fruit', short: 'fruit' }
   ];
   var RATIO_PAIRS = (function () {
     var out = [];
-    for (var x = 1; x <= 9; x++) for (var y = x + 1; y <= 10 - x + 0 && x + y <= 10; y++) if (gcd(x, y) === 1) out.push([x, y]);
+    for (var x = 1; x <= 9; x++) for (var y = x + 1; x + y <= 10; y++) if (gcd(x, y) === 1) out.push([x, y]);
     return out;
   })();
 
-  function count(theme, tape, short, noun, phrase, pred, neg, wholeQ, lo, hi) {
+  /* ly / ln: the short names of the part the sentence speaks of and of the rest (they go on the tape) */
+  function count(theme, tape, short, noun, phrase, pred, neg, wholeQ, lo, hi, ly, ln) {
     return {
-      theme: theme, tape: tape, short: short, lo: lo, hi: hi, unit: noun,
+      theme: theme, tape: tape, short: short, lo: lo, hi: hi, unit: noun, ly: ly, ln: ln,
       S: 'Of the {W} ' + phrase + ', {F} ' + pred + '.',
       Sw: 'Of the ' + phrase + ', {F} ' + pred + '. That is {K} ' + noun + '.',
       Qy: 'How many ' + noun + ' ' + pred + '?',
@@ -104,67 +105,69 @@
   }
   /* shared by fraction and percent; a "person" context uses {name} */
   var PORTION_CTX = [
-    count('class', 'Class', 'students', 'students', 'students in the class', 'walk to school', 'do not walk to school', 'How many students are in the class?', 20, 40),
-    count('bag', 'Bag', 'marbles', 'marbles', 'marbles in the bag', 'are red', 'are not red', 'How many marbles are in the bag?', 20, 120),
-    count('shelf', 'Shelf', 'books', 'books', 'books on the shelf', 'are mysteries', 'are not mysteries', 'How many books are on the shelf?', 20, 100),
-    count('tank', 'Tank', 'fish', 'fish', 'fish in the tank', 'are goldfish', 'are not goldfish', 'How many fish are in the tank?', 20, 60),
-    count('theater', 'Seats', 'seats', 'seats', 'seats in the theater', 'are filled', 'are empty', 'How many seats are in the theater?', 40, 200),
-    count('plants', 'Garden', 'plants', 'plants', 'plants in the garden', 'are tomato plants', 'are not tomato plants', 'How many plants are in the garden?', 20, 100),
-    count('cookies', 'Tray', 'cookies', 'cookies', 'cookies on the tray', 'have nuts', 'do not have nuts', 'How many cookies are on the tray?', 20, 60),
-    count('quiz', 'Quiz', 'questions', 'questions', 'questions on the quiz', 'are multiple choice', 'are not multiple choice', 'How many questions are on the quiz?', 20, 50),
-    count('lot', 'Cars', 'cars', 'cars', 'cars in the lot', 'are white', 'are not white', 'How many cars are in the lot?', 20, 150),
-    count('playlist', 'Songs', 'songs', 'songs', 'songs on the playlist', 'are slow songs', 'are not slow songs', 'How many songs are on the playlist?', 20, 100),
-    count('basket', 'Apples', 'apples', 'apples', 'apples in the basket', 'are green', 'are not green', 'How many apples are in the basket?', 20, 60),
-    count('vase', 'Flowers', 'flowers', 'flowers', 'flowers in the vase', 'are roses', 'are not roses', 'How many flowers are in the vase?', 20, 40),
-    { theme: 'spend-game', money: true, tape: 'Money', short: '', lo: 20, hi: 90,
+    count('class', 'Class', 'students', 'students', 'students in the class', 'walk to school', 'do not walk to school', 'How many students are in the class?', 20, 40, 'Walk', 'Other'),
+    count('bag', 'Bag', 'marbles', 'marbles', 'marbles in the bag', 'are red', 'are not red', 'How many marbles are in the bag?', 20, 120, 'Red', 'Not red'),
+    count('shelf', 'Shelf', 'books', 'books', 'books on the shelf', 'are mysteries', 'are not mysteries', 'How many books are on the shelf?', 20, 100, 'Mystery', 'Other'),
+    count('tank', 'Tank', 'fish', 'fish', 'fish in the tank', 'are goldfish', 'are not goldfish', 'How many fish are in the tank?', 20, 60, 'Goldfish', 'Other'),
+    count('theater', 'Seats', 'seats', 'seats', 'seats in the theater', 'are filled', 'are empty', 'How many seats are in the theater?', 40, 200, 'Filled', 'Empty'),
+    count('plants', 'Garden', 'plants', 'plants', 'plants in the garden', 'are tomato plants', 'are not tomato plants', 'How many plants are in the garden?', 20, 100, 'Tomato', 'Other'),
+    count('cookies', 'Tray', 'cookies', 'cookies', 'cookies on the tray', 'have nuts', 'do not have nuts', 'How many cookies are on the tray?', 20, 60, 'Nuts', 'No nuts'),
+    count('quiz', 'Quiz', 'questions', 'questions', 'questions on the quiz', 'are multiple choice', 'are not multiple choice', 'How many questions are on the quiz?', 20, 50, 'Choice', 'Other'),
+    count('lot', 'Cars', 'cars', 'cars', 'cars in the lot', 'are white', 'are not white', 'How many cars are in the lot?', 20, 150, 'White', 'Other'),
+    count('playlist', 'Songs', 'songs', 'songs', 'songs on the playlist', 'are slow songs', 'are not slow songs', 'How many songs are on the playlist?', 20, 100, 'Slow', 'Other'),
+    count('basket', 'Apples', 'apples', 'apples', 'apples in the basket', 'are green', 'are not green', 'How many apples are in the basket?', 20, 60, 'Green', 'Other'),
+    count('vase', 'Flowers', 'flowers', 'flowers', 'flowers in the vase', 'are roses', 'are not roses', 'How many flowers are in the vase?', 20, 40, 'Roses', 'Other'),
+    { theme: 'spend-game', money: true, tape: 'Money', short: 'game', lo: 20, hi: 60, ly: 'Game', ln: 'Left',
       S: '{name} has ${W}. {name} spends {F} of it on a game.',
       Sw: '{name} spent {F} of their money on a game that cost ${K}.',
       Qy: 'How much money does {name} spend on the game?', Qn: 'How much money does {name} have left?', Qw: 'How much money did {name} have at first?' },
-    { theme: 'spend-book', money: true, tape: 'Money', short: '', lo: 20, hi: 90,
+    { theme: 'spend-book', money: true, tape: 'Money', short: 'book', lo: 20, hi: 60, ly: 'Book', ln: 'Left',
       S: '{name} has ${W}. {name} uses {F} of it to buy a book.',
       Sw: '{name} used {F} of their money to buy a book that cost ${K}.',
       Qy: 'How much does the book cost?', Qn: 'How much money does {name} have left?', Qw: 'How much money did {name} have at first?' },
-    { theme: 'earn-save', money: true, tape: 'Earned', short: '', lo: 20, hi: 240, pMax: 60,
+    { theme: 'earn-save', money: true, tape: 'Earned', short: 'savings', lo: 20, hi: 240, pMax: 60, ly: 'Saved', ln: 'Not saved',
       S: '{name} earned ${W} mowing lawns and saved {F} of it.',
       Sw: '{name} saved {F} of the money earned mowing lawns. The savings are ${K}.',
-      Qy: 'How much money did {name} save?', Qn: 'How much of the money was not saved?', Qw: 'How much money did {name} earn?' },
-    { theme: 'sale', money: true, tape: 'Price', short: '', lo: 20, hi: 240, pctOnly: true, pMax: 50,
+      Qy: 'How much money did {name} save?', Qn: 'How much money did {name} not save?', Qw: 'How much money did {name} earn?' },
+    { theme: 'sale', money: true, tape: 'Price', short: 'jacket', lo: 20, hi: 120, pctOnly: true, pMax: 50, ly: 'Off', ln: 'Sale',
       S: 'A jacket costs ${W}. It is on sale for {F} off.',
       Sw: 'A jacket is on sale for {F} off, which takes ${K} off the price.',
       Qy: 'How much money is taken off the price?', Qn: 'What is the sale price of the jacket, in dollars?', Qw: 'What is the regular price of the jacket, in dollars?' }
   ];
 
+  /* part-whole: count contexts (la, lb, lc name the parts on the tape) */
   var PW_CTX = [
-    { theme: 'shelf', has: 'A shelf holds', noun: 'books', a: 'mysteries', b: 'fantasy novels', c: 'comics', where: 'on the shelf', whereQ: 'are on the shelf', tape: 'Books', short: 'books' },
-    { theme: 'bag', has: 'A bag holds', noun: 'marbles', a: 'red marbles', b: 'blue marbles', c: 'green marbles', where: 'in the bag', whereQ: 'are in the bag', tape: 'Marbles', short: 'marbles' },
-    { theme: 'club', has: 'A club has', noun: 'students', a: 'sixth graders', b: 'seventh graders', c: 'eighth graders', where: 'in the club', whereQ: 'are in the club', tape: 'Club', short: 'students' },
-    { theme: 'aquarium', has: 'An aquarium has', noun: 'fish', a: 'goldfish', b: 'guppies', c: 'tetras', where: 'in the aquarium', whereQ: 'are in the aquarium', tape: 'Fish', short: 'fish' },
-    { theme: 'garden', has: 'A garden has', noun: 'flowers', a: 'roses', b: 'tulips', c: 'daisies', where: 'in the garden', whereQ: 'are in the garden', tape: 'Flowers', short: 'flowers' },
-    { theme: 'lot', has: 'A parking lot has', noun: 'cars', a: 'red cars', b: 'white cars', c: 'black cars', where: 'in the lot', whereQ: 'are in the lot', tape: 'Cars', short: 'cars' },
-    { theme: 'drawer', has: 'A drawer has', noun: 'pencils', a: 'blue pencils', b: 'black pencils', c: 'red pencils', where: 'in the drawer', whereQ: 'are in the drawer', tape: 'Pencils', short: 'pencils' },
-    { theme: 'park', has: 'A park has', noun: 'trees', a: 'oak trees', b: 'maple trees', c: 'pine trees', where: 'in the park', whereQ: 'are in the park', tape: 'Trees', short: 'trees' },
-    { theme: 'tray', has: 'A tray holds', noun: 'cookies', a: 'oatmeal cookies', b: 'chocolate chip cookies', c: 'sugar cookies', where: 'on the tray', whereQ: 'are on the tray', tape: 'Cookies', short: 'cookies' },
-    { theme: 'jar', has: 'A jar holds', noun: 'buttons', a: 'red buttons', b: 'blue buttons', c: 'yellow buttons', where: 'in the jar', whereQ: 'are in the jar', tape: 'Buttons', short: 'buttons' },
-    { theme: 'spent', money: true, tape: 'Money',
+    { theme: 'shelf', has: 'A shelf holds', noun: 'books', a: 'mysteries', b: 'fantasy novels', c: 'comics', la: 'Mystery', lb: 'Fantasy', lc: 'Comics', whereQ: 'are on the shelf', tape: 'Books', short: 'books' },
+    { theme: 'bag', has: 'A bag holds', noun: 'marbles', a: 'red marbles', b: 'blue marbles', c: 'green marbles', la: 'Red', lb: 'Blue', lc: 'Green', whereQ: 'are in the bag', tape: 'Marbles', short: 'marbles' },
+    { theme: 'club', has: 'A club has', noun: 'students', a: 'sixth graders', b: 'seventh graders', c: 'eighth graders', la: '6th', lb: '7th', lc: '8th', whereQ: 'are in the club', tape: 'Club', short: 'students' },
+    { theme: 'aquarium', has: 'An aquarium has', noun: 'fish', a: 'goldfish', b: 'guppies', c: 'tetras', la: 'Goldfish', lb: 'Guppies', lc: 'Tetras', whereQ: 'are in the aquarium', tape: 'Fish', short: 'fish' },
+    { theme: 'garden', has: 'A garden has', noun: 'flowers', a: 'roses', b: 'tulips', c: 'daisies', la: 'Roses', lb: 'Tulips', lc: 'Daisies', whereQ: 'are in the garden', tape: 'Flowers', short: 'flowers' },
+    { theme: 'lot', has: 'A parking lot has', noun: 'cars', a: 'red cars', b: 'white cars', c: 'black cars', la: 'Red', lb: 'White', lc: 'Black', whereQ: 'are in the lot', tape: 'Cars', short: 'cars' },
+    { theme: 'drawer', has: 'A drawer has', noun: 'pencils', a: 'blue pencils', b: 'black pencils', c: 'red pencils', la: 'Blue', lb: 'Black', lc: 'Red', whereQ: 'are in the drawer', tape: 'Pencils', short: 'pencils' },
+    { theme: 'park', has: 'A park has', noun: 'trees', a: 'oak trees', b: 'maple trees', c: 'pine trees', la: 'Oak', lb: 'Maple', lc: 'Pine', whereQ: 'are in the park', tape: 'Trees', short: 'trees' },
+    { theme: 'tray', has: 'A tray holds', noun: 'cookies', a: 'oatmeal cookies', b: 'chocolate chip cookies', c: 'sugar cookies', la: 'Oatmeal', lb: 'Choc. chip', lc: 'Sugar', whereQ: 'are on the tray', tape: 'Cookies', short: 'cookies' },
+    { theme: 'jar', has: 'A jar holds', noun: 'buttons', a: 'red buttons', b: 'blue buttons', c: 'yellow buttons', la: 'Red', lb: 'Blue', lc: 'Yellow', whereQ: 'are in the jar', tape: 'Buttons', short: 'buttons' },
+    { theme: 'spent', money: true, tape: 'Money', short: 'spent',
       one: '{name} had ${T}. {name} spent ${A} on {i1}. How much money does {name} have left?',
       two: '{name} bought {i1} for ${A} and {i2} for ${B}. How much money did {name} spend in all?',
       three: '{name} had ${T}. {name} spent ${A} on {i1} and ${B} on {i2}. How much money does {name} have left?',
-      items: [['a game', 'a snack'], ['a book', 'a bookmark'], ['a poster', 'a frame'], ['a hat', 'a scarf'], ['a puzzle', 'a card'], ['a soccer ball', 'a water bottle']] },
-    { theme: 'saving', money: true, tape: 'Cost',
+      items: [[{ t: 'a game', l: 'Game', lo: 15, hi: 45 }, { t: 'a book', l: 'Book', lo: 10, hi: 30 }], [{ t: 'a hat', l: 'Hat', lo: 12, hi: 30 }, { t: 'a scarf', l: 'Scarf', lo: 10, hi: 25 }],
+        [{ t: 'a poster', l: 'Poster', lo: 8, hi: 20 }, { t: 'a frame', l: 'Frame', lo: 8, hi: 25 }], [{ t: 'a puzzle', l: 'Puzzle', lo: 10, hi: 30 }, { t: 'a board game', l: 'Game', lo: 15, hi: 40 }],
+        [{ t: 'a soccer ball', l: 'Ball', lo: 15, hi: 35 }, { t: 'a water bottle', l: 'Bottle', lo: 10, hi: 25 }], [{ t: 'a backpack', l: 'Backpack', lo: 20, hi: 45 }, { t: 'a lunch box', l: 'Lunchbox', lo: 10, hi: 25 }]] },
+    { theme: 'saving', money: true, tape: 'Cost', short: 'saving',
       one: '{name} wants to buy {i1} that costs ${T}. {name} has saved ${A}. How much more money does {name} need?',
       two: '{name} saved ${A} in May and ${B} in June. How much money did {name} save in all?',
       three: '{name} wants to buy {i1} that costs ${T}. {name} has ${A} in savings and gets ${B} as a gift. How much more money does {name} need?',
-      items: [['a bike', ''], ['a tablet', ''], ['a skateboard', ''], ['a guitar', ''], ['a camera', ''], ['a telescope', '']] },
-    { theme: 'earned', money: true, tape: 'Earned',
+      items: [{ t: 'a bike', lo: 90, hi: 200 }, { t: 'a tablet', lo: 100, hi: 250 }, { t: 'a skateboard', lo: 45, hi: 120 }, { t: 'a guitar', lo: 100, hi: 250 }, { t: 'a camera', lo: 80, hi: 220 }, { t: 'a telescope', lo: 60, hi: 160 }] },
+    { theme: 'earned', money: true, tape: 'Earned', short: 'earned',
       one: '{name} earned ${T} this week. Of that, ${A} came from walking dogs and the rest came from washing cars. How much money did {name} earn from washing cars?',
       two: '{name} earned ${A} walking dogs and ${B} washing cars. How much money did {name} earn in all?',
-      three: '{name} earned ${T} this week: ${A} from walking dogs, ${B} from washing cars, and the rest from raking leaves. How much money did {name} earn from raking leaves?',
-      items: [['', '']] }
+      three: '{name} earned ${T} this week: ${A} from walking dogs, ${B} from washing cars, and the rest from raking leaves. How much money did {name} earn from raking leaves?' }
   ];
 
   /* the aux and the verb for a comparison question: "does {X} have", "did {X} read" */
   var CMP_CTX = [
-    { theme: 'stickers', noun: 'stickers', v: 'has', tv: 'have', aux: 'does', auxT: 'do', base: 'have', cap: 150, tape: 'Stickers' },
+    { theme: 'stickers', noun: 'stickers', v: 'has', tv: 'have', aux: 'does', auxT: 'do', base: 'have', cap: 150 },
     { theme: 'marbles', noun: 'marbles', v: 'has', tv: 'have', aux: 'does', auxT: 'do', base: 'have', cap: 150 },
     { theme: 'cards', noun: 'cards', v: 'has', tv: 'have', aux: 'does', auxT: 'do', base: 'have', cap: 200 },
     { theme: 'stamps', noun: 'stamps', v: 'has', tv: 'have', aux: 'does', auxT: 'do', base: 'have', cap: 120 },
@@ -181,14 +184,25 @@
     { theme: 'm-earned', money: true, noun: 'money', v: 'earned', tv: 'earned', aux: 'did', auxT: 'did', base: 'earn', cap: 300 },
     { theme: 'm-spent', money: true, noun: 'money', v: 'spent', tv: 'spent', aux: 'did', auxT: 'did', base: 'spend', cap: 300 }
   ];
+  function nounKey(c) { return c.short || c.noun || c.theme; }
 
   /* ---------- the builders: each returns a candidate (or null) that finish() then checks ---------- */
+  /* Neutral fills (grey lines and white): a part's colour never argues with the words ("red" is never drawn blue). */
+  var GREY = 6, WHITE = 0;
   function seg(units, label, shade) { return { units: units, label: label || '', shade: shade }; }
-  function fx(value, shade) { return { fixed: String(value), label: '', shade: shade }; }
+  function fx(value, label, shade) { return { fixed: String(value), label: label || '', shade: shade }; }
   var UNIT_WORD = function (n) { return n === 1 ? '1 unit' : n + ' units'; };
+  /* "4 units = 16, so 1 unit = 16 ÷ 4 = 4." and, for one unit, just "1 unit = 16." */
+  function unitLine(uj, K, u, A) { return uj === 1 ? '1 unit = ' + A(K) + '.' : uj + ' units = ' + A(K) + ', so 1 unit = ' + A(K) + ' ÷ ' + uj + ' = ' + A(u) + '.'; }
+  /* labels fit their parts when the part widths (in units) share about `avail` units of room */
+  function fitAll(labels, widths, avail) {
+    var tot = Math.max(2, widths.reduce(function (a, b) { return a + b; }, 0));
+    return labels.every(function (l, i) { return !l || l.length * CHAR + PAD <= widths[i] * (avail || AVAIL) / tot; });
+  }
+  function cap1(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
   function buildRatio(st) {
-    var rng = st.rng, w = st.want, c = pickLeast(rng, RATIO_CTX, st.used.theme, function (x) { return x.theme; });
+    var rng = st.rng, w = st.want, c = pickLeast(rng, RATIO_CTX, st.used.theme, nounKey);
     var pair = pick(rng, RATIO_PAIRS), big = w.bigFirst;
     var us = big ? [pair[1], pair[0]] : [pair[0], pair[1]];
     var flip = rng() < 0.5;
@@ -197,27 +211,28 @@
     if (Math.floor(c.cap / S) < 2) return null;
     var u = ri(rng, 2, Math.floor(c.cap / S));
     if (S * u < 12) return null;
-    if (!fits(lab[0], us[0], S) || !fits(lab[1], us[1], S)) return null;
+    if (!fitAll(lab, us, AVAIL)) return null;
     var T = S * u, stmt = 'The ratio of ' + g[0] + ' to ' + g[1] + ' is ' + us[0] + ' : ' + us[1] + '.';
-    var inAll = 'There are ' + T + ' ' + c.all + (c.place ? ' ' + c.place : '') + '.';
-    var tapes = [{ label: c.tape, segments: [seg(us[0], lab[0], 1), seg(us[1], lab[1], 2)] }];
-    var out = { kind: 'ratio', theme: c.theme, names: [], tapes: tapes, money: false };
+    var only = 'There are only ' + g[0] + ' and ' + g[1] + ' ' + c.place + '.';
+    var inAll = 'There are ' + T + ' ' + c.all + ' ' + c.place + '.';
+    var tapes = [{ label: c.tape, segments: [seg(us[0], lab[0], GREY), seg(us[1], lab[1], WHITE)] }];
+    var out = { kind: 'ratio', key: nounKey(c), names: [], tapes: tapes, money: false, theme: c.theme };
+    var A = String;
     if (w.ask === 'whole') {
       var j = ri(rng, 0, 1), K = us[j] * u;
-      out.text = stmt + ' There are ' + K + ' ' + g[j] + '. How many ' + c.all + ' are there' + (c.place ? ' ' + c.place : '') + '?';
+      out.text = only + ' ' + stmt + ' There are ' + K + ' ' + g[j] + '. How many ' + c.all + ' are there ' + c.place + '?';
       out.variant = 'part-to-whole';
       out.total = { tape: 0, label: '?', where: 'above' };
       out.known = { where: 'segment', tape: 0, seg: j, value: String(K) };
       out.ask = { total: true }; out.answer = T; out.unit = c.all;
-      out.steps = [UNIT_WORD(us[j]) + ' = ' + K + ', so 1 unit = ' + (us[j] === 1 ? K : K + ' ÷ ' + us[j] + ' = ' + u) + '.',
-        us[0] + ' + ' + us[1] + ' = ' + S + ' units in all.', S + ' × ' + u + ' = ' + T + ' ' + c.all + '.'];
+      out.steps = [unitLine(us[j], K, u, A), us[0] + ' + ' + us[1] + ' = ' + S + ' units in all.', S + ' × ' + u + ' = ' + T + ' ' + c.all + '.'];
       return out;
     }
     var a = w.ask === 'first' ? 0 : 1;
     out.ask = { tape: 0, seg: a }; out.answer = us[a] * u; out.unit = g[a];
     if (rng() < 0.5) {
       out.variant = 'total-given';
-      out.text = stmt + ' ' + inAll + ' How many ' + g[a] + ' are there?';
+      out.text = only + ' ' + stmt + ' ' + inAll + ' How many ' + g[a] + ' are there?';
       out.total = { tape: 0, label: T + ' ' + c.short, where: 'above' };
       out.known = { where: 'total', value: String(T) };
       out.steps = [us[0] + ' + ' + us[1] + ' = ' + S + ' units in all.', S + ' units = ' + T + ', so 1 unit = ' + T + ' ÷ ' + S + ' = ' + u + '.',
@@ -229,8 +244,7 @@
       out.showTotal = false;
       out.total = { tape: 0, label: '', where: 'above' };
       out.known = { where: 'segment', tape: 0, seg: o, value: String(Ko) };
-      out.steps = [UNIT_WORD(us[o]) + ' = ' + Ko + ', so 1 unit = ' + (us[o] === 1 ? Ko : Ko + ' ÷ ' + us[o] + ' = ' + u) + '.',
-        g[a] + ': ' + us[a] + ' × ' + u + ' = ' + us[a] * u + '.'];
+      out.steps = [unitLine(us[o], Ko, u, A), g[a] + ': ' + us[a] + ' × ' + u + ' = ' + us[a] * u + '.'];
     }
     return out;
   }
@@ -238,43 +252,43 @@
   function buildPortion(st, pct) {
     var rng = st.rng, w = st.want;
     var list = PORTION_CTX.filter(function (x) { return pct || !x.pctOnly; });
-    var c = pickLeast(rng, list, st.used.theme, function (x) { return x.theme; });
-    var yesU, noU, grid, F, Fno, p, d, n;
+    var c = pickLeast(rng, list, st.used.theme, nounKey);
+    var yesU, noU, grid, F, Fno, p, d, n, big = w.bigFirst;
     if (pct) {
       p = pick(rng, [5, 10, 15, 20, 25, 30, 35, 40, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95].filter(function (x) { return !c.pMax || x <= c.pMax; }));
+      if ((p > 50) !== big && c.pMax === undefined) p = 100 - p;     // the words name the first part: it is the bigger one when big
       grid = p % 10 ? 20 : 10; yesU = p / (100 / grid); noU = grid - yesU; F = p + '%'; Fno = (100 - p) + '%';
     } else {
-      d = ri(rng, 2, 12); if (d === 2 && w.ask !== 'whole') return null; var ns = [];
+      d = ri(rng, 2, 12); if (d === 2 && w.ask !== 'whole') return null;
+      var ns = [];
       for (var i = 1; i < d; i++) if (gcd(i, d) === 1) ns.push(i);
-      n = pick(rng, ns); grid = d; yesU = n; noU = d - n; F = n + '/' + d; Fno = (d - n) + '/' + d;
+      n = pick(rng, ns);
+      if (d > 2 && (n > d - n) !== big) n = d - n;
+      grid = d; yesU = n; noU = d - n; F = n + '/' + d; Fno = (d - n) + '/' + d;
     }
-    var yesFirst = yesU === noU ? rng() < 0.5 : (yesU > noU) === w.bigFirst;
-    var us = yesFirst ? [yesU, noU] : [noU, yesU], labs = yesFirst ? [F, Fno] : [Fno, F];
-    if (!fits(labs[0], us[0], grid) || !fits(labs[1], us[1], grid)) return null;
-    var lo = Math.ceil(c.lo / grid), hi = Math.floor(c.hi / grid);
-    if (hi < lo) return null;
-    if (lo < 2) lo = 2;
+    if (pct && c.pMax !== undefined && (yesU > noU) !== big && yesU !== noU) return null;
+    /* the sentence names the "yes" part first, so it is drawn first */
+    var us = [yesU, noU], labs = [c.ly + ' ' + F, c.ln + ' ' + Fno];
+    if (!fitAll(labs, us, AVAIL)) return null;
+    var lo = Math.max(2, Math.ceil(c.lo / grid)), hi = Math.floor(c.hi / grid);
     if (hi < lo) return null;
     var u = ri(rng, lo, hi), W = grid * u, Y = yesU * u, N = noU * u;
     var names = c.money ? pickNames(st, 1) : [], vars = { F: F, W: W, K: Y, name: names[0] };
     var mon = !!c.money, A = function (v) { return mon ? '$' + v : String(v); };
-    var out = { kind: pct ? 'percent' : 'fraction', theme: c.theme, names: names, money: mon, tapes: null };
+    var out = { kind: pct ? 'percent' : 'fraction', key: nounKey(c), theme: c.theme, names: names, money: mon, tapes: null };
     var unitTxt = pct ? 'Each unit is ' + (100 / grid) + '%, so the tape has ' + grid + ' units.' : 'The tape has ' + grid + ' equal units.';
-    out.tapes = [{ label: c.tape, segments: [seg(us[0], labs[0], yesFirst ? 1 : 0), seg(us[1], labs[1], yesFirst ? 0 : 1)] }];
+    out.tapes = [{ label: c.tape, segments: [seg(us[0], labs[0], GREY), seg(us[1], labs[1], WHITE)] }];
     var whole = pct ? '100% = ' + A(W) + (mon ? '' : ' ' + c.short) : A(W) + (mon ? '' : ' ' + c.short);
     if (w.ask === 'whole') {
       out.variant = 'whole-from-part';
       out.text = fill(c.Sw, vars) + ' ' + fill(c.Qw, vars);
       out.total = { tape: 0, label: '?', where: 'above' };
-      var yi = yesFirst ? 0 : 1;
-      out.known = { where: 'segment', tape: 0, seg: yi, value: String(Y) };
+      out.known = { where: 'segment', tape: 0, seg: 0, value: String(Y) };
       out.ask = { total: true }; out.answer = W; out.unit = mon ? '' : c.unit;
-      out.steps = [UNIT_WORD(yesU) + ' = ' + A(Y) + ', so 1 unit = ' + (yesU === 1 ? A(Y) : A(Y) + ' ÷ ' + yesU + ' = ' + A(u)) + '.',
-        unitTxt, grid + ' × ' + A(u) + ' = ' + A(W) + (mon ? '' : ' ' + c.unit) + '.'];
+      out.steps = [unitLine(yesU, Y, u, A), unitTxt, grid + ' × ' + A(u) + ' = ' + A(W) + (mon ? '' : ' ' + c.unit) + '.'];
       return out;
     }
-    var pos = w.ask === 'first' ? 0 : 1, askYes = (pos === 0) === yesFirst;
-    if (!askYes && !c.Qn) return null;
+    var pos = w.ask === 'first' ? 0 : 1, askYes = pos === 0;
     out.variant = askYes ? 'part' : 'rest';
     out.text = fill(c.S, vars) + ' ' + fill(askYes ? c.Qy : c.Qn, vars);
     out.total = { tape: 0, label: whole, where: 'above' };
@@ -287,71 +301,99 @@
   }
 
   function buildPartWhole(st) {
-    var rng = st.rng, w = st.want, c = pickLeast(rng, PW_CTX, st.used.theme, function (x) { return x.theme; });
+    var rng = st.rng, w = st.want, c = pickLeast(rng, PW_CTX, st.used.theme, nounKey);
     var mon = !!c.money, names = mon ? pickNames(st, 1) : [];
-    var lo = mon ? 12 : 6, hi = mon ? (c.theme === 'spent' ? 45 : 120) : 50, lim = mon ? 300 : 100, A = function (v) { return mon ? '$' + v : String(v); };
-    var items = mon ? pick(rng, c.items) : ['', ''];
-    var vars = { name: names[0], i1: items[0], i2: items[1] };
-    var out = { kind: 'partwhole', theme: c.theme, names: names, money: mon };
-    var three = w.ask !== 'whole' && rng() < 0.35, big = w.bigFirst;
-    var unitLabel = '', ratioOK = function (x, y) { return x >= 0.8 * y && x <= 3.5 * y; };
-    if (w.ask === 'whole') {
-      var uv = ri(rng, lo, hi), fv = ri(rng, lo, hi), unitFirst = rng() < 0.5;
-      if (!ratioOK(uv, fv) || !ratioOK(fv, uv) || uv === fv || uv + fv > lim) return null;
-      if ((unitFirst ? uv > fv : fv > uv) !== big) return null;
-      var tapeSegs = unitFirst ? [seg(1, unitLabel, 1), fx(fv, 4)] : [fx(fv, 4), seg(1, unitLabel, 1)];
-      out.tapes = [{ label: c.tape, segments: tapeSegs }];
-      vars.A = uv; vars.B = fv; vars.a = c.a; vars.b = c.b;
+    var A = function (v) { return mon ? '$' + v : String(v); };
+    var vars = { name: names[0] };
+    var out = { kind: 'partwhole', key: nounKey(c), theme: c.theme, names: names, money: mon };
+    var big = w.bigFirst, ok = function (x, y) { return x >= 0.8 * y && x <= 3.5 * y; };
+    var mode = w.ask === 'whole' ? 'two' : (st.wantThree ? 'three' : 'one');
+    var ask = w.ask;
+    if (mon && mode !== 'two') ask = 'second';       // the money sentences name the known parts first and the rest last
+    var la, lb, lc, aWord, bWord, cWord, T, a, b, ans;
+    var lo = 6, hi = 50, lim = 100;
+    if (mon) {
+      lo = 8; hi = 80; lim = 300;
+      if (c.theme === 'spent') {
+        var pr = pick(rng, c.items);
+        vars.i1 = pr[0].t; vars.i2 = pr[1].t; la = pr[0].l; lb = pr[1].l; lc = 'Left';
+        var ra = [pr[0].lo, pr[0].hi], rb = [pr[1].lo, pr[1].hi];
+        a = ri(rng, ra[0], ra[1]); b = ri(rng, rb[0], rb[1]); ans = ri(rng, 10, 90);
+      } else if (c.theme === 'saving') {
+        var it = pick(rng, c.items);
+        vars.i1 = it.t; la = 'Saved'; lb = 'Gift'; lc = 'Need';
+        if (mode === 'two') { la = 'May'; lb = 'June'; a = ri(rng, 12, 100); b = ri(rng, 12, 100); }
+        else {
+          T = ri(rng, it.lo, it.hi);
+          a = Math.round(T * (mode === 'three' ? 0.2 + 0.2 * rng() : 0.3 + 0.4 * rng()));
+          b = mode === 'three' ? Math.round(T * (0.2 + 0.2 * rng())) : 0;
+          ans = T - a - b;
+        }
+      } else {
+        la = 'Dogs'; lb = 'Cars'; lc = 'Leaves';
+        a = ri(rng, 10, 70); b = ri(rng, 10, 70); ans = ri(rng, 10, 70);
+      }
+    } else {
+      la = c.la; lb = c.lb; lc = c.lc; aWord = c.a; bWord = c.b; cWord = c.c;
+      a = ri(rng, lo, hi); b = ri(rng, lo, hi); ans = ri(rng, Math.max(4, lo / 2 | 0), hi);
+    }
+    if (mode === 'two') {
+      if (!ok(b, a) || a === b || a + b > lim) return null;
+      if ((a > b) !== big) return null;
+      out.tapes = [{ label: c.tape, segments: [seg(1, la, GREY), fx(b, lb, WHITE)] }];
+      vars.A = a; vars.B = b;
       out.variant = 'two-parts';
-      out.text = mon ? fill(c.two, vars) : 'There are ' + uv + ' ' + c.a + ' and ' + fv + ' ' + c.b + ' ' + c.where + '. How many ' + c.noun + ' ' + c.whereQ + ' in all?';
+      out.text = mon ? fill(c.two, vars) : 'There are ' + a + ' ' + aWord + ' and ' + b + ' ' + bWord + ' ' + c.whereQ.replace(/^are /, '') + '. How many ' + aWord + ' and ' + bWord + ' ' + c.whereQ + ' in all?';
       out.total = { tape: 0, label: '?', where: 'above' };
-      out.known = { where: 'segment', tape: 0, seg: unitFirst ? 0 : 1, value: String(uv) };
-      out.ask = { total: true }; out.answer = uv + fv; out.unit = c.noun;
-      out.steps = [A(uv) + ' + ' + A(fv) + ' = ' + A(uv + fv) + (mon ? '' : ' ' + c.noun) + '.'];
+      out.known = { where: 'segment', tape: 0, seg: 0, value: String(a) };
+      out.ask = { total: true }; out.answer = a + b; out.unit = mon ? '' : c.noun;
+      out.steps = [A(a) + ' + ' + A(b) + ' = ' + A(a + b) + (mon ? '' : ' ' + c.noun) + '.'];
       return out;
     }
-    var T, Aa, Bb, ans;
-    if (!three) {
-      ans = ri(rng, Math.max(4, lo / 2 | 0), hi); Aa = ri(rng, lo, hi);
-      if (!ratioOK(Aa, ans) || !ratioOK(ans, Aa) || Aa === ans) return null;
-      var first = w.ask === 'first';
-      if ((first ? ans > Aa : Aa > ans) !== big) return null;
-      T = Aa + ans;
-      if (T > lim) return null;
-      out.tapes = [{ label: c.tape, segments: first ? [seg(1, unitLabel, 1), fx(Aa, 4)] : [fx(Aa, 4), seg(1, unitLabel, 1)] }];
-      vars.T = T; vars.A = Aa; vars.a = c.a; vars.b = c.b;
+    if (mode === 'one') {
+      if (!(mon && c.theme === 'saving')) { T = a + ans; } else { /* T, a, ans from the item */ }
+      if (mon && c.theme === 'saving') { /* a and ans already set */ }
+      if (!ok(a, ans) || a === ans || T > lim) return null;
+      var first = ask === 'first';
+      if ((first ? ans > a : a > ans) !== big) return null;
+      out.tapes = [{ label: c.tape, segments: first ? [seg(1, mon ? lc : lb, WHITE), fx(a, la, GREY)] : [fx(a, la, GREY), seg(1, mon ? lc : lb, WHITE)] }];
+      vars.T = T; vars.A = a;
       out.variant = 'one-part-given';
-      out.text = mon ? fill(c.one, vars) : fill(c.has, vars) + ' ' + T + ' ' + c.noun + '. Of these, ' + Aa + ' are ' + c.a + ' and the rest are ' + c.b + '. How many ' + c.b + ' ' + c.whereQ + '?';
-      out.ask = { tape: 0, seg: first ? 0 : 1 }; out.answer = ans; out.unit = mon ? '' : c.b;
-      out.steps = ['The whole is ' + A(T) + ' and one part is ' + A(Aa) + ', so the other part is what is left.', A(T) + ' − ' + A(Aa) + ' = ' + A(ans) + (mon ? '' : ' ' + c.b) + '.'];
+      if (mon) out.text = fill(c.one, vars);
+      else out.text = fill(c.has, vars) + ' ' + T + ' ' + c.noun + '. ' + (first ? 'Of these, some are ' + bWord + ' and ' + a + ' are ' + aWord + '.' : 'Of these, ' + a + ' are ' + aWord + ' and the rest are ' + bWord + '.') + ' How many ' + bWord + ' ' + c.whereQ + '?';
+      out.ask = { tape: 0, seg: first ? 0 : 1 }; out.answer = ans; out.unit = mon ? '' : bWord;
+      out.steps = ['The whole is ' + A(T) + ' and one part is ' + A(a) + ', so the other part is what is left.', A(T) + ' − ' + A(a) + ' = ' + A(ans) + (mon ? '' : ' ' + bWord) + '.'];
     } else {
-      Aa = ri(rng, lo, hi); Bb = ri(rng, lo, hi); ans = ri(rng, Math.max(4, lo / 2 | 0), hi);
-      if (!ratioOK(Aa, ans) || !ratioOK(ans, Aa) || !ratioOK(Bb, ans) || !ratioOK(ans, Bb) || Aa === Bb || (T = Aa + Bb + ans) > lim) return null;
-      var f3 = w.ask === 'first';
-      var segs = f3 ? [seg(1, unitLabel, 1), fx(Aa, 4), fx(Bb, 5)] : [fx(Aa, 4), fx(Bb, 5), seg(1, unitLabel, 1)];
-      var fv3 = f3 ? ans : Aa, lv3 = f3 ? Bb : ans;
+      if (!(mon && c.theme === 'saving')) T = a + b + ans;
+      if (!ok(a, ans) || !ok(b, ans) || a === b || T > lim) return null;
+      var f3 = ask === 'first';
+      var fv3 = f3 ? ans : a, lv3 = f3 ? b : ans;
       if ((fv3 > lv3) !== big) return null;
+      var segs = f3 ? [seg(1, lc, WHITE), fx(a, la, GREY), fx(b, lb, WHITE)] : [fx(a, la, GREY), fx(b, lb, WHITE), seg(1, lc, GREY)];
       out.tapes = [{ label: c.tape, segments: segs }];
-      vars.T = T; vars.A = Aa; vars.B = Bb; vars.a = c.a; vars.b = c.b;
+      vars.T = T; vars.A = a; vars.B = b;
       out.variant = 'two-parts-given';
-      out.text = mon ? fill(c.three, vars) : fill(c.has, vars) + ' ' + T + ' ' + c.noun + '. Of these, ' + Aa + ' are ' + c.a + ', ' + Bb + ' are ' + c.b + ', and the rest are ' + c.c + '. How many ' + c.c + ' ' + c.whereQ + '?';
-      out.ask = { tape: 0, seg: f3 ? 0 : 2 }; out.answer = ans; out.unit = mon ? '' : c.c;
-      out.steps = [A(Aa) + ' + ' + A(Bb) + ' = ' + A(Aa + Bb) + ' for the two known parts.', A(T) + ' − ' + A(Aa + Bb) + ' = ' + A(ans) + (mon ? '' : ' ' + c.c) + '.'];
+      if (mon) out.text = fill(c.three, vars);
+      else out.text = fill(c.has, vars) + ' ' + T + ' ' + c.noun + '. ' + (f3 ? 'Of these, some are ' + cWord + ', ' + a + ' are ' + aWord + ', and ' + b + ' are ' + bWord + '.' : 'Of these, ' + a + ' are ' + aWord + ', ' + b + ' are ' + bWord + ', and the rest are ' + cWord + '.') + ' How many ' + cWord + ' ' + c.whereQ + '?';
+      out.ask = { tape: 0, seg: f3 ? 0 : 2 }; out.answer = ans; out.unit = mon ? '' : cWord;
+      out.steps = [A(a) + ' + ' + A(b) + ' = ' + A(a + b) + ' for the two known parts.', A(T) + ' − ' + A(a + b) + ' = ' + A(ans) + (mon ? '' : ' ' + cWord) + '.'];
     }
+    var sh = out.tapes[0].segments;
+    if (!fitAll(sh.map(function (s) { return s.label; }), sh.map(function (s) { return s.units !== undefined ? 1 : Math.max(0.6, Math.min(4, s.fixed / ans)); }), AVAIL)) return null;
     out.total = { tape: 0, label: A(T) + (mon ? '' : ' ' + c.short), where: 'above' };
     out.known = { where: 'total', value: String(T) };
     return out;
   }
 
   function buildComparison(st) {
-    var rng = st.rng, w = st.want, c = pickLeast(rng, CMP_CTX, st.used.theme, function (x) { return x.theme; });
+    var rng = st.rng, w = st.want, c = pickLeast(rng, CMP_CTX, st.used.theme, nounKey);
     var mon = !!c.money, A = function (v) { return mon ? '$' + v : String(v); };
     var nm = pickNames(st, 2).filter(function (x) { return x.length <= 7; });
     if (nm.length < 2) return null;
     var X = nm[0], Y = nm[1];                      // X has more
-    var times = rng() < 0.5, big = w.bigFirst;
+    var big = w.bigFirst, times = big && rng() < 0.5;      // the first person named is the first tape: a "times" sentence names the bigger first
     var many = mon ? 'much money' : 'many ' + c.noun;
-    var out = { kind: 'comparison', theme: c.theme, names: [X, Y], money: mon, variant: times ? 'times' : 'more' };
+    var out = { kind: 'comparison', key: nounKey(c), theme: c.theme, names: [X, Y], money: mon, variant: times ? 'times' : 'more' };
     var k, d, s, V, T;
     if (times) {
       k = ri(rng, 2, 6); s = ri(rng, 3, Math.floor(c.cap / (k + 1)));
@@ -359,17 +401,17 @@
     } else {
       d = ri(rng, 4, 40); s = ri(rng, Math.ceil(d / 3.5), Math.floor(d / 0.8));
       V = s + d; T = 2 * s + d;
-      if (T > c.cap) return null;
     }
     if (s < 3 || T > c.cap) return null;
-    var tX = times ? { label: X, segments: [seg(k, '', 2)] } : { label: X, segments: [seg(1, '', 2), fx(d, 5)] };
-    var tY = { label: Y, segments: [seg(1, '', 2)] };
+    var tX = times ? { label: X, segments: [seg(k, '', GREY)] } : { label: X, segments: [seg(1, 'Same', GREY), fx(d, 'Extra', WHITE)] };
+    var tY = { label: Y, segments: [seg(1, '', GREY)] };
+    if (!times && !fitAll(['Same', 'Extra'], [1, d / s], 560)) return null;
     out.tapes = big ? [tX, tY] : [tY, tX];
     var ix = big ? 0 : 1, iy = 1 - ix;
-    var rel = times ? X + ' ' + c.v + ' ' + (k === 2 ? 'twice' : k + ' times') + ' as ' + many + ' as ' + Y + '.'
-      : (rng() < 0.5 ? X + ' ' + c.v + ' ' + (mon ? '$' + d + ' more' : d + ' more ' + c.noun) + ' than ' + Y + '.'
-        : Y + ' ' + c.v + ' ' + (mon ? '$' + d + ' less' : d + ' fewer ' + c.noun) + ' than ' + X + '.');
     var amt = function (n) { return mon ? '$' + n : n + ' ' + c.noun; };
+    var rel = times ? X + ' ' + c.v + ' ' + (k === 2 ? 'twice' : k + ' times') + ' as ' + many + ' as ' + Y + '.'
+      : (big ? X + ' ' + c.v + ' ' + (mon ? '$' + d + ' more' : d + ' more ' + c.noun) + ' than ' + Y + '.'
+        : Y + ' ' + c.v + ' ' + (mon ? '$' + d + ' less' : d + ' fewer ' + c.noun) + ' than ' + X + '.');
     var qOf = function (who) { return (mon ? 'How much money ' : 'How many ' + c.noun + ' ') + c.aux + ' ' + who + ' ' + c.base + '?'; };
     var qTog = (mon ? 'How much money ' : 'How many ' + c.noun + ' ') + c.auxT + ' they ' + c.base + ' together?';
     var togetherSt = 'Together they ' + c.tv + ' ' + amt(T) + '.';
@@ -378,10 +420,10 @@
     if (w.ask === 'whole') {
       out.variant += '-together';
       out.text = rel + ' ' + Y + ' ' + c.v + ' ' + amt(s) + '. ' + qTog;
-      out.total = { tape: -1, label: mon ? '?' : '?', where: 'above' };
+      out.total = { tape: -1, label: '?', where: 'above' };
       out.known = { where: 'segment', tape: iy, seg: 0, value: String(s) };
       out.ask = { total: true }; out.answer = T; out.unit = unitTxt;
-      out.steps = times ? [(k) + ' + 1 = ' + (k + 1) + ' units in all.', Y + '\u2019s 1 unit = ' + A(s) + '.', (k + 1) + ' × ' + A(s) + ' = ' + calc(T) + '.']
+      out.steps = times ? [k + ' + 1 = ' + (k + 1) + ' units in all.', Y + '’s 1 unit = ' + A(s) + '.', (k + 1) + ' × ' + A(s) + ' = ' + calc(T) + '.']
         : [X + ': ' + A(s) + ' + ' + A(d) + ' = ' + A(V) + '.', 'Together: ' + A(s) + ' + ' + A(V) + ' = ' + calc(T) + '.'];
       return out;
     }
@@ -393,7 +435,7 @@
       out.text = rel + ' ' + X + ' ' + c.v + ' ' + amt(V) + '. ' + qOf(Y);
       out.total = { tape: ix, label: mon ? A(V) : V + ' ' + c.noun, where: 'above' };
       out.known = { where: 'total', value: String(V) };
-      out.steps = times ? [X + '\u2019s ' + k + ' units = ' + A(V) + ', so 1 unit = ' + A(V) + ' ÷ ' + k + ' = ' + A(s) + '.', Y + '\u2019s 1 unit = ' + calc(s) + '.']
+      out.steps = times ? [X + '’s ' + k + ' units = ' + A(V) + ', so 1 unit = ' + A(V) + ' ÷ ' + k + ' = ' + A(s) + '.', Y + '’s 1 unit = ' + calc(s) + '.']
         : ['Take away the extra ' + A(d) + ' from ' + X + ': ' + A(V) + ' − ' + A(d) + ' = ' + calc(s) + '.'];
       return out;
     }
@@ -404,7 +446,7 @@
     var lines;
     if (times) {
       lines = [k + ' + 1 = ' + (k + 1) + ' units in all.', (k + 1) + ' units = ' + A(T) + ', so 1 unit = ' + A(T) + ' ÷ ' + (k + 1) + ' = ' + A(s) + '.'];
-      lines.push(askBig ? X + ': ' + k + ' × ' + A(s) + ' = ' + calc(V) + '.' : Y + '\u2019s 1 unit = ' + calc(s) + '.');
+      lines.push(askBig ? X + ': ' + k + ' × ' + A(s) + ' = ' + calc(V) + '.' : Y + '’s 1 unit = ' + calc(s) + '.');
     } else {
       lines = ['Take away the extra ' + A(d) + ': ' + A(T) + ' − ' + A(d) + ' = ' + A(T - d) + '.', 'Two equal parts: ' + A(T - d) + ' ÷ 2 = ' + A(s) + ', so ' + Y + ' ' + c.v + ' ' + calc(s) + '.'];
       if (askBig) lines.push(X + ': ' + A(s) + ' + ' + A(d) + ' = ' + calc(V) + '.');
@@ -434,9 +476,9 @@
     var bigFirst = model.tapes.length > 1 ? r.tapes[0].n / r.tapes[0].d > r.tapes[1].n / r.tapes[1].d : first > last;
     var askMode = ask.total ? 'whole' : model.tapes.length > 1 ? (ask.tape === 0 ? 'first' : 'second') : (ask.seg === 0 ? 'first' : 'second');
     return {
-      kind: c.kind, variant: c.variant, theme: c.theme, names: c.names, text: c.text, model: model, ask: ask,
+      kind: c.kind, variant: c.variant, theme: c.theme, key: c.key, names: c.names, text: c.text, model: model, ask: ask,
       answer: { n: val.n, text: text.trim(), line: 'Answer: ' + text.trim() + '.' },
-      steps: c.steps, props: { askMode: askMode, bigFirst: bigFirst }, nums: nums
+      steps: c.steps.map(cap1), props: { askMode: askMode, bigFirst: bigFirst }, nums: nums
     };
   }
 
@@ -452,14 +494,15 @@
     opts = opts || {};
     if (kind === 'any' || !BUILD[kind]) kind = pick(rng, KINDS).id;
     var used = opts.used || { theme: {}, name: {}, text: {} };
+    var wantThree = rng() < 0.5;     // decided once per problem (not per try, which let the harder three-part candidates thin out); about a fifth of part-whole problems
     for (var tries = 0; tries < 2000; tries++) {
       var want = opts.want ? { ask: opts.want.ask, bigFirst: opts.want.bigFirst } : { ask: pick(rng, ['whole', 'first', 'second']), bigFirst: rng() < 0.5 };
-      var st = { rng: rng, want: want, used: used };
+      var st = { rng: rng, want: want, used: used, wantThree: wantThree };
       var cand = BUILD[kind](st);
       if (!cand) continue;
       var p = finish(cand, st);
       if (!p || used.text[p.text]) continue;
-      used.theme[p.theme] = (used.theme[p.theme] || 0) + 1;
+      used.theme[p.key] = (used.theme[p.key] || 0) + 1;
       p.names.forEach(function (n) { used.name[n] = (used.name[n] || 0) + 1; });
       used.text[p.text] = 1;
       return p;
@@ -504,7 +547,7 @@
     var one = !kinds || kinds.length < 2;
     if (patterned(ks, one)) return 'kinds';
     if (!one && spread(ks) > 1) return 'kind balance';
-    if (patterned(asks) || spread(asks) > 2) return 'asked part';
+    if (patterned(asks) || spread(asks) > 2 || (n >= 6 && Object.keys(counts(asks)).length < 3)) return 'asked part';
     if (patterned(bigs) || spread(bigs) > 2) return 'bigger first';
     if (n >= 4 && numberPatterned(ans)) return 'answers';
     var seen = {};

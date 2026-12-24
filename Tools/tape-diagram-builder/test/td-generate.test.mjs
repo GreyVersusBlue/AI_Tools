@@ -139,7 +139,7 @@ for (const count of [6, 8]) {
     ok(!independent.numbers(pr.map(p => p.answer.n)), `${tag}: no pattern in the answers`);
     ok(new Set(pr.map(p => p.answer.n)).size === count, `${tag}: no two answers alike`);
     const ask = {}; pr.forEach(p => ask[p.props.askMode] = (ask[p.props.askMode] || 0) + 1);
-    ok(Math.max(...Object.values(ask)) - (Object.keys(ask).length === 3 ? Math.min(...Object.values(ask)) : 0) <= 3, `${tag}: the asked part dealt evenly (${JSON.stringify(ask)})`);
+    ok(Object.keys(ask).length === 3 && Math.max(...Object.values(ask)) - Math.min(...Object.values(ask)) <= 3, `${tag}: the asked part dealt evenly (${JSON.stringify(ask)})`);
     const bt = pr.filter(p => p.props.bigFirst).length;
     ok(Math.abs(bt - (count - bt)) <= 2, `${tag}: bigger-first dealt evenly (${bt} of ${count})`);
     const ev = pr.filter(p => p.answer.n % 2 === 0).length;
@@ -173,6 +173,117 @@ ok(G.sheet({ seed: 5, kinds: ['nonsense'] }).problems.length === 6, 'unknown kin
 // the six examples and solve() are untouched: td-core.test.mjs pins them; here only that the generator does not mutate them
 const ex = JSON.stringify(ctx.TapeModel.solve({ problem: '', tapes: [{ label: '', segments: [{ units: 3 }, { units: 5 }] }], total: { tape: 0 }, known: { where: 'total', value: '40' } }));
 ok(JSON.parse(ex).unit.n === 5, 'solve() still gives 5 for 3 : 5 of 40');
+
+
+/* ---------- solving from the WORDS alone (never reads the model, the steps or the answer) ---------- */
+const FR = /(\d+\/\d+|\d+%)/;
+const frac = f => f.endsWith('%') ? parseInt(f) / 100 : +f.split('/')[0] / +f.split('/')[1];
+function words(kind, text) {
+  if (kind === 'ratio') {
+    const m = /The ratio of (.+?) to (.+?) is (\d+) : (\d+)\./.exec(text); if (!m) return null;
+    const [g1, g2, u1, u2] = [m[1], m[2], +m[3], +m[4]];
+    const rest = text.slice(m.index + m[0].length);
+    const k = /There are (\d+) ([^.]+)\./.exec(rest); if (!k) return null;
+    const K = +k[1], what = k[2];
+    const unit = what === g1 ? K / u1 : what === g2 ? K / u2 : K / (u1 + u2);
+    const q = /How many (.+?) are there/.exec(rest); if (!q) return null;
+    return q[1] === g1 ? u1 * unit : q[1] === g2 ? u2 * unit : (u1 + u2) * unit;
+  }
+  if (kind === 'comparison') {
+    let X, k, d, m;
+    if ((m = /^(\w+) \w+ (twice|\d+ times) as (?:many|much) .*? as (\w+)\./.exec(text))) { X = m[1]; k = m[2] === 'twice' ? 2 : parseInt(m[2]); }
+    else if ((m = /^(\w+) \w+ \$?(\d+) (more|fewer|less)\b[^.]* than (\w+)\./.exec(text))) { d = +m[2]; X = m[3] === 'more' ? m[1] : m[4]; }
+    else return null;
+    const sents = text.split(/(?<=[.?])\s+/);
+    const known = sents[1];
+    let tot = null, who = null, V = null;
+    let t;
+    if ((t = /^Together they [^.]*?\$?(\d+)/.exec(known))) tot = +t[1];
+    else if ((t = /^(\w+) \w+ \$?(\d+)/.exec(known))) { who = t[1]; V = +t[2]; }
+    else return null;
+    let y;
+    if (tot !== null) y = k ? tot / (k + 1) : (tot - d) / 2;
+    else if (who === X) y = k ? V / k : V - d;
+    else y = V;
+    const x = k ? k * y : y + d;
+    const q = sents[sents.length - 1];
+    if (/together\?$/.test(q)) return x + y;
+    const n = /(?:does|did) (\w+) /.exec(q)[1];
+    return n === X ? x : y;
+  }
+  if (kind === 'fraction' || kind === 'percent') {
+    const F = FR.exec(text)[1], f = frac(F);
+    const q = text.split(/(?<=[.?])\s+/).pop();
+    const whole = /That is \d+|that cost \$\d+|The savings are|takes \$\d+ off/.test(text);
+    if (whole) {
+      const K = +(/(?:That is |cost \$|savings are \$|takes \$)(\d+)/.exec(text)[1]);
+      return Math.round(K / f);
+    }
+    const W = +(/\$?(\d+)/.exec(text.replace(F, ''))[1]);
+    return Math.round(/\b(not|empty|left|sale price)\b/i.test(q) ? W * (1 - f) : W * f);
+  }
+  if (kind === 'partwhole') {
+    const n = (text.match(/\d+/g) || []).map(Number);
+    if (/in all\?$/.test(text)) return n[0] + n[1];
+    if (n.length === 2) return n[0] - n[1];
+    return n[0] - n[1] - n[2];
+  }
+  return null;
+}
+for (const kind of KINDS) {
+  let bad = 0;
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const p = G.fromSeed(kind, seed), w = words(kind, p.text);
+    if (w !== p.answer.n) { bad++; if (bad <= 3) console.log(`  words ${kind} #${seed}: ${p.text} -> ${w}, the generator says ${p.answer.n}`); }
+  }
+  ok(bad === 0, `${kind}: solving the words alone gives the generator's answer in all ${SEEDS} (${bad} differ)`);
+}
+/* the same solver must go red on a swapped noun and on a changed factor, or it proves nothing */
+{
+  let diff = 0, n = 0;
+  for (let seed = 1; seed <= 500; seed++) {   // swap the two groups named in the ratio sentence
+    const p = G.fromSeed('ratio', seed), m = /The ratio of (.+?) to (.+?) is/.exec(p.text);
+    const t = p.text.replace(m[0], `The ratio of ${m[2]} to ${m[1]} is`);
+    n++; if (words('ratio', t) !== p.answer.n) diff++;
+  }
+  ok(diff / n > 0.95, `swapped nouns turn the words-only check red (${diff} of ${n})`);
+  diff = 0; n = 0;
+  for (let seed = 1; seed <= 3000 && n < 300; seed++) {
+    const p = G.fromSeed('comparison', seed), m = /(\d+) times|twice/.exec(p.text); if (!m) continue;
+    const k = m[0] === 'twice' ? 2 : +m[1];
+    n++; if (words('comparison', p.text.replace(m[0], `${k + 1} times`)) !== p.answer.n) diff++;
+  }
+  ok(n >= 100 && diff / n > 0.95, `"${'4'} times" printed for a 3-times problem turns it red (${diff} of ${n})`);
+  diff = 0; n = 0;
+  for (let seed = 1; seed <= 500; seed++) {   // a changed fraction or percent
+    for (const kind of ['fraction', 'percent']) {
+      const p = G.fromSeed(kind, seed), F = FR.exec(p.text)[1];
+      const F2 = F.endsWith('%') ? (parseInt(F) + 5) + '%' : F.replace(/^\d+/, x => +x + 1);
+      n++; if (words(kind, p.text.replace(F, F2)) !== p.answer.n) diff++;
+    }
+  }
+  ok(diff / n > 0.95, `a changed fraction turns it red (${diff} of ${n})`);
+}
+/* wording the verifier asked for */
+for (const kind of KINDS) for (let seed = 1; seed <= 500; seed++) {
+  const p = G.fromSeed(kind, seed);
+  ok(p.steps.every(l => /^[A-Z0-9$]/.test(l)), `every step starts with a capital: ${p.steps.join(' / ')}`);
+  ok(p.steps.every(l => !/(\d+) units? = (\d+), so 1 unit = \2\./.test(l)), `no empty step: ${p.steps.join(' / ')}`);
+  ok(!/how (much|many) of\b|what part/i.test(p.text), `no fraction-fair question: ${p.text}`);
+  if (kind === 'ratio' && /total-given|part-to-whole/.test(p.variant)) ok(/There are only .+ and .+\./.test(p.text), `a ratio total names the only two kinds: ${p.text}`);
+  if (kind === 'partwhole' && p.variant === 'two-parts') ok(/How many (?!.*\b(in all)\b).* and .* (are|is) .* in all\?|How (much|many)/.test(p.text) && !/How many (cars|books|marbles|fish|flowers|pencils|trees|cookies|buttons|students) are/.test(p.text), `a part-whole total names both kinds: ${p.text}`);
+  ok(p.model.tapes.every(t => t.segments.every(sg => sg.label || t.segments.length === 1)), `every part of a multi-part tape is named (${kind} #${seed})`);
+  ok(p.model.tapes.every(t => t.segments.every(sg => !sg.shade || sg.shade === 6)), `fills are neutral (${kind} #${seed})`);
+}
+{ // prices: a priced thing stays in a sensible range
+  const lim = { snack: 12, bookmark: 6, card: 8, tablet: 250, guitar: 250 };
+  for (let seed = 1; seed <= 3000; seed++) {
+    const p = G.fromSeed('partwhole', seed);
+    for (const [w, hi] of Object.entries(lim)) { const m = new RegExp('\\$(\\d+) (?:on|for) (?:a|an) ' + w).exec(p.text) || new RegExp('(?:a|an) ' + w + ' (?:for|that costs) \\$(\\d+)').exec(p.text); if (m) ok(+m[1] <= hi, `a ${w} costs ${m[1]}`); }
+    const t = /a (tablet|guitar|bike|skateboard|camera|telescope) that costs \$(\d+)/.exec(p.text);
+    if (t) ok(+t[2] >= 45, `a ${t[1]} is not under $45: ${p.text}`);
+  }
+}
 
 console.log(`td-generate: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
