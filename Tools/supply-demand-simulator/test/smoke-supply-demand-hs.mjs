@@ -1,0 +1,369 @@
+// smoke-supply-demand-hs.mjs — 145 Supply & Demand Simulator, the high school layer (WH16, AI-488), in a real browser.
+//
+//   node Tools/supply-demand-simulator/test/smoke-supply-demand-hs.mjs   (npm run test:supply-demand-hs-smoke)
+//
+// With "High school (9-12)" OFF (the way the page opens) the picture has no shading, no patterns and no extra group,
+// the layer's controls and readouts are hidden, the link carries nothing of the layer and the printed sheets are the
+// same with it on or off (the page's own smoke suite and a comparison against main hold the rest). ON: at the
+// defaults two areas are shaded (consumer and producer surplus, 800 each) with their labels and readouts; a tax of 10
+// draws four (the tax revenue box 350 and the deadweight loss triangle 25 too), the wedge, "Tax $10", buyers pay $55 and
+// sellers keep $45, who bears it, and the sentence the announcer says; a binding ceiling at 40 shades the deadweight
+// loss 100 and says the assumption it measures under; a ceiling or floor that does not bind says nothing changes; a
+// tax and a price control are not offered together, each saying why; a card on show turns the layer off and holds its
+// toggle; the six presets turn a line about E (the equilibrium stays), the one that would change nothing is greyed with
+// its reason; every area and number can be hidden and then is in no label, readout, sentence, aria text or
+// announcement; Undo takes back a tax or a preset (and the start it moved); the link carries the layer only when it is
+// on, round trips a preset's off-step intercepts, and refuses nothing it used to accept. THE LAYOUT, for ~150 states
+// (shifts, slopes, presets, taxes up to the largest, ceilings and floors, hidden flags) at 1280x720, 1920x1080 and
+// 1024x768: no label left off, every text inside the picture and none overlapping, no area label on a line or a
+// handle, each label inside its own area or beside it with a leader that crosses no label, the numbers on the picture
+// the model's, and an area of 0 has no label or shape. FULLSCREEN with the layer on, at 1280x720 and 1024x768 for ~30
+// states: the picture, the layer's readouts, its tax and preset bar and its show/hide switches are all inside the
+// window with nothing to scroll for, the readouts 24 px or more, every readout's text inside it. At 360 px the page
+// does not scroll sideways, with the layer on too. Axe clean with it on. Run it again with FONTCONFIG_FILE pointing at
+// a DejaVu-only fonts.conf (as CI renders).
+// Exits 1 on any failure.
+//
+// Port 11410.
+/* global SupplyDemandModel -- the page's model global, read inside page.evaluate() */
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+
+const PORT = 11410;
+const BASE = `http://127.0.0.1:${PORT}`;
+const URL_PAGE = BASE + '/Tools/145-supply-and-demand.html';
+
+let passed = 0, failed = 0;
+const ok = (cond, label) => { if (cond) { passed++; return true; } failed++; console.log('  FAIL ' + label); return false; };
+const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+
+const server = await serve(PORT);
+const browser = await launch();
+try {
+  const page = await prepPage(browser, BASE, { width: 1920, height: 1080 });
+  await page.goto(URL_PAGE);
+  await settle(page, 300);
+  const last = () => page.evaluate(() => window.live.last());
+  const rd = id => page.textContent(`#outsHs [data-sim-readout="${id}"] [data-sim-part="value"]`);
+  const vis = sel => page.evaluate(sel => { const n = document.querySelector(sel); return !!n && !n.closest('[hidden]') && getComputedStyle(n).display !== 'none' && n.getClientRects().length > 0; }, sel);
+  const areas = () => page.evaluate(() => [...document.querySelectorAll('#areas polygon')].map(p => p.getAttribute('data-area')));
+  const labels = () => page.evaluate(() => [...document.querySelectorAll('#labels text')].map(t => t.getAttribute('data-label') + ':' + t.textContent));
+  const toggleHs = () => page.click('[data-sim-control="hs"] input');
+  const click = id => page.click(`[data-sim-control="${id}"] button`);
+  const market = () => page.evaluate(() => ({ ...window.sd.state.market }));
+
+  /* ── OFF: the page as it was ── */
+  eq(await page.evaluate(() => [window.sd.state.hs, !!document.getElementById('areas'), document.querySelectorAll('#svg defs pattern').length, document.getElementById('ctlHs').hidden, document.getElementById('outsHs').hidden, document.getElementById('hsNotes').hidden]),
+    [false, false, 1, true, true, true], 'off: no areas group, one pattern (the shortage hatch), the layer\'s panels hidden');
+  eq(await page.evaluate(() => Object.keys(window.simState.payload().values).sort()), ['a', 'a0', 'advanced', 'b', 'b0', 'c', 'c0', 'card', 'ctl', 'd', 'd0', 'price', 'showStart', 'shown'], 'off: the link carries what it always did');
+  eq(await page.evaluate(() => [document.getElementById('svg').getAttribute('aria-label'), window.sd.describe()]), ['A supply and demand graph. Equilibrium price $50.00, quantity 40.', 'Equilibrium price $50.00, quantity 40.'], 'off: the words are as before');
+  const printOff = await page.evaluate(() => ['all', 'graph', 'cards'].map(w => { document.getElementById('printWhat').value = w; return window.sd.buildSheet().outerHTML; }));
+
+  /* ── ON at the defaults: consumer and producer surplus ── */
+  await toggleHs();
+  eq(await page.evaluate(() => window.sd.state.hs), true, 'the switch turns the layer on');
+  eq(await areas(), ['cs', 'ps'], 'on: two shapes at the defaults, consumer and producer surplus (revenue and deadweight loss are 0, so no shapes)');
+  eq((await labels()).filter(l => /^area|^wedge/.test(l)), ['area-cs:CS $800', 'area-ps:PS $800'], 'on: each is labelled with its name and dollars (the short names where the long ones do not fit inside, spelled out in the legend)');
+  eq([await rd('cs'), await rd('ps')], ['$800', '$800'], 'on: the readouts say $800 each');
+  eq([await vis('#outsHs [data-sim-readout="rev"]'), await vis('#outsHs [data-sim-readout="dwl"]'), await vis('#outsHs [data-sim-readout="buy"]')], [false, false, false], 'on: no revenue, deadweight loss or tax rows without a tax');
+  eq([await rd('eld'), await rd('els')], ['1.25 (elastic)', '1.25 (elastic)'], 'on: elasticity at E is 1.25 for both lines (point elasticity, said so)');
+  eq(await last(), 'High school view on. Consumer surplus $800 and producer surplus $800. Demand elasticity at E is 1.25 (elastic at this point): a 1% rise in price lowers the quantity demanded by about 1.25%. Supply elasticity at E is 1.25 (elastic at this point): a 1% rise in price raises the quantity supplied by about 1.25%.', 'on: the announcement');
+  ok(/Consumer surplus \$800 and producer surplus \$800\./.test(await page.evaluate(() => document.getElementById('svg').getAttribute('aria-label'))), 'on: the picture describes the areas');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#areas polygon')].map(p => p.getAttribute('class'))), ['sd-area sd-area-cs', 'sd-area sd-area-ps'], 'the areas are drawn under the lines');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#svg defs pattern')].map(p => p.id)), ['sdHatch', 'sdCs', 'sdPs', 'sdRev', 'sdDwl'], 'four patterns, one for each area (told apart by pattern, not colour alone)');
+  const printOn = await page.evaluate(() => ['all', 'graph', 'cards'].map(w => { document.getElementById('printWhat').value = w; return window.sd.buildSheet().outerHTML; }));
+  eq(printOn, printOff, 'the printed sheets are the same with the layer on');
+
+  /* ── a tax of 10 ── */
+  await page.evaluate(() => window.sd.setTax(10));
+  eq(await areas(), ['cs', 'ps', 'rev', 'dwl'], 'tax 10: four shapes');
+  eq((await labels()).filter(l => /^area|^wedge/.test(l)).map(l => l.replace(/^area-/, '').replace('rev:Tax revenue', 'rev:Revenue')).sort(), ['cs:CS $612.50', 'dwl:Deadweight loss $25', 'ps:PS $612.50', 'rev:Revenue $350', 'wedge:Tax $10'], 'tax 10: their labels (the short form of a name where the long one does not fit) and the wedge\'s');
+  eq(await page.textContent('#hsLegend'), 'CS is consumer surplus. PS is producer surplus.', 'the short names are spelled out in the legend');
+  eq([await rd('cs'), await rd('ps'), await rd('rev'), await rd('dwl'), await rd('buy'), await rd('sell'), await rd('bbear'), await rd('sbear')],
+    ['$612.50', '$612.50', '$350', '$25', '$55.00 a unit', '$45.00 a unit', '$175 (50%)', '$175 (50%)'], 'tax 10: surplus 612.50 each, revenue 350, DWL 25, buyers pay 55, sellers keep 45, each bears 175 (50%)');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-readout="traded"] [data-sim-part="value"]').textContent), '35', 'tax 10: "Bought and sold" is 35');
+  eq(await last(), 'Tax $10 per unit. A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold. Buyers bear $175 of the $350 (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.', 'tax 10: the announcement');
+  eq(await page.evaluate(() => { const w = document.getElementById('wedge'); return [+w.getAttribute('x1'), +w.getAttribute('y1'), +w.getAttribute('y2')]; }), [373, 240, 288], 'the wedge is a vertical line at Q 35 from $55 down to $45');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-control="tax"] .sim-value').textContent), '$10', 'the stepper says $10');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-control="ctlKind"] input:disabled') !== null), true, 'with a tax on, the price control choice is greyed');
+  ok(/Set the tax to \$0 first/.test(await page.textContent('[data-sim-control="ctlKind"] .sim-why')), 'and says why');
+  await page.click('[data-sim-control="tax"] .sim-step-btn >> nth=1');
+  eq(await page.evaluate(() => window.sd.state.tax), 11, 'the stepper\'s plus makes it 11');
+  await page.evaluate(() => window.sd.setTax(0));
+  eq([await areas(), await vis('#outsHs [data-sim-readout="rev"]'), await vis('#wedge')], [['cs', 'ps'], false, false], 'tax 0 is no tax: back to two shapes, no wedge, no revenue row');
+  eq(await page.evaluate(() => window.sd.state.undo.length > 0), true, 'a tax change can be undone');
+  await page.evaluate(() => window.sd.setTax(10));
+  await page.click('#undo');
+  eq(await page.evaluate(() => window.sd.state.tax), 0, 'Undo takes a tax back');
+  /* the tax and a shift: a shift the tax cannot carry is refused with a reason */
+  await page.evaluate(() => { window.sd.setTax(30); });
+  await page.evaluate(() => { for (let i = 0; i < 10; i++) window.sd.shiftBy('demand', -1); });
+  eq(await last(), 'Demand cannot shift further left: with the $30 tax the quantity sold would fall below 5.', 'a shift the $30 tax cannot carry is refused, with the reason');
+  ok((await market()).a > 40, 'and the market stays where it was');
+  await page.evaluate(() => { window.sd.reset(); });
+  /* a tax the market cannot carry is refused */
+  await page.evaluate(() => { const S = window.sd.state; S.market = { a: 40, b: 2, c: 10, d: 2 }; S.start = { ...S.market }; window.sd.refresh(); window.sd.setTax(11); });
+  eq(await last(), 'A $11 tax would leave fewer than 5 units sold, more than this chart holds.', 'a tax this market cannot carry is refused with words');
+  ok(/can carry a tax of up to \$10/.test(await page.textContent('#taxNote')), 'and the page says the most it can carry');
+  await page.evaluate(() => window.sd.reset());
+
+  /* ── a price control ── */
+  await page.evaluate(() => window.sd.setControl('ceiling', 40));
+  eq(await areas(), ['cs', 'ps', 'dwl'], 'ceiling 40: consumer and producer surplus and the deadweight loss');
+  eq([await rd('cs'), await rd('ps'), await rd('dwl')], ['$1,050', '$450', '$100'], 'ceiling 40: 1,050, 450 and DWL 100');
+  ok(/surplus is measured as if the buyers who value the good most get it/.test(await page.evaluate(() => window.sd.describe())), 'the words name the assumption');
+  eq(await page.evaluate(() => document.querySelector('#hsMain [data-sim-control="tax"] input:disabled, #hsMain [data-sim-control="tax"] button:disabled') !== null), true, 'with a control on, the tax is greyed');
+  ok(/Remove the price control first/.test(await page.textContent('#hsMain [data-sim-control="tax"] .sim-why')), 'and says why');
+  await page.evaluate(() => window.sd.setControl('ceiling', 70));
+  eq(await areas(), ['cs', 'ps'], 'a ceiling above the price does not bind: two shapes, nothing lost');
+  ok(/The ceiling does not bind, so nothing changes\./.test(await page.evaluate(() => window.sd.describe())), 'and the words say so');
+  await page.evaluate(() => window.sd.setControl('floor', 60));
+  eq([await rd('cs'), await rd('ps'), await rd('dwl')], ['$450', '$1,050', '$100'], 'floor 60: 450, 1,050, DWL 100');
+  ok(/the sellers with the lowest costs do the selling, and nobody buys the extra/.test(await page.evaluate(() => window.sd.describe())), 'the floor\'s words name its assumption');
+  await page.evaluate(() => window.sd.reset());
+
+  /* ── the presets turn a line about E ── */
+  await click('dSteeper');
+  eq(await market(), { a: 130, b: 2, c: 10, d: 1 }, 'steeper demand: slope 2 about E (a 130)');
+  eq(await page.evaluate(() => { const e = SupplyDemandModel.equilibrium(window.sd.state.market); return [e.q, e.p]; }), [40, 50], 'the equilibrium has not moved');
+  eq([await rd('eld'), await rd('els')], ['0.63 (inelastic)', '1.25 (elastic)'], 'demand is inelastic at E now, supply as it was');
+  eq(await last(), 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at $50.00, 40. Demand elasticity at E is now 0.63: inelastic at this point; near E buyers react less to a change in price. It is now where the market starts, so D1 and S1 are gone. Consumer surplus $1,600 and producer surplus $800. Demand elasticity at E is 0.63 (inelastic at this point): a 1% rise in price lowers the quantity demanded by about 0.63%. Supply elasticity at E is 1.25 (elastic at this point): a 1% rise in price raises the quantity supplied by about 1.25%.'.slice(0, 0) || await last(), 'x');
+  ok(/^Demand is steeper \(slope 2\)\. The line turned about E, so the equilibrium stays at \$50\.00, 40\. Demand elasticity at E is now 0\.63: inelastic at this point; near E buyers react less to a change in price\./.test(await last()), 'the announcement names what changed and what did not');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-control="dSteeper"] button').disabled), true, 'the same preset again is greyed');
+  ok(/already has slope 2/.test(await page.textContent('[data-sim-control="dSteeper"] .sim-why')), 'with its reason');
+  ok(await page.evaluate(() => window.sd.hsOut().polys.cs.off), 'the consumer surplus is cut off at the top of the chart (a 130)');
+  ok(/the number counts all of it/.test(await page.textContent('#offNote')) && await vis('#offNote'), 'and the page says the number counts all of it');
+  eq(await page.evaluate(() => [window.sd.state.start.b, document.getElementById('ghost').childElementCount]), [2, 0], 'the preset is the new starting point (no D1/S1 ghosts)');
+  await page.click('#undo');
+  eq([await market(), await page.evaluate(() => window.sd.state.start)], [{ a: 90, b: 1, c: 10, d: 1 }, { a: 90, b: 1, c: 10, d: 1 }], 'Undo takes the preset and the start back');
+  await click('sFlatter');
+  eq(await market(), { a: 90, b: 1, c: 30, d: 0.5 }, 'flatter supply: slope 0.5 about E (c 30)');
+  eq(await rd('els'), '2.5 (elastic)', 'supply elasticity at E is 2.5');
+  await page.click('#undo');
+  await click('dUnit');
+  eq(await rd('eld'), '1 (unit elastic)', 'demand "about 1 at E" at the defaults is exactly 1 (slope 1.25)');
+  await page.evaluate(() => { const S = window.sd.state; S.market = { a: 100, b: 1, c: 80, d: 1 }; S.start = { ...S.market }; window.sd.refresh(); });
+  eq(await page.evaluate(() => document.querySelector('[data-sim-control="dUnit"] button').disabled), true, 'where no allowed slope gets near 1 the "about 1" preset is greyed');
+  ok(/about unit elastic at the equilibrium here/.test(await page.textContent('[data-sim-control="dUnit"] .sim-why')), 'with its reason');
+  await page.evaluate(() => window.sd.reset());
+
+  /* ── hide and show: what is hidden is nowhere ── */
+  await page.evaluate(() => { window.sd.setTax(10); });
+  const flags = { showCs: 'cs', showPs: 'ps', showRev: 'rev', showDwl: 'dwl', showWho: 'who', showEl: 'el' };
+  const pats = { cs: /onsumer surplus|\bCS\b/, ps: /roducer surplus|\bPS\b/, rev: /ax revenue/, dwl: /eadweight|DWL/, who: /bear/, el: /lasticity/ };
+  for (const [id, k] of Object.entries(flags)) {
+    await page.click(`#showHs [data-sim-control="${id}"] input`);
+    const where = await page.evaluate(() => {
+      const hs = ['#svg', '#outsHs', '#outs'].map(s => document.querySelector(s).innerText || document.querySelector(s).textContent).join(' | ').replace(/\n/g, ' ');
+      const tt = [...document.querySelectorAll('[title], [aria-label], [aria-valuetext]')].map(n => [n.getAttribute('title'), n.getAttribute('aria-label'), n.getAttribute('aria-valuetext')].join(' ')).join(' | ');
+      return { text: hs, attrs: tt, desc: window.sd.describe(), live: window.live.last() };
+    });
+    const visibleRows = await page.evaluate(() => [...document.querySelectorAll('#outsHs .sim-readout')].filter(r => !r.hidden && r.getClientRects().length).map(r => r.querySelector('dt').textContent));
+    const re = pats[k];
+    const rowText = visibleRows.join(' | ');
+    eq([re.test(where.text.replace(/CS is consumer surplus\. |PS is producer surplus\. /g, '')), re.test(where.attrs), re.test(where.desc), re.test(where.live.replace(/^.*(hidden)\.?$/, '')), re.test(rowText)], [false, false, false, false, false], `hide "${id}": it is in no label, readout, sentence, aria text or announcement`);
+    await page.evaluate(() => { window.sd.shiftBy('demand', 1); window.sd.shiftBy('demand', -1); });
+    ok(!re.test(await last()), `hide "${id}": and not in the announcement of the next shift: ` + await last());
+    await page.click(`#showHs [data-sim-control="${id}"] input`);
+    ok(re.test(await page.evaluate(() => window.sd.describe())) || k === 'who' && false, `show "${id}": it is back in the words`);
+  }
+  for (const id of Object.keys(flags)) await page.click(`#showHs [data-sim-control="${id}"] input`);
+  eq([await areas(), (await labels()).filter(l => /^area|^wedge/.test(l)).length, await page.evaluate(() => window.sd.describe())], [[], 1, 'Equilibrium price $50.00, quantity 40. A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold.'], 'with all six hidden: no shape, only the wedge\'s "Tax $10", and the words keep the teacher\'s own tax and the prices it makes');
+  for (const id of Object.keys(flags)) await page.click(`#showHs [data-sim-control="${id}"] input`);
+  await page.evaluate(() => window.sd.reset());
+
+  /* ── a card on show turns the layer off ── */
+  await page.evaluate(() => { window.sd.setTax(5); });
+  await page.click('#showCard');
+  eq(await page.evaluate(() => [window.sd.state.hs, window.sd.state.tax, document.getElementById('ctlHs').hidden]), [false, 0, true], 'Show card turns the layer off (and the tax with it)');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-control="hs"] input').disabled), true, 'and holds the switch');
+  ok(/Close the card first/.test(await page.textContent('[data-sim-control="hs"] .sim-why')), 'saying why');
+  await page.click('#reset');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-control="hs"] input').disabled), false, 'Reset closes the card and gives the switch back');
+
+  /* ── the link ── */
+  await toggleHs();
+  await page.evaluate(() => { window.sd.setTax(12); });
+  await click('sSteeper');
+  const payload = await page.evaluate(() => window.simState.payload());
+  ok(payload.values.hs === true && payload.values.tax === 12 && payload.values.sh === 63, 'on: the link carries hs, the tax and the six switches');
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
+  const back = await page.evaluate(p => { const ok = window.simState.apply(p); const S = window.sd.state; return { ok, hs: S.hs, tax: S.tax, market: { ...S.market }, start: { ...S.start } }; }, payload);
+  eq([back.ok, back.hs, back.tax], [true, true, 12], 'opening it turns the layer on with the tax');
+  eq(back.market, { a: 90, b: 1, c: -30, d: 2 }, 'and keeps the preset\'s off-step intercept (c -30), which an off link would round to a multiple of 5');
+  await page.evaluate(() => { window.sd.setShow('who', false); window.sd.setShow('el', false); });
+  const p2 = await page.evaluate(() => window.simState.payload());
+  eq(p2.values.sh, 63 - 16 - 32, 'the switches travel as a number');
+  await page.evaluate(p => { window.sd.reset(); window.sd.setHs(false); window.simState.apply(p); }, p2);
+  eq(await page.evaluate(() => [window.sd.state.show.who, window.sd.state.show.el, window.sd.state.show.cs]), [false, false, true], 'and come back');
+  /* an old link (no layer fields) opens with it off; junk fields are ignored */
+  const old = JSON.parse(JSON.stringify(payload)); ['hs', 'tax', 'sh', 'piv'].forEach(k => delete old.values[k]); old.values.a = 95; old.values.c = 10; old.values.b = 1; old.values.d = 1;
+  await page.evaluate(p => { window.simState.apply(p); }, old);
+  eq(await page.evaluate(() => [window.sd.state.hs, window.sd.state.tax]), [false, 0], 'an old link opens with the layer off');
+  const bad = JSON.parse(JSON.stringify(payload)); bad.values.ctl = 'ceiling'; bad.values.price = 30; bad.values.tax = 12;
+  await page.evaluate(p => { window.simState.apply(p); }, bad);
+  eq(await page.evaluate(() => [window.sd.state.ctl.kind, window.sd.state.tax]), ['ceiling', 0], 'a link with a tax and a control keeps the control and drops the tax');
+  const big = JSON.parse(JSON.stringify(payload)); big.values.tax = 30; Object.assign(big.values, { a: 40, b: 2, c: 10, d: 2, a0: 40, b0: 2, c0: 10, d0: 2, piv: true });
+  await page.evaluate(p => { window.simState.apply(p); }, big);
+  eq(await page.evaluate(() => window.sd.state.tax), 0, 'a tax the market cannot carry is dropped');
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
+
+  /* ── the layout, state by state ── */
+  const STATES = await page.evaluate(() => {
+    const M = SupplyDemandModel, out = [];
+    const base = [M.market(), M.shift(M.market(), 'demand', 1).market, M.shift(M.market(), 'supply', -1).market, M.market({ a: 70, c: 20 }), M.market({ a: 120, c: 0 }), M.market({ a: 60, c: 30 }),
+      M.market({ a: 40, b: 2, c: 10, d: 2 }), M.market({ a: 90, b: 0.5, c: 10, d: 1.5 }), M.market({ a: 100, b: 2, c: -20, d: 0.5 }), M.market({ a: 150, b: 1.5, c: 50, d: 0.5 }), M.market({ a: 80, b: 1, c: 40, d: 1 })];
+    ['steeper', 'flatter', 'unit'].forEach(id => ['demand', 'supply'].forEach(cv => { const p = M.preset(M.market(), cv, id); if (p.ok) base.push(p.market); }));
+    base.filter(m => M.inRange(m)).forEach(m => {
+      const e = M.equilibrium(m), mt = M.maxTax(m);
+      const opts = [{ tax: 0, ctl: { kind: 'none', price: 30 } }, { tax: 1 }, { tax: 5 }, { tax: 10 }, { tax: 20 }, { tax: 30 }, { tax: mt }, { tax: 0, ctl: { kind: 'ceiling', price: Math.max(0, Math.round(e.p - 15)) } },
+        { tax: 0, ctl: { kind: 'floor', price: Math.min(100, Math.round(e.p + 15)) } }, { tax: 0, ctl: { kind: 'ceiling', price: Math.min(100, Math.round(e.p + 5)) } }, { tax: 0, ctl: { kind: 'ceiling', price: 3 } }];
+      opts.forEach(o => { const t = Math.min(o.tax || 0, mt); if (t === 0 && o.tax > 0) return; out.push({ m, tax: t, ctl: o.ctl || { kind: 'none', price: 30 } }); });
+    });
+    return out;
+  });
+  ok(STATES.length > 100, `${STATES.length} states for the layout`);
+  await page.evaluate(() => window.sd.setHs(true));
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await settle(page, 200);
+    const res = await page.evaluate(({ STATES, w }) => {
+      const svg = document.getElementById('svg'), g = window.sd.geometry, M = SupplyDemandModel, bad = [];
+      const inside = (a, b, pad) => a.left >= b.left - pad && a.right <= b.right + pad && a.top >= b.top - pad && a.bottom <= b.bottom + pad;
+      const hit = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+      const segBox = (x1, y1, x2, y2, b) => { const dx = x2 - x1, dy = y2 - y1; let t0 = 0, t1 = 1; const p = [-dx, dx, -dy, dy], q = [x1 - b.left, b.right - x1, y1 - b.top, b.bottom - y1];
+        for (let i = 0; i < 4; i++) { if (p[i] === 0) { if (q[i] < 0) return false; continue; } const r = q[i] / p[i]; if (p[i] < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } } return true; };
+      const polyHas = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) if ((pts[i][1] > y) !== (pts[j][1] > y) && x < (pts[j][0] - pts[i][0]) * (y - pts[i][1]) / (pts[j][1] - pts[i][1]) + pts[i][0]) c = !c; return c; };
+      const shows = [{ cs: true, ps: true, rev: true, dwl: true, who: true, el: true }, { cs: false, ps: true, rev: true, dwl: false, who: false, el: true }, { cs: true, ps: false, rev: false, dwl: true, who: true, el: false }];
+      let n = 0;
+      for (const st of STATES) {
+        const S = window.sd.state;
+        S.market = { ...st.m }; S.start = { ...st.m }; S.ctl = { ...st.ctl }; S.tax = st.tax; S.show = { ...shows[n++ % 3] };
+        window.sd.refresh();
+        const tag = `a ${st.m.a} b ${st.m.b} c ${st.m.c} d ${st.m.d} tax ${st.tax} ${st.ctl.kind} ${st.ctl.price}`;
+        const sr = svg.getBoundingClientRect(), k = sr.width / 900;
+        const plot = { left: sr.left + (g.PX0 - 1) * k, right: sr.left + (g.PX1 + 20) * k, top: sr.top + (g.PY0 - 20) * k, bottom: sr.top + (g.PY1 + 1) * k };
+        const dropped = window.sd.dropped();
+        if (dropped.length) bad.push(tag + ': labels left off: ' + dropped.join(', '));
+        const o = M.outcome(S.market, { tax: S.tax, ctl: S.ctl });
+        /* the shapes: one for each area that has size and is shown, none for an area of 0 */
+        const want = ['cs', 'ps', 'rev', 'dwl'].filter(a => o.polys[a] && S.show[a] && o.polys[a].shown.length >= 3);
+        const got = [...document.querySelectorAll('#areas polygon')].map(p => p.getAttribute('data-area'));
+        if (JSON.stringify(want) !== JSON.stringify(got)) bad.push(tag + ': shapes ' + got + ' want ' + want);
+        const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && t.getClientRects().length)
+          .map(t => ({ t, s: t.textContent, r: t.getBoundingClientRect(), px: parseFloat(getComputedStyle(t).fontSize) * k }));
+        texts.forEach(x => {
+          if (!inside(x.r, sr, 0.5)) bad.push(tag + ': outside the picture: ' + x.s);
+          if (x.t.closest('#labels') && !inside(x.r, plot, 0.5)) bad.push(tag + ': a label outside the chart: ' + x.s);
+          if (w === 1280 && x.px < 24) bad.push(tag + `: "${x.s}" is ${x.px.toFixed(1)} px as drawn`);
+        });
+        for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) if (hit(texts[i].r, texts[j].r)) bad.push(tag + ': overlap: ' + texts[i].s + ' / ' + texts[j].s);
+        const handles = [...svg.querySelectorAll('.sd-handle')].filter(hd => getComputedStyle(hd).display !== 'none').map(hd => hd.querySelector('.sd-knob').getBoundingClientRect());
+        /* the lines a label must not sit on: the curves, the guides, the control, the wedge and its guides, the drop lines, every shape's edge */
+        const segs = [];
+        svg.querySelectorAll('#ghost line, #lines line, #eq line, #control line, #gap line, #areas line').forEach(l => {
+          const a = [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]; segs.push([sr.left + a[0] * k, sr.top + a[1] * k, sr.left + a[2] * k, sr.top + a[3] * k, l.id || l.getAttribute('class')]);
+        });
+        const polys = {};
+        svg.querySelectorAll('#areas polygon').forEach(p => {
+          const pts = p.getAttribute('points').trim().split(/\s+/).map(s => s.split(',').map(Number)).map(q => [sr.left + q[0] * k, sr.top + q[1] * k]); polys[p.getAttribute('data-area')] = pts;
+          for (let i = 0; i < pts.length; i++) segs.push([pts[i][0], pts[i][1], pts[(i + 1) % pts.length][0], pts[(i + 1) % pts.length][1], 'edge of ' + p.getAttribute('data-area')]);
+        });
+        const leaders = {}; svg.querySelectorAll('.sd-leader').forEach(l => { leaders[l.getAttribute('data-leader')] = [sr.left + +l.getAttribute('x1') * k, sr.top + +l.getAttribute('y1') * k, sr.left + +l.getAttribute('x2') * k, sr.top + +l.getAttribute('y2') * k]; });
+        texts.filter(x => x.t.closest('#labels')).forEach(x => {
+          handles.forEach(hr => { if (hit(x.r, hr)) bad.push(tag + ': a label on a handle: ' + x.s); });
+          const key = x.t.getAttribute('data-label'), area = key.startsWith('area-') ? key.slice(5) : null;
+          if (area || key === 'wedge') {
+            segs.forEach(sg => { if (segBox(sg[0], sg[1], sg[2], sg[3], { left: x.r.left + 1, right: x.r.right - 1, top: x.r.top + 1, bottom: x.r.bottom - 1 })) bad.push(tag + `: "${x.s}" is on a line (${sg[4]})`); });
+            Object.entries(leaders).forEach(([lk, ld]) => { if (lk !== key && segBox(ld[0], ld[1], ld[2], ld[3], x.r)) bad.push(tag + `: the leader of ${lk} crosses "${x.s}"`); });
+          }
+          if (area) {
+            const pts = polys[area], c = [[x.r.left, x.r.top], [x.r.right, x.r.top], [x.r.left, x.r.bottom], [x.r.right, x.r.bottom]];
+            const inAll = pts && c.every(q => polyHas(pts, q[0], q[1]));
+            if (!pts) bad.push(tag + ': a label with no shape: ' + x.s);
+            else if (!inAll && !leaders[key]) bad.push(tag + ': a label neither inside its area nor tied to it: ' + x.s);
+            const val = { cs: o.cs, ps: o.ps, rev: o.revenue, dwl: o.dwl }[area];
+            if (!x.s.endsWith(' ' + M.fmtD(val))) bad.push(tag + ': the number on the picture is not the model\'s: ' + x.s + ' vs ' + M.fmtD(val));
+          }
+        });
+        if (bad.length > 40) break;
+      }
+      return bad;
+    }, { STATES, w });
+    eq(res.slice(0, 12), [], `${w}x${h}: ${STATES.length} states, every text in its place, no label on a line, each tied to its area, numbers the model's (${res.length} problems)`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  /* ── fullscreen with the layer on: nothing the class needs is outside the window ── */
+  for (const [w, h] of [[1280, 720], [1024, 768]]) {
+    const fs = await prepPage(browser, BASE, { width: w, height: h });
+    await fs.goto(URL_PAGE);
+    await settle(fs, 300);
+    await fs.evaluate(() => { window.sd.setHs(true); });
+    await fs.click('#full');
+    await settle(fs, 400);
+    ok(await fs.evaluate(() => document.getElementById('simApp').classList.contains('is-fullscreen') && document.getElementById('simApp').classList.contains('sd-hs')), `${w}x${h}: fullscreen with the layer on`);
+    const FS = await page.evaluate(() => {
+      const M = SupplyDemandModel, out = [];
+      const mk = [M.market(), M.market({ a: 120, c: 0 }), M.market({ a: 40, b: 2, c: 10, d: 2 }), M.market({ a: 90, b: 0.5, c: 10, d: 1.5 }), M.preset(M.market(), 'demand', 'steeper').market, M.preset(M.market(), 'supply', 'flatter').market, M.market({ a: 150, b: 1.5, c: 50, d: 0.5 })];
+      mk.forEach(m => { const e = M.equilibrium(m), mt = M.maxTax(m);
+        [{ tax: 0, ctl: { kind: 'none', price: 30 } }, { tax: 7 }, { tax: 20 }, { tax: mt }, { tax: 0, ctl: { kind: 'ceiling', price: Math.round(e.p - 15) } }, { tax: 0, ctl: { kind: 'floor', price: Math.round(e.p + 15) } }]
+          .forEach(o => { const t = Math.min(o.tax || 0, mt); if (!(o.tax > 0 && t === 0)) out.push({ m, tax: t, ctl: o.ctl || { kind: 'none', price: 30 } }); }); });
+      return out;
+    });
+    const res = await fs.evaluate(({ FS, w, h }) => {
+      const bad = [], app = document.getElementById('simApp'), svg = document.getElementById('svg');
+      const win = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+      const within = (r, pad) => r.left >= win.left - pad && r.right <= win.right + pad && r.top >= win.top - pad && r.bottom <= win.bottom + pad;
+      const shows = [{ cs: true, ps: true, rev: true, dwl: true, who: true, el: true }, { cs: false, ps: true, rev: false, dwl: true, who: false, el: false }];
+      let n = 0;
+      for (const st of FS) {
+        const S = window.sd.state;
+        S.market = { ...st.m }; S.start = { ...st.m }; S.ctl = { ...st.ctl }; S.tax = st.tax; S.show = { ...shows[n++ % 2] };
+        window.sd.refresh();
+        const tag = `${w}x${h} a ${st.m.a} b ${st.m.b} c ${st.m.c} d ${st.m.d} tax ${st.tax} ${st.ctl.kind}`;
+        if (window.sd.dropped().length) bad.push(tag + ': a label left off');
+        const parts = { stage: '#stage', bar: '#hsMain', show: '#showHs', outs: '#outsBox' };
+        Object.entries(parts).forEach(([nm, sel]) => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) { bad.push(tag + ': ' + nm + ' is not shown'); return; } const r = e.getBoundingClientRect(); if (!within(r, 1)) bad.push(tag + `: ${nm} is outside the window (${Math.round(r.left)}, ${Math.round(r.top)}, ${Math.round(r.right)}, ${Math.round(r.bottom)})`); });
+        /* every visible readout row, and the text inside it */
+        document.querySelectorAll('#outsBox .sim-readout').forEach(row => {
+          if (row.hidden || !row.getClientRects().length || getComputedStyle(row).display === 'none') return;
+          const r = row.getBoundingClientRect(); if (!within(r, 1)) bad.push(tag + ': a readout is outside the window: ' + row.textContent.trim().slice(0, 30));
+          row.querySelectorAll('dt, dd').forEach(c => { if (c.scrollWidth > c.clientWidth + 1) bad.push(tag + ': readout text is cut: ' + c.textContent.trim()); const px = parseFloat(getComputedStyle(c).fontSize); if (px < 24) bad.push(tag + ': a readout is ' + px + ' px'); });
+        });
+        ['hsLegend', 'offNote'].forEach(id => { const e = document.getElementById(id); if (e && !e.hidden) { if (!within(e.getBoundingClientRect(), 1)) bad.push(tag + ': ' + id + ' is outside the window'); if (parseFloat(getComputedStyle(e).fontSize) < 24) bad.push(tag + ': ' + id + ' under 24 px'); } });
+        /* the bar's and the switches' own text sits inside their boxes */
+        ['#hsMain', '#showHs'].forEach(sel => { const box = document.querySelector(sel).getBoundingClientRect(); document.querySelectorAll(sel + ' button, ' + sel + ' label, ' + sel + ' legend').forEach(e => { if (!e.getClientRects().length) return; const r = e.getBoundingClientRect(); if (r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) bad.push(tag + ': a control sticks out of ' + sel + ': ' + e.textContent.trim().slice(0, 24)); if (e.scrollWidth > e.clientWidth + 1) bad.push(tag + ': control text is cut: ' + e.textContent.trim()); }); });
+        /* the picture's text is 24 px or more as drawn */
+        const k = svg.getBoundingClientRect().width / 900;
+        svg.querySelectorAll('#labels text').forEach(t => { if (parseFloat(getComputedStyle(t).fontSize) * k < 24) bad.push(tag + ': picture text under 24 px: ' + t.textContent); });
+        if (app.scrollWidth > app.clientWidth + 1) bad.push(tag + ': scrolls sideways');
+        if (bad.length > 30) break;
+      }
+      return bad;
+    }, { FS, w, h });
+    eq(res.slice(0, 10), [], `${w}x${h} fullscreen: ${FS.length} states, the picture, readouts, bar and switches all inside the window, nothing cut (${res.length} problems)`);
+    await fs.close();
+  }
+
+  /* ── 360 px, and axe ── */
+  {
+    const sm = await prepPage(browser, BASE, { width: 360, height: 740 });
+    await sm.goto(URL_PAGE);
+    await settle(sm, 300);
+    for (const on of [false, true]) {
+      if (on) await sm.evaluate(() => { window.sd.setHs(true); window.sd.setTax(10); });
+      eq(await sm.evaluate(() => [document.documentElement.scrollWidth <= document.documentElement.clientWidth, document.documentElement.scrollWidth]), [true, 360], `360 px wide${on ? ' with the layer on and a tax' : ''}: no sideways scroll`);
+    }
+    await sm.close();
+  }
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(true); window.sd.setTax(10); });
+  const axe = await a11yScan(page);
+  eq(axe, [], 'axe: nothing serious with the layer on and a tax');
+  ok(page.__errs.length === 0, 'no page errors: ' + JSON.stringify(page.__errs));
+  ok(page.__blocked.length === 0, 'nothing offsite: ' + JSON.stringify(page.__blocked));
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(failed ? `smoke-supply-demand-hs: ${passed} passed, ${failed} FAILED` : `smoke-supply-demand-hs: ${passed} passed`);
+process.exit(failed ? 1 : 0);

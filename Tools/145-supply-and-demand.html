@@ -174,10 +174,15 @@
   .sd-hs.is-fullscreen #showHs .sim-legend { grid-column: 1 / -1; font-size: 1rem; }
   .sd-hs.is-fullscreen #showHs .sim-toggle-label { min-height: 30px; font-size: 1rem; gap: 0.4rem; }
   .sd-hs.is-fullscreen #showHs .sim-check { width: 20px; height: 20px; }
+  .sd-hs.is-fullscreen #showHs .sim-toggle-label .sim-label { font-size: 1rem; font-weight: 600; }
   .sd-hs.is-fullscreen #showHs .sim-hint, .sd-hs.is-fullscreen #showHs .sim-why { display: none; }
   .sd-hs.is-fullscreen #outsHs [data-sim-readout="cs"], .sd-hs.is-fullscreen #outsHs [data-sim-readout="ps"],
   .sd-hs.is-fullscreen #outsHs [data-sim-readout="rev"], .sd-hs.is-fullscreen #outsHs [data-sim-readout="dwl"] { display: none; }
   .sd-hs.is-fullscreen #outsBox .sim-readouts { gap: 0.2rem; }
+  /* what the picture already says is not said twice: the control's price and the two quantities are labelled on it, "it started at" is D1 and S1 */
+  .sd-hs.is-fullscreen #outs [data-sim-readout="start"], .sd-hs.is-fullscreen #outs [data-sim-readout="control"], .sd-hs.is-fullscreen #outs [data-sim-readout="qd"],
+  .sd-hs.is-fullscreen #outs [data-sim-readout="qs"], .sd-hs.is-fullscreen #outs [data-sim-readout="gap"] { display: none; }
+  .sd-hs.sd-taxed.is-fullscreen #outs [data-sim-readout="price"], .sd-hs.sd-taxed.is-fullscreen #outs [data-sim-readout="qty"] { display: none; }
   .sd-hs.is-fullscreen #outsHs { margin-top: 0.3rem; }
   .sd-hs.is-fullscreen #hsMain .sim-controls { display: flex; flex-flow: row nowrap; align-items: flex-start; gap: 0.5rem; padding: 0.2rem 0.4rem 0.3rem; font-size: 1rem; }
   .sd-hs.is-fullscreen #hsMain .sim-controls > legend { display: none; }
@@ -207,7 +212,8 @@
     .sd-hs.is-fullscreen #outsBox .sim-readouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
     .sd-hs.is-fullscreen #outsBox { display: grid; grid-template-columns: minmax(0, 1fr); }
     .sd-hs.is-fullscreen #showHs .sim-controls { grid-template-columns: 1fr; padding: 0.05rem 0.4rem 0.15rem; }
-    .sd-hs.is-fullscreen #showHs .sim-toggle-label { min-height: 25px; font-size: 0.875rem; }
+    .sd-hs.is-fullscreen #showHs .sim-toggle-label { min-height: 25px; white-space: nowrap; }
+    .sd-hs.is-fullscreen #showHs .sim-toggle-label .sim-label { font-size: 0.8rem; }
     .sd-hs.is-fullscreen #showHs .sim-check { width: 18px; height: 18px; }
     .sd-hs.is-fullscreen #outsHs .sd-hsnote { grid-column: 1 / -1; }
   }
@@ -538,10 +544,10 @@
     /* (a <g>'s getBBox leaves out its own transform, so a handle is reserved from its centre) */
     var HB = HANDLE_R + 11;
     [[X(hd.q), Y(hd.p)], [X(hs.q), Y(hs.p)]].concat(c.kind === 'none' ? [] : [[ctlX(), Y(c.price)]]).forEach(function (pt) {
-      placed.push({ l: pt[0] - HB, t: pt[1] - HB, r: pt[0] + HB, b: pt[1] + HB });
+      placed.push({ l: pt[0] - HB, t: pt[1] - HB, r: pt[0] + HB, b: pt[1] + HB, res: true });
     });
-    placed.push({ l: X(e.q) - 10, t: Y(e.p) - 10, r: X(e.q) + 10, b: Y(e.p) + 10 });
-    if (ghosts) placed.push({ l: X(e0.q) - 10, t: Y(e0.p) - 10, r: X(e0.q) + 10, b: Y(e0.p) + 10 });
+    placed.push({ l: X(e.q) - 10, t: Y(e.p) - 10, r: X(e.q) + 10, b: Y(e.p) + 10, res: true });
+    if (ghosts) placed.push({ l: X(e0.q) - 10, t: Y(e0.p) - 10, r: X(e0.q) + 10, b: Y(e0.p) + 10, res: true });
 
     if (gapAt) {
       var mid = (gapAt.x0 + gapAt.x1) / 2, below = c.kind === 'ceiling';
@@ -734,7 +740,7 @@
         var anchor = pl ? nearestOn(pl, mx, my) : cen;
         var lx = Math.max(b.l, Math.min(b.r, anchor.x)), ly = Math.max(b.t, Math.min(b.b, anchor.y));
         var d = Math.hypot(lx - anchor.x, ly - anchor.y), lead = [lx, ly, anchor.x, anchor.y];
-        if (placed.some(function (pb) { return segHitsBox(lead, pb); })) continue;
+        if (placed.some(function (pb) { return !pb.res && segHitsBox(lead, pb); })) continue;
         drawn.forEach(function (o2) {
           if (o2.poly === pl) return;
           if (inPoly(mx, my, o2.poly)) d += 400;
@@ -868,6 +874,7 @@
     var on = S.hs;
     $('outsHs').hidden = !on; $('ctlHs').hidden = !on; $('hsNotes').hidden = !on;
     $('simApp').classList.toggle('sd-hs', on);
+    $('simApp').classList.toggle('sd-taxed', on && effTax() > 0);
     var t = effTax(), taxed = on && t > 0;
     /* the readouts that are about the market without a tax step aside while a tax is on */
     /* with the layer on, the rows that say nothing right now step aside (control rows without a control, "It started at"
@@ -905,7 +912,7 @@
     if (ok) [['cs', 'consumer surplus'], ['ps', 'producer surplus'], ['rev', 'tax revenue'], ['dwl', 'deadweight loss']].forEach(function (k) { if (o.polys[k[0]] && o.polys[k[0]].off && S.show[k[0]]) cut.push(k[1]); });
     var on2 = offNoteEl;
     on2.hidden = !cut.length;
-    on2.textContent = cut.length ? 'Part of the ' + cut.join(' and the ') + ' lies off the chart, where a line meets the price axis above $100 or below $0. The shading stops at the chart\'s edge; the number counts all of it.' : '';
+    on2.textContent = cut.length ? 'The shading is cut off at the chart\'s edge; the number counts all of it.' : '';
     hsLegendEl.hidden = !hsLegend; hsLegendEl.textContent = hsLegend;
     var room = M.maxTax(S.market), tn = taxNoteEl;
     tn.hidden = room >= M.TAX.max;
