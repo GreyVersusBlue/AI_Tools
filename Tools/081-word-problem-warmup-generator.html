@@ -324,6 +324,7 @@
   });
 
   var problems = [];
+  var sheetBand = 'middle';
   var idx = 0;
   var revealStage = 0;   /* with eqFirst on: 0 nothing, 1 the equation, 2 the answer */
 
@@ -480,6 +481,7 @@
     /* WM18: a mixed sheet takes one draw first, to pick where the round starts. */
     var order = topic === MIXED ? WpTopics.mixedOrder(bandTopicIds(band), rng, count) : null;
     problems = [];
+    sheetBand = band;   // the band these problems were made for (the box can change without a new Generate)
     for (var i = 0; i < count; i++) {
       /* M05: a topic sheet draws only from wp-topics.js. */
       if (topic === MIXED) { problems.push(makeTopicProblem(band, order[i], rng)); continue; }
@@ -649,7 +651,7 @@
       WpTopics.TOPICS.concat(WpHigh.TOPICS).forEach(function (t) { labels[t.id] = t.label; });
       var made = WpTwoStep.bankItems(problems, labels);
       if (!made.length) throw new Error('Generate a set of problems first.');
-      var band = els.gradeBand.value === 'elementary' ? 'Grades 3\u20135' : els.gradeBand.value === 'high' ? 'Grades 9\u201312' : 'Grades 6\u20138';
+      var band = sheetBand === 'elementary' ? 'Grades 3\u20135' : sheetBand === 'high' ? 'Grades 9\u201312' : 'Grades 6\u20138';
       return { title: 'Word problems, ' + band, items: made };
     }
   });

@@ -419,6 +419,54 @@ await page.click('#arrivalAddBtn');
 await settle(page, 200);
 eq(await rawBank(), dmg2, 'a bank with a set that cannot be read is left as it is');
 
+/* 10. fix pass 1: counts, words, damaged shapes, cut texts */
+console.log('\nReview Game Board — the arrival, fix pass 1');
+await page.evaluate(() => { localStorage.removeItem('gvb-question-bank'); });
+const REP = await link({ v: 1, from: 'math-drill-generator', name: 'Repeats', questions: [
+  { prompt: 'Solve for x: 2x = 4', answer: 'x = 2' }, { prompt: 'Solve for x: 2x = 4', answer: 'x = 2' }, { prompt: 'Solve for x: 3x = 9', answer: 'x = 3' }] });
+await arrive(REP, true);
+b = await setBox();
+eq(b.note, 'These 3 are 2 different questions: a repeat (the same question and answer) is kept once, so the set holds 2, in this order.', 'a link that repeats a problem: the card counts what will really be stored');
+await page.click('#arrivalAddBtn');
+await settle(page, 250);
+ss = await sets();
+eq([ss.length, ss[0].items.length, (await bank()).length], [1, 2, 2], 'and the set holds 2, as the card said');
+const ONE = await link({ v: 1, from: 'constructor', name: 'One', questions: [{ prompt: 'Solve for x: 5x = 5', answer: 'x = 1' }] });
+await arrive(ONE, true);
+eq([(await setBox()).note, (await card()).summary.indexOf('1 question arrived from a shared link.') === 0], ['The set holds this question.', true], 'one question reads "this question"; a sender named "constructor" is "a shared link", not an Object function');
+/* every one already there, set ticked: the card does not say there is nothing to add beside "Save the set" */
+await arrive(REP, true);
+c = await card();
+eq([c.add, /nothing to add/.test(c.summary), /the set is what is left to save/.test(c.summary), /Nothing is stored until you press the button\.$/.test(c.summary)], ['Save the set', false, true, true], 'all there and the set ticked: the card says the set is what is left');
+await page.uncheck('#arrivalSetChk');
+eq(/there is nothing to add\.$/.test((await card()).summary), true, 'unticked, it says there is nothing to add');
+/* texts longer than the bank keeps are said */
+const LONGQ = await link({ v: 1, from: 'math-drill-generator', name: 'Long', questions: [{ prompt: 'q'.repeat(2500), answer: 'a' }, { prompt: 'ok', answer: 'b'.repeat(2100) }, { prompt: 'fine', answer: 'fine' }] });
+await arrive(LONGQ, true);
+ok(/2 questions had a question or an answer longer than 2,000 characters; the extra was cut\./.test((await card()).summary), 'two over-long texts are said: ' + (await card()).summary.slice(0, 200));
+await page.click('#arrivalDismissBtn');
+/* damaged shapes: refused, bytes unchanged */
+for (const [label, data] of [
+  ['questions an object', { schema: 2, questions: { a: { prompt: 'p', answer: 'a' } }, legacy: {}, sets: [] }],
+  ['sets an object', { schema: 2, questions: [{ id: 'q-1', prompt: 'P?', answer: 'A' }], legacy: {}, sets: { x: 1 } }],
+  ['a prompt that is not text', { schema: 2, questions: [{ id: 'q-1', prompt: { a: 1 }, answer: 'A' }], legacy: {}, sets: [] }],
+]) {
+  await page.evaluate(d => { localStorage.setItem('gvb-question-bank', JSON.stringify({ v: 1, data: d })); }, data);
+  await arrive(SOLO, true);
+  const before2 = await rawBank();
+  await page.click('#arrivalAddBtn');
+  await settle(page, 200);
+  eq([await rawBank() === before2, /Nothing was added, and your bank was not changed\.$/.test((await card()).status[0])], [true, true], 'a bank with ' + label + ' is left as it is');
+}
+/* a set that cannot be saved after the questions are: the sentence reads whole */
+await page.evaluate(() => { localStorage.removeItem('gvb-question-bank'); });
+await arrive(SOLO2, true);
+await page.evaluate(() => { const o = Storage.prototype.setItem; window.__setItem = o; let n = 0; Storage.prototype.setItem = function (k, v) { if (++n > 1) throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); }; });
+await page.click('#arrivalAddBtn');
+await settle(page, 200);
+ok(/^Added 2 questions to your bank, but the set could not be saved/.test((await card()).status[0]), 'the sentence reads "Added 2 questions to your bank, but the set could not be saved": ' + (await card()).status[0].slice(0, 90));
+await page.evaluate(() => { Storage.prototype.setItem = window.__setItem; });
+
 /* ── no console noise, nothing left the site ────────────────────────────── */
 eq(page.__errs.length, 0, 'no page/console errors: ' + JSON.stringify(page.__errs.slice(0, 3)));
 eq(page.__blocked.length, 0, 'nothing left the site: ' + JSON.stringify(page.__blocked.slice(0, 3)));

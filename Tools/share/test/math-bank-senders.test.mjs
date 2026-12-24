@@ -153,6 +153,19 @@ for (const t of T.TEMPLATES) {
 }
 console.log(`  (${n26} questions)`);
 
+/* the two fraction templates: the directions that ask for simplest form reach the prompt (the problems themselves are add / subtract / multiply / divide) */
+for (const key of ['fractions', 'fracmuldiv']) {
+  const t = T.byKey(key);
+  for (let seed = 1; seed <= 20; seed++) for (const it of B.items(G.generateProblems(t, 30, { seed, typeOptions: typeOpts }), t)) {
+    if (!/^(Add|Subtract|Multiply|Divide) the fractions and write the answer in simplest form: /.test(it.prompt)) { ok(false, `${key}: no directions in ${it.prompt}`); break; }
+  }
+  ok(true, `${key}: every prompt says what to do and to write the answer in simplest form`);
+}
+for (const key of ['integers', 'decimals', 'intdiv']) {
+  const t = T.byKey(key), its = B.items(G.generateProblems(t, 30, { seed: 3 }), t);
+  ok(its.every(i => /^(Add|Subtract|Multiply|Divide): /.test(i.prompt)), `${key}: a verb in front of every problem`);
+}
+
 /* the same questions, worked again from the prompt */
 function work(t, prompt, answer) {
   let m;
@@ -240,6 +253,8 @@ group('4. 061: convert, compare and order, percent');
     });
     ok(true, `convert ${range}/${given}/${negatives ? 'neg' : 'pos'} checked`);
   }
+  const imp = F.bankItems({ sheet: 'convert', range: 'improper', rows: [{ fraction: '7/5', decimal: '1.4', percent: '140%', given: 'decimal' }, { fraction: '-3/8', decimal: '-0.375', percent: '-37.5%', given: 'decimal' }, { fraction: '9/4', decimal: '2.25', percent: '225%', given: 'percent' }, { fraction: '2 1/4', decimal: '2.25', percent: '225%', given: 'decimal', mixed: true }] });
+  eq(imp.map(i => i.prompt), ['Write 1.4 as an improper fraction and a percent', 'Write -0.375 as a fraction and a percent', 'Write 225% as an improper fraction and a decimal', 'Write 2.25 as a mixed number and a percent'], 'a value above 1 asks for an improper fraction or a mixed number; a proper one for a fraction');
   const rep = F.bankItems({ sheet: 'convert', rows: [{ fraction: '1/6', decimal: '0.1<span class="rep">6</span><span class="sr-only"> repeating</span>', percent: '16.<span class="rep">6</span><span class="sr-only"> repeating</span>%', given: 'fraction' }] })[0];
   eq([rep.prompt, rep.answer], ['Write 1/6 as a decimal and a percent', '0.166… (the 6 repeats) and 16.66…% (the 6 repeats)'], 'a repeating block is written out and named');
   const ap = F.bankItems({ sheet: 'convert', rows: [{ fraction: '1/17', decimal: '≈0.059', percent: '≈5.9%', given: 'fraction' }] })[0];
@@ -401,6 +416,9 @@ group('8. a sheet of 30 and of 100: a link, or a bank file QuestionBank reads wh
       eq([r.ok, r.tooLong, opened.length], [false, true, 0], `${id} x ${sheetN}: ${url.url.length} characters is refused and no tab opens`);
       ok(new RegExp('^These ' + sheetN + ' problems make a link of [\\d,]+ characters.*Nothing was sent\\..*bank file').test(r.message), `${id} x ${sheetN}: the sentence says what to do: ${r.message.slice(0, 80)}`);
       const f = r.file;
+      const fitN = (() => { let k = 0; for (let m = 1; m <= sheetN; m++) { const u = H.url(e, { name: state.name, items: state.items.slice(0, m) }, { base: 'https://aspermylessonplan.com/Tools/030-review-game-board.html' }); if (u.url.length <= 7500) k = m; else break; } return k; })();
+      ok(r.message.includes(fitN ? 'The first ' + fitN + ' of them fit in one link' : 'Not even one of them fits'), `${id} x ${sheetN}: the sentence says how many of THIS sheet's problems fit (${fitN}): ${r.message.slice(100, 260)}`);
+      ok(!/about 25 problems/.test(r.message) && /questions only, not a set/.test(r.message) && /questions only/.test(f.label) && /questions only, not the set/.test(f.saved), `${id} x ${sheetN}: it says plainly the file brings the questions only`);
       ok(!!f && f.mime === 'application/json' && /^[a-z0-9-]+-question-bank\.json$/.test(f.name) && /Share the bank/.test(f.saved), `${id} x ${sheetN}: a bank file is offered, named ${f && f.name}`);
       const data = JSON.parse(f.text), ref = JSON.parse(QB.toJSON([], { title: 'x' }));
       eq(Object.keys(data), Object.keys(ref), `${id} x ${sheetN}: the file has toJSON()'s keys in its order`);

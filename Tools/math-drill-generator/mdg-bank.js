@@ -39,9 +39,10 @@
   function keyOf(p) { return String(p.keyText != null ? p.keyText : text(p)); }
 
   /** One problem as { prompt, answer }. Never throws; a problem it does not know gives null. */
-  function one(p) {
+  function one(p, template) {
     if (!p || typeof p !== 'object') return null;
-    var op = p.op, a, b, line, m, prompt;
+    /* A fraction sheet's problems are add / subtract / multiply / divide like any other: it is the TEMPLATE that says they are fractions. */
+    var op = template && /^(fraction|fracmuldiv|integer|decimal|intdiv)$/.test(template.operation) ? template.operation : p.op, a, b, line, m, prompt;
     /* The algebra types: the sheet's own `line` already holds its directions ("Simplify (x term first): ..."). */
     if (p.across && p.line) {
       m = /^If (.*), then (f\(.*\)) = _____$/.exec(String(p.line));              // "If f(x) = x + 6, then f(−3) = _____"
@@ -100,7 +101,7 @@
   function items(problems, template) {
     var out = [];
     (Array.isArray(problems) ? problems : []).forEach(function (p) {
-      var q = one(p);
+      var q = one(p, template);
       if (!q || !q.prompt || q.answer === '' || q.answer === 'undefined') return;
       out.push({ prompt: q.prompt, answer: q.answer, unit: template && template.label ? template.label : '', tags: ['math', template && template.key ? template.key : 'drill'] });
     });

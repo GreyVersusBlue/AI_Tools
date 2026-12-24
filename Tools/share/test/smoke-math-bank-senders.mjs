@@ -37,6 +37,28 @@ const payloadOf = (page, url) => page.evaluate(u => window.StateLink.decodeState
 const hasSideways = page => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 const box = (page, sel) => page.$eval(sel, n => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, vis: r.width > 0 && getComputedStyle(n).visibility !== 'hidden' }; });
 
+/** The contrast ratio of each text element of `sel` against what is behind it, in the page's light and dark themes. */
+async function contrasts(page, sel) {
+  const out = {};
+  for (const theme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.evaluate(t => { document.documentElement.setAttribute('data-theme', t); }, theme);
+    await settle(page, 150);
+    out[theme] = await page.evaluate(q => {
+      const parse = c => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+      const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+      const bgOf = n => { let c = { r: 255, g: 255, b: 255 }; const chain = []; for (let e = n; e; e = e.parentElement) chain.push(e); for (const e of chain.reverse()) { const b = parse(getComputedStyle(e).backgroundColor); if (b && b.a > 0) c = { r: c.r * (1 - b.a) + b.r * b.a, g: c.g * (1 - b.a) + b.g * b.a, b: c.b * (1 - b.a) + b.b * b.a }; } return c; };
+      return Array.from(document.querySelectorAll(q)).filter(n => n.getClientRects().length && n.textContent.trim()).map(n => {
+        const fg = parse(getComputedStyle(n).color), bg = bgOf(n), a = lum(fg) + 0.05, b = lum(bg) + 0.05;
+        return [n.className || n.tagName, Math.round((Math.max(a, b) / Math.min(a, b)) * 100) / 100];
+      });
+    }, sel);
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.evaluate(() => { document.documentElement.setAttribute('data-theme', 'light'); });
+  return out;
+}
+
 const PAGES = [
   { id: '026', file: '026-math-drill-generator.html', before: async () => {}, title: /^Addition Facts — \w{3} \d{1,2}$/, unit: 'Addition Facts' },
   { id: '061', file: '061-fraction-decimal-percent-drill-generator.html', before: async () => {}, title: /^Fraction–Decimal–Percent Conversion Drill — \w{3} \d{1,2}$/, unit: 'Fraction, decimal, percent' },
@@ -86,7 +108,38 @@ for (const pg of PAGES) {
   eq(inside, [], L + 'every line in the box stays inside it at 1280x720');
   const axe = await a11yScan(page, { include: '.bank-send-panel' });
   eq(axe.map(v => v.id), [], L + 'the box has no serious or critical axe violation');
+  /* the box in both themes: every text reads at 4.5:1 or more */
+  const cr = await contrasts(page, '.bank-send-panel label, .bank-send-panel .bank-send-hint, .bank-send-panel button');
+  for (const th of ['light', 'dark']) ok(cr[th].length >= 4 && cr[th].every(c => c[1] >= 4.5), L + th + ' theme: every text in the box is 4.5:1 or more ' + JSON.stringify(cr[th]));
+  /* the name follows the sheet until the teacher types his own */
+  if (pg.id === '026') {
+    await page.selectOption('#templateKey', 'twostep'); await page.click('#generateBtn'); await settle(page, 700);
+    eq(await page.inputValue('.bank-send-panel input[type="text"]'), (await page.inputValue('.bank-send-panel input[type="text"]')).replace(/^.*?(?= — )/, 'Two-Step Equations'), L + 'the box open, a new template: the name follows it');
+    ok(/^Two-Step Equations — /.test(await page.inputValue('.bank-send-panel input[type="text"]')), L + 'and reads Two-Step Equations: ' + await page.inputValue('.bank-send-panel input[type="text"]'));
+    await page.fill('.bank-send-panel input[type="text"]', 'Mine'); await page.keyboard.press('x'); await page.keyboard.press('Backspace');
+    await page.selectOption('#templateKey', 'addition'); await page.click('#generateBtn'); await settle(page, 700);
+    eq(await page.inputValue('.bank-send-panel input[type="text"]'), 'Mine', L + 'a name the teacher typed is left alone');
+    await page.fill('.bank-send-panel input[type="text"]', 'Mine');
+  }
+  if (pg.id === '098') {
+    const before = await page.inputValue('.bank-send-panel input[type="text"]');
+    await page.fill('#seedInput', '4242'); await page.dispatchEvent('#seedInput', 'change'); await settle(page, 700);
+    const after = await page.inputValue('.bank-send-panel input[type="text"]');
+    ok(before !== after && /sheet 4242 — /.test(after), L + 'a new sheet number changes the name: ' + before + ' -> ' + after);
+  }
+  if (pg.id === '061') {
+    await page.selectOption('#sheet', 'order'); await settle(page, 700);
+    ok(/^Compare and Order: Fractions, Decimals and Percents — /.test(await page.inputValue('.bank-send-panel input[type="text"]')), L + 'another sheet kind changes the name');
+  }
+  if (pg.id === '081') {
+    await page.selectOption('#gradeBand', 'high'); await settle(page, 700);
+    ok(/^Word problems, Grades 6–8 — /.test(await page.inputValue('.bank-send-panel input[type="text"]')), L + 'the band box changed with no new Generate: the name still says the grades the problems on the page are for');
+    await page.click('#generateBtn'); await settle(page, 700);
+    ok(/^Word problems, Grades 9–12 — /.test(await page.inputValue('.bank-send-panel input[type="text"]')), L + 'and after Generate it says Grades 9–12');
+    await page.selectOption('#gradeBand', 'middle'); await page.click('#generateBtn'); await settle(page, 400);
+  }
   /* Escape closes it and gives the focus back */
+  await page.focus('.bank-send-panel input[type="text"]');
   await page.keyboard.press('Escape');
   eq([await panel.isVisible(), await page.evaluate(() => document.activeElement.id)], [false, 'bankBtn'], L + 'Escape closes the box and returns the focus to the button');
   /* it is not on the printed page */
@@ -198,9 +251,11 @@ console.log('\n026 to 030, end to end');
   await page.keyboard.press('Enter');
   await settle(page, 200);
   const st = await page.$eval('.bank-send-status', n => [n.textContent, n.className]);
+  const crE = await contrasts(page, '.bank-send-status.error');
+  for (const th of ['light', 'dark']) ok(crE[th].length === 1 && crE[th][0][1] >= 4.5, 'the error line is 4.5:1 or more in the ' + th + ' theme: ' + JSON.stringify(crE[th]));
   ok(/^These 100 problems make a link of [\d,]+ characters/.test(st[0]) && /Nothing was sent/.test(st[0]) && /bank file/.test(st[0]), 'a 100-problem sheet says it is too long for a link and nothing was sent: ' + st[0].slice(0, 120));
   eq(await page.evaluate(() => window.__opened.length), 1, 'and no tab was opened for it (the one from before is the only one)');
-  eq(await page.locator('.bank-send-file').isVisible(), true, 'a "Save a bank file instead" button is offered');
+  eq(await page.locator('.bank-send-file').textContent(), 'Save a bank file instead (questions only, no set)', 'a "Save a bank file instead" button is offered, and says it brings the questions only');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.bank-send-file')]);
   const file = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
   eq([file.format, file.version, file.questions.length], ['aplp-question-bank', 1, 100], 'the file is a bank file of the 100 problems');

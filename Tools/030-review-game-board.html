@@ -4828,14 +4828,6 @@
       if (!isNew) tags.push('already in your bank');
       els.arrivalList.appendChild(questionBody(el('li', isNew ? '' : 'have'), q.prompt, q.answer, tags));
     });
-    var total = arrival.questions.length, have = total - fresh;
-    var parts = [countOf(total, 'question') + ' arrived from ' + (SENDERS[arrival.from] || 'a shared link') + '.'];
-    if (!fresh) parts.push(total === 1 ? 'It is already in your bank, so there is nothing to add.' : 'All of them are already in your bank, so there is nothing to add.');
-    else if (have) parts.push(have + (have === 1 ? ' is' : ' are') + ' already in your bank and will be skipped.');
-    if (arrival.dropped) parts.push(countOf(arrival.dropped, 'row') + ' with no question or no answer ' + (arrival.dropped === 1 ? 'was' : 'were') + ' left out.');
-    if (arrival.over) parts.push('The link held ' + arrival.over + ' more than the ' + QuestionBank.LINK.questions + ' a link may bring; those were not read.');
-    if (fresh) parts.push('Nothing is added until you press the button.');
-    els.arrivalSummary.textContent = parts.join(' ');
     arrivalFresh = fresh;
     if (!els.arrivalSetName.value.trim()) els.arrivalSetName.value = arrival.name || 'Shared questions';
     syncArrivalSet();
@@ -4848,6 +4840,22 @@
      set too, which is why pressing Add on a sheet that is all there is still useful). A set name that
      is already taken is said, and both sets are kept: nothing is replaced. */
   var arrivalFresh = 0;
+  /* The sentence above the list. It follows the set box: with every question already there and the set ticked, the button saves the set,
+     so the card does not say there is nothing to add. */
+  function renderSummary(on) {
+    var total = arrival.questions.length, fresh = arrivalFresh, have = total - fresh;
+    var from = Object.prototype.hasOwnProperty.call(SENDERS, arrival.from) ? SENDERS[arrival.from] : 'a shared link';
+    var parts = [countOf(total, 'question') + ' arrived from ' + from + '.'];
+    if (!fresh) parts.push(on ? (total === 1 ? 'It is already in your bank, so no question will be added; the set is what is left to save.' : 'All of them are already in your bank, so no question will be added; the set is what is left to save.')
+      : (total === 1 ? 'It is already in your bank, so there is nothing to add.' : 'All of them are already in your bank, so there is nothing to add.'));
+    else if (have) parts.push(have + (have === 1 ? ' is' : ' are') + ' already in your bank and will be skipped.');
+    if (arrival.dropped) parts.push(countOf(arrival.dropped, 'row') + ' with no question or no answer ' + (arrival.dropped === 1 ? 'was' : 'were') + ' left out.');
+    if (arrival.over) parts.push('The link held ' + arrival.over + ' more than the ' + QuestionBank.LINK.questions + ' a link may bring; those were not read.');
+    if (arrival.cut) parts.push(countOf(arrival.cut, 'question') + ' had a question or an answer longer than ' + QuestionBank.LINK.prompt.toLocaleString('en-US') + ' characters; the extra was cut.');
+    if (fresh) parts.push('Nothing is added until you press the button.');
+    else if (on) parts.push('Nothing is stored until you press the button.');
+    els.arrivalSummary.textContent = parts.join(' ');
+  }
   function setNameKey(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
   function arrivalSetName() { return els.arrivalSetName.value.replace(/\s+/g, ' ').trim().slice(0, QuestionBank.SET_LIMIT.name); }
   function sameNameSets(name) {
@@ -4856,15 +4864,22 @@
     QuestionBank.namedSets().forEach(function (s) { if (setNameKey(s.name) === key) n++; });
     return n;
   }
+  /** What the set will really hold: the DIFFERENT questions that arrived, in order (a repeat inside the link is kept once). */
+  function setHolds() {
+    var n = arrival.questions.length, d = arrival.distinct;
+    if (d === n) return n === 1 ? 'The set holds this question.' : 'The set holds these ' + n + ' questions, in this order.';
+    return 'These ' + n + ' are ' + countOf(d, 'different question') + ': a repeat (the same question and answer) is kept once, so the set holds ' + d + ', in this order.';
+  }
   function syncArrivalSet() {
     if (!arrival) return;
     var on = els.arrivalSetChk.checked, name = arrivalSetName(), taken = on ? sameNameSets(name) : 0;
     els.arrivalSetName.disabled = !on;
     els.arrivalSetName.parentNode.hidden = false;
     els.arrivalSetNote.hidden = !on;
+    renderSummary(on);
     els.arrivalSetNote.textContent = !on ? '' : !name ? 'Give the set a name, or untick the box.'
       : taken ? 'You already have ' + (taken === 1 ? 'a set' : taken + ' sets') + ' named “' + name + '”. This adds another one with the same name; yours is not changed. Change the name above to tell them apart.'
-      : 'The set holds these ' + countOf(arrival.questions.length, 'question') + ', in this order.';
+      : setHolds();
     els.arrivalAddBtn.hidden = !(arrivalFresh || on);
     els.arrivalAddBtn.textContent = arrivalFresh ? 'Add ' + countOf(arrivalFresh, 'question') + ' to my bank' : 'Save the set';
     els.arrivalDismissBtn.textContent = (arrivalFresh || on) ? 'Don’t add' : 'Close';
@@ -4885,7 +4900,12 @@
     try {
       var o = JSON.parse(raw), d = o && o.data;
       if (!d || typeof d !== 'object' || Array.isArray(d)) return true;
-      if (Array.isArray(d.questions) && d.questions.length > QuestionBank.list().length) return true;
+      /* 'questions' and 'sets' are lists when present; a question is a record, and a prompt is text. */
+      if (d.questions !== undefined && !Array.isArray(d.questions)) return true;
+      if (d.sets !== undefined && !Array.isArray(d.sets)) return true;
+      if (Array.isArray(d.questions) && (d.questions.length > QuestionBank.list().length || d.questions.some(function (q) {
+        return !q || typeof q !== 'object' || Array.isArray(q) || (q.prompt !== undefined && typeof q.prompt !== 'string');
+      }))) return true;
       if (Array.isArray(d.sets) && d.sets.length > QuestionBank.namedSets().length) return true;
       return false;
     } catch (e) { return true; }
@@ -4922,7 +4942,7 @@
         /* The questions are in; the set is not. The card stays so the teacher can press the button again:
            the questions are skipped as already there and only the set is made. */
         renderArrival();
-        arrivalStatus('error', (res.added ? message + ', but' : 'The set') + ' could not be saved' + (saved.newer ? ' (your bank was saved by a newer version of this page; reload it)' : ' (the browser’s storage may be full or blocked)') + '. ' + (res.added ? 'The questions are in your bank; no set was made. Press the button again to try the set.' : 'No set was made.'));
+        arrivalStatus('error', (res.added ? message + ', but the set' : 'The set') + ' could not be saved' + (saved.newer ? ' (your bank was saved by a newer version of this page; reload it)' : ' (the browser’s storage may be full or blocked)') + '. ' + (res.added ? 'The questions are in your bank; no set was made. Press the button again to try the set.' : 'No set was made.'));
         return;
       }
       message += (res.added ? ' and' : ',') + ' saved ' + (ids.length === 1 ? 'it' : 'them') + ' as the set “' + saved.set.name + '” (' + countOf(ids.length, 'question') + ', in order)';
@@ -4945,6 +4965,10 @@
       onError: function (message) { arrivalStatus('error', message); },
       onState: function (decoded) {
         var got = QuestionBank.fromLink(decoded);
+        got.distinct = QuestionBank.merge([], got.questions).added;
+        got.cut = (Array.isArray(decoded.questions) ? decoded.questions.slice(0, QuestionBank.LINK.questions) : []).filter(function (r) {
+          return r && typeof r === 'object' && (String(r.prompt != null ? r.prompt : r.question).length > QuestionBank.LINK.prompt || String(r.answer).length > QuestionBank.LINK.answer);
+        }).length;
         if (!got.questions.length) {
           arrivalStatus('error', 'That link carried no questions.');
           return false;

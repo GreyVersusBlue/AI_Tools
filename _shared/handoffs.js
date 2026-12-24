@@ -890,6 +890,19 @@
   var BANK_FORMAT = 'aplp-question-bank';   // QuestionBank.FORMAT; math-bank-senders.test.mjs holds the file to toJSON()'s
   var BANK_MAX_LINK = 7500;      // 053 -> 030's bound: under the 8 KB request line
 
+  /** How many of the first problems of `built` (an open() result for a bank entry) fit in one link: measured, by binary search. */
+  function bankFit(built) {
+    var qs = built.payload.questions, base = built.url.split('?')[0], param = built.target.share.param, lo = 0, hi = qs.length - 1;
+    function fits(k) {
+      var p = {}, key;
+      for (key in built.payload) p[key] = built.payload[key];
+      p.questions = qs.slice(0, k);
+      return global.StateLink.buildShareUrl(param, p, { base: base }).length <= BANK_MAX_LINK;
+    }
+    while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); if (fits(mid)) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+
   /** A text from a sender: strings and finite numbers only, clipped, never markup-interpreted (030 shows text as text). */
   function bankText(v, n) {
     if (typeof v === 'number' && isFinite(v)) v = String(v);
@@ -930,11 +943,12 @@
       transform: function (state) { return bankPayload(def.from, state); },
       maxLink: BANK_MAX_LINK,
       tooLong: function (built) {
-        var n = built.payload.questions.length;
+        var n = built.payload.questions.length, fit = bankFit(built);
         return 'These ' + n + ' problems make a link of ' + built.url.length.toLocaleString('en-US') +
           ' characters, and a link longer than about 7,500 may not open. Nothing was sent. ' +
-          'Save them as a bank file instead, then import it on the Quiz / Review Game Board ' +
-          '(Question Bank, then Share the bank). Or make the sheet shorter (about 25 problems fit in a link).';
+          (fit ? 'The first ' + fit + ' of them fit in one link, so a shorter sheet of this kind will go by link. ' : 'Not even one of them fits in a link. ') +
+          'Or save them as a bank file: it brings the questions only, not a set (the name is not kept), so import it on the Quiz / Review Game Board ' +
+          '(Question Bank, then Share the bank) and make the set there.';
       },
       /* The bank file 030 imports (053's way): the envelope QuestionBank.toJSON() writes, the link's questions with the
          sender in `sharedFrom`. No id travels, so a question the bank already has is skipped and the same file twice
@@ -944,8 +958,8 @@
         return {
           name: base,
           mime: 'application/json',
-          label: 'Save a bank file instead',
-          saved: 'Saved as ' + base + '. On the Quiz / Review Game Board, open Question Bank and import it under Share the bank; it shows what it would add before anything is stored.',
+          label: 'Save a bank file instead (questions only, no set)',
+          saved: 'Saved as ' + base + '. It holds the questions only, not the set. On the Quiz / Review Game Board, open Question Bank and import it under Share the bank; it shows what it would add before anything is stored. Make the set there.',
           text: JSON.stringify({
             format: BANK_FORMAT, version: 1,
             title: payload.name, exported: new Date().toISOString(),
@@ -982,7 +996,7 @@
       '.bank-send-row{display:flex;flex-wrap:wrap;gap:.5rem}' +
       '.bank-send-hint{margin:0 0 .6rem;font-size:.85rem;color:var(--muted,inherit);overflow-wrap:anywhere}' +
       '.bank-send-status{margin:.4rem 0 0;font-size:.9rem;overflow-wrap:anywhere}' +
-      '.bank-send-status.error{color:var(--danger,#b00020)}' +
+      '.bank-send-status.error{color:var(--ink,inherit);font-weight:600;border-left:3px solid #b00020;padding-left:.5rem}' +
       '.bank-send-file{margin:.4rem 0 0}' +
       '@media print{.bank-send-btn,.bank-send-panel,.bank-send-status,.bank-send-file{display:none!important}}';
     (doc.head || doc.documentElement).appendChild(st);
@@ -1030,24 +1044,35 @@
     function clearFile() { fileBtn.hidden = true; fileBtn.onclick = null; }
     function close(refocus) {
       panel.hidden = true; btn.setAttribute('aria-expanded', 'false');
+      clearInterval(timer);
       if (refocus) btn.focus();
+    }
+    /* The prefilled name follows the sheet that will be sent (a page can change its sheet while the box is open) until the
+       teacher types a name of his own. */
+    var edited = false, timer = 0;
+    function follow() {
+      if (edited || panel.hidden) return;
+      try { var t = bankName(opts.sheet().title); if (input.value !== t) input.value = t; } catch (e) { /* no sheet: leave the name */ }
     }
     function open() {
       clearFile();
       var sheet;
       try { sheet = opts.sheet(); } catch (e) { close(false); say(e.message, true); return; }
       say('');
+      edited = false;
       input.value = bankName(sheet.title);
       panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      clearInterval(timer); timer = setInterval(follow, 250);
       input.focus(); input.select();
     }
     function send() {
       var sheet;
       try { sheet = opts.sheet(); } catch (e) { say(e.message, true); return; }
-      var name = bankText(input.value, 120) || bankName(sheet.title);
+      var name = (edited ? bankText(input.value, 120) : '') || bankName(sheet.title);
+      var cut = sheet.items.filter(function (it) { return it && (String(it.prompt).length > 2000 || String(it.answer).length > 2000); }).length;
       var r = global.Handoffs.open(entry, { name: name, items: sheet.items });
       clearFile();
-      if (r.ok) { say(r.message); close(true); return; }
+      if (r.ok) { say(r.message + (cut ? ' ' + cut + (cut === 1 ? ' problem was' : ' problems were') + ' longer than the 2,000 characters the bank keeps in a prompt or an answer, so the text was cut.' : '')); close(true); return; }
       say(r.message, true);
       if (r.file) {
         fileBtn.textContent = r.file.label || ('Save ' + r.file.name);
@@ -1064,6 +1089,7 @@
     btn.addEventListener('click', function () { if (panel.hidden) open(); else close(true); });
     go.addEventListener('click', send);
     cancel.addEventListener('click', function () { close(true); say(''); clearFile(); });
+    input.addEventListener('input', function () { edited = true; });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); send(); }
       else if (e.key === 'Escape') { e.preventDefault(); close(true); }
