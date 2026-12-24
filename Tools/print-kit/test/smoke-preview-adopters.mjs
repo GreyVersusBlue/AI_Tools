@@ -1504,8 +1504,8 @@ const TOOLS = [
     ],
     store: s => s.doc ? [['tdq:list', JSON.stringify([s.doc.name])], ['tdq:current', s.doc.name], ['tdq:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
     states: [
-      { name: 'a first visit (nothing made)', doc: null, pages: [1, 1] },
-      { name: 'six questions', doc: TDQ_DOC(6), pages: [1, 1] },
+      { name: 'a first visit (nothing made)', doc: null, pages: [2, 1] },
+      { name: 'six questions', doc: TDQ_DOC(6), pages: [2, 1] },
     ],
   },
   {

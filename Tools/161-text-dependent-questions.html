@@ -34,11 +34,23 @@
      Storage is three kinds of key: tdq:list, tdq:current and tdq:data:<name>. A title the teacher
      types in a literature set is also offered to the shared book list (BookTitles.add(), as 033 does).
      Nothing a teacher or a link typed reaches a markup sink: every string goes in through
-     textContent or a form value. No answers are made up. -->
+     textContent or a form value. No answers are made up.
+
+     SEND TO THE QUESTION BANK (part B), the same way 040 sends cards and the five senders of AI-474 send
+     sheets: the page works out what it would do (TdqCore.bankPlan(), the bank's own merge(), and the
+     set it would add) and shows it; nothing is stored until Add, and then by QuestionBank.importQuestions().
+     A question's id is tdq:<set name>:<its own number>, a number it keeps for good, so the same set sent
+     twice adds nothing, an edited question changes the bank's copy (said first), and a question deleted
+     here stays in the bank (said too; add never deletes). The questions go into a named set whose name the
+     teacher types; a name already taken by a set with other questions gets " (2)" and the first is left
+     alone; a set deleted in the bank is added again. The bank wants every question to have an answer, and
+     these are open response, so each carries a plain note and no answer is made up. This page keeps no list
+     of its own after sending. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/book-titles.js"></script>
+<script src="../_shared/question-bank.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="text-dependent-questions/tdq-stems.js"></script>
@@ -263,6 +275,28 @@
       <button type="button" id="printTBtn">Print teacher sheet</button>
     </div>
   </div>
+  <div class="card" id="bankCard">
+    <h2>Send to the question bank</h2>
+    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so Quiz / Review Game Board and the other pages that read the bank can use them. Nothing is sent until you press Add, and sending the same set again adds nothing.</p>
+    <div class="toprow" style="margin-top:.5rem">
+      <div class="grow">
+        <label for="setName">Name of the set in the bank</label>
+        <input type="text" id="setName" maxlength="120" autocomplete="off">
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="bankSendBtn">Review before sending</button>
+      </div>
+    </div>
+    <div id="bankReview" hidden style="margin-top:.8rem">
+      <p id="bankReviewText" style="margin:.2rem 0"></p>
+      <ul id="bankReviewList" style="margin:.3rem 0 .7rem;padding-left:1.2rem"></ul>
+      <div class="btnrow">
+        <button type="button" id="bankConfirmBtn">Add</button>
+        <button type="button" class="secondary" id="bankCancelBtn">Cancel</button>
+      </div>
+    </div>
+    <p class="status-note" id="bankStatus" aria-live="polite"></p>
+  </div>
 </div>
 
 <div id="presentStage" aria-hidden="true" role="dialog" aria-label="Present the questions">
@@ -295,6 +329,7 @@
   ['presentBtn', 'projName', 'projSwitch', 'newBtn', 'delBtn', 'note', 'titleIn', 'bookList', 'kindSel', 'bandSel', 'namesWrap', 'namesIn',
    'skillPicks', 'depthPicks', 'countIn', 'makeBtn', 'clearBtn', 'undoBtn', 'poolNote', 'makeNote', 'qlist', 'boardNote', 'showLabels',
    'linesFind', 'linesInfer', 'linesJudge', 'printTeacher', 'previewQBtn', 'printQBtn', 'previewTBtn', 'printTBtn',
+   'setName', 'bankSendBtn', 'bankReview', 'bankReviewText', 'bankReviewList', 'bankConfirmBtn', 'bankCancelBtn', 'bankStatus', 'bankCard',
    'presentStage', 'presentTitle', 'presentPrev', 'presentNext', 'presentPage', 'presentExitBtn', 'presentContent', 'presentLabels', 'presentText', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -567,6 +602,8 @@
     els.linesFind.value = String(doc.lines.find); els.linesInfer.value = String(doc.lines.infer); els.linesJudge.value = String(doc.lines.judge);
     syncKind();
     renderList();
+    closeReview(); setBankStatus('');
+    els.setName.value = defaultSetName();
   }
   els.projSwitch.addEventListener('change', function () {
     var d = loadDoc(els.projSwitch.value);
@@ -719,6 +756,89 @@
   wirePreview(els.previewTBtn, 'teacher', els.printTBtn);
   window.addEventListener('beforeprint', function () { if (!built) render('question'); });
   window.addEventListener('afterprint', function () { built = false; });
+
+
+  /* ---------- send to the question bank ---------- */
+  var QB = window.QuestionBank;
+  var pendingSend = null;     // what the review showed: { key, questions, setName }
+  function setBankStatus(text, isError) {
+    els.bankStatus.textContent = text || '';
+    els.bankStatus.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function sendKey() { return JSON.stringify([doc.name, doc.title, doc.questions.map(function (q) { return [q.n, q.text, q.skill, q.depth]; }), els.setName.value.trim()]); }
+  function defaultSetName() { return (C.cleanTitle(doc.title) || doc.name).slice(0, 100) + ' questions'; }
+  function closeReview() { pendingSend = null; els.bankReview.hidden = true; }
+  function foldName(n) { return String(n).replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+  /* What adding a set called `name` holding `ids` would do, by mergeSets()'s own rules: 'twin' (an identical set is
+     there), 'renamed' (the name is taken by another set: " (2)" and so on) or 'new'. */
+  function setPlan(name, ids, sets) {
+    var twin = sets.some(function (x) { return foldName(x.name) === foldName(name) && x.items.length === ids.length && x.items.every(function (v, i) { return v === ids[i]; }); });
+    if (twin) return { what: 'twin', name: name };
+    var taken = function (nm) { return sets.some(function (x) { return foldName(x.name) === foldName(nm); }); }, nm = name, n = 1;
+    while (taken(nm)) { n++; nm = name.slice(0, 115) + ' (' + n + ')'; }
+    return { what: nm === name ? 'new' : 'renamed', name: nm };
+  }
+
+  els.bankSendBtn.addEventListener('click', function () {
+    closeReview();
+    var setName = els.setName.value.replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!QB) { setBankStatus('The question bank is not available in this browser.', true); return; }
+    var questions = C.bankQuestions(doc);
+    if (!questions.length) { setBankStatus('There are no questions to send yet.', true); return; }
+    if (!setName) { setBankStatus('Name the set first: that is the name it will have in the bank.', true); return; }
+    var bank = QB.peek(), sets = QB.namedSets({ peek: true });
+    var steps = C.bankPlan(QB, bank, questions);
+    var by = { 'new': [], changed: [], same: [], there: [] };
+    steps.forEach(function (st) { by[st.what].push(st.question); });
+    var merged = QB.merge(bank, questions);
+    var ids = questions.map(function (q) { return merged.ids[q.id] || q.id; });
+    var sp = setPlan(setName, ids, sets);
+    var kept = by.same.length + by.there.length, writes = by['new'].length + by.changed.length + (sp.what === 'twin' ? 0 : 1);
+    var prefix = 'tdq:' + doc.name + ':';
+    var gone = bank.filter(function (q) { return q.id.indexOf(prefix) === 0 && !questions.some(function (x) { return x.id === q.id; }); }).length;
+    var text = '“' + doc.name + '” has ' + countOf(questions.length, 'question') + '. ';
+    text += by['new'].length ? 'Sending would add ' + countOf(by['new'].length, 'question') + ' to your question bank, each with the unit “' + questions[0].unit + '” and its skill and depth as tags. They are open response, so the answer on each says to look for evidence in the text; no answer is made up. ' : 'No question here is new to your question bank. ';
+    if (by.changed.length) text += countOf(by.changed.length, 'question') + ' sent from this set before would be changed to the wording here, in every set that has it. ';
+    if (kept && by['new'].length + by.changed.length) text += countOf(kept, 'question') + (kept === 1 ? ' is' : ' are') + ' already there and would be left alone. ';
+    if (sp.what === 'twin') text += 'A set called “' + setName + '” with exactly these questions is already in your bank, so no set would be added. ';
+    else if (sp.what === 'renamed') text += 'A set called “' + setName + '” is already in your bank with other questions, so this one would be saved as “' + sp.name + '” and the first would stay as it is. ';
+    else text += 'They would be saved as a new set called “' + sp.name + '”' + '. ';
+    if (gone) text += countOf(gone, 'question') + ' sent from this set before ' + (gone === 1 ? 'is' : 'are') + ' no longer here but ' + (gone === 1 ? 'stays' : 'stay') + ' in the bank: sending never deletes, so delete ' + (gone === 1 ? 'it' : 'them') + ' on Quiz / Review Game Board. ';
+    text += writes ? 'Nothing is stored until you press the button below.' : 'There is nothing to add.';
+    els.bankReviewText.textContent = text;
+    els.bankReviewList.textContent = '';
+    var lines = by['new'].map(function (q) { return q.prompt; }).concat(by.changed.map(function (q) { return q.prompt + ' (changes the bank’s copy)'; }));
+    lines.slice(0, 8).forEach(function (line) { els.bankReviewList.appendChild(el('li', '', line)); });
+    if (lines.length > 8) els.bankReviewList.appendChild(el('li', '', 'and ' + (lines.length - 8) + ' more'));
+    els.bankConfirmBtn.hidden = !writes;
+    els.bankConfirmBtn.textContent = by.changed.length
+      ? (by['new'].length ? 'Add ' + by['new'].length + ' and change ' + by.changed.length + ' in the bank' : 'Change ' + by.changed.length + ' in the bank')
+      : (by['new'].length ? 'Add ' + countOf(by['new'].length, 'question') + ' to the bank' : 'Add the set to the bank');
+    els.bankCancelBtn.textContent = writes ? 'Cancel' : 'Close';
+    els.bankReview.hidden = false;
+    setBankStatus('');
+    if (writes) pendingSend = { key: sendKey(), questions: questions, ids: ids, setName: setName };
+  });
+  els.bankCancelBtn.addEventListener('click', function () { closeReview(); setBankStatus(''); });
+  els.bankConfirmBtn.addEventListener('click', function () {
+    var send = pendingSend;
+    if (!send) return;
+    closeReview();
+    // What is stored is what was shown: a set edited since is reviewed again.
+    if (send.key !== sendKey()) { setBankStatus('The set changed after that was worked out, so nothing was added. Press Review again.', true); return; }
+    var res = QB.importQuestions(send.questions, { sets: [{ name: send.setName, items: send.questions.map(function (q) { return q.id; }) }] });
+    if (!res.ok) {
+      setBankStatus(res.newer
+        ? 'The question bank on this device was saved by a newer version of this site, so nothing was added. Reload this page to update it, then send again.'
+        : (res.quota ? 'This browser’s storage is full, so nothing was added.' : 'This browser would not store the questions, so nothing was added.'), true);
+      return;
+    }
+    var setName = res.sets && res.sets.names && res.sets.names[0];
+    setBankStatus('Added ' + countOf(res.added, 'question') + ' to your question bank' + (res.updated ? ' and changed ' + res.updated : '') +
+      (setName ? ', saved as the set “' + setName + '”' : '') + '. ' + (setName ? 'It is on Quiz / Review Game Board under Sets.' : ''));
+  });
+  els.setName.addEventListener('input', function () { closeReview(); });
 
   /* ---------- the shared book list (read; a title is added only when questions are made) ---------- */
   function renderBookList() { if (window.BookTitles) BookTitles.fill(els.bookList); }

@@ -7,7 +7,8 @@
 // literature); Make adds and never removes (an edited line survives a second Make, no stem twice, a pool used up
 // says so); delete and clear are undone by Undo; a new title or names rewrite only the questions not edited;
 // reorder; reload keeps everything under tdq: keys; a title goes to the shared book list for literature only;
-// Present: one question at a time, every text 24 px or more and inside the window at 1280x720 and 1024x768 with a
+// Send to the bank: a review that stores nothing, Add, a resend adds nothing, an edit changes the bank's copy (said first),
+// a deleted question stays, a taken set name gets (2), a deleted set comes back, a full store claims nothing, 030 lists the set; Present: one question at a time, every text 24 px or more and inside the window at 1280x720 and 1024x768 with a
 // 120-character title and a 600-character question, labels shown or hidden by the teacher's choice, Back, Next,
 // arrows; the question sheet prints (first page not empty, no question split across pages, lines per depth), the
 // teacher sheet on its own page; 360 px does not scroll sideways; text stays inside its box at 1280x720,
@@ -222,6 +223,64 @@ try {
     await click(page, '#previewQBtn');
     ok(await page.isVisible('.pk-preview, [class*="preview"]'), 'the preview opens');
     await page.keyboard.press('Escape');
+    await page.context().close();
+  }
+
+
+  // ---- part B: send to the question bank ----
+  {
+    const D = mk('Hatchet set', { title: 'Hatchet', skills: ['main-idea'], questions: ['Find it', 'Infer it', 'Judge it', 'Infer it again'].map((x, i) => ({ n: i + 1, text: `${x}: what does “Hatchet” show? Use the text.`, skill: ['main-idea', 'inference', 'theme', 'theme'][i], depth: ['find', 'infer', 'judge', 'infer'][i], src: '', auto: '', ci: -1 })), nextN: 5 });
+    const page = await open({ store: seedStore(D) });
+    const bank = () => page.evaluate(() => ({ q: QuestionBank.list().map(q => [q.id, q.prompt, q.answer, q.unit, q.tags]), s: QuestionBank.namedSets().map(s => [s.name, s.items.length]) }));
+    const review = async () => { await click(page, '#bankSendBtn'); return page.$eval('#bankReviewText', t => t.textContent); };
+    eq(await page.$eval('#setName', i => i.value), 'Hatchet questions', 'the set is named from the title');
+    let t = await review();
+    ok(t.includes('would add 4 questions') && t.includes('new set called “Hatchet questions”') && t.includes('Nothing is stored'), 'the review says what it would do: ' + t);
+    eq((await bank()).q.length, 0, 'reviewing stores nothing');
+    await page.fill('#setName', 'Hatchet reading'); eq(await page.isVisible('#bankReview'), false, 'a new set name closes the review');
+    t = await review();
+    await click(page, '#bankConfirmBtn');
+    let b = await bank();
+    eq([b.q.length, b.s], [4, [['Hatchet reading', 4]]], 'Add stores four questions and one set');
+    eq(b.q.map(q => q[0]), [1, 2, 3, 4].map(n => 'tdq:Hatchet set:' + n), 'ids are tdq:<name>:<n>');
+    ok(b.q.every(q => q[2] === 'Open response. Look for evidence from the text.' && q[3] === 'Hatchet' && q[4].length === 2), 'open-response note as the answer, the title as the unit, skill and depth as tags');
+    ok((await page.$eval('#bankStatus', n => n.textContent)).startsWith('Added 4 questions'), 'the status says what was added');
+    // a second send adds nothing
+    t = await review();
+    ok(t.includes('There is nothing to add') && t.includes('exactly these questions') && !(await page.isVisible('#bankConfirmBtn')), 'sending again: nothing to add');
+    await click(page, '#bankCancelBtn');
+    eq((await bank()).q.length, 4, 'still four');
+    // an edited question changes the bank's copy, and says so first
+    await page.fill('#qlist .qitem:nth-child(2) textarea', 'A rewritten question about the text?');
+    t = await review();
+    ok(t.includes('1 question sent from this set before would be changed'), 'an edit is said before it changes the bank: ' + t);
+    await click(page, '#bankConfirmBtn');
+    b = await bank();
+    eq([b.q.length, b.q[1][1]], [4, 'A rewritten question about the text?'], 'the bank’s copy changed, none added');
+    // a deleted question stays in the bank, and the set differs now: a second set
+    await click(page, '#qlist .qitem:nth-child(4) button:has-text("Delete")');
+    await page.fill('#setName', 'Hatchet reading');
+    t = await review();
+    ok(t.includes('stays in the bank') && t.includes('Hatchet reading (2)') && t.includes('the first would stay as it is'), 'a deleted question stays; the same name with other questions is renamed: ' + t);
+    await click(page, '#bankConfirmBtn');
+    b = await bank();
+    eq([b.q.length, b.s], [4, [['Hatchet reading', 4], ['Hatchet reading (2)', 3]]], 'both sets kept, no question added');
+    // a set deleted in the bank comes back
+    await page.evaluate(() => { const s = QuestionBank.namedSets().filter(x => x.name === 'Hatchet reading (2)')[0]; QuestionBank.deleteSet(s.id); });
+    await page.fill('#setName', 'Hatchet reading (2)');
+    t = await review();
+    ok(t.includes('new set called “Hatchet reading (2)”') && !t.includes('would add'), 'a set deleted in the bank is added again, with no new question: ' + t);
+    // a failed save claims nothing
+    await page.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'gvb-question-bank') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+    const before = JSON.stringify(await bank());
+    await click(page, '#bankConfirmBtn');
+    ok((await page.$eval('#bankStatus', n => n.textContent)).includes('nothing was added') && (await page.$eval('#bankStatus', n => n.className)).includes('error'), 'a full store says nothing was added');
+    eq(JSON.stringify(await bank()), before, 'and the bank is as it was');
+    // the set is listed in 030
+    await page.goto(`${BASE}/Tools/030-review-game-board.html`, { waitUntil: 'load' }); await settle(page, 400);
+    await click(page, '.top-tab-btn[data-top="bank"]');
+    ok((await page.$$eval('#bankSource option', o => o.map(x => x.textContent))).some(x => x.includes('Hatchet reading')), '030 lists the set');
+    eq(page.__errs, [], 'no page errors');
     await page.context().close();
   }
 

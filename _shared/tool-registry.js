@@ -2381,7 +2381,8 @@
       /* WE02 (AI-482): named sets of reading questions made from stems (tdq-stems.js) for a literature or an
          informational text. The set is the teacher's: a title, character names, the questions and the print
          settings; no student name and no student work. A literature title typed when questions are made is
-         offered to the shared book list (owned by 027); nothing else of another tool's is written. */
+         offered to the shared book list (owned by 027), and its questions are sent to the question bank (owned by 030)
+         only when the teacher presses Add after a preview; nothing else of another tool's is written. */
       keys: [
         { k: 'tdq:current' },
         { k: 'tdq:list' },
@@ -2391,6 +2392,7 @@
       ],
       writes: [
         'gvb-book-titles', // BookTitles.add() with a literature title, as 033 does
+        'gvb-question-bank', // QuestionBank.importQuestions() after a preview, as 040 does (WE02 part B)
       ],
     },
     {
