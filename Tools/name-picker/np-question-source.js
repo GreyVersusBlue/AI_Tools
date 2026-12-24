@@ -7,10 +7,52 @@
 //
 // Pure: no storage, no DOM, no Math.random of its own (the bag takes an rng).
 
-export const MAX_PROMPT = 300;     // np-store's cap on a history `prompt`
+/* The cap on a prompt (np_history `prompt`, np_prompts). It was 300 characters until AI-477, which cut the question itself
+   off the end of a long word problem (the longest shipped one, 081's compound-interest problem, is 348 characters; the
+   question bank keeps up to 2,000). 1,000 holds every shipped problem about three times over, and a pick's winner card
+   still fits a projector window. Older saved prompts were cut at 300 and stay as they were saved. */
+export const MAX_PROMPT = 1000;
 export const MAX_QID = 80;
 
 const str = v => (typeof v === "string" ? v : v == null ? "" : String(v));
+
+/**
+ * `text` within `max` characters, and when it is longer, never without its LAST sentence (the question): the start of the
+ * text, then " … ", then the last sentence (itself cut from its front when it alone is longer than half of `max`). Cuts fall
+ * between words. Text that already fits is returned as it is, so clipping twice gives what clipping once gave.
+ */
+export function clipPrompt(text, max = MAX_PROMPT) {
+  const raw = str(text).trim();
+  if (raw.length <= max) return raw;                // fits: exactly as it was written (saved prompts stay as saved)
+  const s = raw.replace(/\s+/g, " ");
+  if (s.length <= max) return s;
+  // the last sentence: after the last ". ", "? " or "! " (a closing quote or bracket may follow the mark) that is not the very end
+  let cut = 0;
+  const re = /[.?!]["'\u201D\u2019)\]]*\s+(?=\S)/g;   // lookahead only: older iPhones cannot parse a lookbehind
+  let m;
+  while ((m = re.exec(s))) cut = m.index + m[0].length;
+  let tail = s.slice(cut), sep = " \u2026 ";
+  const tailMax = Math.floor(max / 2);
+  if (tail.length > tailMax) {          // the last sentence alone is long: keep its end, from a word
+    let t = s.slice(s.length - tailMax + 2);
+    const sp = t.indexOf(" ");
+    tail = "\u2026 " + (sp >= 0 ? t.slice(sp + 1) : t);
+    sep = " ";
+  }
+  const room = max - tail.length - sep.length;
+  let head = s.slice(0, Math.max(0, room));
+  if (s.charAt(Math.max(0, room)) && !/\s/.test(s.charAt(Math.max(0, room)))) head = head.replace(/\s*\S*$/, "");
+  return (head.trim() + sep + tail).trim();
+}
+
+/** How many of these questions are longer than `max` once their spaces are tidied (the ones clipPrompt would cut). */
+export function countClipped(questions, max = MAX_PROMPT) {
+  let n = 0;
+  for (const q of Array.isArray(questions) ? questions : []) {
+    if (q && typeof q === "object" && str(q.prompt).replace(/\s+/g, " ").trim().length > max) n++;
+  }
+  return n;
+}
 
 /** The id worth keeping on a history entry: a bank id, never a `seed:` id, 80 characters at most. '' when there is none. */
 export function keepId(id) {
@@ -21,8 +63,8 @@ export function keepId(id) {
 /** One question as a prompt: `{ text, qid }`, or null for a question with no words. */
 export function toPrompt(q) {
   if (!q || typeof q !== "object") return null;
-  const text = str(q.prompt).replace(/\s+/g, " ").trim().slice(0, MAX_PROMPT);
-  return text ? { text, qid: keepId(q.id) } : null;
+  const text = str(q.prompt).replace(/\s+/g, " ").trim();
+  return text ? { text: clipPrompt(text, MAX_PROMPT), qid: keepId(q.id) } : null;
 }
 
 /** The usable prompts of a list of questions, in order; a question whose words repeat an earlier one is dropped. */
@@ -73,4 +115,4 @@ export function createBag(items, rng = Math.random) {
   };
 }
 
-export default { MAX_PROMPT, MAX_QID, keepId, toPrompt, usable, idFor, createBag };
+export default { MAX_PROMPT, MAX_QID, clipPrompt, countClipped, keepId, toPrompt, usable, idFor, createBag };

@@ -805,7 +805,7 @@
             '<div class="hint" style="margin:-.4rem 0 .6rem;">Students see the message below encoded with this shift and must decode it &mdash; the accepted answer is the plain message above.</div>'
           : '<div class="field-row"><label>' + (type === 'digits' ? 'Correct code (digits; comma-separated for more than one)' : 'Accepted answers (comma-separated)') + '</label>' +
               '<input type="text" class="f-answers" value="' + escapeAttr(s.answers) + '" placeholder="' + (type === 'digits' ? 'e.g. 4821' : 'e.g. keyboard, a keyboard') + '"></div>' +
-              digitLengthWarningHtml(s)
+              digitLengthWarningHtml(s) + typeWarningHtml(s)
         ) +
         '<div class="row2">' +
           '<div class="field-row"><label>Hint (optional)</label>' +
@@ -829,6 +829,20 @@
       '</div>';
     }).join('');
     if (bankMount) bankMount.render();   // which questions are already stations follows the list
+  }
+
+  /* AI-477: a text answer a student cannot fairly type (working in it, an "...", a long sentence) is said beside the
+     station, so that the teacher can shorten it. Only a note: the answer is never changed and nothing is blocked. */
+  function typeWhy(s) {
+    return (s.type || 'text') === 'text' && window.StationsBank && StationsBank.typingProblem ? StationsBank.typingProblem(s.answers) : '';
+  }
+  function typeWarningText(why) {
+    return why ? '\u26A0 Hard for a student to type exactly. ' + why + ' Shorten it to what a student would type, or add a short answer after a comma (a student needs to match only one).' : '';
+  }
+  function typeWarningHtml(s) {
+    var why = typeWhy(s);
+    return '<div class="hint type-warn" role="status" data-why="' + escapeHtml(why) + '" style="color:var(--err);margin:-.5rem 0 .6rem;' + (why ? '' : 'display:none;') + '">' +
+      escapeHtml(typeWarningText(why)) + '</div>';
   }
 
   els.stationsList.addEventListener('input', function (e) {
@@ -858,6 +872,15 @@
     if (e.target.classList.contains('f-answers')) {
       var warnEl = cardEl.querySelector('.digit-warn');
       if (warnEl) warnEl.outerHTML = digitLengthWarningHtml(state.stations[i]);
+      var typeEl = cardEl.querySelector('.type-warn');
+      if (typeEl) {   // replaced only when the reason changes, so it is said once and not at every key
+        var why = typeWhy(state.stations[i]);
+        if (why !== typeEl.getAttribute('data-why')) {
+          typeEl.setAttribute('data-why', why);
+          typeEl.style.display = why ? '' : 'none';
+          typeEl.textContent = typeWarningText(why);
+        }
+      }
     }
     save();
     scheduleRender();
