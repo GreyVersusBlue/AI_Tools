@@ -134,7 +134,7 @@ export async function runRemoteSuite(cfg) {
     eq(await host.evaluate(() => window.__pcs), 1, 'and only then is a peer connection made');
     eq(await join.textContent('#linkLine'), 'Connected to ' + cfg.title, 'the phone says it is connected to this sim');
     const cmds = await join.$$eval('#pad button', els => els.map(e => e.getAttribute('data-cmd')));
-    const wantCmds = ['play', 'step', 'reset', 'preset'].concat(cfg.hasGate ? ['ask', 'reveal'] : []);
+    const wantCmds = ['play', 'step'].concat(cfg.noReset ? [] : ['reset'], ['preset']).concat(cfg.hasGate ? ['ask', 'reveal'] : []);
     eq(cmds, wantCmds, 'the pad: ' + wantCmds.join(', '));
     ok(await join.$$eval('#pad button, #pad select', els => els.every(e => !e.disabled && e.getBoundingClientRect().height >= 44)), 'enabled, each a tap target');
     eq(await join.$$eval('#stateList dt', els => els.map(e => e.textContent)), ['Sim'].concat(cfg.hasGate ? ['Question'] : [], cfg.labels), 'the phone lists what it shows');
@@ -163,15 +163,16 @@ export async function runRemoteSuite(cfg) {
       await press(join, 'play');
       eq((await sim(host)).running, false, 'and one more press pauses it');
     }
-    const n0 = (await sim(host)).steps;
+    const look = () => host.evaluate(() => document.getElementById('stage').innerHTML + JSON.stringify(window.outs ? window.outs.values() : null) + (window.fouts ? JSON.stringify(window.fouts.values()) : ''));
+    const n0 = await look();
     await press(join, 'step');
-    ok((await sim(host)).steps > n0, 'Step from the phone moves the loop');
-    await press(join, 'play');
-    await press(join, 'reset');
-    {
+    ok((await look()) !== n0, 'Step from the phone moves the sim (the page\'s own Step button)');
+    if (!cfg.noReset) {
+      await press(join, 'play');
+      await press(join, 'reset');
       const s = await sim(host);
       eq([s.running, s.steps], [false, 0], 'Reset during a run stops it and goes back to the start');
-    }
+    } else await host.evaluate(() => window.loop.reset());
     await waitState(join, 'run', t => t === 'Paused');
 
     /* ── a preset chosen on the phone is the board's own change ─────── */
@@ -197,10 +198,11 @@ export async function runRemoteSuite(cfg) {
     await host.evaluate(() => { window.__hold = true; document.getElementById('play').click(); });
     eq((await sim(host)).running, true, 'the teacher pressed Play at the board; the phone has not heard');
     const stepsBefore = (await sim(host)).steps;
-    await join.click('button[data-cmd="reset"]');
-    await join.waitForFunction(() => /Not done: Reset/.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 });
+    const stale = cfg.noReset ? 'step' : 'reset';
+    await join.click(`button[data-cmd="${stale}"]`);
+    await join.waitForFunction((l) => new RegExp('Not done: ' + l).test(document.getElementById('cmdStatus').textContent), LABEL[stale], { timeout: 8000 });
     await settle(host, 300);
-    ok((await sim(host)).running && (await sim(host)).steps >= stepsBefore, 'a Reset made before the phone heard of that is refused as stale: the run goes on');
+    ok((await sim(host)).running && (await sim(host)).steps >= stepsBefore, 'a ' + LABEL[stale] + ' made before the phone heard of that is refused as stale: the run goes on');
     await host.evaluate(() => window.__release());
     await join.waitForFunction(() => [...document.querySelectorAll('#pad button')].every(e => !e.disabled), null, { timeout: 8000 });
     await waitState(join, 'run', t => t === 'Running');
@@ -247,7 +249,7 @@ export async function runRemoteSuite(cfg) {
       ok(!/Answer:|\bExplain/.test(everything), 'no answer on the phone while the question is open');
       // every other command is refused and the board stays veiled
       const before = await sim(host), outsB = await outsOf(host);
-      for (const c of ['play', 'step', 'reset']) { await refused(join, c); }
+      for (const c of cfg.noReset ? ['play', 'step'] : ['play', 'step', 'reset']) { await refused(join, c); }
       await join.selectOption('#pad select', other[1]); await join.click('button[data-cmd="preset"]');
       await join.waitForFunction(() => /did not do: Start from/.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 });
       await refused(join, 'ask');

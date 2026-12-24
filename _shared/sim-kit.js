@@ -3344,6 +3344,7 @@
          loop: loop, gate: gate,
          buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },   // the page's own buttons
          preset: $('preset'),                               // the "Start from" select, filled already
+         reset: false,                                      // only for a sim whose board has no Reset button
          outs: outs, show: ['net', 'accel', 'vel']          // readouts to send (6 at most), or readouts: [{ key, label, get(), el? }]
        });
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
@@ -3402,7 +3403,7 @@
     if (lp) {
       commands.push({ id: 'play', label: 'Play / Pause', group: 'Run' });
       commands.push({ id: 'step', label: 'Step', group: 'Run' });
-      commands.push({ id: 'reset', label: 'Reset', group: 'Run' });
+      if (o.reset !== false) commands.push({ id: 'reset', label: 'Reset', group: 'Run' });   // reset: false for a sim whose board has no Reset
     }
     groups.forEach(function (g, i) {
       var id = i === 0 ? 'preset' : 'preset-' + (i + 1);
@@ -3482,9 +3483,8 @@
         return lp.running !== was;
       }
       if (id === 'step' && lp) {
-        var n = lp.stepCount;
-        press(btn.step, function () { lp.step(); });
-        return lp.stepCount !== n;
+        /* a page's Step may be its own (an eighth of a cycle, a phase), so the loop's count is not the proof: the press is */
+        return press(btn.step, function () { lp.step(); });
       }
       if (id === 'reset' && lp) return press(btn.reset, function () { lp.reset(); });
       var g = byCommand[id];
