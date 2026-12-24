@@ -144,7 +144,7 @@ function check(P, D, tag) {
   ok(E.every(e => e.radius_pm === null || Number.isInteger(e.radius_pm)), t('radius: whole pm'));
   ok(E.every(e => e.ie1_kJmol === null || Number.isInteger(e.ie1_kJmol)), t('ionization energy: whole kJ/mol'));
   ok(E.every(e => e.en_pauling === null || Math.abs(e.en_pauling * 100 - Math.round(e.en_pauling * 100)) < 1e-9), t('electronegativity: at most two decimals'));
-  ok(P.formatValue('en', 1.9) === '1.9' && P.formatValue('en', 2.2) === '2.2' && P.formatValue('en', 1.83) === '1.83' && P.formatValue('radius', 76) === '76' && P.formatValue('ie', 1312) === '1312', t('format: electronegativity as printed, whole pm, whole kJ/mol'));
+  ok(P.formatValue('en', 1.9) === '1.90' && P.formatValue('en', 2.2) === '2.20' && P.formatValue('en', 1.83) === '1.83' && P.formatValue('radius', 76) === '76' && P.formatValue('ie', 1312) === '1312', t('format: electronegativity always two decimals, whole pm, whole kJ/mol'));
   ok(P.formatValue('en', null) === 'no value' && P.formatWithUnit('radius', null) === 'no value' && P.formatWithUnit('ie', 762) === '762 kJ/mol' && P.formatWithUnit('radius', 132) === '132 pm' && P.formatWithUnit('en', 1.83) === '1.83', t('format with unit; "no value" for null'));
   /* a few values read against the sources by hand: the full comparison is the script named in HISTORY */
   const fe = P.bySymbol('Fe'), cs = P.bySymbol('Cs'), f = P.bySymbol('F'), he = P.bySymbol('He');
@@ -220,7 +220,7 @@ function check(P, D, tag) {
   const enVals = E.filter(e => e.en_pauling !== null);
   ok(enVals.every(e => e.en_pauling <= f.en_pauling) && f.en_pauling === 3.98 && /3\.98/.test(S.en), t('en sentence: fluorine is highest, 3.98'));
   ok(enVals.every(e => e.en_pauling >= cs.en_pauling) && cs.en_pauling === 0.79 && /0\.79/.test(S.en), t('en sentence: cesium is lowest, 0.79'));
-  ok(v('Ga', 'en_pauling') === 1.81 && v('Al', 'en_pauling') === 1.61 && v('Zn', 'en_pauling') === 1.65 && v('Cu', 'en_pauling') === 1.9 && /1\.81/.test(S.en) && /1\.61/.test(S.en) && /1\.65/.test(S.en) && /1\.9/.test(S.en), t('en sentence: gallium over aluminum, zinc under copper'));
+  ok(v('Ga', 'en_pauling') === 1.81 && v('Al', 'en_pauling') === 1.61 && v('Zn', 'en_pauling') === 1.65 && v('Cu', 'en_pauling') === 1.9 && /1\.81/.test(S.en) && /1\.61/.test(S.en) && /1\.65/.test(S.en) && /1\.90/.test(S.en), t('en sentence: gallium over aluminum, zinc under copper'));
   ok(/no value/.test(S.en) && /of those shown/.test(S.en) && ['He', 'Ne', 'Ar'].every(s => v(s, 'en_pauling') === null), t('en sentence: says some have no value, and cesium is lowest of those shown'));
   ok(v('B', 'ie1_kJmol') === 801 && v('Be', 'ie1_kJmol') === 900 && v('O', 'ie1_kJmol') === 1314 && v('N', 'ie1_kJmol') === 1402 && v('Al', 'ie1_kJmol') === 578 && v('Mg', 'ie1_kJmol') === 738 && v('S', 'ie1_kJmol') === 1000 && v('P', 'ie1_kJmol') === 1012, t('ie sentence: the four dips, with their numbers'));
   ok(['801', '900', '1314', '1402', '393', '376'].every(n => S.ie.indexOf('(' + n + ')') >= 0) && /period 3 dips the same way/.test(S.ie), t('ie sentence quotes those numbers and says period 3 dips the same way'));
@@ -237,8 +237,18 @@ function check(P, D, tag) {
   ok([1, 2].every(g => E.filter(e => e.group === g && e.row <= 7 && e.row > 1 && e.radius_pm !== null).sort((a, b) => a.row - b.row).every((e, i, a) => i === 0 || e.radius_pm > a[i - 1].radius_pm)), t('radius: grows down groups 1 and 2'));
   ok(/Hydrogen is a nonmetal/.test(S.metallic) && /109 to 118/.test(S.metallic) && /109 to 118/.test(S.family), t('class and family sentences name hydrogen and 109 to 118'));
   ok(Object.keys(S).every(k => !/\b(always|never|all|every)\b/i.test(S[k])), t('no sentence says always, never, all or every'));
-  ok(Object.keys(S).every(k => S[k].length <= 300), t('each sentence is short enough for two lines under the fullscreen table'));
-  ok(['radius', 'en', 'ie'].every(k => /^In general/.test(S[k])), t('each numeric trend begins "In general"'));
+  ok(Object.keys(S).every(k => S[k].length <= 300), t('each full sentence is at most 300 characters'));
+  ok(['radius', 'en', 'ie'].every(k => /^In general/.test(S[k]) && /main group/.test(S[k])), t('each numeric trend begins "In general" and says "main group"'));
+  /* the one sentence and one exception that fit the fullscreen table at 24 px */
+  const SH = P.SHORT;
+  eq(Object.keys(SH), Object.keys(S), t('a short sentence for each trend'));
+  ok(Object.keys(SH).every(k => SH[k].length <= 135), t('each short sentence is at most 135 characters (two lines at 24 px, 1024 wide)'));
+  ok(['radius', 'en', 'ie'].every(k => /^In general/.test(SH[k]) && /main group/.test(SH[k]) && /exception:/.test(SH[k])), t('short numeric sentences: In general, main group, one exception'));
+  ok(v('Au', 'radius_pm') === 136 && v('Ag', 'radius_pm') === 145 && /gold \(136 pm\) is below silver \(145 pm\)/.test(SH.radius), t('short radius: gold 136 below silver 145'));
+  ok(v('Ga', 'en_pauling') === 1.81 && v('Al', 'en_pauling') === 1.61 && /gallium \(1\.81\) is above aluminum \(1\.61\)/.test(SH.en), t('short en: gallium 1.81 above aluminum 1.61'));
+  ok(v('B', 'ie1_kJmol') === 801 && v('Be', 'ie1_kJmol') === 900 && /boron \(801\) is below beryllium \(900\)/.test(SH.ie), t('short ie: boron 801 below beryllium 900'));
+  ok(/^Metals fill the left/.test(SH.metallic) && /^Color and pattern/.test(SH.family), t('short class and family sentences'));
+  ok(Object.keys(S).every(k => !/colour/i.test(S[k] + SH[k])), t('American spelling in every sentence'));
 }
 
 const P = load(TABLE_SRC);
@@ -270,6 +280,65 @@ mutant('helium not a pair', "if (z === 2) { sides[0] = n; return sides; }", "");
 mutant('a lanthanide moved one column', "var col = lan ? 3 + (z - 57)", "var col = lan ? 4 + (z - 57)");
 mutant('a family renamed', "name: 'Halogens'", "name: 'Halogen group'");
 mutant('cesium radius from another set', "'Cesium',         '132.91',  'alkali',          6, 1,    244", "'Cesium',         '132.91',  'alkali',          6, 1,    265");
+
+
+/* ── the values: a second, independently built copy of all 118 rows (fixtures/periodic-118.json, built by script from the
+   fetched source tables), every field of every row compared; then 60 random single changes to ab-table.js, every one red ── */
+const FIXTURE = JSON.parse(fs.readFileSync(path.join(site, 'Tools/atom-builder/test/fixtures/periodic-118.json'), 'utf8'));
+function mismatches(P) {
+  const bad = [];
+  const E = P.ELEMENTS;
+  if (E.length !== 118) bad.push('length ' + E.length);
+  FIXTURE.rows.forEach(f => {
+    const e = E[f.z - 1];
+    if (!e) { bad.push('missing ' + f.z); return; }
+    const one = (k, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${f.z} ${k}: ${JSON.stringify(a)} vs fixture ${JSON.stringify(b)}`); };
+    one('z', e.z, f.z); one('symbol', e.symbol, f.symbol); one('name', e.name, f.name);
+    if (f.mass[0] === '[') one('mass', e.massText, f.mass);
+    else { one('mass number', e.mass, parseFloat(f.mass)); one('mass kind', e.massKind, 'standard'); if (f.z > 36) one('mass text', e.massText, f.mass); }
+    one('family', e.family, f.family); one('metallic', e.metallic, f.metallic);
+    one('row', e.row, f.row); one('col', e.col, f.col); one('period', e.period, f.period); one('group', e.group, f.group);
+    one('radius', e.radius_pm, f.radius_pm); one('en', e.en_pauling, f.en_pauling); one('ie1', e.ie1_kJmol, f.ie1_kJmol); one('ie1Estimate', e.ie1Estimate, f.ie1Estimate);
+  });
+  return bad;
+}
+eq(mismatches(P), [], 'every field of all 118 rows equals the independently built copy');
+{
+  /* the module's own row lines, mutated one field at a time (a fixed seed, so the same 60 every run) */
+  const lines = TABLE_SRC.split('\n');
+  const rowIdx = lines.map((l, i) => /^ {4}\[\d+,\s+'/.test(l) ? i : -1).filter(i => i >= 0);
+  let seed = 493;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const split = body => body.split(/,\s*(?=(?:[^']*'[^']*')*[^']*$)/);
+  const FAMS = ['alkali', 'alkaline-earth', 'transition', 'post-transition', 'lanthanide', 'actinide', 'metalloid', 'nonmetal', 'halogen', 'noble', 'unknown'];
+  let red = 0, total = 0; const green = [];
+  for (let n = 0; n < 60; n++) {
+    const li = rowIdx[rnd(rowIdx.length)];
+    const m = /^( {4}\[)(.*)(\],?)$/.exec(lines[li]);
+    const toks = split(m[2]).map(x => x.trim());
+    const fields = ['symbol', 'name', 'mass', 'family', 'period', 'group', 'radius', 'en', 'ie'];
+    const idx = { symbol: 1, name: 2, mass: 3, family: 4, period: 5, group: 6, radius: 7, en: 8, ie: 9 };
+    let f = fields[rnd(fields.length)], i = idx[f], old = toks[i];
+    if (f === 'group' && old === 'null') f = 'period', i = 5, old = toks[5];
+    let nw;
+    if (f === 'symbol' || f === 'name') nw = old.replace(/'([^']*)'/, (a, w) => "'" + w.slice(0, -1) + (w.slice(-1) === 'z' ? 'y' : String.fromCharCode(w.charCodeAt(w.length - 1) + 1)) + "'");
+    else if (f === 'mass') nw = old.replace(/\d(?=[^\d]*$)/, d => String((+d + 1) % 10)).replace(/\[(\d+)\]/, (a, d) => '[' + (+d + 1) + ']');
+    else if (f === 'family') nw = "'" + FAMS[(FAMS.indexOf(old.replace(/'/g, '')) + 1 + rnd(10)) % 11] + "'";
+    else if (old === 'null') nw = '5';
+    else if (f === 'period') nw = String(+old === 7 ? 6 : +old + 1);
+    else if (f === 'group') nw = String(+old === 18 ? 17 : +old + 1);
+    else if (f === 'en') nw = rnd(3) === 0 ? 'null' : String(Math.round((+old + 0.01) * 100) / 100);
+    else nw = rnd(4) === 0 ? 'null' : String(+old + 1);
+    if (nw === old) nw = old + '1';
+    toks[i] = nw;
+    const copy = lines.slice(); copy[li] = m[1] + toks.join(', ') + m[3];
+    let bad;
+    try { bad = mismatches(load(copy.join('\n'))); } catch (e) { bad = ['threw']; }
+    total++;
+    if (bad.length) red++; else green.push(`row ${li} ${f}: ${old} -> ${nw}`);
+  }
+  eq(green, [], `60 random single changes to ab-table.js: all red (${red} of ${total})`);
+}
 
 console.log(`\nab-table.test: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

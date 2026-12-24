@@ -32,7 +32,7 @@
                  same number; null otherwise, which is a rule about the sources, not a claim that no one ever gave one. So null: the noble gases helium,
                  neon, argon and radon (no value); promethium, europium, terbium and ytterbium (one source gives 1.1, the
                  other none); francium and lawrencium (the other way round); and 104 to 118. Americium to nobelium are 1.3
-                 in both: Pauling's rough estimate. Printed as the table gives it: 1.83, 1.9.
+                 in both: Pauling's rough estimate. Always shown to two decimals (1.90, 2.20), one look for every tile, heading and sentence; a trailing zero adds no precision and the sources print some values with one.
      ie1_kJmol   First ionization energy of the NEUTRAL atom: NIST Atomic Spectra Database, "Ionization Energies"
                  (https://physics.nist.gov/cgi-bin/ASD/ie.pl, ion charge 0, Z 1 to 103), in electron-volts, times
                  96.485 332 12 kJ/mol per eV, rounded to whole kJ/mol. Null for 104 to 118 (NIST has none). NIST prints
@@ -69,7 +69,7 @@
   'use strict';
 
   /* the families; `one` is a member of it, for a spoken label; `metallic` is the class for the metal / metalloid / nonmetal
-     map (null where it is not known); `fill` is the colour the table draws it in: light enough for dark text (held by
+     map (null where it is not known); `fill` is the color the table draws it in: light enough for dark text (held by
      test). Its pattern (hatching) is the page's, by the same id */
   var FAMILIES = [
     { id: 'alkali', name: 'Alkali metals', one: 'alkali metal', metallic: 'metal', fill: '#f6c6c0' },
@@ -304,10 +304,7 @@
     var t = trend(id);
     if (v === null || v === undefined) return 'no value';
     if (t.kind === 'category') return String(v);
-    /* electronegativity is printed as the table gives it: two decimals, or one where it is known to one (1.9, not 1.90) */
-    var out = t.decimals ? v.toFixed(t.decimals) : String(v);
-    if (id === 'en' && /0$/.test(out)) out = out.slice(0, -1);
-    return out;
+    return t.decimals ? v.toFixed(t.decimals) : String(v);
   }
   function formatWithUnit(id, v) {
     var t = trend(id), s = formatValue(id, v);
@@ -349,11 +346,20 @@
 
   /* trend words: "in general", with the known exceptions visible in the numbers above (held by test against the data) */
   var SENTENCES = {
-    family: 'Colour and pattern both show the family. Choices here: hydrogen is a nonmetal; zinc, cadmium and mercury are transition metals; polonium is a post-transition metal, astatine a halogen; elements 109 to 118 are shown as "properties not known".',
-    radius: 'In general, radius shrinks across a period and grows down a group. Exceptions show in the numbers: gold (136 pm) is smaller than the silver (145 pm) above it, and hafnium (175 pm) is no bigger than zirconium (175 pm). No value from berkelium (97) on.',
-    en: 'In general, electronegativity rises across a period and falls down a group. Fluorine is highest (3.98), cesium lowest of those shown (0.79). Exceptions show in the numbers: gallium (1.81) is above aluminum (1.61), and zinc (1.65) below copper (1.90). Some elements have no value.',
-    ie: 'In general, first ionization energy rises across a period and falls down a group. Exceptions show in the numbers: boron (801) is below beryllium (900) and oxygen (1314) below nitrogen (1402), and period 3 dips the same way. Francium (393) is above cesium (376).',
+    family: 'Color and pattern both show the family. Choices here: hydrogen is a nonmetal; zinc, cadmium and mercury are transition metals; polonium is a post-transition metal, astatine a halogen; elements 109 to 118 are shown as "properties not known".',
+    radius: 'In general, radius shrinks across a period and grows down a main group. Exceptions show in the numbers: gold (136 pm) is smaller than the silver (145 pm) above it, and hafnium (175 pm) is no bigger than zirconium (175 pm). No value from berkelium (97) on.',
+    en: 'In general, electronegativity rises across a period and falls down a main group. Fluorine is highest (3.98), cesium lowest of those shown (0.79). Exceptions show in the numbers: gallium (1.81) is above aluminum (1.61), and zinc (1.65) below copper (1.90). Some elements have no value.',
+    ie: 'In general, first ionization energy rises across a period and falls down a main group. Exceptions show in the numbers: boron (801) is below beryllium (900) and oxygen (1314) below nitrogen (1402), and period 3 dips the same way. Francium (393) is above cesium (376).',
     metallic: 'Metals fill the left and middle of the table, nonmetals the upper right, and the metalloids (B, Si, Ge, As, Sb, Te) sit on the staircase between. Hydrogen is a nonmetal though it is in group 1. Elements 109 to 118 have no class: their properties are not known.'
+  };
+
+  /* the one sentence and one exception the fullscreen table has room for at 24 px; the whole of it is SENTENCES, on the page under the table */
+  var SHORT = {
+    family: 'Color and pattern both show the family.',
+    radius: 'In general, radius shrinks across a period and grows down a main group; exception: gold (136 pm) is below silver (145 pm).',
+    en: 'In general, electronegativity rises across a period and falls down a main group; exception: gallium (1.81) is above aluminum (1.61).',
+    ie: 'In general, ionization energy rises across a period and falls down a main group; exception: boron (801) is below beryllium (900).',
+    metallic: 'Metals fill the left and middle, nonmetals the upper right, and metalloids the staircase between them.'
   };
 
   /* ── valence electrons and Lewis dots (Z 1 to 20) ── */
@@ -378,7 +384,7 @@
     FAMILIES: Object.freeze(FAMILIES.map(function (f) { return Object.freeze(f); })),
     TRENDS: Object.freeze(TRENDS), MARKERS: MARKERS,
     RAMP: Object.freeze(RAMP), CATEGORY_FILLS: Object.freeze(CATEGORY_FILLS), NO_VALUE_FILL: NO_VALUE_FILL, INK: INK, WHITE: WHITE,
-    SENTENCES: Object.freeze(SENTENCES), F_ROW_FIRST: F_ROW_FIRST,
+    SENTENCES: Object.freeze(SENTENCES), SHORT: Object.freeze(SHORT), F_ROW_FIRST: F_ROW_FIRST,
     byZ: byZ, bySymbol: bySymbol, family: family, at: at, trend: trend,
     valueOf: valueOf, formatValue: formatValue, formatWithUnit: formatWithUnit, binOf: binOf, fillFor: fillFor,
     spoken: spoken, massWords: massWords, massShort: massShort,
