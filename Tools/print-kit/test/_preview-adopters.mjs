@@ -1,4 +1,4 @@
-// smoke-preview-adopters.mjs — the kit's print preview on the pages that
+// _preview-adopters.mjs — the kit's print preview on the pages that
 // adopted it after 074 (Path 7 P5): 076, 077, 051, 042 and 064, each a page
 // with one print button; 043, the first with several (four sheets, four
 // Print buttons, a Preview button in front of each); and 070, 023, 040, 018,
@@ -6,7 +6,7 @@
 // #printArea: the Preview button shows the asked-for area, and closing the
 // preview puts the at-rest one back (PrintKit.preview's onClose).
 //
-//   node Tools/print-kit/test/smoke-preview-adopters.mjs [--only 051]
+//   node Tools/print-kit/test/smoke-preview-adopters-1.mjs [--only 051]   (the parts; see below)
 //
 // 074's own suite (Tools/science-safety-label-maker/test/smoke-preview.mjs)
 // pins the dialog itself: its keys, its names, its focus, what it leaves
@@ -37,95 +37,23 @@
 // them in `buttons` and gives `pages` as a list in the same order. print() is
 // stubbed. The PDF is Chromium's; nothing was printed on paper.
 //
-// Pages this suite opens (the selector does not follow a table):
-//   Tools/076-sub-note-feedback-slip-generator.html
-//   Tools/077-testing-accommodations-card-generator.html
-//   Tools/051-classroom-label-maker.html
-//   Tools/042-certificate-award-maker.html
-//   Tools/064-historical-trading-card-maker.html
-//   Tools/043-field-trip-permission-slip.html
-//   Tools/070-peer-feedback-checklist-generator.html
-//   Tools/023-exit-ticket-generator.html
-//   Tools/040-vocab-flashcard-generator.html
-//   Tools/018-qr-scavenger-hunt-builder.html
-//   Tools/017-gallery-walk-qr.html
-//   Tools/escape-room-builder/monitor.html (019's teacher monitor)
-//   Tools/016-qr-code-generator.html
-//   Tools/046-blank-map-generator.html
-//   Tools/073-science-fair-project-tracker.html
-//   Tools/092-fluency-timing-sheet.html
-//   Tools/093-source-corroboration-matrix.html
-//   Tools/096-civilization-comparison-chart.html
-//   Tools/094-primary-secondary-sort.html
-//   Tools/118-constitution-cards.html
-//   Tools/063-grammar-mad-libs-generator.html
-//   Tools/013-lab-safety-contract-tracker.html
-//   Tools/005-Seating Chart Generator.html   (AI-368: the name tents, into #tentPrint)
-//   Tools/047-art-critique-worksheet-generator.html   (AI-418: half sheets, with the word bank and the stems)
-//   Tools/048-art-portfolio-label-maker.html   (AI-418: placards and table tents)
-//   Tools/088-braille-reading-trainer.html   (AI-351: four printables, a Preview button in front of each)
-//   Tools/082-citation-generator.html
-//   Tools/119-lesson-plan-week-grid.html
-//   Tools/124-missing-work-tracker.html
-//   Tools/090-packet-builder.html   (AI-363: PE sub day and Testing day, long lists cut into pages)
-//   Tools/130-text-structure-toolkit.html
-//   Tools/138-transformations-board.html
-//   Tools/131-sentence-combining.html
-//   Tools/132-mentor-sentence.html
-//   Tools/133-figurative-language-lab.html
-//   Tools/136-reading-sorts.html
-//   Tools/137-equation-balance.html
-//   Tools/134-economy-classroom-sim.html
-//   Tools/135-context-clues-practice.html
-//   Tools/145-supply-and-demand.html
-//   Tools/120-graphic-organizer-maker.html
-//   Tools/121-probability-lab.html
-//   Tools/125-protractor-angle-maker.html
-//   Tools/129-climograph-pyramid-builder.html
-//   Tools/097-class-jobs-chart.html
-//   Tools/099-function-machine.html
-//   Tools/101-factor-trees-charts.html
-//   Tools/098-pythagorean-explorer.html
-//   Tools/100-percent-bar-grid.html
-//   Tools/105-characterization-organizer.html
-//   Tools/107-daily-agenda.html
-//   Tools/108-weekly-newsletter.html
-//   Tools/109-puzzle-maker-from-a-list.html
-//   Tools/112-poetry-toolkit.html
-//   Tools/110-slope-line-explorer.html
-//   Tools/111-cer-argument-builder.html
-//   Tools/113-spelling-list-builder.html
-//   Tools/083-propaganda-analysis-worksheet-generator.html
-//   Tools/084-socratic-seminar-prep-organizer.html
-//   Tools/116-coordinates-battleship.html
-//   Tools/117-map-scale-distance.html
-//   Tools/141-food-web.html
-//   Tools/146-natural-selection.html
-//   Tools/147-virtual-lab-bench.html
-//   Tools/148-light-and-mirrors.html
-//   Tools/149-circuit-builder.html
-//   Tools/151-time-zone-explorer.html   (AI-443: the worksheet and its key)
-//   Tools/152-trig-explorer.html   (AI-444: the worksheet and its key, on the Worksheet tab)
-//   Tools/150-geoboard-lab.html
-//   Tools/153-conference-scheduler.html   (AI-452: the schedule and the reminder slips)
-//   Tools/154-classroom-library.html   (AI-453: the copy labels, the overdue slips and the year-end list)
-//   Tools/155-performance-program.html   (AI-454: the folded program, the stage list and the rehearsal schedule)
-//   Tools/156-function-grapher.html   (AI-455: the graph sheet and its key)
-//   Tools/157-essay-planner.html   (AI-456: the blank organizer and the filled outline)
-//   Tools/158-debate-round-runner.html   (AI-457: the flow sheet, the outline cards and the scoring sheet)
-//   Tools/159-angle-relationships.html   (AI-459: the worksheet and its key, on the Worksheet tab)
-//   Tools/160-growing-patterns.html   (AI-463: the pattern worksheet and its key, on the Worksheet tab)
-//   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
-//   Tools/114-wave-explorer.html
-//   Tools/126-density-buoyancy.html
-//   Tools/128-solar-system-scale.html
-//   Tools/139-states-of-matter.html
-//   Tools/140-forces-and-motion.html
-//   Tools/142-seasons-and-tilt.html
-//   Tools/143-atom-builder.html
-//   Tools/144-energy-skate-ramp.html
+// This file is the shared half (AI-480). The 90 adopters of the kit's preview were one suite that took about
+// 36 minutes on CI (a shard's limit is 60) and grew with every tool, so the table and the runner live here and
+// the adopters are dealt out to the parts, smoke-preview-adopters-1.mjs and on, by PARTS below, balanced by the
+// time each tool measured (seconds on CI, in PART_SECONDS; none over about 12 minutes). Each part is a suite of
+// its own and names the pages it opens in its header, because the selector reads the suite's text, not this
+// table. This file starts with `_`, so check-tests does not count it as a suite.
 //
-// Exits 1 on any failure.
+//   node Tools/print-kit/test/smoke-preview-adopters-1.mjs [--only 051]
+//   npm run test:preview-adopters [-- --only 051]     every part, one after the other (--only runs the part that holds it)
+//
+// `--only NNN` runs that adopter wherever it sits and fails for a number nobody holds. A suite that ran no
+// check fails. preview-adopters-parts.test.mjs fails when an adopter page is in no part or in two, when a part
+// does not name exactly its pages, or when a part, package.json or suites.json is missing one.
+//
+// Adding an adopter: give it an entry in TOOLS, put its number in the lightest part of PARTS (and its page in
+// that part's header; the parts test names the line to add).
+
 
 /* global addNames -- 005's inline-script function, called inside page.evaluate() */
 import fs from 'node:fs';
@@ -134,19 +62,23 @@ import vm from 'node:vm';
 import { SITE, serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 import { WATER } from '../../puzzle-maker/test/_water-list.mjs';
 
-const PORT = 8495;
-const BASE = `http://127.0.0.1:${PORT}`;
+/** The first port; part N listens on PORT0 + N - 1. */
+export const PORT0 = 11280;
+let BASE = '';
 
 let passed = 0, failed = 0;
 const fails = [];
+const NAMES = [];
+// PREVIEW_ADOPTERS_NAMES=<file> writes every check's name (not its got/want) there at exit: the before/after proof of the split.
+if (process.env.PREVIEW_ADOPTERS_NAMES) process.on('exit', () => fs.writeFileSync(process.env.PREVIEW_ADOPTERS_NAMES, NAMES.join('\n') + '\n'));
 const ok = (cond, label) => {
+  NAMES.push(label.replace(/ \(got .*$/s, ''));
   if (cond) { passed++; return true; }
   failed++; fails.push(label); console.log('  FAIL ' + label); return false;
 };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-const only = (i => i > 0 ? process.argv[i + 1] : null)(process.argv.indexOf('--only'));
 
 // ---- fixtures: made-up names and text only, the states each tool's
 // smoke-print.mjs prints, with the page counts pinned there ---------------------
@@ -402,6 +334,10 @@ const CER_LONG = (() => {
   d.reasoning = 'Made-up reasoning that explains how the evidence supports the claim. '.repeat(5).trim();
   return d;
 })();
+// 161: a made-up set of n questions, teacher page left off so both sheets are measured alone
+const TDQ_DOC = n => ({ name: 'Set', title: 'Hatchet', kind: 'literature', band: '6-8', names: '', skills: ['main-idea'], depths: ['find', 'infer', 'judge'], count: 9, showLabels: true, teacher: false,
+  lines: { find: 3, infer: 4, judge: 6 }, nextN: n + 1,
+  questions: Array.from({ length: n }, (_, i) => ({ n: i + 1, text: 'What does the text of \u201CHatchet\u201D say about question ' + (i + 1) + '? Find the words.', skill: 'main-idea', depth: ['find', 'infer', 'judge'][i % 3], src: '', auto: '', ci: -1 })) });
 // 157: the made-up sample, read from its own files, and a plan with five bodies of three long pieces of evidence
 const EP = (() => { const c = {}; c.window = c; vm.createContext(c); for (const f of ['ep-stems.js', 'ep-model.js']) vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/essay-planner', f), 'utf8'), c); return c.EpModel; })();
 const EP_LONG = (() => {
@@ -501,7 +437,16 @@ const CL_154 = s => {
   return { v: 1, data: { v: 1, seq: 100, items, loans, settings: { bookDays: 14, equipmentDays: 1 } } };
 };
 
-const TOOLS = [
+/** Which adopters each part runs: dealt by the seconds each took alone (PART_SECONDS, on CI, from a run on Huginn scaled to the old suite's 2,181 s), about 7.3 minutes a part. */
+export const PARTS = {
+  1: ['063', '023', '040', '016', '094', '132', '134', '101', '105', '112', '110', '111', '157', '116', '084', '148', '114', '140', '142'],
+  2: ['049', '064', '092', '097', '118', '120', '121', '098', '100', '107', '108', '117', '090', '141', '146', '147', '150', '126', '143'],
+  3: ['076', '051', '070', '018', '096', '133', '122', '129', '109', '137', '082', '138', '159', '160', '102', '139', '013'],
+  4: ['077', '019', '017', '046', '130', '135', '136', '123', '099', '113', '124', '151', '144', '088', '047', '048', '153', '158', '161'],
+  5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154'],
+};
+
+export const TOOLS = [
   {
     // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
     n: '063', file: '063-grammar-mad-libs-generator.html', printBlock: true, piece: '#printStory .blank, #printKey tbody tr', paper: LETTER, several: true,
@@ -1495,6 +1440,21 @@ const TOOLS = [
     ],
   },
   {
+    // 161 (AI-482, WE02): portrait Letter; the question sheet (answer lines by depth, no question split, the teacher page left off here) and the
+    // teacher sheet, each with its Preview
+    n: '161', file: '161-text-dependent-questions.html', piece: '.tdq-sheet h3, .tdq-sheet .tq, .tdq-sheet .trow', paper: LETTER, several: true,
+    wiring: [/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
+    buttons: [
+      { preview: 'previewQBtn', print: 'printQBtn', what: ' question sheet', label: 'Preview question sheet' },
+      { preview: 'previewTBtn', print: 'printTBtn', what: ' teacher sheet', label: 'Preview teacher sheet' },
+    ],
+    store: s => s.doc ? [['tdq:list', JSON.stringify([s.doc.name])], ['tdq:current', s.doc.name], ['tdq:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    states: [
+      { name: 'a first visit (nothing made)', doc: null, pages: [2, 1] },
+      { name: 'six questions', doc: TDQ_DOC(6), pages: [2, 1] },
+    ],
+  },
+  {
     // 113 (AI-160): four sheets, each on its own tab with a Preview button in front of its Print, portrait Letter,
     // one page each up to 20 words. A first visit makes a list with Math.random; the seeded states fix the words.
     n: '113', file: '113-spelling-list-builder.html', piece: '.sl-row', paper: LETTER, several: true,
@@ -2196,7 +2156,8 @@ const TOOLS = [
       { name: 'a pitch round of three speakers, cards', fmt: 'pitch', speakers: 'Eli\nFay\nGus', only: 'previewCardsBtn', pages: 2 },
     ],
   },
-].filter(t => !only || t.n === only);
+];
+
 
 async function open(browser, tool, s, theme, view) {
   const page = await prepPage(browser, BASE, view || tool.view || { width: 1100, height: 900 });
@@ -2270,179 +2231,191 @@ const snapshot = (page, tool) => page.evaluate(([rest, areaId]) => ({
   dialogs: document.querySelectorAll('dialog.pk-preview, iframe.pk-preview-frame').length,
 }), [tool && tool.rest ? String(tool.rest) : null, AREA]);
 
-console.log('the print preview on 005, 047, 048, 063, 073, 076, 077, 051, 042, 064, 043, 070, 023, 040, 018, 017, 016, 046, 092, 093, 096, 094, 097, 099, 098, 100, 101, 105, 107, 108, 109, 110, 137, 111, 112, 113, 083, 082, 116, 117, 118, 119, 120, 121, 122, 123, 129, 131, 132, 133, 134, 135, 136, 138, 141, 146, 147, 148, 149, 150, 151, 152, 154, 155, 156, 157, 158 and 159 (PrintKit).preview), and 102, 114, 126, 128, 139, 140, 142, 143 and 144 (SimKit.mountPrint)');
+/** Run the adopters of one part (or the one `--only` names) and exit. */
+export async function runPart(part) {
+  const at = process.argv.indexOf('--only');
+  const only = at > 0 ? process.argv[at + 1] : null;
+  if (at > 0 && !only) { console.log('FAIL --only needs an adopter number'); process.exit(1); }
+  const tools = only ? TOOLS.filter(t => t.n === only) : TOOLS.filter(t => PARTS[part].includes(t.n));
+  if (!tools.length) { console.log(`FAIL no adopter ${only ? 'numbered ' + only : 'in part ' + part}: nothing was checked`); process.exit(1); }
+  const PORT = PORT0 + part - 1;
+  BASE = `http://127.0.0.1:${PORT}`;
 
-const server = await serve(PORT);
-const browser = await launch();
+  console.log(`the print preview (PrintKit.preview, SimKit.mountPrint on the sims) on ${tools.length} adopter${tools.length === 1 ? '' : 's'}${only ? '' : ', part ' + part}: ${tools.map(t => t.n).join(', ')}`);
 
-for (const tool of TOOLS) {
-  const T = tool.n;
-  AREA = tool.areaId || 'printArea';
-  // ---- the page itself -------------------------------------------------------
-  const src = fs.readFileSync(path.join(SITE, 'Tools', tool.file), 'utf8');
-  const buttons = tool.buttons || ONE;
-  for (const b of buttons) {
-    const tagRe = tool.tagRe ? tool.tagRe(b) : new RegExp(`<button type="button" class="${tool.kit ? 'sim-btn' : '(?:btn-)?secondary'}[^"]*" id="${b.preview}"[^>]*>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`);
-    const tag = (src.match(tagRe) || [])[1];
-    eq(tag, b.label || 'Preview pages', `${T}: a "${b.label || 'Preview pages'}" button, a real <button>, right before its print button`);
-  }
-  if (tool.wiring) {
-    tool.wiring.forEach((re, i) => ok(re.test(src), `${T}: the preview is wired as the page's comment says (${i + 1} of ${tool.wiring.length})`));
-  } else if (tool.several) {
-    eq((src.match(/wirePreview\(els\.preview\w+, /g) || []).length, buttons.length, `${T}: each Preview button is wired to its own sheet`);
-    ok(/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: and its Print presses the Print button it stands beside`);
-  } else {
-    ok(/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: it calls PrintKit.preview(), handing over the button and the tool's own print`);
-  }
-  if (tool.kit) eq((src.match(/PrintKit\.preview\(|SimKit\.mountPrint\(/g) || []).map(x => x.slice(0, 5)), ['SimKi'], `${T}: the sim kit's mountPrint wires the preview, once, and the page calls no PrintKit.preview() itself`);
-  else eq((src.match(/PrintKit\.preview\(/g) || []).length, tool.calls || 1, `${T}: PrintKit.preview() is called from ${tool.calls === 2 ? 'two places' : 'one place'}`);
-  if (!tool.printBlock) ok(!/@media\s+print/.test(src), `${T}: and the page still has no print block of its own`);
+  const server = await serve(PORT);
+  const browser = await launch();
 
-  // ---- the count is the PDF's, in every state --------------------------------
-  for (const theme of ['light', 'dark']) {
-    for (const s0 of tool.states) for (const [bi, b] of buttons.entries()) {
-      if (s0.only && s0.only !== b.preview) continue;
+  for (const tool of tools) {
+    const T = tool.n;
+    AREA = tool.areaId || 'printArea';
+    // ---- the page itself -------------------------------------------------------
+    const src = fs.readFileSync(path.join(SITE, 'Tools', tool.file), 'utf8');
+    const buttons = tool.buttons || ONE;
+    for (const b of buttons) {
+      const tagRe = tool.tagRe ? tool.tagRe(b) : new RegExp(`<button type="button" class="${tool.kit ? 'sim-btn' : '(?:btn-)?secondary'}[^"]*" id="${b.preview}"[^>]*>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`);
+      const tag = (src.match(tagRe) || [])[1];
+      eq(tag, b.label || 'Preview pages', `${T}: a "${b.label || 'Preview pages'}" button, a real <button>, right before its print button`);
+    }
+    if (tool.wiring) {
+      tool.wiring.forEach((re, i) => ok(re.test(src), `${T}: the preview is wired as the page's comment says (${i + 1} of ${tool.wiring.length})`));
+    } else if (tool.several) {
+      eq((src.match(/wirePreview\(els\.preview\w+, /g) || []).length, buttons.length, `${T}: each Preview button is wired to its own sheet`);
+      ok(/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: and its Print presses the Print button it stands beside`);
+    } else {
+      ok(/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet(?:, onClose: function \(\) \{ built = false; \})? \}\)/.test(src), `${T}: it calls PrintKit.preview(), handing over the button and the tool's own print`);
+    }
+    if (tool.kit) eq((src.match(/PrintKit\.preview\(|SimKit\.mountPrint\(/g) || []).map(x => x.slice(0, 5)), ['SimKi'], `${T}: the sim kit's mountPrint wires the preview, once, and the page calls no PrintKit.preview() itself`);
+    else eq((src.match(/PrintKit\.preview\(/g) || []).length, tool.calls || 1, `${T}: PrintKit.preview() is called from ${tool.calls === 2 ? 'two places' : 'one place'}`);
+    if (!tool.printBlock) ok(!/@media\s+print/.test(src), `${T}: and the page still has no print block of its own`);
+
+    // ---- the count is the PDF's, in every state --------------------------------
+    for (const theme of ['light', 'dark']) {
+      for (const s0 of tool.states) for (const [bi, b] of buttons.entries()) {
+        if (s0.only && s0.only !== b.preview) continue;
+        const s = { ...s0, pages: Array.isArray(s0.pages) ? s0.pages[bi] : s0.pages };
+        const what = `${T} ${theme}, ${s.name}${b.what}`;
+        const page = await open(browser, tool, s, theme);
+        try {
+          if (b.tab) await page.click(b.tab);
+          if (await isOff(page, b.preview)) {
+            // a sheet this state cannot print (017's routes with one station): both buttons are off
+            ok(s.pages === 0 && await isOff(page, b.print), `${what}: Preview is off because Print is`);
+            continue;
+          }
+          if (s.label) eq(await page.textContent('#' + b.preview), s.label, `${what}: the button is named for what Print would print`);
+          const before = await snapshot(page, tool);
+          await openPreview(page, b);
+          const p = await readPreview(page, b.piece || tool.piece);
+          eq(await page.evaluate(() => window.__printCalls), 0, `${what}: the preview did not call print()`);
+          if (s.pages) eq(p.pages, s.pages, `${what}: the preview is ${s.pages} page${s.pages === 1 ? '' : 's'}`);
+          eq(p.status, `Page 1 of ${p.pages}`, `${what}: and says so`);
+          ok(p.livePieces > 0 && p.pieces.length === p.livePieces, `${what}: every piece of the sheet is in it (${p.pieces.length} of ${p.livePieces})`);
+          ok(p.pieces.every(n => n >= 0 && n < p.pages), `${what}: each on a page of the count`);
+          ok(p.pieces.every((n, i) => i === 0 || n >= p.pieces[i - 1]), `${what}: in order`);
+          eq(p.last, p.pages - 1, `${what}: the last page of the count is the last page with anything on it`);
+          eq(p.text - p.extra, p.liveText, `${what}: the text is the sheet's text`);
+          eq(p.canvases, p.liveCanvases, `${what}: ${p.liveCanvases.length ? 'each canvas shows the live one\'s pixels' : 'no canvas, as on the sheet'}`);
+          if (tool.canvases) ok(p.liveCanvases.length > 0 && new Set(p.canvases).size > 1 || p.liveCanvases.length === 1, `${what}: and they are drawn, not blank copies`);
+          eq(p.paper, b.paper || s.paper || tool.paper, `${what}: on the paper setPage() wrote`);
+          eq(p.printLabel, 'Print…', `${what}: the preview has its own Print`);
+          ok(p.focusIn, `${what}: the focus is inside the dialog`);
+          const open1 = await snapshot(page, tool);
+
+          await page.keyboard.press('Escape');
+          await settle(page, 100);
+          const shut = await snapshot(page, tool);
+          eq([shut.dialogs, await page.evaluate(() => document.activeElement.id)], [0, b.preview], `${what}: Escape closes it and the focus is back on the button`);
+          if (b.rest) eq(shut.rest, before.rest, `${what}: and what Ctrl+P prints is what it was before the preview`);
+          // 023's reteach list borrows #printArea and hands it back, so its sheet is not "as it was while open"
+          // 046 empties its sheet on closing (`clears`), which `rest` holds instead
+          const same = x => ({ ...x, dialogs: 0, kids: 0, rest: '', area: (T === '023' || tool.clears) && b.rest ? '' : x.area, body: tool.clears ? '' : x.body });
+          eq(same(shut), same(open1), `${what}: the sheet, the style sheets and <html> are as they were while it was open`);
+          // The paper: open it again and press the preview's own Print, which is
+          // how the sheet that was looked at is printed. print() is stubbed, so
+          // the page is left as a print dialog would find it; the PDF is that print.
+          await openPreview(page, b);
+          const again = Number(await page.getAttribute('dialog.pk-preview', 'data-pk-pages'));
+          await page.click('.pk-preview-print');
+          await page.waitForFunction(() => window.__printCalls > 0, null, { timeout: 15000 }).catch(() => {});
+          await settle(page, 100);
+          eq([again, await page.evaluate(() => window.__printCalls), (await snapshot(page, tool)).dialogs], [p.pages, 1, 0], `${what}: opened again it has the same count, and its Print closes it and prints once`);
+          await page.emulateMedia({ media: null });
+          const pdf = pdfPageCount(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
+          eq(p.pages, pdf, `${what}: the preview's count is Chromium's PDF page count`);
+        } finally { await page.context().close(); }
+      }
+    }
+
+    // ---- its Print, axe, a phone -------------------------------------------------
+    for (const [bi, b] of buttons.entries()) {
+      const mine = statesFor(tool, b);
+      const s0 = mine[Math.min(3, mine.length - 1)];
       const s = { ...s0, pages: Array.isArray(s0.pages) ? s0.pages[bi] : s0.pages };
-      const what = `${T} ${theme}, ${s.name}${b.what}`;
-      const page = await open(browser, tool, s, theme);
+      const page = await open(browser, tool, s, 'light');
       try {
+        // What the page has without the preview is the a11y sweep's to hold
+        // (023's reteach tab, seeded, has a contrast finding of its own).
         if (b.tab) await page.click(b.tab);
-        if (await isOff(page, b.preview)) {
-          // a sheet this state cannot print (017's routes with one station): both buttons are off
-          ok(s.pages === 0 && await isOff(page, b.print), `${what}: Preview is off because Print is`);
-          continue;
-        }
-        if (s.label) eq(await page.textContent('#' + b.preview), s.label, `${what}: the button is named for what Print would print`);
-        const before = await snapshot(page, tool);
+        const had = (await a11yScan(page, { impact: 'serious' })).map(v => v.id);
         await openPreview(page, b);
-        const p = await readPreview(page, b.piece || tool.piece);
-        eq(await page.evaluate(() => window.__printCalls), 0, `${what}: the preview did not call print()`);
-        if (s.pages) eq(p.pages, s.pages, `${what}: the preview is ${s.pages} page${s.pages === 1 ? '' : 's'}`);
-        eq(p.status, `Page 1 of ${p.pages}`, `${what}: and says so`);
-        ok(p.livePieces > 0 && p.pieces.length === p.livePieces, `${what}: every piece of the sheet is in it (${p.pieces.length} of ${p.livePieces})`);
-        ok(p.pieces.every(n => n >= 0 && n < p.pages), `${what}: each on a page of the count`);
-        ok(p.pieces.every((n, i) => i === 0 || n >= p.pieces[i - 1]), `${what}: in order`);
-        eq(p.last, p.pages - 1, `${what}: the last page of the count is the last page with anything on it`);
-        eq(p.text - p.extra, p.liveText, `${what}: the text is the sheet's text`);
-        eq(p.canvases, p.liveCanvases, `${what}: ${p.liveCanvases.length ? 'each canvas shows the live one\'s pixels' : 'no canvas, as on the sheet'}`);
-        if (tool.canvases) ok(p.liveCanvases.length > 0 && new Set(p.canvases).size > 1 || p.liveCanvases.length === 1, `${what}: and they are drawn, not blank copies`);
-        eq(p.paper, b.paper || s.paper || tool.paper, `${what}: on the paper setPage() wrote`);
-        eq(p.printLabel, 'Print…', `${what}: the preview has its own Print`);
-        ok(p.focusIn, `${what}: the focus is inside the dialog`);
-        const open1 = await snapshot(page, tool);
-
-        await page.keyboard.press('Escape');
-        await settle(page, 100);
-        const shut = await snapshot(page, tool);
-        eq([shut.dialogs, await page.evaluate(() => document.activeElement.id)], [0, b.preview], `${what}: Escape closes it and the focus is back on the button`);
-        if (b.rest) eq(shut.rest, before.rest, `${what}: and what Ctrl+P prints is what it was before the preview`);
-        // 023's reteach list borrows #printArea and hands it back, so its sheet is not "as it was while open"
-        // 046 empties its sheet on closing (`clears`), which `rest` holds instead
-        const same = x => ({ ...x, dialogs: 0, kids: 0, rest: '', area: (T === '023' || tool.clears) && b.rest ? '' : x.area, body: tool.clears ? '' : x.body });
-        eq(same(shut), same(open1), `${what}: the sheet, the style sheets and <html> are as they were while it was open`);
-        // The paper: open it again and press the preview's own Print, which is
-        // how the sheet that was looked at is printed. print() is stubbed, so
-        // the page is left as a print dialog would find it; the PDF is that print.
-        await openPreview(page, b);
-        const again = Number(await page.getAttribute('dialog.pk-preview', 'data-pk-pages'));
+        const violations = await a11yScan(page, { impact: 'serious' });
+        eq(violations.map(v => v.id).filter(id => !had.includes(id)), [], `${T}${b.what}: axe finds nothing serious that the preview brought`);
         await page.click('.pk-preview-print');
         await page.waitForFunction(() => window.__printCalls > 0, null, { timeout: 15000 }).catch(() => {});
-        await settle(page, 100);
-        eq([again, await page.evaluate(() => window.__printCalls), (await snapshot(page, tool)).dialogs], [p.pages, 1, 0], `${what}: opened again it has the same count, and its Print closes it and prints once`);
-        await page.emulateMedia({ media: null });
-        const pdf = pdfPageCount(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
-        eq(p.pages, pdf, `${what}: the preview's count is Chromium's PDF page count`);
+        await settle(page, 150);
+        eq([(await snapshot(page)).dialogs, await page.evaluate(() => window.__printCalls)], [0, 1], `${T}${b.what}: the preview's Print closes it and prints, once`);
+        // Close, the third way out (Escape and Print are above)
+        if (b.rest) {
+          await openPreview(page, b);
+          await page.click('.pk-preview-close');
+          await settle(page, 100);
+          const rest = await page.evaluate(r => (0, eval)('(' + r + ')')(), String(tool.rest));
+          const fresh = await open(browser, tool, s, 'light');
+          try {
+            if (b.tab) await fresh.click(b.tab);
+            eq(rest, await fresh.evaluate(r => (0, eval)('(' + r + ')')(), String(tool.rest)), `${T}${b.what}: Close leaves Ctrl+P what it is on a page where nothing was pressed`);
+          } finally { await fresh.context().close(); }
+        }
+      } finally { await page.context().close(); }
+
+      const phone = await open(browser, tool, s, 'light', { width: 375, height: 667 });
+      try {
+        const wasWide = await phone.evaluate(() => document.documentElement.scrollWidth);
+        if (b.tab) await phone.click(b.tab);
+        await phone.evaluate(id => document.getElementById(id).scrollIntoView({ block: 'center' }), b.preview);
+        const box = await phone.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return { left: r.left, right: r.right, w: r.width }; }, b.preview);
+        ok(box.w > 0 && box.left >= 0 && box.right <= Math.max(375, wasWide), `${T}${b.what} phone: the button is on the page (${Math.round(box.left)} to ${Math.round(box.right)})`);
+        await openPreview(phone, b);
+        const m = await phone.evaluate(wasWide => {
+          const dialog = document.querySelector('dialog.pk-preview');
+          const r = dialog.getBoundingClientRect();
+          return {
+            inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
+            buttons: [...dialog.querySelectorAll('button')].every(x => { const q = x.getBoundingClientRect(); return q.left >= r.left && q.right <= r.right && q.width > 0; }),
+            pages: Number(dialog.getAttribute('data-pk-pages')),
+            sideways: document.documentElement.scrollWidth <= wasWide,
+          };
+        }, wasWide);
+        ok(m.inView && m.buttons, `${T} phone: the dialog and its buttons are inside a 375 x 667 window`);
+        if (s.pages) eq(m.pages, s.pages, `${T} phone: the count does not depend on the window`);
+        ok(m.sideways, `${T} phone: the preview makes the page no wider than it was`);
+      } finally { await phone.context().close(); }
+    }
+
+    // ---- a Preview button is off whenever its Print button is ----------------------
+    if (tool.off) {
+      const page = await open(browser, tool, tool.off, 'light');
+      try {
+        for (const id of tool.off.buttons) {
+          const b = buttons.find(x => x.preview === id);
+          if (b.tab) await page.click(b.tab);
+          eq([await isOff(page, b.preview), await isOff(page, b.print)], [true, true], `${T}${b.what}: with nothing to print, Preview is off as Print is`);
+        }
+        eq(await page.locator('dialog.pk-preview').count(), 0, `${T}: and no preview is open`);
+      } finally { await page.context().close(); }
+    }
+
+    // ---- nothing to preview ------------------------------------------------------
+    if (tool.empty) {
+      const page = await open(browser, tool, tool.empty, 'light');
+      try {
+        let said = '';
+        if (tool.empty.prep) await tool.empty.prep(page);
+        page.on('dialog', async dlg => { said = dlg.message(); await dlg.accept(); });
+        await page.click('#previewBtn');
+        await settle(page, 300);
+        eq(said, tool.empty.says, `${T}: with nothing to print the button says so, as Print does`);
+        eq([await page.locator('dialog.pk-preview').count(), await page.evaluate(() => window.__printCalls)], [0, 0], `${T}: and opens no preview and prints nothing`);
       } finally { await page.context().close(); }
     }
   }
 
-  // ---- its Print, axe, a phone -------------------------------------------------
-  for (const [bi, b] of buttons.entries()) {
-    const mine = statesFor(tool, b);
-    const s0 = mine[Math.min(3, mine.length - 1)];
-    const s = { ...s0, pages: Array.isArray(s0.pages) ? s0.pages[bi] : s0.pages };
-    const page = await open(browser, tool, s, 'light');
-    try {
-      // What the page has without the preview is the a11y sweep's to hold
-      // (023's reteach tab, seeded, has a contrast finding of its own).
-      if (b.tab) await page.click(b.tab);
-      const had = (await a11yScan(page, { impact: 'serious' })).map(v => v.id);
-      await openPreview(page, b);
-      const violations = await a11yScan(page, { impact: 'serious' });
-      eq(violations.map(v => v.id).filter(id => !had.includes(id)), [], `${T}${b.what}: axe finds nothing serious that the preview brought`);
-      await page.click('.pk-preview-print');
-      await page.waitForFunction(() => window.__printCalls > 0, null, { timeout: 15000 }).catch(() => {});
-      await settle(page, 150);
-      eq([(await snapshot(page)).dialogs, await page.evaluate(() => window.__printCalls)], [0, 1], `${T}${b.what}: the preview's Print closes it and prints, once`);
-      // Close, the third way out (Escape and Print are above)
-      if (b.rest) {
-        await openPreview(page, b);
-        await page.click('.pk-preview-close');
-        await settle(page, 100);
-        const rest = await page.evaluate(r => (0, eval)('(' + r + ')')(), String(tool.rest));
-        const fresh = await open(browser, tool, s, 'light');
-        try {
-          if (b.tab) await fresh.click(b.tab);
-          eq(rest, await fresh.evaluate(r => (0, eval)('(' + r + ')')(), String(tool.rest)), `${T}${b.what}: Close leaves Ctrl+P what it is on a page where nothing was pressed`);
-        } finally { await fresh.context().close(); }
-      }
-    } finally { await page.context().close(); }
+  await browser.close();
+  await new Promise(r => server.close(r));
 
-    const phone = await open(browser, tool, s, 'light', { width: 375, height: 667 });
-    try {
-      const wasWide = await phone.evaluate(() => document.documentElement.scrollWidth);
-      if (b.tab) await phone.click(b.tab);
-      await phone.evaluate(id => document.getElementById(id).scrollIntoView({ block: 'center' }), b.preview);
-      const box = await phone.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return { left: r.left, right: r.right, w: r.width }; }, b.preview);
-      ok(box.w > 0 && box.left >= 0 && box.right <= Math.max(375, wasWide), `${T}${b.what} phone: the button is on the page (${Math.round(box.left)} to ${Math.round(box.right)})`);
-      await openPreview(phone, b);
-      const m = await phone.evaluate(wasWide => {
-        const dialog = document.querySelector('dialog.pk-preview');
-        const r = dialog.getBoundingClientRect();
-        return {
-          inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
-          buttons: [...dialog.querySelectorAll('button')].every(x => { const q = x.getBoundingClientRect(); return q.left >= r.left && q.right <= r.right && q.width > 0; }),
-          pages: Number(dialog.getAttribute('data-pk-pages')),
-          sideways: document.documentElement.scrollWidth <= wasWide,
-        };
-      }, wasWide);
-      ok(m.inView && m.buttons, `${T} phone: the dialog and its buttons are inside a 375 x 667 window`);
-      if (s.pages) eq(m.pages, s.pages, `${T} phone: the count does not depend on the window`);
-      ok(m.sideways, `${T} phone: the preview makes the page no wider than it was`);
-    } finally { await phone.context().close(); }
-  }
-
-  // ---- a Preview button is off whenever its Print button is ----------------------
-  if (tool.off) {
-    const page = await open(browser, tool, tool.off, 'light');
-    try {
-      for (const id of tool.off.buttons) {
-        const b = buttons.find(x => x.preview === id);
-        if (b.tab) await page.click(b.tab);
-        eq([await isOff(page, b.preview), await isOff(page, b.print)], [true, true], `${T}${b.what}: with nothing to print, Preview is off as Print is`);
-      }
-      eq(await page.locator('dialog.pk-preview').count(), 0, `${T}: and no preview is open`);
-    } finally { await page.context().close(); }
-  }
-
-  // ---- nothing to preview ------------------------------------------------------
-  if (tool.empty) {
-    const page = await open(browser, tool, tool.empty, 'light');
-    try {
-      let said = '';
-      if (tool.empty.prep) await tool.empty.prep(page);
-      page.on('dialog', async dlg => { said = dlg.message(); await dlg.accept(); });
-      await page.click('#previewBtn');
-      await settle(page, 300);
-      eq(said, tool.empty.says, `${T}: with nothing to print the button says so, as Print does`);
-      eq([await page.locator('dialog.pk-preview').count(), await page.evaluate(() => window.__printCalls)], [0, 0], `${T}: and opens no preview and prints nothing`);
-    } finally { await page.context().close(); }
-  }
+  if (!passed && !failed) { console.log('FAIL the suite ran no check'); process.exit(1); }
+  console.log(`\n${passed} passed, ${failed} failed`);
+  if (failed) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }
+  console.log(`PASS — ${passed} green`);
 }
-
-await browser.close();
-await new Promise(r => server.close(r));
-
-console.log(`\n${passed} passed, ${failed} failed`);
-if (failed) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log(`PASS — ${passed} green`);

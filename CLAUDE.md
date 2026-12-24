@@ -563,10 +563,11 @@ files must be added there too.
   miscounts). 074 was the first adopter (`npm run test:safety-label-preview`, which pins the dialog itself); since v259 076, 077,
   051, 042, 064 and 043 have it too, and since v263 070, 023, 040, 018, 017 and 016: every page that prints through the kit. 032's wall calendar (v317) is the one
   that prints through the kit without `print-area.css`: its sheet is one of 032's own print views, so it calls `setPage()` only
-  while that view is picked and previews with `preview({ area })`; it is held by its own suite, not `smoke-preview-adopters.mjs`.
+  while that view is picked and previews with `preview({ area })`; it is held by its own suite, not the adopter suite (`smoke-preview-adopters-N.mjs`).
   The next adopter adds a "Preview pages" button in front of its print button,
-  renders its sheet, calls `preview()`, and gets an entry in `Tools/print-kit/test/smoke-preview-adopters.mjs`'s `TOOLS`
-  (`npm run test:preview-adopters`), which holds the preview's count to Chromium's PDF in every state. A page with
+  renders its sheet, calls `preview()`, and gets an entry in `Tools/print-kit/test/_preview-adopters.mjs`'s `TOOLS` and its number in the lightest
+  list of `PARTS` there (and its page in that part's header, `smoke-preview-adopters-N.mjs`; `preview-adopters-parts.test.mjs` names the
+  line). The adopter suite is five suites sharing that table, none over about 12 minutes on CI (`npm run test:preview-adopters` runs them all, `-- --only 051` the one holding 051); it holds the preview's count to Chromium's PDF in every state. A page with
   several print buttons gets a Preview button in front of each (043; `BACKLOG.md`, Path 7 P5, "Point 4"). A page that
   keeps several sheets inside one `#printArea` shows the asked-for one before `preview()` and passes `onClose` to put
   the at-rest one back (018 is the example: the Preview button presses its Print button with `previewFor` set, so the
@@ -805,6 +806,7 @@ files must be added there too.
   no image, and no student name on any projected view; the one key `performance-program` is student data (performers and section members),
   reduced at the rollover to the events and pieces. The folded program's panel order is `ExportKit.booklet`'s.
   `Tools/157-essay-planner.html` is the teacher's own essay model: teacher screen only, no student work; its keys `ep:list`, `ep:current` and `ep:data:` hold plan text, and it only reads 111's `cer:list` and `cer:data:` (never writes them); the share param `essay` carries the plan text only.
+  `Tools/161-text-dependent-questions.html` is the teacher's own question builder: teacher screen only, no student work; its keys `tdq:list`, `tdq:current` and `tdq:data:` hold the set (title, character names, the questions); every question comes from a stem in `text-dependent-questions/tdq-stems.js` (192, append only: a saved question remembers its stem's id), a title is always set in curly quotation marks, no answer is ever made up (a question sent to the bank carries a plain open-response note), and it sends to the question bank only through `QuestionBank.importQuestions()` after a preview.
   `Tools/159-angle-relationships.html` takes every angle, pair table and worksheet key from `angle-relationships/ar-core.js`: the picture is drawn at the stated measures, a worksheet figure is never drawn to scale, and the pair names stop at the six (no postulate names).
   `Tools/160-growing-patterns.html` takes every term, rule text, which-figure answer and drawn tile from `growing-patterns/gp-core.js` and `gp-patterns.js`: what has not been revealed (figure 4, the table, the rule, the graph) is not on the page at all, a figure of more than 120 tiles is written in words, and a quadratic pattern is never called arithmetic or geometric.
   `Tools/156-function-grapher.html` takes every value and every printed equation from `function-grapher/fg-core.js`: a number without "≈" is

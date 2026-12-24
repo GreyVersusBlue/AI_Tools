@@ -401,7 +401,10 @@ if (want('fit')) {
     const k = [font, cols, count].join('/');
     const r = await measure(t, o, count, cols, font);
     if (r.over > base[k].over) bad.push(`${t} ${k} clipped ${r.over} (older types ${base[k].over})`);
-    if (r.pages > base[k].pages + slack) bad.push(`${t} ${k} pages ${r.pages} (older types ${base[k].pages})`);
+    /* 100 wrapping equations in 6 columns of large type fitted a page less only by running into the last half inch of the
+       paper; since AI-480 every page keeps its margin, so the sheet and its key take a page more each. */
+    const more = t === 'equations' && k === 'lg/6/100' ? 1 : 0;
+    if (r.pages > base[k].pages + slack + more) bad.push(`${t} ${k} pages ${r.pages} (older types ${base[k].pages})`);
   }
   ok(bad.length === 0, 'no new type overflows a column or prints a page more than the older types at the same size: ' + bad.slice(0, 4).join(' | '));
   // the plain default sheet prints as many pages as the addition drill's

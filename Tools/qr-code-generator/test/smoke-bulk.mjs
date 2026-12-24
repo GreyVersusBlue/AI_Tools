@@ -48,6 +48,19 @@ async function open(extra) {
 }
 const XSS = '<img src=x onerror="window.__pwn=1">';
 
+/** Waits until every running transition and animation on the page has finished: axe reads the colour a transition is
+    passing through, and 016's buttons and fields change colour over 0.15 s (AI-480; the old scan sometimes ran inside
+    one and reported a contrast fault the finished page does not have). Waits on the page's own clock, never a fixed
+    sleep; an animation that never ends (infinite) is not waited for. Returns how many rounds it waited, or -1 if
+    something finite was still running after 20. */
+const stillness = page => page.evaluate(async () => {
+  const finite = () => document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().endTime !== Infinity && a.playState !== 'finished' && a.playState !== 'idle');
+  let rounds = 0;
+  while (finite().length && rounds < 20) { rounds++; await Promise.allSettled(finite().map(a => a.finished)); }
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return finite().length ? -1 : rounds;
+});
+
 /** Reads a single code's canvas: where the code's ink ends, where the
     caption's begins, the quiet zone in px, whether it decodes, how wide and how
     tall the caption's ink is. Ink is anything dark on the default white. */
@@ -341,8 +354,30 @@ console.log('016 — batch codes from a spreadsheet');
   try {
     await page.fill('#bulk-text', NEEDS);
     await page.click('#btn-bulk-check');
+    ok(await stillness(page) >= 0, 'axe: the page\'s transitions have finished before the scan');
     const v = await a11yScan(page, { impact: 'serious' });
     eq(v.length, 0, 'axe: no serious or critical violation with the result list showing: ' + JSON.stringify(v.map(x => ({ id: x.id, nodes: x.nodes }))));
+    // The scan still catches a real low contrast, and waiting is what makes it fair: a two-second transition from a
+    // pale grey to black, scanned at once, reads as the pale grey it starts from; scanned once the page is still, the
+    // text is black and passes; and text that stays pale grey is found.
+    await page.evaluate(() => {
+      const el = document.createElement('p');
+      el.id = 'zz-probe'; el.textContent = 'A probe line of text for the contrast scan';
+      el.style.cssText = 'color:#eeeeee;background:#ffffff;padding:6px;transition:color 2s linear';
+      document.body.appendChild(el);
+    });
+    await page.evaluate(() => { const el = document.getElementById('zz-probe'); void el.offsetWidth; el.style.color = '#000000'; });
+    const during = await a11yScan(page, { impact: 'serious' });
+    ok(during.some(x => x.id === 'color-contrast' && x.nodes.some(n => n.includes('zz-probe'))), 'axe finds the contrast of a colour part-way through a transition (so waiting for it is what makes the scan fair): ' + JSON.stringify(during.map(x => x.id)));
+    const waited = await stillness(page);
+    ok(waited >= 1, `the wait outlasts a running transition (${waited} round)`);
+    const after = await a11yScan(page, { impact: 'serious' });
+    eq(after.filter(x => x.id === 'color-contrast').length, 0, 'once the transition has finished the black text passes');
+    await page.evaluate(() => { const el = document.getElementById('zz-probe'); el.style.transition = 'none'; el.style.color = '#eeeeee'; });
+    await stillness(page);
+    const real = await a11yScan(page, { impact: 'serious' });
+    ok(real.some(x => x.id === 'color-contrast' && x.nodes.some(n => n.includes('zz-probe'))), 'and text that stays pale grey on white is still found: ' + JSON.stringify(real.map(x => x.id)));
+    await page.evaluate(() => document.getElementById('zz-probe').remove());
     await page.focus('#bulk-text');
     const seen = [];
     for (let i = 0; i < 5; i++) { await page.keyboard.press('Tab'); seen.push(await page.evaluate(() => document.activeElement.id)); }
