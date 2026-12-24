@@ -215,7 +215,7 @@
     var note = el('p', 'hint'); note.hidden = true;
     var lblUnit = el('label', '', 'Unit'); lblUnit.htmlFor = uid + 'Unit';
     var selUnit = el('select'); selUnit.id = uid + 'Unit';
-    var list = el('div', 'sb-list'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Questions to add as stations');
+    var list = el('div', 'sb-list'); list.setAttribute('role', 'group'); list.tabIndex = 0; /* it scrolls: a keyboard must reach it */ list.setAttribute('aria-label', 'Questions to add as stations');
     var refusedNote = el('p', 'hint'); refusedNote.hidden = true;
     var btns = el('div', 'sb-btns');
     var allBtn = el('button', 'secondary btn-secondary', 'Tick all shown'); allBtn.type = 'button';
@@ -294,7 +294,15 @@
 
     selSrc.addEventListener('change', function () { ticked = {}; selUnit.value = ''; say(''); render(); });
     /* The bank is edited on another page: what is listed follows it when this tab is looked at again. */
-    function refreshFromBank() { if (host.isConnected) render(); }
+    function bankText() { try { return global.localStorage.getItem('gvb-question-bank'); } catch (e) { return null; } }
+    var bankSeen = bankText();
+    /* Only when the bank really changed: drawing the list again as the tab gets the focus would swallow the very click that gave it. */
+    function refreshFromBank() {
+      var now = bankText();
+      if (!host.isConnected || now === bankSeen) return;
+      bankSeen = now;
+      render();
+    }
     if (global.addEventListener) {
       global.addEventListener('storage', function (e) { if (e.key === null || e.key === 'gvb-question-bank') refreshFromBank(); });
       global.addEventListener('focus', refreshFromBank);

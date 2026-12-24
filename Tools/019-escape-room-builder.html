@@ -833,10 +833,16 @@
 
   /* AI-477: a text answer a student cannot fairly type (working in it, an "...", a long sentence) is said beside the
      station, so that the teacher can shorten it. Only a note: the answer is never changed and nothing is blocked. */
+  function typeWhy(s) {
+    return (s.type || 'text') === 'text' && window.StationsBank && StationsBank.typingProblem ? StationsBank.typingProblem(s.answers) : '';
+  }
+  function typeWarningText(why) {
+    return why ? '\u26A0 Hard for a student to type exactly. ' + why + ' Shorten it to what a student would type, or add a short answer after a comma (a student needs to match only one).' : '';
+  }
   function typeWarningHtml(s) {
-    var why = (s.type || 'text') === 'text' && window.StationsBank && StationsBank.typingProblem ? StationsBank.typingProblem(s.answers) : '';
-    return '<div class="hint type-warn" role="status" style="color:var(--err);margin:-.5rem 0 .6rem;' + (why ? '' : 'display:none;') + '">' +
-      (why ? '&#9888; Hard for a student to type exactly. ' + escapeHtml(why) + ' Shorten it to what a student would type, or add a short answer after a comma (a student needs to match only one).' : '') + '</div>';
+    var why = typeWhy(s);
+    return '<div class="hint type-warn" role="status" data-why="' + escapeHtml(why) + '" style="color:var(--err);margin:-.5rem 0 .6rem;' + (why ? '' : 'display:none;') + '">' +
+      escapeHtml(typeWarningText(why)) + '</div>';
   }
 
   els.stationsList.addEventListener('input', function (e) {
@@ -867,7 +873,14 @@
       var warnEl = cardEl.querySelector('.digit-warn');
       if (warnEl) warnEl.outerHTML = digitLengthWarningHtml(state.stations[i]);
       var typeEl = cardEl.querySelector('.type-warn');
-      if (typeEl) typeEl.outerHTML = typeWarningHtml(state.stations[i]);
+      if (typeEl) {   // replaced only when the reason changes, so it is said once and not at every key
+        var why = typeWhy(state.stations[i]);
+        if (why !== typeEl.getAttribute('data-why')) {
+          typeEl.setAttribute('data-why', why);
+          typeEl.style.display = why ? '' : 'none';
+          typeEl.textContent = typeWarningText(why);
+        }
+      }
     }
     save();
     scheduleRender();

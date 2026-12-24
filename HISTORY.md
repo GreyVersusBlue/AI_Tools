@@ -18,6 +18,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Tests.** `Tools/stations/test/smoke-bank-named.mjs` (port 11170), `typing-problem.test.mjs`, `Tools/name-picker/test/smoke-long-prompt.mjs` (port 11171; both fonts); `qsource.test.mjs` and `smoke.mjs` updated for the new cap.
 
+**At the Operator's check (12-23).** The card draws its list again when the tab gets the focus only if the bank changed (before, the click that brought the teacher back could be lost). 019's hard-to-type note is replaced only when its reason changes, so a screen reader says it once, not at every key.
+
 ## AI-475 (selector line code, in-process): WM22, a phone remote on 121, 099, 024, 137 and 138 (`CACHE_VERSION` v1042; no decision numbers)
 
 **What shipped.** Each of the five tools gets a closed "Phone remote" card (`_shared/projector-remote.js`'s panel, with the tool's own pad passed as `hostOptions`) placed outside the stage, so it is never on the projector and never printed. Nothing starts (no peer connection, no pairing code) until the teacher opens it. Every command CLICKS the page's own button, so there is no second code path; a stale press, a double press, a press on a disabled button or on a tab that does not have the command is refused, the board does not change, and the phone's "Board says" line gives the reason. Suites: `test:probability-remote` (121), one per tool below; each has a `PAIRINGS` line in `test:pairing-qr`.

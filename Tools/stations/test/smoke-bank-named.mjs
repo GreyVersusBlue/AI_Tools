@@ -151,6 +151,12 @@ for (const P of PAGES) {
   const id2 = await page.evaluate(() => QuestionBank.namedSets().find(s => s.name === 'Asks twice').id);
   await page.evaluate(i => { const s = QuestionBank.namedSets().find(x => x.id === i); QuestionBank.saveSet({ id: i, name: 'Renamed elsewhere', items: s.items.slice().reverse() }); }, id2);
   await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await settle(page, 150);
+  const kept = await page.evaluate(async card => {
+    const box = document.querySelector(card + ' input[type="checkbox"]');
+    window.dispatchEvent(new Event('focus')); await new Promise(r => setTimeout(r, 60));
+    return !!box && box.isConnected;
+  }, P.card);
+  ok(kept, `${P.n}: coming back to the tab with the bank unchanged does not draw the list again (the first click is not lost)`);
   ok(/^Renamed elsewhere \(named set/.test(await page.$eval(P.src, s => s.selectedOptions[0].textContent)), `${P.n}: a renamed set shows its new name when the tab is looked at again`);
   ok(page.__errs.length === 0, `${P.n}: no console errors (${page.__errs.join(' | ')})`);
   await page.close();
