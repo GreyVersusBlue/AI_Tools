@@ -773,8 +773,13 @@ function check(mutate) {
     key('x');
     ok(extra === 1, 'a sim\'s own hotkey is added');
     // the guards
-    kev = key(' ', { target: { closest: sel => (sel === 'button, [role=slider], a' ? {} : null) } });
+    const takes = (...tags) => ({ closest: sel => (tags.some(t => sel.split(',').map(x => x.trim()).includes(t)) ? {} : null) });
+    kev = key(' ', { target: takes('button') });
     ok(ml.loop.running === false && !kev.prevented, 'Space with focus in a button is left to the button');
+    kev = key(' ', { target: takes('summary') });
+    ok(ml.loop.running === false && !kev.prevented, 'Space with focus on a summary is left to the summary (it opens the phone remote\'s card; AI-491)');
+    kev = key(' ', { target: takes('[role=switch]', '[role=checkbox]', '[role=radio]', '[role=tab]', '[role=menuitem]') });
+    ok(ml.loop.running === false && !kev.prevented, 'Space on a switch, checkbox, radio, tab or menu item is theirs');
     doc.activeElement = { tagName: 'INPUT' };
     kev = key(' ');
     ok(ml.loop.running === false && !kev.prevented, 'no key while the teacher is typing');
@@ -1228,7 +1233,7 @@ function check(mutate) {
       ok(R.commands.map(c => c.id).join() === 'play,step,reset,preset,ask,reveal', 'remote: the pad is play, step, reset, preset, ask, reveal, got ' + R.commands.map(c => c.id).join());
       const pc = R.commands.find(c => c.id === 'preset');
       ok(pc.arg.choices.length === 2 && pc.arg.choices[0] === 'First' && pc.arg.choices[1].length === 60, 'remote: the choices are the select\'s labels, the empty one left out, cut at 60');
-      ok(R.stateView.map(v => v.key).join() === 'run,ask,r0,r1,r2', 'remote: the phone is shown run, ask and the readouts');
+      ok(R.stateView.map(v => v.key).join() === 'run,ask,r0,r1,r2,says', 'remote: the phone is shown run, ask, the readouts and what the board says');
       ok(R.state().run === 'Paused' && R.state().r0 === '42 m' && R.state().r2 === 'secret 9', 'remote: the state is the readouts as strings');
       const k0 = R.stepKey();
       lp.step(5);
@@ -1244,15 +1249,25 @@ function check(mutate) {
       ok(R.onCommand('ask') === true && gR.open === 'q1' && !gR.revealed, 'remote: Ask opens the question by the page\'s own button');
       const kq = R.stepKey();
       const open = R.state();
-      ok(open.r0 === 'Hidden on the board until it is revealed' && open.r2 === 'Hidden on the board until it is revealed' && open.r1 === '7 s', 'remote: a readout the veil hides, or one with no element, is sent as hidden');
+      ok(['r0', 'r1', 'r2'].every(k => open[k] === 'Hidden on the board until it is revealed'), 'remote: from the moment a question opens no readout is sent in clear');
+      ok(open.ask === 'Open on the board: Which?', 'remote: the question is the gate\'s own, never the last one\'s (gate.question)');
       ok(!JSON.stringify(open).includes('42 m') && !JSON.stringify(open).includes('secret 9') && !/because|Answer/.test(JSON.stringify(open)), 'remote: nothing hidden and no answer in the state while a question is open');
       ok(/^Open on the board/.test(open.ask), 'remote: the phone is told a question is open');
-      ['play', 'step', 'reset', 'ask'].forEach(id => ok(R.onCommand(id) === false, 'remote: ' + id + ' is refused while a question is open'));
+      ['step', 'reset', 'ask'].forEach(id => ok(R.onCommand(id) === false, 'remote: ' + id + ' is refused while a question is open'));
+      ok(R.state().says === 'A question is open: reveal it first.', 'remote: a refusal says why');
       ok(R.onCommand('preset', 'First') === false && picked.length === 1, 'remote: a preset is refused while a question is open');
       ok(R.stepKey() === kq, 'remote: refused presses do not move the step');
+      ok(R.onCommand('play') === true && lp.running && R.state().r0 === 'Hidden on the board until it is revealed', 'remote: with a question open Play is the board\'s own button, and still shows nothing hidden');
+      ok(R.onCommand('play') === true && !lp.running, 'remote: and so is Pause');
+      ok(R.state().says === '', 'remote: a press that is done clears the reason');
+      ['step'].forEach(id => R.onCommand(id));
+      const kq2 = R.stepKey();
+      ok(kq2 !== undefined, 'remote: step key after the refusals');
       ok(R.onCommand('reveal') === true && gR.revealed === true, 'remote: Reveal is the gate\'s own reveal');
       const shown = R.state();
       ok(shown.r0 === '42 m' && shown.r2 === 'secret 9' && R.stepKey() !== kq, 'remote: after the reveal the readouts are real again and the step moved');
+      ok(R.note().includes('reset') && R.note().includes('before you go fullscreen') && R.note().includes('ask and reveal a question'), 'remote: the note speaks of the pad that is there');
+      ok(!S.remoteSpec({ loop: lp, reset: false }).note().includes('reset') && !S.remoteSpec({ loop: lp }).note().includes('question'), 'remote: no reset and no gate, no word of them');
       ok(R.onCommand('ask') === true, 'remote: Ask works again after the reveal');
       // groups: one command each, a 45-choice select is cut at 40
       const sel2 = doc.createElement('select');
@@ -1262,10 +1277,58 @@ function check(mutate) {
       ok(R2.commands.filter(c => /^preset/.test(c.id)).map(c => c.id + ':' + c.label + ':' + c.arg.choices.length).join() === 'preset:Start from: Sky:2,preset-2:Start from: Sea:40', 'remote: an optgroup is a command of its own; at most 40 choices');
       const R3 = S.remoteSpec({ loop: lp });
       ok(R3.commands.map(c => c.id).join() === 'play,step,reset', 'remote: no select and no gate, no such commands');
-      let msg = '';
-      try { S.remote({ loop: lp }); } catch (e) { msg = String(e.message); }
-      ok(/needs .*remote\.js/.test(msg), 'remote: SimKit.remote says what is missing when Remote is absent');
+      let card = null, threw = false;
+      try { card = S.remote({ loop: lp }); } catch (e) { threw = true; }
+      ok(!threw && card && card.missing === true && /could not be loaded/.test(card.details.children[1].textContent), 'remote: with the scripts missing the page goes on and the card says the remote could not be loaded');
       R.onCommand('reveal'); gR.close();
+    }
+
+    /* 13. WS02 fix pass 1: the updates follow the tab and the connection, not the card -------- */
+    {
+      const e2 = load(mutate);
+      const { S: S2, ctx: c2, dom: d2 } = e2;
+      const timers = new Map(); let tid = 0, now = 0;
+      c2.setInterval = (fn) => { timers.set(++tid, fn); return tid; };
+      c2.clearInterval = (id) => { timers.delete(id); };
+      c2.performance = { now: () => now };
+      const tick = () => [...timers.values()].forEach(f => f());
+      const doc2 = d2.document; doc2.hidden = false;
+      const listeners = []; let status = 'waiting', pushes = 0;
+      const ctrl = { status: () => status, onStatus: fn => listeners.push(fn) };
+      const details = doc2.createElement('details'); details.open = false;
+      details.appendChild(doc2.createElement('summary'));
+      c2.Remote = {};
+      c2.ProjectorRemote = { attach(o) { return { details, controller: () => (details.open || ctrl.started ? (ctrl.started = true, ctrl) : null), push() { pushes++; }, destroy() {}, o }; } };
+      const lp2 = S2.loop({ step() {}, now: () => 0, raf: () => 1, caf: () => {} });
+      const ph = S2.remote({ loop: lp2, readouts: [{ label: 'Time', get: () => 'T' + lp2.stepCount }] });
+      details.open = true; details.fire('toggle');                   // the teacher opens the card: the controller exists
+      ok(timers.size === 1, 'remote: the timer runs once the card was opened');
+      status = 'connected'; listeners.forEach(f => f('connected'));    // the phone connects: the hello carried this state
+      now = 450; tick();
+      ok(pushes === 0, 'remote: connected and nothing changed: nothing is sent again (the hello had it), pushes ' + pushes);
+      now = 460; lp2.step(3);                                          // the board changes in the first half second
+      now = 500; tick();
+      ok(pushes === 1, 'remote: a change in the first half second after connecting is sent (the first state is always sent), pushes ' + pushes);
+      now = 520; tick();
+      ok(pushes === 1, 'remote: nothing changed, nothing sent');
+      now = 1100; lp2.step(1); tick();
+      ok(pushes === 2, 'remote: a change is sent at most every half second');
+      // the card shut, the tab hidden once, the tab back: the updates start again
+      details.open = false;
+      doc2.hidden = true; doc2.fire('visibilitychange');
+      ok(timers.size === 0, 'remote: a hidden tab stops the timer');
+      now = 1700; lp2.step(1); tick();
+      doc2.hidden = false; doc2.fire('visibilitychange');
+      ok(timers.size === 1, 'remote: the tab back, with the card shut, the timer runs again');
+      now = 2400; lp2.step(1); tick();
+      ok(pushes >= 3, 'remote: and the change is sent, pushes ' + pushes);
+      // gone and back: the phone is told the state of the moment it comes back, not before
+      status = 'reconnecting'; listeners.forEach(f => f('reconnecting')); now = 3000; tick();
+      const p0 = pushes;
+      status = 'connected'; listeners.forEach(f => f('connected'));
+      now = 3100; lp2.step(1); now = 3600; tick();
+      ok(pushes === p0 + 1, 'remote: after a new link the first change is sent too');
+      ph.destroy();
     }
   } catch (e) {
     bad.push('threw: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));
@@ -1398,10 +1461,14 @@ const MUTANTS = [
   ['WS18: the question never reaches the gate', s => s.replace('if (g && typeof g.addCustom === \'function\') g.addCustom(split.custom);', '')],
   ['WS18: the sheet leaves the question off', s => s.replace('if (c) addCustomTo(sheet, c);', '')],
   ['WS18: the sheet prints the why', s => s.replace("block.appendChild(make('p', 'sim-sheet-circle', 'Circle one.'));", "block.appendChild(make('p', 'sim-sheet-circle', 'Circle one. ' + (c.explain || '')));")],
-  ['WS02: a veiled readout is sent', s => s.replace("function veiled(r) {\n      if (!gated()) return false;", "function veiled(r) {\n      return false;")],
+  ['WS02: Space on a summary runs the sim', s => s.replace('a, summary, [role=button]', 'a, [role=button]')],
+  ['WS02: the first state after connecting is not sent', s => s.replace("if (c.onStatus) c.onStatus(function (st) { if (st === 'connected') { was = true; last = signature(); lastAt = clock(); } else was = false; });", "")],
+  ['WS02: the timer waits for the card to be open', s => s.replace("else { begin(); soon(); } };", "else if (phone.details.open) { begin(); soon(); } };")],
+  ['WS02: a readout is sent in clear while a question is open', s => s.replace('if (asking) v = REMOTE_HIDDEN;', 'if (false) v = REMOTE_HIDDEN;')],
+  ['WS02: the question text is the panel\'s, not the gate\'s', s => s.replace("remoteText(gate.question)", "remoteText('')")],
+  ['WS02: Step while a question is open', s => s.replace("if (gated() && id !== 'play' && !(xc && xc.whileAsking === true)) return refuse(REMOTE_ASKING);", "")],
+  ['WS02: a refusal gives no reason', s => s.replace("function refuse(why) { says = why; return false; }", "function refuse(why) { return false; }")],
   ['WS02: the step key holds the clock', s => s.replace('lp ? !!lp.running : 0]);', 'lp ? !!lp.running : 0, lp ? lp.time : 0]);')],
-  ['WS02: a press is run while a question is open', s => s.replace('if (gated() && !(xc && xc.whileAsking === true)) return false;', '')],
-  ['WS02: Ask while a question is open', s => s.replace('if (!gate || gated()) return false;', 'if (!gate) return false;')],
   ['WS02: any number of choices', s => s.replace('if (list.items.length < 40)', 'if (list.items.length < 400)')],
   ['WS02: a preset does not move the step', s => s.replace('sel.addEventListener(\'change\', function () { presetSeq += 1; });', '')],
   ['WS02: the empty preset is offered', s => s.replace("if (opt.value === '' || !label) return;", "if (!label) return;")],

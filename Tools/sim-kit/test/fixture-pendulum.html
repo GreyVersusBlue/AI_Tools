@@ -291,7 +291,7 @@
       { label: 'Length', get: function () { return setup.length.toFixed(2) + ' m'; } },
       { label: 'Start angle', get: function () { return angleWords(setup.angle); } },
       { label: 'Time', get: function () { return loop.time.toFixed(2) + ' s'; } },
-      { label: 'Period (hidden by the question)', el: outs.el.querySelector('[data-sim-readout="period"]'), get: function () { return outs.text('period'); } }
+      { label: 'Period (hidden by the question)', get: function () { return outs.text('period'); } }
     ]
   });
 

@@ -137,7 +137,7 @@ export async function runRemoteSuite(cfg) {
     const wantCmds = ['play', 'step'].concat(cfg.noReset ? [] : ['reset'], ['preset']).concat(cfg.hasGate ? ['ask', 'reveal'] : []);
     eq(cmds, wantCmds, 'the pad: ' + wantCmds.join(', '));
     ok(await join.$$eval('#pad button, #pad select', els => els.every(e => !e.disabled && e.getBoundingClientRect().height >= 44)), 'enabled, each a tap target');
-    eq(await join.$$eval('#stateList dt', els => els.map(e => e.textContent)), ['Sim'].concat(cfg.hasGate ? ['Question'] : [], cfg.labels), 'the phone lists what it shows');
+    eq(await join.$$eval('#stateList dt', els => els.map(e => e.textContent)), ['Sim'].concat(cfg.hasGate ? ['Question'] : [], cfg.labels, ['Board says']), 'the phone lists what it shows');
     eq(await stateOf(join, 'run'), 'Paused', 'at rest the phone says Paused');
     // the presets the phone offers are the select's own labels, in its order, without the empty one
     const labels = await host.$$eval('#preset option', os => os.filter(o => o.value !== '').map(o => o.textContent.trim().slice(0, 60)));
@@ -249,13 +249,26 @@ export async function runRemoteSuite(cfg) {
       ok(!/Answer:|\bExplain/.test(everything), 'no answer on the phone while the question is open');
       // every other command is refused and the board stays veiled
       const before = await sim(host), outsB = await outsOf(host);
-      for (const c of cfg.noReset ? ['play', 'step'] : ['play', 'step', 'reset']) { await refused(join, c); }
+      for (const c of cfg.noReset ? ['step'] : ['step', 'reset']) { await refused(join, c); }
+      await waitState(join, 'says', t => t === 'A question is open: reveal it first.');
+      ok(true, 'a refused press says why on the phone: "A question is open: reveal it first."');
       await join.selectOption('#pad select', other[1]); await join.click('button[data-cmd="preset"]');
       await join.waitForFunction(() => /did not do: Start from/.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 });
       await refused(join, 'ask');
       const after = await sim(host);
-      eq([after.running, after.steps, after.open, after.revealed], [before.running, before.steps, before.open, before.revealed], 'with a question open Play, Step, Reset, a preset and Ask are refused: the sim is as it was');
+      eq([after.running, after.steps, after.open, after.revealed], [before.running, before.steps, before.open, before.revealed], 'with a question open Step, Reset, a preset and Ask are refused: the sim is as it was');
       eq(await outsOf(host), outsB, 'and nothing moved under the veil');
+      // Play and Pause are the board's own buttons, which show nothing the veil hides
+      await press(join, 'play');
+      eq((await sim(host)).running, true, 'with a question open Play is done, as the board\'s own Play button does it');
+      await settle(join, 900);
+      {
+        const ph = await states(join);
+        ok(Object.keys(ph).filter(k => /^r\d/.test(k)).every(k => ph[k] === hiddenWords), 'and every readout on the phone is still hidden while it runs');
+        ok(ph.says === '', 'a press that is done clears the reason');
+      }
+      await press(join, 'play');
+      eq((await sim(host)).running, false, 'and Pause too');
       eq(await host.evaluate(() => document.querySelectorAll('.sim-veiled').length > 0 || window.gate.open === null), true, 'the board is still veiled');
       // Reveal from the phone is the board's own Reveal
       const answerLine = () => host.evaluate(() => (document.querySelector('[data-sim-part="answer"]') || {}).textContent || '');
@@ -288,6 +301,40 @@ export async function runRemoteSuite(cfg) {
         await settle(join, 700);
       }
       await closeGate(host);
+      // 200 questions: every state that leaves the board, with the gate's own state at that instant (a push is forced from
+      // inside the opening, where a listener of the sim's own could ask for one)
+      await host.evaluate(() => {
+        window.__msgs = [];
+        const orig = RTCDataChannel.prototype.send;
+        RTCDataChannel.prototype.send = function (d) {
+          if (typeof d === 'string' && d.indexOf('"t":"state"') >= 0) {
+            window.__msgs.push({ m: JSON.parse(d), open: window.gate.open, revealed: window.gate.revealed, q: window.gate.question });
+          }
+          return orig.call(this, d);
+        };
+        const pause = window.loop.pause;
+        window.loop.pause = function (r) { const x = pause.call(this, r); if (r === 'predict') { try { window.phone.controller().push(); } catch (e) { /* none */ } } return x; };
+      });
+      for (let i = 0; i < 200; i++) {
+        await host.evaluate((i) => {
+          if (i % 3 === 0) window.loop.play();
+          document.getElementById('ask').click();
+          if (i % 2 === 0 || window.gate.open === null) return;
+        }, i);
+        await new Promise(r => setTimeout(r, i % 20 === 0 ? 550 : 12));
+        await host.evaluate((i) => { if (window.gate.open !== null && !window.gate.revealed && i % 4 !== 3) window.gate.reveal(); }, i);
+        await new Promise(r => setTimeout(r, 8));
+      }
+      await settle(host, 900);
+      const msgs = await host.evaluate(() => window.__msgs);
+      const asking = msgs.filter(x => x.open !== null && !x.revealed);
+      const clear = asking.filter(x => Object.keys(x.m.state).some(k => /^r\d/.test(k) && x.m.state[k] !== hiddenWords));
+      const stale = asking.filter(x => x.m.state.ask !== 'Open on the board: ' + String(x.q).replace(/\s+/g, ' ').trim().slice(0, 190));
+      ok(asking.length >= 20, `200 questions asked: ${msgs.length} states sent, ${asking.length} while a question was open`);
+      eq(clear.length, 0, 'no state sent with a question open has a readout in clear');
+      eq(stale.length, 0, 'and none carries the previous question\'s words (or none)');
+      await closeGate(host);
+      await host.evaluate(() => { window.loop.pause('user'); });
     }
     // the board's stage is not changed by the remote's existence
     eq((await host.evaluate(() => document.getElementById('stage').outerHTML)).length > 0, true, 'the stage is there');
@@ -320,6 +367,18 @@ export async function runRemoteSuite(cfg) {
     await host.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
     await settle(host, 800);
     eq((await sim(host)).running, false, 'coming back does not start the sim again');
+    // the card shut, the tab hidden once: the phone is still told (the updates follow the tab, not the card)
+    await host.click('details[data-projector-remote] > summary');
+    eq(await host.evaluate(() => document.querySelector('details[data-projector-remote]').open), false, 'the card is shut');
+    await host.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await settle(host, 700);
+    await host.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+    await settle(host, 700);
+    await host.evaluate(() => { window.loop.reset(); window.loop.play(); });
+    await waitState(join, 'run', t => t === 'Running');
+    ok(true, 'card shut and the tab hidden once: the phone still hears that the sim runs');
+    await host.evaluate(() => { window.loop.pause('user'); });
+    await waitState(join, 'run', t => t === 'Paused');
 
     /* ── fullscreen ─────────────────────────────────────────────────── */
     await host.click('#full');
@@ -352,7 +411,20 @@ export async function runRemoteSuite(cfg) {
     for (const [w, h] of [[1280, 720], [1024, 768], [360, 740]]) {
       const pg = await prepPage(browser, BASE, { width: w, height: h });
       await pg.goto(BOARD, { waitUntil: 'networkidle' });
-      await pg.click('details[data-projector-remote] > summary');
+      if (w === 1280) {
+        // Space on the card's summary opens the card and does not also play the sim (the stage's keys leave it alone)
+        await pg.focus('details[data-projector-remote] > summary');
+        await pg.keyboard.press('Space');
+        await settle(pg, 300);
+        eq(await pg.evaluate(() => [document.querySelector('details[data-projector-remote]').open, window.loop.running]), [true, false], 'Space on "Phone remote" opens the card and does not play the sim');
+        await pg.keyboard.press('Space');
+        await pg.keyboard.press('Enter');
+        await settle(pg, 200);
+        eq(await pg.evaluate(() => window.loop.running), false, 'nor does Space or Enter again');
+      } else {
+        await pg.click('details[data-projector-remote] > summary');
+      }
+      await pg.evaluate(() => { document.querySelector('details[data-projector-remote]').open = true; });
       await pg.waitForSelector('[data-remote="offer"]', { state: 'visible' });
       await settle(pg, 300);
       if (w === 1280) {

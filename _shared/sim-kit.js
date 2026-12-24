@@ -1951,12 +1951,17 @@
     lastGate = api;
     Object.defineProperty(api, 'open', { enumerable: true, get: function () { return current ? current.id : null; } });
     Object.defineProperty(api, 'revealed', { enumerable: true, get: function () { return revealed; } });
+    /* The question on the table, set the moment a question opens (before the panel is built), so a reader never
+       gets the last one's words from the panel while a new one is opening (the phone remote reads it). */
+    Object.defineProperty(api, 'question', { enumerable: true, get: function () { return current ? String(current.question) : null; } });
     return api;
   }
 
   /* ── mountStage: fullscreen and the keys ─────────────────────────── */
 
-  var KEY_GUARD = 'button, [role=slider], a';
+  /* Whatever takes Space or Enter itself: a key meant for it must not also run the sim (Space on the phone remote's
+     summary opened the card and pressed Play, AI-491). */
+  var KEY_GUARD = 'button, [role=slider], a, summary, [role=button], [role=switch], [role=checkbox], [role=radio], [role=tab], [role=menuitem], [role=option], [role=combobox], [role=spinbutton], [role=link]';
 
   function mountStage(appEl, opts) {
     var o = opts || {};
@@ -3345,22 +3350,26 @@
          buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },   // the page's own buttons
          preset: $('preset'),                               // the "Start from" select, filled already
          reset: false,                                      // only for a sim whose board has no Reset button
-         outs: outs, show: ['net', 'accel', 'vel']          // readouts to send (6 at most), or readouts: [{ key, label, get(), el? }]
+         outs: outs, show: ['net', 'accel', 'vel']          // readouts to send (6 at most), or readouts: [{ label, get() }]
        });
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
      presses something) and fills it with the sim's pad: Play / Pause, Step, Reset, Start from (the select's own labels;
      one command for each <optgroup> if it has them; 40 choices at most and 60 characters each, the rest are not offered),
-     Ask the next question and Reveal the answer.
-     A press runs the page's OWN button, so the phone can do nothing the board's button cannot.
-     NOTHING IS GIVEN AWAY. While a question is open and not yet revealed, the readouts the gate hides on the board are not
-     sent (the phone is told they are hidden), and every command but Reveal is refused, so a state change from the phone
-     cannot unveil the board. Reveal runs gate.reveal(), the board's own.
+     Ask the next question and Reveal the answer. A press runs the page's OWN button, so the phone can do nothing the
+     board's button cannot. A press that is refused says why on the phone ("Board says").
+     NOTHING IS GIVEN AWAY. From the moment a question opens (gate.open is set before the panel is built) until the board
+     reveals it, no readout is sent in clear (the phone is told they are hidden), and only Play / Pause (the board's own
+     button, which shows nothing the veil hides) and Reveal are done; the rest is refused with the reason. A state is
+     never sent from inside the gate's own opening: events wait for the page's handler to finish (a microtask).
      THE STEP is the preset (a counter of the select's changes), the gate (open, revealed) and running or paused:
      never the clock. Play then Play, or a press after the board moved on, is refused as stale.
-     PUSHES: a paired phone is told when the sim's state changed, at most twice a second, and never while the tab is
-     hidden or nobody is connected; one timer, nothing queued. Pure part: SimKit.remoteSpec(opts). */
+     PUSHES: a paired phone is told when the sim's state changed, at most twice a second, whenever a phone is connected
+     and the tab is visible (the card open or shut), never in a hidden tab; one timer, nothing queued. The first state
+     after connecting is always sent. A missing script, or any error here, leaves the page as it is and the card says the
+     remote could not be loaded. Pure part: SimKit.remoteSpec(opts). */
   var REMOTE_ROWS = 6, REMOTE_PERIOD = 500, REMOTE_HIDDEN = 'Hidden on the board until it is revealed';
+  var REMOTE_ASKING = 'A question is open: reveal it first.';
 
   function remoteText(v) {
     var s = String(v === undefined || v === null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -3398,12 +3407,14 @@
     var presetSeq = 0;
     var groups = remoteChoices(sel);
     var byCommand = {};
+    var says = '';
 
     function gated() { return !!gate && gate.open !== null && gate.open !== undefined && !gate.revealed; }
+    var has = { reset: !!lp && o.reset !== false };
     if (lp) {
       commands.push({ id: 'play', label: 'Play / Pause', group: 'Run' });
       commands.push({ id: 'step', label: 'Step', group: 'Run' });
-      if (o.reset !== false) commands.push({ id: 'reset', label: 'Reset', group: 'Run' });   // reset: false for a sim whose board has no Reset
+      if (has.reset) commands.push({ id: 'reset', label: 'Reset', group: 'Run' });   // reset: false for a sim whose board has no Reset
     }
     groups.forEach(function (g, i) {
       var id = i === 0 ? 'preset' : 'preset-' + (i + 1);
@@ -3431,32 +3442,41 @@
       o.show.slice(0, REMOTE_ROWS).forEach(function (id) {
         var row = o.outs.el.querySelector('[data-sim-readout="' + id + '"]');
         var dt = row && row.querySelector('dt');
-        rows.push({ label: dt ? dt.textContent : String(id), el: row, get: function () { return o.outs.text(id); } });
+        rows.push({ label: dt ? dt.textContent : String(id), get: function () { return o.outs.text(id); } });
       });
     }
     (o.readouts || []).forEach(function (r) { if (rows.length < REMOTE_ROWS && r && typeof r.get === 'function') rows.push(r); });
     rows = rows.slice(0, REMOTE_ROWS);
     rows.forEach(function (r, i) { stateView.push({ key: 'r' + i, label: remoteText(r.label).slice(0, 60) || 'Value ' + (i + 1) }); });
+    stateView.push({ key: 'says', label: 'Board says' });
 
-    function veiled(r) {
-      if (!gated()) return false;
-      if (!r.el || !r.el.closest) return true;
-      return !!r.el.closest('.sim-veiled');
+    /* The words of the note above the code: only what this sim's pad has. */
+    var what = [];
+    if (lp) { what.push('play or pause'); what.push('step'); if (has.reset) what.push('reset'); }
+    if (groups.length) what.push('start from a setup');
+    if (gate) what.push('ask and reveal a question');
+    function note() {
+      var t = 'Pair a phone to ' + what.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' from your seat. ';
+      if (gate) t += 'While a question is open the phone shows no readout the board is hiding. ';
+      t += 'Pair it before you go fullscreen (this card is not on the full-screen stage); the phone keeps working in fullscreen. ' +
+        'If the link drops it does not come back by itself: scan the new code the board shows.';
+      return t;
     }
-    function questionText() {
-      var q = gate && gate.el && gate.el.querySelector && gate.el.querySelector('[data-sim-part="question"]');
-      return q ? remoteText(q.textContent) : '';
-    }
+
     function state() {
       var out = { run: lp ? (lp.running ? 'Running' : 'Paused') : '' };
-      if (gate) out.ask = gate.open === null || gate.open === undefined ? 'No question open'
-        : gate.revealed ? 'The board has shown the answer' : 'Open on the board: ' + questionText();
+      var asking = gated();
+      if (gate) {
+        out.ask = gate.open === null || gate.open === undefined ? 'No question open'
+          : gate.revealed ? 'The board has shown the answer' : 'Open on the board: ' + remoteText(gate.question);
+      }
       rows.forEach(function (r, i) {
         var v;
-        if (veiled(r)) v = REMOTE_HIDDEN;
+        if (asking) v = REMOTE_HIDDEN;
         else { try { v = remoteText(r.get()); } catch (e) { v = ''; } }
         out['r' + i] = v;
       });
+      out.says = says;
       return out;
     }
     function stepKey() {
@@ -3467,74 +3487,115 @@
       if (typeof fallback === 'function') { fallback(); return true; }
       return false;
     }
+    function refuse(why) { says = why; return false; }
+    function done(r) { if (r !== false) says = ''; return r; }
     function onCommand(id, arg) {
-      if (id === 'reveal') return !!gate && gated() && !!gate.reveal();
-      if (id === 'ask') {
-        if (!gate || gated()) return false;
-        press(btn.ask, function () { gate.next(); });
-        return gate.open !== null && gate.open !== undefined;
+      if (id === 'reveal') {
+        if (!gate || !gated()) return refuse('There is no question to reveal.');
+        return done(!!gate.reveal() || refuse('The board did not reveal it.'));
       }
       var xc = extra[id];
-      if (gated() && !(xc && xc.whileAsking === true)) return false;
-      if (xc) { return typeof o.onCommand === 'function' ? o.onCommand(id, arg) : (typeof xc.run === 'function' ? xc.run(arg) : false); }
+      /* A question is open: only the board's own Play / Pause (it shows nothing the veil hides) and Reveal are done. */
+      if (gated() && id !== 'play' && !(xc && xc.whileAsking === true)) return refuse(REMOTE_ASKING);
+      if (id === 'ask') {
+        if (!gate) return refuse('This sim has no questions.');
+        press(btn.ask, function () { gate.next(); });
+        return done(gate.open !== null && gate.open !== undefined || refuse('The board did not open a question.'));
+      }
+      if (xc) { return done(typeof o.onCommand === 'function' ? o.onCommand(id, arg) : (typeof xc.run === 'function' ? xc.run(arg) : refuse('Not done.'))); }
       if (id === 'play' && lp) {
         var was = lp.running;
         press(btn.play, function () { lp.toggle(); });
-        return lp.running !== was;
+        return done(lp.running !== was || refuse('The run is at its end: Reset or pick a setup.'));
       }
       if (id === 'step' && lp) {
         /* a page's Step may be its own (an eighth of a cycle, a phase), so the loop's count is not the proof: the press is */
-        return press(btn.step, function () { lp.step(); });
+        return done(press(btn.step, function () { lp.step(); }) || refuse('The board’s Step button is not available now.'));
       }
-      if (id === 'reset' && lp) return press(btn.reset, function () { lp.reset(); });
+      if (id === 'reset' && lp && has.reset) return done(press(btn.reset, function () { lp.reset(); }) || refuse('The board’s Reset button is not available now.'));
       var g = byCommand[id];
       if (g && sel) {
         var hit = null;
         g.items.forEach(function (x) { if (x.label === arg) hit = x; });
-        if (!hit) return false;
+        if (!hit) return refuse('That setup is not in the list.');
         sel.value = hit.value;
-        if (sel.value !== hit.value) return false;
+        if (sel.value !== hit.value) return refuse('The board could not take that setup.');
         var ev = typeof global.Event === 'function' ? new global.Event('change', { bubbles: true }) : { type: 'change' };
         sel.dispatchEvent(ev);
-        return true;
+        return done(true);
       }
-      return false;
+      return refuse('Not done.');
     }
     if (sel && sel.addEventListener) sel.addEventListener('change', function () { presetSeq += 1; });
-    return { commands: commands, stateView: stateView, state: state, stepKey: stepKey, onCommand: onCommand, groups: groups };
+    return { commands: commands, stateView: stateView, state: state, stepKey: stepKey, onCommand: onCommand, groups: groups, note: note };
+  }
+
+  /* The card when the remote cannot be built: the page goes on without it, and it says so. */
+  function remoteMissing(o, why) {
+    var host = typeof o.mount === 'string' ? doc.querySelector(o.mount) : o.mount;
+    if (!host) host = doc.body;
+    var d = doc.createElement('details');
+    d.className = 'projector-remote sim-remote';
+    d.setAttribute('data-projector-remote', 'panel');
+    var sum = doc.createElement('summary');
+    sum.textContent = 'Phone remote';
+    var p = doc.createElement('p');
+    p.className = 'pr-note';
+    p.textContent = 'The phone remote could not be loaded on this page, so it cannot pair.';
+    d.appendChild(sum); d.appendChild(p);
+    host.appendChild(d);
+    if (global.console && global.console.warn) global.console.warn('SimKit.remote: ' + why);
+    return { details: d, push: function () {}, controller: function () { return null; }, destroy: function () { if (d.parentNode) d.parentNode.removeChild(d); }, missing: true, spec: null };
   }
 
   function remote(opts) {
     var o = opts || {};
     var PR = global.ProjectorRemote;
     if (!global.Remote || !PR || typeof PR.attach !== 'function') {
-      throw new Error('SimKit.remote needs _shared/webrtc-pair.js, remote-channel.js, remote.js and projector-remote.js loaded first.');
+      return remoteMissing(o, 'needs _shared/webrtc-pair.js, remote-channel.js, remote.js and projector-remote.js loaded first.');
     }
-    var spec = remoteSpec(o);
-    var phone = PR.attach({
-      title: o.title || 'Simulation',
-      mount: o.mount,
-      joinUrl: o.joinUrl,
-      note: 'Pair a phone to run this simulation from your seat: play, step, reset, start from a setup, and ask or reveal a question. ' +
-        'While a question is open the phone shows no readout the board is hiding. The board\u2019s own buttons do the work. ' +
-        'If the link drops it does not come back by itself: scan the new code the board shows.',
-      hostOptions: { commands: spec.commands, stateView: spec.stateView, state: spec.state, stepKey: spec.stepKey, onCommand: spec.onCommand }
-    });
+    var spec, phone;
+    try {
+      spec = remoteSpec(o);
+      phone = PR.attach({
+        title: o.title || 'Simulation',
+        mount: o.mount,
+        joinUrl: o.joinUrl,
+        note: spec.note(),
+        hostOptions: { commands: spec.commands, stateView: spec.stateView, state: spec.state, stepKey: spec.stepKey, onCommand: spec.onCommand }
+      });
+    } catch (e) {
+      return remoteMissing(o, String((e && e.message) || e));
+    }
     phone.details.className += ' sim-remote';
-    var timer = null, last = null, lastAt = 0, was = false, offs = [];
+    var timer = null, last = null, lastAt = 0, was = false, offs = [], watched = null;
     function clock() { return global.performance && global.performance.now ? global.performance.now() : Date.now(); }
     function signature() { return JSON.stringify([spec.state(), spec.stepKey()]); }
+    /* Tell a connected phone what changed. The first look after a connection sends the state: the hello carried the
+       state of its own moment, and anything that changed since is the phone's to hear. */
     function check(force) {
       var c = phone.controller();
       if (!c || c.status() !== 'connected') { was = false; return; }
       if (doc && doc.hidden) return;                       // a hidden tab pushes nothing; the first look after it catches up
       var sig = signature();
-      if (!was) { was = true; last = sig; lastAt = clock(); return; }   // the hello just sent carries it
-      if (sig === last || (!force && clock() - lastAt < REMOTE_PERIOD - 50)) return;
-      last = sig; lastAt = clock();
+      if (was && (sig === last || (!force && clock() - lastAt < REMOTE_PERIOD - 50))) return;
+      was = true; last = sig; lastAt = clock();
       phone.push();
     }
-    function begin() { if (!timer && phone.controller()) timer = global.setInterval(function () { check(false); }, REMOTE_PERIOD); }
+    /* A listener on the sim's own events runs inside the page's handler (a question is still opening, a setup half
+       applied): the look waits until the handler has finished. */
+    function soon() { Promise.resolve().then(function () { check(false); }); }
+    function begin() {
+      var c = phone.controller();
+      if (!c) return;
+      if (c !== watched) {
+        watched = c;
+        /* the hello is sent when the link opens, with the state of that moment: remember it, so a change in the first
+           half second is a change the phone has not heard */
+        if (c.onStatus) c.onStatus(function (st) { if (st === 'connected') { was = true; last = signature(); lastAt = clock(); } else was = false; });
+      }
+      if (!timer && !(doc && doc.hidden)) timer = global.setInterval(function () { check(false); }, REMOTE_PERIOD);
+    }
     function end() { if (timer) { global.clearInterval(timer); timer = null; } }
     phone.details.addEventListener('toggle', function () { if (phone.details.open) begin(); });
     if (phone.details.open) begin();
@@ -3547,11 +3608,12 @@
       e.preventDefault();
     });
     if (doc && doc.addEventListener) {
-      var vis = function () { if (doc.hidden) end(); else if (phone.details.open) { begin(); check(true); } };
+      /* the timer follows the tab, not the card: whenever a phone is paired and the tab shows, the card open or shut */
+      var vis = function () { if (doc.hidden) end(); else { begin(); soon(); } };
       doc.addEventListener('visibilitychange', vis);
       offs.push(function () { doc.removeEventListener('visibilitychange', vis); });
     }
-    ['play', 'pause', 'reset'].forEach(function (t) { if (o.loop && o.loop.on) offs.push(o.loop.on(t, function () { check(false); })); });
+    ['play', 'pause', 'reset'].forEach(function (t) { if (o.loop && o.loop.on) offs.push(o.loop.on(t, soon)); });
     var base = phone.destroy;
     phone.destroy = function () { end(); offs.forEach(function (f) { f(); }); offs = []; base(); };
     phone.spec = spec;
