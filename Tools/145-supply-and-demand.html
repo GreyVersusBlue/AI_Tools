@@ -163,6 +163,8 @@
   .sd-hsnote { margin: 0; font-size: 1.1rem; }
   #hsLegend, #offNote, #taxNote, #whyNote, #floorNote { font-size: 1.5rem; line-height: 1.25; }
   .sd-hsnote .sd-short { display: none; }
+  /* in fullscreen the notes run on as one paragraph (each its own line would not fit under the readouts at 1024x768) */
+  .sd-hs.is-fullscreen #outsHs .sd-hsnote { display: inline; margin: 0 0.6em 0 0; }
   .sd-hs.is-fullscreen .sd-hsnote .sd-long { display: none; }
   .sd-hs.is-fullscreen .sd-hsnote .sd-short { display: inline; }
   #showHs { margin-top: 0.75rem; }
@@ -221,6 +223,8 @@
     .sd-hs.is-fullscreen #showHs .sim-legend { font-size: 0.875rem; }
     .sd-hs.is-fullscreen #hsMain .sim-group + .sim-group { display: flex; flex-direction: column; }
     .sd-hs.is-fullscreen #outsBox .sim-readouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
+    .sd-hs.is-fullscreen #outsBox .sim-readout { line-height: 1.12; }
+    .sd-hs.is-fullscreen #outsHs .sd-hsnote { line-height: 1.15; }
     .sd-hs.is-fullscreen #outsBox { display: grid; grid-template-columns: minmax(0, 1fr); }
     .sd-hs.is-fullscreen #showHs .sim-controls { grid-template-columns: 1fr; padding: 0.05rem 0.4rem 0.15rem; }
     .sd-hs.is-fullscreen #showHs .sim-toggle-label { min-height: 25px; white-space: nowrap; }
