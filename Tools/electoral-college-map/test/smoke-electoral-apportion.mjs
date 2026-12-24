@@ -128,6 +128,37 @@ try {
   await page.reload(); await page.waitForSelector('#labBody tr'); await settle(page, 150);
   eq(await page.evaluate(() => document.getElementById('labSize').value), '435', 'a saved null size opens at 435, not 385');
 
+  /* ── leaving the box with a real click: the click lands, one announcement, the word of the range stays until another size ── */
+  const slowClick = async sel => {
+    await page.locator(sel).first().scrollIntoViewIfNeeded();
+    const b = await page.locator(sel).first().boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up(); await settle(page, 80);
+  };
+  const typeSize = async (v, enter) => { await page.click('#labSize'); await page.keyboard.press('Control+A'); await page.keyboard.type(v); if (enter) await page.keyboard.press('Enter'); };
+  for (const width of [1920, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 1080 });
+    for (const enter of [false, true]) for (const typed of ['384', '701', '500']) {
+      const tag = `${width} px, typed ${typed}${enter ? ' and Enter' : ''}`;
+      await setSize(573); await typeSize(typed, enter); await slowClick('[data-size="435"]');
+      eq((await stored()).lab.size, 435, tag + ': a click on 435 lands');
+      await setSize(573); await page.selectOption('#labPickSel', ''); await typeSize(typed, enter); await slowClick('#labBody tr[data-abbr="AR"] th');
+      eq(await page.evaluate(() => document.getElementById('labPickSel').value), 'AR', tag + ': a click on Arkansas picks it');
+      eq((await stored()).lab.size, { 384: 385, 701: 700, 500: 500 }[typed], tag + ': and the size typed is used');
+    }
+    await setSize(573); await typeSize('384', false); await slowClick('#labUp');
+    eq((await stored()).lab.size, 386, width + ' px: 384 then + is 386');
+    await setSize(573); await typeSize('701', false); await slowClick('#labHead');
+    eq([(await stored()).lab.size, await page.evaluate(() => document.getElementById('labSize').value)], [700, '700'], width + ' px: a click on nothing settles the box');
+  }
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await setSize(573);
+  await page.evaluate(() => { window.__said = 0; new MutationObserver(() => window.__said++).observe(document.getElementById('announce'), { childList: true, characterData: true, subtree: true }); });
+  await typeSize('384', true); await page.keyboard.press('Tab'); await settle(page, 60);
+  eq([await page.evaluate(() => window.__said), /Sizes run from 385 to 700/.test(await text('#labSizeMsg'))], [1, true], '384, Enter, Tab: said once, and the range is still there to read');
+  await setSize(573); await typeSize('701', false); await page.keyboard.press('Tab'); await settle(page, 60);
+  eq(await page.evaluate(() => document.activeElement.dataset.size), '385', '701 and Tab: the focus passes the greyed + and reaches 385');
+  await setSize(435);
+
   /* ── 2010 at 435 is not 'the House today' ── */
   eq(/House today/.test(await text('#labTotals')), true, '2020 at 435 is the House today');
   await page.selectOption('#labCensus', '2010'); await settle(page, 60);
@@ -347,6 +378,11 @@ try {
         if (!svg.querySelector('clipPath')) out.push('the map has no clip paths');
         // islands of Alaska and Hawaii stay in their boxes: the clipped group's drawn size is its box, checked by the id existing and the box rects
         void labels;
+        const tb = [...svg.querySelectorAll('text')].map(t => ({ t: t.textContent, b: t.getBoundingClientRect() }));
+        for (let i = 0; i < tb.length; i++) for (let k = 0; k < i; k++) {
+          const a = tb[i].b, b = tb[k].b;
+          if (a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('labels touch: ' + tb[i].t + ' and ' + tb[k].t);
+        }
       }
       // siblings in the grid must not overlap each other
       const kids = [...root.children].filter(c => !c.hidden && c.getBoundingClientRect().height);
@@ -365,6 +401,7 @@ try {
         const r = await probe();
         if (i === 0) ok(r.active, tag + ': the lab is on stage');
         eq(r.out, [], tag + ' table page ' + (i + 1) + ': inside the window');
+        if (census === '2010') ok(!/House today/.test(await pg.evaluate(() => [...document.querySelectorAll('#lab [id^="lp"], #lab .lab-proj')].map(e => e.textContent).join(' '))), tag + ': 2010 is never called the House today on stage');
         ok(r.minFont >= 23.5, tag + ' table page ' + (i + 1) + ': text is 24 px or more (' + r.minFont + ')');
         pgs++;
         if (await pg.evaluate(() => document.getElementById('lpMore').hidden || document.getElementById('lpMore').disabled)) break;

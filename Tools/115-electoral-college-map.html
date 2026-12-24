@@ -259,8 +259,10 @@
   .lab-words p { margin: 0 0 0.6rem; max-width: 70ch; }
   .lab-words p:last-child { margin-bottom: 0; }
   #sizeNote { flex: 1 0 100%; }
+  @media print { #sizeNote { display: none; } }
   .lab-note, #labNote { margin: 0 0 0.6rem; }
-  #labSizeMsg { min-width: 0; overflow-wrap: anywhere; }
+  #labSizeMsg { min-width: 0; overflow-wrap: anywhere; flex: 1 0 100%; }
+  #labSizeMsg:empty { display: none; }
   .lab-words #labWords { column-gap: 2.2rem; }
   @media (min-width: 1100px) { .lab-words #labWords { columns: 2; } .lab-words p { max-width: none; break-inside: avoid; } }
   .lab-proj { display: none; }
@@ -448,7 +450,6 @@
       <button type="button" class="ecm-btn lab-step" id="labDown" aria-label="One seat fewer">&minus;</button>
       <input type="number" id="labSize" min="385" max="700" step="1" inputmode="numeric" value="435">
       <button type="button" class="ecm-btn lab-step" id="labUp" aria-label="One seat more">+</button>
-      <span class="ecm-muted" id="labSizeMsg"></span>
       <span class="lab-presets" role="group" aria-label="Sizes to try" id="labPresets">
         <button type="button" class="ecm-btn" data-size="385" aria-pressed="false">385</button>
         <button type="button" class="ecm-btn" data-size="435" aria-pressed="false">435 (now)</button>
@@ -457,6 +458,7 @@
         <button type="button" class="ecm-btn" data-size="700" aria-pressed="false">700</button>
       </span>
       <button type="button" class="ecm-btn" id="labEnter">Fullscreen</button>
+      <span class="ecm-muted" id="labSizeMsg"></span>
     </div>
     <p class="lab-totals" id="labTotals"></p>
     <div class="lab-grid">
@@ -1069,6 +1071,7 @@ function setLabSize(n, announce, msg) {
 function applySizeBox() {
   const lab = labState();
   const t = $('labSize').value.trim();
+  if (t === String(lab.size)) return;                     // in use already: nothing is drawn or said again, and the range stays readable
   const n = Number(t);
   let used, msg = '';
   if (!t || !Number.isFinite(n)) { used = lab.size; msg = SIZE_RANGE + ' Still ' + used + '.'; }
@@ -1092,8 +1095,19 @@ $('labSize').addEventListener('input', () => {
   const n = Number(raw);
   if (n >= LAB_MIN && n <= LAB_MAX) setLabSize(n, true);
 });
-$('labSize').addEventListener('change', applySizeBox);
-$('labSize').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); applySizeBox(); } });
+/* Leaving the box with a click must not redraw the page under the pointer: the click would land on nothing. So while a
+   pointer is down the box waits, and is settled as the click arrives (its target is fixed by then) or just after it. */
+let pointerIsDown = false, boxWaits = false;
+function settleBox() { if (boxWaits) { boxWaits = false; applySizeBox(); } }
+document.addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
+document.addEventListener('click', settleBox, true);
+for (const e of ['pointerup', 'pointercancel']) document.addEventListener(e, () => { pointerIsDown = false; setTimeout(settleBox, 0); }, true);
+$('labSize').addEventListener('change', () => { if (pointerIsDown) boxWaits = true; else applySizeBox(); });
+// Tab settles it before the focus moves, so a + or - that greys itself at the end of the range is passed over
+$('labSize').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') ev.preventDefault();
+  if (ev.key === 'Enter' || ev.key === 'Tab') applySizeBox();
+});
 $('labDown').addEventListener('click', () => { const was = $('labDown'); setLabSize(labState().size - 1, true); $('labSize').value = String(labState().size); rescueFocus(was, $('labUp')); });
 $('labUp').addEventListener('click', () => { const was = $('labUp'); setLabSize(labState().size + 1, true); $('labSize').value = String(labState().size); rescueFocus(was, $('labDown')); });
 $('labPresets').addEventListener('click', ev => {
@@ -1436,11 +1450,14 @@ function fitStageRows() {
   return true;
 }
 
-/* The map on stage: the abbreviation and the change (+17) in every state with room for 24 px type; the others stay plain. */
+/* The map on stage: the abbreviation and the change (+17) in every state with room for 24 px type; the others stay plain.
+   A label may move inside its state's box to the place where most of it lies on the state; it never touches another label.
+   The states with the least choice of places go first. */
 function labelStageMap(svg, byAbbr) {
   const ctm = svg && svg.getScreenCTM();
   if (!ctm || !ctm.a) return;
-  const fs = Math.ceil(24 / ctm.a * 10) / 10;
+  const fs = Math.ceil(24 / ctm.a * 10) / 10, gap = 4 / ctm.a, STEPS = 8;
+  const jobs = [];
   svg.querySelectorAll('text').forEach(tx => {
     const r = byAbbr[tx.dataset.id];
     const path = svg.querySelector('path[data-id="' + tx.dataset.id + '"]');
@@ -1450,8 +1467,36 @@ function labelStageMap(svg, byAbbr) {
     if (r.change) { second.textContent = signed(r.change); second.setAttribute('dy', String(Math.round(fs * 1.05 * 10) / 10)); second.setAttribute('class', ''); }
     else second.remove();
     const b = tx.getBBox(), pb = path.getBBox();
-    if (b.x < pb.x + 1 || b.y < pb.y + 1 || b.x + b.width > pb.x + pb.width - 1 || b.y + b.height > pb.y + pb.height - 1) tx.remove();
+    const roomX = pb.width - 2 - b.width, roomY = pb.height - 2 - b.height;
+    const spots = [];
+    const share = (x, y) => {          // how much of the label lies on the state: 7 by 5 points
+      let on = 0;
+      const p = svg.createSVGPoint();
+      for (let i = 0; i < 7; i++) for (let k = 0; k < 5; k++) {
+        p.x = x + b.width * i / 6; p.y = y + b.height * k / 4;
+        if (path.isPointInFill(p)) on++;
+      }
+      return on / 35;
+    };
+    const add = (x, y) => {
+      const on = share(x, y);
+      if (on >= 0.6) spots.push({ x, y, score: on - 0.15 * Math.hypot(x - b.x, y - b.y) / Math.max(pb.width, pb.height) });
+    };
+    if (roomX >= 0 && roomY >= 0) {
+      if (b.x >= pb.x + 1 && b.y >= pb.y + 1 && b.x <= pb.x + 1 + roomX && b.y <= pb.y + 1 + roomY) add(b.x, b.y);
+      for (let i = 0; i <= STEPS; i++) for (let k = 0; k <= STEPS; k++) add(pb.x + 1 + roomX * i / STEPS, pb.y + 1 + roomY * k / STEPS);
+    }
+    spots.sort((p, q) => q.score - p.score);
+    jobs.push({ tx, b, spots });
   });
+  const placed = [];
+  jobs.sort((p, q) => p.spots.length - q.spots.length);
+  for (const { tx, b, spots } of jobs) {
+    const at = spots.find(p => placed.every(o => p.x + b.width + gap <= o.x || o.x + o.w + gap <= p.x || p.y + b.height <= o.y || o.y + o.h <= p.y));
+    if (!at) { tx.remove(); continue; }
+    placed.push({ x: at.x, y: at.y, w: b.width, h: b.height });
+    if (at.x !== b.x || at.y !== b.y) tx.setAttribute('transform', 'translate(' + (at.x - b.x).toFixed(1) + ' ' + (at.y - b.y).toFixed(1) + ')');
+  }
 }
 $('lpTable').addEventListener('click', () => { stageView = 'table'; stagePage = 0; renderLab(); });
 $('lpMapBtn').addEventListener('click', () => { stageView = 'map'; renderLab(); });
