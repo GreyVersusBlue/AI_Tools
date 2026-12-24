@@ -436,7 +436,7 @@ export const PARTS = {
   2: ['049', '064', '092', '097', '118', '120', '121', '098', '100', '107', '108', '117', '090', '141', '146', '147', '150', '126', '143'],
   3: ['076', '051', '070', '018', '096', '133', '122', '129', '109', '137', '082', '138', '159', '160', '102', '139', '013'],
   4: ['077', '019', '017', '046', '130', '135', '136', '123', '099', '113', '124', '151', '144', '088', '047', '048', '153', '158'],
-  5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154'],
+  5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154', '162'],
 };
 
 export const TOOLS = [
@@ -1803,6 +1803,16 @@ export const TOOLS = [
       { name: 'the worksheet alone', what: 'sheet', pages: [2] },
       { name: 'the key alone', what: 'key', pages: [1] },
     ],
+  },
+  {
+    // 162 (AI-483, WE12): landscape Letter; the week's sheet (five school days by four warm-ups, the sentences only) and its key on a
+    // page of its own. Preview week print builds both into #printArea, and closing the preview (or finishing a print) empties
+    // it again (`clears`), so the key is never in the page behind the board. Nothing is stored.
+    n: '162', file: '162-ela-warmup.html', clears: true, piece: '.ew-sheet', paper: [LETTER[1], LETTER[0]],
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' week and key', label: 'Preview week print' }],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printWeek, onClose: dropWeek \}\)/],
+    store: () => [],
+    states: [{ name: 'a first visit: the sheet and its key', pages: [2] }],
   },
   {
     // 156 (AI-455, WM01): portrait Letter; a seeded sheet of 4 or 6 graphs, each with a box for its equation, on one page, and its
