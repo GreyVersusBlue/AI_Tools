@@ -305,23 +305,6 @@
     });
   }
 
-  /** True when the stored bank (`raw`, the string under gvb-question-bank) has anything the bank's reader would
-      drop, so that saving over it would lose it (030's arrival card, bankHasUnreadable(), the same test). */
-  function bankUnreadable(raw, QB) {
-    if (raw == null || raw === '') return false;
-    try {
-      var o = JSON.parse(raw), d = o && o.data;
-      if (!d || typeof d !== 'object' || Array.isArray(d)) return true;
-      if (d.questions !== undefined && !Array.isArray(d.questions)) return true;
-      if (d.sets !== undefined && !Array.isArray(d.sets)) return true;
-      if (Array.isArray(d.questions) && (d.questions.length > QB.list().length || d.questions.some(function (q) {
-        return !q || typeof q !== 'object' || Array.isArray(q) || (q.prompt !== undefined && typeof q.prompt !== 'string');
-      }))) return true;
-      if (Array.isArray(d.sets) && d.sets.length > QB.namedSets().length) return true;
-      return false;
-    } catch (e) { return true; }
-  }
-
   /* ---- undo that keeps later work ---- */
 
   /** Removes question `i`; returns the op that puts it back: where it was, by the question before it. */
@@ -353,7 +336,7 @@
     LINES: LINES, ANSWER: ANSWER, NO_TITLE: NO_TITLE, NO_NAME: NO_NAME,
     cleanTitle: cleanTitle, titleText: titleText, parseNames: parseNames, possessive: possessive, fill: fill, usesName: usesName,
     pool: pool, generate: generate, remake: remake, refill: refill, blankDoc: blankDoc, normalize: normalize, isEmpty: isEmpty,
-    newSid: newSid, defaultSetName: defaultSetName, bankId: bankId, bankQuestions: bankQuestions, bankPlan: bankPlan, bankUnreadable: bankUnreadable,
+    newSid: newSid, defaultSetName: defaultSetName, bankId: bankId, bankQuestions: bankQuestions, bankPlan: bankPlan,
     removeAt: removeAt, restoreDelete: restoreDelete, clearAll: clearAll, restoreClear: restoreClear
   };
 })(typeof window !== 'undefined' ? window : globalThis);

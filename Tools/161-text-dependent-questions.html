@@ -850,7 +850,7 @@
     closeReview();
     var setName = els.setName.value.replace(/\s+/g, ' ').trim().slice(0, 120);
     if (!QB) { setBankStatus('The question bank is not available in this browser.', true); return; }
-    if (C.bankUnreadable(bankRaw(), QB)) { setBankStatus(UNREADABLE, true); return; }
+    if (QB.bankUnreadable(bankRaw())) { setBankStatus(UNREADABLE, true); return; }
     var bank = QB.peek(), sets = QB.namedSets({ peek: true });
     var questions = C.bankQuestions(doc, bank);
     if (!questions.length) { setBankStatus('There are no questions to send yet.', true); return; }
@@ -898,7 +898,7 @@
     closeReview();
     // What is stored is what was shown: a set or a bank edited since is reviewed again.
     if (send.key !== sendKey() || send.rawBefore !== bankRaw()) { setBankStatus('The set or your bank changed after that was worked out, so nothing was added. Press Review again.', true); return; }
-    if (C.bankUnreadable(bankRaw(), QB)) { setBankStatus(UNREADABLE, true); return; }
+    if (QB.bankUnreadable(bankRaw())) { setBankStatus(UNREADABLE, true); return; }
     var res = QB.importQuestions(send.questions, { sets: [{ name: send.setName, items: send.questions.map(function (q) { return q.id; }) }] });
     if (!res.ok) {
       setBankStatus(res.newer

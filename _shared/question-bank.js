@@ -977,6 +977,31 @@
     return bank;
   }
 
+  /** True when the stored bank has an entry or a named set that reading it would drop (a bank whose
+      questions are an object, broken JSON, a question that is not a record, a prompt that is not text): the
+      reader keeps only what it can read and a save writes back only that, so saving over it would delete what
+      the teacher still has on disk. Every page that adds to the bank asks this first and, on true, adds
+      nothing and leaves the bytes alone. `raw` is the string under KEY; with no argument it is read from
+      localStorage. Writes nothing (it counts with read(), which adopts and stores nothing). */
+  function bankUnreadable(raw) {
+    if (raw === undefined) {
+      try { raw = global.localStorage.getItem(KEY); } catch (e) { return false; }
+    }
+    if (raw === null || raw === undefined || raw === '') return false;
+    try {
+      var o = JSON.parse(raw), d = o && o.data;
+      if (!d || typeof d !== 'object' || Array.isArray(d)) return true;
+      if (d.questions !== undefined && !Array.isArray(d.questions)) return true;
+      if (d.sets !== undefined && !Array.isArray(d.sets)) return true;
+      var held = read();
+      if (Array.isArray(d.questions) && (d.questions.length > held.questions.length || d.questions.some(function (q) {
+        return !q || typeof q !== 'object' || Array.isArray(q) || (q.prompt !== undefined && typeof q.prompt !== 'string');
+      }))) return true;
+      if (Array.isArray(d.sets) && d.sets.length > held.sets.length) return true;
+      return false;
+    } catch (e) { return true; }
+  }
+
   /** 030's old key, as it lies: a list, or [] for anything else. */
   function readLegacy() {
     needStore();
@@ -1186,6 +1211,7 @@
     COLUMNS: COLUMNS,
     makeId: makeId,
     normalize: normalize,
+    bankUnreadable: bankUnreadable,
     validate: validate,
     fromLegacy: fromLegacy,
     toLegacy: toLegacy,
