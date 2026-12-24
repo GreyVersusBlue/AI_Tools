@@ -223,31 +223,34 @@
   .present-sub { font-size: 24px; color: #b9c2cf; margin: 0; text-align: center; }
   .present-lines { list-style: none; margin: 0 auto; padding: 0; max-width: 72rem; }
   .present-line { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; gap: .6em; align-items: baseline; padding: .25em .6em; border-left: 6px solid transparent; margin-bottom: .1em; font-size: var(--pfs); line-height: 1.25; }
-  #presentStage.tight { padding-left: .5rem; padding-right: .5rem; }
-  #presentStage.tight .present-line { padding: 0 .3em; margin-bottom: 0; line-height: 1.05; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: .3em; }
-  #presentStage.tight .present-words sup { line-height: 0; }
-  #presentStage.tight .present-title { font-size: 1.7rem; }
-  #presentStage.tight .present-head { margin-bottom: .2rem; }
+  #presentStage.lv-compact .present-line { padding: .1em .3em; margin-bottom: 0; line-height: 1.15; }
+  #presentStage.lv-tight { padding-left: .5rem; padding-right: .5rem; }
+  #presentStage.lv-tight .present-line { padding: 0 .3em; margin-bottom: 0; line-height: 1.05; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: .3em; }
+  #presentStage.lv-tight .present-title { font-size: 1.7rem; }
+  #presentStage.lv-tight .present-head { margin-bottom: .2rem; }
   .present-line.st-match { border-left-color: #6cc07a; }
   .present-line.st-close { border-left-color: #e0a24a; }
   .present-rhyme { color: #8fb4d6; font-weight: 800; text-align: center; }
   .present-words { font-family: Georgia, "Times New Roman", serif; display: flex; flex-wrap: wrap; gap: 0 .35em; }
   .present-words span { white-space: nowrap; }
   .present-words sup { font-family: "Segoe UI", system-ui, sans-serif; font-size: max(24px, .5em); color: #8fb4d6; font-weight: 700; margin-left: .1em; }
-  .present-total { font-size: max(24px, .55em); color: #dbe7f3; max-width: 11em; text-align: right; }
+  .present-total { font-size: max(24px, .55em); color: #dbe7f3; white-space: nowrap; text-align: right; }
   .present-note { grid-column: 2 / -1; font-size: max(24px, .55em); color: #b9c2cf; }
   .present-total.differs { color: #f4f6fa; font-weight: 600; }
   .present-empty { text-align: center; color: #8b95a6; font-style: italic; font-size: 1.5rem; }
   /* Present, Meter view: one line at a time, its marks above the syllables of each word, and its name */
-  .pm-count { font-size: 24px; color: #b9c2cf; text-align: center; margin: 0 0 .3rem; }
-  .pm-line { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em .7em; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 3.4vw, 3.2rem); line-height: 1.12; margin: .2rem 0 .5rem; }
+  #presentStage.meterview { --pms: 48px; }
+  #presentStage.meterview .present-content { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  #presentStage.meterview .present-head { margin-bottom: .6rem; }
+  .pm-line { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em .7em; font-family: Georgia, "Times New Roman", serif; font-size: var(--pms); line-height: 1.12; margin: .2rem 0 .5rem; }
   .pm-w { display: flex; flex-direction: column; align-items: center; }
   .pm-m { font-size: .85em; letter-spacing: .3em; padding-left: .3em; color: #8fb4d6; font-weight: 700; white-space: pre; min-height: 1.1em; }
   .pm-t { white-space: nowrap; }
-  .pm-name { text-align: center; font-size: clamp(2rem, 4.4vw, 3.6rem); font-weight: 800; margin: .2rem 0; line-height: 1.1; }
-  .pm-name.is-left { font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 600; color: #dbe7f3; }
-  .pm-feet { text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.6rem, 2.6vw, 2.2rem); color: #dbe7f3; margin: .1rem 0; }
+  .pm-name { text-align: center; font-size: max(24px, calc(var(--pms) * 1.15)); font-weight: 800; margin: .2rem 0; line-height: 1.1; }
+  .pm-name.is-left { font-size: max(24px, calc(var(--pms) * .7)); font-weight: 600; color: #dbe7f3; }
+  .pm-feet { text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: max(24px, calc(var(--pms) * .65)); color: #dbe7f3; margin: .1rem 0; }
   .pm-notes { text-align: center; font-size: 24px; color: #b9c2cf; margin: .2rem auto 0; max-width: 60rem; line-height: 1.25; }
+  .pm-key { text-align: center; font-size: 24px; color: #b9c2cf; margin: .5rem 0 0; }
 
   /* ---- the printed sheets (on paper, or in the preview) ---- */
   .pt-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
@@ -273,14 +276,16 @@
   .pt-sheet.tpcastt td.tp-q b { display: block; font-size: 11pt; margin-bottom: 2pt; }
   .pt-sheet.tpcastt td.tp-a { font-size: 10.5pt; }
   .pt-sheet.tpcastt.blank td.tp-a { height: 1.05in; }
-  .pt-sheet .pt-marked { font-family: Georgia, "Times New Roman", serif; font-size: 12pt; margin: 0 0 8pt; padding: 6pt 8pt; border: .8pt solid #000; }
-  .pt-marked .pm-row { display: flex; justify-content: space-between; gap: 10pt; align-items: flex-end; break-inside: avoid; margin: 0 0 3pt; }
-  .pt-marked .pm-words { display: flex; flex-wrap: wrap; gap: 0 5pt; min-width: 0; }
+  .pt-sheet .pt-marked { font-family: Georgia, "Times New Roman", serif; font-size: 11pt; margin: 0 0 8pt; padding: 6pt 8pt; border: .8pt solid #000; }
+  .pt-marked .pm-row { display: flex; justify-content: space-between; gap: 8pt; align-items: flex-end; break-inside: avoid; margin: 0 0 2pt; }
+  .pt-marked .pm-words { display: flex; flex-wrap: wrap; gap: 0 4pt; min-width: 0; }
   .pt-marked .pw { display: inline-flex; flex-direction: column; align-items: center; }
-  .pt-marked .pwm { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; font-weight: 700; letter-spacing: 2pt; padding-left: 2pt; min-height: 12pt; white-space: pre; }
-  .pt-marked .pn { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; font-weight: 700; text-align: right; flex: none; max-width: 38%; }
-  .pt-marked .pm-gap { height: 8pt; }
-  .pt-sheet.marked .pt-marked { border: 0; padding: 0; font-size: 14pt; }
+  .pt-marked .pwm { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; font-weight: 700; letter-spacing: 1.5pt; padding-left: 1.5pt; min-height: 10pt; line-height: 10pt; white-space: pre; }
+  .pt-marked .pwt { white-space: nowrap; line-height: 1.15; }
+  .pt-marked .pn { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; font-weight: 700; text-align: right; flex: none; max-width: 30%; }
+  .pt-marked .pm-gap { height: 6pt; }
+  .pt-sheet.marked .pt-marked { border: 0; padding: 0; font-size: 12pt; }
+  .pt-sheet.marked.dense .pt-marked { font-size: 10.5pt; }
   .pt-sheet.tpcastt .pt-poem { font-family: Georgia, "Times New Roman", serif; font-size: 11pt; white-space: pre-wrap; margin: 0 0 8pt; padding: 6pt 8pt; border: .8pt solid #000; break-inside: avoid; }
 </style>
 </head>
@@ -349,6 +354,7 @@
     <h2 id="meterHead">Meter</h2>
     <p class="hint" id="meterHint">Mark each syllable as stressed or unstressed and the line is named from your marks. The tool never guesses a stress and never says a line is wrong: it only says what your marks scan as. A word's syllable count is a guess too: click the word to change it, and the marks on your other words stay.</p>
     <p class="mt-keys" id="meterKeys">Click a syllable to step it through stressed, unstressed and not marked. Or move with the arrow keys and press S for stressed, U for unstressed, Backspace to clear.</p>
+    <p class="mt-keys" id="meterLegend"><b>/</b> stressed, <b>∪</b> unstressed, <b>·</b> not marked yet.</p>
     <p class="mt-form" id="meterForm" hidden></p>
     <div class="mt-bar">
       <button type="button" class="secondary" id="undoMarksBtn" hidden>Undo last mark change</button>
@@ -676,6 +682,7 @@
 
   /* ---------- Meter: a chip for every syllable (WE14) ---------- */
   var GLYPH = { '/': '/', 'x': '\u222A', '.': '·' };
+  var KEY_TEXT = '/ stressed \u00B7 \u222A unstressed';
   var STATE_WORD = { '/': 'stressed', 'x': 'unstressed', '.': 'not marked yet' };
   var undoStack = [];
   var active = { at: -1, wi: 0, si: 0 };      // the chip with the one tab stop
@@ -695,17 +702,21 @@
   }
   function updateMarkControls() {
     var any = M.hasMarks(doc);
-    els.undoMarksBtn.hidden = !undoStack.length;
+    var top = undoStack[undoStack.length - 1];
+    els.undoMarksBtn.hidden = !(top && top.key === textKey());
     els.clearMarksBtn.hidden = !any;
     els.printMarks.disabled = !any;
     if (!any) els.printMarks.checked = false;
     els.previewMarkedBtn.disabled = els.printMarkedBtn.disabled = !any;
     els.markedHint.textContent = any ? 'The poem with your stress marks above its syllables and the name of each line\'s meter.' : 'Mark some syllables in the Meter card first; the marks and meter names are what this prints.';
   }
-  function pushUndo() { undoStack.push(M.marksJSON(doc)); if (undoStack.length > 80) undoStack.shift(); }
+  function textKey() { return doc.lines.join('\n'); }
+  function pushUndo() { undoStack.push({ key: textKey(), json: M.marksJSON(doc) }); if (undoStack.length > 80) undoStack.shift(); }
+  var memo = M.textMemo();
   function afterMarks() { saveDoc(); renderMeter(); }
 
   function renderMeter() {
+    memo.remember(doc.lines, doc.stresses);
     var P = window.PtMeter, rows = M.meterRows(doc), list = els.meterList;
     list.textContent = '';
     els.meterEmpty.hidden = rows.length > 0;
@@ -759,13 +770,13 @@
       var notes = [];
       if (m && m.notes) notes = notes.concat(m.notes);
       if (m && m.alt) notes.push('The same marks can also be read as ' + m.alt + '.');
-      if (m && (m.state === 'mixed' || m.state === 'mostly' || m.state === 'short' || m.state === 'long') && m.detail) notes.push(m.detail);
+      if (m && (m.state === 'mixed' || m.state === 'mostly') && m.detail) notes.push(m.detail);
       if (notes.length) res.appendChild(el('p', 'mt-notes', notes.join(' ')));
       if (row.anyMark) {
         var cl = el('button', 'secondary mt-clear', 'Clear marks on this line');
         cl.type = 'button';
         cl.setAttribute('aria-label', 'Clear the marks on line ' + (row.index + 1));
-        cl.addEventListener('click', function () { pushUndo(); M.clearLineMarks(doc, row.at); afterMarks(); });
+        cl.addEventListener('click', function () { pushUndo(); M.clearLineMarks(doc, row.at); pendingFocus = { at: row.at, wi: 0, si: 0 }; afterMarks(); });
         res.appendChild(cl);
       }
       li.appendChild(res);
@@ -830,14 +841,19 @@
     if (to) { setActive(to); to.focus(); }
   });
   els.undoMarksBtn.addEventListener('click', function () {
-    if (!undoStack.length) return;
-    M.setMarksJSON(doc, undoStack.pop());
+    var top = undoStack[undoStack.length - 1];
+    if (!top || top.key !== textKey()) return;
+    undoStack.pop();
+    M.setMarksJSON(doc, top.json);
     afterMarks();
     var t = els.meterList.querySelector('.mt-chip[tabindex="0"]'); if (t) t.focus();
   });
   els.clearMarksBtn.addEventListener('click', function () {
     if (!M.hasMarks(doc)) return;
-    pushUndo(); M.clearAllMarks(doc); afterMarks();
+    pushUndo(); M.clearAllMarks(doc);
+    var firstRow = M.counted(doc)[0];
+    if (firstRow) pendingFocus = { at: firstRow.at, wi: 0, si: 0 };
+    afterMarks();
   });
 
   /* ---------- TPCASTT on screen ---------- */
@@ -877,7 +893,7 @@
     M.STEPS.forEach(function (s) { document.getElementById('tp-' + s.key).value = doc.analysis[s.key]; });
     refreshSwitch();
     refreshForm();
-    undoStack = []; active = { at: -1, wi: 0, si: 0 };
+    undoStack = []; memo.clear(); active = { at: -1, wi: 0, si: 0 };
     renderCounted();
     renderMeter();
   }
@@ -886,7 +902,13 @@
   buildTp();
   els.formSelect.addEventListener('change', function () { doc.form = els.formSelect.value; saveDoc(); refreshForm(); renderCounted(); renderMeter(); });
   els.titleInput.addEventListener('input', function () { doc.title = els.titleInput.value; saveDoc(); renderCounted(); });
-  els.linesInput.addEventListener('input', function () { M.setLines(doc, M.textToLines(els.linesInput.value)); undoStack = []; saveDoc(); renderCounted(); renderMeter(); });
+  els.linesInput.addEventListener('input', function () {
+    var nl = M.textToLines(els.linesInput.value);
+    // the text is one this poem has read before (Ctrl+Z, or the passage typed back): its words come back with their marks
+    if (memo.has(nl)) { doc.lines = nl; M.restoreMarks(doc, memo.recall(nl)); }
+    else M.setLines(doc, nl, els.linesInput.selectionStart);
+    saveDoc(); renderCounted(); renderMeter();
+  });
 
   els.projSwitch.addEventListener('change', function () {
     var d = loadDoc(els.projSwitch.value);
@@ -913,16 +935,24 @@
   });
 
   /* ---------- Present ---------- */
-  var showCounts = true, presentView = 'poem', meterAt = 0;
+  var userCounts = true, autoCountsOff = false, forceCounts = false, presentView = 'poem', meterAt = 0;
+  function piece(parts) { return parts.before + parts.text + parts.after; }
+  function countsShown() { return userCounts && !autoCountsOff; }
+  function syncCountsBtn() {
+    els.presentCountsBtn.setAttribute('aria-pressed', countsShown() ? 'true' : 'false');
+    els.presentCountsBtn.textContent = countsShown() ? 'Hide word counts' : 'Show word counts';
+  }
   function renderPresent() {
     var box = els.presentContent;
     box.textContent = '';
     var hasMarks = M.hasMarks(doc);
     if (!hasMarks) presentView = 'poem';
+    els.presentStage.classList.toggle('meterview', presentView === 'meter');
     els.presentViewBtn.hidden = !hasMarks;
     els.presentViewBtn.textContent = presentView === 'meter' ? 'Poem view' : 'Meter view';
     els.presentPrevBtn.hidden = els.presentNextBtn.hidden = presentView !== 'meter';
     els.presentCountsBtn.hidden = presentView === 'meter';
+    syncCountsBtn();
     var head = el('div', 'present-head');
     head.appendChild(el('h2', 'present-title', doc.title.trim() || 'Untitled'));
     box.appendChild(head);
@@ -935,10 +965,10 @@
       var st = row.letter ? (row.letter.ok ? 'match' : 'off') : row.status;
       var li = el('li', 'present-line st-' + st);
       li.appendChild(el('span', 'present-rhyme', row.rhyme));
-      var ws = el('span', 'present-words');
-      row.words.forEach(function (w) {
-        var sp = el('span', '', w.text);
-        if (showCounts && row.unit !== 'words') sp.appendChild(el('sup', '', String(w.n) + (w.unsure ? '?' : '')));
+      var ws = el('span', 'present-words'), parts = M.wordParts(row.text);
+      row.words.forEach(function (w, wi) {
+        var sp = el('span', '', parts[wi] ? piece(parts[wi]) : w.text);
+        if (countsShown() && row.unit !== 'words') sp.appendChild(el('sup', '', String(w.n) + (w.unsure ? '?' : '')));
         ws.appendChild(sp);
       });
       li.appendChild(ws);
@@ -955,7 +985,7 @@
     var rows = M.meterRows(doc);
     if (!rows.length) { box.appendChild(el('p', 'present-empty', 'No lines yet.')); return; }
     meterAt = Math.max(0, Math.min(rows.length - 1, meterAt));
-    var row = rows[meterAt], m = row.meter;
+    var row = rows[meterAt], m = row.meter, parts = M.wordParts(row.text);
     head.appendChild(el('p', 'present-sub', F.get(doc.form).name + ' · line ' + (meterAt + 1) + ' of ' + rows.length));
     els.presentPrevBtn.disabled = meterAt === 0;
     els.presentNextBtn.disabled = meterAt === rows.length - 1;
@@ -963,32 +993,65 @@
     row.words.forEach(function (w, wi) {
       var c = el('span', 'pm-w');
       c.appendChild(el('span', 'pm-m', glyphs(row.wordMarks[wi], ' ')));
-      c.appendChild(el('span', 'pm-t', w.text));
+      c.appendChild(el('span', 'pm-t', parts[wi] ? piece(parts[wi]) : w.text));
       line.appendChild(c);
     });
     box.appendChild(line);
     var named = m.state === 'named' || m.state === 'mostly';
-    var nm = el('p', 'pm-name' + (named || m.state === 'mixed' ? '' : ' is-left'), resultText(m, row));
-    box.appendChild(nm);
+    box.appendChild(el('p', 'pm-name' + (named || m.state === 'mixed' ? '' : ' is-left'), resultText(m, row)));
     if (named) box.appendChild(el('p', 'pm-feet', feetText(m.feet)));
     var notes = [];
     if (m.notes) notes = notes.concat(m.notes);
     if (m.alt) notes.push('The same marks can also be read as ' + m.alt + '.');
-    if (m.state === 'mixed' || m.state === 'mostly' || m.state === 'short' || m.state === 'long') notes.push(m.detail);
+    if (m.state === 'mixed' || m.state === 'mostly') notes.push(m.detail);
     if (notes.length) box.appendChild(el('p', 'pm-notes', notes.join(' ')));
+    box.appendChild(el('p', 'pm-key', KEY_TEXT));
   }
-  /* Shrink the poem view until the whole poem is in the window (never under 24 px); a very long poem scrolls. */
+  /* Size the view to the window: the largest type in which everything fits, never under 24 px. */
+  function fits(st) { return st.scrollHeight <= st.clientHeight + 1 && st.scrollWidth <= st.clientWidth + 1; }
+  function largest(st, prop, lo, hi) {
+    var best = lo;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      st.style.setProperty(prop, mid + 'px');
+      if (fits(st)) { best = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    st.style.setProperty(prop, best + 'px');
+    return best;
+  }
+  var LEVELS = ['', 'lv-compact', 'lv-tight'];
+  function setLevel(st, lv) { LEVELS.forEach(function (c) { if (c) st.classList.toggle(c, c === lv); }); }
+  function fitPoem(st, levels) {
+    var bestSize = 0, bestLv = '';
+    levels.forEach(function (lv) {
+      setLevel(st, lv);
+      var size = largest(st, '--pfs', 24, 64);
+      if (size > bestSize) { bestSize = size; bestLv = lv; }
+    });
+    setLevel(st, bestLv);
+    st.style.setProperty('--pfs', bestSize + 'px');
+    return bestSize;
+  }
   function fitPresent() {
     var st = els.presentStage;
-    st.classList.remove('tight');
-    st.style.setProperty('--pfs', '40px');
-    if (presentView === 'meter') return;
-    var sizes = [40, 36, 32, 30, 28, 26, 24];
-    for (var i = 0; i < sizes.length; i++) {
-      st.style.setProperty('--pfs', sizes[i] + 'px');
-      if (st.scrollHeight <= st.clientHeight + 1 && st.scrollWidth <= st.clientWidth + 1) return;
+    if (!st.classList.contains('active')) return;
+    if (presentView === 'meter') { setLevel(st, ''); largest(st, '--pms', 24, 110); return; }
+    // Word counts need the roomy spacing (their small numbers stand above the line). They stay while the poem can be set
+    // at least as large as the old Present set it (2.6vw, 20.8 to 40 px); otherwise they leave by themselves, if that
+    // buys larger type, and the button says "Show word counts".
+    if (countsShown() && forceCounts) { fitPoem(st, ['']); return; }
+    if (countsShown()) {
+      var withCounts = fitPoem(st, ['']), want = Math.min(40, Math.max(20.8, window.innerWidth * 0.026));
+      if (withCounts >= want) return;
+      autoCountsOff = true;
+      renderPresent();
+      if (fitPoem(st, LEVELS) > withCounts) return;
+      autoCountsOff = false;
+      renderPresent();
+      fitPoem(st, ['']);
+      return;
     }
-    st.classList.add('tight');
+    fitPoem(st, LEVELS);
   }
   function redrawPresent() { renderPresent(); fitPresent(); }
   var presentStage = Stage.mount(els.presentStage, {
@@ -1007,15 +1070,15 @@
     els.presentStage.classList.add('active');
     els.presentStage.setAttribute('aria-hidden', 'false');
     presentView = M.hasMarks(doc) && presentView === 'meter' ? 'meter' : 'poem';
+    autoCountsOff = false; forceCounts = false;
     redrawPresent();
     presentStage.enter();
     redrawPresent();
   }
   els.presentBtn.addEventListener('click', enterPresent);
   els.presentCountsBtn.addEventListener('click', function () {
-    showCounts = !showCounts;
-    els.presentCountsBtn.setAttribute('aria-pressed', showCounts ? 'true' : 'false');
-    els.presentCountsBtn.textContent = showCounts ? 'Hide word counts' : 'Show word counts';
+    if (countsShown()) { userCounts = false; forceCounts = false; autoCountsOff = false; }
+    else { userCounts = true; autoCountsOff = false; forceCounts = true; }
     redrawPresent();
   });
   els.presentViewBtn.addEventListener('click', function () {
@@ -1099,10 +1162,11 @@
       var r = byAt[at];
       if (!r) { box.appendChild(el('div', 'pm-gap')); continue; }
       var ln = el('div', 'pm-row'), ws = el('div', 'pm-words');
+      var parts = M.wordParts(r.text);
       r.words.forEach(function (w, wi) {
         var c = el('span', 'pw');
         c.appendChild(el('span', 'pwm', glyphs(r.wordMarks[wi], ' ')));
-        c.appendChild(el('span', 'pwt', w.text));
+        c.appendChild(el('span', 'pwt', parts[wi] ? piece(parts[wi]) : w.text));
         ws.appendChild(c);
       });
       ln.appendChild(ws);
@@ -1118,6 +1182,7 @@
     box.appendChild(el('h3', '', (doc.title.trim() || F.get(doc.form).name) + ': marked'));
     box.appendChild(el('p', 'pt-about', 'Marks: / stressed, \u222A unstressed, \u00B7 not marked. Each name is what the marks scan as.'));
     box.appendChild(markedBlock('pt-marked'));
+    if (doc.lines.filter(function (l) { return l.trim(); }).length > 16) box.className += ' dense';
     return box;
   }
 
@@ -1181,7 +1246,7 @@
     title: 'Share this poem',
     noun: 'this poem',
     filename: function () { return docName || 'poem'; },
-    note: 'The form and the lines travel; the title, your word counts and the TPCASTT answers stay here. Opening the link saves the poem on the receiving device as a new saved poem; nothing already saved there is changed.',
+    note: 'The form and the lines travel; the title, your word counts, your stress marks and the TPCASTT answers stay here. Opening the link saves the poem on the receiving device as a new saved poem; nothing already saved there is changed.',
     successMessage: 'Link copied. Opening it anywhere saves this poem there alongside whatever is already saved.',
     onMessage: function (text, isError) { setNote(text, isError); }
   });

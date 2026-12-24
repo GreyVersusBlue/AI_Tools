@@ -107,6 +107,32 @@
     return out;
   }
 
+  /* A line's words with the punctuation that stood around them, for showing a marked line as it was written:
+     [{ before, text, after }] in the order of PtSyllables.countLine(...).words. Punctuation stuck to a word goes
+     with it; a dash standing alone between spaces goes with the word before it. */
+  function wordParts(text) {
+    text = String(text == null ? '' : text);
+    var re = /[A-Za-z0-9\u2019']+(?:-[A-Za-z0-9\u2019']+)*/g, m, out = [], last = 0;
+    function gap(g, hasPrev) {
+      var r = { after: '', before: '' };
+      if (!g) return r;
+      var lead = /^\s/.test(g), trail = /\s$/.test(g), toks = g.split(/\s+/).filter(Boolean);
+      if (!toks.length) return r;
+      if (!lead && hasPrev) r.after = toks.shift();
+      if (!trail && toks.length) r.before = toks.pop();
+      if (toks.length) r.after += (r.after ? ' ' : (hasPrev ? ' ' : '')) + toks.join(' ');
+      return r;
+    }
+    while ((m = re.exec(text))) {
+      var g = gap(text.slice(last, m.index), out.length > 0);
+      if (out.length) out[out.length - 1].after = g.after; else g.before = text.slice(0, m.index).trim();
+      out.push({ before: out.length ? g.before : g.before, text: m[0], after: '' });
+      last = m.index + m[0].length;
+    }
+    if (out.length) out[out.length - 1].after = text.slice(last).trim();
+    return out;
+  }
+
   /* ---- stress marks (WE14) ---- */
   function hasMarks(d) { return !!(d.stresses && d.stresses.some(Boolean)); }
 
@@ -151,13 +177,19 @@
   function clearAllMarks(d) { delete d.stresses; }
 
   /* The poem's text changed: keep the marks of every line and word that is still there. */
-  function setLines(d, newLines) {
+  function setLines(d, newLines, cursor) {
     var old = d.lines, oldMarks = d.stresses || null;
     d.lines = newLines;
     var P = meter();
     if (!P || !oldMarks) { delete d.stresses; return; }
-    var m = P.reconcile(old, oldMarks, newLines);
+    var m = P.reconcile(old, oldMarks, newLines, cursor);
     if (m) d.stresses = m; else delete d.stresses;
+  }
+  /* Put marks (as stored: an array parallel to the lines, or null) back on a poem. */
+  function restoreMarks(d, marks) {
+    var P = meter();
+    var st = marks && P ? d.lines.map(function (_, i) { return P.cleanEntry(marks[i]); }) : null;
+    if (st && st.some(Boolean)) d.stresses = st; else delete d.stresses;
   }
   function marksJSON(d) { return JSON.stringify(d.stresses || null); }
   function setMarksJSON(d, json) {
@@ -202,12 +234,15 @@
     textToLines: textToLines,
     linesToText: linesToText,
     counted: counted,
+    wordParts: wordParts,
     meterRows: meterRows,
     hasMarks: hasMarks,
     setMark: setMark,
     clearLineMarks: clearLineMarks,
     clearAllMarks: clearAllMarks,
     setLines: setLines,
+    restoreMarks: restoreMarks,
+    textMemo: function () { return meter() ? meter().textMemo() : { remember: function () {}, has: function () { return false; }, recall: function () { return null; }, clear: function () {} }; },
     marksJSON: marksJSON,
     setMarksJSON: setMarksJSON,
     sample: sample

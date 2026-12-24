@@ -130,8 +130,11 @@
   /* What a refrain line is compared by: capitals, runs of spaces, curly quotes and any punctuation at the
      END of the line do not count. Punctuation inside the line does. */
   function refrainKey(text) {
-    return String(text == null ? '' : text).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
-      .replace(/\s+/g, ' ').trim().replace(/[\s.,;:!?\u2026\u2013\u2014\-"')\]]+$/, '').trim();
+    var t = String(text == null ? '' : text).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
+      .replace(/\s+/g, ' ').trim();
+    t = t.replace(/^["(\[]+/, '');                                   // quotation marks and brackets around the line
+    if (/^'/.test(t) && /'[\s.,;:!?\u2026\u2013\u2014\-"')\]]*$/.test(t)) t = t.slice(1);   // a single-quoted line, not "'Twas"
+    return t.replace(/[\s.,;:!?\u2026\u2013\u2014\-"')\]]+$/, '').trim();
   }
 
   /* For a form with refrains and the counted lines' texts (non-blank lines in order): one entry per line,
