@@ -470,15 +470,15 @@
     if (show.el) out.push(elasticityWords(m));
     return out.join(' ');
   }
-  /* the sentence a preset announces: it names what changed and what did not */
-  function presetWords(info) {
+  /* the sentence a preset announces: it names what changed and what did not; the elasticity number only when it may be said */
+  function presetWords(info, showEl) {
     if (!info.ok) return info.why;
     var el = elasticity(info.market), v = info.curve === 'demand' ? el.demand : el.supply;
-    var buyer = info.curve === 'demand';
-    var kind = elasticKind(v);
-    return name(info.curve) + ' is ' + (info.dir > 0 ? 'steeper' : 'flatter') + ' (slope ' + fmtSlope(info.slope) + '). The line turned about E, so the equilibrium stays at ' + fmtP(info.to.p) + ', ' + fmtQ(info.to.q) +
-      '. ' + name(info.curve) + ' elasticity at E is now ' + fmtE(v) + ': ' + kind + ' at this point' +
-      (info.dir > 0 ? '; near E ' + (buyer ? 'buyers' : 'sellers') + ' react less to a change in price.' : '; near E ' + (buyer ? 'buyers' : 'sellers') + ' react more to a change in price.');
+    var who = info.curve === 'demand' ? 'buyers' : 'sellers';
+    return name(info.curve) + ' is ' + (info.dir > 0 ? 'steeper' : 'flatter') + ' (slope ' + fmtSlope(info.slope) + '). The line turned about E, so the equilibrium stays at ' +
+      fmtP(info.to.p) + ', ' + fmtQ(info.to.q) + '. ' +
+      (showEl === false ? 'Near' : name(info.curve) + ' elasticity at E is now ' + fmtE(v) + ': ' + elasticKind(v) + ' at this point; near') +
+      ' E ' + who + ' react ' + (info.dir > 0 ? 'less' : 'more') + ' to a change in price.';
   }
 
   /* ── words ── */

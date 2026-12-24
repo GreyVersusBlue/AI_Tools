@@ -213,7 +213,8 @@ function check(M) {
     } }
   { const els = M.elasticityWords(m0); ok(/at E/.test(els) && !/ is elastic|a elastic line/.test(els) && /at this point/.test(els), 'elasticity words speak of the point E, never of the whole line: ' + els); }
   { const pw = M.presetWords(M.preset(m0, 'demand', 'steeper'));
-    eq(pw, 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at $50.00, 40. Demand elasticity at E is now 0.63: inelastic at this point; near E buyers react less to a change in price.', 'the steeper preset names what changed and what did not'); }
+    eq(pw, 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at $50.00, 40. Demand elasticity at E is now 0.63: inelastic at this point; near E buyers react less to a change in price.', 'the steeper preset names what changed and what did not');
+    eq(M.presetWords(M.preset(m0, 'demand', 'steeper'), false), 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at $50.00, 40. Near E buyers react less to a change in price.', 'with elasticity hidden the number is not said'); }
   { const pw = M.presetWords(M.preset(m0, 'supply', 'flatter'));
     ok(/^Supply is flatter \(slope 0\.5\)\. The line turned about E, so the equilibrium stays at \$50\.00, 40\. Supply elasticity at E is now 2\.5: elastic at this point; near E sellers react more to a change in price\.$/.test(pw), 'the flatter supply preset: ' + pw); }
 
