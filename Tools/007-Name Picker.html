@@ -141,7 +141,7 @@ body.crazy-active .name-card.fading{animation:fadeOutCrazy 0.6s forwards;}
 .combo-display.visible{opacity:1;}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:100;animation:fadeIn 0.3s;}
 @keyframes fadeIn{from{opacity:0;}}
-.modal{background:var(--surface);padding:35px 45px;border-radius:16px;border:4px solid var(--accent2);text-align:center;max-width:92%;box-shadow:0 0 60px var(--accent);animation:pop 0.4s cubic-bezier(0.34,1.56,0.64,1);}
+.modal{background:var(--surface);padding:35px 45px;border-radius:16px;border:4px solid var(--accent2);text-align:center;max-width:92%;max-height:calc(100vh - 24px);overflow-y:auto;box-shadow:0 0 60px var(--accent);animation:pop 0.4s cubic-bezier(0.34,1.56,0.64,1);}
 .modal.crazy{border-width:6px;}
 @keyframes pop{from{transform:scale(0.5);opacity:0;}}
 .rarity-banner{font-family:'Bungee',sans-serif;font-size:1.1em;padding:8px 20px;border-radius:30px;margin-bottom:10px;display:inline-block;letter-spacing:2px;border:2px solid;}
@@ -160,7 +160,7 @@ body.crazy-active .name-card.fading{animation:fadeOutCrazy 0.6s forwards;}
    Calm mode checkbox. Opacity only, no transform, no animation. */
 .calm-flash{position:fixed;inset:0;z-index:60;pointer-events:none;border:10px solid var(--winner);box-sizing:border-box;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,0.16),rgba(255,255,255,0) 55%);}
 .modal.crazy .winner-name{background:linear-gradient(45deg,var(--accent),var(--accent2),var(--highlight),var(--accent));background-size:300% 300%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:gradientShift 2s ease infinite;text-shadow:none;filter:drop-shadow(2px 2px 0 var(--accent));}
-.prompt-task{background:var(--name-bg);padding:12px 18px;border-radius:8px;font-size:1.1em;margin:0 0 20px;border-left:4px solid var(--accent2);}
+.prompt-task{background:var(--name-bg);padding:12px 18px;border-radius:8px;font-size:1.1em;margin:0 0 20px;border-left:4px solid var(--accent2);overflow-wrap:anywhere;}
 .prompt-task-label{font-family:'Bungee',sans-serif;color:var(--accent2);font-size:0.8em;letter-spacing:1px;margin-bottom:4px;}
 .multi-pick-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 20px;max-height:250px;overflow-y:auto;}
 .multi-pick-name{font-family:'Bungee',sans-serif;font-size:1.4em;color:var(--winner);padding:8px 16px;background:var(--name-bg);border-radius:8px;border-left:4px solid var(--accent2);}
@@ -688,6 +688,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       <label for="promptSource" class="option-label">Questions from<small id="promptSourceNote">Your typed prompts below, or the questions in your question bank (write them on Review Game Board). Only the question is shown, never its answer.</small></label>
       <select id="promptSource" style="flex:0 0 auto;max-width:55%;"></select>
     </div>
+    <p id="promptCutNote" class="muted-text" role="status" hidden></p>
     <textarea id="promptsInput" placeholder="Read the next paragraph aloud&#10;Define this vocab word&#10;Give an example from the reading&#10;Make a connection to today's theme" style="min-height:120px;margin-top:10px;"></textarea>
     <div class="button-row">
       <button id="savePrompts" style="background:var(--accent);">✓ Save Prompts</button>
@@ -1251,9 +1252,17 @@ function bankPromptSources(){
   if(!window.QuestionBank)return [];
   try{return QuestionBank.sources({peek:true,named:true}).filter(src=>!src.readOnly&&src.count>0);}catch(e){return [];}
 }
+/* A prompt over qsource.MAX_PROMPT characters is shortened (the middle goes, the last sentence stays). It is said here before the
+   question is ever used, never found out on the projector. */
+function sayCut(n,what){
+  const el=document.getElementById('promptCutNote');
+  if(!el)return;
+  el.hidden=!n;
+  el.textContent=n?n+' of '+what+(n===1?' is':' are')+' longer than '+qsource.MAX_PROMPT.toLocaleString('en-US')+' characters and will be shortened when shown: the middle is left out and the last sentence is kept. Shorten '+(n===1?'it':'them')+' to show '+(n===1?'it':'them')+' whole.':'';
+}
 function loadPromptItems(){
-  if(promptSourceId===null||!window.QuestionBank){promptItems=[];promptBag=null;return;}
-  try{promptItems=qsource.usable(QuestionBank.questionsOf(promptSourceId,{peek:true}));}catch(e){promptItems=[];}
+  if(promptSourceId===null||!window.QuestionBank){promptItems=[];promptBag=null;sayCut(0,'');return;}
+  try{const raw=QuestionBank.questionsOf(promptSourceId,{peek:true});promptItems=qsource.usable(raw);sayCut(qsource.countClipped(raw),'the questions in this set');}catch(e){promptItems=[];sayCut(0,'');}
   if(promptBag)promptBag.reset(promptItems);else promptBag=qsource.createBag(promptItems);
 }
 function refreshPromptSources(){
@@ -1523,7 +1532,9 @@ function loadPrompts(){prompts=store.get('prompts');document.getElementById('pro
 
 function savePrompts(){
   const text=document.getElementById('promptsInput').value;
-  prompts=text.split('\n').map(p=>p.trim()).filter(p=>p.length>0);
+  const lines=text.split('\n').map(p=>p.trim()).filter(p=>p.length>0);
+  prompts=lines.map(p=>qsource.clipPrompt(p));   // what is kept is what is used now, and what the next visit reads
+  if(promptSourceId===null)sayCut(lines.filter(p=>p.length>qsource.MAX_PROMPT).length,'your prompts');
   store.set('prompts',prompts);
   updatePromptsList();
 }

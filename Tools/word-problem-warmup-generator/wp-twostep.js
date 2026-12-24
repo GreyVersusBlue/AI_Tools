@@ -241,12 +241,30 @@
     return ids.length && ids.length < KINDS.length ? ids : undefined;
   }
 
+  /* "Add to question bank" (WM21, AI-474): the sheet's problems as bank questions. A word problem already stands alone, so
+     the prompt is its text; the answer is the key line (the number, and a two-step or topic problem's working in brackets), as
+     the sheet's own key prints it. `topicLabels` maps a topic id to its label for the unit. Pure; nothing here changes a sheet. */
+  var OP_LABEL = { addition: 'Addition', subtraction: 'Subtraction', multiplication: 'Multiplication', division: 'Division', 'two-step': 'Two-step problems' };
+  function bankItems(problems, topicLabels) {
+    var out = [];
+    (Array.isArray(problems) ? problems : []).forEach(function (p) {
+      if (!p || typeof p.text !== 'string' || !p.text.trim() || p.answer == null || p.answer === '') return;
+      var answer = p.work ? p.answer + ' (' + p.work + ')' : String(p.answer);
+      var topic = p.op === 'topic' ? String(p.topic || '') : '';
+      var unit = topic ? (topicLabels && Object.prototype.hasOwnProperty.call(topicLabels, topic) ? topicLabels[topic] : 'Word problems') : (OP_LABEL[p.op] || 'Word problems');
+      var tags = ['math', 'word-problem', topic || String(p.op || 'word-problem')];
+      out.push({ prompt: p.text.trim(), answer: answer, unit: unit, tags: tags });
+    });
+    return out;
+  }
+
   global.WpTwoStep = {
     KINDS: KINDS.map(function (k) { return { id: k.id, ops: k.ops, remainder: !!k.remainder, label: LABELS[k.id] }; }),
     cleanKinds: cleanKinds,
     BAND: BAND,
     makeProblem: makeProblem,
     effectiveMode: effectiveMode,
-    isTwoStep: isTwoStep
+    isTwoStep: isTwoStep,
+    bankItems: bankItems
   };
 })(typeof window !== 'undefined' ? window : globalThis);

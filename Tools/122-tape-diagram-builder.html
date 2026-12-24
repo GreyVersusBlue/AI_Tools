@@ -41,13 +41,25 @@
      the kit's, through print-area.css: #printArea.pk-paper holds one .pk-page with the
      problem, the tapes and, if shown, the steps; or three empty boxes for students to
      draw their own. The open diagram is saved as tapes_working_v1 on the first edit
-     (a first visit writes nothing). No student data; nothing leaves the browser. -->
+     (a first visit writes nothing). No student data; nothing leaves the browser.
+
+     PRACTICE (WM25, AI-479). td-generate.js (TapeGen) makes a problem from a kind and a seed: its text,
+     a td-core model and where the question mark goes. "New problem" loads it with the tape HIDDEN: the
+     stage shows the problem text only, the tape cards and the picture are not in the page at all, and
+     nothing (title, announcement, form, saved record) names the tape or the answer. "Show the tape"
+     draws it with a question mark on the part asked; "Show solution steps" adds the key's working and
+     the answer. The saved diagram carries { gen: { kind, seed } } beside the model, so a reload brings
+     the same problem back, hidden again. Any edit to a practice problem makes it the teacher's own
+     diagram (no question mark, no key). "New problem" asks before it replaces a diagram the teacher
+     changed. "Worksheet" prints 6 or 8 problems with room to work and a key page that draws every tape. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/chart-svg.js"></script>
+<script src="../_shared/rng.js"></script>
 <script src="tape-diagram-builder/td-core.js"></script>
+<script src="tape-diagram-builder/td-generate.js"></script>
 <script src="tape-diagram-builder/td-examples.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -113,10 +125,26 @@
   .stage-bar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
   .stage-bar .keys { color: var(--muted); font-size: .85rem; margin-left: auto; }
 
+  .td-hidden-note { font-size: 1.05rem; color: var(--muted); margin: .2rem 0 .4rem; }
+  .td-answer { font-size: 1.15rem; font-weight: 700; margin: .6rem 0 0; }
+  .seedrow { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: end; }
+
   #stageArea.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2.5vh 3vw; overflow: auto; }
   #stageArea.is-fullscreen .td-problem { font-size: clamp(28px, 2.3vw, 46px); }
   #stageArea.is-fullscreen .td-steps { font-size: clamp(24px, 1.9vw, 40px); }
   #stageArea.is-fullscreen .td-svg { max-height: 56vh; }
+  /* a practice problem on the projector: one column, no scrolling, everything at 24 px or more */
+  #stageArea.is-fullscreen.is-practice { display: flex; flex-direction: column; justify-content: flex-start; padding: 2vh 3vw; }
+  #stageArea.is-fullscreen.is-practice .td-problem { font-size: clamp(24px, 2.1vw, 40px); line-height: 1.3; margin: 0 0 1vh; }
+  #stageArea.is-fullscreen.is-practice .td-sheet { padding: .35rem; flex: 0 1 auto; min-height: 0; }
+  #stageArea.is-fullscreen.is-practice .td-svg { max-height: 64vh; }
+  #stageArea.is-fullscreen.is-practice .td-steps { font-size: clamp(24px, 1.9vw, 40px); line-height: 1.3; margin: 1vh 0 0; padding: .3rem 1rem .3rem 2.2rem; }
+  #stageArea.is-fullscreen.is-practice .td-steps li { margin: 0; }
+  #stageArea.is-fullscreen.is-practice .td-answer { margin: .6vh 0 0; line-height: 1.2; }
+  #stageArea.is-fullscreen.is-practice .stage-bar { margin-top: 1.2vh; }
+  #stageArea.is-fullscreen.is-practice .stage-bar .keys { display: none; }
+  #stageArea.is-fullscreen .td-answer { font-size: clamp(26px, 2.1vw, 44px); }
+  #stageArea.is-fullscreen .td-hidden-note { font-size: clamp(24px, 1.9vw, 40px); }
 
   /* ---- paper (only in #printArea, black on white) ---- */
   #printArea .td-page { color: #000; font-family: Arial, sans-serif; font-size: 12pt; }
@@ -126,6 +154,22 @@
   #printArea .td-page ol { margin: .2in 0 0; padding-left: .3in; font-size: 12pt; }
   #printArea .td-page li { margin: 0 0 .05in; break-inside: avoid; }
   #printArea .td-box { border: 2px solid #000; border-radius: 6px; min-height: 2.3in; margin: 0 0 .25in; }
+  /* the worksheet: whole problems with a work box each, then the key as its own pages */
+  #printArea .td-ws { display: flex; flex-direction: column; height: calc(var(--pk-area-h) - 0.08in); overflow: hidden; }
+  #printArea .td-ws .td-head { display: flex; justify-content: space-between; align-items: baseline; gap: .3in; border-bottom: 1.5px solid #000; padding-bottom: .05in; margin-bottom: .08in; font-size: 11pt; }
+  #printArea .td-ws .td-head b { font-size: 14pt; }
+  #printArea .td-ws .td-who { margin: 0 0 .1in; font-size: 11pt; white-space: nowrap; }
+  #printArea .td-wp { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 0 0 .12in; break-inside: avoid; }
+  #printArea .td-wp .td-q { margin: 0 0 .06in; font-size: 13pt; line-height: 1.3; font-weight: 600; }
+  #printArea .td-wp .td-q span { display: inline-block; min-width: .3in; }
+  #printArea .td-wp .td-work { flex: 1 1 0; min-height: .8in; border: 1.5px solid #000; border-radius: 6px; }
+  #printArea .td-key h2 { font-size: 15pt; margin: 0 0 .1in; }
+  #printArea .td-key .td-ke { break-inside: avoid; page-break-inside: avoid; margin: 0 0 .16in; padding-bottom: .1in; border-bottom: 1px solid #999; }
+  #printArea .td-key .td-ke h3 { font-size: 11pt; margin: 0 0 .04in; }
+  #printArea .td-key .td-ke p { margin: 0 0 .05in; font-size: 11pt; }
+  #printArea .td-key .td-ke svg { width: 5.2in; height: auto; }
+  #printArea .td-key .td-ke ol { margin: .04in 0 0; padding-left: .3in; font-size: 11pt; }
+  #printArea .td-key .td-ke .td-ans { font-weight: 700; margin: .05in 0 0; }
 </style>
 </head>
 <body>
@@ -134,12 +178,32 @@
     <div>
       <a class="back-link" href="../index.html">&larr; Toolkit</a>
       <h1>Tape Diagram Builder</h1>
-      <p class="sub">Split a tape into labelled parts for a ratio, fraction, percent or comparison problem: drag the dividers (or press the arrow keys on one), bracket the total, then show the steps that work out what one unit is worth.</p>
+      <p class="sub">Split a tape into labelled parts for a ratio, fraction, percent or comparison problem: drag the dividers (or press the arrow keys on one), bracket the total, then show the steps that work out what one unit is worth. Or press New problem for a practice problem whose tape stays hidden until you show it.</p>
     </div>
   </div>
 
   <div class="layout">
     <div>
+      <div class="card" id="practiceCard">
+        <h2>Practice problems</h2>
+        <label for="kindSelect">Kind of problem</label>
+        <select id="kindSelect"></select>
+        <label for="seedInput">Seed (the same seed gives the same problem)</label>
+        <input type="text" id="seedInput" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="leave empty for a new one">
+        <div class="btnrow"><button type="button" id="newBtn">New problem</button></div>
+        <p class="hint">The tape stays hidden until you press Show the tape.</p>
+        <fieldset>
+          <legend>Worksheet</legend>
+          <label for="countSelect">Problems on the sheet</label>
+          <select id="countSelect"><option value="6">6 problems</option><option value="8">8 problems</option></select>
+          <p class="hint">Uses the seed above, or a new one if it is empty. The answer key is its own pages.</p>
+          <div class="btnrow">
+            <button type="button" class="secondary" id="sheetPreviewBtn">Preview worksheet</button>
+            <button type="button" class="secondary" id="sheetPrintBtn">Print worksheet</button>
+          </div>
+        </fieldset>
+      </div>
+
       <div class="card">
         <h2>Problem</h2>
         <label for="exampleSelect">Load an example</label>
@@ -154,14 +218,14 @@
         <div class="btnrow"><button type="button" class="secondary" id="clearBtn">Clear</button></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="tapesCard">
         <h2>Tapes</h2>
         <p class="hint">Each part is some equal units, or a fixed amount the problem states. Drag a divider on the picture, or type the units.</p>
         <div id="tapes"></div>
         <div class="btnrow"><button type="button" class="secondary" id="addTapeBtn">Add tape</button></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="totalCard">
         <h2>Total and known amount</h2>
         <fieldset>
           <legend>Bracket</legend>
@@ -212,16 +276,19 @@
         <h2>Diagram</h2>
         <div id="stageArea" class="td-stage" aria-label="The tape diagram">
           <p class="td-problem" id="problemShow" hidden></p>
-          <div class="td-sheet paper-sheet">
+          <p class="td-hidden-note" id="hiddenNote" hidden>The tape is hidden. Press Show the tape to draw it.</p>
+          <div class="td-sheet paper-sheet" id="sheetBox">
             <svg id="svg" class="td-svg" role="group" aria-label="Tape diagram" xmlns="http://www.w3.org/2000/svg"></svg>
           </div>
           <div id="stepsBox" hidden>
             <ol class="td-steps" id="stepsList"></ol>
+            <p class="td-answer" id="answerLine" hidden></p>
           </div>
           <div class="stage-bar">
+            <button type="button" id="tapeBtn" hidden>Show the tape</button>
             <button type="button" id="stepsBtn" aria-expanded="false" aria-controls="stepsBox">Show solution steps</button>
             <button type="button" class="secondary" id="stageBtn">Present fullscreen</button>
-            <span class="keys">F: fullscreen &middot; S: steps (fullscreen) &middot; on a divider: &larr; &rarr;</span>
+            <span class="keys">F: fullscreen &middot; T: tape &middot; S: steps (fullscreen) &middot; on a divider: &larr; &rarr;</span>
           </div>
         </div>
       </div>
@@ -242,7 +309,9 @@
   ['exampleSelect', 'exampleBtn', 'problemInput', 'moneyCheck', 'status', 'clearBtn', 'tapes', 'addTapeBtn',
    'showTotal', 'totalTape', 'totalLabel', 'whereAbove', 'whereBelow', 'knownWhere', 'knownValue',
    'modeDiagram', 'modeBlank', 'paperSelect', 'snapBtn', 'previewBtn', 'printBtn',
-   'stageArea', 'problemShow', 'svg', 'stepsBox', 'stepsList', 'stepsBtn', 'stageBtn', 'printArea'].forEach(function (id) {
+   'stageArea', 'problemShow', 'svg', 'stepsBox', 'stepsList', 'stepsBtn', 'stageBtn', 'printArea',
+   'kindSelect', 'seedInput', 'newBtn', 'countSelect', 'sheetPreviewBtn', 'sheetPrintBtn', 'tapesCard', 'totalCard',
+   'sheetBox', 'hiddenNote', 'answerLine', 'tapeBtn'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -255,15 +324,32 @@
   var showSteps = false;
   var printMode = 'diagram';
   var paper = 'letter';
+  /* a practice problem: { p: TapeGen problem, kind, seed, json: its model as made, shown: tape drawn }.
+     null once the teacher edits the model: it is then an ordinary diagram. */
+  var practice = null;
+  var seedDirty = false;
+  function tapeHidden() { return !!practice && !practice.shown; }
 
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) { model = M.clean(JSON.parse(raw)); }
-    } catch (e) { model = M.blank(); }
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        model = M.clean(parsed);
+        var g = parsed && parsed.gen;
+        if (g && typeof g === 'object' && Number.isSafeInteger(g.seed) && g.seed >= 0 && (g.kind === 'any' || TapeGen.KINDS.some(function (k) { return k.id === g.kind; }))) {
+          var p = TapeGen.fromSeed(g.kind, g.seed);
+          if (JSON.stringify(M.clean(p.model)) === JSON.stringify(model)) practice = { p: p, kind: g.kind, seed: g.seed, json: JSON.stringify(model), shown: false };
+        }
+      }
+    } catch (e) { model = M.blank(); practice = null; }
   }
   function persist() {
-    try { localStorage.setItem(KEY, JSON.stringify(model)); } catch (e) { /* storage full or blocked */ }
+    try {
+      var out = JSON.parse(JSON.stringify(model));
+      if (practice) out.gen = { kind: practice.kind, seed: practice.seed };
+      localStorage.setItem(KEY, JSON.stringify(out));
+    } catch (e) { /* storage full or blocked */ }
   }
 
   /* an edit: new model, steps hidden again, saved, redrawn */
@@ -271,6 +357,7 @@
     opts = opts || {};
     model = M.clean(next);
     showSteps = false;
+    if (practice && JSON.stringify(model) !== practice.json) { practice = null; drawPracticeUI(); say('You changed the problem, so it is now your own diagram: no question mark and no key.'); }
     persist();
     if (opts.form !== false) drawForm();
     drawFixedControls();
@@ -302,10 +389,11 @@
     return t;
   }
   /* shrink to fit `maxW` (about .58 of the size per character), then cut with an ellipsis */
-  function fitText(str, maxW, size, minSize) {
+  function fitText(str, maxW, size, minSize, cw) {
     var s = size;
-    while (s > minSize && str.length * s * 0.58 > maxW) s -= 1;
-    var cap = Math.max(1, Math.floor(maxW / (s * 0.58)));
+    cw = cw || 0.58;
+    while (s > minSize && str.length * s * cw > maxW) s -= 1;
+    var cap = Math.max(1, Math.floor(maxW / (s * cw)));
     var out = str.length > cap ? str.slice(0, Math.max(1, cap - 1)) + '…' : str;
     return { text: out, size: s, cut: out !== str };
   }
@@ -345,26 +433,35 @@
     if (solved && !solved.ok) solved = null;
     var q = solved ? solved.unit : null;
     var T = function (x) { return M.text(x, m.money); };
+    /* a practice problem is drawn to scale (a fixed amount as wide as it is worth) even before the values are
+       shown, with text widths for a bold sans so a label never runs out of its part, and a question mark
+       under the part asked */
+    var CW = opts.practice ? 0.68 : 0.58, ask = opts.practice ? opts.ask : null, sizing = null;
+    if (opts.practice) { sizing = M.solve(m); if (!sizing.ok) sizing = null; }
+    var askVal = null;
+    if (ask && solved) askVal = ask.total ? solved.total : ask.seg == null ? solved.tapes[ask.tape] : solved.values[ask.tape][ask.seg];
 
     var anyLabel = m.tapes.some(function (t) { return t.label.trim(); });
     var labelW = anyLabel ? 150 : 0;
     var rightBracket = m.showTotal && m.total.tape === -1 && m.tapes.length > 1;
-    var rightW = rightBracket ? 190 : 0;
+    var rightW = rightBracket ? (opts.practice ? 240 : 190) : 0;
     var x0 = 20 + labelW, x1 = W - 20 - rightW, avail = x1 - x0;
 
     /* a fixed amount is drawn as wide as it is worth in units when that is known */
+    var qw = q || (sizing ? sizing.unit : null);
     var fw = function (s) {
-      if (!q || q.n === 0) return 1.5;
+      if (!qw || qw.n === 0) return 1.5;
       var r = M.parse(s.fixed);
       if (!r) return 1.5;
-      var w = (r.n / r.d) / (q.n / q.d);
+      var w = (r.n / r.d) / (qw.n / qw.d);
       return Math.max(0.6, Math.min(4, w));
     };
     var widthOf = function (s) { return s.units !== undefined ? s.units : fw(s); };
     var tapeUnits = m.tapes.map(function (t) { return t.segments.reduce(function (a, s) { return a + widthOf(s); }, 0); });
-    var unitW = avail / Math.max(4, Math.max.apply(null, tapeUnits));
+    var unitW = avail / Math.max(opts.practice ? 2 : 4, Math.max.apply(null, tapeUnits));
 
-    var BAR = 66, VAL = (opts.values || m.known.where === 'segment') ? 34 : 14, GAP = 22, BR = 54;
+    var P = !!opts.practice;   /* a practice tape is a little tighter so two tapes still show at full size on the projector */
+    var BAR = P ? 60 : 66, VAL = (opts.values || m.known.where === 'segment' || (P && m.tapes.some(function (t) { return t.segments.some(function (q) { return q.fixed !== undefined && q.label.trim(); }); }))) ? (P ? 30 : 34) : 14, GAP = P ? 18 : 22, BR = P ? 50 : 54, AB = P ? 50 : 54;
     var y = 14;
     var rows = [];
     m.tapes.forEach(function (t, ti) {
@@ -372,6 +469,7 @@
       rows.push({ y: y });
       y += BAR + VAL;
       if (m.showTotal && m.total.tape === ti && m.total.where === 'below') y += BR;
+      if (ask && !ask.total && ask.tape === ti) y += AB;
       y += GAP;
     });
     var H = y - GAP + 10;
@@ -387,9 +485,9 @@
     var geoNow = [];
     m.tapes.forEach(function (t, ti) {
       var row = rows[ti], by = row.y, x = x0;
-      var g = S('g', {}, root);
+      var g = S('g', {}, root), askSpan = null;
       if (t.label.trim()) {
-        var lf = fitText(t.label.trim(), labelW - 16, 24, 14);
+        var lf = fitText(t.label.trim(), labelW - 16, 24, 14, CW);
         var lt = stext(g, 14, by + BAR / 2 + 8, lf.text, lf.size, { anchor: 'start', weight: 700 });
         if (lf.cut) { var ti2 = S('title', {}, lt); ti2.textContent = t.label.trim(); }
       }
@@ -408,8 +506,8 @@
         var fixedQ = s.fixed !== undefined ? M.parse(s.fixed) : null;
         var inbar = s.label.trim() || (fixedQ ? T(fixedQ) : '');
         if (inbar) {
-          var f = fitText(inbar, w - 16, 24, 12);
-          var pw = Math.min(w - 8, f.text.length * f.size * 0.58 + 16);
+          var f = fitText(inbar, w - 16, 24, 12, CW);
+          var pw = Math.min(w - 8, f.text.length * f.size * CW + 16);
           S('rect', { x: x + w / 2 - pw / 2, y: by + BAR / 2 - f.size / 2 - 5, width: pw, height: f.size + 10, rx: 7, fill: '#ffffff', 'fill-opacity': 0.9 }, g);
           var tx = stext(g, x + w / 2, by + BAR / 2 + f.size * 0.35, f.text, f.size, {});
           if (f.cut) { var tt = S('title', {}, tx); tt.textContent = inbar; }
@@ -417,18 +515,29 @@
         var below = null;
         if (solved) below = T(solved.values[ti][si]);
         else if (m.known.where === 'segment' && m.known.tape === ti && m.known.seg === si && M.parse(m.known.value)) below = T(M.parse(m.known.value));
+        else if (P && fixedQ && s.label.trim()) below = T(fixedQ);     /* the part carries its name, so the amount the words give stands under it, before the steps too */
+        if (ask && ask.tape === ti && ask.seg === si) below = null;     /* the bracket under it says ? or the answer */
+        if (ask && ask.tape === ti && ask.seg == null && t.segments.length === 1) below = null;
         if (below !== null) {
-          var bf = fitText(below, w - 6, 22, 11);
-          stext(g, x + w / 2, by + BAR + 26, bf.text, bf.size, { weight: 700, fill: NAVY });
+          var bf = fitText(below, w - 6, P ? 24 : 22, 11, CW);
+          stext(g, x + w / 2, by + BAR + (P ? 24 : 26), bf.text, bf.size, { weight: 700, fill: NAVY });
         }
+        if (ask && ask.tape === ti && ask.seg === si) askSpan = { x: x, w: w };
         x += w;
       });
       geoNow.push(info);
       var tw = x - x0;
+      if (ask && !ask.total && ask.tape === ti) {
+        var aSpan = ask.seg == null ? { x: x0, w: tw } : askSpan, ya = by + BAR + VAL + 6;
+        var alab = askVal ? T(askVal) : '?', af = fitText(alab, Math.max(aSpan.w, 60), 28, 14, CW);
+        S('path', { d: 'M' + (aSpan.x + 2) + ' ' + ya + ' v12 H' + (aSpan.x + aSpan.w - 2) + ' v-12', fill: 'none', stroke: NAVY, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+        stext(g, aSpan.x + aSpan.w / 2, ya + 42, af.text, af.size, { weight: 700, fill: NAVY });
+      }
       /* the bracket round this tape */
       if (m.showTotal && m.total.tape === ti) {
         var lab = m.total.label.trim() || (m.known.where === 'total' && M.parse(m.known.value) ? '= ' + T(M.parse(m.known.value)) : '?');
-        var bf2 = fitText(lab, Math.max(tw, 120), 26, 14);
+        if (ask && ask.total && askVal && m.total.tape === ti) lab = T(askVal);
+        var bf2 = fitText(lab, Math.max(tw, 120), 26, 14, CW);
         if (m.total.where === 'above') {
           S('path', { d: 'M' + x0 + ' ' + (by - 8) + ' v-12 H' + (x0 + tw) + ' v12', fill: 'none', stroke: NAVY, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
           stext(g, x0 + tw / 2, by - 28, bf2.text, bf2.size, { weight: 700, fill: NAVY });
@@ -444,7 +553,8 @@
       var bx = x1 + 14;
       S('path', { d: 'M' + (bx - 8) + ' ' + top + ' h8 V' + bot + ' h-8', fill: 'none', stroke: NAVY, 'stroke-width': 3, 'stroke-linejoin': 'round' }, root);
       var lab2 = m.total.label.trim() || (m.known.where === 'total' && M.parse(m.known.value) ? '= ' + T(M.parse(m.known.value)) : '?');
-      var rf = fitText(lab2, rightW - 30, 26, 14);
+      if (ask && ask.total && askVal) lab2 = T(askVal);
+      var rf = fitText(lab2, rightW - 30, 26, 14, CW);
       stext(root, bx + 16, (top + bot) / 2 + 9, rf.text, rf.size, { anchor: 'start', weight: 700, fill: NAVY });
     }
 
@@ -471,11 +581,37 @@
   }
 
   var idCounter = 0;
+  /* what a practice problem adds to the page: the tape button, the hidden note, the saved-picture button */
+  function drawPracticeUI() {
+    var hid = tapeHidden();
+    els.tapeBtn.hidden = !practice;
+    els.tapeBtn.textContent = practice && practice.shown ? 'Hide the tape' : 'Show the tape';
+    els.stageArea.classList.toggle('is-practice', !!practice);
+    els.hiddenNote.hidden = !hid;
+    els.sheetBox.hidden = hid;
+    els.tapesCard.hidden = hid;
+    els.totalCard.hidden = hid;
+    els.snapBtn.disabled = hid;
+    els.problemInput.readOnly = hid;       /* an edit would end the practice and show the tape */
+    els.moneyCheck.disabled = hid;
+    if (hid) {   /* nothing of the tape stays in the page: not in the picture, the form or its lists */
+      clear(els.svg); clear(els.tapes); clear(els.totalTape); clear(els.knownWhere);
+      els.totalLabel.value = ''; els.knownValue.value = '';
+    }
+  }
   function drawView() {
+    built = false;       /* a sheet built earlier is out of date once anything on the stage changes */
+    drawPracticeUI();
     els.problemShow.hidden = !model.problem.trim();
     els.problemShow.textContent = model.problem;
+    if (tapeHidden()) {
+      els.svg.setAttribute('aria-label', 'Tape diagram, hidden');
+      showSteps = false;
+      drawSteps();
+      return;
+    }
     els.svg.setAttribute('aria-label', 'Tape diagram' + (model.problem.trim() ? ': ' + model.problem.trim() : ''));
-    draw(els.svg, model, { interactive: true, values: showSteps, pre: 'v' });
+    draw(els.svg, model, { interactive: !practice, values: showSteps, pre: 'v', practice: !!practice, ask: practice ? practice.p.ask : null });
     drawSteps();
   }
   function drawSteps() {
@@ -483,12 +619,35 @@
     els.stepsBtn.textContent = showSteps ? 'Hide solution steps' : 'Show solution steps';
     els.stepsBtn.setAttribute('aria-expanded', showSteps ? 'true' : 'false');
     clear(els.stepsList);
+    els.answerLine.hidden = true;
     if (!showSteps) return;
+    if (practice) {
+      practice.p.steps.forEach(function (ln) { els.stepsList.appendChild(el('li', '', ln)); });
+      els.stepsList.classList.remove('nosolve');
+      els.answerLine.textContent = practice.p.answer.line;
+      els.answerLine.hidden = false;
+      return;
+    }
     var st = M.steps(model);
     els.stepsList.classList.toggle('nosolve', !st.ok);
     st.lines.forEach(function (ln) { els.stepsList.appendChild(el('li', '', ln)); });
   }
-  els.stepsBtn.addEventListener('click', function () { showSteps = !showSteps; drawView(); });
+  function toggleSteps() {
+    if (practice && !practice.shown) { practice.shown = true; showSteps = true; drawForm(); drawFixedControls(); }
+    else showSteps = !showSteps;
+    drawView();
+    say(showSteps ? 'Solution steps shown.' : 'Solution steps hidden.');
+  }
+  function toggleTape() {
+    if (!practice) return;
+    practice.shown = !practice.shown;
+    showSteps = false;
+    if (practice.shown) { drawForm(); drawFixedControls(); }
+    drawView();
+    say(practice.shown ? 'The tape is showing.' : 'The tape is hidden.');
+  }
+  els.stepsBtn.addEventListener('click', toggleSteps);
+  els.tapeBtn.addEventListener('click', toggleTape);
 
   /* ---------- dividers: pointer and keyboard, both through moveDivider ---------- */
   var drag = null;
@@ -574,12 +733,14 @@
     mutate(next);
     model = M.clean(next);
     showSteps = false;
+    if (practice && JSON.stringify(model) !== practice.json) { practice = null; say('You changed the problem, so it is now your own diagram: no question mark and no key.'); }
     persist();
     drawFixedControls(true);
     drawView();
   }
 
   function drawForm() {
+    if (tapeHidden()) return;
     clear(els.tapes);
     model.tapes.forEach(function (t, ti) {
       var card = el('div', 'tape-card');
@@ -652,6 +813,10 @@
     var setVal = function (node, v) { if (!(keepFocus && ae === node)) node.value = v; };
     setVal(els.problemInput, model.problem);
     els.moneyCheck.checked = model.money;
+    els.modeDiagram.checked = printMode === 'diagram';
+    els.modeBlank.checked = printMode === 'blank';
+    els.paperSelect.value = paper;
+    if (tapeHidden()) return;
     els.showTotal.checked = model.showTotal;
     if (!keepFocus || ae !== els.totalTape) {
       clear(els.totalTape);
@@ -675,9 +840,6 @@
       els.knownWhere.value = model.known.where === 'segment' ? model.known.tape + ':' + model.known.seg : 'total';
     }
     setVal(els.knownValue, model.known.value);
-    els.modeDiagram.checked = printMode === 'diagram';
-    els.modeBlank.checked = printMode === 'blank';
-    els.paperSelect.value = paper;
   }
 
   els.problemInput.addEventListener('input', function () { typed(function (n) { n.problem = els.problemInput.value; }); });
@@ -706,17 +868,46 @@
   });
   els.clearBtn.addEventListener('click', function () {
     if (!M.isBlank(model) && !window.confirm('Clear the diagram?')) return;
-    model = M.blank(); showSteps = false;
+    model = M.blank(); showSteps = false; practice = null;
     try { localStorage.removeItem(KEY); } catch (e) { /* blocked */ }
     drawForm(); drawFixedControls(); drawView();
     say('Cleared.');
   });
 
+  /* ---------- practice problems ---------- */
+  var KIND_NAMES = {};
+  var anyOpt = el('option', '', 'Any kind (a mix)'); anyOpt.value = 'any'; els.kindSelect.appendChild(anyOpt);
+  TapeGen.KINDS.forEach(function (k) { KIND_NAMES[k.id] = k.name; var o = el('option', '', k.name); o.value = k.id; els.kindSelect.appendChild(o); });
+  els.seedInput.addEventListener('input', function () { seedDirty = true; });
+  function newSeed() { return 1 + Math.floor(Math.random() * 999999); }
+  /* the seed to use: the one typed in the box, else a fresh one; null (and a message) when the box holds junk */
+  function seedFromBox(useTypedOnly) {
+    var t = els.seedInput.value.trim();
+    if ((!useTypedOnly || seedDirty) && t) {
+      if (!/^\d{1,9}$/.test(t)) { say('The seed is a whole number, such as 4821.'); return null; }
+      return +t;
+    }
+    return newSeed();
+  }
+  function newProblem() {
+    var seed = seedFromBox(true);
+    if (seed === null) return;
+    if (!M.isBlank(model) && !(practice && JSON.stringify(model) === practice.json) && !window.confirm('Replace the diagram with a new problem?')) return;
+    var kind = els.kindSelect.value, p = TapeGen.fromSeed(kind, seed);
+    practice = { p: p, kind: kind, seed: seed, json: JSON.stringify(M.clean(p.model)), shown: false };
+    model = M.clean(p.model); showSteps = false;
+    els.seedInput.value = String(seed); seedDirty = false;
+    persist();
+    drawPracticeUI(); drawView();
+    say('New problem (' + KIND_NAMES[p.kind] + ', seed ' + seed + '). The tape is hidden.');
+  }
+  els.newBtn.addEventListener('click', newProblem);
+
   /* ---------- the projector ---------- */
   Stage.mount(els.stageArea, {
     button: els.stageBtn,
     labels: { enter: 'Present fullscreen', exit: 'Exit fullscreen' },
-    hotkeys: { s: function () { showSteps = !showSteps; drawView(); } },
+    hotkeys: { s: toggleSteps, t: toggleTape },
     hotkeysWhenActive: true
   });
 
@@ -724,7 +915,7 @@
   els.snapBtn.addEventListener('click', function () {
     var svg = document.createElementNS(SVGNS, 'svg');
     svg.setAttribute('xmlns', SVGNS);
-    draw(svg, model, { values: showSteps, pre: 's', problem: model.problem.trim(), size: true });
+    draw(svg, model, { values: showSteps, pre: 's', problem: model.problem.trim(), size: true, practice: !!practice, ask: practice ? practice.p.ask : null });
     var vb = svg.getAttribute('viewBox').split(' ');
     var w = +vb[2], h = +vb[3];
     var xml = new XMLSerializer().serializeToString(svg);
@@ -744,17 +935,22 @@
     if (printMode === 'blank') {
       if (!model.problem.trim()) page.appendChild(el('h2', '', 'Draw a tape diagram for each problem'));
       for (var b = 0; b < 3; b++) page.appendChild(el('div', 'td-box'));
+    } else if (tapeHidden()) {      /* the tape is hidden on the stage and on paper: the problem and room to draw it */
+      page.appendChild(el('h2', '', 'Draw a tape diagram and solve'));
+      page.appendChild(el('div', 'td-box'));
+      page.appendChild(el('div', 'td-box'));
     } else {
       var svg = document.createElementNS(SVGNS, 'svg');
       svg.setAttribute('role', 'img');
       svg.setAttribute('aria-label', 'Tape diagram');
-      draw(svg, model, { values: showSteps, pre: 'p' + (++idCounter) });
+      draw(svg, model, { values: showSteps, pre: 'p' + (++idCounter), practice: !!practice, ask: practice ? practice.p.ask : null });
       page.appendChild(svg);
       if (showSteps) {
         var ol = el('ol');
-        M.steps(model).lines.forEach(function (ln) { ol.appendChild(el('li', '', ln)); });
+        (practice ? practice.p.steps : M.steps(model).lines).forEach(function (ln) { ol.appendChild(el('li', '', ln)); });
         page.appendChild(el('h2', '', 'Solution steps'));
         page.appendChild(ol);
+        if (practice) page.appendChild(el('p', 'td-answer', practice.p.answer.line));
       }
     }
     els.printArea.appendChild(page);
@@ -762,6 +958,60 @@
     return true;
   }
   function printSheet() { if (buildSheet()) window.print(); }
+
+  /* ---------- the worksheet: whole problems with a work box each, then the key ---------- */
+  function buildWorksheet() {
+    var seed = seedFromBox(false);
+    if (seed === null) return null;
+    els.seedInput.value = String(seed); seedDirty = false;
+    var count = +els.countSelect.value === 8 ? 8 : 6, kind = els.kindSelect.value;
+    var sh = TapeGen.sheet({ seed: seed, count: count, kinds: kind === 'any' ? null : [kind] });
+    PrintKit.setPage({ paper: paper, orientation: 'portrait', margin: '0.5in' });
+    clear(els.printArea);
+    var per = count === 8 ? 4 : 3, label = 'Sheet ' + seed;
+    for (var at = 0; at < sh.problems.length; at += per) {
+      var page = el('div', 'td-page td-ws pk-page');
+      var head = el('div', 'td-head');
+      head.appendChild(el('b', '', 'Tape diagram problems'));
+      head.appendChild(el('span', '', label));
+      page.appendChild(head);
+      page.appendChild(el('p', 'td-who', 'Name ______________________________   Date ________________'));
+      sh.problems.slice(at, at + per).forEach(function (p, i) {
+        var box = el('div', 'td-wp');
+        var q = el('p', 'td-q');
+        q.appendChild(el('span', '', (at + i + 1) + '.'));
+        q.appendChild(document.createTextNode(p.text));
+        box.appendChild(q);
+        box.appendChild(el('div', 'td-work'));
+        page.appendChild(box);
+      });
+      els.printArea.appendChild(page);
+    }
+    var key = el('div', 'td-page td-key pk-page');
+    key.appendChild(el('h2', '', 'Answer key (' + label + ')'));
+    sh.problems.forEach(function (p, i) {
+      var e = el('div', 'td-ke');
+      e.appendChild(el('h3', '', (i + 1) + '. ' + KIND_NAMES[p.kind]));
+      e.appendChild(el('p', '', p.text));
+      var svg = document.createElementNS(SVGNS, 'svg');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'Tape diagram for problem ' + (i + 1));
+      draw(svg, p.model, { values: true, pre: 'k' + (++idCounter) + '_', practice: true, ask: p.ask });
+      e.appendChild(svg);
+      var ol = el('ol');
+      p.steps.forEach(function (ln) { ol.appendChild(el('li', '', ln)); });
+      e.appendChild(ol);
+      e.appendChild(el('p', 'td-ans', p.answer.line));
+      key.appendChild(e);
+    });
+    els.printArea.appendChild(key);
+    built = true;
+    return sh;
+  }
+  els.sheetPrintBtn.addEventListener('click', function () { if (buildWorksheet()) window.print(); });
+  els.sheetPreviewBtn.addEventListener('click', function () {
+    if (buildWorksheet()) PrintKit.preview({ trigger: els.sheetPreviewBtn, onClose: function () { built = false; }, onPrint: function () { built = true; window.print(); } });
+  });
   els.printBtn.addEventListener('click', printSheet);
   els.previewBtn.addEventListener('click', function () {
     if (buildSheet()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printSheet });
@@ -773,6 +1023,7 @@
 
   /* ---------- go ---------- */
   load();
+  if (practice) { els.kindSelect.value = practice.kind; els.seedInput.value = String(practice.seed); }
   drawForm();
   drawFixedControls();
   drawView();

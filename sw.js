@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1031';
+const CACHE_VERSION = 'v1050';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -394,6 +394,7 @@ const PRECACHE_URLS = [
   "Tools/lab-safety-contract-tracker/lsct-rules.js",
   "Tools/lab-safety-contract-tracker/lsct-scene.js",
   "Tools/026-math-drill-generator.html",
+  "Tools/math-drill-generator/mdg-bank.js",
   "Tools/math-drill-generator/mdg-generate.js",
   "Tools/math-drill-generator/mdg-selfcheck.js",
   "Tools/math-drill-generator/mdg-store.js",
@@ -473,6 +474,7 @@ const PRECACHE_URLS = [
   "Tools/factor-trees-charts/fc-core.js",
   "Tools/098-pythagorean-explorer.html",
   "Tools/pythagorean-explorer/pt-core.js",
+  "Tools/pythagorean-explorer/pt-contexts.js",
   "Tools/110-slope-line-explorer.html",
   "Tools/slope-line-explorer/sl-core.js",
   "Tools/113-spelling-list-builder.html",
@@ -675,6 +677,7 @@ const PRECACHE_URLS = [
   "Tools/116-coordinates-battleship.html",
   "Tools/coordinates-battleship/cb-logic.js",
   "Tools/coordinates-battleship/cb-map.js",
+  "Tools/coordinates-battleship/cb-plane.js",
   "Tools/117-map-scale-distance.html",
   "Tools/map-scale-distance/msd-logic.js",
   "Tools/map-scale-distance/msd-map.js",
@@ -691,6 +694,7 @@ const PRECACHE_URLS = [
   "Tools/122-tape-diagram-builder.html",
   "Tools/tape-diagram-builder/td-core.js",
   "Tools/tape-diagram-builder/td-examples.js",
+  "Tools/tape-diagram-builder/td-generate.js",
   "Tools/123-attendance-lunch-count.html",
   "Tools/attendance-lunch-count/alc-core.js",
   "Tools/125-protractor-angle-maker.html",

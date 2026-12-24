@@ -373,6 +373,8 @@
     .wodb-card { min-height: 0; }
   }
 
+  /* WM22: the phone remote card sits above the footer, outside the stage; it never prints */
+  @media print { #phoneRemote { display: none !important; } }
   @media print {
     body * { visibility: hidden; }
     #printArea, #printArea * { visibility: visible; }
@@ -651,12 +653,20 @@
     <div class="hint" id="stringHistoryEmptyHint" style="margin:0;">Nothing logged yet &mdash; it fills in as you draw or use number talks.</div>
   </div>
 
+  <div id="phoneRemote"></div>
+
   <footer class="note">Runs entirely in your browser &mdash; nothing is uploaded. The category filter, your &ldquo;My Number Talks&rdquo; bank, the string history log, and the class strategy library are remembered between visits; any student first names you jot on the strategy board, and the session list above, disappear the moment you reload &mdash; use &ldquo;Save this session&rdquo; above, or &ldquo;+ Save to library&rdquo; on a card, first if you want a copy.</footer>
 
 </div>
 
 <div id="printArea"></div>
 
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
 <script src="number-talks-board/dot-images.js"></script>
 <script src="number-talks-board/sketch.js"></script>
 <script src="number-talks-board/nt-grade68.js"></script>
@@ -1846,6 +1856,112 @@
     exitButton: els.exitFullscreenBtn,
     hotkeys: { ' ': stageAdvance, Enter: stageAdvance, ArrowRight: stageAdvance },
     hotkeysWhenActive: true
+  });
+
+  /* ---------- the phone remote (WM22, _shared/projector-remote.js) ----------
+     A closed <details> above the footer, outside the stage: nothing is started (no pairing code, no
+     connection) until the teacher opens it. The pad is Next and Reveal, and each presses the page's own
+     button for the tab and routine that is open (the "Next will" and "Reveal will" lines on the phone say
+     which, because remote.js declares the pad once and cannot rename a button afterwards):
+       Number Strings          Next = New number talk;  Reveal = Reveal next expression
+       Which one? (cards)      Next = Next set;         Reveal = Reveal a reason
+       Estimation              Next = New picture;      Reveal = Reveal the count
+     Quick Images (Dot Talk) has its own controls and is not on the pad: a press there is refused and the
+     phone says so. A press on a button that is disabled or hidden (every expression already shown, a
+     single computation, every reason shown, the count already shown) is refused with the reason, and the
+     board does not change.
+     THE ANSWER IS ON THE PHONE ONLY: the phone's "Answer (this phone only)" line has the answers to the
+     string, the four reasons, or the count; "On the board" says what the board shows. Nothing is drawn on
+     the board because a phone is paired, and Reveal runs the page's own reveal exactly as its button does.
+     Nothing about students exists on this pad. */
+  var phone = null, phoneNote = '', phoneNoteAt = '';
+  function phoneRoutine() { return mode === 'routines' ? currentRoutine() : ''; }
+  function phoneKey() {
+    if (mode === 'strings') return 'strings|' + (current ? current.exprs.join('/') + '|' + current.revealed : '');
+    if (mode === 'routines') {
+      if (currentRoutine() === 'estimate') return 'estimate|' + (estimate ? estimate.count + '|' + (estimate.dots[0] ? estimate.dots[0].x.toFixed(3) : '') + '|' + estimate.revealed : '');
+      return 'wodb|' + (wodb ? wodb.set + '|' + wodb.order.join('') + '|' + wodb.shown.join('') : '');
+    }
+    return mode;
+  }
+  function phoneButtons() {
+    if (mode === 'strings') return { next: els.nextPromptBtn, reveal: els.revealBtn };
+    if (mode === 'routines') return currentRoutine() === 'estimate' ? { next: els.estNextBtn, reveal: els.estRevealBtn } : { next: els.wodbNextBtn, reveal: els.wodbRevealBtn };
+    return null;
+  }
+  function phoneUsable(b) { return !!b && !b.disabled && b.getClientRects().length > 0; }
+  function phoneRefuse(why) { phoneNote = why; phoneNoteAt = phoneKey(); return false; }
+  function phoneView() {
+    var P = ProjectorRemote.clip, names = { strings: 'Number Strings', dots: 'Quick Images (Dot Talk)', routines: 'Which one? and Estimation' };
+    var v = { where: names[mode] || mode, item: '', answer: '', shown: '' };
+    if (mode === 'strings') {
+      if (!current) { v.item = 'No prompt yet'; return v; }
+      v.item = P(current.exprs.slice(0, current.revealed).join('   ·   ') || 'Nothing shown yet');
+      v.answer = P(current.exprs.map(function (e, i) { var a = answerFor(i); return a ? e + (a.typed ? ' → ' : ' = ') + a.text : e; }).join('   ·   '));
+      v.shown = current.revealed + ' of ' + current.exprs.length + ' expressions shown';
+    } else if (mode === 'routines' && currentRoutine() === 'estimate') {
+      if (!estimate) { v.item = 'No picture yet'; return v; }
+      v.item = estimate.revealed ? estimate.count + ' dots' : 'About how many dots?';
+      v.answer = estimate.count + ' dots';
+      v.shown = estimate.revealed ? 'The count is shown' : 'The count is hidden';
+    } else if (mode === 'routines') {
+      if (!wodb) { v.item = 'No set yet'; return v; }
+      var set = NtWodb.SETS[wodb.set];
+      v.item = P('Four cards: ' + set.items.join(' / '));
+      v.answer = P(set.items.map(function (it, i) { return it + ': ' + set.reasons[i]; }).join('   ·   '));
+      v.shown = wodb.shown.length + ' of 4 reasons shown';
+    } else { v.item = 'Quick Images has its own controls on the board'; }
+    return v;
+  }
+  phone = ProjectorRemote.attach({
+    title: 'Number Talks',
+    mount: document.getElementById('phoneRemote'),
+    hostOptions: {
+      commands: [
+        { id: 'next', label: 'Next (new prompt, set or picture)', group: 'Board' },
+        { id: 'reveal', label: 'Reveal (the next step)', group: 'Board' }
+      ],
+      stateView: [
+        { key: 'where', label: 'Tab' },
+        { key: 'item', label: 'On the board' },
+        { key: 'shown', label: 'Revealed' },
+        { key: 'answer', label: 'Answer (this phone only)' },
+        { key: 'next', label: 'Next will' },
+        { key: 'reveal', label: 'Reveal will' },
+        { key: 'says', label: 'Board says' }
+      ],
+      state: function () {
+        if (phoneNote && phoneNoteAt !== phoneKey()) phoneNote = '';
+        var v = phoneView(), b = phoneButtons();
+        return { where: v.where, item: v.item, shown: v.shown, answer: v.answer,
+          next: b ? (phoneUsable(b.next) ? b.next.textContent : 'Not available') : 'Not on the pad here',
+          reveal: b ? (phoneUsable(b.reveal) ? b.reveal.textContent : 'Not available') : 'Not on the pad here', says: phoneNote };
+      },
+      stepKey: function () { return phoneKey(); },
+      onCommand: function (id) {
+        if (id !== 'next' && id !== 'reveal') return phoneRefuse('That command is not on this page.');
+        if (document.querySelector('dialog[open]')) return phoneRefuse('A dialog is open on the board.');
+        var b = phoneButtons();
+        if (!b) return phoneRefuse('Quick Images has its own controls on the board: Flash, Reveal and Hide.');
+        var btn = b[id];
+        if (!phoneUsable(btn)) {
+          return phoneRefuse(id === 'reveal'
+            ? (mode === 'strings' && current && current.exprs.length < 2 ? 'This prompt is a single computation: there is nothing more to reveal.' : mode === 'strings' && !current ? 'There is no prompt yet: press Next first.' : 'Nothing more to reveal here: everything is already shown, or there is nothing on the board yet.')
+            : 'That button is not available on the board right now.');
+        }
+        phoneNote = '';
+        btn.click();
+        return true;
+      }
+    }
+  });
+  phone.details.querySelector('.pr-note').textContent = 'Pair a phone to move to the next prompt, set or picture, and to reveal the next expression, reason or count, from your seat. ' +
+    'The answers show on the phone only, never on the board. Quick Images keeps its own controls on the board. ' +
+    'If the link drops it does not come back by itself: scan the new code the board shows.';
+  var phoneTimer = 0;
+  function phonePushSoon() { clearTimeout(phoneTimer); phoneTimer = setTimeout(function () { phone.push(); }, 40); }
+  [els.stage, els.revealBtn, els.wodbRevealBtn, els.estRevealBtn].forEach(function (n) {
+    new MutationObserver(phonePushSoon).observe(n, { childList: true, subtree: true, characterData: true });
   });
 
   /* ---------- session history ---------- */

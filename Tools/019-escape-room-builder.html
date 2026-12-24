@@ -166,6 +166,7 @@
   .preview-card .p-name { font-size: .92rem; font-weight: 700; color: var(--ink); margin: .1rem 0 .15rem; overflow-wrap: anywhere; }
   .preview-card .p-content { font-size: .74rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+  #answerPreview { overflow-x: auto; }   /* the six-column key scrolls inside its card at phone width, not the whole page (360 px) */
   .ref-list { width: 100%; border-collapse: collapse; font-size: .82rem; }
   .ref-list th, .ref-list td { border: 1px solid var(--line); padding: .4rem .55rem; text-align: left; vertical-align: top; }
   .ref-list th { background: var(--card-2); font-size: .7rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
@@ -288,6 +289,9 @@
     .cover-sheet .c-blank-row .c-label { white-space: nowrap; }
     .cover-sheet .c-blank-row .c-line { flex: 1; border-bottom: 1px solid #333; }
   }
+  /* The failed-save line stays in view while the page scrolls: the edit that failed is usually far below the toolbar. */
+  #saveFail { position: sticky; top: .5rem; z-index: 40; background: var(--card); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+  @media print { #saveFail { display: none !important; } }
 </style>
 </head>
 <body>
@@ -309,6 +313,7 @@
     <button class="danger" id="deleteSetBtn" type="button">Delete</button>
   </div>
   <p id="shareNote" class="share-note" style="display:none;" aria-live="polite"></p>
+  <p id="saveFail" class="share-note error" style="display:none;" role="status" aria-live="polite"></p>
 
   <div class="layout">
     <div class="editor">
@@ -323,7 +328,7 @@
         <div class="btn-row" style="margin-top:0;">
           <button class="secondary" id="addStationBtn" type="button">+ Add station</button>
         </div>
-        <div class="hint">Each station's accepted answer unlocks the next one. Text answers ignore case, extra spaces, punctuation, accents and hyphens &mdash; &ldquo;It&rsquo;s well-known!&rdquo; and &ldquo;its well known&rdquo; are the same answer &mdash; and can optionally accept a numeric answer within a tolerance. They still have to <em>be</em> the answer, though: if you&rsquo;ll take a full sentence, add it to the comma-separated list. Leave "Next station" on Auto for a straight linear chain, or point it anywhere for a branching path. Pick a puzzle type per station &mdash; plain text, a digit lock, or a Caesar cipher &mdash; charge points for revealing a hint, cap the number of guesses before a short lockout, and optionally award a letter toward a final combine-the-letters station.</div>
+        <div class="hint">Each station's accepted answer unlocks the next one. Text answers ignore case, extra spaces, punctuation, accents and hyphens &mdash; &ldquo;It&rsquo;s well-known!&rdquo; and &ldquo;its well known&rdquo; are the same answer &mdash; and can optionally accept a numeric answer within a tolerance. They still have to <em>be</em> the answer, though: if you&rsquo;ll take a full sentence, add it to the comma-separated list. Maths answers are judged on the maths: a minus sign, a &lt; or &gt;, a decimal point and every digit count (&ldquo;6&rdquo; is not &ldquo;-6&rdquo;, &ldquo;x &gt; 7&rdquo; is not &ldquo;x &lt; 7&rdquo;, &ldquo;3.14&rdquo; is not &ldquo;314&rdquo;), while spaces, capitals, a typed or left-off &ldquo;x =&rdquo;, &ldquo;1,000&rdquo; for 1000, &ldquo;x2&rdquo; or &ldquo;x&sup2;&rdquo; for x^2 and &ldquo;&le;&rdquo; for &ldquo;&lt;=&rdquo; are the same answer. A comma inside brackets, &ldquo;(5, -9)&rdquo;, or in a number, &ldquo;1,000&rdquo;, does not split the list. Leave "Next station" on Auto for a straight linear chain, or point it anywhere for a branching path. Pick a puzzle type per station &mdash; plain text, a digit lock, or a Caesar cipher &mdash; charge points for revealing a hint, cap the number of guesses before a short lockout, and optionally award a letter toward a final combine-the-letters station.</div>
       </div>
 
       <div class="card" id="bankCard"></div>
@@ -495,7 +500,23 @@
      parsed. null (storage cannot be read) makes that clean-up delete nothing. */
   var bootRefs = window.MediaDB ? MediaDB.refsInStorage(['escape-room-builder:*']) : null;
 
-  Store.configure({ toolName: 'Escape Room Builder' });
+  /* A write that fails (storage full, or blocked) is said on the page, once, in the line under the toolbar, and the line
+     goes when a write works again; role="status" announces it once, when it appears. Store reports every refused write
+     through onQuota (in place of its fixed red banner, which never went away); a failure never clears or overwrites what
+     is stored. */
+  var saveFailed = false;
+  var SAVE_FAIL_TEXT = 'Could not save: this browser\u2019s storage for this site is full or blocked. Your latest changes are still open on this page, ' +
+    'but they will be lost when you close or reload it. Share room\u2026 and then Download file keeps a copy; deleting a room you no longer need frees space.';
+  function noteSave(ok) {
+    var line = document.getElementById('saveFail');
+    if (ok) {
+      if (saveFailed) { saveFailed = false; line.textContent = ''; line.style.display = 'none'; }
+      return true;
+    }
+    if (!saveFailed) { saveFailed = true; line.textContent = SAVE_FAIL_TEXT; line.style.display = ''; }
+    return false;
+  }
+  Store.configure({ toolName: 'Escape Room Builder', onQuota: function () { noteSave(false); } });
 
   var els = {};
   ['toolbar', 'setSwitch', 'newSetBtn', 'deleteSetBtn', 'setName', 'shareBtn', 'shareNote',
@@ -589,7 +610,9 @@
     return Object.keys(store.sets).filter(function (n) { return isRoom(store.sets[n]); });
   }
   function saveStore(store) {
-    Store.set(STORAGE_KEY, store, { version: STORE_VERSION });
+    var res = Store.set(STORAGE_KEY, store, { version: STORE_VERSION });
+    noteSave(!!(res && res.ok));
+    return !!(res && (res.ok || res.blocked));   // blocked outright: Store keeps it in memory, so it works on this page until it closes
   }
   function save() {
     if (!state) return;
@@ -598,6 +621,14 @@
     store.sets[state.name] = Stations.toDisk(state);   // each go-to is stored as the target's id (v385)
     store.current = state.name;
     saveStore(store);
+  }
+  /** Before another room takes the page: work that would not save is tried once more, and is dropped only if the teacher says so. */
+  function mayLeave() {
+    if (!saveFailed || !state) return true;
+    save();
+    if (!saveFailed) return true;
+    if (JSON.stringify(loadStore().sets[state.name]) === JSON.stringify(Stations.toDisk(state))) return true;   // nothing here is unsaved
+    return confirm('Your latest changes to \u201c' + state.name + '\u201d could not be saved. Leave it and lose them?');
   }
   function listNames() {
     return roomNames(loadStore()).sort(function (a, b) { return a.localeCompare(b); });
@@ -774,7 +805,7 @@
             '<div class="hint" style="margin:-.4rem 0 .6rem;">Students see the message below encoded with this shift and must decode it &mdash; the accepted answer is the plain message above.</div>'
           : '<div class="field-row"><label>' + (type === 'digits' ? 'Correct code (digits; comma-separated for more than one)' : 'Accepted answers (comma-separated)') + '</label>' +
               '<input type="text" class="f-answers" value="' + escapeAttr(s.answers) + '" placeholder="' + (type === 'digits' ? 'e.g. 4821' : 'e.g. keyboard, a keyboard') + '"></div>' +
-              digitLengthWarningHtml(s)
+              digitLengthWarningHtml(s) + typeWarningHtml(s)
         ) +
         '<div class="row2">' +
           '<div class="field-row"><label>Hint (optional)</label>' +
@@ -798,6 +829,20 @@
       '</div>';
     }).join('');
     if (bankMount) bankMount.render();   // which questions are already stations follows the list
+  }
+
+  /* AI-477: a text answer a student cannot fairly type (working in it, an "...", a long sentence) is said beside the
+     station, so that the teacher can shorten it. Only a note: the answer is never changed and nothing is blocked. */
+  function typeWhy(s) {
+    return (s.type || 'text') === 'text' && window.StationsBank && StationsBank.typingProblem ? StationsBank.typingProblem(s.answers) : '';
+  }
+  function typeWarningText(why) {
+    return why ? '\u26A0 Hard for a student to type exactly. ' + why + ' Shorten it to what a student would type, or add a short answer after a comma (a student needs to match only one).' : '';
+  }
+  function typeWarningHtml(s) {
+    var why = typeWhy(s);
+    return '<div class="hint type-warn" role="status" data-why="' + escapeHtml(why) + '" style="color:var(--err);margin:-.5rem 0 .6rem;' + (why ? '' : 'display:none;') + '">' +
+      escapeHtml(typeWarningText(why)) + '</div>';
   }
 
   els.stationsList.addEventListener('input', function (e) {
@@ -827,6 +872,15 @@
     if (e.target.classList.contains('f-answers')) {
       var warnEl = cardEl.querySelector('.digit-warn');
       if (warnEl) warnEl.outerHTML = digitLengthWarningHtml(state.stations[i]);
+      var typeEl = cardEl.querySelector('.type-warn');
+      if (typeEl) {   // replaced only when the reason changes, so it is said once and not at every key
+        var why = typeWhy(state.stations[i]);
+        if (why !== typeEl.getAttribute('data-why')) {
+          typeEl.setAttribute('data-why', why);
+          typeEl.style.display = why ? '' : 'none';
+          typeEl.textContent = typeWarningText(why);
+        }
+      }
     }
     save();
     scheduleRender();
@@ -937,8 +991,10 @@
   if (!bankMount) document.getElementById('bankCard').hidden = true;
 
   // ── Validity + chain data ────────────────────────────────────────────────
-  function splitAnswers(raw) {
-    return String(raw || '').split(',').map(function (a) { return a.trim(); }).filter(function (a) { return a.length; });
+  // One splitter for the page and the student link (_shared/stations.js): a text answer keeps a comma inside
+  // brackets, "(5, -9)", and a thousands comma, "1,000", in one piece; digits and ciphers split on every comma.
+  function splitAnswers(raw, smart) {
+    return Stations.splitAnswers(raw, smart);
   }
 
   // Caesar-shift helper shared by the answer-key preview/print and by
@@ -968,7 +1024,7 @@
     return state.stations
       .map(function (s, i) {
         var type = s.type || 'text';
-        var answers = type === 'cipher' ? splitAnswers(s.cipherPlain) : splitAnswers(s.answers);
+        var answers = type === 'cipher' ? splitAnswers(s.cipherPlain) : splitAnswers(s.answers, type === 'text');
         var numericTolerance = (s.numericTolerance === undefined || s.numericTolerance === null || s.numericTolerance === '')
           ? null : Math.max(0, parseFloat(s.numericTolerance) || 0);
         return {
@@ -1524,15 +1580,25 @@
       state.name = newName;
       store.sets[newName] = Stations.toDisk(state);
       store.current = newName;
-      saveStore(store);
+      if (!saveStore(store)) {   // the old name stays, here and in storage
+        state.name = oldName;
+        els.setName.value = oldName;
+        showMsg('Could not rename \u201c' + oldName + '\u201d to \u201c' + newName + '\u201d: this browser would not save it, so the room keeps its old name.');
+        return;
+      }
       refreshSwitcher();
       scheduleRender();
     }
   });
 
-  els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
+  els.setSwitch.addEventListener('change', function () {
+    var to = els.setSwitch.value;
+    if (!mayLeave()) { els.setSwitch.value = state.name; return; }
+    loadSetByName(to);
+  });
 
   els.newSetBtn.addEventListener('click', function () {
+    if (!mayLeave()) return;
     var name = prompt('Name for the new escape room:', 'New Escape Room');
     if (!name) return;
     newSet(name.trim());
@@ -1544,14 +1610,13 @@
     var store = loadStore();
     delete store.sets[state.name];
     var remaining = roomNames(store);
-    if (remaining.length) {
-      store.current = remaining[0];
-      saveStore(store);
-      loadSetByName(remaining[0]);
-    } else {
-      saveStore(store);
-      newSet('New Escape Room');
+    if (remaining.length) store.current = remaining[0];
+    if (!saveStore(store)) {   // still saved, and still open here
+      showMsg('Could not delete \u201c' + state.name + '\u201d: this browser would not save the change, so the room is still here.');
+      return;
     }
+    if (remaining.length) loadSetByName(remaining[0]);
+    else newSet('New Escape Room');
   });
 
   /* ---------- share a room: _shared/share.js (Path 6 P3) ----------
@@ -1635,7 +1700,16 @@
         var store = loadStore();
         store.sets[room.name] = Stations.toDisk(room);
         store.current = room.name;
-        saveStore(store);
+        if (!saveStore(store)) {
+          setShareNote('Could not open the shared room \u201c' + room.name + '\u201d: this browser would not save it. Nothing of yours was changed. ' +
+            'Free some space (delete a room you no longer need) and open the link again.', true);
+          return true;
+        }
+        if (saveFailed) {
+          setShareNote('Opened a shared room, \u201c' + room.name + '\u201d, but this browser would not save it: it is open on this page only ' +
+            'and will be gone when you close or reload it.', true);
+          return true;
+        }
         setShareNote('Loaded a shared room as \u201c' + room.name + '\u201d, ' + room.stations.length +
           ' station' + (room.stations.length === 1 ? '' : 's') +
           '. Your other rooms are untouched, and this copy has its own student link.');

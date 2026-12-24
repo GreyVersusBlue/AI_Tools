@@ -3,7 +3,7 @@
 //   node Tools/class-screen/test/smoke-frame.mjs
 //
 // A "Site tool" widget shows one of cs-core's FRAME_TOOLS (024 Number Talks and
-// 080 Virtual Manipulatives first, seventeen since G11) in a same-origin frame.
+// 080 Virtual Manipulatives first, seventeen since G11, sixty-one since AI-481) in a same-origin frame.
 // Every row is checked here: its file exists, is precached or (a heavy tool) open-once,
 // and its page loads in the board's frame with no console error and no serious
 // axe violation inside the frame, takes one click, and comes back after a reload. The list is fixed: the widget saves an id and the address
@@ -285,7 +285,12 @@ const CLICK = {
   '118': '#revealBtn', '120': '#exampleBtn', '121': 'button:has-text("Run 10")', '122': '#exampleBtn', '125': '#revealBtn',
   '129': '#sampleBtn', '130': '#revealBtn', '131': '#revealBtn', '132': '#tab-browse', '133': '#revealBtn',
   '135': '#revealBtn', '136': '#tab-pov', '137': '#newBtn', '138': '#exampleBtn',
-  '092': '#previewTeacherBtn', '096': 'label:has(#viewBlank)', '115': '#clearMap'
+  '092': '#previewTeacherBtn', '096': 'label:has(#viewBlank)', '115': '#clearMap',
+  '155': '#startBtn', '156': '#chNew', '157': async (fr) => {                          // a thesis typed in, then the Present view shows it
+    await fr.locator('#boxes textarea').first().fill('Test thesis: recess helps learning.', { timeout: 5000 });
+    await fr.locator('#presentBtn').click({ timeout: 5000 });
+    await fr.locator('#presentContent').getByText('recess helps learning').first().waitFor({ timeout: 5000 });
+  }, '158': '#startBtn', '159': '#tab-triangle', '160': '#tab-worksheet'
 };
 eq(FRAME_TOOLS.filter((t) => !CLICK[t.id]).map((t) => t.id), [], 'every row has a click to try');
 {
@@ -340,6 +345,35 @@ console.log(' file://');
   ok(/from the website or the installed app/.test(await fp.locator('.w-body').first().textContent()), 'and says where it does work');
   eq(ferrs, [], 'without an error');
   await fp.close();
+}
+
+// ── the chooser with every tool on it: by keyboard, and at 360 px (AI-481) ──
+console.log(' chooser by keyboard, and at 360 px');
+{
+  const cp = await prepPage(browser, BASE, { width: 360, height: 740 });
+  await cp.goto(URL_PAGE);
+  await cp.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify({ v: 1, data: d })), [KEY, { current: 's', screens: [{ id: 's', name: 'Chooser', widgets: [{ id: 'f', type: 'frame', x: 0.02, y: 0.02, w: 0.96, h: 0.94, z: 1, data: { tool: '' } }] }] }]);
+  await cp.reload(); await settle(cp, 500);
+  const cnode = cp.locator('#board .w[data-id="f"]');
+  eq(await cnode.locator('button[data-tool]').count(), FRAME_TOOLS.length, 'the chooser has a button for every tool (360 px)');
+  ok(await cp.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the chooser does not scroll the page sideways at 360 px');
+  const clip = await cnode.evaluate((n) => {
+    const body = n.querySelector('.w-body').getBoundingClientRect();
+    return [...n.querySelectorAll('button[data-tool]')].filter((b) => { const r = b.getBoundingClientRect(); return b.scrollWidth > b.clientWidth + 1 || r.left < body.left - 1 || r.right > body.right + 1; }).map((b) => b.dataset.tool);
+  });
+  eq(clip, [], 'no title is cut off or past the widget at 360 px');
+  // Tab from the first button to the last: every button takes focus, in id order, and Enter on the last one opens it
+  await cnode.locator('button[data-tool]').first().focus();
+  const seen = [await cp.evaluate(() => document.activeElement.dataset.tool)];
+  for (let i = 1; i < FRAME_TOOLS.length; i++) { await cp.keyboard.press('Tab'); seen.push(await cp.evaluate(() => document.activeElement.dataset.tool)); }
+  eq(seen, FRAME_TOOLS.map((t) => t.id), 'Tab walks every button in the list, in order');
+  const lastBox = await cp.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); const b = document.querySelector('#board .w[data-id="f"] .w-body').getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; });
+  ok(lastBox, 'the last button has been scrolled into view inside the widget');
+  await cp.keyboard.press('Enter');
+  await cp.waitForFunction((f) => { const i = document.querySelector('#board iframe'); return i && i.getAttribute('src') === f; }, FRAME_TOOLS[FRAME_TOOLS.length - 1].file, { timeout: 10000 }).catch(() => {});
+  eq(await cp.locator('#board iframe').getAttribute('src'), FRAME_TOOLS[FRAME_TOOLS.length - 1].file, 'Enter on the last button opens that tool');
+  eq(cp.__errs.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)), [], 'no errors in the chooser run');
+  await cp.context().close();
 }
 
 // ── 360px and no errors ──────────────────────────────────────────────

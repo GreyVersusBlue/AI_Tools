@@ -32,6 +32,9 @@
 <script src="../_shared/share.js"></script>
 <script src="../_shared/rng.js"></script>
 <script src="fraction-decimal-percent-drill-generator/fdp-sheets.js"></script>
+<!-- WM21: "Add to question bank" (handoffs.js declares the entry to 030; tool-registry.js is where it finds 030's page). -->
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -203,6 +206,7 @@
   <div class="view active" id="view-worksheet">
     <div class="card">
       <button class="secondary" id="printWorksheetBtn">Print worksheet</button>
+      <button class="secondary" id="bankBtn">Add to question bank</button>
       <table class="drill-table" id="worksheetTable" style="margin-top:1rem;"></table>
       <div id="worksheetBody" style="margin-top:1rem;" hidden></div>
     </div>
@@ -377,7 +381,7 @@
    'printWorksheetBtn', 'printKeyBtn', 'printWorksheetTable', 'printKeyTable',
    'seedDisplay', 'lockSeed', 'shareBtn', 'shareNote', 'keyNote', 'printKeyNote',
    'sheet', 'picture', 'pictureField', 'sheetHint', 'worksheetBody', 'keyBody',
-   'printWorksheetBody', 'printKeyBody', 'printWorksheetTitle'].forEach(function (id) {
+   'printWorksheetBody', 'printKeyBody', 'printWorksheetTitle', 'bankBtn'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -609,6 +613,17 @@
     fillPrint();
     window.print();
   });
+  /* WM21: "Add to question bank" sends the sheet on screen now (its seed, its settings) to 030 as plain-text questions that
+     stand alone (FdpSheets.bankItems); 030 shows them and stores only when the teacher presses Add. */
+  Handoffs.bankButton({
+    button: els.bankBtn, from: 'fraction-decimal-percent-drill-generator',
+    sheet: function () {
+      var made = FdpSheets.bankItems({ sheet: settings.sheet, rows: rows, orderSets: orderSets, percentRows: percentRows, range: settings.range });
+      if (!made.length) throw new Error('Generate a sheet first.');
+      return { title: SHEET_TITLES[settings.sheet], items: made };
+    }
+  });
+
   els.printKeyBtn.addEventListener('click', function () {
     fillPrint();
     window.print();

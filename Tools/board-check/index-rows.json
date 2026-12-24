@@ -1114,7 +1114,7 @@
      "filterTags": "projector printable math",
      "per": "98",
      "name": "Pythagorean &amp; Triangle Explorer",
-     "pitch": "Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, and a seeded find-the-missing-side worksheet with a key.",
+     "pitch": "Drag a right triangle on a grid and watch real squares on all three sides show a² + b² = c², with the three angles adding to 180°. Quick buttons for the common triples, an any-triangle mode for the angle sum, a grid view that counts the legs, and a seeded worksheet with a key: find the missing side, is it a right triangle, distance between two points, word problems and special right triangles.",
      "comment": "The squares are real. So is the 180.",
      "chips": [
       "projector",
@@ -1124,7 +1124,7 @@
      "grade": "A",
      "gradeTitle": "Comment: the squares are real. So is the 180.",
      "icon": "t041",
-     "readme": "A projector page with a right triangle on a grid: drag a corner (or use the arrow keys) and true squares on all three sides show their areas, with the readout \"9 + 16 = 25, so c = 5\" and an exact radical when c is not whole (\"√52 = 2√13 ≈ 7.2\"). An angle panel shows the three angles adding to exactly 180.0°, quick buttons jump to 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 6-8-10, and \"Any triangle\" frees all three corners for the angle sum. Snapshot saves a PNG. A second tab prints a seeded find-the-missing-side worksheet (6 to 16 problems, whole-number triples or nearest tenth, legs or hypotenuse, each drawn to scale) with a key that shows the work, through the print kit with a preview. Stores only the worksheet settings. Works offline."
+     "readme": "A projector page with a right triangle on a grid: drag a corner (or use the arrow keys) and true squares on all three sides show their areas, with the readout \"9 + 16 = 25, so c = 5\" and an exact radical when c is not whole (\"√52 = 2√13 ≈ 7.2\"). An angle panel shows the three angles adding to exactly 180.0°, quick buttons jump to 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 6-8-10, and \"Any triangle\" frees all three corners for the angle sum. \"Show on a grid\" puts the right triangle on a coordinate grid with its legs counted in whole units. Snapshot saves a PNG. A second tab prints a seeded worksheet (6 to 16 problems) with a key that shows the work, through the print kit with a preview: find the missing side (whole-number triples or nearest tenth, legs or hypotenuse, drawn to scale), is it a right triangle (the converse), the distance between two points on a grid, word problems (ladders, ramps, TVs, paths) and special 45-45-90 and 30-60-90 triangles with exact answers. Stores only the worksheet settings. Works offline."
     },
     {
      "d": null,
@@ -1236,7 +1236,7 @@
      "filterTags": "projector printable math",
      "per": "99",
      "name": "Function Machine",
-     "pitch": "A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Four levels from one-step rules to squares, and a function-table worksheet with an answer key to print.",
+     "pitch": "A machine with a hidden rule for the projector. Feed it numbers, watch the outputs fill an input and output table, let the class guess, then reveal the rule and show the graph. Five levels from one-step rules to squares and exponentials, three modes (guess the rule, work backwards, two machines), and a function-table worksheet with an answer key to print.",
      "comment": "Keeps its rule to itself until asked.",
      "chips": [
       "projector",
@@ -1246,18 +1246,18 @@
      "grade": "A",
      "gradeTitle": "Comment: keeps its rule to itself until asked.",
      "icon": "t012",
-     "readme": "A machine with a hidden rule, for the projector: feed it numbers (typed, or offered by Suggest an input), and each output drops into an input and output table of up to ten rows. Reveal the rule writes it on the machine; Show the graph plots the table's points on a plane scaled to them, with the rule's line or curve once it is revealed. Four levels (one step; two steps; squares; divide then add, with inputs that keep the outputs whole), each rule from a level and a rule number, so the same rule can come back for another class. Fullscreen, with Enter feeding the next input. Prints a function-table worksheet (the inputs filled, the outputs blank) and an answer key page with the outputs, the rule and the graph, through the print kit with a preview. Stores only the level and the key choice. Works offline."
+     "readme": "A machine with a hidden rule, for the projector: feed it numbers (typed, or offered by Suggest an input), and each output drops into an input and output table of up to ten rows. Reveal the rule writes it on the machine; Show the graph plots the table's points on a plane scaled to them, with the rule's line or curve once it is revealed. Five levels (one step; two steps; squares; divide then add, with inputs that keep the outputs whole; exponentials 2^x, 3^x, 3 · 2^x and 2^x + b on the inputs 0 to 6), each rule from a level and a rule number, so the same rule can come back for another class. Three modes: Guess the rule; Work backwards (the machine shows its rule and an output, the class finds the input, and the reveal undoes the steps last step first); Two machines (a number goes through machine 1 then machine 2, and the reveal goes rule 1, rule 2, both together, simplified, and the other order). After the last reveal a straight rule gets Graph it in Slope & Line Explorer, which opens 110 on that line. Fullscreen, with Enter feeding the next input. Prints a function-table worksheet (the inputs filled, the outputs blank) and an answer key page with the outputs, the rule and the graph, through the print kit with a preview. Stores only the level, the key choice and the mode. Works offline."
     },
     {
      "d": null,
      "href": "Tools/100-percent-bar-grid.html",
      "tool": "percent-bar-grid",
      "added": "2026-12-04",
-     "tags": "math percent grid bar hundred grid 10 by 10 percent of a number discount sale price tax tip percent change increase decrease double number line tape diagram money projector printable",
+     "tags": "math percent grid bar hundred grid 10 by 10 percent of a number discount sale price tax tip percent change increase decrease double number line tape diagram money simple interest compound interest markup commission percent error projector printable",
      "filterTags": "projector printable math",
      "per": "100",
      "name": "Percent Bar & Grid",
-     "pitch": "A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Four tabs: percent of a number, percent change, discount, and tax and tip. Exact to the cent, and prints the view or six blank grids.",
+     "pitch": "A projector picture of percents: type or slide a percent and a 10 by 10 grid and a percent bar shade to match, with a double number line and the equation written out. Five tabs: percent of a number, percent change, discount, tax and tip, and money and error (simple against compound interest, markup, commission, percent error). Exact to the cent, and prints the view or six blank grids.",
      "comment": "Gives 110% only when the slider is at 110.",
      "chips": [
       "projector",
@@ -1267,7 +1267,7 @@
      "grade": "A",
      "gradeTitle": "Comment: gives 110% only when the slider is at 110.",
      "icon": "t061",
-     "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price) and Tax and tip (the extra and the total), each with an equation line. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
+     "readme": "A projector picture of percents: a percent typed or slid (0 to 300, by 1 or by 0.5) shades a 10 by 10 grid in reading order, with a hatch as well as a colour (a second and third grid past 100%), and a bar of 10% sections with a bracket on the part and a double number line under it. Tabs for Percent of, Percent change (two bars on one scale, \"about\" once when the percent was rounded), Discount (the amount off and the sale price), Tax and tip (the extra and the total) and Money and error, each with an equation line. Money and error shows simple against compound interest (1 to 30 years, bars and a table, every balance exact to the cent), markup and commission, and percent error. Integer arithmetic throughout: amounts in cents, percents in tenths of a percent. Fullscreen. Prints this view or six blank grids for students to shade, through the print kit with a preview. Stores only the tab, the numbers and the ticks. Works offline."
     },
     {
      "href": "Tools/121-probability-lab.html",
@@ -1314,11 +1314,11 @@
      "href": "Tools/122-tape-diagram-builder.html",
      "tool": "tape-diagram-builder",
      "added": "2026-12-05",
-     "tags": "tape diagram bar model ratio fraction percent word problems comparison unit value projector printable math",
+     "tags": "tape diagram bar model ratio fraction percent word problems comparison unit value practice problems seeded worksheet answer key projector printable math",
      "filterTags": "projector printable math",
      "per": "122",
      "name": "Tape Diagram Builder",
-     "pitch": "Drag the dividers of a tape to split it into labelled parts for a ratio, fraction, percent or comparison problem, bracket the total, and show the steps that find what one unit is worth.",
+     "pitch": "Drag the dividers of a tape to split it into labelled parts for a ratio, fraction, percent or comparison problem, bracket the total, and show the steps that find what one unit is worth. Or press New problem for a seeded practice problem with the tape hidden until you show it, and print a worksheet of 6 or 8 with an answer key.",
      "comment": "One unit, found.",
      "chips": [
       "projector",
@@ -1328,7 +1328,7 @@
      "grade": "A",
      "gradeTitle": "Comment: one unit, found.",
      "icon": "t012",
-     "readme": "A projector page with a tape of equal units: drag a divider (or press Left and Right on it) to split the tape into labelled parts, add a second tape for a comparison, give a part a fixed amount, bracket the total and say which amount the problem tells you. \"Show solution steps\" works out the unit value and every part as exact fractions (never a rounded decimal) and hides again when you edit. Six built-in examples cover ratio, fraction, percent, comparison, discount and find-the-whole problems. Saves the open diagram on this device; Save picture makes a PNG; prints the diagram with the problem and steps, or a blank sheet of three boxes, with a preview. Works offline."
+     "readme": "A projector page with a tape of equal units: drag a divider (or press Left and Right on it) to split the tape into labelled parts, add a second tape for a comparison, give a part a fixed amount, bracket the total and say which amount the problem tells you. \"Show solution steps\" works out the unit value and every part as exact fractions (never a rounded decimal) and hides again when you edit. Six built-in examples cover ratio, fraction, percent, comparison, discount and find-the-whole problems. New problem makes a seeded practice problem (ratio, part and whole, comparison, percent or fraction of, or a mix) with the tape hidden: the stage shows only the words until Show the tape draws it with a question mark on the part asked, and Show solution steps adds the working and the answer; the same seed gives the same problem, and editing a practice problem makes it your own diagram. Worksheet prints 6 or 8 different problems with a work box each, then an answer key that draws every tape, with a preview. Saves the open diagram on this device; Save picture makes a PNG; prints the diagram with the problem and steps, or a blank sheet of three boxes, with a preview. Works offline."
     },
     {
      "href": "Tools/125-protractor-angle-maker.html",
@@ -2650,11 +2650,11 @@
      "href": "Tools/116-coordinates-battleship.html",
      "tool": "coordinates-battleship",
      "added": "2026-12-05",
-     "tags": "social studies geography latitude longitude coordinates grid map battleship game teams projector world continents",
-     "filterTags": "maps projector social-studies",
+     "tags": "social studies geography latitude longitude coordinates grid map battleship game teams projector world continents math coordinate plane quadrant ordered pair x y axis graph",
+     "filterTags": "maps projector social-studies math",
      "per": "116",
      "name": "Coordinates Battleship",
-     "pitch": "Teams hide ships on paper maps and call latitude and longitude; each shot is plotted on the projected grid and you mark it hit or miss.",
+     "pitch": "Teams hide ships on paper maps and call latitude and longitude, or on a coordinate plane and call ordered pairs (x, y); each shot is plotted on the projected grid and you mark it hit or miss.",
      "comment": "Latitude practice with a reason to get it right.",
      "chips": [
       "maps",
@@ -2663,7 +2663,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: latitude practice with a reason to get it right.",
-     "readme": "A world or continent map with a latitude and longitude grid for the projector. Teams hide a fleet (ships of 5, 4, 3, 3 and 2) on the grid crossings of a printed team board; type the coordinate a team calls (30N 90W, 30&deg; N, 90&deg; W, 30 north 90 west, or 30, -90 in signed degrees), Fire plots it, and Hit or Miss marks it as a filled dot or an open ring. A tally by team, Undo, full screen, an optional country name at a hit, and a numbered call sheet of 20 crossings. Prints a board for each team (the map and grid, a fleet checklist, a ten-line shot log) and the call sheet, each with a preview. Remembers the game on this device. Works offline once opened."
+     "readme": "A world or continent map with a latitude and longitude grid for the projector. Teams hide a fleet (ships of 5, 4, 3, 3 and 2) on the grid crossings of a printed team board; type the coordinate a team calls (30N 90W, 30&deg; N, 90&deg; W, 30 north 90 west, or 30, -90 in signed degrees), Fire plots it, and Hit or Miss marks it as a filled dot or an open ring. A tally by team, Undo, full screen, an optional country name at a hit, and a numbered call sheet of 20 crossings. Or switch the board to a coordinate plane (x and y from &minus;5 to 5, or &minus;10 to 10, positive y up): teams call ordered pairs such as (3, &minus;4) or (&minus;4, 3), which are different points, and the page says which quadrant a point is in, or that a point on an axis is in none. Prints a board for each team (the map or plane and grid, a fleet checklist, a ten-line shot log) and the call sheet, each with a preview. Remembers the game on this device. Works offline once opened."
     },
     {
      "href": "Tools/117-map-scale-distance.html",

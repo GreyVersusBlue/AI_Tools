@@ -65,6 +65,14 @@
     return out;
   }
 
+  /** A number or fraction written with U+2212 as its minus ("−3", "−3/4", "5"); null for anything else. */
+  function plainNumber(v) {
+    var m = /^(−)?(\d+)(?:\/(\d+))?$/.exec(String(v));
+    if (!m) return null;
+    var n = +m[2] / (m[3] ? +m[3] : 1);
+    return m[1] ? -n : n;
+  }
+
   function valueOf(p) { return p.answerText != null ? p.answerText : p.answer; }
 
   /** Distinct answer values, in order of first appearance — the pool every
@@ -170,6 +178,9 @@
     }
     decoder.sort(function (a, b) {
       var na = parseFloat(a.value), nb = parseFloat(b.value);
+      /* answers written with a real minus sign ("−3", "−3/4"): sorted by value, negatives first */
+      var va = plainNumber(a.value), vb = plainNumber(b.value);
+      if (va !== null && vb !== null && (/^−/.test(a.value) || /^−/.test(b.value))) { if (va !== vb) return va - vb; }
       if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
       return String(a.value).localeCompare(String(b.value));
     });
@@ -394,6 +405,12 @@
     order.forEach(function (i) {
       var v = String(valueOf(problems[i]));
       if (!seenVals[v]) { seenVals[v] = true; pool.push(v); }
+    });
+    /* The algebra types carry their own plausible wrong answers (a flipped sign, a flipped
+       inequality), which beat a number nudged by one for text like "x < −3" or "2x + 10". */
+    (problems[correctIdx].decoys || []).forEach(function (v) {
+      v = String(v);
+      if (pool.length < count && !seenVals[v]) { seenVals[v] = true; pool.push(v); }
     });
     var guard = 0;
     while (pool.length < count && guard < 50) {

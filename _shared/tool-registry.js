@@ -1216,7 +1216,10 @@
       file: 'Tools/098-pythagorean-explorer.html',
       category: 'math',
       /* The worksheet's sheet number, whether it is kept, the count and the
-         kinds. The triangle on the Explore tab is not stored. */
+         kinds (the four find-the-side kinds, and from WM16 'converse',
+         'distance', 'context' (word problems) and 'special'; settings saved before then name only the
+         first four and read as before). The triangle on the Explore tab is
+         not stored. */
       keys: [
         { k: 'pyth:settings' },
       ],
@@ -1226,6 +1229,10 @@
       title: 'Slope & Line Explorer',
       file: 'Tools/110-slope-line-explorer.html',
       category: 'math',
+      /* WM15 (AI-471): ?line= opens the page with line 1 through two points,
+         { a: [x1, y1], b: [x2, y2] }, each coordinate within 10 of zero
+         (099 Function Machine's "Graph it"). Only line 1 is set. */
+      share: { param: 'line' },
       /* Half-unit snapping, the equation's form and the table's start, and
          (WM12) the booleans "two" (second line), "prop" (proportional) and
          "shade" (inequalities), each written only while true, so a page with
@@ -1253,7 +1260,10 @@
       file: 'Tools/122-tape-diagram-builder.html',
       category: 'math',
       /* The open diagram: the problem text, the tapes and parts, the bracket
-         and the one known amount. A teacher's own numbers; no student data. */
+         and the one known amount. A teacher's own numbers; no student data.
+         A practice problem (WM25) also carries gen: { kind, seed } beside the
+         model: the generator makes the same problem again from them, so a reload
+         brings it back (hidden again). Never the answer, the key or the steps. */
       keys: [
         { k: 'tapes_working_v1' },
       ],
@@ -1335,8 +1345,9 @@
       title: 'Function Machine',
       file: 'Tools/099-function-machine.html',
       category: 'math',
-      /* The level and whether to print the answer key, nothing else: the
-         rule and the table are never stored. */
+      /* The level (1 to 5), whether to print the answer key and, written
+         only when it is not the first, the mode ("back" or "two"; the
+         first is Guess the rule): the rule and the table are never stored. */
       keys: [
         { k: 'fmach:settings' },
       ],
@@ -1347,7 +1358,14 @@
       file: 'Tools/100-percent-bar-grid.html',
       category: 'math',
       /* The tab, the numbers in the boxes (cents and tenths of a percent)
-         and the two ticks; no student data. */
+         and the two ticks; no student data. The tab is one of of, change,
+         discount, extra or money (AI-473: "Money and error"; an unknown tab
+         opens "of"). The Money tab's numbers sit under one `mon` field of
+         the same key, written only once a Money field has been used: the
+         panel (interest, markup, commission or error; an unknown one opens
+         interest), principal ($1 to $1,000,000), cost and sales in cents, interest rate (0 to 50%), markup and commission in
+         tenths of a percent, years 1 to 30, and the measured and accepted
+         values in hundredths (they may be negative; accepted is never 0). */
       keys: [
         { k: 'pbg:settings' },
       ],
@@ -1930,9 +1948,11 @@
       title: 'Coordinates Battleship',
       file: 'Tools/116-coordinates-battleship.html',
       category: 'social-studies',
-      /* One record: the map, the grid step, the team names the teacher typed (2 to 4),
-         the shots (coordinate, firing team, target team, hit or miss, the country at a
-         hit) and the call sheet's number. Fleets live on paper and are never stored. */
+      /* One record: the board (a map, or since WM23 a coordinate plane: board 'plane' and its
+         size, 5 or 10), the map and the grid step, the team names the teacher typed (2 to 4),
+         the shots (a map shot: latitude and longitude; a plane shot: x and y; each with the firing
+         team, the target team, hit or miss and, on a map, the country at a hit) and the call
+         sheet's number. A map game's record has no board field. Fleets live on paper and are never stored. */
       keys: [
         { k: 'cb_game_v1' },
       ],

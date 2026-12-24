@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 160) | `a11y.css` 158 · `sw-register.js` 158 · `a11y.js` 157 · `ink-paper.css` 149 · `base.css` 143 · `print-area.css` 103 · `print-kit.css` 100 · `print-kit.js` 100 · `qr-draw.js` 99 · `stage.js` 94 · `state-link.js` 94 · `share.js` 93 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 30 · `export.js` 25 · `handoffs.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `school-day.js` 16 · `webrtc-pair.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `remote.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `remote-channel.js` 10 · `rng.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `projector-remote.js` 7 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 160) | `a11y.css` 158 · `sw-register.js` 158 · `a11y.js` 157 · `ink-paper.css` 149 · `base.css` 143 · `qr-draw.js` 104 · `print-area.css` 103 · `print-kit.css` 100 · `print-kit.js` 100 · `state-link.js` 98 · `share.js` 94 · `stage.js` 94 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `webrtc-pair.js` 20 · `remote.js` 16 · `school-day.js` 16 · `remote-channel.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `projector-remote.js` 12 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -8527,9 +8527,9 @@ ranked against anything else. Moving them up is a re-rank, which is his call.
   on a screen is refused. Sandboxed (scripts, same-origin, modals, downloads: no top navigation, popups or forms), a
   frame that leaves its page is sent back, and offline with the tool not cached it shows a note. A frame is sized like
   any widget. **Which tools behave in a frame:** no tool page sets a CSP or frame rule or looks at its parent
-  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55:
-  every precached projector tool from 092 to 149 except 108, 109, 116, 117, 119, 123, 124, 134 (not projector tools, or open-once
-  heavy pages), 097-105 included; and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
+  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55 and since AI-481 (v1050) 61:
+  every precached projector tool from 092 to 149 and 155 to 160 except 108, 109, 116, 117, 119, 123, 124, 134 (not projector tools, or open-once
+  heavy pages), 097-105 included (150, 151 and 152 are projector tools still waiting for their rows; 153 and 154 are teacher record-keeping pages with student names and no class display); and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
   no console error, one click changes it, axe clean inside the frame, a reload keeps it. A new projector tool adds its
   own row and a line in that suite's `CLICK`; tools not on the list are untested in a frame. Keys
   pressed with focus inside a frame belong to the tool (Esc and a clicker do not reach the board until focus is back on it).
@@ -10897,6 +10897,8 @@ work, and don't promote one without Devon saying so.
 
 *`Tools/024-number-talks-board.html`.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` above the footer, outside the stage) with Next and Reveal for Number Strings, Which one? and Estimation, each the page's own button; Quick Images keeps its own controls. The answers show on the phone only.** Suite `test:number-talks-remote`.
+
 #### Quick Wins
 
 - ~~Draw on a strategy card~~ — **done 2026-11-01 (v516)**. A Draw button on each strategy
@@ -11047,7 +11049,12 @@ work, and don't promote one without Devon saying so.
   negatives and for fraction answers in ax = b) followed. Seven more (2026-12-04,
   v676, improvement list M03): two-step equations, distributive property,
   evaluating expressions, integer division, scientific notation, unit rate and
-  proportions, square roots, with no options of their own yet. Originally worded as:
+  proportions, square roots, with no options of their own yet. Eight Algebra 1
+  types more (2026-12-23, v1039, wishlist WM17, AI-472): combining like terms,
+  multi-step equations, one-variable inequalities, multiplying binomials, factoring
+  trinomials, exponent rules, function notation f(x) and slope from two points, each
+  with the key, seed, versions, self-check puzzles and print options of the others
+  and no options of their own; they print in at most 2-4 columns. Originally worded as:
   this backlog lists a fraction–decimal–percent drill as a separate tool; it
   belongs here.
 
@@ -11310,6 +11317,11 @@ browser.
 
 #### Quick Wins
 
+- **Done — 2026-12-23 (AI-474, v1041). Wishlist WM21: the math generators send a sheet to the bank.** 026, 061, 066, 081 and
+  098 each have an "Add to question bank" button (a name box, then 030 in a new tab); the arrival card here has "Also save these as
+  a named set" (ticked, named from the link), and Add stores the questions and a set holding them in the sheet's order (v1044: fix
+  pass 1). Since AI-477 (v1047) 007 shows prompts of up to 1,000 characters and 018 and 019 offer the named
+  sets (`npm run test:math-bank-readers`).
 - **Done — 2026-12-17 (AI-399, v937; AI-402, v942; AI-404, v944; AI-406, v947). Social studies seed sets (wishlist
   WH01).** All four sets shipped: "Civics" (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`), "Economics"
   (`qb-ss-economics.js`, `ss-econ`), "US History" (`qb-ss-us-history.js`, `ss-us`) and "World History"
@@ -14780,6 +14792,15 @@ every year the same unit comes around.
   frame** box draws a top and a left bar and the area inside: tiles on both bars and **Fill** lay the product
   ("(x + 2)(x + 3) = x² + 5x + 6"), tiles built inside read back as factors or "not a rectangle yet". Positive tiles
   only, nothing cancels (151-1). `frame: true` in a board only while on; `smoke-factor-frame.mjs`.
+- **Done 2026-12-22 (AI-465, v1028, wishlist WM11). Number-line tools**: **Jumps** (arcs labelled +n / −n, read as one sum,
+  Repeat last jump to skip count), **Inequality** (open or closed circle, a ray, "x ≥ −2" and the words) and **Distance**
+  (a brace and "|−3 − 4| = 7") beside Markers, which stays the default. Saved inside the board's `line` only when used;
+  the line's PNG snapshot (it was blank) now draws the line and the tool. `smoke-number-line-tools.mjs`. Fractions on the
+  line are not built.
+- **080 number line: print.** The card prints at its own size (6.6 x 3 in) with the arcs on the ticks, one sheet at 0.4 and 0.5 in margins (with a tool on, the tool buttons and the how-to line stay off the paper); the page's header still prints, and a "Print number line" that prints the card and its sum alone would be tidier (AI-465, 2026-12-23).
+- **080 number line: crowded jumps.** About one random problem in ten of 4 to 6 jumps over the same few units leaves a label off (the
+  pane says so; the sum has them all), and a 1-unit back-and-forth over a 40-unit line at 1024x768 fullscreen under DejaVu loses one
+  even with three jumps. Arcs below the line for backward jumps would clear most of it if the tick numbers can be moved (AI-465).
 - **A proper zero-pair/cancel animation** for algebra tiles (drag a +1 onto
   a -1 and both disappear) — the standard way algebra tiles demonstrate
   simplification, and currently unsupported (they just sit next to each
@@ -15013,22 +15034,22 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/098-pythagorean-explorer.html`, support in `Tools/pythagorean-explorer/`.*
 
-- Wishlist WM16 (not built): new worksheet kinds: the converse, the distance between two points on a grid, word contexts, special right triangles; plus a show-on-grid mode.
-- Wishlist WM21 (not built): an "Add to question bank" button that sends a sheet's problems and answers into a named set (decision A6: only when the teacher sends them).
+- Wishlist WM16 (built, AI-468): converse, distance, word contexts, special triangles and the grid view are in, with the page text and home pitch naming them.
 
 
 ### 099 — Function Machine
 
 *`Tools/099-function-machine.html`, support in `Tools/function-machine/`.*
 
-- Wishlist WM15 (not built): work-backwards mode, two machines in a row (composition), an exponential level, and a "Graph it in 110" handoff for a linear rule.
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the Print card, outside the stage) with Feed (a number), Reveal (the page's own next step, up to five in Two machines), Graph and New; the hidden rule or input shows on the phone only.** Suite `test:function-remote`.
+- No open idea. (WM15, built AI-471, v1036: Work backwards, Two machines, level 5 Exponential and "Graph it in Slope & Line Explorer"; see HISTORY. Left for later if wanted: work backwards for squares (two answers) and exponentials (logs), a step-by-step reveal of the undo steps, a mode for three machines in a row.)
 
 
 ### 100 — Percent Bar & Grid
 
 *`Tools/100-percent-bar-grid.html`, support in `Tools/percent-bar-grid/`.*
 
-- Wishlist WM20 (not built): a money tab: simple against compound interest, markup and commission, percent error.
+- No open idea.
 
 
 ### 101 — Factor Trees & Number Charts
@@ -15102,7 +15123,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/110-slope-line-explorer.html`, support in `Tools/slope-line-explorer/`.*
 
-- No open idea. (WM12, built AI-466, v1024: the Second line, Proportional and Shade switches; see HISTORY. Left for later if wanted: a third line or a system of three, absolute-value or compound inequalities, a slider-driven slope.)
+- No open idea. (WM15, AI-471, v1036: 110 receives `?line=` from 099's "Graph it", sets line 1 only and offers Undo.) (WM12, built AI-466, v1024: the Second line, Proportional and Shade switches; see HISTORY. Left for later if wanted: a third line or a system of three, absolute-value or compound inequalities, a slider-driven slope.)
 
 
 ### 111 — CER / Argument Paragraph Builder
@@ -15149,7 +15170,8 @@ list G28, v673): see HISTORY.*
 
 *`Tools/116-coordinates-battleship.html`, support in `Tools/coordinates-battleship/`.*
 
-- Wishlist WM23 (not built): a math coordinate-plane mode: a four-quadrant x/y grid, teams call ordered pairs, printable team boards.
+- **Built — wishlist WM23 (AI-478, v1048): a Board choice, Map or Coordinate plane (x and y from −5 to 5 or −10 to 10, positive y up, ships on the grid points). Teams call ordered pairs, (3, −4) and (−4, 3) are different shots, the page says which quadrant a point is in (or that an axis point is in none), and the team boards and call sheet print the same grid. The map game is unchanged. See HISTORY.**
+- Not built (no one asked): quadrant numerals drawn on the board, a plane board for a non-square range.
 
 
 ### 117 — Map Scale & Distance Generator
@@ -15195,6 +15217,7 @@ v722): see HISTORY.*
 - **Built — wishlist WM06 (AI-420, v961): "Custom spinner" (2-8 sections, parts 1-12), "Bag of marbles" (2-6 colours, up to 100) and a "Put it back" switch on the bag and the card draw.**
 - **Built — wishlist WM08 (AI-424, v966): a "Sampling" tab: a hidden bag (100-10,000 marbles, percent red chosen or typed masked), samples of 5-100 without putting back, a dot plot of the sample percents, median and mean as the estimate, Reveal, a student recording sheet and a teacher copy.**
 - **Built — wishlist WM07 (AI-422, v963): "Two stages (tree and grid)": coin, die, spinner, custom spinner or bag for each stage (two draws from one bag with or without putting back), the tree diagram (up to 24 leaves) and the sample-space grid, an event marked by clicking cells or leaves or picked from a ready-made list, and the event's observed % beside its exact fraction; print is the tree, grid and event, or a blank tree and grid. No three-stage experiments; the old Two dice device is unchanged.**
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under both tabs, outside the stage; nothing starts until it is opened) with Run 1, Run 10, Run 100 and Reset, each the page's own button; the phone shows the device, the trials and the last result.** Suite `test:probability-remote`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 155 — Concert & Performance Program Builder
@@ -15202,14 +15225,14 @@ v722): see HISTORY.*
 *`Tools/155-performance-program.html`, support in `Tools/performance-program/` (`pp-core.js`). Wishlist WG28, steps 1 to 7 built (AI-454, v1012). See HISTORY.*
 
 - **Not verified: the folded program on a real duplex printer** (flip on the short edge, then fold). The suites hold the page count and the text order in Chromium's PDF, and every panel's fit; the panel cut is an estimate of lines in `pp-core.js` (`CAPACITY`), checked against the real layout by `smoke-performance-program.mjs`, not by a printer.
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 155's countdown view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050): the frame's own Show the countdown and Now / Next go full screen as they do on their own page.
 - **Left as built, a design call if it matters:** the rollover empties every performer name (pieces' performers and soloists, sections' members and the roster a section was ticked from) but keeps free text (thanks, cover note, set changes, rehearsal notes) as the teacher wrote it. A program over 16 panels says so on the page. No cover image, no share link, no ticketing (the spec's Do-not list).
 
 ### 157 — Essay Planner
 
 *`Tools/157-essay-planner.html`, support in `Tools/essay-planner/` (`ep-stems.js`, `ep-model.js`). Wishlist WE03, parts A and B built (AI-456, v1015). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 157's outline (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050).
 - **Not verified:** a real printer; the blank organizer is two pages at five body paragraphs (three with the reference page), measured in Chromium's PDF in both fonts.
 - **Waits for WE20:** a citation hand-in from 082 (the second entry its row names).
 
@@ -15217,8 +15240,9 @@ v722): see HISTORY.*
 
 *`Tools/159-angle-relationships.html`, support in `Tools/angle-relationships/` (`ar-core.js`). Wishlist WM02, all three steps built (AI-459, v1018). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 159 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050).
 - **Not built, by the spec:** an "are these lines parallel?" mode with non-parallel lines; same-side exterior angles (not one of the six named kinds, so `relation` answers null).
+- **Speed (AI-469, v1029):** every change draws in under 50 ms; the label placer measures each text once and tests spots with sums, with no timer. Pictures and worksheet figures are byte-identical to before. The smoke suite samples by default (about 1 minute); `AR_FULL=1` sweeps everything (about 1.5 minutes).
 - **Not verified:** a real projector, a touch screen, a real printer.
 - **Design calls:** the angle numbered 2 measures the transversal's angle (20 to 160); the picture is drawn at the stated measures at every setting, the worksheet figures are not drawn to scale and carry only the expressions; a stage label shows its number until its pair is lit or "Show all measures" is on, then its measure.
 
@@ -15226,7 +15250,7 @@ v722): see HISTORY.*
 
 *`Tools/160-growing-patterns.html`, support in `Tools/growing-patterns/` (`gp-patterns.js`, `gp-core.js`). Wishlist WM05, explorer and worksheet built (AI-463, v1020). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 160 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050).
 - **Not built, by the spec:** series sums (WM19 has the formula); any storage beyond the share link.
 - **Not verified:** a real projector, a touch screen, a real printer; `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
 - **Design calls:** nothing unrevealed is in the page at all; the legend is true for each picture (a `dark` field per pattern: arithmetic solid tiles "stay the same" and outlined are "the part that grows"; geometric and quadratic solid tiles are "the figure before" and outlined are "new tiles"), which overrules hiding the kind; the table and the graph take turns on the stage; the worksheet's none-or-real answers come from the seed alone, and a pattern whose figure 4 cannot be drawn by hand in its box (4 of 24) stays off the sheet; the which-figure box waits for the rule; a figure over 120 tiles, or one that would need tiles under 12 units, is written in words; superscripts are the one text smaller than 24 px.
@@ -15236,14 +15260,14 @@ v722): see HISTORY.*
 *`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1014). See HISTORY.*
 
 - **Not built: typed equations.** They wait for a shared expression parser (`_shared/expr.js`, G04), which does not exist (checked 2026-12-21).
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 156 (`Tools/class-screen/cs-core.js`; the G11 batch owns that file) and a home `tasks` entry.
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050). **Not built:** a home `tasks` entry.
 - **Not verified:** a real projector, a touch screen, a real printer.
 
 ### 158 — Debate & Speech Round Runner
 
 *`Tools/158-debate-round-runner.html`, support in `Tools/debate-round-runner/` (`drr-formats.js`, `drr-core.js`). Wishlist WE04, parts A and B built (AI-457, v1015). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 158's run view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file, this row did not touch it).
+- **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050): the run view fills the screen when the round starts, as on its own page.
 - **Not verified:** a real projector, a real printer. WE19's speaking checklists are not linked yet (the spec's "Needs").
 - **Design calls:** the formats' times are shortened classroom versions; public-forum-lite always has Pro speak first; a prep bank has no top-up or override.
 
@@ -15251,7 +15275,7 @@ v722): see HISTORY.*
 
 *`Tools/122-tape-diagram-builder.html`, support in `Tools/tape-diagram-builder/`.*
 
-- Wishlist WM25 (not built): seeded practice: a "New problem" button for ratio, part-whole, comparison, percent and fraction-of problems, and a worksheet of 6-8 with a key page.
+- No open idea. (Wishlist WM25, seeded practice problems and a worksheet, was built by AI-479; see HISTORY.)
 
 
 ### 123 — Attendance & Lunch Count
@@ -15430,6 +15454,8 @@ drag, keys and the Add point form, the image with primed labels, the vertex tabl
 board and Snapshot: see HISTORY. M19 is complete. The optional "Print student sheet" and the "Map A onto B" challenge
 shipped with wishlist WM14 (AI-419): see HISTORY.*
 
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the board, outside the stage) with Transform the polygon, Next step (the open panel's "... the image" button), Undo step and Reveal the challenge, each the page's own button; the chain is prepared at the board. A challenge's hidden sequence shows on the phone only.** Suite `test:transformations-remote`.
+
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — the "Map A onto B" challenge and the student sheet** (wishlist WM14, AI-419, v959): seeded challenges from ten
   figures with one to three hidden moves (a dilation with "Similar challenges"), a dashed teal target, a vertex-by-vertex
@@ -15444,6 +15470,8 @@ shipped with wishlist WM14 (AI-419): see HISTORY.*
 2026-12-06 (AI-231, v768: `eb-core.js`, the scale, one- and two-step equations, the step list and the check) and part 2
 2026-12-09 (AI-259, v801: x on both sides with the "x terms" switch, "Do it to one side only", "Print the steps" through the
 print kit, the PNG snapshot): see HISTORY.*
+
+- **Built — wishlist WM22 (AI-475, v1042): a "Phone remote" card (closed `<details>` under the two columns) with Add, Subtract, Multiply, Divide, Add and Subtract x terms (the amount typed on the phone), Distribute, Do the same to the other side, Undo and New equation; each presses the page's own button, so EqBalance's refusals are the phone's. The answer shows on the phone only.** Suite `test:equation-remote`.
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — inequalities and the distributive kind** (wishlist WM13, AI-393, v929): kinds "Inequality" and "Distributive"
@@ -15645,7 +15673,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 
 *`Tools/122-tape-diagram-builder.html`, support in `Tools/tape-diagram-builder/`.*
 
-- Wishlist WM25 (not built): seeded practice: a "New problem" button for ratio, part-whole, comparison, percent and fraction-of problems, and a worksheet of 6-8 with a key page.
+- No open idea. (Wishlist WM25, seeded practice problems and a worksheet, was built by AI-479; see HISTORY.)
 
 
 ### 123 — Attendance & Lunch Count

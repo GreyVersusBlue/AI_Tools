@@ -31,6 +31,9 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="math-find-the-mistake-generator/mftm-bank.js"></script>
+<!-- WM21: "Add to question bank" (handoffs.js declares the entry to 030; tool-registry.js is where it finds 030's page). -->
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <script src="math-find-the-mistake-generator/mftm-generate.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -236,6 +239,7 @@
       <div class="btnrow">
         <button id="buildSheetBtn">Build worksheet</button>
         <button class="secondary" id="printBtn">Print worksheet + key</button>
+        <button class="secondary" id="bankBtn">Add to question bank</button>
       </div>
     </div>
     <div id="printArea">
@@ -333,7 +337,7 @@
   var els = {};
   ['displayNum', 'displayProblem', 'displayWork', 'displayFix', 'displayExplain', 'prevBtn', 'revealBtn', 'nextBtn', 'shuffleBtn',
    'shareBtn', 'shareNote',
-   'sheetCount', 'buildSheetBtn', 'printBtn', 'sheetProblems', 'sheetKey',
+   'sheetCount', 'buildSheetBtn', 'printBtn', 'bankBtn', 'sheetProblems', 'sheetKey',
    'newProblem', 'newWork', 'newFix', 'newExplain', 'newCategory', 'newBand', 'addProblemBtn', 'bankCount', 'bankList',
    'importText', 'importCategory', 'importBand', 'importModeAppend', 'importModeReplace', 'importPreviewBtn', 'importApplyBtn',
    'importShowBtn', 'importPreview', 'importStatus',
@@ -477,8 +481,10 @@
   });
   els.shuffleBtn.addEventListener('click', function () { shuffle(order); idx = 0; renderDisplay(); });
 
+  var sheetNow = [];   // the problems of the worksheet on screen (WM21: what "Add to question bank" sends)
   els.buildSheetBtn.addEventListener('click', function () {
     var all = shuffle(activeProblems().slice());
+    sheetNow = [];
     if (!all.length) {
       els.sheetProblems.innerHTML = '<p class="display-empty">No problems match the selected topics and grade bands. Check at least one of each above.</p>';
       els.sheetKey.innerHTML = '';
@@ -486,6 +492,7 @@
     }
     var count = Math.max(1, Math.min(20, parseInt(els.sheetCount.value, 10) || 5, all.length));
     var chosen = all.slice(0, count);
+    sheetNow = chosen;
     els.sheetProblems.innerHTML = chosen.map(function (item, i) {
       return '<div class="problem"><span class="pnum">' + (i + 1) + '.</span>' + item.problem +
         '<div class="work">' + item.work + '</div>' +
@@ -495,6 +502,18 @@
     els.sheetKey.innerHTML = chosen.map(function (item, i) {
       return '<li>' + (i + 1) + '. ' + (item.explain || '') + mistakeLine(item) + '<div class="work">' + item.fix + '</div></li>';
     }).join('');
+  });
+
+  /* WM21: "Add to question bank" sends the worksheet on screen now to 030 as plain-text questions that stand alone
+     (MftmBank.bankItems); 030 shows them and stores only when the teacher presses Add. */
+  Handoffs.bankButton({
+    button: els.bankBtn, from: 'math-find-the-mistake-generator', mount: els.bankBtn.parentNode,
+    sheet: function () {
+      if (!els.sheetProblems.innerHTML.trim()) els.buildSheetBtn.click();
+      var made = window.MftmBank.bankItems(sheetNow);
+      if (!made.length) throw new Error('Build a worksheet first: there is no problem on it to send.');
+      return { title: 'Find the Mistake', items: made };
+    }
   });
 
   els.printBtn.addEventListener('click', function () {

@@ -76,6 +76,12 @@
 <script src="../_shared/rng.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
+<script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="../_shared/qr-draw.js"></script>
 <script src="probability-lab/pl-core.js"></script>
 <script src="probability-lab/pl-sample.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -231,6 +237,9 @@
   #smStage.is-fullscreen { min-height: 100vh; border-radius: 0; border: 0; padding: 2vh 2.5vw; overflow: auto; }
   #smStage.is-fullscreen .pl-n, #smStage.is-fullscreen .pl-sentence, #smStage.is-fullscreen .pl-last, #smStage.is-fullscreen .pl-runs button { font-size: clamp(24px, 1.9vw, 38px); }
   #smStage .pl-n, #smStage .pl-sentence { overflow-wrap: anywhere; }
+
+  /* WM22: the phone remote card sits below both tabs, outside the stage; it never prints */
+  @media print { #phoneRemote { display: none !important; } }
 
   /* ---- paper (only in #printArea, black on white) ---- */
   #printArea .pl-sheet { color: #000; font-family: Arial, sans-serif; font-size: 11pt; }
@@ -482,6 +491,7 @@
     </div>
   </div>
   </div>
+  <div id="phoneRemote"></div>
 </div>
 
 <div id="printArea" class="pk-paper"></div>
@@ -1071,6 +1081,7 @@
     els.runStatus.textContent = '';
     showLast(animate);
     draw();
+    phoneChanged();
   }
   function reset() {
     newRun();
@@ -1080,6 +1091,7 @@
     els.refillNote.textContent = '';
     if (device.kind === 'compound') fillPresets();
     draw();
+    phoneChanged();
   }
   function runN() {
     var raw = els.runN.value.trim(), v = Number(raw);
@@ -1096,6 +1108,56 @@
   els.runNBtn.addEventListener('click', runN);
   els.runN.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runN(); } });
   els.resetBtn.addEventListener('click', reset);
+
+  /* ---------- the phone remote (WM22, _shared/projector-remote.js) ----------
+     A closed <details> under both tabs, outside the stage: nothing is started (no pairing code, no
+     connection) until the teacher opens it. The pad is Run 1, Run 10, Run 100 and Reset, and each
+     one CLICKS the page's own button, so there is no second code path. They work on the Run trials
+     tab only; on the Sampling tab, or with a dialog open, or on a disabled button, the press is
+     refused and the phone is told why (its "Board says" line). The phone is told what the board
+     shows (the device, the trials so far, the last result); nothing hidden is in it: the Sampling
+     tab's hidden percent is not reachable from here, and nothing about students exists on this page. */
+  var phone = null, phoneNote = '';
+  function phoneChanged() { phoneNote = ''; if (phone) phone.push(); }
+  function phoneTrials() { return counts ? counts.reduce(function (a, c) { return a + c; }, 0) : 0; }
+  function phoneRefuse(why) { phoneNote = why; return false; }
+  var PHONE_RUN = { run1: '1', run10: '10', run100: '100' };
+  phone = ProjectorRemote.attach({
+    title: 'Probability Lab',
+    mount: document.getElementById('phoneRemote'),
+    hostOptions: {
+      commands: [
+        { id: 'run1', label: 'Run 1', group: 'Run trials' },
+        { id: 'run10', label: 'Run 10', group: 'Run trials' },
+        { id: 'run100', label: 'Run 100', group: 'Run trials' },
+        { id: 'reset', label: 'Reset', group: 'Experiment', confirm: 'Reset the experiment? The counts go back to zero.' }
+      ],
+      stateView: [
+        { key: 'device', label: 'Running' },
+        { key: 'trials', label: 'Trials so far' },
+        { key: 'last', label: 'Last result' },
+        { key: 'says', label: 'Board says' }
+      ],
+      state: function () {
+        return { device: device ? deviceTitle(device) : '', trials: phoneTrials(), last: els.lastResult.textContent || 'None yet', says: phoneNote };
+      },
+      stepKey: function () { return (document.getElementById('runPanel').hidden ? 'sampling' : 'run') + '|' + (device ? deviceTitle(device) : '') + '|' + phoneTrials(); },
+      onCommand: function (id) {
+        if (document.getElementById('runPanel').hidden) return phoneRefuse('The Sampling tab is open on the board. Switch it to Run trials first.');
+        if (document.querySelector('dialog[open]')) return phoneRefuse('A dialog is open on the board.');
+        var btn = id === 'reset' ? els.resetBtn : (PHONE_RUN[id] ? document.querySelector('[data-run="' + PHONE_RUN[id] + '"]') : null);
+        if (!btn) return phoneRefuse('That command is not on this page.');
+        if (btn.disabled) return phoneRefuse('That button is not available on the board right now.');
+        phoneNote = '';
+        btn.click();
+        return true;
+      }
+    }
+  });
+  phone.details.querySelector('.pr-note').textContent = 'Pair a phone to Run 1, Run 10, Run 100 and Reset from your seat, on the Run trials tab. ' +
+    'The phone shows the device, the trials so far and the last result; nothing hidden is sent. ' +
+    'If the link drops it does not come back by itself: scan the new code the board shows.';
+  new MutationObserver(phoneChanged).observe(document.getElementById('runPanel'), { attributes: true, attributeFilter: ['hidden'] });
 
   /* Space runs one trial, unless it is already doing something: a button, a box, a list */
   document.addEventListener('keydown', function (e) {

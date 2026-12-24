@@ -108,6 +108,43 @@
     {
       key: 'sqrt', label: 'Square Roots', operation: 'sqrt',
       operand1: { min: 1, max: 15 }, operand2: { min: 1, max: 12 }
+    },
+    /* Added 2026-12-23 (wishlist WM17). Algebra 1 types. None reads the operand
+       ranges (each draws its own whole numbers) and the page hides the range
+       boxes for them; no options of their own. `maxColumns`: their problems are
+       sentences, so the page prints them in at most that many columns (the
+       answer key in one more, to four) and says so under the Columns box. */
+    {
+      key: 'liketerms', label: 'Combining Like Terms', operation: 'liketerms',
+      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 2
+    },
+    {
+      key: 'multistep', label: 'Multi-Step Equations', operation: 'multistep',
+      operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }, maxColumns: 2
+    },
+    {
+      key: 'ineq', label: 'One-Variable Inequalities', operation: 'ineq',
+      operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }, maxColumns: 2
+    },
+    {
+      key: 'binomials', label: 'Multiplying Binomials', operation: 'binomials',
+      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 3
+    },
+    {
+      key: 'factor', label: 'Factoring Trinomials', operation: 'factor',
+      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 3
+    },
+    {
+      key: 'exprules', label: 'Exponent Rules (simplify)', operation: 'exprules',
+      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 3
+    },
+    {
+      key: 'fnotation', label: 'Function Notation f(x)', operation: 'fnotation',
+      operand1: { min: 1, max: 12 }, operand2: { min: 1, max: 12 }, maxColumns: 2
+    },
+    {
+      key: 'slope2pt', label: 'Slope from Two Points', operation: 'slope2pt',
+      operand1: { min: 1, max: 9 }, operand2: { min: 1, max: 9 }, maxColumns: 3
     }
   ];
 

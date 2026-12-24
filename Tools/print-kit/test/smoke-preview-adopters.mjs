@@ -774,7 +774,7 @@ const TOOLS = [
     ],
   },
   {
-    n: '018', file: '018-qr-scavenger-hunt-builder.html', paper: LETTER, calls: 1, canvases: true,
+    n: '018', file: '018-qr-scavenger-hunt-builder.html', printBlock: true, paper: LETTER, calls: 1, canvases: true,
     wiring: [/PrintKit\.preview\(\{ trigger: pair\.preview, onClose: atRest, onPrint: function \(\) \{ pair\.print\.click\(\); \} \}\)/,
       /function atRest\(\) \{ showSection\(els\.printStationArea\); \}/, /window\.addEventListener\('afterprint', atRest\)/],
     buttons: [
@@ -1189,7 +1189,7 @@ const TOOLS = [
   {
     // 121 (AI-191): one .pk-page, the results (device, trials, sentence, chart, table) or a blank tally sheet. The settings are
     // stored; the run is not, so each state presses the run buttons (a seeded run, so the chart and table are the same each time).
-    n: '121', file: '121-probability-lab.html', piece: '.pl-sheet', paper: LETTER,
+    n: '121', file: '121-probability-lab.html', printBlock: true, piece: '.pl-sheet', paper: LETTER,
     store: s => [['plab_settings_v1', JSON.stringify(s.set)]],
     after: async (page, s) => {
       await page.waitForSelector('body[data-ready="yes"]');
@@ -1206,7 +1206,9 @@ const TOOLS = [
   {
     // 122 (AI-192): one .pk-page, the problem, the picture and the steps when shown; or three empty boxes.
     // The open diagram is fed in as tapes_working_v1; the steps and the print choice are never stored.
-    n: '122', file: '122-tape-diagram-builder.html', piece: '.td-page', paper: LETTER,
+    n: '122', file: '122-tape-diagram-builder.html', piece: '.td-page', paper: LETTER, calls: 2,
+    // WM25: the diagram's preview, and the worksheet's own (its sheet is built by the worksheet button, so it has its own Print)
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/, /PrintKit\.preview\(\{ trigger: els\.sheetPreviewBtn, /],
     store: s => [['tapes_working_v1', JSON.stringify(s.doc)]],
     after: async (page, s) => {
       await page.waitForSelector('body[data-ready="yes"]');
@@ -1270,7 +1272,7 @@ const TOOLS = [
   {
     // 099 (AI-122): portrait Letter; the worksheet, and the answer key on a second page when ticked. The table is never
     // stored, so each state feeds its inputs through the page's own box.
-    n: '099', file: '099-function-machine.html', piece: '.fm-sheet tbody tr', paper: LETTER,
+    n: '099', file: '099-function-machine.html', printBlock: true, piece: '.fm-sheet tbody tr', paper: LETTER,
     buttons: [{ preview: 'previewBtn', print: 'printBtn', what: '' }],
     store: s => [['fmach:settings', JSON.stringify({ level: s.level, key: s.key })]],
     after: async (page, s) => {
@@ -1304,7 +1306,7 @@ const TOOLS = [
   {
     // 098 (AI-121): portrait Letter; the worksheet is twelve problems to a page (13 to 16 split evenly over two),
     // the key one page; both buttons live on the Worksheet tab
-    n: '098', file: '098-pythagorean-explorer.html', piece: '.pt-grid > li, .pt-key > li', paper: LETTER, calls: 2,
+    n: '098', file: '098-pythagorean-explorer.html', printBlock: true, piece: '.pt-grid > li, .pt-key > li', paper: LETTER, calls: 2,
     buttons: [
       { preview: 'previewSheetBtn', print: 'printSheetBtn', what: ' worksheet', label: 'Preview worksheet', tab: '#tabSheet' },
       { preview: 'previewKeyBtn', print: 'printKeyBtn', what: ' key', label: 'Preview key', tab: '#tabSheet' },
@@ -1319,24 +1321,33 @@ const TOOLS = [
       { name: 'six whole-number problems', settings: { locked: true, seed: 31, count: 6, kinds: ['hyp-triple', 'leg-triple'] }, pages: [1, 1] },
       { name: 'thirteen nearest-tenth problems', settings: { locked: true, seed: 913, count: 13, kinds: ['hyp-tenth', 'leg-tenth'] }, pages: [2, 1] },
       { name: 'sixteen problems of every kind', settings: { locked: true, seed: 2026, count: 16, kinds: ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth'] }, pages: [2, 1] },
+      // WM16 (AI-468): a sheet with a new kind has taller cards, nine to a page, split evenly
+      { name: 'nine problems: converse, distance, special', settings: { locked: true, seed: 11, count: 9, kinds: ['converse', 'distance', 'special'] }, pages: [1, 1] },
+      { name: 'twelve problems: converse, distance, special', settings: { locked: true, seed: 12, count: 12, kinds: ['converse', 'distance', 'special'] }, pages: [2, 1] },
+      { name: 'sixteen problems of all eight kinds', settings: { locked: true, seed: 2027, count: 16, kinds: ['hyp-triple', 'leg-triple', 'hyp-tenth', 'leg-tenth', 'converse', 'distance', 'context', 'special'] }, pages: [2, 1] },
+      { name: 'six word problems', settings: { locked: true, seed: 13, count: 6, kinds: ['context'] }, pages: [1, 1] },
+      { name: 'ten word problems and special triangles', settings: { locked: true, seed: 14, count: 10, kinds: ['context', 'special'] }, pages: [2, 1] },
     ],
   },
   {
     // 100 (AI-123): portrait Letter, one page either way: this view (the equation, the grids and the bar)
     // or six blank grids, each button with its own preview. The numbers come from pbg:settings.
-    n: '100', file: '100-percent-bar-grid.html', piece: '.pbg-sheet figure', paper: LETTER, calls: 2,
+    n: '100', file: '100-percent-bar-grid.html', piece: '.pbg-sheet figure, .pbg-sheet svg.mon-svg', paper: LETTER, calls: 2,
     buttons: [
       { preview: 'previewBtn', print: 'printBtn', what: ' this view', label: 'Preview this view' },
       { preview: 'previewBlankBtn', print: 'printBlankBtn', what: ' blank grids', label: 'Preview blank grids' },
     ],
-    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printSheet\('view'\); \} \}\)/,
-      /PrintKit\.preview\(\{ trigger: els\.previewBlankBtn, onPrint: function \(\) \{ printSheet\('blank'\); \} \}\)/],
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printSheet\('view'\); \}, onClose: function \(\) \{ built = false; \} \}\)/,
+      /PrintKit\.preview\(\{ trigger: els\.previewBlankBtn, onPrint: function \(\) \{ printSheet\('blank'\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
     store: s => [['pbg:settings', JSON.stringify(s.settings)]],
     states: [
       { name: 'percent of, 35% of 80', settings: { tab: 'of', pct: { of: 350, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },
       { name: 'percent of, 250% (three grids)', settings: { tab: 'of', pct: { of: 2500, discount: 250, extra: 80 }, whole: 8000 }, pages: [1, 1] },
       { name: 'percent change, 30 to 40', settings: { tab: 'change', old: 3000, now: 4000 }, pages: [1, 1] },
       { name: 'discount, 25% off $40', settings: { tab: 'discount', pct: { of: 350, discount: 250, extra: 80 }, price: 4000 }, pages: [1, 1] },
+      { name: 'money, 30 years of interest (AI-473)', settings: { tab: 'money', mon: { panel: 'interest', years: 30 } }, pages: [1, 1] },
+      { name: 'money, markup and commission (AI-473)', settings: { tab: 'money', mon: { panel: 'markup' } }, pages: [1, 1] },
+      { name: 'money, percent error (AI-473)', settings: { tab: 'money', mon: { panel: 'error' } }, pages: [1, 1] },
     ],
   },
   {
@@ -1425,7 +1436,7 @@ const TOOLS = [
   {
     // 137 (AI-259): portrait Letter, the worked solution: the start, each step done to both sides and the check.
     // The equation and the steps are never stored, so each state is typed on the page; a one-sided step is never printed.
-    n: '137', file: '137-equation-balance.html', piece: '.eb-sheet li, .eb-sheet .eb-check, .eb-sheet .eb-open', paper: LETTER,
+    n: '137', file: '137-equation-balance.html', printBlock: true, piece: '.eb-sheet li, .eb-sheet .eb-check, .eb-sheet .eb-open', paper: LETTER,
     buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' the steps', label: 'Preview the steps' }],
     wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: function \(\) \{ printIt\(\); \} \}\)/],
     store: () => [],
@@ -1630,7 +1641,7 @@ const TOOLS = [
     // 138 (AI-260): landscape Letter, one page: the board, the steps and rules, the area and perimeter, the table.
     // The polygon is never stored, so `after` presses Example triangle and applies the moves; before that Print,
     // Preview and Snapshot are off.
-    n: '138', file: '138-transformations-board.html', piece: '.tb-print', calls: 2, paper: [LETTER[1], LETTER[0]],
+    n: '138', file: '138-transformations-board.html', printBlock: true, piece: '.tb-print', calls: 2, paper: [LETTER[1], LETTER[0]],
     // WM14: Preview student sheet is the second button: the figure on a blank plane, and with steps a key page after it.
     buttons: [
       { preview: 'previewBtn', print: 'printBtn', what: ' board', label: 'Preview board' },
