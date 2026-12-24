@@ -279,7 +279,7 @@
   </div>
   <div class="card" id="bankCard">
     <h2>Send to the question bank</h2>
-    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so you can pick them up on other pages. Nothing is sent until you press Add, and sending the same set again adds nothing. These are open questions without answers: they suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board, but not the Digital Escape Room / Puzzle Lock Builder (it checks typed answers) or flashcards and matching (every card would have the same back).</p>
+    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so you can pick them up on other pages. Nothing is sent until you press Add, and sending the same set again adds nothing. These are open questions without answers: they suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board. The Digital Escape Room / Puzzle Lock Builder and the Vocabulary Flashcard Generator leave them out, and say so.</p>
     <div class="toprow" style="margin-top:.5rem">
       <div class="grow">
         <label for="setName">Name of the set in the bank</label>
@@ -844,13 +844,13 @@
 
   var UNREADABLE = 'Your question bank holds something this page cannot read (a damaged entry or set), and saving over it would lose it. Nothing was added, and your bank was not changed.';
   function bankRaw() { try { return localStorage.getItem('gvb-question-bank'); } catch (e) { return null; } }
-  var WORKS_WITH = 'They are open questions with no answers. They suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board. They do not suit the Digital Escape Room / Puzzle Lock Builder, which checks typed answers, or flashcards and matching, where every card would have the same back.';
+  var WORKS_WITH = 'They are open questions with no answers. They suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board. The Digital Escape Room / Puzzle Lock Builder and the Vocabulary Flashcard Generator leave them out, and say so, because they need an answer to check or print.';
 
   els.bankSendBtn.addEventListener('click', function () {
     closeReview();
     var setName = els.setName.value.replace(/\s+/g, ' ').trim().slice(0, 120);
     if (!QB) { setBankStatus('The question bank is not available in this browser.', true); return; }
-    if (C.bankUnreadable(bankRaw(), QB)) { setBankStatus(UNREADABLE, true); return; }
+    if (QB.bankUnreadable(bankRaw())) { setBankStatus(UNREADABLE, true); return; }
     var bank = QB.peek(), sets = QB.namedSets({ peek: true });
     var questions = C.bankQuestions(doc, bank);
     if (!questions.length) { setBankStatus('There are no questions to send yet.', true); return; }
@@ -898,7 +898,7 @@
     closeReview();
     // What is stored is what was shown: a set or a bank edited since is reviewed again.
     if (send.key !== sendKey() || send.rawBefore !== bankRaw()) { setBankStatus('The set or your bank changed after that was worked out, so nothing was added. Press Review again.', true); return; }
-    if (C.bankUnreadable(bankRaw(), QB)) { setBankStatus(UNREADABLE, true); return; }
+    if (QB.bankUnreadable(bankRaw())) { setBankStatus(UNREADABLE, true); return; }
     var res = QB.importQuestions(send.questions, { sets: [{ name: send.setName, items: send.questions.map(function (q) { return q.id; }) }] });
     if (!res.ok) {
       setBankStatus(res.newer

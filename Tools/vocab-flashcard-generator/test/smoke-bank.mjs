@@ -419,6 +419,60 @@ await page.evaluate(k => {
 }, KEY);
 eq((await page.$$eval('#bankSource option', os => os.map(o => o.textContent)))[0], 'My question bank (3 questions)', 'a change to the bank from another tab is shown here without a reload');
 
+/* ── open-response questions are left out; a damaged bank is not written over (AI-486) ── */
+console.log('040 — open response, and a damaged bank');
+{
+  const NOTE = 'Open response. Look for evidence from the text.';
+  const env = qs => JSON.stringify({ v: 1, data: { schema: 1, questions: qs, legacy: {} } });
+  const open = (id, prompt) => ({ id, prompt, answer: NOTE, unit: 'Hatchet', tags: [] });
+  const plain = { id: 'n1', prompt: 'What is the made-up capital of Madeupia?', answer: 'Madeupville', unit: 'Hatchet', tags: [] };
+  const mixed = env([open('o1', 'Why does Brian cry?'), open('o2', 'What changes for Brian?'), plain]);
+  const p = await fixedPage({ ...STATE_040, [KEY]: mixed });
+  await p.goto(URL_040, { waitUntil: 'networkidle' });
+  await settle(p, 400);
+  await p.selectOption('#bankSource', '');
+  eq(await p.$$eval('#bankList .bank-row input', bs => bs.map(b => b.disabled)), [true, true, false], 'the two open-response questions cannot be ticked, the ordinary one can');
+  const note = await p.textContent('#bankRefused');
+  ok(/2 questions shown here cannot become a card/.test(note) && /2 questions are open-response questions/.test(note) && /left out/.test(note) && !/Nothing here can be added/.test(note), 'and the card says how many were left out and why: ' + note);
+  eq(await p.$$eval('#bankList .bank-why', ws => ws.map(w => /open-response question/.test(w.textContent))), [true, true], 'each says why');
+  const wordsBefore = await p.inputValue('#wordInput');
+  await p.click('#bankAllBtn');
+  await p.click('#bankAddBtn');
+  const added = (await p.inputValue('#wordInput')).slice(wordsBefore.length);
+  ok(/What is the made-up capital of Madeupia\?: Madeupville/.test(added) && !/Brian|Open response/.test(added), 'Tick all and Add make the one card and no card with the note on its back');
+  eq(await p.evaluate(k => localStorage.getItem(k), KEY), mixed, 'and the bank is byte for byte as it was');
+  await p.context().close();
+
+  const only = env([open('o1', 'Why does Brian cry?'), open('o2', 'What changes for Brian?')]);
+  const q = await fixedPage({ ...STATE_040, [KEY]: only });
+  await q.goto(URL_040, { waitUntil: 'networkidle' });
+  await settle(q, 400);
+  await q.selectOption('#bankSource', '');
+  ok(/Nothing here can be added/.test(await q.textContent('#bankRefused')), 'a set of nothing else says so');
+  const w0 = await q.inputValue('#wordInput');
+  await q.click('#bankAllBtn'); await q.click('#bankAddBtn');
+  eq([await q.inputValue('#wordInput'), (await q.textContent('#bankStatus')).trim()], [w0, 'Tick the questions to add first.'], 'and Add changes nothing');
+  await q.context().close();
+
+  const typedOver = env([{ ...open('o1', 'Why does Brian cry?'), answer: 'He is alone.' }]);
+  const r = await fixedPage({ ...STATE_040, [KEY]: typedOver });
+  await r.goto(URL_040, { waitUntil: 'networkidle' });
+  await settle(r, 400);
+  await r.selectOption('#bankSource', '');
+  eq(await r.$$eval('#bankList .bank-row input', bs => bs.map(b => b.disabled)), [false], 'an answer the teacher typed over the note makes it an ordinary question');
+  await r.context().close();
+
+  for (const bad of ['{broken', JSON.stringify({ v: 1, data: { questions: { a: 1 } } }), JSON.stringify({ v: 1, data: { questions: [plain, null] } })]) {
+    const d = await fixedPage({ ...STATE_040, [KEY]: bad });
+    await d.goto(URL_040, { waitUntil: 'networkidle' });
+    await settle(d, 400);
+    await d.click('#bankSendBtn');
+    ok(/cannot read/.test(await d.textContent('#bankSendStatus')) && await d.isHidden('#bankReview'), 'Send refuses a damaged bank and shows no review: ' + bad.slice(0, 30));
+    eq(await d.evaluate(k => localStorage.getItem(k), KEY), bad, 'and its bytes are untouched');
+    await d.context().close();
+  }
+}
+
 /* ── 6 and 7. as text, and clean under axe ──────────────────────────────── */
 console.log('040 — as text, and accessible');
 eq(await page.evaluate(() => [document.querySelectorAll('#bankCard img, #bankCard b, #previewArea img, #previewArea b, #printArea img, #printArea b').length, window.__xss]), [0, null], 'after all of that no element was made from a question, and nothing ran');

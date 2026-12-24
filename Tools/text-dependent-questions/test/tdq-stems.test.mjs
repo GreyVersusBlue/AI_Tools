@@ -222,11 +222,7 @@ eq(C.defaultSetName({ title: '', name: 'New question set' }), 'Text-dependent qu
 eq(C.defaultSetName({ title: '', name: 'New question set (2)' }), 'Text-dependent questions', 'nor with a (2)');
 eq(C.defaultSetName({ title: '', name: 'Period 3 reading' }), 'Period 3 reading questions', 'no title, own name');
 eq(C.defaultSetName({ title: '', name: 'Hatchet questions' }), 'Hatchet questions', 'a name that already says questions');
-const QBs = { list: () => [{}, {}], namedSets: () => [{}] };
-const wrap = d => JSON.stringify({ v: 1, data: d });
-eq([C.bankUnreadable(null, QBs), C.bankUnreadable('', QBs), C.bankUnreadable('{broken', QBs), C.bankUnreadable(wrap({ questions: 'x' }), QBs), C.bankUnreadable(wrap({ questions: [{}, {}], sets: [{}] }), QBs),
-  C.bankUnreadable(wrap({ questions: [{}, {}, {}] }), QBs), C.bankUnreadable(wrap({ questions: [null, {}] }), QBs), C.bankUnreadable(wrap({ questions: [{ prompt: 5 }, {}] }), QBs), C.bankUnreadable(wrap({ sets: 3 }), QBs)],
-  [false, false, true, true, false, true, true, true, true], 'a damaged bank is told from a good one');
+// the damaged-bank test lives in _shared/question-bank.js now (bankUnreadable); Tools/question-bank/test/question-bank-open.test.mjs holds it, and pins ANSWER to the bank's constant
 // undo keeps later work
 {
   const qs = [1, 2, 3, 4].map(n => ({ n, text: 'q' + n }));

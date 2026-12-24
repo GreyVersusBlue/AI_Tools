@@ -15139,7 +15139,8 @@ list G28, v673): see HISTORY.*
 
 *`Tools/112-poetry-toolkit.html`, support in `Tools/poetry-toolkit/`.*
 
-- Wishlist WE14 (not built): meter (click syllables to mark stress; the tool names the feet and the meter) and new forms: tanka, diamante, villanelle, ballad stanza, ode, blank verse.
+- **Built — wishlist WE14 (AI-484, v1054): the Meter card (a chip per syllable, the line named from the teacher's marks, never a guess) and the forms tanka, diamante, villanelle (refrain check), ballad stanza, ode and blank verse. See HISTORY.**
+- Not built: syllable division in a word's spelling (marks sit above whole words); marks on a shared link; "anacrusis" (an extra opening syllable) as a named variation.
 
 
 ### 113 — Spelling List Builder
@@ -15163,7 +15164,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/115-electoral-college-map.html`, support in `Tools/electoral-college-map/`.*
 
-- **Built — wishlist WH14 (AI-487, v1057): an Apportionment view beside Map and Tiles: the Census Bureau's apportionment populations for 2010 and 2020, Huntington-Hill at any size from 385 to 700, a sortable table, a change map, a seat-by-seat step-through, and a Fullscreen layout. No print layout (the page has none). See HISTORY.**
+- **Built — wishlist WH14 (AI-487, v1059): an Apportionment view beside Map and Tiles: the Census Bureau's apportionment populations for 2010 and 2020, Huntington-Hill at any size from 385 to 700, a sortable table, a change map, a seat-by-seat step-through, and a Fullscreen layout. No print layout (the page has none). See HISTORY.**
 - **Built — wishlist WH15 (AI-438, v986): a Map / Tiles toggle; one equal square per state and DC plus five small district tiles, same clicks and tally as the map. EV-sized squares deferred. See HISTORY.**
 - Decided against (wishlist A15 default): electoral maps for 2000-2008, which would need 1990 and 2000 apportionments.
 

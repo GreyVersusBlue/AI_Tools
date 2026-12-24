@@ -662,6 +662,7 @@
     "Tools/question-bank/test/question-bank.test.mjs": 3,
     "Tools/question-bank/test/question-bank-media.test.mjs": 1,
     "Tools/question-bank/test/question-bank-sets.test.mjs": 1,
+    "Tools/question-bank/test/question-bank-open.test.mjs": 1,
     "Tools/question-bank/test/ss-sets.test.mjs": 1,
     "Tools/grouping/test/grouping.test.mjs": 16,
     "Tools/grouping/test/parity.test.mjs": 66,
