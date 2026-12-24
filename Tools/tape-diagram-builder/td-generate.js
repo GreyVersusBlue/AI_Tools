@@ -78,13 +78,10 @@
     { theme: 'shelter', cap: 60, a: 'cats', b: 'dogs', la: 'Cats', lb: 'Dogs', all: 'animals', place: 'at the shelter', tape: 'Animals', short: 'animals' },
     { theme: 'orchard', cap: 80, a: 'oak trees', b: 'maple trees', la: 'Oak', lb: 'Maple', all: 'trees', place: 'in the park', tape: 'Trees', short: 'trees' },
     { theme: 'trip', cap: 60, a: 'sixth graders', b: 'seventh graders', la: '6th', lb: '7th', all: 'students', place: 'on the field trip', tape: 'Students', short: 'students' },
-    { theme: 'music', cap: 60, a: 'guitars', b: 'drums', la: 'Guitar', lb: 'Drums', all: 'instruments', place: 'in the music store', tape: 'Music', short: 'instruments' },
-    { theme: 'season', cap: 40, a: 'wins', b: 'losses', la: 'Wins', lb: 'Losses', all: 'games', place: 'in the season', tape: 'Games', short: 'games' },
     { theme: 'candy', cap: 150, a: 'cherry candies', b: 'lemon candies', la: 'Cherry', lb: 'Lemon', all: 'candies', place: 'in the jar', tape: 'Candy', short: 'candies' },
     { theme: 'sale', cap: 100, a: 'hardcover books', b: 'paperback books', la: 'Hard', lb: 'Paper', all: 'books', place: 'at the book sale', tape: 'Books', short: 'books' },
     { theme: 'drawer', cap: 60, a: 'pens', b: 'pencils', la: 'Pens', lb: 'Pencils', all: 'pens and pencils', place: 'in the drawer', tape: 'Drawer', short: 'items' },
     { theme: 'garden', cap: 60, a: 'tomato plants', b: 'pepper plants', la: 'Tomato', lb: 'Pepper', all: 'plants', place: 'in the garden', tape: 'Plants', short: 'plants' },
-    { theme: 'choir', cap: 60, a: 'tenors', b: 'altos', la: 'Tenor', lb: 'Alto', all: 'singers', place: 'in the choir', tape: 'Choir', short: 'singers' },
     { theme: 'jar', cap: 100, a: 'quarters', b: 'dimes', la: 'Quarter', lb: 'Dimes', all: 'coins', place: 'in the jar', tape: 'Coins', short: 'coins' },
     { theme: 'lot', cap: 80, a: 'red cars', b: 'white cars', la: 'Red', lb: 'White', all: 'cars', place: 'in the lot', tape: 'Cars', short: 'cars' },
     { theme: 'fruit', cap: 60, a: 'apples', b: 'oranges', la: 'Apple', lb: 'Orange', all: 'pieces of fruit', place: 'in the basket', tape: 'Fruit', short: 'fruit' }
@@ -119,18 +116,18 @@
     count('playlist', 'Songs', 'songs', 'songs', 'songs on the playlist', 'are slow songs', 'are not slow songs', 'How many songs are on the playlist?', 20, 100),
     count('basket', 'Apples', 'apples', 'apples', 'apples in the basket', 'are green', 'are not green', 'How many apples are in the basket?', 20, 60),
     count('vase', 'Flowers', 'flowers', 'flowers', 'flowers in the vase', 'are roses', 'are not roses', 'How many flowers are in the vase?', 20, 40),
-    { theme: 'spend-game', money: true, tape: 'Money', short: '', lo: 20, hi: 200,
+    { theme: 'spend-game', money: true, tape: 'Money', short: '', lo: 20, hi: 90,
       S: '{name} has ${W}. {name} spends {F} of it on a game.',
       Sw: '{name} spent {F} of their money on a game that cost ${K}.',
       Qy: 'How much money does {name} spend on the game?', Qn: 'How much money does {name} have left?', Qw: 'How much money did {name} have at first?' },
-    { theme: 'spend-book', money: true, tape: 'Money', short: '', lo: 20, hi: 200,
+    { theme: 'spend-book', money: true, tape: 'Money', short: '', lo: 20, hi: 90,
       S: '{name} has ${W}. {name} uses {F} of it to buy a book.',
       Sw: '{name} used {F} of their money to buy a book that cost ${K}.',
       Qy: 'How much does the book cost?', Qn: 'How much money does {name} have left?', Qw: 'How much money did {name} have at first?' },
     { theme: 'earn-save', money: true, tape: 'Earned', short: '', lo: 20, hi: 240, pMax: 60,
       S: '{name} earned ${W} mowing lawns and saved {F} of it.',
       Sw: '{name} saved {F} of the money earned mowing lawns. The savings are ${K}.',
-      Qy: 'How much money does {name} save?', Qn: 'How much of the money is not saved?', Qw: 'How much money did {name} earn?' },
+      Qy: 'How much money did {name} save?', Qn: 'How much of the money was not saved?', Qw: 'How much money did {name} earn?' },
     { theme: 'sale', money: true, tape: 'Price', short: '', lo: 20, hi: 240, pctOnly: true, pMax: 50,
       S: 'A jacket costs ${W}. It is on sale for {F} off.',
       Sw: 'A jacket is on sale for {F} off, which takes ${K} off the price.',
@@ -292,7 +289,7 @@
   function buildPartWhole(st) {
     var rng = st.rng, w = st.want, c = pickLeast(rng, PW_CTX, st.used.theme, function (x) { return x.theme; });
     var mon = !!c.money, names = mon ? pickNames(st, 1) : [];
-    var lo = mon ? 12 : 6, hi = mon ? 120 : 50, lim = mon ? 300 : 100, A = function (v) { return mon ? '$' + v : String(v); };
+    var lo = mon ? 12 : 6, hi = mon ? (c.theme === 'spent' ? 45 : 120) : 50, lim = mon ? 300 : 100, A = function (v) { return mon ? '$' + v : String(v); };
     var items = mon ? pick(rng, c.items) : ['', ''];
     var vars = { name: names[0], i1: items[0], i2: items[1] };
     var out = { kind: 'partwhole', theme: c.theme, names: names, money: mon };
@@ -369,7 +366,7 @@
     var tY = { label: Y, segments: [seg(1, '', 2)] };
     out.tapes = big ? [tX, tY] : [tY, tX];
     var ix = big ? 0 : 1, iy = 1 - ix;
-    var rel = times ? X + ' ' + c.v + ' ' + k + ' times as ' + many + ' as ' + Y + '.'
+    var rel = times ? X + ' ' + c.v + ' ' + (k === 2 ? 'twice' : k + ' times') + ' as ' + many + ' as ' + Y + '.'
       : (rng() < 0.5 ? X + ' ' + c.v + ' ' + (mon ? '$' + d + ' more' : d + ' more ' + c.noun) + ' than ' + Y + '.'
         : Y + ' ' + c.v + ' ' + (mon ? '$' + d + ' less' : d + ' fewer ' + c.noun) + ' than ' + X + '.');
     var amt = function (n) { return mon ? '$' + n : n + ' ' + c.noun; };
@@ -384,7 +381,7 @@
       out.total = { tape: -1, label: mon ? '?' : '?', where: 'above' };
       out.known = { where: 'segment', tape: iy, seg: 0, value: String(s) };
       out.ask = { total: true }; out.answer = T; out.unit = unitTxt;
-      out.steps = times ? [(k) + ' + 1 = ' + (k + 1) + ' units in all.', Y + ' has 1 unit = ' + A(s) + '.', (k + 1) + ' × ' + A(s) + ' = ' + calc(T) + '.']
+      out.steps = times ? [(k) + ' + 1 = ' + (k + 1) + ' units in all.', Y + '\u2019s 1 unit = ' + A(s) + '.', (k + 1) + ' × ' + A(s) + ' = ' + calc(T) + '.']
         : [X + ': ' + A(s) + ' + ' + A(d) + ' = ' + A(V) + '.', 'Together: ' + A(s) + ' + ' + A(V) + ' = ' + calc(T) + '.'];
       return out;
     }
@@ -396,7 +393,7 @@
       out.text = rel + ' ' + X + ' ' + c.v + ' ' + amt(V) + '. ' + qOf(Y);
       out.total = { tape: ix, label: mon ? A(V) : V + ' ' + c.noun, where: 'above' };
       out.known = { where: 'total', value: String(V) };
-      out.steps = times ? [X + ' has ' + k + ' units = ' + A(V) + ', so 1 unit = ' + A(V) + ' ÷ ' + k + ' = ' + A(s) + '.', Y + ' has 1 unit = ' + calc(s) + '.']
+      out.steps = times ? [X + '\u2019s ' + k + ' units = ' + A(V) + ', so 1 unit = ' + A(V) + ' ÷ ' + k + ' = ' + A(s) + '.', Y + '\u2019s 1 unit = ' + calc(s) + '.']
         : ['Take away the extra ' + A(d) + ' from ' + X + ': ' + A(V) + ' − ' + A(d) + ' = ' + calc(s) + '.'];
       return out;
     }
@@ -407,9 +404,9 @@
     var lines;
     if (times) {
       lines = [k + ' + 1 = ' + (k + 1) + ' units in all.', (k + 1) + ' units = ' + A(T) + ', so 1 unit = ' + A(T) + ' ÷ ' + (k + 1) + ' = ' + A(s) + '.'];
-      lines.push(askBig ? X + ': ' + k + ' × ' + A(s) + ' = ' + calc(V) + '.' : Y + ' has 1 unit = ' + calc(s) + '.');
+      lines.push(askBig ? X + ': ' + k + ' × ' + A(s) + ' = ' + calc(V) + '.' : Y + '\u2019s 1 unit = ' + calc(s) + '.');
     } else {
-      lines = ['Take away the extra ' + A(d) + ': ' + A(T) + ' − ' + A(d) + ' = ' + A(T - d) + '.', 'Two equal parts: ' + A(T - d) + ' ÷ 2 = ' + A(s) + ', so ' + Y + ' has ' + calc(s) + '.'];
+      lines = ['Take away the extra ' + A(d) + ': ' + A(T) + ' − ' + A(d) + ' = ' + A(T - d) + '.', 'Two equal parts: ' + A(T - d) + ' ÷ 2 = ' + A(s) + ', so ' + Y + ' ' + c.v + ' ' + calc(s) + '.'];
       if (askBig) lines.push(X + ': ' + A(s) + ' + ' + A(d) + ' = ' + calc(V) + '.');
     }
     out.steps = lines;

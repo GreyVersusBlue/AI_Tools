@@ -1206,7 +1206,9 @@ const TOOLS = [
   {
     // 122 (AI-192): one .pk-page, the problem, the picture and the steps when shown; or three empty boxes.
     // The open diagram is fed in as tapes_working_v1; the steps and the print choice are never stored.
-    n: '122', file: '122-tape-diagram-builder.html', piece: '.td-page', paper: LETTER,
+    n: '122', file: '122-tape-diagram-builder.html', piece: '.td-page', paper: LETTER, calls: 2,
+    // WM25: the diagram's preview, and the worksheet's own (its sheet is built by the worksheet button, so it has its own Print)
+    wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printSheet \}\)/, /PrintKit\.preview\(\{ trigger: els\.sheetPreviewBtn, /],
     store: s => [['tapes_working_v1', JSON.stringify(s.doc)]],
     after: async (page, s) => {
       await page.waitForSelector('body[data-ready="yes"]');
