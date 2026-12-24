@@ -14,7 +14,10 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const file = process.env.DEG_MODULE || path.join(dir, '..', 'deg-rotation.js');
 const shim = {};
 shim.globalThis = shim;
-new Function('globalThis', fs.readFileSync(file, 'utf8').replace(/\}\)\(typeof window[^\n]*\);?\s*$/, '})(globalThis);'))(shim);
+// DegRotation is a wrapper over _shared/no-repeat.js (WE12): load the shared rule first (this prologue is the only line changed).
+for (const f of [path.join(dir, '..', '..', '..', '_shared', 'no-repeat.js'), file]) {
+  new Function('globalThis', fs.readFileSync(f, 'utf8').replace(/\}\)\(typeof window[^\n]*\);?\s*$/, '})(globalThis);'))(shim);
+}
 const R = shim.DegRotation;
 if (!R) { console.error('DegRotation did not load'); process.exit(1); }
 
