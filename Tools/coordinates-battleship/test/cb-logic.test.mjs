@@ -268,6 +268,8 @@ ok(!Object.is(T('-0, -0', 5).x, -0) && !Object.is(T('-0, -0', 5).y, -0), 'no -0'
 eq(T('(10, -10)', 10), { x: 10, y: -10 }, 'the corners of the 10 board');
 isErr(T('(2.5, 1)', 5), /^Whole numbers only.*2\.5/, 'a decimal is refused, named');
 isErr(T('(1, -0.5)', 5), /Whole numbers only.*−0\.5/, 'a negative decimal is refused');
+isErr(T('3.0, 4', 5), /^Whole numbers only, without a decimal point: type 3, not 3\.0\.$/, '3.0 is refused with a true reason: it is not between two points');
+isErr(T('3, -4.', 5), /type −4, not −4\.\.$/, 'and so is a number with a bare point');
 isErr(T('(.5, 1)', 5), /Whole numbers only/, 'a leading decimal point is refused');
 isErr(T('(1, 2.)', 5), /Whole numbers only/, 'a trailing decimal point is refused');
 isErr(T('x=3, y=4', 5), /numbers only/, 'letters are refused');

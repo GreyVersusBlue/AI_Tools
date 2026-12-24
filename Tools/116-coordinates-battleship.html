@@ -126,6 +126,7 @@
      itself when the list is longer (AI-322 drew them in the SVG, and each one shrank the map). */
   .cb-notes { margin: 0.5rem 0 0; padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
     max-height: 12rem; overflow: auto; overflow-wrap: anywhere; }
+  .cb-notes.cb-quiet { visibility: hidden; }
   .cb-notes-head { font-weight: 700; margin: 0; }
   .cb-notes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.4em; font-variant-numeric: tabular-nums; }
   .cb-notes li { min-width: 0; }
@@ -665,6 +666,7 @@ function setNotes(svg, keys, full) {
   });
   $('cbNotesList').replaceChildren(...(lines.length ? lines : ['none']).map(line => el('li', lines.length ? null : 'cb-none', line)));
   $('cbNotes').hidden = !full && !lines.length;
+  $('cbNotes').classList.toggle('cb-quiet', isPlane() && !lines.length);   // on stage its room stays set aside, so the board never changes size; an empty box is not drawn
 }
 
 /* On stage the board first keeps all four rows of labels; if the map then comes out smaller than
@@ -843,8 +845,12 @@ function applyWords() {
   else if ($('mapLoading').textContent === '') $('mapLoading').textContent = 'Drawing the map…';
 }
 
+let fleetFor = '';   // the board the fleet verdict on the page was given for
 function renderSetup() {
   applyWords();
+  const on = [isPlane() ? 'plane' + game.size : game.map + ' ' + game.step].join();
+  if (fleetFor && fleetFor !== on) { $('fleetOut').textContent = ''; $('fleetOut').classList.remove('err'); }
+  fleetFor = on;
   $('boardSel').value = isPlane() ? 'plane' : 'map';
   if (isPlane()) {
     fillSelect($('mapSel'), [], '');
@@ -1000,11 +1006,12 @@ function restart(change, question) {
   drawBoard();
   return true;
 }
+let nameOnMap = null;   // "Name the country at a hit" as it was before the plane, which has no countries
 $('boardSel').addEventListener('change', () => {
   const plane = $('boardSel').value === 'plane';
   restart(() => {
-    if (plane) { game.board = 'plane'; game.size = PLANE_SIZES.includes(game.size) ? game.size : DEFAULT_PLANE_SIZE; game.nameAtHit = false; }
-    else { delete game.board; delete game.size; }
+    if (plane) { nameOnMap = game.nameAtHit; game.board = 'plane'; game.size = PLANE_SIZES.includes(game.size) ? game.size : DEFAULT_PLANE_SIZE; game.nameAtHit = false; }
+    else { delete game.board; delete game.size; if (nameOnMap !== null) game.nameAtHit = nameOnMap; }
   }, plane ? 'Switch to the coordinate plane?' : 'Switch to the map?');
 });
 $('sizeSel').addEventListener('change', () => {
@@ -1060,7 +1067,7 @@ window.Stage.mount($('playStage'), { button: $('fsBtn'), labels: { enter: 'Full 
 /* ── printing ────────────────────────────────────────────────────────── */
 const PrintKit = window.PrintKit;
 PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
-let built = false;
+let printKind = '';
 
 /** A plane board's drawing for paper: bigger numbers, set in advance (nothing is measured off screen). */
 function planePrintSvg(label) {
@@ -1183,7 +1190,7 @@ function callsSheet() {
 
 function renderPrint(kind) {
   if (!board) return false;
-  built = true;
+  printKind = kind;
   if (kind === 'calls') {
     PrintKit.renderSet($('printArea'), () => callsSheet(), { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
   } else {
@@ -1199,8 +1206,9 @@ function wirePrint(previewBtn, kind, printBtn) {
 }
 wirePrint($('previewBoardsBtn'), 'boards', $('printBoardsBtn'));
 wirePrint($('previewCallsBtn'), 'calls', $('printCallsBtn'));
-window.addEventListener('beforeprint', () => { if (!built) renderPrint('boards'); });
-window.addEventListener('afterprint', () => { built = false; });
+/* Drawn again at every print, so Ctrl+P after a preview prints the board on the page now, not the one that was previewed. */
+window.addEventListener('beforeprint', () => { renderPrint(printKind || 'boards'); });
+window.addEventListener('afterprint', () => { printKind = ''; });
 
 render();
 drawBoard();

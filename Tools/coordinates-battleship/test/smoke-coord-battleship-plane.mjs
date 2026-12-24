@@ -510,6 +510,31 @@ try {
       await p.context().close();
     }
   }
+
+  // the Operator's check (AI-478): small things after the board changes
+  {
+    const p = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    p.on('dialog', d => d.accept());
+    await p.goto(URL_PAGE, { waitUntil: 'load' }); await settle(p, 900);
+    await p.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); });
+    const val = id => p.evaluate(i => document.getElementById(i).textContent, id);
+    const paper = () => p.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); const t = document.getElementById('printArea').textContent; window.dispatchEvent(new Event('afterprint')); return t; });
+    await p.check('#nameAtHit');
+    await p.fill('#fleetText', '(5,-5)'); await p.click('#fleetBtn'); await settle(p, 100);
+    ok((await val('fleetOut')).length > 0, 'the map judges the fleet text');
+    await p.click('#previewBoardsBtn'); await settle(p, 400); await p.keyboard.press('Escape'); await settle(p, 300);
+    await p.selectOption('#boardSel', 'plane'); await settle(p, 500);
+    eq(await val('fleetOut'), '', 'a fleet verdict given for the map is gone on the plane');
+    ok(/Coordinate plane/.test(await paper()), 'the browser\'s own print, after a preview of the map boards, prints the plane that is on the page now');
+    await p.fill('#fleetText', '(5,-5)'); await p.click('#fleetBtn'); await settle(p, 100);
+    ok(/one ship, of 1 point[;.]/.test(await val('fleetOut')), `a one-point ship is "1 point" (${await val('fleetOut')})`);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /full screen/i.test(x.textContent)); b.click(); }); await settle(p, 700);
+    eq(await p.evaluate(() => getComputedStyle(document.getElementById('cbNotes')).visibility), 'hidden', 'on stage the box for crowded shots is not drawn while it is empty');
+    await p.keyboard.press('Escape'); await settle(p, 400);
+    await p.selectOption('#boardSel', 'map'); await settle(p, 900);
+    ok(await p.isChecked('#nameAtHit'), '"Name the country at a hit" is as it was before the plane');
+    await p.context().close();
+  }
 } catch (err) {
   failed++;
   console.log('  FAIL threw: ' + (err && err.stack || err));

@@ -405,7 +405,9 @@ export function parseXY(text, n) {
     return parts.length === 1 && parts[0] !== '' ? 'One number is not a point. Type two, x then y, like (3, -4).' : 'Type two numbers, x then y, like (3, -4).';
   }
   if (parts.length > 2) return 'Type just two numbers, x then y, like (3, -4); I found ' + parts.length + '.';
-  if (parts.some(p => /^[+-]?(\d+\.\d*|\.\d+)$/.test(p))) return 'Whole numbers only: the ships sit on grid points, and a decimal like ' + parts.find(p => /\./.test(p)).replace('-', MINUS) + ' is between them.';
+  const dec = parts.find(p => /^[+-]?(\d+\.\d*|\.\d+)$/.test(p));
+  if (dec !== undefined && Number(dec) === Math.trunc(Number(dec))) return 'Whole numbers only, without a decimal point: type ' + numLabel(Number(dec) + 0) + ', not ' + dec.replace('-', MINUS) + '.';
+  if (dec !== undefined) return 'Whole numbers only: the ships sit on grid points, and a decimal like ' + dec.replace('-', MINUS) + ' is between them.';
   const bad = parts.find(p => !/^[+-]?\d+$/.test(p));
   if (bad !== undefined) return 'I could not read "' + String(text).trim() + '". Try (3, -4).';
   const x = Number(parts[0]) + 0, y = Number(parts[1]) + 0;
@@ -475,7 +477,7 @@ export function planeFleetOk(ships, n) {
   const want = FLEET.slice().sort((a, b) => b - a);
   if (lengths.join() !== want.join()) {
     const say = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : String(a[0]);
-    problems.push('The fleet should be ships of ' + say(want) + ' points; this one has ' + (!lengths.length ? 'none' : lengths.length === 1 ? 'one ship, of ' + lengths[0] + ' points' : 'ships of ' + say(lengths) + ' points') + '.');
+    problems.push('The fleet should be ships of ' + say(want) + ' points; this one has ' + (!lengths.length ? 'none' : lengths.length === 1 ? 'one ship, of ' + lengths[0] + (lengths[0] === 1 ? ' point' : ' points') : 'ships of ' + say(lengths) + ' points') + '.');
   }
   const seen = new Map();
   list.forEach((ship, i) => {
