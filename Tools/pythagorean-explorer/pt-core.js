@@ -774,6 +774,38 @@
     return 'Find ' + side + '.' + (p.kind.indexOf('tenth') !== -1 ? ' Round to the nearest tenth.' : '');
   }
 
+  /* ---------- "Add to question bank" (WM21, AI-474) ----------
+     The sheet's problems as bank questions in plain text. A sheet problem leans on its picture (the sides are labelled on the
+     triangle, x and y sit on the special triangle), so the prompt says in words what the picture showed; the answer is the key's
+     own text (answerText below is the page's, written once here too and held equal by the suite). Pure: nothing is changed. */
+  function answerText(p) {
+    if (p.keyAnswer) return p.keyAnswer;
+    return p.unknown + (p.exact ? ' = ' : ' ≈ ') + (p.exact ? num(p.answer) : p.answer.toFixed(1)) + ' ' + p.unit;
+  }
+  function bankPrompt(p) {
+    if (p.kind === 'converse') return 'A triangle has sides ' + p.sides.map(function (x) { return x + ' ' + p.unit; }).join(', ') + '. Is it a right triangle? Answer Yes or No.';
+    if (p.kind === 'distance' || p.kind === 'context') return ask(p);
+    if (p.kind === 'special') {
+      var who = p.answers.map(function (a) {
+        var ang = p.angle[a.pos];
+        var role = ang === 90 ? 'the hypotenuse' : p.family === 45 ? 'a leg' : ang === 30 ? 'the short leg (opposite the 30° angle)' : 'the long leg (opposite the 60° angle)';
+        return a.label + ' is ' + role;
+      });
+      var both = p.answers.length === 2 && who[0].replace(/^. is /, '') === who[1].replace(/^. is /, '');
+      return ask(p).replace(/^In this /, 'In a ').replace(/exactly \(use \u221a, do not round\)\./, 'exactly (use \u221a), then to the nearest tenth.') + ' Here ' + (both ? p.answers[0].label + ' and ' + p.answers[1].label + ' are the two legs' : who.join(' and ')) + '.';
+    }
+    var known = ['a', 'b', 'c'].filter(function (k) { return p.sides[k] !== null; }).map(function (k) { return k + ' = ' + num(p.sides[k]) + ' ' + p.unit; });
+    return 'In a right triangle with legs a and b and hypotenuse c, ' + known.join(' and ') + '. ' + ask(p);
+  }
+  function bankItems(sheet) {
+    var out = [];
+    ((sheet && sheet.problems) || []).forEach(function (p) {
+      if (!p || !p.kind) return;
+      out.push({ prompt: bankPrompt(p), answer: answerText(p), unit: 'Pythagorean theorem', tags: ['math', 'pythagorean-theorem', p.kind] });
+    });
+    return out;
+  }
+
   /* ---------- the explore triangle ---------- */
   var LEG = { min: 1, max: 24 };
   function clampLeg(v, snap) {
@@ -806,6 +838,6 @@
     round1: round1, fmt1: fmt1, num: num, simplifyRadical: simplifyRadical,
     hypotenuse: hypotenuse, leg: leg, angles: angles, angleSum: angleSum, triples: triples,
     makeRng: makeRng, makeProblem: makeProblem, makeSheet: makeSheet, normalizeOpts: normalizeOpts,
-    pages: pages, ask: ask, clampLeg: clampLeg, readout: readout, normalizeSettings: normalizeSettings
+    pages: pages, ask: ask, answerText: answerText, bankItems: bankItems, clampLeg: clampLeg, readout: readout, normalizeSettings: normalizeSettings
   };
 })(typeof window !== 'undefined' ? window : globalThis);

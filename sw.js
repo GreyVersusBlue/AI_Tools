@@ -394,6 +394,7 @@ const PRECACHE_URLS = [
   "Tools/lab-safety-contract-tracker/lsct-rules.js",
   "Tools/lab-safety-contract-tracker/lsct-scene.js",
   "Tools/026-math-drill-generator.html",
+  "Tools/math-drill-generator/mdg-bank.js",
   "Tools/math-drill-generator/mdg-generate.js",
   "Tools/math-drill-generator/mdg-selfcheck.js",
   "Tools/math-drill-generator/mdg-store.js",

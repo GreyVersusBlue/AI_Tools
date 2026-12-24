@@ -35,6 +35,11 @@
 <script src="math-drill-generator/mdg-generate.js"></script>
 <script src="math-drill-generator/mdg-selfcheck.js"></script>
 <script src="math-drill-generator/mdg-store.js"></script>
+<script src="math-drill-generator/mdg-bank.js"></script>
+<!-- WM21: "Add to question bank" (handoffs.js declares the entry to 030; tool-registry.js is where it finds 030's page). -->
+<script src="../_shared/state-link.js"></script>
+<script src="../_shared/tool-registry.js"></script>
+<script src="../_shared/handoffs.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -379,6 +384,7 @@
         </div>
 
         <button type="button" id="printBtn">Print (both pages)</button>
+        <button type="button" class="secondary" id="bankBtn">Add to question bank</button>
 
         <div class="row2">
           <button type="button" class="secondary" id="exportSettingsBtn">Export settings</button>
@@ -408,7 +414,7 @@
 
   var els = {};
   ['templateKey','sheetTitle','problemCount','columns','versionCount','versionTabs','generateBtn','generateLeveledBtn',
-   'viewWorksheetBtn','viewAnswersBtn','printBtn','previewArea','previewNote',
+   'viewWorksheetBtn','viewAnswersBtn','printBtn','bankBtn','previewArea','previewNote',
    'exportSettingsBtn','importSettingsBtn','importSettingsFile',
    'operand1Min','operand1Max','operand2Min','operand2Max','resetRangeBtn',
    'timedFluency','fluencyTargetRow','fluencyTargetSeconds',
@@ -1204,6 +1210,21 @@
     els.viewAnswersBtn.classList.add('active');
     els.viewWorksheetBtn.classList.remove('active');
     renderPreview();
+  });
+
+  /* WM21: "Add to question bank" sends the sheet on screen now (the version or level showing, the seed it was made from) to
+     030 as plain-text questions that stand alone (mdg-bank.js); 030 shows them and stores only when the teacher presses Add. */
+  Handoffs.bankButton({
+    button: els.bankBtn, from: 'math-drill-generator',
+    sheet: function () {
+      var set = problemSets[currentVersionIndex];
+      if (!set || !set.problems.length) throw new Error('Generate a sheet first.');
+      var t = MathDrillTemplates.byKey(settings.templateKey);
+      var made = MathDrillBank.items(set.problems, t);
+      if (!made.length) throw new Error('There is no problem on this sheet to send.');
+      var label = set.label && /^(Easy|Medium|Hard)$/.test(set.label) ? ' (' + set.label + ')' : set.label && set.label !== 'Version A' ? ' (' + set.label + ')' : '';
+      return { title: (settings.sheetTitle || t.label) + label, items: made };
+    }
   });
 
   els.printBtn.addEventListener('click', function () {

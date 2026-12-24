@@ -359,8 +359,19 @@ console.log('\nhandoffs — custom trivia to the question bank');
   const over = H.open(trivia[0], listOf(150));
   eq([over.ok, over.tooLong, over.url, win.__opened.length], [false, true, null, 1], 'a hundred and fifty do not: open() refuses and no second tab is opened');
   ok(/^Your 150 questions make a link of [\d,]+ characters, and a link longer than about 7,500 may not open\. Nothing was sent\./.test(over.message), 'and says so with the numbers: ' + JSON.stringify(over.message));
-  const others = H.all.filter(h => h !== trivia[0] && h.from !== 'scientific-method-planner' && h.from !== 'data-chart-builder' && h.to !== 'data-chart-builder');
+  const MATH_SENDERS = ['math-drill-generator', 'fraction-decimal-percent-drill-generator', 'math-find-the-mistake-generator', 'word-problem-warmup-generator', 'pythagorean-explorer'];
+  const others = H.all.filter(h => h !== trivia[0] && h.from !== 'scientific-method-planner' && h.from !== 'data-chart-builder' && h.to !== 'data-chart-builder' && MATH_SENDERS.indexOf(h.from) === -1);
   ok(others.every(h => h.maxLink === undefined), 'no other old entry has a bound, so none of them changed (059 -> 065, 038 -> 065 and the sims -> 038 have their own, tested below)');
+  /* WM21 (AI-474): the five math generators' "Add to question bank" to 030, declared once each (their content is
+     Tools/share/test/math-bank-senders.test.mjs). */
+  MATH_SENDERS.forEach(slug => {
+    const e = H.all.filter(h => h.from === slug && h.to === 'review-game-board');
+    eq(e.length, 1, slug + ' -> 030 is declared once');
+    eq([e[0].sheet, e[0].label, e[0].maxLink, typeof e[0].file], [false, 'Add to question bank', 7500, 'function'], slug + ': its own button (no share-sheet row), a bound and a bank file');
+  });
+  const st = H.url(H.all.find(h => h.from === 'math-drill-generator'), { name: 'Two-Step Equations — Dec 23', items: [{ prompt: 'Solve for x: 2x + 3 = 11', answer: 'x = 4', unit: 'Two-Step Equations', tags: ['math', 'twostep'] }] }, { base: 'https://aspermylessonplan.com/Tools/026-math-drill-generator.html' });
+  eq([st.target.slug, st.payload], ['review-game-board', { v: 1, from: 'math-drill-generator', name: 'Two-Step Equations — Dec 23', questions: [{ prompt: 'Solve for x: 2x + 3 = 11', answer: 'x = 4', unit: 'Two-Step Equations', tags: ['math', 'twostep'] }] }], 'a sheet becomes 030\'s link shape, with the tags');
+  ok(/\/Tools\/030-review-game-board\.html\?questions=/.test(st.url), 'and the link is 030\'s, in its parameter');
 
   /* What 053 sends is what the bank's own reader takes, whole. */
   vm.runInContext(read('_shared/question-bank.js'), win, { filename: 'question-bank.js' });

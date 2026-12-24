@@ -876,6 +876,228 @@
       return { a: a, b: b };
     }
   });
+  /* WM21 (AI-474, 2026-12-23): five math generators -> 030 Quiz / Review Game Board, "Add to question bank".
+     026 Math Drill Generator, 061 Fraction / Decimal / Percent Drill Generator, 066 Find the Mistake, 081 Word
+     Problem Warm-Up and 098 Pythagorean Explorer each have a button of their own beside Print (no share-sheet row:
+     `sheet: false`). Each page builds, from the sheet on screen NOW (its seed, its edits, the version shown), the
+     state { name, items: [{ prompt, answer, unit }] } with a plain-text prompt that stands ALONE (the directions are in
+     it, no blank to fill in) and the answer in the form the sheet's key uses. The transform makes 030's link shape
+     (_shared/question-bank.js, LINKS): { v, from, name, questions } with the template label as the unit and the tags
+     `math` and the template key. Nothing is stored by the sender; 030 shows what arrived and stores it, and a named set
+     of it, only when the teacher presses Add there. A sheet too long for one link goes the bank-file way (053's), with
+     the sentence that says so. A page calls Handoffs.bankButton() for the name box and the file button. */
+  var BANK_MAX = 500;            // what QuestionBank.LINK.questions reads; more would be cut by the receiver
+  var BANK_FORMAT = 'aplp-question-bank';   // QuestionBank.FORMAT; math-bank-senders.test.mjs holds the file to toJSON()'s
+  var BANK_MAX_LINK = 7500;      // 053 -> 030's bound: under the 8 KB request line
+
+  /** How many of the first problems of `built` (an open() result for a bank entry) fit in one link: measured, by binary search. */
+  function bankFit(built) {
+    var qs = built.payload.questions, base = built.url.split('?')[0], param = built.target.share.param, lo = 0, hi = qs.length - 1;
+    function fits(k) {
+      var p = {}, key;
+      for (key in built.payload) p[key] = built.payload[key];
+      p.questions = qs.slice(0, k);
+      return global.StateLink.buildShareUrl(param, p, { base: base }).length <= BANK_MAX_LINK;
+    }
+    while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); if (fits(mid)) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+
+  /** A text from a sender: strings and finite numbers only, clipped, never markup-interpreted (030 shows text as text). */
+  function bankText(v, n) {
+    if (typeof v === 'number' && isFinite(v)) v = String(v);
+    return typeof v === 'string' ? clip(v.replace(/\s+/g, ' '), n) : '';
+  }
+
+  /** The link payload for a sheet of questions. Throws an Error whose message is the sentence to show. */
+  function bankPayload(from, state) {
+    var items = state && Array.isArray(state.items) ? state.items : null;
+    if (!items) throw new Error('There is no sheet to send yet.');
+    var questions = [];
+    items.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var prompt = bankText(it.prompt, 2000), answer = bankText(it.answer, 2000);
+      if (!prompt || !answer) return;
+      var tags = ['math'];
+      (Array.isArray(it.tags) ? it.tags : []).forEach(function (t) {
+        t = bankText(t, 60);
+        if (t && tags.indexOf(t) === -1 && tags.length < 6) tags.push(t);
+      });
+      questions.push({ prompt: prompt, answer: answer, unit: bankText(it.unit, 120), tags: tags });
+    });
+    if (!questions.length) throw new Error('There is no problem on this sheet to send yet.');
+    if (questions.length > BANK_MAX) throw new Error('A sheet of ' + questions.length + ' problems is more than the ' + BANK_MAX + ' questions a link can bring. Make a shorter sheet.');
+    return { v: 1, from: from, name: bankText(state.name, 120) || 'Math problems', questions: questions };
+  }
+
+  function bankEntry(def) {
+    return {
+      from: def.from,
+      to: 'review-game-board',
+      sheet: false,
+      label: 'Add to question bank',
+      note: 'this sheet’s problems and answers, for the Quiz / Review Game Board',
+      sent: 'Opened the Quiz / Review Game Board in a new tab. It shows the problems and answers that arrived and adds nothing to your question bank until you press the button there; this sheet here does not change.',
+      /* The page's state is { name, items: [{ prompt, answer, unit, tags? }] } (see above). Plain text only: a stacked
+         fraction is "3/4", an exponent a raised digit, and an answer the key's own text. */
+      transform: function (state) { return bankPayload(def.from, state); },
+      maxLink: BANK_MAX_LINK,
+      tooLong: function (built) {
+        var n = built.payload.questions.length, fit = bankFit(built);
+        return 'These ' + n + ' problems make a link of ' + built.url.length.toLocaleString('en-US') +
+          ' characters, and a link longer than about 7,500 may not open. Nothing was sent. ' +
+          (fit ? 'The first ' + fit + ' of them fit in one link, so a shorter sheet of this kind will go by link. ' : 'Not even one of them fits in a link. ') +
+          'Or save them as a bank file: it brings the questions only, not a set (the name is not kept), so import it on the Quiz / Review Game Board ' +
+          '(Question Bank, then Share the bank) and make the set there.';
+      },
+      /* The bank file 030 imports (053's way): the envelope QuestionBank.toJSON() writes, the link's questions with the
+         sender in `sharedFrom`. No id travels, so a question the bank already has is skipped and the same file twice
+         adds nothing; the sheet's name is the file's title. 030 shows what it would add before storing anything. */
+      file: function (payload) {
+        var base = String(def.from).replace(/-generator$/, '') + '-question-bank.json';
+        return {
+          name: base,
+          mime: 'application/json',
+          label: 'Save a bank file instead (questions only, no set)',
+          saved: 'Saved as ' + base + '. It holds the questions only, not the set. On the Quiz / Review Game Board, open Question Bank and import it under Share the bank; it shows what it would add before anything is stored. Make the set there.',
+          text: JSON.stringify({
+            format: BANK_FORMAT, version: 1,
+            title: payload.name, exported: new Date().toISOString(),
+            questions: payload.questions.map(function (q) {
+              return { prompt: q.prompt, answer: q.answer, unit: q.unit, tags: q.tags, sharedFrom: payload.from };
+            })
+          }, null, 2)
+        };
+      }
+    };
+  }
+  ['math-drill-generator', 'fraction-decimal-percent-drill-generator', 'math-find-the-mistake-generator',
+   'word-problem-warmup-generator', 'pythagorean-explorer'].forEach(function (slug) { HANDOFFS.push(bankEntry({ from: slug })); });
+
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /** "Two-Step Equations — Dec 23": the name prefilled in the box, from the sheet's title and the day. */
+  function bankName(title, when) {
+    when = when || new Date();
+    var t = bankText(title, 90) || 'Math problems';
+    return t + ' — ' + MONTHS[when.getMonth()] + ' ' + when.getDate();
+  }
+
+  var bankStyled = false;
+  function bankStyle(doc) {
+    if (bankStyled || doc.getElementById('bankSendStyle')) { bankStyled = true; return; }
+    bankStyled = true;
+    var st = doc.createElement('style');
+    st.id = 'bankSendStyle';
+    st.textContent =
+      '.bank-send-panel{margin:.6rem 0;padding:.7rem .8rem;border:1px solid var(--line-strong,#999);border-radius:8px;background:var(--card-2,transparent);max-width:100%;box-sizing:border-box}' +
+      '.bank-send-panel[hidden],.bank-send-status[hidden],.bank-send-file[hidden]{display:none}' +
+      '.bank-send-panel label{display:block;font-weight:600;margin:0 0 .3rem}' +
+      '.bank-send-panel input[type="text"]{display:block;width:100%;max-width:26rem;box-sizing:border-box;margin:0 0 .6rem;font:inherit}' +
+      '.bank-send-row{display:flex;flex-wrap:wrap;gap:.5rem}' +
+      '.bank-send-hint{margin:0 0 .6rem;font-size:.85rem;color:var(--muted,inherit);overflow-wrap:anywhere}' +
+      '.bank-send-status{margin:.4rem 0 0;font-size:.9rem;overflow-wrap:anywhere}' +
+      '.bank-send-status.error{color:var(--ink,inherit);font-weight:600;border-left:3px solid #b00020;padding-left:.5rem}' +
+      '.bank-send-file{margin:.4rem 0 0}' +
+      '@media print{.bank-send-btn,.bank-send-panel,.bank-send-status,.bank-send-file{display:none!important}}';
+    (doc.head || doc.documentElement).appendChild(st);
+  }
+
+  /**
+   * The whole of a sender's "Add to question bank": the button beside Print asks for a set name (a box under the
+   * page's own controls, prefilled), then opens 030 with the sheet that is on screen when the teacher presses "Open".
+   *   opts.button     the page's own button (its look is the page's; its class is copied to the buttons here)
+   *   opts.entry      the Handoffs entry (default: the first of Handoffs.from(opts.from))
+   *   opts.sheet()    { title, items: [{ prompt, answer, unit, tags? }] } for the sheet NOW, or throws an Error whose
+   *                   message is the sentence to show (no sheet yet)
+   *   opts.mount      the element the panel and status go right after (default: the button itself)
+   *   opts.secondary  class of the Cancel button (default 'secondary')
+   * Returns { open, close, status } for a test. Nothing is stored here; 030 stores, after the teacher presses Add.
+   */
+  function bankButton(opts) {
+    var doc = opts.button.ownerDocument, btn = opts.button;
+    var entry = opts.entry || from(opts.from)[0];
+    bankStyle(doc);
+    btn.classList.add('bank-send-btn');
+    var uid = 'bankSend' + (bankButton.n = (bankButton.n || 0) + 1);
+    function mk(tag, cls, txt) { var n = doc.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+    var panel = mk('div', 'bank-send-panel'); panel.id = uid + 'Panel'; panel.hidden = true;
+    panel.setAttribute('role', 'group'); panel.setAttribute('aria-labelledby', uid + 'Label');
+    var label = mk('label', '', 'Name for the set in your question bank'); label.id = uid + 'Label'; label.setAttribute('for', uid + 'Name');
+    var input = mk('input'); input.type = 'text'; input.id = uid + 'Name'; input.maxLength = 120; input.autocomplete = 'off';
+    input.setAttribute('aria-describedby', uid + 'Hint');
+    var hint = mk('p', 'bank-send-hint', 'Opens the Quiz / Review Game Board in a new tab with these problems and their answers. Nothing is added to your question bank until you press the button there.');
+    hint.id = uid + 'Hint';
+    var row = mk('div', 'bank-send-row');
+    var go = mk('button', btn.className.replace(/\bbank-send-btn\b/, '').trim(), 'Open in the Review Game Board'); go.type = 'button';
+    var cancel = mk('button', opts.secondary || 'secondary', 'Cancel'); cancel.type = 'button';
+    row.appendChild(go); row.appendChild(cancel);
+    panel.appendChild(label); panel.appendChild(input); panel.appendChild(hint); panel.appendChild(row);
+    var status = mk('p', 'bank-send-status'); status.id = uid + 'Status'; status.setAttribute('role', 'status'); status.hidden = true;
+    var fileBtn = mk('button', (opts.secondary || 'secondary') + ' bank-send-file', ''); fileBtn.type = 'button'; fileBtn.hidden = true;
+    var mount = opts.mount || btn;
+    mount.parentNode.insertBefore(status, mount.nextSibling);
+    mount.parentNode.insertBefore(panel, status);
+    mount.parentNode.insertBefore(fileBtn, status.nextSibling);
+    btn.setAttribute('aria-controls', uid + 'Panel'); btn.setAttribute('aria-expanded', 'false');
+
+    function say(text, bad) { status.textContent = text || ''; status.hidden = !text; status.classList.toggle('error', !!bad); }
+    function clearFile() { fileBtn.hidden = true; fileBtn.onclick = null; }
+    function close(refocus) {
+      panel.hidden = true; btn.setAttribute('aria-expanded', 'false');
+      clearInterval(timer);
+      if (refocus) btn.focus();
+    }
+    /* The prefilled name follows the sheet that will be sent (a page can change its sheet while the box is open) until the
+       teacher types a name of his own. */
+    var edited = false, timer = 0;
+    function follow() {
+      if (edited || panel.hidden) return;
+      try { var t = bankName(opts.sheet().title); if (input.value !== t) input.value = t; } catch (e) { /* no sheet: leave the name */ }
+    }
+    function open() {
+      clearFile();
+      var sheet;
+      try { sheet = opts.sheet(); } catch (e) { close(false); say(e.message, true); return; }
+      say('');
+      edited = false;
+      input.value = bankName(sheet.title);
+      panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      clearInterval(timer); timer = setInterval(follow, 250);
+      input.focus(); input.select();
+    }
+    function send() {
+      var sheet;
+      try { sheet = opts.sheet(); } catch (e) { say(e.message, true); return; }
+      var name = (edited ? bankText(input.value, 120) : '') || bankName(sheet.title);
+      var cut = sheet.items.filter(function (it) { return it && (String(it.prompt).length > 2000 || String(it.answer).length > 2000); }).length;
+      var r = global.Handoffs.open(entry, { name: name, items: sheet.items });
+      clearFile();
+      if (r.ok) { say(r.message + (cut ? ' ' + cut + (cut === 1 ? ' problem was' : ' problems were') + ' longer than the 2,000 characters the bank keeps in a prompt or an answer, so the text was cut.' : '')); close(true); return; }
+      say(r.message, true);
+      if (r.file) {
+        fileBtn.textContent = r.file.label || ('Save ' + r.file.name);
+        fileBtn.hidden = false;
+        fileBtn.onclick = function () {
+          var blob = new Blob([r.file.text], { type: r.file.mime || 'text/plain' }), a = doc.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = r.file.name;
+          doc.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+          say(r.file.saved || ('Saved as ' + r.file.name + '.'));
+        };
+      }
+    }
+    btn.addEventListener('click', function () { if (panel.hidden) open(); else close(true); });
+    go.addEventListener('click', send);
+    cancel.addEventListener('click', function () { close(true); say(''); clearFile(); });
+    input.addEventListener('input', function () { edited = true; });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); send(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(true); }
+    });
+    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(true); } });
+    return { open: open, close: close, status: status, panel: panel, input: input, go: go, fileButton: fileBtn };
+  }
+
   /** Every handoff whose sender is `slug`. */
   function from(slug) {
     return HANDOFFS.filter(function (h) { return h.from === slug; });
@@ -944,6 +1166,8 @@
     all: HANDOFFS,
     from: from,
     url: url,
-    open: open
+    open: open,
+    bankButton: bankButton,
+    bankName: bankName
   };
 })(window);
