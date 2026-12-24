@@ -78,9 +78,9 @@
     { id: 'flower', label: 'One trait: flower color', genes: ['flower'], plant: 'pea' },
     { id: 'snap',   label: 'One trait: snapdragon (incomplete dominance)', genes: ['snap'], plant: 'snapdragon' },
     { id: 'two',    label: 'Two traits: shape and color', genes: ['shape', 'colour'], plant: 'pea' },
-    { id: 'roan',   label: 'Codominance: cattle coat color', genes: ['roan'], plant: 'cattle', kind: 'codominant' },
-    { id: 'abo',    label: 'Multiple alleles: ABO blood type', genes: ['abo'], plant: 'person', kind: 'multiple' },
-    { id: 'xlinked', label: 'X-linked: color vision', genes: ['color'], plant: 'person', kind: 'xlinked' }
+    { id: 'roan',   label: 'Codominance: cattle coat color', genes: ['roan'], plant: 'cattle', kind: 'codominant', pedigree: true },
+    { id: 'abo',    label: 'Multiple alleles: ABO blood type', genes: ['abo'], plant: 'person', kind: 'multiple', pedigree: true },
+    { id: 'xlinked', label: 'X-linked: color vision', genes: ['color'], plant: 'person', kind: 'xlinked', pedigree: true }
   ];
 
   function getSet(id) {

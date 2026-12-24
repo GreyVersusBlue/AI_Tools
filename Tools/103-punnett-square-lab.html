@@ -164,6 +164,10 @@
     .sim-app.is-fullscreen.pn-bigapp .sim-stage { width: 100%; }
   }
   /* the pedigree: its own view of the stage (WS10 part 3) */
+  .pn-ped { padding: 6px 10px 8px; }
+  .pn-ped svg { display: block; width: 100%; height: auto; }
+  .pn-ped svg text { font-family: inherit; }
+  .pn-sheet-ped { break-inside: avoid; margin-top: 0.15in; }
 
   /* the SVGs the snapshot and the print are made from: laid out, off screen */
   .pn-src { position: absolute; left: -10000px; top: 0; width: 900px; }
@@ -238,11 +242,17 @@
           <p class="pn-vary" id="vary" hidden>Small samples vary. Bigger samples usually come closer to the ratio, but not always exactly.</p>
         </div>
       </div>
+      <div class="pn-ped" id="pedBox" hidden>
+        <svg id="pedSvg" aria-hidden="true"></svg>
+        <ul class="sim-sr" id="pedList" aria-label="The pedigree, person by person"></ul>
+      </div>
     </div>
     <div id="side" class="sim-side">
       <p class="words-row"><button type="button" class="sim-btn" id="words">Flashcards</button></p>
       <div id="outHolder"></div>
       <div id="setHolder"></div>
+      <div id="viewHolder"></div>
+      <div id="pedHolder"></div>
       <div id="parentHolder"></div>
       <p class="pn-note" id="domNote">Dominant means the trait shows even when there is only one copy of its allele. It does not mean the trait is more common or stronger.</p>
       <p class="pn-note" id="snapNote" hidden>In snapdragon flower color, neither allele is dominant: one of each (Rr) gives pink.</p>
@@ -281,7 +291,7 @@
   var SIZES = [1, 20, 100];
 
   /* ── the setup (what a link carries) ── */
-  var state = { set: 'shape', p1: 'Rr', p2: 'Rr', filled: false, draws: [] };
+  var state = { set: 'shape', p1: 'Rr', p2: 'Rr', filled: false, draws: [], view: 'square', ped: { kids: [], pj: -1, pg: '', grand: [], log: [] } };
   var children = [];                 // every offspring made, oldest first
   var lastNew = 0;                   // how many of them the last press made (for the dots)
 
@@ -815,6 +825,7 @@
     });
     $('clear').disabled = !n;
     renderExp();
+    renderPedBox();
     $('domNote').hidden = state.set === 'snap' || big();
     $('snapNote').hidden = state.set !== 'snap';
     $('roanNote').hidden = kindNow() !== 'codominant';
@@ -888,6 +899,8 @@
     state.set = next.set; state.p1 = next.p1; state.p2 = next.p2;
     state.filled = !!next.filled;
     state.draws = next.draws ? next.draws.slice() : [];
+    state.ped = next.ped || emptyPed();
+    state.view = hasPed(next.set) && (next.view || state.view) === 'pedigree' ? 'pedigree' : 'square';
     remake();
     if (rebuild) buildParents();
     else if (big()) parentPanel.setValues({ p1_0: state.p1, p2_0: state.p2 }, { silent: true });
@@ -897,6 +910,8 @@
       parentPanel.setValues(vals, { silent: true });
     }
     if (gate && gate.open !== null && !gate.revealed && !asking) gate.close();
+    if (rebuild) buildViewPanel(); else if (viewPanel) viewPanel.set('view', state.view, { silent: true });
+    buildPedPanel();
     render();
     if (how) live.announce(how);
   }
@@ -1000,10 +1015,11 @@
         answer: 'a-b',
         explain: 'Type A or type B, half each. The O parent gives i. The AB parent gives A or B. So each child is A i (type A) or B i (type B).' }
     ],
-    hide: [$('results'), outs.el, $('roanNote'), $('aboNote'), $('xNote')],
+    hide: [$('results'), outs.el, $('roanNote'), $('aboNote'), $('xNote'), $('pedBox')],
     announcer: live,
     onShow: function (p) {
       asking = true;
+      if (state.view === 'pedigree') { state.view = 'square'; if (viewPanel) viewPanel.set('view', 'square', { silent: true }); buildPedPanel(); }
       if (p.id === 'fifth') applyPreset('rr-rr', true);
       else if (p.id === 'kinds') applyPreset('pure', true);
       else if (p.id === 'calf') applyPreset('roan-rw', true);
@@ -1120,7 +1136,11 @@
   }
   var link = window.simState = SimKit.state({
     tool: 'punnett-square',
-    get: function () { return { set: state.set, p1: state.p1, p2: state.p2, filled: state.filled, draws: drawsText(state.draws) }; },
+    get: function () {
+      var v = { set: state.set, p1: state.p1, p2: state.p2, filled: state.filled, draws: drawsText(state.draws) };
+      if (state.view === 'pedigree') { v.view = 'pedigree'; v.ped = pedText2(state.ped); }
+      return v;
+    },
     set: function (clean) {
       setCross(clean, 'Opened a shared cross: ' + (M.kindOf(clean.set) === 'mendel' ? clean.p1 + ' × ' + clean.p2 : M.describe(clean.p1, clean.set, 'parent') + ' × ' + M.describe(clean.p2, clean.set, 'parent')) +
         (clean.draws.length ? ', with its offspring.' : '.'));
@@ -1130,7 +1150,9 @@
       if (!set) return null;
       var p1 = M.parse(v.p1, set, 1), p2 = M.parse(v.p2, set, 2);
       if (!p1 || !p2) return null;
-      return { set: set, p1: p1, p2: p2, filled: v.filled === true, draws: parseDraws(v.draws) };
+      var out = { set: set, p1: p1, p2: p2, filled: v.filled === true, draws: parseDraws(v.draws) };
+      if (v.view === 'pedigree' && hasPed(set)) { out.view = 'pedigree'; out.ped = parsePed(v.ped, set, p1, p2); }
+      return out;
     },
     title: 'Share this cross',
     noun: 'this cross',
@@ -1193,6 +1215,16 @@
       vocab: simWords()
     });
     sheet.classList.add('pn-sheet');
+    /* the pedigree, when that is the view and it has someone in it: part of the same sheet */
+    if (state.view === 'pedigree' && hasPed(state.set) && state.ped.kids.length) {
+      var pb = document.createElement('div'); pb.className = 'sim-sheet-prompt pn-sheet-ped';
+      var ph2 = document.createElement('h2'); ph2.className = 'sim-sheet-h'; ph2.textContent = 'Pedigree'; pb.appendChild(ph2);
+      var psvg = document.createElementNS(NS, 'svg'); psvg.setAttribute('role', 'img');
+      psvg.setAttribute('aria-label', 'The pedigree: ' + pedWords().join('; '));
+      pb.appendChild(psvg); sheet.appendChild(pb);
+      drawPedigree(psvg, 700, true);
+      psvg.style.width = '100%'; psvg.style.height = 'auto'; psvg.style.maxHeight = '7.5in';
+    }
     var strip = sheet.querySelectorAll('.sim-sheet-data')[0];
     if (strip) strip.classList.add('pn-strip');
     return sheet;
@@ -1209,6 +1241,253 @@
     }
   });
 
+  /* ── the pedigree view (WS10 part 3): the cross drawn as a family, only with children the cross can give ──
+     Circle = female, square = male; the marriage line joins a couple, a sibship line their children; Roman
+     numerals for generations, a number for each individual. Shading is ONE convention per set, said in the legend:
+     x-linked: full = color vision deficiency (affected), half = carrier (typical vision), empty = typical vision;
+     roan and ABO are no condition, so the one shaded type is the codominant one (roan; type AB) and every symbol
+     is also labelled with its coat or type. Offered only for the three sets whose members are animals and people. */
+  var MAX_KIDS = 4, MAX_GRAND = 4;
+  function emptyPed() { return { kids: [], pj: -1, pg: '', grand: [], log: [] }; }
+  function hasPed(set) { return M.kindOf(set) !== 'mendel'; }
+  function sexFor(g, chosen) { return kindNow() === 'xlinked' ? (M.sexOf(g, 'xlinked') === 'male' ? 'M' : 'F') : chosen; }
+  var pedSel = { cg: '', cs: 'F', pj: 0, pg: '', gg: '', gs: 'F' };
+  var viewPanel = null, pedPanel = null;
+
+  /* individuals and lines, in pixels, for a drawing W wide */
+  function pedLayout(W) {
+    var ped = state.ped, S = 22, ROW = 200, left = 56, avail = W - left - 8;
+    var nodes = [], lines = [], mom = state.p1, dad = state.p2;
+    var yI = 14 + S, yII = yI + ROW, yIII = yII + ROW;
+    var kids = ped.kids, hasP = ped.pj >= 0 && ped.pj < kids.length;
+    var slots = kids.length + (hasP ? 1 : 0);
+    var step = Math.min(150, avail / Math.max(slots, 2));
+    var x0 = left + (avail - step * slots) / 2 + step / 2;
+    var xs = [], k = 0, px = 0, i;
+    for (i = 0; i < kids.length; i++) { xs.push(x0 + k * step); k++; if (hasP && i === ped.pj) { px = x0 + k * step; k++; } }
+    var mid = kids.length ? (xs[0] + xs[kids.length - 1]) / 2 : left + avail / 2;
+    var gen = [{ g: mom, sex: 'F', x: mid - 80, y: yI, id: 'I-1' }, { g: dad, sex: 'M', x: mid + 80, y: yI, id: 'I-2' }];
+    gen.forEach(function (n) { nodes.push(n); });
+    lines.push([mid - 80 + S, yI, mid + 80 - S, yI]);                       // marriage line
+    if (kids.length) {
+      var sy = yII - S - 40;
+      lines.push([mid, yI, mid, sy]);
+      lines.push([xs[0], sy, xs[kids.length - 1], sy]);
+      var num = 0;
+      for (i = 0; i < kids.length; i++) {
+        num++; if (hasP && i === ped.pj + 1) num++;
+        lines.push([xs[i], sy, xs[i], yII - S]);
+        nodes.push({ g: kids[i].g, sex: kids[i].sex, x: xs[i], y: yII, id: 'II-' + num });
+      }
+    }
+    if (hasP) {
+      var pnum = ped.pj + 2, psex = kindNow() === 'xlinked' ? (M.sexOf(ped.pg, 'xlinked') === 'male' ? 'M' : 'F') : (kids[ped.pj].sex === 'F' ? 'M' : 'F');
+      nodes.push({ g: ped.pg, sex: psex, x: px, y: yII, id: 'II-' + pnum, married: true });
+      lines.push([xs[ped.pj] + S, yII, px - S, yII]);
+      var gm = (xs[ped.pj] + px) / 2, gk = ped.grand;
+      if (gk.length) {
+        var gstep = Math.min(150, avail / Math.max(gk.length, 2));
+        var gx0 = Math.max(left + gstep / 2, Math.min(gm - gstep * (gk.length - 1) / 2, left + avail - gstep / 2 - gstep * (gk.length - 1)));
+        var sy3 = yIII - S - 40;
+        lines.push([gm, yII, gm, sy3]);
+        lines.push([gx0, sy3, gx0 + gstep * (gk.length - 1), sy3]);
+        gk.forEach(function (c, j) {
+          lines.push([gx0 + j * gstep, sy3, gx0 + j * gstep, yIII - S]);
+          nodes.push({ g: c.g, sex: c.sex, x: gx0 + j * gstep, y: yIII, id: 'III-' + (j + 1) });
+        });
+      }
+    }
+    var gens = hasP && ped.grand.length ? 3 : 2;
+    return { nodes: nodes, lines: lines, S: S, gens: gens, yI: yI, ROW: ROW, bottom: yI + (gens - 1) * ROW + S + 104 };
+  }
+  function legendItems() {
+    var k = kindNow(), out = [{ sym: 'F', fill: 'none', text: 'female' }, { sym: 'M', fill: 'none', text: 'male' }];
+    if (k === 'xlinked') out.push({ sym: 'F', fill: 'none', text: 'typical vision' }, { sym: 'F', fill: 'half', text: 'carrier (typical vision)' }, { sym: 'F', fill: 'full', text: 'affected: color vision deficiency' });
+    else if (k === 'codominant') out.push({ sym: 'F', fill: 'full', text: 'roan: both colors show' }, { sym: 'F', fill: 'none', text: 'red or white' });
+    else out.push({ sym: 'F', fill: 'full', text: 'type AB: both alleles show' }, { sym: 'F', fill: 'none', text: 'type A, B or O' });
+    return out;
+  }
+  function pedSymbolAt(svg, n, fill, sex, S, paper, legend) {
+    var ink = paper ? '#000' : 'var(--ink)', bg = paper ? '#fff' : 'var(--card)';
+    var shape = sex === 'M' ? el('rect', { x: (n.x - S).toFixed(1), y: (n.y - S).toFixed(1), width: 2 * S, height: 2 * S }, svg) : el('circle', { cx: n.x.toFixed(1), cy: n.y, r: S }, svg);
+    shape.setAttribute('class', legend ? 'pn-key' : 'pn-person');
+    shape.setAttribute('fill', fill === 'full' ? ink : bg); shape.setAttribute('stroke', ink); shape.setAttribute('stroke-width', '3');
+    if (fill === 'half') {
+      var h = sex === 'M' ? el('path', { d: 'M' + (n.x - S) + ' ' + (n.y - S) + 'h' + S + 'v' + 2 * S + 'h' + (-S) + 'z' }, svg)
+        : el('path', { d: 'M' + n.x.toFixed(1) + ' ' + (n.y - S) + 'A' + S + ' ' + S + ' 0 0 0 ' + n.x.toFixed(1) + ' ' + (n.y + S) + 'z' }, svg);
+      h.setAttribute('fill', ink); h.setAttribute('class', legend ? 'pn-key' : 'pn-person');
+    }
+  }
+  function pedText(svg, x, y, size, anchor, paper, weight) {
+    var t = el('text', { x: x.toFixed(1), y: y.toFixed(1), 'text-anchor': anchor, 'font-size': size }, svg);
+    t.style.fill = paper ? '#000' : 'var(--ink)'; if (weight) t.style.fontWeight = weight;
+    return t;
+  }
+  function drawPedigree(svg, W, paper) {
+    clear(svg);
+    var L = pedLayout(W), S = L.S, ink = paper ? '#000' : 'var(--ink)';
+    L.lines.forEach(function (l) { var ln = el('line', { x1: l[0].toFixed(1), y1: l[1].toFixed(1), x2: l[2].toFixed(1), y2: l[3].toFixed(1), 'stroke-width': 3 }, svg); ln.setAttribute('stroke', ink); });
+    for (var gi = 0; gi < L.gens; gi++) pedText(svg, 8, L.yI + gi * L.ROW + 8, 24, 'start', paper, 700).textContent = ['I', 'II', 'III'][gi];
+    L.nodes.forEach(function (n) {
+      var sym = M.pedSymbol(n.g, state.set);
+      pedSymbolAt(svg, n, sym.fill, n.sex, S, paper);
+      pedText(svg, n.x, n.y + S + 28, 24, 'middle', paper).textContent = n.id;
+      var t = pedText(svg, n.x, n.y + S + 70, 30, 'middle', paper, 700);
+      for (var i = 0; i < n.g.length; i++) {
+        var p = M.alleleParts(n.g[i], state.set);
+        if (i) el('tspan', {}, t, ' ');
+        el('tspan', {}, t, p.base);
+        if (p.sup) el('tspan', { 'baseline-shift': 'super', 'font-size': '80%' }, t, p.sup);
+      }
+      pedText(svg, n.x, n.y + S + 100, 24, 'middle', paper).textContent = sym.word;
+    });
+    /* the legend: wraps, one convention */
+    var lx = 8, ly = L.bottom + 18, items = legendItems();
+    items.forEach(function (it) {
+      var tx = el('text', { x: lx + 40, y: ly + 8, 'font-size': 24 }, svg, it.text);
+      tx.style.fill = ink;
+      var wdt = (tx.getComputedTextLength && tx.getComputedTextLength()) || it.text.length * 13;
+      if (lx > 8 && lx + 40 + wdt > W - 4) { lx = 8; ly += 36; tx.setAttribute('x', lx + 40); tx.setAttribute('y', ly + 8); }
+      pedSymbolAt(svg, { x: lx + 16, y: ly }, it.fill, it.sym, 14, paper, true);
+      lx += 40 + wdt + 24;
+    });
+    var H = ly + 30;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W); svg.setAttribute('height', H);
+    return H;
+  }
+  function pedWords() {
+    var L = pedLayout(700), out = [];
+    L.nodes.forEach(function (n) {
+      out.push(n.id + ', ' + (n.sex === 'F' ? 'female' : 'male') + ', ' + M.describe(n.g, state.set) + ', ' + M.spoken(n.g, state.set));
+    });
+    return out;
+  }
+  function renderPedBox() {
+    var box = $('pedBox'), on = state.view === 'pedigree' && hasPed(state.set);
+    box.hidden = !on;
+    $('stage').querySelector('.pn-scene').hidden = on;
+    if (!on) return;
+    var W = Math.max(480, Math.floor($('pedBox').clientWidth - 20));
+    drawPedigree($('pedSvg'), W, false);
+    var ul = $('pedList'); while (ul.firstChild) ul.removeChild(ul.firstChild);
+    pedWords().forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+  }
+  function childLabel(g) {
+    if (kindNow() === 'xlinked') return M.describe(g, state.set, 'child');
+    return NEW_LABELS[state.set][g];
+  }
+  function partnerLabel(g) { return kindNow() === 'xlinked' ? M.describe(g, state.set, 'parent') : NEW_LABELS[state.set][g]; }
+  function pedLog(tag) { state.ped.log.push(tag); }
+  function pedChanged(how) { buildPedPanel(); renderPedBox(); if (how) live.announce(how); }
+  function crossOf(a, b) { return M.possibleChildren(a, b, state.set); }
+  function buildViewPanel() {
+    if (viewPanel) { viewPanel.destroy(); viewPanel = null; }
+    $('viewHolder').textContent = '';
+    if (!hasPed(state.set)) return;
+    viewPanel = SimKit.controls($('viewHolder'), [{ type: 'choice', id: 'view', label: 'Show', value: state.view,
+      options: [{ value: 'square', label: 'The Punnett square' }, { value: 'pedigree', label: 'A pedigree of this cross' }] }], { legend: 'View' });
+    viewPanel.onChange(function (id, v) { setView(v); });
+  }
+  function setView(v) {
+    if (v === 'pedigree' && gate && gate.open !== null && !gate.revealed) gate.close();
+    state.view = v === 'pedigree' && hasPed(state.set) ? 'pedigree' : 'square';
+    if (viewPanel) viewPanel.set('view', state.view, { silent: true });
+    buildPedPanel();
+    render();
+    live.announce(state.view === 'pedigree' ? 'Pedigree view. Add children the cross can give.' : 'Punnett square view.');
+  }
+  function buildPedPanel() {
+    if (pedPanel) { pedPanel.destroy(); pedPanel = null; }
+    $('pedHolder').textContent = '';
+    if (state.view !== 'pedigree' || !hasPed(state.set)) return;
+    var ped = state.ped, aut = kindNow() !== 'xlinked', specs = [];
+    var opts = crossOf(state.p1, state.p2).map(function (c) { return { value: c.g, label: childLabel(c.g) }; });
+    if (!opts.some(function (o) { return o.value === pedSel.cg; })) pedSel.cg = opts[0].value;
+    var g2 = [{ type: 'choice', id: 'cg', label: 'This child is', value: pedSel.cg, options: opts }];
+    if (aut) g2.push({ type: 'choice', id: 'cs', label: 'Drawn as', value: pedSel.cs, options: [{ value: 'F', label: 'Female (circle)' }, { value: 'M', label: 'Male (square)' }] });
+    g2.push({ type: 'button', id: 'addKid', label: 'Add a child', onClick: function () { addKid(); } });
+    specs.push({ type: 'group', legend: 'Generation II: the children', controls: g2 });
+    var hasP = ped.pj >= 0;
+    if (!hasP && ped.kids.length) {
+      if (pedSel.pj >= ped.kids.length) pedSel.pj = 0;
+      var kopts = ped.kids.map(function (k, i) { return { value: String(i), label: 'II-' + (i + 1) + ' (' + M.pedSymbol(k.g, state.set).word + ')' }; });
+      var kid = ped.kids[pedSel.pj];
+      var popts = M.partnerChoices(kid.g, state.set).map(function (g) { return { value: g, label: partnerLabel(g) }; });
+      if (!popts.some(function (o) { return o.value === pedSel.pg; })) pedSel.pg = popts[0].value;
+      specs.push({ type: 'group', legend: 'Generation III: a partner', controls: [
+        { type: 'choice', id: 'pj', label: 'Partner for', value: String(pedSel.pj), options: kopts },
+        { type: 'choice', id: 'pg', label: 'The partner is', value: pedSel.pg, options: popts },
+        { type: 'button', id: 'addPartner', label: 'Add the partner', onClick: function () { addPartner(); } }] });
+    }
+    if (hasP) {
+      var pair = M.mate(ped.kids[ped.pj].g, ped.pg, state.set);
+      var gopts = crossOf(pair[0], pair[1]).map(function (c) { return { value: c.g, label: childLabel(c.g) }; });
+      if (!gopts.some(function (o) { return o.value === pedSel.gg; })) pedSel.gg = gopts[0].value;
+      var g3 = [{ type: 'choice', id: 'gg', label: 'This child is', value: pedSel.gg, options: gopts }];
+      if (aut) g3.push({ type: 'choice', id: 'gs', label: 'Drawn as', value: pedSel.gs, options: [{ value: 'F', label: 'Female (circle)' }, { value: 'M', label: 'Male (square)' }] });
+      g3.push({ type: 'button', id: 'addGrand', label: 'Add a child of II-' + (ped.pj + 1) + ' and the partner', onClick: function () { addGrand(); } });
+      specs.push({ type: 'group', legend: 'Generation III: their children', controls: g3 });
+    }
+    specs.push({ type: 'button', id: 'undo', label: 'Undo', onClick: function () { undoPed(); } });
+    pedPanel = SimKit.controls($('pedHolder'), specs, { legend: 'Pedigree' });
+    pedPanel.onChange(function (id, v) {
+      if (id === 'cg') pedSel.cg = v; else if (id === 'cs') pedSel.cs = v; else if (id === 'pg') pedSel.pg = v; else if (id === 'gg') pedSel.gg = v; else if (id === 'gs') pedSel.gs = v;
+      else if (id === 'pj') { pedSel.pj = Number(v); buildPedPanel(); }
+    });
+    if (ped.kids.length >= MAX_KIDS) pedPanel.disable('addKid', true, 'The pedigree holds up to ' + MAX_KIDS + ' children.');
+    if (!ped.log.length) pedPanel.disable('undo', true, 'Nothing to undo yet.');
+    if (hasP && ped.grand.length >= MAX_GRAND) pedPanel.disable('addGrand', true, 'The pedigree holds up to ' + MAX_GRAND + ' children here.');
+  }
+  function addKid() {
+    var ped = state.ped; if (ped.kids.length >= MAX_KIDS) return;
+    var g = pedSel.cg, sex = sexFor(g, pedSel.cs);
+    ped.kids.push({ g: g, sex: sex }); pedLog('k');
+    pedChanged('Added II-' + (ped.kids.length + (ped.pj >= 0 && ped.pj < ped.kids.length - 1 ? 1 : 0)) + ': ' + childLabel(g) + '.');
+  }
+  function addPartner() {
+    var ped = state.ped; if (ped.pj >= 0 || !ped.kids.length) return;
+    ped.pj = pedSel.pj; ped.pg = pedSel.pg; pedLog('p');
+    pedChanged('Added a partner for II-' + (ped.pj + 1) + ': ' + partnerLabel(ped.pg) + '.');
+  }
+  function addGrand() {
+    var ped = state.ped; if (ped.pj < 0 || ped.grand.length >= MAX_GRAND) return;
+    var g = pedSel.gg;
+    ped.grand.push({ g: g, sex: sexFor(g, pedSel.gs) }); pedLog('g');
+    pedChanged('Added III-' + ped.grand.length + ': ' + childLabel(g) + '.');
+  }
+  function undoPed() {
+    var ped = state.ped, t = ped.log.pop();
+    if (!t) return;
+    if (t === 'k') ped.kids.pop(); else if (t === 'p') { ped.pj = -1; ped.pg = ''; } else ped.grand.pop();
+    pedChanged('Undid the last addition.');
+  }
+  /* what a link carries: kids 'RWF', partner '1WW', grandchildren, in three dot-separated strings */
+  function pedText2(p) { return p.kids.map(function (k) { return k.g + k.sex; }).join('.') + '|' + (p.pj >= 0 ? p.pj + p.pg : '') + '|' + p.grand.map(function (k) { return k.g + k.sex; }).join('.') + '|' + p.log.join(''); }
+  function parsePed(str, set, p1, p2) {
+    var ped = emptyPed();
+    if (typeof str !== 'string') return ped;
+    var parts = str.split('|');
+    function kid(tok, a, b) {
+      var m = /^([A-Za-z]{2})([FM])$/.exec(tok); if (!m) return null;
+      var g = M.parse(m[1], set); if (!g) return null;
+      if (!M.possibleChildren(a, b, set).some(function (c) { return c.g === g; })) return null;
+      if (set === 'xlinked' && (M.sexOf(g, set) === 'male') !== (m[2] === 'M')) return null;
+      return { g: g, sex: m[2] };
+    }
+    (parts[0] || '').split('.').filter(Boolean).slice(0, MAX_KIDS).forEach(function (t) { var k = kid(t, p1, p2); if (k) ped.kids.push(k); });
+    var pm = /^(\d)([A-Za-z]{2})$/.exec(parts[1] || '');
+    if (pm && ped.kids.length && Number(pm[1]) < ped.kids.length) {
+      var pg = M.parse(pm[2], set), kg = ped.kids[Number(pm[1])].g;
+      if (pg && M.partnerChoices(kg, set).indexOf(pg) >= 0) { ped.pj = Number(pm[1]); ped.pg = pg; }
+    }
+    if (ped.pj >= 0) {
+      var pair = M.mate(ped.kids[ped.pj].g, ped.pg, set);
+      (parts[2] || '').split('.').filter(Boolean).slice(0, MAX_GRAND).forEach(function (t) { var k = kid(t, pair[0], pair[1]); if (k) ped.grand.push(k); });
+    }
+    ped.log = ped.kids.map(function () { return 'k'; }).concat(ped.pj >= 0 ? ['p'] : [], ped.grand.map(function () { return 'g'; }));
+    return ped;
+  }
+
   /* for the suite */
   window.pn = { state: state, children: function () { return children.slice(); }, make: make, applyPreset: applyPreset, setCross: setCross, buildSnapshot: buildSnapshot };
 
@@ -1218,8 +1497,10 @@
     ' are codominant (both show, so one of each is type AB) and both are dominant over ', { g: 'i', set: 'abo' }, ' (type O is only two i alleles). The Rh factor (+ or −) is left out.']);
   fillRich($('xNote'), ['Red-green color vision is carried on the X chromosome. A mother has two X chromosomes and a father has an X and a Y, so a son gets his only X from his mother. A son has just one allele, so he has typical vision or color vision deficiency: he is never a carrier. A daughter with one ', { g: 'b', set: 'xlinked' }, ' allele is a carrier and has typical vision. Each child\u2019s chance is worked out separately: it is not a promise about any four children.']);
   buildParents();
+  buildViewPanel();
   remake();
   render();
+  if (window.ResizeObserver) new ResizeObserver(function () { if (state.view === 'pedigree') renderPedBox(); }).observe($('stage'));
   link.receive();
 })();
 </script>
