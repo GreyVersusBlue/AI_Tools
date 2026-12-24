@@ -952,6 +952,7 @@
     "Tools/ela-warmup/test/ew-core.test.mjs",
     "Tools/ela-warmup/test/smoke-ela-warmup.mjs",
     "Tools/ela-warmup/test/smoke-seen-records.mjs",
+    "Tools/redistricting-grid/test/rdg-model.test.mjs",
     "Tools/daily-agenda-slide/test/smoke-ela-fill.mjs",
     "Tools/growing-patterns/test/gp-core.test.mjs",
     "Tools/growing-patterns/test/smoke-growing-patterns.mjs",
