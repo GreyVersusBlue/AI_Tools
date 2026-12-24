@@ -1809,9 +1809,11 @@ export const TOOLS = [
     // page of its own. Preview week print builds both into #printArea, and closing the preview (or finishing a print) empties
     // it again (`clears`), so the key is never in the page behind the board. Nothing is stored.
     n: '162', file: '162-ela-warmup.html', clears: true, piece: '.ew-sheet', paper: [LETTER[1], LETTER[0]],
-    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' week and key', label: 'Preview week print' }],
+    buttons: [{ preview: 'previewBtn', print: 'printBtn', what: ' week and key', label: 'Preview week print', rest: true }],
     wiring: [/PrintKit\.preview\(\{ trigger: els\.previewBtn, onPrint: printWeek, onClose: dropWeek \}\)/],
     store: () => [],
+    // what Ctrl+P finds at rest: nothing built (beforeprint builds the sheet)
+    rest: () => String(document.querySelectorAll('#printArea > *').length),
     states: [{ name: 'a first visit: the sheet and its key', pages: [2] }],
   },
   {
