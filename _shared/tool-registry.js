@@ -1936,8 +1936,10 @@
       file: 'Tools/115-electoral-college-map.html',
       category: 'social-studies',
       /* One record: the shading, the candidate names the teacher typed, the
-         census, the third-candidate switch, the view (map or tiles, WH15)
-         and the class mock election's per-state vote COUNTS. No student
+         census, the third-candidate switch, the view (map or tiles, WH15),
+         the House apportionment lab's choices (the optional `lab` field:
+         open, census, size, sort; WH14) and the class mock election's
+         per-state vote COUNTS. No student
          name is ever asked for. */
       keys: [
         { k: 'ecm_state_v1' },
