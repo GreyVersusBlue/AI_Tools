@@ -56,6 +56,10 @@
 <script src="../_shared/school-day.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/grade-bands.js"></script>
+<script src="../_shared/no-repeat.js"></script>
+<script src="daily-editing-warmup-generator/deg-bank.js"></script>
+<script src="ela-warmup/ew-core.js"></script>
 <script src="daily-agenda-slide/das-core.js"></script>
 <script src="lesson-plan-week-grid/lpw-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -243,6 +247,10 @@
     <input type="text" id="className" maxlength="60" placeholder="e.g. Period 3 · World History">
     <label for="doNow">Do Now</label>
     <textarea id="doNow" rows="2" maxlength="300" placeholder="List two things you remember about yesterday's map."></textarea>
+    <div class="btnrow" id="elaRow" hidden>
+      <button type="button" class="secondary small" id="elaBtn">Fill Do Now from ELA warm-up</button>
+      <span class="hint" id="elaHint">One sentence to edit, from ELA Warm-up of the Day.</span>
+    </div>
     <label for="objective">&ldquo;I can&rdquo; objective</label>
     <input type="text" id="objective" maxlength="200" placeholder="I can explain two causes of the fall of the Western Roman Empire.">
     <label for="standard">Standard <span class="hint">(optional)</span></label>
@@ -309,7 +317,7 @@
 
   var els = {};
   ['projectBtn', 'previewBtn', 'printBtn', 'prevDayBtn', 'dateInput', 'nextDayBtn', 'todayBtn', 'dayLine', 'schoolLine',
-   'copyBtn', 'untickBtn', 'clearBtn', 'weekRow', 'weekPick', 'weekPullBtn', 'msg', 'className', 'doNow', 'objective', 'standard', 'items', 'itemTotal', 'addItemBtn',
+   'copyBtn', 'untickBtn', 'clearBtn', 'weekRow', 'weekPick', 'weekPullBtn', 'msg', 'elaRow', 'elaBtn', 'className', 'doNow', 'objective', 'standard', 'items', 'itemTotal', 'addItemBtn',
    'materials', 'homework', 'slide', 'sTitle', 'sSub', 'sDoNow', 'sObjective', 'sStandard', 'sList', 'sListEmpty',
    'sMatWrap', 'sMaterials', 'sHwWrap', 'sHomework', 'exitBtn', 'tickSay', 'printArea'].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -423,6 +431,38 @@
     }
     save(); renderRows(); renderSlide();
     say(got.length ? 'Pulled ' + got.length + (got.length === 1 ? ' part' : ' parts') + ' of the ' + (e.name ? e.name + ' lesson' : 'lesson') + ' from the week plan.' : 'The week plan has no lesson for ' + (e.name || 'that class') + ' on this day.');
+  });
+
+  /* ---------- the ELA warm-up (WE12 part C; Tools/ela-warmup/ew-core.js, 055's bank; read here, never written) ----------
+     "Fill Do Now from ELA warm-up" writes "Edit: <the sentence>" for the day on screen: the 055 sentence that day's
+     162 board shows, or will show (a day with nothing drawn yet is a forecast from what 055 has seen so far). It writes
+     the sentence only, never its fix. Nothing else is stored: not 055's seen record, not 162's day. Without the banks
+     (a page from an old cache) the button is not offered and 107 is exactly what it was. */
+  var elaOn = !!(window.EwCore && window.DegBank && window.NoRepeat && window.GradeBands);
+  els.elaRow.hidden = !elaOn;
+  function schoolFn() {
+    var cal = null;
+    try { cal = window.SchoolDay ? SchoolDay.read(localStorage) : null; } catch (e) { cal = null; }
+    return cal ? function (iso) { return SchoolDay.dayOf(cal, iso).school; } : undefined;
+  }
+  var readOnlyStore = {
+    get: function (key) { try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? null : v; } catch (e) { return null; } },
+    set: function () { return false; }
+  };
+  els.elaBtn.addEventListener('click', function () {
+    if (!elaOn) return;
+    var r = EwCore.lineFor({ banks: { deg: window.DegBank }, store: readOnlyStore }, doc.current, todayIso(), schoolFn());
+    if (!r.ok) { say(r.note); return; }
+    var text = r.text.slice(0, L.doNow);
+    var have = els.doNow.value.trim();
+    if (have && have !== text && !window.confirm('Replace the Do Now for ' + longDate(doc.current) + ' with the ELA warm-up?\n\n' + text)) return;
+    /* typed into the box (not assigned) so the browser's own Ctrl+Z gives the old words back, once */
+    els.doNow.focus(); els.doNow.select();
+    var typed = false;
+    try { typed = document.execCommand('insertText', false, text); } catch (e) { typed = false; }
+    if (!typed || els.doNow.value !== text) els.doNow.value = text;
+    save(); renderSlide();
+    say('Do Now filled from the ELA warm-up for ' + longDate(r.date) + '. ' + (r.note ? r.note + ' ' : '') + 'It is the sentence the ELA Warm-up page shows that day. What can still change it: using Daily Editing before then, hiding a sentence there, another grade on the warm-up page, or more than 10 school days without opening it. Ctrl+Z brings the old words back.');
   });
 
   function renderSchool() {
