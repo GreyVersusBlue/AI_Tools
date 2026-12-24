@@ -25,6 +25,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.join(here, '..', '..', '..');
 const read = (f) => fs.readFileSync(path.join(site, f), 'utf8');
 const SRC = read('_shared/stations.js');
+const LOOKBEHIND = /\(\?<[=!]/.test(SRC);   // an older iPhone (iOS before 16.4) cannot parse one, and the student page would lose the whole file
 
 const BASE = 'http://127.0.0.1:1/Tools/019-escape-room-builder.html';
 
@@ -294,6 +295,7 @@ function suite(src) {
       }
       ok(WORD_ANSWERS.length >= 200 && wordPairs > 10000, 'AI-476: the word list is 200+ answers');
       eq(wordDiffs, 0, 'AI-476: ' + WORD_ANSWERS.length + ' word and phrase answers: ' + wordPairs + ' verdicts identical to the frozen matcher');
+      ok(!LOOKBEHIND, 'matching: no lookbehind in stations.js (an older iPhone would lose the whole file)');
       for (const [acc, typed, want] of MATH_CASES) {
         eq(S.check(mk({ clue: 'q', answers: acc }), typed).correct, !!want,
           'AI-476: accepted ' + JSON.stringify(acc) + ', typed ' + JSON.stringify(typed) + (want ? ' is accepted' : ' is refused'));

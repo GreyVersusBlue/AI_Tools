@@ -2,6 +2,8 @@
 // A wrong sign, comparison or decimal point is never accepted; the same value typed another ordinary way always is.
 // WORD_ANSWERS is a list of word and phrase answers whose verdicts must stay identical to the frozen v382 matcher.
 export const MATH_CASES = [ // accepted, given, want
+['July 4 1776','July 4, 1776',1],['July 4, 1776','July 4, 1767',0],['The 13 colonies!','the 13 colonies',1],['World War 2!','world war 2',1],['Catch-22','catch 22',1],['1861-1865','1861–1865',1],
+['H2O','H₂O',1],['CO₂','co2',1],['CO₂','co3',0],['98.6°F','986 F',0],['-3/4','- 3/4',1],['1 1/2','11/2',0],
 ['-6','6',0],['6','-6',0],['-6','-6',1],['-6','−6',1],['-6','–6',1],['-6','- 6',1],['6','+6',1],
 ['x = -6','x = 6',0],['x = 6','x = -6',0],['x = -6','-6',1],['-6','x=-6',1],['x = -6','X = −6',1],['x = 6','y = 6',0],['x=6','6',1],
 ['x < 7','x > 7',0],['x < 7','x >= 7',0],['x < 7','x <= 7',0],['x < 7','x < 7',1],['x < 7','7 > x',1],['x <= 7','x ≤ 7',1],['x <= 7','x =< 7',1],['x ≤ 7','x<=7',1],['x >= 7','x ≥ 7',1],['x > 7','7 < x',1],['x > 7','x < 7',0],['x != 7','x ≠ 7',1],

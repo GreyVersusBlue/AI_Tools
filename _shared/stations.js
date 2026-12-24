@@ -54,12 +54,12 @@
   function splitAnswers(raw, smart) {   // 019; `smart` (a text answer, AI-476) keeps one answer whole when a comma is inside brackets or is a thousands comma
     var text = String(raw || '');
     if (!smart) return text.split(',').map(function (a) { return a.trim(); }).filter(function (a) { return a.length; });
-    var keep = {}, m, re = /(?<![\d.])\d{1,3}(?:,\d{3})+(?!\d)/g;
+    var keep = {}, m, re = /(^|[^\d.])(\d{1,3}(?:,\d{3})+)(?!\d)/g;   // no lookbehind: a student's older iPhone cannot read one, and would lose this whole file
     while ((m = re.exec(text))) {
-      var groups = m[0].split(',');
+      var num = m[2], at = m.index + m[1].length, groups = num.split(',');
       // 1,000 and 12,345 are numbers; 123,456 stays a list of two (it cannot be told from one), 100,000 is a number
       var number = groups[0].length < 3 || groups.slice(1).every(function (g) { return g === '000'; });
-      if (number) for (var k = 0; k < m[0].length; k++) if (m[0].charAt(k) === ',') keep[m.index + k] = 1;
+      if (number) for (var k = 0; k < num.length; k++) if (num.charAt(k) === ',') keep[at + k] = 1;
     }
     var out = [], cur = '', depth = 0;
     for (var i = 0; i < text.length; i++) {
@@ -840,7 +840,7 @@
    * ────────────────────────────────────────────────────────────────────────── */
   var SUPERS = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
   var VULGAR = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅛': '1/8', '⅕': '1/5' };
-  var MATHY_RE = /[0-9<>=≤≥≠≦≧⩽⩾＜＞＝+*^×÷⁰¹²³⁴-⁹½⅓⅔¼¾⅛⅕$%√π]/;
+  var MATHY_RE = /[0-9₀-₉<>=≤≥≠≦≧⩽⩾＜＞＝+*^×÷⁰¹²³⁴-⁹½⅓⅔¼¾⅛⅕$%√π]/;
 
   // letters only, but still maths: x/y, x-y, -x, a plus-or-minus sign, a currency sign
   var MATHY_LETTERS_RE = /(?:^|[^a-z])[a-z]\s*[\/\-\u2212\u2013\u00b7]\s*[a-z](?![a-z])|(?:^|[\s(=<>+*\/^,])[-\u2212]\s*[a-z](?![a-z])|[\u00b1\u20ac\u00a3\u00a5\uff10-\uff19]/i;
@@ -864,6 +864,7 @@
     s = s.replace(/['\u2018\u2019\u02bc\u00b4`]/g, '')
       .replace(/[\u2212\u2013\u2014\u2012\u2010\u2011\ufe63\uff0d]/g, '-')
       .replace(/[\uff10-\uff19]/g, function (c) { return String(c.charCodeAt(0) - 0xff10); })
+      .replace(/[\u2080-\u2089]/g, function (c) { return String(c.charCodeAt(0) - 0x2080); })   // CO₂ typed as CO2
       .replace(/[×✕✖·⋅∗]/g, '*')
       .replace(/[÷∕⁄／]/g, '/')
       .replace(/[≤≦⩽]/g, '<=').replace(/[≥≧⩾]/g, '>=').replace(/≠/g, '!=')
@@ -898,6 +899,18 @@
 
   function mathParts(raw) {
     var toks = mathTokens(raw), i, out = [];
+
+    // 0. words with a number in them (July 4, 1776; The 13 colonies!): a comma or a closing ! there is only punctuation
+    if (toks.some(function (t) { return t.k === 'w' && t.t.length > 2 && t.t !== 'sqrt'; })) {
+      var deep = 0;
+      toks = toks.filter(function (t, n) {
+        if (t.k !== 'o') return true;
+        if (t.t === '(' || t.t === '[' || t.t === '{') deep++;
+        else if (t.t === ')' || t.t === ']' || t.t === '}') deep--;
+        if (t.t === ',' && deep <= 0) return false;
+        return t.t !== '!';
+      });
+    }
 
     // 1. minus and plus: sign, binary operator, or word hyphen
     for (i = 0; i < toks.length; i++) {
