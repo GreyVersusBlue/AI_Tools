@@ -179,7 +179,7 @@ function check(M) {
   { const m = M.market({ a: 60, b: 1, c: 20, d: 1 }); // Q* 20, qT = (40 - t)/2: t 30 = 5
     const steeperD = M.preset(m, 'demand', 'steeper', 30), flatD = M.preset(m, 'demand', 'flatter', 30);
     ok(steeperD.ok, 'steeper demand under a tax of 30 keeps more quantity: fine');
-    ok(!flatD.ok && /with the \$30 tax the quantity sold would fall below 5/.test(flatD.why), 'flatter demand under that tax would sell fewer than 5: refused with the reason: ' + flatD.why); }
+    ok(!flatD.ok && /with the \$30 tax in place: the quantity sold would fall below 5/.test(flatD.why), 'flatter demand under that tax would sell fewer than 5: refused with the reason: ' + flatD.why); }
 
   // 10. a drawn area is cut to the chart; the number counts all of it
   { const o = M.outcome(M.preset(m0, 'demand', 'steeper').market, {});
@@ -196,9 +196,9 @@ function check(M) {
 
   // 12. the words, exactly, and what is hidden is not in them
   eq(M.highSchoolWords(m0, {}, { cs: true, ps: true }), 'Consumer surplus $800 and producer surplus $800.', 'words at the defaults');
-  eq(M.highSchoolWords(m0, { tax: 10 }, SHOW_ALL).startsWith('A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold. Buyers bear $175 of the $350 (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.'), true, 'words for the tax of 10');
+  eq(M.highSchoolWords(m0, { tax: 10 }, SHOW_ALL).startsWith('A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold. Buyers bear $175 of the $350 tax revenue (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.'), true, 'words for the tax of 10');
   eq(M.highSchoolWords(m0, { ctl: { kind: 'ceiling', price: 40 } }, { cs: true, ps: true, dwl: true }),
-    'The ceiling binds: only 30 units are bought and sold, what sellers offer at that price; surplus is measured as if the buyers who value the good most get it. Consumer surplus $1,050, producer surplus $450, and deadweight loss $100.', 'words for the ceiling at 40 name the assumption');
+    'The ceiling binds: only 30 units are bought and sold, the amount sellers offer at that price. Surplus is measured as if the buyers who value the good most get those units. Consumer surplus $1,050, producer surplus $450, and deadweight loss $100.', 'words for the ceiling at 40 name the assumption');
   eq(M.highSchoolWords(m0, { ctl: { kind: 'ceiling', price: 70 } }, { cs: true, ps: true, dwl: true }), 'The ceiling does not bind, so nothing changes. Consumer surplus $800 and producer surplus $800.', 'a ceiling that does not bind says so');
   eq(M.highSchoolWords(m0, { ctl: { kind: 'floor', price: 30 } }, { cs: true }), 'The floor does not bind, so nothing changes. Consumer surplus $800.', 'and so does a floor');
   ok(/lowest costs/.test(M.highSchoolWords(m0, { ctl: { kind: 'floor', price: 60 } }, { cs: true })), 'a floor names its assumption (the lowest-cost sellers sell)');
@@ -213,10 +213,10 @@ function check(M) {
     } }
   { const els = M.elasticityWords(m0); ok(/at E/.test(els) && !/ is elastic|a elastic line/.test(els) && /at this point/.test(els), 'elasticity words speak of the point E, never of the whole line: ' + els); }
   { const pw = M.presetWords(M.preset(m0, 'demand', 'steeper'));
-    eq(pw, 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at $50.00, 40. Demand elasticity at E is now 0.63: inelastic at this point; near E buyers react less to a change in price.', 'the steeper preset names what changed and what did not');
-    eq(M.presetWords(M.preset(m0, 'demand', 'steeper'), false), 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at $50.00, 40. Near E buyers react less to a change in price.', 'with elasticity hidden the number is not said'); }
+    eq(pw, 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at a price of $50.00 and a quantity of 40. Demand elasticity at E is now 0.63: inelastic at this point; near E buyers react less to a change in price.', 'the steeper preset names what changed and what did not');
+    eq(M.presetWords(M.preset(m0, 'demand', 'steeper'), false), 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at a price of $50.00 and a quantity of 40. Near E buyers react less to a change in price.', 'with elasticity hidden the number is not said'); }
   { const pw = M.presetWords(M.preset(m0, 'supply', 'flatter'));
-    ok(/^Supply is flatter \(slope 0\.5\)\. The line turned about E, so the equilibrium stays at \$50\.00, 40\. Supply elasticity at E is now 2\.5: elastic at this point; near E sellers react more to a change in price\.$/.test(pw), 'the flatter supply preset: ' + pw); }
+    ok(/^Supply is flatter \(slope 0\.5\)\. The line turned about E, so the equilibrium stays at a price of \$50\.00 and a quantity of 40\. Supply elasticity at E is now 2\.5: elastic at this point; near E sellers react more to a change in price\.$/.test(pw), 'the flatter supply preset: ' + pw); }
 
   // 13. unchanged: the old entry points do the same with no tax
   { const a = M.shift(m0, 'demand', 1), b = M.shift(m0, 'demand', 1, 0); eq([a.ok, a.market, a.t, b.t], [true, { a: 95, b: 1, c: 10, d: 1 }, 0, 0], 'shift with no tax is as before'); }

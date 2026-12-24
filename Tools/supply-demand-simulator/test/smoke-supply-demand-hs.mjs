@@ -81,7 +81,7 @@ try {
   eq([await rd('cs'), await rd('ps'), await rd('rev'), await rd('dwl'), await rd('buy'), await rd('sell'), await rd('bbear'), await rd('sbear')],
     ['$612.50', '$612.50', '$350', '$25', '$55.00 a unit', '$45.00 a unit', '$175 (50%)', '$175 (50%)'], 'tax 10: surplus 612.50 each, revenue 350, DWL 25, buyers pay 55, sellers keep 45, each bears 175 (50%)');
   eq(await page.evaluate(() => document.querySelector('[data-sim-readout="traded"] [data-sim-part="value"]').textContent), '35', 'tax 10: "Bought and sold" is 35');
-  eq(await last(), 'Tax $10 per unit. A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold. Buyers bear $175 of the $350 (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.', 'tax 10: the announcement');
+  eq(await last(), 'Tax $10 per unit. A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold. Buyers bear $175 of the $350 tax revenue (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.', 'tax 10: the announcement');
   eq(await page.evaluate(() => { const w = document.getElementById('wedge'); return [+w.getAttribute('x1'), +w.getAttribute('y1'), +w.getAttribute('y2')]; }), [373, 240, 288], 'the wedge is a vertical line at Q 35 from $55 down to $45');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="tax"] .sim-value').textContent), '$10', 'the stepper says $10');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="ctlKind"] input:disabled') !== null), true, 'with a tax on, the price control choice is greyed');
@@ -102,7 +102,7 @@ try {
   await page.evaluate(() => { window.sd.reset(); });
   /* a tax the market cannot carry is refused */
   await page.evaluate(() => { const S = window.sd.state; S.market = { a: 40, b: 2, c: 10, d: 2 }; S.start = { ...S.market }; window.sd.refresh(); window.sd.setTax(11); });
-  eq(await last(), 'A $11 tax would leave fewer than 5 units sold, more than this chart holds.', 'a tax this market cannot carry is refused with words');
+  eq(await last(), 'A tax of $11 would leave fewer than 5 units sold, which this chart cannot show. The largest tax this market can carry is $10.', 'a tax this market cannot carry is refused with words');
   ok(/can carry a tax of up to \$10/.test(await page.textContent('#taxNote')), 'and the page says the most it can carry');
   await page.evaluate(() => window.sd.reset());
 
@@ -110,7 +110,7 @@ try {
   await page.evaluate(() => window.sd.setControl('ceiling', 40));
   eq(await areas(), ['cs', 'ps', 'dwl'], 'ceiling 40: consumer and producer surplus and the deadweight loss');
   eq([await rd('cs'), await rd('ps'), await rd('dwl')], ['$1,050', '$450', '$100'], 'ceiling 40: 1,050, 450 and DWL 100');
-  ok(/surplus is measured as if the buyers who value the good most get it/.test(await page.evaluate(() => window.sd.describe())), 'the words name the assumption');
+  ok(/Surplus is measured as if the buyers who value the good most get those units/.test(await page.evaluate(() => window.sd.describe())), 'the words name the assumption');
   eq(await page.evaluate(() => document.querySelector('#hsMain [data-sim-control="tax"] input:disabled, #hsMain [data-sim-control="tax"] button:disabled') !== null), true, 'with a control on, the tax is greyed');
   ok(/Remove the price control first/.test(await page.textContent('#hsMain [data-sim-control="tax"] .sim-why')), 'and says why');
   await page.evaluate(() => window.sd.setControl('ceiling', 70));
@@ -118,7 +118,7 @@ try {
   ok(/The ceiling does not bind, so nothing changes\./.test(await page.evaluate(() => window.sd.describe())), 'and the words say so');
   await page.evaluate(() => window.sd.setControl('floor', 60));
   eq([await rd('cs'), await rd('ps'), await rd('dwl')], ['$450', '$1,050', '$100'], 'floor 60: 450, 1,050, DWL 100');
-  ok(/the sellers with the lowest costs do the selling, and nobody buys the extra/.test(await page.evaluate(() => window.sd.describe())), 'the floor\'s words name its assumption');
+  ok(/the sellers with the lowest costs do the selling, and nobody \(not the government either\) buys the unsold units/.test(await page.evaluate(() => window.sd.describe())), 'the floor\'s words name its assumption');
   await page.evaluate(() => window.sd.reset());
 
   /* ── the presets turn a line about E ── */
@@ -126,12 +126,12 @@ try {
   eq(await market(), { a: 130, b: 2, c: 10, d: 1 }, 'steeper demand: slope 2 about E (a 130)');
   eq(await page.evaluate(() => { const e = SupplyDemandModel.equilibrium(window.sd.state.market); return [e.q, e.p]; }), [40, 50], 'the equilibrium has not moved');
   eq([await rd('eld'), await rd('els')], ['0.63 (inelastic)', '1.25 (elastic)'], 'demand is inelastic at E now, supply as it was');
-  eq(await last(), 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at $50.00, 40. Demand elasticity at E is now 0.63: inelastic at this point; near E buyers react less to a change in price. It is now where the market starts, so D1 and S1 are gone. Consumer surplus $1,600 and producer surplus $800. Demand elasticity at E is 0.63 (inelastic at this point): a 1% rise in price lowers the quantity demanded by about 0.63%. Supply elasticity at E is 1.25 (elastic at this point): a 1% rise in price raises the quantity supplied by about 1.25%.'.slice(0, 0) || await last(), 'x');
-  ok(/^Demand is steeper \(slope 2\)\. The line turned about E, so the equilibrium stays at \$50\.00, 40\. Demand elasticity at E is now 0\.63: inelastic at this point; near E buyers react less to a change in price\./.test(await last()), 'the announcement names what changed and what did not');
+  eq(await last(), 'Demand is steeper (slope 2). The line turned about E, so the equilibrium stays at a price of $50.00 and a quantity of 40. Demand elasticity at E is now 0.63: inelastic at this point; near E buyers react less to a change in price. It is now where the market starts, so D1 and S1 are gone. Consumer surplus $1,600 and producer surplus $800. Demand elasticity at E is 0.63 (inelastic at this point): a 1% rise in price lowers the quantity demanded by about 0.63%. Supply elasticity at E is 1.25 (elastic at this point): a 1% rise in price raises the quantity supplied by about 1.25%.'.slice(0, 0) || await last(), 'x');
+  ok(/^Demand is steeper \(slope 2\)\. The line turned about E, so the equilibrium stays at a price of \$50\.00 and a quantity of 40\. Demand elasticity at E is now 0\.63: inelastic at this point; near E buyers react less to a change in price\./.test(await last()), 'the announcement names what changed and what did not');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="dSteeper"] button').disabled), true, 'the same preset again is greyed');
   ok(/already has slope 2/.test(await page.textContent('[data-sim-control="dSteeper"] .sim-why')), 'with its reason');
   ok(await page.evaluate(() => window.sd.hsOut().polys.cs.off), 'the consumer surplus is cut off at the top of the chart (a 130)');
-  ok(/the number counts all of it/.test(await page.textContent('#offNote')) && await vis('#offNote'), 'and the page says the number counts all of it');
+  ok(/the dollar figure counts the whole area/.test(await page.textContent('#offNote')) && await vis('#offNote'), 'and the page says the number counts all of it');
   eq(await page.evaluate(() => [window.sd.state.start.b, document.getElementById('ghost').childElementCount]), [2, 0], 'the preset is the new starting point (no D1/S1 ghosts)');
   await page.click('#undo');
   eq([await market(), await page.evaluate(() => window.sd.state.start)], [{ a: 90, b: 1, c: 10, d: 1 }, { a: 90, b: 1, c: 10, d: 1 }], 'Undo takes the preset and the start back');

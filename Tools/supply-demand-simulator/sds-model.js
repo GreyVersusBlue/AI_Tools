@@ -336,7 +336,7 @@
     }
     if (t > 0) {
       var qT = taxQuantity(m, t);
-      if (qT < EQ_MIN - EPS) { out.ok = false; out.why = 'A ' + fmtD(t) + ' tax would leave fewer than ' + EQ_MIN + ' units sold, more than this chart holds.'; return out; }
+      if (qT < EQ_MIN - EPS) { out.ok = false; out.why = 'A tax of ' + fmtD(t) + ' would leave fewer than ' + EQ_MIN + ' units sold, which this chart cannot show. The largest tax this market can carry is ' + fmtD(maxTax(m)) + '.'; return out; }
       out.kind = 'tax'; out.tax = t; out.q = qT; out.pBuy = pd(m, qT); out.pSell = ps(m, qT);
       out.buyersShare = 100 * m.b / (m.b + m.d); out.sellersShare = 100 - out.buyersShare;
       out.buyersBear = t * qT * m.b / (m.b + m.d); out.sellersBear = t * qT * m.d / (m.b + m.d);
@@ -410,7 +410,7 @@
     var n = market(m);
     if (curve === 'demand') { n.b = want.slope; n.a = round(e.p + want.slope * e.q, 6); }
     else { n.d = want.slope; n.c = round(e.p - want.slope * e.q, 6); }
-    if (!inRange(n) || !taxRoom(n, t)) { info.why = name(curve) + ' cannot change this way: with the ' + fmtD(t) + ' tax the quantity sold would fall below ' + EQ_MIN + '.'; return info; }
+    if (!inRange(n) || !taxRoom(n, t)) { info.why = name(curve) + ' cannot be made ' + (want.slope > old ? 'steeper' : 'flatter') + ' with the ' + fmtD(t) + ' tax in place: the quantity sold would fall below ' + EQ_MIN + '. Lower the tax first.'; return info; }
     info.ok = true; info.market = n; info.after = elasticity(n); info.dir = want.slope > old ? 1 : -1;
     return info;
   }
@@ -429,11 +429,11 @@
 
   /* ── the high school words; what is hidden is not in them ──
      show: { cs, ps, rev, dwl, who, el } (true or false for each); an area of 0 has no words. */
-  function elasticityWords(m) {
+  function elasticityWords(m, taxed) {
     var el = elasticity(m);
     function one(label, v, what) {
       var k = elasticKind(v);
-      return label + ' elasticity at E is ' + fmtE(v) + ' (' + k + ' at this point): a 1% rise in price ' + what + ' by about ' + fmtE(v) + '%.';
+      return label + ' elasticity at E' + (taxed && label === 'Demand' ? ' (the equilibrium without the tax)' : '') + ' is ' + fmtE(v) + ' (' + k + ' at this point): a 1% rise in price ' + what + ' by about ' + fmtE(v) + '%.';
     }
     return one('Demand', el.demand, 'lowers the quantity demanded') + ' ' + one('Supply', el.supply, 'raises the quantity supplied');
   }
@@ -448,8 +448,9 @@
       : bits.slice(0, -1).join(', ') + ', and ' + bits[bits.length - 1];
     return list.charAt(0).toUpperCase() + list.slice(1) + '.';
   }
-  function whoWords(o) {
-    return 'Buyers bear ' + fmtD(o.buyersBear) + ' of the ' + fmtD(o.revenue) + ' (' + fmtPct(o.buyersShare) + '), sellers ' + fmtD(o.sellersBear) + ' (' + fmtPct(o.sellersShare) + ').';
+  function whoWords(o, showRev) {
+    if (showRev === false) return 'Buyers bear ' + fmtD(o.buyersBear) + ' of the tax (' + fmtPct(o.buyersShare) + '), sellers ' + fmtD(o.sellersBear) + ' (' + fmtPct(o.sellersShare) + ').';
+    return 'Buyers bear ' + fmtD(o.buyersBear) + ' of the ' + fmtD(o.revenue) + ' tax revenue (' + fmtPct(o.buyersShare) + '), sellers ' + fmtD(o.sellersBear) + ' (' + fmtPct(o.sellersShare) + ').';
   }
   function highSchoolWords(m, st, show) {
     show = show || {};
@@ -457,17 +458,18 @@
     if (!o.ok) return o.why;
     if (o.kind === 'tax') {
       out.push('A tax of ' + fmtD(o.tax) + ' per unit: buyers pay ' + fmtP(o.pBuy) + ', sellers keep ' + fmtP(o.pSell) + ', ' + fmtQ(o.q) + ' units are bought and sold.');
-      if (show.who) out.push(whoWords(o));
+      if (show.who) out.push(whoWords(o, !!show.rev && !!o.polys.rev));
     } else if (o.kind !== 'free' && !o.binds) {
       out.push('The ' + (o.kind === 'ceiling' ? 'ceiling' : 'floor') + ' does not bind, so nothing changes.');
     } else if (o.binds) {
-      out.push('The ' + o.kind + ' binds: only ' + fmtQ(o.q) + ' units are bought and sold, ' + (o.kind === 'ceiling'
-        ? 'what sellers offer at that price; surplus is measured as if the buyers who value the good most get it.'
-        : 'what buyers want at that price; surplus is measured as if the sellers with the lowest costs do the selling, and nobody buys the extra.'));
+      if (o.q <= 1e-9) out.push('The ' + o.kind + ' binds: at that price ' + (o.kind === 'ceiling' ? 'sellers offer nothing' : 'buyers want nothing') + ', so no units are bought and sold and all the surplus is lost.');
+      else out.push('The ' + o.kind + ' binds: only ' + fmtQ(o.q) + ' units are bought and sold, ' + (o.kind === 'ceiling'
+        ? 'the amount sellers offer at that price. Surplus is measured as if the buyers who value the good most get those units.'
+        : 'the amount buyers want at that price. Surplus is measured as if the sellers with the lowest costs do the selling, and nobody (not the government either) buys the unsold units.'));
     }
     var s = surplusWords(o, show);
     if (s) out.push(s);
-    if (show.el) out.push(elasticityWords(m));
+    if (show.el) out.push(elasticityWords(m, o.kind === 'tax'));
     return out.join(' ');
   }
   /* the sentence a preset announces: it names what changed and what did not; the elasticity number only when it may be said */
@@ -475,9 +477,9 @@
     if (!info.ok) return info.why;
     var el = elasticity(info.market), v = info.curve === 'demand' ? el.demand : el.supply;
     var who = info.curve === 'demand' ? 'buyers' : 'sellers';
-    return name(info.curve) + ' is ' + (info.dir > 0 ? 'steeper' : 'flatter') + ' (slope ' + fmtSlope(info.slope) + '). The line turned about E, so the equilibrium stays at ' +
-      fmtP(info.to.p) + ', ' + fmtQ(info.to.q) + '. ' +
-      (showEl === false ? 'Near' : name(info.curve) + ' elasticity at E is now ' + fmtE(v) + ': ' + elasticKind(v) + ' at this point; near') +
+    return name(info.curve) + ' is ' + (info.dir > 0 ? 'steeper' : 'flatter') + ' (slope ' + fmtSlope(info.slope) + '). The line turned about E, so the equilibrium stays at a price of ' +
+      fmtP(info.to.p) + ' and a quantity of ' + fmtQ(info.to.q) + '. ' +
+      (showEl === false ? 'Near' : name(info.curve) + ' elasticity at E is now ' + fmtE(v) + ': ' + (info.id === 'unit' && Math.abs(v - 1) > 1e-9 ? 'close to unit elastic' : elasticKind(v)) + ' at this point; near') +
       ' E ' + who + ' react ' + (info.dir > 0 ? 'less' : 'more') + ' to a change in price.';
   }
 

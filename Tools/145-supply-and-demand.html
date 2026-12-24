@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Supply &amp; Demand Simulator</title>
-<meta name="description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key.">
+<meta name="description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key; a High school switch adds consumer and producer surplus, a per-unit tax with who bears it, deadweight loss and elasticity presets.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/145-supply-and-demand.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/145-supply-and-demand.html">
 <meta property="og:title" content="Supply &amp; Demand Simulator — AsPerMyLessonPlan.com">
-<meta property="og:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key.">
+<meta property="og:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key; a High school switch adds consumer and producer surplus, a per-unit tax with who bears it, deadweight loss and elasticity presets.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Supply &amp; Demand Simulator — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key.">
+<meta name="twitter:description" content="A supply and demand graph on the projector: drag the demand or supply line, or press the arrow keys, and the market price and quantity move to the new equilibrium; add a price ceiling or floor and the shortage or surplus is shaded and counted; 20 scenario cards to predict and reveal, and a printable graph sheet, cards and key; a High school switch adds consumer and producer surplus, a per-unit tax with who bears it, deadweight loss and elasticity presets.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 5 V27 H28' fill='none' stroke='%231b1f24' stroke-width='2'/%3E%3Cpath d='M9 8 L26 25' stroke='%231f5fa8' stroke-width='3'/%3E%3Cpath d='M9 25 L26 8' stroke='%23b4531a' stroke-width='3'/%3E%3C/svg%3E">
 <!-- 145 Supply & Demand Simulator (improvement list H15, AI-239, 2026-12-07). A teacher-run projector graph on the
@@ -51,6 +51,14 @@
      and labelled "Shortage of N" or "Surplus of N". Every label is placed by measuring it (getBBox) against the
      labels already placed, the tick labels and the handles, so none overlaps another; stage text is 20 logical px or
      more, and the line, point, gap, control and quantity labels 28, which is 24 px or more as drawn at 1280 by 720.
+
+     PART 3, HIGH SCHOOL (WH16, AI-488): a "High school (9-12)" switch, off at every open (nothing stored). Off, the picture,
+     words, links, announcements and prints are exactly what they were (no extra group or pattern is in the picture). On: consumer and
+     producer surplus shaded and labelled with dollar areas, a per-unit tax drawn as a wedge with its revenue, who bears it and
+     the deadweight loss, a binding control's deadweight loss, and elasticity presets that turn a line about E. Every number is
+     SupplyDemandModel.outcome(); each area has its own pattern and a label inside it or beside it with a leader; each area and
+     number can be hidden and then is in no text. A tax and a price control (or a card on show) are not offered together, with
+     the reason. Fullscreen has its own grid (.sd-hs.is-fullscreen) so the picture, readouts and the layer's controls fit.
 
      Nothing is stored on this device (a sim writes no localStorage); the page always opens at the defaults. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -827,7 +835,7 @@
     { id: 'rev', label: 'Tax revenue' }, { id: 'dwl', label: 'Deadweight loss' },
     { id: 'buy', label: 'Buyers pay' }, { id: 'sell', label: 'Sellers keep' },
     { id: 'bbear', label: 'Buyers bear' }, { id: 'sbear', label: 'Sellers bear' },
-    { id: 'eld', label: 'Demand elasticity' }, { id: 'els', label: 'Supply elasticity' }
+    { id: 'eld', label: 'Demand elasticity at E' }, { id: 'els', label: 'Supply elasticity at E' }
   ]);
   /* each area's pattern beside its name, so the readout and the picture are told apart by more than colour */
   ['cs', 'ps', 'rev', 'dwl'].forEach(function (k) {
@@ -845,15 +853,15 @@
   var hsPanel = SimKit.controls($('hsMain'), [
     { type: 'group', legend: 'Tax', controls: [
       { type: 'stepper', id: 'tax', label: 'Tax per unit', min: M.TAX.min, max: M.TAX.max, step: M.TAX.step, value: 0, format: function (v) { return M.fmtD(v); },
-        hint: 'A tax on each unit sold. Who writes the cheque to the government does not change the result.' }
+        hint: 'A tax on each unit sold. Whether the government collects it from buyers or from sellers does not change the result.' }
     ] },
-    { type: 'group', legend: 'Elasticity: turns about E', controls: [
+    { type: 'group', legend: 'Elasticity presets (each turns the line around E)', controls: [
       { type: 'button', id: 'dSteeper', label: 'Steeper demand', onClick: function () { applyPreset('demand', 'steeper'); } },
       { type: 'button', id: 'dFlatter', label: 'Flatter demand', onClick: function () { applyPreset('demand', 'flatter'); } },
-      { type: 'button', id: 'dUnit', label: 'Demand: about 1 at E', onClick: function () { applyPreset('demand', 'unit'); } },
+      { type: 'button', id: 'dUnit', label: 'Demand: elasticity 1', onClick: function () { applyPreset('demand', 'unit'); } },
       { type: 'button', id: 'sSteeper', label: 'Steeper supply', onClick: function () { applyPreset('supply', 'steeper'); } },
       { type: 'button', id: 'sFlatter', label: 'Flatter supply', onClick: function () { applyPreset('supply', 'flatter'); } },
-      { type: 'button', id: 'sUnit', label: 'Supply: about 1 at E', onClick: function () { applyPreset('supply', 'unit'); } }
+      { type: 'button', id: 'sUnit', label: 'Supply: elasticity 1', onClick: function () { applyPreset('supply', 'unit'); } }
     ] },
   ], { legend: 'High school (9-12)' });
   /* what the class can be asked about first: each area with its number, who bears the tax, the elasticities */
@@ -912,7 +920,7 @@
     if (ok) [['cs', 'consumer surplus'], ['ps', 'producer surplus'], ['rev', 'tax revenue'], ['dwl', 'deadweight loss']].forEach(function (k) { if (o.polys[k[0]] && o.polys[k[0]].off && S.show[k[0]]) cut.push(k[1]); });
     var on2 = offNoteEl;
     on2.hidden = !cut.length;
-    on2.textContent = cut.length ? 'The shading is cut off at the chart\'s edge; the number counts all of it.' : '';
+    on2.textContent = cut.length ? 'The shading stops at the chart\'s edge; the dollar figure counts the whole area.' : '';
     hsLegendEl.hidden = !hsLegend; hsLegendEl.textContent = hsLegend;
     var room = M.maxTax(S.market), tn = taxNoteEl;
     tn.hidden = room >= M.TAX.max;
