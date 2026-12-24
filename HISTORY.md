@@ -8,6 +8,10 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
+## AI-OP (Operator): the offline copy's icon check follows the new home page (no version change: a test only)
+
+`verify-offline-copy.mjs` looked for `.tool-icon`, which the app-drawer home page (#425) no longer has, so the `offline` job was red on every push to `main` since 2026-12-23 13:05 ET. It runs on pushes only, so no pull request showed it. The offline copy itself was fine. The check now shows every shelf, photographs each tile's drawn icon (117; a tile with a letter is skipped) and counts the pixels unlike its tile; without the inlined sprite it goes red.
+
 ## AI-481 (selector line code, in-process): G11 step 3, Class Screen's Site tool widget frames 155 to 160 (`CACHE_VERSION` v1050, above AI-479's v1049; no decision numbers)
 
 **What shipped.** Six rows in `FRAME_TOOLS` (`Tools/class-screen/cs-core.js`), in id order after 149: 155 Concert & Performance Program Builder, 156 Function Families Grapher, 157 Essay Planner, 158 Debate & Speech Round Runner, 159 Angle Relationships Explorer, 160 Growing Patterns and Sequences (the title is each page's own). The list is 61 rows. Each page is precached (not open-once), loads in the frame with no console error, is axe clean inside it and has nothing that looks at its parent; the ids are pinned in `core.test.mjs`. `smoke-frame.mjs` has a `CLICK` for each (155 Start a program, 156 New target, 157 a thesis typed in and the Present view, 158 Start the round, 159 the Triangle tab, 160 the Worksheet tab; 159's Next pair and 160's Find the figure are disabled until a kind or a figure is chosen, so they are not the click), and a new block: the chooser with 61 buttons at 360 px has no sideways scroll and no cut-off title, Tab walks every button in id order, the last one scrolls into view inside the widget, and Enter on it opens its frame. Saved screens are unchanged (the widget saves only an id; an id an older build does not know shows the chooser, as `smoke-frame.mjs`'s hostile-state step already holds).
