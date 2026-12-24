@@ -208,9 +208,14 @@
 
   @media print {
     body * { visibility: hidden; }
+    /* The page behind the sheets takes no room: hidden is not gone, and its height after the last sheet was printed
+       as a blank last page (AI-480; the sheets fill their pages to the pixel, so any height left over made one more). */
+    body > .wrap { display: none; }
     #printArea, #printArea * { visibility: visible; }
     #printArea { display: block !important; position: absolute; left: 0; top: 0; width: 100%; margin: 0; }
-    #printArea .sheet { box-shadow: none; page-break-after: always; }
+    /* A sheet's bottom padding is the same fault: when its last lines end in the last 0.6 in of a page, the padding alone
+       made one more page, blank (a maze, a long key). A sheet is a page or more tall by its min-height; nothing needs the padding. */
+    #printArea .sheet { box-shadow: none; page-break-after: always; padding-bottom: 0; }
     #printArea .sheet:last-child { page-break-after: auto; }
     @page { size: letter portrait; margin: 0; }
   }

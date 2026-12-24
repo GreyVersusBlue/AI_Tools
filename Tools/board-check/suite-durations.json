@@ -444,6 +444,7 @@
     "Tools/field-trip-permission-slip/test/smoke-bilingual.mjs": 9,
     "Tools/math-drill-generator/test/drill-math.test.mjs": 1,
     "Tools/math-drill-generator/test/smoke-new-types.mjs": 24,
+    "Tools/math-drill-generator/test/smoke-print-blank.mjs": 150,
     "Tools/math-drill-generator/test/drill-frac-exp-eq.test.mjs": 3,
     "Tools/math-drill-generator/test/smoke-frac-exp-eq.mjs": 297,
     "Tools/math-drill-generator/test/drill-grade68.test.mjs": 2,
