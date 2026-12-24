@@ -879,6 +879,8 @@
     "Tools/wave-explorer/test/smoke-we-data.mjs",
     "Tools/supply-demand-simulator/test/sds-model.test.mjs",
     "Tools/supply-demand-simulator/test/smoke-supply-demand.mjs",
+    "Tools/trade-ppf/test/ppf-model.test.mjs",
+    "Tools/trade-ppf/test/smoke-trade-ppf.mjs",
     "Tools/natural-selection/test/ns-model.test.mjs",
     "Tools/natural-selection/test/smoke-natural-selection.mjs",
     "Tools/natural-selection/test/smoke-ns-finches.mjs",

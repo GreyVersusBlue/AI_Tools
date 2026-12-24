@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Trade &amp; Opportunity Cost (PPF)</title>
+<meta name="description" content="Two made-up countries and two goods: draw each country's production possibilities frontier, find its opportunity costs, see who has the absolute and the comparative advantage, then specialize, trade at a rate between the costs and watch both end up beyond their own frontiers. Five presets or your own numbers, a projector view, a worksheet and an answer key. No student accounts.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/164-trade-ppf.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/164-trade-ppf.html">
+<meta property="og:title" content="Trade &amp; Opportunity Cost (PPF) — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Two made-up countries and two goods: draw each country's production possibilities frontier, find its opportunity costs, see who has the absolute and the comparative advantage, then specialize, trade at a rate between the costs and watch both end up beyond their own frontiers. Five presets or your own numbers, a projector view, a worksheet and an answer key. No student accounts.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Trade &amp; Opportunity Cost (PPF) — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Two made-up countries and two goods: draw each country's production possibilities frontier, find its opportunity costs, see who has the absolute and the comparative advantage, then specialize, trade at a rate between the costs and watch both end up beyond their own frontiers. Five presets or your own numbers, a projector view, a worksheet and an answer key. No student accounts.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 5 V27 H28' fill='none' stroke='%231b1f24' stroke-width='2'/%3E%3Cpath d='M9 24 L20 24 L20 11' fill='none' stroke='%23b4531a' stroke-width='2.4' stroke-dasharray='3 2'/%3E%3Cpath d='M9 11 L26 25' stroke='%231f5fa8' stroke-width='3'/%3E%3C/svg%3E">
+<!-- 164 Trade & Opportunity Cost (PPF) (wishlist WH19, AI-490, 2026-12-24).
+
+     Two made-up countries and two goods, drawn as two straight production possibilities frontiers. The teacher steps
+     through Frontiers, Costs, Advantage, Specialize, Trade and Gains (or presents them full screen); each step shows what
+     it names and nothing of a later step (no text, title, announcement, chart label or axis of a step not yet opened).
+     The page is a thin layer over three pure files in Tools/trade-ppf/: ppf-model.js (PpfModel: exact fractions, the
+     costs, the advantages, the rate range, the trade and every sentence), ppf-presets.js (five invented scenarios) and
+     ppf-sheet.js (the worksheet and its key, from the same model), held by test/ppf-model.test.mjs over 5,000
+     random models. This page holds only the drawing, the controls and the saving.
+
+     THE GRAPHS are SVG drawn at their own pixel size (one unit is one pixel), so the 24 px type on the projector is 24
+     px as drawn. A label is placed by measuring it and trying positions round its point until none lies on a line, a
+     point, another label or the edge of the graph (a leader line joins it to its point when it had to move away); the
+     gain is a hatched triangle with a label, so colour is never the only signal. The two graphs share one scale when
+     both frontiers fill a third of it, otherwise each has its own and the page says so.
+
+     SAVING. One key, ppf_settings_v1 (the teacher's own numbers, the scenario on show, the step, the rate and the amount):
+     no student data. A failed write is said once in #saveFail and never called saved; a record this page cannot read
+     (damaged, or from a newer page) is left on the disk and nothing is written over it until the teacher says so; if
+     another tab has changed the record since this one read it, nothing is written until the teacher chooses which to
+     keep; typed numbers not yet used, and the numbers a new set replaces, can be brought back (a question before, an Undo
+     after). Text a teacher types reaches the page only through textContent or a form value. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="trade-ppf/ppf-model.js"></script>
+<script src="trade-ppf/ppf-presets.js"></script>
+<script src="trade-ppf/ppf-sheet.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0; padding: 24px 20px 80px; line-height: 1.45;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 56em; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .82rem; margin: .25rem 0 0; font-weight: 400; overflow-wrap: anywhere; }
+  select, input[type="text"], input[type="number"] {
+    width: 100%; max-width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .42rem .55rem; min-height: 44px;
+  }
+  input[aria-invalid="true"] { border-color: var(--err); border-width: 2px; }
+  button {
+    font-family: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; min-height: 44px; min-width: 44px;
+    border-radius: 6px; padding: .45rem .9rem; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button[aria-disabled="true"] { opacity: .5; cursor: default; }
+  button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .85rem; color: var(--accent-2); margin: .5rem 0 0; overflow-wrap: anywhere; }
+  .status-note.error { color: var(--err); }
+  .errline { color: var(--err); font-size: .8rem; margin: .2rem 0 0; min-height: 0; overflow-wrap: anywhere; }
+  .errline:empty { display: none; }
+  .savebox { border: 2px solid var(--err); background: var(--err-bg); border-radius: 8px; padding: .5rem .7rem; margin: .6rem 0 0; font-size: .86rem; }
+  .savebox p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+
+  /* scenario */
+  .presets { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .5rem; }
+  .presets button { text-align: left; }
+  .presets button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .presets button[aria-pressed="false"] { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  .blurb { margin: .2rem 0 .4rem; font-size: .92rem; overflow-wrap: anywhere; }
+  details.custom { margin-top: .6rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+  details.custom > summary { cursor: pointer; font-weight: 700; font-size: .92rem; min-height: 32px; }
+  .cgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: .6rem 0; }
+  .cgrid > * { min-width: 0; }
+  .ggrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: .6rem 0; }
+  .ggrid > * { min-width: 0; }
+  @media (max-width: 700px) { .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .cgrid, .ggrid { grid-template-columns: minmax(0, 1fr); } }
+  fieldset.country { border: 1px solid var(--line); border-radius: 8px; margin: .6rem 0 0; padding: .4rem .7rem .6rem; min-width: 0; }
+  fieldset.country legend { font-weight: 700; font-size: .84rem; padding: 0 .3rem; }
+
+  /* the board */
+  #board { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem 1rem; margin-bottom: 1rem; min-width: 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; justify-content: space-between; margin: 0 0 .5rem; }
+  ol.steps { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; }
+  ol.steps li { margin: 0; }
+  ol.steps button { background: var(--card); color: var(--ink); border-color: var(--line-strong); padding: .35rem .7rem; }
+  ol.steps button[aria-current="step"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  ol.steps button.seen { border-style: solid; }
+  ol.steps button:not(.seen):not([aria-current="step"]) { border-style: dashed; }
+  .nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+  #exitBtn { display: none; }
+  #topCaption { margin: .2rem 0 .5rem; font-size: 1.05rem; overflow-wrap: anywhere; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; min-width: 0; }
+  @media (max-width: 820px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  .chartcol { min-width: 0; display: flex; flex-direction: column; }
+  .chartcol h2 { margin: 0 0 .25rem; font-size: 1.1rem; overflow-wrap: anywhere; }
+  .chartbox { aspect-ratio: 4 / 3; min-height: 0; width: 100%; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+  .chartbox svg { display: block; }
+  .ctext { margin: .35rem 0 0; font-size: .98rem; overflow-wrap: anywhere; }
+  #scaleNote, #refusal, #worldLine { margin: .5rem 0 0; font-size: .95rem; overflow-wrap: anywhere; }
+  #refusal { color: var(--err); font-weight: 600; }
+  #refusal:empty, #scaleNote:empty, #worldLine:empty { display: none; }
+  .tradebar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; margin: .6rem 0 0; }
+  .tradebar .f { min-width: 0; }
+  .tradebar select { width: auto; max-width: 100%; min-width: 14rem; }
+  .tradebar .stepper { display: flex; gap: .3rem; align-items: center; }
+  .tradebar input[type="number"] { width: 5.5rem; text-align: center; }
+  details.more { margin-top: .6rem; }
+  details.more > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .crrow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .4rem; }
+  .crrow input { width: 5.5rem; }
+  #words ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+  #words li { margin: 0 0 .35rem; overflow-wrap: anywhere; }
+
+  /* chart drawing */
+  .ppf-grid { stroke: #d6dae1; stroke-width: 1; }
+  .ppf-axis { stroke: #1b1f24; stroke-width: 2; }
+  .ppf-tick { fill: #3d4552; font-family: inherit; }
+  .ppf-axis-title { fill: #1b1f24; font-weight: 700; font-family: inherit; }
+  .ppf-frontier { fill: none; stroke-linecap: round; }
+  .ppf-c0 { stroke: #1f5fa8; }
+  .ppf-c1 { stroke: #b4531a; stroke-dasharray: 16 8; }
+  .ppf-trade { stroke: #1d6b3a; fill: none; stroke-dasharray: 3 7; stroke-linecap: round; }
+  .ppf-start { fill: #1b1f24; stroke: #fff; stroke-width: 2; }
+  .ppf-spec { fill: #6a2c91; stroke: #fff; stroke-width: 2; }
+  .ppf-after { fill: #1d6b3a; stroke: #fff; stroke-width: 2; }
+  .ppf-gain { stroke: #1d6b3a; stroke-width: 2; }
+  .ppf-leader { stroke: #5b6472; stroke-width: 1.5; }
+  .ppf-lab { font-weight: 700; font-family: inherit; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+  .ppf-lab-0 { fill: #1b1f24; }
+  .ppf-lab-s { fill: #6a2c91; }
+  .ppf-lab-a { fill: #1d6b3a; }
+  .ppf-lab-f0 { fill: #1f5fa8; }
+  .ppf-lab-f1 { fill: #b4531a; }
+
+  /* ---- full screen: the whole board in the window, type 24 px or more ---- */
+  #board.is-fullscreen {
+    display: flex; flex-direction: column; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0;
+    padding: 8px 14px 10px; background: var(--paper); overflow: hidden; font-size: 24px; line-height: 1.25;
+  }
+  #board.is-fullscreen .bar { flex: none; margin: 0 0 4px; }
+  #board.is-fullscreen button { font-size: 24px; min-height: 44px; padding: 2px 12px; }
+  #board.is-fullscreen ol.steps { gap: 4px; }
+  #board.is-fullscreen ol.steps button { padding: 2px 10px; }
+  #board.is-fullscreen #exitBtn { display: inline-block; }
+  #board.is-fullscreen #topCaption { flex: none; font-size: 24px; margin: 0 0 4px; }
+  #board.is-fullscreen .pair { flex: 1 1 0; min-height: 150px; grid-template-rows: minmax(0, 1fr); gap: 12px; }
+  #board.is-fullscreen .chartcol { min-height: 0; }
+  #board.is-fullscreen .chartcol h2 { flex: none; font-size: 24px; margin: 0 0 2px; }
+  #board.is-fullscreen .chartbox { aspect-ratio: auto; flex: 1 1 0; }
+  #board.is-fullscreen .ctext { flex: none; font-size: 24px; margin: 2px 0 0; }
+  #board.is-fullscreen #scaleNote, #board.is-fullscreen #refusal, #board.is-fullscreen #worldLine { flex: none; font-size: 24px; margin: 4px 0 0; }
+  #board.is-fullscreen .tradebar { flex: none; margin: 4px 0 0; gap: 4px 16px; }
+  #board.is-fullscreen .tradebar label { font-size: 24px; margin: 0 6px 0 0; display: inline-block; }
+  #board.is-fullscreen .tradebar .f { display: flex; align-items: center; }
+  #board.is-fullscreen .tradebar select, #board.is-fullscreen .tradebar input { font-size: 24px; min-height: 44px; padding: 2px 8px; }
+  #board.is-fullscreen .tradebar select { min-width: 0; max-width: 100%; }
+  #board.is-fullscreen details.more, #board.is-fullscreen #lotsHint { display: none; }
+  @media (max-width: 700px) { #board.is-fullscreen { overflow-y: auto; } #board.is-fullscreen .pair { grid-template-columns: minmax(0, 1fr); flex: none; } #board.is-fullscreen .chartbox { aspect-ratio: 4 / 3; flex: none; } }
+
+  /* ---- the printed sheets ---- */
+  .ppf-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .ppf-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 2pt; overflow-wrap: anywhere; }
+  .ppf-sheet .meta { font-size: 10.5pt; margin: 0 0 8pt; }
+  .ppf-sheet .intro { font-size: 10.5pt; margin: 0 0 8pt; }
+  .ppf-sheet table { border-collapse: collapse; width: 100%; margin: 0 0 8pt; table-layout: fixed; }
+  .ppf-sheet th, .ppf-sheet td { border: .8pt solid #000; padding: 3pt 4pt; font-size: 9pt; text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
+  .ppf-sheet th { background: #eee; font-weight: 700; }
+  .ppf-sheet td.blank { height: 26pt; }
+  .ppf-sheet .graphs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8pt; margin: 0 0 4pt; }
+  .ppf-sheet .gbox { break-inside: avoid; page-break-inside: avoid; }
+  .ppf-sheet .gtitle { font-weight: 700; font-size: 10.5pt; margin: 0 0 2pt; overflow-wrap: anywhere; }
+  .ppf-sheet .gbox svg { display: block; max-width: 100%; height: auto; border: .6pt solid #000; }
+  .ppf-sheet .scalenote { font-size: 9pt; font-style: italic; margin: 0 0 8pt; }
+  .ppf-sheet .tq { break-inside: avoid; page-break-inside: avoid; margin: 0 0 9pt; }
+  .ppf-sheet .tqtext { font-size: 10.5pt; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
+  .ppf-sheet .tqtext b { margin-right: 4pt; }
+  .ppf-sheet .wline { border-bottom: .8pt solid #000; height: 21pt; }
+  .ppf-sheet.keysheet { break-before: page; page-break-before: page; }
+  .ppf-sheet.keysheet.first { break-before: auto; page-break-before: auto; }
+  .ppf-sheet .ka { font-size: 10pt; line-height: 1.35; margin: 0 0 6pt; break-inside: avoid; page-break-inside: avoid; overflow-wrap: anywhere; }
+  .ppf-sheet .ka b { margin-right: 4pt; }
+  .ppf-sheet .pts { font-size: 9.5pt; margin: 0 0 6pt; padding-left: 14pt; }
+  .ppf-sheet .rule { font-size: 9pt; font-style: italic; margin: 6pt 0 0; }
+  @media print { #board.is-fullscreen { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Trade &amp; Opportunity Cost (PPF)</h1>
+      <p class="sub">Two made-up countries and two goods. Draw each country&rsquo;s frontier, find what it gives up, see who has the absolute and the comparative advantage, then specialize, trade and watch both end up beyond their own frontier. Present it step by step, or print the worksheet and its key.</p>
+    </div>
+    <div class="btnrow">
+      <button type="button" id="presentBtn">Present</button>
+    </div>
+  </div>
+
+  <div class="card" id="setup">
+    <h2>The countries</h2>
+    <div class="presets" id="presets" role="group" aria-label="Scenarios"></div>
+    <p class="blurb" id="blurb"></p>
+    <p class="hint">The countries, goods and numbers are made up. The model leaves out the cost of moving goods and who inside a country gains or loses, and it says nothing about what any government should do.</p>
+    <div id="saveBlock" class="savebox" hidden>
+      <p id="saveBlockText"></p>
+      <div class="btnrow" id="saveBlockBtns"></div>
+    </div>
+    <p class="status-note error" id="saveFail" role="status"></p>
+    <p class="status-note" id="saveNote"></p>
+    <details class="custom" id="customBox">
+      <summary>Use your own numbers</summary>
+      <p class="hint">Whole numbers only. A good&rsquo;s name should read well after a number, such as grain, cloth or fish. The frontier is a straight line, which assumes the cost of one good in terms of the other stays the same.</p>
+      <div id="custom"></div>
+      <div class="btnrow" style="margin-top:.6rem">
+        <button type="button" id="useCustomBtn">Use these numbers</button>
+        <button type="button" class="secondary" id="fillBtn">Start from the scenario on show</button>
+        <button type="button" class="danger" id="forgetBtn" hidden>Forget my numbers</button>
+        <button type="button" class="secondary" id="undoBtn" hidden>Undo</button>
+      </div>
+      <p class="status-note" id="customNote"></p>
+    </details>
+  </div>
+
+  <section id="board" aria-label="The lesson">
+    <div class="bar">
+      <ol class="steps" id="steps" aria-label="Steps"></ol>
+      <div class="nav">
+        <button type="button" class="secondary" id="backBtn">Back</button>
+        <button type="button" id="nextBtn">Next</button>
+        <button type="button" class="secondary" id="againBtn">Start again</button>
+        <button type="button" class="secondary" id="exitBtn">Exit</button>
+      </div>
+    </div>
+    <p id="topCaption"></p>
+    <div class="pair" id="pair">
+      <figure class="chartcol" id="col0" style="margin:0"><h2 id="h0"></h2><div class="chartbox paper-sheet" id="box0"><svg id="svg0" role="img"></svg></div><p class="ctext" id="t0"></p></figure>
+      <figure class="chartcol" id="col1" style="margin:0"><h2 id="h1"></h2><div class="chartbox paper-sheet" id="box1"><svg id="svg1" role="img"></svg></div><p class="ctext" id="t1"></p></figure>
+    </div>
+    <p id="scaleNote"></p>
+    <div class="tradebar" id="tradeBar" hidden>
+      <div class="f"><label for="rateSel">Rate</label><select id="rateSel"></select></div>
+      <div class="f"><label for="lots" id="lotsLabel">Times</label>
+        <span class="stepper"><button type="button" class="secondary" id="lotsMinus" aria-label="One time fewer">&minus;</button><input type="number" id="lots" min="0" step="1" inputmode="numeric"><button type="button" class="secondary" id="lotsPlus" aria-label="One time more">+</button></span>
+      </div>
+      <p class="hint" id="lotsHint" style="margin:0"></p>
+    </div>
+    <p id="refusal"></p>
+    <p id="worldLine"></p>
+    <details class="more" id="customRate">
+      <summary>Try another rate</summary>
+      <div class="crrow">
+        <label for="crQ" class="sr-only">Amount of the first good</label><input type="number" id="crQ" min="1" step="1" inputmode="numeric" aria-describedby="crHint">
+        <span id="crA"></span>
+        <span>for</span>
+        <label for="crP" class="sr-only">Amount of the second good</label><input type="number" id="crP" min="1" step="1" inputmode="numeric" aria-describedby="crHint">
+        <span id="crB"></span>
+        <button type="button" class="secondary" id="crGo">Use this rate</button>
+      </div>
+      <p class="hint" id="crHint">Whole numbers. A rate outside the two costs is refused, and the reason is given.</p>
+    </details>
+  </section>
+
+  <div class="card" id="words">
+    <h2>In words</h2>
+    <p class="hint" style="margin-top:0">What each step opened so far says, in full. Nothing from a step you have not opened is here.</p>
+    <ul id="wordList"></ul>
+  </div>
+
+  <div class="card" id="printCard">
+    <h2>Worksheet</h2>
+    <p class="hint" style="margin-top:0">A table to complete, two blank graphs with axes that suit the numbers, and questions with room to work. The answer key is made from the same numbers and prints on its own page. The scenario and trade on the board are the ones used.</p>
+    <label class="inline" style="font-weight:400;display:inline-flex;gap:.4rem;align-items:center"><input type="checkbox" id="withKey"> Add the answer key as the last page of the worksheet</label>
+    <div class="btnrow" style="margin-top:.6rem">
+      <button type="button" class="secondary" id="previewWBtn">Preview worksheet</button>
+      <button type="button" id="printWBtn">Print worksheet</button>
+      <button type="button" class="secondary" id="previewKBtn">Preview answer key</button>
+      <button type="button" id="printKBtn">Print answer key</button>
+    </div>
+  </div>
+</div>
+
+<div id="live" class="sr-only" role="status" aria-live="polite"></div>
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var M = window.PpfModel, PR = window.PpfPresets, SH = window.PpfSheet;
+  var KEY = 'ppf_settings_v1', VERSION = 1, LAST_STEP = 5;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function sv(tag, attrs, text) { var e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text !== undefined) e.textContent = text; return e; }
+  var F = M.F, num = M.num, fmt = M.fmt;
+
+  /* ------------------------------------------------------------ state */
+  var state = { preset: 'grain-machines', custom: null, step: 0, rate: null, lots: null };
+  var spec, rg, res, dflt;
+  var stage = null;
+
+  function currentSpec() {
+    if (state.preset === 'custom' && state.custom) return PR.copy(state.custom);
+    return PR.copy((PR.byId(state.preset) || PR.PRESETS[0]).spec);
+  }
+  function derive() {
+    spec = currentSpec(); rg = M.tradeRange(spec); dflt = M.defaultTrade(spec);
+    if (!rg.exists || !dflt) { res = null; return; }
+    if (!(state.rate && M.validRate(state.rate) && M.checkRate(spec, state.rate).ok)) { state.rate = { p: dflt.rate.p, q: dflt.rate.q }; state.lots = dflt.lots; }
+    var info = M.lotsInfo(spec, state.rate), l = typeof state.lots === 'number' && isFinite(state.lots) ? Math.floor(state.lots) : 0;
+    state.lots = Math.max(0, Math.min(info.max, l));
+    res = M.afterTrade(spec, state.rate, state.lots);
+  }
+
+  /* ------------------------------------------------------------ saving */
+  var blockReason = null;      // null, 'unreadable' or 'conflict'
+  var seenRaw = null;          // the record as this tab last read or wrote it
+  var lastWrite = null;        // true, false or null
+  function rawNow() { try { return window.localStorage.getItem(KEY); } catch (e) { return null; } }
+  Store.configure({ toolName: 'Trade & Opportunity Cost', onQuota: function () { /* said on the page, in #saveFail */ } });
+
+  function customToStore(c) { return { ga: c.goods.a.short, gb: c.goods.b.short, c: c.countries.map(function (k) { return { name: k.name, workers: k.workers, a: k.perWorker.a, b: k.perWorker.b }; }) }; }
+  function customFromStore(d) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.c) || d.c.length !== 2 || typeof d.ga !== 'string' || typeof d.gb !== 'string') return null;
+    for (var i = 0; i < 2; i++) { var k = d.c[i]; if (!k || typeof k !== 'object' || typeof k.name !== 'string') return null; }
+    var s = { goods: { a: M.plain(M.cleanName(d.ga)), b: M.plain(M.cleanName(d.gb)) },
+      countries: d.c.map(function (k) { return { name: M.cleanName(k.name), workers: k.workers, perWorker: { a: k.a, b: k.b } }; }) };
+    return M.validate(s).length ? null : s;
+  }
+  function payload() {
+    return { preset: state.preset, custom: state.custom ? customToStore(state.custom) : null, step: state.step, rate: state.rate, lots: state.lots };
+  }
+  function sanitize(d) {
+    if (!d || typeof d !== 'object' || typeof d.preset !== 'string') return null;
+    var out = { preset: 'grain-machines', custom: null, step: 0, rate: null, lots: null };
+    if (d.custom !== null && d.custom !== undefined) { out.custom = customFromStore(d.custom); if (!out.custom) return null; }
+    if (d.preset === 'custom') { if (!out.custom) return null; out.preset = 'custom'; }
+    else if (PR.byId(d.preset)) out.preset = d.preset; else return null;
+    if (typeof d.step !== 'number' || d.step !== Math.floor(d.step) || d.step < 0 || d.step > LAST_STEP) return null;
+    out.step = d.step;
+    if (d.rate !== null && d.rate !== undefined) { if (!M.validRate(d.rate)) return null; out.rate = { p: d.rate.p, q: d.rate.q }; }
+    if (d.lots !== null && d.lots !== undefined) { if (typeof d.lots !== 'number' || d.lots !== Math.floor(d.lots) || d.lots < 0 || d.lots > 100000) return null; out.lots = d.lots; }
+    return out;
+  }
+  /* What is on the disk: { kind: 'none' | 'ok' | 'unreadable', state }. A record from a newer page (a higher version) or
+     one that does not read as this page's own is 'unreadable': it is left alone. */
+  function readRecord() {
+    var raw = rawNow();
+    if (raw === null) return { kind: 'none', raw: raw };
+    var u = Store._unwrap(raw);
+    if (!u || u.version > VERSION) return { kind: 'unreadable', raw: raw };
+    var clean = sanitize(u.data);
+    return clean ? { kind: 'ok', raw: raw, state: clean } : { kind: 'unreadable', raw: raw };
+  }
+  function loadSaved() {
+    var r = readRecord(); seenRaw = r.raw;
+    if (r.kind === 'unreadable') blockReason = 'unreadable';
+    else if (r.kind === 'ok') state = r.state;
+  }
+
+  var saveFail = $('saveFail'), saveNote = $('saveNote');
+  var FAIL_TEXT = 'Could not save: this browser’s storage for this site is full or blocked. Your latest changes are still open on this page, but they will be lost when you close or reload it. Free some space (delete something you no longer need from another tool) or use a different browser.';
+  function showSaveState() {
+    var block = $('saveBlock'), btns = $('saveBlockBtns');
+    btns.textContent = '';
+    if (blockReason === 'unreadable') {
+      block.hidden = false;
+      $('saveBlockText').textContent = 'Settings saved on this device by an earlier visit could not be read, so they have been left exactly as they are and nothing is being saved. Nothing you do here is stored until you choose to replace them.';
+      var b = el('button', 'secondary', 'Replace them with what is on screen'); b.type = 'button'; b.id = 'blockReplace';
+      b.addEventListener('click', function () { blockReason = null; seenRaw = rawNow(); persist(); render(); b.blur(); $('presentBtn').focus(); });
+      btns.appendChild(b);
+    } else if (blockReason === 'conflict') {
+      block.hidden = false;
+      $('saveBlockText').textContent = 'Another tab has changed the saved settings since this one opened, so nothing is being saved here. Choose which to keep.';
+      var u = el('button', 'secondary', 'Use the other tab’s settings'); u.type = 'button'; u.id = 'blockUseOther';
+      u.addEventListener('click', function () { reloadFromDisk(); });
+      var m = el('button', 'secondary', 'Save mine over them'); m.type = 'button'; m.id = 'blockSaveMine';
+      m.addEventListener('click', function () { blockReason = null; seenRaw = rawNow(); persist(); render(); });
+      btns.appendChild(u); btns.appendChild(m);
+    } else block.hidden = true;
+    saveFail.textContent = lastWrite === false && !blockReason ? FAIL_TEXT : '';
+    saveNote.textContent = lastWrite === true && !blockReason ? 'Saved on this device (the scenario, your own numbers and the step, no student names).' : '';
+  }
+  function persist() {
+    if (blockReason) { showSaveState(); return false; }
+    if (rawNow() !== seenRaw) { blockReason = 'conflict'; lastWrite = null; showSaveState(); return false; }
+    var r = Store.set(KEY, payload(), { version: VERSION });
+    if (!r.ok) { lastWrite = false; showSaveState(); return false; }
+    seenRaw = rawNow(); lastWrite = true; showSaveState(); return true;
+  }
+  function reloadFromDisk() {
+    var r = readRecord();
+    seenRaw = r.raw; blockReason = null; lastWrite = null;
+    if (r.kind === 'unreadable') blockReason = 'unreadable';
+    else if (r.kind === 'ok') state = r.state;
+    formDirty = false; undoSnap = null; derive(); fillForm(); render();
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key !== null && e.key !== KEY) return;
+    if (rawNow() !== seenRaw && !blockReason) { blockReason = 'conflict'; lastWrite = null; showSaveState(); }
+  });
+
+  /* ------------------------------------------------------------ the custom form */
+  var FIELDS = ['c0name', 'c0workers', 'c0a', 'c0b', 'c1name', 'c1workers', 'c1a', 'c1b', 'ga', 'gb'];
+  var formDirty = false, undoSnap = null;
+  function buildForm() {
+    var box = $('custom'); box.textContent = '';
+    function field(id, label, type, extra) {
+      var d = el('div'); var l = el('label', '', label); l.setAttribute('for', 'f_' + id);
+      var i = el('input'); i.id = 'f_' + id; i.type = type === 'number' ? 'text' : 'text'; i.autocomplete = 'off'; i.setAttribute('aria-describedby', 'e_' + id);
+      if (type === 'number') i.setAttribute('inputmode', 'numeric'); else i.maxLength = M.LIMITS.nameMax + 8;
+      i.addEventListener('input', function () { formDirty = true; });
+      var e = el('p', 'errline'); e.id = 'e_' + id;
+      d.appendChild(l); d.appendChild(i); d.appendChild(e); return d;
+    }
+    [0, 1].forEach(function (k) {
+      var fs = el('fieldset', 'country'), lg = el('legend', '', 'Country ' + (k + 1)); fs.appendChild(lg);
+      var g = el('div', 'cgrid');
+      g.appendChild(field('c' + k + 'name', 'Name', 'text'));
+      g.appendChild(field('c' + k + 'workers', 'Workers', 'number'));
+      g.appendChild(field('c' + k + 'a', 'Output per worker, first good', 'number'));
+      g.appendChild(field('c' + k + 'b', 'Output per worker, second good', 'number'));
+      fs.appendChild(g); box.appendChild(fs);
+    });
+    var gg = el('div', 'ggrid');
+    gg.appendChild(field('ga', 'First good (the one on the bottom axis)', 'text'));
+    gg.appendChild(field('gb', 'Second good (the one on the side axis)', 'text'));
+    box.appendChild(gg);
+  }
+  function fv(id) { return $('f_' + id).value; }
+  function fillForm() {
+    var s = spec; if (!s) return;
+    [0, 1].forEach(function (k) {
+      var c = s.countries[k];
+      $('f_c' + k + 'name').value = c.name; $('f_c' + k + 'workers').value = c.workers; $('f_c' + k + 'a').value = c.perWorker.a; $('f_c' + k + 'b').value = c.perWorker.b;
+    });
+    $('f_ga').value = s.goods.a.short; $('f_gb').value = s.goods.b.short;
+    FIELDS.forEach(function (f) { setErr(f, ''); });
+    formDirty = false;
+  }
+  function setErr(field, msg) {
+    var e = $('e_' + field), i = $('f_' + field); if (!e) return;
+    e.textContent = msg || '';
+    if (msg) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid');
+  }
+  function readForm() {
+    var errs = [], vals = {};
+    var whole = function (id, lo, hi, what) { var r = M.parseWhole(fv(id), lo, hi, what); if (!r.ok) errs.push({ field: id, msg: r.msg }); vals[id] = r.value; };
+    [0, 1].forEach(function (k) {
+      var n = 'country ' + (k + 1);
+      whole('c' + k + 'workers', 1, M.LIMITS.workersMax, 'the number of workers in ' + n);
+      whole('c' + k + 'a', 1, M.LIMITS.perWorkerMax, 'the output per worker of the first good in ' + n);
+      whole('c' + k + 'b', 1, M.LIMITS.perWorkerMax, 'the output per worker of the second good in ' + n);
+    });
+    var s = { goods: { a: M.plain(M.cleanName(fv('ga'))), b: M.plain(M.cleanName(fv('gb'))) },
+      countries: [0, 1].map(function (k) { return { name: M.cleanName(fv('c' + k + 'name')), workers: vals['c' + k + 'workers'], perWorker: { a: vals['c' + k + 'a'], b: vals['c' + k + 'b'] } }; }) };
+    var fieldErr = {}; errs.forEach(function (e) { fieldErr[e.field] = true; });
+    M.validate(s).forEach(function (e) { if (!fieldErr[e.field] && e.field !== 'spec') errs.push(e); else if (e.field === 'spec' && !errs.length) errs.push(e); });
+    return { spec: s, errs: errs };
+  }
+  function sameSpec(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function announce(text) { $('live').textContent = ''; window.setTimeout(function () { $('live').textContent = text; }, 30); }
+
+  $('useCustomBtn').addEventListener('click', function () {
+    var r = readForm();
+    FIELDS.forEach(function (f) { setErr(f, ''); });
+    $('customNote').textContent = ''; $('customNote').className = 'status-note';
+    if (r.errs.length) {
+      r.errs.forEach(function (e) { if (!$('e_' + e.field).textContent) setErr(e.field, e.msg); });
+      var first = r.errs[0], target = $('f_' + (first.field === 'spec' ? 'c0workers' : first.field));
+      if (first.field === 'spec') { $('customNote').textContent = first.msg; $('customNote').className = 'status-note error'; }
+      target.focus(); announce(first.msg);
+      return;
+    }
+    var prev = state.custom ? { custom: state.custom, preset: state.preset, step: state.step, rate: state.rate, lots: state.lots } : null;
+    var changed = !state.custom || !sameSpec(state.custom, r.spec);
+    undoSnap = prev && changed ? prev : null;
+    state.custom = r.spec; state.preset = 'custom'; state.step = 0; state.rate = null; state.lots = null;
+    formDirty = false; persist(); render();
+    $('customNote').textContent = 'Your numbers are on the board.' + (undoSnap ? ' The numbers they replaced can be brought back with Undo.' : '');
+    announce('Your numbers are on the board. Step 1 of 6, Frontiers.');
+  });
+  $('fillBtn').addEventListener('click', function () {
+    if (formDirty && !window.confirm('The numbers you typed have not been used yet. Replace them with the scenario on show?')) return;
+    fillForm();
+  });
+  $('forgetBtn').addEventListener('click', function () {
+    if (!state.custom) return;
+    undoSnap = { custom: state.custom, preset: state.preset, step: state.step, rate: state.rate, lots: state.lots };
+    state.custom = null; if (state.preset === 'custom') { state.preset = 'grain-machines'; state.step = 0; state.rate = null; state.lots = null; }
+    persist(); render(); fillForm();
+    $('customNote').textContent = 'Your numbers were forgotten. Undo brings them back.';
+  });
+  $('undoBtn').addEventListener('click', function () {
+    if (!undoSnap) return;
+    state.custom = undoSnap.custom; state.preset = undoSnap.preset; state.step = undoSnap.step; state.rate = undoSnap.rate; state.lots = undoSnap.lots;
+    undoSnap = null; persist(); render(); fillForm();
+    $('customNote').textContent = 'Your earlier numbers are back.';
+  });
+
+  /* ------------------------------------------------------------ choosing a scenario */
+  function chooseScenario(id) {
+    if (state.preset === id) return;
+    if (formDirty && $('customBox').open && !window.confirm('The numbers you typed have not been used yet. Switch scenario anyway?')) return;
+    state.preset = id; state.step = 0; state.rate = null; state.lots = null;
+    persist(); render(); fillForm();
+    announce('Scenario: ' + (id === 'custom' ? 'your own numbers' : PR.byId(id).title) + '. Step 1 of 6, Frontiers.');
+  }
+  function renderPresets() {
+    var box = $('presets');
+    if (!box.firstChild) {
+      PR.PRESETS.forEach(function (p) { var b = el('button', '', p.title); b.type = 'button'; b.dataset.id = p.id; b.addEventListener('click', function () { chooseScenario(p.id); }); box.appendChild(b); });
+      var mine = el('button', '', 'My numbers'); mine.type = 'button'; mine.dataset.id = 'custom'; mine.id = 'mineBtn'; mine.addEventListener('click', function () { chooseScenario('custom'); }); box.appendChild(mine);
+    }
+    Array.prototype.forEach.call(box.children, function (b) {
+      b.setAttribute('aria-pressed', b.dataset.id === state.preset ? 'true' : 'false');
+      if (b.dataset.id === 'custom') b.hidden = !state.custom;
+    });
+    var p = PR.byId(state.preset);
+    $('blurb').textContent = p ? p.blurb : 'Your own numbers.';
+    $('forgetBtn').hidden = !state.custom;
+    $('undoBtn').hidden = !undoSnap;
+  }
+
+  /* ------------------------------------------------------------ the steps */
+  function setStep(n, why) {
+    n = Math.max(0, Math.min(LAST_STEP, n));
+    if (n === state.step) return;
+    state.step = n; persist(); render();
+    var t = M.stepText(spec, state.step, res);
+    announce('Step ' + (n + 1) + ' of 6, ' + M.STEPS[n] + '. ' + t.top + ' ' + t.countries.filter(Boolean).join(' ') + ' ' + (t.world || ''));
+  }
+  function buildSteps() {
+    var ol = $('steps');
+    M.STEPS.forEach(function (name, i) {
+      var li = el('li'), b = el('button', '', (i + 1) + '. ' + name); b.type = 'button'; b.dataset.step = String(i);
+      b.addEventListener('click', function () { setStep(i); });
+      li.appendChild(b); ol.appendChild(li);
+    });
+  }
+  function next() { setStep(state.step + 1); }
+  function back() { setStep(state.step - 1); }
+  $('nextBtn').addEventListener('click', next);
+  $('backBtn').addEventListener('click', back);
+  $('againBtn').addEventListener('click', function () { if (state.step !== 0) setStep(0); else announce('Step 1 of 6, Frontiers.'); });
+
+  /* ------------------------------------------------------------ the trade controls */
+  var lastOptKey = '';
+  function rateKey(r) { return r.p + '/' + r.q; }
+  function buildRateOptions() {
+    var sel = $('rateSel'), A = spec.goods.a, B = spec.goods.b;
+    var list = M.rateOptions(spec).map(function (o) { return { p: o.p, q: o.q, kind: o.kind }; });
+    var lo = M.div(rg.lo, F(2)), hi = M.mul(rg.hi, F(2));
+    list.unshift({ p: lo.n, q: lo.d, kind: 'outside-low' });
+    list.push({ p: hi.n, q: hi.d, kind: 'outside-high' });
+    if (!list.some(function (o) { return o.p === state.rate.p && o.q === state.rate.q; })) {
+      var kind = M.rateKind(spec, state.rate);
+      list.push({ p: state.rate.p, q: state.rate.q, kind: kind });
+      list.sort(function (x, y) { return M.cmp(F(x.p, x.q), F(y.p, y.q)); });
+    }
+    var key = JSON.stringify(list) + '|' + spec.countries[0].name + spec.countries[1].name + A.short + B.short;
+    if (key !== lastOptKey) {
+      lastOptKey = key; sel.textContent = '';
+      list.forEach(function (o) {
+        var suffix = o.kind === 'inside' ? ' (both gain)' : o.kind === 'low-end' ? ' (' + M.cleanName(spec.countries[rg.exporter].name) + ' gains nothing)' : o.kind === 'high-end' ? ' (' + M.cleanName(spec.countries[rg.importer].name) + ' gains nothing)' : ' (not allowed)';
+        var op = el('option', '', M.rateWords(spec, o) + suffix); op.value = rateKey(o); sel.appendChild(op);
+      });
+    }
+    sel.value = rateKey(state.rate);
+  }
+  function renderControls() {
+    var show = state.step === 4 && rg.exists && !!res && res.ok;
+    $('tradeBar').hidden = !show;
+    $('customRate').hidden = !(state.step === 4 && rg.exists);
+    if (!show) return;
+    buildRateOptions();
+    var info = M.lotsInfo(spec, state.rate), L = $('lots');
+    L.max = String(info.max); if (document.activeElement !== L) L.value = String(state.lots);
+    $('lotsLabel').textContent = info.max === 0 ? 'Times (none possible)' : 'Times (most ' + info.max + ')';
+    $('lotsHint').textContent = info.max === 0 ? 'Not enough has been made for even one trade at this rate.' : 'How many times the trade is made. Each time is ' + M.rateWords(spec, state.rate) + '.';
+    $('crA').textContent = spec.goods.a.many; $('crB').textContent = spec.goods.b.many;
+    $('lotsMinus').setAttribute('aria-disabled', state.lots <= 0 ? 'true' : 'false');
+    $('lotsPlus').setAttribute('aria-disabled', state.lots >= info.max ? 'true' : 'false');
+  }
+  function say(msg, bad) { var r = $('refusal'); r.textContent = msg || ''; if (msg) announce(msg); }
+  function setRate(rate) {
+    var chk = M.checkRate(spec, rate);
+    if (!chk.ok) { say(chk.words); renderControls(); return false; }
+    var red = M.reduceRate(rate);
+    state.rate = red;
+    var info = M.lotsInfo(spec, red);
+    state.lots = info.bestLots !== null ? info.bestLots : Math.max(0, Math.min(state.lots || 0, info.max));
+    if (state.lots === 0 && info.max >= 1) state.lots = 1;
+    persist(); say(''); render(); announce(M.tradeWords(spec, res)); return true;
+  }
+  $('rateSel').addEventListener('change', function () {
+    var parts = this.value.split('/'), r = { p: +parts[0], q: +parts[1] };
+    if (!setRate(r)) { this.value = rateKey(state.rate); }
+  });
+  function setLots(n) {
+    var info = M.lotsInfo(spec, state.rate);
+    if (typeof n !== 'number' || !isFinite(n) || n !== Math.floor(n) || n < 0) { say('The number of times must be a whole number, 0 or more.'); $('lots').value = String(state.lots); return; }
+    if (n > info.max) { say('Not allowed: ' + n + (n === 1 ? ' time is' : ' times is') + ' more than the countries have made. The most is ' + info.max + '.'); $('lots').value = String(state.lots); return; }
+    state.lots = n; persist(); say(''); render(); announce(M.tradeWords(spec, res));
+  }
+  $('lots').addEventListener('change', function () { var t = this.value.trim(); setLots(/^\d+$/.test(t) ? parseInt(t, 10) : NaN); });
+  $('lotsMinus').addEventListener('click', function () { if (state.lots > 0) setLots(state.lots - 1); });
+  $('lotsPlus').addEventListener('click', function () { var info = M.lotsInfo(spec, state.rate); if (state.lots < info.max) setLots(state.lots + 1); });
+  $('crGo').addEventListener('click', function () {
+    var q = M.parseWhole($('crQ').value, 1, 100000, 'the first amount'), p = M.parseWhole($('crP').value, 1, 100000, 'the second amount');
+    if (!q.ok) { say(q.msg); $('crQ').focus(); return; }
+    if (!p.ok) { say(p.msg); $('crP').focus(); return; }
+    setRate({ p: p.value, q: q.value });
+  });
+
+  /* ------------------------------------------------------------ drawing a graph */
+  var measureEl = null;
+  function measureText(svg, str, fs, bold, estimate) {
+    if (estimate) return { w: str.length * fs * (bold ? 0.64 : 0.58), h: fs * 1.2, x: 0, y: -fs };
+    if (!measureEl || measureEl.ownerSVGElement !== svg) { measureEl = sv('text', { x: 0, y: 0, visibility: 'hidden' }); svg.appendChild(measureEl); }
+    measureEl.setAttribute('font-size', fs); measureEl.setAttribute('font-weight', bold ? '700' : '400');
+    measureEl.textContent = str;
+    var b = measureEl.getBBox();
+    return { w: b.width, h: b.height, x: b.x, y: b.y };
+  }
+  function clip(str, fs, maxW, svg, est) {
+    if (measureText(svg, str, fs, true, est).w <= maxW) return str;
+    var s = str; while (s.length > 1 && measureText(svg, s + '…', fs, true, est).w > maxW) s = s.slice(0, -1);
+    return s + '…';
+  }
+  function segHitsRect(s, r) {
+    var x0 = s[0], y0 = s[1], dx = s[2] - s[0], dy = s[3] - s[1], t0 = 0, t1 = 1;
+    var p = [-dx, dx, -dy, dy], q = [x0 - r.x, r.x + r.w - x0, y0 - r.y, r.y + r.h - y0];
+    for (var i = 0; i < 4; i++) {
+      if (p[i] === 0) { if (q[i] < 0) return false; }
+      else { var t = q[i] / p[i]; if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } }
+    }
+    return true;
+  }
+  function rectsHit(a, b) { return !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y); }
+
+  /* o: { i, w, h, fs, scale, spec, res, step, blank, estimate, uid, answer } */
+  function drawChart(svg, o) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    measureEl = null;
+    var w = o.w, h = o.h, fs = o.fs, i = o.i, sp = o.spec, sc = o.scale, A = sp.goods.a, B = sp.goods.b;
+    var mo = M.maxOutput(sp.countries[i]), st = o.step, est = !!o.estimate, equal = !M.tradeRange(sp).exists;
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.setAttribute('width', w); svg.setAttribute('height', h);
+    var tickW = String(sc.y.max).length * fs * 0.6;
+    var x0 = Math.round(fs * 1.6 + 10 + tickW), x1 = w - Math.round(fs * 0.9), y0 = Math.round(fs * 0.8), y1 = h - Math.round(fs * 1.25 + 8 + fs * 1.35 + 6);
+    if (x1 - x0 < 60 || y1 - y0 < 50) { x0 = Math.min(x0, w * 0.4); y1 = Math.max(y1, h * 0.4); }
+    var X = function (v) { return x0 + v / sc.x.max * (x1 - x0); }, Y = function (v) { return y1 - v / sc.y.max * (y1 - y0); };
+    var lw = o.blank ? 3 : Math.max(3, Math.round(fs / 5));
+    /* grid and axes */
+    var gx, gy, v;
+    for (v = sc.x.step; v <= sc.x.max + 1e-9; v += sc.x.step) { svg.appendChild(sv('line', { x1: X(v), y1: y0, x2: X(v), y2: y1, class: 'ppf-grid' })); }
+    for (v = sc.y.step; v <= sc.y.max + 1e-9; v += sc.y.step) { svg.appendChild(sv('line', { x1: x0, y1: Y(v), x2: x1, y2: Y(v), class: 'ppf-grid' })); }
+    svg.appendChild(sv('line', { x1: x0, y1: y1, x2: x1, y2: y1, class: 'ppf-axis' }));
+    svg.appendChild(sv('line', { x1: x0, y1: y0, x2: x0, y2: y1, class: 'ppf-axis' }));
+    var every = function (spacing, need) { var k = Math.ceil(need / Math.max(spacing, 1)); return k <= 1 ? 1 : k <= 2 ? 2 : k <= 5 ? 5 : 10; };
+    var ex = every((x1 - x0) * sc.x.step / sc.x.max, String(sc.x.max).length * fs * 0.6 + 10), ey = every((y1 - y0) * sc.y.step / sc.y.max, fs * 1.3);
+    for (v = 0, gx = 0; v <= sc.x.max + 1e-9; v += sc.x.step, gx++) { if (gx % ex === 0 || Math.abs(v - sc.x.max) < 1e-9 && ex <= 2) svg.appendChild(sv('text', { x: X(v), y: y1 + fs * 1.05, 'text-anchor': 'middle', 'font-size': fs, class: 'ppf-tick' }, String(v))); }
+    for (v = sc.y.step, gy = 1; v <= sc.y.max + 1e-9; v += sc.y.step, gy++) { if (gy % ey === 0) svg.appendChild(sv('text', { x: x0 - 6, y: Y(v) + fs * 0.35, 'text-anchor': 'end', 'font-size': fs, class: 'ppf-tick' }, String(v))); }
+    var xt = clip(A.axis, fs, x1 - x0, svg, est), yt = clip(B.axis, fs, y1 - y0, svg, est);
+    svg.appendChild(sv('text', { x: (x0 + x1) / 2, y: h - 9, 'text-anchor': 'middle', 'font-size': fs, class: 'ppf-axis-title' }, xt));
+    svg.appendChild(sv('text', { x: fs * 1.12, y: (y0 + y1) / 2, 'text-anchor': 'middle', 'font-size': fs, class: 'ppf-axis-title', transform: 'rotate(-90 ' + (fs * 1.12) + ' ' + ((y0 + y1) / 2) + ')' }, yt));
+    if (o.blank) return { x0: x0, x1: x1, y0: y0, y1: y1 };
+
+    var plot = { x: x0 + 2, y: y0 + 2, w: x1 - x0 - 4, h: y1 - y0 - 4 };
+    var segs = [], rects = [], labels = [];
+    var s = M.startPoint(sp.countries[i]);
+    var showSpec = st >= 3 && !equal && o.res && o.res.ok, showAfter = st >= 4 && !equal && o.res && o.res.ok && o.res.lots > 0, showGain = st >= 5 && showAfter && o.res.side[i] === 'outside';
+    var defs = sv('defs'), pat = sv('pattern', { id: 'ppfHatch' + o.uid, width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+    pat.appendChild(sv('rect', { width: 9, height: 9, fill: '#d8efe0' })); pat.appendChild(sv('line', { x1: 0, y1: 0, x2: 0, y2: 9, stroke: '#1d6b3a', 'stroke-width': 3 }));
+    defs.appendChild(pat); svg.appendChild(defs);
+    /* the gain, under the lines */
+    var S, T, Fp;
+    if (showSpec) { S = o.res.special[i]; }
+    if (showAfter) { T = o.res.after[i]; }
+    if (showGain) {
+      var fb = M.frontierAt(sp.countries[i], T.a);
+      Fp = { a: T.a, b: fb };
+      var pts = [[X(num(S.a)), Y(num(S.b))], [X(num(Fp.a)), Y(num(Fp.b))], [X(num(T.a)), Y(num(T.b))]];
+      var poly = sv('polygon', { points: pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '), fill: 'url(#ppfHatch' + o.uid + ')', class: 'ppf-gain' });
+      svg.appendChild(poly);
+      segs.push([pts[1][0], pts[1][1], pts[2][0], pts[2][1]]);
+    }
+    /* the frontier and the trade line */
+    var fx1 = X(mo.a), fy1 = Y(0), fx2 = X(0), fy2 = Y(mo.b);
+    svg.appendChild(sv('line', { x1: fx1, y1: fy1, x2: fx2, y2: fy2, class: 'ppf-frontier ppf-c' + i, 'stroke-width': lw }));
+    segs.push([fx1, fy1, fx2, fy2]);
+    if (showAfter) {
+      var tl = [X(num(S.a)), Y(num(S.b)), X(num(T.a)), Y(num(T.b))];
+      svg.appendChild(sv('line', { x1: tl[0], y1: tl[1], x2: tl[2], y2: tl[3], class: 'ppf-trade', 'stroke-width': lw }));
+      segs.push(tl);
+    }
+    /* the points */
+    var pr = Math.max(7, Math.round(fs / 3));
+    function addPoint(kind, a, b, shape) {
+      var cx = X(num(a)), cy = Y(num(b)), e;
+      if (shape === 'circle') e = sv('circle', { cx: cx, cy: cy, r: pr, class: kind });
+      else if (shape === 'square') e = sv('rect', { x: cx - pr, y: cy - pr, width: pr * 2, height: pr * 2, class: kind });
+      else e = sv('polygon', { points: [cx, cy - pr * 1.3, cx + pr * 1.3, cy, cx, cy + pr * 1.3, cx - pr * 1.3, cy].join(','), class: kind });
+      e.setAttribute('data-x', fmt(a)); e.setAttribute('data-y', fmt(b));
+      svg.appendChild(e);
+      rects.push({ x: cx - pr * 1.4 - 2, y: cy - pr * 1.4 - 2, w: pr * 2.8 + 4, h: pr * 2.8 + 4 });
+      return { x: cx, y: cy };
+    }
+    var pS = addPoint('ppf-start', s.a, s.b, 'circle');
+    var pSp = showSpec ? addPoint('ppf-spec', S.a, S.b, 'square') : null;
+    var pAf = showAfter ? addPoint('ppf-after', T.a, T.b, 'diamond') : null;
+    /* the labels, most important first */
+    var want = [];
+    if (showAfter) want.push({ t: 'After trade (' + fmt(T.a) + ', ' + fmt(T.b) + ')', p: pAf, cls: 'ppf-lab-a', kind: 'after' });
+    if (showSpec) want.push({ t: 'Specialize', p: pSp, cls: 'ppf-lab-s', kind: 'spec' });
+    want.push({ t: 'No trade (' + fmt(s.a) + ', ' + fmt(s.b) + ')', p: pS, cls: 'ppf-lab-0', kind: 'start' });
+    if (showGain) {
+      var cxg = (X(num(S.a)) + X(num(Fp.a)) + X(num(T.a))) / 3, cyg = (Y(num(S.b)) + Y(num(Fp.b)) + Y(num(T.b))) / 3;
+      want.push({ t: 'Gain', p: { x: cxg, y: cyg }, cls: 'ppf-lab-a', kind: 'gain' });
+    }
+    want.push({ t: 'Frontier', p: { x: (fx1 + fx2) / 2, y: (fy1 + fy2) / 2 }, cls: 'ppf-lab-f' + i, kind: 'frontier' });
+    var leaders = [];
+    function labelEl(lines, x, y, cls) {
+      var t = sv('text', { x: x, y: y, 'font-size': fs, class: cls });
+      lines.forEach(function (l, k) { t.appendChild(sv('tspan', { x: x, dy: k ? Math.round(fs * 1.15) : 0 }, l)); });
+      return t;
+    }
+    function measureLines(lines, cls) {
+      if (est) { var mw = 0; lines.forEach(function (l) { mw = Math.max(mw, l.length * fs * 0.64); }); return { w: mw, h: fs * 1.2 + (lines.length - 1) * fs * 1.15, x: 0, y: -fs }; }
+      var t = labelEl(lines, 0, 0, cls); t.setAttribute('visibility', 'hidden'); svg.appendChild(t);
+      var bb = t.getBBox(); svg.removeChild(t); return { w: bb.width, h: bb.height, x: bb.x, y: bb.y };
+    }
+    function search(L, m) {
+      var W = Math.ceil(m.w) + 4, H = Math.ceil(m.h) + 2, best = null, bestScore = 1e9, step = Math.max(4, Math.round(fs / 4));
+      for (var yy = plot.y; yy + H <= plot.y + plot.h + 0.5; yy += step) {
+        for (var xx = plot.x; xx + W <= plot.x + plot.w + 0.5; xx += step) {
+          var r = { x: xx, y: yy, w: W, h: H };
+          var pad = { x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 };
+          if (rects.some(function (q) { return rectsHit(pad, q); })) continue;
+          if (segs.some(function (sg) { return segHitsRect(sg, pad); })) continue;
+          var nx = Math.min(Math.max(L.p.x, r.x), r.x + r.w), ny = Math.min(Math.max(L.p.y, r.y), r.y + r.h);
+          var dd = Math.sqrt((nx - L.p.x) * (nx - L.p.x) + (ny - L.p.y) * (ny - L.p.y));
+          if (dd > 14) {
+            var lead = [L.p.x, L.p.y, nx, ny];
+            if (rects.some(function (q) { return leaderHitsRect(lead, q) && !(L.p.x >= q.x - 1 && L.p.x <= q.x + q.w + 1 && L.p.y >= q.y - 1 && L.p.y <= q.y + q.h + 1); })) continue;
+            if (leaders.some(function (sg) { return segsCross(lead, sg); })) continue;
+          }
+          var score = dd + (r.x + r.w / 2 < L.p.x ? 3 : 0) + (r.y > L.p.y ? 2 : 0);
+          if (score < bestScore) { bestScore = score; best = { r: r, d: dd, nx: nx, ny: ny, score: score }; }
+        }
+      }
+      return best;
+    }
+    function leaderHitsRect(sg, r) { return segHitsRect(sg, { x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 }); }
+    function segsCross(a, b) {
+      function o(px, py, qx, qy, rx, ry) { return (qx - px) * (ry - py) - (qy - py) * (rx - px); }
+      var d1 = o(a[0], a[1], a[2], a[3], b[0], b[1]), d2 = o(a[0], a[1], a[2], a[3], b[2], b[3]), d3 = o(b[0], b[1], b[2], b[3], a[0], a[1]), d4 = o(b[0], b[1], b[2], b[3], a[2], a[3]);
+      return d1 * d2 < 0 && d3 * d4 < 0;
+    }
+    want.forEach(function (L) {
+      var one = [L.t], cut = L.t.lastIndexOf(' ('), two = cut > 0 ? [L.t.slice(0, cut), L.t.slice(cut + 1)] : null;
+      var m1 = measureLines(one, 'ppf-lab ' + L.cls), b1 = search(L, m1), lines = one, m = m1, best = b1;
+      if (two && (!b1 || b1.score > 40)) {
+        var m2 = measureLines(two, 'ppf-lab ' + L.cls), b2 = search(L, m2);
+        if (b2 && (!b1 || b2.score + 8 < b1.score)) { lines = two; m = m2; best = b2; }
+      }
+      if (!best) {
+        var Wf = Math.ceil(m.w) + 4, Hf = Math.ceil(m.h) + 2;
+        var cand = { x: Math.min(Math.max(L.p.x + 12, plot.x), plot.x + plot.w - Wf), y: Math.min(Math.max(L.p.y - Hf - 8, plot.y), plot.y + plot.h - Hf) };
+        best = { r: { x: cand.x, y: cand.y, w: Wf, h: Hf }, d: 99, nx: cand.x, ny: cand.y, crowded: true };
+      }
+      var r2 = best.r;
+      var t = labelEl(lines, r2.x + 2 - m.x, r2.y + 1 - m.y, 'ppf-lab ' + L.cls);
+      t.setAttribute('data-kind', L.kind); if (best.crowded) t.setAttribute('data-crowded', '1');
+      svg.appendChild(t);
+      rects.push(r2);
+      if (best.d > 14) {
+        var ln = sv('line', { x1: L.p.x, y1: L.p.y, x2: best.nx, y2: best.ny, class: 'ppf-leader' });
+        svg.insertBefore(ln, t);
+        leaders.push([L.p.x, L.p.y, best.nx, best.ny]);
+        segs.push([L.p.x, L.p.y, best.nx, best.ny]);
+      }
+    });
+    return { x0: x0, x1: x1, y0: y0, y1: y1 };
+  }
+  window.__ppfDraw = drawChart;
+
+  /* ------------------------------------------------------------ rendering */
+  function chartScales() {
+    var withTrade = state.step >= 4 && rg.exists && res && res.ok;
+    return M.chartScales(spec, res, withTrade);
+  }
+  function ariaFor(i) {
+    var c = spec.countries[i], mo = M.maxOutput(c), s = M.startPoint(c), st = state.step;
+    var t = 'Graph for ' + M.cleanName(c.name) + ': ' + spec.goods.a.axis + ' across, ' + spec.goods.b.axis + ' up. Its frontier is a straight line from ' + mo.a + ' on the bottom axis to ' + mo.b + ' on the side axis. The no-trade point is (' + fmt(s.a) + ', ' + fmt(s.b) + ').';
+    if (st >= 3 && rg.exists && res && res.ok) t += ' Specialized point (' + fmt(res.special[i].a) + ', ' + fmt(res.special[i].b) + ').';
+    if (st >= 4 && rg.exists && res && res.ok && res.lots > 0) t += ' After trade (' + fmt(res.after[i].a) + ', ' + fmt(res.after[i].b) + ').';
+    if (st >= 5 && rg.exists && res && res.ok && res.lots > 0 && res.side[i] === 'outside') t += ' The gain is the hatched triangle.';
+    return t;
+  }
+  var lastScaleKey = '';
+  function drawCharts() {
+    var sc = chartScales(), staged = stage && stage.isActive();
+    [0, 1].forEach(function (i) {
+      var box = $('box' + i), svg = $('svg' + i);
+      var w = Math.floor(box.clientWidth), h = Math.floor(box.clientHeight);
+      if (w < 40 || h < 40) return;
+      var fs = staged ? 24 : (w < 420 ? 14 : 18);
+      drawChart(svg, { i: i, w: w, h: h, fs: fs, scale: sc.scales[i], spec: spec, res: res, step: state.step, uid: 'b' + i });
+      svg.setAttribute('aria-label', ariaFor(i));
+    });
+  }
+  var drawQueued = false;
+  function queueDraw() { if (drawQueued) return; drawQueued = true; window.requestAnimationFrame(function () { drawQueued = false; drawCharts(); }); }
+
+  function renderTexts() {
+    var t = M.stepText(spec, state.step, res);
+    $('topCaption').textContent = t.top;
+    [0, 1].forEach(function (i) {
+      $('h' + i).textContent = M.cleanName(spec.countries[i].name);
+      $('t' + i).textContent = t.countries[i];
+      $('t' + i).hidden = !t.countries[i];
+    });
+    var sc = chartScales(), note = sc.note;
+    if (state.step >= 4) {
+      var base = M.chartScales(spec, null, false);
+      var grew = JSON.stringify(base.scales) !== JSON.stringify(sc.scales);
+      if (grew && !note) note = 'The graphs now run further, to fit the trade.';
+      else if (grew && note) note += ' They run further now, to fit the trade.';
+    }
+    $('scaleNote').textContent = state.step >= 0 ? note : '';
+    $('worldLine').textContent = t.world;
+    var det = $('wordList'); det.textContent = '';
+    M.detailLines(spec, state.step, res).forEach(function (line) { det.appendChild(el('li', '', line)); });
+  }
+  function renderBar() {
+    Array.prototype.forEach.call($('steps').querySelectorAll('button'), function (b) {
+      var i = +b.dataset.step;
+      if (i === state.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      b.classList.toggle('seen', i <= state.step);
+    });
+    $('backBtn').setAttribute('aria-disabled', state.step <= 0 ? 'true' : 'false');
+    $('nextBtn').setAttribute('aria-disabled', state.step >= LAST_STEP ? 'true' : 'false');
+  }
+  function render() {
+    derive();
+    renderPresets(); renderBar(); renderTexts(); renderControls(); showSaveState();
+    drawCharts();
+    $('board').setAttribute('aria-label', 'The lesson: ' + (state.preset === 'custom' ? 'your own numbers' : PR.byId(state.preset).title));
+  }
+
+  /* ------------------------------------------------------------ stage */
+  stage = Stage.mount($('board'), {
+    button: $('presentBtn'), labels: { enter: 'Present', exit: 'Exit' }, fullscreenKey: 'f',
+    hotkeys: {
+      ArrowRight: function () { next(); }, PageDown: function () { next(); }, ' ': function (e) { var a = document.activeElement; if (a && a.tagName === 'BUTTON') return; e.preventDefault(); next(); },
+      ArrowLeft: function () { back(); }, PageUp: function () { back(); },
+      Home: function () { $('againBtn').click(); }
+    },
+    onChange: function (active) {
+      window.requestAnimationFrame(function () { drawCharts(); if (active) $('nextBtn').focus(); else $('presentBtn').focus(); });
+    }
+  });
+  $('exitBtn').addEventListener('click', function () { stage.exit(); });
+  window.addEventListener('resize', queueDraw);
+  if (window.ResizeObserver) { var ro = new ResizeObserver(queueDraw); ro.observe($('box0')); ro.observe($('box1')); }
+
+  /* ------------------------------------------------------------ the printed sheets */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false, printUid = 0;
+  function pText(cls, text) { return el('p', cls, text); }
+  function graphBox(sh, i, withAnswer, sc) {
+    var g = el('div', 'gbox'); g.appendChild(el('div', 'gtitle', M.cleanName(spec.countries[i].name)));
+    var svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'A graph for ' + M.cleanName(spec.countries[i].name) + (withAnswer ? ' with the frontier and the points' : ', blank, for the student to draw on'));
+    var tr = sh.key.trade, rr = tr ? M.afterTrade(spec, tr.rate, tr.lots) : null;
+    drawChart(svg, { i: i, w: 322, h: 270, fs: 11, scale: sc.scales[i], spec: spec, res: rr, step: 5, blank: !withAnswer, estimate: true, uid: 'p' + (printUid++) });
+    g.appendChild(svg); return g;
+  }
+  function studentSheet(sh) {
+    var box = el('div', 'ppf-sheet');
+    box.appendChild(el('h3', '', sh.title));
+    box.appendChild(pText('meta', 'Name ______________________________   Date ____________'));
+    box.appendChild(pText('intro', sh.intro));
+    var tb = el('table'), th = el('thead'), tr = el('tr');
+    sh.table.head.forEach(function (h) { tr.appendChild(el('th', '', h)); }); th.appendChild(tr); tb.appendChild(th);
+    var tbd = el('tbody');
+    sh.table.rows.forEach(function (r) { var row = el('tr'); r.given.forEach(function (c) { row.appendChild(el('td', '', c)); }); for (var k = 0; k < 4; k++) row.appendChild(el('td', 'blank')); tbd.appendChild(row); });
+    tb.appendChild(tbd); box.appendChild(tb);
+    var sc = M.chartScales(spec, SH.pickTrade(spec, state.rate, state.lots) ? SH.pickTrade(spec, state.rate, state.lots).res : null, true);
+    var gr = el('div', 'graphs'); gr.appendChild(graphBox(sh, 0, false, sc)); gr.appendChild(graphBox(sh, 1, false, sc)); box.appendChild(gr);
+    box.appendChild(pText('scalenote', sh.scaleNote));
+    sh.questions.forEach(function (q) {
+      var d = el('div', 'tq'), p = el('p', 'tqtext'); p.appendChild(el('b', '', q.n + '.')); p.appendChild(document.createTextNode(q.text)); d.appendChild(p);
+      for (var k = 0; k < q.lines; k++) d.appendChild(el('div', 'wline'));
+      box.appendChild(d);
+    });
+    return box;
+  }
+  function keySheet(sh, first) {
+    var box = el('div', 'ppf-sheet keysheet' + (first ? ' first' : ''));
+    box.appendChild(el('h3', '', 'Answer key: ' + sh.title));
+    box.appendChild(pText('intro', sh.countries[0] + ' and ' + sh.countries[1] + '. ' + sh.key.numberRule));
+    var tb = el('table'), th = el('thead'), tr = el('tr');
+    sh.table.head.forEach(function (h) { tr.appendChild(el('th', '', h)); }); th.appendChild(tr); tb.appendChild(th);
+    var tbd = el('tbody'); sh.key.tableRows.forEach(function (r) { var row = el('tr'); r.forEach(function (c) { row.appendChild(el('td', '', c)); }); tbd.appendChild(row); });
+    tb.appendChild(tbd); box.appendChild(tb);
+    var sc = M.chartScales(spec, SH.pickTrade(spec, state.rate, state.lots) ? SH.pickTrade(spec, state.rate, state.lots).res : null, true);
+    var gr = el('div', 'graphs'); gr.appendChild(graphBox(sh, 0, true, sc)); gr.appendChild(graphBox(sh, 1, true, sc)); box.appendChild(gr);
+    var ul = el('ul', 'pts'); sh.key.points.forEach(function (p) { ul.appendChild(el('li', '', p.join('; '))); }); box.appendChild(ul);
+    sh.key.answers.forEach(function (a) { var p = el('p', 'ka'); p.appendChild(el('b', '', a.n + '.')); p.appendChild(document.createTextNode(a.text)); box.appendChild(p); });
+    return box;
+  }
+  function renderPrint(kind) {
+    derive();
+    var sh = SH.build(spec, state.rate, state.lots); printUid = 0; built = true;
+    PrintKit.renderSet($('printArea'), function () {
+      if (kind === 'key') return keySheet(sh, true);
+      var wrap = el('div'); wrap.appendChild(studentSheet(sh)); if ($('withKey').checked) wrap.appendChild(keySheet(sh, false)); return wrap;
+    }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function wirePrint(previewBtn, printBtn, kind) {
+    printBtn.addEventListener('click', function () { if (renderPrint(kind)) window.print(); });
+    previewBtn.addEventListener('click', function () { if (renderPrint(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); }, onClose: function () { built = false; } }); });
+  }
+  wirePrint($('previewWBtn'), $('printWBtn'), 'worksheet');
+  wirePrint($('previewKBtn'), $('printKBtn'), 'key');
+  window.addEventListener('beforeprint', function () { if (!built) renderPrint('worksheet'); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ------------------------------------------------------------ go */
+  buildSteps(); buildForm();
+  loadSaved();
+  derive(); fillForm();
+  render();
+  window.__ppf = { state: function () { return JSON.parse(JSON.stringify(state)); }, blockReason: function () { return blockReason; } };
+})();
+</script>
+</body>
+</html>

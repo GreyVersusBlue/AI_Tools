@@ -126,11 +126,10 @@
     });
     name('ga', spec.goods.a && spec.goods.a.short, 'the first good');
     name('gb', spec.goods.b && spec.goods.b.short, 'the second good');
-    if (!errs.length) {
-      if (sameName(spec.countries[0].name, spec.countries[1].name)) errs.push({ field: 'c1name', msg: 'The two countries need different names.' });
-      if (sameName(spec.goods.a.short, spec.goods.b.short)) errs.push({ field: 'gb', msg: 'The two goods need different names.' });
-      else if (tradeRange(spec).exists && defaultTrade(spec) === null) errs.push({ field: 'spec', msg: 'These countries make too little to trade even once at a simple rate between their costs. Try more workers or larger numbers.' });
-    }
+    var has = function (f) { return errs.some(function (e) { return e.field === f; }); };
+    if (!has('c0name') && !has('c1name') && sameName(spec.countries[0].name, spec.countries[1].name)) errs.push({ field: 'c1name', msg: 'The two countries need different names.' });
+    if (!has('ga') && !has('gb') && sameName(spec.goods.a.short, spec.goods.b.short)) errs.push({ field: 'gb', msg: 'The two goods need different names.' });
+    if (!errs.length && tradeRange(spec).exists && defaultTrade(spec) === null) errs.push({ field: 'spec', msg: 'These countries make too little to trade even once at a simple rate between their costs. Try more workers or larger numbers.' });
     return errs;
   }
 
@@ -259,8 +258,8 @@
     if (!chk.ok) return { ok: false, words: chk.words, kind: chk.kind, better: chk.better };
     var rg = tradeRange(spec), e = rg.exporter, i = rg.importer;
     var info = lotsInfo(spec, rate);
-    if (typeof lots !== 'number' || lots !== Math.floor(lots) || lots < 0) return { ok: false, kind: 'bad-lots', words: 'The number of lots must be a whole number, 0 or more.' };
-    if (lots > info.max) return { ok: false, kind: 'too-many', words: 'Not allowed: ' + lots + ' lots is more than the countries have made. The most is ' + info.max + '.', max: info.max };
+    if (typeof lots !== 'number' || lots !== Math.floor(lots) || lots < 0) return { ok: false, kind: 'bad-lots', words: 'The number of times must be a whole number, 0 or more.' };
+    if (lots > info.max) return { ok: false, kind: 'too-many', words: 'Not allowed: ' + lots + (lots === 1 ? ' time is' : ' times is') + ' more than the countries have made. The most is ' + info.max + '.', max: info.max };
     var C = [spec.countries[0], spec.countries[1]], m = [maxOutput(C[0]), maxOutput(C[1])];
     var sell = lots * rate.q, buy = lots * rate.p;          // E sells `sell` of A and gets `buy` of B
     var start = [startPoint(C[0]), startPoint(C[1])];
