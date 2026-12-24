@@ -361,7 +361,7 @@ for (const [count, paper] of [[6, 'letter'], [8, 'letter'], [8, 'a4']]) {
     await newProblem(page, 'comparison', seed); await page.click('#tapeBtn');
     const el = page.locator(sel).first();
     const before = await el.inputValue();
-    await el.click(); await page.keyboard.press('End');
+    await el.click(); await page.keyboard.press('Control+End');
     await page.keyboard.type(word, { delay: 15 });
     eq(await el.inputValue(), before + word, `typing "${word}" into ${sel} keeps every character`);
     ok(await page.evaluate(s => document.activeElement === document.querySelector(s) || document.activeElement.matches(s), sel), `${sel} keeps the focus while typing`);

@@ -180,7 +180,7 @@ const FR = /(\d+\/\d+|\d+%)/;
 const frac = f => f.endsWith('%') ? parseInt(f) / 100 : +f.split('/')[0] / +f.split('/')[1];
 function words(kind, text) {
   if (kind === 'ratio') {
-    const m = /The ratio of (.+?) to (.+?) is (\d+) : (\d+)\./.exec(text); if (!m) return null;
+    const m = /The ratio of (.+?) to (.+?) is (\d+)\s:\s(\d+)\./.exec(text); if (!m) return null;
     const [g1, g2, u1, u2] = [m[1], m[2], +m[3], +m[4]];
     const rest = text.slice(m.index + m[0].length);
     const k = /There are (\d+) ([^.]+)\./.exec(rest); if (!k) return null;

@@ -80,7 +80,7 @@
     { theme: 'trip', cap: 60, a: 'sixth graders', b: 'seventh graders', la: '6th', lb: '7th', all: 'students', place: 'on the field trip', tape: 'Students', short: 'students' },
     { theme: 'candy', cap: 150, a: 'cherry candies', b: 'lemon candies', la: 'Cherry', lb: 'Lemon', all: 'candies', place: 'in the jar', tape: 'Candy', short: 'candies' },
     { theme: 'sale', cap: 100, a: 'hardcover books', b: 'paperback books', la: 'Hardcover', lb: 'Paperback', all: 'books', place: 'at the book sale', tape: 'Books', short: 'books' },
-    { theme: 'drawer', cap: 60, a: 'pens', b: 'pencils', la: 'Pens', lb: 'Pencils', all: 'pens and pencils', place: 'in the drawer', tape: 'Drawer', short: 'pens' },
+    { theme: 'drawer', cap: 60, a: 'pens', b: 'pencils', la: 'Pens', lb: 'Pencils', all: 'pens and pencils', place: 'in the drawer', tape: 'Drawer', short: 'pens', tlabel: 'pens and pencils' },
     { theme: 'garden', cap: 60, a: 'tomato plants', b: 'pepper plants', la: 'Tomato', lb: 'Pepper', all: 'plants', place: 'in the garden', tape: 'Plants', short: 'plants' },
     { theme: 'jar', cap: 100, a: 'quarters', b: 'dimes', la: 'Quarters', lb: 'Dimes', all: 'coins', place: 'in the jar', tape: 'Coins', short: 'coins' },
     { theme: 'lot', cap: 80, a: 'red cars', b: 'white cars', la: 'Red', lb: 'White', all: 'cars', place: 'in the lot', tape: 'Cars', short: 'cars' },
@@ -212,7 +212,7 @@
     var u = ri(rng, 2, Math.floor(c.cap / S));
     if (S * u < 12) return null;
     if (!fitAll(lab, us, AVAIL)) return null;
-    var T = S * u, stmt = 'The ratio of ' + g[0] + ' to ' + g[1] + ' is ' + us[0] + ' : ' + us[1] + '.';
+    var T = S * u, stmt = 'The ratio of ' + g[0] + ' to ' + g[1] + ' is ' + us[0] + '\u00a0:\u00a0' + us[1] + '.';   // a no-break space keeps the ratio on one line
     var only = 'There are only ' + g[0] + ' and ' + g[1] + ' ' + c.place + '.';
     var inAll = 'There are ' + T + ' ' + c.all + ' ' + c.place + '.';
     var tapes = [{ label: c.tape, segments: [seg(us[0], lab[0], GREY), seg(us[1], lab[1], WHITE)] }];
@@ -233,7 +233,7 @@
     if (rng() < 0.5) {
       out.variant = 'total-given';
       out.text = only + ' ' + stmt + ' ' + inAll + ' How many ' + g[a] + ' are there?';
-      out.total = { tape: 0, label: T + ' ' + c.short, where: 'above' };
+      out.total = { tape: 0, label: T + ' ' + (c.tlabel || c.short), where: 'above' };
       out.known = { where: 'total', value: String(T) };
       out.steps = [us[0] + ' + ' + us[1] + ' = ' + S + ' units in all.', S + ' units = ' + T + ', so 1 unit = ' + T + ' ÷ ' + S + ' = ' + u + '.',
         g[a] + ': ' + us[a] + ' × ' + u + ' = ' + us[a] * u + '.'];
@@ -330,7 +330,7 @@
           ans = T - a - b;
         }
       } else {
-        la = 'Dogs'; lb = 'Cars'; lc = 'Leaves';
+        la = 'Dogs'; lb = 'Cars'; lc = mode === 'one' ? 'Cars' : 'Leaves';
         a = ri(rng, 10, 70); b = ri(rng, 10, 70); ans = ri(rng, 10, 70);
       }
     } else {
@@ -340,7 +340,7 @@
     if (mode === 'two') {
       if (!ok(b, a) || a === b || a + b > lim) return null;
       if ((a > b) !== big) return null;
-      out.tapes = [{ label: c.tape, segments: [seg(1, la, GREY), fx(b, lb, WHITE)] }];
+      out.tapes = [{ label: c.theme === 'saving' ? 'Saved' : c.tape, segments: [seg(1, la, GREY), fx(b, lb, WHITE)] }];
       vars.A = a; vars.B = b;
       out.variant = 'two-parts';
       out.text = mon ? fill(c.two, vars) : 'There are ' + a + ' ' + aWord + ' and ' + b + ' ' + bWord + ' ' + c.whereQ.replace(/^are /, '') + '. How many ' + aWord + ' and ' + bWord + ' ' + c.whereQ + ' in all?';
@@ -403,6 +403,7 @@
       V = s + d; T = 2 * s + d;
     }
     if (s < 3 || T > c.cap) return null;
+    if (!times && (s === d || V === d || T === d)) return null;     // the difference never doubles as a given amount
     var tX = times ? { label: X, segments: [seg(k, '', GREY)] } : { label: X, segments: [seg(1, 'Same', GREY), fx(d, 'Extra', WHITE)] };
     var tY = { label: Y, segments: [seg(1, '', GREY)] };
     if (!times && !fitAll(['Same', 'Extra'], [1, d / s], 560)) return null;
