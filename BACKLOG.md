@@ -15241,6 +15241,7 @@ v722): see HISTORY.*
 *`Tools/161-text-dependent-questions.html`, support in `Tools/text-dependent-questions/` (`tdq-stems.js`, `tdq-core.js`). Wishlist WE02, parts A and B built (AI-482, v1052). See HISTORY.*
 
 - **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 161's board view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Open-response marker in the bank:** a flag on a bank question so that 019 and 040 leave such questions out (161's questions carry a plain note as their answer, so 019 would check typed answers against it and 040 would put the same note on the back of every card).
 - **Waits for WE13 part C:** the class text (`gvb-class-text`) does not yet prefill the title here.
 - **Not verified:** a real printer; the page counts are Chromium's PDF.
 

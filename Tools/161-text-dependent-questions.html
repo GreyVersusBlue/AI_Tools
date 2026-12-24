@@ -39,7 +39,7 @@
      SEND TO THE QUESTION BANK (part B), the same way 040 sends cards and the five senders of AI-474 send
      sheets: the page works out what it would do (TdqCore.bankPlan(), the bank's own merge(), and the
      set it would add) and shows it; nothing is stored until Add, and then by QuestionBank.importQuestions().
-     A question's id is tdq:<set name>:<its own number>, a number it keeps for good, so the same set sent
+     A question's id is tdq:<the set's own id>:<its own number>, numbers it keeps for good (a set's id is made once and stored in its record, so reusing a name never touches another set's questions), so the same set sent
      twice adds nothing, an edited question changes the bank's copy (said first), and a question deleted
      here stays in the bank (said too; add never deletes). The questions go into a named set whose name the
      teacher types; a name already taken by a set with other questions gets " (2)" and the first is left
@@ -190,6 +190,7 @@
       <div class="btnrow">
         <button type="button" class="secondary" id="newBtn">New set</button>
         <button type="button" class="danger" id="delBtn">Delete set</button>
+        <button type="button" class="secondary" id="undoSetBtn" hidden>Undo delete set</button>
       </div>
     </div>
     <p class="status-note" id="note" aria-live="polite"></p>
@@ -226,6 +227,7 @@
     <fieldset>
       <legend>Skills</legend>
       <div class="picks" id="skillPicks"></div>
+      <p class="hint">Point of view asks about a narrator or speaker: skip it for a play that has none.</p>
     </fieldset>
     <fieldset>
       <legend>Depth</legend>
@@ -277,7 +279,7 @@
   </div>
   <div class="card" id="bankCard">
     <h2>Send to the question bank</h2>
-    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so Quiz / Review Game Board and the other pages that read the bank can use them. Nothing is sent until you press Add, and sending the same set again adds nothing.</p>
+    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so Quiz / Review Game Board and the other pages that read the bank can use them. Nothing is sent until you press Add, and sending the same set again adds nothing. These are open questions without answers: they suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board, but not the Digital Escape Room / Puzzle Lock Builder (it checks typed answers) or flashcards and matching (every card would have the same back).</p>
     <div class="toprow" style="margin-top:.5rem">
       <div class="grow">
         <label for="setName">Name of the set in the bank</label>
@@ -326,7 +328,7 @@
   var NAME_MAX = C.NAME_LIMIT;
 
   var els = {};
-  ['presentBtn', 'projName', 'projSwitch', 'newBtn', 'delBtn', 'note', 'titleIn', 'bookList', 'kindSel', 'bandSel', 'namesWrap', 'namesIn',
+  ['presentBtn', 'undoSetBtn', 'projName', 'projSwitch', 'newBtn', 'delBtn', 'note', 'titleIn', 'bookList', 'kindSel', 'bandSel', 'namesWrap', 'namesIn',
    'skillPicks', 'depthPicks', 'countIn', 'makeBtn', 'clearBtn', 'undoBtn', 'poolNote', 'makeNote', 'qlist', 'boardNote', 'showLabels',
    'linesFind', 'linesInfer', 'linesJudge', 'printTeacher', 'previewQBtn', 'printQBtn', 'previewTBtn', 'printTBtn',
    'setName', 'bankSendBtn', 'bankReview', 'bankReviewText', 'bankReviewList', 'bankConfirmBtn', 'bankCancelBtn', 'bankStatus', 'bankCard',
@@ -352,8 +354,25 @@
     return out;
   }
   function listNames() { return readList() || storedNames(); }
+  /* A record that is damaged or not a plain object is never opened (so never saved over). A record is the set whose
+     KEY it is stored under, whatever name its text says, so a record can never write over another set. A set id that
+     another saved set also has (a copied or restored record) is replaced by a new one, so the two never share a
+     bank question. */
+  function sidOf(name) {
+    try { var o = JSON.parse(localStorage.getItem(DATA_PREFIX + name)); return o && typeof o.sid === 'string' ? o.sid : ''; } catch (e) { return ''; }
+  }
   function loadDoc(name) {
-    try { var raw = localStorage.getItem(DATA_PREFIX + name); return raw ? C.normalize(JSON.parse(raw), name) : null; } catch (e) { return null; }
+    try {
+      var raw = localStorage.getItem(DATA_PREFIX + name);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+      o.name = name;
+      var d = C.normalize(o, name);
+      d.name = name;
+      if (listNames().some(function (n) { return n !== name && sidOf(n) === d.sid; })) d.sid = C.newSid();
+      return d;
+    } catch (e) { return null; }
   }
   var saveFailed = false;
   function saveDoc() {
@@ -470,10 +489,16 @@
   }
 
   /* ---------- the list ---------- */
-  var undoState = null;
-  function snapshot(what) { undoState = { what: what, questions: JSON.parse(JSON.stringify(doc.questions)), nextN: doc.nextN }; els.undoBtn.hidden = false; }
-  function dropUndo() { undoState = null; els.undoBtn.hidden = true; }
+  /* Undo keeps later work: each undo puts back only what was taken out, in its place, and leaves everything done since. */
+  var undoStack = [];
+  function pushUndo(op, label) { op.label = label; undoStack.push(op); if (undoStack.length > 20) undoStack.shift(); renderUndo(); }
+  function clearUndo() { undoStack = []; renderUndo(); }
+  function renderUndo() {
+    els.undoBtn.hidden = !undoStack.length;
+    if (undoStack.length) els.undoBtn.textContent = 'Undo: ' + undoStack[undoStack.length - 1].label;
+  }
   function labelOf(q) { return (S.depthOf(q.depth) || {}).label + ' · ' + (S.skillOf(q.skill) || {}).label; }
+  function filled() { return doc.questions.filter(function (q) { return q.text.trim(); }); }
   function grow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 600) + 'px'; }
 
   function renderList() {
@@ -503,6 +528,10 @@
         q.text = ta.value; grow(ta); saveDoc(); renderBoard();
       });
       li.appendChild(ta);
+      var emptyNote = el('p', 'hint', 'This question is empty, so it is left out of the board, the printed sheets and the bank. Type in it or delete it.');
+      emptyNote.hidden = !!q.text.trim();
+      ta.addEventListener('input', function () { emptyNote.hidden = !!ta.value.trim(); });
+      li.appendChild(emptyNote);
       els.qlist.appendChild(li);
       grow(ta);
     });
@@ -518,23 +547,35 @@
     var b = btns[d < 0 ? 0 : 1]; if (b && !b.disabled) b.focus(); else if (btns[2]) btns[2].focus();
   }
   function remove(i) {
-    snapshot('Deleted question ' + (i + 1) + '.');
-    doc.questions.splice(i, 1);
+    var op = C.removeAt(doc.questions, i);
+    pushUndo(op, 'delete question ' + (i + 1));
     saveDoc(); renderList();
-    setMakeNote('Deleted question ' + (i + 1) + '. Undo brings it back.');
+    var items = els.qlist.querySelectorAll('.qitem');
+    var target = items[Math.min(i, items.length - 1)];
+    var btn = target ? target.querySelector('.tools button:last-child') : null;
+    (btn || els.makeBtn).focus();
+    setMakeNote('Deleted question ' + (i + 1) + '. Undo brings it back in its place.');
   }
   els.undoBtn.addEventListener('click', function () {
-    if (!undoState) return;
-    doc.questions = undoState.questions; doc.nextN = Math.max(doc.nextN, undoState.nextN);
-    dropUndo(); saveDoc(); renderList(); setMakeNote('Brought the list back.');
+    var op = undoStack.pop();
+    renderUndo();
+    if (!op) return;
+    if (op.type === 'delete') {
+      if (doc.questions.length >= C.QUESTIONS_MAX) { undoStack.push(op); renderUndo(); setMakeNote('The list has ' + C.QUESTIONS_MAX + ' questions, the most one set holds, so there is no room to put it back.', true); return; }
+      var at = C.restoreDelete(doc.questions, op);
+      saveDoc(); renderList(); setMakeNote('Put the question back as number ' + (at + 1) + '. Everything you did since stays.');
+    } else {
+      var room = C.QUESTIONS_MAX - doc.questions.length;
+      var n = C.restoreClear(doc.questions, op, room);
+      saveDoc(); renderList(); setMakeNote('Brought back ' + countOf(n, 'question') + ' in front of the ones made since.' + (n < op.list.length ? ' The rest did not fit: a set holds at most ' + C.QUESTIONS_MAX + '.' : ''));
+    }
   });
   els.clearBtn.addEventListener('click', function () {
     if (!doc.questions.length) { setMakeNote('The list is already empty.'); return; }
     var n = doc.questions.length;
-    snapshot('Cleared the list.');
-    doc.questions = [];
+    pushUndo(C.clearAll(doc.questions), 'clear ' + countOf(n, 'question'));
     saveDoc(); renderList();
-    setMakeNote('Cleared ' + countOf(n, 'question') + '. Undo brings them back.');
+    setMakeNote('Cleared ' + countOf(n, 'question') + '. Undo brings them back, and keeps anything you make after.');
   });
 
   els.makeBtn.addEventListener('click', function () {
@@ -545,7 +586,6 @@
     var res = C.generate({ kind: doc.kind, band: doc.band, skills: skills, depths: doc.depths, title: doc.title, names: doc.names,
       count: doc.count, have: doc.questions, nextN: doc.nextN });
     if (!res.made) { setMakeNote('Every question for these choices is already in the list. Choose more skills, another depth or the other band, or clear the list.', true); return; }
-    dropUndo();
     res.questions.forEach(function (q) { doc.questions.push(q); doc.nextN = Math.max(doc.nextN, q.n + 1); });
     if (doc.kind === 'literature' && C.cleanTitle(doc.title) && window.BookTitles) {
       try { BookTitles.add({ title: C.cleanTitle(doc.title) }); } catch (e) { /* the shared list is optional */ }
@@ -560,7 +600,7 @@
     var n = C.refill(doc.questions, doc.title, doc.names);
     if (n) renderList(); else renderBoard();
   }
-  els.titleIn.addEventListener('input', function () { doc.title = els.titleIn.value.slice(0, C.TITLE_MAX); refresh(); saveDoc(); });
+  els.titleIn.addEventListener('input', function () { doc.title = els.titleIn.value.slice(0, C.TITLE_MAX); refresh(); saveDoc(); syncSetName(); });
   els.namesIn.addEventListener('input', function () { doc.names = els.namesIn.value; refresh(); saveDoc(); });
   els.kindSel.addEventListener('change', function () { doc.kind = els.kindSel.value; saveDoc(); syncKind(); });
   els.bandSel.addEventListener('change', function () { doc.band = els.bandSel.value; saveDoc(); renderPool(); });
@@ -579,7 +619,7 @@
     renderPicks(); renderPool();
   }
   function renderBoard() {
-    var n = doc.questions.length;
+    var n = filled().length;
     els.boardNote.textContent = n
       ? 'On the board: ' + countOf(n, 'question') + ', one at a time, in large type. Back and Next or the arrow keys move between them; Esc leaves. '
         + (doc.showLabels ? 'Each shows its skill and depth.' : 'The skill and depth are hidden.')
@@ -593,7 +633,7 @@
     names.forEach(function (n) { var o = new Option(n, n); o.selected = n === doc.name; els.projSwitch.appendChild(o); });
   }
   function refreshAll() {
-    dropUndo(); setMakeNote('');
+    clearUndo(); setMakeNote('');
     els.projName.value = doc.name;
     refreshSwitch();
     els.titleIn.value = doc.title; els.kindSel.value = doc.kind; els.bandSel.value = doc.band;
@@ -603,7 +643,7 @@
     syncKind();
     renderList();
     closeReview(); setBankStatus('');
-    els.setName.value = defaultSetName();
+    setNameTyped = false; syncSetName();
   }
   els.projSwitch.addEventListener('change', function () {
     var d = loadDoc(els.projSwitch.value);
@@ -620,13 +660,26 @@
     if (!n || n === doc.name) { els.projName.value = doc.name; return; }
     if (nameTaken(n)) { setNote('A set with that name already exists.', true); els.projName.value = doc.name; return; }
     if (!renameTo(n)) { els.projName.value = doc.name; setNote('Could not rename: this browser\'s storage may be full. The name was put back and nothing was changed.', true); return; }
-    els.projName.value = n; refreshSwitch();
+    els.projName.value = n; refreshSwitch(); syncSetName();
   });
   els.delBtn.addEventListener('click', function () {
     if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
+    deletedSet = JSON.parse(JSON.stringify(doc));
     deleteDoc(doc.name);
     doc = firstReadable();
     saveDoc(); refreshAll();
+    els.undoSetBtn.hidden = false;
+    setNote('Deleted \u201C' + deletedSet.name + '\u201D. Undo delete set brings it back.');
+  });
+  var deletedSet = null;
+  els.undoSetBtn.addEventListener('click', function () {
+    if (!deletedSet) return;
+    var back = deletedSet; deletedSet = null; els.undoSetBtn.hidden = true;
+    var name = nameTaken(back.name) ? uniqueName(back.name) : back.name;
+    back.name = name;
+    doc = C.normalize(back, name); doc.sid = back.sid && !listNames().some(function (n) { return sidOf(n) === back.sid; }) ? back.sid : C.newSid();
+    saveDoc(); refreshAll();
+    setNote('Brought back \u201C' + name + '\u201D' + (name !== back.name ? '' : '') + '.');
   });
 
   /* ---------- Present: one question at a time ---------- */
@@ -638,7 +691,7 @@
     while (size > 24 && (box.scrollHeight > box.clientHeight + 1 || t.scrollWidth > box.clientWidth + 1)) { size -= 2; t.style.fontSize = size + 'px'; }
   }
   function renderPresent() {
-    var qs = doc.questions, n = qs.length;
+    var qs = filled(), n = qs.length;
     els.presentTitle.textContent = C.cleanTitle(doc.title) ? '“' + C.cleanTitle(doc.title) + '”' : doc.name;
     if (pres.idx > n - 1) pres.idx = n - 1;
     if (pres.idx < 0) pres.idx = 0;
@@ -662,7 +715,7 @@
     fitPresent();
   }
   function go(d) {
-    var next = Math.max(0, Math.min(doc.questions.length - 1, pres.idx + d));
+    var next = Math.max(0, Math.min(filled().length - 1, pres.idx + d));
     if (next === pres.idx) return;
     pres.idx = next; renderPresent();
   }
@@ -671,7 +724,7 @@
     fullscreenKey: false,
     hotkeysWhenActive: true,
     hotkeys: {
-      ArrowRight: function () { go(1); }, PageDown: function () { go(1); }, ' ': function () { go(1); },
+      ArrowRight: function () { go(1); }, PageDown: function () { go(1); },
       ArrowLeft: function () { go(-1); }, PageUp: function () { go(-1); },
       f: function () { presentStage.exit(); }
     },
@@ -681,6 +734,13 @@
       els.presentStage.setAttribute('aria-hidden', 'true');
       els.presentBtn.focus();
     }
+  });
+  /* Space moves to the next question, except on a button: there it presses the button (Exit, Back, Next). */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' || !presentStage.isActive() || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    var a = document.activeElement;
+    if (a && /^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(a.tagName)) return;
+    e.preventDefault(); go(1);
   });
   els.presentBtn.addEventListener('click', function () {
     if (presentStage.isActive()) return;
@@ -705,7 +765,7 @@
     var tl = titleLine();
     box.appendChild(el('h3', '', tl ? 'Questions about ' + tl : 'Questions about the text'));
     box.appendChild(el('p', 'meta', 'Name ______________________________   Date ____________'));
-    doc.questions.forEach(function (q, i) {
+    filled().forEach(function (q, i) {
       var d = el('div', 'tq');
       var p = el('p', 'tqtext'); p.appendChild(el('b', '', (i + 1) + '.')); p.appendChild(document.createTextNode(q.text));
       d.appendChild(p);
@@ -713,7 +773,7 @@
       for (var k = 0; k < doc.lines[q.depth]; k++) d.appendChild(el('div', 'wline'));
       box.appendChild(d);
     });
-    if (!doc.questions.length) box.appendChild(el('p', 'tqtext', 'There are no questions yet.'));
+    if (!filled().length) box.appendChild(el('p', 'tqtext', 'There are no questions yet.'));
     return box;
   }
   function teacherSheet(first) {
@@ -722,7 +782,7 @@
     box.appendChild(el('h3', '', 'Teacher sheet' + (tl ? ': ' + tl : '')));
     box.appendChild(el('p', 'tnote', (doc.kind === 'literature' ? 'Literature' : 'Informational text') + ', ' +
       (doc.band === 'both' ? 'grades 6-12' : doc.band === '9-12' ? 'grades 9-12' : 'grades 6-8') + '. No answers are given: every student answers from the text.'));
-    doc.questions.forEach(function (q, i) {
+    filled().forEach(function (q, i) {
       var r = el('div', 'trow');
       r.appendChild(el('span', '', (i + 1) + '.'));
       var l = el('span', 'dl'); l.appendChild(document.createTextNode((S.depthOf(q.depth) || {}).label)); l.appendChild(document.createElement('br')); l.appendChild(document.createTextNode((S.skillOf(q.skill) || {}).label));
@@ -765,8 +825,10 @@
     els.bankStatus.textContent = text || '';
     els.bankStatus.className = 'status-note' + (isError ? ' error' : '');
   }
-  function sendKey() { return JSON.stringify([doc.name, doc.title, doc.questions.map(function (q) { return [q.n, q.text, q.skill, q.depth]; }), els.setName.value.trim()]); }
-  function defaultSetName() { return (C.cleanTitle(doc.title) || doc.name).slice(0, 100) + ' questions'; }
+  function sendKey() { return JSON.stringify([doc.name, doc.sid, doc.title, doc.questions.map(function (q) { return [q.n, q.text, q.skill, q.depth]; }), els.setName.value.trim()]); }
+  /* The bank set's name follows the title (or the set's name) until the teacher types one of his own. */
+  var setNameTyped = false;
+  function syncSetName() { if (!setNameTyped) els.setName.value = C.defaultSetName(doc); }
   function closeReview() { pendingSend = null; els.bankReview.hidden = true; }
   function foldName(n) { return String(n).replace(/\s+/g, ' ').trim().toLowerCase(); }
 
@@ -780,35 +842,44 @@
     return { what: nm === name ? 'new' : 'renamed', name: nm };
   }
 
+  var UNREADABLE = 'Your question bank holds something this page cannot read (a damaged entry or set), and saving over it would lose it. Nothing was added, and your bank was not changed.';
+  function bankRaw() { try { return localStorage.getItem('gvb-question-bank'); } catch (e) { return null; } }
+  var WORKS_WITH = 'They are open questions with no answers. They suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board. They do not suit the Digital Escape Room / Puzzle Lock Builder, which checks typed answers, or flashcards and matching, where every card would have the same back.';
+
   els.bankSendBtn.addEventListener('click', function () {
     closeReview();
     var setName = els.setName.value.replace(/\s+/g, ' ').trim().slice(0, 120);
     if (!QB) { setBankStatus('The question bank is not available in this browser.', true); return; }
-    var questions = C.bankQuestions(doc);
+    if (C.bankUnreadable(bankRaw(), QB)) { setBankStatus(UNREADABLE, true); return; }
+    var bank = QB.peek(), sets = QB.namedSets({ peek: true });
+    var questions = C.bankQuestions(doc, bank);
     if (!questions.length) { setBankStatus('There are no questions to send yet.', true); return; }
     if (!setName) { setBankStatus('Name the set first: that is the name it will have in the bank.', true); return; }
-    var bank = QB.peek(), sets = QB.namedSets({ peek: true });
     var steps = C.bankPlan(QB, bank, questions);
     var by = { 'new': [], changed: [], same: [], there: [] };
     steps.forEach(function (st) { by[st.what].push(st.question); });
     var merged = QB.merge(bank, questions);
     var ids = questions.map(function (q) { return merged.ids[q.id] || q.id; });
     var sp = setPlan(setName, ids, sets);
-    var kept = by.same.length + by.there.length, writes = by['new'].length + by.changed.length + (sp.what === 'twin' ? 0 : 1);
-    var prefix = 'tdq:' + doc.name + ':';
-    var gone = bank.filter(function (q) { return q.id.indexOf(prefix) === 0 && !questions.some(function (x) { return x.id === q.id; }); }).length;
+    var writes = by['new'].length + by.changed.length + (sp.what === 'twin' ? 0 : 1);
+    var prefix = 'tdq:' + doc.sid + ':';
+    var sentBefore = bank.filter(function (q) { return q.id.indexOf(prefix) === 0; });
+    var gone = sentBefore.filter(function (q) { return !questions.some(function (x) { return x.id === q.id; }); }).length;
     var text = '“' + doc.name + '” has ' + countOf(questions.length, 'question') + '. ';
-    text += by['new'].length ? 'Sending would add ' + countOf(by['new'].length, 'question') + ' to your question bank, each with the unit “' + questions[0].unit + '” and its skill and depth as tags. They are open response, so the answer on each says to look for evidence in the text; no answer is made up. ' : 'No question here is new to your question bank. ';
-    if (by.changed.length) text += countOf(by.changed.length, 'question') + ' sent from this set before would be changed to the wording here, in every set that has it. ';
-    if (kept && by['new'].length + by.changed.length) text += countOf(kept, 'question') + (kept === 1 ? ' is' : ' are') + ' already there and would be left alone. ';
+    if (by['new'].length) text += 'Sending would add ' + countOf(by['new'].length, 'question') + ' to your question bank, with the unit “' + (C.cleanTitle(doc.title) || doc.name) + '” and the skill and depth as tags. Each carries the note “' + C.ANSWER + '” in place of an answer; no answer is made up. ';
+    else text += 'No question here is new to your question bank. ';
+    if (by.changed.length) text += countOf(by.changed.length, 'question') + ' sent from this set before ' + (by.changed.length === 1 ? 'gets' : 'get') + ' the new wording here (the same ones stay linked to this set if it was renamed). Only the question’s words change: an answer, unit or tags you changed in the bank stay as you left them. ';
+    if (by.same.length && by['new'].length + by.changed.length) text += countOf(by.same.length, 'question') + (by.same.length === 1 ? ' is' : ' are') + ' already in the bank as they are here and would be left alone. ';
+    if (by.there.length) text += countOf(by.there.length, 'question') + ' with the same words ' + (by.there.length === 1 ? 'is' : 'are') + ' already in the bank under another id and would not be added again. ';
     if (sp.what === 'twin') text += 'A set called “' + setName + '” with exactly these questions is already in your bank, so no set would be added. ';
     else if (sp.what === 'renamed') text += 'A set called “' + setName + '” is already in your bank with other questions, so this one would be saved as “' + sp.name + '” and the first would stay as it is. ';
-    else text += 'They would be saved as a new set called “' + sp.name + '”' + '. ';
+    else text += 'They would be saved as a new set called “' + sp.name + '”. ';
     if (gone) text += countOf(gone, 'question') + ' sent from this set before ' + (gone === 1 ? 'is' : 'are') + ' no longer here but ' + (gone === 1 ? 'stays' : 'stay') + ' in the bank: sending never deletes, so delete ' + (gone === 1 ? 'it' : 'them') + ' on Quiz / Review Game Board. ';
+    text += WORKS_WITH + ' ';
     text += writes ? 'Nothing is stored until you press the button below.' : 'There is nothing to add.';
     els.bankReviewText.textContent = text;
     els.bankReviewList.textContent = '';
-    var lines = by['new'].map(function (q) { return q.prompt; }).concat(by.changed.map(function (q) { return q.prompt + ' (changes the bank’s copy)'; }));
+    var lines = by['new'].map(function (q) { return q.prompt; }).concat(by.changed.map(function (q) { return q.prompt + ' (new wording for the bank’s copy)'; }));
     lines.slice(0, 8).forEach(function (line) { els.bankReviewList.appendChild(el('li', '', line)); });
     if (lines.length > 8) els.bankReviewList.appendChild(el('li', '', 'and ' + (lines.length - 8) + ' more'));
     els.bankConfirmBtn.hidden = !writes;
@@ -818,15 +889,16 @@
     els.bankCancelBtn.textContent = writes ? 'Cancel' : 'Close';
     els.bankReview.hidden = false;
     setBankStatus('');
-    if (writes) pendingSend = { key: sendKey(), questions: questions, ids: ids, setName: setName };
+    if (writes) pendingSend = { key: sendKey(), questions: questions, setName: setName, rawBefore: bankRaw() };
   });
   els.bankCancelBtn.addEventListener('click', function () { closeReview(); setBankStatus(''); });
   els.bankConfirmBtn.addEventListener('click', function () {
     var send = pendingSend;
     if (!send) return;
     closeReview();
-    // What is stored is what was shown: a set edited since is reviewed again.
-    if (send.key !== sendKey()) { setBankStatus('The set changed after that was worked out, so nothing was added. Press Review again.', true); return; }
+    // What is stored is what was shown: a set or a bank edited since is reviewed again.
+    if (send.key !== sendKey() || send.rawBefore !== bankRaw()) { setBankStatus('The set or your bank changed after that was worked out, so nothing was added. Press Review again.', true); return; }
+    if (C.bankUnreadable(bankRaw(), QB)) { setBankStatus(UNREADABLE, true); return; }
     var res = QB.importQuestions(send.questions, { sets: [{ name: send.setName, items: send.questions.map(function (q) { return q.id; }) }] });
     if (!res.ok) {
       setBankStatus(res.newer
@@ -834,11 +906,14 @@
         : (res.quota ? 'This browser’s storage is full, so nothing was added.' : 'This browser would not store the questions, so nothing was added.'), true);
       return;
     }
-    var setName = res.sets && res.sets.names && res.sets.names[0];
-    setBankStatus('Added ' + countOf(res.added, 'question') + ' to your question bank' + (res.updated ? ' and changed ' + res.updated : '') +
-      (setName ? ', saved as the set “' + setName + '”' : '') + '. ' + (setName ? 'It is on Quiz / Review Game Board under Sets.' : ''));
+    var setName = res.sets && res.sets.names && res.sets.names[0], parts = [];
+    if (res.added) parts.push('added ' + countOf(res.added, 'question'));
+    if (res.updated) parts.push('changed the words of ' + countOf(res.updated, 'question'));
+    if (setName) parts.push('saved the set “' + setName + '”');
+    var said = parts.length ? parts.join(', ') : 'nothing needed to change';
+    setBankStatus(said.charAt(0).toUpperCase() + said.slice(1) + '. ' + 'On Quiz / Review Game Board, open the Bank tab and choose “' + (setName || send.setName) + '” under Questions from.');
   });
-  els.setName.addEventListener('input', function () { closeReview(); });
+  els.setName.addEventListener('input', function () { setNameTyped = true; closeReview(); });
 
   /* ---------- the shared book list (read; a title is added only when questions are made) ---------- */
   function renderBookList() { if (window.BookTitles) BookTitles.fill(els.bookList); }

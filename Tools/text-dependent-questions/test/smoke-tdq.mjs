@@ -45,7 +45,8 @@ async function open(opts = {}) {
 const click = async (page, sel) => { await page.click(sel); await settle(page, 80); };
 const texts = page => page.$$eval('#qlist textarea', t => t.map(x => x.value));
 const pdfOf = async page => { await page.emulateMedia({ media: null }); return page.pdf({ preferCSSPageSize: true, printBackground: false }); };
-const mk = (name, extra = {}) => ({ name, title: '', kind: 'literature', band: '6-8', names: '', skills: ['main-idea', 'inference', 'theme'], depths: ['find', 'infer', 'judge'], count: 9,
+const sidOf = n => 'm' + [...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1e9, 7).toString(36).padStart(8, '0');
+const mk = (name, extra = {}) => ({ sid: sidOf(name), name, title: '', kind: 'literature', band: '6-8', names: '', skills: ['main-idea', 'inference', 'theme'], depths: ['find', 'infer', 'judge'], count: 9,
   showLabels: true, teacher: true, lines: { find: 3, infer: 4, judge: 6 }, nextN: 1, questions: [], ...extra });
 const seedStore = d => [['tdq:list', JSON.stringify([d.name])], ['tdq:current', d.name], ['tdq:data:' + d.name, JSON.stringify(d)]];
 const LONGTITLE = 'The Extraordinarily Long and Winding Account of How One Very Small Town Learned to Live Beside a River That Would Not Stay Put, Part Two';
@@ -242,7 +243,7 @@ try {
     await click(page, '#bankConfirmBtn');
     let b = await bank();
     eq([b.q.length, b.s], [4, [['Hatchet reading', 4]]], 'Add stores four questions and one set');
-    eq(b.q.map(q => q[0]), [1, 2, 3, 4].map(n => 'tdq:Hatchet set:' + n), 'ids are tdq:<name>:<n>');
+    eq(b.q.map(q => q[0]), [1, 2, 3, 4].map(n => 'tdq:' + sidOf('Hatchet set') + ':' + n), 'ids are tdq:<the set\u2019s own id>:<n>, not the name');
     ok(b.q.every(q => q[2] === 'Open response. Look for evidence from the text.' && q[3] === 'Hatchet' && q[4].length === 2), 'open-response note as the answer, the title as the unit, skill and depth as tags');
     ok((await page.$eval('#bankStatus', n => n.textContent)).startsWith('Added 4 questions'), 'the status says what was added');
     // a second send adds nothing
@@ -253,7 +254,7 @@ try {
     // an edited question changes the bank's copy, and says so first
     await page.fill('#qlist .qitem:nth-child(2) textarea', 'A rewritten question about the text?');
     t = await review();
-    ok(t.includes('1 question sent from this set before would be changed'), 'an edit is said before it changes the bank: ' + t);
+    ok(t.includes('1 question sent from this set before gets the new wording') && t.includes('stay as you left them'), 'an edit is said before it changes the bank: ' + t);
     await click(page, '#bankConfirmBtn');
     b = await bank();
     eq([b.q.length, b.q[1][1]], [4, 'A rewritten question about the text?'], 'the bank’s copy changed, none added');
@@ -282,6 +283,168 @@ try {
     ok((await page.$$eval('#bankSource option', o => o.map(x => x.textContent))).some(x => x.includes('Hatchet reading')), '030 lists the set');
     eq(page.__errs, [], 'no page errors');
     await page.context().close();
+  }
+
+
+  // ---- fix pass 1 ----
+  {
+    const bankOf = page => page.evaluate(() => ({ q: QuestionBank.list().map(q => [q.id, q.prompt, q.answer, q.unit, q.tags]), s: QuestionBank.namedSets().map(s => [s.name, s.items.length]) }));
+    const review = async page => { await click(page, '#bankSendBtn'); return page.$eval('#bankReviewText', t => t.textContent); };
+    const three = (name, extra = {}) => mk(name, { title: 'Hatchet', questions: [1, 2, 3].map(n => ({ n, text: `${name} question ${n}?`, skill: 'theme', depth: 'find', src: '', auto: '', ci: -1 })), nextN: 4, ...extra });
+
+    // 1. a reused name never touches another set's questions
+    {
+      const page = await open({ store: seedStore(three('New question set')) });
+      await click(page, '#bankSendBtn'); await click(page, '#bankConfirmBtn');
+      const first = await bankOf(page);
+      eq(first.q.length, 3, 'the first set sent three');
+      await click(page, '#delBtn');                                   // deletes the set (confirm accepted); the page opens a fresh one of the same name
+      eq(await page.$eval('#projName', i => i.value), 'New question set', 'the new set has the same name as the one deleted');
+      await page.fill('#titleIn', 'Holes'); await page.fill('#countIn', '3'); await page.dispatchEvent('#countIn', 'change');
+      await click(page, '#makeBtn');
+      const t = await review(page);
+      ok(t.includes('would add 3 questions') && !t.includes('would be changed') && !t.includes('gets the new wording') && !t.includes('no longer here'), 'the review says nothing untrue about the other set’s questions: ' + t);
+      await click(page, '#bankConfirmBtn');
+      const after = await bankOf(page);
+      eq(after.q.length, 6, 'six questions in the bank: nothing replaced');
+      eq(after.q.slice(0, 3), first.q, 'the first set’s three are exactly as they were');
+      ok(new Set(after.q.map(q => q[0])).size === 6, 'six different ids');
+      // a renamed set still updates its own questions
+      await page.fill('#projName', 'Holes set'); await page.dispatchEvent('#projName', 'change');
+      await page.fill('#qlist .qitem:nth-child(1) textarea', 'Reworded after the rename?');
+      const t2 = await review(page);
+      ok(t2.includes('1 question sent from this set before gets the new wording') && t2.includes('stays linked to this set if it was renamed') || t2.includes('stay linked to this set if it was renamed') || t2.includes('stays linked'), 'after a rename the review says its own questions are updated: ' + t2);
+      await click(page, '#bankConfirmBtn');
+      const ren = await bankOf(page);
+      eq([ren.q.length, ren.q.filter(q => q[1] === 'Reworded after the rename?').length], [6, 1], 'the renamed set updated its own question and added none');
+      await page.context().close();
+    }
+
+    // 2. a resend keeps what the teacher did in the bank
+    {
+      const page = await open({ store: seedStore(three('Keep set')) });
+      await click(page, '#bankSendBtn'); await click(page, '#bankConfirmBtn');
+      await page.evaluate(() => { const q = QuestionBank.list()[0]; QuestionBank.saveQuestion({ ...q, answer: 'MY OWN ANSWER', unit: 'My unit', tags: ['mine'] }); });
+      await page.fill('#qlist .qitem:nth-child(1) textarea', 'New words for the first?');
+      const t = await review(page);
+      ok(t.includes('stay as you left them'), 'the review says an answer, unit or tags changed in the bank stay');
+      await click(page, '#bankConfirmBtn');
+      const b = await bankOf(page);
+      eq([b.q[0][1], b.q[0][2], b.q[0][3], b.q[0][4]], ['New words for the first?', 'MY OWN ANSWER', 'My unit', ['mine']], 'only the words changed');
+      const st = await page.$eval('#bankStatus', n => n.textContent);
+      ok(/changed the words of 1 question/i.test(st) && !/Added 0/.test(st) && st.includes('Questions from'), 'the success line says what it did, never Added 0, and names Questions from: ' + st);
+      await page.context().close();
+    }
+
+    // 3. a damaged bank: nothing is stored
+    for (const bad of ['{broken', JSON.stringify({ v: 1, data: { questions: 'x' } }), JSON.stringify({ v: 1, data: { questions: [{ id: 'a', prompt: 'p', answer: 'a' }, null] } })]) {
+      const page = await open({ store: [...seedStore(three('Dam set')), ['gvb-question-bank', bad]] });
+      await click(page, '#bankSendBtn');
+      ok((await page.$eval('#bankStatus', n => n.textContent)).includes('cannot read') && !(await page.isVisible('#bankReview')), 'a damaged bank is refused at the review: ' + bad.slice(0, 30));
+      eq(await page.evaluate(() => localStorage.getItem('gvb-question-bank')), bad, 'and its bytes are untouched');
+      await page.context().close();
+    }
+
+    // 4. Undo keeps later work
+    {
+      const page = await open({ store: seedStore(three('Undo set', { questions: [1, 2, 3, 4, 5].map(n => ({ n, text: `Original ${n}?`, skill: 'theme', depth: 'find', src: '', auto: '', ci: -1 })), nextN: 6 })) });
+      await click(page, '#qlist .qitem:nth-child(3) button:has-text("Delete")');
+      await page.fill('#qlist .qitem:nth-child(4) textarea', 'Edited after the delete?');
+      await page.fill('#titleIn', 'A New Title');
+      await click(page, '#undoBtn');
+      eq(await texts(page), ['Original 1?', 'Original 2?', 'Original 3?', 'Original 4?', 'Edited after the delete?'], 'Undo puts the deleted question back in its place and keeps the edit made since');
+      eq(await page.$eval('#titleIn', i => i.value), 'A New Title', 'and the title');
+      // Clear, make, Undo
+      await click(page, '#clearBtn');
+      await page.fill('#countIn', '2'); await page.dispatchEvent('#countIn', 'change');
+      await click(page, '#makeBtn');
+      ok(await page.isVisible('#undoBtn'), 'making questions after Clear does not take Undo away');
+      await click(page, '#undoBtn');
+      const t = await texts(page);
+      eq([t.length, t.slice(0, 5)], [7, ['Original 1?', 'Original 2?', 'Original 3?', 'Original 4?', 'Edited after the delete?']], 'the old five come back in front of the two made after');
+      ok(await page.isHidden('#undoBtn'), 'nothing left to undo');
+      // Delete set, Undo delete set
+      await click(page, '#delBtn');
+      ok(await page.isVisible('#undoSetBtn'), 'Undo delete set appears');
+      await click(page, '#undoSetBtn');
+      eq([await page.$eval('#projName', i => i.value), (await texts(page)).length], ['Undo set', 7], 'the deleted set comes back whole');
+      await page.context().close();
+    }
+
+    // 5. the bank set's name follows the title until the teacher types one
+    {
+      const page = await open();
+      eq(await page.$eval('#setName', i => i.value), 'Text-dependent questions', 'no title: a sensible name, not New question set questions');
+      await page.fill('#titleIn', 'Holes'); eq(await page.$eval('#setName', i => i.value), 'Holes questions', 'the name follows the title');
+      await page.fill('#titleIn', 'Holes Two'); eq(await page.$eval('#setName', i => i.value), 'Holes Two questions', 'and follows it again');
+      await page.fill('#setName', 'Period 3 reading'); await page.fill('#titleIn', 'Another');
+      eq(await page.$eval('#setName', i => i.value), 'Period 3 reading', 'a name the teacher typed is kept');
+      const hint = await page.$eval('#bankCard', c => c.textContent);
+      ok(['Name Picker', 'QR Scavenger Hunt Builder', 'Bracket / Tournament Generator', 'Quiz / Review Game Board', 'Digital Escape Room / Puzzle Lock Builder', 'flashcards'].every(x => hint.includes(x)), 'the hint says where open questions work and where not');
+      await page.fill('#titleIn', 'Hatchet'); await click(page, '#makeBtn'); await click(page, '#bankSendBtn');
+      const t = await page.$eval('#bankReviewText', n => n.textContent);
+      ok(['Name Picker', 'Quiz / Review Game Board', 'Escape Room', 'flashcards'].every(x => t.includes(x)) && t.includes('no answers'), 'the review says it too');
+      await page.context().close();
+    }
+
+    // 7. titles that end in a quotation
+    for (const title of ['He said "Go"', 'Say “Yes”', 'Who Am I?', 'Stop!', 'Don\'t "Quit" Now']) {
+      const page = await open();
+      await page.fill('#titleIn', title); await page.selectOption('#bandSel', 'both');
+      await page.fill('#countIn', '30'); await page.dispatchEvent('#countIn', 'change');
+      await click(page, '#makeBtn');
+      const t = await texts(page);
+      ok(t.length >= 20 && t.every(x => !/"/.test(x) && (x.match(/“/g) || []).length === (x.match(/”/g) || []).length && !/\?”\?|!”[?!]/.test(x)), 'a title like ' + title + ' reads well in every question made: ' + t.find(x => /"/.test(x) || (x.match(/“/g) || []).length !== (x.match(/”/g) || []).length || /\?”\?/.test(x)));
+      if (/Go|Yes/.test(title)) ok(t.some(x => /‘(Go|Yes)’”/.test(x)), title + ' keeps its closing mark inside the quotation marks');
+      await page.context().close();
+    }
+
+    // 10. small things
+    {
+      const page = await open({ store: seedStore(three('Small set', { names: 'Mr. and Mrs. Smith' })) });
+      await click(page, '#presentBtn');
+      await page.focus('#presentExitBtn'); await page.keyboard.press('Space'); await settle(page, 150);
+      eq(await page.$eval('#presentStage', e => e.classList.contains('active')), false, 'Space on the focused Exit button leaves Present');
+      await click(page, '#presentBtn');
+      await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Space'); await settle(page, 100);
+      eq(await page.$eval('#presentPage', e => e.textContent), 'Question 2 of 3', 'Space elsewhere still moves on');
+      await click(page, '#presentExitBtn');
+      // an emptied question is kept on reload, left out of outputs, and says so
+      await page.fill('#qlist .qitem:nth-child(2) textarea', '');
+      ok(await page.isVisible('#qlist .qitem:nth-child(2) .hint'), 'an emptied question says it is left out');
+      await page.reload({ waitUntil: 'load' }); await settle(page, 200);
+      eq((await texts(page)).length, 3, 'an emptied question is still there after a reload');
+      ok((await page.$eval('#boardNote', n => n.textContent)).includes('2 questions'), 'the board counts the two with words');
+      await click(page, '#printQBtn');
+      eq(await page.$$eval('#printArea .tq', t => t.length), 2, 'the question sheet leaves the empty one out');
+      // Delete puts the focus somewhere sensible
+      await click(page, '#qlist .qitem:nth-child(1) button:has-text("Delete")');
+      ok(await page.evaluate(() => /^Delete$|^Make questions$/.test(document.activeElement.textContent)), 'after Delete the focus is on a button of the list or on Make questions, not on the page');
+      await page.context().close();
+    }
+    {
+      // a damaged or wrong-shaped record is not saved over; a record whose inner name is another set's never overwrites it
+      const good = JSON.stringify(mk('Good', { title: 'Good title' }));
+      const page = await open({ store: [['tdq:list', JSON.stringify(['Bad', 'Odd', 'Alias', 'Other', 'Good'])], ['tdq:current', 'Bad'], ['tdq:data:Bad', '[1,2'], ['tdq:data:Odd', '[1,2]'],
+        ['tdq:data:Alias', JSON.stringify(mk('Other', { title: 'Alias title', sid: 'sharedsid01' }))], ['tdq:data:Other', JSON.stringify(mk('Other', { title: 'Other title', sid: 'sharedsid01' }))], ['tdq:data:Good', good]] });
+      eq(await page.$eval('#projName', i => i.value), 'Alias', 'a damaged current record is not opened: the first readable set is');
+      for (const [k, w] of [['Bad', '[1,2'], ['Odd', '[1,2]']]) eq(await page.evaluate(k => localStorage.getItem('tdq:data:' + k), k), w, k + ' is untouched');
+      await page.selectOption('#projSwitch', 'Alias'); await settle(page, 100);
+      await page.fill('#titleIn', 'Edited in Alias'); await settle(page, 100);
+      eq(JSON.parse(await page.evaluate(() => localStorage.getItem('tdq:data:Other'))).title, 'Other title', 'a record whose inner name is another set’s does not overwrite that set');
+      const a = JSON.parse(await page.evaluate(() => localStorage.getItem('tdq:data:Alias'))), o = JSON.parse(await page.evaluate(() => localStorage.getItem('tdq:data:Other')));
+      eq([a.name, a.sid !== o.sid], ['Alias', true], 'it is saved under its own key and name, with an id of its own (two sets never share bank questions)');
+      await page.context().close();
+    }
+    {
+      const page = await open();
+      await page.selectOption('#kindSel', 'literature'); await page.fill('#namesIn', 'Mr. and Mrs. Smith');
+      await page.uncheck('#skillPicks input[value="inference"]'); await page.uncheck('#skillPicks input[value="theme"]'); await page.uncheck('#skillPicks input[value="main-idea"]'); await page.check('#skillPicks input[value="character"]');
+      await page.fill('#countIn', '4'); await page.dispatchEvent('#countIn', 'change'); await click(page, '#makeBtn');
+      const t = await texts(page);
+      ok(t.length && t.every(x => /Mr\. and Mrs\. Smith/.test(x)), 'Mr. and Mrs. Smith stays one name in every question: ' + t[0]);
+      await page.context().close();
+    }
   }
 
   // ---- 360 px, and text inside its box at three sizes ----

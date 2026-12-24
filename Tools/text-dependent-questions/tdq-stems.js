@@ -11,7 +11,7 @@
    stems never speak of characters or plot; literature stems never of a claim about facts.
 
    Each skill x depth x kind has four stems, two for grades 6-8 and two for grades 9-12 (192 in all).
-   A stem has two slots, filled by tdq-core.js: {title} (the text's title set in quotation marks,
+   Each question is drawn alone, so no stem refers to an earlier answer or question. A stem has two slots, filled by tdq-core.js: {title} (the text's title set in quotation marks,
    or "the text" when none is typed) and {character} / {character’s} (a typed name, or "the main
    character" when none is typed). A slot is always followed by a space, so a title that ends in ?
    or ! never meets the stem's own punctuation, and no stem begins with a slot.
@@ -58,18 +58,18 @@
     ['main-idea', 'find', 'literature', '9-12', 'Which passage in {title} most directly establishes what the work is centrally concerned with? Quote it.'],
     ['main-idea', 'find', 'literature', '9-12', 'What conflict or question does {title} return to again and again? Identify the passages where it recurs.'],
     ['main-idea', 'infer', 'literature', '6-8', 'What do you think {title} is mostly about? Use details from at least two parts of the text to explain.'],
-    ['main-idea', 'infer', 'literature', '6-8', 'Which details in {title} would change most if its big idea were different? Explain.'],
+    ['main-idea', 'infer', 'literature', '6-8', 'What ideas, objects or words come up more than once in {title}, and what big idea do they point to?'],
     ['main-idea', 'infer', 'literature', '9-12', 'What central concern does {title} develop, and how do details from different parts of the text build it?'],
     ['main-idea', 'infer', 'literature', '9-12', 'How do the opening and the ending of {title} together point to its central concern? Use evidence.'],
     ['main-idea', 'judge', 'literature', '6-8', 'A classmate says {title} is mostly about one event. Is that enough to explain the whole text? How do you know?'],
     ['main-idea', 'judge', 'literature', '6-8', 'Which details in {title} matter most to its main idea, and which matter least? Defend your choices with the text.'],
-    ['main-idea', 'judge', 'literature', '9-12', 'How well does the main idea you would state for {title} account for the whole text and not just one part? Defend your reading with evidence.'],
+    ['main-idea', 'judge', 'literature', '9-12', 'State the main idea of {title}. How well does it account for the whole text and not just one part? Defend your answer with evidence.'],
     ['main-idea', 'judge', 'literature', '9-12', 'Which part of {title} could a reader misread as its main idea, and why would that reading fall short? Use evidence.'],
     // ---- main idea, informational
     ['main-idea', 'find', 'informational', '6-8', 'Which sentence in {title} states the main idea most clearly? Copy it.'],
     ['main-idea', 'find', 'informational', '6-8', 'What is the topic of {title}, and which words in the text tell you?'],
     ['main-idea', 'find', 'informational', '9-12', 'Where does {title} state its central idea most directly? Quote the sentence or sentences.'],
-    ['main-idea', 'find', 'informational', '9-12', 'Which sentence in the opening of {title} tells readers what the rest of the text will explain? Quote it.'],
+    ['main-idea', 'find', 'informational', '9-12', 'Which sentence in the opening of {title}, if any, tells readers what the rest of the text will explain? Quote it.'],
     ['main-idea', 'infer', 'informational', '6-8', 'What is the main idea of {title}? Use at least two details from the text to explain.'],
     ['main-idea', 'infer', 'informational', '6-8', 'What do the details in {title} add up to? Use the text to explain what they have in common.'],
     ['main-idea', 'infer', 'informational', '9-12', 'How do the details across {title} work together to develop its central idea? Use evidence from at least three places.'],
@@ -94,7 +94,7 @@
     ['summary', 'judge', 'literature', '9-12', 'Which would make a stronger summary of {title}: one built around its events or one built around its main point? Defend your choice with evidence.'],
     // ---- summary, informational
     ['summary', 'find', 'informational', '6-8', 'What are the key points of {title}? List them in the order the text gives them.'],
-    ['summary', 'find', 'informational', '6-8', 'What are the main things {title} says about its topic? List them using the text.'],
+    ['summary', 'find', 'informational', '6-8', 'Which facts or examples does {title} give about its most important point? List them.'],
     ['summary', 'find', 'informational', '9-12', 'In what order does {title} present its key points? Cite where each appears.'],
     ['summary', 'find', 'informational', '9-12', 'What does the last paragraph of {title} say about the topic? Cite it.'],
     ['summary', 'infer', 'informational', '6-8', 'How would you summarize {title} in three sentences? Use only the most important points from the text.'],
@@ -115,8 +115,8 @@
     ['inference', 'infer', 'literature', '6-8', 'What can you tell about how {character} feels at an important moment in {title}? Use clues from the text.'],
     ['inference', 'infer', 'literature', '9-12', 'What does {title} imply about a situation or a relationship that it never states? Combine at least two details to show how you know.'],
     ['inference', 'infer', 'literature', '9-12', 'What does a character’s silence or action at one moment in {title} reveal that the text never states? Use evidence.'],
-    ['inference', 'judge', 'literature', '6-8', 'Which clue in {title} gives the strongest evidence for what you inferred? Explain why it is stronger than the others.'],
-    ['inference', 'judge', 'literature', '6-8', 'What other inference could a reader make from the same details in {title}? Which one does the text support better? Explain.'],
+    ['inference', 'judge', 'literature', '6-8', 'What is one thing {title} hints at but never says? Which clue is the strongest evidence for it, and why?'],
+    ['inference', 'judge', 'literature', '6-8', 'Choose a detail in {title} that could be understood in two ways. Which way does the text support better? Explain.'],
     ['inference', 'judge', 'literature', '9-12', 'How well supported is the most important inference a reader can make from {title}? Weigh the evidence for it and against it.'],
     ['inference', 'judge', 'literature', '9-12', 'Where could a reader draw a wrong inference from {title}, and what in the text corrects it? Use evidence.'],
     // ---- inference, informational
@@ -128,8 +128,8 @@
     ['inference', 'infer', 'informational', '6-8', 'What cause or reason does {title} suggest without stating it? Use facts from the text to explain.'],
     ['inference', 'infer', 'informational', '9-12', 'What conclusion does {title} lead readers toward without stating it? Combine at least two pieces of evidence to show how you know.'],
     ['inference', 'infer', 'informational', '9-12', 'What does the writer of {title} assume the reader already knows, and what in the text shows it?'],
-    ['inference', 'judge', 'informational', '6-8', 'Which fact in {title} gives the strongest evidence for what you concluded? Explain why it is stronger than the others.'],
-    ['inference', 'judge', 'informational', '6-8', 'What other conclusion could a reader draw from the same facts in {title}? Which one does the text support better? Explain.'],
+    ['inference', 'judge', 'informational', '6-8', 'What is one conclusion {title} supports but never states? Which fact is the strongest evidence for it, and why?'],
+    ['inference', 'judge', 'informational', '6-8', 'Choose a fact in {title} that could lead to two different conclusions. Which one does the text support better? Explain.'],
     ['inference', 'judge', 'informational', '9-12', 'How sound is the conclusion {title} leads most readers toward? Weigh the evidence the text gives for and against it.'],
     ['inference', 'judge', 'informational', '9-12', 'Where might a reader draw an unsupported conclusion from {title}, and what in the text limits it? Use evidence.'],
 
@@ -137,13 +137,13 @@
     ['theme', 'find', 'literature', '6-8', 'Which line in {title} sums up what a character or the speaker comes to understand? Copy it.'],
     ['theme', 'find', 'literature', '6-8', 'Which sentence in {title} comes closest to saying what the lesson of the text is? Copy it, or explain why none does.'],
     ['theme', 'find', 'literature', '9-12', 'Which passage near the end of {title} best sums up its larger idea? Quote it.'],
-    ['theme', 'find', 'literature', '9-12', 'Which repeated words, images or situations in {title} point to a larger idea? Quote at least two examples.'],
+    ['theme', 'find', 'literature', '9-12', 'Where in {title} does a character or speaker state an idea about how people should live or act? Quote it.'],
     ['theme', 'infer', 'literature', '6-8', 'What lesson or message about life does {title} send? Use events from the text to explain.'],
     ['theme', 'infer', 'literature', '6-8', 'What, if anything, does {character} learn by the end of {title}, and how does the text show it?'],
     ['theme', 'infer', 'literature', '9-12', 'What theme does {title} develop, and how do its events, characters and images build it? Cite evidence from at least two places.'],
     ['theme', 'infer', 'literature', '9-12', 'What view of human experience does {title} offer? Show how details across the text shape it.'],
     ['theme', 'judge', 'literature', '6-8', 'Which lesson in {title} does the text develop most strongly? Use the text to defend your choice.'],
-    ['theme', 'judge', 'literature', '6-8', 'How well does the evidence in {title} back up the lesson you chose? Explain.'],
+    ['theme', 'judge', 'literature', '6-8', 'What lesson does {title} teach, and how well does the text back it up? Explain with evidence.'],
     ['theme', 'judge', 'literature', '9-12', 'How convincingly does {title} develop its theme? Evaluate the evidence the text offers and whether it earns its message.'],
     ['theme', 'judge', 'literature', '9-12', 'Where does {title} complicate or challenge its own message? Cite evidence for what you find.'],
     // ---- theme or message, informational
@@ -152,11 +152,11 @@
     ['theme', 'find', 'informational', '9-12', 'Which passages in {title} most directly state what the writer wants readers to understand or do? Quote them.'],
     ['theme', 'find', 'informational', '9-12', 'Which repeated words or ideas in {title} point to a larger message? Quote at least two examples.'],
     ['theme', 'infer', 'informational', '6-8', 'What message does the writer of {title} want readers to take away about the topic? Use facts from the text to explain.'],
-    ['theme', 'infer', 'informational', '6-8', 'What lesson about the topic does {title} want readers to keep? Use details to explain.'],
-    ['theme', 'infer', 'informational', '9-12', 'What does {title} suggest about why its topic matters beyond the facts given? Show how you know.'],
+    ['theme', 'infer', 'informational', '6-8', 'Why does the topic of {title} matter, according to the clues in the text? Use details to explain.'],
+    ['theme', 'infer', 'informational', '9-12', 'How does the writer of {title} connect its topic to a larger issue or question? Show where the text does it.'],
     ['theme', 'infer', 'informational', '9-12', 'What does the writer of {title} want readers to feel, think or do, and what in the text shows it?'],
     ['theme', 'judge', 'informational', '6-8', 'Which idea in {title} is most important for readers to remember? Use the text to defend your choice.'],
-    ['theme', 'judge', 'informational', '6-8', 'How well does the evidence in {title} back up the message you chose? Explain.'],
+    ['theme', 'judge', 'informational', '6-8', 'What message does {title} leave with readers, and how well do its facts back it up? Explain.'],
     ['theme', 'judge', 'informational', '9-12', 'How convincingly does {title} lead readers to its larger message? Evaluate the evidence the text offers.'],
     ['theme', 'judge', 'informational', '9-12', 'Where does {title} stop short of fully supporting its larger message? Cite evidence for what you find.'],
 
@@ -177,9 +177,9 @@
     // ---- word choice, literature
     ['word-choice', 'find', 'literature', '6-8', 'Find a word or phrase in {title} that creates a strong picture in your mind. Copy it.'],
     ['word-choice', 'find', 'literature', '6-8', 'Which words in {title} tell you how a place or a moment feels? Copy two.'],
-    ['word-choice', 'find', 'literature', '9-12', 'Identify a figure of speech in {title}, such as a simile, a metaphor or personification, and quote it.'],
+    ['word-choice', 'find', 'literature', '9-12', 'Identify a figure of speech in {title}, if there is one, such as a simile, a metaphor or personification, and quote it.'],
     ['word-choice', 'find', 'literature', '9-12', 'Which words in {title} repeat or echo each other? Quote them.'],
-    ['word-choice', 'infer', 'literature', '6-8', 'Why do you think the author chose one particular word or phrase in {title}? Explain what it makes you picture or feel.'],
+    ['word-choice', 'infer', 'literature', '6-8', 'Choose one word or phrase in {title}. Why do you think the author chose it? Explain what it makes you picture or feel.'],
     ['word-choice', 'infer', 'literature', '6-8', 'What does one figure of speech in {title} help you understand? Explain with the words from the text.'],
     ['word-choice', 'infer', 'literature', '9-12', 'How does the author’s diction in {title} shape the tone of one passage? Analyze two or three words.'],
     ['word-choice', 'infer', 'literature', '9-12', 'What associations does a key word or phrase in {title} carry beyond its plain meaning? Explain with evidence.'],
@@ -193,7 +193,7 @@
     ['word-choice', 'find', 'informational', '9-12', 'Identify a key term in {title} that the writer defines or repeats, and quote the definition or the repetitions.'],
     ['word-choice', 'find', 'informational', '9-12', 'Which words in {title} give the topic a positive or a negative feeling? Quote them.'],
     ['word-choice', 'infer', 'informational', '6-8', 'What does one hard word in {title} mean? Use the words around it to explain how you know.'],
-    ['word-choice', 'infer', 'informational', '6-8', 'Why do you think the writer chose one particular word or phrase in {title}? Explain what it makes the reader think or feel.'],
+    ['word-choice', 'infer', 'informational', '6-8', 'Choose one word or phrase in {title}. Why do you think the writer chose it? Explain what it makes the reader think or feel.'],
     ['word-choice', 'infer', 'informational', '9-12', 'What tone does the writer set in {title}, and which specific words create it? Analyze two or three.'],
     ['word-choice', 'infer', 'informational', '9-12', 'How does the connotation of a key word or phrase in {title} shape what the reader believes about the topic? Explain with evidence.'],
     ['word-choice', 'judge', 'informational', '6-8', 'Which word or phrase in {title} does the most to help the reader understand the topic? Explain why it works best.'],
@@ -210,7 +210,7 @@
     ['structure', 'infer', 'literature', '6-8', 'How does the beginning of {title} connect to the end? Use details from both parts to explain.'],
     ['structure', 'infer', 'literature', '9-12', 'How does the order in which {title} reveals information shape what the reader understands at each point? Cite evidence.'],
     ['structure', 'infer', 'literature', '9-12', 'If {title} shifts in time or place, what does the shift do to the meaning of what follows? Show how you know.'],
-    ['structure', 'judge', 'literature', '6-8', 'Which part of {title}, its beginning, middle or end, matters most to the whole text? Defend your choice with evidence.'],
+    ['structure', 'judge', 'literature', '6-8', 'Which matters most to the whole of {title}: the beginning, the middle or the end? Defend your choice with evidence.'],
     ['structure', 'judge', 'literature', '6-8', 'How well do the parts of {title} fit together? Use evidence to explain.'],
     ['structure', 'judge', 'literature', '9-12', 'How effective is the way {title} is organized? Evaluate with evidence how the structure adds to its meaning.'],
     ['structure', 'judge', 'literature', '9-12', 'What would change in {title} if two of its major parts traded places? Use the text to defend your answer.'],
@@ -222,7 +222,7 @@
     ['structure', 'infer', 'informational', '6-8', 'Why do you think the writer put the sections of {title} in this order? Use the text to explain.'],
     ['structure', 'infer', 'informational', '6-8', 'How does the first paragraph of {title} connect to the last? Use details from both to explain.'],
     ['structure', 'infer', 'informational', '9-12', 'How does the organization of {title} help the reader follow a complex idea? Cite evidence from at least two sections.'],
-    ['structure', 'infer', 'informational', '9-12', 'How do the sections of {title} build on one another? Show how each depends on the one before it.'],
+    ['structure', 'infer', 'informational', '9-12', 'How do the sections of {title} build on one another, if they do? Show the connections with evidence.'],
     ['structure', 'judge', 'informational', '6-8', 'Which section of {title} is the most important to the whole text? Defend your choice with evidence.'],
     ['structure', 'judge', 'informational', '6-8', 'How well do the sections of {title} fit together? Use evidence to explain.'],
     ['structure', 'judge', 'informational', '9-12', 'How effective is the structure {title} uses for its purpose? Evaluate with evidence from the text.'],
@@ -260,8 +260,8 @@
     ['argument', 'find', 'informational', '6-8', 'What reasons or facts does the writer of {title} give to support the claim? List them from the text.'],
     ['argument', 'find', 'informational', '9-12', 'Where does {title} state its main claim, and what evidence does it offer for it? Quote both.'],
     ['argument', 'find', 'informational', '9-12', 'Which counterclaim or opposing view, if any, does {title} mention? Quote the passage.'],
-    ['argument', 'infer', 'informational', '6-8', 'Why do you think the writer included a certain fact or example in {title}? Use the text to explain.'],
-    ['argument', 'infer', 'informational', '6-8', 'What reasons does the writer of {title} expect to change readers’ minds? Use the text to explain.'],
+    ['argument', 'infer', 'informational', '6-8', 'Choose one fact or example in {title}. Why do you think the writer included it? Use the text to explain.'],
+    ['argument', 'infer', 'informational', '6-8', 'Which reasons in {title} seem meant to change readers’ minds? Use the text to explain how you know.'],
     ['argument', 'infer', 'informational', '9-12', 'How does the writer of {title} connect the evidence to the claim? Trace the reasoning with evidence from the text.'],
     ['argument', 'infer', 'informational', '9-12', 'What must a reader accept for the writer’s claim in {title} to hold? Show where the text relies on it.'],
     ['argument', 'judge', 'informational', '6-8', 'Which reason in {title} is the strongest, and which is the weakest? Explain how you know.'],
@@ -269,6 +269,22 @@
     ['argument', 'judge', 'informational', '9-12', 'How sound is the reasoning in {title}? Evaluate whether the evidence is relevant and sufficient, citing the text.'],
     ['argument', 'judge', 'informational', '9-12', 'How well does {title} answer the strongest objection to its claim, if it addresses one at all? Evaluate with evidence from the text.']
   ];
+
+  /* Near twins: two stems of one cell that ask almost the same thing. generate() never deals one while the
+     other is in the list, unless nothing else is left (so Both bands never puts a pair side by side). */
+  var TWINS = [
+    ['main-idea:find:literature:1', 'main-idea:find:literature:3'],
+    ['main-idea:find:literature:2', 'main-idea:find:literature:4'],
+    ['main-idea:find:informational:1', 'main-idea:find:informational:3'],
+    ['summary:find:literature:1', 'summary:find:literature:3'],
+    ['summary:infer:literature:1', 'summary:infer:literature:3'],
+    ['summary:infer:literature:2', 'summary:infer:literature:4'],
+    ['inference:infer:literature:1', 'inference:infer:literature:3'],
+    ['inference:infer:informational:1', 'inference:infer:informational:3'],
+    ['argument:find:informational:1', 'argument:find:informational:3']
+  ];
+  var TWIN_OF = {};
+  TWINS.forEach(function (p) { TWIN_OF[p[0]] = p[1]; TWIN_OF[p[1]] = p[0]; });
 
   var STEMS = [], seen = {};
   ROWS.forEach(function (r) {
@@ -292,7 +308,7 @@
   }
 
   global.TdqStems = {
-    DEPTHS: DEPTHS, SKILLS: SKILLS, KINDS: KINDS, BANDS: BANDS, STEMS: STEMS,
+    TWINS: TWINS, TWIN_OF: TWIN_OF, DEPTHS: DEPTHS, SKILLS: SKILLS, KINDS: KINDS, BANDS: BANDS, STEMS: STEMS,
     skillOf: skillOf, depthOf: depthOf, byId: byId, skillsFor: skillsFor, pairs: pairs
   };
 })(typeof window !== 'undefined' ? window : globalThis);

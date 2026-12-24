@@ -154,9 +154,95 @@ const r = C.normalize({ name: 'A', title: 't'.repeat(500), kind: 'bogus', band: 
   lines: { find: 0, infer: 99, judge: 'a' }, questions: [{ text: 'Q1', skill: 'theme', depth: 'find', n: 4 }, { text: '', skill: 'theme', depth: 'find' }, { text: 'Q2', skill: 'theme', depth: 'find', n: 4 }, { text: 'Q3', skill: 'nope', depth: 'find' }] }, 'B');
 eq(r.title.length, 120, 'title cut'); eq(r.kind, 'literature', 'kind default'); eq(r.skills, ['theme', 'argument'], 'skills kept in order, unknown dropped');
 eq(r.depths, ['judge'], 'depths'); eq(r.count, 30, 'count capped'); eq(r.lines, { find: 1, infer: 10, judge: 6 }, 'lines');
-eq(r.questions.map(q => [q.n, q.text]), [[4, 'Q1'], [5, 'Q2']], 'blank and unknown dropped, repeated number renumbered');
-eq(r.nextN, 6, 'nextN above every number');
+eq(r.questions.map(q => [q.n, q.text]), [[4, 'Q1'], [5, ''], [6, 'Q2']], 'an emptied question is kept (not deleted on reload), unknown skill dropped, repeated number renumbered');
+eq(r.nextN, 7, 'nextN above every number');
+ok(/^[a-z0-9]{6,16}$/.test(r.sid) && C.normalize({ sid: 'abc123xyz' }, 'q').sid === 'abc123xyz' && C.normalize({ sid: '../x' }, 'q').sid !== '../x', 'a set keeps its own id; a junk one is replaced');
 eq(C.normalize(null, 'Z').name, 'Z', 'junk becomes a blank set');
+
+// ---- fix pass 1
+// each question is drawn alone: no stem refers to an earlier answer or question
+for (const s of S.STEMS) ok(!/\b(you inferred|you concluded|you drew|your inference|the lesson you|the message you|you picked|your earlier|your first answer)\b/i.test(s.text), 'a stem refers to an earlier answer: ' + s.text);
+// twins exist, are in one cell, and are never dealt together while anything else is left
+for (const [a, b] of S.TWINS) { ok(S.byId(a) && S.byId(b), 'twin ids exist ' + a + ' ' + b); ok(a.split(':').slice(0, 3).join() === b.split(':').slice(0, 3).join(), 'twins share a cell'); }
+eq(S.TWINS.length, 9, 'nine pairs of twins');
+for (const [a, b] of S.TWINS) {
+  const [sk, dp, kd] = a.split(':');
+  let together = 0;
+  for (let i = 0; i < 60; i++) {
+    const g = C.generate({ kind: kd, band: 'both', skills: [sk], depths: [dp], title: '', names: '', count: 2, have: [], nextN: 1 });
+    const ids = g.questions.map(q => q.src);
+    if (ids.includes(a) && ids.includes(b)) together++;
+  }
+  eq(together, 0, 'with two of four wanted, twins ' + a + ' and ' + b + ' never come together');
+  const all = C.generate({ kind: kd, band: 'both', skills: [sk], depths: [dp], title: '', names: '', count: 4, have: [], nextN: 1 });
+  eq(all.made, 4, 'but when the pool is used up they are dealt');
+  // one twin already in the list holds the other back
+  const have = [{ n: 1, text: 'x', skill: sk, depth: dp, src: a, auto: '', ci: -1 }];
+  const g2 = C.generate({ kind: kd, band: 'both', skills: [sk], depths: [dp], title: '', names: '', count: 1, have, nextN: 2 });
+  ok(!g2.questions.some(q => q.src === b), 'the second twin is not dealt while the first is in the list');
+}
+// titles: closing quotation marks, nesting, apostrophes, ? and ! at the end, in every stem
+const T = (t, w) => eq(C.cleanTitle(t), w, 'cleanTitle ' + JSON.stringify(t));
+T('He said "Go"', 'He said ‘Go’');
+T('Say “Yes”', 'Say ‘Yes’');
+T('"The Giver"', 'The Giver');
+T('“The Giver”', 'The Giver');
+T('"Go" he said "Stop"', '‘Go’ he said ‘Stop’');
+T('Don\'t Look Back', 'Don’t Look Back');
+T('Who Am I?', 'Who Am I?');
+T('Say “Why?”', 'Say ‘Why?’');
+const TITLES = ['He said "Go"', 'Say “Yes”', 'The "Real" Story', 'Don\'t Look Back', 'Who Am I?', 'Stop!', 'Say “Why?”', '"Quoted"', '“Curly”', 'y'.repeat(120) + '"z"'];
+for (const s of S.STEMS) for (const title of TITLES) {
+  const t = C.fill(s.text, { title, name: 'James' });
+  const open = (t.match(/“/g) || []).length, close = (t.match(/”/g) || []).length;
+  ok(open === close, 'unbalanced double quotation marks: ' + t);
+  ok(!/\?”\?|!”[?!]|[?!]’”[?!]/.test(t), 'doubled mark: ' + t);
+  ok(!/["]/.test(t), 'a straight quotation mark is left: ' + t);
+  ok(!/[{}]/.test(t), 'slot left: ' + t);
+}
+eq(C.fill('Find it in {title}? Copy.', { title: 'Say “Why?”' }), 'Find it in “Say ‘Why?’” Copy.', 'a title ending in an inner question keeps one mark');
+eq(C.parseNames('Mr. and Mrs. Smith'), ['Mr. and Mrs. Smith'], 'Mr. and Mrs. Smith is one name');
+eq(C.parseNames('Dr. and Mrs. Jones, Jem and Scout'), ['Dr. and Mrs. Jones', 'Jem', 'Scout'], 'other names still split');
+// the bank: ids by the set's own id, never by its name
+const d1 = C.blankDoc('New question set'), d2 = C.blankDoc('New question set');
+ok(d1.sid !== d2.sid, 'two blank sets have different ids');
+d1.questions = [{ n: 1, text: 'Q one?', skill: 'theme', depth: 'find', src: '', auto: '', ci: -1 }, { n: 2, text: '', skill: 'theme', depth: 'find', src: '', auto: '', ci: -1 }];
+d2.questions = [{ n: 1, text: 'Another set’s question?', skill: 'theme', depth: 'find', src: '', auto: '', ci: -1 }];
+const b1 = C.bankQuestions(d1, []), b2 = C.bankQuestions(d2, []);
+eq(b1.length, 1, 'an emptied question is not sent');
+ok(b1[0].id !== b2[0].id && b1[0].id === 'tdq:' + d1.sid + ':1', 'the same name and the same number in two sets are two bank ids');
+const d1r = JSON.parse(JSON.stringify(d1)); d1r.name = 'Renamed';
+eq(C.bankQuestions(d1r, [])[0].id, b1[0].id, 'a renamed set keeps its ids');
+const inBank = [{ id: b1[0].id, prompt: 'Q one?', answer: 'MY OWN ANSWER', unit: 'My unit', tags: ['mine'], points: 3 }];
+d1.questions[0].text = 'Q one, reworded?';
+const keep = C.bankQuestions(d1, inBank)[0];
+eq([keep.prompt, keep.answer, keep.unit, keep.tags, keep.points], ['Q one, reworded?', 'MY OWN ANSWER', 'My unit', ['mine'], 3], 'a resend changes only the words: the answer, unit, tags and points the teacher set stay');
+eq(C.defaultSetName({ title: 'Hatchet', name: 'New question set' }), 'Hatchet questions', 'set name from the title');
+eq(C.defaultSetName({ title: '', name: 'New question set' }), 'Text-dependent questions', 'no title, default name: never "New question set questions"');
+eq(C.defaultSetName({ title: '', name: 'New question set (2)' }), 'Text-dependent questions', 'nor with a (2)');
+eq(C.defaultSetName({ title: '', name: 'Period 3 reading' }), 'Period 3 reading questions', 'no title, own name');
+eq(C.defaultSetName({ title: '', name: 'Hatchet questions' }), 'Hatchet questions', 'a name that already says questions');
+const QBs = { list: () => [{}, {}], namedSets: () => [{}] };
+const wrap = d => JSON.stringify({ v: 1, data: d });
+eq([C.bankUnreadable(null, QBs), C.bankUnreadable('', QBs), C.bankUnreadable('{broken', QBs), C.bankUnreadable(wrap({ questions: 'x' }), QBs), C.bankUnreadable(wrap({ questions: [{}, {}], sets: [{}] }), QBs),
+  C.bankUnreadable(wrap({ questions: [{}, {}, {}] }), QBs), C.bankUnreadable(wrap({ questions: [null, {}] }), QBs), C.bankUnreadable(wrap({ questions: [{ prompt: 5 }, {}] }), QBs), C.bankUnreadable(wrap({ sets: 3 }), QBs)],
+  [false, false, true, true, false, true, true, true, true], 'a damaged bank is told from a good one');
+// undo keeps later work
+{
+  const qs = [1, 2, 3, 4].map(n => ({ n, text: 'q' + n }));
+  const op = C.removeAt(qs, 1);
+  qs[0].text = 'edited'; qs.push({ n: 5, text: 'new' }); qs.splice(1, 1);
+  C.restoreDelete(qs, op);
+  eq(qs.map(q => q.n + ':' + q.text), ['1:edited', '2:q2', '4:q4', '5:new'], 'Undo of a delete puts the question after the one it followed, and keeps what was done since');
+  const q2 = [1, 2].map(n => ({ n, text: 'q' + n })), c = C.clearAll(q2);
+  q2.push({ n: 3, text: 'made after' });
+  eq(C.restoreClear(q2, c), 2, 'Undo of a clear brings back two');
+  eq(q2.map(q => q.n), [1, 2, 3], 'in front of the ones made after');
+  eq(C.restoreClear(q2, c), 0, 'twice brings nothing back twice');
+  const q3 = [{ n: 1, text: 'a' }, { n: 2, text: 'b' }], op3 = C.removeAt(q3, 0);
+  C.restoreDelete(q3, op3);
+  eq(q3.map(q => q.n), [1, 2], 'the first question comes back first');
+}
 
 console.log(`tdq-stems.test: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
