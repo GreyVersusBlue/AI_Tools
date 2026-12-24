@@ -22,20 +22,22 @@
   var SCARVES = good('scarf', 'scarves', 'scarves', 'Scarves');
 
   var PRESETS = [
-    { id: 'grain-machines', title: 'Grain and machines', blurb: 'Aurelia makes more grain per worker and Brightmoor more machines per worker, and each has the lower opportunity cost in its own good.',
+    { id: 'grain-machines', title: 'Grain and machines', blurb: 'Aurelia and Brightmoor grow grain and build machines, with 10 workers each. What should each country make?', teacher: 'The countries of 050\'s trade negotiation, with its numbers. Each has the lower opportunity cost in its own good: Aurelia makes more grain per worker, Brightmoor more machines per worker.',
       spec: { goods: { a: GRAIN, b: MACHINES }, countries: [country('Aurelia', 10, 10, 1), country('Brightmoor', 10, 4, 2)] } },
-    { id: 'better-at-both', title: 'One country better at both', blurb: 'Tessara makes more of both goods per worker, yet each country still has a comparative advantage in one good.',
+    { id: 'better-at-both', title: 'One country better at both', blurb: 'Tessara (10 workers) and Wynmark (20 workers) catch fish and weave cloth. What should each country make?', teacher: 'Tessara makes more of both goods per worker, yet each country still has a comparative advantage in one good.',
       spec: { goods: { a: FISH, b: CLOTH }, countries: [country('Tessara', 10, 3, 3), country('Wynmark', 20, 1, 2)] } },
-    { id: 'different-sizes', title: 'A small country and a large one', blurb: 'Highmere has four times the workers of Lowfen. The countries make the same wheat per worker, so only Lowfen has an absolute advantage (in pottery).',
+    { id: 'different-sizes', title: 'A small country and a large one', blurb: 'Lowfen (10 workers) and Highmere (40 workers) grow wheat and make pottery. What should each country make?', teacher: 'Highmere has four times the workers of Lowfen. The countries make the same wheat per worker, so only Lowfen has an absolute advantage (in pottery).',
       spec: { goods: { a: WHEAT, b: POTTERY }, countries: [country('Lowfen', 10, 2, 5), country('Highmere', 40, 2, 1)] } },
-    { id: 'mirror', title: 'Each is better at one good', blurb: 'Two countries of the same size whose strengths are mirror images, with a rate of one for one.',
+    { id: 'mirror', title: 'Each is better at one good', blurb: 'Corvane and Dellmar (8 workers each) pick apples and keep bees. What should each country make?', teacher: 'Two countries of the same size whose strengths are mirror images, with a rate of one for one.',
       spec: { goods: { a: APPLES, b: HONEY }, countries: [country('Corvane', 8, 1, 2), country('Dellmar', 8, 2, 1)] } },
-    { id: 'equal-costs', title: 'What if the costs are equal?', blurb: 'Ostrel makes more of both goods per worker, but the two countries give up the same amount, so there is no gain from trade.',
+    { id: 'equal-costs', title: 'What if the costs are equal?', blurb: 'Ostrel and Quillon (10 workers each) bake bread and knit scarves. What should each country make?', teacher: 'Ostrel makes more of both goods per worker, but the two countries give up the same amount, so there is no gain from trade.',
       spec: { goods: { a: LOAVES, b: SCARVES }, countries: [country('Ostrel', 10, 6, 3), country('Quillon', 10, 4, 2)] } }
   ];
 
+  /* what the menu and the board's name say: the two countries, nothing of what the scenario is for */
+  function label(p) { return p.spec.countries[0].name + ' and ' + p.spec.countries[1].name; }
   function byId(id) { for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i]; return null; }
   function copy(spec) { return JSON.parse(JSON.stringify(spec)); }
-  root.PpfPresets = { PRESETS: PRESETS, byId: byId, copy: copy };
+  root.PpfPresets = { PRESETS: PRESETS, byId: byId, label: label, copy: copy };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.PpfPresets;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));

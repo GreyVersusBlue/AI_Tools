@@ -19,10 +19,10 @@
     if (!M.tradeRange(spec).exists) return null;
     if (rate && M.validRate(rate) && typeof lots === 'number') {
       var r = M.afterTrade(spec, rate, lots);
-      if (r.ok && lots >= 1) return { rate: { p: rate.p, q: rate.q }, lots: lots, res: r };
+      if (r.ok && lots >= 1) return { rate: { p: rate.p, q: rate.q }, lots: lots, res: r, fromBoard: true };
     }
     var d = M.defaultTrade(spec);
-    return { rate: d.rate, lots: d.lots, res: M.afterTrade(spec, d.rate, d.lots) };
+    return { rate: d.rate, lots: d.lots, res: M.afterTrade(spec, d.rate, d.lots), fromBoard: false };
   }
   /* A rate below the lower cost, for the question "would they agree?": half of it. */
   function lowRate(spec) {
@@ -32,6 +32,15 @@
     return { p: f.n, q: f.d };
   }
 
+  /* The answer to "is this country better off?", true in every case: yes only if it has no less of either good and is
+     outside its frontier; "gains nothing" on its frontier; and where it has less of a good the comparison alone cannot say. */
+  function betterOff(spec, res, i) {
+    var name = nm(spec, i), less = M.lessOf(spec, res, i), g = res.gain[i];
+    var diff = M.diffWords(spec.goods.a, g.a) + ' and ' + M.diffWords(spec.goods.b, g.b);
+    if (res.side[i] === 'on') return 'No: ' + name + ' has ' + diff + ' than with no trade, and its point is on its own frontier, so it gains nothing from trade at ' + M.rateWords(spec, res.rate) + '.';
+    if (less) return name + ' is outside its own frontier, but has ' + diff + ' than with no trade. With less ' + less + ' it is not simply better off: the comparison with the no-trade point alone cannot say.';
+    return 'Yes: ' + name + ' has ' + diff + ' than with no trade' + (res.moreOfBoth[i] ? ', more of both goods' : '') + ', and its point is outside its own frontier.';
+  }
   function build(spec, rate, lots) {
     var A = spec.goods.a, B = spec.goods.b, n0 = nm(spec, 0), n1 = nm(spec, 1);
     var rg = M.tradeRange(spec), equal = !rg.exists;
@@ -59,7 +68,7 @@
 
     Q('Complete the table. The cost of 1 ' + A.one + ' is the number of ' + B.many + ' given up to make it; the cost of 1 ' + B.one + ' is the number of ' + A.many + ' given up to make it.', 0,
       [0, 1].map(function (i) { return M.frontierWords(spec, i) + ' ' + M.costWords(spec, i); }).join(' '));
-    Q('On each graph, mark the most ' + A.short + ' and the most ' + B.short + ' the country can make, and join the two points with a ruler. This line is its frontier. (A straight line is a simplification: it assumes the cost of one good in terms of the other stays the same.) Then mark the point with no trade, where half the workers make each good, and write its amounts here for each country.', 2,
+    Q('On each graph, mark the most ' + A.short + ' and the most ' + B.short + ' the country can make, and join the two points with a ruler. This line is its frontier: the most the country can make, and any point under it can be made too. (A straight line is a simplification: it assumes the cost of one good in terms of the other stays the same.) Then mark the point with no trade, where each country spends half its workers\u2019 time on each good, and write its amounts here for each country.', 2,
       'Each frontier joins its two end points. ' + M.startWords(spec, 0) + ' ' + M.startWords(spec, 1));
     Q('Which country has the absolute advantage in ' + A.short + '? In ' + B.short + '? Say what absolute advantage compares.', 3,
       M.absoluteWords(spec, 'a') + ' ' + M.absoluteWords(spec, 'b') + ' ' + M.absoluteNote() + (M.bothWords(spec) ? ' ' + M.bothWords(spec) : ''));
@@ -73,7 +82,7 @@
       Q('Which country has the comparative advantage in ' + A.short + '? In ' + B.short + '? Use the opportunity costs to explain. Can one country have it in both goods?', 4,
         M.comparativeWords(spec, 'a') + ' ' + M.comparativeWords(spec, 'b') + ' A country can have the absolute advantage in both goods but never the comparative advantage in both, because the cost of one good is the reciprocal of the cost of the other.');
       Q('Each country now makes only the good it has the comparative advantage in. How much of each good does each country make? Mark each point on its graph.', 2,
-        M.specializeWords(spec, 0) + ' ' + M.specializeWords(spec, 1));
+        M.specializeWords(spec, 0) + ' ' + M.specializeWords(spec, 1) + (M.largerWarning(spec) ? ' ' + M.worldLossWords(spec) : ''));
       var lotText = trade.lots === 1 ? 'once' : trade.lots + ' times';
       Q('The countries trade at this rate: ' + M.rateWords(spec, trade.rate) + '. They make that trade ' + lotText + '. How much does ' + nm(spec, E) + ' sell, and how much does it get? How much of each good does each country have afterwards? Mark each new point on its graph.', 4,
         M.tradeWords(spec, res) + ' ' + M.worldWords(spec, res));
@@ -83,7 +92,7 @@
           return poss(nm(spec, i)) + ' point is ' + (s === 'outside' ? 'outside' : s === 'on' ? 'on' : 'inside') + ' its own frontier' + (s === 'outside' ? ': it has a combination it could not make on its own.' : '.');
         }).join(' '));
       Q('Compare each country with its no-trade point. Is each country better off? How do you know?', 3,
-        (res.bothBetter ? 'Yes, both are better off: ' : 'The comparison with no trade alone does not settle it, because a country has more of one good and fewer of another. Each has gained from trade if its new point is outside its own frontier. ') + M.gainWords(spec, res));
+        [0, 1].map(function (i) { return betterOff(spec, res, i); }).join(' ') + (M.largerWarning(spec) ? ' ' + M.worldLossWords(spec) : ''));
       var lr = lowRate(spec), chk = M.checkRate(spec, lr);
       Q('Would ' + nm(spec, E) + ' agree to trade at ' + M.rateWords(spec, lr) + '? Use opportunity cost to explain.', 3,
         'No. ' + chk.words.replace(/^Not allowed: /, '') + ' ' + M.rangeWords(spec));
@@ -101,6 +110,7 @@
     });
 
     return {
+      tradeNote: trade && !trade.fromBoard ? 'The trade on this sheet is the page\u2019s own example, because the amount on the board was 0 or not allowed.' : '',
       equal: equal, title: 'Trade and Opportunity Cost', countries: [n0, n1], goods: [A.short, B.short],
       intro: n0 + ' and ' + n1 + ' are made-up countries. Each makes ' + A.short + ' and ' + B.short + '. A worker can make one good or the other, and the numbers below are what one worker makes.',
       table: table, graphs: graphs, shared: sc.shared, scaleNote: sc.note || 'Both graphs use the same scale.',

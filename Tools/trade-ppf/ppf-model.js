@@ -212,10 +212,10 @@
     var rg = tradeRange(spec), e = rg.exporter, i = rg.importer, E = nm(spec, e), I = nm(spec, i);
     var w = rateWords(spec, rate), unit = '1 ' + A.one;
     if (kind === 'outside-low') {
-      return { ok: false, kind: kind, better: e, words: 'Not allowed: ' + w + ' is too low (only ' + phrase(B, rateFrac(rate)) + ' for each ' + A.one + ', less than ' + phrase(B, rg.lo) + '). ' + E + ' gives up ' + phrase(B, rg.lo) + ' to make ' + unit + ', so it would not sell ' + A.short + ' for less than that. At this rate ' + E + ' does better making ' + B.short + ' itself.' };
+      return { ok: false, kind: kind, better: e, short: 'Not allowed: ' + w + ' is too low. ' + E + ' gives up ' + phrase(B, rg.lo) + ' for each ' + A.one + ' and would get only ' + phrase(B, rateFrac(rate)) + '.', words: 'Not allowed: ' + w + ' is too low (only ' + phrase(B, rateFrac(rate)) + ' for each ' + A.one + ', less than ' + phrase(B, rg.lo) + '). ' + E + ' gives up ' + phrase(B, rg.lo) + ' to make ' + unit + ', so it would not sell ' + A.short + ' for less than that. At this rate ' + E + ' does better making ' + B.short + ' itself.' };
     }
     if (kind === 'outside-high') {
-      return { ok: false, kind: kind, better: i, words: 'Not allowed: ' + w + ' is too high (' + phrase(B, rateFrac(rate)) + ' for each ' + A.one + ', more than ' + phrase(B, rg.hi) + '). ' + I + ' can make ' + unit + ' itself by giving up ' + phrase(B, rg.hi) + ', so it would not pay more than that. At this rate ' + I + ' does better making ' + A.short + ' itself.' };
+      return { ok: false, kind: kind, better: i, short: 'Not allowed: ' + w + ' is too high. ' + I + ' can make 1 ' + A.one + ' itself for ' + phrase(B, rg.hi) + ' and would pay ' + phrase(B, rateFrac(rate)) + '.', words: 'Not allowed: ' + w + ' is too high (' + phrase(B, rateFrac(rate)) + ' for each ' + A.one + ', more than ' + phrase(B, rg.hi) + '). ' + I + ' can make ' + unit + ' itself by giving up ' + phrase(B, rg.hi) + ', so it would not pay more than that. At this rate ' + I + ' does better making ' + A.short + ' itself.' };
     }
     if (kind === 'low-end') {
       return { ok: true, kind: kind, better: null, words: w + ' is exactly what ' + E + ' gives up to make ' + A.short + ', so ' + E + ' gains nothing and ' + I + ' gets all of the gain.' };
@@ -254,7 +254,7 @@
   /* The result of a trade of `lots` lots at `rate`. ok:false with words when the rate or the amount is refused. */
   function afterTrade(spec, rate, lots) {
     var chk = checkRate(spec, rate);
-    if (!chk.ok) return { ok: false, words: chk.words, kind: chk.kind, better: chk.better };
+    if (!chk.ok) return { ok: false, words: chk.words, short: chk.short || chk.words, kind: chk.kind, better: chk.better };
     var rg = tradeRange(spec), e = rg.exporter, i = rg.importer;
     var info = lotsInfo(spec, rate);
     if (typeof lots !== 'number' || lots !== Math.floor(lots) || lots < 0) return { ok: false, kind: 'bad-lots', words: 'The number of times must be a whole number, 0 or more.' };
@@ -329,11 +329,11 @@
   function frontierWords(spec, i) {
     var c = spec.countries[i], m = maxOutput(c);
     return nm(spec, i) + ' has ' + c.workers + ' ' + (c.workers === 1 ? 'worker' : 'workers') + '. With every worker on ' + spec.goods.a.short + ' it makes ' + ph(spec.goods.a, m.a) +
-      '; with every worker on ' + spec.goods.b.short + ', ' + ph(spec.goods.b, m.b) + '. Its frontier joins those two points: everything it can make.';
+      '; with every worker on ' + spec.goods.b.short + ', ' + ph(spec.goods.b, m.b) + '. Its frontier joins those two points: the most it can make (any point under the line can be made too).';
   }
   function startWords(spec, i) {
     var s = startPoint(spec.countries[i]);
-    return 'With no trade, ' + nm(spec, i) + ' puts half its workers’ effort on each good and has ' + phrase(spec.goods.a, s.a) + ' and ' + phrase(spec.goods.b, s.b) + '.';
+    return 'With no trade, ' + nm(spec, i) + ' puts half its workers’ time on each good and has ' + phrase(spec.goods.a, s.a) + ' and ' + phrase(spec.goods.b, s.b) + '.';
   }
   function costWords(spec, i) {
     var oc = opportunityCost(spec.countries[i]);
@@ -363,7 +363,7 @@
   }
   function noGainWords(spec) {
     var c0 = opportunityCost(spec.countries[0]);
-    return 'The countries give up the same amount: in both, 1 ' + spec.goods.a.one + ' costs ' + phrase(spec.goods.b, c0.a) + '. No rate helps both countries: at that rate each gets exactly what it gives up, and at any other rate one country is worse off than on its own and would refuse. So there is no gain from trade: neither country has a reason to specialize or to trade.';
+    return 'The countries give up the same amount: in both, 1 ' + spec.goods.a.one + ' costs ' + phrase(spec.goods.b, c0.a) + '. No rate helps both countries: at ' + rateWords(spec, { p: c0.a.n, q: c0.a.d }) + ' each gets exactly what it gives up, and at any other rate one country is worse off than on its own and would refuse. So there is no gain from trade: neither country has a reason to specialize or to trade.';
   }
   function rangeWords(spec) {
     var rg = tradeRange(spec);
@@ -392,19 +392,27 @@
     return fmt(p) + ' fewer ' + (cmp(p, F(1)) <= 0 ? good.one : good.many);
   }
   /* One country's result against its start, with no claim that is not true. */
+  /* the goods a country has less of than with no trade, as "cloth" or "grain and machines" */
+  function lessOf(spec, res, i) {
+    var g = res.gain[i], l = [];
+    if (g.a.n < 0) l.push(spec.goods.a.short);
+    if (g.b.n < 0) l.push(spec.goods.b.short);
+    return l.join(' and ');
+  }
   function gainWordsFor(spec, res, i) {
-    var A = spec.goods.a, B = spec.goods.b, g = res.gain[i], name = nm(spec, i), t = [];
+    var A = spec.goods.a, B = spec.goods.b, g = res.gain[i], name = nm(spec, i), t = [], less = lessOf(spec, res, i);
     t.push(name + ' has ' + diffWords(A, g.a) + ' and ' + diffWords(B, g.b) + ' than with no trade.');
     if (res.lots > 0 && res.moreOfBoth[i]) t.push('That is more of both goods.');
     if (res.lots > 0) {
-      if (res.outside[i]) t.push('Its point is outside its own frontier: it could not make this on its own.');
-      else if (res.side[i] === 'on') t.push('Its point is on its own frontier: it gains nothing from trade at this rate, because it could make this on its own.');
+      if (res.outside[i] && !less) t.push('Its point is outside its own frontier: it could not make this on its own.');
+      else if (res.outside[i]) t.push('Its point is outside its own frontier, but with less ' + less + ', so it is not simply better off.');
+      else if (res.side[i] === 'on') t.push('Its point is on its own frontier: it gains nothing from trade at ' + rateWords(spec, res.rate) + ', because it could make this on its own.');
     }
     return t.join(' ');
   }
   function gainWords(spec, res) {
     if (!res.ok) return res.words;
-    if (res.lots === 0) return 'No trade: each country has what it made. Choose a number of lots to see the gain.';
+    if (res.lots === 0) return 'No trade: each country has what it made. Choose how many times to trade to see the gain.';
     return gainWordsFor(spec, res, 0) + ' ' + gainWordsFor(spec, res, 1);
   }
   function worldWords(spec, res) {
@@ -450,12 +458,27 @@
     return 'Buys ' + ph(A, res.sell) + ' and pays ' + ph(B, res.buy) + '. Now has ' + phrase(A, a.a) + ' and ' + phrase(B, a.b) + '.';
   }
   function gainShort(spec, res, i) {
-    var g = res.gain[i], t = diffWords(spec.goods.a, g.a) + ' and ' + diffWords(spec.goods.b, g.b) + ' than with no trade.';
+    var g = res.gain[i], t = diffWords(spec.goods.a, g.a) + ' and ' + diffWords(spec.goods.b, g.b) + ' than with no trade.', less = lessOf(spec, res, i);
     t = t.charAt(0).toUpperCase() + t.slice(1);
     if (res.lots > 0 && res.moreOfBoth[i]) t += ' More of both.';
     else if (res.lots > 0 && res.side[i] === 'on') t += ' No gain: on its own frontier.';
+    else if (res.lots > 0 && res.outside[i] && less) t += ' Outside its own frontier, but with less ' + less + '.';
     return t;
   }
+  var LARGER = 'A much larger country would not really specialize fully: its partner is too small to supply it.';
+  /* The goods of which full specialization leaves the world less than with no trade ('' when none). */
+  function worldLoses(spec) {
+    var rg = tradeRange(spec);
+    if (!rg.exists) return '';
+    var m = [maxOutput(spec.countries[0]), maxOutput(spec.countries[1])];
+    var l = [];
+    if (cmp(F(m[rg.exporter].a), add(F(m[0].a, 2), F(m[1].a, 2))) < 0) l.push(spec.goods.a.short);
+    if (cmp(F(m[rg.importer].b), add(F(m[0].b, 2), F(m[1].b, 2))) < 0) l.push(spec.goods.b.short);
+    return l.join(' and ');
+  }
+  function largerWarning(spec) { return worldLoses(spec) ? LARGER : ''; }
+  function worldLossWords(spec) { var l = worldLoses(spec); return l ? 'With full specialization the world makes less ' + l + ' than with no trade. ' + LARGER : ''; }
+
   /* What the board says at a step (0 to 5). `res` is the trade the page has chosen (afterTrade's answer) or null.
      Nothing of a later step is in it: the Frontiers text never says cost, the Specialize text never says rate, and
      the word "gain" appears only at Gains (and in the countries' own lines of the Trade step, never). */
@@ -463,7 +486,7 @@
     var rg = tradeRange(spec), equal = !rg.exists, n = [nm(spec, 0), nm(spec, 1)], A = spec.goods.a, B = spec.goods.b;
     var out = { top: '', countries: ['', ''], world: '' };
     if (step === 0) {
-      out.top = 'A frontier shows everything a country can make with all its workers. The dot is what it has with no trade: half its workers on each good.';
+      out.top = 'A frontier shows the most a country can make with all its workers; any point on or under the line can be made. The dot is what it has with no trade: half its workers’ time on each good.';
       out.countries = [0, 1].map(function (i) { var c = spec.countries[i]; return n[i] + ': ' + c.workers + ' ' + (c.workers === 1 ? 'worker' : 'workers') + '. One worker makes ' + ph(A, c.perWorker.a) + ' or ' + ph(B, c.perWorker.b) + '.'; });
     } else if (step === 1) {
       out.top = 'Opportunity cost is what a country gives up to make one more of a good. On a straight frontier it is the same everywhere along the line.';
@@ -476,9 +499,10 @@
       else {
         out.top = 'Each country makes only the good it makes at a lower opportunity cost than the other country, and none of the other.';
         out.countries = [0, 1].map(function (i) { return specializeShort(spec, i, rg); });
+        if (largerWarning(spec)) out.top += ' ' + LARGER;
       }
     } else if (step === 4) {
-      if (equal) { out.top = 'No rate helps both countries: at the one both would accept, each gets exactly what it gives up.'; }
+      if (equal) { out.top = 'No rate helps both countries: at ' + rateWords(spec, { p: opportunityCost(spec.countries[0]).a.n, q: opportunityCost(spec.countries[0]).a.d }) + ', the one rate both would accept, each gets exactly what it gives up.'; }
       else {
         out.top = 'A trade helps both countries only if the rate is between their two costs: more than ' + phrase(B, rg.lo) + ' and less than ' + phrase(B, rg.hi) + ' for each ' + A.one + '.';
         if (res && res.ok) { out.countries = [0, 1].map(function (i) { return tradeShort(spec, res, i); }); out.world = worldShort(spec, res); }
@@ -486,10 +510,16 @@
     } else {
       if (equal) { out.top = 'There is no gain from trade here, so no gain is drawn. ' + noGainWords(spec).split('. ').slice(0, 1).join('') + '.'; }
       else if (res && res.ok) {
+        var both = res.outside[0] && res.outside[1], lose = [lessOf(spec, res, 0), lessOf(spec, res, 1)], rw = rateWords(spec, res.rate);
         if (res.lots === 0) out.top = 'Nothing is traded yet, so there is no gain to show. Go back and choose how much to trade.';
-        else if (res.bothBetter) out.top = 'Each country ends outside its own frontier with more of both goods. The hatched area is the gain.';
-        else if (res.outside[0] && res.outside[1]) out.top = 'Each country ends outside its own frontier. The hatched area is the gain.';
-        else out.top = 'At this rate ' + nm(spec, res.outside[0] ? 1 : 0) + ' gains nothing and ' + nm(spec, res.outside[0] ? 0 : 1) + ' gets all of the gain (hatched).';
+        else if (both && res.bothBetter) out.top = 'Each country ends outside its own frontier with more of both goods. The hatched shape is the gain.';
+        else if (both && !lose[0] && !lose[1]) out.top = 'Each country ends outside its own frontier with no less of either good. The hatched shape is the gain.';
+        else if (both) out.top = 'Each country ends outside its own frontier, but ' + [0, 1].filter(function (k) { return lose[k]; }).map(function (k) { return nm(spec, k) + ' has less ' + lose[k]; }).join(' and ') + ' than with no trade. The hatched shape is what trade adds beyond the frontier.';
+        else {
+          var no = res.outside[0] ? 1 : 0, other = 1 - no;
+          out.top = 'At ' + rw + ' ' + nm(spec, no) + ' gains nothing: it is on its own frontier. ' + nm(spec, other) + (lose[other] ? ' ends outside its own frontier, but with less ' + lose[other] + ' (hatched).' : ' gets all of the gain (hatched).');
+        }
+        if (res.lots > 0 && largerWarning(spec)) out.top += ' ' + LARGER;
         out.countries = [0, 1].map(function (i) { return gainShort(spec, res, i); });
         out.world = worldShort(spec, res);
       }
@@ -510,12 +540,19 @@
       L.push(absoluteWords(spec, 'a'), absoluteWords(spec, 'b'), absoluteNote(), comparativeWords(spec, 'a'), comparativeWords(spec, 'b'));
       if (bothWords(spec)) L.push(bothWords(spec));
     }
-    if (step >= 3) { if (rg.exists) L.push(specializeWords(spec, 0), specializeWords(spec, 1)); else L.push('The costs are equal, so specializing helps neither country.'); }
+    if (step >= 3) {
+      if (rg.exists) { L.push(specializeWords(spec, 0), specializeWords(spec, 1)); if (worldLossWords(spec)) L.push(worldLossWords(spec)); }
+      else L.push('The costs are equal, so specializing helps neither country.');
+    }
     if (step >= 4) {
       L.push(rangeWords(spec));
-      if (rg.exists && res && res.ok) { L.push(checkRate(spec, res.rate).words, tradeWords(spec, res), worldWords(spec, res)); }
+      if (rg.exists && res && res.ok) { L.push(tradeWords(spec, res), worldWords(spec, res)); }
     }
-    if (step >= 5) { if (rg.exists && res && res.ok) L.push(gainWords(spec, res)); else if (!rg.exists) L.push('There is no gain from trade here, so none is drawn.'); L.push(limitsWords()); }
+    if (step >= 5) {
+      if (rg.exists && res && res.ok) { L.push(checkRate(spec, res.rate).words, gainWords(spec, res)); if (res.lots > 0 && worldLossWords(spec)) L.push(worldLossWords(spec)); }
+      else if (!rg.exists) L.push('There is no gain from trade here, so none is drawn.');
+      L.push(limitsWords());
+    }
     return L;
   }
 
@@ -568,7 +605,7 @@
     noGainWords: noGainWords, rangeWords: rangeWords, specializeWords: specializeWords, tradeWords: tradeWords,
     gainWords: gainWords, gainWordsFor: gainWordsFor, worldWords: worldWords, limitsWords: limitsWords, diffWords: diffWords,
     axisFor: axisFor, extents: extents, chartScales: chartScales,
-    STEPS: STEPS, stepText: stepText, detailLines: detailLines, costShort: costShort, advLines: advLines, worldShort: worldShort, tradeShort: tradeShort, gainShort: gainShort
+    STEPS: STEPS, LARGER: LARGER, worldLoses: worldLoses, largerWarning: largerWarning, worldLossWords: worldLossWords, lessOf: lessOf, stepText: stepText, detailLines: detailLines, costShort: costShort, advLines: advLines, worldShort: worldShort, tradeShort: tradeShort, gainShort: gainShort
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.PpfModel;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
