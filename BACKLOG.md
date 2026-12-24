@@ -15170,7 +15170,8 @@ list G28, v673): see HISTORY.*
 
 *`Tools/116-coordinates-battleship.html`, support in `Tools/coordinates-battleship/`.*
 
-- Wishlist WM23 (not built): a math coordinate-plane mode: a four-quadrant x/y grid, teams call ordered pairs, printable team boards.
+- **Built — wishlist WM23 (AI-478, v1048): a Board choice, Map or Coordinate plane (x and y from −5 to 5 or −10 to 10, positive y up, ships on the grid points). Teams call ordered pairs, (3, −4) and (−4, 3) are different shots, the page says which quadrant a point is in (or that an axis point is in none), and the team boards and call sheet print the same grid. The map game is unchanged. See HISTORY.**
+- Not built (no one asked): quadrant numerals drawn on the board, a plane board for a non-square range.
 
 
 ### 117 — Map Scale & Distance Generator

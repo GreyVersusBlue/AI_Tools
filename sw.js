@@ -677,6 +677,7 @@ const PRECACHE_URLS = [
   "Tools/116-coordinates-battleship.html",
   "Tools/coordinates-battleship/cb-logic.js",
   "Tools/coordinates-battleship/cb-map.js",
+  "Tools/coordinates-battleship/cb-plane.js",
   "Tools/117-map-scale-distance.html",
   "Tools/map-scale-distance/msd-logic.js",
   "Tools/map-scale-distance/msd-map.js",

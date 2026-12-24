@@ -890,6 +890,7 @@
     "Tools/coordinates-battleship/test/cb-logic.test.mjs": 1,
     "Tools/coordinates-battleship/test/smoke-coord-battleship.mjs": 33,
     "Tools/coordinates-battleship/test/smoke-coord-battleship-games.mjs": 180,
+    "Tools/coordinates-battleship/test/smoke-coord-battleship-plane.mjs": 60,
     "Tools/map-scale-distance/test/msd-logic.test.mjs": 1,
     "Tools/map-scale-distance/test/smoke-map-scale.mjs": 33,
     "Tools/constitution-cards/test/cc-data.test.mjs": 1,
