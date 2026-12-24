@@ -28,12 +28,29 @@ function load(mutate) {
 }
 const near = (a, b, tol = 1e-7) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+/* areas summed NUMERICALLY (Simpson on each straight piece), never by the model's own formulas: sellers' cost is the
+   supply line floored at $0 (a price or cost below $0 does not exist), so the integrand bends where supply meets $0 */
+function integral(m, lo, hi, f) {
+  if (hi <= lo) return 0;
+  const cuts = [lo]; if (m.c < 0) { const x0 = -m.c / m.d; if (x0 > lo && x0 < hi) cuts.push(x0); } cuts.push(hi);
+  let sum = 0;
+  for (let i = 0; i + 1 < cuts.length; i++) { const u = cuts[i], v = cuts[i + 1], h = (v - u) / 200; let s = f(u) + f(v);
+    for (let k = 1; k < 200; k++) s += f(u + k * h) * (k % 2 ? 4 : 2); sum += s * h / 3; }
+  return sum;
+}
+const costAt = (m, x) => Math.max(0, m.c + m.d * x);
+const demandAt = (m, x) => m.a - m.b * x;
+function numeric(m, q, pBuy, pSell) {
+  const e = { q: (m.a - m.c) / (m.b + m.d) };
+  return { cs: integral(m, 0, q, x => demandAt(m, x) - pBuy), ps: integral(m, 0, q, x => pSell - costAt(m, x)), rev: (pBuy - pSell) * q,
+    dwl: integral(m, q, e.q, x => demandAt(m, x) - costAt(m, x)), total: integral(m, 0, e.q, x => demandAt(m, x) - costAt(m, x)) };
+}
 const SHOW_ALL = { cs: true, ps: true, rev: true, dwl: true, who: true, el: true };
 
 /* a random reachable market: shifts of 5 and slopes in quarters, the crossing inside 5..95 */
 function randomMarket(M, r) {
   for (;;) {
-    const m = M.market({ a: 40 + 5 * Math.floor(r() * 40), b: 0.5 + 0.25 * Math.floor(r() * 7), c: -20 + 5 * Math.floor(r() * 24), d: 0.5 + 0.25 * Math.floor(r() * 7) });
+    const m = M.market({ a: 40 + 5 * Math.floor(r() * 60), b: 0.5 + 0.25 * Math.floor(r() * 7), c: -120 + 5 * Math.floor(r() * 44), d: 0.5 + 0.25 * Math.floor(r() * 7) });
     if (M.inRange(m)) return m;
   }
 }
@@ -77,7 +94,7 @@ function check(M) {
   // 5. CS + PS + revenue + DWL = the surplus with no tax, over 5,000 random markets, for a tax and for every control
   { const r = rng(2026); let worst = 0, n = 0, taxed = 0, held = 0;
     for (let i = 0; i < 5000; i++) {
-      const m = randomMarket(M, r), e = M.equilibrium(m), total = 0.5 * (m.b + m.d) * e.q * e.q;
+      const m = randomMarket(M, r), e = M.equilibrium(m), total = numeric(m, e.q, e.p, e.p).total;
       const t = Math.floor(r() * 31), tx = M.tax(m, t);
       if (tx.ok) {
         taxed++;
@@ -91,19 +108,54 @@ function check(M) {
           ok(near(tx.pBuyers - e.p, tx.buyersShare / 100 * t), 'tax: buyers\' price rise is their share of the tax');
           ok(near(e.p - tx.pSellers, tx.sellersShare / 100 * t), 'tax: sellers\' price fall is their share of the tax');
         }
-      } else ok(M.taxQuantity(m, t) < M.EQ_MIN && t > 0, 'a tax is refused only when it would leave fewer than 5 units');
+        const nu = numeric(m, tx.qT, tx.pBuyers, tx.pSellers);
+        ok(near(tx.cs, nu.cs, 1e-6) && near(tx.ps, nu.ps, 1e-6) && near(tx.revenue, nu.rev, 1e-6) && near(tx.dwl, nu.dwl, 1e-6), `tax: each area equals the area summed numerically (a ${m.a} b ${m.b} c ${m.c} d ${m.d} t ${t}: ${tx.ps} ${nu.ps})`);
+        ok(tx.pSellers >= -1e-9, 'tax: sellers never keep less than $0');
+      } else ok(t > 0 && (M.taxQuantity(m, t) < M.EQ_MIN || m.c + m.d * M.taxQuantity(m, t) < 0), 'a tax is refused only when it would leave fewer than 5 units or sellers keeping less than $0');
       const kind = r() < 0.5 ? 'ceiling' : 'floor', price = Math.floor(r() * 101), o = M.outcome(m, { ctl: { kind, price } });
       worst = Math.max(worst, Math.abs(o.cs + o.ps + o.revenue + o.dwl - total)); n++;
       ok(o.cs >= -1e-9 && o.ps >= -1e-9 && o.dwl >= -1e-9, `control: no area is negative (${kind} ${price}, a ${m.a} b ${m.b} c ${m.c} d ${m.d})`);
       const c = M.control(m, { kind, price });
       ok(near(o.q, c.traded), 'control: the quantity traded is the smaller side');
-      if (!c.binds) { held++; ok(near(o.cs, 0.5 * m.b * e.q * e.q) && near(o.ps, 0.5 * m.d * e.q * e.q) && o.dwl === 0, 'a control that does not bind changes nothing'); }
+      { const nu = numeric(m, o.q, c.binds ? c.price : e.p, c.binds ? c.price : e.p);
+        ok(near(o.cs, nu.cs, 1e-6) && near(o.ps, nu.ps, 1e-6) && near(o.dwl, nu.dwl, 1e-6), `control: each area equals the area summed numerically (${kind} ${price}, a ${m.a} b ${m.b} c ${m.c} d ${m.d}: ${o.ps} ${nu.ps})`); }
+      if (!c.binds) { held++; const nu0 = numeric(m, e.q, e.p, e.p); ok(near(o.cs, nu0.cs, 1e-6) && near(o.ps, nu0.ps, 1e-6) && o.dwl === 0, 'a control that does not bind changes nothing'); }
       // a drawn shape's area is its number, when nothing of it lies off the chart
       ['cs', 'ps', 'rev', 'dwl'].forEach(k => { const sh = o.polys[k]; if (sh && !sh.off) ok(near(M.polyArea(sh.shown), sh.value, 1e-6), `a ${k} shape's area is its number`); });
       const tsh = M.outcome(m, { tax: t }); ['cs', 'ps', 'rev', 'dwl'].forEach(k => { const sh = tsh.polys[k]; if (tsh.ok && sh) ok(near(M.polyArea(sh.pts), sh.value, 1e-6), `a tax ${k} shape's area (whole) is its number`); });
     }
     ok(worst < 1e-6, `CS + PS + revenue + DWL equals the surplus with no tax over 5,000 taxes and 5,000 controls (worst gap ${worst})`);
     ok(taxed > 3000 && held > 800 && n === 5000, `the random run is a real mix (taxes ${taxed}, controls not binding ${held})`); }
+
+  // 5b. a price or cost below $0 does not exist (Operator, 2026-12-24): where supply runs below the quantity axis the
+  // cost of those units counts as $0; "Steeper supply" at the defaults (supply P = -30 + 2Q) gives producer surplus $1,375
+  { const st = M.market({ b: 1, c: -30, d: 2 }), o = M.outcome(st, {});
+    eq([o.cs, o.ps, o.total, o.dwl], [800, 1375, 2175, 0], 'steeper supply at the defaults: CS 800, PS 1,375 (costs below $0 count as $0)');
+    eq(o.polys.ps.pts.map(p => [p.q, p.p]), [[0, 0], [15, 0], [40, 50], [0, 50]], 'and the shape drawn is the same: from the axis at 15 units up the supply line');
+    ok(near(M.polyArea(o.polys.ps.pts), o.ps), 'and its area is the number');
+    eq(M.floored(st, 40), true, 'the page is told the floor applies');
+    eq(M.floored(M.market(), 40), false, 'and not when no cost is below $0');
+    const c0 = M.outcome(st, { ctl: { kind: 'ceiling', price: 0 } });
+    eq([c0.q, c0.ps, c0.cs, !!c0.polys.ps], [15, 0, M.outcome(st, { ctl: { kind: 'ceiling', price: 0 } }).cs, false], 'a $0 ceiling: producer surplus is $0 and there is no shape for it');
+    ok(c0.cs > 0 && near(c0.cs + c0.dwl, 2175), 'a $0 ceiling: CS + DWL are all the surplus');
+    // the largest tax stops where sellers would keep $0: t <= a + c b / d
+    const t3 = M.market({ a: 60, b: 1, c: -20, d: 0.5 });       // Q* 53.3; t <= 60 - 20 / 0.5 = 20: sellers limit before 30
+    eq([M.maxTax(t3), M.maxTaxBy(t3)], [20, 'sellers'], 'sellers keeping $0 stops the tax at $20 here');
+    ok(M.tax(t3, 20).ok && M.tax(t3, 20).pSellers >= -1e-9 && !M.tax(t3, 21).ok && /sellers keeping less than \$0, and a price below \$0 does not exist/.test(M.tax(t3, 21).why), 'tax 20 is shown with sellers keeping $0, tax 21 is refused and says why: ' + M.tax(t3, 21).why);
+    const sh = M.shift(t3, 'supply', 1, 20);
+    ok(!sh.ok && /sellers would keep less than \$0/.test(sh.why), 'a shift that would leave sellers keeping less than $0 under the tax is refused with the reason: ' + sh.why); }
+  { // the identity with the floored areas: 5,000 taxes and 5,000 controls on markets with negative intercepts, areas summed numerically
+    const r = rng(77); let worst = 0, n = 0, negs = 0;
+    for (let i = 0; i < 5000; i++) {
+      let m; do { m = M.market({ a: 40 + 5 * Math.floor(r() * 60), b: 0.5 + 0.25 * Math.floor(r() * 7), c: -150 + 5 * Math.floor(r() * 30), d: 0.5 + 0.25 * Math.floor(r() * 7) }); } while (!M.inRange(m));
+      const e = M.equilibrium(m), t = 1 + Math.floor(r() * 30), tx = M.tax(m, t), kind = r() < 0.5 ? 'ceiling' : 'floor', price = Math.floor(r() * 101);
+      const total = integral(m, 0, e.q, x => demandAt(m, x) - costAt(m, x)); n++;
+      if (tx.ok) { const nu = numeric(m, tx.qT, tx.pBuyers, tx.pSellers); worst = Math.max(worst, Math.abs(nu.cs + nu.ps + nu.rev + nu.dwl - total), Math.abs(tx.cs - nu.cs), Math.abs(tx.ps - nu.ps), Math.abs(tx.dwl - nu.dwl), Math.abs(tx.cs + tx.ps + tx.revenue + tx.dwl - total)); }
+      const o = M.outcome(m, { ctl: { kind, price } }), c = M.control(m, { kind, price }), p = c.binds ? c.price : e.p, nu = numeric(m, o.q, p, p);
+      worst = Math.max(worst, Math.abs(nu.cs + nu.ps + nu.dwl - total), Math.abs(o.cs - nu.cs), Math.abs(o.ps - nu.ps), Math.abs(o.dwl - nu.dwl), Math.abs(o.cs + o.ps + o.dwl - total));
+      if (o.ps < -1e-9 || o.cs < -1e-9) negs++;
+    }
+    ok(worst < 1e-6 && negs === 0, `with costs floored at $0, CS + PS + revenue + DWL = the surplus over 5,000 taxes and 5,000 controls (negative intercepts included), each area against the numerical sum (worst gap ${worst}, negative areas ${negs})`); }
 
   // 6. a bigger tax never raises the quantity, never lowers DWL; the steeper side bears more
   { let prevQ = 99, prevD = -1;
@@ -231,7 +283,10 @@ else { passed++; console.log('  the high school model holds'); }
 
 const MUTANTS = {
   'CS is a rectangle': s => s.replace('out.cs = m.a * q - m.b * q * q / 2 - out.pBuy * q;', 'out.cs = (m.a - out.pBuy) * q;'),
-  'PS measured from zero': s => s.replace('out.ps = out.pSell * q - m.c * q - m.d * q * q / 2;', 'out.ps = out.pSell * q - m.d * q * q / 2;'),
+  'PS measured from zero': s => s.replace('out.ps = out.pSell * q - costArea(m, q);', 'out.ps = out.pSell * q - m.d * q * q / 2;'),
+  'costs below $0 not floored': s => s.replace('function cost(m, x) { return Math.max(0, ps(m, x)); }', 'function cost(m, x) { return ps(m, x); }').replace('out.ps = out.pSell * q - costArea(m, q);', 'out.ps = out.pSell * q - m.c * q - m.d * q * q / 2;'),
+  'DWL ignores the floor': s => s.replace('out.dwl = area(m, q, e.q);', 'out.dwl = 0.5 * (pd(m, q) - ps(m, q)) * (e.q - q);'),
+  'tax lets sellers keep less than $0': s => s.replace("if (m.c + m.d * taxQuantity(m, t) < -EPS) return 'sellers';", ''),
   'revenue uses the old quantity': s => s.replace('out.revenue = (out.pBuy - out.pSell) * q;', 'out.revenue = (out.pBuy - out.pSell) * e.q;'),
   'DWL is a full rectangle': s => s.replace('out.dwl = 0.5 * (pd(m, q) - ps(m, q)) * (e.q - q);', 'out.dwl = (pd(m, q) - ps(m, q)) * (e.q - q);'),
   'tax quantity ignores the slopes': s => s.replace('(m.a - m.c - (t > 0 ? t : 0)) / (m.b + m.d)', '(m.a - m.c - (t > 0 ? t : 0)) / 2'),

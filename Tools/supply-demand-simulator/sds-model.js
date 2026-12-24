@@ -121,16 +121,31 @@
     info.market = ok ? n : market(m);
     info.from = equilibrium(m);
     info.to = equilibrium(info.market);
+    info.lim = taxLimit(n, t);
     if (!ok) info.why = blockedWhy(info, inRange(n));
     return info;
   }
   /* qT = (a - c - t) / (b + d): the quantity sold under a per-unit tax t */
   function taxQuantity(m, t) { return (m.a - m.c - (t > 0 ? t : 0)) / (m.b + m.d); }
-  function taxRoom(m, t) { return !(t > 0) || taxQuantity(m, t) >= EQ_MIN - EPS; }
-  /* the largest whole-dollar tax (0 to 30) this market can carry, 0 when it cannot carry even $1 */
+  /* what stops a tax of t: 'units' when fewer than EQ_MIN would be sold, 'sellers' when sellers would keep less than $0
+     (a price below $0 does not exist), '' when the market can carry it. Units first when both. */
+  function taxLimit(m, t) {
+    if (!(t > 0)) return '';
+    if (taxQuantity(m, t) < EQ_MIN - EPS) return 'units';
+    if (m.c + m.d * taxQuantity(m, t) < -EPS) return 'sellers';
+    return '';
+  }
+  function taxRoom(m, t) { return taxLimit(m, t) === ''; }
+  /* the largest whole-dollar tax (0 to 30) this market can carry, 0 when it cannot carry even $1.
+     Units: qT = (a - c - t) / (b + d) >= EQ_MIN. Sellers keep c + d qT >= 0, which is t <= a + c b / d. */
   function maxTax(m) {
-    var top = Math.floor((m.a - m.c) - EQ_MIN * (m.b + m.d) + EPS);
-    return Math.max(TAX.min, Math.min(TAX.max, top));
+    var byUnits = Math.floor((m.a - m.c) - EQ_MIN * (m.b + m.d) + EPS), bySellers = Math.floor(m.a + m.c * m.b / m.d + EPS);
+    return Math.max(TAX.min, Math.min(TAX.max, byUnits, bySellers));
+  }
+  /* what stops the next dollar after the largest tax: 'units', 'sellers', or '' when the range's top (30) does */
+  function maxTaxBy(m) {
+    var mt = maxTax(m);
+    return mt >= TAX.max ? '' : taxLimit(m, mt + 1);
   }
 
   /* the price control: { kind: 'none' | 'ceiling' | 'floor', price } */
@@ -315,6 +330,24 @@
     return dedupePts(out);
   }
 
+  /* ── sellers' costs never go below $0 (decision, 2026-12-24): a price or cost below $0 does not exist, so where the
+     supply line runs below the quantity axis (a negative intercept c) the cost of those units counts as $0 ── */
+  function cost(m, x) { return Math.max(0, ps(m, x)); }
+  /* the quantity where the supply line meets the quantity axis (0 when it starts at or above it) */
+  function zeroAt(m) { return m.c < 0 ? -m.c / m.d : 0; }
+  /* the sellers' total cost of units 0 to q: the area under the supply line floored at $0 */
+  function costArea(m, q) {
+    var x0 = zeroAt(m);
+    if (q <= x0) return 0;
+    return m.c >= 0 ? m.c * q + m.d * q * q / 2 : m.d * (q - x0) * (q - x0) / 2;
+  }
+  /* the area between demand and the floored supply from quantity lo to hi: the surplus those units make */
+  function area(m, lo, hi) {
+    return m.a * (hi - lo) - m.b * (hi * hi - lo * lo) / 2 - (costArea(m, hi) - costArea(m, lo));
+  }
+  /* true when the floor at $0 changes producer surplus (some unit sold would have cost less than $0) */
+  function floored(m, q) { return m.c < 0 && q > 1e-9; }
+
   /* outcome(m, { tax, ctl }): what the market does and who gets what.
        { ok, why, kind: 'free' | 'tax' | 'ceiling' | 'floor', binds, q, pBuy, pSell, tax, eq,
          cs, ps, revenue, dwl, total, buyersBear, sellersBear, buyersShare, sellersShare,
@@ -328,7 +361,7 @@
     var ctl = st.ctl && (st.ctl.kind === 'ceiling' || st.ctl.kind === 'floor') ? st.ctl : { kind: 'none', price: null };
     var e = equilibrium(m);
     var out = { ok: true, why: '', kind: 'free', binds: false, q: e.q, pBuy: e.p, pSell: e.p, tax: 0, eq: e,
-      cs: 0, ps: 0, revenue: 0, dwl: 0, total: 0.5 * (m.b + m.d) * e.q * e.q,
+      cs: 0, ps: 0, revenue: 0, dwl: 0, total: area(m, 0, e.q),
       buyersBear: 0, sellersBear: 0, buyersShare: 0, sellersShare: 0, polys: { cs: null, ps: null, rev: null, dwl: null } };
     if (t > 0 && ctl.kind !== 'none') {
       out.ok = false; out.why = 'A tax and a price control are not shown together: choose one.';
@@ -336,7 +369,9 @@
     }
     if (t > 0) {
       var qT = taxQuantity(m, t);
-      if (qT < EQ_MIN - EPS) { out.ok = false; out.why = 'A tax of ' + fmtD(t) + ' would leave fewer than ' + EQ_MIN + ' units sold, which this chart cannot show. The largest tax this market can carry is ' + fmtD(maxTax(m)) + '.'; return out; }
+      var lim = taxLimit(m, t);
+      if (lim) { out.ok = false; out.why = lim === 'sellers' ? 'A tax of ' + fmtD(t) + ' would leave sellers keeping less than $0, and a price below $0 does not exist. The largest tax this market can carry is ' + fmtD(maxTax(m)) + '.'
+        : 'A tax of ' + fmtD(t) + ' would leave fewer than ' + EQ_MIN + ' units sold, which this chart cannot show. The largest tax this market can carry is ' + fmtD(maxTax(m)) + '.'; return out; }
       out.kind = 'tax'; out.tax = t; out.q = qT; out.pBuy = pd(m, qT); out.pSell = ps(m, qT);
       out.buyersShare = 100 * m.b / (m.b + m.d); out.sellersShare = 100 - out.buyersShare;
       out.buyersBear = t * qT * m.b / (m.b + m.d); out.sellersBear = t * qT * m.d / (m.b + m.d);
@@ -347,9 +382,10 @@
     }
     var q = out.q;
     out.cs = m.a * q - m.b * q * q / 2 - out.pBuy * q;
-    out.ps = out.pSell * q - m.c * q - m.d * q * q / 2;
+    out.ps = out.pSell * q - costArea(m, q);
     out.revenue = (out.pBuy - out.pSell) * q;
-    out.dwl = 0.5 * (pd(m, q) - ps(m, q)) * (e.q - q);
+    out.dwl = area(m, q, e.q);
+    out.floored = floored(m, q);
     if (Math.abs(out.cs) < 1e-9) out.cs = 0;
     if (Math.abs(out.ps) < 1e-9) out.ps = 0;
     if (Math.abs(out.dwl) < 1e-9) out.dwl = 0;
@@ -359,10 +395,18 @@
       var shown = clipToChart(pts), whole = polyArea(pts), seen = shown.length >= 3 ? polyArea(shown) : 0;
       return { pts: pts, shown: shown.length >= 3 ? shown : [], value: value, off: seen < whole - 1e-6 };
     }
+    /* the supply line as sellers' costs, never below $0: from (lo, cost) along the line to (hi, cost), through the
+       point where it meets the quantity axis when that lies between */
+    function costLine(lo, hi) {
+      var pts = [{ q: lo, p: cost(m, lo) }], x0 = zeroAt(m);
+      if (x0 > lo + 1e-9 && x0 < hi - 1e-9) pts.push({ q: x0, p: 0 });
+      pts.push({ q: hi, p: cost(m, hi) });
+      return pts;
+    }
     out.polys.cs = shape([{ q: 0, p: out.pBuy }, { q: 0, p: m.a }, { q: q, p: pd(m, q) }, { q: q, p: out.pBuy }], out.cs);
-    out.polys.ps = shape([{ q: 0, p: out.pSell }, { q: 0, p: m.c }, { q: q, p: ps(m, q) }, { q: q, p: out.pSell }], out.ps);
+    out.polys.ps = shape(costLine(0, q).concat([{ q: q, p: out.pSell }, { q: 0, p: out.pSell }]), out.ps);
     out.polys.rev = shape([{ q: 0, p: out.pSell }, { q: 0, p: out.pBuy }, { q: q, p: out.pBuy }, { q: q, p: out.pSell }], out.revenue);
-    out.polys.dwl = shape([{ q: q, p: pd(m, q) }, { q: q, p: ps(m, q) }, { q: e.q, p: e.p }], out.dwl);
+    out.polys.dwl = shape([{ q: q, p: pd(m, q) }].concat(costLine(q, e.q)), out.dwl);
     return out;
   }
   /* the spec's two entry points: surplus(m, ctl?) -> { cs, ps, dwl } and tax(m, t) -> { qT, pBuyers, ... } */
@@ -410,7 +454,7 @@
     var n = market(m);
     if (curve === 'demand') { n.b = want.slope; n.a = round(e.p + want.slope * e.q, 6); }
     else { n.d = want.slope; n.c = round(e.p - want.slope * e.q, 6); }
-    if (!inRange(n) || !taxRoom(n, t)) { info.why = name(curve) + ' cannot be made ' + (want.slope > old ? 'steeper' : 'flatter') + ' with the ' + fmtD(t) + ' tax in place: the quantity sold would fall below ' + EQ_MIN + '. Lower the tax first.'; return info; }
+    if (!inRange(n) || !taxRoom(n, t)) { info.why = name(curve) + ' cannot be made ' + (want.slope > old ? 'steeper' : 'flatter') + ' with the ' + fmtD(t) + ' tax in place: ' + (taxLimit(n, t) === 'sellers' ? 'sellers would keep less than $0' : 'the quantity sold would fall below ' + EQ_MIN) + '. Lower the tax first.'; return info; }
     info.ok = true; info.market = n; info.after = elasticity(n); info.dir = want.slope > old ? 1 : -1;
     return info;
   }
@@ -501,7 +545,7 @@
     if (chartOk === true && info.t > 0) {
       return (info.kind === 'shift' ? name(info.curve) + ' cannot shift further ' + (info.dir > 0 ? 'right' : 'left')
         : name(info.curve) + ' cannot get any ' + (info.dir > 0 ? 'steeper' : 'flatter') + ' here') +
-        ': with the ' + fmtD(info.t) + ' tax the quantity sold would fall below ' + EQ_MIN + '.';
+        ': with the ' + fmtD(info.t) + ' tax ' + (info.lim === 'sellers' ? 'sellers would keep less than $0, and a price below $0 does not exist.' : 'the quantity sold would fall below ' + EQ_MIN + '.');
     }
     var what = info.kind === 'shift' ? name(info.curve) + ' cannot shift further ' + (info.dir > 0 ? 'right' : 'left')
       : name(info.curve) + ' cannot get any ' + (info.dir > 0 ? 'steeper' : 'flatter') + ' here';
@@ -536,7 +580,7 @@
     SCENARIO_STEPS: SCENARIO_STEPS, trend: trend, scenarioShifts: scenarioShifts, applyScenario: applyScenario,
     scenarioChoices: scenarioChoices, scenarioAnswer: scenarioAnswer, scenarioResultWords: scenarioResultWords,
     scenarioWhatWords: scenarioWhatWords, trendWord: trendWord,
-    TAX: TAX, taxQuantity: taxQuantity, taxRoom: taxRoom, maxTax: maxTax, elasticity: elasticity, elasticKind: elasticKind,
+    TAX: TAX, taxQuantity: taxQuantity, taxRoom: taxRoom, taxLimit: taxLimit, maxTax: maxTax, maxTaxBy: maxTaxBy, costArea: costArea, floored: floored, elasticity: elasticity, elasticKind: elasticKind,
     outcome: outcome, surplus: surplus, tax: tax, clipToChart: clipToChart, polyArea: polyArea,
     ELASTICITY_PRESETS: ELASTICITY_PRESETS, unitSlope: unitSlope, preset: preset, presetWords: presetWords,
     fmtD: fmtD, fmtPct: fmtPct, fmtE: fmtE, fmtSlope: fmtSlope, elasticityWords: elasticityWords, surplusWords: surplusWords,
