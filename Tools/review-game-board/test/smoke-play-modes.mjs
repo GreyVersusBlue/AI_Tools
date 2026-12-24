@@ -510,6 +510,29 @@ eq([await text('bankPrintStatus'), await page.evaluate(() => window.__printed) -
 eq(await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))), bankBefore, 'printing from the bank, a built-in set included, stores nothing');
 eq(await page.evaluate(() => window.__pwned), undefined, 'and nothing on a sheet has run');
 
+/* ── an open-response question on the printed quiz, its key and the guide (AI-486) ── */
+console.log('   open-response questions');
+{
+  const NOTE = 'Open response. Look for evidence from the text.';
+  const OPEN_BANK = { v: 1, data: { schema: 1, questions: [
+    q('o-1', 'Why does Brian cry?', NOTE, 'Hatchet'),
+    q('o-2', 'Who finds the plane?', 'Brian', 'Hatchet', { choices: ['Mother', 'Brian', NOTE] }),
+    q('o-3', 'What changes for Brian?', NOTE.toLowerCase(), 'Hatchet', { choices: ['Alone', NOTE] }),
+    q('o-4', 'Why the hatchet?', 'It was a gift.', 'Hatchet'),
+  ], legacy: {} } };
+  await openWith(page, URL_PAGE, Object.assign(storageOf(OLD_BOARD), { [KEY]: JSON.stringify(OPEN_BANK) }));
+  await page.click('.top-tab-btn[data-top="bank"]');
+  await settle(page, 250);
+  await page.click('#bankPrintQuizBtn');
+  await settle(page, 250);
+  eq(await page.$$eval('#printArea .pq-key .pq-key-row', r => r.map(x => x.textContent)), ['1. Open response', '2. B. Brian', '3. Open response', '4. It was a gift.'], 'the key says Open response, once, in place of the sentence');
+  eq(await page.$$eval('#printArea .pq-quiz .pq-item', i => i.map(x => [...x.querySelectorAll('li')].map(l => l.textContent))), [[], ['Mother', 'Brian'], [], []], 'and the note is never a choice on the quiz');
+  eq(await page.evaluate(n => document.getElementById('printArea').textContent.includes(n), NOTE), false, 'the sentence is nowhere on the printed sheets');
+  await page.click('#bankPrintGuideBtn');
+  await settle(page, 250);
+  eq(await page.$$eval('#printArea tbody tr .pq-guide-a', r => r.map(x => x.textContent)), ['Open response', 'B. Brian', 'Open response', 'It was a gift.'], 'the study guide says it too');
+}
+
 eq(page.__errs || [], [], 'no page or console errors: ' + JSON.stringify((page.__errs || []).slice(0, 3)));
 eq(page.__blocked || [], [], 'nothing asked of another site');
 

@@ -279,7 +279,7 @@
   </div>
   <div class="card" id="bankCard">
     <h2>Send to the question bank</h2>
-    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so you can pick them up on other pages. Nothing is sent until you press Add, and sending the same set again adds nothing. These are open questions without answers: they suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board, but not the Digital Escape Room / Puzzle Lock Builder (it checks typed answers) or flashcards and matching (every card would have the same back).</p>
+    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so you can pick them up on other pages. Nothing is sent until you press Add, and sending the same set again adds nothing. These are open questions without answers: they suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board. The Digital Escape Room / Puzzle Lock Builder and the Vocabulary Flashcard Generator leave them out, and say so.</p>
     <div class="toprow" style="margin-top:.5rem">
       <div class="grow">
         <label for="setName">Name of the set in the bank</label>
@@ -844,7 +844,7 @@
 
   var UNREADABLE = 'Your question bank holds something this page cannot read (a damaged entry or set), and saving over it would lose it. Nothing was added, and your bank was not changed.';
   function bankRaw() { try { return localStorage.getItem('gvb-question-bank'); } catch (e) { return null; } }
-  var WORKS_WITH = 'They are open questions with no answers. They suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board. They do not suit the Digital Escape Room / Puzzle Lock Builder, which checks typed answers, or flashcards and matching, where every card would have the same back.';
+  var WORKS_WITH = 'They are open questions with no answers. They suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board. The Digital Escape Room / Puzzle Lock Builder and the Vocabulary Flashcard Generator leave them out, and say so, because they need an answer to check or print.';
 
   els.bankSendBtn.addEventListener('click', function () {
     closeReview();

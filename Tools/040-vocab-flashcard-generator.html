@@ -2677,7 +2677,7 @@
     var all = QB.questionsOf(els.bankSource.value, { peek: true });
     setOptionList(els.bankUnit, [{ value: '', label: 'All units' }].concat(QB.distinct(all, 'unit').map(function (u) { return { value: u, label: u }; })), els.bankUnit.value);
 
-    var shown = bankShown(), refused = 0;
+    var shown = bankShown(), refused = 0, openOnes = 0;
     els.bankList.textContent = '';
     if (!shown.length) {
       els.bankList.appendChild(el('p', 'bank-empty', all.length ? 'No questions in this unit.'
@@ -2694,14 +2694,16 @@
       var words = el('span');
       words.appendChild(el('span', 'bank-q', q.prompt || '(no question)'));
       words.appendChild(el('span', 'bank-a', q.answer || '(no answer)'));
-      if (!card.ok) { refused++; words.appendChild(el('span', 'bank-why', 'Cannot be a card. ' + card.why)); }
+      if (!card.ok) { refused++; if (card.open) openOnes++; words.appendChild(el('span', 'bank-why', 'Cannot be a card. ' + card.why)); }
       row.appendChild(box);
       row.appendChild(words);
       els.bankList.appendChild(row);
     });
     els.bankRefused.hidden = !refused;
     els.bankRefused.textContent = refused
-      ? countOf(refused, 'question') + ' shown here cannot become a card, and ' + (refused === 1 ? 'it says' : 'each says') + ' why. A card is one line of this list, with a front and a back.'
+      ? countOf(refused, 'question') + ' shown here cannot become a card, and ' + (refused === 1 ? 'it says' : 'each says') + ' why. A card is one line of this list, with a front and a back.' +
+        (openOnes ? ' ' + countOf(openOnes, 'question') + (openOnes === 1 ? ' is an open-response question' : ' are open-response questions') + ' (no answer, only a note) and ' + (openOnes === 1 ? 'is' : 'are') + ' left out.' : '') +
+        (openOnes && openOnes === shown.length ? ' Nothing here can be added.' : '')
       : '';
   }
 

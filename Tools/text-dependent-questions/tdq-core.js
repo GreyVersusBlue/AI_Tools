@@ -30,7 +30,8 @@
   var S = global.TdqStems;
   var TITLE_MAX = 120, NAME_MAX = 40, NAMES_MAX = 8, TEXT_MAX = 600, QUESTIONS_MAX = 60, NAME_LIMIT = 80;
   var LINES = { min: 1, max: 10, find: 3, infer: 4, judge: 6 };
-  var ANSWER = 'Open response. Look for evidence from the text.';
+  /* The bank's own constant when its file is loaded (161 loads it first), so this note and the bank's isOpenResponse() cannot drift; the same words when it is not (the Node suite loads this file alone and pins the two equal). */
+  var ANSWER = (global.QuestionBank && global.QuestionBank.OPEN_RESPONSE) || 'Open response. Look for evidence from the text.';
   var NO_TITLE = 'the text', NO_NAME = 'the main character';
   var APOS = '’';
 

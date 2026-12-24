@@ -286,6 +286,18 @@
     return out;
   }
 
+  /** The answer Text-Dependent Question Builder (161) gives a question it sends: it has none, because the
+      bank holds only what a teacher writes and refuses an empty answer. 161 reads this same constant, so the
+      two cannot drift. */
+  var OPEN_RESPONSE = 'Open response. Look for evidence from the text.';
+
+  /** True for a question whose answer is that note, nothing else (trimmed, any case): it asks for writing
+      judged against the text, so a tool that needs an answer to match or type leaves it out. An answer the
+      teacher has typed over the note makes it an ordinary question. Pure. */
+  function isOpenResponse(q) {
+    return isRecord(q) && text(q.answer).toLowerCase() === OPEN_RESPONSE.toLowerCase();
+  }
+
   /** What stops `q` being a question a tool can ask: a list of sentences,
       empty when there is nothing wrong. */
   function validate(q) {
@@ -1211,6 +1223,8 @@
     COLUMNS: COLUMNS,
     makeId: makeId,
     normalize: normalize,
+    OPEN_RESPONSE: OPEN_RESPONSE,
+    isOpenResponse: isOpenResponse,
     bankUnreadable: bankUnreadable,
     validate: validate,
     fromLegacy: fromLegacy,
