@@ -328,7 +328,7 @@
         <div class="btn-row" style="margin-top:0;">
           <button class="secondary" id="addStationBtn" type="button">+ Add station</button>
         </div>
-        <div class="hint">Each station's accepted answer unlocks the next one. Text answers ignore case, extra spaces, punctuation, accents and hyphens &mdash; &ldquo;It&rsquo;s well-known!&rdquo; and &ldquo;its well known&rdquo; are the same answer &mdash; and can optionally accept a numeric answer within a tolerance. They still have to <em>be</em> the answer, though: if you&rsquo;ll take a full sentence, add it to the comma-separated list. Leave "Next station" on Auto for a straight linear chain, or point it anywhere for a branching path. Pick a puzzle type per station &mdash; plain text, a digit lock, or a Caesar cipher &mdash; charge points for revealing a hint, cap the number of guesses before a short lockout, and optionally award a letter toward a final combine-the-letters station.</div>
+        <div class="hint">Each station's accepted answer unlocks the next one. Text answers ignore case, extra spaces, punctuation, accents and hyphens &mdash; &ldquo;It&rsquo;s well-known!&rdquo; and &ldquo;its well known&rdquo; are the same answer &mdash; and can optionally accept a numeric answer within a tolerance. They still have to <em>be</em> the answer, though: if you&rsquo;ll take a full sentence, add it to the comma-separated list. Maths answers are judged on the maths: a minus sign, a &lt; or &gt;, a decimal point and every digit count (&ldquo;6&rdquo; is not &ldquo;-6&rdquo;, &ldquo;x &gt; 7&rdquo; is not &ldquo;x &lt; 7&rdquo;, &ldquo;3.14&rdquo; is not &ldquo;314&rdquo;), while spaces, capitals, a typed or left-off &ldquo;x =&rdquo;, &ldquo;1,000&rdquo; for 1000, &ldquo;x2&rdquo; or &ldquo;x&sup2;&rdquo; for x^2 and &ldquo;&le;&rdquo; for &ldquo;&lt;=&rdquo; are the same answer. A comma inside brackets, &ldquo;(5, -9)&rdquo;, or in a number, &ldquo;1,000&rdquo;, does not split the list. Leave "Next station" on Auto for a straight linear chain, or point it anywhere for a branching path. Pick a puzzle type per station &mdash; plain text, a digit lock, or a Caesar cipher &mdash; charge points for revealing a hint, cap the number of guesses before a short lockout, and optionally award a letter toward a final combine-the-letters station.</div>
       </div>
 
       <div class="card" id="bankCard"></div>
@@ -968,8 +968,10 @@
   if (!bankMount) document.getElementById('bankCard').hidden = true;
 
   // ── Validity + chain data ────────────────────────────────────────────────
-  function splitAnswers(raw) {
-    return String(raw || '').split(',').map(function (a) { return a.trim(); }).filter(function (a) { return a.length; });
+  // One splitter for the page and the student link (_shared/stations.js): a text answer keeps a comma inside
+  // brackets, "(5, -9)", and a thousands comma, "1,000", in one piece; digits and ciphers split on every comma.
+  function splitAnswers(raw, smart) {
+    return Stations.splitAnswers(raw, smart);
   }
 
   // Caesar-shift helper shared by the answer-key preview/print and by
@@ -999,7 +1001,7 @@
     return state.stations
       .map(function (s, i) {
         var type = s.type || 'text';
-        var answers = type === 'cipher' ? splitAnswers(s.cipherPlain) : splitAnswers(s.answers);
+        var answers = type === 'cipher' ? splitAnswers(s.cipherPlain) : splitAnswers(s.answers, type === 'text');
         var numericTolerance = (s.numericTolerance === undefined || s.numericTolerance === null || s.numericTolerance === '')
           ? null : Math.max(0, parseFloat(s.numericTolerance) || 0);
         return {

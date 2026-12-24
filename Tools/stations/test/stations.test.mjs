@@ -19,11 +19,13 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import * as F from './_fixtures.mjs';
+import { MATH_CASES, WORD_ANSWERS } from './_math-cases.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.join(here, '..', '..', '..');
 const read = (f) => fs.readFileSync(path.join(site, f), 'utf8');
 const SRC = read('_shared/stations.js');
+const LOOKBEHIND = /\(\?<[=!]/.test(SRC);   // an older iPhone (iOS before 16.4) cannot parse one, and the student page would lose the whole file
 
 const BASE = 'http://127.0.0.1:1/Tools/019-escape-room-builder.html';
 
@@ -42,7 +44,7 @@ function loadModule(src) {
   const old = { window: {} };
   vm.createContext(old);
   vm.runInContext(read('Tools/stations/test/_old-er-match.txt'), old);
-  return { S: win.Stations, M: old.window.EscapeRoomMatch, ctx };
+  return { S: win.Stations, M: old.window.EscapeRoomMatch, E: win.EscapeRoomMatch, ctx };
 }
 
 /* A function cut out of a page by name (brace matching; none of these hold a brace in a string). */
@@ -57,7 +59,7 @@ function cut(html, name) {
 const jc = (o) => JSON.parse(JSON.stringify(o));
 
 function suite(src) {
-  const { S, M } = loadModule(src);
+  const { S, M, E } = loadModule(src);
   const fails = []; let passed = 0;
   const ok = (c, l) => { if (c) passed++; else { fails.push(l); } };
   const sortK = (v) => Array.isArray(v) ? v.map(sortK) : (v && typeof v === 'object') ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortK(v[k])])) : v;
@@ -268,8 +270,6 @@ function suite(src) {
       [{ clue: 'q', answers: 'Amun, Ammon' }, ['amun', 'AMMON', ' ammon ', 'amon', 'amen', 'x', '', 'café']],
       [{ clue: 'q', answers: 'café' }, ['cafe', 'CAFÉ', 'caf']],
       [{ clue: 'q', answers: "it's a keyboard" }, ['its a keyboard', 'it’s a keyboard', "it's"]],
-      [{ clue: 'q', answers: '3.14' }, ['314', '3.14', '3,14', '3.15']],
-      [{ clue: 'q', answers: '1,000' }, ['1000', '1,000', '1 000']],
       [{ clue: 'q', answers: '10', numericTolerance: 2 }, ['9', '12', '12.5', 'abc', ' ']],
       [{ clue: 'q', type: 'digits', answers: '1234' }, ['1234', '12 34', '1235', '']],
       [{ clue: 'q', type: 'cipher', cipherPlain: "Don't Panic", answers: 'hidden', cipherShift: 5 }, ["don't panic", 'DONT PANIC', 'hidden']],
@@ -282,6 +282,51 @@ function suite(src) {
         const got = S.check(st, g);
         eq([got.correct, got.nearMiss], [want.correct, want.nearMiss], `check(${JSON.stringify(f.type || 'text')}, ${JSON.stringify(f.answers)}, ${JSON.stringify(g)}) is er-match's verdict`);
       }
+    }
+    // AI-476: a word answer is judged exactly as the frozen matcher judges it; a maths answer is judged on its maths
+    {
+      const variants = (w) => [w, w.toUpperCase(), ' ' + w + ' ', w + '.', w.replace(/ /g, '-'), w.replace(/-/g, ' '), w.replace(/'/g, '\u2019'), w.replace(/'/g, ''), w.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), w.slice(0, -1), w + 's', w.replace(/(.)(.)/, '$2$1'), ''];
+      let wordDiffs = 0, wordPairs = 0;
+      for (let ai = 0; ai < WORD_ANSWERS.length; ai++) for (let bi = 0; bi < 6; bi++) for (const g of variants(WORD_ANSWERS[(ai + bi) % WORD_ANSWERS.length])) {
+        const a = WORD_ANSWERS[ai];
+        wordPairs++;
+        const o = M.checkAnswer({ type: 'text', answers: [a] }, g), n = S.check(mk({ clue: 'q', answers: a }), g);
+        if (o.correct !== n.correct || o.nearMiss !== n.nearMiss) wordDiffs++;
+      }
+      ok(WORD_ANSWERS.length >= 200 && wordPairs > 10000, 'AI-476: the word list is 200+ answers');
+      eq(wordDiffs, 0, 'AI-476: ' + WORD_ANSWERS.length + ' word and phrase answers: ' + wordPairs + ' verdicts identical to the frozen matcher');
+      ok(!LOOKBEHIND, 'matching: no lookbehind in stations.js (an older iPhone would lose the whole file)');
+      for (const [acc, typed, want] of MATH_CASES) {
+        eq(S.check(mk({ clue: 'q', answers: acc }), typed).correct, !!want,
+          'AI-476: accepted ' + JSON.stringify(acc) + ', typed ' + JSON.stringify(typed) + (want ? ' is accepted' : ' is refused'));
+        eq(E.checkAnswer({ type: 'text', answers: S.splitAnswers(acc, true) }, typed).correct, !!want, 'AI-476: EscapeRoomMatch (the student page) agrees on ' + JSON.stringify(acc) + ' / ' + JSON.stringify(typed));
+      }
+      // comma lists: words split, a maths answer is kept whole
+      const sp = (raw, smart) => S.splitAnswers(raw, smart);
+      eq(sp('Amun, Ammon', true), ['Amun', 'Ammon'], 'AI-476 split: a word list still splits');
+      eq(sp('(5, -9)', true), ['(5, -9)'], 'AI-476 split: a comma inside brackets stays');
+      eq(sp('(5, -9), (2, 3)', true), ['(5, -9)', '(2, 3)'], 'AI-476 split: two points are two answers');
+      eq(sp('1,000', true), ['1,000'], 'AI-476 split: 1,000 is one answer');
+      eq(sp('12,345,678, 9', true), ['12,345,678', '9'], 'AI-476 split: a long number and another');
+      eq(sp('250,000', true), ['250,000'], 'AI-476 split: 250,000 is one answer');
+      eq(sp('123,456', true), ['123', '456'], 'AI-476 split: 123,456 cannot be told from a list of two, so it stays a list');
+      eq(sp('1,5', true), ['1', '5'], 'AI-476 split: 1,5 is a list, never 15');
+      eq(sp('f(-3) = 13, 14', true), ['f(-3) = 13', '14'], 'AI-476 split: a list after a bracket still splits');
+      eq(sp('1,000', false), ['1', '000'], 'AI-476 split: digit locks and ciphers split on every comma, as before');
+      eq(sp('12, 34,56', false), ['12', '34', '56'], 'AI-476 split: a digit-code list is unchanged');
+      // numbers with a tolerance
+      const pn = S.parseNumber;
+      eq([pn('-6'), pn('\u22126'), pn('+6'), pn('1,000'), pn('.5'), pn('5.'), pn('$4.50'), pn('12%'), pn('x = 6'), pn('6 cm')], [-6, -6, 6, 1000, 0.5, 5, 4.5, 12, 6, 6], 'AI-476 parseNumber: the same number typed the ordinary ways');
+      eq([pn('1,5'), pn('3.4.5'), pn('6 7'), pn('5 - 3'), pn('abc'), pn(''), pn('1e3'), pn('6e2'), pn('1,000x2')].map(isNaN), [true, true, true, true, true, true, true, true, true], 'AI-476 parseNumber: no number, no verdict');
+      const tol = (acc, typed, t) => S.check(mk({ clue: 'q', answers: acc, numericTolerance: t }), typed).correct;
+      eq([tol('10', '-10', 2), tol('10', '12', 2), tol('10', '12.5', 2), tol('10', '9.5', 0.5), tol('3', '3.1', 0.1), tol('1', '1,000', 2), tol('-6', '\u22126', 0), tol('-6', '6', 1)], [false, true, false, true, true, false, true, false], 'AI-476 tolerance: sign and decimal point count, a rounding slip does not');
+      // near misses do not give a wrong sign away
+      const nm = (acc, typed) => S.check(mk({ clue: 'q', answers: acc }), typed).nearMiss;
+      eq([nm('-6', '6'), nm('x < 7', 'x > 7'), nm('3.14', '3.15'), nm('3.14', '314'), nm('a keyboard', 'a keybard'), nm('world war 2', 'world wra 2'), nm('world war 2', 'world war 3')], [false, false, false, false, true, true, false], 'AI-476 near miss: only a spelling slip in the letters is close');
+      // a cipher or digit lock keeps the point and the minus
+      eq(S.check(mk({ clue: 'q', type: 'digits', answers: '3.14' }), '314').correct, false, 'AI-476: a digit lock does not lose a decimal point');
+      eq(S.check(mk({ clue: 'q', type: 'cipher', cipherPlain: 'pi is 3.14' }), 'pi is 314').correct, false, 'AI-476: a cipher does not lose a decimal point');
+      eq(S.check(mk({ clue: 'q', type: 'cipher', cipherPlain: 'pi is 3.14' }), 'Pi is 3.14.').correct, true, 'AI-476: a cipher still takes a full stop');
     }
     // 018's rules, copied line for line from submitCheckinCode / the answer panel
     const hunt = S.read(F.H2());
@@ -583,6 +628,11 @@ const MUTANTS = [
   ['debrief reads the path in station order', "reached.sort(function (a, b) {", "reached.sort(function (a, b) { return num[a.s.id] - num[b.s.id];"],
   ['debrief guesses a leg without a clock start', "var prev = start, missTotal", "var prev = start === null ? 0 : start, missTotal"],
   ['debrief drops the misses on a station not reached', "unreached.forEach(function (u) { missTotal += u.misses;", "unreached.forEach(function (u) {"],
+  ['a minus sign is dropped from a number', "out.push({ k: 'n', t: '-' + next.t, sp: t.sp }); i++; continue;", "out.push({ k: 'n', t: next.t, sp: t.sp }); i++; continue;"],
+  ['a comparison sign is read as a space', "(<=|>=|!=|[<>=+\\-*\\/^()", "(<=|>=|!=|[=+\\-*\\/^()"],
+  ['a typed variable is not compared', "if (pa.pre && pb.pre && pa.pre !== pb.pre) return false;", ""],
+  ['a decimal point is dropped by a cipher', ".replace(/(\\d)\\.(?=\\d)/g, '$1\\u0001')", ".replace(/(\\d)\\.(?=\\d)/g, '$1')"],
+  ['a comma inside brackets splits', "if (ch === ',' && depth === 0 && !keep[i])", "if (ch === ',' && !keep[i])"],
   ['an orphan mark is kept', "if (id === undefined || String(parseInt(k, 10)) !== k) { dropped++; return; }", "if (id === undefined) id = k;"]
 ];
 let mutantFail = 0;
