@@ -649,6 +649,7 @@
     "test:music-pitch-smoke": "node Tools/music-sightreading-generator/test/smoke-pitch.mjs",
     "test:music-rhythm": "node Tools/music-sightreading-generator/test/rhythm.test.mjs",
     "test:music-rhythm-smoke": "node Tools/music-sightreading-generator/test/smoke-rhythm.mjs",
+    "test:music-stage": "node Tools/music-sightreading-generator/test/smoke-stage.mjs",
     "test:art-portfolio": "node Tools/art-portfolio-label-maker/test/smoke-reference-sheet.mjs",
     "test:art-portfolio-bulk-photos": "node Tools/art-portfolio-label-maker/test/smoke-bulk-photos.mjs",
     "test:art-portfolio-studio": "node Tools/art-portfolio-label-maker/test/smoke-studio.mjs",

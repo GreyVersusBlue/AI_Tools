@@ -30,6 +30,7 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="../_shared/stage.js"></script>
 <script src="music-sightreading-generator/msrg-audio.js"></script>
 <script src="music-sightreading-generator/msrg-rhythm.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -94,7 +95,7 @@
      per cent of it, and the labels' size is their own, so they stay readable at any note size. */
   /* With a counting row the notes are drawn a little larger, so a label such as "ta-a" and the "da"
      next to it never touch, in a wider font than the one this was drawn in. */
-  .measure.counted { --note: 3.2rem; }
+  .measure.counted { --note: 3.2rem; gap: .8rem; }
   .measure .cell { display: inline-flex; flex-direction: column; align-items: flex-start; font-size: var(--note); line-height: 1; }
   .measure .counts { position: relative; display: block; height: 1.5rem; }
   .measure .ct.held { transform: translateX(-.35em); }
@@ -155,6 +156,30 @@
     .metro-beat { transition: none; }
     .metro-beat.on { transform: none; }
   }
+
+  /* Project (fullscreen): the pattern, its counts and the buttons fill the window, no scrolling.
+     The note size is --stage-note, set by fitStage() from what is on screen: the biggest that
+     lets every measure and every label fit, between 24 px and the 22vh the projector wants.
+     Labels, buttons and the measure counter are 24 px or more. */
+  .stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .2rem 0 .8rem; }
+  .rhythm-stage:not(.is-fullscreen) #stageNewBtn, .rhythm-stage:not(.is-fullscreen) #stageMetroBtn { display: none; }
+  #rhythmStage.is-fullscreen {
+    display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%;
+    padding: 14px 24px; background: var(--paper); color: var(--ink); overflow: hidden;
+  }
+  #rhythmStage.is-fullscreen .stage-bar { flex: none; margin: 0 0 10px; gap: 12px; }
+  #rhythmStage.is-fullscreen button { font-size: 24px; padding: 6px 18px; }
+  #rhythmStage.is-fullscreen #rhythmDisplay { flex: 1 1 0; min-height: 0; overflow: hidden; align-content: center; justify-content: center; margin: 0; gap: 12px 18px; }
+  #rhythmStage.is-fullscreen .measure { --note: var(--stage-note, 120px); max-width: none; overflow: visible; min-height: 0; padding: 4px 14px 4px 10px; gap: 14px; }
+  #rhythmStage.is-fullscreen .ts-glyph { font-size: calc(var(--stage-note, 120px) * .5); margin-right: 0; }
+  #rhythmStage.is-fullscreen .counts { height: 34px; }
+  #rhythmStage.is-fullscreen .ct { font-size: 24px; top: 3px; }
+  #rhythmStage.is-fullscreen #bigModeWrap.active { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 0; padding-top: 6px; }
+  #rhythmStage.is-fullscreen #bigModeWrap .big-mode-counter { font-size: 24px; min-width: 0; }
+  #rhythmStage.is-fullscreen #bigMeasureDisplay { flex: 1 1 0; min-height: 0; overflow: hidden; align-items: center; margin: 4px 0 0; }
+  #rhythmStage.is-fullscreen #bigMeasureDisplay .measure { --note: var(--stage-note, 120px); padding: 4px 18px 4px 14px; border-left-width: 4px; }
+  #rhythmStage.is-fullscreen #bigMeasureDisplay .ct { font-size: 24px; }
+  #rhythmStage.is-fullscreen #bigMeasureDisplay .counts { height: 34px; }
 
   footer.note { color: var(--muted); font-size: .82rem; margin-top: 2rem; }
 
@@ -268,14 +293,21 @@
         <span class="metro-where" id="metroWhere" aria-hidden="true"></span>
         <p class="metro-status" id="metroStatus" role="status" aria-live="polite">The click track plays the tempo above, with a higher click on beat 1 of each measure. Nothing plays until you press Play.</p>
       </div>
-      <div class="measure-row" id="rhythmDisplay"></div>
-      <div class="big-mode-wrap" id="bigModeWrap">
-        <div class="btnrow" style="justify-content:center; align-items:center;">
-          <button type="button" class="secondary" id="prevMeasureBtn">&larr; Previous</button>
-          <span class="big-mode-counter" id="bigModeCounter"></span>
-          <button type="button" class="secondary" id="nextMeasureBtn">Next &rarr;</button>
+      <div class="rhythm-stage" id="rhythmStage">
+        <div class="stage-bar">
+          <button type="button" class="secondary" id="projectRhythmBtn">Project</button>
+          <button type="button" class="secondary" id="stageNewBtn">New pattern (N)</button>
+          <button type="button" class="secondary" id="stageMetroBtn" aria-pressed="false">&#9654; Play click track</button>
         </div>
-        <div id="bigMeasureDisplay"></div>
+        <div class="measure-row" id="rhythmDisplay"></div>
+        <div class="big-mode-wrap" id="bigModeWrap">
+          <div class="btnrow" style="justify-content:center; align-items:center;">
+            <button type="button" class="secondary" id="prevMeasureBtn">&larr; Previous</button>
+            <span class="big-mode-counter" id="bigModeCounter"></span>
+            <button type="button" class="secondary" id="nextMeasureBtn">Next &rarr;</button>
+          </div>
+          <div id="bigMeasureDisplay"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -366,6 +398,7 @@
    'notationMode', 'glyphNotice', 'shareBtn', 'shareNote',
    'metroBtn', 'countInToggle', 'metroBeats', 'metroWhere', 'metroStatus',
    'countMode', 'countHint', 'poolNote', 'tempoHint',
+   'rhythmStage', 'projectRhythmBtn', 'stageNewBtn', 'stageMetroBtn',
    'refPitchBtn', 'playNotesBtn', 'pitchStopBtn', 'pitchWhere', 'pitchAudioStatus'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -587,9 +620,10 @@
     if (labelsOfCell) {
       counts = '<span class="counts" aria-hidden="false" style="width:' + (d.width / 200) + 'em">' +
         labelsOfCell.map(function (text, i) {
-          /* "1 (2 3)": a note held through beats. The number it starts on sits under the head and the
-             brackets run on to the right, into the space the long note leaves, never back off the bar line. */
-          var held = /^\S+ \(/.test(text);
+          /* A long note (a dotted quarter or more) has its label start under the head and run on to the
+             right, into the space the long note leaves: "1 (2 3)", "ta-a-a". It never runs back off the bar line. */
+          var evs = MsrgRhythm.VALUES[value].events;
+          var held = !evs[i].rest && evs[i].n >= 6;
           return '<span class="ct' + (held ? ' held' : '') + '" style="left:' + (d.heads[i] / d.width * 100).toFixed(3) + '%">' + escapeHtml(text) + '</span>';
         }).join('') + '</span>';
     }
@@ -676,6 +710,7 @@
     renderRhythm(els.rhythmDisplay, rhythmMeter, rhythmMeasures);
     bigModeIndex = 0;
     if (els.bigModeToggle.checked) renderBigMeasure();
+    fitRhythmStage();
     saveSettings();
   }
 
@@ -693,6 +728,7 @@
     renderGlyphNotice();
     renderRhythm(els.rhythmDisplay, rhythmMeter, rhythmMeasures);
     if (els.bigModeToggle.checked) renderBigMeasure();
+    fitRhythmStage();
     saveSettings();
   });
 
@@ -711,6 +747,7 @@
     renderGlyphNotice();
     renderRhythm(els.rhythmDisplay, rhythmMeter, rhythmMeasures);
     if (els.bigModeToggle.checked) renderBigMeasure();
+    fitRhythmStage();
     saveSettings();
   });
   els.numMeasures.addEventListener('change', saveSettings);
@@ -765,9 +802,14 @@
     }
   }
 
+  function syncStageMetro() {
+    els.stageMetroBtn.textContent = els.metroBtn.textContent;
+    els.stageMetroBtn.setAttribute('aria-pressed', els.metroBtn.getAttribute('aria-pressed'));
+  }
   function showStopped() {
     els.metroBtn.textContent = '▶ Play click track';
     els.metroBtn.setAttribute('aria-pressed', 'false');
+    syncStageMetro();
     els.metroWhere.textContent = '';
     drawBeats(MsrgRhythm.meter(els.timeSig.value).clicks, null);
     markMeasure(-1);
@@ -799,6 +841,7 @@
     metro.start();
     els.metroBtn.textContent = '■ Stop click track';
     els.metroBtn.setAttribute('aria-pressed', 'true');
+    syncStageMetro();
     var said;
     if (meterNow.kind === 'compound') {
       said = 'Playing ' + tempo.bpm + ' eighth notes a minute in ' + MsrgRhythm.meterLabel(meterNow.key) + ': six clicks to a measure, one on each eighth, higher on 1 and 4' +
@@ -822,6 +865,53 @@
     if (document.hidden) { stopClickTrack('Stopped: the page was hidden.'); stopPitchAudio('Stopped: the page was hidden.'); }
   });
   window.addEventListener('pagehide', function () { stopClickTrack(''); stopPitchAudio(''); });
+
+  /* ---------------- Project: the pattern fullscreen (WG20 b) ----------------
+     _shared/stage.js does the fullscreen (and the fallback overlay when the browser refuses it),
+     and the CSS under #rhythmStage.is-fullscreen lays the pattern out. What it cannot do is
+     choose a note size: 8 measures of sixteenths do not fit at the size a quarter note would
+     get. fitStage() takes the biggest size, from the projector size down to 24 px, at which
+     the picture fits the window with no scrolling and no two labels touch. */
+  /* The biggest note size at which nothing overflows. Overflow only gets worse as the notes grow
+     and two labels only get closer as they shrink, so the biggest size that fits is also the one
+     that keeps the labels apart; fitStage() does not go below `minPx`. */
+  function fitStage(stageEl, area, maxPx, minPx) {
+    function fits(px) {
+      stageEl.style.setProperty('--stage-note', px + 'px');
+      return area.scrollHeight <= area.clientHeight + 1 && area.scrollWidth <= area.clientWidth + 1;
+    }
+    var lo = minPx, hi = maxPx;
+    if (fits(hi)) return hi;
+    if (!fits(lo)) { stageEl.style.setProperty('--stage-note', lo + 'px'); return lo; }
+    while (hi - lo > 1) {
+      var mid = Math.floor((lo + hi) / 2);
+      if (fits(mid)) lo = mid; else hi = mid;
+    }
+    stageEl.style.setProperty('--stage-note', lo + 'px');
+    return lo;
+  }
+  function fitRhythmStage() {
+    if (!els.rhythmStage.classList.contains('is-fullscreen')) { els.rhythmStage.style.removeProperty('--stage-note'); return; }
+    var area = els.bigModeToggle.checked ? els.bigMeasureDisplay : els.rhythmDisplay;
+    var maxPx = Math.max(120, Math.min(260, Math.round(window.innerHeight * 0.22)));
+    fitStage(els.rhythmStage, area, els.bigModeToggle.checked ? 360 : maxPx, 24);
+  }
+  var earStage = null;
+  var rhythmStage = Stage.mount(els.rhythmStage, {
+    button: els.projectRhythmBtn,
+    labels: { enter: 'Project', exit: 'Exit projector' },
+    hotkeys: {
+      n: function () { generateRhythm(); },
+      ArrowRight: function () { if (els.bigModeToggle.checked) els.nextMeasureBtn.click(); },
+      ArrowLeft: function () { if (els.bigModeToggle.checked) els.prevMeasureBtn.click(); }
+    },
+    hotkeysWhenActive: true,
+    enabled: function () { return mode === 'rhythm' && !(earStage && earStage.isActive()); },
+    onChange: function () { fitRhythmStage(); }
+  });
+  els.stageNewBtn.addEventListener('click', generateRhythm);
+  els.stageMetroBtn.addEventListener('click', function () { els.metroBtn.click(); });
+  window.addEventListener('resize', function () { fitRhythmStage(); });
 
   /* ---------------- Lock pattern for printing ---------------- */
   els.lockRhythmToggle.addEventListener('change', function () {
@@ -859,12 +949,13 @@
     els.bigModeWrap.classList.toggle('active', active);
     els.rhythmDisplay.style.display = active ? 'none' : '';
     if (active) { bigModeIndex = 0; renderBigMeasure(); }
+    fitRhythmStage();
   });
   els.prevMeasureBtn.addEventListener('click', function () {
-    if (bigModeIndex > 0) { bigModeIndex--; renderBigMeasure(); }
+    if (bigModeIndex > 0) { bigModeIndex--; renderBigMeasure(); fitRhythmStage(); }
   });
   els.nextMeasureBtn.addEventListener('click', function () {
-    if (bigModeIndex < rhythmMeasures.length - 1) { bigModeIndex++; renderBigMeasure(); }
+    if (bigModeIndex < rhythmMeasures.length - 1) { bigModeIndex++; renderBigMeasure(); fitRhythmStage(); }
   });
 
   /* ---------------- Sight-reading generation ---------------- */
