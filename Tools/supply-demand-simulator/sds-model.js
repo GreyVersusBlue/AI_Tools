@@ -492,10 +492,22 @@
       : bits.slice(0, -1).join(', ') + ', and ' + bits[bits.length - 1];
     return list.charAt(0).toUpperCase() + list.slice(1) + '.';
   }
+  /* who bears the tax; with the revenue hidden the two shares in dollars would give it away (they add up to it), so only per cents */
   function whoWords(o, showRev) {
-    if (showRev === false) return 'Buyers bear ' + fmtD(o.buyersBear) + ' of the tax (' + fmtPct(o.buyersShare) + '), sellers ' + fmtD(o.sellersBear) + ' (' + fmtPct(o.sellersShare) + ').';
+    if (showRev === false) return 'Buyers bear ' + fmtPct(o.buyersShare) + ' of the tax, sellers ' + fmtPct(o.sellersShare) + '.';
     return 'Buyers bear ' + fmtD(o.buyersBear) + ' of the ' + fmtD(o.revenue) + ' tax revenue (' + fmtPct(o.buyersShare) + '), sellers ' + fmtD(o.sellersBear) + ' (' + fmtPct(o.sellersShare) + ').';
   }
+  /* why one side bears more: the steeper line at E (the less elastic side) takes the larger share, b / (b + d) for buyers */
+  function whyWords(m) {
+    if (Math.abs(m.b - m.d) < EPS) return 'Demand and supply are equally steep, so buyers and sellers share the tax equally.';
+    return 'The side whose line is steeper at E (less elastic) bears more of the tax: here ' + (m.b > m.d ? 'demand is steeper, so buyers' : 'supply is steeper, so sellers') + ' bear more.';
+  }
+  function whyShort(m) {
+    if (Math.abs(m.b - m.d) < EPS) return 'Equally steep, so the tax is shared equally.';
+    return (m.b > m.d ? 'Demand' : 'Supply') + ' is steeper at E (less elastic), so ' + (m.b > m.d ? 'buyers' : 'sellers') + ' bear more.';
+  }
+  /* the one sentence for costs below $0 (only said when it applies) */
+  function floorWords() { return 'A cost below $0 does not exist, so units that would cost less than $0 count as $0 in producer surplus.'; }
   function highSchoolWords(m, st, show) {
     show = show || {};
     var o = outcome(m, st), out = [];
@@ -506,7 +518,7 @@
     } else if (o.kind !== 'free' && !o.binds) {
       out.push('The ' + (o.kind === 'ceiling' ? 'ceiling' : 'floor') + ' does not bind, so nothing changes.');
     } else if (o.binds) {
-      if (o.q <= 1e-9) out.push('The ' + o.kind + ' binds: at that price ' + (o.kind === 'ceiling' ? 'sellers offer nothing' : 'buyers want nothing') + ', so no units are bought and sold and all the surplus is lost.');
+      if (o.q <= 1e-9) out.push('The ' + o.kind + ' binds: at that price ' + (o.kind === 'ceiling' ? 'sellers offer nothing' : 'buyers want nothing') + ', so no units are bought and sold' + (show.dwl ? ' and all the surplus is lost.' : '.'));
       else out.push('The ' + o.kind + ' binds: only ' + fmtQ(o.q) + ' units are bought and sold, ' + (o.kind === 'ceiling'
         ? 'the amount sellers offer at that price. Surplus is measured as if the buyers who value the good most get those units.'
         : 'the amount buyers want at that price. Surplus is measured as if the sellers with the lowest costs do the selling, and nobody (not the government either) buys the unsold units.'));
@@ -584,6 +596,6 @@
     outcome: outcome, surplus: surplus, tax: tax, clipToChart: clipToChart, polyArea: polyArea,
     ELASTICITY_PRESETS: ELASTICITY_PRESETS, unitSlope: unitSlope, preset: preset, presetWords: presetWords,
     fmtD: fmtD, fmtPct: fmtPct, fmtE: fmtE, fmtSlope: fmtSlope, elasticityWords: elasticityWords, surplusWords: surplusWords,
-    whoWords: whoWords, highSchoolWords: highSchoolWords
+    whoWords: whoWords, whyWords: whyWords, whyShort: whyShort, floorWords: floorWords, highSchoolWords: highSchoolWords
   };
 })(typeof window !== 'undefined' ? window : globalThis);

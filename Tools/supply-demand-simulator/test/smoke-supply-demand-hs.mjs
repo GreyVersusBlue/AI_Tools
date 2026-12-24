@@ -64,7 +64,8 @@ try {
   eq(await areas(), ['cs', 'ps'], 'on: two shapes at the defaults, consumer and producer surplus (revenue and deadweight loss are 0, so no shapes)');
   eq((await labels()).filter(l => /^area|^wedge/.test(l)), ['area-cs:CS $800', 'area-ps:PS $800'], 'on: each is labelled with its name and dollars (the short names where the long ones do not fit inside, spelled out in the legend)');
   eq([await rd('cs'), await rd('ps')], ['$800', '$800'], 'on: the readouts say $800 each');
-  eq([await vis('#outsHs [data-sim-readout="rev"]'), await vis('#outsHs [data-sim-readout="dwl"]'), await vis('#outsHs [data-sim-readout="buy"]')], [false, false, false], 'on: no revenue, deadweight loss or tax rows without a tax');
+  eq([await vis('#outsHs [data-sim-readout="rev"]'), await vis('#outsHs [data-sim-readout="dwl"]'), await vis('#outsHs [data-sim-readout="buy"]')], [false, true, false], 'on: no revenue or tax rows without a tax; deadweight loss is a shown area of 0, so its readout says so');
+  eq(await rd('dwl'), '$0', 'an area of 0 that is shown says $0 (and has no label or shape)');
   eq([await rd('eld'), await rd('els')], ['1.25 (elastic)', '1.25 (elastic)'], 'on: elasticity at E is 1.25 for both lines (point elasticity, said so)');
   eq(await last(), 'High school view on. Consumer surplus $800 and producer surplus $800. Demand elasticity at E is 1.25 (elastic at this point): a 1% rise in price lowers the quantity demanded by about 1.25%. Supply elasticity at E is 1.25 (elastic at this point): a 1% rise in price raises the quantity supplied by about 1.25%.', 'on: the announcement');
   ok(/Consumer surplus \$800 and producer surplus \$800\./.test(await page.evaluate(() => document.getElementById('svg').getAttribute('aria-label'))), 'on: the picture describes the areas');
@@ -242,8 +243,16 @@ try {
         const tag = `a ${st.m.a} b ${st.m.b} c ${st.m.c} d ${st.m.d} tax ${st.tax} ${st.ctl.kind} ${st.ctl.price}`;
         const sr = svg.getBoundingClientRect(), k = sr.width / 900;
         const plot = { left: sr.left + (g.PX0 - 1) * k, right: sr.left + (g.PX1 + 20) * k, top: sr.top + (g.PY0 - 20) * k, bottom: sr.top + (g.PY1 + 1) * k };
+        /* a label may be left off only by the rule (no place for it that is clear of every line, area and label, with a leader that
+           crosses nothing): then its readout is on the page with its number, and the count is kept */
         const dropped = window.sd.dropped();
-        if (dropped.length) bad.push(tag + ': labels left off: ' + dropped.join(', '));
+        dropped.forEach(key => {
+          if (key === 'wedge') { const oq = M.outcome(S.market, { tax: S.tax, ctl: S.ctl }).q; if (S.tax > 3 && oq > 10) bad.push(tag + ': the wedge label is left off though the tax is over $3 and the wedge is in the open'); return; }
+          const a = key.replace('area-', ''), row = document.querySelector('#outsHs [data-sim-readout="' + a + '"]');
+          if (!row || row.hidden || !row.getClientRects().length || row.getAttribute('data-onpic') !== '0') bad.push(tag + ': label left off with no readout row to carry it: ' + key);
+          window.__ruleDrops = (window.__ruleDrops || 0) + 1;
+        });
+        window.__areaStates = (window.__areaStates || 0) + document.querySelectorAll('#areas polygon').length;
         const o = M.outcome(S.market, { tax: S.tax, ctl: S.ctl });
         /* the shapes: one for each area that has size and is shown, none for an area of 0 */
         const want = ['cs', 'ps', 'rev', 'dwl'].filter(a => o.polys[a] && S.show[a] && o.polys[a].shown.length >= 3);
@@ -276,6 +285,25 @@ try {
             segs.forEach(sg => { if (segBox(sg[0], sg[1], sg[2], sg[3], { left: x.r.left + 1, right: x.r.right - 1, top: x.r.top + 1, bottom: x.r.bottom - 1 })) bad.push(tag + `: "${x.s}" is on a line (${sg[4]})`); });
             Object.entries(leaders).forEach(([lk, ld]) => { if (lk !== key && segBox(ld[0], ld[1], ld[2], ld[3], x.r)) bad.push(tag + `: the leader of ${lk} crosses "${x.s}"`); });
           }
+          /* leaders: end inside their own area (off its edges), cross no other leader, label, foreign area, or live line */
+          if (leaders[key]) {
+            const ld = leaders[key], own = polys[area];
+            if (area && own) {
+              if (!polyHas(own, ld[2], ld[3])) bad.push(tag + ': the leader of ' + key + ' does not end inside its area');
+              else { let dm = 1e9; own.forEach((pt, i) => { const q = own[(i + 1) % own.length], dx = q[0] - pt[0], dy = q[1] - pt[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((ld[2] - pt[0]) * dx + (ld[3] - pt[1]) * dy) / L2)) : 0; dm = Math.min(dm, Math.hypot(pt[0] + t * dx - ld[2], pt[1] + t * dy - ld[3])); }); if (dm < 1.9 * k) bad.push(tag + ': the leader of ' + key + ' ends at an edge of its area'); }
+            }
+            Object.entries(polys).forEach(([pk, pts]) => { if (pk === area) return; for (let f = 0.05; f < 1; f += 0.05) if (polyHas(pts, ld[0] + (ld[2] - ld[0]) * f, ld[1] + (ld[3] - ld[1]) * f)) { bad.push(tag + ': the leader of ' + key + ' runs through the ' + pk + ' area'); break; } });
+            Object.entries(leaders).forEach(([lk, l2]) => { if (lk <= key) return; const sd = (a, b, c) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+              const A = [ld[0], ld[1]], B = [ld[2], ld[3]], C = [l2[0], l2[1]], D = [l2[2], l2[3]], d1 = sd(A, B, C), d2 = sd(A, B, D), d3 = sd(C, D, A), d4 = sd(C, D, B);
+              if ((d1 > 0.1 && d2 < -0.1 || d1 < -0.1 && d2 > 0.1) && (d3 > 0.1 && d4 < -0.1 || d3 < -0.1 && d4 > 0.1)) bad.push(tag + ': the leaders of ' + key + ' and ' + lk + ' cross'); });
+            const ownEdges = own ? own.map((pt, i) => [pt[0], pt[1], own[(i + 1) % own.length][0], own[(i + 1) % own.length][1]]) : [];
+            const near = (a, b) => { const dS = (px, py, g) => { const dx = g[2] - g[0], dy = g[3] - g[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((px - g[0]) * dx + (py - g[1]) * dy) / L2)) : 0; return Math.hypot(g[0] + t * dx - px, g[1] + t * dy - py); }; return dS(a[0], a[1], b) < 2 && dS(a[2], a[3], b) < 2 || dS(b[0], b[1], a) < 2 && dS(b[2], b[3], a) < 2; };
+            segs.forEach(sg => { if (/ghost/.test(sg[4]) || sg[4].startsWith('edge of ') || (key === 'wedge' && sg[4] === 'wedge') || ownEdges.some(e => near(e, sg))) return;
+              const sd = (a, b, c) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+              const A = [ld[0], ld[1]], B = [ld[2], ld[3]], C = [sg[0], sg[1]], D = [sg[2], sg[3]], d1 = sd(A, B, C), d2 = sd(A, B, D), d3 = sd(C, D, A), d4 = sd(C, D, B);
+              if ((d1 > 0.1 && d2 < -0.1 || d1 < -0.1 && d2 > 0.1) && (d3 > 0.1 && d4 < -0.1 || d3 < -0.1 && d4 > 0.1)) bad.push(tag + ': the leader of ' + key + ' crosses a line (' + sg[4] + ')'); });
+            handles.forEach(hr => { const cx = (hr.left + hr.right) / 2, cy = (hr.top + hr.bottom) / 2, dx = ld[2] - ld[0], dy = ld[3] - ld[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((cx - ld[0]) * dx + (cy - ld[1]) * dy) / L2)) : 0; if (Math.hypot(ld[0] + t * dx - cx, ld[1] + t * dy - cy) < (hr.right - hr.left) / 2 + 3) bad.push(tag + ': the leader of ' + key + ' runs over a handle'); });
+          }
           if (area) {
             const pts = polys[area], c = [[x.r.left, x.r.top], [x.r.right, x.r.top], [x.r.left, x.r.bottom], [x.r.right, x.r.bottom]];
             const inAll = pts && c.every(q => polyHas(pts, q[0], q[1]));
@@ -290,6 +318,9 @@ try {
       return bad;
     }, { STATES, w });
     eq(res.slice(0, 12), [], `${w}x${h}: ${STATES.length} states, every text in its place, no label on a line, each tied to its area, numbers the model's (${res.length} problems)`);
+    const rd2 = await page.evaluate(() => { const r = [window.__ruleDrops || 0, window.__areaStates || 0]; window.__ruleDrops = 0; window.__areaStates = 0; return r; });
+    console.log(`  ${w}x${h}: ${rd2[0]} of ${rd2[1]} shown areas have no place for a label by the rule (their readout row carries the number and the pattern)`);
+    ok(rd2[0] <= 0.25 * rd2[1], `${w}x${h}: labels left off by the rule are at most a quarter of the shown areas (${rd2[0]} of ${rd2[1]})`);
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 
@@ -321,7 +352,8 @@ try {
         S.market = { ...st.m }; S.start = { ...st.m }; S.ctl = { ...st.ctl }; S.tax = st.tax; S.show = { ...shows[n++ % 2] };
         window.sd.refresh();
         const tag = `${w}x${h} a ${st.m.a} b ${st.m.b} c ${st.m.c} d ${st.m.d} tax ${st.tax} ${st.ctl.kind}`;
-        if (window.sd.dropped().length) bad.push(tag + ': a label left off');
+        window.sd.dropped().forEach(key => { if (key === 'wedge') return; const a = key.replace('area-', ''), row = document.querySelector('#outsHs [data-sim-readout="' + a + '"]');
+          if (!row || row.hidden || !row.getClientRects().length || row.getAttribute('data-onpic') !== '0') bad.push(tag + ': a label left off with no readout row to carry it in fullscreen: ' + key); });
         const parts = { stage: '#stage', bar: '#hsMain', show: '#showHs', outs: '#outsBox' };
         Object.entries(parts).forEach(([nm, sel]) => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) { bad.push(tag + ': ' + nm + ' is not shown'); return; } const r = e.getBoundingClientRect(); if (!within(r, 1)) bad.push(tag + `: ${nm} is outside the window (${Math.round(r.left)}, ${Math.round(r.top)}, ${Math.round(r.right)}, ${Math.round(r.bottom)})`); });
         /* every visible readout row, and the text inside it */
@@ -330,7 +362,7 @@ try {
           const r = row.getBoundingClientRect(); if (!within(r, 1)) bad.push(tag + ': a readout is outside the window: ' + row.textContent.trim().slice(0, 30));
           row.querySelectorAll('dt, dd').forEach(c => { if (c.scrollWidth > c.clientWidth + 1) bad.push(tag + ': readout text is cut: ' + c.textContent.trim()); const px = parseFloat(getComputedStyle(c).fontSize); if (px < 24) bad.push(tag + ': a readout is ' + px + ' px'); });
         });
-        ['hsLegend', 'offNote'].forEach(id => { const e = document.getElementById(id); if (e && !e.hidden) { if (!within(e.getBoundingClientRect(), 1)) bad.push(tag + ': ' + id + ' is outside the window'); if (parseFloat(getComputedStyle(e).fontSize) < 24) bad.push(tag + ': ' + id + ' under 24 px'); } });
+        ['hsLegend', 'offNote', 'taxNote', 'whyNote', 'floorNote'].forEach(id => { const e = document.getElementById(id); if (e && !e.hidden) { if (!within(e.getBoundingClientRect(), 1)) bad.push(tag + ': ' + id + ' is outside the window'); if (parseFloat(getComputedStyle(e).fontSize) < 24) bad.push(tag + ': ' + id + ' under 24 px'); } });
         /* the bar's and the switches' own text sits inside their boxes */
         ['#hsMain', '#showHs'].forEach(sel => { const box = document.querySelector(sel).getBoundingClientRect(); document.querySelectorAll(sel + ' button, ' + sel + ' label, ' + sel + ' legend').forEach(e => { if (!e.getClientRects().length) return; const r = e.getBoundingClientRect(); if (r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) bad.push(tag + ': a control sticks out of ' + sel + ': ' + e.textContent.trim().slice(0, 24)); if (e.scrollWidth > e.clientWidth + 1) bad.push(tag + ': control text is cut: ' + e.textContent.trim()); }); });
         /* the picture's text is 24 px or more as drawn */
