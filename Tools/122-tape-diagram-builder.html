@@ -461,7 +461,7 @@
     var unitW = avail / Math.max(opts.practice ? 2 : 4, Math.max.apply(null, tapeUnits));
 
     var P = !!opts.practice;   /* a practice tape is a little tighter so two tapes still show at full size on the projector */
-    var BAR = P ? 60 : 66, VAL = (opts.values || m.known.where === 'segment') ? (P ? 30 : 34) : 14, GAP = P ? 18 : 22, BR = P ? 50 : 54, AB = P ? 50 : 54;
+    var BAR = P ? 60 : 66, VAL = (opts.values || m.known.where === 'segment' || (P && m.tapes.some(function (t) { return t.segments.some(function (q) { return q.fixed !== undefined && q.label.trim(); }); }))) ? (P ? 30 : 34) : 14, GAP = P ? 18 : 22, BR = P ? 50 : 54, AB = P ? 50 : 54;
     var y = 14;
     var rows = [];
     m.tapes.forEach(function (t, ti) {
@@ -515,6 +515,7 @@
         var below = null;
         if (solved) below = T(solved.values[ti][si]);
         else if (m.known.where === 'segment' && m.known.tape === ti && m.known.seg === si && M.parse(m.known.value)) below = T(M.parse(m.known.value));
+        else if (P && fixedQ && s.label.trim()) below = T(fixedQ);     /* the part carries its name, so the amount the words give stands under it, before the steps too */
         if (ask && ask.tape === ti && ask.seg === si) below = null;     /* the bracket under it says ? or the answer */
         if (ask && ask.tape === ti && ask.seg == null && t.segments.length === 1) below = null;
         if (below !== null) {

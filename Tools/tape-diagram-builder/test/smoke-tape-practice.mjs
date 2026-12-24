@@ -407,6 +407,23 @@ for (const dark of [false, true]) {
   await page.close();
 }
 
+/* ---------- the tape shows what the words give, before any step (the Operator's check) ---------- */
+{
+  const page = await open();
+  const missing = [], leaked = [];
+  for (const kind of KINDS) for (let seed = 1; seed <= 25; seed++) {
+    const p = await newProblem(page, kind, seed);
+    await page.click('#tapeBtn'); await settle(page, 20);
+    const drawn = (await page.$$eval('#svg text', n => n.map(t => t.textContent))).join(' | ');
+    const words = p.text.replace(/\d+\s*:\s*\d+/g, ' ').replace(/\d+ times/g, ' ');   // a ratio and "3 times" are drawn as units
+    for (const n of words.match(/\d+(?:\/\d+)?%?/g) || []) if (!drawn.includes(n)) missing.push(`${kind} ${seed}: ${n} in "${p.text}" / ${drawn}`);
+    if (hasNumber(drawn.replace(/\d+\/\d+|\d+%/g, ' '), p.answer.n)) leaked.push(`${kind} ${seed}: ${p.answer.n}`);
+  }
+  eq(missing.slice(0, 4), [], 'every amount the words give is on the tape before the steps (125 problems)');
+  eq(leaked.slice(0, 4), [], 'and the answer is not');
+  await page.close();
+}
+
 eq(problems, [], 'no console errors');
 fs.rmSync(scratch, { recursive: true, force: true });
 console.log(`smoke-tape-practice: ${passed} passed, ${failed} failed`);
