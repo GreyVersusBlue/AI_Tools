@@ -6,7 +6,7 @@
 // The page's print block hid everything but the sheets with `visibility: hidden`, which keeps the room: the page
 // behind them (the editor and the preview, about 1,700 px) stayed in the document, and a print of exactly two
 // full pages came out as three, the third blank. A sheet's own bottom padding did the same for a maze or a long key
-// whose last lines end in the last 0.6 in of a page. Counted on main over 604 states (30 templates, 10, 30 and 100
+// whose last lines end in the last 0.6 in of a page; the paper's margins are now the page's (@page), not the sheet's. Counted on main over 604 states (30 templates, 10, 30 and 100
 // problems, none, riddle, colour-by-answer and maze, Letter and A4, margins 0 and 0.4 in, versions, same-sheet keys,
 // columns, vertical, large type): 360 ended in a blank page and three had one in the middle.
 //
@@ -87,10 +87,35 @@ ok(worst >= 4, `the states reach longer prints (${worst} pages)`);
   const r = await pagesOf({ ...base, templateKey: 'addition', problemCount: 30 }, 'Letter', 0, '@media print { body > .wrap { display: block !important; } }');
   ok(r.texts.length === 3 && r.texts[2] === 0, `the old print block (the page behind kept) ends in a blank page: ${JSON.stringify(r.texts)}`);
 }
-// ...and with a sheet's bottom padding kept, a maze that ends in the last 0.6 in of a page prints a blank one
+// every page keeps the paper's margins (AI-480): the sheet's own padding stood only at its start and end, so at a break
+// inside a sheet the text ran to the very edge of the paper, where a printer cuts it off (0.01 in to 10.98 in on main)
+async function inkOf(s, undo) {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  const page = await ctx.newPage();
+  try {
+    await page.addInitScript(() => { window.print = () => {}; });
+    await page.goto(`${BASE}/Tools/026-math-drill-generator.html`, { waitUntil: 'load' });
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ ...s, rangesByTemplate: {}, avoidTrivial: false, lockSeed: true, seed: 12345, fluencyTargetSeconds: '', sheetTitle: '' })]);
+    await page.reload({ waitUntil: 'load' });
+    if (undo) await page.addStyleTag({ content: undo });
+    await page.click('#printBtn');
+    await page.emulateMedia({ media: 'print' });
+    const f = path.join(TMP, 'ink.pdf');
+    fs.writeFileSync(f, await page.pdf({ preferCSSPageSize: true }));
+    return execFileSync('pdftotext', ['-bbox', f, '-'], { maxBuffer: 1 << 27 }).toString('utf8').split('<page ').slice(1).map(p => {
+      const y = [...p.matchAll(/xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)"/g)].map(m => m.slice(1).map(n => Number(n) / 72));
+      return y.length ? [Math.min(...y.map(m => m[1])), Math.max(...y.map(m => m[3])), Math.min(...y.map(m => m[0])), Math.max(...y.map(m => m[2]))] : null;
+    });
+  } finally { await ctx.close(); }
+}
+const inside = b => b && b[0] >= 0.5 && b[1] <= 10.5 && b[2] >= 0.5 && b[3] <= 8.0;
+for (const [t, n, sc] of [['addition', 30, 'none'], ['addition', 100, 'colorByAnswer'], ['equations', 100, 'maze'], ['distribute', 30, 'maze'], ['binomials', 30, 'riddle'], ['functionnotation', 100, 'none']]) {
+  const ink = await inkOf({ ...base, templateKey: t, problemCount: n, selfCheck: sc });
+  ok(ink.length > 0 && ink.every(inside), `${t} x${n} ${sc}: the text of every page is half an inch or more inside the paper (${JSON.stringify(ink)})`);
+}
 {
-  const r = await pagesOf({ ...base, templateKey: 'distribute', problemCount: 30, selfCheck: 'maze' }, 'Letter', 0, '@media print { #printArea .sheet { padding-bottom: 0.6in !important; } }');
-  ok(r.texts.includes(0), `the old sheet padding leaves a blank page in a maze: ${JSON.stringify(r.texts)}`);
+  const ink = await inkOf({ ...base, templateKey: 'distribute', problemCount: 30, selfCheck: 'maze' }, '@media print { @page { margin: 0; } #printArea .sheet { padding: 0.6in 0.55in !important; } }');
+  ok(!ink.every(inside), 'the old margins put text at the edge of the paper, and the check sees it');
 }
 
 await browser.close();

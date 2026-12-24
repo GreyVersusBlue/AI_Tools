@@ -213,11 +213,14 @@
     body > .wrap { display: none; }
     #printArea, #printArea * { visibility: visible; }
     #printArea { display: block !important; position: absolute; left: 0; top: 0; width: 100%; margin: 0; }
-    /* A sheet's bottom padding is the same fault: when its last lines end in the last 0.6 in of a page, the padding alone
-       made one more page, blank (a maze, a long key). A sheet is a page or more tall by its min-height; nothing needs the padding. */
-    #printArea .sheet { box-shadow: none; page-break-after: always; padding-bottom: 0; }
+    /* The paper's margins are the page's own (@page, below), not the sheet's padding (AI-480): a sheet's padding stands only
+       at its start and end, so a sheet of two pages ran to the very edge of the paper at the break, where a printer cuts
+       it off, and its bottom padding alone could make one more page, blank. The text area is the same 7.4 by 9.8 in. */
+    #printArea .sheet { box-shadow: none; page-break-after: always; width: auto; min-height: 0; padding: 0; }
     #printArea .sheet:last-child { page-break-after: auto; }
-    @page { size: letter portrait; margin: 0; }
+    html, body { background: #fff !important; }   /* the paper is white under a short sheet too, with "background graphics" on */
+    #printArea .cba-section { break-inside: avoid; }   /* the colouring picture and its legend stay on one page */
+    @page { size: letter portrait; margin: 0.6in 0.55in; }
   }
 </style>
 </head>
