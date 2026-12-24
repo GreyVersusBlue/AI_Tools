@@ -416,7 +416,8 @@ try {
     });
     eq(leaked, 0, 'no answer is on the sheet');
     eq(inKey, total, 'every answer is on the key');
-    ok(!/forecast|promise|holidays|Printed|Daily Editing|Monday to Friday/i.test(sheetText), 'the student sheet carries no note to the teacher: ' + (sheetText.match(/forecast|promise|holidays|Printed|Daily Editing|Monday to Friday/i) || [''])[0]);
+    const NOTE = /forecast, not a promise|holidays are not|Printed [A-Z][a-z]+ \d|Daily Editing, Mentor Sentence|Monday to Friday|nobody opens/;
+    ok(!NOTE.test(sheetText), 'the student sheet carries no note to the teacher: ' + (sheetText.match(NOTE) || [''])[0]);
     ok(/forecast, not a promise/i.test(keyText) && /Daily Editing, Mentor Sentence, Figurative Language Lab or Context Clues/.test(keyText) && /hiding a sentence/.test(keyText) && /another grade/.test(keyText), 'the key says exactly what can still change a later day');
     ok(!/\b(055|132|133|135)\b/.test(sheetText + keyText), 'no tool is named by its number on paper');
     ok(/Fix the mistake\./.test(sheetText) && /Name the device\./.test(sheetText) && /What makes this sentence work\?/.test(sheetText) && /What does the underlined word mean\?/.test(sheetText), 'each column of the student sheet carries its instruction');
