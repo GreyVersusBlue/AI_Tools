@@ -995,6 +995,8 @@
     "Tools/pythagorean-explorer/test/smoke-pythagorean-grid.mjs",
     "Tools/punnett/test/pn-model.test.mjs",
     "Tools/punnett/test/smoke-punnett.mjs",
+    "Tools/punnett/test/pn-sets.test.mjs",
+    "Tools/punnett/test/smoke-punnett-sets.mjs",
     "Tools/cell-explorer/test/ce-data.test.mjs",
     "Tools/cell-explorer/test/smoke-cell-explorer.mjs",
     "Tools/equation-balancer/test/eb-model.test.mjs",

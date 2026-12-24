@@ -533,6 +533,8 @@
     "test:today-plan": "node Tools/attendance-lunch-count/test/today-plan.test.mjs",
     "test:punnett": "node Tools/punnett/test/pn-model.test.mjs",
     "test:punnett-smoke": "node Tools/punnett/test/smoke-punnett.mjs",
+    "test:punnett-sets": "node Tools/punnett/test/pn-sets.test.mjs",
+    "test:punnett-sets-smoke": "node Tools/punnett/test/smoke-punnett-sets.mjs",
     "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",
     "test:cell-explorer-smoke": "node Tools/cell-explorer/test/smoke-cell-explorer.mjs",
     "test:equation-balancer": "node Tools/equation-balancer/test/eb-model.test.mjs",

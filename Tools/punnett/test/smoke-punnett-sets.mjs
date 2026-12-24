@@ -1,0 +1,346 @@
+// smoke-punnett-sets.mjs — 103 Punnett Square Lab's newer sets in a real browser (WS10, AI-492):
+// codominance (roan cattle), ABO blood type, X-linked color vision.
+//
+//   node Tools/punnett/test/smoke-punnett-sets.mjs   (npm run test:punnett-sets-smoke)
+//   FONTCONFIG_FILE=<dejavu.conf> node ...           (CI draws with DejaVu Sans only: run it both ways)
+//
+// What it holds: each newer set opens and crosses as the model says (all 36 ABO pairs in the page's grid);
+// real superscripts on screen (a <sup> on every allele that has one) read aloud as 'C R, C W'; the
+// pictures carry a mark besides colour; the three predictions of the newer sets set up their cross, hold
+// their answer until Reveal and have one right choice; a link round-trips and a stranger's genotype is
+// refused; the snapshot and the printed sheet draw the superscripts and print as many pages as the preview
+// says; every word of the stage is 24px or more at 1280x720 and 1024x768, inside its container and clear of its
+// neighbours; in fullscreen the stage and an open question and its answer are inside the window without scrolling;
+// at 360px wide the page does not scroll sideways. Exits 1 on any failure.
+
+/* global PunnettModel -- the page's model (Tools/punnett/pn-model.js), read inside page.evaluate() */
+import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+
+const PORT = 11510;
+const BASE = `http://127.0.0.1:${PORT}`;
+const URL_PAGE = BASE + '/Tools/103-punnett-square-lab.html';
+
+let passed = 0, failed = 0;
+const ok = (cond, label) => {
+  if (cond) { passed++; return true; }
+  failed++; console.log('  FAIL ' + label); return false;
+};
+const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
+const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+
+/* ── measured in the page: words under 24px, words outside their box, words on words ── */
+export async function stageReport(page) {
+  return page.evaluate(() => {
+    const stage = document.getElementById('stage');
+    const sr = stage.getBoundingClientRect();
+    const small = [], outside = [], rects = [];
+    const w = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const text = n.nodeValue.trim();
+      if (!text) continue;
+      const e = n.parentElement;
+      if (e.closest('.sim-sr, [hidden], title, caption')) continue;
+      if (!e.getClientRects().length) continue;
+      const cs = getComputedStyle(e);
+      if (cs.visibility === 'hidden') continue;
+      let px = parseFloat(cs.fontSize);
+      const svg = e.closest('svg');
+      if (svg && svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) px *= svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      const range = document.createRange(); range.selectNodeContents(n);
+      if (px < 23.95) small.push(`${text.slice(0, 30)} ${px.toFixed(1)}px`);
+      const box = e.closest('td, th, figure, .pn-exp, .pn-scene');
+      const b = box.getBoundingClientRect();
+      /* one rectangle per line, and the ink, not the em box: a glyph's box is taller than its capitals */
+      for (const full of range.getClientRects()) {
+        if (!full.width) continue;
+        const r = { left: full.left, right: full.right, top: full.top + full.height * 0.2, bottom: full.bottom - full.height * 0.24 };
+        if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.right > sr.right + 1 || r.left < sr.left - 1 || r.bottom > sr.bottom + 1) {
+          outside.push(`${text.slice(0, 30)} [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}] in [${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.right)},${Math.round(b.bottom)}]`);
+        }
+        rects.push({ text: text.slice(0, 20), el: e, l: r.left, t: r.top, r: r.right, b: r.bottom });
+      }
+    }
+    const overlap = [];
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i], c = rects[j];
+      if (a.el === c.el) continue;
+      const ix = Math.min(a.r, c.r) - Math.max(a.l, c.l), iy = Math.min(a.b, c.b) - Math.max(a.t, c.t);
+      /* a raised letter shares its line with the base letter: ignore a sliver under 3px either way */
+      if (ix > 3 && iy > 3) overlap.push(`${a.text} / ${c.text}`);
+    }
+    return { small, outside, overlap, words: rects.length };
+  });
+}
+/* the stage, and a question that is open, whole inside the window; nothing the class needs is below the fold */
+export async function fitReport(page) {
+  return page.evaluate(() => {
+    const vw = innerWidth, vh = innerHeight, bad = [];
+    const need = ['#stage'];
+    const q = document.querySelector('.sim-predict');
+    /* what the class reads of a question: the question, its choices, and after Reveal the answer and why (not the teacher's own "Add a question" form) */
+    if (q && !q.hidden) ['[data-sim-part="question"]', '[data-sim-part="choice"]:last-of-type', '[data-sim-part="answer"]:not([hidden])', '[data-sim-part="explain"]:not([hidden])'].forEach(x => { if (q.querySelector(x)) need.push(['.sim-predict', x]); });
+    need.forEach(sel => {
+      const node = Array.isArray(sel) ? document.querySelector(sel[0]).querySelector(sel[1]) : document.querySelector(sel);
+      sel = Array.isArray(sel) ? sel.join(' ') : sel;
+      const r = node.getBoundingClientRect();
+      if (r.bottom > vh + 0.5 || r.right > vw + 0.5 || r.top < -0.5 || r.left < -0.5) bad.push(`${sel} [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}] in ${vw}x${vh}`);
+    });
+    return { bad, fullscreen: document.getElementById('simApp').classList.contains('is-fullscreen') };
+  });
+}
+
+const only = process.env.PN_ONLY || '';   // a section name, for working on one part: fit, ...
+const want = name => !only || only === name;
+const server = await serve(PORT);
+const browser = await launch();
+try {
+  if (want('main')) {
+  const page = await prepPage(browser, BASE, { width: 1920, height: 1080 });
+  await page.goto(URL_PAGE);
+  await settle(page, 300);
+
+  const readout = id => page.textContent(`[data-sim-readout="${id}"] [data-sim-part="value"]`);
+  const plain = id => page.getAttribute(`[data-sim-readout="${id}"] [data-sim-part="value"]`, 'data-plain');
+  const cells = () => page.evaluate(() => [...document.querySelectorAll('#grid tbody td')].map(td => { const g = td.querySelector('.pn-gt'); return g ? g.getAttribute('data-g') : ''; }));
+  const reveal = async () => { await page.click('.sim-predict button:has-text("Reveal the answer")'); await settle(page, 50); };
+  const setSet = async (set, p1, p2, extra) => page.evaluate(([s, a, b, x]) => window.pn.setCross(Object.assign({ set: s, p1: a, p2: b, filled: true }, x || {})), [set, p1, p2, extra]);
+
+  /* ── the sets are offered, in the set choice, after the five older ones ── */
+  const offered = await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="set"] input')].map(i => i.value));
+  eq(offered.slice(0, 5), ['shape', 'colour', 'flower', 'snap', 'two'], 'the five older sets first');
+  eq(offered.slice(5, 7), ['roan', 'abo'], 'roan cattle and ABO blood type follow');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="set"] label')].slice(5, 7).map(l => l.textContent)),
+    ['Codominance: cattle coat color', 'Multiple alleles: ABO blood type'], 'their words');
+
+  /* ── roan cattle: codominance ── */
+  await page.selectOption('#preset', 'roan-rr');
+  await settle(page, 30);
+  eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['roan', 'RW', 'RW', false], 'the roan preset sets the cross and empties the grid');
+  eq(await page.evaluate(() => document.querySelector('.pn-scene').classList.contains('pn-big')), true, 'a newer set draws the bigger stage');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid thead th')].map(th => th.textContent)), ['CR', 'CW'], 'gametes show C with a raised R or W');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid thead th .pn-al sup')].map(s => s.textContent)), ['R', 'W'], 'the R and W are real superscripts (<sup>)');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid thead th .pn-gt')].map(s => s.getAttribute('aria-label'))), ['C R', 'C W'], 'a gamete is read aloud as C R');
+  eq(await page.evaluate(() => document.querySelector('#par1 .pn-geno-big .pn-gt').getAttribute('aria-label')), 'C R, C W', 'a genotype is read aloud as C R, C W');
+  eq(await page.textContent('#par1 .pn-pheno'), 'roan cattle', 'the parent card says roan');
+  eq(await page.textContent('#par1 figcaption'), 'Parent 1 (top)', 'and which parent it is');
+  eq(await cells(), ['', '', '', ''], 'the cells are empty before a prediction');
+  eq(await page.evaluate(() => document.getElementById('expBlock').textContent), 'Predict first, then show the grid.', 'the block beside the grid asks for a prediction first');
+  await page.click('#showGrid');
+  await settle(page, 50);
+  eq(await page.textContent('.sim-predict [data-sim-part="question"]'), 'roan × roan: what fraction of the offspring do you expect to be white?', 'the question names the cross in words and the double recessive-like type');
+  await page.click('.sim-predict [data-sim-choice="1/4"]');
+  await reveal();
+  eq(await page.textContent('.sim-predict [data-sim-part="answer"]'), 'Answer: 1/4', 'white is 1/4');
+  ok(/1 of the 4 boxes is white \(two white alleles\), so each offspring has a 1\/4 chance/.test(await page.textContent('.sim-predict [data-sim-part="explain"]')), 'the explanation counts the boxes and says what they are');
+  eq(await cells(), ['RR', 'RW', 'RW', 'WW'], 'the grid fills on Reveal');
+  eq([await plain('genoRatio'), await readout('phenoRatio')], ['1 RR : 2 RW : 1 WW', '1 red : 2 roan : 1 white'], 'the expected ratios: 1 red : 2 roan : 1 white');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#expBlock p')].map(p => p.textContent.replace(/\s+/g, ' ').trim())).then(a => a[1]), 'Phenotypes: 1 red : 2 roan : 1 white', 'the stage says it too');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid tbody td .sim-sr')].map(s => s.textContent)), [', red', ', roan', ', roan', ', white'], 'a screen reader hears each box’s coat');
+  const roanMarks = await page.evaluate(() => [...document.querySelectorAll('#tally tbody tr')].map(r => [r.querySelector('th .pn-gt').dataset.g, r.querySelector('td svg').querySelectorAll('line').length, r.querySelector('td svg rect').getAttribute('fill')]));
+  eq(roanMarks.map(r => r[0]), ['RR', 'RW', 'WW'], 'the roan rows run red, roan, white');
+  ok(roanMarks[1][1] > 0 && roanMarks[0][1] === 0 && roanMarks[2][1] === 0, 'a roan picture has white hairs through it; red and white have none (a mark besides colour)');
+  ok(roanMarks[1][2] === roanMarks[0][2], 'and its coat is the same red with hairs through it, not a pink blend');
+  await page.click('#make20');
+  await settle(page, 50);
+  eq(await page.evaluate(() => window.pn.children().every(g => ['RR', 'RW', 'WW'].includes(g)) && window.pn.children().length), 20, 'Make 20 draws 20 tidy roan offspring');
+  eq(await page.evaluate(() => { const d = window.pn.state.draws; return JSON.stringify([].concat(...d.map(x => PunnettModel.draw('RW', 'RW', x.n, Grouping.rng(x.seed), 'roan')))) === JSON.stringify(window.pn.children()); }), true, 'the offspring are PunnettModel.draw with the set named');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#tally tbody tr td:last-child')].reduce((s, td) => s + Number(td.textContent), 0)), 20, 'the observed column adds to 20');
+  eq(await page.evaluate(() => [document.getElementById('roanNote').hidden, document.getElementById('aboNote').hidden, document.getElementById('domNote').hidden, document.getElementById('snapNote').hidden]), [false, true, true, true], 'the roan note, and not the dominant or snapdragon one');
+  ok(/both show at once/.test(await page.textContent('#roanNote')) && /snapdragons are different/i.test(await page.textContent('#roanNote')) && /in-between/.test(await page.textContent('#roanNote')), 'the note says how roan differs from the snapdragons');
+
+  /* ── ABO: every one of the 36 ordered pairs in the page's own grid and tally ── */
+  const ABO = ['AA', 'Ai', 'BB', 'Bi', 'AB', 'ii'];
+  const aboRun = await page.evaluate(async abo => {
+    const bad = [];
+    for (const a of abo) for (const b of abo) {
+      window.pn.setCross({ set: 'abo', p1: a, p2: b, filled: true, draws: [] });
+      const c = PunnettModel.cross(a, b, 'abo');
+      const got = [...document.querySelectorAll('#grid tbody td .pn-gt')].map(g => g.dataset.g);
+      const want = [].concat(...c.grid);
+      if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${a}x${b} grid ${got} vs ${want}`);
+      const rows = [...document.querySelectorAll('#tally tbody tr')].map(r => r.querySelector('th .pn-gt').dataset.g + '=' + r.children[2].textContent);
+      const wantRows = PunnettModel.genotypeOrder('abo').filter(g => c.genotypes[g]).map(g => g + '=' + (c.genotypes[g] / 4 * 100) + '%');
+      if (JSON.stringify(rows) !== JSON.stringify(wantRows)) bad.push(`${a}x${b} rows ${rows} vs ${wantRows}`);
+      if (document.getElementById('par1').querySelector('.pn-pheno').textContent !== PunnettModel.phenotype(a, 'abo') + ' blood') bad.push(`${a} card`);
+    }
+    return bad;
+  }, ABO);
+  eq(aboRun, [], 'all 36 ABO pairs: the page’s grid and tally rows are the model’s');
+  await page.selectOption('#preset', 'abo-ab-o');
+  eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2]), ['abo', 'AB', 'ii'], 'AB x O preset');
+  await page.click('#showGrid'); await reveal();
+  eq(await cells(), ['Ai', 'Bi', 'Ai', 'Bi'], 'AB x O gives A and B');
+  eq([await plain('genoRatio'), await readout('phenoRatio')], ['1 Ai : 1 Bi', '1 type A : 1 type B'], 'AB x O: 1 type A : 1 type B');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid thead th .pn-gt')].map(s => s.getAttribute('aria-label'))), ['I A', 'I B'], 'I A and I B are read aloud');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid tbody th .pn-gt')].map(s => [s.getAttribute('aria-label'), s.querySelectorAll('sup').length])), [['i', 0], ['i', 0]], 'the i allele has no superscript');
+  eq(await page.evaluate(() => [document.getElementById('aboNote').hidden, document.getElementById('roanNote').hidden]), [false, true], 'the blood type note');
+  const aboNote = await page.textContent('#aboNote');
+  ok(/Rh factor \(\+ or −\) is left out/.test(aboNote), 'the note says Rh is left out, in one line');
+  ok(!/paternity|donor|transfus|personality|health/i.test(aboNote), 'the note says nothing about what a blood type says about a person');
+  const aboPics = await page.evaluate(() => {
+    const out = {};
+    ['Ai', 'Bi', 'AB', 'ii'].forEach(g => { window.pn.setCross({ set: 'abo', p1: g, p2: g, filled: true }); });
+    window.pn.setCross({ set: 'abo', p1: 'AB', p2: 'AB', filled: true });
+    [...document.querySelectorAll('#tally tbody tr')].forEach(r => { out[r.querySelector('th .pn-gt').dataset.g] = r.querySelector('td svg').querySelectorAll('line').length; });
+    return out;
+  });
+  ok(aboPics.AB > aboPics.AA && aboPics.BB > 0 && aboPics.AA > 0, 'type A, B and AB pictures carry stripes (AB both) and type O has none: ' + JSON.stringify(aboPics));
+  await page.evaluate(() => window.pn.setCross({ set: 'abo', p1: 'Ai', p2: 'Bi', filled: true }));
+
+  /* ── the new predictions: set up their cross, hold the answer until Reveal, one right choice ── */
+  await page.evaluate(() => window.gate.show('calf'));
+  eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['roan', 'RR', 'WW', false], 'the calf question sets up a red x white cross, grid empty');
+  const calfQ = await page.textContent('.sim-predict [data-sim-part="question"]');
+  eq(calfQ, 'A red cow and a white bull have a calf. The coat alleles are codominant. What does the calf look like?', 'the calf question');
+  const calfChoices = await page.evaluate(() => [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.textContent));
+  eq(calfChoices.length, 4, 'four choices');
+  ok(!/roan/i.test(calfQ), 'the question does not say the answer');
+  eq(await cells(), ['', '', '', ''], 'nothing is filled in while the question is open');
+  ok(!/roan/i.test(await page.evaluate(() => document.getElementById('grid').textContent + document.getElementById('expBlock').textContent + document.getElementById('par1').textContent + document.title)), 'no word of the answer on the page, its title or the grid before Reveal');
+  ok(!/roan/i.test(await page.evaluate(() => document.querySelector('[role="status"]').textContent)), 'nor in the announcement');
+  eq(await page.evaluate(() => document.getElementById('results').classList.contains('sim-veiled')), true, 'the results are veiled');
+  await page.click('.sim-predict [data-sim-choice="pink"]');
+  await reveal();
+  eq(await page.textContent('.sim-predict [data-sim-part="answer"]'), 'Answer: Red and white hairs together', 'the answer is roan, whatever was chosen');
+  ok(/not pink: nothing is blended/.test(await page.textContent('.sim-predict [data-sim-part="explain"]')), 'the explanation takes the pink misconception on');
+  eq(await cells(), ['RW', 'RW', 'RW', 'RW'], 'the grid fills on Reveal: all roan');
+  await page.evaluate(() => window.gate.show('bloodkids'));
+  eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['abo', 'AB', 'ii', false], 'the blood question sets up AB x O, grid empty');
+  const bq = await page.textContent('.sim-predict [data-sim-part="question"]');
+  eq(bq, 'One parent has type AB blood and the other has type O. Which blood types can their children have?', 'the blood type question');
+  eq(await page.evaluate(() => [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.textContent)),
+    ['Only type AB', 'Type AB or type O', 'Any of the four types', 'Type A or type B only'], 'its four choices, each a real misconception but one');
+  await reveal();
+  eq(await page.textContent('.sim-predict [data-sim-part="answer"]'), 'Answer: Type A or type B only', 'the answer');
+  eq(await cells(), ['Ai', 'Bi', 'Ai', 'Bi'], 'AB x O fills as A or B');
+  const answerIds = await page.evaluate(() => ['calf', 'bloodkids'].map(id => { window.gate.show(id); const ids = [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.dataset.simChoice); window.gate.close(); return ids.indexOf({ calf: 'roan', bloodkids: 'a-b' }[id]); }));
+  ok(new Set(answerIds).size === 2, 'the right choice is not in the same place in the two questions: ' + answerIds);
+
+  /* ── a link carries the cross and every Make press, and refuses a stranger's genotype ── */
+  await setSet('abo', 'Ai', 'Bi', { draws: [{ seed: 11, n: 20 }, { seed: 12, n: 100 }] });
+  const sent = await page.evaluate(() => ({ kids: window.pn.children(), payload: window.simState.payload() }));
+  const sp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  await sp.goto(URL_PAGE + '?sim=' + await page.evaluate(p => StateLink.encodeState(p), sent.payload));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['abo', 'Ai', 'Bi', true], 'a shared ABO cross opens as sent');
+  eq(await sp.evaluate(() => JSON.stringify(window.pn.children())) === JSON.stringify(sent.kids), true, 'with exactly the same 120 offspring');
+  const link = async values => URL_PAGE + '?sim=' + await page.evaluate(p => StateLink.encodeState(p), { schema: 1, values });
+  await sp.goto(await link({ set: 'abo', p1: 'iA', p2: 'Bi', filled: false, draws: '' }));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => window.pn.state.p1), 'Ai', 'iA is tidied to Ai');
+  await sp.goto(await link({ set: 'abo', p1: 'Rr', p2: 'Bi', filled: true, draws: '' }));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => [window.pn.state.set, document.getElementById('shareNote').hidden]), ['shape', false], 'a genotype of another set is refused, and the page says so');
+  await sp.goto(await link({ set: 'roan', p1: 'RW', p2: 'WW', filled: true, draws: '3*20' }));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => [window.pn.state.set, window.pn.children().length]), ['roan', 20], 'a roan link opens with its 20 offspring');
+  eq(await sp.evaluate(() => Object.keys(localStorage)), [], 'sharing stores nothing');
+  eq(sp.__errs, [], 'no page or console errors on the shared page');
+  await sp.close();
+
+  /* ── the snapshot and the printed sheet draw the superscripts ── */
+  await setSet('roan', 'RW', 'RW', { draws: [{ seed: 4, n: 20 }] });
+  const snap = await page.evaluate(() => {
+    const svg = window.pn.buildSnapshot();
+    return { sup: svg.querySelectorAll('tspan[baseline-shift="super"]').length, text: [...svg.querySelectorAll('text')].map(t => t.getAttribute('aria-label') || '').filter(Boolean) };
+  });
+  ok(snap.sup > 0, 'the snapshot raises the R and the W (' + snap.sup + ' superscripts)');
+  ok(snap.text.indexOf('Parent 1: C R, C W') >= 0, 'and says them aloud: ' + snap.text.join(' | '));
+  await page.evaluate(() => window.sheet.render());
+  const sheet = await page.evaluate(() => {
+    const a = document.getElementById('printArea'), svg = a.querySelector('.sim-sheet-picture svg');
+    return { title: a.querySelector('.sim-sheet-title').textContent, rects: svg.querySelectorAll('rect').length, sup: svg.querySelectorAll('tspan[baseline-shift="super"]').length,
+      setup: [...a.querySelectorAll('.sim-sheet-setup td')].map(td => td.textContent), ratioRows: a.querySelectorAll('.sim-sheet-data:not(.pn-strip) tbody tr').length,
+      tallyRows: a.querySelectorAll('.pn-strip tbody tr').length, prompt: [...a.querySelectorAll('.sim-sheet-h')].map(h => h.textContent)[0] };
+  });
+  eq(sheet.title, 'Punnett square: roan × roan', 'the sheet names the cross in words');
+  eq([sheet.rects, sheet.sup > 0, sheet.ratioRows, sheet.tallyRows], [4, true, 3, 20], 'a blank 2 by 2 grid with raised letters, a ratio row per coat and a 20-row tally');
+  eq(sheet.setup, ['coat color', 'roan', 'roan'], 'the setup table');
+  ok(/white \(\)/.test(sheet.prompt) === false && /white\? Then fill/.test(sheet.prompt), 'the prediction line has no empty genotype brackets: ' + sheet.prompt);
+  await page.click('#preview');
+  await page.waitForFunction(() => /^Page 1 of \d+$/.test((document.querySelector('.pk-preview-status') || {}).textContent || ''), null, { timeout: 5000 });
+  const previewPages = Number((await page.textContent('.pk-preview-status')).replace(/^Page 1 of /, ''));
+  await page.click('.pk-preview-close');
+  await page.emulateMedia({ media: 'print' });
+  eq(pdfPageCount(await page.pdf({ format: 'Letter' })), previewPages, 'Chromium prints as many pages as the preview said (' + previewPages + ')');
+  ok(previewPages <= 2, 'the sheet is at most two pages');
+  await page.emulateMedia({ media: 'screen' });
+
+  /* ── axe in both themes, nothing stored, nothing offsite ── */
+  await setSet('abo', 'Ai', 'Bi', { draws: [{ seed: 4, n: 20 }] });
+  eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (light), ABO with offspring');
+  await setSet('roan', 'RW', 'RW', { draws: [{ seed: 4, n: 20 }] });
+  eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (light), roan with offspring');
+  eq(await page.evaluate(() => Object.keys(localStorage)), [], 'the page has stored nothing');
+  eq(page.__errs, [], 'no page or console errors');
+  eq(page.__blocked, [], 'no offsite request');
+  await page.evaluate(() => localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' })));
+  await page.reload(); await settle(page, 300);
+  await setSet('abo', 'Ai', 'Bi', { draws: [{ seed: 4, n: 20 }] });
+  eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (dark), ABO with offspring');
+  await page.evaluate(() => localStorage.removeItem('gvb-a11y-prefs'));
+  await page.close();
+
+  }
+
+  if (want('fit')) {
+  /* ── every word of the stage is 24px or more, inside its box, clear of its neighbours; fullscreen fits ── */
+  const longest = [
+    ['roan, grid shown, 100 offspring', { set: 'roan', p1: 'RW', p2: 'RW', filled: true, draws: [{ seed: 5, n: 100 }] }],
+    ['ABO Ai x Bi, 20 offspring', { set: 'abo', p1: 'Ai', p2: 'Bi', filled: true, draws: [{ seed: 6, n: 20 }] }],
+    ['ABO, grid empty', { set: 'abo', p1: 'AB', p2: 'AB', filled: false, draws: [] }]
+  ];
+  for (const [w, h] of [[1280, 720], [1024, 768]]) {
+    const p = await prepPage(browser, BASE, { width: w, height: h });
+    await p.goto(URL_PAGE); await settle(p, 300);
+    for (const [name, c] of longest) {
+      await p.evaluate(c => window.pn.setCross(c), c);
+      await p.click('#full'); await settle(p, 250);
+      const r = await stageReport(p), f = await fitReport(p);
+      eq([r.small, r.outside, r.overlap], [[], [], []], `${w}x${h} ${name}: every word 24px or more, inside its box, clear of the others (${r.words} words)`);
+      eq(f.bad, [], `${w}x${h} ${name}: the stage is inside the fullscreen window`);
+      ok(f.fullscreen, `${w}x${h}: it is fullscreen`);
+      await leave(p);
+    }
+    /* a question open in fullscreen: the stage, the question and its answer all in the window */
+    await p.evaluate(() => window.pn.setCross({ set: 'abo', p1: 'Ai', p2: 'Bi', filled: false }));
+    await p.click('#full'); await settle(p, 250);
+    await p.evaluate(() => window.gate.show('bloodkids'));
+    await settle(p, 150);
+    let f = await fitReport(p);
+    eq(f.bad, [], `${w}x${h} fullscreen with the blood question open: stage and question inside the window`);
+    await reveal2(p);
+    f = await fitReport(p);
+    eq(f.bad, [], `${w}x${h} fullscreen after Reveal: stage and the answer inside the window`);
+    const r2 = await stageReport(p);
+    eq([r2.small, r2.outside, r2.overlap], [[], [], []], `${w}x${h} after Reveal: every word 24px or more, inside its box`);
+    eq(p.__errs, [], `${w}x${h}: no page or console errors`);
+    await leave(p);
+    await p.close();
+  }
+  async function leave(p) {
+    await p.evaluate(() => { if (document.fullscreenElement) return document.exitFullscreen(); if (window.mounted.stage.exit) window.mounted.stage.exit(); });
+    await settle(p, 150);
+  }
+  async function reveal2(p) { await p.click('.sim-predict button:has-text("Reveal the answer")'); await settle(p, 100); }
+
+  }
+
+  if (want('360')) {
+  /* ── 360px wide: nothing scrolls sideways ── */
+  const np = await prepPage(browser, BASE, { width: 360, height: 640 });
+  await np.goto(URL_PAGE); await settle(np, 300);
+  for (const c of [{ set: 'shape', p1: 'Rr', p2: 'Rr', filled: true }, { set: 'two', p1: 'RrYy', p2: 'RrYy', filled: true }, { set: 'roan', p1: 'RW', p2: 'RW', filled: true, draws: [{ seed: 5, n: 100 }] }, { set: 'abo', p1: 'Ai', p2: 'Bi', filled: true, draws: [{ seed: 5, n: 100 }] }]) {
+    await np.evaluate(c => window.pn.setCross(c), c); await settle(np, 100);
+    eq(await np.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `360px wide, ${c.set}: the page does not scroll sideways`);
+  }
+  await np.close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+console.log(failed ? `smoke-punnett-sets: ${passed} passed, ${failed} FAILED` : `smoke-punnett-sets: ${passed} passed`);
+process.exit(failed ? 1 : 0);
