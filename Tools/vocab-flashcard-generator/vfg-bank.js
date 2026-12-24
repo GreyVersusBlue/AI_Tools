@@ -25,6 +25,8 @@
    back with the page's parser and hands it over only when every field came
    back as it went in. What cannot be a card, and is said so, by question:
      - no question, or no answer (the back of the card would be blank);
+     - an open-response question (the bank's isOpenResponse(): its answer is the note 161 sends, so every such
+       card would say the same on its back);
      - a question or an answer that runs over more than one line (a card is
        one line), or has a tab in it (a tab parts the front from the back).
    A card made this way keeps no tie to the question it came from. It is
@@ -80,6 +82,13 @@
     return '';
   }
 
+  /** The bank's own test (QuestionBank.isOpenResponse): the note 161 sends in place of an answer. A card of it
+      would have the same back as every other, so it is left out when cards are filled from the bank (AI-486). */
+  function isOpen(q) {
+    var QB = global.QuestionBank;
+    return !!QB && typeof QB.isOpenResponse === 'function' && QB.isOpenResponse(q);
+  }
+
   /** One question as a card: { ok: true, item, line } or { ok: false, why },
       `why` being a sentence for the teacher. */
   function toCard(q) {
@@ -87,6 +96,7 @@
     var prompt = str(q.prompt), answer = str(q.answer);
     if (!prompt) return { ok: false, why: 'It has no question.' };
     if (!answer) return { ok: false, why: 'It has no answer, so the back of the card would be blank.' };
+    if (isOpen(q)) return { ok: false, open: true, why: 'It is an open-response question: it has no answer to put on the back, and every such card would say the same.' };
     if (!oneLine(prompt)) return { ok: false, why: 'Its question runs over more than one line, and a card is one line of the list.' };
     if (!oneLine(answer)) return { ok: false, why: 'Its answer runs over more than one line, and a card is one line of the list.' };
     if (!noTab(prompt) || !noTab(answer)) return { ok: false, why: 'It has a tab in it, and in this list a tab is what parts the front of a card from the back.' };

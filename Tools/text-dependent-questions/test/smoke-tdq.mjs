@@ -380,10 +380,10 @@ try {
       await page.fill('#setName', 'Period 3 reading'); await page.fill('#titleIn', 'Another');
       eq(await page.$eval('#setName', i => i.value), 'Period 3 reading', 'a name the teacher typed is kept');
       const hint = await page.$eval('#bankCard', c => c.textContent);
-      ok(['Name Picker', 'QR Scavenger Hunt Builder', 'Bracket / Tournament Generator', 'Quiz / Review Game Board', 'Digital Escape Room / Puzzle Lock Builder', 'flashcards'].every(x => hint.includes(x)), 'the hint says where open questions work and where not');
+      ok(['Name Picker', 'QR Scavenger Hunt Builder', 'Bracket / Tournament Generator', 'Quiz / Review Game Board', 'Digital Escape Room / Puzzle Lock Builder', 'Vocabulary Flashcard Generator', 'leave them out'].every(x => hint.includes(x)), 'the hint says where open questions work and which two tools leave them out (AI-486)');
       await page.fill('#titleIn', 'Hatchet'); await click(page, '#makeBtn'); await click(page, '#bankSendBtn');
       const t = await page.$eval('#bankReviewText', n => n.textContent);
-      ok(['Name Picker', 'Quiz / Review Game Board', 'Escape Room', 'flashcards'].every(x => t.includes(x)) && t.includes('no answers'), 'the review says it too');
+      ok(['Name Picker', 'Quiz / Review Game Board', 'Escape Room', 'Vocabulary Flashcard Generator', 'leave them out'].every(x => t.includes(x)) && t.includes('no answers'), 'the review says it too');
       await page.context().close();
     }
 

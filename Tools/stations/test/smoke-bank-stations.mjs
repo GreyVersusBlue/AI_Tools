@@ -60,7 +60,7 @@ async function open(P, seed, withBank = true) {
     const store = { current: name, sets: { [name]: seed } };
     localStorage.setItem(k, JSON.stringify(plain ? { v: 1, data: store } : store));
     if (bank) localStorage.setItem(bk, JSON.stringify({ v: 1, data: bank }));
-  }, [P.key, P.name, seed, P.plain, withBank ? BANK : null, KEY]);
+  }, [P.key, P.name, seed, P.plain, withBank === true ? BANK : (withBank || null), KEY]);
   await page.goto(BASE + P.url, { waitUntil: 'load' }); await settle(page, 500);
   return page;
 }
@@ -175,6 +175,52 @@ for (const P of PAGES) {
   eq(await bankKey(page), null, `${P.n}: and nothing is written to make it so`);
   ok(page.__errs.length === 0, `${P.n}: no errors with no bank (${page.__errs.join(' | ')})`);
   await page.close();
+}
+
+// ── open response (AI-486): 019 leaves it out and says so; 018 keeps it ─────────────────────────────
+for (const P of PAGES) {
+  const NOTE = 'Open response. Look for evidence from the text.';
+  const ROOM = P.kind === 'room';
+  console.log(`${P.n} — open-response questions`);
+  const mixed = { schema: 1, legacy: {}, questions: [
+    bankQ({ id: 'op-1', prompt: 'Why does Brian cry?', answer: NOTE, unit: 'Hatchet' }),
+    bankQ({ id: 'op-2', prompt: 'What changes for Brian?', answer: '  ' + NOTE.toUpperCase(), unit: 'Hatchet' }),
+    bankQ({ id: 'op-3', prompt: 'Who finds the plane?', answer: 'Brian', unit: 'Hatchet' }),
+    bankQ({ id: 'op-4', prompt: 'Why the hatchet?', answer: 'It was a gift.', unit: 'Hatchet' }),
+  ] };
+  let page = await open(P, P.seed(), mixed);
+  const stations = async () => (await storedStore(page, P)).sets[P.name].stations;
+  const before = (await stations()).length, bank0 = await bankKey(page);
+  eq(await page.$$eval(P.card + ' .sb-row input', xs => xs.map(x => x.disabled)), ROOM ? [true, true, false, false] : [false, false, false, false], `${P.n}: ${ROOM ? 'the two open-response questions cannot be ticked' : 'every question can be ticked, open response too'}`);
+  const note = await page.textContent(P.card);
+  if (ROOM) {
+    ok(/2 questions shown here cannot be added/.test(note) && /2 questions are open-response questions and are left out/.test(note) && !/Nothing here can be added/.test(note), `${P.n}: the card says how many were left out and why`);
+    eq(await page.$$eval(P.card + ' .sb-why', xs => xs.map(x => /open-response question/.test(x.textContent))), [true, true], `${P.n}: each says why`);
+  } else ok(!/open-response/.test(note), `${P.n}: the hunt says nothing about them`);
+  await page.click(P.card + ' button:has-text("Tick all shown")');
+  await page.click(P.card + ' button:has-text("Add ticked as stations")'); await settle(page, 400);
+  const after = await stations();
+  eq(after.slice(before).map(s => s.bankId), ROOM ? ['op-3', 'op-4'] : ['op-1', 'op-2', 'op-3', 'op-4'], `${P.n}: ${ROOM ? 'Tick all adds the two ordinary questions and no station with the note' : 'Tick all adds all four, the note on the key as an answer'}`);
+  if (!ROOM) eq(after.slice(before, before + 2).map(s => s.note), ['Answer: ' + NOTE, 'Answer: ' + NOTE.toUpperCase()], `${P.n}: the key shows the note as before`);
+  eq(await bankKey(page), bank0, `${P.n}: the bank is as it was`);
+  eq(page.__errs, [], `${P.n}: no errors`);
+  await page.close();
+
+  if (ROOM) {
+    const only = { schema: 1, legacy: {}, questions: [bankQ({ id: 'op-1', prompt: 'Why does Brian cry?', answer: NOTE, unit: 'Hatchet' }), bankQ({ id: 'op-2', prompt: 'What changes for Brian?', answer: NOTE, unit: 'Hatchet' })] };
+    const empty = P.seed(); empty.stations = [F.rSt({})]; delete empty.run;
+    page = await open(P, empty, only);
+    ok(/Nothing here can be added/.test(await page.textContent(P.card)), `${P.n}: a set of nothing else says so`);
+    const s0 = JSON.stringify(await storedStore(page, P));
+    await page.click(P.card + ' button:has-text("Tick all shown")');
+    await page.click(P.card + ' button:has-text("Add ticked as stations")'); await settle(page, 300);
+    eq([JSON.stringify(await storedStore(page, P)), (await page.textContent(P.card + ' .sb-status')).trim()], [s0, 'Tick the questions to add first.'], `${P.n}: Add changes nothing, and the lone blank station stays`);
+    await page.close();
+    const typed = { schema: 1, legacy: {}, questions: [bankQ({ id: 'op-1', prompt: 'Why does Brian cry?', answer: 'He is alone.', unit: 'Hatchet' })] };
+    page = await open(P, P.seed(), typed);
+    eq(await page.$$eval(P.card + ' .sb-row input', xs => xs.map(x => x.disabled)), [false], `${P.n}: an answer typed over the note makes it an ordinary question`);
+    await page.close();
+  }
 }
 
 await browser.close(); server.close();

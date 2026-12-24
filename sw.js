@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1055';
+const CACHE_VERSION = 'v1058';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -185,6 +185,7 @@ const SHELL_URLS = [
   "_shared/chart-svg.js",
   "_shared/levels.js",
   "_shared/grade-bands.js",
+  "_shared/no-repeat.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
@@ -497,6 +498,7 @@ const PRECACHE_URLS = [
   "Tools/cer-paragraph-builder/cer-model.js",
   "Tools/112-poetry-toolkit.html",
   "Tools/poetry-toolkit/pt-syllables.js",
+  "Tools/poetry-toolkit/pt-meter.js",
   "Tools/poetry-toolkit/pt-forms.js",
   "Tools/poetry-toolkit/pt-model.js",
   "Tools/107-daily-agenda.html",
@@ -663,6 +665,9 @@ const PRECACHE_URLS = [
   "Tools/159-angle-relationships.html",
   "Tools/angle-relationships/ar-core.js",
   "Tools/160-growing-patterns.html",
+  "Tools/162-ela-warmup.html",
+  "Tools/ela-warmup/ew-core.js",
+  "Tools/daily-editing-warmup-generator/deg-bank.js",
   "Tools/growing-patterns/gp-patterns.js",
   "Tools/growing-patterns/gp-core.js",
   "Tools/158-debate-round-runner.html",
@@ -724,6 +729,7 @@ const PRECACHE_URLS = [
   "_shared/chart-svg.js",
   "_shared/levels.js",
   "_shared/grade-bands.js",
+  "_shared/no-repeat.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
@@ -988,7 +994,6 @@ const OPEN_ONCE = {
   ],
   "Tools/055-daily-editing-warmup-generator.html": [
     "Tools/055-daily-editing-warmup-generator.html",
-    "Tools/daily-editing-warmup-generator/deg-bank.js",
     "Tools/daily-editing-warmup-generator/deg-import.js",
     "Tools/daily-editing-warmup-generator/deg-paragraphs.js",
     "Tools/daily-editing-warmup-generator/deg-rotation.js"
