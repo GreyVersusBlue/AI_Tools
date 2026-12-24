@@ -93,6 +93,7 @@ export function createWinnerUi(host){
      characters). Below 16 px the card scrolls (max-height in the page's CSS) rather than shrink more. scrollHeight, not a
      bounding box: the card is still scaled by its pop-in animation when this runs. */
   function fitPrompt(overlay){
+    if(!overlay||typeof overlay.querySelector!=='function'||typeof window==='undefined')return;   // a test's fake DOM
     const modal=overlay.querySelector('.modal'),task=overlay.querySelector('.prompt-task');
     if(!modal||!task)return;
     const room=window.innerHeight-24;
