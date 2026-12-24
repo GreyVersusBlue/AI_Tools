@@ -138,6 +138,33 @@ try {
     await page.close();
   }
   {
+    // Ctrl+Z after a replace gives the old words back, once
+    const page = await open(AGENDA, { dialog: 'accept' });
+    await page.fill('#doNow', 'List two things you remember.');
+    await page.click('#elaBtn'); await settle(page, 100);
+    ok((await page.inputValue('#doNow')).startsWith('Edit: '), 'replaced');
+    await page.focus('#doNow');
+    await page.keyboard.press('Control+z'); await settle(page, 100);
+    eq(await page.inputValue('#doNow'), 'List two things you remember.', 'one Ctrl+Z gives the old words back');
+    await page.close();
+  }
+  {
+    // a sentence hidden in Daily Editing after the draw: 107 and the warm-up page agree on the new one
+    const page = await open(WARM);
+    await page.waitForSelector('body[data-ready="yes"]');
+    const first = await page.$eval('.ew-cell[data-bank="deg"]', n => n.dataset.id);
+    await page.evaluate(id => localStorage.setItem('deg_hidden_v1', JSON.stringify([id])), first);
+    await goto(page, AGENDA);
+    await page.click('#elaBtn'); await settle(page, 150);
+    const said = await page.inputValue('#doNow');
+    await goto(page, WARM);
+    await page.waitForSelector('body[data-ready="yes"]');
+    const now = await page.$eval('.ew-cell[data-bank="deg"]', n => n.dataset.id);
+    ok(now !== first, 'the hidden sentence is not shown any more');
+    eq(said, 'Edit: ' + sentenceOf(now).sentence, '107 said what the board then showed');
+    await page.close();
+  }
+  {
     // a saved agenda is exactly as it was after the page loads and the button is never pressed
     const doc = { v: 1, data: { current: '2026-12-07', days: { '2026-12-07': { doNow: 'Write for two minutes.', objective: 'I can write.', standard: '', materials: '', homework: '', agenda: [{ t: 'Warm-up', min: 5 }] } }, defaults: { className: 'Period 2' } } };
     const raw = JSON.stringify(doc);

@@ -180,7 +180,7 @@ try {
     const ids = await cellIds(page);
     ok(ids.every(Boolean), 'every cell holds a sentence: ' + ids);
     const day = await getLS(page, 'ewd_day_v1');
-    eq(day, { days: { '2026-12-07': { deg: ids[0], ms: ids[1], fll: ids[2], ccp: ids[3], grade: '' } } }, 'the day record holds ids and the grade only');
+    eq(day, { days: { '2026-12-07|': { deg: ids[0], ms: ids[1], fll: ids[2], ccp: ids[3] } } }, 'the day record holds ids only, one record for the date and the grade');
     for (const [i, k] of KEYS.entries()) {
       const it = byId(k, ids[i]);
       eq(flat(await page.$eval(`.ew-cell[data-bank="${k}"] .ew-item`, n => n.textContent)), it.sentence, `${k}: the sentence on the board is the bank's`);
@@ -416,7 +416,11 @@ try {
     });
     eq(leaked, 0, 'no answer is on the sheet');
     eq(inKey, total, 'every answer is on the key');
-    ok(/forecast, not a promise/i.test(sheetText) && /use 055, 132, 133 or 135/.test(sheetText), 'the sheet says what a tool used in between does');
+    ok(!/forecast|promise|holidays|Printed|Daily Editing|Monday to Friday/i.test(sheetText), 'the student sheet carries no note to the teacher: ' + (sheetText.match(/forecast|promise|holidays|Printed|Daily Editing|Monday to Friday/i) || [''])[0]);
+    ok(/forecast, not a promise/i.test(keyText) && /Daily Editing, Mentor Sentence, Figurative Language Lab or Context Clues/.test(keyText) && /hiding a sentence/.test(keyText) && /another grade/.test(keyText), 'the key says exactly what can still change a later day');
+    ok(!/\b(055|132|133|135)\b/.test(sheetText + keyText), 'no tool is named by its number on paper');
+    ok(/Fix the mistake\./.test(sheetText) && /Name the device\./.test(sheetText) && /What makes this sentence work\?/.test(sheetText) && /What does the underlined word mean\?/.test(sheetText), 'each column of the student sheet carries its instruction');
+    ok(/Word: \w+/.test(keyText), 'the key names the target word of each context clue');
     let w = await printWeek(page);
     eq(w.lay, [], 'every line on both pages is inside its page and cell, with no overlap');
     eq(w.pages, 2, 'the PDF is two pages: no empty first page, no blank last page');
@@ -426,7 +430,7 @@ try {
     eq(w.pages, 2, 'on A4 too');
     eq(w.lay, [], 'and A4’s lines are inside their cells');
     // previewing and printing two papers stored nothing but today: the forecast writes no day
-    eq(Object.keys((await getLS(page, 'ewd_day_v1')).days), ['2026-12-07'], 'only today is in the day record after the previews: the forecast stores nothing');
+    eq(Object.keys((await getLS(page, 'ewd_day_v1')).days), ['2026-12-07|'], 'only today is in the day record after the previews: the forecast stores nothing');
     // ten different weeks: still two pages on Letter and on A4 (the longest sentences and keys decide)
     const bad = [];
     for (const paper of ['letter', 'a4']) {
@@ -439,7 +443,7 @@ try {
       }
     }
     eq(bad, [], 'ten different weeks print on two pages each, on Letter and on A4');
-    ok((await getLS(page, 'ewd_day_v1')).days && Object.keys((await getLS(page, 'ewd_day_v1')).days).length <= 14, 'the day record keeps at most 14 days');
+    ok((await getLS(page, 'ewd_day_v1')).days && Object.keys((await getLS(page, 'ewd_day_v1')).days).length <= C.KEEP_DAYS, 'the day record is kept to its limit');
     await page.close();
   }
   {
@@ -470,38 +474,184 @@ try {
     await page.close();
   }
 
+  // ---- fix pass 1: header, instructions, names, progress words, announcement, focus ------------------------------------
+  {
+    const page = await open({ width: 1280, height: 900 });
+    const pos = await page.evaluate(() => { const b = document.querySelector('.back-link').getBoundingClientRect(), h = document.querySelector('h1').getBoundingClientRect(); return { backLeft: b.left, backBottom: b.bottom, h1Left: h.left, h1Top: h.top }; });
+    ok(pos.h1Left < 60 && pos.backLeft < 60 && pos.backBottom <= pos.h1Top + 2, `"← Toolkit" is above the title at the left like every other tool (${JSON.stringify(pos)})`);
+    eq(await page.$$eval('.ew-inst', ns => ns.map(n => n.textContent)), ['Fix the mistake.', 'What makes this sentence work?', 'Name the device.', 'What does the underlined word mean?'], 'each quarter carries its short instruction');
+    const pageText = await page.evaluate(() => document.body.innerText);
+    ok(!/\b(055|132|133|135)\b/.test(pageText), 'the page names no tool by its number');
+    eq(await page.$$eval('.card a', ns => ns.map(n => n.textContent + '>' + n.getAttribute('href'))), ['Daily Editing>055-daily-editing-warmup-generator.html', 'Mentor Sentence>132-mentor-sentence.html', 'Figurative Language Lab>133-figurative-language-lab.html', 'Context Clues>135-context-clues-practice.html'], 'each tool is named and is a link');
+    ok(/when you press Next away from it or build it into a worksheet or a week/.test(pageText) && /Use today.s sentence/.test(pageText) && /press Reveal on it or move on from it/.test(pageText), 'the page says when each tool counts a sentence as used');
+    ok(/What can still change a later day: using Daily Editing, Mentor Sentence, Figurative Language Lab or Context Clues[^.]*, hiding a sentence in one of them, or choosing another grade/.test(pageText), 'the page names exactly what can still change a later day');
+    const prog = await page.$$eval('#progress li', ns => ns.map(n => n.textContent));
+    ok(prog.every(x => /^[A-Za-z ]+: Used 1 of \d+$/.test(x)), 'the counts read "Used 1 of 175" with no cycle number: ' + prog.join(' | '));
+    await page.evaluate(() => localStorage.setItem('ms_seen_v1', JSON.stringify({ ids: ['m3'], cycles: 1 })));
+    await reload(page);
+    ok((await page.$$eval('#progress li', ns => ns.map(n => n.textContent))).some(x => /Mentor Sentence: Used \d+ of \d+, second time through/.test(x)), 'from the second time round it says "second time through"');
+    // focus stays on the button pressed from the keyboard
+    await page.focus('.ew-cell[data-bank="ms"] .ew-rev');
+    await page.keyboard.press('Enter');
+    eq(await page.evaluate(() => { const a = document.activeElement; return a.classList.contains('ew-rev') ? a.closest('.ew-cell').dataset.bank + ':' + a.textContent : a.tagName; }), 'ms:Hide', 'after Reveal by keyboard the focus is still on that quarter’s button');
+    await page.keyboard.press('Space');
+    eq(await page.evaluate(() => { const a = document.activeElement; return a.classList.contains('ew-rev') ? a.closest('.ew-cell').dataset.bank + ':' + a.textContent : a.tagName; }), 'ms:Reveal', 'and after Hide');
+    await page.focus('#layoutBtn'); await page.keyboard.press('Enter');
+    eq(await page.evaluate(() => document.activeElement.id), 'layoutBtn', 'after One at a time the focus is still on that button');
+    await page.focus('.ew-cell:not([hidden]) .ew-rev'); await page.keyboard.press('Enter');
+    eq(await page.evaluate(() => { const a = document.activeElement; return a.classList.contains('ew-rev') ? 'rev' : a.tagName; }), 'rev', 'one at a time: Reveal keeps the focus too');
+    await page.focus('#gradeSelect'); await page.selectOption('#gradeSelect', '7');
+    eq(await page.evaluate(() => document.activeElement.id), 'gradeSelect', 'and after a grade change it is still on the Grade menu');
+    await page.selectOption('#gradeSelect', '');
+    await page.click('#layoutBtn');
+    // on stage
+    await page.click('#stageBtn'); await settle(page, 200);
+    await page.focus('.ew-cell[data-bank="fll"] .ew-rev'); await page.keyboard.press('Enter');
+    eq(await page.evaluate(() => { const a = document.activeElement; return a.classList.contains('ew-rev') ? a.closest('.ew-cell').dataset.bank + ':' + a.textContent : a.tagName; }), 'fll:Hide', 'on the stage the focus stays on the pressed Reveal too');
+    // the announcement: parts with spaces and stops between them
+    await page.waitForFunction(() => document.getElementById('announce').textContent.length > 0);
+    const said = await page.$eval('#announce', n => n.textContent);
+    ok(/^Name the device answer\. Device: [^.]+\. Why: .+[.!?]$/.test(said) && !/[a-z][A-Z]/.test(said.replace(/Device:|Why:/g, '')), 'the announcement has stops and spaces between its parts: ' + said);
+    await page.keyboard.press('Escape'); await settle(page, 100);
+    // a sentence used elsewhere shows on 'Used n of'
+    await page.close();
+  }
+
+  // ---- a day nobody opened still counts: the printed week is what the board shows -------------------------------------
+  {
+    const page = await open();
+    const sheet = (await readWeek(page)).sheet.map(r => r.ids);
+    const mon = await cellIds(page);
+    eq(sheet[0], mon, 'the week starts with today’s four');
+    // Friday opened first: Tuesday, Wednesday and Thursday were never opened
+    await page.clock.setFixedTime(plus(MONDAY, 4)); await reload(page);
+    eq(await cellIds(page), sheet[4], 'Friday opened without the days between: the board is what Monday’s print said');
+    await page.clock.setFixedTime(plus(MONDAY, 2)); await reload(page);
+    eq(await cellIds(page), sheet[2], 'and Wednesday, opened after Friday, is what the print said too');
+    // 107 agrees on a day nobody opened
+    await page.clock.setFixedTime(MONDAY);
+    await page.close();
+  }
+  {
+    // grade 6, 8, 6, 8 on one day: the same two boards, and nothing more is used up
+    const page = await open();
+    const pick = async g => { await page.selectOption('#gradeSelect', g); await settle(page, 80); return cellIds(page); };
+    const a = await pick('6'), b = await pick('8');
+    const seenNow = async () => JSON.stringify(await page.evaluate(() => ['deg', 'ms', 'fll', 'ccp'].map(k => localStorage.getItem(k + '_seen_v1'))));
+    const used = await seenNow();
+    eq([await pick('6'), await pick('8'), await pick('6')], [a, b, a], 'grade 6, 8, 6, 8 on one day shows the same two boards');
+    eq(await seenNow(), used, 'and uses up nothing more');
+    await page.close();
+  }
+  {
+    // a School Calendar with no school day ahead (summer): the page and the print say how many days there are
+    const cal = { __v: 2, meta: { start: '2026-08-20', end: '2026-12-18', yearLabel: '2026-27' }, dayTypes: [], days: {} };
+    const page = await open({ now: new Date(2026, 11, 19, 10, 0), store: [['scv_calendar_v1', JSON.stringify(cal)]] });
+    ok(/No school day on your School Calendar in the next three weeks/.test(await page.$eval('#dayNote', n => n.textContent)), 'summer: the page says no school day is ahead');
+    ok(/No school day is on your calendar/.test(await page.$eval('#weekNote', n => n.textContent)), 'and how many days the print will have: ' + await page.$eval('#weekNote', n => n.textContent));
+    const w = await readWeek(page);
+    eq(w.sheet.length, 1, 'the print has the one day');
+    ok(/No school day is on your calendar/.test(w.keyText), 'and the key says so');
+    await page.close();
+  }
+  {
+    // the week print in DejaVu or not, with the five longest of every bank, still one sheet and one key page
+    const store = [['ewd_settings_v1', JSON.stringify({ grade: 'all', layout: 'four', paper: 'letter' })]];
+    for (const k of KEYS) {
+      const keep = new Set(ranked[k].slice(0, 5));
+      const ids = ALL[k].map(x => x.id).filter(id => !keep.has(id));
+      store.push([C.SPECS[k].seenKey, JSON.stringify({ ids, cycles: 0 })]);
+    }
+    const bad = [];
+    for (const paper of ['letter', 'a4']) {
+      const page = await open({ width: 1400, height: 1000, store });
+      await page.selectOption('#paperSelect', paper);
+      const w0 = await readWeek(page);
+      ok(w0.sheet.length === 5 && new Set(w0.sheet.map(r => r.ids[0])).size === 5, `${paper}: the week holds the five longest sentences of Daily Editing`);
+      const w = await printWeek(page);
+      if (w.pages !== 2) bad.push(`${paper}: ${w.pages} pages`);
+      eq(w.lay, [], `${paper}: with the five longest of every bank every line is inside its cell`);
+      await page.close();
+    }
+    eq(bad, [], 'the five longest of every bank: one sheet and one key page, on Letter and on A4');
+  }
+  {
+    // dates on paper stay together; 360 px never breaks a word
+    const page = await open();
+    await readWeek(page);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    const broken = await page.evaluate(() => [...document.querySelectorAll('#printArea td.ew-p-day')].filter(td => { const r = document.createRange(); r.selectNodeContents(td); return r.getClientRects().length > 1; }).map(td => td.textContent));
+    eq(broken, [], 'a date in the week table never breaks across lines');
+    const forms = await page.evaluate(() => [...document.querySelectorAll('#printArea td.ew-p-day')].map(td => td.textContent));
+    ok(forms.every(f => /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2}$/.test(f)), 'one form for every date: ' + forms.join(', '));
+    await page.emulateMedia({ media: null });
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await page.close();
+  }
+  {
+    // 360 px under the page's own font: no word is ever broken in two, with every answer open
+    const personification = ALL.fll.find(x => x.device === 'personification').id;
+    const longCraft = ALL.ms.slice().sort((a, b) => (ctx.MsBank.craft(b.craft).name.length) - (ctx.MsBank.craft(a.craft).name.length))[0].id;
+    const day = { '2026-12-07|all': { deg: ranked.deg[0], ms: longCraft, fll: personification, ccp: ranked.ccp[0] } };
+    const page = await open({ width: 360, height: 740, store: [['ewd_day_v1', JSON.stringify({ days: day })], ['ewd_settings_v1', JSON.stringify({ grade: 'all', layout: 'four' })]] });
+    const check = async what => {
+      const broken = await page.evaluate(() => {
+        const out = [];
+        document.querySelectorAll('.ew-cell').forEach(c => {
+          const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); let n;
+          while ((n = w.nextNode())) {
+            const re = /\S+/g; let m;
+            while ((m = re.exec(n.textContent))) {
+              const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+              const tops = new Set([...r.getClientRects()].map(q => Math.round(q.top)));
+              if (tops.size > 1) out.push(m[0]);
+            }
+          }
+        });
+        return out;
+      });
+      eq(broken, [], `360px ${what}: no word is broken inside`);
+    };
+    await check('closed');
+    await page.click('#allBtn'); await settle(page, 80);
+    await check('every answer open');
+    eq(await page.$$eval('.ew-rev', ns => ns.map(n => n.textContent)), ['Hide', 'Hide', 'Hide', 'Hide'], '360px: the buttons read Hide, whole');
+    await page.close();
+  }
+
   // ---- the stage: fit, text size, the longest of every bank, 10 days, both sizes, before and after every reveal -----
   const offered = [], compacted = [];
-  /* One state of the stage (some answers open or none): four at once fits at 24px or more, with the reasons left out
-     if need be, or says so and offers one at a time, and then each of the four fits one at a time. */
+  /* One state of the stage (some answers open or none): four at once fits at 24px or more, with the reasons left out if
+     need be; or the board says so and takes itself to one at a time, where each of the four fits whole, and the button
+     is the way back. No quarter is ever cut off. */
   async function checkState(page, label) {
     await settle(page, 120);
     const m = await measure(page);
     ok(m.fullscreen, `${label}: on stage`);
     ok(m.minFont >= 24, `${label}: no text under 24px (smallest ${m.minFont})`);
-    if (fitsOk(m)) {
-      if (m.short) { compacted.push(label); ok(/one at a time/i.test(m.shortText), `${label}: with the reasons left out it says where they are (${m.shortText})`); }
+    if (m.tooLong && /one at a time/i.test(m.offer) && m.layout === 'one') {
+      offered.push(label);
+      for (let c = 0; c < 4; c++) {
+        const m1 = await measure(page);
+        ok(fitsOk(m1), `${label}: one at a time, cell ${c + 1}: whole at ${m1.fs} (${JSON.stringify({ bad: m1.bad.slice(0, 2), over: m1.cellOver, f: m1.minFont })})`);
+        await page.click('#nextBtn'); await settle(page, 60);
+      }
+      eq(await page.textContent('#layoutBtn'), 'Four at once', `${label}: and the button is the way back`);
       return;
     }
-    // 2x2 cannot hold it at 24px: it must say so and offer one at a time, and that must hold it
-    ok(m.tooLong && /one at a time/i.test(m.offer), `${label}: four at once does not fit (${JSON.stringify({ bad: m.bad.slice(0, 2), stageOver: m.stageOver, cellOver: m.cellOver })}) and is not offered one at a time`);
-    offered.push(label);
-    await page.click('#layoutBtn'); await settle(page, 120);
-    for (let c = 0; c < 4; c++) {
-      const m1 = await measure(page);
-      ok(fitsOk(m1), `${label}: one at a time, cell ${c + 1}: fits at ${m1.fs} (${JSON.stringify({ bad: m1.bad.slice(0, 2), over: m1.cellOver, f: m1.minFont })})`);
-      await page.click('#nextBtn'); await settle(page, 60);
-    }
-    await page.click('#layoutBtn'); await settle(page, 120);
+    ok(fitsOk(m), `${label}: four at once fits whole (${JSON.stringify({ bad: m.bad.slice(0, 2), stageOver: m.stageOver, cellOver: m.cellOver, layout: m.layout, offer: m.offer })})`);
+    if (m.short) { compacted.push(label); ok(/one at a time/i.test(m.shortText), `${label}: with the reasons left out it says where they are (${m.shortText})`); }
   }
   async function stageCheck(page, tag, { each = false } = {}) {
     await page.click('#stageBtn'); await settle(page, 150);
     await checkState(page, `${tag} before`);
     if (each) {
       for (const k of KEYS) {
-        await page.click(`.ew-cell[data-bank="${k}"] .ew-rev`);
+        const press = () => page.evaluate(b => document.querySelector(`.ew-cell[data-bank="${b}"] .ew-rev`).click(), k);
+        await press();
         await checkState(page, `${tag} ${k} revealed`);
-        await page.click(`.ew-cell[data-bank="${k}"] .ew-rev`);
+        await press();
       }
     }
     await page.click('#allBtn');

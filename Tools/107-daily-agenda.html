@@ -249,7 +249,7 @@
     <textarea id="doNow" rows="2" maxlength="300" placeholder="List two things you remember about yesterday's map."></textarea>
     <div class="btnrow" id="elaRow" hidden>
       <button type="button" class="secondary small" id="elaBtn">Fill Do Now from ELA warm-up</button>
-      <span class="hint" id="elaHint">One sentence to edit, from 162 ELA Warm-up of the Day.</span>
+      <span class="hint" id="elaHint">One sentence to edit, from ELA Warm-up of the Day.</span>
     </div>
     <label for="objective">&ldquo;I can&rdquo; objective</label>
     <input type="text" id="objective" maxlength="200" placeholder="I can explain two causes of the fall of the Western Roman Empire.">
@@ -456,9 +456,13 @@
     var text = r.text.slice(0, L.doNow);
     var have = els.doNow.value.trim();
     if (have && have !== text && !window.confirm('Replace the Do Now for ' + longDate(doc.current) + ' with the ELA warm-up?\n\n' + text)) return;
-    els.doNow.value = text;
+    /* typed into the box (not assigned) so the browser's own Ctrl+Z gives the old words back, once */
+    els.doNow.focus(); els.doNow.select();
+    var typed = false;
+    try { typed = document.execCommand('insertText', false, text); } catch (e) { typed = false; }
+    if (!typed || els.doNow.value !== text) els.doNow.value = text;
     save(); renderSlide();
-    say('Do Now filled from the ELA warm-up for ' + longDate(r.date) + '. ' + (r.note ? r.note + ' ' : '') + 'It is the sentence 162 shows that day unless you use the editing warm-up (055) before then.');
+    say('Do Now filled from the ELA warm-up for ' + longDate(r.date) + '. ' + (r.note ? r.note + ' ' : '') + 'It is the sentence the ELA Warm-up page shows that day. What can still change it: using Daily Editing, Mentor Sentence, Figurative Language Lab or Context Clues before then, hiding a sentence in Daily Editing, or another grade on the warm-up page. Ctrl+Z brings the old words back.');
   });
 
   function renderSchool() {

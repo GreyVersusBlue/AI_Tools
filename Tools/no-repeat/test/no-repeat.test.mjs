@@ -109,5 +109,19 @@ eq(NR.schoolDates('2026-12-04', '2026-12-09'), ['2026-12-04', '2026-12-07', '202
 eq(MS.startOver({ ids: ['a'], cycles: 1 }), { ids: [], cycles: 2 }, 'startOver empties the cycle and counts it');
 eq(MS.cleanState({ date: '2026-12-06', id: 'm3' }), { date: '2026-12-06', id: 'm3' }, 'cleanState keeps a good state');
 
+
+// ---- 6. two tabs, one record: merge(stored, mine, base)
+{
+  const base = { ids: ['a', 'b'], cycles: 0 };
+  eq(DEG.merge(base, { ids: ['a', 'b', 'c'], cycles: 0 }, base), { ids: ['a', 'b', 'c'], cycles: 0 }, 'one tab (stored is what this tab read): exactly what it wants to write');
+  eq(DEG.merge({ ids: ['a', 'b', 'x'], cycles: 0 }, { ids: ['a', 'b', 'c'], cycles: 0 }, base), { ids: ['a', 'b', 'x', 'c'], cycles: 0 }, 'another tab marked x meanwhile: both marks stay');
+  eq(DEG.merge({ ids: ['a', 'b', 'x'], cycles: 0 }, { ids: [], cycles: 0 }, base), { ids: ['x'], cycles: 0 }, 'this tab started the cycle over: its removals apply, the other tab\'s mark stays');
+  eq(DEG.merge({ ids: ['x'], cycles: 1 }, { ids: ['a', 'b', 'c'], cycles: 0 }, base), { ids: ['x'], cycles: 1 }, 'a cycle that has moved on wins over a stale copy');
+  eq(DEG.merge({ ids: ['a', 'b'], cycles: 0 }, { ids: ['c'], cycles: 1 }, base), { ids: ['c'], cycles: 1 }, 'and this tab\'s newer cycle wins over the stored one');
+  eq(DEG.merge({ ids: ['a'], cycles: 0, by: { 'ew|6': 1 } }, { ids: ['a', 'b'], cycles: 0 }, { ids: ['a'], cycles: 0 }), { ids: ['a'], cycles: 0, by: { 'ew|6': 1 } }, 'a filtered list that moved on counts as moved on');
+  eq(MS.merge({ ids: ['m1', 'm9'], cycles: 0 }, { ids: ['m1', 'm2'], cycles: 0 }, { ids: ['m1'], cycles: 0 }), { ids: ['m1', 'm9', 'm2'], cycles: 0 }, 'the ms profile merges too');
+  eq(DEG.merge('junk', { ids: ['a'], cycles: 0 }, null), { ids: ['a'], cycles: 0 }, 'damaged stored values never throw');
+}
+
 console.log(`\nno-repeat: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

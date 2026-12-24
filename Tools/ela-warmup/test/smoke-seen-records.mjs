@@ -22,6 +22,7 @@ const TOOLS = [
 const server = await serve(PORT);
 const browser = await launch();
 async function open(t, { store = null, failWrites = false } = {}) {
+  /* t is a tool row, or { url } for another page */
   const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
   await page.addInitScript(([st, fail]) => {
     if (st && !sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of st) localStorage.setItem(k, v); }
@@ -95,6 +96,27 @@ try {
     eq(await shown(page), order[1], `${t.name}: a save that fails does not stop the page`);
     eq(page.__errs, [], `${t.name}: and throws nothing`);
     await page.close();
+  }
+  {
+    // 055 left open in one tab while 162 (or a second 055) marks sentences in another: the stored mark survives 055's next write
+    const page = await open({ url: '/Tools/055-daily-editing-warmup-generator.html' });
+    await page.waitForSelector('#nextBtn');
+    await page.evaluate(() => localStorage.setItem('deg_seen_v1', JSON.stringify({ ids: ['b200', 'b201'], cycles: 0 })));
+    await page.click('#nextBtn'); await settle(page, 150);
+    const s = await seen(page, 'deg_seen_v1');
+    ok(s && s.ids.includes('b200') && s.ids.includes('b201') && s.ids.length === 3, `055: another tab's marks stay when this tab writes its own: ${JSON.stringify(s)}`);
+    // one tab alone: the bytes are what they always were (only the shown sentence)
+    const alone = await open({ url: '/Tools/055-daily-editing-warmup-generator.html' });
+    await alone.waitForSelector('#nextBtn');
+    await alone.click('#nextBtn'); await settle(alone, 150);
+    const s1 = await seen(alone, 'deg_seen_v1');
+    ok(s1 && s1.ids.length === 1 && s1.cycles === 0 && Object.keys(s1).sort().join() === 'cycles,ids', `055 alone: one id and the old shape: ${JSON.stringify(s1)}`);
+    // a cycle that has moved on in another tab wins over this tab's stale copy
+    await page.evaluate(() => localStorage.setItem('deg_seen_v1', JSON.stringify({ ids: ['b5'], cycles: 3 })));
+    await page.click('#nextBtn'); await settle(page, 150);
+    const s2 = await seen(page, 'deg_seen_v1');
+    eq(s2.cycles, 3, '055: a cycle that moved on elsewhere is not written back to the old count');
+    await alone.close(); await page.close();
   }
 } finally {
   await browser.close();

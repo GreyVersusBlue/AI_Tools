@@ -303,6 +303,7 @@
       </div>
     </div>
     <div id="phoneRemote"></div>
+    <p class="status" id="usedNote">On Which clue helped?, a sentence counts as used for ELA Warm-up of the Day once you press Reveal on it or move on from it.</p>
   </section>
 
   <section id="panel-sheet" class="card" hidden>
@@ -557,10 +558,11 @@
   }
   function phonePress(btn) { if (btn.disabled || btn.hidden || btn.closest('[hidden]')) return false; btn.click(); return true; }
 
-  /* The seen record (WE12): a built-in sentence counts as seen once it is revealed or the teacher moves on from it
-     (Next, Previous, Shuffle), the rule 055 uses. _shared/no-repeat.js reads and writes it, and 162 ELA Warm-up of
-     the Day draws only from sentences not seen here or there. It never changes what Which clue helped? shows or in
-     what order. Ids only, never a student. */
+  /* The seen record (WE12): a built-in sentence counts as used (seen) once Reveal is pressed on it or the teacher moves on
+     from it (Next, Previous, Shuffle). Daily Editing counts one when you press Next away from it or build it into a
+     worksheet or a week; Mentor Sentence when you press "Use today's sentence"; ELA Warm-up of the Day when it deals
+     the day. _shared/no-repeat.js reads and writes the record, and the Warm-up page draws only from sentences not used
+     in any of them. It never changes what Which clue helped? shows or in what order. Ids only, never a student. */
   function markSeen() {
     if (tab !== 'clue' || !window.NoRepeat || !order.length) return;
     var r = filtered()[order[idx]];

@@ -40,6 +40,7 @@
          What forDate would give on each of `dates` in turn, each day's choice standing as the next day's `state`
          (so a new cycle never opens with the id before it), nothing stored; rngOf(date) is that day's rng.
      upcoming(pool, seen, dates, state, groupOf) -> [{ date, id, today, restarted }]   132's calendar plan
+     merge(stored, mine, base) -> seen   two tabs, one record: this tab's change applied to what is stored (see mergeSeen)
      cleanState(v) -> { date, id } | null;  today(d) -> 'YYYY-MM-DD';  schoolDates(from, to, isSchool);
      startOver(seen) -> { ids: [], cycles + 1 };  usedIn(pool, seen) -> n
 
@@ -347,8 +348,35 @@
       return (pool || []).filter(function (id) { return s.ids.indexOf(id) !== -1; }).length;
     }
 
+    /* Two tabs write one seen record (055 open in one, 162 in another): before a write, read what is stored and
+       merge what this tab changed into it. `base` is what this tab last read or wrote, `mine` what it now wants to
+       write. With the stored record still equal to `base` (one tab), the result is `mine` unchanged. Otherwise:
+       a record whose cycle has moved on wins (its count, or a filtered list's count, is higher); within the same
+       cycle this tab's additions and removals are applied to the stored ids, so neither tab's marks are lost. */
+    function mergeSeen(stored, mine, base) {
+      var st = clean(stored), mi = clean(mine), ba = clean(base);
+      if (JSON.stringify(st) === JSON.stringify(ba)) return mi;
+      function rank(x) {
+        var n = x.cycles * 1000;
+        if (x.by) Object.keys(x.by).forEach(function (k) { n += x.by[k]; });
+        return n;
+      }
+      if (rank(st) !== rank(mi)) return rank(st) > rank(mi) ? st : mi;
+      var gone = {}, added = [];
+      ba.ids.forEach(function (id) { if (mi.ids.indexOf(id) === -1) gone[id] = true; });
+      mi.ids.forEach(function (id) { if (ba.ids.indexOf(id) === -1) added.push(id); });
+      var ids = st.ids.filter(function (id) { return gone[id] !== true; });
+      added.forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
+      var by = null;
+      if (st.by || mi.by) {
+        by = {};
+        [st.by, mi.by].forEach(function (b) { if (b) Object.keys(b).forEach(function (k) { by[k] = Math.max(by[k] || 0, b[k]); }); });
+      }
+      return withBy(ids, Math.max(st.cycles, mi.cycles), by);
+    }
+
     return {
-      clean: clean, unseen: unseen, next: next, mark: mark, restart: restart, order: order, pick: pick,
+      merge: mergeSeen, clean: clean, unseen: unseen, next: next, mark: mark, restart: restart, order: order, pick: pick,
       progress: progress, label: label, forDate: forDate, plan: plan, upcoming: upcoming, startOver: startOver,
       usedIn: usedIn, cleanState: cleanState, today: today, schoolDates: schoolDates, MAX_IDS: MAX_IDS
     };

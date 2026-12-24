@@ -231,7 +231,96 @@ eq(C.schoolDays(day(4), 5), [day(4), day(7), day(8), day(9), day(10)], 'five sch
   const store = makeStore();
   C.resolve({ items: ALL, store, date: day(0), grade: '' });
   const blob = store.data.ewd_day_v1;
-  ok(/^\{"days":\{"2026-12-07":\{"deg":"b\d+","ms":"m\d+","fll":"b\d+","ccp":"k\d+","grade":""\}\}\}$/.test(blob), 'ewd_day_v1 holds ids and the grade only: ' + blob);
+  ok(/^\{"days":\{"2026-12-07\|":\{"deg":"b\d+","ms":"m\d+","fll":"b\d+","ccp":"k\d+"\}\}\}$/.test(blob), 'ewd_day_v1 holds ids only, one record per date and grade: ' + blob);
+  // a record made before the grade was in the key is read as the grade it says
+  const old = makeStore({ ewd_day_v1: { days: { '2026-12-07': { deg: 'b1', ms: 'm3', fll: 'b2', ccp: 'k1', grade: '' }, '2026-12-08': { deg: 'b176', ms: 'm93', fll: 'b188', ccp: 'k9', grade: 'all' } } } });
+  const cd = C.cleanDays(old.get('ewd_day_v1')).days;
+  eq(Object.keys(cd).sort(), ['2026-12-07|', '2026-12-08|all'], 'old records (one per date) are read as the grade they were made for');
+  eq(C.resolve({ items: ALL, store: old, date: day(0), grade: '' }).picks.deg, 'b1', 'and an old record still gives that day its four');
+}
+
+// ---- THE PRINTED WEEK IS WHAT THE BOARD SHOWS, whichever days are opened (fix pass 1, item 1)
+{
+  let bad = 0, runs = 0, bad107 = 0;
+  let seedState = 1; const rnd = () => { seedState = (seedState * 1664525 + 1013904223) >>> 0; return seedState / 4294967296; };
+  for (let t = 0; t < 200; t++) {
+    const store = makeStore();
+    const mon = day(0);
+    const week = C.schoolDays(mon, 5);
+    C.resolve({ items: ALL, store, date: mon, grade: '' });
+    const fc = C.forecast({ items: ALL, store, grade: '' }, week);
+    for (let i = 1; i < 5; i++) {
+      if (rnd() < 0.55) continue;                     // this day is not opened
+      const l = C.lineFor({ banks: { deg: ctx.DegBank }, store }, week[i], mon);
+      const r = C.resolve({ items: ALL, store, date: week[i], grade: '' });
+      runs++;
+      if (KEYS.some(k => r.picks[k] !== fc[i].picks[k])) bad++;
+      if (l.id !== r.picks.deg) bad107++;
+    }
+  }
+  eq([runs > 300, bad, bad107], [true, 0, 0], `200 weeks with random days not opened: the board equals Monday's print and 107's line on every opened day (${runs} days)`);
+  // more than 10 school days away: start afresh from that day, still a valid four
+  const far = makeStore();
+  C.resolve({ items: ALL, store: far, date: day(0), grade: '' });
+  const later = C.schoolDays(day(0), 40)[30];
+  const rf = C.resolve({ items: ALL, store: far, date: later, grade: '' });
+  eq(Object.keys(rf.picks), KEYS, 'after a long break the board starts afresh and shows four');
+  eq(Object.keys(JSON.parse(far.data.ewd_day_v1).days).filter(k => k.startsWith('2026-12-')).length <= 2, true, 'and deals none of the days in the gap');
+  // a tool used in between is the one thing that changes a later day
+  const st = makeStore(); const w = C.schoolDays(day(0), 5);
+  C.resolve({ items: ALL, store: st, date: w[0], grade: '' });
+  const f1 = C.forecast({ items: ALL, store: st, grade: '' }, w);
+  st.set('ms_seen_v1', { ids: [f1[3].picks.ms], cycles: 0 });
+  const f2 = C.forecast({ items: ALL, store: st, grade: '' }, w);
+  ok(f2[3].picks.ms !== f1[3].picks.ms, 'a sentence used in the tool leaves the later day it was forecast for');
+  // a sentence hidden after the draw: 107 and the board agree
+  const hs = makeStore();
+  const r0 = C.resolve({ items: ALL, store: hs, date: day(0), grade: '' });
+  hs.set('deg_hidden_v1', [r0.picks.deg]);
+  const l0 = C.lineFor({ banks: { deg: ctx.DegBank }, store: hs }, day(0), day(0));
+  const r1 = C.resolve({ items: ALL, store: hs, date: day(0), grade: '' });
+  eq([l0.id === r1.picks.deg, r1.picks.deg !== r0.picks.deg], [true, true], 'a sentence hidden after the draw: 107 says what the board then shows, and it is another one');
+}
+
+// ---- one record per date AND grade (item 2)
+{
+  const store = makeStore();
+  const a = picksOf(C.resolve({ items: ALL, store, date: day(0), grade: '6' }));
+  const b = picksOf(C.resolve({ items: ALL, store, date: day(0), grade: '8' }));
+  const seenAfter = JSON.stringify(KEYS.map(k => store.get(C.SPECS[k].seenKey)));
+  const a2 = picksOf(C.resolve({ items: ALL, store, date: day(0), grade: '6' }));
+  const b2 = picksOf(C.resolve({ items: ALL, store, date: day(0), grade: '8' }));
+  const a3 = picksOf(C.resolve({ items: ALL, store, date: day(0), grade: '6' }));
+  eq([a2, b2, a3], [a, b, a], 'grade 6, 8, 6, 8 on one day shows the same two boards');
+  eq(JSON.stringify(KEYS.map(k => store.get(C.SPECS[k].seenKey))), seenAfter, 'and uses up nothing more');
+}
+
+// ---- the date being written is never dropped (item 3)
+{
+  const store = makeStore();
+  C.schoolDays('2026-10-01', 45).forEach(d => C.resolve({ items: ALL, store, date: d, grade: '' }));
+  const back = '2026-08-03';
+  const a = picksOf(C.resolve({ items: ALL, store, date: back, grade: '' }));
+  const b = picksOf(C.resolve({ items: ALL, store, date: back, grade: '' }));
+  const c = picksOf(C.resolve({ items: ALL, store, date: back, grade: '' }));
+  eq([b, c], [a, a], 'the clock moved back behind 40 stored days: the same four at every reload');
+  ok(Object.keys(JSON.parse(store.data.ewd_day_v1).days).length <= C.KEEP_DAYS + 1, 'and the record stays bounded');
+}
+
+// ---- a refused seen write is tried again at the next visit (also item)
+{
+  let failing = true;
+  const store = { ...makeStore(), };
+  const real = makeStore();
+  const wrapped = { get: k => real.get(k), set: (k, v) => (failing && k === 'ms_seen_v1') ? false : real.set(k, v) };
+  const r = C.resolve({ items: ALL, store: wrapped, date: day(0), grade: '' });
+  eq(r.saved, false, 'a refused seen write says so');
+  const r2 = C.resolve({ items: ALL, store: wrapped, date: day(0), grade: '' });
+  eq(r2.saved, false, 'and says so again at the next visit while it is still refused');
+  failing = false;
+  const r3 = C.resolve({ items: ALL, store: wrapped, date: day(0), grade: '' });
+  eq([r3.saved, real.get('ms_seen_v1').ids.includes(r.picks.ms)], [true, true], 'and marks it once writing works');
+  void store;
 }
 
 console.log(`\new-core: ${passed} passed, ${failed} failed`);

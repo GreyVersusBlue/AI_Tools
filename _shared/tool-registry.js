@@ -2741,7 +2741,7 @@
       title: 'ELA Warm-up of the Day',
       file: 'Tools/162-ela-warmup.html',
       category: 'ela',
-      /* Today's four (ids only: ewd_day_v1 = { days: { date: { deg, ms, fll, ccp, grade } } }, the last 14 days) and the grade,
+      /* Today's four (ids only: ewd_day_v1 = { days: { 'date|grade': { deg, ms, fll, ccp } } }, one record per date and grade, the newest 40, which also holds the school days dealt but never opened so the print and the board agree) and the grade,
          layout and paper chosen (ewd_settings_v1). No sentence, no answer and no student is stored. The four tools' own
          no-repeat records are the shared list: a sentence shown here is seen there and the other way round, so this page
          writes each of them (ids and a cycle count only) and reads each tool's hidden list and 032's School Calendar for the
