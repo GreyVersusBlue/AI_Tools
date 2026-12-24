@@ -462,7 +462,7 @@
     try { typed = document.execCommand('insertText', false, text); } catch (e) { typed = false; }
     if (!typed || els.doNow.value !== text) els.doNow.value = text;
     save(); renderSlide();
-    say('Do Now filled from the ELA warm-up for ' + longDate(r.date) + '. ' + (r.note ? r.note + ' ' : '') + 'It is the sentence the ELA Warm-up page shows that day. What can still change it: using Daily Editing, Mentor Sentence, Figurative Language Lab or Context Clues before then, hiding a sentence in Daily Editing, or another grade on the warm-up page. Ctrl+Z brings the old words back.');
+    say('Do Now filled from the ELA warm-up for ' + longDate(r.date) + '. ' + (r.note ? r.note + ' ' : '') + 'It is the sentence the ELA Warm-up page shows that day. What can still change it: using Daily Editing before then, hiding a sentence there, another grade on the warm-up page, or more than 10 school days without opening it. Ctrl+Z brings the old words back.');
   });
 
   function renderSchool() {

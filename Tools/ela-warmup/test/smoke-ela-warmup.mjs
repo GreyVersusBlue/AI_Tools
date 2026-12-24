@@ -622,7 +622,7 @@ try {
   }
 
   // ---- the stage: fit, text size, the longest of every bank, 10 days, both sizes, before and after every reveal -----
-  const offered = [], compacted = [];
+  const offered = [], compacted = [], stayed = [];
   /* One state of the stage (some answers open or none): four at once fits at 24px or more, with the reasons left out if
      need be; or the board says so and takes itself to one at a time, where each of the four fits whole, and the button
      is the way back. No quarter is ever cut off. */
@@ -639,6 +639,13 @@ try {
         await page.click('#nextBtn'); await settle(page, 60);
       }
       eq(await page.textContent('#layoutBtn'), 'Four at once', `${label}: and the button is the way back`);
+      // the board that took itself to one at a time stands on the sentence just revealed, its button has the focus, and four at once taken back stays
+      const one = (label.match(/ (deg|ms|fll|ccp) revealed$/) || [])[1];
+      if (one) {
+        const st = await page.evaluate(() => { const c = document.querySelector('.ew-cell:not([hidden])'); return { bank: c.dataset.bank, on: c.querySelector('.ew-rev').textContent }; });
+        eq(st, { bank: one, on: 'Hide' }, `${label}: the sentence just revealed is the one on the board`);
+        stayed.push(label);
+      }
       return;
     }
     ok(fitsOk(m), `${label}: four at once fits whole (${JSON.stringify({ bad: m.bad.slice(0, 2), stageOver: m.stageOver, cellOver: m.cellOver, layout: m.layout, offer: m.offer })})`);
@@ -695,6 +702,32 @@ try {
   }
   console.log(`  (four at once fitted with the reasons left out ${compacted.length} times: ${compacted.slice(0, 5).join('; ')}${compacted.length > 5 ? '…' : ''})`);
   console.log(`  (four at once was too long and offered one at a time ${offered.length} times: ${offered.slice(0, 6).join('; ')}${offered.length > 6 ? '…' : ''})`);
+
+  // ---- the switch to one at a time by itself never takes the class to another sentence ------------------------------
+  {
+    const day = { '2026-12-07': { deg: ranked.deg[0], ms: ranked.ms[0], fll: ranked.fll[0], ccp: ranked.ccp[0], grade: 'all' } };
+    const page = await open({ width: 1000, height: 560, store: [['ewd_day_v1', JSON.stringify({ days: day })], ['ewd_settings_v1', JSON.stringify({ grade: 'all', layout: 'four' })]] });
+    await page.click('#stageBtn'); await settle(page, 150);
+    const look = () => page.evaluate(() => {
+      const c = [...document.querySelectorAll('.ew-cell')].filter(x => !x.hidden), a = document.activeElement;
+      return { shown: c.map(x => x.dataset.bank), on: c.filter(x => x.querySelector('.ew-rev').textContent === 'Hide').map(x => x.dataset.bank), focus: a && a.closest('.ew-cell') ? a.closest('.ew-cell').dataset.bank : '' };
+    });
+    if ((await look()).shown.length === 1) { await page.click('#layoutBtn'); await settle(page, 80); }
+    // take the four back (they may be too long on this small board from the start), then a new board: the switch is on again after a layout change
+    await page.click('#layoutBtn'); await settle(page, 80); await page.click('#layoutBtn'); await settle(page, 80);
+    let v = await look();
+    if (v.shown.length === 4) { await page.focus('.ew-cell[data-bank="fll"] .ew-rev'); await page.keyboard.press('Enter'); }
+    else { await page.keyboard.press('3'); await settle(page, 60); await page.keyboard.press('3'); }
+    await settle(page, 120); v = await look();
+    eq([v.shown, v.on], [['fll'], ['fll']], 'a reveal that no longer fits: the board goes to one at a time with the sentence just revealed, its answer open');
+    await page.click('#layoutBtn'); await settle(page, 80);
+    eq((await look()).shown.length, 4, 'Four at once is the way back');
+    await page.focus('.ew-cell[data-bank="ccp"] .ew-rev'); await page.keyboard.press('Enter'); await settle(page, 120); v = await look();
+    eq([v.shown.length, v.on, v.focus], [4, ['fll', 'ccp'], 'ccp'], 'and stays through the next reveal, with the focus on its button');
+    await page.keyboard.press('4'); await settle(page, 80);
+    eq((await look()).on, ['fll'], 'key 4 hides that answer again');
+    await page.close();
+  }
 
   // ---- 360 px, a normal page, axe ------------------------------------------------------------------------------
   {

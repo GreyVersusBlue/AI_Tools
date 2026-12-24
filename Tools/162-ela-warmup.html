@@ -32,7 +32,7 @@
      THE RULES are Tools/ela-warmup/ew-core.js (EwCore, pure) over _shared/no-repeat.js (NoRepeat): each tool's own
      seen record (deg_seen_v1, ms_seen_v1, fll_seen_v1, ccp_seen_v1) is the one no-repeat list, so a sentence shown here
      counts as seen in its tool and the other way round, and none comes back until its pool is used up. The same day gives
-     the same four (ewd_day_v1, the last 14 days, and a seeded draw behind it), the next school day gives new ones. The week
+     the same four (ewd_day_v1, the newest 40 records, one per date and grade, and a seeded draw behind it), the next school day gives new ones. The week
      print is the same draw run ahead, and says what a tool used in between does to it.
 
      STORAGE (localStorage, raw JSON like the four tools): ewd_day_v1 = { days: { 'YYYY-MM-DD': { deg, ms, fll, ccp, grade } } },
@@ -260,7 +260,9 @@
   var cur = { date: '', today: '', picks: {}, keys: KEYS.slice() };
   var revealed = {};
   var current = 0;          /* the one shown in One at a time */
-  var auto = false, noAuto = false;   /* four at once that will not fit even compact is shown one at a time by itself; noAuto when the teacher took four back */
+  var auto = false, noAuto = false;   /* four at once that will not fit even compact is shown one at a time by itself; noAuto when the teacher took four back, for the rest of that board */
+  var asked = -1;           /* the quarter just revealed or hidden, while the board is drawn for it */
+  var bare = false;         /* compact, and the instruction lines left out too */
   var compact = false;      /* four at once with the reasons left out: set by fit() when 24px will not hold them */
 
   function schoolTest() {
@@ -368,7 +370,7 @@
       b.addEventListener('click', function () { toggle(key); });
       head.appendChild(b);
       cell.appendChild(head);
-      cell.appendChild(el('p', 'ew-inst', isOne() ? INSTR_ONE[key] : INSTR[key]));
+      if (!bare) cell.appendChild(el('p', 'ew-inst', isOne() ? INSTR_ONE[key] : INSTR[key]));
       cell.appendChild(sentenceNode(key, it, isOn));
       if (isOn) cell.appendChild(answerNode(key, it, modeNow()));
     } else {
@@ -400,7 +402,7 @@
     els.prevBtn.hidden = els.nextBtn.hidden = !isOne();
   }
   function draw() {
-    compact = false; auto = false;
+    compact = false; bare = false; auto = false;
     drawBoard();
     syncBar();
     var allOn = KEYS.every(function (k) { return !cur.picks[k] || revealed[k] === true; });
@@ -440,15 +442,15 @@
   function toggle(key) {
     if (!cur.picks[key]) return;
     revealed[key] = revealed[key] !== true;
-    noAuto = false;
+    asked = KEYS.indexOf(key);    /* if the board now has to take itself to one at a time, it goes to this one */
     draw();
+    asked = -1;
     var cell = els.board.querySelector('[data-bank="' + key + '"] .ew-ans');
     say(revealed[key] && cell ? TAGS[key] + ' answer. ' + spoken(cell) : TAGS[key] + ' answer hidden.');
   }
   function toggleAll() {
     var allOn = KEYS.every(function (k) { return !cur.picks[k] || revealed[k] === true; });
     KEYS.forEach(function (k) { if (cur.picks[k]) revealed[k] = !allOn; });
-    noAuto = false;
     draw();
     say(allOn ? 'All four answers hidden.' : 'All four answers shown.');
   }
@@ -458,6 +460,8 @@
     saveSettings();
     draw();
   }
+  /* Keys 1 to 4: reveal or hide that one; in one at a time a number first brings its sentence up. */
+  function pick(i) { if (isOne() && current !== i) { current = i; draw(); } else toggle(KEYS[i]); }
   function step(dir) { current = (current + dir + KEYS.length) % KEYS.length; draw(); }
   els.layoutBtn.addEventListener('click', function () {
     if (auto) { noAuto = true; auto = false; draw(); return; }    /* the way back from a board that took itself to one at a time */
@@ -509,7 +513,7 @@
   }
   function fit() {
     var st = els.stage;
-    if (compact || auto) { compact = false; auto = false; drawBoard(); syncBar(); }
+    if (compact || bare || auto) { compact = false; bare = false; auto = false; drawBoard(); syncBar(); }
     st.style.removeProperty('--ew-fs');
     st.classList.remove('ew-fits');
     setNotes('');
@@ -522,9 +526,14 @@
         if (tryFit()) { st.classList.add('ew-fits'); return; }
         setNotes('');
       }
+      /* then without the instruction lines, which the class hears from the teacher: four sentences are worth more than four instructions */
+      var reasons = compact;
+      bare = true; drawBoard(); setNotes(reasons ? 'short' : '');
+      if (tryFit()) { st.classList.add('ew-fits'); return; }
+      setNotes('');
       /* still too long: no quarter is ever cut off. The board shows one at a time by itself, says so, and the button is the way back. */
       if (!noAuto) {
-        compact = false; auto = true; drawBoard(); syncBar(); setNotes('auto');
+        compact = false; bare = false; auto = true; if (asked >= 0) current = asked; drawBoard(); syncBar(); setNotes('auto');
         if (tryFit()) { st.classList.add('ew-fits'); }
         else st.style.setProperty('--ew-fs', '24px');
         return;
@@ -550,10 +559,10 @@
     button: els.stageBtn,
     labels: { enter: 'Present fullscreen', exit: 'Exit' },
     hotkeys: {
-      '1': function () { if (isOne()) { current = 0; draw(); } else toggle('deg'); },
-      '2': function () { if (isOne()) { current = 1; draw(); } else toggle('ms'); },
-      '3': function () { if (isOne()) { current = 2; draw(); } else toggle('fll'); },
-      '4': function () { if (isOne()) { current = 3; draw(); } else toggle('ccp'); },
+      '1': function () { pick(0); },
+      '2': function () { pick(1); },
+      '3': function () { pick(2); },
+      '4': function () { pick(3); },
       r: function () { if (isOne()) toggle(KEYS[current]); else toggleAll(); },
       a: toggleAll,
       o: function () { if (auto) { noAuto = true; auto = false; draw(); } else setLayout(settings.layout === 'one' ? 'four' : 'one'); },
