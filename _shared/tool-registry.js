@@ -2374,6 +2374,26 @@
       ],
     },
     {
+      slug: 'text-dependent-questions',
+      title: 'Text-Dependent Question Builder',
+      file: 'Tools/161-text-dependent-questions.html',
+      category: 'ela',
+      /* WE02 (AI-482): named sets of reading questions made from stems (tdq-stems.js) for a literature or an
+         informational text. The set is the teacher's: a title, character names, the questions and the print
+         settings; no student name and no student work. A literature title typed when questions are made is
+         offered to the shared book list (owned by 027); nothing else of another tool's is written. */
+      keys: [
+        { k: 'tdq:current' },
+        { k: 'tdq:list' },
+      ],
+      prefixes: [
+        { p: 'tdq:data:' },
+      ],
+      writes: [
+        'gvb-book-titles', // BookTitles.add() with a literature title, as 033 does
+      ],
+    },
+    {
       slug: 'essay-planner',
       title: 'Essay Planner',
       file: 'Tools/157-essay-planner.html',

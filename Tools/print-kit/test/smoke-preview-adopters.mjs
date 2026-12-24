@@ -115,6 +115,7 @@
 //   Tools/158-debate-round-runner.html   (AI-457: the flow sheet, the outline cards and the scoring sheet)
 //   Tools/159-angle-relationships.html   (AI-459: the worksheet and its key, on the Worksheet tab)
 //   Tools/160-growing-patterns.html   (AI-463: the pattern worksheet and its key, on the Worksheet tab)
+//   Tools/161-text-dependent-questions.html   (AI-482: the question sheet and the teacher sheet)
 //   Tools/102-moon-phases.html   (AI-297: the sims printed through SimKit.mountPrint, `kit: true`, from here down)
 //   Tools/114-wave-explorer.html
 //   Tools/126-density-buoyancy.html
@@ -399,6 +400,10 @@ const CER_LONG = (() => {
   d.reasoning = 'Made-up reasoning that explains how the evidence supports the claim. '.repeat(5).trim();
   return d;
 })();
+// 161: a made-up set of n questions, teacher page left off so both sheets are measured alone
+const TDQ_DOC = n => ({ name: 'Set', title: 'Hatchet', kind: 'literature', band: '6-8', names: '', skills: ['main-idea'], depths: ['find', 'infer', 'judge'], count: 9, showLabels: true, teacher: false,
+  lines: { find: 3, infer: 4, judge: 6 }, nextN: n + 1,
+  questions: Array.from({ length: n }, (_, i) => ({ n: i + 1, text: 'What does the text of \u201CHatchet\u201D say about question ' + (i + 1) + '? Find the words.', skill: 'main-idea', depth: ['find', 'infer', 'judge'][i % 3], src: '', auto: '', ci: -1 })) });
 // 157: the made-up sample, read from its own files, and a plan with five bodies of three long pieces of evidence
 const EP = (() => { const c = {}; c.window = c; vm.createContext(c); for (const f of ['ep-stems.js', 'ep-model.js']) vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/essay-planner', f), 'utf8'), c); return c.EpModel; })();
 const EP_LONG = (() => {
@@ -1486,6 +1491,21 @@ const TOOLS = [
       { name: 'a first visit (nothing written), two bodies', doc: null, bodies: '2', pages: [1, 1] },
       { name: 'the sample, two bodies', doc: EP.sample(), bodies: '2', pages: [1, 1] },
       { name: 'five long bodies, five blank bodies and the reference page', doc: EP_LONG, bodies: '5', ref: true, pages: [3, 3] },
+    ],
+  },
+  {
+    // 161 (AI-482, WE02): portrait Letter; the question sheet (answer lines by depth, no question split, the teacher page left off here) and the
+    // teacher sheet, each with its Preview
+    n: '161', file: '161-text-dependent-questions.html', piece: '.tdq-sheet h3, .tdq-sheet .tq, .tdq-sheet .trow', paper: LETTER, several: true,
+    wiring: [/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
+    buttons: [
+      { preview: 'previewQBtn', print: 'printQBtn', what: ' question sheet', label: 'Preview question sheet' },
+      { preview: 'previewTBtn', print: 'printTBtn', what: ' teacher sheet', label: 'Preview teacher sheet' },
+    ],
+    store: s => s.doc ? [['tdq:list', JSON.stringify([s.doc.name])], ['tdq:current', s.doc.name], ['tdq:data:' + s.doc.name, JSON.stringify(s.doc)]] : [],
+    states: [
+      { name: 'a first visit (nothing made)', doc: null, pages: [1, 1] },
+      { name: 'six questions', doc: TDQ_DOC(6), pages: [1, 1] },
     ],
   },
   {

@@ -10,8 +10,8 @@
    line is split at commas, semicolons, line breaks, "&" and "and", so "Jem and Scout" is two names
    and every stem is about one of them (names are taken in turn); the possessive is always ’s
    ("James’s"). No stem has a slot at its start, and a slot is followed only by a space or by the stem's
-   own question mark (the stems test holds that): when a title ends in ? or ! and the stem's ? comes
-   right after it, one mark is kept (…in “Who Am I?” Find the lines).
+   own ? , . or : (the stems test holds that): a title that ends in ? or ! keeps its one mark (…in
+   “Who Am I?” Find the lines), any other takes a comma or full stop inside the quotation marks.
 
    GENERATE. generate() makes `count` questions from the chosen skills and depths for a kind and a
    grade band, never a stem that is already in the list (an edited question still remembers which
@@ -80,12 +80,18 @@
   /** A stem with its slots filled: { title, name } (name '' for "the main character"). */
   function fill(text, ctx) {
     ctx = ctx || {};
-    var t = cleanTitle(ctx.title), end = t.charAt(t.length - 1);
+    var t = cleanTitle(ctx.title), end = t.charAt(t.length - 1), marked = end === '?' || end === '!';
     var out = String(text)
       .split('{character' + APOS + 's}').join(possessive(ctx.name))
       .split('{character}').join(nameText(ctx.name));
-    // A title that ends in ? or ! and meets the stem's own question mark keeps one mark, not two: …in “Who Am I?”
-    if (end === '?' || end === '!') out = out.split('{title}?').join(titleText(ctx.title));
+    if (t) {
+      var q = '\u201C' + t, close = '\u201D';
+      // A title that ends in ? or ! keeps its own mark and the stem's ? , . after it are dropped (…in “Who Am I?” Find);
+      // any other title takes a following comma or full stop inside the quotation marks (“Hatchet,”), and a ? or : stays outside.
+      out = out.split('{title}?').join(marked ? q + close : q + close + '?')
+        .split('{title},').join(marked ? q + close : q + ',' + close)
+        .split('{title}.').join(marked ? q + close : q + '.' + close);
+    }
     return out.split('{title}').join(titleText(ctx.title));
   }
   function usesName(stemText) { return String(stemText).indexOf('{character') !== -1; }

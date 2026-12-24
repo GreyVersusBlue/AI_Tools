@@ -95,7 +95,7 @@
     // ---- summary, informational
     ['summary', 'find', 'informational', '6-8', 'What are the key points of {title}? List them in the order the text gives them.'],
     ['summary', 'find', 'informational', '6-8', 'What is the topic of {title}, and what are the main things the text says about it? Find the words that tell you.'],
-    ['summary', 'find', 'informational', '9-12', 'What are the key points of {title}, in the order the text presents them? Cite where each appears.'],
+    ['summary', 'find', 'informational', '9-12', 'In what order does {title} present its key points? Cite where each appears.'],
     ['summary', 'find', 'informational', '9-12', 'What does the opening of {title} say the text will cover, and what has it covered by the end? Cite both.'],
     ['summary', 'infer', 'informational', '6-8', 'How would you summarize {title} in three sentences? Use only the most important points from the text.'],
     ['summary', 'infer', 'informational', '6-8', 'Which points in {title} do the other points depend on? Use the text to show how.'],

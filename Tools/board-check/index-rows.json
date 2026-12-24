@@ -1869,6 +1869,25 @@
      "readme": "Colour-coded boxes for a question, a claim, one to three pieces of evidence (each with a source), reasoning, a counterclaim and a rebuttal, with five sentence stems for each part (checked by a second model) and a live preview of the paragraph with every part marked by a tinted chip and its own border style, so it still reads in greyscale. Present shows the paragraph large for modelling; prints a blank one-page organizer (stems on or off, one to three evidence boxes) and the finished paragraph through the print kit, each with a preview. A made-up sample, named paragraphs, a share link, no student accounts. Works offline."
     },
     {
+     "href": "Tools/161-text-dependent-questions.html",
+     "tool": "text-dependent-questions",
+     "added": "2026-12-24",
+     "tags": "ela text dependent questions reading comprehension close reading main idea inference theme character word choice structure point of view argument evidence find infer judge question stems printable projector",
+     "filterTags": "reading printable projector ela",
+     "per": "161",
+     "name": "Text-Dependent Question Builder",
+     "pitch": "Name a story, poem or article and pick the skills and depth (Find it, Infer it, Judge it): get reading questions that can be answered only from the text. Edit them, project one at a time, print a question sheet with answer lines and a teacher sheet. No student accounts.",
+     "comment": "Back to the text. Every time.",
+     "chips": [
+      "reading",
+      "printable",
+      "projector"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: back to the text. Every time.",
+     "readme": "Reading questions that can be answered only by going back to the text. Name a title (optional), choose literature or informational text, a grade band (6-8, 9-12 or both), skills (main idea, summary, inference, theme or message, character, word choice, structure, point of view, argument and evidence) and depths: Find it (the answer is on the page), Infer it (put clues together), Judge it (a claim backed by the text). 192 stems fit any text of their kind; a title is set in quotation marks and a missing one reads as the text. Make questions adds to the list and never touches a line you edited; edit, reorder or delete (with Undo). Present shows one question at a time at projector size, with the skill and depth shown or hidden as you choose; prints a question sheet with answer lines by depth and a teacher sheet on its own page. Named sets, no answers made up, no student accounts. Works offline."
+    },
+    {
      "href": "Tools/157-essay-planner.html",
      "tool": "essay-planner",
      "added": "2026-12-21",
@@ -3429,6 +3448,7 @@
   "performance-program",
   "function-grapher",
   "essay-planner",
+  "text-dependent-questions",
   "debate-round-runner",
   "angle-relationships",
   "growing-patterns"

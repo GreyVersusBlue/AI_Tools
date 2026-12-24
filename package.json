@@ -505,6 +505,8 @@
     "test:csch-core": "node Tools/conference-scheduler/test/core.test.mjs",
     "test:pp-core": "node Tools/performance-program/test/core.test.mjs",
     "test:performance-program": "node Tools/performance-program/test/smoke-performance-program.mjs",
+    "test:tdq-stems": "node Tools/text-dependent-questions/test/tdq-stems.test.mjs",
+    "test:tdq": "node Tools/text-dependent-questions/test/smoke-tdq.mjs",
     "test:ep-model": "node Tools/essay-planner/test/ep-model.test.mjs",
     "test:essay-planner": "node Tools/essay-planner/test/smoke-essay.mjs",
     "test:drr-core": "node Tools/debate-round-runner/test/drr-core.test.mjs",
