@@ -72,9 +72,19 @@
     return { station: st, commas: false };
   }
 
+  /* An open-response question (the bank's isOpenResponse(): the note 161 sends in place of an answer) has no answer a
+     student can type, so 019 leaves it out and says why (AI-486). 018 keeps it: a hunt station shows the answer on the
+     key only, where the note reads as what it is. */
+  var OPEN_WHY = 'It is an open-response question: it has no answer for a student to type, so it is left out.';
+  function isOpen(q) {
+    var QB = global.QuestionBank;
+    return !!QB && typeof QB.isOpenResponse === 'function' && QB.isOpenResponse(q);
+  }
+
   /* { ok, why, station, commas, choices }: `choices` is true when the question had a choice list this station does not carry. */
   function toStation(q, kind) {
     var reason = why(q);
+    if (!reason && kind !== 'hunt' && isOpen(q)) reason = OPEN_WHY;
     if (reason || !q || !q.id) return { ok: false, why: reason || 'It has no id.', station: null, commas: false, choices: false };
     var made = kind === 'hunt' ? huntStation(q) : roomStation(q);
     var had = Array.isArray(q.choices) && q.choices.length > 0;
@@ -288,8 +298,11 @@
         else if (kind !== 'hunt' && typingProblem(t.station.answers)) words.appendChild(el('span', 'sb-a', 'Hard to type exactly: you can shorten the answer after adding it.'));
         row.appendChild(box); row.appendChild(words); list.appendChild(row);
       });
+      var open = kind === 'hunt' ? 0 : rows.filter(isOpen).length;
       refusedNote.hidden = !off;
-      refusedNote.textContent = off ? countOf(off, 'question') + ' shown here cannot be added, and ' + (off === 1 ? 'it says' : 'each says') + ' why.' : '';
+      refusedNote.textContent = off ? countOf(off, 'question') + ' shown here cannot be added, and ' + (off === 1 ? 'it says' : 'each says') + ' why.' +
+        (open ? ' ' + countOf(open, 'question') + (open === 1 ? ' is an open-response question' : ' are open-response questions') + ' and ' + (open === 1 ? 'is' : 'are') + ' left out.' : '') +
+        (open && open === rows.length ? ' Nothing here can be added.' : '') : '';
     }
 
     selSrc.addEventListener('change', function () { ticked = {}; selUnit.value = ''; say(''); render(); });

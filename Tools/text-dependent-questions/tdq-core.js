@@ -30,7 +30,8 @@
   var S = global.TdqStems;
   var TITLE_MAX = 120, NAME_MAX = 40, NAMES_MAX = 8, TEXT_MAX = 600, QUESTIONS_MAX = 60, NAME_LIMIT = 80;
   var LINES = { min: 1, max: 10, find: 3, infer: 4, judge: 6 };
-  var ANSWER = 'Open response. Look for evidence from the text.';
+  /* The bank's own constant when its file is loaded (161 loads it first), so this note and the bank's isOpenResponse() cannot drift; the same words when it is not (the Node suite loads this file alone and pins the two equal). */
+  var ANSWER = (global.QuestionBank && global.QuestionBank.OPEN_RESPONSE) || 'Open response. Look for evidence from the text.';
   var NO_TITLE = 'the text', NO_NAME = 'the main character';
   var APOS = '’';
 
@@ -305,23 +306,6 @@
     });
   }
 
-  /** True when the stored bank (`raw`, the string under gvb-question-bank) has anything the bank's reader would
-      drop, so that saving over it would lose it (030's arrival card, bankHasUnreadable(), the same test). */
-  function bankUnreadable(raw, QB) {
-    if (raw == null || raw === '') return false;
-    try {
-      var o = JSON.parse(raw), d = o && o.data;
-      if (!d || typeof d !== 'object' || Array.isArray(d)) return true;
-      if (d.questions !== undefined && !Array.isArray(d.questions)) return true;
-      if (d.sets !== undefined && !Array.isArray(d.sets)) return true;
-      if (Array.isArray(d.questions) && (d.questions.length > QB.list().length || d.questions.some(function (q) {
-        return !q || typeof q !== 'object' || Array.isArray(q) || (q.prompt !== undefined && typeof q.prompt !== 'string');
-      }))) return true;
-      if (Array.isArray(d.sets) && d.sets.length > QB.namedSets().length) return true;
-      return false;
-    } catch (e) { return true; }
-  }
-
   /* ---- undo that keeps later work ---- */
 
   /** Removes question `i`; returns the op that puts it back: where it was, by the question before it. */
@@ -353,7 +337,7 @@
     LINES: LINES, ANSWER: ANSWER, NO_TITLE: NO_TITLE, NO_NAME: NO_NAME,
     cleanTitle: cleanTitle, titleText: titleText, parseNames: parseNames, possessive: possessive, fill: fill, usesName: usesName,
     pool: pool, generate: generate, remake: remake, refill: refill, blankDoc: blankDoc, normalize: normalize, isEmpty: isEmpty,
-    newSid: newSid, defaultSetName: defaultSetName, bankId: bankId, bankQuestions: bankQuestions, bankPlan: bankPlan, bankUnreadable: bankUnreadable,
+    newSid: newSid, defaultSetName: defaultSetName, bankId: bankId, bankQuestions: bankQuestions, bankPlan: bankPlan,
     removeAt: removeAt, restoreDelete: restoreDelete, clearAll: clearAll, restoreClear: restoreClear
   };
 })(typeof window !== 'undefined' ? window : globalThis);

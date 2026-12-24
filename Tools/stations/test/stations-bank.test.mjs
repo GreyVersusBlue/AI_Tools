@@ -28,6 +28,12 @@ function load(src) {
   vm.runInContext(read('_shared/qr-draw.js'), ctx);
   vm.runInContext(read('_shared/list-sentence.js'), ctx);
   vm.runInContext(STATIONS, ctx);
+  // The real bank beside it, over an empty fake storage, so the open-response test is the bank's own (AI-486).
+  const mem = new Map();
+  win.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: k => { mem.delete(k); }, key: i => [...mem.keys()][i] ?? null, get length() { return mem.size; } };
+  win.navigator = {}; win.addEventListener = () => {}; win.dispatchEvent = () => true; win.CustomEvent = class {}; win.document = { body: { appendChild() {} }, createElement: () => ({ style: {}, setAttribute() {}, textContent: '' }) };
+  vm.runInContext(read('_shared/store.js'), ctx);
+  vm.runInContext(read('_shared/question-bank.js'), ctx);
   vm.runInContext(src, ctx);
   return win;
 }
@@ -50,6 +56,23 @@ function cases(win, t) {
   t(SB.toStation(Q({ prompt: '  ' }), 'room').ok === false && /no question/.test(SB.toStation(Q({ prompt: '' }), 'room').why), 'a question with no question is refused, with a sentence');
   t(SB.toStation(Q({ answer: '' }), 'room').ok === false && /no answer/.test(SB.toStation(Q({ answer: ' ' }), 'hunt').why), 'a question with no answer is refused on both kinds');
   t(SB.toStation({ prompt: 'x', answer: 'y' }, 'room').ok === false, 'a question with no id is refused');
+
+  // open response (AI-486): the note 161 sends in place of an answer is no answer a student can type
+  const NOTE = 'Open response. Look for evidence from the text.';
+  const open019 = SB.toStation(Q({ answer: NOTE }), 'room');
+  t(open019.ok === false && /open-response/.test(open019.why) && open019.station === null, 'room: an open-response question is refused, with a sentence that says so');
+  t(SB.toStation(Q({ answer: '  ' + NOTE.toLowerCase() + ' ' }), 'room').ok === false, 'room: in any case and with spaces round it');
+  t(SB.toStation(Q({ answer: 'Because he is alone.' }), 'room').ok === true, 'room: one the teacher has answered over the note is an ordinary question');
+  t(SB.toStation(Q({ answer: NOTE + ' Page 4.' }), 'room').ok === true, 'room: more words than the note is an ordinary question');
+  const open018 = SB.toStation(Q({ answer: NOTE }), 'hunt');
+  t(open018.ok === true && open018.station.note === 'Answer: ' + NOTE, 'hunt: 018 keeps it, the note on its answer key as before');
+  {
+    const set = room([blankRoom()]);
+    const res = SB.addTo(set, [Q({ id: 'a', answer: NOTE }), Q({ id: 'b', answer: NOTE })], 'room');
+    t(res.added === 0 && res.refused === 2 && set.stations.length === 1 && SB.isBlank(set.stations[0], 'room'), 'room: a set of nothing else adds nothing and the lone blank station stays');
+    const mixed = SB.addTo(set, [Q({ id: 'a', answer: NOTE }), Q({ id: 'c' })], 'room');
+    t(mixed.added === 1 && mixed.refused === 1 && set.stations.length === 1 && set.stations[0].bankId === 'c', 'room: a mixed set adds the ordinary one, counts the other, and replaces the blank station');
+  }
 
   // commas: an answer with a comma is ONE accepted answer, matched as typed
   for (const [answer, typed] of [['Paris, France', 'paris france'], ['Paris, France', 'Paris, France'], ['1,000', '1000'], ['1,000', '1,000'], ['Washington, D.C.', 'Washington, D.C.']]) {
@@ -137,6 +160,8 @@ console.log(`stations-bank: ${real.pass} passed, ${real.fail} failed`);
 let bad = real.fail > 0;
 
 const MUTANTS = [
+  ['an open-response question is a room station', "if (!reason && kind !== 'hunt' && isOpen(q)) reason = OPEN_WHY;", ''],
+  ['an open-response question is refused on a hunt too', "kind !== 'hunt' && isOpen(q)", 'isOpen(q)'],
   ['commas are left in', "return str(answer).replace(/(\\d),(\\d)/g, '$1$2').replace(/,/g, ' ').replace(/\\s+/g, ' ').trim();", 'return str(answer).trim();'],
   ['comma between digits becomes a space', ".replace(/(\\d),(\\d)/g, '$1$2')", ".replace(/(\\d),(\\d)/g, '$1 $2')"],
   ['the right choice is off by one', 'st.correctChoice = at;', 'st.correctChoice = at + 1;'],

@@ -1951,11 +1951,11 @@
      "href": "Tools/112-poetry-toolkit.html",
      "tool": "poetry-toolkit",
      "added": "2026-12-05",
-     "tags": "ela poetry poem haiku limerick sonnet cinquain acrostic free verse syllable counter syllables rhyme scheme tpcastt analysis printable projector share link",
+     "tags": "ela poetry poem haiku limerick sonnet cinquain acrostic free verse syllable counter syllables rhyme scheme tpcastt analysis printable projector share link meter scansion stress iambic pentameter trochaic tanka diamante villanelle ballad ode blank verse refrain",
      "filterTags": "writing printable projector ela",
      "per": "112",
      "name": "Poetry Toolkit",
-     "pitch": "Pick a form (haiku, limerick, sonnet, cinquain, acrostic or free verse), type a poem, and see each line's syllables against the form's target with its rhyme letter. Click any word to set its count. Print a blank template or a TPCASTT sheet, blank or filled in, and project the poem large.",
+     "pitch": "Pick a form (haiku, limerick, sonnet, cinquain, acrostic, free verse, tanka, diamante, villanelle, ballad stanza, ode or blank verse), type a poem, and see each line's syllables against the form's target with its rhyme letter. Mark each syllable stressed or unstressed and the line is named. Print a blank template, a marked poem or a TPCASTT sheet, and project the poem large.",
      "comment": "Five, seven, five: counted, and checked.",
      "chips": [
       "writing",
@@ -1965,7 +1965,7 @@
      "grade": "A",
      "gradeTitle": "Comment: five, seven, five: counted, and checked.",
      "icon": "t063",
-     "readme": "Pick a form (haiku 5-7-5, limerick AABBA with 7-10 and 5-7 lines, Shakespearean sonnet of fourteen 10-syllable lines, cinquain 2-4-6-8-2, acrostic or free verse), type or paste a poem, and each line shows its words' syllable counts, its total against the target (✓ on target, \"close\" one out) and its rhyme letter as a label (no rhyme is detected). The counter is a rule with an exceptions table, not a dictionary: an unsure word shows \"?\", its line says \"about\", and a click on a word sets its count for that poem. A TPCASTT sheet (seven steps with their prompts) is filled in on screen; prints the form's blank template with each line's target, and the TPCASTT sheet blank or filled, through the print kit with a preview. Present projects the poem large. An invented sample haiku, named poems, a share link (the form and the lines), nothing about a student stored. Works offline."
+     "readme": "Pick a form (haiku 5-7-5, limerick AABBA with 7-10 and 5-7 lines, Shakespearean sonnet of fourteen 10-syllable lines, cinquain 2-4-6-8-2, acrostic, free verse, tanka 5-7-5-7-7, diamante by words, villanelle with a refrain check, ballad stanza 8-6-8-6 ABCB, ode or blank verse), type or paste a poem, and each line shows its words' syllable counts, its total against the target (✓ on target, \"close\" one out) and its rhyme letter as a label (no rhyme is detected). The counter is a rule with an exceptions table, not a dictionary: an unsure word shows \"?\", its line says \"about\", and a click on a word sets its count for that poem. A TPCASTT sheet (seven steps with their prompts) is filled in on screen; prints the form's blank template with each line's target, and the TPCASTT sheet blank or filled, through the print kit with a preview. A Meter card has a chip for every syllable: mark it stressed or unstressed and the line is named from your marks (iambic pentameter, trochaic tetrameter, \"mostly\" or \"mixed\"), never from a guess; a line with syllables left unmarked has no name, only how many are left. The marks print on a marked poem and can ride on the filled sheet. Present projects the poem large, line by line in its Meter view. An invented sample haiku, named poems, a share link (the form and the lines), nothing about a student stored. Works offline."
     },
     {
      "d": "1352ms",

@@ -224,5 +224,22 @@ console.log('VfgBank — the round trip');
   eq(B.cardsFrom(mine).cards.map(c => c.item), win.VocabLayout.parseWordList(LIST).filter(c => c.definition), 'a list sent to the bank comes back as the cards it was, all five fields');
 }
 
+// ---- an open-response question is not a card (AI-486) ---------------------------
+console.log('VfgBank — open response');
+{
+  const NOTE = 'Open response. Look for evidence from the text.';
+  const open = V.toCard({ id: 'o1', prompt: 'Why does Brian cry?', answer: '  ' + NOTE.toUpperCase() });
+  eq([open.ok, open.open, /open-response/.test(open.why)], [false, true, true], 'a question whose answer is the note is refused, and says why');
+  eq(V.toCard({ prompt: 'Why does Brian cry?', answer: 'Because he is alone.' }).ok, true, 'one the teacher answered over the note is an ordinary card');
+  eq(V.toCard({ prompt: 'Why?', answer: NOTE + ' Page 4.' }).ok, true, 'and so is one with more words than the note');
+  const made = V.cardsFrom([
+    { id: 'a', prompt: 'Why does Brian cry?', answer: NOTE },
+    { id: 'b', prompt: 'Capital of Peru?', answer: 'Lima' },
+    { id: 'c', prompt: 'What changes?', answer: NOTE },
+  ]);
+  eq([made.cards.map(c => c.id), made.refused.map(r => r.id)], [['b'], ['a', 'c']], 'cards from a mixed set: the ordinary one, and the open ones counted as refused');
+  eq(V.cardsFrom([{ id: 'a', prompt: 'p', answer: NOTE }]).cards, [], 'a set of nothing else makes no card');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

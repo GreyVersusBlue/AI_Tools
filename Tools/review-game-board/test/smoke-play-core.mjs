@@ -563,5 +563,40 @@ eq(P.cleanQuizBowl({ log: [{ id: 'a', wrong: [], right: 2 }] }, 2).log[0].right,
   }
 }
 
+/* ── an open-response question in the practice quiz and its key (AI-486) ── */
+{
+  const NOTE = 'Open response. Look for evidence from the text.';
+  const OPEN = [
+    { id: 'o1', prompt: 'Why does Brian cry?', answer: NOTE, unit: 'Hatchet', choices: ['Alone', NOTE, 'Cold'] },
+    { id: 'o2', prompt: 'What changes?', answer: '  ' + NOTE.toUpperCase() + ' ', unit: 'Hatchet' },
+    { id: 'o3', prompt: 'Who finds the plane?', answer: 'Brian', unit: 'Hatchet', choices: ['Brian', 'Mother'] },
+    { id: 'o4', prompt: 'Why the hatchet?', answer: 'It is a gift.', unit: 'Hatchet' },
+  ];
+  // Without the bank loaded nothing is open: the sheet is the sheet it was.
+  const plainModel = P.sheetModel('quiz', 'Hatchet', P.itemsFromQuestions(OPEN));
+  eq(plainModel.groups[0].items[0].answer, NOTE, 'with no bank loaded the sheet is as it was');
+  const storage = { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 };
+  const w = { localStorage: storage, navigator: {}, console: { error() {} }, addEventListener() {}, dispatchEvent() { return true; }, CustomEvent: class {}, document: { body: { appendChild() {} }, createElement: () => ({ style: {}, setAttribute() {}, textContent: '' }) }, Blob, setTimeout, clearTimeout };
+  w.window = w;
+  const bctx = vm.createContext(w);
+  vm.runInContext(src('_shared/store.js'), bctx);
+  vm.runInContext(src('_shared/question-bank.js'), bctx);
+  window.QuestionBank = w.QuestionBank;
+  const m = P.sheetModel('quiz', 'Hatchet', P.itemsFromQuestions(OPEN));
+  const it = m.groups[0].items;
+  eq(it.map(i => i.answer), ['Open response', 'Open response', 'Brian', 'It is a gift.'], 'the key says Open response, once, instead of the sentence; an ordinary answer is as it was');
+  eq(it.map(i => i.open), [true, true, false, false], 'and each knows which it is');
+  eq(it[0].choices, [], 'an open question never keeps the note (or any choice) as a choice');
+  eq(it.map(i => i.letter), ['', '', 'A', ''], 'no letter for an open one; an ordinary one keeps its letter');
+  eq(it.map(P.answerText), ['Open response', 'Open response', 'A. Brian', 'It is a gift.'], 'the key and the guide column read the same');
+  const g = P.sheetModel('guide', 'Hatchet', P.itemsFromQuestions(OPEN)).groups[0].items;
+  eq(g.map(P.answerText), ['Open response', 'Open response', 'A. Brian', 'It is a gift.'], 'the study guide too');
+  const withNote = P.sheetModel('quiz', 'T', [{ group: '', prompt: 'p', answer: 'Lima', choices: ['Quito', NOTE, 'Lima'] }]).groups[0].items[0];
+  eq([withNote.choices, withNote.letter], [['Quito', 'Lima'], 'B'], 'the note is never a choice of an ordinary question either');
+  const board = P.sheetModel('quiz', 'B', P.itemsFromBoard({ categories: [{ name: 'C', clues: [{ question: 'Why?', answer: NOTE }] }] })).groups[0].items[0];
+  eq(board.answer, 'Open response', 'a board clue built from a bank question says it too');
+  delete window.QuestionBank;
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

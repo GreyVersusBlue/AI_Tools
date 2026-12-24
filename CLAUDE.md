@@ -628,6 +628,7 @@ files must be added there too.
   page that has the module. A set is in memory only, its ids are `seed:<set>:<the tool's id>`, and nothing stores
   a seed id: a copy into the bank is a new question with `copiedFrom`. The next tool with built-in questions does
   the same and does not load the module itself (`npm run test:seed-sets`; `BACKLOG.md`, Path 12 P2).
+  Every page that adds to the bank asks `QuestionBank.bankUnreadable()` first and, on true, stores nothing; a question whose answer is 161's note (`QuestionBank.isOpenResponse()`) is left out wherever an answer is needed (019's stations, 040's cards, 030's key says Open response) (AI-486).
   Since v271 040 is the second page with the module, and the model for **a page that reads the bank and is not its
   editor**: it reads with `QuestionBank.peek()`, which writes nothing (`list()` moves 030's old bank on first load),
   lists what a teacher can choose from with `sources({ peek: true })` and `sourceLabel()` (030's chooser calls the same

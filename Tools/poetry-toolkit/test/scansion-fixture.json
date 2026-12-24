@@ -1,0 +1,317 @@
+{
+ "note": "49 lines of public-domain verse (Shakespeare, Dickinson, Blake, Marvell, Byron, Wordsworth-era and later: Longfellow 1855, Poe 1845, Moore 1823, Tennyson 1854, Browning 1845), marked by an independent checker on 2026-12-24 as a reader would say them; handbook is the name a handbook gives; label is what PtMeter says now. Where they differ the line is irregular by the tool's rule (three quarters of the feet one foot).",
+ "lines": [
+  {
+   "line": "Shall I compare thee to a summer's day",
+   "marks": "x/x/x/x/x/",
+   "handbook": "iambic pentameter",
+   "label": "iambic pentameter"
+  },
+  {
+   "line": "Shall I compare thee to a summer's day",
+   "marks": "x/x/xxx/x/",
+   "handbook": "iambic pentameter",
+   "label": "mostly iambic pentameter"
+  },
+  {
+   "line": "Rough winds do shake the darling buds of May",
+   "marks": "//x/x/x/x/",
+   "handbook": "iambic pentameter, opening spondee",
+   "label": "mostly iambic pentameter"
+  },
+  {
+   "line": "To be, or not to be, that is the question",
+   "marks": "x/x/x//xx/x",
+   "handbook": "iambic pentameter, inversion+feminine",
+   "label": "mostly iambic pentameter"
+  },
+  {
+   "line": "Whether 'tis nobler in the mind to suffer",
+   "marks": "/xx/xxx/x/x",
+   "handbook": "iambic pentameter, opening trochee, pyrrhic, feminine",
+   "label": "mostly iambic pentameter"
+  },
+  {
+   "line": "Now is the winter of our discontent",
+   "marks": "/xx/xxx/x/",
+   "handbook": "iambic pentameter, trochee+pyrrhic",
+   "label": "mostly iambic pentameter"
+  },
+  {
+   "line": "When to the sessions of sweet silent thought",
+   "marks": "/xx/xx//x/",
+   "handbook": "iambic pentameter",
+   "label": "mixed"
+  },
+  {
+   "line": "Let me not to the marriage of true minds",
+   "marks": "/x/xx/xx//",
+   "handbook": "iambic pentameter irregular",
+   "label": "mixed"
+  },
+  {
+   "line": "Friends, Romans, countrymen, lend me your ears",
+   "marks": "//x/xx/xx/",
+   "handbook": "iambic pentameter irregular",
+   "label": "mixed"
+  },
+  {
+   "line": "But soft, what light through yonder window breaks",
+   "marks": "x/x/x/x/x/",
+   "handbook": "iambic pentameter",
+   "label": "iambic pentameter"
+  },
+  {
+   "line": "That time of year thou mayst in me behold",
+   "marks": "x/x/x/x/x/",
+   "handbook": "iambic pentameter",
+   "label": "iambic pentameter"
+  },
+  {
+   "line": "Thou art more lovely and more temperate",
+   "marks": "x/x/xxx/xx",
+   "handbook": "iambic pentameter, final pyrrhic",
+   "label": "mixed"
+  },
+  {
+   "line": "If music be the food of love, play on",
+   "marks": "x/x/x/x///",
+   "handbook": "iambic pentameter, final spondee",
+   "label": "mostly iambic pentameter"
+  },
+  {
+   "line": "A thing of beauty is a joy for ever",
+   "marks": "x/x/x/x/x/x",
+   "handbook": "iambic pentameter feminine",
+   "label": "iambic pentameter"
+  },
+  {
+   "line": "To strive, to seek, to find, and not to yield",
+   "marks": "x/x/x/x/x/",
+   "handbook": "iambic pentameter",
+   "label": "iambic pentameter"
+  },
+  {
+   "line": "That's my last Duchess painted on the wall",
+   "marks": "xx//x/x/x/",
+   "handbook": "iambic pentameter (double iamb)",
+   "label": "mixed"
+  },
+  {
+   "line": "O Romeo, Romeo, wherefore art thou Romeo",
+   "marks": "x/xx/xx/x/x/xx",
+   "handbook": "irreg.",
+   "label": "mixed"
+  },
+  {
+   "line": "The woods... Because I could not stop for Death",
+   "marks": "x/x/x/x/",
+   "handbook": "iambic tetrameter",
+   "label": "iambic tetrameter"
+  },
+  {
+   "line": "He kindly stopped for me",
+   "marks": "x/x/x/",
+   "handbook": "iambic trimeter",
+   "label": "iambic trimeter"
+  },
+  {
+   "line": "She walks in beauty, like the night",
+   "marks": "x/x/x/x/",
+   "handbook": "iambic tetrameter",
+   "label": "iambic tetrameter"
+  },
+  {
+   "line": "Had we but world enough, and time",
+   "marks": "/xx/x/x/",
+   "handbook": "iambic tetrameter",
+   "label": "iambic tetrameter"
+  },
+  {
+   "line": "I wandered lonely as a cloud",
+   "marks": "x/x/xxx/",
+   "handbook": "iambic tetrameter, pyrrhic",
+   "label": "mostly iambic tetrameter"
+  },
+  {
+   "line": "Tyger Tyger, burning bright",
+   "marks": "/x/x/x/",
+   "handbook": "trochaic tetrameter",
+   "label": "trochaic tetrameter"
+  },
+  {
+   "line": "In the forests of the night",
+   "marks": "xx/xxx/",
+   "handbook": "trochaic tet. (headless/ literal)",
+   "label": "mixed"
+  },
+  {
+   "line": "In the forests of the night",
+   "marks": "/x/x/x/",
+   "handbook": "trochaic tetrameter",
+   "label": "trochaic tetrameter"
+  },
+  {
+   "line": "Did he who made the lamb make thee",
+   "marks": "x/x/x/x/",
+   "handbook": "iambic tetrameter",
+   "label": "iambic tetrameter"
+  },
+  {
+   "line": "Once upon a midnight dreary, while I pondered weak and weary",
+   "marks": "/x/x/x/x/x/x/x/x",
+   "handbook": "trochaic octameter",
+   "label": "trochaic octameter"
+  },
+  {
+   "line": "Over many a quaint and curious volume",
+   "marks": "/x/x/x/x/x/x/x/",
+   "handbook": "trochaic octameter catalectic",
+   "label": "trochaic octameter"
+  },
+  {
+   "line": "By the shores of Gitche Gumee",
+   "marks": "/x/x/x/x",
+   "handbook": "trochaic tetrameter",
+   "label": "trochaic tetrameter"
+  },
+  {
+   "line": "By the shores of Gitche Gumee",
+   "marks": "xx/x/x/x",
+   "handbook": "trochaic tetrameter, pyrrhic opening",
+   "label": "mostly trochaic tetrameter"
+  },
+  {
+   "line": "Should you ask me, whence these stories",
+   "marks": "/x/x/x/x",
+   "handbook": "trochaic tetrameter",
+   "label": "trochaic tetrameter"
+  },
+  {
+   "line": "The Assyrian came down like the wolf on the fold",
+   "marks": "xx/xx/xx/xx/",
+   "handbook": "anapestic tetrameter",
+   "label": "anapestic tetrameter"
+  },
+  {
+   "line": "And his cohorts were gleaming in purple and gold",
+   "marks": "xx/xx/xx/xx/",
+   "handbook": "anapestic tetrameter",
+   "label": "anapestic tetrameter"
+  },
+  {
+   "line": "'Twas the night before Christmas, when all through the house",
+   "marks": "xx/xx/xx/xx/",
+   "handbook": "anapestic tetrameter",
+   "label": "anapestic tetrameter"
+  },
+  {
+   "line": "Not a creature was stirring, not even a mouse",
+   "marks": "xx/xx/xx/xx/",
+   "handbook": "anapestic tetrameter",
+   "label": "anapestic tetrameter"
+  },
+  {
+   "line": "The stockings were hung by the chimney with care",
+   "marks": "x/xx/xx/xx/",
+   "handbook": "anapestic tetrameter",
+   "label": "anapestic tetrameter"
+  },
+  {
+   "line": "When out on the lawn there arose such a clatter",
+   "marks": "x/xx/xx/xx/x",
+   "handbook": "anapestic tetrameter feminine",
+   "label": "anapestic tetrameter"
+  },
+  {
+   "line": "It was many and many a year ago",
+   "marks": "xx/xx/x/x/",
+   "handbook": "anapestic tetrameter with iambs",
+   "label": "mixed"
+  },
+  {
+   "line": "In a kingdom by the sea",
+   "marks": "xx/xxx/",
+   "handbook": "anap. trimeter mixed",
+   "label": "mixed"
+  },
+  {
+   "line": "Half a league, half a league",
+   "marks": "/xx/xx",
+   "handbook": "dactylic dimeter",
+   "label": "dactylic dimeter"
+  },
+  {
+   "line": "Half a league onward",
+   "marks": "/xx/x",
+   "handbook": "dactylic dimeter",
+   "label": "dactylic dimeter"
+  },
+  {
+   "line": "Into the valley of Death",
+   "marks": "/xx/xx/",
+   "handbook": "dactylic trimeter (catalectic) ",
+   "label": "dactylic trimeter"
+  },
+  {
+   "line": "Rode the six hundred",
+   "marks": "/xx/x",
+   "handbook": "dactylic dimeter",
+   "label": "dactylic dimeter"
+  },
+  {
+   "line": "This is the forest primeval. The murmuring pines and the hemlocks",
+   "marks": "/xx/xx/xx/xx/xx/x",
+   "handbook": "dactylic hexameter",
+   "label": "dactylic hexameter"
+  },
+  {
+   "line": "Bearded with moss, and in garments green, indistinct in the twilight",
+   "marks": "/xx/xx/x/xx/xx/x",
+   "handbook": "dactylic hexameter with trochee",
+   "label": "mostly dactylic hexameter"
+  },
+  {
+   "line": "Break, break, break",
+   "marks": "///",
+   "handbook": "monosyllabic feet",
+   "label": "mixed"
+  },
+  {
+   "line": "Just for a handful of silver he left us",
+   "marks": "/xx/xx/xx/x",
+   "handbook": "dactylic tetrameter",
+   "label": "dactylic tetrameter"
+  },
+  {
+   "line": "I sprang to the stirrup, and Joris, and he",
+   "marks": "x/xx/xx/xx/",
+   "handbook": "anapestic tetrameter",
+   "label": "anapestic tetrameter"
+  },
+  {
+   "line": "There was an Old Man with a beard",
+   "marks": "x/xx/xx/",
+   "handbook": "anapestic trimeter",
+   "label": "anapestic trimeter"
+  },
+  {
+   "line": "So your chimneys I sweep, and in soot I sleep",
+   "marks": "xx/xx/xx/x/",
+   "handbook": "anapestic tetrameter with an iamb",
+   "label": "mostly anapestic tetrameter"
+  },
+  {
+   "line": "Two owls and a hen, four larks and a wren",
+   "marks": "x/xx/x/xx/",
+   "handbook": "anapestic tetrameter with iambs",
+   "label": "mostly anapestic tetrameter"
+  },
+  {
+   "line": "But we loved with a love that was more than love",
+   "marks": "xx/xx/xx/x/",
+   "handbook": "anapestic tetrameter with an iamb",
+   "label": "mostly anapestic tetrameter"
+  }
+ ]
+}

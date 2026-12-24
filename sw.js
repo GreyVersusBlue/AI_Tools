@@ -497,6 +497,7 @@ const PRECACHE_URLS = [
   "Tools/cer-paragraph-builder/cer-model.js",
   "Tools/112-poetry-toolkit.html",
   "Tools/poetry-toolkit/pt-syllables.js",
+  "Tools/poetry-toolkit/pt-meter.js",
   "Tools/poetry-toolkit/pt-forms.js",
   "Tools/poetry-toolkit/pt-model.js",
   "Tools/107-daily-agenda.html",
