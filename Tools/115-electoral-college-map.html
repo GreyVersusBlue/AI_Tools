@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Electoral College Map</title>
-<meta name="description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta name="description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, turn a class mock election's counts into a map, or change the size of the House and see which states gain or lose seats.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/115-electoral-college-map.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/115-electoral-college-map.html">
 <meta property="og:title" content="Electoral College Map — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta property="og:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, turn a class mock election's counts into a map, or change the size of the House and see which states gain or lose seats.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Electoral College Map — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, or turn a class mock election's counts into a map.">
+<meta name="twitter:description" content="Click the states to give them to one candidate or the other and watch the electoral votes add up to 270, load the 2012 to 2024 results, turn a class mock election's counts into a map, or change the size of the House and see which states gain or lose seats.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Crect x='4' y='13' width='24' height='6' rx='1' fill='none' stroke='%231f3a5f' stroke-width='2'/%3E%3Crect x='4' y='13' width='13' height='6' fill='%231f3a5f'/%3E%3Cpath d='M16 9v14' stroke='%231f3a5f' stroke-width='2'/%3E%3C/svg%3E">
 <!-- 115 Electoral College Map (improvement list H14, AI-171, 2026-12-05). The file layout of
@@ -192,7 +192,7 @@
   .lab-totals { font-size: 1.25rem; margin: 0 0 0.7rem; padding: 0.55rem 0.9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
   .lab-totals b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
   .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
-  @media (max-width: 1000px) { .lab-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1150px) { .lab-grid { grid-template-columns: minmax(0, 1fr); } }
   .lab-callouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 0.7rem; }
   @media (max-width: 560px) { .lab-callouts { grid-template-columns: minmax(0, 1fr); } }
   .lab-callout { border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.8rem; background: var(--card); overflow-wrap: anywhere; }
@@ -258,6 +258,11 @@
   .lab-words { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; }
   .lab-words p { margin: 0 0 0.6rem; max-width: 70ch; }
   .lab-words p:last-child { margin-bottom: 0; }
+  #sizeNote { flex: 1 0 100%; }
+  .lab-note, #labNote { margin: 0 0 0.6rem; }
+  #labSizeMsg { min-width: 0; overflow-wrap: anywhere; }
+  .lab-words #labWords { column-gap: 2.2rem; }
+  @media (min-width: 1100px) { .lab-words #labWords { columns: 2; } .lab-words p { max-width: none; break-inside: avoid; } }
   .lab-proj { display: none; }
   /* the projector layout: while the lab is on stage only this shows. Everything the class reads is 24px or more. */
   #lab.is-fullscreen { background: var(--paper); color: var(--ink); box-sizing: border-box; width: 100vw; height: 100vh; max-width: none; margin: 0; padding: 0.6rem 1rem 0.5rem; overflow: hidden; }
@@ -280,6 +285,7 @@
   .lp-map svg .st.gain { fill: url(#labGain); }
   .lp-map svg .st.loss { fill: url(#labLoss); }
   .lp-map svg .st.dc { fill: var(--card); stroke: var(--ink); stroke-width: 1.4; }
+  .lp-map svg text { font-weight: 700; fill: var(--ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
   .lp-map svg .inset { fill: none; stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 4 3; }
   .lp-legend { display: flex; flex-wrap: wrap; gap: 0 1.2rem; font-size: 24px; }
   .lp-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -323,6 +329,7 @@
       <button type="button" class="ecm-btn" id="viewTiles" aria-pressed="false">Tiles</button>
       <button type="button" class="ecm-btn" id="viewLab" aria-pressed="false">Apportionment</button>
     </span>
+    <span class="ecm-muted" id="sizeNote" hidden>The Map and Tiles always use the real House of 435. Past results there do not change with the size you try in the lab.</span>
   </div>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -433,6 +440,7 @@
   <section class="lab" id="lab" aria-labelledby="labHead" hidden>
     <h2 id="labHead">House apportionment lab</h2>
     <p class="lab-sub" id="labSub">The Census Bureau counts the people in each state. The House seats are shared out by those counts. Pick a census and a House size to see who gets what.</p>
+    <p class="ecm-note" id="labNote">The Map and Tiles always use the real House of 435. Past results there do not change with the size you try here.</p>
     <div class="lab-controls" id="labControls">
       <label for="labCensus">Census</label>
       <select id="labCensus"><option value="2020">2020 (2024 and 2028 elections)</option><option value="2010">2010 (2012 to 2020 elections)</option></select>
@@ -440,6 +448,7 @@
       <button type="button" class="ecm-btn lab-step" id="labDown" aria-label="One seat fewer">&minus;</button>
       <input type="number" id="labSize" min="385" max="700" step="1" inputmode="numeric" value="435">
       <button type="button" class="ecm-btn lab-step" id="labUp" aria-label="One seat more">+</button>
+      <span class="ecm-muted" id="labSizeMsg"></span>
       <span class="lab-presets" role="group" aria-label="Sizes to try" id="labPresets">
         <button type="button" class="ecm-btn" data-size="385" aria-pressed="false">385</button>
         <button type="button" class="ecm-btn" data-size="435" aria-pressed="false">435 (now)</button>
@@ -449,7 +458,7 @@
       </span>
       <button type="button" class="ecm-btn" id="labEnter">Fullscreen</button>
     </div>
-    <p class="lab-totals" id="labTotals" role="status" aria-live="polite"></p>
+    <p class="lab-totals" id="labTotals"></p>
     <div class="lab-grid">
       <div class="lab-left">
         <div class="lab-callouts">
@@ -476,7 +485,7 @@
         <div class="lab-pick">
           <label for="labPickSel">Find a state by name</label>
           <select id="labPickSel"></select>
-          <p class="lab-picked" id="labPicked" role="status" aria-live="polite"></p>
+          <p class="lab-picked" id="labPicked"></p>
         </div>
       </div>
       <div class="lab-right">
@@ -504,10 +513,10 @@
         <button type="button" class="ecm-btn" id="labStepBack">Back one seat</button>
         <button type="button" class="ecm-btn primary" id="labStepNext">Hand out the next seat</button>
         <button type="button" class="ecm-btn" id="labStepAll">Show all ten</button>
-        <span id="labStepMsg" role="status" aria-live="polite"></span>
+        <span id="labStepMsg"></span>
       </div>
       <ol class="lab-seatlist" id="labSeats"></ol>
-      <p class="lab-miss" id="labMiss" role="status" aria-live="polite"></p>
+      <p class="lab-miss" id="labMiss"></p>
     </section>
 
     <section class="lab-words" aria-labelledby="labWordsHead">
@@ -758,6 +767,7 @@ function render() {
   document.querySelectorAll('[data-maptool]').forEach(e => { e.hidden = labOpen; });
   $('viewLab').setAttribute('aria-pressed', String(labOpen));
   $('pageSub').textContent = labOpen ? PAGE_SUB_LAB : PAGE_SUB_MAP;
+  $('sizeNote').hidden = labOpen || !(state.lab && state.lab.size !== HOUSE_SIZE);
   $('layout').classList.toggle('tiles', tiles);
   $('tiles').toggleAttribute('hidden', !tiles);   /* SVG elements have no .hidden property */
   $('map').toggleAttribute('hidden', tiles);
@@ -1022,7 +1032,8 @@ let labStep = 0;          // how many of the ten seats around the line have been
 let labPick = '';         // the state picked by name, by the map or by the table
 let stageView = 'table';  // the projector layout: 'table' (the biggest changes) or 'map'
 let stagePage = 0;
-const STAGE_ROWS = 5;
+let stageRows = 5;        // rows a page of the projector table holds: as many as fit the window (fitStageRows)
+let stageFitting = false;
 let labStage = null;
 
 function labState() {
@@ -1037,18 +1048,35 @@ function setLabOpen(on) {
   if (on) labStep = 0;
   save();
   render();
-  if (on) $('announce').textContent = 'House apportionment lab: ' + lab.census + ' census, a House of ' + lab.size + '.';
+  if (on) say('House apportionment lab: ' + lab.census + ' census, a House of ' + lab.size + '.');
 }
 $('viewLab').addEventListener('click', () => setLabOpen(true));
 
-function setLabSize(n, announce) {
+/* One thing speaks per action: #announce is the only live region the lab writes, and only when its text changes. */
+function say(t) { const el = $('announce'); if (el.textContent !== t) el.textContent = t; }
+const SIZE_RANGE = 'Sizes run from ' + LAB_MIN + ' to ' + LAB_MAX + '.';
+function totalsWords(m) { return fmtN(m.ev.total) + ' electoral votes, ' + fmtN(m.ev.majority) + ' is a majority.'; }
+function setLabSize(n, announce, msg) {
   const lab = labState();
-  lab.size = cleanSize(n);
+  lab.size = cleanSize(n, lab.size);
   labStep = 0; stagePage = 0;
   labSave();
+  $('labSizeMsg').textContent = msg || '';
   render();
-  if (announce) $('announce').textContent = 'A House of ' + lab.size + '.';
+  if (announce) say('A House of ' + lab.size + '. ' + totalsWords(labModel(lab.census, lab.size)) + (msg ? ' ' + msg : ''));
 }
+/* The box says what is used. Empty or not a number keeps the size in use; out of range is clamped; a short word says the range. */
+function applySizeBox() {
+  const lab = labState();
+  const t = $('labSize').value.trim();
+  const n = Number(t);
+  let used, msg = '';
+  if (!t || !Number.isFinite(n)) { used = lab.size; msg = SIZE_RANGE + ' Still ' + used + '.'; }
+  else { used = cleanSize(n); if (Math.floor(n) !== used) msg = SIZE_RANGE + ' Using ' + used + '.'; }
+  setLabSize(used, true, msg);
+  $('labSize').value = String(used);
+}
+function rescueFocus(was, alt) { if (was && was.disabled && alt) alt.focus(); }
 
 $('labCensus').addEventListener('change', () => {
   const lab = labState();
@@ -1056,19 +1084,21 @@ $('labCensus').addEventListener('change', () => {
   labStep = 0; stagePage = 0;
   labSave();
   render();
+  say(lab.census + ' census, a House of ' + lab.size + '. ' + totalsWords(labModel(lab.census, lab.size)));
 });
 $('labSize').addEventListener('input', () => {
   const raw = $('labSize').value.trim();
   if (!/^\d{3}$/.test(raw)) return;                       // wait for three digits; the change event settles anything else
   const n = Number(raw);
-  if (n >= LAB_MIN && n <= LAB_MAX) setLabSize(n, false);
+  if (n >= LAB_MIN && n <= LAB_MAX) setLabSize(n, true);
 });
-$('labSize').addEventListener('change', () => setLabSize($('labSize').value, true));
-$('labDown').addEventListener('click', () => setLabSize(labState().size - 1, true));
-$('labUp').addEventListener('click', () => setLabSize(labState().size + 1, true));
+$('labSize').addEventListener('change', applySizeBox);
+$('labSize').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); applySizeBox(); } });
+$('labDown').addEventListener('click', () => { const was = $('labDown'); setLabSize(labState().size - 1, true); $('labSize').value = String(labState().size); rescueFocus(was, $('labUp')); });
+$('labUp').addEventListener('click', () => { const was = $('labUp'); setLabSize(labState().size + 1, true); $('labSize').value = String(labState().size); rescueFocus(was, $('labDown')); });
 $('labPresets').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-size]');
-  if (b) setLabSize(Number(b.dataset.size), true);
+  if (b) { setLabSize(Number(b.dataset.size), true); $('labSize').value = String(labState().size); }
 });
 
 $('labTable').querySelectorAll('thead button[data-sort]').forEach(b => b.addEventListener('click', () => {
@@ -1079,11 +1109,14 @@ $('labTable').querySelectorAll('thead button[data-sort]').forEach(b => b.addEven
   labSave();
   render();
   $('labTable').querySelector('thead button[data-sort="' + col + '"]').focus();
+  say('Sorted by ' + SORT_WORDS[col] + ', ' + (lab.desc ? (col === 'name' ? 'Z to A' : 'largest first') : (col === 'name' ? 'A to Z' : 'smallest first')) + '.');
 }));
 
+const SORT_WORDS = { name: 'state', pop: 'population counted', seats: 'House seats', change: 'change from 435', per: 'people for each seat' };
 function pickState(abbr) {
   labPick = abbr && stateName[abbr] ? abbr : '';
   renderLab();
+  say($('labPicked').textContent);
 }
 $('labPickSel').addEventListener('change', () => pickState($('labPickSel').value));
 $('labBody').addEventListener('click', ev => {
@@ -1166,7 +1199,7 @@ function labWords(m) {
     ['What is a priority value?', 'A state’s priority value for its next seat is its population divided by the square root of n × (n − 1), where n is the number of that seat for the state (its 2nd seat, its 3rd seat, and so on). Seat by seat, the next seat goes to the state with the highest priority value at that moment. A bigger population makes the value bigger. Every seat a state already has makes its next one smaller.'],
     ['Which method is used, and who decided it?', 'The method is called equal proportions (or Huntington-Hill). A law passed in 1941 made it the method, and it has been used since. The number 435 is also set by a law, not by the Constitution; the House has had 435 seats since 1913, apart from a short time after Alaska and Hawaii became states. Congress can change it by passing a new law.'],
     ['Why can the seats not be exactly equal?', 'A state cannot have a part of a seat. So the number of people for each seat can never be exactly the same everywhere. The biggest and the smallest numbers on this page show the difference.'],
-    ['Electoral votes', 'A state’s electoral votes are its House seats plus its 2 Senators. The District of Columbia is not a state and has no voting seat, so it is left out of the counts. The 23rd Amendment gives it the electoral votes it would have as a state, but never more than the least populous state has. In both censuses its population is larger than the smallest state’s, so it gets the same number as the smallest state: ' + m.ev.dc + ' here. (At every size in this lab the smallest state has one seat, so that is 3.) The total is ' + m.ev.total + ', and a majority, more than half, is ' + m.ev.majority + '.'],
+    ['Electoral votes', 'A state’s electoral votes are its House seats plus its 2 Senators. The District of Columbia is not a state and has no voting seat, so it is left out of the counts. The 23rd Amendment gives it the electoral votes it would have as a state, but never more than the least populous state has. In both censuses its population is larger than the smallest state’s, so it gets the same number as the smallest state: ' + m.ev.dc + ' here. (At every size in this lab the smallest state has one seat, so that is 3.) The total is ' + m.ev.total + ', and a majority, more than half, is ' + m.ev.majority + '.' + (m.ev.total % 2 === 0 ? ' ' + m.ev.total + ' is an even number, so each side could get ' + (m.ev.total / 2) + ' and tie. Then the House of Representatives chooses, with one vote for each state\u2019s delegation.' : '')],
     ['Sizes people talk about', 'The “Wyoming rule” divides the country’s population by the smallest state’s population, and that number is the size of the House (' + fmtN(wyomingSize(APPORTIONMENT_POPULATION[m.census])) + ' for the ' + m.census + ' census; articles may give a number a little different). Another round number to try is 535, which is 100 more seats than today. They are only here to show what each would do. Whether the House should change size is for voters and Congress to decide.'],
   ];
   return items;
@@ -1182,6 +1215,7 @@ function renderLab() {
   $('labCensus').value = lab.census;
   document.querySelectorAll('#labPresets .ecm-btn').forEach(b => {
     if (b.id === 'labWy') { b.dataset.size = String(wy); b.textContent = 'Wyoming rule: ' + wy; }
+    if (b.dataset.size === '435') b.textContent = m.census === '2020' ? '435 (now)' : '435';
     b.setAttribute('aria-pressed', String(Number(b.dataset.size) === m.size));
   });
   $('labDown').disabled = m.size <= LAB_MIN;
@@ -1193,7 +1227,7 @@ function renderLab() {
   tot.append(b1, ' electoral votes (' + fmtN(m.size) + ' House seats + 100 Senate seats + ' + m.ev.dc + ' for the District of Columbia). A majority, more than half, is ', b2, '.');
   if (m.size === HOUSE_SIZE) {
     const note = document.createElement('span');
-    note.textContent = ' That is the House today: 538 and 270.';
+    note.textContent = ' ' + (m.census === '2020' ? 'That is the House today: 538 and 270.' : 'That is the House chosen in the 2012 to 2020 elections: 538 and 270.');
     tot.appendChild(note);
   }
 
@@ -1293,16 +1327,20 @@ function renderSteps(m) {
       ' (priority ' + fmt1(m.next.priority) + '). ' + stateName[m.next.abbr] + ' would have needed ' + fmtN(need) + (need === 1 ? ' more person' : ' more people') + ' to take seat ' + m.size + '.';
   } else miss.textContent = '';
 }
-function stepTo(n) {
+function stepTo(n, how) {
   const m = labModel(labState().census, labState().size);
+  const was = document.activeElement;
   labStep = Math.max(0, Math.min(m.window.length, n));
   renderLab();
   const e = labStep > 0 ? m.window[labStep - 1] : null;
-  $('labStepMsg').textContent = e ? 'Seat ' + e.house + ' goes to ' + stateName[e.abbr] + ', its ' + nth(e.n) + ' seat, priority value ' + fmt1(e.priority) + '.' : '';
+  const msg = e ? 'Seat ' + e.house + ' goes to ' + stateName[e.abbr] + ', its ' + nth(e.n) + ' seat, priority value ' + fmt1(e.priority) + '.' : 'No seats handed out.';
+  $('labStepMsg').textContent = e ? msg : '';
+  say((how === 'all' ? 'All ten seats shown. ' : '') + msg + ($('labMiss').textContent ? ' ' + $('labMiss').textContent : ''));
+  rescueFocus(was, how === 'back' ? $('labStepNext') : $('labStepBack'));
 }
-$('labStepNext').addEventListener('click', () => stepTo(labStep + 1));
-$('labStepBack').addEventListener('click', () => stepTo(labStep - 1));
-$('labStepAll').addEventListener('click', () => stepTo(10));
+$('labStepNext').addEventListener('click', () => stepTo(labStep + 1, 'next'));
+$('labStepBack').addEventListener('click', () => stepTo(labStep - 1, 'back'));
+$('labStepAll').addEventListener('click', () => stepTo(10, 'all'));
 
 /* the projector layout (Stage): the size, the totals, the biggest changes (a few at a time) or the map, and the last seat */
 function renderProj(m, byAbbr) {
@@ -1315,11 +1353,11 @@ function renderProj(m, byAbbr) {
   if (m.next) lines.push('Next, ' + m.next.house + ': ' + stateName[m.next.abbr] + ', its ' + nth(m.next.n) + ' seat (priority ' + fmt1(m.next.priority) + ').');
   last.replaceChildren(...lines.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
   const changed = m.rows.filter(r => r.change !== 0).sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || b.change - a.change || a.name.localeCompare(b.name, 'en'));
-  const pages = Math.max(1, Math.ceil(changed.length / STAGE_ROWS));
+  const pages = Math.max(1, Math.ceil(changed.length / stageRows));
   if (stagePage >= pages) stagePage = pages - 1;
   $('lpTable').setAttribute('aria-pressed', String(stageView === 'table'));
   $('lpMapBtn').setAttribute('aria-pressed', String(stageView === 'map'));
-  const paged = stageView === 'table' && changed.length > STAGE_ROWS;
+  const paged = stageView === 'table' && changed.length > stageRows;
   $('lpBack').hidden = !paged; $('lpMore').hidden = !paged;
   $('lpBack').disabled = stagePage <= 0; $('lpMore').disabled = stagePage >= pages - 1;
   $('lpPage').textContent = paged ? 'Page ' + (stagePage + 1) + ' of ' + pages : '';
@@ -1330,11 +1368,12 @@ function renderProj(m, byAbbr) {
     const count = document.createElement('p'); count.className = 'lp-count';
     count.textContent = changed.length
       ? gainers + (gainers === 1 ? ' state gains' : ' states gain') + ' seats, ' + losers + (losers === 1 ? ' state loses' : ' states lose') + ' seats, compared with 435.'
-      : 'No state changes seats at 435: this is the House today.';
+      : 'No state changes seats at 435: ' + (m.census === '2020' ? 'this is the House today.' : 'this is the House chosen in the 2012 to 2020 elections.');
     kids.push(count);
     {
       const spread = m.rows.slice().sort((a, b) => b.per - a.per || a.name.localeCompare(b.name, 'en'));
-      const shownRows = changed.length ? changed.slice(stagePage * STAGE_ROWS, stagePage * STAGE_ROWS + STAGE_ROWS) : spread.slice(0, 3).concat(spread.slice(-3));
+      const half = Math.max(3, Math.floor(stageRows / 2));
+      const shownRows = changed.length ? changed.slice(stagePage * stageRows, stagePage * stageRows + stageRows) : spread.slice(0, half).concat(spread.slice(-half));
       const cols = changed.length ? ['State', 'Seats', 'Change', 'Electoral votes'] : ['State', 'Seats', 'People for each seat'];
       const t = document.createElement('table'); t.className = 'lp-table';
       const head = document.createElement('thead'); const hr = document.createElement('tr');
@@ -1353,14 +1392,14 @@ function renderProj(m, byAbbr) {
       kids.push(t);
     }
     const ex = document.createElement('p'); ex.className = 'lp-extremes';
-    ex.textContent = changed.length ? 'Most people for each seat: ' + m.most.name + ', ' + fmtN(m.most.per) + '. Fewest: ' + m.fewest.name + ', ' + fmtN(m.fewest.per) + '.' : 'The three states with the most people for each seat, then the three with the fewest.';
+    ex.textContent = changed.length ? 'Most people for each seat: ' + m.most.name + ', ' + fmtN(m.most.per) + '. Fewest: ' + m.fewest.name + ', ' + fmtN(m.fewest.per) + '.' : 'The states with the most people for each seat, then the ones with the fewest.';
     kids.push(ex);
   } else {
     const wrap = document.createElement('div'); wrap.className = 'lp-map';
     const svg = $('labMap').cloneNode(true);
     svg.removeAttribute('id');
-    svg.querySelectorAll('text, title').forEach(e => e.remove());
-    svg.querySelectorAll('[id]').forEach(e => { if (e.localName === 'clippath') e.id = e.id.replace('labclip', 'lpclip'); else e.removeAttribute('id'); });
+    svg.querySelectorAll('title').forEach(e => e.remove());
+    svg.querySelectorAll('[id]').forEach(e => { if (e.localName.toLowerCase() === 'clippath') e.id = e.id.replace('labclip', 'lpclip'); else e.removeAttribute('id'); });
     svg.querySelectorAll('[clip-path]').forEach(e => e.setAttribute('clip-path', e.getAttribute('clip-path').replace('labclip', 'lpclip')));
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
@@ -1377,11 +1416,49 @@ function renderProj(m, byAbbr) {
     kids.push(wrap);
   }
   main.replaceChildren(...kids);
+  if (!$('lab').classList.contains('is-fullscreen')) return;
+  if (stageView === 'map') labelStageMap(main.querySelector('svg'), byAbbr);
+  else if (!stageFitting && fitStageRows()) { stageFitting = true; renderProj(m, byAbbr); stageFitting = false; }
+}
+
+/* As many table rows as the window holds (24 px type, so more rows rather than bigger type). Measured, never guessed. */
+function fitStageRows() {
+  const main = $('lpMain');
+  const t = main.querySelector('table');
+  if (!t || !t.tBodies[0].rows.length) return false;
+  const rowH = t.tBodies[0].rows[0].getBoundingClientRect().height;
+  let other = 0;
+  for (const c of main.children) if (c !== t) other += c.getBoundingClientRect().height;
+  other += (parseFloat(getComputedStyle(main).rowGap) || 0) * (main.children.length - 1);
+  const fit = Math.max(3, Math.min(20, Math.floor((main.clientHeight - other - t.tHead.getBoundingClientRect().height - 2) / rowH)));
+  if (fit === stageRows) return false;
+  stageRows = fit;
+  return true;
+}
+
+/* The map on stage: the abbreviation and the change (+17) in every state with room for 24 px type; the others stay plain. */
+function labelStageMap(svg, byAbbr) {
+  const ctm = svg && svg.getScreenCTM();
+  if (!ctm || !ctm.a) return;
+  const fs = Math.ceil(24 / ctm.a * 10) / 10;
+  svg.querySelectorAll('text').forEach(tx => {
+    const r = byAbbr[tx.dataset.id];
+    const path = svg.querySelector('path[data-id="' + tx.dataset.id + '"]');
+    if (!r || !path) { tx.remove(); return; }
+    tx.style.fontSize = fs + 'px';
+    const second = tx.lastChild;
+    if (r.change) { second.textContent = signed(r.change); second.setAttribute('dy', String(Math.round(fs * 1.05 * 10) / 10)); second.setAttribute('class', ''); }
+    else second.remove();
+    const b = tx.getBBox(), pb = path.getBBox();
+    if (b.x < pb.x + 1 || b.y < pb.y + 1 || b.x + b.width > pb.x + pb.width - 1 || b.y + b.height > pb.y + pb.height - 1) tx.remove();
+  });
 }
 $('lpTable').addEventListener('click', () => { stageView = 'table'; stagePage = 0; renderLab(); });
 $('lpMapBtn').addEventListener('click', () => { stageView = 'map'; renderLab(); });
 $('lpBack').addEventListener('click', () => { stagePage = Math.max(0, stagePage - 1); renderLab(); });
 $('lpMore').addEventListener('click', () => { stagePage++; renderLab(); });
+
+window.addEventListener('resize', () => { if (state.lab && state.lab.open && $('lab').classList.contains('is-fullscreen')) renderLab(); });
 
 if (window.Stage) {
   labStage = window.Stage.mount($('lab'), {

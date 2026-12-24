@@ -255,10 +255,11 @@ export function electoralVotes(pops, seats) {
   return { votes, dc, least, total, majority: Math.floor(total / 2) + 1 };
 }
 
-/** The sizes the lab accepts: a whole number from LAB_MIN to LAB_MAX; anything else is the default. */
-export function cleanSize(v) {
+/** The sizes the lab accepts: a whole number from LAB_MIN to LAB_MAX. Empty, null or not a number is `fallback` (the size in use, 435 at the start), never the smallest size. */
+export function cleanSize(v, fallback = HOUSE_SIZE) {
+  if (v === null || v === undefined || (typeof v === 'string' && !v.trim())) return fallback;
   const n = Math.floor(Number(v));
-  if (!Number.isFinite(n)) return HOUSE_SIZE;
+  if (!Number.isFinite(n)) return fallback;
   return Math.min(LAB_MAX, Math.max(LAB_MIN, n));
 }
 

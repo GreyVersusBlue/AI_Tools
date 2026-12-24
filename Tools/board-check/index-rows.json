@@ -2669,11 +2669,11 @@
      "href": "Tools/115-electoral-college-map.html",
      "tool": "electoral-college-map",
      "added": "2026-12-05",
-     "tags": "social studies civics government electoral college election president 270 electoral votes states map mock election maine nebraska districts projector",
+     "tags": "social studies civics government electoral college election president 270 electoral votes states map mock election maine nebraska districts projector apportionment census house seats",
      "filterTags": "maps projector social-studies",
      "per": "115",
      "name": "Electoral College Map",
-     "pitch": "Click the states to give them to one candidate or the other and watch the electoral votes add up to 270 on the projector; load the 2012 to 2024 results, or turn a class mock election&rsquo;s counts into a map.",
+     "pitch": "Click the states to give them to one candidate or the other and watch the electoral votes add up to 270 on the projector; load the 2012 to 2024 results, turn a class mock election&rsquo;s counts into a map, or change the size of the House and see which states gain or lose seats.",
      "comment": "Does the adding so the class can do the arguing.",
      "chips": [
       "maps",

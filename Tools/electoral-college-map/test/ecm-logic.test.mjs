@@ -424,6 +424,11 @@ eq(L.PATHS_MAX_OPEN, 40, 'the panel gives up above 40 open units');
   const evb = L.electoralVotes(tiny, big.seats);
   eq([evb.least, evb.dc, evb.votes.AA], ['AA', big.seats.AA + 2, big.seats.AA + 2], 'where the smallest state has two seats, the District has what it has (4), not 3');
   eq(L.cleanSize('x'), 435, 'a size that is not a number is 435');
+  eq([L.cleanSize(''), L.cleanSize(null), L.cleanSize(undefined), L.cleanSize('  '), L.cleanSize('abc')], [435, 435, 435, 435, 435], 'empty, null and letters are 435, never 385');
+  eq([L.cleanSize('', 573), L.cleanSize(null, 500), L.cleanSize('abc', 400)], [573, 500, 400], 'empty or letters keep the size in use');
+  eq([L.cleanSize('384'), L.cleanSize('701'), L.cleanSize('500.7'), L.cleanSize('1e3')], [385, 700, 500, 700], '384, 701, 500.7 and 1e3');
+  eq(L.cleanState({ lab: { open: true, size: null } }).lab.size, 435, 'a saved lab with a null size opens at 435');
+  eq(L.cleanState({ lab: { open: true } }).lab.size, 435, 'a saved lab with no size opens at 435');
   eq([L.cleanSize(100), L.cleanSize(9999), L.cleanSize(535.9)], [385, 700, 535], 'sizes are clamped to 385-700 and whole');
   // sorting
   const rows = L.labModel('2020', 435).rows;
