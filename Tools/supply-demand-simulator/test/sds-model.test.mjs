@@ -335,7 +335,7 @@ const MUTANTS = {
   'demand right lowers a': s => s.replace("n.a = m.a + sign * SHIFT", "n.a = m.a - sign * SHIFT"),
   'supply right raises c': s => s.replace("n.c = m.c - sign * SHIFT", "n.c = m.c + sign * SHIFT"),
   'shift of 10': s => s.replace('var SHIFT = 5;', 'var SHIFT = 10;'),
-  'no clamping': s => s.replace('var ok = inRange(n);', 'var ok = true;'),
+  'no clamping': s => s.replace('var ok = inRange(n) && taxRoom(n, t);', 'var ok = true;'),
   'clamp only Q': s => s.replace('&& e.p >= EQ_MIN - EPS && e.p <= EQ_MAX + EPS', ''),
   'clamp 0..100': s => s.replace('var EQ_MIN = 5, EQ_MAX = 95;', 'var EQ_MIN = 0, EQ_MAX = 100;'),
   'refused shift keeps the new market': s => s.replace('info.market = ok ? n : market(m);', 'info.market = n;'),
