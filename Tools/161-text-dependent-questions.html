@@ -279,7 +279,7 @@
   </div>
   <div class="card" id="bankCard">
     <h2>Send to the question bank</h2>
-    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so Quiz / Review Game Board and the other pages that read the bank can use them. Nothing is sent until you press Add, and sending the same set again adds nothing. These are open questions without answers: they suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board, but not the Digital Escape Room / Puzzle Lock Builder (it checks typed answers) or flashcards and matching (every card would have the same back).</p>
+    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so you can pick them up on other pages. Nothing is sent until you press Add, and sending the same set again adds nothing. These are open questions without answers: they suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board, but not the Digital Escape Room / Puzzle Lock Builder (it checks typed answers) or flashcards and matching (every card would have the same back).</p>
     <div class="toprow" style="margin-top:.5rem">
       <div class="grow">
         <label for="setName">Name of the set in the bank</label>
@@ -826,7 +826,7 @@
     els.bankStatus.className = 'status-note' + (isError ? ' error' : '');
   }
   function sendKey() { return JSON.stringify([doc.name, doc.sid, doc.title, doc.questions.map(function (q) { return [q.n, q.text, q.skill, q.depth]; }), els.setName.value.trim()]); }
-  /* The bank set's name follows the title (or the set's name) until the teacher types one of his own. */
+  /* The bank set's name follows the title (or the set's name) until the teacher types another. */
   var setNameTyped = false;
   function syncSetName() { if (!setNameTyped) els.setName.value = C.defaultSetName(doc); }
   function closeReview() { pendingSend = null; els.bankReview.hidden = true; }
