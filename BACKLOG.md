@@ -15069,7 +15069,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/102-moon-phases.html`, support in `Tools/moon-phases/`.*
 
-- **Built — the phone remote (wishlist WS02, AI-491, v1062).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. The board has no Reset, so the pad has none. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:moon-remote`.
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. The board has no Reset, so the pad has none. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:moon-remote`.
 - Wishlist WS16 (not built): a tides view: the Moon's pull as two bulges, spring and neap tides, a day's tide-height graph.
 
 
@@ -15159,7 +15159,7 @@ list G28, v673): see HISTORY.*
 
 ### 114 — Wave Explorer
 
-- **Built — the phone remote (wishlist WS02, AI-491, v1062).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:wave-remote`.
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:wave-remote`.
 - **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Beside Flashcards; change amplitude, frequency or wavelength, measure speed, period or relative energy; a new plan in 059.
 
 *`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
@@ -15550,7 +15550,7 @@ position-time and velocity-time graphs (`fm-graphs.js`) and the acceleration tog
 six presets (two with a timed release), the three predict questions, the `?sim=` share link and the printed observation
 sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 
-- **Built — the phone remote (wishlist WS02, AI-491, v1062).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:forces-remote`. Wishlist WS02 part (c) is not built: the other fifteen sims each add the same call (opt-in per sim), and a `Tools/<folder>/test/smoke-remote.mjs` on `_sim-remote-suite.mjs`.
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:forces-remote`. Wishlist WS02 part (c) is not built: the other fifteen sims each add the same call (opt-in per sim), and a `Tools/<folder>/test/smoke-remote.mjs` on `_sim-remote-suite.mjs`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
@@ -15584,7 +15584,7 @@ family highlight and key, the nine presets, the worksheet through `SimKit.mountP
 
 ### 144 — Energy Skate Ramp
 
-- **Built — the phone remote (wishlist WS02, AI-491, v1062).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:ramp-remote`.
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:ramp-remote`.
 - **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Side panel; change start height, friction, mass or place, measure at the lowest point; a new plan in 059.
 
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), all
@@ -15649,7 +15649,7 @@ mutation switch (1 in 100 newborns the other colour, either way, whatever the ba
 by the model, the `?sim=` link (example, seed, settings) and the one-page observation sheet with Preview,
 `npm run test:ns-lesson-smoke` (port 9403): see HISTORY. S10 is complete.*
 
-- **Built — the phone remote (wishlist WS02, AI-491, v1062).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:selection-remote`.
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Reveal is refused. Suite `test:selection-remote`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — the Data button (wishlist WS01 part b, AI-377, v917).** Generation against percent dark moths (or mean beak depth, mm, for finches), a line chart. `npm run test:ns-data-smoke`.
 

@@ -8,7 +8,7 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
-## AI-491 (selector line code, in-process): wishlist WS02, a phone remote for the sims, on 140, 144, 146, 102 and 114 (`CACHE_VERSION` v1062; no decision numbers)
+## AI-491 (selector line code, in-process): wishlist WS02, a phone remote for the sims, on 140, 144, 146, 102 and 114 (`CACHE_VERSION` v1067; no decision numbers)
 
 **Shape chosen: the panel, not the spec's button and dialog.** `SimKit.remote(opts)` (`_shared/sim-kit.js`) calls `ProjectorRemote.attach` and gives it the sim's own pad through its `hostOptions`, so a sim has the same closed "Phone remote" `<details>` as the twelve projector tools (WM22, WE16): no code and no connection until it is opened, a new code after a dropped line, the teacher's focus and caret kept when the phone presses something (`keepPlace`), the same clipped text. One look across the site was worth more than the spec's dialog. `projector-remote.js` changed by one optional field (`note`, the line above the code); its 12 adopters are untouched and `test:projector-remote` (52, 19 mutants) and `test:remote` (147, 26 mutants) are green. The card sits outside `#simApp`, so it is never in the fullscreen stage; Escape in the open card closes it and puts the focus back on its summary (the other 12 cards do not do this; it is in `SimKit.remote` only).
 

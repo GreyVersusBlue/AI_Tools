@@ -125,6 +125,8 @@
     "test:sim-kit-controls": "node Tools/sim-kit/test/smoke-controls.mjs",
     "test:sim-kit-smoke": "node Tools/sim-kit/test/smoke-sim-kit.mjs",
     "test:sim-remote": "node Tools/sim-kit/test/smoke-sim-remote.mjs",
+    "test:sim-summary-key": "node Tools/sim-kit/test/smoke-sim-summary-key.mjs",
+    "test:phone-state": "node Tools/remote/test/smoke-phone-state.mjs",
     "test:forces-remote": "node Tools/forces-and-motion/test/smoke-remote.mjs",
     "test:ramp-remote": "node Tools/energy-skate-ramp/test/smoke-remote.mjs",
     "test:selection-remote": "node Tools/natural-selection/test/smoke-remote.mjs",
