@@ -18,7 +18,7 @@ export function probe(page) {
     }
     const all = board.querySelectorAll('*');
     all.forEach(e => {
-      if (!vis(e)) return;
+      if (!vis(e) || e.classList.contains('sr-only') || e.closest('.sr-only')) return;
       if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') return;
       const r = e.getBoundingClientRect();
       if (stageOn && (r.left < -0.5 || r.top < -0.5 || r.right > win.w + 0.5 || r.bottom > win.h + 0.5)) out.problems.push('outside the window: ' + name(e) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));

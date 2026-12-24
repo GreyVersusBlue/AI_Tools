@@ -197,7 +197,7 @@ ok(categoryProblems(w2, regTools).length === 1, 'mutant: 090 back under assessme
 const w3 = JSON.parse(JSON.stringify(data)); cat(w3, 'ela').rows[0].href = 'Tools/999-nothing.html';
 ok(categoryProblems(w3, regTools).some(p => /999-nothing\.html .*no row in tool-registry\.js/.test(p)), 'mutant: a row the registry does not know is named');
 const counts = Object.fromEntries(data.categories.map(c => [c.key, c.rows.length]));
-ok(counts.science === 27 && counts.ela === 26 && counts['social-studies'] === 21 && counts['scheduling-subs'] === 10 && counts['assessment-grading'] === 7, 'the moved rows put 27 / 26 / 21 / 10 / 7 on the home page');
+ok(counts.science === 27 && counts.ela === 26 && counts['social-studies'] === 22 && counts['scheduling-subs'] === 10 && counts['assessment-grading'] === 7, 'the moved rows put 27 / 26 / 22 / 10 / 7 on the home page (164 Trade & Opportunity Cost is the 22nd under Social Studies, AI-490)');
 
 // WG25 (2026-12-14): works-with.html is what the registry and handoffs.js render.
 const wwPage = fs.readFileSync(path.join(site, 'works-with.html'), 'utf8');

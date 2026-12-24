@@ -12,6 +12,8 @@
 
   function nm(spec, i) { return M.cleanName(spec.countries[i].name); }
   function ph(good, n) { return M.phrase(good, M.F(n)); }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function poss(name) { return /s$/i.test(name) ? name + '\u2019' : name + '\u2019s'; }
 
   /* The trade the sheet uses, or null when the costs are equal. */
   function pickTrade(spec, rate, lots) {
@@ -41,7 +43,7 @@
     var oc = [M.opportunityCost(spec.countries[0]), M.opportunityCost(spec.countries[1])];
 
     var table = {
-      head: ['Country', 'Workers', A.short + ' per worker', B.short + ' per worker', 'Most ' + A.short + ' (all workers)', 'Most ' + B.short + ' (all workers)',
+      head: ['Country', 'Workers', cap(A.short) + ' per worker', cap(B.short) + ' per worker', 'Most ' + A.short + ' (all workers)', 'Most ' + B.short + ' (all workers)',
         'Cost of 1 ' + A.one + ' (' + B.short + ' given up)', 'Cost of 1 ' + B.one + ' (' + A.short + ' given up)'],
       rows: [0, 1].map(function (i) {
         var c = spec.countries[i];
@@ -79,7 +81,7 @@
       Q('Is each country’s new point inside, on or outside its own frontier? What does that tell you?', 3,
         [0, 1].map(function (i) {
           var s = res.side[i];
-          return nm(spec, i) + '’s point is ' + (s === 'outside' ? 'outside' : s === 'on' ? 'on' : 'inside') + ' its own frontier' + (s === 'outside' ? ': it has a combination it could not make on its own.' : '.');
+          return poss(nm(spec, i)) + ' point is ' + (s === 'outside' ? 'outside' : s === 'on' ? 'on' : 'inside') + ' its own frontier' + (s === 'outside' ? ': it has a combination it could not make on its own.' : '.');
         }).join(' '));
       Q('Compare each country with its no-trade point. Is each country better off? How do you know?', 3,
         M.gainWords(spec, res));

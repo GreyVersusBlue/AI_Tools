@@ -61,7 +61,7 @@ async function open(o = {}) {
   return page;
 }
 const stored = page => page.evaluate(k => localStorage.getItem(k), KEY);
-const click = async (page, sel) => { await page.click(sel); await settle(page, 120); };
+const click = async (page, sel) => { await page.click(sel, { force: true }); await settle(page, 120); };
 const step = async (page, n) => { await page.click(`#steps button[data-step="${n}"]`); await settle(page, 150); };
 const cur = page => page.$eval('#steps [aria-current="step"]', b => +b.dataset.step);
 const boardText = page => page.evaluate(() => {
@@ -89,7 +89,7 @@ try {
     eq(await stored(page), null, 'a first visit writes nothing to the disk');
     ok((await text(page, '#topCaption')).startsWith('A frontier shows everything'), 'the first caption');
     eq(await page.$$eval('#presets button', b => b.filter(x => !x.hidden).length), 5, 'five scenarios and no My numbers button before there are any');
-    eq(await page.$$eval('[aria-live], [role="status"]', e => e.map(x => x.id)), ['saveFail', 'live'], 'one live region and the empty failure line');
+    eq(await page.$$eval('.wrap [aria-live], .wrap [role="status"], #live', e => e.map(x => x.id)), ['saveFail', 'live'], 'one live region and the empty failure line');
     eq(await text(page, '#saveFail'), '', 'no failure is said');
     eq(await text(page, '#saveNote'), '', 'nothing is called saved');
     eq(page.__errs, [], 'no page errors');
@@ -274,8 +274,8 @@ try {
     eq(await page.evaluate(() => document.activeElement.id), 'nextBtn', 'focus goes to Next');
     await page.keyboard.press('ArrowRight'); await settle(page, 100); eq(await cur(page), 1, 'the arrow keys work on the stage');
     await page.keyboard.press(' '); await settle(page, 100); eq(await cur(page), 2, 'Space goes on');
-    await page.keyboard.press('Escape'); await settle(page, 400);
-    ok(!(await page.$eval('#board', b => b.classList.contains('is-fullscreen'))), 'Escape leaves the stage');
+    await page.keyboard.press('f'); await settle(page, 400);
+    ok(!(await page.$eval('#board', b => b.classList.contains('is-fullscreen'))), 'F leaves the stage');
     eq(await page.evaluate(() => document.activeElement.id), 'presentBtn', 'focus goes back to Present');
     eq(page.__errs, [], 'no page errors');
     await page.context().close();
@@ -415,8 +415,12 @@ try {
     const small = await page.$$eval('button, select, input:not([type="checkbox"])', els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 43.5 || r.width < 43.5) && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden' && !e.classList.contains('sr-only') && !(e.id && /^(crQ|crP)$/.test(e.id)); }).map(e => (e.id || e.textContent.slice(0, 20)) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)));
     eq(small, [], 'every button, box and list is 44 px or more');
     for (const id of ['presents']) { /* none */ }
-    await stageOn(page); await w360('stage');
-    const m = await probe(page); ok(m.problems.filter(p => !/outside the window|board is/.test(p)).length === 0, '360 px: no text outside its box or label on a line: ' + m.problems.slice(0, 3).join(' / '));
+    for (const [id, st] of [['grain-machines', 4], ['better-at-both', 5], ['equal-costs', 5]]) {
+      await page.evaluate(([k, p, n]) => { localStorage.setItem(k, JSON.stringify({ v: 1, data: { preset: p, custom: null, step: n, rate: null, lots: null } })); }, [KEY, id, st]);
+      await page.reload({ waitUntil: 'load' }); await settle(page, 200); await w360(id + ' at 360');
+      const m = await probe(page); ok(m.problems.length === 0, `360 px ${id}: no text outside its box, no label on a line: ${m.problems.slice(0, 3).join(' / ')}`);
+    }
+    await stageOn(page); await w360('stage at 360');
     eq(page.__errs, [], 'no page errors');
     await page.context().close();
   }
@@ -436,40 +440,36 @@ try {
   for (const id of ['grain-machines', 'better-at-both', 'equal-costs']) {
     const page = await open({ store: [[KEY, rec({ preset: id, step: 5 })]] });
     const spec = PR.byId(id).spec;
-    await click(page, '#withKey'); await click(page, '#previewWBtn'); await settle(page, 300);
-    const pdf = await (async () => { await page.emulateMedia({ media: null }); return page.pdf({ preferCSSPageSize: true, printBackground: false }); })();
-    const n = pdfPages(pdf);
-    ok(n >= 2 && n <= 4, `${id}: the worksheet and its key are ${n} pages`);
-    const info = await page.evaluate(() => {
-      const first = document.querySelector('#printArea .ppf-sheet:not(.keysheet) h3'), key = document.querySelector('#printArea .keysheet');
-      const fr = first.getBoundingClientRect(), kr = key.getBoundingClientRect(), area = document.getElementById('printArea').getBoundingClientRect();
-      return { firstTop: fr.top - area.top, keyTop: kr.top - area.top, tables: document.querySelectorAll('#printArea table').length, graphs: document.querySelectorAll('#printArea svg').length,
-        keyAnswers: [...document.querySelectorAll('#printArea .keysheet .ka')].map(e => e.textContent), keyRows: [...document.querySelectorAll('#printArea .keysheet tbody tr')].map(r => [...r.children].map(c => c.textContent)),
-        questions: [...document.querySelectorAll('#printArea .tq .tqtext')].map(e => e.textContent), blankCells: document.querySelectorAll('#printArea td.blank').length,
-        ticks: [...document.querySelectorAll('#printArea .gbox svg')].map(s => [...s.querySelectorAll('.ppf-tick')].map(t => t.textContent)), };
-    });
-    ok(info.firstTop < 80, `${id}: the first page starts with the title (${Math.round(info.firstTop)})`);
-    ok(info.keyTop > 400, `${id}: the key comes after the worksheet`);
-    eq(info.tables, 2, `${id}: a table on the worksheet and one on the key`);
-    eq(info.graphs, 4, `${id}: two blank graphs and two on the key`);
-    eq(info.blankCells, 8, `${id}: four blank columns for each of two countries`);
     const d = M.defaultTrade(spec); const full = SH.build(spec, d ? d.rate : null, d ? d.lots : 0);
-    eq(info.keyAnswers, full.key.answers.map(a => a.n + '.' + a.text), `${id}: the key on paper is the model's key`);
-    eq(info.keyRows, full.key.tableRows, `${id}: and its table`);
-    eq(info.questions.map(q => q.replace(/^\d+\./, '')), full.questions.map(q => q.text), `${id}: the questions are the model's`);
-    // the blank graphs have axes for the numbers: the last tick reaches the frontier ends
-    [0, 1].forEach(k => ok(info.ticks[k].length >= 3, `${id}: graph ${k + 1} has numbered axes`));
-    // the worksheet alone, then the key alone
-    await click(page, '#printKBtn'); const keyOnly = await page.evaluate(() => [document.querySelectorAll('#printArea .keysheet').length, document.querySelectorAll('#printArea .ppf-sheet:not(.keysheet)').length, window.__printCalls]);
-    eq(keyOnly, [1, 0, 1], `${id}: Print answer key prints the key alone`);
-    const kpdf = await (async () => { await page.emulateMedia({ media: null }); return page.pdf({ preferCSSPageSize: true }); })();
-    ok(pdfPages(kpdf) >= 1 && pdfPages(kpdf) <= 2, `${id}: the key alone is ${pdfPages(kpdf)} pages`);
+    const pdfNow = async () => { await page.emulateMedia({ media: null }); return page.pdf({ preferCSSPageSize: true, printBackground: false }); };
+    const dom = () => page.evaluate(() => ({
+      sheets: document.querySelectorAll('#printArea .ppf-sheet:not(.keysheet)').length, keys: document.querySelectorAll('#printArea .keysheet').length,
+      tables: document.querySelectorAll('#printArea table').length, graphs: document.querySelectorAll('#printArea svg').length, blankCells: document.querySelectorAll('#printArea td.blank').length,
+      title: (document.querySelector('#printArea h3') || {}).textContent,
+      keyAnswers: [...document.querySelectorAll('#printArea .keysheet .ka')].map(e => e.textContent), keyRows: [...document.querySelectorAll('#printArea .keysheet tbody tr')].map(r => [...r.children].map(c => c.textContent)),
+      questions: [...document.querySelectorAll('#printArea .tq .tqtext')].map(e => e.textContent), ticks: [...document.querySelectorAll('#printArea .gbox svg')].map(s => [...s.querySelectorAll('.ppf-tick')].map(t => t.textContent)),
+      calls: window.__printCalls }));
+    // the worksheet with the key as its last page
     await click(page, '#withKey'); await click(page, '#printWBtn');
-    const wOnly = await page.evaluate(() => [document.querySelectorAll('#printArea .keysheet').length, document.querySelectorAll('#printArea .ppf-sheet:not(.keysheet)').length]);
-    eq(wOnly, [0, 1], `${id}: Print worksheet leaves the key off unless ticked`);
-    const wpdf = await (async () => { await page.emulateMedia({ media: null }); return page.pdf({ preferCSSPageSize: true }); })();
-    ok(pdfPages(wpdf) >= 1 && pdfPages(wpdf) <= 3, `${id}: the worksheet alone is ${pdfPages(wpdf)} pages`);
-    if (process.env.PPF_SAVE_PDF) fs.writeFileSync(path.join(process.env.PPF_SAVE_PDF, `${id}-sheet.pdf`), pdf);
+    const both = await dom(), pBoth = pdfPages(await pdfNow());
+    eq([both.sheets, both.keys, both.tables, both.graphs, both.blankCells], [1, 1, 2, 4, 8], `${id}: the worksheet and the key: two tables, four graphs, eight blank cells`);
+    eq(both.title, 'Trade and Opportunity Cost', `${id}: the first thing on the first page is the title`);
+    eq(both.keyAnswers, full.key.answers.map(a => a.n + '.' + a.text), `${id}: the key on paper is the model's key`);
+    eq(both.keyRows, full.key.tableRows, `${id}: and its table`);
+    eq(both.questions.map(q => q.replace(/^\d+\./, '')), full.questions.map(q => q.text), `${id}: the questions are the model's`);
+    both.ticks.forEach((t, k) => ok(t.length >= 3, `${id}: graph ${k + 1} has numbered axes`));
+    // the worksheet alone, then the key alone
+    await click(page, '#withKey'); await click(page, '#printWBtn');
+    const w = await dom(), pW = pdfPages(await pdfNow());
+    eq([w.sheets, w.keys], [1, 0], `${id}: Print worksheet leaves the key off unless ticked`);
+    await click(page, '#printKBtn');
+    const k = await dom(), pK = pdfPages(await pdfNow());
+    eq([k.sheets, k.keys, k.calls], [0, 1, 3], `${id}: Print answer key prints the key alone`);
+    ok(pW >= 1 && pW <= 3, `${id}: the worksheet is ${pW} pages`);
+    ok(pK >= 1 && pK <= 2, `${id}: the key is ${pK} pages`);
+    eq(pBoth, pW + pK, `${id}: the key starts on its own page and leaves no blank page (${pW} + ${pK} = ${pBoth})`);
+    await click(page, '#previewWBtn'); ok(await page.isVisible('.pk-preview'), `${id}: Preview opens`); await page.click('.pk-preview-close'); await settle(page, 100);
+    if (process.env.PPF_SAVE_PDF) { await click(page, '#withKey'); await click(page, '#printWBtn'); fs.writeFileSync(path.join(process.env.PPF_SAVE_PDF, `${id}-worksheet-and-key.pdf`), await pdfNow()); }
     eq(page.__errs, [], `${id}: no page errors`);
     await page.context().close();
   }

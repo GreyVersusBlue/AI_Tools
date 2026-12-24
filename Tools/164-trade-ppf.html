@@ -122,6 +122,7 @@
   #topCaption { margin: .2rem 0 .5rem; font-size: 1.05rem; overflow-wrap: anywhere; }
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; min-width: 0; }
   @media (max-width: 820px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) { .chartbox { aspect-ratio: 1 / 1; } }
   .chartcol { min-width: 0; display: flex; flex-direction: column; }
   .chartcol h2 { margin: 0 0 .25rem; font-size: 1.1rem; overflow-wrap: anywhere; }
   .chartbox { aspect-ratio: 4 / 3; min-height: 0; width: 100%; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
@@ -212,7 +213,6 @@
   .ppf-sheet .ka b { margin-right: 4pt; }
   .ppf-sheet .pts { font-size: 9.5pt; margin: 0 0 6pt; padding-left: 14pt; }
   .ppf-sheet .rule { font-size: 9pt; font-style: italic; margin: 6pt 0 0; }
-  @media print { #board.is-fullscreen { display: none; } }
 </style>
 </head>
 <body>
@@ -679,6 +679,7 @@
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.setAttribute('width', w); svg.setAttribute('height', h);
     var tickW = String(sc.y.max).length * fs * 0.6;
     var x0 = Math.round(fs * 1.6 + 10 + tickW), x1 = w - Math.round(fs * 0.9), y0 = Math.round(fs * 0.8), y1 = h - Math.round(fs * 1.25 + 8 + fs * 1.35 + 6);
+    x1 = Math.min(x1, w - Math.round(String(sc.x.max).length * fs * 0.31 + 5));
     if (x1 - x0 < 60 || y1 - y0 < 50) { x0 = Math.min(x0, w * 0.4); y1 = Math.max(y1, h * 0.4); }
     var X = function (v) { return x0 + v / sc.x.max * (x1 - x0); }, Y = function (v) { return y1 - v / sc.y.max * (y1 - y0); };
     var lw = o.blank ? 3 : Math.max(3, Math.round(fs / 5));
@@ -709,12 +710,16 @@
     if (showSpec) { S = o.res.special[i]; }
     if (showAfter) { T = o.res.after[i]; }
     if (showGain) {
-      var fb = M.frontierAt(sp.countries[i], T.a);
-      Fp = { a: T.a, b: fb };
-      var pts = [[X(num(S.a)), Y(num(S.b))], [X(num(Fp.a)), Y(num(Fp.b))], [X(num(T.a)), Y(num(T.b))]];
+      /* from where the trade starts, along the frontier to the point straight below the new point (or to the axis, when
+         the new point is further along than the frontier goes), up to the new point, and back along the trade line */
+      var fb = M.frontierAt(sp.countries[i], T.a), pts;
+      Fp = { a: T.a, b: fb || F(0) };
+      if (fb) pts = [[X(num(S.a)), Y(num(S.b))], [X(num(T.a)), Y(num(fb))], [X(num(T.a)), Y(num(T.b))]];
+      else pts = [[X(num(S.a)), Y(num(S.b))], [X(mo.a), Y(0)], [X(num(T.a)), Y(0)], [X(num(T.a)), Y(num(T.b))]];
       var poly = sv('polygon', { points: pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '), fill: 'url(#ppfHatch' + o.uid + ')', class: 'ppf-gain' });
       svg.appendChild(poly);
-      segs.push([pts[1][0], pts[1][1], pts[2][0], pts[2][1]]);
+      segs.push([pts[pts.length - 2][0], pts[pts.length - 2][1], pts[pts.length - 1][0], pts[pts.length - 1][1]]);
+      if (!fb) segs.push([pts[1][0], pts[1][1], pts[2][0], pts[2][1]]);
     }
     /* the frontier and the trade line */
     var fx1 = X(mo.a), fy1 = Y(0), fx2 = X(0), fy2 = Y(mo.b);
@@ -746,10 +751,12 @@
     if (showSpec) want.push({ t: 'Specialize', p: pSp, cls: 'ppf-lab-s', kind: 'spec' });
     want.push({ t: 'No trade (' + fmt(s.a) + ', ' + fmt(s.b) + ')', p: pS, cls: 'ppf-lab-0', kind: 'start' });
     if (showGain) {
-      var cxg = (X(num(S.a)) + X(num(Fp.a)) + X(num(T.a))) / 3, cyg = (Y(num(S.b)) + Y(num(Fp.b)) + Y(num(T.b))) / 3;
+      var gp = poly.getAttribute('points').split(' ').map(function (q) { return q.split(',').map(Number); });
+      var cxg = gp.reduce(function (a, q) { return a + q[0]; }, 0) / gp.length, cyg = gp.reduce(function (a, q) { return a + q[1]; }, 0) / gp.length;
       want.push({ t: 'Gain', p: { x: cxg, y: cyg }, cls: 'ppf-lab-a', kind: 'gain' });
     }
-    want.push({ t: 'Frontier', p: { x: (fx1 + fx2) / 2, y: (fy1 + fy2) / 2 }, cls: 'ppf-lab-f' + i, kind: 'frontier' });
+    var fAnch = [0.5, 0.3, 0.7, 0.18, 0.82].map(function (u) { return { x: fx1 + (fx2 - fx1) * u, y: fy1 + (fy2 - fy1) * u }; });
+    want.push({ t: 'Frontier', p: fAnch[0], anchors: fAnch, cls: 'ppf-lab-f' + i, kind: 'frontier', optional: true });
     var leaders = [];
     function labelEl(lines, x, y, cls) {
       var t = sv('text', { x: x, y: y, 'font-size': fs, class: cls });
@@ -790,11 +797,21 @@
     }
     want.forEach(function (L) {
       var one = [L.t], cut = L.t.lastIndexOf(' ('), two = cut > 0 ? [L.t.slice(0, cut), L.t.slice(cut + 1)] : null;
-      var m1 = measureLines(one, 'ppf-lab ' + L.cls), b1 = search(L, m1), lines = one, m = m1, best = b1;
+      var m1 = measureLines(one, 'ppf-lab ' + L.cls), b1 = null, lines = one, m = m1, best = null;
+      (L.anchors || [L.p]).forEach(function (an) {
+        L.p = an; var c = search(L, m1);
+        if (c && (!b1 || c.score < b1.score)) { b1 = c; b1.p = an; }
+      });
+      best = b1; if (b1) L.p = b1.p;
       if (two && (!b1 || b1.score > 40)) {
         var m2 = measureLines(two, 'ppf-lab ' + L.cls), b2 = search(L, m2);
         if (b2 && (!b1 || b2.score + 8 < b1.score)) { lines = two; m = m2; best = b2; }
       }
+      if (cut > 0 && (!best || best.score > 90)) {   // still nowhere good: the name alone (the numbers are in the line under the graph)
+        var shortL = [L.t.slice(0, cut)], ms = measureLines(shortL, 'ppf-lab ' + L.cls), bs = search(L, ms);
+        if (bs && (!best || bs.score + 8 < best.score)) { lines = shortL; m = ms; best = bs; }
+      }
+      if (!best && L.optional) return;   // no clear place: no label (the line is labelled wherever it fits)
       if (!best) {
         var Wf = Math.ceil(m.w) + 4, Hf = Math.ceil(m.h) + 2;
         var cand = { x: Math.min(Math.max(L.p.x + 12, plot.x), plot.x + plot.w - Wf), y: Math.min(Math.max(L.p.y - Hf - 8, plot.y), plot.y + plot.h - Hf) };
@@ -857,7 +874,7 @@
       var base = M.chartScales(spec, null, false);
       var grew = JSON.stringify(base.scales) !== JSON.stringify(sc.scales);
       if (grew && !note) note = 'The graphs now run further, to fit the trade.';
-      else if (grew && note) note += ' They run further now, to fit the trade.';
+      else if (grew && note) note += ' They run further now.';
     }
     $('scaleNote').textContent = state.step >= 0 ? note : '';
     $('worldLine').textContent = t.world;
@@ -884,7 +901,7 @@
   stage = Stage.mount($('board'), {
     button: $('presentBtn'), labels: { enter: 'Present', exit: 'Exit' }, fullscreenKey: 'f',
     hotkeys: {
-      ArrowRight: function () { next(); }, PageDown: function () { next(); }, ' ': function (e) { var a = document.activeElement; if (a && a.tagName === 'BUTTON') return; e.preventDefault(); next(); },
+      ArrowRight: function () { next(); }, PageDown: function () { next(); }, ' ': function () { var a = document.activeElement; if (a && a.tagName === 'BUTTON' && a !== $('nextBtn')) a.click(); else next(); },
       ArrowLeft: function () { back(); }, PageUp: function () { back(); },
       Home: function () { $('againBtn').click(); }
     },

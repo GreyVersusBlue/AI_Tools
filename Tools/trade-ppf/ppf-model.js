@@ -553,8 +553,7 @@
     var fill = Math.min(ex[0].a / sx.max, ex[1].a / sx.max, ex[0].b / sy.max, ex[1].b / sy.max);
     var shared = fill >= 0.3;
     var scales = shared ? [{ x: sx, y: sy }, { x: sx, y: sy }] : [{ x: ax[0], y: ay[0] }, { x: ax[1], y: ay[1] }];
-    var note = shared ? '' : 'The two graphs use different scales: ' + nm(spec, 0) + '’s runs to ' + fmt(F(scales[0].x.max)) + ' ' + spec.goods.a.short + ' and ' + fmt(F(scales[0].y.max)) + ' ' + spec.goods.b.short + ', ' +
-      nm(spec, 1) + '’s to ' + fmt(F(scales[1].x.max)) + ' and ' + fmt(F(scales[1].y.max)) + '.';
+    var note = shared ? '' : 'The two graphs use different scales: read the numbers on each axis.';
     return { shared: shared, scales: scales, note: note };
   }
 
