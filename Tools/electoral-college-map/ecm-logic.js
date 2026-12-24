@@ -7,6 +7,7 @@
 
 import {
   STATES, APPORTIONMENTS, DEFAULT_APPORTIONMENT, DISTRICTS, STATEWIDE_VOTES, TO_WIN, TOTAL, RESULTS, MESSAGES,
+  APPORTIONMENT_POPULATION, HOUSE_SIZE, LAB_MIN, LAB_MAX,
 } from './ecm-data.js';
 
 export const SIDES = Object.freeze(['A', 'B', 'C']);
@@ -170,6 +171,155 @@ export function findResult(year) {
   return RESULTS.find(r => r.year === Number(year)) || null;
 }
 
+/* ── the House apportionment lab (WH14, AI-487) ────────────────────────────────────────────────
+   Pure arithmetic over the Census Bureau's apportionment populations (ecm-data.js). Nothing here is
+   rounded before it is compared: two states' priority values are compared as whole numbers (BigInt),
+   so rounding never decides a seat. */
+
+/**
+ * The method of equal proportions (Huntington-Hill), the method in use since the 1941 law.
+ * Every state gets one seat first; each later seat goes to the state with the highest priority value
+ *   P / sqrt(n * (n - 1))   where P is its population and n is the seat it would be (2, 3, 4, ...).
+ * `pops` maps abbreviation -> apportionment population; `seats` is the House size (at least the number
+ * of states). Returns
+ *   seats  abbreviation -> seats
+ *   order  every seat after the first one each, in the order handed out:
+ *          { house (the seat's number in the House, 51 for the first of these), abbr, n (the state's seat
+ *          number), priority (for display; a float), pop }
+ * Compared exactly: priority(a) > priority(b) when Pa^2 * nb(nb-1) > Pb^2 * na(na-1), in BigInt. A tie
+ * (it has never happened in a census) goes to the state with the larger population, then to the
+ * abbreviation that comes first in the alphabet.
+ */
+export function huntingtonHill(pops, seats) {
+  const abbrs = Object.keys(pops).sort();
+  const count = abbrs.length;
+  const total = Math.max(count, Math.floor(Number(seats)) || count);
+  const have = {};
+  const sq = {};
+  for (const a of abbrs) { have[a] = 1; sq[a] = BigInt(pops[a]) * BigInt(pops[a]); }
+  const weight = n => BigInt(n) * BigInt(n - 1);
+  const order = [];
+  for (let house = count + 1; house <= total; house++) {
+    let best = null;
+    for (const a of abbrs) {
+      if (best === null) { best = a; continue; }
+      const left = sq[a] * weight(have[best] + 1);
+      const right = sq[best] * weight(have[a] + 1);
+      if (left > right || (left === right && pops[a] > pops[best])) best = a;
+    }
+    have[best]++;
+    order.push({ house, abbr: best, n: have[best], priority: pops[best] / Math.sqrt(have[best] * (have[best] - 1)), pop: pops[best] });
+  }
+  return { seats: have, order };
+}
+
+/** The House size at which the smallest state's population is one seat's worth: round(total / smallest). Integers only. */
+export function wyomingSize(pops) {
+  const v = Object.values(pops);
+  const total = v.reduce((s, x) => s + x, 0);
+  const min = Math.min(...v);
+  return Math.floor((2 * total + min) / (2 * min));
+}
+
+/**
+ * The fewest people a state that lost the last seat would have needed to add to win it:
+ * the smallest whole number x with (P + x) squared over its weight above the winner's, compared exactly.
+ * `winner` and `loser` are order entries ({ pop, n }); the loser's n is the seat it was after.
+ */
+export function missedBy(winner, loser) {
+  const w = BigInt(winner.n) * BigInt(winner.n - 1);
+  const l = BigInt(loser.n) * BigInt(loser.n - 1);
+  const target = BigInt(winner.pop) * BigInt(winner.pop) * l;   // (P + x)^2 * w must be above this
+  let x = BigInt(Math.max(0, Math.floor(winner.priority * Math.sqrt(Number(l)) - loser.pop) - 2));
+  for (;;) {
+    const p = BigInt(loser.pop) + x;
+    if (p * p * w > target) return Number(x);
+    x++;
+  }
+}
+
+/** Electoral votes at a House size: seats + 2 for each state. The District gets what it would as a state, but no more than the least populous state (23rd Amendment). */
+export function electoralVotes(pops, seats) {
+  const votes = {};
+  let least = null;
+  for (const a of Object.keys(pops)) {
+    votes[a] = seats[a] + 2;
+    if (least === null || pops[a] < pops[least]) least = a;
+  }
+  // The District's own population is larger than the least populous state's in both censuses
+  // (resident, Table 2: 2020 DC 689,545 against Wyoming 576,851; 2010 601,723 against 563,626), so as a
+  // state it would get at least as many seats, and the cap is the number it gets.
+  const dc = votes[least];
+  const states = Object.values(votes).reduce((s, v) => s + v, 0);
+  const total = states + dc;
+  return { votes, dc, least, total, majority: Math.floor(total / 2) + 1 };
+}
+
+/** The sizes the lab accepts: a whole number from LAB_MIN to LAB_MAX; anything else is the default. */
+export function cleanSize(v) {
+  const n = Math.floor(Number(v));
+  if (!Number.isFinite(n)) return HOUSE_SIZE;
+  return Math.min(LAB_MAX, Math.max(LAB_MIN, n));
+}
+
+export const LAB_SORTS = Object.freeze(['name', 'pop', 'seats', 'change', 'per']);
+
+/** The lab's saved choices, cleaned; null when there is nothing saved. */
+export function cleanLab(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    open: raw.open === true,
+    census: raw.census === '2010' ? '2010' : '2020',
+    size: cleanSize(raw.size),
+    sort: LAB_SORTS.includes(raw.sort) ? raw.sort : 'name',
+    desc: raw.desc === true,
+  };
+}
+
+/**
+ * Everything the lab shows for one census and size: a row per state, the totals, the seats around
+ * the line, and the extremes. A state's change is its seats now minus its seats at 435 (the same census).
+ *   rows    { abbr, name, pop, seats, base, change, per (people per seat, rounded), votes, dcRow:false }
+ *   window  the ten seats around the last one: from size - 4 to size + 5, each an order entry plus `given`
+ *           (true up to the size) and `margin` for the last two
+ *   most, fewest   the rows with the most and the fewest people per seat
+ */
+export function labModel(census, size) {
+  const key = census === '2010' ? '2010' : '2020';
+  const pops = APPORTIONMENT_POPULATION[key];
+  const n = cleanSize(size);
+  const here = huntingtonHill(pops, n + 5);
+  const seatsAt = new Map(Object.keys(pops).map(a => [a, 1]));
+  for (const e of here.order) if (e.house <= n) seatsAt.set(e.abbr, e.n);
+  const base = huntingtonHill(pops, HOUSE_SIZE).seats;
+  const seats = Object.fromEntries(seatsAt);
+  const ev = electoralVotes(pops, seats);
+  const names = Object.fromEntries(STATES.map(s => [s.abbr, s.name]));
+  const rows = Object.keys(pops).map(a => ({
+    abbr: a, name: names[a], pop: pops[a], seats: seats[a], base: base[a], change: seats[a] - base[a],
+    per: Math.round(pops[a] / seats[a]), votes: ev.votes[a],
+  }));
+  const win = here.order.filter(e => e.house >= n - 4 && e.house <= n + 5).map(e => Object.assign({}, e, { given: e.house <= n }));
+  const sorted = rows.slice().sort((x, y) => x.per - y.per || (x.abbr < y.abbr ? -1 : 1));
+  const total = Object.values(pops).reduce((s, v) => s + v, 0);
+  return {
+    census: key, size: n, rows, seatsTotal: Object.values(seats).reduce((s, v) => s + v, 0), pop: total,
+    ev, window: win, most: sorted[sorted.length - 1], fewest: sorted[0],
+    last: win.find(e => e.house === n) || null, next: win.find(e => e.house === n + 1) || null,
+  };
+}
+
+/** The rows sorted by a column (name, pop, seats, change, per); ties by name. */
+export function sortRows(rows, by, desc) {
+  const col = LAB_SORTS.includes(by) ? by : 'name';
+  const dir = desc ? -1 : 1;
+  return rows.slice().sort((x, y) => {
+    const a = x[col], b = y[col];
+    const c = typeof a === 'string' ? a.localeCompare(b, 'en') : a - b;
+    return c * dir || x.name.localeCompare(y.name, 'en');
+  });
+}
+
 /** A count as a whole number of votes, or 0 for anything else. */
 export function cleanCount(v) {
   const n = Math.floor(Number(v));
@@ -234,7 +384,10 @@ export function cleanState(raw) {
   }
   const year = findResult(r.year) ? Number(r.year) : 0;
   const view = r.view === 'tiles' ? 'tiles' : 'map';
-  return { apportionment: key, third, names, assign, counts, year, view };
+  const out = { apportionment: key, third, names, assign, counts, year, view };
+  const lab = cleanLab(r.lab);
+  if (lab) out.lab = lab;   // optional: absent in every state saved before WH14, and an older build ignores it
+  return out;
 }
 
-export { TOTAL, TO_WIN };
+export { TOTAL, TO_WIN, HOUSE_SIZE, LAB_MIN, LAB_MAX };

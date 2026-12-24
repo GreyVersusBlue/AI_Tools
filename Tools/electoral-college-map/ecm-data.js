@@ -47,6 +47,49 @@ export const APPORTIONMENTS = Object.freeze({
   }),
 });
 
+/*
+ * Apportionment populations (WH14, AI-487): the numbers the House seats are shared by. Each is the
+ * Census Bureau's own APPORTIONMENT POPULATION for a state (the resident population plus the military
+ * and federal civilian employees living overseas, and their dependents, counted to their home state),
+ * and it leaves out the District of Columbia, which has no voting seat. These are not the resident
+ * counts. Typed from the Bureau's tables, not from memory, and checked by the tests in two ways:
+ * the total, and the 435 seats the method gives from them.
+ *   2020: "Apportionment Results for the 2020 Census", Table 1, Apportionment Population and Number of
+ *         Representatives by State: 2020 Census (apportionment-2020-table01.xlsx on www2.census.gov);
+ *         total 331,108,434.
+ *   2010: "Apportionment Data for the 2010 Census", Table 1, Apportionment Population and Number of
+ *         Representatives, by State: 2010 Census (apport2010-table1.xls on www2.census.gov);
+ *         total 309,183,463.
+ * Both tables' footnotes say the method is Equal Proportions with 435 seats (Title 2, U.S. Code, sections
+ * 2a and 2b). A second model checked the typed table against the sources (HISTORY.md, AI-487).
+ */
+export const APPORTIONMENT_POPULATION = Object.freeze({
+  2020: Object.freeze({
+       AK: 736081, AL: 5030053, AR: 3013756, AZ: 7158923, CA: 39576757, CO: 5782171, CT: 3608298, DE: 990837,
+       FL: 21570527, GA: 10725274, HI: 1460137, IA: 3192406, ID: 1841377, IL: 12822739, IN: 6790280,
+       KS: 2940865, KY: 4509342, LA: 4661468, MA: 7033469, MD: 6185278, ME: 1363582, MI: 10084442, MN: 5709752,
+       MO: 6160281, MS: 2963914, MT: 1085407, NC: 10453948, ND: 779702, NE: 1963333, NH: 1379089, NJ: 9294493,
+       NM: 2120220, NV: 3108462, NY: 20215751, OH: 11808848, OK: 3963516, OR: 4241500, PA: 13011844,
+       RI: 1098163, SC: 5124712, SD: 887770, TN: 6916897, TX: 29183290, UT: 3275252, VA: 8654542, VT: 643503,
+       WA: 7715946, WI: 5897473, WV: 1795045, WY: 577719,
+  }),
+  2010: Object.freeze({
+       AK: 721523, AL: 4802982, AR: 2926229, AZ: 6412700, CA: 37341989, CO: 5044930, CT: 3581628, DE: 900877,
+       FL: 18900773, GA: 9727566, HI: 1366862, IA: 3053787, ID: 1573499, IL: 12864380, IN: 6501582, KS: 2863813,
+       KY: 4350606, LA: 4553962, MA: 6559644, MD: 5789929, ME: 1333074, MI: 9911626, MN: 5314879, MO: 6011478,
+       MS: 2978240, MT: 994416, NC: 9565781, ND: 675905, NE: 1831825, NH: 1321445, NJ: 8807501, NM: 2067273,
+       NV: 2709432, NY: 19421055, OH: 11568495, OK: 3764882, OR: 3848606, PA: 12734905, RI: 1055247,
+       SC: 4645975, SD: 819761, TN: 6375431, TX: 25268418, UT: 2770765, VA: 8037736, VT: 630337, WA: 6753369,
+       WI: 5698230, WV: 1859815, WY: 568300,
+  }),
+});
+
+/* The size of the House: 435 is set by a law of Congress (the Permanent Apportionment Act of 1929 kept it), not by the Constitution. */
+export const HOUSE_SIZE = 435;
+/* The sizes the lab allows. */
+export const LAB_MIN = 385;
+export const LAB_MAX = 700;
+
 export const DEFAULT_APPORTIONMENT = '2020';
 export const TOTAL = 538;
 export const TO_WIN = 270;
