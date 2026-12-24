@@ -2526,6 +2526,10 @@
       keys: [
         { k: 'fll_custom_v1' },
         { k: 'fll_hidden_v1' },
+        /* Built-in sentence ids this tool has shown (Reveal, or moved on from) and a cycle count, the same
+           record shape as 055's deg_seen_v1 (_shared/no-repeat.js). 162 ELA Warm-up of the Day also writes it.
+           Never a student. */
+        { k: 'fll_seen_v1' },
         { k: 'fll_settings_v1' },
       ],
     },
@@ -2539,6 +2543,8 @@
       keys: [
         { k: 'ccp_custom_v1' },
         { k: 'ccp_hidden_v1' },
+        /* As fll_seen_v1: built-in sentence ids shown and a cycle count; 162 also writes it. Never a student. */
+        { k: 'ccp_seen_v1' },
         { k: 'ccp_settings_v1' },
       ],
       /* The word builder's menus add the prefixes, suffixes and roots in 040's word lists; read only. */
@@ -2729,6 +2735,34 @@
          travel in a ?sim= link or a file; what the teacher has revealed never does, so a link cannot give the prediction away (AI-463). */
       keys: [],
       share: { param: 'sim' },
+    },
+    {
+      slug: 'ela-warmup',
+      title: 'ELA Warm-up of the Day',
+      file: 'Tools/162-ela-warmup.html',
+      category: 'ela',
+      /* Today's four (ids only: ewd_day_v1 = { days: { date: { deg, ms, fll, ccp, grade } } }, the last 14 days) and the grade,
+         layout and paper chosen (ewd_settings_v1). No sentence, no answer and no student is stored. The four tools' own
+         no-repeat records are the shared list: a sentence shown here is seen there and the other way round, so this page
+         writes each of them (ids and a cycle count only) and reads each tool's hidden list and 032's School Calendar for the
+         school days. Each stays its owner's. */
+      keys: [
+        { k: 'ewd_day_v1' },
+        { k: 'ewd_settings_v1' },
+      ],
+      writes: [
+        'deg_seen_v1',
+        'ms_seen_v1',
+        'fll_seen_v1',
+        'ccp_seen_v1',
+      ],
+      reads: [
+        'deg_hidden_v1',
+        'ms_hidden_v1',
+        'fll_hidden_v1',
+        'ccp_hidden_v1',
+        'scv_calendar_v1',
+      ],
     },
     {
       slug: 'time-zone-explorer',

@@ -69,7 +69,7 @@
 <li><a href="Tools/007-Name%20Picker.html">Name Picker</a>: <code>np_rosters</code>, read by 41 tools, written by 1 other</li>
 <li><a href="Tools/006-class-roster-hub.html">Class Roster Hub</a>: <code>crh_students_v1</code>, read by 17 tools</li>
 <li><a href="Tools/006-class-roster-hub.html">Class Roster Hub</a>: <code>crh_flags_v1</code>, read by 2 tools, written by 2 others</li>
-<li><a href="Tools/032-School%20Calendar%20Visualizer.html">School Calendar Visualizer</a>: <code>scv_calendar_v1</code>, read by 14 tools</li>
+<li><a href="Tools/032-School%20Calendar%20Visualizer.html">School Calendar Visualizer</a>: <code>scv_calendar_v1</code>, read by 15 tools</li>
 </ul></section>
 <section class="box" id="chains" aria-labelledby="chains-h"><h2 id="chains-h">Chains</h2>
 <p>Three tools that hand work along, one to the next. Each step is a “Send to…” button or saved data the next tool reads.</p>
@@ -669,6 +669,17 @@
 <li><a href="Tools/040-vocab-flashcard-generator.html">Vocabulary Flashcard &amp; Word Wall Generator</a><br><span class="what">Writes into its saved data: <code>gvb-word-lists</code></span></li>
 </ul></div>
 </div></article>
+<article class="tool" id="daily-editing-warmup-generator"><h3><a href="Tools/055-daily-editing-warmup-generator.html">Daily Editing / DOL Warm-Up Generator</a></h3>
+<div class="cols">
+<div class="col"><h4>Gets from</h4>
+<ul>
+<li><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a><br><span class="what">Writes into this tool’s saved data: <code>deg_seen_v1</code></span></li>
+</ul></div>
+<div class="col"><h4>Sends to</h4>
+<ul>
+<li><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a><br><span class="what">Reads this tool’s saved data: <code>deg_hidden_v1</code></span></li>
+</ul></div>
+</div></article>
 <article class="tool" id="peer-feedback-checklist-generator"><h3><a href="Tools/070-peer-feedback-checklist-generator.html">Peer Feedback / Editing Checklist Generator</a></h3>
 <div class="cols">
 <div class="col"><h4>Gets from</h4>
@@ -713,11 +724,55 @@
 <li><a href="Tools/072-plot-diagram-builder.html">Story Elements / Plot Diagram Builder</a><br><span class="what">Writes into its saved data: <code>gvb-class-text</code></span></li>
 </ul></div>
 </div></article>
+<article class="tool" id="mentor-sentence"><h3><a href="Tools/132-mentor-sentence.html">Mentor Sentence of the Day</a></h3>
+<div class="cols">
+<div class="col"><h4>Gets from</h4>
+<ul>
+<li><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a><br><span class="what">Writes into this tool’s saved data: <code>ms_seen_v1</code></span></li>
+</ul></div>
+<div class="col"><h4>Sends to</h4>
+<ul>
+<li><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a><br><span class="what">Reads this tool’s saved data: <code>ms_hidden_v1</code></span></li>
+</ul></div>
+</div></article>
+<article class="tool" id="figurative-language-lab"><h3><a href="Tools/133-figurative-language-lab.html">Figurative Language Lab</a></h3>
+<div class="cols">
+<div class="col"><h4>Gets from</h4>
+<ul>
+<li><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a><br><span class="what">Writes into this tool’s saved data: <code>fll_seen_v1</code></span></li>
+</ul></div>
+<div class="col"><h4>Sends to</h4>
+<ul>
+<li><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a><br><span class="what">Reads this tool’s saved data: <code>fll_hidden_v1</code></span></li>
+</ul></div>
+</div></article>
 <article class="tool" id="context-clues-practice"><h3><a href="Tools/135-context-clues-practice.html">Context Clues & Word Parts Practice</a></h3>
 <div class="cols">
 <div class="col"><h4>Gets from</h4>
 <ul>
 <li><a href="Tools/040-vocab-flashcard-generator.html">Vocabulary Flashcard &amp; Word Wall Generator</a><br><span class="what">Reads its saved data: <code>gvb-word-lists</code></span></li>
+<li><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a><br><span class="what">Writes into this tool’s saved data: <code>ccp_seen_v1</code></span></li>
+</ul></div>
+<div class="col"><h4>Sends to</h4>
+<ul>
+<li><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a><br><span class="what">Reads this tool’s saved data: <code>ccp_hidden_v1</code></span></li>
+</ul></div>
+</div></article>
+<article class="tool" id="ela-warmup"><h3><a href="Tools/162-ela-warmup.html">ELA Warm-up of the Day</a></h3>
+<div class="cols">
+<div class="col"><h4>Gets from</h4>
+<ul>
+<li><a href="Tools/055-daily-editing-warmup-generator.html">Daily Editing / DOL Warm-Up Generator</a><br><span class="what">Reads its saved data: <code>deg_hidden_v1</code></span></li>
+<li><a href="Tools/132-mentor-sentence.html">Mentor Sentence of the Day</a><br><span class="what">Reads its saved data: <code>ms_hidden_v1</code></span></li>
+<li><a href="Tools/133-figurative-language-lab.html">Figurative Language Lab</a><br><span class="what">Reads its saved data: <code>fll_hidden_v1</code></span></li>
+<li><a href="Tools/135-context-clues-practice.html">Context Clues & Word Parts Practice</a><br><span class="what">Reads its saved data: <code>ccp_hidden_v1</code></span></li>
+</ul></div>
+<div class="col"><h4>Sends to</h4>
+<ul>
+<li><a href="Tools/055-daily-editing-warmup-generator.html">Daily Editing / DOL Warm-Up Generator</a><br><span class="what">Writes into its saved data: <code>deg_seen_v1</code></span></li>
+<li><a href="Tools/132-mentor-sentence.html">Mentor Sentence of the Day</a><br><span class="what">Writes into its saved data: <code>ms_seen_v1</code></span></li>
+<li><a href="Tools/133-figurative-language-lab.html">Figurative Language Lab</a><br><span class="what">Writes into its saved data: <code>fll_seen_v1</code></span></li>
+<li><a href="Tools/135-context-clues-practice.html">Context Clues & Word Parts Practice</a><br><span class="what">Writes into its saved data: <code>ccp_seen_v1</code></span></li>
 </ul></div>
 </div></article>
 <article class="tool" id="debate-round-runner"><h3><a href="Tools/158-debate-round-runner.html">Debate &amp; Speech Round Runner</a></h3>

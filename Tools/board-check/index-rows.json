@@ -1829,6 +1829,25 @@
      "readme": "Seven sorts from a bank of 218 original cards, sorted blind by a second model: topic, plot summary or theme (30); first person, second person, third person limited or third person omniscient (32 short excerpts); persuade, inform or entertain (42 short passages); character vs. self, character, society, nature or technology (30); ethos, pathos or logos (30); direct or indirect characterization (24); and fact, opinion or reasoned judgment (30). The first three are for grades 6 to 8; the four newer sorts add grades 9–10 and 11–12 cards, with Grades 6–8 the default. Each tab deals a round of 6 to 8 cards: press a card, then its column (no drag, so the keyboard works), and Check marks each right or wrong in words and by its border, with a count; Reset and Deal again. Filter by grade, hide any card, add your own, share your own by link. For each sort, cut-apart numbered cards, a sort mat and a key print, with a preview."
     },
     {
+     "href": "Tools/162-ela-warmup.html",
+     "tool": "ela-warmup",
+     "added": "2026-12-24",
+     "tags": "ela warm-up of the day editing mentor sentence figurative language context clues sentence projector reveal no repeat week print key do now",
+     "filterTags": "reading projector printable ela",
+     "per": "162",
+     "name": "ELA Warm-up of the Day",
+     "pitch": "Today's four ELA warm-ups on one screen: a sentence to edit, a mentor sentence, a figurative language sentence and a context clue sentence, each with its own reveal. The same four all day, new ones tomorrow, none repeated until its pool is used up.",
+     "comment": "Four warm-ups, one screen, no repeats.",
+     "chips": [
+      "reading",
+      "projector",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: four warm-ups, one screen, no repeats.",
+     "readme": "One projector page with the day's four ELA warm-ups, drawn from the built-in sentences of 055 Daily Editing, 132 Mentor Sentence, 133 Figurative Language Lab and 135 Context Clues: a sentence to edit, a mentor sentence, a sentence to name the device of, and a sentence with a marked word to work out. Each has its own Reveal (keys 1 to 4, or R for all four), and nothing of an answer is on the page, or read out to a screen reader, until it is revealed. The four fit one screen, two by two, with every line 24 px or more on a 1280 by 720 projector; a sentence too long for four at once says so and One at a time shows each large. The same day gives the same four however often the page is reloaded or the four tools are used in between; the next school day (032's School Calendar when one is saved, Monday to Friday otherwise) gives new ones. Each tool's own seen list is the one list, so a sentence shown here counts as seen in its tool, one used there is not drawn here, and none comes back until every sentence of the chosen grade has been used. Sentences you hid in a tool stay hidden. Print week and key makes the five school days the board will show, with the key on a page of its own; a forecast, which says that using a tool in between can change a later day. 107 Daily Agenda's Fill Do Now from ELA warm-up button writes the day's sentence to edit, never its fix. Nothing about a student is stored and nothing leaves the browser."
+    },
+    {
      "href": "Tools/158-debate-round-runner.html",
      "tool": "debate-round-runner",
      "added": "2026-12-21",
@@ -3410,6 +3429,7 @@
   "economy-classroom-sim",
   "context-clues-practice",
   "reading-sorts",
+  "ela-warmup",
   "states-of-matter",
   "atom-builder",
   "food-web",
@@ -3433,7 +3453,23 @@
   "angle-relationships",
   "growing-patterns"
  ],
- "popular": ["classroom-timer", "name-picker", "seating-chart", "group-team-generator", "hall-pass-log", "sub-plan-builder", "rubric-builder", "class-screen", "command-center-dashboard", "exit-ticket-generator", "review-game-board", "grade-checker", "parent-contact-log", "behavior-points-tracker", "packet-builder"],
+ "popular": [
+  "classroom-timer",
+  "name-picker",
+  "seating-chart",
+  "group-team-generator",
+  "hall-pass-log",
+  "sub-plan-builder",
+  "rubric-builder",
+  "class-screen",
+  "command-center-dashboard",
+  "exit-ticket-generator",
+  "review-game-board",
+  "grade-checker",
+  "parent-contact-log",
+  "behavior-points-tracker",
+  "packet-builder"
+ ],
  "tasks": [
   {
    "id": "start-class",

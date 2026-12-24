@@ -74,6 +74,7 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/grade-bands.js"></script>
+<script src="../_shared/no-repeat.js"></script>
 <script src="context-clues-practice/cc-data.js"></script>
 <script src="context-clues-practice/cc-shades.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -373,6 +374,7 @@
   var BUILT = C.rows();
   var CUSTOM_KEY = 'ccp_custom_v1';
   var HIDDEN_KEY = 'ccp_hidden_v1';
+  var SEEN_KEY = 'ccp_seen_v1';
   var SETTINGS_KEY = 'ccp_settings_v1';
   var TABS = ['clue', 'build', 'shades', 'sheet', 'bank'];
   var els = {};
@@ -555,11 +557,24 @@
   }
   function phonePress(btn) { if (btn.disabled || btn.hidden || btn.closest('[hidden]')) return false; btn.click(); return true; }
 
+  /* The seen record (WE12): a built-in sentence counts as seen once it is revealed or the teacher moves on from it
+     (Next, Previous, Shuffle), the rule 055 uses. _shared/no-repeat.js reads and writes it, and 162 ELA Warm-up of
+     the Day draws only from sentences not seen here or there. It never changes what Which clue helped? shows or in
+     what order. Ids only, never a student. */
+  function markSeen() {
+    if (tab !== 'clue' || !window.NoRepeat || !order.length) return;
+    var r = filtered()[order[idx]];
+    if (!r || r.mine || typeof r.id !== 'string') return;
+    var raw = read(SEEN_KEY, null);
+    if (NoRepeat.clean(raw).ids.indexOf(r.id) !== -1) return;
+    write(SEEN_KEY, NoRepeat.mark(raw, r.id));
+  }
   function step(dir) {
     if (order.length < 2) return;
+    markSeen();
     idx = (idx + dir + order.length) % order.length; revealed = false; drawStage();
   }
-  function toggleReveal() { if (!order.length) return; revealed = !revealed; drawStage(); }
+  function toggleReveal() { if (!order.length) return; revealed = !revealed; if (revealed) markSeen(); drawStage(); }
 
   /* ---------- Word builder ---------- */
   function partLabel(kind, part) { return kind === 'prefix' ? part + '-' : kind === 'suffix' ? '-' + part : part; }
@@ -902,7 +917,7 @@
   els.prevBtn.addEventListener('click', function () { step(-1); });
   els.nextBtn.addEventListener('click', function () { step(1); });
   els.revealBtn.addEventListener('click', toggleReveal);
-  els.shuffleBtn.addEventListener('click', function () { shuffleArr(order); idx = 0; revealed = false; drawStage(); });
+  els.shuffleBtn.addEventListener('click', function () { markSeen(); shuffleArr(order); idx = 0; revealed = false; drawStage(); });
   els.typeSelect.addEventListener('change', function () { typeFilter = els.typeSelect.value; saveSettings(); resetOrder(); draw(); });
   els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; saveSettings(); resetOrder(); draw(); });
   tabBtns.forEach(function (b) {

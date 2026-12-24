@@ -75,6 +75,7 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/grade-bands.js"></script>
+<script src="../_shared/no-repeat.js"></script>
 <script src="figurative-language-lab/fll-bank.js"></script>
 <script src="figurative-language-lab/fll-sort.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -349,6 +350,7 @@
   var BUILT = B.rows();
   var CUSTOM_KEY = 'fll_custom_v1';
   var HIDDEN_KEY = 'fll_hidden_v1';
+  var SEEN_KEY = 'fll_seen_v1';
   var SETTINGS_KEY = 'fll_settings_v1';
   var SHARE_PARAM = 'figurative';
   var els = {};
@@ -557,16 +559,29 @@
   }
   function phonePress(btn) { if (btn.disabled || btn.hidden) return false; btn.click(); return true; }
 
+  /* The seen record (WE12): a built-in sentence counts as seen once it is revealed or the teacher moves on from it
+     (Next, Previous, Shuffle), the rule 055 uses. _shared/no-repeat.js reads and writes it, and 162 ELA Warm-up of
+     the Day draws only from sentences not seen here or there. It never changes what Name it shows or in what order.
+     Ids only, never a student; a failed write is dropped silently because nothing on this page says it was saved. */
+  function markSeen() {
+    if (tab !== 'name' || !window.NoRepeat || !order.length) return;
+    var r = filtered()[order[idx]];
+    if (!r || r.mine || typeof r.id !== 'string') return;
+    var raw = read(SEEN_KEY, null);
+    if (NoRepeat.clean(raw).ids.indexOf(r.id) !== -1) return;
+    write(SEEN_KEY, NoRepeat.mark(raw, r.id));
+  }
   function step(dir) {
     if (order.length < 2) return;
+    markSeen();
     idx = (idx + dir + order.length) % order.length; revealed = false; drawStage();
   }
-  function toggleReveal() { if (!order.length) return; revealed = !revealed; drawStage(); }
+  function toggleReveal() { if (!order.length) return; revealed = !revealed; if (revealed) markSeen(); drawStage(); }
 
   els.prevBtn.addEventListener('click', function () { step(-1); });
   els.nextBtn.addEventListener('click', function () { step(1); });
   els.revealBtn.addEventListener('click', toggleReveal);
-  els.shuffleBtn.addEventListener('click', function () { shuffleArr(order); idx = 0; revealed = false; drawStage(); });
+  els.shuffleBtn.addEventListener('click', function () { markSeen(); shuffleArr(order); idx = 0; revealed = false; drawStage(); });
   els.setSelect.addEventListener('change', function () { devSet = els.setSelect.value; setChanged(); });
   els.deviceSelect.addEventListener('change', function () { devFilter = els.deviceSelect.value; saveSettings(); resetOrder(); draw(); });
   els.gradeSelect.addEventListener('change', function () { grade = els.gradeSelect.value; saveSettings(); resetOrder(); cards = []; draw(); });

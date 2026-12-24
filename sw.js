@@ -660,6 +660,9 @@ const PRECACHE_URLS = [
   "Tools/159-angle-relationships.html",
   "Tools/angle-relationships/ar-core.js",
   "Tools/160-growing-patterns.html",
+  "Tools/162-ela-warmup.html",
+  "Tools/ela-warmup/ew-core.js",
+  "Tools/daily-editing-warmup-generator/deg-bank.js",
   "Tools/growing-patterns/gp-patterns.js",
   "Tools/growing-patterns/gp-core.js",
   "Tools/158-debate-round-runner.html",
@@ -986,7 +989,6 @@ const OPEN_ONCE = {
   ],
   "Tools/055-daily-editing-warmup-generator.html": [
     "Tools/055-daily-editing-warmup-generator.html",
-    "Tools/daily-editing-warmup-generator/deg-bank.js",
     "Tools/daily-editing-warmup-generator/deg-import.js",
     "Tools/daily-editing-warmup-generator/deg-paragraphs.js",
     "Tools/daily-editing-warmup-generator/deg-rotation.js"
