@@ -11,7 +11,6 @@
   var M = root.PpfModel || (typeof require !== 'undefined' ? require('./ppf-model.js') : null);
 
   function nm(spec, i) { return M.cleanName(spec.countries[i].name); }
-  function ph(good, n) { return M.phrase(good, M.F(n)); }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function poss(name) { return /s$/i.test(name) ? name + '\u2019' : name + '\u2019s'; }
 
@@ -70,7 +69,7 @@
       Q('Would specialization and trade give either country more than it has with no trade? Explain.', 3,
         M.noGainWords(spec));
     } else {
-      var E = rg.exporter, I = rg.importer;
+      var E = rg.exporter;
       Q('Which country has the comparative advantage in ' + A.short + '? In ' + B.short + '? Use the opportunity costs to explain. Can one country have it in both goods?', 4,
         M.comparativeWords(spec, 'a') + ' ' + M.comparativeWords(spec, 'b') + ' A country can have the absolute advantage in both goods but never the comparative advantage in both, because the cost of one good is the reciprocal of the cost of the other.');
       Q('Each country now makes only the good it has the comparative advantage in. How much of each good does each country make? Mark each point on its graph.', 2,

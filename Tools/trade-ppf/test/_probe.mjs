@@ -34,7 +34,7 @@ export function probe(page) {
     [0, 1].forEach(i => {
       const svg = document.getElementById('svg' + i), box = document.getElementById('box' + i);
       if (!svg || !vis(svg)) return;
-      const sr = svg.getBoundingClientRect(), bx = box.getBoundingClientRect();
+      const sr = svg.getBoundingClientRect();
       if (Math.abs(sr.width - box.clientWidth) > 1.5 || Math.abs(sr.height - box.clientHeight) > 1.5) out.problems.push('graph ' + i + ' is not drawn at the size of its box');
       const vb = svg.viewBox.baseVal, scale = sr.width / vb.width;
       svg.querySelectorAll('text').forEach(t => { if (t.getAttribute('visibility') === 'hidden') return; const fs = parseFloat(t.getAttribute('font-size')) * scale; if (fs < out.svgTextMin) out.svgTextMin = fs; });
@@ -46,7 +46,6 @@ export function probe(page) {
       const boxes = labs.map(t => { const b = t.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height, t: t.textContent }; });
       const hit = (s, r) => { let t0 = 0, t1 = 1; const dx = s[2] - s[0], dy = s[3] - s[1]; const p = [-dx, dx, -dy, dy], q = [s[0] - r.x, r.x + r.w - s[0], s[1] - r.y, r.y + r.h - s[1]]; for (let k = 0; k < 4; k++) { if (p[k] === 0) { if (q[k] < 0) return false; } else { const t = q[k] / p[k]; if (p[k] < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } } } return true; };
       const overlap = (a, b) => !(a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5);
-      const ax = svg.querySelector('line.ppf-axis');
       boxes.forEach((b, k) => {
         out.labels++;
         if (b.x < 0 || b.y < 0 || b.x + b.w > vb.width || b.y + b.h > vb.height) out.problems.push('graph ' + i + ': label outside the graph: ' + b.t);

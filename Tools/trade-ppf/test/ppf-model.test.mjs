@@ -35,8 +35,6 @@ let passed = 0, failed = 0;
 function mkCheck(sink) {
   return (c, m) => { if (sink) { if (!c && sink.length < 3) sink.push(m); return !!c; } if (c) { passed++; return true; } failed++; console.log('  FAIL ' + m); return false; };
 }
-let ok = mkCheck();
-const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 /* a small seeded generator so a failure can be repeated */
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -112,7 +110,6 @@ function runAll(env, report, N) {
     const lo = rg.lo, hi = rg.hi, e = rg.exporter, i = rg.importer;
     ok(M.cmp(lo, hi) < 0, `lo < hi (model ${t})`);
     ok(e === ca.a, `the exporter of A is the comparative advantage in A (model ${t})`);
-    const eCost = c => c.perWorker.b / c.perWorker.a;   // float, only to pick candidate rates; the checks below are exact
     // rates: the ends, just inside, just outside
     const cand = [{ p: lo.n, q: lo.d, want: 'low-end' }, { p: hi.n, q: hi.d, want: 'high-end' }];
     const sm = M.simplestBetween(lo, hi); ok(sm !== null && M.cmp(sm, lo) > 0 && M.cmp(sm, hi) < 0, `the simplest rate is strictly inside (model ${t})`);
@@ -393,13 +390,13 @@ const mutants = [
   ['the point after trade is not outside', s => s.replace("after[e] = { a: F(m[e].a - sell), b: F(buy) };", "after[e] = { a: F(m[e].a - sell), b: F(buy - 1) };")],
   ['equal costs still allow a rate', s => s.replace("if (!rg.exists) return 'none';", "if (!rg.exists) return 'inside';")]
 ];
-let missed = 0;
+
 for (const [name, mut] of mutants) {
   const sink = [];
   let env;
   try { env = load(mut); } catch (e) { sink.push('load: ' + e.message); }
   if (env) { try { runAll(env, sink, 250); } catch (e) { sink.push('threw: ' + e.message); } }
-  if (!sink.length) { missed++; failed++; console.log('  FAIL the broken copy "' + name + '" was not caught'); } else passed++;
+  if (!sink.length) { failed++; console.log('  FAIL the broken copy "' + name + '" was not caught'); } else passed++;
 }
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

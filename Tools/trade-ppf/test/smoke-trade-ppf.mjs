@@ -124,7 +124,7 @@ try {
   // ---- a step not yet opened is given away nowhere ----
   {
     const page = await open();
-    const spec = PR.byId('grain-machines').spec, d = M.defaultTrade(spec), res = M.afterTrade(spec, d.rate, d.lots);
+    const spec = PR.byId('grain-machines').spec, d = M.defaultTrade(spec);
     const later = {
       0: [/cost/i, /advantage/i, /Specialize \(|Specialize$/, /After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World, no trade/],
       1: [/comparative/i, /absolute/i, /After trade/i, /hatched/i, /Gain\b/, /sells|buys/i, M.rateWords(spec, d.rate), /World, no trade/, /every worker makes/i],
@@ -414,7 +414,6 @@ try {
     await page.fill('#f_c0workers', '0'); await click(page, '#useCustomBtn'); await w360('with errors showing');
     const small = await page.$$eval('button, select, input:not([type="checkbox"])', els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 43.5 || r.width < 43.5) && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden' && !e.classList.contains('sr-only') && !(e.id && /^(crQ|crP)$/.test(e.id)); }).map(e => (e.id || e.textContent.slice(0, 20)) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)));
     eq(small, [], 'every button, box and list is 44 px or more');
-    for (const id of ['presents']) { /* none */ }
     for (const [id, st] of [['grain-machines', 4], ['better-at-both', 5], ['equal-costs', 5]]) {
       await page.evaluate(([k, p, n]) => { localStorage.setItem(k, JSON.stringify({ v: 1, data: { preset: p, custom: null, step: n, rate: null, lots: null } })); }, [KEY, id, st]);
       await page.reload({ waitUntil: 'load' }); await settle(page, 200); await w360(id + ' at 360');

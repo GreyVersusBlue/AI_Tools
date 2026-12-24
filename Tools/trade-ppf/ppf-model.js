@@ -81,7 +81,6 @@
     var one = f.n > 0 && cmp(f, F(1)) <= 0;
     return fmt(f) + ' ' + (one ? good.one : good.many);
   }
-  function int(n) { return F(n); }
   function ph(good, n) { return phrase(good, F(n)); }
 
   /* ------------------------------------------------------------ checking the numbers */
@@ -328,7 +327,7 @@
     return 'One worker in ' + nm(spec, i) + ' can make ' + ph(spec.goods.a, c.perWorker.a) + ' or ' + ph(spec.goods.b, c.perWorker.b) + '.';
   }
   function frontierWords(spec, i) {
-    var c = spec.countries[i], m = maxOutput(c), s = startPoint(c);
+    var c = spec.countries[i], m = maxOutput(c);
     return nm(spec, i) + ' has ' + c.workers + ' ' + (c.workers === 1 ? 'worker' : 'workers') + '. With every worker on ' + spec.goods.a.short + ' it makes ' + ph(spec.goods.a, m.a) +
       '; with every worker on ' + spec.goods.b.short + ', ' + ph(spec.goods.b, m.b) + '. Its frontier joins those two points: everything it can make.';
   }
