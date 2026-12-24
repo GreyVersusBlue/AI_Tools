@@ -3204,7 +3204,7 @@
      "d": "1408ms",
      "href": "Tools/067-music-sightreading-generator.html",
      "tool": "music-sightreading-generator",
-     "tags": "music sight reading rhythm warm up projector",
+     "tags": "music sight reading rhythm warm up projector sixteenth dotted 6/8 counting syllables ear",
      "filterTags": "warm-up projector printable music",
      "per": "79",
      "name": "Music Sight-Reading / Rhythm Warm-Up Generator",
@@ -3218,7 +3218,7 @@
      "grade": "A",
      "gradeTitle": "Comment: random, but never on the beat you'd guess.",
      "icon": "t067",
-     "readme": "Randomized rhythm patterns (4/4, 3/4, or 2/4) or randomized pitch sight-reading on a real treble/bass staff, for a projector display or printed handout."
+     "readme": "Randomized rhythm patterns (4/4, 3/4, 2/4 or 6/8, with sixteenths and dotted notes, and counts or syllables under every note) or randomized pitch sight-reading on a real treble/bass staff, for a projector display or printed handout; a Project view, and a Which did I play? game that plays one of three patterns."
     },
     {
      "d": "1412ms",

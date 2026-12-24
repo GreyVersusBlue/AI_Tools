@@ -757,9 +757,9 @@
     var m = els.countMode.value;
     var text = 'Nothing is written under the notes.';
     if (m === 'counts') {
-      text = 'Each note shows the count it starts on: 1 e & a 2 e & a in 4/4, 3/4 and 2/4; 1 & a 2 & a in 6/8. A number in brackets after a count is a beat the note is held through. A rest shows its count in brackets, as (3). The notes are drawn as shapes so each count sits under its own note.';
+      text = 'Each note shows the count it starts on: 1 e & a 2 e & a in 4/4, 3/4 and 2/4; 1 & a 2 & a in 6/8. The a is the fourth sixteenth in 4/4, 3/4 and 2/4 and the third eighth in 6/8. A number in brackets after a count is a beat the note is held through. A rest shows its count in brackets, as (3). The notes are drawn as shapes so each count sits under its own note.';
     } else if (m === 'syllables') {
-      text = 'Kod\u00e1ly style: ta = one beat, ti-ti = two eighths, ti-ka-ti-ka = four sixteenths, ta-a = half note, ta-a-a = dotted half, tam-ti = dotted quarter + eighth, ta-i-ti = dotted eighth + sixteenth. In 6/8 the three eighths of a beat are ta-ki-da. A rest shows its count in brackets, as (3). The notes are drawn as shapes so each syllable sits under its own note.';
+      text = 'Kod\u00e1ly style: ta = one beat, ti-ti = two eighths, ti-ka-ti-ka = four sixteenths, ta-a = half note, ta-a-a = dotted half, tam-ti = dotted quarter + eighth, ta-i-ti = dotted eighth + sixteenth. In 6/8 the three eighths of a beat are ta-ki-da (the Takadimi set for compound time). A rest shows its count in brackets, as (3). The notes are drawn as shapes so each syllable sits under its own note.';
     }
     els.countHint.textContent = text;
   }
