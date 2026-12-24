@@ -961,6 +961,8 @@
     "Tools/classroom-library/test/smoke-classroom-library.mjs",
     "Tools/performance-program/test/core.test.mjs",
     "Tools/performance-program/test/smoke-performance-program.mjs",
+    "Tools/text-dependent-questions/test/tdq-stems.test.mjs",
+    "Tools/text-dependent-questions/test/smoke-tdq.mjs",
     "Tools/essay-planner/test/ep-model.test.mjs",
     "Tools/essay-planner/test/smoke-essay.mjs",
     "Tools/debate-round-runner/test/drr-core.test.mjs",

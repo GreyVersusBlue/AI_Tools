@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Text-Dependent Question Builder</title>
+<meta name="description" content="Build text-dependent reading questions for any story, poem, article or book: choose literature or informational text, a grade band, skills and depth (Find it, Infer it, Judge it), edit the questions, project one at a time, and print a question sheet with answer lines and a teacher sheet. No student accounts.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/161-text-dependent-questions.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/161-text-dependent-questions.html">
+<meta property="og:title" content="Text-Dependent Question Builder — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Build text-dependent reading questions for any story, poem, article or book: choose literature or informational text, a grade band, skills and depth (Find it, Infer it, Judge it), edit the questions, project one at a time, and print a question sheet with answer lines and a teacher sheet. No student accounts.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Text-Dependent Question Builder — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Build text-dependent reading questions for any story, poem, article or book: choose literature or informational text, a grade band, skills and depth (Find it, Infer it, Judge it), edit the questions, project one at a time, and print a question sheet with answer lines and a teacher sheet. No student accounts.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M10 12a6 6 0 1 1 9 5c-2 1-3 2-3 4' fill='none' stroke='%231f3550' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='26' r='1.8' fill='%231f5fa8'/%3E%3C/svg%3E">
+<!-- 161 Text-Dependent Question Builder (WE02, AI-482, 2026-12-24).
+
+     The teacher names a text (a title is optional), says whether it is literature or informational,
+     picks a grade band, skills and depths (Find it, Infer it, Judge it) and presses Make questions:
+     stems from Tools/text-dependent-questions/tdq-stems.js, filled by tdq-core.js, are ADDED to the
+     list, never a stem already there and never touching a line the teacher edited. Every line is
+     editable, can move or go (with an Undo for a delete or a clear). Present shows one question at a
+     time at 24 px or more; the question sheet prints with answer lines per depth, and the teacher
+     sheet prints on its own page.
+
+     Storage is three kinds of key: tdq:list, tdq:current and tdq:data:<name>. A title the teacher
+     types in a literature set is also offered to the shared book list (BookTitles.add(), as 033 does).
+     Nothing a teacher or a link typed reaches a markup sink: every string goes in through
+     textContent or a form value. No answers are made up.
+
+     SEND TO THE QUESTION BANK (part B), the same way 040 sends cards and the five senders of AI-474 send
+     sheets: the page works out what it would do (TdqCore.bankPlan(), the bank's own merge(), and the
+     set it would add) and shows it; nothing is stored until Add, and then by QuestionBank.importQuestions().
+     A question's id is tdq:<the set's own id>:<its own number>, numbers it keeps for good (a set's id is made once and stored in its record, so reusing a name never touches another set's questions), so the same set sent
+     twice adds nothing, an edited question changes the bank's copy (said first), and a question deleted
+     here stays in the bank (said too; add never deletes). The questions go into a named set whose name the
+     teacher types; a name already taken by a set with other questions gets " (2)" and the first is left
+     alone; a set deleted in the bank is added again. The bank wants every question to have an answer, and
+     these are open response, so each carries a plain note and no answer is made up. This page keeps no list
+     of its own after sending. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/book-titles.js"></script>
+<script src="../_shared/question-bank.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="text-dependent-questions/tdq-stems.js"></script>
+<script src="text-dependent-questions/tdq-core.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); margin: 0;
+    padding: 24px 20px 100px; line-height: 1.45;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  .app-header .sub { color: var(--muted); font-size: .9rem; margin: 0; max-width: 52em; }
+  label { display: block; font-weight: 600; font-size: .84rem; margin-bottom: .3rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: .25rem 0 0; font-weight: 400; overflow-wrap: anywhere; }
+  select, input[type="text"], input[type="number"], textarea {
+    width: 100%; max-width: 100%; font-family: inherit; font-size: .92rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .42rem .55rem;
+  }
+  textarea { resize: vertical; min-height: 3.2rem; line-height: 1.4; }
+  button {
+    font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: .5rem .9rem; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .toprow { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+  .toprow .grow { flex: 1 1 13rem; min-width: 0; }
+  .btnrow { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .status-note { font-size: .85rem; color: var(--accent-2); min-height: 1.2em; margin: .5rem 0 0; overflow-wrap: anywhere; }
+  .status-note.error { color: var(--err); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .8rem; }
+  .grid > * { min-width: 0; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem .6rem; margin: .8rem 0 0; min-width: 0; }
+  legend { font-weight: 700; font-size: .84rem; padding: 0 .3rem; }
+  .picks { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .pick { display: inline-flex; align-items: center; gap: .4rem; margin: 0; font-weight: 500; font-size: .86rem;
+    border: 2px solid var(--line-strong); border-radius: 999px; padding: .2rem .7rem; background: var(--card); cursor: pointer; }
+  .pick:has(input:checked) { border-color: var(--accent); background: var(--card-2); font-weight: 700; }
+  .pick:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .chip {
+    display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+    color: var(--ink); background: var(--card); border: 2px solid var(--line-strong); border-radius: 999px;
+    padding: .05rem .55rem; line-height: 1.4; white-space: nowrap;
+  }
+  .chip.d-find { border-style: solid; }
+  .chip.d-infer { border-style: dashed; }
+  .chip.d-judge { border-style: double; border-width: 4px; }
+  .countline { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; margin-top: .8rem; }
+  .countline .num { width: 6rem; }
+  ol.qlist { list-style: none; margin: .8rem 0 0; padding: 0; }
+  .qitem { border: 1px solid var(--line); border-left: 6px solid var(--line-strong); border-radius: 8px; padding: .55rem .7rem .65rem; margin: 0 0 .6rem; background: var(--card); }
+  .qitem.d-find { border-left-style: solid; }
+  .qitem.d-infer { border-left-style: dashed; }
+  .qitem.d-judge { border-left-style: double; border-left-width: 8px; }
+  .qhead { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .35rem; }
+  .qhead .num { font-weight: 700; margin-right: .2rem; }
+  .qhead .tools { margin-left: auto; display: flex; gap: .3rem; flex-wrap: wrap; }
+  .qhead button { padding: .2rem .55rem; font-size: .8rem; }
+  .qempty { color: var(--muted); font-style: italic; }
+  .printgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; max-width: 30rem; }
+  @media (max-width: 480px) { .printgrid { grid-template-columns: minmax(0, 1fr); } }
+  label.inline { display: inline-flex; align-items: center; gap: .4rem; font-weight: 400; }
+
+  /* ---- Present: one question at a time, dark in both themes ---- */
+  #presentStage { display: none; }
+  #presentStage.active {
+    display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 2147483000;
+    background: #0c0f16; color: #f4f6fa; padding: 14px 24px 16px; overflow: hidden;
+  }
+  body.stage-presenting { overflow: hidden; }
+  .present-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: none; }
+  .present-bar .grow { flex: 1 1 auto; font-size: 24px; font-weight: 700; color: #b9c2cf; min-width: 0; overflow-wrap: anywhere; }
+  .present-bar button { background: rgba(255,255,255,.08); color: #f4f6fa; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 4px 16px; font-size: 24px; font-weight: 600; }
+  .present-bar button:hover:not(:disabled) { background: rgba(255,255,255,.2); }
+  .present-bar button:disabled { opacity: .4; }
+  #presentPage { font-size: 24px; color: #dfe5ee; white-space: nowrap; }
+  #presentContent { flex: 1 1 auto; min-height: 0; overflow: hidden; padding-top: 14px; display: flex; flex-direction: column; justify-content: center; }
+  #presentLabels { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; flex: none; }
+  #presentLabels span { font-size: 24px; color: #f4f6fa; border: 3px solid #b9c2cf; border-radius: 999px; padding: 0 14px; line-height: 1.35; }
+  #presentLabels span.d-infer { border-style: dashed; }
+  #presentLabels span.d-judge { border-style: double; border-width: 5px; }
+  #presentText { margin: 0; font-size: 48px; line-height: 1.3; overflow-wrap: anywhere; }
+  .present-empty { font-size: 28px; color: #b9c2cf; }
+
+  /* ---- the printed sheets ---- */
+  .tdq-sheet { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .tdq-sheet h3 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 2pt; overflow-wrap: anywhere; }
+  .tdq-sheet .meta { font-size: 10.5pt; margin: 0 0 10pt; }
+  .tdq-sheet .tq { break-inside: avoid; page-break-inside: avoid; margin: 0 0 12pt; }
+  .tdq-sheet .tqtext { font-size: 12.5pt; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+  .tdq-sheet .tqtext b { margin-right: 4pt; }
+  .tdq-sheet .tqlabel { font-size: 8.5pt; font-style: italic; margin: 1pt 0 0 18pt; }
+  .tdq-sheet .wline { border-bottom: .8pt solid #000; height: 25pt; }
+  .tdq-sheet.teacher { break-before: page; page-break-before: page; }
+  .tdq-sheet.teacher.first { break-before: auto; page-break-before: auto; }
+  .tdq-sheet .trow { break-inside: avoid; page-break-inside: avoid; display: grid; grid-template-columns: 20pt 66pt minmax(0, 1fr); gap: 6pt; font-size: 10.5pt; border-bottom: .5pt solid #000; padding: 3pt 0; }
+  .tdq-sheet .trow .dl { font-size: 9pt; }
+  .tdq-sheet .tkey { font-size: 9.5pt; margin: 8pt 0 0; padding-left: 14pt; }
+  .tdq-sheet .tnote { font-size: 9.5pt; margin: 0 0 8pt; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Text-Dependent Question Builder</h1>
+      <p class="sub">Questions a student can answer only by going back to the text. Name the text, pick the skills and how deep each question goes, edit the list, project one question at a time, and print a question sheet with room to write and a teacher sheet. The stems fit any text of their kind, and no answers are made up.</p>
+    </div>
+    <div>
+      <button type="button" class="secondary" id="presentBtn">Present</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toprow">
+      <div class="grow">
+        <label for="projName">Set name</label>
+        <input type="text" id="projName" maxlength="80">
+      </div>
+      <div class="grow">
+        <label for="projSwitch">Saved sets</label>
+        <select id="projSwitch"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="newBtn">New set</button>
+        <button type="button" class="danger" id="delBtn">Delete set</button>
+        <button type="button" class="secondary" id="undoSetBtn" hidden>Undo delete set</button>
+      </div>
+    </div>
+    <p class="status-note" id="note" aria-live="polite"></p>
+  </div>
+
+  <div class="card">
+    <h2>The text</h2>
+    <div class="grid">
+      <div>
+        <label for="titleIn">Title (optional)</label>
+        <input type="text" id="titleIn" maxlength="120" list="bookList" autocomplete="off" aria-describedby="titleHint">
+        <datalist id="bookList"></datalist>
+        <p class="hint" id="titleHint">Set in quotation marks wherever it appears. Left empty, the questions say &ldquo;the text&rdquo;.</p>
+      </div>
+      <div>
+        <label for="kindSel">Kind of text</label>
+        <select id="kindSel"></select>
+      </div>
+      <div>
+        <label for="bandSel">Grade band</label>
+        <select id="bandSel"></select>
+      </div>
+      <div id="namesWrap">
+        <label for="namesIn">Character names (optional)</label>
+        <input type="text" id="namesIn" maxlength="300" autocomplete="off" aria-describedby="namesHint">
+        <p class="hint" id="namesHint">Separate names with commas. Each question is about one of them, in turn. Left empty, the questions say &ldquo;the main character&rdquo;.</p>
+      </div>
+    </div>
+    <p class="hint">The title and names are put into a question when it is made, and into any question you have not edited if you change them later.</p>
+  </div>
+
+  <div class="card">
+    <h2>Questions</h2>
+    <fieldset>
+      <legend>Skills</legend>
+      <div class="picks" id="skillPicks"></div>
+      <p class="hint">Point of view asks about a narrator or speaker: skip it for a play that has none.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Depth</legend>
+      <div class="picks" id="depthPicks"></div>
+      <p class="hint">Find it: the answer is on the page. Infer it: put clues together. Judge it: make a claim and back it with the text.</p>
+    </fieldset>
+    <div class="countline">
+      <div class="num">
+        <label for="countIn">How many</label>
+        <input type="number" id="countIn" min="1" max="30" step="1">
+      </div>
+      <div class="btnrow">
+        <button type="button" id="makeBtn">Make questions</button>
+        <button type="button" class="danger" id="clearBtn">Clear the list</button>
+        <button type="button" class="secondary" id="undoBtn" hidden>Undo</button>
+      </div>
+    </div>
+    <p class="hint" id="poolNote" aria-live="polite"></p>
+    <p class="status-note" id="makeNote" aria-live="polite"></p>
+    <ol class="qlist" id="qlist" aria-label="The questions"></ol>
+  </div>
+
+  <div class="card">
+    <h2>On the board</h2>
+    <p class="hint" id="boardNote" style="margin-top:0"></p>
+    <label class="inline" style="margin-top:.5rem"><input type="checkbox" id="showLabels"> Show each question&rsquo;s skill and depth on the board and on the question sheet</label>
+  </div>
+
+  <div class="card">
+    <h2>Print</h2>
+    <h3>Question sheet</h3>
+    <p class="hint" style="margin:0 0 .5rem">Each question with lines to write on. A question is never split across two pages.</p>
+    <div class="printgrid">
+      <div><label for="linesFind">Lines: Find it</label><select id="linesFind"></select></div>
+      <div><label for="linesInfer">Lines: Infer it</label><select id="linesInfer"></select></div>
+      <div><label for="linesJudge">Lines: Judge it</label><select id="linesJudge"></select></div>
+    </div>
+    <label class="inline" style="margin-top:.5rem"><input type="checkbox" id="printTeacher"> Add the teacher sheet as the last page</label>
+    <div class="btnrow" style="margin-top:.5rem">
+      <button type="button" class="secondary" id="previewQBtn">Preview question sheet</button>
+      <button type="button" id="printQBtn">Print question sheet</button>
+    </div>
+    <h3 style="margin-top:1rem">Teacher sheet</h3>
+    <p class="hint" style="margin:0 0 .5rem">Every question with its skill and depth, and what each depth asks of a student. It has no answers: students answer from the text.</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="previewTBtn">Preview teacher sheet</button>
+      <button type="button" id="printTBtn">Print teacher sheet</button>
+    </div>
+  </div>
+  <div class="card" id="bankCard">
+    <h2>Send to the question bank</h2>
+    <p class="hint" style="margin-top:0">Puts these questions in your question bank as a named set, so you can pick them up on other pages. Nothing is sent until you press Add, and sending the same set again adds nothing. These are open questions without answers: they suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board, but not the Digital Escape Room / Puzzle Lock Builder (it checks typed answers) or flashcards and matching (every card would have the same back).</p>
+    <div class="toprow" style="margin-top:.5rem">
+      <div class="grow">
+        <label for="setName">Name of the set in the bank</label>
+        <input type="text" id="setName" maxlength="120" autocomplete="off">
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="bankSendBtn">Review before sending</button>
+      </div>
+    </div>
+    <div id="bankReview" hidden style="margin-top:.8rem">
+      <p id="bankReviewText" style="margin:.2rem 0"></p>
+      <ul id="bankReviewList" style="margin:.3rem 0 .7rem;padding-left:1.2rem"></ul>
+      <div class="btnrow">
+        <button type="button" id="bankConfirmBtn">Add</button>
+        <button type="button" class="secondary" id="bankCancelBtn">Cancel</button>
+      </div>
+    </div>
+    <p class="status-note" id="bankStatus" aria-live="polite"></p>
+  </div>
+</div>
+
+<div id="presentStage" aria-hidden="true" role="dialog" aria-label="Present the questions">
+  <div class="present-bar">
+    <div class="grow" id="presentTitle"></div>
+    <button type="button" id="presentPrev">Back</button>
+    <span id="presentPage" aria-live="polite"></span>
+    <button type="button" id="presentNext">Next</button>
+    <button type="button" id="presentExitBtn" title="Exit presentation (Esc)">Exit presentation</button>
+  </div>
+  <div id="presentContent">
+    <div id="presentLabels"></div>
+    <p id="presentText"></p>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LIST_KEY = 'tdq:list';
+  var DATA_PREFIX = 'tdq:data:';
+  var CURRENT_KEY = 'tdq:current';
+  var C = TdqCore, S = TdqStems;
+  var NAME_MAX = C.NAME_LIMIT;
+
+  var els = {};
+  ['presentBtn', 'undoSetBtn', 'projName', 'projSwitch', 'newBtn', 'delBtn', 'note', 'titleIn', 'bookList', 'kindSel', 'bandSel', 'namesWrap', 'namesIn',
+   'skillPicks', 'depthPicks', 'countIn', 'makeBtn', 'clearBtn', 'undoBtn', 'poolNote', 'makeNote', 'qlist', 'boardNote', 'showLabels',
+   'linesFind', 'linesInfer', 'linesJudge', 'printTeacher', 'previewQBtn', 'printQBtn', 'previewTBtn', 'printTBtn',
+   'setName', 'bankSendBtn', 'bankReview', 'bankReviewText', 'bankReviewList', 'bankConfirmBtn', 'bankCancelBtn', 'bankStatus', 'bankCard',
+   'presentStage', 'presentTitle', 'presentPrev', 'presentNext', 'presentPage', 'presentExitBtn', 'presentContent', 'presentLabels', 'presentText', 'printArea'
+  ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function countOf(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  /* ---------- storage: named sets ---------- */
+  var doc = null;
+  function readList() {
+    try { var a = JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); return Array.isArray(a) && a.length && a.every(function (n) { return typeof n === 'string' && n; }) ? a : null; } catch (e) { return null; }
+  }
+  function storedNames() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DATA_PREFIX) === 0) out.push(k.slice(DATA_PREFIX.length)); } } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  function listNames() { return readList() || storedNames(); }
+  /* A record that is damaged or not a plain object is never opened (so never saved over). A record is the set whose
+     KEY it is stored under, whatever name its text says, so a record can never write over another set. A set id that
+     another saved set also has (a copied or restored record) is replaced by a new one, so the two never share a
+     bank question. */
+  function sidOf(name) {
+    try { var o = JSON.parse(localStorage.getItem(DATA_PREFIX + name)); return o && typeof o.sid === 'string' ? o.sid : ''; } catch (e) { return ''; }
+  }
+  function loadDoc(name) {
+    try {
+      var raw = localStorage.getItem(DATA_PREFIX + name);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+      o.name = name;
+      var d = C.normalize(o, name);
+      d.name = name;
+      if (listNames().some(function (n) { return n !== name && sidOf(n) === d.sid; })) d.sid = C.newSid();
+      return d;
+    } catch (e) { return null; }
+  }
+  var saveFailed = false;
+  function saveDoc() {
+    try {
+      localStorage.setItem(DATA_PREFIX + doc.name, JSON.stringify(doc));
+      var cur = readList(), names = cur || storedNames(), add = names.indexOf(doc.name) === -1;
+      if (add) names.push(doc.name);
+      if (!cur || add) localStorage.setItem(LIST_KEY, JSON.stringify(names));
+      localStorage.setItem(CURRENT_KEY, doc.name);
+      if (saveFailed) { saveFailed = false; setNote(''); }
+      return true;
+    } catch (e) { saveFailed = true; setNote('Could not save: this browser\'s storage may be full.', true); return false; }
+  }
+  function deleteDoc(name) {
+    try {
+      localStorage.removeItem(DATA_PREFIX + name);
+      localStorage.setItem(LIST_KEY, JSON.stringify(listNames().filter(function (n) { return n !== name; })));
+    } catch (e) { /* nothing to undo */ }
+  }
+  function nameTaken(n) {
+    if (listNames().indexOf(n) > -1) return true;
+    try { return localStorage.getItem(DATA_PREFIX + n) !== null; } catch (e) { return false; }
+  }
+  function uniqueName(base) {
+    base = String(base || '').trim().slice(0, NAME_MAX) || 'New question set';
+    if (!nameTaken(base)) return base;
+    for (var i = 2; i < 10000; i++) {
+      var suffix = ' (' + i + ')';
+      var n = base.slice(0, NAME_MAX - suffix.length) + suffix;
+      if (!nameTaken(n)) return n;
+    }
+    return base;
+  }
+  function firstReadable() {
+    var names = listNames();
+    for (var i = 0; i < names.length; i++) { var d = typeof names[i] === 'string' && loadDoc(names[i]); if (d) return d; }
+    return C.blankDoc(uniqueName('New question set'));
+  }
+  function renameTo(n) {
+    var old = doc.name, rawList = null, rawCur = null;
+    try { rawList = localStorage.getItem(LIST_KEY); rawCur = localStorage.getItem(CURRENT_KEY); } catch (e) { return false; }
+    var names = (readList() || storedNames()).slice(), at = names.indexOf(old);
+    if (at === -1) names.push(n); else names[at] = n;
+    doc.name = n;
+    try {
+      localStorage.setItem(DATA_PREFIX + n, JSON.stringify(doc));
+      localStorage.setItem(LIST_KEY, JSON.stringify(names));
+      localStorage.setItem(CURRENT_KEY, n);
+    } catch (e) {
+      doc.name = old;
+      try {
+        localStorage.removeItem(DATA_PREFIX + n);
+        if (rawList === null) localStorage.removeItem(LIST_KEY); else localStorage.setItem(LIST_KEY, rawList);
+        if (rawCur === null) localStorage.removeItem(CURRENT_KEY); else localStorage.setItem(CURRENT_KEY, rawCur);
+      } catch (e2) { /* nothing more can be undone */ }
+      return false;
+    }
+    try { localStorage.removeItem(DATA_PREFIX + old); } catch (e) { /* ignore */ }
+    return true;
+  }
+  function setNote(text, isError) {
+    els.note.textContent = text || '';
+    els.note.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function setMakeNote(text, isError) {
+    els.makeNote.textContent = text || '';
+    els.makeNote.className = 'status-note' + (isError ? ' error' : '');
+  }
+
+  /* ---------- the choices ---------- */
+  function fillSelect(sel, list) {
+    sel.textContent = '';
+    list.forEach(function (o) { sel.appendChild(new Option(o.label, o.key)); });
+  }
+  fillSelect(els.kindSel, S.KINDS);
+  fillSelect(els.bandSel, S.BANDS.concat([{ key: 'both', label: 'Both bands' }]));
+  [els.linesFind, els.linesInfer, els.linesJudge].forEach(function (sel) {
+    for (var i = C.LINES.min; i <= C.LINES.max; i++) sel.appendChild(new Option(String(i), String(i)));
+  });
+
+  function pickBox(parent, group, key, label, checked, onChange) {
+    var lab = el('label', 'pick');
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = checked; cb.dataset.group = group; cb.value = key;
+    cb.addEventListener('change', function () { onChange(cb.checked); });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(label));
+    parent.appendChild(lab);
+  }
+  function toggle(list, key, on) {
+    var at = list.indexOf(key);
+    if (on && at === -1) list.push(key);
+    if (!on && at !== -1) list.splice(at, 1);
+  }
+  /* Only the skills that have stems for this kind are offered: no pair that has none. */
+  function renderPicks() {
+    els.skillPicks.textContent = '';
+    S.skillsFor(doc.kind).forEach(function (s) {
+      pickBox(els.skillPicks, 'skill', s.key, s.label, doc.skills.indexOf(s.key) !== -1, function (on) { toggle(doc.skills, s.key, on); saveDoc(); renderPool(); });
+    });
+    els.depthPicks.textContent = '';
+    S.DEPTHS.forEach(function (d) {
+      pickBox(els.depthPicks, 'depth', d.key, d.label, doc.depths.indexOf(d.key) !== -1, function (on) { toggle(doc.depths, d.key, on); saveDoc(); renderPool(); });
+    });
+  }
+  function choice() {
+    return { kind: doc.kind, band: doc.band, skills: doc.skills, depths: doc.depths };
+  }
+  function usedSrc() { var u = {}; doc.questions.forEach(function (q) { if (q.src) u[q.src] = true; }); return u; }
+  function renderPool() {
+    var used = usedSrc();
+    var all = C.pool(choice()), left = all.filter(function (s) { return !used[s.id]; }).length;
+    els.poolNote.textContent = all.length
+      ? 'These choices have ' + countOf(all.length, 'stem') + '; ' + left + (left === 1 ? ' is' : ' are') + ' not in the list yet.'
+      : 'Pick at least one skill and one depth.';
+  }
+
+  /* ---------- the list ---------- */
+  /* Undo keeps later work: each undo puts back only what was taken out, in its place, and leaves everything done since. */
+  var undoStack = [];
+  function pushUndo(op, label) { op.label = label; undoStack.push(op); if (undoStack.length > 20) undoStack.shift(); renderUndo(); }
+  function clearUndo() { undoStack = []; renderUndo(); }
+  function renderUndo() {
+    els.undoBtn.hidden = !undoStack.length;
+    if (undoStack.length) els.undoBtn.textContent = 'Undo: ' + undoStack[undoStack.length - 1].label;
+  }
+  function labelOf(q) { return (S.depthOf(q.depth) || {}).label + ' · ' + (S.skillOf(q.skill) || {}).label; }
+  function filled() { return doc.questions.filter(function (q) { return q.text.trim(); }); }
+  function grow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 600) + 'px'; }
+
+  function renderList() {
+    els.qlist.textContent = '';
+    if (!doc.questions.length) {
+      els.qlist.appendChild(el('li', 'qempty', 'No questions yet. Pick skills and depths, then press Make questions.'));
+    }
+    doc.questions.forEach(function (q, i) {
+      var li = el('li', 'qitem d-' + q.depth);
+      var head = el('div', 'qhead');
+      head.appendChild(el('span', 'num', (i + 1) + '.'));
+      head.appendChild(el('span', 'chip d-' + q.depth, (S.depthOf(q.depth) || {}).label));
+      head.appendChild(el('span', 'chip', (S.skillOf(q.skill) || {}).label));
+      var tools = el('span', 'tools');
+      function tool(label, aria, fn, disabled) {
+        var b = el('button', 'secondary', label); b.type = 'button'; b.setAttribute('aria-label', aria + ' question ' + (i + 1)); b.disabled = !!disabled;
+        b.addEventListener('click', fn); tools.appendChild(b);
+      }
+      tool('Up', 'Move up', function () { move(i, -1); }, i === 0);
+      tool('Down', 'Move down', function () { move(i, 1); }, i === doc.questions.length - 1);
+      tool('Delete', 'Delete', function () { remove(i); });
+      head.appendChild(tools);
+      li.appendChild(head);
+      var ta = el('textarea'); ta.value = q.text; ta.maxLength = C.TEXT_MAX; ta.rows = 2;
+      ta.setAttribute('aria-label', 'Question ' + (i + 1) + ': ' + labelOf(q));
+      ta.addEventListener('input', function () {
+        q.text = ta.value; grow(ta); saveDoc(); renderBoard();
+      });
+      li.appendChild(ta);
+      var emptyNote = el('p', 'hint', 'This question is empty, so it is left out of the board, the printed sheets and the bank. Type in it or delete it.');
+      emptyNote.hidden = !!q.text.trim();
+      ta.addEventListener('input', function () { emptyNote.hidden = !!ta.value.trim(); });
+      li.appendChild(emptyNote);
+      els.qlist.appendChild(li);
+      grow(ta);
+    });
+    renderPool();
+    renderBoard();
+  }
+  function move(i, d) {
+    var j = i + d;
+    if (j < 0 || j >= doc.questions.length) return;
+    var t = doc.questions[i]; doc.questions[i] = doc.questions[j]; doc.questions[j] = t;
+    saveDoc(); renderList();
+    var btns = els.qlist.querySelectorAll('.qitem')[j].querySelectorAll('.tools button');
+    var b = btns[d < 0 ? 0 : 1]; if (b && !b.disabled) b.focus(); else if (btns[2]) btns[2].focus();
+  }
+  function remove(i) {
+    var op = C.removeAt(doc.questions, i);
+    pushUndo(op, 'delete question ' + (i + 1));
+    saveDoc(); renderList();
+    var items = els.qlist.querySelectorAll('.qitem');
+    var target = items[Math.min(i, items.length - 1)];
+    var btn = target ? target.querySelector('.tools button:last-child') : null;
+    (btn || els.makeBtn).focus();
+    setMakeNote('Deleted question ' + (i + 1) + '. Undo brings it back in its place.');
+  }
+  els.undoBtn.addEventListener('click', function () {
+    var op = undoStack.pop();
+    renderUndo();
+    if (!op) return;
+    if (op.type === 'delete') {
+      if (doc.questions.length >= C.QUESTIONS_MAX) { undoStack.push(op); renderUndo(); setMakeNote('The list has ' + C.QUESTIONS_MAX + ' questions, the most one set holds, so there is no room to put it back.', true); return; }
+      var at = C.restoreDelete(doc.questions, op);
+      saveDoc(); renderList(); setMakeNote('Put the question back as number ' + (at + 1) + '. Everything you did since stays.');
+    } else {
+      var room = C.QUESTIONS_MAX - doc.questions.length;
+      var n = C.restoreClear(doc.questions, op, room);
+      saveDoc(); renderList(); setMakeNote('Brought back ' + countOf(n, 'question') + ' in front of the ones made since.' + (n < op.list.length ? ' The rest did not fit: a set holds at most ' + C.QUESTIONS_MAX + '.' : ''));
+    }
+  });
+  els.clearBtn.addEventListener('click', function () {
+    if (!doc.questions.length) { setMakeNote('The list is already empty.'); return; }
+    var n = doc.questions.length;
+    pushUndo(C.clearAll(doc.questions), 'clear ' + countOf(n, 'question'));
+    saveDoc(); renderList();
+    setMakeNote('Cleared ' + countOf(n, 'question') + '. Undo brings them back, and keeps anything you make after.');
+  });
+
+  els.makeBtn.addEventListener('click', function () {
+    var skills = doc.skills.filter(function (k) { return S.skillsFor(doc.kind).some(function (s) { return s.key === k; }); });
+    if (!skills.length) { setMakeNote('Pick at least one skill.', true); return; }
+    if (!doc.depths.length) { setMakeNote('Pick at least one depth.', true); return; }
+    if (doc.questions.length >= C.QUESTIONS_MAX) { setMakeNote('The list has ' + C.QUESTIONS_MAX + ' questions, the most one set holds. Delete some first.', true); return; }
+    var res = C.generate({ kind: doc.kind, band: doc.band, skills: skills, depths: doc.depths, title: doc.title, names: doc.names,
+      count: doc.count, have: doc.questions, nextN: doc.nextN });
+    if (!res.made) { setMakeNote('Every question for these choices is already in the list. Choose more skills, another depth or the other band, or clear the list.', true); return; }
+    res.questions.forEach(function (q) { doc.questions.push(q); doc.nextN = Math.max(doc.nextN, q.n + 1); });
+    if (doc.kind === 'literature' && C.cleanTitle(doc.title) && window.BookTitles) {
+      try { BookTitles.add({ title: C.cleanTitle(doc.title) }); } catch (e) { /* the shared list is optional */ }
+    }
+    saveDoc(); renderList();
+    setMakeNote('Added ' + countOf(res.made, 'question') + '.' + (res.made < res.wanted
+      ? ' That is every question these choices have, so ' + res.made + ' of the ' + res.wanted + ' asked for.' : ''));
+  });
+
+  /* ---------- the text and the choices, as typed ---------- */
+  function refresh() {
+    var n = C.refill(doc.questions, doc.title, doc.names);
+    if (n) renderList(); else renderBoard();
+  }
+  els.titleIn.addEventListener('input', function () { doc.title = els.titleIn.value.slice(0, C.TITLE_MAX); refresh(); saveDoc(); syncSetName(); });
+  els.namesIn.addEventListener('input', function () { doc.names = els.namesIn.value; refresh(); saveDoc(); });
+  els.kindSel.addEventListener('change', function () { doc.kind = els.kindSel.value; saveDoc(); syncKind(); });
+  els.bandSel.addEventListener('change', function () { doc.band = els.bandSel.value; saveDoc(); renderPool(); });
+  els.countIn.addEventListener('change', function () {
+    var v = Math.floor(Number(els.countIn.value));
+    doc.count = isFinite(v) ? Math.max(1, Math.min(30, v)) : doc.count;
+    els.countIn.value = String(doc.count); saveDoc();
+  });
+  els.showLabels.addEventListener('change', function () { doc.showLabels = els.showLabels.checked; saveDoc(); renderBoard(); if (presentStage.isActive()) renderPresent(); });
+  els.printTeacher.addEventListener('change', function () { doc.teacher = els.printTeacher.checked; saveDoc(); });
+  [['find', 'linesFind'], ['infer', 'linesInfer'], ['judge', 'linesJudge']].forEach(function (p) {
+    els[p[1]].addEventListener('change', function () { doc.lines[p[0]] = Number(els[p[1]].value); saveDoc(); });
+  });
+  function syncKind() {
+    els.namesWrap.hidden = doc.kind !== 'literature';
+    renderPicks(); renderPool();
+  }
+  function renderBoard() {
+    var n = filled().length;
+    els.boardNote.textContent = n
+      ? 'On the board: ' + countOf(n, 'question') + ', one at a time, in large type. Back and Next or the arrow keys move between them; Esc leaves. '
+        + (doc.showLabels ? 'Each shows its skill and depth.' : 'The skill and depth are hidden.')
+      : 'Nothing is on the board yet: make some questions first.';
+  }
+
+  function refreshSwitch() {
+    var names = listNames();
+    if (names.indexOf(doc.name) === -1) names.push(doc.name);
+    els.projSwitch.textContent = '';
+    names.forEach(function (n) { var o = new Option(n, n); o.selected = n === doc.name; els.projSwitch.appendChild(o); });
+  }
+  function refreshAll() {
+    clearUndo(); setMakeNote('');
+    els.projName.value = doc.name;
+    refreshSwitch();
+    els.titleIn.value = doc.title; els.kindSel.value = doc.kind; els.bandSel.value = doc.band;
+    els.namesIn.value = doc.names; els.countIn.value = String(doc.count);
+    els.showLabels.checked = doc.showLabels; els.printTeacher.checked = doc.teacher;
+    els.linesFind.value = String(doc.lines.find); els.linesInfer.value = String(doc.lines.infer); els.linesJudge.value = String(doc.lines.judge);
+    syncKind();
+    renderList();
+    closeReview(); setBankStatus('');
+    setNameTyped = false; syncSetName();
+  }
+  els.projSwitch.addEventListener('change', function () {
+    var d = loadDoc(els.projSwitch.value);
+    if (!d) { setNote('"' + els.projSwitch.value + '" could not be read, so it was not opened. It is still stored as it was.', true); refreshSwitch(); return; }
+    doc = d; saveDoc(); setNote(''); refreshAll();
+  });
+  els.newBtn.addEventListener('click', function () {
+    var name = window.prompt('Name this set:', uniqueName('New question set'));
+    if (!name || !name.trim()) return;
+    doc = C.blankDoc(uniqueName(name)); saveDoc(); refreshAll();
+  });
+  els.projName.addEventListener('change', function () {
+    var n = els.projName.value.trim().slice(0, NAME_MAX);
+    if (!n || n === doc.name) { els.projName.value = doc.name; return; }
+    if (nameTaken(n)) { setNote('A set with that name already exists.', true); els.projName.value = doc.name; return; }
+    if (!renameTo(n)) { els.projName.value = doc.name; setNote('Could not rename: this browser\'s storage may be full. The name was put back and nothing was changed.', true); return; }
+    els.projName.value = n; refreshSwitch(); syncSetName();
+  });
+  els.delBtn.addEventListener('click', function () {
+    if (!window.confirm('Delete "' + doc.name + '"? This cannot be undone.')) return;
+    deletedSet = JSON.parse(JSON.stringify(doc));
+    deleteDoc(doc.name);
+    doc = firstReadable();
+    saveDoc(); refreshAll();
+    els.undoSetBtn.hidden = false;
+    setNote('Deleted \u201C' + deletedSet.name + '\u201D. Undo delete set brings it back.');
+  });
+  var deletedSet = null;
+  els.undoSetBtn.addEventListener('click', function () {
+    if (!deletedSet) return;
+    var back = deletedSet; deletedSet = null; els.undoSetBtn.hidden = true;
+    var name = nameTaken(back.name) ? uniqueName(back.name) : back.name;
+    back.name = name;
+    doc = C.normalize(back, name); doc.sid = back.sid && !listNames().some(function (n) { return sidOf(n) === back.sid; }) ? back.sid : C.newSid();
+    saveDoc(); refreshAll();
+    setNote('Brought back \u201C' + name + '\u201D' + (name !== back.name ? '' : '') + '.');
+  });
+
+  /* ---------- Present: one question at a time ---------- */
+  var presentStage = null;
+  var pres = { idx: 0 };
+  function fitPresent() {
+    var box = els.presentContent, t = els.presentText, size = Math.max(24, Math.min(56, Math.round(window.innerWidth / 24)));
+    t.style.fontSize = size + 'px';
+    while (size > 24 && (box.scrollHeight > box.clientHeight + 1 || t.scrollWidth > box.clientWidth + 1)) { size -= 2; t.style.fontSize = size + 'px'; }
+  }
+  function renderPresent() {
+    var qs = filled(), n = qs.length;
+    els.presentTitle.textContent = C.cleanTitle(doc.title) ? '“' + C.cleanTitle(doc.title) + '”' : doc.name;
+    if (pres.idx > n - 1) pres.idx = n - 1;
+    if (pres.idx < 0) pres.idx = 0;
+    els.presentLabels.textContent = '';
+    if (!n) {
+      els.presentText.textContent = 'No questions yet.';
+      els.presentPage.textContent = ''; els.presentPrev.hidden = els.presentNext.hidden = true;
+      return;
+    }
+    var q = qs[pres.idx];
+    if (doc.showLabels) {
+      els.presentLabels.appendChild(el('span', 'd-' + q.depth, (S.depthOf(q.depth) || {}).label));
+      els.presentLabels.appendChild(el('span', '', (S.skillOf(q.skill) || {}).label));
+    }
+    els.presentLabels.hidden = !doc.showLabels;
+    els.presentText.textContent = q.text;
+    els.presentPage.textContent = 'Question ' + (pres.idx + 1) + ' of ' + n;
+    els.presentPrev.hidden = els.presentNext.hidden = n <= 1;
+    els.presentPrev.disabled = pres.idx <= 0;
+    els.presentNext.disabled = pres.idx >= n - 1;
+    fitPresent();
+  }
+  function go(d) {
+    var next = Math.max(0, Math.min(filled().length - 1, pres.idx + d));
+    if (next === pres.idx) return;
+    pres.idx = next; renderPresent();
+  }
+  presentStage = Stage.mount(els.presentStage, {
+    exitButton: els.presentExitBtn,
+    fullscreenKey: false,
+    hotkeysWhenActive: true,
+    hotkeys: {
+      ArrowRight: function () { go(1); }, PageDown: function () { go(1); },
+      ArrowLeft: function () { go(-1); }, PageUp: function () { go(-1); },
+      f: function () { presentStage.exit(); }
+    },
+    onChange: function (active) {
+      if (active) { els.presentExitBtn.focus(); return; }
+      els.presentStage.classList.remove('active');
+      els.presentStage.setAttribute('aria-hidden', 'true');
+      els.presentBtn.focus();
+    }
+  });
+  /* Space moves to the next question, except on a button: there it presses the button (Exit, Back, Next). */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' || !presentStage.isActive() || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    var a = document.activeElement;
+    if (a && /^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(a.tagName)) return;
+    e.preventDefault(); go(1);
+  });
+  els.presentBtn.addEventListener('click', function () {
+    if (presentStage.isActive()) return;
+    pres.idx = 0;
+    els.presentStage.classList.add('active');
+    els.presentStage.setAttribute('aria-hidden', 'false');
+    renderPresent();
+    presentStage.enter();
+    renderPresent();
+  });
+  els.presentPrev.addEventListener('click', function () { go(-1); });
+  els.presentNext.addEventListener('click', function () { go(1); });
+  window.addEventListener('resize', function () { if (presentStage.isActive()) renderPresent(); });
+
+  /* ---------- the printed sheets ---------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var built = false;
+  function titleLine() { var t = C.cleanTitle(doc.title); return t ? '“' + t + '”' : ''; }
+
+  function questionSheet() {
+    var box = el('div', 'tdq-sheet');
+    var tl = titleLine();
+    box.appendChild(el('h3', '', tl ? 'Questions about ' + tl : 'Questions about the text'));
+    box.appendChild(el('p', 'meta', 'Name ______________________________   Date ____________'));
+    filled().forEach(function (q, i) {
+      var d = el('div', 'tq');
+      var p = el('p', 'tqtext'); p.appendChild(el('b', '', (i + 1) + '.')); p.appendChild(document.createTextNode(q.text));
+      d.appendChild(p);
+      if (doc.showLabels) d.appendChild(el('p', 'tqlabel', labelOf(q)));
+      for (var k = 0; k < doc.lines[q.depth]; k++) d.appendChild(el('div', 'wline'));
+      box.appendChild(d);
+    });
+    if (!filled().length) box.appendChild(el('p', 'tqtext', 'There are no questions yet.'));
+    return box;
+  }
+  function teacherSheet(first) {
+    var box = el('div', 'tdq-sheet teacher' + (first ? ' first' : ''));
+    var tl = titleLine();
+    box.appendChild(el('h3', '', 'Teacher sheet' + (tl ? ': ' + tl : '')));
+    box.appendChild(el('p', 'tnote', (doc.kind === 'literature' ? 'Literature' : 'Informational text') + ', ' +
+      (doc.band === 'both' ? 'grades 6-12' : doc.band === '9-12' ? 'grades 9-12' : 'grades 6-8') + '. No answers are given: every student answers from the text.'));
+    filled().forEach(function (q, i) {
+      var r = el('div', 'trow');
+      r.appendChild(el('span', '', (i + 1) + '.'));
+      var l = el('span', 'dl'); l.appendChild(document.createTextNode((S.depthOf(q.depth) || {}).label)); l.appendChild(document.createElement('br')); l.appendChild(document.createTextNode((S.skillOf(q.skill) || {}).label));
+      r.appendChild(l);
+      r.appendChild(el('span', '', q.text));
+      box.appendChild(r);
+    });
+    var key = el('ul', 'tkey');
+    S.DEPTHS.forEach(function (d) { key.appendChild(el('li', '', d.label + ': ' + d.how)); });
+    box.appendChild(key);
+    return box;
+  }
+  function render(kind) {
+    built = true;
+    PrintKit.renderSet(els.printArea, function () {
+      if (kind === 'teacher') return teacherSheet(true);
+      var wrap = el('div');
+      wrap.appendChild(questionSheet());
+      if (doc.teacher) wrap.appendChild(teacherSheet(false));
+      return wrap;
+    }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  function wirePreview(previewBtn, kind, printBtn) {
+    printBtn.addEventListener('click', function () { if (render(kind)) window.print(); });
+    previewBtn.addEventListener('click', function () {
+      if (render(kind)) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); }, onClose: function () { built = false; } });
+    });
+  }
+  wirePreview(els.previewQBtn, 'question', els.printQBtn);
+  wirePreview(els.previewTBtn, 'teacher', els.printTBtn);
+  window.addEventListener('beforeprint', function () { if (!built) render('question'); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+
+  /* ---------- send to the question bank ---------- */
+  var QB = window.QuestionBank;
+  var pendingSend = null;     // what the review showed: { key, questions, setName }
+  function setBankStatus(text, isError) {
+    els.bankStatus.textContent = text || '';
+    els.bankStatus.className = 'status-note' + (isError ? ' error' : '');
+  }
+  function sendKey() { return JSON.stringify([doc.name, doc.sid, doc.title, doc.questions.map(function (q) { return [q.n, q.text, q.skill, q.depth]; }), els.setName.value.trim()]); }
+  /* The bank set's name follows the title (or the set's name) until the teacher types another. */
+  var setNameTyped = false;
+  function syncSetName() { if (!setNameTyped) els.setName.value = C.defaultSetName(doc); }
+  function closeReview() { pendingSend = null; els.bankReview.hidden = true; }
+  function foldName(n) { return String(n).replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+  /* What adding a set called `name` holding `ids` would do, by mergeSets()'s own rules: 'twin' (an identical set is
+     there), 'renamed' (the name is taken by another set: " (2)" and so on) or 'new'. */
+  function setPlan(name, ids, sets) {
+    var twin = sets.some(function (x) { return foldName(x.name) === foldName(name) && x.items.length === ids.length && x.items.every(function (v, i) { return v === ids[i]; }); });
+    if (twin) return { what: 'twin', name: name };
+    var taken = function (nm) { return sets.some(function (x) { return foldName(x.name) === foldName(nm); }); }, nm = name, n = 1;
+    while (taken(nm)) { n++; nm = name.slice(0, 115) + ' (' + n + ')'; }
+    return { what: nm === name ? 'new' : 'renamed', name: nm };
+  }
+
+  var UNREADABLE = 'Your question bank holds something this page cannot read (a damaged entry or set), and saving over it would lose it. Nothing was added, and your bank was not changed.';
+  function bankRaw() { try { return localStorage.getItem('gvb-question-bank'); } catch (e) { return null; } }
+  var WORKS_WITH = 'They are open questions with no answers. They suit Name Picker, QR Scavenger Hunt Builder, Bracket / Tournament Generator and Quiz / Review Game Board. They do not suit the Digital Escape Room / Puzzle Lock Builder, which checks typed answers, or flashcards and matching, where every card would have the same back.';
+
+  els.bankSendBtn.addEventListener('click', function () {
+    closeReview();
+    var setName = els.setName.value.replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!QB) { setBankStatus('The question bank is not available in this browser.', true); return; }
+    if (C.bankUnreadable(bankRaw(), QB)) { setBankStatus(UNREADABLE, true); return; }
+    var bank = QB.peek(), sets = QB.namedSets({ peek: true });
+    var questions = C.bankQuestions(doc, bank);
+    if (!questions.length) { setBankStatus('There are no questions to send yet.', true); return; }
+    if (!setName) { setBankStatus('Name the set first: that is the name it will have in the bank.', true); return; }
+    var steps = C.bankPlan(QB, bank, questions);
+    var by = { 'new': [], changed: [], same: [], there: [] };
+    steps.forEach(function (st) { by[st.what].push(st.question); });
+    var merged = QB.merge(bank, questions);
+    var ids = questions.map(function (q) { return merged.ids[q.id] || q.id; });
+    var sp = setPlan(setName, ids, sets);
+    var writes = by['new'].length + by.changed.length + (sp.what === 'twin' ? 0 : 1);
+    var prefix = 'tdq:' + doc.sid + ':';
+    var sentBefore = bank.filter(function (q) { return q.id.indexOf(prefix) === 0; });
+    var gone = sentBefore.filter(function (q) { return !questions.some(function (x) { return x.id === q.id; }); }).length;
+    var text = '“' + doc.name + '” has ' + countOf(questions.length, 'question') + '. ';
+    if (by['new'].length) text += 'Sending would add ' + countOf(by['new'].length, 'question') + ' to your question bank, with the unit “' + (C.cleanTitle(doc.title) || doc.name) + '” and the skill and depth as tags. Each carries the note “' + C.ANSWER + '” in place of an answer; no answer is made up. ';
+    else text += 'No question here is new to your question bank. ';
+    if (by.changed.length) text += countOf(by.changed.length, 'question') + ' sent from this set before ' + (by.changed.length === 1 ? 'gets' : 'get') + ' the new wording here (the same ones stay linked to this set if it was renamed). Only the question’s words change: an answer, unit or tags you changed in the bank stay as you left them. ';
+    if (by.same.length && by['new'].length + by.changed.length) text += countOf(by.same.length, 'question') + (by.same.length === 1 ? ' is' : ' are') + ' already in the bank as they are here and would be left alone. ';
+    if (by.there.length) text += countOf(by.there.length, 'question') + ' with the same words ' + (by.there.length === 1 ? 'is' : 'are') + ' already in the bank under another id and would not be added again. ';
+    if (sp.what === 'twin') text += 'A set called “' + setName + '” with exactly these questions is already in your bank, so no set would be added. ';
+    else if (sp.what === 'renamed') text += 'A set called “' + setName + '” is already in your bank with other questions, so this one would be saved as “' + sp.name + '” and the first would stay as it is. ';
+    else text += 'They would be saved as a new set called “' + sp.name + '”. ';
+    if (gone) text += countOf(gone, 'question') + ' sent from this set before ' + (gone === 1 ? 'is' : 'are') + ' no longer here but ' + (gone === 1 ? 'stays' : 'stay') + ' in the bank: sending never deletes, so delete ' + (gone === 1 ? 'it' : 'them') + ' on Quiz / Review Game Board. ';
+    text += WORKS_WITH + ' ';
+    text += writes ? 'Nothing is stored until you press the button below.' : 'There is nothing to add.';
+    els.bankReviewText.textContent = text;
+    els.bankReviewList.textContent = '';
+    var lines = by['new'].map(function (q) { return q.prompt; }).concat(by.changed.map(function (q) { return q.prompt + ' (new wording for the bank’s copy)'; }));
+    lines.slice(0, 8).forEach(function (line) { els.bankReviewList.appendChild(el('li', '', line)); });
+    if (lines.length > 8) els.bankReviewList.appendChild(el('li', '', 'and ' + (lines.length - 8) + ' more'));
+    els.bankConfirmBtn.hidden = !writes;
+    els.bankConfirmBtn.textContent = by.changed.length
+      ? (by['new'].length ? 'Add ' + by['new'].length + ' and change ' + by.changed.length + ' in the bank' : 'Change ' + by.changed.length + ' in the bank')
+      : (by['new'].length ? 'Add ' + countOf(by['new'].length, 'question') + ' to the bank' : 'Add the set to the bank');
+    els.bankCancelBtn.textContent = writes ? 'Cancel' : 'Close';
+    els.bankReview.hidden = false;
+    setBankStatus('');
+    if (writes) pendingSend = { key: sendKey(), questions: questions, setName: setName, rawBefore: bankRaw() };
+  });
+  els.bankCancelBtn.addEventListener('click', function () { closeReview(); setBankStatus(''); });
+  els.bankConfirmBtn.addEventListener('click', function () {
+    var send = pendingSend;
+    if (!send) return;
+    closeReview();
+    // What is stored is what was shown: a set or a bank edited since is reviewed again.
+    if (send.key !== sendKey() || send.rawBefore !== bankRaw()) { setBankStatus('The set or your bank changed after that was worked out, so nothing was added. Press Review again.', true); return; }
+    if (C.bankUnreadable(bankRaw(), QB)) { setBankStatus(UNREADABLE, true); return; }
+    var res = QB.importQuestions(send.questions, { sets: [{ name: send.setName, items: send.questions.map(function (q) { return q.id; }) }] });
+    if (!res.ok) {
+      setBankStatus(res.newer
+        ? 'The question bank on this device was saved by a newer version of this site, so nothing was added. Reload this page to update it, then send again.'
+        : (res.quota ? 'This browser’s storage is full, so nothing was added.' : 'This browser would not store the questions, so nothing was added.'), true);
+      return;
+    }
+    var setName = res.sets && res.sets.names && res.sets.names[0], parts = [];
+    if (res.added) parts.push('added ' + countOf(res.added, 'question'));
+    if (res.updated) parts.push('changed the words of ' + countOf(res.updated, 'question'));
+    if (setName) parts.push('saved the set “' + setName + '”');
+    var said = parts.length ? parts.join(', ') : 'nothing needed to change';
+    setBankStatus(said.charAt(0).toUpperCase() + said.slice(1) + '. ' + 'On Quiz / Review Game Board, open the Bank tab and choose “' + (setName || send.setName) + '” under Questions from.');
+  });
+  els.setName.addEventListener('input', function () { setNameTyped = true; closeReview(); });
+
+  /* ---------- the shared book list (read; a title is added only when questions are made) ---------- */
+  function renderBookList() { if (window.BookTitles) BookTitles.fill(els.bookList); }
+  renderBookList();
+  if (window.BookTitles) BookTitles.onChange(renderBookList);
+
+  /* ---------- start ---------- */
+  var last = null;
+  try { last = localStorage.getItem(CURRENT_KEY); } catch (e) { /* storage blocked */ }
+  doc = (last && loadDoc(last)) || firstReadable();
+  refreshAll();
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>
