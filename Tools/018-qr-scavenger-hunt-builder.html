@@ -1916,10 +1916,11 @@
       if (target) evaluateCheckin(true, target);   // a branched choice is an accepted answer that sends the team on
       else evaluateCheckin(picked === s.correctChoice);
     } else if (numSubmit) {
-      var val = parseFloat(document.getElementById('checkin-numeric-input').value);
-      var target = parseFloat(s.numericAnswer);
+      // Stations.parseNumber (AI-476): the same number however the minus is typed, "1,000" is a thousand, "1,5" is no number
+      var val = Stations.parseNumber(document.getElementById('checkin-numeric-input').value);
+      var target = Stations.parseNumber(s.numericAnswer);
       var tol = parseFloat(s.tolerance) || 0;
-      evaluateCheckin(!isNaN(val) && !isNaN(target) && Math.abs(val - target) <= tol);
+      evaluateCheckin(!isNaN(val) && !isNaN(target) && Math.abs(val - target) <= tol + 1e-9);
     }
   });
 
