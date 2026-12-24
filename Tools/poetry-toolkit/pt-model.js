@@ -10,8 +10,13 @@
      overrides  { word: syllables } the teacher set for this poem by clicking
                 a word; the key is the word in lower case, letters only
      analysis   the TPCASTT sheet: one string per step in STEPS
+     stresses   OPTIONAL (WE14, AI-484): the teacher's stress marks, parallel to `lines`; see
+                pt-meter.js. Absent until a syllable is marked, so a poem with no marks is
+                saved exactly as before, and an older build, which does not know the field,
+                opens a poem saved with marks and keeps every word of it.
    Nothing about a student: a poem is the teacher's model, typed or pasted.
 
+   Needs PtMeter (pt-meter.js) only for the marks; without it a poem simply has none.
    counted(doc) is the screen's and Present's one reading of a poem: for each
    counted (non-blank) line, its words and counts, its target, its status and
    its rhyme letter. Plain global script, so the Node suite runs it in a vm. */
@@ -19,6 +24,7 @@
   'use strict';
 
   var F = global.PtForms, S = global.PtSyllables;
+  function meter() { return global.PtMeter || null; }
   var MAX_LINES = 60, MAX_LINE = 300, MAX_TEXT = 4000;
 
   /* TPCASTT, in order. `ask` is the one-sentence prompt printed on the sheet. */
@@ -60,34 +66,109 @@
     }
     var a = o.analysis && typeof o.analysis === 'object' ? o.analysis : {};
     STEPS.forEach(function (s) { d.analysis[s.key] = str(a[s.key]); });
+    if (Array.isArray(o.stresses) && meter()) {
+      var st = d.lines.map(function (_, i) { return meter().cleanEntry(o.stresses[i]); });
+      if (st.some(Boolean)) d.stresses = st;
+    }
     return d;
   }
 
   function isEmpty(d) {
     return !d.title.trim() && !d.lines.some(function (l) { return l.trim(); }) &&
-      !STEPS.some(function (s) { return d.analysis[s.key].trim(); }) && !Object.keys(d.overrides).length;
+      !STEPS.some(function (s) { return d.analysis[s.key].trim(); }) && !Object.keys(d.overrides).length && !hasMarks(d);
   }
 
   function textToLines(text) { return String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n').slice(0, MAX_LINES); }
   function linesToText(lines) { return (lines || []).join('\n'); }
 
-  /* The counted reading of a poem. */
+  /* The counted reading of a poem. `count` is what the target is measured in: syllables, or words for a
+     form whose unit is 'words' (the diamante); `n` is always the syllables. */
   function counted(d) {
-    var out = [], i = 0;
+    var out = [], i = 0, byWords = F.get(d.form).unit === 'words', holds = F.get(d.form).holds;
     d.lines.forEach(function (text, at) {
       if (!text.trim()) return;
       var c = S.countLine(text, d.overrides);
       var t = F.target(d.form, i);
+      var count = byWords ? c.words.length : c.n;
       var row = {
         index: i, at: at, text: text, words: c.words, n: c.n, unsure: c.unsure,
-        target: t, status: F.status(t, c.n), rhyme: F.rhymeLetter(d.form, i),
+        count: count, unit: byWords ? 'words' : 'syllables', holds: holds && i < holds.length ? holds[i] : '',
+        target: t, status: F.status(t, count), rhyme: F.rhymeLetter(d.form, i),
         letter: F.get(d.form).acrostic ? F.letterCheck(d.title, i, text) : null,
         extra: F.lineCount(d.form, d.title) !== null && i >= F.lineCount(d.form, d.title)
       };
       out.push(row);
       i++;
     });
+    if (F.get(d.form).refrains) {
+      var rc = F.refrainCheck(d.form, out.map(function (r) { return r.text; }));
+      out.forEach(function (r) { r.refrain = rc[r.index] || null; });
+    }
     return out;
+  }
+
+  /* ---- stress marks (WE14) ---- */
+  function hasMarks(d) { return !!(d.stresses && d.stresses.some(Boolean)); }
+
+  /* The poem's counted rows with the marks read in: each row gains `wordMarks` (a string per word, '.' for a
+     syllable not marked), `marks` (the line's) and `meter` (PtMeter.name of them). */
+  function meterRows(d) {
+    var P = meter();
+    return counted(d).map(function (row) {
+      var entry = d.stresses && d.stresses[row.at];
+      var wm = P ? P.wordMarks(entry, row.words) : row.words.map(function (w) { return new Array(w.n + 1).join('.'); });
+      var marks = wm.join('');
+      row.wordMarks = wm; row.marks = marks;
+      row.meter = P ? P.name(marks) : null;
+      row.anyMark = /[\/x]/.test(marks);
+      return row;
+    });
+  }
+
+  function ensureStresses(d) {
+    if (!d.stresses || d.stresses.length !== d.lines.length) {
+      var old = d.stresses || [];
+      d.stresses = d.lines.map(function (_, i) { return old[i] || null; });
+    }
+  }
+  function tidy(d) { if (d.stresses && !d.stresses.some(Boolean)) delete d.stresses; }
+
+  /* Mark one syllable: ch is '/' (stressed), 'x' (unstressed) or '.' (not marked). `at` is the index in d.lines. */
+  function setMark(d, at, wordIndex, syllable, ch) {
+    var P = meter();
+    if (!P || at < 0 || at >= d.lines.length) return false;
+    var words = S.countLine(d.lines[at], d.overrides).words;
+    ensureStresses(d);
+    d.stresses[at] = P.setMark(d.stresses[at], words, wordIndex, syllable, ch);
+    tidy(d);
+    return true;
+  }
+  function clearLineMarks(d, at) {
+    if (!d.stresses) return;
+    d.stresses[at] = null;
+    tidy(d);
+  }
+  function clearAllMarks(d) { delete d.stresses; }
+
+  /* The poem's text changed: keep the marks of every line and word that is still there. */
+  function setLines(d, newLines) {
+    var old = d.lines, oldMarks = d.stresses || null;
+    d.lines = newLines;
+    var P = meter();
+    if (!P || !oldMarks) { delete d.stresses; return; }
+    var m = P.reconcile(old, oldMarks, newLines);
+    if (m) d.stresses = m; else delete d.stresses;
+  }
+  function marksJSON(d) { return JSON.stringify(d.stresses || null); }
+  function setMarksJSON(d, json) {
+    var v = null;
+    try { v = JSON.parse(json); } catch (e) { v = null; }
+    var P = meter();
+    if (Array.isArray(v) && P) {
+      var st = d.lines.map(function (_, i) { return P.cleanEntry(v[i]); });
+      if (st.some(Boolean)) { d.stresses = st; return; }
+    }
+    delete d.stresses;
   }
 
   /* An invented haiku and a model TPCASTT for it, written for this tool
@@ -121,6 +202,14 @@
     textToLines: textToLines,
     linesToText: linesToText,
     counted: counted,
+    meterRows: meterRows,
+    hasMarks: hasMarks,
+    setMark: setMark,
+    clearLineMarks: clearLineMarks,
+    clearAllMarks: clearAllMarks,
+    setLines: setLines,
+    marksJSON: marksJSON,
+    setMarksJSON: setMarksJSON,
     sample: sample
   };
 })(typeof window !== 'undefined' ? window : globalThis);
