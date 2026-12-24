@@ -75,7 +75,34 @@ const MEASURE = () => {
   loose.forEach(x => { const b = box(x); if (b.x < 0 || b.x + b.width > 1000 || b.y < 0 || b.y + b.height > 600) out.problems.push(`text "${x.textContent.slice(0, 20)}" outside the picture`); });
   for (let i = 0; i < loose.length; i++) for (let j = i + 1; j < loose.length; j++) if (hit(box(loose[i]), box(loose[j]))) out.problems.push(`"${loose[i].textContent.slice(0, 18)}" overlaps "${loose[j].textContent.slice(0, 18)}"`);
   const tiles = [...svg.querySelectorAll('.abt-tile .abt-bg')].map(box);
-  loose.forEach(x => { if (!x.closest('#tkey') && !x.closest('#thead') && !x.closest('#vhead')) return; tiles.forEach(t => { if (hit(box(x), t)) out.problems.push(`"${x.textContent.slice(0, 18)}" runs over a tile`); }); });
+  loose.forEach(x => { tiles.forEach(t => { if (hit(box(x), t)) out.problems.push(`"${x.textContent.slice(0, 18)}" runs over a tile`); }); });
+  /* the two markers and the two labels below the table keep room (3 px or more) from their box and from the tile beside them */
+  svg.querySelectorAll('.abt-markbox').forEach(mb => {
+    const b = box(mb);
+    [...svg.querySelectorAll('.abt-mark, .abt-marksub')].forEach(x => {
+      const tb = box(x);
+      if (Math.abs(tb.y - b.y) < b.height && tb.x >= b.x - 1 && tb.x <= b.x + b.width && (tb.x < b.x + 3 || tb.x + tb.width > b.x + b.width - 3)) out.problems.push(`marker text "${x.textContent}" is within 3 px of its box`);
+    });
+  });
+  svg.querySelectorAll('.abt-stub').forEach(x => {
+    const tb = box(x), la = svg.querySelector('.abt-tile[data-z="57"] .abt-bg');
+    if (la && tb.y < box(la).y + box(la).height && tb.y + tb.height > box(la).y && tb.x + tb.width > box(la).x - 6) out.problems.push(`label "${x.textContent}" is within 6 px of the first tile`);
+  });
+  /* the dots note in period 1's gap: every line whole inside the gap's own box (row 1, columns 2 to 7), measured by its own ink */
+  svg.querySelectorAll('.abt-note').forEach(x => {
+    const b = box(x);
+    if (b.x < 52 + 118 || b.x + b.width > 52 + 7 * 118 || b.y < 124 || b.y + b.height > 124 + 112 - 2) out.problems.push(`the note line "${x.textContent.slice(0, 20)}" is not whole inside its gap (${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)})`);
+  });
+  /* the chosen tile's ring covers no text of the tile */
+  const ring = svg.querySelector('.abt-ring');
+  if (ring && ring.getAttribute('visibility') === 'visible') {
+    const rx = +ring.getAttribute('x') + 1.75, ry = +ring.getAttribute('y') + 1.75, rw = +ring.getAttribute('width') - 3.5, rh = +ring.getAttribute('height') - 3.5;
+    svg.querySelectorAll('.abt-tile').forEach(g => {
+      const bb = box(g.querySelector('.abt-bg'));
+      if (Math.abs(bb.x - (+ring.getAttribute('x') + 1)) > 0.6 || Math.abs(bb.y - (+ring.getAttribute('y') + 1)) > 0.6) return;
+      g.querySelectorAll('text').forEach(x => { if (!x.textContent) return; const tb = box(x); if (tb.x < rx || tb.y < ry || tb.x + tb.width > rx + rw || tb.y + tb.height > ry + rh) out.problems.push(`the ring covers "${x.textContent}"`); });
+    });
+  }
   return out;
 };
 const FITS = () => {
@@ -164,8 +191,8 @@ try {
   eq(await key('ArrowRight'), 103, 'nothing to the right of lawrencium: stays');
   eq(await page.evaluate(() => document.querySelectorAll('#tsvg .abt-tile[tabindex="0"]').length), 1, 'still one tab stop');
   eq(await page.evaluate(() => getComputedStyle(document.querySelector('#tsvg .abt-tile[data-z="103"] .abt-focus')).stroke !== 'rgba(0, 0, 0, 0)'), true, 'the focus ring shows');
-  eq(await page.evaluate(() => document.querySelector('#tsvg .abt-tile[data-z="103"] .abt-ring').getAttribute('visibility')), 'visible', 'the chosen tile is ringed');
-  eq(await page.evaluate(() => document.querySelectorAll('#tsvg .abt-ring[visibility="visible"]').length), 1, 'only one ring');
+  eq(await page.evaluate(() => { const r = document.getElementById('tring'), b = document.querySelector('#tsvg .abt-tile[data-z="103"] .abt-bg'); return [r.getAttribute('visibility'), +r.getAttribute('x') + 1 === +b.getAttribute('x'), +r.getAttribute('y') + 1 === +b.getAttribute('y')]; }), ['visible', true, true], 'the chosen tile is ringed, the ring just outside it');
+  eq(await page.evaluate(() => document.querySelectorAll('#tsvg .abt-ring').length), 1, 'one ring');
   ok(/Lawrencium, 103/.test(await text('#tHead1')), 'the heading names it');
   ok(/\[266\]/.test(await text('#tHead2')) && /longest-lived/.test(await text('#tHead2')), 'and says what the bracketed mass is');
   /* click */
@@ -176,7 +203,7 @@ try {
   ok(await page.evaluate(() => !document.getElementById('buildIt').disabled), 'Build it is on for iron');
   await choose(37);
   ok(await page.evaluate(() => document.getElementById('buildIt').disabled), 'Build it is off for rubidium');
-  ok(/1 to 36/.test(await text('#buildWhy')) && /rubidium/.test(await text('#buildWhy')), 'and the page says why: ' + (await text('#buildWhy')));
+  eq(await text('#buildWhy'), 'The Builder stops at krypton (36).', 'and the page says why, with no shell count');
   await choose(118);
   ok(await page.evaluate(() => document.getElementById('buildIt').disabled), 'off for oganesson too');
   await choose(26);
@@ -229,7 +256,8 @@ try {
     const exp = await page.evaluate(t => { const P = PeriodicTable, tr = P.trend(t); return tr.kind === 'family' ? P.FAMILIES.map(f => f.name) : tr.kind === 'number' ? tr.labels.concat(['no value']) : tr.cats.concat(['no value']); }, tr);
     ok(exp.every(l => info.keyTexts.some(k => k.indexOf(l) === 0 || k === l)), tr + ': the key lists ' + exp.length + ' entries');
     ok(info.keyTexts.length === (tr === 'family' ? 11 : 1 + exp.length), tr + ': and nothing else (' + info.keyTexts.length + ' texts)');
-    eq(info.note, await page.evaluate(t => PeriodicTable.SENTENCES[t], tr), tr + ': the sentence under it');
+    eq(info.note, await page.evaluate(t => PeriodicTable.SHORT[t], tr), tr + ': the short sentence under the table');
+    eq(await text('#tFull'), await page.evaluate(t => PeriodicTable.SENTENCES[t], tr), tr + ': the whole sentence on the page');
     if (tr !== 'family') ok(info.patterns >= 13, tr + ': patterns are defined');
   }
   /* the chosen value, large, in the second heading line */
@@ -297,7 +325,7 @@ try {
   const heads = await page.evaluate(() => [...document.querySelectorAll('#vsvg .abt-gs')].map(t => t.textContent));
   eq(heads, ['1 dot', '2 dots', '3 dots', '4 dots', '5 dots', '6 dots', '7 dots', '8 dots (He 2)', 'Period'], 'column heads count the dots');
   ok(/drawing rule/.test(await page.evaluate(() => [...document.querySelectorAll('#vsvg .abt-note')].map(t => t.textContent).join(' '))), 'the page says dot placement is a drawing rule');
-  ok(/outer shell/.test(await text('#vNote')), 'with a sentence on valence electrons');
+  ok(/outer-shell/.test(await text('#vNote')) && /not hydrogen/.test(await text('#vNote')) && /main group/.test(await text('#vNote')), 'with a sentence on valence electrons, main groups and hydrogen');
   await choose(15);
   eq(await text('#vHead1'), 'Phosphorus, 15, group 15', 'phosphorus');
   eq(await text('#vHead2'), '5 valence electrons, drawn as 5 dots', 'five dots');
@@ -311,7 +339,7 @@ try {
   eq(await vkey('ArrowUp'), 12, 'Up from calcium is magnesium');
   eq(await vkey('End'), 18, 'End is argon');
   await choose(26);
-  ok(await page.evaluate(() => document.getElementById('buildIt').disabled === false), 'Build it works from Valence (iron chosen)');
+  ok(await page.evaluate(() => document.getElementById('buildIt').disabled === true) && await text('#vHead1') === 'Choose an element' && /hydrogen to calcium/.test(await text('#buildWhy')), 'iron chosen in Valence: the heading and Build it agree (choose an element)');
   await choose(15);
   await page.click('#buildIt'); await settle(page, 150);
   eq(await page.evaluate(() => [window.abv.V.view, window.ab.atom.p, window.ab.atom.n, window.ab.atom.e]), ['builder', 15, 16, 15], 'Build it from Valence: phosphorus-31');
@@ -324,6 +352,72 @@ try {
   ok(/prediction is open/.test(await text('#shareNote')), 'and says why');
   await page.keyboard.press('t'); eq((await V()).view, 'builder', 'nor does T');
   await page.evaluate(() => window.gate.close ? window.gate.close() : null);
+
+  /* ── fix pass 1: spelling, decimals, focus, announcements, wording ── */
+  await view('table'); await trend('en'); await settle(page, 100);
+  eq(await page.evaluate(() => [...document.querySelectorAll('#tsvg .abt-tile .abt-val')].map(t => t.textContent).filter(x => !/^\d\.\d\d$/.test(x) && x !== '—')), [], 'electronegativity: every tile has two decimals (or the dash for no value)');
+  await choose(43); eq(await text('#tHead2'), 'Electronegativity: 1.90', 'and the heading says 1.90 for technetium, as the tile does');
+  eq(await page.evaluate(() => document.querySelector('#tsvg .abt-tile[data-z="43"] .abt-val').textContent), '1.90', 'the tile says 1.90');
+  for (const v of ['builder', 'table', 'valence']) {
+    await view(v); await settle(page, 80);
+    for (const tr of (v === 'table' ? TRENDS : ['family'])) {
+      if (v === 'table') await trend(tr);
+      const seen = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label],[title]')].map(e => (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '')), ...[...document.querySelectorAll('#tsvg text, #vsvg text')].map(t => t.textContent), document.title].join(' '));
+      ok(!/colou?r/i.test(seen.replace(/color/gi, '')), `${v}/${tr}: American spelling everywhere the user reads or hears`);
+    }
+  }
+  eq(await page.evaluate(() => document.querySelector('label[for="trendSel"]').textContent), 'Color by', 'the label reads Color by');
+  await view('valence'); await choose(1);
+  eq(await page.evaluate(() => window.abv.describeView()), 'Valence dots. Chosen: Hydrogen, 1 valence electron.', 'the snapshot caption: one valence electron, singular');
+  eq(await text('#vHead2'), '1 valence electron, drawn as 1 dot', 'and the heading');
+  ok(await page.evaluate(() => ['preview', 'print'].every(id => document.getElementById(id).hidden)), 'Valence: Print worksheet and Preview pages are left out (they print the Builder\'s sheet)');
+  await view('table');
+  ok(await page.evaluate(() => ['preview', 'print'].every(id => document.getElementById(id).hidden)), 'Table: the same');
+  await view('builder');
+  ok(await page.evaluate(() => ['preview', 'print'].every(id => !document.getElementById(id).hidden)), 'Builder: both there');
+  /* the announcement on reopening with a trend on */
+  await view('table'); await trend('ie'); await view('builder'); await settle(page, 50);
+  await page.evaluate(() => window.abv.setView('table')); await settle(page, 450);
+  ok(/first ionization energy/i.test(await page.evaluate(() => [...document.querySelectorAll('[aria-live]')].map(e => e.textContent).join(' '))) && !/by family/i.test(await page.evaluate(() => [...document.querySelectorAll('[aria-live]')].map(e => e.textContent).join(' '))), 'reopening the Table with a trend on announces that trend, not "by family"');
+  await trend('family');
+  /* focus: after Build it and after the row's Builder button it is on the Builder's first control, never nowhere */
+  await view('table'); await choose(26);
+  await page.click('#buildIt'); await settle(page, 100);
+  eq(await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body && a.closest('#panel') !== null; }), true, 'after Build it focus is in the Builder\'s column');
+  await view('table');
+  await page.click('#viewsPanel button[data-view="builder"]'); await settle(page, 100);
+  eq(await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body && a.closest('#panel') !== null; }), true, 'after the row\'s Builder button focus is in the Builder\'s column');
+  await page.click('#viewsHead button[data-view="table"]'); await settle(page, 100);
+  eq(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('abt-tile')), true, 'a view button hands focus to the chosen tile');
+  await view('builder');
+  /* the Builder fullscreen has the view buttons too */
+  await page.click('#full'); await settle(page, 500);
+  ok(await page.evaluate(() => { const b = document.querySelector('#viewsSide button[data-view="table"]'); const r = b.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight; }), 'the Builder fullscreen has the view buttons in the window');
+  await page.click('#viewsSide button[data-view="table"]'); await settle(page, 300);
+  eq((await V()).view, 'table', 'and they work (Table opens from the fullscreen Builder)');
+  ok(await page.evaluate(() => document.getElementById('tstage').getBoundingClientRect().bottom <= innerHeight + 1), 'still fullscreen, the table inside the window');
+  await page.evaluate(() => window.mounted.stage.exit()); await settle(page, 300);
+  await view('builder');
+
+  /* the header's view buttons lie on nothing, at any width from 360 to 1920, in both fonts' run */
+  for (const w of [360, 480, 640, 800, 1024, 1280, 1600, 1920]) {
+    const pw = await prepPage(browser, BASE, { width: w, height: 800 });
+    await pw.goto(URL_PAGE); await settle(pw, 200);
+    for (const v of ['builder', 'table', 'valence']) {
+      await pw.evaluate(x => window.abv.setView(x), v); await settle(pw, 100);
+      const hit = await pw.evaluate(() => {
+        const sw = document.getElementById('viewsHead').getBoundingClientRect(), bad = [];
+        document.querySelectorAll('.app-header .back-link, .app-header h1, .app-header .sub').forEach(e => {
+          const rg = document.createRange(); rg.selectNodeContents(e);
+          [...rg.getClientRects()].forEach(r => { if (r.width > 0 && r.left < sw.right && r.right > sw.left && r.top < sw.bottom && r.bottom > sw.top) bad.push(e.className || e.tagName); });
+        });
+        return { bad, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      eq(hit.bad, [], `${w}px ${v}: the header's view buttons cover no text`);
+      ok(hit.sideways <= 0, `${w}px ${v}: no sideways scroll`);
+    }
+    await pw.close();
+  }
 
   /* ── sizes, fonts, fullscreen ── */
   for (const [w, h] of [[1280, 720], [1024, 768], [1920, 1080]]) {
@@ -342,6 +436,9 @@ try {
         }
       }
       ok(await pg.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${w}x${h} ${v}: no sideways scroll`);
+      const fonts = await pg.evaluate(() => ({ note: parseFloat(getComputedStyle(document.getElementById('vNote')).fontSize), why: parseFloat(getComputedStyle(document.getElementById('buildWhy')).fontSize), sel: document.getElementById('trendSel').hidden ? 0 : document.getElementById('trendSel').getBoundingClientRect().bottom, btn: document.getElementById('buildIt').getBoundingClientRect().bottom }));
+      ok(fonts.note >= 24 && fonts.why >= 24, `${w}x${h} ${v}: the sentence under the table and the Build it reason are ${fonts.note} and ${fonts.why} px (24 or more)`);
+      if (w < 1920) ok(fonts.btn <= h && fonts.sel <= h, `${w}x${h} ${v}: the control row (Color by, Build it) is in the window without a scroll`);
       /* fullscreen: everything the class needs inside the window, before and after a trend and the longest name */
       await pg.click('#full'); await settle(pg, 600);
       for (const step of v === 'table' ? [['family', 6], ['en', 105], ['metallic', 118], ['ie', 59]] : [['family', 12], ['family', 15]]) {

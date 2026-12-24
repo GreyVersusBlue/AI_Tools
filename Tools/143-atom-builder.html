@@ -30,7 +30,7 @@
      p, n and e, and draws what identify() says about them.
 
      The stage is one 900 by 600 SVG. The top 340: the atom on the left, a Bohr-style picture (a proton
-     has a plus sign and a plain outline, a neutron no sign and a dotted outline, so colour is never the
+     has a plus sign and a plain outline, a neutron no sign and a dotted outline, so color is never the
      only signal; the electron shells are rings with the electrons spaced evenly, each with a minus sign);
      to its right the element as a chemist writes it (mass number, atomic number, symbol, charge) with its
      name and whether it is an atom or an ion, and under that the two notes the spec asks for (not to
@@ -39,9 +39,9 @@
      the whole width. THE SPEC PUT THE TABLE IN THE RIGHT 360 PX; eighteen columns there are 20 px each,
      too small to read or to click, so it runs the full 900 (part 2's call, in HISTORY). Each tile is a
      button (role="button", in reading order, Enter or Space) with its atomic number, symbol and atomic
-     mass, coloured AND hatched by family; the current element is ringed and aria-current. The gap in
+     mass, colored AND hatched by family; the current element is ringed and aria-current. The gap in
      period 1 holds the particle key; the gap in periods 2 and 3 holds the element's atomic mass and family.
-     "Highlight family" keeps one family's colour and hatching and turns the rest plain.
+     "Highlight family" keeps one family's color and hatching and turns the rest plain.
      Electrons are drawn still: no orbiting, so reduced motion needs nothing.
 
      Every line of text on the stage is measured as it is drawn (fitText, wrapText), never guessed, so it
@@ -74,13 +74,13 @@
      so the cap is 14rem. */
   #preset { max-width: 14rem; }
 
-  /* the picture's own colours, scoped to the picture and the legend (no new :root tokens). Each family has
-     a fill and a hatching, so a family is never told by colour alone. */
+  /* the picture's own colors, scoped to the picture and the legend (no new :root tokens). Each family has
+     a fill and a hatching, so a family is never told by color alone. */
   #svg, .ab-fam { --ab-proton: #c0392b; --ab-proton-sign: #ffffff; --ab-neutron: #d5d9df; --ab-neutron-edge: #2b2f36;
     --ab-electron: #1f5fa8; --ab-electron-sign: #ffffff; --ab-ring: var(--line-strong); --ab-hatch: rgba(0, 0, 0, 0.32);
     --ab-f-alkali: #f6c6c0; --ab-f-alkaline-earth: #f8d9a8; --ab-f-transition: #efe39a; --ab-f-post-transition: #cbe5bb;
     --ab-f-metalloid: #b9e1db; --ab-f-nonmetal: #c6daf3; --ab-f-halogen: #dccdf0; --ab-f-noble: #f0cbe2; }
-  /* no dark-theme colours: the stage is a .paper-sheet, white in the dark theme too, so the colours above are the only set (AI-462) */
+  /* no dark-theme colors: the stage is a .paper-sheet, white in the dark theme too, so the colors above are the only set (AI-462) */
   #svg text { font-size: 22px; fill: var(--ink); }
   #svg .ab-note { font-size: 28px; fill: var(--muted); }
   #svg .ab-symbol { font-size: 88px; font-weight: 700; }
@@ -147,16 +147,20 @@
   .ab-views .sim-btn { min-height: 40px; padding: 0.25rem 0.8rem; font-size: 1.05rem; }
   .ab-views .sim-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .ab-views .sim-btn[aria-pressed="true"]::before { content: "\2713\00a0"; }
-  .ab-views--head { position: absolute; right: 0; top: 1.6rem; }
+  .ab-views--head { position: absolute; right: 0; top: 0; }
   .ab-stage2 { box-sizing: border-box; --ab-hatch: rgba(0, 0, 0, 0.32); position: relative; justify-self: center; width: min(100%, 1100px); min-width: 0;
     border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
   .ab-stage2 > svg { display: block; width: 100%; height: auto; }
   .ab-stage2 svg text { font-family: system-ui, sans-serif; fill: var(--ink); }
   .sim-app.ab-wide { grid-template-columns: minmax(0, 1fr); }
   .ab-vbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; min-width: 0; }
-  .ab-vbar > .ab-vnote { flex: 1 1 100%; margin: 0; font-size: 1rem; line-height: 1.4; max-width: 72rem; }
-  .sim-app.ab-wide.is-fullscreen .ab-vbar > .ab-vnote { max-width: none; }
-  .ab-vbar .ab-why { flex: 1 1 14rem; margin: 0; font-size: 1rem; line-height: 1.3; color: var(--muted); min-width: 0; }
+  .ab-vnote { margin: 0; font-size: 1.5rem; line-height: 1.3; }
+  .ab-full { margin: 0 0 0.8rem; font-size: 1.05rem; }
+  /* the control row stands above the table, so Color by is in the window without a scroll */
+  .sim-app.ab-wide #tpanel { order: -1; }
+  .ab-views--panel { display: none; }
+  .sim-app.is-fullscreen .ab-views--panel { display: inline-flex; order: -2; }
+  .ab-vbar .ab-why { flex: 1 1 14rem; margin: 0; font-size: 1.5rem; line-height: 1.3; color: var(--muted); min-width: 0; }
   .ab-vbar label { font-size: 1.1rem; font-weight: 600; }
   .ab-vbar select { min-height: 44px; font: inherit; font-size: 1.1rem; padding: 0.3rem 0.5rem; background: var(--card); color: var(--ink);
     border: 1px solid var(--line-strong); border-radius: 6px; max-width: 100%; }
@@ -169,17 +173,17 @@
   .abt-bg { stroke: var(--line-strong); stroke-width: 1; }
   .abt-hatch { stroke: none; }
   .abt-tile text { paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
-  #tsvg .abt-z, #vsvg .abt-z { font-size: 13px; }
+  #tsvg .abt-z, #vsvg .abt-z { font-size: 14px; }
   #tsvg .abt-sym { font-size: 26px; font-weight: 700; }
-  #tsvg .abt-val { font-size: 13px; }
+  #tsvg .abt-val { font-size: 14px; }
   #tsvg .abt-h, #vsvg .abt-h { font-size: 27px; }
   #tsvg .abt-h.abt-b, #vsvg .abt-h.abt-b { font-weight: 700; }
-  #tsvg .abt-key, #vsvg .abt-key { font-size: 15px; }
+  #tsvg .abt-key, #vsvg .abt-key { font-size: 16px; }
   #tsvg .abt-keytitle { font-size: 17px; font-weight: 700; }
-  #tsvg .abt-mark { font-size: 14px; font-weight: 700; }
-  #tsvg .abt-marksub { font-size: 13px; }
+  #tsvg .abt-mark { font-size: 12px; font-weight: 700; }
+  #tsvg .abt-marksub { font-size: 12px; }
   #tsvg .abt-stub { font-size: 15px; }
-  .abt-ring { fill: none; stroke: var(--ink); stroke-width: 4; }
+  .abt-ring { fill: none; stroke: var(--ink); stroke-width: 3.5; pointer-events: none; }
   .abt-focus { fill: none; stroke: transparent; stroke-width: 3; stroke-dasharray: 5 3; }
   .abt-tile:focus-visible .abt-focus { stroke: var(--accent); }
   #vsvg .abt-sym { font-size: 36px; font-weight: 700; }
@@ -197,7 +201,7 @@
   .sim-app.ab-wide.is-fullscreen { display: flex; flex-direction: column; gap: 0.5rem; }
   .sim-app.ab-wide.is-fullscreen .ab-stage2 { flex: 1 1 0; min-height: 0; width: 100%; display: flex; }
   .sim-app.ab-wide.is-fullscreen .ab-stage2 > svg { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0; min-width: 0; }
-  .sim-app.ab-wide.is-fullscreen .ab-vbar { flex: 0 0 auto; }
+  .sim-app.ab-wide.is-fullscreen .ab-vbar, .sim-app.ab-wide.is-fullscreen .ab-vnote { flex: 0 0 auto; }
 
   /* the worksheet, on paper only (#printArea.pk-paper is black on white) */
   .ab-sheet-h { margin: 0.12in 0 0.06in; font-size: 12pt; }
@@ -253,13 +257,14 @@
       <svg id="vsvg" viewBox="0 0 1000 600" role="group" aria-label="Valence electrons as Lewis dots, hydrogen to calcium" hidden></svg>
     </div>
     <div id="panel" class="sim-side">
+      <div class="ab-views ab-views--panel" id="viewsSide" role="group" aria-label="View"></div>
       <div id="ctl"></div>
       <div id="outs"></div>
       <fieldset class="ab-fam" id="famBox">
         <legend>Families</legend>
         <label for="famSel">Highlight family</label>
         <select id="famSel"></select>
-        <ul class="ab-legend" id="legend" aria-label="Key to the families' colours and hatching"></ul>
+        <ul class="ab-legend" id="legend" aria-label="Key to the families' colors and hatching"></ul>
       </fieldset>
       <p class="ab-note-side">Click an element on the table (or Tab to it and press Enter) to build its common isotope.</p>
       <p class="ab-note-side">On a stepper, the Left and Right arrow keys and the + and − keys take one away or add one.</p>
@@ -268,20 +273,21 @@
     <div id="tpanel" class="ab-vbar" hidden>
       <div class="ab-views" id="viewsPanel" role="group" aria-label="View"></div>
       <button type="button" class="sim-btn" id="buildIt">Build it</button>
-      <label for="trendSel" id="trendLab">Colour by</label>
+      <label for="trendSel" id="trendLab">Color by</label>
       <select id="trendSel"></select>
       <p class="ab-why" id="buildWhy"></p>
-      <p class="ab-vnote" id="vNote"></p>
     </div>
+    <p class="ab-vnote" id="vNote"></p>
   </div>
   <section class="ab-about" id="tAbout" aria-labelledby="tAboutH" hidden>
+    <p id="tFull" class="ab-full"></p>
     <h2 id="tAboutH">Where these numbers come from</h2>
     <ul>
       <li><strong>Mass:</strong> CIAAW's abridged standard atomic weights (ciaaw.org). A number in square brackets, such as [97] for technetium, is not a weight: those elements have no stable isotope and no standard atomic weight, so the number is the mass number (protons plus neutrons) of the longest-lived isotope known.</li>
       <li><strong>Radius:</strong> one set for the whole table, the covalent radius of Cordero and others (Dalton Transactions, 2008): roughly half the distance between the nuclei of two bonded atoms, in picometres, from a survey of crystal structures, for elements 1 to 96. Carbon is its sp3 value and manganese, iron and cobalt their low-spin values.</li>
       <li><strong>Electronegativity:</strong> the Pauling scale as school charts and WebElements print it (Allred's 1961 revision), kept only where two compilations agree; a few heavy elements differ in the CRC Handbook.</li>
       <li><strong>First ionization energy:</strong> NIST Atomic Spectra Database, for the neutral atom, in kJ/mol (from eV), for elements 1 to 103. NIST marks praseodymium, protactinium, fermium and mendelevium as estimates.</li>
-      <li><strong>No value</strong> (its own pattern on the table) means nobody has an accepted number: never a zero, never a guess.</li>
+      <li><strong>No value</strong> (its own pattern on the table) means our sources give none, or do not agree: never a zero, never a guess.</li>
       <li><strong>Where the families are disputed:</strong> hydrogen is a nonmetal; zinc, cadmium and mercury are transition metals; polonium is a post-transition metal and astatine a halogen; lanthanum to lutetium and actinium to lawrencium are the two rows below, with a marker in group 3 (IUPAC's 2021 recommendation puts lutetium and lawrencium in group 3 instead); elements 109 to 118 are "properties not known".</li>
     </ul>
   </section>
@@ -799,7 +805,7 @@
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
 
-  /* ── the worksheet: three blank Bohr diagrams, the counting table, periods 1-4 blank for colouring ── */
+  /* ── the worksheet: three blank Bohr diagrams, the counting table, periods 1-4 blank for coloring ── */
   function atomLabel(t) {
     var a = M.identify(t);
     return a.isotopeName + (a.charge ? ' ion, charge ' + M.chargeText(a.charge) : ' atom');
@@ -821,7 +827,7 @@
     var box = document.createElement('div');
     box.className = 'ab-ptable';
     var h = document.createElement('h2'); h.className = 'ab-sheet-h';
-    h.textContent = 'The first 36 elements: colour each family, and colour its box in the key';
+    h.textContent = 'The first 36 elements: color each family, and color its box in the key';
     box.appendChild(h);
     var W = 18 * 40, H = 4 * 44;
     var s = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'A blank table of the first 36 elements, periods 1 to 4, each with its symbol and atomic number' }, box);
@@ -904,7 +910,7 @@
     title: 'Share this atom',
     noun: 'this atom',
     filename: 'atom-builder',
-    note: 'The protons, neutrons and electrons, whether the shells show, the highlighted family, and the view (Builder, Table or Valence) with its colouring and chosen element travel in the link.',
+    note: 'The protons, neutrons and electrons, whether the shells show, the highlighted family, and the view (Builder, Table or Valence) with its coloring and chosen element travel in the link.',
     onMessage: say
   });
   /* a question that is up has veiled the picture: a link would carry the very atom it hides */
@@ -952,7 +958,7 @@
     return V.trend === 'metallic' ? 'cat-' + v : '';
   }
 
-  var tCells = {}, tBuilt = false, gHead, gKey2, gMarks, gTiles;
+  var tCells = {}, tBuilt = false, gHead, gKey2, gMarks, gTiles, tRing, vRing;
   function tailOf(sym) { return /[gjpqy]/.test(sym); }
   function buildTableView() {
     makeDefs2(tsvg, 'abt-');
@@ -960,30 +966,30 @@
     gTiles = el('g', { id: 'tcells', role: 'group', 'aria-label': 'Elements, one tab stop: arrow keys move from element to element' }, tsvg);
     gKey2 = el('g', { id: 'tkey', 'aria-hidden': 'true' }, tsvg);
     gHead = el('g', { id: 'thead', 'aria-hidden': 'true' }, tsvg);
+    tRing = el('rect', { id: 'tring', rx: 5, 'class': 'abt-ring', visibility: 'hidden', 'aria-hidden': 'true' }, tsvg);
     PT.ELEMENTS.forEach(function (e) {
       var x = tcol(e.col), y = trow(e.row), tail = tailOf(e.symbol);
       var g = el('g', { 'class': 'abt-tile', role: 'button', tabindex: '-1', 'data-z': e.z }, gTiles);
       var bg = el('rect', { x: x, y: y, width: TX.TW, height: TX.TH, rx: 4, 'class': 'abt-bg' }, g);
       var hatch = el('rect', { x: x, y: y, width: TX.TW, height: TX.TH, rx: 4, 'class': 'abt-hatch' }, g);
-      var tz = el('text', { x: x + 3, y: y + 13, 'class': 'abt-z', 'aria-hidden': 'true' }, g, String(e.z));
-      var sym = el('text', { x: x + TX.TW / 2, y: y + 36 - (tail ? 2 : 0), 'text-anchor': 'middle', 'class': 'abt-sym', 'aria-hidden': 'true' }, g, e.symbol);
-      var val = el('text', { x: x + TX.TW / 2, y: y + 50, 'text-anchor': 'middle', 'class': 'abt-val', 'aria-hidden': 'true' }, g, '');
-      var ring = el('rect', { x: x + 2.5, y: y + 2.5, width: TX.TW - 5, height: TX.TH - 5, rx: 3, 'class': 'abt-ring', visibility: 'hidden' }, g);
+      var tz = el('text', { x: x + 3, y: y + 14, 'class': 'abt-z', 'aria-hidden': 'true' }, g, String(e.z));
+      var sym = el('text', { x: x + TX.TW / 2, y: y + 36 - (tail ? 3 : 0), 'text-anchor': 'middle', 'class': 'abt-sym', 'aria-hidden': 'true' }, g, e.symbol);
+      var val = el('text', { x: x + TX.TW / 2, y: y + 51, 'text-anchor': 'middle', 'class': 'abt-val', 'aria-hidden': 'true' }, g, '');
       el('rect', { x: x - 1, y: y - 1, width: TX.TW + 2, height: TX.TH + 2, rx: 5, 'class': 'abt-focus' }, g);
-      tCells[e.z] = { g: g, bg: bg, hatch: hatch, z: tz, sym: sym, val: val, ring: ring, e: e };
+      tCells[e.z] = { g: g, bg: bg, hatch: hatch, z: tz, sym: sym, val: val, e: e };
       squeezeText(sym, TX.TW - 4, 24);
     });
     /* the markers in group 3 of periods 6 and 7, and the labels of the two rows below */
     PT.MARKERS.forEach(function (m) {
       var x = tcol(m.col), y = trow(m.row);
       el('rect', { x: x, y: y, width: TX.TW, height: TX.TH, rx: 4, 'class': 'abt-markbox' }, gMarks);
-      el('text', { x: x + TX.TW / 2, y: y + 24, 'text-anchor': 'middle', 'class': 'abt-mark' }, gMarks, m.text);
+      el('text', { x: x + TX.TW / 2, y: y + 26, 'text-anchor': 'middle', 'class': 'abt-mark' }, gMarks, m.text);
       el('text', { x: x + TX.TW / 2, y: y + 42, 'text-anchor': 'middle', 'class': 'abt-marksub' }, gMarks, m.sub);
     });
     [[8, 'Lanthanides', '57–71'], [9, 'Actinides', '89–103']].forEach(function (r) {
       var x = tcol(1) + 4, y = trow(r[0]);
-      fitText(el('text', { x: x, y: y + 24, 'class': 'abt-stub abt-b' }, gMarks, r[1]), 2 * TX.PX - 12, 11).style.fontWeight = '700';
-      fitText(el('text', { x: x, y: y + 44, 'class': 'abt-stub' }, gMarks, r[2] + ' ↓'), 2 * TX.PX - 12, 11);
+      fitText(el('text', { x: x, y: y + 24, 'class': 'abt-stub abt-b' }, gMarks, r[1]), 2 * TX.PX - 26, 11).style.fontWeight = '700';
+      fitText(el('text', { x: x, y: y + 44, 'class': 'abt-stub' }, gMarks, r[2] + ' ↓'), 2 * TX.PX - 26, 11);
     });
     tBuilt = true;
   }
@@ -999,11 +1005,16 @@
     c.val.textContent = tr.kind === 'family' ? PT.massShort(e) : tr.kind === 'category' ? '' : v === null ? '\u2014' : PT.formatValue(V.trend, v);
     c.g.setAttribute('aria-label', PT.spoken(e, V.trend));
   }
+  /* the chosen tile's ring is one rectangle drawn last and just outside the tile, so it never covers a number or a symbol */
+  function placeRing(ring, x, y, w, h) {
+    ring.setAttribute('x', r2(x - 1)); ring.setAttribute('y', r2(y - 1)); ring.setAttribute('width', r2(w + 2)); ring.setAttribute('height', r2(h + 2));
+    ring.setAttribute('visibility', 'visible');
+  }
   function paintSel(prev) {
-    if (!prev) Object.keys(tCells).forEach(function (z) { tCells[z].ring.setAttribute('visibility', 'hidden'); tCells[z].g.setAttribute('tabindex', '-1'); tCells[z].g.removeAttribute('aria-current'); });
-    if (prev && tCells[prev]) { tCells[prev].ring.setAttribute('visibility', 'hidden'); tCells[prev].g.setAttribute('tabindex', '-1'); tCells[prev].g.removeAttribute('aria-current'); }
+    if (!prev) Object.keys(tCells).forEach(function (z) { tCells[z].g.setAttribute('tabindex', '-1'); tCells[z].g.removeAttribute('aria-current'); });
+    if (prev && tCells[prev]) { tCells[prev].g.setAttribute('tabindex', '-1'); tCells[prev].g.removeAttribute('aria-current'); }
     var c = tCells[V.sel];
-    if (c) { c.ring.setAttribute('visibility', 'visible'); c.g.setAttribute('tabindex', '0'); c.g.setAttribute('aria-current', 'true'); }
+    if (c) { placeRing(tRing, tcol(c.e.col), trow(c.e.row), TX.TW, TX.TH); c.g.setAttribute('tabindex', '0'); c.g.setAttribute('aria-current', 'true'); }
   }
   /* the two lines at the top: who is chosen and what is known of it */
   function paintHead() {
@@ -1022,12 +1033,12 @@
     clear(gKey2);
     var tr = PT.trend(V.trend);
     if (tr.kind !== 'family') { paintTrendKey(tr); return; }
-    var x0 = tcol(3) + 4, y0 = trow(2) + 2, colW = 5 * TX.PX - 2, rowH = 18.5;
+    var x0 = tcol(3) + 4, y0 = trow(2) + 1, colW = 5 * TX.PX - 2, rowH = 19;
     PT.FAMILIES.forEach(function (f, i) {
       var cx = x0 + (i < 6 ? 0 : colW), cy = y0 + (i < 6 ? i : i - 6) * rowH;
       el('rect', { x: cx, y: cy, width: 28, height: 14, rx: 2, 'class': 'abt-bg', style: 'fill:' + f.fill }, gKey2);
       el('rect', { x: cx, y: cy, width: 28, height: 14, rx: 2, 'class': 'abt-hatch', fill: 'url(#abt-' + f.id + ')' }, gKey2);
-      fitText(el('text', { x: cx + 34, y: cy + 12, 'class': 'abt-key' }, gKey2, f.name), colW - 40, 11);
+      fitText(el('text', { x: cx + 34, y: cy + 12.5, 'class': 'abt-key' }, gKey2, f.name), colW - 40, 11);
     });
   }
   /* the numeric key: seven steps, light to dark, each with its range; and "no value" with its own pattern */
@@ -1048,9 +1059,11 @@
   function paintTable() {
     PT.ELEMENTS.forEach(function (e) { paintTile(tCells[e.z]); });
     paintHead(); paintKey();
-    $('vNote').textContent = PT.SENTENCES[V.trend];
+    setNotes(PT.SHORT[V.trend], PT.SENTENCES[V.trend]);
     trendSel.value = V.trend;
   }
+  /* the one sentence the view has room for at 24 px, and the whole of it on the page under the table */
+  function setNotes(short, full) { $('vNote').textContent = short; $('tFull').textContent = full; }
   var TREND_IDS = PT.TRENDS.map(function (t) { return t.id; });
   var trendSel = $('trendSel');
   PT.TRENDS.forEach(function (t) {
@@ -1061,17 +1074,17 @@
     if (!PT.trend(id) || id === V.trend && !quiet) return;
     V.trend = id;
     if (V.view === 'table') paintTable();
-    if (!quiet) announcer.announce('Coloured by ' + PT.trend(id).label.toLowerCase() + '. ' + PT.SENTENCES[id]);
+    if (!quiet) announcer.announce('Colored by ' + PT.trend(id).label.toLowerCase() + '. ' + PT.SHORT[id]);
   }
-  function paintAll() { if (V.view === 'table') paintTable(); if (V.view === 'valence') { paintVHead(); paintVSel(null); } updateBuild(); }
+  function paintAll() { if (V.view === 'table') paintTable(); if (V.view === 'valence') { paintVHead(); paintVSel(); } updateBuild(); }
   function describeView() {
     if (V.view !== 'valence') return describeTable();
     var e = PT.byZ(V.sel);
-    return V.sel <= 20 ? 'Valence dots. Chosen: ' + e.name + ', ' + PT.valenceOf(e.z) + ' valence electrons.' : 'Valence dots, hydrogen to calcium.';
+    return V.sel <= 20 ? 'Valence dots. Chosen: ' + e.name + ', ' + PT.valenceOf(e.z) + ' valence electron' + (PT.valenceOf(e.z) === 1 ? '' : 's') + '.' : 'Valence dots, hydrogen to calcium.';
   }
   function describeTable() {
     var e = PT.byZ(V.sel);
-    return 'Periodic table, coloured by ' + PT.trend(V.trend).label.toLowerCase() + '. Chosen: ' + PT.spoken(e, V.trend) + '.';
+    return 'Periodic table, colored by ' + PT.trend(V.trend).label.toLowerCase() + '. Chosen: ' + PT.spoken(e, V.trend) + '.';
   }
 
   /* keyboard: one tab stop (the chosen element), arrow keys move to the next element in that direction and choose it */
@@ -1106,7 +1119,7 @@
     V.sel = z;
     paintSel(prev);
     if (V.view === 'table') { paintHead(); }
-    if (V.view === 'valence') { paintVSel(prev); paintVHead(); }
+    if (V.view === 'valence') { paintVSel(); paintVHead(); }
     updateBuild();
     if (focus) { var c2 = V.view === 'valence' ? vCells[z] : tCells[z]; if (c2) c2.g.focus(); }
   }
@@ -1124,15 +1137,14 @@
   /* "Build it": elements 1 to 36 only, and the page says why not for the others */
   var buildBtn = $('buildIt'), buildWhy = $('buildWhy');
   function updateBuild() {
-    var e = PT.byZ(V.sel), can = V.sel <= 36;
+    var e = PT.byZ(V.sel), shown = !(V.view === 'valence' && V.sel > 20), can = shown && V.sel <= 36;
     buildBtn.disabled = !can;
-    buildWhy.textContent = can ? 'Opens ' + e.name.toLowerCase() + ' in the Builder: its common isotope, a neutral atom.'
-      : 'Build it is for elements 1 to 36: the atom picture draws up to four shells, and ' + e.name.toLowerCase() + ' has ' + e.period + ' electron shells.';
+    buildWhy.textContent = !shown ? 'Choose an element, hydrogen to calcium.' : can ? 'Opens ' + e.name.toLowerCase() + ' in the Builder.' : 'The Builder stops at krypton (36).';
   }
   buildBtn.addEventListener('click', function () {
     if (V.sel > 36) return;
     var z = V.sel;
-    setView('builder', true);
+    setView('builder', true, true);
     pickElement(z);
   });
 
@@ -1161,6 +1173,7 @@
     gVMark = el('g', { 'aria-hidden': 'true' }, vsvg);
     var gTiles2 = el('g', { id: 'vcells', role: 'group', 'aria-label': 'Hydrogen to calcium, one tab stop: arrow keys move from element to element' }, vsvg);
     gVHead = el('g', { id: 'vhead', 'aria-hidden': 'true' }, vsvg);
+    vRing = el('rect', { id: 'vring', rx: 7, 'class': 'abt-ring', visibility: 'hidden', 'aria-hidden': 'true' }, vsvg);
     VCOLS.forEach(function (gr, i) {
       var x = vx(i + 1) + VX.W / 2;
       el('text', { x: x, y: 92, 'text-anchor': 'middle', 'class': 'abt-gh' }, gVMark, 'Group ' + gr);
@@ -1181,12 +1194,11 @@
       el('text', { x: cx, y: cy + 13, 'text-anchor': 'middle', 'class': 'abt-sym', 'aria-hidden': 'true', style: 'fill:' + PT.INK }, g, e.symbol);
       var dots = el('g', { 'aria-hidden': 'true', 'data-dots': e.z }, g);
       drawDots(dots, cx, cy, PT.dotsFor(PT.valenceOf(e.z), e.z));
-      var ring = el('rect', { x: x + 4, y: y + 4, width: VX.W - 8, height: VX.H - 8, rx: 5, 'class': 'abt-ring', visibility: 'hidden' }, g);
       el('rect', { x: x - 1, y: y - 1, width: VX.W + 2, height: VX.H + 2, rx: 7, 'class': 'abt-focus' }, g);
-      vCells[e.z] = { g: g, ring: ring };
+      vCells[e.z] = { g: g };
     });
     /* period 1's gap: how the dots are placed */
-    var lines = wrapText(gVMark, 'Dots go one on each side first, then pair up. That is a drawing rule, not a picture of where the electrons are. Helium’s two dots are one pair: its only shell is full at 2.',
+    var lines = wrapText(gVMark, 'Dots go one on each side first, then pair up: a drawing rule, not where the electrons are. Helium’s two are one pair.',
       vx(2) + 12, vy(1) + 30, 6 * VX.W - 24, 31, 'abt-note');
     lines.forEach(function (t, i) { t.setAttribute('data-vnote', i); });
     vBuilt = true;
@@ -1202,11 +1214,14 @@
     fitText(el('text', { x: 8, y: 28, 'class': 'abt-h abt-b', id: 'vHead1' }, gVHead, l1), TX.W - 16, 26);
     fitText(el('text', { x: 8, y: 62, 'class': 'abt-h', id: 'vHead2' }, gVHead, l2), TX.W - 16, 26);
   }
-  function paintVSel(prev) {
-    if (prev && vCells[prev]) { vCells[prev].ring.setAttribute('visibility', 'hidden'); vCells[prev].g.setAttribute('tabindex', '-1'); vCells[prev].g.removeAttribute('aria-current'); }
+  function paintVSel() {
     var tab = V.sel <= 20 ? V.sel : 1;
-    Object.keys(vCells).forEach(function (z) { vCells[z].g.setAttribute('tabindex', +z === tab ? '0' : '-1'); });
-    if (V.sel <= 20) { vCells[V.sel].ring.setAttribute('visibility', 'visible'); vCells[V.sel].g.setAttribute('aria-current', 'true'); }
+    Object.keys(vCells).forEach(function (z) { vCells[z].g.setAttribute('tabindex', +z === tab ? '0' : '-1'); vCells[z].g.removeAttribute('aria-current'); });
+    if (V.sel <= 20) {
+      var e = PT.byZ(V.sel);
+      placeRing(vRing, vx(vcolOf(e.group)) + 1, vy(e.period) + 1, VX.W - 2, VX.H - 2);
+      vCells[V.sel].g.setAttribute('aria-current', 'true');
+    } else vRing.setAttribute('visibility', 'hidden');
   }
   function onValenceKey(ev) {
     var t = ev.target.closest ? ev.target.closest('.abt-tile') : null;
@@ -1224,7 +1239,8 @@
     var t = ev.target.closest ? ev.target.closest('.abt-tile') : null;
     if (t) choose(+t.getAttribute('data-z'), true);
   });
-  var VALENCE_NOTE = 'Valence electrons are the electrons in an atom’s outer shell. Elements in a group have the same number, so they react alike: group 1 has one, group 17 has seven. Helium is the exception to “group 18 has eight”: it has two, and its one shell is full.';
+  var VALENCE_SHORT = 'Valence electrons are the outer-shell electrons. A main group has the same number in each, so its elements react alike (not hydrogen).';
+  var VALENCE_FULL = 'Valence electrons are the electrons in an atom\u2019s outer shell. Elements in a main group have the same number, so they react alike (hydrogen is the exception, a nonmetal in group 1): group 1 has one, group 17 has seven. Helium is the exception to \u201cgroup 18 has eight\u201d: it has two, and its one shell is full.';
 
   /* ── the view choice: three buttons, in the header and in the table's own row (fullscreen shows only #simApp) ── */
   var viewBtns = [];
@@ -1234,20 +1250,27 @@
       b.type = 'button'; b.className = 'sim-btn'; b.setAttribute('data-view', v);
       b.textContent = VIEW_LABEL[v];
       b.title = VIEW_LABEL[v] + ' (key ' + v.charAt(0).toUpperCase() + ')';
-      b.addEventListener('click', function () { setView(v); });
+      b.addEventListener('click', function () { setView(v, false, true); });
       box.appendChild(b);
       viewBtns.push(b);
     });
   }
   mountViews($('viewsHead'));
   mountViews($('viewsPanel'));
+  mountViews($('viewsSide'));
   function syncViewBtns() {
     viewBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-view') === V.view ? 'true' : 'false'); });
   }
   function questionOpen() { return !(gate.open === null || gate.open === undefined || gate.revealed); }
 
   var simAppEl = $('simApp');
-  function setView(v, quiet) {
+  /* focus goes where the class will look next: the chosen tile, or the Builder's first control, never nowhere */
+  function focusView() {
+    if (V.view === 'table' && tCells[V.sel]) tCells[V.sel].g.focus();
+    else if (V.view === 'valence') vCells[V.sel <= 20 ? V.sel : 1].g.focus();
+    else { var b = panel.control('p').querySelector('[data-sim-part="plus"]'); if (b) b.focus(); }
+  }
+  function setView(v, quiet, focus) {
     if (VIEWS.indexOf(v) < 0 || v === V.view) return false;
     if (v !== 'builder' && questionOpen()) { say('Not while a prediction is open: reveal the answer or close the question first.', true); return false; }
     V.view = v;
@@ -1256,17 +1279,19 @@
     $('stage').hidden = wide; $('panel').hidden = wide;
     tstage.hidden = !wide; tpanel.hidden = !wide; $('tAbout').hidden = !wide;
     $('ask').hidden = wide; $('preset').hidden = wide;
+    $('preview').hidden = wide; $('print').hidden = wide;   /* they print the Builder's worksheet only */
     var lab = document.querySelector('label[for="preset"]'); if (lab) lab.hidden = wide;
     tsvg.toggleAttribute('hidden', v !== 'table'); vsvg.toggleAttribute('hidden', v !== 'valence');   /* an <svg> has no .hidden property */
     trendSel.hidden = v !== 'table'; $('trendLab').hidden = v !== 'table';
     if (v === 'table') { if (!tBuilt) buildTableView(); paintTable(); paintSel(null); updateBuild(); }
     if (v === 'valence') {
       if (!vBuilt) buildValenceView();
-      paintVHead(); paintVSel(null); updateBuild(); $('vNote').textContent = VALENCE_NOTE;
+      paintVHead(); paintVSel(); updateBuild(); setNotes(VALENCE_SHORT, VALENCE_FULL);
     }
     syncViewBtns();
     if (window.mounted && window.mounted.fit) window.mounted.fit();
-    if (!quiet) announcer.announce(v === 'builder' ? 'The atom builder.' : v === 'table' ? 'The periodic table of 118 elements, by family. Arrow keys move over the table.' : 'Valence dots.');
+    if (focus) focusView();
+    if (!quiet) announcer.announce(v === 'builder' ? 'The atom builder.' : v === 'table' ? 'The periodic table of 118 elements, colored by ' + PT.trend(V.trend).label.toLowerCase() + '. ' + PT.SHORT[V.trend] + ' Arrow keys move over the table.' : 'Valence dots, hydrogen to calcium. Arrow keys move over the cells.');
     return true;
   }
   gTilesDelegate();
