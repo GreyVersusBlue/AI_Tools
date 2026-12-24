@@ -610,7 +610,7 @@
         });
       }
     }
-    if (S.hs) drawAreas(c, ghosts, e0);
+    if (S.hs && !window.__sdFast) drawAreas(c, ghosts, e0);   /* __sdFast: the suite's long random runs skip the label search */
   }
 
   /* ── WH16: the shaded areas, their labels, and the tax wedge ──
@@ -1475,6 +1475,12 @@
     if (cur) lines.push(cur);
     return lines;
   }
+  /* the caption as the lines it is written in (for the suite: all of it, each line inside the picture's width) */
+  function captionPlan(width) {
+    var ctx = document.createElement('canvas').getContext('2d'); ctx.font = '40px system-ui, sans-serif';
+    var lines = wrapLines(ctx, describe(), width * 2 - 2 * 12 * 2);
+    return { lines: lines, widths: lines.map(function (l) { return ctx.measureText(l).width; }), max: width * 2 - 2 * 12 * 2 };
+  }
   function captionedShot(name) {
     var caption = describe(), scale = 2, FONT = 20, LINE = 28, PAD = 12;
     return SimKit.snapshot.stage($('stage'), { width: 900, scale: scale }).then(function (blob) {
@@ -1591,7 +1597,7 @@
   /* for the suite */
   window.sd = { state: S, refresh: refresh, shiftBy: shiftBy, setSlope: setSlope, setControl: setControl, undo: undo, reset: reset,
     setHs: setHs, setTax: setTax, applyPreset: applyPreset, setShow: setShow, hsOut: function () { return hsOut; },
-    describe: describe, X: X, Y: Y, handlePoint: handlePoint, cards: CARDS, showCard: showCard, nextCard: nextCard, buildSheet: buildSheet, buildPrint: buildPrint, dropped: function () { return dropped.slice(); },
+    describe: describe, captionPlan: captionPlan, X: X, Y: Y, handlePoint: handlePoint, cards: CARDS, showCard: showCard, nextCard: nextCard, buildSheet: buildSheet, buildPrint: buildPrint, dropped: function () { return dropped.slice(); },
     geometry: { PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, KX: KX, KY: KY } };
 
   drawGrid();

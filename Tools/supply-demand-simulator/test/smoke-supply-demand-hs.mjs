@@ -26,6 +26,7 @@
 //
 // Port 11410.
 /* global SupplyDemandModel -- the page's model global, read inside page.evaluate() */
+import path from 'node:path';
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 11410;
@@ -207,6 +208,150 @@ try {
   await page.evaluate(p => { window.simState.apply(p); }, big);
   eq(await page.evaluate(() => window.sd.state.tax), 0, 'a tax the market cannot carry is dropped');
   await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
+
+  /* ═══ FIX PASS 1 ═══ */
+  /* ── a tax and a price control are never held together: one place settles the state after every change ── */
+  const heldBoth = () => page.evaluate(() => { const S = window.sd.state; return S.tax > 0 && (S.ctl.kind !== 'none' || !S.hs); });
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
+  await page.evaluate(() => { const sd = window.sd; sd.setHs(true); sd.setTax(10); sd.shiftBy('demand', 1); sd.setHs(false); sd.undo(); });
+  eq(await page.evaluate(() => [window.sd.state.hs, window.sd.state.tax]), [false, 0], 'tax 10, shift, High school off, Undo: the tax is not held without its view');
+  await page.evaluate(() => { const sd = window.sd; sd.setControl('ceiling', 40); sd.setHs(true); });
+  eq(await page.evaluate(() => [window.sd.state.tax, window.sd.state.ctl.kind, document.querySelectorAll('#areas polygon').length > 0, document.querySelector('[data-sim-control="ctlKind"] input').disabled]), [0, 'ceiling', true, false], '... then a ceiling and High school on: the ceiling, no tax, the picture drawn, the choice not stuck');
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); window.sd.setControl('none', 30); });
+  await page.evaluate(() => { window.sd.reset(); if (window.sd.state.hs) window.sd.setHs(false); });
+  const sweep = await page.evaluate(() => {
+    window.__sdFast = true;
+    const sd = window.sd; let seed = 12345; const R = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, pick = a => a[Math.floor(R() * a.length)];
+    const pool = []; let violations = 0, first = null, ops = 0;
+    const OPS = [
+      () => sd.setHs(R() < 0.6), () => sd.setTax(pick([0, 1, 5, 10, 20, 30])), () => sd.shiftBy(pick(['demand', 'supply']), pick([1, -1])), () => sd.setSlope(pick(['demand', 'supply']), pick([0.5, 1, 1.5, 2])),
+      () => sd.applyPreset(pick(['demand', 'supply']), pick(['steeper', 'flatter', 'unit'])), () => sd.setControl(pick(['ceiling', 'floor', 'none']), pick([20, 40, 60, 80])),
+      () => sd.undo(), () => sd.undo(), () => sd.reset(), () => sd.showCard(pick(sd.cards).id), () => window.gate.close(), () => sd.setShow(pick(['cs', 'ps', 'rev', 'dwl', 'who', 'el']), R() < 0.5),
+      () => { pool.push(window.simState.payload()); }, () => { if (pool.length) window.simState.apply(pick(pool)); }
+    ];
+    for (let n = 0; n < 2000; n++) {
+      const log = []; window.gate.close(); sd.reset(); if (sd.state.hs) sd.setHs(false);
+      for (let k = 0; k < 10; k++) {
+        const i = Math.floor(R() * OPS.length); log.push(i);
+        try { OPS[i](); } catch (e) { violations++; first = first || ['threw ' + e.message, log.join()]; break; }
+        ops++;
+        const S = sd.state;
+        if (S.tax > 0 && (S.ctl.kind !== 'none' || !S.hs)) { violations++; first = first || [JSON.stringify({ hs: S.hs, tax: S.tax, ctl: S.ctl }), log.join()]; break; }
+      }
+    }
+    window.__sdFast = false;
+    return { violations, first, ops };
+  });
+  eq([sweep.violations, sweep.first], [0, null], `2,000 random click orders (${sweep.ops} steps of shifts, slopes, presets, taxes, controls, Undo, Reset, cards, links, switches): a tax is never held with a control or without the view`);
+  /* the suite is red without the fix: the page's settling step, taken out, lets the old sequence through */
+  for (const [name, from, to] of [['no settling at all', 'function settleState() { if (!S.hs || S.ctl.kind !== \'none\') S.tax = 0; }', 'function settleState() { }'],
+    ['the view half taken out (the old `if (!on) S.tax = 0` is not there either)', 'if (!S.hs || S.ctl.kind !== \'none\') S.tax = 0;', 'if (S.ctl.kind !== \'none\') S.tax = 0;']]) {
+    const mp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    await mp.route('**/Tools/145-supply-and-demand.html', async route => { const r = await route.fetch(); const body = await r.text(); if (!body.includes(from)) throw new Error('mutation target is gone: ' + name); await route.fulfill({ response: r, body: body.replace(from, to) }); });
+    await mp.goto(URL_PAGE); await settle(mp, 300);
+    const red = await mp.evaluate(() => { const sd = window.sd; window.__sdFast = true; sd.setHs(true); sd.setTax(10); sd.shiftBy('demand', 1); sd.setHs(false); sd.undo(); const S = sd.state; return S.tax > 0 && !S.hs; });
+    ok(red, `the sequence goes red without the fix: ${name}`);
+    await mp.close();
+  }
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
+  /* the control half of the same step, when a state is set from outside */
+  await page.evaluate(() => { const S = window.sd.state; window.sd.setHs(true); S.tax = 10; S.ctl = { kind: 'ceiling', price: 30 }; window.sd.refresh(); });
+  eq(await page.evaluate(() => [window.sd.state.tax, window.sd.state.ctl.kind]), [0, 'ceiling'], 'a tax set beside a control from outside is settled away on the next refresh');
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
+
+  /* ── costs below $0 count as $0 (Operator, 12-24) ── */
+  await page.evaluate(() => { window.sd.setHs(true); window.sd.applyPreset('supply', 'steeper'); });
+  eq([await rd('cs'), await rd('ps')], ['$800', '$1,375'], 'steeper supply at the defaults (supply P = -30 + 2Q): producer surplus $1,375, not $1,600 - costs below $0 count as $0');
+  ok((await labels()).some(l => /^area-ps:.*\$1,375$/.test(l)), 'the number on the picture is the same');
+  ok(/does not exist/.test(await page.textContent('#floorNote')) && await vis('#floorNote'), 'and one sentence says why (only here)');
+  eq(await page.evaluate(() => { const o = window.sd.hsOut().polys.ps.pts; return o.map(p => [Math.round(p.q * 100) / 100, Math.round(p.p * 100) / 100]); }), [[0, 0], [15, 0], [40, 50], [0, 50]], 'the area drawn is the same shape: from the quantity axis at 15 units');
+  await page.evaluate(() => { window.sd.setControl('ceiling', 0); });
+  eq([await rd('ps'), await vis('#outsHs [data-sim-readout="ps"]'), (await areas()).includes('ps')], ['$0', true, false], 'a $0 ceiling: producer surplus is $0 (its readout says so; nothing is drawn or labelled)');
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(true); });
+  eq(await vis('#floorNote'), false, 'at the defaults the sentence is not there');
+  await page.evaluate(() => { const S = window.sd.state; S.market = { a: 70, b: 1, c: -25, d: 0.5 }; S.start = { ...S.market }; window.sd.refresh(); window.sd.setTax(20); });
+  eq(await page.evaluate(() => [window.sd.state.tax, window.sd.hsOut().pSell]), [20, 0], 'the largest tax where sellers keep $0 is shown');
+  await page.evaluate(() => window.sd.setTax(21));
+  ok(/sellers keeping less than \$0, and a price below \$0 does not exist\. The largest tax this market can carry is \$20\./.test(await last()), 'one more is refused and says why: ' + await last());
+  ok(/sellers keeping less than \$0/.test(await page.textContent('#taxNote')), 'and the page says the most it can carry and why');
+  await page.evaluate(() => { window.sd.reset(); });
+
+  /* ── a link made after a preset reopens the same market, with High school on or off ── */
+  {
+    const res = await page.evaluate(() => {
+      const sd = window.sd; let seed = 4242; const R = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, pick = a => a[Math.floor(R() * a.length)];
+      window.__sdFast = true; const bad = []; let withPiv = 0, off = 0;
+      for (let i = 0; i < 300; i++) {
+        window.gate.close(); sd.reset(); if (sd.state.hs) sd.setHs(false);
+        const hsFirst = R() < 0.6; if (hsFirst) sd.setHs(true);
+        for (let k = 0, n = 1 + Math.floor(R() * 5); k < n; k++) { const r = R(); if (r < 0.4) sd.applyPreset(pick(['demand', 'supply']), pick(['steeper', 'flatter', 'unit'])); else if (r < 0.8) sd.shiftBy(pick(['demand', 'supply']), pick([1, -1])); else sd.setSlope(pick(['demand', 'supply']), pick([0.5, 0.75, 1.25, 1.5, 1.75])); }
+        if (hsFirst && R() < 0.7) sd.setHs(false);
+        const S = sd.state, want = { m: { ...S.market }, s: { ...S.start }, hs: S.hs }, p = window.simState.payload();
+        if (!sd.state.hs) off++;
+        if (p.values.piv) withPiv++;
+        sd.reset(); if (sd.state.hs) sd.setHs(false); window.simState.apply(JSON.parse(JSON.stringify(p)));
+        const T = sd.state, close = (a, b) => ['a', 'b', 'c', 'd'].every(k => Math.abs(a[k] - b[k]) < 1e-6);
+        if (!close(T.market, want.m) || !close(T.start, want.s) || T.hs !== want.hs) bad.push([want.m, T.market, want.s, T.start].map(x => JSON.stringify(x)).join(' '));
+      }
+      window.__sdFast = false; return { bad: bad.slice(0, 3), withPiv, off };
+    });
+    eq(res.bad, [], `300 links made after shifts, slopes and presets (some with the layer off at the end, ${res.off} of them): the same two markets, to the last decimal, come back (${res.withPiv} carried piv)`);
+    await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
+    const p72 = await page.evaluate(() => { const S = window.sd.state; S.market = { a: 72.666667, b: 1.5, c: 10, d: 1 }; S.start = { ...S.market }; window.sd.refresh(); return window.simState.payload(); });
+    eq([p72.values.piv, p72.values.a], [true, 72.666667], 'an intercept of 72.666667 (a preset\'s, shown as $72.67) travels exactly, with piv, whether or not the layer is on');
+    await page.evaluate(p => { window.sd.reset(); window.simState.apply(p); }, p72);
+    eq(await page.evaluate(() => window.sd.state.market.a), 72.666667, 'and opens as the same market, not rounded to cents or to a step of 5');
+    const mainLink = await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); const p = JSON.parse(JSON.stringify(window.simState.payload())); Object.assign(p.values, { a: 95, c: 15, a0: 95, c0: 15 }); return p; });
+    await page.evaluate(p => { window.sd.reset(); window.simState.apply(p); }, mainLink);
+    eq(await page.evaluate(() => [window.sd.state.market, window.sd.state.hs, Object.keys(window.simState.payload().values).includes('piv')]), [{ a: 95, b: 1, c: 15, d: 1 }, false, false], 'a link made on main (no piv, steps of 5) opens as on main, and the link it makes has no piv');
+    await page.evaluate(() => { window.sd.reset(); });
+  }
+
+  /* ── the snapshot's caption with the layer on is wrapped, whole and readable ── */
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(true); window.sd.setTax(10); window.sd.applyPreset('demand', 'steeper'); });
+  {
+    const plan = await page.evaluate(() => { const p = window.sd.captionPlan(900); return { n: p.lines.length, text: p.lines.join(' '), over: p.widths.filter(w => w > p.max + 0.5).length, d: window.sd.describe() }; });
+    ok(plan.n >= 3 && plan.over === 0 && plan.text === plan.d, `the caption is ${plan.n} wrapped lines, every line inside the picture, every word of it (${plan.text.length} characters)`);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#shot')]);
+    const fs = await import('node:fs'); const buf = fs.readFileSync(await dl.path());
+    const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+    ok(w === 1800 && h >= 1200 + (plan.n * 28 + 24) * 2 - 8, `the saved picture is ${w}x${h}: the stage and ${plan.n} lines of caption under it`);
+    fs.mkdirSync(path.join(process.env.HOME, 'projects/AI_Tools-IMPROVEMENT-SHOTS/AI-488'), { recursive: true });
+    fs.writeFileSync(path.join(process.env.HOME, 'projects/AI_Tools-IMPROVEMENT-SHOTS/AI-488/snapshot-fix1.png'), buf);
+  }
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
+  {
+    const off = await page.evaluate(() => window.sd.captionPlan(900).lines.length);
+    ok(off >= 1, 'with the layer off the kit\'s own caption is used, as before');
+  }
+
+  /* ── a preset button that greys itself hands the focus on ── */
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(true); });
+  await page.focus('[data-sim-control="dSteeper"] button');
+  await page.keyboard.press('Enter');
+  eq(await page.evaluate(() => { const a = document.activeElement; return [a.tagName, a.disabled, !!a.closest('#hsMain')]; }), ['BUTTON', false, true], 'Steeper demand pressed by keyboard: it greys, the focus goes to another preset that works');
+  await page.evaluate(() => { window.sd.reset(); });
+
+  /* ── why one side bears more; hidden means hidden ── */
+  await page.evaluate(() => { window.sd.setTax(10); });
+  ok(/Demand and supply are equally steep, so buyers and sellers share the tax equally\./.test(await page.textContent('#whyNote')) && await vis('#whyNote'), 'equal slopes: the page says they share it equally');
+  await page.evaluate(() => window.sd.applyPreset('demand', 'steeper'));
+  ok(/The side whose line is steeper at E \(less elastic\) bears more of the tax: here demand is steeper, so buyers bear more\./.test(await page.textContent('#whyNote')), 'steeper demand: buyers bear more, and the page says the rule');
+  await page.evaluate(() => { window.sd.reset(); window.sd.applyPreset('supply', 'steeper'); window.sd.setTax(10); });
+  ok(/here supply is steeper, so sellers bear more/.test(await page.textContent('#whyNote')), 'steeper supply: sellers bear more');
+  await page.click('#showHs [data-sim-control="showWho"] input');
+  eq(await vis('#whyNote'), false, 'hidden with "Who bears the tax"');
+  await page.click('#showHs [data-sim-control="showWho"] input');
+  await page.click('#showHs [data-sim-control="showRev"] input');
+  eq([await rd('bbear'), await rd('sbear')], ['33.3%', '66.7%'], 'with the revenue hidden the two sides show per cent only (in dollars they would add up to it)');
+  ok(/^Buyers bear 33\.3% of the tax, sellers 66\.7%\./.test(await page.evaluate(() => window.sd.describe().replace(/^.*?(Buyers bear)/, '$1'))), 'and so do the words');
+  await page.click('#showHs [data-sim-control="showRev"] input');
+  await page.evaluate(() => { window.sd.reset(); window.sd.setHs(true); window.sd.setControl('ceiling', 5); });
+  ok(/and all the surplus is lost/.test(await page.evaluate(() => window.sd.describe())), 'a ceiling nobody sells under: the words say all the surplus is lost');
+  await page.click('#showHs [data-sim-control="showDwl"] input');
+  ok(!/surplus is lost|eadweight|DWL/.test(await page.evaluate(() => window.sd.describe())), 'with deadweight loss hidden no sentence says how much, or that all is lost');
+  await page.click('#showHs [data-sim-control="showDwl"] input');
+  await page.evaluate(() => { window.sd.reset(); });
 
   /* ── the layout, state by state ── */
   const STATES = await page.evaluate(() => {
