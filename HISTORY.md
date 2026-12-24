@@ -8,7 +8,7 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
-## AI-493 (selector line code, in-process): WS15, 143 Atom Builder gets a Table of all 118 elements, trends, and a Valence view (`CACHE_VERSION` v1064, above AI-488's v1063; no decision numbers)
+## AI-493 (selector line code, in-process): WS15, 143 Atom Builder gets a Table of all 118 elements, trends, and a Valence view (`CACHE_VERSION` v1066, above AI-488's v1063; no decision numbers)
 
 **Compared with main first.** A Playwright run of main and this branch at 1280x720, 1024x768 and 1920x1080, windowed and fullscreen, measured the rect of the stage, picture, column, toolbar and page, the picture's markup and every text in it, the toolbar and the column's text. With the new views unopened the Builder is identical; the only differences are the three-button view choice in the header's right corner (out of the page's flow, so the header's height is unchanged) and four lines of CSS. An old `?sim=` link, which has no view, opens the Builder with its atom.
 
