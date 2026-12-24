@@ -398,7 +398,7 @@ eq(L.PATHS_MAX_OPEN, 40, 'the panel gives up above 40 open units');
     const m = L.labModel(y, size);
     eq(m.seatsTotal, size, y + ' ' + size + ': the seats add to the size');
     eq(m.ev.total, size + 100 + 3, y + ' ' + size + ': electoral votes = seats + 100 + 3 for the District');
-    eq(m.ev.majority, Math.floor(m.ev.total / 2) + 1, y + ' ' + size + ': a majority is half plus one');
+    eq(m.ev.majority, Math.floor(m.ev.total / 2) + 1, y + ' ' + size + ': a majority is more than half');
     eq(m.rows.length, 50, y + ' ' + size + ': 50 rows');
     eq(m.ev.dc, 3, y + ' ' + size + ': the smallest state has one seat, so the District has 3');
     eq(m.rows.reduce((s, r) => s + r.votes, 0) + m.ev.dc, m.ev.total, y + ' ' + size + ': rows and the District add to the total');
