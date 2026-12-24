@@ -83,7 +83,7 @@ try {
   eq([await rd('cs'), await rd('ps'), await rd('rev'), await rd('dwl'), await rd('buy'), await rd('sell'), await rd('bbear'), await rd('sbear')],
     ['$612.50', '$612.50', '$350', '$25', '$55.00 a unit', '$45.00 a unit', '$175 (50%)', '$175 (50%)'], 'tax 10: surplus 612.50 each, revenue 350, DWL 25, buyers pay 55, sellers keep 45, each bears 175 (50%)');
   eq(await page.evaluate(() => document.querySelector('[data-sim-readout="traded"] [data-sim-part="value"]').textContent), '35', 'tax 10: "Bought and sold" is 35');
-  eq(await last(), 'Tax $10 per unit. A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold. Buyers bear $175 of the $350 tax revenue (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.', 'tax 10: the announcement');
+  eq(await last(), 'Tax $10 per unit. A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, and 35 units are bought and sold. Buyers bear $175 of the $350 tax revenue (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.', 'tax 10: the announcement');
   eq(await page.evaluate(() => { const w = document.getElementById('wedge'); return [+w.getAttribute('x1'), +w.getAttribute('y1'), +w.getAttribute('y2')]; }), [373, 240, 288], 'the wedge is a vertical line at Q 35 from $55 down to $45');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="tax"] .sim-value').textContent), '$10', 'the stepper says $10');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="ctlKind"] input:disabled') !== null), true, 'with a tax on, the price control choice is greyed');
@@ -99,7 +99,7 @@ try {
   /* the tax and a shift: a shift the tax cannot carry is refused with a reason */
   await page.evaluate(() => { window.sd.setTax(30); });
   await page.evaluate(() => { for (let i = 0; i < 10; i++) window.sd.shiftBy('demand', -1); });
-  eq(await last(), 'Demand cannot shift further left: with the $30 tax the quantity sold would fall below 5.', 'a shift the $30 tax cannot carry is refused, with the reason');
+  eq(await last(), 'Demand cannot shift further left: with the $30 tax, the quantity sold would fall below 5.', 'a shift the $30 tax cannot carry is refused, with the reason');
   ok((await market()).a > 40, 'and the market stays where it was');
   await page.evaluate(() => { window.sd.reset(); });
   /* a tax the market cannot carry is refused */
@@ -169,7 +169,7 @@ try {
     ok(re.test(await page.evaluate(() => window.sd.describe())) || k === 'who' && false, `show "${id}": it is back in the words`);
   }
   for (const id of Object.keys(flags)) await page.click(`#showHs [data-sim-control="${id}"] input`);
-  eq([await areas(), (await labels()).filter(l => /^area|^wedge/.test(l)).length, await page.evaluate(() => window.sd.describe())], [[], 1, 'Equilibrium price $50.00, quantity 40. A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold.'], 'with all six hidden: no shape, only the wedge\'s "Tax $10", and the words keep the teacher\'s own tax and the prices it makes');
+  eq([await areas(), (await labels()).filter(l => /^area|^wedge/.test(l)).length, await page.evaluate(() => window.sd.describe())], [[], 1, 'Equilibrium price $50.00, quantity 40. A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, and 35 units are bought and sold.'], 'with all six hidden: no shape, only the wedge\'s "Tax $10", and the words keep the teacher\'s own tax and the prices it makes');
   for (const id of Object.keys(flags)) await page.click(`#showHs [data-sim-control="${id}"] input`);
   await page.evaluate(() => window.sd.reset());
 
@@ -272,7 +272,7 @@ try {
   await page.evaluate(() => { const S = window.sd.state; S.market = { a: 70, b: 1, c: -25, d: 0.5 }; S.start = { ...S.market }; window.sd.refresh(); window.sd.setTax(20); });
   eq(await page.evaluate(() => [window.sd.state.tax, window.sd.hsOut().pSell]), [20, 0], 'the largest tax where sellers keep $0 is shown');
   await page.evaluate(() => window.sd.setTax(21));
-  ok(/sellers keeping less than \$0, and a price below \$0 does not exist\. The largest tax this market can carry is \$20\./.test(await last()), 'one more is refused and says why: ' + await last());
+  ok(/sellers keeping less than \$0, and this model does not allow a price below \$0\. The largest tax this market can carry is \$20\./.test(await last()), 'one more is refused and says why: ' + await last());
   ok(/sellers keeping less than \$0/.test(await page.textContent('#taxNote')), 'and the page says the most it can carry and why');
   await page.evaluate(() => { window.sd.reset(); });
 
@@ -336,7 +336,7 @@ try {
   await page.evaluate(() => { window.sd.setTax(10); });
   ok(/Demand and supply are equally steep, so buyers and sellers share the tax equally\./.test(await page.textContent('#whyNote')) && await vis('#whyNote'), 'equal slopes: the page says they share it equally');
   await page.evaluate(() => window.sd.applyPreset('demand', 'steeper'));
-  ok(/The side whose line is steeper at E \(less elastic\) bears more of the tax: here demand is steeper, so buyers bear more\./.test(await page.textContent('#whyNote')), 'steeper demand: buyers bear more, and the page says the rule');
+  ok(/The side whose line is steeper, and so less elastic at E where both lines meet, bears more of the tax: here demand is steeper, so buyers bear more\./.test(await page.textContent('#whyNote')), 'steeper demand: buyers bear more, and the page says the rule');
   await page.evaluate(() => { window.sd.reset(); window.sd.applyPreset('supply', 'steeper'); window.sd.setTax(10); });
   ok(/here supply is steeper, so sellers bear more/.test(await page.textContent('#whyNote')), 'steeper supply: sellers bear more');
   await page.click('#showHs [data-sim-control="showWho"] input');

@@ -370,7 +370,7 @@
     if (t > 0) {
       var qT = taxQuantity(m, t);
       var lim = taxLimit(m, t);
-      if (lim) { out.ok = false; out.why = lim === 'sellers' ? 'A tax of ' + fmtD(t) + ' would leave sellers keeping less than $0, and a price below $0 does not exist. The largest tax this market can carry is ' + fmtD(maxTax(m)) + '.'
+      if (lim) { out.ok = false; out.why = lim === 'sellers' ? 'A tax of ' + fmtD(t) + ' would leave sellers keeping less than $0, and this model does not allow a price below $0. The largest tax this market can carry is ' + fmtD(maxTax(m)) + '.'
         : 'A tax of ' + fmtD(t) + ' would leave fewer than ' + EQ_MIN + ' units sold, which this chart cannot show. The largest tax this market can carry is ' + fmtD(maxTax(m)) + '.'; return out; }
       out.kind = 'tax'; out.tax = t; out.q = qT; out.pBuy = pd(m, qT); out.pSell = ps(m, qT);
       out.buyersShare = 100 * m.b / (m.b + m.d); out.sellersShare = 100 - out.buyersShare;
@@ -500,20 +500,20 @@
   /* why one side bears more: the steeper line at E (the less elastic side) takes the larger share, b / (b + d) for buyers */
   function whyWords(m) {
     if (Math.abs(m.b - m.d) < EPS) return 'Demand and supply are equally steep, so buyers and sellers share the tax equally.';
-    return 'The side whose line is steeper at E (less elastic) bears more of the tax: here ' + (m.b > m.d ? 'demand is steeper, so buyers' : 'supply is steeper, so sellers') + ' bear more.';
+    return 'The side whose line is steeper, and so less elastic at E where both lines meet, bears more of the tax: here ' + (m.b > m.d ? 'demand is steeper, so buyers' : 'supply is steeper, so sellers') + ' bear more.';
   }
   function whyShort(m) {
     if (Math.abs(m.b - m.d) < EPS) return 'Equally steep, so the tax is shared equally.';
-    return (m.b > m.d ? 'Demand' : 'Supply') + ' is steeper at E (less elastic), so ' + (m.b > m.d ? 'buyers' : 'sellers') + ' bear more.';
+    return (m.b > m.d ? 'Demand' : 'Supply') + ' is steeper, so less elastic at E; ' + (m.b > m.d ? 'buyers' : 'sellers') + ' bear more.';
   }
   /* the one sentence for costs below $0 (only said when it applies) */
-  function floorWords() { return 'A cost below $0 does not exist, so units that would cost less than $0 count as $0 in producer surplus.'; }
+  function floorWords() { return 'Where the supply line runs below $0, this model counts the cost of those units as $0 in producer surplus.'; }
   function highSchoolWords(m, st, show) {
     show = show || {};
     var o = outcome(m, st), out = [];
     if (!o.ok) return o.why;
     if (o.kind === 'tax') {
-      out.push('A tax of ' + fmtD(o.tax) + ' per unit: buyers pay ' + fmtP(o.pBuy) + ', sellers keep ' + fmtP(o.pSell) + ', ' + fmtQ(o.q) + ' units are bought and sold.');
+      out.push('A tax of ' + fmtD(o.tax) + ' per unit: buyers pay ' + fmtP(o.pBuy) + ', sellers keep ' + fmtP(o.pSell) + ', and ' + fmtQ(o.q) + ' units are bought and sold.');
       if (show.who) out.push(whoWords(o, !!show.rev && !!o.polys.rev));
     } else if (o.kind !== 'free' && !o.binds) {
       out.push('The ' + (o.kind === 'ceiling' ? 'ceiling' : 'floor') + ' does not bind, so nothing changes.');
@@ -557,7 +557,7 @@
     if (chartOk === true && info.t > 0) {
       return (info.kind === 'shift' ? name(info.curve) + ' cannot shift further ' + (info.dir > 0 ? 'right' : 'left')
         : name(info.curve) + ' cannot get any ' + (info.dir > 0 ? 'steeper' : 'flatter') + ' here') +
-        ': with the ' + fmtD(info.t) + ' tax ' + (info.lim === 'sellers' ? 'sellers would keep less than $0, and a price below $0 does not exist.' : 'the quantity sold would fall below ' + EQ_MIN + '.');
+        ': with the ' + fmtD(info.t) + ' tax, ' + (info.lim === 'sellers' ? 'sellers would keep less than $0, and this model does not allow a price below $0.' : 'the quantity sold would fall below ' + EQ_MIN + '.');
     }
     var what = info.kind === 'shift' ? name(info.curve) + ' cannot shift further ' + (info.dir > 0 ? 'right' : 'left')
       : name(info.curve) + ' cannot get any ' + (info.dir > 0 ? 'steeper' : 'flatter') + ' here';

@@ -294,7 +294,7 @@
       <div id="ctl"></div>
       <div id="ctlHs" class="sd-hsbox" hidden><div id="hsMain"></div><div id="showHs"></div></div>
       <div id="hsNotes" class="sd-hsbox" hidden>
-        <p class="sd-note-side" id="hsExplain">Areas are in dollars: a width in units times a height in dollars per unit. Consumer surplus is under demand and above the price buyers pay; producer surplus is above supply and below the price sellers keep; both only up to the quantity traded. Elasticity changes along a straight line, so the numbers here are at E only.</p>
+        <p class="sd-note-side" id="hsExplain">Areas are in dollars: a width in units times a height in dollars per unit. Consumer surplus is under demand and above the price buyers pay; producer surplus is above supply and below the price sellers keep; both only up to the quantity traded. Elasticity changes along a straight line, so the elasticity numbers here are at E only.</p>
       </div>
       <p class="sd-note-side">Drag a line's round handle, or focus it and press Left or Right: each step shifts the line left or right, which moves it $5 up or down the price axis. A shift that would push the market off the chart is refused. The price control's handle moves with Up and Down ($1, Shift $5).</p>
       <p class="sd-note-side">Demand is the solid line, supply the dashed one. Once a line moves, D1, S1 and E1 show where the market started.</p>
@@ -1084,9 +1084,9 @@
     hsLegendEl.hidden = !hsLegend; hsLegendEl.textContent = hsLegend;
     var room = M.maxTax(S.market), by = M.maxTaxBy(S.market);
     if (room >= M.TAX.max) setNote(taxNoteEl, '');
-    else if (room > 0) setNote(taxNoteEl, 'This market can carry a tax of up to ' + M.fmtD(room) + ': any more would leave ' + (by === 'sellers' ? 'sellers keeping less than $0, and a price below $0 does not exist.' : 'fewer than ' + M.EQ_MIN + ' units sold.'),
+    else if (room > 0) setNote(taxNoteEl, 'This market can carry a tax of up to ' + M.fmtD(room) + ': any more would leave ' + (by === 'sellers' ? 'sellers keeping less than $0, and this model does not allow a price below $0.' : 'fewer than ' + M.EQ_MIN + ' units sold.'),
       'Largest tax here: ' + M.fmtD(room) + (by === 'sellers' ? ' (more: sellers under $0).' : ' (more: under ' + M.EQ_MIN + ' units).'));
-    else setNote(taxNoteEl, 'This market cannot carry a tax: even $1 would leave ' + (by === 'sellers' ? 'sellers keeping less than $0, and a price below $0 does not exist.' : 'fewer than ' + M.EQ_MIN + ' units sold.'), 'No tax fits here.');
+    else setNote(taxNoteEl, 'This market cannot carry a tax: even $1 would leave ' + (by === 'sellers' ? 'sellers keeping less than $0, and this model does not allow a price below $0.' : 'fewer than ' + M.EQ_MIN + ' units sold.'), 'No tax fits here.');
     /* why one side bears more (only while the shares are shown), and the one sentence for costs below $0 (only when it applies) */
     setNote(whyNoteEl, ok && taxed && S.show.who ? M.whyWords(S.market) : '', M.whyShort(S.market));
     setNote(floorNoteEl, ok && o.floored && S.show.ps && o.polys.ps ? M.floorWords() : '', 'Costs below $0 count as $0.');

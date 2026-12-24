@@ -141,7 +141,7 @@ function check(M) {
     // the largest tax stops where sellers would keep $0: t <= a + c b / d
     const t3 = M.market({ a: 60, b: 1, c: -20, d: 0.5 });       // Q* 53.3; t <= 60 - 20 / 0.5 = 20: sellers limit before 30
     eq([M.maxTax(t3), M.maxTaxBy(t3)], [20, 'sellers'], 'sellers keeping $0 stops the tax at $20 here');
-    ok(M.tax(t3, 20).ok && M.tax(t3, 20).pSellers >= -1e-9 && !M.tax(t3, 21).ok && /sellers keeping less than \$0, and a price below \$0 does not exist/.test(M.tax(t3, 21).why), 'tax 20 is shown with sellers keeping $0, tax 21 is refused and says why: ' + M.tax(t3, 21).why);
+    ok(M.tax(t3, 20).ok && M.tax(t3, 20).pSellers >= -1e-9 && !M.tax(t3, 21).ok && /sellers keeping less than \$0, and this model does not allow a price below \$0/.test(M.tax(t3, 21).why), 'tax 20 is shown with sellers keeping $0, tax 21 is refused and says why: ' + M.tax(t3, 21).why);
     const t4 = M.market({ a: 70, b: 1, c: -25, d: 0.5 }), sh = M.shift(t4, 'demand', -1, 20);   // t4 carries $20; shifted left it carries $15
     ok(!sh.ok && /sellers would keep less than \$0/.test(sh.why), 'a shift that would leave sellers keeping less than $0 under the tax is refused with the reason: ' + sh.why); }
   { // the identity with the floored areas: 5,000 taxes and 5,000 controls on markets with negative intercepts, areas summed numerically
@@ -178,7 +178,7 @@ function check(M) {
     const r = M.shift(m, 'demand', -1, 30);   // a 50: qT 5: allowed (exactly 5)
     ok(r.ok, 'a shift that leaves exactly 5 units goes through');
     const r2 = M.shift(r.market, 'demand', -1, 30); // a 45: qT 2.5: refused by the tax, though the equilibrium (17.5) is in range
-    ok(!r2.ok && M.inRange(M.shift(r.market, 'demand', -1).market) && /^Demand cannot shift further left: with the \$30 tax the quantity sold would fall below 5\.$/.test(r2.why), 'a shift that the tax cannot carry is refused with the reason: ' + r2.why);
+    ok(!r2.ok && M.inRange(M.shift(r.market, 'demand', -1).market) && /^Demand cannot shift further left: with the \$30 tax, the quantity sold would fall below 5\.$/.test(r2.why), 'a shift that the tax cannot carry is refused with the reason: ' + r2.why);
     eq(r2.market, r.market, 'and the market is left as it was');
     const r3 = M.shift(m, 'demand', -1);
     ok(r3.ok, 'with no tax the same shift is fine'); }
@@ -248,7 +248,7 @@ function check(M) {
 
   // 12. the words, exactly, and what is hidden is not in them
   eq(M.highSchoolWords(m0, {}, { cs: true, ps: true }), 'Consumer surplus $800 and producer surplus $800.', 'words at the defaults');
-  eq(M.highSchoolWords(m0, { tax: 10 }, SHOW_ALL).startsWith('A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, 35 units are bought and sold. Buyers bear $175 of the $350 tax revenue (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.'), true, 'words for the tax of 10');
+  eq(M.highSchoolWords(m0, { tax: 10 }, SHOW_ALL).startsWith('A tax of $10 per unit: buyers pay $55.00, sellers keep $45.00, and 35 units are bought and sold. Buyers bear $175 of the $350 tax revenue (50%), sellers $175 (50%). Consumer surplus $612.50, producer surplus $612.50, tax revenue $350, and deadweight loss $25.'), true, 'words for the tax of 10');
   eq(M.highSchoolWords(m0, { ctl: { kind: 'ceiling', price: 40 } }, { cs: true, ps: true, dwl: true }),
     'The ceiling binds: only 30 units are bought and sold, the amount sellers offer at that price. Surplus is measured as if the buyers who value the good most get those units. Consumer surplus $1,050, producer surplus $450, and deadweight loss $100.', 'words for the ceiling at 40 name the assumption');
   eq(M.highSchoolWords(m0, { ctl: { kind: 'ceiling', price: 70 } }, { cs: true, ps: true, dwl: true }), 'The ceiling does not bind, so nothing changes. Consumer surplus $800 and producer surplus $800.', 'a ceiling that does not bind says so');
