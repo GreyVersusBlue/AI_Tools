@@ -398,7 +398,7 @@ export async function runRemoteSuite(cfg) {
     /* ── phone gone: no pushes, nothing queued ──────────────────────── */
     await join.context().close();
     // the board notices a vanished phone by its heartbeat (9 s) or the channel's close; until then a push goes to a dead channel and queues nothing
-    await host.waitForSelector('[data-remote="status"]:not([data-status="connected"])', { timeout: 20000 });
+    await host.waitForSelector('[data-remote="status"]:not([data-status="connected"])', { timeout: 20000, state: 'attached' });
     await settle(host, 500);
     await host.evaluate(() => { window.loop.reset(); window.loop.play(); });
     const g0 = await host.evaluate(() => window.__states.length);
