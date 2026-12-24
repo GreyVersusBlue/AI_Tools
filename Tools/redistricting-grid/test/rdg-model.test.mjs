@@ -11,7 +11,7 @@
 //  - an unfinished or invalid plan has NO seat count (seats is null) and says what is missing and where;
 //  - ties: a district with equal votes is nobody's seat, seats.P + seats.O + seats.tie is always k;
 //  - the three presets are valid, hold exactly the seats they teach (Purple 3 / Orange 2; Purple 5 / Orange 0; Purple 2 / Orange 3) on
-//    ONE layout of 60 Purple and 40 Orange, and the other way round when the colours are swapped; the layout is a real mix, not stripes;
+//    ONE layout of 60 Purple and 40 Orange, and the other way round when the colors are swapped; the layout is a real mix, not stripes;
 //  - lineCells (a fast drag) never leaves a gap: each cell shares an edge with the one before, ends are included;
 //  - makeVoters has exactly the Purple asked for, the same seed gives the same layout;
 //  - validateRecord refuses every damaged shape and keeps the good one.
@@ -136,7 +136,7 @@ for (const p of M.PRESETS) {
   ok(p.districts.length === 100 && p.districts.every(d => d >= 1 && d <= 5), `${p.id}: all 100 cells, districts 1 to 5`);
   // swapped: the other way round
   const sw = M.presetResult(p.id, true);
-  eq(sw.seats, { P: WANT[p.id].O, O: WANT[p.id].P, tie: 0 }, `${p.id}: with the colours swapped the seats swap`);
+  eq(sw.seats, { P: WANT[p.id].O, O: WANT[p.id].P, tie: 0 }, `${p.id}: with the colors swapped the seats swap`);
   ok(sw.valid, `${p.id}: valid when swapped`);
   eq(sw.votes, { P: 40, O: 60 }, `${p.id}: swapped votes`);
 }
@@ -163,8 +163,8 @@ eq(M.PRESETS[0].districts.join(''), M.PRESETS[0].plan, 'plan text and numbers ag
   ok(mixed >= 55 && mixed <= 80, `a mix: ${mixed} of 180 neighbouring pairs differ (stripes would be about 10 or 90)`);
   const col = Array(10).fill(0), row = Array(10).fill(0);
   for (let i = 0; i < 100; i++) if (V[i] === 'P') { col[i % 10]++; row[(i / 10) | 0]++; }
-  ok(Math.min(...col) >= 3 && Math.max(...col) <= 9 && Math.min(...row) >= 3 && Math.max(...row) <= 9, `no row or column is all one colour: ${col} / ${row}`);
-  // and it has no whole row or column of one colour, no repeating row
+  ok(Math.min(...col) >= 3 && Math.max(...col) <= 9 && Math.min(...row) >= 3 && Math.max(...row) <= 9, `no row or column is all one color: ${col} / ${row}`);
+  // and it has no whole row or column of one color, no repeating row
   ok(new Set(rows(V, 10)).size === 10, 'no two rows are alike');
 }
 
@@ -288,8 +288,8 @@ for (const n of M.SIZES) for (const k of OFFER[n]) {
   ok(M.makeVoters(10, 10, 60, 1) !== M.makeVoters(10, 10, 60, 2), 'a new seed is a new layout');
   eq(M.purpleChoices(100), [40, 50, 60], 'Purple choices for 100');
   eq(M.purpleChoices(49), [20, 25, 29], 'Purple choices for 49');
-  eq(M.swapColours('PPO'), 'OOP', 'swap');
-  eq(M.swapColours(M.swapColours(M.PRESET_VOTERS)), M.PRESET_VOTERS, 'swap twice');
+  eq(M.swapColors('PPO'), 'OOP', 'swap');
+  eq(M.swapColors(M.swapColors(M.PRESET_VOTERS)), M.PRESET_VOTERS, 'swap twice');
   eq(M.percent(60, 100), 60, 'percent'); eq(M.percent(1, 3), 33, 'percent rounds'); eq(M.percent(0, 0), 0, 'percent of nothing');
   const rs = M.presetResult('C', false);
   eq(M.shareLine('Orange', rs), '40% of voters, 3 of 5 seats', 'share line');
@@ -317,7 +317,7 @@ for (const n of M.SIZES) for (const k of OFFER[n]) {
 
 // ---- the words follow a swap ----
 eq(M.presetWhat('B', false), M.PRESETS[1].what, 'presetWhat unswapped is the text');
-ok(/^Cracking Purple: the 40 Purple voters/.test(M.presetWhat('B', true)) && /Purple is a minority in all five/.test(M.presetWhat('B', true)), 'swapped, the colours in the words swap: ' + M.presetWhat('B', true));
+ok(/^Cracking Purple: the 40 Purple voters/.test(M.presetWhat('B', true)) && /Purple is a minority in all five/.test(M.presetWhat('B', true)), 'swapped, the colors in the words swap: ' + M.presetWhat('B', true));
 ok(/Packing Orange/.test(M.presetWhat('C', true)) && /Purple wins 3 of 5 seats/.test(M.presetWhat('C', true)), 'swapped plan C: ' + M.presetWhat('C', true));
 
 // ---- words ----
@@ -325,7 +325,7 @@ eq(M.voters(1), '1 voter', 'one voter'); eq(M.voters(20), '20 voters', '20 voter
 {
   // no word in the model's own text names a real place, party or person, or a red or blue
   const all = JSON.stringify(M.PRESETS.map(p => [p.name, p.short, p.what]));
-  ok(!/\b(red|blue|republican|democrat|liberal|conservative|texas|california|ohio|florida|gerrymander)\b/i.test(all), 'no real party, place or colour in the preset words');
+  ok(!/\b(red|blue|republican|democrat|liberal|conservative|texas|california|ohio|florida|gerrymander)\b/i.test(all), 'no real party, place or color in the preset words');
 }
 
 console.log(`rdg-model: ${passed} passed, ${failed} failed`);

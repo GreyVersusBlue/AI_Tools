@@ -24,7 +24,7 @@
    lineCells(...)         the cells between two cells, each sharing an edge with the one before (a fast drag leaves no gap)
    PRESETS / PRESET_VOTERS  three hand-made plans on one 10 x 10 layout of 60 Purple and 40 Orange
    makeVoters(w, h, nP, seed)  a seeded layout with exactly nP Purple voters, clumped a little like real neighbourhoods
-   swapColours(voters)    every P to O and O to P: the same lesson the other way round
+   swapColors(voters)    every P to O and O to P: the same lesson the other way round
    validateRecord(rec)    a saved plan read with care: the clean record, or null */
 (function (root) {
   'use strict';
@@ -136,8 +136,8 @@
   function percent(part, whole) { return whole ? Math.round((100 * part) / whole) : 0; }
   function seatWord(n) { return n === 1 ? 'seat' : 'seats'; }
   /* '60% of voters, 3 of 5 seats' */
-  function shareLine(colour, res) {
-    var key = colour === 'Purple' ? 'P' : 'O';
+  function shareLine(color, res) {
+    var key = color === 'Purple' ? 'P' : 'O';
     var tot = res.votes.P + res.votes.O;
     var line = percent(res.votes[key], tot) + '% of voters';
     if (res.seats) line += ', ' + res.seats[key] + ' of ' + res.k + ' ' + seatWord(res.k);
@@ -191,7 +191,7 @@
     for (i = 0; i < nP && i < n; i++) v[order[i]] = 'P';
     return v.join('');
   }
-  function swapColours(v) {
+  function swapColors(v) {
     var s = asArray(v), out = '', i;
     for (i = 0; i < s.length; i++) out += s[i] === 'P' ? 'O' : 'P';
     return out;
@@ -248,7 +248,7 @@
   ];
   PRESETS.forEach(function (p) { p.districts = p.plan.split('').map(Number); });
 
-  /* The words of a preset for the voters as they are: with the colours swapped, the 60-voter colour is Orange. */
+  /* The words of a preset for the voters as they are: with the colors swapped, the 60-voter color is Orange. */
   function presetWhat(id, swapped) {
     var p = presetById(id);
     if (!p || !swapped) return p ? p.what : '';
@@ -261,7 +261,7 @@
   /* A preset read on the layout (swapped or not): the result of check(). */
   function presetResult(id, swapped) {
     var p = presetById(id);
-    return check({ w: 10, h: 10, k: 5, tol: 0, voters: swapped ? swapColours(PRESET_VOTERS) : PRESET_VOTERS, districts: p.districts });
+    return check({ w: 10, h: 10, k: 5, tol: 0, voters: swapped ? swapColors(PRESET_VOTERS) : PRESET_VOTERS, districts: p.districts });
   }
 
   /* ---- plans as text ---- */
@@ -295,12 +295,25 @@
     return { id: rec.id, name: name, w: w, h: h, k: k, tol: tol, voters: rec.voters, plan: rec.plan };
   }
 
+  /* The plan left on the grid, kept beside the named plans: the same checks as a saved plan, without a name, plus whether the result was hidden. */
+  function validateDraft(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+    var w = d.w, h = d.h, k = d.k, tol = d.tol;
+    if (typeof w !== 'number' || w !== h || SIZES.indexOf(w) < 0) return null;
+    if (districtCounts(w, h).indexOf(k) < 0) return null;
+    if (TOLERANCES.indexOf(tol) < 0) return null;
+    var n = w * h;
+    if (typeof d.voters !== 'string' || d.voters.length !== n || !/^[PO]+$/.test(d.voters)) return null;
+    if (!decodePlan(d.plan, n, k)) return null;
+    return { w: w, h: h, k: k, tol: tol, voters: d.voters, plan: d.plan, hidden: d.hidden === true };
+  }
+
   root.RdgModel = {
     SIZES: SIZES, TOLERANCES: TOLERANCES, MAX_DISTRICTS: MAX_DISTRICTS, NAME_MAX: NAME_MAX,
     districtCounts: districtCounts, offered: offered, target: target, range: range, neighbours: neighbours, piecesOf: piecesOf,
     check: check, percent: percent, shareLine: shareLine, voters: voters, needsText: needsText, winnerName: winnerName, seatWord: seatWord,
-    lineCells: lineCells, makeVoters: makeVoters, swapColours: swapColours, purpleChoices: purpleChoices,
+    lineCells: lineCells, makeVoters: makeVoters, swapColors: swapColors, purpleChoices: purpleChoices,
     PRESET_VOTERS: PRESET_VOTERS, PRESETS: PRESETS, presetById: presetById, presetWhat: presetWhat, presetResult: presetResult,
-    encodePlan: encodePlan, decodePlan: decodePlan, cleanName: cleanName, validateRecord: validateRecord
+    encodePlan: encodePlan, decodePlan: decodePlan, cleanName: cleanName, validateRecord: validateRecord, validateDraft: validateDraft
   };
 })(typeof window !== 'undefined' ? window : globalThis);

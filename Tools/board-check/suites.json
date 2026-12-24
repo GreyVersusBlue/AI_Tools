@@ -961,6 +961,7 @@
     "Tools/redistricting-grid/test/rdg-model.test.mjs",
     "Tools/redistricting-grid/test/smoke-redistricting-grid.mjs",
     "Tools/redistricting-grid/test/smoke-save.mjs",
+    "Tools/redistricting-grid/test/smoke-strokes.mjs",
     "Tools/daily-agenda-slide/test/smoke-ela-fill.mjs",
     "Tools/growing-patterns/test/gp-core.test.mjs",
     "Tools/growing-patterns/test/smoke-growing-patterns.mjs",

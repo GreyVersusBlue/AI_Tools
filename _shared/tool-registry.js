@@ -1950,9 +1950,10 @@
       title: 'Redistricting Grid',
       file: 'Tools/163-redistricting-grid.html',
       category: 'social-studies',
-      /* The teacher's own named plans: { plans: [{ id, name, w, h, k, tol, voters, plan }] } (made-up voters as P and O, a district
-         number per cell). No student, no real place. A record that cannot be read is never written over, and a second tab's save is
-         read first and kept. */
+      /* The teacher's own named plans: { plans: [{ id, name, w, h, k, tol, voters, plan }], draft? } (made-up voters as P and O, a district
+         number per cell). `draft` is the plan left on the grid ({ w, h, k, tol, voters, plan, hidden }), written a moment after a stroke
+         and opened again on a reload; the last tab to write it wins, and no named plan is ever lost to it. No student, no real place.
+         A record that cannot be read is never written over, and a second tab's save is read first and kept. */
       keys: [
         { k: 'rdg_plans_v1' },
       ],

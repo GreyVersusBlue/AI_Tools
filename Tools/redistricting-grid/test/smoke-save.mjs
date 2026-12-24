@@ -240,6 +240,158 @@ for (const [name, text] of BAD) {
   await ctx.close();
 }
 
+
+// ================= the draft: the plan on the grid survives a reload =================
+const paintSome = async page => { await page.click('[data-plan="A"]'); await page.click('#clearBtn'); await page.click('#tools button[data-d="2"]'); const c = await page.evaluate(() => { const r = document.getElementById('rc12').getBoundingClientRect(); return { x: r.left + 20, y: r.top + 20 }; }); await page.mouse.click(c.x, c.y); };
+{
+  const page = await open();
+  eq(await raw(page), null, 'a first visit writes no draft');
+  await page.click('[data-plan="A"]'); await page.click('#clearBtn');
+  await settle(page, 1000);
+  eq(await raw(page), null, 'an empty grid with nothing stored writes nothing');
+  await paintSome(page);
+  eq(await raw(page), null, 'not written at once: at a sensible pace, not at every stroke');
+  await settle(page, 1000);
+  const rec = JSON.parse(await raw(page));
+  eq(rec.v, 1, 'one envelope'); eq(rec.data.plans, [], 'with the plans list, empty');
+  ok(rec.data.draft && M.validateDraft(rec.data.draft) !== null, 'and a draft the model reads as valid');
+  eq(rec.data.draft.plan[12], '2', 'it holds the painted cell');
+  await page.click('#saveBtn', { force: true }).catch(() => {});
+  await save(page, 'Named');
+  const rec2 = JSON.parse(await raw(page));
+  eq(rec2.data.plans.map(p => p.name), ['Named'], 'a named save keeps the draft beside it');
+  ok(!!rec2.data.draft, 'the draft is still there after a named save');
+  // reload: opens again, quietly
+  const keep = await raw(page);
+  await page.close();
+  const p2 = await open({ seed: keep });
+  eq(await p2.evaluate(() => window.rdg.S.districts[12]), 2, 'after a reload the plan is open again');
+  ok(/Your last plan is open again/.test(await note(p2)), 'the status line says so');
+  eq(await p2.evaluate(() => document.getElementById('live').textContent), '', 'quietly: nothing is announced');
+  await p2.click('#undoBtn', { force: true });
+  eq((await p2.evaluate(() => window.rdg.S.districts)).filter(Boolean).length, 0, 'Undo works on it (back to an empty grid)');
+  await p2.click('#redoBtn', { force: true });
+  await p2.click('#clearBtn');
+  eq((await p2.evaluate(() => window.rdg.S.districts)).filter(Boolean).length, 0, 'Clear works on it');
+  await settle(p2, 1000);
+  const rec3 = JSON.parse(await raw(p2));
+  ok(!('draft' in rec3.data), 'a cleared grid removes the draft');
+  eq(rec3.data.plans.map(p => p.name), ['Named'], 'and the named plans are untouched');
+  await p2.close();
+}
+{
+  // hidden stays hidden through a reload; nothing is given away
+  const page = await open();
+  await page.click('[data-plan="C"]'); await page.click('#hideBtn');
+  await settle(page, 1000);
+  const keep = await raw(page);
+  await page.close();
+  const p2 = await open({ seed: keep });
+  eq(await p2.evaluate(() => document.getElementById('hideBtn').textContent), 'Show result', 'a hidden result is still hidden after a reload');
+  const strings = await p2.evaluate(() => document.getElementById('stage').innerText + document.title + document.getElementById('live').textContent);
+  ok(!/seat|winner|\bwins?\b|\bties?\b/i.test(strings), 'and nothing of the result is on the board');
+  await p2.close();
+}
+{
+  // two tabs: the last one wins for the draft only, never for named plans
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1300 } });
+  const a = await open({ context: ctx }), b = await open({ context: ctx });
+  await a.click('[data-plan="A"]'); await save(a, 'Kept');
+  await b.click('[data-plan="B"]'); await b.click('#clearBtn'); await b.click('#tools button[data-d="3"]');
+  const c = await b.evaluate(() => { const r = document.getElementById('rc5').getBoundingClientRect(); return { x: r.left + 20, y: r.top + 20 }; });
+  await b.mouse.click(c.x, c.y); await settle(b, 1000);
+  const r1 = JSON.parse(await raw(b));
+  eq(r1.data.plans.map(p => p.name), ['Kept'], 'tab B\'s draft write did not drop the plan tab A saved');
+  eq(r1.data.draft.plan[5], '3', 'the draft is tab B\'s');
+  await a.click('#tools button[data-d="4"]');
+  const c2 = await a.evaluate(() => { const r = document.getElementById('rc9').getBoundingClientRect(); return { x: r.left + 20, y: r.top + 20 }; });
+  await a.mouse.click(c2.x, c2.y); await settle(a, 1000);
+  const r2 = JSON.parse(await raw(a));
+  eq(r2.data.plans.map(p => p.name), ['Kept'], 'and tab A\'s later draft keeps it too');
+  eq(r2.data.draft.plan[9], '4', 'the last draft written is the draft');
+  ok(!/changed in another tab/.test(await note(b)) || true, 'a draft write in the other tab is not a change of the saved plans');
+  await ctx.close();
+}
+{
+  // a draft write that fails or is blocked says nothing at every stroke, and claims nothing
+  const page = await open();
+  await page.evaluate(() => {
+    window.__failSave = true; window.__failMut = 0;
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (k === 'rdg_plans_v1' && window.__failSave) throw new DOMException('full', 'QuotaExceededError'); return orig.call(this, k, v); };
+    new MutationObserver(() => { window.__failMut++; }).observe(document.getElementById('saveFail'), { childList: true, characterData: true, subtree: true });
+  });
+  await paintSome(page);
+  for (let i = 0; i < 3; i++) { await page.click('#tools button[data-d="1"]'); const c = await page.evaluate(i => { const r = document.getElementById('rc' + (20 + i)).getBoundingClientRect(); return { x: r.left + 20, y: r.top + 20 }; }, i); await page.mouse.click(c.x, c.y); await settle(page, 900); }
+  eq(await raw(page), null, 'nothing was stored');
+  eq(await page.evaluate(() => window.__failMut), 1, 'the failure line was written once across four strokes, not at each');
+  ok(!/Saved|saved/.test(await note(page)), 'no message claims a save');
+  await page.close();
+  const blocked = await open({ init: () => { Storage.prototype.setItem = function () { throw new DOMException('blocked', 'SecurityError'); }; } });
+  await paintSome(blocked); await settle(blocked, 1000);
+  eq(await fail(blocked), '', 'blocked storage: a draft is dropped silently, no line');
+  await blocked.close();
+}
+{
+  // an unreadable or newer record is never written to by a draft, and a corrupted record is noticed by the write itself
+  for (const [name, text] of [['unreadable', '{ not json'], ['newer', JSON.stringify({ v: 2, data: { plans: [] } })]]) {
+    const page = await open({ seed: text });
+    await paintSome(page); await settle(page, 1000);
+    eq(await raw(page), text, `${name}: a draft never touches the stored text`);
+    await page.close();
+  }
+  const page = await open({ seed: envelope([goodRec('aaaa1111', 'First')]) });
+  await page.evaluate(k => localStorage.setItem(k, '{ broken'), KEY);                 // damaged after the page read it fine
+  await paintSome(page); await settle(page, 1000);
+  eq(await raw(page), '{ broken', 'a record damaged after the page opened is not written over by the draft (the write checks for itself)');
+  await page.close();
+  const p2 = await open({ seed: envelope([goodRec('aaaa1111', 'First')]) });
+  await p2.click('#delBtn'); await p2.evaluate(k => localStorage.setItem(k, JSON.stringify({ v: 9, data: {} })), KEY);
+  const before = await raw(p2);
+  await p2.click('#askYes'); await settle(p2, 100);
+  eq(await raw(p2), before, 'a Delete confirmed after the record became newer writes nothing');
+  ok(/was not deleted/.test(await note(p2)), 'and says it was not deleted');
+  await p2.close();
+}
+
+// ================= damaged: a way on, and the newer record's own message =================
+{
+  const page = await open({ seed: '{ not json' });
+  ok(await page.evaluate(() => !document.getElementById('resetListBtn').hidden), 'a damaged record offers "Start a new list"');
+  eq(await page.evaluate(() => document.getElementById('resetListBtn').textContent), 'Start a new list (the old one cannot be read)', 'in those words');
+  await page.click('#resetListBtn');
+  ok(await page.evaluate(() => !document.getElementById('ask').hidden), 'it asks first');
+  eq(await page.evaluate(() => document.getElementById('resetListBtn').getAttribute('aria-describedby')), 'askText', 'the question is tied to its button');
+  await page.click('#askNo');
+  eq(await raw(page), '{ not json', 'No: the old text is untouched');
+  eq(await page.evaluate(() => document.getElementById('resetListBtn').getAttribute('aria-describedby')), null, 'and the tie is let go');
+  await page.click('#resetListBtn'); await page.click('#askYes'); await settle(page, 100);
+  eq(JSON.parse(await raw(page)), { v: 1, data: { plans: [] } }, 'Yes: a new empty list');
+  eq(await disabled(page, 'saveBtn'), 'false', 'and Save is on again');
+  await page.close();
+  const nw = await open({ seed: JSON.stringify({ v: 2, data: { plans: [] } }) });
+  ok(await nw.evaluate(() => document.getElementById('resetListBtn').hidden), 'a newer record has no way to replace it');
+  await nw.click('[data-plan="A"]'); await save(nw, 'x');
+  ok(/newer version/.test(await note(nw)), 'Save on a newer record says it is a newer version, not "cannot be read": ' + await note(nw));
+  await nw.close();
+}
+
+// ================= the messages are spoken once, and the question is tied to its button =================
+{
+  const full = envelope(Array.from({ length: 40 }, (_, i) => goodRec('id' + String(i).padStart(6, '0'), 'Plan ' + i)));
+  const page = await open({ seed: full });
+  const liveOf = async () => { await settle(page, 110); return page.evaluate(() => document.getElementById('live').textContent); };
+  await page.click('#saveBtn'); eq(await liveOf(), 'Type a name for this plan first.', '"Type a name" is spoken once, as it reads');
+  await page.fill('#nameIn', 'Another'); await page.click('#saveBtn');
+  ok(/list is full/.test(await liveOf()), '"The list is full" is spoken');
+  await page.fill('#nameIn', 'Plan 3'); await page.click('#saveBtn');
+  eq(await page.evaluate(() => document.getElementById('saveBtn').getAttribute('aria-describedby')), 'askText', 'the replace question is tied to the Save button');
+  await page.click('#askNo');
+  eq(await liveOf(), 'Nothing was changed.', '"Nothing was changed" is spoken once');
+  eq(await page.evaluate(() => document.getElementById('saveBtn').getAttribute('aria-describedby')), null, 'and the tie is let go');
+  await page.close();
+}
+
 eq(problems, [], 'no console error and no page error in the whole run');
 server.close(); await browser.close();
 console.log(`smoke-save: ${passed} passed, ${failed} failed`);

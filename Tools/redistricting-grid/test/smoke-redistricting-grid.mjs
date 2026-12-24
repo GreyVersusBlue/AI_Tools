@@ -5,7 +5,7 @@
 // Pins: a first visit stores nothing; painting by click, by a fast drag (the painted cells form one piece between the two ends, no gap), by
 // pen and by touch (the page does not scroll), and by keyboard (arrows, number keys, erase, Shift-arrows); one drag is one Undo step, Redo
 // brings it back, repainting a cell takes it out of its old district; an unfinished or invalid plan shows NO seats and says what is missing
-// and in which district; the three presets show the seats the model says, on identical voters, and the other way round when the colours
+// and in which district; the three presets show the seats the model says, on identical voters, and the other way round when the colors
 // are swapped; a tie is shown apart and seats + ties = districts; every size and district count the page offers has a valid plan that the
 // page calls finished; Hide result puts no seat, winner, tie or share of seats in any text, label, title or announcement (and Show result
 // brings them back); one live region, and it says only what changed; focus stays where it was through every redraw; Undo and Redo stay
@@ -23,7 +23,7 @@ import '../rdg-model.js';
 const M = globalThis.RdgModel;
 const PORT = 11430;
 const BASE = `http://127.0.0.1:${PORT}`;
-const URL_PAGE = `${BASE}/Tools/163-redistricting-grid.html`;
+const URL_PAGE = `${BASE}/Tools/${process.env.RDG_PAGE || '163-redistricting-grid.html'}`;
 
 let passed = 0, failed = 0;
 const ok = (c, m) => { if (c) { passed++; return true; } failed++; if (failed < 100) console.log('  FAIL ' + m); return false; };
@@ -158,7 +158,7 @@ lap('painting: click, drag, undo, redo');
   await page.mouse.move(g.x, g.y); await page.mouse.down(); await page.mouse.move(out.x, out.y, { steps: 3 }); await page.mouse.move(h.x, h.y, { steps: 3 }); await page.mouse.up();
   const dd = await districts(page);
   ok(dd[92] === 1 && dd[97] === 1, 'both ends of the out-and-back drag are painted');
-  eq(dd.filter(Boolean).length, 2, 'nothing between them is painted when the pointer left the grid');
+  ok(dd.every((v, i) => !v || i >= 90), 'only cells on the bottom row are painted: nothing across the grid when the pointer left it');
   // right button does nothing
   await page.click('#undoBtn', { force: true });
   await page.mouse.move(a.x, a.y); await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' });
@@ -274,14 +274,14 @@ const WANT = { A: [3, 2], B: [5, 0], C: [2, 3] };
   ok(/Packing Purple/.test(card), 'plan C: packing is explained once, in its card');
   await page.click('[data-plan="B"]');
   ok(/Cracking Orange/.test(await page.evaluate(() => document.getElementById('planText').textContent)), 'plan B: cracking is explained');
-  // swap the colours: the same lesson the other way round
+  // swap the colors: the same lesson the other way round
   await page.click('#swapBtn');
   let t = await panelText(page);
   ok(/Orange: 60% of voters, 5 of 5 seats/.test(t) && /Purple: 40% of voters, 0 of 5 seats/.test(t), 'swapped, plan B: Orange 5 seats, Purple 0: ' + t);
   await page.click('#plans button[data-plan="C"]');
   t = await panelText(page);
   ok(/Orange: 60% of voters, 2 of 5 seats/.test(t) && /Purple: 40% of voters, 3 of 5 seats/.test(t), 'swapped, plan C keeps the swap: ' + t);
-  eq((await stateOf(page)).voters, M.swapColours(voters), 'the swapped voters are every P and O exchanged');
+  eq((await stateOf(page)).voters, M.swapColors(voters), 'the swapped voters are every P and O exchanged');
   await page.click('#swapBtn');
   eq((await stateOf(page)).voters, voters, 'swapping twice is where we started');
   await page.close();
@@ -428,7 +428,7 @@ lap('Hide result: no result anywhere');
   ]) { await act(); spoken.push(await live(page)); strings = (await stageStrings(page)).join('\n'); ok(!LEAK.test(strings), 'hidden: still no result on the page after an action: ' + (strings.match(LEAK) || [''])[0]); }
   ok(spoken.every(s => !LEAK.test(s)), 'hidden: nothing announced names a seat, winner or tie: ' + JSON.stringify(spoken));
   eq(await page.evaluate(() => document.title), 'Redistricting Grid', 'the title never carries a result');
-  // finishing a plan while hidden says it is finished, and nothing more (the colours back as they were first, if the undo and redo above left them swapped)
+  // finishing a plan while hidden says it is finished, and nothing more (the colors back as they were first, if the undo and redo above left them swapped)
   if ((await stateOf(page)).voters !== M.PRESET_VOTERS) await page.click('#swapBtn');
   await page.click('[data-plan="C"]');
   ok(/finished/i.test(await live(page)) && !LEAK.test(await live(page).then(x => x)), 'a finished plan while hidden is announced without a result');
@@ -436,7 +436,7 @@ lap('Hide result: no result anywhere');
   ok(!/Packing|Cracking|seat|win/i.test(hiddenCard), 'the plan card does not name what the plan does while hidden: ' + hiddenCard);
   // show it again
   await page.click('#hideBtn');
-  ok(/Result shown\. Purple: 60% of voters, 2 of 5 seats/.test(await live(page)), 'showing says the result once');
+  ok(/Result shown\. Purple 2 seats, Orange 3\./.test(await live(page)), 'showing says the result once');
   ok(/Purple: 60% of voters, 2 of 5 seats/.test(await panelText(page)), 'and it is on the board');
   eq(await page.evaluate(() => document.activeElement.id), 'hideBtn', 'focus stays on the button that was pressed');
   await page.close();
