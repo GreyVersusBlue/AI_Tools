@@ -563,10 +563,11 @@ files must be added there too.
   miscounts). 074 was the first adopter (`npm run test:safety-label-preview`, which pins the dialog itself); since v259 076, 077,
   051, 042, 064 and 043 have it too, and since v263 070, 023, 040, 018, 017 and 016: every page that prints through the kit. 032's wall calendar (v317) is the one
   that prints through the kit without `print-area.css`: its sheet is one of 032's own print views, so it calls `setPage()` only
-  while that view is picked and previews with `preview({ area })`; it is held by its own suite, not `smoke-preview-adopters.mjs`.
+  while that view is picked and previews with `preview({ area })`; it is held by its own suite, not the adopter suite (`smoke-preview-adopters-N.mjs`).
   The next adopter adds a "Preview pages" button in front of its print button,
-  renders its sheet, calls `preview()`, and gets an entry in `Tools/print-kit/test/smoke-preview-adopters.mjs`'s `TOOLS`
-  (`npm run test:preview-adopters`), which holds the preview's count to Chromium's PDF in every state. A page with
+  renders its sheet, calls `preview()`, and gets an entry in `Tools/print-kit/test/_preview-adopters.mjs`'s `TOOLS` and its number in the lightest
+  list of `PARTS` there (and its page in that part's header, `smoke-preview-adopters-N.mjs`; `preview-adopters-parts.test.mjs` names the
+  line). The adopter suite is five suites sharing that table, none over about 12 minutes on CI (`npm run test:preview-adopters` runs them all, `-- --only 051` the one holding 051); it holds the preview's count to Chromium's PDF in every state. A page with
   several print buttons gets a Preview button in front of each (043; `BACKLOG.md`, Path 7 P5, "Point 4"). A page that
   keeps several sheets inside one `#printArea` shows the asked-for one before `preview()` and passes `onClose` to put
   the at-rest one back (018 is the example: the Preview button presses its Print button with `previewFor` set, so the

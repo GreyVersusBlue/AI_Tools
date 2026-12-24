@@ -135,7 +135,9 @@ const browser = await launch();
 
   await settle(page, 150);
   const banner = await page.evaluate(() => {
-    const el = [...document.querySelectorAll('[role="alert"]')]
+    // Since AI-470, 019 renders Store's report through configure({onQuota}) in its own
+    // role="status" line (#saveFail) instead of the default role="alert" banner.
+    const el = [...document.querySelectorAll('[role="alert"], [role="status"]')]
       .find(n => /could not save/i.test(n.textContent || ''));
     if (!el) return null;
     const r = el.getBoundingClientRect();
@@ -146,10 +148,10 @@ const browser = await launch();
     };
   });
 
-  ok(banner !== null, '2: a role=alert message exists');
+  ok(banner !== null, '2: a role=alert or role=status message exists');
   ok(banner && banner.visible, '2: and is actually rendered, not just in the DOM');
-  ok(banner && /Escape Room Builder/.test(banner.text), '2: it names the tool: ' + (banner && banner.text));
-  ok(banner && /Backup & Restore/.test(banner.text), '2: it points at Backup & Restore');
+  ok(banner && /still open on this page/.test(banner.text), '2: it says the changes are still on the page: ' + (banner && banner.text));
+  ok(banner && /Download file keeps a copy/.test(banner.text), '2: it points at a way to keep a copy');
 
   eq(page.__blocked.length, 0, '2: nothing left the site: ' + JSON.stringify(page.__blocked.slice(0, 3)));
   await page.context().close();
