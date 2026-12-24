@@ -181,6 +181,35 @@
   #rhythmStage.is-fullscreen #bigMeasureDisplay .ct { font-size: 24px; }
   #rhythmStage.is-fullscreen #bigMeasureDisplay .counts { height: 34px; }
 
+  /* Which did I play? (WG20 c): three patterns, A B C, one played. Before Reveal the three rows are
+     the same markup apart from the notes themselves; Reveal outlines the played one, inverts its
+     letter and puts a tick beside it, so it is never told by colour alone. */
+  .ear-status { font-weight: 600; margin: .4rem 0; min-height: 1.4em; }
+  .ear-beat { font-size: 1.4rem; font-weight: 800; min-height: 1.6em; }
+  .ear-patterns { margin: .6rem 0 1rem; }
+  .ear-row { display: flex; align-items: center; gap: .8rem; margin: .5rem 0; padding: .3rem .5rem; border-radius: 8px; outline: 0 solid transparent; outline-offset: 5px; }
+  .ear-row .measure-row { margin: 0; flex: 1 1 auto; }
+  .ear-letter { flex: none; display: flex; align-items: center; justify-content: center; gap: .1em; width: 3.4rem; height: 3.4rem; border-radius: 50%; font-size: 2rem; font-weight: 800; line-height: 1; border: 3px solid var(--ink); }
+  .ear-row.is-answer { outline: 6px solid var(--ink); }
+  .ear-row.is-answer .ear-letter { background: var(--ink); color: var(--paper); }
+  .ear-controls { margin-top: .4rem; }
+  #earStage:not(.is-fullscreen) .stage-bar { margin-top: 0; }
+  #earStage.is-fullscreen {
+    display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%;
+    padding: 12px 24px; background: var(--paper); color: var(--ink); overflow: hidden;
+  }
+  #earStage.is-fullscreen .stage-bar { flex: none; margin: 0 0 4px; gap: 12px; }
+  #earStage.is-fullscreen button { font-size: 24px; padding: 6px 18px; }
+  #earStage.is-fullscreen .ear-status { flex: none; font-size: 24px; margin: 2px 0; min-height: 0; }
+  #earStage.is-fullscreen .ear-beat { flex: none; font-size: 28px; min-height: 36px; margin: 0; }
+  #earStage.is-fullscreen .ear-patterns { flex: 1 1 0; min-height: 0; overflow: hidden; margin: 0; display: flex; flex-direction: column; justify-content: space-around; }
+  #earStage.is-fullscreen .ear-row { margin: 0; padding: 2px 8px; outline-offset: 2px; }
+  #earStage.is-fullscreen .ear-row.is-answer { outline-width: 6px; }
+  #earStage.is-fullscreen .ear-letter { font-size: 48px; width: 76px; height: 76px; }
+  #earStage.is-fullscreen .measure { --note: var(--stage-note, 100px); max-width: none; overflow: visible; min-height: 0; padding: 4px 14px 4px 10px; gap: 10px; }
+  #earStage.is-fullscreen .ts-glyph { font-size: calc(var(--stage-note, 100px) * .45); margin-right: 0; }
+  #earStage.is-fullscreen .ear-controls { flex: none; margin: 6px 0 0; gap: 12px; }
+
   footer.note { color: var(--muted); font-size: .82rem; margin-top: 2rem; }
 
   .print-only { display: none; }
@@ -310,6 +339,38 @@
         </div>
       </div>
     </div>
+
+    <div class="card" id="earCard">
+      <h2>Which did I play?</h2>
+      <p class="hint">Three patterns, A, B and C, are made from the time signature and note values above. The tool counts in with clicks, then plays one of them on a wood-block sound; the class calls out the letter and you press Reveal. The three always sound different from each other, and nothing plays until you press Play.</p>
+      <div class="row3">
+        <div>
+          <label for="earMeasures">Measures in each pattern</label>
+          <select id="earMeasures">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+          </select>
+        </div>
+      </div>
+      <div class="rhythm-stage ear-stage" id="earStage">
+        <div class="stage-bar">
+          <button type="button" id="earBtn">Make three patterns</button>
+          <button type="button" class="secondary" id="projectEarBtn">Project</button>
+        </div>
+        <p class="ear-status" id="earStatus" role="status" aria-live="polite">Press Make three patterns, then Play. Nothing plays until you press Play.</p>
+        <div class="ear-beat" id="earBeat" aria-hidden="true"></div>
+        <div class="ear-patterns" id="earPatterns" hidden>
+          <div class="ear-row" id="earRow0" role="group" aria-label="Pattern A"><span class="ear-letter" aria-hidden="true"><span>A</span><span class="ear-mark"></span></span><div class="measure-row" id="earPattern0"></div></div>
+          <div class="ear-row" id="earRow1" role="group" aria-label="Pattern B"><span class="ear-letter" aria-hidden="true"><span>B</span><span class="ear-mark"></span></span><div class="measure-row" id="earPattern1"></div></div>
+          <div class="ear-row" id="earRow2" role="group" aria-label="Pattern C"><span class="ear-letter" aria-hidden="true"><span>C</span><span class="ear-mark"></span></span><div class="measure-row" id="earPattern2"></div></div>
+        </div>
+        <div class="btnrow ear-controls" id="earControls" hidden>
+          <button type="button" id="earPlayBtn">&#9654; Play (Space)</button>
+          <button type="button" class="secondary" id="earRevealBtn">Reveal (R)</button>
+          <button type="button" class="secondary" id="earNextBtn">Next (N)</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="pitchPanel" style="display:none;">
@@ -399,6 +460,8 @@
    'metroBtn', 'countInToggle', 'metroBeats', 'metroWhere', 'metroStatus',
    'countMode', 'countHint', 'poolNote', 'tempoHint',
    'rhythmStage', 'projectRhythmBtn', 'stageNewBtn', 'stageMetroBtn',
+   'earMeasures', 'earStage', 'earBtn', 'projectEarBtn', 'earStatus', 'earBeat', 'earPatterns', 'earControls',
+   'earPlayBtn', 'earRevealBtn', 'earNextBtn', 'earRow0', 'earRow1', 'earRow2', 'earPattern0', 'earPattern1', 'earPattern2',
    'refPitchBtn', 'playNotesBtn', 'pitchStopBtn', 'pitchWhere', 'pitchAudioStatus'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -489,6 +552,7 @@
     els.rhythmPanel.style.display = m === 'rhythm' ? '' : 'none';
     els.pitchPanel.style.display = m === 'pitch' ? '' : 'none';
     if (m !== 'rhythm') stopClickTrack('Stopped: the rhythm tab was closed.');
+    if (m !== 'rhythm') stopEarAudio('Stopped: the rhythm tab was closed.');
     if (m !== 'pitch') stopPitchAudio('Stopped: the sight-reading tab was closed.');
     saveSettings();
   }
@@ -633,9 +697,9 @@
   /** One measure's contents. The original four values with no counting row are the font
    *  characters or the old drawn shapes, exactly as before; a measure that holds a new value,
    *  or has a counting row, is drawn with MsrgRhythm's shapes so every label sits under its note. */
-  function measureMarkup(measure, meterKey) {
-    var counting = els.countMode.value;
-    if (counting === 'off' && MsrgRhythm.allOld(measure)) return measure.map(rhythmMarkup).join('');
+  function measureMarkup(measure, meterKey, opts) {
+    var counting = opts && opts.counting ? opts.counting : els.countMode.value;
+    if (counting === 'off' && MsrgRhythm.allOld(measure) && !(opts && opts.drawn)) return measure.map(rhythmMarkup).join('');
     var labels = counting === 'off' ? null : MsrgRhythm.labels(measure, meterKey, counting);
     var events = MsrgRhythm.eventsOf(measure, meterKey);
     return measure.map(function (value, ci) {
@@ -714,12 +778,13 @@
     saveSettings();
   }
 
-  function renderRhythm(target, timeSigValue, measures) {
+  function renderRhythm(target, timeSigValue, measures, opts) {
     measures = measures || rhythmMeasures;
     var meterNow = MsrgRhythm.meter(timeSigValue);
+    var counting = opts && opts.counting ? opts.counting : els.countMode.value;
     target.innerHTML = measures.map(function (measure, i) {
       var tsHtml = i === 0 ? '<div class="ts-glyph">' + meterNow.top + '<br>' + meterNow.bottom + '</div>' : '';
-      return tsHtml + '<div class="measure' + (els.countMode.value === 'off' ? '' : ' counted') + '">' + measureMarkup(measure, timeSigValue) + '</div>';
+      return tsHtml + '<div class="measure' + (counting === 'off' ? '' : ' counted') + '">' + measureMarkup(measure, timeSigValue, opts) + '</div>';
     }).join('');
   }
 
@@ -735,6 +800,7 @@
   els.newRhythmBtn.addEventListener('click', generateRhythm);
   els.timeSig.addEventListener('change', function () {
     stopClickTrack('Stopped: the time signature changed.');
+    stopEarAudio('Stopped: the time signature changed.');
     var crossed = MsrgRhythm.meter(els.timeSig.value).kind !== MsrgRhythm.meter(rhythmMeter).kind;
     syncPoolToMeter(crossed);
     drawBeats(MsrgRhythm.meter(els.timeSig.value).clicks, null);
@@ -751,7 +817,7 @@
     saveSettings();
   });
   els.numMeasures.addEventListener('change', saveSettings);
-  els.tempo.addEventListener('input', function () { stopClickTrack('Stopped: the tempo changed. Press Play to hear the new one.'); saveSettings(); });
+  els.tempo.addEventListener('input', function () { stopClickTrack('Stopped: the tempo changed. Press Play to hear the new one.'); stopEarAudio('Stopped: the tempo changed. Press Play to hear it at the new tempo.'); saveSettings(); });
   els.countInToggle.addEventListener('change', saveSettings);
   els.rhythmPool.addEventListener('change', function () { syncPoolToMeter(false); saveSettings(); });
 
@@ -862,9 +928,9 @@
     else startClickTrack();
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stopClickTrack('Stopped: the page was hidden.'); stopPitchAudio('Stopped: the page was hidden.'); }
+    if (document.hidden) { stopClickTrack('Stopped: the page was hidden.'); stopPitchAudio('Stopped: the page was hidden.'); stopEarAudio('Stopped: the page was hidden.'); }
   });
-  window.addEventListener('pagehide', function () { stopClickTrack(''); stopPitchAudio(''); });
+  window.addEventListener('pagehide', function () { stopClickTrack(''); stopPitchAudio(''); stopEarAudio(''); });
 
   /* ---------------- Project: the pattern fullscreen (WG20 b) ----------------
      _shared/stage.js does the fullscreen (and the fallback overlay when the browser refuses it),
@@ -896,7 +962,7 @@
     var maxPx = Math.max(120, Math.min(260, Math.round(window.innerHeight * 0.22)));
     fitStage(els.rhythmStage, area, els.bigModeToggle.checked ? 360 : maxPx, 24);
   }
-  var earStage = null;
+  var earStage = null;   // mounted below, with Which did I play?
   var rhythmStage = Stage.mount(els.rhythmStage, {
     button: els.projectRhythmBtn,
     labels: { enter: 'Project', exit: 'Exit projector' },
@@ -912,6 +978,139 @@
   els.stageNewBtn.addEventListener('click', generateRhythm);
   els.stageMetroBtn.addEventListener('click', function () { els.metroBtn.click(); });
   window.addEventListener('resize', function () { fitRhythmStage(); });
+
+  /* ---------------- Which did I play? (WG20 c) ----------------
+     MsrgRhythm.makeRound makes three patterns that differ by ear (their onset lists differ) and
+     picks the answer at random. The answer lives only in `earRound`, a variable of this closure:
+     it is not written to the page, an attribute, a title, an announcement, the settings record,
+     the print area or a link until Reveal. MsrgAudio.playRhythm sounds it on the audio clock
+     after a count-in of clicks, and only from a press. */
+  var earRound = null;       // { patterns: [[measure...] x3], answer: 0..2 }
+  var earMeter = '4';
+  var earPlayer = null;
+  var earRevealed = false;
+  var earBlockTimer = null;
+  var LETTERS3 = ['A', 'B', 'C'];
+
+  function setEarStatus(text) { els.earStatus.textContent = text; }
+  function earRowEl(i) { return els['earRow' + i]; }
+
+  function stopEarAudio(why) {
+    if (earBlockTimer) { clearTimeout(earBlockTimer); earBlockTimer = null; }
+    if (!earPlayer || !earPlayer.running()) { earPlayer = null; return; }
+    earPlayer.stop();
+    earPlayer = null;
+    els.earBeat.textContent = '';
+    els.earPlayBtn.textContent = '\u25b6 Play (Space)';
+    if (why) setEarStatus(why);
+  }
+
+  function fitEarStage() {
+    if (!els.earStage.classList.contains('is-fullscreen')) { els.earStage.style.removeProperty('--stage-note'); return; }
+    fitStage(els.earStage, els.earPatterns, 220, 24);
+  }
+
+  function renderEarRound() {
+    for (var i = 0; i < 3; i++) {
+      renderRhythm(els['earPattern' + i], earMeter, earRound.patterns[i], { counting: 'off', drawn: true });
+      var row = earRowEl(i);
+      row.classList.remove('is-answer');
+      row.querySelector('.ear-mark').textContent = '';
+    }
+    els.earPatterns.hidden = false;
+    els.earControls.hidden = false;
+    els.earBtn.hidden = true;
+    fitEarStage();
+  }
+
+  function makeEarRound() {
+    stopEarAudio('');
+    stopClickTrack('');
+    var pool = selectedRhythmPool();
+    var round = MsrgRhythm.makeRound(els.timeSig.value, pool, parseInt(els.earMeasures.value, 10));
+    earRevealed = false;
+    els.earBeat.textContent = '';
+    if (!round) {
+      earRound = null;
+      els.earPatterns.hidden = true;
+      els.earControls.hidden = true;
+      els.earBtn.hidden = false;
+      setEarStatus('These choices cannot make three patterns that sound different from each other. Tick another value (an eighth pair, a rest, a half note) or choose 2 measures, then try again.');
+      fitEarStage();
+      return;
+    }
+    earRound = round;
+    earMeter = els.timeSig.value;
+    renderEarRound();
+    setEarStatus('Three patterns are ready. Press Play to hear one of them.');
+  }
+
+  function playEar() {
+    if (!earRound) return;
+    var tempo = MsrgAudio.parseTempo(els.tempo.value);
+    if (!tempo) { setEarStatus('Nothing to play: the tempo field has no number in it. Type a number, such as 92.'); return; }
+    var ctx = MsrgAudio.audioContext(window);
+    if (!ctx) { setEarStatus('This browser cannot play sound, so Which did I play? cannot play here.'); return; }
+    stopEarAudio('');            // a second press starts again from the count-in
+    stopClickTrack('');
+    var m = MsrgRhythm.meter(earMeter);
+    var onsets = MsrgRhythm.onsets(earRound.patterns[earRound.answer], earMeter);
+    var tempoSaid = tempo.clamped ? ' (the tempo field says ' + tempo.asked + '; this plays from ' + MsrgAudio.BPM_MIN + ' to ' + MsrgAudio.BPM_MAX + ')' : '';
+    els.earPlayBtn.textContent = '\u25b6 Play again (Space)';
+    setEarStatus('Counting in with clicks, then one pattern on the wood block. Listen: which is it, A, B or C?' + tempoSaid);
+    els.earBeat.textContent = 'Count-in';
+    earPlayer = MsrgAudio.playRhythm(ctx, onsets, tempo.bpm, {
+      clicks: m.clicks, clickTicks: m.clickTicks, accents: m.accents, countIn: true,
+      totalTicks: m.ticks * earRound.patterns[earRound.answer].length,
+      onCount: function (k) { els.earBeat.textContent = 'Count-in ' + (k + 1) + ' of ' + m.clicks; },
+      onPattern: function () { els.earBeat.textContent = 'Listen'; },
+      onEnd: function () {
+        earPlayer = null;
+        els.earBeat.textContent = '';
+        setEarStatus('That was the pattern. Say A, B or C, then press Reveal. Play again to hear it once more.');
+      }
+    });
+    // A browser that has not let the sound start (autoplay policy, muted tab) says so.
+    earBlockTimer = setTimeout(function () {
+      earBlockTimer = null;
+      if (earPlayer && earPlayer.running() && ctx.state !== 'running') {
+        setEarStatus('The browser has not started the sound (it may be blocked or the tab muted). Press Play again, or check the volume.');
+      }
+    }, 600);
+  }
+
+  function revealEar() {
+    if (!earRound) return;
+    stopEarAudio('');
+    earRevealed = true;
+    for (var i = 0; i < 3; i++) {
+      var row = earRowEl(i);
+      var yes = i === earRound.answer;
+      row.classList.toggle('is-answer', yes);
+      row.querySelector('.ear-mark').textContent = yes ? '\u2713' : '';
+    }
+    setEarStatus('It was ' + LETTERS3[earRound.answer] + '. The pattern played is outlined and ticked. Press Play to hear it again, or Next for three new patterns.');
+    fitEarStage();
+  }
+
+  els.earBtn.addEventListener('click', makeEarRound);
+  els.earNextBtn.addEventListener('click', makeEarRound);
+  els.earPlayBtn.addEventListener('click', playEar);
+  els.earRevealBtn.addEventListener('click', revealEar);
+  els.earMeasures.addEventListener('change', function () { stopEarAudio(''); if (earRound) makeEarRound(); });
+  earStage = Stage.mount(els.earStage, {
+    button: els.projectEarBtn,
+    labels: { enter: 'Project', exit: 'Exit projector' },
+    fullscreenKey: false,
+    hotkeys: { ' ': function () { playEar(); }, r: function () { revealEar(); }, n: function () { if (earRound || !els.earBtn.hidden) makeEarRound(); } },
+    hotkeysWhenActive: true,
+    enabled: function () { return mode === 'rhythm'; },
+    onChange: function (active) {
+      if (!active) stopEarAudio('Stopped: the projector view was closed.');
+      fitEarStage();
+    }
+  });
+  window.addEventListener('resize', function () { fitEarStage(); });
 
   /* ---------------- Lock pattern for printing ---------------- */
   els.lockRhythmToggle.addEventListener('change', function () {

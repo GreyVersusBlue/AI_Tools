@@ -234,6 +234,42 @@
     return out;
   }
 
+  /* ---------------- "Which did I play?": three patterns that sound different ----------------
+     A listener hears when each sound starts, not what the note is called: a half note beside a
+     quarter and a quarter rest is the same sound on a wood block, which has no length. So
+     patterns are compared by their onset lists, and no two of the three are offered unless the
+     onsets differ (by two or more, while there is room to choose; by one at the least). The
+     three are made independently, put in a random order, and the answer is a random one of the
+     three that has nothing to do with what they contain. Returns null when the pool cannot make
+     three patterns that sound different (a lone quarter note, say). */
+  function symmetricDifference(a, b) {
+    var inA = {}, n = 0;
+    a.forEach(function (t) { inA[t] = true; });
+    var inB = {};
+    b.forEach(function (t) { inB[t] = true; if (!inA[t]) n++; });
+    a.forEach(function (t) { if (!inB[t]) n++; });
+    return n;
+  }
+  function makeRound(meterKey, pool, count, rng) {
+    rng = rng || Math.random;
+    var made = [];
+    for (var t = 0; t < 600 && made.length < 3; t++) {
+      var strict = t < 400;
+      var measures = [];
+      for (var i = 0; i < count; i++) measures.push(generateMeasure(meterKey, pool, rng));
+      var o = onsets(measures, meterKey);
+      if (o.length < (strict ? 2 : 1)) continue;
+      var apart = made.every(function (x) { return symmetricDifference(x.onsets, o) >= (strict ? 2 : 1); });
+      if (apart) made.push({ measures: measures, onsets: o });
+    }
+    if (made.length < 3) return null;
+    for (var k = made.length - 1; k > 0; k--) {
+      var j = Math.floor(rng() * (k + 1));
+      var tmp = made[k]; made[k] = made[j]; made[j] = tmp;
+    }
+    return { patterns: made.map(function (x) { return x.measures; }), answer: Math.floor(rng() * 3) };
+  }
+
   /* ---------------- counts and syllables ----------------
      Counts: the count name of the tick a note starts on. Simple time 1 e & a 2 e & a ...;
      6/8 1 & a 2 & a. A note held through a beat number shows that number in brackets after
@@ -412,7 +448,7 @@
     METER_DEFAULT_POOL: METER_DEFAULT_POOL,
     meter: meter, meterLabel: meterLabel, valuesFor: valuesFor, isOld: isOld, allOld: allOld,
     effectivePool: effectivePool, generateMeasure: generateMeasure, measureTicks: measureTicks,
-    eventsOf: eventsOf, onsets: onsets,
+    eventsOf: eventsOf, onsets: onsets, makeRound: makeRound, symmetricDifference: symmetricDifference,
     countName: countName, labels: labels, syllables: syllables, valueSyllables: valueSyllables,
     cellSvg: cellSvg, measureLayout: measureLayout, slotWidth: slotWidth,
     HEAD_X: HEAD_X
