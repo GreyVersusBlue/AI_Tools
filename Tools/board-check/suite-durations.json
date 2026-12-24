@@ -1010,6 +1010,25 @@
     "Tools/picture-prompt-generator/test/smoke-gc-keep.mjs": 2,
     "Tools/picture-prompt-generator/test/smoke-saved-work.mjs": 30,
     "Tools/seating-chart/test/smoke-gc-keep.mjs": 2,
-    "Tools/seating-chart/test/smoke-saved-work.mjs": 41
+    "Tools/seating-chart/test/smoke-saved-work.mjs": 41,
+    "Tools/name-picker/test/smoke-long-prompt.mjs": 90,
+    "Tools/number-talks-board/test/smoke-remote.mjs": 50,
+    "Tools/escape-room-builder/test/smoke-maths-answers.mjs": 60,
+    "Tools/math-drill-generator/test/drill-algebra.test.mjs": 45,
+    "Tools/math-drill-generator/test/smoke-algebra.mjs": 300,
+    "Tools/stations/test/smoke-bank-named.mjs": 60,
+    "Tools/stations/test/typing-problem.test.mjs": 2,
+    "Tools/function-machine/test/smoke-function-machine-modes.mjs": 200,
+    "Tools/function-machine/test/smoke-remote.mjs": 50,
+    "Tools/probability-lab/test/smoke-remote.mjs": 50,
+    "Tools/transformations-board/test/smoke-remote.mjs": 50,
+    "Tools/pythagorean-explorer/test/smoke-pythagorean-kinds.mjs": 90,
+    "Tools/pythagorean-explorer/test/smoke-pythagorean-grid.mjs": 60,
+    "Tools/equation-balance/test/smoke-remote.mjs": 50,
+    "Tools/qr-scavenger-hunt-builder/test/smoke-save-fails.mjs": 40,
+    "Tools/escape-room-builder/test/smoke-save-fails.mjs": 40,
+    "Tools/dichotomous-key-builder/test/smoke-save-fails.mjs": 35,
+    "Tools/picture-prompt-generator/test/smoke-save-fails.mjs": 40,
+    "Tools/seating-chart/test/smoke-save-fails.mjs": 60
   }
 }

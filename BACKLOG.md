@@ -11320,8 +11320,8 @@ browser.
 - **Done — 2026-12-23 (AI-474, v1041). Wishlist WM21: the math generators send a sheet to the bank.** 026, 061, 066, 081 and
   098 each have an "Add to question bank" button (a name box, then 030 in a new tab); the arrival card here has "Also save these as
   a named set" (ticked, named from the link), and Add stores the questions and a set holding them in the sheet's order (v1044: fix
-  pass 1). Open: 007 cuts a prompt at 300 characters, and the 098 and 081 (grades 9-12) word problems run longer; 018 and 019 list
-  the whole bank and the built-in sets, not the named sets (`npm run test:math-bank-readers`).
+  pass 1). Since AI-477 (v1047) 007 shows prompts of up to 1,000 characters and 018 and 019 offer the named
+  sets (`npm run test:math-bank-readers`).
 - **Done — 2026-12-17 (AI-399, v937; AI-402, v942; AI-404, v944; AI-406, v947). Social studies seed sets (wishlist
   WH01).** All four sets shipped: "Civics" (`Tools/question-bank/qb-ss-civics.js`, set `ss-civics`), "Economics"
   (`qb-ss-economics.js`, `ss-econ`), "US History" (`qb-ss-us-history.js`, `ss-us`) and "World History"

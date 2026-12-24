@@ -88,6 +88,21 @@ export function createWinnerUi(host){
            (shown.say?`<div class="winner-say">say: ${escapeHtml(shown.say)}</div>`:'');
   }
 
+  /* The task is the part of the card the class reads from the back of the room, so it starts at 24 px (18 px on a phone) and steps down
+     by 2 px, to 16 px, only as far as the whole card needs to sit inside the window (AI-477: a long word problem is up to 1,000
+     characters). Below 16 px the card scrolls (max-height in the page's CSS) rather than shrink more. scrollHeight, not a
+     bounding box: the card is still scaled by its pop-in animation when this runs. */
+  function fitPrompt(overlay){
+    if(!overlay||typeof overlay.querySelector!=='function'||typeof window==='undefined')return;   // a test's fake DOM
+    const modal=overlay.querySelector('.modal'),task=overlay.querySelector('.prompt-task');
+    if(!modal||!task)return;
+    const room=window.innerHeight-24;
+    for(let px=window.innerWidth<=640?18:24;px>=16;px-=2){
+      task.style.fontSize=px+'px';
+      if(modal.scrollHeight<=room)return;
+    }
+  }
+
   function showWinnerModal(winnerCard,coldCallMode,rarity,prompt){
     const overlay=document.createElement('div');
     overlay.className='modal-overlay';
@@ -103,6 +118,7 @@ export function createWinnerUi(host){
     const skipHTML=host.skipToday?`<button id="modalSkip" title="Undo this pick and leave this student out of the rest of today's picks. Not marked absent. (S)">Skip for today</button>`:'';
     overlay.innerHTML=`<div class="modal ${host.crazy()?'crazy':''}">${rarityHTML}<div class="modal-label">🎉 Selected!</div>${winnerNameHTML(winnerCard.name)}${promptHTML}<div class="modal-buttons"><button class="btn-primary" id="modalDone">Done</button><button id="modalRoll">Roll Again</button>${sameHTML}${skipHTML}<button id="modalRemoveRoll">Remove &amp; Roll Again</button></div></div>`;
     document.body.appendChild(overlay);
+    fitPrompt(overlay);
     const cleanup=()=>{overlay.remove();document.removeEventListener('keydown',escHandler);};
     const skip=()=>{cleanup();host.skipToday(winnerCard.name);if(prompt)stickyPrompt=prompt;handleRollAgain(winnerCard,false);};
     const escHandler=(e)=>{
@@ -201,6 +217,7 @@ export function createWinnerUi(host){
       const promptHTML=prompt?`<div class="prompt-task"><div class="prompt-task-label">📝 TASK</div>${escapeHtml(prompt)}</div>`:'';
       overlay.innerHTML=`<div class="modal ${host.crazy()?'crazy':''}">${rarityHTML}<div class="modal-label">🏆 Selected!</div>${winnerNameHTML(winnerCard.name)}${promptHTML}<div class="modal-buttons"><button class="btn-primary" id="tDone">Done</button><button id="tRoll">Roll Again</button><button id="tRemoveRoll">Eliminate &amp; Roll</button></div></div>`;
       document.body.appendChild(overlay);
+      fitPrompt(overlay);
       const cleanup=()=>{overlay.remove();};
       document.getElementById('tDone').onclick=()=>{cleanup();winnerCard.el.classList.remove('winner-tile');if(coldCall){winnerCard.active=false;winnerCard.el.classList.add('eliminated');host.setNames(host.names().filter(n=>n!==winnerCard.name));}finishRolling();};
       document.getElementById('tRoll').onclick=()=>{cleanup();winnerCard.el.classList.remove('winner-tile');if(coldCall){noteBoardRemoval();winnerCard.active=false;winnerCard.el.classList.add('eliminated');host.setNames(host.names().filter(n=>n!==winnerCard.name));}finishRolling();setTimeout(pickName,250);};

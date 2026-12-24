@@ -38,6 +38,7 @@
 import { createSaveSlot, defaultStorage } from "../../_shared/gvb-save.js";
 import * as rollup from "./np-rollup.js";
 import * as themePacks from "./np-theme-packs.js";
+import { clipPrompt, MAX_PROMPT } from "./np-question-source.js";
 
 const GAME = "name-picker";
 const SLOT_VERSION = 1;   // per-key slots. Unversioned data on disk reads as 0.
@@ -202,7 +203,7 @@ export const KEYS = [
       .map(h => {
         const out = { name: trimmed(h.name).slice(0, MAX_NAME), time: trimmed(h.time).slice(0, 20) };
         if (/^\d{4}-\d{2}-\d{2}$/.test(h.date)) out.date = h.date;
-        const prompt = trimmed(h.prompt).slice(0, 300);
+        const prompt = clipPrompt(trimmed(h.prompt), MAX_PROMPT);   // 1,000 since AI-477 (300 cut the question off a long word problem); text over it keeps its last sentence
         if (prompt) out.prompt = prompt;
         // `qid` (Path 15 P4): the teacher's own bank id of the question that was the prompt. Never a `seed:` id.
         const qid = trimmed(h.qid);
@@ -273,7 +274,7 @@ export const KEYS = [
     name: "prompts", key: "np_prompts", group: "prefs", wire: "json",
     label: "Task prompts", blank: () => [],
     ok: Array.isArray,
-    fix: v => v.map(p => trimmed(p).slice(0, 300)).filter(Boolean).slice(0, MAX_PROMPTS)
+    fix: v => v.map(p => clipPrompt(trimmed(p), MAX_PROMPT)).filter(Boolean).slice(0, MAX_PROMPTS)
   },
   {
     name: "options", key: "np_options", group: "prefs", wire: "json",

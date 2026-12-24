@@ -8,7 +8,7 @@
 // exponent, a minus sign, an inequality, a two-part answer, a repeating decimal, a long word problem) is added through 030's arrival card,
 // then opened in each reader:
 //   030  the set is a choice under "Questions from", lists its questions, and pulls them into a board with the text as written
-//   007  the Name Picker offers the set and draws a question, whole (it cuts a prompt at 300 characters: said, below)
+//   007  the Name Picker offers the set and draws a question, whole (a long word problem too: up to 1,000 characters since AI-477)
 //   018  a station made from a question holds the prompt as its content, the answer in its note (018 judges no typed math answer)
 //   019  a station made from a question holds the prompt as its clue and the answer as its accepted answer; a student's typed answer is
 //        judged by EscapeRoomMatch.checkAnswer() (_shared/stations.js): which typed answers it accepts, and which wrong ones it ALSO accepts, is printed (a finding)
@@ -107,14 +107,13 @@ console.log('\n007: the Name Picker');
     const prompts = await p.evaluate(async () => { const m = await import('./name-picker/np-question-source.js'); return m.usable(QuestionBank.questionsOf(document.getElementById('promptSource').value.slice(4), { peek: true })).map(x => x.text); });
     eq(prompts.length, 7, '007 reads seven prompts from the set');
     eq(prompts.slice(0, 6), QS.slice(0, 6).map(q => q.prompt), 'six of them whole, every character as written');
-    ok(prompts[6].length === 300 && QS[6].prompt.startsWith(prompts[6]), 'the seventh, a ' + QS[6].prompt.length + '-character word problem, is cut at 300 characters (007\'s limit for a prompt on the winner screen)');
-    console.log('  FINDING 007 cuts a prompt at 300 characters: the word-problem kinds of 098 (context) and some of 081 (grades 9-12) run longer; the cut is at 007, not in the bank.');
+    eq(prompts[6], QS[6].prompt, 'the seventh, a ' + QS[6].prompt.length + '-character word problem, is whole on the winner screen (007 cut it at 300 until AI-477)');
   }
   eq(p.__errs.length, 0, '007: no page errors: ' + JSON.stringify(p.__errs.slice(0, 2)));
   await p.close();
 }
 
-console.log('\n018 and 019: a station from a question of the whole bank (their pickers list the whole bank and the built-in sets, not the named sets)');
+console.log('\n018 and 019: a station from a question of the whole bank (their named sets are pinned in smoke-bank-named.mjs, AI-477)');
 for (const [file, kind] of [['018-qr-scavenger-hunt-builder.html', 'hunt'], ['019-escape-room-builder.html', 'room']]) {
   const p = await prepPage(browser, BASE, { width: 1280, height: 800 });
   await p.goto(T(file), { waitUntil: 'networkidle' });
