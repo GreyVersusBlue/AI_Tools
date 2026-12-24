@@ -1260,7 +1260,10 @@
       file: 'Tools/122-tape-diagram-builder.html',
       category: 'math',
       /* The open diagram: the problem text, the tapes and parts, the bracket
-         and the one known amount. A teacher's own numbers; no student data. */
+         and the one known amount. A teacher's own numbers; no student data.
+         A practice problem (WM25) also carries gen: { kind, seed } beside the
+         model: the generator makes the same problem again from them, so a reload
+         brings it back (hidden again). Never the answer, the key or the steps. */
       keys: [
         { k: 'tapes_working_v1' },
       ],

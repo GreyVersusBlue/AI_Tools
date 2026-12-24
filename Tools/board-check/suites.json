@@ -920,6 +920,8 @@
     "Tools/probability-lab/test/smoke-remote.mjs",
     "Tools/tape-diagram-builder/test/td-core.test.mjs",
     "Tools/tape-diagram-builder/test/smoke-tape-diagram.mjs",
+    "Tools/tape-diagram-builder/test/td-generate.test.mjs",
+    "Tools/tape-diagram-builder/test/smoke-tape-practice.mjs",
     "Tools/protractor-angle-maker/test/pa-core.test.mjs",
     "Tools/protractor-angle-maker/test/smoke-protractor.mjs",
     "Tools/geoboard-lab/test/gl-core.test.mjs",

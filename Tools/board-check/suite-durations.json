@@ -905,6 +905,8 @@
     "Tools/probability-lab/test/smoke-sampling.mjs": 16,
     "Tools/tape-diagram-builder/test/td-core.test.mjs": 1,
     "Tools/tape-diagram-builder/test/smoke-tape-diagram.mjs": 7,
+    "Tools/tape-diagram-builder/test/td-generate.test.mjs": 12,
+    "Tools/tape-diagram-builder/test/smoke-tape-practice.mjs": 130,
     "Tools/protractor-angle-maker/test/pa-core.test.mjs": 1,
     "Tools/protractor-angle-maker/test/smoke-protractor.mjs": 12,
     "Tools/geoboard-lab/test/gl-core.test.mjs": 1,

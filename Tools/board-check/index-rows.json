@@ -1314,11 +1314,11 @@
      "href": "Tools/122-tape-diagram-builder.html",
      "tool": "tape-diagram-builder",
      "added": "2026-12-05",
-     "tags": "tape diagram bar model ratio fraction percent word problems comparison unit value projector printable math",
+     "tags": "tape diagram bar model ratio fraction percent word problems comparison unit value practice problems seeded worksheet answer key projector printable math",
      "filterTags": "projector printable math",
      "per": "122",
      "name": "Tape Diagram Builder",
-     "pitch": "Drag the dividers of a tape to split it into labelled parts for a ratio, fraction, percent or comparison problem, bracket the total, and show the steps that find what one unit is worth.",
+     "pitch": "Drag the dividers of a tape to split it into labelled parts for a ratio, fraction, percent or comparison problem, bracket the total, and show the steps that find what one unit is worth. Or press New problem for a seeded practice problem with the tape hidden until you show it, and print a worksheet of 6 or 8 with an answer key.",
      "comment": "One unit, found.",
      "chips": [
       "projector",
@@ -1328,7 +1328,7 @@
      "grade": "A",
      "gradeTitle": "Comment: one unit, found.",
      "icon": "t012",
-     "readme": "A projector page with a tape of equal units: drag a divider (or press Left and Right on it) to split the tape into labelled parts, add a second tape for a comparison, give a part a fixed amount, bracket the total and say which amount the problem tells you. \"Show solution steps\" works out the unit value and every part as exact fractions (never a rounded decimal) and hides again when you edit. Six built-in examples cover ratio, fraction, percent, comparison, discount and find-the-whole problems. Saves the open diagram on this device; Save picture makes a PNG; prints the diagram with the problem and steps, or a blank sheet of three boxes, with a preview. Works offline."
+     "readme": "A projector page with a tape of equal units: drag a divider (or press Left and Right on it) to split the tape into labelled parts, add a second tape for a comparison, give a part a fixed amount, bracket the total and say which amount the problem tells you. \"Show solution steps\" works out the unit value and every part as exact fractions (never a rounded decimal) and hides again when you edit. Six built-in examples cover ratio, fraction, percent, comparison, discount and find-the-whole problems. New problem makes a seeded practice problem (ratio, part and whole, comparison, percent or fraction of, or a mix) with the tape hidden: the stage shows only the words until Show the tape draws it with a question mark on the part asked, and Show solution steps adds the working and the answer; the same seed gives the same problem, and editing a practice problem makes it your own diagram. Worksheet prints 6 or 8 different problems with a work box each, then an answer key that draws every tape, with a preview. Saves the open diagram on this device; Save picture makes a PNG; prints the diagram with the problem and steps, or a blank sheet of three boxes, with a preview. Works offline."
     },
     {
      "href": "Tools/125-protractor-angle-maker.html",
