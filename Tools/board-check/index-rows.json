@@ -2669,11 +2669,11 @@
      "href": "Tools/115-electoral-college-map.html",
      "tool": "electoral-college-map",
      "added": "2026-12-05",
-     "tags": "social studies civics government electoral college election president 270 electoral votes states map mock election maine nebraska districts projector",
+     "tags": "social studies civics government electoral college election president 270 electoral votes states map mock election maine nebraska districts projector apportionment census house seats",
      "filterTags": "maps projector social-studies",
      "per": "115",
      "name": "Electoral College Map",
-     "pitch": "Click the states to give them to one candidate or the other and watch the electoral votes add up to 270 on the projector; load the 2012 to 2024 results, or turn a class mock election&rsquo;s counts into a map.",
+     "pitch": "Click the states to give them to one candidate or the other and watch the electoral votes add up to 270 on the projector; load the 2012 to 2024 results, turn a class mock election&rsquo;s counts into a map, or change the size of the House and see which states gain or lose seats.",
      "comment": "Does the adding so the class can do the arguing.",
      "chips": [
       "maps",
@@ -3242,7 +3242,7 @@
      "d": "1408ms",
      "href": "Tools/067-music-sightreading-generator.html",
      "tool": "music-sightreading-generator",
-     "tags": "music sight reading rhythm warm up projector",
+     "tags": "music sight reading rhythm warm up projector sixteenth dotted 6/8 counting syllables ear",
      "filterTags": "warm-up projector printable music",
      "per": "79",
      "name": "Music Sight-Reading / Rhythm Warm-Up Generator",
@@ -3256,7 +3256,7 @@
      "grade": "A",
      "gradeTitle": "Comment: random, but never on the beat you'd guess.",
      "icon": "t067",
-     "readme": "Randomized rhythm patterns (4/4, 3/4, or 2/4) or randomized pitch sight-reading on a real treble/bass staff, for a projector display or printed handout."
+     "readme": "Randomized rhythm patterns (4/4, 3/4, 2/4 or 6/8, with sixteenths and dotted notes, and counts or syllables under every note) or randomized pitch sight-reading on a real treble/bass staff, for a projector display or printed handout; a Project view, and a Which did I play? game that plays one of three patterns."
     },
     {
      "d": "1412ms",
