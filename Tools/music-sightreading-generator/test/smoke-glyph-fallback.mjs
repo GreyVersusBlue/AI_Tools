@@ -123,8 +123,9 @@ eq(await renderStyle('#printRhythmDisplay'), 'drawn', 'and so does the printed s
 
 /* the drawn shapes are real, distinguishable figures — not four copies of one */
 const shapes = await page.evaluate(() => {
-  const labels = Array.from(document.querySelectorAll('#rhythmPool .pool-sample svg'))
-    .map(s => s.getAttribute('aria-label'));
+  // the four original values (WG20 added ten more, which are always drawn: see the font check below)
+  const labels = ['quarter', 'eighthPair', 'half', 'quarterRest']
+    .map(k => document.querySelector('#rhythmPool .pool-sample[data-sample="' + k + '"] svg').getAttribute('aria-label'));
   return labels;
 });
 eq(shapes.join(' | '), 'quarter note | pair of beamed eighth notes | half note | quarter rest',
@@ -134,7 +135,8 @@ eq(shapes.join(' | '), 'quarter note | pair of beamed eighth notes | half note |
 await page.selectOption('#notationMode', 'font');
 await settle(page);
 eq(await renderStyle('#rhythmDisplay'), 'font', 'Font symbols puts the characters back');
-eq(await renderStyle('#rhythmPool'), 'font', 'including on the checkbox samples');
+eq(await renderStyle('#rhythmPool label:nth-child(-n+4)'), 'font', 'including on the checkbox samples of the four original values');
+eq(await renderStyle('#rhythmPool label:nth-child(n+5)'), 'drawn', 'the newer values (sixteenths, dotted notes, 6/8) have no font symbol and are always drawn');
 if (probeSaysMissing) {
   ok(/will show as empty boxes/.test(await page.textContent('#glyphNotice')),
      'and warns that this machine cannot show them');
