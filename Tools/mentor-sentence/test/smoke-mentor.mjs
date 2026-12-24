@@ -56,6 +56,7 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got $
 
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/mentor-sentence/ms-bank.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(SITE, '_shared/no-repeat.js'), 'utf8'), ctx);   // MsPick is a wrapper over it (WE12): the only line added here
 vm.runInContext(fs.readFileSync(path.join(SITE, 'Tools/mentor-sentence/ms-pick.js'), 'utf8'), ctx);
 const B = ctx.MsBank, MP = ctx.MsPick;
 const pdfPages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;

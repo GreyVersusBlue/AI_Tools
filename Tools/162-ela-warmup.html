@@ -272,7 +272,7 @@
     var res = C.resolve({ items: ALL, store: store, date: date, grade: settings.grade });
     var same = date === cur.date && JSON.stringify(res.picks) === JSON.stringify(cur.picks);
     cur = { date: date, today: today, picks: res.picks, keys: res.keys };
-    if (!same) { revealed = {}; }
+    if (!same) { revealed = {}; els.announce.textContent = ''; }
     els.saveFail.hidden = res.saved;
     els.saveFail.textContent = res.saved ? '' : SAVE_FAIL;
     els.dayNote.textContent = date === today
@@ -566,12 +566,15 @@
   }
   function printWeek() { if (buildWeek()) window.print(); }
   els.printBtn.addEventListener('click', printWeek);
+  /* The sheet and its key are in the page only while the preview is open or the browser is printing: a closed preview
+     and a finished print take them out again, so the key is never in the page behind the board. */
+  function dropWeek() { built = false; clear(els.printArea); }
   els.previewBtn.addEventListener('click', function () {
-    if (buildWeek()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printWeek });
+    if (buildWeek()) PrintKit.preview({ trigger: els.previewBtn, onPrint: printWeek, onClose: dropWeek });
   });
   /* Ctrl+P presses no button: with nothing built, it prints the week. */
   window.addEventListener('beforeprint', function () { if (!built) buildWeek(); });
-  window.addEventListener('afterprint', function () { built = false; });
+  window.addEventListener('afterprint', dropWeek);
 
   /* ---------- a new day with the page open, a second tab, a tool used in between ---------- */
   function watch() {

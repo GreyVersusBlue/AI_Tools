@@ -366,75 +366,86 @@ try {
   }
 
   // ---- the week print: two landscape pages, the five days the board then shows ----------------------------------
+  /* Opens the preview, reads the printed sheet while it is open, closes it. The sheet and its key are in the page only
+     while a preview is open or the browser is printing. */
+  async function readWeek(page) {
+    eq(await page.$$eval('#printArea > *', ns => ns.length), 0, 'before the preview, no sheet and no key are in the page');
+    await page.click('#previewBtn');
+    await page.waitForSelector('dialog[open]');
+    const d = await page.evaluate(() => {
+      const pages = [...document.querySelectorAll('#printArea > .pk-page')];
+      return {
+        pages: pages.length,
+        sheet: [...document.querySelectorAll('#printArea > .pk-page:first-child tbody tr')].map(tr => ({ date: tr.dataset.date, ids: [...tr.querySelectorAll('td[data-id]')].map(td => td.dataset.id) })),
+        sheetText: pages[0] ? pages[0].textContent : '', keyText: pages[1] ? pages[1].textContent : '',
+        calls: window.__printCalls
+      };
+    });
+    await page.keyboard.press('Escape');
+    await settle(page, 40);
+    eq(await page.$$eval('#printArea > *', ns => ns.length), 0, 'closing the preview takes the sheet and its key out of the page again');
+    return d;
+  }
+  /* What Ctrl+P prints: beforeprint builds the sheet, the PDF is made in print media, afterprint takes it out. */
+  async function printWeek(page) {
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    const buf = await page.pdf({ preferCSSPageSize: true, printBackground: false });
+    const lay = await page.evaluate(PRINT_LAYOUT);
+    await page.emulateMedia({ media: null });
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    return { pages: pdfPages(buf), lay };
+  }
   {
     const page = await open({ width: 1400, height: 1000 });
     const monIds = await cellIds(page);
-    await page.click('#previewBtn');
-    await page.waitForSelector('dialog[open]');
-    eq(await page.evaluate(() => window.__printCalls), 0, 'Preview week print opens the kit’s dialog and does not print');
-    await page.keyboard.press('Escape');
-    const pages = await page.$$eval('#printArea > .pk-page', ns => ns.length);
-    eq(pages, 2, 'the sheet and the key are two pages');
-    const sheet = await page.$$eval('#printArea > .pk-page:first-child tbody tr', trs => trs.map(tr => ({ date: tr.dataset.date, ids: [...tr.querySelectorAll('td[data-id]')].map(td => td.dataset.id) })));
-    eq(sheet.map(r => r.date), ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'], 'five school days, Monday to Friday');
-    eq(sheet[0].ids, monIds, 'the first day is today’s four');
-    ok(sheet.every(r => r.ids.length === 4), 'four sentences each day');
-    for (const [i, k] of KEYS.entries()) ok(new Set(sheet.map(r => r.ids[i])).size === 5, `${k}: five different sentences in the five days`);
+    const d = await readWeek(page);
+    eq(d.calls, 0, 'Preview week print opens the kit’s dialog and does not print');
+    eq(d.pages, 2, 'the sheet and the key are two pages');
+    eq(d.sheet.map(r => r.date), ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'], 'five school days, Monday to Friday');
+    eq(d.sheet[0].ids, monIds, 'the first day is today’s four');
+    ok(d.sheet.every(r => r.ids.length === 4), 'four sentences each day');
+    for (const [i, k] of KEYS.entries()) ok(new Set(d.sheet.map(r => r.ids[i])).size === 5, `${k}: five different sentences in the five days`);
     // nothing of an answer on the sheet; the key has them
-    const sheetText = flat(await page.$eval('#printArea > .pk-page:first-child', n => n.textContent));
-    const keyText = flat(await page.$eval('#printArea > .pk-page:last-child', n => n.textContent));
+    const sheetText = flat(d.sheetText), keyText = flat(d.keyText);
     let leaked = 0, inKey = 0, total = 0;
-    for (const r of sheet) r.ids.forEach((id, i) => {
+    for (const r of d.sheet) r.ids.forEach((id, i) => {
       const k = KEYS[i], it = byId(k, id);
-      for (const a of answers(k, it)) { total++; if (sheetText.includes(flat(a))) leaked++; if (keyText.includes(flat(a))) inKey++; }
+      const need = k === 'ccp' ? [it.meaning] : answers(k, it);     // the key's own lines: the fix and reason, the craft's, the device's, the meaning
+      for (const a of need) { total++; if (sheetText.includes(flat(a))) leaked++; if (keyText.includes(flat(a))) inKey++; }
     });
     eq(leaked, 0, 'no answer is on the sheet');
     eq(inKey, total, 'every answer is on the key');
     ok(/forecast, not a promise/i.test(sheetText) && /use 055, 132, 133 or 135/.test(sheetText), 'the sheet says what a tool used in between does');
-    eq(await page.evaluate(PRINT_LAYOUT), [], 'every line on both pages is inside its page and cell, with no overlap');
-    await page.emulateMedia({ media: 'print' });
-    const pdfBuf = await page.pdf({ preferCSSPageSize: true, printBackground: false });
-    if (process.env.EW_DEBUG) fs.writeFileSync(process.env.EW_DEBUG, pdfBuf);
-    eq(pdfPages(pdfBuf), 2, 'the PDF is two pages: no empty first page, no blank last page');
-    await page.emulateMedia({ media: null });
+    let w = await printWeek(page);
+    eq(w.lay, [], 'every line on both pages is inside its page and cell, with no overlap');
+    eq(w.pages, 2, 'the PDF is two pages: no empty first page, no blank last page');
     // A4
     await page.selectOption('#paperSelect', 'a4');
-    await page.click('#previewBtn'); await page.waitForSelector('dialog[open]'); await page.keyboard.press('Escape');
-    await page.emulateMedia({ media: 'print' });
-    eq(pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 2, 'on A4 too');
-    eq(await page.evaluate(PRINT_LAYOUT), [], 'and A4’s lines are inside their cells');
-    await page.emulateMedia({ media: null });
-    // previewing and printing two weeks stored nothing but today: the forecast writes no day
+    w = await printWeek(page);
+    eq(w.pages, 2, 'on A4 too');
+    eq(w.lay, [], 'and A4’s lines are inside their cells');
+    // previewing and printing two papers stored nothing but today: the forecast writes no day
     eq(Object.keys((await getLS(page, 'ewd_day_v1')).days), ['2026-12-07'], 'only today is in the day record after the previews: the forecast stores nothing');
     // ten different weeks: still two pages on Letter and on A4 (the longest sentences and keys decide)
     const bad = [];
     for (const paper of ['letter', 'a4']) {
-      await page.selectOption('#paperSelect', paper);
       for (let wk = 0; wk < 10; wk++) {
         await page.clock.setFixedTime(plus(MONDAY, 7 * wk));
         await reload(page);
         await page.selectOption('#paperSelect', paper);
-        await page.click('#previewBtn'); await page.waitForSelector('dialog[open]'); await page.keyboard.press('Escape');
-        await page.emulateMedia({ media: 'print' });
-        const n = pdfPages(await page.pdf({ preferCSSPageSize: true, printBackground: false }));
-        await page.emulateMedia({ media: null });
+        const n = (await printWeek(page)).pages;
         if (n !== 2) bad.push(`${paper} week ${wk}: ${n} pages`);
       }
     }
     eq(bad, [], 'ten different weeks print on two pages each, on Letter and on A4');
-    await page.clock.setFixedTime(MONDAY);
-    await reload(page);
-    await page.selectOption('#paperSelect', 'letter');
-    ok(await rawLS(page, 'ewd_day_v1') === (await rawLS(page, 'ewd_day_v1')), 'printing stores nothing more');
-    // nothing was stored by printing but the paper choice
-    ok(Object.keys((await getLS(page, 'ewd_day_v1')).days).length <= 14, 'the day record keeps at most 14 days');
+    ok((await getLS(page, 'ewd_day_v1')).days && Object.keys((await getLS(page, 'ewd_day_v1')).days).length <= 14, 'the day record keeps at most 14 days');
     await page.close();
   }
   {
     // replay: one page, the clock moved a day at a time, nothing else touched
     const page = await open();
-    await page.click('#previewBtn'); await page.waitForSelector('dialog[open]'); await page.keyboard.press('Escape');
-    const sheet = await page.$$eval('#printArea > .pk-page:first-child tbody tr', trs => trs.map(tr => [...tr.querySelectorAll('td[data-id]')].map(td => td.dataset.id)));
+    const sheet = (await readWeek(page)).sheet.map(r => r.ids);
     const shown = [await cellIds(page)];
     for (let i = 1; i < 5; i++) {
       await page.clock.setFixedTime(plus(MONDAY, i));
@@ -448,58 +459,63 @@ try {
     // a tool used in between: today never changes; the sheet's later day may, and the page said so
     const page = await open();
     const monIds = await cellIds(page);
-    await page.click('#previewBtn'); await page.waitForSelector('dialog[open]'); await page.keyboard.press('Escape');
-    const sheet = await page.$$eval('#printArea > .pk-page:first-child tbody tr', trs => trs.map(tr => [...tr.querySelectorAll('td[data-id]')].map(td => td.dataset.id)));
+    const sheet = (await readWeek(page)).sheet.map(r => r.ids);
     // 055 shows the Thursday sentence in the meantime
     const thu = sheet[3][0];
     await page.evaluate(id => { const s = JSON.parse(localStorage.getItem('deg_seen_v1')); s.ids.push(id); localStorage.setItem('deg_seen_v1', JSON.stringify(s)); }, thu);
     await reload(page);
     eq(await cellIds(page), monIds, 'a tool used in between: today’s four are the same');
-    await page.click('#previewBtn'); await page.waitForSelector('dialog[open]'); await page.keyboard.press('Escape');
-    const sheet2 = await page.$$eval('#printArea > .pk-page:first-child tbody tr', trs => trs.map(tr => [...tr.querySelectorAll('td[data-id]')].map(td => td.dataset.id)));
+    const sheet2 = (await readWeek(page)).sheet.map(r => r.ids);
     ok(sheet2[3][0] !== thu, 'and the sentence 055 showed is no longer forecast for a later day');
     await page.close();
   }
 
   // ---- the stage: fit, text size, the longest of every bank, 10 days, both sizes, before and after every reveal -----
   const offered = [], compacted = [];
-  async function stageCheck(page, tag) {
-    await page.click('#stageBtn'); await settle(page, 150);
-    const results = {};
-    for (const phase of ['before', 'after']) {
-      if (phase === 'after') { await page.click('#allBtn'); await settle(page, 120); }
-      const m = await measure(page);
-      ok(m.fullscreen, `${tag}: on stage`);
-      ok(m.minFont >= 24, `${tag} ${phase}: no text under 24px (smallest ${m.minFont})`);
-      if (fitsOk(m)) {
-        results[phase] = 'fits';
-        if (m.short) { compacted.push(`${tag} ${phase}`); ok(/one at a time/i.test(m.shortText), `${tag} ${phase}: with the reasons left out it says where they are (${m.shortText})`); }
-        continue;
-      }
-      // 2x2 cannot hold it at 24px: it must say so and offer one at a time, and that must hold it
-      const sayOk = m.tooLong && /one at a time/i.test(m.offer);
-      ok(sayOk, `${tag} ${phase}: four at once does not fit (${JSON.stringify({ bad: m.bad.slice(0, 2), stageOver: m.stageOver, cellOver: m.cellOver })}) and is not offered one at a time`);
-      offered.push(`${tag} ${phase}`);
-      await page.click('#layoutBtn'); await settle(page, 120);
-      for (let c = 0; c < 4; c++) {
-        const m1 = await measure(page);
-        ok(fitsOk(m1), `${tag} ${phase}: one at a time, cell ${c + 1}: fits at ${m1.fs} (${JSON.stringify({ bad: m1.bad.slice(0, 2), over: m1.cellOver, f: m1.minFont })})`);
-        await page.click('#nextBtn'); await settle(page, 60);
-      }
-      await page.click('#layoutBtn'); await settle(page, 120);
-      results[phase] = 'offered';
+  /* One state of the stage (some answers open or none): four at once fits at 24px or more, with the reasons left out
+     if need be, or says so and offers one at a time, and then each of the four fits one at a time. */
+  async function checkState(page, label) {
+    await settle(page, 120);
+    const m = await measure(page);
+    ok(m.fullscreen, `${label}: on stage`);
+    ok(m.minFont >= 24, `${label}: no text under 24px (smallest ${m.minFont})`);
+    if (fitsOk(m)) {
+      if (m.short) { compacted.push(label); ok(/one at a time/i.test(m.shortText), `${label}: with the reasons left out it says where they are (${m.shortText})`); }
+      return;
     }
-    await page.click('#stageBtn'); await settle(page, 100);
-    return results;
+    // 2x2 cannot hold it at 24px: it must say so and offer one at a time, and that must hold it
+    ok(m.tooLong && /one at a time/i.test(m.offer), `${label}: four at once does not fit (${JSON.stringify({ bad: m.bad.slice(0, 2), stageOver: m.stageOver, cellOver: m.cellOver })}) and is not offered one at a time`);
+    offered.push(label);
+    await page.click('#layoutBtn'); await settle(page, 120);
+    for (let c = 0; c < 4; c++) {
+      const m1 = await measure(page);
+      ok(fitsOk(m1), `${label}: one at a time, cell ${c + 1}: fits at ${m1.fs} (${JSON.stringify({ bad: m1.bad.slice(0, 2), over: m1.cellOver, f: m1.minFont })})`);
+      await page.click('#nextBtn'); await settle(page, 60);
+    }
+    await page.click('#layoutBtn'); await settle(page, 120);
   }
-  const SIZES = [[1280, 720], [1024, 768]];
+  async function stageCheck(page, tag, { each = false } = {}) {
+    await page.click('#stageBtn'); await settle(page, 150);
+    await checkState(page, `${tag} before`);
+    if (each) {
+      for (const k of KEYS) {
+        await page.click(`.ew-cell[data-bank="${k}"] .ew-rev`);
+        await checkState(page, `${tag} ${k} revealed`);
+        await page.click(`.ew-cell[data-bank="${k}"] .ew-rev`);
+      }
+    }
+    await page.click('#allBtn');
+    await checkState(page, `${tag} after`);
+    await page.click('#stageBtn'); await settle(page, 100);
+  }
+  const SIZES = [[1280, 720], [1024, 768], [1920, 1080]];
   for (const [w, h] of SIZES) {
     // the longest of every bank, all four at once (the hardest board), then the 2nd and 3rd longest
     for (let r = 0; r < 3; r++) {
       const day = { '2026-12-07': { deg: ranked.deg[r], ms: ranked.ms[r], fll: ranked.fll[r], ccp: ranked.ccp[r], grade: 'all' } };
       const page = await open({ width: w, height: h, store: [['ewd_day_v1', JSON.stringify({ days: day })], ['ewd_settings_v1', JSON.stringify({ grade: 'all', layout: 'four' })]] });
       eq(await cellIds(page), [ranked.deg[r], ranked.ms[r], ranked.fll[r], ranked.ccp[r]], `${w}x${h}: the ${r + 1}${['st', 'nd', 'rd'][r]} longest of each bank is on the board`);
-      await stageCheck(page, `${w}x${h} longest #${r + 1}`);
+      await stageCheck(page, `${w}x${h} longest #${r + 1}`, { each: r === 0 });
       await page.close();
     }
     // each bank's longest alone with the others at a median length
@@ -510,7 +526,8 @@ try {
       await stageCheck(page, `${w}x${h} longest ${k}`);
       await page.close();
     }
-    // ten different days, drawn by the page itself
+    // ten different days, drawn by the page itself (at the projector sizes of 720p and 768p)
+    if (w > 1500) continue;
     const page = await open({ width: w, height: h });
     const seenDays = new Set();
     for (let i = 0; i < 14; i++) {

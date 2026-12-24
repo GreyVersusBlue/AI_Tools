@@ -15099,6 +15099,8 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
 list G28, v673): see HISTORY.*
 
+- **Built — Fill Do Now from ELA warm-up** (WE12 part C, AI-483, v1053): a button under Do Now writes "Edit: <the sentence>" for the day on screen, the 055 sentence 162 ELA Warm-up of the Day shows (or will show) that day (`EwCore.lineFor`; stores nothing, never the fix); a Do Now with words is asked about first. Loads `ew-core.js`, `deg-bank.js` (now in `PRECACHE_URLS`, no longer in 055's open-once list), `no-repeat.js` and `grade-bands.js`; without them the button is not offered. **Not built:** the other three warm-ups in the Do Now (the line is the one sentence to edit, as the spec has it).
+
 - **Needs Devon — send the agenda to Classroom Timer.** A button writing the day's items and minutes into 004's
   `ct_prefs.agenda.segments` would make the timer run the lesson. It is a write into another tool's key, which the
   G28 spec left out on purpose; not built.
@@ -15255,6 +15257,15 @@ v722): see HISTORY.*
 - **Not verified:** a real projector, a touch screen, a real printer; `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
 - **Design calls:** nothing unrevealed is in the page at all; the legend is true for each picture (a `dark` field per pattern: arithmetic solid tiles "stay the same" and outlined are "the part that grows"; geometric and quadratic solid tiles are "the figure before" and outlined are "new tiles"), which overrules hiding the kind; the table and the graph take turns on the stage; the worksheet's none-or-real answers come from the seed alone, and a pattern whose figure 4 cannot be drawn by hand in its box (4 of 24) stays off the sheet; the which-figure box waits for the rule; a figure over 120 tiles, or one that would need tiles under 12 units, is written in words; superscripts are the one text smaller than 24 px.
 
+### 162 — ELA Warm-up of the Day
+
+*`Tools/162-ela-warmup.html`, support in `Tools/ela-warmup/` (`ew-core.js`, `EwCore`) over `_shared/no-repeat.js`. Wishlist WE12, parts A, B and C built (AI-483, v1053). See HISTORY.*
+
+- **Built — the four warm-ups on one screen** from 055, 132, 133 and 135's built-in banks (a sentence to edit, a mentor sentence, a sentence to name the device of, a sentence with a marked word), each with its own Reveal, 2x2 or One at a time, the week print with its key. The same day gives the same four (`ewd_day_v1`, the last 14 days, over a seeded draw); each tool's seen record is the one no-repeat list.
+- **Not built, by the spec:** the teacher's own sentences (only each tool's built-in rows are drawn; a sentence hidden in a tool stays hidden); a phone remote (WE16 has `projector-remote.js`, nothing here asks for it yet).
+- **Next G11 batch (WF04's rerun):** 087's `FRAME_TOOLS` row for 162 and a `CLICK` line in `smoke-frame.mjs`; the home page's `teach-reading` task (AI-331) does not name 162 yet. Not done here: `FRAME_TOOLS` is G11's only.
+- **Not verified:** a real projector, a real printer, a screen reader (the announcement is pinned as text), `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
+
 ### 156 — Function Families Grapher
 
 *`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1014). See HISTORY.*
@@ -15372,7 +15383,7 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 (AI-215, v753) added the Print tab: the worksheet with its key and the month planning calendar (`MsPick.upcoming`,
 which stores nothing): see HISTORY. E22 is built whole.*
 
-- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store). (E02 has landed: `Tools/daily-editing-warmup-generator/deg-rotation.js`; `ms-pick.js:6` still keeps its own copy of the rule, so the merge is not done.)
+- **Built — `MsPick` and E02's `DegRotation` are one rule** (WE12 part A, AI-483, v1053): both are thin wrappers over `_shared/no-repeat.js` (`NoRepeat.bind('ms')` and `bind('deg')`), each keeping its own reading of its stored value byte for byte (`Tools/no-repeat/test/wrapper-compat.test.mjs`, 27,003 comparisons with the frozen originals). `ms_state_v1` is still 132's alone; 162 ELA Warm-up of the Day keeps its own day record and writes `ms_seen_v1`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 132, AI-382, v918): twenty more sentences (m80-m99, one per craft
   per band, second-model checked), 100 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the
@@ -15391,6 +15402,8 @@ checked by a second model; ids `'b'` + index, append only, which E23 builds on),
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
 sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
+
+- **Built — a seen record** (WE12, AI-483, v1053): `fll_seen_v1` (`{ ids, cycles }` in 055's shape, ids only) takes a built-in sentence once Reveal is pressed on it or the teacher moves on from it (Next, Previous, Shuffle). It never changes what Name it shows or in what order; 162 ELA Warm-up of the Day draws only from sentences not seen here or there, and what it shows counts as seen here.
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — Phone remote on Name it** (AI-411, v952; wishlist 2026-12-13 WE16 part 3): a closed "Phone remote" panel under
@@ -15414,6 +15427,8 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
 *`Tools/135-context-clues-practice.html`, support in `Tools/context-clues-practice/`. Improvement list E19 shipped whole
 2026-12-06 (AI-220, v761): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
 the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
+
+- **Built — a seen record** (WE12, AI-483, v1053): `ccp_seen_v1` (`{ ids, cycles }` in 055's shape, ids only) takes a built-in sentence once Reveal is pressed on it or the teacher moves on from it (Next, Previous, Shuffle) on Which clue helped?. It never changes what is shown or in what order; 162 ELA Warm-up of the Day draws only from sentences not seen here or there, and what it shows counts as seen here.
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
@@ -15769,7 +15784,7 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 (AI-215, v753) added the Print tab: the worksheet with its key and the month planning calendar (`MsPick.upcoming`,
 which stores nothing): see HISTORY. E22 is built whole.*
 
-- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store). (E02 has landed: `Tools/daily-editing-warmup-generator/deg-rotation.js`; `ms-pick.js:6` still keeps its own copy of the rule, so the merge is not done.)
+- **Built — `MsPick` and E02's `DegRotation` are one rule** (WE12 part A, AI-483, v1053): both are thin wrappers over `_shared/no-repeat.js` (`NoRepeat.bind('ms')` and `bind('deg')`), each keeping its own reading of its stored value byte for byte (`Tools/no-repeat/test/wrapper-compat.test.mjs`, 27,003 comparisons with the frozen originals). `ms_state_v1` is still 132's alone; 162 ELA Warm-up of the Day keeps its own day record and writes `ms_seen_v1`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 132, AI-382, v918): twenty more sentences (m80-m99, one per craft
   per band, second-model checked), 100 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the
@@ -15788,6 +15803,8 @@ checked by a second model; ids `'b'` + index, append only, which E23 builds on),
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
 sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
+
+- **Built — a seen record** (WE12, AI-483, v1053): `fll_seen_v1` (`{ ids, cycles }` in 055's shape, ids only) takes a built-in sentence once Reveal is pressed on it or the teacher moves on from it (Next, Previous, Shuffle). It never changes what Name it shows or in what order; 162 ELA Warm-up of the Day draws only from sentences not seen here or there, and what it shows counts as seen here.
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — Phone remote on Name it** (AI-411, v952; wishlist 2026-12-13 WE16 part 3): a closed "Phone remote" panel under
@@ -15811,6 +15828,8 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
 *`Tools/135-context-clues-practice.html`, support in `Tools/context-clues-practice/`. Improvement list E19 shipped whole
 2026-12-06 (AI-220, v761): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
 the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
+
+- **Built — a seen record** (WE12, AI-483, v1053): `ccp_seen_v1` (`{ ids, cycles }` in 055's shape, ids only) takes a built-in sentence once Reveal is pressed on it or the teacher moves on from it (Next, Previous, Shuffle) on Which clue helped?. It never changes what is shown or in what order; 162 ELA Warm-up of the Day draws only from sentences not seen here or there, and what it shows counts as seen here.
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
