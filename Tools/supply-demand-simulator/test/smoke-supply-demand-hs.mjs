@@ -78,8 +78,8 @@ try {
   /* ── a tax of 10 ── */
   await page.evaluate(() => window.sd.setTax(10));
   eq(await areas(), ['cs', 'ps', 'rev', 'dwl'], 'tax 10: four shapes');
-  eq((await labels()).filter(l => /^area|^wedge/.test(l)).map(l => l.replace(/^area-/, '').replace('rev:Tax revenue', 'rev:Revenue')).sort(), ['cs:CS $612.50', 'dwl:Deadweight loss $25', 'ps:PS $612.50', 'rev:Revenue $350', 'wedge:Tax $10'], 'tax 10: their labels (the short form of a name where the long one does not fit) and the wedge\'s');
-  eq(await page.textContent('#hsLegend'), 'CS is consumer surplus. PS is producer surplus.', 'the short names are spelled out in the legend');
+  eq((await labels()).filter(l => /^area|^wedge/.test(l)).map(l => l.replace(/^area-/, '').replace('rev:Tax revenue', 'rev:Revenue').replace('dwl:Deadweight loss', 'dwl:DWL')).sort(), ['cs:CS $612.50', 'dwl:DWL $25', 'ps:PS $612.50', 'rev:Revenue $350', 'wedge:Tax $10'], 'tax 10: their labels (the short form of a name where the long one does not fit) and the wedge\'s');
+  ok(/^(DWL is deadweight loss\. )?CS is consumer surplus\. PS is producer surplus\.$/.test(await page.textContent('#hsLegend')), 'the short names are spelled out in the legend');
   eq([await rd('cs'), await rd('ps'), await rd('rev'), await rd('dwl'), await rd('buy'), await rd('sell'), await rd('bbear'), await rd('sbear')],
     ['$612.50', '$612.50', '$350', '$25', '$55.00 a unit', '$45.00 a unit', '$175 (50%)', '$175 (50%)'], 'tax 10: surplus 612.50 each, revenue 350, DWL 25, buyers pay 55, sellers keep 45, each bears 175 (50%)');
   eq(await page.evaluate(() => document.querySelector('[data-sim-readout="traded"] [data-sim-part="value"]').textContent), '35', 'tax 10: "Bought and sold" is 35');

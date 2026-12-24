@@ -504,7 +504,7 @@
   }
   function whyShort(m) {
     if (Math.abs(m.b - m.d) < EPS) return 'Equally steep, so the tax is shared equally.';
-    return (m.b > m.d ? 'Demand' : 'Supply') + ' is steeper, so less elastic at E; ' + (m.b > m.d ? 'buyers' : 'sellers') + ' bear more.';
+    return (m.b > m.d ? 'Demand is steeper, so buyers' : 'Supply is steeper, so sellers') + ' bear more.';
   }
   /* the one sentence for costs below $0 (only said when it applies) */
   function floorWords() { return 'Where the supply line runs below $0, this model counts the cost of those units as $0 in producer surplus.'; }
