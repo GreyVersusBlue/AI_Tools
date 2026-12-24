@@ -1,5 +1,5 @@
 // pn-sets.test.mjs — the three sets beyond one-letter dominance in PunnettModel (WS10, AI-492):
-// roan cattle (codominance), ABO blood type (multiple alleles).
+// roan cattle (codominance), ABO blood type (multiple alleles), X-linked color vision.
 //   node Tools/punnett/test/pn-sets.test.mjs   (npm run test:punnett-sets)
 // Pure Node, no browser, no port. Each rule is also run against a deliberately broken copy of the model,
 // which must fail it. The older sets' outputs are held by pn-model.test.mjs and by the page suites.
@@ -51,8 +51,8 @@ function check({ M, G }) {
   const eqo = (a, b, m) => ok(sorted(a) === sorted(b), `${m}: got ${sorted(a)}, want ${sorted(b)}`);
 
   /* the sets and their kinds */
-  eq(M.SETS.map(x => x.id).slice(5, 7), ['roan', 'abo'], 'roan and ABO follow the five older sets');
-  eq(['shape', 'snap', 'two', 'roan', 'abo'].map(M.kindOf), ['mendel', 'mendel', 'mendel', 'codominant', 'multiple'], 'kindOf');
+  eq(M.SETS.map(x => x.id).slice(5, 8), ['roan', 'abo', 'xlinked'], 'roan, ABO and x-linked follow the five older sets');
+  eq(['shape', 'snap', 'two', 'roan', 'abo', 'xlinked'].map(M.kindOf), ['mendel', 'mendel', 'mendel', 'codominant', 'multiple', 'xlinked'], 'kindOf');
 
   /* roan: codominance. Both alleles show; the heterozygote is its own coat, not a blend of the two */
   eq(M.genotypes('roan'), ['RR', 'RW', 'WW'], 'roan has three genotypes');
@@ -137,6 +137,88 @@ function check({ M, G }) {
   ok(Math.abs(roan - 0.5) <= 0.015, 'over 20,000 draws of roan x roan the roan share is 0.5 +/- 0.015 (got ' + roan.toFixed(4) + ')');
   ok(many.every(g => ROAN.includes(g)), 'roan draws are tidy genotypes');
   eq(M.draw('Rr', 'Rr', 5, G.rng(9)), M.draw('Rr', 'Rr', 5, G.rng(9), 'shape'), 'a one-letter set draws the same with or without its set named');
+  /* X-linked color vision: mother (parent 1) X X, father (parent 2) X Y. A son has ONE allele (never a carrier);
+     a daughter with one b is a carrier with typical vision. All six parent pairs against the oracle. */
+  eq(M.genotypes('xlinked', 1), ['BB', 'Bb', 'bb'], 'a mother is BB, Bb or bb');
+  eq(M.genotypes('xlinked', 2), ['BY', 'bY'], 'a father is BY or bY');
+  eq(['BB', 'Bb', 'bb', 'BY', 'bY'].map(g => M.phenotype(g, 'xlinked')), ['typical vision', 'typical vision', 'color vision deficiency', 'typical vision', 'color vision deficiency'], 'x-linked phenotypes: Bb is typical');
+  eq(['BB', 'Bb', 'bb', 'BY', 'bY'].map(g => M.sexOf(g, 'xlinked')), ['female', 'female', 'female', 'male', 'male'], 'sex of a genotype');
+  eq(['BB', 'Bb', 'bb', 'BY', 'bY'].map(g => M.carrier(g, 'xlinked')), [false, true, false, false, false], 'only Bb is a carrier: a son never is');
+  eq(['BB', 'Bb', 'bb', 'BY', 'bY'].map(g => M.describe(g, 'xlinked')), ['typical vision', 'typical vision, carrier', 'color vision deficiency', 'typical vision', 'color vision deficiency'], 'describe, no sex');
+  eq(['BB', 'Bb', 'bb', 'BY', 'bY'].map(g => M.describe(g, 'xlinked', 'child')), ['daughter, typical vision', 'daughter, typical vision, carrier', 'daughter, color vision deficiency', 'son, typical vision', 'son, color vision deficiency'], 'describe a child');
+  eq(M.describe('Bb', 'xlinked', 'parent'), 'mother, typical vision, carrier', 'describe a mother');
+  eq(M.describe('bY', 'xlinked', 'parent'), 'father, color vision deficiency', 'describe a father');
+  const MOTHERS = ['BB', 'Bb', 'bb'], FATHERS = ['BY', 'bY'];
+  let xp = 0;
+  for (const m of MOTHERS) for (const f of FATHERS) {
+    xp++;
+    const c = M.cross(m, f, 'xlinked');
+    /* the oracle: a mother gives one of her two X; a father gives his X (to a daughter) or his Y (to a son) */
+    const dau = {}, son = {};
+    for (const mx of m) {
+      const fx = f[0];
+      const g = mx === fx ? mx + fx : 'Bb';                  // two X alleles, capital first
+      dau[g] = (dau[g] || 0) + 1;
+      const s2 = mx + 'Y'; son[s2] = (son[s2] || 0) + 1;     // the father's Y, the mother's X
+    }
+    eqo(c.bySex.daughters.genotypes, dau, `${m} x ${f}: daughters`);
+    eqo(c.bySex.sons.genotypes, son, `${m} x ${f}: sons`);
+    ok(Object.keys(c.bySex.sons.genotypes).every(g => g.length === 2 && g[1] === 'Y'), `${m} x ${f}: every son has one X allele and the Y`);
+    ok(Object.keys(c.bySex.daughters.genotypes).every(g => g.indexOf('Y') < 0), `${m} x ${f}: no daughter has a Y`);
+    eq([c.bySex.daughters.total, c.bySex.sons.total, c.total], [2, 2, 4], `${m} x ${f}: 2 daughters, 2 sons, 4 in all`);
+    eq(Object.keys(c.bySex.sons.classes).filter(k => /carrier/.test(k)), [], `${m} x ${f}: no son is called a carrier`);
+  }
+  eq(xp, 6, 'six parent pairs');
+  /* the ratios the spec names */
+  const cm = M.cross('Bb', 'BY', 'xlinked');
+  eqo(cm.bySex.daughters.phenotypes, { 'typical vision': 2 }, 'carrier mother x typical father: no daughter has color vision deficiency');
+  eqo(cm.bySex.sons.phenotypes, { 'typical vision': 1, 'color vision deficiency': 1 }, 'carrier mother x typical father: half the sons');
+  eqo(cm.bySex.daughters.classes, { 'typical vision': 1, 'typical vision, carrier': 1 }, 'half the daughters are carriers');
+  eq(M.ratio(cm.bySex.daughters.classes, M.classOrder('xlinked', 'daughters')), '1 typical vision : 1 typical vision, carrier', 'daughters ratio text');
+  eq(M.ratio(cm.bySex.sons.classes, M.classOrder('xlinked', 'sons')), '1 typical vision : 1 color vision deficiency', 'sons ratio text');
+  eq(M.ratio(cm.phenotypes, M.phenotypeOrder('xlinked')), '3 typical vision : 1 color vision deficiency', 'all children ratio text');
+  const fa = M.cross('BB', 'bY', 'xlinked');
+  eqo(fa.bySex.daughters.classes, { 'typical vision, carrier': 2 }, 'typical mother x affected father: every daughter a carrier');
+  eqo(fa.bySex.sons.phenotypes, { 'typical vision': 2 }, 'and no son has it');
+  const ma = M.cross('bb', 'BY', 'xlinked');
+  eqo(ma.bySex.sons.phenotypes, { 'color vision deficiency': 2 }, 'mother with deficiency x typical father: every son');
+  eqo(ma.bySex.daughters.classes, { 'typical vision, carrier': 2 }, 'and every daughter a carrier');
+  const bo = M.cross('Bb', 'bY', 'xlinked');
+  eqo(bo.bySex.daughters.classes, { 'typical vision, carrier': 1, 'color vision deficiency': 1 }, 'carrier x affected: half the daughters');
+  eqo(bo.phenotypes, { 'typical vision': 2, 'color vision deficiency': 2 }, 'carrier mother x father with deficiency: 1 : 1 in all children');
+  eq(M.cross('Bb', 'BY', 'xlinked').grid, [['BB', 'Bb'], ['BY', 'bY']], 'the x-linked grid: X from the father in the first row, his Y in the second');
+  eq(M.cross('Bb', 'BY', 'xlinked').left, ['B', 'Y'], 'the father edge is X, Y');
+  eq(M.cross('Bb', 'bY', 'xlinked').top, ['B', 'b'], 'the mother edge is X, X');
+  /* parse: role matters */
+  eq(M.parse('bB', 'xlinked', 1), 'Bb', 'a mother bB is tidied to Bb');
+  eq(M.parse('Yb', 'xlinked', 2), 'bY', 'a father Yb is tidied to bY');
+  eq(M.parse('BY', 'xlinked', 1), null, 'a mother cannot be BY');
+  eq(M.parse('Bb', 'xlinked', 2), null, 'a father cannot be Bb');
+  eq(M.parse('YY', 'xlinked', 2), null, 'nor YY');
+  eq(M.parse('BY', 'xlinked'), 'BY', 'with no role either is allowed');
+  eq(M.parts('Bb', 'xlinked'), [{ base: 'X', sup: 'B' }, { base: 'X', sup: 'b' }], 'X^B X^b');
+  eq(M.parts('bY', 'xlinked'), [{ base: 'X', sup: 'b' }, { base: 'Y', sup: '' }], 'X^b Y');
+  eq(M.spoken('Bb', 'xlinked'), 'X capital B, X lowercase b', 'X^B X^b is spoken in full');
+  eq(M.spoken('BY', 'xlinked'), 'X capital B, Y', 'X^B Y is spoken');
+  /* draws: a son's genotype always ends in Y; offspring are about half sons */
+  const kids = M.draw('Bb', 'BY', 8000, G.rng(77), 'xlinked');
+  const sons = kids.filter(g => g.endsWith('Y'));
+  ok(Math.abs(sons.length / kids.length - 0.5) <= 0.02, 'about half the children are sons (got ' + (sons.length / kids.length).toFixed(3) + ')');
+  ok(sons.every(g => g === 'BY' || g === 'bY'), 'every son is BY or bY');
+  ok(Math.abs(sons.filter(g => g === 'bY').length / sons.length - 0.5) <= 0.03, 'half the sons of a carrier mother have it');
+  ok(kids.filter(g => !g.endsWith('Y')).every(g => g === 'BB' || g === 'Bb'), 'no daughter of a carrier x typical cross has two b');
+  /* the pedigree's rules */
+  eq(M.possibleChildren('Bb', 'BY', 'xlinked').map(x => x.g + ':' + x.k + '/' + x.n), ['BB:1/4', 'Bb:1/4', 'BY:1/4', 'bY:1/4'], 'children the cross can give');
+  eq(M.possibleChildren('AB', 'ii', 'abo').map(x => x.g + ':' + x.k), ['Ai:2', 'Bi:2'], 'ABO children the cross can give');
+  eq(M.partnerChoices('Bb', 'xlinked'), ['BY', 'bY'], 'a daughter’s partner is a man');
+  eq(M.partnerChoices('bY', 'xlinked'), ['BB', 'Bb', 'bb'], 'a son’s partner is a woman');
+  eq(M.partnerChoices('RW', 'roan'), ['RR', 'RW', 'WW'], 'a roan calf’s partner can be any coat');
+  eq(M.mate('bY', 'Bb', 'xlinked'), ['Bb', 'bY'], 'a pair is written mother first');
+  eq(M.mate('AB', 'ii', 'abo'), ['AB', 'ii'], 'other sets keep the order');
+  eq(['BB', 'Bb', 'bb', 'BY', 'bY'].map(g => M.pedSymbol(g, 'xlinked')), [{ fill: 'none', word: 'typical' }, { fill: 'half', word: 'carrier' }, { fill: 'full', word: 'affected' }, { fill: 'none', word: 'typical' }, { fill: 'full', word: 'affected' }], 'pedigree shading: empty, half (carrier), full');
+  eq(['RR', 'RW', 'WW'].map(g => M.pedSymbol(g, 'roan').fill), ['none', 'full', 'none'], 'roan: shaded when both colors show');
+  eq(['AA', 'AB', 'ii'].map(g => M.pedSymbol(g, 'abo').fill), ['none', 'full', 'none'], 'ABO: shaded when both alleles show (type AB)');
+
   return bad;
 }
 
@@ -158,6 +240,13 @@ const MUTANTS = [
   ['parse lets a stranger allele through', s => s.replace("if (rankOf(setId, g[q]) < 0) return null;", '')],
   ['the cross of a newer set uses the old rule', s => s.replace("if (kindOf(setId) !== 'mendel') return crossNew(g1, g2, setId);", '')],
   ['the genotype order scatters the types', s => s.replace("return ['AA', 'Ai', 'BB', 'Bi', 'AB', 'ii'];", "return ['AA', 'BB', 'AB', 'Ai', 'Bi', 'ii'];")],
+  ['a son can be a carrier', s => s.replace("function carrier(g, setId) { return kindOf(setId) === 'xlinked' && g === 'Bb'; }", "function carrier(g, setId) { return kindOf(setId) === 'xlinked' && g.indexOf('b') >= 0 && g !== 'bb'; }")],
+  ['a carrier has the deficiency', s => s.replace("return g.indexOf('b') >= 0 && (g.indexOf('Y') >= 0 || g === 'bb') ? 'color vision deficiency'", "return g.indexOf('b') >= 0 ? 'color vision deficiency'")],
+  ['the father’s Y goes to a daughter', s => s.replace("return sexOf(c, setId) === 'female'; });", "return sexOf(c, setId) === 'male'; });")],
+  ['a mother may be BY', s => s.replace("if (role === 1 && male) return null;", '')],
+  ['the shading is on the carrier', s => s.replace("return carrier(g, setId) ? { fill: 'half', word: 'carrier' }", "return carrier(g, setId) ? { fill: 'full', word: 'carrier' }")],
+  ['the partner of a daughter is a woman', s => s.replace("sexOf(child, setId) === 'female' ? 2 : 1", "sexOf(child, setId) === 'female' ? 1 : 2")],
+  ['the x-linked cross uses plain pairing', s => s.replace("if (b === 'Y') return a + 'Y';", "if (b === 'Y') return 'Y' + a;")],
   ['the sup is dropped from the pieces', s => s.replace("if (k === 'codominant') return { base: 'C', sup: a };", "if (k === 'codominant') return { base: 'C', sup: '' };")],
   ['spoken runs the alleles together', s => s.replace("return out.join(', ');", "return out.join(' ');")],
 ];

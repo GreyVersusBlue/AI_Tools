@@ -109,9 +109,9 @@ try {
   /* ── the sets are offered, in the set choice, after the five older ones ── */
   const offered = await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="set"] input')].map(i => i.value));
   eq(offered.slice(0, 5), ['shape', 'colour', 'flower', 'snap', 'two'], 'the five older sets first');
-  eq(offered.slice(5, 7), ['roan', 'abo'], 'roan cattle and ABO blood type follow');
-  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="set"] label')].slice(5, 7).map(l => l.textContent)),
-    ['Codominance: cattle coat color', 'Multiple alleles: ABO blood type'], 'their words');
+  eq(offered.slice(5, 8), ['roan', 'abo', 'xlinked'], 'roan cattle, ABO blood type and x-linked color vision follow');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="set"] label')].slice(5, 8).map(l => l.textContent)),
+    ['Codominance: cattle coat color', 'Multiple alleles: ABO blood type', 'X-linked: color vision'], 'their words');
 
   /* ── roan cattle: codominance ── */
   await page.selectOption('#preset', 'roan-rr');
@@ -188,6 +188,63 @@ try {
   ok(aboPics.AB > aboPics.AA && aboPics.BB > 0 && aboPics.AA > 0, 'type A, B and AB pictures carry stripes (AB both) and type O has none: ' + JSON.stringify(aboPics));
   await page.evaluate(() => window.pn.setCross({ set: 'abo', p1: 'Ai', p2: 'Bi', filled: true }));
 
+
+  /* ── X-linked color vision: mother X X, father X Y; per-sex ratios; a son is never a carrier ── */
+  const MOTHERS = ['BB', 'Bb', 'bb'], FATHERS = ['BY', 'bY'];
+  const xrun = await page.evaluate(async ([ms, fs]) => {
+    const bad = [];
+    for (const a of ms) for (const b of fs) {
+      window.pn.setCross({ set: 'xlinked', p1: a, p2: b, filled: true, draws: [] });
+      const c = PunnettModel.cross(a, b, 'xlinked');
+      const got = [...document.querySelectorAll('#grid tbody td .pn-gt')].map(g => g.dataset.g);
+      if (JSON.stringify(got) !== JSON.stringify([].concat(...c.grid))) bad.push(`${a}x${b} grid ${got}`);
+      const lines = [...document.querySelectorAll('#expBlock p')].map(p => p.textContent.replace(/\s+/g, ' ').trim());
+      const want = ['Daughters: ' + PunnettModel.ratio(c.bySex.daughters.classes, PunnettModel.classOrder('xlinked', 'daughters')),
+        'Sons: ' + PunnettModel.ratio(c.bySex.sons.classes, PunnettModel.classOrder('xlinked', 'sons')),
+        'All children: ' + PunnettModel.ratio(c.phenotypes, PunnettModel.phenotypeOrder('xlinked'))];
+      if (JSON.stringify(lines) !== JSON.stringify(want)) bad.push(`${a}x${b} lines ${lines} vs ${want}`);
+      if (/son, [^|]*carrier/.test([...document.querySelectorAll('#tally tbody td:nth-child(2)')].map(t => t.textContent).join('|'))) bad.push(`${a}x${b} a son is called a carrier`);
+      const rows = [...document.querySelectorAll('#tally tbody tr')].map(r => r.querySelector('th .pn-gt').dataset.g);
+      if (JSON.stringify(rows) !== JSON.stringify(PunnettModel.genotypeOrder('xlinked').filter(g => c.genotypes[g]))) bad.push(`${a}x${b} rows ${rows}`);
+    }
+    return bad;
+  }, [MOTHERS, FATHERS]);
+  eq(xrun, [], 'all six x-linked parent pairs: the page’s grid, three ratio lines (daughters, sons, all children) and tally rows are the model’s');
+  await page.selectOption('#preset', 'x-carrier');
+  eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['xlinked', 'Bb', 'BY', false], 'the carrier mother preset');
+  eq(await page.textContent('#par1 figcaption'), 'Mother (top)', 'parent 1 is the mother');
+  eq(await page.textContent('#par2 figcaption'), 'Father (side)', 'parent 2 is the father');
+  eq(await page.textContent('#par1 .pn-pheno'), 'typical vision, carrier', 'a carrier mother has typical vision, and is a carrier');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="p1_0"] [data-sim-part="option"]')].map(i => i.parentNode.textContent)),
+    ['Typical vision (two B alleles)', 'Typical vision, a carrier (one B, one b allele)', 'Color vision deficiency (two b alleles)'], 'the mother is offered BB, Bb, bb in words');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="p2_0"] [data-sim-part="option"]')].map(i => i.parentNode.textContent)),
+    ['Typical vision (a B allele and the Y)', 'Color vision deficiency (a b allele and the Y)'], 'the father is offered two, never a carrier');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid thead th .pn-gt')].map(g => g.getAttribute('aria-label'))), ['X capital B', 'X lowercase b'], 'the mother’s gametes: X, X');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid tbody th .pn-gt')].map(g => [g.getAttribute('aria-label'), g.querySelectorAll('sup').length])), [['X capital B', 1], ['Y', 0]], 'the father’s gametes: X and Y (no raised letter on the Y)');
+  await page.click('#showGrid'); await reveal();
+  eq(await cells(), ['BB', 'Bb', 'BY', 'bY'], 'carrier mother x typical father: BB, Bb, BY, bY');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#expBlock p')].map(p => p.textContent.replace(/\s+/g, ' ').trim())),
+    ['Daughters: 1 typical vision : 1 typical vision, carrier', 'Sons: 1 typical vision : 1 color vision deficiency', 'All children: 3 typical vision : 1 color vision deficiency'], 'ratios for daughters, for sons and for all children, each saying which');
+  eq([await readout('daughtersRatio'), await readout('sonsRatio'), await readout('phenoRatio')],
+    ['1 typical vision : 1 typical vision, carrier', '1 typical vision : 1 color vision deficiency', '3 typical vision : 1 color vision deficiency'], 'the side column says the same');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#grid tbody td .sim-sr')].map(s => s.textContent)),
+    [', daughter, typical vision', ', daughter, typical vision, carrier', ', son, typical vision', ', son, color vision deficiency'], 'a screen reader hears sex, vision and carrier for every box');
+  const sym = await page.evaluate(() => [...document.querySelectorAll('#tally tbody tr')].map(r => { const svg = r.querySelector('td svg'); return [r.querySelector('th .pn-gt').dataset.g, svg.querySelectorAll('circle').length, svg.querySelectorAll('rect').length, svg.querySelectorAll('path').length]; }));
+  eq(sym, [['BB', 1, 0, 0], ['Bb', 1, 0, 1], ['BY', 0, 1, 0], ['bY', 0, 1, 0]], 'a circle for a daughter, a square for a son, a half-shaded half for the carrier');
+  eq(await page.evaluate(() => [...document.querySelectorAll('#tally tbody tr')].map(r => r.querySelector('td svg').querySelector('circle, rect').getAttribute('fill'))), ['#ffffff', '#ffffff', '#ffffff', 'var(--ink)'], 'only the son with the deficiency is fully shaded: told apart by shape and shading, not colour');
+  eq(await page.evaluate(() => [document.getElementById('xNote').hidden, document.getElementById('domNote').hidden, document.getElementById('roanNote').hidden]), [false, true, true], 'the x-linked note');
+  const xn = await page.textContent('#xNote');
+  ok(/never a carrier/.test(xn) && /carrier and has typical vision/.test(xn) && /not a promise about any four children/.test(xn) && !/red-green color vision deficiency|colorblind|color blind|defect|disorder|suffer/i.test(xn), 'the note: a son is never a carrier, a carrier has typical vision, chance is for each child, respectful words');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-readout="daughtersRatio"], [data-sim-readout="sonsRatio"]')].map(r => r.hidden)), [false, false], 'the daughters and sons readouts show for x-linked');
+  await page.selectOption('#preset', 'rr-rr');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-readout="daughtersRatio"], [data-sim-readout="sonsRatio"]')].map(r => r.hidden)), [true, true], 'and are hidden for the other sets: no control for what is not there');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-readout="phenoRatio"] dt').textContent), 'Expected phenotypes', 'the label is as it was');
+  await page.selectOption('#preset', 'x-both');
+  await page.click('#make100'); await settle(page, 50);
+  const xmade = await page.evaluate(() => window.pn.children());
+  ok(xmade.length === 100 && xmade.every(g => ['BB', 'Bb', 'bb', 'BY', 'bY'].includes(g)) && xmade.every(g => g.endsWith('Y') ? g.length === 2 : g[1] !== 'Y'), 'Make 100 draws tidy x-linked children');
+  eq(await page.evaluate(() => { const d = window.pn.state.draws; return JSON.stringify([].concat(...d.map(x => PunnettModel.draw('Bb', 'bY', x.n, Grouping.rng(x.seed), 'xlinked')))) === JSON.stringify(window.pn.children()); }), true, 'the offspring are PunnettModel.draw with the set named');
+
   /* ── the new predictions: set up their cross, hold the answer until Reveal, one right choice ── */
   await page.evaluate(() => window.gate.show('calf'));
   eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['roan', 'RR', 'WW', false], 'the calf question sets up a red x white cross, grid empty');
@@ -214,8 +271,26 @@ try {
   await reveal();
   eq(await page.textContent('.sim-predict [data-sim-part="answer"]'), 'Answer: Type A or type B only', 'the answer');
   eq(await cells(), ['Ai', 'Bi', 'Ai', 'Bi'], 'AB x O fills as A or B');
-  const answerIds = await page.evaluate(() => ['calf', 'bloodkids'].map(id => { window.gate.show(id); const ids = [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.dataset.simChoice); window.gate.close(); return ids.indexOf({ calf: 'roan', bloodkids: 'a-b' }[id]); }));
-  ok(new Set(answerIds).size === 2, 'the right choice is not in the same place in the two questions: ' + answerIds);
+  await page.evaluate(() => window.gate.show('sons'));
+  eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['xlinked', 'Bb', 'BY', false], 'the sons question sets up carrier mother x typical father, grid empty');
+  const sq = await page.textContent('.sim-predict [data-sim-part="question"]');
+  eq(sq, 'A carrier mother and a father with typical vision have a son. What is the chance he has color vision deficiency?', 'the sons question');
+  eq(await page.evaluate(() => [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.textContent)),
+    ['1/4: one box out of four', '1/2: half of the sons', '0: his father has typical vision', 'All: his mother is a carrier'], 'its four choices: three misconceptions and the answer');
+  eq(await page.evaluate(() => document.getElementById('expBlock').textContent), 'Predict first, then show the grid.', 'no ratio is on the stage while it is open');
+  eq(await page.evaluate(() => getComputedStyle(document.getElementById('xNote')).visibility), 'hidden', 'the side note is veiled while the question is open');
+  await reveal();
+  eq(await page.textContent('.sim-predict [data-sim-part="answer"]'), 'Answer: 1/2: half of the sons', 'the answer');
+  ok(/The 1\/4 counts all four boxes, daughters too/.test(await page.textContent('.sim-predict [data-sim-part="explain"]')), 'the explanation takes the 1/4 misconception on');
+  const answerIds = await page.evaluate(() => ['calf', 'bloodkids', 'sons'].map(id => { window.gate.show(id); const ids = [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.dataset.simChoice); window.gate.close(); return ids.indexOf({ calf: 'roan', bloodkids: 'a-b', sons: '1/2' }[id]); }));
+  ok(new Set(answerIds).size === 3, 'the right choice is in a different place in each of the three questions: ' + answerIds);
+  /* the fraction question for x-linked asks about all the children and counts boxes */
+  await page.evaluate(() => { window.gate.close(); window.pn.setCross({ set: 'xlinked', p1: 'Bb', p2: 'bY', filled: false, draws: [] }); });
+  await page.click('#showGrid'); await settle(page, 50);
+  eq(await page.textContent('.sim-predict [data-sim-part="question"]'), 'carrier mother × father with color vision deficiency: what fraction of all the children do you expect to have color vision deficiency?', 'the x-linked fraction question');
+  await reveal();
+  eq(await page.textContent('.sim-predict [data-sim-part="answer"]'), 'Answer: 1/2', 'half of all the children');
+  eq(await page.textContent('.sim-predict [data-sim-part="explain"]'), '2 of the 4 boxes show color vision deficiency (two b alleles, or a b allele and the Y), so each offspring has a 1/2 chance. A chance, not a promise: make some offspring and see.', 'its explanation');
 
   /* ── a link carries the cross and every Make press, and refuses a stranger's genotype ── */
   await setSet('abo', 'Ai', 'Bi', { draws: [{ seed: 11, n: 20 }, { seed: 12, n: 100 }] });
@@ -232,6 +307,12 @@ try {
   await sp.goto(await link({ set: 'abo', p1: 'Rr', p2: 'Bi', filled: true, draws: '' }));
   await settle(sp, 300);
   eq(await sp.evaluate(() => [window.pn.state.set, document.getElementById('shareNote').hidden]), ['shape', false], 'a genotype of another set is refused, and the page says so');
+  await sp.goto(await link({ set: 'xlinked', p1: 'bB', p2: 'Yb', filled: true, draws: '3*20' }));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.children().length]), ['xlinked', 'Bb', 'bY', 20], 'an x-linked link is tidied (bB, Yb) and opens with its offspring');
+  await sp.goto(await link({ set: 'xlinked', p1: 'BY', p2: 'BY', filled: true, draws: '' }));
+  await settle(sp, 300);
+  eq(await sp.evaluate(() => [window.pn.state.set, document.getElementById('shareNote').hidden]), ['shape', false], 'a father as the mother is refused');
   await sp.goto(await link({ set: 'roan', p1: 'RW', p2: 'WW', filled: true, draws: '3*20' }));
   await settle(sp, 300);
   eq(await sp.evaluate(() => [window.pn.state.set, window.pn.children().length]), ['roan', 20], 'a roan link opens with its 20 offspring');
@@ -258,6 +339,20 @@ try {
   eq([sheet.rects, sheet.sup > 0, sheet.ratioRows, sheet.tallyRows], [4, true, 3, 20], 'a blank 2 by 2 grid with raised letters, a ratio row per coat and a 20-row tally');
   eq(sheet.setup, ['coat color', 'roan', 'roan'], 'the setup table');
   ok(/white \(\)/.test(sheet.prompt) === false && /white\? Then fill/.test(sheet.prompt), 'the prediction line has no empty genotype brackets: ' + sheet.prompt);
+  await setSet('xlinked', 'Bb', 'BY', { draws: [{ seed: 4, n: 20 }] });
+  await page.evaluate(() => window.sheet.render());
+  const xs = await page.evaluate(() => {
+    const a = document.getElementById('printArea');
+    return { title: a.querySelector('.sim-sheet-title').textContent, setup: [...a.querySelectorAll('.sim-sheet-setup th, .sim-sheet-setup td')].map(t => t.textContent),
+      cols: [...a.querySelectorAll('.pn-strip thead th')].map(t => t.textContent), rows: [...a.querySelectorAll('.sim-sheet-data:not(.pn-strip) tbody tr')].map(r => r.children[0].textContent),
+      svgText: [...a.querySelectorAll('.sim-sheet-picture svg text')].map(t => t.getAttribute('aria-label') || t.textContent).slice(0, 2), prompt: [...a.querySelectorAll('.sim-sheet-h')].map(h => h.textContent)[0] };
+  });
+  eq(xs.title, 'Punnett square: carrier mother × father with typical vision', 'the x-linked sheet names the cross in words');
+  eq(xs.setup, ['Trait', 'color vision', 'Mother (top)', 'mother, typical vision, carrier', 'Father (side)', 'father, typical vision'], 'its setup table says mother and father');
+  eq(xs.cols, ['#', 'Mother flip', 'Father flip', 'Genotype', 'Daughter or son? Vision?'], 'its coin-flip columns');
+  eq(xs.rows, ['Daughters: typical vision', 'Daughters: typical vision, carrier', 'Daughters: color vision deficiency', 'Sons: typical vision', 'Sons: color vision deficiency'], 'its results table counts daughters and sons apart, a carrier as its own row');
+  ok(/^Mother: /.test(xs.svgText[0]) && /^Father: /.test(xs.svgText[1]), 'its blank grid names the mother and the father: ' + xs.svgText.join(' | '));
+  ok(/what fraction of all the children do you expect to have color vision deficiency\? Then fill/.test(xs.prompt), 'its prediction line: ' + xs.prompt);
   await page.click('#preview');
   await page.waitForFunction(() => /^Page 1 of \d+$/.test((document.querySelector('.pk-preview-status') || {}).textContent || ''), null, { timeout: 5000 });
   const previewPages = Number((await page.textContent('.pk-preview-status')).replace(/^Page 1 of /, ''));
@@ -289,7 +384,11 @@ try {
   const longest = [
     ['roan, grid shown, 100 offspring', { set: 'roan', p1: 'RW', p2: 'RW', filled: true, draws: [{ seed: 5, n: 100 }] }],
     ['ABO Ai x Bi, 20 offspring', { set: 'abo', p1: 'Ai', p2: 'Bi', filled: true, draws: [{ seed: 6, n: 20 }] }],
-    ['ABO, grid empty', { set: 'abo', p1: 'AB', p2: 'AB', filled: false, draws: [] }]
+    ['ABO, grid empty', { set: 'abo', p1: 'AB', p2: 'AB', filled: false, draws: [] }],
+    ['x-linked carrier x affected, 100 offspring (the longest rows)', { set: 'xlinked', p1: 'Bb', p2: 'bY', filled: true, draws: [{ seed: 5, n: 100 }] }],
+    ['x-linked carrier x typical, 20 offspring', { set: 'xlinked', p1: 'Bb', p2: 'BY', filled: true, draws: [{ seed: 7, n: 20 }] }],
+    ['x-linked mother with deficiency x typical, grid shown', { set: 'xlinked', p1: 'bb', p2: 'BY', filled: true, draws: [] }],
+    ['x-linked, grid empty', { set: 'xlinked', p1: 'Bb', p2: 'bY', filled: false, draws: [] }]
   ];
   for (const [w, h] of [[1280, 720], [1024, 768]]) {
     const p = await prepPage(browser, BASE, { width: w, height: h });
@@ -306,15 +405,19 @@ try {
     /* a question open in fullscreen: the stage, the question and its answer all in the window */
     await p.evaluate(() => window.pn.setCross({ set: 'abo', p1: 'Ai', p2: 'Bi', filled: false }));
     await p.click('#full'); await settle(p, 250);
-    await p.evaluate(() => window.gate.show('bloodkids'));
-    await settle(p, 150);
-    let f = await fitReport(p);
-    eq(f.bad, [], `${w}x${h} fullscreen with the blood question open: stage and question inside the window`);
-    await reveal2(p);
-    f = await fitReport(p);
-    eq(f.bad, [], `${w}x${h} fullscreen after Reveal: stage and the answer inside the window`);
-    const r2 = await stageReport(p);
-    eq([r2.small, r2.outside, r2.overlap], [[], [], []], `${w}x${h} after Reveal: every word 24px or more, inside its box`);
+    for (const id of ['bloodkids', 'sons', 'calf', 'fraction']) {
+      if (id === 'fraction') await p.evaluate(() => { window.gate.close(); window.pn.setCross({ set: 'xlinked', p1: 'Bb', p2: 'bY', filled: false, draws: [] }); });
+      await p.evaluate(i => window.gate.show(i), id);
+      await settle(p, 150);
+      let f = await fitReport(p);
+      eq(f.bad, [], `${w}x${h} fullscreen with the ${id} question open: stage and question inside the window`);
+      await reveal2(p);
+      f = await fitReport(p);
+      eq(f.bad, [], `${w}x${h} fullscreen after Reveal of ${id}: stage and the answer inside the window`);
+      const r2 = await stageReport(p);
+      eq([r2.small, r2.outside, r2.overlap], [[], [], []], `${w}x${h} after Reveal of ${id}: every word 24px or more, inside its box`);
+      await p.evaluate(() => window.gate.close());
+    }
     eq(p.__errs, [], `${w}x${h}: no page or console errors`);
     await leave(p);
     await p.close();
@@ -331,7 +434,7 @@ try {
   /* ── 360px wide: nothing scrolls sideways ── */
   const np = await prepPage(browser, BASE, { width: 360, height: 640 });
   await np.goto(URL_PAGE); await settle(np, 300);
-  for (const c of [{ set: 'shape', p1: 'Rr', p2: 'Rr', filled: true }, { set: 'two', p1: 'RrYy', p2: 'RrYy', filled: true }, { set: 'roan', p1: 'RW', p2: 'RW', filled: true, draws: [{ seed: 5, n: 100 }] }, { set: 'abo', p1: 'Ai', p2: 'Bi', filled: true, draws: [{ seed: 5, n: 100 }] }]) {
+  for (const c of [{ set: 'shape', p1: 'Rr', p2: 'Rr', filled: true }, { set: 'two', p1: 'RrYy', p2: 'RrYy', filled: true }, { set: 'roan', p1: 'RW', p2: 'RW', filled: true, draws: [{ seed: 5, n: 100 }] }, { set: 'abo', p1: 'Ai', p2: 'Bi', filled: true, draws: [{ seed: 5, n: 100 }] }, { set: 'xlinked', p1: 'Bb', p2: 'bY', filled: true, draws: [{ seed: 5, n: 100 }] }]) {
     await np.evaluate(c => window.pn.setCross(c), c); await settle(np, 100);
     eq(await np.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `360px wide, ${c.set}: the page does not scroll sideways`);
   }
