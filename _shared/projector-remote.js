@@ -117,6 +117,27 @@
     '@media (min-width:900px){.projector-remote .pr-body{grid-template-columns:minmax(0,1fr)}}'
   ].join('\n');
 
+  /** Runs a phone command and leaves the teacher's place at the board as it was: the field with the focus, its caret and
+      selection. A page's own button may move the focus for a click; a press on the phone is not a click at the board.
+      Left alone when the command opened a dialog, or when the field is gone, hidden or holds other text now. */
+  function keepPlace(run) {
+    var doc = global.document, was = doc && doc.activeElement, text, a = null, b = null, dir;
+    if (!was) return run();
+    try { text = was.value; a = was.selectionStart; b = was.selectionEnd; dir = was.selectionDirection; } catch (e) { a = null; }
+    try { return run(); } finally {
+      try {
+        if (!doc.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) {
+          if (doc.activeElement !== was) {
+            if (was === doc.body) { if (doc.activeElement && doc.activeElement.blur) doc.activeElement.blur(); }
+            else if (doc.contains(was) && was.getClientRects().length && !was.disabled) was.focus({ preventScroll: true });
+          }
+          if (typeof a === 'number' && doc.activeElement === was && was.value === text &&
+              (was.selectionStart !== a || was.selectionEnd !== b)) was.setSelectionRange(a, b, dir || 'none');
+        }
+      } catch (e) { /* the place is a courtesy: the command has run */ }
+    }
+  }
+
   function attach(opts) {
     opts = opts || {};
     var doc = global.document;
@@ -170,6 +191,8 @@
           onCommand: s.onCommand
         };
         if (opts.hostOptions) Object.keys(opts.hostOptions).forEach(function (k) { hostOpts[k] = opts.hostOptions[k]; });
+        var command = hostOpts.onCommand;
+        hostOpts.onCommand = function () { var self = this, args = arguments; return keepPlace(function () { return command.apply(self, args); }); };
         remote = R.host(hostOpts);
         R.mountPairing(slot, remote, opts.joinUrl ? { joinUrl: opts.joinUrl } : undefined);
       } catch (e) {
@@ -192,5 +215,5 @@
     };
   }
 
-  global.ProjectorRemote = { attach: attach, spec: spec, clip: clip, COMMANDS: COMMANDS.map(function (c) { return c.id; }) };
+  global.ProjectorRemote = { attach: attach, spec: spec, clip: clip, keepPlace: keepPlace, COMMANDS: COMMANDS.map(function (c) { return c.id; }) };
 })(typeof window !== 'undefined' ? window : globalThis);

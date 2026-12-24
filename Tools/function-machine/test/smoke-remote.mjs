@@ -51,6 +51,9 @@ const done = (join, l) => join.waitForFunction((x) => document.getElementById('c
 const LABEL = { feed: 'Feed the machine', reveal: 'Reveal (the next step)', graph: 'Show or hide the graph', new: 'New (rule, problem or machines)' };
 const press = async (join, cmd) => { await settle(join, 450); await join.click(`button[data-cmd="${cmd}"]`); await done(join, LABEL[cmd]); await settle(join, 150); };
 const feed = async (join, n) => { await settle(join, 450); await join.fill('#pad input[type="number"]', String(n)); await join.click('button[data-cmd="feed"]'); };
+/* where the teacher is at the board: the focused field, caret and selection */
+const place = p => p.evaluate(() => { const e = document.activeElement; let r = [null, null]; try { r = [e.selectionStart, e.selectionEnd]; } catch (x) { /* a number field has none */ } return [e.id || e.tagName, ...r]; });
+const putAt = (p, id, a, b) => p.evaluate(([id, a, b]) => { const e = document.getElementById(id); e.focus(); e.setSelectionRange(a, b); }, [id, a, b]);
 const feedOk = async (join, n) => { await feed(join, n); await done(join, LABEL.feed); await settle(join, 150); };
 const feedRefused = async (join, n) => { await settle(join, 450); await join.fill('#pad input[type="number"]', String(n)); await join.click('button[data-cmd="feed"]'); await join.waitForFunction(() => /did not do: /.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 }); };
 const rowsOf = (p) => p.$$eval('#ioBody tr', trs => trs.map(tr => [...tr.cells].map(td => td.textContent)));
@@ -125,8 +128,9 @@ await shot(host, '099-remote-open-paired-1920x1080.png');
 
 /* ── Feed: the page's own feedTyped ─────────────────────────────────── */
 const Y = (p, x) => p.evaluate(([l, s, v]) => FuncMachine.format(FuncMachine.evaluate(FuncMachine.ruleFor(l, s), v)), [2, 7, x]);
-await host.fill('#xInput', '41');
+await host.fill('#xInput', '41'); await putAt(host, 'xInput', 1, 1);
 await feedOk(join, 3);
+eq(await place(host), ['xInput', 1, 1], 'a feed from the phone leaves the caret in the Input box where it was');
 eq(await rowsOf(host), [['3', await Y(host, 3)]], 'Feed 3 from the phone puts 3 and its output in the board\'s table');
 eq(await host.inputValue('#xInput'), '41', 'what the teacher had typed in the Input box is left as it was');
 await waitState(join, 'table', t => /^1 row; last: 3 to /.test(t));
