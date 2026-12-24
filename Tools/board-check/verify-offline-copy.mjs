@@ -166,19 +166,21 @@ for (const rel of ENTRIES) {
   // screen. An external <use href="…tools.svg#t007"> draws nothing under
   // file:// (the builder inlines the sprite for that reason), and a blank
   // <svg> throws no error, so "no console errors" alone would not catch a
-  // regression. Each icon is screenshotted and its dark-on-light pixels
-  // counted in a blank page's canvas.
+  // regression. Each icon is screenshotted and the pixels unlike
+  // its tile counted in a blank page's canvas.
   if (rel === LANDING && !pageErrs.length) {
-    // Opening a category restarts its rows' 0.45 s fade-in, and the first
-    // icon is screenshotted at once, so it could be caught at opacity ~0 and
-    // counted blank (#t004, 0 ink pixels, 1 run in 2 on 2026-09-28). The page
-    // drops the fade under prefers-reduced-motion; ask for that.
+    // Still pictures only: a tile's hover and shelf changes are animated, and
+    // the page drops them under prefers-reduced-motion.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // Categories are <details>; a closed one hides its rows from a screenshot.
-    await page.evaluate(() => document.querySelectorAll('#rows details.cat').forEach(d => { d.open = true; }));
-    const icons = page.locator('#rows .cat:not(.cat-pinned) .tool-icon');
+    // One shelf shows at a time (#425); show them all, so every tile can be
+    // photographed. A tile without a drawn icon has a letter and is skipped.
+    await page.evaluate(() => document.querySelectorAll('#rows .cat:not(.cat-pinned)').forEach(c => {
+      c.hidden = false;
+      c.style.setProperty('display', 'block', 'important');
+    }));
+    const icons = page.locator('#rows .cat:not(.cat-pinned) .icon svg:has(use)');
     const n = await icons.count();
-    if (!n) errors.push(`${LANDING}: no .tool-icon on the landing page`);
+    if (!n) errors.push(`${LANDING}: no tool icon on the landing page`);
     const shots = [];
     for (let i = 0; i < n; i++) {
       const el = icons.nth(i);
@@ -198,9 +200,10 @@ for (const rel of ENTRIES) {
         const x = c.getContext('2d');
         x.drawImage(img, 0, 0);
         const d = x.getImageData(0, 0, c.width, c.height).data;
-        let dark = 0;
-        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 300) dark++;
-        return dark;
+        // drawn = unlike the tile behind it, which fills the corner pixel
+        let ink = 0;
+        for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 150) ink++;
+        return ink;
       }, s.png);
       if (ink < 20) blank.push(`${s.href} (${ink} ink pixels)`);
     }

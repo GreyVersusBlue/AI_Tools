@@ -38,6 +38,50 @@ const shot = async (page, name) => {
   await page.screenshot({ path: path.join(SHOTS, name) });
 };
 
+/* ── where an answer must not be: the title, the attributes, the page's hidden text (AI-480) ──────────────────────
+   A teacher projects the board and may read the page's title, its screen-reader names or its markup, so a hidden
+   answer is held back everywhere a page can carry text, not only in what is drawn. `spots` returns where any of
+   `needles` is: document.title, any <title> or <desc> text, every aria-*, data-*, title, alt, placeholder, label
+   and content attribute, the current value of every field, and (with `hidden`) the whole textContent of the stage,
+   which includes what CSS hides. A bare number is matched as a whole number, so 13 is not found in 113 or 13.5;
+   anything else as a substring, in any case. `skip` is a list of selectors of places that are meant to hold it
+   (the phone's answer line; the teacher's own box of expressions, which is not on the stage). */
+const spots = (page, needles, { hidden = false, skip = [] } = {}) => page.evaluate(({ needles, hidden, skip }) => {
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const res = needles.map((n) => new RegExp(/^\d+$/.test(n) ? '(?<![\\w.])' + n + '(?![\\w.])' : esc(n), 'i'));
+  const hit = (v) => res.some((r) => r.test(v || ''));
+  const out = [];
+  const name = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '');
+  if (hit(document.title)) out.push('document.title');
+  const ATTR = /^(aria-|data-|title$|alt$|placeholder$|label$|content$)/i;
+  for (const el of document.querySelectorAll('*')) {
+    if (skip.some((s) => el.closest(s))) continue;
+    for (const a of el.attributes) if (ATTR.test(a.name) && hit(a.value)) out.push(name(el) + '[' + a.name + ']');
+    if (/^(INPUT|TEXTAREA|SELECT|OUTPUT)$/.test(el.tagName) && hit(el.value)) out.push(name(el) + ' value');
+    if (/^(title|desc)$/i.test(el.tagName) && hit(el.textContent)) out.push('<' + el.tagName.toLowerCase() + '> text');
+  }
+  if (hidden) {
+    const st = document.getElementById('stage');
+    if (st && hit(st.textContent)) out.push('#stage textContent');
+  }
+  return out;
+}, { needles, hidden, skip });
+
+/* a leak planted on a page, one way at a time, to prove `spots` finds each; `undo` puts the page back */
+const PLANTS = {
+  'document.title': (p, t) => p.evaluate((t) => { window.__t0 = document.title; document.title = 'Number Talks ' + t; }, t),
+  'aria-label': (p, t) => p.evaluate((t) => { const e = document.getElementById('stage').firstElementChild || document.getElementById('stage'); e.setAttribute('aria-label', 'the answer is ' + t); window.__planted = [e, 'aria-label']; }, t),
+  'title attribute': (p, t) => p.evaluate((t) => { const e = document.getElementById('stage'); e.setAttribute('title', t); window.__planted = [e, 'title']; }, t),
+  'data attribute': (p, t) => p.evaluate((t) => { const e = document.getElementById('stage'); e.setAttribute('data-answer', t); window.__planted = [e, 'data-answer']; }, t),
+  'alt': (p, t) => p.evaluate((t) => { const i = document.createElement('img'); i.alt = t; i.id = 'zz-plant'; document.getElementById('stage').appendChild(i); window.__planted = [i, null]; }, t),
+  'field value': (p, t) => p.evaluate((t) => { const i = document.createElement('input'); i.type = 'hidden'; i.value = t; i.id = 'zz-plant'; document.getElementById('stage').appendChild(i); window.__planted = [i, null]; }, t),
+  'hidden text': (p, t) => p.evaluate((t) => { const s = document.createElement('span'); s.hidden = true; s.id = 'zz-plant'; s.textContent = ' ' + t + ' '; document.getElementById('stage').appendChild(s); window.__planted = [s, null]; }, t),
+};
+const unplant = (p) => p.evaluate(() => {
+  if (window.__t0 !== undefined) { document.title = window.__t0; window.__t0 = undefined; }
+  if (window.__planted) { const [e, a] = window.__planted; if (a) e.removeAttribute(a); else e.remove(); window.__planted = null; }
+});
+
 const server = await serve(PORT);
 const browser = await launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 console.log('024: phone remote paired with the generic phone page');
@@ -124,9 +168,30 @@ eq(await stateOf(join, 'shown'), '1 of 3 expressions shown', 'and that one of th
   eq(await stateOf(join, 'next'), 'New number talk', 'Next will press New number talk');
   eq(await stateOf(join, 'reveal'), 'Reveal next expression (2 of 3)', 'Reveal will press Reveal next expression (2 of 3)');
 }
+/* the answer is not in the title or the attributes either (AI-480): the board, then the phone, before and after a reveal */
+const MINE = ['#customInput'];   // the teacher's own box of expressions: on the page, not on the stage
+const PHONE_HAS = ['#stateList dd[data-key="answer"]'];   // the one place the phone is meant to hold it
+for (const kind of Object.keys(PLANTS)) {
+  await PLANTS[kind](host, '23');
+  ok((await spots(host, ['23'], { hidden: true, skip: MINE })).length > 0, `the leak check finds an answer planted in the board's ${kind}`);
+  await unplant(host);
+  eq(await spots(host, ['23'], { hidden: true, skip: MINE }), [], `and finds nothing once it is taken out (${kind})`);
+}
+if (process.env.NT_PLANT) await PLANTS[process.env.NT_PLANT](host, '23');   // proof the suite goes red: NT_PLANT='aria-label' node ...
+{
+  const hiddenNow = ['18 + 5', '28 + 5', '13', '23', '33'];
+  eq(await spots(host, hiddenNow, { hidden: true, skip: MINE }), [], 'before the reveal the board\'s title, attributes, fields and hidden text hold no later expression and no answer');
+  eq(await spots(join, hiddenNow, { skip: PHONE_HAS }), [], 'and the phone\'s title, attributes and fields hold none outside its one answer line');
+}
 await press(join, 'reveal');
 eq(await host.$$eval('#stage .expr-line', e => e.map(x => x.textContent)), ['8 + 5', '18 + 5'], 'Reveal from the phone shows the next expression on the board');
 await waitState(join, 'shown', t => t === '2 of 3 expressions shown');
+{
+  const hiddenNow = ['28 + 5', '13', '23', '33'];   // the third expression, and every answer: the board never shows an answer
+  eq(await spots(host, hiddenNow, { hidden: true, skip: MINE }), [], 'after a reveal the board still holds the third expression and every answer nowhere in its title, attributes, fields or hidden text');
+  ok(!/13|23|33/.test(await stageText(host)), 'and no answer in what is drawn');
+  eq(await spots(join, hiddenNow, { skip: PHONE_HAS }), [], 'nor the phone, outside its answer line');
+}
 await press(join, 'reveal');
 eq(await host.$$eval('#stage .expr-line', e => e.length), 3, 'and the next');
 await shot(host, '024-remote-strings-revealed-1920x1080.png');
@@ -167,8 +232,19 @@ await press(join, 'next');
   const firstReason = ans.split('   ·   ')[0].split(': ').slice(1).join(': ').slice(0, 25);
   ok(!t.includes(firstReason), 'and none of them is on the board');
   eq(await stateOf(join, 'reveal'), 'Reveal a reason', 'Reveal will press Reveal a reason');
+  const reasons = ans.split(/\s+·\s+/).slice(0, -1).map(x => x.split(': ').slice(1).join(': ').slice(0, 25)).filter(x => x.length >= 10);   // the last is cut short by the phone's clip
+  ok(reasons.length >= 2, `the reasons to look for (${reasons.length})`);
+  eq(await spots(host, reasons, { hidden: true, skip: MINE }), [], 'before the reveal no reason is in the board\'s title, attributes, fields or hidden text');
+  eq(await spots(join, reasons, { skip: PHONE_HAS }), [], 'nor in the phone\'s, outside its answer line');
+  await press(join, 'reveal');
+  eq(await host.$$eval('.wodb-reason', e => e.length), 1, 'Reveal 1: 1 reason on the board');
+  const shown = await host.$$eval('.wodb-reason', e => e.map(x => x.textContent));
+  const later = reasons.filter(r => !shown.some(t => t.includes(r)));
+  ok(later.length >= 1, `reasons still to show (${later.length})`);
+  eq(await spots(host, later, { hidden: true, skip: MINE }), [], 'after one reveal the ones not yet shown are still nowhere in the board\'s title, attributes, fields or hidden text');
+  eq(await spots(join, later, { skip: PHONE_HAS }), [], 'nor the phone\'s, outside its answer line');
 }
-for (let i = 1; i <= 4; i++) {
+for (let i = 2; i <= 4; i++) {
   await press(join, 'reveal');
   eq(await host.$$eval('.wodb-reason', e => e.length), i, `Reveal ${i}: ${i} reason${i > 1 ? 's' : ''} on the board`);
 }
@@ -191,6 +267,9 @@ await press(join, 'next');
   ok(/^\d+ dots$/.test(ans), `the phone has the count (${ans})`);
   ok(!(await stageText(host)).includes(ans), 'the board does not');
   eq(await stateOf(join, 'shown'), 'The count is hidden', 'and the phone says it is hidden');
+  const count = ans.replace(/\D/g, '');
+  eq(await spots(host, [count], { hidden: true, skip: MINE }), [], 'before the reveal the count is nowhere in the board\'s title, attributes, fields or hidden text');
+  eq(await spots(join, [count], { skip: PHONE_HAS }), [], 'nor in the phone\'s, outside its answer line');
   await press(join, 'reveal');
   eq(await host.textContent('.est-answer'), ans, 'Reveal shows the same count on the board');
   await waitState(join, 'shown', t => t === 'The count is shown');
@@ -198,6 +277,13 @@ await press(join, 'next');
   await pressRefused(join, 'reveal');
   eq(await stageHtml(host), html, 'a second Reveal is refused and the board did not change');
   await shot(host, '024-remote-estimate-revealed-1920x1080.png');
+  // the next picture: its count is hidden again, and the revealed one is gone from the board
+  await press(join, 'next');
+  const next = (await stateOf(join, 'answer')).replace(/\D/g, '');
+  await waitState(join, 'shown', t => t === 'The count is hidden');
+  eq(await host.$$eval('.est-answer', e => e.length), 0, 'a new picture hides the count again');
+  eq(await spots(host, [next], { hidden: true, skip: MINE }), [], 'and the new count is nowhere in the board\'s title, attributes, fields or hidden text');
+  eq(await spots(join, [next], { skip: PHONE_HAS }), [], 'nor in the phone\'s, outside its answer line');
 }
 
 /* ── Quick Images, a dialog, stale, a double tap ────────────────────── */

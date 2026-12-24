@@ -16,7 +16,7 @@
 // button is off exactly when its Print button is, text stays inside its card
 // on screen (1024x768, 1280x720, 1920x1080) and on paper, and the page does not
 // scroll sideways at 360 px. The preview's own page count is held to Chromium's
-// PDF for these sheets by Tools/print-kit/test/smoke-preview-adopters.mjs (088).
+// PDF for these sheets by Tools/print-kit/test/_preview-adopters.mjs (088).
 // Run it under DejaVu too: FONTCONFIG_FILE=<a conf naming only DejaVu>.
 //
 // Exits 1 on any failure.
