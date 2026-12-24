@@ -142,7 +142,7 @@ function check(M) {
     const t3 = M.market({ a: 60, b: 1, c: -20, d: 0.5 });       // Q* 53.3; t <= 60 - 20 / 0.5 = 20: sellers limit before 30
     eq([M.maxTax(t3), M.maxTaxBy(t3)], [20, 'sellers'], 'sellers keeping $0 stops the tax at $20 here');
     ok(M.tax(t3, 20).ok && M.tax(t3, 20).pSellers >= -1e-9 && !M.tax(t3, 21).ok && /sellers keeping less than \$0, and a price below \$0 does not exist/.test(M.tax(t3, 21).why), 'tax 20 is shown with sellers keeping $0, tax 21 is refused and says why: ' + M.tax(t3, 21).why);
-    const sh = M.shift(t3, 'supply', 1, 20);
+    const t4 = M.market({ a: 70, b: 1, c: -25, d: 0.5 }), sh = M.shift(t4, 'demand', -1, 20);   // t4 carries $20; shifted left it carries $15
     ok(!sh.ok && /sellers would keep less than \$0/.test(sh.why), 'a shift that would leave sellers keeping less than $0 under the tax is refused with the reason: ' + sh.why); }
   { // the identity with the floored areas: 5,000 taxes and 5,000 controls on markets with negative intercepts, areas summed numerically
     const r = rng(77); let worst = 0, n = 0, negs = 0;
