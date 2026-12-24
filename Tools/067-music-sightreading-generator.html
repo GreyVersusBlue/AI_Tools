@@ -130,6 +130,7 @@
      two would touch (sizeBigLabels() sets --lab). */
   #bigMeasureDisplay .counts { height: calc(var(--lab, 1.6rem) * 1.6); }
   #bigMeasureDisplay .ct { top: .1em; }
+  #bigMeasureDisplay .measure.counted { padding-left: calc(var(--lab, 1.6rem) * 1.2); }
 
   /* Sight-reading mode display */
   .staff-system { margin-bottom: 1.4rem; }
@@ -184,6 +185,7 @@
   #rhythmStage.is-fullscreen #bigMeasureDisplay { flex: 1 1 0; min-height: 0; overflow: hidden; align-items: center; margin: 4px 0 0; }
   #rhythmStage.is-fullscreen #bigMeasureDisplay .measure { --note: var(--stage-note, 120px); padding: 4px 18px 4px 14px; border-left-width: 4px; }
   #rhythmStage.is-fullscreen #bigMeasureDisplay .ct { font-size: var(--lab, 24px); }
+  #rhythmStage.is-fullscreen #bigMeasureDisplay .measure.counted { padding-left: calc(var(--lab, 24px) * 1.2); }
   #rhythmStage.is-fullscreen #bigMeasureDisplay .counts { height: calc(var(--lab, 24px) * 1.5); }
 
   /* Which did I play? (WG20 c): three patterns, A B C, one played. Before Reveal the three rows are
