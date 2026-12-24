@@ -1202,6 +1202,71 @@ function check(mutate) {
       area2.id = '';
     }
     }
+
+    /* 12. WS02: the phone remote's pure half: the pad, the state, the step ---------------- */
+    {
+      const lp = S.loop({ step() {}, now: () => 0, raf: () => 1, caf: () => {} });
+      const btn = (fn) => { const b = doc.createElement('button'); b.click = fn; return b; };
+      const bPlay = btn(() => lp.toggle()), bStep = btn(() => lp.step()), bReset = btn(() => lp.reset()), bAsk = btn(() => { if (gR.open === null || gR.revealed) gR.next(); });
+      const gR = S.predict(doc.createElement('div'), {
+        prompts: [{ id: 'q1', question: 'Which?', choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], answer: 'a', explain: 'because' }], loop: lp
+      });
+      const opt = (v, t) => { const o = doc.createElement('option'); o.value = v; o.textContent = t; o.getAttribute = () => null; return o; };
+      const sel = doc.createElement('select'); sel.value = '';
+      sel.dispatchEvent = (ev) => sel.fire(ev.type || 'change');
+      const picked = [];
+      sel.addEventListener('change', () => { picked.push(sel.value); sel.value = ''; });
+      [opt('', 'A setup…'), opt('x', 'First'), opt('y', 'Second ' + 'z'.repeat(70))].forEach(o => sel.appendChild(o));
+      const veil = { on: false };
+      const rows = [
+        { label: 'Hidden one', el: { closest: () => (gR.open !== null && !gR.revealed ? {} : null) }, get: () => '42 m' },
+        { label: 'Open one', el: { closest: () => null }, get: () => '7 s' },
+        { label: 'No element', get: () => 'secret 9' }
+      ];
+      void veil;
+      const R = S.remoteSpec({ title: 'T', loop: lp, gate: gR, buttons: { play: bPlay, step: bStep, reset: bReset, ask: bAsk }, preset: sel, readouts: rows });
+      ok(R.commands.map(c => c.id).join() === 'play,step,reset,preset,ask,reveal', 'remote: the pad is play, step, reset, preset, ask, reveal, got ' + R.commands.map(c => c.id).join());
+      const pc = R.commands.find(c => c.id === 'preset');
+      ok(pc.arg.choices.length === 2 && pc.arg.choices[0] === 'First' && pc.arg.choices[1].length === 60, 'remote: the choices are the select\'s labels, the empty one left out, cut at 60');
+      ok(R.stateView.map(v => v.key).join() === 'run,ask,r0,r1,r2', 'remote: the phone is shown run, ask and the readouts');
+      ok(R.state().run === 'Paused' && R.state().r0 === '42 m' && R.state().r2 === 'secret 9', 'remote: the state is the readouts as strings');
+      const k0 = R.stepKey();
+      lp.step(5);
+      ok(R.stepKey() === k0, 'remote: the step key is not the clock');
+      ok(R.onCommand('play') === true && lp.running && R.state().run === 'Running' && R.stepKey() !== k0, 'remote: Play runs the sim and changes the step key');
+      ok(R.onCommand('step') === true, 'remote: Step steps (it pauses a run first)');
+      ok(R.onCommand('play') === true && R.onCommand('reset') === true && lp.stepCount === 0, 'remote: Reset goes back to the start');
+      const k1 = R.stepKey();
+      ok(R.onCommand('preset', 'First') === true && picked.join() === 'x', 'remote: a preset sets the select and fires its change event');
+      ok(R.stepKey() !== k1, 'remote: a preset changes the step key');
+      ok(R.onCommand('preset', 'Nothing like it') === false && picked.length === 1, 'remote: an unknown preset label does nothing');
+      ok(R.onCommand('reveal') === false, 'remote: Reveal with no question open does nothing');
+      ok(R.onCommand('ask') === true && gR.open === 'q1' && !gR.revealed, 'remote: Ask opens the question by the page\'s own button');
+      const kq = R.stepKey();
+      const open = R.state();
+      ok(open.r0 === 'Hidden on the board until it is revealed' && open.r2 === 'Hidden on the board until it is revealed' && open.r1 === '7 s', 'remote: a readout the veil hides, or one with no element, is sent as hidden');
+      ok(!JSON.stringify(open).includes('42 m') && !JSON.stringify(open).includes('secret 9') && !/because|Answer/.test(JSON.stringify(open)), 'remote: nothing hidden and no answer in the state while a question is open');
+      ok(/^Open on the board/.test(open.ask), 'remote: the phone is told a question is open');
+      ['play', 'step', 'reset', 'ask'].forEach(id => ok(R.onCommand(id) === false, 'remote: ' + id + ' is refused while a question is open'));
+      ok(R.onCommand('preset', 'First') === false && picked.length === 1, 'remote: a preset is refused while a question is open');
+      ok(R.stepKey() === kq, 'remote: refused presses do not move the step');
+      ok(R.onCommand('reveal') === true && gR.revealed === true, 'remote: Reveal is the gate\'s own reveal');
+      const shown = R.state();
+      ok(shown.r0 === '42 m' && shown.r2 === 'secret 9' && R.stepKey() !== kq, 'remote: after the reveal the readouts are real again and the step moved');
+      ok(R.onCommand('ask') === true, 'remote: Ask works again after the reveal');
+      // groups: one command each, a 45-choice select is cut at 40
+      const sel2 = doc.createElement('select');
+      const grp = (label, n) => { const g = doc.createElement('optgroup'); g.getAttribute = () => label; for (let i = 0; i < n; i++) g.appendChild(opt('v' + i, label + ' ' + i)); return g; };
+      sel2.appendChild(opt('', 'Pick')); sel2.appendChild(grp('Sky', 2)); sel2.appendChild(grp('Sea', 45));
+      const R2 = S.remoteSpec({ loop: lp, preset: sel2 });
+      ok(R2.commands.filter(c => /^preset/.test(c.id)).map(c => c.id + ':' + c.label + ':' + c.arg.choices.length).join() === 'preset:Start from: Sky:2,preset-2:Start from: Sea:40', 'remote: an optgroup is a command of its own; at most 40 choices');
+      const R3 = S.remoteSpec({ loop: lp });
+      ok(R3.commands.map(c => c.id).join() === 'play,step,reset', 'remote: no select and no gate, no such commands');
+      let msg = '';
+      try { S.remote({ loop: lp }); } catch (e) { msg = String(e.message); }
+      ok(/needs .*remote\.js/.test(msg), 'remote: SimKit.remote says what is missing when Remote is absent');
+      R.onCommand('reveal'); gR.close();
+    }
   } catch (e) {
     bad.push('threw: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));
   }
@@ -1333,6 +1398,13 @@ const MUTANTS = [
   ['WS18: the question never reaches the gate', s => s.replace('if (g && typeof g.addCustom === \'function\') g.addCustom(split.custom);', '')],
   ['WS18: the sheet leaves the question off', s => s.replace('if (c) addCustomTo(sheet, c);', '')],
   ['WS18: the sheet prints the why', s => s.replace("block.appendChild(make('p', 'sim-sheet-circle', 'Circle one.'));", "block.appendChild(make('p', 'sim-sheet-circle', 'Circle one. ' + (c.explain || '')));")],
+  ['WS02: a veiled readout is sent', s => s.replace("function veiled(r) {\n      if (!gated()) return false;", "function veiled(r) {\n      return false;")],
+  ['WS02: the step key holds the clock', s => s.replace('lp ? !!lp.running : 0]);', 'lp ? !!lp.running : 0, lp ? lp.time : 0]);')],
+  ['WS02: a press is run while a question is open', s => s.replace('if (gated() && !(xc && xc.whileAsking === true)) return false;', '')],
+  ['WS02: Ask while a question is open', s => s.replace('if (!gate || gated()) return false;', 'if (!gate) return false;')],
+  ['WS02: any number of choices', s => s.replace('if (list.items.length < 40)', 'if (list.items.length < 400)')],
+  ['WS02: a preset does not move the step', s => s.replace('sel.addEventListener(\'change\', function () { presetSeq += 1; });', '')],
+  ['WS02: the empty preset is offered', s => s.replace("if (opt.value === '' || !label) return;", "if (!label) return;")],
   ['WS18: the form saves with no tick', s => s.replace("if (!ticked) return fail('Tick the right choice.');", '')]
 ];
 
